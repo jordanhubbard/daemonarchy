@@ -242,8 +242,26 @@ specifically amd64 metadata smoke retains its documented authentic hosted
 amd64 report; it does not admit the ARM metadata profile. The new absolute VM
 deadline is November 29 at 05:17:52 UTC, with the original six-hour phase
 limit. This separately recorded profile is not a same-profile performance
-comparison with the expired 32-GiB/eight-job attempt. Independent product
-custody, repository/source-set review and matched ARM boot remain pending.
+comparison with the expired 32-GiB/eight-job attempt. All 558 product-custody members independently verify on two physical hosts.
+Native review verifies all 531 artifact records, 516 packages, 1,063 dependency
+edges and 157,069 file-index paths. All eight installer archives pass full reads
+and manifest counts; all 115,685 source blobs and original export modes match
+the materialized tree and packaged source sets. The isolated kernel package
+installs 751 exact root/wheel payload nodes matching the release set. Fresh
+complete host/source review guards match, and all 28 raw review evidence files
+independently verify on both hosts.
+
+A private image assembled from those current ARM base/kernel sets now boots
+under HVF and authenticates with its image-bound SSH key. Kernel, userland and
+source header agree on API 1600032; all five bound file hashes and both loaded
+kernel/module hashes match the verified sets. Native mtree verifies 7,268 core
+metadata entries against the exact image specification. Initial stdin/ancestor
+record adapter refusals remain retained; no selected core assertion is removed.
+Full raw-image and gzip readbacks pass on two physical hosts. The source VM
+shuts down cleanly before the new matched VM acquires the same exclusive
+host-local lock; its original 05:17:52 UTC deadline remains unchanged. This
+private key-bearing disk is not publishable media. Native ARM changed-port
+closures, desktop, final installer, physical and canonical acceptance remain open.
 
 The independently assembled private amd64 worker has booted the selected
 kernel and world at API `1600032`. Five kernel, shell, libc, EFI and header

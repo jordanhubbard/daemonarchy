@@ -1,7 +1,7 @@
 {
   "schema": "daemonarchy/native-current-kvm-build-development@1",
   "recorded_utc": "2026-11-28T15:27:41.669962+00:00",
-  "scope": "Exact selected-source native aggregate development evidence, independent artifact reviews and private amd64 matched-world runtime/lifecycle controls; no canonical SDK or release admission",
+  "scope": "Exact selected-source native aggregate development evidence, independent artifact reviews and private ARM/amd64 matched-world runtime controls; amd64 private lifecycle evidence is separately scoped; no canonical SDK or release admission",
   "source": {
     "revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
     "tree": "0f1ea8d51f47ff0242f24ac5adf77eb2b27a1f02",
@@ -3162,13 +3162,11 @@
     "prior_ARM_guest_cleanly_shut_down": true,
     "original_cold_disks_preserved": true,
     "cold_copy_input_checksums_verified": true,
-    "both_native_workers_require_current_own_host_lease": true,
+    "both_native_workers_require_current_own_host_lease": "Native heavy workers require their actual host ownership mechanism: fenced fleet lease on managed workers, operator-allocated finite Mac worker with exclusive local lock as separately recorded",
     "private_bootstrap_images_never_publish": true
   },
   "remaining_acceptance": [
-    "Complete the separately bounded cold ARM world/kernel/packages/release-obj/sets attempt and its fresh full before/after guards; preserve the expired original attempt and all original timeouts",
-    "Independently accept ARM products and boot exact new ARM world; amd64 private matched boot is scoped development evidence",
-    "Rebuild changed package dependency closures and rerun original suites on the new worlds",
+    "Rebuild changed package dependency closures and rerun original suites on both selected current worlds; private matched ARM and amd64 boots are scoped development evidence",
     "Canonical per-unit Component provenance SDK TCB and retained lifecycle receipts",
     "Full Pi4/Pi5 final images and physical Ethernet/native SD acceptance",
     "Desktop installation update rollback freeze signing and publication"
@@ -3303,7 +3301,7 @@
       "canonical_or_release_admission": false
     }
   ],
-  "updated_utc": "2026-11-28T23:40:44.095611+00:00",
+  "updated_utc": "2026-11-28T23:52:46.355290+00:00",
   "AMD64_current_matched_world": {
     "status": "private-current-world-UEFI-boot-SSH-runtime-and-loaded-payload-controls-passed",
     "observed_utc": "2026-11-28T17:22:58.398015+00:00",
@@ -3828,8 +3826,8 @@
     }
   ],
   "ARM64_M5_HVF_cold_attempt": {
-    "observed_utc": "2026-11-28T23:40:44.095611+00:00",
-    "status": "all-five-cold-source-phases-exit0-independent-artifact-review-pending",
+    "observed_utc": "2026-11-28T23:52:47.000145+00:00",
+    "status": "all-five-cold-source-phases-and-independent-native-product-review-passed",
     "operator_allocated_host": true,
     "host_family": "Apple M5 Pro",
     "host_RAM_GiB": 48,
@@ -3926,7 +3924,7 @@
         "name": "sets"
       }
     ],
-    "completed_artifact_acceptance": false,
+    "completed_artifact_acceptance": true,
     "canonical_admitted": false,
     "release_admitted": false,
     "latest_running_observation": {
@@ -3938,7 +3936,95 @@
       "artifact_records": 531,
       "artifact_bytes": 1698304676,
       "installer_sets": 8,
-      "independent_custody_and_product_review": "in progress; source build completion is not final artifact or boot acceptance"
-    }
+      "independent_custody_and_product_review": "passed scoped aggregate product acceptance; separately recorded private matched-world boot now passes"
+    },
+    "completed_artifact_acceptance_scope": "Aggregate products/logs/repository/file-index/source sets and isolated kernel-only consumer, with full host/source guards; canonical per-unit and release acceptance remain separate",
+    "independent_custody": {
+      "files": 558,
+      "archive_bytes": 1711564358,
+      "payload_bytes": 1945116023,
+      "archive_sha256": "74e36edfdfd1d8345e73d276a16121bbbf1890fa0c8f540a022eb4a2fa6788c6",
+      "inventory_sha256": "28ec0c53eacb3eb30e74f79274889f8eb6c41e90f1b6205c52439d0437bcb93a",
+      "all_member_bytes_modes_complete_set_and_full_gzip_verified_on_two_physical_hosts": true
+    },
+    "independent_native_product_review": {
+      "artifact_records": 531,
+      "package_records": 516,
+      "dependency_edges": 1063,
+      "file_index_paths": 157069,
+      "all_file_index_paths_match_full_package_manifests": true,
+      "unprovided_shlibs": [],
+      "all8_installer_archives_full_integrity_and_manifest_counts_pass": true,
+      "materialized_source_blobs_types_executable_bits_and_original_full_export_permissions": 115685,
+      "FreeBSD_src_package_files": 78750,
+      "FreeBSD_src_sys_package_files": 36935,
+      "src_set_files": 115685,
+      "all_source_package_and_set_payloads_match_frozen_Git": true,
+      "isolated_no_script_kernel_package_consumer_nodes": 751,
+      "all_kernel_package_effective_payloads_and_installed_root_wheel_nodes_match_release_set": true,
+      "fresh_full_host_and_source_before_after_guards_exact": true,
+      "raw_review_custody": {
+        "files": 28,
+        "archive_bytes": 2867200,
+        "archive_sha256": "eff86eb794eb6ba24dead05bb0cf560b811de3290c320550abe0399e17f28b8b",
+        "inventory_sha256": "fcc698e919ff655cff320d7a024d8ced25a0296e2686ece45c361aa2b5245411",
+        "all_member_bytes_modes_numeric_owners_and_raw_guard_kernel_maps_verified_on_two_physical_hosts": true
+      }
+    },
+    "original_source_VM_cleanly_powered_off_after_completed_product_and_image_acceptance": true,
+    "original_source_VM_exit": 0,
+    "bootstrap_root_base_unchanged_at_shutdown": true
+  },
+  "ARM64_current_matched_world": {
+    "status": "pass-independent-matched-ARM-runtime-raw-results-and-original-core-metadata",
+    "observed_utc": "2026-11-28T23:52:46.355290+00:00",
+    "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+    "source_tree": "0f1ea8d51f47ff0242f24ac5adf77eb2b27a1f02",
+    "plan_identity": "f07a5ab831e0bb944d6d980f983e7afba4fcac5e62243e64eb397a6a5dd07776",
+    "architecture": "arm64",
+    "kernel_userland_source_header_API": 1600032,
+    "cpus": 8,
+    "real_memory_bytes": 17179869184,
+    "physical_memory_bytes": 17148026880,
+    "five_bound_kernel_shell_libc_EFI_header_hashes_match": true,
+    "source_header_Git_blob_matches": true,
+    "loaded_kernel_module_files_checked": 2,
+    "all_loaded_kernel_and_module_hashes_match_release_set": true,
+    "core_metadata_entries": 7268,
+    "core_numeric_owners_modes_types_symlink_targets_match_frozen_image_spec": true,
+    "core_body_hash_scope": "five bound files and all loaded kernel/module bodies; other core metadata checked by native mtree",
+    "native_mtree_adapter_invocation_failures_retained": true,
+    "original_core_assertions_not_removed": true,
+    "root_mount": "/dev/vtbd0p2",
+    "SSH_host_key_pinned_to_image": true,
+    "build_volume_not_yet_mounted": true,
+    "private_client_key_copied": false,
+    "product_media_installer_desktop_or_physical_hardware_qualified": false,
+    "canonical_admitted": false,
+    "release_admitted": false,
+    "private_image": {
+      "source": "verified current base.txz and kernel.txz using unchanged effective-owner assembler with a new exact-plan input adapter",
+      "raw_bytes": 6509594112,
+      "raw_sha256": "5e430e87a8ef93921e13a058b9284f880f290fdb6da2da1efdee207f5aaeaa66",
+      "gzip_bytes": 337450477,
+      "gzip_sha256": "067973bcc41d829646c65f0c6ddb3f4e6050168368a2bff37740502e1ff27416",
+      "full_raw_and_gzip_reopened_on_two_physical_hosts": true,
+      "fresh_full_assembly_host_and_source_guards_exact": true,
+      "private_host_key_bearing_image_never_publish": true,
+      "root_writes_confined_to_new_COW_child": true
+    },
+    "worker": {
+      "accelerator": "HVF",
+      "virtual_cpus": 8,
+      "RAM_GiB": 16,
+      "exclusive_host_local_lock_processes_and_QMP_verified": true,
+      "absolute_original_allocation_deadline_UTC": "2026-11-29T05:17:52.545255+00:00",
+      "allocation_deadline_extended": false,
+      "distributed_fleet_grant_claimed": false
+    },
+    "retained_runtime_adapter_failures": [
+      "Native mtree interprets -f dash as a filename; corrected to /dev/stdin",
+      "Native mtree requires explicit parent records; original two ancestor records added without removing or altering any selected core entry"
+    ]
   }
 }
