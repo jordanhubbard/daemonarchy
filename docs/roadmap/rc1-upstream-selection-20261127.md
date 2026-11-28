@@ -218,6 +218,30 @@ The original six-hour phase timeout and
 the stricter original VM deadline remain in force; released reservations
 authorize no work.
 
+The original ARM VM deadline subsequently expires with packages and sets
+incomplete. A later disk-only repair of a new scratch copy passes its strict
+qcow2 metadata check, but its unchanged 600-second full guest comparison times
+out; full equality is not accepted. Its reservation is released. All original
+images and completed logs remain retained.
+
+The operator allocates another ARM build host. A separate M5 Pro/HVF attempt
+uses 8 virtual CPUs, 16 GiB RAM, four build jobs and a new 300-GiB build disk.
+A newly exported standalone bootstrap root passes a complete guest-visible
+comparison with its original chain; all five source image hashes remain
+unchanged, and the export reservation is released. Only the new root child is
+repaired with native UFS tools and passes a full read-only recheck. Blank-disk
+identity and GPT regions are verified before initializing the new build disk;
+a real named-user ACL grant, read and removal pass. The new guest boots and
+passes pinned SSH authentication. All 115,685 selected source blobs, types and
+original export modes pass before fresh host/source baselines and the original
+168 controller cases. A cold `buildworld` now runs without old objects. One
+specifically amd64 metadata smoke retains its documented authentic hosted
+amd64 report; it does not admit the ARM metadata profile. The new absolute VM
+deadline is November 29 at 05:17:52 UTC, with the original six-hour phase
+limit. This separately recorded profile is not a same-profile performance
+comparison with the expired 32-GiB/eight-job attempt. Its postguards, products
+and matched ARM boot remain pending.
+
 The independently assembled private amd64 worker has booted the selected
 kernel and world at API `1600032`. Five kernel, shell, libc, EFI and header
 bindings and all four loaded kernel/module files match the accepted build
@@ -229,6 +253,35 @@ packaged executable separately passes 459 of 461 frontend cases with the same
 two skips. An intentional forced local-archive upgrade of this private
 worker's pkg verifies all 77 installed payloads and preserves other package
 rows and protected files. This does not qualify a product upgrade or rollback.
+
+The selected ATF port additionally requires LLVM 19. A private 34-provider
+SDK now installs the original LLVM 19.1.7_5 package with its hooks and verifies
+all 11,201 LLVM payloads. Its missing 32-bit runtime refusal remains retained;
+the successful continuation uses only the 697 `usr/lib32` members from the
+same matched native `lib32.txz`, after verifying all 733 archive members.
+C and C++20 compilation and execution pass for both 64-bit and 32-bit outputs.
+The SDK includes a source-built zstd security fix proposed in
+[ports PR #133](https://github.com/jordanhubbard/daemonarchy-ports/pull/133).
+Source compiler provenance and complete canonical SDK/TCB admission remain
+open. Fresh advisory handling preserves the official refusal and confines the
+previous source-qualified Python exceptions to their two exact owned ranges.
+
+Original selected ATF runtime testing exposes two C compiler probes skipped
+because `-std=gnu23` is embedded in `CC` and interpreted as a required program.
+[Ports PR #134](https://github.com/jordanhubbard/daemonarchy-ports/pull/134)
+keeps that language mode in `CFLAGS` and leaves `CC` as the compiler path.
+Its original full `installcheck` completes: 383 cases comprise 374 passes,
+two expected failures and seven original skips, with no failed or broken
+cases; both C probes now execute. All five original bootstrap tests also pass.
+The ordinary `make check` only compiles bootstrap helpers and is not the
+383-case runtime result. All 112 sealed and installed payloads, 26,866 unrelated
+private SDK payloads, 33 other provider rows, producer source/objects and normal
+host guards pass. A 697-file custody archive and the raw old/new JUnit comparison
+are independently verified on two hosts. The earlier read-only bootstrap
+fixture failure and nine-skip result remain retained. These two draft ports
+changes do not advance the frozen release inputs or qualify ARM execution;
+the [scoped SDK/ATF record](../../verification/native-llvm19-atf-development-20261128.json)
+retains the exact boundaries.
 
 The original Python312 port construction and full four-job `buildbottest`
 also finish with exit zero on the current amd64 world. All 492 original module

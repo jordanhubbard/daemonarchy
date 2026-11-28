@@ -1,0 +1,208 @@
+{
+  "schema": "daemonarchy.native-llvm19-atf-development/v1",
+  "recorded_utc": "2026-11-28T22:27:28.938108+00:00",
+  "scope": "Scoped current FreeBSD amd64 private SDK and ATF candidate qualification; full canonical release acceptance remains open",
+  "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "frozen_ports_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "selected_native_API": 1600032,
+  "SDK": {
+    "providers": 34,
+    "LLVM19": "19.1.7_5",
+    "LLVM_payloads_verified": 11201,
+    "zstd_payloads_verified": 29,
+    "Lua53_payloads_verified": 24,
+    "original_unforced_install_hooks_executed": true,
+    "all_other31_provider_SQL_rows_unchanged": true,
+    "Python312_3_12_16_5_preserved": true,
+    "matched_lib32_archive_bytes": 68494272,
+    "matched_lib32_archive_sha256": "9928913dca1a33aea8938af79889e24277c7bcd68a679ce07066cc69eaaf18ce",
+    "all733_lib32_members_verified": true,
+    "only697_usr_lib32_members_mounted_readonly": true,
+    "C_and_Cxx20_compile_run_ELF_class64_and32_pass": true,
+    "normal_prefix_registry_selected_base_accounts_loader_mount_guards_pass": true,
+    "official_Python_advisory_refusal_retained": true,
+    "private_advisory_scope": "Only the two previously source-qualified owned Python ranges change; all other bytes match the fresh official feed",
+    "fresh_official_feed_sha256": "0461d9c8a7a961d347eeea7638bff463074478e80f7bdaeddc7231900b679329",
+    "source_bound_private_feed_sha256": "2204174131101b65c7701f425ff883c44dc778edf78fdd12a8862f1109d4401e",
+    "SDK_after_snapshot_sha256": "cb0958921f7480b701b0df3b03188612388f846490d6f99dc073b2edaba6f6f7",
+    "compiler_source_TCB_and_canonical_admission_open": true
+  },
+  "zstd_candidate": {
+    "draft_PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/133",
+    "version": "1.5.7_4",
+    "upstream_fix": "0c9d297531a9f15a717ff24604afc0843b3b1427",
+    "original_native_construction_and_check_exit": 0,
+    "original_check_scope": "Default test-zstd; long/fuzz/full upstream target not claimed",
+    "sealed_package_bytes": 525816,
+    "sealed_package_sha256": "82954684297cbbfae666d575c674b6a195cd70fb812e92c9ffea7ce0b838a6ab",
+    "sealed_payloads_verified": 29,
+    "continuity_boundary_controls": {
+      "old_library_failed": 3,
+      "new_library_passed": 6,
+      "cases": 6
+    },
+    "full_malicious_stream_exploit_or_literal_padding_runtime_not_claimed": true
+  },
+  "ATF_candidate": {
+    "schema": "daemonarchy-ports.atf-c-standard-development/v1",
+    "date": "2026-11-28",
+    "scope": "Original modified ATF port construction, sealed package and full installed lifecycle on one current native amd64 worker; canonical Component/SDK/TCB/lifecycle and release admission remain open",
+    "base_ports_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+    "origin": "devel/atf",
+    "version": "0.26_1",
+    "problem": {
+      "old_original_configure_CC": [
+        "/usr/local/llvm19/bin/clang",
+        "-std=gnu23"
+      ],
+      "runtime_metadata": "ATF treats each word in require.progs as a required executable",
+      "observed_old_two_C_compiler_probe_skips": "Required program -std=gnu23 not found in PATH",
+      "original_case_ids": [
+        "atf-c/atf_c_test:include",
+        "atf-c/macros_test:use"
+      ]
+    },
+    "change": {
+      "USE_CSTD": "gnu23",
+      "C_standard_mode_unchanged": true,
+      "C_standard_flag_now_in_CFLAGS": true,
+      "CXX_original_upstream_Cxx20_selection_retained": true,
+      "configured_compiler_argv": {
+        "CC": [
+          "/usr/local/llvm19/bin/clang"
+        ],
+        "CXX": [
+          "/usr/local/llvm19/bin/clang++",
+          "-std=c++20"
+        ]
+      },
+      "original_test_assertions_unchanged": true,
+      "no_added_skip_filter_or_deadline_extension": true
+    },
+    "native": {
+      "OS": "FreeBSD",
+      "architecture": "amd64",
+      "kernel_userland_headers_osreldate": 1600032,
+      "LLVM19_package": "19.1.7_5",
+      "compiler_source_TCB_admission_open": true,
+      "build_jobs": 2,
+      "runtime_parallelism": 1,
+      "uid": 65534,
+      "default_foreground_signals_verified": true,
+      "selected_options": "DOCS TEST",
+      "original_construction_targets": [
+        {
+          "target": "check-vulnerable",
+          "exit": 0
+        },
+        {
+          "target": "checksum",
+          "exit": 0
+        },
+        {
+          "target": "extract",
+          "exit": 0
+        },
+        {
+          "target": "patch",
+          "exit": 0
+        },
+        {
+          "target": "configure",
+          "exit": 0
+        },
+        {
+          "target": "build",
+          "exit": 0
+        },
+        {
+          "target": "test",
+          "exit": 0
+        },
+        {
+          "target": "stage",
+          "exit": 0
+        },
+        {
+          "target": "package",
+          "exit": 0
+        }
+      ],
+      "make_check_scope": "Compiles bootstrap helpers; runtime acceptance uses the original installcheck target",
+      "full_original_installcheck_with_bootstrap_exit": 0,
+      "original_runtime_Kyua_counts": {
+        "total": 383,
+        "passed": 374,
+        "expected_failures": 2,
+        "skipped": 7,
+        "broken": 0,
+        "failed": 0
+      },
+      "JUnit_non_skipped_without_failure": 376,
+      "JUnit_count_includes_two_expected_failures": true,
+      "both_previously_skipped_compiler_probes_executed": true,
+      "seven_original_skip_reasons": [
+        "atf-c/tc_test:require_prog_negative_absolute  ->  skipped: The required program /nonexistent could not be found",
+        "atf-c/detail/sanity_test:inv  ->  skipped: Sanity checks not available; code built with -DNDEBUG",
+        "atf-c/detail/sanity_test:post  ->  skipped: Sanity checks not available; code built with -DNDEBUG",
+        "atf-c/detail/sanity_test:pre  ->  skipped: Sanity checks not available; code built with -DNDEBUG",
+        "atf-c/detail/sanity_test:unreachable  ->  skipped: Sanity checks not available; code built with -DNDEBUG",
+        "atf-sh/kmod_test:atf_require_kmod_skip  ->  skipped: The required kmod bogus is not loaded",
+        "atf-sh/kmod_test:require_kmods_skip  ->  skipped: Required kmods are not loaded: nonexistent."
+      ],
+      "writable_build_copy": "Fresh exact bytes/modes/owners/hardlinks with disjoint producer inodes; original bootstrap writes its own logs there"
+    },
+    "sealed_package": {
+      "bytes": 466054,
+      "sha256": "fe9ed9c3f885760d8b341c0b3216e3b368c6f6af653a24a39f127e8385ecfda6",
+      "payloads": 112,
+      "archive_all_manifest_checksums_stage_bytes_types_modes_links_verified": true,
+      "private_unforced_upgrade": "atf0.26 -> atf0.26_1",
+      "original_ldconfig_hooks_executed": true,
+      "all_installed_payloads_root_wheel_numeric0_verified_before_after_runtime": true
+    },
+    "preservation": {
+      "all_other33_full_provider_SQL_rows_unchanged": true,
+      "unrelated_private_SDK_payloads_checked": 26866,
+      "all_unrelated_private_SDK_payloads_preserved": true,
+      "producer_source_objects_and_metadata_preserved": true,
+      "producer_SDK_source_unchanged": true,
+      "normal_prefix_registry_base_accounts_loader_mount_guards_passed": true,
+      "frozen_ports_framework_tree_before_after_verified": true,
+      "no_normal_installation": true,
+      "no_release_pin_change": true
+    },
+    "retained_limits": {
+      "original_frozen_port_runtime9_skips_and_RO_bootstrap_fixture_failure_retained": true,
+      "earlier_advisory_location_and_compiler_argv_oracle_failures_retained": true,
+      "formal_distribution383_case_result_separate": true,
+      "arm64_not_executed": true,
+      "canonical_admitted": false,
+      "release_qualified": false
+    },
+    "draft_PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/134"
+  },
+  "custody": {
+    "LLVM_zstd_fetch_and_source_archive": {
+      "files": 161,
+      "bytes": 446228480,
+      "sha256": "f22f6c41552d4ea5a0b40a33fb52a1ed2bc58a80775ca9fb307f2d8b54bac3e2"
+    },
+    "LLVM_ATF_SDK_runtime_archive": {
+      "files": 697,
+      "bytes": 122245120,
+      "sha256": "7513c62dea1acf6a6f613ba0d670522bfa9874667dd741b3f638673fba5ce56e",
+      "inventory_sha256": "d8319f124a28239e058d1f658f625d71482e03142b76eb81ff73fa374548345f",
+      "new_raw_JUnit_sha256": "16683cd5d8ab05a9683b61feafa416fb59729084eea9d4fe3e0208748283d8c7",
+      "old_raw_JUnit_sha256": "5b1aabec8eb6544e1f46ecff3b7c8b581a22cf17c38e0e5659a31e44d1012899",
+      "original_bootstrap_log_sha256": "c6a27105c7efd4e5b2a8b0e224948364e644620b4eea5052127cda31bb37e1fc"
+    },
+    "all_members_bytes_modes_numeric_owners_mtime_seconds_independently_reopened_on_two_physical_hosts": true,
+    "old_and_new_raw_JUnit_compared_on_both_hosts": true,
+    "full_private_prefix_clones_and_objects_remain_in_native_COW": true
+  },
+  "release_pins_changed": false,
+  "ARM64_executed": false,
+  "canonical_admitted": false,
+  "release_admitted": false
+}

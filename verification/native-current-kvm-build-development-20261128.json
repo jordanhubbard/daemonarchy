@@ -55,7 +55,7 @@
     "initial_missing_Git_and_SQLite_failures_retained": true,
     "test_generated_outputs_retained_outside_source": true,
     "bootstrap_world_matches_selected_source": false,
-    "status": "world-and-fresh-kernel-complete-packages-interrupted-recovery-memory-prerequisite-unmet",
+    "status": "expired-original-attempt-world-and-fresh-kernel-complete-packages-interrupted-sets-incomplete",
     "interrupted_phase": "buildkernel",
     "independent_stopped_disk_recovery": {
       "read_only_NBD_and_UFS": true,
@@ -148,6 +148,15 @@
         "explicit_refusal_history_fence_mismatch_or_expiry_still_stops_work": true,
         "VM_booted_in_prior_recovery_attempt": true
       }
+    },
+    "terminal_budget": {
+      "absolute_VM_deadline_UTC": "2026-11-28T21:56:24.226149Z",
+      "expired": true,
+      "old_attempt_resume_within_budget_permitted": false,
+      "all_original_disks_and_logs_preserved": true,
+      "later_disk_only_new_copy_strict_metadata_check_exit": 0,
+      "later_disk_only_full_guest_compare": "unchanged600s-timeout-not-accepted",
+      "disk_only_reservation_released": true
     }
   },
   "AMD64_worker": {
@@ -3157,7 +3166,7 @@
     "private_bootstrap_images_never_publish": true
   },
   "remaining_acceptance": [
-    "Complete ARM remaining kernel/packages/sets after legitimate project-context recovery and fresh host lease; original deadlines and logs retained",
+    "Complete the separately bounded cold ARM world/kernel/packages/release-obj/sets attempt and its fresh full before/after guards; preserve the expired original attempt and all original timeouts",
     "Independently accept ARM products and boot exact new ARM world; amd64 private matched boot is scoped development evidence",
     "Rebuild changed package dependency closures and rerun original suites on the new worlds",
     "Canonical per-unit Component provenance SDK TCB and retained lifecycle receipts",
@@ -3294,7 +3303,7 @@
       "canonical_or_release_admission": false
     }
   ],
-  "updated_utc": "2026-11-28T19:43:06.368241+00:00",
+  "updated_utc": "2026-11-28T22:27:28.938108+00:00",
   "AMD64_current_matched_world": {
     "status": "private-current-world-UEFI-boot-SSH-runtime-and-loaded-payload-controls-passed",
     "observed_utc": "2026-11-28T17:22:58.398015+00:00",
@@ -3817,5 +3826,61 @@
       "replacement_preflight_refused_memory_shortfall_without_VM_boot": true,
       "last_source_and_recovery_grants_released": true
     }
-  ]
+  ],
+  "ARM64_M5_HVF_cold_attempt": {
+    "observed_utc": "2026-11-28T22:27:28.938108+00:00",
+    "status": "cold-buildworld-running-after168-original-controller-tests-pass",
+    "operator_allocated_host": true,
+    "host_family": "Apple M5 Pro",
+    "host_RAM_GiB": 48,
+    "accelerator": "HVF",
+    "virtual_cpus": 8,
+    "guest_RAM_GiB": 16,
+    "build_jobs": 4,
+    "fresh_build_disk_GiB": 300,
+    "absolute_VM_deadline_UTC": "2026-11-29T05:17:52.545255+00:00",
+    "original_phase_timeout_seconds": 21600,
+    "minimum_free_build_GiB": 80,
+    "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+    "source_tree": "0f1ea8d51f47ff0242f24ac5adf77eb2b27a1f02",
+    "plan_identity": "f07a5ab831e0bb944d6d980f983e7afba4fcac5e62243e64eb397a6a5dd07776",
+    "cold_objects": true,
+    "old_world_or_objects_reused": false,
+    "new_profile_separate_from_original32GiB8job_attempt": true,
+    "bootstrap_root_export": {
+      "new_standalone_image_bytes": 1571028992,
+      "sha256": "29557ce5f1b228022e6a9755cfff00dcf5716f7375978ec2becc37e28fa6ab5a",
+      "full_guest_visible_comparison_exit": 0,
+      "all_original_chain_hashes_unchanged": true,
+      "source_export_reservation_released": true
+    },
+    "new_root_child_only_native_fsck_repaired_then_full_readonly_recheck_clean": true,
+    "new_scratch_identity_geometry_and_blank_GPT_regions_checked_before_initialization": true,
+    "build_UFS_real_named_user_ACL_grant_read_remove_verified": true,
+    "pinned_SSH_and_FreeBSD_boot_verified": true,
+    "host_admission": {
+      "native_Mac_memory_free_percent": 74,
+      "disk_free_bytes": 634226044928
+    },
+    "ownership": "Operator allocated finite SSH worker with exclusive host-local lock; no distributed fleet reservation claimed",
+    "source_before_guard": {
+      "files": 115685,
+      "all_Git_blobs_types_and_original_export_full_modes_verified": true
+    },
+    "fresh_before_baseline_includes": "Full normal prefix/package database, selected base and toolchain, accounts, loader, mounts and exact materialized source before original tests/build",
+    "before_baseline_gzip_sha256": "e51001aed6638c4a66d300dd11092f566b0b7daee051025403d203c8c0ed5b97",
+    "terminal_after_guards": "pending",
+    "native_controller_tests": {
+      "cases": 168,
+      "exit": 0,
+      "elapsed_seconds": 33.638,
+      "original_assertions_and_deadlines_unchanged": true,
+      "one_specifically_amd64_metadata_smoke_uses_documented_authentic_hosted_amd64_report": true,
+      "ARM_metadata_profile_admitted": false
+    },
+    "completed_source_phases": [],
+    "completed_artifact_acceptance": false,
+    "canonical_admitted": false,
+    "release_admitted": false
+  }
 }
