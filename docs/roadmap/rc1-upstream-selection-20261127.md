@@ -222,8 +222,8 @@ assumption and a first consumer run's database-directory guard failure remain
 retained: the registry query created a SQLite shared-memory file while database
 bytes stayed unchanged. The corrected observation queries a private registry
 copy and keeps the strict preservation guard. All 78 consumer evidence files
-are independently copied and verified. This script-disabled private extraction
-does not qualify default-namespace install/upgrade/rollback hooks.
+are independently copied and verified. The subsequent real-hook fixture uses
+the default namespace in an independently copied environment.
 
 A subsequent broader base readback finds the private QA assembler used numeric
 archive IDs instead of effective named owners. Native extraction confirms the
@@ -236,6 +236,40 @@ is prepared but has not built an image. Earlier package suites precede this
 metadata correction and do not retroactively qualify complete base ownership.
 This scoped readback also leaves full-root, timestamp/fileflag and canonical
 TCB acceptance open.
+
+The native real-hook fixture independently copies 16,700 nodes from the current
+32-provider bootstrap environment. It verifies eight package transactions:
+the completed unforced upgrade is retained, then seven transactions continue
+from an exact copy without replaying that upgrade. Reinstall, explicit rollback
+and both reverse-dependency removals use recorded force flags; installs use the
+normal local dependency checks and original `ldconfig` hooks. All 8,031 Python payloads
+match after installation, and the archive defines exact rollback bytes and
+metadata. The official amd64 baseline already has readable grammar files, so
+both its baseline and rollback pass the 16 grammar assertions; the older ARM
+negative control is not transplanted to this package.
+
+Across five default-namespace API observations, all 75 Python-owned native
+extensions, 164 extension/stable-ABI assertions, 16 grammar assertions, 36
+embedding assertions and the weekly logging probe pass as the unprivileged
+user without loader overrides. An additional registered SQLite provider is
+separately bound to its original cached package, symlink and ELF checksums,
+then passes actual native SQL operations. All 7,715 other bootstrap payloads,
+normal prefix and raw registry, protected base files, ports source, packages
+and mounts remain unchanged. All fixture mounts are removed. Independent
+custody verifies 512 evidence files, including the original rollback and SQLite
+package bytes, all member metadata and complete gzip integrity. Earlier fixture
+assumptions, representation errors and verifier failures remain retained.
+These are isolated native payload and hook controls; canonical SDK/TCB and
+product update/rollback admission remain open, and the normal guest's Python
+installation is unchanged.
+
+The coordination prerequisite repair has merged in
+[WebMux PR 808](https://github.com/jordanhubbard/webmux/pull/808). All current
+non-skipped feature-head checks pass after an externally initiated second CI
+attempt; the first Windows upload deadline failure is retained. Resulting-main
+CI is pending. The newer runtime bundle is healthy and preserves the existing
+ARM reservation across its restart. Its executable hash is recorded; its
+revision-bearing directory name supplies no artifact provenance.
 
 Python's official advisory check initially refuses two vulnerabilities whose
 owned fixes are already backported. That failure is retained. A private,

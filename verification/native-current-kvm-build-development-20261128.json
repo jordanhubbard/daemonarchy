@@ -70,7 +70,7 @@
       "current_control_plane_status": "verified-git-restored-through-authenticated-live-local-observation",
       "old_lease_cache_non_authorizing_after_refusal": true,
       "fresh_recovery": {
-        "observed_utc": "2026-11-28T18:58:32.306440+00:00",
+        "observed_utc": "2026-11-28T19:24:53.894483+00:00",
         "new_actual_host_grant_fence": 35,
         "original_fence33_non_authorizing": true,
         "first_recovery_fence34_terminal_before_VM_boot": true,
@@ -79,12 +79,13 @@
         "originals_not_repaired_or_rebased": true,
         "recovery_uses_new_copy_and_COW_children": true,
         "preflight_requires_new_check_exit_zero_and_identical_guest_visible_bytes": true,
-        "current_stage": "converting-readonly-original-to-new-normalized-copy",
+        "current_stage": "verifying-all-guest-visible-bytes-against-preserved-original",
         "VM_booted": false,
         "controller_resumed": false,
         "original_VM_absolute_deadline_UTC": "2026-11-28T21:56:24.226149Z",
         "original_phase_timeout_seconds": 21600,
-        "normalization_complete": false
+        "normalization_complete": false,
+        "new_normalized_metadata_check_exit": 0
       }
     }
   },
@@ -3208,9 +3209,19 @@
       "current_base_core_members_verified_after_correction": 6513,
       "earlier_package_suites_precede_ownership_correction": true,
       "canonical_or_release_admission": false
+    },
+    {
+      "observed_utc": "2026-11-28T19:24:53.894483+00:00",
+      "ARM_stage": "verifying-all-guest-visible-bytes-against-preserved-original",
+      "Python312_real_hook_transactions_verified": 8,
+      "Python312_independent_hook_evidence_files": 512,
+      "normal_guest_Python_unchanged": true,
+      "WebMux_PR808_merged": true,
+      "WebMux_resulting_main_CI": "pending",
+      "canonical_or_release_admission": false
     }
   ],
-  "updated_utc": "2026-11-28T18:58:32.306440+00:00",
+  "updated_utc": "2026-11-28T19:24:53.894483+00:00",
   "AMD64_current_matched_world": {
     "status": "private-current-world-UEFI-boot-SSH-runtime-and-loaded-payload-controls-passed",
     "observed_utc": "2026-11-28T17:22:58.398015+00:00",
@@ -3556,18 +3567,107 @@
       "executed": false,
       "sha256": "484b90943d412d1cc0640e2bb1a60951590166686ffeb185b097f067ff308f55",
       "original_assembler_retained": true
+    },
+    "Python312_isolated_real_hook_lifecycle": {
+      "observed_utc": "2026-11-28T19:20:49.949633+00:00",
+      "status": "pass-real-native-pkg-hooks-dependency-checks-upgrade-rollback-delete-fresh-install-and-default-namespace-APIs",
+      "source_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+      "source_tree": "0b76c29696ac909535701ca7bac99a66ad1f5164",
+      "native_current_world_API": 1600032,
+      "post_private_QA_named_owner_correction": true,
+      "package": {
+        "bytes": 40723923,
+        "sha256": "86d1d494c0add736295d1f5c3633214ab34752d2af72c095793477dee5bdfa43"
+      },
+      "rollback_package_sha256": "3169a7a7cf91d0d57df93f3e757ab45eac03ad0aaac58f9ea1aa5818182d3a94",
+      "all_package_payloads_exact": 8031,
+      "independent_clone_nodes": 16700,
+      "observed_provider_count": 32,
+      "non_Python_original_bootstrap_payloads_preserved": 7715,
+      "original_hook_script_sha256": {
+        "post-install": "cc48ab18df6749f229587dfd62811130c6ef1aefe6306e466901d3de2ac41179",
+        "post-deinstall": "cc48ab18df6749f229587dfd62811130c6ef1aefe6306e466901d3de2ac41179"
+      },
+      "transactions": {
+        "total": 8,
+        "retained_completed_unforced_upgrade": 1,
+        "continuation_transactions": 7,
+        "unforced_upgrade_not_replayed": true,
+        "forced_reinstall_rollback_and_reverse_dependency_removal_explicit": true,
+        "local_add_dependency_checks_and_original_hooks_enabled": true
+      },
+      "default_namespace_API_phases": [
+        "after-retained-unforced-upgrade-no-replay",
+        "after-reinstall",
+        "after-rollback-upgrade",
+        "after-fresh-add-1",
+        "after-fresh-add-2"
+      ],
+      "per_phase": {
+        "owned_native_extensions": 75,
+        "owned_extension_and_stable_ABI_checks": 164,
+        "grammar_checks": 16,
+        "embedding_checks": 36,
+        "weekly_logging_probe": true,
+        "separate_registered_SQLite_module_and_real_SQL": true
+      },
+      "registered_SQLite_provider": {
+        "name": "py312-sqlite3",
+        "version": "3.12.16_10",
+        "origin": "databases/py-sqlite3",
+        "package_sha256": "1ff86abe65e61c85bde44dd33793e12aee57e620bfab074c0cd1b556ef96e74b",
+        "module_relative_path": "lib/python3.12/site-packages/_sqlite3.cpython-312.so",
+        "module_link_relative_path": "lib/python3.12/lib-dynload/_sqlite3.cpython-312.so",
+        "module_link_target": "../site-packages/_sqlite3.cpython-312.so",
+        "module_sha256": "9b26267611a1e05e4ffd4c2d8141db1718ceba93d7b8ae5f9ab7896ea6102391",
+        "all_link_and_referent_manifest_checksums_verified": true
+      },
+      "official_baseline_and_exact_archive_rollback_grammar_checks": 16,
+      "all_normal_prefix_raw_registry_base_protected_files_source_package_and_mount_guards_passed": true,
+      "all_mounts_removed": true,
+      "earlier_fixture_failures_retained": [
+        "ARM-only unreadable-grammar expectation inapplicable to this official amd64 package",
+        "link versus symlink verifier spelling",
+        "missing checksum-codec import",
+        "separate registered SQLite extension exceeds owned-Python-only module count",
+        "native sha256 VIS-escaped cached path",
+        "registered SQLite entry is a symlink to separately owned site-packages ELF"
+      ],
+      "normal_host_install_performed": false,
+      "bootstrap_TCB_or_product_upgrade_rollback_admitted": false,
+      "canonical_admitted": false,
+      "release_qualified": false,
+      "independent_custody": {
+        "files": 512,
+        "bytes": 50981195,
+        "sha256": "9db332aacbe105a055b80d1ebe99629440f2342e9c2239565330d5ab7a47a468",
+        "all_member_hashes_lengths_modes_numeric_owners_verified": true,
+        "full_gzip_CRC_and_EOF_verified": true,
+        "both_rollback_and_SQLite_bootstrap_package_bytes_included": true
+      }
     }
   },
   "coordination_prerequisite_repair": {
     "issue": "https://github.com/jordanhubbard/webmux/issues/807",
-    "draft_review": "https://github.com/jordanhubbard/webmux/pull/808",
     "candidate_commit": "2372726df123c6de453178493f13dc2c5a16129e",
     "private_runtime_acceptance_passed": true,
     "native_provider_PID_and_start_identity_preserved": true,
     "configured_tmux_shell_preserved": "/bin/bash",
     "saved_configuration_hashes_unchanged": true,
     "service_health_passed": true,
-    "merged_or_release_published": false,
-    "hosted_CI_all_passed": false
+    "review": "https://github.com/jordanhubbard/webmux/pull/808",
+    "merged_into_main": true,
+    "merge_commit": "37493b3cb48a8219e6a1ecf5c1636fa7dcc70078",
+    "feature_head237_hosted_CI_all_current_non_skipped_checks_passed": true,
+    "feature_CI_external_attempt2_and_original_Windows_failure_retained": true,
+    "resulting_main_hosted_CI": "pending",
+    "runtime_bundle_revision_label": "37493b3c",
+    "runtime_binary_sha256": "e3775b68f21d75e290a573bac8820cf95de02b4191c6ce4e4875ca1a4f7aade1",
+    "runtime_binary_bytes": 24364446,
+    "runtime_exact_source_provenance_verified": false,
+    "runtime_directory_label_not_artifact_attestation": true,
+    "current_runtime_health_passed": true,
+    "original_ARM_fence35_renewal_survived_restart": true,
+    "published_WebMux_release_claimed": false
   }
 }
