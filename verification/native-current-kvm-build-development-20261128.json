@@ -55,7 +55,7 @@
     "initial_missing_Git_and_SQLite_failures_retained": true,
     "test_generated_outputs_retained_outside_source": true,
     "bootstrap_world_matches_selected_source": false,
-    "status": "world-and-fresh-kernel-complete-packages-active",
+    "status": "world-and-fresh-kernel-complete-packages-interrupted-recovery-memory-prerequisite-unmet",
     "interrupted_phase": "buildkernel",
     "independent_stopped_disk_recovery": {
       "read_only_NBD_and_UFS": true,
@@ -70,7 +70,7 @@
       "current_control_plane_status": "verified-git-restored-through-authenticated-live-local-observation",
       "old_lease_cache_non_authorizing_after_refusal": true,
       "fresh_recovery": {
-        "observed_utc": "2026-11-28T20:26:24.269183+00:00",
+        "observed_utc": "2026-11-28T20:48:59.873487+00:00",
         "new_actual_host_grant_fence": 37,
         "original_fence33_non_authorizing": true,
         "first_recovery_fence34_terminal_before_VM_boot": true,
@@ -79,8 +79,8 @@
         "originals_not_repaired_or_rebased": true,
         "recovery_uses_new_copy_and_COW_children": true,
         "preflight_requires_new_check_exit_zero_and_identical_guest_visible_bytes": true,
-        "current_stage": "packages-running",
-        "VM_booted": true,
+        "current_stage": "stopped-no-live-ARM-VM-awaiting-memory-prerequisite",
+        "VM_booted": false,
         "controller_resumed": true,
         "original_VM_absolute_deadline_UTC": "2026-11-28T21:56:24.226149Z",
         "original_phase_timeout_seconds": 21600,
@@ -128,7 +128,25 @@
           "name": "buildkernel"
         },
         "fresh_kernel_log_bytes": 14896353,
-        "fresh_kernel_log_independently_copied_and_hash_verified": true
+        "fresh_kernel_log_independently_copied_and_hash_verified": true,
+        "current_ARM_VM_live": false,
+        "previous_recovery_fence37_explicitly_released": true,
+        "supervisor_stopped_VM_on_transport_timeout_while_last_confirmed_lease_still_valid": true,
+        "authoritative_renewal_refusal_or_expiry_observed": false,
+        "package_phase_interrupted_not_accepted": true,
+        "kernel3_full_host_postguard_not_completed_after_interruption": true,
+        "fresh_recovery_fence38_initial_renewal_verified": true,
+        "fresh_recovery_fence38_preflight_failed_before_new_VM": true,
+        "fresh_recovery_fence38_explicitly_released": true,
+        "host_memory_prerequisite_GiB": 48,
+        "host_memory_prerequisite_currently_met": false,
+        "unrelated_workloads_not_preempted": true,
+        "transport_timeout_handling_fixed_and_fault_injection_cases": 12,
+        "replacement_supervisor_sha256": "7bd7aa85c8c61e7eea34cc561f80f03f283f544c954b345f89bae0172db914a6",
+        "replacement_renewal_core_sha256": "3ce2ea714280e6dca41cb816b2445a56a174f1aad418ae95252933c28c45e598",
+        "same_persisted_request_retried_only_within_last_confirmed_deadline": true,
+        "explicit_refusal_history_fence_mismatch_or_expiry_still_stops_work": true,
+        "VM_booted_in_prior_recovery_attempt": true
       }
     }
   },
@@ -3789,6 +3807,15 @@
       "ARM_fresh_kernel_elapsed_seconds": 344.183,
       "ARM_fresh_kernel_log_independently_copied": true,
       "ARM_all_artifact_acceptance_complete": false
+    },
+    {
+      "observed_utc": "2026-11-28T20:48:59.873487+00:00",
+      "ARM_current_VM_live": false,
+      "ARM_completed_world_and_kernel3_logs_retained": true,
+      "ARM_package_phase_interrupted": true,
+      "renewal_transport_timeout_misclassified_by_private_supervisor_then_fixed": true,
+      "replacement_preflight_refused_memory_shortfall_without_VM_boot": true,
+      "last_source_and_recovery_grants_released": true
     }
   ]
 }

@@ -203,8 +203,18 @@ tree remain retained, and its host preservation guards pass. The next original
 unprivileged resume starts with a fresh kernel object directory and fresh host
 guards. The completed world remains retained and skipped. The fresh kernel
 build now completes with exit zero in 344.18 seconds; its complete log is
-independently copied and hash-verified. Package construction is active; completed
-sets and final artifact acceptance remain pending. The original six-hour phase timeout and
+independently copied and hash-verified. Package construction is later interrupted:
+the private supervisor incorrectly treats a 12-second coordination transport
+timeout as fatal while its last confirmed lease is still valid. That VM is
+stopped and its grant released. The corrected supervisor passes 12 isolated
+fault-injection cases; it retries the same recorded request within the unchanged
+confirmed deadline and still stops on authoritative refusal or expiry. A fresh
+recovery grant and initial renewal succeed, but the existing 48-GiB memory
+preflight refuses before any new VM boots. That grant is also released. The
+stopped disks and completed world/kernel logs remain preserved, and no unrelated
+workload is preempted. Kernel3 host postguards were not completed through the
+forced stop. Completed sets and final artifact acceptance remain pending.
+The original six-hour phase timeout and
 the stricter original VM deadline remain in force; released reservations
 authorize no work.
 
