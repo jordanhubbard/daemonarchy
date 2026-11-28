@@ -55,7 +55,7 @@
     "initial_missing_Git_and_SQLite_failures_retained": true,
     "test_generated_outputs_retained_outside_source": true,
     "bootstrap_world_matches_selected_source": false,
-    "status": "world-complete-kernel-interrupted-recovery-disk-preflight-active",
+    "status": "world-complete-kernel-interrupted-original-controller-resume-preflight",
     "interrupted_phase": "buildkernel",
     "independent_stopped_disk_recovery": {
       "read_only_NBD_and_UFS": true,
@@ -66,12 +66,12 @@
       "interrupted_kernel_log_bytes": 13096030,
       "interrupted_kernel_log_zero_tail_bytes": 2905182,
       "original_disks_preserved": true,
-      "resume_not_executed": true,
+      "resume_not_executed": false,
       "current_control_plane_status": "verified-git-restored-through-authenticated-live-local-observation",
       "old_lease_cache_non_authorizing_after_refusal": true,
       "fresh_recovery": {
-        "observed_utc": "2026-11-28T19:43:06.368241+00:00",
-        "new_actual_host_grant_fence": 35,
+        "observed_utc": "2026-11-28T20:14:27.624901+00:00",
+        "new_actual_host_grant_fence": 37,
         "original_fence33_non_authorizing": true,
         "first_recovery_fence34_terminal_before_VM_boot": true,
         "original_scratch_qcow2_leaked_clusters": 38,
@@ -79,14 +79,34 @@
         "originals_not_repaired_or_rebased": true,
         "recovery_uses_new_copy_and_COW_children": true,
         "preflight_requires_new_check_exit_zero_and_identical_guest_visible_bytes": true,
-        "current_stage": "final-original-and-normalized-file-SHA256-verification-before-COW-boot",
-        "VM_booted": false,
-        "controller_resumed": false,
+        "current_stage": "original-controller-exact-plan-resume-preflight",
+        "VM_booted": true,
+        "controller_resumed": true,
         "original_VM_absolute_deadline_UTC": "2026-11-28T21:56:24.226149Z",
         "original_phase_timeout_seconds": 21600,
-        "normalization_complete": false,
+        "normalization_complete": true,
         "new_normalized_metadata_check_exit": 0,
-        "guest_visible_byte_compare_exit": 0
+        "guest_visible_byte_compare_exit": 0,
+        "prior_recovery_fence35_terminal_and_released": true,
+        "normalized_flat_sha256": "8bdff7529e2e9374380fbe5f6715a99d41fb4ee70576128c443d9c163abfea37",
+        "root_initially_read_only": true,
+        "build_filesystem_initially_unmounted": true,
+        "root_native_fsck_reports_directory_corruption": true,
+        "build_native_readonly_fsck_reports_block_count_inconsistencies": true,
+        "old_file_only_UART_backend_switch_explicitly_unsupported": true,
+        "old_VM_controlled_stop_before_fresh_FIFO_admission": true,
+        "original_and_intermediate_recovery_disks_preserved": true,
+        "remaining_build_phases_accepted": false,
+        "native_new_COW_filesystem_repairs_complete": true,
+        "full_native_readonly_post_repair_checks_clean": true,
+        "first_build_repair_remaining20_directory_linkcounts_retained_and_corrected": true,
+        "exact_original_plan_file_sha256_reverified": true,
+        "completed_world_log_sha256_reverified": true,
+        "repaired_interrupted_log_only_loses_original_unallocated_zero_tail": true,
+        "repaired_interrupted_kernel_log_bytes": 10190848,
+        "repaired_interrupted_kernel_log_sha256": "eefadd0669c321b6c71959a4a917ab44009a0bfb65a084c45b6d95cc1df25a2d",
+        "complete_original_interrupted_kernel_log_preserved": true,
+        "fresh_host_guard_scope": "Resumed kernel/packages/release-obj/sets only; original aggregate build host baseline unavailable"
       }
     }
   },
@@ -3717,7 +3737,7 @@
     "merge_commit": "37493b3cb48a8219e6a1ecf5c1636fa7dcc70078",
     "feature_head237_hosted_CI_all_current_non_skipped_checks_passed": true,
     "feature_CI_external_attempt2_and_original_Windows_failure_retained": true,
-    "resulting_main_hosted_CI": "pending",
+    "resulting_main_hosted_CI": "CI-packaging-and-Windows-ARM64-all-success",
     "runtime_bundle_revision_label": "37493b3c",
     "runtime_binary_sha256": "e3775b68f21d75e290a573bac8820cf95de02b4191c6ce4e4875ca1a4f7aade1",
     "runtime_binary_bytes": 24364446,
@@ -3726,5 +3746,18 @@
     "current_runtime_health_passed": true,
     "original_ARM_fence35_renewal_survived_restart": true,
     "published_WebMux_release_claimed": false
-  }
+  },
+  "observations": [
+    {
+      "observed_utc": "2026-11-28T20:10:12.177769+00:00",
+      "scope": "ARM recovery and resulting-main prerequisite checks",
+      "ARM_fresh_fence": 37,
+      "ARM_build_resumed": false,
+      "ARM_native_filesystem_diagnostics_before_repair": true,
+      "WebMux_main37493_checks": "all-three-workflows-success",
+      "ARM_original_controller_resume_preflight_running": true,
+      "ARM_remaining_phases_accepted": false,
+      "ARM_native_filesystem_repairs_and_full_readonly_rechecks_passed": true
+    }
+  ]
 }

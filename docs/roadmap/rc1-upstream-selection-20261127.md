@@ -184,10 +184,23 @@ the authenticated coordination interface. A fresh reservation now guards disk
 preflight: the original scratch image reports 38 leaked qcow2 clusters and no
 reported corruption. Recovery prepares a separate normalized copy, requiring a
 clean metadata check and identical guest-visible bytes before booting new
-copy-on-write disks. Both checks now pass; final whole-file hashes are being
-verified before boot. At this observation no recovery VM or resumed controller
-has started. The original six-hour phase timeout and the stricter original VM
-deadline remain in force; the old refused reservation authorizes no work.
+copy-on-write disks. Both checks and final whole-file hashes pass. The recovery
+boot then stops at an actual UFS directory inconsistency. Its file-only UART
+explicitly refuses a backend switch, so that VM is stopped and its reservation
+released. A subsequent FIFO request receives a fresh reservation before a new
+child-overlay VM boots with an interactive serial console. Read-only native
+checks identify root directory damage and build-filesystem block-count
+inconsistencies; diagnostics are retained before repair. Both filesystems are
+repaired only in the new overlays and pass full read-only rechecks, including
+a follow-up correction of 20 directory link counts. The repaired kernel log
+matches the original exactly through its allocated bytes; only the previously
+identified unallocated zero tail is removed. The complete original remains
+independently preserved. The exact plan and completed world log still match
+their original hashes. The original unprivileged controller is running its
+resume preflight with fresh host guards for the remaining phases; no completed
+kernel or new artifacts are inferred. The original six-hour phase timeout and
+the stricter original VM deadline remain in force; released reservations
+authorize no work.
 
 The independently assembled private amd64 worker has booted the selected
 kernel and world at API `1600032`. Five kernel, shell, libc, EFI and header
@@ -285,8 +298,9 @@ The coordination prerequisite repair has merged in
 [WebMux PR 808](https://github.com/jordanhubbard/webmux/pull/808). All current
 non-skipped feature-head checks pass after an externally initiated second CI
 attempt; the first Windows upload deadline failure is retained. Resulting-main
-CI is pending. The newer runtime bundle is healthy and preserves the existing
-ARM reservation across its restart. Its executable hash is recorded; its
+CI, packaging and Windows ARM64 qualification now pass. The newer runtime bundle
+is healthy and preserved the ARM reservation across its earlier restart.
+Its executable hash is recorded; its
 revision-bearing directory name supplies no artifact provenance.
 
 Python's official advisory check initially refuses two vulnerabilities whose
