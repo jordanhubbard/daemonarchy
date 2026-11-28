@@ -3303,7 +3303,7 @@
       "canonical_or_release_admission": false
     }
   ],
-  "updated_utc": "2026-11-28T23:18:49.524677+00:00",
+  "updated_utc": "2026-11-28T23:40:44.095611+00:00",
   "AMD64_current_matched_world": {
     "status": "private-current-world-UEFI-boot-SSH-runtime-and-loaded-payload-controls-passed",
     "observed_utc": "2026-11-28T17:22:58.398015+00:00",
@@ -3828,8 +3828,8 @@
     }
   ],
   "ARM64_M5_HVF_cold_attempt": {
-    "observed_utc": "2026-11-28T23:18:49.524677+00:00",
-    "status": "cold-buildworld-running-after168-original-controller-tests-pass",
+    "observed_utc": "2026-11-28T23:40:44.095611+00:00",
+    "status": "all-five-cold-source-phases-exit0-independent-artifact-review-pending",
     "operator_allocated_host": true,
     "host_family": "Apple M5 Pro",
     "host_RAM_GiB": 48,
@@ -3869,7 +3869,13 @@
     },
     "fresh_before_baseline_includes": "Full normal prefix/package database, selected base and toolchain, accounts, loader, mounts and exact materialized source before original tests/build",
     "before_baseline_gzip_sha256": "e51001aed6638c4a66d300dd11092f566b0b7daee051025403d203c8c0ed5b97",
-    "terminal_after_guards": "pending",
+    "terminal_after_guards": {
+      "host_preserved": true,
+      "source_preserved": true,
+      "all115685_source_blobs_types_original_export_full_modes_reverified": true,
+      "before_gzip_sha256": "e51001aed6638c4a66d300dd11092f566b0b7daee051025403d203c8c0ed5b97",
+      "after_gzip_sha256": "e51001aed6638c4a66d300dd11092f566b0b7daee051025403d203c8c0ed5b97"
+    },
     "native_controller_tests": {
       "cases": 168,
       "exit": 0,
@@ -3878,18 +3884,61 @@
       "one_specifically_amd64_metadata_smoke_uses_documented_authentic_hosted_amd64_report": true,
       "ARM_metadata_profile_admitted": false
     },
-    "completed_source_phases": [],
+    "completed_source_phases": [
+      {
+        "command_exit": 0,
+        "elapsed_seconds": 3575.373,
+        "exit": 0,
+        "log": "logs/buildworld-1.log",
+        "log_sha256": "f63316bccf878fbb696fac72b75707214cb04157da55c19a27c51e478d6de16d",
+        "name": "buildworld"
+      },
+      {
+        "command_exit": 0,
+        "elapsed_seconds": 240.151,
+        "exit": 0,
+        "log": "logs/buildkernel-1.log",
+        "log_sha256": "aac947942fc9930c05938c8eca72df5257bff58b9aed89cd91860a84a9a20b33",
+        "name": "buildkernel"
+      },
+      {
+        "command_exit": 0,
+        "elapsed_seconds": 215.485,
+        "exit": 0,
+        "log": "logs/packages-1.log",
+        "log_sha256": "51e99ef9d26b5c068dcf4493ca3cd54a9fa12e0163e13d5b1c6435f738e0ede4",
+        "name": "packages"
+      },
+      {
+        "command_exit": 0,
+        "elapsed_seconds": 6.437,
+        "exit": 0,
+        "log": "logs/release-obj-1.log",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "name": "release-obj"
+      },
+      {
+        "command_exit": 0,
+        "elapsed_seconds": 341.228,
+        "exit": 0,
+        "log": "logs/sets-1.log",
+        "log_sha256": "1f9a2f277e8dba657fd0df65aac8a747ebf5c9a8a3e49d87292cca20346b1404",
+        "name": "sets"
+      }
+    ],
     "completed_artifact_acceptance": false,
     "canonical_admitted": false,
     "release_admitted": false,
     "latest_running_observation": {
-      "controller_process_query_exit": 0,
-      "active_phase": "buildworld",
-      "controller_status": "running",
-      "phase_log_bytes": {
-        "buildworld-1.log": 92374618
-      },
-      "partial_log_is_not_completed_phase_acceptance": true
+      "controller_process_query_exit": 1,
+      "controller_status": "built",
+      "cold_guard_finished_utc": "2026-11-28T23:40:04.520429+00:00"
+    },
+    "products": {
+      "artifact_records": 531,
+      "artifact_bytes": 1698304676,
+      "installer_sets": 8,
+      "independent_custody_and_product_review": "in progress; source build completion is not final artifact or boot acceptance"
     }
   }
 }

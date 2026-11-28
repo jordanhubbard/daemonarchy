@@ -234,13 +234,16 @@ identity and GPT regions are verified before initializing the new build disk;
 a real named-user ACL grant, read and removal pass. The new guest boots and
 passes pinned SSH authentication. All 115,685 selected source blobs, types and
 original export modes pass before fresh host/source baselines and the original
-168 controller cases. A cold `buildworld` now runs without old objects. One
+168 controller cases. All five cold phases now return zero: world, kernel,
+base packages, release objects and distribution sets. They produce 531 artifact
+records totaling 1,698,304,676 bytes. Fresh complete host and source after-guards
+match the before snapshots exactly. One
 specifically amd64 metadata smoke retains its documented authentic hosted
 amd64 report; it does not admit the ARM metadata profile. The new absolute VM
 deadline is November 29 at 05:17:52 UTC, with the original six-hour phase
 limit. This separately recorded profile is not a same-profile performance
-comparison with the expired 32-GiB/eight-job attempt. Its postguards, products
-and matched ARM boot remain pending.
+comparison with the expired 32-GiB/eight-job attempt. Independent product
+custody, repository/source-set review and matched ARM boot remain pending.
 
 The independently assembled private amd64 worker has booted the selected
 kernel and world at API `1600032`. Five kernel, shell, libc, EFI and header
@@ -308,10 +311,16 @@ dotted JUnit IDs with slash-separated discovery IDs. A separate native review
 reopens both raw reports, verifies every identity and skip, and rechecks source,
 SDK and normal worker guards. The failed wrapper is unchanged and no test is
 rerun. All 816 custody files and the raw report/database transitions independently
-verify on two physical hosts. The new package has separate bytes and still needs
-complete payload sealing and exact packaged-runtime acceptance; the earlier
-77-payload/461-case result is not reassigned to it. Full canonical and release
-admission remain open.
+verify on two physical hosts. A separate artifact-specific run now verifies all
+77 new sealed payloads, original manifests and hooks, stage bodies and packing-list
+mode overrides. In a fresh private SDK clone, the exact installed package passes
+459 of the original 461 frontend cases with the same two root-only skips. Those
+two original flag cases then pass on their first privileged execution. This is
+separate supplemental coverage, not a full root 611-case rerun. All 26,912
+unrelated SDK payloads and 34 non-pkg SQL rows remain unchanged; full normal
+worker, source SDK, producer and input guards pass. All 358 new custody files,
+raw reports, 77 payload checksums and copied-database comparisons independently
+verify on both physical hosts. Full canonical and release admission remain open.
 
 The original Python312 port construction and full four-job `buildbottest`
 also finish with exit zero on the current amd64 world. All 492 original module
