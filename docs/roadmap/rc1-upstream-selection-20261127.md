@@ -283,6 +283,36 @@ changes do not advance the frozen release inputs or qualify ARM execution;
 the [scoped SDK/ATF record](../../verification/native-llvm19-atf-development-20261128.json)
 retains the exact boundaries.
 
+A later pkg consumer check identifies a missing base mtree file in its fresh
+root and an SDK preservation failure caused by the inspector itself: read-only
+SQLite opens create or touch WAL coordination files. Native reproduction on a
+new database copy confirms the effect. All package payloads and main database
+bytes remain identical; the original failed records and source postquery states
+are retained. Subsequent queries use independent database copies. A new,
+disjoint SDK child reconstructs only the recorded coordination metadata and
+passes complete equality with the saved qualified snapshot.
+
+The frozen `lang/python3` meta-port supplies the canonical commands required by
+pkg's original JSON and HTTP tests. Its unchanged build produces eight payloads:
+seven aliases and the original framework SBOM file. All manifest/stage/installed
+payload checks pass, with an unforced private installation. The owned Python
+3.12.16_5 interpreter, all existing 34 provider rows and all existing SDK payloads
+remain unchanged. JSON, SQL, configuration, embedding and real HTTP loopback
+consumers pass. The initial seven-only metadata oracle failure remains retained;
+the default SBOM output is preserved.
+
+With that 35-provider SDK, pkg's nine original port targets pass and the full,
+unchanged 611-case suite returns zero: 609 pass and the same two root-only cases
+skip; all 150 native C cases pass. Its wrapper then fails its own comparison of
+dotted JUnit IDs with slash-separated discovery IDs. A separate native review
+reopens both raw reports, verifies every identity and skip, and rechecks source,
+SDK and normal worker guards. The failed wrapper is unchanged and no test is
+rerun. All 816 custody files and the raw report/database transitions independently
+verify on two physical hosts. The new package has separate bytes and still needs
+complete payload sealing and exact packaged-runtime acceptance; the earlier
+77-payload/461-case result is not reassigned to it. Full canonical and release
+admission remain open.
+
 The original Python312 port construction and full four-job `buildbottest`
 also finish with exit zero on the current amd64 world. All 492 original module
 identities and terminal outcomes match: 462 pass, 29 skip and one is denied its

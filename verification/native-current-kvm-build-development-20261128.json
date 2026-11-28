@@ -3303,7 +3303,7 @@
       "canonical_or_release_admission": false
     }
   ],
-  "updated_utc": "2026-11-28T22:27:28.938108+00:00",
+  "updated_utc": "2026-11-28T23:18:49.524677+00:00",
   "AMD64_current_matched_world": {
     "status": "private-current-world-UEFI-boot-SSH-runtime-and-loaded-payload-controls-passed",
     "observed_utc": "2026-11-28T17:22:58.398015+00:00",
@@ -3828,7 +3828,7 @@
     }
   ],
   "ARM64_M5_HVF_cold_attempt": {
-    "observed_utc": "2026-11-28T22:27:28.938108+00:00",
+    "observed_utc": "2026-11-28T23:18:49.524677+00:00",
     "status": "cold-buildworld-running-after168-original-controller-tests-pass",
     "operator_allocated_host": true,
     "host_family": "Apple M5 Pro",
@@ -3881,6 +3881,15 @@
     "completed_source_phases": [],
     "completed_artifact_acceptance": false,
     "canonical_admitted": false,
-    "release_admitted": false
+    "release_admitted": false,
+    "latest_running_observation": {
+      "controller_process_query_exit": 0,
+      "active_phase": "buildworld",
+      "controller_status": "running",
+      "phase_log_bytes": {
+        "buildworld-1.log": 92374618
+      },
+      "partial_log_is_not_completed_phase_acceptance": true
+    }
   }
 }
