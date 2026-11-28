@@ -1,7 +1,7 @@
 {
   "schema": "daemonarchy/native-current-kvm-build-development@1",
   "recorded_utc": "2026-11-28T15:27:41.669962+00:00",
-  "scope": "Exact selected-source native aggregate build progress; no matched-world runtime or canonical source SDK acceptance yet",
+  "scope": "Exact selected-source native aggregate development evidence, independent artifact reviews and private amd64 matched-world runtime/lifecycle controls; no canonical SDK or release admission",
   "source": {
     "revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
     "tree": "0f1ea8d51f47ff0242f24ac5adf77eb2b27a1f02",
@@ -29,8 +29,16 @@
       "os": "FreeBSD-16.0-CURRENT-arm64-aarch64-64bit-ELF",
       "pkg_version": "2.9.0"
     },
-    "active_phase": "buildworld",
-    "completed_phases": [],
+    "active_phase": null,
+    "completed_phases": [
+      {
+        "elapsed_seconds": 7610.24,
+        "exit": 0,
+        "log": "logs/buildworld-1.log",
+        "log_sha256": "c6a8856385c4963231b38b19fbdeb26d749f61e141b72906e280bca0903841e3",
+        "name": "buildworld"
+      }
+    ],
     "artifacts": [],
     "native_controller_tests": {
       "cases": 168,
@@ -47,7 +55,37 @@
     "initial_missing_Git_and_SQLite_failures_retained": true,
     "test_generated_outputs_retained_outside_source": true,
     "bootstrap_world_matches_selected_source": false,
-    "status": "running"
+    "status": "world-complete-kernel-interrupted-recovery-disk-preflight-active",
+    "interrupted_phase": "buildkernel",
+    "independent_stopped_disk_recovery": {
+      "read_only_NBD_and_UFS": true,
+      "attachments_removed": true,
+      "buildworld_log_bytes": 118037318,
+      "buildworld_log_sha256": "c6a8856385c4963231b38b19fbdeb26d749f61e141b72906e280bca0903841e3",
+      "buildworld_log_hash_matches_controller": true,
+      "interrupted_kernel_log_bytes": 13096030,
+      "interrupted_kernel_log_zero_tail_bytes": 2905182,
+      "original_disks_preserved": true,
+      "resume_not_executed": true,
+      "current_control_plane_status": "verified-git-restored-through-authenticated-live-local-observation",
+      "old_lease_cache_non_authorizing_after_refusal": true,
+      "fresh_recovery": {
+        "observed_utc": "2026-11-28T18:47:42.921981+00:00",
+        "new_actual_host_grant_fence": 35,
+        "original_fence33_non_authorizing": true,
+        "first_recovery_fence34_terminal_before_VM_boot": true,
+        "original_scratch_qcow2_leaked_clusters": 38,
+        "original_scratch_qcow2_reported_corruptions": 0,
+        "originals_not_repaired_or_rebased": true,
+        "recovery_uses_new_copy_and_COW_children": true,
+        "preflight_requires_new_check_exit_zero_and_identical_guest_visible_bytes": true,
+        "current_stage": "hashing-original-scratch-before-normalizing-new-copy",
+        "VM_booted": false,
+        "controller_resumed": false,
+        "original_VM_absolute_deadline_UTC": "2026-11-28T21:56:24.226149Z",
+        "original_phase_timeout_seconds": 21600
+      }
+    }
   },
   "AMD64_worker": {
     "host_architecture": "x86_64",
@@ -3056,8 +3094,8 @@
     "private_bootstrap_images_never_publish": true
   },
   "remaining_acceptance": [
-    "Complete matched world kernel modules packages and sets for both architectures",
-    "Independently verify and boot exact new products",
+    "Complete ARM remaining kernel/packages/sets after legitimate project-context recovery and fresh host lease; original deadlines and logs retained",
+    "Independently accept ARM products and boot exact new ARM world; amd64 private matched boot is scoped development evidence",
     "Rebuild changed package dependency closures and rerun original suites on the new worlds",
     "Canonical per-unit Component provenance SDK TCB and retained lifecycle receipts",
     "Full Pi4/Pi5 final images and physical Ethernet/native SD acceptance",
@@ -3121,7 +3159,313 @@
       "AMD64_source_Git_blobs_types_executability_and_export_permissions_verified": 115685,
       "AMD64_native_kernel_consumer_nodes": 891,
       "boot_qualified": false
+    },
+    {
+      "observed_utc": "2026-11-28T17:47:41.540455+00:00",
+      "ARM_phase": "buildkernel interrupted after completed buildworld",
+      "AMD64_current_matched_world_API": 1600032,
+      "AMD64_ATF_cases": 383,
+      "AMD64_ATF_passed": 376,
+      "AMD64_ATF_skipped": 7,
+      "AMD64_pkg_suite": "in progress; no completed result inferred"
+    },
+    {
+      "observed_utc": "2026-11-28T17:55:01.131726+00:00",
+      "ARM_status": "stopped-unqualified, no project observation or fresh lease",
+      "AMD64_current_matched_world_API": 1600032,
+      "AMD64_pkg_original_suite": {
+        "cases": 611,
+        "passed": 609,
+        "skipped": 2
+      },
+      "AMD64_pkg_exact_packaged_frontend": {
+        "cases": 461,
+        "passed": 459,
+        "skipped": 2
+      },
+      "AMD64_private_worker_pkg_self_upgrade": "passed2.9.3to2.9.4_2; intentional worker-only registry update after all test guards"
+    },
+    {
+      "observed_utc": "2026-11-28T18:47:42.921981+00:00",
+      "ARM_world_exit": 0,
+      "ARM_recovery_fresh_fence": 35,
+      "ARM_recovery_VM_booted": false,
+      "AMD64_Python_modules": 492,
+      "AMD64_Python_passed": 462,
+      "AMD64_Python_skipped": 29,
+      "AMD64_Python_resource_denied": 1,
+      "AMD64_Python_original_make_test_exit": 0,
+      "canonical_or_release_admission": false
     }
   ],
-  "updated_utc": "2026-11-28T16:53:23.712037+00:00"
+  "updated_utc": "2026-11-28T18:47:42.921981+00:00",
+  "AMD64_current_matched_world": {
+    "status": "private-current-world-UEFI-boot-SSH-runtime-and-loaded-payload-controls-passed",
+    "observed_utc": "2026-11-28T17:22:58.398015+00:00",
+    "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+    "source_tree": "0f1ea8d51f47ff0242f24ac5adf77eb2b27a1f02",
+    "plan_identity": "2ecd916d421d0d1e9fa09e7baa96fda19e6cb8c61fbd0926f172a3a56f962332",
+    "architecture": "amd64",
+    "kernel_userland_and_source_header_osversion": 1600032,
+    "cpus": 8,
+    "real_memory_bytes": 34358689792,
+    "physical_memory_bytes": 34313150464,
+    "all_five_bound_kernel_shell_libc_EFI_header_hashes_match": true,
+    "source_header_Git_blob_matches": true,
+    "loaded_kernel_module_files_checked": 4,
+    "loaded_kernel_and_all_module_hashes_match_bound_release_set": true,
+    "private_boot_control_passed": true,
+    "product_media_or_installer_qualified": false,
+    "physical_hardware_qualified": false,
+    "canonical_SDK_admitted": false,
+    "release_admitted": false,
+    "original_producer_cleanly_retired": true,
+    "private_images_never_publish": true,
+    "bootstrap_tools": {
+      "declared_repository": "FreeBSD-ports",
+      "OSVERSION_override": false,
+      "first_missing_kyua_package_and_second_invalid_version_flag_failures_retained": true,
+      "third_setup_exit": 0,
+      "tool_source_provenance_canonically_admitted": false
+    },
+    "complete_selected_ports": {
+      "revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+      "tree": "0b76c29696ac909535701ca7bac99a66ad1f5164",
+      "members": 184535,
+      "archive_bytes": 111375886,
+      "archive_sha256": "014a9e93daaff283ae7c2d097524ae2e11afe8fe935f7453845702d19e65525e"
+    },
+    "ATF_original_formal_lifecycle": {
+      "observed_utc": "2026-11-28T17:44:19.915682+00:00",
+      "original_targets": [
+        "configure",
+        "all",
+        "check",
+        "install",
+        "installcheck"
+      ],
+      "all_commands_exit_zero": true,
+      "cases": 383,
+      "passed": 376,
+      "skipped": [
+        "atf-c.detail.sanity_test:inv",
+        "atf-c.detail.sanity_test:post",
+        "atf-c.detail.sanity_test:pre",
+        "atf-c.detail.sanity_test:unreachable",
+        "atf-c.tc_test:require_prog_negative_absolute",
+        "atf-sh.kmod_test:atf_require_kmod_skip",
+        "atf-sh.kmod_test:require_kmods_skip"
+      ],
+      "failed": 0,
+      "native_current_world_API": 1600032,
+      "compiler": "selected-world /usr/bin/cc and /usr/bin/c++",
+      "ATF_formal_source_archive_sha256": "bae70930bef565faacb95b10e5673601df0d7f25db720cc735060d115c92ee73",
+      "all_source_and_host_guards_passed": true,
+      "files_independently_copied": 14,
+      "canonical_admitted": false,
+      "ATF_ports_build_qualified": false,
+      "release_qualified": false,
+      "full_gzip_CRC_and_EOF_verified": true,
+      "decompressed_tar_bytes": 3859456
+    },
+    "pkg_original_port_and_full_suite": {
+      "observed_utc": "2026-11-28T17:50:06.098268+00:00",
+      "native_current_world_API": 1600032,
+      "original_port_targets": [
+        "checksum",
+        "extract",
+        "patch",
+        "configure",
+        "build",
+        "stage",
+        "check-plist",
+        "package"
+      ],
+      "all_eight_targets_exit_zero": true,
+      "actual_suite_exit": 0,
+      "wrapper_exit": 0,
+      "cases": 611,
+      "passed": 609,
+      "C_cases": 150,
+      "C_passed": 150,
+      "frontend_cases": 461,
+      "frontend_passed": 459,
+      "nonpasses": [
+        "tests/frontend/extract:chflags",
+        "tests/frontend/extract:chflags_schg"
+      ],
+      "all611_case_identities_verified": true,
+      "all126_original_test_source_hashes_verified": true,
+      "all_host_and_source_guards_passed": true,
+      "junit_sha256": "a1d595ec3ae01250ca7121fcafdc799485bc7bfe31bde1ea52bb586d0c92e9b0",
+      "test_enabled_package": {
+        "bytes": 6432493,
+        "sha256": "a6f6d6ab42879b185a2775deedff85773eec7671ce4f5c958725311c56f3a5ec"
+      },
+      "package_bytes_independently_copied_and_hashed": true,
+      "suite_binary": "Unstripped original build binary; separate exact stripped packaged binary461case suite also passes",
+      "files_independently_copied": 39,
+      "archive_bytes": 6881280,
+      "archive_sha256": "e375188ff3daf79c459f55eab7ef5029153114295d342ecd6a4a6eee7219c7b8",
+      "full_gzip_CRC_and_EOF_verified": true,
+      "decompressed_tar_bytes": 10509824,
+      "canonical_admitted": false,
+      "release_qualified": false
+    },
+    "pkg_sealed_payloads": {
+      "observed_utc": "2026-11-28T17:50:37.913911+00:00",
+      "native_current_world_API": 1600032,
+      "package": {
+        "bytes": 6432493,
+        "sha256": "a6f6d6ab42879b185a2775deedff85773eec7671ce4f5c958725311c56f3a5ec"
+      },
+      "payload_files": 77,
+      "declared_directories": 1,
+      "all_manifest_checksums_types_modes_links_full_scripts_and_stage_payloads_exact": true,
+      "normal_database_accounts_loader_mount_guards_passed": true,
+      "packaged_binary_sha256": "3a95094ce589fa741a14bbe557dde3189ef3abca1a3644f86e16d3aa801c38fa",
+      "normal_packaged_executable_embeds_libpkg": true,
+      "dynamic_loader_and_configuration_preflight_passed": true,
+      "original_complete461case_stripped_packaged_binary_frontend_suite": "Separate exact packaged frontend461=459pass2root-skips; complete final guards pass",
+      "files_independently_copied": 7,
+      "archive_bytes": 10240,
+      "archive_sha256": "62c2e9547b215525e3db4c15ca78eb1ed506753ffd8ca076428635cb9a982a6b",
+      "full_gzip_CRC_and_EOF_verified": true,
+      "canonical_admitted": false,
+      "release_qualified": false
+    },
+    "pkg_packaged_frontend_and_private_worker_upgrade": {
+      "observed_utc": "2026-11-28T17:53:26.828351+00:00",
+      "native_current_world_API": 1600032,
+      "packaged_frontend": {
+        "cases": 461,
+        "passed": 459,
+        "skipped": [
+          "chflags",
+          "chflags_schg"
+        ],
+        "failed": 0,
+        "all_original_case_identities_verified": true,
+        "actual_suite_exit": 0,
+        "wrapper_exit": 0,
+        "exact_packaged_binary_sha256": "3a95094ce589fa741a14bbe557dde3189ef3abca1a3644f86e16d3aa801c38fa",
+        "junit_sha256": "107b91b449a5c1718339178cef7268aaf8306238e5be80e0b7122b4bdc5fbe92",
+        "all_database_accounts_loader_mounts_dynamic_libraries_and_complete_ports_source_guards_passed": true
+      },
+      "private_worker_self_upgrade": {
+        "installer_exit": 0,
+        "old_pkg_version": "2.9.3",
+        "new_pkg_version": "2.9.4_2",
+        "all77_installed_payload_bytes_and_modes_verified": true,
+        "other_package_name_version_origin_arch_rows_preserved": true,
+        "protected_accounts_kernel_shell_libc_header_fstab_preserved": true,
+        "loader_hint_bytes_mode_ownership_flags_preserved": true,
+        "loader_hint_mtime_change_explicitly_allowed_for_install_cache_maintenance": true,
+        "mounts_preserved": true,
+        "normal_package_registry_intentionally_updated_after_prior_test_guards_completed": true,
+        "scope": "Isolated private QA worker only; no deployed product or rollback acceptance",
+        "actual_install_command": "pkg add -f <exact selected-source local archive>",
+        "force_add_option_used": true,
+        "unforced_product_upgrade_or_rollback_qualified": false
+      },
+      "files_independently_copied": 19,
+      "archive_bytes": 337920,
+      "archive_sha256": "a6c08733fc1a1437de6228848bc1a0a231a4d1825ffe0008221bdb1a5c6b2930",
+      "full_gzip_CRC_and_EOF_verified": true,
+      "canonical_TCB_admitted": false,
+      "release_qualified": false
+    },
+    "Python312_original_port_and_full_suite": {
+      "schema": "daemonarchy/native-original-suite-observation@2",
+      "observed_utc": "2026-11-28T18:17:39.708725+00:00",
+      "scope": "Original selected Python312 four-job full buildbottest on current native amd64 world; unchanged original source/tests/options/resources/builtin-W/fail-env-changed/1200-second test timeout. JUnit reporting is the only test-argument addition.",
+      "source_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+      "source_tree": "0b76c29696ac909535701ca7bac99a66ad1f5164",
+      "native_current_world_API": 1600032,
+      "package": {
+        "bytes": 40723923,
+        "sha256": "86d1d494c0add736295d1f5c3633214ab34752d2af72c095793477dee5bdfa43"
+      },
+      "all_eight_original_construction_targets_exit_zero": true,
+      "original_make_test_exit": 0,
+      "all492_original_module_identities_and_ordered_terminal_outcomes_verified": true,
+      "passed_modules": 462,
+      "skipped_modules": 29,
+      "resource_denied_modules": [
+        {
+          "completed": 201,
+          "declared": 492,
+          "module": "test_zipfile64",
+          "reported": "skipped (resource denied)"
+        }
+      ],
+      "reported_total_tests_run": 42848,
+      "reported_total_tests_skipped": 1665,
+      "reported_test_files_summary": "run=491/492 skipped=29 resource_denied=1",
+      "XML": {
+        "bytes": 5747674,
+        "sha256": "efea6c42df501be4952a438238e11aadc6f8a98e47f032fa2117341584256f4a",
+        "testcase_nodes": 42848,
+        "outcome_counts": {
+          "passed": 41428,
+          "skipped": 1413,
+          "expected_failure_output": 7
+        },
+        "explicit_XML_skips_without_reason": 0,
+        "duplicate_case_identity_occurrences": 56
+      },
+      "skip_reporting_limit": {
+        "aggregate_skipped": 1665,
+        "explicit_XML_skip_nodes": 1413,
+        "unrepresented_aggregate_skips": 252,
+        "individual_missing_identities_or_reasons_invented": false,
+        "fully_attributed": false
+      },
+      "all_original_upstream4581_source_and_normal_registry_protected_files_mounts_complete_ports_source_private_advisory_guards_passed": true,
+      "case_inventory": {
+        "bytes": 464801,
+        "sha256": "75ce0d640d1669777d6c9c74a6c559d8eee1cea371086f2679b7713b12a2b4fe"
+      },
+      "stdout_sha256": "b2eba77f96315ac980cde8e1a9464b7a4d1657c98011ad39a67af79cb45b29c2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "canonical_admitted": false,
+      "release_qualified": false,
+      "independent_custody": {
+        "files": 63,
+        "archive_bytes": 68126720,
+        "archive_sha256": "82221029cd3d6626d10aa2a984ae0fa2e421f8f4886ebfe75e438566712af3a8",
+        "all_member_hashes_lengths_and_modes_verified": true,
+        "full_gzip_CRC_and_EOF_verified": true,
+        "package_independently_copied_and_hashed": true
+      }
+    },
+    "Python312_security_admission": {
+      "official_advisory_SHA256": "29cb5ac79fcd33328cd86f5aed8a0af5e2fb994a09fdd485e02ea22b4b268ff7",
+      "original_official_candidate_check_exit": 1,
+      "original_failure_retained": true,
+      "source_bound_private_overlay_SHA256": "0307c512bc4382b25e575bb7e399444112e8ec5c8ce44ee899733996e42220b8",
+      "only_two_exact_owned_backport_ranges_changed": [
+        "CVE-2025-15366",
+        "CVE-2025-15367"
+      ],
+      "all_other_feed_bytes_preserved": true,
+      "negative_PORTREVISION1_refused": true,
+      "positive_PORTREVISION5_passed": true,
+      "global_feed_database_or_policy_bypass": false,
+      "final_release_security_admitted": false
+    },
+    "Python312_package_installed_in_normal_guest": false
+  },
+  "coordination_prerequisite_repair": {
+    "issue": "https://github.com/jordanhubbard/webmux/issues/807",
+    "draft_review": "https://github.com/jordanhubbard/webmux/pull/808",
+    "candidate_commit": "2372726df123c6de453178493f13dc2c5a16129e",
+    "private_runtime_acceptance_passed": true,
+    "native_provider_PID_and_start_identity_preserved": true,
+    "configured_tmux_shell_preserved": "/bin/bash",
+    "saved_configuration_hashes_unchanged": true,
+    "service_health_passed": true,
+    "merged_or_release_published": false,
+    "hosted_CI_all_passed": false
+  }
 }

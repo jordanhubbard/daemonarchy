@@ -175,11 +175,52 @@ host file-hash and mount guards unchanged. This kernel-only control does not
 qualify installation of the complete package closure. The aggregate build's
 own original host-preservation baseline was not instrumented and is not claimed.
 
-The ARM worker remains in `buildworld` at this observation. Both workers use
-older bootstrap worlds, current reservations on their actual execution hosts
-and the original six-hour phase timeouts. Newly built worlds have not yet
-been installed or boot-qualified. Matched-world package testing, canonical
-SDK/TCB, final media, desktop and physical release gates remain open. Private
+The ARM worker completed `buildworld` in 7,610.24 seconds. Its kernel build
+stopped when the original worker reservation renewal was refused. Read-only
+recovery independently verifies the complete 118,037,318-byte world log against
+the controller hash. The interrupted kernel log, including its unflushed zero
+tail, remains preserved. Live project observation has been restored through
+the authenticated coordination interface. A fresh reservation now guards disk
+preflight: the original scratch image reports 38 leaked qcow2 clusters and no
+reported corruption. Recovery prepares a separate normalized copy, requiring a
+clean metadata check and identical guest-visible bytes before booting new
+copy-on-write disks. At this observation no recovery VM or resumed controller
+has started. The original six-hour phase timeout and the stricter original VM
+deadline remain in force; the old refused reservation authorizes no work.
+
+The independently assembled private amd64 worker has booted the selected
+kernel and world at API `1600032`. Five kernel, shell, libc, EFI and header
+bindings and all four loaded kernel/module files match the accepted build
+products. On that world, the original ATF lifecycle passes 376 of 383 cases
+with seven explicit skips. The selected pkg port passes all eight original
+construction targets and its full 611-case suite: 609 passes and two root-only
+skips. All 77 sealed payloads match their manifest and stage. The exact stripped
+packaged executable separately passes 459 of 461 frontend cases with the same
+two skips. An intentional forced local-archive upgrade of this private
+worker's pkg verifies all 77 installed payloads and preserves other package
+rows and protected files. This does not qualify a product upgrade or rollback.
+
+The original Python312 port construction and full four-job `buildbottest`
+also finish with exit zero on the current amd64 world. All 492 original module
+identities and terminal outcomes match: 462 pass, 29 skip and one is denied its
+requested resource. Upstream reports 42,848 tests and 1,665 skips; its XML
+contains 42,848 testcase nodes, 1,413 explicit skips and seven expected-failure
+outputs, with no failures or errors. The 252 aggregate skips absent from XML
+remain an explicit reporting limit, and 56 duplicate case identities are
+retained. All 4,581 original source bodies and modes, complete ports inputs,
+normal registry, protected files and mount guards pass. Package bytes and all
+63 evidence files are independently copied and verified, including full gzip
+integrity. The Python package is not installed in the normal guest.
+
+Python's official advisory check initially refuses two vulnerabilities whose
+owned fixes are already backported. That failure is retained. A private,
+source-bound overlay changes only those two exact owned advisory ranges;
+the vulnerable revision is still refused and the selected fixed revision
+passes. The global feed and database remain unchanged. This scoped development
+control does not provide final release security admission.
+
+Canonical per-unit SDK/TCB and lifecycle admission, final media, desktop,
+installer, update/rollback and physical release gates remain open. Private
 bootstrap images and raw worker evidence remain outside publication.
 
 ## Native package and test evidence
