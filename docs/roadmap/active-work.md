@@ -1726,6 +1726,7 @@ remains open; report files do not establish a passing gate.
 - **Owner:** Owned arm64 source and NVIDIA platform integration
 - **Direction:** Qualify built-in networking, ConnectX-7 power/hotplug where fitted, storage, firmware framebuffer and EC/thermal behavior. Keep Blackwell GPU/CUDA claims open unless an actual FreeBSD implementation and runtime result exists.
 - **Conclusion:** Planned for the operator-directed 1.6 ARM program; research and detailed phases are in docs/roadmap/arm-implementation.md. No new platform support is claimed.
+- **2026-11-28 discovery:** The [bounded DGX Linux refresh](../../verification/dgx-linux-reference-20261128-development.json) captures the matching P4242/A04 firmware tables, installed source package versions, exact kernel configuration and selected CBB/power/KHO/PCIe policy arguments. All 20 online CPU IDs match enabled MADT and PPTT IDs; IORT mapping references pass bounded offline checks. All 234 private evidence files verify independently on a second host. Complete source/firmware provenance, physical FreeBSD allocation and every final-image feature remain open.
 - **Depends on:** ARM-002, ARM-003
 - **Implementation:**
   - [ ] Discovery: Read a working Linux DGX baseline: exact NVIDIA source/config, effective cmdline, firmware components, topology, memory carveouts, IORT/SMMU and PCIe/EC inventory. Treat Founders Edition, Ascent GX10 and other partner boards as distinct rows.

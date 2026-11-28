@@ -1,0 +1,242 @@
+{
+  "schema": "daemonarchy/arm-linux-reference@1",
+  "recorded_at": "2026-11-28T20:23:46.026276+00:00",
+  "work_item": "SPARK-002",
+  "profile": "dgx-spark-fe",
+  "reference_only": true,
+  "release_qualified": false,
+  "scope": "Live bounded DGX Spark Linux discovery and independently retained firmware/topology evidence. Scope row remains enrolled; physical FreeBSD test allocation and all final-image feature states remain unresolved.",
+  "smbios": {
+    "sys_vendor": "NVIDIA",
+    "product_name": "NVIDIA_DGX_Spark",
+    "product_version": "A.7",
+    "board_vendor": "NVIDIA",
+    "board_name": "P4242",
+    "board_version": "A04",
+    "bios_vendor": "American Megatrends International, LLC.",
+    "bios_version": "5.36_0ACUM028",
+    "bios_date": "09/04/2026"
+  },
+  "linux": {
+    "release": "7.0.0-1025-nvidia",
+    "packages": [
+      {
+        "binary_package": "linux-image-7.0.0-1025-nvidia",
+        "version": "7.0.0-1025.26~24.04.1",
+        "source_package": "linux-signed-nvidia-7.0",
+        "source_version": "7.0.0-1025.26~24.04.1"
+      },
+      {
+        "binary_package": "linux-modules-7.0.0-1025-nvidia",
+        "version": "7.0.0-1025.26~24.04.1",
+        "source_package": "linux-nvidia-7.0",
+        "source_version": "7.0.0-1025.26~24.04.1"
+      }
+    ],
+    "complete_source_checkout_identity_verified": false,
+    "kernel_configuration": {
+      "bytes": 371060,
+      "sha256": "948849be0d0f7a1aeb1cb5528616c9cfcf679bee5d99c102bbd0726bf6b502b9",
+      "selected_lines": [
+        "CONFIG_ARM64_ERRATUM_4118414=y",
+        "CONFIG_ARM64_4K_PAGES=y",
+        "CONFIG_KVM=y",
+        "CONFIG_ARM_PSCI_FW=y",
+        "CONFIG_ARM_SMMU_V3=y"
+      ],
+      "configuration_values_do_not_prove_effective_hardware_workarounds": true
+    },
+    "selected_boot_policy_arguments": [
+      "iommu.passthrough=0",
+      "initcall_blacklist=tegra234_cbb_init,power_wrap_init",
+      "kho=off",
+      "pci=pcie_bus_safe"
+    ],
+    "boot_policy_arguments_are_observations_not_FreeBSD_parameters": true,
+    "online_cpus": 20,
+    "online_cpu_range": "0-19",
+    "online_cpu_set_stable_during_capture": true,
+    "midr_counts": {
+      "0x00000000410fd871": 10,
+      "0x00000000410fd851": 10
+    },
+    "selected_PCI_storage_network_display_audio_bindings": {
+      "source_stdout_sha256": "6402bda3606c07b541136f77bce80c612eb6bac798b397d7bf329cb4ab92a835",
+      "devices": [
+        {
+          "class": "0108",
+          "class_label": "Non-Volatile memory controller",
+          "device_label": "Samsung Electronics Co Ltd Device",
+          "vendor_id": "144d",
+          "device_id": "a810",
+          "bound_Linux_driver": "nvme"
+        },
+        {
+          "class": "0200",
+          "class_label": "Ethernet controller",
+          "device_label": "Realtek Semiconductor Co., Ltd. Device",
+          "vendor_id": "10ec",
+          "device_id": "8127",
+          "bound_Linux_driver": "r8127"
+        },
+        {
+          "class": "0280",
+          "class_label": "Network controller",
+          "device_label": "MEDIATEK Corp. Device",
+          "vendor_id": "14c3",
+          "device_id": "7925",
+          "bound_Linux_driver": "mt7925e"
+        },
+        {
+          "class": "0300",
+          "class_label": "VGA compatible controller",
+          "device_label": "NVIDIA Corporation Device",
+          "vendor_id": "10de",
+          "device_id": "2e12",
+          "bound_Linux_driver": "nvidia"
+        }
+      ],
+      "binding_does_not_establish_traffic_storage_renderer_or_CUDA_qualification": true
+    }
+  },
+  "firmware_tables": {
+    "APIC": {
+      "state": "captured-checksum-valid",
+      "bytes": 1704,
+      "sha256": "5e902f4bc9235fbbff53850a191585bd4e089e5fdeb71be9e62dccfe924cabef",
+      "revision": 5,
+      "OEM_ID": "ALASKA",
+      "OEM_table_ID": "A M I \u0000\u0000",
+      "OEM_revision": 538116641
+    },
+    "PPTT": {
+      "state": "captured-checksum-valid",
+      "bytes": 2232,
+      "sha256": "27a03b81cb8fbe6a078a3d3c0d5d8b7e1c76d10a5e3057900d3057e8a9dd9044",
+      "revision": 2,
+      "OEM_ID": "ALASKA",
+      "OEM_table_ID": "A M I \u0000\u0000",
+      "OEM_revision": 538116641
+    },
+    "FACP": {
+      "state": "captured-checksum-valid",
+      "bytes": 276,
+      "sha256": "c5b7702d138327ffa03fc1f4120ab8344065947e7b6a34c68fc9f51e9dd2d714",
+      "revision": 6,
+      "OEM_ID": "ALASKA",
+      "OEM_table_ID": "A M I \u0000\u0000",
+      "OEM_revision": 17244169
+    },
+    "IORT": {
+      "state": "captured-checksum-valid",
+      "bytes": 3904,
+      "sha256": "5e0096a2be83ce2025c5c6395455c6814c16e01ff433791e8057c245f4939cb1",
+      "revision": 6,
+      "OEM_ID": "MEDTEK",
+      "OEM_table_ID": "MTKSGI",
+      "OEM_revision": 0
+    },
+    "SRAT": {
+      "state": "not-exposed-by-running-kernel"
+    },
+    "SLIT": {
+      "state": "not-exposed-by-running-kernel"
+    },
+    "GTDT": {
+      "state": "captured-checksum-valid",
+      "bytes": 472,
+      "sha256": "83d3e5bf264d32e57847873f73847519485d6af09643cf0a3bfff837f601fb7f",
+      "revision": 3,
+      "OEM_ID": "ALASKA",
+      "OEM_table_ID": "A M I \u0000\u0000",
+      "OEM_revision": 538116641
+    },
+    "SPCR": {
+      "state": "captured-checksum-valid",
+      "bytes": 80,
+      "sha256": "82e3979a2d1fc9904fc70c308ab4ca2beaa481db878068b02617c5c231816ba3",
+      "revision": 2,
+      "OEM_ID": "ALASKA",
+      "OEM_table_ID": "A M I \u0000\u0000",
+      "OEM_revision": 538116641
+    },
+    "MCFG": {
+      "state": "captured-checksum-valid",
+      "bytes": 300,
+      "sha256": "a505684308aee98536d42300d0e120575d454328f5b6650cf945f1362e40812a",
+      "revision": 1,
+      "OEM_ID": "ALASKA",
+      "OEM_table_ID": "A M I \u0000\u0000",
+      "OEM_revision": 538116641
+    }
+  },
+  "topology": {
+    "MADT_GICC_entries": 20,
+    "MADT_enabled_GICC_entries": 20,
+    "MADT_online_capable_but_disabled_entries": 0,
+    "unique_MADT_UIDs_and_MPIDRs": true,
+    "all_online_Linux_CPU_ACPI_UIDs_match_enabled_MADT_UIDs": true,
+    "PPTT_processor_nodes": 23,
+    "PPTT_valid_leaf_CPU_UIDs": 20,
+    "PPTT_valid_CPU_UIDs_match_MADT_and_Linux": true,
+    "PPTT_parent_and_private_resource_references_bounded": true,
+    "IORT": {
+      "nodes": 68,
+      "node_type_counts": {
+        "0": 1,
+        "4": 3,
+        "1": 30,
+        "2": 16,
+        "6": 1,
+        "5": 17
+      },
+      "mapping_edge_type_counts": {
+        "4->0": 2,
+        "1->4": 30,
+        "2->4": 16,
+        "6->4": 1
+      },
+      "lengths_and_mapping_output_references_bounded": true,
+      "type_legend": {
+        "0": "ITS group",
+        "1": "named component",
+        "2": "PCI root complex",
+        "4": "SMMUv3",
+        "5": "PMCG",
+        "6": "reserved memory range"
+      }
+    },
+    "FADT": {
+      "arm_boot_flags": 1,
+      "PSCI_compliant": true,
+      "declared_PSCI_conduit": "SMC",
+      "runtime_call_behavior_not_measured": true
+    },
+    "offline_decoding_references": [
+      "https://github.com/torvalds/linux/blob/master/include/acpi/actbl.h",
+      "https://github.com/torvalds/linux/blob/master/include/acpi/actbl2.h"
+    ]
+  },
+  "private_evidence_custody": {
+    "archive_sha256": "816711601e4fdf9b0f8de5c500f6dc4559babd2ae552c621c18ab314ed53d3fd",
+    "archive_bytes": 156065,
+    "files": 234,
+    "payload_bytes": 485605,
+    "inventory_sha256": "a9b7f347c2da79c0a937bd66d268a9facc0d9712b44ef807be1e6eee165885fc",
+    "all_member_bytes_lengths_modes_numeric_owners_match": true,
+    "full_gzip_CRC_and_EOF_verified": true,
+    "independent_MADT_PPTT_Linux_UID_sets_match": true
+  },
+  "independent_offline_IORT_decode_matches": true,
+  "collector_sha256": "15a91684918b0abe04d8584d1f1df5d2a88ff9b94f59de4809e3bdb19b3d9165",
+  "independent_receiver_sha256": "c48c2d5446a9f30df39f3c8095cc3e13e2684e555de491344015a6a9c59cfdf0",
+  "earlier_sender_mode_oracle_failure_retained": true,
+  "limitations": [
+    "Discovery refresh of the earlier matching P4242/A04 reference; no new physical release test allocation or selected target disk established.",
+    "The DGX reference does not settle the separate N1X laptop enabled-core discrepancy or qualify another GB10 partner board.",
+    "Complete kernel source checkout/provenance and full firmware component identities remain unbound; installed source package names/versions and exact configuration are captured.",
+    "MADT/PPTT and IORT consistency do not qualify native FreeBSD CPU startup, SMMU/DMA, devices, load, idle, resets, media, installer, desktop, update or recovery.",
+    "SRAT and SLIT are not exposed by the running Linux kernel; their absence here does not prove firmware-wide absence or a NUMA conclusion.",
+    "Raw address-bearing tables, kernel command line, boot identifiers, private worker details and PCI inventory remain outside committed authority."
+  ]
+}

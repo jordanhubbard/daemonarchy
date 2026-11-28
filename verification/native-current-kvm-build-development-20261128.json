@@ -55,7 +55,7 @@
     "initial_missing_Git_and_SQLite_failures_retained": true,
     "test_generated_outputs_retained_outside_source": true,
     "bootstrap_world_matches_selected_source": false,
-    "status": "world-complete-original-resume-with-fresh-kernel-object-namespace",
+    "status": "world-and-fresh-kernel-complete-packages-active",
     "interrupted_phase": "buildkernel",
     "independent_stopped_disk_recovery": {
       "read_only_NBD_and_UFS": true,
@@ -70,7 +70,7 @@
       "current_control_plane_status": "verified-git-restored-through-authenticated-live-local-observation",
       "old_lease_cache_non_authorizing_after_refusal": true,
       "fresh_recovery": {
-        "observed_utc": "2026-11-28T20:20:07.549567+00:00",
+        "observed_utc": "2026-11-28T20:26:24.269183+00:00",
         "new_actual_host_grant_fence": 37,
         "original_fence33_non_authorizing": true,
         "first_recovery_fence34_terminal_before_VM_boot": true,
@@ -79,7 +79,7 @@
         "originals_not_repaired_or_rebased": true,
         "recovery_uses_new_copy_and_COW_children": true,
         "preflight_requires_new_check_exit_zero_and_identical_guest_visible_bytes": true,
-        "current_stage": "original-kernel-build-active-in-fresh-object-directory",
+        "current_stage": "packages-running",
         "VM_booted": true,
         "controller_resumed": true,
         "original_VM_absolute_deadline_UTC": "2026-11-28T21:56:24.226149Z",
@@ -119,7 +119,16 @@
         "completed_world_not_repeated": true,
         "original_plan_and_source_unchanged": true,
         "additional_original_failed_phase_record_and_log_preserved": true,
-        "fresh_kernel3_log_observed": true
+        "fresh_kernel3_log_observed": true,
+        "completed_fresh_kernel_phase": {
+          "elapsed_seconds": 344.183,
+          "exit": 0,
+          "log": "logs/buildkernel-3.log",
+          "log_sha256": "c379c1304402c77c38bf4d28554e4fefa0cc743e7a78cbc917ce928ffc57409e",
+          "name": "buildkernel"
+        },
+        "fresh_kernel_log_bytes": 14896353,
+        "fresh_kernel_log_independently_copied_and_hash_verified": true
       }
     }
   },
@@ -3771,6 +3780,15 @@
       "ARM_original_controller_resume_preflight_running": true,
       "ARM_remaining_phases_accepted": false,
       "ARM_native_filesystem_repairs_and_full_readonly_rechecks_passed": true
+    },
+    {
+      "observed_utc": "2026-11-28T20:26:24.269183+00:00",
+      "ARM_world_exit": 0,
+      "ARM_fresh_kernel_exit": 0,
+      "ARM_active_phase": "packages",
+      "ARM_fresh_kernel_elapsed_seconds": 344.183,
+      "ARM_fresh_kernel_log_independently_copied": true,
+      "ARM_all_artifact_acceptance_complete": false
     }
   ]
 }

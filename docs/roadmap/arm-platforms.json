@@ -173,7 +173,7 @@
       "owner": "ARM release integration; individual test owner unassigned",
       "hardware": {
         "state": "unallocated",
-        "note": "A live Linux DGX Spark reference was observed on 2026-11-09. Physical FreeBSD boot/test allocation and console/power access remain unassigned."
+        "note": "Live Linux DGX Spark P4242/A04 reference refreshed on 2026-11-28 with bounded private firmware/topology custody. Physical FreeBSD boot/test allocation and console/power access remain unassigned."
       },
       "identity": {
         "model": "NVIDIA_DGX_Spark, SMBIOS product A.7",
@@ -185,11 +185,12 @@
         "abi": null,
         "storage": null
       },
-      "discovery_needed": "Bind exact NVIDIA Linux source/config and full firmware components, capture bounded ACPI/IORT and DMA/topology summaries, allocate physical FreeBSD test access and a target disk, then enroll the selected FreeBSD ABI/media variants. The Linux reference is not FreeBSD support.",
+      "discovery_needed": "Bind the complete recorded linux-nvidia-7.0 source and full firmware components, resolve remaining DMA/device and boot-policy questions against the captured ACPI/configuration baseline, allocate physical FreeBSD console/power/test access and a target disk, then enroll selected FreeBSD ABI/media variants. Linux 20-CPU MADT/PPTT consistency and bounded IORT mappings are discovery evidence only.",
       "sources": [
         "docs/roadmap/release-1.6.0.md",
         "docs/roadmap/arm-research-20261107.md",
-        "verification/dgx-linux-reference-20261109.json"
+        "verification/dgx-linux-reference-20261109.json",
+        "verification/dgx-linux-reference-20261128-development.json"
       ],
       "features": {
         "boot": {

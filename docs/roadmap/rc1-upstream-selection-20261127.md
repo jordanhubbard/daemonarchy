@@ -201,8 +201,10 @@ kernel target uses incremental objects by default. Because fsck changed some
 objects, this attempt is explicitly stopped; its log and entire kernel object
 tree remain retained, and its host preservation guards pass. The next original
 unprivileged resume starts with a fresh kernel object directory and fresh host
-guards. The completed world remains retained and skipped. No completed kernel
-or new artifacts are inferred. The original six-hour phase timeout and
+guards. The completed world remains retained and skipped. The fresh kernel
+build now completes with exit zero in 344.18 seconds; its complete log is
+independently copied and hash-verified. Package construction is active; completed
+sets and final artifact acceptance remain pending. The original six-hour phase timeout and
 the stricter original VM deadline remain in force; released reservations
 authorize no work.
 
