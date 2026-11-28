@@ -212,6 +212,31 @@ normal registry, protected files and mount guards pass. Package bytes and all
 63 evidence files are independently copied and verified, including full gzip
 integrity. The Python package is not installed in the normal guest.
 
+Independent sealing verifies all 8,031 Python payloads against manifests,
+checksums and native staged files. The exact private package passes all 75
+native-extension imports, 16 grammar checks, 36 embedding checks, 164 extension
+and stable-ABI checks, and the authored weekly logging probe as an
+unprivileged user. All payload and private-prefix, normal database, protected
+file, source and mount guards pass. The first verifier's disabled-option
+assumption and a first consumer run's database-directory guard failure remain
+retained: the registry query created a SQLite shared-memory file while database
+bytes stayed unchanged. The corrected observation queries a private registry
+copy and keeps the strict preservation guard. All 78 consumer evidence files
+are independently copied and verified. This script-disabled private extraction
+does not qualify default-namespace install/upgrade/rollback hooks.
+
+A subsequent broader base readback finds the private QA assembler used numeric
+archive IDs instead of effective named owners. Native extraction confirms the
+expected ownership. Forty-four entries are corrected in the running QA copy,
+preserving their bodies, modes, timestamps and flags. All 6,513 selected core
+members then match the accepted base set in bytes, types, modes, resolved
+owners, link targets and hardlink identities. The original raw image's hash is
+unchanged; failed checks remain retained, and the future assembler correction
+is prepared but has not built an image. Earlier package suites precede this
+metadata correction and do not retroactively qualify complete base ownership.
+This scoped readback also leaves full-root, timestamp/fileflag and canonical
+TCB acceptance open.
+
 Python's official advisory check initially refuses two vulnerabilities whose
 owned fixes are already backported. That failure is retained. A private,
 source-bound overlay changes only those two exact owned advisory ranges;

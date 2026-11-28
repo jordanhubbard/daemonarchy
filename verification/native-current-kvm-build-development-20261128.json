@@ -70,7 +70,7 @@
       "current_control_plane_status": "verified-git-restored-through-authenticated-live-local-observation",
       "old_lease_cache_non_authorizing_after_refusal": true,
       "fresh_recovery": {
-        "observed_utc": "2026-11-28T18:47:42.921981+00:00",
+        "observed_utc": "2026-11-28T18:58:32.306440+00:00",
         "new_actual_host_grant_fence": 35,
         "original_fence33_non_authorizing": true,
         "first_recovery_fence34_terminal_before_VM_boot": true,
@@ -79,11 +79,12 @@
         "originals_not_repaired_or_rebased": true,
         "recovery_uses_new_copy_and_COW_children": true,
         "preflight_requires_new_check_exit_zero_and_identical_guest_visible_bytes": true,
-        "current_stage": "hashing-original-scratch-before-normalizing-new-copy",
+        "current_stage": "converting-readonly-original-to-new-normalized-copy",
         "VM_booted": false,
         "controller_resumed": false,
         "original_VM_absolute_deadline_UTC": "2026-11-28T21:56:24.226149Z",
-        "original_phase_timeout_seconds": 21600
+        "original_phase_timeout_seconds": 21600,
+        "normalization_complete": false
       }
     }
   },
@@ -3196,9 +3197,20 @@
       "AMD64_Python_resource_denied": 1,
       "AMD64_Python_original_make_test_exit": 0,
       "canonical_or_release_admission": false
+    },
+    {
+      "observed_utc": "2026-11-28T18:58:32.306440+00:00",
+      "ARM_recovery_stage": "converting-readonly-original-to-new-normalized-copy",
+      "Python312_sealed_payloads": 8031,
+      "Python312_native_extensions": 75,
+      "Python312_all_consumer_and_preservation_guards_passed": true,
+      "later_private_QA_base_owner_corrections": 44,
+      "current_base_core_members_verified_after_correction": 6513,
+      "earlier_package_suites_precede_ownership_correction": true,
+      "canonical_or_release_admission": false
     }
   ],
-  "updated_utc": "2026-11-28T18:47:42.921981+00:00",
+  "updated_utc": "2026-11-28T18:58:32.306440+00:00",
   "AMD64_current_matched_world": {
     "status": "private-current-world-UEFI-boot-SSH-runtime-and-loaded-payload-controls-passed",
     "observed_utc": "2026-11-28T17:22:58.398015+00:00",
@@ -3454,7 +3466,97 @@
       "global_feed_database_or_policy_bypass": false,
       "final_release_security_admitted": false
     },
-    "Python312_package_installed_in_normal_guest": false
+    "Python312_package_installed_in_normal_guest": false,
+    "Python312_sealed_consumers": {
+      "observed_utc": "2026-11-28T18:54:35.126343+00:00",
+      "status": "pass-native-extensions-grammar-weekly-logging-embedding-and-stable-ABI-consumers",
+      "source_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+      "source_tree": "0b76c29696ac909535701ca7bac99a66ad1f5164",
+      "native_current_world_API": 1600032,
+      "package": {
+        "bytes": 40723923,
+        "sha256": "86d1d494c0add736295d1f5c3633214ab34752d2af72c095793477dee5bdfa43"
+      },
+      "all_sealed_payloads": 8031,
+      "native_ELF_payloads": 77,
+      "grammar_checks": 16,
+      "embedding_checks": 36,
+      "native_extension_count": 75,
+      "stable_ABI_and_extension_checks": 164,
+      "authored_weekly_logging_probe_exit": 0,
+      "all_database_protected_files_source_mounts_package_and_private_prefix_guards_passed": true,
+      "original_normal_registry_query_SHM_guard_failure_retained": true,
+      "corrected_registry_observation_uses_private_copy": true,
+      "original_disabled_option_verifier_setup_failure_retained": true,
+      "private_script_disabled_extraction_only": true,
+      "normal_guest_Python_install_or_product_lifecycle_qualified": false,
+      "canonical_admitted": false,
+      "release_qualified": false,
+      "independent_custody": {
+        "bytes": 2917795,
+        "sha256": "dc0ec896032b54d66370132c10c9d67595d93a34d3aac42efaee5016f5d91680",
+        "files": 78,
+        "all_member_hashes_lengths_modes_verified": true,
+        "full_gzip_CRC_and_EOF_verified": true
+      }
+    },
+    "base_core_readback": {
+      "observed_utc": "2026-11-28T18:58:05.239694+00:00",
+      "status": "pass-all-selected-base-core-members",
+      "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+      "plan_identity": "2ecd916d421d0d1e9fa09e7baa96fda19e6cb8c61fbd0926f172a3a56f962332",
+      "native_current_world_API": 1600032,
+      "scopes": [
+        "bin",
+        "sbin",
+        "lib",
+        "libexec",
+        "usr/bin",
+        "usr/sbin",
+        "usr/lib",
+        "usr/libexec",
+        "usr/include"
+      ],
+      "members": 6513,
+      "regular_files": 5575,
+      "symlinks": 314,
+      "hardlinks": 281,
+      "base_set": {
+        "bytes": 177188924,
+        "sha256": "a1b2e8c68284b16027cadc4a87c447b8b088eaa2c0ec946e69e6fdaa43534886"
+      },
+      "inventory_sha256": "ef68d4880c556345357536e089c322d8372a49663396ae05e42b1b4680df5c4a",
+      "all_selected_bytes_types_modes_resolved_owners_link_targets_and_hardlink_identities_exact": true,
+      "mtime_fileflags_or_full_root_qualified": false,
+      "original_private_assembler_named_owner_error_retained": true,
+      "native_tar_effective_owner_control_passed": true,
+      "private_QA_owner_corrections": 44,
+      "changed_node_bytes_modes_mtimes_flags_preserved": true,
+      "all_base_set_named_owners_now_exact": true,
+      "normal_database_and_mounts_preserved": true,
+      "earlier_package_suites_precede_this_metadata_correction": true,
+      "canonical_admitted": false,
+      "release_qualified": false,
+      "independent_custody": {
+        "files": 12,
+        "bytes": 641276,
+        "sha256": "8928e31e4526ba30ef2c84e0bc23573d44a5547032b5fcb4ff7911b926c053f0",
+        "all_member_hashes_lengths_modes_numeric_owners_verified": true,
+        "full_gzip_CRC_and_EOF_verified": true
+      }
+    },
+    "original_QA_raw_base_preservation": {
+      "bytes": 6509594112,
+      "sha256": "29fc4244161f3f8f7e27c0dafc6c18f63165b4a753814d0c5b30f1ee14388af9",
+      "original_raw_base_unchanged": true,
+      "running_root_writes_confined_to_COW": true
+    },
+    "future_QA_assembler_named_owner_fix": {
+      "prepared": true,
+      "executed": false,
+      "sha256": "484b90943d412d1cc0640e2bb1a60951590166686ffeb185b097f067ff308f55",
+      "original_assembler_retained": true
+    }
   },
   "coordination_prerequisite_repair": {
     "issue": "https://github.com/jordanhubbard/webmux/issues/807",
