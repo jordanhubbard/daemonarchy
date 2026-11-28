@@ -70,7 +70,7 @@
       "current_control_plane_status": "verified-git-restored-through-authenticated-live-local-observation",
       "old_lease_cache_non_authorizing_after_refusal": true,
       "fresh_recovery": {
-        "observed_utc": "2026-11-28T19:24:53.894483+00:00",
+        "observed_utc": "2026-11-28T19:43:06.368241+00:00",
         "new_actual_host_grant_fence": 35,
         "original_fence33_non_authorizing": true,
         "first_recovery_fence34_terminal_before_VM_boot": true,
@@ -79,13 +79,14 @@
         "originals_not_repaired_or_rebased": true,
         "recovery_uses_new_copy_and_COW_children": true,
         "preflight_requires_new_check_exit_zero_and_identical_guest_visible_bytes": true,
-        "current_stage": "verifying-all-guest-visible-bytes-against-preserved-original",
+        "current_stage": "final-original-and-normalized-file-SHA256-verification-before-COW-boot",
         "VM_booted": false,
         "controller_resumed": false,
         "original_VM_absolute_deadline_UTC": "2026-11-28T21:56:24.226149Z",
         "original_phase_timeout_seconds": 21600,
         "normalization_complete": false,
-        "new_normalized_metadata_check_exit": 0
+        "new_normalized_metadata_check_exit": 0,
+        "guest_visible_byte_compare_exit": 0
       }
     }
   },
@@ -3219,9 +3220,21 @@
       "WebMux_PR808_merged": true,
       "WebMux_resulting_main_CI": "pending",
       "canonical_or_release_admission": false
+    },
+    {
+      "observed_utc": "2026-11-28T19:43:06.368241+00:00",
+      "ARM_guest_visible_bytes_identical": true,
+      "ARM_final_hashes_before_boot": "in-progress",
+      "normal_private_amd64_worker_Python_package": "3.12.16_5",
+      "installed_Python_payloads_verified": 8031,
+      "other_full_package_rows_preserved": 31,
+      "retained_prior_version_license_files": 3,
+      "independent_worker_upgrade_evidence_files": 81,
+      "original_cached_bootstrap_archives_verified_and_copied": 31,
+      "canonical_or_release_admission": false
     }
   ],
-  "updated_utc": "2026-11-28T19:24:53.894483+00:00",
+  "updated_utc": "2026-11-28T19:43:06.368241+00:00",
   "AMD64_current_matched_world": {
     "status": "private-current-world-UEFI-boot-SSH-runtime-and-loaded-payload-controls-passed",
     "observed_utc": "2026-11-28T17:22:58.398015+00:00",
@@ -3477,7 +3490,7 @@
       "global_feed_database_or_policy_bypass": false,
       "final_release_security_admitted": false
     },
-    "Python312_package_installed_in_normal_guest": false,
+    "Python312_package_installed_in_normal_guest": true,
     "Python312_sealed_consumers": {
       "observed_utc": "2026-11-28T18:54:35.126343+00:00",
       "status": "pass-native-extensions-grammar-weekly-logging-embedding-and-stable-ABI-consumers",
@@ -3645,7 +3658,51 @@
         "full_gzip_CRC_and_EOF_verified": true,
         "both_rollback_and_SQLite_bootstrap_package_bytes_included": true
       }
-    }
+    },
+    "Python312_intentional_private_worker_upgrade": {
+      "observed_utc": "2026-11-28T19:40:34.259699+00:00",
+      "status": "private-current-worker-unforced-Python312-upgrade-payloads-and-native-APIs-passed",
+      "source_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+      "source_tree": "0b76c29696ac909535701ca7bac99a66ad1f5164",
+      "native_current_world_API": 1600032,
+      "package": {
+        "bytes": 40723923,
+        "sha256": "86d1d494c0add736295d1f5c3633214ab34752d2af72c095793477dee5bdfa43"
+      },
+      "normal_private_worker_Python_version": "3.12.16_5",
+      "intentional_unforced_local_archive_upgrade": true,
+      "original_successful_installer_not_replayed": true,
+      "all_installed_payloads_exact": 8031,
+      "all_other31_full_package_rows_preserved": true,
+      "all_unrelated_prefix_nodes_preserved": true,
+      "only_ancestor_directory_mtime_changes_allowed": true,
+      "retained_prior_version_license_files": 3,
+      "retained_license_files_unchanged_and_not_runtime_code": true,
+      "all6513_core_nodes_accounts_source_repository_metadata_and_mounts_preserved": true,
+      "loader_search_directories_and_all_library_mappings_preserved": true,
+      "loader_hint_rebuild_declared": true,
+      "unprivileged_default_namespace_APIs": {
+        "owned_native_extensions": 75,
+        "owned_extension_and_stable_ABI_checks": 164,
+        "grammar_checks": 16,
+        "embedding_checks": 36,
+        "weekly_logging_and_registered_SQLite": true
+      },
+      "fresh_future_build_baselines_required_after_intentional_upgrade": true,
+      "earlier_installed_prefix_residual_license_assertion_and_workspace_setup_failure_retained": true,
+      "canonical_prefix_or_bootstrap_TCB_admitted": false,
+      "release_qualified": false,
+      "independent_custody": {
+        "files": 81,
+        "bytes": 84295315,
+        "sha256": "946e75cae46fc2e310a898f5c7afe9bf07b22df2a5a61baa8d24253d9cbeb499",
+        "original_frozen_bootstrap_cache_archives": 31,
+        "all_member_hashes_lengths_modes_numeric_owners_verified": true,
+        "full_gzip_CRC_and_EOF_verified": true,
+        "all31_cache_packages_match_independently_copied_original_bootstrap_receipt": true
+      }
+    },
+    "current_normal_guest_Python_package_version": "3.12.16_5"
   },
   "coordination_prerequisite_repair": {
     "issue": "https://github.com/jordanhubbard/webmux/issues/807",

@@ -184,7 +184,8 @@ the authenticated coordination interface. A fresh reservation now guards disk
 preflight: the original scratch image reports 38 leaked qcow2 clusters and no
 reported corruption. Recovery prepares a separate normalized copy, requiring a
 clean metadata check and identical guest-visible bytes before booting new
-copy-on-write disks. At this observation no recovery VM or resumed controller
+copy-on-write disks. Both checks now pass; final whole-file hashes are being
+verified before boot. At this observation no recovery VM or resumed controller
 has started. The original six-hour phase timeout and the stricter original VM
 deadline remain in force; the old refused reservation authorizes no work.
 
@@ -210,7 +211,8 @@ remain an explicit reporting limit, and 56 duplicate case identities are
 retained. All 4,581 original source bodies and modes, complete ports inputs,
 normal registry, protected files and mount guards pass. Package bytes and all
 63 evidence files are independently copied and verified, including full gzip
-integrity. The Python package is not installed in the normal guest.
+integrity. The later intentional private-worker upgrade has a separate record
+below.
 
 Independent sealing verifies all 8,031 Python payloads against manifests,
 checksums and native staged files. The exact private package passes all 75
@@ -260,8 +262,24 @@ custody verifies 512 evidence files, including the original rollback and SQLite
 package bytes, all member metadata and complete gzip integrity. Earlier fixture
 assumptions, representation errors and verifier failures remain retained.
 These are isolated native payload and hook controls; canonical SDK/TCB and
-product update/rollback admission remain open, and the normal guest's Python
-installation is unchanged.
+product update/rollback admission remain open. The isolated fixture preserves
+its normal guest baseline; the later intentional worker upgrade is separate.
+
+After that isolated acceptance, an intentional unforced local-archive upgrade
+installs the exact Python package in the private amd64 worker. All 8,031
+payloads and their metadata match; all other 31 complete package rows,
+unrelated prefix files, 6,513 core nodes, account files, source, repository
+metadata and mounts remain unchanged. Loader search directories and all
+library mappings match across the declared hint-cache rebuild. The normal
+unprivileged default-namespace APIs pass the same grammar, embedding,
+extension/stable-ABI, weekly and SQLite controls. Three unchanged old-version
+license files remain retained; their presence is explicit and no canonical
+prefix admission is claimed. The successful installer is not replayed after
+an initial inventory assertion and a continuation setup failure. Independent
+custody verifies all 81 worker evidence files and all 31 cached bootstrap
+archives against the original independently copied receipt. The worker now
+uses `python312-3.12.16_5`; future build admission and host guards must capture
+this new baseline rather than reuse the earlier official-Python registry.
 
 The coordination prerequisite repair has merged in
 [WebMux PR 808](https://github.com/jordanhubbard/webmux/pull/808). All current
