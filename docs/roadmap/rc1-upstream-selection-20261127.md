@@ -152,20 +152,35 @@ amd64-only metadata smoke used its documented hosted-report interface with an
 actual Intel BSD-make observation for the same source. That report admits no
 ARM metadata profile, cache or release context.
 
-A separate eight-CPU, 32-GiB native FreeBSD amd64 KVM worker also passed
-all 168 controller tests and entered `buildworld` for the same source selection.
-Its fresh UFS work disk passed actual named-user POSIX ACL grant, read and
-revocation checks. At the November 28 16:17 UTC observation, its original
-`buildworld` phase had completed with exit zero in 3,097.833 seconds and
-`buildkernel` was running. An independent copy of the complete 126,092,088-byte
-world log matches the controller digest
-`169e9b6c9950faa8a7bdf05842bbfdfb8000e4ec9b20a35d46964c377b95355e`.
-The ARM worker remained in `buildworld`. Both workers run older bootstrap
-worlds; newly built worlds have not yet been installed or qualified. Both workers
-use current reservations on their actual execution hosts. Original six-hour
-phase timeouts remain in force. Completed sets, matched-world package testing,
-independent product acceptance, canonical SDK/TCB and release gates remain open.
-Private bootstrap images and raw worker evidence remain outside publication.
+A separate eight-CPU, 32-GiB native FreeBSD amd64 KVM worker passed all
+168 controller tests. All five original phases now return zero: world
+(3,097.833 seconds), kernel (265.958), packages (221.105), release objects
+(9.978) and sets (418.469). Its 539 artifacts total 1,850,334,156 bytes.
+Independent custody verifies every artifact, log and control member, its mode
+and complete gzip integrity. Repository metadata covers all 524 packages,
+1,082 dependency edges and 157,622 indexed file paths with no unprovided
+shared-library dependencies. All eight installer sets fully decompress and
+match their original MANIFEST member counts.
+
+The first source review incorrectly interpreted Git's canonical file-mode
+spelling as complete Unix permission metadata. Its failed assertion and exit
+remain retained. The frozen exports reproduce Git archive's default `0002`
+umask. A follow-on independently verifies all 115,685 original Git blobs,
+types and executable bits together with every full permission mode from those
+exact hash-pinned exports, both in the native source and in the source packages
+and installer set. Original source and authored tests retain their inputs.
+An isolated native kernel-package consumer verifies all 891 installed nodes
+against the release set, including effective ownership, with its recorded
+host file-hash and mount guards unchanged. This kernel-only control does not
+qualify installation of the complete package closure. The aggregate build's
+own original host-preservation baseline was not instrumented and is not claimed.
+
+The ARM worker remains in `buildworld` at this observation. Both workers use
+older bootstrap worlds, current reservations on their actual execution hosts
+and the original six-hour phase timeouts. Newly built worlds have not yet
+been installed or boot-qualified. Matched-world package testing, canonical
+SDK/TCB, final media, desktop and physical release gates remain open. Private
+bootstrap images and raw worker evidence remain outside publication.
 
 ## Native package and test evidence
 
