@@ -196,9 +196,13 @@ a follow-up correction of 20 directory link counts. The repaired kernel log
 matches the original exactly through its allocated bytes; only the previously
 identified unallocated zero tail is removed. The complete original remains
 independently preserved. The exact plan and completed world log still match
-their original hashes. The original unprivileged controller is running its
-resume preflight with fresh host guards for the remaining phases; no completed
-kernel or new artifacts are inferred. The original six-hour phase timeout and
+their original hashes. Its first resume passes input validation, but the native
+kernel target uses incremental objects by default. Because fsck changed some
+objects, this attempt is explicitly stopped; its log and entire kernel object
+tree remain retained, and its host preservation guards pass. The next original
+unprivileged resume starts with a fresh kernel object directory and fresh host
+guards. The completed world remains retained and skipped. No completed kernel
+or new artifacts are inferred. The original six-hour phase timeout and
 the stricter original VM deadline remain in force; released reservations
 authorize no work.
 

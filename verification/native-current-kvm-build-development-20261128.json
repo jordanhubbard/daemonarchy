@@ -55,7 +55,7 @@
     "initial_missing_Git_and_SQLite_failures_retained": true,
     "test_generated_outputs_retained_outside_source": true,
     "bootstrap_world_matches_selected_source": false,
-    "status": "world-complete-kernel-interrupted-original-controller-resume-preflight",
+    "status": "world-complete-original-resume-with-fresh-kernel-object-namespace",
     "interrupted_phase": "buildkernel",
     "independent_stopped_disk_recovery": {
       "read_only_NBD_and_UFS": true,
@@ -70,7 +70,7 @@
       "current_control_plane_status": "verified-git-restored-through-authenticated-live-local-observation",
       "old_lease_cache_non_authorizing_after_refusal": true,
       "fresh_recovery": {
-        "observed_utc": "2026-11-28T20:14:27.624901+00:00",
+        "observed_utc": "2026-11-28T20:20:07.549567+00:00",
         "new_actual_host_grant_fence": 37,
         "original_fence33_non_authorizing": true,
         "first_recovery_fence34_terminal_before_VM_boot": true,
@@ -79,7 +79,7 @@
         "originals_not_repaired_or_rebased": true,
         "recovery_uses_new_copy_and_COW_children": true,
         "preflight_requires_new_check_exit_zero_and_identical_guest_visible_bytes": true,
-        "current_stage": "original-controller-exact-plan-resume-preflight",
+        "current_stage": "original-kernel-build-active-in-fresh-object-directory",
         "VM_booted": true,
         "controller_resumed": true,
         "original_VM_absolute_deadline_UTC": "2026-11-28T21:56:24.226149Z",
@@ -106,7 +106,20 @@
         "repaired_interrupted_kernel_log_bytes": 10190848,
         "repaired_interrupted_kernel_log_sha256": "eefadd0669c321b6c71959a4a917ab44009a0bfb65a084c45b6d95cc1df25a2d",
         "complete_original_interrupted_kernel_log_preserved": true,
-        "fresh_host_guard_scope": "Resumed kernel/packages/release-obj/sets only; original aggregate build host baseline unavailable"
+        "fresh_host_guard_scope": "Resumed kernel/packages/release-obj/sets only; original aggregate build host baseline unavailable",
+        "original_kernel_target_uses_incremental_objects_by_default": true,
+        "incremental_resume_stopped_explicitly_before_acceptance": true,
+        "incremental_resume_stop_reason": "fsck modified interrupted objects; unchanged native kernel target does not clean them by default",
+        "incremental_resume_failed_phase_log": "logs/buildkernel-2.log",
+        "incremental_resume_failed_phase_log_sha256": "9e8afa13100b84f41882c146bf686586be7b28ae21eaf27062a6a30d70847155",
+        "incremental_resume_actual_host_guards_passed": true,
+        "incremental_resume_entire_kernel_object_tree_retained_by_same_filesystem_rename": true,
+        "fresh_active_kernel_object_directory_initially_absent": true,
+        "fresh_exclusive_kernel_phase_log": "logs/buildkernel-3.log",
+        "completed_world_not_repeated": true,
+        "original_plan_and_source_unchanged": true,
+        "additional_original_failed_phase_record_and_log_preserved": true,
+        "fresh_kernel3_log_observed": true
       }
     }
   },
