@@ -1,0 +1,60 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-29",
+  "scope": "Pi4 target ESP firmware handoff source implementation and Linux fixture controls; R7 does not contain this change",
+  "status": "portable-controls-pass-native-and-physical-pending",
+  "source_parent": "33ca3d85f3c63d8f26bcd2fff638660aa938e57a",
+  "implementation_SHA256": {
+    "overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py": "8a18aa99260fecfdc3385d2fd014b0753c859b0e242e0733c1199852ef7a571f",
+    "overlay/usr/local/libexec/daemonarchy-installer/install": "711ff3f0f24321a209ca7d9664d6226565c9ca092725c9d438f0aa94e4a9399c",
+    "scripts/make-efi-iso.sh": "fc01bc12228a2ab17904824ec09a8572cd64f31e115db4d332c498cb144c3135",
+    "tests/platform-boot.py": "ad1ced35a6f462ade0866bdde6445ed314e75d07c9c20edc4fad11082ca684aa"
+  },
+  "controls": {
+    "firmware_cases": 36,
+    "normal_trace_cases": 23,
+    "documentation_cases": 21,
+    "EFI_root": true,
+    "package_integrity": true,
+    "shell_syntax": true,
+    "actual_pinned_source_ESP": {
+      "bytes": 16777216,
+      "SHA256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c"
+    },
+    "actual_pinned_loader_SHA256": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+    "staged_files": 16,
+    "staged_bytes": 7126842,
+    "actual_ESP_output_byte_exact": true,
+    "non_EFI_target_copy_byte_exact": true,
+    "existing_EFI_files_preserved": true,
+    "input_ESP_unchanged": true,
+    "manifested_FIFO_refused_without_writer_wait": true,
+    "mtools_command_and_dash_arguments_preserved": true
+  },
+  "failures_retained": [
+    "Initial portable fixture could not overwrite intentionally0555 staged installer; corrected fixture chmod then34 cases pass. A further manifested-FIFO bounded-refusal case passes with nonblocking regular-file admission,35 total.",
+    "Native-only disk-layout, shared-disk and boot-environment shell tests refused Linux; no native pass implied.",
+    "Original R8 native staging failed because FreeBSD sh consumed the -- command-name placeholder; a separate native shell control confirms an ordinary command name preserves all arguments. R8 remains failed; new full image qualification is pending."
+  ],
+  "qualification": {
+    "native_image": false,
+    "native_install": false,
+    "physical_Pi_boot": false,
+    "Ethernet": false,
+    "native_SD": false,
+    "shared_ESP": false,
+    "canonical_receipt": false,
+    "release": false
+  },
+  "lifecycle": {
+    "committed_locks_current": 8,
+    "authority_and_receipt": "stale-human-documentation-authority-review",
+    "required_review_digest": "e2f2d6e1f015247c19fde2e314532547ece7480ebc4b860286abd9331d9aeefd"
+  },
+  "remaining": [
+    "Native FreeBSD producer and fresh full installation with exact new payload",
+    "Cold physical Pi4 target boot, Ethernet and native SD operation",
+    "Shared-ESP platform handoff support and preservation qualification",
+    "All original17 release goals and canonical release gates"
+  ]
+}

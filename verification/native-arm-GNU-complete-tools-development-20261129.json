@@ -1,0 +1,84 @@
+{
+  "schema": "daemonarchy/native-arm-GNU-complete-tools-development@1",
+  "recorded_utc": "2026-11-29T03:29:53.825017+00:00",
+  "scope": "Separate explicit full GNU make profile for original Automake1.20 tests in a fresh controlled37-provider native ARM SDK; original BSD make failures/timeouts retained. Not canonical SDK, selected-source compiler or release admission.",
+  "parent_combined_record": "native-arm-combined-sdk-development-20261129.json",
+  "parent_failure_history": "native-arm-llvm19-atf-development-20261129.json",
+  "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "frozen_ports_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "native_kernel_userland_source_header_API": 1600032,
+  "profile": {
+    "make": "GNU Make4.4.1",
+    "strip": "actual GNU strip from binutils2.44_1,1",
+    "ObjectiveCxx_runtime": "libobjc2 2.3",
+    "upstream_parallelism": 4,
+    "original_timeout_seconds": 1200,
+    "elapsed_seconds": 540.8461948749991,
+    "explicit_private_PATH_links": [
+      "make -> /usr/local/bin/gmake",
+      "strip -> /usr/local/bin/strip"
+    ],
+    "original_port_emitted_environment_retained_with_declared_GNU_selection_and_required_include_library_paths": true,
+    "original_test_sources_assertions_and_selection_unchanged": true,
+    "no_TESTS_filter_or_successful_prior_profile_replay": true
+  },
+  "original_full_check": {
+    "exit": 0,
+    "selected_original_test_files": 1378,
+    "all_selected_files_have_terminal_trs_and_logs": true,
+    "TOTAL": 2991,
+    "PASS": 2782,
+    "SKIP": 172,
+    "XFAIL": 37,
+    "FAIL": 0,
+    "XPASS": 0,
+    "ERROR": 0,
+    "original_BSD_make_serial_parallel_timeouts_and_six_completed_failures_remain_failed": true
+  },
+  "new_frozen_official_test_tools": [
+    {
+      "name": "binutils",
+      "version": "2.44_1,1",
+      "payloads": 6437,
+      "bytes": 14735591,
+      "sha256": "254e481ea091dd71b69db12268a93afde56566781ee5e3046419a77f176bb503"
+    },
+    {
+      "name": "libobjc2",
+      "version": "2.3",
+      "payloads": 36,
+      "bytes": 87278,
+      "sha256": "66be3b94bc932ba5cfd75f939953a94186c5bfd2c21befef6ad917085b0530c5"
+    }
+  ],
+  "actual_solver_install_with_original_hooks_no_force_and_all6473_installed_typed_checksums_modes_root_ownership_verified": true,
+  "actual_ARM_GNUstrip_verbose_strip_unneeded_output_executes_without_debug_info": true,
+  "actual_default_ObjectiveCxx_exception_and_runtime_link_execute": true,
+  "all35_previous_full_provider_rows_and_unrelated_payloads_unchanged_except_independently_rebuilt_info_index": true,
+  "all37_full_provider_rows_stable_by_full_original_check": true,
+  "normal_core_source_SDK35_original_pretest_producer_and_frozen_ports_guards_pass": true,
+  "independent_custody": {
+    "files": 11851,
+    "symlinks": 36,
+    "payload_bytes": 342412762,
+    "archive_bytes": 363632640,
+    "archive_sha256": "84411b60b78362952df905eace783425d4ab5184c2d0cfd9547f71f20ad93024",
+    "inventory_sha256": "5b3695e189b4b1345729a2dcffe7b1d1f5169d1f0c1867a14cd57dad2a522ce2"
+  },
+  "both_physical_hosts_reopen_all11851_member_bodies_modes_numeric_owners_timestamps_typed_tool_payloads_raw_results_and_new_owned_SQL_copies": true,
+  "static_test_source_files_matched_verbatim_to_official_GNU_tarball": 1375,
+  "one_generated_helper_exact_original_template_and_captured_configure_substitutions_verified": true,
+  "retained_added_readback_oracle_failures": [
+    "First verifier incorrectly required configure-generated test-defs.sh to exist verbatim in source tarball; exact original template plus recorded configure substitutions reproduce it byte for byte.",
+    "Second verifier passed template derivation then treated retained FAIL: diagnostic labels as source paths; exact label parsing corrected without native suite replay."
+  ],
+  "normal_install_started": false,
+  "release_pins_changed": false,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "remaining_acceptance": [
+    "Original BSD make profile failures and timeouts remain open; GNU profile does not reclassify them",
+    "Selected LLVM19 source revision6 and canonical Component SDK TCB lifecycle human review/native receipts",
+    "Final media desktop install update rollback physical Ethernet/native SD all17 release goals freeze signing publication"
+  ]
+}

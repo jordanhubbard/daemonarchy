@@ -68,7 +68,15 @@ assert not visible.intersection(unsupported), visible.intersection(unsupported)
 for name in ('omarchy-pkg-add', 'omarchy-refresh-hyprland', 'omarchy-battery-status',
              'omarchy-hyprland-monitor-scaling'):
     assert name in visible, name
+# The selected 4.6 RC1 source retires this command entirely. Require its
+# absence; retain the refusal assertions for every still-shipped command and
+# for the legacy 4.0.4 package, which supplied a compatibility guard for it.
+omarchy_version = subprocess.check_output(['pkg', 'query', '%v', 'omarchy'], text=True).strip()
+retired = {'omarchy-voxtype-install'} if omarchy_version.split('_', 1)[0] == '4.6.0.r1' else set()
 for name in unsupported:
+    if name in retired:
+        assert shutil.which(name) is None, name
+        continue
     result = subprocess.run([name], capture_output=True, text=True)
     assert result.returncode == 1 and 'not supported on FreeBSD' in result.stderr, (name, result)
 manifest = json.loads((root / 'shell/plugins/bar/widgets/Indicators.manifest.json').read_text())

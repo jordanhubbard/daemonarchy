@@ -15,6 +15,7 @@
 #   test-qemu.sh daemonarchy.iso
 #
 # The guest's serial console goes to $WORK/install.log and $WORK/boot.log.
+# INSTALL_MEDIA=usb boots a raw USB image through a fresh writable QCOW2 child.
 
 set -eu
 
@@ -22,6 +23,8 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 INSTALL_PORTS=${INSTALL_PORTS:-false}
 INSTALL_SRC=${INSTALL_SRC:-false}
 ENCRYPT_INSTALLATION=${ENCRYPT_INSTALLATION:-false}
+INSTALL_MEDIA=${INSTALL_MEDIA:-optical}
+case "$INSTALL_MEDIA" in optical|usb) ;; *) echo 'INSTALL_MEDIA must be optical or usb' >&2; exit 1 ;; esac
 for selected in "$INSTALL_PORTS" "$INSTALL_SRC" "$ENCRYPT_INSTALLATION"; do
 	case "$selected" in true|false) ;; *) echo 'Installation selections must be true or false' >&2; exit 1 ;; esac
 done
@@ -29,6 +32,9 @@ if [ "$ENCRYPT_INSTALLATION" = true ]; then
 	command -v python3 >/dev/null || { echo 'Encrypted boot checks need host python3 for QMP input' >&2; exit 1; }
 fi
 ISO=$(realpath "${1:?usage: test-qemu.sh daemonarchy.iso}")
+if [ "$INSTALL_MEDIA" = usb ]; then
+	[ -f "$ISO" ] || { echo 'USB test input must be a regular image file' >&2; exit 1; }
+fi
 WORK=${WORK:-$PWD/daemonarchy-qemu}
 ARCH=${ARCH:-x86_64}
 case "$ARCH" in
@@ -105,7 +111,7 @@ fi
 mkdir -p "$WORK"
 cd "$WORK"
 WORK=$PWD
-[ ! -e disk.img ] && [ ! -e qemu.pid ] || {
+[ ! -e disk.img ] && [ ! -e qemu.pid ] && [ ! -e installer-usb.qcow2 ] || {
 	echo "Use a fresh WORK directory; existing test evidence is preserved: $WORK" >&2
 	exit 1
 }
@@ -119,6 +125,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 truncate -s 40G disk.img
+if [ "$INSTALL_MEDIA" = usb ]; then
+	# The guest writes only this fresh child, preserving the delivered image.
+	qemu-img create -f qcow2 -F raw -b "$ISO" installer-usb.qcow2
+fi
 if [ -n "$UEFI_CODE" ]; then cp "$UEFI_VARS_TEMPLATE" OVMF_VARS.fd; fi
 
 cat >daemonarchy-install.conf <<EOF
@@ -242,7 +252,18 @@ echo "==> Installing from $ISO (log: $WORK/install.log)"
 start=$(date +%s)
 # edk2's AArch64 firmware has no AHCI driver, so the 'virt' machine gets
 # virtio-scsi for the ISO and CIDATA instead.
-if [ "$ARCH" = x86_64 ]; then
+if [ "$INSTALL_MEDIA" = usb ]; then
+	case "$cidata_device" in *-cd) usb_cidata_device=scsi-cd ;; *) usb_cidata_device=scsi-hd ;; esac
+	vm install.log \
+		-device qemu-xhci,id=install-usb \
+		-drive file=installer-usb.qcow2,if=none,id=install-media,format=qcow2,cache=writethrough \
+		-device usb-storage,drive=install-media,bus=install-usb.0,bootindex=1,removable=on \
+		-object rng-random,id=install-rng,filename=/dev/urandom \
+		-device virtio-rng-pci,rng=install-rng \
+		-device virtio-scsi-pci,id=install-ci \
+		-drive "$cidata_drive" -device "$usb_cidata_device,drive=ci,bus=install-ci.0" \
+		-netdev user,id=n0 -device virtio-net-pci,netdev=n0
+elif [ "$ARCH" = x86_64 ]; then
 	vm install.log \
 		-device ahci,id=ahci0 \
 		-drive "file=$ISO,if=none,id=cd,media=cdrom,readonly=on" -device ide-cd,drive=cd,bus=ahci0.0,bootindex=1 \

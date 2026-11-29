@@ -1,12 +1,17 @@
 #!/bin/sh
 # Native read-only audit of a built ISO's live tools and dynamic dependencies.
 # Uses only an md device it allocates itself; never boots or installs a system.
+# REQUIRE_DEFAULT_TRACE_HELPERS=yes also enforces the automatic trace payload
+# on USB-backed roots. RAM roots always require it; historical legacy audits
+# retain their existing default coverage.
 set -eu
 [ "$(uname -s)" = FreeBSD ] || { echo 'Run on FreeBSD' >&2; exit 1; }
 [ "$(id -u)" = 0 ] || { echo 'Run as root' >&2; exit 1; }
 iso=$(realpath "${1:?usage: live-image-runtime.sh image.iso [public|headless]}")
 mode=${2:-public}
 case "$mode" in public|headless) ;; *) echo 'Choose public or headless image role' >&2; exit 1 ;; esac
+require_trace=${REQUIRE_DEFAULT_TRACE_HELPERS:-no}
+case "$require_trace" in yes|no) ;; *) echo 'REQUIRE_DEFAULT_TRACE_HELPERS must be yes or no' >&2; exit 1 ;; esac
 [ -f "$iso" ] || { echo "Image not found: $iso" >&2; exit 1; }
 work=$(mktemp -d /var/tmp/daemonarchy-live-audit.XXXXXX)
 device=''
@@ -61,11 +66,11 @@ devfs_mounted=true
 # scratch directory and devfs are mounted over them for these runtime checks.
 mount -t tmpfs -o size=16m tmpfs "$root/tmp"
 tmp_mounted=true
-chroot "$root" /bin/sh -s -- "$mode" "$layout" <<'AUDIT'
+chroot "$root" /bin/sh -s -- "$mode" "$layout" "$require_trace" <<'AUDIT'
 set -eu
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
 export PATH
-if [ "$2" = ram ]; then
+if [ "$2" = ram ] || [ "$3" = yes ]; then
   for path in /etc/rc.d/daemonarchy_trace \
       /usr/local/libexec/daemonarchy-installer/boot-trace \
       /usr/local/libexec/daemonarchy-boottrace/stick.py \

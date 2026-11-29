@@ -1,0 +1,195 @@
+{
+  "schema": "daemonarchy/partitioned-root-native-producer-development@1",
+  "status": "development-only",
+  "recorded_UTC": "2026-11-29T09:29:20.735994+00:00",
+  "repository_base_commit": "0cb3c1b0b45e266276a7a3b67fbf82ba8285e6a5",
+  "source_SHA256": {
+    "scripts/make-partitioned-root.py": "824c56be48757fece73f93e02de9da59e573d014887ed129945ecbedeea8399c",
+    "scripts/make-efi-iso.sh": "e47a2c820f066d2804a6867a69ab941ee41a8edb785178808113938fb90a9e78",
+    "tests/partitioned-root-media.py": "e8141dc2a21abfb379130e34101001f6710b9ff6fcadfb108624411adbc27d53",
+    ".github/workflows/native-graph.yml": "b02e14b802e0e46400d0a4ca1974658a172afb94b81f061c8b0b72193a7f3b7a"
+  },
+  "prerequisites": [
+    "verification/partitioned-root-admission-source-development-20261129.json",
+    "verification/partitioned-root-trace-admission-development-20261129.json"
+  ],
+  "producer": {
+    "entrypoint": "scripts/make-partitioned-root.py IMAGE OUTPUT NEW_WORK",
+    "shell_integration": "LIVE_ROOT_LAYOUT=partitioned scripts/make-efi-iso.sh WORLD LABEL OUTPUT NEW_WORK BOOTAA64.EFI efi",
+    "default_layout": "Existing whole-disk optical/USB ISO unchanged; new partitioned mode is EFI USB only.",
+    "checks": [
+      "fresh regular-file input/output/work; full input SHA and node guard",
+      "one EFI plus DATRACE source, both raw GPT copies and full FAT allocation/map/normal slot identity",
+      "declared ISO bounds and contained ESP",
+      "native mkimg GPT with fresh distinct partition UUIDs, separate ESP/DA_LIVE root/DATRACE",
+      "zero old root system area; replace obsolete El Torito descriptor with terminator",
+      "full retained ESP/root byte comparison, entire trace except SLOTS.MAP compared",
+      "output raw GPT, partition-bounded ISO profile, FAT allocation/map readback; input unchanged"
+    ],
+    "preserves_all_existing_installer_trace_media_tests": true
+  },
+  "native_fixture": {
+    "platform": "FreeBSD16-CURRENT amd64",
+    "API": "1600026",
+    "uid": 1001,
+    "profile": {
+      "absolute_seconds": 300,
+      "per_command_seconds": 120,
+      "AS_MiB": 512,
+      "maximum_file_MiB": 512,
+      "maximum_case_GiB": 2,
+      "minimum_free_GiB": 80
+    },
+    "commands": [
+      {
+        "name": "partitioned-root-media",
+        "exit_code": 0
+      },
+      {
+        "name": "boot-medium-root",
+        "exit_code": 0
+      },
+      {
+        "name": "install-trace-media",
+        "exit_code": 0
+      },
+      {
+        "name": "convert-existing-fixture",
+        "exit_code": 0
+      },
+      {
+        "name": "make-dummy-archive",
+        "exit_code": 0
+      },
+      {
+        "name": "whole-retained-shell-pipeline",
+        "exit_code": 0
+      }
+    ],
+    "elapsed_seconds": 26.600414723157883,
+    "protected_prior_input_SHA256": "4d421e3916c0fde494e023d4132e37605e342fe78dbd7274a30aea2b8f034eb0",
+    "prior_input_full_byte_and_node_identity_preserved": true,
+    "direct": {
+      "ESP_bytes": 2097152,
+      "ESP_offset": 1048576,
+      "ESP_sha256": "c371967158b3bdec8b6c818649d75c159b69749b30be71403b95082e868c71c6",
+      "all_other_root_and_ESP_bytes_preserved": true,
+      "boot_qualified": false,
+      "default_capture_qualified": false,
+      "input_sha256": "4d421e3916c0fde494e023d4132e37605e342fe78dbd7274a30aea2b8f034eb0",
+      "input_unchanged": true,
+      "mapped_files": 233,
+      "native_trace_payload_qualified": false,
+      "obsolete_El_Torito_descriptor_replaced": true,
+      "output_bytes": 281035264,
+      "output_sha256": "da14cc45812984ebe6061b41c39c4f074ae6abce0b9733b4a46c0aabd0b85834",
+      "physical_qualified": false,
+      "retained_root_bytes_after_descriptors_sha256": "65ff2955f40a76a5e159ec5be9ae02c4feeef5795488f6b14d0eb37418128c5c",
+      "root_bytes": 8443904,
+      "root_proof": {
+        "descriptors_sha256": "33b13543c5f8c7396cb8e5d9d78342d199519832b33ab4f5525218e7fa1c197b",
+        "gpt": {
+          "backup_at_disk_end": true,
+          "backup_lba": 548896,
+          "disk_guid": "1729ccc8-ebd7-11f1-0432-f1d3b03b0818",
+          "fat_and_map_validation_required": true,
+          "partition_index": 3,
+          "partition_uuid": "1729cbec-ebd7-11f1-17a5-d14fff7c5968",
+          "read_only": true,
+          "schema": "daemonarchy/boot-medium-gpt-observation@1",
+          "table_sha256": "3de56f80008be6c0a18a76c73faa2a7bdd8810e8f7a00e4cfc3763a1f109b3f8",
+          "writes_admitted": false
+        },
+        "read_only": true,
+        "root_partition_uuid": "1729cbec-ebd7-11f1-1d08-61407e6af4da",
+        "root_sectors": 16492,
+        "root_start_lba": 6144,
+        "volume_bytes": 8443904,
+        "writes_admitted": false
+      },
+      "root_start_lba": 6144,
+      "root_system_area_zeroed": true,
+      "schema": "daemonarchy/partitioned-root-USB-producer@1",
+      "trace_changed_only_within_map": true,
+      "trace_start_lba": 24576
+    },
+    "pipeline": {
+      "ESP_bytes": 2097152,
+      "ESP_offset": 1048576,
+      "ESP_sha256": "fdb5f44888feef452089abf3cf00432e6e675b2984f861e2205b51fdbdf2c436",
+      "all_other_root_and_ESP_bytes_preserved": true,
+      "boot_qualified": false,
+      "default_capture_qualified": false,
+      "input_sha256": "3acce58059b93ca6d56297345a79f1017688ab862d5459a0740033df3c563753",
+      "input_unchanged": true,
+      "mapped_files": 233,
+      "native_trace_payload_qualified": false,
+      "obsolete_El_Torito_descriptor_replaced": true,
+      "output_bytes": 281035264,
+      "output_sha256": "8484c06749bdff3b1def00791bdf175c3149ed1e2aed017f213d05e3a8e8608a",
+      "physical_qualified": false,
+      "retained_root_bytes_after_descriptors_sha256": "998aa572102222f265ea23c4a71a2c6fa5dec421b22eed09ce230de07eb1e332",
+      "root_bytes": 8458240,
+      "root_proof": {
+        "descriptors_sha256": "3b28358b9dc4cf71aec00239e3b68dfd245c8d1be1bdc2a7616805a52d7e0471",
+        "gpt": {
+          "backup_at_disk_end": true,
+          "backup_lba": 548896,
+          "disk_guid": "1e5e02ac-ebd7-11f1-0432-f1d3b03b0818",
+          "fat_and_map_validation_required": true,
+          "partition_index": 3,
+          "partition_uuid": "1e5dff6e-ebd7-11f1-17a5-d14fff7c5968",
+          "read_only": true,
+          "schema": "daemonarchy/boot-medium-gpt-observation@1",
+          "table_sha256": "44f752ed23323ccffe9281bb30d3c866f1c9fa5bd2d1ee75e6d492bd1d9742ed",
+          "writes_admitted": false
+        },
+        "read_only": true,
+        "root_partition_uuid": "1e5dff64-ebd7-11f1-1d08-61407e6af4da",
+        "root_sectors": 16520,
+        "root_start_lba": 6144,
+        "volume_bytes": 8458240,
+        "writes_admitted": false
+      },
+      "root_start_lba": 6144,
+      "root_system_area_zeroed": true,
+      "schema": "daemonarchy/partitioned-root-USB-producer@1",
+      "trace_changed_only_within_map": true,
+      "trace_start_lba": 24576
+    },
+    "source_hashes_unchanged": true,
+    "source_archive_SHA256": "430b8f308fb46737c34a0dedc5d0a6a1825334e61a21f899896a3310ad363902",
+    "native_result_SHA256": "5a658f81f063262e65a4cfdf02854da550331597a50933e62c157b5d5f4a75ee",
+    "dummy_non_executable_kernel_and_EFI": true,
+    "actual_kernel_boot": false,
+    "no_root_mount_device_VM_or_package_operations": true
+  },
+  "independent_Linux": {
+    "full_output_SHA_matches": true,
+    "raw_GPT_root_ISO_FAT_map_pass": true,
+    "direct_full_source_root_ESP_and_trace_except_map_match": true,
+    "pipeline_actual_fixture_file_and_fstab_readback_pass": true,
+    "result_SHA256": "7730e1ade9bf01010d048099b1c81c2e471dbcebc82f7562f1368a660ebdf22d"
+  },
+  "tests": {
+    "new_refusal_methods": 5,
+    "new_refusal_Linux_and_native_pass": true,
+    "original_install_trace_methods": 15,
+    "root_admission_methods": 12,
+    "original_assertions_unchanged": true
+  },
+  "native_full_ARM_image_rebuilt": false,
+  "new_helpers_on_ARM_runtime_qualified": false,
+  "native_payload_write_qualified": false,
+  "default_capture_qualified": false,
+  "delivered_R4_changed": false,
+  "physical_USB_written": false,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "remaining": [
+    "Assemble a full current-kernel ARM image containing exact new helpers and pinned Pi firmware on an admitted worker",
+    "Actual native bounded trace writes/readback/refusal/interruption and automatic init/installer capture",
+    "Exact-image full installation/desktop and physical Pi4 Ethernet/nativeSD acceptance after USB identity resolved",
+    "All17 original 1.6 goals, current Omarchy graph, canonical SDK/TCB/lifecycle review, update/rollback, other physical profiles, freeze/sign/publication"
+  ]
+}

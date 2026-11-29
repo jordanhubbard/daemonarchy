@@ -152,6 +152,22 @@ def read_identity(path):
     return data, dict(image_id=match[1].decode(), archive_sha256=match[2].decode())
 
 
+def iso_bounds(image, start, size, policy_path):
+    """Read declared ISO bounds without opening any writable descriptor."""
+    spec = importlib.util.spec_from_file_location('boot_medium', policy_path)
+    policy = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(policy)
+    with image.open('rb') as stream:
+        stream.seek(SYSTEM_AREA + 40)
+        label = stream.read(32).decode('ascii').rstrip(' ')
+        def read(offset, length):
+            stream.seek(offset)
+            return stream.read(length)
+        selection = dict(start_lba=start//SECTOR, sectors=size//SECTOR,
+                         sector_bytes=SECTOR, disk_bytes=start+size)
+        return policy.validate_iso_bounds(read, selection, label)
+
+
 def assemble(image, output, work, stick_path, size_mib=256, identity_path=None):
     if not stat.S_ISREG(image.lstat().st_mode):
         raise ValueError('input must be a regular nonsymlink image')
@@ -167,11 +183,16 @@ def assemble(image, output, work, stick_path, size_mib=256, identity_path=None):
         stream.seek(SYSTEM_AREA)
         if stream.read(7) != b'\x01CD001\x01':
             raise ValueError('input has no ISO9660 primary volume descriptor')
+    original_size = image.stat().st_size
+    start = ((original_size + (1 << 20) - 1) // (1 << 20)) * (1 << 20)
+    policy_path = Path(__file__).resolve().parents[1] / 'tools/boottrace/boot-medium.py'
+    bounds = iso_bounds(image, start, size_mib*(1 << 20), policy_path)
+    if bounds['volume_bytes'] > original_size:
+        raise ValueError('ISO declared volume exceeds input image')
     spec = importlib.util.spec_from_file_location('stick', stick_path)
     stick = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(stick)
     identity = digest(image)
-    original_size = image.stat().st_size
     identity_data, declared = None, None
     if identity_path is not None:
         identity_data, declared = read_identity(identity_path)
@@ -181,7 +202,6 @@ def assemble(image, output, work, stick_path, size_mib=256, identity_path=None):
         if len(matches) != 1 or subprocess.check_output(
                 ['tar', '-xOf', str(image), matches[0]], timeout=60) != identity_data:
             raise ValueError('trace identity differs from the actual boot filesystem')
-    start = ((original_size + (1 << 20) - 1) // (1 << 20)) * (1 << 20)
     work.mkdir(mode=0o700)
     data = work / 'data'
     data.mkdir()
@@ -251,13 +271,16 @@ def assemble(image, output, work, stick_path, size_mib=256, identity_path=None):
                 raise ValueError('original ISO payload was changed')
     if digest(image) != identity:
         raise ValueError('input changed during assembly')
+    if iso_bounds(output, start, size_mib*(1 << 20), policy_path) != bounds:
+        raise ValueError('declared ISO bounds changed during assembly')
     return dict(schema=1, input_sha256=identity, output_sha256=digest(output),
                 output_bytes=output.stat().st_size, trace_start_lba=start // SECTOR,
                 mapped_files=len(mapping['files']), normal_boot_slots=normal_slots,
                 userspace_log_files=normal_slots*2, userspace_file_bytes=1<<20,
                 retained_partition_types=partition_types, retained_partition_entries=True,
                 mbr_boot_code_preserved=True, bios_boot_data_preserved=True,
-                declared_identity=declared, automatic_capture_qualified=False)
+                declared_identity=declared, iso_bounds=bounds,
+                automatic_capture_qualified=False)
 
 
 def main():

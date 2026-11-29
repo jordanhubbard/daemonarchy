@@ -33,6 +33,14 @@ and the Spark four-core experiment cannot qualify a final distribution row.
 The required VM profiles retain desktop coverage. A native build worker or
 console-only VM control cannot turn those targets into server-only profiles.
 
+The [November 28 DGX Linux reference](../verification/dgx-linux-reference-20261128-development.json)
+refreshes the matching P4242/A04 board with bounded, checksum-verified ACPI and
+independent private custody. All 20 online Linux CPU IDs match enabled MADT and
+PPTT processor IDs; offline IORT mapping references are bounded. The record binds
+the installed source package versions, exact kernel configuration and selected
+boot policy arguments. Complete source and firmware provenance, physical FreeBSD
+test allocation and all final-distribution feature results remain open.
+
 The initial register has no admitted final-image results. The validator refuses
 `passed` until a reviewed receipt admission contract binds results to the exact
 model/revision/firmware/ABI/media, image/feed and source identities. That contract

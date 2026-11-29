@@ -8,6 +8,7 @@ import uuid
 import tempfile
 import unittest
 import zlib
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('trace_media', ROOT / 'scripts/make-install-trace.py')
@@ -36,6 +37,35 @@ def fixture(path):
         stream.write(b'\x01CD001\x01')
         stream.seek(5 << 20)
         stream.write(b'installer data outside the GPT partition')
+
+
+def iso_fixture(path):
+    """Add a single-volume primary descriptor and bounded metadata extents."""
+    def both(data, offset, width, value):
+        data[offset:offset+2*width] = value.to_bytes(width, 'little') + value.to_bytes(width, 'big')
+    primary = bytearray(2048)
+    primary[:7] = b'\x01CD001\x01'
+    primary[40:72] = b'CONTROL'.ljust(32, b' ')
+    both(primary, 80, 4, path.stat().st_size//2048)
+    for offset, value in ((120, 1), (124, 1), (128, 2048)):
+        both(primary, offset, 2, value)
+    both(primary, 132, 4, 10)
+    struct.pack_into('<I', primary, 140, 20)
+    struct.pack_into('>I', primary, 148, 21)
+    root = bytearray(34)
+    root[0] = 34
+    both(root, 2, 4, 22)
+    both(root, 10, 4, 2048)
+    root[25] = 2
+    both(root, 28, 2, 1)
+    root[32] = 1
+    primary[156:190] = root
+    primary[881] = 1
+    end = b'\xffCD001\x01'.ljust(2048, b'\0')
+    with path.open('r+b') as stream:
+        stream.seek(media.SYSTEM_AREA)
+        stream.write(primary)
+        stream.write(end)
 
 
 def gpt_table(path, table):
@@ -126,6 +156,50 @@ class Integrity(unittest.TestCase):
     def test_valid_primary_gpt(self):
         result = media.read_gpt(self.image)
         self.assertEqual(result['entries'], [dict(type=media.EFI, start=2048, end=4095)])
+
+    def test_declared_iso_bounds_are_read_only_and_leave_input_unchanged(self):
+        iso_fixture(self.image)
+        original = media.digest(self.image)
+        result = media.iso_bounds(self.image, 16 << 20, 256 << 20,
+                                  ROOT/'tools/boottrace/boot-medium.py')
+        self.assertEqual(result['volume_bytes'], 16 << 20)
+        self.assertEqual(result['gap_bytes'], 0)
+        self.assertFalse(result['writes_admitted'])
+        self.assertEqual(media.digest(self.image), original)
+
+    def test_iso_overclaim_and_byte_order_mismatch_refuse_before_native_commands(self):
+        for fault in ('past_trace', 'past_input', 'byte_order'):
+            fixture(self.image)
+            iso_fixture(self.image)
+            if fault == 'past_input':
+                # Appending the trace rounds up to MiB, but padding is not ISO data.
+                with self.image.open('r+b') as stream:
+                    stream.truncate((16 << 20)-512)
+                # Keep a valid primary GPT so only the ISO overclaim refuses.
+                with self.image.open('r+b') as stream:
+                    stream.seek(512)
+                    header = bytearray(stream.read(512))
+                    struct.pack_into('<Q', header, 32, 32766)
+                    struct.pack_into('<I', header, 16, 0)
+                    struct.pack_into('<I', header, 16, zlib.crc32(header[:92]))
+                    stream.seek(512)
+                    stream.write(header)
+            else:
+                with self.image.open('r+b') as stream:
+                    stream.seek(media.SYSTEM_AREA+80)
+                    stream.write(struct.pack('<I', 8193))
+                    if fault == 'past_trace': stream.write(struct.pack('>I', 8193))
+            original = media.digest(self.image)
+            reason = {'past_trace': 'ISO volume overlaps',
+                      'past_input': 'ISO declared volume exceeds input image',
+                      'byte_order': 'byte-order copies disagree'}[fault]
+            with self.subTest(fault=fault), patch.object(media.subprocess, 'run') as run, \
+                    self.assertRaisesRegex(ValueError, reason):
+                self.assemble()
+            run.assert_not_called()
+            self.assertFalse((self.base/'work').exists())
+            self.assertFalse((self.base/'output.iso').exists())
+            self.assertEqual(media.digest(self.image), original)
 
     def test_standard_bios_partition_inside_system_area_is_admitted(self):
         bios_fixture(self.image)

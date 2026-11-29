@@ -1,0 +1,156 @@
+{
+  "schema": "daemonarchy/native-arm-bootstrap-pkg-development@1",
+  "recorded_utc": "2026-11-29T00:43:09.773812+00:00",
+  "scope": "Native ARM development qualification in a controlled private33-provider context; official binary bootstrap dependencies are not source-qualified or vulnerability/TCB/SDK/release-admitted. Separate from the source-qualified amd6435-provider track.",
+  "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "frozen_ports_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "frozen_ports_tree": "0b76c29696ac909535701ca7bac99a66ad1f5164",
+  "frozen_ports_members": 184535,
+  "native_kernel_userland_source_header_API": 1600032,
+  "source_build_plan_identity": "f07a5ab831e0bb944d6d980f983e7afba4fcac5e62243e64eb397a6a5dd07776",
+  "parent_matched_world_record": "native-current-kvm-build-development-20261128.json",
+  "bootstrap": {
+    "official_providers": 32,
+    "all_cached_archives_full_zstd_integrity_manifests_checksums_and_effective_payload_metadata_match_native_installed_readback": true,
+    "installed_payloads_verified": 15735,
+    "pkg_version": "2.9.0",
+    "pkg_archive_fetched_after_bootstrap_not_claimed_as_original_installer_archive": true,
+    "original_install_commands_exit": 0,
+    "strict_initial_account_guard_wrapper_exit": 1,
+    "only_declared_git_lite_preinstall_account_and_group_added": "git_daemon UID964 GID964",
+    "all_old_passwd_master_and_group_rows_exactly_reconstruct_original_hashes": true,
+    "root_and_unprivileged_full_NSS_rows_match_current_account_files": true,
+    "core_file_bodies_and_mounts_preserved": true,
+    "retained_private_umask_directory_failure": {
+      "path": "/usr/local/sbin",
+      "initial_mode": "0700",
+      "unprivileged_pkg_execution_refused_before_any_build_or_original_test_in_that_attempt": true,
+      "declared_correction": "0755 from frozen ports Templates/BSD.local.dist",
+      "authority_file_sha256": "5ddf60624816d2dbf12059163335a87e87ec0e8c771374ef68632f8fbf02c721",
+      "all_other_full_prefix_registry_core_accounts_loader_mount_attributes_and_bodies_unchanged": true,
+      "failed_initial_clone_and_result_unchanged": true
+    },
+    "unmodified_official_advisory_sha256": "0461d9c8a7a961d347eeea7638bff463074478e80f7bdaeddc7231900b679329",
+    "official_bootstrap_vulnerability_refusal_retained": true,
+    "all_bootstrap_providers_advisory_or_source_qualified": false
+  },
+  "original_python3_meta_context": {
+    "version": "3_4",
+    "original_nine_port_targets_exit0": true,
+    "unforced_private_new_provider_install_once": true,
+    "package_bytes": 1582,
+    "package_sha256": "66b611b031588439b295ff536f15c177a84832a1b6d6b6cd4ec477d4306155b9",
+    "payloads": 8,
+    "canonical_aliases": 7,
+    "original_SBOM_payload": "share/sbom/pc/python3.pc",
+    "default_SBOM_not_disabled": true,
+    "all8_manifest_archive_stage_and_installed_root_wheel_payloads_verified": true,
+    "all32_existing_full_provider_rows_unchanged": true,
+    "retained_unprivileged_pkg_check_refusal": true,
+    "first_privileged_pkg_check_passed_in_new_disjoint_child": true,
+    "build_and_install_not_replayed_to_fix_own_check_privilege": true,
+    "UID65534_default_JSON_SQL_config_C_embedding_and_HTTP_consumers_passed": true,
+    "source_failed_clones_results_and_all_normal_full_core_guards_preserved": true,
+    "controlled_context_providers": 33,
+    "owned_source_Python312_5_or_LLVM19_ATF_candidate_admission_not_claimed": true
+  },
+  "original_pkg": {
+    "version": "2.9.4_2",
+    "architecture": "FreeBSD:16:aarch64",
+    "package_bytes": 5637059,
+    "package_sha256": "e346318028baece3f3efffe002a1829d9687ac275eab9a21083b0022b3fc38e2",
+    "original_port_selected_base_compiler_retained": true,
+    "compiler_jobs": 1,
+    "runtime_parallelism": 1,
+    "original_target_timeout_seconds": 1200,
+    "original_full_suite_timeout_seconds": 7200,
+    "original_nine_port_targets_exit0": true,
+    "all_original_test_source_bodies_and611_case_identities_unchanged": true,
+    "first_full_run": {
+      "passed": 557,
+      "failed": 52,
+      "skipped": [
+        "tests/frontend/extract:chflags",
+        "tests/frontend/extract:chflags_schg"
+      ],
+      "all52_added_stderr_lines_only_wrapper_exported_PKG_CACHEDIR_conflict_warning": true,
+      "failed_wrapper_and_raw_report_unchanged": true,
+      "raw_JUnit_sha256": "2f2267686fb673e444c73f79c04e35fb4fabf3d589c9350f5344c5918b488590"
+    },
+    "corrected_explicit_context": {
+      "only_environment_change": "Omit wrapper-added PKG_CACHEDIR; original tests control cache paths",
+      "paired_CLI_negative_and_positive_controls_reproduce_warning_and_empty_stderr": true,
+      "same_original_built_binary_producer_and_package": true,
+      "original_build_targets_not_replayed": true,
+      "entire_disjoint_producer_copy_bodies_and_metadata_exact": true,
+      "passed": 609,
+      "failed": 0,
+      "skipped": [
+        "tests/frontend/extract:chflags",
+        "tests/frontend/extract:chflags_schg"
+      ],
+      "all150_original_C_cases_passed": true,
+      "original_assertions_and_per_case_deadlines_unchanged": true,
+      "raw_JUnit_sha256": "d6301645dba454fff2587534d0b2a7dc10c71c749eb8e033f74333c2fc58db27",
+      "elapsed_seconds": 92.45023187499987
+    },
+    "original_and_corrected_producer_sources_objects_stage_and_source_SDK_entirely_preserved": true,
+    "full_normal_prefix_registry_core_accounts_loader_mount_and_frozen_ports_guards_passed": true
+  },
+  "exact_sealed_pkg_runtime": {
+    "same_artifact_sha256": "e346318028baece3f3efffe002a1829d9687ac275eab9a21083b0022b3fc38e2",
+    "all77_payloads_full_compact_manifests_checksums_stage_types_links_original_scripts_and_PLIST_mode_overrides_verified": true,
+    "unforced_upgrade_only_in_new_disjoint_private_controlled_context": true,
+    "original_manifest_hooks_enabled": true,
+    "all77_installed_root_wheel_payloads_exact_before_and_after_runtime": true,
+    "unrelated_private_payloads_preserved": 15668,
+    "all32_non_pkg_full_provider_rows_unchanged": true,
+    "original_frontend461": {
+      "cases": 461,
+      "passed": 459,
+      "skipped": [
+        "extract:chflags",
+        "extract:chflags_schg"
+      ],
+      "failed": []
+    },
+    "first_supplemental_privileged2": {
+      "extract:chflags": "passed",
+      "extract:chflags_schg": "passed"
+    },
+    "no_full_root611_run_claimed": true,
+    "original_private_immutable_flag_cleanup_verified": true,
+    "securelevel_unchanged": true,
+    "full_normal_source_SDK_producer_input_dynamic_library_accounts_loader_and_mount_guards_passed": true
+  },
+  "independent_custody": {
+    "bootstrap_meta_and_full611": {
+      "files": 5641,
+      "archive_bytes": 857333760,
+      "archive_sha256": "23b3482f11dd2ed25557f78b406fe7ae5ef4fbacc1d7c684be6c6cce409f2ce6",
+      "inventory_sha256": "3663f7fac31f2c6272e14301a2cd326a98b017ef84e97620a10c908cf20d0d05"
+    },
+    "exact_sealed_runtime": {
+      "files": 352,
+      "archive_bytes": 47001600,
+      "archive_sha256": "08968cbc0b82d84f24aa4c3892380142244949db359b71cf292e38bdb7192e6d",
+      "inventory_sha256": "c7ba488f2d495c4d205e50b6aba65bb242cbdfd1f01cc84973751bc8fb72f3c0"
+    },
+    "all_outer_member_bytes_modes_numeric_owners_and_mtime_seconds_reopened_on_two_physical_hosts": true,
+    "all32_bootstrap_inner_archives_and15735_payloads_independently_verified_on_both_hosts": true,
+    "raw_SQL32_to33_and_all_unchanged_old_provider_rows_compared_using_only_disposable_copies_on_both_hosts": true,
+    "raw_old_and_corrected611_all_source_bodies_producer_metadata_and_same52_warning_cause_rechecked_on_both_hosts": true,
+    "all77_candidate_and_installed_payload_checksums_and_raw461_plus2_reports_rechecked_on_both_hosts": true,
+    "source_flags_and_nanosecond_timestamps_retained_in_inventory_only": true
+  },
+  "remaining_acceptance": [
+    "Source-qualified ARM changed dependency closures including Python312 zstd LLVM19 and ATF candidates",
+    "Canonical per-unit Component SDK TCB lifecycle and human authority review receipts",
+    "Final product media desktop install update rollback and physical Ethernet/native SD acceptance",
+    "All17 release goals and existing47 ARM rows/611 unknown feature states remain in scope",
+    "Freeze signing and publication"
+  ],
+  "release_pins_changed": false,
+  "canonical_admitted": false,
+  "release_admitted": false
+}

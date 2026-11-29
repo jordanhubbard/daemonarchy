@@ -1,0 +1,82 @@
+{
+  "observed_utc": "2026-11-29T03:47:24.944000+00:00",
+  "scope": "Actual owned ports integration landing of exact separately native-qualified ATF/zstd fixes. No release pin/tag/public artifact selection or canonical qualification",
+  "original_frozen_ports_pin": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "owned_integration_branch": "daemonarchy",
+  "live_remote_and_local_tracking_head": "a3f5479c9679a4173c5610f53ef0e5f12f482f67",
+  "PRs": {
+    "134": {
+      "baseRefName": "daemonarchy",
+      "headRefOid": "366ff630901355cbf577e4634b5275c57e0f511f",
+      "mergeCommit": {
+        "oid": "e7f27e8c664412c85c26ef6e0ee7609f45a4e937"
+      },
+      "mergedAt": "2026-11-29T03:44:44Z",
+      "state": "MERGED"
+    },
+    "133": {
+      "baseRefName": "daemonarchy",
+      "headRefOid": "500016ed1f129fccb2168ae90b64c4d92fe336d0",
+      "mergeCommit": {
+        "oid": "a3f5479c9679a4173c5610f53ef0e5f12f482f67"
+      },
+      "mergedAt": "2026-11-29T03:46:13Z",
+      "state": "MERGED"
+    }
+  },
+  "merged_source_changes_exactly_union_of_reviewed_heads": true,
+  "all_other_frozen_Git_bodies_types_modes_unchanged": true,
+  "original_entries": 184535,
+  "result_entries": 184537,
+  "only_changed_or_added_paths": {
+    "verification/atf-c-standard-development-20261128.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "Git_object": "5447ba3cb5cb2aa1e0a623f55199a2759f9d3758"
+    },
+    "devel/atf/Makefile": {
+      "mode": "100644",
+      "kind": "blob",
+      "Git_object": "818658db46388de93a1f1d3ff0136e0ed8ee3bd4"
+    },
+    "archivers/zstd/Makefile": {
+      "mode": "100644",
+      "kind": "blob",
+      "Git_object": "7737818ad7ea3696035600dfb53845e45e369a29"
+    },
+    "archivers/zstd/distinfo": {
+      "mode": "100644",
+      "kind": "blob",
+      "Git_object": "f868fb465753cdc495c74d13463a0cdf42c8be52"
+    },
+    "verification/zstd-streaming-history-development-20261128.json": {
+      "mode": "100644",
+      "kind": "blob",
+      "Git_object": "127f12eb01e78dd2c15e125df7e3c144e301e9f5"
+    }
+  },
+  "host_local_branch_and_work_in_progress_preserved": true,
+  "release_pins_unchanged": true,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "schema": "daemonarchy/ports-native-fix-integration-development@1",
+  "native_evidence_records": [
+    "native-arm-zstd-security-development-20261129.json",
+    "native-arm-llvm19-atf-development-20261129.json",
+    "native-arm-combined-sdk-development-20261129.json",
+    "native-llvm19-atf-development-20261128.json"
+  ],
+  "all_native_capsule_origin_file_bodies_match_tested_PR_heads": {
+    "ATF": true,
+    "zstd": true
+  },
+  "remaining_acceptance": [
+    "Current selected LLVM19 source revision6 build/test/package and dependency closure",
+    "Canonical Component SDK TCB lifecycle human-review/native receipts",
+    "Final media desktop install update rollback and physical platform acceptance",
+    "All17 release goals freeze signing publication"
+  ],
+  "unchanged_original_Git_entries": 184532,
+  "changed_original_Git_entries": 3,
+  "new_development_record_entries": 2
+}

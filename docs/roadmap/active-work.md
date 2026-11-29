@@ -1,9 +1,359 @@
 # Active work
 
+The [R10 native engineering-image record](../../verification/pi4-r10-native-image-development-20261129.json)
+passes fresh ARM USB installation, installed-system policy, generic UEFI target
+boot and the unchanged original graphical login/input/browser/OctoPkg test.
+A read-only check on that actual installed target verifies all 16 Pi firmware
+files on its ESP, the preserved EFI loader, four core hashes and the complete
+1,166-package inventory. Independent automatic-trace readback verifies all 1,190
+contiguous events, terminal status 0, complete logs and no changes outside the
+reserved slots. The native test took 20 minutes under its original deadlines.
+R10 is now written to the confirmed 8GB stick without backup as directed. The
+write and flush pass, followed by full 2,882,552,320-byte image-prefix readback
+after invalidating the host block cache; SHA256 matches the native-built image.
+Physical Pi4 boot/Ethernet/native SD acceptance remains separate.
+
+The [earlier R7 record](../../verification/pi4-r7-native-image-development-20261129.json)
+retains its fresh installation, graphical test and verified USB delivery. Both
+images select Daemonarchy `1.6.0,1`, Omarchy `4.6.0.r1_1` and
+`daemonarchy-pkg 0.1.0_3`; kernel, world and pinned outer Pi firmware remain
+unchanged. R7 predates the installed-target firmware handoff. R10's graphical
+case still checks the original OctoPkg UI; completed new-manager transactions
+on the exact image remain open.
+
+The extra post-install checksum probe failed on the package-owned vendor menu,
+which the installer deliberately transforms. A fresh native probe retained that
+sole mismatch and failed an incomplete non-CUDA-only expected transformation.
+Executing both actual retained policy functions on regular files, including the
+ARM Steam/Wine exclusions, produces exactly the observed native target SHA256.
+Both original failures remain recorded; neither is reclassified as a passing
+native case. Core/module/version assertions completed before the retained model
+failure, and complete automatic inventory and original VM results retain their
+own scope. Canonical lifecycle admission is not implied.
+
+The [native 0.1.0_3 package record](../../verification/frontend-0.1.0_3-native-package-development-20261129.json)
+passes all 18 original port/source phases and nine independent installed-package
+phases; ports PR138 is merged into owned main with an identical tested port tree.
+The [sealed GUI transaction record](../../verification/sealed-frontend3-gui001-native-development-20261129.json)
+adds 12 native GTK cases, a real GUI version upgrade with corrected net disk growth,
+GUI removal, corrupted-payload and bounded ENOSPC refusal/Retry, and wrong-key
+rejection followed by fresh signed-catalogue recovery. The original inventory,
+configuration, DNS and public key were restored. These exact-package results do
+not establish real new-manager transactions on R7; OctoPkg remains its default.
+The [earlier sealed frontend record](../../verification/sealed-frontend-gui001-native-development-20261129.json)
+retains cancellation and network Retry, plus the incomplete private file://
+repository attempt. Later loopback HTTP success does not qualify that backend.
+
+R7 has a Pi4 installed-boot integration gap: its target ESP receives EFI
+loaders without Pi first-stage firmware/configuration. A blank native SD target
+cannot gain independent-boot status from the generic UEFI VM test. The new
+[source implementation](../arm-media.md#pi4-target-esp-firmware-handoff) stages a
+hash-bound Pi payload before archive creation, requires its paired outer ESP at
+assembly, and copies the non-EFI files to a fresh target ESP. Portable mtools and
+regular-file controls pass; no native image/installation or physical acceptance
+is implied, and shared-ESP Pi installation is refused before target layout writes.
+The [scoped source record](../../verification/pi4-target-ESP-source-development-20261129.json)
+retains those exact limits. The first R8 native attempt stopped before image
+assembly because FreeBSD sh consumed the wrapper's `--` command-name placeholder.
+That failure remains failed. A separate [native forwarding control](../../verification/pi4-target-ESP-FreeBSD-wrapper-development-20261129.json)
+reproduces the old failure and passes an ordinary command-name marker, including
+real mtools invocation. The corrected source passes 36 portable firmware cases.
+The [native FAT control](../../verification/pi4-target-ESP-native-FAT-development-20261129.json)
+adds native pinned-payload staging, 35 native suite passes with one Linux-only
+skip, and actual mounted FAT32 copying of all 16 files followed by independent
+unmounted mtools readback. Existing EFI content and all 14 parent hashes remain
+unchanged. Original R9 stopped before image assembly because its 64MiB test
+fixture omitted one-sector clusters; that fixture failure remains failed. The
+separate corrected native control uses `newfs_msdos -F32 -c1`, matching the
+existing EFI fixture.
+
+The [R10 image payload record](../../verification/pi4-r10-native-payload-development-20261129.json)
+adds native image production and the full original runtime audit, both exit zero.
+The original driver remains failed: its added archive-reader lookup cannot resolve
+a deep Rock Ridge firmware path. A separate native read-only mount of the exact
+2,882,552,320-byte raw image verifies every canonical firmware path and all 16
+file hashes, nine original helpers, four core binaries and three package archives.
+Its VM shuts down with all 14 parents and the original authoring volume unchanged.
+The native gzip transport independently decodes to the same raw-image SHA256.
+A small native ISO fixture reproduces the archive-reader discrepancy; no producer
+flag or firmware path is changed to accommodate it. The failed original driver
+and three readback diagnostic attempts remain recorded. The separate fresh full installation
+record now verifies the actual target ESP, original desktop test and complete
+automatic trace. R7 does not contain this new handoff. Physical Pi4
+boot, Ethernet and native SD, other enrolled platforms, full update/rollback,
+parallel GUI acquisition, canonical review/receipts, a frozen signed 1.6 feed and
+publication remain open. All 17 original release goals remain open.
+
 The release-goal ledger for the Literate AI release policy is [release-goals.json](release-goals.json).
 
 [PROJECT.md](https://github.com/jordanhubbard/daemonarchy/blob/main/PROJECT.md) owns product goals and completeness.
 Checkboxes below are execution status, not substitutes for test receipts.
+
+## ARM engineering installers, 2026-11-29
+
+The new [R6 native image record](../../verification/pi4-r6-native-image-development-20261129.json)
+adds the three selected native packages: Daemonarchy `1.6.0,1`, Omarchy
+`4.6.0.r1_1` and `daemonarchy-pkg 0.1.0_1`. Original assembly and full installer
+runtime audit pass with all 2,076 source hardlink groups, nine helper bodies,
+11,852 retained paths and 2,425 dynamic ELF resolutions retained. The raw image
+is 2,875,212,288 bytes; its gzip is 1,199,439,638 bytes. Independent Linux full
+gzip/CRC/hash checks and both GPTs, complete pinned Pi firmware ESP, root payload,
+FAT allocation, trace map and installation identity all pass. Full closed build
+output bytes remain independently retained before reclaiming its generated copy.
+
+The fresh native ARM USB installation completed in 14 minutes, with 1,166
+unique installed packages. The original graphical case passes: reviewed greeter,
+desktop, keyboard/pointer, native browser and OctoPkg catalogue views. The original
+combined test exits 1 because its unsupported-command check invokes
+`omarchy-voxtype-install`, absent from both selected RC1 source and package.
+That failure is retained. The corrected full installed-policy script requires
+that RC1 command to be absent and unadvertised, preserves every remaining refusal
+and legacy assertion, and passes on a fresh COW of the exact installed target.
+The actual full installation keeps OctoPkg as default and passes its original
+menu assertion; the earlier meta-only fixture mismatch has separate scope.
+
+Independent automatic trace readback verifies complete 7,416-byte kernel and
+238,639-byte installer logs, 1,190 contiguous events, 1,166 package records and
+terminal status 0. All 483,460 changed bytes lie inside reserved trace slots;
+GPT, FAT allocation/map, installation identity and input image remain unchanged.
+Installed kernel, EFI loader, shell and libc hashes match the selected payload.
+The retained signed online feed/key still selects 1.5.1; this engineering payload
+does not publish or select a signed 1.6 feed. GUI001 real transactions, physical
+Pi 4 Ethernet/native SD and all 17 release goals remain open. No physical USB has
+been written; the target remains ambiguous between two connected 8GB devices.
+The following R5 results retain their original artifact scope.
+
+The [native GUI001 candidate record](../../verification/native-gui001-candidate-development-20261129.json)
+retains real transaction blockers found after R6: missing graphical authorization
+and clean-WAL installed-inventory reads. Candidate source fixes now complete a
+real signed GUI install, guest-DNS failure and Retry, native checksum checks and
+correct inventory. A native helper CLI removal restores the exact package
+inventory; GUI removal remains unqualified. All 87 toolkit-free and 11 native
+GTK cases pass after fixing unchanged background refresh and stage labels,
+with the preceding GTK failure retained. These patches are not in the R6 image. The subsequent
+[native 0.1.0_2 package record](../../verification/frontend-0.1.0_2-native-package-development-20261129.json)
+passes all 18 original port phases and all 87 pristine-source fixtures. A separate
+fresh installed-target COW passes all 9 sealed-consumer phases, including native
+pkg remove/add/checksums, the unchanged installed-desktop script, ordinary-user
+inventory and authorization selection, exact module bytes and version diff.
+[Ports PR #137](https://github.com/jordanhubbard/daemonarchy-ports/pull/137) is merged;
+its resulting tree equals the qualified input branch and preserves owned history.
+The 49,004-byte package SHA256 is recorded; every other 1,165 package version
+stays unchanged. Both workers finish before their original deadlines, shut down
+cleanly and preserve every backing parent. New image, real sealed-package GUI
+operations, signed 1.6feed and full release acceptance remain open.
+
+The [R5 image and default-init record](../../verification/pi4-r5-native-image-default-init-development-20261129.json)
+supersedes the earlier Pi 4 delivery below. The full native ARM producer now
+includes all nine owned helpers, preserves 2,076 source hardlink groups and
+passes the original runtime audit for 11,852 retained paths and 2,425 dynamic
+ELF paths. The image is 2,981,118,464 bytes; its gzip transport is 1,305,160,639
+bytes, independently decoded and hashed on Linux. The native case retains an
+XZ transport deadline failure; subsequent offline gzip completed in 22.5 seconds.
+
+A fresh native ARM USB boot reached the actual installer welcome and shut down
+cleanly with its input image unchanged. Automatic init capture persisted a
+complete 5,910-byte kernel-console log without manual capture. Independent FAT
+readback found all 10,434 changed bytes within reserved trace slots, with the
+allocation map and installation identity unchanged. At this first checkpoint, installer-event capture and R5 installation/desktop
+were untested because the welcome-only boot never started the installer engine.
+The later full test below supplies those observations; reset/power-loss controls
+and physical Pi 4 Ethernet/native SD acceptance remain open. No physical USB has been written;
+the intended device remains ambiguous. All 17 release goals remain open.
+
+The later [R5 full installation and trace record](../../verification/pi4-r5-native-installation-trace-development-20261129.json)
+now passes the original native ARM installation and desktop checks using explicit
+USB transport and unchanged assertions/timeouts. Installation took 22 minutes;
+actual 1280x800 greeter, desktop, keyboard/pointer, native browser and package
+manager views were reviewed. The package manager is fetching catalogues; no
+package-operation or update/rollback result is established. Read-only observation
+of the installed system verifies the full kernel, EFI loader, shell and libc
+hashes against the selected payloads at API 1600032.
+
+Automatic init and installer capture both persist through clean shutdown.
+Independent Linux readback validates the complete 7,416-byte kernel log and
+238,635-byte installer log, including 1,190 contiguous events, 1,166 unique
+installed-package name/version records and terminal status 0. All 483,452 changed
+bytes lie within reserved normal/userspace slots; FAT allocation, map and
+installation identity are unchanged. All owned test/observer/export processes
+are terminal, and source image/closed-child preservation checks pass. Reset,
+interrupted-write, physical Pi 4 Ethernet/native SD, full 1.6/Omarchy 4.6 RC1,
+canonical review/receipts, signing and publication remain open. No physical USB
+has been written; all 17 release goals remain open.
+
+The subsequent [virtual reset/power-loss record](../../verification/pi4-r5-virtual-reset-power-development-20261129.json)
+qualifies committed startup-record survival across a host-requested warm reset,
+abrupt termination of the owned QEMU process and recovery from the same child.
+All three boots retain complete 5,910-byte kernel-console logs with distinct
+firmware RNG identities. The first two normal records and full log files are
+byte-identical after recovery. Independent readback confines the first 20,868
+changed bytes to sessions one/two, and the later 10,434 changes to session three;
+FAT allocation/map/installation identity and source image bytes stay unchanged.
+A host reader API error after the reset/termination is retained. Correcting that
+offline reader and running only the remaining recovery boot preserves the
+original deadline, resource bounds and preceding VM phases. This establishes
+virtual committed-record survival; an interruption placed inside an actual write
+and physical cold-power/USB-controller survival remain unqualified. Physical
+Pi 4 Ethernet/native SD and all 17 release goals remain open.
+
+The [expanded USB geometry record](../../verification/pi4-r5-expanded-usb-development-20261129.json)
+now boots the exact R5 payload on an 8,053,063,680-byte virtual USB device.
+The guest confirms 15,728,640 sectors of 512 bytes. Automatic startup tracing
+persists a complete 6,056-byte kernel-console payload through clean shutdown;
+independent reconstruction finds all 10,578 changed bytes within reserved trace
+slots. GPT copies, FAT allocation/map, installation identity and source image
+remain unchanged. FreeBSD warns that the original backup GPT is inside the
+larger device rather than at its final LBA; no repair is performed or required
+by this observed path. This is native virtual boot/startup-trace evidence, with
+installer/desktop behavior on that expanded geometry and physical Pi acceptance
+still separate requirements. Both physical 8 GB candidates remain unselected;
+no USB has been written and all 17 release goals remain open.
+
+The [native RC1 port record](../../verification/omarchy-rc1-native-aarch64-development-20261129.json)
+now builds and installs Omarchy `4.6.0.r1_1` on CURRENT ARM64 at API 1600032.
+All 20 native driver phases pass. [Ports PR #135](https://github.com/jordanhubbard/daemonarchy-ports/pull/135)
+keeps the new Linux boot hooks in the source work directory while omitting them
+from the FreeBSD package, and extends the original driver with ARM checks while
+retaining its x86 assertions. A separate consumer removes the installed product,
+installs the exact sealed archive through native `pkg add`, and passes checksums,
+ARM/x86 predicates, root/nobody platform and forged-environment checks. Its runtime
+prerequisites are inherited and inventoried; this is not complete source closure.
+
+The native SDK smoke test also compiles, links and runs against CURRENT headers
+with FreeBSD Clang 21.1.8, including pthread creation/join and API 1600032 checks.
+Original failures, source/work directories and sealed artifacts remain retained;
+independent Linux readback verifies the archive and native ELF identities. These
+are package/CLI observations. The delivered R5 image still contains the signed
+1.5.1 desktop and Omarchy `4.0.4_28`; an RC1 image, GUI, physical Pi 4
+Ethernet/native SD, canonical receipts and all 17 release goals remain open.
+
+The [native 1.6 desktop metaport record](../../verification/desktop16-native-aarch64-development-20261129.json)
+now passes all 11 original dependency, checksum, package, plist, test-target,
+installation and checksum/version phases on CURRENT ARM. All eight default
+options and the original architecture guards remain intact. The test target
+prints only its testing banner; no upstream suite or case count is inferred.
+The sealed `daemonarchy-1.6.0,1.pkg`, complete work directory and logs have
+independent matching Linux custody. Fresh-home GUI checks and a new installer
+image remain separate from this package result.
+
+[Ports PR #136](https://github.com/jordanhubbard/daemonarchy-ports/pull/136)
+reconciles the previously selected reviewed history with owned `main`, retaining
+both ancestries. The merged tree matches the selected snapshot plus the exact
+native-qualified RC1 patch. This content comparison does not claim a native
+execution against the new merge hash. R5 and the published release remain
+unchanged, no physical USB has been written, and all 17 release goals remain open.
+
+The [fresh-home native 1.6 GUI record](../../verification/desktop16-native-gui-development-20261129.json)
+passes the unchanged graphical driver: password login, panel, configuration,
+keyboard terminal, absolute pointer, native browser page and OctoPkg window.
+Actual screenshots were reviewed, including the package manager fetching its
+catalogue. The separate unchanged installed-system check fails because the 1.6
+vendor menu selects `daemonarchy-pkg gui` while its assertion still requires
+OctoPkg. The fallback entry remains present. This failure is preserved; the new
+manager's transaction/progress/failure/retry acceptance and menu selection remain
+open. Both the complete old test home and the closed parent are preserved.
+This is a desktop package fixture, not a new installer image or Pi 4 result.
+
+The subsequent selected-manager follow-on in that GUI record builds
+`daemonarchy-pkg 0.1.0_1` from its original pinned source and passes the port's
+package/plist targets. All 83 original source tests pass on the pristine verified
+archive; their fake-pkg fixtures do not establish real native transactions.
+The first source-only shebang assertion failure after ports shebang rewriting is
+retained. Native installation, absolute Python launcher and package checksum
+checks pass separately. Actual menu launch and keyboard search now render the
+`bash` query and 44 filtered results with the selected package. Install, update,
+remove, signed-feed/progress/failure/retry and menu acceptance remain open.
+
+The following paragraphs retain earlier R4 and implementation checkpoints.
+
+The [development image record](../../verification/arm-engineering-images-development-20261129.json)
+binds the current-kernel ARM installer and Pi 4 USB candidate to product
+`aa94d2c3`, system source `9720a99c` and ports `6d9196f7`. Both retain the signed
+1.5.1 desktop; neither completes the 1.6 package graph. Original native runtime
+audits resolve all 2,425 dynamic ELF paths: the generic root has 11,852 retained
+regular paths and the initial flat Pi root has 11,845. The generic image booted
+its kernel and began unattended installation, then the shared profile's storage
+growth guard interrupted the test. That interruption is not an installation or
+graphical pass. The VM shut down cleanly and all three protected parent disks
+passed their unchanged checks.
+
+The Pi 4 candidate uses a USB-backed root and a 16 MiB ESP containing the
+unchanged pinned Pi firmware, avoiding a RAM-root dependency under its default
+3 GiB limit. Its initial flat layout passed the historical native audit but
+omitted automatic trace helpers and the packaged writable-state seed, so it is
+superseded for physical handoff. The stricter
+`REQUIRE_DEFAULT_TRACE_HELPERS=yes` audit refuses that image and passes the
+corrected trace payload, runtime imports and all 11,852 retained paths. The
+final R4 packaging preserves all 2,076 source hardlink groups. Verified offline
+compaction and compressed retention restored the original storage admission;
+a fresh continuation retains the original deadline and cumulative growth limit.
+The R4 image is 2,963,292,672 bytes (995,454,376 bytes compressed), with independent
+Linux/macOS identities and all firmware/loader readbacks passing. A native ARM
+VM with 3 GiB RAM booted its USB-backed root, displayed the installer welcome
+and options, and powered off cleanly. The original full installation/desktop
+test passes with unchanged assertions and timeouts: installation, exact current
+kernel boot, account/ownership/services/repositories, graphical login, keyboard
+input, native browser and package-manager window checks all pass. Actual
+1280x800 screenshots were reviewed; the package-manager view shows catalogue
+fetching, and does not establish a package-operation result. The test exits 0,
+the guest powers off cleanly, and the input image is unchanged. Selected logs,
+results and screenshots have matching independent Linux custody. The production
+VM also shut down cleanly, and all six immutable parent disks passed full
+byte and node-identity preservation checks; the owned VM processes are gone.
+
+At the R4 checkpoint, runtime default userspace tracing remained incomplete: the loader-ready and
+pre-exit records decode, and real firmware RNG supplies a fresh boot nonce,
+but capture refuses the mounted whole-disk ISO root as busy. The existing
+service log and live read-only GEOM observation establish that refusal; no
+safety check was bypassed. Disjoint root/trace provider access needs design and
+native qualification. These engineering checks remain separate from physical Ethernet,
+native SD, installation and desktop acceptance. No physical USB has been
+written. All 17 release goals, canonical admission, signing and publication
+remain open; the published release is unchanged.
+
+The [ISO/trace bounds checkpoint](../../verification/iso-root-trace-bounds-development-20261129.json)
+adds a stricter preflight for future trace-image assembly. On the actual R4
+artifact, the declared ISO volume ends 980,992 bytes before trace storage;
+independent Linux/macOS read-only replay agrees. Sixty-three controller controls
+pass, including malformed byte-order and overclaim refusals before native
+commands. Existing busy-device and writable-session safety functions remain
+source-identical. Declared bounds alone do not qualify filesystem allocations,
+mounted-root ownership or writes. A real native FreeBSD/amd64 filesystem fixture now passes the assembler and
+all 63 controls, with independent Linux GPT/FAT/map/payload readback. Its older
+1600026 kernel and non-executable EFI placeholder do not qualify ARM execution
+or the current full-image producer. An added overclaim probe initially used an
+invalid truncation-only oracle; its failure is retained alongside a corrected
+control that runs within the original deadline without replaying passed targets.
+
+The [separate-root layout probe](../../verification/partitioned-root-trace-admission-development-20261129.json)
+keeps root and trace in distinct GPT partitions. Its first boot fails because
+of a nested El Torito descriptor. Replacing that obsolete descriptor with a
+terminator preserves every other image byte and allows default USB boot into
+the current kernel and installer. A native ARM three-snapshot control holds a
+physical-disk reader and trace-partition writer together, closes both, and
+observes unchanged canonical providers and a read-only root throughout. The
+guest powers off cleanly and its input image is unchanged. Independent FAT
+readback finds only 809 changed bytes, all in loader-ready/pre-exit banks; init
+and installer capture remain absent. The earlier missing-snapshot and monitor
+timeout controls are retained. No trace payload was manually written.
+The [root-partition admission implementation](../../verification/partitioned-root-admission-source-development-20261129.json)
+now binds the measured branch and access counts to the actual read-only root
+mount, both raw GPT copies and bounded ISO metadata. All 82 controls pass on
+Linux and native FreeBSD, including 12 new methods and unchanged original
+assertions. The three retained ARM snapshots and image metadata also pass the
+new policy on both hosts. These are source and read-only replay results: the
+new helpers were not yet built into an ARM image, and actual bounded payload
+writes and automatic capture remained unqualified at that checkpoint. The delivered R4 is unchanged.
+
+The [native USB producer](../../verification/partitioned-root-native-producer-development-20261129.json)
+now integrates that layout behind explicit `LIVE_ROOT_LAYOUT=partitioned` EFI
+selection. Native conversion and a fresh archive through the complete shell
+pipeline both pass; independent Linux readback verifies both full output hashes,
+raw metadata, actual fixture files and preserved source bytes. Five new refusal
+methods pass on both hosts; original trace assembler assertions remain unchanged.
+The fixtures contain non-executable dummy EFI/kernel files. The later R5 record
+above establishes a full native ARM image and default-init capture; R5 installer
+events, installation, desktop and physical qualification remain required.
 
 ## 1.3.1 release execution, 2026-10-24
 
@@ -1726,6 +2076,7 @@ remains open; report files do not establish a passing gate.
 - **Owner:** Owned arm64 source and NVIDIA platform integration
 - **Direction:** Qualify built-in networking, ConnectX-7 power/hotplug where fitted, storage, firmware framebuffer and EC/thermal behavior. Keep Blackwell GPU/CUDA claims open unless an actual FreeBSD implementation and runtime result exists.
 - **Conclusion:** Planned for the operator-directed 1.6 ARM program; research and detailed phases are in docs/roadmap/arm-implementation.md. No new platform support is claimed.
+- **2026-11-28 discovery:** The [bounded DGX Linux refresh](../../verification/dgx-linux-reference-20261128-development.json) captures the matching P4242/A04 firmware tables, installed source package versions, exact kernel configuration and selected CBB/power/KHO/PCIe policy arguments. All 20 online CPU IDs match enabled MADT and PPTT IDs; IORT mapping references pass bounded offline checks. All 234 private evidence files verify independently on a second host. Complete source/firmware provenance, physical FreeBSD allocation and every final-image feature remain open.
 - **Depends on:** ARM-002, ARM-003
 - **Implementation:**
   - [ ] Discovery: Read a working Linux DGX baseline: exact NVIDIA source/config, effective cmdline, firmware components, topology, memory carveouts, IORT/SMMU and PCIe/EC inventory. Treat Founders Edition, Ascent GX10 and other partner boards as distinct rows.
@@ -1976,6 +2327,11 @@ remains open; report files do not establish a passing gate.
 - **Conclusion:** The [November 27 RC1 selection record](rc1-upstream-selection-20261127.md) supersedes the 4.5.0 selection and records the exact RC1 import and scoped native evidence. The historical [November 24 synchronization and PMC refresh](pmc-1.6-review-20261124.md) records the imports, all six main/release branch pairs synchronized and all 28 review heads containing main at that observation. The [November 23 review](pmc-1.6-review-20261123.md) retains the earlier cutoff. Matched native rebuilds, adaptation of the newest desktop package and release qualification remain open. Preserve the Pi 4-before-Pi 5 priority.
 - **Historical development candidate, November 9–10:** [Source PR #82](https://github.com/jordanhubbard/daemonarchy-src/pull/82) imports CURRENT at `d0fd70983b6b` while retaining the ARM preload and normal-trace work; the explicit full-tree common ancestor avoids misleading vendor-root merge conflicts. Two NVMe conflicts retain both owned and upstream behaviors with distinct flag bits. The [preflight and candidate record](../../verification/sync-001-development-20261109.json) preserves exact parents and the original ports-conflict preflight. [Ports PR #56](https://github.com/jordanhubbard/daemonarchy-ports/pull/56) now records the resolved import: all 229 upstream differences are within the retained downstream set, 35,528 category entries resolve, and native ARM64 make evaluates 35 current owned origins with two explicit amd64-only guards. All 300 declared direct dependency origins exist; 23 controller cases and four real Aquamarine source patch controls pass, with one hosted-native controller skip. The historical desktop-origin probe failure and its earlier rename remain explicit. [Native Aquamarine compilation](https://github.com/jordanhubbard/daemonarchy-ports/blob/2f98c787cf7ac28ea815b843597096ba01aefa89/verification/native-aquamarine-20261110.json) now succeeds under UID 1017 with read-only inputs and one low-priority compiler job. Three upstream tests pass; `simpleWindow` fails without a running Wayland compositor, so package creation and graphics acceptance remain unqualified. The global CLI rejects the inherited scale-limits field, while the developer CLI parses it and reaches the human authority-review gate; no policy pin or limit was relaxed. The ports manifest review branch now matches the owned GitHub default `main`. Native amd64, signed package closures, rendered desktop acceptance and lifecycle/human review remain open. The explicit ARM64 controller now passes 29 native FreeBSD cases and a clean pinned CLI plan, while preserving amd64 plans and refusing root/cross-architecture execution. The pinned unprivileged ARM64 aggregate build on a 16 GiB worker was [interrupted before any completed phase was established](../../verification/native-arm-source-build-recovery-20261110.json). The original disks remain preserved; recovery in disposable overlays found no terminal controller record and a zero-filled log candidate. The [clean independent rebuild](../../verification/native-arm-source-build-r2-20261110.json) completed all five native ARM64 phases with exit zero: world, kernel, base packages, release objects and distribution sets. All [529 artifacts](../../verification/native-arm-source-build-r2-artifacts-20261110.json) and phase logs were independently hash-verified after export. Private covered mountpoint permissions were corrected without restarting the controller or changing read-only source bytes. The kernel archive matches the compiled object and the new EFI/Lua retain automatic-trace markers; the subsequent [private CURRENT ARM64 worker boot](../../verification/native-current-arm-worker-boot-20261110.json) passes with matching kernel/userland OSVERSION `1600031`, exact compiled kernel and set-bound EFI, shell, libc and header identities. This lab-key-bearing disk is not publishable installer media; matched package closure and final installer boot/install/desktop/recovery remain open. The [packed mastering controls](../../verification/packed-media-mastering-development-20261110.json) now distinguish static `inspect` from native `verify`, refuse unavailable native verification without success, validate complete packed contents and bounded package aliases, and exercise real read-only native Python/SQLite import with a missing-extension failure. These retained/helper controls do not qualify final CURRENT installer media. The [matched CURRENT compatibility controls](../../verification/native-current-omarchy-compatibility-20261110.json) now pass all 31 tests without skips using read-only pinned Omarchy 4.5/compatibility sources, including real native GIO and WPA parsing with explicit fixture boundaries; the initial QA setup failures remain retained. Rendered desktop, real AP/radio and final release acceptance remain open. Native amd64 execution, full matched desktop closures, signed ARM/x86 media, physical and lifecycle acceptance remain required.
 - **Depends on:** none
+- **November 28 native progress:** The [bounded ARM/amd64 record](../../verification/native-current-kvm-build-development-20261128.json) retains the expired original ARM attempt and separate operator-allocated M5/HVF cold build (8 CPUs, 16 GiB, four jobs), with all 168 controller tests passing and all five cold source phases returning zero. All 531 artifacts, 516 package records, eight full installer sets and 115,685 source blobs pass independent review and two-host custody. The isolated 751-node kernel consumer and fresh full host/source guards pass. Its private matched ARM world now boots at API 1600032 with exact set-bound files, loaded modules and 7,268 core metadata entries; changed-port closures and final product acceptance remain open. The [private LLVM19/ATF record](../../verification/native-llvm19-atf-development-20261128.json) records native 64/32-bit C/C++ consumers, ATF's original full 383-case installcheck plus five bootstrap tests, and two-host custody. Draft ports fixes retain all original tests and frozen release pins. Matched ARM products, full canonical SDK/TCB/lifecycle, hardware and final release acceptance remain open.
+- **Qualified dependency consumer:** The [native SDK record](../../verification/native-llvm19-atf-development-20261128.json) now includes the original Python3 meta-port's eight payloads, a 35-provider private SDK and the unchanged full pkg suite (609 passes, the same two root-only skips, all 150 C cases passing). Independent raw-report and copied-database review passes on two hosts. Inspector sidecar effects and wrapper identifier-oracle failures remain retained; the new pkg artifact now passes separate verification of all 77 payloads and original hooks, its exact packaged frontend suite (459 passes/two root skips), and first privileged execution of both skipped bodies. All 358 new custody files, raw reports, payload checksums and 34 unchanged non-pkg SQL rows independently verify on both hosts.
+- **ARM package context:** The [separate native ARM record](../../verification/native-arm-bootstrap-pkg-development-20261129.json) verifies 32 official bootstrap packages and 15,735 payloads, then the original eight-payload Python meta-port in a private 33-provider context. Pkg's original nine targets pass. A retained first full-suite failure exposes an extra wrapper cache export; paired controls isolate it. The same built artifact passes all unchanged 611 cases as 609 passes/two root skips in the corrected context. Its exact sealed frontend run passes 459 of 461, and both original root-only bodies pass separately. All 5,641 source/derivation/report and 352 sealed-runtime evidence files independently verify on two hosts. The official bootstrap dependencies remain outside source-qualified SDK/TCB/advisory admission. The completed amd64 QA VM is cleanly stopped and its reservation released; full changed closures and release acceptance remain open.
+- **ARM zstd candidate:** The [original native security-candidate record](../../verification/native-arm-zstd-security-development-20261129.json) retains passing original construction/check targets and all 29 sealed payloads. The old library fails three of six streaming-history controls; the exact packaged candidate passes all six. All 353 evidence files, inner checksums, raw results and full worker/core guards independently verify on two hosts. No normal installation or release-pin selection occurs; ARM Python/LLVM19/ATF closures and canonical release admission remain open.
+- **ARM Python312:** The [separate original native follow-up](../../verification/native-arm-python312-development-20261129.json) passes the full unchanged 492-module suite once (462 passes, 29 skips, one resource denial), all 8,031 payloads and the native extension/grammar/ABI/embedding consumers. Eight private real-hook transactions complete without replaying the first five; an independently reproduced meta digest cache transition and a separate directory-timestamp-only diagnostic postguard failure remain retained. All 21,078 source/report/payload/SQL evidence members reopen on two physical hosts. XML skip/identity limits remain explicit; combined ARM closures and canonical acceptance stay open.
 - **Implementation:**
   - [x] Select upstream Omarchy v4.6.0-rc1 at `745271ccd293fc2e7a233b269004a9926a5c6cb4`, as directed by the operator; the [RC1 record](rc1-upstream-selection-20261127.md) records the annotated tag identity and superseded stable selection.
   - [ ] Review the delta from the packaged 4.0.4 baseline and synchronize applicable desktop and compatibility changes with native FreeBSD service behavior; document adaptations and omissions.
@@ -2052,3 +2408,15 @@ remains open; report files do not establish a passing gate.
   - [x] tests/release-branches.py; all six live owned main/release audits pass.
   - [x] Activate the local hourly audit and verify a successful six-repository service run; hosted CI is bypassed by operator direction.
   - [ ] Record human documentation authority review separately; do not self-attest the stale marker.
+
+- **ARM LLVM19/ATF follow-up:** The [scoped native record](../../verification/native-arm-llvm19-atf-development-20261129.json) verifies the official LLVM/Lua bootstrap payloads, a private Automake dependency fixture and ATF construction plus its full 383-case runtime (374 passes, two expected failures, seven skips) and five bootstrap tests. All 112 ATF payloads and both C compiler probes pass. All 7,975 custody members independently reopen on two physical hosts. Both original Automake full suites time out at 1,200 seconds and six completed failures remain open; local-add cleanup, cache derivations, wrapper failures and exact boundaries remain retained. Full GNU/source-compiler qualification, combined ARM closures and canonical release admission remain open.
+
+- **Combined ARM SDK consumer:** The [changed dependency context](../../verification/native-arm-combined-sdk-development-20261129.json) now passes source Python312 revision 5 solver/payload/API checks and the unchanged original pkg611 as 609 passes/two root skips. The exact installed pkg artifact separately passes all 77 payloads, frontend459/two skips and both privileged bodies. Original sample-file and private registry directory timestamp effects remain explicit, with failed oracles preserved and no successful transaction replay. All 8,998 custody members and owned SQL comparisons independently verify on both physical hosts. GNU profiles, selected compiler/source qualification, canonical receipts and final release acceptance remain open.
+
+- **ARM full GNU tool profile:** The [separate original full check](../../verification/native-arm-GNU-complete-tools-development-20261129.json) passes in 540.85 seconds under the unchanged 1,200-second bound: 2,782 passes, 172 skips, 37 expected failures and zero failures/errors. All 1,378 selected files have terminal results. Actual GNU strip and Objective-C++ runtime probes, 6,473 added payloads, 35 preserved provider rows and all 37 stable runtime rows pass. Both hosts reopen all 11,851 custody members. Earlier BSD make failures/timeouts and added verifier failures remain retained; selected source LLVM19 revision 6, canonical receipts and final release acceptance remain open.
+
+- **ATF/zstd integration:** [Ports PRs #134 and #133 have merged](../../verification/ports-atf-zstd-integration-development-20261129.json) into owned `daemonarchy` at `e7f27e8c` and `a3f5479c`. Both tested PR heads are ancestors of the live remote. The full resulting tree changes only three original source metadata files and adds the two reviewed development records; every other original Git body/type/mode is exact. These fixes have native amd64 and ARM results and independently reopened evidence. Frozen release pins, public packages/tags, canonical receipts and final acceptance remain unchanged/open.
+
+- **Current AMD64 Pathspec:** The [original source and exact installed qualification](../../verification/native-amd64-pathspec-development-20261129.json) passes all ten original targets and both full pytest runs: 200 methods and 148 subtests each, with all 294 optional-backend subtest skips retained. All 105 target and 1,625 bootstrap payloads, five real-Git cases and inherited provider rows verify. Both hosts independently reopen all 2,524 regular custody members and four symlinks. Ports PR #103 has merged into owned `daemonarchy` as `6d9196f7`, preserving the existing ATF/zstd tree plus exactly its five reviewed paths. The separate AMD64 worker shuts down gracefully with all four parent image identities unchanged and its own lease released. Earlier metadata/readback failures remain retained; current ARM, canonical and final release acceptance remain open.
+
+- **Selected ARM LLVM source product:** The [source revision 6 record](../../verification/native-arm-llvm19-source6-development-20261129.json) records the original default/DOCS build passing in 3,894.85 seconds, its retained test-bridge failure before any upstream cases, and exact packaging plus native C/C++20/LLD/IR consumers. Both hosts independently reopen all 39,371 custody members and 156 symlinks, all 11,182 target and 16,727 bootstrap payloads, and full provider-row guards. The original test prerequisite performed staging; the separate continuation reuses its unchanged completion cookie. Existing PR #93 and full upstream suites remain open. Image production is the immediate priority; the completed qualification VM shuts down cleanly before its deadline and its artifacts are retained for reuse.

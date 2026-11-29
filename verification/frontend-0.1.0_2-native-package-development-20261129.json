@@ -1,0 +1,188 @@
+{
+  "schema": "daemonarchy/frontend-native-package-development@1",
+  "date": "2026-11-29",
+  "release_target": "1.6.0",
+  "status": "native-original-port-and-independent-sealed-consumer-pass",
+  "source_commit": "52c356c72f8b32536cbd4fa6792a2226cfc8d216",
+  "ports_input_commit": "6a781204ecf799882e2883a155ccc967ae25162c",
+  "ports_review": "https://github.com/jordanhubbard/daemonarchy-ports/pull/137",
+  "source_archive": {
+    "source_commit": "52c356c72f8b32536cbd4fa6792a2226cfc8d216",
+    "archive_filename": "jordanhubbard-daemonarchy-0.1.0-52c356c72f8b32536cbd4fa6792a2226cfc8d216_GH0.tar.gz",
+    "bytes": 9679720,
+    "SHA256": "31247038fd90fb7567a1da6104860aa623c232b8904423e53699cae52699f7b3",
+    "source_modules_match_native_qualified_bodies": true
+  },
+  "port_metadata": {
+    "Makefile": {
+      "SHA256": "d2ae4b20ce6f654e2eac7a36da8be1d2dcdf3b20c286d222ed64bf364ead2bf9",
+      "bytes": 2595
+    },
+    "distinfo": {
+      "SHA256": "36decb9bc9f479c87d87c6f861dfcaf44b436ff3f2a7a0bc8c3ef3c78af8b4af",
+      "bytes": 284
+    }
+  },
+  "system_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "system_API": 1600032,
+  "native_profile": {
+    "RAM_GiB": 3,
+    "vCPU": 2,
+    "case_COW_growth_limit_MiB": 768,
+    "original_cumulative_storage_baseline_bytes": 504181157888,
+    "original_cumulative_growth_limit_GiB": 120,
+    "start_memory_floor_percent": 50,
+    "running_memory_floor_percent": 15,
+    "execution": "Allocated ARM host, native FreeBSD under HVF; actual native-heavy file lock. Fresh COW, port WRKDIRPREFIX/DISTDIR/PACKAGES. No completion-cookie reuse."
+  },
+  "native_build": {
+    "started_UTC": "2026-11-29T15:09:48.635084+00:00",
+    "finished_UTC": "2026-11-29T15:10:58.213385+00:00",
+    "original_deadline_UTC": "2026-11-29T15:24:48.635084+00:00",
+    "driver_exit": 0,
+    "QEMU_exit": 0,
+    "all_backing_parents_byte_and_node_unchanged": true,
+    "backing_parent_count": 11,
+    "phases": {
+      "installed-help": 0,
+      "native-extract": 0,
+      "native-build": 0,
+      "native-test": 0,
+      "original-window-suite": 0,
+      "native-patch": 0,
+      "native-stage": 0,
+      "native-configure": 0,
+      "prerequisite-qt-sudo": 0,
+      "install": 0,
+      "original-transaction-suite": 0,
+      "native-checksum": 0,
+      "deinstall": 0,
+      "native-package": 0,
+      "native-check-plist": 0,
+      "installed-checksums": 0,
+      "prerequisite-sudo": 0,
+      "original-manager-suite": 0
+    },
+    "fixture_case_counts": {
+      "original-manager-suite": 33,
+      "original-transaction-suite": 22,
+      "original-window-suite": 32
+    },
+    "fixture_scope": "All87 original/new pristine-source mock-pkg cases; not actual GUI transaction qualification.",
+    "native_test_target": "Testing banner only, no suite inferred.",
+    "observed_binary_prerequisites": {
+      "qt-sudo": "2.4.1",
+      "sudo": "1.9.17p2_2",
+      "python312": "3.12.15"
+    },
+    "complete_source_closure": false
+  },
+  "package": {
+    "filename": "daemonarchy-pkg-0.1.0_2.pkg",
+    "bytes": 49004,
+    "SHA256": "0ee3c48dee5558c6eb2a9d8e45be5b0f8c80b78706320b6b81f8e506e34f1e58",
+    "version": "0.1.0_2",
+    "NO_ARCH": true,
+    "NO_BUILD": true,
+    "manifest": {
+      "name": "daemonarchy-pkg",
+      "version": "0.1.0_2",
+      "abi": "FreeBSD:16:*",
+      "arch": "freebsd:16:*",
+      "dependencies": {
+        "gtk4": {
+          "origin": "x11-toolkits/gtk40",
+          "version": "4.20.4"
+        },
+        "py312-pygobject": {
+          "origin": "devel/py-pygobject",
+          "version": "3.58.0"
+        },
+        "py312-sqlite3": {
+          "origin": "databases/py-sqlite3",
+          "version": "3.12.15_10"
+        },
+        "python312": {
+          "origin": "lang/python312",
+          "version": "3.12.15"
+        },
+        "qt-sudo": {
+          "origin": "security/qt-sudo",
+          "version": "2.4.1"
+        },
+        "sudo": {
+          "origin": "security/sudo",
+          "version": "1.9.17p2_2"
+        }
+      }
+    }
+  },
+  "independent_sealed_consumer": {
+    "started_UTC": "2026-11-29T15:13:14.751840+00:00",
+    "finished_UTC": "2026-11-29T15:14:16.692739+00:00",
+    "original_deadline_UTC": "2026-11-29T15:28:14.751840+00:00",
+    "fresh_COW_of_closed_R6_installed_target": true,
+    "exact_native_package_SHA256_matches_producer": true,
+    "phases": {
+      "remove-original-frontend": 0,
+      "original-version": 0,
+      "native-archive-metadata": 0,
+      "unprivileged-installed-acceptance": 0,
+      "only-version-changed": 0,
+      "installed-public-help": 0,
+      "sealed-pkg-add": 0,
+      "exact-installed-checksums": 0,
+      "unprivileged-candidate-probe": 0
+    },
+    "installed_packages": 1166,
+    "only_version_transition": "daemonarchy-pkg0.1.0_1 to0.1.0_2; every other1165 name/version record unchanged",
+    "unchanged_original_installed_desktop_script_SHA256": "8b85e47a512857c9267ffae0d73d0f1002d16116431a37c72214a42816639680",
+    "unprivileged_installed_source_SHA256": {
+      "catalogue": "5d8d2f2e585ebb7f2dd11a0b3d60d0fb5724a3bee55090a657d9515a5be0191b",
+      "transaction": "147b138afc1a4294e9bfa7c77922887e61be90d6fc875737c0540b92daa8cbee",
+      "window": "5aa04f5910899ca881d11d6ad842d06e977c3fa830bf04a69723aee9402a9c2f"
+    },
+    "unprivileged_authorization_selection": [
+      "/usr/local/bin/qt-sudo",
+      "--sudo",
+      "/usr/local/bin/daemonarchy-pkg-helper",
+      "refresh"
+    ],
+    "installed_modules_root_owned_not_group_or_other_writable": true,
+    "absolute_Python3_12_launchers": true,
+    "QEMU_exit": 0,
+    "all_backing_parents_byte_and_node_unchanged": true,
+    "backing_parent_count": 1,
+    "GUI_operation_claimed": false,
+    "inherited_repository_gap": "FreeBSD-ports cached catalogue absent; complete intended repository-set acceptance remains open."
+  },
+  "independent_Linux_custody": {
+    "producer_archive_SHA256": "318b89f2f32b1ecd3b2fefdb7b4803418f08b37ced78ff086b908f148e3e03e7",
+    "producer_archive_bytes": 48977920,
+    "producer_decoded_bytes": 106192384,
+    "consumer_archive_SHA256": "31ea7af07ebccaaed4ebba84d5fafab3134cd1c6ba8e7ea6209b989d2da6bcfd",
+    "consumer_archive_bytes": 81920,
+    "consumer_decoded_bytes": 156672,
+    "full_gzip_CRC_archive_SHA_and_package_identity_pass": true
+  },
+  "observer_note": "Initial reader assumed JSON-only su-login stdout; retained FreeBSD fortune banner precedes one valid JSON object. Original complete stdout retained; no native rerun or assertion change.",
+  "unqualified": [
+    "Actual sealed-package GUI install/update/remove/progress and complete failure matrix. Earlier candidate-source GUI install/failure/Retry retains separate scope.",
+    "New image containing0.1.0_2; R6 still contains0.1.0_1.",
+    "New signed1.6feed, complete source/SDK/TCB/Component lifecycle/human review.",
+    "Physical Pi4 USB/cold-power, Ethernet/nativeSD and all other physical profiles.",
+    "Full17 release goals, update/rollback, freeze, signing and publication."
+  ],
+  "published_release_unchanged": true,
+  "physical_USB_written": false,
+  "canonical_receipt": false,
+  "release_complete": false,
+  "ports_integration": {
+    "merge_commit": "c5180fd7fc0c5608be9402016af41af6556606fa",
+    "merged_UTC": "2026-11-29T15:17:08Z",
+    "resulting_tree": "50a35666f49dacd248b2dcda9c25524cc310b874",
+    "tree_equal_to_native_input_branch": true,
+    "previous_owned_main_and_reviewed_input_both_retained_as_ancestors": true,
+    "new_merge_hash_execution_claimed": false
+  }
+}

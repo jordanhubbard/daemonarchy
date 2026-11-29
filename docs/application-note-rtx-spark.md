@@ -1,11 +1,21 @@
 # Application note: NVIDIA RTX Spark laptop (aarch64)
 
-Updated November 3, 2026. The **NVIDIA RTX Spark** ARM laptop is an official
+Updated November 29, 2026. The **NVIDIA RTX Spark** ARM laptop is an official
 Daemonarchy target for 1.5.0 and the first physical aarch64 machine the project
 tests. **It does not yet boot to a desktop.** For 1.5.0 this hardware is released
 as *tested, not yet working*, with support deferred to a later release (the operator will debug it later): the support added so far stays in the tree, and the
 kernel fix is not part of 1.5.0. This note records what has been observed and what
 has not; it is not a support statement for any release.
+
+## Current 1.6 development status (2026-11-29)
+
+The CPU-start change in [source PR #53](https://github.com/jordanhubbard/daemonarchy-src/pull/53)
+merged on November 5. Its head `94247a50f047` is an ancestor of the currently
+selected source `9720a99c26cb`; that file has subsequent changes. Image
+preparation uses this selected source and the completed native ARM kernel/world.
+The earlier 1.5.1 hang and patched-kernel panic below remain physical observations.
+A fresh physical boot and trace capture are still required; no new desktop,
+peripheral or full support acceptance is established here.
 
 ## Status
 
@@ -15,8 +25,8 @@ still hangs after starting the fourth CPU. Spark support moves to 1.6.0; the nex
 
 The 1.5.0 aarch64 image has not been shown to work on this machine as of the table above. Since then the operator booted the
 patched kernel by hand: it boots further than the stock kernel and then panics in
-the kernel. The panic has not been analysed yet; the fix stays a draft and is
-not scoped into 1.5.0. What the
+the kernel. The panic has no analysed result in this record. The CPU-start change
+subsequently merged; it was not scoped into 1.5.0. What the
 operator has run so far:
 
 | Step | Result |
@@ -33,7 +43,7 @@ boot that reached init (`dmesg`, `sysctl`, `pciconf`, `devinfo`, `acpidump`) wer
 lost because the machine was powered off before the stick's filesystem was
 flushed, so the CPU model and topology are not yet recorded here.
 
-## Cause
+## 1.5.0 diagnosis (history)
 
 Reading `sys/arm64/arm64/mp_machdep.c`: `start_cpu()` prints `Starting CPU n
 (mpidr)`, asks PSCI to power the core on, then waits with no timeout for the
@@ -45,8 +55,8 @@ and where it stops, has not been established.
 
 A bounded-wait patch ([daemonarchy-src #53](https://github.com/jordanhubbard/daemonarchy-src/pull/53))
 makes the boot CPU give up after two seconds, report `CPU n (mpidr) failed to
-start`, and continue with the CPUs that did start. It is a draft and has not run
-on this machine.
+start`, and continue with the CPUs that did start. The change later merged. The 1.5.1 observation above already includes the
+bounded wait and still fails to boot; physical acceptance for planned 1.6 remains open.
 
 ## Workaround
 

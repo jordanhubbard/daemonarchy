@@ -1,0 +1,249 @@
+{
+  "schema": "daemonarchy/partitioned-root-admission-source-development@1",
+  "status": "development-only",
+  "recorded_UTC": "2026-11-29T09:21:41.954524+00:00",
+  "repository_base_commit": "e17b2d116358270b95547c23ed14d3408d622992",
+  "source_SHA256": {
+    "tools/boottrace/boot-medium.py": "f497ce06a933b0e3f9634a78500996c8eba6679b918ccfe8df6568c6820d58db",
+    "tools/boottrace/observe-medium.py": "7019e215b94faa324916778016246067390bd0e89b46a51a13d9e31c8a2a08a5",
+    "tests/boot-medium-root.py": "bc536212eab115a8c47ffddf039c42a15e865d21c5f2bd20864d99ea516fa8c9",
+    ".github/workflows/native-graph.yml": "9537ea7ad8664c3d88976c84310e2a91b13ba886690c124f0753a93c0e8da730"
+  },
+  "prerequisites": [
+    "verification/partitioned-root-trace-admission-development-20261129.json",
+    "verification/iso-root-trace-bounds-development-20261129.json"
+  ],
+  "implementation": {
+    "context": "One direct GPT/DISK trace provider and a distinct earlier DA_LIVE FreeBSD-UFS-typed partition containing CD9660; zero-offset whole-root-partition ISO LABEL and sole VFS consumer; actual mount -p root must match the read-only CD9660 source.",
+    "admission": "Private stable GEOM IDs bind the root, PART, LABEL, VFS and canonical disk/trace DEV consumers. Every other reachable provider and consumer must be idle. Only measured baseline, own disk reader, and own disk reader plus trace writer access counts are admitted.",
+    "raw_checks": "Both GPT headers/tables/CRCs, all partition non-overlap, raw root GUID/type/index/name/attributes/range, zeroed root system area, primary ISO descriptor followed by a terminator, bounded declared ISO extents. Root proof and mount rechecked through the held-descriptor guard. Follow-up GPT reads recheck geometry bounds before using a changed header.",
+    "unchanged_functions": [
+      "require_idle",
+      "resolve_partition",
+      "validate_gpt",
+      "bind_session",
+      "identity"
+    ],
+    "preserved_checks": [
+      "all original tests and assertions",
+      "v4 firmware RNG identity and loader/pre-exit/kernel session binding",
+      "raw FAT allocation/map/installation identity",
+      "device node identity, geometry and metadata rechecks",
+      "bounded commit, flush/readback and partial-write refusal"
+    ],
+    "whole_disk_ISO_alias_write_admission": false
+  },
+  "controllers": {
+    "Linux": [
+      {
+        "test": "boot-medium-iso",
+        "exit_code": 0,
+        "summary": [
+          "----------------------------------------------------------------------",
+          "Ran 10 tests in 0.002s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "test": "install-trace-media",
+        "exit_code": 0,
+        "summary": [
+          "----------------------------------------------------------------------",
+          "Ran 15 tests in 0.291s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "test": "boot-medium-native",
+        "exit_code": 0,
+        "summary": [
+          "----------------------------------------------------------------------",
+          "Ran 13 tests in 0.029s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "test": "boot-medium-gpt",
+        "exit_code": 0,
+        "summary": [
+          "----------------------------------------------------------------------",
+          "Ran 7 tests in 0.008s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "test": "boot-medium-capture",
+        "exit_code": 0,
+        "summary": [
+          "----------------------------------------------------------------------",
+          "Ran 7 tests in 0.008s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "test": "boot-medium",
+        "exit_code": 0,
+        "summary": [
+          "----------------------------------------------------------------------",
+          "Ran 11 tests in 0.009s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "test": "boot-medium-root",
+        "exit_code": 0,
+        "summary": [
+          "----------------------------------------------------------------------",
+          "Ran 12 tests in 0.315s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "test": "boot-medium-fat",
+        "exit_code": 0,
+        "summary": [
+          "----------------------------------------------------------------------",
+          "Ran 7 tests in 0.802s",
+          "",
+          "OK"
+        ]
+      }
+    ],
+    "FreeBSD": {
+      "platform": "FreeBSD 16.0-CURRENT amd64 API1600026",
+      "uid": 1001,
+      "tests": [
+        {
+          "test": "boot-medium-iso",
+          "exit_code": 0,
+          "summary": [
+            "----------------------------------------------------------------------",
+            "Ran 10 tests in 0.006s",
+            "",
+            "OK"
+          ]
+        },
+        {
+          "test": "install-trace-media",
+          "exit_code": 0,
+          "summary": [
+            "----------------------------------------------------------------------",
+            "Ran 15 tests in 1.641s",
+            "",
+            "OK"
+          ]
+        },
+        {
+          "test": "boot-medium-native",
+          "exit_code": 0,
+          "summary": [
+            "----------------------------------------------------------------------",
+            "Ran 13 tests in 0.057s",
+            "",
+            "OK"
+          ]
+        },
+        {
+          "test": "boot-medium-gpt",
+          "exit_code": 0,
+          "summary": [
+            "----------------------------------------------------------------------",
+            "Ran 7 tests in 0.069s",
+            "",
+            "OK"
+          ]
+        },
+        {
+          "test": "boot-medium-capture",
+          "exit_code": 0,
+          "summary": [
+            "----------------------------------------------------------------------",
+            "Ran 7 tests in 0.030s",
+            "",
+            "OK"
+          ]
+        },
+        {
+          "test": "boot-medium",
+          "exit_code": 0,
+          "summary": [
+            "----------------------------------------------------------------------",
+            "Ran 11 tests in 0.046s",
+            "",
+            "OK"
+          ]
+        },
+        {
+          "test": "boot-medium-root",
+          "exit_code": 0,
+          "summary": [
+            "----------------------------------------------------------------------",
+            "Ran 12 tests in 1.187s",
+            "",
+            "OK"
+          ]
+        },
+        {
+          "test": "boot-medium-fat",
+          "exit_code": 0,
+          "summary": [
+            "----------------------------------------------------------------------",
+            "Ran 7 tests in 1.064s",
+            "",
+            "OK"
+          ]
+        }
+      ],
+      "source_archive_SHA256": "3ec42a630d3394e8b9f603813318c9be907989d12c9823589a79dd4126fccf48",
+      "native_result_SHA256": "6e166452f6ba35fb22a26f894aa7d7e187e8aa45d8d921cb2fb31c89d6049aaa",
+      "elapsed_seconds": 6.194298982620239,
+      "absolute_budget_seconds": 180,
+      "no_root_mount_device_VM_or_package_operations": true
+    },
+    "original_controls": 70,
+    "new_test_methods": 12,
+    "total_test_methods_per_host": 82,
+    "no_skipped_methods": true,
+    "initial_new_test_failure": "One rewired-consumer oracle set the trace DEV parent to its existing value. Corrected to an actually different parent; no production assertion was weakened.",
+    "revision_control": "R1 passed 81 methods. A bounded follow-up GPT-header check and resource-expansion refusal method were added; final R2 passes all 82 methods on both hosts in a fresh private case. Both prior cases are terminal."
+  },
+  "retained_native_observation_replay": {
+    "snapshots": 3,
+    "ownership": [
+      "baseline",
+      "own disk reader plus trace writer",
+      "baseline"
+    ],
+    "exact_image_sha256": "7e222f97b29d118f46214faead18ff7c47b7bd88835b636ad601c98782bdf610",
+    "identical_root_proof_on_both_hosts": true,
+    "root_start_LBA": 34816,
+    "root_sectors": 5261444,
+    "root_volume_bytes": 2693859328,
+    "trace_start_LBA": 5298176,
+    "root_descriptors_SHA256": "cae6669f81b7e3df75f9c591cb1ea5bb985eda68f3ea214e3537e58c10f901b6",
+    "no_device_access_or_payload_writes": true,
+    "source_image_node_guard_unchanged": true
+  },
+  "native_writer_payload_qualified": false,
+  "default_userspace_trace_capture_qualified": false,
+  "current_helpers_built_into_new_ARM_image": false,
+  "formal_partitioned_root_image_producer_qualified": false,
+  "delivered_R4_changed": false,
+  "physical_USB_written": false,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "remaining": [
+    "Integrate and qualify separate-root layout in native retained image producer",
+    "Build exact new helpers into a fresh image; native descriptor/write/readback/failure controls",
+    "Default init and installer capture, full exact-image installation/desktop qualification",
+    "Identify intended 8GB USB target, then authorized flash/readback and Pi4 Ethernet/nativeSD acceptance",
+    "All 17 original 1.6 release goals including full selected Omarchy graph, canonical/lifecycle review, update/rollback, other hardware profiles and signing/publication"
+  ]
+}

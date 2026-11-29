@@ -1,0 +1,165 @@
+{
+  "schema": "daemonarchy/native-arm-llvm19-atf-development@1",
+  "recorded_utc": "2026-11-29T02:35:56.080174+00:00",
+  "scope": "Original ARM ATF candidate construction and sealed runtime in a private bootstrap SDK. GNU Automake full upstream checks remain failed/incomplete. This is development evidence, not canonical SDK/TCB, physical hardware or release admission.",
+  "parent_matched_world_record": "native-current-kvm-build-development-20261128.json",
+  "parent_bootstrap_record": "native-arm-bootstrap-pkg-development-20261129.json",
+  "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "frozen_ports_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "frozen_ports_tree": "0b76c29696ac909535701ca7bac99a66ad1f5164",
+  "native_kernel_userland_source_header_API": 1600032,
+  "private_bootstrap_compiler": {
+    "LLVM19": {
+      "version": "19.1.7_5",
+      "bytes": 271891717,
+      "sha256": "8fe8a7b00f0e1fc7cfe14d9c8647c7aa309e1430b1553f5310a7560ed92ace61",
+      "payloads": 11182
+    },
+    "Lua53": {
+      "version": "5.3.6_1",
+      "bytes": 298370,
+      "sha256": "4c03466db6b70486987dd68052c12c249155d8bbb1eb69c871a062113f6d282c",
+      "payloads": 24
+    },
+    "exact_frozen_native_catalogue_checksums_original_hooks_and_all_installed_typed_payload_checksums_verified": true,
+    "native_C_and_Cxx20_compile_execute_and_ARM64_ELF_controls_passed": true,
+    "both_hosts_reopen_inner_payloads_and_match_native_recorded_installed_snapshot": true,
+    "all_actual_installed_LLVM_bodies_not_reexported_in_this_custody_archive": true,
+    "selected_source_LLVM19_revision6_not_qualified_by_official_revision5_binary": true,
+    "selected_6_and_official_5_have_different_packaging_Makefile_and_plist_with_unchanged_distinfo_compiler_patch_inputs": true,
+    "stock_Python312_in_this_bootstrap_SDK_is_not_source_or_advisory_admitted": true
+  },
+  "Automake": {
+    "version": "1.20_1",
+    "package_bytes": 612188,
+    "package_sha256": "30317791a65b98f6a536ad7a53afa899d47100b4bcd4ca12b465230ee0c0d829",
+    "original_source_tar_sha256": "f6f34dad4cbe395715762b0710f7c511e39bd5cf777e6b95818ccbecf7714248",
+    "original_port_default_TEST_TARGET_unset": true,
+    "full_original_upstream_target_selected": "check",
+    "serial_original_1200s_timeout_retained": true,
+    "separate_parallel4_original_1200s_timeout_retained": true,
+    "parallel_completed_failures": [
+      "FAIL: t/distcheck-missing-m4.sh",
+      "FAIL: t/objcxx-deps.sh",
+      "FAIL: t/objcxx-minidemo.sh",
+      "FAIL: t/remake-moved-m4-file.sh",
+      "FAIL: t/remake-renamed-m4-file.sh",
+      "FAIL: t/strip3.sh"
+    ],
+    "full_upstream_accepted": false,
+    "all133_sealed_stage_and_installed_payloads_typed_checksums_modes_effective_root_ownership_and_two_hardlinks_verified": true,
+    "pretransaction_hardlink_type_validator_failure_retained": true,
+    "local_add_without_CLI_force_leaves120_old_version_only_paths_unchanged": true,
+    "local_add_cleanup_assertion_failure_fixture_retained": true,
+    "separate_original_local_solver_install_without_force_removes_all120_old_version_only_paths": true,
+    "original_info_hooks_execute_and_generated_index_rebuild_matches_on_separate_input_copy": true,
+    "added_sample_basename_collision_failure_retained": true,
+    "corrected_sample_only_in_new_disjoint_SDK_clone_no_transaction_or_original_suite_replay": true,
+    "two_native_autoreconf_C_Cxx20_consumer_terminal_cases_pass": true,
+    "unrelated_payloads_verified": 26823,
+    "other_provider_rows": {
+      "full_rows_compared": 34,
+      "unchanged_full_rows": 30,
+      "only_four_exact_original_pkg_derived_manifestdigest_cache_fills": {
+        "python3": {
+          "field": "manifestdigest",
+          "old": null,
+          "new": "2$2$jzug11eqz7xb15743gopiauq1zw9514hn5r3jfan3q4ytz1rkrm4wffc9cpe7ifwzbcs7q6hcgg75tgohjrsqyroddwcxqmd7g3xgdy"
+        },
+        "zstd": {
+          "field": "manifestdigest",
+          "old": null,
+          "new": "2$2$pye3cm1e3qo3rzb6a58y6brub9xhuzdcko5b6hrz4746yb4rbwbksggashfn3nfc8msjr3r1fskiht9jgnto6o7obut4ryx1w5ikrqy"
+        },
+        "lua53": {
+          "field": "manifestdigest",
+          "old": null,
+          "new": "2$2$kqtu47z4rm5tjn7e3fquyho7bn3d4ngey554pbwptczr4gjx8rk6spagtutybxc43o763jx9moeyqwb446oct8rptbupy46nmdgi8gd"
+        },
+        "llvm19": {
+          "field": "manifestdigest",
+          "old": null,
+          "new": "2$2$r35acz1gszao4fk16yz7yezas8yup6f194fkaimpg1fmhtyugb6ebwj56ihpc4o7tz5s53cynma8sdti3dhtgjnpu7t5t5z8xas1xrb"
+        }
+      },
+      "independent_no_action_control_keeps_all35_original_providers": true
+    },
+    "dependency_development_use_only": true
+  },
+  "retained_timeout_cleanup": {
+    "parallel_full_suite_postguard_failed_on_busy_private_mounts": true,
+    "first_cleanup_read_only_process_race_failure_retained": true,
+    "only_group_proven_rooted_in_owned_fixture_with_same_unprivileged_UID_and_session_terminated": true,
+    "intermediate_last_mount_busy_failure_retained": true,
+    "subsequent_independent_full_normal_core_registry_accounts_loader_mount_source_SDK_original_producer_and_frozen_ports_guards_pass": true,
+    "original_failed_result_not_rewritten_or_reclassified": true,
+    "serial_result_digest_unchanged": true,
+    "serial_entire_work_snapshot_before_parallel_not_persisted_and_not_retroactively_asserted": true
+  },
+  "ATF": {
+    "version": "0.26_1",
+    "architecture": "FreeBSD:16:aarch64",
+    "bytes": 449235,
+    "sha256": "2c193eff2f9ef296a8ca1a364c15fda103a60f240a38a4f6a5e68ddc3195651d",
+    "first_dependency_refusal_before_ATF_configuration_retained": true,
+    "successful_first_four_construction_targets_not_replayed": true,
+    "remaining_original_configure_build_check_stage_package_exit0": true,
+    "original_target_timeout_seconds": 1200,
+    "configured_compiler_argv": {
+      "CC": [
+        "/usr/local/llvm19/bin/clang"
+      ],
+      "CXX": [
+        "/usr/local/llvm19/bin/clang++",
+        "-std=c++20"
+      ]
+    },
+    "C_standard_in_CFLAGS_not_compiler_program": "gnu23",
+    "all112_sealed_stage_installed_typed_payload_checksums_modes_links_effective_root_ownership_verified": true,
+    "original_local_solver_install_with_real_hooks_and_old_version_only_path_removal": true,
+    "original_full_installcheck": {
+      "total": 383,
+      "passed": 374,
+      "expected_failures": 2,
+      "skipped": 7,
+      "broken": 0,
+      "failed": 0
+    },
+    "five_original_bootstrap_tests_pass": true,
+    "JUnit_pass_nodes_include_two_expected_failures": true,
+    "JUnit383_unique_case_identities_and_seven_skips": true,
+    "both_C_compiler_probes_execute_without_skipping": true,
+    "original_skip_reasons_from_raw_stdout": {
+      "atf-c/tc_test:require_prog_negative_absolute": "The required program /nonexistent could not be found",
+      "atf-c/detail/sanity_test:inv": "Sanity checks not available; code built with -DNDEBUG",
+      "atf-c/detail/sanity_test:post": "Sanity checks not available; code built with -DNDEBUG",
+      "atf-c/detail/sanity_test:pre": "Sanity checks not available; code built with -DNDEBUG",
+      "atf-c/detail/sanity_test:unreachable": "Sanity checks not available; code built with -DNDEBUG",
+      "atf-sh/kmod_test:atf_require_kmod_skip": "The required kmod bogus is not loaded",
+      "atf-sh/kmod_test:require_kmods_skip": "Required kmods are not loaded: nonexistent."
+    },
+    "raw14_skip_display_lines_map_to_same7_XML_identities_each_printed_twice": true,
+    "first_independent_readback_display_line_count_oracle_failure_retained": true,
+    "all34_other_full_provider_rows_unrelated_payloads_source_SDK_producer_and_normal_worker_preserved": true
+  },
+  "independent_custody": {
+    "files": 7975,
+    "symlinks": 120,
+    "payload_bytes": 1068669499,
+    "archive_bytes": 1079848960,
+    "archive_sha256": "86520a989b690903629884b67fcbc42ecb7c251740608c544989febf219140e0",
+    "inventory_sha256": "103928b29989612212597f82f072c4ee7baca16891e605ca855ea981e8498bed"
+  },
+  "both_physical_hosts_reopen_all7975_members_checksums_modes_numeric_owners_mtime_seconds_raw_reports_owned_SQL_copies_and_exceptional_evidence": true,
+  "normal_install_started": false,
+  "release_pins_changed": false,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "remaining_acceptance": [
+    "Resolve full GNU Automake upstream failures and incomplete suites",
+    "Source-qualify selected LLVM19 revision6 and remaining bootstrap dependencies",
+    "Combined matched ARM Python3125 ATF1 zstd4 SDK and pkg consumer closure",
+    "Canonical per-unit Component SDK TCB lifecycle human review and native receipts",
+    "All17 release goals including final media desktop install update rollback physical Ethernet/native SD freeze signing and publication"
+  ]
+}

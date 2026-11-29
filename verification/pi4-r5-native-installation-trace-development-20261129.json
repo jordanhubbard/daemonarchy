@@ -1,0 +1,200 @@
+{
+  "schema": "daemonarchy/pi4-r5-native-installation-trace-development@1",
+  "date": "2026-11-29",
+  "status": "scoped-native-ARM-install-desktop-automatic-trace-pass",
+  "related_image_record": "verification/pi4-r5-native-image-default-init-development-20261129.json",
+  "image_product_source": "587d7f3e3e1ba2c3131fe04f0a3f423b278e3fcc",
+  "QA_harness_source": "97ab6c20587bb4574b145ee490df2c6717f2fdad",
+  "system_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "ports_source": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
+  "image_SHA256": "fc915034d7d91dcbf010fd9e326dc6d5b4a06151cd8143e5770ee5ffc9286c79",
+  "image_bytes": 2981118464,
+  "profile": {
+    "execution": "native aarch64 QEMU HVF, generic virt firmware, USB-backed source child and fresh 40 GiB target",
+    "RAM_GiB": 3,
+    "vCPUs": 4,
+    "INSTALL_MEDIA": "usb",
+    "original_install_and_desktop_assertions_unchanged": true,
+    "per_VM_timeout_seconds": 7200,
+    "outer_case_deadline_UTC": "2026-11-29T13:54:08.322005+00:00",
+    "host_cumulative_growth_limit_GiB": 120,
+    "old_production_or_assembly_allocation_restarted": false
+  },
+  "native_QA": {
+    "started_UTC": "2026-11-29T10:54:08.322167+00:00",
+    "finished_UTC": "2026-11-29T11:17:53.356796+00:00",
+    "original_test_exit": 0,
+    "reported_install_minutes": 22,
+    "guest_install_and_installed_system_clean_poweroff": true,
+    "source_image_unchanged": true,
+    "checks": [
+      "actual unattended installation and file integrity",
+      "account, groups, file ownership and services",
+      "selected signed repositories and optional checkout defaults",
+      "SDDM password login, compositor, monitor and no configuration errors",
+      "terminal opened by keyboard and absolute pointer at400,300",
+      "native Epiphany launcher renders requested data page",
+      "native OctoPkg authentication and window opens"
+    ],
+    "GUI_resolution": [
+      1280,
+      800
+    ],
+    "actual_screenshots_reviewed": [
+      "desktop-greeter.png",
+      "desktop-ready.png",
+      "desktop-input.png",
+      "desktop-browser.png",
+      "desktop-packages.png"
+    ],
+    "package_manager_scope": "Window and catalogue fetching observed; no package operation, update or rollback result claimed.",
+    "installed_versions": [
+      "daemonarchy 1.5.1,1",
+      "omarchy 4.0.4_28",
+      "epiphany 47.7_3",
+      "octopkg 0.4.1"
+    ],
+    "fetch_observation": "One of919 archives remained after built-in parallel fetch attempts; original serial fallback fetched pkg2.8.4 successfully. No test retry or timeout change."
+  },
+  "installed_byte_identity": {
+    "method": "read-only SSH to existing QA account during original installed-system boot; no new VM or package operations",
+    "kernel_API": 1600032,
+    "files_SHA256": {
+      "/boot/kernel/kernel": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+      "/bin/sh": "689c6a8f8f35543d93b2d47e44d281e5421e9d913a6c1bbde304730b4812ff92",
+      "/lib/libc.so.7": "627721db7a32d650d25a527fa9853098f788ee29ef0a6859b3183c40deb28f74",
+      "/boot/loader.efi": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871"
+    },
+    "original_image_kernel_full_SHA256_matches": true,
+    "readiness_observation": "First SSH connection reset while guest started; readiness polling retained, then exact byte reads succeeded."
+  },
+  "automatic_trace": {
+    "status": "independent-readback-pass-within-declared-scope",
+    "source_image_SHA256": "fc915034d7d91dcbf010fd9e326dc6d5b4a06151cd8143e5770ee5ffc9286c79",
+    "QA_original_test_exit": 0,
+    "FAT_allocation_map_and_install_identity_unchanged": true,
+    "all_own_QCOW_overrides_within_trace": true,
+    "normal_banks": {
+      "pre_exit": "recorded",
+      "init": "recorded",
+      "installer": "recorded"
+    },
+    "fresh_firmware_rng_nonce": true,
+    "frame_results": {
+      "kernel-console": {
+        "latest": 0,
+        "frames": [
+          {
+            "status": "recorded",
+            "metadata": {
+              "archive_sha256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+              "boot_identity": "firmware-rng",
+              "content_bytes": 7416,
+              "content_sha256": "bc57aeeee0ebf515cbc96ac470579b54fb82647e33f2c54c5cdc38ccd85766fe",
+              "content_truncated": false,
+              "image_id": "1341b1cf-9920-43d9-8ebb-e3846b6e6d99",
+              "kind": "kernel-console",
+              "sequence": 1,
+              "session": "0001",
+              "trace_partition": "7206d388-ebdd-11f1-17a5-d14fff7c5968"
+            }
+          },
+          {
+            "status": "empty",
+            "metadata": {}
+          }
+        ]
+      },
+      "installer-events": {
+        "latest": 1,
+        "frames": [
+          {
+            "status": "recorded",
+            "metadata": {
+              "archive_sha256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+              "boot_identity": "firmware-rng",
+              "content_bytes": 231928,
+              "content_sha256": "581807acad7153a2b74a1f77e2081817bbdc9579547b8b52616957ab37c3ef5e",
+              "content_truncated": false,
+              "image_id": "1341b1cf-9920-43d9-8ebb-e3846b6e6d99",
+              "kind": "installer-events",
+              "sequence": 15,
+              "session": "0001",
+              "trace_partition": "7206d388-ebdd-11f1-17a5-d14fff7c5968"
+            }
+          },
+          {
+            "status": "recorded",
+            "metadata": {
+              "archive_sha256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+              "boot_identity": "firmware-rng",
+              "content_bytes": 238635,
+              "content_sha256": "9ad02c2e43681f23f1ecfd2d95bb7b0a3ad520c51dde9939cee44a75f0dc1ce1",
+              "content_truncated": false,
+              "image_id": "1341b1cf-9920-43d9-8ebb-e3846b6e6d99",
+              "kind": "installer-events",
+              "sequence": 16,
+              "session": "0001",
+              "trace_partition": "7206d388-ebdd-11f1-17a5-d14fff7c5968"
+            }
+          }
+        ]
+      }
+    },
+    "installer_events": {
+      "count": 1190,
+      "kinds": {
+        "started": 1,
+        "phase": 16,
+        "target": 1,
+        "target-partition": 1,
+        "artifact": 3,
+        "package": 1166,
+        "inventory": 1,
+        "result": 1
+      },
+      "last_kind": "result",
+      "terminal_status": 0,
+      "single_attempt_contiguous_sequence": true,
+      "result_rows": 1,
+      "interrupted_rows": 0
+    },
+    "changed_bytes": 483452,
+    "first_changed": 1073152,
+    "last_changed": 5965046,
+    "outside_reserved_slot_bytes": 0,
+    "reserved_slot_boundary_pass": true,
+    "manual_capture_invoked": false,
+    "virtual_reset_qualified": false,
+    "physical_qualified": false,
+    "release_complete": false
+  },
+  "independent_custody": {
+    "selected_files": 18,
+    "selected_tar_SHA256": "854e623410ccad111e80fe0e09f09afacfb2bfd883222442e3096b83b73e3455",
+    "FAT_bytes": 268435456,
+    "FAT_SHA256": "b7041af80cdf22225fcfa0f3e05e806641c1b042af6c29cedf5aa1f8fdfc3cce",
+    "FAT_gzip_SHA256": "45ddb6b05aa0495fa94f6a1834b7b69ea64aceadccd3f74cb3f89bcf69915eef",
+    "full_gzip_CRC_and_decoded_hash_pass": true,
+    "every_selected_file_full_SHA256_matches": true,
+    "unique_installed_package_records": 1166,
+    "declared_inventory_count_matches_unique_records": true,
+    "closed_QA_child_bytes_and_nodes_unchanged_during_export": true
+  },
+  "unqualified": [
+    "virtual abrupt reset and interrupted native trace writes",
+    "physical cold-power survival",
+    "physical Pi4 firmware, Ethernet and native SD",
+    "all other physical profiles",
+    "full1.6/Omarchy4.6RC1 package graph",
+    "canonical human review, SDK/TCB/lifecycle and receipts",
+    "update and rollback",
+    "freeze, signing and publication"
+  ],
+  "physical_USB_written": false,
+  "all_17_release_goals_remain_open": true,
+  "canonical_receipt": false,
+  "release_complete": false,
+  "release_target": "1.6.0",
+  "required_Omarchy": "v4.6.0-rc1"
+}

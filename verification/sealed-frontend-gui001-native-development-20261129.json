@@ -1,0 +1,74 @@
+{
+  "schema": "daemonarchy/native-development-evidence@1",
+  "scope": "Actual sealed daemonarchy-pkg 0.1.0_2 GUI transactions on native FreeBSD aarch64; finite disposable COW, not release acceptance",
+  "source_commit": "52c356c72f8b32536cbd4fa6792a2226cfc8d216",
+  "package": {
+    "name": "daemonarchy-pkg-0.1.0_2.pkg",
+    "bytes": 49004,
+    "sha256": "0ee3c48dee5558c6eb2a9d8e45be5b0f8c80b78706320b6b81f8e506e34f1e58"
+  },
+  "started_utc": "2026-11-29T15:27:10.196634+00:00",
+  "original_deadline_utc": "2026-11-29T15:47:10.196885+00:00",
+  "finished_utc": "2026-11-29T15:46:01.343114+00:00",
+  "qemu_exit": 0,
+  "controller_exit": 0,
+  "backing_chain_full_hashes_unchanged": true,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "passed": [
+    "Native signed repository display, typed search and details",
+    "Review cancellation preserves full inventory",
+    "Actual Qt authorization cancellation preserves inventory",
+    "Active DNS-blocked download cancellation reaps owned Qt/sudo/helper/pool processes without installation",
+    "Native DNS failure followed by GUI Retry and successful signed installation of py312-iniconfig 2.3.1, with pkg checksums",
+    "Actual GUI removal restores starting 1166-package inventory",
+    "Explicit unsigned-repository consent gate",
+    "Privileged helper refuses stale reviewed upgrade identity with no mutation"
+  ],
+  "findings": [
+    {
+      "kind": "stale-plan",
+      "observed": "After native repository refresh, GUI planning retains old catalogue/repository snapshot; review and Close/reopen repeat zero-byte plan dd20132f7e0e. Fresh process obtains identity 59c6e4e9e3e2. Privileged helper refuses stale identity."
+    },
+    {
+      "kind": "disk-space",
+      "observed": "Genuine daemonarchy 1.5.1,1 to 1.6.0,1 upgrade reports gross 483115 bytes as growth. Old payload 481333 bytes; net growth 1782 bytes."
+    },
+    {
+      "kind": "private-repository-fetch",
+      "observed": "Fresh GUI approved correct upgrade identity with explicit unsigned consent. Native parallel-fetch remained at zero bytes for the isolated file repository. Cancel reaped all owned transaction processes. No successful upgrade claimed; cause unresolved."
+    }
+  ],
+  "remaining": [
+    "Successful actual GUI version upgrade",
+    "Concurrent package transfer evidence",
+    "Payload corruption and repair retry",
+    "Signature rejection and repair retry",
+    "Bounded ENOSPC failure and repair retry",
+    "Corrected-plan native qualification",
+    "Final integrated image and physical Pi acceptance"
+  ],
+  "restoration": {
+    "meta_version": "1.6.0,1",
+    "frontend_version": "0.1.0_2",
+    "full_inventory_cmp": 0,
+    "inventory_sha256": "6cca49f7521d77dbdbe6fa765d44bbf0cc63a142bbd9f0828960196bac762116",
+    "dns_byte_cmp": 0,
+    "owned_test_repo_overrides_removed": true,
+    "package_checksums_exit": 0
+  },
+  "independent_linux_custody": [
+    {
+      "archive": "GUI001-terminal-guest-evidence.tar.gz",
+      "bytes": 1034153,
+      "sha256": "6f5ff56d42199c811005bf950662c3bac8fbf8ca1f006f1db63caa3df3d0afe3",
+      "full_archive_read": true
+    },
+    {
+      "archive": "closed-native-controller-evidence.tar.gz",
+      "bytes": 3994772,
+      "sha256": "647f840695665f26cc5003984804bb73256cee57c783d14fcb08e7ba0c749bba",
+      "full_archive_read": true
+    }
+  ]
+}

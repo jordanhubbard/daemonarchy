@@ -1,0 +1,246 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-29",
+  "status": "native-producer-runtime-audit-and-readonly-kernel-payload-checks-pass-original-driver-failed",
+  "source_product_commit": "3952b9028f70b0fc926399da0b87a01e4c11e941",
+  "scope": "Exact existing R10 engineering raw image, separate native read-only kernel consumer and gzip transport; original assembly driver failure retained",
+  "worker": {
+    "OS": "FreeBSD16-CURRENT",
+    "API": 1600032,
+    "architecture": "aarch64",
+    "execution": "native ARM64 HVF VM"
+  },
+  "original_R10": {
+    "driver_exit": 1,
+    "completed_commands": [
+      {
+        "name": "extract-authoritative-root",
+        "exit_code": 0
+      },
+      {
+        "name": "native-refresh-local-installer-catalogue",
+        "exit_code": 0
+      },
+      {
+        "name": "native-platform-firmware-controls",
+        "exit_code": 0
+      },
+      {
+        "name": "native-mounted-target-FAT-handoff",
+        "exit_code": 0
+      },
+      {
+        "name": "archive-new-owned-helpers",
+        "exit_code": 0
+      },
+      {
+        "name": "original-native-EFI-and-partitioned-producer",
+        "exit_code": 0
+      },
+      {
+        "name": "full-original-public-runtime-audit",
+        "exit_code": 0
+      }
+    ],
+    "failure": "Additional post-ISO tar lookup cannot resolve the canonical deep Rock Ridge firmware path; native image production and full original runtime audit already returned zero",
+    "original_case_remains_failed": true,
+    "QEMU_exit": 0,
+    "all_fourteen_parent_hashes_unchanged": true
+  },
+  "image": {
+    "bytes": 2882552320,
+    "SHA256": "ed4ac06c922ddcb66ac0ca4f6122b82876d6c79b8ead4c2aa88ff54a4b80c37e",
+    "partitioned_producer": {
+      "ESP_bytes": 16777216,
+      "ESP_offset": 1048576,
+      "ESP_sha256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c",
+      "all_other_root_and_ESP_bytes_preserved": true,
+      "boot_qualified": false,
+      "default_capture_qualified": false,
+      "input_sha256": "f75eac9843e0e45a7632cdc5f8153214ad435ed677916584bc2147bd014bafa7",
+      "input_unchanged": true,
+      "mapped_files": 233,
+      "native_trace_payload_qualified": false,
+      "obsolete_El_Torito_descriptor_replaced": true,
+      "output_bytes": 2882552320,
+      "output_sha256": "ed4ac06c922ddcb66ac0ca4f6122b82876d6c79b8ead4c2aa88ff54a4b80c37e",
+      "physical_qualified": false,
+      "retained_root_bytes_after_descriptors_sha256": "1289a23dc82e43aec1a6e64d265188010ecbb3bd479de20f91435768dd34900c",
+      "root_bytes": 2595319808,
+      "root_proof": {
+        "descriptors_sha256": "8eca9117a8752d34b6e2b299061200e19d24489384d6fae3db85de01021c9ad0",
+        "gpt": {
+          "backup_at_disk_end": true,
+          "backup_lba": 5629984,
+          "disk_guid": "8c697da4-ec2b-11f1-0432-f1d3b03b0818",
+          "fat_and_map_validation_required": true,
+          "partition_index": 3,
+          "partition_uuid": "8c697d7c-ec2b-11f1-17a5-d14fff7c5968",
+          "read_only": true,
+          "schema": "daemonarchy/boot-medium-gpt-observation@1",
+          "table_sha256": "1a8f2a33eb4a78477ba39f8bbbef0cbd6fc1f46eab6efec3f358a1b27822e52e",
+          "writes_admitted": false
+        },
+        "read_only": true,
+        "root_partition_uuid": "8c697d7c-ec2b-11f1-1d08-61407e6af4da",
+        "root_sectors": 5068984,
+        "root_start_lba": 34816,
+        "volume_bytes": 2595319808,
+        "writes_admitted": false
+      },
+      "root_start_lba": 34816,
+      "root_system_area_zeroed": true,
+      "schema": "daemonarchy/partitioned-root-USB-producer@1",
+      "trace_changed_only_within_map": true,
+      "trace_start_lba": 5105664
+    },
+    "firmware_manifest": {
+      "ABI": "FreeBSD:16:aarch64",
+      "files": {
+        "RPI_EFI.fd": {
+          "SHA256": "8334d9d3c3fe5341fb9876f2ddf653eca7b260ee2cda669c5446a0dd7f0104c5",
+          "bytes": 3997696
+        },
+        "Readme.md": {
+          "SHA256": "92f65554f1a34b69c6369cac97ff7144eaddfe914b560fd4a39a576e064537a5",
+          "bytes": 4998
+        },
+        "bcm2711-rpi-4-b.dtb": {
+          "SHA256": "74d0fae95850c9d80cce98f529e724427adccf3b9ae6106940ac66eddc0ad4c5",
+          "bytes": 54264
+        },
+        "bcm2711-rpi-400.dtb": {
+          "SHA256": "94d7ce695f51576a607ea9e9a683e189752a84fb13ac5c37a2d74ae517fc60a0",
+          "bytes": 54353
+        },
+        "bcm2711-rpi-cm4.dtb": {
+          "SHA256": "ca44aba7feeaf41d64fef182dab4fccc284be8ad635a44a66564d9d0189a5adc",
+          "bytes": 54873
+        },
+        "config.txt": {
+          "SHA256": "2d9ed5d808cb385d8be8d52c80c67af8b8c0a61830da5f09f721f3e251705e17",
+          "bytes": 243
+        },
+        "firmware/LICENCE.txt": {
+          "SHA256": "715b11c842179f67a5d4104266e86f5956242489c073a4acf7196ad638275bf1",
+          "bytes": 9136
+        },
+        "firmware/Readme.txt": {
+          "SHA256": "eea0b6611be9f4445fada511e23db9406dd1e18df10fc11b1e2c966abd8f6e38",
+          "bytes": 502
+        },
+        "firmware/brcm/brcmfmac43455-sdio.Raspberry": {
+          "SHA256": "ca709be81a78bdb6932936374f39943acbd7af07fae6151011127599a3ce9e3d",
+          "bytes": 2074
+        },
+        "firmware/brcm/brcmfmac43455-sdio.bin": {
+          "SHA256": "cf79e8e8727d103a94cd243f1d98770fa29f5da25df251d0d31b3696f3b4ac6a",
+          "bytes": 631467
+        },
+        "firmware/brcm/brcmfmac43455-sdio.clm_blob": {
+          "SHA256": "2dbd7d22fc9af0eb560ceab45b19646d211bc7b34a1dd00c6bfac5dd6ba25e8a",
+          "bytes": 7163
+        },
+        "firmware/brcm/brcmfmac43455-sdio.txt": {
+          "SHA256": "dcac2fbe1ab246cd5c3c917a4b3f94ae9694fba3ab0eb45aa17ec7a9d7f432f5",
+          "bytes": 2172
+        },
+        "fixup4.dat": {
+          "SHA256": "5818b069814c7f051d4c9246307dced983bcbdcc6a90d9e5491fc5c68159d077",
+          "bytes": 5512
+        },
+        "overlays/miniuart-bt.dtbo": {
+          "SHA256": "c38c12945f14ac0c71b609a48c94566b3c323a9cfd39d8cb286799e87e14197e",
+          "bytes": 1566
+        },
+        "overlays/upstream-pi4.dtbo": {
+          "SHA256": "2a5c9d8c47cb4679fa3aeb8f009ce71411ddd729e653ff6e3202bc0d5f4ebd79",
+          "bytes": 2775
+        },
+        "start4.elf": {
+          "SHA256": "6d540ddf77623976ba60de630e9300a5a099f7710e11ee85a7bf076f5931f4bc",
+          "bytes": 2298048
+        }
+      },
+      "helper_SHA256": "8a18aa99260fecfdc3385d2fd014b0753c859b0e242e0733c1199852ef7a571f",
+      "installer_SHA256": "711ff3f0f24321a209ca7d9664d6226565c9ca092725c9d438f0aa94e4a9399c",
+      "loader_SHA256": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+      "platform": "pi4-uefi",
+      "schema": "daemonarchy/platform-boot-payload@1",
+      "source_ESP": {
+        "SHA256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c",
+        "bytes": 16777216
+      }
+    },
+    "selected_packages": {
+      "daemonarchy": {
+        "filename": "daemonarchy-1.6.0,1.pkg",
+        "SHA256": "f1cccf9dc8119d3f5d85629182e72852a70223f54c7ee9762a0ecc117bdc02da"
+      },
+      "omarchy": {
+        "filename": "omarchy-4.6.0.r1_1.pkg",
+        "SHA256": "19c37fb4e3b9266c11b707663775523b8f43c9d8b0bc40267afb4e2ba2fb098c"
+      },
+      "daemonarchy-pkg": {
+        "filename": "daemonarchy-pkg-0.1.0_3.pkg",
+        "SHA256": "aadd658e18f2f4ee25f8d1a4a555d2ec751a93bea48ffdc511ff103a8a5da551"
+      }
+    }
+  },
+  "native_readonly_consumer": {
+    "exit_code": 0,
+    "QEMU_exit": 0,
+    "all_fourteen_parent_hashes_and_original_output_unchanged": true,
+    "finished_UTC": "2026-11-29T19:52:40.943596+00:00",
+    "all_sixteen_firmware_files_SHA256_verified": true,
+    "all_nine_original_helpers_SHA256_verified": true,
+    "core_SHA256": {
+      "boot/kernel/kernel": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+      "boot/loader.efi": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+      "bin/sh": "689c6a8f8f35543d93b2d47e44d281e5421e9d913a6c1bbde304730b4812ff92",
+      "lib/libc.so.7": "627721db7a32d650d25a527fa9853098f788ee29ef0a6859b3183c40deb28f74"
+    },
+    "all_three_package_archives_SHA256_verified": true,
+    "method": "Read-only original UFS volume, read-only raw-image md device, native cd9660 mount and exact payload/code/manifest checks",
+    "canonical_tar_exit": 1,
+    "archive_listing_exit": 1,
+    "archive_diagnostic_scope": "Tar failures remain recorded; the native kernel consumer verifies every required canonical firmware path and exact body. No archive alias is used as a substitute for a missing canonical file."
+  },
+  "small_ISO_control": {
+    "native_exit": 0,
+    "QEMU_exit": 0,
+    "all_fourteen_parent_hashes_unchanged": true,
+    "result": "Kernel resolves canonical deep path with exact bytes; tar exposes Rock Ridge relocation. allow-deep-trees does not repair that reader discrepancy; producer flags remain unchanged."
+  },
+  "gzip_transport": {
+    "bytes": 1206712712,
+    "SHA256": "1e129987a072e386f687ca6b572e23444a95c6ce2d5fe264b545c1362a964bc7",
+    "decoded_bytes": 2882552320,
+    "decoded_SHA256": "ed4ac06c922ddcb66ac0ca4f6122b82876d6c79b8ead4c2aa88ff54a4b80c37e",
+    "native_CRC_and_raw_SHA256_verified": true
+  },
+  "earlier_probe_failures_retained": [
+    "Readback r1 expected an R10 filename; original producer retained the R7 basename in its R10 output directory.",
+    "Readback r2 passed mandatory mounted payload checks, then archive listing returned an error.",
+    "Readback r3 passed mandatory mounted payload checks, then its archive-alias diagnostic assertion failed."
+  ],
+  "qualification": {
+    "native_raw_image_identity": true,
+    "original_full_runtime_audit": true,
+    "native_full_install": false,
+    "physical_Pi_boot": false,
+    "Ethernet": false,
+    "native_SD": false,
+    "canonical_receipt": false,
+    "release": false
+  },
+  "independent_Linux_custody": {
+    "status": "independent-gzip-CRC-full-decoded-raw-and-reopened-SHA-pass",
+    "finished_UTC": "2026-11-29T19:55:10.794684+00:00",
+    "compressed_bytes": 1206712712,
+    "compressed_SHA256": "1e129987a072e386f687ca6b572e23444a95c6ce2d5fe264b545c1362a964bc7",
+    "decoded_bytes": 2882552320,
+    "decoded_SHA256": "ed4ac06c922ddcb66ac0ca4f6122b82876d6c79b8ead4c2aa88ff54a4b80c37e",
+    "full_files_fsynced_and_raw_reopened": true
+  }
+}

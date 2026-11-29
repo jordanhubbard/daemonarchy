@@ -1,0 +1,98 @@
+{
+  "schema": "daemonarchy/iso-root-trace-bounds-development@1",
+  "observed_UTC": "2026-11-29T09:05:24.683405+00:00",
+  "scope": "Stricter future image-assembly preflight and read-only artifact replay; no native writer admission or delivered-image change",
+  "base_product_commit": "5ca0ce361e5b5ce299f2242bb9c1c2b9f512dde9",
+  "policy_sha256": "301a1e8ea412bcb75d4145582817e3a5d2353a644e92816020e9e5081dfa6499",
+  "producer_script_sha256": "69eb538268e40ba5592ed76646d19945eb9195a7e980e3c9b00efd79e3a7c37a",
+  "artifact": {
+    "name": "daemonarchy-current-Pi4-USB-engineering-20261129-r4.img",
+    "bytes": 2963292672,
+    "previously_verified_sha256": "32f0cbcb40e812e785cb0411b4406ba2637ce380eb242064b60a42a57c4b8386",
+    "full_artifact_rehashed_in_this_probe": false,
+    "file_identity_unchanged_during_probe": true
+  },
+  "actual_ISO_observation": {
+    "schema": "daemonarchy/boot-medium-iso-bounds-observation@1",
+    "label": "DAEMONARCHYCURRENTAARCH64DEV2",
+    "logical_block_bytes": 2048,
+    "volume_bytes": 2693859328,
+    "trace_start_bytes": 2694840320,
+    "gap_bytes": 980992,
+    "descriptor_bytes": 6144,
+    "descriptors_sha256": "f3967c2b80a9452d29f3025ed7b14c14cab0fb95fcf5e30d5ac0a07c33558b28",
+    "root_directory_offset": 67276800,
+    "root_directory_bytes": 4096,
+    "read_only": true,
+    "writes_admitted": false,
+    "filesystem_allocation_validation_required": true,
+    "native_consumer_and_writer_admission_required": true
+  },
+  "actual_GPT_primary_and_backup_validated": true,
+  "identical_read_only_artifact_replay_hosts": [
+    "Linux",
+    "macOS"
+  ],
+  "native_Geom_input": "Retained actual R4 USB boot topology; not a fresh native observation",
+  "controller_controls": {
+    "boot-medium-iso.py": 10,
+    "install-trace-media.py": 15,
+    "boot-medium-native.py": 13,
+    "boot-medium-gpt.py": 7,
+    "boot-medium-capture.py": 7,
+    "boot-medium.py": 11
+  },
+  "original_safety_functions_source_identical": [
+    "require_idle",
+    "resolve_partition",
+    "validate_gpt",
+    "bind_session",
+    "identity"
+  ],
+  "original_media_integrity_test_methods_source_identical": true,
+  "producer_behavior": "Before native commands, refuse ISO byte-order mismatch, unsupported descriptor/volume profiles, metadata outside declared bounds, declared ISO extending into trace storage, and declarations exceeding the source image. Revalidate unchanged descriptor/bounds observation on the output.",
+  "native_write_qualification": false,
+  "delivered_R4_changed": false,
+  "physical_USB_written": false,
+  "remaining": "Current ARM full-image producer qualification and root/trace native writer safety still pending. Separate root layout now boots and preserves canonical providers around descriptor opens; payload writes and default capture remain unqualified. All17 release goals and physical gates remain open.",
+  "producer_entrypoint_sha256": "ca90324fde925f0646fc86e1a9a0ab4c266b0f7dc8aa6c716a560d538e4235b2",
+  "native_current_ARM_image_producer_rerun": false,
+  "native_FreeBSD_filesystem_fixture": {
+    "OS": "FreeBSD16.0-CURRENT",
+    "architecture": "amd64",
+    "kernel_API": 1600026,
+    "uid": 1001,
+    "scope": "Real makefs/mkimg and exact assembler on a small filesystem fixture with non-executable EFI placeholder; no ARM execution or boot",
+    "actual_discovered_controller_methods_passed": 63,
+    "positive_assembler_exit": 0,
+    "input": {
+      "bytes": 8751104,
+      "sha256": "cd18693e86b250e06bb73da75480a0f4735d38549d023df61d299123edbd3dae"
+    },
+    "output": {
+      "bytes": 277889536,
+      "sha256": "4d421e3916c0fde494e023d4132e37605e342fe78dbd7274a30aea2b8f034eb0"
+    },
+    "mapped_files": 233,
+    "normal_boot_slots": 32,
+    "userspace_log_files": 64,
+    "source_payload_bytes_and_input_preserved": true,
+    "independent_Linux_input_output_SHA_GPT_FAT_map_and_all_payload_bytes": "pass",
+    "negative_controls": [
+      "byte-order copies disagree before native commands",
+      "declared volume overlaps trace storage before native commands",
+      "declared volume exceeds input by512bytes within alignment padding before native commands"
+    ],
+    "initial_added_negative_probe_overall_status": "failed-preserve-native-fixture",
+    "retained_initial_probe_failure": "A truncation-only overclaim oracle was invalid on real makefs output because its declared ISO ends before image-file padding. Actual positive assembly and63tests already passed; preserve that failed extra probe.",
+    "corrected_negative_probe": {
+      "status": "native-corrected-overclaim-control-pass",
+      "declared_volume_bytes": 8751104,
+      "input_bytes": 8750592,
+      "native_commands_called": false,
+      "inputs_unchanged": true,
+      "same_original300second_deadline": true,
+      "original_tests_or_positive_producer_replayed": false
+    }
+  }
+}

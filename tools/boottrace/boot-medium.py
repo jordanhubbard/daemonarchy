@@ -335,6 +335,278 @@ def validate_gpt(read_at, selection):
                 fat_and_map_validation_required=True)
 
 
+def validate_iso_bounds(read, selection, expected_label):
+    """Observe the retained ISO profile's declared bounds; admit no writes.
+
+    A mounted whole-disk ISO and its appended trace partition share a GEOM
+    provider. Disjoint declared extents are necessary, but do not replace
+    filesystem, mount, consumer-ownership or writable-descriptor admission.
+    Keep this separate from require_idle until that native path is qualified.
+    """
+    if not isinstance(expected_label, str) or re.fullmatch(r'[A-Z0-9]{1,32}', expected_label) is None:
+        raise ValueError('canonical ISO label required')
+    for key in ('start_lba', 'sectors', 'sector_bytes', 'disk_bytes'):
+        if type(selection.get(key)) is not int or not 0 < selection[key] <= 2**64-1:
+            raise ValueError('bounded ISO/trace geometry required')
+    trace_start = selection['start_lba'] * 512
+    if (selection['sector_bytes'] != 512 or selection['disk_bytes'] % 512 or
+            trace_start + selection['sectors'] * 512 > selection['disk_bytes']):
+        raise ValueError('invalid ISO/trace geometry')
+
+    def both(data, offset, width):
+        little = int.from_bytes(data[offset:offset+width], 'little')
+        big = int.from_bytes(data[offset+width:offset+2*width], 'big')
+        if little != big:
+            raise ValueError('ISO byte-order copies disagree')
+        return little
+
+    primary, catalog, descriptors = None, None, []
+    # Native makefs emits a primary descriptor, an optional El Torito boot
+    # descriptor and a terminator. Refuse other profiles rather than guessing
+    # which filesystem a mounted consumer selected.
+    for block in range(16, 32):
+        offset = block * 2048
+        if offset + 2048 > min(trace_start, selection['disk_bytes']):
+            raise ValueError('ISO descriptors overlap trace storage')
+        data = read(offset, 2048)
+        if type(data) is not bytes or len(data) != 2048:
+            raise OSError('short ISO descriptor read')
+        if data[1:7] != b'CD001\x01':
+            raise ValueError('invalid ISO descriptor signature/version')
+        descriptors.append(data)
+        if data[0] == 1:
+            if primary is not None or block != 16:
+                raise ValueError('one initial ISO primary descriptor required')
+            primary = data
+        elif data[0] == 0:
+            if (primary is None or catalog is not None or
+                    data[7:39].rstrip(b' \0') != b'EL TORITO SPECIFICATION'):
+                raise ValueError('unexpected ISO boot descriptor')
+            catalog = int.from_bytes(data[71:75], 'little')
+        elif data[0] == 255:
+            if primary is None:
+                raise ValueError('missing ISO primary descriptor')
+            break
+        else:
+            raise ValueError('unsupported ISO descriptor profile')
+    else:
+        raise ValueError('ISO descriptor budget exceeded')
+
+    if (primary[40:72] != expected_label.encode('ascii').ljust(32, b' ') or
+            primary[881] != 1 or both(primary, 120, 2) != 1 or
+            both(primary, 124, 2) != 1 or both(primary, 128, 2) != 2048):
+        raise ValueError('ISO label, volume set or block profile mismatch')
+    blocks = both(primary, 80, 4)
+    volume_bytes = blocks * 2048
+    if blocks <= block or volume_bytes > trace_start:
+        raise ValueError('ISO volume overlaps trace storage or descriptors')
+
+    def extent(start, length):
+        if start <= block or length <= 0 or start * 2048 + length > volume_bytes:
+            raise ValueError('ISO metadata extent outside declared volume')
+
+    root = primary[156:190]
+    if (root[0] != 34 or root[1] != 0 or root[25:28] != b'\x02\0\0' or
+            both(root, 28, 2) != 1 or root[32:34] != b'\x01\0'):
+        raise ValueError('unsupported ISO root directory record')
+    root_start, root_bytes = both(root, 2, 4), both(root, 10, 4)
+    extent(root_start, root_bytes)
+    path_bytes = both(primary, 132, 4)
+    for offset, byte_order in ((140, 'little'), (144, 'little'), (148, 'big'), (152, 'big')):
+        start = int.from_bytes(primary[offset:offset+4], byte_order)
+        if start == 0 and offset in (144, 152):
+            continue
+        extent(start, path_bytes)
+    if catalog is not None:
+        extent(catalog, 2048)
+    return dict(schema='daemonarchy/boot-medium-iso-bounds-observation@1',
+                label=expected_label, logical_block_bytes=2048,
+                volume_bytes=volume_bytes, trace_start_bytes=trace_start,
+                gap_bytes=trace_start-volume_bytes,
+                descriptor_bytes=len(descriptors)*2048,
+                descriptors_sha256=hashlib.sha256(b''.join(descriptors)).hexdigest(),
+                root_directory_offset=root_start*2048, root_directory_bytes=root_bytes,
+                read_only=True, writes_admitted=False,
+                filesystem_allocation_validation_required=True,
+                native_consumer_and_writer_admission_required=True)
+
+
+ROOT_TYPE = '516e7cb6-6ecf-11d6-8ff8-00022d09712b'
+SELECTION_FIELDS = ('device', 'disk', 'partition_uuid', 'start_lba', 'sectors',
+                    'sector_bytes', 'disk_bytes', 'gpt_state')
+
+
+def partitioned_root_context(data, selection):
+    """Identify a separate CD9660 root branch, without admitting device access.
+
+    The caller must also verify the actual root mount and raw GPT/ISO bytes.
+    Whole-disk ISO aliases deliberately do not qualify. Private GEOM IDs bind
+    the admitted branch to this operation; do not publish this return value.
+    """
+    current = resolve_partition(data, selection['partition_uuid'])
+    if any(current[key] != selection[key] for key in SELECTION_FIELDS):
+        raise ValueError('boot-medium topology changed')
+    mesh = ET.fromstring(data.rstrip(b'\0'))
+    geoms = [(text(c, 'name'), g) for c in mesh.findall('class') for g in c.findall('geom')]
+    providers = {p.get('id'): (kind, g, p) for kind, g in geoms for p in g.findall('provider')}
+
+    def one(values):
+        if len(values) != 1:
+            raise ValueError('one canonical root-branch object required')
+        return values[0]
+
+    def consumer(geom, parent):
+        item = one(geom.findall('consumer'))
+        if not item.get('id'):
+            raise ValueError('root-branch consumer identity required')
+        reference(item, 'geom', geom.get('id'))
+        reference(item, 'provider', parent.get('id'))
+        return item.get('id')
+
+    _, part, trace = one([(k, g, p) for k, g, p in providers.values()
+                         if '/dev/' + text(p, 'name') == selection['device']])
+    _, _, disk = one([(k, g, p) for k, g, p in providers.values()
+                     if k == 'DISK' and '/dev/' + text(p, 'name') == selection['disk']])
+    candidates = []
+    for kind, label_geom, label in providers.values():
+        if kind != 'LABEL' or not text(label, 'name').startswith('iso9660/'):
+            continue
+        upstream = label_geom.findall('consumer/provider')
+        if len(upstream) != 1:
+            continue
+        parent = providers.get(upstream[0].get('ref'))
+        if parent is None or parent[0] != 'PART' or parent[1] is not part or parent[2] is trace:
+            continue
+        candidates.append((label_geom, label, parent[2]))
+    if not candidates:
+        return None
+    label_geom, label, root = one(candidates)
+    label_name = text(label, 'name')
+    iso_label = label_name.removeprefix('iso9660/')
+    if re.fullmatch(r'[A-Z0-9]{1,32}', iso_label) is None:
+        raise ValueError('canonical root ISO label required')
+    root_uuid = canonical_uuid(text(root, 'config/rawuuid'))
+    start, end, index = (number(root, 'config/' + key) for key in ('start', 'end', 'index'))
+    length = number(root, 'mediasize')
+    if (root_uuid == selection['partition_uuid'] or not 1 <= index <= 128 or
+            text(root, 'name') != text(disk, 'name') + 'p' + str(index) or
+            text(root, 'config/type') != 'freebsd-ufs' or
+            text(root, 'config/rawtype') != ROOT_TYPE or text(root, 'config/label') != 'DA_LIVE' or
+            not 34 <= start <= end < selection['start_lba'] or
+            end > number(part, 'config/last') or start < number(part, 'config/first') or
+            end * 512 + 512 > selection['disk_bytes'] or
+            number(root, 'sectorsize') != 512 or (end-start+1)*512 != length or
+            number(root, 'config/offset') != start*512 or number(root, 'config/length') != length):
+        raise ValueError('separate bounded root partition required')
+    if (text(label_geom, 'name') != text(root, 'name') or
+            len(label_geom.findall('provider')) != 1 or
+            number(label, 'config/offset') != 0 or number(label, 'config/secoffset') != 0 or
+            number(label, 'mediasize') != length or number(label, 'config/length') != length or
+            number(label, 'sectorsize') != 512 or number(label, 'config/seclength')*512 != length):
+        raise ValueError('root LABEL must cover only the complete root partition')
+    vfs = one([g for k, g in geoms if k == 'VFS' and
+               any(reference(c, 'provider') == label.get('id') for c in g.findall('consumer'))])
+    if text(vfs, 'name') != 'cd9660.' + label_name or vfs.findall('provider'):
+        raise ValueError('one CD9660 root consumer required')
+
+    def dev_consumer(provider):
+        dev = one([g for k, g in geoms if k == 'DEV' and text(g, 'name') == text(provider, 'name')])
+        if dev.findall('provider'):
+            raise ValueError('unexpected DEV provider')
+        return consumer(dev, provider)
+
+    return dict(schema='daemonarchy/partitioned-root-context@1',
+                device='/dev/' + text(root, 'name'), partition_uuid=root_uuid,
+                start_lba=start, sectors=end-start+1, index=index, iso_label=iso_label,
+                disk_id=disk.get('id'), trace_id=trace.get('id'), root_id=root.get('id'),
+                iso_id=label.get('id'), part_consumer=consumer(part, disk),
+                label_consumer=consumer(label_geom, root), vfs_consumer=consumer(vfs, label),
+                disk_dev=dev_consumer(disk), trace_dev=dev_consumer(trace))
+
+
+def require_partitioned_root(data, selection, root, own_reader=False, own_writer=False):
+    """Admit only the measured read-only root branch and our exact descriptors."""
+    if own_reader and own_writer:
+        raise ValueError('ambiguous observer ownership')
+    if root is None or partitioned_root_context(data, selection) != root:
+        raise ValueError('partitioned root context changed')
+    mesh = ET.fromstring(data.rstrip(b'\0'))
+    geoms = [g for c in mesh.findall('class') for g in c.findall('geom')]
+    providers = {p.get('id'): p for g in geoms for p in g.findall('provider')}
+    reachable = {root['disk_id']}
+    for _ in range(len(geoms)+1):
+        added = {p.get('id') for g in geoms
+                 if any(reference(c, 'provider') in reachable for c in g.findall('consumer'))
+                 for p in g.findall('provider')}
+        if added <= reachable:
+            break
+        reachable |= added
+    else:
+        raise ValueError('unbounded root-medium descendants')
+    expected_providers = {root['disk_id']: 'r3w1e2' if own_writer else ('r2w0e1' if own_reader else 'r1w0e1'),
+                          root['root_id']: 'r1w0e1', root['iso_id']: 'r1w0e0',
+                          root['trace_id']: 'r1w1e0' if own_writer else 'r0w0e0'}
+    expected_consumers = {root['part_consumer']: 'r2w1e2' if own_writer else 'r1w0e1',
+                          root['label_consumer']: 'r1w0e1', root['vfs_consumer']: 'r1w0e0',
+                          root['disk_dev']: 'r1w0e0' if own_reader or own_writer else 'r0w0e0',
+                          root['trace_dev']: 'r1w1e0' if own_writer else 'r0w0e0'}
+    if not expected_providers.keys() <= reachable:
+        raise ValueError('root branch is not on the selected disk')
+    for identity in reachable:
+        if text(providers[identity], 'mode') != expected_providers.get(identity, 'r0w0e0'):
+            raise ValueError('unexpected active root-medium provider')
+    for geom in geoms:
+        for item in geom.findall('consumer'):
+            if reference(item, 'provider') in reachable:
+                reference(item, 'geom', geom.get('id'))
+                if text(item, 'mode') != expected_consumers.get(item.get('id'), 'r0w0e0'):
+                    raise ValueError('unexpected active root-medium consumer')
+
+
+def validate_partitioned_root(read, selection, root):
+    """Cross-check the root branch against both GPT copies and its ISO profile."""
+    import struct
+    gpt = validate_gpt(read, selection)
+    header = read(512, 512)
+    if not isinstance(header, bytes) or len(header) != 512:
+        raise ValueError('short GPT root-validation header')
+    table_lba, count, stride = struct.unpack_from('<QII', header, 72)
+    if (stride != 128 or not 1 <= root['index'] <= count <= 4096 or table_lba < 2 or
+            table_lba*512 + ((count*stride+511)//512)*512 > selection['disk_bytes']):
+        raise ValueError('GPT changed to unsupported root-validation geometry')
+    table = read(table_lba*512, ((count*stride+511)//512)*512)[:count*stride]
+    if hashlib.sha256(table).hexdigest() != gpt['table_sha256']:
+        raise ValueError('GPT changed during root validation')
+    entry = table[(root['index']-1)*128:root['index']*128]
+    if (len(entry) != 128 or str(uuid.UUID(bytes_le=entry[:16])) != ROOT_TYPE or
+            str(uuid.UUID(bytes_le=entry[16:32])) != root['partition_uuid'] or
+            struct.unpack_from('<QQQ', entry, 32) !=
+            (root['start_lba'], root['start_lba']+root['sectors']-1, 0) or
+            entry[56:] != 'DA_LIVE'.ljust(36, '\0').encode('utf-16-le')):
+        raise ValueError('raw GPT and root provider disagree')
+    root_size = root['sectors']*512
+
+    def relative(offset, length):
+        if offset < 0 or length < 0 or offset+length > root_size:
+            raise ValueError('ISO read outside root partition')
+        return read(root['start_lba']*512+offset, length)
+
+    if relative(0, 32768) != bytes(32768):
+        raise ValueError('root partition contains an unsupported system area')
+    # This profile boots solely through the separate ESP. An inner El Torito
+    # child changes firmware root discovery and is outside the qualified layout.
+    if relative(17*2048, 2048)[:7] != b'\xffCD001\x01':
+        raise ValueError('partitioned root requires a primary descriptor and terminator')
+    # Give the existing bounds observer a virtual boundary at the root's end.
+    # No reads or writes to the virtual trailing sector are permitted.
+    iso = validate_iso_bounds(relative, dict(start_lba=root['sectors'], sectors=1,
+                              sector_bytes=512, disk_bytes=root_size+512), root['iso_label'])
+    return dict(gpt=gpt, root_partition_uuid=root['partition_uuid'],
+                root_start_lba=root['start_lba'], root_sectors=root['sectors'],
+                volume_bytes=iso['volume_bytes'], descriptors_sha256=iso['descriptors_sha256'],
+                read_only=True, writes_admitted=False)
+
+
 def require_idle(data, selection, own_reader=False, own_writer=False):
     """Refuse active consumers anywhere below the physical boot disk."""
     if own_reader and own_writer:

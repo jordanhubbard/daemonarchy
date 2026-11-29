@@ -1,0 +1,114 @@
+{
+  "schema": "daemonarchy/native-arm-combined-sdk-development@1",
+  "recorded_utc": "2026-11-29T03:10:58.981763+00:00",
+  "scope": "Controlled combined native ARM dependency consumer: real local solver upgrades, source Python3125 APIs and unchanged pkg611, followed by exact installed pkg77/frontend461/root2. This changed dependency context is separate from earlier bootstrap33 results. GNU/source compiler, canonical SDK/TCB/lifecycle, physical and release admission remain open.",
+  "parent_world_record": "native-current-kvm-build-development-20261128.json",
+  "parent_Python_record": "native-arm-python312-development-20261129.json",
+  "parent_LLVM_ATF_record": "native-arm-llvm19-atf-development-20261129.json",
+  "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "frozen_ports_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "native_kernel_userland_source_header_API": 1600032,
+  "providers": 35,
+  "combined_versions": {
+    "python312": "3.12.16_5",
+    "atf": "0.26_1",
+    "zstd": "1.5.7_4",
+    "automake": "1.20_1",
+    "llvm19": "19.1.7_5",
+    "lua53": "5.3.6_1",
+    "pkg": "2.9.4_2"
+  },
+  "official_bootstrap_LLVM19_revision5_is_not_selected_source_revision6_qualification": true,
+  "GNU_full_suite_failures_in_other_profile_not_reclassified": true,
+  "Python_solver_and_consumers": {
+    "package_bytes": 40536078,
+    "package_sha256": "94c12556bc18ad2a31650b77e30943b39c0550a4bd9cf3169509bcdc4bd9d0f2",
+    "actual_command_family": "pkg install -U -y exact local archive; all repositories disabled; no force option",
+    "original_hooks_execute": true,
+    "all8031_typed_checksums_installed_payloads_types_modes_effective_root_ownership_verified": true,
+    "all_old_version_only_registered_payload_paths_removed": 3,
+    "native_extensions": 75,
+    "native_owned_and_stable_ABI_assertions": 164,
+    "embedding_assertions": 36,
+    "grammar_cases": 8,
+    "grammar_assertions": 16,
+    "weekly_runtime_and_registered_SQLite_provider_controls_pass": true,
+    "all34_other_full_provider_rows_and_unrelated_prefix_payloads_unchanged": true,
+    "original_Python_build_and_full492_suite_not_repeated": true
+  },
+  "original_built_pkg_full_suite_in_changed_dependency_context": {
+    "package_bytes": 5637059,
+    "package_sha256": "e346318028baece3f3efffe002a1829d9687ac275eab9a21083b0022b3fc38e2",
+    "original_constructor_not_repeated": true,
+    "same_original_built_artifact": true,
+    "exact_disjoint_original_producer_body_metadata_hardlink_copy": true,
+    "original_inventory": 611,
+    "passed": 609,
+    "root_only_skips": [
+      "tests/frontend/extract:chflags",
+      "tests/frontend/extract:chflags_schg"
+    ],
+    "all150_original_native_C_cases_pass": true,
+    "all_original_test_identities_sources_assertions_per_case_deadlines_and_7200s_suite_bound_preserved": true,
+    "all35_full_provider_rows_and_all8031_Python_unrelated_prefix_payloads_unchanged_by_full_suite": true,
+    "no_prior_completed_run_in_this_new_dependency_context_repeated": true
+  },
+  "exact_installed_pkg": {
+    "all77_original_manifest_archive_stage_typed_checksums_PLIST_modes_hooks_and_effective_root_ownership_verified": true,
+    "actual_local_solver_upgrade_from2_9_0_to2_9_4_2": true,
+    "old_version_only_registered_pkg_paths_removed": 3,
+    "retained_sample_protection_assertion_failure": {
+      "scope": "Private upgraded clone only; normal worker/source guards pass",
+      "path": "etc/pkg.conf",
+      "only_changed_attribute": "mtime_ns",
+      "bytes": 2597,
+      "sha256_before_and_after": "2f3e6494b2f2ebe407cebcf57b4a612a3a8726b6b3015b692aa261b367461093",
+      "old_mtime_ns": 1794102095000000000,
+      "new_mtime_ns": 1795911532000000000,
+      "all_content_ownership_permissions_flags_and_other_attributes_unchanged": true,
+      "old_config_old_sample_new_config_and_new_sample_all_byte_equal": true,
+      "new_timestamp_exactly_matches_sealed_sample_mtime": true,
+      "original_PLIST_sample_and_Lua_remove_pristine_then_copy_if_missing_logic_independently_verified": true,
+      "timestamp_not_restored_and_failed_record_not_rewritten": true,
+      "modified_user_config_acceptance_not_claimed": true
+    },
+    "only_unstarted_runtime_steps_execute_in_new_disjoint_child_no_successful_solver_transaction_repeated": true,
+    "frontend_cases": 461,
+    "frontend_passed": 459,
+    "frontend_root_only_skips": [
+      "extract:chflags",
+      "extract:chflags_schg"
+    ],
+    "both_original_privileged_bodies_pass": true,
+    "original_file_flag_cleanup_and_securelevel_minus1_unchanged": true,
+    "all35_full_provider_rows_and_unrelated_payloads_unchanged_by_runtime": true
+  },
+  "independent_custody": {
+    "files": 8998,
+    "symlinks": 12,
+    "payload_bytes": 564288346,
+    "archive_bytes": 579676160,
+    "archive_sha256": "f2fb86d09cfa4d09680a752ded61a8dfca70580fd90bddf9c23ee28e550f9b3e",
+    "inventory_sha256": "7879e10d6043d353c04baffdefc4082de5347174d5dd20fc4adfada13b38aa10"
+  },
+  "both_physical_hosts_reopen_all8998_members_inner8031_and77_checksums_captured_installed_stage_bodies_raw611_461_2_reports_original_source_identities_and_owned_SQL_copies": true,
+  "retained_added_readback_oracle_failure": {
+    "whole_child_SDK_byte_equality_assertion_failed": true,
+    "only_additional_changed_node": "private runtime clone pkgdb directory",
+    "only_additional_changed_attribute": "mtime_ns",
+    "all_stored_database_bytes_and_every_other_node_attribute_and_hardlink_group_exact": true,
+    "all35_full_provider_rows_independently_equal_in_new_owned_SQLite_copies": true,
+    "all_normal_worker_source_SDK_producer_and_frozen_ports_guards_pass": true,
+    "original_native_tests_and_package_transactions_not_repeated_for_readback": true
+  },
+  "normal_install_started": false,
+  "release_pins_changed": false,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "remaining_acceptance": [
+    "Complete GNU upstream test qualification for the declared tool profiles; retain original BSD profile failures and timeouts",
+    "Selected compiler/source dependency and canonical Component SDK TCB lifecycle/human review/native receipt qualification",
+    "Final media desktop install update rollback and physical Ethernet/native SD acceptance",
+    "All17 release goals including freeze signing and publication"
+  ]
+}

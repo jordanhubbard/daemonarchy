@@ -176,6 +176,40 @@ class Window(gui.Fixture):
         check.set_active(True)
         self.assertTrue(self.win.approve_button.get_sensitive())
 
+    def test_catalogue_reload_blocks_new_transactions_until_metadata_is_ready(self):
+        with gui.mock.patch.object(self.module, 'in_thread') as pending:
+            self.win.load()
+            self.assertTrue(self.win.loading)
+            self.assertFalse(self.win.refresh_button.get_sensitive())
+            self.win.start('install', ['cowsay'])
+            self.assertIsNone(self.win.session)
+            work, done = pending.call_args.args
+            done(work())
+            self.assertFalse(self.win.loading)
+            self.assertTrue(self.win.refresh_button.get_sensitive())
+        self.win.start('install', ['cowsay'])
+        self.assertTrue(pump(lambda: self.win.session is not None and self.win.session.state == 'review'))
+
+    def test_running_stage_label_follows_download_and_install_events(self):
+        from daemonarchy_pkg import txview
+        self.win.start("install", ["cowsay"])
+        self.assertTrue(pump(lambda: self.win.session.state == "review"))
+        session = self.win.session
+        session.tx = txview.Transaction("install")
+        session.state = "running"
+        self.win.render()
+        self.assertIn("Step 1 of 1 · Starting", texts(self.win.transaction_box))
+        session.feed('@@plan {"schema":"daemonarchy/install-plan@1","packages":2,"archives":2,'
+                     '"download_bytes":16000,"installed_bytes":64000}')
+        session.feed("@@phase fetch")
+        self.win.render_progress_only()
+        self.assertIn("Step 1 of 2 · Download", texts(self.win.transaction_box))
+        self.assertNotIn("Step 1 of 1 · Starting", texts(self.win.transaction_box))
+        session.feed("@@phase install")
+        self.win.render_progress_only()
+        self.assertIn("Step 2 of 2 · Install", texts(self.win.transaction_box))
+        self.assertNotIn("Step 1 of 2 · Download", texts(self.win.transaction_box))
+
     def test_an_empty_plan_is_shown_as_pkgs_own_message(self):
         self.plan_file.write_text("No packages available to install matching 'nosuch' have been found.\n")
         self.win.start("install", ["nosuch"])

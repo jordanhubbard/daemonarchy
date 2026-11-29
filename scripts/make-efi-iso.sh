@@ -15,7 +15,8 @@ here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 py=$(command -v python3 || command -v python3.12 || command -v python3.11) || {
     echo 'Python 3 is needed to prepare installation trace storage' >&2; exit 1;
 }
-if [ ! -f "$here/make-install-trace.py" ] || [ ! -f "$here/../tools/boottrace/stick.py" ]; then
+if [ ! -f "$here/make-install-trace.py" ] || [ ! -f "$here/../tools/boottrace/stick.py" ] ||
+    [ ! -f "$here/../tools/boottrace/boot-medium.py" ]; then
     echo 'The co-located installation trace helpers are missing' >&2; exit 1;
 fi
 usage='usage: make-efi-iso.sh world.txz LABEL output.iso new-work-dir [BOOTAA64.EFI|BOOTX64.EFI] [efi|bios]'
@@ -33,6 +34,31 @@ case "$boot_mode:$boot_file" in
     efi:*) ;;
     bios:BOOTX64.EFI) ;;
     *) echo 'BIOS hybrid mode requires BOOTX64.EFI; mode must be efi or bios' >&2; exit 2 ;;
+esac
+root_layout=${LIVE_ROOT_LAYOUT:-whole-disk}
+case "$root_layout:$boot_mode" in
+    whole-disk:*) ;;
+    partitioned:efi)
+        [ -f "$here/make-partitioned-root.py" ] &&
+            [ -f "$here/../tools/boottrace/fat-volume.py" ] || {
+                echo 'The co-located partitioned USB helpers are missing' >&2; exit 1;
+            }
+        ;;
+    *) echo 'LIVE_ROOT_LAYOUT must be whole-disk or partitioned; partitioned requires EFI mode' >&2; exit 2 ;;
+esac
+platform_esp=${PLATFORM_BOOT_ESP:-}
+platform_sha=${PLATFORM_BOOT_ESP_SHA256:-}
+case "$platform_esp:$platform_sha" in
+    :) ;;
+    :*|*:) echo 'PLATFORM_BOOT_ESP and PLATFORM_BOOT_ESP_SHA256 must be supplied together' >&2; exit 2 ;;
+    *)
+        [ "$boot_mode:$boot_file" = efi:BOOTAA64.EFI ] || {
+            echo 'Pi4 firmware requires EFI mode and BOOTAA64.EFI' >&2; exit 2;
+        }
+        [ -f "$platform_esp" ] && [ ! -L "$platform_esp" ] || {
+            echo 'PLATFORM_BOOT_ESP must name the pinned regular ESP image' >&2; exit 2;
+        }
+        ;;
 esac
 size_kb=${ESP_SIZE_KB:-2048}
 case "$size_kb" in ''|*[!0-9]*) echo 'ESP_SIZE_KB must be a number of KiB' >&2; exit 2 ;; esac
@@ -54,6 +80,14 @@ tar -xpf "$archive" -C "$world"
 [ -f "$world/boot/kernel/kernel" ] && [ -f "$world/boot/loader.efi" ] || {
     echo 'The image world has no kernel or EFI loader' >&2; exit 1;
 }
+platform_bundle=$world/usr/local/share/daemonarchy-installer/platform-boot
+if [ -n "$platform_esp" ]; then
+    "$py" "$here/../overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py" prepare-esp \
+        --root "$world" --esp "$platform_esp" --sha256 "$platform_sha" \
+        --output "$work/efiboot.img" >"$work/platform-boot.json"
+elif [ -e "$platform_bundle" ] || [ -L "$platform_bundle" ]; then
+    echo 'The staged Pi4 payload requires its explicit pinned PLATFORM_BOOT_ESP input' >&2; exit 1
+fi
 if [ "$boot_mode" = bios ]; then
     for file in cdboot pmbr isoboot loader; do
         [ -f "$world/boot/$file" ] && [ ! -L "$world/boot/$file" ] || {
@@ -99,10 +133,12 @@ if [ "$size_kb" -ge 33292 ]; then fat=32
 elif [ "$size_kb" -ge 2100 ]; then fat=16
 else fat=12
 fi
-mkdir -p "$work/esp/EFI/BOOT"
-cp "$world/boot/loader.efi" "$work/esp/EFI/BOOT/$boot_file"
-makefs -t msdos -o fat_type="$fat" -o sectors_per_cluster=1 -o volume_label=EFISYS \
-    -s "${size_kb}k" "$work/efiboot.img" "$work/esp"
+if [ -z "$platform_esp" ]; then
+    mkdir -p "$work/esp/EFI/BOOT"
+    cp "$world/boot/loader.efi" "$work/esp/EFI/BOOT/$boot_file"
+    makefs -t msdos -o fat_type="$fat" -o sectors_per_cluster=1 -o volume_label=EFISYS \
+        -s "${size_kb}k" "$work/efiboot.img" "$work/esp"
+fi
 
 set -- makefs -t cd9660 -o rockridge -o label="$upper" -o publisher=Daemonarchy
 if [ "$boot_mode" = bios ]; then
@@ -139,6 +175,13 @@ with open(sys.argv[1], 'rb') as stream:
     if hashlib.file_digest(stream, 'sha256').hexdigest() != sys.argv[2]:
         raise ValueError('input archive changed during EFI assembly')
 PY
-"$py" "$here/make-install-trace.py" "$payload" "$output" "$work/trace" \
+traced_output=$output
+if [ "$root_layout" = partitioned ]; then traced_output=$work/whole-disk-traced.iso; fi
+"$py" "$here/make-install-trace.py" "$payload" "$traced_output" "$work/trace" \
     --identity "$world/boot/trace-id"
-echo "$boot_mode hybrid ISO: $output ($boot_file)"
+if [ "$root_layout" = partitioned ]; then
+    "$py" "$here/make-partitioned-root.py" "$traced_output" "$output" "$work/partitioned-root"
+    echo "EFI USB image: $output ($boot_file)"
+else
+    echo "$boot_mode hybrid ISO: $output ($boot_file)"
+fi

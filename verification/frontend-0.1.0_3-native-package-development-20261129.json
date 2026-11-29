@@ -1,0 +1,101 @@
+{
+  "schema": "daemonarchy/native-development-evidence@1",
+  "source_commit": "35d0ef83428d6af94c1e1c5fe2373f5b902125fc",
+  "package": {
+    "filename": "daemonarchy-pkg-0.1.0_3.pkg",
+    "bytes": 49259,
+    "SHA256": "aadd658e18f2f4ee25f8d1a4a555d2ec751a93bea48ffdc511ff103a8a5da551"
+  },
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "scope": "Original native FreeBSD aarch64 port targets and independent sealed-package consumption; distinct from GUI and image/release acceptance",
+  "ports": {
+    "selected_input_commit": "cc2bd8bec12753b4aa280ec20c03629c13dd8991",
+    "PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/138",
+    "owned_main_merge_commit": "bbf52e026db3ee418e34fdb634c78f738fb4cbed",
+    "identical_selected_and_merge_tree": "e26c5d715bc5280a7969259fc74202f8e3555bcd",
+    "native_execution_at_merge_hash_claimed": false,
+    "hosted_checks_reported": []
+  },
+  "source_archive": {
+    "source_commit": "35d0ef83428d6af94c1e1c5fe2373f5b902125fc",
+    "archive_filename": "jordanhubbard-daemonarchy-0.1.0-35d0ef83428d6af94c1e1c5fe2373f5b902125fc_GH0.tar.gz",
+    "bytes": 9684768,
+    "SHA256": "582b902928b37852aba49e678ca7c41b35b4894503a05c7695b6a1faef76347e"
+  },
+  "archive_paths_and_modes_matching_exact_Git_tree": 1057,
+  "port_metadata_SHA256": {
+    "Makefile": "024bc881703d40a2520ae1c41757f2a4b0a3af5745546ccc5788454dd3967606",
+    "distinfo": "8d8a90963334298430081dcf00e0ca8a7ffb949c508e1cb33d207f0e2b540a87"
+  },
+  "native_platform": {
+    "architecture": "aarch64",
+    "API": 1600032
+  },
+  "native_build": {
+    "started_UTC": "2026-11-29T15:54:52.650602+00:00",
+    "original_deadline_UTC": "2026-11-29T16:09:52.650602+00:00",
+    "finished_UTC": "2026-11-29T15:56:04.239697+00:00",
+    "driver_exit": 0,
+    "QEMU_exit": 0,
+    "all_18_phase_exits_zero": true,
+    "pristine_source_fixture_cases": 90,
+    "native_port_test_target": "Original banner only; not counted as a test suite",
+    "backing_chain_full_hashes_unchanged": true,
+    "archive": {
+      "archive_bytes": 49008640,
+      "archive_SHA256": "8dcaf043a6a5e3e1606c6cbc010aa4c91fab134d78f0a6e47548c832f5e56db6",
+      "decoded_bytes": 106256896,
+      "members": 2958,
+      "full_transport_CRC_and_SHA256_verified": true
+    }
+  },
+  "independent_consumer": {
+    "started_UTC": "2026-11-29T15:57:59.713583+00:00",
+    "original_deadline_UTC": "2026-11-29T16:12:59.713583+00:00",
+    "finished_UTC": "2026-11-29T15:59:02.211573+00:00",
+    "driver_exit": 0,
+    "QEMU_exit": 0,
+    "all_nine_phases_zero": true,
+    "backing_chain_full_hashes_unchanged": true,
+    "ordinary_user_inventory_count": 1166,
+    "sole_name_version_transition": "daemonarchy-pkg 0.1.0_1 to 0.1.0_3",
+    "unchanged_installed_policy_SHA256": "8b85e47a512857c9267ffae0d73d0f1002d16116431a37c72214a42816639680",
+    "installed_module_SHA256": {
+      "catalogue": "5d8d2f2e585ebb7f2dd11a0b3d60d0fb5724a3bee55090a657d9515a5be0191b",
+      "transaction": "147b138afc1a4294e9bfa7c77922887e61be90d6fc875737c0540b92daa8cbee",
+      "plan": "67e71a92f1e7b14d6e3d03d89c93d44d3a064358f5f797fcc4462e3c929ae732",
+      "window": "f06996e3e2fac04e2f38696befd93815d6d03593a6160a73632f2faab0871a22"
+    },
+    "archive": {
+      "bytes": 81920,
+      "SHA256": "03caf2e4b2275691d80866fa38c3f2cad271d9a173d9ca4b75c9b8e2361a6f21",
+      "decoded_bytes": 157696,
+      "full_CRC_and_SHA256_verified": true
+    }
+  },
+  "retained_harness_failures": {
+    "failures": [
+      {
+        "case": 1,
+        "full_archive_read": true,
+        "bytes": 9666560,
+        "SHA256": "fa84c22ef97ec2e10a6c4c8a1433f526488689aeeb95eb9f2e0500eaa9b02454",
+        "no_port_phase_started": true
+      },
+      {
+        "case": 2,
+        "full_archive_read": true,
+        "bytes": 9666560,
+        "SHA256": "8d2b74aa4e457c4a2649981fc90c4f35457ff684492aad1957cd89b1f3070d7e",
+        "no_port_phase_started": true
+      }
+    ],
+    "cause": "An overbroad test-count replacement changed hexadecimal 87 to 90 in both an original-port Makefile guard and the new distinfo guard. R2 fixed the latter but retained the former; both fail before changing selected port files. R3 was regenerated from the unchanged 0.1.0_2 harness with explicit substitutions and all five checksum guards checked against their intended values."
+  },
+  "limits": [
+    "Separate GUI record supplies actual operation evidence",
+    "R6 image still contains 0.1.0_1; no image incorporation claimed",
+    "Canonical authority/receipt review remains stale; no signing/publication acceptance"
+  ]
+}

@@ -252,6 +252,16 @@ if [[ $install_mode != whole_disk ]]; then
   shared_install=true
   POOL="daemonarchy-$(uuidgen | tr '[:upper:]' '[:lower:]' | cut -c1-8)"
 fi
+platform_boot_selected=false
+platform_boot_bundle="$ISO_SHARE/platform-boot"
+platform_boot_helper="$(dirname "$0")/platform-boot.py"
+if [[ -e $platform_boot_bundle || -L $platform_boot_bundle ]]; then
+  # The complete payload is admitted before any target partition write. A Pi
+  # image cannot silently fall back to a generic EFI-only installation.
+  /usr/local/bin/python3.12 -I "$platform_boot_helper" check \
+    --bundle "$platform_boot_bundle" --abi "$ABI" --shared "$shared_install" >/dev/null
+  platform_boot_selected=true
+fi
 if zpool list -H -o name | grep -qxF "$POOL"; then
   echo "Pool $POOL is already imported. Refusing to export or overwrite it." >&2
   exit 1
@@ -363,6 +373,12 @@ fi
 mkdir -p "$TARGET/boot/efi"
 mount -t msdosfs "$efi_dev" "$TARGET/boot/efi"
 write_efi_loader "$TARGET" "$POOL" "$shared_install" "$efi_boot_file"
+if $platform_boot_selected; then
+  log 'Installing the selected Pi boot firmware.'
+  traced platform_boot /usr/local/bin/python3.12 -I "$platform_boot_helper" install \
+    --bundle "$platform_boot_bundle" --target "$TARGET" --abi "$ABI" \
+    --shared "$shared_install" >"$diagnostics_dir/platform-boot.json"
+fi
 if [[ $(sysctl -n machdep.bootmethod) == UEFI ]]; then
   # The qualified loader follows the pool's active BE; older loaders need the
   # existing explicit dataset selection, including on shared disks.

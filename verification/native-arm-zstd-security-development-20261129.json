@@ -1,0 +1,168 @@
+{
+  "schema": "daemonarchy/native-arm-zstd-development@1",
+  "recorded_utc": "2026-11-29T00:57:39.970689+00:00",
+  "scope": "Original source-built ARM zstd security candidate on private matched kernel/world; controlled official binary bootstrap dependencies, no canonical SDK/TCB or release admission",
+  "parent_matched_world_record": "native-current-kvm-build-development-20261128.json",
+  "parent_bootstrap_record": "native-arm-bootstrap-pkg-development-20261129.json",
+  "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "frozen_ports_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "frozen_ports_tree": "0b76c29696ac909535701ca7bac99a66ad1f5164",
+  "native_kernel_userland_source_header_API": 1600032,
+  "candidate_review": "https://github.com/jordanhubbard/daemonarchy-ports/pull/133",
+  "candidate_head": "500016ed1f129fccb2168ae90b64c4d92fe336d0",
+  "candidate_version": "1.5.7_4",
+  "candidate_port_files": {
+    "pkg-plist": {
+      "sha256": "19adab90a901d4e9b82c83ab7651def628d16e48898fe5b879c8fdcf830dab82",
+      "mode": 420
+    },
+    "Makefile": {
+      "sha256": "425a496cdd3acf4cf9f56b4a6226d5e454342a68a10b5b00a911ead2beb8230a",
+      "mode": 420
+    },
+    "pkg-descr": {
+      "sha256": "10d27c3a4d85ad82a8ea600c321f18f2f730329fbdfbae0d66214a075a0ff40f",
+      "mode": 420
+    },
+    "distinfo": {
+      "sha256": "0cd5a0a198433119205cafcba8627154cdddf48d09d4228b7d28170b14fe9ab5",
+      "mode": 420
+    },
+    "files/zstdTargets.cmake": {
+      "sha256": "e636636231ddc8370a658c64f549c39fafb1854f0a2071fd8defe69e43163178",
+      "mode": 420
+    },
+    "files/zstdTargets-BUILD_TYPE.cmake.in": {
+      "sha256": "510c10d2c263127c308998118f12c7e96b0b9266ba37069570a18b7306cfe4b1",
+      "mode": 420
+    },
+    "files/zstdConfig.cmake": {
+      "sha256": "351ab7939d946cec7d7c6742ec0ff73bcff252813c3eaef08f97fc511240ebaa",
+      "mode": 420
+    },
+    "files/zstdConfigVersion.cmake.in": {
+      "sha256": "f79af3c6d95a8dfa1b5e2fb846203cba18bb2324f72376abde835d351d4bfe16",
+      "mode": 420
+    }
+  },
+  "upstream_patch_files": [
+    "0c9d297531a9f15a717ff24604afc0843b3b1427.diff",
+    "6af3842118ea5325480b403213b2a9fbed3d3d74.diff"
+  ],
+  "actual_patched_decompressor_sha256": "8b926462567512c2c71fbcfe4d53fa991821720dd666e6fb23f9ca01692762d1",
+  "original_targets": [
+    {
+      "label": "original-check-vulnerable",
+      "exit": 0,
+      "elapsed_seconds": 0.06206233399962002,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "original-checksum",
+      "exit": 0,
+      "elapsed_seconds": 0.08884750000015629,
+      "stdout_sha256": "0f803ff1fc9538edcfbd58e46e8d66ced3356fa4a6a3f7c9e59760e201675585",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "original-extract",
+      "exit": 0,
+      "elapsed_seconds": 0.12294991699991442,
+      "stdout_sha256": "d27970bc40d7954db0a96d3772d7d0fa88dcd20f0f348897802b73d7c2b2cedc",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "original-patch",
+      "exit": 0,
+      "elapsed_seconds": 0.02991487499957657,
+      "stdout_sha256": "dccb9b4da45ddf7f24971e151cb3a5cd4d8ae460cec403c667376206bea489d8",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "original-configure",
+      "exit": 0,
+      "elapsed_seconds": 0.04889587500019843,
+      "stdout_sha256": "15facd3d80df8ea7a10e9dfcf4ced8e4442962a81696b6ed5745dd34a483dd74",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "original-build",
+      "exit": 0,
+      "elapsed_seconds": 8.4846822909999,
+      "stdout_sha256": "6dc4affbb5e0a5d319a54ae8f2f98a6d358c9ca732d695c6e1ccd63c98460afa",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "original-test",
+      "exit": 0,
+      "elapsed_seconds": 25.820308709000074,
+      "stdout_sha256": "3a8a5de2e8bd3c7936668179260e451217afee3c26a1a1ae5b21fcf32061b144",
+      "stderr_sha256": "1c208e58d946c0a8c127d5cc440d246c610114c56cf8c81907c9d3cf93bddc6c"
+    },
+    {
+      "label": "original-stage",
+      "exit": 0,
+      "elapsed_seconds": 0.01474549999966257,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "original-package",
+      "exit": 0,
+      "elapsed_seconds": 0.3136317500002406,
+      "stdout_sha256": "bd426d32738f7cc9ecaf32ce46d957dc6ed1a55c1c3759aea0c0f6e7da0dfd9e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "compiler_jobs": 4,
+  "original_target_timeout_seconds": 1800,
+  "absolute_worker_deadline_not_extended": true,
+  "package": {
+    "name": "zstd",
+    "version": "1.5.7_4",
+    "architecture": "FreeBSD:16:aarch64",
+    "bytes": 445797,
+    "sha256": "7f87b6c588741b783cd1d24a9691a1df52f954f16ccc25b23714b7f512f37670"
+  },
+  "sealed_acceptance": {
+    "payloads": 29,
+    "all_original_manifest_checksums_stage_and_sealed_bodies_types_modes_links_and_effective_root_wheel_ownership_match": true,
+    "original_manifest_scripts_retained": true,
+    "archive_numeric_UID_GID": [
+      65534,
+      65534
+    ],
+    "unmodified_official_advisory_sha256": "0461d9c8a7a961d347eeea7638bff463074478e80f7bdaeddc7231900b679329",
+    "original_candidate_advisory_gate_exit": 0,
+    "boundary_client_sha256": "fe70cc574808354a8dfc85af540b4a1bfd9b7f8728d42e5bb861d452f8270db9",
+    "unprivileged_boundary_cases": 6,
+    "old_1_5_7_2_static_library_failures": 3,
+    "candidate_static_library_failures": 0,
+    "exact_sealed_CLI_version_exit": 0,
+    "no_full_malicious_stream_exploit_or_literal_padding_runtime_claim": true
+  },
+  "preservation": {
+    "full_normal_prefix_registry_all_core_accounts_loader_and_mount_before_after_exact": true,
+    "entire_frozen_ports_tree_unchanged": true,
+    "normal_install_started": false
+  },
+  "independent_custody": {
+    "files": 353,
+    "payload_bytes": 32299894,
+    "archive_bytes": 32839680,
+    "archive_sha256": "75889821ee63a44bb534eac8203086c0bc34db6f545396442d81e010039ee4d4",
+    "inventory_sha256": "e5aceed5978c7dec2dc4a5d0636bcedaa95496582717788681c210bc8d653584"
+  },
+  "both_hosts_independently_reopened_all_outer_members_and_all29_inner_payload_checksums_stage_sealed_readbacks_raw_boundaries_and_full_guards": true,
+  "release_pins_changed": false,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "remaining_acceptance": [
+    "Original ARM Python312 full suite and exact sealed/lifecycle consumers",
+    "Matched ARM LLVM19 and ATF candidate dependency closure",
+    "Canonical per-unit Component SDK TCB lifecycle and human authority review receipts",
+    "All17 release goals including final media desktop install update rollback and physical Ethernet/native SD",
+    "Freeze signing and publication"
+  ]
+}

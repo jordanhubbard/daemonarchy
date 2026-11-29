@@ -6,12 +6,15 @@ and line shapes parallel-fetch already parses); the databases are built here wit
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import sqlite3
 import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps/daemonarchy-pkg"))
@@ -223,6 +226,48 @@ class Catalog(Fixture):
         self.assertLess(per_search, 100)        # a generous bound for a slow CI worker; the figure above is the record
 
 
+class NativeInventory(Fixture):
+    def readonly_error(self):
+        error = sqlite3.OperationalError("attempt to write a readonly database")
+        error.sqlite_errorcode = sqlite3.SQLITE_READONLY
+        return error
+
+    def test_clean_wal_readonly_failure_uses_native_inventory(self):
+        found = catalogue.Catalogue()
+        record = dict(name="new-app", version="2.0", flatsize=57115, comment="A \"quoted\" comment\nnext line",
+                      origin="devel/new-app", www="https://example.test/")
+        replies = [subprocess.CompletedProcess([], 0, json.dumps([record]), ""),
+                   subprocess.CompletedProcess([], 0, "new-app 1\n", "")]
+        with mock.patch.object(found, "open", side_effect=self.readonly_error()), \
+                mock.patch.object(catalogue.subprocess, "run", side_effect=replies) as run:
+            found.read_local(str(self.db / "local.sqlite"))
+        self.assertEqual(found.problems, [])
+        row = found.entries["new-app"]
+        self.assertEqual((row.installed, row.installed_flatsize, row.automatic), ("2.0", 57115, True))
+        self.assertEqual(row.comment, record["comment"])
+        self.assertEqual(run.call_args_list[0].args[0],
+                         ["pkg", "-o", "PKG_DBDIR=" + str(self.db), "info", "-a", "--raw", "--raw-format=json"])
+        self.assertTrue(all(call.kwargs["check"] and call.kwargs["timeout"] == 60 for call in run.call_args_list))
+
+    def test_inconsistent_native_inventory_is_reported_without_partial_rows(self):
+        found = catalogue.Catalogue()
+        replies = [subprocess.CompletedProcess([], 0, json.dumps([dict(name="app", version="1", flatsize=10)]), ""),
+                   subprocess.CompletedProcess([], 0, "another-app 0\n", "")]
+        with mock.patch.object(found, "open", side_effect=self.readonly_error()), \
+                mock.patch.object(catalogue.subprocess, "run", side_effect=replies):
+            found.read_local(str(self.db / "local.sqlite"))
+        self.assertFalse(found.entries)
+        self.assertIn("package inventory changed", found.problems[0][1])
+
+    def test_other_database_errors_do_not_read_an_unrelated_native_inventory(self):
+        found = catalogue.Catalogue()
+        with mock.patch.object(found, "open", side_effect=sqlite3.DatabaseError("malformed database")), \
+                mock.patch.object(catalogue.subprocess, "run") as run:
+            found.read_local(str(self.db / "local.sqlite"))
+        run.assert_not_called()
+        self.assertIn("malformed database", found.problems[0][1])
+
+
 class Plans(Fixture):
     def trusted(self):
         key = self.dir / "key.pub"
@@ -265,6 +310,54 @@ class Plans(Fixture):
         self.assertEqual(result.installed_bytes, -72704)
         self.assertFalse(result.approximate)                  # the installed size is exact; nothing is downloaded
         self.assertFalse(result.needs_confirmation)           # removing needs no repository
+
+    def test_native_meta_upgrade_reports_net_growth_and_preserves_payload_summary(self):
+        found = catalogue.Catalogue()
+        entry = found.entry('daemonarchy')
+        entry.installed, entry.installed_flatsize = '1.5.1,1', 481333
+        entry.offers = [catalogue.Offer('GUI001-Meta', '1.6.0,1', 303015, 483115)]
+        text = 'Installed packages to be UPGRADED:\n\tdaemonarchy: 1.5.1,1 -> 1.6.0,1 [GUI001-Meta]\n'
+        result = plan.from_text('upgrade', [], text, found)
+        self.assertEqual((result.download_bytes, result.installed_bytes, result.approximate), (303015, 1782, False))
+        fetch = plan.engine.load('parallel-fetch')
+        item = dict(id='daemonarchy-1.6.0,1', repo='GUI001-Meta')
+        self.assertEqual(fetch.plan_summary([item], [item], found.sizes())['installed_bytes'], 483115)
+        entry.installed_flatsize = 500000
+        self.assertEqual(plan.from_text('upgrade', [], text, found).installed_bytes, -16885)
+        entry.installed, entry.installed_flatsize = '1.6.0,1', 483115
+        reinstall = 'Installed packages to be REINSTALLED:\n\tdaemonarchy-1.6.0,1\n'
+        self.assertEqual(plan.from_text('install', ['daemonarchy'], reinstall, found).installed_bytes, 0)
+
+    def test_missing_previous_inventory_uses_pkg_net_space_without_double_subtraction(self):
+        text = ('Installed packages to be UPGRADED:\n\tcurl: 8.9 -> 8.11.0 [FreeBSD]\n'
+                'Installed packages to be REMOVED:\n\tcowsay: 3.04_3\n'
+                'The operation will free 2 KiB.\n')
+        result = plan.from_text('upgrade', [], text, self.catalogue)
+        self.assertEqual(result.installed_bytes, -2048)
+        self.assertTrue(result.approximate)
+
+    def test_retry_reloads_catalogue_and_repository_configuration(self):
+        directory = self.write_repos(**{'current.conf': 'Extra: { url: "file:///test", signature_type: "none" }'})
+        environment = {'PKG_DBDIR': str(self.db), 'DAEMONARCHY_PKG_REPOS_DIRS': str(directory)}
+        text = 'New packages to be INSTALLED:\n\tlocal-tool: 1.0 [Extra]\n'
+        with mock.patch.dict(os.environ, environment), \
+                mock.patch.object(plan.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, text, '')):
+            from daemonarchy_pkg import viewmodel
+            session = viewmodel.Session('install', ['local-tool'], plan.current)
+            self.assertEqual(session.make_plan(), 'review')
+            first = session.plan.identity
+            session.allow('Extra')
+            with sqlite3.connect(self.db / 'repos/Extra/db') as db:
+                db.execute('UPDATE packages SET pkgsize=2000, flatsize=3000')
+            key = self.dir / 'retry-key.pub'
+            key.write_text(KEY)
+            (directory / 'current.conf').write_text(
+                f'Extra: {{ url: "file:///test", signature_type: "pubkey", pubkey: "{key}" }}')
+            session.retry()
+            self.assertNotEqual(session.plan.identity, first)
+            self.assertEqual((session.plan.download_bytes, session.plan.installed_bytes), (2000, 3000))
+            self.assertFalse(session.allowed)
+            self.assertFalse(session.plan.untrusted)
 
     def test_without_a_catalogue_the_sizes_are_pkgs_rounded_text_and_say_so(self):
         result = plan.from_text("install", ["cowsay"], INSTALL)

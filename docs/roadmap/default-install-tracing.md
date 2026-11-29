@@ -910,3 +910,109 @@ only 9,839 permitted boot-trace bytes change on the boot image, and both FATs
 pass native and Linux read-only checks. Six regression groups pass natively.
 These are read-only admission probes, not a completed installation. Final
 CURRENT media, real installation and physical hardware acceptance remain open.
+
+### USB-backed installer root and declared ISO bounds, 2026-11-29
+
+The [R4 engineering-image record](../../verification/arm-engineering-images-development-20261129.json)
+qualifies installation and desktop checks in an ARM VM. Its separate USB boot
+records loader-ready/pre-exit checkpoints, but automatic userspace capture
+refuses the mounted whole-disk ISO as busy. The existing service log reports
+that refusal with capture enabled and a fresh firmware RNG nonce. Actual GEOM
+shows the ISO label holding exclusive access on the physical disk. The current
+writer does not bypass it.
+
+The [declared-bounds checkpoint](../../verification/iso-root-trace-bounds-development-20261129.json)
+checks a prerequisite for separating root and trace access. The actual ISO
+declares 2,693,859,328 bytes; trace storage starts at 2,694,840,320. Both GPT
+copies validate, and Linux/macOS read-only replay agrees on the 980,992-byte
+gap. The parser checks both byte-order copies, a single volume and primary
+descriptor, optional El Torito descriptor, bounded terminator, root directory
+and path-table extents. Unknown descriptor profiles are refused.
+
+Future image assembly now applies that guard before native commands and checks
+the same observation on its output. A declared volume beyond the source image
+is also refused, even when alignment padding would separate it from trace
+storage. Sixty-three controller controls pass. The original busy-device,
+session-binding, GPT-selection and writer safety functions are source-identical.
+The existing R4 bytes have not been changed or rerolled.
+
+This proves declared bounds only. Filesystem allocations, actual mount
+selection and native device access still need qualification. A candidate
+layout should put the read-only installer root and writable trace storage in
+distinct GPT partitions, retaining the pinned firmware and 3 GiB profile.
+Before enabling a writer, require actual FreeBSD positive and refusal controls:
+unchanged root and unrelated partitions, bounded current-session writes with
+durable readback, root/trace identity revalidation, busy/duplicate/alias refusal,
+and automatically retained init and installer records across boot. A parser
+result or descriptor gap cannot substitute for those checks. The native filesystem fixture below qualifies this preflight within its scope;
+the current ARM full-image producer remains pending.
+
+
+### Native bounds fixture and separate-root descriptor control
+
+The [bounds record](../../verification/iso-root-trace-bounds-development-20261129.json)
+now includes real FreeBSD/amd64 makefs/mkimg assembly with API 1600026, as an
+unprivileged user, and all 63 original/discovered controller controls. The
+result contains 233 map entries, 32 normal slots and 64 userspace log files.
+Independent Linux readback checks both GPT copies, FAT/map consistency, full
+input/output hashes and every retained payload byte. Its EFI placeholder is
+not executable: this fixture makes no boot or ARM-execution claim.
+
+Two malformed native inputs refuse byte-order disagreement and trace overlap
+before native commands. A third added probe initially mistakes file padding
+for declared ISO data; truncation alone does not create its intended overclaim.
+That failed probe remains retained. A separate corrected control sets a declared
+volume 512 bytes beyond the input while still inside alignment padding. It
+refuses before commands or outputs, preserves its input and finishes within
+the original deadline; neither the passed producer nor the 63 tests is replayed.
+
+The [partitioned-root probe](../../verification/partitioned-root-trace-admission-development-20261129.json)
+then preserves the existing engineering filesystem and pinned firmware in a
+three-partition GPT layout. A whole-disk ISO alias control shows why changing
+only the writable device path is insufficient: its open removes canonical
+PART providers, and the unchanged selector refuses that topology.
+
+The first separate-root image still exposes a nested El Torito child and fails
+loader root discovery. A second variant changes only that obsolete 2 KiB boot
+descriptor to a standard terminator. It boots the exact 9720a99c kernel, all
+four CPUs and the installer menu from USB at 3 GiB. Linux and macOS independently
+assemble identical bytes. The root uses partition 2, trace uses partition 3,
+and the outer ESP retains every pinned firmware and EFI-loader byte.
+
+An initial collection misses its close observation and times out at shutdown
+while another actor holds the QMP connection. Preserve that failed control.
+The final collector releases the monitor between commands and observes actual
+menu, prompt and snapshot conditions within the unchanged hold/deadline. Its
+three snapshots retain identical canonical providers. The physical disk moves
+from r1w0e1 to r3w1e2 while both the read-only disk descriptor and trace writer
+are held, then returns to r1w0e1 after close. Root stays r1w0e1; trace moves from
+r0w0e0 through r1w1e0 back to r0w0e0. The guest synchronizes and powers off, and
+the immutable input image is unchanged.
+
+Only 809 bytes change on the returned FAT, all inside the current loader-ready
+and pre-exit banks; fresh firmware-RNG identity validates. Init and installer
+banks remain unrecorded. No trace payload write, default userspace-capture pass,
+new-image installation/desktop pass, physical acceptance or release admission
+follows. Implement and qualify the root-partition admission context, bounded
+payload writes and default hooks before treating this as a tracing repair.
+
+
+## Separate root-partition admission, 2026-11-29
+
+The [source development record](../../verification/partitioned-root-admission-source-development-20261129.json)
+adds a separate admission path for the measured GPT root/trace sibling layout.
+It retains the original idle-disk policy for other layouts. A matching actual
+read-only CD9660 root mount, stable canonical branch and descriptor identities,
+exact native access counts, both raw GPT copies and the partition-bounded ISO
+profile are required. Unowned activity, a changed mount/session/device, shifted
+aliases or root metadata changes cause refusal. Whole-disk ISO alias writes
+remain refused.
+
+All 82 controls pass on Linux and native FreeBSD/amd64, with no skipped methods;
+12 new methods exercise root admission and mocked native descriptor lifecycle.
+Both hosts also replay all three actual ARM snapshots against retained image
+metadata. The native run uses an unprivileged account and regular files only.
+It performs no native device access or trace payload writes. Producer integration,
+a fresh image containing these helpers, actual bounded writes and default
+init/installer capture, exact-image installation/desktop and physical acceptance
+remain required. The delivered R4 image and published release are unchanged.
