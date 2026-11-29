@@ -8,9 +8,10 @@ files on its ESP, the preserved EFI loader, four core hashes and the complete
 1,166-package inventory. Independent automatic-trace readback verifies all 1,190
 contiguous events, terminal status 0, complete logs and no changes outside the
 reserved slots. The native test took 20 minutes under its original deadlines.
-R10 is now being written to the confirmed 8GB stick without backup as directed;
-physical-device readback is still pending. Physical Pi4 boot/Ethernet/native SD
-acceptance remains separate.
+R10 is now written to the confirmed 8GB stick without backup as directed. The
+write and flush pass, followed by full 2,882,552,320-byte image-prefix readback
+after invalidating the host block cache; SHA256 matches the native-built image.
+Physical Pi4 boot/Ethernet/native SD acceptance remains separate.
 
 The [earlier R7 record](../../verification/pi4-r7-native-image-development-20261129.json)
 retains its fresh installation, graphical test and verified USB delivery. Both

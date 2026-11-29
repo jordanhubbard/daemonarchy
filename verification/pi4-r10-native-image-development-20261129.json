@@ -297,8 +297,28 @@
     "release": false
   },
   "all17_original_release_goals_remain_open": true,
-  "physical_USB_written": false,
-  "physical_USB_write_verified": false,
-  "physical_USB_write_status": "R10-write-in-progress-full-prefix-readback-pending",
-  "physical_USB_backup_operator_waived": true
+  "physical_USB_written": true,
+  "physical_USB_write_verified": true,
+  "physical_USB_write_status": "engineering-image-written-fsynced-and-full-prefix-readback-verified",
+  "physical_USB_backup_operator_waived": true,
+  "physical_USB_target_identified": true,
+  "physical_USB_delivery": {
+    "target_capacity_bytes": 8019509248,
+    "image_bytes_written": 2882552320,
+    "full_image_prefix_readback_bytes": 2882552320,
+    "full_image_prefix_SHA256": "ed4ac06c922ddcb66ac0ca4f6122b82876d6c79b8ead4c2aa88ff54a4b80c37e",
+    "fsync_completed": true,
+    "kernel_block_cache_invalidated_before_readback": true,
+    "exclusive_whole_device_descriptor": true,
+    "operator_explicitly_waived_backup": true,
+    "backup_created": false,
+    "stale_physical_end_GPT_region_zeroed_bytes": 17408,
+    "image_GPT_retained_at_original_image_boundary": true,
+    "host_only_read_only_until_unplug": true,
+    "started_UTC": "2026-11-29T20:32:02.088038+00:00",
+    "finished_UTC": "2026-11-29T20:42:37.916168+00:00",
+    "physical_Pi4_boot_or_peripherals_qualified": false,
+    "canonical_receipt": false,
+    "release_complete": false
+  }
 }
