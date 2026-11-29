@@ -118,6 +118,13 @@
       "exact_value_independently_reproduced_by_original_pkg2_9_0_explicit_private_no_action_solver": true,
       "no_action_control_keeps_all33_providers_and_also_materializes_retained_target_own_digest": true,
       "failed_wrapper_fixture_and_reports_unchanged": true
+    },
+    "local_archive_replacement_boundary": {
+      "command_family": "pkg add without a CLI force option except the explicitly forced reinstall",
+      "original_hook_and_recorded_payload_API_SQL_controls_remain_valid": true,
+      "repository_solver_upgrade_not_exercised_by_these_transactions": true,
+      "all_old_version_only_paths_removed_not_established": true,
+      "later_Automake_control_shows_local_add_can_leave_old_version_only_payloads": true
     }
   },
   "retained_inspection_effect": {

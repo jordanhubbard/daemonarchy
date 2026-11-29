@@ -330,9 +330,13 @@ All 8,031 sealed ARM Python payloads, stage bodies, original checksums,
 packing-list modes and effective root/wheel ownership verify. All 75 native
 extensions, grammar conversions, weekly logging, 164 owned extension/stable-ABI
 assertions and 36 embedding assertions pass. Eight original private package
-transactions exercise upgrade, reinstall, official rollback, two deletions and
-two fresh installs with real hooks and solver checks. The wrapper stops after
-the first deletion because pkg fills a previously empty meta-package digest
+transactions exercise local-archive replacement, reinstall, official rollback,
+two deletions and two fresh installs with real hooks and dependency checks.
+These use `pkg add` without a CLI force option except the explicit reinstall;
+they do not establish upgrades through the repository solver or removal of
+every path belonging only to the old version. A later Automake control retains
+120 such old paths after local `add`, so that acceptance boundary remains
+explicit. The wrapper stops after the first deletion because pkg fills a previously empty meta-package digest
 cache. An independent, explicit-private no-action solver reproduces the exact
 value. Only the remaining three transactions run in a fresh disjoint child;
 the first five and the upstream suite are not replayed. All 31 other provider
