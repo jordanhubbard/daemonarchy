@@ -46,8 +46,18 @@ real signed GUI install, guest-DNS failure and Retry, native checksum checks and
 correct inventory. A native helper CLI removal restores the exact package
 inventory; GUI removal remains unqualified. All 87 toolkit-free and 11 native
 GTK cases pass after fixing unchanged background refresh and stage labels,
-with the preceding GTK failure retained. These patches are not in the R6 image
-or sealed frontend package; a new native port/package build remains required.
+with the preceding GTK failure retained. These patches are not in the R6 image. The subsequent
+[native 0.1.0_2 package record](../../verification/frontend-0.1.0_2-native-package-development-20261129.json)
+passes all 18 original port phases and all 87 pristine-source fixtures. A separate
+fresh installed-target COW passes all 9 sealed-consumer phases, including native
+pkg remove/add/checksums, the unchanged installed-desktop script, ordinary-user
+inventory and authorization selection, exact module bytes and version diff.
+[Ports PR #137](https://github.com/jordanhubbard/daemonarchy-ports/pull/137) is merged;
+its resulting tree equals the qualified input branch and preserves owned history.
+The 49,004-byte package SHA256 is recorded; every other 1,165 package version
+stays unchanged. Both workers finish before their original deadlines, shut down
+cleanly and preserve every backing parent. New image, real sealed-package GUI
+operations, signed 1.6feed and full release acceptance remain open.
 
 The [R5 image and default-init record](../../verification/pi4-r5-native-image-default-init-development-20261129.json)
 supersedes the earlier Pi 4 delivery below. The full native ARM producer now
