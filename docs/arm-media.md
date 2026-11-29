@@ -108,3 +108,18 @@ unchanged pinned Pi firmware and independent raw/gzip custody. A native ARM USB
 boot reached the installer welcome and automatically persisted a complete
 kernel-console frame through clean shutdown. Installer events, full R5
 installation/desktop, interrupted writes and physical Pi acceptance remain open.
+
+For a partitioned USB image, select the USB transport explicitly when running
+the installation harness:
+
+```sh
+ARCH=aarch64 INSTALL_MEDIA=usb WORK=/path/to/fresh/qa \
+  ./test-qemu.sh /path/to/installer.img
+```
+
+This creates `installer-usb.qcow2` over the regular input image and attaches it
+through USB storage. The delivered input stays unchanged while normal trace
+writes go to the test child. The blank installation target and CIDATA remain
+separate drives. Installation and installed-system assertions and timeouts are
+the same as optical mode, which remains the default. VM results do not qualify
+physical Pi firmware, Ethernet or native SD.
