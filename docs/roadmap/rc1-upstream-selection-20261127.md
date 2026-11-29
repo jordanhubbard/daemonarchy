@@ -475,6 +475,29 @@ three original recipe/distinfo files and two development records. All other
 not advance release pins, publish packages or admit canonical receipts; the
 ongoing selected LLVM19 source build still uses its original frozen inputs.
 
+The subsequent [matched-current AMD64 Pathspec qualification](../../verification/native-amd64-pathspec-development-20261129.json)
+passes all ten original targets, full source tests and full tests against a
+freshly installed exact sealed package. Each full run reports 200 methods and
+148 subtests passed, retaining 294 original optional-backend subtest skips.
+JUnit retains 200 parent methods and 294 nested skip records; it does not report
+the passed subtests individually. All 105 target payloads, 1,625 official
+bootstrap payloads, inherited registry rows and normal/source guards pass.
+The unchanged old library disagrees with real Git on the excluded-ancestor
+counterexample; the default installed package agrees on all five cases.
+Both hosts independently reopen all 2,524 evidence members and four symlinks.
+The first stale-snapshot refusal and added readback oracle corrections remain
+retained without native test or transaction replay. The separate AMD64 worker
+shuts down gracefully before its fixed deadline; all four original parent
+images remain exact and its own host lease is released.
+
+Ports PR #103 lands the exact tested head as `6d9196f7` on owned `daemonarchy`.
+The complete resulting tree preserves both histories and the prior ATF/zstd
+integration, adding only the five reviewed Pathspec paths. Its existing
+historical authority-marker edit grants no new operator attestation. Earlier
+ARM observations remain bound to their original world and artifact; matched
+current ARM, optional backend execution, canonical receipts and final release
+acceptance remain open. No release selection or public package changes.
+
 A later pkg consumer check identifies a missing base mtree file in its fresh
 root and an SDK preservation failure caused by the inspector itself: read-only
 SQLite opens create or touch WAL coordination files. Native reproduction on a

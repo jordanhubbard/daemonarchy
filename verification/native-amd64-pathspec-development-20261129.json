@@ -1,0 +1,255 @@
+{
+  "schema": "daemonarchy/native-Pathspec-development@1",
+  "observed_utc": "2026-11-29T04:41:51.278319+00:00",
+  "scope": "First matched-current AMD64 original Pathspec constructor, independently sealed installed full tests and real Git consumers, with actual ports integration landing. Earlier ARM evidence remains scoped to its original older world/artifact; no canonical or release admission.",
+  "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "frozen_ports_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "candidate_ports_revision": "89d7c3ec2c1dbb60383697904bd00aa8baabb77d",
+  "candidate_full_tree": "16c3c8aea22c7c4b668213db848ef6ffcceb248d",
+  "native_architecture": "amd64",
+  "native_kernel_userland_header_API": 1600032,
+  "worker_profile": {
+    "vCPU": 8,
+    "RAM_GiB": 16,
+    "build_jobs": 2,
+    "per_original_target_seconds": 120,
+    "absolute_worker_seconds": 3600,
+    "original_absolute_deadline_UTC": "2026-11-29T04:57:27.516513+00:00",
+    "actual_graceful_shutdown_finished_UTC": "2026-11-29T04:40:22.561292+00:00",
+    "QEMU_exit": 0,
+    "all_four_original_parent_image_bytes_and_node_identities_unchanged": true,
+    "own_fenced_host_lease_released_after_process_terminal": true
+  },
+  "original_targets": {
+    "check-vulnerable": 0,
+    "checksum": 0,
+    "extract": 0,
+    "patch": 0,
+    "configure": 0,
+    "build": 0,
+    "test": 0,
+    "stage": 0,
+    "check-plist": 0,
+    "package": 0
+  },
+  "upstream_patch": {
+    "commit": "f404ca47871a9f2f854bbadc5cb3d77155f64db3",
+    "bytes": 11009,
+    "sha256": "ed65a56d61c25ebdccff5d182f34265337dc7d48445d4c892a6c15cbb271c4d4"
+  },
+  "source_and_independent_installed_original_tests_each": {
+    "passed_original_methods": 200,
+    "passed_subtests": 148,
+    "original_optional_RE2_Hyperscan_subtest_skips": 294,
+    "failures": 0,
+    "errors": 0,
+    "unique_JUnit_parent_methods": 200,
+    "nested_JUnit_skip_records": 294,
+    "parents_containing_nested_skips": 49,
+    "passed_subtests_have_raw_runner_summary_not_individual_JUnit_records": true,
+    "all_original_postpatch_test_source_bodies_and_method_IDs_preserved": true,
+    "original_TEST_ARGS_and_DESTDIR_filter_preserved_only_JUnit_observer_appended": true
+  },
+  "sealed_product": {
+    "name": "py312-pathspec-1.1.1_1.pkg",
+    "bytes": 76514,
+    "sha256": "67575d0d83c2ea29c1424d8f82bcacf1d33c4c8a6ddb942bab841122c1fe11aa",
+    "ABI": "FreeBSD:16:*",
+    "payloads": 105,
+    "all_archive_inner_checksums_stage_installed_bodies_types_modes_verified": true,
+    "archive_numeric_owner": [
+      65534,
+      65534
+    ],
+    "archive_named_owner": [
+      "root",
+      "wheel"
+    ],
+    "actual_installed_owner": [
+      0,
+      0
+    ],
+    "real_unforced_local_solver_and_original_hooks": true,
+    "full_private_pkg_dependency_and_checksum_check_all45_packages": true,
+    "installed_full_suite_uses_separate_original_test_only_view_production_sources_excluded": true,
+    "all_pathspec_imports_from_default_installed_prefix": true
+  },
+  "bootstrap": {
+    "official_binary_packages": 9,
+    "all_typed_installed_payloads_verified": 1625,
+    "source_provenance_not_inferred_from_binary_acceptance": true,
+    "existing_provider_rows": 35,
+    "after_bootstrap_provider_rows": 44,
+    "only_old_provider_changes": {
+      "field": "manifestdigest",
+      "from": null,
+      "providers": [
+        "pkg",
+        "python312",
+        "zstd",
+        "lua53",
+        "llvm19",
+        "atf",
+        "python3"
+      ],
+      "independently_derived_by_original_noaction_solver_on_owned_private_DB_copy": true
+    },
+    "all44_full_rows_preserved_by_target_install": true,
+    "all45_full_rows_preserved_by_runtime": true
+  },
+  "independent_real_Git_consumer": {
+    "Git_version": "2.56.1",
+    "cases": 5,
+    "patterns": [
+      "*.py",
+      "!keep.py",
+      "build/"
+    ],
+    "unchanged_old_library_mismatches": [
+      "build/keep.py"
+    ],
+    "exact_default_installed_library_mismatches": [],
+    "no_source_suite_or_transaction_replayed": true
+  },
+  "guards": {
+    "normal_prefix_registry_extended_base_accounts_loader_mounts_unchanged": true,
+    "source_SDKs_original_producer_frozen_ports_unchanged": true,
+    "all_private_mounts_cleaned": true,
+    "SQL_connections_only_new_owned_copies": true
+  },
+  "retained_failures_and_corrections": [
+    "First metadata preparation refused the already documented old34 SQLite sidecar mismatch before port commands or normal before-guard. No database repair or restoration; a separate preparation used the exact existing qualified35 snapshot.",
+    "First added readback oracle incorrectly disallowed original nested optional-backend skips under passed parent methods. Corrected to require all294 nested reasons and raw full-suite summaries.",
+    "Second added readback oracle assumed all bootstrap payloads regular; four actual symlinks retain typed checksums and link targets.",
+    "Third added readback oracle compared the patched regression test with pristine upstream tar. The upstream fix intentionally changes test_06_gitignore.py; all other original tests are pristine and the entire installed test view matches the producer postpatch source. No native suite or successful transaction was replayed."
+  ],
+  "independent_custody": {
+    "started": "2026-11-29T04:34:23.439459+00:00",
+    "scope": "Exact current amd64 Pathspec source/sealed/Git results,105 stage/installed payloads,1625 actual new bootstrap payloads and9 archives, original upstream inputs/source/test views, frozen source-layer/guard/helper inputs and owned SQL copies. Preserve first stale34 snapshot failure and documented sidecar delta. No tests or successful transactions replayed; no canonical/release admission",
+    "canonical_admitted": false,
+    "release_admitted": false,
+    "status": "native-source-stable-archive-ready-independent-readback-required",
+    "files": 2524,
+    "symlinks": 4,
+    "payload_bytes": 130402573,
+    "archive_bytes": 134195200,
+    "archive_sha256": "6a7fcc420168dbc1b018036e698ed001e4f9e7ea88a6f89a3d3ccbc2db1da1f6",
+    "inventory_sha256": "87088f4d273f8ea5b20c82e9192a2a4e3c89c0789e40d7682fafb32223b4bc0b",
+    "original_source_and_installed_methods": 200,
+    "original_source_and_installed_passed_subtests": 148,
+    "original_source_and_installed_optional_subtest_skips": 294,
+    "new_bootstrap_payloads": 1625,
+    "exact_target_payloads": 105,
+    "finished": "2026-11-29T04:34:24.474846+00:00"
+  },
+  "independent_readbacks": [
+    {
+      "status": "pass-independent-current-amd64-Pathspec-all2524-members-105-target-1625-bootstrap-full200-methods148-subtests-and-real-Git",
+      "observed_utc": "2026-11-29T04:39:15.159758+00:00",
+      "OS": "Linux",
+      "architecture": "aarch64",
+      "archive_sha256": "6a7fcc420168dbc1b018036e698ed001e4f9e7ea88a6f89a3d3ccbc2db1da1f6",
+      "files": 2524,
+      "symlinks": 4,
+      "source_and_installed_original_methods_each": 200,
+      "passed_subtests_each": 148,
+      "retained_original_optional_backend_subtest_skips_each": 294,
+      "JUnit_contains_parent_methods_only": true,
+      "all105_exact_archive_stage_installed_payloads_verified": true,
+      "all1625_new_bootstrap_archive_installed_payloads_verified": true,
+      "all35_original_full_rows_only_seven_independently_predicted_manifest_cache_fills": true,
+      "all44_previous_full_rows_preserved_by_target_install": true,
+      "all45_rows_unchanged_by_runtime": true,
+      "all_SQL_connections_only_new_owned_copies": true,
+      "real_Git_five_cases_and_old_negative_control_verified": true,
+      "canonical_admitted": false,
+      "release_admitted": false
+    },
+    {
+      "status": "pass-independent-current-amd64-Pathspec-all2524-members-105-target-1625-bootstrap-full200-methods148-subtests-and-real-Git",
+      "observed_utc": "2026-11-29T04:39:32.606112+00:00",
+      "OS": "Darwin",
+      "architecture": "arm64",
+      "archive_sha256": "6a7fcc420168dbc1b018036e698ed001e4f9e7ea88a6f89a3d3ccbc2db1da1f6",
+      "files": 2524,
+      "symlinks": 4,
+      "source_and_installed_original_methods_each": 200,
+      "passed_subtests_each": 148,
+      "retained_original_optional_backend_subtest_skips_each": 294,
+      "JUnit_contains_parent_methods_only": true,
+      "all105_exact_archive_stage_installed_payloads_verified": true,
+      "all1625_new_bootstrap_archive_installed_payloads_verified": true,
+      "all35_original_full_rows_only_seven_independently_predicted_manifest_cache_fills": true,
+      "all44_previous_full_rows_preserved_by_target_install": true,
+      "all45_rows_unchanged_by_runtime": true,
+      "all_SQL_connections_only_new_owned_copies": true,
+      "real_Git_five_cases_and_old_negative_control_verified": true,
+      "canonical_admitted": false,
+      "release_admitted": false
+    }
+  ],
+  "ports_integration": {
+    "schema": "daemonarchy/ports-native-fix-integration-development@1",
+    "observed_utc": "2026-11-29T04:41:07.033349+00:00",
+    "PR": {
+      "baseRefName": "daemonarchy",
+      "headRefOid": "89d7c3ec2c1dbb60383697904bd00aa8baabb77d",
+      "mergeCommit": {
+        "oid": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60"
+      },
+      "mergedAt": "2026-11-29T04:40:36Z",
+      "state": "MERGED"
+    },
+    "live_remote_and_local_tracking_head": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
+    "previous_integration_head": "a3f5479c9679a4173c5610f53ef0e5f12f482f67",
+    "full_result_tree": "64c0113f28312d901f094841d75b60b7fd2dc8a3",
+    "result_entries": 184538,
+    "previous_entries": 184537,
+    "only_five_Pathspec_paths_changed": {
+      "devel/py-pathspec/Makefile": {
+        "mode": "100644",
+        "kind": "blob",
+        "Git_object": "af3443949340d36b0225619f4dfab65d2ebc8c96"
+      },
+      "devel/py-pathspec/distinfo": {
+        "mode": "100644",
+        "kind": "blob",
+        "Git_object": "17012822e76bd1122a79e2bca02d3d8aecc4a907"
+      },
+      "docs/README.md": {
+        "mode": "100644",
+        "kind": "blob",
+        "Git_object": "b3c0955e26d8829b0173d580caba30090f4880f7"
+      },
+      "docs/architecture/design-traceability.md": {
+        "mode": "100644",
+        "kind": "blob",
+        "Git_object": "a17962f532f13131fade891b2e92e90d342c3121"
+      },
+      "docs/verification/pathspec-ancestor-exclusion-20261124.json": {
+        "mode": "100644",
+        "kind": "blob",
+        "Git_object": "577f2fb49b9ac25c7a90bab0960cfad18165f014"
+      }
+    },
+    "exact_full_result_is_previous_ATF_zstd_tree_plus_reviewed_Pathspec_delta": true,
+    "both_existing_histories_preserved": true,
+    "all_candidate_source_layer_files_match_native_inputs": true,
+    "existing_authority_marker_is_preserved_historical_content_not_new_operator_attestation": true,
+    "host_local_branch_and_work_in_progress_preserved": true,
+    "release_pins_unchanged": true,
+    "canonical_admitted": false,
+    "release_admitted": false
+  },
+  "normal_install_started": false,
+  "release_pins_changed": false,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "remaining_acceptance": [
+    "Optional RE2/Hyperscan execution",
+    "Matched-current ARM full source/sealed Pathspec qualification",
+    "Canonical per-unit ownership provenance SDK TCB lifecycle human review and native receipts",
+    "Selected LLVM19 source revision6 build test package closure",
+    "Final media desktop install update rollback physical Ethernet and native SD all17 release goals freeze signing publication"
+  ]
+}
