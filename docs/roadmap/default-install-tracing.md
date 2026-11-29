@@ -944,5 +944,54 @@ Before enabling a writer, require actual FreeBSD positive and refusal controls:
 unchanged root and unrelated partitions, bounded current-session writes with
 durable readback, root/trace identity revalidation, busy/duplicate/alias refusal,
 and automatically retained init and installer records across boot. A parser
-result or descriptor gap cannot substitute for those checks. Native assembly
-with this additional preflight is also pending.
+result or descriptor gap cannot substitute for those checks. The native filesystem fixture below qualifies this preflight within its scope;
+the current ARM full-image producer remains pending.
+
+
+### Native bounds fixture and separate-root descriptor control
+
+The [bounds record](../../verification/iso-root-trace-bounds-development-20261129.json)
+now includes real FreeBSD/amd64 makefs/mkimg assembly with API 1600026, as an
+unprivileged user, and all 63 original/discovered controller controls. The
+result contains 233 map entries, 32 normal slots and 64 userspace log files.
+Independent Linux readback checks both GPT copies, FAT/map consistency, full
+input/output hashes and every retained payload byte. Its EFI placeholder is
+not executable: this fixture makes no boot or ARM-execution claim.
+
+Two malformed native inputs refuse byte-order disagreement and trace overlap
+before native commands. A third added probe initially mistakes file padding
+for declared ISO data; truncation alone does not create its intended overclaim.
+That failed probe remains retained. A separate corrected control sets a declared
+volume 512 bytes beyond the input while still inside alignment padding. It
+refuses before commands or outputs, preserves its input and finishes within
+the original deadline; neither the passed producer nor the 63 tests is replayed.
+
+The [partitioned-root probe](../../verification/partitioned-root-trace-admission-development-20261129.json)
+then preserves the existing engineering filesystem and pinned firmware in a
+three-partition GPT layout. A whole-disk ISO alias control shows why changing
+only the writable device path is insufficient: its open removes canonical
+PART providers, and the unchanged selector refuses that topology.
+
+The first separate-root image still exposes a nested El Torito child and fails
+loader root discovery. A second variant changes only that obsolete 2 KiB boot
+descriptor to a standard terminator. It boots the exact 9720a99c kernel, all
+four CPUs and the installer menu from USB at 3 GiB. Linux and macOS independently
+assemble identical bytes. The root uses partition 2, trace uses partition 3,
+and the outer ESP retains every pinned firmware and EFI-loader byte.
+
+An initial collection misses its close observation and times out at shutdown
+while another actor holds the QMP connection. Preserve that failed control.
+The final collector releases the monitor between commands and observes actual
+menu, prompt and snapshot conditions within the unchanged hold/deadline. Its
+three snapshots retain identical canonical providers. The physical disk moves
+from r1w0e1 to r3w1e2 while both the read-only disk descriptor and trace writer
+are held, then returns to r1w0e1 after close. Root stays r1w0e1; trace moves from
+r0w0e0 through r1w1e0 back to r0w0e0. The guest synchronizes and powers off, and
+the immutable input image is unchanged.
+
+Only 809 bytes change on the returned FAT, all inside the current loader-ready
+and pre-exit banks; fresh firmware-RNG identity validates. Init and installer
+banks remain unrecorded. No trace payload write, default userspace-capture pass,
+new-image installation/desktop pass, physical acceptance or release admission
+follows. Implement and qualify the root-partition admission context, bounded
+payload writes and default hooks before treating this as a tracing repair.

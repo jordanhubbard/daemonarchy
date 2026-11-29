@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/iso-root-trace-bounds-development@1",
-  "observed_UTC": "2026-11-29T08:28:29.391801+00:00",
+  "observed_UTC": "2026-11-29T09:05:24.683405+00:00",
   "scope": "Stricter future image-assembly preflight and read-only artifact replay; no native writer admission or delivered-image change",
   "base_product_commit": "5ca0ce361e5b5ce299f2242bb9c1c2b9f512dde9",
   "policy_sha256": "301a1e8ea412bcb75d4145582817e3a5d2353a644e92816020e9e5081dfa6499",
@@ -51,10 +51,48 @@
   ],
   "original_media_integrity_test_methods_source_identical": true,
   "producer_behavior": "Before native commands, refuse ISO byte-order mismatch, unsupported descriptor/volume profiles, metadata outside declared bounds, declared ISO extending into trace storage, and declarations exceeding the source image. Revalidate unchanged descriptor/bounds observation on the output.",
-  "native_producer_rerun": false,
   "native_write_qualification": false,
   "delivered_R4_changed": false,
   "physical_USB_written": false,
-  "remaining": "Design disjoint root/trace provider access; qualify actual FreeBSD device ownership and bounded writes with positive and busy/alias/refusal controls before enabling any mounted-root writer. Preserve all17 release goals and physical gates.",
-  "producer_entrypoint_sha256": "ca90324fde925f0646fc86e1a9a0ab4c266b0f7dc8aa6c716a560d538e4235b2"
+  "remaining": "Current ARM full-image producer qualification and root/trace native writer safety still pending. Separate root layout now boots and preserves canonical providers around descriptor opens; payload writes and default capture remain unqualified. All17 release goals and physical gates remain open.",
+  "producer_entrypoint_sha256": "ca90324fde925f0646fc86e1a9a0ab4c266b0f7dc8aa6c716a560d538e4235b2",
+  "native_current_ARM_image_producer_rerun": false,
+  "native_FreeBSD_filesystem_fixture": {
+    "OS": "FreeBSD16.0-CURRENT",
+    "architecture": "amd64",
+    "kernel_API": 1600026,
+    "uid": 1001,
+    "scope": "Real makefs/mkimg and exact assembler on a small filesystem fixture with non-executable EFI placeholder; no ARM execution or boot",
+    "actual_discovered_controller_methods_passed": 63,
+    "positive_assembler_exit": 0,
+    "input": {
+      "bytes": 8751104,
+      "sha256": "cd18693e86b250e06bb73da75480a0f4735d38549d023df61d299123edbd3dae"
+    },
+    "output": {
+      "bytes": 277889536,
+      "sha256": "4d421e3916c0fde494e023d4132e37605e342fe78dbd7274a30aea2b8f034eb0"
+    },
+    "mapped_files": 233,
+    "normal_boot_slots": 32,
+    "userspace_log_files": 64,
+    "source_payload_bytes_and_input_preserved": true,
+    "independent_Linux_input_output_SHA_GPT_FAT_map_and_all_payload_bytes": "pass",
+    "negative_controls": [
+      "byte-order copies disagree before native commands",
+      "declared volume overlaps trace storage before native commands",
+      "declared volume exceeds input by512bytes within alignment padding before native commands"
+    ],
+    "initial_added_negative_probe_overall_status": "failed-preserve-native-fixture",
+    "retained_initial_probe_failure": "A truncation-only overclaim oracle was invalid on real makefs output because its declared ISO ends before image-file padding. Actual positive assembly and63tests already passed; preserve that failed extra probe.",
+    "corrected_negative_probe": {
+      "status": "native-corrected-overclaim-control-pass",
+      "declared_volume_bytes": 8751104,
+      "input_bytes": 8750592,
+      "native_commands_called": false,
+      "inputs_unchanged": true,
+      "same_original300second_deadline": true,
+      "original_tests_or_positive_producer_replayed": false
+    }
+  }
 }

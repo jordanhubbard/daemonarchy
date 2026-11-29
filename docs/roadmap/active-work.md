@@ -59,8 +59,26 @@ independent Linux/macOS read-only replay agrees. Sixty-three controller controls
 pass, including malformed byte-order and overclaim refusals before native
 commands. Existing busy-device and writable-session safety functions remain
 source-identical. Declared bounds alone do not qualify filesystem allocations,
-mounted-root ownership or writes. Native assembly with the added guard and the
-actual mounted-root write path remain unqualified; the delivered R4 is unchanged.
+mounted-root ownership or writes. A real native FreeBSD/amd64 filesystem fixture now passes the assembler and
+all 63 controls, with independent Linux GPT/FAT/map/payload readback. Its older
+1600026 kernel and non-executable EFI placeholder do not qualify ARM execution
+or the current full-image producer. An added overclaim probe initially used an
+invalid truncation-only oracle; its failure is retained alongside a corrected
+control that runs within the original deadline without replaying passed targets.
+
+The [separate-root layout probe](../../verification/partitioned-root-trace-admission-development-20261129.json)
+keeps root and trace in distinct GPT partitions. Its first boot fails because
+of a nested El Torito descriptor. Replacing that obsolete descriptor with a
+terminator preserves every other image byte and allows default USB boot into
+the current kernel and installer. A native ARM three-snapshot control holds a
+physical-disk reader and trace-partition writer together, closes both, and
+observes unchanged canonical providers and a read-only root throughout. The
+guest powers off cleanly and its input image is unchanged. Independent FAT
+readback finds only 809 changed bytes, all in loader-ready/pre-exit banks; init
+and installer capture remain absent. The earlier missing-snapshot and monitor
+timeout controls are retained. No trace payload was manually written.
+The writer policy still needs a qualified root-partition context and actual
+bounded-write/default-capture controls; the delivered R4 remains unchanged.
 
 ## 1.3.1 release execution, 2026-10-24
 

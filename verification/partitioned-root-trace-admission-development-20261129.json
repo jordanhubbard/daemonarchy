@@ -1,0 +1,205 @@
+{
+  "schema": "daemonarchy/partitioned-root-trace-admission-development@1",
+  "observed_UTC": "2026-11-29T09:05:24.683405+00:00",
+  "scope": "Engineering layout and native descriptor-ownership controls only. Current writer checks remain unchanged; no default capture, new-image install/desktop, physical platform or release admission.",
+  "system_source_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "source_R4_image_SHA256": "32f0cbcb40e812e785cb0411b4406ba2637ce380eb242064b60a42a57c4b8386",
+  "native_GPT_authoring": {
+    "native_API": "1600026",
+    "native_arch": "amd64",
+    "uid": 1001,
+    "mkimg_exit": 0,
+    "image_bytes": 2981118464,
+    "ESP": {
+      "offset": 1048576,
+      "bytes": 16777216
+    },
+    "ISO_root": {
+      "offset": 17825792,
+      "bytes": 2693859328
+    },
+    "trace": {
+      "offset": 2712666112,
+      "bytes": 268435456
+    },
+    "prefix_SHA256": "579ac332921a3c42317ca8d188b41e49f6d7a4c88807d207b255c4ce0ce6ad96",
+    "suffix_SHA256": "c31bc55053872b6b24e39bd0ab854d292bb44a0d9c6c392b533212e08540096c",
+    "all_middle_bytes_zero": true
+  },
+  "first_layout_image": {
+    "bytes": 2981118464,
+    "sha256": "3232c0a78b334d39b717db57d07187a0898775cc31021ddb9c3854322e64b8f9",
+    "independent_Linux_Mac_assembly_SHA_match": true,
+    "R4_root_bytes_after_system_area_and_ESP_preserved": true,
+    "default_boot_pass": false,
+    "failure": "Retained nested El Torito descriptor exposes a CD child within the GPT root; EFI loader fails to find bootable root. Controlled QMP quit; no clean FreeBSD shutdown claimed."
+  },
+  "corrected_layout_image": {
+    "bytes": 2981118464,
+    "sha256": "7e222f97b29d118f46214faead18ff7c47b7bd88835b636ad601c98782bdf610",
+    "independent_Linux_Mac_assembly_SHA_match": true,
+    "only_change_from_first_layout": {
+      "absolute_offset": 17860608,
+      "bytes": 2048,
+      "previous_SHA256": "d067bde8575ea58fec38b3d2d93c5e4bc35c517e31851f148ade48dc3390b191",
+      "replacement_SHA256": "b2bc5412294f3980b59f3db09e5e5edbc85a6e4e6c1f6f4c2bf47f098f2ad0f6",
+      "change": "Replace obsolete ISO El Torito boot descriptor with standard volume-descriptor terminator; GPT ESP remains the sole EFI entry path."
+    },
+    "all_other_first_layout_bytes_identical": true,
+    "ISO_bounds": {
+      "schema": "daemonarchy/boot-medium-iso-bounds-observation@1",
+      "label": "DAEMONARCHYCURRENTAARCH64DEV2",
+      "logical_block_bytes": 2048,
+      "volume_bytes": 2693859328,
+      "trace_start_bytes": 2694840320,
+      "gap_bytes": 980992,
+      "descriptor_bytes": 4096,
+      "descriptors_sha256": "cae6669f81b7e3df75f9c591cb1ea5bb985eda68f3ea214e3537e58c10f901b6",
+      "root_directory_offset": 67276800,
+      "root_directory_bytes": 4096,
+      "read_only": true,
+      "writes_admitted": false,
+      "filesystem_allocation_validation_required": true,
+      "native_consumer_and_writer_admission_required": true
+    },
+    "ESP_SHA256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c",
+    "source_loader_SHA256": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+    "all_pinned_firmware_bytes_preserved": true,
+    "declared_image_and_archive_identity_retained_new_GPT_UUIDs": true,
+    "full_native_runtime_audit": false,
+    "new_image_installation_and_desktop_pass": false,
+    "physical_acceptance": false
+  },
+  "whole_disk_ISO_alias_control": {
+    "native_API": 1600032,
+    "profile": {
+      "vCPU": 4,
+      "RAM_GiB": 3,
+      "sole_storage": "disposable USB overlay"
+    },
+    "two_snapshots_observed": true,
+    "requested_preopen_snapshot_missing": true,
+    "alias_write_open": "physical disk r2w1e2; canonical direct PART providers disappear",
+    "after_close": "canonical direct PART providers return; physical disk r1w0e1",
+    "unchanged_policy_during_open": "one canonical direct GPT provider required",
+    "manual_trace_payload_writes": false,
+    "QEMU_exit": 0,
+    "immutable_R4_unchanged": true
+  },
+  "corrected_layout_initial_descriptor_probe": {
+    "default_kernel_root_entry": true,
+    "preopen_and_open_snapshots": 2,
+    "postclose_snapshot_missing": true,
+    "controller_shutdown_error": "QMP greeting timeout while the keyboard observer held a persistent monitor connection. Failed probe retained; no clean shutdown or complete-control pass claimed."
+  },
+  "corrected_layout_complete_descriptor_control": {
+    "native_API": 1600032,
+    "architecture": "aarch64",
+    "accelerator": "HVF",
+    "profile": {
+      "vCPU": 4,
+      "RAM_GiB": 3,
+      "network": false,
+      "target_disk": false
+    },
+    "actual_kernel": "FreeBSD16.0-CURRENT #1 9720a99c26cb",
+    "actual_started_CPUs": 4,
+    "installer_menu_actual1280x800_screenshot_reviewed": true,
+    "monitor_collection_repair": "Use one-command QMP connections and wait for actual menu/prompt/snapshot conditions; original180second hold and global budget unchanged",
+    "root_partition": 2,
+    "trace_partition": 3,
+    "root_mount": "CD9660 read-only on ISO label backed solely by GPT root partition",
+    "snapshots": [
+      {
+        "snapshot": 1,
+        "providers": {
+          "da0p3": "r0w0e0",
+          "da0p2": "r1w0e1",
+          "da0p1": "r0w0e0"
+        },
+        "physical_disk_mode": "r1w0e1"
+      },
+      {
+        "snapshot": 2,
+        "providers": {
+          "da0p3": "r1w1e0",
+          "da0p2": "r1w0e1",
+          "da0p1": "r0w0e0"
+        },
+        "physical_disk_mode": "r3w1e2"
+      },
+      {
+        "snapshot": 3,
+        "providers": {
+          "da0p3": "r0w0e0",
+          "da0p2": "r1w0e1",
+          "da0p1": "r0w0e0"
+        },
+        "physical_disk_mode": "r1w0e1"
+      }
+    ],
+    "canonical_provider_identities_unchanged": true,
+    "whole_disk_reader_and_trace_writer_held_together": true,
+    "all_descriptors_closed": true,
+    "manual_payload_writes": false,
+    "QEMU_exit": 0,
+    "shutdown": "actual guest poweroff after ACPI request, buffers synced",
+    "finished_UTC": "2026-11-29T09:02:08.223831+00:00",
+    "immutable_probe_image_unchanged": true,
+    "original_global_deadline_and_cumulative_budget_retained": true,
+    "all_owned_VM_processes_absent": true,
+    "independent_Linux_returned_FAT": {
+      "status": "independent-returned-FAT-checksum-v4-identity-and-only-loader-banks-changed-pass",
+      "FAT_SHA256": "2c6da074e4b290cec8b0e3445b21b76d8efcc7243c732c8ff816ff2a9dfcf211",
+      "changed_bytes": 809,
+      "first_changed": 1073152,
+      "last_changed": 1077661,
+      "all_changes_inside_current_loader_ready_preexit_banks": true,
+      "normal_slot_SHA256": "ee18012f56b065f629499922e738bcf42749f152379e743adbef89ceb91f5fef",
+      "firmware_RNG_identity_validated": true,
+      "init_status": "not-recorded",
+      "installer_status": "not-recorded",
+      "manual_payload_writes": false,
+      "default_userspace_capture_qualified": false
+    },
+    "admission": {
+      "minimum_start_memory_free_percent": 50,
+      "minimum_start_and_running_disk_GiB": 150,
+      "minimum_running_memory_free_percent": 15,
+      "production_worker_400GiB_profile_restarted": false,
+      "original_global_deadline_UTC": "2026-11-29T09:07:40.838253Z",
+      "original_QA_stop_UTC": "2026-11-29T09:05:40.838253Z",
+      "original_cumulative_growth_baseline_bytes": 504181157888,
+      "original_cumulative_growth_limit_GiB": 120
+    }
+  },
+  "independent_Linux_custody": {
+    "selected_native_files": 26,
+    "all_full_SHA_matches": true,
+    "native_raw_input_and_fixture_output_plus18guard_logs_results": "full matching SHA and independent GPT/FAT/map/payload readback"
+  },
+  "native_writer_payload_qualified": false,
+  "default_userspace_trace_capture_qualified": false,
+  "delivered_R4_changed": false,
+  "physical_USB_written": false,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "remaining": [
+    "Integrate the probed layout into the retained native image producer; private layout recipes and native metadata are retained but do not replace committed producer qualification",
+    "Implement and qualify strict read-only root-partition context while preserving all unowned-reader/writer/alias and session guards",
+    "Actual bounded trace payload writes, durable readback, interrupted-write/refusal controls",
+    "Fresh image with new helpers and default init/installer capture, full install/desktop/physical acceptance",
+    "All original17release goals including currentOmarchy package graph, canonical SDK/TCB/lifecycle, update/rollback, Ethernet/nativeSD, freeze/signing/publication"
+  ],
+  "controller_repository_base_commit": "6b84ed91",
+  "root_filesystem_product_assembler_commit": "aa94d2c35a8f90582b796f41800fa097b7d4ab5f",
+  "formal_product_builder_integration": false,
+  "sealed_private_recipe_SHA256": {
+    "build-partitioned-root-layout-probe-r1.py": "75f64a5552447118145759ba1c3283fc143d0be5ca540608b7fe15fe32149484",
+    "build-partitioned-root-layout-probe-r2.py": "9651efedf8ebc0dcc6f1e80427ce81e6cc5b6e313ad4199f119dcba33a507271",
+    "boot-Pi4-USB-GEOM-alias-open-diagnostic-r4.py": "11febd6110f78ee6384a8e09469990aa6152b70fc87eedaf73b7e9a1c652fb02",
+    "boot-Pi4-partitioned-root-GEOM-diagnostic-r1.py": "24cdbf111d06cb560ae4fe3e5d7d7e58cc65db68a26c4033d90937ec44832091",
+    "boot-Pi4-partitioned-root-GEOM-diagnostic-r2.py": "4b5fd7c2f3195b76f4c92594e954563ee1d7ca7172c34c8f4123520d6ef04339",
+    "boot-Pi4-partitioned-root-GEOM-diagnostic-r3.py": "0c66b649966d01878fced08cbe35faeb83e61519d31e74b98dca55fc111a5a2e"
+  }
+}
