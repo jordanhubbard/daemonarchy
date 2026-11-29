@@ -1,0 +1,325 @@
+{
+  "schema": "daemonarchy/omarchy-RC1-native-aarch64-development@1",
+  "date": "2026-11-29",
+  "release_target": "1.6.0",
+  "status": "scoped-native-port-workflow-and-sealed-package-consumer-pass",
+  "system_fixture_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "ports_snapshot": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
+  "review_main_base": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "review_commit": "6298f221be31407a9aed924c1f8c1599ab0bc680",
+  "review_PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/135",
+  "review_merge_commit": "e71abe04770e7ebf24b7debc0eb2c287bde891af",
+  "native_source_binding": {
+    "form": "complete pinned ports checkout plus exact three-file review patch",
+    "patch_SHA256": "83813be8c224f09bce754b23391548fe9c52a5cfbf343232d3d0eeaf85015b06",
+    "full_index_diff_SHA256": "636c687252fea2f2b3a0eb5a9c4becfff79c1a33168154468dbc9966b2b9733c",
+    "driver_SHA256": "ff43fb98f735dbfc39bbb5095efdbc0dbf2220faa449d0d4135600d69f97f1b5",
+    "pre_patch_input_equivalence": [
+      "x11-wm/omarchy",
+      "Mk",
+      "Tools/daemonarchy/test-omarchy-native.sh"
+    ],
+    "equivalence_scope": "These selected native inputs match between review main base and pinned ports snapshot before applying the exact candidate patch. This is not a whole-tree execution claim for a different commit."
+  },
+  "selected_Omarchy_source": "1fae8ac7713369857246d13515e1ee3467b37301",
+  "selected_compatibility_source": "1923ffefc9fb5328e7d2054a01433e7cb77551eb",
+  "selected_upstream_release": "v4.6.0-rc1",
+  "native_package_version": "4.6.0.r1_1",
+  "native_package_ABI": "FreeBSD:16:aarch64",
+  "native_package_OS_API": 1600032,
+  "changes": [
+    "Keep Linux systemd-boot/Snapper and mkinitcpio originals in source workdir while omitting their ten installed asset entries from the FreeBSD package. Retain native bectl snapshot commands.",
+    "Preserve original x86/package/install assertions; add positive ARM64, strict x86-predicate exit1 and ARM platform assertions to the original native driver."
+  ],
+  "profile": {
+    "execution": "native ARM QEMU HVF disposable FreeBSD CURRENT guest",
+    "RAM_GiB": 8,
+    "vCPUs": 4,
+    "driver_maximum_seconds": 2400,
+    "driver_kill_grace_seconds": 30,
+    "original_outer_deadline_UTC": "2026-11-29T13:19:09.454969+00:00",
+    "start_memory_floor_percentage": 50,
+    "running_memory_floor_percentage": 15,
+    "host_free_disk_floor_GiB": 150,
+    "original_cumulative_growth_baseline_bytes": 504181157888,
+    "original_cumulative_growth_limit_GiB": 120,
+    "fresh_checkout_and_staging": true,
+    "bootstrap": "Signed FreeBSD:16:aarch64 binary prerequisite repository; source-qualified complete1.6closure not implied."
+  },
+  "native_workflow": {
+    "started_UTC": "2026-11-29T12:39:58.759895+00:00",
+    "finished_UTC": "2026-11-29T12:40:45.338926+00:00",
+    "elapsed_seconds": 46.579031,
+    "driver_exit": 0,
+    "guest_preparation_exit": 0,
+    "QEMU_exit": 0,
+    "clean_guest_poweroff": true,
+    "parents_unchanged": true,
+    "original_workdir_preservation_exit": 0,
+    "phases": [
+      {
+        "phase": "restricted-bootstrap",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:39:59Z"
+      },
+      {
+        "phase": "libdvdcss-options",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:39:59Z"
+      },
+      {
+        "phase": "libdvdcss-dependencies",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:11Z"
+      },
+      {
+        "phase": "libdvdcss-checksum",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:13Z"
+      },
+      {
+        "phase": "libdvdcss-package",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:14Z"
+      },
+      {
+        "phase": "libdvdcss-install",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:14Z"
+      },
+      {
+        "phase": "dependency-expression",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:14Z"
+      },
+      {
+        "phase": "dependencies",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:14Z"
+      },
+      {
+        "phase": "checksum",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:25Z"
+      },
+      {
+        "phase": "package",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:42Z"
+      },
+      {
+        "phase": "generated-plist",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:42Z"
+      },
+      {
+        "phase": "check-plist",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:43Z"
+      },
+      {
+        "phase": "install",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:43Z"
+      },
+      {
+        "phase": "package-checksums",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:43Z"
+      },
+      {
+        "phase": "built-in-icon-sets",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:43Z"
+      },
+      {
+        "phase": "installed-ownership",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:43Z"
+      },
+      {
+        "phase": "desktop-version",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:43Z"
+      },
+      {
+        "phase": "architecture-aarch64",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:43Z"
+      },
+      {
+        "phase": "architecture-not-x86",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:43Z"
+      },
+      {
+        "phase": "platform",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T12:40:43Z"
+      }
+    ],
+    "x86_negative_predicate_observed_exit": 1,
+    "platform_stdout": "aarch64",
+    "hosted_checks_reported": false,
+    "qualification_worker": "allocated local native worker; hosted CI is not claimed"
+  },
+  "packages": [
+    {
+      "name": "libdvdcss-1.6.0.pkg",
+      "bytes": 68068,
+      "SHA256": "1cd675db56ceec7aaccf34e010ecb6391f5d44fe076d7eaf143a419751e48b03"
+    },
+    {
+      "name": "omarchy-4.6.0.r1_1.pkg",
+      "bytes": 13207704,
+      "SHA256": "19c37fb4e3b9266c11b707663775523b8f43c9d8b0bc40267afb4e2ba2fb098c"
+    }
+  ],
+  "sealed_archive_acceptance": {
+    "status": "independent-sealed-FreeBSD-ARM-package-content-acceptance-pass",
+    "observed_UTC": "2026-11-29T12:42:08.457793+00:00",
+    "package_SHA256": "19c37fb4e3b9266c11b707663775523b8f43c9d8b0bc40267afb4e2ba2fb098c",
+    "package_version": "4.6.0.r1_1",
+    "package_ABI": "FreeBSD:16:aarch64",
+    "package_architecture": "freebsd:16:aarch64:64",
+    "package_FreeBSD_version": "1600032",
+    "Linux_boot_and_initcpio_assets_absent_from_package_and_stage": true,
+    "original_Linux_hooks_retained_in_original_workdir": true,
+    "native_bectl_snapshot_commands_retained": true,
+    "native_helpers": {
+      "pdeathsig": {
+        "SHA256": "ebe07b09fcd9fad920b1337a53e7ee564d73b37de679977bac2257753d619bc9",
+        "bytes": 5408,
+        "ELF": "ELF64 little-endian FreeBSD AArch64"
+      },
+      "session-reaper": {
+        "SHA256": "25bea9fc1751fa28970096e07ac6050d3df1397c80994a3bd455ccea18b92808",
+        "bytes": 6144,
+        "ELF": "ELF64 little-endian FreeBSD AArch64"
+      }
+    },
+    "canonical_receipt": false,
+    "release_complete": false
+  },
+  "sealed_native_consumer": {
+    "scope": "Fresh COW of the closed final producer with observed runtime prerequisites inherited and inventoried. Remove installed Omarchy and install exact final archive through native pkg add, then execute installed checks; no make/build work is used by this consumer.",
+    "RAM_GiB": 3,
+    "vCPUs": 2,
+    "maximum_seconds": 600,
+    "started_UTC": "2026-11-29T12:46:07.221304+00:00",
+    "finished_UTC": "2026-11-29T12:46:38.057907+00:00",
+    "sealed_package_SHA256": "19c37fb4e3b9266c11b707663775523b8f43c9d8b0bc40267afb4e2ba2fb098c",
+    "probe_exit": 0,
+    "QEMU_exit": 0,
+    "parents_unchanged": true,
+    "phases": [
+      {
+        "name": "remove-previous-package",
+        "expected_exit": 0,
+        "actual_exit": 0
+      },
+      {
+        "name": "install-sealed-package",
+        "expected_exit": 0,
+        "actual_exit": 0
+      },
+      {
+        "name": "installed-package-checksums",
+        "expected_exit": 0,
+        "actual_exit": 0
+      },
+      {
+        "name": "root-uid",
+        "expected_exit": 0,
+        "actual_exit": 0
+      },
+      {
+        "name": "architecture-aarch64",
+        "expected_exit": 0,
+        "actual_exit": 0
+      },
+      {
+        "name": "architecture-not-x86",
+        "expected_exit": 1,
+        "actual_exit": 1
+      },
+      {
+        "name": "nobody-uid",
+        "expected_exit": 0,
+        "actual_exit": 0
+      },
+      {
+        "name": "nobody-platform",
+        "expected_exit": 0,
+        "actual_exit": 0
+      },
+      {
+        "name": "root-platform",
+        "expected_exit": 0,
+        "actual_exit": 0
+      },
+      {
+        "name": "root-rejects-forged-environment",
+        "expected_exit": 0,
+        "actual_exit": 0
+      }
+    ],
+    "root_uid": 0,
+    "unprivileged_uid": 65534,
+    "platform_for_both": "aarch64",
+    "root_ignores_forged_fixture_and_BASH_ENV": true,
+    "independent_archive_SHA256": "0ba763ad6aeeb53ee0a3d21f792f9b6e8a767b2cd87449458a9da14dae7bcc89"
+  },
+  "SDK_readiness": {
+    "compiler_observed": "FreeBSD Clang21.1.8, target aarch64-unknown-freebsd16.0",
+    "headers_FreeBSD_version": 1600032,
+    "compile_link_runtime_probe": "stdio/stdint/string/sysparam/utsname plus pthread_create/join; -Wall -Wextra -Werror -pthread, native runtime exit0",
+    "observed_native_input_SHA256": {
+      "/usr/bin/cc": "2900dc9ef77c0ab2274d881b48ff455b6f88d643ed663092f5578e2e0228ee7b",
+      "/usr/include/sys/param.h": "e65c5945560f7e641e851d8767cbbf22996f321cbed8235e34829fbbfc7351d3",
+      "/usr/include/stdio.h": "f9e43779b4bf318fa99cc8dac300882888987ace096c99bf5d30c94eef8411bc",
+      "/lib/libc.so.7": "627721db7a32d650d25a527fa9853098f788ee29ef0a6859b3183c40deb28f74",
+      "SDK-probe.c": "b5a00815fa81fb276b85ad44e090409289a7c2d68519db12bbd93288b7342a35",
+      "SDK-probe": "e4ade27514ff27c7060487d82ce5c7c1a9f2cbd682539771b9c1b1d5db1e039e"
+    },
+    "full_source_toolchain_and_TCB_admission": false
+  },
+  "preserved_failures": {
+    "first_original_RC1_driver_exit": 1,
+    "first_failure": "Stage QA rejects five Linux-only hook shebangs; package/makeplist/checkplist fail, full original workdir retained.",
+    "first_candidate_legacy_driver_exit": 1,
+    "legacy_failure": "Native package/install/plist/checksums/icons/ownership/version all pass; x86-only positive assertion fails on ARM.",
+    "controller_preparation_and_reader_failures_retained": true,
+    "earlier_results_replaced_or_promoted_to_pass": false
+  },
+  "independent_custody": {
+    "native_selected_archive_bytes": 54999040,
+    "native_selected_archive_SHA256": "18e40403aac1e5616e33f4925033e7527db9839f53dc78a71cae82b494674893",
+    "all_selected_bytes_verified_on_Linux": true,
+    "complete_original_workdir_retained": true,
+    "sealed_consumer_archive_SHA256": "0ba763ad6aeeb53ee0a3d21f792f9b6e8a767b2cd87449458a9da14dae7bcc89"
+  },
+  "image_boundary": {
+    "R5_image_unchanged": true,
+    "R5_image_SHA256": "fc915034d7d91dcbf010fd9e326dc6d5b4a06151cd8143e5770ee5ffc9286c79",
+    "R5_still_contains": "signed1.5.1 desktop and Omarchy4.0.4_28",
+    "RC1_integrated_image_and_GUI_acceptance": false
+  },
+  "unqualified": [
+    "Complete1.6source-qualified package/SDK/TCB/Component lifecycle closure and human review receipts",
+    "Resulting full RC1 installer image and native GUI acceptance",
+    "Physical Pi4 firmware, Ethernet, nativeSD and USB-controller acceptance; Pi5 and all other physical profiles",
+    "Update/rollback, freeze, production signing and publication",
+    "Current x86 native replay of the retained x86 test branch"
+  ],
+  "physical_USB_written": false,
+  "all_17_release_goals_remain_open": true,
+  "canonical_receipt": false,
+  "release_complete": false,
+  "ports_integration_boundary": {
+    "fix_merged_to_owned_main": "e71abe04770e7ebf24b7debc0eb2c287bde891af",
+    "previous_selected_snapshot_is_ancestor_of_that_main": false,
+    "release_checkout_pins_changed": false,
+    "remaining": "Reconcile previously selected reviewed ports history with owned main before advancing release checkout pins; preserve its already-selected fixes."
+  }
+}

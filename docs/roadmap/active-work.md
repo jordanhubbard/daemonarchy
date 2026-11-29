@@ -73,6 +73,24 @@ installer/desktop behavior on that expanded geometry and physical Pi acceptance
 still separate requirements. Both physical 8 GB candidates remain unselected;
 no USB has been written and all 17 release goals remain open.
 
+The [native RC1 port record](../../verification/omarchy-rc1-native-aarch64-development-20261129.json)
+now builds and installs Omarchy `4.6.0.r1_1` on CURRENT ARM64 at API 1600032.
+All 20 native driver phases pass. [Ports PR #135](https://github.com/jordanhubbard/daemonarchy-ports/pull/135)
+keeps the new Linux boot hooks in the source work directory while omitting them
+from the FreeBSD package, and extends the original driver with ARM checks while
+retaining its x86 assertions. A separate consumer removes the installed product,
+installs the exact sealed archive through native `pkg add`, and passes checksums,
+ARM/x86 predicates, root/nobody platform and forged-environment checks. Its runtime
+prerequisites are inherited and inventoried; this is not complete source closure.
+
+The native SDK smoke test also compiles, links and runs against CURRENT headers
+with FreeBSD Clang 21.1.8, including pthread creation/join and API 1600032 checks.
+Original failures, source/work directories and sealed artifacts remain retained;
+independent Linux readback verifies the archive and native ELF identities. These
+are package/CLI observations. The delivered R5 image still contains the signed
+1.5.1 desktop and Omarchy `4.0.4_28`; an RC1 image, GUI, physical Pi 4
+Ethernet/native SD, canonical receipts and all 17 release goals remain open.
+
 The following paragraphs retain earlier R4 and implementation checkpoints.
 
 The [development image record](../../verification/arm-engineering-images-development-20261129.json)
