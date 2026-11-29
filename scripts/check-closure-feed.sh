@@ -68,8 +68,17 @@ done
 [ "$number" -gt 0 ] || fail "no shard URLs"
 
 pkg_run() {
-	env ASSUME_ALWAYS_YES=yes IGNORE_OSVERSION=yes pkg -r "$work/root" -o REPOS_DIR="$work/repos" \
+	# The base-system pkg bootstrap would try to install itself in this empty
+	# root. Invoke the installed client directly for this metadata-only check.
+	env ASSUME_ALWAYS_YES=yes IGNORE_OSVERSION=yes pkg-static -r "$work/root" -o REPOS_DIR="$work/repos" \
 	    -o ABI="$ABI" -o PKG_DBDIR="$work/db" -o PKG_CACHEDIR="$work/cache" "$@"
+}
+
+# The dry run opens the local database read-only. Initialize its schema in
+# this empty root without installing packages before asking it to resolve.
+pkg_run upgrade -F -U -y >"$work/init.log" 2>&1 || {
+	tail -n 12 "$work/init.log" >&2
+	fail "could not initialize the isolated package database"
 }
 
 # pkg checks each catalogue's signature against the key while updating.
