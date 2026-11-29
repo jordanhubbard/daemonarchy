@@ -1,0 +1,158 @@
+{
+  "schema": "daemonarchy/pi4-r5-expanded-USB-development@1",
+  "date": "2026-11-29",
+  "release_target": "1.6.0",
+  "status": "scoped-native-8GB-USB-boot-and-startup-trace-pass",
+  "image_product_source": "587d7f3e3e1ba2c3131fe04f0a3f423b278e3fcc",
+  "controller_source_context": "be6e7ccf8123df5e8e341044dd8edfcb348bd4ce",
+  "system_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "ports_source": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
+  "related_records": [
+    "verification/pi4-r5-native-image-default-init-development-20261129.json",
+    "verification/pi4-r5-native-installation-trace-development-20261129.json",
+    "verification/pi4-r5-virtual-reset-power-development-20261129.json"
+  ],
+  "profile": {
+    "execution": "Native ARM QEMU HVF, generic virt firmware, fresh writable USB child over immutable exact R5",
+    "RAM_GiB": 3,
+    "vCPUs": 4,
+    "virtual_media_bytes": 8053063680,
+    "guest_sector_count": 15728640,
+    "guest_sector_bytes": 512,
+    "controlled_change": "USB virtual capacity expanded; original kernel/root entry checks,180-second automatic startup hold and600-second deadline retained.",
+    "NIC": false,
+    "target_disk": false,
+    "CIDATA": false,
+    "manual_trace_payload_capture": false,
+    "nonce_override": false,
+    "case_seconds": 600,
+    "start_memory_floor_percentage": 50,
+    "running_memory_floor_percentage": 15,
+    "free_disk_floor_GiB": 150,
+    "original_cumulative_baseline_bytes": 504181157888,
+    "original_cumulative_limit_GiB": 120,
+    "previous_cases_restarted": false
+  },
+  "started_UTC": "2026-11-29T11:43:17.707865+00:00",
+  "finished_UTC": "2026-11-29T11:46:51.706073+00:00",
+  "original_deadline_UTC": "2026-11-29T11:53:17.707507+00:00",
+  "controller_SHA256": "ef11e1ef845880f284019342761a3db7c3f9cbeac137a0facdb0d4cb89c3587e",
+  "QEMU_firmware_SHA256": "47765fe344818cbc464b1c14ae658fb4b854f5c2ceffa982411731eb4865594d",
+  "native_clean_poweroff": true,
+  "independent_observation": {
+    "status": "expanded-8GB-native-boot-and-automatic-trace-pass",
+    "source_image_SHA256": "fc915034d7d91dcbf010fd9e326dc6d5b4a06151cd8143e5770ee5ffc9286c79",
+    "virtual_media_bytes": 8053063680,
+    "QEMU_exit": 0,
+    "source_unchanged": true,
+    "full_overlay_reconstruction_matches_FAT_export": true,
+    "raw_GPT": {
+      "schema": "daemonarchy/boot-medium-gpt-observation@1",
+      "partition_uuid": "7206d388-ebdd-11f1-17a5-d14fff7c5968",
+      "partition_index": 3,
+      "disk_guid": "7206d3a6-ebdd-11f1-0432-f1d3b03b0818",
+      "backup_lba": 5822496,
+      "backup_at_disk_end": false,
+      "table_sha256": "10da15cb88fa43da3fa362b5febdd43854e41d88ca4a4c2fb32385a905f70c8e",
+      "read_only": true,
+      "writes_admitted": false,
+      "fat_and_map_validation_required": true
+    },
+    "primary_GPT_unchanged": true,
+    "FAT_allocation_map_INSTALL_ID_unchanged": true,
+    "normal_banks": {
+      "pre_exit": "recorded",
+      "init": "recorded",
+      "installer": "not-recorded"
+    },
+    "boot_identity": "firmware-rng",
+    "boot_nonce_SHA256": "6470f00cba85acebb2f5717c590311a621223aaff97194485b3e4830f6a0a010",
+    "fresh_nonce_vs_prior_virtual_boots": true,
+    "frame_results": {
+      "kernel-console": {
+        "latest": 0,
+        "frames": [
+          {
+            "status": "recorded",
+            "metadata": {
+              "archive_sha256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+              "boot_identity": "firmware-rng",
+              "content_bytes": 6056,
+              "content_sha256": "07a18198801a6e87869d077d9362a9adc17bd3c7be6afb544e0947b86ec2f6a5",
+              "content_truncated": false,
+              "image_id": "1341b1cf-9920-43d9-8ebb-e3846b6e6d99",
+              "kind": "kernel-console",
+              "sequence": 1,
+              "session": "0001",
+              "trace_partition": "7206d388-ebdd-11f1-17a5-d14fff7c5968"
+            }
+          },
+          {
+            "status": "empty",
+            "metadata": {}
+          }
+        ]
+      },
+      "installer-events": {
+        "latest": null,
+        "frames": [
+          {
+            "status": "empty",
+            "metadata": {}
+          },
+          {
+            "status": "empty",
+            "metadata": {}
+          }
+        ]
+      }
+    },
+    "changed_bytes": 10578,
+    "outside_expected_trace_slots": 0,
+    "sample_outside_positions": [],
+    "disk_warning_observed": "secondary GPT header is not in the last LBA",
+    "GPT_repair_requested": false,
+    "manual_trace_capture_invoked": false,
+    "installer_engine_started": false,
+    "physical_qualified": false,
+    "release_complete": false
+  },
+  "screenshot": {
+    "resolution": [
+      1280,
+      800
+    ],
+    "observed_stage": "Kernel/login console, actual7680MB media geometry and read-only CD9660 root",
+    "PNG_SHA256": "2143248f374c0e97345b3198bd164418d86434916acdba11f0245e78d5922c14",
+    "source_PPM_SHA256": "cad03b5435639d141c4e50907e83101eda16a74b9fdcaca33e707ad4d0520c3a",
+    "pixels_reviewed": true,
+    "installer_menu_or_engine_acceptance_claimed": false
+  },
+  "independent_custody": {
+    "selected_files": 9,
+    "selected_archive_SHA256": "def8007a83caa77081d88350ae7ab475f71e5c86cc830f1666f4964080919df9",
+    "FAT_bytes": 268435456,
+    "FAT_SHA256": "df90508a47b979aeaef471502d9735a743fc79261b0fbbae6475cfebb97a33fa",
+    "FAT_gzip_SHA256": "5bbf948defdfd801a58af51b380ef7b5e71e17e1dcb711c9c14e7dc08a5e053f",
+    "full_gzip_CRC_and_decoded_SHA256_pass": true,
+    "all_selected_file_hashes_match": true,
+    "own_overlay_extents_exported": 2,
+    "complete_overlay_reconstruction_matches_FAT": true,
+    "closed_child_unchanged_during_export": true
+  },
+  "GPT_scope": "Both GPT copies remain valid at the original image boundary inside the larger device. FreeBSD warns that the backup is not in the final LBA. No GPT repair or guard relaxation occurs; actual automatic startup payload persists. Read-only validator writes_admitted=false is not itself runtime admission.",
+  "unqualified": [
+    "physical Pi4 firmware, Ethernet and native SD",
+    "physical USB capacity/controller acceptance",
+    "full installation/desktop repeated on this expanded geometry",
+    "interruption inside an actual native write and physical cold-power durability",
+    "all other physical profiles",
+    "planned full1.6/Omarchyv4.6.0-rc1 package graph",
+    "canonical Component/SDK/TCB/lifecycle and human receipts",
+    "update/rollback, freeze, signing and publication"
+  ],
+  "physical_USB_written": false,
+  "all_17_release_goals_remain_open": true,
+  "canonical_receipt": false,
+  "release_complete": false
+}

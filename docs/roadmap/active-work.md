@@ -60,6 +60,19 @@ virtual committed-record survival; an interruption placed inside an actual write
 and physical cold-power/USB-controller survival remain unqualified. Physical
 Pi 4 Ethernet/native SD and all 17 release goals remain open.
 
+The [expanded USB geometry record](../../verification/pi4-r5-expanded-usb-development-20261129.json)
+now boots the exact R5 payload on an 8,053,063,680-byte virtual USB device.
+The guest confirms 15,728,640 sectors of 512 bytes. Automatic startup tracing
+persists a complete 6,056-byte kernel-console payload through clean shutdown;
+independent reconstruction finds all 10,578 changed bytes within reserved trace
+slots. GPT copies, FAT allocation/map, installation identity and source image
+remain unchanged. FreeBSD warns that the original backup GPT is inside the
+larger device rather than at its final LBA; no repair is performed or required
+by this observed path. This is native virtual boot/startup-trace evidence, with
+installer/desktop behavior on that expanded geometry and physical Pi acceptance
+still separate requirements. Both physical 8 GB candidates remain unselected;
+no USB has been written and all 17 release goals remain open.
+
 The following paragraphs retain earlier R4 and implementation checkpoints.
 
 The [development image record](../../verification/arm-engineering-images-development-20261129.json)

@@ -141,3 +141,11 @@ unchanged prior records and writes confined to the expected reserved slots.
 The corrected offline-reader failure and original deadline remain recorded.
 Physical cold-power durability and interruption during an actual native write
 still require separate evidence.
+
+The [8 GB virtual-media record](../verification/pi4-r5-expanded-usb-development-20261129.json)
+boots R5 with the backup GPT retained at its original image boundary, and
+persists the automatic startup log through clean shutdown. Both raw GPT copies
+and the FAT allocation/map remain valid and unchanged; all measured data changes
+are within reserved trace slots. FreeBSD's backup-location warning is retained
+in the evidence. This observed path needs no GPT repair. The result covers
+virtual boot/startup tracing; physical controller and Pi acceptance remain open.
