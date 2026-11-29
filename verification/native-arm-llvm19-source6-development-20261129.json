@@ -1,0 +1,186 @@
+{
+  "schema": "daemonarchy/native-LLVM19-source-development@1",
+  "observed_utc": "2026-11-29T05:39:34.058981+00:00",
+  "scope": "Original selected LLVM19 source revision6 default variant, source-built archive/stage/installed payloads and native compiler/IR consumers. Original upstream test bridge fails before any cases; no canonical SDK TCB lifecycle or final release admission.",
+  "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "frozen_ports_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "native_architecture": "aarch64",
+  "kernel_userland_header_API": 1600032,
+  "variant": "default",
+  "original_options": [
+    "BE_AMDGPU",
+    "BE_STANDARD",
+    "BE_WASM",
+    "CLANG",
+    "COMPILER_RT",
+    "DOCS",
+    "EXTRAS",
+    "LIT",
+    "LLD",
+    "LLDB",
+    "MLIR",
+    "OPENMP",
+    "POLLY",
+    "PYCLANG",
+    "STATIC_LIBS"
+  ],
+  "profile": {
+    "compile_jobs": 4,
+    "original_port_parallel_link_jobs": 1,
+    "maximum_new_growth_GiB": 80,
+    "minimum_free_GiB": 100,
+    "minimum_available_RAM_GiB": 1,
+    "first_build_target_limit_seconds": 4800,
+    "other_original_target_limit_seconds": 1200,
+    "unchanged_VM_soft_stop_UTC": "2026-11-29T05:17:22.545255+00:00",
+    "prior_small_package_profiles_unchanged": true
+  },
+  "original_targets": {
+    "configure": {
+      "exit": 0,
+      "seconds": 42.229276207999646
+    },
+    "build": {
+      "exit": 0,
+      "seconds": 3894.845259539001
+    },
+    "test": {
+      "exit": 1,
+      "seconds": 55.57854175000102,
+      "cases_executed": 0,
+      "reason": "Original target changes into missing llvm-project-19.1.7.src/test; ninja cannot find build.ninja"
+    },
+    "stage": {
+      "completed_as_original_make_test_prerequisite": true,
+      "separate_continuation_preserves_exact_completed_cookie_and_objects": true,
+      "new_clean_stage_not_claimed": true
+    },
+    "check-plist": {
+      "exit": 0
+    },
+    "package": {
+      "exit": 0
+    }
+  },
+  "retained_test_repair": "Existing ports PR93; its full candidate remains unqualified and unmerged",
+  "new_official_binary_dependencies": {
+    "providers": 46,
+    "typed_installed_payloads": 16727,
+    "all35_previous_full_rows_preserved": true,
+    "all81_rows_and_payloads_stable_by_source_targets": true,
+    "generated_info_index_independently_rebuilt": true,
+    "source_provenance_not_inferred_from_binary_acceptance": true
+  },
+  "sealed_product": {
+    "name": "llvm19-19.1.7_6.pkg",
+    "bytes": 271843202,
+    "sha256": "2a02a4cd77f6fac040c796af65fbe5f1b5a7bb46bcc51aa4c7faf3d34b3a2888",
+    "payloads": 11182,
+    "all_inner_checksums_and_actual_stage_and_installed_bodies_types_modes_owners_verified": true,
+    "archive_numeric_owners": [
+      [
+        65534,
+        65534
+      ]
+    ],
+    "archive_named_owners": [
+      "root",
+      "wheel"
+    ],
+    "installed_numeric_owners": [
+      0,
+      0
+    ],
+    "genuine_private_unforced_solver_upgrade": "19.1.7_5 to19.1.7_6",
+    "original_hooks_execute": true,
+    "all80_other_full_provider_rows_match_independent_noaction_control": true,
+    "only_cache_fills": {},
+    "all81_full_rows_stable_by_consumers": true,
+    "old_only_registered_paths_removed": 8
+  },
+  "independent_native_consumers": [
+    "Exact default installed clang C compile with actual installed LLD, execute, AArch64 ELF",
+    "Exact installed clang++ C++20 ranges and assertions with actual installed LLD, execute, AArch64 ELF",
+    "Exact installed llvm-as, opt default<O2> and lli execute nontrivial square/compare IR"
+  ],
+  "normal_prefix_registry_core_source_SDKs_producers_and_frozen_ports_guards_passed": true,
+  "all_SQL_connections_only_owned_independent_copies": true,
+  "all_private_mounts_cleaned": true,
+  "custody": {
+    "files": 39371,
+    "symlinks": 156,
+    "archive_bytes": 4644096000,
+    "archive_sha256": "1b93b702d4b2a8a73505ae209fc379324050ff508cff5888df2dbdb95614a10c",
+    "inventory_sha256": "cc3c8adf2937644ac23a608dde4be515e77df1b625847d8c29e71d55a1e536ef"
+  },
+  "independent_readbacks": [
+    {
+      "status": "pass-independent-source6-LLVM-archive-stage-installed-all11182-payloads-16727-bootstrap-SQL81-and-native-consumers-original-tests-remain-failed",
+      "observed_utc": "2026-11-29T05:04:16.221854+00:00",
+      "OS": "Linux",
+      "architecture": "aarch64",
+      "files": 39371,
+      "symlinks": 156,
+      "archive_bytes": 4644096000,
+      "archive_sha256": "1b93b702d4b2a8a73505ae209fc379324050ff508cff5888df2dbdb95614a10c",
+      "all_member_bodies_modes_numeric_owners_seconds_timestamps_verified": true,
+      "memory_bounded_streaming_inner_archive_verification": true,
+      "all11182_inner_checksums_actual_stage_and_installed_bodies_modes_types_owners_verified": true,
+      "all16727_new_bootstrap_inner_checksums_actual_installed_bodies_modes_types_owners_verified": true,
+      "all35_original_provider_rows_preserved_by46_bootstrap_additions": true,
+      "all80_other_provider_rows_match_independent_noaction_control": true,
+      "all81_rows_stable_by_actual_consumers": true,
+      "all_SQL_connections_only_new_owned_copies": true,
+      "original_build_exit": 0,
+      "original_test_bridge_exit": 1,
+      "no_original_LLVM_test_case_passes_claimed": true,
+      "continuation_explicit_stage_reuses_unchanged_original_test_prerequisite_cookie": true,
+      "C_Cxx20_actual_LLD_and_optimized_IR_native_consumer_results_verified": true,
+      "canonical_admitted": false,
+      "release_admitted": false
+    },
+    {
+      "status": "pass-independent-source6-LLVM-archive-stage-installed-all11182-payloads-16727-bootstrap-SQL81-and-native-consumers-original-tests-remain-failed",
+      "observed_utc": "2026-11-29T05:06:26.583382+00:00",
+      "OS": "Darwin",
+      "architecture": "arm64",
+      "files": 39371,
+      "symlinks": 156,
+      "archive_bytes": 4644096000,
+      "archive_sha256": "1b93b702d4b2a8a73505ae209fc379324050ff508cff5888df2dbdb95614a10c",
+      "all_member_bodies_modes_numeric_owners_seconds_timestamps_verified": true,
+      "memory_bounded_streaming_inner_archive_verification": true,
+      "all11182_inner_checksums_actual_stage_and_installed_bodies_modes_types_owners_verified": true,
+      "all16727_new_bootstrap_inner_checksums_actual_installed_bodies_modes_types_owners_verified": true,
+      "all35_original_provider_rows_preserved_by46_bootstrap_additions": true,
+      "all80_other_provider_rows_match_independent_noaction_control": true,
+      "all81_rows_stable_by_actual_consumers": true,
+      "all_SQL_connections_only_new_owned_copies": true,
+      "original_build_exit": 0,
+      "original_test_bridge_exit": 1,
+      "no_original_LLVM_test_case_passes_claimed": true,
+      "continuation_explicit_stage_reuses_unchanged_original_test_prerequisite_cookie": true,
+      "C_Cxx20_actual_LLD_and_optimized_IR_native_consumer_results_verified": true,
+      "canonical_admitted": false,
+      "release_admitted": false
+    }
+  ],
+  "finite_qualification_worker_retirement": {
+    "finished_UTC": "2026-11-29T05:05:27.702731+00:00",
+    "QEMU_exit": 0,
+    "immutable_matched_root_base_unchanged": true,
+    "original_deadline_UTC": "2026-11-29T05:17:52.545255+00:00",
+    "deadline_extended": false
+  },
+  "image_production_boundary": "A separate dedicated image worker consumes completed artifacts. Original source sets lack an embedded kernel revision and require a real build-metadata repair before passing the unchanged installer source consistency check.",
+  "normal_install_started_during_qualification": false,
+  "release_pins_changed": false,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "remaining_acceptance": [
+    "Full original selected LLVM upstream suites and existing PR93 repair",
+    "Canonical Component SDK TCB lifecycle human review and native receipts",
+    "Actual image assembly install desktop update rollback and physical platform Ethernet/native SD",
+    "All17 release goals freeze signing publication"
+  ]
+}

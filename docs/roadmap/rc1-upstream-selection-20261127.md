@@ -634,6 +634,21 @@ Canonical per-unit SDK/TCB and lifecycle admission, final media, desktop,
 installer, update/rollback and physical release gates remain open. Private
 bootstrap images and raw worker evidence remain outside publication.
 
+The [selected ARM LLVM19 source revision 6](../../verification/native-arm-llvm19-source6-development-20261129.json)
+now builds with the actual default/DOCS options and produces an independently
+checked 11,182-payload package. Exact installed C, C++20, LLD and optimized IR
+consumers pass, as do provider-row and normal/source preservation guards.
+Both hosts reopen all 39,371 evidence members and 156 symlinks. The original
+upstream test target fails before executing cases because it selects a missing
+source directory; existing ports PR #93 and the full suites remain open.
+Staging occurred as an original test prerequisite, and the packaging continuation
+preserves that unchanged cookie. This does not establish clean changed-input
+staging or final compiler admission. The finite qualification VM closes cleanly;
+the next native work prioritizes a test installer image using the completed
+kernel/world and eligible existing package archives. Image preparation must
+repair the source-export kernel's missing embedded revision while retaining the
+original installer identity guard. Full release and physical gates stay open.
+
 ## Native package and test evidence
 
 The port selects `DISTVERSION=4.6.0-rc1` and the exact owned Omarchy import.
