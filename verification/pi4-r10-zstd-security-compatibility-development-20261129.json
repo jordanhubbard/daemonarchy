@@ -1,0 +1,88 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-29",
+  "status": "physical-Pi4-retained-native-ARM-zstd4-sealed-compatibility-pass",
+  "parent_native_package_record": "verification/native-arm-zstd-security-development-20261129.json",
+  "parent_physical_board_record": "verification/pi4-r10-physical-bringup-20261129.json",
+  "source_kernel_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "kernel_SHA256": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+  "current_owned_ports_main": "bbf52e026db3ee418e34fdb634c78f738fb4cbed",
+  "all8_candidate_port_files_match_current_owned_main": true,
+  "package": {
+    "name": "zstd",
+    "version": "1.5.7_4",
+    "ABI": "FreeBSD:16:aarch64",
+    "bytes": 445797,
+    "SHA256": "7f87b6c588741b783cd1d24a9691a1df52f954f16ccc25b23714b7f512f37670",
+    "required_liblz4_version": "1.10.0_2,1",
+    "original_native_build_check_and_sealed_boundary_evidence_reused": true,
+    "independent_353_member_custody_reverified": true
+  },
+  "board": {
+    "model": "Raspberry Pi4 Model B",
+    "revision": "D03115",
+    "CPU": "Cortex-A72",
+    "firmware": "UEFI v1.53 ACPI",
+    "installed_RAM_GiB": 8,
+    "UEFI_limit_GB": 3,
+    "root_transport": "R10 read-only CD9660 on native USB"
+  },
+  "physical_result": {
+    "status": "physical-Pi4-retained-native-ARM-zstd4-sealed-compatibility-pass",
+    "UTC": "2026-11-29T21:34:14.054292+00:00",
+    "kernel_SHA256": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+    "package_SHA256": "7f87b6c588741b783cd1d24a9691a1df52f954f16ccc25b23714b7f512f37670",
+    "all29_payloads_match": true,
+    "boundary_controls": {
+      "old-vulnerable-negative": {
+        "exit": 1,
+        "stdout": "partial-prefix-after-wrap retained=64 expected=48 FAIL\nfull-prefix-after-wrap retained=64 expected=0 FAIL\noversized-prefix-after-wrap retained=64 expected=0 FAIL\nbefore-full-window retained=64 expected=64 PASS\nblock-mode-unaffected retained=64 expected=64 PASS\nempty-output-unaffected retained=64 expected=64 PASS\n6 streaming-history boundary cases; failures=3\n",
+        "stderr": ""
+      },
+      "sealed-patched-positive": {
+        "exit": 0,
+        "stdout": "partial-prefix-after-wrap retained=48 expected=48 PASS\nfull-prefix-after-wrap retained=0 expected=0 PASS\noversized-prefix-after-wrap retained=0 expected=0 PASS\nbefore-full-window retained=64 expected=64 PASS\nblock-mode-unaffected retained=64 expected=64 PASS\nempty-output-unaffected retained=64 expected=64 PASS\n6 streaming-history boundary cases; failures=0\n",
+        "stderr": ""
+      }
+    },
+    "shared_library_actual_path_is_private_fixed_package": true,
+    "shared_library_1MiB_roundtrip_SHA256": "c2337da8741b8dc95a2306e08edff328e6d46e4218d2063b2d6d4d9be3c7b891",
+    "CLI_1MiB_roundtrip_same_bytes": true,
+    "original_sorted_package_inventory_SHA256": "c47728534150e5648c9906fe76bef0be2334b0dbb7e049a7666d96ca9633a1e0",
+    "original_installed_package_count": 268,
+    "original_installed_package_inventory_unchanged": true,
+    "normal_package_installation_performed": false,
+    "end_temperature_C": 51.6,
+    "scope": "Bounded6 boundary probes with retained old/new statically linked controls plus actual fixed-package shared-library and CLI1MiB roundtrips on physical Pi4. No malicious-stream exploit or literal-padding runtime coverage; not full-RAM/storage-DMA, installed-image incorporation or canonical/release acceptance.",
+    "release_complete": false
+  },
+  "provenance": {
+    "old_negative_control": "Retained native ELF statically linked to the old library; three expected failures and three passes. This is not a new compile or a direct probe of the live shared library.",
+    "patched_positive_control": "Retained native ELF statically linked to the sealed fixed library; all six unchanged cases pass.",
+    "shared_library": "The actual 29-payload-verified fixed package shared object is loaded by its explicit private path through ctypes. Compression/decompression uses the public native API.",
+    "CLI": "The actual verified package executable compresses and decompresses the same deterministic payload.",
+    "native_scope": "Bounded compatibility checks on the actual physical CPU/kernel/userland; no build dependencies or normal packages installed."
+  },
+  "private_evidence_SHA256": {
+    "native-probe.py": "9681a9580680ca19429778b245b8e8e0605ecc222c9d3c98f8b68ffb44beda1b",
+    "inputs.tar": "038c7a3834451f408ea19b09567ffd778943e05f73e4da4fce9d07ead609c63b",
+    "native.stdout": "ef76e188dc311911f4a95ea2a69efbb0f8d8feaf6950b269f7c17e1e4c5f9300",
+    "native.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  },
+  "current_image_gap": {
+    "live_R10_installed_zstd_version": "1.5.7_2",
+    "fresh_installed_R10_zstd_version": "1.5.7_2",
+    "installed_evidence": "R10 original install.log installs and extracts zstd1.5.7_2 at original lines6013-6014",
+    "retained_R10_image_modified": false,
+    "next_image_required": [
+      "Incorporate exact source-built ARM zstd4 into both live root and local package repository",
+      "Refresh the boot-time /var seed so package metadata matches the updated live payload",
+      "Include GPU report launcher fix",
+      "Run new exact-image native construction, install, desktop and package checks"
+    ]
+  },
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "release_complete": false
+}
