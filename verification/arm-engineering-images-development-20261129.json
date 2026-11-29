@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/arm-engineering-images-development@1",
-  "observed_utc": "2026-11-29T07:30:36.662299+00:00",
+  "observed_utc": "2026-11-29T08:10:49.496787+00:00",
   "scope": "Engineering image assembly and scoped audits. Not the final 1.6 package graph, canonical receipt, physical platform acceptance or release admission.",
   "product_commit": "aa94d2c35a8f90582b796f41800fa097b7d4ab5f",
   "system_source_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
@@ -236,7 +236,7 @@
       "sha256": "df1f84246117c008deb59ab265a23f64dd050a668cb562d02e2e5bd15f52eb60",
       "hardlink_groups_preserved": 2076
     },
-    "tar_preserving_image_state": "assembler interrupted by profile guard; no completed image or boot pass asserted"
+    "tar_preserving_image_state": "completed R4, scoped native audit/custody/USB VM boot pass; runtime default userspace trace capture refused busy root"
   },
   "storage_guard_retirement": {
     "original_maximum_growth_GiB": 120,
@@ -246,8 +246,84 @@
     "all_three_original_parent_bytes_and_node_identities_unchanged": true,
     "generic_install_test_interrupted": true,
     "queued_USB_boot_test_never_started_VM": true,
-    "production_remains_stopped_for_verified_storage_recovery": true,
+    "production_remains_stopped_for_verified_storage_recovery": false,
     "original_deadline_or_limits_extended": false,
     "completed_strict_audit_logs_recovered_readonly_after_shutdown": true
+  },
+  "Pi4_USB_backed_installer_r4": {
+    "image_name": "daemonarchy-current-Pi4-USB-engineering-20261129-r4.img",
+    "image": {
+      "bytes": 2963292672,
+      "sha256": "32f0cbcb40e812e785cb0411b4406ba2637ce380eb242064b60a42a57c4b8386"
+    },
+    "compressed_image_name": "daemonarchy-current-Pi4-USB-engineering-20261129-r4.img.xz",
+    "compressed_image": {
+      "bytes": 995454376,
+      "sha256": "8bf332886fb285c28c4d5de6189d6670537cc393a3afee2122dc6a4d9b5e58c8"
+    },
+    "ESP": {
+      "offset": 40960,
+      "bytes": 16777216,
+      "new_sha256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c",
+      "loader_sha256": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871"
+    },
+    "hardlink_groups_preserved": 2076,
+    "automatic_trace_helpers": 9,
+    "packaged_var_seed_preserved": true,
+    "native_public_runtime_audit_exit": 0,
+    "native_runtime_regular_paths_classified": 11852,
+    "native_dynamic_ELF_paths_resolved": 2425,
+    "native_finished_UTC": "2026-11-29T07:43:26.145883+00:00",
+    "independent_custody": "Linux and macOS compressed/raw identities and all 16 firmware members plus EFI loader FAT readback pass",
+    "native_HVF_USB_boot": {
+      "profile": {
+        "RAM_GiB": 3,
+        "vCPUs": 4,
+        "sole_storage": "USB mass storage",
+        "network": false,
+        "target_disk": false
+      },
+      "kernel_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+      "kernel_boot": true,
+      "USB_cd9660_root": true,
+      "installer_welcome_and_options_visually_observed": true,
+      "clean_ACPI_shutdown_exit": 0,
+      "physical_Pi4_firmware_executed": false,
+      "physical_acceptance": false
+    },
+    "default_trace_runtime": {
+      "loader_ready_and_pre_exit_records": "valid and independently decoded",
+      "real_firmware_RNG_fixture": "fresh boot nonce observed; no nonce or capture injection",
+      "init_and_installer_banks": "not recorded",
+      "existing_service_log_reason": "boot disk or descendant provider is busy",
+      "capture_mode_kenv": "saved",
+      "read_only_live_GEOM_observation": "Root is cd9660 on whole-disk iso9660 label. Its LABEL consumer holds r1w0e1 on physical disk; VFS holds r1w0e0 on ISO label. Selected trace partition remains idle.",
+      "safety_checks_weakened": false,
+      "full_trace_capture_pass": false,
+      "required_follow_up": "Design and qualify a layout with disjoint root/trace provider access; do not bypass mounted-disk refusal."
+    },
+    "original_full_install_test": {
+      "state": "running",
+      "RAM_GiB": 3,
+      "vCPUs": 4,
+      "fresh_target_GiB": 40,
+      "unmodified_original_test_and_desktop_assertions": true,
+      "original_per_VM_timeout_seconds": 7200,
+      "absolute_profile_stop_UTC": "2026-11-29T09:05:40.838253Z",
+      "installation_pass": false,
+      "installed_desktop_pass": false
+    },
+    "handoff_state": "engineering preview only; default userspace trace capture gap remains; physical media target identification pending",
+    "physical_USB_written": false
+  },
+  "storage_recovery_and_continuation": {
+    "generated_output_compaction": "qemu-img check and full logical compare pass before adopting compressed container; old generated duplicate reclaimed",
+    "retained_artifact_storage": "14 retired raw duplicates retained in compressed form only after source and full decoded hashes match independent Linux originals",
+    "startup_admission_restored": true,
+    "all_original_limits_and_cumulative_growth_baseline_retained": true,
+    "fresh_continuation_COW_children": true,
+    "immutable_parent_files": 6,
+    "final_continuation_parent_guards": "pending retirement",
+    "new_deadline_or_budget": false
   }
 }

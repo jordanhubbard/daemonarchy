@@ -25,9 +25,21 @@ omitted automatic trace helpers and the packaged writable-state seed, so it is
 superseded for physical handoff. The stricter
 `REQUIRE_DEFAULT_TRACE_HELPERS=yes` audit refuses that image and passes the
 corrected trace payload, runtime imports and all 11,852 retained paths. The
-final packaging path also preserves all 2,076 source hardlink groups. Storage
-recovery and resumed image assembly remain pending at this checkpoint.
-Independent custody and boot checks remain separate from physical Ethernet,
+final R4 packaging preserves all 2,076 source hardlink groups. Verified offline
+compaction and compressed retention restored the original storage admission;
+a fresh continuation retains the original deadline and cumulative growth limit.
+The R4 image is 2,963,292,672 bytes (995,454,376 bytes compressed), with independent
+Linux/macOS identities and all firmware/loader readbacks passing. A native ARM
+VM with 3 GiB RAM booted its USB-backed root, displayed the installer welcome
+and options, and powered off cleanly. The original full installation/desktop
+test is running with unchanged assertions and timeouts.
+
+Runtime default userspace tracing remains incomplete: the loader-ready and
+pre-exit records decode, and real firmware RNG supplies a fresh boot nonce,
+but capture refuses the mounted whole-disk ISO root as busy. The existing
+service log and live read-only GEOM observation establish that refusal; no
+safety check was bypassed. Disjoint root/trace provider access needs design and
+native qualification. These engineering checks remain separate from physical Ethernet,
 native SD, installation and desktop acceptance. No physical USB has been
 written. All 17 release goals, canonical admission, signing and publication
 remain open; the published release is unchanged.
