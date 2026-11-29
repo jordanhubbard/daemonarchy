@@ -106,6 +106,12 @@ class PlatformBoot(unittest.TestCase):
         self.assertEqual(snapshot(self.target / 'boot/efi/EFI'), efi)
         self.assertEqual(snapshot(self.bundle), original)
 
+    def test_mtool_preserves_command_and_dash_arguments(self):
+        data = boot.mtool([sys.executable, '-c',
+                           'import json,sys;print(json.dumps(sys.argv[1:]))',
+                           '-b', 'space path', '--'], self.path, 128)
+        self.assertEqual(json.loads(data), ['-b', 'space path', '--'])
+
     def test_corruption_checked_before_any_copy(self):
         (self.bundle / 'files/start4.elf').write_bytes(b'corrupt')
         self.refuse()

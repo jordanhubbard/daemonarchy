@@ -96,9 +96,11 @@ def unique(pairs):
 def mtool(argv, directory, blocks):
     # Bound both directory-list output and a malformed FAT file's extraction.
     # POSIX shells differ between 512/1024-byte units; either bound is safe.
+    # Use an ordinary command name for $0: FreeBSD sh consumes a bare "--".
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
         result = subprocess.run(['/bin/sh', '-c',
-                                 'ulimit -f ' + str(blocks) + '; exec "$@"', '--', *argv],
+                                 'ulimit -f ' + str(blocks) + '; exec "$@"',
+                                 'platform-boot-mtools', *argv],
                                 stdin=subprocess.DEVNULL, stdout=out, stderr=err,
                                 cwd=directory, timeout=15)
         out.seek(0)

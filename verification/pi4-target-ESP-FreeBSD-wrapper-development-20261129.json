@@ -1,0 +1,79 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-29",
+  "status": "native-shell-forwarding-control-pass-full-image-pending",
+  "scope": "FreeBSD sh command-name handling used by the Pi4 platform firmware helper; original R8 assembly stays failed",
+  "original_R8": {
+    "source_commit": "33ca3d85f3c63d8f26bcd2fff638660aa938e57a",
+    "status": "failed-before-image-assembly",
+    "native_API": 1600032,
+    "native_arch": "aarch64",
+    "failure": "bounded firmware FAT operation failed: exec: -b: not found",
+    "completed_commands": [
+      {
+        "name": "extract-authoritative-root",
+        "exit_code": 0
+      },
+      {
+        "name": "native-refresh-local-installer-catalogue",
+        "exit_code": 0
+      }
+    ],
+    "QEMU_exit": 0,
+    "all_twelve_parent_hashes_unchanged": true,
+    "image_produced": false
+  },
+  "native_forwarding_diagnostic": {
+    "worker": "native FreeBSD16 aarch64 under HVF",
+    "API": 1600032,
+    "scope": "Exact shell command forwarding and mdir version control, not a native image build or helper installation",
+    "probe_SHA256": "e3d7e9920e981def39d9058c59d9d8ca4985b272812540ab54fa745ceab3d557",
+    "result": {
+      "status": "native-FreeBSD-sh-command-name-marker-and-mtools-forwarding-pass",
+      "API": 1600032,
+      "records": {
+        "--": {
+          "exit_code": 127,
+          "stdout": "",
+          "stderr": "exec: -c: not found\n"
+        },
+        "platform-boot-mtools": {
+          "exit_code": 0,
+          "stdout": "[\"-b\", \"space path\", \"--\"]\n",
+          "stderr": ""
+        }
+      },
+      "mtools": {
+        "exit_code": 0,
+        "stdout": "mdir (GNU mtools) 4.0.49\nconfigured with the following options: disable-xdf disable-vold disable-new-vold disable-debug enable-raw-term \n",
+        "stderr": ""
+      },
+      "original_R8_failure_remains_failed": true,
+      "image_qualified": false,
+      "physical_qualified": false,
+      "release_admitted": false
+    },
+    "QEMU_exit": 0,
+    "all_thirteen_parent_hashes_unchanged": true,
+    "finished_UTC": "2026-11-29T18:54:59.939095+00:00"
+  },
+  "corrected_helper_SHA256": "8a18aa99260fecfdc3385d2fd014b0753c859b0e242e0733c1199852ef7a571f",
+  "portable_firmware_cases": 36,
+  "actual_pinned_ESP": {
+    "SHA256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c",
+    "files": 16,
+    "bytes": 7126842,
+    "Linux_stage_and_copy_byte_exact": true
+  },
+  "qualification": {
+    "original_R8_reclassified": false,
+    "native_new_image": false,
+    "native_install": false,
+    "physical_Pi_boot": false,
+    "Ethernet": false,
+    "native_SD": false,
+    "shared_ESP": false,
+    "canonical_receipt": false,
+    "release": false
+  }
+}

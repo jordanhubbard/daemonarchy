@@ -44,7 +44,13 @@ assembly, and copies the non-EFI files to a fresh target ESP. Portable mtools an
 regular-file controls pass; no native image/installation or physical acceptance
 is implied, and shared-ESP Pi installation is refused before target layout writes.
 The [scoped source record](../../verification/pi4-target-ESP-source-development-20261129.json)
-retains those exact limits. R7 does not contain this new handoff. Physical Pi4
+retains those exact limits. The first R8 native attempt stopped before image
+assembly because FreeBSD sh consumed the wrapper's `--` command-name placeholder.
+That failure remains failed. A separate [native forwarding control](../../verification/pi4-target-ESP-FreeBSD-wrapper-development-20261129.json)
+reproduces the old failure and passes an ordinary command-name marker, including
+real mtools invocation. The corrected source passes 36 portable firmware cases;
+full native image and installation qualification still remain. R7 does not
+contain this new handoff. Physical Pi4
 boot, Ethernet and native SD, other enrolled platforms, full update/rollback,
 parallel GUI acquisition, canonical review/receipts, a frozen signed 1.6 feed and
 publication remain open. All 17 original release goals remain open.
