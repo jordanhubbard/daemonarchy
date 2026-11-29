@@ -1,0 +1,219 @@
+{
+  "schema": "daemonarchy/pi4-r5-virtual-reset-power-development@1",
+  "date": "2026-11-29",
+  "release_target": "1.6.0",
+  "status": "scoped-virtual-committed-record-survival-pass",
+  "image_product_source": "587d7f3e3e1ba2c3131fe04f0a3f423b278e3fcc",
+  "controller_source_context": "2d08173e7fdecb1bf9381a0ccba7aaa7de9ff47a",
+  "system_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "ports_source": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
+  "related_installation_record": "verification/pi4-r5-native-installation-trace-development-20261129.json",
+  "profile": {
+    "RAM_GiB": 3,
+    "vCPUs": 4,
+    "start_memory_floor_percentage": 50,
+    "running_memory_floor_percentage": 15,
+    "free_disk_floor_GiB": 150,
+    "original_cumulative_baseline_bytes": 504181157888,
+    "original_cumulative_limit_GiB": 120,
+    "case_seconds": 1800,
+    "per_boot_seconds": 300,
+    "automatic_startup_grace_seconds": 60,
+    "NIC": false,
+    "target_disk": false,
+    "CIDATA": false,
+    "manual_trace_capture": false,
+    "nonce_override": false,
+    "old_case_restarted": false
+  },
+  "execution": "Native ARM QEMU HVF generic virt firmware, automatic startup on fresh USB COW child over exact R5. Physical Pi firmware is retained in the source image and not executed by this VM.",
+  "started_UTC": "2026-11-29T11:26:59.776462+00:00",
+  "recovery_continuation_started_UTC": "2026-11-29T11:32:06.385562+00:00",
+  "finished_UTC": "2026-11-29T11:33:39.890775+00:00",
+  "original_deadline_UTC": "2026-11-29T11:56:59.776275+00:00",
+  "original_controller_SHA256": "2d499eb3dbaffa7e0bd95b1f33705d820557870bba6fa5b8ca5f2a944566cf29",
+  "continuation_controller_SHA256": "d640db00ad7bef2b0e4b65d03eeb04552e5fc79eb8c364a82a181c839a242987",
+  "method_reference": "https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html",
+  "independent_observation": {
+    "status": "independent-Linux-virtual-reset-power-recovery-committed-record-survival-pass",
+    "source_image_SHA256": "fc915034d7d91dcbf010fd9e326dc6d5b4a06151cd8143e5770ee5ffc9286c79",
+    "warm_reset_event": {
+      "timestamp": {
+        "seconds": 1795951704,
+        "microseconds": 384419
+      },
+      "event": "RESET",
+      "data": {
+        "guest": false,
+        "reason": "host-qmp-system-reset"
+      }
+    },
+    "abrupt_QEMU_exit": -9,
+    "recovery_QEMU_exit": 0,
+    "snapshots": [
+      {
+        "sessions": [
+          {
+            "session": 1,
+            "normal_SHA256": "b98f9bc82b54081f29f4e55a0c5bd486e1e2549bb4b79a6540e082308d6ddefe",
+            "kernel_console": {
+              "SHA256": "a69012abd3ee394fa82e2c327aff60fab8f80f7281f17b3b4feb10aaaa8c0bdf",
+              "metadata": {
+                "archive_sha256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+                "boot_identity": "firmware-rng",
+                "content_bytes": 5910,
+                "content_sha256": "f2e584e9fc1837799f9d00119d924ba0a5b40e786f1704293337a830652e98ef",
+                "content_truncated": false,
+                "image_id": "1341b1cf-9920-43d9-8ebb-e3846b6e6d99",
+                "kind": "kernel-console",
+                "sequence": 1,
+                "session": "0001",
+                "trace_partition": "7206d388-ebdd-11f1-17a5-d14fff7c5968"
+              }
+            },
+            "boot_nonce_SHA256": "52a14c34c6429db298515cf5aea62c4e990c39ea1452d4af55a77d0af28ed3b0"
+          },
+          {
+            "session": 2,
+            "normal_SHA256": "a3b67dd8690113603e9fbd4ae65a1da905613b8da007d0f7fc077c3244c8f917",
+            "kernel_console": {
+              "SHA256": "63e33b1b92d1f17cf3b5445192c2cd0feb7758167ae6bc881a868b8d08b52f44",
+              "metadata": {
+                "archive_sha256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+                "boot_identity": "firmware-rng",
+                "content_bytes": 5910,
+                "content_sha256": "1eff9e05497d5df244cf6427367c3baa8314ce93039c2c1c8350ccd1ee716571",
+                "content_truncated": false,
+                "image_id": "1341b1cf-9920-43d9-8ebb-e3846b6e6d99",
+                "kind": "kernel-console",
+                "sequence": 1,
+                "session": "0002",
+                "trace_partition": "7206d388-ebdd-11f1-17a5-d14fff7c5968"
+              }
+            },
+            "boot_nonce_SHA256": "7e3352804785c48d0aa3b8d121b7c58f2346b289b4c966e48ce54cf643eb09b2"
+          }
+        ],
+        "raw_SHA256": "849da1668579cc84ff3f4dccb386e95080c26882589138f3f11112de062fd081"
+      },
+      {
+        "sessions": [
+          {
+            "session": 1,
+            "normal_SHA256": "b98f9bc82b54081f29f4e55a0c5bd486e1e2549bb4b79a6540e082308d6ddefe",
+            "kernel_console": {
+              "SHA256": "a69012abd3ee394fa82e2c327aff60fab8f80f7281f17b3b4feb10aaaa8c0bdf",
+              "metadata": {
+                "archive_sha256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+                "boot_identity": "firmware-rng",
+                "content_bytes": 5910,
+                "content_sha256": "f2e584e9fc1837799f9d00119d924ba0a5b40e786f1704293337a830652e98ef",
+                "content_truncated": false,
+                "image_id": "1341b1cf-9920-43d9-8ebb-e3846b6e6d99",
+                "kind": "kernel-console",
+                "sequence": 1,
+                "session": "0001",
+                "trace_partition": "7206d388-ebdd-11f1-17a5-d14fff7c5968"
+              }
+            },
+            "boot_nonce_SHA256": "52a14c34c6429db298515cf5aea62c4e990c39ea1452d4af55a77d0af28ed3b0"
+          },
+          {
+            "session": 2,
+            "normal_SHA256": "a3b67dd8690113603e9fbd4ae65a1da905613b8da007d0f7fc077c3244c8f917",
+            "kernel_console": {
+              "SHA256": "63e33b1b92d1f17cf3b5445192c2cd0feb7758167ae6bc881a868b8d08b52f44",
+              "metadata": {
+                "archive_sha256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+                "boot_identity": "firmware-rng",
+                "content_bytes": 5910,
+                "content_sha256": "1eff9e05497d5df244cf6427367c3baa8314ce93039c2c1c8350ccd1ee716571",
+                "content_truncated": false,
+                "image_id": "1341b1cf-9920-43d9-8ebb-e3846b6e6d99",
+                "kind": "kernel-console",
+                "sequence": 1,
+                "session": "0002",
+                "trace_partition": "7206d388-ebdd-11f1-17a5-d14fff7c5968"
+              }
+            },
+            "boot_nonce_SHA256": "7e3352804785c48d0aa3b8d121b7c58f2346b289b4c966e48ce54cf643eb09b2"
+          },
+          {
+            "session": 3,
+            "normal_SHA256": "06c9a6652138b737cedc9680f17158e0f7567a5d1b2fbfaafffac00637b20796",
+            "kernel_console": {
+              "SHA256": "5a8a17f5cb56b153ac800371a38b5e3c1a61ec7a738be3064c627819f042aaf5",
+              "metadata": {
+                "archive_sha256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+                "boot_identity": "firmware-rng",
+                "content_bytes": 5910,
+                "content_sha256": "f2e584e9fc1837799f9d00119d924ba0a5b40e786f1704293337a830652e98ef",
+                "content_truncated": false,
+                "image_id": "1341b1cf-9920-43d9-8ebb-e3846b6e6d99",
+                "kind": "kernel-console",
+                "sequence": 1,
+                "session": "0003",
+                "trace_partition": "7206d388-ebdd-11f1-17a5-d14fff7c5968"
+              }
+            },
+            "boot_nonce_SHA256": "ce8fe7429bc6b02862b6928dc040e18fa74eab7d06bc935442892a7911339cda"
+          }
+        ],
+        "raw_SHA256": "5e22f59f49d5269fa0e1e7a239e7db98e32df64f11e13aa921cf75ba0e82092b"
+      }
+    ],
+    "after_abrupt_vs_original": {
+      "changed_bytes": 20868,
+      "outside_expected_slots": 0,
+      "first_changed": 1073152,
+      "last_changed": 8060692
+    },
+    "recovery_vs_abrupt": {
+      "changed_bytes": 10434,
+      "outside_expected_slots": 0,
+      "first_changed": 1105920,
+      "last_changed": 10157844
+    },
+    "first_two_sessions_byte_identical_after_recovery": true,
+    "fresh_firmware_rng_nonces_across_five_observed_boots": true,
+    "FAT_allocation_map_and_INSTALL_ID_unchanged": true,
+    "all_QCOW_overrides_within_DATRACE": true,
+    "retained_original_failure": "Unused-slot reader called nonexistent Fat32.read after completed reset andSIGKILL. Corrected to extent/pread; original failure retained. Recovery-only continuation uses same child and original deadline; prior VM phases not repeated.",
+    "original_case_deadline_UTC": "2026-11-29T11:56:59.776275+00:00",
+    "finished_UTC": "2026-11-29T11:33:39.890775+00:00",
+    "manual_trace_payload_capture": false,
+    "write_in_flight_timing_qualified": false,
+    "physical_cold_power_qualified": false,
+    "canonical_receipt": false,
+    "release_complete": false
+  },
+  "native_preservation": {
+    "source_bytes_and_node_unchanged": true,
+    "original_QEMU_SIGKILL_exit": -9,
+    "recovery_QEMU_clean_exit": 0,
+    "first_two_sessions_unchanged": true,
+    "all_owned_processes_terminal": true
+  },
+  "independent_custody": {
+    "selected_files": 17,
+    "archive_SHA256": "9898f7850cb11f38455caf947af490df56bb484e0ece42894c98e06404d605d1",
+    "complete_FAT_snapshots": 2,
+    "snapshot_bytes_each": 268435456,
+    "full_gzip_CRC_and_decoded_SHA256_pass": true,
+    "every_selected_file_hash_matches": true
+  },
+  "retained_harness_failure": "Unused-slot reader called nonexistent Fat32.read after completed reset andSIGKILL. Corrected to extent/pread; original failure retained. Recovery-only continuation uses same child and original deadline; prior VM phases not repeated.",
+  "unqualified": [
+    "interruption placed inside an actual native write",
+    "physical cold power and real USB controller durability",
+    "physical Pi4 firmware, Ethernet and native SD",
+    "all other physical profiles",
+    "planned full1.6/Omarchyv4.6.0-rc1 package graph",
+    "canonical human review, Component/SDK/TCB/lifecycle and receipts",
+    "update/rollback, freeze, signing and publication"
+  ],
+  "physical_USB_written": false,
+  "all_17_release_goals_remain_open": true,
+  "canonical_receipt": false,
+  "release_complete": false
+}

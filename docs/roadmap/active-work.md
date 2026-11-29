@@ -45,6 +45,21 @@ interrupted-write, physical Pi 4 Ethernet/native SD, full 1.6/Omarchy 4.6 RC1,
 canonical review/receipts, signing and publication remain open. No physical USB
 has been written; all 17 release goals remain open.
 
+The subsequent [virtual reset/power-loss record](../../verification/pi4-r5-virtual-reset-power-development-20261129.json)
+qualifies committed startup-record survival across a host-requested warm reset,
+abrupt termination of the owned QEMU process and recovery from the same child.
+All three boots retain complete 5,910-byte kernel-console logs with distinct
+firmware RNG identities. The first two normal records and full log files are
+byte-identical after recovery. Independent readback confines the first 20,868
+changed bytes to sessions one/two, and the later 10,434 changes to session three;
+FAT allocation/map/installation identity and source image bytes stay unchanged.
+A host reader API error after the reset/termination is retained. Correcting that
+offline reader and running only the remaining recovery boot preserves the
+original deadline, resource bounds and preceding VM phases. This establishes
+virtual committed-record survival; an interruption placed inside an actual write
+and physical cold-power/USB-controller survival remain unqualified. Physical
+Pi 4 Ethernet/native SD and all 17 release goals remain open.
+
 The following paragraphs retain earlier R4 and implementation checkpoints.
 
 The [development image record](../../verification/arm-engineering-images-development-20261129.json)

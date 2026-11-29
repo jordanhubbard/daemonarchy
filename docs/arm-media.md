@@ -132,3 +132,12 @@ clean shutdown, with changes confined to reserved trace slots. Actual renders
 and installed kernel/loader/shell/libc hashes were checked. Reset/interruption,
 physical Pi firmware/Ethernet/native SD and release admission remain open.
 The planned 1.6 desktop requires its own qualification.
+
+The [virtual reset/power control](../verification/pi4-r5-virtual-reset-power-development-20261129.json)
+retains earlier committed startup records across a host-requested reset,
+ungraceful QEMU termination and recovery boot from the same source child.
+Independent readback verifies three complete kernel logs, fresh boot identities,
+unchanged prior records and writes confined to the expected reserved slots.
+The corrected offline-reader failure and original deadline remain recorded.
+Physical cold-power durability and interruption during an actual native write
+still require separate evidence.
