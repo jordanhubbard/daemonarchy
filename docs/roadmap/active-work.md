@@ -1,5 +1,14 @@
 # Active work
 
+The [Pi4 UEFI boot-priority follow-up](../../verification/pi4-r10-uefi-usb-priority-development-20261129.json)
+finds the saved `BootOrder` still prioritizing network boot even though the
+running session booted from USB. The currently booted, identified USB entry is
+now first through the native firmware runtime interface. The original value
+is retained, all seven entries and their payloads are preserved, and a fresh
+SSH readback confirms the change without interrupting the debug session.
+Persistence across reboot and new-image behavior remain unqualified; no reboot
+was performed. All 17 original release goals remain open.
+
 The [physical Pi4 zstd compatibility check](../../verification/pi4-r10-zstd-security-compatibility-development-20261129.json)
 reuses the already built ARM `zstd 1.5.7_4` package: all 29 payloads match,
 the unchanged patched control passes all six boundary cases, the old control
@@ -16,8 +25,9 @@ The [physical R10 Pi4 checkpoint](../../verification/pi4-r10-physical-bringup-20
 now reaches USB-backed userland on the actual 8 GiB Pi4B, with all four CPUs,
 native ACPI GENET Gigabit Ethernet, independently hashed 32 MiB transfers in
 each direction and 128 MiB of selected USB reads matching the retained image.
-The operator corrected PXE-first UEFI boot ordering; an image/loader fault was
-not established. UEFI still caps memory near 3 GiB. Both native SD controllers
+The operator identified PXE priority and booted USB; the follow-up above
+corrects the saved order. An image/loader fault was not established. UEFI still
+caps memory near 3 GiB. Both native SD controllers
 attach in 3.3 V PIO mode, but no card is detected and card presence is awaiting
 operator confirmation. A four-core 256 MiB memory check stopped at its preset
 75 C thermal threshold and remains a failed check. Keyboard/mouse enumeration
