@@ -444,7 +444,7 @@ all 11,201 LLVM payloads. Its missing 32-bit runtime refusal remains retained;
 the successful continuation uses only the 697 `usr/lib32` members from the
 same matched native `lib32.txz`, after verifying all 733 archive members.
 C and C++20 compilation and execution pass for both 64-bit and 32-bit outputs.
-The SDK includes a source-built zstd security fix proposed in
+The SDK includes the source-built zstd security fix recorded in
 [ports PR #133](https://github.com/jordanhubbard/daemonarchy-ports/pull/133).
 Source compiler provenance and complete canonical SDK/TCB admission remain
 open. Fresh advisory handling preserves the official refusal and confines the
@@ -462,10 +462,18 @@ The ordinary `make check` only compiles bootstrap helpers and is not the
 private SDK payloads, 33 other provider rows, producer source/objects and normal
 host guards pass. A 697-file custody archive and the raw old/new JUnit comparison
 are independently verified on two hosts. The earlier read-only bootstrap
-fixture failure and nine-skip result remain retained. These two draft ports
-changes do not advance the frozen release inputs or qualify ARM execution;
-the [scoped SDK/ATF record](../../verification/native-llvm19-atf-development-20261128.json)
-retains the exact boundaries.
+fixture failure and nine-skip result remain retained. The dated amd64
+[SDK/ATF record](../../verification/native-llvm19-atf-development-20261128.json)
+retains those boundaries; the later ARM results above remain separate.
+
+Both fixes have now [landed in the owned ports integration branch](../../verification/ports-atf-zstd-integration-development-20261129.json):
+ATF PR #134 merges as `e7f27e8c`, followed by zstd PR #133 as `a3f5479c`.
+The live remote contains both exact tested heads. Its complete Git tree equals
+the original frozen tree plus only the five reviewed changed/added paths:
+three original recipe/distinfo files and two development records. All other
+184,532 original bodies, types and modes remain exact. This integration does
+not advance release pins, publish packages or admit canonical receipts; the
+ongoing selected LLVM19 source build still uses its original frozen inputs.
 
 A later pkg consumer check identifies a missing base mtree file in its fresh
 root and an SDK preservation failure caused by the inspector itself: read-only
