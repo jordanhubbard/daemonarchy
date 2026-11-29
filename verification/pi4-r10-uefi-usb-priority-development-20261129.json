@@ -1,0 +1,53 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-29",
+  "status": "physical-Pi4-USB-first-UEFI-BootOrder-runtime-write-and-fresh-SSH-readback-pass",
+  "scope": "Correct the saved boot priority on the currently running physical R10 Pi4. Persistence across restart, fresh-image defaults and remaining hardware/release acceptance remain unqualified.",
+  "prior_physical_record": "verification/pi4-r10-physical-bringup-20261129.json",
+  "firmware": "pftf UEFI v1.53",
+  "observation": {
+    "BootCurrent": "Boot0001",
+    "BootCurrent_matches_intended_USB": true,
+    "saved_order_before": [
+      "firmware setup",
+      "PXE IPv4",
+      "PXE IPv6",
+      "HTTP IPv4",
+      "HTTP IPv6",
+      "UEFI Shell",
+      "current USB"
+    ],
+    "successful_USB_boot_does_not_establish_saved_USB_first_priority": true
+  },
+  "change": {
+    "UTC": "2026-11-29T22:29:50.337861+00:00",
+    "variable": "BootOrder",
+    "GUID": "8be4df61-93ca-11d2-aa0d-00e098032b8c",
+    "old_data_hex": "0000020003000400050006000100",
+    "new_data_hex": "0100000002000300040005000600",
+    "attributes_before_and_after": 7,
+    "all_original_seven_entries_preserved_byte_for_byte": true,
+    "BootCurrent_unchanged": true,
+    "original_order_saved_and_independently_retained": true,
+    "native_set_return": 0,
+    "native_set_errno": 0,
+    "runtime_readback_matches": true,
+    "fresh_SSH_readback_matches": true,
+    "reboot_performed": false,
+    "debug_session_preserved": true
+  },
+  "remaining_acceptance": [
+    "saved priority survives controlled reboot",
+    "cold and warm USB boots",
+    "new image boot-priority behavior",
+    "native SD I/O and installation",
+    "full RAM and DMA",
+    "thermal load with suitable cooling",
+    "physical desktop and input",
+    "update and rollback"
+  ],
+  "all_17_original_release_goals_remain_open": true,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "private_addresses_serials_and_raw_firmware_variables_published": false
+}

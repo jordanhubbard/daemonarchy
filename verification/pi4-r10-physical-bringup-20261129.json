@@ -29,14 +29,15 @@
   "boot": {
     "result": "physical live USB root reached userland and authorized root debug SSH",
     "initial_report": "berry screen followed by PXE; USB reportedly absent from Boot Manager",
-    "operator_correction": "PXE was first in BootOrder; operator corrected boot ordering and provided the running debug session",
+    "operator_correction": "Operator identified PXE priority and booted USB. A later runtime audit found the saved order still placed network boot before USB; the scoped follow-up records its correction.",
     "USB_or_loader_fault_proven": false,
     "root": "read-only CD9660 on da0 USB; /tmp and /var tmpfs",
     "framebuffer": "VT efifb 1920x1080",
     "trace_capture": "saved",
     "trace_status": "ready",
     "physical_trace_full_readback_complete": false,
-    "GPT_note": "gpart reports CORRUPT on expanded stick because backup GPT remains at factory-image boundary; no geometry repair performed"
+    "GPT_note": "gpart reports CORRUPT on expanded stick because backup GPT remains at factory-image boundary; no geometry repair performed",
+    "saved_BootOrder_followup": "verification/pi4-r10-uefi-usb-priority-development-20261129.json"
   },
   "Ethernet": {
     "driver": "native BCM2711 GENET v5, genet0 via ACPI",
