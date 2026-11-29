@@ -7,6 +7,9 @@ Column sets differ a little between pkg releases, so only columns that exist are
 an unreadable database leaves its repository out and is reported, not hidden.
 """
 from dataclasses import dataclass, field
+from contextlib import closing
+import json
+import subprocess
 import os
 import sqlite3
 
@@ -102,7 +105,7 @@ class Catalogue:
 
     def read_repository(self, repo, path):
         try:
-            with self.open(path) as db:
+            with closing(self.open(path)) as db:
                 cats = category_map(db)
                 for row in rows(db, ('id', 'name', 'version', 'comment', 'origin', 'www', 'maintainer',
                                      'pkgsize', 'flatsize')):
@@ -122,7 +125,7 @@ class Catalogue:
         if not os.path.exists(path):
             return              # a root that pkg has not used yet has no installed packages, which is not a problem
         try:
-            with self.open(path) as db:
+            with closing(self.open(path)) as db:
                 for row in rows(db, ('name', 'version', 'comment', 'origin', 'www', 'flatsize', 'automatic')):
                     entry = self.entry(row['name'])
                     entry.installed = row.get('version') or ''
@@ -132,7 +135,49 @@ class Catalogue:
                     entry.origin = entry.origin or row.get('origin') or ''
                     entry.www = entry.www or row.get('www') or ''
         except (sqlite3.Error, OSError) as error:
+            # A clean WAL database can have no -shm file. A desktop user
+            # cannot create it in pkg's root-owned directory. Let native pkg
+            # read its own database rather than treating installed apps as absent
+            # or bypassing SQLite's live-database locking with immutable=1.
+            if getattr(error, 'sqlite_errorcode', 0) & 255 == sqlite3.SQLITE_READONLY:
+                try:
+                    self.read_local_native(path)
+                    return
+                except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as fallback:
+                    error = f'{error}; native pkg inventory: {fallback}'
             self.problems.append((path, str(error)))
+
+    def read_local_native(self, path):
+        command = ['pkg', '-o', 'PKG_DBDIR=' + os.path.dirname(os.path.abspath(path))]
+        environment = dict(os.environ, LANG='C', LC_ALL='C')
+        def query(arguments):
+            return subprocess.run(command + arguments, capture_output=True, text=True,
+                                  check=True, timeout=60, env=environment).stdout
+        records = json.loads(query(['info', '-a', '--raw', '--raw-format=json']))
+        if not isinstance(records, list):
+            raise ValueError('expected a JSON package inventory')
+        automatic = {}
+        for line in query(['query', '-a', '%n %a']).splitlines():
+            name, flag = line.split()
+            if flag not in ('0', '1') or name in automatic:
+                raise ValueError('invalid automatic-package inventory')
+            automatic[name] = flag == '1'
+        if len(records) != len(automatic) or {row['name'] for row in records} != automatic.keys():
+            raise ValueError('package inventory changed while it was read')
+        # Validate everything before changing the catalogue.
+        entries = [(row['name'], row['version'], int(row['flatsize']),
+                    row.get('comment') or '', row.get('origin') or '', row.get('www') or '')
+                   for row in records]
+        if any(not name or not version or size < 0 for name, version, size, *_ in entries):
+            raise ValueError('invalid installed package metadata')
+        for name, version, size, comment, origin, www in entries:
+            entry = self.entry(name)
+            entry.installed = version
+            entry.installed_flatsize = size
+            entry.automatic = automatic[name]
+            entry.comment = entry.comment or comment
+            entry.origin = entry.origin or origin
+            entry.www = entry.www or www
 
     def finish(self):
         for entry in self.entries.values():

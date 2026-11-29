@@ -39,6 +39,16 @@ Pi 4 Ethernet/native SD and all 17 release goals remain open. No physical USB ha
 been written; the target remains ambiguous between two connected 8GB devices.
 The following R5 results retain their original artifact scope.
 
+The [native GUI001 candidate record](../../verification/native-gui001-candidate-development-20261129.json)
+retains real transaction blockers found after R6: missing graphical authorization
+and clean-WAL installed-inventory reads. Candidate source fixes now complete a
+real signed GUI install, guest-DNS failure and Retry, native checksum checks and
+correct inventory. A native helper CLI removal restores the exact package
+inventory; GUI removal remains unqualified. All 87 toolkit-free and 11 native
+GTK cases pass after fixing unchanged background refresh and stage labels,
+with the preceding GTK failure retained. These patches are not in the R6 image
+or sealed frontend package; a new native port/package build remains required.
+
 The [R5 image and default-init record](../../verification/pi4-r5-native-image-default-init-development-20261129.json)
 supersedes the earlier Pi 4 delivery below. The full native ARM producer now
 includes all nine owned helpers, preserves 2,076 source hardlink groups and

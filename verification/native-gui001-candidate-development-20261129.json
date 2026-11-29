@@ -1,0 +1,129 @@
+{
+  "schema": "daemonarchy/native-GUI001-candidate-development@1",
+  "date": "2026-11-29",
+  "release_target": "1.6.0",
+  "status": "native-candidate-install-failure-retry-inventory-and-regression-progress-not-release-qualification",
+  "R6_input_SHA256": "67d599b28f95c1bf46fb1792f3d9fc867fbece030a8a2a9386407c580c6cf51b",
+  "system_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "system_API": 1600032,
+  "starting_frontend_source": "3cd00f456273c8dc4a859ef37b9bb9c763690056",
+  "starting_sealed_frontend_SHA256": "2b743075d7462ad3d2d16e0cdb094ef06dc1e237db867c80657138e2365f9fc4",
+  "candidate_module_SHA256": {
+    "catalogue": "5d8d2f2e585ebb7f2dd11a0b3d60d0fb5724a3bee55090a657d9515a5be0191b",
+    "transaction": "147b138afc1a4294e9bfa7c77922887e61be90d6fc875737c0540b92daa8cbee",
+    "window": "5aa04f5910899ca881d11d6ad842d06e977c3fa830bf04a69723aee9402a9c2f"
+  },
+  "test_environment": {
+    "fresh_COW_of_closed_R6_installed_target": true,
+    "RAM_GiB": 3,
+    "vCPU": 2,
+    "COW_growth_limit_MiB": 768,
+    "original_cumulative_growth_limit_GiB": 120,
+    "absolute_deadline_UTC": "2026-11-29T14:59:55.620090+00:00",
+    "scope": "Candidate source patches in disposable installed system and separate source fixture. Original image and package bytes stay unchanged. Only existing signed Daemonarchy feed enabled for transaction tests; original repository configurations retained and restored. No production keys used.",
+    "finished_UTC": "2026-11-29T14:59:37.854641+00:00",
+    "QEMU_exit": 0,
+    "parents_unchanged": true,
+    "controller_exit0_does_not_override_original_failures": true
+  },
+  "original_failures_retained": [
+    "Default engineering repository set contains uncached catalogues; native pkg dry run exits1 without message. Selecting the existing signed application feed in the disposable copy yields a real plan. This does not qualify the original complete repository set.",
+    "Sealed frontend has no graphical authorization fallback when SUDO_ASKPASS is absent: sudo -n fails with password required.",
+    "After native installation, read-only SQLite cannot initialize a missing WAL shared-memory file in the root-owned pkg directory. Original catalogue incorrectly shows zero installed packages.",
+    "Full original GTK suite initially exits1: asynchronous unchanged upgrade refresh overwrites current rows; original assertion observes8 rather than1.",
+    "Some pointer attempts did not activate their controls; neither transport success nor screenshot creation is accepted as an actual GUI removal. A local large-argument staging failure occurred before remote invocation."
+  ],
+  "repairs": [
+    "Use the already installed qt-sudo graphical authorization dialog when a display exists and no askpass is configured; retain configured askpass and headless behavior.",
+    "Close SQLite connections; on SQLITE_READONLY use native pkg JSON and automatic-package inventory with consistency validation, preserving database locking.",
+    "Update the rendered stage label as progress events arrive.",
+    "Avoid rebuilding rows when background upgrade results are unchanged."
+  ],
+  "real_transactions": {
+    "package": "py312-iniconfig",
+    "version": "2.3.1",
+    "archive_bytes": 16011,
+    "installed_bytes": 57115,
+    "signed_feed": "packages-16-aarch64-1.5.1",
+    "install_identity": "77d703df0610d719cec568d75d8d082b2d0453b75d1aa674115fe989ed0a5fcf",
+    "review_cancel_package_absent": true,
+    "actual_graphical_authorization_reviewed": true,
+    "native_helper_argv_matches_full_approved_identity": true,
+    "guest_only_DNS_failure": "Actual resolver failure shown in failed GUI; package stays absent.",
+    "DNS_exact_original_bytes_restored": true,
+    "actual_GUI_retry_replans_and_reapproves": true,
+    "GUI_install_Done_reviewed": true,
+    "native_installed_version_and_checksums_pass": true,
+    "only_requested_package_added": true,
+    "corrected_inventory_packages": 1167,
+    "corrected_removal_identity": "da72b31425c95ae40475066b9d6388a4e407fc30a39e332f9cfe005064fd84a4",
+    "corrected_removal_size_bytes": -57115,
+    "native_helper_CLI_remove_exit": 0,
+    "native_helper_CLI_remove_result": "ok,changed remove1; actual native deletion events retained",
+    "actual_GUI_remove_qualified": false,
+    "original_1166_package_inventory_restored_byte_for_byte": true,
+    "restored_inventory_SHA256": "6d808615992c01a00ba1cec3893a0417b2067dfec587da861767077aa00ba9a8"
+  },
+  "native_regression": {
+    "toolkit_free_suites": [
+      {
+        "test": "gui-package-manager.py",
+        "cases": 33,
+        "exit": 0
+      },
+      {
+        "test": "gui-package-transaction.py",
+        "cases": 22,
+        "exit": 0
+      },
+      {
+        "test": "gui-package-window.py",
+        "cases": 32,
+        "exit": 0
+      }
+    ],
+    "original_full_GTK_before_refresh_fix": {
+      "cases": 11,
+      "exit": 1,
+      "failures": 1
+    },
+    "full_GTK_after_source_fix": {
+      "cases": 11,
+      "exit": 0,
+      "skipped": false,
+      "original_assertions_and_timeouts_preserved": true
+    },
+    "new_stage_transition_GTK_test_pass": true,
+    "corrected_final_source_inventory_probe_pass": true,
+    "performance_scope": "Native software-rendered GTK fixture, not physical GPU or full real repository timing. 35000 fixture packages load243ms off main loop; sampled first rows0/27/24/25/14ms, all200rows20/161/134/104/124ms. Original thresholds retained."
+  },
+  "independent_native_guest_archive_custody": [
+    {
+      "name": "terminal-guest-evidence.tar.gz",
+      "gzip_bytes": 26690,
+      "decoded_bytes": 158720,
+      "sha256": "851b8bca5611620f50ef7316e928715999925b85d5333f84f7abad392ac77405",
+      "full_CRC_and_SHA_pass": true,
+      "members": 20
+    },
+    {
+      "name": "fixed-GTK-and-source.tar.gz",
+      "gzip_bytes": 308605,
+      "decoded_bytes": 904704,
+      "sha256": "4c9d13aecd2fdf3fc8eb6460555e5d6de33ba1ec1717b9838d4ee2164e46ec67",
+      "full_CRC_and_SHA_pass": true,
+      "members": 93
+    }
+  ],
+  "remaining": [
+    "Rebuild and qualify the new native frontend package and port dependency; these patches are not in R6.",
+    "Actual GUI removal, real version upgrade, cancelled authorization/download, wrong key, corrupt archive and bounded full-cache failure cases.",
+    "Full intended repository set, signed1.6feed and default-menu qualification.",
+    "Physical Pi4 USB/cold-power, Ethernet/nativeSD and other profiles.",
+    "All17 release goals, source/SDK/TCB/lifecycle/human gates, update/rollback, freeze/signing/publication."
+  ],
+  "canonical_receipt": false,
+  "release_complete": false,
+  "physical_USB_written": false,
+  "exact_native_source_bodies_match_current_worktree": true
+}

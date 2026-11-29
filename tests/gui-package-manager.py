@@ -12,6 +12,8 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps/daemonarchy-pkg"))
@@ -221,6 +223,48 @@ class Catalog(Fixture):
         per_search = (time.perf_counter() - started) / 4 * 1000
         print(f"\n  search over 35,000 packages: {per_search:.1f} ms each (this host)", file=sys.stderr)
         self.assertLess(per_search, 100)        # a generous bound for a slow CI worker; the figure above is the record
+
+
+class NativeInventory(Fixture):
+    def readonly_error(self):
+        error = sqlite3.OperationalError("attempt to write a readonly database")
+        error.sqlite_errorcode = sqlite3.SQLITE_READONLY
+        return error
+
+    def test_clean_wal_readonly_failure_uses_native_inventory(self):
+        found = catalogue.Catalogue()
+        record = dict(name="new-app", version="2.0", flatsize=57115, comment="A \"quoted\" comment\nnext line",
+                      origin="devel/new-app", www="https://example.test/")
+        replies = [subprocess.CompletedProcess([], 0, json.dumps([record]), ""),
+                   subprocess.CompletedProcess([], 0, "new-app 1\n", "")]
+        with mock.patch.object(found, "open", side_effect=self.readonly_error()), \
+                mock.patch.object(catalogue.subprocess, "run", side_effect=replies) as run:
+            found.read_local(str(self.db / "local.sqlite"))
+        self.assertEqual(found.problems, [])
+        row = found.entries["new-app"]
+        self.assertEqual((row.installed, row.installed_flatsize, row.automatic), ("2.0", 57115, True))
+        self.assertEqual(row.comment, record["comment"])
+        self.assertEqual(run.call_args_list[0].args[0],
+                         ["pkg", "-o", "PKG_DBDIR=" + str(self.db), "info", "-a", "--raw", "--raw-format=json"])
+        self.assertTrue(all(call.kwargs["check"] and call.kwargs["timeout"] == 60 for call in run.call_args_list))
+
+    def test_inconsistent_native_inventory_is_reported_without_partial_rows(self):
+        found = catalogue.Catalogue()
+        replies = [subprocess.CompletedProcess([], 0, json.dumps([dict(name="app", version="1", flatsize=10)]), ""),
+                   subprocess.CompletedProcess([], 0, "another-app 0\n", "")]
+        with mock.patch.object(found, "open", side_effect=self.readonly_error()), \
+                mock.patch.object(catalogue.subprocess, "run", side_effect=replies):
+            found.read_local(str(self.db / "local.sqlite"))
+        self.assertFalse(found.entries)
+        self.assertIn("package inventory changed", found.problems[0][1])
+
+    def test_other_database_errors_do_not_read_an_unrelated_native_inventory(self):
+        found = catalogue.Catalogue()
+        with mock.patch.object(found, "open", side_effect=sqlite3.DatabaseError("malformed database")), \
+                mock.patch.object(catalogue.subprocess, "run") as run:
+            found.read_local(str(self.db / "local.sqlite"))
+        run.assert_not_called()
+        self.assertIn("malformed database", found.problems[0][1])
 
 
 class Plans(Fixture):

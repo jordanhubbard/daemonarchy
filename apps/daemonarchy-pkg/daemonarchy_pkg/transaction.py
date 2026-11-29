@@ -188,7 +188,8 @@ def helper_path():
 
 def elevate(argv, env=None, euid=None, which=None):
     """The argv that runs `argv` as root: itself when already root, else `sudo -A` with the desktop's
-    askpass (SUDO_ASKPASS), else `sudo -n` (passwordless sudo). None when neither is possible."""
+    askpass (SUDO_ASKPASS), else qt-sudo in a graphical session, else `sudo -n`
+    (passwordless sudo). None when sudo is unavailable."""
     env = os.environ if env is None else env
     which = which or (lambda name: next((str(Path(d) / name) for d in env.get('PATH', '').split(':')
                                          if (Path(d) / name).is_file()), None))
@@ -199,4 +200,8 @@ def elevate(argv, env=None, euid=None, which=None):
         return None
     if env.get('SUDO_ASKPASS'):
         return [sudo, '-A', *argv]
+    if env.get('WAYLAND_DISPLAY') or env.get('DISPLAY'):
+        graphical = which('qt-sudo')
+        if graphical:
+            return [graphical, '--sudo', *argv]
     return [sudo, '-n', *argv]

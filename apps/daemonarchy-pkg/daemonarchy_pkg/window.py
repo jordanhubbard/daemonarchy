@@ -178,6 +178,8 @@ class Window(Gtk.ApplicationWindow):
         if isinstance(outcome, Exception) or self.browser is None:
             return
         names = {i.name for i in outcome.items if i.kind in ('upgrade', 'reinstall', 'downgrade')}
+        if names == self.browser.upgrades:
+            return
         self.browser.upgrades = names
         self.show_rows()
 
@@ -407,8 +409,8 @@ class Window(Gtk.ApplicationWindow):
     def render_running(self, session, box):
         view = session.view()
         self.progress_widgets = {}
-        stage = view['stage'] or 'Starting'
-        box.append(label(f"Step {max(view['stage_index'], 1)} of {view['stage_count']} · {stage}", css=('hint',)))
+        self.progress_widgets['stage'] = label('', css=('hint',))
+        box.append(self.progress_widgets['stage'])
         for key in ('download', 'install'):
             bar = Gtk.ProgressBar(show_text=True)
             self.progress_widgets[key] = bar
@@ -431,6 +433,8 @@ class Window(Gtk.ApplicationWindow):
             return
         view, widgets = session.view(), self.progress_widgets
         data, packages = view['bytes'], view['packages']
+        stage = view['stage'] or 'Starting'
+        widgets['stage'].set_text(f"Step {max(view['stage_index'], 1)} of {view['stage_count']} · {stage}")
         if data['total']:
             widgets['download'].set_fraction(min(1.0, data['done'] / data['total']))
             speed = f" · {transaction_rate(data['rate'])}" if data['rate'] else ''

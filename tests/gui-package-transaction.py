@@ -291,6 +291,22 @@ class RootSafety(unittest.TestCase):
         self.assertIsNone(transaction.elevate(["h"], env={}, euid=1000, which=lambda name: None))
 
 
+    def test_graphical_authorization_without_session_askpass(self):
+        binaries = {"sudo": "/usr/local/bin/sudo", "qt-sudo": "/usr/local/bin/qt-sudo"}
+        argv = ["/usr/local/bin/daemonarchy-pkg-helper", "install", "--identity", "a" * 64, "py312-iniconfig"]
+        for display in ({"WAYLAND_DISPLAY": "wayland-0"}, {"DISPLAY": ":0"}):
+            with self.subTest(display=display):
+                self.assertEqual(transaction.elevate(argv, env=display, euid=1000, which=binaries.get),
+                                 [binaries["qt-sudo"], "--sudo", *argv])
+        self.assertEqual(transaction.elevate(argv, env={"WAYLAND_DISPLAY": "wayland-0", "SUDO_ASKPASS": "/ask"},
+                                            euid=1000, which=binaries.get), [binaries["sudo"], "-A", *argv])
+        self.assertEqual(transaction.elevate(argv, env={}, euid=1000, which=binaries.get),
+                         [binaries["sudo"], "-n", *argv])
+        self.assertEqual(transaction.elevate(argv, env={"WAYLAND_DISPLAY": "wayland-0"}, euid=1000,
+                                            which={"sudo": binaries["sudo"]}.get),
+                         [binaries["sudo"], "-n", *argv])
+
+
 class View(unittest.TestCase):
     """The window's numbers while a transaction is under way, with a controlled clock."""
 
