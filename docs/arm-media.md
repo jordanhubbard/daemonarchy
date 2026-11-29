@@ -131,7 +131,8 @@ installer logs, all 1,166 installed-package records and terminal success through
 clean shutdown, with changes confined to reserved trace slots. Actual renders
 and installed kernel/loader/shell/libc hashes were checked. Reset/interruption,
 physical Pi firmware/Ethernet/native SD and release admission remain open.
-The planned 1.6 desktop requires its own qualification.
+Those R5 results retain their original desktop selection; the later R10 record
+below covers the planned 1.6 engineering desktop in a generic UEFI VM.
 
 The [virtual reset/power control](../verification/pi4-r5-virtual-reset-power-development-20261129.json)
 retains earlier committed startup records across a host-requested reset,
@@ -188,6 +189,20 @@ regular-file preservation/refusal cases. These controls use a nonbootable loader
 fixture. They do not establish native installation, Pi firmware boot, Ethernet,
 SD operation or release acceptance. R7 predates this handoff and its installed
 target remains unqualified for independent Pi boot.
+The separate [R10 native image record](../verification/pi4-r10-native-image-development-20261129.json)
+now passes fresh whole-disk installation and generic UEFI installed boot, with
+all 16 firmware files and the EFI loader checked on the actual target ESP.
+Its original desktop test and complete automatic kernel/installer trace pass.
+Physical Pi4 boot, Ethernet, native SD and shared-ESP acceptance remain open.
+
+Verify deep firmware paths through a read-only native CD9660 mount of the
+actual image root, comparing every canonical path and file hash with the staged
+manifest. The [R10 payload control](../verification/pi4-r10-native-payload-development-20261129.json)
+checks all 16 files this way. Its small ISO control reproduces an archive-reader
+discrepancy: the kernel resolves the canonical Rock Ridge paths, while `tar`
+exposes relocation paths or reports a listing error. `allow-deep-trees` does not
+repair that reader behavior. Keep failed archive-reader checks recorded
+separately from the native mounted-filesystem result.
 
 The [8 GB virtual-media record](../verification/pi4-r5-expanded-usb-development-20261129.json)
 boots R5 with the backup GPT retained at its original image boundary, and

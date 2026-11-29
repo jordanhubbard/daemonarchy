@@ -1,0 +1,304 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-29",
+  "status": "exact-R10-native-USB-install-installed-ESP-desktop-and-complete-automatic-trace-pass-physical-pending",
+  "source_product_commit": "3952b9028f70b0fc926399da0b87a01e4c11e941",
+  "scope": "Fresh whole-disk USB engineering-image installation and installed VM behavior on native ARM64. Generic UEFI VM evidence is separate from physical Pi4 boot, Ethernet and native SD.",
+  "worker": {
+    "OS": "FreeBSD16-CURRENT",
+    "API": 1600032,
+    "architecture": "aarch64",
+    "execution": "native ARM64 HVF VM"
+  },
+  "image": {
+    "raw_bytes": 2882552320,
+    "raw_SHA256": "ed4ac06c922ddcb66ac0ca4f6122b82876d6c79b8ead4c2aa88ff54a4b80c37e",
+    "gzip_bytes": 1206712712,
+    "gzip_SHA256": "1e129987a072e386f687ca6b572e23444a95c6ce2d5fe264b545c1362a964bc7",
+    "both_GPT_headers_and_tables_valid": true,
+    "entire_pinned_ESP_SHA256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c",
+    "root_region_SHA256": "1289a23dc82e43aec1a6e64d265188010ecbb3bd479de20f91435768dd34900c",
+    "mapped_files": 233,
+    "installation_identity": {
+      "archive_sha256": "400c5d4d7c9e81671a2c97b78383f9c5327a272bb4989f071f5655ea8a79ee2a",
+      "image_id": "8ca46ae5-9a1c-47e8-9cb5-c1f627110cdd"
+    },
+    "selected_packages": {
+      "daemonarchy": {
+        "filename": "daemonarchy-1.6.0,1.pkg",
+        "SHA256": "f1cccf9dc8119d3f5d85629182e72852a70223f54c7ee9762a0ecc117bdc02da"
+      },
+      "omarchy": {
+        "filename": "omarchy-4.6.0.r1_1.pkg",
+        "SHA256": "19c37fb4e3b9266c11b707663775523b8f43c9d8b0bc40267afb4e2ba2fb098c"
+      },
+      "daemonarchy-pkg": {
+        "filename": "daemonarchy-pkg-0.1.0_3.pkg",
+        "SHA256": "aadd658e18f2f4ee25f8d1a4a555d2ec751a93bea48ffdc511ff103a8a5da551"
+      }
+    },
+    "native_original_runtime_audit_exit": 0
+  },
+  "original_QA": {
+    "exit": 0,
+    "started_UTC": "2026-11-29T20:08:25.426583+00:00",
+    "finished_UTC": "2026-11-29T20:28:33.017961+00:00",
+    "per_VM_deadline_seconds": 7200,
+    "case_deadline_seconds": 10800,
+    "original_source_bindings": {
+      "test-qemu.sh": "cae9f5cc3e47e289d13d906553e6a221f042f9f0a47c2ca67def555931c379db",
+      "tests/installed-desktop.sh": "8b85e47a512857c9267ffae0d73d0f1002d16116431a37c72214a42816639680",
+      "tests/installed-checkouts.sh": "a53427ff9be55a43e24f48c66d7c1d8521cb53539c97471cd4e89655d3552b35",
+      "tests/qemu-desktop.py": "6fde9673c1b96ae4f6e2563eb253b5dcaa0f588af7cf1dd38b4b93e32ea14af7"
+    },
+    "input_image_bytes_unchanged": true,
+    "default_package_manager": "OctoPkg",
+    "new_manager_transactions_on_exact_image": false,
+    "graphical_assertion_scope": "Original login/input/local browser-fixture and OctoPkg launch/authentication checks. The retained OctoPkg render shows catalogue fetching; completed package transactions on this exact image are not qualified.",
+    "actual_renders_inspected": [
+      "desktop-browser.png",
+      "desktop-packages.png"
+    ],
+    "screenshots": {
+      "desktop-browser.png": {
+        "bytes": 71692,
+        "SHA256": "efa1fd7cfb792b4f1dff7f6422db9b31c7141f626b3a8e0986f7ca35e84bf8ef"
+      },
+      "desktop-greeter.png": {
+        "bytes": 11367,
+        "SHA256": "619879f19ac2d58b46837b312685b45741a347f58ee6a797ff7b6abc97b34d50"
+      },
+      "desktop-input.png": {
+        "bytes": 59129,
+        "SHA256": "6e3ccd473b202a6f02cf304547425415700c2cf8be199bf4f0ee6f2244346dd8"
+      },
+      "desktop-packages-authentication.png": {
+        "bytes": 108953,
+        "SHA256": "0934448eaf8c606998cfd6497ad4cc6cde19d4a0892bf966de5f0579fc0a5151"
+      },
+      "desktop-packages.png": {
+        "bytes": 98489,
+        "SHA256": "da308c6a12fbdf99641e52157a3f850beb535606379572b78782746ddd51d00c"
+      },
+      "desktop-ready.png": {
+        "bytes": 295426,
+        "SHA256": "1be10df43ef3e9f1b39984d5478559c94bbdce35463a21f42562804e03c0d435"
+      }
+    }
+  },
+  "installed_target": {
+    "ESP_firmware": {
+      "RPI_EFI.fd": {
+        "bytes": 3997696,
+        "SHA256": "8334d9d3c3fe5341fb9876f2ddf653eca7b260ee2cda669c5446a0dd7f0104c5"
+      },
+      "Readme.md": {
+        "bytes": 4998,
+        "SHA256": "92f65554f1a34b69c6369cac97ff7144eaddfe914b560fd4a39a576e064537a5"
+      },
+      "bcm2711-rpi-4-b.dtb": {
+        "bytes": 54264,
+        "SHA256": "74d0fae95850c9d80cce98f529e724427adccf3b9ae6106940ac66eddc0ad4c5"
+      },
+      "bcm2711-rpi-400.dtb": {
+        "bytes": 54353,
+        "SHA256": "94d7ce695f51576a607ea9e9a683e189752a84fb13ac5c37a2d74ae517fc60a0"
+      },
+      "bcm2711-rpi-cm4.dtb": {
+        "bytes": 54873,
+        "SHA256": "ca44aba7feeaf41d64fef182dab4fccc284be8ad635a44a66564d9d0189a5adc"
+      },
+      "config.txt": {
+        "bytes": 243,
+        "SHA256": "2d9ed5d808cb385d8be8d52c80c67af8b8c0a61830da5f09f721f3e251705e17"
+      },
+      "firmware/LICENCE.txt": {
+        "bytes": 9136,
+        "SHA256": "715b11c842179f67a5d4104266e86f5956242489c073a4acf7196ad638275bf1"
+      },
+      "firmware/Readme.txt": {
+        "bytes": 502,
+        "SHA256": "eea0b6611be9f4445fada511e23db9406dd1e18df10fc11b1e2c966abd8f6e38"
+      },
+      "firmware/brcm/brcmfmac43455-sdio.Raspberry": {
+        "bytes": 2074,
+        "SHA256": "ca709be81a78bdb6932936374f39943acbd7af07fae6151011127599a3ce9e3d"
+      },
+      "firmware/brcm/brcmfmac43455-sdio.bin": {
+        "bytes": 631467,
+        "SHA256": "cf79e8e8727d103a94cd243f1d98770fa29f5da25df251d0d31b3696f3b4ac6a"
+      },
+      "firmware/brcm/brcmfmac43455-sdio.clm_blob": {
+        "bytes": 7163,
+        "SHA256": "2dbd7d22fc9af0eb560ceab45b19646d211bc7b34a1dd00c6bfac5dd6ba25e8a"
+      },
+      "firmware/brcm/brcmfmac43455-sdio.txt": {
+        "bytes": 2172,
+        "SHA256": "dcac2fbe1ab246cd5c3c917a4b3f94ae9694fba3ab0eb45aa17ec7a9d7f432f5"
+      },
+      "fixup4.dat": {
+        "bytes": 5512,
+        "SHA256": "5818b069814c7f051d4c9246307dced983bcbdcc6a90d9e5491fc5c68159d077"
+      },
+      "overlays/miniuart-bt.dtbo": {
+        "bytes": 1566,
+        "SHA256": "c38c12945f14ac0c71b609a48c94566b3c323a9cfd39d8cb286799e87e14197e"
+      },
+      "overlays/upstream-pi4.dtbo": {
+        "bytes": 2775,
+        "SHA256": "2a5c9d8c47cb4679fa3aeb8f009ce71411ddd729e653ff6e3202bc0d5f4ebd79"
+      },
+      "start4.elf": {
+        "bytes": 2298048,
+        "SHA256": "6d540ddf77623976ba60de630e9300a5a099f7710e11ee85a7bf076f5931f4bc"
+      }
+    },
+    "EFI_loader_SHA256": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+    "core_SHA256": {
+      "boot/kernel/kernel": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+      "boot/loader.efi": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+      "bin/sh": "689c6a8f8f35543d93b2d47e44d281e5421e9d913a6c1bbde304730b4812ff92",
+      "lib/libc.so.7": "627721db7a32d650d25a527fa9853098f788ee29ef0a6859b3183c40deb28f74"
+    },
+    "package_versions": {
+      "daemonarchy": "1.6.0,1",
+      "omarchy": "4.6.0.r1_1",
+      "daemonarchy-pkg": "0.1.0_3"
+    },
+    "installed_unique_packages": 1166,
+    "sorted_inventory_SHA256": "0d8443282c22c204b647ecf309ece59d7461bc8e5d175f9468edc625bf47e3b6"
+  },
+  "automatic_trace": {
+    "raw_FAT_bytes": 268435456,
+    "raw_FAT_SHA256": "b0625d89abd6be7ae87a4d16736737f57e75ef65ab2cac41efe7bf723a2a8a86",
+    "normal_banks": {
+      "pre_exit": "recorded",
+      "init": "recorded",
+      "installer": "recorded"
+    },
+    "image_id": "8ca46ae5-9a1c-47e8-9cb5-c1f627110cdd",
+    "prepared_archive_SHA256": "400c5d4d7c9e81671a2c97b78383f9c5327a272bb4989f071f5655ea8a79ee2a",
+    "boot_identity": "firmware-rng",
+    "boot_nonce_SHA256": "7a379ec750f4b77312ba6ebb0ec55bb16c4a460c6e392dab642722afffc36e2e",
+    "fresh_nonce_against_retained_prior_runs": true,
+    "installer_events": {
+      "count": 1190,
+      "kinds": {
+        "started": 1,
+        "phase": 16,
+        "target": 1,
+        "target-partition": 1,
+        "artifact": 3,
+        "package": 1166,
+        "inventory": 1,
+        "result": 1
+      },
+      "last_kind": "result",
+      "terminal_status": 0,
+      "single_attempt_contiguous_sequence": true,
+      "result_rows": 1,
+      "interrupted_rows": 0
+    },
+    "frame_summaries": {
+      "kernel-console": {
+        "latest": 0,
+        "frames": [
+          {
+            "status": "recorded",
+            "metadata": {
+              "archive_sha256": "400c5d4d7c9e81671a2c97b78383f9c5327a272bb4989f071f5655ea8a79ee2a",
+              "boot_identity": "firmware-rng",
+              "content_bytes": 7416,
+              "content_sha256": "e001bc64b04a2875ccb2d051ad194d2aef6add3197984281fb2ec1e55f9b7217",
+              "content_truncated": false,
+              "image_id": "8ca46ae5-9a1c-47e8-9cb5-c1f627110cdd",
+              "kind": "kernel-console",
+              "sequence": 1,
+              "session": "0001",
+              "trace_partition": "8c697d7c-ec2b-11f1-17a5-d14fff7c5968"
+            }
+          },
+          {
+            "status": "empty",
+            "metadata": {}
+          }
+        ]
+      },
+      "installer-events": {
+        "latest": 1,
+        "frames": [
+          {
+            "status": "recorded",
+            "metadata": {
+              "archive_sha256": "400c5d4d7c9e81671a2c97b78383f9c5327a272bb4989f071f5655ea8a79ee2a",
+              "boot_identity": "firmware-rng",
+              "content_bytes": 231932,
+              "content_sha256": "c2cfcab55dc333fcb6b1d72dab51781b1b523ea64dfb6fa40346d42e806d1680",
+              "content_truncated": false,
+              "image_id": "8ca46ae5-9a1c-47e8-9cb5-c1f627110cdd",
+              "kind": "installer-events",
+              "sequence": 15,
+              "session": "0001",
+              "trace_partition": "8c697d7c-ec2b-11f1-17a5-d14fff7c5968"
+            }
+          },
+          {
+            "status": "recorded",
+            "metadata": {
+              "archive_sha256": "400c5d4d7c9e81671a2c97b78383f9c5327a272bb4989f071f5655ea8a79ee2a",
+              "boot_identity": "firmware-rng",
+              "content_bytes": 238639,
+              "content_sha256": "442f8e10dab86a953de8365718bafb7b5888eb3fdc54d49f5e4fe7cb63d4b761",
+              "content_truncated": false,
+              "image_id": "8ca46ae5-9a1c-47e8-9cb5-c1f627110cdd",
+              "kind": "installer-events",
+              "sequence": 16,
+              "session": "0001",
+              "trace_partition": "8c697d7c-ec2b-11f1-17a5-d14fff7c5968"
+            }
+          }
+        ]
+      }
+    },
+    "allocation_map_and_installation_identity_unchanged": true,
+    "QCOW_overrides_within_trace": true,
+    "changed_bytes": 483460,
+    "outside_reserved_slot_bytes": 0,
+    "complete_untruncated_logs": true,
+    "canonical_projection_note": "op_begin/op_end are deliberately excluded from installer-evidence projection; new platform_boot operation does not add canonical phase rows"
+  },
+  "original_failures_retained": {
+    "original_R10_driver_exit": 1,
+    "reason": "Post-ISO tar cannot resolve the deep Rock Ridge canonical path; separate native kernel mount and this fresh installed-system acceptance verify the exact required bytes. Original driver remains failed.",
+    "earlier_diagnostic_failures_retained": true
+  },
+  "independent_custody": {
+    "selected_files": 18,
+    "all_native_file_hashes_independently_verified": true,
+    "full_files_fsynced_and_reopened": true,
+    "full_FAT_gzip_CRC_and_decoded_SHA256_verified": true
+  },
+  "qualification": {
+    "native_whole_disk_install": true,
+    "native_installed_generic_UEFI_boot": true,
+    "all16_installed_Pi_firmware_files": true,
+    "original_installed_policy": true,
+    "original_graphical_login_input_browser_and_OctoPkg": true,
+    "complete_automatic_install_trace": true,
+    "physical_Pi4": false,
+    "Ethernet": false,
+    "native_SD": false,
+    "shared_ESP": false,
+    "new_manager_transactions_on_exact_image": false,
+    "parallel_GUI_acquisition": false,
+    "full_update_rollback": false,
+    "canonical_receipt": false,
+    "signed_16_feed": false,
+    "release": false
+  },
+  "all17_original_release_goals_remain_open": true,
+  "physical_USB_written": false,
+  "physical_USB_write_verified": false,
+  "physical_USB_write_status": "R10-write-in-progress-full-prefix-readback-pending",
+  "physical_USB_backup_operator_waived": true
+}

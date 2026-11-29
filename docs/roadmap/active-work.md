@@ -1,16 +1,24 @@
 # Active work
 
-The [R7 native engineering-image record](../../verification/pi4-r7-native-image-development-20261129.json)
-now passes fresh ARM USB installation, installed-system policy and the original
-real graphical test: login, input, native browser and OctoPkg views. Installation
-took 18 minutes. Independent trace readback verifies all 1,190 contiguous events,
-1,166 package records and terminal status 0, with complete logs and changes confined
-to reserved slots. The full package-version snapshot matches the sealed frontend3
-GUI baseline. R7 contains Daemonarchy `1.6.0,1`, Omarchy `4.6.0.r1_1` and
-`daemonarchy-pkg 0.1.0_3`; kernel, world and pinned Pi firmware remain selected
-from the same retained inputs. The confirmed 8GB stick is now written, flushed
-and independently verified by full image-prefix readback. The operator explicitly
-waived backup. This establishes the USB bytes, not physical Pi4 acceptance.
+The [R10 native engineering-image record](../../verification/pi4-r10-native-image-development-20261129.json)
+passes fresh ARM USB installation, installed-system policy, generic UEFI target
+boot and the unchanged original graphical login/input/browser/OctoPkg test.
+A read-only check on that actual installed target verifies all 16 Pi firmware
+files on its ESP, the preserved EFI loader, four core hashes and the complete
+1,166-package inventory. Independent automatic-trace readback verifies all 1,190
+contiguous events, terminal status 0, complete logs and no changes outside the
+reserved slots. The native test took 20 minutes under its original deadlines.
+R10 is now being written to the confirmed 8GB stick without backup as directed;
+physical-device readback is still pending. Physical Pi4 boot/Ethernet/native SD
+acceptance remains separate.
+
+The [earlier R7 record](../../verification/pi4-r7-native-image-development-20261129.json)
+retains its fresh installation, graphical test and verified USB delivery. Both
+images select Daemonarchy `1.6.0,1`, Omarchy `4.6.0.r1_1` and
+`daemonarchy-pkg 0.1.0_3`; kernel, world and pinned outer Pi firmware remain
+unchanged. R7 predates the installed-target firmware handoff. R10's graphical
+case still checks the original OctoPkg UI; completed new-manager transactions
+on the exact image remain open.
 
 The extra post-install checksum probe failed on the package-owned vendor menu,
 which the installer deliberately transforms. A fresh native probe retained that
@@ -35,9 +43,9 @@ The [earlier sealed frontend record](../../verification/sealed-frontend-gui001-n
 retains cancellation and network Retry, plus the incomplete private file://
 repository attempt. Later loopback HTTP success does not qualify that backend.
 
-A known Pi4 installed-boot integration gap remains: the target ESP receives EFI
-loaders but not Pi first-stage firmware/configuration. A blank native SD target
-cannot gain independent-boot status from the generic UEFI VM test. A new
+R7 has a Pi4 installed-boot integration gap: its target ESP receives EFI
+loaders without Pi first-stage firmware/configuration. A blank native SD target
+cannot gain independent-boot status from the generic UEFI VM test. The new
 [source implementation](../arm-media.md#pi4-target-esp-firmware-handoff) stages a
 hash-bound Pi payload before archive creation, requires its paired outer ESP at
 assembly, and copies the non-EFI files to a fresh target ESP. Portable mtools and
@@ -68,8 +76,9 @@ Its VM shuts down with all 14 parents and the original authoring volume unchange
 The native gzip transport independently decodes to the same raw-image SHA256.
 A small native ISO fixture reproduces the archive-reader discrepancy; no producer
 flag or firmware path is changed to accommodate it. The failed original driver
-and three readback diagnostic attempts remain recorded. Fresh full installation
-qualification is next. R7 does not contain this new handoff. Physical Pi4
+and three readback diagnostic attempts remain recorded. The separate fresh full installation
+record now verifies the actual target ESP, original desktop test and complete
+automatic trace. R7 does not contain this new handoff. Physical Pi4
 boot, Ethernet and native SD, other enrolled platforms, full update/rollback,
 parallel GUI acquisition, canonical review/receipts, a frozen signed 1.6 feed and
 publication remain open. All 17 original release goals remain open.
