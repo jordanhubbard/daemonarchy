@@ -38,7 +38,9 @@ input, native browser and package-manager window checks all pass. Actual
 1280x800 screenshots were reviewed; the package-manager view shows catalogue
 fetching, and does not establish a package-operation result. The test exits 0,
 the guest powers off cleanly, and the input image is unchanged. Selected logs,
-results and screenshots have matching independent Linux custody.
+results and screenshots have matching independent Linux custody. The production
+VM also shut down cleanly, and all six immutable parent disks passed full
+byte and node-identity preservation checks; the owned VM processes are gone.
 
 Runtime default userspace tracing remains incomplete: the loader-ready and
 pre-exit records decode, and real firmware RNG supplies a fresh boot nonce,

@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/arm-engineering-images-development@1",
-  "observed_utc": "2026-11-29T08:18:32.357661+00:00",
+  "observed_utc": "2026-11-29T08:20:21.769335+00:00",
   "scope": "Engineering image assembly and scoped audits. Not the final 1.6 package graph, canonical receipt, physical platform acceptance or release admission.",
   "product_commit": "aa94d2c35a8f90582b796f41800fa097b7d4ab5f",
   "system_source_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
@@ -342,7 +342,11 @@
     "all_original_limits_and_cumulative_growth_baseline_retained": true,
     "fresh_continuation_COW_children": true,
     "immutable_parent_files": 6,
-    "final_continuation_parent_guards": "pending retirement",
-    "new_deadline_or_budget": false
+    "final_continuation_parent_guards": "pass: all six parent full SHA256 and node identities match preboot observations",
+    "new_deadline_or_budget": false,
+    "native_VM_exit": 0,
+    "finished_UTC": "2026-11-29T08:19:23.953577+00:00",
+    "owned_processes_absent": true,
+    "final_preservation_receipts_independent_Linux_custody": true
   }
 }
