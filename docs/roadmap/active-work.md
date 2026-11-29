@@ -52,6 +52,16 @@ native SD, installation and desktop acceptance. No physical USB has been
 written. All 17 release goals, canonical admission, signing and publication
 remain open; the published release is unchanged.
 
+The [ISO/trace bounds checkpoint](../../verification/iso-root-trace-bounds-development-20261129.json)
+adds a stricter preflight for future trace-image assembly. On the actual R4
+artifact, the declared ISO volume ends 980,992 bytes before trace storage;
+independent Linux/macOS read-only replay agrees. Sixty-three controller controls
+pass, including malformed byte-order and overclaim refusals before native
+commands. Existing busy-device and writable-session safety functions remain
+source-identical. Declared bounds alone do not qualify filesystem allocations,
+mounted-root ownership or writes. Native assembly with the added guard and the
+actual mounted-root write path remain unqualified; the delivered R4 is unchanged.
+
 ## 1.3.1 release execution, 2026-10-24
 
 All previously open Daemonarchy product, source, and ports pull requests are

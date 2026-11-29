@@ -910,3 +910,39 @@ only 9,839 permitted boot-trace bytes change on the boot image, and both FATs
 pass native and Linux read-only checks. Six regression groups pass natively.
 These are read-only admission probes, not a completed installation. Final
 CURRENT media, real installation and physical hardware acceptance remain open.
+
+### USB-backed installer root and declared ISO bounds, 2026-11-29
+
+The [R4 engineering-image record](../../verification/arm-engineering-images-development-20261129.json)
+qualifies installation and desktop checks in an ARM VM. Its separate USB boot
+records loader-ready/pre-exit checkpoints, but automatic userspace capture
+refuses the mounted whole-disk ISO as busy. The existing service log reports
+that refusal with capture enabled and a fresh firmware RNG nonce. Actual GEOM
+shows the ISO label holding exclusive access on the physical disk. The current
+writer does not bypass it.
+
+The [declared-bounds checkpoint](../../verification/iso-root-trace-bounds-development-20261129.json)
+checks a prerequisite for separating root and trace access. The actual ISO
+declares 2,693,859,328 bytes; trace storage starts at 2,694,840,320. Both GPT
+copies validate, and Linux/macOS read-only replay agrees on the 980,992-byte
+gap. The parser checks both byte-order copies, a single volume and primary
+descriptor, optional El Torito descriptor, bounded terminator, root directory
+and path-table extents. Unknown descriptor profiles are refused.
+
+Future image assembly now applies that guard before native commands and checks
+the same observation on its output. A declared volume beyond the source image
+is also refused, even when alignment padding would separate it from trace
+storage. Sixty-three controller controls pass. The original busy-device,
+session-binding, GPT-selection and writer safety functions are source-identical.
+The existing R4 bytes have not been changed or rerolled.
+
+This proves declared bounds only. Filesystem allocations, actual mount
+selection and native device access still need qualification. A candidate
+layout should put the read-only installer root and writable trace storage in
+distinct GPT partitions, retaining the pinned firmware and 3 GiB profile.
+Before enabling a writer, require actual FreeBSD positive and refusal controls:
+unchanged root and unrelated partitions, bounded current-session writes with
+durable readback, root/trace identity revalidation, busy/duplicate/alias refusal,
+and automatically retained init and installer records across boot. A parser
+result or descriptor gap cannot substitute for those checks. Native assembly
+with this additional preflight is also pending.

@@ -15,7 +15,8 @@ here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 py=$(command -v python3 || command -v python3.12 || command -v python3.11) || {
     echo 'Python 3 is needed to prepare installation trace storage' >&2; exit 1;
 }
-if [ ! -f "$here/make-install-trace.py" ] || [ ! -f "$here/../tools/boottrace/stick.py" ]; then
+if [ ! -f "$here/make-install-trace.py" ] || [ ! -f "$here/../tools/boottrace/stick.py" ] ||
+    [ ! -f "$here/../tools/boottrace/boot-medium.py" ]; then
     echo 'The co-located installation trace helpers are missing' >&2; exit 1;
 fi
 usage='usage: make-efi-iso.sh world.txz LABEL output.iso new-work-dir [BOOTAA64.EFI|BOOTX64.EFI] [efi|bios]'

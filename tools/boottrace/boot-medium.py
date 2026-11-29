@@ -335,6 +335,102 @@ def validate_gpt(read_at, selection):
                 fat_and_map_validation_required=True)
 
 
+def validate_iso_bounds(read, selection, expected_label):
+    """Observe the retained ISO profile's declared bounds; admit no writes.
+
+    A mounted whole-disk ISO and its appended trace partition share a GEOM
+    provider. Disjoint declared extents are necessary, but do not replace
+    filesystem, mount, consumer-ownership or writable-descriptor admission.
+    Keep this separate from require_idle until that native path is qualified.
+    """
+    if not isinstance(expected_label, str) or re.fullmatch(r'[A-Z0-9]{1,32}', expected_label) is None:
+        raise ValueError('canonical ISO label required')
+    for key in ('start_lba', 'sectors', 'sector_bytes', 'disk_bytes'):
+        if type(selection.get(key)) is not int or not 0 < selection[key] <= 2**64-1:
+            raise ValueError('bounded ISO/trace geometry required')
+    trace_start = selection['start_lba'] * 512
+    if (selection['sector_bytes'] != 512 or selection['disk_bytes'] % 512 or
+            trace_start + selection['sectors'] * 512 > selection['disk_bytes']):
+        raise ValueError('invalid ISO/trace geometry')
+
+    def both(data, offset, width):
+        little = int.from_bytes(data[offset:offset+width], 'little')
+        big = int.from_bytes(data[offset+width:offset+2*width], 'big')
+        if little != big:
+            raise ValueError('ISO byte-order copies disagree')
+        return little
+
+    primary, catalog, descriptors = None, None, []
+    # Native makefs emits a primary descriptor, an optional El Torito boot
+    # descriptor and a terminator. Refuse other profiles rather than guessing
+    # which filesystem a mounted consumer selected.
+    for block in range(16, 32):
+        offset = block * 2048
+        if offset + 2048 > min(trace_start, selection['disk_bytes']):
+            raise ValueError('ISO descriptors overlap trace storage')
+        data = read(offset, 2048)
+        if type(data) is not bytes or len(data) != 2048:
+            raise OSError('short ISO descriptor read')
+        if data[1:7] != b'CD001\x01':
+            raise ValueError('invalid ISO descriptor signature/version')
+        descriptors.append(data)
+        if data[0] == 1:
+            if primary is not None or block != 16:
+                raise ValueError('one initial ISO primary descriptor required')
+            primary = data
+        elif data[0] == 0:
+            if (primary is None or catalog is not None or
+                    data[7:39].rstrip(b' \0') != b'EL TORITO SPECIFICATION'):
+                raise ValueError('unexpected ISO boot descriptor')
+            catalog = int.from_bytes(data[71:75], 'little')
+        elif data[0] == 255:
+            if primary is None:
+                raise ValueError('missing ISO primary descriptor')
+            break
+        else:
+            raise ValueError('unsupported ISO descriptor profile')
+    else:
+        raise ValueError('ISO descriptor budget exceeded')
+
+    if (primary[40:72] != expected_label.encode('ascii').ljust(32, b' ') or
+            primary[881] != 1 or both(primary, 120, 2) != 1 or
+            both(primary, 124, 2) != 1 or both(primary, 128, 2) != 2048):
+        raise ValueError('ISO label, volume set or block profile mismatch')
+    blocks = both(primary, 80, 4)
+    volume_bytes = blocks * 2048
+    if blocks <= block or volume_bytes > trace_start:
+        raise ValueError('ISO volume overlaps trace storage or descriptors')
+
+    def extent(start, length):
+        if start <= block or length <= 0 or start * 2048 + length > volume_bytes:
+            raise ValueError('ISO metadata extent outside declared volume')
+
+    root = primary[156:190]
+    if (root[0] != 34 or root[1] != 0 or root[25:28] != b'\x02\0\0' or
+            both(root, 28, 2) != 1 or root[32:34] != b'\x01\0'):
+        raise ValueError('unsupported ISO root directory record')
+    root_start, root_bytes = both(root, 2, 4), both(root, 10, 4)
+    extent(root_start, root_bytes)
+    path_bytes = both(primary, 132, 4)
+    for offset, byte_order in ((140, 'little'), (144, 'little'), (148, 'big'), (152, 'big')):
+        start = int.from_bytes(primary[offset:offset+4], byte_order)
+        if start == 0 and offset in (144, 152):
+            continue
+        extent(start, path_bytes)
+    if catalog is not None:
+        extent(catalog, 2048)
+    return dict(schema='daemonarchy/boot-medium-iso-bounds-observation@1',
+                label=expected_label, logical_block_bytes=2048,
+                volume_bytes=volume_bytes, trace_start_bytes=trace_start,
+                gap_bytes=trace_start-volume_bytes,
+                descriptor_bytes=len(descriptors)*2048,
+                descriptors_sha256=hashlib.sha256(b''.join(descriptors)).hexdigest(),
+                root_directory_offset=root_start*2048, root_directory_bytes=root_bytes,
+                read_only=True, writes_admitted=False,
+                filesystem_allocation_validation_required=True,
+                native_consumer_and_writer_admission_required=True)
+
+
 def require_idle(data, selection, own_reader=False, own_writer=False):
     """Refuse active consumers anywhere below the physical boot disk."""
     if own_reader and own_writer:
