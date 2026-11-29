@@ -298,6 +298,22 @@ failed/passing reports independently verify on two physical hosts. This scoped
 result does not promote the official bootstrap dependencies into a canonical
 or source-qualified release closure.
 
+The [original ARM zstd security candidate](../../verification/native-arm-zstd-security-development-20261129.json)
+now passes its unchanged checksum, patch, configure, build, `check`, stage and
+package targets using four jobs. The exact 1.5.7_4 package has 29 payloads; all
+original checksums, stage/sealed bodies, types, modes, links and effective
+root/wheel ownership match. Its numeric archive owner remains the unprivileged
+builder, and the original manifest scripts remain present. The unmodified
+official advisory gate passes for this candidate. The old static library fails
+three of six streaming-history boundary cases; the exact packaged candidate
+passes all six as the unprivileged user. These controls do not claim a complete
+malicious-stream exploit or literal-padding runtime test. Full installed
+worker/core guards match and the frozen ports tree is unchanged; no normal
+installation occurs. All 353 evidence members, inner package checksums, raw
+boundary outputs and guard snapshots independently verify on two physical
+hosts. The ports review stays separate from frozen release-pin selection, and
+the remaining ARM dependency closure and canonical admission remain open.
+
 The completed amd64 QA VM subsequently shuts down cleanly before its original
 deadline. Its source/raw-base hashes are unchanged, disks are preserved and its
 actual host reservation is released. Its recorded qualification remains valid;
