@@ -260,8 +260,48 @@ record adapter refusals remain retained; no selected core assertion is removed.
 Full raw-image and gzip readbacks pass on two physical hosts. The source VM
 shuts down cleanly before the new matched VM acquires the same exclusive
 host-local lock; its original 05:17:52 UTC deadline remains unchanged. This
-private key-bearing disk is not publishable media. Native ARM changed-port
+private key-bearing disk is not publishable media. Source-qualified ARM changed-port
 closures, desktop, final installer, physical and canonical acceptance remain open.
+
+A [separate ARM dependency-context follow-up](../../verification/native-arm-bootstrap-pkg-development-20261129.json)
+verifies all 15,735 payloads from 32 official binary bootstrap packages. These
+inputs remain outside source-qualified SDK/TCB and advisory admission. Git's
+original package hook adds its declared account; the initial strict account
+wrapper failure and a private bootstrap umask directory error remain retained.
+The latter is corrected by changing only `/usr/local/sbin` from 0700 to the
+frozen ports template's 0755. The original Python meta-port then builds its eight
+payloads, including seven canonical aliases and the unchanged SBOM output, in
+a private clone. All 32 existing provider rows remain unchanged. A first
+privileged consistency check and unprivileged JSON/SQL/configuration, C embedding
+and HTTP loopback consumers pass; the earlier unprivileged consistency refusal
+is retained without replaying the build or install.
+
+ARM pkg's nine original port targets pass. Its first full 611-case run returns
+557 passes, 52 failures and the same two root-only skips. Every added failure
+stderr line is the same diagnostic: the wrapper exported a cache setting that
+the original tests redefine. Paired controls reproduce the warning and show
+empty stderr when that extra export is omitted. In a fresh context, the same
+exact binary, producer and package then pass the unchanged full suite: 609 pass,
+the same two root-only cases skip, and all 150 C cases pass. No test assertion
+or deadline changes, and the original build is not replayed. Both producer trees,
+source SDK, full installed worker/core and frozen ports remain unchanged.
+
+All 77 ARM package payloads, manifests, stage bodies, scripts and original
+packing-list mode overrides verify independently. An unforced upgrade in a new
+private clone preserves all 15,668 unrelated payloads and 32 non-pkg SQL rows.
+The exact installed package passes 459 of 461 frontend cases with the same two
+root skips; both original skipped bodies then pass on their first supplemental
+privileged execution. Flag cleanup, securelevel and complete source/worker
+guards pass. All 5,641 derivation/source/report files and 352 sealed-runtime
+files, all bootstrap archives and payloads, raw database transitions and both
+failed/passing reports independently verify on two physical hosts. This scoped
+result does not promote the official bootstrap dependencies into a canonical
+or source-qualified release closure.
+
+The completed amd64 QA VM subsequently shuts down cleanly before its original
+deadline. Its source/raw-base hashes are unchanged, disks are preserved and its
+actual host reservation is released. Its recorded qualification remains valid;
+no currently running amd64 worker is claimed.
 
 The independently assembled private amd64 worker has booted the selected
 kernel and world at API `1600032`. Five kernel, shell, libc, EFI and header

@@ -3301,7 +3301,7 @@
       "canonical_or_release_admission": false
     }
   ],
-  "updated_utc": "2026-11-28T23:52:46.355290+00:00",
+  "updated_utc": "2026-11-29T00:43:09.773812+00:00",
   "AMD64_current_matched_world": {
     "status": "private-current-world-UEFI-boot-SSH-runtime-and-loaded-payload-controls-passed",
     "observed_utc": "2026-11-28T17:22:58.398015+00:00",
@@ -3769,7 +3769,17 @@
         "all31_cache_packages_match_independently_copied_original_bootstrap_receipt": true
       }
     },
-    "current_normal_guest_Python_package_version": "3.12.16_5"
+    "current_normal_guest_Python_package_version": "3.12.16_5",
+    "worker_terminal": {
+      "observed_utc": "2026-11-29T00:12:29.814420+00:00",
+      "qemu_exit": 0,
+      "all_qualification_processes_terminal_before_shutdown": true,
+      "cold_source_and_original_raw_root_hashes_unchanged": true,
+      "original_source_and_QA_disks_preserved": true,
+      "actual_host_reservation_released": true,
+      "current_running_worker_claimed": false
+    },
+    "normal_guest_version_scope": "Last observed persisted private QA image before clean shutdown; no currently running AMD worker claimed"
   },
   "coordination_prerequisite_repair": {
     "issue": "https://github.com/jordanhubbard/webmux/issues/807",
@@ -4025,6 +4035,7 @@
     "retained_runtime_adapter_failures": [
       "Native mtree interprets -f dash as a filename; corrected to /dev/stdin",
       "Native mtree requires explicit parent records; original two ancestor records added without removing or altering any selected core entry"
-    ]
+    ],
+    "controlled_package_qualification_followup": "native-arm-bootstrap-pkg-development-20261129.json"
   }
 }
