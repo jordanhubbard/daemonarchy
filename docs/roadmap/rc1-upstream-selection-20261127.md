@@ -402,6 +402,25 @@ both physical hosts. These controls preserve the original source, worker and
 frozen ports guards. GNU profile/source-compiler qualification and canonical
 release admission remain open.
 
+The [separate complete-tool GNU make profile](../../verification/native-arm-GNU-complete-tools-development-20261129.json)
+passes Automake's unchanged full check in 540.85 seconds against its original
+1,200-second bound: 2,782 passes, 172 skips, 37 expected failures and no failures,
+unexpected passes or errors. All 1,378 selected test files have terminal logs.
+A fresh private 37-provider SDK adds actual GNU binutils and Objective-C++ runtime
+packages; all 6,473 typed payloads and real ARM tool/runtime probes pass. All 35
+previous provider rows and unrelated payloads remain exact except the independently
+rebuilt info index, and all 37 rows remain stable through the full check.
+
+Both physical hosts independently reopen all 11,851 custody members, original
+results, typed tool payloads and owned SQL copies. All 1,375 static test sources
+match the original GNU tarball; the one generated helper exactly matches its
+original template with recorded configure substitutions. Initial verifier
+assumptions about that generated file and diagnostic label parsing remain
+retained; the native suite is not repeated. Full normal/core/source/producer
+and frozen ports guards pass. This explicit GNU tool profile leaves the earlier
+BSD make failures/timeouts and selected-source compiler, canonical and release
+acceptance open.
+
 The completed amd64 QA VM subsequently shuts down cleanly before its original
 deadline. Its source/raw-base hashes are unchanged, disks are preserved and its
 actual host reservation is released. Its recorded qualification remains valid;
