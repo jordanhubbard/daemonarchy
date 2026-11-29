@@ -2,7 +2,7 @@
   "schema": "daemonarchy/pi4-r6-native-image-development@1",
   "date": "2026-11-29",
   "release_target": "1.6.0",
-  "status": "native-engineering-image-and-independent-byte-verification-pass-installation-in-progress",
+  "status": "native-engineering-image-installation-desktop-corrected-policy-and-independent-trace-pass-original-policy-failure-retained",
   "system_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
   "system_API": 1600032,
   "ports_snapshot": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
@@ -146,7 +146,7 @@
     "control_plane_observations": "Foreground transfer supervisor exited143, but original SSH control channel continued and completed within its original900s. Two observer/preflight errors made no remote source changes. Full native and Linux byte verification succeeded; no stream restart or deadline extension occurred."
   },
   "full_image_acceptance": {
-    "status": "running-original-native-ARM-installation-and-desktop-case",
+    "status": "installation-and-original-graphical-case-pass-original-installed-policy-case-exit1",
     "started_UTC": "2026-11-29T14:06:58.901439+00:00",
     "original_absolute_deadline_UTC": "2026-11-29T17:06:58.901283+00:00",
     "RAM_GiB": 3,
@@ -156,12 +156,26 @@
     "original_per_VM_timeout_seconds": 7200,
     "fresh_target_and_COW_installer_medium": true,
     "prior_measured_target_and2GiB_storage_margin_retained": true,
-    "installation_desktop_or_automatic_capture_pass_claimed": false,
-    "known_original_menu_assertion": "The installed test expects OctoPkg while selected1.6 vendor menu points to daemonarchy-pkg gui. Preserve the actual failure; realGUI001transactions/menu acceptance remains open."
+    "finished_UTC": "2026-11-29T14:22:08.568895+00:00",
+    "original_overall_test_exit": 1,
+    "installation_minutes": 14,
+    "main_transaction_packages": 1162,
+    "unique_installed_package_snapshot": 1166,
+    "original_graphical_case_exit": 0,
+    "reviewed_graphical_views": [
+      "greeter",
+      "desktop and panel without configuration errors",
+      "keyboard terminal and absolute pointer",
+      "native Epiphany requested page",
+      "OctoPkg fetching catalogues"
+    ],
+    "original_policy_failure": "FileNotFoundError for omarchy-voxtype-install: absent from both selected RC1 source and sealed package. Original failure retained.",
+    "actual_installed_default_package_manager": "OctoPkg; original menu assertion passes after full installation applies product policy. Earlier meta-only fixture menu mismatch retains its separate scope.",
+    "immutable_input_image_unchanged": true,
+    "GUI001_real_transactions_qualified": false
   },
   "unqualified": [
-    "Complete original R6 installation, desktop and automatic trace readback; currently running",
-    "Native GUI001 install/update/remove/progress/failure/retry and resulting menu acceptance",
+    "Native GUI001 install/update/remove/progress/failure/retry; OctoPkg remains installed default until qualification",
     "Complete1.6source-qualified package/SDK/TCB/Component lifecycle closure and human review",
     "Physical Pi4 firmware/USB, Ethernet and nativeSD; Pi5 and other physical profiles",
     "Exact-image reset/power-loss/cold-power behavior",
@@ -171,5 +185,48 @@
   "all_17_release_goals_remain_open": true,
   "canonical_receipt": false,
   "published_release_unchanged": true,
-  "release_complete": false
+  "release_complete": false,
+  "corrected_installed_policy_replay": {
+    "started_UTC": "2026-11-29T14:28:43.134756+00:00",
+    "finished_UTC": "2026-11-29T14:29:43.401479+00:00",
+    "absolute_deadline_UTC": "2026-11-29T14:38:43.135029+00:00",
+    "test_SHA256": "8b85e47a512857c9267ffae0d73d0f1002d16116431a37c72214a42816639680",
+    "change": "Require absent and unadvertised omarchy-voxtype-install for 4.6.0.r1 only. Preserve all other refusal assertions and legacy package refusal.",
+    "full_corrected_script_exit": 0,
+    "QEMU_exit": 0,
+    "fresh_COW_of_closed_exact_R6_installed_target": true,
+    "parent_nodes_and_bytes_unchanged": true,
+    "image_or_package_rebuilt": false,
+    "original_full_test_failure_preserved": true
+  },
+  "installed_core_binary_SHA256": {
+    "kernel": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+    "EFI_loader": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+    "shell": "689c6a8f8f35543d93b2d47e44d281e5421e9d913a6c1bbde304730b4812ff92",
+    "libc": "627721db7a32d650d25a527fa9853098f788ee29ef0a6859b3183c40deb28f74",
+    "all_match_selected_payload": true
+  },
+  "automatic_trace_independent_readback": {
+    "normal_banks": {
+      "pre_exit": "recorded",
+      "init": "recorded",
+      "installer": "recorded"
+    },
+    "kernel_console_bytes": 7416,
+    "kernel_console_SHA256": "c070d8c42163f3b750544ecd7622eda502fd7cfa972735afa1abee8cabf6de95",
+    "installer_log_bytes": 238639,
+    "installer_log_SHA256": "62d9de5b8c3aa92d30b2cd9bd601976b9c48e8e0206c6909ee55fa58f3d79a51",
+    "logs_complete_and_not_truncated": true,
+    "contiguous_single_attempt_events": 1190,
+    "unique_installed_package_records": 1166,
+    "terminal_status": 0,
+    "interrupted_rows": 0,
+    "changed_bytes": 483460,
+    "outside_reserved_slots_bytes": 0,
+    "GPT_FAT_allocation_map_and_installation_identity_unchanged": true,
+    "source_image_and_closed_child_unchanged": true,
+    "fresh_firmware_rng_identity": true,
+    "manual_capture_invoked": false,
+    "physical_qualification": false
+  }
 }

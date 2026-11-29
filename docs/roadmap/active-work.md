@@ -17,14 +17,27 @@ gzip/CRC/hash checks and both GPTs, complete pinned Pi firmware ESP, root payloa
 FAT allocation, trace map and installation identity all pass. Full closed build
 output bytes remain independently retained before reclaiming its generated copy.
 
-A fresh native ARM USB installation/desktop case is running with the original
-assertions and timeouts, a blank target and the original cumulative storage
-budget plus target headroom. No installation, desktop or automatic-capture pass
-is inferred yet. The retained signed online feed/key still selects 1.5.1; this
-new local engineering payload does not publish or select a signed 1.6 feed.
-The known OctoPkg/menu assertion and GUI001 transaction acceptance remain open.
-No physical USB has been written; Pi 4 Ethernet/native SD and all 17 release
-goals remain open. The following R5 results retain their original artifact scope.
+The fresh native ARM USB installation completed in 14 minutes, with 1,166
+unique installed packages. The original graphical case passes: reviewed greeter,
+desktop, keyboard/pointer, native browser and OctoPkg catalogue views. The original
+combined test exits 1 because its unsupported-command check invokes
+`omarchy-voxtype-install`, absent from both selected RC1 source and package.
+That failure is retained. The corrected full installed-policy script requires
+that RC1 command to be absent and unadvertised, preserves every remaining refusal
+and legacy assertion, and passes on a fresh COW of the exact installed target.
+The actual full installation keeps OctoPkg as default and passes its original
+menu assertion; the earlier meta-only fixture mismatch has separate scope.
+
+Independent automatic trace readback verifies complete 7,416-byte kernel and
+238,639-byte installer logs, 1,190 contiguous events, 1,166 package records and
+terminal status 0. All 483,460 changed bytes lie inside reserved trace slots;
+GPT, FAT allocation/map, installation identity and input image remain unchanged.
+Installed kernel, EFI loader, shell and libc hashes match the selected payload.
+The retained signed online feed/key still selects 1.5.1; this engineering payload
+does not publish or select a signed 1.6 feed. GUI001 real transactions, physical
+Pi 4 Ethernet/native SD and all 17 release goals remain open. No physical USB has
+been written; the target remains ambiguous between two connected 8GB devices.
+The following R5 results retain their original artifact scope.
 
 The [R5 image and default-init record](../../verification/pi4-r5-native-image-default-init-development-20261129.json)
 supersedes the earlier Pi 4 delivery below. The full native ARM producer now

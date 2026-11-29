@@ -41,6 +41,12 @@ possible. They report that the action is unsupported before performing upstream
 service, disk or download operations. Internal `omarchy-*` names remain for
 ported components; the public command is `daemonarchy`.
 
+The selected Omarchy 4.6 RC1 source retires `omarchy-voxtype-install` entirely.
+For its `4.6.0.r1` packages, installed acceptance requires that command to be
+absent and unadvertised. Every remaining unsupported command must still refuse
+with the FreeBSD diagnostic. The legacy 4.0.4 package retains its original
+refusal check for that command.
+
 A web service entry (Discord, WhatsApp, Zoom, and the other bundled sites) opens
 its website; it does not install the vendor's Linux desktop client. The launch
 path preserves desktop-entry options and URL argument boundaries without shell
