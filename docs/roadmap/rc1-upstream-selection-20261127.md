@@ -316,9 +316,11 @@ the remaining ARM dependency closure and canonical admission remain open.
 
 The [original ARM Python312 follow-up](../../verification/native-arm-python312-development-20261129.json)
 now passes its unchanged construction and full 492-module buildbottest once:
-462 modules pass, 29 skip and one is resource-denied. All 42,848 reported tests
-appear in the raw XML, with 1,416 explicit skips; 252 aggregate skips lack
-individual XML entries and 56 case identities repeat. Those reporting limits
+462 modules pass, 29 skip and one is resource-denied. Upstream reports 42,848
+tests and the XML contains 42,848 testcase nodes, including 1,416 explicit
+skips. Another 252 aggregate skips lack individual XML entries, and 56 duplicate
+case identity occurrences remain. These counts do not establish a one-to-one
+identity mapping. Those reporting limits
 remain explicit. Four jobs, original resources/assertions and the built-in
 1,200-second timeout remain unchanged. The private advisory control retains
 the genuine global refusal and scopes only two exact source-owned backport
