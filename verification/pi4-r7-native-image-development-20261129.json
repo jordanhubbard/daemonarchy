@@ -1,0 +1,307 @@
+{
+  "date": "2026-11-29",
+  "release_target": "1.6.0",
+  "system_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "system_API": 1600032,
+  "ports_snapshot": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
+  "native_ports_review_patch": "6298f221be31407a9aed924c1f8c1599ab0bc680",
+  "desktop_source": "4b2525533600f37d2c6249112c3d2d4e22989f36",
+  "Omarchy_source": "1fae8ac7713369857246d13515e1ee3467b37301",
+  "compatibility_source": "1923ffefc9fb5328e7d2054a01433e7cb77551eb",
+  "retained_assembler_selection": "Same preserved R5 original producer/helper selection; original make-efi-iso and runtime audit retained.",
+  "product_file_manifest_SHA256": "9dbd139472c00f5f82048f78a39d35a0f0e65d2ad55f1f2fcd1a7465ad81f352",
+  "canonical_authoring_archive_SHA256": "df1f84246117c008deb59ab265a23f64dd050a668cb562d02e2e5bd15f52eb60",
+  "local_repository": {
+    "operation": "Replace only three selected local installer repository archives, preserve superseded archives outside new image, regenerate native unsigned local catalogue.",
+    "local_file_repository_signature_type": "none, original installer mechanism",
+    "public_signed_online_tag_retained": "packages-16-aarch64-1.5.1",
+    "new_signed_1_6_feed_selected": false,
+    "pinned_public_key_retained": true
+  },
+  "unqualified": [
+    "Physical Pi4 firmware/USB, Ethernet and native SD; Pi5 and all other enrolled physical profiles",
+    "Standalone blank Pi4 SD target boot: target ESP helper does not copy Pi first-stage firmware/configuration",
+    "Exact R7 reset/power-loss/cold-power behavior",
+    "Real new-manager transactions on exact R7 image, simultaneous transfer acceptance and full base/kernel/driver update/rollback",
+    "Complete source-qualified package/SDK/TCB/Component lifecycle closure and human review",
+    "Frozen signed 1.6 feed, production signing and publication"
+  ],
+  "physical_USB_written": true,
+  "all_17_release_goals_remain_open": true,
+  "canonical_receipt": false,
+  "published_release_unchanged": true,
+  "release_complete": false,
+  "schema": "daemonarchy/pi4-r7-native-image-development@1",
+  "status": "engineering-image-native-install-desktop-trace-policy-assessment-and-physical-USB-full-prefix-readback-pass-retained-extra-probe-failures",
+  "native_frontend_source": "35d0ef83428d6af94c1e1c5fe2373f5b902125fc",
+  "native_frontend_port_source": "cc2bd8bec12753b4aa280ec20c03629c13dd8991",
+  "native_frontend_port_merged_main": "bbf52e026db3ee418e34fdb634c78f738fb4cbed",
+  "native_packages": {
+    "daemonarchy": {
+      "filename": "daemonarchy-1.6.0,1.pkg",
+      "SHA256": "f1cccf9dc8119d3f5d85629182e72852a70223f54c7ee9762a0ecc117bdc02da"
+    },
+    "omarchy": {
+      "filename": "omarchy-4.6.0.r1_1.pkg",
+      "SHA256": "19c37fb4e3b9266c11b707663775523b8f43c9d8b0bc40267afb4e2ba2fb098c"
+    },
+    "daemonarchy-pkg": {
+      "filename": "daemonarchy-pkg-0.1.0_3.pkg",
+      "SHA256": "aadd658e18f2f4ee25f8d1a4a555d2ec751a93bea48ffdc511ff103a8a5da551"
+    }
+  },
+  "prepared_root_archive": {
+    "bytes": 1131172151,
+    "sha256": "eb0b04d5d9d9138306aec2d857b2f3abbfe371da8edd7689c5c9142e806dde43"
+  },
+  "live_frontend_module_directory_present": false,
+  "native_assembly": {
+    "RAM_GiB": 8,
+    "vCPUs": 4,
+    "started_UTC": "2026-11-29T16:59:28.958888+00:00",
+    "finished_UTC": "2026-11-29T17:02:03.326330+00:00",
+    "elapsed_seconds": 154.36753307700002,
+    "original_case_deadline_UTC": "2026-11-29T17:28:45.344822+00:00",
+    "driver_exit": 0,
+    "QEMU_exit": 0,
+    "clean_poweroff": true,
+    "parent_nodes_and_bytes_unchanged": true,
+    "commands": [
+      {
+        "name": "extract-authoritative-root",
+        "exit_code": 0
+      },
+      {
+        "name": "native-refresh-local-installer-catalogue",
+        "exit_code": 0
+      },
+      {
+        "name": "archive-new-owned-helpers",
+        "exit_code": 0
+      },
+      {
+        "name": "original-native-EFI-and-partitioned-producer",
+        "exit_code": 0
+      },
+      {
+        "name": "full-original-public-runtime-audit",
+        "exit_code": 0
+      },
+      {
+        "name": "compress-R7-gzip",
+        "exit_code": 0
+      }
+    ],
+    "native_build_tool_addition": "mtools4.0.49 signed binary prerequisite installed only inside disposable native worker; not a new image payload selection.",
+    "original_source_and_unaffected_hardlink_groups": 2076,
+    "all_owned_helper_bodies_match_actual_ISO": true,
+    "owned_helpers": 9,
+    "original_public_runtime_audit_exit": 0,
+    "retained_regular_paths_classified": 11852,
+    "dynamic_ELF_paths_resolved": 2425,
+    "profile": {
+      "start_memory_floor_percent": 50,
+      "running_memory_floor_percent": 15,
+      "host_free_disk_floor_GiB": 150,
+      "original_growth_baseline_bytes": 504181157888,
+      "original_cumulative_growth_limit_GiB": 120
+    },
+    "layout": "Separate outer ESP, read-only CD9660 root and DATRACE GPT partitions.",
+    "firmware": "Complete unchanged pinned16MiBPiESP replaces loader-only outer ESP; bytes outside that partition remain unchanged.",
+    "full_source_qualified_release_closure": false,
+    "backing_chain_nodes_hashed": 12
+  },
+  "artifact": {
+    "raw_bytes": 2875212288,
+    "raw_SHA256": "3ea86a2596ca4bfd6ae04e7ac9cfb1c34e83aca4372ef77e632eee12663c9b21",
+    "gzip_bytes": 1199423187,
+    "gzip_SHA256": "582139dfc718eecb18a1f6b42abf8420ac5d7c438486caf93d72ba8f1248a63b",
+    "image_version": "1.6.0 (ARM engineering R7; release qualification pending)"
+  },
+  "independent_Linux_readback": {
+    "status": "independent-Linux-full-gzip-CRC-raw-SHA-GPT-ESP-root-region-FAT-map-and-identity-pass",
+    "both_GPT_headers_and_tables_valid": true,
+    "backup_GPT_at_disk_end": true,
+    "entire_pinned_ESP_SHA256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c",
+    "root_region_after_descriptors_SHA256": "eab468e53f15909563be74a3a2bfbb12a9d693a9f7657031ec98c41f3b194630",
+    "root_proof": {
+      "gpt": {
+        "schema": "daemonarchy/boot-medium-gpt-observation@1",
+        "partition_uuid": "69ae00ba-ec16-11f1-17a5-d14fff7c5968",
+        "partition_index": 3,
+        "disk_guid": "69ae00ec-ec16-11f1-0432-f1d3b03b0818",
+        "backup_lba": 5615648,
+        "backup_at_disk_end": true,
+        "table_sha256": "4111ea021ae544a924227a6021d3e0cf964d0c4dc7749cdc9e592cd4824b85d9",
+        "read_only": true,
+        "writes_admitted": false,
+        "fat_and_map_validation_required": true
+      },
+      "root_partition_uuid": "69ae00ba-ec16-11f1-1d08-61407e6af4da",
+      "root_start_lba": 34816,
+      "root_sectors": 5054964,
+      "volume_bytes": 2588141568,
+      "descriptors_sha256": "c48f83c49375eda796403c6c0efa838b9be379680db64ae6ed8a33ff744c33da",
+      "read_only": true,
+      "writes_admitted": false
+    },
+    "mapped_files": 233,
+    "installation_identity": {
+      "archive_sha256": "eb0b04d5d9d9138306aec2d857b2f3abbfe371da8edd7689c5c9142e806dde43",
+      "image_id": "7c571e28-c2ac-411e-a7ca-7c666bccfbed"
+    }
+  },
+  "full_image_acceptance": {
+    "status": "fresh-original-native-USB-install-boot-and-graphical-case-pass",
+    "original_per_VM_timeout_seconds": 7200,
+    "independent_overall_deadline_seconds": 10800,
+    "original_prior_target_plus_2GiB_storage_margin_preserved": true,
+    "RAM_GiB": 3,
+    "vCPUs": 4,
+    "USB_transport": true,
+    "installed_policy_SHA256": "8b85e47a512857c9267ffae0d73d0f1002d16116431a37c72214a42816639680",
+    "installed_policy_scope": "Same corrected RC1 retired-command absence policy already passed on exact R6 target; all remaining assertions and legacy refusal retained.",
+    "started_UTC": "2026-11-29T17:16:15.563612+00:00",
+    "finished_UTC": "2026-11-29T17:36:02.269701+00:00",
+    "original_absolute_deadline_UTC": "2026-11-29T20:16:15.563471+00:00",
+    "original_overall_test_exit": 0,
+    "installation_minutes": 18,
+    "main_transaction_packages": 1162,
+    "unique_installed_package_snapshot": 1166,
+    "original_graphical_case_exit": 0,
+    "reviewed_graphical_views": [
+      "greeter",
+      "desktop",
+      "keyboard/pointer terminal",
+      "Epiphany requested page",
+      "OctoPkg authorization",
+      "OctoPkg catalogue fetching"
+    ],
+    "catalogue_completion_or_package_transactions_claimed": false,
+    "actual_installed_default_package_manager": "OctoPkg; original selected policy assertion passes",
+    "immutable_input_image_unchanged": true,
+    "GUI001_real_transactions_qualified_on_R7_image": false
+  },
+  "retained_closed_build_output": {
+    "complete_standalone_QCOW_file_bytes": 15727919104,
+    "complete_standalone_QCOW_file_SHA256": "bdc7fc138e0f18f021eaf9ca3431e39fb1d68971ce891302d8b7657693a01bea",
+    "gzip_bytes": 8429345539,
+    "gzip_SHA256": "7da38856c77bbd02f18b269b3862a51e5229aa23eb4fca253509d869dc9e81b2",
+    "independent_full_gzip_CRC_and_decode_SHA_pass": true,
+    "only_exact_generated_source_reclaimed_after_independent_custody": true,
+    "all_original_root_source_backing_parents_retained": true,
+    "native_transfer_started_UTC": "2026-11-29T17:05:50.762774+00:00",
+    "native_transfer_finished_UTC": "2026-11-29T17:12:08.358372+00:00",
+    "native_transfer_original_deadline_seconds": 900,
+    "deadline_extended": false
+  },
+  "physical_USB_target_identified": true,
+  "physical_USB_backup_operator_waived": true,
+  "known_Pi4_installed_boot_gap": {
+    "source_observation": "Generic target ESP receives removable fallback and FreeBSD EFI loaders. Installer does not copy Pi first-stage firmware/configuration.",
+    "independent_blank_native_SD_boot_qualified": false,
+    "installer_image_pinned_Pi_ESP_incorporated": true,
+    "physical_failure_observed": false,
+    "implementation_changed": false
+  },
+  "control_plane_preflight_observations": [
+    "Screenshot observer absolute AF_UNIX socket path exceeded macOS limit before connection; relative socket path captured actual framebuffer.",
+    "Initial identity observer was stopped while waiting, before guest probe, to separate program text from sudo password stdin.",
+    "Second identity observer was stopped while waiting, before guest probe, after source review confirmed documented Omarchy vendor-menu transformation; post-install checksums retain qualified meta/frontend scope. Original VM assertions/deadlines and all core/module/version/full-inventory checks are unchanged."
+  ],
+  "installed_core_binary_SHA256": {
+    "kernel": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+    "EFI_loader": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+    "shell": "689c6a8f8f35543d93b2d47e44d281e5421e9d913a6c1bbde304730b4812ff92",
+    "libc": "627721db7a32d650d25a527fa9853098f788ee29ef0a6859b3183c40deb28f74",
+    "all_match_selected_payload": true
+  },
+  "installed_application_identity": {
+    "selected_versions": {
+      "daemonarchy": "1.6.0,1",
+      "daemonarchy-pkg": "0.1.0_3",
+      "omarchy": "4.6.0.r1_1"
+    },
+    "complete_installed_package_snapshot": 1166,
+    "sorted_inventory_SHA256": "0d8443282c22c204b647ecf309ece59d7461bc8e5d175f9468edc625bf47e3b6",
+    "same_complete_package_versions_as_sealed_frontend3_GUI_baseline": true,
+    "core_module_and_selected_version_assertions_completed_before_retained_policy_model_failure": true,
+    "strict_post_policy_checksum_probe_exit": 1,
+    "strict_post_policy_checksum_probe_passed": false,
+    "sole_checksum_delta": "daemonarchy-1.6.0,1 vendor/omarchy-menu.jsonc",
+    "incomplete_native_policy_model_exit": 1,
+    "incomplete_native_policy_model_passed": false,
+    "native_QEMU_exit": 0,
+    "native_parent_nodes_and_full_file_hashes_unchanged": true,
+    "native_original_deadline_UTC": "2026-11-29T17:49:37.725289+00:00",
+    "native_finished_UTC": "2026-11-29T17:40:40.278259+00:00",
+    "documented_menu_transform": {
+      "actual_unchanged_retained_functions": [
+        "cuda_install_support install_cuda=false",
+        "windows_apps_install_support aarch64"
+      ],
+      "regular_file_execution_exit": 0,
+      "template_matches_exact_native_R7_live_image_template": true,
+      "template_SHA256": "641c795600d7086fe9e2571eaa9a0eba6bd8dbab94fd1def58065242a6965914",
+      "expected_complete_result_SHA256": "983e8c7a9456bc00091bc1ebd8dbe837ce6902586543c14bba08c0f805134254",
+      "actual_native_target_SHA256": "983e8c7a9456bc00091bc1ebd8dbe837ce6902586543c14bba08c0f805134254",
+      "exact_match": true,
+      "incomplete_first_model": "Applied non-CUDA filter only; missed subsequent ARM Steam/Wine filters. Its failed native assertion is retained, not reclassified as a passing case.",
+      "native_checksum_failure_and_partial_model_failure_retained": true,
+      "failed_native_case_replayed": false
+    },
+    "canonical_receipt": false
+  },
+  "automatic_trace_independent_readback": {
+    "normal_banks": {
+      "pre_exit": "recorded",
+      "init": "recorded",
+      "installer": "recorded"
+    },
+    "kernel_console_bytes": 7416,
+    "kernel_console_SHA256": "2d9da1195ae21d74c67f52cb8d9f342f58d8afbd987365bc4c525ccf1f04c88d",
+    "installer_log_bytes": 238639,
+    "installer_log_SHA256": "260a68e374fdeccc98f45165800279cde929fe9dc6f6a6616fbce360c386ce1a",
+    "logs_complete_and_not_truncated": true,
+    "contiguous_single_attempt_events": 1190,
+    "unique_installed_package_records": 1166,
+    "terminal_status": 0,
+    "interrupted_rows": 0,
+    "changed_bytes": 483460,
+    "outside_reserved_slots_bytes": 0,
+    "GPT_FAT_allocation_map_and_installation_identity_unchanged": true,
+    "source_image_and_closed_child_unchanged": true,
+    "fresh_firmware_rng_identity": true,
+    "manual_capture_invoked": false,
+    "physical_qualification": false
+  },
+  "physical_USB_write_status": "engineering-image-written-fsynced-and-full-prefix-readback-verified",
+  "physical_USB_write_verified": true,
+  "physical_USB_delivery": {
+    "target_capacity_bytes": 8019509248,
+    "image_bytes_written": 2875212288,
+    "full_image_prefix_readback_bytes": 2875212288,
+    "full_image_prefix_SHA256": "3ea86a2596ca4bfd6ae04e7ac9cfb1c34e83aca4372ef77e632eee12663c9b21",
+    "fsync_completed": true,
+    "kernel_block_cache_invalidated_before_readback": true,
+    "exclusive_whole_device_descriptor": true,
+    "operator_explicitly_waived_backup": true,
+    "backup_created": false,
+    "stale_physical_end_GPT_region_zeroed_bytes": 17408,
+    "image_GPT_retained_at_original_image_boundary": true,
+    "host_only_read_only_until_unplug": true,
+    "started_UTC": "2026-11-29T17:44:15.603084+00:00",
+    "finished_UTC": "2026-11-29T17:54:55.125783+00:00",
+    "physical_Pi4_boot_or_peripherals_qualified": false,
+    "canonical_receipt": false,
+    "release_complete": false
+  },
+  "canonical_verification_checkpoint": {
+    "committed_Component_locks_current": 8,
+    "authority_gate": "blocked-stale-human-documentation-authority-review",
+    "receipt_gate": "blocked-stale-human-documentation-authority-review",
+    "required_authority_review_SHA256": "48fd4bf21fa146bfaa468c9891346bdac3c0fab314ac45a4c4d84022f1c400d3",
+    "human_review_marker_synthesized": false,
+    "canonical_receipt_admitted": false
+  }
+}

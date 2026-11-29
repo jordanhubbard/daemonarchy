@@ -1,34 +1,46 @@
 # Active work
 
+The [R7 native engineering-image record](../../verification/pi4-r7-native-image-development-20261129.json)
+now passes fresh ARM USB installation, installed-system policy and the original
+real graphical test: login, input, native browser and OctoPkg views. Installation
+took 18 minutes. Independent trace readback verifies all 1,190 contiguous events,
+1,166 package records and terminal status 0, with complete logs and changes confined
+to reserved slots. The full package-version snapshot matches the sealed frontend3
+GUI baseline. R7 contains Daemonarchy `1.6.0,1`, Omarchy `4.6.0.r1_1` and
+`daemonarchy-pkg 0.1.0_3`; kernel, world and pinned Pi firmware remain selected
+from the same retained inputs. The confirmed 8GB stick is now written, flushed
+and independently verified by full image-prefix readback. The operator explicitly
+waived backup. This establishes the USB bytes, not physical Pi4 acceptance.
+
+The extra post-install checksum probe failed on the package-owned vendor menu,
+which the installer deliberately transforms. A fresh native probe retained that
+sole mismatch and failed an incomplete non-CUDA-only expected transformation.
+Executing both actual retained policy functions on regular files, including the
+ARM Steam/Wine exclusions, produces exactly the observed native target SHA256.
+Both original failures remain recorded; neither is reclassified as a passing
+native case. Core/module/version assertions completed before the retained model
+failure, and complete automatic inventory and original VM results retain their
+own scope. Canonical lifecycle admission is not implied.
+
 The [native 0.1.0_3 package record](../../verification/frontend-0.1.0_3-native-package-development-20261129.json)
-now passes all 18 original port/source phases and nine independent installed-package
+passes all 18 original port/source phases and nine independent installed-package
 phases; ports PR138 is merged into owned main with an identical tested port tree.
 The [sealed GUI transaction record](../../verification/sealed-frontend3-gui001-native-development-20261129.json)
-adds 12 native GTK cases, a genuine GUI version upgrade with corrected net disk growth,
-GUI removal, corrupted-payload and bounded ENOSPC refusal/Retry, and wrong-key rejection
-followed by fresh signed-catalogue recovery. The complete original package inventory,
-configuration, DNS and public key were restored. All roles closed within their original
-deadlines and preserved full parent hashes; original harness/setup failures remain.
-These are development results, not image or canonical lifecycle acceptance. R6 retains
-frontend 0.1.0_1. A new engineering image must incorporate the sealed 0.1.0_3 archive;
-physical Pi Ethernet/native SD, parallel-transfer/full update/rollback, remaining
-review/receipt, signing and publication gates remain open. All 17 release goals remain open.
+adds 12 native GTK cases, a real GUI version upgrade with corrected net disk growth,
+GUI removal, corrupted-payload and bounded ENOSPC refusal/Retry, and wrong-key
+rejection followed by fresh signed-catalogue recovery. The original inventory,
+configuration, DNS and public key were restored. These exact-package results do
+not establish real new-manager transactions on R7; OctoPkg remains its default.
+The [earlier sealed frontend record](../../verification/sealed-frontend-gui001-native-development-20261129.json)
+retains cancellation and network Retry, plus the incomplete private file://
+repository attempt. Later loopback HTTP success does not qualify that backend.
 
-
-The [sealed frontend GUI transaction record](../../verification/sealed-frontend-gui001-native-development-20261129.json)
-adds actual native signed installation, GUI removal restoring the complete inventory,
-review/authorization/download cancellation, and network-failure Retry. A stale review
-was refused by the privileged identity guard without mutation. It also exposed stale
-metadata retained across reviews and gross payload size presented as upgrade disk
-growth. Source repairs now reload metadata for every review/Retry, block transactions
-during catalogue reload, and compute net disk change. All 90 toolkit-free and 12
-Linux GTK fixture cases pass; these repairs are not yet a rebuilt native package.
-A genuine version upgrade from the isolated unsigned file repository made no transfer
-before cancellation; its cause and successful GUI upgrade remain open. Signature,
-payload-corruption and ENOSPC recovery, final-image integration, physical Pi Ethernet
-and native SD operation, review/receipts, signing and publication remain open. R6
-continues to contain frontend 0.1.0_1; all 17 release goals remain open.
-
+A known Pi4 installed-boot integration gap remains: the target ESP receives EFI
+loaders but not Pi first-stage firmware/configuration. A blank native SD target
+cannot gain independent-boot status from the generic UEFI VM test. Physical Pi4
+boot, Ethernet and native SD, other enrolled platforms, full update/rollback,
+parallel GUI acquisition, canonical review/receipts, a frozen signed 1.6 feed and
+publication remain open. All 17 original release goals remain open.
 
 The release-goal ledger for the Literate AI release policy is [release-goals.json](release-goals.json).
 
