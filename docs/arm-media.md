@@ -102,7 +102,7 @@ image build, boot, real trace payload writes, automatic capture, installation,
 desktop or physical acceptance. See the [root admission record](../verification/partitioned-root-admission-source-development-20261129.json)
 for the separately implemented consumer/mount/session guards.
 
-The [R5 engineering record](../verification/pi4-r5-native-image-default-init-development-20261129.json)
+The initial [R5 engineering record](../verification/pi4-r5-native-image-default-init-development-20261129.json)
 adds a full native ARM image through this producer with actual owned helpers,
 unchanged pinned Pi firmware and independent raw/gzip custody. A native ARM USB
 boot reached the installer welcome and automatically persisted a complete
@@ -123,3 +123,12 @@ writes go to the test child. The blank installation target and CIDATA remain
 separate drives. Installation and installed-system assertions and timeouts are
 the same as optical mode, which remains the default. VM results do not qualify
 physical Pi firmware, Ethernet or native SD.
+
+The later [R5 installation record](../verification/pi4-r5-native-installation-trace-development-20261129.json)
+passes the full native ARM USB installation/desktop test with unchanged original
+assertions and timeouts. Independent readback verifies automatic kernel and
+installer logs, all 1,166 installed-package records and terminal success through
+clean shutdown, with changes confined to reserved trace slots. Actual renders
+and installed kernel/loader/shell/libc hashes were checked. Reset/interruption,
+physical Pi firmware/Ethernet/native SD and release admission remain open.
+The planned 1.6 desktop requires its own qualification.

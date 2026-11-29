@@ -19,11 +19,31 @@ A fresh native ARM USB boot reached the actual installer welcome and shut down
 cleanly with its input image unchanged. Automatic init capture persisted a
 complete 5,910-byte kernel-console log without manual capture. Independent FAT
 readback found all 10,434 changed bytes within reserved trace slots, with the
-allocation map and installation identity unchanged. Installer-event capture is
-still untested because this welcome-only boot never started the installer
-engine. R5 installation/desktop, reset/power-loss controls and physical Pi 4
-Ethernet/native SD acceptance remain open. No physical USB has been written;
+allocation map and installation identity unchanged. At this first checkpoint, installer-event capture and R5 installation/desktop
+were untested because the welcome-only boot never started the installer engine.
+The later full test below supplies those observations; reset/power-loss controls
+and physical Pi 4 Ethernet/native SD acceptance remain open. No physical USB has been written;
 the intended device remains ambiguous. All 17 release goals remain open.
+
+The later [R5 full installation and trace record](../../verification/pi4-r5-native-installation-trace-development-20261129.json)
+now passes the original native ARM installation and desktop checks using explicit
+USB transport and unchanged assertions/timeouts. Installation took 22 minutes;
+actual 1280x800 greeter, desktop, keyboard/pointer, native browser and package
+manager views were reviewed. The package manager is fetching catalogues; no
+package-operation or update/rollback result is established. Read-only observation
+of the installed system verifies the full kernel, EFI loader, shell and libc
+hashes against the selected payloads at API 1600032.
+
+Automatic init and installer capture both persist through clean shutdown.
+Independent Linux readback validates the complete 7,416-byte kernel log and
+238,635-byte installer log, including 1,190 contiguous events, 1,166 unique
+installed-package name/version records and terminal status 0. All 483,452 changed
+bytes lie within reserved normal/userspace slots; FAT allocation, map and
+installation identity are unchanged. All owned test/observer/export processes
+are terminal, and source image/closed-child preservation checks pass. Reset,
+interrupted-write, physical Pi 4 Ethernet/native SD, full 1.6/Omarchy 4.6 RC1,
+canonical review/receipts, signing and publication remain open. No physical USB
+has been written; all 17 release goals remain open.
 
 The following paragraphs retain earlier R4 and implementation checkpoints.
 
