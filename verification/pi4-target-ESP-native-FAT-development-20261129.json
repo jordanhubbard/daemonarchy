@@ -1,0 +1,158 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-29",
+  "status": "native-firmware-staging-suite-and-mounted-FAT-copy-controls-pass-full-image-pending",
+  "source_product_commit": "3952b9028f70b0fc926399da0b87a01e4c11e941",
+  "scope": "Exact pinned Pi4 boot payload staging and native FreeBSD FAT32 copy/readback controls; not a complete installation or physical boot",
+  "worker": {
+    "OS": "FreeBSD16-CURRENT",
+    "API": 1600032,
+    "architecture": "aarch64",
+    "execution": "native ARM64 HVF VM"
+  },
+  "original_R9": {
+    "status": "failed-before-image-assembly",
+    "failure": "64MiB test fixture omitted one-sector clusters; newfs_msdos refused FAT32 with 16348 clusters, requiring 65525",
+    "failure_before_installer_helper_invocation": true,
+    "original_case_remains_failed": true,
+    "completed_native_commands": [
+      {
+        "name": "extract-authoritative-root",
+        "exit_code": 0
+      },
+      {
+        "name": "native-refresh-local-installer-catalogue",
+        "exit_code": 0
+      },
+      {
+        "name": "native-platform-firmware-controls",
+        "exit_code": 0
+      },
+      {
+        "name": "native-mounted-target-FAT-handoff",
+        "exit_code": 1
+      }
+    ],
+    "QEMU_exit": 0,
+    "all_fourteen_parent_hashes_unchanged": true
+  },
+  "native_firmware_suite": {
+    "cases": 36,
+    "passed": 35,
+    "skipped": 1,
+    "skip": "Linux-only CLI platform refusal is inapplicable on native FreeBSD",
+    "exit_code": 0,
+    "actual_stderr_SHA256": "7ef5b814736c9a9039560c3a7a68b713c6c65beabba2c4ba261e43d9223201f0"
+  },
+  "native_pinned_staging": {
+    "source_ESP": {
+      "bytes": 16777216,
+      "SHA256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c"
+    },
+    "helper_SHA256": "8a18aa99260fecfdc3385d2fd014b0753c859b0e242e0733c1199852ef7a571f",
+    "installer_SHA256": "711ff3f0f24321a209ca7d9664d6226565c9ca092725c9d438f0aa94e4a9399c",
+    "loader_SHA256": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+    "files": {
+      "RPI_EFI.fd": {
+        "bytes": 3997696,
+        "SHA256": "8334d9d3c3fe5341fb9876f2ddf653eca7b260ee2cda669c5446a0dd7f0104c5"
+      },
+      "Readme.md": {
+        "bytes": 4998,
+        "SHA256": "92f65554f1a34b69c6369cac97ff7144eaddfe914b560fd4a39a576e064537a5"
+      },
+      "bcm2711-rpi-4-b.dtb": {
+        "bytes": 54264,
+        "SHA256": "74d0fae95850c9d80cce98f529e724427adccf3b9ae6106940ac66eddc0ad4c5"
+      },
+      "bcm2711-rpi-400.dtb": {
+        "bytes": 54353,
+        "SHA256": "94d7ce695f51576a607ea9e9a683e189752a84fb13ac5c37a2d74ae517fc60a0"
+      },
+      "bcm2711-rpi-cm4.dtb": {
+        "bytes": 54873,
+        "SHA256": "ca44aba7feeaf41d64fef182dab4fccc284be8ad635a44a66564d9d0189a5adc"
+      },
+      "config.txt": {
+        "bytes": 243,
+        "SHA256": "2d9ed5d808cb385d8be8d52c80c67af8b8c0a61830da5f09f721f3e251705e17"
+      },
+      "fixup4.dat": {
+        "bytes": 5512,
+        "SHA256": "5818b069814c7f051d4c9246307dced983bcbdcc6a90d9e5491fc5c68159d077"
+      },
+      "start4.elf": {
+        "bytes": 2298048,
+        "SHA256": "6d540ddf77623976ba60de630e9300a5a099f7710e11ee85a7bf076f5931f4bc"
+      },
+      "firmware/LICENCE.txt": {
+        "bytes": 9136,
+        "SHA256": "715b11c842179f67a5d4104266e86f5956242489c073a4acf7196ad638275bf1"
+      },
+      "firmware/Readme.txt": {
+        "bytes": 502,
+        "SHA256": "eea0b6611be9f4445fada511e23db9406dd1e18df10fc11b1e2c966abd8f6e38"
+      },
+      "firmware/brcm/brcmfmac43455-sdio.Raspberry": {
+        "bytes": 2074,
+        "SHA256": "ca709be81a78bdb6932936374f39943acbd7af07fae6151011127599a3ce9e3d"
+      },
+      "firmware/brcm/brcmfmac43455-sdio.bin": {
+        "bytes": 631467,
+        "SHA256": "cf79e8e8727d103a94cd243f1d98770fa29f5da25df251d0d31b3696f3b4ac6a"
+      },
+      "firmware/brcm/brcmfmac43455-sdio.clm_blob": {
+        "bytes": 7163,
+        "SHA256": "2dbd7d22fc9af0eb560ceab45b19646d211bc7b34a1dd00c6bfac5dd6ba25e8a"
+      },
+      "firmware/brcm/brcmfmac43455-sdio.txt": {
+        "bytes": 2172,
+        "SHA256": "dcac2fbe1ab246cd5c3c917a4b3f94ae9694fba3ab0eb45aa17ec7a9d7f432f5"
+      },
+      "overlays/miniuart-bt.dtbo": {
+        "bytes": 1566,
+        "SHA256": "c38c12945f14ac0c71b609a48c94566b3c323a9cfd39d8cb286799e87e14197e"
+      },
+      "overlays/upstream-pi4.dtbo": {
+        "bytes": 2775,
+        "SHA256": "2a5c9d8c47cb4679fa3aeb8f009ce71411ddd729e653ff6e3202bc0d5f4ebd79"
+      }
+    },
+    "total_files": 16,
+    "total_bytes": 7126842
+  },
+  "mounted_FAT_control": {
+    "fixture_bytes": 67108864,
+    "FAT_bits": 32,
+    "executed_probe_SHA256": "0e2473ceee295f7c98c19cd41b9c62e963e0a0cd4020c5914e11d549d1e07e10",
+    "native_exit": 0,
+    "QEMU_exit": 0,
+    "all_fourteen_parent_hashes_unchanged": true,
+    "finished_UTC": "2026-11-29T19:10:34.319225+00:00",
+    "all_sixteen_payload_files_SHA256_match": true,
+    "existing_other_OS_EFI_file_preserved": true,
+    "source_ESP_unchanged": true,
+    "unmounted_mtools_readback_pass": true,
+    "image_SHA256": "9ad2ae6319e9a8f738f554156e4ee153a2647450d1668c4c87d653673721f460",
+    "fixture_source": "Existing 64MiB EFI fixture uses newfs_msdos -F32 -c1; the original R9 fixture failure is retained",
+    "sectors_per_cluster": 1
+  },
+  "independent_controller_custody": {
+    "all_selected_files_fsynced_and_full_readback_verified": true,
+    "scope": "Closed native results, logs and original selected-evidence archive"
+  },
+  "other_failures_retained": [
+    "First FAT controller had a receipt-field KeyError before allocation or VM start; retained separately.",
+    "Original R8 shell-wrapper staging failure remains failed."
+  ],
+  "qualification": {
+    "native_image": false,
+    "native_full_install": false,
+    "physical_Pi_boot": false,
+    "Ethernet": false,
+    "native_SD": false,
+    "shared_ESP": false,
+    "canonical_receipt": false,
+    "release": false
+  }
+}

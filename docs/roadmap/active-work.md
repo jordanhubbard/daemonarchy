@@ -48,8 +48,15 @@ retains those exact limits. The first R8 native attempt stopped before image
 assembly because FreeBSD sh consumed the wrapper's `--` command-name placeholder.
 That failure remains failed. A separate [native forwarding control](../../verification/pi4-target-ESP-FreeBSD-wrapper-development-20261129.json)
 reproduces the old failure and passes an ordinary command-name marker, including
-real mtools invocation. The corrected source passes 36 portable firmware cases;
-full native image and installation qualification still remain. R7 does not
+real mtools invocation. The corrected source passes 36 portable firmware cases.
+The [native FAT control](../../verification/pi4-target-ESP-native-FAT-development-20261129.json)
+adds native pinned-payload staging, 35 native suite passes with one Linux-only
+skip, and actual mounted FAT32 copying of all 16 files followed by independent
+unmounted mtools readback. Existing EFI content and all 14 parent hashes remain
+unchanged. Original R9 stopped before image assembly because its 64MiB test
+fixture omitted one-sector clusters; that fixture failure remains failed. The
+separate corrected native control uses `newfs_msdos -F32 -c1`, matching the
+existing EFI fixture. Full native image and installation qualification still remain. R7 does not
 contain this new handoff. Physical Pi4
 boot, Ethernet and native SD, other enrolled platforms, full update/rollback,
 parallel GUI acquisition, canonical review/receipts, a frozen signed 1.6 feed and
