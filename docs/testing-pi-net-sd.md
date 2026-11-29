@@ -7,7 +7,7 @@ adapter or having firmware load files from SD does not meet these requirements.
 
 | Physical profile | Onboard Ethernet path | Native SD path | Current evidence and remaining work |
 | --- | --- | --- | --- |
-| Pi 4 Model B, BCM2711, 8 GiB returned board | GENET v5 with its PHY; FDT and ACPI attachment must be distinguished | BCM2711 SD controller with its selected firmware description | November 20 source99 UEFI/ACPI image reached userland on four CPUs with the initial ~3 GiB cap and seven successful probes. Its BCM6E4E Ethernet and BCM2847/BRCME88C SD nodes remained unattached. The existing FDT runners exercise GENET transfers and SD in simulation; physical acceptance remains open. |
+| Pi 4 Model B, BCM2711, 8 GiB returned board | Native GENET v5/BCM54213PE via ACPI, Gigabit full-duplex; DHCP/route and 32 MiB each-way SHA256 pass | BCM2847 and BRCME88C native SDHCI attach at 3.3 V in PIO mode; DMA/UHS disabled | [November 29 R10 physical record](../verification/pi4-r10-physical-bringup-20261129.json): four CPUs, USB-backed live root, UEFI v1.53, ~3 GiB cap. Neither SD bus finds a card; card presence unconfirmed. Native card reads/writes, full RAM, cold/warm repetition and installed boot remain open. Earlier November 20 unattached nodes are historical. |
 | Pi 5 Model B, BCM2712 D0 | RP1 Cadence GEM, reached through the real RP1 PCIe nexus, clocks, pinctrl, interrupts and DMA | BCM2712 SDHCI with its clock, pinctrl, voltage and card-detect providers | The source has the BCM2712 SD/provider implementation and host controls. Physical boot and native SD results remain pending. The source tree has no completed RP1 Ethernet attachment. The early-stage diagnostic image is a boot-boundary control. |
 
 Pi 5 Ethernet differs from Pi 4 GENET. Raspberry Pi documents RP1's
@@ -18,13 +18,21 @@ because a compatible string or device-tree node exists.
 
 ## Development order
 
+The R10 physical ACPI run now supplies the attachment and bounded Ethernet
+evidence missing from the historical source99 return. Do not repeat an FDT
+comparison merely to explain those old missing nodes. First confirm a card is
+present before interpreting current empty SD buses as a driver failure. Record
+power and cooling before repeating stress: the first bounded four-core check
+stopped at its preset 75 C threshold. The current live root's debug grant is on
+volatile storage; coordinate console listener restart before any reboot.
+
 1. Preserve the returned diagnostic images and exact kernel/world/firmware
    identities. Keep the known-booting Pi 4 ACPI control available.
-2. Exercise the existing Pi 4 FDT boot path on the actual board to test its
-   existing GENET and SD drivers together. Compare driver attachment, resource
-   windows, PHY configuration and DMA with the captured ACPI gaps. If ACPI is
-   retained as a supported boot path, implement and qualify its missing
-   frontends separately; simply adding device IDs is insufficient.
+2. Continue the physically verified R10 ACPI path with native SD card I/O and
+   full-RAM checks. Use the existing FDT path as a comparison when isolating a
+   remaining failure, retaining separate firmware, resource, PHY and DMA
+   evidence. The current ACPI controller attachments do not establish card
+   I/O; simply adding device IDs is insufficient.
 3. Use the Pi 5 D0 early-stage control to establish whether firmware reaches
    U-Boot, the EFI loader, the kernel and userland. Keep these boundaries visible.
 4. Qualify the existing BCM2712 SD path with physical card detection, controller

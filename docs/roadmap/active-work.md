@@ -1,5 +1,20 @@
 # Active work
 
+The [physical R10 Pi4 checkpoint](../../verification/pi4-r10-physical-bringup-20261129.json)
+now reaches USB-backed userland on the actual 8 GiB Pi4B, with all four CPUs,
+native ACPI GENET Gigabit Ethernet, independently hashed 32 MiB transfers in
+each direction and 128 MiB of selected USB reads matching the retained image.
+The operator corrected PXE-first UEFI boot ordering; an image/loader fault was
+not established. UEFI still caps memory near 3 GiB. Both native SD controllers
+attach in 3.3 V PIO mode, but no card is detected and card presence is awaiting
+operator confirmation. A four-core 256 MiB memory check stopped at its preset
+75 C thermal threshold and remains a failed check. Keyboard/mouse enumeration
+passes; the firmware framebuffer has no DRM device for the actual desktop.
+The GPU report launcher fix runs on the board using its selected Python3.12
+runtime; its expected unknown verdict is not graphics acceptance. Full RAM,
+SD I/O/installation, physical desktop, cold/warm boots and update/rollback remain
+open. All 17 release goals retain their full scope.
+
 The [R10 native engineering-image record](../../verification/pi4-r10-native-image-development-20261129.json)
 passes fresh ARM USB installation, installed-system policy, generic UEFI target
 boot and the unchanged original graphical login/input/browser/OctoPkg test.
@@ -11,7 +26,8 @@ reserved slots. The native test took 20 minutes under its original deadlines.
 R10 is now written to the confirmed 8GB stick without backup as directed. The
 write and flush pass, followed by full 2,882,552,320-byte image-prefix readback
 after invalidating the host block cache; SHA256 matches the native-built image.
-Physical Pi4 boot/Ethernet/native SD acceptance remains separate.
+The physical checkpoint above qualifies one USB boot and bounded Ethernet/USB
+checks; native SD and the remaining physical acceptance stay open.
 
 The [earlier R7 record](../../verification/pi4-r7-native-image-development-20261129.json)
 retains its fresh installation, graphical test and verified USB delivery. Both
@@ -2106,7 +2122,7 @@ remains open; report files do not establish a passing gate.
 - **Evidence:**
   - [x] Five scoped Pi 4 software controls pass with exact kernel, payload and durable reset evidence.
   - [ ] Pi 4B completes the shared exact-image install/desktop/network/update/rollback suite, cold/warm boots and full-RAM USB/storage DMA stress.
-  - [ ] Pass physical onboard GENET link, DHCP and bidirectional payload hashes, plus native SD attach/read and approved scratch-write/readback, with cold/warm boot repetition. The November 20 source99 ACPI return reached userland and completed seven probes but left Ethernet and both SD controller nodes unattached. Use the [per-board network and SD acceptance](../testing-pi-net-sd.md); simulated FDT success does not close physical support.
+  - [ ] Pass physical onboard GENET link, DHCP and bidirectional payload hashes, plus native SD attach/read and approved scratch-write/readback, with cold/warm boot repetition. The November 29 R10 physical ACPI return passes native GENET link/DHCP and 32 MiB payload hashes each way; both SD controllers now attach, but neither finds a card and presence is unconfirmed. Native card I/O, approved writes, full RAM and repeated boots remain open. The November 20 source99 return is historical. Use the [per-board network and SD acceptance](../testing-pi-net-sd.md); simulated FDT success does not close physical support.
   - [ ] Pi 400/CM4 extensions require their own input, carrier, network and storage evidence; Pi 4 completion does not close the Pi 5 item.
 
 ### [ ] RPI-002 — Port Raspberry Pi 5 and resolve RP1 and firmware quirks

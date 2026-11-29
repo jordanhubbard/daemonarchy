@@ -1,0 +1,199 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-29",
+  "status": "physical-Pi4-R10-USB-boot-Ethernet-payload-and-selected-USB-reads-pass-with-open-hardware-gates",
+  "scope": "One physical Pi4 boot using UEFI/ACPI at its default 3GB cap; not installed SD-root, desktop, full-RAM, cold/warm or release acceptance.",
+  "source_product_commit": "3952b9028f70b0fc926399da0b87a01e4c11e941",
+  "source_kernel_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "factory_image": {
+    "bytes": 2882552320,
+    "SHA256": "ed4ac06c922ddcb66ac0ca4f6122b82876d6c79b8ead4c2aa88ff54a4b80c37e",
+    "prior_native_record": "verification/pi4-r10-native-image-development-20261129.json",
+    "physical_whole_image_rehashed_after_UEFI_settings_change": false
+  },
+  "board": {
+    "model": "Raspberry Pi 4 Model B",
+    "revision": "D03115",
+    "installed_RAM_bytes": 8589934592,
+    "hw_physmem": 3101896704,
+    "hw_realmem": 3136028672,
+    "CPUs_started": 4,
+    "firmware": "pftf UEFI v1.53",
+    "firmware_date": "2026-08-31",
+    "description_mode": "ACPI",
+    "RamLimitTo3GB": 1,
+    "EEPROM_version": "not yet obtained",
+    "power_supply": "operator information pending",
+    "cooling": "operator information pending"
+  },
+  "boot": {
+    "result": "physical live USB root reached userland and authorized root debug SSH",
+    "initial_report": "berry screen followed by PXE; USB reportedly absent from Boot Manager",
+    "operator_correction": "PXE was first in BootOrder; operator corrected boot ordering and provided the running debug session",
+    "USB_or_loader_fault_proven": false,
+    "root": "read-only CD9660 on da0 USB; /tmp and /var tmpfs",
+    "framebuffer": "VT efifb 1920x1080",
+    "trace_capture": "saved",
+    "trace_status": "ready",
+    "physical_trace_full_readback_complete": false,
+    "GPT_note": "gpart reports CORRUPT on expanded stick because backup GPT remains at factory-image boundary; no geometry repair performed"
+  },
+  "Ethernet": {
+    "driver": "native BCM2711 GENET v5, genet0 via ACPI",
+    "PHY": "BCM54213PE",
+    "link": "1000baseT full-duplex",
+    "DHCP_and_route_observed": true,
+    "gateway_1472_byte_ping": {
+      "sent": 3,
+      "received": 3
+    },
+    "payload": {
+      "status": "physical-Pi4-native-genet-Ethernet-32MiB-each-direction-full-SHA256-pass",
+      "finished_UTC": "2026-11-29T21:04:15.161920+00:00",
+      "payload_bytes_each_direction": 33554432,
+      "payload_SHA256": "6ea054fa212b6b9deee6a5ad11a546d3808177b6b874b637ed26ff4ce6d81f2b",
+      "upload_seconds_including_SSH": 2.051511481986381,
+      "return_seconds_including_SSH_and_local_fsync": 1.6735453689907445,
+      "physical_native_Ethernet": true,
+      "scope": "Bounded data-integrity check over existing root debug SSH,includes crypto and tmpfs; not a wire-speed benchmark or reconnect acceptance",
+      "native_SD": false,
+      "full_RAM": false,
+      "release_complete": false
+    },
+    "interface_errors_and_drops_after_payload": 0,
+    "link_unplug_replug_qualified": false
+  },
+  "USB_read_only_regions": {
+    "status": "pass",
+    "UTC": "2026-11-29T21:10:23.559826+00:00",
+    "chunks": [
+      {
+        "offset_bytes": 67108864,
+        "length_bytes": 8388608,
+        "expected_SHA256": "2daeb1f36095b44b318410b3f4e8b5d989dcc7bb023d1426c492dab0a3053e74",
+        "physical_read_passes": 2
+      },
+      {
+        "offset_bytes": 268435456,
+        "length_bytes": 8388608,
+        "expected_SHA256": "91dbc3072cd2f8b9088b3b034d45ddc730122a29ef77201be7de2ac2309efae5",
+        "physical_read_passes": 2
+      },
+      {
+        "offset_bytes": 536870912,
+        "length_bytes": 8388608,
+        "expected_SHA256": "bc3ee237eda2fcf2e543773b1ac3039a80f7c934aa8dd01fdcc3f27fc115012a",
+        "physical_read_passes": 2
+      },
+      {
+        "offset_bytes": 1073741824,
+        "length_bytes": 8388608,
+        "expected_SHA256": "4dc2fc5cae88b058ae1cde9c5411ef0611c796a0052ad9620489e31a32c910dd",
+        "physical_read_passes": 2
+      },
+      {
+        "offset_bytes": 1610612736,
+        "length_bytes": 8388608,
+        "expected_SHA256": "ea00a49898db10af86b2917154a6dd7cea5917627fe89dcf6fdcbea00ebd812c",
+        "physical_read_passes": 2
+      },
+      {
+        "offset_bytes": 2147483648,
+        "length_bytes": 8388608,
+        "expected_SHA256": "831b37cbc22d07e04c9a9acbd47e6c9674c14472a4232ffaee39e9bf832cca1a",
+        "physical_read_passes": 2
+      },
+      {
+        "offset_bytes": 2415919104,
+        "length_bytes": 8388608,
+        "expected_SHA256": "e475395c9fc85eb7eb7ca09e684d0ac137e173d0bc8bbcd0ad6cbab154758020",
+        "physical_read_passes": 2
+      },
+      {
+        "offset_bytes": 2569011200,
+        "length_bytes": 8388608,
+        "expected_SHA256": "11ba21746a8e969e24321a84e3ec7f889d07520c112ede59db58068be6105bb9",
+        "physical_read_passes": 2
+      }
+    ],
+    "total_physical_read_bytes": 134217728,
+    "scope": "read-only 8 disjoint CD9660 root regions, independently compared to retained factory RAW; cache state unspecified; excludes mutable firmware and trace; no SD or full-RAM qualification"
+  },
+  "native_SD": {
+    "controllers_attached": [
+      "sdhci_acpi0 BCM2835 Arasan BCM2847",
+      "sdhci_acpi1 BCM2711 eMMC2 BRCME88C"
+    ],
+    "policy": "native SDHCI PIO at 3.3V; DMA and UHS disabled",
+    "card_discovery": "No compatible cards found on mmc0/mmc1; no mmcsd device",
+    "card_present": "operator confirmation pending",
+    "read_test": false,
+    "approved_scratch_write_test": false,
+    "installation": false
+  },
+  "input": {
+    "physical_USB_keyboard_and_mouse_enumerate": true,
+    "libinput_recognizes_both": true,
+    "actual_key_and_pointer_events_qualified": false
+  },
+  "graphics": {
+    "DRM_card_or_render_nodes": false,
+    "running_compositor": false,
+    "desktop_qualified": false,
+    "diagnostic_launcher": {
+      "original_failure": "env: python3: No such file or directory",
+      "cause": "live image contains /usr/local/bin/python3.12 but no unversioned python3 command",
+      "source_fix": "use selected FreeBSD Python3.12 runtime in shebang",
+      "controller_existing_cases_passed": 9,
+      "native_staged_fixed_command": {
+        "launcher_SHA256": "1841c5d8b3f5e0016a412439689acf49b65660dd635dddc952ecf4868b75896a",
+        "exit": 3,
+        "stdout": "{\n  \"gpus\": [],\n  \"drivers\": [],\n  \"hybrid\": false,\n  \"egl_devices\": [],\n  \"nvidia_smi\": [],\n  \"session\": null,\n  \"verdict\": \"unknown\",\n  \"software_devices_present\": false\n}\n",
+        "stderr": ""
+      },
+      "image_modified": false,
+      "scope": "fixed launcher executed from owned tmpfs directory on actual Pi4; unknown verdict/exit3 is expected without a desktop; no graphics support inferred"
+    }
+  },
+  "thermal_check": {
+    "status": "stopped-at-preset-thermal-threshold",
+    "script_exit": 1,
+    "workers": 4,
+    "anonymous_memory_bytes": 268435456,
+    "maximum_duration_seconds": 40,
+    "stop_threshold_C": 75,
+    "initial_C": 53.1,
+    "peak_temperature_C": "not recorded; threshold reached",
+    "memory_integrity_pass_claimed": false,
+    "failure_retained": true,
+    "stress_processes_remaining": false,
+    "repeat_attempted": false
+  },
+  "private_evidence": {
+    "location": "operator-retained Pi4-R10-physical-bringup-r1 directory; raw addresses, serials and debug state excluded from git",
+    "files_SHA256": {
+      "initial-kernel-log.stdout": "dce8b7143490bdd4a5855033a42d9d38833a71ac2a389e670bf74205f3579b5b",
+      "board-and-firmware.stdout": "dfb9fa9b5519a0d4fc4413f899c92364611b272354db219f483cc6ee547f25c6",
+      "interfaces.stdout": "469b0eb3a2e123af31aad80966f21139421491e184af4cce678e52faa91f4edb",
+      "storage.stdout": "1f5a0549dd1397678478c88e443ee476a77facce5c29306866f17166b866b7c2",
+      "initial-UEFI-RAM-and-boot-variables.stdout": "e2dfbebbc1c337b637719403252f9ad4a716bd79cdfe7f62d0122cbbf558b621",
+      "graphics-input-and-identities-r1.stdout": "36b46bf604e3478855f1c733b799345aea693f9dac3d6221685efea99f1dbc43",
+      "graphics-input-and-identities-r1.stderr": "f75269783d521000324c84be4cf88051d9c8e9588b489834e9b0e74bfa9889a5",
+      "capped-memory-4cpu-256MiB-r1.py": "071cd6186364fe6ff0baeafc0a56510dd04add8f868afe0b17292d60c54bfe87",
+      "capped-memory-4cpu-256MiB-r1.stdout": "99bc8b5f5362ffe0738aeb1a5db8e3dee1ad4195f9c9c519bffc57cfd064c833",
+      "capped-memory-4cpu-256MiB-r1.stderr": "8dbc5773a474b0be9b766b93d6d06880f58ef3bc1650d7dc4aae0dbd71ae3876",
+      "USB-read-only-regions-r1.stdout": "6d59a5eaa2d23601dd69c0a89aa0330e512dc3795e874d9739ef8e26f036dad3",
+      "gpu-report-fixed-launcher-r1.stdout": "0672ef77c0b94e716525a78ff8f7c8a9d03c4ca34c67f8641efd3413022bce00"
+    }
+  },
+  "remaining": [
+    "Confirm native SD card presence and approved target before any write",
+    "Record cooling/power and resolve thermal stop before further sustained stress",
+    "Coordinate console listener restart before reboot/full-RAM setting change; live pairing state is volatile",
+    "Qualify full-RAM USB/network/SD DMA, cold and warm boots and link recovery",
+    "Implement and qualify actual Pi4 desktop display path",
+    "Physical installation, SD-backed root, update/rollback and recovery",
+    "All 17 original release goals and canonical release/signing/publication gates remain open"
+  ],
+  "release_complete": false
+}
