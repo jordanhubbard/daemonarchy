@@ -7,6 +7,26 @@ Checkboxes below are execution status, not substitutes for test receipts.
 
 ## ARM engineering installers, 2026-11-29
 
+The [R5 image and default-init record](../../verification/pi4-r5-native-image-default-init-development-20261129.json)
+supersedes the earlier Pi 4 delivery below. The full native ARM producer now
+includes all nine owned helpers, preserves 2,076 source hardlink groups and
+passes the original runtime audit for 11,852 retained paths and 2,425 dynamic
+ELF paths. The image is 2,981,118,464 bytes; its gzip transport is 1,305,160,639
+bytes, independently decoded and hashed on Linux. The native case retains an
+XZ transport deadline failure; subsequent offline gzip completed in 22.5 seconds.
+
+A fresh native ARM USB boot reached the actual installer welcome and shut down
+cleanly with its input image unchanged. Automatic init capture persisted a
+complete 5,910-byte kernel-console log without manual capture. Independent FAT
+readback found all 10,434 changed bytes within reserved trace slots, with the
+allocation map and installation identity unchanged. Installer-event capture is
+still untested because this welcome-only boot never started the installer
+engine. R5 installation/desktop, reset/power-loss controls and physical Pi 4
+Ethernet/native SD acceptance remain open. No physical USB has been written;
+the intended device remains ambiguous. All 17 release goals remain open.
+
+The following paragraphs retain earlier R4 and implementation checkpoints.
+
 The [development image record](../../verification/arm-engineering-images-development-20261129.json)
 binds the current-kernel ARM installer and Pi 4 USB candidate to product
 `aa94d2c3`, system source `9720a99c` and ports `6d9196f7`. Both retain the signed
@@ -42,7 +62,7 @@ results and screenshots have matching independent Linux custody. The production
 VM also shut down cleanly, and all six immutable parent disks passed full
 byte and node-identity preservation checks; the owned VM processes are gone.
 
-Runtime default userspace tracing remains incomplete: the loader-ready and
+At the R4 checkpoint, runtime default userspace tracing remained incomplete: the loader-ready and
 pre-exit records decode, and real firmware RNG supplies a fresh boot nonce,
 but capture refuses the mounted whole-disk ISO root as busy. The existing
 service log and live read-only GEOM observation establish that refusal; no
@@ -83,8 +103,8 @@ mount, both raw GPT copies and bounded ISO metadata. All 82 controls pass on
 Linux and native FreeBSD, including 12 new methods and unchanged original
 assertions. The three retained ARM snapshots and image metadata also pass the
 new policy on both hosts. These are source and read-only replay results: the
-new helpers are not yet built into an ARM image, and actual bounded payload
-writes and automatic capture remain unqualified. The delivered R4 is unchanged.
+new helpers were not yet built into an ARM image, and actual bounded payload
+writes and automatic capture remained unqualified at that checkpoint. The delivered R4 is unchanged.
 
 The [native USB producer](../../verification/partitioned-root-native-producer-development-20261129.json)
 now integrates that layout behind explicit `LIVE_ROOT_LAYOUT=partitioned` EFI
@@ -92,9 +112,9 @@ selection. Native conversion and a fresh archive through the complete shell
 pipeline both pass; independent Linux readback verifies both full output hashes,
 raw metadata, actual fixture files and preserved source bytes. Five new refusal
 methods pass on both hosts; original trace assembler assertions remain unchanged.
-The fixtures contain non-executable dummy EFI/kernel files. A full ARM rebuild
-with new helpers and actual capture/installation/physical qualification is still
-required; no new ARM delivery or physical flash is claimed.
+The fixtures contain non-executable dummy EFI/kernel files. The later R5 record
+above establishes a full native ARM image and default-init capture; R5 installer
+events, installation, desktop and physical qualification remain required.
 
 ## 1.3.1 release execution, 2026-10-24
 

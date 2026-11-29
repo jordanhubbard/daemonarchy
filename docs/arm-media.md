@@ -101,3 +101,10 @@ output hashes, metadata and retained bytes. It does not establish a full ARM
 image build, boot, real trace payload writes, automatic capture, installation,
 desktop or physical acceptance. See the [root admission record](../verification/partitioned-root-admission-source-development-20261129.json)
 for the separately implemented consumer/mount/session guards.
+
+The [R5 engineering record](../verification/pi4-r5-native-image-default-init-development-20261129.json)
+adds a full native ARM image through this producer with actual owned helpers,
+unchanged pinned Pi firmware and independent raw/gzip custody. A native ARM USB
+boot reached the installer welcome and automatically persisted a complete
+kernel-console frame through clean shutdown. Installer events, full R5
+installation/desktop, interrupted writes and physical Pi acceptance remain open.

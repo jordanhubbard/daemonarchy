@@ -1,0 +1,124 @@
+{
+  "schema": "daemonarchy/pi4-r5-native-image-default-init-development@1",
+  "date": "2026-11-29",
+  "status": "engineering-image-and-default-init-pass-release-open",
+  "product_source": "587d7f3e3e1ba2c3131fe04f0a3f423b278e3fcc",
+  "system_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "ports_source": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
+  "kernel_API": 1600032,
+  "desktop": "retained signed 1.5.1; full 1.6 and Omarchy v4.6.0-rc1 graph pending",
+  "delivery": {
+    "status": "independent-Linux-gzip-CRC-full-decoded-SHA-pass",
+    "raw_bytes": 2981118464,
+    "raw_SHA256": "fc915034d7d91dcbf010fd9e326dc6d5b4a06151cd8143e5770ee5ffc9286c79",
+    "gzip_bytes": 1305160639,
+    "gzip_SHA256": "0e9841ae2f12ae28c2f796d7d49f022efdb6fd5a4ee26a993f64f7d04bb656f1",
+    "boot_qualified": false,
+    "physical_written": false,
+    "qualification_scope": "Custody record alone does not qualify boot; scoped native ARM boot evidence is in boot above."
+  },
+  "native_assembly": {
+    "architecture": "aarch64",
+    "original_canonical_source_tar_SHA256": "df1f84246117c008deb59ab265a23f64dd050a668cb562d02e2e5bd15f52eb60",
+    "new_root_archive_SHA256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+    "hardlink_groups_preparation_and_producer": 2076,
+    "root_owner_mode": "0:0:0755",
+    "owned_helpers_matching_actual_ISO": 9,
+    "retained_regular_paths_audited": 11852,
+    "dynamic_ELF_paths_resolved": 2425,
+    "original_public_runtime_audit_exit": 0,
+    "require_default_trace_helpers": true,
+    "producer_exit": 0,
+    "layout": "separate ESP, read-only CD9660 root, DATRACE GPT partitions",
+    "firmware": "Original pinned 16 MiB Pi ESP copied into outer ESP only; independent outside-ESP digest unchanged. All 16 firmware and EFI loader bodies read back identically.",
+    "case_overall_status": "failed-preserve-canonical-source-case",
+    "failure": "XZ transport compression hit original deadline; retained without deadline extension. Raw image and runtime audit already complete.",
+    "subsequent_offline_gzip_seconds": 22.4911
+  },
+  "boot": {
+    "execution": "native ARM QEMU HVF USB on allocated host; generic ARM firmware, not physical Pi emulation",
+    "RAM_GiB": 3,
+    "vCPUs": 4,
+    "observed": "Actual 1280x800 installer welcome screenshot reviewed; installer engine not started.",
+    "NIC": false,
+    "target_disk": false,
+    "clean_QEMU_exit": 0,
+    "input_image_unchanged": true,
+    "independent_trace_readback": {
+      "status": "pass",
+      "native_clean_poweroff": true,
+      "source_image_SHA256": "fc915034d7d91dcbf010fd9e326dc6d5b4a06151cd8143e5770ee5ffc9286c79",
+      "source_image_unchanged": true,
+      "default_init_capture": "recorded",
+      "installer_capture": "not-recorded",
+      "installer_engine_not_started_welcome_only": true,
+      "pre_exit": "recorded",
+      "boot_identity": "firmware-rng",
+      "frame_results": {
+        "kernel-console": {
+          "latest": 0,
+          "frames": [
+            {
+              "status": "recorded",
+              "metadata": {
+                "archive_sha256": "e62a0890c1458fc1acb4961511ef8a5a3a6a14b7a0136478a6390446fe2461e2",
+                "boot_identity": "firmware-rng",
+                "content_bytes": 5910,
+                "content_sha256": "f2e584e9fc1837799f9d00119d924ba0a5b40e786f1704293337a830652e98ef",
+                "content_truncated": false,
+                "image_id": "1341b1cf-9920-43d9-8ebb-e3846b6e6d99",
+                "kind": "kernel-console",
+                "sequence": 1,
+                "session": "0001",
+                "trace_partition": "7206d388-ebdd-11f1-17a5-d14fff7c5968"
+              }
+            },
+            {
+              "status": "empty",
+              "metadata": null
+            }
+          ]
+        },
+        "installer-events": {
+          "latest": null,
+          "frames": [
+            {
+              "status": "empty",
+              "metadata": null
+            },
+            {
+              "status": "empty",
+              "metadata": null
+            }
+          ]
+        }
+      },
+      "FAT_allocation_map_identity_unchanged": true,
+      "changed_bytes": 10434,
+      "first_changed": 1073152,
+      "last_changed": 5963540,
+      "all_changes_within_one_normal_and_two_USPACE_slots": true,
+      "manual_capture_invoked": false,
+      "reset_or_interruption_control_qualified": false,
+      "physical_qualified": false
+    }
+  },
+  "preservation": {
+    "all_owned_VMs_terminal": true,
+    "six_protected_parent_disks_retained": true,
+    "extra_readonly_archive_parent": "Prior full hash plus unchanged node identity and read-only attachment; no fresh full 60 GB hash claimed. Consumed canonical TAR full hash reverified.",
+    "closed_generated_R3_output": "Full QCOW2 bytes retained in independently decoded matching gzip archives on both hosts before reclaiming only generated raw child.",
+    "physical_writes": false
+  },
+  "unqualified": [
+    "installer-event capture",
+    "R5 full installation and graphical desktop",
+    "abrupt reset, power loss and interrupted native trace writes",
+    "physical Pi4 Ethernet and native SD",
+    "all other physical profiles",
+    "full 1.6 package closure and Omarchy v4.6.0-rc1",
+    "canonical human review, lifecycle receipts, signing and publication"
+  ],
+  "all_17_release_goals_remain_open": true,
+  "release_complete": false
+}
