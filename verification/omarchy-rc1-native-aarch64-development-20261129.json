@@ -320,6 +320,15 @@
     "fix_merged_to_owned_main": "e71abe04770e7ebf24b7debc0eb2c287bde891af",
     "previous_selected_snapshot_is_ancestor_of_that_main": false,
     "release_checkout_pins_changed": false,
-    "remaining": "Reconcile previously selected reviewed ports history with owned main before advancing release checkout pins; preserve its already-selected fixes."
+    "remaining": "Previously pending history reconciliation is complete in ports PR136; advancing selected release checkout pins and resulting image qualification remain separate.",
+    "subsequent_reconciliation": {
+      "PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/136",
+      "state": "MERGED",
+      "main": "37e3020e983c89250b279cd4b8480ac02d26d941",
+      "tree": "51f084f2d0cea72130d25c13542f18b6ac3afa7f",
+      "both_selected_and_main_histories_retained": true,
+      "tree_matches_native_snapshot_plus_exact_RC1_patch": true,
+      "native_execution_on_new_commit_hash_claimed": false
+    }
   }
 }

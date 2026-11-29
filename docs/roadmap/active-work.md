@@ -91,6 +91,33 @@ are package/CLI observations. The delivered R5 image still contains the signed
 1.5.1 desktop and Omarchy `4.0.4_28`; an RC1 image, GUI, physical Pi 4
 Ethernet/native SD, canonical receipts and all 17 release goals remain open.
 
+The [native 1.6 desktop metaport record](../../verification/desktop16-native-aarch64-development-20261129.json)
+now passes all 11 original dependency, checksum, package, plist, test-target,
+installation and checksum/version phases on CURRENT ARM. All eight default
+options and the original architecture guards remain intact. The test target
+prints only its testing banner; no upstream suite or case count is inferred.
+The sealed `daemonarchy-1.6.0,1.pkg`, complete work directory and logs have
+independent matching Linux custody. Fresh-home GUI checks and a new installer
+image remain separate from this package result.
+
+[Ports PR #136](https://github.com/jordanhubbard/daemonarchy-ports/pull/136)
+reconciles the previously selected reviewed history with owned `main`, retaining
+both ancestries. The merged tree matches the selected snapshot plus the exact
+native-qualified RC1 patch. This content comparison does not claim a native
+execution against the new merge hash. R5 and the published release remain
+unchanged, no physical USB has been written, and all 17 release goals remain open.
+
+The [fresh-home native 1.6 GUI record](../../verification/desktop16-native-gui-development-20261129.json)
+passes the unchanged graphical driver: password login, panel, configuration,
+keyboard terminal, absolute pointer, native browser page and OctoPkg window.
+Actual screenshots were reviewed, including the package manager fetching its
+catalogue. The separate unchanged installed-system check fails because the 1.6
+vendor menu selects `daemonarchy-pkg gui` while its assertion still requires
+OctoPkg. The fallback entry remains present. This failure is preserved; the new
+manager's transaction/progress/failure/retry acceptance and menu selection remain
+open. Both the complete old test home and the closed parent are preserved.
+This is a desktop package fixture, not a new installer image or Pi 4 result.
+
 The following paragraphs retain earlier R4 and implementation checkpoints.
 
 The [development image record](../../verification/arm-engineering-images-development-20261129.json)

@@ -1,0 +1,146 @@
+{
+  "schema": "daemonarchy/desktop16-native-aarch64-development@1",
+  "date": "2026-11-29",
+  "release_target": "1.6.0",
+  "status": "original-default-metaport-native-build-and-install-pass",
+  "system_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "ports_source": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
+  "ports_review_patch": "6298f221be31407a9aed924c1f8c1599ab0bc680",
+  "desktop_source": "4b2525533600f37d2c6249112c3d2d4e22989f36",
+  "native_API": 1600032,
+  "default_options": [
+    "APPS",
+    "BLUETOOTH",
+    "CLI",
+    "DEV",
+    "INPUT",
+    "OMAAPPS",
+    "PRINT",
+    "VAAPI"
+  ],
+  "default_options_preserved": true,
+  "original_architecture_guards_preserved": true,
+  "profile": {
+    "execution": "native ARM FreeBSD CURRENT guest on allocated HVF host",
+    "RAM_GiB": 8,
+    "vCPU": 4,
+    "original_deadline_UTC": "2026-11-29T13:30:08.635986+00:00",
+    "start_memory_floor_percent": 50,
+    "running_memory_floor_percent": 15,
+    "original_cumulative_host_growth_baseline_bytes": 504181157888,
+    "original_cumulative_growth_limit_GiB": 120
+  },
+  "native_result": {
+    "started_UTC": "2026-11-29T13:24:16.043666+00:00",
+    "finished_UTC": "2026-11-29T13:24:56.561313+00:00",
+    "driver_exit": 0,
+    "QEMU_exit": 0,
+    "clean_poweroff": true,
+    "parent_unchanged": true,
+    "phases": [
+      {
+        "phase": "options",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:37Z"
+      },
+      {
+        "phase": "dependencies",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:37Z"
+      },
+      {
+        "phase": "checksum",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:38Z"
+      },
+      {
+        "phase": "package",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:47Z"
+      },
+      {
+        "phase": "generated-plist",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:47Z"
+      },
+      {
+        "phase": "check-plist",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:47Z"
+      },
+      {
+        "phase": "original-test-target",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:47Z"
+      },
+      {
+        "phase": "install",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:47Z"
+      },
+      {
+        "phase": "package-checksums",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:47Z"
+      },
+      {
+        "phase": "omarchy-checksums",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:48Z"
+      },
+      {
+        "phase": "desktop-version",
+        "exit": 0,
+        "finished_UTC": "2026-11-29T13:24:48Z"
+      }
+    ],
+    "installed_version": "1.6.0,1",
+    "original_test_target": {
+      "exit": 0,
+      "stdout": "===>  Testing for daemonarchy-1.6.0,1\n",
+      "suite_or_case_count_established": false
+    },
+    "original_workdir_preservation_exit": 0
+  },
+  "package": {
+    "package": "daemonarchy-1.6.0,1.pkg",
+    "package_SHA256": "f1cccf9dc8119d3f5d85629182e72852a70223f54c7ee9762a0ecc117bdc02da",
+    "package_bytes": 303015
+  },
+  "independent_custody": {
+    "archive_SHA256": "d9bac0b7391e65d5a9662077eb8e85937456ab3d4c9749a0e62e5185b7a75dbe",
+    "archive_bytes": 1658880,
+    "native_Mac_SHA_matches": true
+  },
+  "source_integration": {
+    "PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/136",
+    "state": "MERGED",
+    "main": "37e3020e983c89250b279cd4b8480ac02d26d941",
+    "tree": "51f084f2d0cea72130d25c13542f18b6ac3afa7f",
+    "both_selected_and_main_histories_retained": true,
+    "tree_matches_native_snapshot_plus_exact_RC1_patch": true,
+    "native_execution_on_new_commit_hash_claimed": false
+  },
+  "retained_setup_failures": [
+    {
+      "scope": "before any original targets",
+      "reason": "Missing parent output directory; mkdir refused."
+    },
+    {
+      "scope": "only original options-query target ran",
+      "reason": "Raw BSD make output had unequal leading spaces but identical eight option tokens; comparison corrected to token equality, original deadline retained."
+    }
+  ],
+  "qualification_boundaries": {
+    "complete_source_qualified_dependency_closure": false,
+    "new_desktop_GUI": false,
+    "new_installer_image": false,
+    "physical_Pi4_Ethernet_and_native_SD": false,
+    "canonical_receipt": false,
+    "signing_or_publication": false
+  },
+  "published_release_unchanged": true,
+  "physical_USB_written": false,
+  "all_17_release_goals_remain_open": true,
+  "release_complete": false
+}

@@ -1,0 +1,111 @@
+{
+  "schema": "daemonarchy/desktop16-native-GUI-development@1",
+  "date": "2026-11-29",
+  "release_target": "1.6.0",
+  "status": "graphical-workflow-pass-original-installed-menu-check-fails",
+  "desktop_package_SHA256": "f1cccf9dc8119d3f5d85629182e72852a70223f54c7ee9762a0ecc117bdc02da",
+  "omarchy_package_SHA256": "19c37fb4e3b9266c11b707663775523b8f43c9d8b0bc40267afb4e2ba2fb098c",
+  "profile": {
+    "execution": "native ARM CURRENT disposable COW, HVF, 8GiB4CPU",
+    "original_absolute_deadline_UTC": "2026-11-29T13:49:20.072976+00:00",
+    "fresh_synthetic_tester_home": true,
+    "previous_complete_home_preserved_in_child": true,
+    "closed_parent_unchanged": true
+  },
+  "original_driver_SHA256": {
+    "tests/installed-desktop.sh": "a35e37722502ea1c74ec5ee719c91c3cc23d82cef20022f7c8f5b011e4a5e977",
+    "tests/qemu-desktop.py": "6fde9673c1b96ae4f6e2563eb253b5dcaa0f588af7cf1dd38b4b93e32ea14af7"
+  },
+  "results": {
+    "graphical_desktop_exit": 0,
+    "installed_desktop_exit": 1,
+    "QEMU_exit": 0,
+    "clean_poweroff": true,
+    "parents_unchanged": true,
+    "started_UTC": "2026-11-29T13:30:09.519723+00:00",
+    "finished_UTC": "2026-11-29T13:32:12.686174+00:00",
+    "graphical_checks": [
+      "SDDM password login",
+      "Hyprland monitor",
+      "no configuration errors",
+      "desktop panel",
+      "terminal opened by keyboard",
+      "absolute pointer input",
+      "native browser launcher and requested data page",
+      "native package manager UI"
+    ],
+    "installed_packages": [
+      "daemonarchy 1.6.0,1",
+      "omarchy 4.6.0.r1_1",
+      "epiphany 47.7_3",
+      "octopkg 0.4.1"
+    ],
+    "pixels_reviewed": [
+      "greeter",
+      "desktop",
+      "terminal and pointer",
+      "native Epiphany requested data page",
+      "OctoPkg catalogue fetching window"
+    ],
+    "package_operation_result_established": false
+  },
+  "original_installed_failure": {
+    "assertion": "entries['install.package']['action'] == 'uwsm-app -- octopkg'",
+    "actual_native_vendor_action": "uwsm-app -- daemonarchy-pkg gui",
+    "actual_native_base_action": "uwsm-app -- octopkg",
+    "actual_vendor_fallback": "install.package-octopkg -> uwsm-app -- octopkg",
+    "original_assertion_unchanged": true,
+    "qualification": "Native GUI001 install/update/remove, signed feed/progress/failure/retry acceptance remains open; actual new-manager launch is a separate follow-on."
+  },
+  "setup_observations_retained": [
+    "Initial setup stopped before home change because SDDM was already stopped.",
+    "Continuation conditionally stopped service, preserved old home and seeded new defaults. SDDM inherited SSH output descriptors; stop/start with redirected service output closed those descriptors before original tests. All original scripts, assertions and absolute deadline retained."
+  ],
+  "independent_custody": {
+    "original-graphical-desktop.stdout": "69b0c5dccbfa2f621cfb17110b8f427235f03c1826c0da55c747f5579718ea10",
+    "result.json": "2d3ef0e4e7b6eb2b29b299e311f0b21b024d4683431da766e7fb75246f3bd63e",
+    "post-GUI-diagnostics.stdout": "a766f856fbaed75565d57677de4f15f72c686928469d5b0e786b9c8f3fafad18",
+    "original-installed-desktop.stdout": "6e8dc224404fcccb6bd6647f9361fb11c852e0bc680b0ac348f806788df0524c",
+    "original-graphical-desktop.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pre-test-SDDM-stdio-recovery.json": "d3a3c14c9aedfd7ddd6db68e61f2ff4ada7032859e239b8cad0572fcae9f4677",
+    "fresh-home-preparation.stdout": "17eb9e8856b785ee7082b158dea467692890b257fe41caa2e218e7e6e421132f",
+    "original-installed-desktop.stderr": "89bb22536e4ed7eed81b1ac7494fc5c651e95fd6a8e9e71c3503f512a1518e07",
+    "work/desktop-packages-authentication.png": "49633a4dcd2818c97c1915dfd3818e520cf257e77d42471ec5930015ae6796f9",
+    "work/desktop-evidence.json": "96b8c1dc41fd439901967fdc59dad8c90d468ef97b5dd88e10906621a3af20ac",
+    "work/desktop-ready.png": "9d3b4d5575899dde2995e98a503fafafa193776dfd722747f5addece04f64c4e",
+    "work/desktop-browser.png": "163ce78d1f4f0cbe7743c647897fdaf488287b3d2545719afdb1c3c15830af49",
+    "work/desktop-greeter.png": "619879f19ac2d58b46837b312685b45741a347f58ee6a797ff7b6abc97b34d50",
+    "work/desktop-packages.png": "faf74525002d7a1010d8ab8a769c0432daa29f828a0c7dab723649674f2ceab9",
+    "work/desktop-input.png": "89cffc4ce279b4d45ec07098f0cbcd76c198619dc8e34735efab1a1a402c116e"
+  },
+  "unqualified": [
+    "full1.6 installer image",
+    "GUI001 native transaction and menu replacement acceptance",
+    "physical Pi4 Ethernet/native SD",
+    "canonical receipts, freeze, signing and publication"
+  ],
+  "physical_USB_written": false,
+  "all_17_release_goals_remain_open": true,
+  "release_complete": false,
+  "supplemental_original_manager_launch": {
+    "scope": "Exact vendor menu action opens inherited daemonarchy-pkg0.1.0; source-selected0.1.0_1 not yet installed at this observation.",
+    "started_UTC": "2026-11-29T13:34:17.471822+00:00",
+    "finished_UTC": "2026-11-29T13:35:06.943276+00:00",
+    "navigation_driver_exit": 0,
+    "QEMU_exit": 0,
+    "parents_unchanged": true,
+    "selected_action": "uwsm-app -- daemonarchy-pkg gui",
+    "installed_packages": [
+      "daemonarchy 1.6.0,1",
+      "omarchy 4.6.0.r1_1",
+      "daemonarchy-pkg 0.1.0"
+    ],
+    "actual_window_class": "org.daemonarchy.Pkg",
+    "pixels_reviewed": true,
+    "observation": "Catalogue with37341packages and1169installed entries renders. Fullscreen screenshot has no visible search header; before/after typedsearch screenshots identical. Search/input responsiveness is not established by driver exit0.",
+    "window_SHA256": "39b8d75cd701d5b6c7138d28bd7c2613c047377cbc8aaab61b0a6e3164e31b53",
+    "search_SHA256": "39b8d75cd701d5b6c7138d28bd7c2613c047377cbc8aaab61b0a6e3164e31b53",
+    "real_install_update_remove_pass_claimed": false,
+    "next": "Native build of original selected daemonarchy-pkg0.1.0_1 from3cd00f, then actual native GUI/transaction qualification."
+  }
+}
