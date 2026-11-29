@@ -1,0 +1,122 @@
+{
+  "schema": "daemonarchy/native-development-evidence@1",
+  "source_commit": "35d0ef83428d6af94c1e1c5fe2373f5b902125fc",
+  "package": {
+    "filename": "daemonarchy-pkg-0.1.0_3.pkg",
+    "bytes": 49259,
+    "SHA256": "aadd658e18f2f4ee25f8d1a4a555d2ec751a93bea48ffdc511ff103a8a5da551"
+  },
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "scope": "Actual sealed 0.1.0_3 application transactions in native FreeBSD aarch64 desktop, fresh COW of independent sealed consumer",
+  "started_UTC": "2026-11-29T15:59:33.518727+00:00",
+  "original_deadline_UTC": "2026-11-29T16:19:33.519175+00:00",
+  "finished_UTC": "2026-11-29T16:18:39.649792+00:00",
+  "QEMU_exit": 0,
+  "controller_exit": 0,
+  "backing_chain_full_hashes_unchanged": true,
+  "native_GTK_source_fixture_cases": 12,
+  "GTK_fixture_source": {
+    "commit": "35d0ef83428d6af94c1e1c5fe2373f5b902125fc",
+    "bytes": 62795,
+    "SHA256": "1d4623770df5d35fafcbe7fd273900225b488bcf93eeffc861dea2e0641d1a17",
+    "files": {
+      "apps/daemonarchy-pkg/LICENSE": "f6036f79d054f42e11f2dd52458b4d2282e901d197955e598bf1a23600280cf0",
+      "apps/daemonarchy-pkg/bin/daemonarchy-pkg": "fb347b55c74c2e6732ff30ce508e81e2976383aa67e0c68213fbd8908f489aef",
+      "apps/daemonarchy-pkg/bin/daemonarchy-pkg-helper": "1786250e92f00329e8264a51c405dceb4e9704863371a229f24b4c82bf5ff2f3",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/__init__.py": "a8fe7f71cc1e50a938494dd352aee8813c1b9c3d2e54c335186d0301f3a6606b",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/catalogue.py": "5d8d2f2e585ebb7f2dd11a0b3d60d0fb5724a3bee55090a657d9515a5be0191b",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/cli.py": "4b1abd22071d224bcd1906fb37d8a38c3eaf8a248f01c50485090a2aac5674b0",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/engine.py": "51d7d8ee70e327d9618393606cc4f6d0c1eb2c00b9bd6169567d64ee5aef3186",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/plan.py": "67e71a92f1e7b14d6e3d03d89c93d44d3a064358f5f797fcc4462e3c929ae732",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/repos.py": "994f757371207c8fab0885206c4dbe40780edc4b0b903c33b3d43b24722849a5",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/theme.py": "cfd4908307dbac47e0e4310c4c6ba4b19de958b82012af68de44b1a1d03b25df",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/transaction.py": "147b138afc1a4294e9bfa7c77922887e61be90d6fc875737c0540b92daa8cbee",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/txview.py": "ecb2916f65b784b888bf2b8d0ef0ca44d6f66972fa81108286abfc0b5f0488b3",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/viewmodel.py": "16fc4552bf42a5c5a2f9259f1b3ef81859c098709b9f929c5fbe0b4bbe98dd6d",
+      "apps/daemonarchy-pkg/daemonarchy_pkg/window.py": "f06996e3e2fac04e2f38696befd93815d6d03593a6160a73632f2faab0871a22",
+      "apps/daemonarchy-pkg/share/applications/daemonarchy-pkg.desktop": "b9e7cd86f2d21588094dcb0da32f0ec671a72eacbf04b0e75dd6b70e5620d352",
+      "overlay/usr/local/libexec/daemonarchy-installer/parallel-fetch": "2d624db4191d5b475d552268de3b8cdf7505b08b1b344371f435de27db0d595b",
+      "overlay/usr/local/libexec/daemonarchy-installer/progress-model.py": "726dd6032e1092a30d76f222e3919453148865b2da115c5055a7251df5cb811c",
+      "tests/gui-package-gtk.py": "7f10fbccbbb6d02c05ae2cff5be4acc61b58b23aedae1445ed076708fc9b1346",
+      "tests/gui-package-manager.py": "04c6b7d94fdc30a787bb82e226358afd1eaebed49a36a6b9c78fb4ac2ad6256c"
+    }
+  },
+  "passed": [
+    "Genuine GUI daemonarchy 1.5.1,1 to 1.6.0,1 upgrade, explicit unsigned repository consent and exact approved root identity",
+    "Correct GUI download303015B and net disk growth1782B; native checksums and complete expected inventory",
+    "Same-size corrupted payload rejected by native checksum, no package/inventory change",
+    "GUI Retry after byte-exact payload repair reapproves and installs; checksums and cached payload SHA256 match",
+    "Actual GUI removal restores original1166-package name/version inventory",
+    "Bounded4KiB cache tmpfs produces native needed16KiB/available0B failure, no package/inventory change",
+    "Unmount tiny cache; GUI Retry plans/reapproves, downloads to empty writable cache, native checksums pass",
+    "Wrong guest public key with original signed catalogue moved aside: actual GUI Refresh reports failure; separate bounded native diagnostic returns1 with signature-verification failure and no admitted catalogue",
+    "Restore original public key; actual GUI Refresh imports fresh signed catalogue and displays original fingerprint"
+  ],
+  "upgrade": {
+    "from": "1.5.1,1",
+    "to": "1.6.0,1",
+    "old_flat_bytes": 481333,
+    "new_flat_bytes": 483115,
+    "net_growth_bytes": 1782,
+    "download_bytes": 303015,
+    "approved_identity": "f4a0a7443691be1188714f77fb23dcdc74a51aa63cd6739eb0ffd653cafb761e",
+    "transport": "Owned guest loopback HTTP, deliberately unsigned metadata and explicit GUI consent; not production feed acceptance"
+  },
+  "payload_control": {
+    "package": "py312-iniconfig2.3.1",
+    "bytes": 16011,
+    "original_SHA256": "f2db936edce51c0abd97a2505779a852cbd72d33b9e2477074b2e7371b1616b0",
+    "corrupted_SHA256": "87b8a602caa1d63084efdb5f6181f34248ab1d04c1269505d43c19da8aaf7063",
+    "metadata_generated_before_payload_corruption": true,
+    "install_identity": "8cf2db2bceb87c2c5e387bad5527fe4ebcf314429b92ebb3e41b919bd387b990",
+    "GUI_remove_identity": "da72b31425c95ae40475066b9d6388a4e407fc30a39e332f9cfe005064fd84a4"
+  },
+  "signature_control": {
+    "wrong_public_key_SHA256": "3b74d595838b1b95492f6e7c6298a75d63dc2951e9634eb8f518b2892357df8a",
+    "original_public_key_SHA256": "08bfcbb3da71c63f054aa72c4c3cbc13f721fb3cd7557222dcbcbc887b79d938",
+    "private_key_access": false
+  },
+  "restoration": {
+    "inventory_name_version_SHA256": "0d8443282c22c204b647ecf309ece59d7461bc8e5d175f9468edc625bf47e3b6",
+    "inventory_cmp": 0,
+    "DNS_byte_cmp": 0,
+    "public_key_byte_cmp": 0,
+    "package_cache_setting": "/var/cache/pkg",
+    "original_pkg_conf_existence_and_bytes_restored": true,
+    "original_signed_catalogue_restored_after_retaining_new_accepted_copy": true,
+    "owned_repo_overrides_removed": true,
+    "tiny_tmpfs_unmounted": true,
+    "temporary_loopback_server_stopped": true,
+    "native_package_checksums_exit": 0
+  },
+  "independent_Linux_custody": [
+    {
+      "bytes": 2014483,
+      "SHA256": "5951b288cab9514c026fd96fc525cb7a06cdc83720800a5fc23ccf967f7ae2b9",
+      "decoded_bytes": 3760128,
+      "members": 117,
+      "full_transport_CRC_and_SHA256_verified": true
+    },
+    {
+      "bytes": 6672548,
+      "SHA256": "fa01b912aff6ff782b3130910b6ed714ea19315a3cd8811e37a5d855c1d905f6",
+      "decoded_bytes": 8192000,
+      "members": 282,
+      "full_archive_CRC_and_SHA256_verified": true,
+      "result_finished_UTC": "2026-11-29T16:18:39.649792+00:00"
+    }
+  ],
+  "retained_setup_observation_errors": [
+    "Initial temporary HTTP helper inherited an SSH stream; original observation timeout retained, only identified helper stopped and restarted with detached descriptors",
+    "A malformed cache-unmount guard failed before unmount; original request retained, corrected exact tmpfs guard then unmounted only owned4KiB mount"
+  ],
+  "remaining": [
+    "Actual simultaneous transfer acceptance",
+    "Full desktop update/base/kernel/driver rollback and return",
+    "Cancellation evidence on0.1.0_2 remains separate; not repeated as0.1.0_3 acceptance",
+    "File-backed private-repository fetch did not complete in prior0.1.0_2 case; HTTP success does not establish file-backend acceptance",
+    "New integrated image/runtime/hardware qualification",
+    "All17 release goals, canonical review/receipts, signing and publication"
+  ]
+}

@@ -1,5 +1,20 @@
 # Active work
 
+The [native 0.1.0_3 package record](../../verification/frontend-0.1.0_3-native-package-development-20261129.json)
+now passes all 18 original port/source phases and nine independent installed-package
+phases; ports PR138 is merged into owned main with an identical tested port tree.
+The [sealed GUI transaction record](../../verification/sealed-frontend3-gui001-native-development-20261129.json)
+adds 12 native GTK cases, a genuine GUI version upgrade with corrected net disk growth,
+GUI removal, corrupted-payload and bounded ENOSPC refusal/Retry, and wrong-key rejection
+followed by fresh signed-catalogue recovery. The complete original package inventory,
+configuration, DNS and public key were restored. All roles closed within their original
+deadlines and preserved full parent hashes; original harness/setup failures remain.
+These are development results, not image or canonical lifecycle acceptance. R6 retains
+frontend 0.1.0_1. A new engineering image must incorporate the sealed 0.1.0_3 archive;
+physical Pi Ethernet/native SD, parallel-transfer/full update/rollback, remaining
+review/receipt, signing and publication gates remain open. All 17 release goals remain open.
+
+
 The [sealed frontend GUI transaction record](../../verification/sealed-frontend-gui001-native-development-20261129.json)
 adds actual native signed installation, GUI removal restoring the complete inventory,
 review/authorization/download cancellation, and network-failure Retry. A stale review
