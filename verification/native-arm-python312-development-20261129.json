@@ -1,0 +1,154 @@
+{
+  "schema": "daemonarchy/native-arm-python312-development@1",
+  "recorded_utc": "2026-11-29T01:31:38.706524+00:00",
+  "scope": "Original ARM Python312 source construction/full suite, exact sealed consumers and original private package lifecycle. Controlled official bootstrap dependencies remain separate from canonical SDK/TCB, final security and release admission.",
+  "parent_matched_world_record": "native-current-kvm-build-development-20261128.json",
+  "parent_bootstrap_record": "native-arm-bootstrap-pkg-development-20261129.json",
+  "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "frozen_ports_revision": "131cd72239551711cef66391fabe26ff1cf54b97",
+  "frozen_ports_tree": "0b76c29696ac909535701ca7bac99a66ad1f5164",
+  "Python312_port_tree": "5ebeae325d8b1c69a521a083cbc246ff4a4b65f2",
+  "native_kernel_userland_source_header_API": 1600032,
+  "package": {
+    "name": "python312",
+    "version": "3.12.16_5",
+    "architecture": "FreeBSD:16:aarch64",
+    "bytes": 40536078,
+    "sha256": "94c12556bc18ad2a31650b77e30943b39c0550a4bd9cf3169509bcdc4bd9d0f2"
+  },
+  "original_source_and_construction": {
+    "compiler_jobs": 4,
+    "OpenMP_threads": 4,
+    "original_eight_construction_targets_exit0": true,
+    "original_options_on": [
+      "IPV6",
+      "LIBMPDEC",
+      "LTO",
+      "NLS",
+      "PYMALLOC"
+    ],
+    "original_options_off": [
+      "DEBUG",
+      "FNV",
+      "SIPHASH"
+    ],
+    "original_upstream_regular_source_files_preserved": 4581,
+    "independent_source_reference_sha256": "ebd5f026cbdd3d9a24414189860e8863dd053286111a7066c74f8e4c8c29bc05",
+    "all_configured_sources_modes_external_patch_news_and_original_Setup_local_reopened_on_both_hosts": true,
+    "source_specific_advisory": {
+      "unmodified_official_feed_sha256": "0461d9c8a7a961d347eeea7638bff463074478e80f7bdaeddc7231900b679329",
+      "original_unmodified_candidate_gate_refusal_retained": true,
+      "only_two_exact_owned_backport_ranges_scoped_in_private_copy": true,
+      "vulnerable_revision_still_refused_and_owned_fixed_revision_passes": true,
+      "global_advisory_or_disable_flags_not_changed": true
+    }
+  },
+  "original_full_suite": {
+    "original_make_test_exit": 0,
+    "all492_original_module_identities_and_terminal_outcomes_verified": true,
+    "passed_modules": 462,
+    "skipped_modules": 29,
+    "resource_denied_modules": [
+      "test_zipfile64"
+    ],
+    "original_builtin_per_test_timeout_seconds": 1200,
+    "original_W_resources_assertions_and_fail_env_changed_preserved": true,
+    "only_observability_argument_added": "--junit-xml",
+    "suite_executed_once": true,
+    "reported_tests_run": 42848,
+    "reported_tests_skipped": 1668,
+    "XML": {
+      "bytes": 5747995,
+      "sha256": "7b268516c9339f0be0d953ea784b7f8f430b4a9a2320fe8d076238570667488e",
+      "testcase_nodes": 42848,
+      "passed_nodes": 41425,
+      "explicit_skipped_nodes": 1416,
+      "expected_failure_output_nodes": 7,
+      "failure_or_error_nodes": 0,
+      "explicit_skips_without_reason": 0,
+      "duplicate_case_identity_occurrences": 56
+    },
+    "skip_reporting_limit": {
+      "unrepresented_aggregate_skips": 252,
+      "missing_individual_identities_or_reasons_not_invented": true,
+      "fully_attributed": false
+    },
+    "reported_duration_seconds": 456,
+    "original_make_test_elapsed_seconds": 456.9760190830002
+  },
+  "exact_sealed_consumers": {
+    "all8031_manifest_checksums_archive_stage_and_isolated_installed_payloads_types_links_effective_root_wheel_ownership_and_PLIST_modes_verified": true,
+    "ARM64_ELF_payloads": 77,
+    "owned_native_extensions_imported": 75,
+    "grammar_conversions": 8,
+    "grammar_assertions": 16,
+    "weekly_logging_calendar_probe_passed": true,
+    "embedding_checks": 36,
+    "stable_ABI_and_owned_extension_checks": 164,
+    "extracted_private_prefix_preserved": true,
+    "script_disabled_extraction_not_claimed_as_original_hook_acceptance": true
+  },
+  "original_private_real_hooks": {
+    "actual_transactions": 8,
+    "transactions": [
+      "unforced upgrade",
+      "forced reinstall",
+      "explicit rollback to original official package",
+      "unforced reupgrade",
+      "first delete",
+      "first fresh add",
+      "second delete",
+      "second fresh add"
+    ],
+    "original_scripts_and_solver_enabled": true,
+    "first5_transactions_not_replayed": true,
+    "remaining3_execute_only_in_fresh_exact_disjoint_copy_of_first_deleted_fixture": true,
+    "all8031_original_rollback_and_candidate_payloads_verified": true,
+    "original_grammar_checks_after_official_rollback_passed": true,
+    "five_positive_default_namespace_profiles_pass_75_extensions_164_native_ABI_36_embedding_and16_grammar_checks_each": true,
+    "separate_registered_SQLite_provider_archive_checksums_and_module_binding_verified": true,
+    "both_deletions_remove_candidate_payloads_and_loader_binding_and_refuse_embedding": true,
+    "all_unrelated_prefix_payloads_preserved": true,
+    "all31_other_full_provider_rows_and_all_other_meta_fields_unchanged": true,
+    "retained_meta_cache_oracle_failure": {
+      "provider": "python3",
+      "field": "manifestdigest",
+      "old": null,
+      "new": "2$2$jzug11eqz7xb15743gopiauq1zw9514hn5r3jfan3q4ytz1rkrm4wffc9cpe7ifwzbcs7q6hcgg75tgohjrsqyroddwcxqmd7g3xgdy",
+      "exact_value_independently_reproduced_by_original_pkg2_9_0_explicit_private_no_action_solver": true,
+      "no_action_control_keeps_all33_providers_and_also_materializes_retained_target_own_digest": true,
+      "failed_wrapper_fixture_and_reports_unchanged": true
+    }
+  },
+  "retained_inspection_effect": {
+    "wrong_namespace_pkg_dry_run_reads_normal_private_VM_registry": true,
+    "no_actual_normal_package_deletion_or_installation": true,
+    "strict_postguard_failure_retained": true,
+    "only_changed_node": "/var/db/pkg",
+    "only_changed_attribute": "mtime_ns",
+    "all23957_other_guarded_nodes_exact": true,
+    "all_normal_database_core_accounts_loader_and_package_bytes_and_other_metadata_unchanged": true,
+    "directory_timestamp_not_restored": true,
+    "independent_complete_current_baseline_review_passed_before_continuation": true,
+    "failed_guard_not_reclassified_as_pass": true,
+    "explicit_SQL_inspection_and_independent_readback_connections_use_only_disposable_copies": true
+  },
+  "independent_custody": {
+    "files": 21078,
+    "payload_bytes": 827837916,
+    "archive_bytes": 847728640,
+    "archive_sha256": "ada901542b967d2a0d425f28cc4becdea1a87d9688009ba34b895c159e21f420",
+    "inventory_sha256": "4309b9b965879f0e7a15115ef1b0c9b490b87ee32f09fd76a82c174c4ebf2392"
+  },
+  "both_physical_hosts_reopen_all_members_source4581_raw492_and42848_payloads8031_original8_hooks_and_cache_directory_effect_evidence": true,
+  "release_pins_changed": false,
+  "normal_install_started": false,
+  "canonical_admitted": false,
+  "release_admitted": false,
+  "remaining_acceptance": [
+    "Complete matched ARM changed dependency closure and combined SDK consumer including current Automake and ATF candidates",
+    "Canonical per-unit Component SDK TCB lifecycle and human authority review receipts",
+    "Final media desktop install update rollback and physical Ethernet/native SD acceptance",
+    "All17 release goals including freeze signing and publication"
+  ]
+}

@@ -314,6 +314,39 @@ boundary outputs and guard snapshots independently verify on two physical
 hosts. The ports review stays separate from frozen release-pin selection, and
 the remaining ARM dependency closure and canonical admission remain open.
 
+The [original ARM Python312 follow-up](../../verification/native-arm-python312-development-20261129.json)
+now passes its unchanged construction and full 492-module buildbottest once:
+462 modules pass, 29 skip and one is resource-denied. All 42,848 reported tests
+appear in the raw XML, with 1,416 explicit skips; 252 aggregate skips lack
+individual XML entries and 56 case identities repeat. Those reporting limits
+remain explicit. Four jobs, original resources/assertions and the built-in
+1,200-second timeout remain unchanged. The private advisory control retains
+the genuine global refusal and scopes only two exact source-owned backport
+ranges; the vulnerable revision remains refused.
+
+All 8,031 sealed ARM Python payloads, stage bodies, original checksums,
+packing-list modes and effective root/wheel ownership verify. All 75 native
+extensions, grammar conversions, weekly logging, 164 owned extension/stable-ABI
+assertions and 36 embedding assertions pass. Eight original private package
+transactions exercise upgrade, reinstall, official rollback, two deletions and
+two fresh installs with real hooks and solver checks. The wrapper stops after
+the first deletion because pkg fills a previously empty meta-package digest
+cache. An independent, explicit-private no-action solver reproduces the exact
+value. Only the remaining three transactions run in a fresh disjoint child;
+the first five and the upstream suite are not replayed. All 31 other provider
+rows, other meta fields and unrelated payloads remain unchanged.
+
+An earlier diagnostic dry-run mistakenly reads the normal private VM registry.
+Its strict postguard failure remains retained: only that registry directory's
+timestamp changes. All 23,957 other guarded nodes, database/core/package bytes
+and other metadata remain exact. The timestamp is not restored; an independent
+complete baseline review precedes the continuation. Failed private checksum
+API/catalogue oracles also remain retained. All 21,078 evidence members,
+4,581 configured source files, typed payload checksums, raw reports, copied SQL
+transitions and both exceptional effects independently verify on two physical
+hosts. This result leaves the combined ARM dependency closure and canonical
+release admission open.
+
 The completed amd64 QA VM subsequently shuts down cleanly before its original
 deadline. Its source/raw-base hashes are unchanged, disks are preserved and its
 actual host reservation is released. Its recorded qualification remains valid;
