@@ -1,0 +1,209 @@
+{
+  "schema": "daemonarchy/arm-engineering-images-development@1",
+  "observed_utc": "2026-11-29T07:01:39.014990+00:00",
+  "scope": "Engineering image assembly and scoped audits. Not the final 1.6 package graph, canonical receipt, physical platform acceptance or release admission.",
+  "product_commit": "aa94d2c35a8f90582b796f41800fa097b7d4ab5f",
+  "system_source_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "system_api": 1600032,
+  "ports_commit": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
+  "desktop_application_feed": "packages-16-aarch64-1.5.1",
+  "known_preview_limits": [
+    "Retained signed1.5.1 desktop, not current full1.6 package graph",
+    "Stable ARM Aether not present in old published feed",
+    "New matching optional source/ports checkout feed prepared but not signed/published, default options remain off",
+    "No physical platform or final1.6 acceptance from VM assembly"
+  ],
+  "generic_installer": {
+    "artifacts": [
+      {
+        "name": "daemonarchy-current-aarch64-dev2.iso",
+        "bytes": 1744847360,
+        "sha256": "32273d17c2e1211428b307bbaa61a017f913b91d328f0861858a5c08ae1c31b1"
+      },
+      {
+        "name": "daemonarchy-current-aarch64-dev2.iso.ram.json",
+        "bytes": 3181,
+        "sha256": "24da3cfa3c0b97d7007e42d0468acbdb8413fc8bdff175d76d07ca1f08c86ef7"
+      },
+      {
+        "name": "daemonarchy-current-aarch64-dev2.iso.sha256",
+        "bytes": 103,
+        "sha256": "e55481218851d2861cc0cfb730dbd758cdd7ca0653c57b4796f646a9ad1a6cb2"
+      },
+      {
+        "name": "daemonarchy-current-aarch64-dev2.iso.xz",
+        "bytes": 1175616084,
+        "sha256": "7349646cf65208d9f2657d20119a8aca348f1b9409abb578d0cd74d447195e5c"
+      },
+      {
+        "name": "daemonarchy-current-aarch64-dev2.iso.xz.sha256",
+        "bytes": 106,
+        "sha256": "fc3dadd62aa05d84d465b6deb39eae4c3b36c631ff374306dd46a1d098189f00"
+      }
+    ],
+    "native_guarded_assembly_exit": 0,
+    "native_public_runtime_audit_exit": 0,
+    "independent_compressed_and_decompressed_identity": [
+      "Linux controller",
+      "macOS controller"
+    ],
+    "native_HVF_test": {
+      "state": "in-progress",
+      "RAM_GiB": 4,
+      "original_per_VM_timeout_seconds": 7200,
+      "kernel_boot_observed": true,
+      "unattended_install_package_fetch_observed": true,
+      "installation_pass": false,
+      "installed_desktop_pass": false,
+      "loader_note": "505 observed EFI allocation warnings preceded successful kernel entry; no terminal failure or controlled stop occurred."
+    }
+  },
+  "Pi4_USB_backed_installer": {
+    "image": {
+      "bytes": 2931835392,
+      "sha256": "5ef866b10e128416fa82b94c4041e62c07a49c7d44a580ee5aa18ce83f1a56ba"
+    },
+    "image_name": "daemonarchy-current-Pi4-USB-engineering-20261129-r1.img",
+    "compressed_image": {
+      "bytes": 986904680,
+      "sha256": "8ed650ba7c30e02d09bebba3aad17bea81bb27d29c792ede6a0a96baacde09fe"
+    },
+    "compressed_image_name": "daemonarchy-current-Pi4-USB-engineering-20261129-r1.img.xz",
+    "layout": "USB-backed cd9660 root with16MiB FAT16 ESP; no RAMroot dependency",
+    "firmware_zip_sha256": "0227ab56eafdc0357327ee5d049b2f044a129864432d85a695aba6fb83f5317a",
+    "firmware_members": [
+      {
+        "path": "RPI_EFI.fd",
+        "bytes": 3997696,
+        "sha256": "8334d9d3c3fe5341fb9876f2ddf653eca7b260ee2cda669c5446a0dd7f0104c5"
+      },
+      {
+        "path": "Readme.md",
+        "bytes": 4998,
+        "sha256": "92f65554f1a34b69c6369cac97ff7144eaddfe914b560fd4a39a576e064537a5"
+      },
+      {
+        "path": "bcm2711-rpi-4-b.dtb",
+        "bytes": 54264,
+        "sha256": "74d0fae95850c9d80cce98f529e724427adccf3b9ae6106940ac66eddc0ad4c5"
+      },
+      {
+        "path": "bcm2711-rpi-400.dtb",
+        "bytes": 54353,
+        "sha256": "94d7ce695f51576a607ea9e9a683e189752a84fb13ac5c37a2d74ae517fc60a0"
+      },
+      {
+        "path": "bcm2711-rpi-cm4.dtb",
+        "bytes": 54873,
+        "sha256": "ca44aba7feeaf41d64fef182dab4fccc284be8ad635a44a66564d9d0189a5adc"
+      },
+      {
+        "path": "config.txt",
+        "bytes": 243,
+        "sha256": "2d9ed5d808cb385d8be8d52c80c67af8b8c0a61830da5f09f721f3e251705e17"
+      },
+      {
+        "path": "firmware/LICENCE.txt",
+        "bytes": 9136,
+        "sha256": "715b11c842179f67a5d4104266e86f5956242489c073a4acf7196ad638275bf1"
+      },
+      {
+        "path": "firmware/Readme.txt",
+        "bytes": 502,
+        "sha256": "eea0b6611be9f4445fada511e23db9406dd1e18df10fc11b1e2c966abd8f6e38"
+      },
+      {
+        "path": "firmware/brcm/brcmfmac43455-sdio.Raspberry",
+        "bytes": 2074,
+        "sha256": "ca709be81a78bdb6932936374f39943acbd7af07fae6151011127599a3ce9e3d"
+      },
+      {
+        "path": "firmware/brcm/brcmfmac43455-sdio.bin",
+        "bytes": 631467,
+        "sha256": "cf79e8e8727d103a94cd243f1d98770fa29f5da25df251d0d31b3696f3b4ac6a"
+      },
+      {
+        "path": "firmware/brcm/brcmfmac43455-sdio.clm_blob",
+        "bytes": 7163,
+        "sha256": "2dbd7d22fc9af0eb560ceab45b19646d211bc7b34a1dd00c6bfac5dd6ba25e8a"
+      },
+      {
+        "path": "firmware/brcm/brcmfmac43455-sdio.txt",
+        "bytes": 2172,
+        "sha256": "dcac2fbe1ab246cd5c3c917a4b3f94ae9694fba3ab0eb45aa17ec7a9d7f432f5"
+      },
+      {
+        "path": "fixup4.dat",
+        "bytes": 5512,
+        "sha256": "5818b069814c7f051d4c9246307dced983bcbdcc6a90d9e5491fc5c68159d077"
+      },
+      {
+        "path": "overlays/miniuart-bt.dtbo",
+        "bytes": 1566,
+        "sha256": "c38c12945f14ac0c71b609a48c94566b3c323a9cfd39d8cb286799e87e14197e"
+      },
+      {
+        "path": "overlays/upstream-pi4.dtbo",
+        "bytes": 2775,
+        "sha256": "2a5c9d8c47cb4679fa3aeb8f009ce71411ddd729e653ff6e3202bc0d5f4ebd79"
+      },
+      {
+        "path": "start4.elf",
+        "bytes": 2298048,
+        "sha256": "6d540ddf77623976ba60de630e9300a5a099f7710e11ee85a7bf076f5931f4bc"
+      }
+    ],
+    "ESP": {
+      "offset": 40960,
+      "bytes": 16777216,
+      "new_sha256": "c8f85da05cfc4fd50e50e98a59d015eed0f48463e8482b8ad4219b1bdf1cbc72",
+      "loader_sha256": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871"
+    },
+    "all_bytes_outside_ESP_unchanged_sha256": "bd6ac594b6942fefae57bed3858423936a1128f464982c4a567f5afd14ac2bcf",
+    "source_image_unchanged": true,
+    "native_public_runtime_audit_exit": 0,
+    "physical_boot_pass": false,
+    "physical_Ethernet_pass": false,
+    "physical_native_SD_pass": false,
+    "installed_desktop_pass": false,
+    "default_firmware_RAM_limit_GiB": 3,
+    "EEPROM_changes": false,
+    "automatic_SD_writes": false,
+    "private_rescue_authorization": false,
+    "normal_diagnostic_experiment_queue": "empty",
+    "independent_custody": "Linux raw/XZ identity and all firmware files plus loader readback pass; Mac copy complete, independent Mac expansion and USB-boot queued after original installer QA.",
+    "earlier_failed_ESP_profile": {
+      "size_MiB": 32,
+      "observed_native_El_Torito_sector_count": 0,
+      "observed_ESP_LBA_range": [
+        80,
+        79
+      ],
+      "result": "original GPT bounds validator correctly refused; failed artifacts preserved",
+      "changed_input": "Use16MiB ESP for7,126,842 firmware bytes plus exact loader, representable in native16-bit sector count. No guard changed."
+    }
+  },
+  "runtime_audit_coverage": {
+    "native_arch": "FreeBSD/aarch64",
+    "regular_paths_classified": 11845,
+    "dynamic_ELF_paths_resolved": 2425,
+    "Python_GTK_SQLite_enterprise_WiFi_imports": "pass",
+    "public_image_no_private_rescue_payload": "pass",
+    "limits": "Read-only runtime audit is not actual boot, install, desktop, physical Pi4 or update/rollback acceptance."
+  },
+  "source_inclusion_only": {
+    "exact_ACPI_property_fix_merge": "e0ceb830c834cd0fdb22fc8611c193354bc80fa5",
+    "native_BCM2847_SD_merge": "c5ada9511061561025f366226944bbe876c6c7ec",
+    "both_ancestral_to_selected_source": true,
+    "new_physical_acceptance_from_ancestry": false
+  },
+  "release_admission": {
+    "all_original_17_goals_complete": false,
+    "canonical_receipt_admitted": false,
+    "human_authority_review_current": false,
+    "production_signed": false,
+    "published_release_changed": false,
+    "physical_USB_written": false,
+    "ARM_physical_rows_promoted": 0
+  }
+}

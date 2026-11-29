@@ -5,6 +5,24 @@ The release-goal ledger for the Literate AI release policy is [release-goals.jso
 [PROJECT.md](https://github.com/jordanhubbard/daemonarchy/blob/main/PROJECT.md) owns product goals and completeness.
 Checkboxes below are execution status, not substitutes for test receipts.
 
+## ARM engineering installers, 2026-11-29
+
+The [development image record](../../verification/arm-engineering-images-development-20261129.json)
+binds the current-kernel ARM installer and Pi 4 USB candidate to product
+`aa94d2c3`, system source `9720a99c` and ports `6d9196f7`. Both retain the signed
+1.5.1 desktop; neither completes the 1.6 package graph. Original native runtime
+audits pass all 2,425 dynamic ELF paths among 11,845 retained regular paths.
+The generic image has booted its kernel and started unattended installation;
+installation and graphical acceptance are still pending at this checkpoint.
+
+The Pi 4 candidate uses a USB-backed root and a 16 MiB ESP containing the
+unchanged pinned Pi firmware, avoiding a RAM-root dependency under its default
+3 GiB limit. Its firmware-bearing image passes the original native audit.
+Independent custody and boot checks are tracked separately from physical
+Ethernet, native SD, installation and desktop acceptance. No physical USB has
+been written. All 17 release goals, canonical admission, signing and publication
+remain open; the published release is unchanged.
+
 ## 1.3.1 release execution, 2026-10-24
 
 All previously open Daemonarchy product, source, and ports pull requests are
