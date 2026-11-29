@@ -11,6 +11,9 @@ recorded scope; these requirements are not a current execution receipt.
 - [tests/shared-disk.sh](../../tests/shared-disk.sh)
 - [tests/install-integrity.sh](../../tests/install-integrity.sh)
 - [tests/boot-environment-mounts.sh](../../tests/boot-environment-mounts.sh)
+- [tests/platform-boot.py](../../tests/platform-boot.py) — Pi4 firmware staging,
+  producer selection and target-copy preservation/refusal with real mtools FAT
+  and regular-file fixtures; native install and physical boot remain separate.
 - [tests/installed-desktop.sh](../../tests/installed-desktop.sh)
 
 Read each command's platform and privilege requirements before execution. The

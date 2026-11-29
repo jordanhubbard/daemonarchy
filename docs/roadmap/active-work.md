@@ -37,7 +37,14 @@ repository attempt. Later loopback HTTP success does not qualify that backend.
 
 A known Pi4 installed-boot integration gap remains: the target ESP receives EFI
 loaders but not Pi first-stage firmware/configuration. A blank native SD target
-cannot gain independent-boot status from the generic UEFI VM test. Physical Pi4
+cannot gain independent-boot status from the generic UEFI VM test. A new
+[source implementation](../arm-media.md#pi4-target-esp-firmware-handoff) stages a
+hash-bound Pi payload before archive creation, requires its paired outer ESP at
+assembly, and copies the non-EFI files to a fresh target ESP. Portable mtools and
+regular-file controls pass; no native image/installation or physical acceptance
+is implied, and shared-ESP Pi installation is refused before target layout writes.
+The [scoped source record](../../verification/pi4-target-ESP-source-development-20261129.json)
+retains those exact limits. R7 does not contain this new handoff. Physical Pi4
 boot, Ethernet and native SD, other enrolled platforms, full update/rollback,
 parallel GUI acquisition, canonical review/receipts, a frozen signed 1.6 feed and
 publication remain open. All 17 original release goals remain open.

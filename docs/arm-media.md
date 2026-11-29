@@ -142,6 +142,53 @@ The corrected offline-reader failure and original deadline remain recorded.
 Physical cold-power durability and interruption during an actual native write
 still require separate evidence.
 
+## Pi4 target ESP firmware handoff
+
+The development `platform-boot.py` helper stages the Pi4 UEFI first-stage files
+from an explicitly SHA256-pinned regular ESP image. Run it on an owned extracted
+aarch64 live root **before archiving that root**:
+
+```sh
+python3 overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py stage \
+  --root /outputs/prepared-root --esp /inputs/pi4-esp.fat --sha256 "$ESP_SHA256"
+```
+
+Staging needs `mdir` and `mcopy` from mtools. It freezes the input bytes, checks
+the AArch64 EFI loader against the live root, and preserves the non-EFI firmware,
+configuration, DTBs, overlays and included license files byte for byte. Its
+manifest binds every payload file, the original ESP, loader and both installer
+implementations. Keep the original firmware provenance and license records with
+the input; this operation neither acquires redistribution rights nor rebuilds
+the firmware. The original ESP is unchanged.
+
+After creating the world archive, supply that same ESP explicitly to the native
+producer. The archived payload and complete outer ESP must be selected together:
+
+```sh
+PLATFORM_BOOT_ESP=/inputs/pi4-esp.fat PLATFORM_BOOT_ESP_SHA256="$ESP_SHA256" \
+  LIVE_ROOT_LAYOUT=partitioned scripts/make-efi-iso.sh \
+  /inputs/staged-world.txz LIVEUSB /outputs/pi4.img /outputs/new-pi4-work BOOTAA64.EFI efi
+```
+
+The producer refuses a missing half, mismatched source/code/loader or non-ARM
+selection, then copies and reads back the exact complete ESP. The ordinary
+loader-only producer path remains the default when no platform payload is
+selected. Trace identity hashes the archive containing the target payload.
+
+At runtime the selected installer validates the complete payload before disk
+layout changes. After installing the generic EFI loaders, it copies the non-EFI
+Pi files to the fresh whole-disk target ESP and reads back each file. Existing
+EFI subtrees are preserved. Corruption, unsafe paths, loader mismatch and
+preexisting platform files fail; the original installer retains failure evidence.
+Shared-ESP installation with this payload is refused before disk layout writes
+and remains required, unfinished work. No EEPROM update is performed.
+
+Run `python3 tests/platform-boot.py -v` with mtools for real FAT extraction and
+regular-file preservation/refusal cases. These controls use a nonbootable loader
+fixture. They do not establish native installation, Pi firmware boot, Ethernet,
+SD operation or release acceptance. R7 predates this handoff and its installed
+target remains unqualified for independent Pi boot.
+
 The [8 GB virtual-media record](../verification/pi4-r5-expanded-usb-development-20261129.json)
 boots R5 with the backup GPT retained at its original image boundary, and
 persists the automatic startup log through clean shutdown. Both raw GPT copies

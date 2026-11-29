@@ -46,6 +46,20 @@ case "$root_layout:$boot_mode" in
         ;;
     *) echo 'LIVE_ROOT_LAYOUT must be whole-disk or partitioned; partitioned requires EFI mode' >&2; exit 2 ;;
 esac
+platform_esp=${PLATFORM_BOOT_ESP:-}
+platform_sha=${PLATFORM_BOOT_ESP_SHA256:-}
+case "$platform_esp:$platform_sha" in
+    :) ;;
+    :*|*:) echo 'PLATFORM_BOOT_ESP and PLATFORM_BOOT_ESP_SHA256 must be supplied together' >&2; exit 2 ;;
+    *)
+        [ "$boot_mode:$boot_file" = efi:BOOTAA64.EFI ] || {
+            echo 'Pi4 firmware requires EFI mode and BOOTAA64.EFI' >&2; exit 2;
+        }
+        [ -f "$platform_esp" ] && [ ! -L "$platform_esp" ] || {
+            echo 'PLATFORM_BOOT_ESP must name the pinned regular ESP image' >&2; exit 2;
+        }
+        ;;
+esac
 size_kb=${ESP_SIZE_KB:-2048}
 case "$size_kb" in ''|*[!0-9]*) echo 'ESP_SIZE_KB must be a number of KiB' >&2; exit 2 ;; esac
 [ -f "$archive" ] || { echo "Image archive not found: $archive" >&2; exit 1; }
@@ -66,6 +80,14 @@ tar -xpf "$archive" -C "$world"
 [ -f "$world/boot/kernel/kernel" ] && [ -f "$world/boot/loader.efi" ] || {
     echo 'The image world has no kernel or EFI loader' >&2; exit 1;
 }
+platform_bundle=$world/usr/local/share/daemonarchy-installer/platform-boot
+if [ -n "$platform_esp" ]; then
+    "$py" "$here/../overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py" prepare-esp \
+        --root "$world" --esp "$platform_esp" --sha256 "$platform_sha" \
+        --output "$work/efiboot.img" >"$work/platform-boot.json"
+elif [ -e "$platform_bundle" ] || [ -L "$platform_bundle" ]; then
+    echo 'The staged Pi4 payload requires its explicit pinned PLATFORM_BOOT_ESP input' >&2; exit 1
+fi
 if [ "$boot_mode" = bios ]; then
     for file in cdboot pmbr isoboot loader; do
         [ -f "$world/boot/$file" ] && [ ! -L "$world/boot/$file" ] || {
@@ -111,10 +133,12 @@ if [ "$size_kb" -ge 33292 ]; then fat=32
 elif [ "$size_kb" -ge 2100 ]; then fat=16
 else fat=12
 fi
-mkdir -p "$work/esp/EFI/BOOT"
-cp "$world/boot/loader.efi" "$work/esp/EFI/BOOT/$boot_file"
-makefs -t msdos -o fat_type="$fat" -o sectors_per_cluster=1 -o volume_label=EFISYS \
-    -s "${size_kb}k" "$work/efiboot.img" "$work/esp"
+if [ -z "$platform_esp" ]; then
+    mkdir -p "$work/esp/EFI/BOOT"
+    cp "$world/boot/loader.efi" "$work/esp/EFI/BOOT/$boot_file"
+    makefs -t msdos -o fat_type="$fat" -o sectors_per_cluster=1 -o volume_label=EFISYS \
+        -s "${size_kb}k" "$work/efiboot.img" "$work/esp"
+fi
 
 set -- makefs -t cd9660 -o rockridge -o label="$upper" -o publisher=Daemonarchy
 if [ "$boot_mode" = bios ]; then
