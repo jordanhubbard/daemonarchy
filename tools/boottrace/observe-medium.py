@@ -51,6 +51,20 @@ def environment():
     return result
 
 
+def root_mount(root):
+    """Verify that the admitted CD9660 branch is the actual read-only root."""
+    rows = [line.split() for line in command(['/sbin/mount', '-p']).decode('ascii').splitlines()]
+    roots = [row for row in rows if len(row) >= 2 and row[1] == '/']
+    if len(roots) != 1:
+        raise ValueError('one actual root mount required')
+    row = roots[0]
+    if (len(row) != 6 or row[:3] != ['/dev/iso9660/' + root['iso_label'], '/', 'cd9660'] or
+            'ro' not in row[3].split(',') or 'rw' in row[3].split(',') or
+            any(re.fullmatch(r'[0-9]+', field) is None for field in row[4:])):
+        raise ValueError('actual root mount differs from the read-only CD9660 branch')
+    return tuple(row)
+
+
 def device_identity(info):
     if not stat.S_ISCHR(info.st_mode):
         raise ValueError('canonical character device required')
@@ -148,7 +162,19 @@ def open_medium(writable=False):
         raise ValueError('invalid kernel trace session')
     medium.canonical_uuid(match[1])
     selection = medium.resolve_partition(snapshot(), partition)
-    medium.require_idle(snapshot(), selection)
+    initial = snapshot()
+    root = medium.partitioned_root_context(initial, selection)
+    mount = root_mount(root) if root is not None else None
+
+    def admission(data, **ownership):
+        if root is None:
+            medium.require_idle(data, selection, **ownership)
+        else:
+            medium.require_partitioned_root(data, selection, root, **ownership)
+            if root_mount(root) != mount:
+                raise ValueError('root mount changed during observation')
+
+    admission(initial)
     path = selection['disk']
     before = device_identity(os.lstat(path))
     # O_EXCL is ignored by geom_dev.c. Keep a read-only whole-disk view;
@@ -159,6 +185,7 @@ def open_medium(writable=False):
     fd = os.open(path,flags)
     write_fd = None
     write_identity = None
+    root_proof = None
     try:
         def guard():
             if device_identity(os.fstat(fd)) != before or device_identity(os.lstat(path)) != before:
@@ -169,12 +196,16 @@ def open_medium(writable=False):
                         device_identity(os.lstat(selection['device'])) != write_identity):
                     raise ValueError('writable partition identity changed')
                 geometry(write_fd,selection,partition=True)
-            medium.require_idle(snapshot(),selection,own_reader=write_fd is None,own_writer=write_fd is not None)
+            admission(snapshot(),own_reader=write_fd is None,own_writer=write_fd is not None)
             if environment() != kenv:
                 raise ValueError('kernel session changed during observation')
+            if root_proof is not None and medium.validate_partitioned_root(read,selection,root) != root_proof:
+                raise ValueError('root GPT or ISO changed during observation')
         guard()
         read = lambda offset,length: bounded_read(fd,offset,length)
         gpt = medium.validate_gpt(read,selection)
+        if root is not None:
+            root_proof = medium.validate_partitioned_root(read,selection,root)
         filesystem = fat.validate_fat(read,selection,'NORMAL/'+match[2]+'.TXT')
         off,length = filesystem['selected_extent']
         slot_offset = selection['start_lba']*512+off
@@ -199,6 +230,8 @@ def open_medium(writable=False):
                       selection=correlated,gpt=gpt,filesystem=filesystem,
                       installation_identity_verified=True,
                       read_only=not writable,writes_admitted=False)
+        if root_proof is not None:
+            result['partitioned_root'] = root_proof
         yield dict(fd=write_fd if writable else fd,read=read,guard=guard,
                    write_base=selection['start_lba']*512,
                    result=result,record=record,slot=slot,slot_offset=slot_offset)

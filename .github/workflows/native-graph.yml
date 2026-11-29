@@ -113,6 +113,8 @@ on:
       - 'tests/boot-medium-gpt.py'
       - 'tests/boot-medium-fat.py'
       - 'tests/boot-medium-native.py'
+      - 'tests/boot-medium-root.py'
+      - 'tests/boot-medium-iso.py'
       - 'tests/boot-medium-capture.py'
       - 'tests/installer-evidence.py'
       - 'tests/session-log.py'
@@ -243,6 +245,8 @@ on:
       - 'tests/boot-medium-gpt.py'
       - 'tests/boot-medium-fat.py'
       - 'tests/boot-medium-native.py'
+      - 'tests/boot-medium-root.py'
+      - 'tests/boot-medium-iso.py'
       - 'tests/boot-medium-capture.py'
       - 'tests/installer-evidence.py'
       - 'tests/session-log.py'
@@ -299,6 +303,8 @@ jobs:
           python3 tests/boot-medium-gpt.py -v
           python3 tests/boot-medium-fat.py -v
           python3 tests/boot-medium-native.py -v
+          python3 tests/boot-medium-root.py -v
+          python3 tests/boot-medium-iso.py -v
           python3 tests/boot-medium-capture.py -v
           python3 tests/installer-evidence.py -v
           python3 tests/session-log.py -v

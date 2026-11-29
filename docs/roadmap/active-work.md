@@ -77,8 +77,14 @@ guest powers off cleanly and its input image is unchanged. Independent FAT
 readback finds only 809 changed bytes, all in loader-ready/pre-exit banks; init
 and installer capture remain absent. The earlier missing-snapshot and monitor
 timeout controls are retained. No trace payload was manually written.
-The writer policy still needs a qualified root-partition context and actual
-bounded-write/default-capture controls; the delivered R4 remains unchanged.
+The [root-partition admission implementation](../../verification/partitioned-root-admission-source-development-20261129.json)
+now binds the measured branch and access counts to the actual read-only root
+mount, both raw GPT copies and bounded ISO metadata. All 82 controls pass on
+Linux and native FreeBSD, including 12 new methods and unchanged original
+assertions. The three retained ARM snapshots and image metadata also pass the
+new policy on both hosts. These are source and read-only replay results: the
+new helpers are not yet built into an ARM image, and actual bounded payload
+writes and automatic capture remain unqualified. The delivered R4 is unchanged.
 
 ## 1.3.1 release execution, 2026-10-24
 

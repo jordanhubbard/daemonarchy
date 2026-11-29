@@ -995,3 +995,24 @@ banks remain unrecorded. No trace payload write, default userspace-capture pass,
 new-image installation/desktop pass, physical acceptance or release admission
 follows. Implement and qualify the root-partition admission context, bounded
 payload writes and default hooks before treating this as a tracing repair.
+
+
+## Separate root-partition admission, 2026-11-29
+
+The [source development record](../../verification/partitioned-root-admission-source-development-20261129.json)
+adds a separate admission path for the measured GPT root/trace sibling layout.
+It retains the original idle-disk policy for other layouts. A matching actual
+read-only CD9660 root mount, stable canonical branch and descriptor identities,
+exact native access counts, both raw GPT copies and the partition-bounded ISO
+profile are required. Unowned activity, a changed mount/session/device, shifted
+aliases or root metadata changes cause refusal. Whole-disk ISO alias writes
+remain refused.
+
+All 82 controls pass on Linux and native FreeBSD/amd64, with no skipped methods;
+12 new methods exercise root admission and mocked native descriptor lifecycle.
+Both hosts also replay all three actual ARM snapshots against retained image
+metadata. The native run uses an unprivileged account and regular files only.
+It performs no native device access or trace payload writes. Producer integration,
+a fresh image containing these helpers, actual bounded writes and default
+init/installer capture, exact-image installation/desktop and physical acceptance
+remain required. The delivered R4 image and published release are unchanged.
