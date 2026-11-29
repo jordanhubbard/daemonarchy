@@ -1,5 +1,20 @@
 # Active work
 
+The [sealed frontend GUI transaction record](../../verification/sealed-frontend-gui001-native-development-20261129.json)
+adds actual native signed installation, GUI removal restoring the complete inventory,
+review/authorization/download cancellation, and network-failure Retry. A stale review
+was refused by the privileged identity guard without mutation. It also exposed stale
+metadata retained across reviews and gross payload size presented as upgrade disk
+growth. Source repairs now reload metadata for every review/Retry, block transactions
+during catalogue reload, and compute net disk change. All 90 toolkit-free and 12
+Linux GTK fixture cases pass; these repairs are not yet a rebuilt native package.
+A genuine version upgrade from the isolated unsigned file repository made no transfer
+before cancellation; its cause and successful GUI upgrade remain open. Signature,
+payload-corruption and ENOSPC recovery, final-image integration, physical Pi Ethernet
+and native SD operation, review/receipts, signing and publication remain open. R6
+continues to contain frontend 0.1.0_1; all 17 release goals remain open.
+
+
 The release-goal ledger for the Literate AI release policy is [release-goals.json](release-goals.json).
 
 [PROJECT.md](https://github.com/jordanhubbard/daemonarchy/blob/main/PROJECT.md) owns product goals and completeness.

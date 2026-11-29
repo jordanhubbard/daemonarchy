@@ -6,6 +6,7 @@ and line shapes parallel-fetch already parses); the databases are built here wit
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import sqlite3
 import sys
@@ -309,6 +310,54 @@ class Plans(Fixture):
         self.assertEqual(result.installed_bytes, -72704)
         self.assertFalse(result.approximate)                  # the installed size is exact; nothing is downloaded
         self.assertFalse(result.needs_confirmation)           # removing needs no repository
+
+    def test_native_meta_upgrade_reports_net_growth_and_preserves_payload_summary(self):
+        found = catalogue.Catalogue()
+        entry = found.entry('daemonarchy')
+        entry.installed, entry.installed_flatsize = '1.5.1,1', 481333
+        entry.offers = [catalogue.Offer('GUI001-Meta', '1.6.0,1', 303015, 483115)]
+        text = 'Installed packages to be UPGRADED:\n\tdaemonarchy: 1.5.1,1 -> 1.6.0,1 [GUI001-Meta]\n'
+        result = plan.from_text('upgrade', [], text, found)
+        self.assertEqual((result.download_bytes, result.installed_bytes, result.approximate), (303015, 1782, False))
+        fetch = plan.engine.load('parallel-fetch')
+        item = dict(id='daemonarchy-1.6.0,1', repo='GUI001-Meta')
+        self.assertEqual(fetch.plan_summary([item], [item], found.sizes())['installed_bytes'], 483115)
+        entry.installed_flatsize = 500000
+        self.assertEqual(plan.from_text('upgrade', [], text, found).installed_bytes, -16885)
+        entry.installed, entry.installed_flatsize = '1.6.0,1', 483115
+        reinstall = 'Installed packages to be REINSTALLED:\n\tdaemonarchy-1.6.0,1\n'
+        self.assertEqual(plan.from_text('install', ['daemonarchy'], reinstall, found).installed_bytes, 0)
+
+    def test_missing_previous_inventory_uses_pkg_net_space_without_double_subtraction(self):
+        text = ('Installed packages to be UPGRADED:\n\tcurl: 8.9 -> 8.11.0 [FreeBSD]\n'
+                'Installed packages to be REMOVED:\n\tcowsay: 3.04_3\n'
+                'The operation will free 2 KiB.\n')
+        result = plan.from_text('upgrade', [], text, self.catalogue)
+        self.assertEqual(result.installed_bytes, -2048)
+        self.assertTrue(result.approximate)
+
+    def test_retry_reloads_catalogue_and_repository_configuration(self):
+        directory = self.write_repos(**{'current.conf': 'Extra: { url: "file:///test", signature_type: "none" }'})
+        environment = {'PKG_DBDIR': str(self.db), 'DAEMONARCHY_PKG_REPOS_DIRS': str(directory)}
+        text = 'New packages to be INSTALLED:\n\tlocal-tool: 1.0 [Extra]\n'
+        with mock.patch.dict(os.environ, environment), \
+                mock.patch.object(plan.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, text, '')):
+            from daemonarchy_pkg import viewmodel
+            session = viewmodel.Session('install', ['local-tool'], plan.current)
+            self.assertEqual(session.make_plan(), 'review')
+            first = session.plan.identity
+            session.allow('Extra')
+            with sqlite3.connect(self.db / 'repos/Extra/db') as db:
+                db.execute('UPDATE packages SET pkgsize=2000, flatsize=3000')
+            key = self.dir / 'retry-key.pub'
+            key.write_text(KEY)
+            (directory / 'current.conf').write_text(
+                f'Extra: {{ url: "file:///test", signature_type: "pubkey", pubkey: "{key}" }}')
+            session.retry()
+            self.assertNotEqual(session.plan.identity, first)
+            self.assertEqual((session.plan.download_bytes, session.plan.installed_bytes), (2000, 3000))
+            self.assertFalse(session.allowed)
+            self.assertFalse(session.plan.untrusted)
 
     def test_without_a_catalogue_the_sizes_are_pkgs_rounded_text_and_say_so(self):
         result = plan.from_text("install", ["cowsay"], INSTALL)

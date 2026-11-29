@@ -176,6 +176,20 @@ class Window(gui.Fixture):
         check.set_active(True)
         self.assertTrue(self.win.approve_button.get_sensitive())
 
+    def test_catalogue_reload_blocks_new_transactions_until_metadata_is_ready(self):
+        with gui.mock.patch.object(self.module, 'in_thread') as pending:
+            self.win.load()
+            self.assertTrue(self.win.loading)
+            self.assertFalse(self.win.refresh_button.get_sensitive())
+            self.win.start('install', ['cowsay'])
+            self.assertIsNone(self.win.session)
+            work, done = pending.call_args.args
+            done(work())
+            self.assertFalse(self.win.loading)
+            self.assertTrue(self.win.refresh_button.get_sensitive())
+        self.win.start('install', ['cowsay'])
+        self.assertTrue(pump(lambda: self.win.session is not None and self.win.session.state == 'review'))
+
     def test_running_stage_label_follows_download_and_install_events(self):
         from daemonarchy_pkg import txview
         self.win.start("install", ["cowsay"])

@@ -4,8 +4,9 @@ The text of `pkg install|upgrade|delete -n` is the planner's answer; this does n
 dependencies itself. It turns that text into an object the window can show before anything
 happens, and gives it an identity: the SHA-256 of the canonical plan. The privileged helper
 recomputes the plan and runs only if the identity is the one the user approved, so what runs is
-what was shown. Download and installed bytes are the exact catalogue figures the installer's
-`@@plan` line carries (parallel-fetch's plan_summary), not pkg's rounded text.
+what was shown. Download bytes use the installer's exact catalogue figures; disk-space
+change subtracts the installed payloads that will be replaced or removed. Missing metadata
+falls back to pkg's rounded net-space text and is explicitly approximate.
 """
 from dataclasses import dataclass, field
 import hashlib
@@ -14,7 +15,7 @@ import os
 import re
 import subprocess
 
-from . import engine
+from . import catalogue as catalogue_module, engine, repos as repos_module
 
 SCHEMA = 'daemonarchy/gui-plan@1'
 ACTIONS = ('install', 'upgrade', 'remove', 'autoremove')
@@ -126,10 +127,8 @@ def from_text(action, requested, text, catalogue=None, repositories=(), cached=l
     summary = engine.load('parallel-fetch').plan_summary(wanted, fetch, sizes, text)
     plan.approximate = bool(summary.get('approximate')) and bool(wanted)      # a removal downloads nothing
     plan.download_bytes = summary.get('download_bytes', 0)
-    plan.installed_bytes = summary.get('installed_bytes', 0)
-    freed = freed_bytes(text, plan, catalogue)
-    if freed:
-        plan.installed_bytes -= freed
+    plan.installed_bytes, approximate_space = disk_change(items, text, catalogue)
+    plan.approximate = plan.approximate or approximate_space
     if not plan.items:
         said = [line.strip() for line in text.splitlines() if line.strip()]
         plan.problems.append(said[-1] if said else 'pkg planned no changes')   # pkg's own reason, when it gave one
@@ -153,19 +152,45 @@ def fill_repo(item, catalogue):
     return Item(item.kind, item.name, item.version, item.previous, offer.repo if offer else '')
 
 
-def freed_bytes(text, plan, catalogue):
-    """Bytes a removal frees: the installed sizes when known, else pkg's rounded 'will free' line."""
-    removed = [i for i in plan.items if i.kind == 'remove']
-    if not removed:
-        return 0
-    if catalogue is not None and all(catalogue.entries.get(i.name) and catalogue.entries[i.name].installed_flatsize
-                                     for i in removed):
-        return sum(catalogue.entries[i.name].installed_flatsize for i in removed)
+def disk_change(items, text, catalogue):
+    """Net disk change, distinct from the installer's gross payload byte count."""
+    delta = 0
+    if catalogue is not None:
+        for item in items:
+            entry = catalogue.entries.get(item.name)
+            if entry is None:
+                break
+            if item.kind != 'remove':
+                offer = next((o for o in entry.offers if o.version == item.version
+                              and (not item.repo or o.repo == item.repo)), None)
+                if offer is None:
+                    break
+                delta += offer.flatsize
+            if item.kind != 'install':
+                previous = item.version if item.kind == 'remove' else item.previous
+                if not entry.installed or (previous and previous != entry.installed):
+                    break
+                delta -= entry.installed_flatsize
+        else:
+            return delta, False
+    if not items:
+        return 0, False
     match = FREE.search(text)
     if match:
-        plan.approximate = True
-        return int(float(match.group(1)) * UNIT[match.group(2)])
-    return 0
+        return -int(float(match.group(1)) * UNIT[match.group(2)]), True
+    fallback = engine.load('parallel-fetch').approximate_from_text(text)
+    return fallback.get('installed_bytes', 0), True
+
+
+def current(action, names):
+    """Reload native metadata for every review, including Retry after a changed plan.
+
+    Call on a worker thread; the browser's asynchronously loaded snapshot may be older.
+    The privileged helper still independently recomputes the approved identity.
+    """
+    repositories = repos_module.read(repos_module.configured_dirs())
+    catalogue = catalogue_module.Catalogue.load()
+    return dry_run(action, names, catalogue, repositories)
 
 
 def command(action, names, pkg=('pkg',)):
