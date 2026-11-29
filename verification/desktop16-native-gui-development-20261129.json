@@ -107,5 +107,74 @@
     "search_SHA256": "39b8d75cd701d5b6c7138d28bd7c2613c047377cbc8aaab61b0a6e3164e31b53",
     "real_install_update_remove_pass_claimed": false,
     "next": "Native build of original selected daemonarchy-pkg0.1.0_1 from3cd00f, then actual native GUI/transaction qualification."
+  },
+  "selected_frontend_native_follow_on": {
+    "source": "3cd00f456273c8dc4a859ef37b9bb9c763690056",
+    "ports_snapshot": "6d9196f7763bdc0b43cf6585fe3a9dda18fffc60",
+    "package": "daemonarchy-pkg-0.1.0_1.pkg",
+    "bytes": 48246,
+    "SHA256": "2b743075d7462ad3d2d16e0cdb094ef06dc1e237db867c80657138e2365f9fc4",
+    "original_port_targets": [
+      "depends and test-depends",
+      "checksum",
+      "DEVELOPER=yes package",
+      "makeplist",
+      "check-plist",
+      "test"
+    ],
+    "original_port_targets_exit0": true,
+    "port_test_target_suite_count_established": false,
+    "pristine_selected_source_suites": [
+      {
+        "suite": "gui-package-manager.py",
+        "tests": 30,
+        "exit": 0
+      },
+      {
+        "suite": "gui-package-transaction.py",
+        "tests": 21,
+        "exit": 0
+      },
+      {
+        "suite": "gui-package-window.py",
+        "tests": 32,
+        "exit": 0
+      }
+    ],
+    "fixture_boundary": "These original suites substitute a fake pkg and verify catalogue/plan/window/transaction models. They do not establish real native GUI transactions.",
+    "retained_initial_suite_failure": "Original window suite first ran against port shebang-fixed WRKSRC:31/32passed, one assertion requiring envpython3 failed. Run against pristine verified source preserves that assertion and all original tests; installed native absolutePython3.12shebangs are checked separately.",
+    "native_continuation": {
+      "driver_exit": 0,
+      "deinstall_install_checksums_launcher_help_exit": 0,
+      "QEMU_exit": 0,
+      "parents_unchanged": true,
+      "original_deadline_UTC": "2026-11-29T13:51:40.314147+00:00",
+      "finished_UTC": "2026-11-29T13:38:45.345430+00:00"
+    },
+    "actual_native_GUI": {
+      "driver_exit": 0,
+      "QEMU_exit": 0,
+      "parents_unchanged": true,
+      "original_GUI_deadline_UTC": "2026-11-29T13:49:20.072976+00:00",
+      "finished_UTC": "2026-11-29T13:40:00.020870+00:00",
+      "installed_packages": [
+        "daemonarchy 1.6.0,1",
+        "omarchy 4.6.0.r1_1",
+        "daemonarchy-pkg 0.1.0_1"
+      ],
+      "exact_vendor_menu_action": "uwsm-app -- daemonarchy-pkg gui",
+      "pixels_reviewed": true,
+      "observation": "Visible search entry contains bash; filtered catalogue shows44packages and matching installed Bash entries. Launch and real keyboard search are established.",
+      "real_install_update_remove_acceptance": false,
+      "causal_claim_about_prior_fullscreen_attempt": false
+    },
+    "independent_custody": {
+      "archive_SHA256": "f9b51667a582fcc863b8bdff31872d5e1c5df8516c2a8ef93149d598c5f0646a",
+      "GUI_files": {
+        "native-packages-window.png": "a2c06c6b91b39a1d1e64b2e024ed7597f28d5b2fe520076bf3b41da5b5efee44",
+        "native-packages-search.png": "6621b09a2beff79539cbd0ab54cc78d960af1bd1c91751094fe591a29f665e37",
+        "native-packages-navigation-evidence.json": "313c29687394e2383e51beef8a430416986d330be28760f8b45e408630c0396f"
+      }
+    }
   }
 }

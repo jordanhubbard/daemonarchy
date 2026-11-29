@@ -118,6 +118,16 @@ manager's transaction/progress/failure/retry acceptance and menu selection remai
 open. Both the complete old test home and the closed parent are preserved.
 This is a desktop package fixture, not a new installer image or Pi 4 result.
 
+The subsequent selected-manager follow-on in that GUI record builds
+`daemonarchy-pkg 0.1.0_1` from its original pinned source and passes the port's
+package/plist targets. All 83 original source tests pass on the pristine verified
+archive; their fake-pkg fixtures do not establish real native transactions.
+The first source-only shebang assertion failure after ports shebang rewriting is
+retained. Native installation, absolute Python launcher and package checksum
+checks pass separately. Actual menu launch and keyboard search now render the
+`bash` query and 44 filtered results with the selected package. Install, update,
+remove, signed-feed/progress/failure/retry and menu acceptance remain open.
+
 The following paragraphs retain earlier R4 and implementation checkpoints.
 
 The [development image record](../../verification/arm-engineering-images-development-20261129.json)
