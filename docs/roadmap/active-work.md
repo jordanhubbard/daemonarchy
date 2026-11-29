@@ -7,6 +7,25 @@ Checkboxes below are execution status, not substitutes for test receipts.
 
 ## ARM engineering installers, 2026-11-29
 
+The new [R6 native image record](../../verification/pi4-r6-native-image-development-20261129.json)
+adds the three selected native packages: Daemonarchy `1.6.0,1`, Omarchy
+`4.6.0.r1_1` and `daemonarchy-pkg 0.1.0_1`. Original assembly and full installer
+runtime audit pass with all 2,076 source hardlink groups, nine helper bodies,
+11,852 retained paths and 2,425 dynamic ELF resolutions retained. The raw image
+is 2,875,212,288 bytes; its gzip is 1,199,439,638 bytes. Independent Linux full
+gzip/CRC/hash checks and both GPTs, complete pinned Pi firmware ESP, root payload,
+FAT allocation, trace map and installation identity all pass. Full closed build
+output bytes remain independently retained before reclaiming its generated copy.
+
+A fresh native ARM USB installation/desktop case is running with the original
+assertions and timeouts, a blank target and the original cumulative storage
+budget plus target headroom. No installation, desktop or automatic-capture pass
+is inferred yet. The retained signed online feed/key still selects 1.5.1; this
+new local engineering payload does not publish or select a signed 1.6 feed.
+The known OctoPkg/menu assertion and GUI001 transaction acceptance remain open.
+No physical USB has been written; Pi 4 Ethernet/native SD and all 17 release
+goals remain open. The following R5 results retain their original artifact scope.
+
 The [R5 image and default-init record](../../verification/pi4-r5-native-image-default-init-development-20261129.json)
 supersedes the earlier Pi 4 delivery below. The full native ARM producer now
 includes all nine owned helpers, preserves 2,076 source hardlink groups and
