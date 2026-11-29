@@ -378,6 +378,30 @@ independently verify on both physical hosts. Full normal/core/source guards
 match. GNU upstream failures, selected-source compiler qualification, combined
 ARM closure and canonical release admission remain open.
 
+The [combined ARM SDK consumer](../../verification/native-arm-combined-sdk-development-20261129.json)
+then uses actual local solver upgrades for source Python312 revision 5 and the
+exact pkg artifact in the ATF revision 1/zstd revision 4 dependency context.
+All 8,031 Python payloads and the original authored API consumers pass. The
+same built pkg artifact completes its unchanged full 611-case suite as 609
+passes and the same two root-only skips; its original constructor is not
+repeated. The exact installed package separately passes all 77 payloads,
+459 frontend cases with two root-only skips, and both privileged bodies.
+
+An added protection assertion stops after the pkg solver upgrade because its
+original sample hooks recreate pristine `pkg.conf` with the sample timestamp.
+All 2,597 configuration bytes, ownership, permissions and other attributes
+remain exact. Independent review accepts only that declared timestamp
+transition; the failed fixture stays unchanged, and only unstarted runtime
+steps execute in a new disjoint child. An added readback assertion initially
+expects the child registry directory timestamp to remain fixed. Only that
+private directory timestamp differs: all stored database bytes, every other
+node attribute and all 35 provider rows remain exact. All 8,998 evidence
+members, inner checksums, captured installed/stage bodies, raw reports,
+original case identities and owned database copies independently verify on
+both physical hosts. These controls preserve the original source, worker and
+frozen ports guards. GNU profile/source-compiler qualification and canonical
+release admission remain open.
+
 The completed amd64 QA VM subsequently shuts down cleanly before its original
 deadline. Its source/raw-base hashes are unchanged, disks are preserved and its
 actual host reservation is released. Its recorded qualification remains valid;
