@@ -11,16 +11,25 @@ The [development image record](../../verification/arm-engineering-images-develop
 binds the current-kernel ARM installer and Pi 4 USB candidate to product
 `aa94d2c3`, system source `9720a99c` and ports `6d9196f7`. Both retain the signed
 1.5.1 desktop; neither completes the 1.6 package graph. Original native runtime
-audits pass all 2,425 dynamic ELF paths among 11,845 retained regular paths.
-The generic image has booted its kernel and started unattended installation;
-installation and graphical acceptance are still pending at this checkpoint.
+audits resolve all 2,425 dynamic ELF paths: the generic root has 11,852 retained
+regular paths and the initial flat Pi root has 11,845. The generic image booted
+its kernel and began unattended installation, then the shared profile's storage
+growth guard interrupted the test. That interruption is not an installation or
+graphical pass. The VM shut down cleanly and all three protected parent disks
+passed their unchanged checks.
 
 The Pi 4 candidate uses a USB-backed root and a 16 MiB ESP containing the
 unchanged pinned Pi firmware, avoiding a RAM-root dependency under its default
-3 GiB limit. Its firmware-bearing image passes the original native audit.
-Independent custody and boot checks are tracked separately from physical
-Ethernet, native SD, installation and desktop acceptance. No physical USB has
-been written. All 17 release goals, canonical admission, signing and publication
+3 GiB limit. Its initial flat layout passed the historical native audit but
+omitted automatic trace helpers and the packaged writable-state seed, so it is
+superseded for physical handoff. The stricter
+`REQUIRE_DEFAULT_TRACE_HELPERS=yes` audit refuses that image and passes the
+corrected trace payload, runtime imports and all 11,852 retained paths. The
+final packaging path also preserves all 2,076 source hardlink groups. Storage
+recovery and resumed image assembly remain pending at this checkpoint.
+Independent custody and boot checks remain separate from physical Ethernet,
+native SD, installation and desktop acceptance. No physical USB has been
+written. All 17 release goals, canonical admission, signing and publication
 remain open; the published release is unchanged.
 
 ## 1.3.1 release execution, 2026-10-24

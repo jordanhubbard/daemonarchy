@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/arm-engineering-images-development@1",
-  "observed_utc": "2026-11-29T07:01:39.014990+00:00",
+  "observed_utc": "2026-11-29T07:30:36.662299+00:00",
   "scope": "Engineering image assembly and scoped audits. Not the final 1.6 package graph, canonical receipt, physical platform acceptance or release admission.",
   "product_commit": "aa94d2c35a8f90582b796f41800fa097b7d4ab5f",
   "system_source_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
@@ -48,15 +48,18 @@
       "macOS controller"
     ],
     "native_HVF_test": {
-      "state": "in-progress",
+      "state": "administratively-interrupted-by-shared-profile-storage-growth-guard",
       "RAM_GiB": 4,
       "original_per_VM_timeout_seconds": 7200,
       "kernel_boot_observed": true,
       "unattended_install_package_fetch_observed": true,
       "installation_pass": false,
       "installed_desktop_pass": false,
-      "loader_note": "505 observed EFI allocation warnings preceded successful kernel entry; no terminal failure or controlled stop occurred."
-    }
+      "loader_note": "505 observed EFI allocation warnings preceded successful kernel entry; no terminal failure or controlled stop occurred.",
+      "original_test_exit": 143,
+      "termination_UTC": "2026-11-29T07:15:33.870511+00:00"
+    },
+    "native_runtime_regular_paths_classified": 11852
   },
   "Pi4_USB_backed_installer": {
     "image": {
@@ -171,7 +174,7 @@
     "automatic_SD_writes": false,
     "private_rescue_authorization": false,
     "normal_diagnostic_experiment_queue": "empty",
-    "independent_custody": "Linux raw/XZ identity and all firmware files plus loader readback pass; Mac copy complete, independent Mac expansion and USB-boot queued after original installer QA.",
+    "independent_custody": "Linux and macOS compressed/decompressed identity plus all firmware and loader readback pass; this does not cover automatic trace payload presence.",
     "earlier_failed_ESP_profile": {
       "size_MiB": 32,
       "observed_native_El_Torito_sector_count": 0,
@@ -181,11 +184,16 @@
       ],
       "result": "original GPT bounds validator correctly refused; failed artifacts preserved",
       "changed_input": "Use16MiB ESP for7,126,842 firmware bytes plus exact loader, representable in native16-bit sector count. No guard changed."
-    }
+    },
+    "handoff_state": "superseded: initial flat layout omitted automatic trace helpers and packaged /var seed"
   },
   "runtime_audit_coverage": {
     "native_arch": "FreeBSD/aarch64",
-    "regular_paths_classified": 11845,
+    "regular_paths_classified": {
+      "generic_RAM_root": 11852,
+      "initial_Pi4_flat_root": 11845,
+      "corrected_traced_Pi4_flat_root": 11852
+    },
     "dynamic_ELF_paths_resolved": 2425,
     "Python_GTK_SQLite_enterprise_WiFi_imports": "pass",
     "public_image_no_private_rescue_payload": "pass",
@@ -205,5 +213,41 @@
     "published_release_changed": false,
     "physical_USB_written": false,
     "ARM_physical_rows_promoted": 0
+  },
+  "trace_handoff_correction": {
+    "stricter_auditor_sha256": "5ce644a91af5c4be0a4a6b864804b2069884d28d199741ad8eb31ea60a7b5fe7",
+    "explicit_flat_requirement": "REQUIRE_DEFAULT_TRACE_HELPERS=yes",
+    "all_original_RAM_trace_assertions_retained": true,
+    "initial_flat_image_required_trace_exit": 1,
+    "corrected_flat_image_required_trace_exit": 0,
+    "actual_helper_runtime_imports": "pass",
+    "corrected_flat_image": {
+      "bytes": 5678055936,
+      "sha256": "d8ea5f4e85262c25762617556fa7565e979fab72f93c31fcb7d5731c0ef8caf6"
+    },
+    "corrected_flat_default_trace_payloads": 9,
+    "packaged_var_seed": "usr/local/share/daemonarchy-installer/ram-var-436b0b8b0ab5f803",
+    "both_native_image_inputs_unchanged": true,
+    "native_finished_UTC": "2026-11-29T07:14:51.417134+00:00",
+    "readonly_fontconfig_cache_warning_retained": true,
+    "prepared_root_clone_correction": "FreeBSD cp -a duplicated 2076 hardlink groups, yielding a 5678055936-byte image. Retain that native audit as scoped; use native tar to preserve every hardlink group for handoff.",
+    "tar_preserving_live_archive": {
+      "bytes": 2604306432,
+      "sha256": "df1f84246117c008deb59ab265a23f64dd050a668cb562d02e2e5bd15f52eb60",
+      "hardlink_groups_preserved": 2076
+    },
+    "tar_preserving_image_state": "assembler interrupted by profile guard; no completed image or boot pass asserted"
+  },
+  "storage_guard_retirement": {
+    "original_maximum_growth_GiB": 120,
+    "guard_exceeded": true,
+    "native_VM_exit": 0,
+    "native_worker_finished_UTC": "2026-11-29T07:16:04.795717+00:00",
+    "all_three_original_parent_bytes_and_node_identities_unchanged": true,
+    "generic_install_test_interrupted": true,
+    "queued_USB_boot_test_never_started_VM": true,
+    "production_remains_stopped_for_verified_storage_recovery": true,
+    "original_deadline_or_limits_extended": false,
+    "completed_strict_audit_logs_recovered_readonly_after_shutdown": true
   }
 }
