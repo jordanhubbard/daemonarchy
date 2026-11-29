@@ -2058,3 +2058,5 @@ remains open; report files do not establish a passing gate.
   - [x] tests/release-branches.py; all six live owned main/release audits pass.
   - [x] Activate the local hourly audit and verify a successful six-repository service run; hosted CI is bypassed by operator direction.
   - [ ] Record human documentation authority review separately; do not self-attest the stale marker.
+
+- **ARM LLVM19/ATF follow-up:** The [scoped native record](../../verification/native-arm-llvm19-atf-development-20261129.json) verifies the official LLVM/Lua bootstrap payloads, a private Automake dependency fixture and ATF construction plus its full 383-case runtime (374 passes, two expected failures, seven skips) and five bootstrap tests. All 112 ATF payloads and both C compiler probes pass. All 7,975 custody members independently reopen on two physical hosts. Both original Automake full suites time out at 1,200 seconds and six completed failures remain open; local-add cleanup, cache derivations, wrapper failures and exact boundaries remain retained. Full GNU/source-compiler qualification, combined ARM closures and canonical release admission remain open.

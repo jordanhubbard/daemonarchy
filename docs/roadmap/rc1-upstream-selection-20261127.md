@@ -353,6 +353,31 @@ transitions and both exceptional effects independently verify on two physical
 hosts. This result leaves the combined ARM dependency closure and canonical
 release admission open.
 
+The [separate ARM LLVM19/ATF follow-up](../../verification/native-arm-llvm19-atf-development-20261129.json)
+verifies all 11,182 official LLVM payloads and 24 Lua payloads with native
+C/C++20 consumers. The official LLVM 19.1.7_5 binary does not qualify the
+selected source port's revision 6. Automake 1.20 construction and 133 payloads
+support a private dependency fixture, but its original serial and parallel
+full suites each hit the unchanged 1,200-second bound; six completed failures
+remain open. A failed local `pkg add` replacement retains 120 old paths. A
+separate solver installation removes them, and an independent no-action
+control reproduces only four exact digest-cache fills. Original info hooks
+and two native autoreconf C/C++20 consumers pass; the earlier hard-link,
+added-sample and timeout-cleanup failures remain retained.
+
+ATF then passes the original configure, build, check, stage and package targets
+without replaying its four successful preparation targets. All 112 exact ARM
+package payloads verify. Its original full installed runtime completes 383
+cases: 374 pass, two expected failures, seven skips and zero failed/broken;
+both C compiler probes execute, and all five bootstrap tests pass. Fourteen
+raw skip display lines map to the same seven unique XML identities, each
+printed twice; the first readback counter failure remains retained. All 7,975
+custody members, inner checksums, captured stage/installed bodies, native LLVM
+snapshot bindings, raw reports, owned database copies and exceptional evidence
+independently verify on both physical hosts. Full normal/core/source guards
+match. GNU upstream failures, selected-source compiler qualification, combined
+ARM closure and canonical release admission remain open.
+
 The completed amd64 QA VM subsequently shuts down cleanly before its original
 deadline. Its source/raw-base hashes are unchanged, disks are preserved and its
 actual host reservation is released. Its recorded qualification remains valid;
