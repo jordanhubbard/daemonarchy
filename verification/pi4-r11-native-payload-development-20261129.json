@@ -1,0 +1,200 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-29",
+  "status": "native-R11r2-producer-runtime-audit-kernel-payload-and-independent-layout-pass",
+  "scope": "Engineering R11 factory image; fresh full installation QA remains a separate running case",
+  "source_product_commit": "edd88041c5c0495ac9097559fe79d02200031f92",
+  "source_product_note": "Selected 51 product files match later 0c3c5e7; subsequent 47636076 change is documentation and evidence only",
+  "source_kernel_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+  "native_worker": {
+    "OS": "FreeBSD16-CURRENT",
+    "API": 1600032,
+    "architecture": "aarch64",
+    "execution": "native ARM64 HVF VM"
+  },
+  "native_R11r2": {
+    "driver_exit": 0,
+    "QEMU_exit": 0,
+    "parents_unchanged": true,
+    "finished_UTC": "2026-11-29T23:14:11.724039+00:00",
+    "producer_elapsed_seconds": 158.979313125,
+    "commands": [
+      {
+        "name": "extract-authoritative-root",
+        "exit_code": 0
+      },
+      {
+        "name": "native-private-devfs",
+        "exit_code": 0
+      },
+      {
+        "name": "native-confined-live-zstd-upgrade",
+        "exit_code": 0
+      },
+      {
+        "name": "native-confined-live-zstd-files",
+        "exit_code": 0
+      },
+      {
+        "name": "native-private-devfs-unmount",
+        "exit_code": 0
+      },
+      {
+        "name": "native-original-GPU-report-cases",
+        "exit_code": 0
+      },
+      {
+        "name": "archive-current-live-var",
+        "exit_code": 0
+      },
+      {
+        "name": "populate-fresh-live-var-seed",
+        "exit_code": 0
+      },
+      {
+        "name": "native-refresh-local-installer-catalogue",
+        "exit_code": 0
+      },
+      {
+        "name": "native-platform-firmware-controls",
+        "exit_code": 0
+      },
+      {
+        "name": "native-mounted-target-FAT-handoff",
+        "exit_code": 0
+      },
+      {
+        "name": "archive-new-owned-helpers",
+        "exit_code": 0
+      },
+      {
+        "name": "original-native-EFI-and-partitioned-producer",
+        "exit_code": 0
+      },
+      {
+        "name": "full-original-public-runtime-audit",
+        "exit_code": 0
+      },
+      {
+        "name": "compress-R11-gzip",
+        "exit_code": 0
+      }
+    ],
+    "full_native_public_runtime_audit_exit": 0,
+    "kernel_payload_readback": {
+      "all16_firmware_files": true,
+      "all9_boot_trace_helpers": true,
+      "all4_native_package_archives": true,
+      "all29_live_zstd_files": true,
+      "root_and_fresh_seed_both_zstd4": true,
+      "GPU_report_launcher_matches_fixed_source": true,
+      "all_expected_core_hashes_match": true,
+      "all_unchanged_core_payloads_retained": true,
+      "package_database_matches_verified_upgrade": true,
+      "source_image_SHA256": "6a4b2d92ff32d190e595452231ef5e874c881931e17f08e0efeecc6e2e18b7fb"
+    }
+  },
+  "live_zstd_upgrade": {
+    "old_version": "1.5.7_2",
+    "new_version": "1.5.7_4",
+    "ABI": "FreeBSD:16:aarch64",
+    "dependency": {
+      "liblz4": "1.10.0_2,1"
+    },
+    "all_other_installed_package_rows_unchanged": true,
+    "package_file_check_passed": true,
+    "scripts_confined_with_pkg_c": true,
+    "no_worker_dependency_install": true
+  },
+  "fresh_live_var_seed": {
+    "path": "/usr/local/share/daemonarchy-installer/ram-var-R11-f03ebe580a3e04f7",
+    "local_SQLite_SHA256": "2032fc63e228bba284d73cb35aab08b31e011019afc1268fdd04feb9126bc0ba",
+    "old_seed_preserved": true,
+    "restored_zstd_version": "1.5.7_4",
+    "extra_hardlink_groups": 0
+  },
+  "core_hash_binding": {
+    "source_database_SHA256_verified_before_upgrade": "fcd76266df5d3b4d06ffe608fa1132973ecbc448c176867de0310cd90441628f",
+    "upgraded_live_and_seed_database_SHA256": "2032fc63e228bba284d73cb35aab08b31e011019afc1268fdd04feb9126bc0ba",
+    "other_source_core_payloads_retained": 4,
+    "declared_rc_conf_append": {
+      "source_SHA256": "51af193c20d9a48d0bebfdf38c8016cbe8a90db3e0919b2e78d1451fc6c2a20b",
+      "upgraded_SHA256": "d413ca5fb571fcb8523bfd9707da254ac625a9bf8c152f5964337a65047958c9",
+      "source_bytes_preserved": true,
+      "only_the_declared_seed_override_appended": true
+    },
+    "only_zstd_installed_row_changed": true,
+    "all_expected_core_hashes": {
+      "boot/kernel/kernel": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+      "boot/loader.efi": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+      "bin/sh": "689c6a8f8f35543d93b2d47e44d281e5421e9d913a6c1bbde304730b4812ff92",
+      "lib/libc.so.7": "627721db7a32d650d25a527fa9853098f788ee29ef0a6859b3183c40deb28f74",
+      "var/db/pkg/local.sqlite": "2032fc63e228bba284d73cb35aab08b31e011019afc1268fdd04feb9126bc0ba",
+      "etc/rc.conf": "d413ca5fb571fcb8523bfd9707da254ac625a9bf8c152f5964337a65047958c9"
+    }
+  },
+  "local_package_archives": {
+    "daemonarchy": {
+      "filename": "daemonarchy-1.6.0,1.pkg",
+      "SHA256": "f1cccf9dc8119d3f5d85629182e72852a70223f54c7ee9762a0ecc117bdc02da"
+    },
+    "omarchy": {
+      "filename": "omarchy-4.6.0.r1_1.pkg",
+      "SHA256": "19c37fb4e3b9266c11b707663775523b8f43c9d8b0bc40267afb4e2ba2fb098c"
+    },
+    "daemonarchy-pkg": {
+      "filename": "daemonarchy-pkg-0.1.0_3.pkg",
+      "SHA256": "aadd658e18f2f4ee25f8d1a4a555d2ec751a93bea48ffdc511ff103a8a5da551"
+    },
+    "zstd": {
+      "filename": "zstd-1.5.7_4.pkg",
+      "SHA256": "7f87b6c588741b783cd1d24a9691a1df52f954f16ccc25b23714b7f512f37670"
+    }
+  },
+  "image": {
+    "bytes": 2915058176,
+    "SHA256": "6a4b2d92ff32d190e595452231ef5e874c881931e17f08e0efeecc6e2e18b7fb",
+    "gzip_bytes": 1218603952,
+    "gzip_SHA256": "12da937810a9a3983c82e8746470521a5d8e012fbb6e80681ea4a9d0b1248c31",
+    "pinned_ESP_SHA256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c"
+  },
+  "independent_Linux": {
+    "status": "independent-Linux-full-gzip-CRC-raw-SHA-GPT-ESP-root-region-FAT-map-and-identity-pass",
+    "observed_UTC": "2026-11-29T23:19:51.850581+00:00",
+    "both_GPT_headers_and_tables_valid": true,
+    "backup_GPT_at_disk_end": true,
+    "mapped_files": 233,
+    "installation_identity": {
+      "archive_sha256": "a54bc2708ff113268e13ed6a50693071d37337f586e7b73befdcad1a39c79e44",
+      "image_id": "339c1e29-5c95-4c24-a123-a7fa6e76ee63"
+    },
+    "native_installer_runtime_audit_exit": 0
+  },
+  "original_R11r1": {
+    "driver_exit": 1,
+    "failure": "Post-upgrade SQLite database assertion still expected the source database hash",
+    "case_remains_failed": true,
+    "r2_expectation_fix": "Verify all six original core hashes before the upgrade; after the upgrade retain the four unchanged binaries and separately require the intended database hash, original rc.conf bytes plus only declared seed override, unchanged other installed rows, all29 zstd payloads and root/seed database equality"
+  },
+  "retained_private_evidence": {
+    "native-R11r2-result.json": {
+      "bytes": 57447,
+      "SHA256": "a620a96fe107aa75f4bdf0e4b9a5d2c2201bc4d07aae49b0818135671e69f486"
+    },
+    "independent-Linux-layout.json": {
+      "bytes": 3110,
+      "SHA256": "d92803429abe3c7b654a22ab4b43ca4c494f98cdb10e805d5b9234d1cbbf4e8a"
+    }
+  },
+  "qualification": {
+    "native_image_production": true,
+    "native_readonly_kernel_payload": true,
+    "full_install_boot_desktop": "running-separate-case",
+    "new_manager_transactions": false,
+    "physical_R11_written": false,
+    "physical_Pi_boot": false,
+    "native_SD": false,
+    "canonical_receipt": false,
+    "release": false
+  }
+}

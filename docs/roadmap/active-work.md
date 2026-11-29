@@ -1,5 +1,25 @@
 # Active work
 
+The [R11 native payload record](../../verification/pi4-r11-native-payload-development-20261129.json)
+passes native image production, the original runtime audit and kernel-mounted
+payload readback. It incorporates `zstd 1.5.7_4` into the live root, a new
+boot-time `/var` seed and the local repository; the four original core binaries
+remain unchanged. Independent full-image SHA256, GPT, ESP and trace-map checks
+pass. The first R11 driver failure remains failed; its stale database expectation
+is corrected in a separately retained second case. Fresh exact-image ARM USB
+installation, boot and original desktop QA are running separately. No physical
+R11 write, new-manager GUI transaction or release acceptance is implied.
+
+The [physical R10 trace investigation](../../verification/pi4-r10-physical-trace-recovery-development-20261129.json)
+finds a host automount followed by removal while mounted left the primary FAT
+state byte different from its backup. Native read-only fsck passes. A guarded
+one-byte runtime repair restores unchanged strict full-region readback, but its
+flush returns `EOPNOTSUPP`; the stick reports `NO_SYNC_CACHE`. The original
+maintenance case remains failed, and automatic userspace capture and power-cycle
+durability remain unqualified. Preserve safe unmount/eject after verification and
+recheck any later host reattachment before handing media to the Pi. All 17
+original release goals retain their full scope.
+
 The [Pi4 UEFI boot-priority follow-up](../../verification/pi4-r10-uefi-usb-priority-development-20261129.json)
 finds the saved `BootOrder` still prioritizing network boot even though the
 running session booted from USB. The currently booted, identified USB entry is

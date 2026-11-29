@@ -1,0 +1,105 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-29",
+  "status": "physical-R10-trace-runtime-readback-repaired-durable-flush-and-automatic-capture-unqualified",
+  "scope": "Existing physical R10 USB debug session; no reboot, R11 flash, trace-validator relaxation or automatic-capture retry",
+  "factory_image_SHA256": "ed4ac06c922ddcb66ac0ca4f6122b82876d6c79b8ead4c2aa88ff54a4b80c37e",
+  "initial_observation": {
+    "exit": 1,
+    "reason": "FAT boot-sector copies disagree",
+    "read_only": true,
+    "writes_admitted": false
+  },
+  "forensics": {
+    "trace_region_bytes": 268435456,
+    "original_region_SHA256": "aba6912c8c901fda5b73180fd646a01414d232afc3d2b666b3c98b4be7806492",
+    "boot_sector_difference": {
+      "byte": 65,
+      "primary": 1,
+      "backup": 0,
+      "factory_primary_and_backup": 0
+    },
+    "other_changes_confined_to_reserved_trace_slots": 809,
+    "native_fsck_read_only_exit": 0,
+    "host_cause": "Correct identified stick was auto-mounted read-write by UDisks at20:49:19Z and disconnected at20:50:10Z while mounted; host could not clear FAT state after disconnect",
+    "host_kernel_and_udisks_records_retained": true
+  },
+  "runtime_maintenance": {
+    "change": "Only primary FAT boot-sector byte65 changed from1 to0 after complete region preimage check and native read-only fsck",
+    "exit": 1,
+    "failure": "DIOCGFLUSH returned errno45 Operation not supported",
+    "original_failure_preserved": true,
+    "independent_strict_readonly_observer_exit": 0,
+    "complete_region_SHA256_after": "6bafc60597bee3672397fd54c3c021174b676fe1952cf5c17665696d8651019d",
+    "complete_region_matches_one_byte_repair_model": true,
+    "all_other_bytes_unchanged": true
+  },
+  "flush_capability": {
+    "additional_payload_writes": 0,
+    "fsync_exit": 0,
+    "DIOCGFLUSH_errno": 45,
+    "CAM_quirks": [
+      "NO_SYNC_CACHE",
+      "NO_6_BYTE",
+      "NO_PREVENT"
+    ],
+    "mode_sense": "returned error; no write-cache inference admitted",
+    "durable_power_cycle_acceptance": false
+  },
+  "automatic_trace": {
+    "pre_exit": "recorded",
+    "init": "not-recorded",
+    "installer": "not-recorded",
+    "kernel_console_frames": 0,
+    "installer_event_frames": 0,
+    "original_automatic_capture_log": "FAT boot-sector copies disagree",
+    "manual_capture_invoked": false,
+    "automatic_capture_retry_invoked": false
+  },
+  "handoff_requirement": "After writing and independently verifying the intended media, safely unmount and eject it; prevent a later desktop automount from dirtying DATRACE before physical handoff. Any later reattachment requires another mount-state check and safe unmount/eject.",
+  "retained_private_evidence": {
+    "native-observation.stdout": {
+      "bytes": 116,
+      "SHA256": "e139f65933d21e36325037d5c31557886c0232abe5ff9572e0457a7ed87d59b6"
+    },
+    "physical-FAT-boot-sector-differences.json": {
+      "bytes": 473,
+      "SHA256": "c8cf1b140a96ce801e4bea1cf869e046058369f99e4baea9742d0b68d101af6b"
+    },
+    "native-fsck-read-only.stdout": {
+      "bytes": 174,
+      "SHA256": "ebbc464a654bbd9592ef68cd0b8684dda3ac684d56c9ffaaf9c81968a4352fb9"
+    },
+    "native-single-byte-maintenance-r1.stdout": {
+      "bytes": 245,
+      "SHA256": "4123d1819d9656df12b4831a5d2f625f0a75cdcf18e69808192aaa387c418a1f"
+    },
+    "runtime-repair-readonly-r1.stdout": {
+      "bytes": 3044,
+      "SHA256": "15507b7f3b4d0434809927783ad37c6b6186a8d0637ec00f472c0716822fb786"
+    },
+    "guarded-flush-capability-r1.stdout": {
+      "bytes": 234,
+      "SHA256": "9c8dfa94a402c90e5cef6c930c5a3a3224b6d344137748efeb0e495dc310df23"
+    },
+    "Sparky-kernel-automount-and-removal-evidence.txt": {
+      "bytes": 1214,
+      "SHA256": "4e35366faefa658b81824689270e7189b62ab7ed20a0a8fefc49efd523004fd5"
+    },
+    "Sparky-udisks2-automount-and-removal-evidence.txt": {
+      "bytes": 333,
+      "SHA256": "9955af0b14b2033c2447e1ce6cffbb39f8b48c12855c9ad785a9678f6ce9490f"
+    },
+    "native-USB-flush-quirk-and-automatic-capture-log-r1.json": {
+      "bytes": 572,
+      "SHA256": "0fe96e4fc1a3e523cfdcdee257f319ceae72c8dbb3d80bf90500b1f2d1f7c690"
+    }
+  },
+  "qualification": {
+    "strict_runtime_trace_readback": true,
+    "durable_flush": false,
+    "cold_warm_reboot": false,
+    "automatic_userspace_trace_capture": false,
+    "release": false
+  }
+}
