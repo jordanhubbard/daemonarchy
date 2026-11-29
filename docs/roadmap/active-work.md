@@ -56,8 +56,20 @@ unmounted mtools readback. Existing EFI content and all 14 parent hashes remain
 unchanged. Original R9 stopped before image assembly because its 64MiB test
 fixture omitted one-sector clusters; that fixture failure remains failed. The
 separate corrected native control uses `newfs_msdos -F32 -c1`, matching the
-existing EFI fixture. Full native image and installation qualification still remain. R7 does not
-contain this new handoff. Physical Pi4
+existing EFI fixture.
+
+The [R10 image payload record](../../verification/pi4-r10-native-payload-development-20261129.json)
+adds native image production and the full original runtime audit, both exit zero.
+The original driver remains failed: its added archive-reader lookup cannot resolve
+a deep Rock Ridge firmware path. A separate native read-only mount of the exact
+2,882,552,320-byte raw image verifies every canonical firmware path and all 16
+file hashes, nine original helpers, four core binaries and three package archives.
+Its VM shuts down with all 14 parents and the original authoring volume unchanged.
+The native gzip transport independently decodes to the same raw-image SHA256.
+A small native ISO fixture reproduces the archive-reader discrepancy; no producer
+flag or firmware path is changed to accommodate it. The failed original driver
+and three readback diagnostic attempts remain recorded. Fresh full installation
+qualification is next. R7 does not contain this new handoff. Physical Pi4
 boot, Ethernet and native SD, other enrolled platforms, full update/rollback,
 parallel GUI acquisition, canonical review/receipts, a frozen signed 1.6 feed and
 publication remain open. All 17 original release goals remain open.
