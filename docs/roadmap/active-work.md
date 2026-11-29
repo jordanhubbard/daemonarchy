@@ -32,7 +32,13 @@ The R4 image is 2,963,292,672 bytes (995,454,376 bytes compressed), with indepen
 Linux/macOS identities and all firmware/loader readbacks passing. A native ARM
 VM with 3 GiB RAM booted its USB-backed root, displayed the installer welcome
 and options, and powered off cleanly. The original full installation/desktop
-test is running with unchanged assertions and timeouts.
+test passes with unchanged assertions and timeouts: installation, exact current
+kernel boot, account/ownership/services/repositories, graphical login, keyboard
+input, native browser and package-manager window checks all pass. Actual
+1280x800 screenshots were reviewed; the package-manager view shows catalogue
+fetching, and does not establish a package-operation result. The test exits 0,
+the guest powers off cleanly, and the input image is unchanged. Selected logs,
+results and screenshots have matching independent Linux custody.
 
 Runtime default userspace tracing remains incomplete: the loader-ready and
 pre-exit records decode, and real firmware RNG supplies a fresh boot nonce,

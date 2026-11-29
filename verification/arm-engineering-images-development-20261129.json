@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/arm-engineering-images-development@1",
-  "observed_utc": "2026-11-29T08:10:49.496787+00:00",
+  "observed_utc": "2026-11-29T08:18:32.357661+00:00",
   "scope": "Engineering image assembly and scoped audits. Not the final 1.6 package graph, canonical receipt, physical platform acceptance or release admission.",
   "product_commit": "aa94d2c35a8f90582b796f41800fa097b7d4ab5f",
   "system_source_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
@@ -303,17 +303,36 @@
       "required_follow_up": "Design and qualify a layout with disjoint root/trace provider access; do not bypass mounted-disk refusal."
     },
     "original_full_install_test": {
-      "state": "running",
+      "state": "passed",
       "RAM_GiB": 3,
       "vCPUs": 4,
       "fresh_target_GiB": 40,
       "unmodified_original_test_and_desktop_assertions": true,
       "original_per_VM_timeout_seconds": 7200,
       "absolute_profile_stop_UTC": "2026-11-29T09:05:40.838253Z",
-      "installation_pass": false,
-      "installed_desktop_pass": false
+      "installation_pass": true,
+      "installed_desktop_pass": true,
+      "original_test_exit": 0,
+      "finished_UTC": "2026-11-29T08:17:16.077936+00:00",
+      "immutable_input_image_unchanged": true,
+      "installed_kernel": "FreeBSD 16.0-CURRENT #1 9720a99c26cb",
+      "installed_vCPUs_observed": 4,
+      "original_QA_source_bindings": {
+        "test-qemu.sh": "7497a8ec71879f0cbc4a58de5b60c630c47264c82752874a3d2769fd9279f3c3",
+        "tests/installed-desktop.sh": "a35e37722502ea1c74ec5ee719c91c3cc23d82cef20022f7c8f5b011e4a5e977",
+        "tests/installed-checkouts.sh": "a53427ff9be55a43e24f48c66d7c1d8521cb53539c97471cd4e89655d3552b35",
+        "tests/qemu-desktop.py": "6fde9673c1b96ae4f6e2563eb253b5dcaa0f588af7cf1dd38b4b93e32ea14af7"
+      },
+      "actual_screenshot_review": {
+        "desktop": "1280x800 compositor output and Daemonarchy theme",
+        "input": "original native keyboard interaction assertion passes",
+        "browser": "native browser window renders local test HTML heading",
+        "package_manager": "native GUI window is visible with catalogue fetch in progress; no package operation pass inferred"
+      },
+      "selected_original_logs_results_screenshots_independent_Linux_custody": "13 files, complete SHA matches",
+      "physical_platform_pass": false
     },
-    "handoff_state": "engineering preview only; default userspace trace capture gap remains; physical media target identification pending",
+    "handoff_state": "engineering preview available with known default userspace tracing gap; physical USB target identification pending",
     "physical_USB_written": false
   },
   "storage_recovery_and_continuation": {
