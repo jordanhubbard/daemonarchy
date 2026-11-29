@@ -5,13 +5,13 @@
   "status": "portable-controls-pass-native-and-physical-pending",
   "source_parent": "cba1358cc5b9e5f88ca78b50c0a7bd7b213430cb",
   "implementation_SHA256": {
-    "overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py": "a9fd409f540ec06bfeffcdca2704bccb03ad759b7036ec2a7963916f31c23fbc",
+    "overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py": "ec131820452d7725bc598f454e082bd9fe8cc87265de6f3074c49803e81121d6",
     "overlay/usr/local/libexec/daemonarchy-installer/install": "711ff3f0f24321a209ca7d9664d6226565c9ca092725c9d438f0aa94e4a9399c",
     "scripts/make-efi-iso.sh": "fc01bc12228a2ab17904824ec09a8572cd64f31e115db4d332c498cb144c3135",
-    "tests/platform-boot.py": "88696e3966061ba7e1fb78f5c9000c84aff26972e7e474d37cf4c934d81de7c8"
+    "tests/platform-boot.py": "9e292a1e7bfddc8549a9746fc133f9eda4c36d025edb030521bb2c62482c62f8"
   },
   "controls": {
-    "firmware_cases": 34,
+    "firmware_cases": 35,
     "normal_trace_cases": 23,
     "documentation_cases": 21,
     "EFI_root": true,
@@ -27,10 +27,11 @@
     "actual_ESP_output_byte_exact": true,
     "non_EFI_target_copy_byte_exact": true,
     "existing_EFI_files_preserved": true,
-    "input_ESP_unchanged": true
+    "input_ESP_unchanged": true,
+    "manifested_FIFO_refused_without_writer_wait": true
   },
   "failures_retained": [
-    "Initial portable fixture could not overwrite intentionally0555 staged installer; corrected fixture chmod then34 cases pass.",
+    "Initial portable fixture could not overwrite intentionally0555 staged installer; corrected fixture chmod then34 cases pass. A further manifested-FIFO bounded-refusal case passes with nonblocking regular-file admission,35 total.",
     "Native-only disk-layout, shared-disk and boot-environment shell tests refused Linux; no native pass implied."
   ],
   "qualification": {

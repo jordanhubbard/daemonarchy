@@ -157,6 +157,17 @@ class PlatformBoot(unittest.TestCase):
         os.mkfifo(self.bundle / 'files/overlays/extra')
         self.refuse()
 
+    @unittest.skipUnless(hasattr(os, 'mkfifo'), 'POSIX FIFO required')
+    def test_manifested_fifo_refused_without_waiting_for_writer(self):
+        path = self.bundle / 'files/start4.elf'
+        path.unlink()
+        os.mkfifo(path)
+        result = subprocess.run([sys.executable, '-I', str(HELPER), 'check',
+                  '--bundle', str(self.bundle), '--abi', boot.ABI, '--shared', 'false'],
+                  capture_output=True, text=True, timeout=3)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('bounded regular platform firmware file required', result.stderr)
+
     def test_implementation_digest(self):
         self.rewrite(lambda m: m.update(helper_SHA256='0' * 64))
         self.refuse()

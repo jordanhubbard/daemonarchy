@@ -66,7 +66,8 @@ def checked(root, name=''):
 
 def read_file(path, limit=MAX_BYTES):
     path = Path(path)
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    # Nonblocking open lets fstat reject a FIFO without waiting for its writer.
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
     try:
         before = os.fstat(fd)
         if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= limit:
