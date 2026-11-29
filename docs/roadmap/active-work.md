@@ -1,5 +1,17 @@
 # Active work
 
+The [physical Pi4 zstd compatibility check](../../verification/pi4-r10-zstd-security-compatibility-development-20261129.json)
+reuses the already built ARM `zstd 1.5.7_4` package: all 29 payloads match,
+the unchanged patched control passes all six boundary cases, the old control
+retains its three expected failures, and the actual fixed shared library and
+CLI each round-trip 1 MiB on the physical Cortex-A72. The 268-package live
+inventory stays unchanged and the board ends at 51.6 C. This qualifies bounded
+private-candidate compatibility, without normal package installation. R10's
+live root and installed target still carry `zstd 1.5.7_2`. The next image must
+incorporate the fixed live payload, refresh its boot-time `/var` seed, and add
+the same archive to the local repository before fresh image acceptance. All
+17 release goals remain open.
+
 The [physical R10 Pi4 checkpoint](../../verification/pi4-r10-physical-bringup-20261129.json)
 now reaches USB-backed userland on the actual 8 GiB Pi4B, with all four CPUs,
 native ACPI GENET Gigabit Ethernet, independently hashed 32 MiB transfers in
