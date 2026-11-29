@@ -86,6 +86,16 @@ new policy on both hosts. These are source and read-only replay results: the
 new helpers are not yet built into an ARM image, and actual bounded payload
 writes and automatic capture remain unqualified. The delivered R4 is unchanged.
 
+The [native USB producer](../../verification/partitioned-root-native-producer-development-20261129.json)
+now integrates that layout behind explicit `LIVE_ROOT_LAYOUT=partitioned` EFI
+selection. Native conversion and a fresh archive through the complete shell
+pipeline both pass; independent Linux readback verifies both full output hashes,
+raw metadata, actual fixture files and preserved source bytes. Five new refusal
+methods pass on both hosts; original trace assembler assertions remain unchanged.
+The fixtures contain non-executable dummy EFI/kernel files. A full ARM rebuild
+with new helpers and actual capture/installation/physical qualification is still
+required; no new ARM delivery or physical flash is claimed.
+
 ## 1.3.1 release execution, 2026-10-24
 
 All previously open Daemonarchy product, source, and ports pull requests are

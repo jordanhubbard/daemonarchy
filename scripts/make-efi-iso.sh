@@ -35,6 +35,17 @@ case "$boot_mode:$boot_file" in
     bios:BOOTX64.EFI) ;;
     *) echo 'BIOS hybrid mode requires BOOTX64.EFI; mode must be efi or bios' >&2; exit 2 ;;
 esac
+root_layout=${LIVE_ROOT_LAYOUT:-whole-disk}
+case "$root_layout:$boot_mode" in
+    whole-disk:*) ;;
+    partitioned:efi)
+        [ -f "$here/make-partitioned-root.py" ] &&
+            [ -f "$here/../tools/boottrace/fat-volume.py" ] || {
+                echo 'The co-located partitioned USB helpers are missing' >&2; exit 1;
+            }
+        ;;
+    *) echo 'LIVE_ROOT_LAYOUT must be whole-disk or partitioned; partitioned requires EFI mode' >&2; exit 2 ;;
+esac
 size_kb=${ESP_SIZE_KB:-2048}
 case "$size_kb" in ''|*[!0-9]*) echo 'ESP_SIZE_KB must be a number of KiB' >&2; exit 2 ;; esac
 [ -f "$archive" ] || { echo "Image archive not found: $archive" >&2; exit 1; }
@@ -140,6 +151,13 @@ with open(sys.argv[1], 'rb') as stream:
     if hashlib.file_digest(stream, 'sha256').hexdigest() != sys.argv[2]:
         raise ValueError('input archive changed during EFI assembly')
 PY
-"$py" "$here/make-install-trace.py" "$payload" "$output" "$work/trace" \
+traced_output=$output
+if [ "$root_layout" = partitioned ]; then traced_output=$work/whole-disk-traced.iso; fi
+"$py" "$here/make-install-trace.py" "$payload" "$traced_output" "$work/trace" \
     --identity "$world/boot/trace-id"
-echo "$boot_mode hybrid ISO: $output ($boot_file)"
+if [ "$root_layout" = partitioned ]; then
+    "$py" "$here/make-partitioned-root.py" "$traced_output" "$output" "$work/partitioned-root"
+    echo "EFI USB image: $output ($boot_file)"
+else
+    echo "$boot_mode hybrid ISO: $output ($boot_file)"
+fi

@@ -63,3 +63,41 @@ For candidates that fit the raw-media budget but exceed the single compressed
 asset limit, the [development split transport](split-media.md) preserves the
 complete raw-image identity in bounded XZ parts. Publication integration and
 final artifact acceptance remain separate required work.
+
+
+## Separate-root EFI USB images
+
+For USB media, the native producer can place the read-only CD9660 root and
+DATRACE in distinct GPT partitions. Select it explicitly on FreeBSD:
+
+```sh
+LIVE_ROOT_LAYOUT=partitioned scripts/make-efi-iso.sh \
+  /inputs/world.txz LIVEUSB /outputs/installer.img /outputs/new-work BOOTAA64.EFI efi
+```
+
+This layout is for EFI USB boot. The default producer still emits the existing
+whole-disk ISO layout, and BIOS mode refuses partitioned-root selection. To
+convert an already assembled, initialized EFI/DATRACE image without changing
+its input:
+
+```sh
+python3 scripts/make-partitioned-root.py \
+  /inputs/traced.iso /outputs/installer.img /outputs/new-conversion-work
+```
+
+The ESP and filesystem payload remain byte-identical. The root's old system
+area is cleared and its obsolete El Torito descriptor becomes a terminator.
+Native mkimg supplies a fresh GPT; DATRACE moves intact except for its raw block
+map. Input identity, both GPT copies, root bounds and FAT allocation/map are
+checked before and after conversion. Existing output/work paths are refused.
+The source must include initialized normal trace slots and installation identity.
+Pinned platform firmware must already be present in its ESP; conversion does
+not add Pi or Apple firmware.
+
+The [native producer record](../verification/partitioned-root-native-producer-development-20261129.json)
+qualifies regular-file conversion and the complete shell pipeline using dummy,
+non-executable EFI/kernel fixtures. Independent Linux readback verifies actual
+output hashes, metadata and retained bytes. It does not establish a full ARM
+image build, boot, real trace payload writes, automatic capture, installation,
+desktop or physical acceptance. See the [root admission record](../verification/partitioned-root-admission-source-development-20261129.json)
+for the separately implemented consumer/mount/session guards.
