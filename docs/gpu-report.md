@@ -2,6 +2,8 @@
 
 `daemonarchy-gpu-report` says which GPU the desktop really renders on and whether that
 is accelerated. It is read-only, opens no window and takes a few seconds.
+The launcher uses the selected FreeBSD `/usr/local/bin/python3.12` runtime,
+including on live installer media without the unversioned `python3` command.
 
 ```
 daemonarchy-gpu-report            # a readable summary

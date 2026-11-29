@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/local/bin/python3.12
 """Report which GPU the desktop really renders on, and whether that is accelerated.
 
   daemonarchy-gpu-report [--json] [--from DIR]
