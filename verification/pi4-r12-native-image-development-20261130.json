@@ -1,0 +1,281 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-30",
+  "status": "R12-rebuilt-engineering-image-native-install-desktop-menu-integrity-trace-and-live-runtime-pass-await-physical-write",
+  "scope": "Fresh native FreeBSD ARM64 HVF assembly, explicit USB installation, generic UEFI installed-target boot, original graphical login/input/browser/OctoPkg smoke test, current installed-menu assertions, independent complete automatic-trace readback, and separate default interactive live boot. This is engineering-image qualification; no physical R12 boot/desktop or canonical release acceptance is implied. A separate fresh installed-target Wayland case follows the effective Install/Packages menu into the new manager and performs an actual keyboard search.",
+  "selected_product_commit": "037a36c1f54852bb5514f010837ee9ec436b54a0",
+  "source_fix_PR": "https://github.com/jordanhubbard/daemonarchy/pull/351",
+  "image": {
+    "name": "daemonarchy-current-Pi4-USB-engineering-20261129-r12.img",
+    "bytes": 2915058176,
+    "SHA256": "6e2bd3c6088f52cb3f6e7c425199cfc9ed82fdb44ca517efffb7090373039612",
+    "gzip_bytes": 1218606165,
+    "gzip_SHA256": "87500104b323b57a94183d25c5e5c3eda53b582a433ed1c12f1530336ff87a01",
+    "full_gzip_CRC_decoded_count_and_reopened_full_RAW_SHA256_verified": true,
+    "both_GPT_headers_and_tables_valid": true,
+    "pinned_ESP_SHA256": "0705572353a02aeacf4e69b4d3f4a517a14c928c099fc525dde9ba5f245ced5c",
+    "root_region_after_descriptors_SHA256": "1476ebb23fe5cd40dd7517728aa639188c5c58c14e7e07242955948916abcdbb",
+    "mapped_trace_files": 233,
+    "installation_identity": {
+      "archive_sha256": "e6090c3ff711075b0a952d1a98cb296e19c8cef77c3c9c9a35fd20f56c1c501b",
+      "image_id": "27a9026e-4b35-4527-9c0b-2fd7f1c45319"
+    }
+  },
+  "native_production": {
+    "QEMU_exit": 0,
+    "driver_exit": 0,
+    "original_whole_deadline_seconds": 1800,
+    "producer_elapsed_seconds": 161.419693959,
+    "native_runtime_audit_exit": 0,
+    "canonical_kernel_mounted_payload_readback": {
+      "all16_firmware_files": true,
+      "all9_boot_trace_helpers": true,
+      "all4_native_package_archives": true,
+      "all29_live_zstd_files": true,
+      "root_and_fresh_seed_both_zstd4": true,
+      "GPU_report_launcher_matches_fixed_source": true,
+      "installer_menu_helper_matches_fixed_source": true,
+      "all_expected_core_hashes_match": true,
+      "all_unchanged_core_payloads_retained": true,
+      "package_database_matches_verified_upgrade": true,
+      "source_image_SHA256": "6e2bd3c6088f52cb3f6e7c425199cfc9ed82fdb44ca517efffb7090373039612"
+    },
+    "installer_helper": {
+      "old_SHA256": "8715a3ca4cc910ff485530311e09010023e7d6419f1129c49bc5c5bcb58f7660",
+      "new_SHA256": "20bec6aad106078da1917d49c7b4eb1482f7bbb86e464f2277959f30f7934b17",
+      "selected_source_commit": "037a36c1f54852bb5514f010837ee9ec436b54a0",
+      "scope": "Preserve the desktop package vendor menu; merge/remove only the optional Cudalab row. Fresh R12 installed-image menu integrity and actual menu-to-new-manager launch/search pass in the scoped case below."
+    },
+    "same_four_original_core_binaries_not_recompiled": true,
+    "core_SHA256": {
+      "boot/kernel/kernel": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+      "boot/loader.efi": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+      "bin/sh": "689c6a8f8f35543d93b2d47e44d281e5421e9d913a6c1bbde304730b4812ff92",
+      "lib/libc.so.7": "627721db7a32d650d25a527fa9853098f788ee29ef0a6859b3183c40deb28f74"
+    },
+    "selected_native_package_archives": {
+      "daemonarchy": {
+        "filename": "daemonarchy-1.6.0,1.pkg",
+        "SHA256": "f1cccf9dc8119d3f5d85629182e72852a70223f54c7ee9762a0ecc117bdc02da"
+      },
+      "omarchy": {
+        "filename": "omarchy-4.6.0.r1_1.pkg",
+        "SHA256": "19c37fb4e3b9266c11b707663775523b8f43c9d8b0bc40267afb4e2ba2fb098c"
+      },
+      "daemonarchy-pkg": {
+        "filename": "daemonarchy-pkg-0.1.0_3.pkg",
+        "SHA256": "aadd658e18f2f4ee25f8d1a4a555d2ec751a93bea48ffdc511ff103a8a5da551"
+      },
+      "zstd": {
+        "filename": "zstd-1.5.7_4.pkg",
+        "SHA256": "7f87b6c588741b783cd1d24a9691a1df52f954f16ccc25b23714b7f512f37670"
+      }
+    }
+  },
+  "fresh_exact_image_install_boot_desktop": {
+    "started_UTC": "2026-11-30T02:37:30.530301+00:00",
+    "finished_UTC": "2026-11-30T03:17:07.492289+00:00",
+    "elapsed_seconds": 2376.961988,
+    "original_whole_deadline_seconds": 10800,
+    "original_per_VM_deadline_seconds": 7200,
+    "RAM_GiB": 3,
+    "vCPU": 4,
+    "actual_USB_transport": true,
+    "original_test_exit": 0,
+    "input_full_SHA256_unchanged": true,
+    "test_source_SHA256": {
+      "test-qemu.sh": "cae9f5cc3e47e289d13d906553e6a221f042f9f0a47c2ca67def555931c379db",
+      "tests/installed-desktop.sh": "d517fa15c850a242c55c9019e56dce6d5f237b43b3c5cea7a2b769dbf6f7ebd0",
+      "tests/installed-checkouts.sh": "a53427ff9be55a43e24f48c66d7c1d8521cb53539c97471cd4e89655d3552b35",
+      "tests/qemu-desktop.py": "6fde9673c1b96ae4f6e2563eb253b5dcaa0f588af7cf1dd38b4b93e32ea14af7"
+    },
+    "assertion_scope": "Current installed-desktop test requires daemonarchy-pkg vendor actions/desktop command and explicit OctoPkg fallbacks. The other three frozen QA sources and all other assertions remain unchanged. The graphical driver still exercises the original login/input/browser/OctoPkg checks; no rebuilt-image new-manager transaction campaign is claimed."
+  },
+  "installed_target_payload": {
+    "first_unchanged_payload_exit": 0,
+    "payload_SHA256": "b71f5b5135f2533a319fa31c19d0e4f22fc7422c1dc16a1f5371da061f61d7ef",
+    "native_payload_timeout_seconds": 90,
+    "all16_firmware_files_verified": true,
+    "EFI_loader_SHA256": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+    "core_files": 4,
+    "unique_packages": 1166,
+    "inventory_SHA256": "8b749095db57baac60bc200ff6453953af54b1cc44d610d58e0516862cb54c7e",
+    "package_versions": {
+      "daemonarchy": "1.6.0,1",
+      "omarchy": "4.6.0.r1_1",
+      "daemonarchy-pkg": "0.1.0_3",
+      "zstd": "1.5.7_4"
+    },
+    "all29_zstd_payloads_match": true,
+    "pkg_check_daemonarchy_daemonarchy_pkg_zstd_exit": 0,
+    "packaged_vendor_menu_SHA256": "4114e5ca51e4b5c747b9d28e23ccecd58aa4cd1dfde2d879d5e7b27b3183d986",
+    "R11_installed_menu_integrity_failure_remains_failed": true,
+    "current_pristine_R12_package_owned_menu_integrity_pass": true
+  },
+  "automatic_install_trace": {
+    "full_independent_gzip_CRC_and_FAT_SHA256_verified": true,
+    "FAT_bytes": 268435456,
+    "FAT_SHA256": "0526cac582656000ed0fca824795e0513c1a6b7e421151f5ca2a974f53e4fdc0",
+    "gzip_bytes": 1319622,
+    "gzip_SHA256": "de00e2775f566537cf3caebd91fde129170a311c332a88f7a66403e1150a50ec",
+    "canonical_events": 1190,
+    "phase_boundaries": 16,
+    "installed_packages": 1166,
+    "single_attempt_terminal_exit": 0,
+    "all_original_phase_boundaries_match": true,
+    "logs_complete_and_untruncated": true,
+    "changes_confined_to_reserved_slots": true,
+    "normal_banks": {
+      "pre_exit": "recorded",
+      "init": "recorded",
+      "installer": "recorded"
+    },
+    "fresh_nonce_distinct_from_R11_and_older_controls": true,
+    "manual_trace_capture_invoked": false
+  },
+  "fresh_default_live_boot": {
+    "started_UTC": "2026-11-30T03:17:47.541108+00:00",
+    "finished_UTC": "2026-11-30T03:21:35.115838+00:00",
+    "original_whole_deadline_seconds": 600,
+    "RAM_GiB": 3,
+    "vCPU": 4,
+    "primary_welcome_options_and_root_shell_observed": true,
+    "native_probe": {
+      "status": "actual-default-live-var-tmpfs-seed-and-all29-zstd-payloads-pass",
+      "zstd_versions": {
+        "live": [
+          [
+            "1.5.7_4"
+          ]
+        ],
+        "seed": [
+          [
+            "1.5.7_4"
+          ]
+        ]
+      },
+      "live_database_SHA256": "7cea74eb6bca8951558d93a5816f71bd3fd7b744cb7f68c3a2e77f06298ae2e3",
+      "seed_database_SHA256": "7cea74eb6bca8951558d93a5816f71bd3fd7b744cb7f68c3a2e77f06298ae2e3",
+      "payloads": 29,
+      "root_is_cd9660": true,
+      "var_is_tmpfs": true,
+      "manual_trace_capture_invoked": false,
+      "physical_qualified": false,
+      "release_admitted": false
+    },
+    "QEMU_exit": 0,
+    "clean_shutdown": true,
+    "factory_full_SHA256_unchanged": true,
+    "readonly_probe_input_unchanged": true,
+    "debug_command_observed": "/usr/local/sbin/daemonarchy-debug"
+  },
+  "failure_boundaries": {
+    "original_waiting_observer": "Failed its original1800s waiting allocation at03:07:41UTC while the installer was still downloading918 package archives. No native payload assertions had executed. The failed case is unchanged.",
+    "first_native_payload": "The original payload bytes ran once only after the current original QA reached installed-system checking; its original90s execution bound was retained. It finished with exit0 in the separate first-payload case. No waiting role was restarted or extended.",
+    "slow_download_context": "Native install needed4,709,653,346 package-download bytes; observed fetch progress explains the39m37 full run, without extending the10800/7200s QA allocations.",
+    "R11_failure_record": "pi4-r11-gui-followon-and-menu-fix-development-20261130.json remains historical failed-menu evidence. R12 does not rewrite its result."
+  },
+  "retained_private_receipts": {
+    "native_build": {
+      "bytes": 58676,
+      "SHA256": "210d6896628ec8b0beb62ffc9705b99a580636829c794af8b44a1174ac4c71d3"
+    },
+    "independent_image": {
+      "bytes": 3110,
+      "SHA256": "9a2d6c24af0212507c1e3b85eac2516db96eb67eb47bb36f13e9979d1f2466b2"
+    },
+    "full_native_QA": {
+      "bytes": 3415,
+      "SHA256": "3996463bb42d9042bc2de0904eea9f2f96c53f2c3ba19a9ee417270d30557cae"
+    },
+    "first_installed_payload": {
+      "bytes": 4301,
+      "SHA256": "4eaa1cec7dd7608ee2f6b6b7fb1ab6036c768b96ccfe975bc602078564a9f79a"
+    },
+    "automatic_trace_decode": {
+      "bytes": 3295,
+      "SHA256": "d50124923261fb408c20cfe60b5a2990d4efdf75e7360d0843659ded8625107a"
+    },
+    "full_install_assessment": {
+      "bytes": 1477,
+      "SHA256": "838f61c3d0feed5cb51d67d477810b6b761d7aafd6b1efedeccf73e0d9acb4e2"
+    },
+    "fresh_live_runtime": {
+      "bytes": 3802,
+      "SHA256": "b5a31b20c7b80a699927856049dba00aa8bcf6ad01a6dceee5d375c3e6185d91"
+    },
+    "original_waiting_observer_failure": {
+      "bytes": 759,
+      "SHA256": "eb9272512a976a5da031aabfeb50ba216bfad2bd4638f58fa2cb1cf47b846a7c"
+    },
+    "effective_menu_launch": {
+      "bytes": 3179,
+      "SHA256": "019884ba696407d0eca8bc4e34fcfbc79a95125616fc917e5eed008de481bc06"
+    }
+  },
+  "remaining": [
+    "Write the qualified bytes to the operator-authorized8GB USB once the exact intended media is attached to the flashing host; full readback and safe eject are required.",
+    "Physical R12 boot and default USB-first UEFI behavior; BootOrder reboot persistence remains unqualified.",
+    "Physical Pi4 full RAM, native SD card I/O/installation, original thermal check, DRM-backed desktop, cold/warm/reset/power behavior, update and rollback.",
+    "Fresh rebuilt-image new-manager transaction acceptance; prior exact-R11 GUI scenarios retain their narrower artifact scope.",
+    "All17 original1.6 release goals, coherent final inputs/feed, signing, human review and canonical native lifecycle receipts."
+  ],
+  "physical_R12_written": false,
+  "physical_R12_qualified": false,
+  "canonical_receipt": false,
+  "full_GUI001_qualified": false,
+  "release_complete": false,
+  "verification": {
+    "documentation_and_version_tests": 21,
+    "committed_component_locks_current": 8,
+    "authority_review": "stale; no review attestation synthesized",
+    "authority_expected_digest": "afafbbd6804f1cfbe613092efeeecb066e1846447e881d5939b48c699fc0d7e4",
+    "authority_and_receipt_gates": "fail"
+  },
+  "fresh_effective_menu_launch": {
+    "status": "actual-R12-effective-Install-Packages-menu-launch-and-keyboard-search-pass",
+    "observed_UTC": "2026-11-30T03:53:45.306835+00:00",
+    "installed_parent_SHA256": "d09a6a0a259244a79650f137bccc3526d408e168502d4170846d4f022cc4bfb2",
+    "whole_case_seconds": 600,
+    "RAM_GiB": 3,
+    "vCPU": 2,
+    "normal_Install_Packages_pointer_input": true,
+    "user_menu_override_absent": true,
+    "mapped_visible_accepts_input": true,
+    "window_class": "org.daemonarchy.Pkg",
+    "command": "/usr/local/bin/python3.12 /usr/local/bin/daemonarchy-pkg gui",
+    "installed_count": 1166,
+    "keyboard_search": "zstd",
+    "observed_search_result": "zstd1.5.7_4, Installed,1 package",
+    "all_transaction_helpers_terminal_before_and_after": true,
+    "package_transactions_performed": false,
+    "privileged_prompts_approved": false,
+    "input_driver_exit": 0,
+    "QEMU_exit": 0,
+    "parents_unchanged": true,
+    "failed_control_requests_retained": {
+      "002": "legacy non-Lua compositor dispatch rejected with exit7; no menu launched",
+      "003": "observer incorrectly parsed JSONC as JSON before capture; request failed; no product changes"
+    },
+    "corrected_control": "Existing pinned Hyprland Lua dispatch hl.dsp.exec_cmd through uwsm-app opened only the real menu; pointer selected Install then normal Packages entry.",
+    "screenshots": {
+      "real-root-menu.png": {
+        "bytes": 189363,
+        "SHA256": "dba9f9761909653358196aa66ddfd33591cf25ce97ab6c4f14e1d932e8aa9da6"
+      },
+      "real-install-menu.png": {
+        "bytes": 201709,
+        "SHA256": "db4b1a2c7e2cd0587d501d87c4c8654a1eafe333aacd59d15a5dc5409db94499"
+      },
+      "new-manager-mapped.png": {
+        "bytes": 145455,
+        "SHA256": "f9f96870a9e071b1ad32714f65d90a3df5f9b08f283adea76a675a7eaa57b6a0"
+      },
+      "new-manager-zstd-search.png": {
+        "bytes": 70583,
+        "SHA256": "1e74d3ab7b9c1c8a2ccc585bb92cfbece643ef8f5e61e48558c7eb39b369068b"
+      }
+    },
+    "scope": "Fresh R12 installed-target generic ARM64 UEFI/HVF Wayland menu/launch/search only; not a physical Pi4 display result or fresh transaction/upgrade/rollback campaign."
+  }
+}
