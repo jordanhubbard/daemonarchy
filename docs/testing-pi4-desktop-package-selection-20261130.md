@@ -28,6 +28,9 @@ resolves the repaired pair through the original signed repositories and refuses
 the differently versioned installed SDK. The provider database is unchanged.
 Earlier incomplete inspection and harness attempts remain retained.
 
+The [scoped development record](../verification/pi4-desktop-package-selection-20261130.json)
+binds the tested source and image identities; it is not a canonical lifecycle receipt.
+
 These are development results. A rebuilt R14 image, complete installation with
 the new installed-package checks, physical default desktop, Ethernet, native SD,
 input, boot-order persistence and full 1.6 acceptance remain separate work. The

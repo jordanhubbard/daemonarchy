@@ -39,6 +39,7 @@ another published version are historical records. 1.6 entries describe planned w
 - [Pi 4 memory variants and USB DMA](testing-pi4-fullram-20261108.md)
 - [Pi 4 native GENET network simulator control](testing-pi4-genet-network-20261108.md)
 - [Pi 4 USB-only FDT boot and GENET control](testing-pi4-fdt-usb-network-20261108.md)
+- [Pi4 image desktop package selection and native solver controls](testing-pi4-desktop-package-selection-20261130.md)
 - [Login trace: timing from the login screen to a usable desktop](login-trace.md)
 - [Post-mortem: the 1.4.0 image stopped installing (tigervnc-viewer)](post-mortem-1.4.0-tigervnc.md)
 - [Mastering a release image: resumable steps](mastering-1.4.1.md)
