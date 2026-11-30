@@ -1,5 +1,23 @@
 # Active work
 
+The [rebuilt R12 engineering image](../../verification/pi4-r12-native-image-development-20261130.json)
+incorporates the installer-menu preservation fix. Fresh native ARM USB
+installation, installed-target boot, current menu assertions and the original
+login/input/browser/OctoPkg checks pass. The actual installed package-owned menu
+also passes file integrity, alongside all 16 firmware files, four core hashes,
+1,166 package rows and 29 zstd payloads. Independent trace readback checks all
+1,190 events, 16 phases, complete logs and writes confined to reserved slots.
+A separate normal interactive live boot verifies the RAM-backed package database
+and seed plus all 29 zstd files, then shuts down cleanly with the factory image
+unchanged. An earlier observer exhausted its original waiting limit during slow
+package downloads, before any payload checks; its failure is retained. Those
+unchanged payload checks ran for the first time once the installed phase was
+available and passed within their original 90-second execution bound. R12 is
+qualified for an engineering USB write; the physical media handoff, full write,
+readback and safe eject are pending. No R12 physical write, physical desktop,
+new-manager transaction campaign or release completion is
+claimed. All 17 original release goals retain their scope.
+
 The [R11 GUI follow-on and installer-menu fix](../../verification/pi4-r11-gui-followon-and-menu-fix-development-20261130.json)
 records actual 4 KiB ENOSPC refusal and genuine GUI Retry, actual GUI removal,
 and wrong-key refusal followed by a freshly downloaded signed catalogue.
@@ -9,11 +27,12 @@ A separate package-integrity assertion fails: installation replaces the current
 package's menu with the older ISO menu, reverting Packages to OctoPkg. That
 failure remains recorded. The source fix preserves the packaged menu and changes
 only the optional Cudalab entry; isolated regression checks pass on the physical
-Pi4. Its first native test's BSD `wc` formatting failure is retained. A rebuilt
-image still needs exact installation, menu and package-file acceptance. These
-results do not qualify the physical desktop or close any of the 17 release goals.
+Pi4. Its first native test's BSD `wc` formatting failure is retained. The R12
+checkpoint above supplies fresh exact-image installation, menu and package-file
+acceptance; the R11 failure remains unchanged. These results do not qualify the
+physical desktop or close any of the 17 release goals.
 
-The current R11 engineering image passes [fresh native ARM USB installation,
+The preceding R11 engineering image passes [fresh native ARM USB installation,
 boot, original desktop, target ESP and complete automatic-trace checks](../../verification/pi4-r11-native-image-development-20261130.json).
 All 16 installed Pi firmware files, four core hashes and 1,166 package rows
 match; `zstd 1.5.7_4` is the sole package-version change from R10. All 1,190
@@ -32,8 +51,9 @@ for every original helper/download-pool process to exit. Package file/archive
 checks pass and the original inventory, configuration, public key and DNS are
 restored before clean shutdown under the original deadline. The independent
 follow-on above covers GUI removal, ENOSPC refusal/Retry and wrong-key/fresh
-signed-catalogue recovery; its installed-menu integrity failure remains open
-for a rebuilt image. Physical full RAM, thermal, native SD, DRM-backed desktop,
+signed-catalogue recovery; its installed-menu integrity failure remains recorded.
+R12 supplies fresh menu and package-file acceptance above. Physical full RAM,
+thermal, native SD, DRM-backed desktop,
 reset/power and update/rollback acceptance remain open. All 17 original release
 goals retain their scope. R10/R7 records below preserve earlier artifact-specific
 results.
