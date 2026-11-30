@@ -1,0 +1,83 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-30",
+  "status": "exact-R11-default-interactive-console-live-var-seed-and29-zstd-payloads-pass",
+  "scope": "Fresh default interactive USB boot through the primary console. Return opens installer options; Escape exits to the root shell. An unchanged hash-bound observer is read from a separate read-only FAT. No installation, CIDATA, network, manual trace capture or product-byte change.",
+  "physical_R11_written": false,
+  "canonical_receipt": false,
+  "release_complete": false,
+  "image_SHA256": "6a4b2d92ff32d190e595452231ef5e874c881931e17f08e0efeecc6e2e18b7fb",
+  "started_UTC": "2026-11-30T00:31:30.393801+00:00",
+  "finished_UTC": "2026-11-30T00:37:20.640539+00:00",
+  "original_case_seconds": 600,
+  "profile": {
+    "RAM_GiB": 3,
+    "vCPU": 4,
+    "execution": "native ARM64 HVF",
+    "root_transport": "USB"
+  },
+  "guest_probe_SHA256": "623ac35fbeb6042c4fdec524b22830d61156cb9d3edb89f8eee88b21b4733809",
+  "declared_readonly_probe_input": {
+    "bytes": 33554432,
+    "SHA256": "bfa39d40601899adcfc669b8a7f5764ffb699e2b72d9057011487cc7524c9237",
+    "file_SHA256": "623ac35fbeb6042c4fdec524b22830d61156cb9d3edb89f8eee88b21b4733809",
+    "bootable": false,
+    "CIDATA": false,
+    "physical_target": false
+  },
+  "actual_live_probe": {
+    "status": "actual-default-live-var-tmpfs-seed-and-all29-zstd-payloads-pass",
+    "zstd_versions": {
+      "live": [
+        [
+          "1.5.7_4"
+        ]
+      ],
+      "seed": [
+        [
+          "1.5.7_4"
+        ]
+      ]
+    },
+    "live_database_SHA256": "2032fc63e228bba284d73cb35aab08b31e011019afc1268fdd04feb9126bc0ba",
+    "seed_database_SHA256": "2032fc63e228bba284d73cb35aab08b31e011019afc1268fdd04feb9126bc0ba",
+    "payloads": 29,
+    "root_is_cd9660": true,
+    "var_is_tmpfs": true,
+    "manual_trace_capture_invoked": false,
+    "physical_qualified": false,
+    "release_admitted": false
+  },
+  "clean_guest_shutdown": true,
+  "QEMU_exit": 0,
+  "factory_image_unchanged": true,
+  "readonly_probe_input_unchanged": true,
+  "earlier_serial_control": {
+    "original_case_remains_failed": true,
+    "result": "Immediate serial root login returned to login with an XDG runtime-directory error before payload assertions ran",
+    "cause_unqualified": true,
+    "later_primary_console_path_passes": true
+  },
+  "retained_private_evidence": {
+    "native-interactive-live-result.json": {
+      "bytes": 3802,
+      "SHA256": "1b1a71f8e01d90342e9868e6c0e09c288c636951e3e719c15bb6f494f4fa0f89"
+    },
+    "unchanged-guest-probe.py": {
+      "bytes": 6279,
+      "SHA256": "623ac35fbeb6042c4fdec524b22830d61156cb9d3edb89f8eee88b21b4733809"
+    },
+    "normal-welcome-console.ppm": {
+      "bytes": 3072016,
+      "SHA256": "4061ea9015408b7393fb62ff5c8bac7e0ac5a68bb0367a840a6b93bf466ce31a"
+    },
+    "installer-options.ppm": {
+      "bytes": 3072016,
+      "SHA256": "e4158bfe88759c12fcdc21b3e84b858344becc473122645af0677075111e70dc"
+    },
+    "primary-root-shell.ppm": {
+      "bytes": 3072016,
+      "SHA256": "6fcfaef8ab9f97a10f7ecb488f199e75404483faa1bbe0c2b94243013acadabf"
+    }
+  }
+}
