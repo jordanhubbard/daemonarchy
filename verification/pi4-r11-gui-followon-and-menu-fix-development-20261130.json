@@ -1,0 +1,125 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-30",
+  "status": "R11-remaining-GUI-transactions-pass-installed-menu-integrity-failure-retained-source-fix-native-helper-tested",
+  "scope": "Fresh native ARM64 Wayland COW of the exact R11 installed QA target; only previously unstarted scenarios. This does not qualify the physical desktop or a rebuilt image.",
+  "factory_image_SHA256": "6a4b2d92ff32d190e595452231ef5e874c881931e17f08e0efeecc6e2e18b7fb",
+  "new_case": {
+    "started_UTC": "2026-11-30T00:54:16.439862+00:00",
+    "absolute_deadline_UTC": "2026-11-30T01:14:16.440525+00:00",
+    "finished_UTC": "2026-11-30T01:04:32.920425+00:00",
+    "seconds": 1200,
+    "RAM_GiB": 3,
+    "vCPU": 2,
+    "COW_cap_MiB": 768,
+    "QEMU_exit": 0,
+    "GUI_input_driver_exit": 0,
+    "clean_shutdown": true,
+    "parent_full_SHA256_unchanged": "bbcd97061473f7714e92ae87f48779147188f663cc583500c8bf62fcbf7e4da6"
+  },
+  "ENOSPC": {
+    "actual_cache_tmpfs_bytes": 4096,
+    "GUI_terminal_refusal": "pkg install exited3; Not enough space in cache, need16KiB, available0B",
+    "all_original_transaction_helpers_and_pool_terminal_before_repair": true,
+    "package_absent_all1166_original_rows_unchanged": true,
+    "actual_GUI_Retry_replans_and_requires_fresh_consent": true,
+    "verified_Qt_sudo_command_and_identity_before_input": true,
+    "actual_recovery_install": true,
+    "installed_archive_SHA256": "f2db936edce51c0abd97a2505779a852cbd72d33b9e2477074b2e7371b1616b0",
+    "all_other1166_rows_unchanged": true
+  },
+  "GUI_removal": {
+    "actual_native_GUI_approved_plan_identity": "da72b31425c95ae40475066b9d6388a4e407fc30a39e332f9cfe005064fd84a4",
+    "verified_Qt_sudo_remove_operation_before_input": true,
+    "GUI_done_one_remove": true,
+    "fixture_absent_original1166_inventory_restored": true,
+    "separate_package_integrity_assertion": "failed; installed vendor menu differs from package, retained below"
+  },
+  "signed_catalogue": {
+    "original_cached_catalogue_moved_aside_before_wrong_key": true,
+    "actual_GUI_refresh_wrong_key_terminal_exit": 1,
+    "wrong_key_catalogue_lookup_exit": 1,
+    "separate_native_pkg_diagnostic": "exit1, signature verification failure; not a substitute for the GUI result",
+    "wrong_public_key_SHA256": "3b74d595838b1b95492f6e7c6298a75d63dc2951e9634eb8f518b2892357df8a",
+    "bad_partial_catalogue_moved_aside_before_recovery": true,
+    "original_key_restored_before_fresh_GUI_refresh": true,
+    "fresh_accepted_signed_catalogue_query_SHA256": "c481981b9ed16b808c1d1d2cae9b20c88bc216f19214e32c3124cea7053805a7",
+    "configuration_key_DNS_original_catalogue_and_inventory_restored": true
+  },
+  "installed_menu_failure": {
+    "original_pkg_check_exit": 1,
+    "path": "/usr/local/share/omarchy/vendor/omarchy-menu.jsonc",
+    "observed_SHA256": "983e8c7a9456bc00091bc1ebd8dbe837ce6902586543c14bba08c0f805134254",
+    "mtime_UTC": "2026-11-30T00:01:37Z",
+    "predates_this_role_and_all_its_transactions": true,
+    "source_cause": "cuda_install_support replaces the installed desktop package vendor menu with the ISO template, even without CUDA. The template still selects OctoPkg, while the installed1.6 package selects daemonarchy-pkg and retains explicit OctoPkg fallback entries.",
+    "failed_remove_acceptance_and_restore_requests_preserved": true,
+    "menu_not_repaired_in_test_COW_to_mask_failure": true,
+    "blanket_installed_package_integrity_pass": false
+  },
+  "source_fix": {
+    "behavior": "Preserve the installed package menu and merge or remove only the optional Cudalab entry; use the ISO template only when no vendor menu exists. Without a Cudalab entry and with CUDA disabled, leave the package menu bytes untouched.",
+    "host_regression_reproduced_old_overwrite": true,
+    "host_regression_after_fix_exit": 0,
+    "native_Pi4_isolated_helper_regression_exit": 0,
+    "native_finished_UTC": "2026-11-30T01:07:43.580878+00:00",
+    "helper_SHA256": "20bec6aad106078da1917d49c7b4eb1482f7bbb86e464f2277959f30f7934b17",
+    "native_regression_SHA256": "dcfc9456bfea9a99bff811eb9b23fa3617ae3264a75e0f24eb59c16ede6b7f01",
+    "native_test_scope": "Isolated volatile directories on the physical Pi4; no live configuration or media changes. Existing hardware selection/space/cleanup assertions retained, plus preservation, repeated enable/disable and malformed-menu refusal.",
+    "original_native_test_failure_preserved": "New temporary-file-count assertion compared BSD wc padded text to literal1. Diagnostic confirmed only that assertion failed; corrected numeric comparison passes in an independent case. Product helper bytes unchanged between native cases.",
+    "installed_desktop_assertion_update": "Require the new-manager vendor actions, actual desktop command and explicit OctoPkg fallback entries when daemonarchy-pkg is installed. Keep prior base-menu and legacy-profile expectations and all other assertions. The frozen R11 original test source/result remains retained.",
+    "rebuilt_image_qualified": false
+  },
+  "restored_inventory_SHA256": "8b749095db57baac60bc200ff6453953af54b1cc44d610d58e0516862cb54c7e",
+  "retained_private_receipts": {
+    "GUI001-control-018-ENOSPC-terminal-accept.stdout": {
+      "bytes": 1750,
+      "SHA256": "122c2846a2b9ad0d70a722624ae7b7183c235343799359d7eb51ab1b425b7861"
+    },
+    "GUI001-control-030-ENOSPC-Retry-accept.stdout": {
+      "bytes": 474,
+      "SHA256": "a38a71bd11d975f5778a755d4171e96e4a8f3954f81aa49b4b1549885c109219"
+    },
+    "GUI001-control-045-observe-remove-auth.stdout": {
+      "bytes": 1084,
+      "SHA256": "c8c5f51add4e449b7acf96e40d67bac359e40b4169f6f2139298be2841b1ad8e"
+    },
+    "GUI001-control-048-remove-native-diagnostic.stdout": {
+      "bytes": 588,
+      "SHA256": "5ed468b80d95750f9befe59a8008d160ba538a32aaf021fb4516cae91191f141"
+    },
+    "GUI001-control-056-native-wrong-key-diagnostic.stdout": {
+      "bytes": 2228,
+      "SHA256": "d4a4c03b4f7ae358a685c014bcc34c5e04832a70657fcb0f870e3179137b8015"
+    },
+    "GUI001-control-060-fresh-signed-accept.stdout": {
+      "bytes": 564,
+      "SHA256": "62e3e4bb8a7a0170fff746c36357320be2381e67477e542ff34fb51a8c64d342"
+    },
+    "GUI001-control-062-independent-restore-and-finish.stdout": {
+      "bytes": 760,
+      "SHA256": "60076b55bf3b796debbceed7fdb9c8b6f2b6ebc4572f355c571d3a58a2aa3efb"
+    },
+    "native-result.json": {
+      "bytes": 3369,
+      "SHA256": "56b4d7b490d97aab09cbbcc4a47f9cc333331c94a0548815c5491b7b4034ab3e"
+    }
+  },
+  "remaining": [
+    "rebuilt image with corrected installer menu and exact installed file/menu checks",
+    "physical Pi4 full RAM, native SD, thermals and DRM-backed desktop",
+    "cold/warm boot, power/trace durability, updates and rollback",
+    "all17 original release goals and canonical/signing/review gates"
+  ],
+  "physical_R11_written": false,
+  "canonical_receipt": false,
+  "full_GUI001_qualified": false,
+  "release_complete": false,
+  "verification": {
+    "documentation_and_version_tests": 21,
+    "authority_review": "stale; no review attestation synthesized",
+    "authority_expected_digest": "afafbbd6804f1cfbe613092efeeecb066e1846447e881d5939b48c699fc0d7e4",
+    "committed_component_locks_current": 8,
+    "authority_and_receipt_gates": "fail"
+  }
+}

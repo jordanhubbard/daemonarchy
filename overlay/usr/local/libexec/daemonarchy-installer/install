@@ -864,7 +864,7 @@ done
 # ---------------------------------------------------------------- network services
 
 # Verify the package files before the optional CUDA additions. They replace the
-# desktop's vendor menu and, through Rocky's dnf, files that linux-rl9 packages
+# desktop's optional Cudalab menu entry and, through Rocky's dnf, files that linux-rl9 packages
 # own, so a check made after them would report that work as corruption (and pkg
 # aborts on a path that became a directory).
 log "Checking installed package files."

@@ -1,7 +1,7 @@
 {
   "schema": "daemonarchy/scoped-development-evidence@1",
   "date": "2026-11-30",
-  "status": "exact-R11-GTK-real-upgrade-and-corruption-refusal-Retry-pass-remaining-scenarios-open",
+  "status": "exact-R11-GTK-upgrade-and-corruption-pass-followon-covers-remaining-transactions-with-menu-integrity-failure",
   "scope": "Actual installed daemonarchy-pkg0.1.0_3 in a native Wayland desktop on a disposable child of the exact successful R11 QA target.12 GTK fixture cases and the named actual transactions retain distinct scopes. Original OctoPkg image checks remain separate.",
   "physical_R11_written": false,
   "canonical_receipt": false,
@@ -46,7 +46,7 @@
     "all_other1166_package_rows_unchanged": true
   },
   "restoration": {
-    "fixture_removed_by": "CLI cleanup; GUI removal remains unqualified",
+    "fixture_removed_by": "CLI cleanup in this original case; actual GUI removal is covered in the independent follow-on record",
     "original1166_inventory_SHA256": "8b749095db57baac60bc200ff6453953af54b1cc44d610d58e0516862cb54c7e",
     "configuration_restored": true,
     "public_key_and_DNS_bytes_unchanged": true,
@@ -57,9 +57,8 @@
     "parent_unchanged": true
   },
   "remaining_unqualified": [
-    "actual GUI removal",
-    "4KiB ENOSPC refusal and actual GUI Retry",
-    "wrong public key rejection and fresh signed catalogue recovery"
+    "rebuilt-image package-menu and complete installed file integrity",
+    "physical desktop and remaining full GUI001 acceptance"
   ],
   "original_failures_preserved": [
     "Initial R11 GUI case: greeter PNG capture failed before transactions; later continuation adds actual compositor socket/output readiness and retains diagnostics.",
@@ -86,5 +85,6 @@
       "SHA256": "46fca6ea4f7b9b09f4a26c0e522d699485b4389c72da7188bd80e454e2e36d39"
     }
   },
-  "full_GUI001_qualified": false
+  "full_GUI001_qualified": false,
+  "followon_record": "pi4-r11-gui-followon-and-menu-fix-development-20261130.json"
 }

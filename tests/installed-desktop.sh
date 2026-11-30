@@ -40,6 +40,11 @@ for desktop in browser + ('octopkg.desktop', 'foot.desktop', 'imv.desktop', 'mpv
     print('    ok    installed desktop command:', desktop)
 root = Path('/usr/local/share/omarchy')
 assert not (root / 'applications/Docker.desktop').exists()
+new_manager = subprocess.run(['pkg', 'info', '-e', 'daemonarchy-pkg'],
+                             stdout=subprocess.DEVNULL).returncode == 0
+if new_manager:
+    info = GioUnix.DesktopAppInfo.new('daemonarchy-pkg.desktop')
+    assert info is not None and shutil.which(info.get_executable())
 for path in (root / 'default/omarchy/omarchy-menu.jsonc', root / 'vendor/omarchy-menu.jsonc'):
     entries = {}
     for line in path.read_text().splitlines():
@@ -51,8 +56,16 @@ for path in (root / 'default/omarchy/omarchy-menu.jsonc', root / 'vendor/omarchy
         # Cudalab is offered with an NVIDIA GPU and installed by default there.
         assert 'cudalab' not in key or Path('/usr/local/share/applications/cudalab.desktop').exists(), key
         assert not any(word in row.get('action', '') for word in ('plymouth', 'docker', 'windows-vm', 'install-dev-env')), key
+    if path.parent.name == 'vendor' and new_manager:
+        assert 'install.package' in entries and 'remove.package' in entries
     if 'install.package' in entries:
-        assert entries['install.package']['action'] == 'uwsm-app -- octopkg'
+        if path.parent.name == 'vendor' and new_manager:
+            for key in ('install.package', 'remove.package'):
+                assert entries[key]['action'] == 'uwsm-app -- daemonarchy-pkg gui', key
+            for key in ('install.package-octopkg', 'remove.package-octopkg'):
+                assert entries[key]['action'] == 'uwsm-app -- octopkg', key
+        else:
+            assert entries['install.package']['action'] == 'uwsm-app -- octopkg'
 print('    ok    native package menu and unqualified app exclusions')
 routes = json.loads(subprocess.check_output(['daemonarchy', 'commands', '--json'], text=True))
 visible = {row['binary'] for row in routes['commands']}

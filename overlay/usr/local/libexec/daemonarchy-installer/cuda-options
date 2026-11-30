@@ -26,6 +26,35 @@ cuda_unmount_target() {
   ' | sort -r)
 }
 
+# Keep the installed desktop package's menu authoritative. The image template
+# is a fallback for older packages without a vendor menu; CUDA owns one entry.
+cuda_install_menu() {
+  local target=$1 share=$2 menu staged addition
+  menu=$target/usr/local/share/omarchy/vendor/omarchy-menu.jsonc
+  mkdir -p "$(dirname "$menu")"
+  [[ -f $menu ]] || install -m 0644 "$share/omarchy-menu.jsonc" "$menu" || return 1
+  if [[ $install_cuda == false ]] && ! grep -q '"system.freebsd.cudalab":' "$menu"; then
+    return 0
+  fi
+  addition=
+  if [[ $install_cuda == true ]]; then
+    addition=$(sed -n '/"system.freebsd.cudalab":/p' "$share/omarchy-menu.jsonc")
+    [[ -n $addition && $addition != *$'\n'* ]] || return 1
+  fi
+  staged=$(mktemp "$menu.XXXXXX") || return 1
+  # Vendor menu entries occupy one line each. Insert only before the single
+  # outer closing brace and refuse an unexpected layout before replacement.
+  if ! awk -v addition="$addition" '
+    /"system.freebsd.cudalab":/ { next }
+    /^[[:space:]]*}[[:space:]]*$/ { closing++; if (addition != "") print addition }
+    { print }
+    END { if (closing != 1) exit 1 }
+  ' "$menu" >"$staged"; then
+    rm -f "$staged"; return 1
+  fi
+  chmod 0644 "$staged" && mv -f "$staged" "$menu" || { rm -f "$staged"; return 1; }
+}
+
 # Install launchers only for the explicit selection, and filter the vendor menu.
 cuda_install_support() {
   local target=$1 share=$2 source_root=${3:-}
@@ -39,15 +68,10 @@ cuda_install_support() {
     # icon is a new file beside the theme's own: nothing the icon package owns changes.
     mkdir -p "$target/usr/local/share/icons/hicolor/scalable/apps"
     install -m 0644 "$share/cudalab.svg" "$target/usr/local/share/icons/hicolor/scalable/apps/cudalab.svg"
-    # The desktop package's vendor menu may predate this ISO. Ship the menu
-    # entry with the image so System > FreeBSD shows Cudalab without a package rebuild.
-    mkdir -p "$target/usr/local/share/omarchy/vendor"
-    install -m 0644 "$share/omarchy-menu.jsonc" "$target/usr/local/share/omarchy/vendor/omarchy-menu.jsonc"
   else
     # A desktop package may already carry this vendor entry; omit it when the
     # optional application was not selected, including on non-NVIDIA hardware.
-    mkdir -p "$target/usr/local/share/omarchy/vendor"
-    sed '/"system.freebsd.cudalab":/d' "$share/omarchy-menu.jsonc" >"$target/usr/local/share/omarchy/vendor/omarchy-menu.jsonc"
     rm -f "$target/usr/local/share/applications/cudalab.desktop" "$target/usr/local/share/icons/hicolor/scalable/apps/cudalab.svg"
   fi
+  cuda_install_menu "$target" "$share"
 }
