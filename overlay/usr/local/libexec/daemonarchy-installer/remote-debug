@@ -131,14 +131,58 @@ debug_activity() {
   write_progress "Activity: $message"
 }
 
+# Keep a small, fully allocated file for an approved attachment's bookkeeping
+# when diagnostics or a caller exhaust the state filesystem. Never remove user
+# data or execute an untracked command to recover space.
+debug_valid_reserve() {
+  local reserve=$state/.recovery-reserve
+  [[ -f $reserve && ! -L $reserve && -O $reserve ]] &&
+    [[ $(stat -f %Lp "$reserve" 2>/dev/null) == 600 &&
+       $(stat -f %l "$reserve" 2>/dev/null) == 1 &&
+       $(stat -f %z "$reserve" 2>/dev/null) == 262144 ]]
+}
+
+debug_ensure_reserve() {
+  local reserve=$state/.recovery-reserve temporary free_kib
+  [[ -d $state && ! -L $state && -O $state && -f $state/active ]] || return 1
+  if [[ -e $reserve || -L $reserve ]]; then debug_valid_reserve; return; fi
+  free_kib=$(df -kP "$state" 2>/dev/null | awk 'NR == 2 && $4 ~ /^[0-9]+$/ {print $4}') || return 1
+  [[ $free_kib =~ ^[0-9]+$ ]] && ((free_kib >= 1024)) || return 1
+  temporary=$(mktemp "$state/.recovery-reserve.XXXXXX") || return 1
+  # ZFS can compress zero-filled storage away, leaving nothing to reclaim.
+  if ! dd if=/dev/urandom of="$temporary" bs=1024 count=256 2>/dev/null; then
+    rm -f "$temporary"
+    return 1
+  fi
+  # Concurrent attachments may both prepare a reserve. Keep the first one.
+  if ! mv -n "$temporary" "$reserve"; then rm -f "$temporary"; return 1; fi
+  rm -f "$temporary"
+  debug_valid_reserve
+}
+
+debug_reclaim_reserve() {
+  [[ -f $state/active ]] && debug_valid_reserve || return 1
+  rm -f "$state/.recovery-reserve"
+}
+
+debug_write_marker() {
+  local destination=$1 value=$2
+  if { printf '%s\n' "$value" >"$destination"; } 2>/dev/null; then return 0; fi
+  debug_reclaim_reserve || return 1
+  { printf '%s\n' "$value" >"$destination"; } 2>/dev/null
+}
+
 debug_session() {
   [[ -f $state/active ]] || fail 'Remote access has stopped.'
-  start_observer
   # ForceCommand runs only after successful authentication, including reconnects.
-  mkdir -m 700 "$state/connected" 2>/dev/null || [[ -d $state/connected ]] || fail 'Remote access has stopped.'
+  if ! mkdir -m 700 "$state/connected" 2>/dev/null && [[ ! -d $state/connected ]]; then
+    if ! debug_reclaim_reserve || ! mkdir -m 700 "$state/connected" 2>/dev/null; then
+      fail 'Cannot track an approved remote attachment.'
+    fi
+  fi
   [[ -f $state/active ]] || fail 'Remote access has stopped.'
   marker=$state/connected/$BASHPID
-  : >"$marker"
+  debug_write_marker "$marker" "$BASHPID" || { rm -f "$marker"; fail 'Cannot track an approved remote attachment.'; }
   # Renew this attachment's lease while the connection lives. Its pid is the marker's
   # content, so a lapsed lease can be traced to it.
   session_pid=$BASHPID
@@ -150,14 +194,21 @@ debug_session() {
     done
   ) </dev/null >/dev/null 2>&1 &
   heartbeat=$!
-  printf '%s\n' "$heartbeat" >"$marker"
-  trap 'kill "$heartbeat" 2>/dev/null; rm -f "$marker"; publish_public_status' EXIT
+  if ! debug_write_marker "$marker" "$heartbeat"; then
+    kill "$heartbeat" 2>/dev/null || true
+    rm -f "$marker"
+    fail 'Cannot track an approved remote attachment.'
+  fi
+  trap 'kill "$heartbeat" 2>/dev/null || true; rm -f "$marker"; publish_public_status || true' EXIT
   trap 'exit 143' HUP TERM
   if [[ ! -f $state/progress ]] ||
       ! grep -Eq '^(Activity:|Remote debugging complete\.)' "$state/progress"; then
-    write_progress 'Agent connected successfully. Remote debugging is under way.'
+    write_progress 'Agent connected successfully. Remote debugging is under way.' || true
   fi
   publish_public_status || true
+  debug_ensure_reserve || true
+  start_observer
+  [[ -f $state/active ]] || fail 'Remote access has stopped.'
   case ${SSH_ORIGINAL_COMMAND:-} in
     '') /bin/sh -l ;;
     internal-sftp) /usr/libexec/sftp-server ;;
@@ -341,6 +392,26 @@ listener_answers() {
   [[ $line == SSH-2.0-* ]]
 }
 
+# End the forced command and its current descendants together. A shell defers
+# its own signal trap while waiting for a foreground command; signaling only
+# that shell can leave the command running after its lease has expired.
+debug_end_attachment() {
+  local pid=$1 command member
+  local -a members=()
+  [[ $pid =~ ^[0-9]+$ ]] && ((pid > 1)) || return 0
+  command=$(ps -p "$pid" -o command= 2>/dev/null) || return 0
+  [[ $command == *"$self session"* ]] || return 0
+  while read -r member; do
+    [[ $member =~ ^[0-9]+$ ]] && ((member > 1)) || continue
+    members+=("$member")
+  done < <(ps -p "$pid" -D down -o pid= 2>/dev/null)
+  if ((${#members[@]})); then
+    /bin/kill -HUP "${members[@]}" 2>/dev/null || true
+  else
+    kill -TERM "$pid" 2>/dev/null || true
+  fi
+}
+
 # Number of live attachments. Each holds a lease, its marker's mtime, that the
 # session renews every lease_refresh seconds. An attachment whose process is
 # gone, or whose lease lapsed, is dropped and its session ended.
@@ -361,7 +432,7 @@ live_attachments() {
     if ((age > lease_expiry)); then
       IFS= read -r helper <"$session" || helper=''
       [[ $helper =~ ^[0-9]+$ ]] && kill "$helper" 2>/dev/null || true
-      kill -TERM "$pid" 2>/dev/null || true
+      debug_end_attachment "$pid"
       rm -f "$session"
       continue
     fi
@@ -544,6 +615,7 @@ EOF
   /usr/sbin/sshd -t -f "$state/sshd_config"
   printf '%s\n' "$state/sshd_config" >"$state/listener-config"
   touch "$state/active"
+  debug_ensure_reserve || true
   fsync "$state/host_key" "$state/host_key.pub" "$state/port" "$state/active" "$state"
   # Its own process group: Ctrl-C or a hangup on the console (for example in a
   # later installer prompt) must not stop a listener left in the background.

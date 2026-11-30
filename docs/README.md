@@ -102,6 +102,7 @@ another published version are historical records. 1.6 entries describe planned w
 - [Testing the 1.1 partition installer](testing-1.1-partitions.md)
 - [1.1 source and ports refresh preparation](testing-1.1-refresh.md)
 - [Remote agent debug preview checks](testing-1.1-remote-debug.md)
+- [Approved debugger recovery on full storage: native development checks](testing-remote-debug-space-recovery-20261130.md)
 - [Secure Boot development and production evidence](testing-1.1-secureboot.md)
 - [Preliminary 1.0.1 upgrade and rollback checks](testing-1.1-upgrade.md)
 - [Hyprland in QEMU: VirtIO DRM development checks](testing-1.1-vm-graphics.md)
