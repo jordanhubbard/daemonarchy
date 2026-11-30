@@ -1,0 +1,155 @@
+{
+  "schema": "daemonarchy/development-evidence@1",
+  "date": "2026-11-30",
+  "work_id": "DEBUG-002",
+  "status": "scoped-native-development-pass",
+  "base_commit": "dbc257cd1645fab7a2cad0cc76a15fc797c6ef08",
+  "target": {
+    "OS": "FreeBSD 16.0-CURRENT",
+    "kern_osreldate": 1600032,
+    "architecture": "aarch64",
+    "CPUs": 4,
+    "RAM_GiB": 4,
+    "host_OS": "macOS",
+    "host_CPU": "ARM64",
+    "accelerator": "HVF"
+  },
+  "source_SHA256": {
+    "overlay/usr/local/libexec/daemonarchy-installer/remote-debug": "ad1d26c7dff31ca6669e5852eae23ac66605f6bcaa432fee30dfeaaa8a02ecec",
+    "overlay/usr/local/libexec/daemonarchy-installer/network-addresses": "031ad312a7b988ebca7d25c918e4cde02eb22d9a4555b72658438e36f434b6c0",
+    "overlay/usr/local/libexec/daemonarchy-installer/debug-observe": "799ca44a7c98abf2f34e1387efea44f4fbb6fe15ae96aecf743cd377675a8ea5",
+    "overlay/usr/local/libexec/daemonarchy-installer/debug-events.py": "cafa588abc8cd66d4882301ad0d704ed150157e1ea4b6fde5ffda21ef2833083",
+    "tests/remote-debug-progress.sh": "d8facca0994106d815f1f27bb0ab45851af962d0471349e7f6350bea14148427",
+    "tests/remote-debug-cli.sh": "84c56814cba523ea1e54e1bec1b9472674620e6e685d688dfed1ffa194fec94a",
+    "tests/remote-debug-space.sh": "9fa241a1cb375a879cdafe5226f711a46dd157773e75ce0bd9bff1ff61a90795",
+    "tests/remote-debug-session.sh": "7e96a83e4e05689812a0d653441095eb4e9cc093ca619c42a40b0f679a4816cd",
+    "tests/remote-debug-lease.sh": "d369ea5221f7b43a1c7fbe820ba8528fea136f275e7fae16df31ebfeaa946303",
+    "tests/remote-debug-background.sh": "a8a9683ba9608e8fec2be08a1cd81db9f60a5bc77f46e86fad21824d89c03126"
+  },
+  "native_tests": [
+    {
+      "command": "bash tests/remote-debug-progress.sh",
+      "native_exit": 0,
+      "bound_seconds": 180,
+      "stdout_SHA256": "0a9b2f56298f9c6b0f1a821bff3c8a6099c90fcfca1c46eb2f91e8ed17e865e4",
+      "stderr_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "bash tests/remote-debug-space.sh",
+      "native_exit": 0,
+      "bound_seconds": 180,
+      "stdout_SHA256": "d966fd35b748cacc753328c25fb5a2ba26c9919f4a16d71a50dae12b7b25b30c",
+      "stderr_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "bash tests/remote-debug-session.sh",
+      "native_exit": 0,
+      "bound_seconds": 300,
+      "stdout_SHA256": "528570d6c055b258a411cf65ca5c981468ec70377276a1d08a22db04485d8395",
+      "stderr_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "bash tests/remote-debug-lease.sh",
+      "native_exit": 0,
+      "bound_seconds": 300,
+      "stdout_SHA256": "30420c0542307a4eeddd4280de9746c33f7a850f6bf8f6d98599cf6253a49392",
+      "stderr_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "bash tests/remote-debug-background.sh",
+      "native_exit": 0,
+      "bound_seconds": 300,
+      "stdout_SHA256": "7d7529e5a9a66c2e591903624ab86ad60b6bbb2a1dad830b9ff547d534ab61b6",
+      "stderr_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": "bash tests/remote-debug-cli.sh",
+      "native_exit": 0,
+      "bound_seconds": 180,
+      "separate_case": true,
+      "elapsed_seconds": 0.16275862499605864
+    }
+  ],
+  "five_test_campaign": {
+    "whole_seconds": 600,
+    "elapsed_seconds": 154.87744425004348,
+    "native_exit": 0
+  },
+  "storage_fixture": {
+    "separate_tmpfs_bytes": 2097152,
+    "genuine_ENOSPC": true,
+    "approved_tracked_recovery": true,
+    "unknown_key_refused_without_reserve_consumption": true,
+    "reserve_replenished": true,
+    "symlink_reserve_refused": true,
+    "unpair_revokes": true,
+    "production_state_volume_filled": false
+  },
+  "before_after_guards": {
+    "package_provider_rows_unchanged": true,
+    "mount_tables_unchanged": true
+  },
+  "custody": {
+    "archive_basename": "case7-8-native-evidence.tar",
+    "archive_bytes": 430080,
+    "archive_SHA256": "ddcaf1afd53d6370f75f7c5ded49416bfb7075f3203072bf213273f40456d755",
+    "regular_files": 48,
+    "independent_second_physical_host_verified": true
+  },
+  "worker_shutdown": {
+    "QEMU_exit": 0,
+    "all_buffers_synced": true,
+    "source_unchanged": true,
+    "ancestor_unchanged": true,
+    "whole_seconds": 1800,
+    "elapsed_seconds": 953.9894300000742
+  },
+  "preserved_failures": [
+    "Unchanged baseline and earlier candidate lease test printed PASS then timed out at original bound (exit 124); neither counted as success.",
+    "Earlier storage cases and fixture errors retained with original sources and bounds.",
+    "Unchanged CLI mock failed before grant fixture repair; all original assertions retained."
+  ],
+  "fixture_changes": [
+    "Progress unit stubs out-of-scope observer; original assertions retained.",
+    "CLI successful-start mock creates the active grant as production does; original assertions retained."
+  ],
+  "not_qualified": [
+    "physical Pi4 recovery",
+    "physical reboot and resume",
+    "read-only or otherwise unwritable state",
+    "interrupted writes",
+    "R14 or any packaged-image integration of this fix",
+    "full DEBUG-002 acceptance",
+    "canonical Literate AI lifecycle receipt",
+    "complete 1.6 release"
+  ],
+  "portable_validation": {
+    "bash_syntax": "pass",
+    "progress": "pass",
+    "CLI": "pass",
+    "network": "pass",
+    "new_storage_test_shellcheck": "pass",
+    "whole_helper_and_existing_fixtures_shellcheck": "fails existing diagnostics plus informational SC2015 in descendant-filter conjunction; not claimed clean",
+    "docs_lifecycle": {
+      "methods": 4,
+      "result": "pass"
+    },
+    "docs_release_sync": {
+      "methods": 13,
+      "result": "pass"
+    },
+    "version_sync": {
+      "methods": 4,
+      "result": "pass"
+    },
+    "git_diff_check": "pass"
+  },
+  "literate_ai_validation": {
+    "locks_current": 8,
+    "authority": "fail: stale human documentation review",
+    "receipt": "fail: stale human documentation review",
+    "source_intelligence": "skipped: provider none",
+    "html": "skipped: no declared artifacts",
+    "review_marker_changed": false
+  }
+}

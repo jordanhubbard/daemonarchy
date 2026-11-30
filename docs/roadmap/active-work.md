@@ -1614,6 +1614,7 @@ remains open; report files do not establish a passing gate.
 - **Owner:** diagnostics and installer Components
 - **Direction:** Support repeated hardware bring-up cycles without deleting the previous grant or requiring fresh approval of the same agent.
 - **Conclusion:** Retain private approval and host identity on installed storage; refresh runtime generation, refuse unknown keys on background resume and preserve explicit revocation.
+- **Full-storage development follow-up (2026-11-30):** The [native recovery record](../testing-remote-debug-space-recovery-20261130.md) passes real 2-MiB tmpfs exhaustion, tracked approved SSH recovery, unknown-key/symlink refusal, reserve replenishment and Unpair, plus original session/lease/background tests and portable fixtures. All six commands exit 0; all 48 source/result files independently reopen on a second physical host. The failed PASS-before-timeout lease cases remain failures. Physical recovery, packaged-image integration, canonical lifecycle receipts and this work item's full acceptance remain open.
 - **Depends on:** none
 - **1.4.1 audit (2026-10-30):** partly: native fixtures pass on FreeBSD; physical unattended resume unproven; the boot resume now logs every step. [Detail](release-1.4.1-audit.md#debug-002).
 - **Implementation:**

@@ -9,6 +9,8 @@ eval "$(sed '/^source /d; /^case ${1:-shell}/,$d' "$helper")"
 state=$work/state
 public_state=$work/status
 network_addresses() { :; }
+# This unit exercises forced-command/progress logic; native session tests own the collector.
+start_observer() { :; }
 mkdir "$state"
 touch "$state/active"
 id() { echo 0; }

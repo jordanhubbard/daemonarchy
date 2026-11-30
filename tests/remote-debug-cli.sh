@@ -10,7 +10,8 @@ state=$work/state
 fsync() { :; } # Real durable writes are exercised by the native SSH fixtures.
 mkdir -p "$state/requests"
 printf 'SHA256:example\nssh-ed25519 example\n' >"$state/requests/example"
-start_server() { echo "$1" >"$work/port"; server_pid=$$; }
+# A successful real start creates the grant before returning to the prompts.
+start_server() { touch "$state/active"; echo "$1" >"$work/port"; server_pid=$$; }
 show_status() { :; }
 debug_listen 2207 <<'INPUT'
 y
