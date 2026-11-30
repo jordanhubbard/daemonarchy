@@ -31,8 +31,28 @@ Earlier incomplete inspection and harness attempts remain retained.
 The [scoped development record](../verification/pi4-desktop-package-selection-20261130.json)
 binds the tested source and image identities; it is not a canonical lifecycle receipt.
 
-These are development results. A rebuilt R14 image, complete installation with
-the new installed-package checks, physical default desktop, Ethernet, native SD,
-input, boot-order persistence and full 1.6 acceptance remain separate work. The
-earlier physical fullscreen terminal result retains its original source and
-package identities.
+R14 now passes all 25 native assembly phases, the complete original runtime
+image audit and read-only kernel filesystem inspection. A second physical host
+independently verifies its complete compressed and uncompressed image and all
+16 MiB of the pinned ESP. All 63 selected native evidence records match their
+producer hashes, including all 1,079 regular product inputs.
+
+The fresh native ARM VM campaign completes installation, boot, graphical login,
+keyboard and pointer input, native browser rendering and the Qt package UI in
+1,045.221 seconds. Every original test assertion and timeout is retained; source
+hashes match before and after. An additional post-check verifies all seven
+selected versions, all 1,166 installed package rows, four original core binary
+hashes and both repaired graphics payload hashes. Aquamarine and Hyprland package
+file checks pass. All 24 QA evidence records are independently reopened and
+hashed; six screenshots are retained and the browser/package UI captures were
+visually inspected.
+
+This new M5 allocation uses four CPUs, 3 GiB RAM, a 64 GiB total case cap and a
+150 GiB free-space floor, requiring more than 214 GiB free at admission. It does
+not change the earlier Puck allocation's 375 GiB floor or recorded results.
+
+These are development results for the recorded engineering image. Physical
+default desktop, Ethernet, native SD, input, boot-order persistence after
+reflashing and full 1.6 acceptance remain separate work. The stick has not been
+rewritten. The earlier physical fullscreen terminal result retains its original
+source and package identities.

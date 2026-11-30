@@ -1,7 +1,7 @@
 {
   "schema": "daemonarchy/pi4-desktop-package-selection-development@1",
   "date": "2026-11-30",
-  "status": "native-exact-desktop-roots-and-solver-controls-pass-new-image-pending",
+  "status": "native-R14-image-and-full-installed-desktop-QA-pass-physical-pending",
   "source_files_SHA256": {
     "overlay/usr/local/libexec/daemonarchy-installer/gpu-config": "65abffbdee02b8c880bbe3380c7180db095e2d9390afe7b511e9997d0f79cfbc",
     "overlay/usr/local/libexec/daemonarchy-installer/install": "1f0acc27abd5d7b8b969012bd6b4043f9cb6bb479808c631043690f3e281da7b",
@@ -37,10 +37,66 @@
     "original_live_desktop": 0
   },
   "scope_limits": {
-    "rebuilt_image": false,
-    "full_installed_image_QA": false,
+    "rebuilt_image": true,
+    "full_installed_image_QA": true,
     "physical_default_desktop": false,
     "physical_USB_written": false,
+    "canonical_lifecycle": false,
+    "release_qualified": false
+  },
+  "R14_image": {
+    "implementation_input_commit": "3a28cc08e601851bb59c5ea1e735e0180397bd7a",
+    "bytes": 2969584128,
+    "SHA256": "fa0e696c7b498b2edfcd9755c9b288265249565e2b3a4674ee783c036d35f3f8",
+    "gzip_bytes": 1270535308,
+    "gzip_SHA256": "8c958bab2f1047e857d101bd4b3865718ffca5953ec982e6d08822847907e1b1",
+    "all25_native_assembly_phases_exit": 0,
+    "native_public_runtime_audit_exit": 0,
+    "kernel_mounted_payload_and_firmware_checks_pass": true,
+    "native_worker_QEMU_exit": 0,
+    "all_native_source_parents_unchanged": true,
+    "native_evidence_archive_SHA256": "ea6124de21c074909849668a89b3bcd1c8e1660e537aa947f2410c686abac1af",
+    "native_records_independently_verified": 63,
+    "all1079_regular_product_inputs_match": true,
+    "complete_image_gzip_and_ESP_independently_verified_on_second_physical_host": true
+  },
+  "R14_full_installed_QA": {
+    "architecture": "aarch64",
+    "host_platform": "macOS HVF",
+    "original_test_exit": 0,
+    "original_source_hashes_unchanged_before_and_after": true,
+    "all_original_assertions_and_per_VM7200s_deadline_retained": true,
+    "whole_budget_seconds": 10800,
+    "actual_elapsed_seconds": 1045.2214390829904,
+    "new_allocation": {
+      "CPUs": 4,
+      "RAM_GiB": 3,
+      "free_floor_GiB": 150,
+      "total_case_cap_GiB": 64,
+      "preflight_requires_more_than214GiB_free": true,
+      "prior_Puck375GiB_allocation_results_and_guards_unchanged": true
+    },
+    "installed_packages": {
+      "daemonarchy": "1.6.0,1",
+      "omarchy": "4.6.0.r1_1",
+      "daemonarchy-pkg": "0.1.0_3",
+      "zstd": "1.5.7_4",
+      "aquamarine": "0.15.1_4",
+      "hyprland": "0.56.2_3",
+      "drm-612-kmod": "6.12.110.1600032_9"
+    },
+    "all1166_installed_package_rows_retained": true,
+    "four_core_and_two_graphics_payload_SHA256_checks_pass": true,
+    "Aquamarine_and_Hyprland_native_package_file_checks_exit": 0,
+    "graphical_login_keyboard_pointer_native_browser_and_Qt_package_UI_pass": true,
+    "browser_and_package_UI_screenshots_visually_inspected": true,
+    "screenshot_count": 6,
+    "immutable_input_image_unchanged": true,
+    "QA_archive_SHA256": "d947d4e38a5ea671df3edbf39456cddf8ba7dc419ec1c1056fb7eb0c0519224a",
+    "QA_records_independently_reopened_and_verified": 24,
+    "physical_USB_written": false,
+    "physical_default_desktop": false,
+    "boot_order_persistence_after_reflash": false,
     "canonical_lifecycle": false,
     "release_qualified": false
   }
