@@ -2,7 +2,7 @@
   "schema": "daemonarchy/scoped-development-evidence@1",
   "date": "2026-11-30",
   "status": "R12-rebuilt-engineering-image-native-install-desktop-menu-integrity-trace-and-live-runtime-pass-await-physical-write",
-  "scope": "Fresh native FreeBSD ARM64 HVF assembly, explicit USB installation, generic UEFI installed-target boot, original graphical login/input/browser/OctoPkg smoke test, current installed-menu assertions, independent complete automatic-trace readback, and separate default interactive live boot. This is engineering-image qualification; no physical R12 boot/desktop or canonical release acceptance is implied.",
+  "scope": "Fresh native FreeBSD ARM64 HVF assembly, explicit USB installation, generic UEFI installed-target boot, original graphical login/input/browser/OctoPkg smoke test, current installed-menu assertions, independent complete automatic-trace readback, and separate default interactive live boot. This is engineering-image qualification; no physical R12 boot/desktop or canonical release acceptance is implied. A separate fresh installed-target Wayland case follows the effective Install/Packages menu into the new manager and performs an actual keyboard search.",
   "selected_product_commit": "037a36c1f54852bb5514f010837ee9ec436b54a0",
   "source_fix_PR": "https://github.com/jordanhubbard/daemonarchy/pull/351",
   "image": {
@@ -44,7 +44,7 @@
       "old_SHA256": "8715a3ca4cc910ff485530311e09010023e7d6419f1129c49bc5c5bcb58f7660",
       "new_SHA256": "20bec6aad106078da1917d49c7b4eb1482f7bbb86e464f2277959f30f7934b17",
       "selected_source_commit": "037a36c1f54852bb5514f010837ee9ec436b54a0",
-      "scope": "Preserve the desktop package vendor menu; merge/remove only the optional Cudalab row. Full installed-image menu integrity and actual launch require a new acceptance case."
+      "scope": "Preserve the desktop package vendor menu; merge/remove only the optional Cudalab row. Fresh R12 installed-image menu integrity and actual menu-to-new-manager launch/search pass in the scoped case below."
     },
     "same_four_original_core_binaries_not_recompiled": true,
     "core_SHA256": {
@@ -207,6 +207,10 @@
     "original_waiting_observer_failure": {
       "bytes": 759,
       "SHA256": "eb9272512a976a5da031aabfeb50ba216bfad2bd4638f58fa2cb1cf47b846a7c"
+    },
+    "effective_menu_launch": {
+      "bytes": 3179,
+      "SHA256": "019884ba696407d0eca8bc4e34fcfbc79a95125616fc917e5eed008de481bc06"
     }
   },
   "remaining": [
@@ -227,5 +231,51 @@
     "authority_review": "stale; no review attestation synthesized",
     "authority_expected_digest": "afafbbd6804f1cfbe613092efeeecb066e1846447e881d5939b48c699fc0d7e4",
     "authority_and_receipt_gates": "fail"
+  },
+  "fresh_effective_menu_launch": {
+    "status": "actual-R12-effective-Install-Packages-menu-launch-and-keyboard-search-pass",
+    "observed_UTC": "2026-11-30T03:53:45.306835+00:00",
+    "installed_parent_SHA256": "d09a6a0a259244a79650f137bccc3526d408e168502d4170846d4f022cc4bfb2",
+    "whole_case_seconds": 600,
+    "RAM_GiB": 3,
+    "vCPU": 2,
+    "normal_Install_Packages_pointer_input": true,
+    "user_menu_override_absent": true,
+    "mapped_visible_accepts_input": true,
+    "window_class": "org.daemonarchy.Pkg",
+    "command": "/usr/local/bin/python3.12 /usr/local/bin/daemonarchy-pkg gui",
+    "installed_count": 1166,
+    "keyboard_search": "zstd",
+    "observed_search_result": "zstd1.5.7_4, Installed,1 package",
+    "all_transaction_helpers_terminal_before_and_after": true,
+    "package_transactions_performed": false,
+    "privileged_prompts_approved": false,
+    "input_driver_exit": 0,
+    "QEMU_exit": 0,
+    "parents_unchanged": true,
+    "failed_control_requests_retained": {
+      "002": "legacy non-Lua compositor dispatch rejected with exit7; no menu launched",
+      "003": "observer incorrectly parsed JSONC as JSON before capture; request failed; no product changes"
+    },
+    "corrected_control": "Existing pinned Hyprland Lua dispatch hl.dsp.exec_cmd through uwsm-app opened only the real menu; pointer selected Install then normal Packages entry.",
+    "screenshots": {
+      "real-root-menu.png": {
+        "bytes": 189363,
+        "SHA256": "dba9f9761909653358196aa66ddfd33591cf25ce97ab6c4f14e1d932e8aa9da6"
+      },
+      "real-install-menu.png": {
+        "bytes": 201709,
+        "SHA256": "db4b1a2c7e2cd0587d501d87c4c8654a1eafe333aacd59d15a5dc5409db94499"
+      },
+      "new-manager-mapped.png": {
+        "bytes": 145455,
+        "SHA256": "f9f96870a9e071b1ad32714f65d90a3df5f9b08f283adea76a675a7eaa57b6a0"
+      },
+      "new-manager-zstd-search.png": {
+        "bytes": 70583,
+        "SHA256": "1e74d3ab7b9c1c8a2ccc585bb92cfbece643ef8f5e61e48558c7eb39b369068b"
+      }
+    },
+    "scope": "Fresh R12 installed-target generic ARM64 UEFI/HVF Wayland menu/launch/search only; not a physical Pi4 display result or fresh transaction/upgrade/rollback campaign."
   }
 }

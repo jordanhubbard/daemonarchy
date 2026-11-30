@@ -16,7 +16,12 @@ available and passed within their original 90-second execution bound. R12 is
 qualified for an engineering USB write; the physical media handoff, full write,
 readback and safe eject are pending. No R12 physical write, physical desktop,
 new-manager transaction campaign or release completion is
-claimed. All 17 original release goals retain their scope.
+claimed. A separate fresh installed-target Wayland case now follows the normal
+Install/Packages menu with pointer input into the new manager and uses the
+keyboard to find the installed zstd version. No user menu override, package
+transaction or privileged prompt is used; the parent image remains unchanged.
+Failed compositor-control and JSONC-observer attempts remain retained. All 17
+original release goals retain their scope.
 
 The [R11 GUI follow-on and installer-menu fix](../../verification/pi4-r11-gui-followon-and-menu-fix-development-20261130.json)
 records actual 4 KiB ENOSPC refusal and genuine GUI Retry, actual GUI removal,
