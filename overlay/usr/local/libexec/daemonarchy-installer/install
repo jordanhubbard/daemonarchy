@@ -210,9 +210,10 @@ fi
 # display-class PCI functions (never NVIDIA/AMD HDMI audio controllers).
 gpu_inventory=$(mktemp)
 pciconf -l >"$gpu_inventory"
-gpu_select "$gpu_inventory" "$ISO_SHARE/gpu-ids"
+gpu_select "$gpu_inventory" "$ISO_SHARE/gpu-ids" "$(kenv -q smbios.system.product 2>/dev/null || true)"
 rm -f "$gpu_inventory"
 gpu_resolve_packages "$ISO_SHARE/gpu-packages" "$REPO"
+gpu_resolve_desktop_packages "$REPO" "$ABI"
 gpu_prepare_live_compat
 cuda_options_prepare
 if $macbook_bcm4364; then
@@ -609,7 +610,7 @@ pkg_command=(env ASSUME_ALWAYS_YES=yes IGNORE_OSVERSION=yes pkg -r "$TARGET" -o 
 pkg_target() {
   "${pkg_command[@]}" "$@"
 }
-packages=(pkg bash sudo daemonarchy octopkg wifi-firmware-kmod "${gpu_exact_packages[@]}" "${gpu_userspace_packages[@]}")
+packages=(pkg bash sudo daemonarchy octopkg wifi-firmware-kmod "${gpu_exact_packages[@]}" "${gpu_userspace_packages[@]}" "${gpu_desktop_exact_packages[@]}")
 # www/chromium has no aarch64 package (no builder finishes it) and neither does
 # Firefox or any Chromium-family browser (docs/aarch64.md), so an aarch64 desktop's
 # default browser is Epiphany (WebKitGTK, already in the closure).
@@ -739,6 +740,7 @@ done
 phase install "Installing Daemonarchy packages"
 # Through the event pipe so each unpack is timed in the trace.
 traced pkg_install_all pkg_fetch_measured install -y "${packages[@]}"
+gpu_verify_desktop_packages pkg_target
 if $macbook_bcm4364; then
   pkg_target info -e if_brcmfmac-kmod || { echo 'The BCM4364 driver package is missing.' >&2; exit 1; }
   [[ -f $TARGET/boot/modules/if_brcmfmac.ko &&

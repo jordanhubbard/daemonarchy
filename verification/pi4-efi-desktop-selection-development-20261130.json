@@ -1,0 +1,72 @@
+{
+  "schema": "daemonarchy/pi4-efi-desktop-selection@1",
+  "date": "2026-11-30",
+  "base_commit": "037a36c1f54852bb5514f010837ee9ec436b54a0",
+  "scope": "Pi4 UEFI fixed-mode software display integration; source and bounded development checks, not image boot or full desktop qualification",
+  "selection": {
+    "architecture": "aarch64",
+    "firmware_product": "Raspberry Pi 4 Model B",
+    "only_when_no_PCI_graphics_driver_selected": true,
+    "driver": "efifb_drm",
+    "other_platforms_and_PCI_priority_preserved": true
+  },
+  "startup": {
+    "module_after_SSH_order_and_recovery_guards_retained": true,
+    "active_attached_EFI_driver_and_primary_character_node_required": true,
+    "only_single_EFI_driver_may_omit_render_node": true,
+    "software_rendering_environment": "LIBGL_ALWAYS_SOFTWARE=1",
+    "live_environment_allowlist_preserved": true
+  },
+  "helper_SHA256": {
+    "gpu-config": "2d728309aac5ca4d5c3c2dcf0baaf80e402b160c3172a1b475209192e2a990a5",
+    "graphics-service": "029a23ff004f914206e649da72df5f61fcbd7524bf924dfdf328e4acbd9b652c",
+    "live-gpu": "74bce5ca4b49b7c37762fd922ab593e28f6a3b3c12db757f365f8eb2706089ef",
+    "live-desktop": "2ec888cadba060645822be3310fcf8bc7c31cbcbdaf562b33cc9d30dd2bd3faa",
+    "configurator": "13c15afcc1f58f6716c189c2961f44c0c4b48be66c2dac97876fc029f0f8d04e",
+    "install": "67e010f841f6e990a8aef7ef415dc193bcba9c65c1960854b2659181ade05855"
+  },
+  "portable_checks": {
+    "tests/gpu-config.sh": 0,
+    "tests/graphics-startup.sh": 0,
+    "tests/live-desktop.sh": 0,
+    "new_shellcheck_diagnostics": 0,
+    "standalone_shellcheck_original_cross_file_rc_warnings_remain": true
+  },
+  "physical_checks": {
+    "API": 1600032,
+    "actual_firmware_and_PCI_selection": "efifb_drm",
+    "live_primary_only_readiness": true,
+    "installed_service_function_with_private_state_paths": true,
+    "existing_EFI_module_not_reloaded": true,
+    "modules_mounts_package_database_unchanged": true,
+    "SSH_service_order_not_retested_in_private_function_control": true,
+    "evidence_archive_SHA256": "36fbc293be6ec199e77f2fdc7602b7d0c3d15bd3d084e9de105bfec85ae6b84a",
+    "records_independently_verified": 15
+  },
+  "paired_physical_display": {
+    "Hyprland": "0.56.2_3",
+    "Aquamarine": "0.15.1_4",
+    "mode": [
+      1920,
+      1080
+    ],
+    "native_Wayland_terminal_blue_pixels": 2047365,
+    "total_pixels": 2073600,
+    "compositor_exit": 0,
+    "terminal_exit_after_deliberate_server_shutdown": 230,
+    "peak_temperature_C": 53.6,
+    "evidence_archive_SHA256": "b592a6ded970bd0b81a633de0c322ef1890e2dcb985ae81240370f7c2b5df5e3",
+    "records_independently_verified": 58,
+    "temporary_minimal_config": true
+  },
+  "pending": [
+    "native new-image assembly and original runtime audit",
+    "fresh exact-image full install, boot and default desktop QA",
+    "physical image boot and input",
+    "native SD, full RAM/thermal and reset/power acceptance",
+    "complete all 17 original release goals"
+  ],
+  "physical_USB_written": false,
+  "canonical_admitted": false,
+  "release_qualified": false
+}

@@ -332,3 +332,22 @@ grep -qx 'include /etc/syslog.d' "$world/etc/syslog.conf"
 [[ $(grep -c '^tinker panic 0' "$world/etc/ntp.conf") == 1 ]]
 grep -qx 'server 0.freebsd.pool.ntp.org iburst' "$world/etc/ntp.conf"
 echo 'PASS: live service, GPU payload, session fallback, no unionfs, image wiring and a quiet console'
+
+# Pass the fixed EFI software choice through the actual unprivileged launcher;
+# arbitrary environment names and values remain excluded.
+command mkdir -p "$work/desktop/bin"
+cat >"$work/desktop/bin/dbus-run-session" <<'LAUNCH'
+#!/bin/sh
+printf '%s\n' "${LIBGL_ALWAYS_SOFTWARE-unset}" "${LD_PRELOAD-unset}"
+LAUNCH
+chmod +x "$work/desktop/bin/dbus-run-session"
+printf 'Hyprland\n' >"$work/desktop/compositor"
+for choice in 1 0 arbitrary; do
+  printf 'LIBGL_ALWAYS_SOFTWARE=%s\nLD_PRELOAD=/tmp/evil.so\n' "$choice" >"$work/desktop/desktop.env"
+  env -u LIBGL_ALWAYS_SOFTWARE -u LD_PRELOAD PATH="$work/desktop/bin:$PATH" LIVE_STATE="$work/desktop" sh -c "id() { echo 1000; }; . '$work/desktop/script'" >"$work/desktop/actual-env"
+  expected=unset
+  [[ $choice != 1 ]] || expected=1
+  printf '%s\nunset\n' "$expected" >"$work/desktop/expected-env"
+  cmp "$work/desktop/expected-env" "$work/desktop/actual-env"
+done
+echo 'PASS: actual live compositor launcher exports only the fixed EFI software-rendering choice'
