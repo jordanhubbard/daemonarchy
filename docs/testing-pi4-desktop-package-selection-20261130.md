@@ -41,8 +41,8 @@ The fresh native ARM VM campaign completes installation, boot, graphical login,
 keyboard and pointer input, native browser rendering and the Qt package UI in
 1,045.221 seconds. Every original test assertion and timeout is retained; source
 hashes match before and after. An additional post-check verifies all seven
-selected versions, all 1,166 installed package rows, four original core binary
-hashes and both repaired graphics payload hashes. Aquamarine and Hyprland package
+selected versions, records all 1,166 installed package rows and checks four
+original core binary hashes and both repaired graphics payload hashes. Aquamarine and Hyprland package
 file checks pass. All 24 QA evidence records are independently reopened and
 hashed; six screenshots are retained and the browser/package UI captures were
 visually inspected.
