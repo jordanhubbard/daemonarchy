@@ -102,6 +102,44 @@ gpu_select() {
   kld_list="${gpu_modules[*]}"
 }
 
+# Repository priority does not force a transitive dependency upgrade. Select
+# the image's paired compositor/library explicitly before writing any disk.
+gpu_resolve_desktop_packages() {
+  local repo=$1 expected_abi=$2 name payload metadata actual version abi extra count
+  gpu_desktop_exact_packages=() gpu_desktop_versions=()
+  for name in aquamarine hyprland; do
+    count=0
+    for payload in "$repo/All/$name-"*.pkg; do
+      [[ -e $payload ]] || continue
+      [[ -f $payload && ! -L $payload ]] || { echo "Unsafe desktop payload: $payload" >&2; return 1; }
+      metadata=$(pkg query -F "$payload" '%n %v %q') || return 1
+      [[ $metadata != *$'\n'* ]] || { echo 'Multiline desktop package metadata' >&2; return 1; }
+      read -r actual version abi extra <<<"$metadata"
+      [[ $actual == "$name" ]] || continue
+      [[ -z $extra && $version =~ ^[a-zA-Z0-9._,+-]+$ && $abi == "$expected_abi" &&
+         ${payload##*/} == "$name-$version.pkg" ]] || {
+        echo "Invalid desktop package identity: $payload" >&2; return 1;
+      }
+      count=$((count + 1))
+      gpu_desktop_exact_packages+=("$name-$version")
+      gpu_desktop_versions+=("$version")
+    done
+    [[ $count == 1 ]] || { echo "Missing or duplicate desktop package: $name" >&2; return 1; }
+  done
+}
+
+gpu_verify_desktop_packages() {
+  local name actual index=0
+  for name in aquamarine hyprland; do
+    actual=$("$@" query '%v' "$name") || return 1
+    [[ $actual == "${gpu_desktop_versions[$index]}" ]] || {
+      echo "Installed desktop package differs from the image: $name" >&2; return 1;
+    }
+    index=$((index + 1))
+  done
+  "$@" check -s aquamarine hyprland
+}
+
 # Resolve exact image package versions before the installer writes any disk.
 gpu_resolve_packages() {
   local manifest=$1 repo=$2 name version required kms

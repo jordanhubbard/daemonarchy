@@ -1,0 +1,47 @@
+{
+  "schema": "daemonarchy/pi4-desktop-package-selection-development@1",
+  "date": "2026-11-30",
+  "status": "native-exact-desktop-roots-and-solver-controls-pass-new-image-pending",
+  "source_files_SHA256": {
+    "overlay/usr/local/libexec/daemonarchy-installer/gpu-config": "65abffbdee02b8c880bbe3380c7180db095e2d9390afe7b511e9997d0f79cfbc",
+    "overlay/usr/local/libexec/daemonarchy-installer/install": "1f0acc27abd5d7b8b969012bd6b4043f9cb6bb479808c631043690f3e281da7b",
+    "tests/gpu-desktop-packages.sh": "74b68c2e5d25ab5ba3c518f98420a45b69a06585527d20efefde6c7e2139d523"
+  },
+  "native_source_archive_SHA256": "9d93df254a418378d7c2facf4b93d95144ab0cba6cede736353a0c9312bd458b",
+  "inspected_R13_image_SHA256": "1ec3e1f05c810fd26f0db2a5bff6ad2b028be3a38bee5d451bc5622ef0e2d418",
+  "native": {
+    "OS": "FreeBSD 16.0-CURRENT",
+    "API": 1600032,
+    "architecture": "aarch64",
+    "source_disk_read_only": true,
+    "prepared_and_actual_image_catalogues_identical": true,
+    "original_daemonarchy_solver_selected": {
+      "aquamarine": "0.15.1_2",
+      "hyprland": "0.56.2_3"
+    },
+    "fixed_explicit_roots_solver_selected": {
+      "aquamarine": "0.15.1_4",
+      "hyprland": "0.56.2_3"
+    },
+    "original_signed_feeds_and_mirrors_verified": true,
+    "actual_archive_identity_admission": true,
+    "wrong_installed_version_refused": true,
+    "provider_database_unchanged": true,
+    "command_exit": 0,
+    "earlier_failed_harness_cases_retained": true
+  },
+  "controller": {
+    "desktop_package_policy": 0,
+    "original_gpu_config": 0,
+    "original_graphics_startup": 0,
+    "original_live_desktop": 0
+  },
+  "scope_limits": {
+    "rebuilt_image": false,
+    "full_installed_image_QA": false,
+    "physical_default_desktop": false,
+    "physical_USB_written": false,
+    "canonical_lifecycle": false,
+    "release_qualified": false
+  }
+}
