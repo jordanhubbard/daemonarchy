@@ -1,5 +1,16 @@
 # Active work
 
+The [Pi4 EFI desktop integration](../../verification/pi4-efi-desktop-selection-development-20261130.json)
+selects the primary-only EFI driver for the exact ARM Pi4 UEFI identity while
+preserving PCI GPU priority, recovery/SSH ordering and other drivers' render-node
+checks. Original GPU, startup and live-desktop tests pass with additional
+platform/readiness/environment controls. The physical board independently passes
+selection and private readiness checks without changing installed files, modules,
+mounts or its package database. Paired private compositor/library candidates
+render a fullscreen native Wayland terminal at 1920×1080, confirmed from the real
+framebuffer. This uses a temporary minimal configuration and software rendering;
+new-image boot, default desktop, input and all 17 release goals remain open.
+
 The [rebuilt R12 engineering image](../../verification/pi4-r12-native-image-development-20261130.json)
 incorporates the installer-menu preservation fix. Fresh native ARM USB
 installation, installed-target boot, current menu assertions and the original

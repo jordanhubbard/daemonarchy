@@ -150,3 +150,28 @@ done
 grep -q 'Missing DRM card/render character devices' "$work/log"
 grep -q 'No attached active drmn device' "$work/log"
 echo 'PASS: SSH/recovery ordering and DRM attachment/device prerequisites, including failed attach with surviving nodes'
+
+# EFI exposes KMS on its primary node and deliberately has no render node.
+reset_case
+daemonarchy_graphics_modules=efifb_drm
+attached_devices='    efifb_drm0'
+rm "$work/dri/renderD128"
+daemonarchy_graphics_start
+[[ -f $work/ready ]]
+grep -qx efifb_drm "$work/loaded"
+for failure in card regular absent disabled mixed; do
+  reset_case
+  daemonarchy_graphics_modules=efifb_drm
+  attached_devices='    efifb_drm0'
+  rm "$work/dri/renderD128"
+  case $failure in
+    card) rm "$work/dri/card0" ;;
+    regular) rm "$work/dri/card0"; touch "$work/dri/card0" ;;
+    absent) attached_devices='    vtnet0' ;;
+    disabled) attached_devices='    efifb_drm0 (disabled)' ;;
+    mixed) daemonarchy_graphics_modules='efifb_drm amdgpu'; attached_devices=$'    efifb_drm0\n    drmn0' ;;
+  esac
+  if daemonarchy_graphics_start; then echo "Unready EFI graphics accepted: $failure" >&2; exit 1; fi
+  [[ ! -e $work/ready ]]
+done
+echo 'PASS: EFI primary-only readiness and failed attachment/device guards'

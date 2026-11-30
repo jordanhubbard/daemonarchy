@@ -15,6 +15,7 @@ export XDG_RUNTIME_DIR LIBSEAT_BACKEND XDG_SESSION_TYPE XDG_CURRENT_DESKTOP DAEM
 if [ -r "$state/desktop.env" ]; then
     while IFS='=' read -r key value; do
         case "$key" in
+            LIBGL_ALWAYS_SOFTWARE) [ "$value" != 1 ] || export LIBGL_ALWAYS_SOFTWARE=1 ;;
             GBM_BACKEND|__GLX_VENDOR_LIBRARY_NAME) export "$key=$value" ;;
         esac
     done <"$state/desktop.env"
