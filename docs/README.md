@@ -140,3 +140,5 @@ another published version are historical records. 1.6 entries describe planned w
 - [Release branches and forward ports](release-branches.md)
 
 - [Pi 4 and Pi 5 onboard Ethernet and SD acceptance](testing-pi-net-sd.md)
+
+- [Matched CURRENT native source products and AMD64/ARM64 system probes, November 30](verification/native-current-source-systems-20261130.json)
