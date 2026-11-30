@@ -101,5 +101,18 @@
     "cold_warm_reboot": false,
     "automatic_userspace_trace_capture": false,
     "release": false
+  },
+  "following_host_automount_guard": {
+    "deployment_UTC": "2026-11-29T23:49:18.582307+00:00",
+    "scope": "Temporary UDisks ignore rule matching only the intended stick serial; stored in the host runtime rules directory until host reboot",
+    "syntax_check_exit": 0,
+    "install_exit": 0,
+    "rules_reloaded": true,
+    "reinsertion_behavior_qualified": false,
+    "physical_media_write": false,
+    "retained_private_evidence": {
+      "bytes": 523,
+      "SHA256": "0da85cf15ddab63cb7a832b69524f508c4d9d6ea3a0198968298d0789322b2e1"
+    }
   }
 }

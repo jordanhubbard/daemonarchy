@@ -1,5 +1,29 @@
 # Active work
 
+The current R11 engineering image passes [fresh native ARM USB installation,
+boot, original desktop, target ESP and complete automatic-trace checks](../../verification/pi4-r11-native-image-development-20261130.json).
+All 16 installed Pi firmware files, four core hashes and 1,166 package rows
+match; `zstd 1.5.7_4` is the sole package-version change from R10. All 1,190
+trace events and 16 phase boundaries are present, terminal status is zero,
+and writes stay inside the reserved slots. The [independent interactive live
+control](../../verification/pi4-r11-live-runtime-development-20261130.json)
+also reaches the normal welcome/options/root-shell path, verifies the actual
+`/var` tmpfs database and seed both match the new zstd database and checks all
+29 live payloads before clean shutdown. Original auxiliary observer failures
+remain recorded. R11 has not been written to physical media.
+
+The [exact R11 new-manager control](../../verification/pi4-r11-new-manager-development-20261130.json)
+passes 12 native GTK fixture cases, a real GUI version upgrade, and a terminal
+corrupted-download checksum refusal followed by actual GUI Retry. Repair waits
+for every original helper/download-pool process to exit. Package file/archive
+checks pass and the original inventory, configuration, public key and DNS are
+restored before clean shutdown under the original deadline. GUI removal,
+ENOSPC refusal/Retry and wrong-key/fresh-signed-catalogue recovery remain open
+on this image. Physical full RAM, thermal, native SD, DRM-backed desktop,
+reset/power and update/rollback acceptance remain open. All 17 original release
+goals retain their scope. R10/R7 records below preserve earlier artifact-specific
+results.
+
 The [R11 native payload record](../../verification/pi4-r11-native-payload-development-20261129.json)
 passes native image production, the original runtime audit and kernel-mounted
 payload readback. It incorporates `zstd 1.5.7_4` into the live root, a new
@@ -7,7 +31,7 @@ boot-time `/var` seed and the local repository; the four original core binaries
 remain unchanged. Independent full-image SHA256, GPT, ESP and trace-map checks
 pass. The first R11 driver failure remains failed; its stale database expectation
 is corrected in a separately retained second case. Fresh exact-image ARM USB
-installation, boot and original desktop QA are running separately. No physical
+installation, boot and original desktop QA now pass in the record above. No physical
 R11 write, new-manager GUI transaction or release acceptance is implied.
 
 The [physical R10 trace investigation](../../verification/pi4-r10-physical-trace-recovery-development-20261129.json)

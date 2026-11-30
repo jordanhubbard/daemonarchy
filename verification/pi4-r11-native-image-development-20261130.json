@@ -1,0 +1,119 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-30",
+  "status": "exact-R11-native-install-boot-original-desktop-installed-ESP-and-complete-trace-pass",
+  "scope": "Fresh native ARM64 HVF USB installation of the exact R11 engineering image; original OctoPkg graphical assertions retained. New-manager transactions have separate evidence.",
+  "physical_R11_written": false,
+  "canonical_receipt": false,
+  "release_complete": false,
+  "image": {
+    "bytes": 2915058176,
+    "SHA256": "6a4b2d92ff32d190e595452231ef5e874c881931e17f08e0efeecc6e2e18b7fb",
+    "gzip_SHA256": "12da937810a9a3983c82e8746470521a5d8e012fbb6e80681ea4a9d0b1248c31",
+    "native_production_record": "verification/pi4-r11-native-payload-development-20261129.json"
+  },
+  "native_QA": {
+    "started_UTC": "2026-11-29T23:38:53.414452+00:00",
+    "finished_UTC": "2026-11-30T00:02:58.417375+00:00",
+    "original_controller_seconds": 10800,
+    "original_per_VM_seconds": 7200,
+    "original_test_exit": 0,
+    "immutable_factory_image_unchanged": true,
+    "profile": {
+      "architecture": "aarch64",
+      "RAM_GiB": 3,
+      "vCPU": 4,
+      "transport": "USB",
+      "execution": "native ARM64 HVF",
+      "source_and_ports_checkouts": false,
+      "encryption": false
+    },
+    "original_QA_source_bindings": {
+      "test-qemu.sh": "cae9f5cc3e47e289d13d906553e6a221f042f9f0a47c2ca67def555931c379db",
+      "tests/installed-desktop.sh": "8b85e47a512857c9267ffae0d73d0f1002d16116431a37c72214a42816639680",
+      "tests/installed-checkouts.sh": "a53427ff9be55a43e24f48c66d7c1d8521cb53539c97471cd4e89655d3552b35",
+      "tests/qemu-desktop.py": "6fde9673c1b96ae4f6e2563eb253b5dcaa0f588af7cf1dd38b4b93e32ea14af7"
+    }
+  },
+  "installed_target": {
+    "read_only_native_probe_exit": 0,
+    "all16_firmware_files_verified": true,
+    "EFI_loader_SHA256": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+    "core_SHA256": {
+      "boot/kernel/kernel": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+      "boot/loader.efi": "b154f4b1aa959ba4f953de9ecbdfa18c108cae9bb5590727e4cdc8b600ada871",
+      "bin/sh": "689c6a8f8f35543d93b2d47e44d281e5421e9d913a6c1bbde304730b4812ff92",
+      "lib/libc.so.7": "627721db7a32d650d25a527fa9853098f788ee29ef0a6859b3183c40deb28f74"
+    },
+    "package_versions": {
+      "daemonarchy": "1.6.0,1",
+      "omarchy": "4.6.0.r1_1",
+      "daemonarchy-pkg": "0.1.0_3",
+      "zstd": "1.5.7_4"
+    },
+    "unique_packages": 1166,
+    "sorted_inventory_SHA256": "8b749095db57baac60bc200ff6453953af54b1cc44d610d58e0516862cb54c7e",
+    "only_zstd_installed_row_differs_from_R10": true,
+    "all29_zstd_payloads_match": true,
+    "probe_source_case_note": "The read-only command exited zero before a later greeter-capture failure in that GUI case. That whole GUI case remains failed."
+  },
+  "automatic_trace": {
+    "normal_banks": {
+      "pre_exit": "recorded",
+      "init": "recorded",
+      "installer": "recorded"
+    },
+    "installer_events": {
+      "count": 1190,
+      "kinds": {
+        "started": 1,
+        "phase": 16,
+        "target": 1,
+        "target-partition": 1,
+        "artifact": 3,
+        "package": 1166,
+        "inventory": 1,
+        "result": 1
+      },
+      "last_kind": "result",
+      "terminal_status": 0,
+      "single_attempt_contiguous_sequence": true,
+      "result_rows": 1,
+      "interrupted_rows": 0
+    },
+    "FAT_allocation_map_and_install_identity_unchanged": true,
+    "all_own_QCOW_overrides_within_trace": true,
+    "changed_bytes": 483460,
+    "outside_reserved_slot_bytes": 0,
+    "manual_capture_invoked": false
+  },
+  "original_phase_boundaries_unchanged": true,
+  "complete_untruncated_logs": true,
+  "auxiliary_scope_failure": {
+    "original_installed_observer_r1_exit": 1,
+    "reason": "Incorrectly required a live-only var seed on the installed target",
+    "original_failure_preserved": true,
+    "corrected_probe": "Installed target checks all16 ESP files, four core hashes,1166 unique package rows and29 zstd payloads. Live seed assertions belong to the independent live-boot control."
+  },
+  "virtual_reset_qualified": false,
+  "physical_Pi_boot_qualified": false,
+  "native_SD_qualified": false,
+  "retained_private_evidence": {
+    "native-QA-result.json": {
+      "bytes": 3213,
+      "SHA256": "43f96240e930767cf888299b25931448cd8ddc5694742feb5a419063deeeec58"
+    },
+    "independent-trace.json": {
+      "bytes": 3295,
+      "SHA256": "048df973dac46acb03092f9987fc19d68b0351c4322f72862e7a19aa1277e5af"
+    },
+    "corrected-target-probe.json": {
+      "bytes": 4215,
+      "SHA256": "5a2725fa2282d48571cd97b8c64256d7f2c4a542126f59fe47f439625d6e41d2"
+    },
+    "full-install-assessment.json": {
+      "bytes": 1129,
+      "SHA256": "64d80175078c938bc98d7bd88c2ec0d5366dd31714f32783b2352561c2a10ae8"
+    }
+  }
+}

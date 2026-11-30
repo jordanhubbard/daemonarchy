@@ -1,0 +1,90 @@
+{
+  "schema": "daemonarchy/scoped-development-evidence@1",
+  "date": "2026-11-30",
+  "status": "exact-R11-GTK-real-upgrade-and-corruption-refusal-Retry-pass-remaining-scenarios-open",
+  "scope": "Actual installed daemonarchy-pkg0.1.0_3 in a native Wayland desktop on a disposable child of the exact successful R11 QA target.12 GTK fixture cases and the named actual transactions retain distinct scopes. Original OctoPkg image checks remain separate.",
+  "physical_R11_written": false,
+  "canonical_receipt": false,
+  "release_complete": false,
+  "factory_image_SHA256": "6a4b2d92ff32d190e595452231ef5e874c881931e17f08e0efeecc6e2e18b7fb",
+  "original_case_absolute_deadline_UTC": "2026-11-30T00:28:21.038024+00:00",
+  "continuation_finished_UTC": "2026-11-30T00:27:29.009850+00:00",
+  "deadline_not_reset": true,
+  "original_case_seconds": 1200,
+  "profile": {
+    "RAM_GiB": 3,
+    "vCPU": 2,
+    "execution": "native ARM64 HVF",
+    "child_growth_limit_MiB": 768
+  },
+  "fixture_GTK_cases": {
+    "passed": 12,
+    "catalogue": "fixture",
+    "actual_transactions_separate": true
+  },
+  "actual_upgrade": {
+    "fixture_setup": "CLI places the known1.5.1,1 meta package; only the GUI upgrade qualifies",
+    "from": "1.5.1,1",
+    "to": "1.6.0,1",
+    "known_Qt_sudo_window_PID_command_and_plan_identity_verified_before_input": true,
+    "explicit_unsigned_test_repository_consent": true,
+    "actual_HTTP_archive_request_recorded": true,
+    "archive_SHA256": "f1cccf9dc8119d3f5d85629182e72852a70223f54c7ee9762a0ecc117bdc02da",
+    "package_file_checks_pass": true,
+    "restored1166_inventory_SHA256": "8b749095db57baac60bc200ff6453953af54b1cc44d610d58e0516862cb54c7e"
+  },
+  "actual_corruption_control": {
+    "package": "py312-iniconfig2.3.1",
+    "good_SHA256": "f2db936edce51c0abd97a2505779a852cbd72d33b9e2477074b2e7371b1616b0",
+    "corrupt_SHA256": "87b8a602caa1d63084efdb5f6181f34248ab1d04c1269505d43c19da8aaf7063",
+    "corrupt_bytes_retained_until_all_original_helper_and_fetch_pool_PIDs_terminal": true,
+    "GUI_terminal_refusal": "pkg install exited3; failed checksum",
+    "package_absent_and_original_inventory_unchanged_before_repair": true,
+    "real_GUI_Retry_selected_after_atomic_good_body_restore": true,
+    "new_verified_Qt_sudo_install_operation": true,
+    "installed_package_and_cache_file_checks_pass": true,
+    "all_other1166_package_rows_unchanged": true
+  },
+  "restoration": {
+    "fixture_removed_by": "CLI cleanup; GUI removal remains unqualified",
+    "original1166_inventory_SHA256": "8b749095db57baac60bc200ff6453953af54b1cc44d610d58e0516862cb54c7e",
+    "configuration_restored": true,
+    "public_key_and_DNS_bytes_unchanged": true,
+    "owned_loopback_server_stopped": true,
+    "clean_guest_shutdown": true,
+    "GUI_driver_exit": 0,
+    "QEMU_exit": 0,
+    "parent_unchanged": true
+  },
+  "remaining_unqualified": [
+    "actual GUI removal",
+    "4KiB ENOSPC refusal and actual GUI Retry",
+    "wrong public key rejection and fresh signed catalogue recovery"
+  ],
+  "original_failures_preserved": [
+    "Initial R11 GUI case: greeter PNG capture failed before transactions; later continuation adds actual compositor socket/output readiness and retains diagnostics.",
+    "Setup request008 used a retired focus dispatcher and failed before password input.",
+    "Setup request021 queried the new catalogue before the busy UI accepted refresh; no install started.",
+    "Request027 exceeded its30s controller observation cutoff; its original pending native response later completed and was collected without resubmission.",
+    "Request040 correctly refused an additional app click because the owned Qt-sudo prompt was already active."
+  ],
+  "retained_private_evidence": {
+    "GTK": {
+      "bytes": 2490,
+      "SHA256": "219ede00580b8929a08203b11f2e1a5bc06d53c2e2d51fe63c1f519e74115fcc"
+    },
+    "upgrade": {
+      "bytes": 986,
+      "SHA256": "74ac442a072bc16108e00277f727f93123773ef4c093dcf3d63cd5b02f692971"
+    },
+    "refusal": {
+      "bytes": 1520,
+      "SHA256": "9c5307c21679fca89bbd7435071ee8a5ae2f073d7882a46be077517188ba6cea"
+    },
+    "Retry_and_restore": {
+      "bytes": 990,
+      "SHA256": "46fca6ea4f7b9b09f4a26c0e522d699485b4389c72da7188bd80e454e2e36d39"
+    }
+  },
+  "full_GUI001_qualified": false
+}
