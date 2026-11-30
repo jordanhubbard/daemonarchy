@@ -1,5 +1,18 @@
 # Active work
 
+The [R11 GUI follow-on and installer-menu fix](../../verification/pi4-r11-gui-followon-and-menu-fix-development-20261130.json)
+records actual 4 KiB ENOSPC refusal and genuine GUI Retry, actual GUI removal,
+and wrong-key refusal followed by a freshly downloaded signed catalogue.
+Original inventory, repository configuration, cache setting, key and DNS are
+restored; the native VM shuts down cleanly and its parent remains unchanged.
+A separate package-integrity assertion fails: installation replaces the current
+package's menu with the older ISO menu, reverting Packages to OctoPkg. That
+failure remains recorded. The source fix preserves the packaged menu and changes
+only the optional Cudalab entry; isolated regression checks pass on the physical
+Pi4. Its first native test's BSD `wc` formatting failure is retained. A rebuilt
+image still needs exact installation, menu and package-file acceptance. These
+results do not qualify the physical desktop or close any of the 17 release goals.
+
 The current R11 engineering image passes [fresh native ARM USB installation,
 boot, original desktop, target ESP and complete automatic-trace checks](../../verification/pi4-r11-native-image-development-20261130.json).
 All 16 installed Pi firmware files, four core hashes and 1,166 package rows
@@ -17,9 +30,10 @@ passes 12 native GTK fixture cases, a real GUI version upgrade, and a terminal
 corrupted-download checksum refusal followed by actual GUI Retry. Repair waits
 for every original helper/download-pool process to exit. Package file/archive
 checks pass and the original inventory, configuration, public key and DNS are
-restored before clean shutdown under the original deadline. GUI removal,
-ENOSPC refusal/Retry and wrong-key/fresh-signed-catalogue recovery remain open
-on this image. Physical full RAM, thermal, native SD, DRM-backed desktop,
+restored before clean shutdown under the original deadline. The independent
+follow-on above covers GUI removal, ENOSPC refusal/Retry and wrong-key/fresh
+signed-catalogue recovery; its installed-menu integrity failure remains open
+for a rebuilt image. Physical full RAM, thermal, native SD, DRM-backed desktop,
 reset/power and update/rollback acceptance remain open. All 17 original release
 goals retain their scope. R10/R7 records below preserve earlier artifact-specific
 results.

@@ -5,10 +5,17 @@ catalogue, plan, shared engine, text commands), the transaction helper (`daemona
 window's progress model, the GTK 4 window with its theme and desktop entry, and an offer to remove unused
 dependencies are in `apps/daemonarchy-pkg/`, with tests in `tests/gui-package-manager.py`. The package
 `ports-mgmt/daemonarchy-pkg` is in daemonarchy-ports and `origins.sh` lists it for the application feed (no feed with it is published).
-The menu entries still open OctoPkg (the change to open `daemonarchy-pkg` is an open pull request in
-daemonarchy-desktop, not merged), and there is no evidence yet from a real desktop install, update and remove. It is the plan for the
-GUI-001 queue item ([acceptance](roadmap/active-work.md#gui-001-deliver-a-colorful-fast-graphical-package-manager)).
-Until it ships, the graphical package manager is OctoPkg.
+The selected desktop package now routes Packages to `daemonarchy-pkg gui` and
+keeps explicit OctoPkg fallback entries. Exact R11 native installed-desktop
+controls exercise real upgrade, install, removal, corruption and disk-full
+refusal/Retry, and wrong-key rejection with fresh signed-catalogue recovery;
+see the [scoped follow-on record](../verification/pi4-r11-gui-followon-and-menu-fix-development-20261130.json).
+They also expose an installer integration fault: the optional CUDA setup
+replaces that menu with an older ISO template, even without CUDA. The source
+fix preserves the packaged menu and changes only the Cudalab entry. Isolated
+helper regression checks pass on the physical Pi4; rebuilt-image menu/file
+integrity, physical desktop and full GUI-001 acceptance remain open. The
+original R11 checksum failure remains failed.
 
 ## What the queue item asks for
 
