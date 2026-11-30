@@ -120,3 +120,28 @@ if gpu_select "$work/pci" "$work/missing-ids"; then echo 'Accepted missing table
   gpu_prepare_live_compat
 )
 echo 'PASS: GPU selection, live Linux ABI prerequisites, mixed GPU environment, and payload admission'
+
+# Pi4 firmware identity is explicit and cannot override a selected PCI GPU.
+gpu_arch=aarch64
+: >"$work/pci"
+gpu_select "$work/pci" "$ids" 'Raspberry Pi 4 Model B'
+check "$kld_list" efifb_drm
+check "$gpu_vulkan" false
+check "${gpu_userspace_packages[*]}" mesa-dri
+mkdir -p "$work/pi4/boot" "$work/pi4/etc"
+gpu_write_config "$work/pi4"
+grep -qx 'daemonarchy_graphics_modules="efifb_drm"' "$work/pi4/etc/rc.conf"
+grep -qx 'export LIBGL_ALWAYS_SOFTWARE=1' "$work/pi4/usr/local/share/uwsm/env.d/90-daemonarchy-efifb"
+[[ ! -e $work/pi4/boot/loader.conf ]]
+for product in '' 'Raspberry Pi 5 Model B' 'Raspberry Pi 400' 'Generic ARM'; do
+  gpu_select "$work/pci" "$ids" "$product"
+  check "$kld_list" ''
+done
+gpu_arch=amd64
+gpu_select "$work/pci" "$ids" 'Raspberry Pi 4 Model B'
+check "$kld_list" ''
+gpu_arch=aarch64
+printf '%s\n' 'virtio_pci0@pci0:0:1:0: class=0x030000 vendor=0x1af4 device=0x1050' >"$work/pci"
+gpu_select "$work/pci" "$ids" 'Raspberry Pi 4 Model B'
+check "$kld_list" virtio_gpu_drm
+echo 'PASS: explicit ARM Pi4 EFI selection, other platforms excluded, PCI GPU priority preserved'

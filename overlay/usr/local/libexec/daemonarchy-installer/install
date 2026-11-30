@@ -210,7 +210,7 @@ fi
 # display-class PCI functions (never NVIDIA/AMD HDMI audio controllers).
 gpu_inventory=$(mktemp)
 pciconf -l >"$gpu_inventory"
-gpu_select "$gpu_inventory" "$ISO_SHARE/gpu-ids"
+gpu_select "$gpu_inventory" "$ISO_SHARE/gpu-ids" "$(kenv -q smbios.system.product 2>/dev/null || true)"
 rm -f "$gpu_inventory"
 gpu_resolve_packages "$ISO_SHARE/gpu-packages" "$REPO"
 gpu_prepare_live_compat

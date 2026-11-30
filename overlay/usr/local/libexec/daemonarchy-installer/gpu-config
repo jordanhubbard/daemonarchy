@@ -3,7 +3,7 @@
 # gpu_arch is the image architecture (amd64 or aarch64). NVIDIA is amd64-only.
 # The DRM port builds on aarch64 too, but only the core and the VirtIO GPU driver
 # (a KMS device for QEMU and UTM guests): an aarch64 image selects drm-612-kmod for
-# a VirtIO GPU (1af4:1050) and no driver for any other GPU.
+# a VirtIO GPU (1af4:1050) and the fixed EFI display on Raspberry Pi 4 firmware.
 gpu_arch=${gpu_arch:-amd64}
 
 gpu_kms_packages() {
@@ -74,6 +74,14 @@ gpu_select() {
       }
       if(v!="" && d!="") print v,d,(sv=="" ? "-" : sv),(sd=="" ? "-" : sd)
     }' "$inventory")
+  # SMBIOS is supplied by Pi4 UEFI. Callers pass the observed product name;
+  # fixture inventories and other ARM machines never inherit host identity.
+  if [[ $gpu_arch == aarch64 && ${3:-} == 'Raspberry Pi 4 Model B' && ${#gpu_modules[@]} == 0 ]]; then
+    gpu_modules=(efifb_drm)
+    gpu_other=true
+    gpu_userspace_packages=(mesa-dri)
+    printf 'Pi4 EFI display: fixed firmware mode with software rendering.\n' >&2
+  fi
   if $gpu_nvidia; then
     # linux.ko must be loaded before nvidia.ko so the Linuxulator can open the GPU.
     gpu_packages=(nvidia-driver nvidia-kmod nvidia-drm-612-kmod linux-nvidia-libs)
@@ -158,6 +166,10 @@ if [ "$(kenv -q boot_safe 2>/dev/null)" = YES ] ||
     sddm_enable=NO
 fi
 EOF_SDDM
+  if [[ ${gpu_modules[*]} == efifb_drm ]]; then
+    mkdir -p "$target/usr/local/share/uwsm/env.d"
+    printf 'export LIBGL_ALWAYS_SOFTWARE=1\n' >"$target/usr/local/share/uwsm/env.d/90-daemonarchy-efifb"
+  fi
   if $gpu_intel_guc; then
     printf '\ncompat.linuxkpi.i915_enable_guc="3"\n' >>"$target/boot/loader.conf"
   fi

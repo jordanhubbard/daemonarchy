@@ -24,8 +24,7 @@ LIVE_GPU_ROOT=${LIVE_GPU_ROOT:-}
 export PKG_DBDIR
 DRI_DIR=${DRI_DIR:-/dev/dri}
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-# The same architecture selection as install: an aarch64 image packages no
-# KMS driver, so its live desktop falls back to the text installer.
+# Use the same architecture and GPU selection as the installed system.
 case "$(cat "$ISO_SHARE/ABI" 2>/dev/null)" in
   FreeBSD:16:amd64) gpu_arch=amd64 ;;
   FreeBSD:16:aarch64) gpu_arch=aarch64 ;;
@@ -69,6 +68,7 @@ live_gpu_attached() {
       linux|linux64) ;;
       amdgpu|radeonkms|i915kms) drivers+=(drmn) ;;
       nvidia-drm) drivers+=(nvidia) ;;
+      efifb_drm) drivers+=(efifb_drm) ;;
       virtio_gpu_drm) drivers+=(virtio_gpu_drm) ;;
     esac
   done
@@ -80,7 +80,7 @@ live_gpu_attached() {
   done
   for node in "$DRI_DIR"/card[0-9]*; do [[ ! -c $node ]] || card=YES; done
   for node in "$DRI_DIR"/renderD[0-9]*; do [[ ! -c $node ]] || render=YES; done
-  [[ $card == YES && $render == YES ]] || { echo 'Missing DRM card/render devices.' >&2; return 1; }
+  [[ $card == YES && ( $render == YES || ${gpu_modules[*]} == efifb_drm ) ]] || { echo 'Missing DRM card/render devices.' >&2; return 1; }
 }
 
 # Mount additive tmpfs layers for a userspace package's new files, then add it
@@ -114,7 +114,7 @@ main() {
   [[ -d $LIVE_MODULES ]] || fail "the live module directory $LIVE_MODULES is missing"
   inventory=$(mktemp)
   pciconf -l >"$inventory"
-  gpu_select "$inventory" "$ISO_SHARE/gpu-ids"
+  gpu_select "$inventory" "$ISO_SHARE/gpu-ids" "$(kenv -q smbios.system.product 2>/dev/null || true)"
   rm -f "$inventory"
   ((${#gpu_modules[@]})) || fail 'no supported desktop GPU was detected'
   gpu_resolve_packages "$ISO_SHARE/gpu-packages" "$REPO"
@@ -148,6 +148,9 @@ main() {
   esac
 
   : >"$LIVE_STATE/desktop.env"
+  if [[ ${gpu_modules[*]} == efifb_drm ]]; then
+    printf 'LIBGL_ALWAYS_SOFTWARE=1\n' >"$LIVE_STATE/desktop.env"
+  fi
   if $gpu_nvidia; then
     gpu_prepare_live_compat
     kenv hw.nvidiadrm.modeset=1 >/dev/null
