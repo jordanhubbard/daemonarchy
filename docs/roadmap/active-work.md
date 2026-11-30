@@ -2474,6 +2474,18 @@ remains open; report files do not establish a passing gate.
   - [ ] Reviewed upstream-to-fork revision manifests, ancestry and conflict decisions for all three upstreams.
   - [ ] Exact-artifact native, VM and required physical desktop, installation, update and rollback regression records, including existing amd64 and enrolled ARM targets.
 
+The [November 30 matched-source checkpoint](../verification/native-current-source-systems-20261130.json)
+records complete native `e63a89ed5d7a` CURRENT construction on amd64 and aarch64. Independent
+custody verifies all 539 AMD64 products (527 packages) and all 531 ARM64 products
+(519 packages), original phase logs and all eight installer-set references.
+Separate fresh native systems boot the exact new kernel/userland, compile and
+execute a C probe, and each pass all 81 original UFS cases with zero failures or
+skips. Both VMs shut down cleanly and their immutable inputs remain unchanged.
+The selected runtime suite is one original UFS program; it is not the full FreeBSD
+ATF suite. These private build and test images do not qualify final media, the
+Pi 4 USB handoff, changed desktop/package closures, signing, physical profiles or canonical
+lifecycle/SDK/TCB admission. No 1.6 goal or platform row is closed by this checkpoint.
+
 ### [x] ARM-PI5-MEM-001 — Explicit Pi 5 bootstrap memory profiles
 
 - **Priority:** P1

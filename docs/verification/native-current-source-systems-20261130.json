@@ -1,0 +1,182 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "observed_UTC": "2026-11-30T23:07:35.341837+00:00",
+  "scope": "Matched CURRENT native source construction, complete product custody, and private native system boot/compiler/UFS regression checks for SYNC-001 and ARM-003. No 1.6 release or platform acceptance claimed.",
+  "source_revision": "e63a89ed5d7a6e39eb6e085621ee19f6d9a56de3",
+  "upstream_source_base": "2496a1c6b14e7d2dc01b8e55412f54aca73a31a4",
+  "source_repository": "https://github.com/jordanhubbard/daemonarchy-src",
+  "target_OSVERSION": 1600032,
+  "architectures": {
+    "amd64": {
+      "source_build": "native FreeBSD",
+      "original_phases": [
+        {
+          "name": "buildworld",
+          "exit": 0,
+          "elapsed_seconds": 5789.265,
+          "log_SHA256": "ab248453ce613fe5ff6a1e3a9d713071b578c1ba5a79b3390d674ffe84dea633"
+        },
+        {
+          "name": "buildkernel",
+          "exit": 0,
+          "elapsed_seconds": 446.361,
+          "log_SHA256": "5eebb480afcbc2a7d3e0a3b69b6f33b312e1171b011c14bb90662bdd228d89d5"
+        },
+        {
+          "name": "packages",
+          "exit": 0,
+          "elapsed_seconds": 300.868,
+          "log_SHA256": "52d0fc79d2014073863b0bb6a4c4343449ba7219930c7fa4d8acd3af9e85a350"
+        },
+        {
+          "name": "release-obj",
+          "exit": 0,
+          "elapsed_seconds": 10.23,
+          "log_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sets",
+          "exit": 0,
+          "elapsed_seconds": 377.479,
+          "log_SHA256": "83cec4db4666b097be75db9db735da9a8938e18de135b35c2cc41708c3faa32a"
+        }
+      ],
+      "independent_custody": {
+        "products_verified": 539,
+        "records_verified": 554,
+        "packages": 527,
+        "archive_SHA256": "0e34e4219727f432293cebee6033c44b47dd52fcf1deaca12edbb15e52d9bc6b",
+        "archive_bytes": 2081290240,
+        "all_bodies_modes_numeric_owners_nsmtime_flags_and_hardlinks_verified": true
+      },
+      "private_native_boot": {
+        "virtualization": "KVM",
+        "vCPUs": 4,
+        "RAM_GiB": 8,
+        "image_SHA256": "9fcd8118d5bd12b08233d05a84f14395ec814c4d694a51416b9bbbd25cde22c3",
+        "image_bytes": 17247074304,
+        "console_SHA256": "7b0e4dfdd302c4f9a6ad21ebc3d0a81a97476fbf7eec5300272419ea5edaaf8e",
+        "compiler_build_and_execution_pass": true,
+        "original_UFS_categories": {
+          "passed": 81,
+          "failed": 0,
+          "skipped": 0,
+          "broken": 0
+        },
+        "QEMU_exit": 0,
+        "immutable_inputs_unchanged": true,
+        "native_file_SHA256": {
+          "boot/kernel/kernel": "c2f23895dc6f9ab1edb1abfdc72b559186dbb6056aa1163a9ff48e941b4588ee",
+          "bin/sh": "473831e35d7a9a7453deb27da075e67610587a4a57543a7319ddb17e2edd99a4",
+          "usr/tests/sys/fs/ufs/sync_test": "ef223cac4df71bbdd6286e614af5ec72a84ca0223b65de4c37c7a67cf20fe400"
+        }
+      }
+    },
+    "aarch64": {
+      "source_build": "native FreeBSD",
+      "original_phases": [
+        {
+          "name": "buildworld",
+          "exit": 0,
+          "elapsed_seconds": 4848.676,
+          "log_SHA256": "5f402a8fda5e11c5db30e555e8b25ba195e0ccce73c5093d0e30a35f0297b420"
+        },
+        {
+          "name": "buildkernel",
+          "exit": 0,
+          "elapsed_seconds": 579.076,
+          "log_SHA256": "7e0fe7fe7bb5c0e54fba131313273fdcb98a754047fb237817f3c0f3fd30ff0d"
+        },
+        {
+          "name": "packages",
+          "exit": 0,
+          "elapsed_seconds": 546.594,
+          "log_SHA256": "df1a93634e2c39e786054c533e5af05cd1a8a668283cc8de62d2770e0ccfd5e7"
+        },
+        {
+          "name": "release-obj",
+          "exit": 0,
+          "elapsed_seconds": 5.523,
+          "log_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "sets",
+          "exit": 0,
+          "elapsed_seconds": 1150.915,
+          "log_SHA256": "e6944aea2f6c73912fe45b91d79dfbaddebc2c917dbc5937fc77e9b822c462bb"
+        }
+      ],
+      "independent_custody": {
+        "products_verified": 531,
+        "records_verified": 575,
+        "packages": 519,
+        "archive_SHA256": "48b42c31ddf3428f14ac2ec2756d7193865c0b500bc5ddca77c5e4e5eb5d0e8f",
+        "archive_bytes": 1921945600,
+        "all_bodies_modes_numeric_owners_nsmtime_flags_and_hardlinks_verified": true
+      },
+      "private_native_boot": {
+        "virtualization": "HVF",
+        "vCPUs": 8,
+        "RAM_GiB": 16,
+        "image_SHA256": "ee32c8c858f8866eb8797d9d56929c5434bb729ba560a346676a8a8655b0e422",
+        "image_bytes": 17247012352,
+        "console_SHA256": "0547364989250649f441475b8af3c8cce1b7bf4c99d968b55b2ada69f34b7fe0",
+        "compiler_build_and_execution_pass": true,
+        "original_UFS_categories": {
+          "passed": 81,
+          "failed": 0,
+          "skipped": 0,
+          "broken": 0
+        },
+        "QEMU_exit": 0,
+        "immutable_inputs_unchanged": true,
+        "native_file_SHA256": {
+          "boot/kernel/kernel": "2cc3663b57657440d4286472292eed608ce79000bc9048d6c9d26af6aa05caf3",
+          "bin/sh": "3439ebdb039174595e452d3f2ad82e415548191ee4a94f6d8b67227e3b71cd7c",
+          "usr/tests/sys/fs/ufs/sync_test": "da5e8d9afbaa88ed83fb4982b46d34ccd39c8c3a4e43fb82e5f0590d287a5d12",
+          "boot/loader.efi": "95c94ff1c713955c03f01f320b7dcb79ea71ccad997f5dd3afc58249acb170c4"
+        }
+      },
+      "construction_boundary": "The real AMD64 producer report supplied to the ARM controller is an explicit metadata smoke fixture, not ARM SDK admission. The actual full build and independent runtime are native ARM."
+    }
+  },
+  "consumed_image_sets": [
+    "base.txz",
+    "kernel.txz",
+    "lib32.txz",
+    "src.txz",
+    "tests.txz"
+  ],
+  "unconsumed_debug_sets_remain_independently_verified_producer_products": [
+    "base-dbg.txz",
+    "kernel-dbg.txz",
+    "lib32-dbg.txz"
+  ],
+  "runtime_test_scope": {
+    "original_Kyuafile": "/usr/tests/sys/fs/ufs/Kyuafile",
+    "programs": 1,
+    "all_discovered_case_identities_equal_JUnit": true,
+    "all_original_cases_selected": true,
+    "original_per_case_timeout_seconds": 300,
+    "whole_original_UFS_bound_seconds": 1800,
+    "full_FreeBSD_ATF_suite_run": false,
+    "compiler_control": "Compile and execute a native C program with the new image default compiler."
+  },
+  "retained_failures_and_corrections": [
+    "Predecessor full-source installer-set failure from the missing localedef mtree directory remains failed and retained; new e63 construction is a fresh case.",
+    "Observer initially required Unix executable permission on the legitimate 0444 kernel; original failure retained, regular-file and exactSHA checks corrected without chmod or repeating extraction.",
+    "Slow direct-output image-mastering cases were deliberately stopped and retained; native RAW streaming/coalescing and sparse output preserve full logical contents.",
+    "ARM private bootstrap root repair and new-work-disk setup affect only disposable children; banner/DNS and case-sensitive config observers remain retained.",
+    "An empty transfer failed on generated receiver syntax before any image body was written; corrected source and failed attempt retained."
+  ],
+  "limitations": [
+    "The private images have 16 GiB filesystems and serve as source-system engineering fixtures. They are not publishable installer media or the Pi 4 8 GB USB image.",
+    "The complete selected changed ports, desktop/DRM/firmware/application closures and signed feeds remain separately required.",
+    "Observed bootstrap tools, direct native construction, package custody and runtime probes do not admit canonical Component lifecycle, per-unit SDK or TCB provenance.",
+    "Actual guest page-size variants, ELF alignment, mmap/JIT/DMA behavior, installs, updates, rollback and final distribution acceptance remain open beyond this UFS regression scope.",
+    "An ARM64 HVF guest on a Mac does not qualify native Apple hardware or physical Raspberry Pi support.",
+    "All 17 original 1.6 goals and 47 scope anchors remain; unrelated older non-ARM backlog is not automatically added."
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}
