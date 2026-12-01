@@ -1,5 +1,15 @@
 # Active work
 
+The [December 1 signal-range controls](../verification/native-freebsd-signal-range-and-tsan-20261201.json)
+show that FreeBSD accepts signal 127, which the upstream test incorrectly
+selects as invalid. A correction selects a number beyond the kernel range and
+preserves all 38 original assertions. Native base, ASAN, MSAN and UBSAN controls
+then complete. TSan separately rejects valid realtime signals because its
+tables stop at 64; an isolated native static-runtime repair expands FreeBSD's
+range and completes every original signal assertion. The active full suites
+and their source bytes remain unchanged. Complete changed-port qualification
+remains pending.
+
 The [December 1 full ARM LLVM test run](../verification/native-llvm-full-tests-arm64-20261201.json)
 finishes with exit 1 after discovering 87,029 original LIT cases. Complete
 reports retain 115,094 entries after GoogleTest expansion, including all
