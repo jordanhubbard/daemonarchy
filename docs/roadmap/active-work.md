@@ -1,13 +1,32 @@
 # Active work
 
+The [December 1 ARM64 ptrace controls](../verification/native-arm64-ptrace-debug-counts-20261201.json)
+identify a kernel debug-register overcount: hardware exposes four watchpoints,
+while ptrace reports five. Native slots 0 and 3 trap; the nonexistent last slot
+accepts writes but misses the target access. The original LLDB selects that
+slot and misses both writes in a separate consumer. A new native regression
+compiles and fails both count assertions on the original kernel. Source
+[PR 150](https://github.com/jordanhubbard/daemonarchy-src/pull/150) removes the
+redundant count increments; a separate native kernel build is running. Booted
+corrected-kernel and complete original test acceptance remain pending.
+
+The [December 1 ELF binding controls](../verification/native-freebsd-weak-interposition-20261201.json)
+prove the same strong-DSO versus weak-executable binding on native amd64 and
+arm64. Compiler-rt intentionally uses strong FreeBSD wrappers for that ABI.
+The candidate explicitly marks its weak-wrapper-specific MSAN test unsupported
+on FreeBSD, preserving all original C++/FileCheck assertions and standard
+signal API coverage. Both active source98 suites retain the original failure;
+the newer metadata candidate has not yet received complete native execution.
+
 The [December 1 complete LLVM suite results](../verification/native-llvm-full-suite-results-20261201.json)
 retain the original AMD64 source4c and ARM64 source256 failures, every original
 timeout/unsupported result and complete native work. All 644 unresolved AMD64
 LLDB reports and 631 unresolved ARM64 LLDB reports explicitly fail launching
 GNU make. Neither suite reports an ASAN unit failure after ARM's scoped
 empty-append repair. Separate source98 candidates now install the real declared
-test dependency and include the signal/Tsan corrections. Their complete
-original suites remain in progress; no complete port or release goal is closed.
+test dependency and include the signal/Tsan corrections. The ARM64 source98 suite finishes with 110,273 expanded passes, 92 failures,
+six unresolved cases and two timeouts. The amd64 suite continues; no complete
+port or release goal is closed.
 
 The [December 1 signal-range controls](../verification/native-freebsd-signal-range-and-tsan-20261201.json)
 show that FreeBSD accepts signal 127, which the upstream test incorrectly
