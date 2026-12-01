@@ -1,0 +1,109 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "observed_UTC": "2026-12-01T19:22:29.771585+00:00",
+  "scope": "Retained original AMD64 CEF compiler crash and separate exact-command diagnostics. Original full CEF construction remains failed; successful isolated compiler commands do not admit the port or establish a compiler fix.",
+  "ports_source_revision": "811c5242c7e0f4fd6f944f80cfcbc73347d3b89e",
+  "native_machine": "amd64",
+  "native_base_SHA256": {
+    "/boot/kernel/kernel": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
+    "/bin/sh": "473831e35d7a9a7453deb27da075e67610587a4a57543a7319ddb17e2edd99a4",
+    "/usr/bin/cc": "edec5e5335dc0b9eeddfb36ac59ad65e60441e100da5f468533f6e7f805226b8",
+    "/lib/libc.so.7": "a119297e451d4850fd5a9a095830faa864b3d56b7b3b3f95d23486241c710287",
+    "/lib/libsys.so.7": "45c2df7609b11a4a61be02649a54c3240d638b6c0ed624567ae04434c063e42a"
+  },
+  "original_failure": {
+    "port": "www/cef",
+    "version": "152.0.6_3",
+    "failed_targets": [
+      "FAILED: [code=262] obj/ui/base/x/x/x11_pointer_grab.o ",
+      "FAILED: [code=262] obj/ui/base/x/x/x11_display_util.o "
+    ],
+    "compiler_signal": "SIGABRT",
+    "native_core_stack": [
+      "__stack_chk_fail",
+      "clang::Sema::PerformImplicitConversion"
+    ],
+    "core_bytes": 494809088,
+    "core_SHA256": "3185b14a68f8fef9df13e7134ca7228c0affb087eb56291467344be301e53f21",
+    "clang22_package_SHA256": "400e2d12cf185039c80f23487e5193b9f629134428861591f0f76316f5e9a0b5",
+    "clang22_binary_SHA256": "a46a4b237bc70a0d4bfadec862c6242fd2b7675acd53caa066cbb3d687ebfc0c",
+    "failed_work_archive_SHA256": "09ec2de6f3fc4714797540b8ca790f40db30218118c5190c8d7d76528d7a4fbc",
+    "original_bulk_result_retained": true
+  },
+  "diagnostic_inputs": {
+    "original_observed_SDK_package_archives": 208,
+    "all_original_observed_archives_independently_body_verified": true,
+    "exact_installed_package_inventory_matches_original": true,
+    "normal_package_payload_and_dependency_checks_exit": 0,
+    "actor_UID": 65534,
+    "file_descriptor_limit": 8192,
+    "compiler_arguments_unchanged": true,
+    "compiler_lookup": "Resolve original c++ to the exact core-matched clang22 binary.",
+    "historical_SDK_source_provenance": "Observed original genuine package bytes; upstream producer provenance and canonical SDK acceptance remain unproven."
+  },
+  "retained_preparation_failure": {
+    "first_diagnostic_shell_exit": 2,
+    "failure": "Five newly created wrapper directories inherited0700; both shells failed cd before a compiler launch.",
+    "original_extracted_work_modified": false,
+    "followup": [
+      {
+        "path": "wrkdirs",
+        "before": "0700",
+        "after": "0755"
+      },
+      {
+        "path": "wrkdirs/usr",
+        "before": "0700",
+        "after": "0755"
+      },
+      {
+        "path": "wrkdirs/usr/ports",
+        "before": "0700",
+        "after": "0755"
+      },
+      {
+        "path": "wrkdirs/usr/ports/www",
+        "before": "0700",
+        "after": "0755"
+      },
+      {
+        "path": "wrkdirs/usr/ports/www/cef",
+        "before": "0700",
+        "after": "0755"
+      }
+    ],
+    "original_failure_logs_retained": true
+  },
+  "first_actual_compiler_launches": [
+    {
+      "original_failure": "FAILED: [code=262] obj/ui/base/x/x/x11_pointer_grab.o ",
+      "exit": 0,
+      "arguments_unchanged": true,
+      "attempts": 1,
+      "whole_command_bound_seconds": 300
+    },
+    {
+      "original_failure": "FAILED: [code=262] obj/ui/base/x/x/x11_display_util.o ",
+      "exit": 0,
+      "arguments_unchanged": true,
+      "attempts": 1,
+      "whole_command_bound_seconds": 300
+    }
+  ],
+  "complete_native_followup_case_custody": {
+    "compressed_bytes": 10240,
+    "SHA256": "f9fe2dfe4ef70d6c2952c558ca8e23f977d63c96b3d8b98102c961db91cb7142",
+    "independent_original_input_archive_custody": true
+  },
+  "limits": {
+    "each_actual_compiler_command_seconds": 300,
+    "actual_attempts_each": 1,
+    "VM_deadline_UTC_unchanged": "2026-12-01T21:06:53.887623+00:00",
+    "no_original_port_retry_or_deadline_extension": true
+  },
+  "remaining_acceptance": [
+    "Reproduce and explain the original stack-canary compiler crash; isolated commands both exit0 without a new core.",
+    "Complete original CEF construction and upstream tests against sealed products.",
+    "Complete per-unit SDK producer provenance and canonical Component/lifecycle/release admission."
+  ]
+}

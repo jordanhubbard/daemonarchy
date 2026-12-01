@@ -1,5 +1,13 @@
 # Active work
 
+The [December 1 CEF compiler diagnostic](../verification/native-cef-clang22-crash-diagnostic-20261201.json)
+retains the original native AMD64 stack-canary abort in Clang's semantic
+conversion path. Both original failing compiler commands complete successfully
+in isolation with the exact compiler and all 208 observed SDK packages. A
+private wrapper-directory traversal failure occurred before either compiler
+launched and remains retained separately. These results do not reproduce or
+repair the original full CEF failure and close no release goal.
+
 The [December 1 corrected amd64 Qt/.NET producers](../verification/native-corrected-qt-dotnet-amd64-20261201.json)
 complete all three fresh source constructions and their normal package,
 installation and deletion gates. The original bulk still exits 1 because its
