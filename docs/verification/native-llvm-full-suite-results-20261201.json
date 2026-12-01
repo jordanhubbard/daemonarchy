@@ -94,5 +94,39 @@
       "Declared genuine GNU make test dependency for LLDB"
     ],
     "status": "Separate original full suites in progress on native amd64 and arm64 allocations. All prior failures, original bounds and source parents retained. Fresh whole-port package and installed acceptance remain pending."
+  },
+  "additional_source98_ARM64_result": {
+    "source_commit": "98cccab90347ea2175af759f7db38429fd5434e3",
+    "native_core_SHA256": {
+      "/boot/kernel/kernel": "9335b80920648cc1a137094cd48f00912ac6e71caaf903c6d2942226fc8301fe",
+      "/bin/sh": "3439ebdb039174595e452d3f2ad82e415548191ee4a94f6d8b67227e3b71cd7c",
+      "/usr/bin/cc": "470370000e2f71d6733d4a8a584a810a92c8dc9a6392881923f752bbf8295848"
+    },
+    "test_started_UTC": "2026-12-01T20:31:13.377774+00:00",
+    "test_finished_UTC": "2026-12-01T21:14:20.862177+00:00",
+    "original_test_exit": 1,
+    "original_test_bound_seconds": 10800,
+    "no_individual_filters_assertion_edits_or_retries": true,
+    "expanded_report_entry_counts": {
+      "PASS": 110273,
+      "FAIL": 92,
+      "XPASS": 6,
+      "UNRESOLVED": 6,
+      "UNSUPPORTED": 5580,
+      "TIMEOUT": 2,
+      "XFAIL": 271
+    },
+    "expanded_report_entries": 116230,
+    "full_JSON_SHA256": "d814e2ddfe0e3304256aa2d6bdf7e6a4a5a6b46930bbca3c35ea11b3c98b7edb",
+    "retained_complete_work": {
+      "bytes": 3082360747,
+      "SHA256": "aec3b3caf8d0851d3953fb84f6b36eb12ee9b6969bb3a99fe1b2332ac81f54c1",
+      "manifest_SHA256": "ec4e7a7386c576a9778ae32b10956999c6312c90e2c6cab9bff27781b2b01657"
+    },
+    "complete_reports": {
+      "bytes": 84715520,
+      "SHA256": "bc394dc1263c5d40af270b47a9b8de8007e052dddbd207a82828998ca37e18bc"
+    },
+    "boundary": "Includes real GNU make dependency and runtime/signal corrections; retains newer weak-wrapper and procctl fixture failures. Kernel still has original ARM debug-count overrun. No complete compiler or release acceptance."
   }
 }

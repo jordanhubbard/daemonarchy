@@ -1,5 +1,14 @@
 # Active work
 
+The [December 1 procctl fixture controls](../verification/native-freebsd-procctl-reaper-fixture-20261201.json)
+reproduce the original assertion failure without sanitizers under FreeBSD's
+actual timeout reaper. Direct execution sees init; timeout descendants can
+correctly report flags zero. The corrected fixture acquires and requeries its
+own role only in that context, preserves every original assertion and adds
+three ownership checks. Base, ASAN, MSAN, TSan and UBSan executions all return
+zero with empty stderr using direct unprivileged exec. Complete native port
+and package acceptance on both architectures remains pending.
+
 The [December 1 ARM64 ptrace controls](../verification/native-arm64-ptrace-debug-counts-20261201.json)
 identify a kernel debug-register overcount: hardware exposes four watchpoints,
 while ptrace reports five. Native slots 0 and 3 trap; the nonexistent last slot
@@ -7,7 +16,9 @@ accepts writes but misses the target access. The original LLDB selects that
 slot and misses both writes in a separate consumer. A new native regression
 compiles and fails both count assertions on the original kernel. Source
 [PR 150](https://github.com/jordanhubbard/daemonarchy-src/pull/150) removes the
-redundant count increments; a separate native kernel build is running. Booted
+redundant count increments. The native GENERIC kernel and private staged modules
+build successfully; all 1,570 files and two symlinks pass independent byte
+verification. The original worker shuts down cleanly. Booted
 corrected-kernel and complete original test acceptance remain pending.
 
 The [December 1 ELF binding controls](../verification/native-freebsd-weak-interposition-20261201.json)

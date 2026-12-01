@@ -88,6 +88,18 @@
   },
   "diagnosis": "Count macros already add one. Ptrace reports a nonexistent highest slot, which the original LLDB selects. Identical private-child probes trap on slots 0 and 3; accepted and read-back slot 4 misses the write. Original LLDB private two-write consumer misses both writes and exits normally before its later continue fails.",
   "new_regression": "Entire modified original ptrace test compiles with native base cc21. New count case fails two checks on original kernel, exit 1. This is targeted diagnostic execution, not full original ptrace suite acceptance.",
-  "native_kernel_build": "Separate bounded native GENERIC build from exact retained e63 source archive plus only the same count correction is in progress. Installed compiler producer provenance remains unknown. Live kernel is unchanged.",
-  "release_acceptance": "All 17 release goals remain open."
+  "native_kernel_build": "Original native GENERIC buildkernel and installkernel into private DESTDIR both finish with exit 0. The changed source file body exactly matches source commit acc9e9259382c523ae62646d4383857f5c542cbd. Installed compiler producer provenance remains unknown. Original live kernel is unchanged; native worker shuts down normally with all buffers synced and unchanged immutable parents.",
+  "release_acceptance": "All 17 release goals remain open.",
+  "sealed_native_kernel_products": {
+    "all_actual_native_kernel_product_bodies_independently_verified": true,
+    "verified_regular_files": 1570,
+    "verified_symlinks": 2,
+    "kernel_SHA256": "38ef22cd0373a954426eb12fc346bf450041a12af42f5c4ecc6030523c111122",
+    "kernel_products_archive_bytes": 174681317,
+    "kernel_products_archive_SHA256": "c9b287b03575bb8ee32e07c74d5906017d62a55b13c7fe67f7a151d7e0282312",
+    "native_reports_archive_bytes": 624640,
+    "native_reports_archive_SHA256": "b005c32e09e681f69c30118d69275fa860bf89d182b7e44905ebfe73ed2038cf",
+    "boot_and_full_test_acceptance": "pending"
+  },
+  "boot_acceptance": "Pending new disposable COW staging and boot allocation; no corrected kernel has booted yet."
 }
