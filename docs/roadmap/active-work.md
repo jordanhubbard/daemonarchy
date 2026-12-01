@@ -1,5 +1,14 @@
 # Active work
 
+The [December 1 loader TLS controls](../verification/native-freebsd-loader-tls-and-fuzzer-20261201.json)
+retain the original amd64 full-suite fuzzer hang and its actual allocator/loader
+lock-cycle backtrace. A private ASAN object/archive correction uses FreeBSD's
+documented current-thread TLS capability. Every unaffected archive member is
+byte-identical. Native base and changed-ASAN TLS probes pass in main and worker
+threads; the unchanged original fuzzer signal-exit script then passes with its
+original delays and FileCheck assertion. The active full suite remains hung
+under its original bound; complete changed-runtime qualification is pending.
+
 The [December 1 procctl fixture controls](../verification/native-freebsd-procctl-reaper-fixture-20261201.json)
 reproduce the original assertion failure without sanitizers under FreeBSD's
 actual timeout reaper. Direct execution sees init; timeout descendants can
