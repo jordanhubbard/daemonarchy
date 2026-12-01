@@ -65,7 +65,7 @@
     "source_commit": "256e75a1448214be5675af419ef0dcc249df4777",
     "draft_review": "https://github.com/jordanhubbard/daemonarchy-ports/pull/148",
     "change": "Return after original ASAN range validations for an empty strcat source; nonempty checks and original assertions preserved.",
-    "execution_status": "Changed runtime and original complete static/dynamic ASAN unit suites pass, followed by independent native sealed-product consumers. First complete changed-source LLVM suite started2026-12-01T19:43:03.916721+00:00; it is still running and no full-suite or release acceptance is claimed.",
+    "execution_status": "The original source256 complete ARM LLVM suite finished with exit1. Its original ASAN unit cases pass; 631 unresolved LLDB reports explicitly fail launching GNU make. Complete reports and3.046GB full native work are retained. First complete source98 suites, with genuine GNUmake and TSan/signal corrections, now run in separate amd64/arm64 allocations. No complete port or release acceptance is claimed.",
     "storage": "Separate COW children, persistent UFS work with adequate output capacity; original failed run and its parents remain retained."
   },
   "remaining_acceptance": [

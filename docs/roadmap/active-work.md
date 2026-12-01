@@ -1,5 +1,14 @@
 # Active work
 
+The [December 1 complete LLVM suite results](../verification/native-llvm-full-suite-results-20261201.json)
+retain the original AMD64 source4c and ARM64 source256 failures, every original
+timeout/unsupported result and complete native work. All 644 unresolved AMD64
+LLDB reports and 631 unresolved ARM64 LLDB reports explicitly fail launching
+GNU make. Neither suite reports an ASAN unit failure after ARM's scoped
+empty-append repair. Separate source98 candidates now install the real declared
+test dependency and include the signal/Tsan corrections. Their complete
+original suites remain in progress; no complete port or release goal is closed.
+
 The [December 1 signal-range controls](../verification/native-freebsd-signal-range-and-tsan-20261201.json)
 show that FreeBSD accepts signal 127, which the upstream test incorrectly
 selects as invalid. A correction selects a number beyond the kernel range and
@@ -20,7 +29,8 @@ separate changed-runtime allocation uses persistent UFS work. Its original
 complete ASAN unit suites pass 400 cases, and independent sealed native
 consumers pass all 400 enabled cases across the six original GoogleTest
 programs while preserving disabled cases. The first complete changed-source
-LLVM suite is running; complete port and release acceptance remain pending.
+LLVM suite has finished with other failures retained in the combined results
+above; complete port and release acceptance remain pending.
 
 The [December 1 CEF compiler diagnostic](../verification/native-cef-clang22-crash-diagnostic-20261201.json)
 retains the original native AMD64 stack-canary abort in Clang's semantic
