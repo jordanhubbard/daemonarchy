@@ -1,5 +1,14 @@
 # Active work
 
+The [December 1 full ARM LLVM test run](../verification/native-llvm-full-tests-arm64-20261201.json)
+finishes with exit 1 after discovering 87,029 original LIT cases. Complete
+reports retain 115,094 entries after GoogleTest expansion, including all
+failures and unsupported cases. Early ASAN empty-append overlap failures
+precede LLDB output exhausting the 14 GiB work filesystem. The full failed
+work archive and reports are retained, and native shutdown is clean. A
+separate changed-runtime allocation uses persistent UFS work; no changed-source
+test pass or release acceptance is claimed.
+
 The [December 1 CEF compiler diagnostic](../verification/native-cef-clang22-crash-diagnostic-20261201.json)
 retains the original native AMD64 stack-canary abort in Clang's semantic
 conversion path. Both original failing compiler commands complete successfully
