@@ -65,7 +65,7 @@
     "source_commit": "256e75a1448214be5675af419ef0dcc249df4777",
     "draft_review": "https://github.com/jordanhubbard/daemonarchy-ports/pull/148",
     "change": "Return after original ASAN range validations for an empty strcat source; nonempty checks and original assertions preserved.",
-    "execution_status": "Separate native source preparation pending; no changed-runtime pass or repeat full-suite acceptance claimed.",
+    "execution_status": "Changed runtime and original complete static/dynamic ASAN unit suites pass, followed by independent native sealed-product consumers. First complete changed-source LLVM suite started2026-12-01T19:43:03.916721+00:00; it is still running and no full-suite or release acceptance is claimed.",
     "storage": "Separate COW children, persistent UFS work with adequate output capacity; original failed run and its parents remain retained."
   },
   "remaining_acceptance": [
@@ -73,5 +73,208 @@
     "Explain remaining failures with actual fixtures and unchanged assertions.",
     "Fresh native port packaging and installed acceptance on both architectures.",
     "Canonical SDK provenance, Component/lifecycle and all release goals."
-  ]
+  ],
+  "changed_runtime_native_ASAN_controls": {
+    "source_commit": "256e75a1448214be5675af419ef0dcc249df4777",
+    "selected_origin_source_files_verified": 95,
+    "exact_original_full_work_replay_nodes": 313658,
+    "actual_changed_source_compilation": "Both ASAN interceptor objects, real static/shared runtime libraries and original dependent unit binaries. Remaining unchanged LLVM objects retain original input custody; this is an incremental native runtime build.",
+    "static_original_test_artifact_failure_retained": {
+      "original_calls_test_SHA256": "70bfe11288e4a1379deefcf2c081c44305d0c51ce950155858de332a279c2557",
+      "new_calls_test_SHA256": "96b9fb0e2c9960034daf96e4c5e34ec87e2920e53f0d76834ba8314ca3791b32",
+      "boundary": "Original Ninja all target rebuilds runtime but existing custom unit rules do not track the static runtime archive as a file dependency. A partial unit run therefore retained old static test binaries. Preserve those binaries and that failed report; original named AsanUnitTests and AsanDynamicUnitTests targets generate new instrumented executables after preserving old outputs by rename. No original test assertion changed.",
+      "other_preparation_failures": "Wrong metadata filename and assumed common binary directory failed before compilation/test launches; retained separately."
+    },
+    "original_complete_ASAN_unit_suites": {
+      "original_LIT_groups": 64,
+      "expanded_report_counts": {
+        "PASS": 400
+      },
+      "whole_bound_seconds": 1800,
+      "started_UTC": "2026-12-01T19:37:44.221743+00:00",
+      "finished_UTC": "2026-12-01T19:37:51.849131+00:00",
+      "exit": 0,
+      "individual_filters_assertion_edits_or_same_artifact_retries": false,
+      "JSON_SHA256": "f97cedb68657bef9b7c7698654fbe15c1a52781b6fc365ef2b3284b1ad6222f4"
+    },
+    "sealed_products": {
+      "artifacts": {
+        ".build/lib/clang/19/lib/aarch64-portbld-freebsd16.0/libclang_rt.asan-preinit.a": {
+          "bytes": 1144,
+          "SHA256": "ed99ffd7edc3847e6803fc2ed90e111dc1133a767e0e93cc47506d10a583f332",
+          "mode": 420,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/lib/clang/19/lib/aarch64-portbld-freebsd16.0/libclang_rt.asan.a": {
+          "bytes": 5784044,
+          "SHA256": "74ca85b729a847820587e317a8bb11037ba3883fda921efc458002cd985d569f",
+          "mode": 420,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/lib/clang/19/lib/aarch64-portbld-freebsd16.0/libclang_rt.asan.a.syms": {
+          "bytes": 44949,
+          "SHA256": "e926bc8310078d98eca97cf00bc1a6e973dc0df9e31b07ff80ac3e3fd780c2f3",
+          "mode": 420,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/lib/clang/19/lib/aarch64-portbld-freebsd16.0/libclang_rt.asan.so": {
+          "bytes": 2771416,
+          "SHA256": "0508c7ff0776c5937b529b4d7113ca74eedb21decdec0f9152b5aad289b95e2d",
+          "mode": 493,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/lib/clang/19/lib/aarch64-portbld-freebsd16.0/libclang_rt.asan_cxx.a": {
+          "bytes": 81120,
+          "SHA256": "02b9e96bbb34331d8369f352cd58baa0dc8911797ee45a737228af41ba997b3d",
+          "mode": 420,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/lib/clang/19/lib/aarch64-portbld-freebsd16.0/libclang_rt.asan_cxx.a.syms": {
+          "bytes": 463,
+          "SHA256": "6eac435ad2d94c93a4e3deb0ffb5e62e37ca5eb7b5f32d96ffc812abe54918d7",
+          "mode": 420,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/lib/clang/19/lib/aarch64-portbld-freebsd16.0/libclang_rt.asan_static.a": {
+          "bytes": 7960,
+          "SHA256": "f832a7e52d496c2d2d7aefa83e0ff6dec215438798aae356096730b44aacc93b",
+          "mode": 420,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDConfig/Asan-aarch64-calls-Noinst-Test": {
+          "bytes": 4417648,
+          "SHA256": "2a33aeb509317cd07893711ba048a95538821294b3486e4b64ba0237720b40cb",
+          "mode": 493,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDConfig/Asan-aarch64-calls-Test": {
+          "bytes": 8413920,
+          "SHA256": "96b9fb0e2c9960034daf96e4c5e34ec87e2920e53f0d76834ba8314ca3791b32",
+          "mode": 493,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDConfig/Asan-aarch64-inline-Noinst-Test": {
+          "bytes": 4417648,
+          "SHA256": "2a33aeb509317cd07893711ba048a95538821294b3486e4b64ba0237720b40cb",
+          "mode": 493,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDConfig/Asan-aarch64-inline-Test": {
+          "bytes": 9839432,
+          "SHA256": "a5673933f48569c0c554585262299892dc64aa1b1b67f037741d6aea685223e1",
+          "mode": 493,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDDynamicConfig/Asan-aarch64-calls-Dynamic-Test": {
+          "bytes": 5717888,
+          "SHA256": "b10ca098105f0f7714ff2678bae0c9c5e2db03d20f7b0e99300786f7b1d2dbe4",
+          "mode": 493,
+          "uid": 65534,
+          "gid": 65534
+        },
+        ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDDynamicConfig/Asan-aarch64-inline-Dynamic-Test": {
+          "bytes": 7142096,
+          "SHA256": "10c66754e6eb5012cd6a33223a27b9c2aa7272e091cc48242719b63bfd294048",
+          "mode": 493,
+          "uid": 65534,
+          "gid": 65534
+        },
+        "llvm-project-19.1.7.src/compiler-rt/lib/asan/asan_interceptors.cpp": {
+          "bytes": 29531,
+          "SHA256": "458df31d227857e61ed79698caace98f35148e2b8a502a1fc1ce981af623a720",
+          "mode": 420,
+          "uid": 65534,
+          "gid": 65534
+        }
+      },
+      "PAX_archive_bytes": 48694784,
+      "PAX_archive_SHA256": "198ff7971677d8bf2ed5a83da657e0965f8dd9fe4010751df7a38088fa32ac2d",
+      "all14_original_artifact_bodies_unchanged_before_after_export_and_independently_verified": true
+    },
+    "independent_sealed_native_consumers": {
+      "complete_original_GoogleTest_programs": 6,
+      "enabled_original_cases_executed": 400,
+      "original_disabled_case_variants_preserved": 98,
+      "programs": [
+        {
+          "artifact": ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDConfig/Asan-aarch64-calls-Noinst-Test",
+          "SHA256": "2a33aeb509317cd07893711ba048a95538821294b3486e4b64ba0237720b40cb",
+          "exit": 0,
+          "tests": 17,
+          "failures": 0,
+          "disabled": 1,
+          "errors": 0,
+          "original_disabled_cases_preserved": true
+        },
+        {
+          "artifact": ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDConfig/Asan-aarch64-calls-Test",
+          "SHA256": "96b9fb0e2c9960034daf96e4c5e34ec87e2920e53f0d76834ba8314ca3791b32",
+          "exit": 0,
+          "tests": 116,
+          "failures": 0,
+          "disabled": 24,
+          "errors": 0,
+          "original_disabled_cases_preserved": true
+        },
+        {
+          "artifact": ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDConfig/Asan-aarch64-inline-Noinst-Test",
+          "SHA256": "2a33aeb509317cd07893711ba048a95538821294b3486e4b64ba0237720b40cb",
+          "exit": 0,
+          "tests": 17,
+          "failures": 0,
+          "disabled": 1,
+          "errors": 0,
+          "original_disabled_cases_preserved": true
+        },
+        {
+          "artifact": ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDConfig/Asan-aarch64-inline-Test",
+          "SHA256": "a5673933f48569c0c554585262299892dc64aa1b1b67f037741d6aea685223e1",
+          "exit": 0,
+          "tests": 116,
+          "failures": 0,
+          "disabled": 24,
+          "errors": 0,
+          "original_disabled_cases_preserved": true
+        },
+        {
+          "artifact": ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDDynamicConfig/Asan-aarch64-calls-Dynamic-Test",
+          "SHA256": "b10ca098105f0f7714ff2678bae0c9c5e2db03d20f7b0e99300786f7b1d2dbe4",
+          "exit": 0,
+          "tests": 116,
+          "failures": 0,
+          "disabled": 24,
+          "errors": 0,
+          "original_disabled_cases_preserved": true
+        },
+        {
+          "artifact": ".build/projects/compiler-rt/lib/asan/tests/AARCH64FreeBSDDynamicConfig/Asan-aarch64-inline-Dynamic-Test",
+          "SHA256": "10c66754e6eb5012cd6a33223a27b9c2aa7272e091cc48242719b63bfd294048",
+          "exit": 0,
+          "tests": 116,
+          "failures": 0,
+          "disabled": 24,
+          "errors": 0,
+          "original_disabled_cases_preserved": true
+        }
+      ],
+      "dynamic_library_binding": "Native ldd confirms each dynamic consumer resolves libclang_rt.asan.so from the independent sealed replay directory.",
+      "all14_sealed_product_bodies_unchanged_after_execution": true,
+      "normal_SDK_payload_check_after_execution_exit": 0,
+      "whole_bound_each_program_seconds": 600,
+      "complete_native_case_bytes": 20480,
+      "complete_native_case_SHA256": "e17176d0afd98e144427fea8b1769e947c92154fa9d2094d8c663dc4286aeb1d"
+    },
+    "remaining_scope": "Complete changed-source LLVM suites and native port packaging/installed acceptance on both architectures, historical SDK source provenance and canonical Component/lifecycle/release admission remain pending."
+  }
 }

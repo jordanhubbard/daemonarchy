@@ -6,8 +6,11 @@ reports retain 115,094 entries after GoogleTest expansion, including all
 failures and unsupported cases. Early ASAN empty-append overlap failures
 precede LLDB output exhausting the 14 GiB work filesystem. The full failed
 work archive and reports are retained, and native shutdown is clean. A
-separate changed-runtime allocation uses persistent UFS work; no changed-source
-test pass or release acceptance is claimed.
+separate changed-runtime allocation uses persistent UFS work. Its original
+complete ASAN unit suites pass 400 cases, and independent sealed native
+consumers pass all 400 enabled cases across the six original GoogleTest
+programs while preserving disabled cases. The first complete changed-source
+LLVM suite is running; complete port and release acceptance remain pending.
 
 The [December 1 CEF compiler diagnostic](../verification/native-cef-clang22-crash-diagnostic-20261201.json)
 retains the original native AMD64 stack-canary abort in Clang's semantic
