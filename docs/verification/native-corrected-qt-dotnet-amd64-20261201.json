@@ -116,10 +116,57 @@
     "raw_worker_addresses_and_credentials_committed": false
   },
   "remaining_acceptance": [
-    "Fresh corrected arm64 constructions and exact-byte package acceptance.",
-    "Complete original upstream tests; installed functional acceptance for these newly constructed archive bytes.",
+    "Fresh corrected arm64 constructions and exact-byte installed package acceptance.",
+    "Complete original upstream tests; the scoped AMD64 installed functional controls do not replace those suites.",
     "Canonical source, SDK, authority review, lifecycle and receipt gates.",
     "Full desktop package closure, image, installed-system, hardware, signing and publication acceptance.",
     "All 17 release goals and 47 platform anchors remain open."
-  ]
+  ],
+  "new_archive_installed_functional_controls": {
+    "completed_UTC": "2026-12-01T18:34:59.124409+00:00",
+    "passed": true,
+    "actor_UID": 65534,
+    "fixture": "Separate native matched-core world with an initially empty package database; offline genuine catalog and normal pkg installation, complete installed payload/dependency checks, application controls and deletion restore an empty database.",
+    "original_VM_deadline_unchanged": true,
+    "Qt": {
+      "installed_binary_SHA256": "e51f215952baa372b9f987535a9d6679ed6a69476e6ee7fbe6fa4e53311f59a5",
+      "actual_qmap": {
+        "magic_hex": "0x514d4150",
+        "version": 1,
+        "mapping_count": 2,
+        "compose_count": 0,
+        "bytes": 40,
+        "SHA256": "7fb27e47dfa0a82c5ca88ce50f234206bef3a24033dfdfe9bddaa2d693aa5b7f",
+        "header_SHA256": "fa0b1d9e63baf5be861a137157da6470fd109c27572f36436724b68b54c04c6a"
+      },
+      "binary_and_header_conversion_as_nobody": true,
+      "expected_a_and_A_header_mappings_verified": true
+    },
+    "dotnet": {
+      "real_installed_SDK_info_recorded": true,
+      "console_template": true,
+      "offline_restore_with_cleared_package_sources": true,
+      "CSharp_build_and_execution": true,
+      "native_getuid_result": 65534,
+      "normal_build_server_shutdown": true
+    },
+    "complete_private_world_installed_package_rows": 127,
+    "native_base_core_SHA256": {
+      "/boot/kernel/kernel": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
+      "/bin/sh": "473831e35d7a9a7453deb27da075e67610587a4a57543a7319ddb17e2edd99a4",
+      "/usr/bin/cc": "edec5e5335dc0b9eeddfb36ac59ad65e60441e100da5f468533f6e7f805226b8",
+      "/lib/libc.so.7": "a119297e451d4850fd5a9a095830faa864b3d56b7b3b3f95d23486241c710287"
+    },
+    "independent_custody": {
+      "complete-native-controls.tar.gz": {
+        "bytes": 20480,
+        "SHA256": "c8df0ba1eb338c68e852b44a22720ca78e9174e2492150f05d25fa04f71dca0d"
+      },
+      "real-consumer-outputs.tar.gz": {
+        "bytes": 51200,
+        "SHA256": "c4dd95d6ba7a02ac55ca8be6ba6ce1ab8a19fbe5e661ddc8df3a7fb421d62262"
+      }
+    },
+    "complete_upstream_suites_claimed": false
+  }
 }

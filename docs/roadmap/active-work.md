@@ -6,11 +6,15 @@ installation and deletion gates. The original bulk still exits 1 because its
 private repository omitted the `Latest/pkg.pkg` bootstrap link. A separate
 native repository-only case supplies that link, passes the original Poudriere
 catalog command and leaves every original package body unchanged. All three
-new archives and complete logs have independent byte custody. An initial
-catalog preparation incorrectly equated an older bootstrap binary with the
-genuine package binary; that failure remains retained. Corrected ARM producers,
-complete upstream tests and functional acceptance of the new package bytes
-remain pending. These observations close no release goal.
+new archives and complete logs have independent byte custody. The exact new
+AMD archives also pass normal installation, complete installed payload and
+dependency checks, real unprivileged keymap binary/header conversion and an
+offline C# build/run that verifies native UID 65534. Normal deletion restores
+the private world's empty package database. All outputs have independent
+custody. An initial catalog preparation incorrectly equated an older bootstrap
+binary with the genuine package binary; that failure remains retained.
+Corrected ARM producers and complete upstream tests remain pending. These
+observations close no release goal.
 
 The [December 1 native base path controls](../verification/native-base-path-controls-20261201.json)
 pass all 61 original libc FTS cases and six original `chmod` cases on each
