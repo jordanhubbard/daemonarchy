@@ -2565,3 +2565,15 @@ lifecycle/SDK/TCB admission. No 1.6 goal or platform row is closed by this check
 - **Current AMD64 Pathspec:** The [original source and exact installed qualification](../../verification/native-amd64-pathspec-development-20261129.json) passes all ten original targets and both full pytest runs: 200 methods and 148 subtests each, with all 294 optional-backend subtest skips retained. All 105 target and 1,625 bootstrap payloads, five real-Git cases and inherited provider rows verify. Both hosts independently reopen all 2,524 regular custody members and four symlinks. Ports PR #103 has merged into owned `daemonarchy` as `6d9196f7`, preserving the existing ATF/zstd tree plus exactly its five reviewed paths. The separate AMD64 worker shuts down gracefully with all four parent image identities unchanged and its own lease released. Earlier metadata/readback failures remain retained; current ARM, canonical and final release acceptance remain open.
 
 - **Selected ARM LLVM source product:** The [source revision 6 record](../../verification/native-arm-llvm19-source6-development-20261129.json) records the original default/DOCS build passing in 3,894.85 seconds, its retained test-bridge failure before any upstream cases, and exact packaging plus native C/C++20/LLD/IR consumers. Both hosts independently reopen all 39,371 custody members and 156 symlinks, all 11,182 target and 16,727 bootstrap payloads, and full provider-row guards. The original test prerequisite performed staging; the separate continuation reuses its unchanged completion cookie. Existing PR #93 and full upstream suites remain open. Image production is the immediate priority; the completed qualification VM shuts down cleanly before its deadline and its artifacts are retained for reuse.
+
+### [ ] RC-PHYSICAL-001 — Prepare and qualify fresh 1.6 RC physical installs
+
+- **Priority:** critical
+- **Owner:** jkh
+- **Direction:** Prepare traceable arm64 and amd64 release-candidate media and test fresh physical installation on the Pi4 SD card and authorized macdaemon SSD.
+- **Conclusion:** In progress. No fresh 1.6 RC physical acceptance yet; native image preparation and macdaemon preservation are underway.
+- **Depends on:** none
+- **Implementation:**
+  - [ ] VERSION, literate.project.json, original native build-iso.sh workflow and exact candidate manifests
+- **Evidence:**
+  - [ ] Existing 1.5.1 publication remains current. Candidate version consistency checked; physical, signing and publication gates remain open.
