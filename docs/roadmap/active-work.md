@@ -1,5 +1,17 @@
 # Active work
 
+The [December 1 corrected amd64 Qt/.NET producers](../verification/native-corrected-qt-dotnet-amd64-20261201.json)
+complete all three fresh source constructions and their normal package,
+installation and deletion gates. The original bulk still exits 1 because its
+private repository omitted the `Latest/pkg.pkg` bootstrap link. A separate
+native repository-only case supplies that link, passes the original Poudriere
+catalog command and leaves every original package body unchanged. All three
+new archives and complete logs have independent byte custody. An initial
+catalog preparation incorrectly equated an older bootstrap binary with the
+genuine package binary; that failure remains retained. Corrected ARM producers,
+complete upstream tests and functional acceptance of the new package bytes
+remain pending. These observations close no release goal.
+
 The [December 1 native base path controls](../verification/native-base-path-controls-20261201.json)
 pass all 61 original libc FTS cases and six original `chmod` cases on each
 architecture, with the original default actors and per-case bounds. Independent

@@ -1,0 +1,125 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "observed_UTC": "2026-12-01T18:15:09.290982+00:00",
+  "scope": "First fresh native amd64 constructions of the Qt tools and dotnet source corrections, followed by a separate native repository-only fixture correction. No ARM construction, complete upstream test, canonical SDK or release admission is implied.",
+  "recorded_source_input_revision": "e63a89ed5d7a6e39eb6e085621ee19f6d9a56de3",
+  "ports_input_revision": "811c5242c7e0f4fd6f944f80cfcbc73347d3b89e",
+  "selected_source_revisions": [
+    {
+      "origin": "devel/llvm19",
+      "commit": "4c6468e44bcee885521eb0900114f4b3b89fb685"
+    },
+    {
+      "origin": "devel/llvm-devel",
+      "commit": "811c5242c7e0f4fd6f944f80cfcbc73347d3b89e"
+    },
+    {
+      "origin": "devel/desktop-file-utils",
+      "commit": "54a7065e6013e3a28e032ff1239154616a839047"
+    },
+    {
+      "origin": "devel/qt6-tools",
+      "commit": "f29c24f587107e11b707f2c5649efda76b6807c1"
+    },
+    {
+      "origin": "lang/dotnet",
+      "commit": "76fa0b19fcf5a64968597b48b46d13e0f58f6d8d"
+    }
+  ],
+  "profile": {
+    "native_machine": "amd64",
+    "vCPUs": 8,
+    "RAM_GiB": 12,
+    "parallel_packages": 1,
+    "make_jobs_per_package": 2,
+    "nonroot_build_actor_UID": 65534,
+    "original_default_port_options_preserved": true
+  },
+  "native_core_SHA256": {
+    "/boot/kernel/kernel": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
+    "/bin/sh": "473831e35d7a9a7453deb27da075e67610587a4a57543a7319ddb17e2edd99a4",
+    "/usr/bin/cc": "edec5e5335dc0b9eeddfb36ac59ad65e60441e100da5f468533f6e7f805226b8"
+  },
+  "complete_overlay_controls": {
+    "nodes": 156,
+    "archive_SHA256": "4434cdcd24c6d907488d0efdb273a7e966b8dc3b66982609b6c9d7f94e095871",
+    "unexpected": 0
+  },
+  "SDK_inputs": {
+    "observed_genuine_archives": 175,
+    "canonical_sorted_JSON_list_SHA256": "0df8aa4e48d9530e604bf1f0a815edfd282a34cebfd9afe6a5fcf594cd8fff95",
+    "provenance_boundary": "Genuine package archives selected from actual original Qt and dotnet dependency-install logs. Fresh source producers will bind these exact observed bootstrap bytes; unknown upstream SDK producer provenance is not promoted.",
+    "desktop_file_utils_identity_boundary": "Current main producer archive bd8e32 differs from targeted qualified archive754537. This is a recorded observed SDK input only, not a promotion of independent targeted acceptance to different bytes."
+  },
+  "original_construction": {
+    "started_UTC": "2026-12-01T15:34:24.393229+00:00",
+    "terminal_UTC": "2026-12-01T17:03:22.361896+00:00",
+    "original_bound_seconds": 18749,
+    "original_bulk_exit": 1,
+    "built": 3,
+    "failed_ports": 0,
+    "skipped": 0,
+    "source_builds_retried": false,
+    "normal_stage_package_install_deinstall_gates_passed": true,
+    "bulk_terminal_error": "Repository generation could not extract pkg because the private input repository omitted Latest/pkg.pkg. All three selected package constructions had already passed.",
+    "retained_warning": "dotnet build cleanup reported a remaining Roslyn VBCSCompiler process; the original native build log and warning are retained. No complete upstream runtime-test claim."
+  },
+  "selected_new_producer_archives": {
+    "dotnet-host-10.0.14.pkg": {
+      "bytes": 160827,
+      "SHA256": "6e1f88473bbb8a1bd7f194d0fa8363b88045978cda8de9d82bc384fb8054cdc8"
+    },
+    "dotnet-10.0.14_1.pkg": {
+      "bytes": 1198711629,
+      "SHA256": "4c491c612432d21378152fafcdcf36c87f8a1df96026bc5fa7423bd33977bca5"
+    },
+    "qt6-tools-6.11.3_1.pkg": {
+      "bytes": 6336453,
+      "SHA256": "17aa9f5ece3d644612182a40a5ab505744818a53d048ee7709d360cd51e51bbc"
+    }
+  },
+  "separate_repository_only_completion": {
+    "passed": true,
+    "completed_UTC": "2026-12-01T18:10:09.733058+00:00",
+    "original_Poudriere_repo_command": "poudriere repo -j <same-native-jail> -p <same-ports> -NN",
+    "original_package_bodies_preserved": true,
+    "private_fixture_correction": "An isolated package catalog hard-links the exact retained archive bodies and adds Latest/pkg.pkg pointing to the genuine pkg archive. The normal Poudriere repo command extracts that archive and builds the catalog without publishing it. No original build or test is rerun.",
+    "old_bootstrap_pkg_static_SHA256": "fea3da0689ae39fcbc338a82003d71e57031f048391995dc7c456586876d064e",
+    "genuine_archive_pkg_static_SHA256": "ad231b3c4d0d3037af73dcaf503d82ee59d70638d02fefe1d74dec671b5195ec",
+    "retained_preparation_error": "R1 incorrectly required the genuine pkg archive binary to equal the older bootstrap binary. Both are retained; forced extraction intentionally uses the genuine archive binary, which independently matches the installed native pkg payload.",
+    "catalogs": {
+      "meta.conf": {
+        "bytes": 168,
+        "SHA256": "ca7f091a4f9eccbf537a966a0d4d555cdfc4de34ad5be5c96a12c4485130664c"
+      },
+      "packagesite.pkg": {
+        "bytes": 61984,
+        "SHA256": "cdb8a42a2d0c4fdfb6c6539e6624eb5eb36c0d5421f601789ab61a2cef75c4ac"
+      },
+      "data.pkg": {
+        "bytes": 61973,
+        "SHA256": "22d64a87425fa200959face4f903d9d44cbff66e8df3ace8eed5167507fc97f3"
+      }
+    }
+  },
+  "independent_custody": {
+    "all_three_selected_archive_bodies_match_native_sources": true,
+    "native_sources_rehashed_unchanged_after_transfer": true,
+    "native_evidence_archive": {
+      "bytes": 491520,
+      "SHA256": "19f92b39419ae92aae25ab63aae1df526f83ee0b624e34dda343a0e9df0959f6"
+    },
+    "complete_original_build_logs_archive": {
+      "bytes": 624640,
+      "SHA256": "9694de67b07f659e2f789804cca914ef3b6251fe83c97d85d467495a934e6863"
+    },
+    "raw_worker_addresses_and_credentials_committed": false
+  },
+  "remaining_acceptance": [
+    "Fresh corrected arm64 constructions and exact-byte package acceptance.",
+    "Complete original upstream tests; installed functional acceptance for these newly constructed archive bytes.",
+    "Canonical source, SDK, authority review, lifecycle and receipt gates.",
+    "Full desktop package closure, image, installed-system, hardware, signing and publication acceptance.",
+    "All 17 release goals and 47 platform anchors remain open."
+  ]
+}
