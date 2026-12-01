@@ -1,5 +1,16 @@
 # Active work
 
+The [December 1 native base path controls](../verification/native-base-path-controls-20261201.json)
+pass all 61 original libc FTS cases and six original `chmod` cases on each
+architecture, with the original default actors and per-case bounds. Independent
+full-byte report custody and case inventories agree. The ARM controls use the
+preceding engineering kernel, not the newer source-identity rebuild. Separate
+GCC source-tree controls and a bounded live observer do not reproduce the three
+failed ARM compiler extractions; their failures and dependency skips remain
+unchanged. The observer restores all diagnostic modules and leaves core binaries
+unchanged. These scoped controls do not qualify complete compiler or desktop
+closures, canonical lifecycle, final media or any of the 17 release goals.
+
 The [Pi4 EFI desktop integration](../../verification/pi4-efi-desktop-selection-development-20261130.json)
 selects the primary-only EFI driver for the exact ARM Pi4 UEFI identity while
 preserving PCI GPU priority, recovery/SSH ordering and other drivers' render-node

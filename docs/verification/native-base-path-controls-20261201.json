@@ -1,0 +1,215 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "observed_UTC": "2026-12-01T16:45:11.781396+00:00",
+  "scope": "Original FreeBSD libc FTS and chmod controls on the existing native amd64 and arm64 build fixtures, plus bounded diagnostics for retained ARM compiler extraction failures. Development evidence only; no compiler failure or release goal is closed.",
+  "recorded_source_input_revision": "e63a89ed5d7a6e39eb6e085621ee19f6d9a56de3",
+  "architectures": {
+    "amd64": {
+      "native_machine": "amd64",
+      "kernel_SHA256": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
+      "libc_SHA256": "a119297e451d4850fd5a9a095830faa864b3d56b7b3b3f95d23486241c710287",
+      "chmod_SHA256": "dc313760545a44c15217b51c3021b67c1f47d067b83115c6ff062771663816cd",
+      "tests": {
+        "fts": {
+          "programs": [
+            "fts_blocks_test",
+            "fts_capsicum_test",
+            "fts_children_test",
+            "fts_misc_test",
+            "fts_open_test",
+            "fts_openat_test",
+            "fts_options_test",
+            "fts_regress_test",
+            "fts_set_test"
+          ],
+          "cases": 61,
+          "passed": 61,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "all_original_discovered_case_identities_equal_JUnit": true,
+          "JUnit_SHA256": "94992fcc360c51db53856d17c9573e5b4cd1915d062259dc2648418e1149056d",
+          "test_program_SHA256": {
+            "fts_blocks_test": "5c229594c13d0eda191b495beeb6cc892624c245593c539ba5beaca4ef017c53",
+            "fts_capsicum_test": "35d5f0920edcac2a3220f15908e0d8316560dae41c65aa075624ddbcd63c87db",
+            "fts_children_test": "ac82aaa2f03866128452911f03c40b74c4683880d1fc7e4660348dcf1979c581",
+            "fts_misc_test": "aa301e71d975487f148e7002b49c93543828d52814ac7d10959cb776011c1966",
+            "fts_open_test": "abe06982095cbc8e828a35334cac1c359be8bd05abdb5d66c02dc610ebdf176a",
+            "fts_openat_test": "361d299839e6761b19b1341e35ce572083470bc48551d9e9cce140db84ec8c26",
+            "fts_options_test": "2b6fe073bdf054c07de895c9dbeb67642b8fad979d25ae444e17af16db130b88",
+            "fts_regress_test": "673b2def8fd75a395f892ad4d3021bd9dc98ab7633599032859758ffaa1e1fc2",
+            "fts_set_test": "62acd08c6c0cd1cdba884b775eea25c4278380f254c0a2fe47391cefab0bc7ac"
+          },
+          "Kyuafile_SHA256": "637d166a42285d14937b6206e760c1f6fc6fc0004e3dfac161c5f18e4b419cf1",
+          "independently_verified_full_inventory_SHA256": "e0f7d8978fa4c3485269145a846e0f0e1cbe6696c2e13f00931a387b3a75cc46"
+        },
+        "chmod": {
+          "programs": [
+            "chmod_test"
+          ],
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "all_original_discovered_case_identities_equal_JUnit": true,
+          "JUnit_SHA256": "9bcf2fc6ebf4da01d486275c751b2fc48e3a49f3a6f2ef6a5ef9676ca5821690",
+          "test_program_SHA256": {
+            "chmod_test": "f635e75ed5f11ac1e47cc4161bcc9fe5ebac89d5fb2a38328f10e909e519b23c"
+          },
+          "Kyuafile_SHA256": "7f84396a14a51841e8583294d8f02c11dc9e791eb5e088bb4471f3b9b093c744",
+          "independently_verified_full_inventory_SHA256": "d31959b21283aab5eda820ed9baedf7ba21f9b4846083ec6b5e872d4000b7f9a"
+        }
+      },
+      "total_original_cases_passed": 67,
+      "original_test_binaries_and_Kyuafiles_unchanged": true,
+      "kernel_libc_and_chmod_unchanged": true,
+      "original_default_Kyua_actors": "Root where selected by the original metadata, with original unprivileged_user=tests; no actor overrides.",
+      "parallelism": 1,
+      "whole_suite_bound_seconds": 1800,
+      "original_per_case_metadata_timeouts_unchanged": true,
+      "individual_case_filters_assertion_edits_retries_or_source_edits": false,
+      "independent_full_byte_report_custody": true,
+      "native_record_SHA256": [
+        "43de39a96158bcfbfe247496f272b03ae135d123d690e9d21edec1acad933ef0"
+      ],
+      "temporary_filesystem": "UFS",
+      "original_unprivileged_actor_UID": 977,
+      "original_unprivileged_actor_GID": 977
+    },
+    "arm64": {
+      "native_machine": "arm64",
+      "kernel_SHA256": "2cc3663b57657440d4286472292eed608ce79000bc9048d6c9d26af6aa05caf3",
+      "libc_SHA256": "171fc1b83e53592837c04df97d102a46b48ab88e36c6d99fbcdc5a2413a60060",
+      "chmod_SHA256": "6909110664fcb80222e54010a626c977ae91f986621582b9b43cd5ee6547ffe3",
+      "tests": {
+        "fts": {
+          "programs": [
+            "fts_blocks_test",
+            "fts_capsicum_test",
+            "fts_children_test",
+            "fts_misc_test",
+            "fts_open_test",
+            "fts_openat_test",
+            "fts_options_test",
+            "fts_regress_test",
+            "fts_set_test"
+          ],
+          "cases": 61,
+          "passed": 61,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "all_original_discovered_case_identities_equal_JUnit": true,
+          "JUnit_SHA256": "6385f38662b5ff9ec996a3a6afbc459975c886d8843fa3f9f81af6eb5d24c051",
+          "test_program_SHA256": {
+            "fts_blocks_test": "71f3bc28817ae331f92994963b4e90df7469830a8e8b757d1faaf0e607931553",
+            "fts_capsicum_test": "683b596c1781048c08ef77b9dbd8239c47c295f20e3a2c7bbe27acee126ad053",
+            "fts_children_test": "ca97281de6e613e45b2d5b4952540a2f4abf9d8d1781df0f4557682e54538909",
+            "fts_misc_test": "4619788e1efef14e8dec55320d66ab8b9657472ea0f290df87295f3f1b1bc8af",
+            "fts_open_test": "ece6e87b35660e5a5e29c4becf61c4886e74988a2b444146aadd5b4429690db4",
+            "fts_openat_test": "cc3c710c672248cc10bc78f51c4a3b29311e6c1bf764601db6c32fb0b42abd3f",
+            "fts_options_test": "185e7e98cad877b775dba10a6fb3d2df448c8426463b7f715fd9d5c4af8a293f",
+            "fts_regress_test": "53952f745180d1fb08a548a816965f194da20ad4156d8071b118f5795e57a823",
+            "fts_set_test": "92fb0ab745d8e85f9a7951d824f5d88e7ebd06631b624e5abca3abf48baf7dd1"
+          },
+          "Kyuafile_SHA256": "637d166a42285d14937b6206e760c1f6fc6fc0004e3dfac161c5f18e4b419cf1",
+          "independently_verified_full_inventory_SHA256": "e0f7d8978fa4c3485269145a846e0f0e1cbe6696c2e13f00931a387b3a75cc46"
+        },
+        "chmod": {
+          "programs": [
+            "chmod_test"
+          ],
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "all_original_discovered_case_identities_equal_JUnit": true,
+          "JUnit_SHA256": "e34afd44481e85bb5e7cfb16f32d72e5277853c005786fd12e2cb35397e0584e",
+          "test_program_SHA256": {
+            "chmod_test": "f635e75ed5f11ac1e47cc4161bcc9fe5ebac89d5fb2a38328f10e909e519b23c"
+          },
+          "Kyuafile_SHA256": "7f84396a14a51841e8583294d8f02c11dc9e791eb5e088bb4471f3b9b093c744",
+          "independently_verified_full_inventory_SHA256": "d31959b21283aab5eda820ed9baedf7ba21f9b4846083ec6b5e872d4000b7f9a"
+        }
+      },
+      "total_original_cases_passed": 67,
+      "original_test_binaries_and_Kyuafiles_unchanged": true,
+      "kernel_libc_and_chmod_unchanged": true,
+      "original_default_Kyua_actors": "Root where selected by the original metadata, with original unprivileged_user=tests; no actor overrides.",
+      "parallelism": 1,
+      "whole_suite_bound_seconds": 1800,
+      "original_per_case_metadata_timeouts_unchanged": true,
+      "individual_case_filters_assertion_edits_retries_or_source_edits": false,
+      "independent_full_byte_report_custody": true,
+      "native_record_SHA256": [
+        "d633e10a4869fe0216f5a226698c431b8c0a8c21e05af36def12a3cd85842133",
+        "29b25a79cedeccdcca54aa9d69092f75c28091b0f35b3bb7e0438b39c314ef68"
+      ],
+      "temporary_filesystem": "ZFS",
+      "original_unprivileged_actor_UID": 977,
+      "original_unprivileged_actor_GID": 977
+    }
+  },
+  "ARM_extraction_investigation": {
+    "original_failed_ports": [
+      "lang/gcc14: gcc14-14.2.0_8",
+      "devel/llvm21@default: llvm21-21.1.8_6",
+      "lang/rust: rust-1.99.1_4"
+    ],
+    "original_failure": "chmod reports Bad file descriptor during extraction; original failed results and dependency skips remain failed/retained.",
+    "standalone_original_GCC_tar_extraction_and_recursive_chmod": {
+      "uid": 65534,
+      "nofile": 8192,
+      "traced_recursive_chmod_exit": 0,
+      "separate_native_jail_variant_exit": 0,
+      "untraced_closed_stdio_variants": [
+        {
+          "name": "stdin-closed",
+          "closed_FDs": [
+            0
+          ],
+          "exit": 0,
+          "stderr": ""
+        },
+        {
+          "name": "stdin-and-stdout-closed",
+          "closed_FDs": [
+            0,
+            1
+          ],
+          "exit": 0,
+          "stderr": ""
+        }
+      ],
+      "boundary": "These isolated controls do not reproduce the complete original failed Poudriere case or promote it to a pass."
+    },
+    "live_observer": {
+      "seconds": 180,
+      "observed_EBADF_events": 0,
+      "exit": 0,
+      "all_temporarily_loaded_diagnostic_module_names_and_IDs_restored": true,
+      "kernel_libc_and_chmod_unchanged": true,
+      "native_record_SHA256": "a00e3823109b4001f5139931587d813b372a97766a505bce2e0dc7ddbb7f37a3",
+      "boundary": "No new observed event is not proof that the original fault is fixed."
+    },
+    "retained_original_failure_log_SHA256": {
+      "failed-gcc14.log": "122d5cd31b1f1cbbdc5ba326884d9204d04d3bda2f1d6a5dfa1e1b2c0ffa6a89",
+      "failed-llvm21.log": "6edffdffe4b82078db229de5e160928aa6464dee4a5a95785b3f3552b76c5d73",
+      "failed-rust.log": "073e8648734511c5a823a3bdef4eec4a56bf34418f46629f8c4a22a5b5d1d5eb"
+    },
+    "cause_established": false,
+    "fixed": false
+  },
+  "limitations": [
+    "The ARM controls use the preceding engineering kernel 2cc3663b5765, before the external source-identity metadata rebuild; they do not qualify the newer 9335b8092064 kernel fixture. The exact kernel/libc/test identities above bound these results.",
+    "The original three ARM compiler extraction failures remain unresolved. Positive standalone, jail, descriptor and FTS/chmod controls do not replace an exact failure reproduction, repair or successful complete compiler port construction.",
+    "These original test families are a scoped diagnostic selection, not the complete FreeBSD ATF suite, full LLVM qualification, desktop/application closure or final image acceptance.",
+    "Direct native tests and independently retained reports do not establish canonical Component/SDK/TCB lifecycle admission or a release receipt.",
+    "All 17 original 1.6 release goals and 47 platform scope anchors remain. Physical profiles, final media, install/update/rollback, freeze/signing and publication remain separately required."
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false,
+  "predecessor": "native-current-source-systems-20261130.json"
+}
