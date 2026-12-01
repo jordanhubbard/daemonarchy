@@ -41,6 +41,13 @@ creates a fresh declared boot identity, and appends the standard trace volume.
 The `.ram.json` sibling records actual source, root, packed-root and final-image
 hashes, root-directory mode/owner/group and explicitly leaves VM/install/desktop/recovery/physical/signing gates false.
 
+For a Pi4 variant, stage the verified platform payload in the live root and
+select its exact `PLATFORM_BOOT_ESP` and `PLATFORM_BOOT_ESP_SHA256`. The RAM
+assembler also carries that payload, ABI and the two bound installer helpers
+into the outer archive, where the shared EFI producer verifies the firmware and
+loader binding. A staged payload requires its explicit pinned ESP. Native image
+readback and physical boot/install acceptance remain separate checks.
+
 Retain failed work and logs. Independently inspect the actual ISO's nested
 packed filesystem, compare the complete payload and metadata, and boot the exact
 result. Verify its live package inventory after the `/var` mount, read back any
