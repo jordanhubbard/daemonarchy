@@ -8,6 +8,20 @@ existing agent work is independently preserved and its full wipe is authorized.
 VM success does not close physical boot, desktop, input, Ethernet, storage,
 update, recovery or per-model acceptance. All 17 release goals remain open.
 
+The [native construction follow-up](../../verification/native-release-construction-followup-20261202.json)
+retains 150 completed ARM packages, while the full closure remains incomplete.
+The original amd64 source/CEF and ARM bulk deadlines expired without completion.
+A new ARM allocation is building current source6cbe1e6a and the full image package
+closure in parallel. Both current source seed ABIs are independently retained;
+the [full checkout consumers](../../verification/current-source-6cbe-checkouts-native-20261202.json)
+pass on both native architectures. Both current-source world builds are running.
+The amd64 recovery
+root expansion panicked in UFS copy-on-write; its failed COW and console are
+retained and its sealed predecessor is unchanged. Replacement construction uses
+a separate empty work disk and is restoring retained CEF work. These are construction results, with no final media
+or physical acceptance. Moving an explicitly released R12 cache to independently
+verified storage reclaimed 8 GiB on Sparky without losing its artifact bytes.
+
 The [ARM64 ptrace count fix](../../verification/arm64-ptrace-counts-booted-native-20261202.json)
 now passes its unchanged targeted ATF regression and the original unprivileged
 watchpoint observer on the booted corrected kernel. Both guest boots shut down

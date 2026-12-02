@@ -1,0 +1,122 @@
+{
+  "schema": "daemonarchy/native-construction-followup@1",
+  "observed_UTC": "2026-12-02T09:30:05.817768+00:00",
+  "release_qualified": false,
+  "fresh_physical_RC_installations_verified": 0,
+  "original_construction_deadlines": {
+    "amd64_source_and_CEF": "Original stop 2026-12-02T08:04:30.577569+00:00 expired; source and CEF failed incomplete. Old guest subsequently shut down normally with sealed parent unchanged.",
+    "aarch64_normal_full_image_bulk": "Original stop 2026-12-02T08:16:21+00:00 expired; full closure incomplete. Guest subsequently shut down normally with sealed parent unchanged."
+  },
+  "ARM_completed_package_custody": {
+    "previous_completed_packages": 101,
+    "completed_delta_packages": 49,
+    "total_completed_packages": 150,
+    "combined_package_bytes": 94187698,
+    "delta_archive": {
+      "bytes": 14407680,
+      "SHA256": "eb0f98a09ce939c232d58e069a74a7d953e994264bfa3f58bf6cd9017d47cd27",
+      "files": 152,
+      "package_bytes": 11192067,
+      "all_file_bodies_verified": true
+    },
+    "complete_image_closure": false,
+    "original_bulk_timeout_preserved": true
+  },
+  "new_ARM_construction": {
+    "allocation_hours": 24,
+    "vCPUs": 16,
+    "RAM_GiB": 48,
+    "work_virtual_GiB": 512,
+    "VM_deadline_UTC": "2026-12-03T08:26:40.957405+00:00",
+    "construction_stop_by_UTC": "2026-12-03T08:21:40.957405+00:00",
+    "current_source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "actual_build_UID": 65534,
+    "world_jobs": 4,
+    "world_phase_timeout_seconds": 21600,
+    "world_minimum_free_GiB": 200,
+    "world_status": "Plan passes; buildworld running. No completed phase claimed.",
+    "normal_full_31_root_bulk": "Running in a new independent Poudriere namespace after normal dry-run/source/options/dependency checks; J2, make jobs4; no TMPFS.",
+    "normal_dry_run": {
+      "queued": 918,
+      "fetched": 2,
+      "remaining": 916,
+      "ignored": 0
+    },
+    "jail_source": "e63a89ed5d7a predecessor; current-source coherent jail/kmods/media remain open.",
+    "original_fixture_failures_preserved": [
+      "Parent directory0700 blocked nobody before compilation; new fixture grants traversal only, preserving source bytes.",
+      "Cache preparation refused differing raw package bodies with same filename; new namespace uses only the working normal repository, preserving both original variants."
+    ],
+    "known_failed_LLVM_atomic_consumer_not_waived": true
+  },
+  "new_AMD_construction_R2": {
+    "CEF_SDK_full_restore_pass": true,
+    "restored_nodes": 813393,
+    "restored_regular_files": 714081,
+    "restored_regular_bytes": 16919917795,
+    "restored_internal_hardlink_groups": 311,
+    "exact_registered_dependencies_restored": 208,
+    "dependency_owned_file_checksums_verified": 163658,
+    "normal_dependency_scripts_and_pkg_check_pass": true,
+    "CEF_compilation_started": false,
+    "root_growth_failed": true,
+    "panic": "ffs_hashalloc: allocation on suspended filesystem",
+    "panic_path": [
+      "ffs_alloc",
+      "ffs_balloc_ufs2",
+      "ffs_copyonwrite",
+      "ffs_geom_strategy",
+      "ffs_susp_rdwr"
+    ],
+    "kernel_SHA256": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
+    "panic_console_bytes": 16177,
+    "panic_console_SHA256": "8b3ece21ac31ad71975a3902465ad0c51d76fa5d33f4a9d20ee1005b1fbbafba",
+    "failed_COW_and_console_retained": true,
+    "owner_stopped_after_confirmed_panic": true,
+    "sealed_predecessor_verified_unchanged": true,
+    "normal_shutdown_claimed": false
+  },
+  "replacement_AMD_construction_R3": {
+    "status": "Current6cbe source plan passes; actual UID65534 buildworld running on the new work disk. Exact frozen CEF SDK/work restoration is running; CEF compilation not yet restarted.",
+    "vCPUs": 16,
+    "RAM_GiB": 64,
+    "new_empty_work_disk_GiB": 1024,
+    "root_growth": false,
+    "original_failure_preserved": true,
+    "scope": "Construction recovery, not acceptance of the failed root growth or any original failed suite.",
+    "VM_deadline_UTC": "2026-12-03T09:25:43.254429+00:00",
+    "construction_stop_by_UTC": "2026-12-03T09:20:43.254429+00:00",
+    "current_source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "world_jobs": 4,
+    "world_phase_timeout_seconds": 21600,
+    "world_minimum_free_GiB": 200,
+    "actual_build_UID": 65534,
+    "source_plan_identity": "2559f4ede2b1d1c24bcfc4b17ab49a289b8d6b06d0b7a082496352b9042a1c46",
+    "source_and_kernel_completion_claimed": false
+  },
+  "Sparky_closed_cache_reclamation": {
+    "scope": "Only the explicitly released R12 compressed engineering cache; source repositories, active work and all evidence retained. R11r2 untouched because its guard failed.",
+    "encoded_bytes": 8572133493,
+    "encoded_SHA256": "7f32a7a78470879a9f537dff616e18fc1466e4429fa95462cca5727aa5c7c5f0",
+    "decoded_original_bytes": 16042557440,
+    "decoded_original_SHA256": "284f7aacf715a79d43414f85fa190a0b472b43f94c13cf005b5444c70e69f6d4",
+    "exact_encoded_bytes_independently_retained": true,
+    "fresh_full_source_and_independent_hashes_match": true,
+    "reclaimed_allocated_bytes": 8572141568,
+    "free_before_bytes": 11254202368,
+    "free_after_bytes": 19826335744
+  },
+  "physical_latest_probe_UTC": "2026-12-02T09:24:08.245805+00:00",
+  "physical": {
+    "Pi4": "Approved debug connection refused; expendable SD authorized, write not started.",
+    "Intel_Mac": "No route to host; wipe authorized and agent work archived, erase/install not started."
+  },
+  "remaining": "Complete coherent native source and package construction, resolve retained runtime failures including ARM atomic SIGSEGV, produce immutable final feeds/media, fresh exact-media physical acceptance, all17 goals/47ARM anchors, human authority/receipt gates and signed publication.",
+  "root_growth_diagnosis": "Confirmed panic in disposable predecessor-kernel guest. Source-level root cause and relevance to final media remain under investigation; this observation is not acceptance of online growth.",
+  "validation": {
+    "git_diff_check": "pass",
+    "JSON_parse": "pass",
+    "litai_project_validate": "Fails stale human documentation authority review, expected hash96677491590f8ca4404c71775189252d7824dc7370a18d862f120cc37c82f362; no attestation changed.",
+    "litai_verify": "Authority and receipt fail; eight committed locks pass; provider none and absent HTML skipped."
+  }
+}

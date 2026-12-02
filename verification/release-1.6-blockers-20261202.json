@@ -1,13 +1,14 @@
 {
   "schema": "daemonarchy/release-blockers@1",
-  "observed_utc": "2026-12-02T07:54:34.288968+00:00",
+  "observed_utc": "2026-12-02T09:30:05.817768+00:00",
   "release": "1.6.0",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
   "published_latest": {
     "tag": "daemonarchy-1.5.1",
     "url": "https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.5.1",
-    "verified_live_this_observation": true
+    "verified_live_this_observation": false,
+    "note": "Last live verification earlier in this release effort; not re-queried by this construction checkpoint."
   },
   "physical": {
     "Pi4": {
@@ -40,7 +41,7 @@
     {
       "id": "complete-native-feeds",
       "requirement": "Complete native amd64/aarch64 package dependency closures and immutable feeds, then final media tied to those exact inputs.",
-      "status": "Incomplete. Native amd64 Chromium build, stage, check-plist, stage-qa and package pass and the exact package is independently retained. Fresh separate native package installation and unprivileged headless JavaScript also pass; graphical and hardware acceptance remain open. CEF/desktop construction and complete ARM ISO/live-root bulk continue.",
+      "status": "Incomplete. Chromium normal package and isolated unprivileged headless runtime pass; full ARM package closure and current-source build are running. Old AMD source/CEF and ARM bulk expired their original deadlines incomplete. AMD recovery root growth panicked; failed COW retained, sealed predecessor unchanged, replacement current-source build running on a separate work disk, CEF SDK/work restoration running. No complete feed/media acceptance.",
       "ARM_full_image_plan_before_latest_LLVM_overlay": {
         "actual_root_origins": 31,
         "queued": 1247,
@@ -55,8 +56,9 @@
       "Chromium_installed_runtime_record": "verification/chromium-native-installed-runtime-20261202.json",
       "ARM_completed_normal_native_prefix": {
         "record": "verification/arm-completed-native-package-prefix-20261202.json",
-        "independently_retained_completed_packages": 101,
-        "complete_closure": false
+        "independently_retained_completed_packages": 150,
+        "complete_closure": false,
+        "delta_followup_record": "verification/native-release-construction-followup-20261202.json"
       }
     },
     {
@@ -70,7 +72,7 @@
         "existing_RC_artifacts_include_fix": false,
         "new_source_seed_packages_both_ABIs_and_full_native_consumers_pass": true,
         "source_seed_record": "verification/current-source-checkouts-native-20261202.json",
-        "new_amd64_world_kernel_packages_sets": "Normal native five-phase source build still running at frozen predecessor4fb6523e including su; unchanged original deadlines. New ARM-only ptrace integration does not retarget that running build.",
+        "new_amd64_world_kernel_packages_sets": "Original4fb build expired its fixed deadline incomplete. Both new6cbe native plans pass and buildworld is running as UID65534 with fresh outputs. Neither world/kernel/media is complete.",
         "first_merged_main_and_release_1_6": "4fb6523e5eaa5ec967dba7e3694705560c4c1161"
       },
       "LLVM19": {
@@ -108,6 +110,13 @@
         "final_current_source_kernel_media_and_physical_acceptance": false,
         "exact_retained_original_LLDB_consumer_both_writes_pass_on_changed_kernel": true,
         "new_LLVM_package_or_complete_suite_acceptance": false
+      },
+      "current_6cbe_source_seeds": {
+        "record": "verification/current-source-6cbe-checkouts-native-20261202.json",
+        "both_explicit_ABI_packages_produced_and_independently_verified": true,
+        "full_aarch64_consumer_pass": true,
+        "full_amd64_consumer_pass": true,
+        "world_kernel_media_qualification": false
       }
     },
     {
@@ -142,5 +151,6 @@
     }
   ],
   "candidate_media_record": "verification/rc1-physical-preparation-20261202.json",
-  "physical_probe_UTC": "2026-12-02T07:35:33.756045+00:00"
+  "physical_probe_UTC": "2026-12-02T09:24:08.245805+00:00",
+  "construction_followup_record": "verification/native-release-construction-followup-20261202.json"
 }
