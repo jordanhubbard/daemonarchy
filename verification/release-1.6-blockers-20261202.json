@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/release-blockers@1",
-  "observed_utc": "2026-12-02T09:30:05.817768+00:00",
+  "observed_utc": "2026-12-02T09:58:45.370323+00:00",
   "release": "1.6.0",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
@@ -41,7 +41,7 @@
     {
       "id": "complete-native-feeds",
       "requirement": "Complete native amd64/aarch64 package dependency closures and immutable feeds, then final media tied to those exact inputs.",
-      "status": "Incomplete. Chromium normal package and isolated unprivileged headless runtime pass; full ARM package closure and current-source build are running. Old AMD source/CEF and ARM bulk expired their original deadlines incomplete. AMD recovery root growth panicked; failed COW retained, sealed predecessor unchanged, replacement current-source build running on a separate work disk, CEF SDK/work restoration running. No complete feed/media acceptance.",
+      "status": "Incomplete. Chromium normal package and installed unprivileged headless runtime pass. Normal LLVM19 revision9 packages pass both architectures; new amd64 installation and atomic/ASAN procctl/signal controls pass. ARM atomic SIGSEGV remains open. Both current-source world builds, normal CEF construction and the full ARM package bulk are running. Complete coherent immutable feeds and final media remain unqualified.",
       "ARM_full_image_plan_before_latest_LLVM_overlay": {
         "actual_root_origins": 31,
         "queued": 1247,
@@ -83,11 +83,14 @@
         "native_metadata_passes_amd64_and_aarch64": true,
         "new_amd64_full_compiler_rt_atomic_producer_and_four_original_consumers_pass": true,
         "complete_original_suites": "Earlier failures and deadlines remain failed. No broad suite restarted.",
-        "remaining": "Resolve or explicitly disposition installed atomic SIGSEGV. Normal amd64 package and complete original qualification remain open. The ptrace fix now passes targeted booted-kernel controls and is merged through current source; final exact-source rebuild and remaining consumers remain open.",
+        "remaining": "Normal revision9 package construction passes on both architectures. Resolve or explicitly disposition ARM installed atomic SIGSEGV; complete original suites remain unqualified. Current source/world/kernel/media delivery and physical acceptance remain open.",
         "aarch64_normal_build_stage_plist_QA_package_pass": true,
         "aarch64_package_and_runtime_record": "verification/llvm19-revision9-native-package-20261202.json",
         "installed_atomic_API_consumer": "Fails SIGSEGV; retained core identifies128-bit load/STXP against the test data symbol. Related LLVM upstream issue61770; no waiver or acceptance claimed.",
-        "aarch64_first_installed_ASAN_procctl_and_signal_consumers_pass": true
+        "aarch64_first_installed_ASAN_procctl_and_signal_consumers_pass": true,
+        "amd64_normal_build_stage_plist_QA_package_pass": true,
+        "amd64_fresh_installed_atomic_ASAN_procctl_signal_pass": true,
+        "amd64_package_and_runtime_record": "verification/llvm19-revision9-amd64-native-package-20261202.json"
       },
       "checkout_source_seeds": {
         "record": "verification/checkout-seed-permissions-followup-20261202.json",

@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/native-construction-followup@1",
-  "observed_UTC": "2026-12-02T09:30:05.817768+00:00",
+  "observed_UTC": "2026-12-02T09:58:45.370323+00:00",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
   "original_construction_deadlines": {
@@ -77,7 +77,7 @@
     "normal_shutdown_claimed": false
   },
   "replacement_AMD_construction_R3": {
-    "status": "Current6cbe source plan passes; actual UID65534 buildworld running on the new work disk. Exact frozen CEF SDK/work restoration is running; CEF compilation not yet restarted.",
+    "status": "Current6cbe source buildworld running as UID65534 on new work disk. Exact frozen CEF SDK and208 dependency restoration pass; normal CEF make build running as UID65534. Normal LLVM19 revision9 package now complete and independently retained; first separate installation and all three selected original consumers pass.",
     "vCPUs": 16,
     "RAM_GiB": 64,
     "new_empty_work_disk_GiB": 1024,
@@ -92,7 +92,8 @@
     "world_minimum_free_GiB": 200,
     "actual_build_UID": 65534,
     "source_plan_identity": "2559f4ede2b1d1c24bcfc4b17ab49a289b8d6b06d0b7a082496352b9042a1c46",
-    "source_and_kernel_completion_claimed": false
+    "source_and_kernel_completion_claimed": false,
+    "LLVM19_package_and_runtime_record": "verification/llvm19-revision9-amd64-native-package-20261202.json"
   },
   "Sparky_closed_cache_reclamation": {
     "scope": "Only the explicitly released R12 compressed engineering cache; source repositories, active work and all evidence retained. R11r2 untouched because its guard failed.",

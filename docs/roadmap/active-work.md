@@ -18,7 +18,7 @@ pass on both native architectures. Both current-source world builds are running.
 The amd64 recovery
 root expansion panicked in UFS copy-on-write; its failed COW and console are
 retained and its sealed predecessor is unchanged. Replacement construction uses
-a separate empty work disk and is restoring retained CEF work. These are construction results, with no final media
+a separate empty work disk and has resumed normal CEF construction from retained work. These are construction results, with no final media
 or physical acceptance. Moving an explicitly released R12 cache to independently
 verified storage reclaimed 8 GiB on Sparky without losing its artifact bytes.
 
@@ -36,6 +36,16 @@ failures remain recorded. The separately installed ARM LLVM19 package still
 fails its original atomic test with SIGSEGV, although the two selected ASAN
 consumers pass. Complete native package closures, source builds, final feeds and
 media, authority/receipt gates and physical acceptance remain unfinished.
+
+The [amd64 LLVM19 revision9 package](../../verification/llvm19-revision9-amd64-native-package-20261202.json)
+now passes normal configure, build, stage, check-plist, stage-qa and package,
+with exact artifact and evidence custody verified independently. A separate fresh
+installation passes payload integrity and the unchanged atomic API, ASAN procctl
+and ASAN signal/FileCheck consumers as UID 65534. Earlier overlay-input and stale
+diagnostic-bytecode staging failures remain retained; no original assertion was
+removed and no broad suite was restarted. ARM's installed atomic crash remains
+open. Normal CEF construction has resumed from verified snapshot work and exact
+dependencies; both current-source world builds and the full ARM bulk continue.
 
 The [Pi4 EFI desktop integration](../../verification/pi4-efi-desktop-selection-development-20261130.json)
 selects the primary-only EFI driver for the exact ARM Pi4 UEFI identity while
