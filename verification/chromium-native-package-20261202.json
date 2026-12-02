@@ -1,0 +1,109 @@
+{
+  "passed": true,
+  "scope": "Normal native unprivileged Chromium build and original stage/check-plist/stage-qa/package complete; independently retain exact pkg and full manifest. No installation, browser execution, graphical/hardware or release acceptance.",
+  "package": {
+    "name": "chromium",
+    "version": "158.0.8127.36_1",
+    "ABI": "FreeBSD:16:amd64",
+    "bytes": 160089925,
+    "SHA256": "4373d9438b57b94f6d5ded472abef77f79d25f35ba968f923266cb7521df3585",
+    "origin": "www/chromium",
+    "options": {
+      "ALSA": "on",
+      "CODECS": "on",
+      "CUPS": "on",
+      "DEBUG": "off",
+      "DRIVER": "on",
+      "HEIMDAL": "off",
+      "HEIMDAL_BASE": "off",
+      "KERBEROS": "on",
+      "LTO": "off",
+      "MIT": "off",
+      "PIPEWIRE": "on",
+      "PULSEAUDIO": "on",
+      "SNDIO": "on",
+      "TEST": "off",
+      "WIDEVINE": "off"
+    },
+    "annotations": {
+      "FreeBSD_version": "1600032",
+      "cpe": "cpe:2.3:a:google:chrome:158.0.8127.36:*:*:*:*:freebsd16:x64:1"
+    },
+    "owned_file_count": 478,
+    "file": "chromium-158.0.8127.36_1.pkg"
+  },
+  "full_manifest_SHA256": "c14e163597cc48435f97420df827d3dc3f52eb91467bf796b4d6ab996ce58a93",
+  "native_original_unchanged_after_copy": true,
+  "native_producer": "AMD-Chromium-retained-frontier-20261202-r8",
+  "normal_construction_commands": [
+    {
+      "name": "original-qt5-core-generated-header-install-script",
+      "exit": 0
+    },
+    {
+      "name": "original-qt5-dbus-generated-header-install-script",
+      "exit": 0
+    },
+    {
+      "name": "original-qt5-gui-generated-header-install-script",
+      "exit": 0
+    },
+    {
+      "name": "original-qt5-network-generated-header-install-script",
+      "exit": 0
+    },
+    {
+      "name": "original-qt5-widgets-generated-header-install-script",
+      "exit": 0
+    },
+    {
+      "name": "original-installed-payload-integrity-before-continuation",
+      "exit": 0
+    },
+    {
+      "name": "mount-matched-base-usr-share",
+      "exit": 0
+    },
+    {
+      "name": "mount-matched-base-usr-include",
+      "exit": 0
+    },
+    {
+      "name": "mount-matched-base-usr-libdata",
+      "exit": 0
+    },
+    {
+      "name": "mount-private-devfs",
+      "exit": 0
+    },
+    {
+      "name": "mount-original-pinned-ports",
+      "exit": 0
+    },
+    {
+      "name": "original-unprivileged-browser-construction",
+      "exit": 0
+    },
+    {
+      "name": "original-browser-stage-QA-package",
+      "exit": 0
+    }
+  ],
+  "preserved_stage_QA_warnings": "Redundant LIB_DEPENDS warnings retained in original stderr; no plist issues.",
+  "source_pin": "811c5242c7e0f4fd6f944f80cfcbc73347d3b89e",
+  "target_kernel_SHA256": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
+  "runtime_acceptance": false,
+  "UTC": "2026-12-02T05:42:44.502273+00:00",
+  "schema": "daemonarchy.chromium-native-package/v1",
+  "finished_UTC": "2026-12-02T05:24:52.682050+00:00",
+  "remaining": [
+    "Independent installed native runtime and normal non-root browser/desktop acceptance.",
+    "Complete native package closures on both architectures and final media.",
+    "Fresh exact-RC physical installation and full release qualification."
+  ],
+  "original_failures_retained": [
+    "Original construction allocation reached its deadline.",
+    "Persistent source view was missing in the later retained workspace.",
+    "Qt generated qconfig-modules.h was missing in the reconstructed SDK; restored by the original installed package scripts."
+  ]
+}
