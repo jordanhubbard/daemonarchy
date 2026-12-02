@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/release-blockers@1",
-  "observed_utc": "2026-12-02T05:56:06.820376+00:00",
+  "observed_utc": "2026-12-02T06:33:12.683809+00:00",
   "release": "1.6.0",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
@@ -63,7 +63,10 @@
         "main_and_release_1_6": "4fb6523e5eaa5ec967dba7e3694705560c4c1161",
         "all_original_candidate_regressions_pass_both_architectures": true,
         "mtree_new_test_install_directory_validated_both_architectures": true,
-        "existing_RC_artifacts_include_fix": false
+        "existing_RC_artifacts_include_fix": false,
+        "new_source_seed_packages_both_ABIs_and_full_native_consumers_pass": true,
+        "source_seed_record": "verification/current-source-checkouts-native-20261202.json",
+        "new_amd64_world_kernel_packages_sets": "Normal native five-phase source build running at selected merged source; original RC artifacts remain unchanged."
       },
       "LLVM19": {
         "PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/148",
@@ -73,7 +76,11 @@
         "native_metadata_passes_amd64_and_aarch64": true,
         "new_amd64_full_compiler_rt_atomic_producer_and_four_original_consumers_pass": true,
         "complete_original_suites": "Earlier failures and deadlines remain failed. No broad suite restarted.",
-        "remaining": "Normal changed-port build/stage/check-plist/stage-qa/package and independent consumers, native ARM acceptance, original complete qualification and pending kernel ptrace repair."
+        "remaining": "Resolve or explicitly disposition installed atomic SIGSEGV. Normal amd64 package, original complete qualification and pending kernel ptrace repair remain open.",
+        "aarch64_normal_build_stage_plist_QA_package_pass": true,
+        "aarch64_package_and_runtime_record": "verification/llvm19-revision9-native-package-20261202.json",
+        "installed_atomic_API_consumer": "Fails SIGSEGV; retained core identifies128-bit load/STXP against the test data symbol. Related LLVM upstream issue61770; no waiver or acceptance claimed.",
+        "aarch64_first_installed_ASAN_procctl_and_signal_consumers_pass": true
       },
       "checkout_source_seeds": {
         "record": "verification/checkout-seed-permissions-followup-20261202.json",
@@ -115,5 +122,5 @@
     }
   ],
   "candidate_media_record": "verification/rc1-physical-preparation-20261202.json",
-  "physical_probe_UTC": "2026-12-02T05:47:56+00:00"
+  "physical_probe_UTC": "2026-12-02T06:13:18+00:00"
 }
