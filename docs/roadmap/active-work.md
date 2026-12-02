@@ -2658,6 +2658,8 @@ remains open; report files do not establish a passing gate.
 
 ### [ ] SYNC-001 — Synchronize Omarchy v4.6.0-rc1 and FreeBSD-CURRENT source and ports for 1.6
 
+- **Matched ports checkout seeds:** The [closed native source-seed result](../../verification/matched-ports-checkout-inputs-20261202.json) now binds ports `74c6c78d8520` to the exact reviewed code used by the live ARM package build. Both ABI-labelled source packages pass native ARM/AMD64 isolated installation, production materialization, full Git/mode checks and UID-65534 reads, with independent two-host custody. The running build remains unchanged; signed feeds, complete image closures and all original release goals remain open.
+
 - **December 2 integration:** The [cumulative integration record](../../verification/release-1.6-integration-20261202.json) retains all eight open candidate/diagnostics/qualification reviews in one ancestry. All 59 affected portable checks and the current-source ARM64 helper compilation/capability probe pass. Human authority review, canonical receipts, complete package feeds and exact final-media/physical acceptance remain open. The next construction action is completing the full 31-root ARM package selection against the matched current-source jail.
 
 - **Priority:** P1
