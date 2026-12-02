@@ -122,5 +122,106 @@
       "html-observability: no declared HTML artifacts"
     ]
   },
-  "release_qualified": false
+  "release_qualified": false,
+  "additional_image_validation": {
+    "tested_commit": "4e2edfbd79c565b8b11b4b05853774c1b41f73d0",
+    "linux": [
+      {
+        "argv": [
+          "python3",
+          "tests/iso-stage.py",
+          "-v"
+        ],
+        "passed": 4,
+        "skipped": 0,
+        "exit": 0
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/ram-live-image.py",
+          "-v"
+        ],
+        "passed": 3,
+        "skipped": 1,
+        "skip_reason": "native archive admission requires allocated FreeBSD root",
+        "exit": 0
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/live-root-metadata.py",
+          "-v"
+        ],
+        "passed": 2,
+        "skipped": 1,
+        "skip_reason": "root required for exact archive ownership restoration",
+        "exit": 0
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/test-loader.py",
+          "-v"
+        ],
+        "passed": 6,
+        "skipped": 0,
+        "exit": 0
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/image-architecture.sh"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/gpu-desktop-packages.sh"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/gpu-config.sh"
+        ],
+        "exit": 0
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/checkout-options.sh"
+        ],
+        "exit": 0
+      }
+    ],
+    "native_freebsd_arm64": [
+      {
+        "test": "tests/ram-live-image.py",
+        "passed": 4,
+        "skipped": 0,
+        "exit": 0
+      },
+      {
+        "test": "tests/live-root-metadata.py",
+        "passed": 3,
+        "skipped": 0,
+        "exit": 0
+      }
+    ],
+    "native_input_archive_SHA256": "f7280d979ed35ef39e6605ad74fdf81f0f899f78cd3899b1bbced6ecb8baeca2",
+    "native_execution_scope": "Original complete suites using temporary fixtures on current6cbe FreeBSD. No actual filesystem/media authoring, mounts, installations or final-image acceptance."
+  },
+  "closed_native_controls_archive": {
+    "bytes": 1875968,
+    "SHA256": "7aa8d4a9863a0319c1bbc9e66098d241756a5a5218b04095fad793830c0958c6",
+    "independent_physical_hosts_with_matching_archive_bytes": 2,
+    "contains": [
+      "exact scripts input and fixture-control logs",
+      "desktop helper source, compiled helper and capability-probe result"
+    ],
+    "qualification": "Scoped development controls only"
+  }
 }
