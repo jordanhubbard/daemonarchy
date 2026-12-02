@@ -1,0 +1,316 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "observed_UTC": "2026-12-01T07:07:09.816965+00:00",
+  "scope": "Fresh exact-artifact CURRENT source-identity kernel rebuilds, private native source-system image boot/compiler/UFS checks, kernel-matched module repositories and native pkg 2.9.4 bulk-artifact qualification. Unsigned development evidence for SYNC-001/ARM-003; no release or physical-platform acceptance.",
+  "predecessor": "native-current-source-systems-20261130.json",
+  "source_revision": "e63a89ed5d7a6e39eb6e085621ee19f6d9a56de3",
+  "ports_revision": "811c5242c7e0f4fd6f944f80cfcbc73347d3b89e",
+  "target_OSVERSION": 1600032,
+  "kernel_source_identity": {
+    "change": "Use FreeBSD newvers supported external .gituprevision for the fully verified Git-archive snapshot; native rebuild then embeds the audited e63a89ed5d7a source revision.",
+    "external_metadata_SHA256": "624a9f30c279dbb7abde576e13ebae5f24e6705191d0b568e4c2f47bc229ba02",
+    "source_tree_unchanged": true,
+    "source_nodes_verified": 115705,
+    "headers_compiler_and_original_matchers_unchanged": true,
+    "old_products_preserved": true
+  },
+  "architectures": {
+    "amd64": {
+      "kernel_SHA256": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
+      "kernel_unit_packages": [
+        {
+          "name": "FreeBSD-kernel-generic-16.0.snap20261130190812.e63a89ed5d7a.baseline.pkg",
+          "bytes": 50437189,
+          "SHA256": "0a93e2b42d0734bcafe9ba9135fa9f7437a6e173e70998c6c92fd45eff88d152",
+          "identity": "FreeBSD-kernel-generic 16.0.snap20261130190812.e63a89ed5d7a.baseline FreeBSD:16:amd64"
+        },
+        {
+          "name": "FreeBSD-kernel-generic-dbg-16.0.snap20261130190812.e63a89ed5d7a.baseline.pkg",
+          "bytes": 137348181,
+          "SHA256": "1e3f235b910f6331a9008968fb4c258da0ec424008d2c1f82dbcd636aac8d1f6",
+          "identity": "FreeBSD-kernel-generic-dbg 16.0.snap20261130190812.e63a89ed5d7a.baseline FreeBSD:16:amd64"
+        }
+      ],
+      "private_native_source_image": {
+        "raw_bytes": 17247012352,
+        "raw_SHA256": "44459b3df2831472957bae71aad19658df575a2d0eb4a37c7df7681488f1806e",
+        "virtualization": "KVM",
+        "vCPUs": 4,
+        "RAM_GiB": 8,
+        "native_boot_and_compiler_build_execution_passed": true,
+        "original_UFS": {
+          "programs": 1,
+          "cases": 81,
+          "passed": 81,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "all_original_case_identities_preserved": true,
+          "per_case_timeout_seconds": 300,
+          "whole_suite_timeout_seconds": 1800
+        },
+        "QEMU_exit": 0,
+        "immutable_inputs_unchanged": true,
+        "consumer_boundary": "Separate physical host from the source producer."
+      },
+      "module_repository": {
+        "Poudriere": {
+          "queued": 259,
+          "native_port_builds": 240,
+          "failed": 0,
+          "skipped": 0,
+          "fetched": 19,
+          "remaining": 0
+        },
+        "all_bodies_ABI_and_exact_name_version_dependency_closure_verified": true,
+        "package_count": 259,
+        "independent_full_byte_custody_total_bytes": 668004466,
+        "producer_record_SHA256": "5c10fbd603eb927088190dcd3f2b714acb1d82505a259e39ea549de223022847",
+        "independent_custody_record_SHA256": "51c825a7c5a16fa23010371666a1def20bb05e92a60c137d1b016cf035cbc930",
+        "native_build_profile": {
+          "OS": "FreeBSD",
+          "vCPUs": 4,
+          "RAM_GiB": 12,
+          "make_jobs": 4,
+          "parallel_package_builds": 1
+        }
+      },
+      "native_DRM_consumer": {
+        "package": {
+          "name": "drm-612-kmod",
+          "version": "6.12.110.1600032_9",
+          "ABI": "FreeBSD:16:amd64",
+          "SHA256": "8160296c40def3b21d21206fb49d8a111fdc0b8b53560c301a4d5ac3a8a8e04f"
+        },
+        "install_full_payload_checksums_load_unload_delete_passed": true,
+        "modules": [
+          "drm.ko",
+          "virtio_gpu_drm.ko"
+        ],
+        "original_module_names_and_IDs_restored": true,
+        "package_inventory_and_kernel_shell_compiler_unchanged": true,
+        "scope": "Native module registration in the private build VM. No physical GPU, display scanout or rendered desktop acceptance.",
+        "record_SHA256": "f75fab27d21a7ed00ea173969e59cfacc69a51de56ce2bbafd25d97e0b69eb1e"
+      },
+      "actual_bulk_pkg": {
+        "name": "pkg",
+        "version": "2.9.4_2",
+        "ABI": "FreeBSD:16:amd64",
+        "package_SHA256": "c5d1755492f415d722f7d374496975d22b0addfbb4b8caa9e0a52001ab2658d8",
+        "installed_payloads_match_actual_archive": true,
+        "original_unprivileged_frontends": {
+          "uid": 65534,
+          "cases": 461,
+          "passed": 459,
+          "failed": 0,
+          "expected_root_only_skips": [
+            "extract:chflags",
+            "extract:chflags_schg"
+          ],
+          "all_preservation_guards_passed": true
+        },
+        "original_root_only_frontends": {
+          "uid": 0,
+          "cases": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "all_preservation_guards_passed": true
+        },
+        "original_C_units": {
+          "uid": 65534,
+          "programs": 31,
+          "cases": 150,
+          "passed": 150,
+          "failed": 0,
+          "skipped": 0,
+          "original_with_tests_configure": true,
+          "ATF_provider": "Genuine signed native FreeBSD devel/atf 0.26 package; not source-port qualification.",
+          "linkage": "Exact libpkg.a body from the selected actual bulk package, under the original libpkg_flat.a prerequisite name. No test source or assertion changed.",
+          "packaged_static_library_SHA256": "b4ef40ec9dc2712fd7048b5576a910f0fc9b49f65fdb0583cace0e051cadf683"
+        },
+        "test_parallelism": 1,
+        "original_per_command_timeout_seconds": 7200,
+        "minimum_free_GiB": 100,
+        "maximum_case_growth_GiB": 4,
+        "JUnit_SHA256": {
+          "frontends": "9ed55128c74425813c245a765339d212307658502afda7eeecca9ba621cffb69",
+          "root": "803697e25900a630bbad901800bbb0bf28b55d01d25e31f0e0fb7af36b7224c4",
+          "C_units": "abb856fde87b5d5c1a8d1c988b8219b950a3bba56e43509a240e2c592a257995"
+        },
+        "qualification_record_SHA256": "390bd31b5450368bc9d1d194e8534f2b228751fdc737d36de130db0d20a2d1f3",
+        "native_worker_profile": {
+          "OS": "FreeBSD",
+          "vCPUs": 4,
+          "RAM_GiB": 12,
+          "test_parallelism": 1,
+          "C_test_build_jobs": 4
+        }
+      },
+      "kernel_distribution_set": {
+        "bytes": 47750612,
+        "SHA256": "689d9c7ab630d637f1b25ed2ebacb6571de716da7795153f559dbd708caed205"
+      }
+    },
+    "aarch64": {
+      "kernel_SHA256": "9335b80920648cc1a137094cd48f00912ac6e71caaf903c6d2942226fc8301fe",
+      "kernel_unit_packages": [
+        {
+          "name": "FreeBSD-dtb-16.0.snap20261130190812.e63a89ed5d7a.baseline.pkg",
+          "bytes": 290218,
+          "SHA256": "efb57d09ffc3e05d79ec1ecab3057397a9b8e54e5c0c504d3278267cd11512c0",
+          "identity": "FreeBSD-dtb 16.0.snap20261130190812.e63a89ed5d7a.baseline FreeBSD:16:aarch64"
+        },
+        {
+          "name": "FreeBSD-kernel-generic-16.0.snap20261130190812.e63a89ed5d7a.baseline.pkg",
+          "bytes": 34843212,
+          "SHA256": "947f07665c6d094c730aa53fde82bb3a3b5b05bec33b5648345904eb6dfc2bbe",
+          "identity": "FreeBSD-kernel-generic 16.0.snap20261130190812.e63a89ed5d7a.baseline FreeBSD:16:aarch64"
+        },
+        {
+          "name": "FreeBSD-kernel-generic-dbg-16.0.snap20261130190812.e63a89ed5d7a.baseline.pkg",
+          "bytes": 89030070,
+          "SHA256": "89bc0f6df94a355cc7fd23105099a73c261408e4fe61f901dbb38967da3f07b8",
+          "identity": "FreeBSD-kernel-generic-dbg 16.0.snap20261130190812.e63a89ed5d7a.baseline FreeBSD:16:aarch64"
+        }
+      ],
+      "private_native_source_image": {
+        "raw_bytes": 17247012352,
+        "raw_SHA256": "77dedb4b324dafbb3e5d746c0c456665a2e531b0a241d01f705207c5b490565f",
+        "virtualization": "HVF",
+        "vCPUs": 8,
+        "RAM_GiB": 16,
+        "native_boot_and_compiler_build_execution_passed": true,
+        "original_UFS": {
+          "programs": 1,
+          "cases": 81,
+          "passed": 81,
+          "failed": 0,
+          "errors": 0,
+          "skipped": 0,
+          "all_original_case_identities_preserved": true,
+          "per_case_timeout_seconds": 300,
+          "whole_suite_timeout_seconds": 1800
+        },
+        "QEMU_exit": 0,
+        "immutable_inputs_unchanged": true,
+        "consumer_boundary": "Fresh separate consumer VM on the same physical Mac as the source producer; producer disks/source/objects absent. Full image bytes independently verified on another physical host."
+      },
+      "module_repository": {
+        "Poudriere": {
+          "queued": 222,
+          "native_port_builds": 222,
+          "failed": 0,
+          "skipped": 0,
+          "fetched": 0,
+          "remaining": 0
+        },
+        "all_bodies_ABI_and_exact_name_version_dependency_closure_verified": true,
+        "package_count": 222,
+        "independent_full_byte_custody_total_bytes": 112637895,
+        "producer_record_SHA256": "cd8320064421e972a2bbd6cdeb999b0089a40ab2a93a49dca10014a5185f5ab3",
+        "independent_custody_record_SHA256": "2d65bd63b6cbf3c56701df1efd36cbecb4abcb4de071dc9a61dd057faa2ac2bb",
+        "native_build_profile": {
+          "OS": "FreeBSD",
+          "vCPUs": 8,
+          "RAM_GiB": 16,
+          "make_jobs": 4,
+          "parallel_package_builds": 1
+        }
+      },
+      "native_DRM_consumer": {
+        "package": {
+          "name": "drm-612-kmod",
+          "version": "6.12.110.1600032_9",
+          "ABI": "FreeBSD:16:aarch64",
+          "SHA256": "f000ce78d20626f6d19eed9dff53a8d05c0673b989d6533d5cc579361d5ad54c"
+        },
+        "install_full_payload_checksums_load_unload_delete_passed": true,
+        "modules": [
+          "drm.ko",
+          "virtio_gpu_drm.ko"
+        ],
+        "original_module_names_and_IDs_restored": true,
+        "package_inventory_and_kernel_shell_compiler_unchanged": true,
+        "scope": "Native module registration in the private build VM. No physical GPU, display scanout or rendered desktop acceptance.",
+        "record_SHA256": "56d2734d89ae2babfdbc6d57b9aefb87e4f8688522b1f7c8725e9282b33e4a3b"
+      },
+      "actual_bulk_pkg": {
+        "name": "pkg",
+        "version": "2.9.4_2",
+        "ABI": "FreeBSD:16:aarch64",
+        "package_SHA256": "2824e2451e24dcdf5402e6cb6ad6de1d59ccf25409368148ab7a79176f79d4ff",
+        "installed_payloads_match_actual_archive": true,
+        "original_unprivileged_frontends": {
+          "uid": 65534,
+          "cases": 461,
+          "passed": 459,
+          "failed": 0,
+          "expected_root_only_skips": [
+            "extract:chflags",
+            "extract:chflags_schg"
+          ],
+          "all_preservation_guards_passed": true
+        },
+        "original_root_only_frontends": {
+          "uid": 0,
+          "cases": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "all_preservation_guards_passed": true
+        },
+        "original_C_units": {
+          "uid": 65534,
+          "programs": 31,
+          "cases": 150,
+          "passed": 150,
+          "failed": 0,
+          "skipped": 0,
+          "original_with_tests_configure": true,
+          "ATF_provider": "Genuine signed native FreeBSD devel/atf 0.26 package; not source-port qualification.",
+          "linkage": "Exact libpkg.a body from the selected actual bulk package, under the original libpkg_flat.a prerequisite name. No test source or assertion changed.",
+          "packaged_static_library_SHA256": "34a2451b896bfa928baf0209f9ad165396f68ce01fe67ba20f941d3259f14098"
+        },
+        "test_parallelism": 1,
+        "original_per_command_timeout_seconds": 7200,
+        "minimum_free_GiB": 100,
+        "maximum_case_growth_GiB": 4,
+        "JUnit_SHA256": {
+          "frontends": "3a8ccd14cfff3da02d47977cbf9df87732a74b91401dac8dadad791205d67cea",
+          "root": "06f238773f1adbeb642cc203d66e24597f28e5158c80bdbff816e0b271cab12b",
+          "C_units": "bdcccf84d3672015294d0c884a1f78d5c8f96691a39c04b1833a831782c64eec"
+        },
+        "qualification_record_SHA256": "1bcd91a70fbb0566c0cdfd8d51ac19b681929f266f569a7bcde3817e26f4b5f1",
+        "native_worker_profile": {
+          "OS": "FreeBSD",
+          "vCPUs": 8,
+          "RAM_GiB": 16,
+          "test_parallelism": 1,
+          "C_test_build_jobs": 4
+        }
+      },
+      "kernel_distribution_set": {
+        "bytes": 32559004,
+        "SHA256": "dda788af5bea99ac652567d05aee2371cc6d10b948271e4a2f7405be02743f0b"
+      }
+    }
+  },
+  "retained_failures_and_corrections": [
+    "Initial AMD module consumer controller used an unsupported pkg-add option; another used the wrong VirtIO module filename. Original failures remain; the separately recorded native actual-file consumer passes.",
+    "Initial module repository observer confused pkg ABI and machine-architecture fields, and an ARM observer omitted the native machine word-size suffix. Both failed observers remain; corrected exact field checks do not rewrite package metadata.",
+    "The AMD LLVM19 package completed normal build/stage/install/deinstall checks, then an added retention hook queried the non-overlay WRKDIR and failed. The run remains failed and its dependent skips remain recorded. The hook now selects the actual overlay; separate fresh corrected-kernel LLVM construction is running. No full LLVM acceptance is claimed.",
+    "Main ARM repository admission stopped only after a completed package success boundary and normal Poudriere SIGINT cleanup. A controller incorrectly expected shell status 130 rather than Python subprocess return value -2; that controller failure is retained. All 222 completed kernel-matched package bodies were verified and admitted while no jail/build writer remained.",
+    "The preceding full LLVM R74 and selected R428 failures remain failed; none of these image/module/pkg results substitutes for original unfiltered LLVM qualification."
+  ],
+  "limitations": [
+    "The 17 GB private source-system images are engineering test fixtures, not final installer media or the Pi 4 8 GB USB image; no new Pi 4 media write is claimed.",
+    "Main desktop/application closures on the two architectures and the separate LLVM qualification construction remain active. Changed final image/package/loader closures require their own exact-artifact acceptance.",
+    "DRM module registration is not GPU hardware or desktop rendering acceptance; physical Pi Ethernet/nativeSD/full-memory/thermal/input/reset/update/rollback and other enrolled platform requirements keep their existing scope.",
+    "Direct native builds, unsigned package inventories and scoped test results do not establish canonical Component/SDK/TCB or lifecycle admission.",
+    "Freeze signed inputs and finish QA before the one operator signing session. Public release/feed identity remains 1.5.1.",
+    "All 17 original 1.6 goals and 47 scope anchors remain; no goal or platform row is closed by this development checkpoint."
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}

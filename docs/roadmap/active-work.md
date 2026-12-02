@@ -2692,6 +2692,23 @@ ATF suite. These private build and test images do not qualify final media, the
 Pi 4 USB handoff, changed desktop/package closures, signing, physical profiles or canonical
 lifecycle/SDK/TCB admission. No 1.6 goal or platform row is closed by this checkpoint.
 
+The [December 1 kernel/module/package checkpoint](../verification/native-current-kernel-modules-pkg-20261201.json)
+records supported external source-revision metadata and genuine native kernel
+rebuilds without changing the audited source trees. Fresh private source-system
+images again pass native boot, compiler execution and all 81 original UFS cases
+on each architecture. Kernel-matched module repositories contain 259 AMD64
+packages (240 built, 19 fetched) and 222 ARM64 packages (all built), with zero
+failures or skips, complete dependency/hash/ABI checks and independent full-byte
+custody. Both native DRM/VirtIO module install/load/unload/delete consumers
+restore the original inventories and core files; they do not test GPU rendering.
+Each architecture's actual new bulk `pkg` passes 459 unprivileged frontend
+cases, both root-only cases and all 150 original C-unit cases linked to its
+exact packaged library. Original actors, assertions and bounds remain intact.
+The record retains failed observers and the LLVM retention-hook failure; full
+LLVM tests and desktop/application closures remain open. These engineering
+images are not the Pi 4 USB image. Canonical lifecycle, final media, signing and
+all original release/platform requirements retain their scope.
+
 ### [x] ARM-PI5-MEM-001 — Explicit Pi 5 bootstrap memory profiles
 
 - **Priority:** P1
