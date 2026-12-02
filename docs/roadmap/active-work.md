@@ -47,6 +47,18 @@ removed and no broad suite was restarted. ARM's installed atomic crash remains
 open. Normal CEF construction has resumed from verified snapshot work and exact
 dependencies; both current-source world builds and the full ARM bulk continue.
 
+The [complete amd64 image package plan](../../verification/amd64-full-image-native-package-plan-20261202.json)
+now selects all 36 actual image roots, including the five amd64-only driver
+origins. The registered source matches every tracked file and regular mode in
+the running predecessor kernel's 115,705-file tree. A separate ports copy binds
+the reviewed LLVM19 revision9 sources and preserves the old revision7 tree and
+all original cache bodies. Normal full source/options/dependency planning passes
+with 62 packages queued, including the Mesa dependency chain invalidated by the
+LLVM revision change. A separate eight-driver-root prerequisite stage builds seven
+packages alongside CEF and both current-source world builds. It keeps the full
+36-root acceptance gate open and checks that CEF is not duplicated. ARM retains
+its full 31-root bulk; no complete feed or physical installation is claimed.
+
 The [Pi4 EFI desktop integration](../../verification/pi4-efi-desktop-selection-development-20261130.json)
 selects the primary-only EFI driver for the exact ARM Pi4 UEFI identity while
 preserving PCI GPU priority, recovery/SSH ordering and other drivers' render-node

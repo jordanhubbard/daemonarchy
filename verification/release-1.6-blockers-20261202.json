@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/release-blockers@1",
-  "observed_utc": "2026-12-02T09:58:45.370323+00:00",
+  "observed_utc": "2026-12-02T10:34:12.882909+00:00",
   "release": "1.6.0",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
@@ -41,7 +41,7 @@
     {
       "id": "complete-native-feeds",
       "requirement": "Complete native amd64/aarch64 package dependency closures and immutable feeds, then final media tied to those exact inputs.",
-      "status": "Incomplete. Chromium normal package and installed unprivileged headless runtime pass. Normal LLVM19 revision9 packages pass both architectures; new amd64 installation and atomic/ASAN procctl/signal controls pass. ARM atomic SIGSEGV remains open. Both current-source world builds, normal CEF construction and the full ARM package bulk are running. Complete coherent immutable feeds and final media remain unqualified.",
+      "status": "Incomplete. Full amd64 planning selected 36 actual image roots and queued 62 packages after reviewed LLVM9 dependency invalidation. A seven-package driver prerequisite bulk runs alongside CEF and both current-source world builds; the full ARM 31-root bulk continues. Separately built Chromium and both LLVM19 packages have their recorded scoped installed controls; normal full-feed coherence and final media remain unqualified.",
       "ARM_full_image_plan_before_latest_LLVM_overlay": {
         "actual_root_origins": 31,
         "queued": 1247,
@@ -59,6 +59,16 @@
         "independently_retained_completed_packages": 150,
         "complete_closure": false,
         "delta_followup_record": "verification/native-release-construction-followup-20261202.json"
+      },
+      "AMD_complete_image_plan": {
+        "record": "verification/amd64-full-image-native-package-plan-20261202.json",
+        "actual_root_origins": 36,
+        "queued": 62,
+        "remaining": 62,
+        "ignored": 0,
+        "normal_source_options_dependency_checks_pass": true,
+        "complete_feed": false,
+        "independent_required_driver_stage_running": true
       }
     },
     {
@@ -154,6 +164,6 @@
     }
   ],
   "candidate_media_record": "verification/rc1-physical-preparation-20261202.json",
-  "physical_probe_UTC": "2026-12-02T09:24:08.245805+00:00",
+  "physical_probe_UTC": "2026-12-02T10:18:12.223980+00:00",
   "construction_followup_record": "verification/native-release-construction-followup-20261202.json"
 }

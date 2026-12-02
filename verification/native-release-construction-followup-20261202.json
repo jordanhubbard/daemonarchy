@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/native-construction-followup@1",
-  "observed_UTC": "2026-12-02T09:58:45.370323+00:00",
+  "observed_UTC": "2026-12-02T10:34:12.882909+00:00",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
   "original_construction_deadlines": {
@@ -93,7 +93,9 @@
     "actual_build_UID": 65534,
     "source_plan_identity": "2559f4ede2b1d1c24bcfc4b17ab49a289b8d6b06d0b7a082496352b9042a1c46",
     "source_and_kernel_completion_claimed": false,
-    "LLVM19_package_and_runtime_record": "verification/llvm19-revision9-amd64-native-package-20261202.json"
+    "LLVM19_package_and_runtime_record": "verification/llvm19-revision9-amd64-native-package-20261202.json",
+    "full_image_plan_record": "verification/amd64-full-image-native-package-plan-20261202.json",
+    "full_image_plan": "All36 image roots planned normally;62 source packages remain queued after LLVM19 revision9 dependency changes. Separate normal eight-driver-root stage builds7 packages without duplicating CEF."
   },
   "Sparky_closed_cache_reclamation": {
     "scope": "Only the explicitly released R12 compressed engineering cache; source repositories, active work and all evidence retained. R11r2 untouched because its guard failed.",
