@@ -52,7 +52,12 @@
       },
       "Chromium_record": "verification/chromium-native-package-20261202.json",
       "ARM_source_permission_repair": "Normal non-root bulk exposed unreadable source modes; exact committed source permissions restored without byte changes. New normal bulk produces packages; original failed bulk retained.",
-      "Chromium_installed_runtime_record": "verification/chromium-native-installed-runtime-20261202.json"
+      "Chromium_installed_runtime_record": "verification/chromium-native-installed-runtime-20261202.json",
+      "ARM_completed_normal_native_prefix": {
+        "record": "verification/arm-completed-native-package-prefix-20261202.json",
+        "independently_retained_completed_packages": 101,
+        "complete_closure": false
+      }
     },
     {
       "id": "runtime-and-source-integration",
