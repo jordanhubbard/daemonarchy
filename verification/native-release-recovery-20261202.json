@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/native-release-recovery@1",
-  "observed_UTC": "2026-12-02T19:05:26.816458+00:00",
+  "observed_UTC": "2026-12-02T19:25:00.332077+00:00",
   "release": "1.6.0",
   "scope": "Recover interrupted native construction and independently retain completed package outputs. No original full-suite restart, final feed, media, physical or release acceptance.",
   "predecessor": "verification/native-release-construction-followup-20261202.json",
@@ -48,7 +48,7 @@
       "original_construction_stop_by_UTC": "2026-12-03T08:21:40.957405+00:00",
       "original_VM_deadline_UTC": "2026-12-03T08:26:40.957405+00:00",
       "original_VM_deadline_unchanged": true,
-      "status": "Second normal incremental buildworld running after isolating the one proven malformed retained object; no completed phase claimed.",
+      "status": "Native current6cbe incremental buildworld passed; full GENERIC kernel construction is running. Packages and release sets remain unfinished.",
       "original_interrupted_log": {
         "bytes": 56824138,
         "SHA256": "fde1b75fcc1efda97c39d8cee92d5fb7d158eff76384a406a61c765526b81a5c",
@@ -88,7 +88,17 @@
         "all_differing_old_bytes_are_zero": true,
         "physical_corruption_cause": "Not established. Structural recovery and normal linking do not prove clean-build reproducibility or the contents of every reused object."
       },
-      "normal_construction_not_clean_rebuild": true
+      "normal_construction_not_clean_rebuild": true,
+      "completed_buildworld_phase": {
+        "elapsed_seconds": 2383.268,
+        "exit": 0,
+        "log": "logs/buildworld-3.log",
+        "log_sha256": "4bc6f8dcd1c0b50a3d4207597df7db82fc0d2c7f8f47de4c2f5fee81a67a5492",
+        "name": "buildworld",
+        "native_make_world_seconds": 2373,
+        "full_source_guard_after_phase_passed": true,
+        "independent_full_product_and_closed_log_custody": "Pending full construction completion; do not substitute controller observation for independent artifact verification."
+      }
     },
     "continued_full_31_root_plan": {
       "queued": 761,
@@ -104,6 +114,32 @@
       "source_options_and_dependency_checks_pass": true,
       "construction_builders": 2,
       "make_jobs_each": 4
+    },
+    "continued_closed_package_custody": {
+      "observed_UTC": "2026-12-02T19:18:10.753632+00:00",
+      "native_completed_packages": 68,
+      "files": 136,
+      "all_file_bodies_sizes_modes_and_log_snapshot_verified": true,
+      "package_bytes": 27558809,
+      "archive_bytes": 32296960,
+      "archive_SHA256": "f568968811482bd1215dae99176591c8df5141cf76386baa73cf5d1e4744c901",
+      "complete_feed": false,
+      "release_qualified": false,
+      "all_bodies_sizes_modes_and_log_snapshot_verified_on_two_physical_hosts": true
+    },
+    "combined_retained_package_inventory_after_continuation": {
+      "observed_UTC": "2026-12-02T19:19:11.131469+00:00",
+      "distinct_package_names": 372,
+      "distinct_name_and_body_identities": 374,
+      "same_name_differing_body_variants": {
+        "cmake-core-3.31.12_4.pkg": [
+          "0928b903f4a4c78cfd593cb514b47b9cd13ecf5947d355f5beffc35e848fcc7f",
+          "3e1e413796ff1f0545ce4de087f4e4c66ee2ae43fa89ac6f8992b9bf40ba8bb1",
+          "eac1c8e641ff0e8ea901f995d267ab8219bd861db0e7d8f05d3e500eec2f0ee6"
+        ]
+      },
+      "all_variants_retained_separately": true,
+      "complete_feed": false
     }
   },
   "AMD64": {

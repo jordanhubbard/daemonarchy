@@ -14,9 +14,10 @@ construction; Madmax's memory guard later shut down the amd64 replacement guest
 cleanly. Both original interrupted attempts remain incomplete. Fresh ARM disk
 overlays preserve the interrupted parents, and 156 completed normal package
 builds plus their original logs now verify independently on two physical hosts.
-Together with the earlier 150 packages, custody covers 305 distinct package names;
-one repeated CMake filename has different bodies, retained separately rather than
-combined into a feed. The full closure remains incomplete.
+Another 68 completed packages and their port logs now also verify independently
+on both physical hosts. Combined custody covers 372 distinct package names and
+374 name/body identities, retaining all three differing CMake bodies separately.
+The full closure remains incomplete.
 
 The frozen current-source plan for `6cbe1e6a` matches exactly. Its unprivileged
 four-job incremental ARM construction has resumed, preserving the original
@@ -28,9 +29,11 @@ the source build. The first source continuation failed on a malformed retained
 LLDB object. Its failure and bytes independently verify on both physical hosts;
 structural checks identify one invalid file among 756 actual LLDB objects. After
 quarantining that output, normal native recompilation links and installs the
-shared library, and world construction continues. The physical cause of the old
-zero-filled bytes remains unknown. No completed current-source phase, clean-build
-qualification or amd64 restart is claimed. Both current source seed ABIs
+shared library. Current-source world construction now passes with its final
+source guard, and GENERIC kernel construction is running. The physical cause of
+the old zero-filled bytes remains unknown. Package/release-set construction,
+independent full-product verification, clean-build qualification and the amd64
+restart remain open. Both current source seed ABIs
 are independently retained, and the
 [full checkout consumers](../../verification/current-source-6cbe-checkouts-native-20261202.json)
 pass on both native architectures. The earlier amd64 root-expansion panic and

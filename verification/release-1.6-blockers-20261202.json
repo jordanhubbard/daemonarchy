@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/release-blockers@1",
-  "observed_utc": "2026-12-02T19:05:26.817448+00:00",
+  "observed_utc": "2026-12-02T19:25:00.332826+00:00",
   "release": "1.6.0",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
@@ -41,7 +41,7 @@
     {
       "id": "complete-native-feeds",
       "requirement": "Complete native amd64/aarch64 package dependency closures and immutable feeds, then final media tied to those exact inputs.",
-      "status": "Incomplete. ARM package construction was interrupted by a controller-host reboot; 156 completed normal packages and all associated logs now independently verify on two physical hosts. Together with earlier custody, 305 distinct package names are retained; one same-name/different-body CMake package stays separate. Full ARM31-root and amd6436-root feeds remain mandatory. AMD construction stopped cleanly at its host memory guard. The unchanged-plan ARM source construction and full31-root package bulk have resumed. The normal package plan passes with761 queued and no ignored or failed ports; no completed current-source phase or final closure claimed.",
+      "status": "Incomplete. ARM package construction was interrupted by a controller-host reboot; 156 completed normal packages and all associated logs now independently verify on two physical hosts. Together with earlier custody, 372 distinct package names are retained; all three same-name/different-body CMake variants stay separate. Full ARM31-root and amd6436-root feeds remain mandatory. AMD construction stopped cleanly at its host memory guard. The unchanged-plan ARM source construction and full31-root package bulk have resumed. The normal package plan passes with761 queued and no ignored or failed ports; the ARM world phase passes and kernel construction runs, while complete source/kernel/set products and final closures remain unfinished.",
       "ARM_full_image_plan_before_latest_LLVM_overlay": {
         "actual_root_origins": 31,
         "queued": 1247,
@@ -60,7 +60,9 @@
         "complete_closure": false,
         "delta_followup_record": "verification/native-release-construction-followup-20261202.json",
         "recovery_record": "verification/native-release-recovery-20261202.json",
-        "latest_distinct_retained_package_names": 305
+        "latest_distinct_retained_package_names": 372,
+        "latest_distinct_name_and_body_identities": 374,
+        "continued_completed_packages_independently_retained": 68
       },
       "AMD_complete_image_plan": {
         "record": "verification/amd64-full-image-native-package-plan-20261202.json",
@@ -85,7 +87,7 @@
         "existing_RC_artifacts_include_fix": false,
         "new_source_seed_packages_both_ABIs_and_full_native_consumers_pass": true,
         "source_seed_record": "verification/current-source-checkouts-native-20261202.json",
-        "new_amd64_world_kernel_packages_sets": "Original4fb expired incomplete. Both6cbe builds were interrupted. First ARM continuation failed on one malformed retained LLDB object; its original failure and artifact are independently retained. All756 LLDB objects were structurally checked and only the proven invalid output was quarantined. Normal recompilation now links/installs LLDB; incremental buildworld continues. Original VM deadline unchanged. AMD remains stopped; full current-source world/kernel/media remains unqualified.",
+        "new_amd64_world_kernel_packages_sets": "Original4fb expired incomplete. Both6cbe builds were interrupted. First ARM continuation failed on one malformed retained LLDB object; its original failure and artifact are independently retained. All756 LLDB objects were structurally checked and only the proven invalid output was quarantined. Normal recompilation now links/installs LLDB; incremental buildworld now passes and GENERIC kernel construction is running. Original VM deadline unchanged. AMD remains stopped; full current-source world/kernel/media remains unqualified.",
         "first_merged_main_and_release_1_6": "4fb6523e5eaa5ec967dba7e3694705560c4c1161"
       },
       "LLVM19": {
