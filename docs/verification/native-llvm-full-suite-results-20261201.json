@@ -1,0 +1,132 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "scope": "Retain both complete original LLVM suite failures and full native work before a new corrected candidate. The ARM suite includes the scoped ASAN correction; neither suite includes the subsequent TSan/signal/GNUmake corrections. No release goal is closed.",
+  "architectures": {
+    "amd64": {
+      "selected_port_source_commit": "4c6468e44bcee885521eb0900114f4b3b89fb685",
+      "native_core_SHA256": {
+        "/boot/kernel/kernel": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
+        "/bin/sh": "473831e35d7a9a7453deb27da075e67610587a4a57543a7319ddb17e2edd99a4",
+        "/usr/bin/cc": "edec5e5335dc0b9eeddfb36ac59ad65e60441e100da5f468533f6e7f805226b8"
+      },
+      "test_started_UTC": "2026-12-01T19:16:40.565297+00:00",
+      "test_finished_UTC": "2026-12-01T19:59:28.595235+00:00",
+      "original_test_exit": 1,
+      "initial_LIT_discovery": 86870,
+      "expanded_report_entries": 117179,
+      "expanded_report_codes": {
+        "UNSUPPORTED": 5412,
+        "PASS": 110810,
+        "XFAIL": 269,
+        "FAIL": 42,
+        "TIMEOUT": 1,
+        "UNRESOLVED": 644,
+        "XPASS": 1
+      },
+      "AddressSanitizer_unit_failures": [],
+      "original_limits": {
+        "full_seconds": 10800,
+        "actual_workers": 4,
+        "original_per_case_assertions_and_bounds_preserved": true,
+        "individual_filters_or_retries": false
+      },
+      "retained_full_native_work": {
+        "bytes": 2606917725,
+        "SHA256": "ff29bf6ccad94039177047b99eb30ff0d52e72282b0e3bf0eee3abc0fa1ce6f6",
+        "manifest_SHA256": "4cf80732162fe722e7e4d82d796e6e53e1c48d6b08a427a5d0ba12b316af9b9f",
+        "independent_replay_claimed": false
+      },
+      "independent_complete_report_custody": {
+        "compressed_bytes": 73707520,
+        "SHA256": "0baa6b045c9d123aec3ee3e488c59783ff63e145d1c70ede6a41c2f28a306803",
+        "all_original_unsupported_expected_and_unexpected_results_retained": true
+      },
+      "scope": "Complete native test execution ended with failure. Discovery and case passes are not complete compiler, package, canonical lifecycle or release admission.",
+      "explicit_gmake_launch_failure_reports": 644
+    },
+    "arm64": {
+      "selected_port_source_commit": "256e75a1448214be5675af419ef0dcc249df4777",
+      "native_core_SHA256": {
+        "/boot/kernel/kernel": "9335b80920648cc1a137094cd48f00912ac6e71caaf903c6d2942226fc8301fe",
+        "/bin/sh": "3439ebdb039174595e452d3f2ad82e415548191ee4a94f6d8b67227e3b71cd7c",
+        "/usr/bin/cc": "470370000e2f71d6733d4a8a584a810a92c8dc9a6392881923f752bbf8295848"
+      },
+      "test_started_UTC": "2026-12-01T19:43:03.916721+00:00",
+      "test_finished_UTC": "2026-12-01T20:10:49.295639+00:00",
+      "original_test_exit": 1,
+      "initial_LIT_discovery": 87029,
+      "expanded_report_entries": 116230,
+      "expanded_report_codes": {
+        "UNSUPPORTED": 5577,
+        "PASS": 109694,
+        "XFAIL": 272,
+        "XPASS": 2,
+        "FAIL": 54,
+        "UNRESOLVED": 631
+      },
+      "AddressSanitizer_unit_failures": [],
+      "original_limits": {
+        "full_seconds": 10800,
+        "actual_workers": 4,
+        "original_per_case_assertions_and_bounds_preserved": true,
+        "individual_filters_or_retries": false
+      },
+      "retained_full_native_work": {
+        "bytes": 3046436706,
+        "SHA256": "9e3c698b9118101efc42ebcd3bdcc6fd8e757b0451c159bf7aa7a369ee3e6aae",
+        "manifest_SHA256": "979d5196a3f0253ffce524d5c782d168d87e6e63d841c51736187bfc0eebbaba"
+      },
+      "independent_complete_report_custody": {
+        "compressed_bytes": 17049600,
+        "SHA256": "c055351add23ce686619ac56379d113ec5c1b69946839a7953998c8097ea10e6",
+        "all_original_unsupported_expected_and_unexpected_results_retained": true
+      },
+      "scope": "Complete native test execution ended with failure. Discovery and case passes are not complete compiler, package, canonical lifecycle or release admission.",
+      "explicit_gmake_launch_failure_reports": 631
+    }
+  },
+  "next_candidate": {
+    "source_commit": "98cccab90347ea2175af759f7db38429fd5434e3",
+    "changes": [
+      "ASAN empty strcat append after original range validations",
+      "FreeBSD valid realtime signal range in TSan tables",
+      "Actually invalid FreeBSD signal candidate with every original assertion preserved",
+      "Declared genuine GNU make test dependency for LLDB"
+    ],
+    "status": "Separate original full suites in progress on native amd64 and arm64 allocations. All prior failures, original bounds and source parents retained. Fresh whole-port package and installed acceptance remain pending."
+  },
+  "additional_source98_ARM64_result": {
+    "source_commit": "98cccab90347ea2175af759f7db38429fd5434e3",
+    "native_core_SHA256": {
+      "/boot/kernel/kernel": "9335b80920648cc1a137094cd48f00912ac6e71caaf903c6d2942226fc8301fe",
+      "/bin/sh": "3439ebdb039174595e452d3f2ad82e415548191ee4a94f6d8b67227e3b71cd7c",
+      "/usr/bin/cc": "470370000e2f71d6733d4a8a584a810a92c8dc9a6392881923f752bbf8295848"
+    },
+    "test_started_UTC": "2026-12-01T20:31:13.377774+00:00",
+    "test_finished_UTC": "2026-12-01T21:14:20.862177+00:00",
+    "original_test_exit": 1,
+    "original_test_bound_seconds": 10800,
+    "no_individual_filters_assertion_edits_or_retries": true,
+    "expanded_report_entry_counts": {
+      "PASS": 110273,
+      "FAIL": 92,
+      "XPASS": 6,
+      "UNRESOLVED": 6,
+      "UNSUPPORTED": 5580,
+      "TIMEOUT": 2,
+      "XFAIL": 271
+    },
+    "expanded_report_entries": 116230,
+    "full_JSON_SHA256": "d814e2ddfe0e3304256aa2d6bdf7e6a4a5a6b46930bbca3c35ea11b3c98b7edb",
+    "retained_complete_work": {
+      "bytes": 3082360747,
+      "SHA256": "aec3b3caf8d0851d3953fb84f6b36eb12ee9b6969bb3a99fe1b2332ac81f54c1",
+      "manifest_SHA256": "ec4e7a7386c576a9778ae32b10956999c6312c90e2c6cab9bff27781b2b01657"
+    },
+    "complete_reports": {
+      "bytes": 84715520,
+      "SHA256": "bc394dc1263c5d40af270b47a9b8de8007e052dddbd207a82828998ca37e18bc"
+    },
+    "boundary": "Includes real GNU make dependency and runtime/signal corrections; retains newer weak-wrapper and procctl fixture failures. Kernel still has original ARM debug-count overrun. No complete compiler or release acceptance."
+  }
+}

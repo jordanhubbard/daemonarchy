@@ -6,7 +6,8 @@ debug endpoint refuses connections and the Intel Mac remains unreachable after
 its first RAM-root boot attempt; SD and SSD writes have not begun. The Mac's
 existing agent work is independently preserved and its full wipe is authorized.
 VM success does not close physical boot, desktop, input, Ethernet, storage,
-update, recovery or per-model acceptance. All 17 release goals remain open.
+update, recovery or per-model acceptance. All original seventeen release goals remain open, as does RECOVERY-001,
+which was already targeted to 1.6 but omitted from the goal manifest.
 
 The [native recovery record](../../verification/native-release-recovery-20261202.json)
 supersedes the earlier running-worker observations. Sparky rebooted during ARM
@@ -92,6 +93,117 @@ The later memory-guard shutdown does not establish completion. The full 36-root
 acceptance gate remains open, and CEF is not duplicated. ARM retains its full
 31-root selection; its interrupted bulk is incomplete. No complete feed or physical
 installation is claimed.
+
+## Earlier native qualification checkpoints — December 1
+
+These records retain their original input identities and failures. December 2
+results above supersede their running-worker and pending-fix observations.
+
+The [December 1 loader TLS controls](../verification/native-freebsd-loader-tls-and-fuzzer-20261201.json)
+retain the original amd64 full-suite fuzzer hang and its actual allocator/loader
+lock-cycle backtrace. A private ASAN object/archive correction uses FreeBSD's
+documented current-thread TLS capability. Every unaffected archive member is
+byte-identical. Native base and changed-ASAN TLS probes pass in main and worker
+threads; the unchanged original fuzzer signal-exit script then passes with its
+original delays and FileCheck assertion. The active full suite remains hung
+under its original bound; complete changed-runtime qualification is pending.
+
+The [December 1 procctl fixture controls](../verification/native-freebsd-procctl-reaper-fixture-20261201.json)
+reproduce the original assertion failure without sanitizers under FreeBSD's
+actual timeout reaper. Direct execution sees init; timeout descendants can
+correctly report flags zero. The corrected fixture acquires and requeries its
+own role only in that context, preserves every original assertion and adds
+three ownership checks. Base, ASAN, MSAN, TSan and UBSan executions all return
+zero with empty stderr using direct unprivileged exec. Complete native port
+and package acceptance on both architectures remains pending.
+
+The [December 1 ARM64 ptrace controls](../verification/native-arm64-ptrace-debug-counts-20261201.json)
+identify a kernel debug-register overcount: hardware exposes four watchpoints,
+while ptrace reports five. Native slots 0 and 3 trap; the nonexistent last slot
+accepts writes but misses the target access. The original LLDB selects that
+slot and misses both writes in a separate consumer. A new native regression
+compiles and fails both count assertions on the original kernel. Source
+[PR 150](https://github.com/jordanhubbard/daemonarchy-src/pull/150) removes the
+redundant count increments. The native GENERIC kernel and private staged modules
+build successfully; all 1,570 files and two symlinks pass independent byte
+verification. The original worker shuts down cleanly. Booted
+corrected-kernel and complete original test acceptance remain pending.
+
+The [December 1 ELF binding controls](../verification/native-freebsd-weak-interposition-20261201.json)
+prove the same strong-DSO versus weak-executable binding on native amd64 and
+arm64. Compiler-rt intentionally uses strong FreeBSD wrappers for that ABI.
+The candidate explicitly marks its weak-wrapper-specific MSAN test unsupported
+on FreeBSD, preserving all original C++/FileCheck assertions and standard
+signal API coverage. Both active source98 suites retain the original failure;
+the newer metadata candidate has not yet received complete native execution.
+
+The [December 1 complete LLVM suite results](../verification/native-llvm-full-suite-results-20261201.json)
+retain the original AMD64 source4c and ARM64 source256 failures, every original
+timeout/unsupported result and complete native work. All 644 unresolved AMD64
+LLDB reports and 631 unresolved ARM64 LLDB reports explicitly fail launching
+GNU make. Neither suite reports an ASAN unit failure after ARM's scoped
+empty-append repair. Separate source98 candidates now install the real declared
+test dependency and include the signal/Tsan corrections. The ARM64 source98 suite finishes with 110,273 expanded passes, 92 failures,
+six unresolved cases and two timeouts. The amd64 suite continues; no complete
+port or release goal is closed.
+
+The [December 1 signal-range controls](../verification/native-freebsd-signal-range-and-tsan-20261201.json)
+show that FreeBSD accepts signal 127, which the upstream test incorrectly
+selects as invalid. A correction selects a number beyond the kernel range and
+preserves all 38 original assertions. Native base, ASAN, MSAN and UBSAN controls
+then complete. TSan separately rejects valid realtime signals because its
+tables stop at 64; an isolated native static-runtime repair expands FreeBSD's
+range and completes every original signal assertion. The active full suites
+and their source bytes remain unchanged. Complete changed-port qualification
+remains pending.
+
+The [December 1 full ARM LLVM test run](../verification/native-llvm-full-tests-arm64-20261201.json)
+finishes with exit 1 after discovering 87,029 original LIT cases. Complete
+reports retain 115,094 entries after GoogleTest expansion, including all
+failures and unsupported cases. Early ASAN empty-append overlap failures
+precede LLDB output exhausting the 14 GiB work filesystem. The full failed
+work archive and reports are retained, and native shutdown is clean. A
+separate changed-runtime allocation uses persistent UFS work. Its original
+complete ASAN unit suites pass 400 cases, and independent sealed native
+consumers pass all 400 enabled cases across the six original GoogleTest
+programs while preserving disabled cases. The first complete changed-source
+LLVM suite has finished with other failures retained in the combined results
+above; complete port and release acceptance remain pending.
+
+The [December 1 CEF compiler diagnostic](../verification/native-cef-clang22-crash-diagnostic-20261201.json)
+retains the original native AMD64 stack-canary abort in Clang's semantic
+conversion path. Both original failing compiler commands complete successfully
+in isolation with the exact compiler and all 208 observed SDK packages. A
+private wrapper-directory traversal failure occurred before either compiler
+launched and remains retained separately. These results do not reproduce or
+repair the original full CEF failure and close no release goal.
+
+The [December 1 corrected amd64 Qt/.NET producers](../verification/native-corrected-qt-dotnet-amd64-20261201.json)
+complete all three fresh source constructions and their normal package,
+installation and deletion gates. The original bulk still exits 1 because its
+private repository omitted the `Latest/pkg.pkg` bootstrap link. A separate
+native repository-only case supplies that link, passes the original Poudriere
+catalog command and leaves every original package body unchanged. All three
+new archives and complete logs have independent byte custody. The exact new
+AMD archives also pass normal installation, complete installed payload and
+dependency checks, real unprivileged keymap binary/header conversion and an
+offline C# build/run that verifies native UID 65534. Normal deletion restores
+the private world's empty package database. All outputs have independent
+custody. An initial catalog preparation incorrectly equated an older bootstrap
+binary with the genuine package binary; that failure remains retained.
+Corrected ARM producers and complete upstream tests remain pending. These
+observations close no release goal.
+
+The [December 1 native base path controls](../verification/native-base-path-controls-20261201.json)
+pass all 61 original libc FTS cases and six original `chmod` cases on each
+architecture, with the original default actors and per-case bounds. Independent
+full-byte report custody and case inventories agree. The ARM controls use the
+preceding engineering kernel, not the newer source-identity rebuild. Separate
+GCC source-tree controls and a bounded live observer do not reproduce the three
+failed ARM compiler extractions; their failures and dependency skips remain
+unchanged. The observer restores all diagnostic modules and leaves core binaries
+unchanged. These scoped controls do not qualify complete compiler or desktop
+closures, canonical lifecycle, final media or any of the 17 release goals.
 
 The [Pi4 EFI desktop integration](../../verification/pi4-efi-desktop-selection-development-20261130.json)
 selects the primary-only EFI driver for the exact ARM Pi4 UEFI identity while
@@ -384,7 +496,8 @@ allocation map and installation identity unchanged. At this first checkpoint, in
 were untested because the welcome-only boot never started the installer engine.
 The later full test below supplies those observations; reset/power-loss controls
 and physical Pi 4 Ethernet/native SD acceptance remain open. No physical USB has been written;
-the intended device remains ambiguous. All 17 release goals remain open.
+the intended device remains ambiguous. All original seventeen release goals remain open, as does RECOVERY-001,
+which was already targeted to 1.6 but omitted from the goal manifest.
 
 The later [R5 full installation and trace record](../../verification/pi4-r5-native-installation-trace-development-20261129.json)
 now passes the original native ARM installation and desktop checks using explicit

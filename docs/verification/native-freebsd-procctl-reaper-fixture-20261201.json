@@ -1,0 +1,78 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "observed_UTC": "2026-12-01T21:28:34.592362+00:00",
+  "scope": "Native FreeBSD procctl test fixture correction under the actual timeout reaper. All original ported test assertions and original complete-suite failures retained. This is targeted fixture acceptance, not full changed-port or release qualification.",
+  "original_context_observations": [
+    {
+      "name": "original-under-timeout",
+      "wrapper_exit": 0,
+      "stdout": "",
+      "stderr": "Assertion failed: (status.rs_flags >= REAPER_STATUS_OWNED), function main, file /tmp/llvm19-base-proc-signal-r1/procctl.cpp, line 17.\n"
+    },
+    {
+      "name": "observer-under-timeout",
+      "wrapper_exit": 0,
+      "stdout": "before flags=0 reaper=95151 self=95153\nafter-acquire flags=1 reaper=95153 self=95153\n",
+      "stderr": ""
+    },
+    {
+      "name": "observer-direct",
+      "wrapper_exit": 0,
+      "stdout": "before flags=2 reaper=1 self=95155\nafter-acquire flags=1 reaper=95155 self=95155\n",
+      "stderr": ""
+    }
+  ],
+  "diagnosis": "FreeBSD timeout acquires reaper ownership. Its descendant reports flags zero because it is neither its own reaper nor reaped by real init. The original test incorrectly assumes one of those roles. Direct unsanitized execution sees flags two; under timeout it reproduces the original assertion failure. Wrapper exit zero with assertion stderr is retained as failure, not a pass.",
+  "source_candidate": {
+    "repository": "jordanhubbard/daemonarchy-ports",
+    "commit": "985e560c6081",
+    "original_source_SHA256": "29df46554b9b7a3f5a51323bccaaf57341b1eae270971cbc8c652a8a34a75678",
+    "changed_source_SHA256": "995dc6bfb2a1989fb5632532cdf60274fadcbcd1317a81816b88a20c326f4326",
+    "change": "After the original status query and EPERM handling, acquire and requery only when flags are zero; release the acquired role at the end. All original assertions remain unchanged; three ownership assertions are added. Already-owned and real-init paths retain original behavior.",
+    "exact_complete_port_patch_applies_and_matches_compiled_source": true
+  },
+  "native_execution": {
+    "actor": "Real UID/GID 65534, chroot with direct exec preserving process exit status, actual timeout parent. Same original native compile flags except the private source/output paths.",
+    "status": "all-five-native-fixture-consumers-complete",
+    "variants": [
+      {
+        "name": "actual-owned-reaper-fixture-base",
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "name": "actual-owned-reaper-fixture-asan",
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "name": "actual-owned-reaper-fixture-msan",
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "name": "actual-owned-reaper-fixture-tsan",
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "name": "actual-owned-reaper-fixture-ubsan",
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "original_active_source_unchanged": true
+  },
+  "independent_custody": {
+    "all_native_product_bodies_independently_verified": true,
+    "verified_bodies": 6,
+    "archive_bytes": 2570240,
+    "archive_SHA256": "4d2acd87acfdedd9d4540e3b5c3f31212bb1f5f8d323fe9354f71a9c16d19b9a"
+  },
+  "complete_native_port_and_package_acceptance": "Pending on both architectures."
+}

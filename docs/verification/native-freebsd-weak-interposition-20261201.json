@@ -1,0 +1,128 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "observed_UTC": "2026-12-01T20:38:11.988823+00:00",
+  "scope": "Both amd64 and arm64 native FreeBSD ELF binding controls explain the original weak-interposition-specific MSAN test link failure. No sanitizer wrapper or active complete-suite input is changed. This is a platform capability observation, not complete MSAN or release qualification.",
+  "native_machine": "amd64",
+  "native_dynamic_loader_SHA256": "1929dd39abc9bcf640316d6fe08331d9df55a7c2b0bdbc057966c79146c99e1c",
+  "original_interception_header_SHA256": "db9dd06452193d036f8a92cfb94965493844df22c08bd72c36aee0e3887e8a02",
+  "original_failure": {
+    "test": "MemorySanitizer-X86_64 :: interception_sigaction_test.cpp",
+    "outcome": "Native link fails with duplicate strong public sigaction definitions in the original test and MSAN interceptor archive.",
+    "original_full_failure_report_retained": true
+  },
+  "native_controls": {
+    "compiler": "Genuine native /usr/bin/cc with -O0 -fPIC; actual shared library and PIE executable, normal native loader.",
+    "strong_DSO_function_returns": 7,
+    "executable_function_returns": 42,
+    "observations": [
+      {
+        "name": "weak",
+        "exit": 0,
+        "stdout": "direct=42 from_dso=7\n",
+        "stderr": ""
+      },
+      {
+        "name": "strong",
+        "exit": 0,
+        "stdout": "direct=42 from_dso=42\n",
+        "stderr": ""
+      }
+    ],
+    "meaning": "The DSO call resolves the strong shared-library symbol instead of the weak executable symbol. A strong executable symbol interposes for both calls. Compiler-rt deliberately uses strong FreeBSD wrappers for this loader behavior.",
+    "actual_products": {
+      "shared.c": {
+        "bytes": 109,
+        "SHA256": "8928ea8769ad75c544733253c1460a1e2741670f223720e1fca841a7474a1f4b"
+      },
+      "main.c": {
+        "bytes": 261,
+        "SHA256": "5450e63a486c47e3786745dd176edb2733f9d1e7abe9ed35e8d5f3de7efc3bb2"
+      },
+      "libprobe.so": {
+        "bytes": 10088,
+        "SHA256": "8b8fa4dd106caa824f19bd9e225dc83bf94246166cea8605510d8cebe69d57da"
+      },
+      "main-weak": {
+        "bytes": 12872,
+        "SHA256": "5041d2f18f1b3643f2b4c74b91c329dc08b25901cd676fe802d777957a834547"
+      },
+      "main-strong": {
+        "bytes": 12872,
+        "SHA256": "6777c980c5de073af1b62c3c0617c83e7f3497d1a5b1290fd039bc228bc2d4b1"
+      }
+    }
+  },
+  "test_disposition": {
+    "selected_port_commit": "8250d582965e71ad2531c4a339dde2f7d80e0c03",
+    "change": "UNSUPPORTED: freebsd for this weak-public-wrapper-specific test, with an explicit ABI reason.",
+    "all_original_CXX_and_FileCheck_assertions_unchanged": true,
+    "standard_sigaction_and_signal_API_coverage_unchanged": true,
+    "actual_original_LIT_feature_selection": "Original lit.common.cfg.py adds config.host_os.lower(); native FreeBSD selects freebsd.",
+    "complete_new_candidate_execution": "Pending. Active source98 full suites preserve the original test and its failure; no new passing receipt is inferred."
+  },
+  "independent_custody": {
+    "all5_native_probe_product_bodies_independently_verified": true,
+    "archives": {
+      "complete-native-probe-reports.tar.gz": {
+        "bytes": 10240,
+        "SHA256": "11989bac1fa04b118ca9609a955b712531af982cc7d6903a903545dfe00c8cc9"
+      },
+      "actual-native-probe-products.tar.gz": {
+        "bytes": 10240,
+        "SHA256": "91a32cc852497690b4703fb1d8c06a8530ccbaaf4d938243afe5b02b316c8b67"
+      }
+    }
+  },
+  "remaining_acceptance": [
+    "Complete source-candidate native suites on both architectures, retaining the explicit platform capability disposition.",
+    "Fresh native packages and independent installed acceptance.",
+    "Canonical Component/lifecycle/SDK provenance and all release goals."
+  ],
+  "additional_native_architecture": {
+    "native_machine": "arm64",
+    "observed_UTC": "2026-12-01T20:43:29.250761+00:00",
+    "native_dynamic_loader_SHA256": "c58105931f54db3f5c7b9272b02a642b196e73ad4adb9c7545db12d37b22d49f",
+    "observations": [
+      {
+        "name": "weak",
+        "exit": 0,
+        "stdout": "direct=42 from_dso=7\n",
+        "stderr": ""
+      },
+      {
+        "name": "strong",
+        "exit": 0,
+        "stdout": "direct=42 from_dso=42\n",
+        "stderr": ""
+      }
+    ],
+    "actual_products": {
+      "shared.c": {
+        "bytes": 109,
+        "SHA256": "8928ea8769ad75c544733253c1460a1e2741670f223720e1fca841a7474a1f4b"
+      },
+      "main.c": {
+        "bytes": 261,
+        "SHA256": "5450e63a486c47e3786745dd176edb2733f9d1e7abe9ed35e8d5f3de7efc3bb2"
+      },
+      "libprobe.so": {
+        "bytes": 8024,
+        "SHA256": "21e8ed34fec0ff6cd52d78ee0b3394a75c46c6ad921f33a793cb6325b671d239"
+      },
+      "main-weak": {
+        "bytes": 11200,
+        "SHA256": "85829d752b65f41ef93b2f746dff5f8cc298f3f5af42f8b516c771bd713df55a"
+      },
+      "main-strong": {
+        "bytes": 11200,
+        "SHA256": "174a10e3500b41b831774201195fa9dc89d03100bc0bff1d4640ed5e86819753"
+      }
+    },
+    "independent_custody": {
+      "all_native_product_bodies_independently_verified": true,
+      "verified_bodies": 5,
+      "archive_bytes": 10240,
+      "archive_SHA256": "72734cfcca0f31cf60ab3407346064af910e36a2155b4513aac38a35102cfd7f"
+    }
+  }
+}
