@@ -1,0 +1,102 @@
+{
+  "schema": "daemonarchy/current-source-native-runtime-observation@1",
+  "observed_UTC": "2026-12-02T20:44:43.618695+00:00",
+  "release": "1.6.0",
+  "architecture": "arm64",
+  "source_revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "source_products_record": "verification/current-source-6cbe-arm64-native-products-20261202.json",
+  "scope": "Fresh native ARM64 KVM guest observations of exact current-source private base/kernel/lib32/tests image: native compiler execution, all81 original UFS cases and actual QEMU cleanup exit0. Original host observer fails on QMP shutdown sampling race; its failed status and strict-wrapper gate are preserved. No full host-wrapper, clean-build, final feed/media, physical, canonical or release acceptance.",
+  "profile": {
+    "accelerator": "KVM",
+    "CPU": "host",
+    "vCPUs": 8,
+    "RAM_GiB": 16,
+    "whole_boot_allocation_seconds": 2100,
+    "original_UFS_suite_timeout_seconds": 1800,
+    "observed_original_per_case_timeouts_seconds": [
+      300
+    ],
+    "producer_closed_before_consumer": true,
+    "producer_root_source_ports_and_work_disks_absent": true,
+    "network_devices_absent": true
+  },
+  "image": {
+    "bytes": 17247012352,
+    "SHA256": "f4ee3d6cb43c2f5aba95be4c17a4b82b32b36e44b7bc7e431b9d98b3502b0ea1",
+    "compressed_and_full_raw_image_independently_verified_on_two_physical_hosts": true,
+    "private_fixture_not_final_RC_media": true
+  },
+  "guest": {
+    "actual_uname_current_source_verified": true,
+    "native_file_SHA256": {
+      "boot/kernel/kernel": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77",
+      "boot/loader.efi": "e8f425229f43042fd6051377c7606d6036bf0465b83a7cce9fbb437814630f4b",
+      "bin/sh": "96c8adb55cafc9704eeee70a11262971534b15e4db024685eba74f470ddcfd19",
+      "usr/tests/sys/fs/ufs/sync_test": "24bd3489e9d616c8edde3348f0806c9ee8271c23d3ef82c55603346bfa894713",
+      "usr/tests/sys/fs/ufs/Kyuafile": "f438ffab6392f225df4e4f7b85836c21bfbe9c7a511750ae72d51ff9a7a0850e"
+    },
+    "native_compiler_build_and_execution_pass": true,
+    "discovered_original_cases": 81,
+    "passed": 81,
+    "failed": 0,
+    "skipped": 0,
+    "broken": 0,
+    "discovery_equals_JUnit_identities": true,
+    "identities_equal_original_accepted_baseline": true,
+    "original_UFS_source_unchanged": {
+      "original_baseline_source": "e63a89ed5d7a6e39eb6e085621ee19f6d9a56de3",
+      "current_source": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+      "whole_UFS_test_directory_source_diff_empty": true,
+      "sync_test_c_bytes": 17983,
+      "sync_test_c_SHA256": "8905b0330f6869128c4d63c1bbac93a0a6500f30ea8c259b807251361b3f3889"
+    },
+    "all_buffers_synced": true,
+    "actual_QEMU_exit": 0,
+    "actual_exit_receipt_field": "QEMU_final_exit",
+    "console_SHA256": "51d2a2c088dce161e52adf62caf8f0b6bd7eb850d614f95c6ec408b3ffb637c0",
+    "immutable_image_firmware_and_QEMU_inputs_unchanged": true
+  },
+  "host_observer": {
+    "original_status": "failed-preserve-fresh-current-source-native-ARM-QA",
+    "failure": "QMP socket disappears during completed guest shutdown while the observer requests status. Original error and failed strict-wrapper verification remain retained. Its cleanup record independently contains the actual QEMU exit0; no exit was inferred from console output.",
+    "original_strict_host_wrapper_gate": "fail; preserved",
+    "host_wrapper_acceptance": false,
+    "native_original_suite_retried": false,
+    "future_observer_fix": "Prepared only: await actual owned-child exit after shutdown-socket disappearance and retain actual exit in every terminal path. Missing QMP with a live process still fails.",
+    "prepared_fix_controls": {
+      "observed_UTC": "2026-12-02T20:41:00.193519+00:00",
+      "prepared_observer_r2_controls_pass": true,
+      "controls": [
+        {
+          "actual_owned_child_exit": 0,
+          "exact_exit_captured_after_missing_QMP": true
+        },
+        {
+          "actual_owned_child_exit": 7,
+          "exact_exit_captured_after_missing_QMP": true
+        },
+        {
+          "live_child_missing_QMP_rejected": true
+        }
+      ],
+      "scope": "Actual prepared helper exercised with short owned host processes and controlled missing-socket exception; no native VM or original UFS suite executed. Original failed native observer and actual guest/exit evidence unchanged.",
+      "future_native_observer_started": false
+    }
+  },
+  "independent_custody": {
+    "files": 26,
+    "archive_file": "current6cbe-ARM-native-runtime-evidence.tar.gz",
+    "archive_bytes": 340078,
+    "archive_SHA256": "e8fec2d922cce14f371625f8d799d4ce7907eaebbcee7810aeb728cb801dadc9",
+    "all_file_bodies_sizes_modes_independently_verified_on_Sparky_and_Madmax": true,
+    "closed_post_test_guest_COW_and_UEFI_variables_included": true,
+    "original_failed_observer_and_strict_rejection_included": true
+  },
+  "remaining": [
+    "Original host-wrapper acceptance remains failed; use the corrected observer for the future final-candidate qualification without erasing or relabeling this original failure.",
+    "Full matched-current-source/kernel/jail/ports closures and final media, amd64 construction/capacity and installed ARM LLVM atomic failure.",
+    "All17 release goals and47 ARM scope anchors, physical installation/default desktop/input/Ethernet/nativeSD/update/recovery, human authority/receipt review, frozen QA inputs, operator signing and publication."
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}

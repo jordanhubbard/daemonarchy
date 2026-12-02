@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/release-blockers@1",
-  "observed_utc": "2026-12-02T19:25:00.332826+00:00",
+  "observed_utc": "2026-12-02T20:44:43.618695+00:00",
   "release": "1.6.0",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
@@ -41,7 +41,7 @@
     {
       "id": "complete-native-feeds",
       "requirement": "Complete native amd64/aarch64 package dependency closures and immutable feeds, then final media tied to those exact inputs.",
-      "status": "Incomplete. ARM package construction was interrupted by a controller-host reboot; 156 completed normal packages and all associated logs now independently verify on two physical hosts. Together with earlier custody, 372 distinct package names are retained; all three same-name/different-body CMake variants stay separate. Full ARM31-root and amd6436-root feeds remain mandatory. AMD construction stopped cleanly at its host memory guard. The unchanged-plan ARM source construction and full31-root package bulk have resumed. The normal package plan passes with761 queued and no ignored or failed ports; the ARM world phase passes and kernel construction runs, while complete source/kernel/set products and final closures remain unfinished.",
+      "status": "Incomplete full feeds. ARM normal source/options/dependency plan passes761 queued, no ignored/failed ports at planning. Current6cbe ARM source construction now passes allfive original phases and native verification of531 products including519 pkgbase packages; all554 custody files independently verify on two physical hosts. Predecessor-world full31-root construction stops for controlled fresh-current-source QA handoff after90 successful packages, all bodies/logs and closed stop metadata independently retained. Together with older snapshots,394 distinct package names396 name/body identities remain separate, including all three CMake variants. Full ARM31-root and amd6436-root feeds, matching source/kernel/jail/ports runtime acceptance and final media remain mandatory. AMD stays stopped because original allocation/reserve and disk start guards are not met.",
       "ARM_full_image_plan_before_latest_LLVM_overlay": {
         "actual_root_origins": 31,
         "queued": 1247,
@@ -74,6 +74,18 @@
         "complete_feed": false,
         "independent_required_driver_stage_running": false,
         "latest_stage_status": "Interrupted by host memory guard; terminal native stage result not recovered."
+      },
+      "ARM_closed_normal_native_prefix_latest": {
+        "observed_UTC": "2026-12-02T20:27:29.147972+00:00",
+        "native_completed_packages": 90,
+        "files": 191,
+        "all_file_bodies_sizes_modes_and_log_snapshot_verified": true,
+        "package_bytes": 205656220,
+        "archive_bytes": 238909440,
+        "archive_SHA256": "b1a9a05af954607f8eafd3bf3a25aeefa82b8b3fe8b2a8a13b9dbc83892dce5e",
+        "complete_feed": false,
+        "release_qualified": false,
+        "all_bodies_sizes_modes_and_log_snapshot_verified_on_two_physical_hosts": true
       }
     },
     {
@@ -87,7 +99,7 @@
         "existing_RC_artifacts_include_fix": false,
         "new_source_seed_packages_both_ABIs_and_full_native_consumers_pass": true,
         "source_seed_record": "verification/current-source-checkouts-native-20261202.json",
-        "new_amd64_world_kernel_packages_sets": "Original4fb expired incomplete. Both6cbe builds were interrupted. First ARM continuation failed on one malformed retained LLDB object; its original failure and artifact are independently retained. All756 LLDB objects were structurally checked and only the proven invalid output was quarantined. Normal recompilation now links/installs LLDB; incremental buildworld now passes and GENERIC kernel construction is running. Original VM deadline unchanged. AMD remains stopped; full current-source world/kernel/media remains unqualified.",
+        "new_amd64_world_kernel_packages_sets": "Original4fb expired incomplete. Both6cbe builds were interrupted. ARM continuation retains its original malformed-LLDB-object failure, normally reconstructs only the proven-invalid output, and now passes allfive original source phases plus actual original native byte verification of531 products. Every product and all successful/failed/interrupted logs independently verify on two physical hosts. This is incremental construction, not clean-build reproducibility. Current-source private ARM guest boots the new kernel and passes compiler/all81 original UFS cases with actual cleanup QEMU exit0; original QMP observer failure remains and full host-wrapper acceptance is false. Original deadlines unchanged. AMD remains stopped; complete current-source delivery and final media acceptance remain unqualified.",
         "first_merged_main_and_release_1_6": "4fb6523e5eaa5ec967dba7e3694705560c4c1161"
       },
       "LLVM19": {
@@ -135,7 +147,8 @@
         "full_aarch64_consumer_pass": true,
         "full_amd64_consumer_pass": true,
         "world_kernel_media_qualification": false
-      }
+      },
+      "current_6cbe_native_guest": "ARM current-source kernel boots in fresh isolated KVM guest; C compile/execute and all81 unchanged original UFS cases pass. Actual cleanup QEMU exit0 and immutable-input hashes verify; full evidence including post-test disk state verifies on two physical hosts. Original QMP shutdown observer race and failed strict host-wrapper state remain retained, with future fix prepared and host controls passing. No native suite retry, full host-wrapper, final media or physical acceptance."
     },
     {
       "id": "retained-full-release-scope",
@@ -169,7 +182,9 @@
     }
   ],
   "candidate_media_record": "verification/rc1-physical-preparation-20261202.json",
-  "physical_probe_UTC": "2026-12-02T18:32:01.971182+00:00",
+  "physical_probe_UTC": "2026-12-02T20:43:45.812908+00:00",
   "construction_followup_record": "verification/native-release-construction-followup-20261202.json",
-  "recovery_record": "verification/native-release-recovery-20261202.json"
+  "recovery_record": "verification/native-release-recovery-20261202.json",
+  "current_ARM_source_product_record": "verification/current-source-6cbe-arm64-native-products-20261202.json",
+  "current_ARM_source_runtime_record": "verification/current-source-6cbe-arm64-native-runtime-20261202.json"
 }
