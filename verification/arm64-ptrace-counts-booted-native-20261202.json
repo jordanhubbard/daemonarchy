@@ -68,5 +68,56 @@
   ],
   "earlier_original_full_suite_failures": "Preserved unchanged. No broad suite restarted.",
   "source_current_integration_PR": "https://github.com/jordanhubbard/daemonarchy-src/pull/153",
-  "source_main_and_release_1_6": "6cbe1e6a71567c05f7ec119775a60a51a9968f18"
+  "source_main_and_release_1_6": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "additional_original_LLDB_consumer": {
+    "observed_UTC": "2026-12-02T07:49:46.282549+00:00",
+    "passed": true,
+    "scope": "First execution of the exact retained original two-write LLDB consumer against the corrected kernel. Original client, server, compiled target, source, commands and execution bounds unchanged. No full-suite, new LLVM package, hardware or release acceptance.",
+    "old_kernel_consumer_still_failed": true,
+    "new_kernel_SHA256": "38ef22cd0373a954426eb12fc346bf450041a12af42f5c4ecc6030523c111122",
+    "actual_UID": 65534,
+    "consumer_exit": 0,
+    "target_exit": 0,
+    "watchpoint_observations": [
+      [
+        "",
+        "0"
+      ],
+      [
+        "0",
+        "1"
+      ],
+      [
+        "1",
+        "2"
+      ]
+    ],
+    "timeout_seconds": 90,
+    "kill_grace_seconds": 10,
+    "client_SHA256": "5bd23fddc6eb004b037978757e82b6fab51aea9b6c12b6e59a4dc7d54f4a724f",
+    "server_SHA256": "fa04dd5577bcef8d4de27d5850a4f89eb3180d48cbea7d470c664780ea016c69",
+    "compiled_target_SHA256": "3aec92f1876f1b1a4c8bdddd544d7c720499ffa04e86cc7a8ab8c4ac4536204f",
+    "original_target_source_SHA256": "5b0c0b5ef081ad7382e03361dbb324d640b977d57260a0fae33f6b5e77415850",
+    "original_commands_SHA256": "638b361b61ec438e98c86af126094e05f9ff8335e610a9c55ee936d482d01d99",
+    "independent_custody": {
+      "passed": true,
+      "archive_bytes": 78656583,
+      "archive_SHA256": "acb2f53d3846589114a66d8fd3e24be43070ab3f1553b4d30e4da3610bc1165f",
+      "file_entries": 56,
+      "all_file_bodies_verified": true,
+      "includes_exact_LLDB_server_and_31_runtime_inputs": true,
+      "original_consumer_and_negative_logs_retained": true,
+      "first_archive_export_failure": "Preserved. Initial tar retained library symlinks without their target bodies; its custody verification failed. New export dereferences those exact paths and every input body now hashes correctly. No consumer rerun."
+    },
+    "closed_worker": {
+      "UTC": "2026-12-02T07:54:07.704291+00:00",
+      "passed": true,
+      "QEMU_exit": 0,
+      "normal_guest_poweroff_confirmed": true,
+      "all_immutable_inputs_full_hashes_unchanged": true,
+      "owner_archive_bytes": 9515,
+      "owner_archive_SHA256": "6b6daa42637f86e085b9f831d69ccc278acda80dd880fd8d2eefe663148b7207",
+      "all_owner_metadata_bodies_verified": true
+    }
+  }
 }

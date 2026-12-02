@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/release-blockers@1",
-  "observed_utc": "2026-12-02T07:29:58.407370+00:00",
+  "observed_utc": "2026-12-02T07:54:34.288968+00:00",
   "release": "1.6.0",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
@@ -105,7 +105,9 @@
         "independently_retained_evidence_files": 53,
         "both_guest_boots_shutdown_cleanly_immutable_inputs_unchanged": true,
         "record": "verification/arm64-ptrace-counts-booted-native-20261202.json",
-        "final_current_source_kernel_media_and_physical_acceptance": false
+        "final_current_source_kernel_media_and_physical_acceptance": false,
+        "exact_retained_original_LLDB_consumer_both_writes_pass_on_changed_kernel": true,
+        "new_LLVM_package_or_complete_suite_acceptance": false
       }
     },
     {

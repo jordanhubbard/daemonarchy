@@ -12,6 +12,10 @@ The [ARM64 ptrace count fix](../../verification/arm64-ptrace-counts-booted-nativ
 now passes its unchanged targeted ATF regression and the original unprivileged
 watchpoint observer on the booted corrected kernel. Both guest boots shut down
 cleanly, independent evidence is verified and immutable inputs remain unchanged.
+The exact retained original LLDB two-write consumer now also stops on both
+watched writes, observes 0 to 1 and 1 to 2, and exits successfully as nobody.
+Its unchanged client, server, target, commands and 31 runtime inputs are bound
+to independently verified evidence; the old-kernel failure remains recorded.
 The fix is merged through current source and release/1.6; final exact-source
 kernels and media still need rebuilding. The earlier baseline and full-suite
 failures remain recorded. The separately installed ARM LLVM19 package still
