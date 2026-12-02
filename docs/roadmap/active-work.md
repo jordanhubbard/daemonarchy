@@ -2570,10 +2570,14 @@ lifecycle/SDK/TCB admission. No 1.6 goal or platform row is closed by this check
 
 - **Priority:** critical
 - **Owner:** jkh
-- **Direction:** Prepare traceable arm64 and amd64 release-candidate media and test fresh physical installation on the Pi4 SD card and authorized macdaemon SSD.
-- **Conclusion:** In progress. No fresh 1.6 RC physical acceptance yet; native image preparation and macdaemon preservation are underway.
+- **Direction:** Prepare traceable arm64 and amd64 release-candidate media and test fresh physical installation on the Pi4 SD card and authorized Intel MacBookPro16,1 SSD.
+- **Conclusion:** In progress. Native Pi4 and amd64 RAM-live candidates are assembled and independently hash-verified, and retained Intel Mac work is preserved. The first physical Intel Mac reboot attempt did not restore remote access within its original ten-minute observation limit; console evidence is needed to identify the failure stage. No fresh 1.6 RC physical installation or acceptance yet.
 - **Depends on:** none
 - **Implementation:**
-  - [ ] VERSION, literate.project.json, original native build-iso.sh workflow and exact candidate manifests
+  - [x] Set the candidate version in VERSION and literate.project.json.
+  - [x] Run the original native build-iso.sh workflow and retain exact RAM-live candidate identities.
+  - [ ] Complete the selected native installed package closures and frozen feeds for both ABIs.
+  - [ ] Qualify fresh physical installation, installed boot, desktop, networking, update and recovery.
 - **Evidence:**
-  - [ ] Existing 1.5.1 publication remains current. Candidate version consistency checked; physical, signing and publication gates remain open.
+  - [x] [Native RC assembly and first physical boot observation](../../verification/rc1-physical-preparation-20261202.json) binds the exact candidate bytes and preserves unresolved outcomes. The private Intel Mac bootstrap retains its existing SSH identity locally; its kernel/userspace entry remains unconfirmed. Pi4 SD writing still awaits its approved debug channel.
+  - [ ] Existing 1.5.1 publication remains current. Complete package closure, physical acceptance, signing and publication gates remain open.
