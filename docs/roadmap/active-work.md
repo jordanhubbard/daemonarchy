@@ -1,5 +1,24 @@
 # Active work
 
+The [planned 1.6 release checkpoint](../../verification/release-1.6-blockers-20261202.json)
+still has **zero verified fresh physical RC installations**. The Pi4 approved
+debug endpoint refuses connections and the Intel Mac remains unreachable after
+its first RAM-root boot attempt; SD and SSD writes have not begun. The Mac's
+existing agent work is independently preserved and its full wipe is authorized.
+VM success does not close physical boot, desktop, input, Ethernet, storage,
+update, recovery or per-model acceptance. All 17 release goals remain open.
+
+The [ARM64 ptrace count fix](../../verification/arm64-ptrace-counts-booted-native-20261202.json)
+now passes its unchanged targeted ATF regression and the original unprivileged
+watchpoint observer on the booted corrected kernel. Both guest boots shut down
+cleanly, independent evidence is verified and immutable inputs remain unchanged.
+The fix is merged through current source and release/1.6; final exact-source
+kernels and media still need rebuilding. The earlier baseline and full-suite
+failures remain recorded. The separately installed ARM LLVM19 package still
+fails its original atomic test with SIGSEGV, although the two selected ASAN
+consumers pass. Complete native package closures, source builds, final feeds and
+media, authority/receipt gates and physical acceptance remain unfinished.
+
 The [Pi4 EFI desktop integration](../../verification/pi4-efi-desktop-selection-development-20261130.json)
 selects the primary-only EFI driver for the exact ARM Pi4 UEFI identity while
 preserving PCI GPU priority, recovery/SSH ordering and other drivers' render-node

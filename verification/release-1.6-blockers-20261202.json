@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/release-blockers@1",
-  "observed_utc": "2026-12-02T06:33:12.683809+00:00",
+  "observed_utc": "2026-12-02T07:29:58.407370+00:00",
   "release": "1.6.0",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
@@ -60,13 +60,13 @@
       "source_su": {
         "PR": "https://github.com/jordanhubbard/daemonarchy-src/pull/152",
         "merged": true,
-        "main_and_release_1_6": "4fb6523e5eaa5ec967dba7e3694705560c4c1161",
         "all_original_candidate_regressions_pass_both_architectures": true,
         "mtree_new_test_install_directory_validated_both_architectures": true,
         "existing_RC_artifacts_include_fix": false,
         "new_source_seed_packages_both_ABIs_and_full_native_consumers_pass": true,
         "source_seed_record": "verification/current-source-checkouts-native-20261202.json",
-        "new_amd64_world_kernel_packages_sets": "Normal native five-phase source build running at selected merged source; original RC artifacts remain unchanged."
+        "new_amd64_world_kernel_packages_sets": "Normal native five-phase source build still running at frozen predecessor4fb6523e including su; unchanged original deadlines. New ARM-only ptrace integration does not retarget that running build.",
+        "first_merged_main_and_release_1_6": "4fb6523e5eaa5ec967dba7e3694705560c4c1161"
       },
       "LLVM19": {
         "PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/148",
@@ -76,7 +76,7 @@
         "native_metadata_passes_amd64_and_aarch64": true,
         "new_amd64_full_compiler_rt_atomic_producer_and_four_original_consumers_pass": true,
         "complete_original_suites": "Earlier failures and deadlines remain failed. No broad suite restarted.",
-        "remaining": "Resolve or explicitly disposition installed atomic SIGSEGV. Normal amd64 package, original complete qualification and pending kernel ptrace repair remain open.",
+        "remaining": "Resolve or explicitly disposition installed atomic SIGSEGV. Normal amd64 package and complete original qualification remain open. The ptrace fix now passes targeted booted-kernel controls and is merged through current source; final exact-source rebuild and remaining consumers remain open.",
         "aarch64_normal_build_stage_plist_QA_package_pass": true,
         "aarch64_package_and_runtime_record": "verification/llvm19-revision9-native-package-20261202.json",
         "installed_atomic_API_consumer": "Fails SIGSEGV; retained core identifies128-bit load/STXP against the test data symbol. Related LLVM upstream issue61770; no waiver or acceptance claimed.",
@@ -88,6 +88,19 @@
         "positive_package_revision": 1,
         "actual_full_184694_file_payload_install_materialize_Git_modes_and_nobody_read_pass_both_architectures": true,
         "final_media_and_signed_feed_integration": false
+      },
+      "current_source_main_and_release_1_6": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+      "arm64_ptrace": {
+        "owned_integration_PR": "https://github.com/jordanhubbard/daemonarchy-src/pull/150",
+        "current_source_PR": "https://github.com/jordanhubbard/daemonarchy-src/pull/153",
+        "both_merged": true,
+        "booted_corrected_kernel_targeted_ATF_pass": true,
+        "unchanged_watchpoint_observer_actual_UID65534_SIGTRAP_pass": true,
+        "old_negative_control_still_failed": true,
+        "independently_retained_evidence_files": 53,
+        "both_guest_boots_shutdown_cleanly_immutable_inputs_unchanged": true,
+        "record": "verification/arm64-ptrace-counts-booted-native-20261202.json",
+        "final_current_source_kernel_media_and_physical_acceptance": false
       }
     },
     {
@@ -122,5 +135,5 @@
     }
   ],
   "candidate_media_record": "verification/rc1-physical-preparation-20261202.json",
-  "physical_probe_UTC": "2026-12-02T06:13:18+00:00"
+  "physical_probe_UTC": "2026-12-02T07:23:50+00:00"
 }
