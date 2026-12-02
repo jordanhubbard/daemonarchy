@@ -1,0 +1,108 @@
+{
+  "schema": "daemonarchy/release-blockers@1",
+  "observed_utc": "2026-12-02T04:28:12.527232+00:00",
+  "release": "1.6.0",
+  "release_qualified": false,
+  "fresh_physical_RC_installations_verified": 0,
+  "published_latest": {
+    "tag": "daemonarchy-1.5.1",
+    "url": "https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.5.1",
+    "verified_live_this_observation": true
+  },
+  "physical": {
+    "Pi4": {
+      "expendable_SD_authorized_and_reported_inserted": true,
+      "operator_reports_var_tmp_cleaned": true,
+      "approved_debug_channel_latest_probe": "connection-refused",
+      "SD_written": false,
+      "fresh_RC_installed": false,
+      "next_action": "Restore approved Remote Debug, identify exact SD target, then guarded write/readback and fresh installation."
+    },
+    "Intel_MacBookPro16_1": {
+      "entire_machine_wipe_authorized": true,
+      "agent_work_independent_archive_verified": true,
+      "archive_bytes": 85699473855,
+      "archive_SHA256": "2340611a764a4fa25b422ac060222cd208d99f2414225981e7c5b6c51b54e64a",
+      "previous_RC_RAM_root_boot_attempt": "SSH did not return within original600-second observation; kernel/userspace entry unconfirmed.",
+      "latest_known_endpoint_probe": "no-route-to-host",
+      "console_evidence_pending": true,
+      "SSD_erased": false,
+      "fresh_RC_installed": false,
+      "next_action": "Inspect actual console and restore controlled access before another boot or install attempt."
+    }
+  },
+  "blockers": [
+    {
+      "id": "physical-final-media",
+      "requirement": "Fresh exact-RC physical installation, installed boot, default non-root desktop, input/storage/Ethernet, full memory, thermal/reset/power, automatic trace persistence, update and recovery on required profiles.",
+      "status": "No fresh physical RC installation verified. VM and old installed-system checks do not satisfy this gate."
+    },
+    {
+      "id": "complete-native-feeds",
+      "requirement": "Complete native amd64/aarch64 package dependency closures and immutable feeds, then final media tied to those exact inputs.",
+      "status": "Incomplete. Native amd64 Chromium and desktop construction continues; complete ARM root planning now covers actual ISO and live roots.",
+      "ARM_full_image_plan_before_latest_LLVM_overlay": {
+        "actual_root_origins": 31,
+        "queued": 1247,
+        "fetched": 179,
+        "remaining": 1068,
+        "ignored": 0,
+        "normal_source_options_dependency_checks": true,
+        "note": "Supersedes six-app-only prebuild counts; subsequent normal bulk rechecks proposed LLVM19 revision9 and manifest-derived filenames."
+      }
+    },
+    {
+      "id": "runtime-and-source-integration",
+      "requirement": "Deliver native runtime/source repairs through normal packages and final source/world/kernel/media.",
+      "source_su": {
+        "PR": "https://github.com/jordanhubbard/daemonarchy-src/pull/152",
+        "merged": true,
+        "main_and_release_1_6": "4fb6523e5eaa5ec967dba7e3694705560c4c1161",
+        "all_original_candidate_regressions_pass_both_architectures": true,
+        "mtree_new_test_install_directory_validated_both_architectures": true,
+        "existing_RC_artifacts_include_fix": false
+      },
+      "LLVM19": {
+        "PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/148",
+        "draft": true,
+        "review_commit": "d655a47c240cecd0c16d2c5f34512da601d8fa4c",
+        "port_revision": 9,
+        "native_metadata_passes_amd64_and_aarch64": true,
+        "new_amd64_full_compiler_rt_atomic_producer_and_four_original_consumers_pass": true,
+        "complete_original_suites": "Earlier failures and deadlines remain failed. No broad suite restarted.",
+        "remaining": "Normal changed-port build/stage/check-plist/stage-qa/package and independent consumers, native ARM acceptance, original complete qualification and pending kernel ptrace repair."
+      }
+    },
+    {
+      "id": "retained-full-release-scope",
+      "requirement": "Complete all17 release goals and the per-model ARM register.",
+      "open_goal_ids": [
+        "ARM-001",
+        "ARM-002",
+        "SPARK-001",
+        "SPARK-002",
+        "RPI-001",
+        "RPI-002",
+        "APPLE-001",
+        "SBC-001",
+        "QUALCOMM-001",
+        "ARM-003",
+        "ARM-004",
+        "ARM-005",
+        "ARM-006",
+        "ARM-007",
+        "ARM-008",
+        "SYNC-001",
+        "TRACE-001"
+      ],
+      "ARM_scope_anchors": 47,
+      "note": "Neither a pair of physical smoke tests nor a successful package build closes this larger scope."
+    },
+    {
+      "id": "authority-and-final-distribution",
+      "requirement": "Human documentation authority review, missing current canonical execution/acceptance receipts, reviewed frozen release inputs, signing and publication.",
+      "status": "Open; no human attestation, lifecycle receipt, signing or release success synthesized."
+    }
+  ],
+  "candidate_media_record": "verification/rc1-physical-preparation-20261202.json"
+}
