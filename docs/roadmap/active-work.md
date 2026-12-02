@@ -21,7 +21,16 @@ combined into a feed. The full closure remains incomplete.
 The frozen current-source plan for `6cbe1e6a` matches exactly. Its unprivileged
 four-job incremental ARM construction has resumed, preserving the original
 interrupted log and unknown native exit without extending the original VM deadline.
-No current-source phase or amd64 restart is claimed. Both current source seed ABIs
+The full 31-root package plan also passes again with 761 packages queued, no
+ignored or failed ports, and normal source/options/dependency checks. Its two
+builders, each using four make jobs, have resumed normal construction alongside
+the source build. The first source continuation failed on a malformed retained
+LLDB object. Its failure and bytes independently verify on both physical hosts;
+structural checks identify one invalid file among 756 actual LLDB objects. After
+quarantining that output, normal native recompilation links and installs the
+shared library, and world construction continues. The physical cause of the old
+zero-filled bytes remains unknown. No completed current-source phase, clean-build
+qualification or amd64 restart is claimed. Both current source seed ABIs
 are independently retained, and the
 [full checkout consumers](../../verification/current-source-6cbe-checkouts-native-20261202.json)
 pass on both native architectures. The earlier amd64 root-expansion panic and

@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/native-release-recovery@1",
-  "observed_UTC": "2026-12-02T18:31:05.830033+00:00",
+  "observed_UTC": "2026-12-02T19:05:26.816458+00:00",
   "release": "1.6.0",
   "scope": "Recover interrupted native construction and independently retain completed package outputs. No original full-suite restart, final feed, media, physical or release acceptance.",
   "predecessor": "verification/native-release-construction-followup-20261202.json",
@@ -36,7 +36,7 @@
       ],
       "complete_image_closure": false
     },
-    "full_31_root_bulk": "Interrupted before completion; not restarted by this recovery. All selected roots remain required.",
+    "full_31_root_bulk": "Normal full31-root incremental construction running after original source/options/dependency plan passes again. Prior interrupted case remains incomplete; no complete feed or final-current-source qualification claimed.",
     "current_source_continuation": {
       "source_revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
       "plan_identity": "85bc15f313097e40e42de141bf2a43199892a2e70600d1611c08d2c92b610139",
@@ -48,7 +48,7 @@
       "original_construction_stop_by_UTC": "2026-12-03T08:21:40.957405+00:00",
       "original_VM_deadline_UTC": "2026-12-03T08:26:40.957405+00:00",
       "original_VM_deadline_unchanged": true,
-      "status": "Normal incremental buildworld running in the recovery guest; no completed phase claimed.",
+      "status": "Second normal incremental buildworld running after isolating the one proven malformed retained object; no completed phase claimed.",
       "original_interrupted_log": {
         "bytes": 56824138,
         "SHA256": "fde1b75fcc1efda97c39d8cee92d5fb7d158eff76384a406a61c765526b81a5c",
@@ -56,7 +56,54 @@
         "original_phase_deadline_elapsed": true
       },
       "resume_metadata": "Original result and log independently retained. Interrupted phase appended with exit null, preserving its log hash and forcing a fresh attempt filename; no observed native exit or success invented. Frozen source and original assertions unchanged.",
-      "canonical_admitted": false
+      "canonical_admitted": false,
+      "first_incremental_attempt": {
+        "make_buildworld_exit": 2,
+        "native_controller_exit": 1,
+        "outcome": "Native linker rejects retained API/SBValue.pico: section-name table SHT_NULL instead of SHT_STRTAB. Original failed result and log retained.",
+        "LLDB_relocatable_objects_structurally_checked": 756,
+        "structurally_invalid_objects": 1,
+        "bad_object_bytes": 638800,
+        "bad_object_SHA256": "06931f32291fb9346a1af72fd1f56946de575613828d8aa58fb172a5346655e1",
+        "failure_archive": {
+          "files": 766,
+          "bytes": 6727680,
+          "SHA256": "928c1096955cf7e5dbaa870a66bb8f2440c5452bd9c45fffd90f39a2cccca12c",
+          "all_bodies_sizes_modes_verified_on_two_physical_hosts": true
+        },
+        "first_diagnostic_scope_error": "Initial scanner also treated text .depend files as objects. That diagnostic is retained; corrected inventory explicitly excludes dependency metadata and checks all756 actual relocatable outputs. No object or source changed during either scan."
+      },
+      "object_reconstruction": {
+        "one_malformed_output_quarantined_without_deleting_it": true,
+        "all_other_755_liblldb_relocatable_structural_checks_pass": true,
+        "frozen_source_options_jobs_and_assertions_unchanged": true,
+        "normal_native_make_rebuilt_object_SHA256": "7afc744c2197bf2190bf179faaa2f37e5a0723712aa399f8dc1468de3764bdf0",
+        "native_readelf_exit": 0,
+        "native_readelf_stderr_empty": true,
+        "normal_LLDB_shared_library_link_and_install_passed": true,
+        "shared_library_bytes": 65480824,
+        "shared_library_link_UTC": "2026-12-02T18:45:25.260010+00:00",
+        "same_object_length": true,
+        "different_bytes": 80756,
+        "all_differing_old_bytes_are_zero": true,
+        "physical_corruption_cause": "Not established. Structural recovery and normal linking do not prove clean-build reproducibility or the contents of every reused object."
+      },
+      "normal_construction_not_clean_rebuild": true
+    },
+    "continued_full_31_root_plan": {
+      "queued": 761,
+      "inspected": 0,
+      "ignored": 0,
+      "built": 0,
+      "failed": 0,
+      "skipped": 0,
+      "fetched": 0,
+      "remaining": 761,
+      "normal_dry_run_exit": 0,
+      "root_origins": 31,
+      "source_options_and_dependency_checks_pass": true,
+      "construction_builders": 2,
+      "make_jobs_each": 4
     }
   },
   "AMD64": {
