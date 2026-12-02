@@ -1,0 +1,126 @@
+{
+  "schema": "daemonarchy/release-integration-development@1",
+  "observed_UTC": "2026-12-02T22:42:02Z",
+  "scope": "Integration of recorded 1.6 candidate, Pi diagnostics and retained native qualification branches. No release goal, physical target or canonical acceptance is closed.",
+  "integration_input_commit": "9ca6d4b6a9b9d4bd50ca4869c6a73e2a4cf879a2",
+  "retained_ancestor_heads": {
+    "origin/main": "d265ebd055b6ddf4bc54dd6cc6f690ecdfc56082",
+    "origin/work/pi-display-20261122": "c772fe59e486c9349732157e2dfe2bd7a0ba19a1",
+    "origin/work/pi-acpi-namespace-20261122": "47fee24ba7b85041abd010b441bd9f83c5b5abdf",
+    "origin/work/release-recovery-20261125": "b4559dcab5e5a444f4b5615963230c4c414c5ef3",
+    "origin/docs/native-base-path-controls-20261201": "cb5d8401240911409ffed8b8c7a26b318cd4db43",
+    "origin/docs/parallel-native-qualification-20261201": "b040e03dd2157041722006232cf7a076a2454b8d",
+    "origin/release/1.6-rc1-physical": "834ede52fe421c1b32874c869b3d6ed13fe09ffb"
+  },
+  "reviews_included": [
+    337,
+    338,
+    339,
+    340,
+    341,
+    357,
+    358,
+    359
+  ],
+  "conflicts": {
+    "files": [
+      "docs/roadmap/active-work.md"
+    ],
+    "resolution": "Preserve both append-only record sets, label earlier native observations as historical, and retain all original failures and scope boundaries."
+  },
+  "portable_validation": [
+    {
+      "argv": [
+        "python3",
+        "tests/hwtrace-root-overlay.py",
+        "-v"
+      ],
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "argv": [
+        "python3",
+        "tests/boottrace-tools.py",
+        "-v"
+      ],
+      "passed": 33,
+      "failed": 0,
+      "warning": "Existing ResourceWarning for an unclosed corrupt-map fixture reader; test passes."
+    },
+    {
+      "argv": [
+        "python3",
+        "tests/docs-release-sync.py",
+        "-v"
+      ],
+      "passed": 13,
+      "failed": 0
+    },
+    {
+      "argv": [
+        "python3",
+        "tests/docs-lifecycle.py",
+        "-v"
+      ],
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "argv": [
+        "python3",
+        "tests/version-sync.py",
+        "-v"
+      ],
+      "passed": 4,
+      "failed": 0
+    }
+  ],
+  "shell_syntax": {
+    "argv": [
+      "sh",
+      "-n",
+      "build-hwtrace-image.sh",
+      "tools/hwtrace/rc",
+      "tools/hwtrace/desktop.sh"
+    ],
+    "exit": 0
+  },
+  "native_consumer": {
+    "os": "FreeBSD 16.0-CURRENT",
+    "architecture": "arm64",
+    "running_source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "file": "tools/hwtrace/desktop-control.c",
+    "source_SHA256": "5e25bb266334cb89a0fdf29a17737f33c2145f2abb9ef3a9e919911eadee53e0",
+    "compiler_argv": [
+      "cc",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror"
+    ],
+    "compile_exit": 0,
+    "probe_exit": 0,
+    "probe_stdout": "tmpfs=1 devfs=1\n",
+    "limits": "Compilation and harmless filesystem capability probe only. No new mount, rendering, input, install or physical test."
+  },
+  "release_scope": {
+    "original_goals_open": 17,
+    "already_targeted_rescue_goal_also_open": true,
+    "manifest_goals": 18,
+    "roadmap_manifest_mismatches": 0,
+    "ready": false
+  },
+  "litai_verify": {
+    "locks_current": 8,
+    "failed": [
+      "authority: stale human documentation review",
+      "receipt: stale human documentation review"
+    ],
+    "skipped": [
+      "source-intelligence: provider none",
+      "html-observability: no declared HTML artifacts"
+    ]
+  },
+  "release_qualified": false
+}

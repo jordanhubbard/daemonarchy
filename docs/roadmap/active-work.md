@@ -2658,6 +2658,8 @@ remains open; report files do not establish a passing gate.
 
 ### [ ] SYNC-001 — Synchronize Omarchy v4.6.0-rc1 and FreeBSD-CURRENT source and ports for 1.6
 
+- **December 2 integration:** The [cumulative integration record](../../verification/release-1.6-integration-20261202.json) retains all eight open candidate/diagnostics/qualification reviews in one ancestry. All 59 affected portable checks and the current-source ARM64 helper compilation/capability probe pass. Human authority review, canonical receipts, complete package feeds and exact final-media/physical acceptance remain open. The next construction action is completing the full 31-root ARM package selection against the matched current-source jail.
+
 - **Priority:** P1
 - **Release target:** 1.6.0
 - **Plan:** [1.6 upstream synchronization scope and acceptance](release-1.6.0.md#upstream-synchronization-goal-sync-001)
