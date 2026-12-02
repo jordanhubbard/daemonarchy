@@ -28,6 +28,9 @@ profile Lua hooks, retains the complete live
 root, and seeds its packaged `/var` before rc.d/var mounts writable memory.
 The archive must declare its root directory explicitly. The helper applies that
 entry's exact owner/group/mode because extraction can retain the staging mode.
+The default ISO producer selects umask 022 for public live-root content, while
+its enclosing staging directory remains private. A worker's private umask must
+not become the live root's permissions.
 The root inode must be owned by root and have mode 0555 or 0755; an omitted
 archive root entry must not turn a private staging mode into the live root mode.
 It changes the private root's fstab and appends the seed configuration; the

@@ -15,6 +15,9 @@
 # fetched from pkg.FreeBSD.org during the install.
 
 set -eu
+# Public live-root files must remain readable when a private worker uses 077.
+# iso_stage_create separately keeps the enclosing evidence directory private.
+umask 022
 
 here=$(cd "$(dirname "$0")" && pwd)
 # ARCH (amd64 or aarch64) selects every architecture default below. The build
