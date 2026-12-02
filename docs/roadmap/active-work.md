@@ -2594,6 +2594,7 @@ lifecycle/SDK/TCB admission. No 1.6 goal or platform row is closed by this check
 ### [ ] TRACE-001 — Make installation media trace every boot and installation
 
 - **Priority:** P0
+- **Release target:** 1.6.0
 - **Owner:** Diagnostics, loader/kernel, installer and release engineering
 - **Direction:** For 1.6, trace standard boots and installations automatically to a writable hwtrace partition on default media; prefer target-described, LLM-assisted hwtrace customization for new hardware and collect early boot/post-mortem evidence without a Run experiment menu.
 - **Conclusion:** Operator direction 2026-11-09. Preserve published artifacts and normal installation behavior; implementation, default-media persistence and physical acceptance remain open.
