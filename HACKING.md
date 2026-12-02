@@ -2006,6 +2006,12 @@ older installations. Pass `CHECKOUT_CATALOG=/path/to/checkout-repo/checkouts.jso
 to `build-iso.sh`; it rejects sources that do not match the selected kernel.
 The checkout packages are downloaded when selected and do not enlarge the ISO.
 
+Checkout archives use mode 0755 for directories and the committed Git modes for
+source files, including when the producer uses a private `umask`. Packaging
+revision `_1` distinguishes this permission layout at the same Git revision.
+Generate corrected packages into a fresh output directory and use their new
+checksummed catalogue. Retain existing published package and catalogue bytes.
+
 The installer offers each tree separately. Unattended installs default both off;
 set `install_ports=true` and/or `install_src=true` to enable them. Selections
 increase the required disk/partition size by the measured peak-space allowance.
@@ -2024,4 +2030,6 @@ compiler outputs still need additional disk space.
 
 Run `sudo bash tests/checkout-packages.sh` on FreeBSD for the native package
 round trip, shallow/deepen/commit checks, edit preservation and corruption
-rejection. `bash tests/checkout-options.sh` checks selection and capacity policy.
+rejection. It also packages under `umask 077` and checks actual unprivileged
+source reads and execution through a Git symlink.
+`bash tests/checkout-options.sh` checks selection and capacity policy.

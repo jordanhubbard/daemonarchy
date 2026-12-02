@@ -17,9 +17,13 @@ for value in one two three; do
 done
 # Force multiple package chunks to test ordered assembly.
 dd if=/dev/urandom of="$work/repo/payload" bs=1m count=2 status=none
-git -C "$work/repo" add payload
+mkdir "$work/repo/tools"
+printf '#!/bin/sh\nprintf "checkout-mode-ok\\n"\n' >"$work/repo/tools/run"
+chmod 755 "$work/repo/tools/run"
+ln -s tools/run "$work/repo/run-link"
+git -C "$work/repo" add payload tools/run run-link
 git -C "$work/repo" commit -qm payload
-python3.12 "$here/scripts/build-checkout-packages.py" --kind ports --repo "$work/repo" --revision HEAD --branch preflight/macbook-test --remote https://github.com/jordanhubbard/freebsd-ports.git --out "$work/packages" --chunk-mib 1 >"$work/build.log"
+(umask 077; python3.12 "$here/scripts/build-checkout-packages.py" --kind ports --repo "$work/repo" --revision HEAD --branch preflight/macbook-test --remote https://github.com/jordanhubbard/freebsd-ports.git --out "$work/packages" --chunk-mib 1) >"$work/build.log"
 jq '{schema:1,trees:{ports:.}}' "$work/packages/ports.json" >"$work/catalog.json"
 mkdir -p "$work/root"
 pkg -r "$work/root" -o ABI=FreeBSD:16:amd64 add "$work/packages"/*.pkg
@@ -29,6 +33,30 @@ if (checkout_materialize ports root "$work/invalid-branch.json" "$work/invalid" 
 fi
 [[ ! -e $work/invalid ]]
 checkout_materialize ports root "$work/catalog.json" "$work/checkout" "$work/root"
+[[ $(stat -f '%Lp' "$work/checkout") == 755 ]]
+[[ $(stat -f '%Lp' "$work/checkout/file") == 644 ]]
+[[ $(stat -f '%Lp' "$work/checkout/tools") == 755 ]]
+[[ $(stat -f '%Lp' "$work/checkout/tools/run") == 755 ]]
+# The temporary fixture contains only public test data. Permit traversal so
+# the real unprivileged account can read source and execute its Git symlink.
+chmod 755 "$work"
+python3.12 - "$work/checkout" <<'PY'
+import os
+from pathlib import Path
+import pwd
+import subprocess
+import sys
+
+checkout = Path(sys.argv[1])
+user = pwd.getpwnam('nobody')
+assert user.pw_uid != 0
+os.setgroups([user.pw_gid])
+os.setgid(user.pw_gid)
+os.setuid(user.pw_uid)
+assert os.geteuid() == user.pw_uid
+assert (checkout / 'file').read_text() == 'three\n'
+assert subprocess.check_output([str(checkout / 'run-link')], text=True) == 'checkout-mode-ok\n'
+PY
 [[ $(git -C "$work/checkout" rev-list --count HEAD) == 1 ]]
 [[ $(git -C "$work/checkout" status --porcelain) == '' ]]
 [[ $(git -C "$work/checkout" remote get-url origin) == https://github.com/jordanhubbard/freebsd-ports.git ]]
