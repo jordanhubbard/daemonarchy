@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/release-blockers@1",
-  "observed_utc": "2026-12-02T10:34:12.882909+00:00",
+  "observed_utc": "2026-12-02T18:31:05.830033+00:00",
   "release": "1.6.0",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
@@ -41,7 +41,7 @@
     {
       "id": "complete-native-feeds",
       "requirement": "Complete native amd64/aarch64 package dependency closures and immutable feeds, then final media tied to those exact inputs.",
-      "status": "Incomplete. Full amd64 planning selected 36 actual image roots and queued 62 packages after reviewed LLVM9 dependency invalidation. A seven-package driver prerequisite bulk runs alongside CEF and both current-source world builds; the full ARM 31-root bulk continues. Separately built Chromium and both LLVM19 packages have their recorded scoped installed controls; normal full-feed coherence and final media remain unqualified.",
+      "status": "Incomplete. ARM package construction was interrupted by a controller-host reboot; 156 completed normal packages and all associated logs now independently verify on two physical hosts. Together with earlier custody, 305 distinct package names are retained; one same-name/different-body CMake package stays separate. Full ARM31-root and amd6436-root feeds remain mandatory. AMD construction stopped cleanly at its host memory guard. Only the unchanged-plan ARM source construction has resumed; no completed current-source phase or final closure claimed.",
       "ARM_full_image_plan_before_latest_LLVM_overlay": {
         "actual_root_origins": 31,
         "queued": 1247,
@@ -58,7 +58,9 @@
         "record": "verification/arm-completed-native-package-prefix-20261202.json",
         "independently_retained_completed_packages": 150,
         "complete_closure": false,
-        "delta_followup_record": "verification/native-release-construction-followup-20261202.json"
+        "delta_followup_record": "verification/native-release-construction-followup-20261202.json",
+        "recovery_record": "verification/native-release-recovery-20261202.json",
+        "latest_distinct_retained_package_names": 305
       },
       "AMD_complete_image_plan": {
         "record": "verification/amd64-full-image-native-package-plan-20261202.json",
@@ -68,7 +70,8 @@
         "ignored": 0,
         "normal_source_options_dependency_checks_pass": true,
         "complete_feed": false,
-        "independent_required_driver_stage_running": true
+        "independent_required_driver_stage_running": false,
+        "latest_stage_status": "Interrupted by host memory guard; terminal native stage result not recovered."
       }
     },
     {
@@ -82,7 +85,7 @@
         "existing_RC_artifacts_include_fix": false,
         "new_source_seed_packages_both_ABIs_and_full_native_consumers_pass": true,
         "source_seed_record": "verification/current-source-checkouts-native-20261202.json",
-        "new_amd64_world_kernel_packages_sets": "Original4fb build expired its fixed deadline incomplete. Both new6cbe native plans pass and buildworld is running as UID65534 with fresh outputs. Neither world/kernel/media is complete.",
+        "new_amd64_world_kernel_packages_sets": "Original4fb build expired incomplete. Both6cbe source builds were interrupted; ARM source now resumes incrementally against the exact frozen plan, retaining its original unknown-exit log and original VM deadline. AMD remains stopped. No completed current-source phase or final world/kernel/media claimed.",
         "first_merged_main_and_release_1_6": "4fb6523e5eaa5ec967dba7e3694705560c4c1161"
       },
       "LLVM19": {
@@ -164,6 +167,7 @@
     }
   ],
   "candidate_media_record": "verification/rc1-physical-preparation-20261202.json",
-  "physical_probe_UTC": "2026-12-02T10:18:12.223980+00:00",
-  "construction_followup_record": "verification/native-release-construction-followup-20261202.json"
+  "physical_probe_UTC": "2026-12-02T18:32:01.971182+00:00",
+  "construction_followup_record": "verification/native-release-construction-followup-20261202.json",
+  "recovery_record": "verification/native-release-recovery-20261202.json"
 }

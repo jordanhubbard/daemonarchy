@@ -8,19 +8,27 @@ existing agent work is independently preserved and its full wipe is authorized.
 VM success does not close physical boot, desktop, input, Ethernet, storage,
 update, recovery or per-model acceptance. All 17 release goals remain open.
 
-The [native construction follow-up](../../verification/native-release-construction-followup-20261202.json)
-retains 150 completed ARM packages, while the full closure remains incomplete.
-The original amd64 source/CEF and ARM bulk deadlines expired without completion.
-A new ARM allocation is building current source6cbe1e6a and the full image package
-closure in parallel. Both current source seed ABIs are independently retained;
-the [full checkout consumers](../../verification/current-source-6cbe-checkouts-native-20261202.json)
-pass on both native architectures. Both current-source world builds are running.
-The amd64 recovery
-root expansion panicked in UFS copy-on-write; its failed COW and console are
-retained and its sealed predecessor is unchanged. Replacement construction uses
-a separate empty work disk and has resumed normal CEF construction from retained work. These are construction results, with no final media
-or physical acceptance. Moving an explicitly released R12 cache to independently
-verified storage reclaimed 8 GiB on Sparky without losing its artifact bytes.
+The [native recovery record](../../verification/native-release-recovery-20261202.json)
+supersedes the earlier running-worker observations. Sparky rebooted during ARM
+construction; Madmax's memory guard later shut down the amd64 replacement guest
+cleanly. Both original interrupted attempts remain incomplete. Fresh ARM disk
+overlays preserve the interrupted parents, and 156 completed normal package
+builds plus their original logs now verify independently on two physical hosts.
+Together with the earlier 150 packages, custody covers 305 distinct package names;
+one repeated CMake filename has different bodies, retained separately rather than
+combined into a feed. The full closure remains incomplete.
+
+The frozen current-source plan for `6cbe1e6a` matches exactly. Its unprivileged
+four-job incremental ARM construction has resumed, preserving the original
+interrupted log and unknown native exit without extending the original VM deadline.
+No current-source phase or amd64 restart is claimed. Both current source seed ABIs
+are independently retained, and the
+[full checkout consumers](../../verification/current-source-6cbe-checkouts-native-20261202.json)
+pass on both native architectures. The earlier amd64 root-expansion panic and
+original source/CEF/bulk deadline failures remain retained. These are construction
+results, with no final media or physical acceptance. The
+[earlier construction checkpoint](../../verification/native-release-construction-followup-20261202.json)
+also records the independently retained R12 cache reclamation.
 
 The [ARM64 ptrace count fix](../../verification/arm64-ptrace-counts-booted-native-20261202.json)
 now passes its unchanged targeted ATF regression and the original unprivileged
@@ -45,7 +53,8 @@ and ASAN signal/FileCheck consumers as UID 65534. Earlier overlay-input and stal
 diagnostic-bytecode staging failures remain retained; no original assertion was
 removed and no broad suite was restarted. ARM's installed atomic crash remains
 open. Normal CEF construction has resumed from verified snapshot work and exact
-dependencies; both current-source world builds and the full ARM bulk continue.
+dependencies at that checkpoint; the recovery record above tracks their later
+interruptions and the separate ARM source continuation.
 
 The [complete amd64 image package plan](../../verification/amd64-full-image-native-package-plan-20261202.json)
 now selects all 36 actual image roots, including the five amd64-only driver
@@ -55,9 +64,11 @@ the reviewed LLVM19 revision9 sources and preserves the old revision7 tree and
 all original cache bodies. Normal full source/options/dependency planning passes
 with 62 packages queued, including the Mesa dependency chain invalidated by the
 LLVM revision change. A separate eight-driver-root prerequisite stage builds seven
-packages alongside CEF and both current-source world builds. It keeps the full
-36-root acceptance gate open and checks that CEF is not duplicated. ARM retains
-its full 31-root bulk; no complete feed or physical installation is claimed.
+packages alongside CEF and both current-source world builds at that checkpoint.
+The later memory-guard shutdown does not establish completion. The full 36-root
+acceptance gate remains open, and CEF is not duplicated. ARM retains its full
+31-root selection; its interrupted bulk is incomplete. No complete feed or physical
+installation is claimed.
 
 The [Pi4 EFI desktop integration](../../verification/pi4-efi-desktop-selection-development-20261130.json)
 selects the primary-only EFI driver for the exact ARM Pi4 UEFI identity while

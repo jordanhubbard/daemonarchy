@@ -1,0 +1,102 @@
+{
+  "schema": "daemonarchy/native-release-recovery@1",
+  "observed_UTC": "2026-12-02T18:31:05.830033+00:00",
+  "release": "1.6.0",
+  "scope": "Recover interrupted native construction and independently retain completed package outputs. No original full-suite restart, final feed, media, physical or release acceptance.",
+  "predecessor": "verification/native-release-construction-followup-20261202.json",
+  "ARM": {
+    "interruption": "Controller host rebooted at 2026-12-02T11:00 UTC. Prior worker record has no terminal result. Guest result still marked buildworld running with zero completed phases; native exit is unknown.",
+    "recovery": "Both interrupted QCOW2 images pass qemu-img check with zero errors. New root/work COW children preserve those parents; native FreeBSD aarch64 guest boots and mounts the existing work filesystem.",
+    "interrupted_parent_SHA256": {
+      "root": "76c8b57d973aa15ca04fcf9b80c161e14886dbd143b5520186ec2bdac64ed41a",
+      "work": "900ed3d1e0a46bf8e9acce09c989bcac70ef7eeff1d8512d4bf07b64699fcfee"
+    },
+    "booted_kernel_source": "e63a89ed5d7a6e39eb6e085621ee19f6d9a56de3",
+    "booted_kernel_SHA256": "9335b80920648cc1a137094cd48f00912ac6e71caaf903c6d2942226fc8301fe",
+    "completed_native_package_builds": 156,
+    "completed_package_bytes": 97708359,
+    "custody": {
+      "files": 326,
+      "archive_bytes": 176230400,
+      "archive_SHA256": "dbe1d641313284cc7d2ba08d9004d311ab82adfa19b5e91625aec40a93ef2987",
+      "all_bodies_sizes_modes_independently_verified_on_two_physical_hosts": true,
+      "producer_manifests_match_logged_name_origin_and_target_or_NOARCH_ABI": true,
+      "full_original_successful_port_logs_retained": true,
+      "archive_contains_original_interrupted_source_log_and_state": true
+    },
+    "combined_retained_package_inventory": {
+      "previous_packages": 150,
+      "recovered_packages": 156,
+      "duplicate_names": 1,
+      "duplicate_name_bodies_identical": false,
+      "new_distinct_packages": 155,
+      "combined_distinct_packages": 305,
+      "same_name_differing_bodies": [
+        "cmake-core-3.31.12_4.pkg"
+      ],
+      "complete_image_closure": false
+    },
+    "full_31_root_bulk": "Interrupted before completion; not restarted by this recovery. All selected roots remain required.",
+    "current_source_continuation": {
+      "source_revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+      "plan_identity": "85bc15f313097e40e42de141bf2a43199892a2e70600d1611c08d2c92b610139",
+      "all_frozen_plan_fields_exactly_match": true,
+      "actual_UID": 65534,
+      "jobs": 4,
+      "phase_timeout_seconds": 21600,
+      "minimum_free_GiB": 200,
+      "original_construction_stop_by_UTC": "2026-12-03T08:21:40.957405+00:00",
+      "original_VM_deadline_UTC": "2026-12-03T08:26:40.957405+00:00",
+      "original_VM_deadline_unchanged": true,
+      "status": "Normal incremental buildworld running in the recovery guest; no completed phase claimed.",
+      "original_interrupted_log": {
+        "bytes": 56824138,
+        "SHA256": "fde1b75fcc1efda97c39d8cee92d5fb7d158eff76384a406a61c765526b81a5c",
+        "native_exit": null,
+        "original_phase_deadline_elapsed": true
+      },
+      "resume_metadata": "Original result and log independently retained. Interrupted phase appended with exit null, preserving its log hash and forcing a fresh attempt filename; no observed native exit or success invented. Frozen source and original assertions unchanged.",
+      "canonical_admitted": false
+    }
+  },
+  "AMD64": {
+    "status": "Previous replacement allocation stopped by its existing host memory guard; not restarted by this recovery.",
+    "finished_UTC": "2026-12-02T13:41:05.353510+00:00",
+    "guard": {
+      "MemAvailable_bytes": 29203021824,
+      "MemTotal_bytes": 197811331072,
+      "required_available_fraction": 0.15
+    },
+    "QEMU_final_exit": 0,
+    "normal_guest_buffer_sync_observed": true,
+    "sealed_predecessor_unchanged": true,
+    "console_bytes": 15435,
+    "console_SHA256": "8bafe58006a852aab01d12560d22b3228f0e15e0f57b9f05d3ca5a6f9d25e09a",
+    "source_CEF_driver_stage_completion": "No terminal native construction results recovered from the closed guest; completion remains unverified. Existing root/work disks and logs retained.",
+    "restart_capacity": "Current host capacity does not meet the prior 64 GiB allocation plus its original memory reserve; no reserve lowered."
+  },
+  "retained_diagnostic_failures": [
+    "First SSH inspection refused the newly allocated loopback port because its host-key mapping still named the old port. A new local known_hosts entry reuses the exact already-pinned public key; strict verification stays enabled.",
+    "First export verifier refused a normal architecture-independent FreeBSD:16:* package. Failed export retained; corrected check records actual ABI and requires the target ABI or explicit NOARCH ABI. No package or test rerun."
+  ],
+  "validation": {
+    "JSON_and_diff_check": "pass",
+    "litai_project_validate": "Existing human documentation authority review remains stale; no attestation changed.",
+    "litai_verify": {
+      "authority": "fail",
+      "receipt": "fail",
+      "committed_locks": 8,
+      "locks": "pass"
+    }
+  },
+  "remaining": "Complete coherent native source/kernel/package construction and final feeds/media; resolve ARM LLVM atomic SIGSEGV and remaining original-suite gaps; qualify required physical profiles, installation, desktop, Ethernet/native SD, update/recovery; finish human authority/receipt gates, signing and publication. All 17 goals and 47 ARM scope anchors remain.",
+  "canonical_admitted": false,
+  "release_qualified": false,
+  "physical_approved_endpoints_readonly_probe": {
+    "observed_UTC": "2026-12-02T18:32:01.971182+00:00",
+    "Pi4": "Approved debug TCP endpoint remains unreachable: [Errno 111] Connection refused",
+    "Intel_Mac": "Existing target endpoint remains unreachable: [Errno 113] No route to host",
+    "media_writes_started": false,
+    "fresh_RC_installations_verified": 0
+  }
+}
