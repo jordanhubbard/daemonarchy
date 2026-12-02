@@ -1,0 +1,97 @@
+{
+  "schema": "daemonarchy.chromium-native-installed-runtime/v1",
+  "observed_UTC": "2026-12-02T05:56:06.819458+00:00",
+  "construction_record": "verification/chromium-native-package-20261202.json",
+  "package_SHA256": "4373d9438b57b94f6d5ded472abef77f79d25f35ba968f923266cb7521df3585",
+  "target": "FreeBSD16 amd64 native worker, exact RC kernel and matched world",
+  "fixture": "Separate cloned matched native world; copied and integrity-checked dependency SDK, followed by fresh Chromium pkg installation. Main package database and original dependency SDK unchanged.",
+  "passed": true,
+  "commands": [
+    {
+      "name": "clone-separate-matched-native-world",
+      "exit": 0,
+      "actual_UID": 0
+    },
+    {
+      "name": "copy-intact-dependency-payload",
+      "exit": 0,
+      "actual_UID": 0
+    },
+    {
+      "name": "copy-private-dependency-database",
+      "exit": 0,
+      "actual_UID": 0
+    },
+    {
+      "name": "verify-copied-dependency-payload",
+      "exit": 0,
+      "actual_UID": 0
+    },
+    {
+      "name": "fresh-Chromium-package-install",
+      "exit": 0,
+      "actual_UID": 0
+    },
+    {
+      "name": "installed-Chromium-payload-integrity",
+      "exit": 0,
+      "actual_UID": 0
+    },
+    {
+      "name": "mount-private-devfs",
+      "exit": 0,
+      "actual_UID": 0
+    },
+    {
+      "name": "normal-runtime-ldconfig",
+      "exit": 0,
+      "actual_UID": 0
+    },
+    {
+      "name": "installed-browser-dynamic-libraries",
+      "exit": 0,
+      "actual_UID": 0
+    },
+    {
+      "name": "installed-unprivileged-browser-version",
+      "exit": 0,
+      "actual_UID": 65534
+    },
+    {
+      "name": "installed-unprivileged-headless-JavaScript",
+      "exit": 0,
+      "actual_UID": 65534
+    }
+  ],
+  "version_stdout": "Chromium 158.0.8127.36 \n",
+  "consumer": "Actual UID65534 executes headless Chrome, loads a local HTML file and executes JavaScript; DOM contains computed text and arithmetic attribute. Default browser sandbox behavior preserved.",
+  "runtime_arguments": [
+    "--headless",
+    "--disable-gpu",
+    "--disable-background-networking",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--user-data-dir=<private-fixture-profile>",
+    "--dump-dom",
+    "file://<fixture-html>"
+  ],
+  "warnings_retained": [
+    "D-Bus connection errors in service-less fixture.",
+    "Fontconfig default configuration missing in fixture."
+  ],
+  "private_devfs_unmount_exit": 0,
+  "evidence_custody": {
+    "passed": true,
+    "files": 23,
+    "file_bytes": 21202,
+    "archive_bytes": 41472,
+    "archive_SHA256": "27cf0d25c04b0db6dbc1e19a0090a75e0b85c4af1490765da9bd80da6ad77086",
+    "all_native_file_bodies_verified": true,
+    "scope": "Native isolated fresh Chromium package installation and unprivileged headless DOM/JavaScript. D-Bus/fontconfig warnings retained. No interactive desktop, GPU, fresh OS installation, hardware or release acceptance.",
+    "UTC": "2026-12-02T05:55:42.051946+00:00"
+  },
+  "acceptance_limits": [
+    "No interactive desktop, font rendering, GPU acceleration or physical acceptance.",
+    "No fresh RC operating-system installation, complete signed feed or final-media acceptance."
+  ]
+}

@@ -92,12 +92,15 @@
   "preserved_stage_QA_warnings": "Redundant LIB_DEPENDS warnings retained in original stderr; no plist issues.",
   "source_pin": "811c5242c7e0f4fd6f944f80cfcbc73347d3b89e",
   "target_kernel_SHA256": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
-  "runtime_acceptance": false,
+  "runtime_acceptance": {
+    "scope": "Installed native unprivileged headless JavaScript consumer passes. Interactive desktop/GPU/physical acceptance remains open.",
+    "record": "verification/chromium-native-installed-runtime-20261202.json"
+  },
   "UTC": "2026-12-02T05:42:44.502273+00:00",
   "schema": "daemonarchy.chromium-native-package/v1",
   "finished_UTC": "2026-12-02T05:24:52.682050+00:00",
   "remaining": [
-    "Independent installed native runtime and normal non-root browser/desktop acceptance.",
+    "Normal non-root interactive browser/desktop, font rendering and hardware acceptance.",
     "Complete native package closures on both architectures and final media.",
     "Fresh exact-RC physical installation and full release qualification."
   ],

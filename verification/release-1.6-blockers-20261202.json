@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/release-blockers@1",
-  "observed_utc": "2026-12-02T05:51:26.902015+00:00",
+  "observed_utc": "2026-12-02T05:56:06.820376+00:00",
   "release": "1.6.0",
   "release_qualified": false,
   "fresh_physical_RC_installations_verified": 0,
@@ -40,7 +40,7 @@
     {
       "id": "complete-native-feeds",
       "requirement": "Complete native amd64/aarch64 package dependency closures and immutable feeds, then final media tied to those exact inputs.",
-      "status": "Incomplete. Native amd64 Chromium build, stage, check-plist, stage-qa and package now pass; package independently retained. Chromium runtime acceptance remains open. CEF/desktop native construction and complete ARM ISO/live-root bulk continue.",
+      "status": "Incomplete. Native amd64 Chromium build, stage, check-plist, stage-qa and package pass and the exact package is independently retained. Fresh separate native package installation and unprivileged headless JavaScript also pass; graphical and hardware acceptance remain open. CEF/desktop construction and complete ARM ISO/live-root bulk continue.",
       "ARM_full_image_plan_before_latest_LLVM_overlay": {
         "actual_root_origins": 31,
         "queued": 1247,
@@ -51,7 +51,8 @@
         "note": "Supersedes six-app-only prebuild counts; subsequent normal bulk rechecks proposed LLVM19 revision9 and manifest-derived filenames."
       },
       "Chromium_record": "verification/chromium-native-package-20261202.json",
-      "ARM_source_permission_repair": "Normal non-root bulk exposed unreadable source modes; exact committed source permissions restored without byte changes. New normal bulk produces packages; original failed bulk retained."
+      "ARM_source_permission_repair": "Normal non-root bulk exposed unreadable source modes; exact committed source permissions restored without byte changes. New normal bulk produces packages; original failed bulk retained.",
+      "Chromium_installed_runtime_record": "verification/chromium-native-installed-runtime-20261202.json"
     },
     {
       "id": "runtime-and-source-integration",
