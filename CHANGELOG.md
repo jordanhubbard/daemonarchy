@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Record exact amd64 constructor inputs and ARM32 baseline/worker prerequisites.
+  Native construction and final distribution acceptance remain open.
+
 - Verify the selected FreeBSD Snapper migration adaptation against the original
   command-not-found failure (#334). Installed-package and amd64 update acceptance
   remain pending.
