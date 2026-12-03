@@ -39,6 +39,7 @@ class MasterSplit(unittest.TestCase):
         self.bin.mkdir()
         self.product = self.work / ("product-" + COMMIT[:12])
         self.product.mkdir()
+        (self.product / ".selected-commit").write_text(COMMIT + "\n")
         (self.product / "VERSION").write_text("1.6.0\n")
         (self.work / "evidence").mkdir()
         (self.product / "tests").mkdir()
@@ -281,6 +282,7 @@ else:
         (self.root / 'qa-receipt.json').unlink()
         commit = 'b' * 40
         shutil.copytree(self.product, self.work / ('product-' + commit[:12]))
+        (self.work / ('product-' + commit[:12]) / '.selected-commit').write_text(commit + '\n')
         self.run_master('qa', MAIN_COMMIT=commit)
         self.assertTrue((self.root / 'qa-receipt.json').exists())
 

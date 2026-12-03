@@ -213,7 +213,7 @@ fetch_product() {
   stage=$(mktemp -d "$WORK/.product-$(short).XXXXXX") || fail 'cannot create product staging directory'
   # A successful tar reader does not override a failed archive producer. Keep
   # the partial export for diagnosis, but never publish it as the reusable cache.
-  if ! (set -o pipefail; git -C "$dir.git" archive "$MAIN_COMMIT" | tar -xf - -C "$stage"); then
+  if ! (set -o pipefail; git -C "$dir.git" -c tar.umask=0022 archive "$MAIN_COMMIT" | tar -xpf - -C "$stage"); then
     fail "product archive failed; incomplete export retained at $stage"
   fi
   chmod 0755 "$stage"

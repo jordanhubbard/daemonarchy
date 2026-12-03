@@ -24,7 +24,9 @@ class ProductCache(unittest.TestCase):
         self.run_git('-C', str(self.repo), 'config', 'user.name', 'Cache control')
         self.run_git('-C', str(self.repo), 'config', 'user.email', 'cache@example.invalid')
         (self.repo / 'payload').write_text('selected source\n')
-        self.run_git('-C', str(self.repo), 'add', 'payload')
+        (self.repo / 'run-source').write_text('#!/bin/sh\nexit 0\n')
+        (self.repo / 'run-source').chmod(0o755)
+        self.run_git('-C', str(self.repo), 'add', 'payload', 'run-source')
         self.run_git('-C', str(self.repo), 'commit', '-qm', 'selected')
         self.commit = self.run_git('-C', str(self.repo), 'rev-parse', 'HEAD').strip()
         self.work = self.root / 'work'
@@ -35,11 +37,11 @@ class ProductCache(unittest.TestCase):
     def run_git(self, *args):
         return subprocess.check_output([self.git, *args], text=True, stderr=subprocess.PIPE)
 
-    def fetch(self, env=None, dry=False):
+    def fetch(self, env=None, dry=False, mask=-1):
         command = 'source "$1"; WORK="$2"; MAIN_COMMIT="$3"; REPO_URL="$4"; DRY_RUN="$5"; fetch_product'
         return subprocess.run(['bash', '-c', command, 'bash', str(HERE / 'scripts/master-release.sh'),
                                str(self.work), self.commit, str(self.repo), str(dry).lower()],
-                              env=env, capture_output=True, text=True, timeout=30)
+                              env=env, capture_output=True, text=True, timeout=30, umask=mask)
 
     def marker(self, value=None):
         self.product.mkdir()
@@ -113,6 +115,12 @@ class ProductCache(unittest.TestCase):
         r = self.fetch()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual((self.product / 'payload').stat().st_mtime_ns, before.st_mtime_ns)
+
+    def test_restrictive_umask_preserves_git_modes(self):
+        r = self.fetch(mask=0o077)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(stat.S_IMODE((self.product / 'payload').stat().st_mode), 0o644)
+        self.assertEqual(stat.S_IMODE((self.product / 'run-source').stat().st_mode), 0o755)
 
     def test_dry_run_creates_no_files(self):
         r = self.fetch(dry=True)

@@ -299,7 +299,9 @@ The release is a sequence of resumable steps, driven by `scripts/master-release.
    or foreign cache is preserved and refused; select another `WORK` to inspect
    and recover it. A failed export remains in `.product-*` for diagnosis, and a
    subsequent attempt can reuse the completed clone without changing its working
-   tree. Cache completion markers are not payload-authentication or release
+   tree. Git archive permissions use explicit mask0022 and extraction preserves
+   them, so a restrictive producer umask cannot remove source read/execute bits.
+   Cache completion markers are not payload-authentication or release
    receipts; content-bound checkpoints and artifact qualification remain required.
    `python3 tests/master-product-cache.py -v` exercises actual local Git/archive
    success, failure, retry and cache refusals.
