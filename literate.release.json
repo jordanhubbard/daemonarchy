@@ -13,7 +13,7 @@
     "docs/architecture/design-traceability.md"
   ],
   "contributions": {
-    "current_milestone": "1.5.0",
+    "current_milestone": "1.6.0",
     "roadmap_goal_manifest": "docs/roadmap/release-goals.json"
   },
   "allowed_transitions": [
