@@ -1,0 +1,60 @@
+{
+  "schema": "daemonarchy/native-migration-control@1",
+  "observed_UTC": "2026-12-03T07:23:47.433205+00:00",
+  "issue": "https://github.com/jordanhubbard/daemonarchy/issues/334",
+  "status": "bounded-control-passed",
+  "platform": {
+    "OS": "FreeBSD",
+    "release": "16.0-CURRENT",
+    "architecture": "arm64",
+    "kernel_SHA256": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77"
+  },
+  "source_identity": {
+    "source_commit": "1fae8ac7713369857246d13515e1ee3467b37301",
+    "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+    "files": {
+      "patch-application.stdout": "dd8deacb76463e7f5d2886472d4cee2415e3967a0a8c240dbcacc459321ce622",
+      "migration.sh": "3a0353ebd4ebae36b1ad664c5dad9f89a18ca7f8cf8face301550b7620043480",
+      "port.patch": "72c370984e7fa9648ec438bea58aaff6deb0882578f9f01620b7eb26c6472308",
+      "original-snapper.sh": "10f3263ad82d5cdaf3434cdafea9c2f5ca07449beb08553287794e98c95d8bcc",
+      "patched/install/config/snapper.sh": "72a6eaa5c117c5bd386e38a8159465e1aea669b7434629213e5afa6637e2021d"
+    }
+  },
+  "harness_SHA256": "5a7c4f095fbabd83fe38ca5672684e4cf7bf1eb41b6747e44355e3cd01c8d597",
+  "cases": [
+    {
+      "case": "unpatched selected upstream migration",
+      "exit": 127,
+      "result": "reported line13 snapper command-not-found reproduced",
+      "setup_leaf_SHA256": "10f3263ad82d5cdaf3434cdafea9c2f5ca07449beb08553287794e98c95d8bcc"
+    },
+    {
+      "case": "same migration with selected ports patch",
+      "exit": 0,
+      "result": "FreeBSD boot-environment branch completes without Snapper setup",
+      "setup_leaf_SHA256": "72a6eaa5c117c5bd386e38a8159465e1aea669b7434629213e5afa6637e2021d"
+    }
+  ],
+  "isolation": {
+    "real_FreeBSD_uname": true,
+    "snapper_absent": true,
+    "migration_private_fallback_selected": true,
+    "private_configuration_paths": true,
+    "systemctl": "Read-only negative is-enabled/is-active fixture; mutations rejected. No real service lifecycle tested.",
+    "installed_package_modified": false,
+    "boot_environment_modified": false,
+    "desktop_session_modified": false
+  },
+  "retained_harness_failure": "r1 setup collided with its own precreated patched input directory after the original control ran. Retained in place; r2 separates inputs from cases. No product assertion changed.",
+  "independent_custody": {
+    "members": 10,
+    "manifest_SHA256": "33986588886ca9aa5e1457243ecdebb986db164014dde02a8f6b3fc3eda089f9",
+    "independent_full_readback": "passed on a second physical host"
+  },
+  "acceptance_limits": [
+    "The reporter used amd64 1.5.1 with omarchy4.0.4_28; this control runs the selected1.6 source on arm64.",
+    "No installed package, full omarchy-update transaction, signed feed or amd64 reproduction is admitted.",
+    "Issue334 remains open pending exact packaged-update acceptance.",
+    "No original1.6 goal is closed by this bounded migration control."
+  ]
+}
