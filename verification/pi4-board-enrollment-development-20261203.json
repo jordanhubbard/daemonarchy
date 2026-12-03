@@ -26,7 +26,7 @@
     "hw.realmem_bytes": 3136028672,
     "hw.physmem_bytes": 3101896704,
     "full_board_RAM_exposed": false,
-    "cause_of_reduced_map": "Not established by these identity reads. Firmware settings and kernel mapping need separate evidence.",
+    "cause_of_reduced_map": "A later read-only EFI observation confirms RamLimitTo3GB=1 under the published Pi4 configuration GUID. Official reported-version source adds RAM above3GB only when this limit is0, consistent with the observed map. Exact firmware binary identity, controlled full-memory boot and additional kernel/DMA limitations remain unproven; see verification/pi4-uefi-memory-limit-development-20261203.json.",
     "full_RAM_DMA_qualified": false
   },
   "collector": {
