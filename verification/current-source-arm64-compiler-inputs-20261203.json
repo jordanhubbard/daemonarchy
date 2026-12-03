@@ -1,0 +1,261 @@
+{
+  "schema": "daemonarchy/current-source-compiler-inputs@1",
+  "release": "1.6.0",
+  "observed_UTC": "2026-12-03T22:12:22.504365+00:00",
+  "architecture": "aarch64",
+  "source_revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "scope": "Read-only inspection of current source-built pkgbase inputs for a compiler SDK candidate. Package metadata closure only; no SDK materialization, installation, compiler execution, canonical admission or release acceptance.",
+  "source_products": "verification/current-source-6cbe-arm64-native-products-20261202.json",
+  "source_build_result_SHA256": "892e83a1448425e3e544fc2631abaaa79f3d3c9e65bb32e450052a8a1132cd15",
+  "inventory": {
+    "installable_package_manifests": 516,
+    "repository_catalogs": 3,
+    "pkg_suffixed_files": 519,
+    "compiled_products": 531,
+    "catalogs": [
+      {
+        "path": "repo/FreeBSD:16:aarch64/16.0.snap20261202072804.6cbe1e6a7156.baseline/data.pkg",
+        "SHA256": "8fd6a240b05aaed206ea9eee1e7a9d5c1fffbabfb5270fbd333a6f415caa281d",
+        "bytes": 81625,
+        "entries": [
+          "data"
+        ],
+        "role": "repository-catalog-not-installable-package"
+      },
+      {
+        "path": "repo/FreeBSD:16:aarch64/16.0.snap20261202072804.6cbe1e6a7156.baseline/files.pkg",
+        "SHA256": "363deaaffb7a7dcc9560954e14cbdf79fdeabeb5cedab0de4d84ceb46edcf5bb",
+        "bytes": 580683,
+        "entries": [
+          "files"
+        ],
+        "role": "repository-catalog-not-installable-package"
+      },
+      {
+        "path": "repo/FreeBSD:16:aarch64/16.0.snap20261202072804.6cbe1e6a7156.baseline/packagesite.pkg",
+        "SHA256": "677bb1b2ce21ef3cbdd03ed0d91b67975015f69d46a7b62125c7c560f14cfb86",
+        "bytes": 81627,
+        "entries": [
+          "packagesite.yaml"
+        ],
+        "role": "repository-catalog-not-installable-package"
+      }
+    ]
+  },
+  "compiler_candidate": {
+    "root_packages": [
+      "FreeBSD-clang",
+      "FreeBSD-clang-dev",
+      "FreeBSD-clibs",
+      "FreeBSD-clibs-dev",
+      "FreeBSD-libcompiler_rt-dev",
+      "FreeBSD-lld"
+    ],
+    "resolved_packages": 18,
+    "dependency_edges": 73,
+    "missing_shared_library_providers": {},
+    "ambiguous_shared_library_providers": {},
+    "archive_bytes_rehashed_natively": 77572680,
+    "packages": [
+      {
+        "name": "FreeBSD-audit-lib",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 36035,
+        "archive_SHA256": "5508ffad84757a6d8eaf7cf9c4995fd12f5d5a6fc783ea3c3e8c8c840d491d7b",
+        "manifest_SHA256": "7cfa85fab81618a08a178240447331a33a5003e8dc5ef92e7c279fc90bcfe4ee"
+      },
+      {
+        "name": "FreeBSD-bzip2-lib",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 33630,
+        "archive_SHA256": "3de2d4ed7c76a625507805b0108ad0175698dffe23bc05ef5200b03daff678d2",
+        "manifest_SHA256": "228ac31f8cf7ee1b471f9125120e96e09069650e032b806607c2e1f8afa1f7de"
+      },
+      {
+        "name": "FreeBSD-clang",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 39941583,
+        "archive_SHA256": "4314a642633651e62f58c9d78aade8034528b71dc9fb0c8922ac40466c6f0811",
+        "manifest_SHA256": "364d3603251d0b964406c013b06df3d541eac2551875204037b89ac9913fc92a"
+      },
+      {
+        "name": "FreeBSD-clang-dev",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 10690547,
+        "archive_SHA256": "be7b35b811cf3570b724857444fe8081230d6a66df859c9f66f2f192c5de5635",
+        "manifest_SHA256": "67cf2006a9caa940fa0fab4838a305f19924ba01a3bd345c27682320fc0ed5c3"
+      },
+      {
+        "name": "FreeBSD-clibs",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 1378048,
+        "archive_SHA256": "6ee30dd11ae9779c4b4e98d270bb3995c04749d676fe819c73f2f4a518443c63",
+        "manifest_SHA256": "1bc63d908c603069587e2343d3e90bb1468d79e37d3b41605d7f2daea363a740"
+      },
+      {
+        "name": "FreeBSD-clibs-dev",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 18871654,
+        "archive_SHA256": "22c72cc3a6171643b73608ebc99d1d727a2cb9a8cea7a7c65f62c537338a2dfc",
+        "manifest_SHA256": "411dced96b4cb03766d2b73ff8aab53e4f2538f4ee2d5e99c73e728f0503d45e"
+      },
+      {
+        "name": "FreeBSD-libarchive",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 366765,
+        "archive_SHA256": "4bdce57fce6d0de982254dd1de9d3df7fa604318cb6a9d319c8cb7adb9c061a3",
+        "manifest_SHA256": "c763820f95c9a993034f68b36daef4150268bb634221f238c867b9de38ee9737"
+      },
+      {
+        "name": "FreeBSD-libcasper",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 37720,
+        "archive_SHA256": "e2358fff07e7c9753ae3bf39ea732fd9be686767405ff75d9839eb6abca9dba1",
+        "manifest_SHA256": "32930edbbec37364e8a56a611e71ab6e000b255532788b83fb84aa30c28f0a65"
+      },
+      {
+        "name": "FreeBSD-libcompiler_rt-dev",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 246337,
+        "archive_SHA256": "9c9dd6169ebcd6c1858149fe1751162fc7ce0f93a3f359b384b713bd3d145f1e",
+        "manifest_SHA256": "796d2b91d2c77f4e21ebdda6074e537b061de83f436d1dc410e898b82e352bc8"
+      },
+      {
+        "name": "FreeBSD-libexecinfo",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 4944,
+        "archive_SHA256": "2ff09cefb958d5071be926c81a4a7c0d2298b54ec32c3ee2453c6a5926635d67",
+        "manifest_SHA256": "7b13c9d1ac4b39eae55acd39f5456fb8bf27eccd0ad7ea73265a447935b8f36e"
+      },
+      {
+        "name": "FreeBSD-lld",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 783455,
+        "archive_SHA256": "39aee84a72dc0924e3449e60c64559dc2fb66e574ade493f62805dce7f4e8e01",
+        "manifest_SHA256": "ddf5ae508b89c8b4a0907f8452f0382a695870eb61105f38da4840b094f75aa6"
+      },
+      {
+        "name": "FreeBSD-ncurses-lib",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 324694,
+        "archive_SHA256": "8a6b061af04b55278f727ba7504e439e1b10b833e7eaeb3e4437cf93b5fb4666",
+        "manifest_SHA256": "21fda4e7f0c0bad2cf451afdb5d57e31770f7bc1286f77a2c74f106bc3fa2dd3"
+      },
+      {
+        "name": "FreeBSD-openssl-lib",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 2054708,
+        "archive_SHA256": "e1f9f948a7f9a4a23834c86af9fc1b3678da75579df77092fec13658dc3905fe",
+        "manifest_SHA256": "e7e7fa0e789c968a86d057e9058b6343d73c6d6e4e0cb3ae5868a3758a8b09b9"
+      },
+      {
+        "name": "FreeBSD-pam-lib",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 20778,
+        "archive_SHA256": "ec489ed5a9e416e42e9bf1d69879132cd0e0d09b4a04c248d2b82e9e086b368f",
+        "manifest_SHA256": "0b4ed8b9ba2c1e5f325ac323fd43ffc63e862edb1ff36fd01df905e74266537d"
+      },
+      {
+        "name": "FreeBSD-runtime",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 2429554,
+        "archive_SHA256": "3e2762e71476e2deb6fd2d497cd55e34a13dc518dcfde4680942c35c0242ecaa",
+        "manifest_SHA256": "638738499295a2e9ccc9edac9a9db693aaa648cd40b6a677457c694933bad627"
+      },
+      {
+        "name": "FreeBSD-xz-lib",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 90499,
+        "archive_SHA256": "3e16b53652e08a34710d3d67c0ffaf8d6013e899fba4b5483dd14134f8798000",
+        "manifest_SHA256": "75b806a7ab46d248d6a302e699503ee3de63b9064f95b8cf02282727bde9e491"
+      },
+      {
+        "name": "FreeBSD-zlib",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 51384,
+        "archive_SHA256": "903e9531ae64d1109333a188583eeb587a1520874456d1cf0e9615e73c6465e1",
+        "manifest_SHA256": "db149e9d88e423e302bb7f5077d0d43c0b26e1507029f2435fd661ff4c4bcba0"
+      },
+      {
+        "name": "FreeBSD-zstd-lib",
+        "ABI": "FreeBSD:16:aarch64",
+        "version": "16.0.snap20261202072804.6cbe1e6a7156.baseline",
+        "archive_bytes": 210345,
+        "archive_SHA256": "0964b32d2bd6593167ca88f0e96e8b42decb40cdc9387bd89be933f9953241bc",
+        "manifest_SHA256": "9a4b5502f863f3b078855f01b59c83507dc548d0b3af1c4d773b4b90f107376e"
+      }
+    ],
+    "closure_JSON_SHA256": "786e177d06567c669f9c816ca4e5023c1199e30d125232348703a852d43a118b"
+  },
+  "metadata_custody": {
+    "archive_file": "native-metadata.tar",
+    "archive_bytes": 1945600,
+    "archive_SHA256": "675a4bfbcfd226de9d168d6dd140a78c9b2fc000e08b3ef30313df6eca9be37a",
+    "members": 564,
+    "all_metadata_bytes_sizes_modes_owners_independently_reopened_on_two_physical_hosts": true,
+    "complete_dependency_graph_independently_reconstructed_on_two_physical_hosts": true,
+    "package_bodies_reopened_in_this_metadata_check": false,
+    "package_body_custody_reference": "verification/current-source-6cbe-arm64-native-products-20261202.json"
+  },
+  "retained_inspection_failure": {
+    "status": "failed-input-inspection",
+    "reason": "The first scanner treated repository catalogs with .pkg suffixes as installable packages and failed at data.pkg after retaining all 516 package manifests.",
+    "recovery": "Classify all three catalog archives by exact tar member lists; reuse the 516 retained manifests; reopen and compare the 18 selected manifests and rehash their archives against the frozen source-build result. No source package rebuild or test retry.",
+    "initial_failed_state_SHA256": "dcad534d38d6ddebcaca1bf6e78d985952c6663d6959e4ee6b14fe4291d1fb60"
+  },
+  "raw_evidence": {
+    "inspect-current-arm64-source-SDK-20261203.py": {
+      "SHA256": "68a4a9cac574cc2148e9241b0729be6acdaef06c9b5ef37c32856b575dd62237",
+      "bytes": 4784
+    },
+    "inspect-current-arm64-source-SDK-r2-20261203.py": {
+      "SHA256": "a3df49ffe8586fcba1098a8a17d60a56e5c31a2c7d812f72426c9e178c5aa5e1",
+      "bytes": 6441
+    },
+    "current-arm64-source-SDK-inspection-r2-20261203.json": {
+      "SHA256": "9ccfe93e89e331f0e1e50f621107f5e664e8bf1f07cd65634fea4a362eac432e",
+      "bytes": 2165
+    },
+    "current-arm64-SDK-metadata-independent-sparky-20261203.json": {
+      "SHA256": "93289adfa1666a328e18d1cae3807253a1a979baf2ae42a0f10261066c796403",
+      "bytes": 589
+    },
+    "current-arm64-SDK-metadata-independent-madmax-20261203.json": {
+      "SHA256": "b300a1f0ba737771931c9c301b1073a60fff9da03f3dfc78cb25b7826421a70e",
+      "bytes": 621
+    },
+    "verify-current-arm64-SDK-input-metadata-20261203.py": {
+      "SHA256": "961eb36f53da44e375e47265f0cf066a0beea8ba8a522b8a8ea40c4157a8cd2b",
+      "bytes": 5188
+    }
+  },
+  "canonical_admitted": false,
+  "package_installation": false,
+  "compiler_execution": false,
+  "live_constructor_modified": false,
+  "per_unit_source_package_provenance_complete": false,
+  "full_source_archive_or_license_admission": false,
+  "release_qualified": false,
+  "remaining": [
+    "Materialize through the supported SDK custody owner and qualify relocated C and C++ consumers with bounded native execution.",
+    "Complete original compiler and independent acceptance suites, source/license closure, per-unit build provenance and canonical SDK/lifecycle/receipt admission.",
+    "Complete matching ARM/amd64 package feeds, all release goals, unsigned media/hardware QA and operator signing."
+  ]
+}
