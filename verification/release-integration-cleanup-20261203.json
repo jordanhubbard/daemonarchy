@@ -1,0 +1,210 @@
+{
+  "schema": "daemonarchy/release-integration-cleanup@1",
+  "date": "2026-12-03",
+  "scope": "Release source integration, local workflow evidence, native fixture aggregation reconciliation and verified inactive artifact cleanup. This record is not the native lifecycle receipt or final release qualification.",
+  "release_qualified": false,
+  "integration": {
+    "main": "95afe546477421288ae8dafa943d02f49040267b",
+    "release_line": "release/1.6",
+    "release_tip": "59bc3ebf180f3c4b24a07994bba4c53aae662984",
+    "shared_tree": "023610ee16088a772afc8ac601b419b157f067d2",
+    "main_is_ancestor_of_release": true,
+    "merged_pull_requests": [
+      360,
+      361
+    ],
+    "documentation_review": "Operator approval recorded at cefb055037036a3f6e7f7eba33608fb3aaf15535; documentation scope only."
+  },
+  "local_workflow": {
+    "commit": "95afe546477421288ae8dafa943d02f49040267b",
+    "platform": "Linux aarch64",
+    "python": "Python 3.13.18",
+    "framework_payload_SHA256": "1692da0a648dc34d19de72e4b7d95491e839f8211f62583a8d95a4584baddacc",
+    "command_blocks": 37,
+    "passed": 37,
+    "original_attempts_retained": true,
+    "scope": "Repository workflow run bodies on a local Linux ARM worker under operator hosted-CI bypass. No hosted pass, Ubuntu/x86 equivalence, physical acceptance or release receipt asserted.",
+    "authority_validation_passed": true
+  },
+  "cleanup": {
+    "files": 43,
+    "allocated_reclaimed_bytes": 191465533440,
+    "all_original_entrypoints_resolve": true,
+    "metadata_exact": true,
+    "independent_full_hash_receipts": 43,
+    "rollback_files_remaining": 0
+  },
+  "cleanup_scope": "43 closed inactive Daemonarchy build artifacts preserved on shared storage with original paths retained. Freed allocated space inside the build filesystem; no claim of physical NAS space reclamation. Source and active work were preserved.",
+  "private_evidence_custody": {
+    "cleanup_and_all_CI_attempts": {
+      "passed": true,
+      "all_bodies_and_modes_verified": true,
+      "members": 290,
+      "archive_SHA256": "1329ee4fefec09798040f3a4cfa5943f663443c0384558333af63166f89bedd0",
+      "observed_UTC": "2026-12-03T05:56:04.622165+00:00"
+    },
+    "native_collector_and_interruption": {
+      "passed": true,
+      "all_bodies_and_modes_verified": true,
+      "members": 30,
+      "archive_SHA256": "d54d8c09f4eab2507d9424f10881d0a726891f6973ed1a47ee61d476d25b8425",
+      "observed_UTC": "2026-12-03T05:58:30.964464+00:00"
+    },
+    "hourly_audit_operational_repair": {
+      "passed": true,
+      "all_bodies_and_modes_verified": true,
+      "members": 9,
+      "archive_SHA256": "61e40b421d2de100659648c2d92d442cb5c314b3be13c05fb8b94530b6647300",
+      "observed_UTC": "2026-12-03T06:00:22.796635+00:00"
+    },
+    "capacity_recovery_and_native_product": {
+      "passed": true,
+      "all_bodies_and_modes_verified": true,
+      "members": 28,
+      "archive_SHA256": "a70058d028bfec0832f2ea3c0b9f833550d0799e195258c622e494ac1a1057c6",
+      "observed_UTC": "2026-12-03T06:16:46.421702+00:00"
+    }
+  },
+  "native_firmware_collector": {
+    "revision": "2fc0e1afa2eb6660163d087fac8eaad968d1a4d6",
+    "image_package_input_cases": 6,
+    "image_package_input_exit": 0,
+    "original_firmware_offline_script_exit": 0,
+    "before_and_after_source_guards": true,
+    "original_wrapper_status": "failed: suite count expected12, actual6",
+    "aggregation_reconciliation": "Both original command exits and exact log hashes accepted using suite-specific six-case count; no command rerun and original failed state unchanged.",
+    "original_state_SHA256": "564ce6bf7c11e4273fd30d84abbd5bfdc7d39de8f8c6aae413e2e8fad292e978"
+  },
+  "hourly_release_audit": {
+    "observed_UTC": "2026-12-03T05:57:47.290553+00:00",
+    "service_result": "success",
+    "ExecMainStatus": 0,
+    "all_six_repositories_passed": true,
+    "repositories": [
+      {
+        "repository": "daemonarchy",
+        "accepted_route": "local-patch-audit"
+      },
+      {
+        "repository": "daemonarchy-src",
+        "accepted_route": "github-contained"
+      },
+      {
+        "repository": "daemonarchy-ports",
+        "accepted_route": "github-contained"
+      },
+      {
+        "repository": "daemonarchy-desktop",
+        "accepted_route": "github-contained"
+      },
+      {
+        "repository": "omarchy",
+        "accepted_route": "github-contained"
+      },
+      {
+        "repository": "omarchy-freebsd",
+        "accepted_route": "github-contained"
+      }
+    ],
+    "wrapper_SHA256": "d57952ba942083e6a6ef61b0a2af36620bee893f44c00580013f9f2cc15fcab1",
+    "checker_SHA256": "53a5449dd9de431f31f41df82805c31a377d593ffb0687e9cf49995f1c62629c",
+    "raw_journal_SHA256": "c82b1224c60c65f1f5dd6801c5fd310f5a72953573d3b3f472c0ae55af50b2cd"
+  },
+  "construction_interruption": {
+    "original31": "Timed out at original deadline; exit124 retained.",
+    "complete39": "Interrupted during host memory reserve shutdown. Original stale running state, clean VM shutdown, all frozen parent hashes and queue-file fopen error retained. No completed-feed claim.",
+    "cache_packages_at_recovery": 875,
+    "capacity_recovery": "16GiB VM, one builder, same39 roots and normal -t -w checks; original deadline retained. Active model server and trainer left running."
+  },
+  "remaining": "All original17 release goals and RECOVERY-001 remain open. Native ARM/amd64 feed completion, full image and hardware acceptance, signing, and lifecycle receipt remain pending.",
+  "release_branch_flow_task": {
+    "id": "RELEASE-FLOW-001",
+    "complete": true,
+    "scope": "Audit and release-branch change-flow controls only; no original17 release-goal closure."
+  },
+  "subsequent_capacity_recovery": {
+    "scope": "Operator-authorized server shutdown and verified inactive generated-builder cleanup; no completed package feed or speedup claim.",
+    "model_server_stopped_UTC": "2026-12-03T06:05:02.357677+00:00",
+    "server_exited_on_SIGTERM": true,
+    "automatic_restart_planned": false,
+    "separate_trainer_preserved": true,
+    "inactive_builder02_removed": true,
+    "protected_generated_paths": 14,
+    "staging_packages_preserved": 875,
+    "failed16GiB_forecast": "Calculated same513-package queue; exceeded original300-second bound during cleanup with protected-file errors. Original failed record retained, all jails/processes and mounts verified absent before scoped cleanup.",
+    "normal_constructor": "Prepared at32GiB/two builders with same39 roots, normal -t -w QA and original absolute deadline. Its own dependency planning remains enabled; duplicate forecast is omitted after retaining the earlier same-closure successful plan and failed cleanup evidence."
+  },
+  "release_product_checkout_custody": {
+    "observed_UTC": "2026-12-03T06:07:28.973785+00:00",
+    "product_commit": "59bc3ebf180f3c4b24a07994bba4c53aae662984",
+    "archive_SHA256": "de4090fe97c9f4f7570f99d7e6044de59484ef8e6f0e24a40a2708a3dcada1e9",
+    "Git_blobs_verified": 1140,
+    "executable_modes_match": true,
+    "passed": true,
+    "release_qualified": false
+  },
+  "native_product_staging": {
+    "commit": "59bc3ebf180f3c4b24a07994bba4c53aae662984",
+    "Git_blobs_verified": 1140,
+    "source_files_unchanged_after_controls": true,
+    "native_controls_passed": [
+      "builder syntax",
+      "collector syntax",
+      "complete39 ARM roots",
+      "original checkout-feed ABI guard",
+      "original source/kernel identity guard"
+    ],
+    "large_set_references_reused": true,
+    "large_sets_rehashed_in_this_refresh": false,
+    "assembly_allowed": false
+  },
+  "KVM_construction_profile": {
+    "QEMU_version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+    "QEMU_binary_SHA256": "e19e11bd054ccf0f3cfcea8e0acdcc4288de6abd2ed6c30f743092c362eb2673",
+    "firmware_CODE_SHA256": "545e2eda871a00dba51c0df48a34829fe3b0de6ec10ea760c75f1fc1c6a29dc5",
+    "firmware_CODE_bytes": 67108864,
+    "machine": "virt,gic-version=host",
+    "acceleration": "KVM",
+    "CPU": "host",
+    "vCPUs": 16,
+    "configured_RAM_GiB": 32,
+    "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "effective_ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+    "kernel_SHA256": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77",
+    "kernel_API": 1600032,
+    "block_cache": "none",
+    "flushes_enabled": true,
+    "role": "headless native construction; original KVM desktop scope unchanged",
+    "release_qualified": false
+  },
+  "current_IO_observation": {
+    "observed_UTC": "2026-12-03T06:20:51.152110+00:00",
+    "job_phase": "Both package jobs installing/extracting the existing Rust1.99.1_4 build dependency; compilation had not started in this sample.",
+    "cache_mode": "none",
+    "configured_VM_RAM_GiB": 32,
+    "model_server": "stopped by operator authorization",
+    "one_second_work_disk_intervals": [
+      {
+        "writes_per_second": 1835.0,
+        "write_KiB_per_second": 36352.6,
+        "milliseconds_per_write": 3.0,
+        "queue_length": 2,
+        "busy_percent": 91.0
+      },
+      {
+        "writes_per_second": 1653.0,
+        "write_KiB_per_second": 37498.0,
+        "milliseconds_per_write": 1.0,
+        "queue_length": 2,
+        "busy_percent": 91.0
+      }
+    ],
+    "private_observation_independent_receipt": {
+      "passed": true,
+      "bytes": 15734,
+      "SHA256": "05fa1eb834c5cb3e96fd6ee08a2bd218549be7f93890565042f1486ebed53e83",
+      "observed_UTC": "2026-12-03T06:21:41.386794+00:00"
+    },
+    "interpretation": "Current write completion and queue samples are healthier than the earlier writethrough observation. Workload, host memory and archival contention differ; no isolated cache effect or normalized full-release speedup is established."
+  }
+}

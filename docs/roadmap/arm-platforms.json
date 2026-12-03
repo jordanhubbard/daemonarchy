@@ -1226,10 +1226,10 @@
       "work_item": "RPI-001",
       "kind": "physical",
       "role": "desktop",
-      "owner": "ARM release integration; individual test owner unassigned",
+      "owner": "Operator at physical console; Daemonarchy release integration via operator-approved debug session",
       "hardware": {
-        "state": "unallocated",
-        "note": "No release test allocation recorded; historical reference access is not an allocation."
+        "state": "available",
+        "note": "Operator allocated the physical Pi4 console for live desktop development on December 2-3. The older engineering USB image has four online CPUs and 3101896704 observed memory bytes; full board RAM variant remains unconfirmed. Passive heatsink only. Preserve the interactive console; no reboot, flash or native SD write is authorized by this inventory entry."
       },
       "identity": {
         "model": "Raspberry Pi 4 Model B",
@@ -1237,14 +1237,15 @@
         "board_revision": null,
         "ram": null,
         "firmware": null,
-        "boot_chain": null,
-        "abi": null,
-        "storage": null
+        "boot_chain": "Existing UEFI/efifb engineering USB installer; exact firmware version and firmware hash remain unresolved",
+        "abi": "FreeBSD:16:aarch64; engineering kernel API 1600032",
+        "storage": "Read-only USB ISO9660 development installer; no native SD disk observed in the December 3 inventory"
       },
-      "discovery_needed": "Enroll an exact test profile with board/carrier and RAM revision, firmware, boot chain, ABI and storage. Split distinct variants into additional rows; retain this scope row.",
+      "discovery_needed": "Confirm board revision, physical RAM variant and exact firmware provenance. Enroll the final matched 1.6 firmware/ABI/media variant before acceptance; qualify native SD, full-RAM DMA, unrestricted thermals, default live boot, installed desktop/apps, update and recovery. The manually launched software-rendered setup dialog on the older USB image does not establish final-image acceptance.",
       "sources": [
         "docs/roadmap/release-1.6.0.md",
-        "docs/roadmap/arm-research-20261107.md"
+        "docs/roadmap/arm-research-20261107.md",
+        "verification/pi4-normal-live-console-development-20261203.json"
       ],
       "features": {
         "boot": {
@@ -1257,7 +1258,7 @@
         },
         "memory_dma": {
           "state": "unknown",
-          "note": "No admitted final 1.6 image result."
+          "note": "Older engineering kernel observes 3101896704 memory bytes; actual board RAM variant and final full-RAM DMA acceptance remain unconfirmed."
         },
         "storage": {
           "state": "unknown",
@@ -1265,7 +1266,7 @@
         },
         "display": {
           "state": "unknown",
-          "note": "No admitted final 1.6 image result."
+          "note": "Older engineering USB image manually displays the normal live setup dialog using efifb_drm and llvmpipe; no hardware 3D acceleration or final 1.6 image result is admitted."
         },
         "input": {
           "state": "unknown",
@@ -1285,7 +1286,7 @@
         },
         "installer": {
           "state": "unknown",
-          "note": "No admitted final 1.6 image result."
+          "note": "Operator navigated the setup dialog on the older engineering USB image; completed installation, desktop applications and final 1.6 acceptance remain unproven."
         },
         "installed_boot": {
           "state": "unknown",
@@ -3812,6 +3813,88 @@
         }
       },
       "scope_name": "Raspberry Pi 3; exact model pending"
+    },
+    {
+      "id": "qemu-kvm-current6cbe-constructor",
+      "work_item": "ARM-007",
+      "kind": "vm",
+      "role": "server",
+      "owner": "Daemonarchy release integration controller on operator-owned Sparky",
+      "hardware": {
+        "state": "available",
+        "note": "Native construction guest allocated on Sparky with a live fenced heavy-worker reservation. This headless engineering variant does not satisfy the retained qemu-kvm desktop row or final release acceptance."
+      },
+      "identity": {
+        "model": "QEMU 8.2.2 virt,gic-version=host, KVM, 16 vCPUs, host CPU passthrough",
+        "soc": "Virtual ARM64 CPU on NVIDIA GB10 Linux host; no native DGX hardware coverage implied",
+        "board_revision": null,
+        "ram": "32 GiB configured for the December 3 server-stopped construction profile",
+        "firmware": "AAVMF CODE SHA256 545e2eda871a00dba51c0df48a34829fe3b0de6ec10ea760c75f1fc1c6a29dc5; mutable private UEFI variable store is not a final firmware receipt",
+        "boot_chain": "AAVMF UEFI -> FreeBSD loader -> CURRENT 6cbe kernel (SHA256 9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77); KVM virtio block/net",
+        "abi": "FreeBSD:16:aarch64; kernel API 1600032",
+        "storage": "Separate root/work qcow2 COWs with UFS over virtio-blk; cache=none and flushes enabled; no final distribution media admitted"
+      },
+      "discovery_needed": "Record the eventual exact final media/feed receipt and test headless boot, network, sustained I/O, update and recovery. The required qemu-kvm desktop profile still needs its own virtual GPU, display/input and desktop acceptance; this native build guest cannot close it.",
+      "sources": [
+        "docs/roadmap/release-1.6.0.md",
+        "docs/roadmap/arm-research-20261107.md",
+        "verification/release-integration-cleanup-20261203.json"
+      ],
+      "features": {
+        "boot": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "all_cpus": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "memory_dma": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "storage": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "display": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "input": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "network": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "audio": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "power": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "installer": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "installed_boot": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "update": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        },
+        "recovery": {
+          "state": "unknown",
+          "note": "Engineering construction variant is identified; no admitted final 1.6 image result."
+        }
+      },
+      "scope_name": "QEMU KVM arm64 CURRENT 6cbe construction variant; required KVM desktop profile retained"
     }
   ]
 }

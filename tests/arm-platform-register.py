@@ -14,6 +14,23 @@ register = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(register)
 
 
+# Freeze the original 1.6 scope independently of optional enrolled variants.
+REQUIRED_SCOPE = {
+    "allwinner", "amlogic", "ampere-altra", "apple-a18-pro",
+    "apple-emerging", "apple-m1-macbook", "apple-m1-mini", "apple-m2-macbook",
+    "apple-m2-mini", "apple-m2-pro-mini", "apple-m3", "apple-m4",
+    "apple-m5", "arm-cloud-additional", "armv7", "asus-ascent-gx10",
+    "aws-graviton", "beaglebone", "cm4", "cm5",
+    "dgx-spark-fe", "imx8", "mnt-reform", "orange-pi5",
+    "orange-pi5-plus", "orion-o6", "pi-armv6", "pi-zero-armv6",
+    "pi-zero2", "pi3", "pi400", "pi4b",
+    "pi5-c1", "pi5-d0", "pi500", "qemu-hvf",
+    "qemu-kvm", "qemu-tcg", "rk3399", "rk356x",
+    "rock5b", "rtx-spark-n1x", "snapdragon-x-elite", "snapdragon-x-plus",
+    "thinkpad-x13s", "utm", "vmware-fusion",
+}
+
+
 class PlatformRegister(unittest.TestCase):
     def setUp(self):
         self.data = json.loads(register.DEFAULT.read_text())
@@ -26,11 +43,23 @@ class PlatformRegister(unittest.TestCase):
         self.assertIn("not established", result["qualification"])
 
     def test_removing_any_required_target_is_rejected(self):
-        for row in self.data["profiles"]:
-            with self.subTest(row=row["id"]):
+        self.assertEqual(set().union(*register.REQUIRED.values()), REQUIRED_SCOPE)
+        self.assertTrue(REQUIRED_SCOPE.issubset({row["id"] for row in self.data["profiles"]}))
+        for name in sorted(REQUIRED_SCOPE):
+            with self.subTest(row=name):
                 candidate = copy.deepcopy(self.data)
-                candidate["profiles"] = [r for r in candidate["profiles"] if r["id"] != row["id"]]
-                self.assertIn("missing required scope row: " + row["id"], register.validate(candidate))
+                candidate["profiles"] = [r for r in candidate["profiles"] if r["id"] != name]
+                self.assertIn("missing required scope row: " + name, register.validate(candidate))
+
+    def test_optional_variant_removal_preserves_required_scope(self):
+        candidate = copy.deepcopy(self.data)
+        variant = copy.deepcopy(candidate["profiles"][0])
+        variant["id"] += "-optional-variant"
+        candidate["profiles"].append(variant)
+        self.assertEqual(register.validate(candidate), [])
+        candidate["profiles"].remove(variant)
+        self.assertEqual(register.validate(candidate), [])
+        self.assertEqual(candidate, self.data)
 
     def test_variants_can_be_added_without_replacing_scope(self):
         variant = copy.deepcopy(self.data["profiles"][0])
