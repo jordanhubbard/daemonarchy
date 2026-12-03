@@ -1,0 +1,64 @@
+{
+  "schema": "daemonarchy/installer-signal-handling-controls@1",
+  "release": "1.6.0",
+  "scope": "Source-level installer-view shutdown repair with direct local/native signal controls and an unchanged native PTY consumer; not installed media or physical-console acceptance.",
+  "trigger": {
+    "candidate_product_commit": "c0377c4a075a458800cdf7567f6a80899f97972f",
+    "full_local_workflow": "31 commands passed, one failed, five not run after the job failure. The failed command contains60 original progress cases, with one PTY shutdown error and one existing skip.",
+    "original_PTY_failure": "After SIGTERM the view remained live beyond the unchanged10-second read/drain interval and final1-second process wait. Preserve this failure; do not extend either bound.",
+    "temporary_bind_cleanup": "Original workflow cleanup also failed with exit32 (busy). Later same-inode/exact-mount checks and a normal unmount succeed, without forced/lazy flags or killing a process. Original workflow remains failed.",
+    "precise_original_signal_delivery_site_captured": false
+  },
+  "deterministic_counterexamples": {
+    "method": "Deliver real SIGINT,SIGTERM and SIGHUP inside the actual optional-feature Exception handler and an actual OSError handler used by the screen. An already-present installer result file contains0.",
+    "original": "Four new regression methods produce six failed signal assertions: the signal is swallowed and returns(0,True), instead of the signal status with finished=False. Ordinary optional RuntimeError/OSError controls retain their successful installer result.",
+    "platforms": [
+      "Linux aarch64",
+      "Native FreeBSD arm64, UID65534"
+    ],
+    "mechanism": "The previous signal callback raises InterruptedError, which inherits OSError and Exception and is therefore swallowed by recoverable error handlers.",
+    "attribution_limit": "This proves a concrete signal-loss mechanism and repaired behavior. The instruction interrupted in the earlier full-workflow PTY failure was not sampled."
+  },
+  "repair": "Use a dedicated BaseException subclass for screen termination and catch it at both view exit boundaries. Optional-feature and ordinary I/O error handling remains intact; interruption retains finished=False.",
+  "source_SHA256": {
+    "overlay/usr/local/libexec/daemonarchy-installer/progress-dashboard.py": "4d9eade46759beb18a085381517013175aa4255da2535a02fca53511ae2bfec3",
+    "tests/installer-progress.py": "19fea0aae98243a56c3865db9dc05b3f49f2be111f16593d4c4aa8f9ca68f722"
+  },
+  "native_controls": {
+    "status": "passed-native-signal-controls",
+    "UID": 65534,
+    "original_signal_regressions": {
+      "methods": 4,
+      "failed_assertions": 6,
+      "exit": 1
+    },
+    "fixed_signal_regressions": {
+      "methods": 4,
+      "exit": 0
+    },
+    "fixed_unchanged_original_PTY_consumer": {
+      "cases": 1,
+      "exit": 0,
+      "original_assertions_and_deadlines_preserved": true
+    },
+    "harness_first_attempt": "Both original and fixed fixture imports fail before discovery because pkg-events was omitted. Retained as unrun, with no native test acceptance. A new isolated fixture includes the complete module closure and requires exact discovered-case/failure outcomes.",
+    "all_fixture_source_files_bound": 79,
+    "physical_console_or_installed_files_changed": false
+  },
+  "independent_custody": {
+    "status": "passed",
+    "manifest_SHA256": "48f5239fe18b17e665cbc6f498e2ae8cabd9bf664fd7ea293202ab9018589f37",
+    "packet_regular_members": 85,
+    "first_unrun_native_archive_members": 74,
+    "second_native_archive_members": 165,
+    "validation": "All packet bytes/sizes/modes, both native source closures and every recorded r2 native file body/size/mode reopen independently on a second physical host. Original failed workflow, skipped commands, cleanup failure and import failure remain retained.",
+    "custody_preflight_correction": "Initial local sealing incorrectly expected original CI cleanup0; observed32, with no manifest written. Resume verifies the two already copied archives before completing the immutable packet. No test assertion or result changes."
+  },
+  "remaining": [
+    "A complete workflow evaluation bound to the combined frozen revision is required; the original failed evaluation stays failed.",
+    "Fresh final-media, installed desktop/platform acceptance and canonical lifecycle receipt."
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false,
+  "observed_UTC": "2026-12-03T11:05:26.703186+00:00"
+}

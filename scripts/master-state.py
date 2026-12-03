@@ -92,9 +92,11 @@ def selection(stage, inventory):
         inputs['poudriere-configuration'] = {
             str(p.relative_to(config_root)): inventory.read(p)
             for p in sorted(set(config_root.glob('*.conf')) |
+                            set(config_root.glob('poudriere.d/*.conf')) |
                             set(config_root.glob('*-options')) |
                             set(config_root.glob('options')) |
-                            {config_root / 'poudriere.d/options',
+                            {config_root / 'poudriere.d/hooks',
+                             config_root / 'poudriere.d/options',
                              config_root / 'poudriere.d/jails' / e['JAIL'],
                              config_root / 'poudriere.d/ports' / e['PTREE']})}
     package_root = Path(e['POUDRIERE_DATA']) / 'packages' / (e['JAIL'] + '-' + e['PTREE'])
