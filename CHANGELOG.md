@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Resolve installer packages for the selected image architecture, browser and
+  bundled desktop versions; reject invalid selections and failed catalogues.
+
 - Bind the working DGX Spark Linux reference to authenticated complete Ubuntu
   source inputs and an independently verified patched source snapshot. Firmware
   provenance and physical FreeBSD acceptance remain open.

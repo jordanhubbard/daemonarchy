@@ -4,44 +4,66 @@
 # closure feed (pkg.FreeBSD.org is deliberately NOT configured). Dry run only:
 # `pkg install -n` into a scratch root; nothing is installed.
 #
-#   check-install-resolution.sh ISO_PACKAGES_DIR APP_FEED_DIR CLOSURE_DIR [msi|macbook|all]
+#   check-install-resolution.sh ISO_PACKAGES_DIR APP_FEED_DIR CLOSURE_DIR [msi|macbook|aarch64|all]
 #
 #   ISO_PACKAGES_DIR  the poudriere package directory the ISO is built from (All/*.pkg)
 #   APP_FEED_DIR      the application feed: a staged directory, or the https URL of the published
 #                     release (only its catalogue is fetched; nothing is installed)
 #   CLOSURE_DIR       the closure shard: a staged directory or its published release URL
 #
-# Run as root on a FreeBSD host with pkg and the target ABI. The selections mirror what
-# gpu-config chooses: the MSI (Intel Arrow Lake iGPU + NVIDIA, CUDA, Wi-Fi) and the
-# MacBookPro16,1 (T2, Radeon Pro, BCM4364 brcmfmac).
+# Run on a FreeBSD host with pkg. ARCH/ABI select the image target; without
+# either, use the host architecture. amd64 checks MSI and MacBookPro16,1;
+# aarch64 checks the firmware-framebuffer/VirtIO desktop package selection.
+# This is package resolution, not driver, graphics or hardware acceptance.
 set -euo pipefail
+
+[[ $# == 3 || $# == 4 ]] || { echo 'Expected three repository paths and an optional profile' >&2; exit 2; }
 
 iso=${1:?ISO_PACKAGES_DIR}
 app=${2:?APP_FEED_DIR}
 closure=${3:?CLOSURE_DIR}
 which=${4:-all}
 here=$(cd "$(dirname "$0")/.." && pwd)
-ABI=${ABI:-FreeBSD:16:amd64}
+ABI=${ABI:-}
+ARCH=${ARCH:-${ABI##*:}}
+ARCH=${ARCH:-$(uname -p)}
 # shellcheck disable=SC1091
 . "$here/origins.sh"
-
-base_roots='pkg bash sudo daemonarchy chromium octopkg wifi-firmware-kmod'
-kms_roots="drm-612-kmod gpu-firmware-kmod vulkan-loader mesa-dri"      # gpu_kms_packages + gpu_userspace_packages
-msi_roots="$base_roots xwayland $kms_roots nvidia-driver nvidia-kmod nvidia-drm-612-kmod linux-nvidia-libs"
-macbook_roots="$base_roots $kms_roots gpu-firmware-amd-kmod-navi14 if_brcmfmac-kmod"
+. "$here/scripts/image-architecture.sh"
+image_architecture_select "$ARCH"
+[[ -z $ABI || $ABI == "$image_abi" ]] || {
+  echo "ABI $ABI does not match image architecture $ARCH ($image_abi)" >&2; exit 2;
+}
+ABI=$image_abi
+case "$ARCH:$which" in
+  amd64:all) profiles=(msi macbook) ;;
+  amd64:msi|amd64:macbook) profiles=("$which") ;;
+  aarch64:all|aarch64:aarch64) profiles=(aarch64) ;;
+  *) echo "Unsupported $ARCH install profile: $which" >&2; exit 2 ;;
+esac
+[[ -d $iso/All ]] || { echo 'Missing input package repository' >&2; exit 1; }
+gpu_arch=$ARCH
+. "$here/overlay/usr/local/libexec/daemonarchy-installer/gpu-config"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/repos" "$work/iso/All"
+mkdir -p "$work/repos"
 
 # The ISO's own repository: what build-iso.sh copies from the package directory.
-for f in "$iso"/All/*.pkg; do
-  origin=$(pkg query -F "$f" '%o')
-  case " $(echo $ISO_ORIGINS) " in
-    *" $origin "*) cp "$f" "$work/iso/All/" ;;
-    *) case $origin in
-         graphics/gpu-firmware-*-kmod | net/wifi-firmware-*-kmod | net/wifi-firmware-kmod) cp "$f" "$work/iso/All/" ;;
-       esac ;;
+bash "$here/scripts/collect-iso-packages.sh" "$iso" "$work/iso" "$ABI"
+gpu_resolve_desktop_packages "$work/iso" "$ABI"
+# Use the installer's exact image GPU aliases. Kernel/FreeBSD_version admission
+# remains the separate check-gpu-packages.sh image gate, not this solver check.
+gpu_manifest=$work/gpu-packages
+: >"$gpu_manifest"
+for f in "$work/iso/All"/*.pkg; do
+  metadata=$(pkg query -F "$f" '%n %v')
+  [[ $metadata != *$'\n'* ]] || { echo 'Multiline package identity' >&2; exit 1; }
+  read -r name version extra <<<"$metadata"
+  [[ -z $extra ]] || { echo 'Invalid package identity' >&2; exit 1; }
+  case "$name" in
+    drm-612-kmod|gpu-firmware-*|nvidia-driver|nvidia-kmod|nvidia-drm-612-kmod|linux-nvidia-libs)
+      printf '%s %s\n' "$name" "$version" >>"$gpu_manifest" ;;
   esac
 done
 pkg repo -q "$work/iso" >/dev/null
@@ -57,27 +79,44 @@ Daemonarchy-Closure: { url: "$(repo_url "$closure")", signature_type: "none", pr
 EOF
 
 resolve() {
-  local label=$1 roots=$2 root=$work/root-$1 out=$work/$1.out status=0
+  local label=$1
+  shift
+  local root=$work/root-$label out=$work/$label.out status=0
   mkdir -p "$root"
-  ASSUME_ALWAYS_YES=yes IGNORE_OSVERSION=yes pkg -r "$root" -o REPOS_DIR="$work/repos" -o ABI="$ABI" \
-      -o PKG_DBDIR="$root/db" -o PKG_CACHEDIR="$work/cache" update -f >"$out" 2>&1 || true
-  ASSUME_ALWAYS_YES=yes IGNORE_OSVERSION=yes pkg -r "$root" -o REPOS_DIR="$work/repos" -o ABI="$ABI" \
-      -o PKG_DBDIR="$root/db" -o PKG_CACHEDIR="$work/cache" install -n -y $roots >>"$out" 2>&1 || status=$?
-  if [ "$status" -ne 0 ]; then
-    echo "$label: NOT RESOLVED"
-    grep -E 'missing|No packages|conflict|cannot' "$out" | head -8
+  if ! ASSUME_ALWAYS_YES=yes IGNORE_OSVERSION=yes pkg -r "$root" -o REPOS_DIR="$work/repos" -o ABI="$ABI" \
+      -o PKG_DBDIR="$root/db" -o PKG_CACHEDIR="$work/cache" update -f >"$out" 2>&1; then
+    echo "$label: catalogue update failed" >&2
+    sed -n '1,12p' "$out" >&2
     return 1
   fi
-  echo "$label: resolved: $(grep -E 'Number of packages to be installed' "$out" | head -1)"
+  ASSUME_ALWAYS_YES=yes IGNORE_OSVERSION=yes pkg -r "$root" -o REPOS_DIR="$work/repos" -o ABI="$ABI" \
+      -o PKG_DBDIR="$root/db" -o PKG_CACHEDIR="$work/cache" install -n -y "$@" >>"$out" 2>&1 || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "$label: NOT RESOLVED"
+    sed -n '1,12p' "$out"
+    return 1
+  fi
+  echo "$label: resolved"
+  grep -E 'Number of packages to be installed' "$out" | head -1 || true
   # Everything must come from the three repositories; a package from nowhere would have failed above.
-  grep -E '\[(Daemonarchy|Daemonarchy-Dependencies|Daemonarchy-Closure)\]' "$out" | sed 's/.*\[\(.*\)\]/\1/' | sort | uniq -c | sed 's/^/    from /'
+  grep -E '\[(Daemonarchy|Daemonarchy-Dependencies|Daemonarchy-Closure)\]' "$out" | sed 's/.*\[\(.*\)\]/\1/' | sort | uniq -c | sed 's/^/    from /' || true
 }
 
 status=0
-case $which in
-  msi | all) resolve msi "$msi_roots" || status=1 ;;
-esac
-case $which in
-  macbook | all) resolve macbook "$macbook_roots" || status=1 ;;
-esac
+for profile in "${profiles[@]}"; do
+  gpu_nvidia=false
+  gpu_packages=()
+  gpu_userspace_packages=(vulkan-loader mesa-dri)
+  case $profile in
+    msi) gpu_nvidia=true; gpu_packages=(nvidia-driver nvidia-kmod nvidia-drm-612-kmod linux-nvidia-libs) ;;
+    macbook) gpu_packages=(gpu-firmware-amd-kmod-navi14) ;;
+    aarch64) gpu_userspace_packages=(mesa-dri) ;;
+  esac
+  if ! gpu_resolve_packages "$gpu_manifest" "$work/iso"; then status=1; continue; fi
+  packages=(pkg bash sudo daemonarchy octopkg wifi-firmware-kmod "${gpu_exact_packages[@]}" "${gpu_userspace_packages[@]}" "${gpu_desktop_exact_packages[@]}")
+  if [[ $ARCH == aarch64 ]]; then packages+=(epiphany); else packages+=(chromium); fi
+  [[ $profile != macbook ]] || packages+=(if_brcmfmac-kmod)
+  [[ $profile != msi ]] || packages+=(xwayland)
+  resolve "$profile" "${packages[@]}" || status=1
+done
 exit "$status"

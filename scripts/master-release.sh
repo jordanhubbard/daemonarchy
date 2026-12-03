@@ -236,7 +236,8 @@ step_resolve() {
   step_enabled resolve || return 0
   fetch_product
   local product=$WORK/product-$(short)
-  run "$product/scripts/check-install-resolution.sh" "$POUDRIERE_DATA/packages/$JAIL-$PTREE" "${APP_FEED_URL:-$FEED_OUT}" "${CLOSURE_URL:-$CLOSURE_DIR}" all
+  run env ARCH="$ARCH" ABI="${ABI:-FreeBSD:16:$ARCH}" \
+      "$product/scripts/check-install-resolution.sh" "$POUDRIERE_DATA/packages/$JAIL-$PTREE" "${APP_FEED_URL:-$FEED_OUT}" "${CLOSURE_URL:-$CLOSURE_DIR}" all
   state_mark resolve
 }
 
