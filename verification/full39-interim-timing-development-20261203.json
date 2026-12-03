@@ -1,0 +1,150 @@
+{
+  "schema": "daemonarchy/full39-interim-timing-development@1",
+  "observed_UTC": "2026-12-03T12:55:19.598074+00:00",
+  "work_item": "RELEASE-REVIEW-001",
+  "scope": "Partial four-builder journal timing from already captured native logs. Interval sums overlap across builders and are not CPU time or wall-time attribution. Last open phase excluded. Not a release acceptance or source-test result.",
+  "construction_inputs": {
+    "source": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "ports": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+    "roots": 39,
+    "roots_SHA256": "c296c0c343b34af4d3dafae252610fd6fa5180b6e9d30f124a95f80000af8200",
+    "RAM_GiB": 44,
+    "builders": 4,
+    "make_jobs_correction": "The intended4 top-level file is ignored; observed LLVM/.NET commands select16. Live configuration remains unchanged; see verification/poudriere-effective-configuration-controls-20261203.json."
+  },
+  "native_reported_queue": {
+    "total": 470,
+    "built": 206,
+    "remaining": 264,
+    "failed": 0,
+    "ignored": 0,
+    "skipped": 0,
+    "fetched": 0,
+    "elapsed": "03:57:06",
+    "reported_UTC": "2026-12-03T12:55:41.936817+00:00",
+    "job_count_not_time_estimate": true
+  },
+  "source_capture_SHA256": "0d7f82e74289796ebf995cd8dd3e1934aa781201c74404b5c0ef4e81dc841f4f",
+  "journals": [
+    {
+      "name": ".poudriere.status.01.journal%",
+      "SHA256": "a57bd32164c156620d3f84fe4a196c59cb76e802c26b9875763d4483d45d4491",
+      "lines": 744
+    },
+    {
+      "name": ".poudriere.status.02.journal%",
+      "SHA256": "f78e159516261c1b61f69ad1c689df74ebd1d2cf8dec73c5afca2cb622d63fe6",
+      "lines": 1387
+    },
+    {
+      "name": ".poudriere.status.03.journal%",
+      "SHA256": "c82ad7b258ed87e691b3908a0579b5256e5de8373da1ba0738855f741ea75e80",
+      "lines": 827
+    },
+    {
+      "name": ".poudriere.status.04.journal%",
+      "SHA256": "844602199da42a80bf8f06a0c61095faeedb848c2d1080ccb10ec0e37cbc40d3",
+      "lines": 1641
+    }
+  ],
+  "completed_port_events": 206,
+  "longest_completed_ports": [
+    {
+      "origin": "lang/dotnet",
+      "observed_elapsed_seconds": 9316,
+      "builder": ".poudriere.status.03.journal%"
+    },
+    {
+      "origin": "devel/llvm21@default",
+      "observed_elapsed_seconds": 7237,
+      "builder": ".poudriere.status.01.journal%"
+    },
+    {
+      "origin": "www/node24",
+      "observed_elapsed_seconds": 3559,
+      "builder": ".poudriere.status.02.journal%"
+    },
+    {
+      "origin": "lang/zig016",
+      "observed_elapsed_seconds": 1859,
+      "builder": ".poudriere.status.01.journal%"
+    },
+    {
+      "origin": "devel/tree-sitter-cli",
+      "observed_elapsed_seconds": 1783,
+      "builder": ".poudriere.status.02.journal%"
+    },
+    {
+      "origin": "sysutils/herdr",
+      "observed_elapsed_seconds": 1543,
+      "builder": ".poudriere.status.01.journal%"
+    },
+    {
+      "origin": "sysutils/cdrtools",
+      "observed_elapsed_seconds": 1475,
+      "builder": ".poudriere.status.04.journal%"
+    },
+    {
+      "origin": "graphics/gdal",
+      "observed_elapsed_seconds": 1031,
+      "builder": ".poudriere.status.03.journal%"
+    },
+    {
+      "origin": "net/samba416@default",
+      "observed_elapsed_seconds": 895,
+      "builder": ".poudriere.status.02.journal%"
+    },
+    {
+      "origin": "editors/neovim",
+      "observed_elapsed_seconds": 783,
+      "builder": ".poudriere.status.04.journal%"
+    },
+    {
+      "origin": "databases/tdb",
+      "observed_elapsed_seconds": 606,
+      "builder": ".poudriere.status.04.journal%"
+    },
+    {
+      "origin": "editors/omarchy-nvim",
+      "observed_elapsed_seconds": 516,
+      "builder": ".poudriere.status.02.journal%"
+    }
+  ],
+  "observed_builder_phase_seconds": {
+    "build": 21967,
+    "build-depends": 12965,
+    "configure": 5246,
+    "fetch": 4041,
+    "lib-depends": 3314,
+    "run-depends": 1964,
+    "package": 1584,
+    "stage": 1486,
+    "extract": 928,
+    "building": 684,
+    "checksum": 387,
+    "build_port_done": 177,
+    "patch": 71,
+    "pkg-depends": 37,
+    "check-sanity": 12,
+    "stage-qa": 11,
+    "extract-depends": 10,
+    "install": 8,
+    "deinstall": 5,
+    "patch-depends": 3,
+    "check-plist": 3,
+    "leftovers": 3,
+    "fetch-depends": 2,
+    "starting": 0
+  },
+  "interpretation": "Per-builder intervals overlap. Phase labels do not establish CPU time, I/O wait or calendar critical-path attribution; volatile files are not an atomic snapshot. Open last phases are excluded. Integer journal intervals and native package-duration counters can differ at boundaries. These current source builds do not yield a comparable historical speedup ratio.",
+  "independent_custody": {
+    "status": "passed-independent-custody-and-bounded-analysis",
+    "physical_reader_hosts": 2,
+    "packet_regular_members": 8,
+    "packet_manifest_SHA256": "04ead00059722a508e2ac58a827ff91b3edabf1e3636fd173aa6e201e2a0174d",
+    "completed_events_and_all_closed_phase_interval_sums_recomputed": true
+  },
+  "decision": "Keep current normal full-root build unchanged. Use timings to assess future builder configuration after terminal result; no deadline or make-job retrofit.",
+  "original_inputs_configuration_and_deadlines_changed": false,
+  "release_qualified": false
+}
