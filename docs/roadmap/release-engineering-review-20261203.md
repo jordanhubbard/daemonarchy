@@ -449,3 +449,13 @@ Failed staging data and the source clone remain available; retry exports the
 selected commit without changing a retained clone's working tree. These are
 cache-completion safeguards, not full payload-authentication or release receipts.
 The active constructor's frozen product and deadlines remain unchanged.
+
+All nine cache controls pass locally and on native FreeBSD as UID 65534. The
+original source has six local and seven native failures; the additional native
+failure exposes its root-directory mode under umask077. The first wrapper
+incorrectly expected six native failures and stopped before candidate execution;
+its raw result is preserved and the baseline was not retried. An initial
+followup precondition also stopped before execution. A separate followup runs the
+unchanged candidate once and passes all nine controls. The [scoped record](../../verification/master-product-cache-development-20261203.json)
+binds independent custody, the unmodified assertions and both retained wrapper
+failures; none constitutes complete product or release acceptance.
