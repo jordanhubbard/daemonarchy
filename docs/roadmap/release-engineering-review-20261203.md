@@ -175,6 +175,51 @@ including both original failures, native output and all 106 source-fixture
 files. Complete workflow results bind the separately frozen repaired commit;
 these scoped controls do not establish final-image or release acceptance.
 
+## Public cache traversal and framework bootstrap follow-up
+
+The [23:36 UTC cache observation and bootstrap record](../../verification/arm64-bootstrap-cache-development-20261203.json)
+identifies a further orchestration defect. CLIAMP's module file is a regular
+3,723-byte file with the exact selected checksum and mode 0644. Two parent
+directories in the configured public distfile cache are root-owned mode 0700.
+A read from the cache-root inode after dropping to extract UID 65534 fails
+with EACCES. The jail's extract log describes a broken symbolic link, but the
+underlying host file is regular. Cache visibility must be checked as the
+consumer, rather than inferred from a privileged checksum pass.
+
+The frozen seeders use a private umask, create cache parents without an
+explicit public mode, and set only copied file permissions. They also leave
+existing matching files and their parent permissions unchanged. This mechanism
+explains the observed extraction denial. The running full-root case is left
+unchanged. At 23:42 UTC it has 108 successes, three failures and one skip; that
+is an interim observation, not its complete failure set. The older prepared
+repair expects only Pinta and Aether and must refuse this third failure.
+
+PERF-002 owns the next correction: wait for authoritative termination, preserve
+all failed logs, bind the complete final failure set, validate the explicit
+public cache namespace and its ancestors without following symbolic links,
+and check the required CLIAMP/Aether inputs as the actual extract identity
+before starting bulk. Private evidence, captured seeds and source fixtures
+must retain their permissions. There is no live cache modification, passing
+repair result or measured performance improvement in this record.
+
+Separately, the existing project inventory/capture tools run natively as UID
+65534 and produce a 5,180-entry installed-bootstrap inventory and copied seed.
+Two physical readers verify all 5,205 retained archive members, every regular
+body and recorded mode/owner, every symbolic link, and each captured entry
+against the original inventory. This preserves a recoverable input; its source
+provenance is explicitly unknown and it grants no source-built SDK admission.
+
+The supported exact-distribution wheelhouse export for the native Python 3.12
+target fails with `worker.wheelhouse_download_failed`. The resolver's stderr
+is captured internally but discarded from the surfaced error. The generic
+message does not identify a failing package or establish an index outage.
+[Framework issue #531](https://github.com/jordanhubbard/literate-ai/issues/531)
+owns bounded, redacted resolver diagnostics. The dependency closure and native
+framework bootstrap remain open; substituting package versions, another CPU's
+binary wheels or hand-installed dependencies would not qualify that closure.
+These are concrete additional friction points, not a retrospective allocation
+of the month-long release delay.
+
 ## First measured findings
 
 The [observation snapshot](../evidence/release-engineering-review-20261203/observations.json)
