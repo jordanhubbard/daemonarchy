@@ -279,6 +279,19 @@ The release is a sequence of resumable steps, driven by `scripts/master-release.
 2. **List what changed** against the last release's feed with `scripts/diff-release-packages.sh`, which only evaluates `make -V PKGNAME` and builds nothing.
 3. **Build**: `master-release.sh packages` uses the complete architecture-specific image/installer roots. Historical releases seed retained userland; planned 1.6 construction keeps normal recursive Poudriere source/options/dependency checks. Run `resolve`, `catalogue`, `iso`, `verify`, `hwtrace` and `qa` with reviewed staged inputs. The historical `secureboot`, `feed` and `all` signing dispatch is refused for 1.6: finish the required unsigned QA and use the protected operator signing workflow once, with production keys off workers. A dry run prints the legacy outline without dispatching it; it is not signing authorization. `all` never writes sticks or publishes.
 
+   `resolve` forwards the selected `ARCH` and `ABI`. The resolver uses the same
+   ISO package collector as assembly and explicitly requests the image's
+   Hyprland/Aquamarine and GPU versions. `all` checks MSI/MacBook on amd64 and
+   the firmware-framebuffer/VirtIO desktop selection on aarch64, using Epiphany
+   there. Unknown or foreign profiles, conflicting ABI, missing desktop payloads
+   and failed catalogue updates fail the check. The three configured
+   repositories are the complete solver input; pkg.FreeBSD.org is excluded.
+   This dry-run check does not establish a driver, kernel ABI, physical-board,
+   installed application or final-image pass. Portable invocation controls are
+   `python3 tests/install-resolution.py -v`; they use a pkg spy and do not prove
+   that a real feed resolves.
+
+
 For planned 1.6 split media, follow [the transport and record procedure](docs/split-media.md).
 Authoring requires explicit manifest pins and separate raw-image/download fields.
 The mastering verifier, hwtrace extractor, QA transfer and stick writer accept an

@@ -413,3 +413,25 @@ port or boot-policy patch was landed, and none of the eighteen release goals or
 49 platform feature states changes. Finish the active normal construction and
 qualify its actual feed and media before treating any of these prerequisites as
 release acceptance.
+
+## Install-resolution consumer follow-up
+
+The mastering `resolve` step did not forward ARCH/ABI. Its consumer independently
+assumed amd64, Chromium and MSI/MacBook drivers, accepted an unknown profile as
+a successful no-op, and ignored catalogue-update failure. It also reconstructed
+the ISO repository separately from the current collector and omitted explicit
+desktop-pair requests. This would reject the intended ARM selection or record
+a misleading control result after otherwise successful native construction.
+
+The repair uses the existing image architecture policy and collector, selects
+Epiphany for aarch64 and retains both amd64 hardware selections. It requests the
+actual bundled desktop and GPU aliases through the installer's existing helpers,
+and refuses invalid profiles/ABI or failed catalogue updates. Eight new
+invocation controls fail on the original source and pass locally after this
+repair, with their assertions unchanged. The same eight failures and eight
+repaired passes are observed on FreeBSD as UID 65534; the first inaccessible
+source extraction is retained as unrun. The [scoped native record](../../verification/install-resolution-development-20261203.json)
+binds both versions and independent custody. These fixtures use a pkg spy:
+consolidated workflow checks, complete real-feed resolution and final media
+retain their distinct evidence requirements. The running constructor
+and its original inputs, configuration and deadline remain unchanged.
