@@ -2,7 +2,13 @@
 
 The [planned 1.6 release checkpoint](../../verification/release-1.6-blockers-20261202.json)
 still has **zero verified fresh physical RC installations**. The Pi4 approved
-debug endpoint refuses connections and the Intel Mac remains unreachable after
+debug channel is restored. A [passive live-console observation](../../verification/pi4-live-compositor-continuity-20261203.json)
+finds the retained Hyprland session alive after eight hours, its 1920×1080
+60 Hz display active and the live installer dialog mapped and visible. Its
+current renderer is llvmpipe software rendering; latest temperature is 50.6 C.
+The console and setup dialog were left untouched. This does not establish a
+completed installation, ordinary application desktop or GPU acceleration.
+The Intel Mac remains unreachable at its last retained observation after
 its first RAM-root boot attempt; SD and SSD writes have not begun. The Mac's
 existing agent work is independently preserved and its full wipe is authorized.
 VM success does not close physical boot, desktop, input, Ethernet, storage,
