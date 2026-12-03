@@ -1,0 +1,123 @@
+{
+  "schema": "daemonarchy/dgx-linux-source-reference@1",
+  "observed_UTC": "2026-12-03T12:07:31.433722+00:00",
+  "work_item": "SPARK-002",
+  "profile": "dgx-spark-fe",
+  "reference_only": true,
+  "scope": "Bind the existing working DGX Linux reference to authenticated complete Ubuntu source inputs and a closed patched source tree. Physical FreeBSD test allocation and final distribution acceptance remain open.",
+  "related_reference": "verification/dgx-linux-reference-20261128-development.json",
+  "live_identity": {
+    "sys_vendor": "NVIDIA",
+    "product_name": "NVIDIA_DGX_Spark",
+    "product_version": "A.7",
+    "board_vendor": "NVIDIA",
+    "board_name": "P4242",
+    "board_version": "A04",
+    "bios_vendor": "American Megatrends International, LLC.",
+    "bios_version": "5.36_0ACUM028",
+    "bios_date": "09/04/2026"
+  },
+  "Linux_reference": {
+    "kernel_release": "7.0.0-1025-nvidia",
+    "reported_installed_packages": [
+      {
+        "binary_package": "linux-headers-7.0.0-1025-nvidia",
+        "version": "7.0.0-1025.26~24.04.1",
+        "source_package": "linux-nvidia-7.0",
+        "source_version": "7.0.0-1025.26~24.04.1"
+      },
+      {
+        "binary_package": "linux-image-7.0.0-1025-nvidia",
+        "version": "7.0.0-1025.26~24.04.1",
+        "source_package": "linux-signed-nvidia-7.0",
+        "source_version": "7.0.0-1025.26~24.04.1"
+      },
+      {
+        "binary_package": "linux-modules-7.0.0-1025-nvidia",
+        "version": "7.0.0-1025.26~24.04.1",
+        "source_package": "linux-nvidia-7.0",
+        "source_version": "7.0.0-1025.26~24.04.1"
+      }
+    ],
+    "configuration_SHA256": "948849be0d0f7a1aeb1cb5528616c9cfcf679bee5d99c102bbd0726bf6b502b9",
+    "configuration_matches_Nov28_reference": true,
+    "page_size_bytes": 4096,
+    "online_CPU_range": "0-19",
+    "selected_boot_policy_arguments": [
+      "iommu.passthrough=0",
+      "initcall_blacklist=tegra234_cbb_init,power_wrap_init",
+      "kho=off",
+      "pci=pcie_bus_safe"
+    ],
+    "no_build_install_reboot_or_policy_change": true
+  },
+  "source": {
+    "package": "linux-nvidia-7.0",
+    "version": "7.0.0-1025.26~24.04.1",
+    "format": "Ubuntu source format1.0: complete original archive plus Debian/NVIDIA delta and descriptor",
+    "artifacts": [
+      {
+        "name": "linux-nvidia-7.0_7.0.0.orig.tar.gz",
+        "bytes": 254937830,
+        "SHA256": "c6343795c8c7e4feff55f5b309365c8e0eaf49cd6abcb412e32315313f149536",
+        "URL": "https://ports.ubuntu.com/ubuntu-ports/pool/main/l/linux-nvidia-7.0/linux-nvidia-7.0_7.0.0.orig.tar.gz"
+      },
+      {
+        "name": "linux-nvidia-7.0_7.0.0-1025.26~24.04.1.diff.gz",
+        "bytes": 4273881,
+        "SHA256": "4174f81d056c092be5c90967260eb9a2e5cba95d53ce2988b007a869473975a9",
+        "URL": "https://ports.ubuntu.com/ubuntu-ports/pool/main/l/linux-nvidia-7.0/linux-nvidia-7.0_7.0.0-1025.26~24.04.1.diff.gz"
+      },
+      {
+        "name": "linux-nvidia-7.0_7.0.0-1025.26~24.04.1.dsc",
+        "bytes": 6381,
+        "SHA256": "63a36c09c09f738d42b3a17b570e98284e3d7d0bbafb4be622307a838c3d35f0",
+        "URL": "https://ports.ubuntu.com/ubuntu-ports/pool/main/l/linux-nvidia-7.0/linux-nvidia-7.0_7.0.0-1025.26~24.04.1.dsc"
+      }
+    ],
+    "materialized_changelog_first_line": "linux-nvidia-7.0 (7.0.0-1025.26~24.04.1) noble; urgency=medium",
+    "Git_history_identity_verified": false,
+    "kernel_binary_reproducibility_verified": false
+  },
+  "authentication": {
+    "Ubuntu_archive_signature_fingerprint": "F6ECB3762474EDA9D21B7022871920D1991BC93C",
+    "InRelease_SHA256": "be09305d7aa9a5752ceceecef021e7ed8261029cd8e3e83368a168dc34496375",
+    "source_index_uncompressed_SHA256": "6f488673d3f5f397b22227bf501338edbfc720ebaeabac3490ccf52877693f11",
+    "source_index_uncompressed_bytes": 3052441,
+    "signed_index_stanza_SHA256": "6a00797b508047b0449a8f2c18df3e4fd9115b28603de174745610df728b1ac8",
+    "signed_Release_and_exact_source_index_verified_on_both_hosts": true,
+    "three_source_artifact_lengths_and_SHA256_verified_against_authenticated_index_on_both_hosts": true,
+    "receiver_used_its_own_installed_Ubuntu_archive_keyring": true,
+    "maintainer_DSC_signature": "Locally unverified: unpacker reports no acceptable signer key. The separately verified Ubuntu archive signature authenticates the index and exact descriptor/archive digests.",
+    "host_APT_configuration_changed": false,
+    "intake": "Isolated private APT configuration and lists; no package installation. Initial version-only selector refuses two source-name candidates; final selection requires both exact source package and version."
+  },
+  "materialized_source": {
+    "identity_verified": true,
+    "nodes": 99587,
+    "regular_files": 93346,
+    "payload_bytes": 1578688376,
+    "canonical_member_manifest_SHA256": "d1e4b06800a0ea9d637a4a69e6975e66bebb6ab424ba8be1e48439f61028a007",
+    "closed_archive_bytes": 317963277,
+    "closed_archive_SHA256": "f7e08691df9e87dac323079c455519b7f6bf6cb4de410328ae8e2db2d24207aa",
+    "snapshot_metadata": "Exact file bodies, paths, kinds, modes, numeric owners and link targets. Archive header timestamps use whole seconds; the original extracted tree is retained unchanged.",
+    "unpacking": "Normal dpkg-source extraction applies the complete published delta and exits0. Independent custody reopens the resulting snapshot; extraction is not independently replayed.",
+    "original_licenses_and_source_retained": true
+  },
+  "independent_custody": {
+    "status": "passed-independent-source-custody",
+    "physical_reader_hosts": 2,
+    "packet_regular_members": 27,
+    "packet_manifest_SHA256": "59c0d36be14020294d3e26b7518e7a18f42b8ed0abb755c24a3e96ba52aff301",
+    "all_snapshot_bodies_sizes_modes_owners_and_links_verified": true,
+    "full_gzip_CRC_and_EOF_verified": true,
+    "source_snapshot_manifest_SHA256": "d1e4b06800a0ea9d637a4a69e6975e66bebb6ab424ba8be1e48439f61028a007"
+  },
+  "remaining": [
+    "Full firmware component identities and remaining DMA/device/boot-policy analysis against the captured reference.",
+    "Native FreeBSD physical boot, all-core/DMA/device/load/desktop/install/update/recovery acceptance and board-specific allocation.",
+    "Separate evidence for the N1X laptop and each GB10 partner; this DGX reference does not transfer acceptance to those models."
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}
