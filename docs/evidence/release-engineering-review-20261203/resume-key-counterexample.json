@@ -1,0 +1,25 @@
+{
+  "schema": "daemonarchy/mastering-resume-key-counterexample@1",
+  "script_blob_sha256": "a87295e00b9ef639f4d3502ee56df46d4a51454bbdef0cb23dfffede3cfa9b1e",
+  "scope": "Local shell controller observation with all external build/fetch/privilege commands replaced by refusal stubs; no native build, signing or publication",
+  "cases": [
+    {
+      "selected_commit": "1111111111111111111111111111111111111111",
+      "architecture": "amd64",
+      "work_and_outputs_exist": false,
+      "exit": 0,
+      "stdout": "== packages: done before (use --force to redo)\n",
+      "stderr": ""
+    },
+    {
+      "selected_commit": "2222222222222222222222222222222222222222",
+      "architecture": "aarch64",
+      "work_and_outputs_exist": false,
+      "exit": 0,
+      "stdout": "== packages: done before (use --force to redo)\n",
+      "stderr": ""
+    }
+  ],
+  "finding": "packages success stamp is reused across different commits and architectures without existing outputs",
+  "original_source_unchanged": true
+}
