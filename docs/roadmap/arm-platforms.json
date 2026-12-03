@@ -1229,7 +1229,7 @@
       "owner": "Operator at physical console; Daemonarchy release integration via operator-approved debug session",
       "hardware": {
         "state": "available",
-        "note": "Operator allocated the physical Pi4 console for live desktop development on December 2-3. The older engineering USB image has four online CPUs and 3101896704 observed memory bytes; full board RAM variant remains unconfirmed. Passive heatsink only. Preserve the interactive console; no reboot, flash or native SD write is authorized by this inventory entry."
+        "note": "Operator allocated the physical Pi4 console for live desktop development. Firmware reports D03115, identifying an 8 GB Model B revision 1.5, with UEFI v1.53. The older engineering kernel observes 3101896704 physical memory bytes; full-RAM and native SD acceptance remain open. Passive heatsink only; interactive console preserved."
       },
       "identity": {
         "model": "Raspberry Pi 4 Model B",
@@ -1241,11 +1241,12 @@
         "abi": "FreeBSD:16:aarch64; engineering kernel API 1600032",
         "storage": "Read-only USB ISO9660 development installer; no native SD disk observed in the December 3 inventory"
       },
-      "discovery_needed": "Confirm board revision, physical RAM variant and exact firmware provenance. Enroll the final matched 1.6 firmware/ABI/media variant before acceptance; qualify native SD, full-RAM DMA, unrestricted thermals, default live boot, installed desktop/apps, update and recovery. The manually launched software-rendered setup dialog on the older USB image does not establish final-image acceptance.",
+      "discovery_needed": "Reference board identity is resolved in the linked discovery record. Complete exact firmware/boot-media provenance and enroll remaining RAM/board/boot variants. Qualify fresh matched 1.6 media, native SD, full-RAM DMA, unrestricted thermals, default live boot, installed desktop/apps, update and recovery; the older manual setup dialog remains scoped development evidence.",
       "sources": [
         "docs/roadmap/release-1.6.0.md",
         "docs/roadmap/arm-research-20261107.md",
-        "verification/pi4-normal-live-console-development-20261203.json"
+        "verification/pi4-normal-live-console-development-20261203.json",
+        "verification/pi4-board-enrollment-development-20261203.json"
       ],
       "features": {
         "boot": {
@@ -1258,7 +1259,7 @@
         },
         "memory_dma": {
           "state": "unknown",
-          "note": "Older engineering kernel observes 3101896704 memory bytes; actual board RAM variant and final full-RAM DMA acceptance remain unconfirmed."
+          "note": "The allocated reference reports an 8 GB D03115 board, while its older engineering kernel observes 3101896704 bytes. Full-RAM mapping and DMA acceptance on final 1.6 media remain open."
         },
         "storage": {
           "state": "unknown",
@@ -3895,6 +3896,89 @@
         }
       },
       "scope_name": "QEMU KVM arm64 CURRENT 6cbe construction variant; required KVM desktop profile retained"
+    },
+    {
+      "id": "pi4b-d03115-8gb-uefi153-usb-development",
+      "work_item": "RPI-001",
+      "kind": "physical",
+      "role": "desktop",
+      "owner": "Operator at physical console; Daemonarchy release integration via operator-approved debug session",
+      "hardware": {
+        "state": "available",
+        "note": "Operator allocated the physical Pi4 console for live desktop development. Firmware reports D03115, identifying an 8 GB Model B revision 1.5, with UEFI v1.53. The older engineering kernel observes 3101896704 physical memory bytes; full-RAM and native SD acceptance remain open. Passive heatsink only; interactive console preserved."
+      },
+      "identity": {
+        "model": "Raspberry Pi 4 Model B",
+        "soc": "BCM2711",
+        "board_revision": "D03115 / revision 1.5 (SMBIOS system and planar values; official revision-code mapping)",
+        "ram": "8 GB nominal board variant by official revision code; kernel exposes only 3101896704 bytes",
+        "firmware": "UEFI Firmware v1.53, reported date 08/31/2026; exact firmware binary hash remains unresolved",
+        "boot_chain": "Existing UEFI/efifb engineering USB installer; exact firmware version and firmware hash remain unresolved",
+        "abi": "FreeBSD:16:aarch64; engineering kernel API 1600032",
+        "storage": "Read-only USB ISO9660 development installer; no native SD disk observed in the December 3 inventory"
+      },
+      "discovery_needed": "Preserve the existing manual live console. Record the exact firmware binary and boot-media identities, resolve the reduced kernel memory map, and qualify native SD, final matched-image default live/installed desktop, applications, thermals, update and recovery. This engineering profile does not complete the required Pi 4 family scope.",
+      "sources": [
+        "docs/roadmap/release-1.6.0.md",
+        "docs/roadmap/arm-research-20261107.md",
+        "verification/pi4-normal-live-console-development-20261203.json",
+        "verification/pi4-board-enrollment-development-20261203.json"
+      ],
+      "features": {
+        "boot": {
+          "state": "unknown",
+          "note": "No admitted final 1.6 image result."
+        },
+        "all_cpus": {
+          "state": "unknown",
+          "note": "No admitted final 1.6 image result."
+        },
+        "memory_dma": {
+          "state": "unknown",
+          "note": "The allocated reference reports an 8 GB D03115 board, while its older engineering kernel observes 3101896704 bytes. Full-RAM mapping and DMA acceptance on final 1.6 media remain open."
+        },
+        "storage": {
+          "state": "unknown",
+          "note": "No admitted final 1.6 image result."
+        },
+        "display": {
+          "state": "unknown",
+          "note": "Older engineering USB image manually displays the normal live setup dialog using efifb_drm and llvmpipe; no hardware 3D acceleration or final 1.6 image result is admitted."
+        },
+        "input": {
+          "state": "unknown",
+          "note": "No admitted final 1.6 image result."
+        },
+        "network": {
+          "state": "unknown",
+          "note": "No admitted final 1.6 image result."
+        },
+        "audio": {
+          "state": "unknown",
+          "note": "No admitted final 1.6 image result."
+        },
+        "power": {
+          "state": "unknown",
+          "note": "No admitted final 1.6 image result."
+        },
+        "installer": {
+          "state": "unknown",
+          "note": "Operator navigated the setup dialog on the older engineering USB image; completed installation, desktop applications and final 1.6 acceptance remain unproven."
+        },
+        "installed_boot": {
+          "state": "unknown",
+          "note": "No admitted final 1.6 image result."
+        },
+        "update": {
+          "state": "unknown",
+          "note": "No admitted final 1.6 image result."
+        },
+        "recovery": {
+          "state": "unknown",
+          "note": "No admitted final 1.6 image result."
+        }
+      },
+      "scope_name": "Raspberry Pi 4 Model B revision 1.5, 8 GB, UEFI v1.53, existing USB engineering profile"
     }
   ]
 }

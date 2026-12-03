@@ -1,0 +1,60 @@
+{
+  "schema": "daemonarchy/pi4-board-enrollment-development@1",
+  "observed_UTC": "2026-12-03T06:28:25.894040+00:00",
+  "scope": "Read-only board and firmware identification on the existing engineering USB installation. No firmware setting, desktop, package, media or boot change.",
+  "platform": {
+    "model": "Raspberry Pi 4 Model B",
+    "reported_system_version": "D03115",
+    "reported_planar_version": "D03115",
+    "decoded_board_revision": "1.5",
+    "nominal_RAM_GB_from_revision_code": 8,
+    "reported_smbios_memory_enabled_raw": "8388608",
+    "firmware_reported_version": "UEFI Firmware v1.53",
+    "firmware_reported_date": "08/31/2026",
+    "firmware_binary_SHA256": null
+  },
+  "source_for_revision_decode": {
+    "repository": "raspberrypi/documentation",
+    "commit": "dca9d9cedacc285d6376b89a3079dfea04a304d2",
+    "path": "documentation/asciidoc/computers/raspberry-pi/revision-codes.adoc",
+    "Git_blob": "e0b999a981299e9f376a2539a176b7ad63b3f29f",
+    "SHA256": "ff6b9ac0073abbd641d62a5f1b27ad61eeb673c32122f3581828cb138a079644",
+    "bytes": 13684,
+    "immutable_URL": "https://github.com/raspberrypi/documentation/blob/dca9d9cedacc285d6376b89a3079dfea04a304d2/documentation/asciidoc/computers/raspberry-pi/revision-codes.adoc"
+  },
+  "running_kernel_memory": {
+    "hw.realmem_bytes": 3136028672,
+    "hw.physmem_bytes": 3101896704,
+    "full_board_RAM_exposed": false,
+    "cause_of_reduced_map": "Not established by these identity reads. Firmware settings and kernel mapping need separate evidence.",
+    "full_RAM_DMA_qualified": false
+  },
+  "collector": {
+    "method": "Six named nonserial kenv values and four allowlisted sysctl keys",
+    "exit": 2,
+    "successful_identity_values_retained": true,
+    "unavailable_optional_keys": [
+      "hw.board.revision",
+      "hw.fdt.model"
+    ],
+    "aggregate_test_pass_claimed": false,
+    "raw_capture_SHA256": "c5260460f9436ddcc0d403f0c4f83cc20e92a865b4e24086b8117cf953edd491"
+  },
+  "related_engineering_record": "verification/pi4-normal-live-console-development-20261203.json",
+  "private_custody": {
+    "passed": true,
+    "members": 3,
+    "all_bodies_and_modes_verified": true,
+    "archive_SHA256": "0e502606e059d4833521612d5f97b7648f1453eb2992c0dea3d8d57482079f97",
+    "observed_UTC": "2026-12-03T06:37:33.342594+00:00"
+  },
+  "pending": [
+    "Exact firmware binary and boot-media provenance",
+    "Fresh matched image and native SD acceptance",
+    "Full-RAM memory/DMA behavior",
+    "Default live startup, completed desktop setup and applications",
+    "Unrestricted thermal/performance, update and recovery acceptance"
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}
