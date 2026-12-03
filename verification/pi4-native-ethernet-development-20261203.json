@@ -1,0 +1,128 @@
+{
+  "schema": "daemonarchy/pi4-native-ethernet-development@1",
+  "release": "1.6.0",
+  "observed_UTC": "2026-12-03T10:25:19.944672+00:00",
+  "scope": "Bounded physical built-in Ethernet development control on the retained engineering USB boot. No final-RC, installed desktop or whole-platform acceptance.",
+  "profile": "Raspberry Pi4 Model B revision1.5, D03115, nominal8GB; existing board enrollment verification/pi4-board-enrollment-development-20261203.json",
+  "running_kernel": {
+    "reported_source_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+    "architecture": "arm64",
+    "reported_bootfile": "/boot/kernel/kernel",
+    "bootfile_SHA256": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+    "identity_limit": "Hashes the file at the reported boot path, not the running kernel memory. The reported source9720a99c is older than selected release source6cbe1e6a; this does not qualify that selected kernel."
+  },
+  "network": {
+    "driver": "genet0, BCM2711 Gigabit Ethernet (ACPI), GENET5.0",
+    "PHY": "BCM54213PE",
+    "media": "1000baseT full-duplex",
+    "link_status": "active",
+    "configured_nonloopback_interfaces": [
+      "genet0"
+    ],
+    "transport": "Previously approved authenticated SSH with strict pinned host key, over the board built-in Ethernet. No interface or route changes.",
+    "payload_generation": {
+      "algorithm": "SHAKE256",
+      "upload_label_UTF8": "daemonarchy-pi4-genet-upload-20261203-r1",
+      "download_label_UTF8": "daemonarchy-pi4-genet-download-20261203-r1",
+      "bytes_each": 4194304,
+      "receiver_verification": "SHA256 over every received byte; deterministic sender digests independently regenerated."
+    },
+    "transfers": [
+      {
+        "direction": "controller-to-Pi4",
+        "started_UTC": "2026-12-03T10:25:17.271712+00:00",
+        "finished_UTC": "2026-12-03T10:25:18.761614+00:00",
+        "exit": 0,
+        "native_UID": 65534,
+        "bytes": 4194304,
+        "SHA256": "56ebb8296ef9e0b4154cad422f789679757fcc23b9bb17080ead7eec4ce9e86a",
+        "receiver_matches_sender": true,
+        "interface_counter_delta": {
+          "Ipkts": 1441,
+          "Ierrs": 0,
+          "Idrop": 0,
+          "Ibytes": 2129828,
+          "Opkts": 775,
+          "Oerrs": 0,
+          "Obytes": 53886,
+          "Coll": 0,
+          "Drop": 0
+        }
+      },
+      {
+        "direction": "Pi4-to-controller",
+        "started_UTC": "2026-12-03T10:25:18.762137+00:00",
+        "finished_UTC": "2026-12-03T10:25:19.944672+00:00",
+        "exit": 0,
+        "native_UID": 65534,
+        "bytes": 4194304,
+        "SHA256": "d0b62a57503122e08988d271a55f0b3ea87ec81a43e6a5dc4286f95aeeeaef4a",
+        "receiver_matches_sender": true,
+        "interface_counter_delta": {
+          "Ipkts": 197,
+          "Ierrs": 0,
+          "Idrop": 0,
+          "Ibytes": 14154,
+          "Opkts": 2940,
+          "Oerrs": 0,
+          "Obytes": 4392952,
+          "Coll": 0,
+          "Drop": 0
+        }
+      }
+    ],
+    "counter_scope": "Both snapshots show zero input/output errors, input drops, collisions and output drops, with traffic increments. SSH can buffer input before the remote pre-read snapshot; deltas do not cover an isolated complete payload interval. No throughput or long-duration reliability claim."
+  },
+  "native_SD": {
+    "controllers": [
+      {
+        "device": "sdhci_acpi0",
+        "HID": "BCM2847",
+        "bus": "mmc0"
+      },
+      {
+        "device": "sdhci_acpi1",
+        "HID": "BRCME88C",
+        "bus": "mmc1"
+      }
+    ],
+    "mode": "native SDHCI PIO,3.3V,DMA/UHS disabled",
+    "observed_disks": [
+      "da0, USB Flash Disk"
+    ],
+    "boot_messages": "Both mmc buses report No compatible cards found on bus.",
+    "card_presence_or_failure_cause_established": false,
+    "read_write_or_native_SD_accepted": false
+  },
+  "console": {
+    "existing_setup_session_untouched": true,
+    "new_applications_launched": false,
+    "firmware_or_media_changed": false,
+    "storage_writes_performed_by_network_control": false
+  },
+  "independent_custody": {
+    "status": "passed",
+    "reader": "madmax",
+    "observed_UTC": "2026-12-03T10:27:26.292318+00:00",
+    "regular_members": 6,
+    "manifest_SHA256": "4e2dc5bdb7046659fdb79c71595b6caed20029e98419b35b55a7bb8df7f60765",
+    "all_bytes_sizes_modes_reopened": true,
+    "both_deterministic_payload_hashes_verified": true,
+    "scope": "Custody and recorded result consistency, not a second live physical acceptance or final RC qualification."
+  },
+  "raw_observation_SHA256": {
+    "pi4-native-IO-readonly-20261203-1027.json": "d4678e10517ab9ad3f599dd584932e3c5d5e8d0b31a3f4b7fda1df9d4095ebab",
+    "pi4-GENET-upload-20261203-r1.json": "2ad3ef1b734b915e06dd48ac1f556bb30251211b0ca5140b3f9e6e147449ad05",
+    "pi4-GENET-download-20261203-r1.json": "704ffdf90d7ce087fcbc0264a5a3a6034197b3a0357bf6987f18575df0cb2ef3",
+    "pi4-GENET-bootfile-identity-20261203.json": "8a134e810d72e43af1ef04728d34c11073c3c808bf5602d1568b145486968b70",
+    "pi4-passive-continuity-20261203-1024.json": "254f04f6fa1cdea9655697acc8c67b213221670c8d4b4a9c0fd1a7f085350557",
+    "pi4-GENET-transfer-method-20261203.json": "a1b0ac296eadcb7e2b6bd672285352409dc6f423aadac3baabc846d76990031c"
+  },
+  "remaining": [
+    "Current selected kernel and complete final-image native Ethernet acceptance, including link/reconnect and sustained traffic.",
+    "Physical native SD card discovery, read and approved scratch-write qualification.",
+    "Full-memory DMA and remaining per-model fresh installation, desktop, update and recovery acceptance."
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}

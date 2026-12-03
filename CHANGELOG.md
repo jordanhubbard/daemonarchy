@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Verify physical Pi4 built-in Ethernet transfers in both directions on the
+  retained engineering kernel. Native SD card discovery and final-image network
+  acceptance remain open; the live setup session is preserved.
+
 - Identify the allocated Pi4 firmware’s enabled 3 GB RAM limit through read-only
   variables and pinned official sources. Full-memory/DMA acceptance remains open.
   Stage the current product checkout with native and independent byte/mode checks;
