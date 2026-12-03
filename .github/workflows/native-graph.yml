@@ -62,6 +62,7 @@ on:
       - 'scripts/check-install-resolution.sh'
       - 'tests/image-package-inputs.py'
       - 'tests/install-resolution.py'
+      - 'tests/master-product-cache.py'
       - 'tests/gpu-desktop-packages.sh'
       - 'origins.sh'
       - 'scripts/make-efi-iso.sh'
@@ -202,6 +203,7 @@ on:
       - 'scripts/check-install-resolution.sh'
       - 'tests/image-package-inputs.py'
       - 'tests/install-resolution.py'
+      - 'tests/master-product-cache.py'
       - 'tests/gpu-desktop-packages.sh'
       - 'origins.sh'
       - 'scripts/make-efi-iso.sh'
@@ -317,6 +319,7 @@ jobs:
           bash tests/image-architecture.sh
           python3 tests/image-package-inputs.py
           python3 tests/install-resolution.py -v
+          python3 tests/master-product-cache.py -v
           bash tests/gpu-desktop-packages.sh
           python3 tests/install-trace-media.py -v
           python3 tests/normal-boot-trace.py -v

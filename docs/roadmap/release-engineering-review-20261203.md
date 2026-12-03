@@ -435,3 +435,40 @@ binds both versions and independent custody. These fixtures use a pkg spy:
 consolidated workflow checks, complete real-feed resolution and final media
 retain their distinct evidence requirements. The running constructor
 and its original inputs, configuration and deadline remain unchanged.
+
+
+## Product-cache publication follow-up
+
+A real local reproduction accepts an empty `product-<revision>` directory as
+ready because `fetch_product` checks only whether the directory exists. An
+interrupted archive therefore survives as a reusable incomplete product; a
+foreign full revision or symlink can also bypass the export. The repair refuses
+those cache states, exports the selected full Git revision into private staging,
+and publishes the directory only after archive success and a completion marker.
+Failed staging data and the source clone remain available; retry exports the
+selected commit without changing a retained clone's working tree. These are
+cache-completion safeguards, not full payload-authentication or release receipts.
+The active constructor's frozen product and deadlines remain unchanged.
+
+All nine cache controls pass locally and on native FreeBSD as UID 65534. The
+original source has six local and seven native failures; the additional native
+failure exposes its root-directory mode under umask077. The first wrapper
+incorrectly expected six native failures and stopped before candidate execution;
+its raw result is preserved and the baseline was not retried. An initial
+followup precondition also stopped before execution. A separate followup runs the
+unchanged candidate once and passes all nine controls. The [scoped record](../../verification/master-product-cache-development-20261203.json)
+binds independent custody, the unmodified assertions and both retained wrapper
+failures; none constitutes complete product or release acceptance.
+
+
+A further native mode probe finds that a restrictive producer umask changes a
+normal Git file to0600. Preserving extraction permissions alone would retain Git
+archive's default0664; the final repair explicitly selects archive mask0022 and
+preserves extraction permissions, producing0644 files and0755 executables. The
+expanded ten-control suite fails once against the partial repair and passes on
+the final code, both locally and natively. The first full local workflow has
+36 passing blocks and one failed block: split-media cache fixtures lacked the
+new completion marker. Both initial and changed-revision fixture markers are
+updated; all17 tests pass with every original assertion preserved. Independent
+custody retains that failed workflow, both native phases and their exact inputs.
+A final consolidated workflow evaluation remains separate from these controls.

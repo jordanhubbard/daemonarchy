@@ -194,15 +194,33 @@ step_preflight() {
 }
 
 fetch_product() {
-  local dir=$WORK/product-$(short)
-  [ -d "$dir" ] && return 0
-  run git clone -q "$REPO_URL" "$dir.git"
-  run git -C "$dir.git" checkout -q "$MAIN_COMMIT"
-  run mkdir -p "$dir"
-  if ! $DRY_RUN; then
-    git -C "$dir.git" archive HEAD | tar -xf - -C "$dir"
-    echo "$MAIN_COMMIT" >"$dir/.selected-commit"
+  local dir=$WORK/product-$(short) stage
+  if [ -e "$dir" ] || [ -L "$dir" ]; then
+    [ -d "$dir" ] && [ ! -L "$dir" ] && \
+      [ -f "$dir/.selected-commit" ] && [ ! -L "$dir/.selected-commit" ] && \
+      [ "$(cat "$dir/.selected-commit")" = "$MAIN_COMMIT" ] \
+      || fail "incomplete or foreign product cache: $dir (preserved; select another WORK)"
+    return 0
   fi
+  if [ ! -e "$dir.git" ] && [ ! -L "$dir.git" ]; then
+    run git clone -q "$REPO_URL" "$dir.git"
+  fi
+  if $DRY_RUN; then
+    echo "+ export $MAIN_COMMIT from $dir.git into a private staging directory, then publish $dir"
+    return 0
+  fi
+  [ -d "$dir.git" ] && [ ! -L "$dir.git" ] || fail "invalid source clone: $dir.git (preserved)"
+  stage=$(mktemp -d "$WORK/.product-$(short).XXXXXX") || fail 'cannot create product staging directory'
+  # A successful tar reader does not override a failed archive producer. Keep
+  # the partial export for diagnosis, but never publish it as the reusable cache.
+  if ! (set -o pipefail; git -C "$dir.git" -c tar.umask=0022 archive "$MAIN_COMMIT" | tar -xpf - -C "$stage"); then
+    fail "product archive failed; incomplete export retained at $stage"
+  fi
+  chmod 0755 "$stage"
+  printf '%s\n' "$MAIN_COMMIT" >"$stage/.selected-commit"
+  # WORK is private to this mastering run. Rename within it only after both
+  # archive commands and the full-revision completion marker have succeeded.
+  mv "$stage" "$dir"
 }
 
 step_packages() {
