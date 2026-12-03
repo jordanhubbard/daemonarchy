@@ -1,0 +1,168 @@
+{
+  "schema": "daemonarchy/armv7-baseline-input-observation@1",
+  "work_item": "ARM-008",
+  "observed_UTC": "2026-12-03T21:09:43.197815+00:00",
+  "status": "official-boot-inputs-inspected-prototype-unrun",
+  "scope": "Input feasibility for a separately admitted ARMv7 prototype. The selected FreeBSD-CURRENT 1.6 source/ports, running ARM64 worker and complete release scope remain unchanged.",
+  "official_sources": {
+    "directory": "https://download.freebsd.org/releases/arm/armv7/ISO-IMAGES/15.1/",
+    "security_policy": "https://www.freebsd.org/security/",
+    "release": "15.1-RELEASE",
+    "branch": "releng/15.1",
+    "release_date": "2026-06-16",
+    "image_directory_date": "2026-06-12",
+    "security_patch_state": "Pristine GA image; current security/errata updates and source provenance not established. A maintained release line does not make this GA snapshot a fully patched product.",
+    "expected_release_EOL": "2027-03-31"
+  },
+  "compressed_image": {
+    "image": "FreeBSD-15.1-RELEASE-arm-armv7-GENERICSD.img.xz",
+    "bytes": 452220208,
+    "SHA256": "d568d7324825af9072405b11b7d0f4ba892d10ca05687fe4fd65e328e72cf7b8",
+    "SHA512": "a50077a25a44a38cf3ff55b0a6e3da839ea96b829e5d975f27e1f3c0a6f0f68ef97a7d5ce845f3f0d76fce800814e57ff9c3499d518257210eb7e32913c720f5"
+  },
+  "official_checksum_urls": [
+    "https://download.freebsd.org/releases/arm/armv7/ISO-IMAGES/15.1/CHECKSUM.SHA256-FreeBSD-15.1-RELEASE-arm-armv7-GENERICSD",
+    "https://download.freebsd.org/releases/arm/armv7/ISO-IMAGES/15.1/CHECKSUM.SHA512-FreeBSD-15.1-RELEASE-arm-armv7-GENERICSD"
+  ],
+  "authenticity_scope": "Checksums obtained over official HTTPS; no release-key signature verification established.",
+  "decoded_image": {
+    "raw_bytes": 5368709120,
+    "raw_SHA256": "97148cfba8d71e598712e55571b7c8d7364d093ad28a70fb371d35cec81980b0",
+    "XZ_integrity_check": "complete decode succeeded",
+    "raw_image_mtime_unchanged": true
+  },
+  "partition_layout": {
+    "scheme": "dos",
+    "sector_bytes": 512,
+    "partitions": [
+      {
+        "start": 2048,
+        "size": 102400,
+        "type": "c",
+        "bootable": true
+      },
+      {
+        "start": 104448,
+        "size": 10381312,
+        "type": "a5"
+      }
+    ]
+  },
+  "FAT_readonly_inspection": {
+    "partitions": 1,
+    "directory_entries": 80,
+    "boot_files": [
+      {
+        "partition": 1,
+        "path": "EFI/BOOT/BOOTARM.EFI",
+        "bytes": 836460,
+        "SHA256": "81879df8726a9a5eda3ff8d315876582d1f7e00073b6a1e0f87678472628c0f5",
+        "format": "PE",
+        "machine": 450
+      },
+      {
+        "partition": 1,
+        "path": "config.txt",
+        "bytes": 89,
+        "SHA256": "7c6acb169a972d0985096910adf16266fc560317bce15b9b2bcf003e7685dfce"
+      }
+    ],
+    "finding": "The official image carries a 32-bit ARM/Thumb EFI fallback application. This proves its header and location, not successful firmware execution or kernel boot."
+  },
+  "emulator_boot_inputs": {
+    "firmware": [
+      {
+        "file": "AAVMF32_CODE.fd",
+        "exists": true,
+        "bytes": 67108864,
+        "SHA256": "106946956c3888f49fb5fe836c8521f471a426b0b7d8be889231aec439fb6661"
+      },
+      {
+        "file": "AAVMF32_VARS.fd",
+        "exists": true,
+        "bytes": 67108864,
+        "SHA256": "b3b855c5a80310168051164986855692d1bdb06e67619856177965cd87c6774f"
+      }
+    ],
+    "qemu_version_exit": 0,
+    "qemu_version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+    "VM_created": false
+  },
+  "execution_constraints": {
+    "previous_observed_KVM_CAP_ARM_EL1_32BIT": 0,
+    "hardware_accelerated_ARM32_execution_qualified": false,
+    "candidate_execution_mode": "QEMU ARM CPU emulation, separately from current ARM64 KVM construction",
+    "single_slot_worker": "Existing full39 baseline remains running; no second full build or VM was started.",
+    "baseline_admitted": false
+  },
+  "retained_initial_failure": "fdisk --json is unsupported on the inspection host. Complete verified decoding was retained; sfdisk --json performs only the missing partition/boot-file inspection. No download or decoding retry.",
+  "remaining": [
+    "Baseline/source and update admission; installed bootstrap provenance",
+    "Bounded ARMv7 prototype with an allocated executor after current single-slot work",
+    "Exact board/firmware/media enrollment and native boot",
+    "Complete distribution, desktop or explicit role, packages, updates and recovery within device resources",
+    "Retain ARMv6 scope and all 1.6 release goals"
+  ],
+  "release_qualified": false,
+  "release_goal_closed": false,
+  "independent_custody": {
+    "status": "passed-independent-ARMv7-input-custody",
+    "UTC": "2026-12-03T21:11:36.434482+00:00",
+    "members": 23,
+    "total_bytes": 5821787528,
+    "manifest_SHA256": "a7623caf1d1f69af2fdff168888ca4ae87ef2b11b58c4965a9cc3bf84bfc328f",
+    "all_bytes_modes_owners_reopened": true,
+    "initial_inspector_failure_retained": true,
+    "image_executed": false,
+    "baseline_or_release_admitted": false
+  },
+  "readonly_kernel_userland_inspection": {
+    "status": "passed-readonly-ARMv7-kernel-userland-inspection",
+    "root_sector": 104576,
+    "files": [
+      {
+        "path": "boot/kernel/kernel",
+        "inode": 242411,
+        "bytes": 12581716,
+        "SHA256": "0c535d1cbe4640c676531b0a9fcca9eef704e008521d858541e72f9a88d2806d",
+        "format": "ELF32 little-endian",
+        "OS_ABI": "FreeBSD",
+        "ELF_machine": 40
+      },
+      {
+        "path": "bin/sh",
+        "inode": 561208,
+        "bytes": 153844,
+        "SHA256": "72053df37581f781f578612f5830ee0d2583fb9445ca6399cb49ac99d8303d0d",
+        "format": "ELF32 little-endian",
+        "OS_ABI": "FreeBSD",
+        "ELF_machine": 40
+      },
+      {
+        "path": "bin/freebsd-version",
+        "inode": 561189,
+        "bytes": 3661,
+        "SHA256": "3b570a01666e4e76595185876c9d30c08e00827382c75ff1b0cef9ab1e35a417",
+        "release_strings": [
+          "15.1-RELEASE"
+        ]
+      }
+    ],
+    "initial_failure": "The first fls query used the outer slice offset. mmls and both BSD disklabel magic values identify the inner root partition at outer sector104448 +128. Initial streams retained.",
+    "capture_review": "All command streams resolve to their recorded hashes; duplicate directory-name capture corrected without repeating file extraction.",
+    "raw_image_mtime_unchanged": true,
+    "kernel_executed": false,
+    "userland_executed": false,
+    "baseline_or_release_admitted": false,
+    "independent_custody": {
+      "status": "passed-independent-ARMv7-ELF-input-custody",
+      "UTC": "2026-12-03T21:15:49.315545+00:00",
+      "members": 39,
+      "manifest_SHA256": "142b0af056b7781de86827535e1a18e9921c16437226f24dd3c9da973e1c09c8",
+      "all_bytes_modes_owners_reopened": true,
+      "all_reconciled_command_streams_verified": true,
+      "kernel_or_userland_executed": false,
+      "baseline_or_release_admitted": false
+    }
+  }
+}
