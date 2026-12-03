@@ -1,0 +1,82 @@
+{
+  "schema": "daemonarchy/native-constructor-preparation@1",
+  "observed_UTC": "2026-12-03T07:42:40.408823+00:00",
+  "status": "exact-inputs-and-frozen-bootstrap-prepared",
+  "target": "FreeBSD amd64",
+  "source_inputs": [
+    {
+      "name": "src",
+      "commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+      "tree": "ade92220001a17bd1619132d69cfab2859474c26",
+      "tracked_members": 115711,
+      "selected_tree_SHA256": "2b4541d5b920ad69b4f3032a2343ee9d95f46166ff112401d5427bc0bb1c5132",
+      "strict_Git_fsck_passed_on_two_hosts": true,
+      "exact_one_commit_shallow": true,
+      "original_source_HEAD_and_branch_preserved": true
+    },
+    {
+      "name": "ports",
+      "commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+      "tree": "7765ae9509788e33c076102af05efe12d89d2bdf",
+      "tracked_members": 184770,
+      "selected_tree_SHA256": "4190cfd17b64d5ca1cb3eb0ff7c329e2e8793147fd7603c0586dde3bb076c84e",
+      "strict_Git_fsck_passed_on_two_hosts": true,
+      "exact_one_commit_shallow": true,
+      "original_source_HEAD_and_branch_preserved": true
+    }
+  ],
+  "construction_roots": {
+    "roots": 45,
+    "SHA256": "78fe3e8a096ede9bffdad05a4be1609cf12fe7e497ba84c1780b48d853503aa2"
+  },
+  "independent_preparation_SHA256": "3c3c7a07de4fc520eaffc0ba09f90574a1b622f19bb899d20a3a909174702a2c",
+  "frozen_bootstrap": {
+    "source_revision": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+    "use": "Bootstrap and retained incremental cache only. This is not current 6cbe AMD64 native product completion.",
+    "parents": [
+      {
+        "role": "closed-root-overlay",
+        "bytes": 950927360,
+        "SHA256": "e156f571884edb01d1c78b9d71ac3878e114a73bd2c0e4ad3436dd1cb736a6a3",
+        "no_open_users": true,
+        "unchanged_during_read": true,
+        "read_only_qcow2_check_passed": true
+      },
+      {
+        "role": "matched-raw-base",
+        "bytes": 6509594112,
+        "SHA256": "29fc4244161f3f8f7e27c0dafc6c18f63165b4a753814d0c5b30f1ee14388af9",
+        "no_open_users": true,
+        "unchanged_during_read": true,
+        "read_only_qcow2_check_passed": null
+      },
+      {
+        "role": "closed-native-work-cache",
+        "bytes": 29884088320,
+        "SHA256": "bf5b1ffd6e78fabd2c568636ae93b2ae0bf5c9912b31c0176345e467103d4334",
+        "no_open_users": true,
+        "unchanged_during_read": true,
+        "read_only_qcow2_check_passed": true
+      }
+    ],
+    "raw_and_work_match_prior_closed_constructor": true
+  },
+  "owned_worker_launcher": {
+    "SHA256": "a3fef24a82dcc8628282a9d0f76d3f231fd32d956a3706f9f255f7d4b8790013",
+    "ordinary_SSH_missing_context_exit": 2,
+    "no_VM_or_case_created_without_own_WebMux_context": true,
+    "proposed_vCPUs": 16,
+    "proposed_RAM_GiB": 48,
+    "new_case_runtime_seconds": 21600,
+    "host_memory_reserve_fraction": 0.2,
+    "guest_disks": "New copy-on-write children; immutable parent hashes checked before and after.",
+    "admission": "Actual execution host own provisioned WebMux actor, advertised capacity-one resource, positive current fenced grant, renewal and loss/expiry guards. The launcher reads no credential contents and exports no capability. Only the ordinary SSH missing-context negative path has been tested.",
+    "positive_path_qualified": false
+  },
+  "limitations": [
+    "No AMD64 VM or native build was started by this preparation.",
+    "Complete current 6cbe world/kernel/sets, matched45-root binary feeds, image construction and actual final acceptance remain required.",
+    "No canonical project test receipt, full Component/SDK provenance, signed feed, hardware acceptance or release-goal completion is implied."
+  ],
+  "release_qualified": false
+}

@@ -2651,6 +2651,8 @@ open. The active 31-root constructor stays unchanged and its deadline is retaine
 
 ### [ ] ARM-008 — Resolve legacy ARM32 coverage and feasibility explicitly
 
+- **December 3 prerequisite review:** The [ARM32 record](../../verification/arm32-prerequisites-20261203.json) reconciles the current upstream Tier 2 ARMv7 table, maintained release candidates and selected source support. The allocated ARM64 host reports no 32-bit EL1 KVM capability, while the ARM emulator and 32-bit firmware are present. Exact board enrollment, baseline admission, an emulated/native prototype and full resource/role acceptance remain open; ARMv6 scope rows are retained.
+
 - **GitHub issue:** [#308](https://github.com/jordanhubbard/daemonarchy/issues/308), [1.6.0 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/5).
 - **Release target:** 1.6.0
 - **Plan:** [Research](arm-research-20261107.md), [implementation and discovery](arm-implementation.md), [release gates](release-1.6.0.md).
@@ -2672,6 +2674,10 @@ open. The active 31-root constructor stays unchanged and its deadline is retaine
 <a id="sync-001-synchronize-current-upstream-omarchy-450-and-freebsd-current-source-and-ports-for-16"></a>
 
 ### [ ] SYNC-001 — Synchronize Omarchy v4.6.0-rc1 and FreeBSD-CURRENT source and ports for 1.6
+
+- **AMD64 constructor inputs:** The [prepared input record](../../verification/amd64-constructor-inputs-20261203.json) binds both complete selected Git trees and all 45 construction roots to independent two-host readback. Closed bootstrap/cache parents match their retained hashes and pass read-only checks. Ordinary SSH correctly cannot start a VM without its own actual-host WebMux context; no current-source AMD64 build or acceptance is claimed.
+
+- **Reported Snapper migration:** The [native original/patched control](../../verification/issue-334-native-migration-20261203.json) reproduces issue #334's command-not-found failure with the selected upstream source and passes the same migration with the already-selected ports patch. This is an isolated arm64 FreeBSD control; the reported amd64 installed-package update and the issue remain open.
 
 - **Matched ports checkout seeds:** The [closed native source-seed result](../../verification/matched-ports-checkout-inputs-20261202.json) now binds ports `74c6c78d8520` to the exact reviewed code used by the live ARM package build. Both ABI-labelled source packages pass native ARM/AMD64 isolated installation, production materialization, full Git/mode checks and UID-65534 reads, with independent two-host custody. The running build remains unchanged; signed feeds, complete image closures and all original release goals remain open.
 
