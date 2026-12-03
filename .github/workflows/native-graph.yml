@@ -59,7 +59,9 @@ on:
       - 'scripts/image-architecture.sh'
       - 'scripts/image-build-origins.sh'
       - 'scripts/collect-iso-packages.sh'
+      - 'scripts/check-install-resolution.sh'
       - 'tests/image-package-inputs.py'
+      - 'tests/install-resolution.py'
       - 'tests/gpu-desktop-packages.sh'
       - 'origins.sh'
       - 'scripts/make-efi-iso.sh'
@@ -197,7 +199,9 @@ on:
       - 'scripts/image-architecture.sh'
       - 'scripts/image-build-origins.sh'
       - 'scripts/collect-iso-packages.sh'
+      - 'scripts/check-install-resolution.sh'
       - 'tests/image-package-inputs.py'
+      - 'tests/install-resolution.py'
       - 'tests/gpu-desktop-packages.sh'
       - 'origins.sh'
       - 'scripts/make-efi-iso.sh'
@@ -307,11 +311,12 @@ jobs:
         run: |
           sh -n scripts/image-architecture.sh scripts/make-efi-iso.sh scripts/check-gpu-packages.sh pkg-repo.sh
           sh -n scripts/image-build-origins.sh
-          bash -n scripts/collect-iso-packages.sh
+          bash -n scripts/collect-iso-packages.sh scripts/check-install-resolution.sh
           bash -n overlay/usr/local/libexec/daemonarchy-installer/disk-layout overlay/usr/local/libexec/daemonarchy-installer/gpu-config
           sh tests/package-repository.sh
           bash tests/image-architecture.sh
           python3 tests/image-package-inputs.py
+          python3 tests/install-resolution.py -v
           bash tests/gpu-desktop-packages.sh
           python3 tests/install-trace-media.py -v
           python3 tests/normal-boot-trace.py -v
