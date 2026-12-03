@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Publish mastering product exports only after successful archive completion;
+  refuse unfinished, foreign-revision and symlinked source caches, and preserve
+  source file permissions under restrictive producer umasks.
+
 - Resolve installer packages for the selected image architecture, browser and
   bundled desktop versions; reject invalid selections and failed catalogues.
 
