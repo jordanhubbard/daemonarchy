@@ -8,12 +8,26 @@ finds the retained Hyprland session alive after eight hours, its 1920×1080
 current renderer is llvmpipe software rendering; latest temperature is 50.6 C.
 The console and setup dialog were left untouched. This does not establish a
 completed installation, ordinary application desktop or GPU acceleration.
+The [read-only firmware check](../../verification/pi4-uefi-memory-limit-development-20261203.json)
+confirms the Pi4 configuration has `RamLimitTo3GB=1` and ACPI mode selected.
+The source pinned by its reported UEFI v1.53 adds memory above 3 GB only when
+that limit is disabled. This identifies a configured limit consistent with
+the observed map; full-memory/DMA qualification and firmware-byte provenance
+remain open. No firmware setting or console session was changed.
 The Intel Mac remains unreachable at its last retained observation after
 its first RAM-root boot attempt; SD and SSD writes have not begun. The Mac's
 existing agent work is independently preserved and its full wipe is authorized.
 VM success does not close physical boot, desktop, input, Ethernet, storage,
 update, recovery or per-model acceptance. All original seventeen release goals remain open, as does RECOVERY-001,
 which was already targeted to 1.6 but omitted from the goal manifest.
+
+The [current native product preparation](../../verification/current-product-native-staging-20261203.json)
+stages product `6db9e96` with all 1,146 Git files and five existing staging
+controls passing. A second physical host reopens every actual native product
+file and all 15 closed controls, including exact permissions. Initial host and
+custody-preflight failures are retained. The large sealed sets remain references;
+this refresh does not rehash them or grant package-feed, assembly or release
+acceptance. Wait for complete feeds before final collection and assembly.
 
 The [native recovery record](../../verification/native-release-recovery-20261202.json)
 supersedes the earlier running-worker observations. Sparky rebooted during ARM
