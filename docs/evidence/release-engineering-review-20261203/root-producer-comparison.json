@@ -1,0 +1,43 @@
+{
+  "schema": "daemonarchy/image-root-producer-comparison@1",
+  "scope": "Read-only root-list generation only; no package construction or native qualification",
+  "legacy_script_sha256": "68c884d9c095e522248d421131586bcdd994738c5e7f9576ab1f01b0b61ddcae",
+  "complete_script_sha256": "559113ff1f68f9ab385b602caeb754f15dc203dfa3024d80019762c67165ea0c",
+  "architectures": [
+    {
+      "architecture": "aarch64",
+      "legacy_root_count": 38,
+      "complete_consumer_root_count": 39,
+      "missing_from_legacy": [
+        "graphics/mesa-dri",
+        "graphics/vulkan-loader",
+        "ports-mgmt/octopkg",
+        "ports-mgmt/pkg",
+        "shells/bash",
+        "www/epiphany"
+      ],
+      "legacy_only": [
+        "graphics/nvidia-drm-612-kmod",
+        "net/if_brcmfmac-kmod",
+        "x11/linux-nvidia-libs",
+        "x11/nvidia-driver",
+        "x11/nvidia-kmod"
+      ]
+    },
+    {
+      "architecture": "amd64",
+      "legacy_root_count": 38,
+      "complete_consumer_root_count": 45,
+      "missing_from_legacy": [
+        "graphics/mesa-dri",
+        "graphics/vulkan-loader",
+        "ports-mgmt/octopkg",
+        "ports-mgmt/pkg",
+        "shells/bash",
+        "www/chromium",
+        "x11-servers/xwayland"
+      ],
+      "legacy_only": []
+    }
+  ]
+}

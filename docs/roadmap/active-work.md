@@ -1474,6 +1474,8 @@ before claiming the observer optimization resolves that release blocker.
 
 - **Detailed plan:** [Native Component execution and build performance](build-performance.md)
 
+- **December 3 review:** [Turnaround assessment](release-engineering-review-20261203.md) records live native I/O pressure and the difference between incremental historical releases and current construction. Measure an equivalent frozen workload on suitable hot storage before claiming an optimization; retain the existing graph, invalidation and acceptance requirements.
+
 - **Priority:** P1
 - **Release target:** 1.5.1
 - **Release:** 1.5.1 (deferred from 1.5.0 by operator decision, 2026-11-03: the framework cannot execute it on the released runtime v1.3.1; nothing was ticked in the move; see [the 1.5.1 plan](release-1.5.1.md#deferred-from-150-operator-decision-2026-11-03))
@@ -1492,6 +1494,8 @@ before claiming the observer optimization resolves that release blocker.
   - [ ] Native Component invalidation, per-unit pkg provenance, complete dependency closure, packaging, ISO installation and rollback remain correct.
 
 ### [ ] PERF-002 — Coordinate all Daemonarchy repositories through Literate AI workers in 1.4.0
+
+- **December 3 review:** [Turnaround assessment](release-engineering-review-20261203.md) records 38,789 unique controller tool calls, 214 compactions and real lease/resource interruptions. Qualify durable ownership, independent stage state and correlated native timing without extending original deadlines or treating a resource lease as a RAM reservation.
 
 - **Framework issues:** [#4](https://github.com/jordanhubbard/literate-ai/issues/4), [#5](https://github.com/jordanhubbard/literate-ai/issues/5), [#235](https://github.com/jordanhubbard/literate-ai/issues/235), [#236](https://github.com/jordanhubbard/literate-ai/issues/236), [#67](https://github.com/jordanhubbard/literate-ai/issues/67): production DAG dispatch and shared LAN caches, remote native package construction, tree-aware worker transport and the FreeBSD cache keying that two physical workers need.
 - **GitHub issue:** [#39](https://github.com/jordanhubbard/daemonarchy/issues/39); [1.5.1 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/4) (moved from the 1.4.0 milestone on 2026-11-04).
@@ -2889,16 +2893,31 @@ acceptance remain pending.
   dependency closure, followed by matched current source/kernel and amd64
   qualification and the full canonical, desktop, platform, media and release gates.
 
-### [ ] RELEASE-REVIEW-001 — Review release engineering turnaround and persist incremental results
+<a id="release-review-001-review-release-engineering-turnaround-and-persist-incremental-results"></a>
+
+### [x] RELEASE-REVIEW-001 — Review release engineering turnaround and persist incremental results
 
 - **Priority:** P0
 - **Owner:** Release engineering and Literate AI workflow
 - **Direction:** Compare earlier releases with the prolonged 1.6 cycle using native build records and all available Literate AI performance logs; commit verified results early and often.
 - **Conclusion:** Audit the complete build and release generation system without relaxing 1.6 acceptance or interrupting active native construction. Distinguish measured causes, hypotheses and telemetry gaps; produce prioritized corrective actions.
-- **Review:** [Measured findings and investigation order](release-engineering-review-20261203.md). The first committed snapshot covers provider release dates, the incremental 1.4.1 baseline and 1,424 deduplicated local performance spans. Cross-host intake and native critical-path attribution remain open.
+- **Review:** [Completed assessment, evidence limits and corrective priorities](release-engineering-review-20261203.md). Three-host intake covers 1,436 distinct core spans plus 84 related qualification spans, with unmatched namespaces explicitly excluded; native phase records, storage samples, controller-scale metrics and two generation/resume defects are retained. Exact retrospective delay percentages remain unmeasurable from the surviving logs. RELEASE-FLOW-002 and PERF-001/PERF-002 own the corrections; no 1.6 release goal is closed by this assessment.
 - **Depends on:** none
 - **Completion prerequisites:** none
 - **Implementation:**
-  - [ ] Inventory release publication dates, source/ports/product changes, worker/storage topology, Literate AI performance/profile logs and native phase records; reconstruct critical paths, repeats, cache reuse and time waiting; review generation and evidence policy; commit findings incrementally.
+  - [x] Inventory release publication dates, source/ports/product changes, worker/storage topology, Literate AI performance/profile logs and native phase records; reconstruct critical paths, repeats, cache reuse and time waiting; review generation and evidence policy; commit findings incrementally.
 - **Evidence:**
-  - [ ] Reproducible source inventory and analysis; historical/current comparisons with scope and host normalization limits; measured loss and latency attribution; ranked corrective actions and verification criteria; no unsupported speedup or release-completion claim.
+  - [x] Reproducible source inventory and analysis; historical/current comparisons with scope and host normalization limits; measured loss and latency attribution; ranked corrective actions and verification criteria; no unsupported speedup or release-completion claim.
+
+### [ ] RELEASE-FLOW-002 — Repair mastering input selection and resumable construction state
+
+- **Priority:** P0
+- **Owner:** Release Component: mastering and package/image composition
+- **Direction:** Apply the release-turnaround review findings to the existing release controller: bind resumable phases to actual selected inputs and outputs, use the complete architecture-safe root producer, and constrain incompatible legacy signing/feed paths.
+- **Conclusion:** Bounded correctness repairs support existing release requirements. They add no new platform goal, waive no acceptance, and do not restart active frozen native work. Durable controller and storage design changes remain separately qualified performance work.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [ ] Collect the mastering defects into one repair batch; key construction phases by relevant selected inputs; revalidate required outputs; unify root-list consumers; fail early on unsupported legacy architecture or signing topology.
+- **Evidence:**
+  - [ ] Changed commit/architecture/source/ports/jail/options and missing or corrupt outputs refuse stale completion; unchanged valid work resumes; both complete image root sets agree with mastering; no production key is required on workers; affected controller checks and original assertions pass.
