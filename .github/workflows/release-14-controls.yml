@@ -109,6 +109,9 @@ on:
       - 'scripts/build-release-packages.sh'
       - 'tests/build-release-packages.sh'
       - 'scripts/master-release.sh'
+      - 'scripts/master-state.py'
+      - 'tests/master-state.py'
+      - 'scripts/image-build-origins.sh'
       - 'tests/master-release.sh'
       - 'scripts/master-media.py'
       - 'tests/master-split-media.py'
@@ -240,6 +243,9 @@ on:
       - 'scripts/build-release-packages.sh'
       - 'tests/build-release-packages.sh'
       - 'scripts/master-release.sh'
+      - 'scripts/master-state.py'
+      - 'tests/master-state.py'
+      - 'scripts/image-build-origins.sh'
       - 'tests/master-release.sh'
       - 'scripts/master-media.py'
       - 'tests/master-split-media.py'
@@ -385,6 +391,7 @@ jobs:
         run: |
           bash tests/build-release-packages.sh
           bash tests/master-release.sh
+          python3 tests/master-state.py -v
           python3 tests/master-split-media.py -v
           bash tests/windows-launchers.sh
           bash tests/windows-apps-install.sh

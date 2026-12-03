@@ -244,6 +244,11 @@
           "path": "tests/native-dirdeps.py",
           "execution": "portable-controller-discovery-only",
           "current_framework_receipt": false
+        },
+        {
+          "path": "tests/master-state.py",
+          "execution": "portable-controller-fixtures-only",
+          "current_framework_receipt": false
         }
       ]
     },

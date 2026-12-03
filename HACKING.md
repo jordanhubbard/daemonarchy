@@ -277,7 +277,7 @@ The release is a sequence of resumable steps, driven by `scripts/master-release.
 
 1. **Pin** one daemonarchy-ports commit and one daemonarchy-src commit, and set the version once with `python3 scripts/version.py set X.Y.Z`.
 2. **List what changed** against the last release's feed with `scripts/diff-release-packages.sh`, which only evaluates `make -V PKGNAME` and builds nothing.
-3. **Build**: `master-release.sh packages` (poudriere, seeded from the previous set so retained packages are not rebuilt), `secureboot` (regenerate the module inventory; re-signing is the operator's), `feed` (collect and sign the application feed on the builder, which holds the key), `resolve`, `catalogue`, `iso`, `verify`, `hwtrace` and `qa`. `master-release.sh --dry-run --config master.env all` prints every command without running anything; `all` never writes sticks and never publishes.
+3. **Build**: `master-release.sh packages` uses the complete architecture-specific image/installer roots. Historical releases seed retained userland; planned 1.6 construction keeps normal recursive Poudriere source/options/dependency checks. Run `resolve`, `catalogue`, `iso`, `verify`, `hwtrace` and `qa` with reviewed staged inputs. The historical `secureboot`, `feed` and `all` signing dispatch is refused for 1.6: finish the required unsigned QA and use the protected operator signing workflow once, with production keys off workers. A dry run prints the legacy outline without dispatching it; it is not signing authorization. `all` never writes sticks or publishes.
 
 For planned 1.6 split media, follow [the transport and record procedure](docs/split-media.md).
 Authoring requires explicit manifest pins and separate raw-image/download fields.
@@ -1634,11 +1634,30 @@ historical examples. Inspect the config and dry-run before dispatch:
 ```sh
 ./scripts/master-release.sh --config /path/to/reviewed-master.conf --dry-run all
 ./scripts/master-release.sh --config /path/to/reviewed-master.conf preflight packages
-./scripts/master-release.sh --config /path/to/reviewed-master.conf secureboot feed
 ./scripts/master-release.sh --config /path/to/reviewed-master.conf resolve catalogue iso verify hwtrace qa
 ```
 
-The `secureboot` and `feed` steps need the protected signing workflow in
+For planned 1.6 construction, supply explicit full product, source and ports
+revisions. `ARCH` selects `amd64` or `aarch64`; package roots, feed names and
+QEMU QA use that selection. Configure the actual reviewed
+`PACKAGE_REPOSITORY_PUBLIC_KEY`, feed/mirror selections and public boot inputs;
+historical defaults are examples, not the current frozen release selection.
+Defaults derived from `WORK`, architecture and release are resolved after the
+private config is read.
+
+Construction completion uses content-bound files beside `STATE`, in
+`STATE.checkpoints/`. Legacy phase-name-only TSV stamps cannot skip a build.
+Checkpoints bind consumed product controls, source/ports/jail/architecture,
+Poudriere configuration and selected catalogue inputs, and re-read output
+hashes before a resume. Missing or changed outputs require normal construction;
+an existing package set is resumed instead of seeded over. Documentation-only
+product revisions can reuse unchanged package work. Hash/read timing and byte
+counts are retained in the checkpoint for diagnosis. These files explicitly
+have `qualified:false`: they are neither LitAI test receipts nor publication
+admission. Preflight, resolution and catalogue checks run afresh.
+
+The legacy `secureboot` and `feed` steps are unavailable for actual 1.6 dispatch.
+Use the protected signing workflow in
 [the mastering notes](docs/mastering-1.5.0.md#key-windows-signing-without-a-key-on-the-builder).
 `sticks` writes explicitly selected USB devices and is separate from `all`.
 Before publication, fill the release record and notes, run
