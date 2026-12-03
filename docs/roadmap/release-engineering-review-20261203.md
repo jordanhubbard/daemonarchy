@@ -2,7 +2,7 @@
 
 - **Status:** completed
 - **Owning queue item:** [RELEASE-REVIEW-001](active-work.md#release-review-001-review-release-engineering-turnaround-and-persist-incremental-results)
-- **Completion / archival evidence:** linked cross-host snapshots, phase records, reproducible controller counterexamples and corrective priorities below; implementation remains open in RELEASE-FLOW-002 and PERF-001/PERF-002
+- **Completion / archival evidence:** [cross-host snapshots](../evidence/release-engineering-review-20261203/cross-host-observations.json), [capacity and orchestration](../evidence/release-engineering-review-20261203/capacity-and-orchestration.json), [resume counterexample](../evidence/release-engineering-review-20261203/resume-key-counterexample.json) and corrective priorities below; implementation remains open in RELEASE-FLOW-002 and PERF-001/PERF-002
 
 The operator requested this review on December 2, 2026 (Pacific time), after
 the prolonged 1.6 cycle, and directed that verified results be committed earlier
