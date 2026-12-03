@@ -53,6 +53,27 @@ and as UID 65534 on native FreeBSD. All original failures and 37 native archive
 members independently verify on a second physical host, alongside 17 packet
 members. Complete package, image and release acceptance remain open.
 
+### Qualification uncovered a screen shutdown defect
+
+The first full local workflow evaluation of the configuration repair retains
+31 passed commands, one failed installer-progress command and five commands not
+run after that job failure. The original PTY consumer remains live beyond its
+unchanged shutdown bound after SIGTERM. Its temporary bind also remains busy at
+cleanup; a later normal unmount succeeds, without erasing that original failure.
+
+[Direct signal controls](../../verification/installer-signal-handling-controls-20261203.json)
+prove that the view's `InterruptedError` can be swallowed by ordinary optional
+feature and I/O error handlers. Real SIGINT/SIGTERM/SIGHUP deliveries at both
+boundaries incorrectly return the installer's result as a completed view. A
+dedicated termination exception fixes those paths while preserving ordinary
+recoverable errors. Four new regressions and the unchanged original PTY consumer
+pass as UID 65534 on native FreeBSD. The precise original signal-delivery site
+was not sampled; the direct controls establish the mechanism, rather than a
+retrospective stack trace. The first incomplete native fixture and the failed
+workflow/cleanup remain independently preserved. Full workflow results must bind
+the combined frozen revision; these controls grant no media or release acceptance.
+The physical console and active build are unchanged.
+
 ## First measured findings
 
 The [observation snapshot](../evidence/release-engineering-review-20261203/observations.json)

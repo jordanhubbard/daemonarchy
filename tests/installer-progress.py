@@ -9,6 +9,7 @@ import fcntl
 import hashlib
 import importlib.machinery
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -23,7 +24,9 @@ import sys
 import tempfile
 import termios
 import time
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT/'overlay/usr/local/libexec/daemonarchy-installer/progress-dashboard.py'
@@ -631,6 +634,56 @@ class RenderingTests(unittest.TestCase):
         keys, rest = ui.decode_keys(b'\x1b')
         self.assertEqual((keys, rest), ([], b'\x1b'))  # maybe the start of a sequence
         self.assertEqual(ui.decode_keys(b'\x1b', final=True)[0], ['esc'])
+
+
+class SignalHandlingTests(unittest.TestCase):
+    def run_with_callback(self, callback, io_handler=False):
+        class Director:
+            def feed(self, _snapshot):
+                if io_handler:
+                    app = SimpleNamespace(sound_state=object(),
+                                          director=SimpleNamespace(client=SimpleNamespace(_fresh=callback)))
+                    ui.App.sound_label(app)
+                else:
+                    callback()
+
+        fake_sound = SimpleNamespace(Client=lambda: None, Director=lambda _client: Director())
+        saved = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                log, status = Path(directory) / 'log', Path(directory) / 'status'
+                log.touch()
+                status.write_text('0\n')
+                args = SimpleNamespace(log=log, status=status, events=None, input_pin=None,
+                                       repository_pin=None, style='plain', summary_file=None)
+                with patch.object(ui, 'sound', fake_sound), patch.object(sys, 'stdout', io.StringIO()), \
+                        patch.dict(os.environ, {'DAEMONARCHY_ACTIVITY': 'off'}):
+                    return ui.run(args)
+        finally:
+            for signum, handler in saved.items():
+                signal.signal(signum, handler)
+
+    def test_signals_escape_optional_feature_error_handler(self):
+        for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(signal=signum):
+                self.assertEqual(self.run_with_callback(lambda: signal.raise_signal(signum)),
+                                 (128 + signum, False))
+
+    def test_signals_escape_io_error_handler(self):
+        for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(signal=signum):
+                self.assertEqual(self.run_with_callback(lambda: signal.raise_signal(signum), True),
+                                 (128 + signum, False))
+
+    def test_ordinary_optional_error_preserves_installer_result(self):
+        def fail():
+            raise RuntimeError('optional sound failed')
+        self.assertEqual(self.run_with_callback(fail), (0, True))
+
+    def test_ordinary_io_error_preserves_installer_result(self):
+        def fail():
+            raise OSError('optional sound state is unavailable')
+        self.assertEqual(self.run_with_callback(fail, True), (0, True))
 
 
 class RetainedInstallReplayTests(unittest.TestCase):

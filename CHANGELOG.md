@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preserve installer-view termination signals through optional-feature and I/O
+  error handlers; keep interrupted views distinct from completed installations.
+  Native controls retain the original shutdown deadline and failed run.
+
 - Bind mastering checkpoints to the Poudriere make files and hooks actually
   consumed, and refuse a misplaced top-level make file before package work.
   Native regressions preserve the original failures; active builds are unchanged.
