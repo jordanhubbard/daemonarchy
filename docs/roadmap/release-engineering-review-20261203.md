@@ -150,6 +150,31 @@ reopens all four sealed evidence members and independently reproduces every
 closed package's phase totals. Complete package, media and hardware acceptance
 remain open.
 
+### Output-budget defect found during qualification
+
+The complete local workflow on the timing-report candidate `e91d00d0` retains
+31 passed blocks, one failed installer-progress block and five blocks unrun
+after that failure; temporary-mount cleanup passes. The original drawing-cost
+test records 33,368 B/s against its unchanged strict 30,000 B/s limit. A new
+high-refresh truecolor consumer case also fails on the unchanged product at
+31,250 B/s. These are additional retained failures, not evidence that the
+report itself changes installer behavior.
+
+The [scoped repair record](../../verification/installer-render-byte-budget-development-20261203.json)
+tracks [issue #389](https://github.com/jordanhubbard/daemonarchy/issues/389).
+Frame-rate and CPU pacing alone did not bound encoded terminal traffic. The
+dashboard now counts actual UTF-8 bytes and includes their 24,000 B/s pacing
+interval when scheduling animation. Keyboard polling, immediate requested
+redraws, plain output, installer-result authority and original assertions stay
+unchanged. This is animation pacing, not a strict rolling-window guarantee
+for initial paints or user-driven redraws.
+
+All six focused drawing/signal controls pass locally and on FreeBSD arm64 as
+UID 65534. A second physical host verifies all 75 retained packet members,
+including both original failures, native output and all 106 source-fixture
+files. Complete workflow results bind the separately frozen repaired commit;
+these scoped controls do not establish final-image or release acceptance.
+
 ## First measured findings
 
 The [observation snapshot](../evidence/release-engineering-review-20261203/observations.json)
