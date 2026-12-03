@@ -459,3 +459,16 @@ followup precondition also stopped before execution. A separate followup runs th
 unchanged candidate once and passes all nine controls. The [scoped record](../../verification/master-product-cache-development-20261203.json)
 binds independent custody, the unmodified assertions and both retained wrapper
 failures; none constitutes complete product or release acceptance.
+
+
+A further native mode probe finds that a restrictive producer umask changes a
+normal Git file to0600. Preserving extraction permissions alone would retain Git
+archive's default0664; the final repair explicitly selects archive mask0022 and
+preserves extraction permissions, producing0644 files and0755 executables. The
+expanded ten-control suite fails once against the partial repair and passes on
+the final code, both locally and natively. The first full local workflow has
+36 passing blocks and one failed block: split-media cache fixtures lacked the
+new completion marker. Both initial and changed-revision fixture markers are
+updated; all17 tests pass with every original assertion preserved. Independent
+custody retains that failed workflow, both native phases and their exact inputs.
+A final consolidated workflow evaluation remains separate from these controls.
