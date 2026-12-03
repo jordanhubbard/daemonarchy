@@ -1,0 +1,90 @@
+{
+  "schema": "daemonarchy/pi4-live-compositor-observation@1",
+  "observed_UTC": "2026-12-03T08:52:15.695241+00:00",
+  "release": "1.6.0",
+  "release_qualified": false,
+  "scope": "Passive observation of the retained physical Pi4 live-console development session, not a fresh final-RC installation or installed application desktop.",
+  "profile": "Raspberry Pi4 Model B revision1.5, revision code D03115,8GB nominal; existing identity record verification/pi4-board-enrollment-development-20261203.json",
+  "session": {
+    "started_UTC": "2026-12-03T00:50:43.969277+00:00",
+    "observed_process_lifetime_seconds": 28860,
+    "query_UID": 1000,
+    "compositor_version": "0.56.2",
+    "reported_base_commit": "efb50993780079460b0cbed1363e2166a2de1d9f",
+    "patched_development_products": true,
+    "Hyprland_binary": {
+      "bytes": 15507792,
+      "SHA256": "9db7ff77b1dc03ea878b0853c267b5b1c2aa2bc7d6df8558988c8e04b48d4dcc"
+    },
+    "Aquamarine_mapped_library": {
+      "name": "libaquamarine.so.0.15.1",
+      "bytes": 1592288,
+      "SHA256": "aeb1c0c0179df3a35ea188ed5479cde5fccca490c2005a7f74addd21c46198b5"
+    },
+    "normal_live_configuration_SHA256": "cca2f09d33d3d42ceb0a8550cbe79ba50b2e11187d259aafcddea233c43c8312",
+    "interactive_until_user_exit": true,
+    "normal_console_configuration": true
+  },
+  "display": {
+    "name": "Unknown-1",
+    "width": 1920,
+    "height": 1080,
+    "refreshRate": 60.0,
+    "disabled": false,
+    "dpmsStatus": true,
+    "focused": true,
+    "currentFormat": "XRGB8888"
+  },
+  "clients": [
+    {
+      "class": "live-installer",
+      "mapped": true,
+      "hidden": false,
+      "monitor": 0,
+      "xwayland": false
+    }
+  ],
+  "renderer": {
+    "observed_current_log": "llvmpipe (LLVM19.1.7,128bits)",
+    "hardware_3D_acceleration": false,
+    "CPU_affinity_count": 1,
+    "llvmpipe_worker_threads": 1
+  },
+  "thermal": {
+    "latest_temperature_C": 50.6,
+    "supervisor_recorded_peak_C": 64.2,
+    "existing_stop_temperature_C": 75,
+    "cooling": "Operator reports passive heatsink only"
+  },
+  "observation": {
+    "queries": "Native process table, existing supervisor state, UID1000 compositor monitors/clients/version IPC, existing renderer log, retained binary identities and mapped Aquamarine path.",
+    "console_session_changed": false,
+    "new_applications_launched": false,
+    "setup_completed_by_agent": false,
+    "reported_dirty_false_is_not_upstream_unmodified_proof": true
+  },
+  "remaining": [
+    "User-visible setup completion, desktop background and ordinary applications acceptance.",
+    "Fresh final-RC physical installation and installed boot with exact selected source and full feeds.",
+    "GPU acceleration, full nominal RAM, Ethernet/native SD and complete per-model update/recovery acceptance.",
+    "Canonical execution/acceptance receipt and signed publication."
+  ],
+  "raw_observation_SHA256": {
+    "pi4-desktop-process-observation-20261203-0852.json": "05e527f208c6f9c0e1347393fca6a3026834b97512b353e7a8db5240387bb602",
+    "pi4-readonly-compositor-IPC-20261203.json": "a2d3b6c93bb9c491caf61b2159b1e8a734aabbb074d23afbccaba5e03fc819fe",
+    "pi4-current-compositor-renderer-20261203.json": "2ad458955e1696e3beb0b388eca0d7f906c8638ede241ee7196999832cf870ab",
+    "pi4-running-desktop-binary-identities-20261203.json": "5b95031230cd4b7d80e159f7e0494ec259b5868a63acc7988ac37fb1f16687c8",
+    "pi4-running-aquamarine-identity-20261203.json": "e1d9af065f7f76160df999063115bac600ee3465209f32af8c0a47076ebf2c72"
+  },
+  "independent_raw_custody": {
+    "status": "passed",
+    "physical_hosts": [
+      "sparky",
+      "madmax"
+    ],
+    "regular_members": 6,
+    "manifest_SHA256": "966761cd1ed0ebf248b3b626feb0b540c04da5bd7c5a4cf3df0db639c93512db",
+    "all_bytes_sizes_modes_reopened": true,
+    "scope": "Closed read-only observation records; not an independent screenshot or physical acceptance."
+  }
+}

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Record the retained Pi4 live compositor responding after eight hours with an
+  active display and visible installer dialog. Software rendering and unfinished
+  fresh-installation/hardware acceptance remain explicit.
+
 - Record exact amd64 constructor inputs and ARM32 baseline/worker prerequisites.
   Native construction and final distribution acceptance remain open.
 
