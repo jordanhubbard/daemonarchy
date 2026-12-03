@@ -86,6 +86,9 @@ esac
                  'FreeBSD:16:amd64' if foreign else abi),
                 ('x11/hyprland-preview-share-picker', 'hyprland-preview-share-picker', '0.2.1', abi),
                 ('graphics/gpu-firmware-amd-kmod', 'gpu-firmware-amd-kmod-navi14', '1', abi),
+                ('net/wifi-firmware-kmod', 'wifi-firmware-kmod', '1', abi),
+                ('net/wifi-firmware-example-kmod', 'wifi-firmware-example-kmod', '1', abi),
+                ('local/apple-board-fixture', 'apple-board-fixture', '1', abi),
                 ('www/epiphany', 'epiphany', '49', abi),
             ]
             for origin, name, version, package_abi in records:
@@ -104,6 +107,9 @@ esac
                 self.assertTrue((output / 'All/hyprland-0.56.2_3.pkg').is_file())
                 self.assertTrue((output / 'All/aquamarine-0.15.1_4.pkg').is_file())
                 self.assertTrue((output / 'All/gpu-firmware-amd-kmod-navi14-1.pkg').is_file())
+                self.assertTrue((output / 'All/wifi-firmware-kmod-1.pkg').is_file())
+                self.assertTrue((output / 'All/wifi-firmware-example-kmod-1.pkg').is_file())
+                self.assertFalse((output / 'All/apple-board-fixture-1.pkg').exists())
                 self.assertFalse((output / 'All/epiphany-49.pkg').exists())
                 before = (output / 'All/hyprland-0.56.2_3.pkg').read_bytes()
                 repeated = subprocess.run(['bash', str(HERE / 'scripts/collect-iso-packages.sh'),

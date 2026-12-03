@@ -94,7 +94,10 @@ download=$(grep -n "Download Apple's recovery image using Ethernet" "$configurat
 grep -q 'apple_firmware_prepare_internal || apple_firmware_prepare_media ||' \
   "$here/overlay/usr/local/libexec/daemonarchy-installer/install" || fail 'installer downloads before offline sources'
 # Generic FreeBSD Wi-Fi firmware stays on the media; Apple board files never do.
-grep -q 'net/wifi-firmware-\*-kmod | net/wifi-firmware-kmod)' "$here/build-iso.sh" || fail 'ISO repo drops wifi-firmware-kmod'
+grep -Fq 'bash "$here/scripts/collect-iso-packages.sh" "$packages" "$share/repo" "$ABI"' \
+  "$here/build-iso.sh" || fail 'ISO package collector is not wired into image construction'
+grep -qE 'net/wifi-firmware-\*-kmod[[:space:]]*\|[[:space:]]*net/wifi-firmware-kmod\)' \
+  "$here/scripts/collect-iso-packages.sh" || fail 'ISO repo drops wifi-firmware-kmod'
 grep -q '^printf .* wifi-firmware-kmod .*live-packages' "$here/build-iso.sh" || fail 'live image drops wifi-firmware-kmod'
 grep -q 'brcmfmac4364' "$here/build-iso.sh" "$here/scripts/live-image-excludes" && fail 'build stages Apple board files'
 echo 'PASS: offline MacBook firmware sources read-only, verified and offered before download'
