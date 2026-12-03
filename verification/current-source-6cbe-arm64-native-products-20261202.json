@@ -48,7 +48,7 @@
       }
     ],
     "compiled_product_inventory": 531,
-    "pkgbase_packages": 519,
+    "pkgbase_packages": 516,
     "distribution_sets_and_manifest": [
       {
         "file": "MANIFEST",
@@ -106,7 +106,9 @@
     },
     "frozen_source_options_and_original_deadlines_preserved": true,
     "normal_incremental_reuse": true,
-    "clean_build_reproducibility_qualified": false
+    "clean_build_reproducibility_qualified": false,
+    "repository_catalogs": 3,
+    "pkg_suffixed_files": 519
   },
   "independent_custody": {
     "files": 554,
@@ -130,5 +132,6 @@
     "Current human authority/receipt gates, frozen QA inputs, one operator signing session and publication."
   ],
   "canonical_admitted": false,
-  "release_qualified": false
+  "release_qualified": false,
+  "inventory_classification_evidence": "verification/current-source-arm64-compiler-inputs-20261203.json"
 }

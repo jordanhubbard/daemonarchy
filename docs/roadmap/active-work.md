@@ -62,8 +62,17 @@ structural checks identify one invalid file among 756 actual LLDB objects. After
 quarantining that output, normal native recompilation links and installs the
 shared library. The [complete current ARM source construction](../../verification/current-source-6cbe-arm64-native-products-20261202.json)
 now passes all five original phases and the actual native byte verifier. All 531
-products, including 519 pkgbase packages, and every closed phase log independently
-verify on both physical hosts. The [fresh current-source KVM guest](../../verification/current-source-6cbe-arm64-native-runtime-20261202.json)
+products, including 516 installable pkgbase packages and three repository catalogs,
+and every closed phase log independently verify on both physical hosts. The
+[current ARM64 compiler input inspection](../../verification/current-source-arm64-compiler-inputs-20261203.json)
+corrects the earlier suffix-based package count. Its six compiler roots resolve to
+18 packages and 73 dependency edges with no missing or ambiguous shared-library
+providers. The native inspector rehashes all selected archives against the frozen
+build result. Both physical hosts independently reopen all 564 metadata archive
+members and reconstruct the complete candidate closure. The initial catalog
+classification failure is retained. This is metadata inspection; materialization,
+relocated compiler consumers and canonical SDK admission remain open.
+The [fresh current-source KVM guest](../../verification/current-source-6cbe-arm64-native-runtime-20261202.json)
 now boots the new kernel, compiles/runs C and passes all 81 unchanged original
 UFS cases, with actual QEMU cleanup exit 0 and unchanged immutable inputs. Full
 evidence and the post-test disk state independently verify on both hosts. The
