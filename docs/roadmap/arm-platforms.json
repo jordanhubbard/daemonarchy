@@ -1226,10 +1226,10 @@
       "work_item": "RPI-001",
       "kind": "physical",
       "role": "desktop",
-      "owner": "ARM release integration; individual test owner unassigned",
+      "owner": "Operator at physical console; Daemonarchy release integration via operator-approved debug session",
       "hardware": {
-        "state": "unallocated",
-        "note": "No release test allocation recorded; historical reference access is not an allocation."
+        "state": "available",
+        "note": "Operator allocated the physical Pi4 console for live desktop development on December 2-3. The older engineering USB image has four online CPUs and 3101896704 observed memory bytes; full board RAM variant remains unconfirmed. Passive heatsink only. Preserve the interactive console; no reboot, flash or native SD write is authorized by this inventory entry."
       },
       "identity": {
         "model": "Raspberry Pi 4 Model B",
@@ -1237,14 +1237,15 @@
         "board_revision": null,
         "ram": null,
         "firmware": null,
-        "boot_chain": null,
-        "abi": null,
-        "storage": null
+        "boot_chain": "Existing UEFI/efifb engineering USB installer; exact firmware version and firmware hash remain unresolved",
+        "abi": "FreeBSD:16:aarch64; engineering kernel API 1600032",
+        "storage": "Read-only USB ISO9660 development installer; no native SD disk observed in the December 3 inventory"
       },
-      "discovery_needed": "Enroll an exact test profile with board/carrier and RAM revision, firmware, boot chain, ABI and storage. Split distinct variants into additional rows; retain this scope row.",
+      "discovery_needed": "Confirm board revision, physical RAM variant and exact firmware provenance. Enroll the final matched 1.6 firmware/ABI/media variant before acceptance; qualify native SD, full-RAM DMA, unrestricted thermals, default live boot, installed desktop/apps, update and recovery. The manually launched software-rendered setup dialog on the older USB image does not establish final-image acceptance.",
       "sources": [
         "docs/roadmap/release-1.6.0.md",
-        "docs/roadmap/arm-research-20261107.md"
+        "docs/roadmap/arm-research-20261107.md",
+        "verification/pi4-normal-live-console-development-20261203.json"
       ],
       "features": {
         "boot": {
@@ -1257,7 +1258,7 @@
         },
         "memory_dma": {
           "state": "unknown",
-          "note": "No admitted final 1.6 image result."
+          "note": "Older engineering kernel observes 3101896704 memory bytes; actual board RAM variant and final full-RAM DMA acceptance remain unconfirmed."
         },
         "storage": {
           "state": "unknown",
@@ -1265,7 +1266,7 @@
         },
         "display": {
           "state": "unknown",
-          "note": "No admitted final 1.6 image result."
+          "note": "Older engineering USB image manually displays the normal live setup dialog using efifb_drm and llvmpipe; no hardware 3D acceleration or final 1.6 image result is admitted."
         },
         "input": {
           "state": "unknown",
@@ -1285,7 +1286,7 @@
         },
         "installer": {
           "state": "unknown",
-          "note": "No admitted final 1.6 image result."
+          "note": "Operator navigated the setup dialog on the older engineering USB image; completed installation, desktop applications and final 1.6 acceptance remain unproven."
         },
         "installed_boot": {
           "state": "unknown",
