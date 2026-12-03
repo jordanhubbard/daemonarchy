@@ -1,0 +1,104 @@
+{
+  "schema": "daemonarchy/release-capacity-cliamp-development@1",
+  "observed_UTC": "2026-12-03T16:11:00.360317+00:00",
+  "work_items": [
+    "PERF-001",
+    "PERF-002",
+    "RELEASE-FLOW-002"
+  ],
+  "scope": "Development observations and retained native fetch/checksum result; not native port compilation, Component admission, final media, physical acceptance or canonical release receipt.",
+  "release_qualified": false,
+  "source": {
+    "src_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+    "roots": 39,
+    "roots_SHA256": "c296c0c343b34af4d3dafae252610fd6fa5180b6e9d30f124a95f80000af8200"
+  },
+  "closed_constructor": {
+    "status": "interrupted-by-host-memory-floor",
+    "observed_guard_UTC": "2026-12-03T15:42:05+00:00",
+    "host_available_bytes": 19830796288,
+    "host_total_bytes": 130660777984,
+    "reserve_floor_fraction": 0.2,
+    "durable_package_counts": {
+      "built": 312,
+      "failed": 2,
+      "skipped": 2
+    },
+    "native_state_file_still_running": true,
+    "empty_final_stats_files": true,
+    "aggregate_success": false,
+    "qemu_exit": 0,
+    "guest_clean_filesystem_shutdown": "not established",
+    "original_native_deadline_UTC": "2026-12-04T08:45:37.604878+00:00",
+    "original_VM_deadline_UTC": "2026-12-04T08:55:37.604878+00:00",
+    "failed": [
+      "mono-addins-1.3_5: compiler139",
+      "cliamp-2.3.0_1: fetch404/size mismatch"
+    ],
+    "skipped": [
+      "pinta-1.7.1_4",
+      "daemonarchy-1.6.0,1"
+    ]
+  },
+  "service_recovery": {
+    "inference_server_cron_respawn_observed": true,
+    "operator_authorized_permanent_stop": true,
+    "entrypoint_and_watchdog_disabled_by_flag": true,
+    "training_preserved": true,
+    "checkpoint_retention_suffix_unchanged": true,
+    "prior_stop_was_not_persistent": true,
+    "all_delay_attributed_to_respawn": false
+  },
+  "cliamp": {
+    "original_distinfo_unchanged": true,
+    "archive_SHA256": "51828895ddb5b236fa0a119c1f06102c127065bf44911849c910fe798362fec5",
+    "go_mod_SHA256": "4c6f901d8ae1d1479652e4eac42406244a49a229d11aac6f500c060aa7fe085d",
+    "module_cache_count": 166,
+    "independent_module_h1_checks": 332,
+    "independent_upstream_go_sum_entries": 175,
+    "native_OS_arch": "FreeBSD arm64",
+    "native_UID": 65534,
+    "native_fetch_checksum_exit": 0,
+    "native_fetch_checksum_elapsed_seconds": 80.214,
+    "checksum_database": "original signed sum.golang.org service",
+    "module_proxy": "private file source cache",
+    "checksum_stdout_SHA256": "63808d2f38b4e84eb2c85072eda1d0cdb04ae29afac257f001fca8bd5b7f5e28",
+    "checksum_stderr_SHA256": "ad5a87b4635fbe296cc716524d000d2ec6ebda3aa5ee3c5c6ccd90367173e106",
+    "Go_package_SHA256": "a71af86ca8501ce77bd15c3061d71ddb4946eda4142fd31a6d5d2cd5d9e21c23",
+    "Go_source_build_provenance": "unknown",
+    "native_compile_run": false,
+    "original_failures_preserved": [
+      "r1 private package permission prevented tool extraction; checksum unrun",
+      "r2 extra offline SumDB mirror lacked required tiles; checksum failed",
+      "initial independent Git lookup timed out300s after implicit partial-clone lazy fetch"
+    ]
+  },
+  "read_only_recovery": {
+    "kernel_block_readonly": true,
+    "filesystem_mounted": false,
+    "filesystem_repaired": false,
+    "disconnected": true,
+    "stopped_image_size_and_mtime_unchanged": true,
+    "independent_reader": {
+      "status": "passed-independent-closed-disk-custody",
+      "UTC": "2026-12-03T16:10:27.560247+00:00",
+      "packet_members": 33,
+      "manifest_SHA256": "bafd3dc9327c2c3990a42e1a2ad85da5690e20f3d4d49b0b025046b4ceff8b18",
+      "durable_package_counts": {
+        "built": 312,
+        "failed": 2,
+        "skipped": 2
+      },
+      "cliamp_native_checksum_logs_verified": true,
+      "original_failed_and_unrun_cases_retained": true,
+      "native_compile_or_release_qualified": false
+    }
+  },
+  "next_steps": [
+    "Use bounded smaller recovery profile with new disk overlays and original deadlines.",
+    "Verify effective Poudriere make configuration before any new aggregate build.",
+    "Diagnose Mono with a changed input or configuration; preserve original compiler failure and full roots.",
+    "Complete full native compilation, feeds, unsigned media and exact hardware acceptance before signing."
+  ]
+}
