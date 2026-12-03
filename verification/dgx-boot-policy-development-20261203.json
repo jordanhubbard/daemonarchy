@@ -1,0 +1,128 @@
+{
+  "schema": "daemonarchy/dgx-boot-policy-development@1",
+  "observed_UTC": "2026-12-03T12:22:58.172263+00:00",
+  "work_item": "SPARK-002",
+  "profile": "dgx-spark-fe",
+  "source_reference": "verification/dgx-linux-source-1025-development-20261203.json",
+  "scope": "Read-only source/working-reference comparison; not physical FreeBSD or binary rebuild acceptance",
+  "source_bindings": [
+    {
+      "source": "authenticated Ubuntu source package",
+      "path": "init/main.c",
+      "SHA256": "b639ffa0ec58bc4db0900d8603a6290adf3dd480a440744c301abb26595cd268"
+    },
+    {
+      "source": "authenticated Ubuntu source package",
+      "path": "drivers/iommu/iommu.c",
+      "SHA256": "328b056c3dd428613711284fad5520db27d4bec30aeb94aa0be207ea2bfbea9b"
+    },
+    {
+      "source": "authenticated Ubuntu source package",
+      "path": "drivers/pci/probe.c",
+      "SHA256": "448d3a025c491d5a50746906caf3e949f2272aaa9fff3f6fa27e6e37e32e3cf3"
+    },
+    {
+      "source": "authenticated Ubuntu source package",
+      "path": "drivers/pci/pci.c",
+      "SHA256": "2b1589aa54078850712fc8e19cfd194fbc1c56dac42658ce7c7a9c6e4122b65c"
+    },
+    {
+      "source": "authenticated Ubuntu source package",
+      "path": "drivers/soc/tegra/cbb/tegra234-cbb.c",
+      "SHA256": "e70f06de63a3b9e5b47faac8277da61a7164566d3099cf93f3c6d2854414e02a"
+    },
+    {
+      "source": "authenticated Ubuntu source package",
+      "path": "drivers/soc/tegra/cbb/Makefile",
+      "SHA256": "ccf75371053452087015ef775e9e46c1d8ea6406b55399cb7b3b622e02a6da32"
+    },
+    {
+      "source": "authenticated Ubuntu source package",
+      "path": "drivers/soc/mediatek/power_wrap/power_wrap.c",
+      "SHA256": "65323e565355ddc93c737fdc33582f1f7251eb115b857e81b0f2917d94cc22c2"
+    },
+    {
+      "source": "authenticated Ubuntu source package",
+      "path": "kernel/liveupdate/kexec_handover.c",
+      "SHA256": "0d0e1fe9611bbfef8ded93f55fbaba203ca23d76e1f45647477e06e69aca75a5"
+    },
+    {
+      "source": "authenticated Ubuntu source package",
+      "path": "include/acpi/actbl2.h",
+      "SHA256": "6cead86f42a27224de0fa2e92d5484e59a1b6d1c44615756de68d6ebb8bd5bcb"
+    },
+    {
+      "source": "FreeBSD selected6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+      "path": "sys/arm64/iommu/smmu_acpi.c",
+      "SHA256": "bfc4c9caf2f9b72d2bf8f20196cd3b11ce46dd7608acaafbe70d933d5fea5e2a"
+    },
+    {
+      "source": "FreeBSD selected6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+      "path": "sys/arm64/iommu/smmu.c",
+      "SHA256": "be7f0418d692f0e0ca1f3c545c6c462db7b5bb4a6f3e4b9f19dfc9e0835067f4"
+    },
+    {
+      "source": "FreeBSD selected6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+      "path": "sys/arm64/iommu/smmu_quirks.c",
+      "SHA256": "271d871a36d0e795b0f815d029a80ab8164b20bef46bd2f25c9e3446dd1abb43"
+    }
+  ],
+  "live_configuration_SHA256": "948849be0d0f7a1aeb1cb5528616c9cfcf679bee5d99c102bbd0726bf6b502b9",
+  "findings": [
+    {
+      "id": "iommu",
+      "source": "drivers/iommu/iommu.c:791-807,228-250,3033-3044",
+      "result": "iommu.passthrough=0 requests translated DMA, overriding CONFIG_IOMMU_DEFAULT_PASSTHROUGH=y; lazy translation may select DMA_FQ. Live group domain types corroborate translated operation.",
+      "live_group_type_counts": {
+        "DMA-FQ": 20,
+        "DMA": 1
+      },
+      "limit": "Does not prove every transaction is translated or FreeBSD SMMU/DMA behavior."
+    },
+    {
+      "id": "power-wrap",
+      "source": "drivers/soc/mediatek/power_wrap/power_wrap.c:862-986; init/main.c:1230-1255,1334-1344",
+      "result": "Blacklisted built-in power_wrap_init registers mtk_pwrap for ACPI NVDA6210. Probe includes firmware configuration/SCMI, MT8901-gated power/performance writes and USB4 release hooks. Live NVDA6210:00 exists, but mtk_pwrap driver is absent.",
+      "limit": "Why the blacklist was selected is not established; no re-enable or FreeBSD power-policy change justified."
+    },
+    {
+      "id": "cbb",
+      "source": "drivers/soc/tegra/cbb/tegra234-cbb.c:1516-1648; Makefile",
+      "result": "tegra234_cbb_init registers a CBB error-handling platform driver whose ACPI match is NVDA1070; probe maps fabric resources, enables reporting and may mask SError in favor of an interrupt. CONFIG_SOC_TEGRA_CBB=m; no loaded CBB module, registered tegra234-cbb driver or matching ACPI device observed.",
+      "limit": "Blacklist alone does not prove a CBB fault or absence of underlying fabric; module loading and hardware state are separate."
+    },
+    {
+      "id": "pcie-safe",
+      "source": "drivers/pci/pci.c:6739-6740; drivers/pci/probe.c:2901-3057",
+      "result": "pcie_bus_safe chooses the minimum supported payload across the hierarchy (128-byte limit for relevant hotplug bridges), writes MPS and leaves MRRS unchanged. Source explicitly assumes no peer-to-peer DMA.",
+      "limit": "This does not disable PCIe or DMA, establish an equivalent FreeBSD knob, or qualify peer DMA/hotplug."
+    },
+    {
+      "id": "kho",
+      "source": "kernel/liveupdate/kexec_handover.c:53-65",
+      "result": "kho=off disables kexec memory-state handover. CONFIG_KEXEC_HANDOVER=y with default-enable unset; it is not a PSCI secondary-CPU startup parameter.",
+      "limit": "No kexec or state-handover experiment performed."
+    },
+    {
+      "id": "freebsd-iort-admission",
+      "source": "sys/arm64/iommu/smmu_acpi.c:169-243",
+      "result": "All three checksum-valid matching IORT SMMUv3 nodes declare generic model0 and coherence override flag1; each has nonzero event/sync/gerror GSIVs. These metadata satisfy the selected FreeBSD generic-model probe condition and coherence selection; no model-number workaround is indicated by these fields.",
+      "node_count": 3,
+      "same_IORT_SHA256_as_Nov28": true,
+      "limit": "No claim of actual resource allocation, SMMU attach, stream mapping, interrupt delivery or DMA on FreeBSD."
+    }
+  ],
+  "independent_custody": {
+    "status": "passed-independent-custody-and-bounded-analysis",
+    "physical_reader_hosts": 2,
+    "packet_regular_members": 8,
+    "packet_manifest_SHA256": "04ead00059722a508e2ac58a827ff91b3edabf1e3636fd173aa6e201e2a0174d",
+    "source_files_bound": 12,
+    "Linux_file_digests_match_previously_verified_complete_source_manifest": true,
+    "selected_FreeBSD_blobs_reopened_from_retained_exact_Git_inputs": true,
+    "IORT_model_flags_and_required_interrupt_presence_recomputed": true,
+    "live_IOMMU_group_type_counts_recomputed": true
+  },
+  "remaining": "Original firmware provenance, DMA/device/boot-policy analysis and physical FreeBSD acceptance remain open. These Linux observations neither identify a FreeBSD fault nor authorize a speculative workaround.",
+  "release_qualified": false
+}

@@ -369,3 +369,47 @@ The initial snapshot reproduces its published counts and its review links
 resolve. Full project validation still reports
 `project.documentation_authority_review_stale`; no authority-review attestation
 or release pass is asserted by this audit.
+
+## December 3 follow-up: current construction and source-policy checks
+
+The [interim full-root timing record](../../verification/full39-interim-timing-development-20261203.json)
+adds four native builder journals to the review. At its fixed observation,
+Poudriere reports 206 of 470 queued jobs built, 264 remaining and zero failures,
+ignored packages or skips. The journals contain 206 completed-port events; the
+longest include .NET at 9,316 seconds, LLVM21 at 7,237, Node24 at 3,559 and Zig016
+at 1,859. These compiler jobs are complete for this case. Their durations and
+the current queue are observations, not a full-feed result or completion-time
+forecast. Phase intervals overlap across builders and are not CPU time or an
+exclusive attribution to storage. A second physical reader recomputes every
+closed interval and completed-port event. The original inputs, configuration,
+failed predecessor and absolute deadlines stay unchanged.
+
+Two source investigations narrow further work without changing that build:
+
+- The [DGX policy comparison](../../verification/dgx-boot-policy-development-20261203.json)
+  binds nine authenticated Linux source files and three selected FreeBSD blobs.
+  The live Linux command line overrides its configured passthrough default;
+  20 IOMMU groups report DMA-FQ and one reports DMA. Blacklisted power/CBB
+  registration and the PCIe payload policy are separate mechanisms. All three
+  matching IORT SMMU nodes declare the generic model accepted by the selected
+  FreeBSD probe and coherent table access. Those metadata do not prove native
+  attach, interrupt delivery or DMA. No FreeBSD workaround follows solely from
+  the Linux command line. Firmware provenance and original physical acceptance
+  requirements remain open.
+- The [atomic-load capability check](../../verification/llvm19-ro128-capability-development-20261203.json)
+  confirms HWCAP_USCAT/LSE2 on the current FreeBSD worker as UID 65534. Its first
+  su/PAM wrapper times out before any probe compilation; direct UID/GID process
+  selection then completes the unchanged probe under the same command bounds.
+  A separate Clang23 host compile-only example distinguishes the exclusive
+  load/store baseline from an Armv8.4 LDP/barrier implementation. This is not
+  native LLVM19 code-generation acceptance or a repaired package. A newer-CPU
+  path alone leaves pre-LSE2/Pi4 correctness unresolved, and a load-only mutex
+  fallback does not establish interoperability with already compiled lock-free
+  writers. The original atomic failure and assertions remain unchanged.
+
+The source bindings, raw captures and bounded recomputations independently reopen
+on a second physical host. No original failed suite was retried, no speculative
+port or boot-policy patch was landed, and none of the eighteen release goals or
+49 platform feature states changes. Finish the active normal construction and
+qualify its actual feed and media before treating any of these prerequisites as
+release acceptance.
