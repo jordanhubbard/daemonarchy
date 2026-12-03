@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -47,7 +48,7 @@ class MasterState(unittest.TestCase):
                         REQUIRE_PACKAGE_MIRROR='yes', FEED_OUT=str(self.root / 'feed'))
 
     def call(self, operation, env=None):
-        return subprocess.run(['python3', str(ROOT / 'scripts/master-state.py'), operation,
+        return subprocess.run([sys.executable, str(ROOT / 'scripts/master-state.py'), operation,
                                'packages', str(self.state)], env=env or self.env,
                               capture_output=True, text=True)
 
@@ -125,7 +126,7 @@ class MasterState(unittest.TestCase):
         for name in ['fixture.iso', 'fixture.iso.sha256', 'fixture.iso.xz', 'fixture.iso.xz.sha256']:
             (out / name).write_bytes(b'fixture image bytes')
         def call(operation):
-            return subprocess.run(['python3', str(ROOT / 'scripts/master-state.py'), operation,
+            return subprocess.run([sys.executable, str(ROOT / 'scripts/master-state.py'), operation,
                                    'iso', str(self.state)], env=env, capture_output=True, text=True)
         r = call('record')
         self.assertEqual(r.returncode, 0, r.stderr)
