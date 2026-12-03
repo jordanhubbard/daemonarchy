@@ -63,6 +63,15 @@ work item. The [active queue](active-work.md) and
 [release goals](release-goals.json) register all fifteen ARM work IDs and the
 additional upstream synchronization goal.
 
+The December 2 release-skill reconciliation also registers TRACE-001's exact
+1.6.0 target and includes RECOVERY-001, whose queue entry already targeted
+1.6.0 but was missing from the release-goal manifest. The manifest therefore
+contains eighteen open items: the original seventeen plus the previously
+omitted rescue-console item. This corrects accounting without completing,
+deferring or dropping a requirement. The standard contribution sweep reports
+no roadmap/manifest mismatches; open acceptance and contribution dispositions
+still block release readiness.
+
 A family name, successful kernel build or another OS's support table does not
 qualify a board. Every concrete model/revision/mode needs its own ledger row.
 No blocked family, missing worker or unimplemented driver can disappear from
@@ -89,6 +98,11 @@ changed native dependency closures, matched world/kernel, desktop and hardware
 acceptance remain separate work. Existing native results
 retain their original source and world identities. This selection does not
 close SYNC-001 or the 1.6 release.
+
+The [November 25 release recovery checkpoint](../testing-release-recovery-20261125.md)
+records recovered native source and package work, storage placement and the
+restored Intel MacBook tester. Full matched builds and release acceptance remain
+open.
 
 **Operator direction, 2026-11-23:** synchronize owned main branches with current
 upstream first, then synchronize the 1.6 release branches and active review work.

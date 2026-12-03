@@ -15,8 +15,11 @@ net/tigervnc-viewer x11-toolkits/fltk
 
 # The ISO also carries kernel modules built for its own kernel. They stay off
 # the online repository, which installed systems on older kernels also use.
+# The installer explicitly selects this image's matched desktop pair before
+# writing a disk; transitive build dependencies alone are not copied to the ISO.
 ISO_ORIGINS="$OMARCHY_ORIGINS
 archivers/7-zip
+x11-wm/hyprland x11-toolkits/aquamarine
 graphics/drm-612-kmod graphics/gpu-firmware-kmod net/wifi-firmware-kmod
 net/if_brcmfmac-kmod
 x11/nvidia-driver x11/nvidia-kmod graphics/nvidia-drm-612-kmod x11/linux-nvidia-libs

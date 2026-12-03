@@ -211,6 +211,11 @@
           "current_framework_receipt": false
         },
         {
+          "path": "tests/image-package-inputs.py",
+          "execution": "portable-controller-fixtures-only",
+          "current_framework_receipt": false
+        },
+        {
           "path": "tests/live-image-budget.sh",
           "execution": "native-freebsd-or-explicit-harness",
           "current_framework_receipt": false
@@ -238,6 +243,11 @@
         {
           "path": "tests/native-dirdeps.py",
           "execution": "portable-controller-discovery-only",
+          "current_framework_receipt": false
+        },
+        {
+          "path": "tests/master-state.py",
+          "execution": "portable-controller-fixtures-only",
           "current_framework_receipt": false
         }
       ]

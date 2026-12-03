@@ -1,0 +1,310 @@
+{
+  "schema": "daemonarchy/native-release-recovery@1",
+  "observed_UTC": "2026-12-02T20:44:43.618695+00:00",
+  "release": "1.6.0",
+  "scope": "Recover interrupted native construction and independently retain completed package outputs. No original full-suite restart, final feed, media, physical or release acceptance.",
+  "predecessor": "verification/native-release-construction-followup-20261202.json",
+  "ARM": {
+    "interruption": "Controller host rebooted at 2026-12-02T11:00 UTC. Prior worker record has no terminal result. Guest result still marked buildworld running with zero completed phases; native exit is unknown.",
+    "recovery": "Both interrupted QCOW2 images pass qemu-img check with zero errors. New root/work COW children preserve those parents; native FreeBSD aarch64 guest boots and mounts the existing work filesystem.",
+    "interrupted_parent_SHA256": {
+      "root": "76c8b57d973aa15ca04fcf9b80c161e14886dbd143b5520186ec2bdac64ed41a",
+      "work": "900ed3d1e0a46bf8e9acce09c989bcac70ef7eeff1d8512d4bf07b64699fcfee"
+    },
+    "booted_kernel_source": "e63a89ed5d7a6e39eb6e085621ee19f6d9a56de3",
+    "booted_kernel_SHA256": "9335b80920648cc1a137094cd48f00912ac6e71caaf903c6d2942226fc8301fe",
+    "completed_native_package_builds": 156,
+    "completed_package_bytes": 97708359,
+    "custody": {
+      "files": 326,
+      "archive_bytes": 176230400,
+      "archive_SHA256": "dbe1d641313284cc7d2ba08d9004d311ab82adfa19b5e91625aec40a93ef2987",
+      "all_bodies_sizes_modes_independently_verified_on_two_physical_hosts": true,
+      "producer_manifests_match_logged_name_origin_and_target_or_NOARCH_ABI": true,
+      "full_original_successful_port_logs_retained": true,
+      "archive_contains_original_interrupted_source_log_and_state": true
+    },
+    "combined_retained_package_inventory": {
+      "previous_packages": 150,
+      "recovered_packages": 156,
+      "duplicate_names": 1,
+      "duplicate_name_bodies_identical": false,
+      "new_distinct_packages": 155,
+      "combined_distinct_packages": 305,
+      "same_name_differing_bodies": [
+        "cmake-core-3.31.12_4.pkg"
+      ],
+      "complete_image_closure": false
+    },
+    "full_31_root_bulk": "Normal source/options/dependency plan passes761 queued. Controlled handoff stops incomplete predecessor-world construction after90 successful package completions. Original owner exits after bounded cleanup; jails are empty. Every completed package/log and full closed bulk/stop metadata independently verify on two physical hosts. Current-source fresh KVM QA handoff pending producer clean shutdown/parent guards; full feed and matched-current-world closure remain unqualified.",
+    "current_source_continuation": {
+      "source_revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+      "plan_identity": "85bc15f313097e40e42de141bf2a43199892a2e70600d1611c08d2c92b610139",
+      "all_frozen_plan_fields_exactly_match": true,
+      "actual_UID": 65534,
+      "jobs": 4,
+      "phase_timeout_seconds": 21600,
+      "minimum_free_GiB": 200,
+      "original_construction_stop_by_UTC": "2026-12-03T08:21:40.957405+00:00",
+      "original_VM_deadline_UTC": "2026-12-03T08:26:40.957405+00:00",
+      "original_VM_deadline_unchanged": true,
+      "status": "Allfive original source phases and actual original native byte verifier pass. Every one of531 products and all554 custody files independently verify on two physical hosts. Current-source runtime acceptance remains pending.",
+      "original_interrupted_log": {
+        "bytes": 56824138,
+        "SHA256": "fde1b75fcc1efda97c39d8cee92d5fb7d158eff76384a406a61c765526b81a5c",
+        "native_exit": null,
+        "original_phase_deadline_elapsed": true
+      },
+      "resume_metadata": "Original result and log independently retained. Interrupted phase appended with exit null, preserving its log hash and forcing a fresh attempt filename; no observed native exit or success invented. Frozen source and original assertions unchanged.",
+      "canonical_admitted": false,
+      "first_incremental_attempt": {
+        "make_buildworld_exit": 2,
+        "native_controller_exit": 1,
+        "outcome": "Native linker rejects retained API/SBValue.pico: section-name table SHT_NULL instead of SHT_STRTAB. Original failed result and log retained.",
+        "LLDB_relocatable_objects_structurally_checked": 756,
+        "structurally_invalid_objects": 1,
+        "bad_object_bytes": 638800,
+        "bad_object_SHA256": "06931f32291fb9346a1af72fd1f56946de575613828d8aa58fb172a5346655e1",
+        "failure_archive": {
+          "files": 766,
+          "bytes": 6727680,
+          "SHA256": "928c1096955cf7e5dbaa870a66bb8f2440c5452bd9c45fffd90f39a2cccca12c",
+          "all_bodies_sizes_modes_verified_on_two_physical_hosts": true
+        },
+        "first_diagnostic_scope_error": "Initial scanner also treated text .depend files as objects. That diagnostic is retained; corrected inventory explicitly excludes dependency metadata and checks all756 actual relocatable outputs. No object or source changed during either scan."
+      },
+      "object_reconstruction": {
+        "one_malformed_output_quarantined_without_deleting_it": true,
+        "all_other_755_liblldb_relocatable_structural_checks_pass": true,
+        "frozen_source_options_jobs_and_assertions_unchanged": true,
+        "normal_native_make_rebuilt_object_SHA256": "7afc744c2197bf2190bf179faaa2f37e5a0723712aa399f8dc1468de3764bdf0",
+        "native_readelf_exit": 0,
+        "native_readelf_stderr_empty": true,
+        "normal_LLDB_shared_library_link_and_install_passed": true,
+        "shared_library_bytes": 65480824,
+        "shared_library_link_UTC": "2026-12-02T18:45:25.260010+00:00",
+        "same_object_length": true,
+        "different_bytes": 80756,
+        "all_differing_old_bytes_are_zero": true,
+        "physical_corruption_cause": "Not established. Structural recovery and normal linking do not prove clean-build reproducibility or the contents of every reused object."
+      },
+      "normal_construction_not_clean_rebuild": true,
+      "completed_buildworld_phase": {
+        "elapsed_seconds": 2383.268,
+        "exit": 0,
+        "log": "logs/buildworld-3.log",
+        "log_sha256": "4bc6f8dcd1c0b50a3d4207597df7db82fc0d2c7f8f47de4c2f5fee81a67a5492",
+        "name": "buildworld",
+        "native_make_world_seconds": 2373,
+        "full_source_guard_after_phase_passed": true,
+        "independent_full_product_and_closed_log_custody": "Pending full construction completion; do not substitute controller observation for independent artifact verification."
+      },
+      "completed_phases": [
+        {
+          "elapsed_seconds": 2383.268,
+          "exit": 0,
+          "log": "logs/buildworld-3.log",
+          "log_sha256": "4bc6f8dcd1c0b50a3d4207597df7db82fc0d2c7f8f47de4c2f5fee81a67a5492",
+          "name": "buildworld"
+        },
+        {
+          "elapsed_seconds": 850.302,
+          "exit": 0,
+          "log": "logs/buildkernel-1.log",
+          "log_sha256": "edd0263224369012fcb83165e7a519776e6680612b62a3711b9544260bfcd341",
+          "name": "buildkernel"
+        },
+        {
+          "elapsed_seconds": 799.193,
+          "exit": 0,
+          "log": "logs/packages-1.log",
+          "log_sha256": "02d6ed89d408792796ecd887429883bd898b8c063fa4482956eeb50b21be13fe",
+          "name": "packages"
+        },
+        {
+          "elapsed_seconds": 9.236,
+          "exit": 0,
+          "log": "logs/release-obj-1.log",
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "name": "release-obj"
+        },
+        {
+          "elapsed_seconds": 1593.158,
+          "exit": 0,
+          "log": "logs/sets-1.log",
+          "log_sha256": "a90b1e3139ba7a219b1ce9984256275e50e0c9aebfa6d50bb45179a20472bae6",
+          "name": "sets"
+        }
+      ],
+      "private_current_source_QA": "Fresh isolated KVM guest boots exact current source, compiles/runs C and passes81 unchanged original UFS cases. Actual cleanup QEMU exit0 and all immutable-input posthashes pass. Original host observer QMP shutdown race and failed strict-wrapper state remain retained; no native suite retry or full wrapper acceptance. See current-source native runtime observation.",
+      "completed_product_record": "verification/current-source-6cbe-arm64-native-products-20261202.json"
+    },
+    "continued_full_31_root_plan": {
+      "queued": 761,
+      "inspected": 0,
+      "ignored": 0,
+      "built": 0,
+      "failed": 0,
+      "skipped": 0,
+      "fetched": 0,
+      "remaining": 761,
+      "normal_dry_run_exit": 0,
+      "root_origins": 31,
+      "source_options_and_dependency_checks_pass": true,
+      "construction_builders": 2,
+      "make_jobs_each": 4
+    },
+    "continued_closed_package_custody": {
+      "observed_UTC": "2026-12-02T19:18:10.753632+00:00",
+      "native_completed_packages": 68,
+      "files": 136,
+      "all_file_bodies_sizes_modes_and_log_snapshot_verified": true,
+      "package_bytes": 27558809,
+      "archive_bytes": 32296960,
+      "archive_SHA256": "f568968811482bd1215dae99176591c8df5141cf76386baa73cf5d1e4744c901",
+      "complete_feed": false,
+      "release_qualified": false,
+      "all_bodies_sizes_modes_and_log_snapshot_verified_on_two_physical_hosts": true
+    },
+    "combined_retained_package_inventory_after_continuation": {
+      "observed_UTC": "2026-12-02T19:19:11.131469+00:00",
+      "distinct_package_names": 372,
+      "distinct_name_and_body_identities": 374,
+      "same_name_differing_body_variants": {
+        "cmake-core-3.31.12_4.pkg": [
+          "0928b903f4a4c78cfd593cb514b47b9cd13ecf5947d355f5beffc35e848fcc7f",
+          "3e1e413796ff1f0545ce4de087f4e4c66ee2ae43fa89ac6f8992b9bf40ba8bb1",
+          "eac1c8e641ff0e8ea901f995d267ab8219bd861db0e7d8f05d3e500eec2f0ee6"
+        ]
+      },
+      "all_variants_retained_separately": true,
+      "complete_feed": false
+    },
+    "continued_closed_package_custody_latest_snapshot": {
+      "observed_UTC": "2026-12-02T20:12:39.979539+00:00",
+      "native_completed_packages": 87,
+      "files": 174,
+      "all_file_bodies_sizes_modes_and_log_snapshot_verified": true,
+      "package_bytes": 146496555,
+      "archive_bytes": 179374080,
+      "archive_SHA256": "8df0ee458057cfa01ce4b7cefff60775b1c7102c6d18318e036e8d36eb7cd332",
+      "complete_feed": false,
+      "release_qualified": false,
+      "all_bodies_sizes_modes_and_log_snapshot_verified_on_two_physical_hosts": true
+    },
+    "combined_retained_package_inventory_after_latest_snapshot": {
+      "observed_UTC": "2026-12-02T20:13:56.575892+00:00",
+      "distinct_package_names": 391,
+      "distinct_name_and_body_identities": 393,
+      "same_name_differing_body_variants": {
+        "cmake-core-3.31.12_4.pkg": [
+          "0928b903f4a4c78cfd593cb514b47b9cd13ecf5947d355f5beffc35e848fcc7f",
+          "3e1e413796ff1f0545ce4de087f4e4c66ee2ae43fa89ac6f8992b9bf40ba8bb1",
+          "eac1c8e641ff0e8ea901f995d267ab8219bd861db0e7d8f05d3e500eec2f0ee6"
+        ]
+      },
+      "all_variants_retained_separately": true,
+      "complete_feed": false
+    },
+    "continued_closed_package_custody_final_snapshot": {
+      "observed_UTC": "2026-12-02T20:27:29.147972+00:00",
+      "native_completed_packages": 90,
+      "files": 191,
+      "all_file_bodies_sizes_modes_and_log_snapshot_verified": true,
+      "package_bytes": 205656220,
+      "archive_bytes": 238909440,
+      "archive_SHA256": "b1a9a05af954607f8eafd3bf3a25aeefa82b8b3fe8b2a8a13b9dbc83892dce5e",
+      "complete_feed": false,
+      "release_qualified": false,
+      "all_bodies_sizes_modes_and_log_snapshot_verified_on_two_physical_hosts": true
+    },
+    "combined_retained_package_inventory_after_final_snapshot": {
+      "observed_UTC": "2026-12-02T20:29:01.632647+00:00",
+      "distinct_package_names": 394,
+      "distinct_name_and_body_identities": 396,
+      "same_name_differing_body_variants": {
+        "cmake-core-3.31.12_4.pkg": [
+          "0928b903f4a4c78cfd593cb514b47b9cd13ecf5947d355f5beffc35e848fcc7f",
+          "3e1e413796ff1f0545ce4de087f4e4c66ee2ae43fa89ac6f8992b9bf40ba8bb1",
+          "eac1c8e641ff0e8ea901f995d267ab8219bd861db0e7d8f05d3e500eec2f0ee6"
+        ]
+      },
+      "all_variants_retained_separately": true,
+      "complete_feed": false
+    },
+    "controlled_bulk_handoff": {
+      "reason": "Transition from completed current-source construction to separate exact-current-source native QA consumer. No producer source/ports disks attached to consumer.",
+      "stop_request_UTC": "2026-12-02T20:25:50.795335+00:00",
+      "bulk_owner_finished_UTC": "2026-12-02T20:26:06.002724+00:00",
+      "successful_packages_before_stop": 89,
+      "successful_packages_in_closed_snapshot": 90,
+      "last_completion_during_cleanup": "textproc/fzf",
+      "owner_gone_and_jails_empty": true,
+      "native_full_bulk_exit": "Not recorded by interrupted owner; no successful full-bulk exit inferred.",
+      "complete_feed": false
+    },
+    "clean_producer_close": {
+      "actual_QEMU_exit": 0,
+      "original_parent_bytes_unchanged": true,
+      "all_buffers_synced": true,
+      "finished_UTC": "2026-12-02T20:32:39.701514+00:00"
+    },
+    "current_source_native_guest_record": "verification/current-source-6cbe-arm64-native-runtime-20261202.json"
+  },
+  "AMD64": {
+    "status": "Previous replacement allocation stopped by its existing host memory guard; not restarted by this recovery.",
+    "finished_UTC": "2026-12-02T13:41:05.353510+00:00",
+    "guard": {
+      "MemAvailable_bytes": 29203021824,
+      "MemTotal_bytes": 197811331072,
+      "required_available_fraction": 0.15
+    },
+    "QEMU_final_exit": 0,
+    "normal_guest_buffer_sync_observed": true,
+    "sealed_predecessor_unchanged": true,
+    "console_bytes": 15435,
+    "console_SHA256": "8bafe58006a852aab01d12560d22b3228f0e15e0f57b9f05d3ca5a6f9d25e09a",
+    "source_CEF_driver_stage_completion": "No terminal native construction results recovered from the closed guest; completion remains unverified. Existing root/work disks and logs retained.",
+    "restart_capacity": "Current host capacity does not meet the prior 64 GiB allocation plus its original memory reserve; no reserve lowered.",
+    "fresh_readonly_capacity_recheck": {
+      "observed_UTC": "2026-12-02T20:07:04.168383+00:00",
+      "MemTotal_bytes": 197811331072,
+      "MemAvailable_bytes": 57188745216,
+      "worker_disk_free_bytes": 198870351872,
+      "MAC_service": "active",
+      "WebMux_service": "active",
+      "prior_allocation_and_start_guards_met": false
+    }
+  },
+  "retained_diagnostic_failures": [
+    "First SSH inspection refused the newly allocated loopback port because its host-key mapping still named the old port. A new local known_hosts entry reuses the exact already-pinned public key; strict verification stays enabled.",
+    "First export verifier refused a normal architecture-independent FreeBSD:16:* package. Failed export retained; corrected check records actual ABI and requires the target ABI or explicit NOARCH ABI. No package or test rerun.",
+    "The first source-product custody waiter stopped on an SSH banner timeout before construction completed; no source or test was restarted. Console and QMP remained responsive, resource guards passed, and subsequent authenticated inspection succeeded. Its failed record remains; a separate custody observer uses a15-second banner bound, preserving every native phase/test/VM deadline."
+  ],
+  "validation": {
+    "JSON_and_diff_check": "pass",
+    "litai_project_validate": "Existing human documentation authority review remains stale; no attestation changed.",
+    "litai_verify": {
+      "authority": "fail",
+      "receipt": "fail",
+      "committed_locks": 8,
+      "locks": "pass"
+    }
+  },
+  "remaining": "Complete coherent native source/kernel/package construction and final feeds/media; resolve ARM LLVM atomic SIGSEGV and remaining original-suite gaps; qualify required physical profiles, installation, desktop, Ethernet/native SD, update/recovery; finish human authority/receipt gates, signing and publication. All 17 goals and 47 ARM scope anchors remain.",
+  "canonical_admitted": false,
+  "release_qualified": false,
+  "physical_approved_endpoints_readonly_probe": {
+    "observed_UTC": "2026-12-02T18:32:01.971182+00:00",
+    "Pi4": "Approved debug TCP endpoint remains unreachable: [Errno 111] Connection refused",
+    "Intel_Mac": "Existing target endpoint remains unreachable: [Errno 113] No route to host",
+    "media_writes_started": false,
+    "fresh_RC_installations_verified": 0
+  },
+  "physical_approved_endpoints_readonly_recheck": {
+    "observed_UTC": "2026-12-02T20:43:45.812908+00:00",
+    "Pi4": "Approved debug endpoint still refuses TCP connection; no alternate channel.",
+    "Intel_Mac": "Authorized SSH endpoint still has no route.",
+    "media_write_started": false
+  }
+}

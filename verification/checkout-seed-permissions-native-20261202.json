@@ -1,0 +1,95 @@
+{
+  "schema": "daemonarchy.checkout-seed-permissions-development/v1",
+  "observed_UTC": "2026-12-02T04:56:01.848784+00:00",
+  "scope": "Native source-seed permission regression and complete original pkg/checkout round trip on both architectures. No new production source seed, signed feed, final image or physical acceptance.",
+  "cause": "Archive packaging preserved a private worker umask as0600 source files and0700 directories. The root-only Git controls passed, but the actual Poudriere nobody builder could not enter the ports tree.",
+  "fix": "Derive source file permissions from pinned Git modes, use0755 archive directories, retain read-only Git metadata files and preserve symlinks. Keep the private producer staging private.",
+  "checkout_package_revision": 1,
+  "package_revision_reason": "New payloads at unchanged upstream Git commits have distinct pkg versions; old source seed packages/catalogues remain immutable.",
+  "source_file_bodies": {
+    "scripts/build-checkout-packages.py": {
+      "bytes": 8799,
+      "SHA256": "df312a3768748b8e7c59e908a2e129c57f71981c5fa427cabb63d92820c9465a"
+    },
+    "tests/checkout-packages.sh": {
+      "bytes": 4672,
+      "SHA256": "98f9ff06dffec18029abb6713f9a06506f363d26565f31ec6e5ef71cb15f9ab7"
+    }
+  },
+  "native_results": [
+    {
+      "architecture": "aarch64",
+      "kernel_SHA256": "9335b80920648cc1a137094cd48f00912ac6e71caaf903c6d2942226fc8301fe",
+      "actual_pkg_version": "2.9.0",
+      "baseline_exit": 1,
+      "baseline_failure": "New source-root-mode assertion observes0700 after real native pkg installation and unchanged materializer.",
+      "candidate_exit": 0,
+      "candidate_scope": "Complete original checkout-package suite with added umask077, directory/regular/executable mode checks and actual unprivileged source read/Git-symlink execution.",
+      "builder_SHA256": "df312a3768748b8e7c59e908a2e129c57f71981c5fa427cabb63d92820c9465a",
+      "test_SHA256": "98f9ff06dffec18029abb6713f9a06506f363d26565f31ec6e5ef71cb15f9ab7",
+      "original_assertions_retained": true,
+      "independent_custody": {
+        "archive_bytes": 23644160,
+        "archive_SHA256": "b8436db92b0b2a33d81bcd7f2118203939f1567c7fd3f38db005c33aa63bcb36",
+        "selected_files": 35,
+        "all_file_bodies_verified": true
+      }
+    },
+    {
+      "architecture": "amd64",
+      "kernel_SHA256": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
+      "actual_pkg_version": "2.9.4",
+      "baseline_exit": 1,
+      "baseline_failure": "New source-root-mode assertion observes0700 after real native pkg installation and unchanged materializer.",
+      "candidate_exit": 0,
+      "candidate_scope": "Complete original checkout-package suite with added umask077, directory/regular/executable mode checks and actual unprivileged source read/Git-symlink execution.",
+      "builder_SHA256": "df312a3768748b8e7c59e908a2e129c57f71981c5fa427cabb63d92820c9465a",
+      "test_SHA256": "98f9ff06dffec18029abb6713f9a06506f363d26565f31ec6e5ef71cb15f9ab7",
+      "original_assertions_retained": true,
+      "independent_custody": {
+        "archive_bytes": 204800,
+        "archive_SHA256": "af3ab33fd6294f57c414491df212f6d4b9a86b275c0bb7861f74746c441c4813",
+        "selected_files": 28,
+        "all_file_bodies_verified": true
+      }
+    }
+  ],
+  "existing_ARM_construction_checkout": {
+    "original_failed_pkg_log": "check-sanity as actual nobody: chdir /usr/ports/ports-mgmt/pkg: Permission denied; no compilation occurred.",
+    "repaired_nodes": 233429,
+    "source_nodes_mapped_to_Git_and_reviewed_overlay": 184766,
+    "actual_unprivileged_UID": 65534,
+    "source_content_diff_and_namespace_preserved": true,
+    "private_Git_control_directory_retained": true,
+    "normal_complete_image_bulk_restarted_with_same_source_options_nonroot_policy_and_VM_deadline": true
+  },
+  "retained_fixture_failures": [
+    "First new native checkout fixture selected the base-system pkg shim ahead of installed pkg, which refused isolated-root bootstrap before mode checks. A separate case selects the actual installed pkg binary; test bodies and assertions are unchanged.",
+    "Original ARM full-image package attempt failed on private source permissions. It remains recorded as failed."
+  ],
+  "authority_gates": [
+    {
+      "command": [
+        "litai",
+        "project",
+        "validate"
+      ],
+      "exit": 2,
+      "output": "{\"command\":\"project.validate\",\"error\":{\"code\":\"project.documentation_authority_review_stale\",\"message\":\"documentation authority review is stale; review current authority and record exactly: <!-- literate-ai:authority-reviewed sha256:96677491590f8ca4404c71775189252d7824dc7370a18d862f120cc37c82f362 -->\"},\"ok\":false,\"schema\":\"literate-ai/cli-error@1\"}\n"
+    },
+    {
+      "command": [
+        "litai",
+        "verify"
+      ],
+      "exit": 1,
+      "output": "{\"command\":\"verify\",\"ok\":true,\"result\":{\"counts\":{\"fail\":2,\"pass\":1,\"skipped\":2},\"gates\":[{\"detail\":\"project.documentation_authority_review_stale: documentation authority review is stale; review current authority and record exactly: <!-- literate-ai:authority-reviewed sha256:96677491590f8ca4404c71775189252d7824dc7370a18d862f120cc37c82f362 -->\",\"gate\":\"authority\",\"state\":\"fail\"},{\"detail\":\"8 committed lock(s) current\",\"gate\":\"locks\",\"state\":\"pass\"},{\"detail\":\"project selects provider 'none'\",\"gate\":\"source-intelligence\",\"state\":\"skipped\"},{\"artifacts\":[],\"detail\":\"no declared HTML artifacts to verify\",\"gate\":\"html-observability\",\"state\":\"skipped\"},{\"detail\":\"project.documentation_authority_review_stale: documentation authority review is stale; review current authority and record exactly: <!-- literate-ai:authority-reviewed sha256:96677491590f8ca4404c71775189252d7824dc7370a18d862f120cc37c82f362 -->\",\"gate\":\"receipt\",\"state\":\"fail\"}],\"ok\":false,\"project\":\".\",\"schema\":\"literate-ai/project-verify@1\"},\"schema\":\"literate-ai/cli-result@1\"}\n"
+    }
+  ],
+  "remaining": [
+    "Regenerate both-ABI production source seed packages and catalogues with package revision1 and verify exact full-tree modes, bytes, links and original non-root access.",
+    "Finish normal native package/image construction and remaining release goals.",
+    "Fresh exact-image physical installation, desktop, storage/network, trace persistence, update and recovery.",
+    "Human documentation authority review, canonical receipts, signing and publication."
+  ]
+}

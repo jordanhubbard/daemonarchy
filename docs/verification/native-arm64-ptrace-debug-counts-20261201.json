@@ -1,0 +1,105 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "scope": "Diagnosed original ARM64 ptrace debug-register overcount and retained native kernel/LLDB probes. Corrected-kernel boot, original full ptrace/LLDB suites and sealed acceptance remain pending.",
+  "source_correction": {
+    "repository": "jordanhubbard/daemonarchy-src",
+    "commit": "acc9e925938",
+    "review": "https://github.com/jordanhubbard/daemonarchy-src/pull/150",
+    "change": "Remove redundant increments after count-decoding macros in fill_dbregs; unavailable feature register continues to report zero. Add ARM64 count regression without changing original test assertions."
+  },
+  "native_feature_register": {
+    "ID_AA64DFR0_EL1": "0x305006",
+    "decoded_breakpoints": 6,
+    "decoded_watchpoints": 4,
+    "ptrace_reported_breakpoints": 7,
+    "ptrace_reported_watchpoints": 5
+  },
+  "native_observations": {
+    "ARM-ptrace-watchpoint-slots-native-custody-r1": {
+      "native_observation": {
+        "probe_wrapper_exit": 0,
+        "stdout": "GPR result=0 SPSR_bytes=8 SPSR_offset=264 SPSR=80000200\nGETDBREGS result=0 errno=0 debugver=6 breakpoints=7 watchpoints=5\nSETDBREGS result=0 errno=0 address=2313e8 control=1ff5\nREADBACK result=0 address=2313e8 control=1ff5\nAFTER_WRITE stopped=1 signal=5 exited=0 exitcode=-1 trapped=1\n",
+        "stderr": "",
+        "actual_watchpoint_trap_observed": true,
+        "UTC": "2026-12-01T21:04:46.209526+00:00"
+      },
+      "independent_custody": {
+        "all_native_product_bodies_independently_verified": true,
+        "verified_bodies": 2,
+        "archive_bytes": 10240,
+        "archive_SHA256": "55b1c2b08a0d0c9605e6ce4f4f35f76a9ac79f5736a11ac6d0f03a6d8b8862e0"
+      }
+    },
+    "ARM-ptrace-watchpoint-slot3-native-custody-r1": {
+      "native_observation": {
+        "probe_wrapper_exit": 0,
+        "stdout": "RAW_DFR0=305006 decoded_breakpoints=6 decoded_watchpoints=4\nGPR result=0 SPSR_bytes=8 SPSR_offset=264 SPSR=80000200\nGETDBREGS result=0 errno=0 debugver=6 breakpoints=7 watchpoints=5\nSETDBREGS result=0 errno=0 address=231468 control=1ff5\nREADBACK result=0 address=231468 control=1ff5\nAFTER_WRITE stopped=1 signal=5 exited=0 exitcode=-1 trapped=1\n",
+        "stderr": "",
+        "actual_watchpoint_trap_observed": true,
+        "UTC": "2026-12-01T21:16:47.577995+00:00"
+      },
+      "independent_custody": {
+        "all_native_product_bodies_independently_verified": true,
+        "verified_bodies": 2,
+        "archive_bytes": 10240,
+        "archive_SHA256": "79b698b20922d86c65f4e414c3499d8b88db6df24b930ba862855f10f21b8781"
+      }
+    },
+    "ARM-ptrace-watchpoint-slot4-native-custody-r1": {
+      "native_observation": {
+        "probe_wrapper_exit": 7,
+        "stdout": "GPR result=0 SPSR_bytes=8 SPSR_offset=264 SPSR=80000200\nGETDBREGS result=0 errno=0 debugver=6 breakpoints=7 watchpoints=5\nSETDBREGS result=0 errno=0 address=2313e8 control=1ff5\nREADBACK result=0 address=2313e8 control=1ff5\nAFTER_WRITE stopped=0 signal=0 exited=1 exitcode=0 trapped=0\n",
+        "stderr": "",
+        "actual_watchpoint_trap_observed": false,
+        "UTC": "2026-12-01T21:15:57.015683+00:00"
+      },
+      "independent_custody": {
+        "all_native_product_bodies_independently_verified": true,
+        "verified_bodies": 2,
+        "archive_bytes": 10240,
+        "archive_SHA256": "d712e50d75fdab9675a2925e4f7ee81d07324f6a03599faeeaf220abe77a7f0f"
+      }
+    },
+    "ARM-LLDB-two-write-native-custody-r1": {
+      "native_observation": {
+        "wrapper_exit": 1,
+        "UTC": "2026-12-01T21:11:42.288486+00:00"
+      },
+      "independent_custody": {
+        "all_native_product_bodies_independently_verified": true,
+        "verified_bodies": 8,
+        "archive_bytes": 71680,
+        "archive_SHA256": "c9316bb0bc340742b3754f7f5f2d066712b5659f6ee829cd4b2d083be75c32d1"
+      }
+    },
+    "ARM-ptrace-count-regression-old-kernel-custody-r1": {
+      "native_observation": {
+        "compile_exit": 0,
+        "new-regression-exit": 1,
+        "UTC": "2026-12-01T21:18:14.709236+00:00"
+      },
+      "independent_custody": {
+        "all_native_product_bodies_independently_verified": true,
+        "verified_bodies": 9,
+        "archive_bytes": 122880,
+        "archive_SHA256": "f46b3b86e98769b7eeb92bb86790d0f48b5dbfc71dfb8736fa130dcd0b855f7f"
+      }
+    }
+  },
+  "diagnosis": "Count macros already add one. Ptrace reports a nonexistent highest slot, which the original LLDB selects. Identical private-child probes trap on slots 0 and 3; accepted and read-back slot 4 misses the write. Original LLDB private two-write consumer misses both writes and exits normally before its later continue fails.",
+  "new_regression": "Entire modified original ptrace test compiles with native base cc21. New count case fails two checks on original kernel, exit 1. This is targeted diagnostic execution, not full original ptrace suite acceptance.",
+  "native_kernel_build": "Original native GENERIC buildkernel and installkernel into private DESTDIR both finish with exit 0. The changed source file body exactly matches source commit acc9e9259382c523ae62646d4383857f5c542cbd. Installed compiler producer provenance remains unknown. Original live kernel is unchanged; native worker shuts down normally with all buffers synced and unchanged immutable parents.",
+  "release_acceptance": "All 17 release goals remain open.",
+  "sealed_native_kernel_products": {
+    "all_actual_native_kernel_product_bodies_independently_verified": true,
+    "verified_regular_files": 1570,
+    "verified_symlinks": 2,
+    "kernel_SHA256": "38ef22cd0373a954426eb12fc346bf450041a12af42f5c4ecc6030523c111122",
+    "kernel_products_archive_bytes": 174681317,
+    "kernel_products_archive_SHA256": "c9b287b03575bb8ee32e07c74d5906017d62a55b13c7fe67f7a151d7e0282312",
+    "native_reports_archive_bytes": 624640,
+    "native_reports_archive_SHA256": "b005c32e09e681f69c30118d69275fa860bf89d182b7e44905ebfe73ed2038cf",
+    "boot_and_full_test_acceptance": "pending"
+  },
+  "boot_acceptance": "Pending new disposable COW staging and boot allocation; no corrected kernel has booted yet."
+}

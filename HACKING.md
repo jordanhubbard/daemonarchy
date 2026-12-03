@@ -277,7 +277,7 @@ The release is a sequence of resumable steps, driven by `scripts/master-release.
 
 1. **Pin** one daemonarchy-ports commit and one daemonarchy-src commit, and set the version once with `python3 scripts/version.py set X.Y.Z`.
 2. **List what changed** against the last release's feed with `scripts/diff-release-packages.sh`, which only evaluates `make -V PKGNAME` and builds nothing.
-3. **Build**: `master-release.sh packages` (poudriere, seeded from the previous set so retained packages are not rebuilt), `secureboot` (regenerate the module inventory; re-signing is the operator's), `feed` (collect and sign the application feed on the builder, which holds the key), `resolve`, `catalogue`, `iso`, `verify`, `hwtrace` and `qa`. `master-release.sh --dry-run --config master.env all` prints every command without running anything; `all` never writes sticks and never publishes.
+3. **Build**: `master-release.sh packages` uses the complete architecture-specific image/installer roots. Historical releases seed retained userland; planned 1.6 construction keeps normal recursive Poudriere source/options/dependency checks. Run `resolve`, `catalogue`, `iso`, `verify`, `hwtrace` and `qa` with reviewed staged inputs. The historical `secureboot`, `feed` and `all` signing dispatch is refused for 1.6: finish the required unsigned QA and use the protected operator signing workflow once, with production keys off workers. A dry run prints the legacy outline without dispatching it; it is not signing authorization. `all` never writes sticks or publishes.
 
 For planned 1.6 split media, follow [the transport and record procedure](docs/split-media.md).
 Authoring requires explicit manifest pins and separate raw-image/download fields.
@@ -796,13 +796,22 @@ space than a cached installer-only rebuild. Check resources before dispatching.
    DISTFILES_CACHE=/usr/ports/distfiles
    ```
 
-4. **Build the packages.** List the origins in `ISO_ORIGINS` and `LIVE_ORIGINS` in `origins.sh` in a file (`LIVE_ORIGINS` holds what only the live desktop root needs, such as `security/sudo`; it is not copied into the ISO repository), and bulk-build with `-b latest`. Poudriere fetches eligible official dependencies and builds incompatible or missing ones against the selected jail:
+4. **Build the packages.** Generate the complete architecture-specific construction list with `scripts/image-build-origins.sh`. It combines the ISO and live roots with the installer's fixed, browser and graphics selections. ISO/live roots alone omit the ARM installer browser, Epiphany. `LIVE_ORIGINS` holds what only the live desktop root needs, such as `security/sudo`; it is not copied into the ISO repository. Poudriere fetches eligible official dependencies and builds incompatible or missing ones against the selected jail:
 
    ```
+   sh scripts/image-build-origins.sh amd64 >omarchyiso-ports.list
    poudriere bulk -j 16amd64 -p omarchyiso -b latest -t -f omarchyiso-ports.list
    ```
 
    A refresh ahead of the official binary baseline can require hundreds of builds, including compilers and browsers. Preserve caches and logs; elapsed time alone is not evidence that a build stalled. An installer-only rebuild can reuse the qualified package set.
+
+   Select `aarch64` and its matching jail for ARM. Keep an active build's list
+   immutable; add discovered missing roots through a subsequent normal full-list
+   dependency check. The generated list is a construction input, not a passing
+   signed-feed or installed-application result. The ISO repository includes the
+   exact Hyprland/Aquamarine pair required by installer preflight; mastering
+   refuses a missing, ambiguous or foreign-ABI pair before image assembly.
+   The mastering host needs Bash for that shared desktop-package preflight.
 
 5. **Build the image:**
 
@@ -1449,6 +1458,30 @@ The builder needs Python 3 (`python3` or `python3.12`): it runs
 `tools/boottrace/stick.py write-map` on the assembled image, which fails the
 build unless `STATE.TXT` and every `TRACES/` slot are contiguous.
 
+Private hardware controls can add files with `-O ROOT-OVERLAY`. The overlay
+accepts regular files and directories, refuses symlinks, special nodes and
+set-id modes, and cannot replace the selected kernel, loader or generated
+configuration. `-E ESP-FIRMWARE` applies the same additive rule to board
+firmware and selects a 64 MiB FAT32 ESP. Firmware is an explicit target input;
+Pi 4 and Pi 5 firmware must be selected separately. Both options write a file
+hash manifest beside the image. Without these options the original image
+layout and payload selection are retained.
+
+The opt-in `hwtrace.desktop="YES"` loader setting runs an EFI framebuffer
+software desktop control before network handover. Supply the compiled
+`tools/hwtrace/desktop-control.c` as `/sbin/hwtrace-desktop-control`,
+`tools/hwtrace/desktop.sh` as `/etc/hwtrace-desktop.sh`, the selected matching
+modules in `/boot/modules`, and the independently verified runtime archive as
+`/usr/local/share/hwtrace/desktop-runtime.tar.gz`, through the root overlay.
+The archive needs its own accounts, libraries, fonts, locale and terminal
+databases. Explicitly enable the selected EFI display driver with
+`hw.efifb_drm.enable="1"`; this control does not provide V3D acceleration.
+The runtime mounts in RAM, uses bounded socket readiness waits, and keeps the
+boot active while the compositor runs even without Ethernet. It remains a
+bring-up control rather than the installed Daemonarchy session. Run
+`python3 tests/hwtrace-root-overlay.py`, the existing network/capture checks,
+and native exact-image boot/display controls when changing this path.
+
 The result is `out/daemonarchy-hwtrace-<version>-amd64.img` (about 390 MB)
 and its `.sha256`. It has three GPT partitions:
 
@@ -1601,11 +1634,30 @@ historical examples. Inspect the config and dry-run before dispatch:
 ```sh
 ./scripts/master-release.sh --config /path/to/reviewed-master.conf --dry-run all
 ./scripts/master-release.sh --config /path/to/reviewed-master.conf preflight packages
-./scripts/master-release.sh --config /path/to/reviewed-master.conf secureboot feed
 ./scripts/master-release.sh --config /path/to/reviewed-master.conf resolve catalogue iso verify hwtrace qa
 ```
 
-The `secureboot` and `feed` steps need the protected signing workflow in
+For planned 1.6 construction, supply explicit full product, source and ports
+revisions. `ARCH` selects `amd64` or `aarch64`; package roots, feed names and
+QEMU QA use that selection. Configure the actual reviewed
+`PACKAGE_REPOSITORY_PUBLIC_KEY`, feed/mirror selections and public boot inputs;
+historical defaults are examples, not the current frozen release selection.
+Defaults derived from `WORK`, architecture and release are resolved after the
+private config is read.
+
+Construction completion uses content-bound files beside `STATE`, in
+`STATE.checkpoints/`. Legacy phase-name-only TSV stamps cannot skip a build.
+Checkpoints bind consumed product controls, source/ports/jail/architecture,
+Poudriere configuration and selected catalogue inputs, and re-read output
+hashes before a resume. Missing or changed outputs require normal construction;
+an existing package set is resumed instead of seeded over. Documentation-only
+product revisions can reuse unchanged package work. Hash/read timing and byte
+counts are retained in the checkpoint for diagnosis. These files explicitly
+have `qualified:false`: they are neither LitAI test receipts nor publication
+admission. Preflight, resolution and catalogue checks run afresh.
+
+The legacy `secureboot` and `feed` steps are unavailable for actual 1.6 dispatch.
+Use the protected signing workflow in
 [the mastering notes](docs/mastering-1.5.0.md#key-windows-signing-without-a-key-on-the-builder).
 `sticks` writes explicitly selected USB devices and is separate from `all`.
 Before publication, fill the release record and notes, run
@@ -2006,6 +2058,12 @@ older installations. Pass `CHECKOUT_CATALOG=/path/to/checkout-repo/checkouts.jso
 to `build-iso.sh`; it rejects sources that do not match the selected kernel.
 The checkout packages are downloaded when selected and do not enlarge the ISO.
 
+Checkout archives use mode 0755 for directories and the committed Git modes for
+source files, including when the producer uses a private `umask`. Packaging
+revision `_1` distinguishes this permission layout at the same Git revision.
+Generate corrected packages into a fresh output directory and use their new
+checksummed catalogue. Retain existing published package and catalogue bytes.
+
 The installer offers each tree separately. Unattended installs default both off;
 set `install_ports=true` and/or `install_src=true` to enable them. Selections
 increase the required disk/partition size by the measured peak-space allowance.
@@ -2024,4 +2082,6 @@ compiler outputs still need additional disk space.
 
 Run `sudo bash tests/checkout-packages.sh` on FreeBSD for the native package
 round trip, shallow/deepen/commit checks, edit preservation and corruption
-rejection. `bash tests/checkout-options.sh` checks selection and capacity policy.
+rejection. It also packages under `umask 077` and checks actual unprivileged
+source reads and execution through a Git symlink.
+`bash tests/checkout-options.sh` checks selection and capacity policy.

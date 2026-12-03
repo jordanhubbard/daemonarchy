@@ -1,0 +1,218 @@
+{
+  "schema": "daemonarchy.current-source-checkout-native/v1",
+  "observed_UTC": "2026-12-02T06:22:47.858741+00:00",
+  "scope": "Native FreeBSD production and independent byte custody of source-only checkout packages for both explicit target ABIs, followed by actual native isolated pkg installation, production materializer, full Git/source-permission/unprivileged-read acceptance. No machine-code build, signed feed, final image or physical/release acceptance.",
+  "source_commit": "4fb6523e5eaa5ec967dba7e3694705560c4c1161",
+  "source_tree": "a500cfcc6e089d37e3da179364b1967eb6805d87",
+  "package_revision": 1,
+  "builder_SHA256": "df312a3768748b8e7c59e908a2e129c57f71981c5fa427cabb63d92820c9465a",
+  "production": [
+    {
+      "architecture": "amd64",
+      "ABI": "FreeBSD:16:amd64",
+      "descriptor": {
+        "revision": "4fb6523e5eaa5ec967dba7e3694705560c4c1161",
+        "branch": "main",
+        "remote": "https://github.com/jordanhubbard/daemonarchy-src.git",
+        "depth": 1,
+        "archive_sha256": "c4a58fc6bdfcc0566fdfb3b45d18dd9edf0259ff5b0f6fc6999f6d0e62bd4763",
+        "archive_bytes": 734025192,
+        "expanded_bytes": 1945716493,
+        "required_bytes": 6989347013,
+        "parts": [
+          {
+            "package": "daemonarchy-src-checkout-000-20261201.g4fb6523e5eaa_1",
+            "file": "/usr/local/share/daemonarchy/checkouts/src/4fb6523e5eaa5ec967dba7e3694705560c4c1161/part-000",
+            "sha256": "8ee4990f87a56c28763476ee7441fa86c674c20e6804fcd14e30c0bc756773cf",
+            "bytes": 536870912,
+            "download_bytes": 536734305
+          },
+          {
+            "package": "daemonarchy-src-checkout-001-20261201.g4fb6523e5eaa_1",
+            "file": "/usr/local/share/daemonarchy/checkouts/src/4fb6523e5eaa5ec967dba7e3694705560c4c1161/part-001",
+            "sha256": "26f4b3a3456394913fcc779b69841749b05b9ffe26e082812126ab1b6e5aee81",
+            "bytes": 197154280,
+            "download_bytes": 191972700
+          }
+        ]
+      },
+      "artifacts": [
+        {
+          "file": "daemonarchy-src-checkout-000-20261201.g4fb6523e5eaa_1.pkg",
+          "bytes": 536734305,
+          "SHA256": "ea16fcfde568d12d100b10887df12771a31f5dc36d5659e1d774e85ad11cabc2"
+        },
+        {
+          "file": "daemonarchy-src-checkout-001-20261201.g4fb6523e5eaa_1.pkg",
+          "bytes": 191972700,
+          "SHA256": "95b2da77880d298be43bcb49bec3e7e931345c1bf3dbe07620079058dae8573b"
+        },
+        {
+          "file": "src.json",
+          "bytes": 1044,
+          "SHA256": "5a3d1cf567b84f5ed9d75cdb8084dd0d5104d54528f87e70970f110b0f6b4411"
+        }
+      ]
+    },
+    {
+      "architecture": "aarch64",
+      "ABI": "FreeBSD:16:aarch64",
+      "descriptor": {
+        "revision": "4fb6523e5eaa5ec967dba7e3694705560c4c1161",
+        "branch": "main",
+        "remote": "https://github.com/jordanhubbard/daemonarchy-src.git",
+        "depth": 1,
+        "archive_sha256": "85cbcee1abdc35c5f9cb365ba19d935205cded48c3d4b192c913f5e2f0337ee9",
+        "archive_bytes": 734027814,
+        "expanded_bytes": 1945716493,
+        "required_bytes": 6989354879,
+        "parts": [
+          {
+            "package": "daemonarchy-src-checkout-000-20261201.g4fb6523e5eaa_1",
+            "file": "/usr/local/share/daemonarchy/checkouts/src/4fb6523e5eaa5ec967dba7e3694705560c4c1161/part-000",
+            "sha256": "5e5d928d82e6b3b789461d3af37f1bad817e03e6a513716afe1f9ab3daea76d9",
+            "bytes": 536870912,
+            "download_bytes": 536728011
+          },
+          {
+            "package": "daemonarchy-src-checkout-001-20261201.g4fb6523e5eaa_1",
+            "file": "/usr/local/share/daemonarchy/checkouts/src/4fb6523e5eaa5ec967dba7e3694705560c4c1161/part-001",
+            "sha256": "09b58e371cf9c45c3f8b1aa2da9f0eab217697d67fcb3d4d845f9a081ba4b339",
+            "bytes": 197156902,
+            "download_bytes": 191930552
+          }
+        ]
+      },
+      "artifacts": [
+        {
+          "file": "daemonarchy-src-checkout-000-20261201.g4fb6523e5eaa_1.pkg",
+          "bytes": 536728011,
+          "SHA256": "d0f4a9e19ffbb36eae5c1ed4c6fb542379f3615a730ddbfb194ca8375d02d5cc"
+        },
+        {
+          "file": "daemonarchy-src-checkout-001-20261201.g4fb6523e5eaa_1.pkg",
+          "bytes": 191930552,
+          "SHA256": "c85204c348a05b4e170e2eb74281f4c577b129a7cfddc5efe352ec53bc07b871"
+        },
+        {
+          "file": "src.json",
+          "bytes": 1044,
+          "SHA256": "aeebb7b07495d772f78d7431a635e984485559eead7c48488af9b25287f9b100"
+        }
+      ]
+    }
+  ],
+  "native_consumers": [
+    {
+      "architecture": "aarch64",
+      "passed": true,
+      "commands": [
+        {
+          "name": "native-isolated-pkg-install",
+          "exit": 0
+        },
+        {
+          "name": "unchanged-public-materializer",
+          "exit": 0
+        },
+        {
+          "name": "full-strict-Git-fsck",
+          "exit": 0
+        },
+        {
+          "name": "actual-unprivileged-full-source-read",
+          "exit": 0
+        }
+      ],
+      "source": {
+        "commit": "4fb6523e5eaa5ec967dba7e3694705560c4c1161",
+        "tree": "a500cfcc6e089d37e3da179364b1967eb6805d87",
+        "tracked_files": 115709,
+        "remotes": "origin\thttps://github.com/jordanhubbard/daemonarchy-src.git (fetch)\norigin\thttps://github.com/jordanhubbard/daemonarchy-src.git (push)\n"
+      },
+      "actual_permissions": {
+        "source_regular_files": 115557,
+        "source_and_metadata_symlinks": 152,
+        "Git_metadata_files": 9,
+        "directories": 9955,
+        "all_directory_and_regular_modes_match": true,
+        "unprivileged_read": {
+          "actual_UID": 65534,
+          "source_reads": 4,
+          "committed_executable_access": true
+        }
+      },
+      "main_package_database_unchanged": true,
+      "bounds_seconds": {
+        "pkg_install": 180,
+        "materializer": 300,
+        "strict_Git_fsck": 180
+      },
+      "independent_evidence": {
+        "files": 16,
+        "bytes": 51200,
+        "SHA256": "c8d930021085486032b818ca9b53978d3ea33969a8e9769f022be11a4a579fae"
+      }
+    },
+    {
+      "architecture": "amd64",
+      "passed": true,
+      "commands": [
+        {
+          "name": "native-isolated-pkg-install",
+          "exit": 0
+        },
+        {
+          "name": "unchanged-public-materializer",
+          "exit": 0
+        },
+        {
+          "name": "full-strict-Git-fsck",
+          "exit": 0
+        },
+        {
+          "name": "actual-unprivileged-full-source-read",
+          "exit": 0
+        }
+      ],
+      "source": {
+        "commit": "4fb6523e5eaa5ec967dba7e3694705560c4c1161",
+        "tree": "a500cfcc6e089d37e3da179364b1967eb6805d87",
+        "tracked_files": 115709,
+        "remotes": "origin\thttps://github.com/jordanhubbard/daemonarchy-src.git (fetch)\norigin\thttps://github.com/jordanhubbard/daemonarchy-src.git (push)\n"
+      },
+      "actual_permissions": {
+        "source_regular_files": 115557,
+        "source_and_metadata_symlinks": 152,
+        "Git_metadata_files": 9,
+        "directories": 9955,
+        "all_directory_and_regular_modes_match": true,
+        "unprivileged_read": {
+          "actual_UID": 65534,
+          "source_reads": 4,
+          "committed_executable_access": true
+        }
+      },
+      "main_package_database_unchanged": true,
+      "bounds_seconds": {
+        "pkg_install": 180,
+        "materializer": 300,
+        "strict_Git_fsck": 180
+      },
+      "independent_evidence": {
+        "files": 16,
+        "bytes": 51200,
+        "SHA256": "d2b7f054ca610e8282913083903f77ebc1f39834121cf0dd85619867b4507e02"
+      }
+    }
+  ],
+  "all_raw_package_bodies_independently_verified": true,
+  "native_original_packages_unchanged_after_copy": true,
+  "retained_transfer_failure": {
+    "original_seconds": 90,
+    "scope": "Initial data-custody copy exceeded its bound; partial bytes retained and verified against the native prefix before resuming. Native test limits unchanged."
+  },
+  "existing_RC_world_kernel_and_media_include_source_su_fix": false,
+  "source_fix_integration": "https://github.com/jordanhubbard/daemonarchy-src/pull/152",
+  "production_materializer_SHA256": "7e00b9433dfa4c9020186b1e7c3b01ea119812732841c799650ecfc62aab2e0e"
+}

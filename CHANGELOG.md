@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Bind mastering construction checkpoints to consumed inputs and verified output
+  bytes, resume existing package sets, and use complete architecture-specific
+  roots. Planned 1.6 keeps normal recursive dependency checks and refuses the
+  legacy signing dispatch that would place signing before required QA.
+
+- Document release turnaround measurements, native storage constraints and
+  mastering resume/input-selection defects, with reproducible observations and
+  a prioritized repair plan. The assessment does not claim a build speedup or
+  completed 1.6 acceptance.
+
 - Bring the rescue console forward after graphical startup or an authenticated
   desktop retry fails, stopping the failed SDDM instance so it cannot keep
   selecting a blank graphical VT (#326). Keep the configured graphical login

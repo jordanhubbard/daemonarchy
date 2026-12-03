@@ -1,0 +1,157 @@
+{
+  "schema": "daemonarchy.checkout-seed-permissions-followup/v1",
+  "observed_UTC": "2026-12-02T05:45:35.663659+00:00",
+  "scope": "Native original checkout-package suites and actual full production source payload installation/materialization, Git integrity, all Unix modes and unprivileged access on both architectures. No final image, hardware, signed feed or release acceptance.",
+  "previous_record": "verification/checkout-seed-permissions-native-20261202.json",
+  "changes": [
+    "Accept legacy checkout package names and new positive pkg revision suffixes used by corrected source seeds.",
+    "Change ownership only for entries whose owner or primary group differs, using physical symlink traversal and chown-h. Preserve actual ownership transfer while avoiding redundant inode writes for root-owned source."
+  ],
+  "source_file_bodies": {
+    "scripts/build-checkout-packages.py": {
+      "bytes": 8799,
+      "SHA256": "df312a3768748b8e7c59e908a2e129c57f71981c5fa427cabb63d92820c9465a"
+    },
+    "overlay/usr/local/sbin/daemonarchy-checkouts": {
+      "bytes": 6857,
+      "SHA256": "7e00b9433dfa4c9020186b1e7c3b01ea119812732841c799650ecfc62aab2e0e"
+    },
+    "tests/checkout-packages.sh": {
+      "bytes": 6459,
+      "SHA256": "c0f39dfb69d7c5663d12cbd868179adec3fc6559aa05ce29533e1cb8990335d1"
+    }
+  },
+  "source_seed_package_revision": 1,
+  "production_packages": [
+    {
+      "architecture": "amd64",
+      "file": "daemonarchy-ports-checkout-000-20261130.g811c5242c7e0_1.pkg",
+      "bytes": 249779521,
+      "SHA256": "f8c1805d471dff38f6dc5e85faa10f1d35cc0ef0fd453da865e235e91e45a295"
+    },
+    {
+      "architecture": "aarch64",
+      "file": "daemonarchy-ports-checkout-000-20261130.g811c5242c7e0_1.pkg",
+      "bytes": 249794039,
+      "SHA256": "8e4e246f4cef7ed9f01673ff1946e3061d71cf06b692f8ed97e4f592588e12a9"
+    }
+  ],
+  "producer_scope": "Native FreeBSD data-only source packaging for explicit target ABIs; no target machine-code compilation.",
+  "source_seed_package_bodies_independently_verified": true,
+  "native_results": [
+    {
+      "architecture": "aarch64",
+      "small_original_native_suite": {
+        "baseline_exit": 1,
+        "candidate_exit": 0,
+        "source_test_SHA256": "c0f39dfb69d7c5663d12cbd868179adec3fc6559aa05ce29533e1cb8990335d1",
+        "actual_pkg_version": "2.9.0",
+        "new_coverage": [
+          "Legacy and positive package-revision names accepted; malformed revision names refused.",
+          "Every actually generated package name accepted by the production validator.",
+          "Actual nobody reads source and executes a Git symlink.",
+          "Full checkout ownership transfers to nobody and its primary group; that account creates an actual Git commit.",
+          "An external symlink target remains owned by root."
+        ]
+      },
+      "full_production_seed": {
+        "passed": true,
+        "source_commit": "811c5242c7e0f4fd6f944f80cfcbc73347d3b89e",
+        "source_tree": "545bff8a001137709bda4d74d318c890699f29ab",
+        "tracked_files": 184694,
+        "actual_native_permissions": {
+          "source_regular_files": 184694,
+          "source_and_metadata_symlinks": 0,
+          "Git_metadata_files": 9,
+          "directories": 48751,
+          "all_directory_and_regular_modes_match": true,
+          "unprivileged_read": {
+            "actual_UID": 65534,
+            "source_reads": 4,
+            "committed_executable_access": true
+          }
+        },
+        "main_package_database_unchanged": true,
+        "normal_step_bounds_seconds": {
+          "pkg_install": 180,
+          "materializer": 300,
+          "strict_Git_fsck": 180
+        }
+      },
+      "independent_evidence_custody": {
+        "files": 48,
+        "bytes": 245760,
+        "SHA256": "d0bd2485213dabe01a8e87a59ee95033b4caa494da30edfdf7025a45f52c5823",
+        "all_file_bodies_verified": true
+      },
+      "original_full_seed_attempt": {
+        "passed": true,
+        "status": "native-isolated-pkg-materializer-and-full-Git-consumer-pass",
+        "original_amd64_timeout_preserved": false
+      }
+    },
+    {
+      "architecture": "amd64",
+      "small_original_native_suite": {
+        "baseline_exit": 1,
+        "candidate_exit": 0,
+        "source_test_SHA256": "c0f39dfb69d7c5663d12cbd868179adec3fc6559aa05ce29533e1cb8990335d1",
+        "actual_pkg_version": "2.9.4",
+        "new_coverage": [
+          "Legacy and positive package-revision names accepted; malformed revision names refused.",
+          "Every actually generated package name accepted by the production validator.",
+          "Actual nobody reads source and executes a Git symlink.",
+          "Full checkout ownership transfers to nobody and its primary group; that account creates an actual Git commit.",
+          "An external symlink target remains owned by root."
+        ]
+      },
+      "full_production_seed": {
+        "passed": true,
+        "source_commit": "811c5242c7e0f4fd6f944f80cfcbc73347d3b89e",
+        "source_tree": "545bff8a001137709bda4d74d318c890699f29ab",
+        "tracked_files": 184694,
+        "actual_native_permissions": {
+          "source_regular_files": 184694,
+          "source_and_metadata_symlinks": 0,
+          "Git_metadata_files": 9,
+          "directories": 48751,
+          "all_directory_and_regular_modes_match": true,
+          "unprivileged_read": {
+            "actual_UID": 65534,
+            "source_reads": 4,
+            "committed_executable_access": true
+          }
+        },
+        "main_package_database_unchanged": true,
+        "normal_step_bounds_seconds": {
+          "pkg_install": 180,
+          "materializer": 300,
+          "strict_Git_fsck": 180
+        }
+      },
+      "independent_evidence_custody": {
+        "files": 43,
+        "bytes": 235520,
+        "SHA256": "8e9ce07eca9eee751a2200c1d92d731c99e946ea1ed88e71a9a8273dd5d53072",
+        "all_file_bodies_verified": true
+      },
+      "original_full_seed_attempt": {
+        "passed": false,
+        "status": "failed-retain-native-checkout-consumer",
+        "original_amd64_timeout_preserved": true
+      }
+    }
+  ],
+  "retained_failures": [
+    "First large amd64 materializer hit its original300-second bound after upstream registration and before completion. It remains failed.",
+    "New materializer code is tested in separate cases with the same180/300/180-second limits; source seed bodies are unchanged.",
+    "Earlier pkg-shim and private-permission preparation failures remain retained."
+  ],
+  "performance_limit": "No controlled speedup claimed; concurrent native build load differed between cases.",
+  "remaining": [
+    "Integrate corrected source seeds and materializer into newly built final media and signed release feeds.",
+    "Finish complete native package closures, runtime acceptance, source/world/kernel delivery and all17 release goals.",
+    "Fresh exact-RC physical installation and required board/storage/desktop/network/trace/update/recovery acceptance.",
+    "Human authority review, canonical execution/acceptance receipts, signing and publication."
+  ]
+}

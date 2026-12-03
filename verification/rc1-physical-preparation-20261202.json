@@ -1,0 +1,121 @@
+{
+  "schema": "daemonarchy/rc-physical-preparation@1",
+  "observed_utc": "2026-12-02T01:13:14.567123+00:00",
+  "scope": "Private 1.6.0 RC RAM-live assembly and first physical Intel Mac boot attempt; incomplete installation candidates, no fresh-install or release acceptance.",
+  "work_item": "RC-PHYSICAL-001",
+  "artifacts": {
+    "pi4": {
+      "producer_commit": "08de478385e96e9fb8ded4b5b6544ef2da9f0547",
+      "authoring_environment": "FreeBSD aarch64 guest",
+      "raw": {
+        "bytes": 1730167296,
+        "sha256": "7588f41b6323cc203a7cbdad2af6e51607ce416844cfc9c4e66b77658acc8ac2"
+      },
+      "xz": {
+        "bytes": 1084782672,
+        "sha256": "1223d663b352d95bdc4dda2ad683c4d27a60889a972429eb34c5b08fd37f106b"
+      },
+      "independent_compressed_and_raw_hash_verification": true,
+      "actual_root_inode": {
+        "mode": "0755",
+        "uid": 0,
+        "gid": 0
+      },
+      "full_package_closure_qualified": false,
+      "physical_boot_qualified": false,
+      "fresh_install_qualified": false,
+      "readback": {
+        "entries": 62242,
+        "hardlink_groups": 2076,
+        "payload_owner_mode_type_namespace_and_hardlink_comparison": "pass",
+        "root_inode_checked": true,
+        "BSD_flags_differences": 0,
+        "mtime_ns_differences": 31,
+        "firmware_loader_and_inner_outer_bindings_checked": true
+      }
+    },
+    "amd64": {
+      "producer_commit": "bedf321d686c106722a091fb4a498415cef2cd7c",
+      "authoring_environment": "FreeBSD amd64 KVM guest",
+      "raw": {
+        "bytes": 2409644544,
+        "sha256": "ca011ecb5ae9e448213cc1363bf446dc17781ea433cb90cf1d508139eaacf7ff"
+      },
+      "xz": {
+        "bytes": 1755044848,
+        "sha256": "b502fbdee323510eb73fe2efe83f83c165308a1627d5972d7a7ccbabe28857bc"
+      },
+      "independent_compressed_and_raw_hash_verification": true,
+      "actual_root_inode": {
+        "mode": "0755",
+        "uid": 0,
+        "gid": 0
+      },
+      "full_package_closure_qualified": false,
+      "physical_boot_qualified": false,
+      "fresh_install_qualified": false,
+      "kernel": {
+        "bytes": 31560104,
+        "sha256": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb"
+      }
+    }
+  },
+  "assembly_fixes": [
+    {
+      "commit": "08de478385e96e9fb8ded4b5b6544ef2da9f0547",
+      "change": "Retain bound Pi firmware, ABI and installer helpers in the outer RAM image archive."
+    },
+    {
+      "commit": "aa814f960116cb92c1cc735e395a33e03ee3c275",
+      "change": "Refresh the strict NVIDIA PCI selection from the selected native 620.73.04 driver README; all 699 AMD rows unchanged."
+    },
+    {
+      "commit": "bedf321d686c106722a091fb4a498415cef2cd7c",
+      "change": "Select umask 022 for public image content while preserving private staging and the original root-inode guard."
+    }
+  ],
+  "physical_observations": {
+    "Intel_MacBookPro16_1": {
+      "retained_agent_work_independently_verified_before_reboot": true,
+      "bootstrap": "Private RAM-root derivative retaining the existing target SSH identity and board firmware locally; existing EFI loader and ZFS installation retained.",
+      "reboot_command_exit": 0,
+      "remote_observation_limit_seconds": 600,
+      "remote_access_restored": false,
+      "candidate_kernel_reached": null,
+      "candidate_userspace_reached": null,
+      "SSD_erased": false,
+      "fresh_install_performed": false,
+      "console_evidence_pending": true
+    },
+    "Pi4": {
+      "approved_debug_channel_available": false,
+      "SD_written": false,
+      "candidate_boot_attempted": false
+    }
+  },
+  "retained_failures": [
+    "Original Pi RAM producer missing the outer platform binding.",
+    "Original Pi readback harness teardown order, followed by independent successful readback and correct teardown.",
+    "Original amd64 NVIDIA 595 versus 620 guard failure.",
+    "Original amd64 archive root mode 0700, followed by source-jail comparison and successful 0755 image assembly.",
+    "Initial private Intel Mac bootstrap verifier treated 131072 UZIP padding bytes as filesystem content; replacement verified the exact source prefix and zero padding before authoring.",
+    "First physical Intel Mac reboot attempt did not restore remote access within its original observation limit; failure stage is unconfirmed."
+  ],
+  "remaining_acceptance": [
+    "Complete and freeze the selected native installed package closures and feeds for both ABIs.",
+    "Inspect the Intel Mac console and establish the actual boot failure stage before another boot attempt.",
+    "Restore the approved Pi4 debug channel and inspect the exact SD target before writing.",
+    "Run fresh physical installation, installed boot, non-root desktop and application checks, networking, update and recovery on the required artifacts and profiles.",
+    "Complete remaining release goals, source integration, human documentation review, signing and publication."
+  ],
+  "qualification": {
+    "native_assembly": true,
+    "fresh_physical_installation": false,
+    "installed_boot": false,
+    "desktop": false,
+    "network_update_and_recovery": false,
+    "final_media": false,
+    "signing": false,
+    "release": false
+  }
+}

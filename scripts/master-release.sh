@@ -19,8 +19,8 @@
 #   all         preflight packages secureboot feed resolve catalogue iso verify hwtrace qa  (never sticks, never publishes)
 #   status      print the state file
 #
-# Nothing here uploads to GitHub or signs with a release key except `feed`, which signs
-# on the builder with the key already there. Publishing is a separate, approved step.
+# Nothing here uploads to GitHub. Legacy secureboot/feed/all signing is refused
+# for 1.6; use the reviewed operator key window after QA, with keys off workers.
 #
 # sticks takes explicit devices, each with the serial the operator read from the machine:
 #   master-release.sh sticks --iso FILE.iso.xz --raw-sha256 HEX --raw-size N \
@@ -30,6 +30,7 @@
 # It refuses a device that is not a whole USB disk, is mounted, is too small, is larger
 # than STICK_MAX_BYTES, is on the deny list (the scratch disk), or whose serial differs.
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 DRY_RUN=false
@@ -42,18 +43,26 @@ REPO_URL=${REPO_URL:-https://github.com/jordanhubbard/daemonarchy.git}
 MAIN_COMMIT=${MAIN_COMMIT:-}
 JAIL=${JAIL:-16r2303b36}
 PTREE=${PTREE:-daports141}
-SET_CACHE_DIR=${SET_CACHE_DIR:-$WORK/inputs/source-sets}
+ARCH=${ARCH:-amd64}
+POUDRIERE_ETC=${POUDRIERE_ETC:-}
+POUDRIERE_DATA=${POUDRIERE_DATA:-}
+FROM_SET=${FROM_SET:-16r2303b36-macbookefb8}
+PREVIOUS_BUILT=${PREVIOUS_BUILT:-}
+OVERLAY=${OVERLAY:-}
+ORIGINS_FILE=${ORIGINS_FILE:-}
+SET_CACHE_DIR=${SET_CACHE_DIR:-}
 RELEASE=${RELEASE:-1.5.0}                            # the release being mastered: names its feeds and boot bundle
-CLOSURE_SHARD_TAG=${CLOSURE_SHARD_TAG:-packages-16-amd64-1.4.1-upstream}   # the signed upstream snapshot the image prefers
-CHECKOUT_CATALOG=${CHECKOUT_CATALOG:-$WORK/checkout-feed-$RELEASE/checkouts.json}
-SOURCE_REVISION=${SOURCE_REVISION:-303b3646270ffa4bf7cec65c5c1d28bd8000cbce}
-PORTS_REVISION=${PORTS_REVISION:-b7f50a91973f73db047775a010237cae3455596a}
-PACKAGE_REPOSITORY_TAG=${PACKAGE_REPOSITORY_TAG:-packages-16-amd64-$RELEASE}
-SECUREBOOT_BUNDLE=${SECUREBOOT_BUNDLE:-/usr/daemonarchy/sb16/daemonarchy-$RELEASE-boot.txz}
+CLOSURE_SHARD_TAG=${CLOSURE_SHARD_TAG:-}   # the signed upstream snapshot the image prefers
+CHECKOUT_CATALOG=${CHECKOUT_CATALOG:-}
+SOURCE_REVISION=${SOURCE_REVISION:-}
+PORTS_REVISION=${PORTS_REVISION:-}
+PACKAGE_REPOSITORY_TAG=${PACKAGE_REPOSITORY_TAG:-}
+SECUREBOOT_BUNDLE=${SECUREBOOT_BUNDLE:-}
 SECUREBOOT_CERTIFICATE=${SECUREBOOT_CERTIFICATE:-/usr/daemonarchy/boot-replacement-candidate-public-20261024/daemonarchy-1.3.1.pem}
 SIGN_KEY=${SIGN_KEY:-/usr/local/etc/daemonarchy/pkg-repo-next.key}
-BUILT_PACKAGES_FILE=${BUILT_PACKAGES_FILE:-$WORK/built-141.txt}
-CLOSURE_DIR=${CLOSURE_DIR:-/tmp/closure/out/$CLOSURE_SHARD_TAG}
+PACKAGE_REPOSITORY_PUBLIC_KEY=${PACKAGE_REPOSITORY_PUBLIC_KEY:-}
+BUILT_PACKAGES_FILE=${BUILT_PACKAGES_FILE:-}
+CLOSURE_DIR=${CLOSURE_DIR:-}
 # resolve can run against the published releases instead of the staged directories:
 APP_FEED_URL=${APP_FEED_URL:-}
 CLOSURE_URL=${CLOSURE_URL:-}
@@ -63,7 +72,7 @@ XZ_BUDGET=${XZ_BUDGET:-2147483648}                # a GitHub release asset must 
 # An explicit planned-1.6 split selection; never infer it from a failed single-file gate.
 MEDIA_MANIFEST=${MEDIA_MANIFEST:-}
 MEDIA_MANIFEST_SHA256=${MEDIA_MANIFEST_SHA256:-}
-ASSETS_DIR=${ASSETS_DIR:-$WORK/assets-$RELEASE}      # where the release assets this script builds (the hwtrace image) are collected
+ASSETS_DIR=${ASSETS_DIR:-}      # where the release assets this script builds (the hwtrace image) are collected
 QA_HOST=${QA_HOST:-madmax.local}
 QA_USER=${QA_USER:-jkh}
 QA_DIR=${QA_DIR:-/tmp/daemonarchy-qa}
@@ -93,8 +102,24 @@ native_verify_required() {
 }
 
 # ---- state: each step records when it last succeeded, so a rerun resumes -------------
+master_state() {
+  local python=python3 name values=()
+  command -v "$python" >/dev/null || python=python3.12
+  for name in WORK ARCH RELEASE SOURCE_REVISION PORTS_REVISION JAIL PTREE POUDRIERE_ETC \
+      POUDRIERE_DATA FROM_SET PREVIOUS_BUILT OVERLAY ORIGINS_FILE BUILT_PACKAGES_FILE \
+      MAKE_JOBS_NUMBER SET_CACHE_DIR CHECKOUT_CATALOG PACKAGE_REPOSITORY_TAG \
+      PACKAGE_MIRROR_URLS REQUIRE_PACKAGE_MIRROR SECUREBOOT_BUNDLE SECUREBOOT_CERTIFICATE \
+      PACKAGE_REPOSITORY_PUBLIC_KEY SB_DIR FEED_OUT MAIN_COMMIT SOURCE_DATE_EPOCH \
+      ABI SNAPSHOT_URL NAME PREVIEW_LABEL LIVE_EXTRA_OVERLAY TEST_LOADER_BUNDLE; do
+    values+=("$name=${!name-}")
+  done
+  env "${values[@]}" "MASTER_PRODUCT=$WORK/product-$(short)" \
+    "$python" "$here/scripts/master-state.py" "$@" "$STATE"
+}
+
 state_key() {
   case $1 in
+    packages | secureboot | feed | iso) master_state key "$1"; return ;;
     inspect | verify | hwtrace | qa)
       if [ -n "$MEDIA_MANIFEST" ]; then
         printf '%s:xz-parts@1:%s:packed-content@2:%s:%s:%s' "$1" "$MEDIA_MANIFEST_SHA256" "$MAIN_COMMIT" "$RELEASE" "${ARCH:-amd64}"
@@ -111,11 +136,27 @@ state_key() {
   printf '%s' "$1"
 }
 
-state_mark() { $DRY_RUN || { mkdir -p "$(dirname "$STATE")"; printf '%s\tok\t%s\n' "$(state_key "$1")" "$(date -u +%FT%TZ)" >>"$STATE"; }; }
-state_done() { [ -f "$STATE" ] && awk -F '\t' -v key="$(state_key "$1")" '$1 == key && $2 == "ok" { found = 1 } END { exit !found }' "$STATE"; }
+state_mark() {
+  $DRY_RUN && return 0
+  local key
+  case $1 in
+    packages | secureboot | feed | iso)
+      key=$(master_state record "$1") || fail "cannot checkpoint $1 outputs" ;;
+    *) key=$(state_key "$1") ;;
+  esac
+  mkdir -p "$(dirname "$STATE")"
+  printf '%s\tok\t%s\n' "$key" "$(date -u +%FT%TZ)" >>"$STATE"
+}
+state_done() {
+  case $1 in
+    packages | secureboot | feed | iso) master_state check "$1"; return ;;
+  esac
+  [ -f "$STATE" ] && awk -F '\t' -v key="$(state_key "$1")" '$1 == key && $2 == "ok" { found = 1 } END { exit !found }' "$STATE"
+}
 step_enabled() {
   # Fresh single-file inspection also checks any cached raw ISO against its stream.
   case $1 in
+    preflight | resolve | catalogue) echo "== $1"; return 0 ;;
     inspect | verify)
       if [ -z "$MEDIA_MANIFEST" ] && native_verify_required; then echo "== $1"; return 0; fi ;;
   esac
@@ -139,6 +180,7 @@ step_preflight() {
   step_enabled preflight || return 0
   local tool
   for tool in git xz jq; do command -v "$tool" >/dev/null || fail "missing tool: $tool"; done
+  command -v python3 >/dev/null || command -v python3.12 >/dev/null || fail 'Python 3 is required for mastering checkpoints'
   command -v sha256 >/dev/null || command -v sha256sum >/dev/null || fail 'missing sha256/sha256sum'
   [[ $MAIN_COMMIT =~ ^[0-9a-f]{40}$ ]] || fail 'MAIN_COMMIT must be the full 40-hex commit to master'
   if ! $DRY_RUN; then
@@ -164,11 +206,19 @@ fetch_product() {
 }
 
 step_packages() {
-  step_enabled packages || return 0
   fetch_product
+  step_enabled packages || return 0
   local product=$WORK/product-$(short)
-  for sub in origins seed plan bulk built identity; do
-    run env WORK="$WORK" JAIL="$JAIL" PTREE="$PTREE" BUILT_OUT="$BUILT_PACKAGES_FILE" "$product/scripts/build-release-packages.sh" "$sub"
+  local steps=(origins)
+  # An interrupted or invalidated package set is resumed by normal Poudriere
+  # checks; seeding again would either clobber it or refuse useful retained work.
+  if $DRY_RUN || [ ! -e "$POUDRIERE_DATA/packages/$JAIL-$PTREE" ]; then steps+=(seed); fi
+  steps+=(plan bulk built identity)
+  for sub in "${steps[@]}"; do
+    run env WORK="$WORK" JAIL="$JAIL" PTREE="$PTREE" ARCH="$ARCH" RELEASE="$RELEASE" \
+      POUDRIERE_ETC="$POUDRIERE_ETC" POUDRIERE_DATA="$POUDRIERE_DATA" FROM_SET="$FROM_SET" \
+      PREVIOUS_BUILT="$PREVIOUS_BUILT" OVERLAY="$OVERLAY" ORIGINS_FILE="$ORIGINS_FILE" \
+      BUILT_OUT="$BUILT_PACKAGES_FILE" "$product/scripts/build-release-packages.sh" "$sub"
   done
   state_mark packages
 }
@@ -177,7 +227,7 @@ step_secureboot() {
   step_enabled secureboot || return 0
   fetch_product
   local product=$WORK/product-$(short)
-  run env S="$SB_DIR" CACHE="$SET_CACHE_DIR" PACKAGES="$WORK/poudriere-data/packages/$JAIL-$PTREE/.latest/All" \
+  run env S="$SB_DIR" CACHE="$SET_CACHE_DIR" PACKAGES="$POUDRIERE_DATA/packages/$JAIL-$PTREE/.latest/All" \
       REV="$SOURCE_REVISION" "$product/scripts/resign-boot-bundle.sh" sign
   state_mark secureboot
 }
@@ -186,7 +236,7 @@ step_resolve() {
   step_enabled resolve || return 0
   fetch_product
   local product=$WORK/product-$(short)
-  run "$product/scripts/check-install-resolution.sh" "$WORK/poudriere-data/packages/$JAIL-$PTREE" "${APP_FEED_URL:-$FEED_OUT}" "${CLOSURE_URL:-$CLOSURE_DIR}" all
+  run "$product/scripts/check-install-resolution.sh" "$POUDRIERE_DATA/packages/$JAIL-$PTREE" "${APP_FEED_URL:-$FEED_OUT}" "${CLOSURE_URL:-$CLOSURE_DIR}" all
   state_mark resolve
 }
 
@@ -198,8 +248,8 @@ step_feed() {
   fi
   fetch_product
   local product=$WORK/product-$(short) plan=$FEED_OUT.plan.txt
-  run env ARCH=amd64 JAIL="$JAIL" PTREE="$PTREE" TAG="$PACKAGE_REPOSITORY_TAG" KEY="$SIGN_KEY" OUT="$FEED_OUT" \
-      PACKAGES_DIR="$WORK/poudriere-data/packages/$JAIL-$PTREE" \
+  run env ARCH="$ARCH" JAIL="$JAIL" PTREE="$PTREE" TAG="$PACKAGE_REPOSITORY_TAG" KEY="$SIGN_KEY" OUT="$FEED_OUT" \
+      PACKAGES_DIR="$POUDRIERE_DATA/packages/$JAIL-$PTREE" \
       BUILT_PACKAGES_FILE="$BUILT_PACKAGES_FILE" sh "$product/pkg-repo.sh" build
   if ! $DRY_RUN; then
     {
@@ -225,8 +275,8 @@ step_catalogue() {
 }
 
 step_iso() {
-  step_enabled iso || return 0
   fetch_product
+  step_enabled iso || return 0
   local product=$WORK/product-$(short) out=$WORK/out-$(short)
   run mkdir -p "$out"
   if $DRY_RUN; then
@@ -234,14 +284,18 @@ step_iso() {
     return 0
   fi
   ( cd "$product" && env \
-      JAIL="$JAIL" PTREE="$PTREE" \
-      POUDRIERE_ETC="$WORK/poudriere-etc" POUDRIERE_DATA="$WORK/poudriere-data" \
-      PACKAGES_DIR="$WORK/poudriere-data/packages/$JAIL-$PTREE" \
+      JAIL="$JAIL" PTREE="$PTREE" ARCH="$ARCH" \
+      POUDRIERE_ETC="$POUDRIERE_ETC" POUDRIERE_DATA="$POUDRIERE_DATA" \
+      PACKAGES_DIR="$POUDRIERE_DATA/packages/$JAIL-$PTREE" \
       SET_CACHE_DIR="$SET_CACHE_DIR" OUTDIR="$out" ISO_STAGE_PARENT="$WORK/stage" \
       CHECKOUT_CATALOG="$CHECKOUT_CATALOG" \
       PACKAGE_REPOSITORY_TAG="$PACKAGE_REPOSITORY_TAG" \
       PACKAGE_MIRROR_URLS="$PACKAGE_MIRROR_URLS" REQUIRE_PACKAGE_MIRROR="$REQUIRE_PACKAGE_MIRROR" \
-      PACKAGE_REPOSITORY_PUBLIC_KEY="$product/keys/pkg-repo-1.3.1.pub" \
+      PACKAGE_REPOSITORY_PUBLIC_KEY="$PACKAGE_REPOSITORY_PUBLIC_KEY" \
+      ABI="${ABI:-FreeBSD:16:$ARCH}" SNAPSHOT_URL="${SNAPSHOT_URL:-}" \
+      NAME="${NAME:-}" PREVIEW_LABEL="${PREVIEW_LABEL:-}" \
+      LIVE_EXTRA_OVERLAY="${LIVE_EXTRA_OVERLAY:-}" TEST_LOADER_BUNDLE="${TEST_LOADER_BUNDLE:-}" \
+      SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-}" \
       SECUREBOOT_BUNDLE="$SECUREBOOT_BUNDLE" SECUREBOOT_SIGNATURE="$SECUREBOOT_BUNDLE.sig" \
       SECUREBOOT_CERTIFICATE="$SECUREBOOT_CERTIFICATE" \
       sh ./build-iso.sh ) >"$WORK/evidence/build-iso-$(short).log" 2>&1 || fail "build-iso.sh failed; see $WORK/evidence/build-iso-$(short).log"
@@ -479,18 +533,19 @@ step_qa() {
   step_enabled qa || return 0
   [ -z "$MEDIA_MANIFEST" ] || split_selection
   fetch_product
-  local product=$WORK/product-$(short) out=$WORK/out-$(short) xz
+  local product=$WORK/product-$(short) out=$WORK/out-$(short) xz qa_arch
+  case $ARCH in amd64) qa_arch=x86_64 ;; aarch64) qa_arch=aarch64 ;; esac
   if [ -n "$MEDIA_MANIFEST" ]; then qa_split; return; fi
   run ssh "$QA_USER@$QA_HOST" "rm -rf $QA_DIR && mkdir -p $QA_DIR"
   if $DRY_RUN; then
-    echo "+ scp image and $product to $QA_HOST:$QA_DIR; test-qemu.sh with EXPECTED_PACKAGE_REPOSITORY_TAG=$PACKAGE_REPOSITORY_TAG POST_INSTALL_CHECK=$QA_DIR/repo/tests/qemu-desktop.py VIRGL_RENDER_NODE=$QA_VIRGL_RENDER_NODE"
+    echo "+ scp image and $product to $QA_HOST:$QA_DIR; ARCH=$qa_arch test-qemu.sh with EXPECTED_PACKAGE_REPOSITORY_TAG=$PACKAGE_REPOSITORY_TAG POST_INSTALL_CHECK=$QA_DIR/repo/tests/qemu-desktop.py VIRGL_RENDER_NODE=$QA_VIRGL_RENDER_NODE"
     return 0
   fi
   xz=$(ls "$out"/*.iso.xz | head -1)
   scp -q "$xz" "$QA_USER@$QA_HOST:$QA_DIR/"
   tar -cf - -C "$product" . | ssh "$QA_USER@$QA_HOST" "mkdir -p $QA_DIR/repo && tar -xf - -C $QA_DIR/repo"
   ssh "$QA_USER@$QA_HOST" "cd $QA_DIR && xz -dk $(basename "$xz") && cd repo && \
-      EXPECTED_PACKAGE_REPOSITORY_TAG=$PACKAGE_REPOSITORY_TAG POST_INSTALL_CHECK=$QA_DIR/repo/tests/qemu-desktop.py VIRGL_RENDER_NODE=$QA_VIRGL_RENDER_NODE \
+      ARCH=$qa_arch EXPECTED_PACKAGE_REPOSITORY_TAG=$PACKAGE_REPOSITORY_TAG POST_INSTALL_CHECK=$QA_DIR/repo/tests/qemu-desktop.py VIRGL_RENDER_NODE=$QA_VIRGL_RENDER_NODE \
       WORK=$QA_DIR/work sh ./test-qemu.sh ../$(basename "${xz%.xz}")" || fail 'QEMU QA failed'
   state_mark qa
 }
@@ -599,7 +654,7 @@ step_sticks() {
 }
 
 main() {
-  local steps=()
+  local steps=() s
   while [ $# -gt 0 ]; do
     case $1 in
       --dry-run) DRY_RUN=true; shift ;;
@@ -614,13 +669,43 @@ main() {
   [ -z "$CONFIG" ] || . "$CONFIG"
   # Defaults that follow the tag or the work directory come after the config, which sets them.
   STATE=${STATE:-$WORK/master-state.tsv}
+  POUDRIERE_ETC=${POUDRIERE_ETC:-$WORK/poudriere-etc}
+  POUDRIERE_DATA=${POUDRIERE_DATA:-$WORK/poudriere-data}
+  ORIGINS_FILE=${ORIGINS_FILE:-$WORK/origins-141.txt}
+  SET_CACHE_DIR=${SET_CACHE_DIR:-$WORK/inputs/source-sets}
+  CHECKOUT_CATALOG=${CHECKOUT_CATALOG:-$WORK/checkout-feed-$RELEASE/checkouts.json}
+  PACKAGE_REPOSITORY_TAG=${PACKAGE_REPOSITORY_TAG:-packages-16-$ARCH-$RELEASE}
+  CLOSURE_SHARD_TAG=${CLOSURE_SHARD_TAG:-packages-16-$ARCH-1.4.1-upstream}
+  PACKAGE_REPOSITORY_PUBLIC_KEY=${PACKAGE_REPOSITORY_PUBLIC_KEY:-$WORK/product-$(short)/keys/pkg-repo-1.3.1.pub}
+  SECUREBOOT_BUNDLE=${SECUREBOOT_BUNDLE:-$SB_DIR/daemonarchy-$RELEASE-boot.txz}
+  BUILT_PACKAGES_FILE=${BUILT_PACKAGES_FILE:-$WORK/built-141.txt}
+  CLOSURE_DIR=${CLOSURE_DIR:-/tmp/closure/out/$CLOSURE_SHARD_TAG}
+  ASSETS_DIR=${ASSETS_DIR:-$WORK/assets-$RELEASE}
   FEED_OUT=${FEED_OUT:-$WORK/feed-$PACKAGE_REPOSITORY_TAG}
   # A release image carries its closure feed (PKG-002): the installer prefers it to pkg.FreeBSD.org, and
   # build-iso.sh refuses the build unless that feed resolves the installer's packages on its own.
   # The closure shard is named explicitly (CLOSURE_SHARD_TAG): an application tag, plain or with a revision suffix, does not name one.
   PACKAGE_MIRROR_URLS=${PACKAGE_MIRROR_URLS:-https://github.com/jordanhubbard/daemonarchy/releases/download/$CLOSURE_SHARD_TAG}
   [ "${#steps[@]}" -gt 0 ] || { sed -n '2,32p' "$0" >&2; exit 2; }
-  local s
+  case $ARCH in amd64 | aarch64) ;; *) fail "unsupported architecture: $ARCH" ;; esac
+  if native_verify_required && ! $DRY_RUN; then
+    for s in "${steps[@]}"; do
+      case $s in
+        all | secureboot | feed)
+          fail 'planned 1.6 signing requires the reviewed operator signing workflow after QA; legacy all/secureboot/feed cannot dispatch signing on a worker' ;;
+      esac
+    done
+    for s in "${steps[@]}"; do
+      case $s in
+        preflight | packages | resolve | catalogue | iso)
+          [[ $MAIN_COMMIT =~ ^[0-9a-f]{40}$ && $SOURCE_REVISION =~ ^[0-9a-f]{40}$ && $PORTS_REVISION =~ ^[0-9a-f]{40}$ ]] \
+            || fail 'planned 1.6 construction requires explicit full product/source/ports revisions' ;;
+      esac
+    done
+  elif ! native_verify_required; then
+    SOURCE_REVISION=${SOURCE_REVISION:-303b3646270ffa4bf7cec65c5c1d28bd8000cbce}
+    PORTS_REVISION=${PORTS_REVISION:-b7f50a91973f73db047775a010237cae3455596a}
+  fi
   for s in "${steps[@]}"; do
     case $s in
       all) step_preflight; step_packages; step_secureboot; step_feed; step_resolve; step_catalogue; step_iso; step_verify; step_hwtrace; step_qa ;;

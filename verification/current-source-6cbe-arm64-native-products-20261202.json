@@ -1,0 +1,134 @@
+{
+  "schema": "daemonarchy/current-source-native-products@1",
+  "observed_UTC": "2026-12-02T20:23:22.612273+00:00",
+  "release": "1.6.0",
+  "architecture": "arm64",
+  "source_revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "plan_identity": "85bc15f313097e40e42de141bf2a43199892a2e70600d1611c08d2c92b610139",
+  "scope": "Completed normal incremental native FreeBSD ARM64 source construction and independent custody of every product and closed phase log. Not clean-build reproducibility, current runtime, matched ports feed, final media, physical, canonical or release acceptance.",
+  "construction": {
+    "actual_UID": 65534,
+    "jobs": 4,
+    "all_five_original_phases_pass": true,
+    "completed_phases": [
+      {
+        "elapsed_seconds": 2383.268,
+        "exit": 0,
+        "log": "logs/buildworld-3.log",
+        "log_sha256": "4bc6f8dcd1c0b50a3d4207597df7db82fc0d2c7f8f47de4c2f5fee81a67a5492",
+        "name": "buildworld"
+      },
+      {
+        "elapsed_seconds": 850.302,
+        "exit": 0,
+        "log": "logs/buildkernel-1.log",
+        "log_sha256": "edd0263224369012fcb83165e7a519776e6680612b62a3711b9544260bfcd341",
+        "name": "buildkernel"
+      },
+      {
+        "elapsed_seconds": 799.193,
+        "exit": 0,
+        "log": "logs/packages-1.log",
+        "log_sha256": "02d6ed89d408792796ecd887429883bd898b8c063fa4482956eeb50b21be13fe",
+        "name": "packages"
+      },
+      {
+        "elapsed_seconds": 9.236,
+        "exit": 0,
+        "log": "logs/release-obj-1.log",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "name": "release-obj"
+      },
+      {
+        "elapsed_seconds": 1593.158,
+        "exit": 0,
+        "log": "logs/sets-1.log",
+        "log_sha256": "a90b1e3139ba7a219b1ce9984256275e50e0c9aebfa6d50bb45179a20472bae6",
+        "name": "sets"
+      }
+    ],
+    "compiled_product_inventory": 531,
+    "pkgbase_packages": 519,
+    "distribution_sets_and_manifest": [
+      {
+        "file": "MANIFEST",
+        "bytes": 938,
+        "SHA256": "b168253fe669316a5bde9ed79754e68d26679e26bcb636f1a53e194fb729d2cc"
+      },
+      {
+        "file": "base-dbg.txz",
+        "bytes": 163847788,
+        "SHA256": "755707df9b2198a618c1c1db850a783a6436c85cbaae26d12f2d73683f35f10a"
+      },
+      {
+        "file": "base.txz",
+        "bytes": 166489412,
+        "SHA256": "a98a5e64f67ec48b5ca2f85d6fe9c10bc98fe9c2afc3b848aef3eb71900d47cb"
+      },
+      {
+        "file": "kernel-dbg.txz",
+        "bytes": 82160564,
+        "SHA256": "c96048d7a35ac947e605009486b7e7067930e58a5771d5e6b9a3e189c9a3597a"
+      },
+      {
+        "file": "kernel.txz",
+        "bytes": 32564972,
+        "SHA256": "22cd815c629ba943b8441585233734ea0510fbb312ea7d2a1f8ff518032a8f06"
+      },
+      {
+        "file": "lib32-dbg.txz",
+        "bytes": 23265940,
+        "SHA256": "781168ca7cef591640c78f19167ed050533362f441a04fd0fe2cacdd20268220"
+      },
+      {
+        "file": "lib32.txz",
+        "bytes": 64832344,
+        "SHA256": "f0a9f0870db9e85052dd3642dc51e584a5fd33565571e54920212f90a6dc7648"
+      },
+      {
+        "file": "src.txz",
+        "bytes": 231299468,
+        "SHA256": "2a89e638117e20639566667f895995eb354a52a583befc73432e43b92cc8db37"
+      },
+      {
+        "file": "tests.txz",
+        "bytes": 19269180,
+        "SHA256": "b844821b3628bf8fe4a970f4d457e50b41c03cf39de052a4c9237545b7889b08"
+      }
+    ],
+    "actual_original_native_verifier_exit": 0,
+    "actual_original_native_verifier": {
+      "acceptance": "not-qualified",
+      "artifacts": 531,
+      "plan_identity": "85bc15f313097e40e42de141bf2a43199892a2e70600d1611c08d2c92b610139",
+      "publication": "unsigned-development-only",
+      "status": "bytes-verified"
+    },
+    "frozen_source_options_and_original_deadlines_preserved": true,
+    "normal_incremental_reuse": true,
+    "clean_build_reproducibility_qualified": false
+  },
+  "independent_custody": {
+    "files": 554,
+    "compiled_products": 531,
+    "archive_file": "current6cbe-ARM-all-source-products.tar",
+    "archive_bytes": 1906001920,
+    "archive_SHA256": "0ea0686ecf0be806011f3a1184c4625d503857122f5cf0f093155261be9e5b29",
+    "all_file_bodies_sizes_modes_independently_verified_on_Sparky_and_Madmax": true,
+    "original_interrupted_and_failed_phase_logs_verified": true,
+    "original_native_files_rehashed_unchanged_after_export": true,
+    "frozen_plan_and_original_controller_included": true
+  },
+  "failure_history": "Original interrupted exit remains unknown/null. First incremental continuation failed make2/controller1 on one structurally malformed retained LLDB object. Failed logs and that object remain independently retained. Only that proven-invalid output was quarantined; normal compilation rebuilt it. No source, original assertion, skip or deadline changed. Physical corruption cause and clean-build reproducibility remain unestablished. See predecessor recovery record.",
+  "predecessor": "verification/native-release-recovery-20261202.json",
+  "current_source_private_QA": "Private exact-set native guest boots current6cbe kernel, builds/runs C and passes all81 unchanged original UFS cases, with actual cleanup QEMU exit0 and unchanged inputs. Original host observer fails during QMP shutdown sampling; failed wrapper status and strict gate remain. Full independently retained observation: verification/current-source-6cbe-arm64-native-runtime-20261202.json. No original suite retry or full wrapper/release acceptance.",
+  "remaining": [
+    "Fresh exact-current-source runtime acceptance and matching current source/kernel/jail/ports feeds.",
+    "Complete full31-root ARM closure, full36-root amd64 closure and native amd64 current-source construction; prior memory/disk guards remain unmet.",
+    "Resolve observed installed ARM LLVM atomic SIGSEGV and remaining original-suite gaps.",
+    "Complete all17 original release goals and47 ARM scope anchors, final installer/media, physical desktop/input/Ethernet/nativeSD/update/recovery acceptance.",
+    "Current human authority/receipt gates, frozen QA inputs, one operator signing session and publication."
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}

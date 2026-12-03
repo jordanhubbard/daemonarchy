@@ -1,0 +1,375 @@
+{
+  "schema": "daemonarchy/mastering-controller-controls@1",
+  "date": "2026-12-03",
+  "scope": "Linux and native FreeBSD arm64 controller fixtures; no native package construction, binary feed, image, device, signing or release qualification.",
+  "implementation_commit": "8f188a87c849d8ed879a49fca3587577fa0e0132",
+  "verified_revision": "0371bcf5938da7e20589e6c379c574c9c2dccc6f",
+  "native_platform": {
+    "system": "FreeBSD",
+    "version": "16.0-CURRENT",
+    "API": 1600032,
+    "architecture": "arm64",
+    "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "python": "3.12.16"
+  },
+  "preflight_r1": {
+    "executed_fixture_cases": 0,
+    "finding": "No generic python3 executable on native worker; new test now invokes sys.executable.",
+    "retained": true
+  },
+  "native_runs": [
+    {
+      "run": "r2",
+      "revision": "5c8ed100235839263296a6eede51cb8b5a84056f",
+      "status": "failed",
+      "started_UTC": "2026-12-03T03:48:46.474352+00:00",
+      "finished_UTC": "2026-12-03T03:49:21.129209+00:00",
+      "before_source_guard": true,
+      "after_source_guard": true,
+      "results": [
+        {
+          "argv": [
+            "/usr/local/bin/python3.12",
+            "-B",
+            "tests/master-state.py",
+            "-v"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "elapsed_seconds": 33.2134960759995,
+          "test_count": 12,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "6b53dce9108f10a4b6105c29618620fc006fe549544b5a113d94b1f9e79b9b3b"
+        },
+        {
+          "argv": [
+            "/usr/local/bin/bash",
+            "tests/master-release.sh"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "elapsed_seconds": 1.369093311999677,
+          "test_count": null,
+          "stdout_sha256": "f638bbfbadc51217a2a7f912e8ac5a38e19855c991d1639e2b8752e3ad0e7c60",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "argv": [
+            "/usr/local/bin/bash",
+            "tests/build-release-packages.sh"
+          ],
+          "exit": 1,
+          "timeout": false,
+          "elapsed_seconds": 0.06776942400028929,
+          "test_count": null,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "source_files": {
+        "origins.sh": {
+          "bytes": 2419,
+          "sha256": "d80de3d66cf8e85fbfde5c18b7f256fd19116aacc405d9ca2eb929623a5a0c55",
+          "mode": 436
+        },
+        "scripts/build-release-packages.sh": {
+          "bytes": 8027,
+          "sha256": "32674fa2391e091f2e242cb12765acb544666032705bbc3e124e301b1572ec3f",
+          "mode": 509
+        },
+        "scripts/image-build-origins.sh": {
+          "bytes": 1130,
+          "sha256": "559113ff1f68f9ab385b602caeb754f15dc203dfa3024d80019762c67165ea0c",
+          "mode": 509
+        },
+        "scripts/master-release.sh": {
+          "bytes": 36800,
+          "sha256": "3b43ecd3ef4c1bc7e189c4f6edf6d976cb18c3fcdef944dcee04e8835a7ea3d3",
+          "mode": 509
+        },
+        "scripts/master-state.py": {
+          "bytes": 11116,
+          "sha256": "2f939debb6f4c13cbb045bf7774a186d5a75dd2bc1214827b65caddc6481ce8a",
+          "mode": 436
+        },
+        "tests/build-release-packages.sh": {
+          "bytes": 1803,
+          "sha256": "fa511e2b9b75ecd5715db59eec85fc4f8cdef3c273403f8c975774df5f0deeb2",
+          "mode": 509
+        },
+        "tests/master-release.sh": {
+          "bytes": 5014,
+          "sha256": "a4d9df41c0d4cb7d938bd2a1a823491b7398b0124cc70c4dbefe2ca8376a0e8f",
+          "mode": 509
+        },
+        "tests/master-state.py": {
+          "bytes": 11589,
+          "sha256": "e569fdb23caea13527b150005ec35874b03f9bb69346e6364f4fd428df5867f8",
+          "mode": 436
+        }
+      },
+      "delta_only": false,
+      "only_changed_member": null
+    },
+    {
+      "run": "r3",
+      "revision": "0371bcf5938da7e20589e6c379c574c9c2dccc6f",
+      "status": "passed",
+      "started_UTC": "2026-12-03T03:51:18.231134+00:00",
+      "finished_UTC": "2026-12-03T03:51:20.197825+00:00",
+      "before_source_guard": true,
+      "after_source_guard": true,
+      "results": [
+        {
+          "argv": [
+            "/usr/local/bin/bash",
+            "tests/build-release-packages.sh"
+          ],
+          "exit": 0,
+          "timeout": false,
+          "elapsed_seconds": 1.9636748640004953,
+          "test_count": null,
+          "stdout_sha256": "0aa2362904d326d5b6951d20ac93910a3b43540a2d1fc7ba947d8aa51f5f9d7d",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "source_files": {
+        "origins.sh": {
+          "bytes": 2419,
+          "sha256": "d80de3d66cf8e85fbfde5c18b7f256fd19116aacc405d9ca2eb929623a5a0c55",
+          "mode": 436
+        },
+        "scripts/build-release-packages.sh": {
+          "bytes": 8027,
+          "sha256": "32674fa2391e091f2e242cb12765acb544666032705bbc3e124e301b1572ec3f",
+          "mode": 509
+        },
+        "scripts/image-build-origins.sh": {
+          "bytes": 1130,
+          "sha256": "559113ff1f68f9ab385b602caeb754f15dc203dfa3024d80019762c67165ea0c",
+          "mode": 509
+        },
+        "scripts/master-release.sh": {
+          "bytes": 36800,
+          "sha256": "3b43ecd3ef4c1bc7e189c4f6edf6d976cb18c3fcdef944dcee04e8835a7ea3d3",
+          "mode": 509
+        },
+        "scripts/master-state.py": {
+          "bytes": 11116,
+          "sha256": "2f939debb6f4c13cbb045bf7774a186d5a75dd2bc1214827b65caddc6481ce8a",
+          "mode": 436
+        },
+        "tests/build-release-packages.sh": {
+          "bytes": 1804,
+          "sha256": "10194224ea957acee95317f1f7c33cc4d9329897a64bcfc420e14463e61b40cd",
+          "mode": 509
+        },
+        "tests/master-release.sh": {
+          "bytes": 5014,
+          "sha256": "a4d9df41c0d4cb7d938bd2a1a823491b7398b0124cc70c4dbefe2ca8376a0e8f",
+          "mode": 509
+        },
+        "tests/master-state.py": {
+          "bytes": 11589,
+          "sha256": "e569fdb23caea13527b150005ec35874b03f9bb69346e6364f4fd428df5867f8",
+          "mode": 436
+        }
+      },
+      "delta_only": true,
+      "only_changed_member": "tests/build-release-packages.sh"
+    }
+  ],
+  "failure_resolution": {
+    "r2_original_bulk_test": "FreeBSD wc pads zero with spaces; string equality with 0 failed.",
+    "fix_commit": "0371bcf5938da7e20589e6c379c574c9c2dccc6f",
+    "change": "Compare duplicate count numerically; preserve original no-duplicates assertion.",
+    "r3_scope": "Only changed test rerun; the other seven sealed members are byte-identical to r2.",
+    "earlier_failure_retained": true,
+    "assertions_weakened": false
+  },
+  "local_controls": {
+    "initial": [
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/master-release.sh",
+          "scripts/build-release-packages.sh"
+        ],
+        "exit": 0,
+        "seconds": 0.004,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/master-state.py",
+          "-v"
+        ],
+        "exit": 0,
+        "seconds": 1.494,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "4e284d07855b9299bda709b7b0897e8d6c01b6199fcfbc824ccafe232079482c"
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/master-release.sh"
+        ],
+        "exit": 0,
+        "seconds": 0.383,
+        "stdout_sha256": "f638bbfbadc51217a2a7f912e8ac5a38e19855c991d1639e2b8752e3ad0e7c60",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/build-release-packages.sh"
+        ],
+        "exit": 0,
+        "seconds": 0.062,
+        "stdout_sha256": "0aa2362904d326d5b6951d20ac93910a3b43540a2d1fc7ba947d8aa51f5f9d7d",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/master-split-media.py",
+          "-v"
+        ],
+        "exit": 0,
+        "seconds": 4.393,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "f56cff84c2122241776c53cbcc5dbac9c4041674f833824f1547945fc1abb9fd"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/packed-mastering.py",
+          "-v"
+        ],
+        "exit": 0,
+        "seconds": 11.887,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "deeb6a571372ad4a6a81ba3da04e2f0fd9b13eb2cdd1434160b641e64140bb0b"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/image-package-inputs.py",
+          "-v"
+        ],
+        "exit": 0,
+        "seconds": 0.725,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "8a769d3f443d50bc1007b62d2cc44b8ffafd76759e89db550be1fb95cb1db998"
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/image-architecture.sh"
+        ],
+        "exit": 0,
+        "seconds": 0.218,
+        "stdout_sha256": "5b1694e1a975238cb77448a326349998d752db8ace721e0559e8b5091e4b1e9f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/gpu-desktop-packages.sh"
+        ],
+        "exit": 0,
+        "seconds": 0.078,
+        "stdout_sha256": "1f440674b697b416e8de59b10bf3238b66f20876371bba28181fcf548f7e8782",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/docs-release-sync.py",
+          "-v"
+        ],
+        "exit": 0,
+        "seconds": 0.593,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "c06b820527357a4611cd45ef661ee3af434eb92d4e01189e7cd9284d788d3540"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/docs-lifecycle.py",
+          "-v"
+        ],
+        "exit": 1,
+        "seconds": 0.304,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "d16e855455f7d8ba7e980c2e05937de2edcf35bd996abaeaa2ab1547d30d8c16"
+      }
+    ],
+    "corrective": [
+      {
+        "argv": [
+          "bash",
+          "-n",
+          "scripts/master-release.sh",
+          "scripts/build-release-packages.sh"
+        ],
+        "exit": 0,
+        "seconds": 0.005,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/master-state.py",
+          "-v"
+        ],
+        "exit": 0,
+        "seconds": 1.411,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "013713f0eab9f3dabfeb392479e9caab39507cc5f81b2ca3fada565fd7730982"
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/master-release.sh"
+        ],
+        "exit": 0,
+        "seconds": 0.413,
+        "stdout_sha256": "f638bbfbadc51217a2a7f912e8ac5a38e19855c991d1639e2b8752e3ad0e7c60",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "python3",
+          "tests/docs-lifecycle.py",
+          "-v"
+        ],
+        "exit": 0,
+        "seconds": 0.199,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "30510b5470d3c3f2f1bfb06909c4412f8b2557189f1d9ed8d3680560fe649a61"
+      }
+    ],
+    "final_twelve_case_log_SHA256": "71ec201146774481faecd200377a757651ca59e67e794931c3aab944561dada6",
+    "documentation_failure": "Initial original documentation lifecycle suite caught an unrecognized owner anchor; link corrected and original four cases passed."
+  },
+  "custody": {
+    "passed": true,
+    "all_bodies_and_modes_verified": true,
+    "members": 65,
+    "archive_SHA256": "fbac0dff43e7d6303b240da017d3d21314e8cab96b0b844e21038bde90c2b259",
+    "observed_UTC": "2026-12-03T03:58:15.907641+00:00"
+  },
+  "release_qualified": false,
+  "performance_speedup_measured": false,
+  "limitations": [
+    "Controller fixtures simulate packages, devices and transport.",
+    "Full native Poudriere closure, feed QA, image assembly, physical acceptance and publication remain open.",
+    "Full project authority validation still reports stale human documentation authority review; no human receipt was synthesized.",
+    "Active native source/ports construction was not restarted."
+  ]
+}

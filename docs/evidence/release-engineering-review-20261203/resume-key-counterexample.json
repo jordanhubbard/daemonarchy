@@ -1,0 +1,24 @@
+{
+  "schema": "daemonarchy/mastering-resume-key-counterexample@1",
+  "script_blob_sha256": "a87295e00b9ef639f4d3502ee56df46d4a51454bbdef0cb23dfffede3cfa9b1e",
+  "scope": "Local Bash controller with fetch/build/privilege/transport refusal stubs; no native build, signing or publication",
+  "cases": [
+    {
+      "selected_commit": "b6b9151771bab8961cec7001688c0ff95163f628",
+      "architecture": "amd64",
+      "work_and_outputs_exist": false,
+      "exit": 0,
+      "stdout": "== packages: done before (use --force to redo)\n",
+      "stderr": ""
+    },
+    {
+      "selected_commit": "86772519398f7567a9914ea60fa75294df0439e7",
+      "architecture": "aarch64",
+      "work_and_outputs_exist": false,
+      "exit": 0,
+      "stdout": "== packages: done before (use --force to redo)\n",
+      "stderr": ""
+    }
+  ],
+  "original_source_unchanged": true
+}
