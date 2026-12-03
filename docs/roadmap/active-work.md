@@ -2931,6 +2931,7 @@ acceptance remain pending.
 
 ### [x] RELEASE-REVIEW-001 — Review release engineering turnaround and persist incremental results
 
+- **Package-phase follow-up batch (2026-12-03):** One owner records the complete 26-success journal snapshot, per-package dependency/build intervals and separate short device/CPU observations in the review and [development record](../../verification/native-package-phase-timing-development-20261203.json). All four sealed inputs and every phase total pass independent readback/recalculation. The median completed package spends 90.1% of its interval in dependency phases, while WebKitGTK remains compilation-heavy. No storage comparison, speedup or retrospective month-long causal share is established. This documentation/data batch changes no live build inputs, deadlines, assertions or release goal status; qualification remains separate.
 - **Priority:** P0
 - **Owner:** Release engineering and Literate AI workflow
 - **Direction:** Compare earlier releases with the prolonged 1.6 cycle using native build records and all available Literate AI performance logs; commit verified results early and often.

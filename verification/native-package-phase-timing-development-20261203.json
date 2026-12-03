@@ -1,0 +1,327 @@
+{
+  "schema": "daemonarchy/native-package-phase-timing-development@1",
+  "observed_UTC": "2026-12-03T18:05:00.749540+00:00",
+  "work_items": [
+    "RELEASE-REVIEW-001",
+    "PERF-001",
+    "PERF-002"
+  ],
+  "scope": "Read-only observation of closed successful package intervals inside an unfinished full39 native build. Development timing evidence, not a controlled storage comparison, speedup, complete package closure or release receipt.",
+  "release_qualified": false,
+  "inputs": {
+    "src_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "base_ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+    "overlay_commit": "438becf7de81ae5936da3d7050ac20aab109d585",
+    "root_count": 39,
+    "roots_SHA256": "c296c0c343b34af4d3dafae252610fd6fa5180b6e9d30f124a95f80000af8200",
+    "native_OS_arch": "FreeBSD arm64",
+    "vCPUs": 8,
+    "RAM_GiB": 32,
+    "builders": 2,
+    "make_jobs_per_builder": 4,
+    "normal_package_QA_arguments": [
+      "-t",
+      "-w"
+    ],
+    "build_state": "running",
+    "absolute_native_deadline_UTC": "2026-12-04T08:45:37.604878+00:00"
+  },
+  "journal_method": {
+    "source_snapshot_SHA256": "ae4c18d1e3a518ca2a680fdfd6686c554c029720ea7bc2912a096a73a43f5f59",
+    "source_members": {
+      ".poudriere.status.01.journal%": {
+        "SHA256": "99d8d1ea048ff7b1f7bfd724ae1d7b3ad362300edd972359290cd4e127b650b0",
+        "bytes": 6787
+      },
+      ".poudriere.status.02.journal%": {
+        "SHA256": "07bf20e16619184ab5608fac0c4ee59e10e7b2d2bc66c043bcce151c0076158f",
+        "bytes": 32547
+      },
+      ".poudriere.ports.built": {
+        "SHA256": "31d0ca843e832a4edf728b5f7624a4b83f5e44cf5f0541a123c8fd36cb8a72c5",
+        "bytes": 1072
+      }
+    },
+    "start": "per-builder starting record",
+    "end": "matching build_port_done record for a package also in ports.built",
+    "phase_duration": "next record epoch minus current record epoch, in the same builder/package interval",
+    "dependency_phases": "phase names ending in -depends",
+    "concurrent_builder_sums_are_wall_time": false,
+    "one_second_journal_resolution": true
+  },
+  "summary": {
+    "completed_successes": 26,
+    "aggregate_builder_seconds": 9954,
+    "aggregate_dependency_phase_seconds": 4714,
+    "aggregate_build_phase_seconds": 4460,
+    "aggregate_dependency_fraction": 0.4735784609202331,
+    "aggregate_build_fraction": 0.4480610809724734,
+    "median_dependency_fraction": 0.9009792552506121
+  },
+  "closed_successes": [
+    {
+      "origin": "archivers/gnome-autoar",
+      "package": "gnome-autoar-0.4.5_1",
+      "journal_elapsed_seconds": 159,
+      "built_record_elapsed_seconds": 159,
+      "dependency_phase_seconds": 144,
+      "build_phase_seconds": 3
+    },
+    {
+      "origin": "databases/qt6-base_sqldriver@sqlite",
+      "package": "qt6-base_sqldriver-sqlite-6.11.3",
+      "journal_elapsed_seconds": 178,
+      "built_record_elapsed_seconds": 178,
+      "dependency_phase_seconds": 163,
+      "build_phase_seconds": 3
+    },
+    {
+      "origin": "devel/cmake-core",
+      "package": "cmake-core-3.31.12_4",
+      "journal_elapsed_seconds": 577,
+      "built_record_elapsed_seconds": 578,
+      "dependency_phase_seconds": 9,
+      "build_phase_seconds": 298
+    },
+    {
+      "origin": "devel/mono-addins",
+      "package": "mono-addins-1.3_6",
+      "journal_elapsed_seconds": 280,
+      "built_record_elapsed_seconds": 280,
+      "dependency_phase_seconds": 255,
+      "build_phase_seconds": 12
+    },
+    {
+      "origin": "devel/qt6-base",
+      "package": "qt6-base-6.11.3_1",
+      "journal_elapsed_seconds": 802,
+      "built_record_elapsed_seconds": 803,
+      "dependency_phase_seconds": 173,
+      "build_phase_seconds": 541
+    },
+    {
+      "origin": "devel/sdl20",
+      "package": "sdl2-2.32.10_3",
+      "journal_elapsed_seconds": 204,
+      "built_record_elapsed_seconds": 203,
+      "dependency_phase_seconds": 129,
+      "build_phase_seconds": 18
+    },
+    {
+      "origin": "graphics/qt6-imageformats",
+      "package": "qt6-imageformats-6.11.3",
+      "journal_elapsed_seconds": 195,
+      "built_record_elapsed_seconds": 195,
+      "dependency_phase_seconds": 175,
+      "build_phase_seconds": 8
+    },
+    {
+      "origin": "graphics/qt6-svg",
+      "package": "qt6-svg-6.11.3",
+      "journal_elapsed_seconds": 203,
+      "built_record_elapsed_seconds": 204,
+      "dependency_phase_seconds": 174,
+      "build_phase_seconds": 16
+    },
+    {
+      "origin": "graphics/sdl2_ttf",
+      "package": "sdl2_ttf-2.24.0",
+      "journal_elapsed_seconds": 168,
+      "built_record_elapsed_seconds": 168,
+      "dependency_phase_seconds": 161,
+      "build_phase_seconds": 2
+    },
+    {
+      "origin": "net/avahi",
+      "package": "avahi-0.8",
+      "journal_elapsed_seconds": 157,
+      "built_record_elapsed_seconds": 157,
+      "dependency_phase_seconds": 153,
+      "build_phase_seconds": 0
+    },
+    {
+      "origin": "net/qt6-networkauth",
+      "package": "qt6-networkauth-6.11.3",
+      "journal_elapsed_seconds": 199,
+      "built_record_elapsed_seconds": 199,
+      "dependency_phase_seconds": 180,
+      "build_phase_seconds": 8
+    },
+    {
+      "origin": "security/gcr3",
+      "package": "gcr3-3.41.2",
+      "journal_elapsed_seconds": 217,
+      "built_record_elapsed_seconds": 217,
+      "dependency_phase_seconds": 194,
+      "build_phase_seconds": 13
+    },
+    {
+      "origin": "sysutils/bsdisks",
+      "package": "bsdisks-0.41",
+      "journal_elapsed_seconds": 191,
+      "built_record_elapsed_seconds": 192,
+      "dependency_phase_seconds": 167,
+      "build_phase_seconds": 18
+    },
+    {
+      "origin": "sysutils/polkit-qt-1@qt6",
+      "package": "polkit-qt-1-qt6-0.201.1_1",
+      "journal_elapsed_seconds": 182,
+      "built_record_elapsed_seconds": 183,
+      "dependency_phase_seconds": 167,
+      "build_phase_seconds": 8
+    },
+    {
+      "origin": "sysutils/signond",
+      "package": "signon-qt6-8.61_1",
+      "journal_elapsed_seconds": 291,
+      "built_record_elapsed_seconds": 291,
+      "dependency_phase_seconds": 190,
+      "build_phase_seconds": 91
+    },
+    {
+      "origin": "sysutils/udiskie",
+      "package": "udiskie-2.7.0",
+      "journal_elapsed_seconds": 172,
+      "built_record_elapsed_seconds": 172,
+      "dependency_phase_seconds": 163,
+      "build_phase_seconds": 0
+    },
+    {
+      "origin": "textproc/gspell",
+      "package": "gspell-1.14.3",
+      "journal_elapsed_seconds": 163,
+      "built_record_elapsed_seconds": 163,
+      "dependency_phase_seconds": 149,
+      "build_phase_seconds": 4
+    },
+    {
+      "origin": "www/webkit2-gtk@41",
+      "package": "webkit2-gtk_41-2.46.6_10",
+      "journal_elapsed_seconds": 3951,
+      "built_record_elapsed_seconds": 3951,
+      "dependency_phase_seconds": 545,
+      "build_phase_seconds": 3324
+    },
+    {
+      "origin": "x11-themes/gnome-themes-extra",
+      "package": "gnome-themes-extra-3.28_5",
+      "journal_elapsed_seconds": 193,
+      "built_record_elapsed_seconds": 193,
+      "dependency_phase_seconds": 149,
+      "build_phase_seconds": 1
+    },
+    {
+      "origin": "x11-toolkits/fltk",
+      "package": "fltk-1.4.5_1",
+      "journal_elapsed_seconds": 226,
+      "built_record_elapsed_seconds": 226,
+      "dependency_phase_seconds": 167,
+      "build_phase_seconds": 25
+    },
+    {
+      "origin": "x11-toolkits/libdecor",
+      "package": "libdecor-0.2.5",
+      "journal_elapsed_seconds": 193,
+      "built_record_elapsed_seconds": 193,
+      "dependency_phase_seconds": 177,
+      "build_phase_seconds": 1
+    },
+    {
+      "origin": "x11-toolkits/libhandy",
+      "package": "libhandy-1.8.3",
+      "journal_elapsed_seconds": 203,
+      "built_record_elapsed_seconds": 203,
+      "dependency_phase_seconds": 174,
+      "build_phase_seconds": 11
+    },
+    {
+      "origin": "x11-toolkits/qt6-shadertools",
+      "package": "qt6-shadertools-6.11.3",
+      "journal_elapsed_seconds": 235,
+      "built_record_elapsed_seconds": 235,
+      "dependency_phase_seconds": 173,
+      "build_phase_seconds": 50
+    },
+    {
+      "origin": "x11/gnome-desktop",
+      "package": "gnome-desktop-44.5_1",
+      "journal_elapsed_seconds": 166,
+      "built_record_elapsed_seconds": 167,
+      "dependency_phase_seconds": 152,
+      "build_phase_seconds": 4
+    },
+    {
+      "origin": "x11/slurp",
+      "package": "slurp-1.6.0",
+      "journal_elapsed_seconds": 196,
+      "built_record_elapsed_seconds": 196,
+      "dependency_phase_seconds": 186,
+      "build_phase_seconds": 1
+    },
+    {
+      "origin": "x11/wtype",
+      "package": "wtype-0.5",
+      "journal_elapsed_seconds": 253,
+      "built_record_elapsed_seconds": 253,
+      "dependency_phase_seconds": 245,
+      "build_phase_seconds": 0
+    }
+  ],
+  "separate_short_storage_observation": {
+    "observed_UTC": "2026-12-03T18:03:57.165179+00:00",
+    "method": "iostat -x -w 1 -c 3; then vmstat -w 1 -c 3. Exclude the first cumulative row from each. These commands are sequential, not synchronized.",
+    "build_disk_interval_busy_percent": [
+      99,
+      99
+    ],
+    "guest_interval_CPU_idle_percent": [
+      97,
+      95
+    ],
+    "interval_count_per_command": 2,
+    "interval_seconds": 1,
+    "controlled_comparison": false
+  },
+  "independent_reader": {
+    "status": "passed-independent-package-phase-timing-custody-and-recalculation",
+    "UTC": "2026-12-03T18:06:56.798274+00:00",
+    "manifest_SHA256": "fcf33c94da168c2230cfa722ff134253a2292490f27f520c752c6d739a014932",
+    "packet_members": 4,
+    "closed_successes_recomputed": 26,
+    "aggregate_builder_seconds": 9954,
+    "dependency_phase_seconds": 4714,
+    "build_phase_seconds": 4460,
+    "median_dependency_fraction": 0.9009792552506121,
+    "build_disk_interval_busy_percent": [
+      99,
+      99
+    ],
+    "guest_interval_CPU_idle_percent": [
+      97,
+      95
+    ],
+    "storage_comparison_or_speedup_established": false,
+    "complete_build_or_release_qualified": false
+  },
+  "unchanged": [
+    "Running native build inputs and package results",
+    "Original failures, assertions and absolute deadlines",
+    "All 18 open release goals and final-media/hardware/signing requirements"
+  ],
+  "limitations": [
+    "Seconds are per-builder intervals; concurrent builders overlap and their sum is not release wall time.",
+    "A phase interval is not a CPU-time or device-wait attribution.",
+    "Only 26 successes closed in this live snapshot are included; the aggregate build is incomplete.",
+    "No controlled storage comparison, cache speedup or retrospective month-long causal share is established.",
+    "No running build inputs, job limits, assertions, deadlines or package results were changed.",
+    "Package dependency phases include installation and checks; phase labels alone do not attribute individual waits to storage, network or the dependency checker.",
+    "The short device and CPU samples were collected separately from the earlier closed package intervals; they cannot retrospectively assign those intervals to I/O wait.",
+    "Slurp end-of-build child CPU accounting is not substituted for per-phase timing."
+  ],
+  "next_steps": [
+    "Measure the same frozen workload on separately qualified hot storage while preserving the complete QA and output assertions.",
+    "Separate dependency installation/check costs, source compilation, package QA and checkpoint/cache reuse in future stage telemetry.",
+    "Keep the current aggregate running unchanged; do not use these observations to remove tests or increase concurrency."
+  ]
+}

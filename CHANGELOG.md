@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Measure dependency and compilation phases separately in the active ARM build;
+  independently verify 26 completed package intervals while retaining the limits
+  of short storage samples and unfinished release qualification.
+
 - Publish mastering product exports only after successful archive completion;
   refuse unfinished, foreign-revision and symlinked source caches, and preserve
   source file permissions under restrictive producer umasks.

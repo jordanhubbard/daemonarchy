@@ -116,6 +116,40 @@ checksum logs. These observations preserve the original aggregate failures;
 Mono's compiler crash, complete package construction and release acceptance
 remain open.
 
+## Package dependency phases in the current native build
+
+The [18:05 UTC journal snapshot](../../verification/native-package-phase-timing-development-20261203.json)
+separates dependency handling from compilation in 26 completed successful
+packages. The running full39 case still uses eight vCPUs, 32 GiB RAM, two
+builders and four make jobs per builder; its inputs and original deadlines
+were not changed for this observation.
+
+| Completed package | Journal interval | Dependency phases | Build phase |
+| --- | ---: | ---: | ---: |
+| slurp | 196 s | 186 s | 1 s |
+| udiskie | 172 s | 163 s | 0 s |
+| Qt6 SVG | 203 s | 174 s | 16 s |
+| WebKitGTK 4.1 | 3,951 s | 545 s | 3,324 s |
+
+Across all 26 successes, dependency phases occupy 4,714 of 9,954 summed
+builder-seconds (47.4%); the build phase occupies 4,460 (44.8%). The median
+package spends 90.1% of its journal interval in dependency phases. These are
+integer-second phase labels, including dependency installation and checks;
+they do not by themselves identify the cause of each wait. A zero-second
+interval is below journal resolution, not evidence that no work ran.
+Concurrent builders overlap, so these sums are not elapsed release time.
+
+A separate short observation records the build disk at 99% busy in both
+one-second intervals, and guest CPU idle at 97% and 95% in two subsequent
+intervals. The first cumulative row of each command is excluded. The device
+and CPU commands ran sequentially, and neither sample covers the earlier
+completed package intervals. This supports measuring dependency handling and
+hot storage separately from compiler throughput; it does not establish a
+storage speedup or apportion the month-long delay. A second physical host
+reopens all four sealed evidence members and independently reproduces every
+closed package's phase totals. Complete package, media and hardware acceptance
+remain open.
+
 ## First measured findings
 
 The [observation snapshot](../evidence/release-engineering-review-20261203/observations.json)
