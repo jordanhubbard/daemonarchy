@@ -428,7 +428,10 @@ Epiphany for aarch64 and retains both amd64 hardware selections. It requests the
 actual bundled desktop and GPU aliases through the installer's existing helpers,
 and refuses invalid profiles/ABI or failed catalogue updates. Eight new
 invocation controls fail on the original source and pass locally after this
-repair, with their assertions unchanged. They use a pkg spy: native fixture
-execution, consolidated workflow checks, complete real-feed resolution and
-final media retain their distinct evidence requirements. The running constructor
+repair, with their assertions unchanged. The same eight failures and eight
+repaired passes are observed on FreeBSD as UID 65534; the first inaccessible
+source extraction is retained as unrun. The [scoped native record](../../verification/install-resolution-development-20261203.json)
+binds both versions and independent custody. These fixtures use a pkg spy:
+consolidated workflow checks, complete real-feed resolution and final media
+retain their distinct evidence requirements. The running constructor
 and its original inputs, configuration and deadline remain unchanged.

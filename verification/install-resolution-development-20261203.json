@@ -1,0 +1,67 @@
+{
+  "schema": "daemonarchy/install-resolution-controls-development@1",
+  "observed_UTC": "2026-12-03T14:10:28.014649+00:00",
+  "work_item": "RELEASE-FLOW-002",
+  "baseline_product_commit": "d5ae08a6824bf723b438d043dc043650495e76e9",
+  "repaired_code_commit": "1277b014bafd462e66fafddf48f4d9aa43d689c0",
+  "scope": "Portable and native FreeBSD invocation fixtures using a pkg spy. No real feed solver, amd64 runtime, installed application, final image, signing or release acceptance.",
+  "defects": [
+    "Master resolve did not pass selected ARCH/ABI; consumer defaulted to amd64.",
+    "ARM selected Chromium and x86 hardware packages instead of its Epiphany desktop selection.",
+    "Unknown profile returned success without any resolution.",
+    "Independent ISO package reconstruction omitted explicit selected desktop aliases.",
+    "Catalogue update failure was ignored before install dry run."
+  ],
+  "repair": [
+    "Forward target architecture/ABI and validate their agreement before pkg or scratch work.",
+    "Use image architecture policy and the same ISO collector as assembly.",
+    "Use existing installer helpers for exact desktop and GPU aliases; preserve both amd64 profiles and select the ARM framebuffer/VirtIO package roots.",
+    "Refuse unknown/foreign profiles, missing desktop payloads and failed catalogue updates.",
+    "Keep the solver limited to the three configured repositories, with no pkg.FreeBSD.org fallback."
+  ],
+  "controls": {
+    "new_methods": 8,
+    "original_source_local_failures": 8,
+    "repaired_local_passes": 8,
+    "original_source_native_failures": 8,
+    "repaired_native_passes": 8,
+    "native_environment": "FreeBSD aarch64 KVM guest",
+    "native_execution_UID": 65534,
+    "native_kernel_SHA256": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77",
+    "native_original_exit": 1,
+    "native_repaired_exit": 0,
+    "control_method_timeout_seconds": 30,
+    "native_variant_supervisor_timeout_seconds": 600,
+    "assertions_and_deadlines_unchanged_between_original_and_repaired": true,
+    "unchanged_existing_local_controls": [
+      "tests/master-release.sh",
+      "tests/image-architecture.sh",
+      "tests/gpu-desktop-packages.sh"
+    ],
+    "native_first_attempt": "R1 extraction left source-parent directories0700 and inaccessible to UID65534. Python exits2 before unittest discovery. The raw running-state file, missing owner process observation and permission error remain retained as UNRUN. R2 changes directory accessibility only; source bytes, assertions and command bounds stay identical."
+  },
+  "input_archive_SHA256": "fe52e8dfe559708d4ad60ca1d64fb341a527c08bbd7732740d4839165406706a",
+  "independent_custody": {
+    "status": "passed-independent-custody-and-control-bindings",
+    "physical_reader_hosts": 2,
+    "packet_regular_members": 24,
+    "native_regular_files": 36,
+    "Git_bound_original_and_repaired_input_files": 14,
+    "packet_manifest_SHA256": "e4a1cb7241326f7b18b21f47cfa9cc785c650cbf165052fd164112b772b53fb8",
+    "all_packet_and_native_bodies_sizes_modes_numeric_owners_reopened": true,
+    "original_eight_failure_and_repaired_eight_pass_logs_verified": true,
+    "initial_prerequisite_unrun_preserved": true
+  },
+  "construction_unchanged": {
+    "source": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "ports": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+    "full39_constructor_inputs_configuration_and_original_deadlines_unchanged": true
+  },
+  "remaining": [
+    "Consolidated workflow outcomes are separate and bind their executed source revision.",
+    "Resolve the complete actual feeds, retain exact archives/catalogues and qualify the actual final media.",
+    "Existing original native/compiler failures, physical tests, canonical receipt and signing/publication remain separate."
+  ],
+  "real_feed_resolution_qualified": false,
+  "release_qualified": false
+}
