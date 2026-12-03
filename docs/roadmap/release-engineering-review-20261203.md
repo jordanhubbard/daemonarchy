@@ -1,6 +1,6 @@
 # Release engineering turnaround review
 
-- **Status:** active; initial findings, investigation continuing
+- **Status:** active
 - **Owning queue item:** [RELEASE-REVIEW-001](active-work.md#release-review-001-review-release-engineering-turnaround-and-persist-incremental-results)
 - **Completion / archival evidence:** pending cross-host telemetry, native critical-path reconstruction and complete corrective-action review
 
@@ -17,6 +17,12 @@ The [observation snapshot](../evidence/release-engineering-review-20261203/obser
 binds provider publication dates, the retained build baseline and sanitized
 performance spans. Its cutoff is December 3, 2026, 02:49 UTC; later audit
 commands are excluded. These are observations, not qualification receipts.
+The [read-only analysis script](../evidence/release-engineering-review-20261203/analyze.py)
+reproduces the span counts, duration sums, errors and publication intervals:
+
+```sh
+python3 docs/evidence/release-engineering-review-20261203/analyze.py
+```
 
 | Observation | Recorded result | Interpretation and limit |
 | --- | --- | --- |
@@ -63,3 +69,8 @@ The current native construction continues against its existing frozen inputs
 and original deadline. Review-only commits do not require rebuilding its source
 or restarting it. Existing final-media and release acceptance still apply to
 the artifacts they actually consume.
+
+The initial snapshot reproduces its published counts and its review links
+resolve. Full project validation still reports
+`project.documentation_authority_review_stale`; no authority-review attestation
+or release pass is asserted by this audit.
