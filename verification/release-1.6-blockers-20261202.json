@@ -1,0 +1,190 @@
+{
+  "schema": "daemonarchy/release-blockers@1",
+  "observed_utc": "2026-12-02T20:44:43.618695+00:00",
+  "release": "1.6.0",
+  "release_qualified": false,
+  "fresh_physical_RC_installations_verified": 0,
+  "published_latest": {
+    "tag": "daemonarchy-1.5.1",
+    "url": "https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.5.1",
+    "verified_live_this_observation": false,
+    "note": "Last live verification earlier in this release effort; not re-queried by this construction checkpoint."
+  },
+  "physical": {
+    "Pi4": {
+      "expendable_SD_authorized_and_reported_inserted": true,
+      "operator_reports_var_tmp_cleaned": true,
+      "approved_debug_channel_latest_probe": "connection-refused",
+      "SD_written": false,
+      "fresh_RC_installed": false,
+      "next_action": "Restore approved Remote Debug, identify exact SD target, then guarded write/readback and fresh installation."
+    },
+    "Intel_MacBookPro16_1": {
+      "entire_machine_wipe_authorized": true,
+      "agent_work_independent_archive_verified": true,
+      "archive_bytes": 85699473855,
+      "archive_SHA256": "2340611a764a4fa25b422ac060222cd208d99f2414225981e7c5b6c51b54e64a",
+      "previous_RC_RAM_root_boot_attempt": "SSH did not return within original600-second observation; kernel/userspace entry unconfirmed.",
+      "latest_known_endpoint_probe": "no-route-to-host",
+      "console_evidence_pending": true,
+      "SSD_erased": false,
+      "fresh_RC_installed": false,
+      "next_action": "Inspect actual console and restore controlled access before another boot or install attempt."
+    }
+  },
+  "blockers": [
+    {
+      "id": "physical-final-media",
+      "requirement": "Fresh exact-RC physical installation, installed boot, default non-root desktop, input/storage/Ethernet, full memory, thermal/reset/power, automatic trace persistence, update and recovery on required profiles.",
+      "status": "No fresh physical RC installation verified. VM and old installed-system checks do not satisfy this gate."
+    },
+    {
+      "id": "complete-native-feeds",
+      "requirement": "Complete native amd64/aarch64 package dependency closures and immutable feeds, then final media tied to those exact inputs.",
+      "status": "Incomplete full feeds. ARM normal source/options/dependency plan passes761 queued, no ignored/failed ports at planning. Current6cbe ARM source construction now passes allfive original phases and native verification of531 products including519 pkgbase packages; all554 custody files independently verify on two physical hosts. Predecessor-world full31-root construction stops for controlled fresh-current-source QA handoff after90 successful packages, all bodies/logs and closed stop metadata independently retained. Together with older snapshots,394 distinct package names396 name/body identities remain separate, including all three CMake variants. Full ARM31-root and amd6436-root feeds, matching source/kernel/jail/ports runtime acceptance and final media remain mandatory. AMD stays stopped because original allocation/reserve and disk start guards are not met.",
+      "ARM_full_image_plan_before_latest_LLVM_overlay": {
+        "actual_root_origins": 31,
+        "queued": 1247,
+        "fetched": 179,
+        "remaining": 1068,
+        "ignored": 0,
+        "normal_source_options_dependency_checks": true,
+        "note": "Supersedes six-app-only prebuild counts; subsequent normal bulk rechecks proposed LLVM19 revision9 and manifest-derived filenames."
+      },
+      "Chromium_record": "verification/chromium-native-package-20261202.json",
+      "ARM_source_permission_repair": "Normal non-root bulk exposed unreadable source modes; exact committed source permissions restored without byte changes. New normal bulk produces packages; original failed bulk retained.",
+      "Chromium_installed_runtime_record": "verification/chromium-native-installed-runtime-20261202.json",
+      "ARM_completed_normal_native_prefix": {
+        "record": "verification/arm-completed-native-package-prefix-20261202.json",
+        "independently_retained_completed_packages": 150,
+        "complete_closure": false,
+        "delta_followup_record": "verification/native-release-construction-followup-20261202.json",
+        "recovery_record": "verification/native-release-recovery-20261202.json",
+        "latest_distinct_retained_package_names": 372,
+        "latest_distinct_name_and_body_identities": 374,
+        "continued_completed_packages_independently_retained": 68
+      },
+      "AMD_complete_image_plan": {
+        "record": "verification/amd64-full-image-native-package-plan-20261202.json",
+        "actual_root_origins": 36,
+        "queued": 62,
+        "remaining": 62,
+        "ignored": 0,
+        "normal_source_options_dependency_checks_pass": true,
+        "complete_feed": false,
+        "independent_required_driver_stage_running": false,
+        "latest_stage_status": "Interrupted by host memory guard; terminal native stage result not recovered."
+      },
+      "ARM_closed_normal_native_prefix_latest": {
+        "observed_UTC": "2026-12-02T20:27:29.147972+00:00",
+        "native_completed_packages": 90,
+        "files": 191,
+        "all_file_bodies_sizes_modes_and_log_snapshot_verified": true,
+        "package_bytes": 205656220,
+        "archive_bytes": 238909440,
+        "archive_SHA256": "b1a9a05af954607f8eafd3bf3a25aeefa82b8b3fe8b2a8a13b9dbc83892dce5e",
+        "complete_feed": false,
+        "release_qualified": false,
+        "all_bodies_sizes_modes_and_log_snapshot_verified_on_two_physical_hosts": true
+      }
+    },
+    {
+      "id": "runtime-and-source-integration",
+      "requirement": "Deliver native runtime/source repairs through normal packages and final source/world/kernel/media.",
+      "source_su": {
+        "PR": "https://github.com/jordanhubbard/daemonarchy-src/pull/152",
+        "merged": true,
+        "all_original_candidate_regressions_pass_both_architectures": true,
+        "mtree_new_test_install_directory_validated_both_architectures": true,
+        "existing_RC_artifacts_include_fix": false,
+        "new_source_seed_packages_both_ABIs_and_full_native_consumers_pass": true,
+        "source_seed_record": "verification/current-source-checkouts-native-20261202.json",
+        "new_amd64_world_kernel_packages_sets": "Original4fb expired incomplete. Both6cbe builds were interrupted. ARM continuation retains its original malformed-LLDB-object failure, normally reconstructs only the proven-invalid output, and now passes allfive original source phases plus actual original native byte verification of531 products. Every product and all successful/failed/interrupted logs independently verify on two physical hosts. This is incremental construction, not clean-build reproducibility. Current-source private ARM guest boots the new kernel and passes compiler/all81 original UFS cases with actual cleanup QEMU exit0; original QMP observer failure remains and full host-wrapper acceptance is false. Original deadlines unchanged. AMD remains stopped; complete current-source delivery and final media acceptance remain unqualified.",
+        "first_merged_main_and_release_1_6": "4fb6523e5eaa5ec967dba7e3694705560c4c1161"
+      },
+      "LLVM19": {
+        "PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/148",
+        "draft": true,
+        "review_commit": "d655a47c240cecd0c16d2c5f34512da601d8fa4c",
+        "port_revision": 9,
+        "native_metadata_passes_amd64_and_aarch64": true,
+        "new_amd64_full_compiler_rt_atomic_producer_and_four_original_consumers_pass": true,
+        "complete_original_suites": "Earlier failures and deadlines remain failed. No broad suite restarted.",
+        "remaining": "Normal revision9 package construction passes on both architectures. Resolve or explicitly disposition ARM installed atomic SIGSEGV; complete original suites remain unqualified. Current source/world/kernel/media delivery and physical acceptance remain open.",
+        "aarch64_normal_build_stage_plist_QA_package_pass": true,
+        "aarch64_package_and_runtime_record": "verification/llvm19-revision9-native-package-20261202.json",
+        "installed_atomic_API_consumer": "Fails SIGSEGV; retained core identifies128-bit load/STXP against the test data symbol. Related LLVM upstream issue61770; no waiver or acceptance claimed.",
+        "aarch64_first_installed_ASAN_procctl_and_signal_consumers_pass": true,
+        "amd64_normal_build_stage_plist_QA_package_pass": true,
+        "amd64_fresh_installed_atomic_ASAN_procctl_signal_pass": true,
+        "amd64_package_and_runtime_record": "verification/llvm19-revision9-amd64-native-package-20261202.json"
+      },
+      "checkout_source_seeds": {
+        "record": "verification/checkout-seed-permissions-followup-20261202.json",
+        "producer_umask_bug_fixed": true,
+        "positive_package_revision": 1,
+        "actual_full_184694_file_payload_install_materialize_Git_modes_and_nobody_read_pass_both_architectures": true,
+        "final_media_and_signed_feed_integration": false
+      },
+      "current_source_main_and_release_1_6": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+      "arm64_ptrace": {
+        "owned_integration_PR": "https://github.com/jordanhubbard/daemonarchy-src/pull/150",
+        "current_source_PR": "https://github.com/jordanhubbard/daemonarchy-src/pull/153",
+        "both_merged": true,
+        "booted_corrected_kernel_targeted_ATF_pass": true,
+        "unchanged_watchpoint_observer_actual_UID65534_SIGTRAP_pass": true,
+        "old_negative_control_still_failed": true,
+        "independently_retained_evidence_files": 53,
+        "both_guest_boots_shutdown_cleanly_immutable_inputs_unchanged": true,
+        "record": "verification/arm64-ptrace-counts-booted-native-20261202.json",
+        "final_current_source_kernel_media_and_physical_acceptance": false,
+        "exact_retained_original_LLDB_consumer_both_writes_pass_on_changed_kernel": true,
+        "new_LLVM_package_or_complete_suite_acceptance": false
+      },
+      "current_6cbe_source_seeds": {
+        "record": "verification/current-source-6cbe-checkouts-native-20261202.json",
+        "both_explicit_ABI_packages_produced_and_independently_verified": true,
+        "full_aarch64_consumer_pass": true,
+        "full_amd64_consumer_pass": true,
+        "world_kernel_media_qualification": false
+      },
+      "current_6cbe_native_guest": "ARM current-source kernel boots in fresh isolated KVM guest; C compile/execute and all81 unchanged original UFS cases pass. Actual cleanup QEMU exit0 and immutable-input hashes verify; full evidence including post-test disk state verifies on two physical hosts. Original QMP shutdown observer race and failed strict host-wrapper state remain retained, with future fix prepared and host controls passing. No native suite retry, full host-wrapper, final media or physical acceptance."
+    },
+    {
+      "id": "retained-full-release-scope",
+      "requirement": "Complete all17 release goals and the per-model ARM register.",
+      "open_goal_ids": [
+        "ARM-001",
+        "ARM-002",
+        "SPARK-001",
+        "SPARK-002",
+        "RPI-001",
+        "RPI-002",
+        "APPLE-001",
+        "SBC-001",
+        "QUALCOMM-001",
+        "ARM-003",
+        "ARM-004",
+        "ARM-005",
+        "ARM-006",
+        "ARM-007",
+        "ARM-008",
+        "SYNC-001",
+        "TRACE-001"
+      ],
+      "ARM_scope_anchors": 47,
+      "note": "Neither a pair of physical smoke tests nor a successful package build closes this larger scope."
+    },
+    {
+      "id": "authority-and-final-distribution",
+      "requirement": "Human documentation authority review, missing current canonical execution/acceptance receipts, reviewed frozen release inputs, signing and publication.",
+      "status": "Open; no human attestation, lifecycle receipt, signing or release success synthesized."
+    }
+  ],
+  "candidate_media_record": "verification/rc1-physical-preparation-20261202.json",
+  "physical_probe_UTC": "2026-12-02T20:43:45.812908+00:00",
+  "construction_followup_record": "verification/native-release-construction-followup-20261202.json",
+  "recovery_record": "verification/native-release-recovery-20261202.json",
+  "current_ARM_source_product_record": "verification/current-source-6cbe-arm64-native-products-20261202.json",
+  "current_ARM_source_runtime_record": "verification/current-source-6cbe-arm64-native-runtime-20261202.json"
+}

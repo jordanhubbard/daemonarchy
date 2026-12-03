@@ -1,0 +1,60 @@
+{
+  "schema": "daemonarchy/matched-ports-checkout-inputs@1",
+  "scope": "Source-only ports checkout candidate matching the actual frozen ARM build sources; no full binary feed, final image, canonical or release acceptance.",
+  "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+  "ports_tree": "7765ae9509788e33c076102af05efe12d89d2bdf",
+  "ports_review": "https://github.com/jordanhubbard/daemonarchy-ports/pull/149",
+  "evidence": "https://github.com/jordanhubbard/daemonarchy-ports/blob/97a174d5e248ca76759f981c98230cd656aa2927/verification/integrated-native-ports-inputs-20261202.json",
+  "artifacts": {
+    "aarch64": {
+      "artifacts": [
+        {
+          "file": "ports.json",
+          "bytes": 715,
+          "SHA256": "db0a204105bcbd947867f49d754f443388931d55435139a8fb928c5423c80962"
+        },
+        {
+          "file": "daemonarchy-ports-checkout-000-20261202.g74c6c78d8520_1.pkg",
+          "bytes": 249985421,
+          "SHA256": "14537eeda495e96378fb533e45f8549dd68d6f38744443ec91a52b610e455fd0"
+        }
+      ],
+      "packages": [
+        {
+          "name": "daemonarchy-ports-checkout-000",
+          "version": "20261202.g74c6c78d8520_1",
+          "ABI": "FreeBSD:16:aarch64"
+        }
+      ]
+    },
+    "amd64": {
+      "artifacts": [
+        {
+          "file": "ports.json",
+          "bytes": 715,
+          "SHA256": "77b0974d8a221c2356b57553767b94d904e8021342148bc46da64e908ee83886"
+        },
+        {
+          "file": "daemonarchy-ports-checkout-000-20261202.g74c6c78d8520_1.pkg",
+          "bytes": 250006750,
+          "SHA256": "a8e1e30f24b6741baac43c72a0f2a68e3f9f4df4a67ccaed76e26d0ae7f1ba4e"
+        }
+      ],
+      "packages": [
+        {
+          "name": "daemonarchy-ports-checkout-000",
+          "version": "20261202.g74c6c78d8520_1",
+          "ABI": "FreeBSD:16:amd64"
+        }
+      ]
+    }
+  },
+  "native_ARM_and_AMD64_source_consumers_passed": true,
+  "full_Git_tree_files": 184770,
+  "actual_UID_65534_source_access_passed": true,
+  "host_package_databases_unchanged": true,
+  "independent_two_host_artifact_custody": true,
+  "original_release_goals_closed": 0,
+  "signed_feed_published": false,
+  "release_qualified": false
+}

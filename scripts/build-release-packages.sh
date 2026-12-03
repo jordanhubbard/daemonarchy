@@ -1,6 +1,6 @@
 #!/usr/local/bin/bash
-# Build the amd64 release packages that must change with a new kernel or a new
-# Daemonarchy/Omarchy version, without rebuilding the retained userland.
+# Build the selected architecture's complete release package roots. Historical
+# 1.4/1.5 runs retain userland; 1.6 uses normal recursive CURRENT validation.
 #
 #   build-release-packages.sh origins   write the bulk origins list from origins.sh
 #   build-release-packages.sh seed      new package set: hard links of the previous
@@ -12,9 +12,10 @@
 #   build-release-packages.sh must-rebuild ORIGIN   exit 0 if ORIGIN is rebuilt
 #
 # Run as root on the amd64 builder. Why it is not a plain `poudriere bulk`: the
-# retained 1.4.0 set holds builds (chromium, cef, ...) made against an older
+# historical 1.4.0 set holds builds (chromium, cef, ...) made against an older
 # harfbuzz than the pinned ports tree carries. A plain bulk would call them stale
-# and rebuild chromium. `-S` stops that recursion. The eleven Omarchy ports that 1.4.0
+# and rebuild chromium. Legacy `-S` stops that recursion; RELEASE>=1.6 does not
+# use it and keeps the normal -t/-w construction controls. The Omarchy ports that 1.4.0
 # took from an overlay (`-O`) are in the pinned ports tree since daemonarchy-ports #31,
 # so OVERLAY is normally empty; set it to build against an older tree.
 #
@@ -35,6 +36,8 @@ ORIGINS_FILE=${ORIGINS_FILE:-$WORK/origins-141.txt}
 PREVIOUS_BUILT=${PREVIOUS_BUILT:-}                      # the previous release's BUILT_PACKAGES_FILE
 BUILT_OUT=${BUILT_OUT:-$WORK/built-141.txt}
 EVIDENCE=${EVIDENCE:-$WORK/evidence}
+ARCH=${ARCH:-amd64}
+RELEASE=${RELEASE:-1.5.0}
 packages_dir() { echo "$POUDRIERE_DATA/packages/$JAIL-$PTREE"; }
 
 # Origins whose packages are tied to the kernel, or are the ones this release changes.
@@ -47,9 +50,13 @@ must_rebuild_origin() {
 }
 
 cmd_origins() {
-  # shellcheck disable=SC1091
-  . "$here/origins.sh"
-  for origin in $ISO_ORIGINS $LIVE_ORIGINS; do echo "$origin"; done | sort -u >"$ORIGINS_FILE"
+  local list
+  list=$(mktemp)
+  if ! sh "$here/scripts/image-build-origins.sh" "$ARCH" >"$list"; then
+    rm -f "$list"
+    return 1
+  fi
+  mv "$list" "$ORIGINS_FILE"
   echo "$ORIGINS_FILE: $(wc -l <"$ORIGINS_FILE" | tr -d ' ') origins"
 }
 
@@ -75,10 +82,19 @@ cmd_seed() {
 
 overlay_args() { if [ -n "$OVERLAY" ]; then echo "-O $OVERLAY"; fi; }
 
+# Historical releases deliberately retained older userland. New CURRENT feeds
+# must keep normal recursive source/options/dependency invalidation enabled.
+retention_args() {
+  local major minor
+  [[ $RELEASE =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'RELEASE must be X.Y.Z' >&2; return 1; }
+  IFS=. read -r major minor _ <<<"$RELEASE"
+  if [ "$major" -eq 1 ] && [ "$minor" -lt 6 ]; then echo -S; else echo '-t -w'; fi
+}
+
 cmd_plan() {
   mkdir -p "$EVIDENCE"
   # shellcheck disable=SC2046
-  poudriere -e "$POUDRIERE_ETC" bulk -n -S $(overlay_args) -b latest -j "$JAIL" -p "$PTREE" -f "$ORIGINS_FILE" \
+  poudriere -e "$POUDRIERE_ETC" bulk -n $(retention_args) $(overlay_args) -b latest -j "$JAIL" -p "$PTREE" -f "$ORIGINS_FILE" \
     | tee "$EVIDENCE/bulk-plan.log" | grep -E 'Deleting|Would build|Ports to build' | cut -c1-220
 }
 
@@ -87,7 +103,7 @@ cmd_bulk() {
   date -u '+start %Y-%m-%dT%H:%M:%SZ' >"$EVIDENCE/bulk.times"
   local code=0
   # shellcheck disable=SC2046
-  poudriere -e "$POUDRIERE_ETC" bulk -S $(overlay_args) -b latest -j "$JAIL" -p "$PTREE" -f "$ORIGINS_FILE" \
+  poudriere -e "$POUDRIERE_ETC" bulk $(retention_args) $(overlay_args) -b latest -j "$JAIL" -p "$PTREE" -f "$ORIGINS_FILE" \
     >"$EVIDENCE/bulk.log" 2>&1 || code=$?
   date -u '+end %Y-%m-%dT%H:%M:%SZ' >>"$EVIDENCE/bulk.times"
   echo "$code" >"$EVIDENCE/bulk.exit"
@@ -143,6 +159,8 @@ cmd_identity() {
 }
 
 main() {
+  case $ARCH in amd64 | aarch64) ;; *) echo "unsupported architecture: $ARCH" >&2; return 1 ;; esac
+  retention_args >/dev/null || return 1
   case ${1:-} in
     origins) cmd_origins ;;
     seed) cmd_seed ;;

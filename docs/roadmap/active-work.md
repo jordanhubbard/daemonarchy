@@ -1,5 +1,210 @@
 # Active work
 
+The [planned 1.6 release checkpoint](../../verification/release-1.6-blockers-20261202.json)
+still has **zero verified fresh physical RC installations**. The Pi4 approved
+debug endpoint refuses connections and the Intel Mac remains unreachable after
+its first RAM-root boot attempt; SD and SSD writes have not begun. The Mac's
+existing agent work is independently preserved and its full wipe is authorized.
+VM success does not close physical boot, desktop, input, Ethernet, storage,
+update, recovery or per-model acceptance. All original seventeen release goals remain open, as does RECOVERY-001,
+which was already targeted to 1.6 but omitted from the goal manifest.
+
+The [native recovery record](../../verification/native-release-recovery-20261202.json)
+supersedes the earlier running-worker observations. Sparky rebooted during ARM
+construction; Madmax's memory guard later shut down the amd64 replacement guest
+cleanly. Both original interrupted attempts remain incomplete. Fresh ARM disk
+overlays preserve the interrupted parents, and 156 completed normal package
+builds plus their original logs now verify independently on two physical hosts.
+A final closed snapshot containing 90 completed packages, their port logs and
+the full controlled-stop record now also verifies independently on both physical
+hosts. Combined custody covers 394 distinct package names and 396 name/body
+identities, retaining all three differing CMake bodies separately.
+The full closure remains incomplete.
+
+The frozen current-source plan for `6cbe1e6a` matches exactly. Its unprivileged
+four-job incremental ARM construction has resumed, preserving the original
+interrupted log and unknown native exit without extending the original VM deadline.
+The full 31-root package plan also passes again with 761 packages queued, no
+ignored or failed ports, and normal source/options/dependency checks. Its two
+builders, each using four make jobs, completed 90 packages before the controlled
+handoff to fresh current-source runtime QA. The full bulk remains incomplete,
+its owner has exited and its jails are empty; all closed outputs and stop metadata
+are retained. The first source continuation failed on a malformed retained
+LLDB object. Its failure and bytes independently verify on both physical hosts;
+structural checks identify one invalid file among 756 actual LLDB objects. After
+quarantining that output, normal native recompilation links and installs the
+shared library. The [complete current ARM source construction](../../verification/current-source-6cbe-arm64-native-products-20261202.json)
+now passes all five original phases and the actual native byte verifier. All 531
+products, including 519 pkgbase packages, and every closed phase log independently
+verify on both physical hosts. The [fresh current-source KVM guest](../../verification/current-source-6cbe-arm64-native-runtime-20261202.json)
+now boots the new kernel, compiles/runs C and passes all 81 unchanged original
+UFS cases, with actual QEMU cleanup exit 0 and unchanged immutable inputs. Full
+evidence and the post-test disk state independently verify on both hosts. The
+original host observer fails on a QMP shutdown race; its failure and strict
+wrapper gate remain retained. A future observer fix passes host lifecycle
+controls; the native suite was not retried and full wrapper acceptance remains
+false. The physical cause of the old zero-filled object bytes remains unknown.
+Clean-build qualification, matched final feeds/media and the amd64 restart remain
+open. Both current source seed ABIs
+are independently retained, and the
+[full checkout consumers](../../verification/current-source-6cbe-checkouts-native-20261202.json)
+pass on both native architectures. The earlier amd64 root-expansion panic and
+original source/CEF/bulk deadline failures remain retained. These are construction
+results, with no final media or physical acceptance. The
+[earlier construction checkpoint](../../verification/native-release-construction-followup-20261202.json)
+also records the independently retained R12 cache reclamation.
+
+The [ARM64 ptrace count fix](../../verification/arm64-ptrace-counts-booted-native-20261202.json)
+now passes its unchanged targeted ATF regression and the original unprivileged
+watchpoint observer on the booted corrected kernel. Both guest boots shut down
+cleanly, independent evidence is verified and immutable inputs remain unchanged.
+The exact retained original LLDB two-write consumer now also stops on both
+watched writes, observes 0 to 1 and 1 to 2, and exits successfully as nobody.
+Its unchanged client, server, target, commands and 31 runtime inputs are bound
+to independently verified evidence; the old-kernel failure remains recorded.
+The fix is merged through current source and release/1.6; final exact-source
+kernels and media still need rebuilding. The earlier baseline and full-suite
+failures remain recorded. The separately installed ARM LLVM19 package still
+fails its original atomic test with SIGSEGV, although the two selected ASAN
+consumers pass. Complete native package closures, source builds, final feeds and
+media, authority/receipt gates and physical acceptance remain unfinished.
+
+The [amd64 LLVM19 revision9 package](../../verification/llvm19-revision9-amd64-native-package-20261202.json)
+now passes normal configure, build, stage, check-plist, stage-qa and package,
+with exact artifact and evidence custody verified independently. A separate fresh
+installation passes payload integrity and the unchanged atomic API, ASAN procctl
+and ASAN signal/FileCheck consumers as UID 65534. Earlier overlay-input and stale
+diagnostic-bytecode staging failures remain retained; no original assertion was
+removed and no broad suite was restarted. ARM's installed atomic crash remains
+open. Normal CEF construction has resumed from verified snapshot work and exact
+dependencies at that checkpoint; the recovery record above tracks their later
+interruptions and the separate ARM source continuation.
+
+The [complete amd64 image package plan](../../verification/amd64-full-image-native-package-plan-20261202.json)
+now selects all 36 actual image roots, including the five amd64-only driver
+origins. The registered source matches every tracked file and regular mode in
+the running predecessor kernel's 115,705-file tree. A separate ports copy binds
+the reviewed LLVM19 revision9 sources and preserves the old revision7 tree and
+all original cache bodies. Normal full source/options/dependency planning passes
+with 62 packages queued, including the Mesa dependency chain invalidated by the
+LLVM revision change. A separate eight-driver-root prerequisite stage builds seven
+packages alongside CEF and both current-source world builds at that checkpoint.
+The later memory-guard shutdown does not establish completion. The full 36-root
+acceptance gate remains open, and CEF is not duplicated. ARM retains its full
+31-root selection; its interrupted bulk is incomplete. No complete feed or physical
+installation is claimed.
+
+## Earlier native qualification checkpoints — December 1
+
+These records retain their original input identities and failures. December 2
+results above supersede their running-worker and pending-fix observations.
+
+The [December 1 loader TLS controls](../verification/native-freebsd-loader-tls-and-fuzzer-20261201.json)
+retain the original amd64 full-suite fuzzer hang and its actual allocator/loader
+lock-cycle backtrace. A private ASAN object/archive correction uses FreeBSD's
+documented current-thread TLS capability. Every unaffected archive member is
+byte-identical. Native base and changed-ASAN TLS probes pass in main and worker
+threads; the unchanged original fuzzer signal-exit script then passes with its
+original delays and FileCheck assertion. The active full suite remains hung
+under its original bound; complete changed-runtime qualification is pending.
+
+The [December 1 procctl fixture controls](../verification/native-freebsd-procctl-reaper-fixture-20261201.json)
+reproduce the original assertion failure without sanitizers under FreeBSD's
+actual timeout reaper. Direct execution sees init; timeout descendants can
+correctly report flags zero. The corrected fixture acquires and requeries its
+own role only in that context, preserves every original assertion and adds
+three ownership checks. Base, ASAN, MSAN, TSan and UBSan executions all return
+zero with empty stderr using direct unprivileged exec. Complete native port
+and package acceptance on both architectures remains pending.
+
+The [December 1 ARM64 ptrace controls](../verification/native-arm64-ptrace-debug-counts-20261201.json)
+identify a kernel debug-register overcount: hardware exposes four watchpoints,
+while ptrace reports five. Native slots 0 and 3 trap; the nonexistent last slot
+accepts writes but misses the target access. The original LLDB selects that
+slot and misses both writes in a separate consumer. A new native regression
+compiles and fails both count assertions on the original kernel. Source
+[PR 150](https://github.com/jordanhubbard/daemonarchy-src/pull/150) removes the
+redundant count increments. The native GENERIC kernel and private staged modules
+build successfully; all 1,570 files and two symlinks pass independent byte
+verification. The original worker shuts down cleanly. Booted
+corrected-kernel and complete original test acceptance remain pending.
+
+The [December 1 ELF binding controls](../verification/native-freebsd-weak-interposition-20261201.json)
+prove the same strong-DSO versus weak-executable binding on native amd64 and
+arm64. Compiler-rt intentionally uses strong FreeBSD wrappers for that ABI.
+The candidate explicitly marks its weak-wrapper-specific MSAN test unsupported
+on FreeBSD, preserving all original C++/FileCheck assertions and standard
+signal API coverage. Both active source98 suites retain the original failure;
+the newer metadata candidate has not yet received complete native execution.
+
+The [December 1 complete LLVM suite results](../verification/native-llvm-full-suite-results-20261201.json)
+retain the original AMD64 source4c and ARM64 source256 failures, every original
+timeout/unsupported result and complete native work. All 644 unresolved AMD64
+LLDB reports and 631 unresolved ARM64 LLDB reports explicitly fail launching
+GNU make. Neither suite reports an ASAN unit failure after ARM's scoped
+empty-append repair. Separate source98 candidates now install the real declared
+test dependency and include the signal/Tsan corrections. The ARM64 source98 suite finishes with 110,273 expanded passes, 92 failures,
+six unresolved cases and two timeouts. The amd64 suite continues; no complete
+port or release goal is closed.
+
+The [December 1 signal-range controls](../verification/native-freebsd-signal-range-and-tsan-20261201.json)
+show that FreeBSD accepts signal 127, which the upstream test incorrectly
+selects as invalid. A correction selects a number beyond the kernel range and
+preserves all 38 original assertions. Native base, ASAN, MSAN and UBSAN controls
+then complete. TSan separately rejects valid realtime signals because its
+tables stop at 64; an isolated native static-runtime repair expands FreeBSD's
+range and completes every original signal assertion. The active full suites
+and their source bytes remain unchanged. Complete changed-port qualification
+remains pending.
+
+The [December 1 full ARM LLVM test run](../verification/native-llvm-full-tests-arm64-20261201.json)
+finishes with exit 1 after discovering 87,029 original LIT cases. Complete
+reports retain 115,094 entries after GoogleTest expansion, including all
+failures and unsupported cases. Early ASAN empty-append overlap failures
+precede LLDB output exhausting the 14 GiB work filesystem. The full failed
+work archive and reports are retained, and native shutdown is clean. A
+separate changed-runtime allocation uses persistent UFS work. Its original
+complete ASAN unit suites pass 400 cases, and independent sealed native
+consumers pass all 400 enabled cases across the six original GoogleTest
+programs while preserving disabled cases. The first complete changed-source
+LLVM suite has finished with other failures retained in the combined results
+above; complete port and release acceptance remain pending.
+
+The [December 1 CEF compiler diagnostic](../verification/native-cef-clang22-crash-diagnostic-20261201.json)
+retains the original native AMD64 stack-canary abort in Clang's semantic
+conversion path. Both original failing compiler commands complete successfully
+in isolation with the exact compiler and all 208 observed SDK packages. A
+private wrapper-directory traversal failure occurred before either compiler
+launched and remains retained separately. These results do not reproduce or
+repair the original full CEF failure and close no release goal.
+
+The [December 1 corrected amd64 Qt/.NET producers](../verification/native-corrected-qt-dotnet-amd64-20261201.json)
+complete all three fresh source constructions and their normal package,
+installation and deletion gates. The original bulk still exits 1 because its
+private repository omitted the `Latest/pkg.pkg` bootstrap link. A separate
+native repository-only case supplies that link, passes the original Poudriere
+catalog command and leaves every original package body unchanged. All three
+new archives and complete logs have independent byte custody. The exact new
+AMD archives also pass normal installation, complete installed payload and
+dependency checks, real unprivileged keymap binary/header conversion and an
+offline C# build/run that verifies native UID 65534. Normal deletion restores
+the private world's empty package database. All outputs have independent
+custody. An initial catalog preparation incorrectly equated an older bootstrap
+binary with the genuine package binary; that failure remains retained.
+Corrected ARM producers and complete upstream tests remain pending. These
+observations close no release goal.
+
+The [December 1 native base path controls](../verification/native-base-path-controls-20261201.json)
+pass all 61 original libc FTS cases and six original `chmod` cases on each
+architecture, with the original default actors and per-case bounds. Independent
+full-byte report custody and case inventories agree. The ARM controls use the
+preceding engineering kernel, not the newer source-identity rebuild. Separate
+GCC source-tree controls and a bounded live observer do not reproduce the three
+failed ARM compiler extractions; their failures and dependency skips remain
+unchanged. The observer restores all diagnostic modules and leaves core binaries
+unchanged. These scoped controls do not qualify complete compiler or desktop
+closures, canonical lifecycle, final media or any of the 17 release goals.
+
 The [Pi4 EFI desktop integration](../../verification/pi4-efi-desktop-selection-development-20261130.json)
 selects the primary-only EFI driver for the exact ARM Pi4 UEFI identity while
 preserving PCI GPU priority, recovery/SSH ordering and other drivers' render-node
@@ -291,7 +496,8 @@ allocation map and installation identity unchanged. At this first checkpoint, in
 were untested because the welcome-only boot never started the installer engine.
 The later full test below supplies those observations; reset/power-loss controls
 and physical Pi 4 Ethernet/native SD acceptance remain open. No physical USB has been written;
-the intended device remains ambiguous. All 17 release goals remain open.
+the intended device remains ambiguous. All original seventeen release goals remain open, as does RECOVERY-001,
+which was already targeted to 1.6 but omitted from the goal manifest.
 
 The later [R5 full installation and trace record](../../verification/pi4-r5-native-installation-trace-development-20261129.json)
 now passes the original native ARM installation and desktop checks using explicit
@@ -1268,6 +1474,8 @@ before claiming the observer optimization resolves that release blocker.
 
 - **Detailed plan:** [Native Component execution and build performance](build-performance.md)
 
+- **December 3 review:** [Turnaround assessment](release-engineering-review-20261203.md) records live native I/O pressure and the difference between incremental historical releases and current construction. Measure an equivalent frozen workload on suitable hot storage before claiming an optimization; retain the existing graph, invalidation and acceptance requirements.
+
 - **Priority:** P1
 - **Release target:** 1.5.1
 - **Release:** 1.5.1 (deferred from 1.5.0 by operator decision, 2026-11-03: the framework cannot execute it on the released runtime v1.3.1; nothing was ticked in the move; see [the 1.5.1 plan](release-1.5.1.md#deferred-from-150-operator-decision-2026-11-03))
@@ -1286,6 +1494,8 @@ before claiming the observer optimization resolves that release blocker.
   - [ ] Native Component invalidation, per-unit pkg provenance, complete dependency closure, packaging, ISO installation and rollback remain correct.
 
 ### [ ] PERF-002 — Coordinate all Daemonarchy repositories through Literate AI workers in 1.4.0
+
+- **December 3 review:** [Turnaround assessment](release-engineering-review-20261203.md) records 38,789 unique controller tool calls, 214 compactions and real lease/resource interruptions. Qualify durable ownership, independent stage state and correlated native timing without extending original deadlines or treating a resource lease as a RAM reservation.
 
 - **Framework issues:** [#4](https://github.com/jordanhubbard/literate-ai/issues/4), [#5](https://github.com/jordanhubbard/literate-ai/issues/5), [#235](https://github.com/jordanhubbard/literate-ai/issues/235), [#236](https://github.com/jordanhubbard/literate-ai/issues/236), [#67](https://github.com/jordanhubbard/literate-ai/issues/67): production DAG dispatch and shared LAN caches, remote native package construction, tree-aware worker transport and the FreeBSD cache keying that two physical workers need.
 - **GitHub issue:** [#39](https://github.com/jordanhubbard/daemonarchy/issues/39); [1.5.1 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/4) (moved from the 1.4.0 milestone on 2026-11-04).
@@ -2229,6 +2439,7 @@ remains open; report files do not establish a passing gate.
 - **Owner:** SBC boot, owned FreeBSD source and release integration
 - **Direction:** Finish Pi 4 media, installer, installed boot and recovery first; reuse the common infrastructure for Pi 5 without treating Pi 4 drivers as RP1 support. Per the November 20 operator requirement, onboard Ethernet and native SD controller operation are required for completion on both boards.
 - **Conclusion:** The [current software checkpoint](../testing-pi-bootstrap-checkpoint-20261108.md) binds source `4cf77572` / kernel `d520d762` to five passed native Pi 4 simulator controls: SD/FDT and USB-only FDT/GENET at 2/8 GiB, plus uncapped 8 GiB UEFI/ACPI USB. Actual payloads, seven probes and natural reset pass. Earlier physical Linux/media observations remain historical controls. The D520 regular USB candidate has passed assembly/readback and exact-queue simulator controls; attended physical boot and final install/desktop/update/rollback acceptance remain open.
+- **2026-12-03 physical live UI:** The [normal-configuration checkpoint](../../verification/pi4-normal-live-console-development-20261203.json) renders the graphical installer at 1920×1080 through the real EFI framebuffer using the retained Hyprland/Aquamarine fixes. The operator reports navigating the setup UI. Rendering is llvmpipe on the CPU; no hardware 3D acceleration is claimed. The controller readiness-path failure and the 78°C diagnostic stop remain retained. A separate one-CPU/one-render-worker interactive profile stays open with the original 75°C guard; it reached a 64.2°C peak in the recorded snapshot on passive cooling. Both hosts independently reopen all 21 private evidence members and verify every captured pixel. This is the older USB development image, not fresh-media, unrestricted-profile or installed-application acceptance; native SD, full RAM, reboot and final-distribution gates remain open.
 - **Depends on:** ARM-002, ARM-003
 - **Implementation:**
   - [ ] Discovery: First SBC bring-up target by operator decision: Pi 4B; record BCM2711 stepping, RAM variant, EEPROM, power supply, U-Boot/EDK2, DTB/ACPI mode and SD/USB boot. Enroll Pi 400 and CM4 as separate carrier/model records.
@@ -2339,10 +2550,20 @@ remains open; report files do not establish a passing gate.
   - [ ] Discovery: Capture resolved kernel configs, effective boot arguments, dependencies and downstream patch results. Reject silent config-delta losses, patch rejects and wrong target builds.
   - [ ] Choose supported FreeBSD kernel/world/module/package variants through measured compatibility, retaining exact toolchain and source identities. Do not assume Linux user4k or FEX/muvm behavior exists in FreeBSD.
   - [ ] Build and qualify the complete signed base, desktop, compatibility, DRM/firmware, checkout and application closures for each admitted ABI. Check ELF segment alignment, mmap/shared-memory/JIT and DMA behavior.
+  - [ ] Include ISO, live and installer-selected roots in native construction, including Epiphany on ARM. Copy the image's required Hyprland/Aquamarine pair into its local repository and refuse missing or mismatched pairs during mastering. Preserve the running 31-root construction; supplement its inputs after it becomes idle rather than changing them in place.
   - [ ] Require native aarch64 worker and actual target tests; distinguish cross-build correctness from emulated or hardware runtime. Keep variants isolated in feeds and upgrade selection.
 - **Evidence:**
   - [ ] Native boot and application evidence covers each admitted page-size/ABI variant; incompatible modules and feeds are refused before installation.
   - [ ] Package solving and offline/online installs use the pinned signed closure, with correct missing-application reporting and no x86-only substitutes claimed as native ARM.
+
+**2026-12-03 construction inputs:** The [scoped input/collector record](../../verification/image-package-inputs-development-20261203.json)
+retains the missing ARM installer-browser root and missing ISO-local desktop pair.
+The selector now emits 39 ARM and 45 amd64 construction roots; the collector
+copies and admits the exact Hyprland/Aquamarine pair before mastering. All six
+fixture cases pass on the controller and FreeBSD, and both physical custody
+hosts reopen every one of the 15 evidence members. These are fixture controls;
+normal full-root solving, real archive/media qualification and signed feeds remain
+open. The active 31-root constructor stays unchanged and its deadline is retained.
 
 ### [ ] ARM-004 — Deliver ARM graphics, input, network and power integration
 
@@ -2452,6 +2673,10 @@ remains open; report files do not establish a passing gate.
 
 ### [ ] SYNC-001 — Synchronize Omarchy v4.6.0-rc1 and FreeBSD-CURRENT source and ports for 1.6
 
+- **Matched ports checkout seeds:** The [closed native source-seed result](../../verification/matched-ports-checkout-inputs-20261202.json) now binds ports `74c6c78d8520` to the exact reviewed code used by the live ARM package build. Both ABI-labelled source packages pass native ARM/AMD64 isolated installation, production materialization, full Git/mode checks and UID-65534 reads, with independent two-host custody. The running build remains unchanged; signed feeds, complete image closures and all original release goals remain open.
+
+- **December 2 integration:** The [cumulative integration record](../../verification/release-1.6-integration-20261202.json) retains all eight open candidate/diagnostics/qualification reviews in one ancestry. All 59 affected portable checks and the current-source ARM64 helper compilation/capability probe pass. Human authority review, canonical receipts, complete package feeds and exact final-media/physical acceptance remain open. The next construction action is completing the full 31-root ARM package selection against the matched current-source jail.
+
 - **Priority:** P1
 - **Release target:** 1.6.0
 - **Plan:** [1.6 upstream synchronization scope and acceptance](release-1.6.0.md#upstream-synchronization-goal-sync-001)
@@ -2486,6 +2711,23 @@ ATF suite. These private build and test images do not qualify final media, the
 Pi 4 USB handoff, changed desktop/package closures, signing, physical profiles or canonical
 lifecycle/SDK/TCB admission. No 1.6 goal or platform row is closed by this checkpoint.
 
+The [December 1 kernel/module/package checkpoint](../verification/native-current-kernel-modules-pkg-20261201.json)
+records supported external source-revision metadata and genuine native kernel
+rebuilds without changing the audited source trees. Fresh private source-system
+images again pass native boot, compiler execution and all 81 original UFS cases
+on each architecture. Kernel-matched module repositories contain 259 AMD64
+packages (240 built, 19 fetched) and 222 ARM64 packages (all built), with zero
+failures or skips, complete dependency/hash/ABI checks and independent full-byte
+custody. Both native DRM/VirtIO module install/load/unload/delete consumers
+restore the original inventories and core files; they do not test GPU rendering.
+Each architecture's actual new bulk `pkg` passes 459 unprivileged frontend
+cases, both root-only cases and all 150 original C-unit cases linked to its
+exact packaged library. Original actors, assertions and bounds remain intact.
+The record retains failed observers and the LLVM retention-hook failure; full
+LLVM tests and desktop/application closures remain open. These engineering
+images are not the Pi 4 USB image. Canonical lifecycle, final media, signing and
+all original release/platform requirements retain their scope.
+
 ### [x] ARM-PI5-MEM-001 — Explicit Pi 5 bootstrap memory profiles
 
 - **Priority:** P1
@@ -2501,6 +2743,7 @@ lifecycle/SDK/TCB admission. No 1.6 goal or platform row is closed by this check
 ### [ ] TRACE-001 — Make installation media trace every boot and installation
 
 - **Priority:** P0
+- **Release target:** 1.6.0
 - **Owner:** Diagnostics, loader/kernel, installer and release engineering
 - **Direction:** For 1.6, trace standard boots and installations automatically to a writable hwtrace partition on default media; prefer target-described, LLM-assisted hwtrace customization for new hardware and collect early boot/post-mortem evidence without a Run experiment menu.
 - **Conclusion:** Operator direction 2026-11-09. Preserve published artifacts and normal installation behavior; implementation, default-media persistence and physical acceptance remain open.
@@ -2552,7 +2795,7 @@ lifecycle/SDK/TCB admission. No 1.6 goal or platform row is closed by this check
 - **Evidence:**
   - [x] tests/release-branches.py; all six live owned main/release audits pass.
   - [x] Activate the local hourly audit and verify a successful six-repository service run; hosted CI is bypassed by operator direction.
-  - [ ] Record human documentation authority review separately; do not self-attest the stale marker.
+  - [x] Operator approved the exact `394702c1` candidate and authority `sha256:8aed5877f64ac3760907823315cfb4496fc20ff11a92b80a16fe9933366548a8` on December 3, 2026; recorded with the canonical documentation-review command. This is documentation approval only; native and release acceptance remain separate.
 
 - **ARM LLVM19/ATF follow-up:** The [scoped native record](../../verification/native-arm-llvm19-atf-development-20261129.json) verifies the official LLVM/Lua bootstrap payloads, a private Automake dependency fixture and ATF construction plus its full 383-case runtime (374 passes, two expected failures, seven skips) and five bootstrap tests. All 112 ATF payloads and both C compiler probes pass. All 7,975 custody members independently reopen on two physical hosts. Both original Automake full suites time out at 1,200 seconds and six completed failures remain open; local-add cleanup, cache derivations, wrapper failures and exact boundaries remain retained. Full GNU/source-compiler qualification, combined ARM closures and canonical release admission remain open.
 
@@ -2565,3 +2808,117 @@ lifecycle/SDK/TCB admission. No 1.6 goal or platform row is closed by this check
 - **Current AMD64 Pathspec:** The [original source and exact installed qualification](../../verification/native-amd64-pathspec-development-20261129.json) passes all ten original targets and both full pytest runs: 200 methods and 148 subtests each, with all 294 optional-backend subtest skips retained. All 105 target and 1,625 bootstrap payloads, five real-Git cases and inherited provider rows verify. Both hosts independently reopen all 2,524 regular custody members and four symlinks. Ports PR #103 has merged into owned `daemonarchy` as `6d9196f7`, preserving the existing ATF/zstd tree plus exactly its five reviewed paths. The separate AMD64 worker shuts down gracefully with all four parent image identities unchanged and its own lease released. Earlier metadata/readback failures remain retained; current ARM, canonical and final release acceptance remain open.
 
 - **Selected ARM LLVM source product:** The [source revision 6 record](../../verification/native-arm-llvm19-source6-development-20261129.json) records the original default/DOCS build passing in 3,894.85 seconds, its retained test-bridge failure before any upstream cases, and exact packaging plus native C/C++20/LLD/IR consumers. Both hosts independently reopen all 39,371 custody members and 156 symlinks, all 11,182 target and 16,727 bootstrap payloads, and full provider-row guards. The original test prerequisite performed staging; the separate continuation reuses its unchanged completion cookie. Existing PR #93 and full upstream suites remain open. Image production is the immediate priority; the completed qualification VM shuts down cleanly before its deadline and its artifacts are retained for reuse.
+
+### [ ] RC-PHYSICAL-001 — Prepare and qualify fresh 1.6 RC physical installs
+
+- **Priority:** critical
+- **Owner:** jkh
+- **Direction:** Prepare traceable arm64 and amd64 release-candidate media and test fresh physical installation on the Pi4 SD card and authorized Intel MacBookPro16,1 SSD.
+- **Conclusion:** In progress. Native Pi4 and amd64 RAM-live candidates are assembled and independently hash-verified, and retained Intel Mac work is preserved. The first physical Intel Mac reboot attempt did not restore remote access within its original ten-minute observation limit; console evidence is needed to identify the failure stage. No fresh 1.6 RC physical installation or acceptance yet.
+- **Depends on:** none
+- **Implementation:**
+  - [x] Set the candidate version in VERSION and literate.project.json.
+  - [x] Run the original native build-iso.sh workflow and retain exact RAM-live candidate identities.
+  - [ ] Complete the selected native installed package closures and frozen feeds for both ABIs.
+  - [ ] Qualify fresh physical installation, installed boot, desktop, networking, update and recovery.
+- **Evidence:**
+  - [x] [Native RC assembly and first physical boot observation](../../verification/rc1-physical-preparation-20261202.json) binds the exact candidate bytes and preserves unresolved outcomes. The private Intel Mac bootstrap retains its existing SSH identity locally; its kernel/userspace entry remains unconfirmed. Pi4 SD writing still awaits its approved debug channel.
+  - [ ] Existing 1.5.1 publication remains current. Complete package closure, physical acceptance, signing and publication gates remain open.
+
+### [ ] RPI-DISPLAY-001 — Boot a private Pi software desktop control without Ethernet
+
+- **Priority:** P1
+- **Owner:** desktop and diagnostics Components
+- **Direction:** Retain Pi 4 display progress and prepare separately selected Pi 5 firmware test media on the build controller.
+- **Conclusion:** Opt-in startup passes exact-image generic ARM64 UEFI desktop, framebuffer, emulated USB keyboard and no-network-device boot controls. Compositor exit resumes the trace cycle and clean guest reboot. Physical Pi 5 and full product acceptance remain open; this control uses software rendering.
+- **Depends on:** RPI-001
+- **Implementation:**
+  - [x] Additive root/firmware inputs, opt-in startup before network handover, isolated RAM runtime and bounded socket readiness.
+- **Evidence:**
+  - [x] Five overlay preservation checks, existing network/capture checks, native ARM64 compile/socket/fresh-shell controls, native image readback and exact-image automatic software desktop with emulated USB input. See the [development checkpoint](../testing-pi-display-control-20261122.md).
+  - [ ] Physical Pi 5 boot, input, SD, network and full-RAM acceptance; acceleration and the installed product session; canonical lifecycle receipt.
+
+### [ ] RPI-ACPI-NS-001 — Preserve actual ACPI namespace tables for Pi device qualification
+
+- **Priority:** P1
+- **Owner:** Hardware discovery images and offline controller
+- **Direction:** Reserve bounded DSDT and SSDT slots without changing old images or invoking AML.
+- **Conclusion:** Source discovery currently omits the namespace tables needed to inspect Pi SDIO/GPIO wiring.
+- **Depends on:** none
+- **Implementation:**
+  - [x] Reserve eighteen additional 16 KiB slots; validate table signatures and report bounded namespace completeness independently of physical hardware acceptance.
+- **Evidence:**
+  - [x] All 33 original boottrace/controller checks pass on the current owned-main candidate, including ten ACPI controls. Native reader controls pass 24 sanitized FreeBSD ARM64 cases; original stand build and three independent AArch64 EFI product checks pass.
+  - [x] Exact private image boots the new EFI loader; all 29 capture/index/state files match the returned disk after power-off. Complete native work archive independently reopened against selected inputs.
+  - [x] Complete native work archive independently reopened on a second healthy physical host; all selected source/bootstrap inputs, actual products, retained work and gzip integrity validate.
+  - [ ] Physical capture, human authority and canonical lifecycle gates remain open. See [the scoped record](../../verification/pi-acpi-namespace-20261122.json).
+
+
+### November 25 Python conversion checkpoint (historical)
+
+The [release checkpoint](../testing-release-recovery-20261125.md) recorded 128
+installed development packages with an explicit installed Python feature hold;
+that count did not establish release SDK health or admission. Nose was
+uninstalled at that checkpoint. The unticked work below retains that observed
+repair queue; subsequent results do not rewrite those failures.
+
+- [ ] Repair and qualify unprivileged Python grammar delivery through retained
+  source/package changes; the registered original artifact ships both grammar
+  pickles root-owned mode 0600. Preserve its bytes and source-provenance gap.
+- [ ] Restore Nose package conversion and original custom test registration;
+  retain all five parameterized runners, original assertions/cases/deadlines,
+  complete declared test-tool closure and independent normal acceptance.
+
+Full canonical Component/provenance/lifecycle/SDK/TCB, matching source/kernel/
+AMD64, complete desktop, all 47 physical platform profiles, Pi4 before Pi5,
+installer/update/rollback/media/freeze/signing/publication remain required.
+
+
+### November 28 native Tk qualification checkpoint (historical)
+
+The [current checkpoint](../testing-release-recovery-20261125.md#november-28-current-inputs-and-tk86-failure-checkpoint)
+records preserved normal136/private132 development sets and fresh Tk86 build
+with the exact upstream crash repair. Both focused regression controls pass,
+but the full classic and ttk suites report 9,012 passes, 899 skips and 319
+failures. The harness rejects the zero-exit make target. Complete failed-run
+custody is independently verified on ARM and Intel; package and release
+acceptance remain pending.
+
+- [ ] Qualify font metrics and window-manager behavior in the declared fixture
+  without altering the original full suites or assertions.
+- [ ] Obtain a provisional Tk package and controlled dependency/installation
+  fixture for the original installed-product post-test checks; then finish full
+  suites, sealed/private lifecycle and normal delivery.
+- [ ] Complete the remaining original Python/Nose profiles and five-runner
+  dependency closure, followed by matched current source/kernel and amd64
+  qualification and the full canonical, desktop, platform, media and release gates.
+
+<a id="release-review-001-review-release-engineering-turnaround-and-persist-incremental-results"></a>
+
+### [x] RELEASE-REVIEW-001 — Review release engineering turnaround and persist incremental results
+
+- **Priority:** P0
+- **Owner:** Release engineering and Literate AI workflow
+- **Direction:** Compare earlier releases with the prolonged 1.6 cycle using native build records and all available Literate AI performance logs; commit verified results early and often.
+- **Conclusion:** Audit the complete build and release generation system without relaxing 1.6 acceptance or interrupting active native construction. Distinguish measured causes, hypotheses and telemetry gaps; produce prioritized corrective actions.
+- **Review:** [Completed assessment, evidence limits and corrective priorities](release-engineering-review-20261203.md). Three-host intake covers 1,436 distinct core spans plus 84 related qualification spans, with unmatched namespaces explicitly excluded; native phase records, storage samples, controller-scale metrics and two generation/resume defects are retained. Exact retrospective delay percentages remain unmeasurable from the surviving logs. RELEASE-FLOW-002 and PERF-001/PERF-002 own the corrections; no 1.6 release goal is closed by this assessment.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] Inventory release publication dates, source/ports/product changes, worker/storage topology, Literate AI performance/profile logs and native phase records; reconstruct critical paths, repeats, cache reuse and time waiting; review generation and evidence policy; commit findings incrementally.
+- **Evidence:**
+  - [x] Reproducible source inventory and analysis; historical/current comparisons with scope and host normalization limits; measured loss and latency attribution; ranked corrective actions and verification criteria; no unsupported speedup or release-completion claim.
+
+### [x] RELEASE-FLOW-002 — Repair mastering input selection and resumable construction state
+
+- **Priority:** P0
+- **Owner:** Release Component: mastering and package/image composition
+- **Direction:** Apply the release-turnaround review findings to the existing release controller: bind resumable phases to actual selected inputs and outputs, use the complete architecture-safe root producer, and constrain incompatible legacy signing/feed paths.
+- **Conclusion:** Bounded correctness repairs support existing release requirements. They add no new platform goal, waive no acceptance, and do not restart active frozen native work. Durable controller and storage design changes remain separately qualified performance work.
+- **Implementation checkpoint:** Content-bound construction/output checkpoints, complete per-architecture roots, existing-set resume, normal 1.6 dependency validation, explicit current source pins, consistent configured paths and QA architecture, and refusal of legacy 1.6 signing dispatch are implemented. Twelve new local checkpoint/dispatch cases pass alongside the unchanged mastering, split/packed-media and image controls. The review-link regression found by the original documentation suite is corrected; original assertions are unchanged. Native FreeBSD arm64 execution passes all twelve new cases and the original mastering shell controls; the original bulk-root suite passes after a numeric whitespace portability fix. The initial failure and delta-only rerun are retained in the [scoped verification record](../../verification/mastering-controller-controls-20261203.json), with 65 archived members independently read and hash/mode verified on a second host. This closes the bounded controller repair only; no native package closure, image, speedup or release qualification is claimed.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] Collect the mastering defects into one repair batch; key construction phases by relevant selected inputs; revalidate required outputs; unify root-list consumers; fail early on unsupported legacy architecture or signing topology.
+- **Evidence:**
+  - [x] Changed commit/architecture/source/ports/jail/options and missing or corrupt outputs refuse stale completion; unchanged valid work resumes; both complete image root sets agree with mastering; no production key is required on workers; affected controller checks and original assertions pass.

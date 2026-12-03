@@ -1,0 +1,168 @@
+{
+  "schema": "daemonarchy/release-runtime-followup@1",
+  "date": "2026-12-03",
+  "candidate_at_observation": "cefb055037036a3f6e7f7eba33608fb3aaf15535",
+  "scope": "Read-only running-constructor observations, small disposable host-storage probes and original worker lease continuity. No normalized release speedup, changed active VM cache mode or release qualification.",
+  "guest_observation": {
+    "observed_UTC": "2026-12-03T04:20:43.904778+00:00",
+    "physical_RAM_bytes": 34327814144,
+    "inactive_pages": 6432327,
+    "free_pages": 176407,
+    "page_bytes": 4096,
+    "swap_devices": 0,
+    "sample_cpu_idle_percent": [
+      98,
+      99
+    ],
+    "work_disk_instant_samples": [
+      {
+        "write_operations_per_second": 26,
+        "write_KiB_per_second": 163.1,
+        "milliseconds_per_write": 28647,
+        "queue_length": 1169
+      },
+      {
+        "write_operations_per_second": 34,
+        "write_KiB_per_second": 269.2,
+        "milliseconds_per_write": 29674,
+        "queue_length": 1137
+      }
+    ],
+    "interpretation": "The sample shows an I/O queue and stalled processes. Small free memory alone does not prove memory exhaustion; substantial inactive memory and no swap are separately recorded."
+  },
+  "QEMU_readonly_observation": {
+    "observed_UTC": "2026-12-03T04:22:53.924321+00:00",
+    "work_write_operations": 4074895,
+    "work_write_bytes": 125154570240,
+    "work_mean_completed_write_ms": 174.91520601530223,
+    "work_failed_writes": 0,
+    "work_guest_flush_operations": 0,
+    "active_cache": {
+      "writeback": false,
+      "direct": false,
+      "no_flush": false
+    },
+    "interpretation": "Writethrough is active. Lifetime QEMU mean and interval guest-device completion times are different metrics. Zero guest flush commands does not imply lost durability on the writethrough device."
+  },
+  "host_sync_write_probe": {
+    "method": "Create exclusive temporary file, write128KiB then fsync per sample; rotate path order each round; remove only created file after measurement.",
+    "bytes_per_sample": 131072,
+    "three_path_results": {
+      "local-scratch": {
+        "samples": 48,
+        "median_ms": 10.177211,
+        "p95_ms": 16.97768,
+        "minimum_ms": 7.370902,
+        "maximum_ms": 22.420151
+      },
+      "shared-direct": {
+        "samples": 48,
+        "median_ms": 4.127842,
+        "p95_ms": 27.256132,
+        "minimum_ms": 1.981472,
+        "maximum_ms": 30.071185
+      },
+      "shared-loop-volume": {
+        "samples": 48,
+        "median_ms": 44.318269,
+        "p95_ms": 120.745292,
+        "minimum_ms": 19.16877,
+        "maximum_ms": 5845.27107
+      }
+    },
+    "NVMe_and_direct_NFS_results": {
+      "internal-nvme": {
+        "samples": 48,
+        "median_ms": 3.434631,
+        "p95_ms": 4.420998,
+        "minimum_ms": 2.702571,
+        "maximum_ms": 13.761931
+      },
+      "shared-direct": {
+        "samples": 48,
+        "median_ms": 4.654362,
+        "p95_ms": 31.872028,
+        "minimum_ms": 2.481431,
+        "maximum_ms": 41.992717
+      }
+    },
+    "disposition": "USB scratch is slower in this sample, so no move there is justified. NVMe has a narrower observed tail; the loop-mounted shared volume has a long outlier. No active disk moved and no storage-policy exception assumed."
+  },
+  "QCOW_cache_probe": {
+    "method": "Separate disposable64MiB QCOW2 file per mode; same48 sequential64KiB pattern writes and one final flush.",
+    "cases": [
+      {
+        "mode": "writethrough",
+        "exit": 0,
+        "seconds": 0.4932636730009108,
+        "allocated_bytes": 512
+      },
+      {
+        "mode": "none",
+        "exit": 0,
+        "seconds": 0.300646947005589,
+        "allocated_bytes": 512
+      },
+      {
+        "mode": "writeback",
+        "exit": 0,
+        "seconds": 0.11733364799874835,
+        "allocated_bytes": 512
+      }
+    ],
+    "limits": [
+      "The repeated pattern is highly compressible; reported physical allocation is only512bytes on this backend.",
+      "Write-cache advertisement and per-request durability differ between modes. A final-flush batch is not per-write durable equivalence.",
+      "This small diagnostic does not reproduce the native constructor or establish a release speedup.",
+      "No active VM cache, disk, test, root set, source pin or deadline changed."
+    ]
+  },
+  "lease_continuity": {
+    "same_existing_owner_and_fence_verified": true,
+    "renew_only": true,
+    "acquire_or_release_implemented": false,
+    "renewals_observed": 4,
+    "last_renewal_UTC": "2026-12-03T04:29:50.157688+00:00",
+    "renewal_interval_seconds": 300,
+    "original_VM_deadline_UTC": "2026-12-03T08:26:40.957405+00:00",
+    "original_bulk_deadline_UTC": "2026-12-03T04:43:57.334430Z",
+    "live_owner_PID_start_identity_checked": true,
+    "stop_on_missing_owner_or_QEMU_or_lost_grant": true,
+    "limits": "Private single-worker operational helper; not a canonical lease protocol, general scheduler or native release receipt."
+  },
+  "source_branch_audit": {
+    "schema": "daemonarchy/release-branch-audit@1",
+    "repositories": {
+      "daemonarchy-src": {
+        "main": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+        "branches": [
+          {
+            "branch": "release/1.6",
+            "tip": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+            "missing": [],
+            "exceptions": [],
+            "patch_equivalent": [],
+            "unresolved_merge_commits": []
+          }
+        ],
+        "ok": true
+      }
+    },
+    "ok": true
+  },
+  "history_repair": {
+    "source_shallow_after": false,
+    "source_tracked_worktree_clean_after": true,
+    "source_checked_out_branch_preserved": "authority-marker",
+    "existing_blob_none_filter_retained": true,
+    "ports": "History fetch in progress at this observation; no six-repository pass claimed."
+  },
+  "custody": {
+    "passed": true,
+    "all_bodies_and_modes_verified": true,
+    "members": 13,
+    "archive_SHA256": "552a05bd4b3c10e06d2716ab243c7cd1055791647719588d1ff087063aff56ac",
+    "observed_UTC": "2026-12-03T04:30:03.933624+00:00"
+  },
+  "release_qualified": false
+}

@@ -1,0 +1,314 @@
+{
+  "schema": "daemonarchy.llvm19-revision9-native-package/v1",
+  "observed_UTC": "2026-12-02T06:33:12.683809+00:00",
+  "scope": "Normal native aarch64 LLVM19 revision9 configure/build/stage/check-plist/stage-QA/package plus independent raw-pkg and per-file evidence custody. Installed runtime acceptance remains incomplete. No complete original suite, canonical admission, hardware or release qualification.",
+  "ports_PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/148",
+  "reviewed_port_code_commit": "d655a47c240cecd0c16d2c5f34512da601d8fa4c",
+  "original_cached_port_code_commit": "4c6468e44bcee885521eb0900114f4b3b89fb685",
+  "package": {
+    "file": "llvm19-19.1.7_9.pkg",
+    "bytes": 271922172,
+    "SHA256": "7ce1071fb7f342e8be1e69a69175778e5edd7c44968645889a235b5fc4097da4",
+    "ABI": "FreeBSD:16:aarch64",
+    "origin": "devel/llvm19",
+    "version": "19.1.7_9",
+    "owned_files": 11183,
+    "options": {
+      "BE_AMDGPU": "on",
+      "BE_FREEBSD": "off",
+      "BE_NATIVE": "off",
+      "BE_STANDARD": "on",
+      "BE_WASM": "on",
+      "CLANG": "on",
+      "COMPILER_RT": "on",
+      "DOCS": "on",
+      "EXTRAS": "on",
+      "FLANG": "off",
+      "LIT": "on",
+      "LLD": "on",
+      "LLDB": "on",
+      "MLIR": "on",
+      "OPENMP": "on",
+      "POLLY": "on",
+      "PYCLANG": "on",
+      "STATIC_LIBS": "on"
+    },
+    "atomic_runtime_files": [
+      "/usr/local/llvm19/lib/clang/19/lib/aarch64-portbld-freebsd16.0/libclang_rt.atomic.so"
+    ]
+  },
+  "normal_construction": {
+    "passed": true,
+    "commands": [
+      {
+        "name": "extract-current-reviewed-port",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "extract-previous-reviewed-port",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "apply-current-patch-compiler-rt_lib_asan_asan__interceptors.cpp",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "reverse-old-patch-compiler-rt_lib_sanitizer__common_sanitizer__linux__libcdep.cpp",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "apply-current-patch-compiler-rt_lib_sanitizer__common_sanitizer__linux__libcdep.cpp",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "reverse-old-patch-compiler-rt_lib_tsan_rtl_tsan__interceptors__posix.cpp",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "apply-current-patch-compiler-rt_lib_tsan_rtl_tsan__interceptors__posix.cpp",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "apply-current-patch-compiler-rt_test_msan_interception__sigaction__test.cpp",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "reverse-old-patch-compiler-rt_test_sanitizer__common_TestCases_FreeBSD_procctl.cpp",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "apply-current-patch-compiler-rt_test_sanitizer__common_TestCases_FreeBSD_procctl.cpp",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "apply-current-patch-compiler-rt_test_sanitizer__common_TestCases_Posix_signal.cpp",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "mount-current-overlay",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "mount-pinned-ports",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "mount-private-devfs",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "normal-SDK-ldconfig",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "normal-port-metadata",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "normal-unprivileged-current-configure",
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "normal-unprivileged-current-build",
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "normal-current-stage",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "normal-current-check-plist",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "normal-current-stage-qa",
+        "exit": 0,
+        "actual_UID": 0
+      },
+      {
+        "name": "normal-current-package",
+        "exit": 0,
+        "actual_UID": 0
+      }
+    ],
+    "completed_UTC": "2026-12-02T06:14:40.294399+00:00",
+    "actual_build_UID": 65534,
+    "jobs": 2,
+    "default_port_options_preserved": true,
+    "all_private_views_unmounted": true
+  },
+  "reused_work": {
+    "all_original_nodes_and_hardlinks_exact_before_changes": 201134,
+    "original_manifest_SHA256": "d0b5cc00007736c3ada597d42614682074efac98f64ad1aba6de2faf9a0351b8",
+    "prior_source_stage_plist_and_completion_state_preserved": true,
+    "six_source_patches_applied_without_fuzz": true,
+    "old_changed_patches_reversed_exactly_first": true,
+    "source_changes": [
+      {
+        "patch": "patch-compiler-rt_lib_asan_asan__interceptors.cpp",
+        "source": "compiler-rt/lib/asan/asan_interceptors.cpp",
+        "original_SHA256": "a71d807b38812a951a33534b8046d210442cdce9845f470590bc1569ffc3d12f",
+        "old_patch_SHA256": null,
+        "new_patch_SHA256": "0cabec125cca65516245001a71b472bdbf16404bb5d32e204fdab1cb2e1077b2",
+        "current_SHA256": "458df31d227857e61ed79698caace98f35148e2b8a502a1fc1ce981af623a720"
+      },
+      {
+        "patch": "patch-compiler-rt_lib_sanitizer__common_sanitizer__linux__libcdep.cpp",
+        "source": "compiler-rt/lib/sanitizer_common/sanitizer_linux_libcdep.cpp",
+        "original_SHA256": "48c51043f0f97a23caa9cce7604f37c5adc06bdfb6cc76f04c2befe51bc47bc3",
+        "old_patch_SHA256": "2d84e5042a1775e0f9ba9a9a270a6845398165cfaed6f35d82d45933df42bdf0",
+        "new_patch_SHA256": "be246f4282c791eb252c504fc969e36aebeead4c631200943a7feadf9a24d141",
+        "current_SHA256": "b4adb38ca1a715d627ec85e8174a70e88ad91ecb0dba3f64c2922953d754be04"
+      },
+      {
+        "patch": "patch-compiler-rt_lib_tsan_rtl_tsan__interceptors__posix.cpp",
+        "source": "compiler-rt/lib/tsan/rtl/tsan_interceptors_posix.cpp",
+        "original_SHA256": "f89061e21a85f26db6603e65a5dbdba40761f25ff6396edc9d5ac27c750227e3",
+        "old_patch_SHA256": "8da0011467d1b1a919b555eb3da887d67525c9134a9aa7b7b7bb026eacf89114",
+        "new_patch_SHA256": "88d2bf0a18b2bd01b204dd185b0f1953e11f80305bb6fc2aaf7550afd21f3f22",
+        "current_SHA256": "0821590cc2f441699fe6d0fa8ca1acb4d92c18d4e674e0ca5e3cdcefa0cf4835"
+      },
+      {
+        "patch": "patch-compiler-rt_test_msan_interception__sigaction__test.cpp",
+        "source": "compiler-rt/test/msan/interception_sigaction_test.cpp",
+        "original_SHA256": "937e86fab8c0bf19f9ede9a6acf84230a5fb33de8f951f9e33e9971b2c0aadc4",
+        "old_patch_SHA256": null,
+        "new_patch_SHA256": "44a14f897cb587b462ec7d5d05bd40a5c826efefbd8cd0685598520944da2cbd",
+        "current_SHA256": "9a9bfe0289702d27906521b4be4f27056fe5679c537bd02395970f6d3e2565b9"
+      },
+      {
+        "patch": "patch-compiler-rt_test_sanitizer__common_TestCases_FreeBSD_procctl.cpp",
+        "source": "compiler-rt/test/sanitizer_common/TestCases/FreeBSD/procctl.cpp",
+        "original_SHA256": "29df46554b9b7a3f5a51323bccaaf57341b1eae270971cbc8c652a8a34a75678",
+        "old_patch_SHA256": "25034f9c5153874d943fd51ca008fcf46c4b595fa02044c70ebb3dae7f02d1fb",
+        "new_patch_SHA256": "d03b5bbe9d22bbd6516c92c37131ed64488c8dda3056b564b0aa049669fc11d3",
+        "current_SHA256": "995dc6bfb2a1989fb5632532cdf60274fadcbcd1317a81816b88a20c326f4326"
+      },
+      {
+        "patch": "patch-compiler-rt_test_sanitizer__common_TestCases_Posix_signal.cpp",
+        "source": "compiler-rt/test/sanitizer_common/TestCases/Posix/signal.cpp",
+        "original_SHA256": "b9fdd510c0d46010c55dc0e05432c12721814f7c2d55a1a6d9314f37ff624280",
+        "old_patch_SHA256": null,
+        "new_patch_SHA256": "c2d23be294c1fc73137b05a25a279570d4f50e3bf6b0411ff47fd8f90c55eb36",
+        "current_SHA256": "bb32e1a1f29f1dd5302cfab4a44a13e4a21e9ab7680438918076c22a431d185b"
+      }
+    ],
+    "private_bootstrap_dependency_packages": 64,
+    "bootstrap_canonical_source_provenance": "Unqualified; original selected package bodies traced and verified for this private construction."
+  },
+  "independent_custody": {
+    "evidence_archive_bytes": 13608960,
+    "evidence_archive_SHA256": "a62b238079093106eec034102beeb8ab0d3471fb07f4c3bde29b948659018d53",
+    "evidence_files": 81,
+    "all_file_bodies_verified": true,
+    "native_original_package_unchanged_after_copy": true
+  },
+  "installed_runtime": {
+    "fresh_package_install": true,
+    "installed_package_payload_integrity": true,
+    "actual_unprivileged_compiler_version": "19.1.7",
+    "original_atomic_test": {
+      "passed": false,
+      "exit": -11,
+      "actual_UID": 65534,
+      "upstream_source_SHA256": "d099a463ef4114f1ba2be5ddc03cb90c37d240512dae9719076448e50876ebcb",
+      "new_shared_library_binding_verified": true,
+      "core_bytes": 11157504,
+      "core_SHA256": "5e1b024ef6f02e9a1785e3c40a94ab0a4a25360fffc8cf01d933aaa302d87152",
+      "static_core_observation": "SIGSEGV at __atomic_load+468/STXP, size16, memory order0, source=data at0x202790. Source data is const and the executable program header places it in a non-writable R load segment. Static core inspection only; original failed executable was not rerun.",
+      "related_upstream_issue": "https://github.com/llvm/llvm-project/issues/61770",
+      "classification": "Observed failure remains open; related known AArch64 read-only128-bit atomic load behavior does not supply a waiver or passing result."
+    },
+    "ASAN_procctl_and_signal": {
+      "passed": true,
+      "scope": "First executions of both original current upstream bodies under installed ASAN; exact installed package/compiler/resource directory. No original atomic retry or full-suite claim.",
+      "commands": [
+        {
+          "name": "mount-private-devfs",
+          "exit": 0,
+          "actual_UID": 0
+        },
+        {
+          "name": "compile-original-ASAN-procctl",
+          "exit": 0,
+          "actual_UID": 65534
+        },
+        {
+          "name": "run-original-ASAN-procctl",
+          "exit": 0,
+          "actual_UID": 65534
+        },
+        {
+          "name": "compile-original-ASAN-signal",
+          "exit": 0,
+          "actual_UID": 65534
+        },
+        {
+          "name": "run-original-ASAN-signal",
+          "exit": 0,
+          "actual_UID": 65534
+        },
+        {
+          "name": "original-signal-FileCheck",
+          "exit": 0,
+          "actual_UID": 65534
+        }
+      ],
+      "source_inputs": [
+        {
+          "file": "procctl.cpp",
+          "upstream_path": "compiler-rt/test/sanitizer_common/TestCases/FreeBSD/procctl.cpp",
+          "SHA256": "995dc6bfb2a1989fb5632532cdf60274fadcbcd1317a81816b88a20c326f4326",
+          "body_unchanged": true
+        },
+        {
+          "file": "signal.cpp",
+          "upstream_path": "compiler-rt/test/sanitizer_common/TestCases/Posix/signal.cpp",
+          "SHA256": "bb32e1a1f29f1dd5302cfab4a44a13e4a21e9ab7680438918076c22a431d185b",
+          "body_unchanged": true
+        }
+      ],
+      "completed_UTC": "2026-12-02T06:28:55.027675+00:00",
+      "private_devfs_unmounted": true
+    },
+    "independent_evidence": {
+      "files": 58,
+      "bytes": 20295680,
+      "SHA256": "a8b6f71ba351f9cd551c986ba8a35d3d33c572593e06adca1d358d2bcd929376",
+      "includes_original_crash_core": true,
+      "all_file_bodies_verified": true
+    }
+  },
+  "original_full_suite_status": "All previous failures, deadlines and unsupported cases remain unchanged. No broad test campaign restarted.",
+  "exact_original_Bash_test_body": "Deferred; not required by the selected direct consumers, so no complete test-support claim.",
+  "remaining": [
+    "Installed native runtime acceptance and resolution or explicit scoped disposition of observed atomic failure.",
+    "Normal amd64 LLVM19 revision9 package and complete original acceptance remain unqualified.",
+    "Complete native image closures, signed feeds, refreshed source/world/kernel/media and physical installation acceptance."
+  ],
+  "target_context": {
+    "native_kernel_SHA256": "9335b80920648cc1a137094cd48f00912ac6e71caaf903c6d2942226fc8301fe",
+    "matched_world_libc_SHA256": "171fc1b83e53592837c04df97d102a46b48ab88e36c6d99fbcdc5a2413a60060",
+    "FreeBSD_version": 1600032
+  }
+}

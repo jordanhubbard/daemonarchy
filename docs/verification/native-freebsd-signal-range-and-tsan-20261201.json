@@ -1,0 +1,157 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "observed_UTC": "2026-12-01T19:57:03.675149+00:00",
+  "scope": "Native FreeBSD signal boundary controls, original test candidate correction and separate isolated static TSan runtime repair. The active complete suites continue with their original recorded source revisions; this record does not qualify the complete changed port or release.",
+  "selected_port_source_commit": "9fa969a09b1711e6dff196924dda7977878ae8c7",
+  "native_machine": "arm64",
+  "native_api_observations": {
+    "SIGRTMIN": 65,
+    "SIGRTMAX": 126,
+    "NSIG": 32,
+    "kernel_SIG_MAXSIG": 128,
+    "signal_0": {
+      "SIG_ERR": true,
+      "errno": 22
+    },
+    "signal_127": {
+      "SIG_ERR": false,
+      "errno": 0
+    },
+    "signal_INT_MAX": {
+      "SIG_ERR": true,
+      "errno": 22
+    },
+    "signal_129": {
+      "SIG_ERR": true,
+      "errno": 22
+    },
+    "original_uninstrumented_signal_source_reaches_assertion_failure": true,
+    "wrapper_exit_status_boundary": "The uninstrumented wrapper reports0 despite original assertion stderr. It is recorded as a failed assertion, not a test pass."
+  },
+  "test_correction": {
+    "source_SHA256": "bb32e1a1f29f1dd5302cfab4a44a13e4a21e9ab7680438918076c22a431d185b",
+    "original_assertions_preserved": 38,
+    "original_invalid_signal_candidate_lists": 7,
+    "change": "On FreeBSD use kernel maximum+1 as the invalid candidate; keep SIGRTMAX+1 on other systems. No original expected return or errno assertion changes.",
+    "native_base_address_memory_and_undefined_variants": "Each completes every original assertion with normal original stdout and empty stderr.",
+    "old_thread_runtime": "Still fails an original valid-realtime signal assertion; wrapper0 with assertion stderr is explicitly a failure.",
+    "all_variant_observations": [
+      {
+        "variant": "base",
+        "compile_exit": 0,
+        "exit": 0,
+        "normal_original_completion_stdout": "sigaction\n",
+        "stderr": "",
+        "all_original_assertions_completed": true
+      },
+      {
+        "variant": "address",
+        "compile_exit": 0,
+        "exit": 0,
+        "normal_original_completion_stdout": "sigaction\n",
+        "stderr": "",
+        "all_original_assertions_completed": true
+      },
+      {
+        "variant": "memory",
+        "compile_exit": 0,
+        "exit": 0,
+        "normal_original_completion_stdout": "sigaction\n",
+        "stderr": "",
+        "all_original_assertions_completed": true
+      },
+      {
+        "variant": "thread",
+        "compile_exit": 0,
+        "exit": 0,
+        "normal_original_completion_stdout": "sigaction\n",
+        "stderr": "Assertion failed: (ret != SIG_ERR), function test_signal_custom, file /tmp/llvm19-base-proc-signal-r1/corrected-signal.cpp, line 65.\n",
+        "all_original_assertions_completed": false
+      },
+      {
+        "variant": "undefined",
+        "compile_exit": 0,
+        "exit": 0,
+        "normal_original_completion_stdout": "sigaction\n",
+        "stderr": "",
+        "all_original_assertions_completed": true
+      }
+    ]
+  },
+  "static_TSan_runtime_correction": {
+    "original_signal_table_slots": 65,
+    "corrected_FreeBSD_signal_table_slots": 129,
+    "other_platform_selection_unchanged": true,
+    "original_source_SHA256": "f89061e21a85f26db6603e65a5dbdba40761f25ff6396edc9d5ac27c750227e3",
+    "changed_source_SHA256": "0821590cc2f441699fe6d0fa8ca1acb4d92c18d4e674e0ca5e3cdcefa0cf4835",
+    "original_static_runtime_SHA256": "4e18e2972c693f309a8de0aac15cc440e8972c50f83bba56ab8d07ff1606a715",
+    "changed_static_runtime_SHA256": "ef7640011170d632f68ac9671d081fdb8179367038e814ccb75c4f0fd4c801ef",
+    "native_build": "Compile one private interceptor source copy and replace that object in a separate native static archive. Original compiler and archive flags and all other object bodies remain unchanged; only source/object/dependency/output paths are mapped to isolated paths.",
+    "original_archive_objects": 115,
+    "original_archive_object_manifest_SHA256": "e75960e8183aa6397e654fa4f462cc37c919d3d47e26cf6ab4b9aff668422b31",
+    "active_full_suite_source_library_and_all_original_objects_unchanged": true,
+    "consumer": {
+      "exit": 0,
+      "stdout": "sigaction\n",
+      "stderr": "",
+      "all38_original_assertions_complete": true
+    }
+  },
+  "independent_custody": {
+    "native_control_artifact_bodies_verified": 9,
+    "products": {
+      "tsan_interceptors_posix.cpp": {
+        "bytes": 105836,
+        "SHA256": "0821590cc2f441699fe6d0fa8ca1acb4d92c18d4e674e0ca5e3cdcefa0cf4835"
+      },
+      "tsan_interceptors_posix.cpp.o.d": {
+        "bytes": 12323,
+        "SHA256": "9f19b85fe8e95861e9eac1efed9d2a555c18b9d8ca1aa09e0378176a4660e25e"
+      },
+      "tsan_interceptors_posix.cpp.o": {
+        "bytes": 2365176,
+        "SHA256": "ff34b3c43f548e7df62a5054c2df312e6418b859557c05f07e78a7a1249bfea9"
+      },
+      "corrected-signal-with-native-TSAN129": {
+        "bytes": 3182136,
+        "SHA256": "ac9e7a0279ec179d5a35de3d7313bbe4127362d47c5ba6759e2ab37a1f1f723c"
+      },
+      "resource/lib/aarch64-portbld-freebsd16.0/libclang_rt.tsan_cxx.a": {
+        "bytes": 84736,
+        "SHA256": "e79818a5f06193d67bc2a458ee79b5cb33ff65a63dce3b548efe6d1b86f90d3f"
+      },
+      "resource/lib/aarch64-portbld-freebsd16.0/libclang_rt.tsan.a": {
+        "bytes": 6574336,
+        "SHA256": "ef7640011170d632f68ac9671d081fdb8179367038e814ccb75c4f0fd4c801ef"
+      },
+      "resource/lib/aarch64-portbld-freebsd16.0/libclang_rt.tsan.a.syms": {
+        "bytes": 55019,
+        "SHA256": "7475444b764e28c4231a106aa1a32dfb6c72da836b3b28db9ed73f96b9e24a44"
+      },
+      "resource/lib/aarch64-portbld-freebsd16.0/libclang_rt.tsan_cxx.a.syms": {
+        "bytes": 1213,
+        "SHA256": "eb4fd0eb3afdf979f40825c359e931ccc1f830238e73fd8cf65172535ec7bb85"
+      },
+      "resource/lib/aarch64-portbld-freebsd16.0/libclang_rt.builtins.a": {
+        "bytes": 400482,
+        "SHA256": "1c36b9c1128d026e443f6e9682d2bd2991685f045d15df1d0910d5ef25b243d3"
+      }
+    },
+    "archives": {
+      "actual-isolated-TSAN-products.tar.gz": {
+        "bytes": 2621440,
+        "SHA256": "9ca520f0c3a21b069add88d080111620155044728d8b604c19a43f2c63f838e3"
+      },
+      "complete-native-diagnostic-reports.tar.gz": {
+        "bytes": 20480,
+        "SHA256": "d8ee0a12a4812f57f997d652da6c088b5d47fc5b49a5e3485502eef2e0c89073"
+      }
+    }
+  },
+  "patch_application_controls": "Reverse the previous complete TSan port patch, then apply the changed complete patch; the resulting source bytes exactly equal the native compiled source. Applying the complete signal-test patch also exactly equals the independently compiled corrected C++ source.",
+  "remaining_acceptance": [
+    "Complete static/shared TSan and original LLVM suites for the changed port on both architectures.",
+    "Fresh native package construction and independent installed acceptance.",
+    "Historical SDK producer provenance, canonical Component/lifecycle and all release goals."
+  ]
+}

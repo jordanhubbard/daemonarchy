@@ -44,11 +44,15 @@ checkout_empty_destination() {
   [[ -z $(find "$1" -mindepth 1 -maxdepth 1 -print -quit) ]] || fail "$1 is not empty; existing work is preserved"
 }
 
+checkout_package_name_valid() {
+  [[ $1 =~ ^daemonarchy-(ports|src)-checkout-[0-9]+-[0-9]{8}\.g[0-9a-f]{12}(_[1-9][0-9]*)?$ ]]
+}
+
 # The separate materialization step also permits native pkg tests in an
 # isolated root. Production always uses the default (real) seed root.
 checkout_materialize() (
   local kind=$1 owner=$2 catalog=$3 destination=$4 seed_root=${5:-}
-  local revision branch tracking_branch remote archive_hash need file hash extra tmp
+  local revision branch tracking_branch remote archive_hash need file hash extra tmp group
   checkout_identity "$kind" "$catalog"
   checkout_empty_destination "$destination"
   tmp=$(mktemp -d /var/tmp/daemonarchy-checkout.XXXXXX)
@@ -72,7 +76,11 @@ checkout_materialize() (
   if [[ $kind == ports ]]; then
     git -C "$destination" remote add upstream https://github.com/freebsd/freebsd-ports.git
   fi
-  chown -R "$owner:$(id -gn "$owner")" "$destination"
+  group=$(id -gn "$owner")
+  # Source seeds already carry root ownership. Avoid rewriting every inode
+  # when it already belongs to the requested account and primary group.
+  find -P "$destination" \( ! -user "$owner" -o ! -group "$group" \) \
+    -exec chown -h "$owner:$group" {} +
   echo "Installed $destination at $revision, owned by $owner."
 )
 
@@ -94,7 +102,7 @@ checkout_install() (
   done
   local packages=()
   while IFS= read -r package; do
-    [[ $package =~ ^daemonarchy-(ports|src)-checkout-[0-9]+-[0-9]{8}\.g[0-9a-f]{12}$ ]] || fail 'Invalid checkout package name'
+    checkout_package_name_valid "$package" || fail 'Invalid checkout package name'
     packages+=("$package")
   done < <(jq -r --arg k "$kind" '.trees[$k].parts[].package' "$catalog")
   pkg update -f -r Daemonarchy-Checkouts

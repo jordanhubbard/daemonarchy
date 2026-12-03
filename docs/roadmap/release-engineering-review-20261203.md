@@ -1,0 +1,320 @@
+# Release engineering turnaround review
+
+- **Status:** completed
+- **Owning queue item:** [RELEASE-REVIEW-001](active-work.md#x-release-review-001-review-release-engineering-turnaround-and-persist-incremental-results)
+- **Completion / archival evidence:** [cross-host snapshots](../evidence/release-engineering-review-20261203/cross-host-observations.json), [capacity and orchestration](../evidence/release-engineering-review-20261203/capacity-and-orchestration.json), [resume counterexample](../evidence/release-engineering-review-20261203/resume-key-counterexample.json) and corrective priorities below; bounded controller repairs are completed in RELEASE-FLOW-002 with [scoped native controls](../../verification/mastering-controller-controls-20261203.json); performance work remains open in PERF-001/PERF-002
+
+The operator requested this review on December 2, 2026 (Pacific time), after
+the prolonged 1.6 cycle, and directed that verified results be committed earlier
+and more often. This review covers native builds, package construction, image
+generation, input/cache reuse, worker and storage allocation, integration,
+qualification, evidence generation and publication. It does not change release
+scope, waive tests or interpret development results as a shipped release.
+
+The evidence shows several compounding problems: earlier releases reused
+substantial qualified inputs; the current package path requires a broader fresh
+closure; hot native storage is slow; worker guards have interrupted work;
+and release control still depends on a large volume of conversational/manual
+orchestration. The generation entrypoints also disagree about inputs and
+resume state. These are concrete targets for correction. The retained data
+does not support assigning an exact percentage of the 26-day interval to each
+cause or claiming a uniform compiler slowdown.
+
+This completes the assessment of the available evidence. It does not complete
+the corrections, a normalized performance comparison, or the 1.6 release.
+
+## First measured findings
+
+The [observation snapshot](../evidence/release-engineering-review-20261203/observations.json)
+binds provider publication dates, the retained build baseline and sanitized
+performance spans. Its cutoff is December 3, 2026, 02:49 UTC; later audit
+commands are excluded. These are observations, not qualification receipts.
+The [read-only analysis script](../evidence/release-engineering-review-20261203/analyze.py)
+reproduces the span counts, duration sums, errors and publication intervals:
+
+```sh
+python3 docs/evidence/release-engineering-review-20261203/analyze.py
+```
+
+| Observation | Recorded result | Interpretation and limit |
+| --- | --- | --- |
+| Published 1.4.1 → 1.5.0 | October 31, 06:08:14 → November 4, 03:08:20 UTC; 3 days 21 hours | Actual publication interval, not compilation time. |
+| Published 1.5.0 → 1.5.1 | November 4, 03:08:20 → November 7, 02:19:44 UTC; 2 days 23 hours | Actual publication interval, not equivalent release scope. |
+| Last publication → review cutoff | Nearly 26 days, with 1.6 still unpublished | An unfinished interval; an eventual completion time cannot yet be measured. |
+| Historical 1.4.1 pipeline | 3,518 seconds; incremental, 8 jobs | Source, world, kernel, sets, jail, signing and checkout phases. Its separate ISO runs took 1,583 and 1,601 seconds; do not add both as one release's required time. |
+| Source reuse in earlier releases | 1.4.1 and 1.5.0 select exactly `303b3646270ffa4bf7cec65c5c1d28bd8000cbce` | Comparing an incremental/reused source tree with a new full native source/package closure is not a normalized compiler benchmark. |
+| Local Literate AI intake | 245 registered worktrees, 153 existing log directories, 1,424 deduplicated completed spans | Product, source and ports repositories on Sparky; legacy and current state locations. Other hosts and unregistered/overridden object roots remain to be inventoried. |
+| 1.6-period CLI observations | 1,164 spans; 359 failed; summed duration 1,574.561 seconds | This is summed observed command duration, not release wall time. It omits external native jobs and time between commands and may overlap nested work. |
+| Repeated validation | 655 `cli.project.validate` spans, 366 failed, across the intake | 320 spans report `project.documentation_authority_review_stale`. Their repair/wait cost is not measured by the refusal's short duration. |
+
+Provider records distinguish prereleases: 1.4.0 was published as a prerelease.
+This review does not silently count that as an earlier stable release. Source
+reuse is read from the published input records in `verification/release-1.4.1.json`
+and `verification/release-1.5.0.json`, rather than inferred from commit titles.
+
+The present evidence does **not** support a claim that Literate AI command
+execution itself consumed the missing weeks. It does establish an observability
+gap: the CLI spans alone do not cover the release's native work, interruptions,
+waiting and integration. Policy-driven rework can still be expensive outside
+those spans; that requires correlation with actual run records.
+
+### Cross-host telemetry intake
+
+The [cross-host observation delta](../evidence/release-engineering-review-20261203/cross-host-observations.json)
+adds twelve distinct spans to the original snapshot, after checking all six
+owned project repositories and known host/migration path aliases. It binds the
+original snapshot's SHA-256 instead of duplicating its 1,424 records.
+
+| Retained-log host | Core repository mapped log files | Distinct core spans on that host | Unmapped state files after related-root recovery |
+| --- | ---: | ---: | ---: |
+| Sparky | 1,444 | 1,435 | 23,721 |
+| Madmax | 4 | 3 | 2,339 |
+| Puck | 0 | 0 | 24,716 |
+
+Copies shared by hosts count once: the combined intake has **1,436 distinct
+spans**, including **1,176** in the 1.6 period, **359** failed, and
+**1,574.871 seconds** of summed 1.6-period duration. Six-repository coverage adds
+desktop, compatibility and emulator commands to the original three-repository
+intake. Reproduce the expanded view with:
+
+```sh
+python3 docs/evidence/release-engineering-review-20261203/analyze.py --cross-host
+```
+
+The active native ARM guest has no operator-state performance directory. No
+default `profile.ndjson` was found at the inventoried project log locations.
+Puck's current product object directory is absent. The state namespace hashes
+resolved object paths; most unmapped logs can belong to other projects or test
+fixtures. Neither a command name nor a date proves project ownership. Seven
+initially unmapped Sparky spans named project-related temporary/framework
+locations. Matching their exact object-path hashes recovered **four more log
+roots and 84 distinct related qualification spans**, including logs for removed
+working directories. These stay separate from core repository execution.
+Their 82 1.6-period spans total **4,397.303 seconds**; the largest two are
+`cli.project.parent`, taking 38 minutes 31 seconds and 29 minutes 35 seconds.
+They overlap in time, so their durations cannot be added as calendar delay.
+These are actual framework binding hotspots even though the core CLI intake
+is short. Custom object/log directories and closed worker filesystems
+without recoverable mappings remain a coverage limit. Closed workers were not
+restarted merely to generate a more complete-looking timing record.
+
+### Native phases and earlier package reuse
+
+The [current-source products record](../../verification/current-source-6cbe-arm64-native-products-20261202.json)
+contains five successful native phases totaling **5,635.157 seconds**: world
+2,383.268, kernel 850.302, pkgbase packaging 799.193, release-object preparation
+9.236 and sets 1,593.158. This is the successful portion of a recovered
+four-job workflow, not a clean full-release baseline. It nevertheless places
+the recorded source work on the scale of hours, not weeks.
+
+The [recovered 1.3.1 baseline](../../verification/release-1.3.1-stage-baseline-development.json)
+also prevents a misleading comparison: its exact-selection five-port race
+took **85,485 seconds** (23 hours 44 minutes), completed *after* the feed was
+published, and did not produce that release's published feed. Publication reused
+qualified 1.1.1 Chromium/CEF/OBS archives. Earlier fast publication therefore
+included deliberate reuse and a different qualification scope; it did not prove
+that a complete clean modern package closure had been built in a few hours.
+
+Confirmed recent interruptions also include a controller-host reboot, a late
+lease renewal, and a later host-memory-floor shutdown. The latter stopped a
+normal package build after 197 package completions without package failures;
+the completed packages were retained, so those hours cannot all be labeled
+lost compilation. They still caused recovery, filesystem/parent verification
+and scheduling work. Lease ownership alone did not reserve RAM against
+co-resident non-worker workloads. The correction must preserve the guards and
+reserve usable capacity, rather than bypassing the shutdown conditions.
+
+## Native storage and orchestration findings
+
+The [capacity and orchestration observations](../evidence/release-engineering-review-20261203/capacity-and-orchestration.json)
+add the following evidence. These are descriptive observations, not speedup
+acceptance or a percentage attribution of the unfinished release interval.
+
+- Ten retained controller sessions overlapping the 1.6 period contain **38,789
+  top-level tool calls and 214 context compactions**. This is a lower-level
+  orchestration scale measurement: a tool call can contain several commands,
+  and a call or compaction is not automatically wasted work. It does show why
+  short CLI timings alone are a poor account of a release supervised through
+  a long sequence of coding conversations and private helper scripts.
+- The live ARM worker uses KVM, 16 virtual CPUs, 32 GiB RAM, and NFS-backed
+  root/work QCOW2 files with `cache=writethrough`. During one three-sample
+  observation, interval CPU idle was 81–84%; the work device's interval write
+  latency reached 190 ms, with queued writes. This is evidence of a presently
+  underutilized worker with expensive storage operations, not proof that its
+  compiler became proportionally slower.
+- Cleanup was paused for a bounded observation without stopping the VM. The
+  subsequent intervals still showed 82–93% CPU idle and a busy work device.
+  Cleanup was then resumed. The symptom persisted during that pause, but
+  residual storage activity, different package actions and short windows
+  prevent causal attribution or a controlled performance comparison.
+
+The storage implication is to qualify a fast local writable build layer with
+verified cold artifact archival, rather than treating a large shared archive
+volume as interchangeable with a hot native build filesystem. Do not move a
+live backing disk or weaken durability to obtain a better benchmark. A separate
+quiesced worker and equivalent input/worker budgets are needed for that test.
+
+## Build and release code findings
+
+The older fast package path is explicit in
+[`build-release-packages.sh`](../../scripts/build-release-packages.sh): it seeds
+from the previous set, removes selected kernel/product packages and runs bulk
+with `-S`. Its header explains that retaining older Chromium/CEF dependencies
+was deliberate. It is amd64-oriented and is not an equivalent baseline for the
+current normal recursive CURRENT builds on both architectures. Restoring `-S`
+unconditionally would not establish safe ABI or dependency reuse. The required
+correction is proven reuse with proper input and qualification identities.
+
+[`release-input-graph.py`](../../scripts/release-input-graph.py) already
+separates build and qualification inputs, but describes itself as a read-only
+adapter that neither schedules actions nor authorizes cache reuse.
+[`native-workspace.py`](../../scripts/native-workspace.py) likewise deploys
+checkouts without building or awarding acceptance. Their presence must not be
+counted as a delivered incremental release executor. The retained make,
+Poudriere and image scripts remain the actual execution path.
+
+A concrete correctness problem exists in
+[`master-release.sh`](../../scripts/master-release.sh): `state_key` returns only
+the phase name for `packages` and several other construction phases. A previous
+`packages` success line therefore survives a different selected commit and
+architecture, even when the new work directory and outputs do not exist.
+The [bounded controller counterexample](../evidence/release-engineering-review-20261203/resume-key-counterexample.json)
+records both invocations exiting zero with “done before”; all external build,
+fetch, privilege and transport commands were replaced by refusal stubs. No
+native construction ran. The [bounded probe](../evidence/release-engineering-review-20261203/probe-mastering-resume.py)
+reproduces it using two existing Git revisions. This defect can encourage fresh work directories to
+avoid stale state, but its historical time cost is not measured. It must be
+fixed before relying on this controller for current construction resumes.
+
+The current native builder is controlled separately and was not restarted by
+this probe. Its original assertions, normal bulk flags and deadlines remain.
+
+The [root-producer comparison](../evidence/release-engineering-review-20261203/root-producer-comparison.json)
+finds a second composition defect. The legacy package script still emits
+38 roots, while the new complete consumer helper emits 45 for amd64 and 39 for
+aarch64. The old path omits seven explicit amd64 consumer roots. Under an
+aarch64 environment it also emits five amd64/NVIDIA roots and omits six required
+ARM consumer roots. This is a generation-only comparison; a missing explicit
+root may happen to arrive transitively, which is insufficient as a declared
+consumer contract. The legacy script documents amd64, but the current mastering
+entrypoint must either select an architecture-safe producer or refuse unsupported
+use. Its `feed` step also hard-codes `ARCH=amd64`.
+
+The old mastering `all` sequence invokes `secureboot` and `feed` signing before
+QA, and its header assumes a signing key is on the builder. That historical
+entrypoint is not the approved 1.6 signing topology: production keys stay off
+workers and the operator signing session follows the required QA. No production
+signing occurred during this review. Do not adapt the old path by copying keys
+onto workers or by running its signing phases experimentally.
+
+## Scope, integration and execution-policy review
+
+The [goal manifest](release-goals.json) has eighteen current 1.6 goals: the
+original seventeen plus the already-required rescue-console item. It still
+assigns COMP-001, PERF-001, PERF-002, BUILD-001 and the framework execution
+backlog to the historical 1.5.1 list. The [1.6 plan](release-1.6.0.md) explicitly
+says the older non-ARM backlog is not automatically added in full. This is not
+permission to discard that work: each long suite, conversion experiment or
+framework repair needs an explicit current-goal dependency before it is treated
+as the release critical path. Preserve separately requested work and test
+assertions; distinguish its execution order from current media prerequisites.
+
+The current `literate.release.json` has **no `qualification` block**. The current
+release skill's local/aligned-worker qualification fast path is therefore not
+configured merely by reading that skill. The policy's retained
+[`release-check-1.4.py`](../../scripts/release-check-1.4.py) runs authority, locks,
+documentation and staged-asset checks and explicitly excludes the separate
+native, physical and test-receipt gates. This leaves substantial release
+orchestration and correlation in hand-written controllers. It does not make
+those separate acceptance obligations optional.
+
+The review used the current skills in `~/Src/literate-ai` (observed source
+`68e2a1755898fed91254713d3eaf3b94827c7cf1`). The installed CLI reports 1.4.0,
+source `b9fc617706bcb63a5ee81b34b1ce8e48d859cdf2`, publication unverified.
+Skills, installed runtime and the project's content-identity binding are
+different inputs. This review did not rebind or upgrade the project to make a
+gate pass.
+
+Nine product reviews remain open in the provider snapshot, with the oldest
+created November 22. The latest 200 hosted workflow records end November 20;
+they cannot establish CI for the current December candidate. This is
+integration and automation debt alongside the native failures. Local checks and
+development commits remain useful deliverables while full release acceptance
+is pending; a draft or a pushed commit is still not a landed or shipped result.
+
+## Corrective priorities
+
+| Priority | Correction | Evidence required before claiming improvement |
+| --- | --- | --- |
+| P0 | Replace phase-name-only mastering completion with input-bound state plus output revalidation. | Changed commit, architecture, jail, source, ports, options and missing/corrupt outputs invalidate only affected phases; unchanged valid work resumes. No old stamp can qualify new work. |
+| P0 | Route every package/image consumer through one architecture-safe root manifest; retire or explicitly constrain old signing/feed entrypoints. | Complete installer/live/desktop/driver roots are checked before a long build; unsupported architecture fails early; the 1.6 signing sequence never needs production keys on workers. |
+| P0 | Put worker ownership, lease renewal, resource guards, deadlines and recoverable stage state in a durable release controller. | A controller conversation ends or compacts without losing a valid worker lease; actual expiry still stops owned work; no duplicate native action launches. |
+| P0 | Qualify hot build storage separately from cold artifact storage. | Same frozen native workload, CPU/RAM and output assertions on each storage arrangement; collect interval CPU/device latency, elapsed time and exact outputs. |
+| P1 | Complete content-based build reuse separately from fresh runtime/ABI qualification. | Changed runtime policy or documentation does not recompile unchanged units; changed headers/toolchains/build dependencies do; native consumers and retained artifacts remain verified. |
+| P1 | Give telemetry durable project/revision/worker/stage/attempt context and recovery/wait events. | Cleaned or relocated object roots remain attributable; native jobs and controller spans correlate without double counting nested or concurrent durations. |
+| P1 | Commit bounded implementation/evidence results promptly and track integration separately from final release acceptance. | Reviewable checkpoints, explicit open blockers and merge latency; a pending final release does not hide completed source work. |
+
+The immediate sequence is to finish the active frozen work under its original
+limits, consolidate these controller defects, qualify the corrections on
+bounded fixtures, and measure an equivalent workload on suitable hot storage
+before allocating another large native attempt. Connect retained make/Poudriere
+execution and real acceptance to a durable pipeline. The evidence does not
+justify making an unqualified build-system replacement a new prerequisite.
+Map every remaining required suite to the frozen release graph and run
+independent qualification in parallel when capacity permits. This changes
+execution discipline, not release scope or the assertions that must pass.
+
+These priorities are findings and proposed remedies. They do not mark their
+implementation complete or approve dropping any current release goal.
+
+## Coverage and unresolved attribution
+
+| System boundary reviewed | Evidence or code inspected | Remaining measurement limit |
+| --- | --- | --- |
+| Input selection and generation | Published selections, goal manifest, current source/ports bindings, both root producers and complete image collector inputs | Not every historical input-refresh decision has a timed reason or invalidation record. |
+| Source compilation and packaging | Retained native world/kernel/pkgbase/set phases and failed/recovered attempts | Hosts, cache warmth, jobs and acceptance scopes differ; no uniform compiler slowdown ratio follows. |
+| Ports and artifact reuse | Legacy seeded `-S` path, current normal closure records, graph/cache adapters and package custody | A retained archive is not an admitted compiler/action-cache hit; complete equivalent cache-hit/miss accounting is absent. |
+| Image generation | `build-iso.sh`, RAM-root assembly path, set/package caches and xz/hash/readback stages | No equivalent current full-image phase trace isolates staging, repeated compression, hashing and transport costs. |
+| Worker lifecycle and storage | Live KVM configuration, interval CPU/disk observations, bounded cleanup pause, lease/memory interruption records and capacity inventories | Short samples do not quantify a storage speedup or retrospectively apportion the month. |
+| Native/VM/physical acceptance | Retained development records and current release blockers | Development package tests or a manually started desktop do not close the required final-media physical matrix. |
+| Framework generation, validation and telemetry | Current skills, installed CLI identity, policy, graph/workspace adapters, legacy/state logs and controller session metrics | Unmapped namespaces, explicit custom log locations and native jobs outside CLI instrumentation prevent a complete minute-by-minute account. |
+| Mastering, integration and publication | Resume-key counterexample, architecture/feed selection, signing order, release gate, open reviews and hosted workflow inventory | Pending reviews and absent current CI cannot be called landed, qualified or published results. |
+
+The absent measurements are themselves actionable findings. Future runs need
+correlated stage/attempt/input identities, resource and wait observations,
+cache decisions and terminal records from the actual executor. Record those
+once and reuse their immutable evidence where valid. Preserve full tests and
+independent acceptance; replace repeated manual reconstruction with a reliable
+workflow. Do not manufacture a retrospective percentage breakdown or promise
+a release date from this incomplete timing history.
+
+## Assessment method and follow-through
+
+1. Preserve and inventory performance/profile logs on all relevant hosts and
+   archived locations. Resolve path-hashed namespaces using known worktree and
+   migration mappings; report unmapped data explicitly. Deduplicate copies and
+   separate audit-generated commands from the measured cycle.
+2. Reconstruct comparable historical and current source, ports, package, image,
+   install and publication phases. Distinguish successful output production,
+   interrupted work, recovery, input changes and actual reuse. Keep CPU/work
+   sums, concurrent activity and calendar critical paths separate.
+3. Review the generation and release code, dependency/invalidation rules,
+   checkpoints, worker leases, storage, qualification identity boundaries and
+   integration/commit latency. Attribute each claimed cause to measured evidence;
+   do not substitute a count of commits or failures for time lost.
+4. Commit each supported finding and its reproducible data as it is ready.
+   Produce a prioritized correction plan with ownership, expected mechanism,
+   validation and remaining unknowns. This assessment and plan are now recorded;
+   [RELEASE-FLOW-002](active-work.md#x-release-flow-002-repair-mastering-input-selection-and-resumable-construction-state)
+   owns the bounded mastering repairs. PERF-001/PERF-002 retain the separately
+   qualified storage, caching and durable worker-execution work.
+
+The current native construction continues against its existing frozen inputs
+and original deadline. Review-only commits do not require rebuilding its source
+or restarting it. Existing final-media and release acceptance still apply to
+the artifacts they actually consume.
+
+The initial snapshot reproduces its published counts and its review links
+resolve. Full project validation still reports
+`project.documentation_authority_review_stale`; no authority-review attestation
+or release pass is asserted by this audit.

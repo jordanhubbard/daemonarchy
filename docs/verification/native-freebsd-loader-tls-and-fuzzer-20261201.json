@@ -1,0 +1,63 @@
+{
+  "schema": "daemonarchy-native-development-observation/v1",
+  "observed_UTC": "2026-12-01T21:38:42.107791+00:00",
+  "scope": "Original first source98 amd64 full-suite hang retained, plus a private single-object ASAN archive correction and independent actual native consumers. Full changed-runtime suites, fresh packages and release qualification remain pending.",
+  "original_native_hang": {
+    "test": "libFuzzer-x86_64-default-FreeBSD :: fork-sigusr.test",
+    "program_SHA256": "a106c7476a1a2e278b6f289d2d2f48cc5a817f7b9d245312455d4c9c00c4575a",
+    "state": "Original fuzzer receives SIGUSR2 and prints trying to exit gracefully, but remains blocked. Its launcher exits and the orphan retains a stdout pipe, preventing original LIT completion. Original three-hour bound remains unchanged.",
+    "actual_backtrace": "Fuzzer main waits on JobQueue; a worker waits for rtld atfork locking; a thread-start callback holds loader iteration state and re-enters the intercepted TLS lookup, waiting for the ASAN allocator. Another worker also waits for that allocator.",
+    "observation_boundary": "Read-only procstat inspection followed by a brief LLDB attach, all-thread backtrace and explicit detach. This pauses threads briefly and remains part of the evidence boundary for the original suite. No source/assertion/time-limit edits or original test retries."
+  },
+  "runtime_correction": {
+    "repository": "jordanhubbard/daemonarchy-ports",
+    "commit": "59b457925dd1",
+    "original_source_SHA256": "48c51043f0f97a23caa9cce7604f37c5adc06bdfb6cc76f04c2befe51bc47bc3",
+    "changed_source_SHA256": "b4adb38ca1a715d627ec85e8174a70e88ad91ecb0dba3f64c2922953d754be04",
+    "original_ASAN_archive_SHA256": "bd9f42f9c93ce5b6a8e49248b5a24ccb73f2bae1138f55ba947f227ccb0346b9",
+    "new_ASAN_archive_SHA256": "038b202a0188d437388ec410ee3a7a1118feeb8202d182bb0764ccd402e0c57d",
+    "change": "Probe the documented _rtld_version_dlpi_tls_data capability during FreeBSD TLS initialization; use the loader-provided calling-thread TLS data when supported. Older loaders retain the existing fallback.",
+    "native_primary_contract": "FreeBSD rtld.1 documents that this marker means dlpi_tls_data is the calling thread module TLS segment instead of its initialization image. Native rtld_fill_dl_phdr_info obtains that actual address.",
+    "method": "Original native single-object compiler flags with only private source/object/dependency paths; clone the real original ASAN archive, replace that one object with llvm-ar r and index with llvm-ranlib. This is not the original complete Ninja archive invocation.",
+    "verified_original_member_bodies": 119,
+    "all_unaffected_member_bodies_identical": true,
+    "complete_port_patch_exactly_matches_compiled_source": true,
+    "active_original_source_and_archive_unchanged": true
+  },
+  "independent_native_consumers": {
+    "loader_probe": "Actual native base and changed-ASAN programs both find the documented capability and the correct TLS address/value in main and worker threads.",
+    "unchanged_original_fuzzer_source_SHA256": "ab508e873ef0e381dd4d30f1eb5a3e313d4596b10328c9e55d9764e8c891a3e2",
+    "unchanged_original_fuzzer_case_SHA256": "4ab18bad1d948d20ae666d3c63b579b3294577d1af584085146dc6c0e0d3c974",
+    "original_generated_script_SHA256": "d9c58aefe7885a0f18f41e458b5d0209d36e50ff7dfd6469073ceec318d1aeac",
+    "script_mapping": "Only private output paths and explicit changed compiler resource directory; original compiler flags, source, three fork workers, SIGUSR2, original 3/6 second delays and FileCheck assertions remain unchanged.",
+    "script_exit": 0,
+    "actual_graceful_exit_observed": true,
+    "actual_fuzzer_log": "INFO: Running with entropic power schedule (0xFF, 100).\nINFO: Seed: 1494951704\nINFO: Loaded 1 modules   (1 inline 8-bit counters): 1 [0x349ca8, 0x349ca9), \nINFO: Loaded 1 PC tables (1 PCs): 1 [0x239288,0x239298), \nINFO: -fork=3: fuzzing in separate process(s)\nINFO: -fork=3: 0 seed inputs, starting to fuzz in /tmp/libFuzzerTemp.FuzzWithFork65714.dir\n#2: cov: 0 ft: 0 corp: 0 exec/s: 1 oom/timeout/crash: 0/0/0 time: 2s job: 1 dft_time: 0\nINFO: signal received, trying to exit gracefully\n==65714== INFO: libFuzzer: exiting as requested\n",
+    "new_private_fuzzer_processes_after_completion": 0
+  },
+  "independent_custody": {
+    "AMD-isolated-TLS-runtime-custody-r1": {
+      "all_native_product_bodies_independently_verified": true,
+      "verified_bodies": 10,
+      "archive_bytes": 3246080,
+      "archive_SHA256": "697a73789afa6aced90b3dae936b729b8ffbca96871b763d7eac0c4281bd1dbb"
+    },
+    "AMD-isolated-TLS-consumers-custody-r1": {
+      "all_native_product_bodies_independently_verified": true,
+      "verified_bodies": 16,
+      "archive_bytes": 2406400,
+      "archive_SHA256": "cfe46a26a7273d55575e54f58edfebb9d37f44d8e59d9be2d6fb726ba5bd6903"
+    },
+    "AMD-original-full-source98-hang-custody-r1": {
+      "all_native_product_bodies_independently_verified": true,
+      "verified_bodies": 17,
+      "archive_bytes": 20480,
+      "archive_SHA256": "01625c2619918668816848668ee5d7e7a55faa694d253b77e94ae6285057a60e"
+    }
+  },
+  "remaining_acceptance": [
+    "Complete original native suites and independent sealed changed-runtime consumers on both architectures.",
+    "Fresh native ports packages and installed acceptance.",
+    "Canonical Component/SDK/lifecycle provenance and every release goal."
+  ]
+}

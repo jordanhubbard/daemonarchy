@@ -1,0 +1,96 @@
+{
+  "schema": "daemonarchy/image-package-inputs-development@1",
+  "scope": "Complete declared ISO/live and installer construction-root selection plus actual ISO collector behavior under controller and native FreeBSD fixtures. No complete native package closure, actual-archive collection, assembled image, signed-feed or physical qualification.",
+  "code_commit": "c5cb8a6455b03f84e741ed7b63d9f8810a4577e3",
+  "observed_UTC": "2026-12-03T01:46:16.607390+00:00",
+  "defects": {
+    "installer_root_gap": "The preceding ISO/live-only construction list did not explicitly select ARM installer browser www/epiphany.",
+    "local_desktop_gap": "Installer preflight requires exactly one local Hyprland and Aquamarine archive before disk writes, but the ISO collector excluded both transitive dependencies."
+  },
+  "implementation": {
+    "construction_selector": "scripts/image-build-origins.sh",
+    "collector": "scripts/collect-iso-packages.sh",
+    "ISO_desktop_origins_added": [
+      "x11-wm/hyprland",
+      "x11-toolkits/aquamarine"
+    ],
+    "builder_admits_desktop_pair_before_repository_catalogue_and_image_assembly": true,
+    "existing_firmware_collection_pattern_preserved": true,
+    "existing_destination_packages_not_overwritten": true,
+    "installer_runtime_policy_changed": false
+  },
+  "construction_roots": {
+    "aarch64": {
+      "count": 39,
+      "SHA256": "c296c0c343b34af4d3dafae252610fd6fa5180b6e9d30f124a95f80000af8200",
+      "previous_ISO_live_only_roots": 31
+    },
+    "amd64": {
+      "count": 45,
+      "SHA256": "78fe3e8a096ede9bffdad05a4be1609cf12fe7e497ba84c1780b48d853503aa2",
+      "previous_ISO_live_only_roots": 36
+    }
+  },
+  "controller_controls": {
+    "new_fixture_cases": 6,
+    "passed": true,
+    "original_gpu_desktop_packages": "pass",
+    "original_image_architecture": "pass",
+    "original_closure_feed_check": "pass",
+    "shell_syntax": "pass",
+    "initial_fixture_failure_retained": "The controller firmware fixture used its subpackage name as an origin; both architecture copy assertions failed. Corrected to the actual graphics/gpu-firmware-amd-kmod origin without weakening assertions or changing the firmware collector pattern."
+  },
+  "native_FreeBSD_fixtures": {
+    "passed": true,
+    "cases": 6,
+    "sealed_source_files": {
+      "origins.sh": "d80de3d66cf8e85fbfde5c18b7f256fd19116aacc405d9ca2eb929623a5a0c55",
+      "build-iso.sh": "b3c0afe62e9254f89fedfbff8c580a2f9f126186bf14ef2a52adc34bc56b04d4",
+      "scripts/image-build-origins.sh": "559113ff1f68f9ab385b602caeb754f15dc203dfa3024d80019762c67165ea0c",
+      "scripts/collect-iso-packages.sh": "affe43af4ef590bd2d81b1d014942dd9543292a190f62d0ce6b71f837c74cbfd",
+      "tests/image-package-inputs.py": "aac5f912d0643b88364ccf2e37bc329066c1ba81324776ddff0171845c57538e",
+      "overlay/usr/local/libexec/daemonarchy-installer/gpu-config": "65abffbdee02b8c880bbe3380c7180db095e2d9390afe7b511e9997d0f79cfbc",
+      "overlay/usr/local/libexec/daemonarchy-installer/install": "1f0acc27abd5d7b8b969012bd6b4043f9cb6bb479808c631043690f3e281da7b"
+    },
+    "pkg_metadata": "Explicit stub fixtures; no real package-archive qualification.",
+    "all_commands": [
+      {
+        "name": "all-six-fixture-controls",
+        "exit": 0
+      },
+      {
+        "name": "aarch64-roots",
+        "exit": 0
+      },
+      {
+        "name": "amd64-roots",
+        "exit": 0
+      }
+    ]
+  },
+  "independent_custody": {
+    "archive_bytes": 31190,
+    "archive_SHA256": "ef7632a4f2b4d4b4b58c683937a9ca1076262eda5402bf25e72a24a1793626ba",
+    "members": 15,
+    "independent_physical_hosts": 2,
+    "every_member_body_reopened": true,
+    "root_list_bytes_and_hashes_rechecked": true
+  },
+  "release_controls": {
+    "locks_current": 8,
+    "authority_and_receipt": "Stale human documentation-authority review remains; no attestation changed.",
+    "running31_root_inputs_unchanged": true,
+    "previous_mastering_preparation_retained": true,
+    "new_product_archive_required_before_mastering": true,
+    "normal_complete_root_plan_after_existing_bulk_idle": "Required, preserving the current construction deadline.",
+    "current_full_construction_deadline_UTC": "2026-12-03T04:43:57.334430+00:00",
+    "automatic_deadline_extension": false
+  },
+  "remaining": [
+    "Normal native complete39-root aarch64 and complete45-root amd64 package solving and closure construction.",
+    "Actual archive identities, paired native compositor runtime and complete fresh image assembly.",
+    "Signed feeds, final-image installed applications, physical acceptance and all original release goals."
+  ],
+  "complete_feed": false,
+  "release_qualified": false
+}

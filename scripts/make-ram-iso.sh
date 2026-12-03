@@ -91,6 +91,21 @@ mfsroot_name="/boot/mfsroot.uzip"
 geom_uzip_load="YES"
 vfs.root.mountfrom="ufs:/dev/md0.uzip"
 CONF
+# The outer producer verifies the selected Pi firmware against its archived
+# target payload and loader. Keep that binding outside the packed root too;
+# otherwise a RAM image silently loses its platform boot handoff.
+platform=usr/local/share/daemonarchy-installer/platform-boot
+if [ -e "$world/$platform" ] || [ -L "$world/$platform" ]; then
+    mkdir -p "$work/outer/usr/local/share/daemonarchy-installer" \
+        "$work/outer/usr/local/libexec/daemonarchy-installer"
+    cp -Rp "$world/$platform" "$work/outer/$platform"
+    cp -p "$world/usr/local/share/daemonarchy-installer/ABI" \
+        "$work/outer/usr/local/share/daemonarchy-installer/ABI"
+    for helper in platform-boot.py install; do
+        cp -p "$world/usr/local/libexec/daemonarchy-installer/$helper" \
+            "$work/outer/usr/local/libexec/daemonarchy-installer/$helper"
+    done
+fi
 tar -cf "$work/outer.tar" -C "$work/outer" .
 sh "$here/make-efi-iso.sh" "$work/outer.tar" "$label" "$output" "$work/iso" "$boot_file" "$boot_mode"
 [ "$(sha256 -q "$archive")" = "$archive_hash" ] || { echo 'Live-root input changed during authoring' >&2; exit 1; }

@@ -1,0 +1,149 @@
+{
+  "schema": "daemonarchy/release-engineering-capacity-observations@1",
+  "status": "development-observation-not-performance-acceptance",
+  "controller_cutoff_UTC": "2026-12-03T02:49:00Z",
+  "controller_sessions": [
+    {
+      "session_reference": "sha256:ecaa5623081aa46d56ce90fd9c69d00a6c2a4f10ac19d1a142dabb5121e3e320",
+      "first_UTC": "2026-11-09T16:43:22.231Z",
+      "last_UTC": "2026-11-09T23:50:16.974Z",
+      "top_level_tool_calls": 801,
+      "context_compactions": 3,
+      "completed_turn_events": 7,
+      "token_counter_decreases": 0
+    },
+    {
+      "session_reference": "sha256:3a3ef742f47f25678788164453bf08f98dbb1f1a5fa120c215871fcc97c463ba",
+      "first_UTC": "2026-11-10T17:37:24.805Z",
+      "last_UTC": "2026-11-10T21:59:05.801Z",
+      "top_level_tool_calls": 451,
+      "context_compactions": 2,
+      "completed_turn_events": 5,
+      "token_counter_decreases": 0
+    },
+    {
+      "session_reference": "sha256:eabbf2dfb947ebb4cea7571a0d3bf193c606371545a9c9596a3edc26eafe0b2b",
+      "first_UTC": "2026-11-13T12:54:52.531Z",
+      "last_UTC": "2026-11-16T04:36:00.497Z",
+      "top_level_tool_calls": 3640,
+      "context_compactions": 20,
+      "completed_turn_events": 86,
+      "token_counter_decreases": 0
+    },
+    {
+      "session_reference": "sha256:0f37785877ba9ad16b2876cb904400c25cdf5f8985cfa69014d0780dc20c9746",
+      "first_UTC": "2026-11-16T15:01:55.939Z",
+      "last_UTC": "2026-11-19T09:12:23.289Z",
+      "top_level_tool_calls": 5269,
+      "context_compactions": 30,
+      "completed_turn_events": 81,
+      "token_counter_decreases": 0
+    },
+    {
+      "session_reference": "sha256:88ac9555b5da0fb279f09303c54756e21fb65f30f2185b018b0caf31535d4520",
+      "first_UTC": "2026-11-19T21:04:47.900Z",
+      "last_UTC": "2026-11-21T07:30:07.692Z",
+      "top_level_tool_calls": 851,
+      "context_compactions": 4,
+      "completed_turn_events": 27,
+      "token_counter_decreases": 0
+    },
+    {
+      "session_reference": "sha256:f18ce2fd7102736b8401da9bc06acaab0ae12f307eb6a8fc3fe925da3b70a885",
+      "first_UTC": "2026-11-21T15:01:33.525Z",
+      "last_UTC": "2026-11-25T10:23:37.920Z",
+      "top_level_tool_calls": 10003,
+      "context_compactions": 58,
+      "completed_turn_events": 157,
+      "token_counter_decreases": 0
+    },
+    {
+      "session_reference": "sha256:bea80421ff7ee7151fe36eaa82fdb52078f120cb894878dd00c5c96f18f2cc14",
+      "first_UTC": "2026-11-25T15:38:37.088Z",
+      "last_UTC": "2026-11-28T10:59:58.063Z",
+      "top_level_tool_calls": 6126,
+      "context_compactions": 33,
+      "completed_turn_events": 91,
+      "token_counter_decreases": 0
+    },
+    {
+      "session_reference": "sha256:fec4ceeb2c2878e0e182eb339a24e3ed510924113c18028439085408a0fcc689",
+      "first_UTC": "2026-11-28T14:30:43.689Z",
+      "last_UTC": "2026-12-01T16:02:04.767Z",
+      "top_level_tool_calls": 8944,
+      "context_compactions": 49,
+      "completed_turn_events": 85,
+      "token_counter_decreases": 0
+    },
+    {
+      "session_reference": "sha256:453dc61084b01c6d0dc077831fdd552654d1e9cce3980ca01179ce9fbc315b9e",
+      "first_UTC": "2026-12-01T16:07:27.297Z",
+      "last_UTC": "2026-12-02T11:00:15.563Z",
+      "top_level_tool_calls": 1741,
+      "context_compactions": 10,
+      "completed_turn_events": 16,
+      "token_counter_decreases": 0
+    },
+    {
+      "session_reference": "sha256:134e28a223a8d97c9de14594c68d0690d4d03e1d3f1f9def30c9c000e4f43c66",
+      "first_UTC": "2026-12-02T18:18:05.130Z",
+      "last_UTC": "2026-12-03T02:48:56.457Z",
+      "top_level_tool_calls": 963,
+      "context_compactions": 5,
+      "completed_turn_events": 17,
+      "token_counter_decreases": 0
+    }
+  ],
+  "controller_totals": {
+    "top_level_tool_calls": 38789,
+    "context_compactions": 214,
+    "duplicate_call_entries": 0,
+    "unique_call_ids": 38789
+  },
+  "storage": {
+    "active_hypervisor": "KVM",
+    "guest_vcpus": 16,
+    "guest_memory_GiB": 32,
+    "root_and_work_cache_mode": "writethrough",
+    "hot_root_and_work_location": "NFS shared storage",
+    "cleanup_active_sample": {
+      "vmstat": " procs    memory    page                      disks       faults       cpu\n r  b  w  avm  fre  flt  re  pi  po   fr   sr vtb0 vtb1   in   sy   cs us sy id\n 5  0  0 1101577547776 4426477568 63029  30  31   8 65127  571    0    0 7760 21083 4313 34  4 60\n 7  0  0 1101814484992 4133875712 74005   0   0   0 4511  251    0  307 3924 2705 1156 14  3 81\n11  0  0 1102074236928 4036915200 71151   0   0   0 44946  321    0  290 4057 5870 2446  9  5 84\n",
+      "iostat": "                        extended device statistics  \ndevice       r/s     w/s     kr/s     kw/s  ms/r  ms/w  ms/o  ms/t qlen  %b  \nvtbd0          1       0     25.8      9.3     1    28     0    10    0   0 \nvtbd1         29     474    371.2  13494.4     4   286     0   269    2  69 \n                        extended device statistics  \ndevice       r/s     w/s     kr/s     kw/s  ms/r  ms/w  ms/o  ms/t qlen  %b  \nvtbd0          0       0      0.0      0.0     0     0     0     0    0   0 \nvtbd1          2     198     60.2   5465.4     9    13     0    13   80  91 \n                        extended device statistics  \ndevice       r/s     w/s     kr/s     kw/s  ms/r  ms/w  ms/o  ms/t qlen  %b  \nvtbd0          0       0      0.0      0.0     0     0     0     0    0   0 \nvtbd1          0     116      0.0   1260.6     0   190     0   190   62 102 \n"
+    },
+    "cleanup_paused_sample": {
+      "vmstat": " procs    memory    page                      disks       faults       cpu\n r  b  w  avm  fre  flt  re  pi  po   fr   sr vtb0 vtb1   in   sy   cs us sy id\n 1  0  0 1101472251904 3990806528 62651  29  30   8 64744  567    0    0 7704 20928 4282 34  4 60\n 1  0  0 1101296390144 4429955072 22620   0  51  13 136648  115    1  621 2535 11011 2557  2  3 93\n 3  0  0 1101241208832 4309499904 52852   0   0   0 20715  137    0  763 4469 6446 2487 14  2 82\n 2  0  0 1101268160512 4188958720 40986   0   0   0 13278  157    0  686 4175 7485 2525 12  2 84\n 2  0  0 1101287034880 4179398656 3375   0   0   0    1  200    0  733 3508 3245 2073 13  0 85\n 2  0  0 1101309054976 4150710272 12866   0   0   0 7580  210    0  737 4018 6633 2589 11  2 86\n",
+      "iostat": "                        extended device statistics  \ndevice       r/s     w/s     kr/s     kw/s  ms/r  ms/w  ms/o  ms/t qlen  %b  \nvtbd0          1       0     25.5      9.2     1    28     0    10    0   0 \nvtbd1         29     473    367.0  13460.4     4   284     0   267    2  69 \n                        extended device statistics  \ndevice       r/s     w/s     kr/s     kw/s  ms/r  ms/w  ms/o  ms/t qlen  %b  \nvtbd0          0       0      0.0      0.0     0     0     0     0    0   0 \nvtbd1          2     735     63.4  16770.4     8    10     0    10    2  93 \n                        extended device statistics  \ndevice       r/s     w/s     kr/s     kw/s  ms/r  ms/w  ms/o  ms/t qlen  %b  \nvtbd0          0       6      0.0    191.7     0    18     0    18    0   2 \nvtbd1          1     565     32.0  14461.0    46    15     0    15    2  94 \n                        extended device statistics  \ndevice       r/s     w/s     kr/s     kw/s  ms/r  ms/w  ms/o  ms/t qlen  %b  \nvtbd0          0       0      0.0      0.0     0     0     0     0    0   0 \nvtbd1          2     616     61.3  19713.3     1    11     0    11    2  90 \n                        extended device statistics  \ndevice       r/s     w/s     kr/s     kw/s  ms/r  ms/w  ms/o  ms/t qlen  %b  \nvtbd0          0       1      0.0      4.1     0    14     0    14    0   1 \nvtbd1          2     483     36.5  16195.7    12    66     0    66    2  68 \n                        extended device statistics  \ndevice       r/s     w/s     kr/s     kw/s  ms/r  ms/w  ms/o  ms/t qlen  %b  \nvtbd0          0       0      0.0      0.0     0     0     0     0    0   0 \nvtbd1          0      43      0.0    990.0     0    40     0    40  227  95 \n"
+    },
+    "pause_UTC": "2026-12-03T02:58:17Z",
+    "resumed": true
+  },
+  "limits": [
+    "Controller call counts and context compactions describe workflow scale, not avoidable time or test coverage. Multiple nested commands can occur inside one tool call.",
+    "No model token totals are combined: counter origins and inherited history require further verification.",
+    "vmstat and iostat first rows are since-boot averages; only following interval rows describe the observation window.",
+    "Short samples occurred during different package actions; they cannot establish a normalized speedup or quantify the full cycle share lost to storage.",
+    "Pausing cleanup did not stop the VM or native construction. Cleanup was resumed after the bounded observation."
+  ],
+  "construction_interruptions": [
+    {
+      "source_record_SHA256": "01a019714aa4c3297cf04a28bf4f7825caa782934dc9cf7ec25a635ab6880760",
+      "observed_UTC": "2026-12-02T23:56:08.092772+00:00",
+      "stopped_UTC": "2026-12-02T23:54:59Z",
+      "built_before_shutdown": 108,
+      "package_failures": 0,
+      "cause": "late controller lease renewal",
+      "original_deadline_extended": false,
+      "parent_images_unchanged": true
+    },
+    {
+      "source_record_SHA256": "d19e52d1fffdf19c2c55b6ac66313f293e693f18fd238bc448ea6eeb41798d15",
+      "observed_UTC": "2026-12-03T01:25:32.606117+00:00",
+      "stopped_UTC": "2026-12-03T01:23:31Z",
+      "built_before_shutdown": 197,
+      "package_failures": 0,
+      "cause": "host available memory below unchanged 20 percent floor",
+      "original_deadline_extended": false,
+      "parent_images_unchanged": true
+    }
+  ]
+}

@@ -1,0 +1,324 @@
+{
+  "schema": "daemonarchy/native-LLVM19-package@1",
+  "observed_UTC": "2026-12-02T09:58:45.370323+00:00",
+  "scope": "Normal amd64 LLVM19 revision9 package construction and first separate installed-package consumers. Original full suites, canonical SDK provenance, feed admission, final media, physical and release acceptance remain open.",
+  "review_PR": "https://github.com/jordanhubbard/daemonarchy-ports/pull/148",
+  "review_commit": "d655a47c240cecd0c16d2c5f34512da601d8fa4c",
+  "package": {
+    "bytes": 281408983,
+    "SHA256": "96236414388938934c2eb55e95693d5ec90a37275146441791159e8da0d10980"
+  },
+  "package_name": "llvm19-19.1.7_9.pkg",
+  "ABI": "FreeBSD:16:amd64",
+  "owned_package_files": 11185,
+  "target_kernel_SHA256": "be05731c880a3e6beec8acc7dc63a85bfea34822d26b905676775c60fec897eb",
+  "FreeBSD_version": 1600032,
+  "normal_construction": {
+    "passed": true,
+    "finished_UTC": "2026-12-02T09:54:37.499068+00:00",
+    "actual_build_UID": 65534,
+    "jobs": 4,
+    "default_options": [
+      "BE_AMDGPU",
+      "BE_STANDARD",
+      "BE_WASM",
+      "CLANG",
+      "COMPILER_RT",
+      "DOCS",
+      "EXTRAS",
+      "LIT",
+      "LLD",
+      "LLDB",
+      "MLIR",
+      "OPENMP",
+      "POLLY",
+      "PYCLANG",
+      "STATIC_LIBS"
+    ],
+    "standalone_atomic_enabled": true,
+    "configure_build_stage_check_plist_stage_qa_package_all_pass": true,
+    "all_private_views_unmounted": true,
+    "changed_source_files": [
+      {
+        "patch": "patch-compiler-rt_lib_asan_asan__interceptors.cpp",
+        "source": "compiler-rt/lib/asan/asan_interceptors.cpp",
+        "original_SHA256": "458df31d227857e61ed79698caace98f35148e2b8a502a1fc1ce981af623a720",
+        "old_patch_SHA256": null,
+        "new_patch_SHA256": "0cabec125cca65516245001a71b472bdbf16404bb5d32e204fdab1cb2e1077b2",
+        "already_matches_reviewed_source": true,
+        "current_SHA256": "458df31d227857e61ed79698caace98f35148e2b8a502a1fc1ce981af623a720"
+      },
+      {
+        "patch": "patch-compiler-rt_lib_sanitizer__common_sanitizer__linux__libcdep.cpp",
+        "source": "compiler-rt/lib/sanitizer_common/sanitizer_linux_libcdep.cpp",
+        "original_SHA256": "b4adb38ca1a715d627ec85e8174a70e88ad91ecb0dba3f64c2922953d754be04",
+        "old_patch_SHA256": "2d84e5042a1775e0f9ba9a9a270a6845398165cfaed6f35d82d45933df42bdf0",
+        "new_patch_SHA256": "be246f4282c791eb252c504fc969e36aebeead4c631200943a7feadf9a24d141",
+        "already_matches_reviewed_source": true,
+        "current_SHA256": "b4adb38ca1a715d627ec85e8174a70e88ad91ecb0dba3f64c2922953d754be04"
+      },
+      {
+        "patch": "patch-compiler-rt_lib_tsan_rtl_tsan__interceptors__posix.cpp",
+        "source": "compiler-rt/lib/tsan/rtl/tsan_interceptors_posix.cpp",
+        "original_SHA256": "0821590cc2f441699fe6d0fa8ca1acb4d92c18d4e674e0ca5e3cdcefa0cf4835",
+        "old_patch_SHA256": "8da0011467d1b1a919b555eb3da887d67525c9134a9aa7b7b7bb026eacf89114",
+        "new_patch_SHA256": "88d2bf0a18b2bd01b204dd185b0f1953e11f80305bb6fc2aaf7550afd21f3f22",
+        "already_matches_reviewed_source": true,
+        "current_SHA256": "0821590cc2f441699fe6d0fa8ca1acb4d92c18d4e674e0ca5e3cdcefa0cf4835"
+      },
+      {
+        "patch": "patch-compiler-rt_test_msan_interception__sigaction__test.cpp",
+        "source": "compiler-rt/test/msan/interception_sigaction_test.cpp",
+        "original_SHA256": "9a9bfe0289702d27906521b4be4f27056fe5679c537bd02395970f6d3e2565b9",
+        "old_patch_SHA256": null,
+        "new_patch_SHA256": "44a14f897cb587b462ec7d5d05bd40a5c826efefbd8cd0685598520944da2cbd",
+        "already_matches_reviewed_source": true,
+        "current_SHA256": "9a9bfe0289702d27906521b4be4f27056fe5679c537bd02395970f6d3e2565b9"
+      },
+      {
+        "patch": "patch-compiler-rt_test_sanitizer__common_TestCases_FreeBSD_procctl.cpp",
+        "source": "compiler-rt/test/sanitizer_common/TestCases/FreeBSD/procctl.cpp",
+        "original_SHA256": "995dc6bfb2a1989fb5632532cdf60274fadcbcd1317a81816b88a20c326f4326",
+        "old_patch_SHA256": "25034f9c5153874d943fd51ca008fcf46c4b595fa02044c70ebb3dae7f02d1fb",
+        "new_patch_SHA256": "d03b5bbe9d22bbd6516c92c37131ed64488c8dda3056b564b0aa049669fc11d3",
+        "already_matches_reviewed_source": true,
+        "current_SHA256": "995dc6bfb2a1989fb5632532cdf60274fadcbcd1317a81816b88a20c326f4326"
+      },
+      {
+        "patch": "patch-compiler-rt_test_sanitizer__common_TestCases_Posix_signal.cpp",
+        "source": "compiler-rt/test/sanitizer_common/TestCases/Posix/signal.cpp",
+        "original_SHA256": "bb32e1a1f29f1dd5302cfab4a44a13e4a21e9ab7680438918076c22a431d185b",
+        "old_patch_SHA256": null,
+        "new_patch_SHA256": "c2d23be294c1fc73137b05a25a279570d4f50e3bf6b0411ff47fd8f90c55eb36",
+        "already_matches_reviewed_source": true,
+        "current_SHA256": "bb32e1a1f29f1dd5302cfab4a44a13e4a21e9ab7680438918076c22a431d185b"
+      }
+    ]
+  },
+  "reused_original_work": {
+    "all_original_nodes_and_internal_hardlinks_verified_before_changes": 408361,
+    "verified_regular_files": 368737,
+    "verified_regular_bytes": 23862486914,
+    "verified_internal_hardlink_groups": 2086,
+    "all_six_changed_source_bodies_match_reviewed_candidate": true,
+    "source_dependency_rebuild_observed": "Both sanitizer_linux_libcdep object variants were rebuilt after the reviewed source update.",
+    "canonical_SDK_producer_provenance_qualified": false,
+    "original_full_suite_work_and_failure_evidence_preserved_in_sealed_predecessor": true
+  },
+  "retained_preparation_failures": [
+    {
+      "case": "R1",
+      "phase": "Normal port metadata, before configure/build/tests.",
+      "failure": "Staged overlay lacked the reviewed sibling llvm-devel Makefile.LICENSE.",
+      "correction": "New overlay includes both selected reviewed sibling trees; exact source bodies and original failure retained."
+    },
+    {
+      "case": "R2",
+      "phase": "Normal check-plist after successful configure/build/stage.",
+      "failure": "Three old diagnostic Python bytecode files were copied from the retained build inputs into the fresh stage and rejected as orphans.",
+      "correction": "Each file was matched byte-for-byte to its unexpected stage copy and moved with full custody outside the new mutable build inputs. Original source/SDK images, failed stage, every source body and the unchanged check-plist assertion remain preserved.",
+      "preserved_bytecode_files": [
+        {
+          "path": "llvm-project-19.1.7.src/clang/bindings/python/clang/__pycache__/__init__.cpython-312.pyc",
+          "SHA256": "8d2e4021013e3adfba44abaef2f40652610d002fd0a981077a30de30a1a162d0",
+          "bytes": 458,
+          "identical_unexpected_stage_body": true
+        },
+        {
+          "path": "llvm-project-19.1.7.src/clang/bindings/python/clang/__pycache__/cindex.cpython-312.pyc",
+          "SHA256": "819f5b147dbeb9ee00fe0ad8926ec4d5606ad923d7ee731b9efe5d94bfdfa1af",
+          "bytes": 156948,
+          "identical_unexpected_stage_body": true
+        },
+        {
+          "path": ".build/lib/python3.12/site-packages/lldb/__pycache__/__init__.cpython-312.pyc",
+          "SHA256": "bab54a63a5293da216c544dad5b3c139a147ae39925515ebdbb6e1acfcefe35a",
+          "bytes": 948997,
+          "identical_unexpected_stage_body": true
+        }
+      ]
+    }
+  ],
+  "independent_custody": {
+    "evidence_archive_bytes": 15585280,
+    "evidence_archive_SHA256": "99131bd4d85bccd6d84aa9617eb50a1fcea3c2ad8b6c248e5b0c8e8a6dbeab0e",
+    "evidence_files": 123,
+    "all_file_bodies_verified": true,
+    "native_original_package_unchanged_after_copy": true
+  },
+  "installed_runtime": {
+    "fresh_separate_SDK_and_normal_package_install": true,
+    "complete_original_SDK_manifest_replay": {
+      "passed": true,
+      "nodes": 64718,
+      "manifest_SHA256": "aa7877aa75aea2ebd6da0df83bdcdd4a04a6bbd399e282058a1d2249f2ccfd57",
+      "archive_SHA256": "7d7901585a9b0d2b85124153c25384ec0b9bbdb5f4c5bd1c527a0d0efb3470b0",
+      "hardlink_groups": 2083
+    },
+    "exact_original_Bash_package_also_restored": true,
+    "installed_package_payload_integrity": true,
+    "actual_UID": 65534,
+    "compiler_version": "clang version 19.1.7\nTarget: x86_64-portbld-freebsd16.0\nThread model: posix\nInstalledDir: /usr/local/llvm19/bin\n",
+    "resource_directory": "/usr/local/llvm19/lib/clang/19",
+    "atomic_library_path": "/usr/local/llvm19/lib/clang/19/lib/x86_64-portbld-freebsd16.0/libclang_rt.atomic.so",
+    "atomic_library_SHA256": "9b84ec6a9d2ebb73eade76f96ab23252766ee465498314b29fbc99269378735f",
+    "atomic_dynamic_binding_verified": true,
+    "original_atomic_API_test_pass": true,
+    "original_ASAN_procctl_and_signal_FileCheck_pass": true,
+    "source_inputs": [
+      {
+        "file": "atomic_test.c",
+        "upstream_path": "compiler-rt/test/builtins/Unit/atomic_test.c",
+        "SHA256": "d099a463ef4114f1ba2be5ddc03cb90c37d240512dae9719076448e50876ebcb",
+        "body_unchanged": true
+      },
+      {
+        "file": "procctl.cpp",
+        "upstream_path": "compiler-rt/test/sanitizer_common/TestCases/FreeBSD/procctl.cpp",
+        "SHA256": "995dc6bfb2a1989fb5632532cdf60274fadcbcd1317a81816b88a20c326f4326",
+        "body_unchanged": true
+      },
+      {
+        "file": "signal.cpp",
+        "upstream_path": "compiler-rt/test/sanitizer_common/TestCases/Posix/signal.cpp",
+        "SHA256": "bb32e1a1f29f1dd5302cfab4a44a13e4a21e9ab7680438918076c22a431d185b",
+        "body_unchanged": true
+      }
+    ],
+    "consumer_commands": [
+      {
+        "name": "installed-unprivileged-compiler-version",
+        "argv": [
+          "/usr/local/llvm19/bin/clang",
+          "--version"
+        ],
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "installed-unprivileged-runtime-resource-dir",
+        "argv": [
+          "/usr/local/llvm19/bin/clang",
+          "-print-resource-dir"
+        ],
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "compile-original-atomic-API-test",
+        "argv": [
+          "/usr/local/llvm19/bin/clang",
+          "-v",
+          "/tmp/llvm-consumer/atomic_test.c",
+          "/usr/local/llvm19/lib/clang/19/lib/x86_64-portbld-freebsd16.0/libclang_rt.atomic.so",
+          "-Wl,-rpath,/usr/local/llvm19/lib/clang/19/lib/x86_64-portbld-freebsd16.0",
+          "-o",
+          "/tmp/llvm-consumer/atomic-test"
+        ],
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "atomic-test-runtime-binding",
+        "argv": [
+          "/usr/bin/ldd",
+          "/tmp/llvm-consumer/atomic-test"
+        ],
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "run-original-atomic-API-test",
+        "argv": [
+          "/tmp/llvm-consumer/atomic-test"
+        ],
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "compile-original-ASAN-procctl",
+        "argv": [
+          "/usr/local/llvm19/bin/clang++",
+          "-v",
+          "-fsanitize=address",
+          "-std=c++11",
+          "-O0",
+          "-g",
+          "/tmp/llvm-consumer/procctl.cpp",
+          "-o",
+          "/tmp/llvm-consumer/procctl-asan"
+        ],
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "run-original-ASAN-procctl",
+        "argv": [
+          "/tmp/llvm-consumer/procctl-asan",
+          "/tmp/llvm-consumer"
+        ],
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "compile-original-ASAN-signal",
+        "argv": [
+          "/usr/local/llvm19/bin/clang++",
+          "-v",
+          "-fsanitize=address",
+          "-std=c++11",
+          "-O0",
+          "-g",
+          "/tmp/llvm-consumer/signal.cpp",
+          "-o",
+          "/tmp/llvm-consumer/signal-asan"
+        ],
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "run-original-ASAN-signal",
+        "argv": [
+          "/tmp/llvm-consumer/signal-asan",
+          "/tmp/llvm-consumer"
+        ],
+        "exit": 0,
+        "actual_UID": 65534
+      },
+      {
+        "name": "original-signal-FileCheck",
+        "argv": [
+          "/usr/local/llvm19/bin/FileCheck",
+          "/tmp/llvm-consumer/signal.cpp",
+          "--input-file=/tmp/llvm-consumer/signal.stdout"
+        ],
+        "exit": 0,
+        "actual_UID": 65534
+      }
+    ],
+    "main_package_database_unchanged": true,
+    "original_package_unchanged": true,
+    "private_devfs_unmounted": true,
+    "finished_UTC": "2026-12-02T09:56:07.833034+00:00",
+    "independent_evidence": {
+      "bytes": 8652800,
+      "SHA256": "890845e3eab2e99dbcd7afd5b5d97664d5476bdfc22de1181abeecacefdc718e",
+      "files": 48,
+      "all_file_bodies_verified": true
+    }
+  },
+  "remaining": [
+    "ARM installed atomic API test still fails SIGSEGV; this amd64 result does not waive or replace it.",
+    "All earlier complete LLVM suite failures, unresolved cases and deadlines remain recorded; no broad campaign restarted.",
+    "Complete coherent native image dependency closures, current source/world/kernel/modules, signed feeds/media and fresh physical installation/desktop/update/recovery.",
+    "All17 release goals,47 ARM scope anchors and human authority/canonical receipt gates remain open."
+  ],
+  "validation": {
+    "JSON_parse": "pass",
+    "git_diff_check": "pass",
+    "litai_project_validate_exit": 2,
+    "litai_verify_exit": 1,
+    "authority_and_receipt": "Stale human documentation authority review; no attestation changed.",
+    "committed_locks_pass": 8
+  }
+}

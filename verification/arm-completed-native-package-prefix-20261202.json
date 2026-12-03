@@ -1,0 +1,29 @@
+{
+  "schema": "daemonarchy.arm-native-completed-package-prefix/v1",
+  "observed_UTC": "2026-12-02T07:32:56.958902+00:00",
+  "scope": "Read-only copy of completed normal native ARM package builds from an ongoing incomplete private image bulk. No repository injection, signed feed, complete closure, runtime, canonical admission or hardware acceptance.",
+  "completed_packages": 101,
+  "package_bytes": 82995631,
+  "evidence_archive": {
+    "bytes": 109752320,
+    "SHA256": "88252a8f6fa075fd4e5f61acb9fbc549cabaae35b03ef31b8799f35cbd1ff54b",
+    "files": 308,
+    "all_file_bodies_verified": true,
+    "native_originals_rehashed_after_copy": true
+  },
+  "construction": {
+    "normal_Poudriere_bulk": true,
+    "source_commit": "e63a89ed5d7a6e39eb6e085621ee19f6d9a56de3",
+    "ports_base": "811c5242c7e0f4fd6f944f80cfcbc73347d3b89e",
+    "reviewed_private_overlay_paths": 79,
+    "proposed_LLVM19_review_commit": "d655a47c240cecd0c16d2c5f34512da601d8fa4c",
+    "normal_options_and_dependency_checks_preserved": true,
+    "actual_package_ABIs": "Each original compact manifest retained; FreeBSD:16:aarch64 or architecture-independent FreeBSD:16:*."
+  },
+  "preserved_export_failure": "Preserved; overly strict ABI assertion rejected a normal architecture-independent FreeBSD:16:* header-only package. Corrected export accepts target ABI or explicit architecture-independent ABI and records each original manifest. No package construction or tests retried.",
+  "release_qualified": false,
+  "complete_closure": false,
+  "signed_feed": false,
+  "bulk_running_unchanged": true,
+  "remaining": "Complete normal image dependency closure, reviewed final source selection, package runtime qualification, signed catalogues and final exact-media physical acceptance."
+}

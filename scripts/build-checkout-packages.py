@@ -7,6 +7,7 @@ catalogue combines these receipts and is pinned into the installer image.
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import shutil
@@ -17,6 +18,8 @@ import tempfile
 # The package ABI the payloads declare, and the arch string pkg pairs with it. A client refuses a repository whose
 # packages declare another ABI, so an aarch64 image's checkout feed must say aarch64.
 PKG_ARCH = {'FreeBSD:16:amd64': 'freebsd:16:x86:64', 'FreeBSD:16:aarch64': 'freebsd:16:aarch64:64'}
+# Distinguish rebuilt payloads when packaging changes at the same Git revision.
+CHECKOUT_PACKAGE_REVISION = 1
 
 
 def run(*args, **kwargs):
@@ -48,14 +51,18 @@ def build(args):
     # ls-tree measures only committed contents, never the worker's local files.
     listing = subprocess.check_output(['git', '-C', str(repo), 'ls-tree', '-rlz', revision])
     allocated = 0
+    source_modes = {}
     for entry in listing.split(b'\0'):
         if entry:
-            info, _ = entry.split(b'\t', 1)
+            info, name = entry.split(b'\t', 1)
             mode, kind, oid, size = info.split()
             if kind != b'blob':
                 raise ValueError('Submodules are not supported in checkout packages')
+            source_modes[os.fsdecode(name)] = int(mode, 8) & 0o777
             allocated += ((int(size) + 4095) // 4096) * 4096 + 4096
-    version = output('git', '-C', str(repo), 'show', '-s', '--format=%cd', '--date=format:%Y%m%d', revision) + '.g' + revision[:12]
+    version = (output('git', '-C', str(repo), 'show', '-s', '--format=%cd',
+                      '--date=format:%Y%m%d', revision) + '.g' + revision[:12]
+               + '_' + str(CHECKOUT_PACKAGE_REVISION))
     with tempfile.TemporaryDirectory(prefix='checkout-build-', dir=args.workdir) as temp:
         temp = Path(temp)
         # Fetch only the selected ancestry into an empty, template-free repo.
@@ -82,6 +89,15 @@ def build(args):
         def ownership(info):
             info.uid = info.gid = 0
             info.uname, info.gname = 'root', 'wheel'
+            # A private worker umask must not make the delivered source
+            # unreadable to unprivileged builders. Keep committed executable
+            # bits and preserve read-only Git metadata such as pack files.
+            if info.isdir():
+                info.mode = 0o755
+            elif info.isfile():
+                relative = str(Path(info.name))
+                info.mode = source_modes.get(
+                    relative, 0o644 if info.mode & 0o200 else 0o444)
             return info
         with tarfile.open(archive, 'w:gz', compresslevel=6, dereference=False) as tar:
             tar.add(checkout, arcname='.', filter=ownership)

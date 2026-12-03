@@ -1,0 +1,169 @@
+{
+  "schema": "daemonarchy/current-source-checkout-followup@1",
+  "observed_UTC": "2026-12-02T09:30:05.817768+00:00",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "source_tree": "ade92220001a17bd1619132d69cfab2859474c26",
+  "tracked_files": 115711,
+  "native_producer": "FreeBSD amd64; source-only explicit ABI packages for amd64 and aarch64",
+  "package_revision": 1,
+  "builder_SHA256": "df312a3768748b8e7c59e908a2e129c57f71981c5fa427cabb63d92820c9465a",
+  "all_six_native_and_independent_bodies_verified": true,
+  "artifacts": [
+    {
+      "arch": "amd64",
+      "file": "daemonarchy-src-checkout-000-20261201.g6cbe1e6a7156_1.pkg",
+      "bytes": 536748783,
+      "SHA256": "04c2c5fdf1d2c170c4c94a8b3fda96f9ac09cedc7db78f2253b058dd470952cf",
+      "full_body_verified": true
+    },
+    {
+      "arch": "amd64",
+      "file": "daemonarchy-src-checkout-001-20261201.g6cbe1e6a7156_1.pkg",
+      "bytes": 191919630,
+      "SHA256": "706a56adfecef1bce59e5836de295b2184b29be649ff28d066439a84d9a50fc6",
+      "full_body_verified": true
+    },
+    {
+      "arch": "amd64",
+      "file": "src.json",
+      "bytes": 1044,
+      "SHA256": "220e9ff15d83f869720a481402e90dd6db3595a485e3575468f57c81da9733ac",
+      "full_body_verified": true
+    },
+    {
+      "arch": "aarch64",
+      "file": "daemonarchy-src-checkout-000-20261201.g6cbe1e6a7156_1.pkg",
+      "bytes": 536736953,
+      "SHA256": "c79d6ded9a365c0557401274e4b27912f13220a2630640aae13dc64f2f0ab5ab",
+      "full_body_verified": true
+    },
+    {
+      "arch": "aarch64",
+      "file": "daemonarchy-src-checkout-001-20261201.g6cbe1e6a7156_1.pkg",
+      "bytes": 191944064,
+      "SHA256": "08722e9a06ac0a8d2b9c822dfa3210b1f96ff3e7bf9326092a12a633776936e3",
+      "full_body_verified": true
+    },
+    {
+      "arch": "aarch64",
+      "file": "src.json",
+      "bytes": 1044,
+      "SHA256": "6a696bae2ce1e335b01a7b39df035cef98c64219d8e06fdc81347a60d42b1363",
+      "full_body_verified": true
+    }
+  ],
+  "aarch64_full_consumer": {
+    "passed": true,
+    "result": {
+      "PID": 67817,
+      "UTC": "2026-12-02T08:04:19.260049+00:00",
+      "passed": true,
+      "architecture": "aarch64",
+      "scope": "Native explicit-ABI seed package installation into isolated root and unchanged public checkout_materialize function with its documented isolated seed root. Full Git fsck/tree/one-commit shallow/remote checks. Also verify all actual full-tree Unix modes and actual nobody source access. No signed repository, installed system or hardware/release acceptance.",
+      "commands": [
+        {
+          "name": "native-isolated-pkg-install",
+          "exit": 0
+        },
+        {
+          "name": "unchanged-public-materializer",
+          "exit": 0
+        },
+        {
+          "name": "full-strict-Git-fsck",
+          "exit": 0
+        },
+        {
+          "name": "actual-unprivileged-full-source-read",
+          "exit": 0
+        }
+      ],
+      "phase": "actual-unprivileged-full-source-read",
+      "materialized_checkout": {
+        "commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+        "tree": "ade92220001a17bd1619132d69cfab2859474c26",
+        "tracked_files": 115711,
+        "remotes": "origin\thttps://github.com/jordanhubbard/daemonarchy-src.git (fetch)\norigin\thttps://github.com/jordanhubbard/daemonarchy-src.git (push)\n"
+      },
+      "actual_native_source_permissions": {
+        "source_regular_files": 115559,
+        "source_and_metadata_symlinks": 152,
+        "Git_metadata_files": 9,
+        "directories": 9955,
+        "all_directory_and_regular_modes_match": true,
+        "unprivileged_read": {
+          "actual_UID": 65534,
+          "source_reads": 4,
+          "committed_executable_access": true
+        }
+      },
+      "package_revision": 1,
+      "status": "native-isolated-pkg-materializer-and-full-Git-consumer-pass",
+      "main_package_database_unchanged": true,
+      "finished_UTC": "2026-12-02T08:06:57.422930+00:00"
+    },
+    "independent_evidence_archive": {
+      "bytes": 51200,
+      "SHA256": "a5a58d00e0cbc4454a539e4028418d28776405df5ff848d9dbeec35a4c211d48",
+      "files": 16
+    }
+  },
+  "amd64_full_consumer": {
+    "passed": true,
+    "result": {
+      "PID": 1567,
+      "UTC": "2026-12-02T09:27:51.098632+00:00",
+      "passed": true,
+      "architecture": "amd64",
+      "scope": "Native explicit-ABI seed package installation into isolated root and unchanged public checkout_materialize function with its documented isolated seed root. Full Git fsck/tree/one-commit shallow/remote checks. Also verify all actual full-tree Unix modes and actual nobody source access. No signed repository, installed system or hardware/release acceptance.",
+      "commands": [
+        {
+          "name": "native-isolated-pkg-install",
+          "exit": 0
+        },
+        {
+          "name": "unchanged-public-materializer",
+          "exit": 0
+        },
+        {
+          "name": "full-strict-Git-fsck",
+          "exit": 0
+        },
+        {
+          "name": "actual-unprivileged-full-source-read",
+          "exit": 0
+        }
+      ],
+      "phase": "actual-unprivileged-full-source-read",
+      "materialized_checkout": {
+        "commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+        "tree": "ade92220001a17bd1619132d69cfab2859474c26",
+        "tracked_files": 115711,
+        "remotes": "origin\thttps://github.com/jordanhubbard/daemonarchy-src.git (fetch)\norigin\thttps://github.com/jordanhubbard/daemonarchy-src.git (push)\n"
+      },
+      "actual_native_source_permissions": {
+        "source_regular_files": 115559,
+        "source_and_metadata_symlinks": 152,
+        "Git_metadata_files": 9,
+        "directories": 9955,
+        "all_directory_and_regular_modes_match": true,
+        "unprivileged_read": {
+          "actual_UID": 65534,
+          "source_reads": 4,
+          "committed_executable_access": true
+        }
+      },
+      "package_revision": 1,
+      "status": "native-isolated-pkg-materializer-and-full-Git-consumer-pass",
+      "main_package_database_unchanged": true,
+      "finished_UTC": "2026-12-02T09:28:29.253929+00:00"
+    },
+    "independent_evidence_archive": {
+      "bytes": 51200,
+      "SHA256": "4549fc49abcfd77e3f7c67fda989f5f98cedac746483cb9d81f9a6a6d06329a3",
+      "files": 16
+    }
+  },
+  "scope": "Source-only package installation/materialization, Git integrity, full Unix modes and actual UID65534 reads. No world/kernel build completion, final feed/media or physical acceptance.",
+  "data_transfer_failures": "Original two expired custody allocations and their partial bytes are preserved; third byte-offset continuation verified every full body. No acceptance test was rerun."
+}
