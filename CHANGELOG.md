@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Correct the current ARM64 source inventory to 516 packages and three repository
+  catalogs; retain the independently checked compiler candidate dependency graph.
+  Compiler execution and SDK acceptance remain open.
+
 - Pace installer animations by actual UTF-8 terminal traffic as well as CPU cost
   and frame rate, preserving the original output bound on large color displays.
 
