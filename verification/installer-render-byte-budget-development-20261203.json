@@ -1,0 +1,91 @@
+{
+  "schema": "daemonarchy/installer-render-byte-budget-development@1",
+  "observed_UTC": "2026-12-03T18:21:27.864229+00:00",
+  "issue": "https://github.com/jordanhubbard/daemonarchy/issues/389",
+  "scope": "Installer dashboard animation pacing and focused original/additive PTY and signal controls. No installation, physical console change, package aggregate restart, complete repaired workflow or final-release acceptance is established by this scoped record.",
+  "release_qualified": false,
+  "source_base_commit": "e91d00d0c801bfae7e67477c9d60daf92f698618",
+  "source_SHA256": {
+    "overlay/usr/local/libexec/daemonarchy-installer/progress-dashboard.py": "6ac1f6208859d2e9ff618fb8330346404c78b799d4268bdc224788b108e40ecb",
+    "tests/installer-progress.py": "09c0e6e845be86367751eec5c3a0f81f822e4fad0e6743bbae1a4aab178a9e58"
+  },
+  "original_full_workflow": {
+    "commit": "e91d00d0c801bfae7e67477c9d60daf92f698618",
+    "passed_blocks": 31,
+    "failed_blocks": 1,
+    "unrun_blocks": 5,
+    "temporary_bind_unmount_exit": 0,
+    "original_test": "CostTests.test_drawing_cost_is_bounded",
+    "observed_output_Bps": 33368.166666666664,
+    "unchanged_strict_limit_Bps": 30000,
+    "original_measurement_seconds": 6,
+    "unchanged_retry_performed": false
+  },
+  "additional_original_consumer_counterexample": {
+    "test": "CostTests.test_fast_truecolor_refresh_keeps_output_bounded",
+    "terminal_columns": 200,
+    "terminal_rows": 60,
+    "requested_FPS": 20,
+    "color": "truecolor",
+    "observed_output_Bps": 31250.0,
+    "strict_limit_Bps": 30000,
+    "exit": 1
+  },
+  "repair": {
+    "UTF8_bytes_counted_after_write": true,
+    "animation_interval": "maximum of requested frame interval, four times drawing cost and actual frame bytes / 24000",
+    "animation_byte_pacing_Bps": 24000,
+    "initial_paints_and_user_requested_redraws": "remain immediate; no strict rolling-window or per-keystroke traffic guarantee is claimed",
+    "installer_result_and_measurement_model_changed": false,
+    "keyboard_polling_and_signal_handling_changed": false,
+    "plain_output_changed": false,
+    "shared_SDK_changed": false
+  },
+  "original_test_AST_unchanged": true,
+  "original_test_AST_SHA256": "3c989dd1b874eb1880125aa1f12e0678db3b2d9e5c8640dc8353948ed7868fbe",
+  "targeted_checks": {
+    "Linux_Python": "3.13.18",
+    "Linux_controls_passed": 6,
+    "FreeBSD_arm64_Python": "3.12",
+    "FreeBSD_controls_passed": 6,
+    "native_UID": 65534,
+    "native_source_fixture_files": 106,
+    "native_source_fixture_archive_SHA256": "c57ce557177673b1ef4872adeb14d270164a67436a058dbada836566103fe4fe",
+    "native_stdout_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native_stderr_SHA256": "c782e84f44fd0722ce0e00c501f5c6183858cb5f80c4087c7d534965427b2144",
+    "native_source_fixture_unchanged": true
+  },
+  "independent_reader": {
+    "status": "passed-independent-renderer-control-custody",
+    "UTC": "2026-12-03T18:21:27.864229+00:00",
+    "manifest_SHA256": "da89989271039e6b8644e1cfe21d922d6b2b2f82082a33d7e2c6d125ebd0ee9d",
+    "packet_members": 75,
+    "native_fixture_files": 106,
+    "original_full_workflow": {
+      "passed": 31,
+      "failed": 1,
+      "unrun": 5,
+      "cleanup_exit": 0
+    },
+    "original_output_failure_Bps": 33368.166666666664,
+    "original_fast_truecolor_failure_Bps": 31250.0,
+    "Linux_targeted_controls": 6,
+    "FreeBSD_arm64_targeted_controls": 6,
+    "native_UID": 65534,
+    "complete_repaired_workflow_run": false,
+    "release_qualified": false
+  },
+  "prerequisite_failure_retained": {
+    "system_Python_missing_yaml": true,
+    "workflow_steps_run_in_that_invocation": 0,
+    "corrected_input": "Use the already-qualified Python3.13 worker interpreter with its existing YAML dependency; no runtime installation or policy rebind."
+  },
+  "unchanged_release_boundaries": [
+    "Running full39 package input tree and original deadlines",
+    "Pi4 live console session",
+    "Original output/CPU assertions and measurement window",
+    "All 18 open release goals",
+    "Canonical receipt and media/hardware/signing gates"
+  ],
+  "qualification_note": "The complete repaired workflow must bind its own frozen commit. Focused controls and independent custody do not substitute for that result."
+}

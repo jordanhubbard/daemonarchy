@@ -1476,6 +1476,19 @@ class CharmTests(unittest.TestCase):
         self.assertEqual(charm.mascot_expression(3.0, 'happy'), 'happy')
 
 class CostTests(unittest.TestCase):
+    def test_fast_truecolor_refresh_keeps_output_bounded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log, status = Path(directory)/'log', Path(directory)/'status'
+            log.write_bytes(RetainedInstallReplayTests.FIXTURE.read_bytes())
+            env = dict(clean_env(), TERM='xterm-256color', COLORTERM='truecolor',
+                       DAEMONARCHY_FPS='20')
+            with Terminal([str(log), str(status)], env, 60, 200) as tty:
+                tty.read_for(2)
+                before = len(tty.captured)
+                tty.read_for(6)
+                self.assertLess((len(tty.captured) - before) / 6, 30000,
+                                'requested frame rate must preserve the output budget')
+
     def test_drawing_cost_is_bounded(self):
         with tempfile.TemporaryDirectory() as directory:
             log, status = Path(directory)/'log', Path(directory)/'status'
