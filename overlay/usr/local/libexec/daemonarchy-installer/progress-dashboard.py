@@ -74,6 +74,10 @@ Progress, Tail, status = model.Progress, model.Tail, model.status
 STYLES = ('spectrum', 'scope', 'bars')
 
 
+class _ScreenSignal(BaseException):
+    """Termination must escape handlers for optional-feature and I/O errors."""
+
+
 def lines(state, style, width, idle=False, result=None):
     """Plain status rows: the plain/serial view and the final summary."""
     width = max(1, min(width, 240))
@@ -1194,7 +1198,7 @@ def run(args):
     interactive = args.style != 'plain' and sys.stdout.isatty() and env.get('TERM', '') not in ('', 'dumb')
 
     def stop(signum, _frame):
-        raise InterruptedError(signum)
+        raise _ScreenSignal(signum)
     for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(signum, stop)
 
@@ -1204,7 +1208,7 @@ def run(args):
             code = run_plain(monitor, style)
             record_summary(args.summary_file, final_summary(monitor, style, 120))
             return code, True
-        except InterruptedError as error:
+        except _ScreenSignal as error:
             return 128 + error.args[0], False
         except (OSError, ValueError) as error:
             print('Dashboard unavailable: ' + clean(error), file=sys.stderr)
@@ -1282,7 +1286,7 @@ def run(args):
                     next_frame = 0.0
             else:
                 time.sleep(timeout)
-    except InterruptedError as error:
+    except _ScreenSignal as error:
         code = 128 + error.args[0]
     except (OSError, ValueError) as error:
         app.screen.leave()

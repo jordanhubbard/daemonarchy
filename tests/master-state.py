@@ -22,8 +22,9 @@ class MasterState(unittest.TestCase):
         for name in ['origins.sh', 'scripts/build-release-packages.sh', 'scripts/image-build-origins.sh']:
             shutil.copy2(ROOT / name, self.product / name)
         self.configuration = self.root / 'poudriere-etc'
-        self.configuration.mkdir()
-        (self.configuration / 'make.conf').write_text('MAKE_JOBS_NUMBER=4\n')
+        self.make_configuration = self.configuration / 'poudriere.d'
+        self.make_configuration.mkdir(parents=True)
+        (self.make_configuration / 'make.conf').write_text('MAKE_JOBS_NUMBER=4\n')
         self.packages = self.root / 'data/packages/jail-ports'
         (self.packages / 'All').mkdir(parents=True)
         self.package = self.packages / 'All/unit-1.pkg'
@@ -78,7 +79,27 @@ class MasterState(unittest.TestCase):
                             ('PTREE', 'other'), ('MAKE_JOBS_NUMBER', '8')]:
             with self.subTest(name=name):
                 self.assertNotEqual(self.call('check', dict(self.env, **{name: value})).returncode, 0)
-        (self.configuration / 'make.conf').write_text('MAKE_JOBS_NUMBER=8\n')
+        (self.make_configuration / 'make.conf').write_text('MAKE_JOBS_NUMBER=8\n')
+        self.assertNotEqual(self.call('check').returncode, 0)
+
+    def test_effective_poudriere_configuration_addition_change_and_removal(self):
+        self.record()
+        for name in ['jail-make.conf', 'ports-make.conf', 'jail-ports-make.conf']:
+            with self.subTest(configuration=name):
+                path = self.make_configuration / name
+                path.write_text('MAKE_JOBS_NUMBER=2\n')
+                self.assertNotEqual(self.call('check').returncode, 0)
+                path.unlink()
+                self.assertEqual(self.call('check').returncode, 0)
+        plugins = self.make_configuration / 'hooks/plugins/fixture'
+        plugins.mkdir(parents=True)
+        makeconf = plugins / 'make.conf'
+        makeconf.write_text('MAKE_JOBS_NUMBER=3\n')
+        self.assertNotEqual(self.call('check').returncode, 0)
+        self.record()
+        makeconf.write_text('MAKE_JOBS_NUMBER=2\n')
+        self.assertNotEqual(self.call('check').returncode, 0)
+        makeconf.unlink()
         self.assertNotEqual(self.call('check').returncode, 0)
 
     def test_package_and_catalogue_corruption_or_loss_refuse_resume(self):
@@ -130,6 +151,10 @@ class MasterState(unittest.TestCase):
                                    'iso', str(self.state)], env=env, capture_output=True, text=True)
         r = call('record')
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(call('check').returncode, 0)
+        (self.make_configuration / 'make.conf').write_text('MAKE_JOBS_NUMBER=8\n')
+        self.assertNotEqual(call('check').returncode, 0)
+        (self.make_configuration / 'make.conf').write_text('MAKE_JOBS_NUMBER=4\n')
         self.assertEqual(call('check').returncode, 0)
         raw.write_bytes(b'changed raw image')
         self.assertNotEqual(call('check').returncode, 0)
