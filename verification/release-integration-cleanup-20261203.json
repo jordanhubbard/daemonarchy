@@ -49,6 +49,13 @@
       "members": 30,
       "archive_SHA256": "d54d8c09f4eab2507d9424f10881d0a726891f6973ed1a47ee61d476d25b8425",
       "observed_UTC": "2026-12-03T05:58:30.964464+00:00"
+    },
+    "hourly_audit_operational_repair": {
+      "passed": true,
+      "all_bodies_and_modes_verified": true,
+      "members": 9,
+      "archive_SHA256": "61e40b421d2de100659648c2d92d442cb5c314b3be13c05fb8b94530b6647300",
+      "observed_UTC": "2026-12-03T06:00:22.796635+00:00"
     }
   },
   "native_firmware_collector": {
@@ -102,5 +109,10 @@
     "cache_packages_at_recovery": 875,
     "capacity_recovery": "16GiB VM, one builder, same39 roots and normal -t -w checks; original deadline retained. Active model server and trainer left running."
   },
-  "remaining": "All original17 release goals and RECOVERY-001 remain open. Native ARM/amd64 feed completion, full image and hardware acceptance, signing, and lifecycle receipt remain pending."
+  "remaining": "All original17 release goals and RECOVERY-001 remain open. Native ARM/amd64 feed completion, full image and hardware acceptance, signing, and lifecycle receipt remain pending.",
+  "release_branch_flow_task": {
+    "id": "RELEASE-FLOW-001",
+    "complete": true,
+    "scope": "Audit and release-branch change-flow controls only; no original17 release-goal closure."
+  }
 }
