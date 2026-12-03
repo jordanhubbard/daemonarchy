@@ -176,5 +176,35 @@
     "flushes_enabled": true,
     "role": "headless native construction; original KVM desktop scope unchanged",
     "release_qualified": false
+  },
+  "current_IO_observation": {
+    "observed_UTC": "2026-12-03T06:20:51.152110+00:00",
+    "job_phase": "Both package jobs installing/extracting the existing Rust1.99.1_4 build dependency; compilation had not started in this sample.",
+    "cache_mode": "none",
+    "configured_VM_RAM_GiB": 32,
+    "model_server": "stopped by operator authorization",
+    "one_second_work_disk_intervals": [
+      {
+        "writes_per_second": 1835.0,
+        "write_KiB_per_second": 36352.6,
+        "milliseconds_per_write": 3.0,
+        "queue_length": 2,
+        "busy_percent": 91.0
+      },
+      {
+        "writes_per_second": 1653.0,
+        "write_KiB_per_second": 37498.0,
+        "milliseconds_per_write": 1.0,
+        "queue_length": 2,
+        "busy_percent": 91.0
+      }
+    ],
+    "private_observation_independent_receipt": {
+      "passed": true,
+      "bytes": 15734,
+      "SHA256": "05fa1eb834c5cb3e96fd6ee08a2bd218549be7f93890565042f1486ebed53e83",
+      "observed_UTC": "2026-12-03T06:21:41.386794+00:00"
+    },
+    "interpretation": "Current write completion and queue samples are healthier than the earlier writethrough observation. Workload, host memory and archival contention differ; no isolated cache effect or normalized full-release speedup is established."
   }
 }
