@@ -1,0 +1,39 @@
+{
+  "schema": "daemonarchy/llvm19-ro128-capability-development@1",
+  "observed_UTC": "2026-12-03T12:30:39.176088+00:00",
+  "work_item": "ARM-003",
+  "related_failure": "verification/llvm19-revision9-native-package-20261202.json",
+  "scope": "Native FreeBSD capability discovery and separate host compile-only mechanism check; not an LLVM19 repair or original-test acceptance.",
+  "native_capability": {
+    "execution_UID": 65534,
+    "execution_method": "Direct subprocess UID/GID selection",
+    "compiler": "FreeBSD clang21.1.8",
+    "source_SHA256": "6a9f9175f5d72c6950e94a1ae77e3712d21ada840ace35c177eb613a91c9a73a",
+    "binary_SHA256": "a89fd8eaba918106e09f950bc03fe110be88e9875eef5437f72a1079cdb1d35e",
+    "elf_aux_info_exit": 0,
+    "HWCAP": "0xfffffffb",
+    "HWCAP_USCAT_present": true,
+    "execution_environment": "FreeBSD aarch64 KVM construction guest; no physical-board result"
+  },
+  "first_attempt": "su/PAM command cc--version times out at5seconds before discovery/compile; raw exception and source retained. R2 removes su/PAM and uses direct subprocess UID/GID65534; identical C source and all per-command bounds. No product test retry.",
+  "host_codegen": "Clang23.0.0git baseline uses paired exclusive load/store; arch=armv8.4-a function uses LDP and ordering barriers. No generated host code executed; no proof LLVM19 produces identical code.",
+  "source_primary_references": [
+    "https://github.com/llvm/llvm-project/issues/61770",
+    "https://gcc.gnu.org/pipermail/gcc-cvs/2023-December/395407.html",
+    "https://github.com/llvm/llvm-project/blob/main/llvm/docs/Atomics.md"
+  ],
+  "ABI_requirement": "Load-only mutex fallback cannot establish interoperation with already compiled lock-free16byte writers. Runtime LSE2 dispatch is a possible path on capable CPUs; it does not solve pre-LSE2 Pi4 read-only16byte loads.",
+  "decision": "Do not change frozen74c inputs, retry original failed tests or claim a portable/full fix. Any future repair must preserve required legacy CPU correctness and ABI, while separately proving runtime feature admission and actual native LLVM19 codegen/acceptance.",
+  "original_failed_atomic_test_rerun": false,
+  "original_assertions_or_deadlines_changed": false,
+  "source_package_or_feed_changed": false,
+  "independent_custody": {
+    "status": "passed-independent-custody-only",
+    "physical_reader_hosts": 2,
+    "packet_regular_members": 10,
+    "native_regular_files": 4,
+    "packet_manifest_SHA256": "70788992020cc4a0bb3e60fbe0073d0fc48238fff708797bf4e92da8f838842a",
+    "all_packet_bodies_sizes_modes_and_native_numeric_owners_reopened": true
+  },
+  "release_qualified": false
+}
