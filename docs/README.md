@@ -45,6 +45,7 @@ another published version are historical records. 1.6 entries describe planned w
 - [Post-mortem: the 1.4.0 image stopped installing (tigervnc-viewer)](post-mortem-1.4.0-tigervnc.md)
 - [Mastering a release image: resumable steps](mastering-1.4.1.md)
 - [Mastering notes for 1.5.0: the re-roll sequence and the build VM](mastering-1.5.0.md)
+- [Release engineering turnaround review: measured findings and ongoing investigation](roadmap/release-engineering-review-20261203.md)
 - [ADOPT-002 and SRC-001 native adoption steps for the operator](native-adoption-steps.md)
 - [1.4 live5 unsigned release candidate and hwtrace dev6, October 28](testing-1.4-live5-20261028.md)
 - [1.4 live7 unsigned acceptance candidate, October 29](testing-1.4-live7-20261029.md)

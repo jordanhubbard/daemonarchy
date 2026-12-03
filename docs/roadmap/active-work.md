@@ -2888,3 +2888,17 @@ acceptance remain pending.
 - [ ] Complete the remaining original Python/Nose profiles and five-runner
   dependency closure, followed by matched current source/kernel and amd64
   qualification and the full canonical, desktop, platform, media and release gates.
+
+### [ ] RELEASE-REVIEW-001 — Review release engineering turnaround and persist incremental results
+
+- **Priority:** P0
+- **Owner:** Release engineering and Literate AI workflow
+- **Direction:** Compare earlier releases with the prolonged 1.6 cycle using native build records and all available Literate AI performance logs; commit verified results early and often.
+- **Conclusion:** Audit the complete build and release generation system without relaxing 1.6 acceptance or interrupting active native construction. Distinguish measured causes, hypotheses and telemetry gaps; produce prioritized corrective actions.
+- **Review:** [Measured findings and investigation order](release-engineering-review-20261203.md). The first committed snapshot covers provider release dates, the incremental 1.4.1 baseline and 1,424 deduplicated local performance spans. Cross-host intake and native critical-path attribution remain open.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [ ] Inventory release publication dates, source/ports/product changes, worker/storage topology, Literate AI performance/profile logs and native phase records; reconstruct critical paths, repeats, cache reuse and time waiting; review generation and evidence policy; commit findings incrementally.
+- **Evidence:**
+  - [ ] Reproducible source inventory and analysis; historical/current comparisons with scope and host normalization limits; measured loss and latency attribution; ranked corrective actions and verification criteria; no unsupported speedup or release-completion claim.
