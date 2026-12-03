@@ -2783,12 +2783,12 @@ all original release/platform requirements retain their scope.
 - **Evidence:**
   - [x] Run original portable rescue/security controls and independent exact released-image FreeBSD VM checks for automatic menu visibility, healthy-desktop preservation, authenticated retry and boot-environment recovery.
 
-### [ ] RELEASE-FLOW-001 — Keep release branches forward integrated into owned main
+### [x] RELEASE-FLOW-001 — Keep release branches forward integrated into owned main
 
 - **Priority:** P1
 - **Owner:** release
 - **Direction:** Use release/1.6 across the six owned repositories; keep main cumulative except explicitly documented release-only workarounds.
-- **Conclusion:** Implement and validate a read-only cross-repository audit and document paired forward ports.
+- **Conclusion:** Main and the 1.6 release line are integrated through PRs #360 and #361. The local hourly service passed all six repository audits on December 3, using complete-graph ancestry where proved and the original local patch/exception checks where needed. The [integration and cleanup record](../../verification/release-integration-cleanup-20261203.json) retains the exact revisions and audit evidence. The operator-approved documentation marker remains current; this closes release-branch flow controls, not native or final-release acceptance.
 - **Depends on:** none
 - **Implementation:**
   - [x] scripts/check-release-branches.py; release/branches.json; .github/workflows/release-branches.yml
