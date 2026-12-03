@@ -811,6 +811,7 @@ space than a cached installer-only rebuild. Check resources before dispatching.
    signed-feed or installed-application result. The ISO repository includes the
    exact Hyprland/Aquamarine pair required by installer preflight; mastering
    refuses a missing, ambiguous or foreign-ABI pair before image assembly.
+   The mastering host needs Bash for that shared desktop-package preflight.
 
 5. **Build the image:**
 

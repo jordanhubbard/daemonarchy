@@ -2552,6 +2552,15 @@ remains open; report files do not establish a passing gate.
   - [ ] Native boot and application evidence covers each admitted page-size/ABI variant; incompatible modules and feeds are refused before installation.
   - [ ] Package solving and offline/online installs use the pinned signed closure, with correct missing-application reporting and no x86-only substitutes claimed as native ARM.
 
+**2026-12-03 construction inputs:** The [scoped input/collector record](../../verification/image-package-inputs-development-20261203.json)
+retains the missing ARM installer-browser root and missing ISO-local desktop pair.
+The selector now emits 39 ARM and 45 amd64 construction roots; the collector
+copies and admits the exact Hyprland/Aquamarine pair before mastering. All six
+fixture cases pass on the controller and FreeBSD, and both physical custody
+hosts reopen every one of the 15 evidence members. These are fixture controls;
+normal full-root solving, real archive/media qualification and signed feeds remain
+open. The active 31-root constructor stays unchanged and its deadline is retained.
+
 ### [ ] ARM-004 — Deliver ARM graphics, input, network and power integration
 
 - **GitHub issue:** [#304](https://github.com/jordanhubbard/daemonarchy/issues/304), [1.6.0 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/5).
