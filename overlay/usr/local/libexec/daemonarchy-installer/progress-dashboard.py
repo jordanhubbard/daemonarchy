@@ -852,8 +852,13 @@ class Tmux:
 class _Utf8Out:
     """The console gets UTF-8 whatever the locale says; the SDK's Screen writes text."""
 
+    def __init__(self):
+        self.bytes_written = 0
+
     def write(self, text):
-        sys.stdout.buffer.write(text.encode('utf-8', 'replace'))
+        encoded = text.encode('utf-8', 'replace')
+        sys.stdout.buffer.write(encoded)
+        self.bytes_written += len(encoded)
 
     def flush(self):
         sys.stdout.flush()
@@ -1252,12 +1257,15 @@ def run(args):
             now = time.monotonic()
             if now >= next_frame:
                 started = time.monotonic()
+                before = app.screen.out.bytes_written
                 snap = monitor.snapshot()
                 app.feed_sound(snap)
                 app.render(snap)
                 cost = time.monotonic() - started
-                # Bound CPU: never spend more than about a quarter of the time drawing.
-                next_frame = now + max(1.0 / fps, cost * 4)
+                emitted = app.screen.out.bytes_written - before
+                # Bound both CPU and encoded terminal traffic. Large colorful
+                # frames need more time even when computing them is cheap.
+                next_frame = now + max(1.0 / fps, cost * 4, emitted / 24000.0)
             if app.quit is not None:
                 code = app.quit
                 break
