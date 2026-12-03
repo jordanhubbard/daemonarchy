@@ -1,0 +1,107 @@
+{
+  "schema": "daemonarchy/pi4-normal-live-console-development@1",
+  "date": "2026-12-03",
+  "scope": "Manual physical live-USB GUI development with retained patched graphics. No new-image, installed-desktop or full-release qualification.",
+  "platform": "Raspberry Pi 4 Model B",
+  "kernel": {
+    "source_commit": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+    "SHA256": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+    "API": 1600032,
+    "CPU": "Cortex-A72",
+    "online_CPUs": 4,
+    "observed_memory_bytes": 3101896704,
+    "full_board_RAM_variant_confirmed": false
+  },
+  "boot": {
+    "root": "read-only USB ISO9660 development installer",
+    "fresh_install": false,
+    "reboot_or_media_write_performed": false
+  },
+  "graphics": {
+    "DRM_driver": "efifb_drm",
+    "rendering": "llvmpipe (LLVM 19.1.7, 128 bits)",
+    "hardware_3D_acceleration": false,
+    "Hyprland_retained_candidate": "0.56.2_3",
+    "Hyprland_SHA256": "9db7ff77b1dc03ea878b0853c267b5b1c2aa2bc7d6df8558988c8e04b48d4dcc",
+    "Aquamarine_retained_candidate": "0.15.1_4",
+    "Aquamarine_library_SHA256": "aeb1c0c0179df3a35ea188ed5479cde5fccca490c2005a7f74addd21c46198b5",
+    "installed_package_database_still_records_older_image_versions": true
+  },
+  "normal_live_configuration": {
+    "path": "overlay/usr/local/share/daemonarchy-installer/live/hyprland.lua",
+    "product_code_commit": "ee2d32d22fb6d4d8ba48d45e1c1906a4ade99590",
+    "SHA256": "cca2f09d33d3d42ceb0a8550cbe79ba50b2e11187d259aafcddea233c43c8312",
+    "image_and_product_configuration_bytes_match": true,
+    "private_RAM_home": true,
+    "manual_launch": true,
+    "default_live_boot_path_qualified": false
+  },
+  "physical_display": {
+    "mode": [
+      1920,
+      1080
+    ],
+    "refresh_Hz": 60,
+    "scale": 2,
+    "native_Wayland_window": "live-installer / Install Daemonarchy",
+    "mapped_visible_accepts_input": true,
+    "framebuffer_raw_SHA256": "1ff247b2483d7fdcbfccb57abcafe9254fbfb552c585f557614a51e7b7fc9565",
+    "framebuffer_bytes": 8294400,
+    "named_kernel_metadata_bounds_checked": true,
+    "physical_memory_scanned": false,
+    "controller_viewed_framebuffer": "Network page rendered",
+    "operator_report": "Navigated the setup steps; everything appeared to work.",
+    "terminal_binding_confirmed": false
+  },
+  "cooling": {
+    "operator_report": "Passive heatsink only",
+    "active_fan_reported": false
+  },
+  "stopped_attempts": [
+    {
+      "cause": "Controller readiness path exceeded Unix socket length; readiness deadline stopped an otherwise visible session.",
+      "startup_bound_seconds": 60,
+      "controller_sent_SIGTERM": true,
+      "package_database_unchanged": true
+    },
+    {
+      "cause": "Diagnostic thermal stop while using the normal live configuration. This is not a hardware failure diagnosis.",
+      "stop_threshold_C": 75,
+      "measured_trigger_C": 78.0,
+      "controller_sent_SIGTERM": true,
+      "package_database_unchanged": true
+    }
+  ],
+  "active_manual_profile_snapshot": {
+    "status_at_snapshot": "running",
+    "elapsed_seconds": 473.01,
+    "CPU_affinity": [
+      0
+    ],
+    "llvmpipe_worker_threads": 1,
+    "thermal_stop_C": 75,
+    "elapsed_time_stop": null,
+    "last_temperature_C": 59.9,
+    "peak_temperature_C": 64.2,
+    "session_left_running_for_operator": true,
+    "unrestricted_CPU_performance_or_thermal_qualification": false
+  },
+  "private_evidence": {
+    "archive_bytes": 1111136,
+    "archive_SHA256": "08dc0fd0a91ce5d14a7cc2b92f8d803fdd0b010bf97af9bcaa8468b8ec55acbc",
+    "regular_files": 21,
+    "independent_physical_hosts_reopened": 2,
+    "every_PNG_RGB_pixel_matches_raw_framebuffer": true,
+    "raw_debug_capture_is_a_sealed_prefix_of_an_active_capture": true,
+    "raw_evidence_and_credentials_not_committed": true
+  },
+  "pending": [
+    "Fresh matched-image default live and installed desktop acceptance",
+    "Unrestricted desktop thermal/performance acceptance with documented cooling",
+    "Native SD presence, card I/O and authorized write/readback",
+    "Full-RAM DMA, cold/warm boots and installed update/rollback/recovery",
+    "Complete all original release goals and lifecycle/signing gates"
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}
