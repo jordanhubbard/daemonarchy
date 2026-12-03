@@ -1,0 +1,76 @@
+{
+  "schema": "daemonarchy/arm32-feasibility-prerequisite@1",
+  "observed_UTC": "2026-12-03T07:46:12.734340+00:00",
+  "work_item": "ARM-008",
+  "status": "prerequisites-observed-prototype-unrun",
+  "upstream_observations": [
+    {
+      "url": "https://www.freebsd.org/platforms/",
+      "page_modified": "2026-05-08",
+      "facts": {
+        "armv7": "Tier 2 in 14.x and 15.x; projected Tier 2 in 16.x.",
+        "armv6": "Tier 3 in 14.x; unsupported in 15.x and16.x."
+      },
+      "interpretation": "Do not apply the 2024 announced ARMv7 removal projection over the newer official platform table."
+    },
+    {
+      "url": "https://www.freebsd.org/security/",
+      "page_modified": "2026-11-06",
+      "facts": {
+        "15.1-RELEASE_expected_EOL": "2027-03-31",
+        "14.5-RELEASE_expected_EOL": "2027-06-30",
+        "stable/15_expected_EOL": "2029-12-31",
+        "stable/14_expected_EOL": "2028-11-30"
+      },
+      "interpretation": "These release lines are maintained candidates for a separately admitted ARMv7 prototype. CURRENT development does not receive release security advisories; no ARM32 baseline is admitted by this record."
+    }
+  ],
+  "selected_current_source": {
+    "revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "Git_blobs": {
+      "Makefile": "25bdc4922e90ea5a06738b1ffaec449f1a16eeb5",
+      "Makefile.inc1": "cab9d3314475b7f5a5cd5d54dadb56ffd083a063",
+      "sys/arm/conf/GENERIC": "c74c8d1f56a79b0600fb9147f82c6fca8f6acc9d",
+      "sys/arm/conf/std.armv7": "e74925837b8091f496b2d7b9b2f600611e796aa0"
+    },
+    "observed": "Makefile maps TARGET=arm to armv7; Makefile.inc1 lists armv7/arm; ARM GENERIC declares machine arm armv7 and includes std.armv7 and QEMU device files. Source presence does not prove a working distribution."
+  },
+  "worker_observation": {
+    "host_architecture": "aarch64",
+    "KVM_CHECK_EXTENSION": "KVM_CAP_ARM_EL1_32BIT",
+    "capability_number": 93,
+    "return": 0,
+    "QEMU": {
+      "qemu-system-arm": {
+        "version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+        "exit": 0
+      },
+      "qemu-system-aarch64": {
+        "version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+        "exit": 0
+      }
+    },
+    "firmware": [
+      {
+        "file": "AAVMF32_CODE.fd",
+        "bytes": 67108864,
+        "SHA256": "106946956c3888f49fb5fe836c8521f471a426b0b7d8be889231aec439fb6661"
+      },
+      {
+        "file": "AAVMF_CODE.fd",
+        "bytes": 67108864,
+        "SHA256": "545e2eda871a00dba51c0df48a34829fe3b0de6ec10ea760c75f1fc1c6a29dc5"
+      }
+    ],
+    "interpretation": "This worker does not advertise 32-bit EL1 KVM support. A prototype here needs CPU emulation; existing ARM64 KVM results cannot qualify the ARM32 ABI. No VM was created by the ioctl/version/file checks."
+  },
+  "remaining": [
+    "Inventory exact ARMv7/BeagleBone and original Pi/Zero revisions, RAM/storage, firmware, drivers and intended role.",
+    "Admit one maintained baseline and an allocated executor before a bounded native ARMv7 prototype.",
+    "Build and measure the complete applicable distribution, native boot, role/application, package/update and recovery behavior within actual device resources.",
+    "Retain original ARMv6 feasibility rows and present any unsupported/infeasible product target as an explicit sourced decision; no row or release requirement is removed here."
+  ],
+  "original_scope_anchors_preserved": true,
+  "platform_acceptance_claimed": false,
+  "release_goal_closed": false
+}
