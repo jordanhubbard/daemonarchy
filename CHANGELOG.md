@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Verify the selected FreeBSD Snapper migration adaptation against the original
+  command-not-found failure (#334). Installed-package and amd64 update acceptance
+  remain pending.
+
 - Bind mastering construction checkpoints to consumed inputs and verified output
   bytes, resume existing package sets, and use complete architecture-specific
   roots. Planned 1.6 keeps normal recursive dependency checks and refuses the
