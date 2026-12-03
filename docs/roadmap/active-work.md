@@ -2679,6 +2679,8 @@ open. The active 31-root constructor stays unchanged and its deadline is retaine
 
 ### [ ] ARM-008 — Resolve legacy ARM32 coverage and feasibility explicitly
 
+- **December 3 boot-input follow-up:** The [official-image inspection](../../verification/armv7-baseline-inputs-20261203.json) retains the FreeBSD 15.1 ARMv7 GENERICSD download with both published hashes, a complete integrity-checked decode and read-only partition/boot-file inspection. Its fallback EFI application is ARM/Thumb; read-only UFS extraction confirms FreeBSD ARM ELF32 kernel and shell files, and separate 32-bit firmware inputs are present. A second host verifies the full image and both private evidence packets. This is a pristine GA image on a currently maintained release line; patch/source admission, prototype execution and full distribution/board acceptance remain open. The failed inspector option is retained; download and decoding were not repeated. No second VM, active-constructor change, ARMv6 removal or release-goal closure.
+
 - **December 3 prerequisite review:** The [ARM32 record](../../verification/arm32-prerequisites-20261203.json) reconciles the current upstream Tier 2 ARMv7 table, maintained release candidates and selected source support. The allocated ARM64 host reports no 32-bit EL1 KVM capability, while the ARM emulator and 32-bit firmware are present. Exact board enrollment, baseline admission, an emulated/native prototype and full resource/role acceptance remain open; ARMv6 scope rows are retained.
 
 - **GitHub issue:** [#308](https://github.com/jordanhubbard/daemonarchy/issues/308), [1.6.0 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/5).
