@@ -14,6 +14,13 @@ The source pinned by its reported UEFI v1.53 adds memory above 3 GB only when
 that limit is disabled. This identifies a configured limit consistent with
 the observed map; full-memory/DMA qualification and firmware-byte provenance
 remain open. No firmware setting or console session was changed.
+The [physical built-in Ethernet control](../../verification/pi4-native-ethernet-development-20261203.json)
+passes 4 MiB in each direction with complete matching SHA-256 digests as UID
+65534, over active 1 Gbit/s GENET. Both native SD controllers attach in PIO mode,
+but both buses report no compatible cards; card presence and the failure cause
+are unproven. The network result binds the retained older engineering kernel,
+with no final selected-kernel, native SD or release acceptance. Six closed raw
+records verify independently on a second physical host. The console was untouched.
 The Intel Mac remains unreachable at its last retained observation after
 its first RAM-root boot attempt; SD and SSD writes have not begun. The Mac's
 existing agent work is independently preserved and its full wipe is authorized.
