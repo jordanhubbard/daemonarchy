@@ -1,0 +1,91 @@
+{
+  "schema": "daemonarchy/poudriere-effective-configuration-controls@1",
+  "release": "1.6.0",
+  "scope": "Bounded mastering input-invalidation and ignored-configuration repair. Does not change the running constructor, its deadlines, sources, package QA or resource allocation.",
+  "observed_UTC": "2026-12-03T10:37:04.082814+00:00",
+  "observed_defects": {
+    "private_constructor": "The four-builder,16-vCPU,44GiB ARM case recorded four make jobs per builder, but MAKE_JOBS_NUMBER=4 was in POUDRIERE_ETC/make.conf. Installed Poudriere loads ports configuration from POUDRIERE_ETC/poudriere.d. The actual generated jail configuration omitted that assignment; LLVM ran ninja -j16 and the outer .NET command selected16. The previous four-jobs claim is superseded; original records remain unchanged.",
+    "mastering_checkpoint": "The original inventory included top-level *.conf and selected metadata/options, but omitted poudriere.d/*.conf and hooks. Changes to consumed global/scoped make files could reuse a stale package or image checkpoint.",
+    "historical_attribution_limit": "This proves an ignored setting in the observed case and a checkpoint omission. It does not measure their contribution to the whole release delay or prove they caused every earlier interruption."
+  },
+  "repairs": {
+    "configuration_layout": "Package plan/bulk refuse an ignored top-level make.conf, including a dangling symlink, before calling Poudriere or creating result files. Operator configuration is not moved or overwritten.",
+    "checkpoint_inputs": "Include canonical poudriere.d/*.conf and the hooks tree alongside retained configuration/options/jail/ports inputs; symlink target content remains inventoried by the existing reader.",
+    "tests": "Move the checkpoint fixture to the actually consumed location, retain its original assertions, and add configuration addition/change/removal, plugin and image-invalidation regressions. Exercise layout refusal and the valid path without real package construction."
+  },
+  "source_SHA256": {
+    "scripts/master-state.py": "35dfd6d6357c6cf6b829e950c63e185e73241b00b6a31b232810a47ea11d0eda",
+    "scripts/build-release-packages.sh": "ee2c3dbb25011b8745a8e82a84a0b82ac51265f532b86c5d6fa9113291faed45",
+    "tests/master-state.py": "19518f2c6b6b6f80d55612c1cb4a7e9b368b961f1f55ed92209209a67c7c3ebd",
+    "tests/build-release-packages.sh": "7bf546e016fa801ef039fbff04c5fb3ae26968662a03773055fbb237ba653e86"
+  },
+  "local_and_native": {
+    "original_with_expanded_regressions": {
+      "state_exit": 1,
+      "state_failures": 6,
+      "build_exit": 1,
+      "build_failure": "Original plan invoked the fixture Poudriere despite the ignored top-level make.conf."
+    },
+    "repaired": {
+      "state_exit": 0,
+      "state_cases": 13,
+      "build_shell_exit": 0,
+      "native_UID": 65534
+    },
+    "original_test_assertions_removed": false,
+    "complete_package_or_upstream_suites_retried": false
+  },
+  "installed_Poudriere": {
+    "version": "poudriere-git-3.4.99.20260425",
+    "common_sh_SHA256": "82e2fbf96917c8dc69091dcf4ee153687b632e3e7592ce45c3606169acad7cde",
+    "controls": [
+      {
+        "label": "ignored-top-level",
+        "MAKE_JOBS_NUMBER": 16,
+        "expected": 16,
+        "generated_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "label": "canonical-global",
+        "MAKE_JOBS_NUMBER": 4,
+        "expected": 4,
+        "generated_SHA256": "b11cb28ba4e52e612ec57b0ec1cadade63b441b08eb32172dd97e7a7a80d09ed"
+      },
+      {
+        "label": "jail-override",
+        "MAKE_JOBS_NUMBER": 2,
+        "expected": 2,
+        "generated_SHA256": "f4c5f5ca92f659efa2ce670036973f5e0f9670df65d056303c4e140cb6cd6285"
+      },
+      {
+        "label": "plugin-override",
+        "MAKE_JOBS_NUMBER": 3,
+        "expected": 3,
+        "generated_SHA256": "c055990bf0333469e37756f21739852af489ad7e2b19ce3507b2b3cdd5dbcc90"
+      }
+    ],
+    "method": "Unchanged installed setup_makeconf and append_make functions execute in a fresh isolated fixture. Host-architecture lookup and informational messages are stubbed. Native BSD make reads their generated configuration; the fixture fallback is16. No live jail/configuration is modified.",
+    "scope": "Filename selection and evaluated fixture settings, not a completed package or universal thread cap."
+  },
+  "independent_custody": {
+    "status": "passed",
+    "packet_regular_members": 17,
+    "native_archive_regular_members": 37,
+    "manifest_SHA256": "7471020f4823f4a3278824cb561f7f35b5a5aadd9b25a69c1dab8131b2c38e74",
+    "packet_validation": "Every packet body,size,mode and digest independently reopened on a second physical host.",
+    "native_archive_validation": "Every recorded native file body,size,digest and complete regular-member membership independently reopened; all original failures retained."
+  },
+  "running_work": {
+    "configuration_changed": false,
+    "constructor_restarted": false,
+    "original_deadlines_extended": false,
+    "old_job_count_metadata_corrected_by_this_additive_record": true
+  },
+  "remaining": [
+    "Use the canonical path and verify effective settings before subsequent constructor admission; do not retrofit the active run.",
+    "Keep actual nested tool concurrency separate from a declared make setting; no normalized build-speed improvement has been measured.",
+    "Complete native package closures, exact final media, canonical receipt, physical acceptance, signing and publication."
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}

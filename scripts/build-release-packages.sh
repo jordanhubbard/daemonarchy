@@ -91,7 +91,18 @@ retention_args() {
   if [ "$major" -eq 1 ] && [ "$minor" -lt 6 ]; then echo -S; else echo '-t -w'; fi
 }
 
+validate_poudriere_configuration() {
+  # -e selects the configuration root; ports make files live one level below
+  # it. An ignored job limit here silently lets every builder use all CPUs.
+  if [ -e "$POUDRIERE_ETC/make.conf" ] || [ -L "$POUDRIERE_ETC/make.conf" ]; then
+    printf '%s/make.conf is ignored by poudriere -e; use %s/poudriere.d/make.conf instead\n' \
+      "$POUDRIERE_ETC" "$POUDRIERE_ETC" >&2
+    return 1
+  fi
+}
+
 cmd_plan() {
+  validate_poudriere_configuration || return 1
   mkdir -p "$EVIDENCE"
   # shellcheck disable=SC2046
   poudriere -e "$POUDRIERE_ETC" bulk -n $(retention_args) $(overlay_args) -b latest -j "$JAIL" -p "$PTREE" -f "$ORIGINS_FILE" \
@@ -99,6 +110,7 @@ cmd_plan() {
 }
 
 cmd_bulk() {
+  validate_poudriere_configuration || return 1
   mkdir -p "$EVIDENCE"
   date -u '+start %Y-%m-%dT%H:%M:%SZ' >"$EVIDENCE/bulk.times"
   local code=0

@@ -23,6 +23,36 @@ cause or claiming a uniform compiler slowdown.
 This completes the assessment of the available evidence. It does not complete
 the corrections, a normalized performance comparison, or the 1.6 release.
 
+## Post-review correction: effective Poudriere configuration
+
+A [later native observation and controller repair](../../verification/poudriere-effective-configuration-controls-20261203.json)
+at 10:37 UTC finds that the current four-builder ARM constructor's intended
+`MAKE_JOBS_NUMBER=4` is in `$POUDRIERE_ETC/make.conf`, which Poudriere does not
+load. The assignment is absent from the generated jail configuration. LLVM
+actually runs `ninja -j16`; the outer .NET build also selects 16. The earlier
+four-jobs-per-builder description is incorrect and is superseded by this
+observation. The live constructor, inputs, deadline and original records are
+preserved. This is a measured configuration defect, not a quantified explanation
+of the entire multi-week delay.
+
+Poudriere loads global and scoped ports make files under
+`$POUDRIERE_ETC/poudriere.d/`, including `make.conf` and jail/tree/set-specific
+`*-make.conf` files. Its installed filename-selection functions reproduce the
+ignored file and then the canonical global, jail and plugin overrides in an
+isolated native fixture. Merely putting a value in an environment record does
+not prove an effective job limit or a universal nested-tool thread cap.
+
+The checkpoint inventory also omitted those consumed make files and hooks.
+Original regression controls reproduce stale package and image reuse; the
+repair inventories the canonical configuration and hook paths, and rejects a
+misplaced top-level make file before package planning or construction creates
+outputs. It never moves operator configuration. Existing assertions are
+retained, with the fixture moved to the location Poudriere actually reads.
+Thirteen checkpoint/dispatch cases and the package shell controls pass locally
+and as UID 65534 on native FreeBSD. All original failures and 37 native archive
+members independently verify on a second physical host, alongside 17 packet
+members. Complete package, image and release acceptance remain open.
+
 ## First measured findings
 
 The [observation snapshot](../evidence/release-engineering-review-20261203/observations.json)
