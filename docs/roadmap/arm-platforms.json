@@ -185,12 +185,13 @@
         "abi": null,
         "storage": null
       },
-      "discovery_needed": "Bind the complete recorded linux-nvidia-7.0 source and full firmware components, resolve remaining DMA/device and boot-policy questions against the captured ACPI/configuration baseline, allocate physical FreeBSD console/power/test access and a target disk, then enroll selected FreeBSD ABI/media variants. Linux 20-CPU MADT/PPTT consistency and bounded IORT mappings are discovery evidence only.",
+      "discovery_needed": "The complete Ubuntu linux-nvidia-7.0 source package and patched materialization now have authenticated input and independently reopened content identities. Bind full firmware components, resolve remaining DMA/device and boot-policy questions against the captured ACPI/configuration baseline, allocate physical FreeBSD console/power/test access and a target disk, then enroll selected FreeBSD ABI/media variants. Linux 20-CPU MADT/PPTT, bounded IORT mappings and source discovery remain separate from final distribution acceptance.",
       "sources": [
         "docs/roadmap/release-1.6.0.md",
         "docs/roadmap/arm-research-20261107.md",
         "verification/dgx-linux-reference-20261109.json",
-        "verification/dgx-linux-reference-20261128-development.json"
+        "verification/dgx-linux-reference-20261128-development.json",
+        "verification/dgx-linux-source-1025-development-20261203.json"
       ],
       "features": {
         "boot": {

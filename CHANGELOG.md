@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Bind the working DGX Spark Linux reference to authenticated complete Ubuntu
+  source inputs and an independently verified patched source snapshot. Firmware
+  provenance and physical FreeBSD acceptance remain open.
+
 - Preserve installer-view termination signals through optional-feature and I/O
   error handlers; keep interrupted views distinct from completed installations.
   Native controls retain the original shutdown deadline and failed run.
