@@ -56,6 +56,13 @@
       "members": 9,
       "archive_SHA256": "61e40b421d2de100659648c2d92d442cb5c314b3be13c05fb8b94530b6647300",
       "observed_UTC": "2026-12-03T06:00:22.796635+00:00"
+    },
+    "capacity_recovery_and_native_product": {
+      "passed": true,
+      "all_bodies_and_modes_verified": true,
+      "members": 28,
+      "archive_SHA256": "a70058d028bfec0832f2ea3c0b9f833550d0799e195258c622e494ac1a1057c6",
+      "observed_UTC": "2026-12-03T06:16:46.421702+00:00"
     }
   },
   "native_firmware_collector": {
@@ -134,6 +141,40 @@
     "Git_blobs_verified": 1140,
     "executable_modes_match": true,
     "passed": true,
+    "release_qualified": false
+  },
+  "native_product_staging": {
+    "commit": "59bc3ebf180f3c4b24a07994bba4c53aae662984",
+    "Git_blobs_verified": 1140,
+    "source_files_unchanged_after_controls": true,
+    "native_controls_passed": [
+      "builder syntax",
+      "collector syntax",
+      "complete39 ARM roots",
+      "original checkout-feed ABI guard",
+      "original source/kernel identity guard"
+    ],
+    "large_set_references_reused": true,
+    "large_sets_rehashed_in_this_refresh": false,
+    "assembly_allowed": false
+  },
+  "KVM_construction_profile": {
+    "QEMU_version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+    "QEMU_binary_SHA256": "e19e11bd054ccf0f3cfcea8e0acdcc4288de6abd2ed6c30f743092c362eb2673",
+    "firmware_CODE_SHA256": "545e2eda871a00dba51c0df48a34829fe3b0de6ec10ea760c75f1fc1c6a29dc5",
+    "firmware_CODE_bytes": 67108864,
+    "machine": "virt,gic-version=host",
+    "acceleration": "KVM",
+    "CPU": "host",
+    "vCPUs": 16,
+    "configured_RAM_GiB": 32,
+    "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "effective_ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+    "kernel_SHA256": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77",
+    "kernel_API": 1600032,
+    "block_cache": "none",
+    "flushes_enabled": true,
+    "role": "headless native construction; original KVM desktop scope unchanged",
     "release_qualified": false
   }
 }
