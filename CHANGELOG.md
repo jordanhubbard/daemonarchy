@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Verify current source-built ARM64 C and C++ consumers before and after compiler
+  SDK relocation, retaining explicit alias/mode transformations and failed controls.
+  Original suites and canonical SDK admission remain open.
+
 - Correct the current ARM64 source inventory to 516 packages and three repository
   catalogs; retain the independently checked compiler candidate dependency graph.
   Compiler execution and SDK acceptance remain open.

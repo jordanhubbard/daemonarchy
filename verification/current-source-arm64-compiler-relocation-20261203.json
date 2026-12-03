@@ -1,0 +1,145 @@
+{
+  "schema": "daemonarchy/current-source-compiler-relocation@1",
+  "release": "1.6.0",
+  "observed_UTC": "2026-12-03T22:28:18.384920+00:00",
+  "architecture": "aarch64",
+  "source_revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "scope": "Private exact-source ARM64 SDK custody/materialization and C/C++ relocation consumers. Original compiler/source suites, per-unit package provenance, canonical SDK/Standard lifecycle, final media and release acceptance remain open.",
+  "inputs": "verification/current-source-arm64-compiler-inputs-20261203.json",
+  "source_package_archives": {
+    "packages": 18,
+    "archive_file": "compiler-candidate-packages.tar",
+    "archive_bytes": 77608960,
+    "archive_SHA256": "44f5dcccb025a712d745b59811fdf4c2632339dbead29a3cac4d847dbd123cb8",
+    "all_18_original_package_bodies_independently_reopened_on_two_physical_hosts": true
+  },
+  "SDK": {
+    "tree_identity": {
+      "schema": "urn:literate-ai:schema:v1:content-identity",
+      "algorithm": "sha256",
+      "digest": "4438a7092bd610a391447e04385916871e2f51b10864947f84ccaf94d525fcab"
+    },
+    "descriptor_SHA256": "de959f9dbdb2bb661948aa37540029d9adc34ab93fd471d6a96262aa52f2bb91",
+    "physical_files": 4694,
+    "aliases": 2088,
+    "directories": 320,
+    "case_sensitive": true,
+    "source_package_payload_transformations": [
+      {
+        "path": "etc/termcap",
+        "original_target": "/usr/share/misc/termcap",
+        "SDK_target": "../usr/share/misc/termcap",
+        "reason": "Explicitly relocate an internal absolute alias."
+      },
+      {
+        "path": "etc/os-release",
+        "original_target": "../var/run/os-release",
+        "SDK_action": "exclude",
+        "reason": "Boot-generated OS identity is absent in source package payloads and is not a compiler resource; original package alias remains retained."
+      }
+    ],
+    "permission_contract": "SDK custody preserves executable status; regular files normalize to 0755/0644 and directories to 0755. This is not package permission preservation or OS-root installation acceptance.",
+    "permission_normalizations": 6741,
+    "package_payload_bytes_and_modes_preserved_in_original_tree": true,
+    "custody_API_materializations": 2,
+    "framework_source": "2b29c1e621a9e4fee5c4f12d273010a142560cfd",
+    "framework_payload_SHA256": "1692da0a648dc34d19de72e4b7d95491e839f8211f62583a8d95a4584baddacc",
+    "framework_install_or_project_Standard_rebind_performed": false,
+    "payload_archive_file": "SDK-payload.tar",
+    "payload_archive_bytes": 337950720,
+    "payload_archive_SHA256": "a8d0e44dc1ca393ad70920350e92aa6f0c9d8a2c12546345a57549e2ff467adf",
+    "all_payload_bytes_and_aliases_independently_reopened_on_two_physical_hosts": true
+  },
+  "native_consumer": {
+    "actual_UID": 65534,
+    "kernel_OSRELDATE": "1600032",
+    "platform_ELF_interpreter_SHA256": "faef81e4f2bb7f777301499168be5ef7e5eab0e883a55883f8cb9d72af2fd2d2",
+    "guest_kernel_and_ELF_interpreter_remain_platform_dependencies": true,
+    "initial_C_compile_link_run": "passed; reused after the C++ flag repair",
+    "initial_CXX_compile_link_run": "passed with libc++ include directory ordered before compiler resource and C include directories",
+    "relocated_C_compile_link_run": "passed",
+    "relocated_CXX_compile_link_run": "passed",
+    "CXX_coverage": "C++17 vector, numeric accumulation, iostream and exception handling",
+    "original_C_and_CXX_probe_sources_unchanged": true,
+    "initial_SDK_path_retired": true,
+    "all_link_inputs_within_declared_SDK_or_owned_objects": true,
+    "application_compiler_and_linker_shared_libraries_all_within_relocated_SDK": true,
+    "all_native_executables_independently_checked_ELF64_little_endian_FreeBSD_AArch64": true,
+    "all_final_SDK_bytes_aliases_and_executable_status_reverified_after_consumers": true,
+    "original_compiler_or_source_test_suites_run": false,
+    "initial_control_seconds": 7.530164143001457,
+    "corrected_control_seconds": 7.623111278997385
+  },
+  "retained_failures": [
+    {
+      "phase": "Native API preflight",
+      "error": "The guest system Python has no literate_ai module.",
+      "resolution": "Use the already qualified isolated host custody runtime; no native framework installation or Standard upgrade."
+    },
+    {
+      "phase": "Initial SDK capture",
+      "error": "The complete package payload contains one internal absolute etc/termcap alias.",
+      "resolution": "Explicit SDK alias recipe; original payload remains unchanged."
+    },
+    {
+      "phase": "Second SDK capture",
+      "error": "The boot-generated etc/os-release alias target is absent.",
+      "resolution": "Explicitly exclude this platform-generated alias from the compiler SDK; preserve it in the original package payload."
+    },
+    {
+      "phase": "First complete materialization comparison",
+      "error": "The diagnostic incorrectly required full package permission equality, beyond the SDK executable-status contract.",
+      "resolution": "Preserve failed comparison; independently check every SDK byte and alias plus the documented mode normalization. No original product assertion changed."
+    },
+    {
+      "phase": "Initial native C++ compile",
+      "error": "The diagnostic placed C headers ahead of libc++ headers.",
+      "resolution": "Correct the include order, retain all diagnostics and sources, reuse the successful initial C run, then qualify both languages after relocation.",
+      "failed_state_SHA256": "69ee6e0c63abebcd34919b593ff42ac96f67da2e341ed375b51d4ed53f427e37"
+    }
+  ],
+  "independent_custody": {
+    "native_archive_file": "native-consumers.tar",
+    "native_archive_bytes": 5591040,
+    "native_archive_SHA256": "112cc2925471de9bb1b78535dee1e0d6c8faacca10eb77eff078a2ec4f3b77f4",
+    "native_members": 69,
+    "host_metadata_manifest_SHA256": "02911e042b05df812900f0b6d3df482adcab01641eea1cb69565f782e562c6bb",
+    "sealed_host_members": 19,
+    "empty_producer_stderr_also_checked": true,
+    "all_sealed_bytes_sizes_modes_owners_independently_reopened_on_two_physical_hosts": true,
+    "native_final_SDK_inventory_matches": true,
+    "original_probe_outputs_and_ELF_artifacts_verified": true
+  },
+  "raw_evidence": {
+    "current-arm64-SDK-consumers-independent-sparky-20261203.json": {
+      "bytes": 834,
+      "SHA256": "a9645fb1862e140600d3e055e5a7b20a2a676487f2c88e3ddcadc8c8fdabcc0f"
+    },
+    "current-arm64-SDK-consumers-independent-madmax-20261203.json": {
+      "bytes": 874,
+      "SHA256": "31415fc37d4f645c6a4c7263606019e88a6f7c9f3f14d20d11705292fada4e94"
+    },
+    "verify-current-arm64-SDK-consumer-evidence-20261203.py": {
+      "bytes": 8634,
+      "SHA256": "5024cd071170bb800ca4d945169c20a8fd6a694eba35523cafbd48c1a025e766"
+    },
+    "current-arm64-SDK-native-consumer-controller-20261203.py": {
+      "bytes": 6649,
+      "SHA256": "3a20d36062aeca241e5fbfa298247075a1d62e74b3210d4b47a678dc57a0a1ae"
+    },
+    "current-arm64-SDK-native-consumer-controller-r2-20261203.py": {
+      "bytes": 7518,
+      "SHA256": "de578ea8cdcdb726edb890900e8fb721b6dc2556a8103124eb821468061eb4e9"
+    }
+  },
+  "canonical_admitted": false,
+  "per_unit_source_package_provenance_complete": false,
+  "complete_compiler_or_source_original_suites_passed": false,
+  "source_or_license_admission": false,
+  "release_qualified": false,
+  "remaining": [
+    "Run the unchanged original selected-unit and independent suites against current source and the declared SDK/test-tool resources.",
+    "Complete source/license closure, per-unit build/package provenance and canonical SDK/Standard lifecycle/receipt admission.",
+    "Complete both architecture feeds, all 18 release goals, final unsigned media/hardware QA, signing and publication."
+  ]
+}

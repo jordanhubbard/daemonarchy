@@ -71,7 +71,18 @@ providers. The native inspector rehashes all selected archives against the froze
 build result. Both physical hosts independently reopen all 564 metadata archive
 members and reconstruct the complete candidate closure. The initial catalog
 classification failure is retained. This is metadata inspection; materialization,
-relocated compiler consumers and canonical SDK admission remain open.
+relocated compiler consumers and canonical SDK admission were still open at that
+input checkpoint. The [subsequent native compiler consumers](../../verification/current-source-arm64-compiler-relocation-20261203.json)
+now pass C and C++17 compile/link/run before and after SDK relocation as UID 65534.
+Production custody materializes all 4,694 physical files, 2,088 aliases and 320
+directories; its executable-status permission normalization and two explicit
+platform-alias transformations are retained. A fresh final SDK inventory and
+compiler/linker library audit pass. Both physical hosts independently reopen all
+18 source package bodies, the complete 337,950,720-byte materialized SDK archive,
+and all 69 native evidence members, then verify the ELF64 AArch64 consumers and
+unchanged probe outputs. Initial capture, permission-oracle and C++ include-order
+failures remain retained. Original compiler/source suites, per-unit provenance,
+source/license closure and canonical SDK/lifecycle admission remain open.
 The [fresh current-source KVM guest](../../verification/current-source-6cbe-arm64-native-runtime-20261202.json)
 now boots the new kernel, compiles/runs C and passes all 81 unchanged original
 UFS cases, with actual QEMU cleanup exit 0 and unchanged immutable inputs. Full
