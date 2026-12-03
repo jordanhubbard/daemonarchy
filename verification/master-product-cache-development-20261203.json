@@ -1,0 +1,98 @@
+{
+  "schema": "daemonarchy/master-product-cache-development@1",
+  "observed_UTC": "2026-12-03T14:42:11.940797+00:00",
+  "work_item": "RELEASE-FLOW-002",
+  "baseline_product_commit": "500732dd816c1562dea0816c6a27dd30c8cb21e9",
+  "repaired_code_commit": "04c957320e011f06220968a9797e3364e4c0cef1",
+  "scope": "Real local Git/archive cache controls on Linux and native FreeBSD aarch64. Not complete release-product payload authentication, native construction, feed/media/physical qualification or a release receipt.",
+  "defects": [
+    "An empty preexisting product directory was accepted as ready.",
+    "Foreign full-revision and symlinked caches bypassed export.",
+    "A failed archive left its incomplete export at the reusable product path.",
+    "Retry attempted another clone at the retained clone path."
+  ],
+  "repair": [
+    "Require a real cache directory and regular non-symlink full-revision completion marker.",
+    "Export the selected full commit into private sibling staging; publish only after archive producer and reader success and marker creation.",
+    "Retain failed staging and the completed clone; archive the selected commit without changing the clone working tree.",
+    "Publish the product root with mode0755, including under a restrictive producer umask."
+  ],
+  "controls": {
+    "methods": 9,
+    "local_original_failures": 6,
+    "local_repaired_passes": 9,
+    "native_original_failures": 7,
+    "native_repaired_passes": 9,
+    "native_execution_UID": 65534,
+    "native_umask": "077",
+    "method_timeout_seconds": 30,
+    "variant_supervisor_timeout_seconds": 600,
+    "assertions_and_deadlines_unchanged": true,
+    "native_kernel_SHA256": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77",
+    "native_original_extra_failure": "Restrictive inherited umask made the original product root0700 rather than0755.",
+    "first_native_producer": "Expected six baseline failures, observed seven, and exited on its own count assertion before candidate execution. Raw running-state file and wrapper failure are retained; the original baseline was not retried.",
+    "candidate_followup": "First followup failed its process-format precondition before execution. A separate followup checked original process absence with kill(pid,0) and ran the identical candidate once; all nine controls passed. Both failures remain retained.",
+    "unchanged_existing_controls": [
+      "tests/master-release.sh",
+      "tests/master-state.py"
+    ]
+  },
+  "independent_custody": {
+    "status": "passed-independent-cache-control-custody",
+    "packet_regular_members": 20,
+    "native_regular_files": 10,
+    "Git_bound_input_files": 4,
+    "original_local_failures": 6,
+    "original_native_failures": 7,
+    "candidate_local_and_native_passes": 9,
+    "original_producer_oracle_failure_retained": true,
+    "first_followup_precondition_unrun_retained": true,
+    "baseline_not_retried": true,
+    "manifest_SHA256": "18ea8f62ef2d0339eb8668dcfa37de7d7917a10969004c067ca57fb53f3348b0",
+    "full_product_or_release_qualified": false
+  },
+  "active_constructor_inputs_configuration_and_deadlines_unchanged": true,
+  "remaining": [
+    "Consolidated workflow outcomes bind their separate executed source revision.",
+    "Cache completion markers are not full payload authentication.",
+    "Complete actual feed/media/physical acceptance, existing native compiler failures, canonical receipt and signing remain separate."
+  ],
+  "release_qualified": false,
+  "final_code_commit": "b6f7dc0fbf20c5ebc7881c0cbb3873870f98eb5c",
+  "permission_followup": {
+    "baseline_product_commit": "f523550a1826bbeab44518d0db6ca852152a3f8d",
+    "repaired_code_commit": "b6f7dc0fbf20c5ebc7881c0cbb3873870f98eb5c",
+    "discovery": "Under umask077 the first cache repair exports a normal Git file as0600. Preserving tar permissions alone instead restores Git archive default0664. Set tar.umask=0022 explicitly and preserve extraction permissions to obtain0644 files and0755 executables.",
+    "controls": 10,
+    "local_and_native_partial_repair_failures": 1,
+    "local_and_native_repaired_passes": 10,
+    "native_execution_UID": 65534,
+    "native_umask": "077",
+    "assertions_identical_between_partial_and_final_code": true,
+    "method_timeout_seconds": 30,
+    "variant_supervisor_timeout_seconds": 600,
+    "native_first_original_baseline_not_retried": true,
+    "independent_custody": {
+      "status": "passed-independent-mode-controls-and-retained-CI",
+      "packet_regular_members": 16,
+      "native_regular_files": 9,
+      "Git_bound_inputs": 4,
+      "native_partial_repair_mode_failure": 1,
+      "native_final_controls_passed": 10,
+      "first_workflow_members": 78,
+      "first_workflow_36pass_1fail_retained": true,
+      "original_split_media_assertions_preserved": true,
+      "manifest_SHA256": "3672f91234d091729bb20bb85777b79e7c319a1b1eaf2cdcf105d2c83cc35d88",
+      "release_qualified": false
+    }
+  },
+  "first_full_local_workflow": {
+    "candidate": "f523550a1826bbeab44518d0db6ca852152a3f8d",
+    "passed_blocks": 36,
+    "failed_blocks": 1,
+    "normal_cleanup_exit": 0,
+    "failure": "Six split-media test failures because prepared product fixtures lacked the newly required full-revision completion markers.",
+    "repair": "Add the correct markers to both initial and changed-revision fixtures; all17 split-media tests pass with every original assertion preserved.",
+    "original_failure_retained": true
+  }
+}
