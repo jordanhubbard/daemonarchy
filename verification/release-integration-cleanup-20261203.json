@@ -114,5 +114,26 @@
     "id": "RELEASE-FLOW-001",
     "complete": true,
     "scope": "Audit and release-branch change-flow controls only; no original17 release-goal closure."
+  },
+  "subsequent_capacity_recovery": {
+    "scope": "Operator-authorized server shutdown and verified inactive generated-builder cleanup; no completed package feed or speedup claim.",
+    "model_server_stopped_UTC": "2026-12-03T06:05:02.357677+00:00",
+    "server_exited_on_SIGTERM": true,
+    "automatic_restart_planned": false,
+    "separate_trainer_preserved": true,
+    "inactive_builder02_removed": true,
+    "protected_generated_paths": 14,
+    "staging_packages_preserved": 875,
+    "failed16GiB_forecast": "Calculated same513-package queue; exceeded original300-second bound during cleanup with protected-file errors. Original failed record retained, all jails/processes and mounts verified absent before scoped cleanup.",
+    "normal_constructor": "Prepared at32GiB/two builders with same39 roots, normal -t -w QA and original absolute deadline. Its own dependency planning remains enabled; duplicate forecast is omitted after retaining the earlier same-closure successful plan and failed cleanup evidence."
+  },
+  "release_product_checkout_custody": {
+    "observed_UTC": "2026-12-03T06:07:28.973785+00:00",
+    "product_commit": "59bc3ebf180f3c4b24a07994bba4c53aae662984",
+    "archive_SHA256": "de4090fe97c9f4f7570f99d7e6044de59484ef8e6f0e24a40a2708a3dcada1e9",
+    "Git_blobs_verified": 1140,
+    "executable_modes_match": true,
+    "passed": true,
+    "release_qualified": false
   }
 }
