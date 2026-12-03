@@ -2546,6 +2546,7 @@ remains open; report files do not establish a passing gate.
   - [ ] Discovery: Capture resolved kernel configs, effective boot arguments, dependencies and downstream patch results. Reject silent config-delta losses, patch rejects and wrong target builds.
   - [ ] Choose supported FreeBSD kernel/world/module/package variants through measured compatibility, retaining exact toolchain and source identities. Do not assume Linux user4k or FEX/muvm behavior exists in FreeBSD.
   - [ ] Build and qualify the complete signed base, desktop, compatibility, DRM/firmware, checkout and application closures for each admitted ABI. Check ELF segment alignment, mmap/shared-memory/JIT and DMA behavior.
+  - [ ] Include ISO, live and installer-selected roots in native construction, including Epiphany on ARM. Copy the image's required Hyprland/Aquamarine pair into its local repository and refuse missing or mismatched pairs during mastering. Preserve the running 31-root construction; supplement its inputs after it becomes idle rather than changing them in place.
   - [ ] Require native aarch64 worker and actual target tests; distinguish cross-build correctness from emulated or hardware runtime. Keep variants isolated in feeds and upgrade selection.
 - **Evidence:**
   - [ ] Native boot and application evidence covers each admitted page-size/ABI variant; incompatible modules and feeds are refused before installation.

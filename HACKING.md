@@ -796,13 +796,21 @@ space than a cached installer-only rebuild. Check resources before dispatching.
    DISTFILES_CACHE=/usr/ports/distfiles
    ```
 
-4. **Build the packages.** List the origins in `ISO_ORIGINS` and `LIVE_ORIGINS` in `origins.sh` in a file (`LIVE_ORIGINS` holds what only the live desktop root needs, such as `security/sudo`; it is not copied into the ISO repository), and bulk-build with `-b latest`. Poudriere fetches eligible official dependencies and builds incompatible or missing ones against the selected jail:
+4. **Build the packages.** Generate the complete architecture-specific construction list with `scripts/image-build-origins.sh`. It combines the ISO and live roots with the installer's fixed, browser and graphics selections. ISO/live roots alone omit the ARM installer browser, Epiphany. `LIVE_ORIGINS` holds what only the live desktop root needs, such as `security/sudo`; it is not copied into the ISO repository. Poudriere fetches eligible official dependencies and builds incompatible or missing ones against the selected jail:
 
    ```
+   sh scripts/image-build-origins.sh amd64 >omarchyiso-ports.list
    poudriere bulk -j 16amd64 -p omarchyiso -b latest -t -f omarchyiso-ports.list
    ```
 
    A refresh ahead of the official binary baseline can require hundreds of builds, including compilers and browsers. Preserve caches and logs; elapsed time alone is not evidence that a build stalled. An installer-only rebuild can reuse the qualified package set.
+
+   Select `aarch64` and its matching jail for ARM. Keep an active build's list
+   immutable; add discovered missing roots through a subsequent normal full-list
+   dependency check. The generated list is a construction input, not a passing
+   signed-feed or installed-application result. The ISO repository includes the
+   exact Hyprland/Aquamarine pair required by installer preflight; mastering
+   refuses a missing, ambiguous or foreign-ABI pair before image assembly.
 
 5. **Build the image:**
 

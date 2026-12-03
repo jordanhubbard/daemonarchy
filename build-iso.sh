@@ -116,20 +116,7 @@ if [ -n "${PACKAGE_MIRROR_URLS:-}" ]; then
 fi
 
 echo "==> Collecting the Omarchy package repository"
-mkdir -p "$share/repo/All"
-for pkgfile in "$packages"/All/*.pkg; do
-	origin=$(pkg query -F "$pkgfile" '%o')
-	case " $(echo $ISO_ORIGINS) " in
-	*" $origin "*) cp "$pkgfile" "$share/repo/All/" ;;
-	*)
-		# GPU and Wi-Fi firmware modules, built for this kernel.
-		case "$origin" in
-		graphics/gpu-firmware-*-kmod | net/wifi-firmware-*-kmod | net/wifi-firmware-kmod)
-			cp "$pkgfile" "$share/repo/All/" ;;
-		esac
-		;;
-	esac
-done
+bash "$here/scripts/collect-iso-packages.sh" "$packages" "$share/repo" "$ABI"
 pkg repo -q "$share/repo" >/dev/null
 # The Apple T2 BCM4364 driver is an amd64-only (Intel Mac) port.
 [ "$ARCH" != amd64 ] || ls "$share"/repo/All/if_brcmfmac-kmod-*.pkg >/dev/null 2>&1 || {
