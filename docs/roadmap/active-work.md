@@ -2946,6 +2946,8 @@ acceptance remain pending.
 
 ### [x] RELEASE-FLOW-002 — Repair mastering input selection and resumable construction state
 
+- **Product-cache follow-up:** Refuse unfinished/foreign/symlinked exports and publish a new export only after the selected Git archive and completion marker succeed. Retain failed staging data and reusable clones; qualification remains separate from cache completion.
+
 - **Priority:** P0
 - **Owner:** Release Component: mastering and package/image composition
 - **Direction:** Apply the release-turnaround review findings to the existing release controller: bind resumable phases to actual selected inputs and outputs, use the complete architecture-safe root producer, and constrain incompatible legacy signing/feed paths.

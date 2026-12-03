@@ -292,6 +292,19 @@ The release is a sequence of resumable steps, driven by `scripts/master-release.
    that a real feed resolves.
 
 
+   Product exports are assembled in a private sibling directory and published
+   only after the exact Git revision archives successfully and its completion
+   marker is written. An existing cache must be a real directory with a regular,
+   non-symlink `.selected-commit` naming the full selected revision. An unfinished
+   or foreign cache is preserved and refused; select another `WORK` to inspect
+   and recover it. A failed export remains in `.product-*` for diagnosis, and a
+   subsequent attempt can reuse the completed clone without changing its working
+   tree. Cache completion markers are not payload-authentication or release
+   receipts; content-bound checkpoints and artifact qualification remain required.
+   `python3 tests/master-product-cache.py -v` exercises actual local Git/archive
+   success, failure, retry and cache refusals.
+
+
 For planned 1.6 split media, follow [the transport and record procedure](docs/split-media.md).
 Authoring requires explicit manifest pins and separate raw-image/download fields.
 The mastering verifier, hwtrace extractor, QA transfer and stick writer accept an

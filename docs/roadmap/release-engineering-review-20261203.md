@@ -435,3 +435,17 @@ binds both versions and independent custody. These fixtures use a pkg spy:
 consolidated workflow checks, complete real-feed resolution and final media
 retain their distinct evidence requirements. The running constructor
 and its original inputs, configuration and deadline remain unchanged.
+
+
+## Product-cache publication follow-up
+
+A real local reproduction accepts an empty `product-<revision>` directory as
+ready because `fetch_product` checks only whether the directory exists. An
+interrupted archive therefore survives as a reusable incomplete product; a
+foreign full revision or symlink can also bypass the export. The repair refuses
+those cache states, exports the selected full Git revision into private staging,
+and publishes the directory only after archive success and a completion marker.
+Failed staging data and the source clone remain available; retry exports the
+selected commit without changing a retained clone's working tree. These are
+cache-completion safeguards, not full payload-authentication or release receipts.
+The active constructor's frozen product and deadlines remain unchanged.
