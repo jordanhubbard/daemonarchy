@@ -74,6 +74,48 @@ workflow/cleanup remain independently preserved. Full workflow results must bind
 the combined frozen revision; these controls grant no media or release acceptance.
 The physical console and active build are unchanged.
 
+## Later capacity interruption and recovered cliamp check
+
+[The closed-builder observations](../../verification/release-capacity-cliamp-development-20261203.json)
+record another memory-floor interruption at 15:42 UTC. The durable package
+lists contain 312 successes, two failures and two skips. The final numeric
+statistics files are empty, and the native controller still says `running`;
+neither is a terminal success receipt. The host guard observed 19.83 GB
+available against 130.66 GB total, below its unchanged 20% floor. QEMU later
+exited zero, but clean guest filesystem shutdown is not established.
+
+A cron watchdog had restarted the inference server after its earlier stop.
+The operator-authorized permanent stop now has an entrypoint disable flag and
+a watchdog check. Training and the watchdog's checkpoint-retention suffix are
+preserved. This identifies a service-capacity defect; it does not attribute
+all of the cycle's delay to that server. Recovery must reserve actual memory
+and verify effective nested-tool job limits, alongside the worker lease.
+
+Cliamp's original raw `go.mod` request failed with HTTP 404. Its unchanged
+source archive contains the exact 3,723-byte file required by the selected
+`distinfo`. A private source cache supplies 166 modules, independently checked
+on another host with 332 module ZIP/go.mod h1 checks and 175 matches to the
+upstream `go.sum`. Native FreeBSD, UID 65534, then passes the original ports
+fetch/checksum target in 80.214 seconds using that cache and the original
+signed `sum.golang.org` service. No checksum, version or verification policy
+was weakened. This is a fetch/checksum result; compilation remains unrun.
+The Go tool archive's source-build provenance remains unknown.
+
+The initial permission failure and an unnecessary offline SumDB mirror's
+missing-tile failure are retained. That mirror added work without being a
+release requirement; the passing case uses the original service. A separate
+independent reader hit a 300-second timeout when `git show` triggered a
+partial clone's implicit network fetch. The replacement verifies a closed
+commit/tree/blob proof. Bounded readers must account for Git lazy fetches.
+
+The stopped disk was read through a read-only NBD device without mounting or
+repairing its filesystem. Both readers detached successfully and image size
+and modification time stayed unchanged. An independent physical host verifies
+all 33 retained packet members, the recovered package counts and the native
+checksum logs. These observations preserve the original aggregate failures;
+Mono's compiler crash, complete package construction and release acceptance
+remain open.
+
 ## First measured findings
 
 The [observation snapshot](../evidence/release-engineering-review-20261203/observations.json)
