@@ -1,0 +1,86 @@
+{
+  "schema": "daemonarchy/pi4-uefi-memory-limit-development@1",
+  "observed_UTC": "2026-12-03T09:21:49.135146+00:00",
+  "release_qualified": false,
+  "scope": "Read-only firmware configuration on the existing allocated D03115 Pi4 engineering USB session; no firmware write, reboot, SD write or console/desktop change.",
+  "platform_record": "verification/pi4-board-enrollment-development-20261203.json",
+  "reported_firmware": "UEFI Firmware v1.53,08/31/2026; actual firmware binary hash remains unresolved",
+  "configuration_namespace": "cd7cc258-31db-22e6-9f22-63b0b8eed6b5",
+  "observed_variables": {
+    "RamLimitTo3GB": {
+      "raw_hex_bytes": "01 00 00 00",
+      "type_from_pinned_declaration": "UINT32",
+      "little_endian_value": 1,
+      "meaning": "Firmware3GBRAMlimit enabled"
+    },
+    "SystemTableMode": {
+      "raw_hex_bytes": "00 00 00 00",
+      "type_from_pinned_declaration": "UINT32",
+      "little_endian_value": 0,
+      "meaning_from_pinned_platform_description": "ACPI"
+    }
+  },
+  "running_kernel_memory": {
+    "hw.physmem_bytes": 3101896704,
+    "hw.realmem_bytes": 3136028672,
+    "nominal_board_RAM_GB": 8
+  },
+  "official_source_binding": {
+    "repository": "pftf/RPi4",
+    "release_tag": "v1.53",
+    "tag_commit": "ab5d6c98fcf9c38a95b11ea862e701d9c27d5653",
+    "edk2_platforms_gitlink": "c8295e076affae5cf04fd4234db13a0e025f44e1",
+    "primary_sources": [
+      {
+        "repository": "tianocore/edk2-platforms",
+        "commit": "c8295e076affae5cf04fd4234db13a0e025f44e1",
+        "path": "Platform/RaspberryPi/RPi4/RPi4.dsc",
+        "Git_blob": "9db2ea8cb5d9d8ecc9aa0c42aaf2c29a534710f4",
+        "SHA256": "fdead4ba18e202a2ebb861823b86ade0f6fede368c785217a563f9bd7a622684",
+        "bytes": 35748,
+        "immutable_URL": "https://github.com/tianocore/edk2-platforms/blob/c8295e076affae5cf04fd4234db13a0e025f44e1/Platform/RaspberryPi/RPi4/RPi4.dsc"
+      },
+      {
+        "repository": "tianocore/edk2-platforms",
+        "commit": "c8295e076affae5cf04fd4234db13a0e025f44e1",
+        "path": "Platform/RaspberryPi/RaspberryPi.dec",
+        "Git_blob": "a5fa1fb00c4801bd9f84fb31b82069219108325d",
+        "SHA256": "9804975283a304c0e48337cdd14e2214c19f8d8efdc51b0f08c923b7c8eaffea",
+        "bytes": 4216,
+        "immutable_URL": "https://github.com/tianocore/edk2-platforms/blob/c8295e076affae5cf04fd4234db13a0e025f44e1/Platform/RaspberryPi/RaspberryPi.dec"
+      },
+      {
+        "repository": "tianocore/edk2-platforms",
+        "commit": "c8295e076affae5cf04fd4234db13a0e025f44e1",
+        "path": "Platform/RaspberryPi/Library/PlatformLib/RaspberryPiMem.c",
+        "Git_blob": "41750c48b431ff56631d18c74ba1e5b86b623814",
+        "SHA256": "3b5ef17dd765c997800d3641bf4ffbe12ed20ea7dea543ac1fa3561924c0d94f",
+        "bytes": 11295,
+        "immutable_URL": "https://github.com/tianocore/edk2-platforms/blob/c8295e076affae5cf04fd4234db13a0e025f44e1/Platform/RaspberryPi/Library/PlatformLib/RaspberryPiMem.c"
+      },
+      {
+        "repository": "tianocore/edk2-platforms",
+        "commit": "c8295e076affae5cf04fd4234db13a0e025f44e1",
+        "path": "Platform/RaspberryPi/Drivers/ConfigDxe/ConfigDxe.c",
+        "Git_blob": "6e26d178dbc753f6cfba471202edd6175b1a7061",
+        "SHA256": "c5d43f0c4e0abaab83eb51b5b4b8ca263e4fb36268945ba37d62b7bc02ab3dbc",
+        "bytes": 31419,
+        "immutable_URL": "https://github.com/tianocore/edk2-platforms/blob/c8295e076affae5cf04fd4234db13a0e025f44e1/Platform/RaspberryPi/Drivers/ConfigDxe/ConfigDxe.c"
+      }
+    ],
+    "running_firmware_binary_equivalence_proven": false
+  },
+  "interpretation": "The configured3GBlimit is confirmed. Source pinned by the reported official firmware version uses the same GUID and UINT32 variables; it adds RAM above3GB only when RamLimitTo3GB is0. This identifies a configuration limit consistent with the observed map. It does not rule out additional kernel or DMA limitations.",
+  "related_source_behavior": "The pinned ConfigDxe also suppresses the IORT table when the3GBlimit is enabled or the greater-than3GB capability is absent. Disabling the limit changes memory and DMA-related firmware inputs, so it requires a separate controlled qualification case.",
+  "independent_custody": {
+    "closed_records_and_primary_files": 10,
+    "manifest_SHA256": "ab0f26355c9b822b34e2a64a7613aaf95e9c6e44548b8a2d71e9a9de81588bfd",
+    "reader": "Madmax",
+    "scope": "Independent readback of closed native variable observations and pinned primary-source files; not a second live hardware measurement or full-RAM test."
+  },
+  "remaining": [
+    "Exact firmware binary and final boot-media provenance.",
+    "Controlled future full-memory boot and DMA/storage/network tests on the selected final kernel and media, preserving the current interactive desktop until the operator is ready.",
+    "Fresh installed boot, native SD, unrestricted desktop/apps/thermals, update/recovery and complete per-model release acceptance."
+  ]
+}

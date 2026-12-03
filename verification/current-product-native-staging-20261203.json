@@ -1,0 +1,67 @@
+{
+  "schema": "daemonarchy/current-product-native-staging@1",
+  "observed_UTC": "2026-12-03T09:10:23.970249+00:00",
+  "product_commit": "6db9e96ac54727d0f03434578227adb300131de8",
+  "product_Git_blobs_verified": 1146,
+  "scope": "Exact product checkout staged on actual FreeBSD ARM64, with all files verified before and after the five existing staging controls. This is an engineering preparation, not assembly or release acceptance.",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+  "kernel_SHA256": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77",
+  "product_input_archive_SHA256": "edbccb4711a603ffc027d34759a43ef032d324b2553e80a9a029b2540e5cbd3b",
+  "native_controls": [
+    {
+      "name": "builder-syntax",
+      "exit": 0
+    },
+    {
+      "name": "collector-syntax",
+      "exit": 0
+    },
+    {
+      "name": "complete-aarch64-roots",
+      "exit": 0
+    },
+    {
+      "name": "original-checkout-feed-ABI-guard",
+      "exit": 0
+    },
+    {
+      "name": "original-source-kernel-identity-guard",
+      "exit": 0
+    }
+  ],
+  "complete_aarch64_root_count": 39,
+  "complete_amd64_root_count": 45,
+  "complete_binary_closure": false,
+  "sets_rehashed_this_refresh": false,
+  "prior_sealed_sets_and_source_only_seeds": "References to the previously verified current6cbe mastering preparation. Their payloads were not rehashed by this source-only refresh.",
+  "production_code_and_pins_since_prior59bc_staging": "Unchanged builder,collector,overlay,apps,VERSION and source/ports pins. The exact eleven-file delta contains reviewed policy,platform inventory and its regression test,and release records.",
+  "native_materialized_product_archive": {
+    "bytes": 40847360,
+    "SHA256": "f5958b909fce603ec4e5e1f64c08a3a9f15e3cf947fc61d95817d50be6203f1d",
+    "actual_native_product_payloads": 1146,
+    "closed_native_control_members": 15
+  },
+  "independent_acceptance": {
+    "reader": "Madmax",
+    "product_payloads_fully_reopened": 1146,
+    "native_control_members_reopened": 15,
+    "manifest_SHA256": "b11ac9bd5897a10773339ff42f162afba54239f26e04de5f7985b8b02ae58b99",
+    "original_source_packet_manifest_SHA256": "9f245bcc7dacfbdee1e816e01f52aad9c3ee05c860969899a2c2ee2b8669b1d3",
+    "byte_size_Git_blob_and_file_mode_assertions_preserved": true,
+    "modes": "Private product root0700,all child directories0755,Git regular-file modes0644/0755."
+  },
+  "preserved_failed_preflights": [
+    "The first host-only preparation guard omitted the already merged platform inventory and its test from the allowed delta. Their exact changes were reviewed before the native stage; production inputs were unchanged.",
+    "The first custody receiver incorrectly expected Git-export tar modes to equal native checkout modes. The second receiver incorrectly applied child-directory0755 to the private top-level0700 directory. Both failed sources/results are retained; actual native product bodies and file-mode requirements were unchanged and fully rechecked on the second host."
+  ],
+  "canonical_receipt_admitted": false,
+  "assembly_started": false,
+  "assembly_allowed": false,
+  "release_qualified": false,
+  "remaining": [
+    "Complete matched native package feeds and freshly collected exact package archives.",
+    "Final candidate source binding,canonical execution/acceptance receipts,media/VM/physical acceptance and signing/publication."
+  ],
+  "revision_limit": "These results bind product6db9e96 and the stated content closure. Later metadata/evidence commits do not restart healthy native construction; refresh the exact final product checkout before assembly and qualify any changed consumed inputs."
+}
