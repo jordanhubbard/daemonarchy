@@ -2909,16 +2909,16 @@ acceptance remain pending.
 - **Evidence:**
   - [x] Reproducible source inventory and analysis; historical/current comparisons with scope and host normalization limits; measured loss and latency attribution; ranked corrective actions and verification criteria; no unsupported speedup or release-completion claim.
 
-### [ ] RELEASE-FLOW-002 — Repair mastering input selection and resumable construction state
+### [x] RELEASE-FLOW-002 — Repair mastering input selection and resumable construction state
 
 - **Priority:** P0
 - **Owner:** Release Component: mastering and package/image composition
 - **Direction:** Apply the release-turnaround review findings to the existing release controller: bind resumable phases to actual selected inputs and outputs, use the complete architecture-safe root producer, and constrain incompatible legacy signing/feed paths.
 - **Conclusion:** Bounded correctness repairs support existing release requirements. They add no new platform goal, waive no acceptance, and do not restart active frozen native work. Durable controller and storage design changes remain separately qualified performance work.
-- **Implementation checkpoint:** Content-bound construction/output checkpoints, complete per-architecture roots, existing-set resume, normal 1.6 dependency validation, explicit current source pins, consistent configured paths and QA architecture, and refusal of legacy 1.6 signing dispatch are implemented. Twelve new local checkpoint/dispatch cases pass alongside the unchanged mastering, split/packed-media and image controls. The review-link regression found by the original documentation suite is corrected; original assertions are unchanged. Native controller-fixture execution and retained evidence are next; no long native build or speedup is claimed.
+- **Implementation checkpoint:** Content-bound construction/output checkpoints, complete per-architecture roots, existing-set resume, normal 1.6 dependency validation, explicit current source pins, consistent configured paths and QA architecture, and refusal of legacy 1.6 signing dispatch are implemented. Twelve new local checkpoint/dispatch cases pass alongside the unchanged mastering, split/packed-media and image controls. The review-link regression found by the original documentation suite is corrected; original assertions are unchanged. Native FreeBSD arm64 execution passes all twelve new cases and the original mastering shell controls; the original bulk-root suite passes after a numeric whitespace portability fix. The initial failure and delta-only rerun are retained in the [scoped verification record](../../verification/mastering-controller-controls-20261203.json), with 65 archived members independently read and hash/mode verified on a second host. This closes the bounded controller repair only; no native package closure, image, speedup or release qualification is claimed.
 - **Depends on:** none
 - **Completion prerequisites:** none
 - **Implementation:**
   - [x] Collect the mastering defects into one repair batch; key construction phases by relevant selected inputs; revalidate required outputs; unify root-list consumers; fail early on unsupported legacy architecture or signing topology.
 - **Evidence:**
-  - [ ] Changed commit/architecture/source/ports/jail/options and missing or corrupt outputs refuse stale completion; unchanged valid work resumes; both complete image root sets agree with mastering; no production key is required on workers; affected controller checks and original assertions pass.
+  - [x] Changed commit/architecture/source/ports/jail/options and missing or corrupt outputs refuse stale completion; unchanged valid work resumes; both complete image root sets agree with mastering; no production key is required on workers; affected controller checks and original assertions pass.

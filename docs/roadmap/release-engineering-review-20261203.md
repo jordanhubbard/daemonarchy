@@ -2,7 +2,7 @@
 
 - **Status:** completed
 - **Owning queue item:** [RELEASE-REVIEW-001](active-work.md#x-release-review-001-review-release-engineering-turnaround-and-persist-incremental-results)
-- **Completion / archival evidence:** [cross-host snapshots](../evidence/release-engineering-review-20261203/cross-host-observations.json), [capacity and orchestration](../evidence/release-engineering-review-20261203/capacity-and-orchestration.json), [resume counterexample](../evidence/release-engineering-review-20261203/resume-key-counterexample.json) and corrective priorities below; implementation remains open in RELEASE-FLOW-002 and PERF-001/PERF-002
+- **Completion / archival evidence:** [cross-host snapshots](../evidence/release-engineering-review-20261203/cross-host-observations.json), [capacity and orchestration](../evidence/release-engineering-review-20261203/capacity-and-orchestration.json), [resume counterexample](../evidence/release-engineering-review-20261203/resume-key-counterexample.json) and corrective priorities below; bounded controller repairs are completed in RELEASE-FLOW-002 with [scoped native controls](../../verification/mastering-controller-controls-20261203.json); performance work remains open in PERF-001/PERF-002
 
 The operator requested this review on December 2, 2026 (Pacific time), after
 the prolonged 1.6 cycle, and directed that verified results be committed earlier
@@ -305,7 +305,7 @@ a release date from this incomplete timing history.
 4. Commit each supported finding and its reproducible data as it is ready.
    Produce a prioritized correction plan with ownership, expected mechanism,
    validation and remaining unknowns. This assessment and plan are now recorded;
-   [RELEASE-FLOW-002](active-work.md#release-flow-002-repair-mastering-input-selection-and-resumable-construction-state)
+   [RELEASE-FLOW-002](active-work.md#x-release-flow-002-repair-mastering-input-selection-and-resumable-construction-state)
    owns the bounded mastering repairs. PERF-001/PERF-002 retain the separately
    qualified storage, caching and durable worker-execution work.
 
