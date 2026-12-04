@@ -1,0 +1,110 @@
+{
+  "schema": "literate-ai/documentation-tool-dependency-development@1",
+  "status": "targeted-lock-repair-audit-tests-and-rendering-passed",
+  "issue": "https://github.com/jordanhubbard/literate-ai/issues/534",
+  "source_base": "55809458bca6002387b1d3b740b85cfe1610207f",
+  "CI_before_repair": {
+    "run": "https://github.com/jordanhubbard/literate-ai/actions/runs/47440371943",
+    "status": "failed",
+    "Python": {
+      "selected": 3121,
+      "passed": 3007,
+      "skipped": 114,
+      "failed": 0,
+      "seconds": 2341.117
+    },
+    "lint_and_format": "passed",
+    "OpenSpec_changes": 4,
+    "terminal_failure": "Documentation dependency audit refuses five high/critical advisory identities in cross-spawn, DOMPurify and ws."
+  },
+  "repair": {
+    "cross-spawn": "7.1.1",
+    "dompurify": "3.5.0",
+    "ws": "8.23.0",
+    "changed_lock_package_entries": 3,
+    "audit_exceptions": [],
+    "audit_and_renderer_implementations_unchanged": true,
+    "references": [
+      "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+      "https://github.com/advisories/GHSA-hrxw-jjj6-2g2j",
+      "https://github.com/advisories/GHSA-37g9-w4hg-h9qr"
+    ]
+  },
+  "changed_file_SHA256": {
+    "tools/openspec/package.json": "35146d36a23cbdf31dc0f7ea2c7e86ce8f174718ea2f55e81449599c17165931",
+    "tools/openspec/package-lock.json": "ba1787ba2198f0f680e2e8000af7cb856539e5991431afde9545f34615ba1c9e"
+  },
+  "local_controls": {
+    "platform": "Linux ARM64",
+    "Node": "26.14.0",
+    "npm": "11.21.3",
+    "normal_Make_tools_install": "passed; npm reports zero vulnerabilities",
+    "existing_documentation_command": "passed",
+    "tests": 22,
+    "skipped": 0,
+    "failed": 0,
+    "rendered_diagrams": 181,
+    "Markdown_files": 1959,
+    "documentation_command_seconds": 77.94901719398331,
+    "sandbox_policy_unchanged": true
+  },
+  "admission_failures_preserved": [
+    {
+      "failure": "An initial audit probe used the repository root instead of its nested tooling package.",
+      "correction": "Use the actual package prefix."
+    },
+    {
+      "failure": "Coordinator-imposed address-space cap causes Node zone allocation failure before tool installation.",
+      "correction": "Enforce the same 1.5 GiB ceiling on physical memory through a user cgroup; retain 60 CPU seconds per process and 300-second command bound."
+    },
+    {
+      "failure": "The long task TMPDIR makes Chromium SingletonSocket exceed its Unix socket path bound.",
+      "correction": "Use a fresh short task TMPDIR; reuse exact installed package bytes and retain sandbox and resource policy."
+    }
+  ],
+  "packet": {
+    "manifest_SHA256": "69bb4c6fc0e4af91e92a0de10c70a663826d8aab625159fb9d5cada4acf4f93c",
+    "members": 59,
+    "readbacks": [
+      {
+        "status": "passed-documentation-tool-development-custody",
+        "reader": "independent-reader-1",
+        "manifest_SHA256": "69bb4c6fc0e4af91e92a0de10c70a663826d8aab625159fb9d5cada4acf4f93c",
+        "members": 59,
+        "tests": 22,
+        "diagrams": 181,
+        "full_CI_passed": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-documentation-tool-development-custody",
+        "reader": "independent-reader-2",
+        "manifest_SHA256": "69bb4c6fc0e4af91e92a0de10c70a663826d8aab625159fb9d5cada4acf4f93c",
+        "members": 59,
+        "tests": 22,
+        "diagrams": 181,
+        "full_CI_passed": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "boundaries": {
+    "full_changed_head_CI_passed": false,
+    "installed_qualification_passed": false,
+    "FreeBSD_qualified": false,
+    "runtime_upgraded": false,
+    "release_qualified": false
+  },
+  "current_parent_candidate": {
+    "commit": "b9809d9566e8f71b913f72871dbc014c3e53f2d0",
+    "CI": "https://github.com/jordanhubbard/literate-ai/actions/runs/47447492487",
+    "CI_status": "in_progress",
+    "repair_commit": "65ec5368c6376c03ed7b3da7f88dd5ec7af704f8",
+    "final_delta": "Only custody reader labels are made provider-neutral; tested dependency bytes unchanged.",
+    "superseded_CI": {
+      "run": "https://github.com/jordanhubbard/literate-ai/actions/runs/47447354617",
+      "status": "cancelled",
+      "reason": "Superseded by the reader-label correction push; not reported as passing."
+    }
+  }
+}
