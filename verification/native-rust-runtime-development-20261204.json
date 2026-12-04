@@ -72,5 +72,13 @@
   "framework_bootstrap_run": false,
   "source_Standard_binding_changed": false,
   "canonical_admitted": false,
-  "release_qualified": false
+  "release_qualified": false,
+  "packet": {
+    "bytes": 276480,
+    "SHA256": "3ebc59462af4cd43caf7291bf6989b1374c8907fb31fffaf6902aa0551a37252",
+    "members": 29,
+    "independent_physical_readers": 2,
+    "all_member_bytes_modes_and_owners_verified": true,
+    "prior_unrun_attempt_preserved": true
+  }
 }
