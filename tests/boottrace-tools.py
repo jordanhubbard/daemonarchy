@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools" / "boottrace"
@@ -469,6 +470,30 @@ class BoundedVolume(unittest.TestCase):
             os.mkfifo(root / "capture")
             with self.assertRaisesRegex(ValueError, "not a regular capture file"):
                 stick.Volume(root).read("capture", max_bytes=10)
+
+    def test_foreign_reader_output_is_bounded_and_child_is_reaped(self):
+        # Only the foreign byte producer is a fixture. The native pipe,
+        # selector, byte limit and child cleanup run through the real reader.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            producer = root / "mtype"
+            pidfile = root / "producer.pid"
+            producer.write_text(
+                f"#!{sys.executable}\nimport os, sys\n"
+                f"open({str(pidfile)!r}, 'w').write(str(os.getpid()))\n"
+                "os.write(2, b'e' * 131072)\n"
+                "os.write(1, b'x' * 11)\n"
+                "sys.exit(7 if sys.argv[-1].endswith('missing') else 0)\n")
+            producer.chmod(0o755)
+            volume = stick.Volume(root)
+            volume.spec = "foreign-reader-fixture"
+            with mock.patch.dict(os.environ, PATH=str(root) + os.pathsep + os.environ["PATH"]):
+                self.assertEqual(volume._read_bounded_mtype("capture", 11), b"x" * 11)
+                with self.assertRaisesRegex(ValueError, "read limit"):
+                    volume._read_bounded_mtype("capture", 10)
+                with self.assertRaises(ChildProcessError):
+                    os.waitpid(int(pidfile.read_text()), os.WNOHANG)
+                self.assertIsNone(volume._read_bounded_mtype("missing", 11))
 
 
 class BlockMap(unittest.TestCase):
