@@ -1,5 +1,15 @@
 # Active work
 
+The [latest normal ARM package run](../../verification/native-arm-catalog-reference-recovery-20261204.json)
+passes original package QA for Pinta, CLIAMP, Aether and Daemonarchy: four built,
+zero failed. Aggregate construction still exits nonzero during repository
+creation because the All-only cache recovery omitted `Latest/pkg.pkg`. The
+original cached pkg archive is valid; its derived relative reference is now
+restored after all 1,387 archives match preserved bodies and metadata. Two
+physical readers verify the terminal failure and all four package/log pairs.
+A fresh normal full39 follow-up retains the original QA and deadline. No full
+repository, final image or release-goal completion is claimed.
+
 The [planned 1.6 release checkpoint](../../verification/release-1.6-blockers-20261202.json)
 still has **zero verified fresh physical RC installations**. The Pi4 approved
 debug channel is restored. A [passive live-console observation](../../verification/pi4-live-compositor-continuity-20261203.json)

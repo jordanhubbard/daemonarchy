@@ -1,0 +1,87 @@
+{
+  "schema": "daemonarchy/native-ARM-catalog-reference-recovery@1",
+  "scope": "Preserve all four completed package QA results and repair an omitted derived cache reference before a fresh normal full39 catalog follow-up. No release qualification.",
+  "prior_case": {
+    "status": "exited",
+    "exit": 1,
+    "built": 4,
+    "failed": 0,
+    "remaining": 0,
+    "successful_packages": [
+      "pinta-1.7.1_5",
+      "cliamp-2.3.0_1",
+      "aether-4.30.0_2",
+      "daemonarchy-1.6.0,1"
+    ],
+    "catalog_complete": false
+  },
+  "failure": "Poudriere build_repo calls ensure_pkg_installed(force_extract), which requires /packages/Latest/pkg.pkg. The All-only cache recovery omitted the derived Latest reference.",
+  "responsibility": "Cache-restoration omission; not a new package compilation or Poudriere source defect.",
+  "terminal_custody": {
+    "archive": "full39-repair6-terminal-20261204-r1/native-terminal.tar",
+    "SHA256": "94afce887d00974dfb99a827db01a927a320089fe7b0c36479ca28cbd4ace566",
+    "bytes": 79093760,
+    "members": 182,
+    "independent_readers": [
+      {
+        "status": "passed-terminal-ARM-catalog-failure-custody",
+        "host": "sparky",
+        "UTC": "2026-12-04T06:59:50.306987+00:00",
+        "archive_SHA256": "94afce887d00974dfb99a827db01a927a320089fe7b0c36479ca28cbd4ace566",
+        "bytes": 79093760,
+        "members": 182,
+        "successful_packages": 4,
+        "catalog_complete": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-terminal-ARM-catalog-failure-custody",
+        "host": "madmax",
+        "UTC": "2026-12-04T06:59:51.697776+00:00",
+        "archive_SHA256": "94afce887d00974dfb99a827db01a927a320089fe7b0c36479ca28cbd4ace566",
+        "bytes": 79093760,
+        "members": 182,
+        "successful_packages": 4,
+        "catalog_complete": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "recovery": {
+    "status": "restored-derived-pkg-Latest-reference",
+    "UTC": "2026-12-04T07:01:21.378637+00:00",
+    "target": "../All/pkg-2.9.4_2.pkg",
+    "SHA256": "a261bfc65bd8b23916f0bb21f3687dc13f12051e87ad6fc7ceb36c59fa11fe74",
+    "package_query": "pkg\t2.9.4_2\tports-mgmt/pkg\tFreeBSD:16:aarch64",
+    "package_count": 1387,
+    "before_SHA256": "785419bad3e2088a1cb9f28bec0de8229f3201f5e1bd248c64de03b04b4679c8",
+    "package_bodies_changed": false,
+    "catalog_complete": false,
+    "release_qualified": false
+  },
+  "guards": [
+    "Prior controller exited; native jails empty; construction lock acquired",
+    "All 1387 cached package bodies and original UID/GID/modes/mtimes matched restored baseline or sealed new package records",
+    "Native pkg query verifies pkg 2.9.4_2, ports-mgmt/pkg, FreeBSD:16:aarch64",
+    "Create owned0755 Latest directory and non-replacing relative link to original cached archive; package bodies unchanged"
+  ],
+  "followup": {
+    "status": "launched-awaiting-preflight",
+    "PID": 68894,
+    "roots": 39,
+    "builders": 2,
+    "make_jobs": 4,
+    "original_native_deadline_UTC": "2026-12-04T08:45:37.604878+00:00",
+    "QA_flags": [
+      "-b",
+      "latest",
+      "-t",
+      "-w",
+      "-J",
+      "2:1"
+    ],
+    "controller_SHA256": "5ee883a49f6846afccdcd0ca8ff9aa568aab99c258ef44a3f48c866de7866142"
+  },
+  "catalog_complete": false,
+  "release_qualified": false
+}
