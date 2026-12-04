@@ -13,6 +13,9 @@ from pathlib import Path
 import re
 import struct
 
+SLOT_BYTES = 16384
+STATE_BYTES = 512
+
 
 def madt(data):
     if len(data) < 44 or data[:4] != b"APIC":
@@ -42,7 +45,7 @@ def madt(data):
 
 
 def summary(volume):
-    raw = volume.read("ACPI/INDEX.TXT")
+    raw = volume.read("ACPI/INDEX.TXT", max_bytes=SLOT_BYTES)
     if not raw:
         raise ValueError("no loader ACPI index")
     index = raw.decode("ascii").rstrip("\n\0")
@@ -53,7 +56,7 @@ def summary(volume):
     if not header:
         raise ValueError("incomplete or unknown ACPI capture")
     epoch = int(header[1])
-    state = (volume.read("STATE.TXT") or b"").decode("ascii")
+    state = (volume.read("STATE.TXT", max_bytes=STATE_BYTES) or b"").decode("ascii")
     if not re.search(rf"(?m)^epoch={epoch}$", state):
         raise ValueError("ACPI index belongs to a different queue epoch")
     result = dict(schema="daemonarchy/acpi-discovery@1", epoch=epoch, tables={})
@@ -71,7 +74,7 @@ def summary(volume):
             continue
         if size < 20 or size > 16384:
             raise ValueError(f"invalid length for {name}")
-        payload = volume.read(f"ACPI/{name}.BIN") or b""
+        payload = volume.read(f"ACPI/{name}.BIN", max_bytes=SLOT_BYTES) or b""
         if len(payload) < size:
             raise ValueError(f"truncated {name}")
         payload = payload[:size]

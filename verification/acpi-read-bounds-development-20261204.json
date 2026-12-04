@@ -1,0 +1,119 @@
+{
+  "schema": "daemonarchy/acpi-read-bounds-development@1",
+  "date": "2026-12-04",
+  "scope": "Bounded offline capture file reads; no firmware capture, reset survival, full untrusted-filesystem parser or release acceptance.",
+  "base_revision": "4b3af3acdf6ae5ff28b63c47c5d532b3f17a3acd",
+  "source_members": {
+    "tools/boottrace/stick.py": "16521d66aec020d2b4c63f3390bd7526ac77f9809c544b27be14b5396bf229ab",
+    "tools/hwtrace/acpi-summary.py": "a68fa3e8c86dc5c8a2ca60ec77fd3a813ef311feaa383b8dc5073e2f2d971e09",
+    "tests/boottrace-tools.py": "8f253aae911c15b9f3a1e8a3adeef2d2453022d63809788cd0ec683042713d77"
+  },
+  "counterexample": {
+    "original_test_log_SHA256": "53e8d9c0744733b85caf63f83c57b28190353e8caa9c65850a747a699e6eb18b",
+    "reported_result": "FAILED (failures=3)",
+    "accepted_oversized_files": [
+      "ACPI/INDEX.TXT",
+      "STATE.TXT",
+      "ACPI/APIC.BIN"
+    ],
+    "bounds_bytes": {
+      "index_and_tables": 16384,
+      "state": 512
+    }
+  },
+  "host_control": {
+    "exit": 0,
+    "seconds": 20.064470037992578,
+    "UTC": "2026-12-04T12:06:04.516991+00:00"
+  },
+  "host_test_count": 38,
+  "host_test_skips": 0,
+  "host_platform": "Linux-7.0.0-1025-nvidia-aarch64-with-glibc2.39",
+  "host_log_SHA256": "fa682046ba1803085e92751841871d0a5d83ba167daf4a2b613699eba501974b",
+  "native_control": {
+    "status": "passed-scoped-controls",
+    "OS": "FreeBSD 16.0-CURRENT arm64",
+    "UID": 65534,
+    "implementation_revision": "17b7471c",
+    "original_oversized_file_subcases_failed": 3,
+    "candidate_initial_controls_passed": 13,
+    "new_pipe_control_passed": 1,
+    "full_native_test_file_run": false,
+    "native_FAT_image_read_qualified": true,
+    "pipe_producer_is_fixture": true,
+    "desktop_processes_unchanged": true,
+    "temperature_C": [
+      [
+        "44.4C",
+        "46.2C"
+      ],
+      [
+        "45.2C",
+        "45.2C"
+      ]
+    ],
+    "result_SHA256": {
+      "acpi-read-bounds-native-result-20261204.json": "989598f2e09f1a6521fbf24c9bc3b8f931247254ac7b558ed86923428c674a19",
+      "acpi-read-bounds-native-pipe-result-20261204.json": "ee86f738fd1cc49289fd031175e90d496c958e13e40a6e64c59e0359e9d6e620"
+    }
+  },
+  "custody": {
+    "independent_readback": "passed",
+    "observers": [
+      "sparky",
+      "madmax"
+    ],
+    "manifest_SHA256": "b7479f90ad3df9c0bf64c6f0207ddbc8469b584a049d382fd3731bd311ed112c",
+    "regular_members": 11,
+    "selected_Git_commit_tree_blob_objects": 23,
+    "source_revisions": [
+      "4b3af3acdf6ae5ff28b63c47c5d532b3f17a3acd",
+      "17b7471c",
+      "d8ed3c7a"
+    ],
+    "native_executions_repeated": false
+  },
+  "release_qualified": false,
+  "initial_test_file_SHA256": "3c08de0e2fbcef2b7d0f1e576787446f18f61374408a422f8a9d39b373856693",
+  "initial_host_control": {
+    "exit": 0,
+    "seconds": 20.154717227007495,
+    "UTC": "2026-12-04T12:02:47.318340+00:00"
+  },
+  "initial_host_test_count": 37,
+  "initial_host_log_SHA256": "842a86d1b0d78b2c630d352c472c9e060411ebc8813513be12f31cc9679be06c",
+  "native_FAT_control": {
+    "status": "passed-three-real-native-FAT-reader-cases",
+    "OS": "FreeBSD 16.0-CURRENT arm64",
+    "UID": 65534,
+    "implementation_revision": "17b7471c",
+    "source_SHA256": "16521d66aec020d2b4c63f3390bd7526ac77f9809c544b27be14b5396bf229ab",
+    "cases": [
+      "exact-size state",
+      "oversized trace refusal",
+      "missing file"
+    ],
+    "synthetic_GPT_FAT_fixture": true,
+    "fixture_SHA256": "d4766b94ea91f508bb8250a7d54e84b82694f9d3634e7773b641bacf81fa4fb1",
+    "fixture_bytes_unchanged": true,
+    "owned_65_MiB_fixture_removed": true,
+    "mtype_SHA256": "f70189256c771121640a10ff28124144f0febdc6dfd8153f73af96a6ca7ddd46",
+    "libiconv_SHA256": "6070c64c8d631a291b7a1e1724a1bc6a7fff0cab9cb9d90ae79cdc42333c90b4",
+    "bootstrap_archives_match_earlier_observed_signed_catalog_fetch": true,
+    "new_catalog_signature_verification": false,
+    "global_package_database_modified": false,
+    "desktop_session_processes_unchanged": true,
+    "temperature_C": [
+      "45.2C",
+      "47.7C"
+    ],
+    "manifest_SHA256": "63f735ee94b29a8a302448e5896dcd6f5877170fd5d0a66282d74c16ff13b00b",
+    "regular_members": 10,
+    "selected_Git_objects": 23,
+    "independent_readers": [
+      "sparky",
+      "madmax"
+    ],
+    "physical_storage_GPU_or_release_qualified": false
+  }
+}
