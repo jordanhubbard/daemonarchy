@@ -1,0 +1,106 @@
+{
+  "schema": "daemonarchy/release-performance-refresh@1",
+  "cutoff_UTC": "2026-12-04T10:28:00+00:00",
+  "previous_cutoff_UTC": "2026-12-03T02:49:00+00:00",
+  "hosts": [
+    {
+      "host_label": "sparky",
+      "mapped_spans": 1809,
+      "mapped_files": 1809,
+      "mapped_bytes": 724916,
+      "unmapped": {
+        "namespaces": 3167,
+        "files": 25309,
+        "bytes": 10221074,
+        "spans_before_cutoff": 25318
+      },
+      "intake_SHA256": "321367ea736c81ef382ea0b68bb96e8e4c22610ac73494ec130677f201b82b67",
+      "intake_bytes": 1185662,
+      "errors": [],
+      "malformed_mapped_lines": 0
+    },
+    {
+      "host_label": "madmax",
+      "mapped_spans": 3,
+      "mapped_files": 4,
+      "mapped_bytes": 1636,
+      "unmapped": {
+        "namespaces": 446,
+        "files": 2761,
+        "bytes": 1093919,
+        "spans_before_cutoff": 2740
+      },
+      "intake_SHA256": "0acdd620b62fb4bafa4906bbccee6cf50394b6f63fc3ed321a6357b5a3c75528",
+      "intake_bytes": 97864,
+      "errors": [],
+      "malformed_mapped_lines": 0
+    },
+    {
+      "host_label": "puck",
+      "mapped_spans": 0,
+      "mapped_files": 0,
+      "mapped_bytes": 0,
+      "unmapped": {
+        "namespaces": 3229,
+        "files": 24716,
+        "bytes": 10273682,
+        "spans_before_cutoff": 24721
+      },
+      "intake_SHA256": "faa9f37ac0735b28f9be60758a2ca6f244cfa30f3c9a87e6991c3ad1916e31a4",
+      "intake_bytes": 95684,
+      "errors": [],
+      "malformed_mapped_lines": 0
+    }
+  ],
+  "unique_mapped_spans": 1810,
+  "previous_unique_mapped_spans": 1436,
+  "previous_span_identities_retained": true,
+  "additional_unique_spans": 374,
+  "additional_ended_after_previous_cutoff": 374,
+  "additional_recovered_older_spans": 0,
+  "additional_failed_spans": 24,
+  "additional_error_codes": {
+    "FileNotFoundError": 1,
+    "project.documentation_asset_unreferenced": 1,
+    "project.documentation_authority_review_stale": 14,
+    "project.documentation_markdown_undeclared": 1,
+    "project.peer_work_git_timeout": 2,
+    "project.roadmap_lifecycle_evidence_missing": 1,
+    "project.roadmap_lifecycle_owner_dangling": 1,
+    "project.roadmap_lifecycle_status_invalid": 1,
+    "release.git_failed": 1,
+    "worker.wheelhouse_download_failed": 1
+  },
+  "additional_stage_counts": {
+    "cli.config.paths": 2,
+    "cli.lock": 14,
+    "cli.package.plan": 2,
+    "cli.perf.show": 1,
+    "cli.project.ci-plan": 1,
+    "cli.project.documentation-review": 53,
+    "cli.project.documentation-update": 3,
+    "cli.project.guidance": 55,
+    "cli.project.lifecycle": 2,
+    "cli.project.peer-work": 47,
+    "cli.project.tracker": 6,
+    "cli.project.validate": 100,
+    "cli.project.worktree": 9,
+    "cli.release.backport-status": 1,
+    "cli.release.contributions": 57,
+    "cli.release.state": 2,
+    "cli.work": 6,
+    "cli.worker.align": 6,
+    "cli.worker.list": 3,
+    "cli.worker.probe": 2,
+    "cli.worker.wheelhouse": 2
+  },
+  "additional_summed_CLI_duration_ms": 860002,
+  "collector_SHA256": "a862fc08a4ecafc0922b9e86bf38cafcf033f34acc3e451586945cd07d41ac95",
+  "limits": [
+    "Mapped standard build roots, registered worktrees and previously known aliases only; unmapped namespaces remain unattributed.",
+    "Identical original span identities copied between hosts are counted once. Observed host is log custody, not execution attribution.",
+    "Completed CLI spans omit agent reasoning, queue waits, uninstrumented native commands and interrupted spans. Summed nested or parallel durations are not release elapsed time or avoidable overhead.",
+    "The record is descriptive, with no matched before/after baseline or release speedup claim."
+  ],
+  "release_qualified": false
+}

@@ -1000,3 +1000,28 @@ the full preserved ISO and streams its embedded packed root, matching both
 recorded hashes. The original failed image, original parser source and all
 diagnostic/failure records remain preserved. This is reclaimed scratch capacity,
 not a compilation or release-performance speedup.
+
+## December 4 performance-log refresh
+
+[The refreshed intake](../../verification/release-performance-refresh-20261204.json)
+extends the same mapped-root survey through December 4 at 10:28 UTC on Sparky,
+Madmax and Puck. It retains all 1,436 previously observed span identities and
+adds 374 distinct completed CLI spans, all ending after the previous cutoff.
+The combined mapped total is 1,810. Madmax independently reopens the captured
+intakes and reproduces the identities, stage counts, error counts and duration
+sum. None of the three intakes reports malformed mapped lines or read errors.
+
+The additional interval contains 24 failed spans, including fourteen stale
+documentation-authority findings and two peer-work Git timeouts. Its most
+frequent stages are project validation (100), contribution sweeps (57), guidance
+(55), documentation review (53) and peer-work survey (47). These counts show
+continued orchestration and gate activity; they do not establish how many checks
+were redundant or caused release delay. The recorded CLI durations sum to
+860,002 milliseconds. Nested or parallel spans, omitted agent reasoning, queue
+waits, uninstrumented native commands and interrupted spans prevent treating
+that sum as elapsed release time or avoidable overhead.
+
+Unmapped state namespaces remain unattributed. No profile log was discovered
+by the collector's standard path checks; alternate paths and removed custom
+build roots are not inferred. This update does not establish an end-to-end
+speedup, alter any release goal, renew human authority review or qualify an image.
