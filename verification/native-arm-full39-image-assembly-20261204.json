@@ -52,12 +52,14 @@
     }
   ],
   "constructor": {
-    "status": "building-normal-unsigned-ARM-QA-image",
+    "status": "exited",
     "started_UTC": "2026-12-04T07:32:47.646150+00:00",
     "native_deadline_UTC": "2026-12-04T08:45:37.604878+00:00",
     "VM_deadline_UTC": "2026-12-04T08:55:37.604878+00:00",
     "controller_SHA256": "116050a411fd1710fae2133931dcfaa8891089152790560acd742cbeb7168e55",
-    "compression_complete": false
+    "compression_complete": true,
+    "exit": 0,
+    "finished_UTC": "2026-12-04T08:02:34.260184+00:00"
   },
   "native_assembler": {
     "schema": "daemonarchy/ram-live-image@1",
@@ -156,5 +158,133 @@
   "release_mirror_gate_qualified": false,
   "source_unit_lifecycle_qualified": false,
   "source_unit_result": "https://github.com/jordanhubbard/daemonarchy-src/blob/887e91cbf0b1/verification/native-unit-package-deadline-result-20261204.json",
-  "release_qualified": false
+  "release_qualified": false,
+  "compressed_image": {
+    "bytes": 1136482128,
+    "SHA256": "110f61cca1208b6eb555b432e42d6e2595c00dd77e3bf5ff11219381e14f46e7",
+    "XZ_integrity_and_raw_roundtrip": true,
+    "public_asset_budget_bytes": 2147483648
+  },
+  "master_verification_attempts": [
+    {
+      "case": "r1",
+      "exit": 1,
+      "seconds": 8.59627719999844,
+      "started_UTC": "2026-12-04T08:26:02.617317+00:00",
+      "finished_UTC": "2026-12-04T08:26:14.778297+00:00",
+      "missing_prerequisite": "mtype",
+      "native_verify_passed": false,
+      "original_deadline_preserved": true
+    },
+    {
+      "case": "r2",
+      "exit": 1,
+      "seconds": 74.05183306599793,
+      "started_UTC": "2026-12-04T08:36:41.710230+00:00",
+      "finished_UTC": "2026-12-04T08:37:56.574797+00:00",
+      "missing_prerequisite": "ifind",
+      "native_verify_passed": false,
+      "original_deadline_preserved": true,
+      "private_mtype_added_without_host_package_install": true
+    }
+  ],
+  "independent_custody": {
+    "raw_image_readers": [
+      {
+        "host": "sparky",
+        "UTC": "2026-12-04T08:37:57.579488+00:00",
+        "bytes": 1706050048,
+        "SHA256": "9d2904a29fada404b0abd4f831487086c4d8d829986bf037cb2a9de7577f7d50",
+        "status": "passed-assembled-raw-ARM-QA-image-custody"
+      },
+      {
+        "host": "madmax",
+        "UTC": "2026-12-04T08:37:43.568832+00:00",
+        "bytes": 1706050048,
+        "SHA256": "9d2904a29fada404b0abd4f831487086c4d8d829986bf037cb2a9de7577f7d50",
+        "status": "passed-assembled-raw-ARM-QA-image-custody"
+      }
+    ],
+    "terminal_packet": {
+      "bytes": 89292800,
+      "SHA256": "cf624a0a8c92887917ab8605233ed420b17f6b58e82a5ad7eb852bf763c8291e",
+      "members": 121
+    },
+    "compressed_and_packet_readers": [
+      {
+        "status": "passed-terminal-ARM-image-custody",
+        "host": "sparky",
+        "UTC": "2026-12-04T08:43:50.009922+00:00",
+        "files": [
+          {
+            "file": "da16armfull39QA1204r1.iso.xz",
+            "bytes": 1136482128,
+            "SHA256": "110f61cca1208b6eb555b432e42d6e2595c00dd77e3bf5ff11219381e14f46e7"
+          },
+          {
+            "file": "terminal-evidence.tar",
+            "bytes": 89292800,
+            "SHA256": "cf624a0a8c92887917ab8605233ed420b17f6b58e82a5ad7eb852bf763c8291e"
+          }
+        ],
+        "constructor_exit": 0,
+        "verification": [
+          {
+            "case": "r1",
+            "exit": 1,
+            "missing_tool": "mtype"
+          },
+          {
+            "case": "r2",
+            "exit": 1,
+            "missing_tool": "ifind"
+          }
+        ],
+        "archive_members": 121,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-terminal-ARM-image-custody",
+        "host": "madmax",
+        "UTC": "2026-12-04T08:43:51.715608+00:00",
+        "files": [
+          {
+            "file": "da16armfull39QA1204r1.iso.xz",
+            "bytes": 1136482128,
+            "SHA256": "110f61cca1208b6eb555b432e42d6e2595c00dd77e3bf5ff11219381e14f46e7"
+          },
+          {
+            "file": "terminal-evidence.tar",
+            "bytes": 89292800,
+            "SHA256": "cf624a0a8c92887917ab8605233ed420b17f6b58e82a5ad7eb852bf763c8291e"
+          }
+        ],
+        "constructor_exit": 0,
+        "verification": [
+          {
+            "case": "r1",
+            "exit": 1,
+            "missing_tool": "mtype"
+          },
+          {
+            "case": "r2",
+            "exit": 1,
+            "missing_tool": "ifind"
+          }
+        ],
+        "archive_members": 121,
+        "release_qualified": false
+      }
+    ]
+  },
+  "remaining_verification": "Provision all packed-image reader prerequisites (bsdtar, mtype, ifind, icat, istat) before a fresh bounded public verification; preserve both original failures. Native Python/SQLite import and boot/install/desktop/hardware gates remain unqualified.",
+  "worker_close": {
+    "status": "diagnostic-child-closed",
+    "QEMU_exit": 0,
+    "finished_UTC": "2026-12-04T08:44:17.349273+00:00",
+    "backing_images_size_mtime_unchanged": true,
+    "guest_requested_orderly_shutdown": true,
+    "all_owned_build_and_test_processes_terminal_before_shutdown": true,
+    "heavy_worker_reservation_released": true
+  }
 }
