@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep live-installer navigation and sound controls visible in narrow tiles;
+  allow oversized forms to scroll when a terminal shares the desktop.
+
 - Preload the selected VirtIO DRM module closure on live media and refuse to
   detach an active VirtIO console during desktop startup. Fresh native image
   and graphical installation qualification remain pending.

@@ -275,7 +275,14 @@ def run_gui():  # pragma: no cover - needs a Wayland session
     outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=18)
     window.add(outer)
     stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
-    outer.pack_start(stack, True, True, 0)
+    stack.set_hhomogeneous(False)
+    stack.set_vhomogeneous(False)
+    # A tiling compositor can assign less than the pages' minimum size. Keep
+    # oversized forms scrollable while navigation stays outside the viewport.
+    scroll = Gtk.ScrolledWindow()
+    scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+    scroll.add(stack)
+    outer.pack_start(scroll, True, True, 0)
     message = Gtk.Label(xalign=0, wrap=True)
     outer.pack_start(message, False, False, 0)
     buttons = Gtk.Box(spacing=8)
@@ -288,13 +295,15 @@ def run_gui():  # pragma: no cover - needs a Wayland session
     terminal.connect('clicked', lambda *_: subprocess.Popen([TERMINAL]))
     # Sound: mute and volume, the same settings as the console's C-b m and C-b +/-.
     if sound is not None:
+        sound_controls = Gtk.Box(spacing=8)
+        outer.pack_start(sound_controls, False, False, 0)
         state = sound.State()
         mute = Gtk.ToggleButton(label='Mute', active=state.muted)
         volume = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 10)
         volume.set_value(state.volume)
         volume.set_size_request(120, -1)
         volume.set_draw_value(False)
-        sound_label = Gtk.Label(label=state.label())
+        sound_label = Gtk.Label(label=state.label(), xalign=0, wrap=True)
 
         def sound_changed(*_):
             settings = sound.read_settings(sound.runtime_dir() / 'settings')
@@ -307,8 +316,9 @@ def run_gui():  # pragma: no cover - needs a Wayland session
             cue('volume')
         mute.connect('toggled', sound_changed)
         volume.connect('value-changed', sound_changed)
-        for widget in (sound_label, volume, mute):
-            buttons.pack_start(widget, False, False, 0)
+        sound_controls.pack_start(sound_label, True, True, 0)
+        for widget in (volume, mute):
+            sound_controls.pack_start(widget, False, False, 0)
 
     def sound_choice():
         """The choice for the installed system: muted means off; otherwise a mode

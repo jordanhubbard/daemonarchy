@@ -1,0 +1,68 @@
+{
+  "schema": "daemonarchy/live-installer-layout-development@1",
+  "date": "2026-12-04",
+  "status": "host-GTK-regression-controls-pass-native-Wayland-pending",
+  "baseline_commit": "f05c3ae18d9738cb6c430c206ea50bd8c0cc33f0",
+  "scope": "Repair observed 624px tile clipping without changing backend/disk confirmation semantics",
+  "inputs": [
+    {
+      "path": "overlay/usr/local/libexec/daemonarchy-installer/live-installer",
+      "SHA256": "be14fce9083102608a6d000dbbecff064187209b9f8b2c90284912ca2515397c"
+    },
+    {
+      "path": "tests/live-installer-layout.py",
+      "SHA256": "589a47b88de3a54d22f3d55cd7b28cd4e8b2862f32ba34caf6d6760715f93e1b"
+    },
+    {
+      "path": ".github/workflows/native-graph.yml",
+      "SHA256": "f38654198fc7b4e2c0d75c8edea8eb88f83717912aa7569acaced5656ffec88f"
+    }
+  ],
+  "checks": {
+    "real_GTK_host_display": "isolated Xvfb, GDK_BACKEND=x11",
+    "navigation_sizes": [
+      [
+        624,
+        420
+      ],
+      [
+        480,
+        300
+      ],
+      [
+        900,
+        640
+      ]
+    ],
+    "pages_per_size": 8,
+    "navigation_buttons": [
+      "Open terminal",
+      "Back",
+      "Next",
+      "Install Daemonarchy"
+    ],
+    "sound_controls": [
+      "volume",
+      "Mute"
+    ],
+    "oversized_content": "both scroll directions reach the end while navigation remains outside viewport",
+    "repair_controls_pass": 2,
+    "unchanged_baseline_controls_fail": 2,
+    "original_logic_cases_pass": 21,
+    "workflow_yaml_parses": true,
+    "documentation_lifecycle_pass": true
+  },
+  "qualification": {
+    "native_Wayland": false,
+    "native_image": false,
+    "physical_Pi4": false,
+    "installation": false,
+    "release": false
+  },
+  "limitations": [
+    "Earlier harness attempts did not force X11; GTK selected Wayland despite Xvfb. They are retained privately and are not counted as qualification.",
+    "Original compositor visual clipping is recorded in verification/arm-live-virtio-boot-20261204.json.",
+    "PR450 documentation review remains pending and its authority tree is unchanged.",
+    "No release goal is closed."
+  ]
+}

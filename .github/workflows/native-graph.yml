@@ -109,6 +109,7 @@ on:
       - 'tests/live-virtio-preload.py'
       - 'tests/live-backend.sh'
       - 'tests/live-installer.py'
+      - 'tests/live-installer-layout.py'
       - 'tests/loader-live-menu.lua'
       - 'overlay/usr/local/libexec/daemonarchy-installer/secureboot-options'
       - 'tests/secureboot-options.sh'
@@ -251,6 +252,7 @@ on:
       - 'tests/live-virtio-preload.py'
       - 'tests/live-backend.sh'
       - 'tests/live-installer.py'
+      - 'tests/live-installer-layout.py'
       - 'tests/loader-live-menu.lua'
       - 'overlay/usr/local/libexec/daemonarchy-installer/secureboot-options'
       - 'tests/secureboot-options.sh'
@@ -364,7 +366,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q lua5.4
+          sudo apt-get install -y -q lua5.4 python3-gi gir1.2-gtk-3.0 xvfb xauth
           lib=overlay/usr/local/libexec/daemonarchy-installer
           bash -n "$lib/live-gpu" "$lib/live-session" "$lib/live-backend" "$lib/launch" "$lib/configurator"
           sh -n "$lib/live-service" "$lib/live-desktop" live-post.sh scripts/check-image-size.sh tests/live-image-runtime.sh
@@ -374,6 +376,7 @@ jobs:
           bash tests/live-backend.sh
           bash tests/secureboot-options.sh
           python3 tests/live-installer.py -v
+          GDK_BACKEND=x11 xvfb-run -a /usr/bin/python3 tests/live-installer-layout.py
           lua5.4 tests/loader-live-menu.lua
       - name: Hardware trace image network hand-over
         env:

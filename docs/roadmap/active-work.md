@@ -2118,6 +2118,8 @@ remains open; report files do not establish a passing gate.
 
 ### [ ] LIVE-001 — Offer a live desktop from the installer media without touching the disk
 
+- **December 4 layout repair batch (implementation complete; native qualification pending):** fix the observed 624px live-installer clipping when Foot tiles alongside it. One owner covers `live-installer` and native GTK layout regression controls. Preserve every page, disk confirmation and backend request. Exit requires reachable navigation and sound controls, scrollable oversized page content at narrow/short sizes, and unchanged logic checks. Freeze the implementation before native qualification; PR #450 documentation authority remains unchanged pending its separate review. Consolidated defect: the shared footer and stack minimum exceed the assigned tile. Host GTK controls exercise all eight pages at 624x420, 480x300 and 900x640, plus bidirectional oversized-page scrolling; both unchanged-baseline controls fail and both repaired controls pass. Original 21 logic cases pass. See [the scoped layout record](../../verification/live-installer-layout-development-20261204.json). Full installation, Pi4 and release acceptance remain open.
+
 - **GitHub issue:** [#67](https://github.com/jordanhubbard/daemonarchy/issues/67), [1.5.1 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/4) (moved from 1.4.0 on 2026-11-04).
 - **Priority:** P1
 - **Release target:** 1.5.1
