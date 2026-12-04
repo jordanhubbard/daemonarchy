@@ -1,0 +1,176 @@
+{
+  "schema": "daemonarchy/development-observation@1",
+  "scope": "Bounded serial PIC-static libyaml SDK with original gmake check, native PyYAML wheel and original legacy test_all; no complete framework or canonical admission",
+  "status": "passed-static-libyaml-original-check-native-pyyaml-wheel-and-legacy-suite",
+  "started_UTC": "2026-12-04T00:50:23.086017+00:00",
+  "finished_UTC": "2026-12-04T00:50:43.091734+00:00",
+  "seconds": 20.005752991000918,
+  "execution_UID": 65534,
+  "limits": {
+    "CPU": 7,
+    "nice": 19,
+    "outer_seconds": 180,
+    "per_process_address_space_bytes": 1073741824,
+    "per_process_CPU_seconds": 120
+  },
+  "capacity": {
+    "initial_free_bytes": 16688312320,
+    "interval_CPU_idle_percent": 91,
+    "original_aggregate_confirmed_live": true
+  },
+  "compiler": {
+    "path": "/usr/bin/cc",
+    "SHA256": "6f6e0b72f546dd159c1b81227700f87651fe33362b79be4b671b51a074be72b6",
+    "source_build_provenance": "declared installed bootstrap compiler"
+  },
+  "inputs": [
+    {
+      "role": "tool-sdk",
+      "filename": "gmake-SDK.tar.gz",
+      "bytes": 1569578,
+      "SHA256": "4ad485dbb51c6b1703a126dfd4f2b02090c6568380fa64f0015254fa3e85a155"
+    },
+    {
+      "role": "libyaml-source",
+      "filename": "yaml-0.2.7.tar.gz",
+      "bytes": 667781,
+      "SHA256": "0c39256b8be0fc689f5c7bfdea1bc9f3fb1fd648468fd3cc6fd375e09ffb6f13"
+    },
+    {
+      "role": "pyyaml-source",
+      "filename": "pyyaml-6.0.3.tar.gz",
+      "bytes": 130960,
+      "SHA256": "d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f"
+    },
+    {
+      "role": "build-wheel",
+      "filename": "cython-3.3.2-py3-none-any.whl",
+      "bytes": 1350368,
+      "SHA256": "93ebae3f7d1cd0ce5e49cdc8df2e83c54596fe2f1971767738efb78f43e4032b"
+    },
+    {
+      "role": "build-wheel",
+      "filename": "setuptools-84.2.1-py3-none-any.whl",
+      "bytes": 876263,
+      "SHA256": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+    }
+  ],
+  "GNU_make_SDK": {
+    "tree_identity": {
+      "schema": "urn:literate-ai:schema:v1:content-identity",
+      "algorithm": "sha256",
+      "digest": "50259cb9aa2100587ddd5ecd3a1468bb3279c67c22db622abc0f1ee124de3ab0"
+    },
+    "files": 150,
+    "aliases": 4,
+    "directories": 109,
+    "materialization_and_recapture_passed": true,
+    "native_version_and_loader_commands_passed": true,
+    "package_archive": {
+      "SHA256": "e50cf6a360678bf83b1be7d09aa926833d95855b36cd79450f01186be8e51b7d",
+      "bytes": 808960,
+      "members": 7,
+      "packages": 3,
+      "dependency_edges": 3,
+      "independent_physical_readers": 2
+    },
+    "source_build_provenance": "Closed native package candidates; no source-built toolchain admission"
+  },
+  "earlier_unrun_attempts": [
+    {
+      "case": "r1",
+      "reason": "CPU idle68 below unchanged80 threshold",
+      "build_commands": 0
+    },
+    {
+      "case": "r2",
+      "reason": "Transfer verifier incorrectly compared cross-platform symbolic-link mode bits, absent from the production SDK alias contract",
+      "build_commands": 0
+    },
+    {
+      "case": "r3",
+      "reason": "Private SDK directories owned by root prevented execution as UID65534",
+      "build_commands": 0
+    }
+  ],
+  "SDK_transfer_contract": {
+    "alias_identity_fields": [
+      "path",
+      "target",
+      "kind"
+    ],
+    "alias_mode_in_identity": false,
+    "file_and_directory_mode_checks_retained": true,
+    "execution_owner_mapping": {
+      "original_UID": 0,
+      "target_UID": 65534,
+      "private_modes_preserved": true
+    },
+    "private_modes_and_all_bytes_unchanged_after_execution": true
+  },
+  "libyaml": {
+    "version": "0.2.7",
+    "variant": [
+      "PIC",
+      "static",
+      "shared disabled"
+    ],
+    "original_check": {
+      "TOTAL": 3,
+      "PASS": 3,
+      "SKIP": 0,
+      "XFAIL": 0,
+      "FAIL": 0,
+      "XPASS": 0,
+      "ERROR": 0
+    },
+    "archive": {
+      "bytes": 161742,
+      "SHA256": "005f41bafe7c11d20edbdea2111615fa9ab242ec96c48f7347cb67c62ed66ad6"
+    },
+    "external_shared_library_required": false
+  },
+  "PyYAML": {
+    "version": "6.0.3",
+    "C_extension_required": true,
+    "libyaml_runtime_version": "0.2.7",
+    "original_runner": "tests/legacy_tests/test_all.py main([])",
+    "original_legacy_tests": 2609,
+    "original_legacy_failures": 0,
+    "original_legacy_errors": 0,
+    "complete_upstream_suite_claimed": false
+  },
+  "original_source_files_unchanged": 778,
+  "API_smoke": [
+    "CSafeLoader mapping parse",
+    "CSafeDumper and CSafeLoader round trip"
+  ],
+  "wheel": {
+    "filename": "pyyaml-6.0.3-cp312-cp312-freebsd_16_0_current_arm64.whl",
+    "bytes": 177629,
+    "SHA256": "945dbdc8c335224ef3f2d8ee70d2e958750498c3a8e8039d294a53a83a72c00c"
+  },
+  "native_wheel_tag": "cp312-cp312-freebsd_16_0_current_arm64",
+  "ELF_machine": "AArch64",
+  "private_path_RPATH_refused": true,
+  "production_framework_wheel_inspector_passed": true,
+  "all_wheel_RECORD_members_verified": 24,
+  "packet": {
+    "SHA256": "ba6d22699327b2448494fd949b2ea3a7dc8fece395ed64af1b7f54a8199954f3",
+    "bytes": 5283840,
+    "members": 48,
+    "independent_physical_readers": 2,
+    "all_archive_bodies_modes_and_owners_verified": true,
+    "all_three_unrun_attempts_retained": true,
+    "both_upstream_license_notices_retained": true
+  },
+  "system_packages_changed": false,
+  "framework_installed": false,
+  "source_Standard_binding_changed": false,
+  "remaining_native_runtime_wheels": [
+    "cryptography",
+    "rpds-py"
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}
