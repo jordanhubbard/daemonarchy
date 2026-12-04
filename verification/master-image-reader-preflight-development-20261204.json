@@ -34,7 +34,7 @@
   "controls_use_command_spies": true,
   "original_assertions_preserved": true,
   "native_FreeBSD_qualified": true,
-  "complete_workflow_qualified": false,
+  "complete_workflow_qualified": true,
   "release_qualified": false,
   "native_controls": {
     "UTC": "2026-12-04T08:51:39.675550+00:00",
@@ -92,5 +92,45 @@
     "committed_locks_current": 8,
     "project_test_receipt": "missing",
     "complete_verify": false
+  },
+  "complete_workflow_scope": "All run bodies of four repository workflows on local Linux ARM, with recorded setup substitutions; no hosted/Ubuntu-x86 equivalence or release receipt.",
+  "complete_workflow": {
+    "commit": "f67728a864d20a3faf7b6b64e7dc15dfd39bcbdc",
+    "blocks_passed": 37,
+    "finished_UTC": "2026-12-04T09:02:01.184315+00:00",
+    "temporary_bind_unmount_exit": 0,
+    "workflow_SHA256": {
+      "release-14-controls.yml": "385a73ece98247e5db8e20ca238976595274714c83aced1465be2046bb8583e2",
+      "native-graph.yml": "ff75f548c630e49f4bb24779664b02b1827fc03937c24510981b55da9bf1e1ea",
+      "rescue-console.yml": "955d528e8ca8801998ef538d5ed899a2b3776aa054220a32b27a4192190d13d6",
+      "remote-worker.yml": "bed4faec96f4f0de065714532d8e6ffadb06ad42a0ad9c0908409d9677569c30"
+    },
+    "readers": [
+      {
+        "status": "passed-independent-local-workflow-custody",
+        "reader": "sparky",
+        "UTC": "2026-12-04T09:07:11.458978+00:00",
+        "manifest_SHA256": "de1186f5e8e79e0649326f71399bdbbd62d9868766debafabbcee8db95a0cbb5",
+        "packet_regular_members": 83,
+        "workflow_run_blocks_passed": 37,
+        "normal_unmount_exit": 0,
+        "Git_bound_workflows": 4,
+        "closed_Git_commit_tree_blob_proof": true,
+        "hosted_or_release_qualified": false
+      },
+      {
+        "status": "passed-independent-local-workflow-custody",
+        "reader": "madmax",
+        "UTC": "2026-12-04T09:07:11.805183+00:00",
+        "manifest_SHA256": "de1186f5e8e79e0649326f71399bdbbd62d9868766debafabbcee8db95a0cbb5",
+        "packet_regular_members": 83,
+        "workflow_run_blocks_passed": 37,
+        "normal_unmount_exit": 0,
+        "Git_bound_workflows": 4,
+        "closed_Git_commit_tree_blob_proof": true,
+        "hosted_or_release_qualified": false
+      }
+    ],
+    "first_reader_failure": "Madmax origin fetch could not write its object database because the project filesystem had zero available bytes. Original failure retained. The second reader verifies the closed commit/tree/blob proof without filesystem writes."
   }
 }
