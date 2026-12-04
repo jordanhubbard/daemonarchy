@@ -16,9 +16,10 @@ explicit truncation and missing-stage limits. The separate live entry prepares
 RAM overlays but reaches the text installer. The paced diagnostic captures the
 [actual failure](../../verification/arm-live-virtio-failure-20261204.json): `virtio_gpu_drm` loads, but `vtgpu0` owns the display and no DRM
 nodes appear. A diagnostic hot detach then panics in the VT buffer spin mutex;
-the VM is terminal and its reservation released. **The next ARM action is to
-boot the verified corrected image after its own FIFO reservation is granted,
-then qualify its live desktop startup and actual installation.** The failed captures and panic remain evidence;
+the VM is terminal and its reservation released. The corrected image now passes
+[native live desktop and separate default boot checks](../testing-arm-live-virtio-20261204.md).
+**The next ARM action is graphical installation with a verified target and the
+complete authenticated feed, followed by installed-desktop and recovery checks.** The failed captures and panic remain evidence;
 they do not qualify graphics. Preserve the Pi4's existing working compositor and
 live-installer session while investigating the disposable VM.
 
@@ -40,10 +41,16 @@ the outer image contains the exact five expected module bodies and loader flag.
 The builder exits normally with buffers synced and its reservation released. Its
 work volume unmounts successfully and reports a clean superblock; an additional
 full read-only scan reached its unchanged 120-second limit and is not claimed
-passed or retried. The fresh boot case awaits its own FIFO admission. The
+passed or retried. Fresh live/default VM profiles both pass: the live desktop
+attaches DRM, renders the installer and Foot, accepts keyboard input and advances
+the form; the default keeps text mode and accepts Return into options. Rendering
+is llvmpipe software. Both VMs exit normally and release their reservations; all
+124 evidence members pass independent readback on both hosts. Installation,
+physical acceleration and full release acceptance remain open. The
 [storage observation](../../verification/arm-image-storage-review-20261204.json)
 separates a write-heavy interval from later two-worker compression. The failed
-attempt remains retained. Actual desktop boot and installation remain open.
+attempt remains retained. Actual installation and full distribution acceptance
+remain open.
 
 The native compression fix is merged into main and release/1.6 through PRs
 [#448](https://github.com/jordanhubbard/daemonarchy/pull/448) and
