@@ -1,0 +1,75 @@
+{
+  "schema": "daemonarchy/arm-workspace-recovery-observation@1",
+  "observed_UTC": "2026-12-04T13:33:04+00:00",
+  "scope": "Terminal filesystem recovery and separate normal-boot diagnostic; no native construction or release acceptance",
+  "repair": {
+    "native_fsck_submitted_UTC": "2026-12-04T11:16:45.052059+00:00",
+    "original_native_deadline_UTC": "2026-12-04T12:36:32.700861+00:00",
+    "original_VM_deadline_UTC": "2026-12-04T12:46:32.700861+00:00",
+    "latest_constructor_start_UTC": "2026-12-04T12:13:32.700861+00:00",
+    "constructor_minimum_seconds": 1200,
+    "constructor_shutdown_reserve_seconds": 180,
+    "terminal_owner_UTC": "2026-12-04T12:43:27.311245+00:00",
+    "QEMU_exit": 0,
+    "last_observed_phase": 4,
+    "native_fsck_terminal_exit_observed": false,
+    "filesystem_clean": false,
+    "source_or_image_construction_started": false,
+    "original_deadlines_extended": false,
+    "backing_image_size_mtime_unchanged": true,
+    "reservation_released_after_terminal": true
+  },
+  "separate_normal_boot": {
+    "actual_console_failure_UTC": "2026-12-04T12:47:03+00:00",
+    "failure_record_UTC": "2026-12-04T12:55:33.495560+00:00",
+    "reason": "UNALLOCATED inode13456 /lost+found; automatic filesystem check failed and entered single-user mode",
+    "filesystem_clean": false,
+    "native_construction_started": false,
+    "source_job_restarted": false,
+    "reservation_released_after_terminal": true
+  },
+  "container_checks": {
+    "retained_JSON_reports": 4,
+    "all_check_errors_zero": true,
+    "proves_UFS_health": false
+  },
+  "custody": {
+    "shared_storage_relative_path": "daemonarchy/hosts/sparky/ARM-workspace-recovery-terminal-evidence-20261204-r1",
+    "members": 13,
+    "bytes": 17620759,
+    "manifest_SHA256": "6cda003a611d297cebbe353c5a112bdb2c7344846216768b67abdb4631b4e5b7",
+    "independent_readers": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "UTC": "2026-12-04T13:33:03.868176+00:00",
+        "members": 13,
+        "bytes_reread": 17620759,
+        "manifest_SHA256": "6cda003a611d297cebbe353c5a112bdb2c7344846216768b67abdb4631b4e5b7",
+        "container_integrity_distinguished_from_filesystem_health": true,
+        "native_jobs_repeated": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "UTC": "2026-12-04T13:33:04.318583+00:00",
+        "members": 13,
+        "bytes_reread": 17620759,
+        "manifest_SHA256": "6cda003a611d297cebbe353c5a112bdb2c7344846216768b67abdb4631b4e5b7",
+        "container_integrity_distinguished_from_filesystem_health": true,
+        "native_jobs_repeated": false,
+        "release_qualified": false
+      }
+    ],
+    "native_jobs_repeated": false,
+    "reader_correction": "The first reader expected human-readable qemu-img output; retained outputs are JSON. Corrected reader verifies the actual check-errors field; original failed reader source retained."
+  },
+  "remaining": [
+    "Restore complete selected inputs to a fresh filesystem while retaining the old image read-only",
+    "Require actual clean-unmount/read-only-check admission before native construction",
+    "Complete native image verification, both architecture deliveries, physical acceptance, signing and publication",
+    "PERF-001/PERF-002 remain open; no end-to-end speedup measured"
+  ],
+  "release_qualified": false
+}

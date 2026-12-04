@@ -3053,6 +3053,8 @@ acceptance remain pending.
 - **Evidence:**
   - [x] Reproducible source inventory and analysis; historical/current comparisons with scope and host normalization limits; measured loss and latency attribution; ranked corrective actions and verification criteria; no unsupported speedup or release-completion claim.
 
+- **December 4 recovery follow-up:** [Terminal filesystem recovery and normal-boot evidence](../../verification/arm-workspace-recovery-terminal-20261204.json) separates recovery/startup delay from compilation. Both retained workers are terminal and their reservations released; a corrected image has not started. Both physical readers verify all thirteen evidence members. Fresh-workspace preparation does not close PERF-001/PERF-002 or a release goal.
+
 ### [x] RELEASE-FLOW-002 — Repair mastering input selection and resumable construction state
 
 - **Product-cache follow-up:** Refuse unfinished/foreign/symlinked exports and publish a new export only after the selected Git archive and completion marker succeed. Retain failed staging data and reusable clones; qualification remains separate from cache completion.

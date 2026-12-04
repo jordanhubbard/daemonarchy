@@ -1025,3 +1025,33 @@ Unmapped state namespaces remain unattributed. No profile log was discovered
 by the collector's standard path checks; alternate paths and removed custom
 build roots are not inferred. This update does not establish an end-to-end
 speedup, alter any release goal, renew human authority review or qualify an image.
+
+
+## Recovery consumed the corrected-image construction window
+
+[The terminal recovery record](../../verification/arm-workspace-recovery-terminal-20261204.json)
+retains the next two worker outcomes. The first submits filesystem repair at
+11:16:45 UTC. Its existing constructor guard requires 1,200 seconds plus a
+180-second reserve, so the latest admissible constructor start is 12:13:32 UTC.
+Repair has not yielded a successful terminal result by then. The original VM
+shutdown guard closes the worker at 12:43:27 UTC; QEMU exits zero. Phase four is
+observed, but no actual filesystem-check exit marker or clean admission is
+observed. No image or source construction starts. The original deadlines and
+constructor minimum remain unchanged.
+
+A separate child attempts normal boot. At 12:47:03 UTC its automatic filesystem
+check reports an unallocated `/lost+found` inode and enters single-user mode.
+Both workers' retained container checks report zero errors: QCOW2 container
+integrity and an orderly VM exit do not establish UFS filesystem health. Both
+workers are terminal before their exclusive reservations are released. Sparky
+and Madmax independently reopen all thirteen retained evidence members, totaling
+17,620,759 bytes, and reproduce these outcomes without repeating native jobs.
+The first readback expected textual container-check output; the corrected reader
+checks the actual JSON field. Its original failed source remains retained.
+
+This is measured recovery and startup work, separate from compiler execution.
+The next approach preserves the damaged disk read-only and restores selected
+build inputs onto a fresh filesystem. That workspace must pass complete input
+verification and a clean-unmount/read-only check before construction. Preparation
+alone proves no speedup or release acceptance. PERF-001/PERF-002 and every current
+release goal retain their existing acceptance requirements.
