@@ -1,0 +1,148 @@
+{
+  "schema": "daemonarchy/foot-procfs-development-control@1",
+  "UTC": "2026-12-04T10:51:37.881737+00:00",
+  "scope": "Linux regression file plus paired UID65534 native FreeBSD16 pseudo-terminal control; rendered desktop, integrated port/package/image and release acceptance remain open.",
+  "base_commit": "19abafa0b12560a7946b1e37444d3e6b2fc9f755",
+  "candidate_commit": "dbe8e333e47d968d2d234069a223ad70035e17fd",
+  "review": "https://github.com/jordanhubbard/omarchy/pull/8",
+  "review_state": "draft",
+  "execution_host_OS": "Linux",
+  "execution_host_architecture": "aarch64",
+  "regression": "Unchanged updater exits successfully but emits no new background OSC when readlink cannot access procfs fd links.",
+  "before_exit": 1,
+  "after_exit": 0,
+  "records": [
+    {
+      "name": "foot-procfs-regression-before-20261204.log",
+      "bytes": 769,
+      "SHA256": "ea2912e9308c00a0814a1a98896a21e426defa70987ae57eca2a95fdd35b5c5f",
+      "passes": 13,
+      "failures": 1
+    },
+    {
+      "name": "foot-procfs-regression-after-20261204.log",
+      "bytes": 844,
+      "SHA256": "a13894609ba03b9e2d7d399d5cd20c162b99db6125090ed2b435f5a61e43ddbb",
+      "passes": 15,
+      "failures": 0
+    }
+  ],
+  "original_assertions_preserved": true,
+  "real_ps_and_pseudo_terminal": true,
+  "fixture_boundaries": [
+    "Foot process discovery is represented by pgrep mapping to the private test pseudo-terminal child.",
+    "Only the missing procfs fd lookup is forced by readlink returning failure.",
+    "Compositor, app restart and notification calls in the pre-existing test remain fixtures."
+  ],
+  "syntax_check_exit": 0,
+  "diff_check_exit": 0,
+  "patch_SHA256": "66a0b59d393de4b5625656fb9370feba19586f1ddff85c95dddd18245aab8ab6",
+  "remaining": [
+    "Complete the existing transparency test file on a native worker with GNU sed and flock available",
+    "Rendered Foot theme/alpha evidence in a disposable native desktop",
+    "Review and land source fix, update and qualify exact FreeBSD port/package selection, then final image regression"
+  ],
+  "image_inputs_changed": false,
+  "physical_desktop_modified": false,
+  "canonical_receipt_admitted": false,
+  "release_qualified": false,
+  "before_test_commit": "dbe8e333e47d968d2d234069a223ad70035e17fd",
+  "before_implementation_commit": "19abafa0b12560a7946b1e37444d3e6b2fc9f755",
+  "after_test_commit": "dbe8e333e47d968d2d234069a223ad70035e17fd",
+  "after_implementation_commit": "dbe8e333e47d968d2d234069a223ad70035e17fd",
+  "before_remaining_original_signal_check": "Not reached because the new regression fails fast; it passes in the corrected full file.",
+  "native_FreeBSD_control": {
+    "status": "paired-private-PTY-control-passed",
+    "UTC": "2026-12-04T10:50:43.342900+00:00",
+    "OS": "FreeBSD 16.0-CURRENT arm64",
+    "UID": 65534,
+    "procfs_mounted": false,
+    "baseline": {
+      "case": "base",
+      "exit": 0,
+      "elapsed_seconds": 0.387400779989548,
+      "pty_bytes": 0,
+      "pty_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "contains_expected_background": false,
+      "stdout": "",
+      "stderr": ""
+    },
+    "candidate": {
+      "case": "candidate",
+      "exit": 0,
+      "elapsed_seconds": 0.3882015999988653,
+      "pty_bytes": 228,
+      "pty_SHA256": "6559e7dcc3bdf96a8b41b3737671773edf6685e5add8df9d93c1b15a884e2e7e",
+      "contains_expected_background": true,
+      "stdout": "",
+      "stderr": ""
+    },
+    "source_inputs": [
+      {
+        "path": "base/bin/omarchy-theme-set-foot",
+        "original_SHA256": "16fbc64ee92fddd0378d6f878d80f65756b13abfa96ff13a20ded3483806b735",
+        "native_shebang_SHA256": "13e0a50c986fec2b6b9ba898d0383e566e72b88d81203b6c341140450ba68b01"
+      },
+      {
+        "path": "base/bin/omarchy-theme-osc",
+        "original_SHA256": "38be968fef972a63e594b1f9322b604a02a711b03020d00048a05da0ae5c8a34",
+        "native_shebang_SHA256": "b86af0cb457c0f297e3c06428b31da0bada4529fb57fa01f5550b07768730ab7"
+      },
+      {
+        "path": "base/bin/omarchy-theme-color",
+        "original_SHA256": "57a10ef0868aa02ab0055381ddfbd5a09a49c4ad8ac176dcf5710fc7ec852c53",
+        "native_shebang_SHA256": "68573d51cd3887e8383641dc1b238723ba8e046eb880ecc2a0cec10a97682293"
+      },
+      {
+        "path": "candidate/bin/omarchy-theme-set-foot",
+        "original_SHA256": "6e05f80e91e075f24701e0b3f2e8d1658c14c595c0cfd5ebc60f01a6e9b7fd18",
+        "native_shebang_SHA256": "7dbd2e9d71881f5e5f00f1354762c434847678cc21376f3a2efab9a4647def0e"
+      },
+      {
+        "path": "candidate/bin/omarchy-theme-osc",
+        "original_SHA256": "38be968fef972a63e594b1f9322b604a02a711b03020d00048a05da0ae5c8a34",
+        "native_shebang_SHA256": "b86af0cb457c0f297e3c06428b31da0bada4529fb57fa01f5550b07768730ab7"
+      },
+      {
+        "path": "candidate/bin/omarchy-theme-color",
+        "original_SHA256": "57a10ef0868aa02ab0055381ddfbd5a09a49c4ad8ac176dcf5710fc7ec852c53",
+        "native_shebang_SHA256": "68573d51cd3887e8383641dc1b238723ba8e046eb880ecc2a0cec10a97682293"
+      }
+    ],
+    "fixture_SHA256": "7a16b91c48fcf46ee95b774acdf6e12589851edd591c3b05fd9f513d5e913ba5",
+    "staged_program_SHA256": "dc375e12ca5b186e47cbd01a7a4f948661650880fb5290f53e13b72516b0aa59",
+    "desktop_processes_unchanged": true,
+    "temperature_before": "46.7C",
+    "temperature_after": "46.7C",
+    "bootstrap_tools": {
+      "/bin/ps": "5d3edafba23a5825f9cde0fb999744f09032810d0609a995a45aa79c3ae38113",
+      "/usr/local/bin/bash": "aedd0a04d6a6f8868ac4252b19b65b8bdb3770256faa03b49ad8437593dab272",
+      "/usr/local/bin/python3.12": "5ff6e5ee2ccb063a98ddc49e32a1acc3c8dc36d2dbe1016e0dd7115653e38327"
+    },
+    "input_adaptation": "Only the shebang is changed to the installed native /usr/local/bin/bash interpreter, matching native ports staging.",
+    "fixture_boundary": "Only Foot discovery and its immediate-child mapping are represented by a private pgrep wrapper; ps, procfs absence, pseudo-terminal, helpers and OSC delivery are real.",
+    "rendered_desktop_qualified": false,
+    "canonical_SDK_or_TCB_admitted": false,
+    "release_qualified": false,
+    "independent_packet_verification": {
+      "status": "independent-native-packet-Git-and-terminal-byte-verification-passed",
+      "host_label": "madmax",
+      "UTC": "2026-12-04T10:52:22.975585+00:00",
+      "Git_objects": 10,
+      "original_source_bodies": 6,
+      "candidate_terminal_bytes": 228,
+      "expected_background_sequence_verified": true,
+      "native_execution_repeated": false,
+      "rendered_desktop_qualified": false
+    }
+  },
+  "native_existing_test_file": {
+    "state": "prerequisites-unavailable-not-launched",
+    "missing_required_tools": [
+      "GNU sed",
+      "flock"
+    ],
+    "global_or_desktop_packages_installed": false,
+    "existing_native_pair_result_unchanged": true
+  }
+}
