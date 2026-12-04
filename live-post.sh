@@ -72,6 +72,87 @@ live_ntp_tolerate_jumps() {
 		>"$live_conf.new" && mv "$live_conf.new" "$live_conf"
 }
 
+# vtgpu is built into GENERIC and otherwise takes the VirtIO display before
+# live-gpu loads DRM. Stage VirtIO's package modules and validate dependencies
+# in this image's selected kernel for loader preloading. Other GPUs remain selected
+# at live-session startup. This hook is sourced, so it cannot locate helpers
+# relative to $0.
+live_preload_virtio() {
+	"${LIVE_PRELOAD_PYTHON:-/usr/local/bin/python3.12}" - "$1" <<'PY'
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+root = Path(sys.argv[1])
+if not root.is_absolute() or root.resolve() == Path('/'):
+    sys.exit('VirtIO preload requires a disposable absolute live root')
+share = root / 'usr/local/share/daemonarchy-installer'
+modules = root / 'boot/modules'
+kernel = root / 'boot/kernel'
+loader = root / 'boot/loader.conf'
+for path in (share, modules, kernel, loader):
+    if path.resolve() != path.absolute():
+        sys.exit('Refusing symlinked VirtIO preload input or destination: ' + str(path))
+abi = (share / 'ABI').read_text().strip()
+machine = {'FreeBSD:16:amd64': 62, 'FreeBSD:16:aarch64': 183}.get(abi)
+if machine is None:
+    sys.exit('Unsupported live VirtIO ABI: ' + abi)
+versions = [line.split()[1:] for line in (share / 'gpu-packages').read_text().splitlines()
+            if line.split()[:1] == ['drm-612-kmod']]
+if len(versions) != 1 or len(versions[0]) != 1 or not re.fullmatch(r'[A-Za-z0-9_.,+~-]+', versions[0][0]):
+    sys.exit('Expected one exact drm-612-kmod package selection')
+archive = share / ('repo/All/drm-612-kmod-' + versions[0][0] + '.pkg')
+if not archive.is_file() or archive.is_symlink():
+    sys.exit('Missing regular selected DRM package: ' + str(archive))
+names = subprocess.check_output(['tar', '-tf', str(archive)], text=True).splitlines()
+required = ('dmabuf', 'linuxkpi_video', 'lindebugfs', 'drm', 'virtio_gpu_drm')
+payloads = {}
+for module in required:
+    member = 'boot/modules/' + module + '.ko'
+    matches = [name for name in names if name in (member, '/' + member)]
+    if len(matches) > 1:
+        sys.exit('Duplicate selected package member: ' + member)
+    base = kernel / (module + '.ko')
+    if matches:
+        if base.exists() or base.is_symlink():
+            sys.exit('Ambiguous kernel/package module provider: ' + module)
+        # Read exactly one named member to stdout, never extract archive paths.
+        data = subprocess.check_output(['tar', '-xOf', str(archive), matches[0]])
+    else:
+        # FreeBSD 16 supplies linuxkpi_video and lindebugfs with the kernel.
+        # Keep those selected base modules in place; the loader searches both
+        # /boot/kernel and /boot/modules, and the outer image copies both.
+        if not base.is_file() or base.is_symlink() or base.resolve() != base.absolute():
+            sys.exit('Missing regular kernel or package module: ' + module)
+        data = base.read_bytes()
+    if len(data) < 64 or data[:7] != b'\x7fELF\x02\x01\x01' or int.from_bytes(data[18:20], 'little') != machine:
+        sys.exit('Wrong ELF architecture in ' + member)
+    if not matches:
+        continue
+    target = modules / (module + '.ko')
+    if target.exists() or target.is_symlink():
+        sys.exit('Refusing existing live module: ' + str(target))
+    payloads[target.name] = data
+if not loader.is_file():
+    sys.exit('Missing regular live loader configuration')
+modules.mkdir(parents=True, exist_ok=True)
+with tempfile.TemporaryDirectory(prefix='.virtio-preload-', dir=root / 'boot') as staging:
+    for name, data in payloads.items():
+        staged = Path(staging) / name
+        staged.write_bytes(data)
+        staged.chmod(0o555)
+    for name in payloads:
+        # Link without overwriting any module added since preflight.
+        os.link(Path(staging) / name, modules / name)
+subprocess.run(['kldxref', str(modules)], check=True)
+with loader.open('a') as stream:
+    stream.write('\n# Let VirtIO DRM probe before the built-in vtgpu console.\nvirtio_gpu_drm_load="YES"\n')
+PY
+}
+
 # The root filesystem is the read-only ISO: keep /var in memory and point the
 # files DHCP rewrites at /tmp.
 cat >"$world/etc/rc.conf" <<'EOF'
@@ -146,6 +227,7 @@ fi
 install -m 0555 "$world/usr/local/libexec/daemonarchy-installer/live-service" "$world/etc/rc.d/daemonarchy_live"
 mkdir -p "$world/live" "$world/home"
 if [ -x "$world/usr/local/bin/Hyprland" ]; then
+	live_preload_virtio "$world" || exit 1
 	live_uid=1000
 	pw -R "$world" groupshow video >/dev/null || { echo 'The live root lacks the video group' >&2; exit 1; }
 	if ! pw -R "$world" usershow live >/dev/null 2>&1; then

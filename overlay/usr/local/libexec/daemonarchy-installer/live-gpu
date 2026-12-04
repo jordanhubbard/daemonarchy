@@ -83,6 +83,33 @@ live_gpu_attached() {
   [[ $card == YES && ( $render == YES || ${gpu_modules[*]} == efifb_drm ) ]] || { echo 'Missing DRM card/render devices.' >&2; return 1; }
 }
 
+# VirtIO DRM is preloaded from the live medium so vtgpu cannot claim the
+# console. Its first probe can precede DRM core initialization; reattach only
+# that PCI transport once the core is ready, as on the installed system.
+# Detaching an active vtgpu console can panic in vtbuf: require new media.
+live_gpu_attach_virtio() {
+  $gpu_virtio || return 0
+  local devices transport pci_address extra
+  devices=$(devinfo) || return 1
+  if awk '$1 ~ /^vtgpu[0-9]+$/ && NF == 1 { found = 1 } END { exit !found }' <<<"$devices"; then
+    echo 'VirtIO console is owned by vtgpu; use an image with early VirtIO DRM preloading. Refusing console detach.' >&2
+    return 1
+  fi
+  if awk '$1 ~ /^virtio_gpu_drm[0-9]+$/ && NF == 1 { found = 1 } END { exit !found }' <<<"$devices"; then
+    return 0
+  fi
+  read -r transport pci_address extra < <(pciconf -l | awk '
+    /vendor=0x1af4 device=0x1050/ {
+      split($1, a, "@"); sub(/:$/, "", a[2]); print a[1], a[2]; exit
+    }') || return 1
+  [[ $transport =~ ^virtio_pci[0-9]+$ && $pci_address =~ ^pci[0-9]+:[0-9]+:[0-9]+:[0-9]+$ && -z $extra ]] || {
+    echo 'Cannot identify the unattached VirtIO graphics PCI transport.' >&2
+    return 1
+  }
+  devctl detach "$transport" || true
+  devctl attach "$pci_address"
+}
+
 # Mount additive tmpfs layers for a userspace package's new files, then add it
 # without running its scripts. Any existing lower file stops the install with
 # its path, since -o union can add names but cannot replace ISO contents.
@@ -169,6 +196,7 @@ main() {
   for module in "${gpu_modules[@]}"; do
     kldstat -q -n "$module.ko" || kldload "$module" || fail "cannot load $module"
   done
+  live_gpu_attach_virtio || fail 'cannot attach the preloaded VirtIO graphics device'
   live_gpu_attached || fail 'the graphics device did not become ready'
   printf '%s\n' "${gpu_modules[@]}" >"$LIVE_STATE/gpu-modules"
 }

@@ -1154,3 +1154,115 @@ content-preserving compression improvement. New helper integration does not
 retroactively qualify a new full ISO; final assembly and both architectures
 retain their own checks. PERF-001/PERF-002 and all current release goals remain
 open.
+
+
+## December 4 follow-up: independent source acceptance and repeated custody
+
+The [retained native failure and source review](../../verification/retained-acceptance-cost-review-20261204.json)
+separates the source-unit timeout from the completed ARM image build. The unit
+lifecycle was stopped at 1,501.049 seconds under its original 1,500-second outer
+bound. Its minimum observed available memory was 28,853,792,768 bytes, above the
+four-GiB abort threshold; this stop was not the memory guard. All 24 original
+tests report passes, but the 171 independent cases and per-unit packaging remain
+unqualified. No failed native action was retried for this review.
+
+The exported tree has 5,064 members and 297,402,876 bytes in unique ordinary
+files. Of the 5,051 captured input members copied into the per-unit source
+exports, 4,880 belong to the bootstrap unit. The isolated native profile records
+16.308 instrumented seconds and 42,542,518 calls to discover the complete output
+manifest, and 8.306 seconds and 21,713,280 calls for one complete verification.
+These are profiled operations, not uninstrumented lifecycle or release timings.
+
+Source inspection finds two mandatory exported-dependency observations around
+each independent case, plus two more for each of the eleven filesystem cases.
+Each observation verifies the complete exported tree before and after native
+dependency discovery. Completing all 171 cases therefore implies at least
+728 complete export verifications and 216,509,293,728 bytes of ordinary payload
+checks, excluding duplicate hardlink bodies, symlink text and the separate
+source/input/currentness checks. This is a structural lower bound for a completed
+run, not a measured I/O total or an explanation of the exact phase at timeout.
+The retained run has no completed per-action report establishing that phase.
+
+The installed release runtime and current parent are distinct revisions. The
+current parent has later lexical-cache optimizations; the installed CLI refuses
+to parse that parent's current manifest, while its current source CLI completes
+read-only tracker inspection. Neither an unreviewed runtime replacement nor a
+claim that current upstream reproduces the same native timing follows. Existing
+upstream [#117](https://github.com/jordanhubbard/literate-ai/issues/117) and
+[#432](https://github.com/jordanhubbard/literate-ai/issues/432) own repeated
+observation cost; [#86](https://github.com/jordanhubbard/literate-ai/issues/86) is
+a completed earlier ancestor-traversal fix and is not reopened.
+
+The next corrective step is operation-level instrumentation bound to the exact
+framework candidate, followed by a measured implementation in that existing
+upstream program and unchanged native acceptance. Preserve fresh content and
+namespace checks around every subprocess, all original cases and timeouts,
+source/package provenance, and the reviewed Standard binding. Do not turn this
+finding into successful receipt caching, fewer cases or a larger timeout. No
+end-to-end speedup or release-goal completion is claimed.
+
+
+## December 4 follow-up: shared worker admission
+
+The [admission snapshot](../../verification/shared-worker-admission-review-20261204.json)
+records a second, distinct delay after the ARM image had already been built.
+The paced graphical diagnostic used its entire 900-second admission window
+without receiving a grant. No VM or native test started. Its owner terminated
+and retained the explicit expired receipt; the subsequent request has its own
+FIFO position and six-hour waiting limit. The VM's original 1,800-second limit
+and diagnostic's 180-second limit remain unchanged.
+
+A separate framework qualification plan started at 16:01 UTC and holds the
+shared heavy-worker reservation with a current renewal receipt and live
+supervisor/child. Its child has a configured four-hour timeout. At the 16:34
+observation it averaged approximately one logical CPU and used 164 MB resident
+memory; the host exposed 20 logical CPUs and about 80 GB available memory.
+The separate training job remains untouched. These facts establish neither a
+completion forecast nor permission to interrupt the holder.
+
+The queue's documented capacity is one across projects and CPU/GPU work, so
+spare host resources do not admit a second job. This is measured admission wait,
+not compilation time, an image failure or a claim about the entire month-long
+delay. Immediate remedies are owner-coordinated sequencing or another
+legitimately provisioned executor. Any change to resource capacity or CPU/GPU
+admission needs its own reviewed policy and implementation; this release does
+not bypass the current reservation. Interruption of the active holder requires
+separate operator direction.
+
+
+The holder subsequently completed normally at 16:39:56 UTC: exit zero after
+2,314.339 seconds. No pause or interruption was made. The preceding snapshot
+retains the earlier admission delay; it does not describe a current blocker.
+
+## December 4 follow-up: native image storage and packing
+
+The [read-only image observation](../../verification/arm-image-storage-review-20261204.json)
+separates two current construction phases. In a 7.317-second interval, QEMU
+consumed about 0.36 CPU cores while the work disk accepted 171 MiB of logical
+writes in 8,771 operations. Two one-second native iostat rows report 13 and
+21 ms per write, with 86% and 97% device busy time. The QEMU request counter
+independently averages 7.274 ms completion time; these are timings at different
+layers. The preceding package log showed LLVM extraction. The sample does not
+timestamp each package boundary or measure the entire constructor.
+
+The active work disk and its read-only parent are on shared NFS, with direct I/O
+and flushes enabled. Its backing depth is one. The root disk has six backing
+layers and issued no writes in this interval; that topology is separate from the
+measured work-disk writes. These observations support a storage-latency
+contribution during this interval, without assigning it a percentage of the
+multi-week release delay. No live storage or cache setting changed.
+
+A later RAM-root packing snapshot shows the existing `mkuzip -j 2` consuming
+234.56 CPU seconds over 118 elapsed seconds. That phase is using its two
+configured workers. Do not generalize the earlier low-CPU sample to the whole
+image pipeline. A controlled comparison of equivalent unchanged work with a
+fresh writable COW on local scratch is the next storage experiment, after clean
+shutdown and preservation of the shared parents. It has not run and implies no
+speedup or acceptance waiver.
+
+Both physical readers verify the three-member raw observation packet. They also
+verify all 89 members of the corrected candidate's passing 37-block workflow
+packet and its complete 1,211-file Git tree. The original wrong-provider image
+failure remains retained; real selected-package/kernel staging passes after its
+correction. Actual image boot, desktop, installation, canonical receipts and the
+full release goals remain separate gates.

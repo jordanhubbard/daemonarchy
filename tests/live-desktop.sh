@@ -163,6 +163,17 @@ PY
   kldload() { echo "kldload $1" >>"$work/gcalls"; }
   kenv() { echo "kenv $*" >>"$work/gcalls"; }
   devinfo() { printf '%s\n' "$attached"; }
+  devctl() {
+    echo "devctl $*" >>"$work/gcalls"
+    case $1 in
+      detach) return 0 ;;
+      attach)
+        [[ ${virtio_attach_result:-fail} == ok ]] || return 1
+        attached='    virtio_gpu_drm0'
+        ;;
+      *) return 1 ;;
+    esac
+  }
   mount() { echo "mount $*" >>"$work/gcalls"; [[ $* != *unionfs* ]]; }
   stat() { case $2 in %Lp) echo 755 ;; *) echo 0 ;; esac; }
   pkg() {
@@ -206,6 +217,46 @@ echo FreeBSD:16:aarch64 >"$work/share/ABI"
 pci='vgapci0@pci0:3:0:0: class=0x030000 vendor=0x1002 device=0x7340 subvendor=0x1002 subdevice=0x0b0c'
 if run_gpu 2>"$work/err"; then echo 'aarch64 KMS selection accepted' >&2; exit 1; fi
 grep -q 'no supported desktop GPU' "$work/err"
+echo FreeBSD:16:amd64 >"$work/share/ABI"
+
+# VirtIO on either architecture: preloaded DRM's early failed probe can be
+# attached after DRM initialization. A loaded module alone still cannot pass.
+for arch in amd64 aarch64; do
+  echo "FreeBSD:16:$arch" >"$work/share/ABI"
+  reset_gpu
+  pci='virtio_pci1@pci0:0:2:0: class=0x038000 vendor=0x1af4 device=0x1050 subvendor=0x1af4 subdevice=0x1100'
+  attached='    virtio_pci1'
+  virtio_attach_result=ok
+  run_gpu 2>"$work/err" || { cat "$work/err" >&2; exit 1; }
+  grep -qx 'devctl detach virtio_pci1' "$work/gcalls"
+  grep -qx 'devctl attach pci0:0:2:0' "$work/gcalls"
+  grep -qx virtio_gpu_drm "$work/gstate/gpu-modules"
+
+  reset_gpu
+  attached='    virtio_gpu_drm0'
+  run_gpu 2>"$work/err" || { cat "$work/err" >&2; exit 1; }
+  ! grep -q '^devctl' "$work/gcalls"
+
+  reset_gpu
+  attached='    vtgpu0'
+  if run_gpu 2>"$work/err"; then echo 'Active vtgpu console detached' >&2; exit 1; fi
+  grep -q 'Refusing console detach' "$work/err"
+  ! grep -q '^devctl' "$work/gcalls"
+
+  reset_gpu
+  attached='    virtio_gpu_drm0 (not attached)'
+  virtio_attach_result=fail
+  if run_gpu 2>"$work/err"; then echo 'Failed VirtIO attach accepted' >&2; exit 1; fi
+  grep -qx 'devctl attach pci0:0:2:0' "$work/gcalls"
+
+  reset_gpu
+  attached=''
+  pci='unrelated0@pci0:0:2:0: class=0x038000 vendor=0x1af4 device=0x1050'
+  virtio_attach_result=ok
+  if run_gpu 2>"$work/err"; then echo 'Wrong VirtIO transport accepted' >&2; exit 1; fi
+  ! grep -q '^devctl' "$work/gcalls"
+done
+unset virtio_attach_result
 echo FreeBSD:16:amd64 >"$work/share/ABI"
 
 # NVIDIA: kernel payload in RAM; userspace only adds files, on -o union tmpfs.
