@@ -1,7 +1,7 @@
 {
   "schema": "daemonarchy/live-installer-layout-development@1",
   "date": "2026-12-04",
-  "status": "host-GTK-regression-controls-pass-native-Wayland-pending",
+  "status": "host-and-native-Wayland-process-controls-pass-new-media-pending",
   "baseline_commit": "f05c3ae18d9738cb6c430c206ea50bd8c0cc33f0",
   "scope": "Repair observed 624px tile clipping without changing backend/disk confirmation semantics",
   "inputs": [
@@ -50,10 +50,11 @@
     "unchanged_baseline_controls_fail": 2,
     "original_logic_cases_pass": 21,
     "workflow_yaml_parses": true,
-    "documentation_lifecycle_pass": true
+    "documentation_lifecycle_pass": true,
+    "local_workflow_blocks_pass": 37
   },
   "qualification": {
-    "native_Wayland": false,
+    "native_Wayland": true,
     "native_image": false,
     "physical_Pi4": false,
     "installation": false,
@@ -63,6 +64,362 @@
     "Earlier harness attempts did not force X11; GTK selected Wayland despite Xvfb. They are retained privately and are not counted as qualification.",
     "Original compositor visual clipping is recorded in verification/arm-live-virtio-boot-20261204.json.",
     "PR450 documentation review remains pending and its authority tree is unchanged.",
-    "No release goal is closed."
+    "No release goal is closed.",
+    "Native qualification runs the exact repaired installer file in a new process on the earlier image; a newly constructed release image and full installation remain unqualified.",
+    "Independent readers verify bytes and structured records; the root agent inspected the original PNG pixels."
+  ],
+  "implementation_commit": "9a5fcdccc3f70ae62d852ffdda6c3f20c6707625",
+  "local_workflow_commit": "b59654d19f78875f945a50c57ba68abccce6b661",
+  "native": {
+    "status": "native-Wayland-layout-checks-pass",
+    "source_commit": "9a5fcdccc3f70ae62d852ffdda6c3f20c6707625",
+    "input_image_commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+    "observations": {
+      "read-live-candidate": {
+        "PID": 3541,
+        "UID": 1000,
+        "platform": "FreeBSD-16.0-CURRENT-arm64-aarch64-64bit-ELF",
+        "GTK": [
+          3,
+          24,
+          52
+        ],
+        "display_type": "GdkWaylandDisplay",
+        "source_SHA256": "be14fce9083102608a6d000dbbecff064187209b9f8b2c90284912ca2515397c",
+        "page": "welcome",
+        "window_size": [
+          1260,
+          780
+        ],
+        "window_allocation": [
+          1260,
+          780
+        ],
+        "minimum_width": 329,
+        "controls": [
+          {
+            "type": "GtkButton",
+            "label": "Open terminal",
+            "rect": [
+              18,
+              682,
+              139,
+              34
+            ]
+          },
+          {
+            "type": "GtkButton",
+            "label": "Back",
+            "rect": [
+              1096,
+              682,
+              69,
+              34
+            ]
+          },
+          {
+            "type": "GtkButton",
+            "label": "Next",
+            "rect": [
+              1173,
+              682,
+              69,
+              34
+            ]
+          },
+          {
+            "type": "GtkScale",
+            "label": "volume",
+            "rect": [
+              1043,
+              728,
+              120,
+              34
+            ]
+          },
+          {
+            "type": "GtkToggleButton",
+            "label": "Mute",
+            "rect": [
+              1171,
+              728,
+              71,
+              34
+            ]
+          }
+        ],
+        "scroll": [
+          {
+            "horizontal": [
+              0.0,
+              1224.0,
+              1224.0
+            ],
+            "vertical": [
+              0.0,
+              622.0,
+              622.0
+            ]
+          }
+        ],
+        "observed_monotonic": 303.008825988
+      },
+      "read-short-layout": {
+        "PID": 3541,
+        "UID": 1000,
+        "platform": "FreeBSD-16.0-CURRENT-arm64-aarch64-64bit-ELF",
+        "GTK": [
+          3,
+          24,
+          52
+        ],
+        "display_type": "GdkWaylandDisplay",
+        "source_SHA256": "be14fce9083102608a6d000dbbecff064187209b9f8b2c90284912ca2515397c",
+        "page": "account",
+        "window_size": [
+          624,
+          384
+        ],
+        "window_allocation": [
+          624,
+          384
+        ],
+        "minimum_width": 329,
+        "controls": [
+          {
+            "type": "GtkButton",
+            "label": "Open terminal",
+            "rect": [
+              18,
+              286,
+              139,
+              34
+            ]
+          },
+          {
+            "type": "GtkButton",
+            "label": "Back",
+            "rect": [
+              460,
+              286,
+              69,
+              34
+            ]
+          },
+          {
+            "type": "GtkButton",
+            "label": "Next",
+            "rect": [
+              537,
+              286,
+              69,
+              34
+            ]
+          },
+          {
+            "type": "GtkScale",
+            "label": "volume",
+            "rect": [
+              407,
+              332,
+              120,
+              34
+            ]
+          },
+          {
+            "type": "GtkToggleButton",
+            "label": "Mute",
+            "rect": [
+              535,
+              332,
+              71,
+              34
+            ]
+          }
+        ],
+        "scroll": [
+          {
+            "horizontal": [
+              0.0,
+              588.0,
+              588.0
+            ],
+            "vertical": [
+              0.0,
+              333.0,
+              226.0
+            ]
+          }
+        ],
+        "observed_monotonic": 371.060883533
+      },
+      "read-scrolled-layout": {
+        "PID": 3541,
+        "UID": 1000,
+        "platform": "FreeBSD-16.0-CURRENT-arm64-aarch64-64bit-ELF",
+        "GTK": [
+          3,
+          24,
+          52
+        ],
+        "display_type": "GdkWaylandDisplay",
+        "source_SHA256": "be14fce9083102608a6d000dbbecff064187209b9f8b2c90284912ca2515397c",
+        "page": "account",
+        "window_size": [
+          624,
+          384
+        ],
+        "window_allocation": [
+          624,
+          384
+        ],
+        "minimum_width": 329,
+        "controls": [
+          {
+            "type": "GtkButton",
+            "label": "Open terminal",
+            "rect": [
+              18,
+              286,
+              139,
+              34
+            ]
+          },
+          {
+            "type": "GtkButton",
+            "label": "Back",
+            "rect": [
+              460,
+              286,
+              69,
+              34
+            ]
+          },
+          {
+            "type": "GtkButton",
+            "label": "Next",
+            "rect": [
+              537,
+              286,
+              69,
+              34
+            ]
+          },
+          {
+            "type": "GtkScale",
+            "label": "volume",
+            "rect": [
+              407,
+              332,
+              120,
+              34
+            ]
+          },
+          {
+            "type": "GtkToggleButton",
+            "label": "Mute",
+            "rect": [
+              535,
+              332,
+              71,
+              34
+            ]
+          }
+        ],
+        "scroll": [
+          {
+            "horizontal": [
+              0.0,
+              588.0,
+              588.0
+            ],
+            "vertical": [
+              107.0,
+              333.0,
+              226.0
+            ]
+          }
+        ],
+        "observed_monotonic": 390.199266756
+      }
+    },
+    "hardware_acceleration": false,
+    "installation_attempted": false,
+    "physical_Pi4_changed": false,
+    "new_image_qualified": false,
+    "release_qualified": false,
+    "frames": [
+      {
+        "path": "docs/demos/live-installer-layout-20261204/terminal-and-installer.png",
+        "bytes": 33740,
+        "SHA256": "bf092cf49dca1d595a61f5cf83fb6ca586110d120b6962dcbf4815f7ca733f47",
+        "pixels": "Original unmodified 1280x800 QMP frame"
+      },
+      {
+        "path": "docs/demos/live-installer-layout-20261204/short-tile-scrolled-account.png",
+        "bytes": 35253,
+        "SHA256": "25cd695084fd53c0c48bfb117691ea0c22600e25f2832fccee3ee140f3940005",
+        "pixels": "Original unmodified 1280x800 QMP frame"
+      },
+      {
+        "path": "docs/demos/live-installer-layout-20261204/restored-account.png",
+        "bytes": 48186,
+        "SHA256": "7255f50d2c7f3f283c9fb54878f07a125d0641f90ca975f3dcaa58bb73a4df68",
+        "pixels": "Original unmodified 1280x800 QMP frame"
+      }
+    ],
+    "observed_interaction": [
+      "Open terminal twice launches actual Foot windows.",
+      "Next reaches keyboard and account pages.",
+      "624x384 tile retains every navigation and sound control.",
+      "Emulated USB mouse-wheel scroll reaches lower account fields without moving footer controls.",
+      "Emulated USB keyboard exit closes both shells normally and restores the full-width account form."
+    ],
+    "normal_QEMU_exit": 0,
+    "reservation_fence_released": 249
+  },
+  "evidence": {
+    "status": "sealed-corrected-protocol",
+    "members": 209,
+    "manifest_SHA256": "dc2722203c63eb1a9d3eccf8f3843ae34dab590b0ea2681fa26f8782e6f02a05",
+    "commit": "b59654d19f78875f945a50c57ba68abccce6b661",
+    "independent_readbacks": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "UTC": "2026-12-04T19:33:16.124017+00:00",
+        "manifest_SHA256": "dc2722203c63eb1a9d3eccf8f3843ae34dab590b0ea2681fa26f8782e6f02a05",
+        "packet_members": 209,
+        "complete_Git_tree_files": 1222,
+        "source_commit": "b59654d19f78875f945a50c57ba68abccce6b661",
+        "local_workflow_blocks": 37,
+        "native_Wayland_process_layout": true,
+        "native_new_image_qualified": false,
+        "visual_pixels_independently_interpreted": false,
+        "canonical_authority_review_pending": true,
+        "release_qualified": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "UTC": "2026-12-04T19:33:17.939955+00:00",
+        "manifest_SHA256": "dc2722203c63eb1a9d3eccf8f3843ae34dab590b0ea2681fa26f8782e6f02a05",
+        "packet_members": 209,
+        "complete_Git_tree_files": 1222,
+        "source_commit": "b59654d19f78875f945a50c57ba68abccce6b661",
+        "local_workflow_blocks": 37,
+        "native_Wayland_process_layout": true,
+        "native_new_image_qualified": false,
+        "visual_pixels_independently_interpreted": false,
+        "canonical_authority_review_pending": true,
+        "release_qualified": false
+      }
+    ]
+  },
+  "retained_failures": [
+    "Initial 90-second console-login observation timed out; the same VM continued to its login and GUI. That observation is not relabeled as passed.",
+    "Initial CI/HTTP harness expected a renewal receipt before the first renewal. Corrected readers accept the still-current initial grant; the unused bind mount was removed. No product workflow step had run in the failed attempt.",
+    "Two obsolete Hyprland dispatcher forms refuse before the supported Lua function starts the candidate.",
+    "First packet reader parsed an empty validation stdout; the actual stale-authority refusal is on stderr. Original packet and reader are preserved; corrected packet includes both streams."
   ]
 }

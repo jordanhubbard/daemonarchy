@@ -47,6 +47,7 @@
   "limitations": [
     "Small 128-file controller diagnostic; instrumented elapsed times are not native or release performance.",
     "The qualified installed child runtime and all original source acceptance cases and deadlines remain unchanged.",
-    "Upstream implementation, portable adversarial controls and native equivalent timing remain pending."
+    "Upstream implementation, portable adversarial controls and native equivalent timing remain pending.",
+    "The diagnostic source b749c716 is a host-local integration revision. The parent contribution uses published PR #457 revision a5709da7; results are not rebound to that baseline."
   ]
 }
