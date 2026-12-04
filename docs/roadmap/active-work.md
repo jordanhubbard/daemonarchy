@@ -1,5 +1,44 @@
 # Active work
 
+## Current release checkpoint — December 4
+
+The [corrected complete ARM QA image](../../verification/arm-corrected-full-image-20261204.json)
+passes construction and the original exact-version, packed-content and native
+SQLite checks. All 39 selected roots and 1,387 package bodies are accounted for;
+both physical evidence readers verify the raw and compressed image bodies.
+The earlier preview-label and builder-filesystem failures remain retained below.
+Do not repeat their superseded rebuild instructions for this verified image.
+
+The [default boot profile](../../verification/arm-full-image-boot-20261204.json)
+reaches the 1.6.0 welcome screen and accepts USB keyboard input into installer
+options. Loader/pre-exit and init records persist after clean shutdown, with
+explicit truncation and missing-stage limits. The separate live entry prepares
+RAM overlays but reaches the text installer. **The next ARM action is to capture
+and diagnose its live-session log, then qualify graphical startup and actual
+installation.** The failed first diagnostic capture is retained; it is not a
+successful graphics result. Preserve the Pi4's existing working compositor and
+live-installer session while investigating the disposable VM.
+
+The native compression fix is merged into main and release/1.6 through PRs
+[#448](https://github.com/jordanhubbard/daemonarchy/pull/448) and
+[#449](https://github.com/jordanhubbard/daemonarchy/pull/449). All 37 workflow
+blocks pass on its exact candidate; the production helper compresses the full
+ARM ISO in 125.331 seconds with byte-identical output. This measures compression,
+not a normalized end-to-end release speedup. All six owned repository audits
+pass after the integration.
+
+AMD64's [exact constructor inputs](../../verification/amd64-constructor-inputs-20261203.json)
+remain prepared; actual execution requires its own Madmax WebMux context.
+The separate source-unit package execution retains its original 1,500-second
+timeout: 24 original passing cases do not complete the 171 independent cases,
+per-unit packaging or canonical receipt. Both architecture deliveries, physical
+acceptance, signing, publication and all 18 current release goals remain open.
+
+## Earlier December 4 observations
+
+These paragraphs retain the original outcomes and intermediate next actions.
+The current checkpoint above supersedes their operational instructions.
+
 The [normal full39 ARM image constructor](../../verification/native-arm-full39-image-assembly-20261204.json)
 exits zero and produces a 1,706,050,048-byte raw EFI ISO plus a
 1,136,482,128-byte compressed image. Both physical readers verify the image
