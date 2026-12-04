@@ -1,0 +1,39 @@
+{
+  "schema": "daemonarchy/master-image-reader-preflight-development@1",
+  "scope": "Host controls only; native FreeBSD and full lifecycle qualification pending.",
+  "original_product_commit": "29907bf88f98a82d3b57b1bfcf102483e2667a99",
+  "original_control_failures": 11,
+  "original_cases": 6,
+  "control_results": [
+    {
+      "command": "master-image-tools-candidate",
+      "cases": 6,
+      "stderr_SHA256": "735fc7f2e517f944dc01ededa38b74ac3f68e61944cd289af21d9babd61ebadb",
+      "result": "pass"
+    },
+    {
+      "command": "master-reader-original-state",
+      "cases": 14,
+      "stderr_SHA256": "08cbe8b51f5c2cc66a3538ffc4d81e9f7727d8f884ba6d5a6101bef19ab2326e",
+      "result": "pass"
+    },
+    {
+      "command": "master-reader-original-split",
+      "cases": 17,
+      "stderr_SHA256": "dc6bc8768a7cde833120ef871f8a69767d92df00fcf2ec93b3584d70e1b7d376",
+      "result": "pass"
+    },
+    {
+      "command": "master-reader-original-packed",
+      "cases": 9,
+      "stderr_SHA256": "3fe3b939a298f5e4d5daeb4757b536fa488f75af223c6fcb846a7ab3fabab5dc",
+      "result": "pass"
+    }
+  ],
+  "original_runbook_passed": true,
+  "controls_use_command_spies": true,
+  "original_assertions_preserved": true,
+  "native_FreeBSD_qualified": false,
+  "complete_workflow_qualified": false,
+  "release_qualified": false
+}

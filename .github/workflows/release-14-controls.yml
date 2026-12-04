@@ -115,6 +115,7 @@ on:
       - 'tests/master-state.py'
       - 'scripts/image-build-origins.sh'
       - 'tests/master-release.sh'
+      - 'tests/master-image-tools.py'
       - 'scripts/master-media.py'
       - 'tests/master-split-media.py'
       - 'scripts/check-packed-installer.py'
@@ -251,6 +252,7 @@ on:
       - 'tests/master-state.py'
       - 'scripts/image-build-origins.sh'
       - 'tests/master-release.sh'
+      - 'tests/master-image-tools.py'
       - 'scripts/master-media.py'
       - 'tests/master-split-media.py'
       - 'scripts/check-packed-installer.py'
@@ -396,6 +398,7 @@ jobs:
           bash tests/build-release-packages.sh
           python3 tests/poudriere-bootstrap.py -v
           bash tests/master-release.sh
+          python3 tests/master-image-tools.py -v
           python3 tests/master-state.py -v
           python3 tests/master-split-media.py -v
           bash tests/windows-launchers.sh
