@@ -103,6 +103,18 @@ multi-week delay. Profile this same input/worker configuration before changing
 validation, rather than inferring a bottleneck solely from wall time. Original
 assertions, filesystem access checks and action deadlines stay intact.
 
+A separate profiled native verification of those same 5,022 inputs takes 5.312
+seconds and leaves source HEAD unchanged. It records 12,896,946 Python calls and
+475,990 stat calls. Two inventory passes account for 3.336 cumulative seconds;
+27,160 lexical path-validation calls account for 2.717 cumulative seconds. These
+cumulative values overlap. A host-only reconstruction/identity check of the same
+manifest takes 0.911 seconds under profiling; it is a different OS/Python workload
+and supplies no native speed comparison. Both readers verify the complete small
+profile packet. These measurements identify costs within one verification; a
+whole-run profile is still needed to establish its invocation frequency and the
+remaining runtime cost before optimizing. No filesystem check is cached or
+relaxed by this diagnostic.
+
 ## Post-review correction: effective Poudriere configuration
 
 A [later native observation and controller repair](../../verification/poudriere-effective-configuration-controls-20261203.json)

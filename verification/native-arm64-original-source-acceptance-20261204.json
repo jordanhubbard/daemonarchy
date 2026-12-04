@@ -85,5 +85,28 @@
         "CPU_percent": 98.2
       }
     ]
+  },
+  "native_input_verification_diagnostic": {
+    "scope": "One profiled verification of the same 5022 inputs after the admitted run; no original test rerun",
+    "elapsed_seconds": 5.31211387100484,
+    "Python_function_calls": 12896946,
+    "stat_calls": 475990,
+    "inventory_passes": 2,
+    "inventory_cumulative_seconds": 3.336,
+    "lexical_path_validation_calls": 27160,
+    "lexical_path_validation_cumulative_seconds": 2.717,
+    "cumulative_times_overlap": true,
+    "source_HEAD_unchanged": true,
+    "whole_run_hot_function_not_established": true,
+    "host_model_construction_seconds": 0.9109555119939614,
+    "host_model_measurement_is_not_native_timing": true,
+    "custody": {
+      "SHA256": "2b6fad11d7f59835fa54586c4762898c7b75ea7f4d04c3004a299be6d6f9d965",
+      "bytes": 81920,
+      "outer_members": 8,
+      "native_members": 4,
+      "independent_physical_readers": 2,
+      "all_bytes_modes_owners_verified": true
+    }
   }
 }
