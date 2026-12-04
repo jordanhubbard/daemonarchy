@@ -1,0 +1,84 @@
+{
+  "schema": "daemonarchy/development-observation@1",
+  "scope": "Selected native Rust/maturin runtime version, loader and explicit-sysroot program controls only; no framework bootstrap or canonical admission",
+  "status": "passed-native-rust-maturin-runtime-controls",
+  "started_UTC": "2026-12-04T01:25:15.543645+00:00",
+  "finished_UTC": "2026-12-04T01:25:18.658853+00:00",
+  "seconds": 3.115237423000508,
+  "execution_seconds": 1.5280521919994499,
+  "execution_UID": 65534,
+  "versions": {
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13) (built from a source tarball)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-unknown-freebsd\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27) (built from a source tarball)\n",
+    "maturin": "maturin 1.16.0\n"
+  },
+  "SDK": {
+    "files": 367,
+    "aliases": 23,
+    "payload_SHA256": "b293d8305d17e25e520d26977053eff836edc4c4f6e9ca4f4a33c3069dc4dd29",
+    "physical_file_bytes": 1072596657,
+    "private_modes_preserved": true,
+    "all_bytes_aliases_and_modes_unchanged": true,
+    "provenance": "Selected closed native package candidates; no source-built or canonical SDK admission"
+  },
+  "controls": [
+    "rustc-version",
+    "cargo-version",
+    "maturin-version",
+    "explicit-sysroot",
+    "rustc-libraries",
+    "cargo-libraries",
+    "maturin-libraries",
+    "native-program-build",
+    "native-program-run",
+    "native-program-ELF"
+  ],
+  "native_program": {
+    "language": "Rust",
+    "features": [
+      "standard library",
+      "vector allocation",
+      "thread creation and join"
+    ],
+    "ELF_machine": "AArch64",
+    "compile_link_and_run_passed": true,
+    "explicit_sysroot_verified": true
+  },
+  "limits": {
+    "CPU": 7,
+    "nice": 19,
+    "per_process_AS_bytes": 3221225472,
+    "per_process_CPU_seconds": 120,
+    "outer_execution_bound_seconds": 180,
+    "minimum_available_execution_bytes": 8589934592,
+    "abort_own_processes_below_available_bytes": 4294967296
+  },
+  "capacity": {
+    "initial_available_bytes": 30287106048,
+    "interval_CPU_idle_percent": 98,
+    "memory_measurement": {
+      "receiver_SHA256": "063da7398e35a3ceb1ede8bb7df06d59f3145a3a35022145ca753ee2c729aa95",
+      "method": "Production FreeBSD available memory: free plus inactive pages; wired/kernel/ARC excluded",
+      "framework_source": "2b29c1e621a9e4fee5c4f12d273010a142560cfd"
+    }
+  },
+  "earlier_unrun_attempt": {
+    "commands": 0,
+    "reason": "Caller used free pages alone after cache warming; corrected to the exact already-qualified production receiver using free plus inactive pages",
+    "state_SHA256": "be44945a9231259fb495f250a4ab239f805a8681a8b7aed1fdbb309004e6d1a3",
+    "original_thresholds_retained": true
+  },
+  "system_packages_changed": false,
+  "framework_bootstrap_run": false,
+  "source_Standard_binding_changed": false,
+  "canonical_admitted": false,
+  "release_qualified": false,
+  "packet": {
+    "bytes": 276480,
+    "SHA256": "3ebc59462af4cd43caf7291bf6989b1374c8907fb31fffaf6902aa0551a37252",
+    "members": 29,
+    "independent_physical_readers": 2,
+    "all_member_bytes_modes_and_owners_verified": true,
+    "prior_unrun_attempt_preserved": true
+  }
+}
