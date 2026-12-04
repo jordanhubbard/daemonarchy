@@ -1200,3 +1200,31 @@ namespace checks around every subprocess, all original cases and timeouts,
 source/package provenance, and the reviewed Standard binding. Do not turn this
 finding into successful receipt caching, fewer cases or a larger timeout. No
 end-to-end speedup or release-goal completion is claimed.
+
+
+## December 4 follow-up: shared worker admission
+
+The [admission snapshot](../../verification/shared-worker-admission-review-20261204.json)
+records a second, distinct delay after the ARM image had already been built.
+The paced graphical diagnostic used its entire 900-second admission window
+without receiving a grant. No VM or native test started. Its owner terminated
+and retained the explicit expired receipt; the subsequent request has its own
+FIFO position and six-hour waiting limit. The VM's original 1,800-second limit
+and diagnostic's 180-second limit remain unchanged.
+
+A separate framework qualification plan started at 16:01 UTC and holds the
+shared heavy-worker reservation with a current renewal receipt and live
+supervisor/child. Its child has a configured four-hour timeout. At the 16:34
+observation it averaged approximately one logical CPU and used 164 MB resident
+memory; the host exposed 20 logical CPUs and about 80 GB available memory.
+The separate training job remains untouched. These facts establish neither a
+completion forecast nor permission to interrupt the holder.
+
+The queue's documented capacity is one across projects and CPU/GPU work, so
+spare host resources do not admit a second job. This is measured admission wait,
+not compilation time, an image failure or a claim about the entire month-long
+delay. Immediate remedies are owner-coordinated sequencing or another
+legitimately provisioned executor. Any change to resource capacity or CPU/GPU
+admission needs its own reviewed policy and implementation; this release does
+not bypass the current reservation. Interruption of the active holder requires
+separate operator direction.
