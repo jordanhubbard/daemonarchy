@@ -962,3 +962,27 @@ original and immediate restoration of its pathname as a symlink. Available
 space rises from zero to 1,818,951,680 bytes. No source or active build is changed.
 Larger cold build images are inventoried but remain unreclaimed pending their
 own preservation and independent acceptance.
+
+
+### Exclusive reservation wait with available host capacity
+
+[A live December 4 queue/capacity observation](../../verification/release-worker-queue-capacity-observation-20261204.json)
+records an occupied, capacity-one worker resource. The release's first ticket
+expires at 09:32:41 UTC without admission; its replacement remains first in
+line at the 09:54:02 UTC observation. Both the bounded queue watcher and the
+post-repair continuation processes are confirmed live. No recovery VM has
+started, so this interval is scheduling wait rather than image construction.
+
+At that observation the host reports 20 logical CPUs, a one-minute load average
+of 2.05 and 115,036,704,768 available RAM bytes. The prepared 32 GiB/eight-vCPU
+guest's existing memory admission expression is approximately 69.1 billion
+available bytes, including the unchanged host reserve. The exclusive resource
+is still required; available memory alone grants no execution authority.
+
+This identifies a concrete additional source of release wall time without
+attributing it to the compiler or shared-storage throughput. The holder and
+its workload requirements are not visible, so the sample does not establish
+that concurrent execution would be safe or that the holder is wasting time.
+Measure time holding a lease versus time doing native work, alongside actual
+CPU/RAM/I/O demand, before reviewing admission granularity and fairness. No
+lease is preempted, capacity changed, deadline extended or release gate waived.
