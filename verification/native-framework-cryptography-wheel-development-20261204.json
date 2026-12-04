@@ -1,0 +1,76 @@
+{
+  "schema": "daemonarchy/development-observation@1",
+  "scope": "Native cryptography wheel and functional smoke controls; complete upstream suite not run; no framework bootstrap or canonical admission",
+  "status": "passed-native-cryptography-wheel-and-functional-controls",
+  "started_UTC": "2026-12-04T01:37:38.931618+00:00",
+  "finished_UTC": "2026-12-04T01:39:21.407700+00:00",
+  "seconds": 102.47607488599897,
+  "execution_seconds": 100.11892959100078,
+  "execution_UID": 65534,
+  "limits": {
+    "CPU": 7,
+    "nice": 19,
+    "per_process_AS_bytes": 3221225472,
+    "per_process_CPU_seconds": 120,
+    "execution_bound_seconds": 600,
+    "minimum_available_bytes": 8589934592,
+    "abort_available_bytes": 4294967296
+  },
+  "capacity": {
+    "initial_available_bytes": 30996738048,
+    "minimum_observed_available_bytes": 29622202368,
+    "interval_CPU_idle_percent": 96,
+    "memory_method": "Exact qualified production receiver: free plus inactive pages"
+  },
+  "source": {
+    "filename": "cryptography-50.0.1.tar.gz",
+    "bytes": 880381,
+    "SHA256": "5dd9bda1c12b4162f6ff568eeb5e0ff956c28d14406e875cfe8a63a2d414ff20",
+    "original_files_unchanged": 485,
+    "Cargo_lock_SHA256": "081ae57e95dabac9f47e2f070d2a3f0e8638ce9a560101b7d459b67cf4481fec",
+    "vendored_registry_packages": 32,
+    "build_flags": [
+      "--release",
+      "--locked",
+      "--offline",
+      "--jobs 1"
+    ],
+    "original_source_inputs_and_SDK_unchanged": true
+  },
+  "native_Rust_controls": "native-rust-runtime-development-20261204.json",
+  "declared_worker_OpenSSL": "OpenSSL 3.5.9",
+  "functional_controls": [
+    "AES256-GCM roundtrip",
+    "AES-GCM altered tag refused",
+    "HMAC-SHA256 known answer",
+    "Ed25519 sign/verify",
+    "Ed25519 altered message refused",
+    "RSA2048-PSS sign/verify",
+    "PKCS8 serialization roundtrip"
+  ],
+  "complete_upstream_suite_run": false,
+  "wheel": {
+    "filename": "cryptography-50.0.1-cp312-abi3-freebsd_16_0_current_arm64.whl",
+    "bytes": 2108784,
+    "SHA256": "ffcf6e704177d644612f7ee5cd52796d6a68d64af24aff2208fe40a885687b7c"
+  },
+  "native_wheel_tag": "cp312-abi3-freebsd_16_0_current_arm64",
+  "ELF_machine": "AArch64",
+  "private_path_RPATH_refused": true,
+  "production_framework_wheel_inspector_passed": true,
+  "all_wheel_RECORD_members_verified": 118,
+  "packet": {
+    "bytes": 4730880,
+    "SHA256": "4c65badbd85f58775614f3b6b4a9401b171627f25fba129bb0e2c86d8c61aa8e",
+    "members": 32,
+    "independent_physical_readers": 2,
+    "all_member_bytes_modes_and_owners_verified": true,
+    "upstream_license_notices_retained": true
+  },
+  "system_packages_changed": false,
+  "framework_installed": false,
+  "source_Standard_binding_changed": false,
+  "remaining_native_runtime_wheels": [],
+  "canonical_admitted": false,
+  "release_qualified": false
+}
