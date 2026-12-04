@@ -805,3 +805,27 @@ new completion marker. Both initial and changed-revision fixture markers are
 updated; all17 tests pass with every original assertion preserved. Independent
 custody retains that failed workflow, both native phases and their exact inputs.
 A final consolidated workflow evaluation remains separate from these controls.
+
+
+## December 4 cold build reclamation and next repair preparation
+
+The [cold-image record](../../verification/stale-build-image-reclamation-20261204.json)
+confirms 6.42 GiB reclaimed after independently verified preservation. The
+6,894,845,952-byte image required a resumable copy: the initial 600-second budget
+was insufficient for the observed transfer throughput, and inherited destination
+ACLs required a metadata correction. Both failures remain recorded. The completed
+copy matches the complete SHA-256, mode, owner, mtime and extended attributes;
+Madmax independently reads it before original blocks are reclaimed. A symlink
+preserves the old pathname and backing relationship. This measures reclaimed
+capacity, not faster active build storage or a release engineering speedup.
+
+The [fourth incremental package snapshot](../../verification/native-full39-closed-successes-fourth-delta-20261204.json)
+extends protected fixed-case successes from 134 to 152. The
+[prepared follow-up](../../verification/native-full39-followup-preparation-20261204.json)
+incorporates the public-cache traversal repair and actual unprivileged reads into
+the existing Pinta/Aether repair plan. Its live native readiness check refuses
+execution while the original process or jails remain active and until final state
+and failure hashes are supplied. The frozen aggregate, original assertions and
+original deadline are unchanged. Further terminal failures must be added to the
+consolidated repair scope before launch; preparation does not prove any package
+passes or complete a release goal.

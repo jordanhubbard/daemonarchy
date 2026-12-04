@@ -1,0 +1,23 @@
+{
+  "schema": "daemonarchy/development-observation@1",
+  "UTC": "2026-12-04T04:06:18.892021+00:00",
+  "scope": "Preserved cold engineering build-image reclamation; not active-worker storage qualification or release acceptance",
+  "status": "reclaimed-preserved-stale-build-image",
+  "image_SHA256": "a15885ab200f7bd18ebb159561855723a08b37b433a72a2a6baf27c450944ce2",
+  "image_bytes": 6894845952,
+  "allocated_bytes_reclaimed": 6895353856,
+  "free_bytes_before": 140849610752,
+  "free_bytes_after": 147744956416,
+  "independent_physical_readers": 2,
+  "bytes_modes_owners_mtime_xattrs_verified": true,
+  "original_path_resolves_to_preserved_bytes": true,
+  "backing_filename_preserved": true,
+  "active_worker_backing_chain_excludes_image": true,
+  "active_worker_untouched": true,
+  "failed_copy_attempts_preserved": true,
+  "prior_source_case_not_deleted": true,
+  "Git_source_not_removed": true,
+  "release_artifacts_modified": false,
+  "release_qualified": false,
+  "preserved_copy_and_destination_directory_fsynced": true
+}
