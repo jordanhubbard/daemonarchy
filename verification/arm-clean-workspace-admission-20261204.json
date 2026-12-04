@@ -1,0 +1,156 @@
+{
+  "schema": "daemonarchy/ARM-clean-workspace-admission@1",
+  "observed_UTC": "2026-12-04T14:02:02.133139+00:00",
+  "scope": "Restore exact selected build inputs onto a fresh virtual filesystem, then admit original unsigned ARM image construction",
+  "worker": {
+    "RAM_GiB": 32,
+    "vCPUs": 8,
+    "fresh_work_disk_GiB": 128,
+    "old_work_disk_GiB": 512,
+    "old_work_disk_hardware_read_only": true,
+    "original_native_deadline_UTC": "2026-12-04T16:10:36.064481+00:00",
+    "original_VM_deadline_UTC": "2026-12-04T16:20:36.064481+00:00",
+    "original_deadlines_extended": false,
+    "physical_media_modified": false
+  },
+  "native_input_verification": {
+    "regular_files": 331414,
+    "directories": 60472,
+    "symlinks": 1540,
+    "selected_file_bytes": 14978073436,
+    "selected_input_roots": 10,
+    "original_failed_copy": "Default tar format truncated fractional-second timestamps; first verifier refuses before accepting any file.",
+    "correction": "Verify original and destination file bytes, types, modes, owners, flags and membership; repair only timestamps matching whole-second truncation; rerun unchanged verifier in a new namespace with original 1800-second bound.",
+    "timestamp_changes": 233392,
+    "timestamp_repair_started_UTC": "2026-12-04T13:43:59.506348+00:00",
+    "timestamp_repair_finished_UTC": "2026-12-04T13:46:09.403891+00:00",
+    "unchanged_verifier_started_UTC": "2026-12-04T13:46:21.603662+00:00",
+    "unchanged_verifier_finished_UTC": "2026-12-04T13:47:05.975296+00:00",
+    "status": "selected-inputs-full-body-and-metadata-match-readonly-source"
+  },
+  "filesystem_and_boot": {
+    "clean_unmount_pass": true,
+    "native_read_only_clean_probe_exit": 0,
+    "native_probe_output": "FILE SYSTEM CLEAN; SKIPPING CHECKS",
+    "normal_boot_verified_with_actual_getty_authenticated_SSH_kernel_and_mounts": true,
+    "boot_does_not_establish_a_separate_successful_automatic_preen": "The resumed boot reports fast boot; clean admission is the explicit preceding native read-only check.",
+    "kernel_SHA256": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77",
+    "retained_launcher_failures": [
+      "A command sent before the single-user shell finished starting was not executed",
+      "Closing the serial client immediately left only partial own input; held-open delivery resumes the same guest",
+      "An SSH banner observation expired before the clean-check command was executed; same guest inspected and phase continued",
+      "An EOF-only login observer missed the real prompt after an asynchronous log message; actual getty and authenticated readiness prove normal boot"
+    ]
+  },
+  "worker_alignment": {
+    "first_apply": "Misaligned: gmake missing; signed-catalog bootstrap fails with transient resolver errors",
+    "actual_resolver_observation": "resolv.conf has only its generated header after bootstrap/normal-boot DHCP handoff",
+    "repair": "Register DNS from the actual current DHCP lease and privately provision GNU make and all four image readers from freshly verified official signed catalogues",
+    "final_result": {
+      "aligned": true,
+      "applied": true,
+      "coding_cli": null,
+      "model": null,
+      "schema": "literate-ai/worker-alignment-report@1",
+      "workers": [
+        {
+          "applied": [
+            "install gmake: exit 0",
+            "install mtype: exit 0",
+            "install ifind: exit 0",
+            "install icat: exit 0",
+            "install istat: exit 0"
+          ],
+          "findings": [],
+          "os_family": "freebsd",
+          "status": "aligned",
+          "worker_id": "daemonarchy-image-repair-20261204"
+        }
+      ]
+    },
+    "global_package_database_modified": false,
+    "SDK_admitted": false
+  },
+  "complete_repository": {
+    "status": "passed-complete-native-repository-on-restored-workspace",
+    "UTC": "2026-12-04T14:01:44.918200+00:00",
+    "manifest_SHA256": "23617fc477dbde9f509c8b1d2568e55abb31925032d44ca4249b30e3ae0999d9",
+    "source_archive_SHA256": "59c86ff1a8a34d5bad363cd790a4a28e8846449390bf9fcd0dcf72bc05f193d2",
+    "selected_generation": ".real_1796368131",
+    "regular_files_verified": 1393,
+    "package_bodies_verified": 1387,
+    "bytes_reread": 7792223428,
+    "seconds": 91.06624527099984,
+    "source_or_packages_modified": false,
+    "release_qualified": false
+  },
+  "construction_preparation": {
+    "product_commit": "bbab730169526ee5087e9125a41042f82a81094a",
+    "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+    "selected_roots": 39,
+    "repository_packages": 1387,
+    "PREVIEW_LABEL": "",
+    "constructor_launch_UTC": "2026-12-04T14:02:02.133139+00:00",
+    "constructor_launched": true,
+    "original_image_verification_still_required": true,
+    "unsigned_QA_only": true
+  },
+  "custody": {
+    "packet_relative_path": "daemonarchy/hosts/sparky/ARM-clean-workspace-admission-20261204-r1",
+    "members": 27,
+    "manifest_SHA256": "46c51e48bf737f2c2ae1e9235c309e2662005be03c917ce46b86c7cfda18d6e2",
+    "native_archive_bytes": 35750415,
+    "native_archive_SHA256": "6344d6662ebd61ec0a1456171f5d2a41f5011e02113717d3346c79d8c1e03294",
+    "independent_readers": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "UTC": "2026-12-04T14:10:40.961016+00:00",
+        "members": 27,
+        "manifest_SHA256": "46c51e48bf737f2c2ae1e9235c309e2662005be03c917ce46b86c7cfda18d6e2",
+        "native_archive_members": 67,
+        "native_manifest_types": {
+          "directory": 60472,
+          "file": 331414,
+          "symlink": 1540
+        },
+        "native_regular_files_verified": 331414,
+        "native_selected_file_bytes": 14978073436,
+        "unchanged_native_verifier_assertions": true,
+        "native_clean_unmount_and_readonly_probe_pass": true,
+        "normal_boot_pass": true,
+        "complete_repository_packages": 1387,
+        "constructor_launched": true,
+        "constructor_completion_or_release_qualification_claimed": false,
+        "native_jobs_repeated": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "UTC": "2026-12-04T14:10:42.568279+00:00",
+        "members": 27,
+        "manifest_SHA256": "46c51e48bf737f2c2ae1e9235c309e2662005be03c917ce46b86c7cfda18d6e2",
+        "native_archive_members": 67,
+        "native_manifest_types": {
+          "directory": 60472,
+          "file": 331414,
+          "symlink": 1540
+        },
+        "native_regular_files_verified": 331414,
+        "native_selected_file_bytes": 14978073436,
+        "unchanged_native_verifier_assertions": true,
+        "native_clean_unmount_and_readonly_probe_pass": true,
+        "normal_boot_pass": true,
+        "complete_repository_packages": 1387,
+        "constructor_launched": true,
+        "constructor_completion_or_release_qualification_claimed": false,
+        "native_jobs_repeated": false
+      }
+    ],
+    "native_jobs_repeated_for_readback": false
+  },
+  "performance_limit": "Launcher/environment corrections and actual admission, without a normalized compiler or end-to-end release speedup claim",
+  "source_unit_package_lifecycle_qualified": false,
+  "release_qualified": false
+}

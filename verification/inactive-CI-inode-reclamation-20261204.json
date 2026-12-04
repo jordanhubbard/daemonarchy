@@ -1,0 +1,102 @@
+{
+  "schema": "daemonarchy/CI-inode-reclamation@1",
+  "observed_UTC": "2026-12-04T13:55:21.980449+00:00",
+  "scope": "Inactive Daemonarchy CI fixtures; all source and active workers retained",
+  "failed_CI": {
+    "commit": "32cab2a75d2f5e3a1685337e3acedc2fc21f9fe2",
+    "status": "failed",
+    "blocks": 37,
+    "failed_blocks": [
+      {
+        "name": "Parallel package fetch",
+        "exit": 1,
+        "seconds": 5.724876399995992
+      },
+      {
+        "name": "Per-architecture image and installer controls",
+        "exit": 1,
+        "seconds": 7.823134423000738
+      },
+      {
+        "name": "Hosted state-transition, role and confinement tests",
+        "exit": 124,
+        "seconds": 605.001511999988
+      }
+    ],
+    "errno_28_observed_in_all_three_failed_blocks": true,
+    "original_600_second_timeout_unchanged": true,
+    "temporary_bind_unmount_exit": 0
+  },
+  "capacity": {
+    "first_investigation_free_inodes": 211,
+    "filesystem_total_inodes": 16777216,
+    "first_investigation_free_space_rounded_GiB": 129,
+    "source": "Live df -hT and df -i observation recorded in the operator session; reclamation counters below independently retained."
+  },
+  "reclamation": {
+    "inactive_roots": 20,
+    "preserved_directory_entries": 3250,
+    "distinct_source_inodes": 3016,
+    "replacement_symlinks": 20,
+    "net_distinct_inodes_reclaimed": 2996,
+    "free_inodes_before_reclamation": 204,
+    "free_inodes_after_reclamation": 3200,
+    "regular_file_bytes_preserved": 12248648,
+    "bodies_modes_owners_timestamps_xattrs_and_hardlink_topology_verified_on_both_hosts": true,
+    "old_paths_retained_as_symlinks": true,
+    "partial_failures_preserved": [
+      "First inventory refused inactive socket fixtures before copying",
+      "First destination readbacks refused inherited ACLs; corrected only the private destination to match exact source attributes",
+      "Initial replacement symlink failed ENOSPC and original directory was restored",
+      "After independent acceptance, a ten-file inode release enabled replacement; read-only quarantined fixture directories required owner write permission before removal"
+    ],
+    "other_project_roots_modified": false,
+    "source_worktrees_modified": false
+  },
+  "custody": {
+    "CI_failure_packet_relative_path": "daemonarchy/hosts/sparky/CI-inode-exhaustion-20261204-r1",
+    "CI_failure_packet_members": 53,
+    "CI_failure_packet_manifest_SHA256": "a2bfd825b8a014140201c661db039bb69790f61bb0314e38a39008149c891666",
+    "preserved_fixture_relative_path": "daemonarchy/hosts/sparky/inactive-local-CI-root-relocation-20261204-r2",
+    "preserved_fixture_manifest_SHA256": "467e098fc3373079dca7d25ab8a50bf06e7af74a209877518ad41c6d05d2a0e2",
+    "independent_readers": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "UTC": "2026-12-04T14:05:56.747921+00:00",
+        "members": 53,
+        "manifest_SHA256": "a2bfd825b8a014140201c661db039bb69790f61bb0314e38a39008149c891666",
+        "failed_workflow_blocks": 3,
+        "preserved_roots": 20,
+        "preserved_entries": 3250,
+        "distinct_preserved_source_inodes": 3016,
+        "net_inodes_reclaimed": 2996,
+        "original_CI_deadline_changed": false,
+        "native_jobs_repeated": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "UTC": "2026-12-04T14:05:57.007699+00:00",
+        "members": 53,
+        "manifest_SHA256": "a2bfd825b8a014140201c661db039bb69790f61bb0314e38a39008149c891666",
+        "failed_workflow_blocks": 3,
+        "preserved_roots": 20,
+        "preserved_entries": 3250,
+        "distinct_preserved_source_inodes": 3016,
+        "net_inodes_reclaimed": 2996,
+        "original_CI_deadline_changed": false,
+        "native_jobs_repeated": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "remaining": [
+    "Repeat the original local workflow evaluation after this concrete capacity correction",
+    "Monitor inode availability alongside byte capacity in worker admission",
+    "PERF-001/PERF-002 and all 18 release goals remain open"
+  ],
+  "end_to_end_speedup_proved": false,
+  "release_qualified": false
+}
