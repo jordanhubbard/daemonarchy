@@ -1,0 +1,125 @@
+{
+  "schema": "daemonarchy/poudriere-bootstrap-controls@1",
+  "release": "1.6.0",
+  "scope": "Installed ARM64 Poudriere root-cause observation, standalone native bootstrap fixture, cache custody and bounded controller repair. Complete constructor acceptance remains pending.",
+  "defect": {
+    "installed_poudriere": "3.4.99.20260425",
+    "path": "download_from_repo returns early when no remote packages are eligible, before finalizing fallback pkg-static. The caller then deletes staged packages because ensure_pkg_installed fails.",
+    "observed_staged_packages_discarded": 1384,
+    "followup": "Fallback pkg 2.9.0 installs into the jail database; the original pkg 2.9.4_2 install QA then refuses the conflict.",
+    "original_case": {
+      "built": 155,
+      "failed": [
+        "graphics/pinta",
+        "x11-themes/aether",
+        "audio/cliamp"
+      ],
+      "exit": 1
+    },
+    "repair5": {
+      "built": 0,
+      "failed": [
+        "ports-mgmt/pkg"
+      ],
+      "exit": 126,
+      "stop_signal_sent": false
+    }
+  },
+  "repair": {
+    "method": "Supported Poudriere jail-mount plugin and explicit PKG_BIN select a captured standalone pkg-static in a private namespace. It is not installed into the jail package database.",
+    "historical_1_4_1_5_behavior_preserved": true,
+    "normal_source_options_dependency_validation_preserved": true,
+    "install_QA_preserved": true,
+    "mastering_input_fingerprint_includes_helper": true,
+    "captured_tool_version": "2.9.0",
+    "captured_tool_SHA256": "e19800347c22f0e45fc33d4cc39be62501856e367276af2a97352a4d0ce156b2"
+  },
+  "native_fixture": {
+    "ABI": "FreeBSD:16:aarch64",
+    "helper_SHA256": "cc94d0639a2a1a10db82c76a0600dc85e2a18c08fe57325d6b8fcd2ce8299856",
+    "status": "passed-actual-native-private-bootstrap-fixture",
+    "chroot_execution": true,
+    "idempotence": true,
+    "conflict_preserved": true,
+    "foreign_root_refused": true,
+    "database_installation": false
+  },
+  "host_controls": {
+    "commands": [
+      {
+        "argv": [
+          "python3",
+          "-B",
+          "tests/poudriere-bootstrap.py"
+        ],
+        "exit": 0,
+        "stdout_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_SHA256": "e9dbc1a31936475165af55356b566005547a03914ab93e4739e4aa9949799201"
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/build-release-packages.sh"
+        ],
+        "exit": 0,
+        "stdout_SHA256": "0aa2362904d326d5b6951d20ac93910a3b43540a2d1fc7ba947d8aa51f5f9d7d",
+        "stderr_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "python3",
+          "-B",
+          "tests/master-state.py"
+        ],
+        "exit": 0,
+        "stdout_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_SHA256": "c05733dca5333bf3c603145b3d2c7d7a0e437fb0905272014afc5c540de8a2fc"
+      },
+      {
+        "argv": [
+          "bash",
+          "tests/master-release.sh"
+        ],
+        "exit": 0,
+        "stdout_SHA256": "f638bbfbadc51217a2a7f912e8ac5a38e19855c991d1639e2b8752e3ad0e7c60",
+        "stderr_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "filesystem_cases": 6,
+    "mastering_cases": 14,
+    "original_assertions_removed": false
+  },
+  "custody": {
+    "control_packet_SHA256": "0108c6f2e7913dc7551b943f5b2e46c37ba85560de7ad42c5cd111cec3b5919a",
+    "control_packet_members": 25,
+    "failed_case_SHA256": "434ce1de5363482a404983ea1379f108574e910a0e59be83f6033455c7ce246c",
+    "failed_case_members": 133,
+    "recovered_baseline_SHA256": "f4bc555e1084208bf7bc9cb2d5ea9c1dc26bf2afd5ab8513130e64ddc63bb78b",
+    "recovered_baseline_packages": 1230,
+    "recovered_package_bytes": 7275324065,
+    "all_three_packets_verified_by": [
+      "sparky",
+      "madmax"
+    ],
+    "recovery_source_read_only": true,
+    "recovery_filesystem_mounted": false,
+    "recovery_source_modified": false,
+    "owned_recovery_NBD_disconnected": true
+  },
+  "remaining": [
+    "Finish exact-metadata cache restoration and preserve same-name body variants.",
+    "Exercise the actual Poudriere hook and complete the normal full39 constructor within its original deadline.",
+    "Complete current source-unit packages, both architecture feeds, exact media, physical acceptance, signing and publication."
+  ],
+  "canonical_admitted": false,
+  "full_constructor_qualified": false,
+  "release_qualified": false,
+  "source_SHA256": {
+    "scripts/poudriere-bootstrap.py": "cc94d0639a2a1a10db82c76a0600dc85e2a18c08fe57325d6b8fcd2ce8299856",
+    "scripts/build-release-packages.sh": "fed0b8f04ac7a5da258f190fa396899fc0139feb2d63c6929b1333f5f928665a",
+    "scripts/master-state.py": "2637449be27ada9724c938b3d8fbd66eadb1b1f41dd08d0a39426dcf888f9b1f",
+    "tests/poudriere-bootstrap.py": "10c3b11996f3191e02ec84d701e1eb06a6b87204d41ea4164ba0a358d8d7075a",
+    "tests/build-release-packages.sh": "1c96888fd2914871580df804ddbf3866ae25bf303adbcb5a10145ee39ef85c1b",
+    "tests/master-state.py": "98fe16db78410cd6146eccc9b285445fd3b8f0d0ea09fdb6fd39d0cbdc20da70"
+  }
+}
