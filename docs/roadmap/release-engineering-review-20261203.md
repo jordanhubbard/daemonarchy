@@ -917,3 +917,26 @@ a verification success record. Adding tools one at a time after construction
 causes avoidable repeated work. This finding does not quantify its share of the
 multi-week release delay. The next verification needs a fresh bounded QA phase;
 the completed worker's original lifetime is not extended.
+
+
+### Exact version failure and builder startup recovery
+
+The original controller packed-image checker subsequently runs against the
+completed ISO and exits one after 30.470 seconds: the packed installer version
+differs from the selected release. A separate read-only extraction observes
+exactly `1.6.0 (Unsigned 1.6 QA)\n`, bound to the previously retained packed
+root hash. The operator launcher selected that preview label; the constructor
+appends it as implemented. This is a launch-selection error. The verifier's
+exact-version assertion remains unchanged. Rebuild without PREVIEW_LABEL and
+keep unsigned status in filenames and evidence rather than relabeling this
+failed candidate as verified.
+
+The fresh QA child also reaches single-user mode after an unexpected soft-update
+inconsistency on its build filesystem. Read-only QMP observations show ongoing
+work-disk reads during startup; the final console provides the filesystem
+failure. The owner requests orderly power-down, all buffers sync and QEMU exits
+zero with parent image size/mtime unchanged. Native tools and image verification
+never start on this child. The preceding shutdown's synced buffers did not prove
+a clean build-filesystem check. Preserve both observations and repair only a new
+child before building or qualifying another image. Neither this startup failure
+nor the profile samples establish a normalized compiler slowdown.
