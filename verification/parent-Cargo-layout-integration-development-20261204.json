@@ -1,0 +1,132 @@
+{
+  "schema": "daemonarchy/parent-Cargo-layout-integration-development@1",
+  "status": "focused-controls-passed-v2-run-incomplete",
+  "issue": "https://github.com/jordanhubbard/literate-ai/issues/515",
+  "source_base": "26eb380486ee31b2bbd7c429795aa8f4a500d7ee",
+  "reused_main_commit": "b9064ba8daa6744f070b4e0dff7ed0f5500ee066",
+  "reused_main_review": "https://github.com/jordanhubbard/literate-ai/pull/513",
+  "scope": "Compose the existing main artifact-root helper and unchanged six controls into the shared v1/v2 native preparer. Preserve streamed custody and explicit compiler runtime budgets.",
+  "source_proof": {
+    "helper_AST_identical_to": "b9064ba8daa6744f070b4e0dff7ed0f5500ee066",
+    "tests_byte_identical_to_same_commit": true,
+    "previous_source_SHA256": "eaa5e3fc19adebef705b90a39ca53ca0cacdcc27775d19c161332169bf106047",
+    "streaming_custody_and_existing_256MiB_limit_retained": true,
+    "candidate_adapter_SHA256": "03e27678fa08f06b4d04b9b76bf5be70700cf17b451ef8f20faf258e7833370f",
+    "reversing_only_imported_helper_and_its_callsite_yields_original_source_bytes": true,
+    "original_inputs": {
+      "tests/smoke/test_retained_cargo_test_execution.py": "2136760bb67a71279eae6223dc2ecc85abda561e9d98a5ecab8057faa55f8d21",
+      "src/literate_ai/adapters/retained_cargo_test_execution_v2.py": "78ef5a0937b893ee96bce4a3adad46244de3dc3090634adf7e30c5fb34a52797",
+      "tests/smoke/test_retained_cargo_receiving_native_v2.py": "b301c4fc0ca0cc7f7de81fb48a7a31b22460d4520914b6801a25242ccf3effed",
+      "tests/critical/test_retained_cargo_native_custody.py": "b2fcf2efd0684b4760862daf86334500187c5157309fa51f77f6e7524bc9070b"
+    }
+  },
+  "controls": {
+    "artifact-roots": {
+      "summary": {
+        "executed": 6,
+        "failed": 0,
+        "known_failed": 0,
+        "passed": 6,
+        "selected": 6,
+        "skipped": 0
+      },
+      "make_exit": 0,
+      "seconds": 6.17298830798245
+    },
+    "native-harness": {
+      "summary": {
+        "executed": 2,
+        "failed": 0,
+        "known_failed": 0,
+        "passed": 2,
+        "selected": 2,
+        "skipped": 0
+      },
+      "make_exit": 0,
+      "seconds": 18.471426583011635
+    },
+    "native-budget": {
+      "summary": {
+        "executed": 12,
+        "failed": 0,
+        "known_failed": 0,
+        "passed": 12,
+        "selected": 12,
+        "skipped": 0
+      },
+      "make_exit": 0,
+      "seconds": 4.439340951008489
+    }
+  },
+  "v2_receiving": {
+    "status": "incomplete-runner-killed",
+    "checkpoint_summary": {
+      "executed": 2,
+      "failed": 0,
+      "known_failed": 0,
+      "passed": 2,
+      "selected": 8,
+      "skipped": 0
+    },
+    "make_exit": 2,
+    "make_reported_runner_exit": 137,
+    "seconds": 71.95651280300808,
+    "local_limits": {
+      "CPU_seconds_per_process": 60,
+      "address_space_bytes": 1610612736,
+      "wall_seconds": 600
+    },
+    "cause": "Not independently established; no kernel event available. Exit 137 is consistent with the hard CPU limit but is not proof of its cause.",
+    "unchanged_retry_performed": false,
+    "full_v2_acceptance_claimed": false
+  },
+  "compiler": {
+    "cargo": "1.95.0",
+    "rustc": "1.95.0",
+    "host": "aarch64-unknown-linux-gnu"
+  },
+  "original_current_compiler_CI": {
+    "run": "https://github.com/jordanhubbard/literate-ai/actions/runs/47427165603",
+    "conclusion": "failure",
+    "runner_reported_tests": 2876,
+    "runner_reported_seconds": 1862.497,
+    "errors": 1,
+    "skips": 111,
+    "failed_log_SHA256": "e3590d35f44c8d996bd51f525be96f87aa1902198ae0e215db7bc90bb2a6c2e2",
+    "failure": "Absent hard-coded debug/deps directory during the unchanged standard-harness test."
+  },
+  "packet": {
+    "manifest_SHA256": "4a4562341958480dad996e1829ce052a6dc64a9b8d952f266c306d3a80e12b4c",
+    "members": 28,
+    "readbacks": [
+      {
+        "status": "passed-source-control-custody",
+        "reader": "sparky",
+        "manifest_SHA256": "4a4562341958480dad996e1829ce052a6dc64a9b8d952f266c306d3a80e12b4c",
+        "members": 28,
+        "complete_control_cases_passed": 20,
+        "v2_receiving_complete": false,
+        "full_CI_passed": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-source-control-custody",
+        "reader": "madmax",
+        "manifest_SHA256": "4a4562341958480dad996e1829ce052a6dc64a9b8d952f266c306d3a80e12b4c",
+        "members": 28,
+        "complete_control_cases_passed": 20,
+        "v2_receiving_complete": false,
+        "full_CI_passed": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "full_CI_passed": false,
+  "installed_wheel_qualified": false,
+  "FreeBSD_qualified": false,
+  "child_runtime_changed": false,
+  "release_qualified": false,
+  "upstream_candidate": "64f7f859715d8e99dfd6d6ffe53ae9ee36791b8e",
+  "upstream_review": "https://github.com/jordanhubbard/literate-ai/pull/532",
+  "release_goal_closed": false
+}
