@@ -1,0 +1,40 @@
+{
+  "schema": "daemonarchy/acpi-read-bounds-development@1",
+  "date": "2026-12-04",
+  "scope": "Bounded offline capture file reads; no firmware capture, reset survival, full untrusted-filesystem parser or release acceptance.",
+  "base_revision": "4b3af3acdf6ae5ff28b63c47c5d532b3f17a3acd",
+  "source_members": {
+    "tools/boottrace/stick.py": "16521d66aec020d2b4c63f3390bd7526ac77f9809c544b27be14b5396bf229ab",
+    "tools/hwtrace/acpi-summary.py": "a68fa3e8c86dc5c8a2ca60ec77fd3a813ef311feaa383b8dc5073e2f2d971e09",
+    "tests/boottrace-tools.py": "3c08de0e2fbcef2b7d0f1e576787446f18f61374408a422f8a9d39b373856693"
+  },
+  "counterexample": {
+    "original_test_log_SHA256": "53e8d9c0744733b85caf63f83c57b28190353e8caa9c65850a747a699e6eb18b",
+    "reported_result": "FAILED (failures=3)",
+    "accepted_oversized_files": [
+      "ACPI/INDEX.TXT",
+      "STATE.TXT",
+      "ACPI/APIC.BIN"
+    ],
+    "bounds_bytes": {
+      "index_and_tables": 16384,
+      "state": 512
+    }
+  },
+  "host_control": {
+    "exit": 0,
+    "seconds": 20.154717227007495,
+    "UTC": "2026-12-04T12:02:47.318340+00:00"
+  },
+  "host_test_count": 37,
+  "host_test_skips": 0,
+  "host_platform": "Linux-7.0.0-1025-nvidia-aarch64-with-glibc2.39",
+  "host_log_SHA256": "842a86d1b0d78b2c630d352c472c9e060411ebc8813513be12f31cc9679be06c",
+  "native_control": {
+    "status": "pending"
+  },
+  "custody": {
+    "independent_readback": "pending"
+  },
+  "release_qualified": false
+}

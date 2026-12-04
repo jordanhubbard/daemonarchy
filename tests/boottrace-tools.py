@@ -277,15 +277,13 @@ class Stick(unittest.TestCase):
                 stick.parse_map(b)
 
 
-@unittest.skipUnless(all(shutil.which(t) for t in ("sgdisk", "mkfs.fat", "mcopy")),
-                     "sgdisk, mkfs.fat and mtools are needed")
 class AcpiDiscovery(unittest.TestCase):
     def setUp(self):
         self.files = {"STATE.TXT": b"epoch=77\n"}
         class Volume:
             def __init__(inner, files):
                 inner.files = files
-            def read(inner, name):
+            def read(inner, name, *, max_bytes=None):
                 return inner.files.get(name)
         self.volume = Volume(self.files)
         cpus = bytearray(44 + 160)
@@ -390,6 +388,22 @@ class AcpiDiscovery(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid ACPI signature"):
             acpi.summary(self.volume)
 
+    def test_oversized_capture_files_rejected_on_mounted_volume(self):
+        # A valid prefix must not admit an arbitrarily large padded capture.
+        for name, limit in (("ACPI/INDEX.TXT", stick.SLOT_SIZE),
+                            ("STATE.TXT", stick.STATE_SIZE),
+                            ("ACPI/APIC.BIN", stick.SLOT_SIZE)):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                for path, data in self.files.items():
+                    target = root / path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(data)
+                target = root / name
+                target.write_bytes(target.read_bytes().ljust(limit + 1, b"\n"))
+                with self.assertRaisesRegex(ValueError, "read limit"):
+                    acpi.summary(stick.Volume(root))
+
 
 @unittest.skipUnless(all(shutil.which(t) for t in ("sgdisk", "mkfs.fat")),
                      "sgdisk and mkfs.fat are needed")
@@ -435,6 +449,28 @@ class InstallerTracePartition(unittest.TestCase):
             self.assertGreaterEqual(first * 512, old_size)
 
 
+class BoundedVolume(unittest.TestCase):
+    def test_directory_limit_and_missing_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "capture").write_bytes(b"exact bytes")
+            volume = stick.Volume(root)
+            self.assertEqual(volume.read("capture", max_bytes=11), b"exact bytes")
+            with self.assertRaisesRegex(ValueError, "read limit"):
+                volume.read("capture", max_bytes=10)
+            self.assertIsNone(volume.read("missing", max_bytes=10))
+            with self.assertRaisesRegex(ValueError, "read limit"):
+                volume.read("capture", max_bytes=-1)
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "FIFO support is needed")
+    def test_nonregular_capture_refuses_without_waiting_for_a_writer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            os.mkfifo(root / "capture")
+            with self.assertRaisesRegex(ValueError, "not a regular capture file"):
+                stick.Volume(root).read("capture", max_bytes=10)
+
+
 class BlockMap(unittest.TestCase):
     """SLOTS.MAP on a real FAT32 GPT image, as the loader will use it."""
 
@@ -464,6 +500,14 @@ class BlockMap(unittest.TestCase):
         self.assertEqual(self.raw("STATE.TXT"), vol.read("STATE.TXT"))
         self.assertEqual(self.raw("TRACES/0200.TXT"), vol.read("TRACES/0200.TXT"))
         self.assertTrue(self.raw("TRACES/0007.TXT").startswith(stick.EMPTY))
+
+    def test_mtools_reader_limit_and_missing_file(self):
+        volume = stick.Volume(self.img)
+        self.assertEqual(volume.read("STATE.TXT", max_bytes=stick.STATE_SIZE),
+                         self.raw("STATE.TXT"))
+        with self.assertRaisesRegex(ValueError, "read limit"):
+            volume.read("TRACES/0001.TXT", max_bytes=stick.SLOT_SIZE - 1)
+        self.assertIsNone(volume.read("MISSING.TXT", max_bytes=10))
 
     def test_acpi_slots_are_mapped_and_rewritten_in_place(self):
         vol = stick.Volume(self.img)
