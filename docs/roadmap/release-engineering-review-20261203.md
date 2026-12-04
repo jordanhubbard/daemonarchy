@@ -220,6 +220,43 @@ binary wheels or hand-installed dependencies would not qualify that closure.
 These are concrete additional friction points, not a retrospective allocation
 of the month-long release delay.
 
+### December 4 input preparation and isolated cache controls
+
+The same [development record](../../verification/arm64-bootstrap-cache-development-20261203.json)
+now includes an isolated native cache repair prototype. It reproduces the UID
+65534 permission denial, makes existing and newly created public source-cache
+parents readable under a private umask, and refuses traversal, unselected
+namespaces, symbolic-link parents, symbolic-link files and a symbolic-link cache
+root. Private evidence and the outer private directory remain unchanged. Both
+physical readers verify all 16 retained members. The live cache is unchanged;
+the prototype is not integrated into a constructor or qualified by a full bulk.
+
+A separate bounded resolver diagnostic confirms that the pinned cryptography
+50.0.1 release exists but publishes no FreeBSD wheel. Metadata-only candidate
+resolution retains all nine direct pins and selects 37 runtime packages for
+CPython 3.12 on FreeBSD ARM64. Thirty-three compatible candidate wheels and
+the exact sources for cffi, cryptography, PyYAML and rpds-py are retained.
+Dependency-version and requested-extra checks cover 38 metadata edges; the
+production wheelhouse verifier still owns final closure admission.
+
+Both original Rust lockfiles remain unchanged. Fifty registry crate entries
+and all 3,536 vendored files verify against their recorded checksums; all 515
+unpacked original source files remain unchanged. Two physical readers verify
+the complete 4,404-member input packet, including the exact framework wheel.
+Every retained runtime wheel matches the declared target. No native compile
+or worker installation starts during this preparation.
+
+A second packet preserves 18 existing build-tool package bodies and their 23
+declared dependency edges, rooted in Rust 1.99.1, maturin 1.16.0 and libffi 3.8.2.
+Both readers reopen the compressed package metadata and verify every archive
+body and recorded mode/owner. The initial reader's unavailable `/dev/fd`
+interface fails before a complete export; the corrected reader supplies the
+opened package through standard input. Both records remain retained. Package
+source/build provenance is not established by this capture, and no package
+hooks or guest installation run. Isolated SDK execution, native wheel builds,
+the complete build dependency closure and supported offline bootstrap remain
+the next qualification steps after the active aggregate is terminal.
+
 ## First measured findings
 
 The [observation snapshot](../evidence/release-engineering-review-20261203/observations.json)
