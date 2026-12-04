@@ -1588,6 +1588,8 @@ before claiming the observer optimization resolves that release blocker.
   - [ ] Same-target baseline/optimized measurements retain source, configuration, toolchain, cache/resource state, action counts, output hashes and test results.
   - [ ] Native Component invalidation, per-unit pkg provenance, complete dependency closure, packaging, ISO installation and rollback remain correct.
 
+- **December 4 compression correction:** [Budgeted native image compression](../../verification/image-compression-budget-20261204.json) preserves preset9 and exact media bytes. The original eight-CPU guest uses one XZ encoder under its960MiB auto limit; the actual bounded helper uses seven threads and finishes the retained ISO in125.331seconds. All eight invocation controls pass locally and natively as UID65534, with both-host custody. Consolidated workflows, final image assembly and normalized end-to-end acceptance remain open.
+
 ### [ ] PERF-002 — Coordinate all Daemonarchy repositories through Literate AI workers in 1.4.0
 
 - **Live reservation observation (December 4):** [The queue/capacity snapshot](../../verification/release-worker-queue-capacity-observation-20261204.json) separates an expired release ticket and its still-waiting replacement from native build time. The exclusive capacity-one resource remains occupied while the sampled 20-CPU host reports 115 GB available RAM and load 2.05. Both prepared recovery controllers are live; no VM is started without a grant. This does not establish the holder's requirements or authorize concurrency. Measure lease-held active/wait intervals and actual resource demand before changing admission policy; existing fairness, host reserves and artifact-specific acceptance remain intact.
@@ -3058,6 +3060,8 @@ acceptance remain pending.
 - **December 4 fresh-workspace admission:** [Exact selected-input restoration and native admission](../../verification/arm-clean-workspace-admission-20261204.json) verifies 331,414 regular files, a clean unmounted filesystem, real normal boot and complete reader/tool alignment. All 1,387 repository packages reread successfully; the original 39-root unsigned constructor launches at 14:02 UTC. Its original verification and full release acceptance remain open.
 
 
+
+- **December 4 completed ARM QA image:** [Corrected full image and native verification](../../verification/arm-corrected-full-image-20261204.json) binds the raw/XZ identities, original exact-version and SQLite checks and two-host complete readback. This resolves the retained preview-label failure for the pinned unsigned QA artifact; all eighteen release goals remain open.
 
 ### [x] RELEASE-FLOW-002 — Repair mastering input selection and resumable construction state
 

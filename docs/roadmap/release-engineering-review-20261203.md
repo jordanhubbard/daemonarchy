@@ -1117,3 +1117,40 @@ launcher/environment corrections and successful admission to construction;
 original image verification, physical acceptance and release completion remain
 open. Preserve these cases when replacing the manual controller sequence with
 worker-role admission; compiler speed and full-cycle improvement remain unmeasured.
+
+
+## Corrected image verification and compression parallelism
+
+[The corrected frozen ARM image](../../verification/arm-corrected-full-image-20261204.json)
+passes its original native verification, including exact version, packed content
+and SQLite import. The raw ISO is 1,706,050,048 bytes; its XZ asset is
+1,136,486,396 bytes. Both hosts reopen both complete bodies and decompress the
+asset back to the trusted raw identity. The previous preview-label failure is
+retained. This is unsigned QA media from the pinned product, source and ports;
+final source selection, signed feeds, AMD64 media, physical acceptance and full
+release admission remain separate.
+
+[The compression controls](../../verification/image-compression-budget-20261204.json)
+identify another concrete packaging constraint. The builder requests `xz -T0`
+on an eight-CPU, 32 GiB guest. Native XZ5.8.4 reports a 960 MiB default limit for
+that mode; a process sample shows one busy encoder after more than eight minutes.
+An explicit eight-thread control with a 40% encoder-memory cap finishes in
+125.783 seconds and produces byte-identical output.
+
+The implemented helper conservatively budgets one thread per4GiB of physical
+RAM, clamps the count to actual CPUs and caps encoder memory at40%. Its actual
+seven-thread execution finishes in125.331 seconds on the complete retained ISO.
+The compressed SHA-256, byte size, integrity and decompressed raw identity all
+match the original asset. Eight invocation controls pass locally and as native
+UID65534; the two resource-selection controls fail against the exact original
+invocation. Small or unknown hosts keep the original automatic mode. The
+original preset9, dictionary, image budgets, decompression and checksum checks
+are retained. Both hosts verify all31 control-packet members and eighteen Git
+objects, alongside the nineteen-member image terminal packet.
+
+These later controls use already-read input and do not constitute a normalized
+whole-constructor or full-release comparison. They establish a bounded,
+content-preserving compression improvement. New helper integration does not
+retroactively qualify a new full ISO; final assembly and both architectures
+retain their own checks. PERF-001/PERF-002 and all current release goals remain
+open.
