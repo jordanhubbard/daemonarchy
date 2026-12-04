@@ -1,0 +1,124 @@
+{
+  "schema": "daemonarchy/native-port-repair-successes@1",
+  "release": "1.6.0",
+  "scope": "Two completed original Poudriere package QA results from the still-running normal full39 ARM constructor. No aggregate feed or new source-unit packaging admission.",
+  "case": "full39-repair6-20261204-r1",
+  "selected_ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+  "overlay_commit": "abdd1baabcdbb71c6dcbe000eff2e1acb507b377",
+  "overlay_archive_SHA256": "4ead35b4b15924f06366367b2040d20aec4e5df39227b1448d722f6552b62d4a",
+  "target_ABI": "FreeBSD:16:aarch64",
+  "completed_packages": [
+    {
+      "origin": "graphics/pinta",
+      "package": "pinta-1.7.1_5",
+      "success_line": "[00:08:39] [01] [00:05:06] Finished   graphics/pinta | pinta-1.7.1_5: Success",
+      "files": {
+        "logs/pinta-1.7.1_5.log": {
+          "SHA256": "5b478d91d95be5a48a949b987458c8e0f8df23203906a620e81bc8dcc9a1449f",
+          "bytes": 182291,
+          "gid": 0,
+          "mode": 420,
+          "mtime_ns": 1796363311115169000,
+          "uid": 0
+        },
+        "packages/pinta-1.7.1_5.pkg": {
+          "SHA256": "4b673113573d909d0ae305d03c7e47b1adcf3dad20379288bbc6267959ba7771",
+          "bytes": 874592,
+          "gid": 0,
+          "mode": 420,
+          "mtime_ns": 1796363310842492000,
+          "uid": 65534
+        }
+      },
+      "custody_archive_SHA256": "5a3b32747d775185574e4a0c328848946911066aa49a531f17aaa423498f6add",
+      "custody_archive_bytes": 1064960,
+      "custody_members": 3,
+      "readers": [
+        {
+          "status": "passed-closed-Pinta-package-log-custody",
+          "host": "sparky",
+          "UTC": "2026-12-04T05:51:50.762568+00:00",
+          "archive_SHA256": "5a3b32747d775185574e4a0c328848946911066aa49a531f17aaa423498f6add",
+          "package": "pinta-1.7.1_5",
+          "members": 3,
+          "full_constructor_qualified": false,
+          "release_qualified": false
+        },
+        {
+          "status": "passed-closed-Pinta-package-log-custody",
+          "host": "madmax",
+          "UTC": "2026-12-04T05:51:51.244063+00:00",
+          "archive_SHA256": "5a3b32747d775185574e4a0c328848946911066aa49a531f17aaa423498f6add",
+          "package": "pinta-1.7.1_5",
+          "members": 3,
+          "full_constructor_qualified": false,
+          "release_qualified": false
+        }
+      ],
+      "application_runtime_qualified": false
+    },
+    {
+      "origin": "audio/cliamp",
+      "package": "cliamp-2.3.0_1",
+      "success_line": "[00:12:04] [02] [00:08:20] Finished   audio/cliamp | cliamp-2.3.0_1: Success",
+      "files": {
+        "logs/cliamp-2.3.0_1.log": {
+          "SHA256": "b308ae1b2edfe4ca972558f000ca574536d2f8c5382be1ab0086976568d944b8",
+          "bytes": 222329,
+          "gid": 0,
+          "mode": 420,
+          "mtime_ns": 1796363517774837000,
+          "uid": 0
+        },
+        "packages/cliamp-2.3.0_1.pkg": {
+          "SHA256": "189157d33e647f3240145ae04eeb3774706346957cb97624ce6a09455fbff458",
+          "bytes": 9502070,
+          "gid": 0,
+          "mode": 420,
+          "mtime_ns": 1796363512612484000,
+          "uid": 65534
+        }
+      },
+      "custody_archive_SHA256": "b91773a8a674e84cb4c763f236ae5855edf04ec02da4c6a73498165a8f4db091",
+      "custody_archive_bytes": 9738240,
+      "custody_members": 3,
+      "readers": [
+        {
+          "status": "passed-closed-CLIAMP-package-log-custody",
+          "host": "sparky",
+          "UTC": "2026-12-04T05:59:51.680155+00:00",
+          "archive_SHA256": "b91773a8a674e84cb4c763f236ae5855edf04ec02da4c6a73498165a8f4db091",
+          "package": "cliamp-2.3.0_1",
+          "members": 3,
+          "full_constructor_qualified": false,
+          "release_qualified": false
+        },
+        {
+          "status": "passed-closed-CLIAMP-package-log-custody",
+          "host": "madmax",
+          "UTC": "2026-12-04T05:59:52.273589+00:00",
+          "archive_SHA256": "b91773a8a674e84cb4c763f236ae5855edf04ec02da4c6a73498165a8f4db091",
+          "package": "cliamp-2.3.0_1",
+          "members": 3,
+          "full_constructor_qualified": false,
+          "release_qualified": false
+        }
+      ],
+      "application_runtime_qualified": false
+    }
+  ],
+  "normal_QA_flags": [
+    "-t",
+    "-w"
+  ],
+  "cache_source_dependency_validation_preserved": true,
+  "failed_prior_versions_and_cases_retained": true,
+  "remaining_at_snapshot": [
+    "x11-themes/aether",
+    "x11-wm/daemonarchy"
+  ],
+  "original_deadline_UTC": "2026-12-04T08:45:37.604878+00:00",
+  "full_constructor_qualified": false,
+  "canonical_admitted": false,
+  "release_qualified": false
+}
