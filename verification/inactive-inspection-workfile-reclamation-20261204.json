@@ -1,0 +1,39 @@
+{
+  "schema": "daemonarchy/inactive-inspection-workfile-reclamation@1",
+  "status": "reclaimed-inactive-reconstructible-workfiles",
+  "UTC": "2026-12-04T10:09:48.972635+00:00",
+  "host": "sparky",
+  "logical_bytes_removed": 4248273920,
+  "allocated_bytes_reclaimed": 3737628672,
+  "free_bytes_before": 135491186688,
+  "free_bytes_after": 139228672000,
+  "files": [
+    {
+      "name": "root.uzip",
+      "bytes": 1057719296,
+      "SHA256": "8ede613dad13688cbe7dbf5931f59c97162373bb28758cb9b157c50c70aa7694",
+      "allocated_bytes": 1057726464
+    },
+    {
+      "name": "root.ufs",
+      "bytes": 3190554624,
+      "SHA256": "c465ffb7770be6dacf3593065d8827c306393f47e1e36665506497d39a146c17",
+      "allocated_bytes": 2679902208
+    }
+  ],
+  "independent_preservation": {
+    "status": "accepted-original-image-and-embedded-packed-root-before-derived-cleanup",
+    "reader": "madmax",
+    "UTC": "2026-12-04T10:08:48.832212+00:00",
+    "raw_image_bytes": 1706050048,
+    "raw_image_SHA256": "9d2904a29fada404b0abd4f831487086c4d8d829986bf037cb2a9de7577f7d50",
+    "packed_root_bytes": 1057719296,
+    "packed_root_SHA256": "8ede613dad13688cbe7dbf5931f59c97162373bb28758cb9b157c50c70aa7694",
+    "image_preserved": true,
+    "expanded_file_reconstructible_from_retained_packed_root": true,
+    "native_or_release_qualified": false
+  },
+  "original_image_and_evidence_preserved": true,
+  "active_build_or_source_changed": false,
+  "release_qualified": false
+}

@@ -986,3 +986,17 @@ that concurrent execution would be safe or that the holder is wasting time.
 Measure time holding a lease versus time doing native work, alongside actual
 CPU/RAM/I/O demand, before reviewing admission granularity and fairness. No
 lease is preempted, capacity changed, deadline extended or release gate waived.
+
+
+### Reconstructible inspection scratch reclaimed
+
+[The inspection-workfile record](../../verification/inactive-inspection-workfile-reclamation-20261204.json)
+reclaims 3,737,628,672 allocated bytes (3.48 GiB) from the closed failed-image
+diagnostic. The removed files are the extracted packed root and its expanded
+UFS copy; their complete bytes are reconstructible from the retained original
+ISO. Before removal, Sparky verifies both workfile identities and confirms no
+active file users or loop-device backing references. Madmax independently reads
+the full preserved ISO and streams its embedded packed root, matching both
+recorded hashes. The original failed image, original parser source and all
+diagnostic/failure records remain preserved. This is reclaimed scratch capacity,
+not a compilation or release-performance speedup.
