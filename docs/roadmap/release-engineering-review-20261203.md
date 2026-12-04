@@ -168,11 +168,11 @@ per-unit qualification, full feeds, exact media and final release gates remain.
 
 ### First repaired port packages complete
 
-[Pinta and CLIAMP now complete original Poudriere package QA](../../verification/native-arm-port-repair-successes-20261204.json)
+[Pinta, CLIAMP and Aether now complete original Poudriere package QA](../../verification/native-arm-port-repair-successes-20261204.json)
 in the corrected full-root case. Pinta 1.7.1_5 takes 5:06 in its build slot;
-CLIAMP 2.3.0_1 takes 8:20. Both hosts independently verify each closed package
-and complete log, including bytes and recorded metadata. Aether and Daemonarchy
-remain in flight at this checkpoint. These are bounded port-package results;
+CLIAMP 2.3.0_1 takes 8:20; Aether 4.30.0_2 subsequently takes 13:20. Both hosts
+independently verify each closed package and complete log, including bytes and
+recorded metadata. Daemonarchy remains in flight at this checkpoint. These are bounded port-package results;
 application runtime, aggregate feed and release acceptance remain separate.
 The changed source and workload prevent treating these durations as a normalized
 speedup. Earlier failed versions and complete failed cases remain preserved.

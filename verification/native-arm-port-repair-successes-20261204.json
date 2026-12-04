@@ -1,7 +1,7 @@
 {
   "schema": "daemonarchy/native-port-repair-successes@1",
   "release": "1.6.0",
-  "scope": "Two completed original Poudriere package QA results from the still-running normal full39 ARM constructor. No aggregate feed or new source-unit packaging admission.",
+  "scope": "Three completed original Poudriere package QA results from the still-running normal full39 ARM constructor. No aggregate feed or new source-unit packaging admission.",
   "case": "full39-repair6-20261204-r1",
   "selected_ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
   "overlay_commit": "abdd1baabcdbb71c6dcbe000eff2e1acb507b377",
@@ -105,6 +105,55 @@
         }
       ],
       "application_runtime_qualified": false
+    },
+    {
+      "origin": "x11-themes/aether",
+      "package": "aether-4.30.0_2",
+      "success_line": "[00:22:02] [01] [00:13:20] Finished   x11-themes/aether | aether-4.30.0_2: Success",
+      "files": {
+        "logs/aether-4.30.0_2.log": {
+          "SHA256": "2facaf37d467290b602f4a94b3cd7ecb003dabe3543c6ae788a4a9398fb586db",
+          "bytes": 180926,
+          "gid": 0,
+          "mode": 420,
+          "mtime_ns": 1796364114171802000,
+          "uid": 0
+        },
+        "packages/aether-4.30.0_2.pkg": {
+          "SHA256": "e43b079898434923d32c5fca9f31864a0b4e07ae78a55a0608b8cb1ac6b63fa4",
+          "bytes": 12055834,
+          "gid": 0,
+          "mode": 420,
+          "mtime_ns": 1796364110357791000,
+          "uid": 65534
+        }
+      },
+      "custody_archive_SHA256": "062de8c159881d14e917bc2747cf2d30ed616d0bff0b0d135f9ce6c23b44cfaf",
+      "custody_archive_bytes": 12247040,
+      "custody_members": 3,
+      "readers": [
+        {
+          "status": "passed-closed-Aether-package-log-custody",
+          "host": "sparky",
+          "UTC": "2026-12-04T06:06:43.563717+00:00",
+          "archive_SHA256": "062de8c159881d14e917bc2747cf2d30ed616d0bff0b0d135f9ce6c23b44cfaf",
+          "package": "aether-4.30.0_2",
+          "members": 3,
+          "full_constructor_qualified": false,
+          "release_qualified": false
+        },
+        {
+          "status": "passed-closed-Aether-package-log-custody",
+          "host": "madmax",
+          "UTC": "2026-12-04T06:06:43.963964+00:00",
+          "archive_SHA256": "062de8c159881d14e917bc2747cf2d30ed616d0bff0b0d135f9ce6c23b44cfaf",
+          "package": "aether-4.30.0_2",
+          "members": 3,
+          "full_constructor_qualified": false,
+          "release_qualified": false
+        }
+      ],
+      "application_runtime_qualified": false
     }
   ],
   "normal_QA_flags": [
@@ -114,7 +163,6 @@
   "cache_source_dependency_validation_preserved": true,
   "failed_prior_versions_and_cases_retained": true,
   "remaining_at_snapshot": [
-    "x11-themes/aether",
     "x11-wm/daemonarchy"
   ],
   "original_deadline_UTC": "2026-12-04T08:45:37.604878+00:00",
