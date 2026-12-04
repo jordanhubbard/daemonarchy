@@ -1055,3 +1055,31 @@ build inputs onto a fresh filesystem. That workspace must pass complete input
 verification and a clean-unmount/read-only check before construction. Preparation
 alone proves no speedup or release acceptance. PERF-001/PERF-002 and every current
 release goal retain their existing acceptance requirements.
+
+
+## Inode exhaustion interrupted local workflow qualification
+
+[The CI failure and scoped reclamation record](../../verification/inactive-CI-inode-reclamation-20261204.json)
+adds a distinct storage failure. The mounted workspace image still has about
+129 GiB free at investigation, but only 211 free inodes out of 16,777,216.
+Temporary-directory creation fails with `ENOSPC` in parallel-fetch and image
+controls. The worker transition tests also report `ENOSPC`, then reach their
+unchanged 600-second limit. All three failed blocks and normal temporary-bind
+cleanup remain retained. Byte capacity alone did not admit a usable CI workspace.
+
+Twenty inactive Daemonarchy CI roots are copied to shared storage before any
+original is reclaimed. Both hosts verify all bodies, modes, owners, timestamps,
+extended attributes and hard-link relationships. The source has 3,250 directory
+entries but only 3,016 distinct inodes. Twenty replacement symlinks preserve its
+paths; exactly 2,996 inodes are reclaimed, taking observed availability from
+204 to 3,200. Entry count alone would overstate inode reclamation by 234.
+
+The operation retains its own failures: unsupported inactive socket fixtures,
+inherited destination ACLs, a full-filesystem symlink refusal and read-only
+staged directories. The original is restored after the first link refusal.
+After independent preservation approval, releasing ten accepted log-file inodes
+permits the replacement link; only quarantined accepted originals receive the
+write permission needed for removal. Other project roots and source worktrees
+are unchanged. Both readers verify the complete 53-member failed-CI packet.
+A subsequent full evaluation is required; reclamation does not turn the retained
+failed run into a pass or establish an end-to-end release speedup.
