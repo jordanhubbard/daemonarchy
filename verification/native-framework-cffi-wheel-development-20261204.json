@@ -1,0 +1,108 @@
+{
+  "schema": "daemonarchy/development-observation@1",
+  "scope": "Bounded serial upstream CFFI wheel build and current-worker API smoke only; no original upstream suite, framework bootstrap, source SDK or canonical admission",
+  "started_UTC": "2026-12-04T00:22:25.535604+00:00",
+  "finished_UTC": "2026-12-04T00:22:33.894412+00:00",
+  "seconds": 8.358867214999918,
+  "status": "passed-native-wheel-build-and-current-worker-smoke",
+  "canonical_admitted": false,
+  "release_qualified": false,
+  "limits": {
+    "outer_seconds": 180,
+    "CPU": 7,
+    "nice": 19,
+    "per_process_address_space_bytes": 1073741824,
+    "per_process_CPU_seconds": 120
+  },
+  "capacity": {
+    "initial_free_bytes": 16789688320,
+    "interval_CPU_idle_percent": 95,
+    "original_aggregate_confirmed_live": true
+  },
+  "execution_UID": 65534,
+  "source_and_build_wheel_inputs": [
+    {
+      "filename": "cffi-2.1.1.tar.gz",
+      "bytes": 530807,
+      "SHA256": "dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be"
+    },
+    {
+      "filename": "pycparser-3.12-py3-none-any.whl",
+      "bytes": 62600,
+      "SHA256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e"
+    },
+    {
+      "filename": "setuptools-84.2.1-py3-none-any.whl",
+      "bytes": 876263,
+      "SHA256": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+    }
+  ],
+  "compiler": {
+    "path": "/usr/bin/cc",
+    "SHA256": "6f6e0b72f546dd159c1b81227700f87651fe33362b79be4b671b51a074be72b6",
+    "source_build_provenance": "declared installed bootstrap compiler; not a source-built SDK admission"
+  },
+  "declared_existing_libffi_version": "3.8.0",
+  "declared_libffi_inputs": [
+    {
+      "path": "/usr/local/include/ffi.h",
+      "bytes": 16188,
+      "SHA256": "3e34056b78377d1e2331a15b3758ad790dd2c9a06d1d5ca63fa98a9d33ba06b7"
+    },
+    {
+      "path": "/usr/local/include/ffitarget.h",
+      "bytes": 2997,
+      "SHA256": "ca1c2f5b66fac019373a031b4c47acd67f508ac43a0f18fe620bb5890a26d50e"
+    },
+    {
+      "path": "/usr/local/lib/libffi.so",
+      "alias": "libffi.so.8.5.0"
+    },
+    {
+      "path": "/usr/local/lib/libffi.so.8",
+      "alias": "libffi.so.8.5.0"
+    },
+    {
+      "path": "/usr/local/lib/libffi.so.8.5.0",
+      "bytes": 40680,
+      "SHA256": "ed5117899ae4dd3f49bd50b738a321fdddd9350fa8c2f4cbdb9db880837b3ae2"
+    },
+    {
+      "path": "/usr/local/libdata/pkgconfig/libffi.pc",
+      "bytes": 265,
+      "SHA256": "3d91dec0cbdefdae6bbbe0e8b348cd0446c736c4eea29acf862065527772c614"
+    }
+  ],
+  "system_packages_changed": false,
+  "framework_installed": false,
+  "source_Standard_binding_changed": false,
+  "original_source_and_declared_inputs_unchanged": true,
+  "wheel": {
+    "filename": "cffi-2.1.1-cp312-cp312-freebsd_16_0_current_arm64.whl",
+    "bytes": 199026,
+    "SHA256": "c9060489c9108037c8efb7e7fd19048d356fd81a8a414352cab643564e68308c"
+  },
+  "native_wheel_tag": "cp312-cp312-freebsd_16_0_current_arm64",
+  "production_framework_wheel_inspector_passed": true,
+  "all_wheel_RECORD_members_verified": 31,
+  "ELF_machine": "AArch64",
+  "API_smoke": [
+    "libc abs(-37) returns37 through CFFI",
+    "CFFI callback(4) returns11"
+  ],
+  "original_upstream_suite_run": false,
+  "private_path_RPATH_refused": true,
+  "packet": {
+    "SHA256": "ff374a2d0c6f3183bf8c5359ab51582c7899f35d4954cd4355e710651b566886",
+    "bytes": 327680,
+    "members": 24,
+    "independent_physical_readers": 2,
+    "all_archive_bodies_modes_and_owners_verified": true
+  },
+  "remaining_native_runtime_wheels": [
+    "cryptography",
+    "pyyaml",
+    "rpds-py"
+  ],
+  "framework_complete_closure_bootstrap_and_canonical_acceptance": "pending"
+}
