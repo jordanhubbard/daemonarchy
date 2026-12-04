@@ -282,6 +282,39 @@ changes. The original CFFI upstream suite was not run, and no canonical receipt
 or release acceptance is claimed. The elapsed pilot time is not a measured
 foreground-build slowdown or an end-to-end release speedup.
 
+### Native PyYAML and portable private SDK consumption
+
+The [PyYAML development result](../../verification/native-framework-pyyaml-wheel-development-20261204.json)
+adds another bounded serial job alongside the aggregate. The guest has no GNU
+make or libyaml installation. A private three-package GNU make closure is
+materialized and recaptured through the production SDK custody API; both
+physical readers verify its complete package bodies and dependency edges.
+The ports-selected libyaml 0.2.7 source is built as a PIC static library, with
+all three original `gmake check` cases passing and zero skips or failures.
+PyYAML 6.0.3 requires its C extension and passes 2,609 executions through the
+unchanged original legacy `test_all` runner. All 778 original source files
+remain unchanged. This is the original legacy runner, not a claim about every
+upstream test entrypoint.
+
+The successful case takes 20.01 seconds with the existing one-CPU, nice-19,
+UID-65534 and memory/CPU limits, inside its original 180-second outer bound.
+The wheel embeds libyaml statically and requires no new shared library in the
+guest. Both readers verify all 48 packet members and every one of the 24 wheel
+RECORD entries, including the AArch64 extension. The production framework
+wheel inspector passes. No system package, project binding, active constructor
+input or original deadline changes; cryptography and rpds-py remain pending.
+
+Three earlier attempts run no build commands and remain preserved: a busy CPU
+sample refuses the capacity gate, the transfer verifier incorrectly assumes
+Linux symbolic-link mode bits on FreeBSD, and private root-owned SDK
+directories prevent execution as UID 65534. The corrected check follows the
+production alias contract's type and target fields, retaining strict regular
+file and directory mode checks. Mapping this SDK copy to its actual execution
+UID preserves its private modes, aliases and bytes. Private per-account SDKs
+must be consumed with the correct ownership; widening unrelated evidence or
+cache permissions is not the remedy. These are measured caller/transfer
+defects, not failures of the upstream library suites or canonical admission.
+
 ## First measured findings
 
 The [observation snapshot](../evidence/release-engineering-review-20261203/observations.json)
