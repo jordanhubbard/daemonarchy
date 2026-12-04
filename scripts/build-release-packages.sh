@@ -101,9 +101,28 @@ validate_poudriere_configuration() {
   fi
 }
 
+prepare_poudriere_bootstrap() {
+  local major minor abi
+  [[ $RELEASE =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'RELEASE must be X.Y.Z' >&2; return 1; }
+  IFS=. read -r major minor _ <<<"$RELEASE"
+  if [ "$major" -eq 1 ] && [ "$minor" -lt 6 ]; then return 0; fi
+  case $ARCH in
+    amd64 | aarch64) abi="FreeBSD:16:$ARCH" ;;
+    *) echo "Unsupported package bootstrap architecture: $ARCH" >&2; return 1 ;;
+  esac
+  # Supported jail-mount hooks supply a private standalone build tool. Installing
+  # pkg as a bootstrap contaminates its own install QA; a missing bootstrap can
+  # also make Poudriere discard a complete staged cache before normal checks.
+  python3 "$here/scripts/poudriere-bootstrap.py" prepare \
+    --configuration "$POUDRIERE_ETC" --data "$POUDRIERE_DATA" \
+    --evidence "$EVIDENCE/bootstrap" --abi "$abi" \
+    >"$EVIDENCE/bootstrap-prepare.json"
+}
+
 cmd_plan() {
   validate_poudriere_configuration || return 1
   mkdir -p "$EVIDENCE"
+  prepare_poudriere_bootstrap || return 1
   # shellcheck disable=SC2046
   poudriere -e "$POUDRIERE_ETC" bulk -n $(retention_args) $(overlay_args) -b latest -j "$JAIL" -p "$PTREE" -f "$ORIGINS_FILE" \
     | tee "$EVIDENCE/bulk-plan.log" | grep -E 'Deleting|Would build|Ports to build' | cut -c1-220
@@ -112,6 +131,7 @@ cmd_plan() {
 cmd_bulk() {
   validate_poudriere_configuration || return 1
   mkdir -p "$EVIDENCE"
+  prepare_poudriere_bootstrap || return 1
   date -u '+start %Y-%m-%dT%H:%M:%SZ' >"$EVIDENCE/bulk.times"
   local code=0
   # shellcheck disable=SC2046

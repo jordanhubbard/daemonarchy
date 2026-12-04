@@ -115,6 +115,34 @@ whole-run profile is still needed to establish its invocation frequency and the
 remaining runtime cost before optimizing. No filesystem check is cached or
 relaxed by this diagnostic.
 
+## Post-review correction: Poudriere package bootstrap
+
+[The bootstrap investigation and controls](../../verification/poudriere-bootstrap-controls-20261204.json)
+identify a further concrete cache-loss defect. The full ARM case finishes with
+155 successful packages and three failures. Its changed-input follow-up starts
+with 1,384 staged packages, but installed Poudriere returns early from remote
+fetch when no packages are eligible. That skips finalization of its fallback
+standalone package tool. The caller then discards the cache because it cannot
+inspect it. The fallback also installs pkg 2.9.0 into the jail database; the
+original pkg 2.9.4_2 install test subsequently fails on that conflict. This is an
+observed orchestration failure, not evidence of slower source compilation.
+
+The repair captures the actual native standalone package tool and supplies it
+through Poudriere's supported jail-mount plugin at an explicit private PKG_BIN.
+A real ARM64 chroot fixture passes execution, idempotence and conflict/path
+refusal without installing a package database. New-release plan and bulk refuse
+if bootstrap preparation fails; historical release behavior is retained. The
+helper and captured plugin inputs participate in mastering invalidation. Normal
+source/options/dependency validation and original install QA stay enabled.
+
+Both physical readers verify the complete failed-case packet and all 1,230
+baseline package bodies recovered from the preserved read-only parent disk.
+The 155 successful outputs remain separately preserved, including a same-name
+body variant. Native cache restoration and the corrected full constructor are
+still pending at this checkpoint. The recovery connection is closed; the source
+disk was never mounted or modified. No deadline extension, complete feed,
+Component admission, speedup or release acceptance is claimed.
+
 ## Post-review correction: effective Poudriere configuration
 
 A [later native observation and controller repair](../../verification/poudriere-effective-configuration-controls-20261203.json)

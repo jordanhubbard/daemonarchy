@@ -79,10 +79,15 @@ def selection(stage, inventory):
         'feed': ['pkg-repo.sh', 'origins.sh', 'scripts'],
         'iso': ['VERSION', 'build-iso.sh', 'live-post.sh', 'origins.sh', 'overlay', 'scripts', 'keys', 'secureboot'],
     }
+    release = e.get('RELEASE', '1.5.0').split('.')
+    if stage == 'packages' and tuple(map(int, release[:2])) >= (1, 6):
+        controls['packages'].append('scripts/poudriere-bootstrap.py')
     inputs = {name: inventory.read(product / name) for name in controls[stage]}
     required = {'packages': ['origins.sh', 'scripts/build-release-packages.sh'],
                 'secureboot': ['scripts/resign-boot-bundle.sh'],
                 'feed': ['pkg-repo.sh'], 'iso': ['VERSION', 'build-iso.sh', 'overlay']}[stage]
+    if stage == 'packages' and tuple(map(int, release[:2])) >= (1, 6):
+        required.append('scripts/poudriere-bootstrap.py')
     if any(inputs[name]['kind'] == 'missing' for name in required):
         raise ValueError('selected product is missing ' + stage + ' controls')
     # The exact selected content, not a documentation-only Git label, keys builds.

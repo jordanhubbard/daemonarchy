@@ -19,7 +19,8 @@ class MasterState(unittest.TestCase):
         self.root = Path(temporary.name)
         self.product = self.root / ('product-' + 'a' * 12)
         (self.product / 'scripts').mkdir(parents=True)
-        for name in ['origins.sh', 'scripts/build-release-packages.sh', 'scripts/image-build-origins.sh']:
+        for name in ['origins.sh', 'scripts/build-release-packages.sh', 'scripts/image-build-origins.sh',
+                     'scripts/poudriere-bootstrap.py']:
             shutil.copy2(ROOT / name, self.product / name)
         self.configuration = self.root / 'poudriere-etc'
         self.make_configuration = self.configuration / 'poudriere.d'
@@ -60,6 +61,17 @@ class MasterState(unittest.TestCase):
 
     def test_legacy_stamp_is_not_a_checkpoint(self):
         self.state.write_text('packages\tok\t2026-10-30T00:00:00Z\n')
+        self.assertNotEqual(self.call('check').returncode, 0)
+
+    def test_bootstrap_implementation_change_or_loss_refuses_resume(self):
+        self.record()
+        helper = self.product / 'scripts/poudriere-bootstrap.py'
+        original = helper.read_bytes()
+        helper.write_bytes(original + b'\n# changed bootstrap selection\n')
+        self.assertNotEqual(self.call('check').returncode, 0)
+        helper.write_bytes(original)
+        self.assertEqual(self.call('check').returncode, 0)
+        helper.unlink()
         self.assertNotEqual(self.call('check').returncode, 0)
 
     def test_unchanged_content_resumes_and_checkpoints_never_claim_qualification(self):
