@@ -1,0 +1,39 @@
+{
+  "status": "prepared-not-launched",
+  "controller_SHA256": "cf5592d9aafcd2dd7b27b5a7fe243d390562d61b8fd2fed22fd0fdce16b09a45",
+  "predecessor_controller_SHA256": "4ca227f3f6445ced5334b31de270aa562ba964ba9d84dc86358a0117d236308d",
+  "expected_terminal_failures": [
+    "audio/cliamp",
+    "graphics/pinta",
+    "x11-themes/aether"
+  ],
+  "cache_parent_helper_SHA256": "18bf0c109655aede5f1fe2655c8a6f4af6efc6ca55ac156de746b0206bacacb0",
+  "source_overlay_commit": "abdd1baabcdbb71c6dcbe000eff2e1acb507b377",
+  "original_native_deadline_UTC": "2026-12-04T08:45:37.604878+00:00",
+  "prior_final_state_and_failure_hashes_required": true,
+  "actual_UID65534_read_required": true,
+  "running_aggregate_modified": false,
+  "aggregate_launched": false,
+  "package_qualified": false,
+  "release_qualified": false,
+  "schema": "daemonarchy/development-observation@1",
+  "scope": "Prepared changed-input follow-up and actual read-only guard refusal; no follow-up launched or package acceptance",
+  "read_only_guard": {
+    "exit": 3,
+    "ready": false,
+    "prior_controller_handle_current": true,
+    "prior_status": "running",
+    "observed_failed_origins": [
+      "audio/cliamp",
+      "graphics/pinta",
+      "x11-themes/aether"
+    ],
+    "reasons": [
+      "prior case has not closed with the expected aggregate failure",
+      "prior controller is still live",
+      "native jails are still present or unobservable",
+      "final prior_state_SHA256 not supplied or changed",
+      "final prior_failed_SHA256 not supplied or changed"
+    ]
+  }
+}
