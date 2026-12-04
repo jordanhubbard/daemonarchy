@@ -1,0 +1,98 @@
+{
+  "schema": "daemonarchy/full-ARM-image-boot-observation@1",
+  "observed_UTC": "2026-12-04T15:55:35.306498+00:00",
+  "scope": "Two distinct disposable KVM boot profiles of the frozen complete unsigned ARM QA image",
+  "product_commit": "bbab730169526ee5087e9125a41042f82a81094a",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+  "image_SHA256": "9d5bec8a949ecbbf34344135306bc9cec7dc8a7fd70166d87dd44b0b50ccba53",
+  "image_bytes": 1706050048,
+  "allocation": {
+    "vCPUs": 4,
+    "RAM_GiB": 8,
+    "original_each_VM_bound_seconds": 1800
+  },
+  "default_boot": {
+    "status": "default-boot-and-keyboard-observed",
+    "started_UTC": "2026-12-04T15:44:53.837493+00:00",
+    "finished_UTC": "2026-12-04T15:47:47.771199+00:00",
+    "welcome_version": "1.6.0",
+    "UEFI_kernel_packed_root_and_multiuser_observed": true,
+    "DHCP_lease_observed": true,
+    "USB_keyboard_opens_installer_options": true,
+    "USB_tablet_attaches": true,
+    "screenshots": [
+      {
+        "file": "frames/frame-002.png",
+        "SHA256": "7db1cbdd4aac814da4588e14ccc4347d86df9150ad85f77f5861ef5c074dc99f"
+      },
+      {
+        "file": "UI-installer-options.png",
+        "SHA256": "5083e058ef60891f860a7c694991b7c64d31c7fed2d0fd3fb0b8a970d2778c26"
+      }
+    ],
+    "QEMU_exit": 0,
+    "original_image_size_mtime_unchanged": true
+  },
+  "live_boot": {
+    "status": "graphical-startup-unqualified-text-installer-observed",
+    "selected_entry": "2: Try Daemonarchy (live desktop)",
+    "started_UTC": "2026-12-04T15:51:13.039662+00:00",
+    "finished_UTC": "2026-12-04T15:52:37.480055+00:00",
+    "in_memory_overlays_prepared": true,
+    "healthy_graphical_session_observed": false,
+    "compositor_failure_cause": "Not established: guest log retrieval did not occur before the owner reported a stop request. The stop trigger was not retained.",
+    "screenshots": [
+      {
+        "file": "live-entry-before-selection.png",
+        "SHA256": "7da71d88e80a1fb7a2efdb552e9b716c051162e790d2679bcb94379245be164e"
+      },
+      {
+        "file": "frames/frame-001.png",
+        "SHA256": "124b94ac5ed66117c4e0410b43fee3f2f95e3c2a8cf937d56625df0da2c08c3a"
+      }
+    ],
+    "QEMU_exit": 0,
+    "original_image_size_mtime_unchanged": true
+  },
+  "offline_normal_trace": {
+    "status": "original-readonly-decoder-passed",
+    "record_SHA256": "6ade3ca4215b9c2d98ee259389f740232c3f08cc6627847a4db2681cc5d77247",
+    "image_id": "ff88fc39-4534-4e22-b385-540ae13a97de",
+    "archive_SHA256": "383923a0642ed7b21cd7da9c9cb94ea908be59d1bee3a33823310af3f8cffa99",
+    "session": "0001",
+    "record_status": "recorded",
+    "empty_slots": 31,
+    "initialized_slots": 32,
+    "early_kernel_backend": "not-enabled",
+    "stages": {
+      "pre_exit": {
+        "sha256": "23d0d05c5388472ea54e9701473cd1072d36957d4927b3b79b5887561470cb09",
+        "status": "recorded"
+      },
+      "init": {
+        "sha256": "a0684b001e77b5f43495811ace8ae6aee01e9627af12ff160a356b438ff1b8c4",
+        "status": "recorded",
+        "content_bytes": 2048,
+        "content_truncated": "yes"
+      },
+      "installer": {
+        "sha256": "40bcea1a7a15701f47850819f064c5ea097d5ac9dce7a3861036b302ff82cc41",
+        "status": "not-recorded"
+      }
+    },
+    "volume_modified": false
+  },
+  "reader_limitations": [
+    "The first bounded partition-only qemu-img dd extraction was refused before reading data; the empty output and error remain retained.",
+    "A separate closed-child full raw readback succeeded; the original production normal-trace decoder ran unchanged against that actual disk view."
+  ],
+  "all_workers_terminal_and_reservations_released": true,
+  "limitations": [
+    "The default profile proves the text installer welcome/menu, not installation or a graphical desktop.",
+    "Live entry activation and RAM overlays pass, but graphical startup remains unqualified and needs diagnostic log capture.",
+    "The init kernel-console record is truncated at its declared 2048-byte limit; installer-stage trace is not recorded and early-kernel tracing is not enabled.",
+    "No failure/reset persistence, physical install, hardware GPU, source lifecycle, canonical receipt, signing or final release acceptance is established."
+  ],
+  "release_qualified": false
+}

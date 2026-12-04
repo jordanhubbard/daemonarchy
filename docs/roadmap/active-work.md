@@ -2746,7 +2746,7 @@ open. The active 31-root constructor stays unchanged and its deadline is retaine
 - **Plan:** [Research](arm-research-20261107.md), [implementation and discovery](arm-implementation.md), [release gates](release-1.6.0.md).
 - **Priority:** P0
 - **Owner:** Release QA and documentation
-- **Current next action:** Repair a disposable builder filesystem with parent preservation, rebuild the complete ARM image with `PREVIEW_LABEL` unset, then run the unchanged exact-version/static/native verification before boot/install/desktop/hardware acceptance. The prior labelled image and every failure remain retained in the [assembly record](../../verification/native-arm-full39-image-assembly-20261204.json).
+- **Current next action:** Diagnose graphical startup on the [completed full ARM QA image](../../verification/arm-corrected-full-image-20261204.json), then continue exact-image install/desktop/hardware acceptance. The [first two boot profiles](../../verification/arm-full-image-boot-20261204.json) pass the default EFI/kernel/multiuser welcome and keyboard menu, but the live entry reaches the text installer after preparing its RAM overlays. Capture its live-session log before changing graphics or selecting another build. The earlier labelled image and every failure remain retained; rebuilding the already verified QA image is not the next action.
 - **Direction:** Retain amd64 install/desktop/network regressions and the required release security/signing workflow. Plan publication only after every claimed target has the required release ledger evidence.
 - **Conclusion:** Planned for the operator-directed 1.6 ARM program; research and detailed phases are in docs/roadmap/arm-implementation.md. No new platform support is claimed.
 - **Depends on:** ARM-001, ARM-002, ARM-003, ARM-004, ARM-005
@@ -2883,6 +2883,8 @@ all original release/platform requirements retain their scope.
   - [x] Eighteen host controls plus retained-input default/uncapped staging and repeatability checks; no image or physical boot claim
 
 ### [ ] TRACE-001 — Make installation media trace every boot and installation
+
+- **December 4 complete-image boot:** [The original offline decoder](../../verification/arm-full-image-boot-20261204.json) reads the actual default-boot COW child after clean shutdown: loader/pre-exit and init stages persist, with all 32 initialized slots accounted for. The init console payload is truncated at its declared 2,048-byte limit, installer-stage trace is not recorded, and the early-kernel backend is not enabled. This does not close reset, installer or physical persistence acceptance.
 
 - **Priority:** P0
 - **Release target:** 1.6.0
