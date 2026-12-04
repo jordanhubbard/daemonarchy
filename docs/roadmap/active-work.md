@@ -28,8 +28,13 @@ is committed with all 37 local workflow blocks passing on its exact source.
 Both physical evidence readers verify the complete candidate Git tree and test
 packet. Native repository reread, ten staging controls and the bounded live-session
 controls pass; the initial missing `python3` harness prerequisite and its private
-Python3.12 alias correction are retained. The fresh native image constructor is
-in progress. Actual image verification, desktop boot and installation remain open.
+Python3.12 alias correction are retained. The first native image constructor then
+failed safely because two dependencies come from the selected kernel rather than
+the DRM package. The [provider correction](../../verification/live-virtio-provider-correction-20261204.json)
+passes 14 controls and real native staging against the exact package and kernel
+modules with actual `kldxref`. A fresh corrected image build is next; original
+deadlines and the failed attempt remain retained. Actual image verification,
+desktop boot and installation remain open.
 
 The native compression fix is merged into main and release/1.6 through PRs
 [#448](https://github.com/jordanhubbard/daemonarchy/pull/448) and
