@@ -1154,3 +1154,49 @@ content-preserving compression improvement. New helper integration does not
 retroactively qualify a new full ISO; final assembly and both architectures
 retain their own checks. PERF-001/PERF-002 and all current release goals remain
 open.
+
+
+## December 4 follow-up: independent source acceptance and repeated custody
+
+The [retained native failure and source review](../../verification/retained-acceptance-cost-review-20261204.json)
+separates the source-unit timeout from the completed ARM image build. The unit
+lifecycle was stopped at 1,501.049 seconds under its original 1,500-second outer
+bound. Its minimum observed available memory was 28,853,792,768 bytes, above the
+four-GiB abort threshold; this stop was not the memory guard. All 24 original
+tests report passes, but the 171 independent cases and per-unit packaging remain
+unqualified. No failed native action was retried for this review.
+
+The exported tree has 5,064 members and 297,402,876 bytes in unique ordinary
+files. Of the 5,051 captured input members copied into the per-unit source
+exports, 4,880 belong to the bootstrap unit. The isolated native profile records
+16.308 instrumented seconds and 42,542,518 calls to discover the complete output
+manifest, and 8.306 seconds and 21,713,280 calls for one complete verification.
+These are profiled operations, not uninstrumented lifecycle or release timings.
+
+Source inspection finds two mandatory exported-dependency observations around
+each independent case, plus two more for each of the eleven filesystem cases.
+Each observation verifies the complete exported tree before and after native
+dependency discovery. Completing all 171 cases therefore implies at least
+728 complete export verifications and 216,509,293,728 bytes of ordinary payload
+checks, excluding duplicate hardlink bodies, symlink text and the separate
+source/input/currentness checks. This is a structural lower bound for a completed
+run, not a measured I/O total or an explanation of the exact phase at timeout.
+The retained run has no completed per-action report establishing that phase.
+
+The installed release runtime and current parent are distinct revisions. The
+current parent has later lexical-cache optimizations; the installed CLI refuses
+to parse that parent's current manifest, while its current source CLI completes
+read-only tracker inspection. Neither an unreviewed runtime replacement nor a
+claim that current upstream reproduces the same native timing follows. Existing
+upstream [#117](https://github.com/jordanhubbard/literate-ai/issues/117) and
+[#432](https://github.com/jordanhubbard/literate-ai/issues/432) own repeated
+observation cost; [#86](https://github.com/jordanhubbard/literate-ai/issues/86) is
+a completed earlier ancestor-traversal fix and is not reopened.
+
+The next corrective step is operation-level instrumentation bound to the exact
+framework candidate, followed by a measured implementation in that existing
+upstream program and unchanged native acceptance. Preserve fresh content and
+namespace checks around every subprocess, all original cases and timeouts,
+source/package provenance, and the reviewed Standard binding. Do not turn this
+finding into successful receipt caching, fewer cases or a larger timeout. No
+end-to-end speedup or release-goal completion is claimed.

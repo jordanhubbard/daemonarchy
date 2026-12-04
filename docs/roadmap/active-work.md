@@ -1606,6 +1606,8 @@ before claiming the observer optimization resolves that release blocker.
 
 ### [ ] PERF-001 — Execute native Components and substantially accelerate ISO builds
 
+- **December 4 independent-acceptance cost:** [The retained native profile and source reconciliation](../../verification/retained-acceptance-cost-review-20261204.json) identify a 297 MB exported closure, including 4,880 bootstrap input members, revisited around each independent case. The explicit observer structure implies at least 728 complete export verifications if all 171 cases finish. The original run still times out at 1,500 seconds with ample memory; no exact causal share or current-parent native reproduction is claimed. Existing parent issues #117/#432 own the next measured correction; keep all cases, freshness checks, provenance and original bounds.
+
 - **Detailed plan:** [Native Component execution and build performance](build-performance.md)
 
 - **December 3 review:** [Turnaround assessment](release-engineering-review-20261203.md) records live native I/O pressure and the difference between incremental historical releases and current construction. Measure an equivalent frozen workload on suitable hot storage before claiming an optimization; retain the existing graph, invalidation and acceptance requirements.
