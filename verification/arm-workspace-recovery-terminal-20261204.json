@@ -42,7 +42,7 @@
       {
         "status": "passed",
         "reader": "sparky",
-        "UTC": "2026-12-04T13:33:03.868176+00:00",
+        "UTC": "2026-12-04T13:36:43.852110+00:00",
         "members": 13,
         "bytes_reread": 17620759,
         "manifest_SHA256": "6cda003a611d297cebbe353c5a112bdb2c7344846216768b67abdb4631b4e5b7",
@@ -53,7 +53,7 @@
       {
         "status": "passed",
         "reader": "madmax",
-        "UTC": "2026-12-04T13:33:04.318583+00:00",
+        "UTC": "2026-12-04T13:36:44.176066+00:00",
         "members": 13,
         "bytes_reread": 17620759,
         "manifest_SHA256": "6cda003a611d297cebbe353c5a112bdb2c7344846216768b67abdb4631b4e5b7",
@@ -63,7 +63,8 @@
       }
     ],
     "native_jobs_repeated": false,
-    "reader_correction": "The first reader expected human-readable qemu-img output; retained outputs are JSON. Corrected reader verifies the actual check-errors field; original failed reader source retained."
+    "reader_correction": "First reader expected textual qemu-img output; retained outputs are JSON. Final reader verifies check-errors and the exact submitted filesystem-check exit marker. Both prior reader sources and receipts are retained; no native job repeated.",
+    "native_terminal_marker": "DAEMONARCHY_REPAIR_FSCK_EXIT"
   },
   "remaining": [
     "Restore complete selected inputs to a fresh filesystem while retaining the old image read-only",
