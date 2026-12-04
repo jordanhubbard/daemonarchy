@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preload the selected VirtIO DRM module closure on live media and refuse to
+  detach an active VirtIO console during desktop startup. Fresh native image
+  and graphical installation qualification remain pending.
+
 - Check all selected image inspection readers before planned mastering work;
   report missing tools together and declare a dedicated image-worker alignment
   template. Preserve dry-run planning and native image admission checks.

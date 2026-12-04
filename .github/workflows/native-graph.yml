@@ -106,6 +106,7 @@ on:
       - 'overlay/usr/local/share/daemonarchy-installer/brand-daemonarchy.lua'
       - 'overlay/usr/local/share/daemonarchy-installer/live/**'
       - 'tests/live-desktop.sh'
+      - 'tests/live-virtio-preload.py'
       - 'tests/live-backend.sh'
       - 'tests/live-installer.py'
       - 'tests/loader-live-menu.lua'
@@ -247,6 +248,7 @@ on:
       - 'overlay/usr/local/share/daemonarchy-installer/brand-daemonarchy.lua'
       - 'overlay/usr/local/share/daemonarchy-installer/live/**'
       - 'tests/live-desktop.sh'
+      - 'tests/live-virtio-preload.py'
       - 'tests/live-backend.sh'
       - 'tests/live-installer.py'
       - 'tests/loader-live-menu.lua'
@@ -368,6 +370,7 @@ jobs:
           sh -n "$lib/live-service" "$lib/live-desktop" live-post.sh scripts/check-image-size.sh tests/live-image-runtime.sh
           python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$lib/live-installer"
           bash tests/live-desktop.sh
+          python3 tests/live-virtio-preload.py -v
           bash tests/live-backend.sh
           bash tests/secureboot-options.sh
           python3 tests/live-installer.py -v

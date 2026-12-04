@@ -13,10 +13,14 @@ The [default boot profile](../../verification/arm-full-image-boot-20261204.json)
 reaches the 1.6.0 welcome screen and accepts USB keyboard input into installer
 options. Loader/pre-exit and init records persist after clean shutdown, with
 explicit truncation and missing-stage limits. The separate live entry prepares
-RAM overlays but reaches the text installer. **The next ARM action is to capture
-and diagnose its live-session log, then qualify graphical startup and actual
-installation.** The failed first diagnostic capture is retained; it is not a
-successful graphics result. Preserve the Pi4's existing working compositor and
+RAM overlays but reaches the text installer. The paced diagnostic captures the
+[actual failure](../../verification/arm-live-virtio-failure-20261204.json): `virtio_gpu_drm` loads, but `vtgpu0` owns the display and no DRM
+nodes appear. A diagnostic hot detach then panics in the VT buffer spin mutex;
+the VM is terminal and its reservation released. **The next ARM action is to
+stage the selected VirtIO DRM module closure for early loader preloading, refuse
+hot detach of an active `vtgpu` console, and qualify a fresh image through live
+desktop startup and installation.** The failed captures and panic remain evidence;
+they do not qualify graphics. Preserve the Pi4's existing working compositor and
 live-installer session while investigating the disposable VM.
 
 The native compression fix is merged into main and release/1.6 through PRs
