@@ -2571,6 +2571,8 @@ remains open; report files do not establish a passing gate.
 
 ### [ ] RPI-001 — Port Raspberry Pi 4 before Raspberry Pi 5
 
+- **December 4 passive session observation:** [The bounded live inspection](../../verification/pi4-passive-session-observation-20261204.json) finds the same Hyprland10130 and installer10165 UID1000/start-time identities, with one mapped, non-hidden `live-installer` window. Its current-instance startup log records llvmpipe on efifb_drm. No rendered capture is obtained because grim is absent; no package is installed or screenshot attempt repeated. The absent desktop.env is not fabricated; runtime comes from the actual compositor environment. No restart, configuration or physical-media change occurs. A completed full desktop, accelerated GPU, new exact-image and physical acceptance remain unqualified.
+
 - **December 4 passive continuity:** the preserved diagnostic compositor and mapped installer remain live after 42 hours at 1920x1080. Its actual renderer log identifies llvmpipe software rendering on efifb_drm; GPU acceleration is not qualified. The [scoped observation](../../verification/pi4-passive-desktop-20261204.json) retains the older kernel/compositor identity and missing temperature sensor. No session, display, media or hardware action was taken; native SD/Ethernet and current-release acceptance remain open.
 
 - **GitHub issue:** [#298](https://github.com/jordanhubbard/daemonarchy/issues/298), [1.6.0 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/5).
@@ -3054,6 +3056,8 @@ acceptance remain pending.
 <a id="release-review-001-review-release-engineering-turnaround-and-persist-incremental-results"></a>
 
 ### [x] RELEASE-REVIEW-001 — Review release engineering turnaround and persist incremental results
+
+- **December 4 complete Cargo companion correction:** [The additive record](../../verification/parent-Cargo-cache-companion-development-20261204.json) retains the next 2,961-test / 1,531.335-second CI failure. The preceding composition missed the already-reviewed cache fixture paired with PR513; this was a coordinator omission. Parent `55809458` restores the exact companion and audits all three Cargo Python files from that review. All ten original cache/lifecycle controls pass after correcting a task-local sccache socket-path admission error under unchanged bounds. Both hosts verify all 38 packet members. New-head CI47440371943 is submitted, not a pass; no child runtime or release goal changes.
 
 - **December 4 stale resolver cleanup completed:** [The exact preservation/reclamation record](../../verification/stale-wheel-resolver-reclamation-20261204.json) preserves the inactive generated resolver from the completed failed December 3 single-dependency wheel diagnostic. Both hosts verify all 1,108 entries, including file hashes, modes, owners and exact nanosecond mtimes. Fresh source/namespace and active-user guards pass before removing only that environment. Free workspace inodes increase from 1,859 to 2,967; 78,651,840 regular-file bytes remain archived. Parent diagnostic logs, source/SDK candidates, qualified runtime and active native jobs are unchanged. Broad inode pressure and release acceptance remain open.
 
