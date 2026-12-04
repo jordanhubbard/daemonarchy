@@ -1673,6 +1673,19 @@ historical defaults are examples, not the current frozen release selection.
 Defaults derived from `WORK`, architecture and release are resolved after the
 private config is read.
 
+Actual planned 1.6 preflight, package/image construction and direct image
+inspection/verification require `bsdtar`. ARM64 additionally requires `mtype`
+(from mtools) and the Sleuth Kit `ifind`, `icat` and `istat` readers. Missing
+readers are reported together before source export or payload processing.
+Install or privately provision these tools on the selected worker first;
+a dry run can still plan without local readers. The image-specific alignment
+template is `native/image-worker-template.json`; inspect configured workers with
+`litai worker align --all --template native/image-worker-template.json --skip-model`
+before the image phase. Tool presence does not prove
+worker capability: native verification separately requires root on FreeBSD,
+read-only image mounts, GEOM UZIP for packed roots and the image's own working
+Python/SQLite runtime. Static inspection alone supplies no native acceptance.
+
 Construction completion uses content-bound files beside `STATE`, in
 `STATE.checkpoints/`. Legacy phase-name-only TSV stamps cannot skip a build.
 Checkpoints bind consumed product controls, source/ports/jail/architecture,

@@ -917,3 +917,48 @@ a verification success record. Adding tools one at a time after construction
 causes avoidable repeated work. This finding does not quantify its share of the
 multi-week release delay. The next verification needs a fresh bounded QA phase;
 the completed worker's original lifetime is not extended.
+
+
+### Exact version failure and builder startup recovery
+
+The original controller packed-image checker subsequently runs against the
+completed ISO and exits one after 30.470 seconds: the packed installer version
+differs from the selected release. A separate read-only extraction observes
+exactly `1.6.0 (Unsigned 1.6 QA)\n`, bound to the previously retained packed
+root hash. The operator launcher selected that preview label; the constructor
+appends it as implemented. This is a launch-selection error. The verifier's
+exact-version assertion remains unchanged. Rebuild without PREVIEW_LABEL and
+keep unsigned status in filenames and evidence rather than relabeling this
+failed candidate as verified.
+
+The fresh QA child also reaches single-user mode after an unexpected soft-update
+inconsistency on its build filesystem. Read-only QMP observations show ongoing
+work-disk reads during startup; the final console provides the filesystem
+failure. The owner requests orderly power-down, all buffers sync and QEMU exits
+zero with parent image size/mtime unchanged. Native tools and image verification
+never start on this child. The preceding shutdown's synced buffers did not prove
+a clean build-filesystem check. Preserve both observations and repair only a new
+child before building or qualifying another image. Neither this startup failure
+nor the profile samples establish a normalized compiler slowdown.
+
+
+### Madmax capacity failure and preserved cold-archive relocation
+
+The image-reader repair passes all 37 local workflow blocks at `f67728a8`,
+including normal temporary-mount cleanup. Its first independent reader fails
+because Madmax's 3.6 TiB project filesystem has zero available space for a Git
+fetch. A closed commit/tree/blob proof lets both readers verify all 83 retained
+packet files and four selected workflows without writing that filesystem.
+This separates a custody transport failure from the passing test outcome.
+
+[The cold-archive relocation](../../verification/madmax-cold-archive-relocation-20261204.json)
+preserves a 1,906,001,920-byte inactive source-products archive on shared storage.
+An inherited destination group first fails metadata equality; correcting the
+group retains the original byte, mode, owner, timestamp and xattr assertions.
+Sparky independently rereads and accepts the full archive before reclamation.
+The full filesystem then refuses a temporary symlink. A shared-storage reclaim
+intent records the accepted destination before replacement of the inactive
+original and immediate restoration of its pathname as a symlink. Available
+space rises from zero to 1,818,951,680 bytes. No source or active build is changed.
+Larger cold build images are inventoried but remain unreclaimed pending their
+own preservation and independent acceptance.
