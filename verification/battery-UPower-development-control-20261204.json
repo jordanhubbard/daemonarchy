@@ -1,0 +1,139 @@
+{
+  "schema": "daemonarchy/rc1-battery-UPower-development@1",
+  "UTC": "2026-12-04T11:11:12.508285+00:00",
+  "base_commit": "dbe8e333e47d968d2d234069a223ad70035e17fd",
+  "candidate_commit": "f3f1d085acc5a2f1140381c5b69e35366a943461",
+  "review": "https://github.com/jordanhubbard/omarchy/pull/8",
+  "review_state": "draft",
+  "reference_API": [
+    "https://upower.freedesktop.org/docs/Device.html",
+    "https://upower.freedesktop.org/docs/UPower/"
+  ],
+  "Linux_control": {
+    "before_exit": 1,
+    "before_pass_groups": 4,
+    "after_exit": 0,
+    "after_pass_groups": 10,
+    "test_SHA256": "26deee8d3d7fbb6bf9a2d8cf55d8e8466d1520cda25d29758a206fb11fb64437",
+    "helper_SHA256": "a382d69ffcf62c93c4ddb8b4a6035249601f4ab279588f604e9037dd9e849fd4",
+    "setup": "Checkout bin precedes PATH; the original i18n helper and catalogs are used.",
+    "initial_missing_PATH_failures_retained": true
+  },
+  "native_control": {
+    "OS": "FreeBSD 16.0-CURRENT arm64",
+    "UID": 65534,
+    "records": [
+      {
+        "subject": "base",
+        "case": "UPower-online-no-sysfs",
+        "exit": 0,
+        "state": "charging",
+        "expected_state": "charging",
+        "stdout": "percentage\t80%\nstate\tcharging\nrate\t0.1W\nsize\t70Wh\ntime\t\nthreshold\t80%\n",
+        "stderr": "",
+        "elapsed_seconds": 0.19435139501001686
+      },
+      {
+        "subject": "base",
+        "case": "UPower-offline-no-sysfs",
+        "exit": 0,
+        "state": "charging",
+        "expected_state": "charging",
+        "stdout": "percentage\t80%\nstate\tcharging\nrate\t0.1W\nsize\t70Wh\ntime\t\nthreshold\t80%\n",
+        "stderr": "",
+        "elapsed_seconds": 0.19275684701278806
+      },
+      {
+        "subject": "base",
+        "case": "sysfs-offline-UPower-online",
+        "exit": 0,
+        "state": "charging",
+        "expected_state": "charging",
+        "stdout": "percentage\t80%\nstate\tcharging\nrate\t0.1W\nsize\t70Wh\ntime\t\nthreshold\t80%\n",
+        "stderr": "",
+        "elapsed_seconds": 0.19710577599471435
+      },
+      {
+        "subject": "candidate",
+        "case": "UPower-online-no-sysfs",
+        "exit": 0,
+        "state": "holding",
+        "expected_state": "holding",
+        "stdout": "percentage\t80%\nstate\tholding\nrate\t0.1W\nsize\t70Wh\ntime\t\nthreshold\t80%\n",
+        "stderr": "",
+        "elapsed_seconds": 0.23670219798805192
+      },
+      {
+        "subject": "candidate",
+        "case": "UPower-offline-no-sysfs",
+        "exit": 0,
+        "state": "charging",
+        "expected_state": "charging",
+        "stdout": "percentage\t80%\nstate\tcharging\nrate\t0.1W\nsize\t70Wh\ntime\t\nthreshold\t80%\n",
+        "stderr": "",
+        "elapsed_seconds": 0.224430566013325
+      },
+      {
+        "subject": "candidate",
+        "case": "sysfs-offline-UPower-online",
+        "exit": 0,
+        "state": "charging",
+        "expected_state": "charging",
+        "stdout": "percentage\t80%\nstate\tcharging\nrate\t0.1W\nsize\t70Wh\ntime\t\nthreshold\t80%\n",
+        "stderr": "",
+        "elapsed_seconds": 0.20047492301091552
+      }
+    ],
+    "source_inputs": [
+      {
+        "path": "base/bin/omarchy-battery-status",
+        "original_SHA256": "285bcadeec6b271969be71585471efdd4f599cce44245dba7bd9925c23f07197",
+        "native_shebang_SHA256": "ddabd31bb2735a927b226bc299e3e357c5bce0aef12121e7ed007aabab18eae7"
+      },
+      {
+        "path": "candidate/bin/omarchy-battery-status",
+        "original_SHA256": "a382d69ffcf62c93c4ddb8b4a6035249601f4ab279588f604e9037dd9e849fd4",
+        "native_shebang_SHA256": "820a5b49f4c6f59c7bd2442ad4399fedcd3ed71784ad0d9fa0ee1bec953b376c"
+      }
+    ],
+    "fixture_SHA256": "35f29980f4e5e5e280fcde5c98aa9aaf4f02e57f596cb6b3d31aadf48613e0c1",
+    "UPower_fixture_SHA256": "0055949b7b45eb31bcd3b88390cc3e2a0823594442d1eb61c03b18afb453c99c",
+    "staged_program_SHA256": "ea3aacdbcc56f8bb65d79846ea821e5e288aefdf4144cbd544431024e0fa6b7c",
+    "bootstrap_tools": {
+      "/usr/local/bin/bash": "aedd0a04d6a6f8868ac4252b19b65b8bdb3770256faa03b49ad8437593dab272",
+      "/usr/bin/grep": "87d6edf26302db3d6040f15029d8d9bd92ba7941bc80af246ea87a575d4e8110",
+      "/usr/bin/awk": "be57a6bbe2408b5aea98953bdc532d73d519484085b13ed9ec498395c9fe7307"
+    },
+    "desktop_processes_unchanged": true,
+    "temperature_before": "45.7C",
+    "temperature_after": "45.7C",
+    "fixture_boundary": "UPower responses and sysfs entries are fixture data. Actual helper, Bash, grep and awk execute on FreeBSD; no real battery or UPower daemon result is qualified."
+  },
+  "original_assertions_preserved": true,
+  "source_shebang_only_native_adaptation": true,
+  "physical_desktop_modified": false,
+  "physical_battery_qualified": false,
+  "rendered_panel_qualified": false,
+  "package_or_image_inputs_changed": false,
+  "canonical_receipt_admitted": false,
+  "release_qualified": false,
+  "remaining": [
+    "Rendered desktop and battery-panel acceptance",
+    "Real native UPower/AC/charge-threshold provider behavior on appropriate battery hardware",
+    "Source and port integration, package rebuild and exact image regression"
+  ],
+  "independent_packet_verification": {
+    "status": "independent-source-Git-and-native-parser-record-verification-passed",
+    "UTC": "2026-12-04T11:12:34.584725+00:00",
+    "host_label": "madmax",
+    "Git_objects": 14,
+    "source_and_test_bodies": 4,
+    "native_cases": 6,
+    "Linux_pass_groups": 10,
+    "original_command_mode": "100755",
+    "original_test_mode": "100644",
+    "initial_mode_assumption_failure_retained": true,
+    "native_execution_repeated": false,
+    "physical_battery_or_GUI_qualified": false
+  }
+}

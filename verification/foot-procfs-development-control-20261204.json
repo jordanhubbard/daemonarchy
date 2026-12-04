@@ -38,6 +38,7 @@
   "diff_check_exit": 0,
   "patch_SHA256": "66a0b59d393de4b5625656fb9370feba19586f1ddff85c95dddd18245aab8ab6",
   "remaining": [
+    "Complete the existing transparency test file on a native worker with GNU sed and flock available",
     "Rendered Foot theme/alpha evidence in a disposable native desktop",
     "Review and land source fix, update and qualify exact FreeBSD port/package selection, then final image regression"
   ],
@@ -134,5 +135,14 @@
       "native_execution_repeated": false,
       "rendered_desktop_qualified": false
     }
+  },
+  "native_existing_test_file": {
+    "state": "prerequisites-unavailable-not-launched",
+    "missing_required_tools": [
+      "GNU sed",
+      "flock"
+    ],
+    "global_or_desktop_packages_installed": false,
+    "existing_native_pair_result_unchanged": true
   }
 }
