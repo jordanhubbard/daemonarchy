@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/master-image-reader-preflight-development@1",
-  "scope": "Host controls only; native FreeBSD and full lifecycle qualification pending.",
+  "scope": "Targeted host and native FreeBSD command-spy controls; full workflow, image and lifecycle qualification remain separate.",
   "original_product_commit": "29907bf88f98a82d3b57b1bfcf102483e2667a99",
   "original_control_failures": 11,
   "original_cases": 6,
@@ -33,7 +33,64 @@
   "original_runbook_passed": true,
   "controls_use_command_spies": true,
   "original_assertions_preserved": true,
-  "native_FreeBSD_qualified": false,
+  "native_FreeBSD_qualified": true,
   "complete_workflow_qualified": false,
-  "release_qualified": false
+  "release_qualified": false,
+  "native_controls": {
+    "UTC": "2026-12-04T08:51:39.675550+00:00",
+    "platform": "FreeBSD-16.0-CURRENT-amd64-64bit-ELF",
+    "machine": "amd64",
+    "source_SHA256": {
+      "original": "bc34aa05acdb1f0e82d5f441db7f9fb39b0dafedf33527aa0b220d4fd524e76e",
+      "candidate": "7332bd2ce50f8d3767ca5756a0f69d3f2b565c0976fb6ab08339af9689dfaf7d",
+      "tests": "34b7af20ed27a0031cfad28fce287cf3250db1d7ccd9bb5a4200720a33d23434"
+    },
+    "results": [
+      {
+        "label": "original",
+        "exit": 1,
+        "stdout_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_SHA256": "f9a69d060db1a438c9fa4572069597efff4072b1e0d7255ef0186700bd61f88a"
+      },
+      {
+        "label": "candidate",
+        "exit": 0,
+        "stdout_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_SHA256": "3df9cbb9894cb349f55dc71b7dee36742602af2229279f5a871280a820ee7147"
+      }
+    ],
+    "packet": {
+      "archive_SHA256": "87b2a99d474c7b0b4d4518cc2aa2fc6f80bcef8b0aac8c7e2bf49bdaafb85506",
+      "bytes": 143360,
+      "members": 16,
+      "readers": [
+        {
+          "status": "passed-native-reader-control-packet-custody",
+          "host": "sparky",
+          "UTC": "2026-12-04T08:53:04.076906+00:00",
+          "SHA256": "87b2a99d474c7b0b4d4518cc2aa2fc6f80bcef8b0aac8c7e2bf49bdaafb85506",
+          "bytes": 143360,
+          "members": 16,
+          "files": 9,
+          "release_qualified": false
+        },
+        {
+          "status": "passed-native-reader-control-packet-custody",
+          "host": "madmax",
+          "UTC": "2026-12-04T08:53:04.295642+00:00",
+          "SHA256": "87b2a99d474c7b0b4d4518cc2aa2fc6f80bcef8b0aac8c7e2bf49bdaafb85506",
+          "bytes": 143360,
+          "members": 16,
+          "files": 9,
+          "release_qualified": false
+        }
+      ]
+    }
+  },
+  "full_litai_verify": {
+    "authority_and_documentation_review": "pass",
+    "committed_locks_current": 8,
+    "project_test_receipt": "missing",
+    "complete_verify": false
+  }
 }

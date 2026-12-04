@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Check all selected image inspection readers before planned mastering work;
+  report missing tools together and declare a dedicated image-worker alignment
+  template. Preserve dry-run planning and native image admission checks.
+
 - Verify current source-built ARM64 C and C++ consumers before and after compiler
   SDK relocation, retaining explicit alias/mode transformations and failed controls.
   Original suites and canonical SDK admission remain open.
