@@ -58,7 +58,20 @@
     }
   },
   "custody": {
-    "independent_readback": "pending"
+    "independent_readback": "passed",
+    "observers": [
+      "sparky",
+      "madmax"
+    ],
+    "manifest_SHA256": "b7479f90ad3df9c0bf64c6f0207ddbc8469b584a049d382fd3731bd311ed112c",
+    "regular_members": 11,
+    "selected_Git_commit_tree_blob_objects": 23,
+    "source_revisions": [
+      "4b3af3acdf6ae5ff28b63c47c5d532b3f17a3acd",
+      "17b7471c",
+      "d8ed3c7a"
+    ],
+    "native_executions_repeated": false
   },
   "release_qualified": false,
   "initial_test_file_SHA256": "3c08de0e2fbcef2b7d0f1e576787446f18f61374408a422f8a9d39b373856693",
