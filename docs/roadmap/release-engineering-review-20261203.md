@@ -1228,3 +1228,41 @@ legitimately provisioned executor. Any change to resource capacity or CPU/GPU
 admission needs its own reviewed policy and implementation; this release does
 not bypass the current reservation. Interruption of the active holder requires
 separate operator direction.
+
+
+The holder subsequently completed normally at 16:39:56 UTC: exit zero after
+2,314.339 seconds. No pause or interruption was made. The preceding snapshot
+retains the earlier admission delay; it does not describe a current blocker.
+
+## December 4 follow-up: native image storage and packing
+
+The [read-only image observation](../../verification/arm-image-storage-review-20261204.json)
+separates two current construction phases. In a 7.317-second interval, QEMU
+consumed about 0.36 CPU cores while the work disk accepted 171 MiB of logical
+writes in 8,771 operations. Two one-second native iostat rows report 13 and
+21 ms per write, with 86% and 97% device busy time. The QEMU request counter
+independently averages 7.274 ms completion time; these are timings at different
+layers. The preceding package log showed LLVM extraction. The sample does not
+timestamp each package boundary or measure the entire constructor.
+
+The active work disk and its read-only parent are on shared NFS, with direct I/O
+and flushes enabled. Its backing depth is one. The root disk has six backing
+layers and issued no writes in this interval; that topology is separate from the
+measured work-disk writes. These observations support a storage-latency
+contribution during this interval, without assigning it a percentage of the
+multi-week release delay. No live storage or cache setting changed.
+
+A later RAM-root packing snapshot shows the existing `mkuzip -j 2` consuming
+234.56 CPU seconds over 118 elapsed seconds. That phase is using its two
+configured workers. Do not generalize the earlier low-CPU sample to the whole
+image pipeline. A controlled comparison of equivalent unchanged work with a
+fresh writable COW on local scratch is the next storage experiment, after clean
+shutdown and preservation of the shared parents. It has not run and implies no
+speedup or acceptance waiver.
+
+Both physical readers verify the three-member raw observation packet. They also
+verify all 89 members of the corrected candidate's passing 37-block workflow
+packet and its complete 1,211-file Git tree. The original wrong-provider image
+failure remains retained; real selected-package/kernel staging passes after its
+correction. Actual image boot, desktop, installation, canonical receipts and the
+full release goals remain separate gates.

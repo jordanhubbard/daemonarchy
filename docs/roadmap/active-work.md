@@ -17,9 +17,8 @@ RAM overlays but reaches the text installer. The paced diagnostic captures the
 [actual failure](../../verification/arm-live-virtio-failure-20261204.json): `virtio_gpu_drm` loads, but `vtgpu0` owns the display and no DRM
 nodes appear. A diagnostic hot detach then panics in the VT buffer spin mutex;
 the VM is terminal and its reservation released. **The next ARM action is to
-stage the selected VirtIO DRM module closure for early loader preloading, refuse
-hot detach of an active `vtgpu` console, and qualify a fresh image through live
-desktop startup and installation.** The failed captures and panic remain evidence;
+finish the corrected image constructor and original verification, then qualify
+its live desktop startup and actual installation.** The failed captures and panic remain evidence;
 they do not qualify graphics. Preserve the Pi4's existing working compositor and
 live-installer session while investigating the disposable VM.
 
@@ -32,9 +31,14 @@ Python3.12 alias correction are retained. The first native image constructor the
 failed safely because two dependencies come from the selected kernel rather than
 the DRM package. The [provider correction](../../verification/live-virtio-provider-correction-20261204.json)
 passes 14 controls and real native staging against the exact package and kernel
-modules with actual `kldxref`. A fresh corrected image build is next; original
-deadlines and the failed attempt remain retained. Actual image verification,
-desktop boot and installation remain open.
+modules with actual `kldxref`. All 37 workflow blocks pass on corrected source
+`761d8645`, with its complete 1,211-file Git tree and 89-member test packet verified
+by both physical readers. Its hook passes in the actual live root, and the fresh
+native constructor is packing the RAM-root image under the original deadlines.
+The [storage observation](../../verification/arm-image-storage-review-20261204.json)
+separates a write-heavy interval from later two-worker compression. The failed
+attempt remains retained. Actual image verification, desktop boot and installation
+remain open.
 
 The native compression fix is merged into main and release/1.6 through PRs
 [#448](https://github.com/jordanhubbard/daemonarchy/pull/448) and
