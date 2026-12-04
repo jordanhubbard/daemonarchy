@@ -1,0 +1,103 @@
+{
+  "schema": "daemonarchy/native-cache-restoration-plan@1",
+  "release": "1.6.0",
+  "scope": "Completed cache restoration and actual complete-root Poudriere plan; live follow-up build remains unqualified.",
+  "restoration": {
+    "status": "restored-and-reread-native-cache",
+    "packages": 1384,
+    "baseline_packages": 1230,
+    "successful_case_packages": 155,
+    "same_name_variants_preserved": 1,
+    "plan_SHA256": "2bdf6cb2d30ad6f124f9986b7d5880ae70d64c8fe56689a6ea5ab251b1cc49bc",
+    "native_result_SHA256": "dab1a6ea0368fe95912cc84fc2d6d2612f4bce71927a2c3ef33038dd23dac24c",
+    "bytes_modes_UID_GID_and_recorded_mtimes_preserved": true,
+    "baseline_variants_not_overwritten_in_custody": true,
+    "source_parent_modified": false,
+    "recovery_NBD_disconnected": true,
+    "partial_import_reused_only_after_exact_manifest_and_body_verification": true
+  },
+  "actual_normal_plan": {
+    "exit": 0,
+    "selected_roots": 39,
+    "remaining_origins": [
+      "audio/cliamp",
+      "x11-themes/aether",
+      "x11-wm/daemonarchy",
+      "graphics/pinta"
+    ],
+    "queued": 4,
+    "cached_archives_after_plan": 1383,
+    "normal_invalidation": "cmake-core-3.31.12_4 is deleted for missing pkg-2.9.0 dependency, then unneeded build dependencies are unqueued. Its two original bodies remain in custody.",
+    "source_options_dependency_checks": true,
+    "QA_flags": [
+      "-t",
+      "-w"
+    ],
+    "remote_zero_eligible_fetch_path_reached": true,
+    "bootstrap_missing_cache_wipe": false,
+    "plan_stdout_SHA256": "90976e558f535ad3b59f794eec49dd7099aaaf9ba5ea337bbacd7cac7166957e",
+    "plan_stderr_SHA256": "00f70e46494bbd9a19ddb62522436436231ce99dd0a6559c7570a1874466f692"
+  },
+  "bootstrap": {
+    "implementation_commit": "04c3b59fd756f18a42bd1a7c59cddd784d178524",
+    "helper_SHA256": "cc94d0639a2a1a10db82c76a0600dc85e2a18c08fe57325d6b8fcd2ce8299856",
+    "tool_version": "2.9.0",
+    "tool_ABI": "FreeBSD:16:aarch64",
+    "tool_SHA256": "e19800347c22f0e45fc33d4cc39be62501856e367276af2a97352a4d0ce156b2",
+    "actual_jail_mount_hooks_pass": true,
+    "installs_pkg_database": false
+  },
+  "retained_stale_jails": "Abandoned unmounted master directory moved intact into case evidence. No immutable flag, file body or base-jail source changed.",
+  "custody": {
+    "archive_SHA256": "a1d3710b8ae6080d9012353cdebe48ff132a54449c66c806ffcca36ea7af465e",
+    "archive_bytes": 13465600,
+    "members": 20,
+    "readers": [
+      {
+        "status": "passed-cache-restoration-and-normal-plan-custody",
+        "host": "sparky",
+        "UTC": "2026-12-04T05:46:16.765024+00:00",
+        "archive_SHA256": "a1d3710b8ae6080d9012353cdebe48ff132a54449c66c806ffcca36ea7af465e",
+        "members": 20,
+        "restored_packages": 1384,
+        "normal_plan_retained": 1383,
+        "normal_plan_queued": 4,
+        "full_constructor_qualified": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-cache-restoration-and-normal-plan-custody",
+        "host": "madmax",
+        "UTC": "2026-12-04T05:46:17.366300+00:00",
+        "archive_SHA256": "a1d3710b8ae6080d9012353cdebe48ff132a54449c66c806ffcca36ea7af465e",
+        "members": 20,
+        "restored_packages": 1384,
+        "normal_plan_retained": 1383,
+        "normal_plan_queued": 4,
+        "full_constructor_qualified": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "integration": {
+    "main_PR": 421,
+    "main_commit": "3fb9c32e1cae3860d4625793adb91efb38e6ec97",
+    "release_PR": 422,
+    "release_commit": "3e140c476122a05e9e470151a34055b214cbf855",
+    "trees_equal": true,
+    "main_ancestor_of_release": true,
+    "all_six_repository_audit_passed": true,
+    "audit_invocation": "b42138797ba3439ca4abbcceba738360"
+  },
+  "followup": {
+    "case": "full39-repair6-20261204-r1",
+    "controller_PID": 93847,
+    "controller_SHA256": "9dca34d1763a1e52912386a3b936f7955b70393b69924b1e998e9e3050d4a701",
+    "status_at_snapshot": "running",
+    "original_native_deadline_UTC": "2026-12-04T08:45:37.604878+00:00",
+    "deadline_extended": false,
+    "full_constructor_qualified": false
+  },
+  "canonical_admitted": false,
+  "release_qualified": false
+}
