@@ -23,6 +23,41 @@ cause or claiming a uniform compiler slowdown.
 This completes the assessment of the available evidence. It does not complete
 the corrections, a normalized performance comparison, or the 1.6 release.
 
+## Original-source lifecycle preflight findings
+
+[The retained native controls](../../verification/native-source-worker-preflight-development-20261204.json)
+identify more avoidable orchestration work. Two archive-based source copies
+failed before execution: default archive permissions differed from Git modes,
+and upstream `export-ignore` omitted tracked files. An exact Git checkout then
+verified all 115,713 tracked bodies, modes and link targets. The predecessor
+reference checkout stayed unchanged. Of the refreshed bootstrap files, 3,454
+bodies match the current source-built SDK; the remaining bootstrap provenance
+is explicitly unknown.
+
+The next four command attempts stopped before source actions: private user
+configuration was incomplete, the real allocation inspector was not configured,
+and the caller's restricted `PATH` omitted the system administration directories
+needed by the unchanged FreeBSD hardware probe. The original path reproduces
+`sysctl: not found`; the corrected path passes. Creating empty configuration
+would not satisfy the ownership requirement. A read-only bridge now checks the
+actual existing supervisor, QEMU devices and backing chains, worker lease and
+original deadline on fresh challenges. Replay, wrong-plan and control-field
+requests refuse. It grants no VM control or lifetime extension.
+
+The existing guest filesystem also lacks POSIX ACL support. A separate disposable
+2 GiB vnode-backed UFS volume passes real named-user grant and revocation; the
+existing mounted filesystems and physical media were not reconfigured. The source
+plan retains all 24 original tests, eleven independent cases and 300-second action
+limits. These prerequisite controls do not claim the original cases passed.
+
+Both physical readers reopen every member of the retained 1,894,400-byte packet,
+including the two rejected source preparations and four preexecution failures.
+The lesson for worker admission is to check exact checkout materialization,
+private paths, actual allocation inspection, ACL capability and the complete
+probe environment together before source execution. These observations establish
+specific sources of manual churn; they do not quantify their share of the
+multi-week delay or complete the release's performance goals.
+
 ## Post-review correction: effective Poudriere configuration
 
 A [later native observation and controller repair](../../verification/poudriere-effective-configuration-controls-20261203.json)
