@@ -73,8 +73,8 @@ live_ntp_tolerate_jumps() {
 }
 
 # vtgpu is built into GENERIC and otherwise takes the VirtIO display before
-# live-gpu loads DRM. Stage only VirtIO's module closure, from this image's
-# exact package selection, for loader preloading. Other GPUs remain selected
+# live-gpu loads DRM. Stage VirtIO's package modules and validate dependencies
+# in this image's selected kernel for loader preloading. Other GPUs remain selected
 # at live-session startup. This hook is sourced, so it cannot locate helpers
 # relative to $0.
 live_preload_virtio() {
@@ -91,8 +91,9 @@ if not root.is_absolute() or root.resolve() == Path('/'):
     sys.exit('VirtIO preload requires a disposable absolute live root')
 share = root / 'usr/local/share/daemonarchy-installer'
 modules = root / 'boot/modules'
+kernel = root / 'boot/kernel'
 loader = root / 'boot/loader.conf'
-for path in (share, modules, loader):
+for path in (share, modules, kernel, loader):
     if path.resolve() != path.absolute():
         sys.exit('Refusing symlinked VirtIO preload input or destination: ' + str(path))
 abi = (share / 'ABI').read_text().strip()
@@ -112,12 +113,25 @@ payloads = {}
 for module in required:
     member = 'boot/modules/' + module + '.ko'
     matches = [name for name in names if name in (member, '/' + member)]
-    if len(matches) != 1:
-        sys.exit('Expected one selected package member: ' + member)
-    # Read exactly one named member to stdout, never extract archive paths.
-    data = subprocess.check_output(['tar', '-xOf', str(archive), matches[0]])
+    if len(matches) > 1:
+        sys.exit('Duplicate selected package member: ' + member)
+    base = kernel / (module + '.ko')
+    if matches:
+        if base.exists() or base.is_symlink():
+            sys.exit('Ambiguous kernel/package module provider: ' + module)
+        # Read exactly one named member to stdout, never extract archive paths.
+        data = subprocess.check_output(['tar', '-xOf', str(archive), matches[0]])
+    else:
+        # FreeBSD 16 supplies linuxkpi_video and lindebugfs with the kernel.
+        # Keep those selected base modules in place; the loader searches both
+        # /boot/kernel and /boot/modules, and the outer image copies both.
+        if not base.is_file() or base.is_symlink() or base.resolve() != base.absolute():
+            sys.exit('Missing regular kernel or package module: ' + module)
+        data = base.read_bytes()
     if len(data) < 64 or data[:7] != b'\x7fELF\x02\x01\x01' or int.from_bytes(data[18:20], 'little') != machine:
         sys.exit('Wrong ELF architecture in ' + member)
+    if not matches:
+        continue
     target = modules / (module + '.ko')
     if target.exists() or target.is_symlink():
         sys.exit('Refusing existing live module: ' + str(target))
