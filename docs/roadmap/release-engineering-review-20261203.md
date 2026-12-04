@@ -940,3 +940,25 @@ never start on this child. The preceding shutdown's synced buffers did not prove
 a clean build-filesystem check. Preserve both observations and repair only a new
 child before building or qualifying another image. Neither this startup failure
 nor the profile samples establish a normalized compiler slowdown.
+
+
+### Madmax capacity failure and preserved cold-archive relocation
+
+The image-reader repair passes all 37 local workflow blocks at `f67728a8`,
+including normal temporary-mount cleanup. Its first independent reader fails
+because Madmax's 3.6 TiB project filesystem has zero available space for a Git
+fetch. A closed commit/tree/blob proof lets both readers verify all 83 retained
+packet files and four selected workflows without writing that filesystem.
+This separates a custody transport failure from the passing test outcome.
+
+[The cold-archive relocation](../../verification/madmax-cold-archive-relocation-20261204.json)
+preserves a 1,906,001,920-byte inactive source-products archive on shared storage.
+An inherited destination group first fails metadata equality; correcting the
+group retains the original byte, mode, owner, timestamp and xattr assertions.
+Sparky independently rereads and accepts the full archive before reclamation.
+The full filesystem then refuses a temporary symlink. A shared-storage reclaim
+intent records the accepted destination before replacement of the inactive
+original and immediate restoration of its pathname as a symlink. Available
+space rises from zero to 1,818,951,680 bytes. No source or active build is changed.
+Larger cold build images are inventoried but remain unreclaimed pending their
+own preservation and independent acceptance.
