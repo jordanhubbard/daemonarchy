@@ -11,6 +11,13 @@ now passes independent full-member readback on two physical hosts: all 1,597
 archive members, including every package body and recorded object metadata. Signing, final assembly and release acceptance
 remain open; this closes no complete release goal.
 
+The [original ARM ISO package collector](../../verification/native-arm-ISO-package-collection-20261204.json)
+now passes over that completed repository, including its original native
+Hyprland/Aquamarine pair guard. All 249 materialized image-owned packages
+(216,772,376 bytes) are reread natively against the preserved source repository.
+The collector, origin list and GPU guard exactly match current product code.
+No image has been assembled by this step.
+
 The [latest normal ARM package run](../../verification/native-arm-catalog-reference-recovery-20261204.json)
 passes original package QA for Pinta, CLIAMP, Aether and Daemonarchy: four built,
 zero failed. Aggregate construction still exits nonzero during repository
