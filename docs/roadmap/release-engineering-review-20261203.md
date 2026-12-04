@@ -58,6 +58,29 @@ probe environment together before source execution. These observations establish
 specific sources of manual churn; they do not quantify their share of the
 multi-week delay or complete the release's performance goals.
 
+### Actual source execution exposed a directory-mode conflict
+
+[The subsequent native lifecycle](../../verification/native-source-secondary-view-refusal-20261204.json)
+passes the original build and documentation actions with unchanged 300-second
+limits. Their command observations, two AArch64 ELF products, static archive and
+eight product/documentation files are preserved. Secondary-account activation
+then refuses; the 24 original tests and eleven independent cases do not run.
+Two read-only, nosuid views were mounted and cleanup passed. Both physical readers
+verify all 20 retained archive members. The failed attempt takes 358.984 seconds
+in total; this does not measure compilation time alone.
+
+A small native capture reproduces a caller-umask conflict. Under umask 022, the
+captured backing root is 0755 and fails the view owner's private-root requirement.
+Under umask 077, the root and selected runtime directories are 0700 and the
+nonroot account cannot traverse the selected runtime. The restrictive caller
+also produced private executable outputs. Original inputs remain unchanged.
+The next repair must make the backing-root and intentionally shared resource
+permissions consistent without exposing private siblings or weakening tests.
+A portable upstream issue draft is retained in the development record; parent
+tracker inspection currently refuses its project manifest, so filing and parent
+implementation remain pending. Repeating the complete native lifecycle before
+repair would reproduce the same conflict.
+
 ## Post-review correction: effective Poudriere configuration
 
 A [later native observation and controller repair](../../verification/poudriere-effective-configuration-controls-20261203.json)
