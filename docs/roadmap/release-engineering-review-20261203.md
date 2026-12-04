@@ -1025,3 +1025,95 @@ Unmapped state namespaces remain unattributed. No profile log was discovered
 by the collector's standard path checks; alternate paths and removed custom
 build roots are not inferred. This update does not establish an end-to-end
 speedup, alter any release goal, renew human authority review or qualify an image.
+
+
+## Recovery consumed the corrected-image construction window
+
+[The terminal recovery record](../../verification/arm-workspace-recovery-terminal-20261204.json)
+retains the next two worker outcomes. The first submits filesystem repair at
+11:16:45 UTC. Its existing constructor guard requires 1,200 seconds plus a
+180-second reserve, so the latest admissible constructor start is 12:13:32 UTC.
+Repair has not yielded a successful terminal result by then. The original VM
+shutdown guard closes the worker at 12:43:27 UTC; QEMU exits zero. Phase four is
+observed, but no actual filesystem-check exit marker or clean admission is
+observed. No image or source construction starts. The original deadlines and
+constructor minimum remain unchanged.
+
+A separate child attempts normal boot. At 12:47:03 UTC its automatic filesystem
+check reports an unallocated `/lost+found` inode and enters single-user mode.
+Both workers' retained container checks report zero errors: QCOW2 container
+integrity and an orderly VM exit do not establish UFS filesystem health. Both
+workers are terminal before their exclusive reservations are released. Sparky
+and Madmax independently reopen all thirteen retained evidence members, totaling
+17,620,759 bytes, and reproduce these outcomes without repeating native jobs.
+The first readback expected textual container-check output; the corrected reader
+checks the actual JSON field. Its original failed source remains retained.
+
+This is measured recovery and startup work, separate from compiler execution.
+The next approach preserves the damaged disk read-only and restores selected
+build inputs onto a fresh filesystem. That workspace must pass complete input
+verification and a clean-unmount/read-only check before construction. Preparation
+alone proves no speedup or release acceptance. PERF-001/PERF-002 and every current
+release goal retain their existing acceptance requirements.
+
+
+## Inode exhaustion interrupted local workflow qualification
+
+[The CI failure and scoped reclamation record](../../verification/inactive-CI-inode-reclamation-20261204.json)
+adds a distinct storage failure. The mounted workspace image still has about
+129 GiB free at investigation, but only 211 free inodes out of 16,777,216.
+Temporary-directory creation fails with `ENOSPC` in parallel-fetch and image
+controls. The worker transition tests also report `ENOSPC`, then reach their
+unchanged 600-second limit. All three failed blocks and normal temporary-bind
+cleanup remain retained. Byte capacity alone did not admit a usable CI workspace.
+
+Twenty inactive Daemonarchy CI roots are copied to shared storage before any
+original is reclaimed. Both hosts verify all bodies, modes, owners, timestamps,
+extended attributes and hard-link relationships. The source has 3,250 directory
+entries but only 3,016 distinct inodes. Twenty replacement symlinks preserve its
+paths; exactly 2,996 inodes are reclaimed, taking observed availability from
+204 to 3,200. Entry count alone would overstate inode reclamation by 234.
+
+The operation retains its own failures: unsupported inactive socket fixtures,
+inherited destination ACLs, a full-filesystem symlink refusal and read-only
+staged directories. The original is restored after the first link refusal.
+After independent preservation approval, releasing ten accepted log-file inodes
+permits the replacement link; only quarantined accepted originals receive the
+write permission needed for removal. Other project roots and source worktrees
+are unchanged. Both readers verify the complete 53-member failed-CI packet.
+A subsequent full evaluation is required; reclamation does not turn the retained
+failed run into a pass or establish an end-to-end release speedup.
+
+
+## Fresh workspace admission exposed further launcher churn
+
+[The fresh-workspace record](../../verification/arm-clean-workspace-admission-20261204.json)
+retains the next recovery and its own launcher errors. A blank 128 GiB virtual
+disk receives the complete selected inputs while the original 512 GiB work disk
+remains hardware read-only. The copy command's default tar format drops
+fractional-second timestamps. The first verifier correctly refuses it. After
+checking both bodies and all other selected metadata, the correction restores
+233,392 timestamps; the unchanged verifier passes 331,414 regular files,
+60,472 directories and 1,540 symlinks in a new namespace under the same limit.
+Selected regular files total 14,978,073,436 bytes. The original failure remains.
+
+Further avoidable controller work follows: early or disconnected serial input,
+a transient SSH banner timeout, and an observer that expects the login prompt
+at EOF after asynchronous logging. The same guest remains in place. An actual
+clean unmount and read-only filesystem check pass. Real getty, authenticated
+SSH, selected kernel and expected mounts establish normal boot. The resumed
+boot reports fast boot, so no separate automatic-preen success is claimed.
+The bootstrap/normal-boot handoff leaves an empty resolver file; registering
+the actual current DHCP lease restores name resolution. Missing GNU make and
+all four image readers then pass declared private worker alignment, using fresh
+signed official catalogues without changing the global package database.
+
+The complete repository reread verifies all 1,387 package bodies and 1,393
+regular files against its closed manifest in 91.066 seconds. The original
+39-root unsigned image constructor starts at 14:02 UTC with an empty preview
+label, under the existing worker deadlines. Both hosts independently verify the
+27-member recovery packet and its complete native manifest archive. These are
+launcher/environment corrections and successful admission to construction;
+original image verification, physical acceptance and release completion remain
+open. Preserve these cases when replacing the manual controller sequence with
+worker-role admission; compiler speed and full-cycle improvement remain unmeasured.
