@@ -34,7 +34,11 @@
       "selected_runtime": "0700"
     },
     "source_file_and_directory_modes_unchanged": true,
-    "required_contract": "Private backing root and usable explicitly selected read-only runtime must coexist; preserve private siblings, bytes and original tests"
+    "required_contract": "Private backing root and usable explicitly selected read-only runtime must coexist; preserve private siblings, bytes and original tests",
+    "existing_lifecycle_normalizes_backing_root_to_0700": true,
+    "initial_framework_defect_inference_withdrawn": true,
+    "cause": "Operator launcher inherited umask 077, making copied runtime descendants and compiled outputs private",
+    "next_action": "Use child umask 022 inside the existing private lifecycle workspace; preserve all input/output access checks and rerun complete original acceptance"
   },
   "custody": {
     "SHA256": "8bf4c06cf1c40442cc29cad8c36e92a4a42a5e29d99c65cb8cc40cd6d50f84dc",
@@ -43,13 +47,8 @@
     "independent_physical_readers": 2,
     "all_member_bytes_modes_owners_verified": true
   },
-  "upstream_issue_draft": {
-    "title": "Retained snapshot directory modes depend on caller umask and conflict with secondary views",
-    "body": "The retained input capture adapter creates the snapshot tree and selected descendant directories using mkdir defaults. A real POSIX capture of an executable under umask 022 produces a 0755 backing root, which violates the secondary-view private-backing-root contract. Under umask 077 the root is private but the selected runtime descendants are 0700 and cannot be traversed by the reviewed secondary identity. Preserve a private backing root and deterministic intentional permissions for selected copied runtime resources, without granting access to private siblings or changing original inputs, bytes, assertions or deadlines. Add an actual capture-to-view regression for both umasks and verify nonroot execution plus access revocation.",
-    "filing_state": "pending-parent-tracker-inspection-repair",
-    "tracker_inspection_error": "cli.invalid_input: project manifest is invalid",
-    "parent_implementation_changed": false
-  },
   "canonical_admitted": false,
-  "release_qualified": false
+  "release_qualified": false,
+  "parent_implementation_changed": false,
+  "upstream_issue_filed": false
 }
