@@ -1,0 +1,79 @@
+{
+  "schema": "daemonarchy/development-observation@1",
+  "scope": "Native rpds-py wheel and original upstream tests; no framework bootstrap or canonical admission",
+  "status": "passed-native-rpds-wheel-and-original-tests",
+  "started_UTC": "2026-12-04T01:36:53.026739+00:00",
+  "finished_UTC": "2026-12-04T01:37:26.190638+00:00",
+  "seconds": 33.16389206099848,
+  "execution_seconds": 31.241052461002255,
+  "execution_UID": 65534,
+  "limits": {
+    "CPU": 7,
+    "nice": 19,
+    "per_process_AS_bytes": 3221225472,
+    "per_process_CPU_seconds": 120,
+    "execution_bound_seconds": 180,
+    "minimum_available_bytes": 8589934592,
+    "abort_available_bytes": 4294967296
+  },
+  "capacity": {
+    "initial_available_bytes": 30552850432,
+    "minimum_observed_available_bytes": 30457446400,
+    "interval_CPU_idle_percent": 97,
+    "memory_method": "Exact qualified production receiver: free plus inactive pages"
+  },
+  "source": {
+    "filename": "rpds_py-2026.9.1.tar.gz",
+    "bytes": 63948,
+    "SHA256": "4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12",
+    "original_files_unchanged": 30,
+    "Cargo_lock_SHA256": "b192e1f95bae7419b4b83186d168e9ee1fc4d9622db236311318be6d6f52b5ee",
+    "vendored_registry_packages": 18,
+    "build_flags": [
+      "--release",
+      "--locked",
+      "--offline",
+      "--jobs 1"
+    ],
+    "original_source_inputs_and_SDK_unchanged": true
+  },
+  "upstream_tests": {
+    "runner": "pytest 9.0.2, original tests directory",
+    "passed": 132,
+    "failed": 0,
+    "skipped": 0,
+    "plugins_automatically_loaded": false,
+    "free_threaded_or_parallel_execution_claimed": false
+  },
+  "native_Rust_controls": "native-rust-runtime-development-20261204.json",
+  "wheel": {
+    "filename": "rpds_py-2026.9.1-cp312-cp312-freebsd_16_0_current_arm64.whl",
+    "bytes": 367714,
+    "SHA256": "028a8ce273613bf7a028ff98b35433beea4ddfcef90bc519ae288451ec894e5d"
+  },
+  "native_wheel_tag": "cp312-cp312-freebsd_16_0_current_arm64",
+  "ELF_machine": "AArch64",
+  "production_framework_wheel_inspector_passed": true,
+  "all_wheel_RECORD_members_verified": 8,
+  "packet": {
+    "bytes": 2529280,
+    "SHA256": "ba190657ece1326531f3af197d398e46ae901ef98f285b9ab41041e26b69da0e",
+    "members": 29,
+    "independent_physical_readers": 2,
+    "all_member_bytes_modes_and_owners_verified": true
+  },
+  "earlier_unrun_attempt": {
+    "commands": 0,
+    "CPU_idle_percent": 49,
+    "required_CPU_idle_percent": 80,
+    "retained": true
+  },
+  "system_packages_changed": false,
+  "framework_installed": false,
+  "source_Standard_binding_changed": false,
+  "remaining_native_runtime_wheels": [
+    "cryptography"
+  ],
+  "canonical_admitted": false,
+  "release_qualified": false
+}
