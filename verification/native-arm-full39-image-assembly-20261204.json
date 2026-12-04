@@ -286,5 +286,48 @@
     "guest_requested_orderly_shutdown": true,
     "all_owned_build_and_test_processes_terminal_before_shutdown": true,
     "heavy_worker_reservation_released": true
+  },
+  "static_image_verification": {
+    "source_commit": "254dbc2f8f6da99ee49cfba9dd189db104c1e177",
+    "sources": [
+      {
+        "path": "scripts/check-packed-installer.py",
+        "SHA256": "e220540480e2e3fa485391ee0daa439b79abb39a5ffd86d8ce3f734937641389"
+      },
+      {
+        "path": "scripts/assemble-arm-media.py",
+        "SHA256": "daed828ecc617fabec9e91271dc68a948320c2c4eb481a3c652dce7a045f4526"
+      },
+      {
+        "path": "scripts/arm-ram-inspect.py",
+        "SHA256": "b7ee040c491ddd2ba674ce2c3c2daf7303f3f81af236f21e47af05d21a22ae38"
+      },
+      {
+        "path": "scripts/check-arm-kernel-set.py",
+        "SHA256": "7f94cd5cf2a2c6a0da4b9c36e9bc121db59bb917e222b5d7445922618af431e5"
+      }
+    ],
+    "exit": 1,
+    "seconds": 30.470488247985486,
+    "finished_UTC": "2026-12-04T09:02:34.565905+00:00",
+    "result": "failed",
+    "reason": "Packed installer version differs from the selected release",
+    "actual_version": "1.6.0 (Unsigned 1.6 QA)\n",
+    "expected_release": "1.6.0",
+    "packed_root_SHA256": "8ede613dad13688cbe7dbf5931f59c97162373bb28758cb9b157c50c70aa7694",
+    "image_modified": false,
+    "original_assertion_preserved": true,
+    "corrective_action": "Rebuild a fresh image with PREVIEW_LABEL unset. Keep unsigned QA identity in case metadata and filenames; retain the original image and all verification failures."
+  },
+  "fresh_QA_worker": {
+    "status": "diagnostic-child-closed",
+    "boot": "refused-unexpected-build-filesystem-inconsistency",
+    "filesystem": "/dev/gpt/da16armdeskwork",
+    "native_image_verification_started": false,
+    "console_SHA256": "4c7e9b2e69c52c33ffc02067d47a2eabbeb781df57341af11f6d1d147fd2b7dc",
+    "QEMU_final_exit": 0,
+    "backing_images_size_mtime_unchanged": true,
+    "finished_UTC": "2026-12-04T09:11:37.247081+00:00",
+    "reservation_released": true
   }
 }

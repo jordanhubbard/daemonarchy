@@ -1,16 +1,24 @@
 # Active work
 
 The [normal full39 ARM image constructor](../../verification/native-arm-full39-image-assembly-20261204.json)
-now assembles a 1,706,050,048-byte raw EFI ISO from merged product `254dbc2f`,
-with all 1,187 Git members and selected installer sets reread. Its original
-270-package live root is installed, native root fsck passes, and the embedded
-kernel matches selected source `6cbe1e6a`. The unchanged constructor is still
-compressing the image under its original deadline. This unsigned QA image has
-no boot, desktop, installation, physical, signing or release acceptance yet.
-The separate source-unit candidate reached its unchanged 1,500-second bound;
-its complete failed workspace and 24-case passing test report now verify on two
-physical readers. That failure remains open and does not relabel the selected
-original whole-source builder or this image as source-unit qualified.
+exits zero and produces a 1,706,050,048-byte raw EFI ISO plus a
+1,136,482,128-byte compressed image. Both physical readers verify the image
+forms and terminal records. Complete inspection then fails: the launcher's
+`PREVIEW_LABEL` produces `1.6.0 (Unsigned 1.6 QA)` in the packed version file,
+while the unchanged verifier requires `1.6.0`. Preserve this failed candidate
+and rebuild with the label unset; record unsigned status in case metadata.
+The earlier missing mtype/ifind failures remain retained. RELEASE-FLOW-003
+now checks the complete reader set before planned mastering work.
+
+A separate QA worker refuses automatic startup because its disposable `/build`
+filesystem has an unexpected soft-update inconsistency. Its supervisor powers
+down the guest with all buffers synced, QEMU exits zero, the retained backing
+images remain unchanged and the reservation is released. Repair only a new
+copy-on-write child before renewed construction and exact-image verification.
+No boot, desktop, installation, physical, signing or release acceptance is
+claimed. The separate source-unit candidate still has its complete retained
+1,500-second timeout; its original 24-case passing report does not complete
+171-case acceptance or source-unit qualification.
 
 The [complete native ARM repository](../../verification/complete-native-arm-repository-20261204.json)
 now passes the normal full39 constructor with exit zero. It reuses all 1,387
@@ -2734,6 +2742,7 @@ open. The active 31-root constructor stays unchanged and its deadline is retaine
 - **Plan:** [Research](arm-research-20261107.md), [implementation and discovery](arm-implementation.md), [release gates](release-1.6.0.md).
 - **Priority:** P0
 - **Owner:** Release QA and documentation
+- **Current next action:** Repair a disposable builder filesystem with parent preservation, rebuild the complete ARM image with `PREVIEW_LABEL` unset, then run the unchanged exact-version/static/native verification before boot/install/desktop/hardware acceptance. The prior labelled image and every failure remain retained in the [assembly record](../../verification/native-arm-full39-image-assembly-20261204.json).
 - **Direction:** Retain amd64 install/desktop/network regressions and the required release security/signing workflow. Plan publication only after every claimed target has the required release ledger evidence.
 - **Conclusion:** Planned for the operator-directed 1.6 ARM program; research and detailed phases are in docs/roadmap/arm-implementation.md. No new platform support is claimed.
 - **Depends on:** ARM-001, ARM-002, ARM-003, ARM-004, ARM-005
