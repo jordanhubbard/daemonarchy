@@ -891,3 +891,29 @@ and failure hashes are supplied. The frozen aggregate, original assertions and
 original deadline are unchanged. Further terminal failures must be added to the
 consolidated repair scope before launch; preparation does not prove any package
 passes or complete a release goal.
+
+
+## Completed ARM image and late verifier prerequisite failures
+
+[The complete original ARM image constructor](../../verification/native-arm-full39-image-assembly-20261204.json)
+exits zero at 08:02:34 UTC on December 4. The raw ISO is 1,706,050,048 bytes;
+the compressed asset is 1,136,482,128 bytes. Native root filesystem checks,
+compression integrity and the decompressed raw identity pass. Sparky and Madmax
+independently reread both image forms; both also verify the 121-member terminal
+evidence packet and its recorded constructor and verification outcomes.
+
+The original public master verification fails twice on missing worker tools:
+`mtype` after 8.596 seconds, then `ifind` after 74.052 seconds. The second case
+uses a privately extracted, signed-catalogued mtools package, without modifying
+the worker package database. Both failures and original deadlines remain intact;
+no native Python/SQLite import, complete verification or release acceptance is
+inferred. The original selected product and image bytes are unchanged.
+
+This exposes another concrete preflight gap. Mastering currently checks Git,
+XZ, jq, Python and checksum commands, but the packed ARM inspection also needs
+bsdtar, mtype and the Sleuth Kit ifind/icat/istat readers. Check the complete
+selected-path prerequisites before expensive construction and before creating
+a verification success record. Adding tools one at a time after construction
+causes avoidable repeated work. This finding does not quantify its share of the
+multi-week release delay. The next verification needs a fresh bounded QA phase;
+the completed worker's original lifetime is not extended.

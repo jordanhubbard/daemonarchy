@@ -1,0 +1,290 @@
+{
+  "schema": "daemonarchy/native-ARM-full39-image-assembly@1",
+  "scope": "Normal unsigned engineering image from the complete native repository; no published/signed feed, boot, installation, desktop, physical, canonical lifecycle or release acceptance inferred.",
+  "product_commit": "254dbc2f8f6da99ee49cfba9dd189db104c1e177",
+  "product_archive_SHA256": "99a4c47c40ede565116100bece4e3e5106302486911680fdfe674861cd90a3e0",
+  "Git_members_verified": 1187,
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+  "sets_reread": [
+    {
+      "file": "MANIFEST",
+      "bytes": 938,
+      "SHA256": "b168253fe669316a5bde9ed79754e68d26679e26bcb636f1a53e194fb729d2cc"
+    },
+    {
+      "file": "base.txz",
+      "bytes": 166489412,
+      "SHA256": "a98a5e64f67ec48b5ca2f85d6fe9c10bc98fe9c2afc3b848aef3eb71900d47cb"
+    },
+    {
+      "file": "kernel.txz",
+      "bytes": 32564972,
+      "SHA256": "22cd815c629ba943b8441585233734ea0510fbb312ea7d2a1f8ff518032a8f06"
+    },
+    {
+      "file": "lib32.txz",
+      "bytes": 64832344,
+      "SHA256": "f0a9f0870db9e85052dd3642dc51e584a5fd33565571e54920212f90a6dc7648"
+    }
+  ],
+  "checkout_catalogue_SHA256": "427240512fedc01b064fe0f60ec98b40d7f8578198cfb6de1e5966215ed7b27b",
+  "selected_roots": 39,
+  "repository_packages": 1387,
+  "materialized_ISO_owned_packages": 249,
+  "live_packages_installed": 270,
+  "original_preparation_controls": [
+    {
+      "label": "builder-syntax",
+      "exit": 0
+    },
+    {
+      "label": "collector-syntax",
+      "exit": 0
+    },
+    {
+      "label": "complete-selected-origins",
+      "exit": 0
+    },
+    {
+      "label": "original-checkout-feed-ABI-guard",
+      "exit": 0
+    }
+  ],
+  "constructor": {
+    "status": "exited",
+    "started_UTC": "2026-12-04T07:32:47.646150+00:00",
+    "native_deadline_UTC": "2026-12-04T08:45:37.604878+00:00",
+    "VM_deadline_UTC": "2026-12-04T08:55:37.604878+00:00",
+    "controller_SHA256": "116050a411fd1710fae2133931dcfaa8891089152790560acd742cbeb7168e55",
+    "compression_complete": true,
+    "exit": 0,
+    "finished_UTC": "2026-12-04T08:02:34.260184+00:00"
+  },
+  "native_assembler": {
+    "schema": "daemonarchy/ram-live-image@1",
+    "live_trace_stage": {
+      "files": [
+        {
+          "path": "usr/local/libexec/daemonarchy-boottrace/stick.py",
+          "sha256": "fbf42dbfbc45ab08b5dd56b2e6127c2e7774b608a1b5d088d84238d92bb26e82"
+        },
+        {
+          "path": "usr/local/libexec/daemonarchy-boottrace/boot-medium.py",
+          "sha256": "f497ce06a933b0e3f9634a78500996c8eba6679b918ccfe8df6568c6820d58db"
+        },
+        {
+          "path": "usr/local/libexec/daemonarchy-boottrace/fat-volume.py",
+          "sha256": "fbcf7eac21fbebce41bb47575829001f346ebc8ff5482ca1a906298c4e2ab11b"
+        },
+        {
+          "path": "usr/local/libexec/daemonarchy-boottrace/observe-medium.py",
+          "sha256": "7019e215b94faa324916778016246067390bd0e89b46a51a13d9e31c8a2a08a5"
+        },
+        {
+          "path": "usr/local/libexec/daemonarchy-boottrace/capture-medium.py",
+          "sha256": "3168d5cd98ec06f7e3bf8d93478047de80b007698c37d7a5defa982e46585b7c"
+        },
+        {
+          "path": "usr/local/libexec/daemonarchy-boottrace/session-log.py",
+          "sha256": "d1ee6bdfea562baa50f009b71789afb7035fac7f76b39ee816e75f2a6515ae0f"
+        },
+        {
+          "path": "usr/local/libexec/daemonarchy-boottrace/installer-evidence.py",
+          "sha256": "7afc4e5bbfd8af80e2b5be72df92811f05ca655b690a6fdd48f50a755e61c800"
+        },
+        {
+          "path": "etc/rc.d/daemonarchy_trace",
+          "sha256": "c660b20f792f48ebb1973b5263e57f38af13137530bd3af0adb2d2ca3de4dbd7"
+        },
+        {
+          "path": "usr/local/libexec/daemonarchy-installer/boot-trace",
+          "sha256": "7de088fb32529bb00f945cd96dee97caedf29f2550f339d704a0db44c0f5454d"
+        }
+      ],
+      "root_metadata_preserved": true,
+      "runtime_capture_qualified": false,
+      "schema": "daemonarchy/live-trace-stage@1"
+    },
+    "abi": "FreeBSD:16:aarch64",
+    "input_archive_sha256": "d8b59a332bcfcd7e1171b80ad2bc65508dd08243255031d6e164e86ddd317876",
+    "outer_archive": {
+      "bytes": 1427654144,
+      "sha256": "22f883e6bcf7a76f7d99fd150c17d4ebeb1187c7c8253bad3a623354f57f9a88"
+    },
+    "kernel": {
+      "bytes": 19966096,
+      "sha256": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77"
+    },
+    "package_database": {
+      "bytes": 28135424,
+      "sha256": "0513315b113b633d33d93fb61499fe68bf4f1cc7f517d0537e13912091f65ca7"
+    },
+    "root_directory": {
+      "mode": "0755",
+      "uid": 0,
+      "gid": 0
+    },
+    "var_seed": "/usr/local/share/daemonarchy-installer/ram-var-d8b59a332bcfcd7e",
+    "ram_root": {
+      "bytes": 3190390784,
+      "sha256": "3d11b20d9d3e4b1a7ff1048898f31b9872d88009530203e4ceb26009a424d58b"
+    },
+    "packed_root": {
+      "bytes": 1057719296,
+      "sha256": "8ede613dad13688cbe7dbf5931f59c97162373bb28758cb9b157c50c70aa7694"
+    },
+    "codec": "lzma",
+    "cluster_bytes": 262144,
+    "expanded_media_bytes": 3190554624,
+    "boot_file": "BOOTAA64.EFI",
+    "boot_mode": "efi",
+    "image": {
+      "bytes": 1706050048,
+      "sha256": "9d2904a29fada404b0abd4f831487086c4d8d829986bf037cb2a9de7577f7d50"
+    },
+    "qualification": {
+      "assembly": true,
+      "native_root_fsck": true,
+      "vm_boot": false,
+      "installation": false,
+      "desktop": false,
+      "recovery": false,
+      "physical": false,
+      "signing": false
+    }
+  },
+  "unsigned_QA_only": true,
+  "release_mirror_gate_qualified": false,
+  "source_unit_lifecycle_qualified": false,
+  "source_unit_result": "https://github.com/jordanhubbard/daemonarchy-src/blob/887e91cbf0b1/verification/native-unit-package-deadline-result-20261204.json",
+  "release_qualified": false,
+  "compressed_image": {
+    "bytes": 1136482128,
+    "SHA256": "110f61cca1208b6eb555b432e42d6e2595c00dd77e3bf5ff11219381e14f46e7",
+    "XZ_integrity_and_raw_roundtrip": true,
+    "public_asset_budget_bytes": 2147483648
+  },
+  "master_verification_attempts": [
+    {
+      "case": "r1",
+      "exit": 1,
+      "seconds": 8.59627719999844,
+      "started_UTC": "2026-12-04T08:26:02.617317+00:00",
+      "finished_UTC": "2026-12-04T08:26:14.778297+00:00",
+      "missing_prerequisite": "mtype",
+      "native_verify_passed": false,
+      "original_deadline_preserved": true
+    },
+    {
+      "case": "r2",
+      "exit": 1,
+      "seconds": 74.05183306599793,
+      "started_UTC": "2026-12-04T08:36:41.710230+00:00",
+      "finished_UTC": "2026-12-04T08:37:56.574797+00:00",
+      "missing_prerequisite": "ifind",
+      "native_verify_passed": false,
+      "original_deadline_preserved": true,
+      "private_mtype_added_without_host_package_install": true
+    }
+  ],
+  "independent_custody": {
+    "raw_image_readers": [
+      {
+        "host": "sparky",
+        "UTC": "2026-12-04T08:37:57.579488+00:00",
+        "bytes": 1706050048,
+        "SHA256": "9d2904a29fada404b0abd4f831487086c4d8d829986bf037cb2a9de7577f7d50",
+        "status": "passed-assembled-raw-ARM-QA-image-custody"
+      },
+      {
+        "host": "madmax",
+        "UTC": "2026-12-04T08:37:43.568832+00:00",
+        "bytes": 1706050048,
+        "SHA256": "9d2904a29fada404b0abd4f831487086c4d8d829986bf037cb2a9de7577f7d50",
+        "status": "passed-assembled-raw-ARM-QA-image-custody"
+      }
+    ],
+    "terminal_packet": {
+      "bytes": 89292800,
+      "SHA256": "cf624a0a8c92887917ab8605233ed420b17f6b58e82a5ad7eb852bf763c8291e",
+      "members": 121
+    },
+    "compressed_and_packet_readers": [
+      {
+        "status": "passed-terminal-ARM-image-custody",
+        "host": "sparky",
+        "UTC": "2026-12-04T08:43:50.009922+00:00",
+        "files": [
+          {
+            "file": "da16armfull39QA1204r1.iso.xz",
+            "bytes": 1136482128,
+            "SHA256": "110f61cca1208b6eb555b432e42d6e2595c00dd77e3bf5ff11219381e14f46e7"
+          },
+          {
+            "file": "terminal-evidence.tar",
+            "bytes": 89292800,
+            "SHA256": "cf624a0a8c92887917ab8605233ed420b17f6b58e82a5ad7eb852bf763c8291e"
+          }
+        ],
+        "constructor_exit": 0,
+        "verification": [
+          {
+            "case": "r1",
+            "exit": 1,
+            "missing_tool": "mtype"
+          },
+          {
+            "case": "r2",
+            "exit": 1,
+            "missing_tool": "ifind"
+          }
+        ],
+        "archive_members": 121,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-terminal-ARM-image-custody",
+        "host": "madmax",
+        "UTC": "2026-12-04T08:43:51.715608+00:00",
+        "files": [
+          {
+            "file": "da16armfull39QA1204r1.iso.xz",
+            "bytes": 1136482128,
+            "SHA256": "110f61cca1208b6eb555b432e42d6e2595c00dd77e3bf5ff11219381e14f46e7"
+          },
+          {
+            "file": "terminal-evidence.tar",
+            "bytes": 89292800,
+            "SHA256": "cf624a0a8c92887917ab8605233ed420b17f6b58e82a5ad7eb852bf763c8291e"
+          }
+        ],
+        "constructor_exit": 0,
+        "verification": [
+          {
+            "case": "r1",
+            "exit": 1,
+            "missing_tool": "mtype"
+          },
+          {
+            "case": "r2",
+            "exit": 1,
+            "missing_tool": "ifind"
+          }
+        ],
+        "archive_members": 121,
+        "release_qualified": false
+      }
+    ]
+  },
+  "remaining_verification": "Provision all packed-image reader prerequisites (bsdtar, mtype, ifind, icat, istat) before a fresh bounded public verification; preserve both original failures. Native Python/SQLite import and boot/install/desktop/hardware gates remain unqualified.",
+  "worker_close": {
+    "status": "diagnostic-child-closed",
+    "QEMU_exit": 0,
+    "finished_UTC": "2026-12-04T08:44:17.349273+00:00",
+    "backing_images_size_mtime_unchanged": true,
+    "guest_requested_orderly_shutdown": true,
+    "all_owned_build_and_test_processes_terminal_before_shutdown": true,
+    "heavy_worker_reservation_released": true
+  }
+}
