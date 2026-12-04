@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/full-ARM-image-boot-observation@1",
-  "observed_UTC": "2026-12-04T16:02:40.970046+00:00",
+  "observed_UTC": "2026-12-04T16:18:33.480629+00:00",
   "scope": "Two distinct disposable KVM boot profiles of the frozen complete unsigned ARM QA image",
   "product_commit": "bbab730169526ee5087e9125a41042f82a81094a",
   "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
@@ -109,5 +109,33 @@
     "original_failure_record_SHA256": "177dfe2e8a0fa3d11a16628504522f35642c60a82de92247e730f3e9bf90d5ee",
     "changed_next_capture": "Short paced read-only commands; detached owner records stop signals and preserves the VM after a reader outcome within its original VM deadline."
   },
-  "recorded_boot_profiles_terminal_and_reservations_released": true
+  "recorded_boot_profiles_terminal_and_reservations_released": true,
+  "paced_diagnostic_admission": {
+    "status": "first-admission-expired-no-VM-started",
+    "first_wait_bound_seconds": 900,
+    "original_VM_bound_seconds": 1800,
+    "original_capture_bound_seconds": 180,
+    "terminal_record_SHA256": "ebc239b59c3695d64b24912818492babf57d40eb23e66600231a328f54c9e283",
+    "new_FIFO_request": {
+      "status": "queued",
+      "wait_bound_seconds": 21600,
+      "VM_bound_seconds": 1800,
+      "capture_bound_seconds": 180,
+      "owner_helper_SHA256": "d0ddb5f324e295c18b83e5a5b05bd7b97d9549abc531558e87967526dea8732e",
+      "reader_SHA256": "dacaa07902ef2dc19c9d07b8bfe2bec3737e9677724652fd25ddf30948b2e23c",
+      "previous_native_case_restarted": false
+    }
+  },
+  "temporary_readback_reclamation": {
+    "status": "completed",
+    "allocated_bytes_reclaimed": 1461305344,
+    "unique_guest_writes_removed": false,
+    "retained": [
+      "Original verified image",
+      "Closed boot COW child",
+      "All decoded slots and original decoder output",
+      "Original extraction error and empty output"
+    ],
+    "scope": "Only the reproducible temporary full raw conversion was removed."
+  }
 }
