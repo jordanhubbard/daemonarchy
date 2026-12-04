@@ -1,0 +1,152 @@
+{
+  "schema": "daemonarchy/image-compression-budget@1",
+  "observed_UTC": "2026-12-04T15:02:02.597321+00:00",
+  "implementation_commit": "8fe00dd272954fd394ee6918e1337d5ed1d64a1d",
+  "scope": "Bound native image compression by physical CPU/RAM; retain preset9, dictionary, integrity checks and original media",
+  "baseline": {
+    "actual_native_command": "xz -T0 -9 -k image.iso",
+    "guest_CPUs": 8,
+    "guest_physical_RAM_MiB": 32738,
+    "default_T0_memory_limit_MiB": 960,
+    "observed_active_encoder_threads": 1,
+    "elapsed_seconds_already_observed_in_original_constructor": 481,
+    "limitation": "Read-only in-flight sample of the original constructor, not a repeated controlled full-image baseline."
+  },
+  "implementation": {
+    "builder": "build-iso.sh",
+    "helper": "scripts/compress-image.sh",
+    "thread_policy": "Minimum of positive CPU count and one thread per 4 GiB physical RAM; use explicit bounded mode only above one thread",
+    "compression_memory_limit": "40% of physical RAM",
+    "preset": 9,
+    "dictionary_reduction_refused": true,
+    "small_unknown_invalid_or_single_CPU_hosts": "Existing -T0 behavior",
+    "existing_integrity_raw_roundtrip_size_and_checksum_checks": "Unchanged"
+  },
+  "host_controls": {
+    "status": "passed-scoped-compression-controls",
+    "original_command_control_exit": 1,
+    "candidate_tests": 8,
+    "candidate_exit": 0,
+    "baseline_scope": "Exact original xz invocation extracted from build-iso.sh; controlled xz and sysctl fixtures, not a baseline full image rerun",
+    "native_compression_profile_qualification_separate": true,
+    "release_qualified": false
+  },
+  "native": {
+    "OS": "FreeBSD16 arm64 KVM",
+    "XZ": {
+      "SHA256": "98f936f8367a598d1df299a07e679a889991134ee26cb7bac6596858a850e4d9",
+      "bytes": 90328,
+      "version": "xz (XZ Utils) 5.8.4\nliblzma 5.8.4\n"
+    },
+    "unit_tests": {
+      "UID": 65534,
+      "exit": 0,
+      "tests": 8
+    },
+    "helper_SHA256": "f89f56829e07bf302a72998544a4bbeaaa59c7d77f4bbcba05add347e3bd5ee8",
+    "test_SHA256": "7060d1292441fb04bc18ea7de306da02062f0df4218ebb153df46fc59af5f66a",
+    "explicit_eight_thread_control": {
+      "seconds": 125.78303961999973,
+      "exit": 0,
+      "candidate_SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014",
+      "candidate_bytes": 1136486396,
+      "compressed_bytes_equal_original": true
+    },
+    "actual_source_helper_control": {
+      "selected_threads": 7,
+      "seconds": 125.33087571599935,
+      "exit": 0,
+      "candidate_SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014",
+      "candidate_bytes": 1136486396,
+      "compressed_bytes_equal_original": true,
+      "xz_integrity_exit": 0,
+      "decompressed_bytes": 1706050048,
+      "decompressed_SHA256": "9d5bec8a949ecbbf34344135306bc9cec7dc8a7fd70166d87dd44b0b50ccba53",
+      "child_rusage": {
+        "ru_utime": 708.685727,
+        "ru_stime": 6.897874,
+        "ru_maxrss": 9087324
+      }
+    },
+    "original_artifact_identities_unchanged": true,
+    "original_VM_deadline_extended": false,
+    "control_bound_seconds": 600,
+    "new_native_image_assembly_executed_with_helper": false
+  },
+  "custody": {
+    "relative_path": "daemonarchy/hosts/sparky/native-image-compression-controls-20261204-r1",
+    "members": 31,
+    "manifest_SHA256": "4b1cbbed24525ad1588bbc11b7a6a08a60484aa1a2c30dd54436a56c97b40c14",
+    "selected_Git_objects": 18,
+    "independent_readers": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "UTC": "2026-12-04T15:15:04.031923+00:00",
+        "terminal_packet_members": 19,
+        "compression_packet_members": 31,
+        "selected_Git_objects_verified": 18,
+        "source_helper_commit": "8fe00dd272954fd394ee6918e1337d5ed1d64a1d",
+        "native_image_verification_passed": true,
+        "native_SQLite_import_passed": true,
+        "raw_and_compressed_media_bodies_and_roundtrip_passed": true,
+        "compression_controls": [
+          {
+            "status": "explicit-eight-thread-compression-control-passed",
+            "compression_seconds": 125.78303961999973,
+            "observed_max_thread_rows": 9,
+            "compressed_SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014"
+          },
+          {
+            "status": "source-helper-compression-control-passed",
+            "compression_seconds": 125.33087571599935,
+            "observed_max_thread_rows": 8,
+            "compressed_SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014"
+          }
+        ],
+        "native_jobs_repeated": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "UTC": "2026-12-04T15:15:31.861436+00:00",
+        "terminal_packet_members": 19,
+        "compression_packet_members": 31,
+        "selected_Git_objects_verified": 18,
+        "source_helper_commit": "8fe00dd272954fd394ee6918e1337d5ed1d64a1d",
+        "native_image_verification_passed": true,
+        "native_SQLite_import_passed": true,
+        "raw_and_compressed_media_bodies_and_roundtrip_passed": true,
+        "compression_controls": [
+          {
+            "status": "explicit-eight-thread-compression-control-passed",
+            "compression_seconds": 125.78303961999973,
+            "observed_max_thread_rows": 9,
+            "compressed_SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014"
+          },
+          {
+            "status": "source-helper-compression-control-passed",
+            "compression_seconds": 125.33087571599935,
+            "observed_max_thread_rows": 8,
+            "compressed_SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014"
+          }
+        ],
+        "native_jobs_repeated": false,
+        "release_qualified": false
+      }
+    ],
+    "native_jobs_repeated_for_readback": false
+  },
+  "measurement_limits": [
+    "Controls use the retained already-read ISO; cache and wider host conditions were not normalized against the original constructor",
+    "The one-line builder integration, controlled invocation tests and actual standalone source helper are qualified separately from a complete future image assembly",
+    "No compiler, clean/warm/changed-unit or end-to-end10x release improvement is claimed"
+  ],
+  "remaining": [
+    "Consolidated exact-head workflow evaluation",
+    "Future complete image assembly on final frozen product and both architecture profiles",
+    "PERF-001/PERF-002 full native lifecycle and end-to-end measurements"
+  ],
+  "release_qualified": false
+}
