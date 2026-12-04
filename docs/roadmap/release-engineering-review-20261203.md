@@ -1154,3 +1154,12 @@ content-preserving compression improvement. New helper integration does not
 retroactively qualify a new full ISO; final assembly and both architectures
 retain their own checks. PERF-001/PERF-002 and all current release goals remain
 open.
+
+
+## Verifier source repair and a further admission correction
+
+[The dependent upstream repair](../../verification/retained-verifier-upstream-development-20261204.json) enables the existing bounded pure lexical cache during one general input verification. Six new source controls and 55 related controls pass, with two declared skips. A 512-file paired fixture reduces lexical parsing from 2,950 calls to 577 while retaining identical counted native calls and all payload checks. Both physical readers verify the complete 36-member evidence packet, including the unchanged-baseline failure and an old mock-signature failure corrected without changing original assertions. This is source development evidence; native, installed-wheel, full-provider and release timings remain unqualified. The downstream qualified runtime is unchanged.
+
+[The admission record](../../verification/failed-bootstrap-inode-reclamation-20261204.json) also retains avoidable orchestration work: six tiny source controls were initially put behind the native-heavy queue. That ticket was cancelled before any lease or test process started. Bounded local source controls subsequently used the normal Make-managed environment without a heavy reservation. This correction applies to the inspected tiny workload; native/heavy execution still requires its host reservation.
+
+The first local environment bootstrap fails before tests because the workspace runs out of inodes despite roughly 129 GiB free bytes. Independent readers verify the complete failed generated directory before removal, reclaiming 1,990 inodes. New environment and pip-cache paths use direct shared storage with inode and byte admission checks. The workspace remains close to its inode limit; this is a scoped cleanup, not resolution of shared capacity pressure or a measured full-cycle speedup.
