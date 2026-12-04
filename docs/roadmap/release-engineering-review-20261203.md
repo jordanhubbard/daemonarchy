@@ -257,6 +257,31 @@ hooks or guest installation run. Isolated SDK execution, native wheel builds,
 the complete build dependency closure and supported offline bootstrap remain
 the next qualification steps after the active aggregate is terminal.
 
+### Bounded native CFFI work alongside the aggregate
+
+The [subsequent CFFI pilot](../../verification/native-framework-cffi-wheel-development-20261204.json)
+refines that scheduling rule for small dependency builds. The guest has 15.6
+GiB free at launch and its interval sample is 95% idle. An isolated child runs
+as UID 65534 on CPU 7 at nice 19, with a 1 GiB per-process address-space limit,
+a 120-second per-process CPU limit and a 180-second outer bound. The original
+aggregate remains live; its inputs, cache and deadline are unchanged.
+
+The exact CFFI 2.1.1 source builds a
+`cp312-cp312-freebsd_16_0_current_arm64` wheel and passes libc-call and callback
+smoke checks in 8.36 seconds, including environment creation and offline build
+tool setup. The backend is AArch64 and has no private build-path RPATH. The
+installed compiler and existing guest libffi 3.8.0 are explicitly hashed before
+and after; this does not use the prepared libffi 3.8.2 candidate. Their source
+provenance is not upgraded by this bootstrap build.
+
+Both physical readers verify all 24 packet members and every one of the 31
+wheel RECORD entries. The production framework wheel inspector also passes.
+The wheel is staged as a candidate input; three native runtime wheels remain.
+No system package, project Standard binding or complete framework installation
+changes. The original CFFI upstream suite was not run, and no canonical receipt
+or release acceptance is claimed. The elapsed pilot time is not a measured
+foreground-build slowdown or an end-to-end release speedup.
+
 ## First measured findings
 
 The [observation snapshot](../evidence/release-engineering-review-20261203/observations.json)
