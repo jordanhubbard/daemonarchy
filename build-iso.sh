@@ -312,7 +312,7 @@ printf '%s  %s\n' "$digest" "$(basename "$iso")" >"$iso.sha256"
 # Releases publish the image xz-compressed with a checksum of the compressed
 # bytes. Keep the raw image and its checksum for local VM QA and native evidence.
 echo "==> Compressing the image"
-xz -T0 -9 -k "$iso"
+sh "$here/scripts/compress-image.sh" "$iso"
 xz -t "$iso.xz"
 if [ "$(xz -dc "$iso.xz" | sha256 -q)" != "$digest" ]; then
   echo "$iso.xz does not decompress to the built image" >&2

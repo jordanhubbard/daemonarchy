@@ -113,6 +113,9 @@ on:
       - 'scripts/master-release.sh'
       - 'scripts/master-state.py'
       - 'tests/master-state.py'
+      - 'build-iso.sh'
+      - 'scripts/compress-image.sh'
+      - 'tests/image-compression.py'
       - 'scripts/image-build-origins.sh'
       - 'tests/master-release.sh'
       - 'tests/master-image-tools.py'
@@ -250,6 +253,9 @@ on:
       - 'scripts/master-release.sh'
       - 'scripts/master-state.py'
       - 'tests/master-state.py'
+      - 'build-iso.sh'
+      - 'scripts/compress-image.sh'
+      - 'tests/image-compression.py'
       - 'scripts/image-build-origins.sh'
       - 'tests/master-release.sh'
       - 'tests/master-image-tools.py'
@@ -400,6 +406,7 @@ jobs:
           bash tests/master-release.sh
           python3 tests/master-image-tools.py -v
           python3 tests/master-state.py -v
+          python3 tests/image-compression.py -v
           python3 tests/master-split-media.py -v
           bash tests/windows-launchers.sh
           bash tests/windows-apps-install.sh
