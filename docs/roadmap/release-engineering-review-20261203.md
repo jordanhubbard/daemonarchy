@@ -166,6 +166,17 @@ resulting trees match, main remains an ancestor of the release line, and the
 six-repository audit passes. These are completed cache/controller corrections;
 per-unit qualification, full feeds, exact media and final release gates remain.
 
+### First repaired port packages complete
+
+[Pinta, CLIAMP and Aether now complete original Poudriere package QA](../../verification/native-arm-port-repair-successes-20261204.json)
+in the corrected full-root case. Pinta 1.7.1_5 takes 5:06 in its build slot;
+CLIAMP 2.3.0_1 takes 8:20; Aether 4.30.0_2 subsequently takes 13:20. Both hosts
+independently verify each closed package and complete log, including bytes and
+recorded metadata. Daemonarchy remains in flight at this checkpoint. These are bounded port-package results;
+application runtime, aggregate feed and release acceptance remain separate.
+The changed source and workload prevent treating these durations as a normalized
+speedup. Earlier failed versions and complete failed cases remain preserved.
+
 ## Post-review correction: effective Poudriere configuration
 
 A [later native observation and controller repair](../../verification/poudriere-effective-configuration-controls-20261203.json)
