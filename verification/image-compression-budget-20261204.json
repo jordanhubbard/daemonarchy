@@ -15,7 +15,7 @@
   "implementation": {
     "builder": "build-iso.sh",
     "helper": "scripts/compress-image.sh",
-    "thread_policy": "Minimum of positive CPU count and one thread per4GiB physical RAM; use explicit bounded mode only above one thread",
+    "thread_policy": "Minimum of positive CPU count and one thread per 4 GiB physical RAM; use explicit bounded mode only above one thread",
     "compression_memory_limit": "40% of physical RAM",
     "preset": 9,
     "dictionary_reduction_refused": true,
@@ -36,7 +36,6 @@
     "XZ": {
       "SHA256": "98f936f8367a598d1df299a07e679a889991134ee26cb7bac6596858a850e4d9",
       "bytes": 90328,
-      "uname": "FreeBSD daemonarchy-current6cbe-arm-builder 16.0-CURRENT FreeBSD 16.0-CURRENT #0 6cbe1e6a7156: Wed Dec  2 07:28:04 UTC 2026     root@daemonarchy-native-arm-builder:/build/evidence/ARM-current-source6cbe-native-20261202-r2/actor/outputs/obj/build/evidence/ARM-current-source6cbe-native-20261202-r1/source/arm64.aarch64/sys/GENERIC arm64\n",
       "version": "xz (XZ Utils) 5.8.4\nliblzma 5.8.4\n"
     },
     "unit_tests": {
