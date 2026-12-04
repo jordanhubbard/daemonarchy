@@ -1,0 +1,54 @@
+{
+  "schema": "daemonarchy/development-observation@1",
+  "UTC": "2026-12-04T03:04:49.301161+00:00",
+  "scope": "Current-source ARM64 original build/docs command observations and rejected secondary-account activation; no test or lifecycle admission",
+  "source_commit": "ddbe1c01083ea8bce140f29e927bc7377de8e65f",
+  "framework_distribution": "sha256:ee2278f6f21cd9bfb320d4d42a481e4600e05027d826e631c0263aa51cfea15c",
+  "plan_identity": "sha256:29ed1b91750935fa913e431b44415d33c7b8b0a9d5c33c6fe6ad65efc18d957a",
+  "commands": {
+    "build_original_exit": 0,
+    "docs_original_exit": 0,
+    "original_tests_executed": false,
+    "independent_acceptance_executed": false,
+    "action_timeout_seconds": 300
+  },
+  "native_products": {
+    "AArch64_ELF_products_verified": 2,
+    "static_archive_verified": true,
+    "product_and_documentation_files_preserved": 8
+  },
+  "lifecycle": {
+    "exit": 2,
+    "elapsed_seconds": 358.98359743799665,
+    "refusal": "retained.views.secondary-path-scope-refused",
+    "readonly_nosuid_views_mounted": 2,
+    "view_cleanup_pass": true
+  },
+  "native_reproducer": {
+    "caller_umask_022": {
+      "backing_root": "0755",
+      "selected_runtime": "0755"
+    },
+    "caller_umask_077": {
+      "backing_root": "0700",
+      "selected_runtime": "0700"
+    },
+    "source_file_and_directory_modes_unchanged": true,
+    "required_contract": "Private backing root and usable explicitly selected read-only runtime must coexist; preserve private siblings, bytes and original tests",
+    "existing_lifecycle_normalizes_backing_root_to_0700": true,
+    "initial_framework_defect_inference_withdrawn": true,
+    "cause": "Operator launcher inherited umask 077, making copied runtime descendants and compiled outputs private",
+    "next_action": "Use child umask 022 inside the existing private lifecycle workspace; preserve all input/output access checks and rerun complete original acceptance"
+  },
+  "custody": {
+    "SHA256": "8bf4c06cf1c40442cc29cad8c36e92a4a42a5e29d99c65cb8cc40cd6d50f84dc",
+    "bytes": 184320,
+    "members": 20,
+    "independent_physical_readers": 2,
+    "all_member_bytes_modes_owners_verified": true
+  },
+  "canonical_admitted": false,
+  "release_qualified": false,
+  "parent_implementation_changed": false,
+  "upstream_issue_filed": false
+}
