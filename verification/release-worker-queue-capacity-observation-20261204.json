@@ -1,0 +1,44 @@
+{
+  "schema": "daemonarchy/release-worker-queue-capacity-observation@1",
+  "UTC": "2026-12-04T09:54:02.392828+00:00",
+  "host": "sparky",
+  "authority_time": "2026-12-04T09:54:02.313739308Z",
+  "resource_capacity": 1,
+  "resource_occupied": true,
+  "reservation_holder_not_visible": true,
+  "previous_ticket": {
+    "sequence": 101,
+    "status": "queue-expired",
+    "deadline_UTC": "2026-12-04T09:32:41.857667453Z"
+  },
+  "current_ticket": {
+    "sequence": 102,
+    "status": "queued",
+    "position": 1,
+    "deadline_UTC": "2026-12-04T10:33:36.141432128Z"
+  },
+  "memory": {
+    "MemTotal": 130660777984,
+    "MemAvailable": 115036704768
+  },
+  "logical_CPUs": 20,
+  "load_average_1_5_15_minutes": [
+    2.05322265625,
+    1.9287109375,
+    2.00927734375
+  ],
+  "planned_guest_memory_bytes": 34359738368,
+  "planned_guest_vCPUs": 8,
+  "host_available_memory_admission_floor_bytes": 69081828556.8,
+  "queue_watcher_process_verified_live": true,
+  "continuation_process_verified_live": true,
+  "recovery_VM_started": false,
+  "raw_observation_SHA256": "a8d0b8c603b7e45fce80b59452928bc966b82040a4f57cdeafe06f55ba7f4c9c",
+  "limitations": [
+    "One live capacity sample is not an equivalent-workload performance benchmark.",
+    "The reservation holder and its current or future workload requirements are not established.",
+    "No permission to preempt a holder or change resource capacity is inferred.",
+    "This observation does not apportion the multi-week release interval."
+  ],
+  "release_qualified": false
+}
