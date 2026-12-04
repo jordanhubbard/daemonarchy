@@ -1,0 +1,37 @@
+{
+  "schema": "daemonarchy/development-observation@1",
+  "scope": "Third incremental custody snapshot from the same still-running ARM constructor; no aggregate, cross-case unique or release acceptance",
+  "UTC": "2026-12-04T01:56:38.143981+00:00",
+  "status": "passed-complete-third-incremental-package-custody",
+  "constructor_PID": 3102,
+  "prior_cohorts": [
+    {
+      "package_log_pairs": 38,
+      "archive_SHA256": "6ab5f0a729134464379ac98d767f3b016d217cb05bf8075bb453e7c68e13a924"
+    },
+    {
+      "package_log_pairs": 40,
+      "archive_SHA256": "da24969026d262e77e123a16e618d13a52083982bca7d140c32dd57bfe4dbaf9"
+    },
+    {
+      "package_log_pairs": 24,
+      "archive_SHA256": "d8206dc37ca76b232dba046720bfe048fb40751abb2e2bea44aad44951e49b43"
+    }
+  ],
+  "previous_manifest_SHA256": "1ffc8f5119a906539dbdaac70f93a0a430935ccae9cccbdb28bfc8759cedcd50",
+  "prior_pairs_reopened_and_verified": 102,
+  "new_package_log_pairs": 32,
+  "fixed_case_successes_covered": 134,
+  "archive": {
+    "SHA256": "72fda8f1eb2fbbb89e9635a742c672811051d8d82f8c8283aa35b67125088ce6",
+    "bytes": 84019200,
+    "members": 71,
+    "independent_physical_readers": 2,
+    "all_member_bytes_modes_and_owners_reopened": true
+  },
+  "prior_bodies_not_duplicated": true,
+  "aggregate_complete": false,
+  "release_qualified": false,
+  "live_inputs_modified": false,
+  "global_cross_case_unique_package_count_claimed": false
+}
