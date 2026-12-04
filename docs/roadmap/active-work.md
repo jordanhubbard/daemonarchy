@@ -2805,6 +2805,8 @@ open. The active 31-root constructor stays unchanged and its deadline is retaine
 
 ### [ ] SYNC-001 — Synchronize Omarchy v4.6.0-rc1 and FreeBSD-CURRENT source and ports for 1.6
 
+- **RC1 Foot retint development:** [The real-terminal control](../../verification/foot-procfs-development-control-20261204.json) reproduces silent theme-update loss when procfs fd links are absent. [Omarchy draft PR #8](https://github.com/jordanhubbard/omarchy/pull/8) adds a kernel `ps` terminal fallback; its new regression fails on unchanged code and all fifteen checks in the corrected test file pass on Linux aarch64. Native FreeBSD execution, rendered Foot evidence, source/port integration and package/image qualification remain open. The queued constructor retains its frozen inputs; the physical desktop was not modified.
+
 - **AMD64 constructor inputs:** The [prepared input record](../../verification/amd64-constructor-inputs-20261203.json) binds both complete selected Git trees and all 45 construction roots to independent two-host readback. Closed bootstrap/cache parents match their retained hashes and pass read-only checks. Ordinary SSH correctly cannot start a VM without its own actual-host WebMux context; no current-source AMD64 build or acceptance is claimed.
 
 - **Reported Snapper migration:** The [native original/patched control](../../verification/issue-334-native-migration-20261203.json) reproduces issue #334's command-not-found failure with the selected upstream source and passes the same migration with the already-selected ports patch. This is an isolated arm64 FreeBSD control; the reported amd64 installed-package update and the issue remain open.

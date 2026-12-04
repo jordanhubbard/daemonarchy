@@ -1,0 +1,54 @@
+{
+  "schema": "daemonarchy/foot-procfs-development-control@1",
+  "UTC": "2026-12-04T10:42:42.191547+00:00",
+  "scope": "Real pseudo-terminal and kernel ps regression on Linux aarch64; original procfs fast path retained; not native FreeBSD or rendered desktop acceptance.",
+  "base_commit": "19abafa0b12560a7946b1e37444d3e6b2fc9f755",
+  "candidate_commit": "dbe8e333e47d968d2d234069a223ad70035e17fd",
+  "review": "https://github.com/jordanhubbard/omarchy/pull/8",
+  "review_state": "draft",
+  "execution_host_OS": "Linux",
+  "execution_host_architecture": "aarch64",
+  "regression": "Unchanged updater exits successfully but emits no new background OSC when readlink cannot access procfs fd links.",
+  "before_exit": 1,
+  "after_exit": 0,
+  "records": [
+    {
+      "name": "foot-procfs-regression-before-20261204.log",
+      "bytes": 769,
+      "SHA256": "ea2912e9308c00a0814a1a98896a21e426defa70987ae57eca2a95fdd35b5c5f",
+      "passes": 13,
+      "failures": 1
+    },
+    {
+      "name": "foot-procfs-regression-after-20261204.log",
+      "bytes": 844,
+      "SHA256": "a13894609ba03b9e2d7d399d5cd20c162b99db6125090ed2b435f5a61e43ddbb",
+      "passes": 15,
+      "failures": 0
+    }
+  ],
+  "original_assertions_preserved": true,
+  "real_ps_and_pseudo_terminal": true,
+  "fixture_boundaries": [
+    "Foot process discovery is represented by pgrep mapping to the private test pseudo-terminal child.",
+    "Only the missing procfs fd lookup is forced by readlink returning failure.",
+    "Compositor, app restart and notification calls in the pre-existing test remain fixtures."
+  ],
+  "syntax_check_exit": 0,
+  "diff_check_exit": 0,
+  "patch_SHA256": "66a0b59d393de4b5625656fb9370feba19586f1ddff85c95dddd18245aab8ab6",
+  "remaining": [
+    "Native FreeBSD pseudo-terminal execution without mounted procfs",
+    "Rendered Foot theme/alpha evidence in a disposable native desktop",
+    "Review and land source fix, update and qualify exact FreeBSD port/package selection, then final image regression"
+  ],
+  "image_inputs_changed": false,
+  "physical_desktop_modified": false,
+  "canonical_receipt_admitted": false,
+  "release_qualified": false,
+  "before_test_commit": "dbe8e333e47d968d2d234069a223ad70035e17fd",
+  "before_implementation_commit": "19abafa0b12560a7946b1e37444d3e6b2fc9f755",
+  "after_test_commit": "dbe8e333e47d968d2d234069a223ad70035e17fd",
+  "after_implementation_commit": "dbe8e333e47d968d2d234069a223ad70035e17fd",
+  "before_remaining_original_signal_check": "Not reached because the new regression fails fast; it passes in the corrected full file."
+}
