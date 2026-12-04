@@ -1567,6 +1567,8 @@ before claiming the observer optimization resolves that release blocker.
 
 ### [ ] PERF-001 — Execute native Components and substantially accelerate ISO builds
 
+- **December 4 physical diagnostic limit:** [The retained failed Pi4 diagnostic](../../verification/pi4-parsing-diagnostic-failure-20261204.json) establishes no native parsing timing. Private source-directory traversal first refuses; the repaired staging then reaches the original five-second CPU cap without a result. The launcher returns zero despite the kernel-reported Python termination, so completed evidence is required. Both readers verify the twenty-member packet and all 3,184 native archive members with exact PAX timestamps; only those accepted temporary cases are reclaimed. Desktop process identities remain unchanged. No larger-budget physical retry, runtime upgrade or release qualification follows.
+
 - **December 4 repaired-media handoff:** [The frozen-candidate admission record](../../verification/live-installer-candidate-native-admission-20261204.json) binds installer candidate `95f4c040`, all 1,225 Git members and the same complete 39-root ARM selection. Both readers verify all fourteen preparation-packet members. One live owner and one live handoff observer wait on queue ticket 126; no lease, VM or construction has started at this checkpoint. The handoff requires actual image-worker alignment, reuses the existing native constructor/verifier and retains its original deadlines. This preparation does not qualify new media, change the installed framework runtime, renew documentation approval or close a release goal.
 
 - **December 4 upstream source repair:** [Dependent PR #532](https://github.com/jordanhubbard/literate-ai/pull/532), commit `4de56d9b`, enables operation-local bounded lexical reuse. [The retained development record](../../verification/retained-verifier-upstream-development-20261204.json) has six new passing controls, 55 related passing controls and two declared skips; both readers verify all 36 packet members. The unchanged baseline failure and original mock-signature failure remain retained. The 512-file paired fixture reduces pure lexical calls from 2,950 to 577 with identical counted native calls and 512 payload checks. Native/wheel/full-provider qualification and child rebind remain pending; the current qualified child runtime is unchanged. This closes no release goal.
@@ -2893,6 +2895,8 @@ all original release/platform requirements retain their scope.
   - [x] Eighteen host controls plus retained-input default/uncapped staging and repeatability checks; no image or physical boot claim
 
 ### [ ] TRACE-001 — Make installation media trace every boot and installation
+
+- **December 4 installer preflight control prepared:** [The bound disposable-media control](../../verification/installer-preflight-trace-control-preparation-20261204.json) invokes the unchanged shipped installer with an absent configuration before disk-layout code loads. It requires actual local trace and delivered installer facts, plus a separate original offline decode after shutdown; no installation target is attached. Syntax, lint/format and refusal on this non-FreeBSD controller pass. The native case remains unrun pending repaired media and its worker window; this preparation closes no trace, reset, installation or release gate.
 
 - **Priority:** P0
 - **Release target:** 1.6.0

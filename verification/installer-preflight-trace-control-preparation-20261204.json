@@ -1,0 +1,71 @@
+{
+  "schema": "daemonarchy/installer-preflight-trace-control-preparation@1",
+  "status": "prepared-not-native-executed",
+  "control_path": "verification/controls/native-installer-preflight-trace.py",
+  "control_SHA256": "a8f02d96b41b9966e8f21752a5dd692b0e12ac59df2d3d65df10f6ec6b69d02f",
+  "candidate_product_commit": "95f4c04003f18da423fb8d15a25cae012bead0ff",
+  "purpose": "Invoke the exact shipped installer with an absent configuration and observe automatic preflight failure facts on disposable media, then independently decode their persistence after clean shutdown.",
+  "guards": [
+    "FreeBSD arm64 UID0 only; other controllers refuse before reading guest paths.",
+    "Require a private root-owned context binding exact product/image identity and the dedicated disposable boot-medium serial.",
+    "Require no installation target attached, no existing attempt/log/result, exact shipped source hashes and the existing default trace mode.",
+    "Do not reach disk-layout loading; preserve and compare the actual partition table.",
+    "Require actual trace_start, exit1 and installer_result1 plus the delivered started/result event batch; zero launcher status alone is insufficient.",
+    "Original offline decoder must independently prove persistence after shutdown."
+  ],
+  "required_native_outputs": [
+    "Actual missing-config exit1 and matching stderr",
+    "Unchanged partition table",
+    "Private performance trace with three expected events",
+    "Delivered two-event installer evidence batch",
+    "Offline persisted installer-stage decode after shutdown"
+  ],
+  "validation": {
+    "syntax_passed": true,
+    "ruff_check_passed": true,
+    "ruff_format_passed": true,
+    "non_FreeBSD_controller_refusal_observed": true
+  },
+  "native_execution_attempted": false,
+  "offline_persistence_verified": false,
+  "successful_installation_verified": false,
+  "new_release_goal_added": false,
+  "release_qualified": false,
+  "project_authority_validation": "passed",
+  "project_verify": {
+    "counts": {
+      "fail": 1,
+      "pass": 2,
+      "skipped": 2
+    },
+    "gates": [
+      {
+        "detail": "project authority and documentation review",
+        "gate": "authority",
+        "state": "pass"
+      },
+      {
+        "detail": "8 committed lock(s) current",
+        "gate": "locks",
+        "state": "pass"
+      },
+      {
+        "detail": "project selects provider 'none'",
+        "gate": "source-intelligence",
+        "state": "skipped"
+      },
+      {
+        "artifacts": [],
+        "detail": "no declared HTML artifacts to verify",
+        "gate": "html-observability",
+        "state": "skipped"
+      },
+      {
+        "detail": "project.test_receipt_missing: configured project test receipt has not been committed",
+        "gate": "receipt",
+        "state": "fail"
+      }
+    ],
+    "all_gates_passed": false
+  }
+}
