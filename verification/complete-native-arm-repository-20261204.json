@@ -1,0 +1,176 @@
+{
+  "schema": "daemonarchy/complete-native-ARM-repository@1",
+  "scope": "Completed normal full39 ARM Poudriere constructor and actual native local-only catalog solving. This is unsigned development evidence; source-unit lifecycle, final images, physical acceptance and release gates remain separate.",
+  "constructor": {
+    "status": "exited",
+    "exit": 0,
+    "plan_exit": 0,
+    "root_count": 39,
+    "cached_packages_reused": 1387,
+    "new_packages_built": 0,
+    "selected_source": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "selected_ports": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+    "reviewed_overlay": "abdd1baabcdbb71c6dcbe000eff2e1acb507b377",
+    "QA_flags": [
+      "-b",
+      "latest",
+      "-t",
+      "-w",
+      "-J",
+      "2:1"
+    ],
+    "original_deadline_UTC": "2026-12-04T08:45:37.604878+00:00",
+    "prior_failures_preserved": true
+  },
+  "native_solver": {
+    "status": "passed-complete-native-ARM-repository-solver",
+    "UTC": "2026-12-04T07:10:33.185145+00:00",
+    "constructor_exit": 0,
+    "repository_directory": ".real_1796368131",
+    "catalog_packages": 1387,
+    "native_arch_packages": 1058,
+    "architecture_independent_packages": 329,
+    "origin_roots": 39,
+    "root_package_names": [
+      "7-zip",
+      "cliamp",
+      "py312-sqlite3",
+      "tobi-try",
+      "usage",
+      "omarchy-nvim",
+      "omawrite",
+      "drm-612-kmod",
+      "gpu-firmware-kmod",
+      "mesa-dri",
+      "omasnap",
+      "tensaku",
+      "vulkan-loader",
+      "omacalc",
+      "ttfx",
+      "omacut",
+      "tigervnc-viewer",
+      "wifi-firmware-kmod",
+      "daemonarchy-pkg",
+      "octopkg",
+      "pkg",
+      "sudo",
+      "bash",
+      "herdr",
+      "lazydocker",
+      "tzupdate",
+      "udiskie",
+      "epiphany",
+      "ia-writer-fonts",
+      "aether",
+      "aquamarine",
+      "fltk",
+      "daemonarchy",
+      "hyprland",
+      "omarchy",
+      "hyprland-preview-share-picker",
+      "owe",
+      "owe-lockfeed",
+      "quickshell"
+    ],
+    "all_root_origins_resolved": true,
+    "commands": [
+      {
+        "label": "version",
+        "exit": 0
+      },
+      {
+        "label": "update",
+        "exit": 0
+      },
+      {
+        "label": "initialize",
+        "exit": 0
+      },
+      {
+        "label": "catalog",
+        "exit": 0
+      },
+      {
+        "label": "flavor-2",
+        "exit": 0
+      },
+      {
+        "label": "install-plan",
+        "exit": 0
+      },
+      {
+        "label": "installed-count",
+        "exit": 0
+      }
+    ],
+    "package_installation": false,
+    "external_repositories_enabled": false,
+    "signature_authenticated": false,
+    "catalog_only_development_probe": true,
+    "release_qualified": false
+  },
+  "custody": {
+    "status": "sealed-complete-native-ARM-repository",
+    "SHA256": "59c86ff1a8a34d5bad363cd790a4a28e8846449390bf9fcd0dcf72bc05f193d2",
+    "bytes": 7852840960,
+    "members": 1597,
+    "packages": 1387,
+    "solver_passed": true,
+    "release_qualified": false,
+    "archive_reference": "full39-complete-ARM-repository-20261204-r1/native-repository.tar",
+    "status_detail": "every closed archive member independently verified on two physical hosts",
+    "independent_readers": [
+      {
+        "status": "passed-complete-native-ARM-repository-custody",
+        "host": "sparky",
+        "UTC": "2026-12-04T07:18:06.590792+00:00",
+        "archive_SHA256": "59c86ff1a8a34d5bad363cd790a4a28e8846449390bf9fcd0dcf72bc05f193d2",
+        "archive_bytes": 7852840960,
+        "manifest_mode_semantics": "native POSIX type and permissions verified separately against tar type and permission fields",
+        "members": 1597,
+        "kinds": {
+          "file": 1556,
+          "directory": 38,
+          "symlink": 2
+        },
+        "packages": 1387,
+        "native_arch_packages": 1058,
+        "architecture_independent_packages": 329,
+        "root_origins": 39,
+        "solver_passed": true,
+        "signature_authenticated": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-complete-native-ARM-repository-custody",
+        "host": "madmax",
+        "UTC": "2026-12-04T07:20:15.119457+00:00",
+        "archive_SHA256": "59c86ff1a8a34d5bad363cd790a4a28e8846449390bf9fcd0dcf72bc05f193d2",
+        "archive_bytes": 7852840960,
+        "manifest_mode_semantics": "native POSIX type and permissions verified separately against tar type and permission fields",
+        "members": 1597,
+        "kinds": {
+          "file": 1556,
+          "directory": 38,
+          "symlink": 2
+        },
+        "packages": 1387,
+        "native_arch_packages": 1058,
+        "architecture_independent_packages": 329,
+        "root_origins": 39,
+        "solver_passed": true,
+        "signature_authenticated": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "verification_controls": {
+    "initial_catalog_probe_refused": "Incorrect verifier assumption that every package must have a machine-specific ABI; actual catalog contains 329 valid FreeBSD:16:* packages.",
+    "second_catalog_probe_refused": "Origin lookup did not normalize the explicit @py312 selector; actual catalog flavor annotation is checked before root selection.",
+    "accepted_catalog_probe": "Allows exactly FreeBSD:16:aarch64 and FreeBSD:16:*; resolves all 39 origins and requires matching flavor annotation for the explicit Python selector. Native pkg solver must pass with no external repository, installation or cache download.",
+    "first_custody_probe_refused": "Both readers correctly stopped on the verifier comparing combined native POSIX type/permission mode with permission-only tar mode. Preserve these failed reader runs. The corrected reader checks native file type and permission bits separately, retaining byte, UID/GID, nanosecond mtime, link, catalog and native solver checks."
+  },
+  "catalog_complete": true,
+  "signature_authenticated": false,
+  "release_qualified": false
+}
