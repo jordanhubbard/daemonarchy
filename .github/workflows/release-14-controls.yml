@@ -108,6 +108,8 @@ on:
       - 'tests/install-trace-baseline.py'
       - 'scripts/build-release-packages.sh'
       - 'tests/build-release-packages.sh'
+      - 'scripts/poudriere-bootstrap.py'
+      - 'tests/poudriere-bootstrap.py'
       - 'scripts/master-release.sh'
       - 'scripts/master-state.py'
       - 'tests/master-state.py'
@@ -242,6 +244,8 @@ on:
       - 'tests/install-trace-baseline.py'
       - 'scripts/build-release-packages.sh'
       - 'tests/build-release-packages.sh'
+      - 'scripts/poudriere-bootstrap.py'
+      - 'tests/poudriere-bootstrap.py'
       - 'scripts/master-release.sh'
       - 'scripts/master-state.py'
       - 'tests/master-state.py'
@@ -390,6 +394,7 @@ jobs:
       - name: Package build and mastering runbook
         run: |
           bash tests/build-release-packages.sh
+          python3 tests/poudriere-bootstrap.py -v
           bash tests/master-release.sh
           python3 tests/master-state.py -v
           python3 tests/master-split-media.py -v

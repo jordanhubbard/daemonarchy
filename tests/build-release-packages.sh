@@ -58,6 +58,18 @@ for action in plan bulk; do
 done
 [[ $(wc -l <"$work/probe") -eq 2 ]]
 
+# A new release cannot reach Poudriere when native bootstrap preparation fails.
+# The fixture has no poudriere.conf; this fails on FreeBSD as well as other hosts.
+for action in plan bulk; do
+  if PATH="$work/bin:$PATH" PROBE="$work/probe" POUDRIERE_ETC="$work/config" \
+      RELEASE=1.6.0 ARCH=aarch64 EVIDENCE="$work/new-$action" \
+      bash "$script" "$action" >"$work/new-$action.out" 2>&1; then
+    echo "$action continued after missing native bootstrap context" >&2
+    exit 1
+  fi
+  [[ $(wc -l <"$work/probe") -eq 2 ]]
+done
+
 # Unknown commands print usage and fail.
 ! bash "$script" nonsense >/dev/null 2>&1
 echo 'build-release-packages checks passed'
