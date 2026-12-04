@@ -3055,6 +3055,8 @@ acceptance remain pending.
 
 - **December 4 recovery follow-up:** [Terminal filesystem recovery and normal-boot evidence](../../verification/arm-workspace-recovery-terminal-20261204.json) separates recovery/startup delay from compilation. Both retained workers are terminal and their reservations released; a corrected image has not started. Both physical readers verify all thirteen evidence members. Fresh-workspace preparation does not close PERF-001/PERF-002 or a release goal.
 - **December 4 inode correction:** [Scoped inactive CI preservation and reclamation](../../verification/inactive-CI-inode-reclamation-20261204.json) frees 2,996 distinct inodes after two-host acceptance; all twenty former paths remain symlinks. Three retained local workflow failures report ENOSPC. An original full evaluation after correction remains required; no performance or release goal closes.
+- **December 4 fresh-workspace admission:** [Exact selected-input restoration and native admission](../../verification/arm-clean-workspace-admission-20261204.json) verifies 331,414 regular files, a clean unmounted filesystem, real normal boot and complete reader/tool alignment. All 1,387 repository packages reread successfully; the original 39-root unsigned constructor launches at 14:02 UTC. Its original verification and full release acceptance remain open.
+
 
 
 ### [x] RELEASE-FLOW-002 — Repair mastering input selection and resumable construction state

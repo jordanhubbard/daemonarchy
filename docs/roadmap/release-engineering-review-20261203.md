@@ -1083,3 +1083,37 @@ write permission needed for removal. Other project roots and source worktrees
 are unchanged. Both readers verify the complete 53-member failed-CI packet.
 A subsequent full evaluation is required; reclamation does not turn the retained
 failed run into a pass or establish an end-to-end release speedup.
+
+
+## Fresh workspace admission exposed further launcher churn
+
+[The fresh-workspace record](../../verification/arm-clean-workspace-admission-20261204.json)
+retains the next recovery and its own launcher errors. A blank 128 GiB virtual
+disk receives the complete selected inputs while the original 512 GiB work disk
+remains hardware read-only. The copy command's default tar format drops
+fractional-second timestamps. The first verifier correctly refuses it. After
+checking both bodies and all other selected metadata, the correction restores
+233,392 timestamps; the unchanged verifier passes 331,414 regular files,
+60,472 directories and 1,540 symlinks in a new namespace under the same limit.
+Selected regular files total 14,978,073,436 bytes. The original failure remains.
+
+Further avoidable controller work follows: early or disconnected serial input,
+a transient SSH banner timeout, and an observer that expects the login prompt
+at EOF after asynchronous logging. The same guest remains in place. An actual
+clean unmount and read-only filesystem check pass. Real getty, authenticated
+SSH, selected kernel and expected mounts establish normal boot. The resumed
+boot reports fast boot, so no separate automatic-preen success is claimed.
+The bootstrap/normal-boot handoff leaves an empty resolver file; registering
+the actual current DHCP lease restores name resolution. Missing GNU make and
+all four image readers then pass declared private worker alignment, using fresh
+signed official catalogues without changing the global package database.
+
+The complete repository reread verifies all 1,387 package bodies and 1,393
+regular files against its closed manifest in 91.066 seconds. The original
+39-root unsigned image constructor starts at 14:02 UTC with an empty preview
+label, under the existing worker deadlines. Both hosts independently verify the
+27-member recovery packet and its complete native manifest archive. These are
+launcher/environment corrections and successful admission to construction;
+original image verification, physical acceptance and release completion remain
+open. Preserve these cases when replacing the manual controller sequence with
+worker-role admission; compiler speed and full-cycle improvement remain unmeasured.
