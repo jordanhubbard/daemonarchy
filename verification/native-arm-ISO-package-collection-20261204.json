@@ -1,0 +1,1020 @@
+{
+  "status": "collected-and-reread-normal-ARM-ISO-owned-packages",
+  "UTC": "2026-12-04T07:20:51.103823+00:00",
+  "collector_exit": 0,
+  "collector_inputs_SHA256": {
+    "scripts/collect-iso-packages.sh": "affe43af4ef590bd2d81b1d014942dd9543292a190f62d0ce6b71f837c74cbfd",
+    "origins.sh": "d80de3d66cf8e85fbfde5c18b7f256fd19116aacc405d9ca2eb929623a5a0c55",
+    "overlay/usr/local/libexec/daemonarchy-installer/gpu-config": "65abffbdee02b8c880bbe3380c7180db095e2d9390afe7b511e9997d0f79cfbc"
+  },
+  "collector_identical_to_current_product": true,
+  "source_repository_packages": 1387,
+  "collected": 249,
+  "files": {
+    "7-zip-26.06_1.pkg": {
+      "bytes": 1015462,
+      "SHA256": "d8b97e1622b7958ffaa6cdffd90696db22f83f34f661d62ec0629f35a4ba6a59"
+    },
+    "aether-4.30.0_2.pkg": {
+      "bytes": 12055834,
+      "SHA256": "e43b079898434923d32c5fca9f31864a0b4e07ae78a55a0608b8cb1ac6b63fa4"
+    },
+    "aquamarine-0.16.0_3.pkg": {
+      "bytes": 441563,
+      "SHA256": "975fef28989c700c03703c16d60875b4bd740892b03a2fd38a3ae4e84481a732"
+    },
+    "cliamp-2.3.0_1.pkg": {
+      "bytes": 9502070,
+      "SHA256": "189157d33e647f3240145ae04eeb3774706346957cb97624ce6a09455fbff458"
+    },
+    "daemonarchy-1.6.0,1.pkg": {
+      "bytes": 303066,
+      "SHA256": "45f5ade8d5cf6ca910a7a573d484c23b59ca75b3e9e835ad5996397d8e1e3703"
+    },
+    "daemonarchy-pkg-0.1.0_3.pkg": {
+      "bytes": 49344,
+      "SHA256": "461ce2dc2d769ac236f3c45810422c4b15cdd784c6cfa39946962dabdbf4bd07"
+    },
+    "drm-612-kmod-6.12.110.1600032_9.pkg": {
+      "bytes": 409524,
+      "SHA256": "eb6b1f7b1091a2f20bf15a8941537c79aeb25f8d1d80f9d3f4b62f082b86ef85"
+    },
+    "fltk-1.4.5_1.pkg": {
+      "bytes": 1912093,
+      "SHA256": "b95a914d86c7444e0f07c5758d22288c466129e44475568fa24e3a9b49f90662"
+    },
+    "gpu-firmware-amd-kmod-aldebaran-20260519.1600032.pkg": {
+      "bytes": 610714,
+      "SHA256": "6341a42c3f9ee48566a7001540e3ff1bc5bd3e0f928c22370f12ab21ab00b674"
+    },
+    "gpu-firmware-amd-kmod-aldebaran-ip-discovery-20260519.1600032.pkg": {
+      "bytes": 4967,
+      "SHA256": "2908e4dce7010881772bb59a3df688009f966af8f7482770d2b7d02a0a2aa914"
+    },
+    "gpu-firmware-amd-kmod-arcturus-20260519.1600032.pkg": {
+      "bytes": 596648,
+      "SHA256": "1e21ce6881eb8e5dcc3aba5084e55445850f664f661406f3c30fe085041987ba"
+    },
+    "gpu-firmware-amd-kmod-arcturus-ip-discovery-20260519.1600032.pkg": {
+      "bytes": 5034,
+      "SHA256": "712189db61658ccc7e1788991e66a2510cf19e4c75ce3a2dcbdfeabf29aa84e7"
+    },
+    "gpu-firmware-amd-kmod-banks-20260519.1600032.pkg": {
+      "bytes": 30232,
+      "SHA256": "23db8255d281498b155a9cfa09f73753b785e363faa60d0bd3efc7c2c754b983"
+    },
+    "gpu-firmware-amd-kmod-beige-goby-20260519.1600032.pkg": {
+      "bytes": 885657,
+      "SHA256": "92c3975c1a31d63ea243b8b9d34871ddd189060690609b89cf97fb74d059f46d"
+    },
+    "gpu-firmware-amd-kmod-bonaire-20260519.1600032.pkg": {
+      "bytes": 299529,
+      "SHA256": "0e966afd9b384f469a2ded37b9c1b83d5fde6198557226f3be591fa2fc3d9a01"
+    },
+    "gpu-firmware-amd-kmod-carrizo-20260519.1600032.pkg": {
+      "bytes": 316379,
+      "SHA256": "861a085cbed648a8749e60dc182dbb8e5ebf1808c0a8c47c78173bed24e19d25"
+    },
+    "gpu-firmware-amd-kmod-cyan-skillfish2-20260519.1600032.pkg": {
+      "bytes": 84022,
+      "SHA256": "16e125ed7d7c5e7fc3ea03cc94dcf86635c932cfdb0d713b4eb7a31a2a4dcfd2"
+    },
+    "gpu-firmware-amd-kmod-dcn-3-1-4-20260519.1600032.pkg": {
+      "bytes": 222592,
+      "SHA256": "2e6d29af337aa98d3c85d030a40d36d4730aac5a3dc05d9bd11feb45eb2f4e99"
+    },
+    "gpu-firmware-amd-kmod-dcn-3-1-5-20260519.1600032.pkg": {
+      "bytes": 160505,
+      "SHA256": "f11f03890022e729f7718fd06c09268f24f6d37786435a132237aec9c2f13046"
+    },
+    "gpu-firmware-amd-kmod-dcn-3-1-6-20260519.1600032.pkg": {
+      "bytes": 144763,
+      "SHA256": "cc8317edfb9b483abc2035fa234857a64f23de39784cef9412e3aff463b0672f"
+    },
+    "gpu-firmware-amd-kmod-dcn-3-2-0-20260519.1600032.pkg": {
+      "bytes": 150573,
+      "SHA256": "e2a309602c8286d64f71503bc1c5c80b90cadaa47cfb470722be546792282e76"
+    },
+    "gpu-firmware-amd-kmod-dcn-3-2-1-20260519.1600032.pkg": {
+      "bytes": 143530,
+      "SHA256": "ded4134aed5d96c05161853c350efa696373da41591ba784b4cd58ac81a73af4"
+    },
+    "gpu-firmware-amd-kmod-dcn-3-5-1-20260519.1600032.pkg": {
+      "bytes": 314347,
+      "SHA256": "4596e174e23d2d1451b5fcd6c1435602919afde09cdb3fc90e24cb653d695707"
+    },
+    "gpu-firmware-amd-kmod-dcn-3-5-20260519.1600032.pkg": {
+      "bytes": 314449,
+      "SHA256": "81e4299c483bd8e6c8990296c1c40de1b37ce4aeb6a1a3c5d23a6c87ae041005"
+    },
+    "gpu-firmware-amd-kmod-dcn-3-6-20260519.1600032.pkg": {
+      "bytes": 290831,
+      "SHA256": "0d142d55205bc3a9b50d1df9c5551f77c9c96177b9b52a6bdb069b8781d18c3c"
+    },
+    "gpu-firmware-amd-kmod-dcn-4-0-1-20260519.1600032.pkg": {
+      "bytes": 230260,
+      "SHA256": "805175da00b525513fcde06dac40457695db345e6f62fcb4583e21edb5d3fc55"
+    },
+    "gpu-firmware-amd-kmod-dimgrey-cavefish-20260519.1600032.pkg": {
+      "bytes": 886906,
+      "SHA256": "0b12cb01f87e902e8772a847d568949480348955dd84f51f11031927efdb48e9"
+    },
+    "gpu-firmware-amd-kmod-fiji-20260519.1600032.pkg": {
+      "bytes": 363134,
+      "SHA256": "5492e3a7f5cbb6c0c48b6ff063db6b188108e7c65e935ef2325dd7e59a423576"
+    },
+    "gpu-firmware-amd-kmod-gc-10-3-6-20260519.1600032.pkg": {
+      "bytes": 114798,
+      "SHA256": "cdd9047c25fc633061b4e767390117f112900ba4f683131656e9548b14b14680"
+    },
+    "gpu-firmware-amd-kmod-gc-10-3-7-20260519.1600032.pkg": {
+      "bytes": 114821,
+      "SHA256": "3e1569420d6d8fb4742bc89659cdd59e8ac290607b2c80bdb962603963f5e1ff"
+    },
+    "gpu-firmware-amd-kmod-gc-11-0-0-20260519.1600032.pkg": {
+      "bytes": 377300,
+      "SHA256": "355d76513eb8394eaff8a5ec4b99d99a3bfb2152ee2c53fee4a74a15eb5e4006"
+    },
+    "gpu-firmware-amd-kmod-gc-11-0-1-20260519.1600032.pkg": {
+      "bytes": 259029,
+      "SHA256": "13acfb1404309899c9ae40fccf88c1f52dff888298efa925a9ccf86faed207f0"
+    },
+    "gpu-firmware-amd-kmod-gc-11-0-2-20260519.1600032.pkg": {
+      "bytes": 350323,
+      "SHA256": "8d8bd5a02f706987f2574306fa91fd9f01fc385ca5b82c49779b808163a85047"
+    },
+    "gpu-firmware-amd-kmod-gc-11-0-3-20260519.1600032.pkg": {
+      "bytes": 333349,
+      "SHA256": "59a38e7f7966911632dda916ea82ba999d819995d9201852050418e45b8829b1"
+    },
+    "gpu-firmware-amd-kmod-gc-11-0-4-20260519.1600032.pkg": {
+      "bytes": 259385,
+      "SHA256": "bdf286f74dbbffcef9301370d9764f2037326e6ee61f6e31cd0a789468262429"
+    },
+    "gpu-firmware-amd-kmod-gc-11-5-0-20260519.1600032.pkg": {
+      "bytes": 234947,
+      "SHA256": "adb0c357da2bd9ad2910d073d173a701670d4a1129f7334cf1a9f9da19df78cb"
+    },
+    "gpu-firmware-amd-kmod-gc-11-5-1-20260519.1600032.pkg": {
+      "bytes": 236475,
+      "SHA256": "6c492cd1267b686f4f871048a8acb715569443b17d518a1ebf24cbc03e14acfe"
+    },
+    "gpu-firmware-amd-kmod-gc-11-5-2-20260519.1600032.pkg": {
+      "bytes": 234172,
+      "SHA256": "eb08327bbefd2177a96a6a7205300896e1fc6cf1501d02b00343e1246606765c"
+    },
+    "gpu-firmware-amd-kmod-gc-11-5-3-20260519.1600032.pkg": {
+      "bytes": 228856,
+      "SHA256": "f457f9e6bf36a3a8d8615f8fe740e4193f5912d00ba6f8ccb3bed0c403138a70"
+    },
+    "gpu-firmware-amd-kmod-gc-12-0-0-20260519.1600032.pkg": {
+      "bytes": 389760,
+      "SHA256": "7fece746c5d2da79fe3fd1c1f5d0a20ea0809a31364b7b2542fb764c1ba34867"
+    },
+    "gpu-firmware-amd-kmod-gc-12-0-1-20260519.1600032.pkg": {
+      "bytes": 390933,
+      "SHA256": "71b2d306478e72f35a4ff15ab2b9dcba6e09c5b7c39353804cb5349462478e4b"
+    },
+    "gpu-firmware-amd-kmod-gc-9-4-3-20260519.1600032.pkg": {
+      "bytes": 57772,
+      "SHA256": "4197f8bd4066dd3910b2b99d5cfdd31f0c883e10681caf511e154bf11d3f8534"
+    },
+    "gpu-firmware-amd-kmod-gc-9-4-4-20260519.1600032.pkg": {
+      "bytes": 58526,
+      "SHA256": "bb9c8f58477d5a4187c9e445cccc38d57107766c37e329b322ac90df49a2ea12"
+    },
+    "gpu-firmware-amd-kmod-gc-9-5-0-20260519.1600032.pkg": {
+      "bytes": 57821,
+      "SHA256": "ce2d1c9ce0d66d0d093c4270f79b36ca6fa852d1c8f9988994f92f3fbc1a9ad3"
+    },
+    "gpu-firmware-amd-kmod-green-sardine-20260519.1600032.pkg": {
+      "bytes": 494286,
+      "SHA256": "12f4dbf10690d41b9f11533c458f996b8b4c3dd49f7f6b6a9550f079504110b3"
+    },
+    "gpu-firmware-amd-kmod-hainan-20260519.1600032.pkg": {
+      "bytes": 56840,
+      "SHA256": "cf1d6e689a5c080bdbb7dbba3c4d48aa785e9fcf8eeb03d88011d4e8e82a324b"
+    },
+    "gpu-firmware-amd-kmod-hawaii-20260519.1600032.pkg": {
+      "bytes": 299004,
+      "SHA256": "fa777f0b841d3b6ab6ed7b82a1c7786bcf22b1402985f73da9cb773f9ea8723a"
+    },
+    "gpu-firmware-amd-kmod-isp-4-1-1-20260519.1600032.pkg": {
+      "bytes": 1518755,
+      "SHA256": "adbda501fb8a6078728dd340da0b8ff1d46d125cd635d9a604c1e2fe3ab7d606"
+    },
+    "gpu-firmware-amd-kmod-kabini-20260519.1600032.pkg": {
+      "bytes": 241934,
+      "SHA256": "43dd77d4628a6b5f9085f272891a685d894d77b22f76363fc9e5e4aacacb6130"
+    },
+    "gpu-firmware-amd-kmod-kaveri-20260519.1600032.pkg": {
+      "bytes": 245001,
+      "SHA256": "e9feae19445cfa22002ca0d60c421105b07ce80789a342bce0c09480bfea2025"
+    },
+    "gpu-firmware-amd-kmod-mullins-20260519.1600032.pkg": {
+      "bytes": 242243,
+      "SHA256": "52f20ad20783e5318a9a7f1586997cb62580d9807990800eaa8c9ed887770463"
+    },
+    "gpu-firmware-amd-kmod-navi10-20260519.1600032.pkg": {
+      "bytes": 631973,
+      "SHA256": "5de60fcb4142ecb65536d16641463590122302dfa7f1b15d788b4611979ab63d"
+    },
+    "gpu-firmware-amd-kmod-navi12-20260519.1600032.pkg": {
+      "bytes": 659870,
+      "SHA256": "8d87c7bcbd29e056789347165b527e5c916ec8bd026d37a4d9a8522dd6d9dd8c"
+    },
+    "gpu-firmware-amd-kmod-navi14-20260519.1600032.pkg": {
+      "bytes": 637507,
+      "SHA256": "19bef4722795b9031ca19384e3cd76473d56568ffa0be8f58ca84c0c06b6624a"
+    },
+    "gpu-firmware-amd-kmod-navy-flounder-20260519.1600032.pkg": {
+      "bytes": 905914,
+      "SHA256": "080cde24bddca5f44e31199c12fba395a84de6054fe6206037877340f028f134"
+    },
+    "gpu-firmware-amd-kmod-oland-20260519.1600032.pkg": {
+      "bytes": 199172,
+      "SHA256": "911873245caea1e5a0f3ee46895c4489dee5afebd3d605a0745217f1a3bc7c49"
+    },
+    "gpu-firmware-amd-kmod-picasso-20260519.1600032.pkg": {
+      "bytes": 392158,
+      "SHA256": "c78d947f43027b5983965b6976fd85428ff098ddf6ee6f405d8ad1e91e344f6f"
+    },
+    "gpu-firmware-amd-kmod-picasso-ip-discovery-20260519.1600032.pkg": {
+      "bytes": 4869,
+      "SHA256": "45af0522209a0c9249de84e151f57c9f86a053a51d35c979645b51adde6a68c8"
+    },
+    "gpu-firmware-amd-kmod-pitcairn-20260519.1600032.pkg": {
+      "bytes": 198953,
+      "SHA256": "228a8d4f8e40fabb5d4388d3e1ebcb9bc344777ade4e0ac99826fb0a61240c46"
+    },
+    "gpu-firmware-amd-kmod-polaris10-20260519.1600032.pkg": {
+      "bytes": 486544,
+      "SHA256": "2bc33ccffb5275a09c5296e971a49cf0bc1760b441e606d0c1fe07e4ca71ada8"
+    },
+    "gpu-firmware-amd-kmod-polaris11-20260519.1600032.pkg": {
+      "bytes": 485571,
+      "SHA256": "53570fc5a300724df4ec47bf195c1282e388896f6a4bc5b9c4fb66e2d44d1d71"
+    },
+    "gpu-firmware-amd-kmod-polaris12-20260519.1600032.pkg": {
+      "bytes": 461460,
+      "SHA256": "8a7edf003ee7e57fe229f5c81bb14cd1b65667d3fe7a4cdaa0e56fd777776323"
+    },
+    "gpu-firmware-amd-kmod-psp-13-0-0-20260519.1600032.pkg": {
+      "bytes": 258828,
+      "SHA256": "061dca81293ea6ecb647ec6edf2f9e816ec0cc050bae2fb4c5db51f9265e8f7f"
+    },
+    "gpu-firmware-amd-kmod-psp-13-0-10-20260519.1600032.pkg": {
+      "bytes": 250077,
+      "SHA256": "beb55a06e76925cce3abf0ccf8b06d53112c985f9bb5b07f3992290a7af61f04"
+    },
+    "gpu-firmware-amd-kmod-psp-13-0-11-20260519.1600032.pkg": {
+      "bytes": 82483,
+      "SHA256": "e45ab6af45b1483b1ca48acb8a41e1982583444e36e6d0d27abb5e40f431ca50"
+    },
+    "gpu-firmware-amd-kmod-psp-13-0-12-20260519.1600032.pkg": {
+      "bytes": 480719,
+      "SHA256": "2dbf8e14ceaf0342c5317e3dc8a1a17b883fefc6fcbbe893d40380b3a9ac4248"
+    },
+    "gpu-firmware-amd-kmod-psp-13-0-14-20260519.1600032.pkg": {
+      "bytes": 478425,
+      "SHA256": "cb3dcff42fb7024095394399f80616f51c66282a12a67cc7402f8658c2e567f5"
+    },
+    "gpu-firmware-amd-kmod-psp-13-0-4-20260519.1600032.pkg": {
+      "bytes": 82484,
+      "SHA256": "a6aa4970131c72902cc4c40c6cb5a2ae3757afeb61e2937f9d22f39d1377adde"
+    },
+    "gpu-firmware-amd-kmod-psp-13-0-5-20260519.1600032.pkg": {
+      "bytes": 100393,
+      "SHA256": "fc33267113474a8d4d34e09b4847330caa01180da8e249d4b44302fb18cfcddc"
+    },
+    "gpu-firmware-amd-kmod-psp-13-0-6-20260519.1600032.pkg": {
+      "bytes": 869672,
+      "SHA256": "a06950d6ca5ef82001a74b6c9f85f7a717e6146c4cc2b7f0e5f26f0d88f96c07"
+    },
+    "gpu-firmware-amd-kmod-psp-13-0-7-20260519.1600032.pkg": {
+      "bytes": 210963,
+      "SHA256": "f237f7eff4ed1b9a9111ac78d1f6c51d37dbf9b41f8dd4f682d0b65ce2fe69a5"
+    },
+    "gpu-firmware-amd-kmod-psp-13-0-8-20260519.1600032.pkg": {
+      "bytes": 98176,
+      "SHA256": "edb87a03683004d0992ef5fc5ee99c410b903774558dad0606ea8b2467901973"
+    },
+    "gpu-firmware-amd-kmod-psp-14-0-0-20260519.1600032.pkg": {
+      "bytes": 82827,
+      "SHA256": "8b245c5d8659d51abfd0d7104fed5756ad70fb36e56d0b307ec667aa76e7ab38"
+    },
+    "gpu-firmware-amd-kmod-psp-14-0-1-20260519.1600032.pkg": {
+      "bytes": 82826,
+      "SHA256": "ed9c57ad7ca7fc17e56816b2c471acb718852a36425d42b982abb7e48a372f43"
+    },
+    "gpu-firmware-amd-kmod-psp-14-0-2-20260519.1600032.pkg": {
+      "bytes": 273366,
+      "SHA256": "1c8d7dfea5577b87e79c17d9d469c9865ff7e4747c07b675edc3ad98585ecb37"
+    },
+    "gpu-firmware-amd-kmod-psp-14-0-3-20260519.1600032.pkg": {
+      "bytes": 280995,
+      "SHA256": "b16467cc5b98b63fc643fa3e2ffa1c9b57e8cfff5cab8097b9a33fc0f1e3dfc9"
+    },
+    "gpu-firmware-amd-kmod-psp-14-0-4-20260519.1600032.pkg": {
+      "bytes": 82824,
+      "SHA256": "6b6907efe3493d49bcf0f81d425c63bfc877b135cbbdcf4dcfec1120345b9be3"
+    },
+    "gpu-firmware-amd-kmod-psp-14-0-5-20260519.1600032.pkg": {
+      "bytes": 76716,
+      "SHA256": "c7ba44a80ca2fd16841dae88ff3a043dece3c1c80661ac3aac4f5132b7b2f1a5"
+    },
+    "gpu-firmware-amd-kmod-raven-20260519.1600032.pkg": {
+      "bytes": 402621,
+      "SHA256": "b18a8cb5521321222d47e69af2226c31cc7f94f9d891bf7265de14e95e883226"
+    },
+    "gpu-firmware-amd-kmod-raven-ip-discovery-20260519.1600032.pkg": {
+      "bytes": 4864,
+      "SHA256": "339882aad5f2f8783fa316e793e16a1302ac0d22960fe10da06e0984815782d3"
+    },
+    "gpu-firmware-amd-kmod-raven2-20260519.1600032.pkg": {
+      "bytes": 385842,
+      "SHA256": "694b3bdc2fe3202b18c9bb0f2949e58d01dd253a3f9a74dd6e90f96522469227"
+    },
+    "gpu-firmware-amd-kmod-raven2-ip-discovery-20260519.1600032.pkg": {
+      "bytes": 4878,
+      "SHA256": "655bf466c1568cee88ae6ed0e59761c8b0caeaabbd66bf3e2315805daf3eed17"
+    },
+    "gpu-firmware-amd-kmod-renoir-20260519.1600032.pkg": {
+      "bytes": 500586,
+      "SHA256": "8cfaae90c70a53e0967faa335257acb4ca5be65240c8d9aabb8fd388855cea07"
+    },
+    "gpu-firmware-amd-kmod-sdma-4-4-2-20260519.1600032.pkg": {
+      "bytes": 16040,
+      "SHA256": "5fc15bf5d6d47322f9acba8450aa046242ca38d67c9dd3096c820c56d743571d"
+    },
+    "gpu-firmware-amd-kmod-sdma-4-4-4-20260519.1600032.pkg": {
+      "bytes": 16066,
+      "SHA256": "0e8c644f286619837cb983635845e6d2bb2c5edbf87e8093705b10e08d55d939"
+    },
+    "gpu-firmware-amd-kmod-sdma-4-4-5-20260519.1600032.pkg": {
+      "bytes": 16045,
+      "SHA256": "2bb7e933b5ca4ce2aa5a0be4e54e90c86a6169d97c6efcf0c489a1bbbfdd1379"
+    },
+    "gpu-firmware-amd-kmod-sdma-5-2-6-20260519.1600032.pkg": {
+      "bytes": 16202,
+      "SHA256": "7865941b585b1c80709a6092c5eddd5b9d731654e183800fe70435b503a3f1d2"
+    },
+    "gpu-firmware-amd-kmod-sdma-5-2-7-20260519.1600032.pkg": {
+      "bytes": 16205,
+      "SHA256": "e2fc81b2338785bd20300c13d6dcf3fac3b942756c211b4941bdba45089529d1"
+    },
+    "gpu-firmware-amd-kmod-sdma-6-0-0-20260519.1600032.pkg": {
+      "bytes": 17241,
+      "SHA256": "d5aafa328d9e65bc7df1b90eca93ea6ec873dc938896a731e13b0b2fd78beb38"
+    },
+    "gpu-firmware-amd-kmod-sdma-6-0-1-20260519.1600032.pkg": {
+      "bytes": 17117,
+      "SHA256": "3a05580f6fd72a346ee2ae2b7fa840de9dc35cd3c0ec6f10d99549e01b3ccf6d"
+    },
+    "gpu-firmware-amd-kmod-sdma-6-0-2-20260519.1600032.pkg": {
+      "bytes": 17239,
+      "SHA256": "01d77ac6dcf5a2a157c2f5b2751f15f3bd4e6abe1e4e6f3c3b2c2d3c96aed24c"
+    },
+    "gpu-firmware-amd-kmod-sdma-6-0-3-20260519.1600032.pkg": {
+      "bytes": 17325,
+      "SHA256": "ffdca51f163f455da5faaadb468a63507504abbf7b2e278a5b1f0f7713ee7bd1"
+    },
+    "gpu-firmware-amd-kmod-sdma-6-1-0-20260519.1600032.pkg": {
+      "bytes": 17237,
+      "SHA256": "ff4befe1fbf4c92e44b5e4cbf6857dc723ce9080afccea423d47e754fc0a4b29"
+    },
+    "gpu-firmware-amd-kmod-sdma-6-1-1-20260519.1600032.pkg": {
+      "bytes": 17231,
+      "SHA256": "c25c182409bb3ea1047d7a5d788baeab7adbcd05277cabedcb91252b6012795e"
+    },
+    "gpu-firmware-amd-kmod-sdma-6-1-2-20260519.1600032.pkg": {
+      "bytes": 17232,
+      "SHA256": "3e01aa7ed884564ac7b8deb375c719665aff867af8642f282a8f9870595f8c5e"
+    },
+    "gpu-firmware-amd-kmod-sdma-6-1-3-20260519.1600032.pkg": {
+      "bytes": 16823,
+      "SHA256": "134685b59cf7b5d30f66a318586c463b9a7042c2b305489235188712642ca3dc"
+    },
+    "gpu-firmware-amd-kmod-sdma-7-0-0-20260519.1600032.pkg": {
+      "bytes": 23226,
+      "SHA256": "ae27bf42fd8bb58250d0c98726aebaaeb99c57533b0efa0bd0b8169abecb2302"
+    },
+    "gpu-firmware-amd-kmod-sdma-7-0-1-20260519.1600032.pkg": {
+      "bytes": 22719,
+      "SHA256": "0890fcc85f81e464489f062506cfee65f01ccbbdf66f2588c7eab87505dcee77"
+    },
+    "gpu-firmware-amd-kmod-si58-20260519.1600032.pkg": {
+      "bytes": 17114,
+      "SHA256": "13cd7566ad4dbeee22f1cd5d1ef5247edf6450770cb2d1d7e59438d63b576525"
+    },
+    "gpu-firmware-amd-kmod-sienna-cichlid-20260519.1600032.pkg": {
+      "bytes": 948869,
+      "SHA256": "bf73b727d7d38ec94914000efad1b047d31a75d398767a006e93f274b32c219a"
+    },
+    "gpu-firmware-amd-kmod-smu-13-0-0-20260519.1600032.pkg": {
+      "bytes": 143345,
+      "SHA256": "f6fec788479e6cc52738bffa84f334dd7a8b0babcb9f6ed6c108398df54952ee"
+    },
+    "gpu-firmware-amd-kmod-smu-13-0-10-20260519.1600032.pkg": {
+      "bytes": 140055,
+      "SHA256": "7c3a75cda41d06fc8ab4317140ff6d1e02c26c4b9e7b054d2ccdfc3693e18f9e"
+    },
+    "gpu-firmware-amd-kmod-smu-13-0-14-20260519.1600032.pkg": {
+      "bytes": 5351,
+      "SHA256": "ff39ae9dea8974e37fd09c3264a4f89e820e7b1c2f30666b6dbb16517407d644"
+    },
+    "gpu-firmware-amd-kmod-smu-13-0-6-20260519.1600032.pkg": {
+      "bytes": 6571,
+      "SHA256": "1f1e06c97a9b9e6a90fb3694eb82cb35d6db0525eebcc9a84d418e3939581f0f"
+    },
+    "gpu-firmware-amd-kmod-smu-13-0-7-20260519.1600032.pkg": {
+      "bytes": 123405,
+      "SHA256": "b29e5410327ada92dfde5bb808e78a5a68b19f3cfd738462e669572c4fe227dd"
+    },
+    "gpu-firmware-amd-kmod-smu-14-0-2-20260519.1600032.pkg": {
+      "bytes": 142115,
+      "SHA256": "500b43faff44debf09a0d7ef251f0ea0c17d49e389581973b7d0b5b0f389cfda"
+    },
+    "gpu-firmware-amd-kmod-smu-14-0-3-20260519.1600032.pkg": {
+      "bytes": 142407,
+      "SHA256": "781bd7cd26f379243eef2f32fb15850399af15ad241717518cda0d1b45f39a99"
+    },
+    "gpu-firmware-amd-kmod-stoney-20260519.1600032.pkg": {
+      "bytes": 303909,
+      "SHA256": "0e49412818e39d5e107083248e9ecc6c05e1bacf1f993bc42967bf2484e953ba"
+    },
+    "gpu-firmware-amd-kmod-tahiti-20260519.1600032.pkg": {
+      "bytes": 199261,
+      "SHA256": "05e0aaf4abc105896dfb87f3366745ab683dd6834d98363bff6386b9723067b0"
+    },
+    "gpu-firmware-amd-kmod-tonga-20260519.1600032.pkg": {
+      "bytes": 422784,
+      "SHA256": "b7d962577d1f95269148ea4f233689a5f8c271870b45d6df184f043a22863fda"
+    },
+    "gpu-firmware-amd-kmod-topaz-20260519.1600032.pkg": {
+      "bytes": 98851,
+      "SHA256": "7a9b92935f7bf7834ae8ced6e428f6a899b4b32dda7c0f4d2c141986c202a0c8"
+    },
+    "gpu-firmware-amd-kmod-umsch-mm-4-0-0-20260519.1600032.pkg": {
+      "bytes": 34580,
+      "SHA256": "6683337c32aae33af53779cdfb95e1aee0f1e4722fdbca9c6fcb3dbe628e1d92"
+    },
+    "gpu-firmware-amd-kmod-vangogh-20260519.1600032.pkg": {
+      "bytes": 604080,
+      "SHA256": "10265eb2a14041880c425baeec5a927cc64de8645d7edbe11281d2ac72771f72"
+    },
+    "gpu-firmware-amd-kmod-vcn-3-1-2-20260519.1600032.pkg": {
+      "bytes": 394308,
+      "SHA256": "4d3f12f14e068a0628ae12e18479953720a1c2a4a8818eebdab3924ebc542b51"
+    },
+    "gpu-firmware-amd-kmod-vcn-4-0-0-20260519.1600032.pkg": {
+      "bytes": 286942,
+      "SHA256": "8c35d6488d52b6bb80c5588cbd09eeb9a174c37333a62d92d7833ce32f008c79"
+    },
+    "gpu-firmware-amd-kmod-vcn-4-0-2-20260519.1600032.pkg": {
+      "bytes": 286940,
+      "SHA256": "2917e350e04cf7570ad75d85eb5aa5f9807d00f30bbd81acee3116537d044294"
+    },
+    "gpu-firmware-amd-kmod-vcn-4-0-3-20260519.1600032.pkg": {
+      "bytes": 256959,
+      "SHA256": "dd4c45526e36f3010265a1e55210e8ed486132bb1cb017660f47f6302c3a16e5"
+    },
+    "gpu-firmware-amd-kmod-vcn-4-0-4-20260519.1600032.pkg": {
+      "bytes": 286948,
+      "SHA256": "984022bec754e814b0d552e71ecda2e17cf7f9e3afee56bd95c8e10edf17a2d7"
+    },
+    "gpu-firmware-amd-kmod-vcn-4-0-5-20260519.1600032.pkg": {
+      "bytes": 286185,
+      "SHA256": "90e5b145e2395a14255fc65726e1ac671b8df48fcfaa0b05e9f8029d2dfeee15"
+    },
+    "gpu-firmware-amd-kmod-vcn-4-0-6-1-20260519.1600032.pkg": {
+      "bytes": 286190,
+      "SHA256": "7938729e18dfe75d90777a98d11005762f701961f0b38d5b715db1a72a42ad4d"
+    },
+    "gpu-firmware-amd-kmod-vcn-4-0-6-20260519.1600032.pkg": {
+      "bytes": 286180,
+      "SHA256": "7126769dcedcee3bb0421a6cdf4a77c68318eab7d9f2c1a190c6b2a8149a4b36"
+    },
+    "gpu-firmware-amd-kmod-vcn-5-0-0-20260519.1600032.pkg": {
+      "bytes": 307405,
+      "SHA256": "53397a17dfeac08868f6663b44751f5e5a3cb2e989a4abee5a7a28c5631fc1d3"
+    },
+    "gpu-firmware-amd-kmod-vcn-5-0-1-20260519.1600032.pkg": {
+      "bytes": 153862,
+      "SHA256": "130ec997d7fb501660641313785949fdad0f5653c13262da2d6128202fbcb866"
+    },
+    "gpu-firmware-amd-kmod-vega10-20260519.1600032.pkg": {
+      "bytes": 714264,
+      "SHA256": "199ebd1a59db275946aeb8ecf3615d90f0b4178cb3a04208df6cb733c40f733b"
+    },
+    "gpu-firmware-amd-kmod-vega10-ip-discovery-20260519.1600032.pkg": {
+      "bytes": 4876,
+      "SHA256": "1767bb33f87f9bb66beb665d0c2c32e8fe94b8b841010b5397ce98bb48562b56"
+    },
+    "gpu-firmware-amd-kmod-vega12-20260519.1600032.pkg": {
+      "bytes": 717293,
+      "SHA256": "2787794f01f3c48c207dd7c1901ad74b50400c3e1db55934c90f1ef0a7d3cfbd"
+    },
+    "gpu-firmware-amd-kmod-vega12-ip-discovery-20260519.1600032.pkg": {
+      "bytes": 4889,
+      "SHA256": "54b2b220a98a8f622b2a987f11c7328003ae6896616738648ab5cd0ee376e396"
+    },
+    "gpu-firmware-amd-kmod-vega20-20260519.1600032.pkg": {
+      "bytes": 669228,
+      "SHA256": "412871845a9bfaa4b76430239ed35e6f4b01544f0bb7aff12fe223cba694364a"
+    },
+    "gpu-firmware-amd-kmod-vega20-ip-discovery-20260519.1600032.pkg": {
+      "bytes": 4862,
+      "SHA256": "b84d5376886d25744473c3c29dcc64f62891fa9a9616aa8eff3b9dac85fa8ff7"
+    },
+    "gpu-firmware-amd-kmod-vegam-20260519.1600032.pkg": {
+      "bytes": 428729,
+      "SHA256": "b3838f02b93801c3a2d57331f27c379bcd287cd75a37f7e5e5ab99a9a830c8a9"
+    },
+    "gpu-firmware-amd-kmod-verde-20260519.1600032.pkg": {
+      "bytes": 202837,
+      "SHA256": "6cb0f3bedcc021519b54bf30837efedb4b9c7a8d5c708e034b42351e2dd84c04"
+    },
+    "gpu-firmware-amd-kmod-vpe-6-1-0-20260519.1600032.pkg": {
+      "bytes": 14124,
+      "SHA256": "25c1c8e456ecc549e85a966849e6303101816650adacedddc570d470b48a61fb"
+    },
+    "gpu-firmware-amd-kmod-vpe-6-1-1-20260519.1600032.pkg": {
+      "bytes": 15158,
+      "SHA256": "e0028b3d7b7dc38a7baa29d411941bb741b223c0f27cc2d113c876eb8fe5b8d5"
+    },
+    "gpu-firmware-amd-kmod-vpe-6-1-3-20260519.1600032.pkg": {
+      "bytes": 14169,
+      "SHA256": "296bf022e113abf32f98bd073f4b02d71b8c330018d4d9e66f62219dda179653"
+    },
+    "gpu-firmware-amd-kmod-yellow-carp-20260519.1600032.pkg": {
+      "bytes": 771167,
+      "SHA256": "66d29d7956e62926a2b69b97ecdb748662af8c40f010a20c2d545062040e6d24"
+    },
+    "gpu-firmware-kmod-20260519,1.pkg": {
+      "bytes": 2537,
+      "SHA256": "8052a968964295187f75568c272d338967c66d27732b1efd2309b6bc61c45c55"
+    },
+    "gpu-firmware-radeon-kmod-aruba-20260519.1600032.pkg": {
+      "bytes": 14076,
+      "SHA256": "f6c37c219c6e8c6cb8428f058f67dbf47611f924192e800cc082778faa437e38"
+    },
+    "gpu-firmware-radeon-kmod-barts-20260519.1600032.pkg": {
+      "bytes": 30451,
+      "SHA256": "c5dcfce469923aa9d9321a46c528caf7d8830faf90090e4f0975d1e34a84ff88"
+    },
+    "gpu-firmware-radeon-kmod-bonaire-20260519.1600032.pkg": {
+      "bytes": 384427,
+      "SHA256": "7a45f0291da17190bd87ce5023d65ffc064409a39e40ffbf2967b295ccfad813"
+    },
+    "gpu-firmware-radeon-kmod-btc-20260519.1600032.pkg": {
+      "bytes": 5392,
+      "SHA256": "97370f30a1cb0862b928ad6d56d032f21167d037035dc6b70dee3202c0272487"
+    },
+    "gpu-firmware-radeon-kmod-caicos-20260519.1600032.pkg": {
+      "bytes": 30382,
+      "SHA256": "4a352d96f36f0d00dc3446886d9bc6d824e174d20aa481fdf957074a64479286"
+    },
+    "gpu-firmware-radeon-kmod-cayman-20260519.1600032.pkg": {
+      "bytes": 36199,
+      "SHA256": "5b1cd6dc1f28763e015ef68e0a52d020942b42316e257c6c7f376b55cd3c1e81"
+    },
+    "gpu-firmware-radeon-kmod-cedar-20260519.1600032.pkg": {
+      "bytes": 22244,
+      "SHA256": "55c8343c5c8332bd8f7cf8123ee834f379d0292d2b645993cf9a28bc15166709"
+    },
+    "gpu-firmware-radeon-kmod-cypress-20260519.1600032.pkg": {
+      "bytes": 99882,
+      "SHA256": "a606941fcc1a9fd6221d1a9db2ea6a77fd5eb0499c18d8384c8e87b3f24818ec"
+    },
+    "gpu-firmware-radeon-kmod-hainan-20260519.1600032.pkg": {
+      "bytes": 83294,
+      "SHA256": "96b28c42bd8430d64cb238410b0b98c126d3ef4123fe0abbd826a8e93c7480df"
+    },
+    "gpu-firmware-radeon-kmod-hawaii-20260519.1600032.pkg": {
+      "bytes": 348064,
+      "SHA256": "f9988c2142ad111fd2b8749996ebadbc0d7324ff7a09f2789999a593c42d0f79"
+    },
+    "gpu-firmware-radeon-kmod-juniper-20260519.1600032.pkg": {
+      "bytes": 22681,
+      "SHA256": "ede3222196e4c75c80aecd9d79570f4c3852f374ca89fbc484552c709289b799"
+    },
+    "gpu-firmware-radeon-kmod-kabini-20260519.1600032.pkg": {
+      "bytes": 266842,
+      "SHA256": "50df1dad68c0bcd334858f4377a5cae79de8e2b46584a273af7c8c2c0efa1dc5"
+    },
+    "gpu-firmware-radeon-kmod-kaveri-20260519.1600032.pkg": {
+      "bytes": 271255,
+      "SHA256": "df0de236225273eab31d3e97647779b5840071a03ee095f5047ab7f96bc0b949"
+    },
+    "gpu-firmware-radeon-kmod-mullins-20260519.1600032.pkg": {
+      "bytes": 267385,
+      "SHA256": "51cf36a13ddf19f47d53500c321b8a840b3e4c58f1bbea5af0584ea2139ab297"
+    },
+    "gpu-firmware-radeon-kmod-oland-20260519.1600032.pkg": {
+      "bytes": 83904,
+      "SHA256": "2735184fedf7c9c5f75bacdc7bf35114f89482ee028718b4a478bc72f47a75fc"
+    },
+    "gpu-firmware-radeon-kmod-palm-20260519.1600032.pkg": {
+      "bytes": 10336,
+      "SHA256": "11c80c9125831587fee1bca279f5e445de8ea947c8cc2317701a206401f12096"
+    },
+    "gpu-firmware-radeon-kmod-pitcairn-20260519.1600032.pkg": {
+      "bytes": 85027,
+      "SHA256": "ae32300a725bc110fad456d9bb74f653de26ba520a98c637211b7724a77bdd7e"
+    },
+    "gpu-firmware-radeon-kmod-r100-20260519.1600032.pkg": {
+      "bytes": 5331,
+      "SHA256": "5ea14ff5547965c1b37ef4fdef9f302a88cb996a29d9cbe2fc0ab9f5858de02d"
+    },
+    "gpu-firmware-radeon-kmod-r200-20260519.1600032.pkg": {
+      "bytes": 5394,
+      "SHA256": "15a193727e665b35f1daae545d444035957617c1a1884744840b9749f547e635"
+    },
+    "gpu-firmware-radeon-kmod-r300-20260519.1600032.pkg": {
+      "bytes": 5392,
+      "SHA256": "3643b426b75164e2401493ea965f59afd3976cc4887e389cfcc083a2cb5048dc"
+    },
+    "gpu-firmware-radeon-kmod-r420-20260519.1600032.pkg": {
+      "bytes": 5345,
+      "SHA256": "8de964de78627b153b184c2a5077af2f8a38c6981e143c70cbf1b81d84c8f290"
+    },
+    "gpu-firmware-radeon-kmod-r520-20260519.1600032.pkg": {
+      "bytes": 5372,
+      "SHA256": "9834ddea18240c379c57480466f8b543674e6581daca46d7f9e74fa0ca86025a"
+    },
+    "gpu-firmware-radeon-kmod-r600-20260519.1600032.pkg": {
+      "bytes": 65366,
+      "SHA256": "f0d8c6cff829c6aad0aa8c1821b3ac929e83ead00fea401702d9efeafceed414"
+    },
+    "gpu-firmware-radeon-kmod-r700-20260519.1600032.pkg": {
+      "bytes": 6833,
+      "SHA256": "52720918cfc7c6a0c5898103e0fb4950e44c96b8b719c27c07aa5048e7dfc3fb"
+    },
+    "gpu-firmware-radeon-kmod-redwood-20260519.1600032.pkg": {
+      "bytes": 22460,
+      "SHA256": "cb43c6107c93281be0d20f13608f28ad7142d5dfd7dba1d2a2df96c9f5fa5288"
+    },
+    "gpu-firmware-radeon-kmod-rs600-20260519.1600032.pkg": {
+      "bytes": 5395,
+      "SHA256": "aab8744237d14dd2b431b38ef6bf3d1e81a56ab42b6b6cbc4a6aed66feea6780"
+    },
+    "gpu-firmware-radeon-kmod-rs690-20260519.1600032.pkg": {
+      "bytes": 5383,
+      "SHA256": "e08edbe67a3fcbbaed0843351c15e964d51a69ac92b6c90696c996785f5aeb0b"
+    },
+    "gpu-firmware-radeon-kmod-rs780-20260519.1600032.pkg": {
+      "bytes": 74818,
+      "SHA256": "6fdc49d86150b9c4d1efca23fabab187ffb06c8f48a1011c3f3a4f90d48383d7"
+    },
+    "gpu-firmware-radeon-kmod-rv610-20260519.1600032.pkg": {
+      "bytes": 10965,
+      "SHA256": "815236cdebb2cc68cd6423bede5e585ee7d2d0565864072cdc780080270b7d64"
+    },
+    "gpu-firmware-radeon-kmod-rv620-20260519.1600032.pkg": {
+      "bytes": 10977,
+      "SHA256": "b4b8d8eb1bbffa0c2271e6d5f3c1048b2e0433eca139bdb9ece13392a6f9bf5b"
+    },
+    "gpu-firmware-radeon-kmod-rv630-20260519.1600032.pkg": {
+      "bytes": 10958,
+      "SHA256": "165d3ee28fae1bde27c73fad652dcbccfa1126ea680fec8719f01519d4eeab53"
+    },
+    "gpu-firmware-radeon-kmod-rv635-20260519.1600032.pkg": {
+      "bytes": 10952,
+      "SHA256": "738b81ab5685f8b1f8ab5c35fed8df84df3ac16f65b0d7f610c18b54b334b829"
+    },
+    "gpu-firmware-radeon-kmod-rv670-20260519.1600032.pkg": {
+      "bytes": 10961,
+      "SHA256": "27cac8d6d8fdcb8723d09c2af07c5c5eeb360e90c4c75c6af75d60342060055e"
+    },
+    "gpu-firmware-radeon-kmod-rv710-20260519.1600032.pkg": {
+      "bytes": 93146,
+      "SHA256": "3c185913c9d503fd65c1b5d0e82f4d566b2051f4780c70a4d54ac8479d55c52f"
+    },
+    "gpu-firmware-radeon-kmod-rv730-20260519.1600032.pkg": {
+      "bytes": 16175,
+      "SHA256": "7290cc267dcffc35b5456ac06cd5056e554c915121e878a8811fa60fa191b121"
+    },
+    "gpu-firmware-radeon-kmod-rv740-20260519.1600032.pkg": {
+      "bytes": 11437,
+      "SHA256": "7f67948d442ecb10aa26b531a22d7b340a70743fef433caf2d2f8492fae4fdfc"
+    },
+    "gpu-firmware-radeon-kmod-rv770-20260519.1600032.pkg": {
+      "bytes": 80198,
+      "SHA256": "a58d66595bcc049b8fb8e9e0ecea52129c42798489c1746c89da885749a40bf6"
+    },
+    "gpu-firmware-radeon-kmod-sumo-20260519.1600032.pkg": {
+      "bytes": 142848,
+      "SHA256": "43ed07150f591f507e3d9e421beecea232ee5553b5f2b329466950b93c8d8355"
+    },
+    "gpu-firmware-radeon-kmod-sumo2-20260519.1600032.pkg": {
+      "bytes": 10261,
+      "SHA256": "002e944b0142c1c7c4f18e8f86df10eed15db7242dbb343a630177aba247f1c5"
+    },
+    "gpu-firmware-radeon-kmod-tahiti-20260519.1600032.pkg": {
+      "bytes": 264339,
+      "SHA256": "590e19e770265260b2435dce4f731c07a90ba4d809b614bb11aa27ce37bcddda"
+    },
+    "gpu-firmware-radeon-kmod-turks-20260519.1600032.pkg": {
+      "bytes": 30423,
+      "SHA256": "3ba118c7ee5f9dc9a1148b9e4eb83867ca3691122f99ad62b0c65cc021bf3640"
+    },
+    "gpu-firmware-radeon-kmod-verde-20260519.1600032.pkg": {
+      "bytes": 91860,
+      "SHA256": "c9792053987de0030d7be309a5a601b076705a54d218914f9f3138f3801e981e"
+    },
+    "herdr-0.9.5_7.pkg": {
+      "bytes": 4856663,
+      "SHA256": "5c28d54cde2511b1a74c767eb8312669d6feb0da491739a1b312fa8006b40829"
+    },
+    "hyprland-0.57.2_5.pkg": {
+      "bytes": 51227178,
+      "SHA256": "caef4facbdea1a6b2afc81e324f213fe0dbe8ac2115f54444662f0d04c95a3ac"
+    },
+    "hyprland-preview-share-picker-0.2.1.pkg": {
+      "bytes": 1308558,
+      "SHA256": "7b042faec718773474bf72dc2ab787729df76e67e8f87277978f0dcd615a0f7d"
+    },
+    "ia-writer-fonts-20230616.pkg": {
+      "bytes": 343179,
+      "SHA256": "2c9090de2778ea77ebba0bfa9f165b4e8e64d55e3e11bdc101ebb893d94ab0e4"
+    },
+    "lazydocker-0.25.2_2.pkg": {
+      "bytes": 3891365,
+      "SHA256": "3fd65cbc145287b91a228aa0ccd9df373169dfc645ec02b4972f23feee3db298"
+    },
+    "omacalc-0.3.1.pkg": {
+      "bytes": 111987,
+      "SHA256": "f8638b8ddc5b0d0185c933e931111547d7845d466a938e7629e26ce4b6ebadcf"
+    },
+    "omacut-0.7.2.pkg": {
+      "bytes": 103984,
+      "SHA256": "da97a6b85569bfe668aa61a5974deb14dd4a80d1a2555b8ca53e2dc649e3d275"
+    },
+    "omarchy-4.6.0.r1_2.pkg": {
+      "bytes": 13206927,
+      "SHA256": "b115c0b235b9706b54d4eab373aa0baef0b2e10ee1ec9af4d49b55014877e444"
+    },
+    "omarchy-nvim-2026.9.21_1.pkg": {
+      "bytes": 14398,
+      "SHA256": "b8e49bda47d8c16f9d368239dac08b3f3ba04cb4f26b5eb871ebf931882fe861"
+    },
+    "omasnap-1.22.0.pkg": {
+      "bytes": 785087,
+      "SHA256": "a24c60f02a66477e670bad3b87093e6fc1a64837a6b38cdf81c044ad701de1ee"
+    },
+    "omawrite-0.7.2.pkg": {
+      "bytes": 287633,
+      "SHA256": "1f5f7e97bc997dba11cb8a87bffc2f9bf74aa0ffa56be3045e0100649b36a2e3"
+    },
+    "owe-0.2.12_1.pkg": {
+      "bytes": 182725,
+      "SHA256": "246c1cbd5b21eca4147e4b9c25623cc9a3e9e57054a9fcad5c785dc5a78af04c"
+    },
+    "owe-lockfeed-0.2.12.pkg": {
+      "bytes": 25707,
+      "SHA256": "a1172b1f6a4c3292a3b12ac96d6a35cde31b302bea3d8364caa5770e9a07e397"
+    },
+    "quickshell-0.3.2.pkg": {
+      "bytes": 1427789,
+      "SHA256": "17e9a3e3707f3bc286c8d059d0b8aca3aa7308d9e010e9519295a39873c6a77f"
+    },
+    "tensaku-0.29.0.pkg": {
+      "bytes": 2147476,
+      "SHA256": "5630302184049cb16960461844d12a749236df39f49095a21dbc344c8a6ff228"
+    },
+    "tigervnc-viewer-1.16.2_1.pkg": {
+      "bytes": 400932,
+      "SHA256": "494d3654b9b9a3093dd684a3e5d88fddc616495cbd60d758a648433f1facebb4"
+    },
+    "tobi-try-1.10.1.pkg": {
+      "bytes": 22448,
+      "SHA256": "e425a135c9cdd6fcde2de8da6e13bc5e0c57945311cb1f0dc5d33d69bf21e1aa"
+    },
+    "ttfx-0.5.1.pkg": {
+      "bytes": 954616,
+      "SHA256": "ede64cb4b40ca3e2efd84434bce72a397cbc334d54530bc08091ebfdd8daaccf"
+    },
+    "tzupdate-3.1.0.pkg": {
+      "bytes": 849758,
+      "SHA256": "2f1fd11f3a73ca6244dde80a694f0bc20d7827db2f48ebc6eaef5c53b169efab"
+    },
+    "udiskie-2.7.0.pkg": {
+      "bytes": 164626,
+      "SHA256": "3bfe1c7770c273a858b47fd2f1f923bd4bfd9d1ac655c9fdd101a025f7210f7a"
+    },
+    "usage-7.1.2.pkg": {
+      "bytes": 2166412,
+      "SHA256": "02740df618ff8aaf0cd1b2a04b790068249b8237a8f80e95fa24309f945b03c3"
+    },
+    "wifi-firmware-ath10k-kmod-qca4019_hw10-20260410.pkg": {
+      "bytes": 478678,
+      "SHA256": "02280844687636856007600d76df23418bf9407eb4e75d8184594ce0eff504ab"
+    },
+    "wifi-firmware-ath10k-kmod-qca6174_hw21-20260410.pkg": {
+      "bytes": 321829,
+      "SHA256": "fd10a4cbe3076f5ca60c1063daff008fc99fe593b4177b58adb928542c42aecf"
+    },
+    "wifi-firmware-ath10k-kmod-qca6174_hw30-20260410.pkg": {
+      "bytes": 959166,
+      "SHA256": "9681f38040d47c9c26d963f82d71015a8ee5a20abe847d764fab017cd38f22c8"
+    },
+    "wifi-firmware-ath10k-kmod-qca9377_hw10-20260410.pkg": {
+      "bytes": 1012788,
+      "SHA256": "cd381ada36a6557814dc5c8c40d9d2227de43e0f1b2f5e139017d1945ff7270b"
+    },
+    "wifi-firmware-ath10k-kmod-qca9887_hw10-20260410.pkg": {
+      "bytes": 211810,
+      "SHA256": "2484b6475daaf2986456471cb0003f20dcfd5d000bf93939f04e0d3056a32e59"
+    },
+    "wifi-firmware-ath10k-kmod-qca9888_hw20-20260410.pkg": {
+      "bytes": 521243,
+      "SHA256": "3ef0ef8a919c25cee8d4222797b8aee8c529bf3fb9447bae2e3737d6b33f6e96"
+    },
+    "wifi-firmware-ath10k-kmod-qca988x_hw20-20260410.pkg": {
+      "bytes": 291435,
+      "SHA256": "78d02b2e5be306884e05221d0e0947bbe33137b18002117108a87b9c6d8ae88c"
+    },
+    "wifi-firmware-ath10k-kmod-qca9984_hw10-20260410.pkg": {
+      "bytes": 514722,
+      "SHA256": "47f7a06dc32467a23fd31d9dedb4b3938c35b8e20f3fea04668a795c1a3c7a52"
+    },
+    "wifi-firmware-ath10k-kmod-qca99x0_hw20-20260410.pkg": {
+      "bytes": 371385,
+      "SHA256": "e80935e9d9205ff002daab59feaaef5bde8acde23b43c6e2aa6e916b79bdb1ab"
+    },
+    "wifi-firmware-ath10k-kmod-wcn3990_hw10-20260410.pkg": {
+      "bytes": 3450997,
+      "SHA256": "bb3bcd4296438ead9d64fff5462ad6d87bced0401a3f5350624a357f1053d0a4"
+    },
+    "wifi-firmware-ath11k-kmod-ipq5018_hw10-20260410.pkg": {
+      "bytes": 2002060,
+      "SHA256": "e3799e1dfb679e10a5953b525393b03fb926daf74068e115a43fb1212ae11ca6"
+    },
+    "wifi-firmware-ath11k-kmod-ipq6018_hw10-20260410.pkg": {
+      "bytes": 2093270,
+      "SHA256": "6e2f45f45c1383963c2b9558ad3feda52d2d8c0bad467f3a6538d26dfef2409f"
+    },
+    "wifi-firmware-ath11k-kmod-ipq8074_hw20-20260410.pkg": {
+      "bytes": 2556561,
+      "SHA256": "2d754171a2ccc2a3bd22ac8b485080f065fd2eb716a1ad750b06032139b08f9c"
+    },
+    "wifi-firmware-ath11k-kmod-qca2066_hw21-20260410.pkg": {
+      "bytes": 2295977,
+      "SHA256": "dd56e33b69bc0a8640728d58f0ca863cd0b58a932e5480c0191601184c200065"
+    },
+    "wifi-firmware-ath11k-kmod-qca6390_hw20-20260410.pkg": {
+      "bytes": 1608866,
+      "SHA256": "769fd7325495bd151b1d014bbc807f103dfafbfa0c292eabed9868f90ac0f49e"
+    },
+    "wifi-firmware-ath11k-kmod-qca6698aq_hw21-20260410.pkg": {
+      "bytes": 2229345,
+      "SHA256": "d244926b0cb87126962929f28a4ccaa5649e97276dd801448d2503606d8fe6f1"
+    },
+    "wifi-firmware-ath11k-kmod-qcn9074_hw10-20260410.pkg": {
+      "bytes": 2088263,
+      "SHA256": "ff18056c6a122e2b44170623ba1e93bd69842313bd94041d966cf7d99627992d"
+    },
+    "wifi-firmware-ath11k-kmod-wcn6750_hw10-20260410.pkg": {
+      "bytes": 5589341,
+      "SHA256": "d3012fc9bf71caad0c946cb6daab8d3fa01f71e7b793acd6fba4e8b7c758bd10"
+    },
+    "wifi-firmware-ath11k-kmod-wcn6855_hw20-20260410.pkg": {
+      "bytes": 4204483,
+      "SHA256": "4ffb6520ca706b010d633cdce80ec621c6a38a03fcb42146a689ff9012d2886b"
+    },
+    "wifi-firmware-ath12k-kmod-qcn9274_hw20-20260410.pkg": {
+      "bytes": 4095413,
+      "SHA256": "5e71c59ee6e5c793ce8499fcef0b3b04bb030667b53c9c17152e9ccd369eda05"
+    },
+    "wifi-firmware-ath12k-kmod-wcn7850_hw20-20260410.pkg": {
+      "bytes": 5963870,
+      "SHA256": "2f6003a1a52478881397309eb7540284f0f1341cda63739fc90aae59c7ac95aa"
+    },
+    "wifi-firmware-iwlwifi-kmod-22000-20260410.pkg": {
+      "bytes": 798210,
+      "SHA256": "688d7c8bf90d69199dd9148008f496d3c48828b888663abdbc8a7ed86b615b6c"
+    },
+    "wifi-firmware-iwlwifi-kmod-7000-20260410.pkg": {
+      "bytes": 852511,
+      "SHA256": "bbdd30aaa65a6a7ccc6d2882e8a2cb401e0abbb4a0a490c35ce279483b218551"
+    },
+    "wifi-firmware-iwlwifi-kmod-8000-20260410.pkg": {
+      "bytes": 535018,
+      "SHA256": "da3f38f057a1384e01446061516f373b8cfea61886e1c3b3f6325f5703d6e8ba"
+    },
+    "wifi-firmware-iwlwifi-kmod-9000-20260410.pkg": {
+      "bytes": 565485,
+      "SHA256": "2a72a385689498811399ecf396c19851983b7aae24859ca642c1c7f6fe5ad6a2"
+    },
+    "wifi-firmware-iwlwifi-kmod-ax210-20260410.pkg": {
+      "bytes": 2334858,
+      "SHA256": "a3b770531342454ef31da14f0f72f35ecc4465adb0bf707207560f940defecd6"
+    },
+    "wifi-firmware-iwlwifi-kmod-bz-20260410.pkg": {
+      "bytes": 1880216,
+      "SHA256": "ce301b0a47af4759c6c295652c131a34841d6ba645c6c5e490fbb06b7fd23ca7"
+    },
+    "wifi-firmware-iwlwifi-kmod-sc-20260410.pkg": {
+      "bytes": 1158339,
+      "SHA256": "b84f6b71364e352e769334ec7ca08adcbd43a4edb5d45c81a7de87d5053efb8d"
+    },
+    "wifi-firmware-kmod-20260410.pkg": {
+      "bytes": 1741,
+      "SHA256": "b1312aed225ef5b1cccc40009f9b7ca199c8c55134921c48790ec4d2b4a6309c"
+    },
+    "wifi-firmware-mt76-kmod-mt7615-20260410.pkg": {
+      "bytes": 552700,
+      "SHA256": "672374d85c2500760ae5de01f4450543a0bc7da0a10be3cff83930afdbb8f33a"
+    },
+    "wifi-firmware-mt76-kmod-mt7915-20260410.pkg": {
+      "bytes": 1623091,
+      "SHA256": "1d70198d1b33c1dd10cffa7b0de954a097d0a4ce05f340353d94f2bc5ad28d8e"
+    },
+    "wifi-firmware-mt76-kmod-mt7921-20260410.pkg": {
+      "bytes": 1456064,
+      "SHA256": "ab1969d919111b70dfa15a052cf3ec0093ced4e6e6466b44e738084d781bea5d"
+    },
+    "wifi-firmware-mt76-kmod-mt7925-20260410.pkg": {
+      "bytes": 1353903,
+      "SHA256": "797ba703a9447537432767c53f9cc8a942d8bc342ff61b748bccd3e7c0f5acd0"
+    },
+    "wifi-firmware-mt76-kmod-mt7996-20260410.pkg": {
+      "bytes": 11544922,
+      "SHA256": "29788c083fbc53353af3804368e3f8d00fef1535d517d778453e7a1192d159a1"
+    },
+    "wifi-firmware-mt76-kmod-mtk_wed-20260410.pkg": {
+      "bytes": 51399,
+      "SHA256": "9664e46008de789247a41bf6b57d6a43f596beef65cfd508999b2656879ad705"
+    },
+    "wifi-firmware-mt7601u-kmod-20260410.pkg": {
+      "bytes": 28807,
+      "SHA256": "db899672458f692709da6b9cc63eb62bcc0093145ffffeef5db26e99211fb2db"
+    },
+    "wifi-firmware-rtw88-kmod-rtw8703b-20260410.pkg": {
+      "bytes": 28757,
+      "SHA256": "832acab224b431ad2487182b21ec41425c4d7845db7da27d8fc13f53be605d21"
+    },
+    "wifi-firmware-rtw88-kmod-rtw8723d-20260410.pkg": {
+      "bytes": 21856,
+      "SHA256": "f28d4ad1bc26e14142716dd583587576ae2493f040a8c54175db1a43954cdbbe"
+    },
+    "wifi-firmware-rtw88-kmod-rtw8812a-20260410.pkg": {
+      "bytes": 20699,
+      "SHA256": "55e05b9b358bee1ff83d6322cd07dbf8aef56d93ffcaf1677beb114eff0fbe13"
+    },
+    "wifi-firmware-rtw88-kmod-rtw8814a-20260410.pkg": {
+      "bytes": 40052,
+      "SHA256": "e0d19c4e2363da900411da522c8a5b374a6329f8b200b57dd982deda2633b3bc"
+    },
+    "wifi-firmware-rtw88-kmod-rtw8821a-20260410.pkg": {
+      "bytes": 23539,
+      "SHA256": "de556d8eb1bb4a4f0ef9ef9f94264d8a26e431acc378189e780a37ffd2b501f2"
+    },
+    "wifi-firmware-rtw88-kmod-rtw8821c-20260410.pkg": {
+      "bytes": 57774,
+      "SHA256": "211b5910ae4d8d79fadbd26db2fd558a08f7e1312023927b578868920bbc4266"
+    },
+    "wifi-firmware-rtw88-kmod-rtw8822b-20260410.pkg": {
+      "bytes": 85939,
+      "SHA256": "317e7e0c5eb98c9db891c457034f181d1475fc91deeeb2d0bf985f7b0d28a036"
+    },
+    "wifi-firmware-rtw88-kmod-rtw8822c-20260410.pkg": {
+      "bytes": 129030,
+      "SHA256": "154c82f82f26a2687e8c45b2ab7931bd63f30d8e111d7d813c3565014a9a104b"
+    },
+    "wifi-firmware-rtw89-kmod-rtw8851b-20260410.pkg": {
+      "bytes": 245297,
+      "SHA256": "71f6a40c81becfd6ce8127f5af0efe5d5fd6ede0f7f4dd953193d28c5f1a3ee1"
+    },
+    "wifi-firmware-rtw89-kmod-rtw8852a-20260410.pkg": {
+      "bytes": 260081,
+      "SHA256": "03ddcbb0f123e23702d25affad7d84b2694c3b7bbae062b58fc82d10cd7e997c"
+    },
+    "wifi-firmware-rtw89-kmod-rtw8852b-20260410.pkg": {
+      "bytes": 354687,
+      "SHA256": "09903ffb286c3f6504e7e99c30160f03f55ec8975bf303c098617f2ba65c139a"
+    },
+    "wifi-firmware-rtw89-kmod-rtw8852bt-20260410.pkg": {
+      "bytes": 306756,
+      "SHA256": "675082d8ff702ce9405e345c9b51611b79fe079d7fc02e4a6f0b22ee0bc599f1"
+    },
+    "wifi-firmware-rtw89-kmod-rtw8852c-20260410.pkg": {
+      "bytes": 567440,
+      "SHA256": "a73f4a1f554b6bb86d5157f1140599dd5624abeb21cfea3e07ddccd22a3259da"
+    },
+    "wifi-firmware-rtw89-kmod-rtw8922a-20260410.pkg": {
+      "bytes": 800214,
+      "SHA256": "a87fcae388ff8163795af74a02a0b576dcee89d764918626f733e3d18cb063d1"
+    }
+  },
+  "desktop_pair_original_guard_passed": true,
+  "elapsed_seconds": 20.09906193400093,
+  "image_assembled": false,
+  "signature_authenticated": false,
+  "release_qualified": false,
+  "schema": "daemonarchy/native-ARM-ISO-package-collection@1",
+  "scope": "Original collector and original native desktop-pair guard over the completed full39 repository; actual copied package bytes reread natively against source. No assembled image or fresh independent readback of these materialized copies is claimed.",
+  "source_repository_custody": "complete-native-arm-repository-20261204.json",
+  "copied_package_bytes": 216772376
+}
