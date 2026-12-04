@@ -23,6 +23,14 @@ desktop startup and installation.** The failed captures and panic remain evidenc
 they do not qualify graphics. Preserve the Pi4's existing working compositor and
 live-installer session while investigating the disposable VM.
 
+The [early VirtIO DRM fix](../../verification/live-virtio-preload-development-20261204.json)
+is committed with all 37 local workflow blocks passing on its exact source.
+Both physical evidence readers verify the complete candidate Git tree and test
+packet. Native repository reread, ten staging controls and the bounded live-session
+controls pass; the initial missing `python3` harness prerequisite and its private
+Python3.12 alias correction are retained. The fresh native image constructor is
+in progress. Actual image verification, desktop boot and installation remain open.
+
 The native compression fix is merged into main and release/1.6 through PRs
 [#448](https://github.com/jordanhubbard/daemonarchy/pull/448) and
 [#449](https://github.com/jordanhubbard/daemonarchy/pull/449). All 37 workflow
