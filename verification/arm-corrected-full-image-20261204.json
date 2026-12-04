@@ -1,0 +1,118 @@
+{
+  "schema": "daemonarchy/corrected-full-ARM-image@1",
+  "observed_UTC": "2026-12-04T14:33:22.981770+00:00",
+  "scope": "Complete frozen unsigned ARM QA image; original native verification and independent artifact readback",
+  "product_commit": "bbab730169526ee5087e9125a41042f82a81094a",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+  "package_bodies": 1387,
+  "selected_roots": 39,
+  "ISO_packages": 249,
+  "selected_version": "1.6.0",
+  "PREVIEW_LABEL": "",
+  "constructor_exit": 0,
+  "constructor_started_UTC": "2026-12-04T14:02:01.826755+00:00",
+  "constructor_finished_UTC": "2026-12-04T14:31:20.034262+00:00",
+  "original_native_verification": {
+    "exit": 0,
+    "seconds": 67.85315044199979,
+    "static_exact_version_and_packed_contents_pass": true,
+    "native_readonly_live_root_SQLite_import_pass": true,
+    "selected_kernel_geom_module_loaded": {
+      "loaded_from_selected_kernel_set": true,
+      "module_SHA256": "df675a37e3b46a81f58049f2bb351b0b9294e7c7bb7749cc82bf49b9feb06bf3"
+    },
+    "fresh_signed_catalogue_image_readers": true,
+    "source_unit_lifecycle_qualified": false
+  },
+  "artifacts": [
+    {
+      "file": "da16armfull39QA1204r2.iso",
+      "bytes": 1706050048,
+      "SHA256": "9d5bec8a949ecbbf34344135306bc9cec7dc8a7fd70166d87dd44b0b50ccba53",
+      "seconds": 22.415546256990638,
+      "unsigned_QA_only": true,
+      "release_qualified": false
+    },
+    {
+      "file": "da16armfull39QA1204r2.iso.xz",
+      "bytes": 1136486396,
+      "SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014",
+      "seconds": 15.61949449198437,
+      "unsigned_QA_only": true,
+      "release_qualified": false
+    }
+  ],
+  "custody": {
+    "media_relative_path": "daemonarchy/hosts/sparky/corrected-ARM-clean-workspace-image-products-20261204-r1",
+    "terminal_packet_relative_path": "daemonarchy/hosts/sparky/corrected-ARM-image-terminal-evidence-20261204-r1",
+    "terminal_packet_members": 19,
+    "terminal_packet_manifest_SHA256": "ee6392873d450f28e204b590dc1cd2f9f8322e99b066c01c9b74684d21408c46",
+    "independent_readers": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "UTC": "2026-12-04T15:15:04.031923+00:00",
+        "terminal_packet_members": 19,
+        "compression_packet_members": 31,
+        "selected_Git_objects_verified": 18,
+        "source_helper_commit": "8fe00dd272954fd394ee6918e1337d5ed1d64a1d",
+        "native_image_verification_passed": true,
+        "native_SQLite_import_passed": true,
+        "raw_and_compressed_media_bodies_and_roundtrip_passed": true,
+        "compression_controls": [
+          {
+            "status": "explicit-eight-thread-compression-control-passed",
+            "compression_seconds": 125.78303961999973,
+            "observed_max_thread_rows": 9,
+            "compressed_SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014"
+          },
+          {
+            "status": "source-helper-compression-control-passed",
+            "compression_seconds": 125.33087571599935,
+            "observed_max_thread_rows": 8,
+            "compressed_SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014"
+          }
+        ],
+        "native_jobs_repeated": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "UTC": "2026-12-04T15:15:31.861436+00:00",
+        "terminal_packet_members": 19,
+        "compression_packet_members": 31,
+        "selected_Git_objects_verified": 18,
+        "source_helper_commit": "8fe00dd272954fd394ee6918e1337d5ed1d64a1d",
+        "native_image_verification_passed": true,
+        "native_SQLite_import_passed": true,
+        "raw_and_compressed_media_bodies_and_roundtrip_passed": true,
+        "compression_controls": [
+          {
+            "status": "explicit-eight-thread-compression-control-passed",
+            "compression_seconds": 125.78303961999973,
+            "observed_max_thread_rows": 9,
+            "compressed_SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014"
+          },
+          {
+            "status": "source-helper-compression-control-passed",
+            "compression_seconds": 125.33087571599935,
+            "observed_max_thread_rows": 8,
+            "compressed_SHA256": "9c5a8868812ddb3fe13875c053a83c05f2bce13d3202a2d05a4c493f7d290014"
+          }
+        ],
+        "native_jobs_repeated": false,
+        "release_qualified": false
+      }
+    ],
+    "both_raw_and_compressed_bodies_and_full_decompression_reread": true,
+    "native_tests_repeated_for_readback": false
+  },
+  "original_failed_image_retained": "verification/native-arm-full39-image-assembly-20261204.json",
+  "signature_authenticated": false,
+  "physical_installation_qualified": false,
+  "AMD64_complete_image_qualified": false,
+  "final_release_candidate_qualified": false,
+  "release_qualified": false
+}
