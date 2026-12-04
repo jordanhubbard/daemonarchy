@@ -81,6 +81,40 @@ lifecycle workspace, then rerun complete original acceptance with all access
 checks and deadlines unchanged. The failed run and raw observations remain
 preserved; the incorrect defect inference is withdrawn.
 
+### Successful current-source run and runtime CPU cost
+
+[The corrected installed ARM64 run](../../verification/native-arm64-original-source-acceptance-20261204.json)
+finishes in 1,116.560 seconds. The original build, documentation, test and acceptance
+stages all exit zero. The closed native Kyua database contains 24 passes without
+failures or skips; eleven independent utility cases match declared exits, streams
+and file effects. One case deliberately expects an error exit. Actual scoped
+secondary access and cleanup pass. Both physical readers verify all 5,079 archive
+members, including every input body and the original database. The local-runtime
+retained receipt is admitted; canonical Standard/SDK, per-unit package and full
+release qualification remain separate.
+
+Four read-only samples of the main framework process at elapsed times 849–873
+seconds show 662.31–685.99 seconds of its own CPU time. The process consumes nearly
+one core throughout that 24-second observation. Those counts belong to the Python
+runtime process; compiler work runs in children. This establishes substantial
+runtime/orchestration CPU cost during this small selected-unit lifecycle. It does
+not identify a hot function, measure compiler speed, or assign a share of the
+multi-week delay. Profile this same input/worker configuration before changing
+validation, rather than inferring a bottleneck solely from wall time. Original
+assertions, filesystem access checks and action deadlines stay intact.
+
+A separate profiled native verification of those same 5,022 inputs takes 5.312
+seconds and leaves source HEAD unchanged. It records 12,896,946 Python calls and
+475,990 stat calls. Two inventory passes account for 3.336 cumulative seconds;
+27,160 lexical path-validation calls account for 2.717 cumulative seconds. These
+cumulative values overlap. A host-only reconstruction/identity check of the same
+manifest takes 0.911 seconds under profiling; it is a different OS/Python workload
+and supplies no native speed comparison. Both readers verify the complete small
+profile packet. These measurements identify costs within one verification; a
+whole-run profile is still needed to establish its invocation frequency and the
+remaining runtime cost before optimizing. No filesystem check is cached or
+relaxed by this diagnostic.
+
 ## Post-review correction: effective Poudriere configuration
 
 A [later native observation and controller repair](../../verification/poudriere-effective-configuration-controls-20261203.json)
