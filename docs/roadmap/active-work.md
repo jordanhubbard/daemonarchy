@@ -7,8 +7,8 @@ native jails running. An actual isolated native pkg solver resolves all 39
 selected roots from that repository alone, including the explicitly verified
 Python flavor. The catalog contains 1,058 AArch64 and 329 architecture-independent
 packages. No package was installed by the solver. The 7.85 GB closed repository
-is copied with matching SHA-256; independent full-member verification on two
-physical hosts is still running. Signing, final assembly and release acceptance
+now passes independent full-member readback on two physical hosts: all 1,597
+archive members, including every package body and recorded object metadata. Signing, final assembly and release acceptance
 remain open; this closes no complete release goal.
 
 The [latest normal ARM package run](../../verification/native-arm-catalog-reference-recovery-20261204.json)

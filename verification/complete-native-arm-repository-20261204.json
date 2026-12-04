@@ -118,12 +118,57 @@
     "solver_passed": true,
     "release_qualified": false,
     "archive_reference": "full39-complete-ARM-repository-20261204-r1/native-repository.tar",
-    "status_detail": "sealed and copied with matching hash; two independent physical readers still running"
+    "status_detail": "every closed archive member independently verified on two physical hosts",
+    "independent_readers": [
+      {
+        "status": "passed-complete-native-ARM-repository-custody",
+        "host": "sparky",
+        "UTC": "2026-12-04T07:18:06.590792+00:00",
+        "archive_SHA256": "59c86ff1a8a34d5bad363cd790a4a28e8846449390bf9fcd0dcf72bc05f193d2",
+        "archive_bytes": 7852840960,
+        "manifest_mode_semantics": "native POSIX type and permissions verified separately against tar type and permission fields",
+        "members": 1597,
+        "kinds": {
+          "file": 1556,
+          "directory": 38,
+          "symlink": 2
+        },
+        "packages": 1387,
+        "native_arch_packages": 1058,
+        "architecture_independent_packages": 329,
+        "root_origins": 39,
+        "solver_passed": true,
+        "signature_authenticated": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-complete-native-ARM-repository-custody",
+        "host": "madmax",
+        "UTC": "2026-12-04T07:20:15.119457+00:00",
+        "archive_SHA256": "59c86ff1a8a34d5bad363cd790a4a28e8846449390bf9fcd0dcf72bc05f193d2",
+        "archive_bytes": 7852840960,
+        "manifest_mode_semantics": "native POSIX type and permissions verified separately against tar type and permission fields",
+        "members": 1597,
+        "kinds": {
+          "file": 1556,
+          "directory": 38,
+          "symlink": 2
+        },
+        "packages": 1387,
+        "native_arch_packages": 1058,
+        "architecture_independent_packages": 329,
+        "root_origins": 39,
+        "solver_passed": true,
+        "signature_authenticated": false,
+        "release_qualified": false
+      }
+    ]
   },
   "verification_controls": {
     "initial_catalog_probe_refused": "Incorrect verifier assumption that every package must have a machine-specific ABI; actual catalog contains 329 valid FreeBSD:16:* packages.",
     "second_catalog_probe_refused": "Origin lookup did not normalize the explicit @py312 selector; actual catalog flavor annotation is checked before root selection.",
-    "accepted_catalog_probe": "Allows exactly FreeBSD:16:aarch64 and FreeBSD:16:*; resolves all 39 origins and requires matching flavor annotation for the explicit Python selector. Native pkg solver must pass with no external repository, installation or cache download."
+    "accepted_catalog_probe": "Allows exactly FreeBSD:16:aarch64 and FreeBSD:16:*; resolves all 39 origins and requires matching flavor annotation for the explicit Python selector. Native pkg solver must pass with no external repository, installation or cache download.",
+    "first_custody_probe_refused": "Both readers correctly stopped on the verifier comparing combined native POSIX type/permission mode with permission-only tar mode. Preserve these failed reader runs. The corrected reader checks native file type and permission bits separately, retaining byte, UID/GID, nanosecond mtime, link, catalog and native solver checks."
   },
   "catalog_complete": true,
   "signature_authenticated": false,
