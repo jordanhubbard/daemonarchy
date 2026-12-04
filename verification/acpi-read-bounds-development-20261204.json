@@ -39,7 +39,7 @@
     "candidate_initial_controls_passed": 13,
     "new_pipe_control_passed": 1,
     "full_native_test_file_run": false,
-    "native_FAT_image_read_qualified": false,
+    "native_FAT_image_read_qualified": true,
     "pipe_producer_is_fixture": true,
     "desktop_processes_unchanged": true,
     "temperature_C": [
@@ -81,5 +81,39 @@
     "UTC": "2026-12-04T12:02:47.318340+00:00"
   },
   "initial_host_test_count": 37,
-  "initial_host_log_SHA256": "842a86d1b0d78b2c630d352c472c9e060411ebc8813513be12f31cc9679be06c"
+  "initial_host_log_SHA256": "842a86d1b0d78b2c630d352c472c9e060411ebc8813513be12f31cc9679be06c",
+  "native_FAT_control": {
+    "status": "passed-three-real-native-FAT-reader-cases",
+    "OS": "FreeBSD 16.0-CURRENT arm64",
+    "UID": 65534,
+    "implementation_revision": "17b7471c",
+    "source_SHA256": "16521d66aec020d2b4c63f3390bd7526ac77f9809c544b27be14b5396bf229ab",
+    "cases": [
+      "exact-size state",
+      "oversized trace refusal",
+      "missing file"
+    ],
+    "synthetic_GPT_FAT_fixture": true,
+    "fixture_SHA256": "d4766b94ea91f508bb8250a7d54e84b82694f9d3634e7773b641bacf81fa4fb1",
+    "fixture_bytes_unchanged": true,
+    "owned_65_MiB_fixture_removed": true,
+    "mtype_SHA256": "f70189256c771121640a10ff28124144f0febdc6dfd8153f73af96a6ca7ddd46",
+    "libiconv_SHA256": "6070c64c8d631a291b7a1e1724a1bc6a7fff0cab9cb9d90ae79cdc42333c90b4",
+    "bootstrap_archives_match_earlier_observed_signed_catalog_fetch": true,
+    "new_catalog_signature_verification": false,
+    "global_package_database_modified": false,
+    "desktop_session_processes_unchanged": true,
+    "temperature_C": [
+      "45.2C",
+      "47.7C"
+    ],
+    "manifest_SHA256": "63f735ee94b29a8a302448e5896dcd6f5877170fd5d0a66282d74c16ff13b00b",
+    "regular_members": 10,
+    "selected_Git_objects": 23,
+    "independent_readers": [
+      "sparky",
+      "madmax"
+    ],
+    "physical_storage_GPU_or_release_qualified": false
+  }
 }
