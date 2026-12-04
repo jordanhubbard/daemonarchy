@@ -1567,6 +1567,8 @@ before claiming the observer optimization resolves that release blocker.
 
 ### [ ] PERF-001 — Execute native Components and substantially accelerate ISO builds
 
+- **December 4 retained-input performance batch (in progress):** investigate repeated path parsing within one fresh retained-input verification, under existing upstream [#117](https://github.com/jordanhubbard/literate-ai/issues/117) and related [#432](https://github.com/jordanhubbard/literate-ai/issues/432). Current parent has a bounded lexical cache that the general verifier does not enable. Use the canonical parent checkout under `parents/literate-ai/`; keep the native-qualified child runtime unchanged while testing the candidate. One owner covers the upstream verifier, portable counterexamples and scoped evidence. Exit requires identical fresh native filesystem/hash observations, fewer pure lexical parses, bounded memory/descriptors and unchanged drift/refusal cases; native equivalent timings and the original complete source acceptance remain mandatory before any child rebind or performance claim. The [128-file host diagnostic](../../verification/retained-input-lexical-diagnostic-20261204.json) reduces lexical calls from 838 to 161 while retaining identical counted native calls and all 128 payload checks; it is not a native timing or installed-runtime result. This does not close either upstream issue or a release goal.
+
 - **Detailed plan:** [Native Component execution and build performance](build-performance.md)
 
 - **December 3 review:** [Turnaround assessment](release-engineering-review-20261203.md) records live native I/O pressure and the difference between incremental historical releases and current construction. Measure an equivalent frozen workload on suitable hot storage before claiming an optimization; retain the existing graph, invalidation and acceptance requirements.
@@ -2560,6 +2562,8 @@ remains open; report files do not establish a passing gate.
   - [ ] Record display renderer and thermals, model-specific firmware baseline, DMA faults and rollback/recovery; a DGX result never qualifies the N1X laptop.
 
 ### [ ] RPI-001 — Port Raspberry Pi 4 before Raspberry Pi 5
+
+- **December 4 passive continuity:** the preserved diagnostic compositor and mapped installer remain live after 42 hours at 1920x1080. Its actual renderer log identifies llvmpipe software rendering on efifb_drm; GPU acceleration is not qualified. The [scoped observation](../../verification/pi4-passive-desktop-20261204.json) retains the older kernel/compositor identity and missing temperature sensor. No session, display, media or hardware action was taken; native SD/Ethernet and current-release acceptance remain open.
 
 - **GitHub issue:** [#298](https://github.com/jordanhubbard/daemonarchy/issues/298), [1.6.0 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/5).
 - **Release target:** 1.6.0
