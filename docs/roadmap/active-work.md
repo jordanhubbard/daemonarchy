@@ -2896,6 +2896,8 @@ all original release/platform requirements retain their scope.
 
 ### [ ] TRACE-001 — Make installation media trace every boot and installation
 
+- **December 4 repaired-media execution preparation armed:** [The exact preparation record](../../verification/default-installer-trace-execution-preparation-20261204.json) binds the serial companion, pinned guest control, FIFO follower and unchanged offline decoder. Local transport roundtrip, refusal and 900-byte line-bound checks pass; both hosts verify all ten packet members. A live watcher waits for the existing builder to actually run before enqueuing its distinct default-boot job. It requires complete image readbacks and clean normal predecessor closure before acquiring that job. The 1,800-second disposable VM attaches only its serial-tagged boot disk; native preflight and post-shutdown offline event equality remain unrun. The original builder and physical Pi4 are unchanged. Project authority validates; the existing missing project test receipt still fails the aggregate verifier. No trace/reset/installation or release goal closes.
+
 - **December 4 installer preflight control prepared:** [The bound disposable-media control](../../verification/installer-preflight-trace-control-preparation-20261204.json) invokes the unchanged shipped installer with an absent configuration before disk-layout code loads. It requires actual local trace and delivered installer facts, plus a separate original offline decode after shutdown; no installation target is attached. Syntax, lint/format and refusal on this non-FreeBSD controller pass. The native case remains unrun pending repaired media and its worker window; this preparation closes no trace, reset, installation or release gate.
 
 - **Priority:** P0
