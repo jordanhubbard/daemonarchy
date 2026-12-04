@@ -1,0 +1,277 @@
+{
+  "schema": "daemonarchy/development-observation@1",
+  "scope": "Exact supported offline framework wheelhouse bootstrap and native imports; no source or release acceptance",
+  "status": "passed-supported-native-framework-bootstrap",
+  "started_UTC": "2026-12-04T01:47:41.758540+00:00",
+  "finished_UTC": "2026-12-04T01:47:46.241451+00:00",
+  "seconds": 4.4829046390004805,
+  "execution_seconds": 3.426564239001891,
+  "execution_UID": 65534,
+  "framework_source": "2b29c1e621a9e4fee5c4f12d273010a142560cfd",
+  "framework_wheel_SHA256": "0fec0f067b09892804152cc045e9198fd7f503eae413445b1e989d1cccefbb41",
+  "framework_distribution_identity": "sha256:ee2278f6f21cd9bfb320d4d42a481e4600e05027d826e631c0263aa51cfea15c",
+  "dependency_closure_identity": "sha256:f70d18379b17f74a40e9d985e80ff982320ab73c679d6a9254de9fe4622bc74c",
+  "installed_distributions": [
+    {
+      "distribution_name": "arrow",
+      "distribution_version": "1.4.0",
+      "installed_identity": "sha256:d6c728d47e6c17ca039e78ba24dfd6eba7fdaa2920428cb5bfeef0e6d4cf622c"
+    },
+    {
+      "distribution_name": "attrs",
+      "distribution_version": "26.1.0",
+      "installed_identity": "sha256:e2c62a94b8a89abdd48ae90213c43543c5aea0826663ea450a7fd7a346311924"
+    },
+    {
+      "distribution_name": "boolean-py",
+      "distribution_version": "5.0",
+      "installed_identity": "sha256:3189a3eb110f4c83a6b1b0fc785d55654596c7775db0e1b6714e6e1c50b38624"
+    },
+    {
+      "distribution_name": "certifi",
+      "distribution_version": "2026.7.22",
+      "installed_identity": "sha256:ccbda00af1cc530c6fc8cb392dd94c19443500a81d4fd92cf29710ff8ec6a676"
+    },
+    {
+      "distribution_name": "cffi",
+      "distribution_version": "2.1.1",
+      "installed_identity": "sha256:358da4639ea0208f3c201d63b7d5d1999986af72cf9842a9fb83b7d4e01a0335"
+    },
+    {
+      "distribution_name": "cryptography",
+      "distribution_version": "50.0.1",
+      "installed_identity": "sha256:f3a5d6afde2d2aa8c59ec461b8908590db49dad974872e0341acd47e0d501ff3"
+    },
+    {
+      "distribution_name": "cyclonedx-python-lib",
+      "distribution_version": "11.11.0",
+      "installed_identity": "sha256:0054171aea397533164e6af44a04d2289a1a9ce9db90c5afcde7e105b1f8745b"
+    },
+    {
+      "distribution_name": "defusedxml",
+      "distribution_version": "0.7.1",
+      "installed_identity": "sha256:350d2f07b8ab66e73b6a77415a00ed9483ccbda186e2c6353fbee53f365f9a20"
+    },
+    {
+      "distribution_name": "fqdn",
+      "distribution_version": "1.6.0",
+      "installed_identity": "sha256:682c4693760943310c1c4dae7de4318a426468bc0c98c2996df380a7a72ec6eb"
+    },
+    {
+      "distribution_name": "idna",
+      "distribution_version": "3.20",
+      "installed_identity": "sha256:7793ed5255a3424218ed9fba934cadf661674e8595ade6ed6f67a30ee17d0f43"
+    },
+    {
+      "distribution_name": "isoduration",
+      "distribution_version": "20.11.0",
+      "installed_identity": "sha256:14fc31f265b30e0c20d3e083e284ad9335f7c350db14379884fdad7f182514c0"
+    },
+    {
+      "distribution_name": "jsonpointer",
+      "distribution_version": "3.12",
+      "installed_identity": "sha256:4deebfebdfc48793c617fedd13c11d318c5227c9be1358ce82c2bc2e3d8cf328"
+    },
+    {
+      "distribution_name": "jsonschema",
+      "distribution_version": "4.26.0",
+      "installed_identity": "sha256:541f0b296e86321da17a4604bc0bd307fc110b3db269873401baef19cc406d80"
+    },
+    {
+      "distribution_name": "jsonschema-specifications",
+      "distribution_version": "2025.9.1",
+      "installed_identity": "sha256:5ed05fc9489cb9d511dde517732191df1c60137ad48f74fe9b52555f640d070c"
+    },
+    {
+      "distribution_name": "lark",
+      "distribution_version": "1.3.1",
+      "installed_identity": "sha256:24d866a50e47b9c2eeec68b01cb1704ff073e981b0e704a9c3972b634bf890c0"
+    },
+    {
+      "distribution_name": "license-expression",
+      "distribution_version": "30.4.4",
+      "installed_identity": "sha256:790d5ce5e1341e574343a69aa5d9f7b9f3bbd448c1d7f1b7afb33acad7c9122d"
+    },
+    {
+      "distribution_name": "literate-ai",
+      "distribution_version": "1.4.0",
+      "installed_identity": "sha256:ee2278f6f21cd9bfb320d4d42a481e4600e05027d826e631c0263aa51cfea15c"
+    },
+    {
+      "distribution_name": "packageurl-python",
+      "distribution_version": "0.17.6",
+      "installed_identity": "sha256:9679eac4654559249f9350e882f8a053fd04860401857907dc5a3ded206db4d7"
+    },
+    {
+      "distribution_name": "packaging",
+      "distribution_version": "26.3",
+      "installed_identity": "sha256:c7d2a5c89093539e4f456fb2f6de45ac6592c4a3b733a18588d122015ccf9a35"
+    },
+    {
+      "distribution_name": "py-serializable",
+      "distribution_version": "2.2.0",
+      "installed_identity": "sha256:bfe8e715765dc34cb95367c8f929895a122bf21c77717b2b21c261618b7c7128"
+    },
+    {
+      "distribution_name": "pycparser",
+      "distribution_version": "3.12",
+      "installed_identity": "sha256:f9d802b23c53f51fde4f3f63ef2f01a8bb7d9253fbc115ca1d360585d40ecb8e"
+    },
+    {
+      "distribution_name": "pyjwt",
+      "distribution_version": "2.14.0",
+      "installed_identity": "sha256:ad3c54ff28f602dfad628a23edddbf35ecd4bb976f52f9ccc0e262ce5821580e"
+    },
+    {
+      "distribution_name": "python-dateutil",
+      "distribution_version": "4.0.0",
+      "installed_identity": "sha256:00a7da276fdb7676bcbcd1385e68dbcf0db50b4ebb8a58e4e7aef53455ee1aeb"
+    },
+    {
+      "distribution_name": "pyyaml",
+      "distribution_version": "6.0.3",
+      "installed_identity": "sha256:d8b6a38e29261d8fb2b0178cf7af8753b63d5706987c04f807572ba587525fae"
+    },
+    {
+      "distribution_name": "referencing",
+      "distribution_version": "0.37.0",
+      "installed_identity": "sha256:fd3de0aa5f9185a9a7e377addc9030e9c6cbf7abbd1c6bff184de4eb976ad777"
+    },
+    {
+      "distribution_name": "rfc3339-validator",
+      "distribution_version": "0.1.4",
+      "installed_identity": "sha256:225c1e35ee0dcf186e5973e0f54443fc286d43ec879ac22635903927254c3ed4"
+    },
+    {
+      "distribution_name": "rfc3986-validator",
+      "distribution_version": "0.1.1",
+      "installed_identity": "sha256:d56d19097deb3cc287cf2f36090ae0b1bd13f49727107bd3572aa696d73ba9a2"
+    },
+    {
+      "distribution_name": "rfc3987-syntax",
+      "distribution_version": "1.1.0",
+      "installed_identity": "sha256:33b7400a3133f8c11795358c578c45478181390c28b0fe14851cca0686e2e8ab"
+    },
+    {
+      "distribution_name": "rpds-py",
+      "distribution_version": "2026.9.1",
+      "installed_identity": "sha256:b664b3ab04566f59379124a4ecf562d6d45031f2fc1ccbcc7e7c857bd9be88b9"
+    },
+    {
+      "distribution_name": "semantic-version",
+      "distribution_version": "2.10.0",
+      "installed_identity": "sha256:3a4bd71fbe56b80c5ed67b458fa6b74b7b3d22a90f902d3ef893ce7e2b4d80ae"
+    },
+    {
+      "distribution_name": "semver",
+      "distribution_version": "3.2.0",
+      "installed_identity": "sha256:4c7726d4aa80e5f478f3cf81a171af9e40062e7b1a1b05669d65d4389181b238"
+    },
+    {
+      "distribution_name": "six",
+      "distribution_version": "1.17.0",
+      "installed_identity": "sha256:e8679cc2069887017cdf28ef736612297841b8e67e93f0e28627e36c79133520"
+    },
+    {
+      "distribution_name": "sortedcontainers",
+      "distribution_version": "2.4.0",
+      "installed_identity": "sha256:2d36a6795f9eb57de9ca84eca7afbf27a42225cdc4a8393b2ec7a4c354277dcb"
+    },
+    {
+      "distribution_name": "typing-extensions",
+      "distribution_version": "4.16.0",
+      "installed_identity": "sha256:bf55e5cd4812a47aca76758b759405e7ef7b29293e9db4fadef3fffe55b7cffc"
+    },
+    {
+      "distribution_name": "tzdata",
+      "distribution_version": "2026.6",
+      "installed_identity": "sha256:0394f1299ef1635180ac3bf49bb96c575bf159f1e6df4e2386113da4f5861936"
+    },
+    {
+      "distribution_name": "univers",
+      "distribution_version": "32.0.1",
+      "installed_identity": "sha256:3a11264d52d3c0153832ad2c75d5ece526725e7b35281d7a2d8dc700d54fafa2"
+    },
+    {
+      "distribution_name": "uri-template",
+      "distribution_version": "1.3.0",
+      "installed_identity": "sha256:c736d56f08d759160736aba46a2dc9ed48a4d12baf019eba241a3c8c88921ed8"
+    },
+    {
+      "distribution_name": "webcolors",
+      "distribution_version": "25.10.0",
+      "installed_identity": "sha256:2608ef7e1af5135ad580fc36c555c76886f1593a999571b1f1f920880e7c64e9"
+    }
+  ],
+  "supported_bootstrap_module_SHA256": "021ed61803978a618475269a79a543a16e05b7762bbf205c5e269cd84865b692",
+  "wheelhouse_manifest_SHA256": "014e9995ce4bb90c2ff6f385fe8f2c6279fb60b8bc7de13b5e5fbde40cdf8745",
+  "bootstrap_receipt_SHA256": "b52cbc177a547fc4dede1a554c933d4d4d1fb40a0aea93358fd83c43847eaeca",
+  "all_inputs_unchanged": true,
+  "limits": {
+    "CPU": 7,
+    "nice": 19,
+    "per_process_AS_bytes": 3221225472,
+    "per_process_CPU_seconds": 120,
+    "execution_bound_seconds": 180,
+    "minimum_available_bytes": 8589934592,
+    "abort_available_bytes": 4294967296
+  },
+  "native_commands": [
+    "supported offline bootstrap with exact distribution and closure identities",
+    "public CLI --version",
+    "isolated Python framework, YAML, CFFI, rpds, cryptography and jsonschema imports"
+  ],
+  "clean_environment_imports": {
+    "UID": 65534,
+    "framework": "1.4.0",
+    "yaml": "6.0.3",
+    "cffi": "2.1.1",
+    "rpds": "2026.9.1",
+    "cryptography": "50.0.1",
+    "OpenSSL": "OpenSSL 3.5.9 29 Sep 2026",
+    "LD_LIBRARY_PATH_present": false
+  },
+  "worker_prerequisite": {
+    "original_failure": "Supported installation passed; public CLI failed because native Python lacked _sqlite3",
+    "added_packages": {
+      "libedit": "3.1.20260512,1",
+      "py312-sqlite3": "3.12.16_10",
+      "sqlite3": "3.54.1,1"
+    },
+    "native_package_checks_retained": true,
+    "in_memory_SQLite_query": 42,
+    "existing_package_versions_unchanged": true,
+    "kernel_unchanged": true,
+    "active_constructor_confirmed_live": true,
+    "framework_bootstrap_receipt_unchanged": true,
+    "initial_failure_preserved": true
+  },
+  "latest_operational_skill": {
+    "path": "skills/agent/detect-before-install/SKILL.md",
+    "script_SHA256": "c1c39a4da9ca0a79a94a45ad2fd47e54cde5c436f10124e8f1ec08d2e8eb0708",
+    "mode": "observation only",
+    "Python_runtime_venv_and_SQLite_package_and_runtime_probes_passed": true,
+    "full_sample_worker_profile_passed": false,
+    "remaining_profile_capabilities": [
+      "git native package registration",
+      "git-lfs",
+      "codex"
+    ],
+    "coding_agent_installed_or_launched": false,
+    "earlier_incomplete_authority_staging_refusals_preserved": 2
+  },
+  "packet": {
+    "bytes": 11745280,
+    "SHA256": "99451695eec3e75b57d004974c0a29583a8935b81d9f49a7831b889ccf41b1f1",
+    "members": 195,
+    "independent_physical_readers": 2,
+    "all_member_bytes_modes_and_owners_verified": true,
+    "wheels": 38,
+    "wheel_RECORD_members_verified": 2809,
+    "includes_native_prerequisite_packages": true
+  },
+  "source_Standard_binding_changed": false,
+  "original_constructor_inputs_or_deadlines_changed": false,
+  "canonical_admitted": false,
+  "release_qualified": false
+}
