@@ -143,6 +143,29 @@ still pending at this checkpoint. The recovery connection is closed; the source
 disk was never mounted or modified. No deadline extension, complete feed,
 Component admission, speedup or release acceptance is claimed.
 
+### Restored cache survives the actual full-root plan
+
+[The subsequent restoration and real Poudriere plan](../../verification/native-cache-restoration-plan-20261204.json)
+finish successfully. The native importer rereads all 1,384 restored archives and
+preserves each recorded mode, UID, GID and modification time. Both hosts reopen
+the complete 20-member restoration/plan packet and check the native observation
+against its exact recovery manifest. Initial importer refusals and partial files
+remain retained; matching partial files are verified before reuse.
+
+The normal 39-root plan reaches the same zero-eligible remote-fetch path without
+losing its bootstrap. Normal dependency checks remove one CMake archive for a
+missing pkg dependency, leaving 1,383 cached archives. Both CMake body variants
+remain preserved. After pruning unneeded build dependencies, four origins remain:
+CLIAMP, Aether, Daemonarchy and Pinta. The actual follow-up bulk is running under
+the original deadline. A passing plan establishes neither completed packages
+nor release acceptance. The supported hook runs in the reference and builder
+jails; original source/options/dependency validation and package QA remain enabled.
+
+The repair has landed in main and release/1.6 through PRs #421 and #422. Their
+resulting trees match, main remains an ancestor of the release line, and the
+six-repository audit passes. These are completed cache/controller corrections;
+per-unit qualification, full feeds, exact media and final release gates remain.
+
 ## Post-review correction: effective Poudriere configuration
 
 A [later native observation and controller repair](../../verification/poudriere-effective-configuration-controls-20261203.json)
