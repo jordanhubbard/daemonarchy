@@ -1,0 +1,45 @@
+{
+  "schema": "daemonarchy/cold-archive-relocation@1",
+  "host": "madmax",
+  "archive": "current6cbe-ARM-all-source-products.tar",
+  "scope": "Inactive release custody archive moved to shared storage after independent acceptance; source and evidence bytes retained, original path preserved by symlink.",
+  "result": {
+    "status": "cold-archive-relocated-after-independent-acceptance",
+    "UTC": "2026-12-04T09:14:01.217475+00:00",
+    "SHA256": "0ea0686ecf0be806011f3a1184c4625d503857122f5cf0f093155261be9e5b29",
+    "bytes": 1906001920,
+    "allocated_bytes_reclaimed": 1906008064,
+    "free_bytes_before": 0,
+    "free_bytes_after": 1818951680,
+    "source_path_preserved_by_symlink": true,
+    "source_and_evidence_preserved": true,
+    "active_source_or_build_changed": false,
+    "initial_failures_retained": [
+      "Inherited destination group corrected before independent acceptance",
+      "Atomic alias creation refused on full filesystem; preserved reclaim intent before inactive original replacement"
+    ],
+    "release_qualified": false
+  },
+  "preserved_metadata": {
+    "mode": 432,
+    "uid": 1000,
+    "gid": 1000,
+    "mtime_ns": 1796242774000000000,
+    "xattrs": {}
+  },
+  "independent_acceptance": {
+    "status": "accepted-independent-cold-archive-preservation",
+    "reader": "sparky",
+    "UTC": "2026-12-04T09:12:01.911422+00:00",
+    "SHA256": "0ea0686ecf0be806011f3a1184c4625d503857122f5cf0f093155261be9e5b29",
+    "bytes": 1906001920,
+    "mode": 432,
+    "uid": 1000,
+    "gid": 1000,
+    "mtime_ns": 1796242774000000000,
+    "xattrs_equal": true,
+    "source_reclaim_authorized_by_existing_operator_direction": true
+  },
+  "larger_inactive_build_image_candidates_inventory_only": true,
+  "release_qualified": false
+}

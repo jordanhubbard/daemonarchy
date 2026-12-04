@@ -101,6 +101,19 @@ native_verify_required() {
   [ "$major" -gt 1 ] || { [ "$major" -eq 1 ] && [ "$minor" -ge 6 ]; }
 }
 
+require_image_reader_tools() {
+  # Planning stays usable on controllers. Actual planned-release construction
+  # must not discover missing readers only after an expensive native build.
+  $DRY_RUN && return 0
+  native_verify_required || return 0
+  local tool readers=(bsdtar) missing=()
+  if [ "$ARCH" = aarch64 ]; then readers+=(mtype ifind icat istat); fi
+  for tool in "${readers[@]}"; do
+    command -v "$tool" >/dev/null || missing+=("$tool")
+  done
+  [ "${#missing[@]}" -eq 0 ] || fail "missing image inspection tools: ${missing[*]}"
+}
+
 # ---- state: each step records when it last succeeded, so a rerun resumes -------------
 master_state() {
   local python=python3 name values=()
@@ -178,6 +191,7 @@ step_enabled() {
 # ---- steps ---------------------------------------------------------------------------
 step_preflight() {
   step_enabled preflight || return 0
+  require_image_reader_tools
   local tool
   for tool in git xz jq; do command -v "$tool" >/dev/null || fail "missing tool: $tool"; done
   command -v python3 >/dev/null || command -v python3.12 >/dev/null || fail 'Python 3 is required for mastering checkpoints'
@@ -224,6 +238,7 @@ fetch_product() {
 }
 
 step_packages() {
+  require_image_reader_tools
   fetch_product
   step_enabled packages || return 0
   local product=$WORK/product-$(short)
@@ -294,6 +309,7 @@ step_catalogue() {
 }
 
 step_iso() {
+  require_image_reader_tools
   fetch_product
   step_enabled iso || return 0
   local product=$WORK/product-$(short) out=$WORK/out-$(short)
@@ -421,6 +437,7 @@ step_inspect() { step_verify inspect; }
 
 step_verify() {
   local stage=${1:-verify}
+  require_image_reader_tools
   step_enabled "$stage" || return 0
   local out=$WORK/out-$(short) xz iso want got size version inspection
   if [ -n "$MEDIA_MANIFEST" ]; then
