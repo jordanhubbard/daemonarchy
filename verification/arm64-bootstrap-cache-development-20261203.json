@@ -30,7 +30,11 @@
       "Every captured entry against original file hash/size/normalized mode or symbolic-link target",
       "Completed capture state explicitly refuses canonical admission"
     ],
-    "remaining": ["Framework input admission", "Source-built SDK admission", "Original native test and independent acceptance execution"]
+    "remaining": [
+      "Framework input admission",
+      "Source-built SDK admission",
+      "Original native test and independent acceptance execution"
+    ]
   },
   "CLIAMP": {
     "observation_UTC": "2026-12-03T23:36:04.077015+00:00",
@@ -41,8 +45,14 @@
     "module_bytes": 3723,
     "module_SHA256": "4c6f901d8ae1d1479652e4eac42406244a49a229d11aac6f500c060aa7fe085d",
     "module_mode": "0644",
-    "public_cache_root_and_go_modes": ["0755", "0755"],
-    "module_parent_modes": ["0700", "0700"],
+    "public_cache_root_and_go_modes": [
+      "0755",
+      "0755"
+    ],
+    "module_parent_modes": [
+      "0700",
+      "0700"
+    ],
     "directory_owner_UID": 0,
     "read_UID": 65534,
     "read_method": "Read-only openat from actual configured cache-root inode after dropping groups, GID and UID; unrelated private build ancestors bypassed",
@@ -50,7 +60,91 @@
     "read_errno": 13,
     "seeder_defect": "Private umask plus default parent mkdir; only copied files chmodded, existing cache directory modes left unchanged",
     "live_cache_modified": false,
-    "repair_qualified": false
+    "repair_qualified": false,
+    "isolated_repair_prototype": {
+      "status": "passed-isolated-public-cache-traversal-controls",
+      "helper_SHA256": "18bf0c109655aede5f1fe2655c8a6f4af6efc6ca55ac156de746b0206bacacb0",
+      "native_execution": "FreeBSD root-owned isolated fixture; actual read role UID65534",
+      "controls": {
+        "original_mode0700_denial": {
+          "UID": 65534,
+          "errno": 13
+        },
+        "existing_parents_repaired": {
+          "changes": [
+            {
+              "path": "go",
+              "old_mode": 493,
+              "new_mode": 493,
+              "created": false
+            },
+            {
+              "path": "go/audio_cliamp",
+              "old_mode": 448,
+              "new_mode": 493,
+              "created": false
+            },
+            {
+              "path": "go/audio_cliamp/archive",
+              "old_mode": 448,
+              "new_mode": 493,
+              "created": false
+            }
+          ],
+          "read": {
+            "UID": 65534,
+            "SHA256": "ac8fb3d15525e0ea36d8a4dea98e8607e6d1106049700499935d1aa0f386917e"
+          }
+        },
+        "new_parents_under_private_umask": [
+          {
+            "path": "go",
+            "old_mode": 493,
+            "new_mode": 493,
+            "created": false
+          },
+          {
+            "path": "go/x11-themes_aether",
+            "old_mode": 448,
+            "new_mode": 493,
+            "created": true
+          },
+          {
+            "path": "go/x11-themes_aether/archive",
+            "old_mode": 448,
+            "new_mode": 493,
+            "created": true
+          }
+        ],
+        "traversal_refused": {
+          "refused": true,
+          "exception": "ValueError"
+        },
+        "unselected_namespace_refused": {
+          "refused": true,
+          "exception": "ValueError"
+        },
+        "symlink_parent_refused": {
+          "refused": true,
+          "exception": "OSError"
+        },
+        "symlink_file_refused": {
+          "refused": true,
+          "exception": "ValueError"
+        },
+        "symlink_cache_root_refused": {
+          "refused": true,
+          "exception": "OSError"
+        },
+        "private_evidence_and_outer_root_unchanged": true
+      },
+      "archive_SHA256": "abd32b944d6ff150a764271d3909991f84f0c10b94e53671b96efa19ab5331b1",
+      "archive_members": 16,
+      "independent_physical_readers": 2,
+      "production_controller_integrated": false,
+      "actual_source_cache_modified": false,
+      "complete_bulk_repair_qualified": false
+    }
   },
   "aggregate_observation": {
     "UTC": "2026-12-03T23:42:18.997852+00:00",
@@ -59,7 +153,11 @@
     "failed": 3,
     "skipped": 1,
     "complete_failure_set": false,
-    "observed_failed_origins": ["graphics/pinta", "x11-themes/aether", "audio/cliamp"],
+    "observed_failed_origins": [
+      "graphics/pinta",
+      "x11-themes/aether",
+      "audio/cliamp"
+    ],
     "older_two_failure_repair_must_refuse": true,
     "original_inputs_and_deadlines_unchanged": true
   },
@@ -73,6 +171,86 @@
     "specific_resolver_cause": "unknown: surfaced error omits resolver stderr",
     "upstream_diagnostic_issue": "https://github.com/jordanhubbard/literate-ai/issues/531",
     "guest_install_or_Standard_rebind": false,
-    "native_dependency_closure_qualified": false
+    "native_dependency_closure_qualified": false,
+    "prepared_inputs_20261204": {
+      "scope": "Exact candidate bytes and metadata only; no native wheel build, SDK execution, framework installation or complete build dependency admission",
+      "runtime_candidates": 37,
+      "metadata_edges": 38,
+      "target_compatible_candidate_wheels": 33,
+      "native_runtime_wheels_required": {
+        "cffi": {
+          "version": "2.1.1",
+          "source": {
+            "filename": "cffi-2.1.1.tar.gz",
+            "bytes": 530807,
+            "SHA256": "dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be"
+          }
+        },
+        "cryptography": {
+          "version": "50.0.1",
+          "source": {
+            "filename": "cryptography-50.0.1.tar.gz",
+            "bytes": 880381,
+            "SHA256": "5dd9bda1c12b4162f6ff568eeb5e0ff956c28d14406e875cfe8a63a2d414ff20"
+          }
+        },
+        "pyyaml": {
+          "version": "6.0.3",
+          "source": {
+            "filename": "pyyaml-6.0.3.tar.gz",
+            "bytes": 130960,
+            "SHA256": "d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f"
+          }
+        },
+        "rpds-py": {
+          "version": "2026.9.1",
+          "source": {
+            "filename": "rpds_py-2026.9.1.tar.gz",
+            "bytes": 63948,
+            "SHA256": "4793ef7f78268b124b73fa933440f01d258bbae01de9fa53e9080c9ab0425a12"
+          }
+        }
+      },
+      "runtime_input_archive": {
+        "SHA256": "080e8af1a26f2504dea54418a8d75c47a03af20ee1bbbf0b7f8478769d959d82",
+        "bytes": 56545280,
+        "members": 4404,
+        "independent_physical_readers": 2
+      },
+      "locked_crate_custody": {
+        "cryptography": {
+          "Cargo_lock_SHA256": "081ae57e95dabac9f47e2f070d2a3f0e8638ce9a560101b7d459b67cf4481fec",
+          "registry_packages": 32,
+          "all_registry_archive_checksums_match_lock": true,
+          "vendored_files_verified": 2461,
+          "vendored_file_bytes": 20623720
+        },
+        "rpds-py": {
+          "Cargo_lock_SHA256": "b192e1f95bae7419b4b83186d168e9ee1fc4d9622db236311318be6d6f52b5ee",
+          "registry_packages": 18,
+          "all_registry_archive_checksums_match_lock": true,
+          "vendored_files_verified": 1075,
+          "vendored_file_bytes": 15127273
+        }
+      },
+      "unpacked_original_source_files_preserved": 515,
+      "build_tool_input_archive": {
+        "SHA256": "cf183431399ad60e4a3c90a3e2a9878623bb0cc3ddcdb76235f9f3a51a2005f7",
+        "bytes": 393216000,
+        "members": 37,
+        "packages": 18,
+        "dependency_edges": 23,
+        "independent_physical_readers": 2,
+        "seed_versions": {
+          "rust": "1.99.1_4",
+          "py312-maturin": "1.16.0",
+          "libffi": "3.8.2"
+        },
+        "source_build_provenance": "closed cache candidates; per-package source/build provenance not established here"
+      },
+      "first_package_reader_failure": "Native /dev/fd unavailable; failed export retained. Corrected reader passes the same opened package through standard input.",
+      "next_action": "Qualify the isolated build-tool SDK and four exact native runtime wheels after the active aggregate is terminal and capacity is available; then use supported offline wheelhouse export and bootstrap.",
+      "canonical_admitted": false
+    }
   }
 }
