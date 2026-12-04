@@ -1,5 +1,17 @@
 # Active work
 
+The [normal full39 ARM image constructor](../../verification/native-arm-full39-image-assembly-20261204.json)
+now assembles a 1,706,050,048-byte raw EFI ISO from merged product `254dbc2f`,
+with all 1,187 Git members and selected installer sets reread. Its original
+270-package live root is installed, native root fsck passes, and the embedded
+kernel matches selected source `6cbe1e6a`. The unchanged constructor is still
+compressing the image under its original deadline. This unsigned QA image has
+no boot, desktop, installation, physical, signing or release acceptance yet.
+The separate source-unit candidate reached its unchanged 1,500-second bound;
+its complete failed workspace and 24-case passing test report now verify on two
+physical readers. That failure remains open and does not relabel the selected
+original whole-source builder or this image as source-unit qualified.
+
 The [complete native ARM repository](../../verification/complete-native-arm-repository-20261204.json)
 now passes the normal full39 constructor with exit zero. It reuses all 1,387
 validated archives, generates and atomically commits the catalog, and leaves no
