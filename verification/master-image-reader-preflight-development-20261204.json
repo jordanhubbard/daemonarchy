@@ -1,0 +1,136 @@
+{
+  "schema": "daemonarchy/master-image-reader-preflight-development@1",
+  "scope": "Targeted host and native FreeBSD command-spy controls; full workflow, image and lifecycle qualification remain separate.",
+  "original_product_commit": "29907bf88f98a82d3b57b1bfcf102483e2667a99",
+  "original_control_failures": 11,
+  "original_cases": 6,
+  "control_results": [
+    {
+      "command": "master-image-tools-candidate",
+      "cases": 6,
+      "stderr_SHA256": "735fc7f2e517f944dc01ededa38b74ac3f68e61944cd289af21d9babd61ebadb",
+      "result": "pass"
+    },
+    {
+      "command": "master-reader-original-state",
+      "cases": 14,
+      "stderr_SHA256": "08cbe8b51f5c2cc66a3538ffc4d81e9f7727d8f884ba6d5a6101bef19ab2326e",
+      "result": "pass"
+    },
+    {
+      "command": "master-reader-original-split",
+      "cases": 17,
+      "stderr_SHA256": "dc6bc8768a7cde833120ef871f8a69767d92df00fcf2ec93b3584d70e1b7d376",
+      "result": "pass"
+    },
+    {
+      "command": "master-reader-original-packed",
+      "cases": 9,
+      "stderr_SHA256": "3fe3b939a298f5e4d5daeb4757b536fa488f75af223c6fcb846a7ab3fabab5dc",
+      "result": "pass"
+    }
+  ],
+  "original_runbook_passed": true,
+  "controls_use_command_spies": true,
+  "original_assertions_preserved": true,
+  "native_FreeBSD_qualified": true,
+  "complete_workflow_qualified": true,
+  "release_qualified": false,
+  "native_controls": {
+    "UTC": "2026-12-04T08:51:39.675550+00:00",
+    "platform": "FreeBSD-16.0-CURRENT-amd64-64bit-ELF",
+    "machine": "amd64",
+    "source_SHA256": {
+      "original": "bc34aa05acdb1f0e82d5f441db7f9fb39b0dafedf33527aa0b220d4fd524e76e",
+      "candidate": "7332bd2ce50f8d3767ca5756a0f69d3f2b565c0976fb6ab08339af9689dfaf7d",
+      "tests": "34b7af20ed27a0031cfad28fce287cf3250db1d7ccd9bb5a4200720a33d23434"
+    },
+    "results": [
+      {
+        "label": "original",
+        "exit": 1,
+        "stdout_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_SHA256": "f9a69d060db1a438c9fa4572069597efff4072b1e0d7255ef0186700bd61f88a"
+      },
+      {
+        "label": "candidate",
+        "exit": 0,
+        "stdout_SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_SHA256": "3df9cbb9894cb349f55dc71b7dee36742602af2229279f5a871280a820ee7147"
+      }
+    ],
+    "packet": {
+      "archive_SHA256": "87b2a99d474c7b0b4d4518cc2aa2fc6f80bcef8b0aac8c7e2bf49bdaafb85506",
+      "bytes": 143360,
+      "members": 16,
+      "readers": [
+        {
+          "status": "passed-native-reader-control-packet-custody",
+          "host": "sparky",
+          "UTC": "2026-12-04T08:53:04.076906+00:00",
+          "SHA256": "87b2a99d474c7b0b4d4518cc2aa2fc6f80bcef8b0aac8c7e2bf49bdaafb85506",
+          "bytes": 143360,
+          "members": 16,
+          "files": 9,
+          "release_qualified": false
+        },
+        {
+          "status": "passed-native-reader-control-packet-custody",
+          "host": "madmax",
+          "UTC": "2026-12-04T08:53:04.295642+00:00",
+          "SHA256": "87b2a99d474c7b0b4d4518cc2aa2fc6f80bcef8b0aac8c7e2bf49bdaafb85506",
+          "bytes": 143360,
+          "members": 16,
+          "files": 9,
+          "release_qualified": false
+        }
+      ]
+    }
+  },
+  "full_litai_verify": {
+    "authority_and_documentation_review": "pass",
+    "committed_locks_current": 8,
+    "project_test_receipt": "missing",
+    "complete_verify": false
+  },
+  "complete_workflow_scope": "All run bodies of four repository workflows on local Linux ARM, with recorded setup substitutions; no hosted/Ubuntu-x86 equivalence or release receipt.",
+  "complete_workflow": {
+    "commit": "f67728a864d20a3faf7b6b64e7dc15dfd39bcbdc",
+    "blocks_passed": 37,
+    "finished_UTC": "2026-12-04T09:02:01.184315+00:00",
+    "temporary_bind_unmount_exit": 0,
+    "workflow_SHA256": {
+      "release-14-controls.yml": "385a73ece98247e5db8e20ca238976595274714c83aced1465be2046bb8583e2",
+      "native-graph.yml": "ff75f548c630e49f4bb24779664b02b1827fc03937c24510981b55da9bf1e1ea",
+      "rescue-console.yml": "955d528e8ca8801998ef538d5ed899a2b3776aa054220a32b27a4192190d13d6",
+      "remote-worker.yml": "bed4faec96f4f0de065714532d8e6ffadb06ad42a0ad9c0908409d9677569c30"
+    },
+    "readers": [
+      {
+        "status": "passed-independent-local-workflow-custody",
+        "reader": "sparky",
+        "UTC": "2026-12-04T09:07:11.458978+00:00",
+        "manifest_SHA256": "de1186f5e8e79e0649326f71399bdbbd62d9868766debafabbcee8db95a0cbb5",
+        "packet_regular_members": 83,
+        "workflow_run_blocks_passed": 37,
+        "normal_unmount_exit": 0,
+        "Git_bound_workflows": 4,
+        "closed_Git_commit_tree_blob_proof": true,
+        "hosted_or_release_qualified": false
+      },
+      {
+        "status": "passed-independent-local-workflow-custody",
+        "reader": "madmax",
+        "UTC": "2026-12-04T09:07:11.805183+00:00",
+        "manifest_SHA256": "de1186f5e8e79e0649326f71399bdbbd62d9868766debafabbcee8db95a0cbb5",
+        "packet_regular_members": 83,
+        "workflow_run_blocks_passed": 37,
+        "normal_unmount_exit": 0,
+        "Git_bound_workflows": 4,
+        "closed_Git_commit_tree_blob_proof": true,
+        "hosted_or_release_qualified": false
+      }
+    ],
+    "first_reader_failure": "Madmax origin fetch could not write its object database because the project filesystem had zero available bytes. Original failure retained. The second reader verifies the closed commit/tree/blob proof without filesystem writes."
+  }
+}

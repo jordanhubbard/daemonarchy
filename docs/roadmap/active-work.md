@@ -3056,3 +3056,18 @@ acceptance remain pending.
   - [x] Collect the mastering defects into one repair batch; key construction phases by relevant selected inputs; revalidate required outputs; unify root-list consumers; fail early on unsupported legacy architecture or signing topology.
 - **Evidence:**
   - [x] Changed commit/architecture/source/ports/jail/options and missing or corrupt outputs refuse stale completion; unchanged valid work resumes; both complete image root sets agree with mastering; no production key is required on workers; affected controller checks and original assertions pass.
+
+### [x] RELEASE-FLOW-003 — Check complete selected image verifier tools before construction
+
+- **Priority:** P0
+- **Owner:** Release Component: mastering prerequisites
+- **Direction:** Eliminate late missing-tool failures exposed by the completed ARM image verification.
+- **Conclusion:** Require packed ARM readers before planned mastering and direct inspection or verification. Preserve original image assertions, native runtime admission and historical release behavior; no platform scope or acceptance is waived.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] Check complete architecture-specific inspection prerequisites before expensive planned construction or direct verification, report all missing tools together, and document worker setup.
+- **Evidence:**
+  - [x] Regression controls reproduce missing mtype and ifind before payload reads or state success; full tool availability and historical paths retain existing behavior, with original mastering and packed controls passing.
+
+- **Development checkpoint:** [Host and native control record](../../verification/master-image-reader-preflight-development-20261204.json): the original fails eleven assertions across the six new cases; the repair passes all six. Existing fourteen checkpoint, seventeen split-media, nine packed-image cases and the shell runbook pass. Tool presence does not qualify native mounts or live-root import. The same six controls pass on native FreeBSD, with the original eleven failures preserved and complete native evidence independently reread by Sparky and Madmax. The image worker prerequisites are declared in `native/image-worker-template.json`; explicit alignment reports actual missing readers. All 37 run bodies of the four selected workflows pass on frozen revision `f67728a8`, with original setup substitutions recorded and normal temporary-mount cleanup. Both readers verify all 83 packet members and the closed Git commit/tree/blob proof. The first independent reader fails because Madmax has no free project-filesystem space; that failure remains retained. No hosted or release qualification is inferred.
