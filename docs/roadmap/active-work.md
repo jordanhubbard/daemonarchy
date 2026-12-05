@@ -1,5 +1,16 @@
 # Active work
 
+## Operator release priority — December 5
+
+Ship 1.6 using the current native FreeBSD build and pkg-based packaging path.
+The complete build and packaging reformation is assigned to
+[1.7](release-1.7.0.md): BAZEL-001 selects a native Bazel build system and NIX-001
+selects Nix package management. The new transformation does not block 1.6.
+Existing source, artifact, native installation/desktop/recovery and signing
+requirements remain in force. Earlier incomplete adoption and performance
+evidence remains incomplete; this scheduling decision claims no implementation
+or optimization success.
+
 ## RC1 integration checkpoint — December 5
 
 The RC1 preparation branch combines the reviewed topic histories for VirtIO
@@ -3315,3 +3326,31 @@ acceptance remain pending.
   - [x] Regression controls reproduce missing mtype and ifind before payload reads or state success; full tool availability and historical paths retain existing behavior, with original mastering and packed controls passing.
 
 - **Development checkpoint:** [Host and native control record](../../verification/master-image-reader-preflight-development-20261204.json): the original fails eleven assertions across the six new cases; the repair passes all six. Existing fourteen checkpoint, seventeen split-media, nine packed-image cases and the shell runbook pass. Tool presence does not qualify native mounts or live-root import. The same six controls pass on native FreeBSD, with the original eleven failures preserved and complete native evidence independently reread by Sparky and Madmax. The image worker prerequisites are declared in `native/image-worker-template.json`; explicit alignment reports actual missing readers. All 37 run bodies of the four selected workflows pass on frozen revision `f67728a8`, with original setup substitutions recorded and normal temporary-mount cleanup. Both readers verify all 83 packet members and the closed Git commit/tree/blob proof. The first independent reader fails because Madmax has no free project-filesystem space; that failure remains retained. No hosted or release qualification is inferred.
+
+### [ ] BAZEL-001 — Transform FreeBSD source and ports into a native Bazel build system
+
+- **Priority:** P1
+- **Release target:** 1.7.0
+- **Owner:** native build and release tooling
+- **Direction:** For 1.7, replace opaque whole-tree make and Poudriere build wrappers with a complete native Bazel action graph for FreeBSD source, kernel, loader, applications and the selected ports closure on amd64 and aarch64.
+- **Conclusion:** Operator decision 2026-12-05: ship 1.6 using its existing native build and packaging workflow; the complete transformation is assigned to 1.7, with Bazel selected as the build system.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [ ] Implement native toolchain/bootstrap and generated-input rules, correct dependency invalidation, content-addressed reuse and dependency-ready parallel execution; qualify clean, unchanged and changed-input builds and complete images.
+- **Evidence:**
+  - [ ] Retain exact inputs, native correctness and end-to-end build measurements for both architectures; a wrapper around make buildworld or poudriere bulk does not complete this item.
+
+### [ ] NIX-001 — Adopt Nix as the native FreeBSD package management system
+
+- **Priority:** P1
+- **Release target:** 1.7.0
+- **Owner:** native packaging, updates and release tooling
+- **Direction:** For 1.7, make Nix the native package management system for the FreeBSD distribution, consuming the native Bazel build products and managing complete versioned runtime closures on amd64 and aarch64.
+- **Conclusion:** Operator decision 2026-12-05: defer the complete build and packaging reformation until 1.7; Nix is the selected package management system, with 1.6 retaining its current pkg-based workflow.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [ ] Deliver the native Nix store and daemon, package definitions, authenticated binary caches, installer and desktop integration, upgrades, rollback and safe garbage collection; define base/kernel/module/boot ownership and the migration from 1.6.
+- **Evidence:**
+  - [ ] Demonstrate real Nix installation, dependency resolution, upgrade, rollback and garbage collection on both native architectures and complete distribution images; preserve published 1.6 artifacts and recovery paths.

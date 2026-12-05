@@ -22,11 +22,11 @@
   with explicit dependencies, configuration variants and per-component evidence.
   Preserve upstream source authority and contribution workflows.
 - **G9 — Build and package substantially faster:** use the established component
-  graph through Literate AI to improve native build and ISO packaging time with
-  complete per-unit pkg provenance. Build-system replacement, including Bazel or
-  Buck2, is permitted when correctness and measured end-to-end improvement pass.
-  Select the executor from equivalent native measurements; wrapping opaque make
-  targets in a new scheduler is not itself a performance result.
+  graph to improve native build and ISO packaging time with complete per-unit
+  package provenance. The operator selected native Bazel builds and Nix package
+  management for the planned 1.7 transformation on 2026-12-05. Require native
+  correctness and measured end-to-end improvement; wrapping opaque make targets
+  in a new scheduler is not itself a performance result.
 
 Daemonarchy is a FreeBSD-only product. Its OS Flavors and runtime release
 qualification select FreeBSD; no Linux, macOS or Windows product qualification
@@ -52,15 +52,21 @@ release; no 1.4 implementation or hardware acceptance is claimed beyond the rele
 
 ## Dependencies
 
-The next release depends on a qualified Literate AI revision/wheel providing
-first-class FreeBSD workers and retained native lifecycle/release evidence.
-The framework owns that capability under FREEBSD-001; authority-only metadata
-does not satisfy it. Runtime/build inputs
+The planned 1.6 release will retain its existing native FreeBSD make,
+Poudriere/pkg and image-assembly workflow. Literate AI authority, locks and
+validation continue to report their actual scope. The complete native build
+and package-system transformation targets the planned
+[1.7 release](docs/roadmap/release-1.7.0.md). It is not a prerequisite for
+planned 1.6.
+Existing native qualification, artifact integrity, signing and release evidence
+remain required; metadata alone does not establish execution or acceptance.
+Runtime/build inputs
 include upstream FreeBSD sources and ports, Omarchy, firmware and toolchains.
 FreeBSD source and ports remain retained upstream implementations, but their
-complete trees must be represented through canonical Component catalogs and
-selected native locks; treating either tree as one opaque external input is
-insufficient. The native build controller does not establish that integration.
+complete trees must be represented through the transformation's Component
+catalogs and selected native locks; treating either tree as one opaque external
+input is insufficient. The native build controller does not establish that
+integration.
 The Daemonarchy-owned desktop and compatibility repositories remain separately
 maintained source inputs. Their exact release identities and integration
 contracts belong to this project's release plan; ambient neighboring checkouts

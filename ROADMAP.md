@@ -5,6 +5,24 @@ Use [the active queue](docs/roadmap/active-work.md) for stable work IDs and
 acceptance status, and [the architecture](docs/architecture/design-traceability.md)
 for Component ownership. This file remains the release and feature overview.
 
+## 1.7.0: native Bazel builds and Nix package management
+
+**Operator decision, 2026-12-05:** complete the FreeBSD build and packaging
+transformation in 1.7. Bazel is the selected native build system; Nix is the
+selected package management system. The scope covers the FreeBSD distribution
+and its selected ports on amd64 and aarch64, including installation, upgrades
+and rollback. Whole-tree wrappers do not complete this transformation.
+
+The immediate priority is shipping 1.6 with its existing native build and
+pkg-based packaging workflow. The new transformation is not a 1.6 release
+prerequisite. Existing native correctness, artifact integrity, installation,
+desktop, recovery and signing requirements still apply.
+
+See the [1.7 plan](docs/roadmap/release-1.7.0.md), BAZEL-001 and NIX-001 in
+[the active queue](docs/roadmap/active-work.md). This selection supersedes the
+earlier open choice between Bazel, Buck2 and other executors for the future
+transformation; the earlier evidence retains its original scope.
+
 ## 1.6.0: ARM platforms and upstream synchronization
 
 On 2026-11-09 the operator added
