@@ -1376,3 +1376,41 @@ redundant work inside those fresh observations under upstream issues #117 and
 #432. Preserve the guards, original case inventory and limits. A diagnostic
 observer's earlier field-name error is retained separately and is not attributed
 to the product. Full native unit qualification remains open.
+
+
+## Preserve terminal context before finite workers close
+
+[The existing host-memory guard closes the qualified worker](../../verification/native-qualified-worker-memory-closure-20261205.json)
+at 26,106,265,600 available bytes out of 130,660,777,984, below its unchanged
+20-percent floor. Source qualification had already timed out; no source action
+is interrupted by this closure. The complete native context reaches shared
+storage 29 seconds before the guard fires. QEMU exits zero, all buffers sync,
+both closed QCOW container checks pass and the reservation releases. This does
+not identify which other host activity consumed the headroom.
+
+[Complete two-host context readback](../../verification/native-qualified-context-custody-20261205.json)
+verifies 185,917 members, including 2,053 hardlinks. The first archive reader
+refuses omitted subsecond timestamps from the default tar format. Keep that
+archive and failure; the separately sealed source manifest retains the original
+nanoseconds. A separate preserved copy restores those values. Its preparation
+first exposes a reader assumption: POSIX ACL masks contribute to stat's group
+mode bits, while a tar base header may retain the underlying group entry.
+Compare effective ACL-aware modes instead of changing permissions.
+
+The first repack incorrectly retains sparse-map headers while writing expanded
+file data. Both readers refuse it. The next attempt mutates the source reader's
+sparse metadata and fails the original payload hash. Preserve both failures.
+A real sparse-file counterexample verifies the correction: copy destination
+metadata without changing the source reader, discard obsolete sparse-map
+headers only in the destination, and verify expanded payload bytes. Both final
+readers verify all payloads, ownership, effective modes, nanosecond timestamps,
+inventory and symlinks. Original ACL headers are retained; independent source
+equivalence of ACL bytes is not claimed. The 320-file terminal host companion
+also passes independent full readback. No native acceptance is inferred.
+
+These operator-helper failures add preservation work, not compiler time. Use
+explicit full PAX timestamps in future writers and qualify sparse-file and ACL
+handling on a small fixture before exporting an entire volatile workspace.
+Complete preservation while its finite grant is healthy. A future source run
+needs restored inputs and a fresh allocation; archived original test success
+cannot replace that execution.

@@ -743,6 +743,7 @@
   "original_limits_changed": false,
   "qualification_claimed": false,
   "native_unit_package_completion": "unverified",
-  "raw_context_independent_readback": false,
-  "next_action": "Preserve terminal native context; isolate repeated currentness work under existing upstream issues 117 and 432. Retain fresh content, namespace, tool, authority and per-subprocess guards."
+  "raw_context_independent_readback": true,
+  "next_action": "Isolate repeated fresh currentness work under existing upstream issues 117 and 432. Full terminal context is independently preserved. Retain fresh content, namespace, tool, authority and per-subprocess guards; use a fresh admitted allocation for native execution.",
+  "custody_record": "native-qualified-context-custody-20261205.json"
 }

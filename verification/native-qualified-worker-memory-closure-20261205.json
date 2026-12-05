@@ -1,0 +1,37 @@
+{
+  "schema": "daemonarchy/qualified-native-worker-memory-closure@1",
+  "status": "closed-by-existing-host-memory-guard",
+  "memory_sample": {
+    "MemTotal": 130660777984,
+    "MemAvailable": 26106265600
+  },
+  "minimum_available_fraction": 0.2,
+  "guest_memory_GiB": 24,
+  "CPUs": 8,
+  "original_VM_deadline_UTC": "2026-12-05T06:08:56.394537+00:00",
+  "finished_UTC": "2026-12-05T04:47:47.698917+00:00",
+  "normal_shutdown": true,
+  "all_buffers_synced": true,
+  "QEMU_exit": 0,
+  "owner_and_QEMU_terminal": true,
+  "reservation_released": true,
+  "backing_images_unchanged": true,
+  "closed_container_checks": {
+    "root-active.qcow2": {
+      "check_errors": 0
+    },
+    "clean-work.qcow2": {
+      "check_errors": 0
+    }
+  },
+  "inspection_bridge_terminal": true,
+  "archive_copied_before_memory_guard_fired": true,
+  "archive_copy_finished_UTC": "2026-12-05T04:47:18.496654+00:00",
+  "RAM_workspace_survives": false,
+  "native_context_preserved": "full archive with separately sealed exact metadata manifest",
+  "independent_context_readback": "passed-two-host-full-content-and-metadata",
+  "restart_performed": false,
+  "source_qualification": false,
+  "release_qualified": false,
+  "context_custody_record": "native-qualified-context-custody-20261205.json"
+}

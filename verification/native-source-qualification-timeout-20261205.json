@@ -27,8 +27,9 @@
   "native_unit_package_completion": "unverified",
   "original_processes_terminal_verified": true,
   "failure_and_retained_workspace_preserved": true,
-  "raw_result_independent_readback": false,
+  "raw_result_independent_readback": true,
   "canonical_Standard_receipt": false,
-  "follow_up": "Distinct diagnostic with action timing and bounded CPU profiling; installed framework files and original source policies unchanged. No diagnostic qualification claim.",
-  "release_qualified": false
+  "follow_up": "The separate bounded profile and ABBA diagnostics are complete; existing read-only parse scopes provide no material benefit. Isolate repeated authority/input observation cost, preserve original assertions and limits, and qualify any repair on a fresh admitted worker. Do not repeat the unchanged failed qualification.",
+  "release_qualified": false,
+  "custody_record": "native-qualified-context-custody-20261205.json"
 }
