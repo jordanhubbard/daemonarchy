@@ -98,7 +98,7 @@ with tarfile.open(sys.argv[1], 'w') as archive:
 PY
 }
 command mkdir -p "$work/repo/All" "$work/share" "$work/modules" "$work/gstate" "$work/dri"
-make_pkg drm-612-kmod-6.12.110.1600029_7 amdgpu i915kms radeonkms virtio_gpu_drm drmn ttm
+make_pkg drm-612-kmod-6.12.110.1600029_7 amdgpu i915kms radeonkms virtio_gpu_drm efifb_drm drmn ttm
 make_pkg gpu-firmware-kmod-20260519,1
 make_pkg gpu-firmware-amd-kmod-navi14-20260519.1600029 amdgpu_navi14_gpu_info_bin
 make_pkg gpu-firmware-intel-kmod-skylake-20260519.1600029 i915_skl_dmc_ver1_27_bin
@@ -161,7 +161,10 @@ PY
   }
   kldstat() { return 1; }
   kldload() { echo "kldload $1" >>"$work/gcalls"; }
-  kenv() { echo "kenv $*" >>"$work/gcalls"; }
+  kenv() {
+    if [[ $* == '-q smbios.system.product' ]]; then printf '%s\n' "${product:-}"
+    else echo "kenv $*" >>"$work/gcalls"; fi
+  }
   devinfo() { printf '%s\n' "$attached"; }
   mount() { echo "mount $*" >>"$work/gcalls"; [[ $* != *unionfs* ]]; }
   stat() { case $2 in %Lp) echo 755 ;; *) echo 0 ;; esac; }
@@ -206,6 +209,18 @@ echo FreeBSD:16:aarch64 >"$work/share/ABI"
 pci='vgapci0@pci0:3:0:0: class=0x030000 vendor=0x1002 device=0x7340 subvendor=0x1002 subdevice=0x0b0c'
 if run_gpu 2>"$work/err"; then echo 'aarch64 KMS selection accepted' >&2; exit 1; fi
 grep -q 'no supported desktop GPU' "$work/err"
+
+# Pi4 firmware scanout needs the software renderer and full-monitor redraw.
+# Exercise real selection and payload handling with a primary DRM node only.
+reset_gpu
+pci='' product='Raspberry Pi 4 Model B' attached='    efifb_drm0'
+rm "$work/dri/renderD128"
+run_gpu 2>"$work/err" || { cat "$work/err" >&2; exit 1; }
+grep -qx efifb_drm "$work/gstate/gpu-modules"
+printf 'LIBGL_ALWAYS_SOFTWARE=1\nDAEMONARCHY_EFIFB_DRM=1\n' >"$work/expected-efi-env"
+cmp "$work/expected-efi-env" "$work/gstate/desktop.env"
+product=''
+ln -s /dev/null "$work/dri/renderD128"
 echo FreeBSD:16:amd64 >"$work/share/ABI"
 
 # NVIDIA: kernel payload in RAM; userspace only adds files, on -o union tmpfs.
@@ -338,16 +353,16 @@ echo 'PASS: live service, GPU payload, session fallback, no unionfs, image wirin
 command mkdir -p "$work/desktop/bin"
 cat >"$work/desktop/bin/dbus-run-session" <<'LAUNCH'
 #!/bin/sh
-printf '%s\n' "${LIBGL_ALWAYS_SOFTWARE-unset}" "${LD_PRELOAD-unset}"
+printf '%s\n' "${LIBGL_ALWAYS_SOFTWARE-unset}" "${DAEMONARCHY_EFIFB_DRM-unset}" "${LD_PRELOAD-unset}"
 LAUNCH
 chmod +x "$work/desktop/bin/dbus-run-session"
 printf 'Hyprland\n' >"$work/desktop/compositor"
 for choice in 1 0 arbitrary; do
-  printf 'LIBGL_ALWAYS_SOFTWARE=%s\nLD_PRELOAD=/tmp/evil.so\n' "$choice" >"$work/desktop/desktop.env"
-  env -u LIBGL_ALWAYS_SOFTWARE -u LD_PRELOAD PATH="$work/desktop/bin:$PATH" LIVE_STATE="$work/desktop" sh -c "id() { echo 1000; }; . '$work/desktop/script'" >"$work/desktop/actual-env"
+  printf 'LIBGL_ALWAYS_SOFTWARE=%s\nDAEMONARCHY_EFIFB_DRM=%s\nLD_PRELOAD=/tmp/evil.so\n' "$choice" "$choice" >"$work/desktop/desktop.env"
+  env -u LIBGL_ALWAYS_SOFTWARE -u DAEMONARCHY_EFIFB_DRM -u LD_PRELOAD PATH="$work/desktop/bin:$PATH" LIVE_STATE="$work/desktop" sh -c "id() { echo 1000; }; . '$work/desktop/script'" >"$work/desktop/actual-env"
   expected=unset
   [[ $choice != 1 ]] || expected=1
-  printf '%s\nunset\n' "$expected" >"$work/desktop/expected-env"
+  printf '%s\n%s\nunset\n' "$expected" "$expected" >"$work/desktop/expected-env"
   cmp "$work/desktop/expected-env" "$work/desktop/actual-env"
 done
 echo 'PASS: actual live compositor launcher exports only the fixed EFI software-rendering choice'

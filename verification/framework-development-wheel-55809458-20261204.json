@@ -1,0 +1,99 @@
+{
+  "schema": "daemonarchy/framework-development-wheel@1",
+  "status": "built-static-custody-verified-not-qualified",
+  "source_commit": "55809458bca6002387b1d3b740b85cfe1610207f",
+  "upstream_review": "https://github.com/jordanhubbard/literate-ai/pull/532",
+  "producer": "Existing native PEP517 backend over the repository wheel-smoke clean-source projection.",
+  "source_projection": {
+    "Git_members_checked_by_producer_before_build": 5493,
+    "declared_CRLF_conversions": [
+      "scripts/find-compatible-python.cmd",
+      "scripts/litai-launcher.cmd"
+    ],
+    "tracked_repository_clean_before_and_after": true,
+    "scope": "All selected Git bodies/modes checked before build, accepting only exact declared CRLF conversion. Post-build staged-source rehash is not claimed."
+  },
+  "wheel": {
+    "name": "literate_ai-1.4.0-py3-none-any.whl",
+    "bytes": 4376014,
+    "SHA256": "d077505259e53dbc93d110b2f74fa25c16981b4eb1cc222d0ead701ff3e6c743",
+    "RECORD_members": 1406
+  },
+  "embedded_origin": {
+    "git_revision": "55809458bca6002387b1d3b740b85cfe1610207f",
+    "repository_url": "https://github.com/jordanhubbard/literate-ai",
+    "schema": "literate-ai/distribution-origin@1"
+  },
+  "backend_generator": "setuptools 83.0.0",
+  "build_seconds": 25.84857318000286,
+  "whole_execution_seconds": 70.072155,
+  "controller_environment": "Existing Make-managed development environment; required prefix checked by the corrected driver.",
+  "frontend_environment": "Python/pip from the existing qualified release-controller runtime; packaging only.",
+  "first_attempt": {
+    "status": "stopped-before-projection-or-wheel-build",
+    "failure": "Ambient python3 cannot import referencing required by the source projection helper.",
+    "correction": "Invoke the driver using the existing Make-managed environment; retain the same source, backend, frontend and original limits.",
+    "unchanged_retry_performed": false
+  },
+  "packaged_source_SHA256": {
+    "retained_project_inputs.py": "f12c347618d3344f697d157c2d9939e3f9a776710bae929bd86c67eca0f7c3e7",
+    "retained_cargo_test_execution.py": "03e27678fa08f06b4d04b9b76bf5be70700cf17b451ef8f20faf258e7833370f"
+  },
+  "limits": {
+    "CPU_seconds_per_process": 60,
+    "memory_bytes": 1610612736,
+    "outer_wall_seconds": 300,
+    "CPU": [
+      19
+    ],
+    "nice": 19
+  },
+  "packet": {
+    "manifest_SHA256": "117e726ac55feab6d627fac4b9c3cd332ebeb8a8a641bcadd5209b0f4240c827",
+    "members": 14,
+    "readbacks": [
+      {
+        "status": "passed-development-wheel-custody",
+        "manifest_SHA256": "117e726ac55feab6d627fac4b9c3cd332ebeb8a8a641bcadd5209b0f4240c827",
+        "packet_members": 14,
+        "reader": "sparky",
+        "bytes": 4376014,
+        "SHA256": "d077505259e53dbc93d110b2f74fa25c16981b4eb1cc222d0ead701ff3e6c743",
+        "RECORD_members": 1406,
+        "embedded_origin": {
+          "git_revision": "55809458bca6002387b1d3b740b85cfe1610207f",
+          "repository_url": "https://github.com/jordanhubbard/literate-ai",
+          "schema": "literate-ai/distribution-origin@1"
+        },
+        "full_wheel_smoke_passed": false,
+        "native_qualified": false,
+        "installed_runtime_changed": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-development-wheel-custody",
+        "manifest_SHA256": "117e726ac55feab6d627fac4b9c3cd332ebeb8a8a641bcadd5209b0f4240c827",
+        "packet_members": 14,
+        "reader": "madmax",
+        "bytes": 4376014,
+        "SHA256": "d077505259e53dbc93d110b2f74fa25c16981b4eb1cc222d0ead701ff3e6c743",
+        "RECORD_members": 1406,
+        "embedded_origin": {
+          "git_revision": "55809458bca6002387b1d3b740b85cfe1610207f",
+          "repository_url": "https://github.com/jordanhubbard/literate-ai",
+          "schema": "literate-ai/distribution-origin@1"
+        },
+        "full_wheel_smoke_passed": false,
+        "native_qualified": false,
+        "installed_runtime_changed": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "full_wheel_smoke_passed": false,
+  "native_qualified": false,
+  "package_provider_admission": false,
+  "installed_runtime_changed": false,
+  "release_qualified": false,
+  "release_goal_closed": false
+}

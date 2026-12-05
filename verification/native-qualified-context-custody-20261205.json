@@ -1,0 +1,48 @@
+{
+  "schema": "daemonarchy/native-qualified-context-custody@1",
+  "status": "passed-two-host-exact-context-readback",
+  "framework_revision": "1577cb61eb38f23f501bec55f7e4f8f39be0631a",
+  "source_revision": "d3e5d9aced5719ec537d656e1aa38022ae560c44",
+  "members": 185917,
+  "archive_SHA256": "ed84d8d1018d28330914f168c2033fc408d18e38ce3bedaa8de005ba90a055e9",
+  "archive_bytes": 5604741120,
+  "manifest_SHA256": "29340d0b876ed98a86476fe338cd549d6eae528c787d620fcaed437d466327c1",
+  "original_archive_SHA256": "e3c2756b2d19752ecbcc8c2daeb095e61d1ea4100c8a966972dc819c3954005d",
+  "original_archive_preserved": true,
+  "initial_timestamp_readback_failure_preserved": true,
+  "failed_correction_states_and_reader_failures_preserved": true,
+  "corrected_copy_only": true,
+  "restored_timestamps_from_original_manifest": 185905,
+  "ACL_aware_mode_comparison": true,
+  "ACL_header_members": 8,
+  "ACL_source_equivalence_independent_claimed": false,
+  "regular_content_modes_owners_nanosecond_times_symlinks_and_inventory_verified": true,
+  "independent_readers": 2,
+  "reader_seconds": [
+    119.89276139700087,
+    113.74500105100014
+  ],
+  "host_companion": {
+    "files": 320,
+    "bytes": 67558423,
+    "manifest_SHA256": "c16a163a3f763be69ebe957278cdc180b5000df041ed92a9411a6e869091970f",
+    "independent_readback": true
+  },
+  "preserved_scope": [
+    "complete retained RAM workspace with failed sessions and project/SDK inputs",
+    "three completed source action observations",
+    "24-case original test report and timed-out qualification context",
+    "failed diagnostic observer and bounded CPU profile",
+    "single-plan and repeated-plan ABBA comparisons",
+    "supported rebind and exact retained/package plans",
+    "controller scripts and allocation protocol controls",
+    "terminal supervisor, memory sample, reservation release and container checks"
+  ],
+  "sparse_repacking_control": {
+    "status": "passed-real-sparse-PAX-dense-repack",
+    "bytes": 3145729,
+    "SHA256": "6e7bce8bca88ab0307942853e64b9e091cd27a6edb5870e81e33a3a5ccbda717"
+  },
+  "qualification_claimed": false,
+  "release_qualified": false
+}

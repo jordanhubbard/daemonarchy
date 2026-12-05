@@ -1,0 +1,223 @@
+{
+  "schema": "daemonarchy/retained-verifier-upstream-development@1",
+  "status": "dependent-upstream-draft-source-controls-passed",
+  "upstream_review": "https://github.com/jordanhubbard/literate-ai/pull/532",
+  "upstream_commit": "4de56d9b02603a3c6627064e7cc815228b2f5398",
+  "depends_on_review": "https://github.com/jordanhubbard/literate-ai/pull/457",
+  "baseline_commit": "a5709da778b542b6adf83b70fe4d950e3b434d12",
+  "source_SHA256": "f12c347618d3344f697d157c2d9939e3f9a776710bae929bd86c67eca0f7c3e7",
+  "new_controls": {
+    "executed": 6,
+    "failed": 0,
+    "known_failed": 0,
+    "passed": 6,
+    "selected": 6,
+    "skipped": 0
+  },
+  "related_controls": {
+    "project-inputs": {
+      "executed": 18,
+      "failed": 0,
+      "known_failed": 0,
+      "passed": 18,
+      "selected": 19,
+      "skipped": 1
+    },
+    "path-inputs": {
+      "executed": 26,
+      "failed": 0,
+      "known_failed": 0,
+      "passed": 26,
+      "selected": 26,
+      "skipped": 0
+    },
+    "symlink-inputs": {
+      "executed": 11,
+      "failed": 0,
+      "known_failed": 0,
+      "passed": 11,
+      "selected": 12,
+      "skipped": 1
+    }
+  },
+  "baseline": {
+    "report": {
+      "executed": 2,
+      "failed": 1,
+      "known_failed": 0,
+      "passed": 1,
+      "selected": 6,
+      "skipped": 0
+    },
+    "failure": "Unchanged baseline uses zero lexical budget; the new positive-budget control fails under original fail-fast selection. Unexecuted cases are not counted as failures."
+  },
+  "prior_failure": {
+    "suite": "test_retained_input_*.py",
+    "cause": "Existing legacy context-manager doubles accepted only root and rejected the existing optional lexical_cache_bytes argument. Two signatures now accept that keyword, still yield None; all original body/assertion ASTs match.",
+    "report": {
+      "executed": 19,
+      "failed": 1,
+      "known_failed": 0,
+      "passed": 18,
+      "selected": 26,
+      "skipped": 0
+    }
+  },
+  "measurement": {
+    "schema": "literate-ai/retained-verifier-parsing-measurement@1",
+    "status": "passed-local-fixture-comparison",
+    "source_SHA256": "f12c347618d3344f697d157c2d9939e3f9a776710bae929bd86c67eca0f7c3e7",
+    "corpus_files": 512,
+    "corpus_payload_bytes": 5632,
+    "manifest_identity": "e212e01faa905221b575dba546608a47285e4ca9a1dba4ba32ba0621c6996e26",
+    "counts": [
+      {
+        "cache_enabled": false,
+        "seconds": 0.21036595100304112,
+        "instrumented": true,
+        "native_calls": {
+          "stat": 37102,
+          "lstat": 6,
+          "fstat": 1352,
+          "open": 841,
+          "close": 329,
+          "scandir": 130,
+          "read": 0,
+          "readlink": 0
+        },
+        "lexical_calls": 2950,
+        "payload_checks": 512
+      },
+      {
+        "cache_enabled": true,
+        "seconds": 0.19513578398618847,
+        "instrumented": true,
+        "native_calls": {
+          "stat": 37102,
+          "lstat": 6,
+          "fstat": 1352,
+          "open": 841,
+          "close": 329,
+          "scandir": 130,
+          "read": 0,
+          "readlink": 0
+        },
+        "lexical_calls": 577,
+        "payload_checks": 512
+      }
+    ],
+    "ABBA_samples": [
+      {
+        "cache_enabled": false,
+        "seconds": 0.06428541700006463,
+        "instrumented": false
+      },
+      {
+        "cache_enabled": true,
+        "seconds": 0.04730401100823656,
+        "instrumented": false
+      },
+      {
+        "cache_enabled": true,
+        "seconds": 0.04720240901224315,
+        "instrumented": false
+      },
+      {
+        "cache_enabled": false,
+        "seconds": 0.06481535898637958,
+        "instrumented": false
+      },
+      {
+        "cache_enabled": false,
+        "seconds": 0.0653296539967414,
+        "instrumented": false
+      },
+      {
+        "cache_enabled": true,
+        "seconds": 0.04767268800060265,
+        "instrumented": false
+      },
+      {
+        "cache_enabled": true,
+        "seconds": 0.04755606199614704,
+        "instrumented": false
+      },
+      {
+        "cache_enabled": false,
+        "seconds": 0.06464111799141392,
+        "instrumented": false
+      }
+    ],
+    "CPU_affinity": [
+      19
+    ],
+    "nice": 19,
+    "comparison": "Same source and corpus; existing lexical budget forced to zero only for baseline observations. Every fresh file/hash/native call remains.",
+    "native_qualified": false,
+    "installed_distribution_qualified": false,
+    "full_provider_or_release_speedup_claimed": false
+  },
+  "packet": {
+    "manifest_SHA256": "c2b99a50ff21019b69141d8b960b6962a877e57b7c07c21f3acf32fa0eb933ed",
+    "members": 36,
+    "readbacks": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "manifest_SHA256": "c2b99a50ff21019b69141d8b960b6962a877e57b7c07c21f3acf32fa0eb933ed",
+        "members": 36,
+        "native_execution_repeated": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "manifest_SHA256": "c2b99a50ff21019b69141d8b960b6962a877e57b7c07c21f3acf32fa0eb933ed",
+        "members": 36,
+        "native_execution_repeated": false
+      }
+    ]
+  },
+  "downstream_runtime_changed": false,
+  "native_qualified": false,
+  "installed_wheel_qualified": false,
+  "full_provider_qualified": false,
+  "release_speedup_claimed": false,
+  "release_goal_closed": false,
+  "child_authority_validation": "passed",
+  "child_verify": {
+    "counts": {
+      "fail": 1,
+      "pass": 2,
+      "skipped": 2
+    },
+    "gates": [
+      {
+        "detail": "project authority and documentation review",
+        "gate": "authority",
+        "state": "pass"
+      },
+      {
+        "detail": "8 committed lock(s) current",
+        "gate": "locks",
+        "state": "pass"
+      },
+      {
+        "detail": "project selects provider 'none'",
+        "gate": "source-intelligence",
+        "state": "skipped"
+      },
+      {
+        "artifacts": [],
+        "detail": "no declared HTML artifacts to verify",
+        "gate": "html-observability",
+        "state": "skipped"
+      },
+      {
+        "detail": "project.test_receipt_missing: configured project test receipt has not been committed",
+        "gate": "receipt",
+        "state": "fail"
+      }
+    ],
+    "all_gates_passed": false
+  }
+}

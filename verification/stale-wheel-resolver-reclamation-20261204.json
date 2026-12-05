@@ -1,0 +1,73 @@
+{
+  "schema": "daemonarchy/stale-wheel-resolver-reclamation@1",
+  "status": "preserved-accepted-and-reclaimed",
+  "source_role": "Generated isolated wheel-download resolver from the completed failed December 3 FreeBSD cryptography diagnostic; neither a qualified runtime nor SDK/source candidate.",
+  "original_diagnostic": {
+    "requirement": "cryptography==50.0.1",
+    "target": "cp312-freebsd_16_0_current_arm64",
+    "exit": 1,
+    "install": false,
+    "downloaded_files": [],
+    "failure": "No matching binary distribution; the resolver was inactive after the terminal diagnostic."
+  },
+  "preservation": {
+    "manifest_SHA256": "b786f2b1d22d7dc197ded82b3b3977a60ca77f8ba1dfdcd6d7e4a5f72174ac83",
+    "archive": {
+      "name": "resolver-environment.tar.gz",
+      "bytes": 32711585,
+      "SHA256": "14a55fd8a61d46b32da54bfcb36a78b070e98a6b548dbdd92fe65732c5d36ab9"
+    },
+    "members": 1108,
+    "regular_bytes": 78651840,
+    "nanosecond_mtimes_modes_owners_links_and_contents_verified": true,
+    "readbacks": [
+      {
+        "status": "passed-stale-resolver-custody",
+        "reader": "sparky",
+        "manifest_SHA256": "b786f2b1d22d7dc197ded82b3b3977a60ca77f8ba1dfdcd6d7e4a5f72174ac83",
+        "members": 1108,
+        "regular_bytes": 78651840,
+        "modes_owners_and_nanosecond_mtimes_verified": true,
+        "qualified_runtime": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-stale-resolver-custody",
+        "reader": "madmax",
+        "manifest_SHA256": "b786f2b1d22d7dc197ded82b3b3977a60ca77f8ba1dfdcd6d7e4a5f72174ac83",
+        "members": 1108,
+        "regular_bytes": 78651840,
+        "modes_owners_and_nanosecond_mtimes_verified": true,
+        "qualified_runtime": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "cleanup": {
+    "status": "accepted-stale-resolver-reclaimed",
+    "started_UTC": "2026-12-04T22:20:35.935894+00:00",
+    "free_inodes_before": 1859,
+    "regular_bytes_preserved": 78651840,
+    "reclaimed_target_nodes": 1108,
+    "source_absent": true,
+    "parent_diagnostic_logs_unchanged": true,
+    "free_inodes_after": 2967,
+    "finished_UTC": "2026-12-04T22:20:36.324980+00:00",
+    "qualified_runtime_changed": false,
+    "SDK_candidates_changed": false,
+    "release_qualified": false
+  },
+  "guards": [
+    "Exact fixed generated-resolver path; root and all 1,107 descendants match preserved identities and complete membership.",
+    "No source .git directories or external hardlinks; archive remains hash-correct after both independent readers accept it.",
+    "Fresh active-file-user refusal check and full source hash/metadata recheck before removal.",
+    "Require unchanged directory identities and each original node before removal; unexpected additions stop directory reclamation.",
+    "Original diagnostic state/stdout/stderr remain byte-identical outside the removed environment."
+  ],
+  "qualified_runtime_changed": false,
+  "SDK_candidates_changed": false,
+  "active_native_jobs_restarted": false,
+  "shared_capacity_pressure_resolved": false,
+  "release_qualified": false,
+  "release_goal_closed": false
+}

@@ -1,0 +1,90 @@
+{
+  "schema": "daemonarchy/framework-main-integration@1",
+  "status": "published-source-integration-awaiting-independent-review",
+  "framework_review_commit": "b25cbc202c5c39d32001a8db3e65f7d3a692d865",
+  "framework_runtime_commit": "bd5b5ed8553d65b191981e4a7252aa5726d3a8e7",
+  "source_parents": {
+    "qualified": "1f97adf0195fb74331cae8682cb1a1689df62809",
+    "main": "fb26382c4057d4b3789d7670b141c62fd3c8aae8"
+  },
+  "review_request": "https://github.com/jordanhubbard/literate-ai/blob/b25cbc202c5c39d32001a8db3e65f7d3a692d865/verification/retained-main-composition-review-request-20261205.json",
+  "conflicts_resolved": 8,
+  "release14_goal_union": 83,
+  "checks": {
+    "selected": 104,
+    "executed": 104,
+    "passed": 104,
+    "failed": 0,
+    "known_failed": 0,
+    "skipped": 0
+  },
+  "test_scope": "Cargo critical custody/runtime, public retained packaging, native bootstrap/removal, harness inventory, Cargo lifecycle and retained-package frontend. These are selected local Linux source controls, not the complete Python matrix.",
+  "documentation": {
+    "dependency_audit_vulnerabilities": 0,
+    "maintained_tool_tests": 22,
+    "mermaid_diagrams": 181,
+    "markdown_files": 1960,
+    "strict_OpenSpec_passed": 4,
+    "strict_OpenSpec_failed": 0
+  },
+  "lint_and_format": "passed",
+  "driver_review": {
+    "state": "stale",
+    "pinned_identity": "sha256:5289afc8cab910721f90f46151fa32813816b16329ee7619bc8bc461e9795d97",
+    "computed_identity": "sha256:794deb4ba2a613f645402dd49b2f8338dc2dbbd58144f28d5179620d01fb8b42",
+    "recorded": false
+  },
+  "process_closure": {
+    "groups_checked": 8,
+    "all_groups_terminal": true,
+    "new_source_changes_during_checks": false
+  },
+  "host_check_batch_seconds": [
+    301.0974418859987,
+    171.12496763499803
+  ],
+  "evidence": {
+    "scope": "52 selected controller, source-check and worker-alignment records; excludes managed environments, caches and the later litai verify logs",
+    "manifest_SHA256": "ad5e44a66d97091988e678f45b5a4dc7b7506dc7998bc658fd07812be7fa95c8",
+    "readbacks": [
+      {
+        "status": "passed-parent-main-integration-evidence-readback",
+        "reader": "sparky",
+        "manifest_SHA256": "ad5e44a66d97091988e678f45b5a4dc7b7506dc7998bc658fd07812be7fa95c8",
+        "files": 52,
+        "bytes": 432310,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-parent-main-integration-evidence-readback",
+        "reader": "madmax",
+        "manifest_SHA256": "ad5e44a66d97091988e678f45b5a4dc7b7506dc7998bc658fd07812be7fa95c8",
+        "files": 52,
+        "bytes": 432310,
+        "release_qualified": false
+      }
+    ]
+  },
+  "verification_after_publication": {
+    "authority": "stale-documentation-review",
+    "receipt": "refused-by-stale-authority",
+    "locks": "none-declared",
+    "source_intelligence": "provider-none",
+    "html": "none-declared",
+    "passing_admission_claimed": false
+  },
+  "unchanged": {
+    "qualified_native_wheel": true,
+    "native_171_case_deadline": true,
+    "source_checkout": true
+  },
+  "pending": [
+    "independent combined lifecycle-driver review",
+    "supported review recording",
+    "complete framework checks and exact-head remote CI",
+    "framework main landing and qualified distribution",
+    "native source acceptance under original bounds",
+    "final artifact and hardware release acceptance"
+  ],
+  "release_qualified": false
+}

@@ -1,0 +1,141 @@
+{
+  "schema": "daemonarchy/default-installer-trace-execution-preparation@1",
+  "status": "armed-waiting-existing-builder",
+  "product_commit": "95f4c04003f18da423fb8d15a25cae012bead0ff",
+  "image_name": "da16arminstQA1204r1.iso",
+  "image_identity": "Assigned by the completed original native constructor, then independently rehashed on both hosts before this VM starts. No image exists for this preparation yet.",
+  "source_SHA256": {
+    "owner": "425562e4b9c3d075ce6d65155746d1d1dd254552d2b5a5635af1d1fb866a992a",
+    "follower": "072d555b3095d29cdf058162bfd896ca9d63dc104955531cbe0561d8eec641c7",
+    "owner_preparer": "5de3990b660b8fa61c5dbed0d6f9abcc1be83b2933edd6b266d790f732fbc8d3",
+    "reader_Sparky": "d01466841e96d333f7021ee718a54a9aa532fb5ef84a972c6f6ac0a0dd871b6c",
+    "reader_Madmax": "804f3757d2635a0ab25daffd8c4b37072b3f64633b9573318d7c365dad0907ca",
+    "serial_control": "b663759f52087b78f71305e53a139191589115a17353b1aac99c665ce2428e46",
+    "guest_control": "a8f02d96b41b9966e8f21752a5dd692b0e12ac59df2d3d65df10f6ec6b69d02f",
+    "decoder": "fbf42dbfbc45ab08b5dd56b2e6127c2e7774b608a1b5d088d84238d92bb26e82"
+  },
+  "flow": [
+    "Wait for the existing builder PID and QEMU to be live under its current reservation; never acquire its ticket or edit its helpers.",
+    "Enqueue one distinct follow-up ticket through the same shared FIFO authority.",
+    "Require original native construction/verification success, complete two-host raw/XZ readback, a clean unmounted work volume, normal predecessor shutdown and released reservation.",
+    "Acquire the distinct ticket and boot one fresh COW of the exact image with only its serial-tagged boot medium attached; preserve the shipped loader timeout and default entry.",
+    "Match actual QEMU executable/argv, current holder/fence, lease and VM deadlines before serial control.",
+    "Stage the exact pinned guest control under private root-owned paths; invoke the shipped installer once with an absent configuration under its existing bound.",
+    "Shut down normally; convert the closed COW and run the unchanged original offline normal-trace decoder. Require persisted started/result events to equal the actual native delivery batch, with complete checksum and session binding."
+  ],
+  "limits": {
+    "VM_seconds": 1800,
+    "serial_companion_seconds": 600,
+    "installer_seconds": 180,
+    "native_cleanup_seconds_after_timeout": 20,
+    "serial_line_bytes_less_than": 900,
+    "console_bytes_per_command_less_than": 524288,
+    "followup_queue_wait_seconds": 21600
+  },
+  "transport_preparation_controls": {
+    "schema": "daemonarchy/serial-preflight-transport-preparation-controls@1",
+    "source_SHA256": "b663759f52087b78f71305e53a139191589115a17353b1aac99c665ce2428e46",
+    "unmodified_guest_stager_syntax_passed": true,
+    "maximum_stage_submission_bytes_including_marker": 761,
+    "submission_limit_bytes": 900,
+    "exact_control_and_context_roundtrip_with_only_paths_redirected_to_owned_fixture": true,
+    "root_context_mode": "0600",
+    "existing_fixture_output_refused_without_overwrite": true,
+    "unowned_case_refused_before_coordination_or_console_access": true,
+    "native_guest_control_executed": false,
+    "VM_started": false,
+    "release_qualified": false
+  },
+  "validation": {
+    "syntax_passed_both_readers": true,
+    "ruff_check_and_format_passed": true,
+    "project_validate_passed_during_preparation": true,
+    "project_verify": {
+      "counts": {
+        "fail": 1,
+        "pass": 2,
+        "skipped": 2
+      },
+      "gates": [
+        {
+          "detail": "project authority and documentation review",
+          "gate": "authority",
+          "state": "pass"
+        },
+        {
+          "detail": "8 committed lock(s) current",
+          "gate": "locks",
+          "state": "pass"
+        },
+        {
+          "detail": "project selects provider 'none'",
+          "gate": "source-intelligence",
+          "state": "skipped"
+        },
+        {
+          "artifacts": [],
+          "detail": "no declared HTML artifacts to verify",
+          "gate": "html-observability",
+          "state": "skipped"
+        },
+        {
+          "detail": "project.test_receipt_missing: configured project test receipt has not been committed",
+          "gate": "receipt",
+          "state": "fail"
+        }
+      ],
+      "ok": false,
+      "schema": "literate-ai/project-verify@1"
+    }
+  },
+  "packet": {
+    "manifest_SHA256": "ee8228cab78862426a3e765edf31ee77b6e7f11ad14609eecd805a0a9736a185",
+    "members": 10,
+    "readbacks": [
+      {
+        "status": "passed-preparation-custody",
+        "reader": "sparky",
+        "manifest_SHA256": "ee8228cab78862426a3e765edf31ee77b6e7f11ad14609eecd805a0a9736a185",
+        "members": 10,
+        "native_execution_attempted": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-preparation-custody",
+        "reader": "madmax",
+        "manifest_SHA256": "ee8228cab78862426a3e765edf31ee77b6e7f11ad14609eecd805a0a9736a185",
+        "members": 10,
+        "native_execution_attempted": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "watcher_observed_live_UTC": "2026-12-04T22:14:40.496915+00:00",
+  "followup_ticket_created": false,
+  "VM_started": false,
+  "native_control_executed": false,
+  "offline_persistence_verified": false,
+  "successful_installation_verified": false,
+  "reset_persistence_verified": false,
+  "physical_hardware_changed": false,
+  "release_qualified": false,
+  "release_goal_closed": false,
+  "project_validation_subject": "Controller/preparation worktree, not product candidate 95f4c040. Passing preparation validation does not attest that candidate documentation.",
+  "candidate_authority_observation": {
+    "schema": "daemonarchy/candidate-authority-observation@1",
+    "candidate": "95f4c04003f18da423fb8d15a25cae012bead0ff",
+    "observed_UTC": "2026-12-04T22:53:29.442337+00:00",
+    "exit": 2,
+    "result": {
+      "command": "project.validate",
+      "error": {
+        "code": "project.documentation_authority_review_stale",
+        "message": "documentation authority review is stale; review current authority and record exactly: <!-- literate-ai:authority-reviewed sha256:69ca168dccd517af08db10e8fc2dec7ac56dcf0f1a999fa569d46be71513410c -->"
+      },
+      "ok": false,
+      "schema": "literate-ai/cli-error@1"
+    },
+    "review_marker_changed": false,
+    "human_approval_received": false
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "schema": "daemonarchy/repaired-installer-native-image-development@1",
+  "status": "native-construction-original-verification-and-independent-image-readback-passed",
+  "product_commit": "95f4c04003f18da423fb8d15a25cae012bead0ff",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+  "product_members_verified": 1225,
+  "product_archive_SHA256": "a85cacbe4bcf37740a0d9cc28ec382c7074b16aac74c47c5916823bf1df69672",
+  "selected_roots": 39,
+  "repository": {
+    "package_bodies_verified": 1387,
+    "regular_files_verified": 1393,
+    "bytes_reread": 7792223428,
+    "seconds": 100.79133400699999
+  },
+  "native_build": {
+    "exit": 0,
+    "seconds": 1249.113594,
+    "platform": "FreeBSD 16 ARM64 KVM",
+    "native_source_lifecycle_admitted": false
+  },
+  "original_native_verification": {
+    "exit": 0,
+    "seconds": 67.19168090599987,
+    "native_verify_passed": true,
+    "native_sqlite3_import_passed": true
+  },
+  "images": [
+    {
+      "name": "da16arminstQA1204r1.iso",
+      "bytes": 1707098624,
+      "SHA256": "a3ba5218200e7c773d580a2c0ada5aef85c8019704600ca87858e742b40979ce"
+    },
+    {
+      "name": "da16arminstQA1204r1.iso.xz",
+      "bytes": 1137194524,
+      "SHA256": "b22ced14ea24ab9d1acb0c59881bbdb2b1505a97760e10b31c8ae46cbf90353f"
+    }
+  ],
+  "two_independent_whole_image_reads_and_XZ_raw_roundtrips": "passed",
+  "normal_builder_shutdown": {
+    "QEMU_exit": 0,
+    "work_volume_unmount_exit": 0,
+    "superblock_clean": 1,
+    "superblock_unrefs": 0,
+    "backing_images_size_mtime_unchanged": true,
+    "reservation_released": true,
+    "full_readonly_fsck": "not run or claimed"
+  },
+  "packet": {
+    "manifest_SHA256": "b563fed65ff9e71731368f7046e295dada5fc18ee5d0ac36d0723b3114ed1285",
+    "members": 60,
+    "readbacks": [
+      {
+        "status": "passed-native-image-terminal-development-custody",
+        "reader": "independent-reader-1",
+        "manifest_SHA256": "b563fed65ff9e71731368f7046e295dada5fc18ee5d0ac36d0723b3114ed1285",
+        "members": 60,
+        "files": {
+          "da16arminstQA1204r1.iso": [
+            1707098624,
+            "a3ba5218200e7c773d580a2c0ada5aef85c8019704600ca87858e742b40979ce"
+          ],
+          "da16arminstQA1204r1.iso.xz": [
+            1137194524,
+            "b22ced14ea24ab9d1acb0c59881bbdb2b1505a97760e10b31c8ae46cbf90353f"
+          ]
+        },
+        "native_construction_and_original_verification_passed": true,
+        "source_lifecycle_admitted": false,
+        "signed": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-native-image-terminal-development-custody",
+        "reader": "independent-reader-2",
+        "manifest_SHA256": "b563fed65ff9e71731368f7046e295dada5fc18ee5d0ac36d0723b3114ed1285",
+        "members": 60,
+        "files": {
+          "da16arminstQA1204r1.iso": [
+            1707098624,
+            "a3ba5218200e7c773d580a2c0ada5aef85c8019704600ca87858e742b40979ce"
+          ],
+          "da16arminstQA1204r1.iso.xz": [
+            1137194524,
+            "b22ced14ea24ab9d1acb0c59881bbdb2b1505a97760e10b31c8ae46cbf90353f"
+          ]
+        },
+        "native_construction_and_original_verification_passed": true,
+        "source_lifecycle_admitted": false,
+        "signed": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "qualification": {
+    "unsigned_QA_only": true,
+    "signature_authenticated": false,
+    "GUI_runtime_on_this_exact_image_verified": false,
+    "installed_boot_verified": false,
+    "physical_verified": false,
+    "source_lifecycle_admitted": false,
+    "release_qualified": false
+  },
+  "documentation_review": "Current installer candidate still requires the previously requested human authority review."
+}
