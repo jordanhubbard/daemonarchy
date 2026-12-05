@@ -1414,3 +1414,39 @@ handling on a small fixture before exporting an entire volatile workspace.
 Complete preservation while its finite grant is healthy. A future source run
 needs restored inputs and a fresh allocation; archived original test success
 cannot replace that execution.
+
+
+## Compare complete checks before changing the qualified framework
+
+[The host-only comparisons](../../verification/retained-path-host-comparisons-20261205.json)
+reuse the exact 5,022-member selected native manifest. The first attempt correctly
+stops before timing: the ordinary source checkout lacks generated bootstrap
+inputs. A separate private restoration verifies every selected content-store
+blob, restores modes and internal symlinks, and passes fresh full-input
+verification before comparisons begin. No source checkout is modified.
+
+Simplifying portable lexical parsing preserves all accepted values and error
+messages in the existing 80,049-case corpus. Three manifest parses use
+0.502/0.509 CPU seconds in the baseline versus 0.384/0.348 in the candidate.
+That component result does not establish equivalent whole-run improvement.
+When parsing is followed by complete fresh verification of the 297 MB input
+tree, both CPU and wall timings vary; the first baseline is especially slower.
+Keep the complete ABBA observations instead of promoting the small parse-only
+result as a native release speedup.
+
+A separate bounded prototype reuses successful pure lexical parses, retaining
+every fresh filesystem and content check. Across ABBA batches of three full
+verifications, baseline CPU totals are 5.943/6.348 seconds and candidate totals
+5.457/5.804, an 8.38 percent reduction in mean CPU time. Every verification and
+manifest identity matches. This remains a host comparison on shared storage,
+with no installed-framework change, accepted optimization or native throughput
+claim. These modest gains do not justify replacing the qualified wheel yet.
+
+Source inspection identifies a larger multiplication to measure: independent
+acceptance invokes the currentness callback before and after each case. That
+callback rebuilds the current plan and separately verifies source, captured
+inputs, outputs, tools and dependencies. There are 171 selected independent
+cases. The exact acceptance-phase distribution remains unmeasured; the earlier
+60-second native sample covers initialization only. Profile that boundary in a
+separate finite allocation, preserving original checks and limits, before
+choosing a repair or another qualification attempt.

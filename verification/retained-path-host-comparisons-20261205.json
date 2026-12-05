@@ -1,0 +1,46 @@
+{
+  "schema": "daemonarchy/retained-path-host-comparisons@1",
+  "status": "diagnostics-completed-no-framework-change-accepted",
+  "framework_source_revision": "1f97adf0195fb74331cae8682cb1a1689df62809",
+  "platform": "Linux aarch64 host, Python 3.13, private inputs on shared storage",
+  "native_timing": false,
+  "selected_input_manifest": "sha256:f97de1f6d04ba2170b7ce6c11ca6ed942cd347151e37b2f70a33c9cf8e30fe55",
+  "selected_members": 5022,
+  "selected_bytes": 297205777,
+  "restoration": "Every selected content-store blob hash and size checked, modes and internal symlinks restored, then public fresh full-input verification passed.",
+  "setup_failure_preserved": "Initial host-checkout comparison stops before timing because generated bootstrap inputs are absent. No benchmark row is accepted from that attempt.",
+  "simplified_lexical_parser": {
+    "values_and_errors_corpus": 80049,
+    "corpus_equivalent": true,
+    "ABBA_three_manifest_parse_CPU_seconds": [0.501666, 0.383993, 0.347952, 0.508992],
+    "full_parse_and_fresh_input_verification_ABBA": [
+      {"mode": "baseline", "wall_seconds": 5.654451433, "CPU_seconds": 2.14108528},
+      {"mode": "candidate", "wall_seconds": 2.888149866, "CPU_seconds": 1.540153952},
+      {"mode": "candidate", "wall_seconds": 3.064094713, "CPU_seconds": 1.6976736},
+      {"mode": "baseline", "wall_seconds": 3.317412159, "CPU_seconds": 1.705244208}
+    ]
+  },
+  "bounded_successful_lexical_parse_cache": {
+    "filesystem_facts_cached": false,
+    "accounted_byte_limit": 8388608,
+    "entry_limit": 8192,
+    "values_and_errors_corpus": 80049,
+    "corpus_equivalent": true,
+    "ABBA_batches_of_three_full_parse_and_fresh_input_verifications": [
+      {"mode": "baseline", "wall_seconds": 12.02945395, "CPU_seconds": 5.943328176},
+      {"mode": "candidate", "wall_seconds": 9.955154446, "CPU_seconds": 5.457375008},
+      {"mode": "candidate", "wall_seconds": 10.225278829, "CPU_seconds": 5.804277616},
+      {"mode": "baseline", "wall_seconds": 10.597323291, "CPU_seconds": 6.348051488}
+    ],
+    "per_candidate_batch_cache_hits": 41993,
+    "per_candidate_batch_cache_misses": 5365,
+    "per_candidate_batch_accounted_bytes": 6442328,
+    "mean_CPU_reduction_fraction": 0.08377635937940708
+  },
+  "all_timed_full_verifications_passed": true,
+  "all_manifest_identities_unchanged": true,
+  "installed_framework_or_qualified_wheel_changed": false,
+  "whole_native_lifecycle_speedup_demonstrated": false,
+  "decision": "Do not replace the qualified framework for these modest component gains. Profile the independent acceptance-phase currentness barrier next; preserve all original checks, action limits and the failed 1500-second qualification result.",
+  "release_qualified": false
+}
