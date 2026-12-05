@@ -1348,3 +1348,31 @@ remain unverified. Preserve the failed context and instrument a separate
 bounded diagnostic to identify Python CPU cost and action boundaries. Keep
 original assertions, inventory and qualification limits unchanged; diagnostic
 observations are not passing lifecycle receipts or normalized speedup evidence.
+
+
+## Measured authority refresh cost and a rejected optimization
+
+[The separate native CPU profile](../../verification/native-retained-currentness-profile-20261205.json)
+captures 60.185 seconds of initialization with 106,672,507 calls. Four authority
+reconstructions consume 39.387 cumulative profiled seconds; five retained-input
+verifications consume 19.970. These overlap in the call tree and must not be
+added. There are 2,836,129 native stat calls. Repeated lock/catalog and project
+authority observations also contribute. This sample identifies investigation
+targets; profiler overhead and its initialization-only scope prevent treating
+these values as an uninstrumented whole-run timing breakdown.
+
+The existing read-only component-catalog and project-configuration parse scopes
+are tested without modifying the installed framework. An ABBA comparison of
+three repeated plans per process takes 25.257/25.344 seconds without scopes and
+25.180/25.047 with scopes. All twelve plans succeed, all four final outputs are
+byte-identical, and authorization identities remain unchanged. A separate
+single-plan ABBA comparison likewise shows no material benefit. This hypothesis
+is rejected for the current workload; no new driver, qualification wheel or
+source execution is justified by these measurements.
+
+Currentness checks bracket every independent acceptance subprocess and include
+source, captured inputs, outputs, tools and project authority. Investigate
+redundant work inside those fresh observations under upstream issues #117 and
+#432. Preserve the guards, original case inventory and limits. A diagnostic
+observer's earlier field-name error is retained separately and is not attributed
+to the product. Full native unit qualification remains open.
