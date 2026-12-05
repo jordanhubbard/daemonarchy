@@ -24,7 +24,7 @@ All four patches also apply in sequence to the exact 1.3.1 source integration
 head `faac40107e936c2e133bd938ca56097d3cfed1c4`, with `git diff --cached --check`
 passing for the resulting nine changed source files. This is a source-index
 preflight, not a rebuilt policy kernel, signed bundle or boot result.
-For the selected 1.6 CURRENT source
+For the planned 1.6 CURRENT selection
 `6cbe1e6a71567c05f7ec119775a60a51a9968f18`, all four tools bind the exact
 revision to OSVERSION `1600032`. All four existing patches pass a private-index
 check against that exact source tree; 35 disposable cryptographic fixture tests
