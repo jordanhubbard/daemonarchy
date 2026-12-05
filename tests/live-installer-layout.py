@@ -54,12 +54,12 @@ def navigation(window, stack):
         for name in installer.PAGES:
             stack.set_visible_child_name(name)
             forward = next(w for w in descendants(window)
-                           if isinstance(w, Gtk.Button) and w.get_label() in ('Next', 'Install Daemonarchy'))
+                           if isinstance(w, Gtk.Button) and w.get_label() in ('Next', 'Start installation', 'Install Daemonarchy'))
             forward.set_label('Install Daemonarchy' if name == 'review' else 'Next')
             yield
             for widget in descendants(window):
                 if isinstance(widget, Gtk.Button) and widget.get_label() in (
-                        'Open terminal', 'Back', 'Next', 'Install Daemonarchy', 'Mute'):
+                        'Open terminal', 'Try the live desktop', 'Back', 'Next', 'Start installation', 'Install Daemonarchy', 'Mute'):
                     assert_inside(window, widget)
                 if isinstance(widget, Gtk.Scale):
                     assert_inside(window, widget)

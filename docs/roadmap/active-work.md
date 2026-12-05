@@ -1,5 +1,30 @@
 # Active work
 
+## RC1 integration checkpoint — December 5
+
+The RC1 preparation branch combines the reviewed topic histories for VirtIO
+startup and narrow installer layouts, Pi4 EFI redraw, and root RAM live setup
+with refreshable disk selection. This is an integrated source candidate, not
+an RC1 image or permission to reuse historical acceptance for new bytes.
+The previous checkpoints below retain their original scopes and next actions.
+
+The combined GTK check exposed a new footer width regression: the live desktop
+action and installation navigation together forced a 557-pixel minimum width.
+Separate action and navigation rows now pass both original layout cases,
+including the 480-by-300 tile and oversized-page scrolling. Root live setup,
+disk refresh, VirtIO provider, graphics startup and worker controls also pass
+on the Linux controller. Native image construction and target acceptance remain
+required on both architectures. The physical Pi4 microSD is visible after a
+controller reattach; cold-boot discovery remains open. Do not reset its current
+working session or install onto its existing card as an unattended control.
+
+A fresh WebMux execution process obtains its own coordination subject through
+the configured terminal API. This resolves the missing executor provisioning
+path; it does not grant a heavy-worker lease or establish native execution.
+Documentation authority review and native receipt gates remain pending.
+
+## Retained prior checkpoints
+
 ## Current release checkpoint — December 4
 
 The [corrected complete ARM QA image](../../verification/arm-corrected-full-image-20261204.json)

@@ -288,11 +288,15 @@ def run_gui():  # pragma: no cover - needs a Wayland session
     buttons = Gtk.Box(spacing=8)
     outer.pack_start(buttons, False, False, 0)
     back, forward = Gtk.Button(label='Back'), Gtk.Button(label='Next')
+    # Keep live-mode actions on their own row so installation navigation fits
+    # a narrow tile even when the confirmation label is displayed.
+    actions = Gtk.Box(spacing=8)
+    outer.pack_start(actions, False, False, 0)
     terminal = Gtk.Button(label='Open terminal')
-    buttons.pack_start(terminal, False, False, 0)
+    actions.pack_start(terminal, False, False, 0)
     try_live = Gtk.Button(label='Try the live desktop')
     try_live.connect('clicked', lambda *_: window.close())
-    buttons.pack_start(try_live, False, False, 0)
+    actions.pack_start(try_live, False, False, 0)
     buttons.pack_end(forward, False, False, 0)
     buttons.pack_end(back, False, False, 0)
     terminal.connect('clicked', lambda *_: subprocess.Popen([TERMINAL]))
