@@ -1521,7 +1521,31 @@ Source inspection identifies a larger multiplication to measure: independent
 acceptance invokes the currentness callback before and after each case. That
 callback rebuilds the current plan and separately verifies source, captured
 inputs, outputs, tools and dependencies. There are 171 selected independent
-cases. The exact acceptance-phase distribution remains unmeasured; the earlier
-60-second native sample covers initialization only. Profile that boundary in a
-separate finite allocation, preserving original checks and limits, before
-choosing a repair or another qualification attempt.
+cases. The subsequent [native acceptance-phase profile](../../verification/native-independent-acceptance-cost-20261205.json) measures that boundary separately: repeated broad currentness and dependency observations dominate a 13ms test command. Its original failures and limits remain retained.
+
+
+## Clean interpreter verification batches: host diagnostic
+
+[The paired host experiment](../../verification/clean-exec-verifier-host-diagnostic-20261205.json)
+executes three complete, unchanged input verifications over separate 5,120-member
+roots (20 MiB each, initially hardlinked payloads), using designated CPUs 16–18. ABBA timings including interpreter startup
+are 2.021/2.024seconds sequentially and 0.703/0.694 concurrently. Each positive
+batch checks 15,360 members; all three verifier processes exit successfully.
+Changing one fixture entry then produces one refusal and two passes. No
+filesystem observation is reused between jobs, and framework source, qualified
+wheel and native case deadlines remain unchanged.
+
+The first harness fails before starting verifiers because shared-memory
+semaphore allocation returns ENOSPC. Direct subprocess pipes remove that harness
+dependency without changing other projects' shared-memory data. Both hosts
+independently reopen all 15,568 preserved context members, including that failure.
+
+This is a 2.90-fold component wall-time ratio on Linux, with additional CPUs; it
+is not a complete currentness callback, FreeBSD or whole-release speedup. It
+justifies investigating clean interpreter processes rather than an inherited
+Python fork in a threaded CLI. Before adoption, a maintained batch must bind the
+actual framework distribution and interpreter, preserve every independent
+observation and resource limit, propagate refusal and cancellation, close every
+child, and pass independent driver review plus native qualification. The next
+step is that bounded protocol and composition proof; no production concurrency
+is enabled by this experiment.
