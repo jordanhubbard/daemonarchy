@@ -84,7 +84,10 @@ annotations emitted by pkg 2.9.4, including rows with an explicit repository.
 It still requires the exact complete package/version/repository map, an empty
 private database and cache, and matching imported catalogue identities and
 dependency edges. Unknown trailing text and malformed annotations refuse. This
-format support does not qualify signatures, installation or a release image.
+format support does not qualify signatures, installation or a release image. The
+[ARM pkg 2.9.4 checkpoint](../verification/native-package-plan-pkg294-arm-20261205.json)
+records the actual 1,161-package native dry-run, unchanged live package database
+and retained initial parser refusal.
 
 ## Retained evidence and boundaries
 
