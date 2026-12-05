@@ -2685,6 +2685,8 @@ remains open; report files do not establish a passing gate.
 
 ### [ ] ARM-003 — Qualify ARM base, page-size ABIs and package closures
 
+- **December 5 unsigned feed preparation:** [The staged-closure record](../../verification/unsigned-ARM-closure-feed-preparation-20261205.json) resolves every one of the 39 selected image roots from the preserved native repository with no external catalogue or missing dependency. Its 1,161 packages (5,358,274,564 bytes) stage into 900- and 261-asset shards through the unchanged feed tool. The complete source repository archive is rehashed; original shard verification passes on Sparky, and Madmax independently compares every staged payload against the native repository manifest. Preparation takes 343.1 seconds. After both host checks, the current-cycle duplicate extraction cache is reclaimed (the same 5,358,274,564 bytes); the original repository archive and staged payloads remain preserved. Signed catalogues, final input freeze, protected-host signing, native signed resolution and installation qualification remain open. No release goal closes.
+
 - **GitHub issue:** [#303](https://github.com/jordanhubbard/daemonarchy/issues/303), [1.6.0 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/5).
 - **Release target:** 1.6.0
 - **Plan:** [Research](arm-research-20261107.md), [implementation and discovery](arm-implementation.md), [release gates](release-1.6.0.md).
