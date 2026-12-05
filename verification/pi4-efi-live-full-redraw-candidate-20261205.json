@@ -1,0 +1,235 @@
+{
+  "schema": "daemonarchy/pi4-efi-live-full-redraw-candidate@1",
+  "status": "candidate-live-config-passes-bounded-physical-installer-comparison",
+  "change": "The live GPU selector emits a fixed efifb_drm marker; the unprivileged launcher permits only its value1; the live Lua configuration selects full-monitor damage only for that marker. Other graphics paths retain their settings.",
+  "product_sources": [
+    {
+      "path": "overlay/usr/local/libexec/daemonarchy-installer/live-gpu",
+      "SHA256": "7df04fb8b8b259dce2b01fb20538e739ebf9f3ef30d41cab55becc13a0481e81"
+    },
+    {
+      "path": "overlay/usr/local/libexec/daemonarchy-installer/live-desktop",
+      "SHA256": "b7d37e781b233e25828c176fa433af22fb79dde5dac6795a39bc5b357137b22b"
+    },
+    {
+      "path": "overlay/usr/local/share/daemonarchy-installer/live/hyprland.lua",
+      "SHA256": "f0a2abc900bcd93a9f24a2302e09fa19357c6da44062e0c95838110dfa9275e8"
+    }
+  ],
+  "original_physical_boot_and_staged_compositor": "Same older preserved boot and staged Hyprland0.57.2/Aquamarine0.16 described in pi4-cold-partial-redraw-controls-20261205.json. No fresh full1.6 image boot is claimed.",
+  "cases": [
+    {
+      "case": 16,
+      "status": "comparison-stopped-before-completion",
+      "peak_temperature_C": 41.4,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "restored_active_VT": 1,
+      "damage_control": {
+        "option": "debug:damage_tracking",
+        "int": 1,
+        "set": true
+      },
+      "incomplete_reason": "Clients query exceeded unchanged4-second bound during automatic GTK startup."
+    },
+    {
+      "case": 17,
+      "status": "comparison-stopped-before-completion",
+      "peak_temperature_C": 40.5,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "restored_active_VT": 1,
+      "damage_control": {
+        "option": "debug:damage_tracking",
+        "int": 1,
+        "set": true
+      },
+      "incomplete_reason": "Helper used obsolete command syntax; native Lua mode rejected it before installer launch."
+    },
+    {
+      "case": 18,
+      "status": "bounded-motion-comparison-completed",
+      "moves": 39,
+      "independent_sample_count": 1430,
+      "independent_zero_grid_samples": 0,
+      "independent_minimum_nonblack_grid": 144,
+      "peak_temperature_C": 44.7,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "restored_active_VT": 1,
+      "damage_control": {
+        "option": "debug:damage_tracking",
+        "int": 1,
+        "set": true
+      },
+      "installer_first_stable_frame_seconds_since_compositor_start": 28.091469307022635,
+      "motion_IPC_seconds": {
+        "median": 0.3875633209827356,
+        "maximum": 0.4180640339618549,
+        "observations": 39,
+        "measured_frame_rate": false
+      }
+    },
+    {
+      "case": 19,
+      "status": "bounded-motion-comparison-completed",
+      "moves": 39,
+      "independent_sample_count": 1434,
+      "independent_zero_grid_samples": 0,
+      "independent_minimum_nonblack_grid": 144,
+      "peak_temperature_C": 43.4,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "restored_active_VT": 1,
+      "candidate_live_config_SHA256": "f0a2abc900bcd93a9f24a2302e09fa19357c6da44062e0c95838110dfa9275e8",
+      "damage_control": {
+        "option": "debug:damage_tracking",
+        "int": 1,
+        "set": true
+      },
+      "installer_first_stable_frame_seconds_since_compositor_start": 28.315961280022748,
+      "motion_IPC_seconds": {
+        "median": 0.38438426301581785,
+        "maximum": 0.3991758329793811,
+        "observations": 39,
+        "measured_frame_rate": false
+      }
+    }
+  ],
+  "offscreen_controls": [
+    {
+      "status": "completed",
+      "size": [
+        64,
+        64
+      ],
+      "renderer": "llvmpipe (LLVM 19.1.7, 128 bits)",
+      "GL_version": "OpenGL ES 3.2 Mesa 26.2.2",
+      "EGL_version": [
+        1,
+        5
+      ],
+      "all_pixels_match": true,
+      "observations": 15,
+      "result_SHA256": "d6f87619fe6680a5d7d2be5937e13b8528efb082e8dac3e4fd4cc159520ffc9e",
+      "source_SHA256": "388cf20180db785053d26150e49048caff99584153a04839910253abc6e61ba8",
+      "scope": "Own three GBM dumb buffers, two EGL contexts, direct imported-renderbuffer clears and CPU readback; no texture draw, damage-ring, compositor, KMS or VT acceptance."
+    },
+    {
+      "status": "completed",
+      "size": [
+        1920,
+        1080
+      ],
+      "renderer": "llvmpipe (LLVM 19.1.7, 128 bits)",
+      "GL_version": "OpenGL ES 3.2 Mesa 26.2.2",
+      "EGL_version": [
+        1,
+        5
+      ],
+      "all_pixels_match": true,
+      "observations": 15,
+      "result_SHA256": "a87f9aa7973aa14dd5ad61e56c4c0482f59bab4fb273572e20ae227304f15b29",
+      "source_SHA256": "31b125213b8d8a3c41510c81104e075ac33ac74d2b7d69e5f197b3dee09e8188",
+      "scope": "Own three GBM dumb buffers, two EGL contexts, direct imported-renderbuffer clears and CPU readback; no texture draw, damage-ring, compositor, KMS or VT acceptance."
+    }
+  ],
+  "Aquamarine_source_archive_SHA256": "42339c3096c9de6582c0d71bc86b7e63334a3faf6a2b917d385ad093caf66c3c",
+  "Aquamarine_source_matches_ports_distinfo": true,
+  "bounds": {
+    "startup_seconds": 45,
+    "whole_seconds": 90,
+    "control_query_seconds": 4,
+    "motion_seconds": 15,
+    "thermal_stop_C": 60,
+    "render_CPUs": 1,
+    "llvmpipe_threads": 1,
+    "deadline_extensions": false
+  },
+  "actual_installer_scope": "Real live-installer welcome window and mouse motion only. No clicks, typing, validation, installation, target writes or installed desktop acceptance. Original application session survives. Sound startup chime omitted and installer launch deferred until compositor readiness for independent first-frame observation.",
+  "host_tests": {
+    "live_desktop_shell_suite": "passed",
+    "coverage": "Existing service/GPU/payload/session/image checks plus the real fixed-marker launcher path and a Pi4 selection fixture with only a primary DRM node.",
+    "native_renderer_and_installer": "candidate config getter selects damage1; independent physical grid stays entirely nonblack in1434 samples during39 controlled moves"
+  },
+  "preservation": {
+    "native": {
+      "manifest_SHA256": "33f79fcb34541f6b6690922a1de883b89dd19a6f5d86c08b3ec8756e93a79060",
+      "members": 133,
+      "payload_bytes": 590829,
+      "unarchivable_endpoints": 4,
+      "archive": "native-cold-context.tar",
+      "archive_bytes": 819200,
+      "archive_SHA256": "1b98c0896c000b8e9af85f183c4db84f4f5574f890d65515e28c6aca07c2189f",
+      "tar_exit": 0,
+      "release_qualified": false
+    },
+    "native_readbacks": [
+      {
+        "status": "passed-complete-cold-compositor-context-readback",
+        "reader": "sparky",
+        "members": 133,
+        "payload_bytes": 590829,
+        "manifest_SHA256": "33f79fcb34541f6b6690922a1de883b89dd19a6f5d86c08b3ec8756e93a79060",
+        "archive_SHA256": "1b98c0896c000b8e9af85f183c4db84f4f5574f890d65515e28c6aca07c2189f",
+        "contents_modes_owners_nanoseconds_and_links_verified": true,
+        "closed_endpoints_have_no_payload": 4,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-complete-cold-compositor-context-readback",
+        "reader": "madmax",
+        "members": 133,
+        "payload_bytes": 590829,
+        "manifest_SHA256": "33f79fcb34541f6b6690922a1de883b89dd19a6f5d86c08b3ec8756e93a79060",
+        "archive_SHA256": "1b98c0896c000b8e9af85f183c4db84f4f5574f890d65515e28c6aca07c2189f",
+        "contents_modes_owners_nanoseconds_and_links_verified": true,
+        "closed_endpoints_have_no_payload": 4,
+        "release_qualified": false
+      }
+    ],
+    "host_readbacks": [
+      {
+        "status": "passed-complete-cold-host-companion-readback",
+        "reader": "sparky",
+        "manifest_SHA256": "ae9871197eecb9421d71e504737e7d35f8118588c29c247d38b1b1aa1b399d98",
+        "files": 35,
+        "bytes": 437822,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-complete-cold-host-companion-readback",
+        "reader": "madmax",
+        "manifest_SHA256": "ae9871197eecb9421d71e504737e7d35f8118588c29c247d38b1b1aa1b399d98",
+        "files": 35,
+        "bytes": 437822,
+        "release_qualified": false
+      }
+    ],
+    "closure": {
+      "status": "closed",
+      "groups": [
+        64443,
+        66296,
+        66947,
+        69262
+      ],
+      "clients": [
+        67082,
+        69369
+      ],
+      "original_session_preserved": true,
+      "active_console": 1
+    }
+  },
+  "limitations": [
+    "Visual usability feedback pending.",
+    "Sustained unrestricted/default-thread thermal and responsiveness acceptance remains open. These bounded controls use one CPU and one llvmpipe thread.",
+    "Actual fresh-image live-gpu detection and end-to-end launcher, installed-desktop and final-media qualification remain open.",
+    "The underlying partial-redraw fault remains unresolved. Full redraw is a guarded workaround with additional rendering cost.",
+    "No canonical lifecycle receipt or release acceptance earned."
+  ],
+  "original_session_configuration_changed": false,
+  "physical_media_firmware_or_package_database_changed": false,
+  "release_qualified": false
+}
