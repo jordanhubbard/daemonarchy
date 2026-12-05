@@ -1620,3 +1620,21 @@ The fleet recheck also finds the operator-selected Puck/Rocky MAC route
 authenticated, with fresh Rocky, Natasha and Bullwinkle heartbeats. This session's
 CLI registration is refreshed. That clears the old credential observation, but
 does not grant Madmax's missing builder execution context or dispatch a build.
+
+The next [closed broad run and wrapper correction](../../verification/framework-bazel-wrapper-correction-20261205.json)
+records 1,976 passes, 86 declared skips and one failure after 1,043 seconds. My
+test-local Bazel wrapper prepended a startup option to `--version`; Bazel rejects
+that combination. Forwarding this sole version argument unchanged corrects the
+wrapper without modifying framework source, test assertions or build arguments.
+The focused module then records one pass and its original unavailable native
+C++ toolchain skip. This is another avoidable controller setup defect, separate
+from product implementation. Both readers reopen all 1,199 files in the closed
+packet; no complete matrix pass follows from that custody or focused result.
+
+Keep fixes small and publish them before the next long check. The installed
+Pi4 policy is committed separately from native acceptance: the startup service
+and both installed session configurations have passing controller controls,
+while package construction and real installed-session rendering remain open.
+The [ports review](https://github.com/jordanhubbard/daemonarchy-ports/pull/153)
+and [product policy record](../../verification/pi4-installed-redraw-policy-controls-20261205.json)
+make that distinction reviewable without restarting the operator's desktop.
