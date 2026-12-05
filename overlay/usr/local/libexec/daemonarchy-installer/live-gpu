@@ -176,7 +176,7 @@ main() {
 
   : >"$LIVE_STATE/desktop.env"
   if [[ ${gpu_modules[*]} == efifb_drm ]]; then
-    printf 'LIBGL_ALWAYS_SOFTWARE=1\n' >"$LIVE_STATE/desktop.env"
+    printf 'LIBGL_ALWAYS_SOFTWARE=1\nDAEMONARCHY_EFIFB_DRM=1\n' >"$LIVE_STATE/desktop.env"
   fi
   if $gpu_nvidia; then
     gpu_prepare_live_compat

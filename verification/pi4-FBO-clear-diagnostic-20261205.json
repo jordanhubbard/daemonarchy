@@ -1,0 +1,149 @@
+{
+  "schema": "daemonarchy/pi4-FBO-clear-diagnostic@1",
+  "status": "repeated-clear-and-color-invalidation-suppression-does-not-resolve-blanking",
+  "scope": "Diagnostic interposition in separate cold console9 processes, on the same older physical boot and staged newer compositor described by pi4-cold-partial-redraw-controls-20261205.json. Original user session restored. Not complete current-image or installed-desktop qualification.",
+  "diagnostic_ELF_SHA256": "31d46c3a3cb47e58a87eff966ae22dda5e7e718066d41e31c103a0dc15601cfa",
+  "diagnostic_source_SHA256": "b52de0321940c57c0342237850861ca93baeaadc7268c7c521e79d2946041623",
+  "native_mock_loader_controls": {
+    "trace_and_retention_modes": "passed",
+    "first_clear_per_EGL_context_preserved": true,
+    "deleted_and_reused_framebuffer_reinitialized": true,
+    "other_library_callers_unchanged": true,
+    "physical_display_used_for_mock_controls": false
+  },
+  "bounds": {
+    "startup_seconds": 45,
+    "whole_seconds": 90,
+    "motion_seconds": 15,
+    "control_query_seconds": 4,
+    "thermal_stop_C": 60,
+    "render_CPUs": 1,
+    "llvmpipe_threads": 1
+  },
+  "cases": [
+    {
+      "case": 14,
+      "status": "bounded-motion-comparison-completed",
+      "control": "Cold normal damage2 with trace-only FBO interposition. The diagnostic does not change GL clear/invalidation calls.",
+      "moves": 74,
+      "independent_sample_count": 1418,
+      "independent_zero_grid_samples": 431,
+      "independent_minimum_nonblack_grid": 0,
+      "peak_temperature_C": 41.9,
+      "FBO_trace": {
+        "SHA256": "f45f98b14e7a61632ad160dc62736db89d7405be66ce7b060d8298d6be8e88c9",
+        "events": 365,
+        "clear_events": 184,
+        "invalidation_events": 181,
+        "interventions": 0,
+        "contexts": 2
+      },
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "restored_active_VT": 1
+    },
+    {
+      "case": 15,
+      "status": "bounded-motion-comparison-completed",
+      "control": "Cold normal damage2 with diagnostic repeated color-clear suppression in compositor callers only. Diagnostic mechanism experiment, not a product fix.",
+      "moves": 74,
+      "independent_sample_count": 1419,
+      "independent_zero_grid_samples": 477,
+      "independent_minimum_nonblack_grid": 0,
+      "peak_temperature_C": 40.9,
+      "FBO_trace": {
+        "SHA256": "c7b2ac197110e5fb2491293ef406b583dc137658c32278965ee74cc5222e55ce",
+        "events": 379,
+        "clear_events": 191,
+        "invalidation_events": 188,
+        "interventions": 375,
+        "contexts": 2
+      },
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "restored_active_VT": 1
+    }
+  ],
+  "interpretation": {
+    "trace_only_reproduces_failure": true,
+    "retention_mode_eliminates_failure": false,
+    "retention_mode_interventions_observed": 375,
+    "suppression_is_safe_product_fix": false,
+    "source_cause": "Unresolved. A default partial redraw still blanks despite suppressing repeated compositor color clears and color invalidation hints. Examine output-buffer damage/retention; full-monitor redraw control remains the only consistently passing cold control.",
+    "sample_counts_are_not_normalized_frame_rates": true,
+    "earlier_working_image_identity": "unconfirmed"
+  },
+  "preservation": {
+    "native": {
+      "manifest_SHA256": "0228ae99dc941b82a36a5dd57acb9b39756918d7266937d0f8d5eddc505b756c",
+      "members": 72,
+      "payload_bytes": 727703,
+      "unarchivable_endpoints": 2,
+      "archive": "native-cold-context.tar",
+      "archive_bytes": 849920,
+      "archive_SHA256": "ae217b17454c43cad0c8631cb55127c41619fbea0d32f6a447147f0c57870570",
+      "tar_exit": 0,
+      "release_qualified": false
+    },
+    "native_readbacks": [
+      {
+        "status": "passed-complete-cold-compositor-context-readback",
+        "reader": "sparky",
+        "members": 72,
+        "payload_bytes": 727703,
+        "manifest_SHA256": "0228ae99dc941b82a36a5dd57acb9b39756918d7266937d0f8d5eddc505b756c",
+        "archive_SHA256": "ae217b17454c43cad0c8631cb55127c41619fbea0d32f6a447147f0c57870570",
+        "contents_modes_owners_nanoseconds_and_links_verified": true,
+        "closed_endpoints_have_no_payload": 2,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-complete-cold-compositor-context-readback",
+        "reader": "madmax",
+        "members": 72,
+        "payload_bytes": 727703,
+        "manifest_SHA256": "0228ae99dc941b82a36a5dd57acb9b39756918d7266937d0f8d5eddc505b756c",
+        "archive_SHA256": "ae217b17454c43cad0c8631cb55127c41619fbea0d32f6a447147f0c57870570",
+        "contents_modes_owners_nanoseconds_and_links_verified": true,
+        "closed_endpoints_have_no_payload": 2,
+        "release_qualified": false
+      }
+    ],
+    "host_companion_readbacks": [
+      {
+        "status": "passed-complete-cold-host-companion-readback",
+        "reader": "sparky",
+        "manifest_SHA256": "ea74bd9e63224b2e4df3f064cd51963363452b072e0a5972df195d7631df0bb9",
+        "files": 24,
+        "bytes": 437632,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-complete-cold-host-companion-readback",
+        "reader": "madmax",
+        "manifest_SHA256": "ea74bd9e63224b2e4df3f064cd51963363452b072e0a5972df195d7631df0bb9",
+        "files": 24,
+        "bytes": 437632,
+        "release_qualified": false
+      }
+    ],
+    "closure": {
+      "status": "closed",
+      "groups": [
+        54363,
+        57671
+      ],
+      "clients": [
+        54422,
+        57711
+      ],
+      "original_session_preserved": true,
+      "active_console": 1
+    }
+  },
+  "persistent_product_or_user_configuration_changed": false,
+  "package_database_changed": false,
+  "physical_media_or_firmware_changed": false,
+  "canonical_receipt_earned": false,
+  "release_qualified": false
+}

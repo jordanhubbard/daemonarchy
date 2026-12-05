@@ -1,0 +1,749 @@
+{
+  "schema": "daemonarchy/native-retained-currentness-profile@1",
+  "status": "diagnostic-completed-no-optimization-accepted",
+  "framework_revision": "1577cb61eb38f23f501bec55f7e4f8f39be0631a",
+  "source_revision": "d3e5d9aced5719ec537d656e1aa38022ae560c44",
+  "platform": "FreeBSD 16 CURRENT arm64",
+  "guest_memory_GiB": 24,
+  "CPUs": 8,
+  "execution_affinity": "guest CPU 7",
+  "profile": {
+    "phase": "command initialization",
+    "wall_seconds": 60.18466021899985,
+    "total_profile_seconds": 59.919737819000005,
+    "total_calls": 106672507,
+    "primitive_calls": 103693030,
+    "SHA256": "6abf98324f2e8c84a09f1368b0c4f6be263bfc4b1585b914afa7740dbb7d89b8",
+    "interrupted_diagnostic_only": true,
+    "profiler_overhead_not_normalized": true,
+    "top_cumulative": [
+      {
+        "file": "src/literate_ai/cli/dispatch.py",
+        "line": 3419,
+        "function": "main",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.00030902400000000003,
+        "cumulative_seconds": 60.125195387000005
+      },
+      {
+        "file": "src/literate_ai/cli/dispatch.py",
+        "line": 185,
+        "function": "_handle",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 1.4000000000000001e-05,
+        "cumulative_seconds": 59.844994859
+      },
+      {
+        "file": "src/literate_ai/cli/package.py",
+        "line": 788,
+        "function": "package_from_args",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 1.4816e-05,
+        "cumulative_seconds": 59.844979179000006
+      },
+      {
+        "file": "src/literate_ai/cli/retained_unit_package.py",
+        "line": 113,
+        "function": "retained_unit_package_from_args",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 1.7888000000000002e-05,
+        "cumulative_seconds": 59.844963707000005
+      },
+      {
+        "file": "src/literate_ai/cli/retained_unit_execution.py",
+        "line": 237,
+        "function": "execute_retained_unit_package_from_args",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.000348848,
+        "cumulative_seconds": 59.825429931
+      },
+      {
+        "file": "src/literate_ai/cli/retained_project.py",
+        "line": 117,
+        "function": "current_authority",
+        "primitive_calls": 4,
+        "calls": 4,
+        "own_seconds": 0.00248176,
+        "cumulative_seconds": 39.38662646
+      },
+      {
+        "file": "src/literate_ai/cli/execution_workers.py",
+        "line": 175,
+        "function": "dispatch_with_worker_health_poll",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 9.728e-06,
+        "cumulative_seconds": 36.766853613
+      },
+      {
+        "file": "src/literate_ai/cli/retained_unit_execution.py",
+        "line": 588,
+        "function": "execute",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 8.5456e-05,
+        "cumulative_seconds": 36.766842861
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_runtime.py",
+        "line": 73,
+        "function": "execute_local_retained_project",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 3.1744e-05,
+        "cumulative_seconds": 35.679704125
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_runtime.py",
+        "line": 141,
+        "function": "_execute_retained_project",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.0008821600000000001,
+        "cumulative_seconds": 35.679672381
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_planning.py",
+        "line": 127,
+        "function": "plan_retained_project_with_graph",
+        "primitive_calls": 4,
+        "calls": 4,
+        "own_seconds": 0.010838384000000001,
+        "cumulative_seconds": 34.707877404
+      },
+      {
+        "file": "src/literate_ai/cli/retained_unit_execution.py",
+        "line": 311,
+        "function": "current_plan",
+        "primitive_calls": 3,
+        "calls": 3,
+        "own_seconds": 0.0039489600000000005,
+        "cumulative_seconds": 29.496065933
+      },
+      {
+        "file": "src/literate_ai/cli/retained_unit_execution.py",
+        "line": 211,
+        "function": "__call__",
+        "primitive_calls": 3,
+        "calls": 3,
+        "own_seconds": 0.008919024000000001,
+        "cumulative_seconds": 29.492116973
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_execution.py",
+        "line": 154,
+        "function": "__init__",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.000352528,
+        "cumulative_seconds": 25.456681294000003
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 733,
+        "function": "verify_retained_project_inputs",
+        "primitive_calls": 5,
+        "calls": 5,
+        "own_seconds": 0.000449216,
+        "cumulative_seconds": 19.970341151
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 745,
+        "function": "_verify_inputs",
+        "primitive_calls": 5,
+        "calls": 5,
+        "own_seconds": 0.09141924800000001,
+        "cumulative_seconds": 19.930612639
+      },
+      {
+        "file": "src/literate_ai/cli/retained_unit_execution.py",
+        "line": 95,
+        "function": "_prepare_retained_unit_execution",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.0025243040000000002,
+        "cumulative_seconds": 12.926227807
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 236,
+        "function": "metadata",
+        "primitive_calls": 164756,
+        "calls": 164756,
+        "own_seconds": 0.143184688,
+        "cumulative_seconds": 12.538747183
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 220,
+        "function": "parent",
+        "primitive_calls": 195563,
+        "calls": 195563,
+        "own_seconds": 0.267777392,
+        "cumulative_seconds": 12.078531040000001
+      },
+      {
+        "file": "src/literate_ai/adapters/component_lock_application.py",
+        "line": 83,
+        "function": "current_project_component_lock_bindings",
+        "primitive_calls": 11,
+        "calls": 11,
+        "own_seconds": 0.010615168000000001,
+        "cumulative_seconds": 11.640685967000001
+      },
+      {
+        "file": "src/literate_ai/adapters/component_lock_application.py",
+        "line": 142,
+        "function": "_read_current_component_lock",
+        "primitive_calls": 55,
+        "calls": 55,
+        "own_seconds": 0.006461440000000001,
+        "cumulative_seconds": 11.486553183
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 157,
+        "function": "directory",
+        "primitive_calls": 195703,
+        "calls": 195703,
+        "own_seconds": 2.7217554080000004,
+        "cumulative_seconds": 11.103619104
+      },
+      {
+        "file": "src/literate_ai/adapters/component_lock_application.py",
+        "line": 67,
+        "function": "current_project_component_locks",
+        "primitive_calls": 10,
+        "calls": 10,
+        "own_seconds": 0.00133008,
+        "cumulative_seconds": 10.608784879
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_execution.py",
+        "line": 448,
+        "function": "_require_current_plan",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 6.2496e-05,
+        "cumulative_seconds": 9.927545135
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_runtime.py",
+        "line": 225,
+        "function": "current_local_plan",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.00010057600000000001,
+        "cumulative_seconds": 9.927311631
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 405,
+        "function": "_stream",
+        "primitive_calls": 27407,
+        "calls": 27407,
+        "own_seconds": 0.239548752,
+        "cumulative_seconds": 9.650183648
+      },
+      {
+        "file": "src/literate_ai/projects.py",
+        "line": 1220,
+        "function": "_read",
+        "primitive_calls": 8330,
+        "calls": 8330,
+        "own_seconds": 0.11479048,
+        "cumulative_seconds": 9.450029471
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_boms.py",
+        "line": 84,
+        "function": "__post_init__",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.006636400000000001,
+        "cumulative_seconds": 9.296955215
+      },
+      {
+        "file": "src/literate_ai/adapters/dependencies/cyclonedx.py",
+        "line": 371,
+        "function": "build_cyclonedx_bom",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.025580976000000002,
+        "cumulative_seconds": 8.944408207
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 467,
+        "function": "_inventory",
+        "primitive_calls": 10,
+        "calls": 10,
+        "own_seconds": 0.0009944160000000001,
+        "cumulative_seconds": 8.797089728000001
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 482,
+        "function": "visit",
+        "primitive_calls": 380,
+        "calls": 53940,
+        "own_seconds": 0.17796924800000002,
+        "cumulative_seconds": 8.790695344000001
+      },
+      {
+        "file": "src/literate_ai/adapters/dependencies/cyclonedx.py",
+        "line": 140,
+        "function": "validate_cyclonedx_bom",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.0042399840000000005,
+        "cumulative_seconds": 8.511580367
+      },
+      {
+        "file": "src/literate_ai/adapters/dependencies/cyclonedx.py",
+        "line": 180,
+        "function": "_validate_cyclonedx_bom_one",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.022579712000000002,
+        "cumulative_seconds": 8.507340383
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method posix.stat>",
+        "primitive_calls": 2836129,
+        "calls": 2836129,
+        "own_seconds": 7.181438031000001,
+        "cumulative_seconds": 8.266459135
+      },
+      {
+        "file": "src/literate_ai/contracts/paths.py",
+        "line": 65,
+        "function": "canonical_relative_posix_paths",
+        "primitive_calls": 51741,
+        "calls": 51741,
+        "own_seconds": 0.442050928,
+        "cumulative_seconds": 7.434893936000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'read' of '_io.BufferedReader' objects>",
+        "primitive_calls": 97442,
+        "calls": 97442,
+        "own_seconds": 7.38252003,
+        "cumulative_seconds": 7.38252003
+      },
+      {
+        "file": "src/literate_ai/adapters/project_validation.py",
+        "line": 1015,
+        "function": "validated_project_authority_identity",
+        "primitive_calls": 8,
+        "calls": 8,
+        "own_seconds": 0.000865456,
+        "cumulative_seconds": 6.8282035830000005
+      },
+      {
+        "file": "src/literate_ai/adapters/project_validation.py",
+        "line": 970,
+        "function": "authority_identity",
+        "primitive_calls": 8,
+        "calls": 8,
+        "own_seconds": 0.000919216,
+        "cumulative_seconds": 6.827338127000001
+      },
+      {
+        "file": "src/literate_ai/adapters/project_validation.py",
+        "line": 743,
+        "function": "validate",
+        "primitive_calls": 8,
+        "calls": 8,
+        "own_seconds": 0.005129072,
+        "cumulative_seconds": 6.826346255000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.next>",
+        "primitive_calls": 72577,
+        "calls": 223872,
+        "own_seconds": 0.040911296,
+        "cumulative_seconds": 6.510118095
+      },
+      {
+        "file": "src/literate_ai/contracts/paths.py",
+        "line": 28,
+        "function": "canonical_relative_posix_path",
+        "primitive_calls": 72905,
+        "calls": 72905,
+        "own_seconds": 1.1597747680000001,
+        "cumulative_seconds": 6.273142160000001
+      },
+      {
+        "file": "src/literate_ai/contracts/paths.py",
+        "line": 76,
+        "function": "<genexpr>",
+        "primitive_calls": 123894,
+        "calls": 123894,
+        "own_seconds": 0.031971088,
+        "cumulative_seconds": 6.2669650720000005
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 810,
+        "function": "capture_retained_project_inputs",
+        "primitive_calls": 1,
+        "calls": 1,
+        "own_seconds": 0.024674704000000002,
+        "cumulative_seconds": 5.919602176000001
+      },
+      {
+        "file": "pathlib.py",
+        "line": 407,
+        "function": "_load_parts",
+        "primitive_calls": 574742,
+        "calls": 574742,
+        "own_seconds": 0.614959216,
+        "cumulative_seconds": 5.210270864
+      },
+      {
+        "file": "src/literate_ai/adapters/project_validation.py",
+        "line": 109,
+        "function": "_documentation_catalog",
+        "primitive_calls": 8,
+        "calls": 8,
+        "own_seconds": 0.006172896000000001,
+        "cumulative_seconds": 5.035557775
+      }
+    ],
+    "top_own": [
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'read' of '_io.BufferedReader' objects>",
+        "primitive_calls": 97442,
+        "calls": 97442,
+        "own_seconds": 7.38252003,
+        "cumulative_seconds": 7.38252003
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method posix.stat>",
+        "primitive_calls": 2836129,
+        "calls": 2836129,
+        "own_seconds": 7.181438031000001,
+        "cumulative_seconds": 8.266459135
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 157,
+        "function": "directory",
+        "primitive_calls": 195703,
+        "calls": 195703,
+        "own_seconds": 2.7217554080000004,
+        "cumulative_seconds": 11.103619104
+      },
+      {
+        "file": "pathlib.py",
+        "line": 387,
+        "function": "_parse_path",
+        "primitive_calls": 574805,
+        "calls": 574805,
+        "own_seconds": 2.217254688,
+        "cumulative_seconds": 3.8137826880000003
+      },
+      {
+        "file": "src/literate_ai/contracts/identity.py",
+        "line": 52,
+        "function": "_canonical_value",
+        "primitive_calls": 10644,
+        "calls": 1439722,
+        "own_seconds": 1.5157521440000001,
+        "cumulative_seconds": 2.3137370720000003
+      },
+      {
+        "file": "src/literate_ai/contracts/paths.py",
+        "line": 28,
+        "function": "canonical_relative_posix_path",
+        "primitive_calls": 72905,
+        "calls": 72905,
+        "own_seconds": 1.1597747680000001,
+        "cumulative_seconds": 6.273142160000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "primitive_calls": 11186895,
+        "calls": 11186895,
+        "own_seconds": 1.08227104,
+        "cumulative_seconds": 1.422477008
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 75,
+        "function": "_identity",
+        "primitive_calls": 2540837,
+        "calls": 2540837,
+        "own_seconds": 1.0158327040000001,
+        "cumulative_seconds": 1.19731088
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method posix.lstat>",
+        "primitive_calls": 191020,
+        "calls": 191020,
+        "own_seconds": 0.89289976,
+        "cumulative_seconds": 0.89978696
+      },
+      {
+        "file": "src/literate_ai/contracts/paths.py",
+        "line": 54,
+        "function": "<genexpr>",
+        "primitive_calls": 5625580,
+        "calls": 5625580,
+        "own_seconds": 0.890890976,
+        "cumulative_seconds": 1.1884716160000002
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.any>",
+        "primitive_calls": 1072574,
+        "calls": 1072814,
+        "own_seconds": 0.8740943040000001,
+        "cumulative_seconds": 2.679499616
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method sys.intern>",
+        "primitive_calls": 4434998,
+        "calls": 4434998,
+        "own_seconds": 0.847871904,
+        "cumulative_seconds": 0.847871904
+      },
+      {
+        "file": "pathlib.py",
+        "line": 358,
+        "function": "__init__",
+        "primitive_calls": 876764,
+        "calls": 876764,
+        "own_seconds": 0.8454841430000001,
+        "cumulative_seconds": 1.314322511
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'update' of '_hashlib.HASH' objects>",
+        "primitive_calls": 42440,
+        "calls": 42440,
+        "own_seconds": 0.737576592,
+        "cumulative_seconds": 0.737576592
+      },
+      {
+        "file": "pathlib.py",
+        "line": 407,
+        "function": "_load_parts",
+        "primitive_calls": 574742,
+        "calls": 574742,
+        "own_seconds": 0.614959216,
+        "cumulative_seconds": 5.210270864
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.len>",
+        "primitive_calls": 7226614,
+        "calls": 7767655,
+        "own_seconds": 0.605605232,
+        "cumulative_seconds": 0.6970558880000001
+      },
+      {
+        "file": "<frozen posixpath>",
+        "line": 71,
+        "function": "join",
+        "primitive_calls": 423996,
+        "calls": 423996,
+        "own_seconds": 0.6029548800000001,
+        "cumulative_seconds": 1.013119664
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'pop' of 'collections.OrderedDict' objects>",
+        "primitive_calls": 1757771,
+        "calls": 1757771,
+        "own_seconds": 0.563100256,
+        "cumulative_seconds": 0.563100256
+      },
+      {
+        "file": "validators.py",
+        "line": 396,
+        "function": "descend",
+        "primitive_calls": 8,
+        "calls": 195130,
+        "own_seconds": 0.5138689430000001,
+        "cumulative_seconds": 4.666306175
+      },
+      {
+        "file": "src/literate_ai/documentation.py",
+        "line": 118,
+        "function": "_blank_inline_code",
+        "primitive_calls": 66672,
+        "calls": 66672,
+        "own_seconds": 0.5079129760000001,
+        "cumulative_seconds": 0.758862928
+      },
+      {
+        "file": "src/literate_ai/adapters/retained_project_inputs.py",
+        "line": 144,
+        "function": "_root_current",
+        "primitive_calls": 195714,
+        "calls": 195714,
+        "own_seconds": 0.5061815040000001,
+        "cumulative_seconds": 2.730578
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'append' of 'list' objects>",
+        "primitive_calls": 3494875,
+        "calls": 3494875,
+        "own_seconds": 0.473873456,
+        "cumulative_seconds": 0.473873456
+      },
+      {
+        "file": "encoder.py",
+        "line": 205,
+        "function": "iterencode",
+        "primitive_calls": 10652,
+        "calls": 10652,
+        "own_seconds": 0.46723475200000003,
+        "cumulative_seconds": 0.46723475200000003
+      },
+      {
+        "file": "pathlib.py",
+        "line": 437,
+        "function": "__str__",
+        "primitive_calls": 709655,
+        "calls": 709655,
+        "own_seconds": 0.46016536,
+        "cumulative_seconds": 2.453673072
+      },
+      {
+        "file": "pathlib.py",
+        "line": 551,
+        "function": "drive",
+        "primitive_calls": 1307528,
+        "calls": 1307528,
+        "own_seconds": 0.44639035200000005,
+        "cumulative_seconds": 4.256487424
+      }
+    ]
+  },
+  "readonly_parse_scope_comparison": {
+    "order": [
+      "baseline",
+      "scoped",
+      "scoped",
+      "baseline"
+    ],
+    "plans_per_process": 3,
+    "process_seconds": {
+      "baseline": [
+        25.257444701999702,
+        25.343629726000472
+      ],
+      "scoped": [
+        25.180212334000316,
+        25.046630828999696
+      ]
+    },
+    "repeated_plan_seconds": [
+      {
+        "mode": "baseline",
+        "seconds": [
+          8.257626880000316,
+          7.838860191000094,
+          7.890195343000414
+        ]
+      },
+      {
+        "mode": "scoped",
+        "seconds": [
+          8.282796751000205,
+          7.811218990999805,
+          7.898807407999811
+        ]
+      },
+      {
+        "mode": "scoped",
+        "seconds": [
+          8.075735006999821,
+          7.7550299669992455,
+          7.989544574999854
+        ]
+      },
+      {
+        "mode": "baseline",
+        "seconds": [
+          8.236176303999855,
+          7.976173599000504,
+          7.895181502999549
+        ]
+      }
+    ],
+    "mean_process_seconds": {
+      "baseline": 25.300537214000087,
+      "scoped": 25.113421581500006
+    },
+    "all_outputs_SHA256": "2bc50dca0efba2baf78b332393f316a4189d9ff1fc907ef2a1570ec1206a53ca",
+    "all_authorizations_unchanged": true,
+    "material_benefit_demonstrated": false,
+    "implementation_change_accepted": false
+  },
+  "single_plan_scope_comparison": {
+    "rows": [
+      {
+        "mode": "baseline",
+        "seconds": 9.004937183000038
+      },
+      {
+        "mode": "scoped",
+        "seconds": 9.064462334999916
+      },
+      {
+        "mode": "scoped",
+        "seconds": 8.796434047000275
+      },
+      {
+        "mode": "baseline",
+        "seconds": 9.151942686999973
+      }
+    ],
+    "material_benefit_demonstrated": false
+  },
+  "initial_observer_failure": {
+    "phase": "before first native action",
+    "cause": "diagnostic wrapper assumed action.id; typed action exposes its ID through to_dict()",
+    "attributed_to_product": false
+  },
+  "installed_framework_modified": false,
+  "original_assertions_changed": false,
+  "original_limits_changed": false,
+  "qualification_claimed": false,
+  "native_unit_package_completion": "unverified",
+  "raw_context_independent_readback": true,
+  "next_action": "Isolate repeated fresh currentness work under existing upstream issues 117 and 432. Full terminal context is independently preserved. Retain fresh content, namespace, tool, authority and per-subprocess guards; use a fresh admitted allocation for native execution.",
+  "custody_record": "native-qualified-context-custody-20261205.json"
+}

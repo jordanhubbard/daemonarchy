@@ -1,0 +1,423 @@
+{
+  "schema": "daemonarchy/pi4-cold-partial-redraw-controls@1",
+  "status": "partial-redraw-failure-reproduced-full-monitor-control-passes-root-cause-open",
+  "scope": "Newer staged compositor on preserved older physical boot, separate console9 with original console1 restored after each bounded comparison. This is not the latest complete1.6 image or installed-desktop qualification.",
+  "physical_boot": {
+    "kernel_SHA256": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+    "kernel_source": "9720a99c26cbe281d84b86e9a88a82e8c34d091d",
+    "DRM_driver": "efifb_drm",
+    "DRM_module_SHA256": "26da77b6d8c51df5fc0c551bd5f75d8d14245c3d8693468d4b9670fc8fbbece2",
+    "renderer": "llvmpipe LLVM19.1.7, Mesa26.2.2",
+    "hardware_3D_acceleration": false
+  },
+  "new_compositor": {
+    "version": "0.57.2_5",
+    "upstream_revision": "11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947",
+    "ELF_SHA256": "0f04b4cb6bd2a097655a891ef50063e3e20b327719da8eea917617e7e9d4eaf4",
+    "package_SHA256": "caef4facbdea1a6b2afc81e324f213fe0dbe8ac2115f54444662f0d04c95a3ac",
+    "Aquamarine": "0.16.0_3",
+    "private_prefix_members": 30,
+    "private_prefix_payload_bytes": 21204344,
+    "prefix_bundle_SHA256": "eaa6c60786519eefb93232c1f5c786b0f31f9f592381c4db0125600df8f1ffae",
+    "selected_packages": [
+      {
+        "name": "aquamarine",
+        "version": "0.16.0_3",
+        "file": "aquamarine-0.16.0_3.pkg",
+        "SHA256": "975fef28989c700c03703c16d60875b4bd740892b03a2fd38a3ae4e84481a732"
+      },
+      {
+        "name": "hyprcursor",
+        "version": "0.1.14",
+        "file": "hyprcursor-0.1.14.pkg",
+        "SHA256": "dd8a1145c66933fc966e03519755ba9ed8c9c06729c4205d2aaa9d44035164c9"
+      },
+      {
+        "name": "hyprgraphics",
+        "version": "0.6.0_1",
+        "file": "hyprgraphics-0.6.0_1.pkg",
+        "SHA256": "1d0e981f593af1b383142f651209a006cb1748637e6c111f5a3c236c055016d8"
+      },
+      {
+        "name": "hyprland",
+        "version": "0.57.2_5",
+        "file": "hyprland-0.57.2_5.pkg",
+        "SHA256": "caef4facbdea1a6b2afc81e324f213fe0dbe8ac2115f54444662f0d04c95a3ac"
+      },
+      {
+        "name": "hyprutils",
+        "version": "0.14.4",
+        "file": "hyprutils-0.14.4.pkg",
+        "SHA256": "e2a877d26c5ed53fe5ca8feaf68084c7e89c03dce3259a67fdaf0c1fa2286a4c"
+      },
+      {
+        "name": "libcanberra",
+        "version": "0.30_12",
+        "file": "libcanberra-0.30_12.pkg",
+        "SHA256": "79ccf5ec72c59c2e621804e1ff05c30e797173b6de1ed6bbdb8ca4ec67733192"
+      },
+      {
+        "name": "libjxl",
+        "version": "0.13.0_1",
+        "file": "libjxl-0.13.0_1.pkg",
+        "SHA256": "efdcf85099acb5151b786c2df417ff51e9cc47b7012a1f87351c75ded294b111"
+      },
+      {
+        "name": "libltdl",
+        "version": "2.6.2",
+        "file": "libltdl-2.6.2.pkg",
+        "SHA256": "ba239d414057745aec9f745ed887733cfd2c487b16b0c364f9431f54196696bf"
+      },
+      {
+        "name": "lua55",
+        "version": "5.5.1_1",
+        "file": "lua55-5.5.1_1.pkg",
+        "SHA256": "3509d83e97dc2fae76f8b9669211496cb2cb17d88df3cec7aca9282436cd9715"
+      }
+    ],
+    "system_fallback_library_inventory_files": 199,
+    "system_fallback_library_inventory_bytes": 97647528,
+    "binding_inventory_SHA256": "dfcc6e1f9bc2461d65b8700525b34dc9d1291d690c10545141aa7dc892938422",
+    "version_and_linkage_controls_exit": 0,
+    "complete_new_release_runtime_claimed": false
+  },
+  "software_detection": {
+    "upstream_fix": "https://github.com/hyprwm/Hyprland/pull/16343",
+    "upstream_commit": "4bb6844b0351e4fbf2e3d4e46ae71b551a0e0a42",
+    "old_running_constructor_lacks_active_GL_renderer_detection": true,
+    "new_staged_constructor_calls_make_EGL_current_then_glGetString": true,
+    "fix_present_in_new_staged_version": true,
+    "full_upstream_source_archive_SHA256": "e777561940ac4d2d976f7b77a35974aeb5aa705d1d17e4a7c67d14a74139fa55",
+    "newer_version_with_fix_eliminates_Pi4_blanking": false,
+    "single_upstream_patch_isolated_against_same_version": false
+  },
+  "bounds": {
+    "startup_seconds": 45,
+    "whole_seconds": 90,
+    "motion_seconds": 15,
+    "control_query_seconds": 4,
+    "thermal_stop_C": 60,
+    "llvmpipe_threads": 1,
+    "limits_not_extended_after_failures": true,
+    "physical_render_CPU": 0
+  },
+  "cases": [
+    {
+      "case": 1,
+      "status": "comparison-stopped-before-completion",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 36.6,
+      "incomplete_reason": "Second seatd-launch refused the existing socket; no rendering test."
+    },
+    {
+      "case": 2,
+      "status": "comparison-stopped-before-completion",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 38.5,
+      "incomplete_reason": "Test directory umask blocked config access; no rendering test."
+    },
+    {
+      "case": 3,
+      "status": "comparison-stopped-before-completion",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 37.5,
+      "incomplete_reason": "Inspection ran before the instance lock was ready; invalid empty instances JSON."
+    },
+    {
+      "case": 4,
+      "status": "bounded-motion-comparison-completed",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 41.4,
+      "moves": 74,
+      "sample_count": 998,
+      "zero_grid_samples": 320
+    },
+    {
+      "case": 5,
+      "status": "bounded-motion-comparison-completed",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 42.4,
+      "moves": 73,
+      "sample_count": 982,
+      "zero_grid_samples": 362,
+      "control": "Cold normal damage with blur disabled; all other selected desktop settings unchanged."
+    },
+    {
+      "case": 6,
+      "status": "bounded-motion-comparison-completed",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 43.9,
+      "moves": 53,
+      "sample_count": 53,
+      "zero_grid_samples": 0,
+      "control": "Cold full-monitor damage with blur disabled; other selected desktop settings unchanged."
+    },
+    {
+      "case": 7,
+      "status": "bounded-motion-comparison-completed",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 43.9,
+      "moves": 53,
+      "sample_count": 53,
+      "zero_grid_samples": 0,
+      "independent_sample_count": 1429,
+      "independent_zero_grid_samples": 0,
+      "independent_minimum_nonblack_grid": 144,
+      "control": "Cold full-monitor damage with blur disabled; other selected desktop settings unchanged."
+    },
+    {
+      "case": 8,
+      "status": "bounded-motion-comparison-completed",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 44.7,
+      "moves": 53,
+      "sample_count": 53,
+      "zero_grid_samples": 0,
+      "independent_sample_count": 1428,
+      "independent_zero_grid_samples": 0,
+      "independent_minimum_nonblack_grid": 144,
+      "control": "Cold full-monitor damage with original blur enabled; other selected desktop settings unchanged."
+    },
+    {
+      "case": 9,
+      "status": "bounded-motion-comparison-completed",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 42.9,
+      "moves": 73,
+      "sample_count": 937,
+      "zero_grid_samples": 236,
+      "independent_sample_count": 1423,
+      "independent_zero_grid_samples": 391,
+      "independent_minimum_nonblack_grid": 0,
+      "post_warmup_damage_control": {
+        "option": "debug:damage_tracking",
+        "int": 2,
+        "set": true
+      },
+      "control": "Cold full-monitor startup, then restore normal damage2 after two seconds with original blur enabled."
+    },
+    {
+      "case": 10,
+      "status": "bounded-motion-comparison-completed",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 42.9,
+      "moves": 73,
+      "sample_count": 957,
+      "zero_grid_samples": 356,
+      "independent_sample_count": 1420,
+      "independent_zero_grid_samples": 557,
+      "independent_minimum_nonblack_grid": 0,
+      "explicit_full_buffer_warmup": [
+        {
+          "framebuffer": 57,
+          "nonblack_grid": 144
+        },
+        {
+          "framebuffer": 52,
+          "nonblack_grid": 144
+        },
+        {
+          "framebuffer": 51,
+          "nonblack_grid": 144
+        },
+        {
+          "framebuffer": 57,
+          "nonblack_grid": 144
+        },
+        {
+          "framebuffer": 52,
+          "nonblack_grid": 144
+        },
+        {
+          "framebuffer": 51,
+          "nonblack_grid": 144
+        }
+      ],
+      "post_warmup_damage_control": {
+        "option": "debug:damage_tracking",
+        "int": 2,
+        "set": true
+      },
+      "control": "Cold full-monitor startup, then restore normal damage2 after two seconds with original blur enabled."
+    },
+    {
+      "case": 11,
+      "status": "comparison-stopped-before-completion",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 36.6,
+      "control": "Cold scale1 with normal damage2 and original blur enabled; other selected desktop settings unchanged.",
+      "incomplete_reason": "Scale1 monitors query exceeded the unchanged4-second control bound."
+    },
+    {
+      "case": 12,
+      "status": "comparison-stopped-before-completion",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 40.5,
+      "control": "Cold scale1 with normal damage2 and original blur enabled; other selected desktop settings unchanged.",
+      "incomplete_reason": "Scale1 damage-setting query exceeded the unchanged4-second control bound after a first physical frame."
+    },
+    {
+      "case": 13,
+      "status": "bounded-motion-comparison-completed",
+      "restored_original_console": true,
+      "same_original_processes": true,
+      "package_database_unchanged": true,
+      "peak_temperature_C": 42.9,
+      "moves": 73,
+      "sample_count": 923,
+      "zero_grid_samples": 305,
+      "independent_sample_count": 1422,
+      "independent_zero_grid_samples": 485,
+      "independent_minimum_nonblack_grid": 0,
+      "invalidation_control": {
+        "option": "debug:invalidate_buffers",
+        "int": 0,
+        "set": true
+      },
+      "control": "Cold normal damage2, original blur enabled, GPU framebuffer invalidation disabled; other settings unchanged."
+    }
+  ],
+  "interpretation": {
+    "normal_partial_damage_reproduces_blanks": true,
+    "blur_disable_alone_eliminates_blanks": false,
+    "full_monitor_damage_with_blur_enabled": "1428 independent samples, all144 grid points nonblack, no blank samples",
+    "two_second_idle_warmup_suffices": false,
+    "priming_all_three_framebuffers_suffices": false,
+    "disable_GPU_invalidation_hint_alone_suffices": false,
+    "scale1_qualification": "incomplete because bounded control queries time out",
+    "full_monitor_dispatch_rate_is_not_measured_frame_rate": true,
+    "sample_rates_not_normalized": true,
+    "first_full_monitor_run_sampling_was_coupled_to_IPC": "Independent observer added because blocking mouse commands can hide intermediate frames.",
+    "permanent_full_redraw_performance_or_user_acceptance": "pending",
+    "source_fault": "unconfirmed; inspect partial-damage output retention and scratch framebuffer clearing, without assuming a startup-only defect"
+  },
+  "final_original_session": {
+    "same_compositor": true,
+    "same_focus": true,
+    "cursor_restored": true,
+    "normal_damage_mode": 2,
+    "moves": 72,
+    "samples": 2422,
+    "zero_grid_samples": 0,
+    "minimum_nonblack_grid": 144,
+    "peak_temperature_C": 39.0,
+    "original_compositor_and_installer_remain_running": true
+  },
+  "preservation": {
+    "native": {
+      "manifest_SHA256": "ddc127a9f5f498a100f4095f8957273b7109600e590832393161cd3fb0e3c802",
+      "members": 367,
+      "payload_bytes": 1882885,
+      "unarchivable_endpoints": 11,
+      "archive": "native-cold-context.tar",
+      "archive_bytes": 2498560,
+      "archive_SHA256": "bdeb8306f88f16b954ba497f6b73c037fbf699c270a738f51b097abb14a88e67",
+      "tar_exit": 0,
+      "release_qualified": false
+    },
+    "native_readbacks": [
+      {
+        "status": "passed-complete-cold-compositor-context-readback",
+        "reader": "sparky",
+        "members": 367,
+        "payload_bytes": 1882885,
+        "manifest_SHA256": "ddc127a9f5f498a100f4095f8957273b7109600e590832393161cd3fb0e3c802",
+        "archive_SHA256": "bdeb8306f88f16b954ba497f6b73c037fbf699c270a738f51b097abb14a88e67",
+        "contents_modes_owners_nanoseconds_and_links_verified": true,
+        "closed_endpoints_have_no_payload": 11,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-complete-cold-compositor-context-readback",
+        "reader": "madmax",
+        "members": 367,
+        "payload_bytes": 1882885,
+        "manifest_SHA256": "ddc127a9f5f498a100f4095f8957273b7109600e590832393161cd3fb0e3c802",
+        "archive_SHA256": "bdeb8306f88f16b954ba497f6b73c037fbf699c270a738f51b097abb14a88e67",
+        "contents_modes_owners_nanoseconds_and_links_verified": true,
+        "closed_endpoints_have_no_payload": 11,
+        "release_qualified": false
+      }
+    ],
+    "host_companion_readbacks": [
+      {
+        "status": "passed-complete-cold-host-companion-readback",
+        "reader": "sparky",
+        "manifest_SHA256": "f5b689edc23306e93af81a78065949cd04d26a1502df342bfef39a03d4b97f6b",
+        "files": 237,
+        "bytes": 222292600,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-complete-cold-host-companion-readback",
+        "reader": "madmax",
+        "manifest_SHA256": "f5b689edc23306e93af81a78065949cd04d26a1502df342bfef39a03d4b97f6b",
+        "files": 237,
+        "bytes": 222292600,
+        "release_qualified": false
+      }
+    ],
+    "all_diagnostic_owners_and_children_terminal": true,
+    "native_raw_frame_files_created": false,
+    "final_closure_check_SHA256": "0ac7a759a6d8a6ca25d722b6ae73e0f1b56dde609b136d3c9cc63aa862f7f414",
+    "final_additive_readbacks": [
+      {
+        "status": "passed-final-closure-additive-readback",
+        "reader": "sparky",
+        "manifest_SHA256": "9657de53e9eba17bbadf165e2eba5b9bf1d857604db677ad0cf77cefe3bab0ea",
+        "files": 5
+      },
+      {
+        "status": "passed-final-closure-additive-readback",
+        "reader": "madmax",
+        "manifest_SHA256": "9657de53e9eba17bbadf165e2eba5b9bf1d857604db677ad0cf77cefe3bab0ea",
+        "files": 5
+      }
+    ]
+  },
+  "persistent_product_or_user_configuration_changed": false,
+  "package_database_changed": false,
+  "physical_media_or_firmware_changed": false,
+  "canonical_receipt_earned": false,
+  "release_qualified": false,
+  "rendering_scene": {
+    "normal_config_template_SHA256": "cca2f09d33d3d42ceb0a8550cbe79ba50b2e11187d259aafcddea233c43c8312",
+    "comparison_scene": "One foot terminal replaces installer startup in the test session; greeting sound omitted. Original installer stays alive on console1. Per-case rendering overrides are retained with each native config.",
+    "equivalent_full_installer_workflow_claimed": false
+  },
+  "checks": {
+    "documentation_tests": {
+      "passed": 4,
+      "failed": 0
+    },
+    "git_diff_check": "passed",
+    "project_validate_exit": 2,
+    "project_validate_failure": "project.documentation_authority_review_stale",
+    "documentation_authority_SHA256": "b36f906524a77726ead4d00814c5c2e8d769cb6e6e0b2b79c6f074dbd5f0503a",
+    "human_review_not_self_attested": true
+  }
+}

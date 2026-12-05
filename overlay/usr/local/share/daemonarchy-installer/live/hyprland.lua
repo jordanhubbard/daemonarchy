@@ -20,6 +20,13 @@ hl.config({
   },
 })
 
+-- EFI firmware scanout uses CPU rendering. Partial redraw currently produces
+-- blank frames on Pi4; redraw the whole monitor until that path is repaired.
+-- live-gpu sets this marker only after validating the efifb_drm display.
+if os.getenv("DAEMONARCHY_EFIFB_DRM") == "1" then
+  hl.config({ debug = { damage_tracking = 1 } })
+end
+
 hl.bind("SUPER + RETURN", hl.dsp.exec_cmd("foot"))
 hl.bind("SUPER + I", hl.dsp.exec_cmd(installer))
 hl.bind("SUPER + Q", hl.dsp.window.close())

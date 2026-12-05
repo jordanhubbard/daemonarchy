@@ -197,7 +197,8 @@ class QemuWorker:
             "cpu",
         }
         if (
-            set(self.config) != required
+            not required <= set(self.config)
+            or set(self.config) - required - {"host_cpu_affinity"}
             or self.config["schema"] != "daemonarchy/qemu-worker-config@1"
         ):
             raise ValueError("invalid worker configuration")
@@ -212,6 +213,16 @@ class QemuWorker:
                 or not minimum <= self.config[key] <= maximum
             ):
                 raise ValueError("worker resource bound invalid: " + key)
+        self.host_cpus = self.config.get("host_cpu_affinity")
+        if "host_cpu_affinity" in self.config:
+            if (
+                not isinstance(self.host_cpus, list)
+                or not self.config["cpus"] <= len(self.host_cpus) <= 64
+                or any(type(cpu) is not int or cpu < 0 for cpu in self.host_cpus)
+                or len(set(self.host_cpus)) != len(self.host_cpus)
+            ):
+                raise ValueError("invalid host CPU affinity selection")
+            self.check_host_cpus()
         if self.config["accelerator"] not in ("tcg,thread=multi", "hvf", "kvm"):
             raise ValueError("unsupported accelerator selection")
         if (
@@ -284,6 +295,67 @@ class QemuWorker:
         self.seen = set()
         self.revoked = False
         self.inspections = 0
+
+    def check_host_cpus(self):
+        if not hasattr(os, "sched_getaffinity") or not hasattr(os, "sched_setaffinity"):
+            raise ValueError("host CPU affinity is unavailable on this controller")
+        if not set(self.host_cpus) <= os.sched_getaffinity(0):
+            raise ValueError("selected host CPUs exceed the controller allocation")
+
+    def start_child(self, log):
+        # Inherit the selection at exec, before QEMU creates any vCPU threads.
+        # Restrict only this calling thread, then restore it even if launch fails.
+        original = None
+        eligible = sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None
+        capacity = []
+        for cpu in eligible or []:
+            row = {"cpu": cpu}
+            for name, relative in (
+                ("capacity", "cpu_capacity"),
+                ("maximum_frequency_kHz", "cpufreq/cpuinfo_max_freq"),
+            ):
+                path = Path("/sys/devices/system/cpu") / ("cpu" + str(cpu)) / relative
+                try:
+                    row[name] = int(path.read_text().strip())
+                except (OSError, ValueError):
+                    row[name] = None
+            capacity.append(row)
+        self.host_placement = {
+            "controller_eligible_cpus": eligible,
+            "selected_cpus": self.host_cpus,
+            "host_capacity_observation": capacity,
+        }
+        if self.host_cpus is not None:
+            self.check_host_cpus()
+            original = os.sched_getaffinity(0)
+        try:
+            if original is not None:
+                os.sched_setaffinity(0, self.host_cpus)
+                if os.sched_getaffinity(0) != set(self.host_cpus):
+                    raise ValueError("host CPU affinity selection was not applied")
+            self.process = subprocess.Popen(
+                self.command(),
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+                env={
+                    "PATH": os.defpath,
+                    "HOME": str(self.root),
+                    "LANG": "C",
+                    "LC_ALL": "C",
+                },
+            )
+        finally:
+            if original is not None:
+                os.sched_setaffinity(0, original)
+        try:
+            self.host_placement["initial_child_cpus"] = (
+                sorted(os.sched_getaffinity(self.process.pid))
+                if hasattr(os, "sched_getaffinity") else None
+            )
+        except ProcessLookupError:
+            self.host_placement["initial_child_cpus"] = None
 
     def command(self):
         return [
@@ -446,19 +518,7 @@ class QemuWorker:
         reason = "child-exit"
         try:
             with (self.root / "qemu.log").open("xb") as log:
-                self.process = subprocess.Popen(
-                    self.command(),
-                    stdin=subprocess.DEVNULL,
-                    stdout=log,
-                    stderr=subprocess.STDOUT,
-                    start_new_session=True,
-                    env={
-                        "PATH": os.defpath,
-                        "HOME": str(self.root),
-                        "LANG": "C",
-                        "LC_ALL": "C",
-                    },
-                )
+                self.start_child(log)
                 facts = {
                     "schema": "daemonarchy/owned-qemu-worker-session@1",
                     "supervisor_pid": os.getpid(),
@@ -472,6 +532,7 @@ class QemuWorker:
                     "seed_sha256": self.seed_sha256,
                     "maximum_runtime_seconds": self.config["maximum_runtime_seconds"],
                     "physical_worker": False,
+                    "host_cpu_placement": self.host_placement,
                 }
                 self.allocation_identity = identity(facts)
                 publish(

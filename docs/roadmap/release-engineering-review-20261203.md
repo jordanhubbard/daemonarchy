@@ -23,6 +23,81 @@ cause or claiming a uniform compiler slowdown.
 This completes the assessment of the available evidence. It does not complete
 the corrections, a normalized performance comparison, or the 1.6 release.
 
+## Current measured bottleneck: a 13 ms case inside minute-scale verification
+
+[The December 5 native acceptance profile](../../verification/native-independent-acceptance-cost-20261205.json)
+reaches the first independent truncate case after build, staging, documentation
+and the original-test action complete. Its actual bounded process call takes
+0.013 seconds. During the separate 60.096-second sample, the coordinator makes
+94,444,713 calls and 6,400,308 stat calls. Ten full input-tree verifications
+consume 40.722 cumulative profiled seconds; two export-dependency observations
+consume 25.982. These overlap and must not be added. The first currentness guard
+takes 32.201 seconds; the second is interrupted after 1.892 seconds. The sample
+does not finish the first independent case's verification and earns no receipt.
+Profiler overhead is not normalized, so this is not a complete uninstrumented
+per-case timing or a quantitative explanation of every day in the release cycle.
+
+The current five-owner profile contains 5,051 selected inputs and 171 independent
+cases. Each case brackets its subprocess with currentness checks. Filesystem
+cases also observe export dependencies under both ordinary and case-specific
+environments. Each export observation brackets dependency discovery with full
+input-tree verification. This repeated broad work, rather than the tiny test
+body, is the concrete acceptance-throughput bottleneck to repair. Keep the
+checks, source custody, withheld assertions and original 300/1,500-second limits;
+compose fresh observations deliberately rather than suppressing failures.
+
+A separate native ABBA prototype distributes only file streaming across four
+processes while keeping the original inventory, topology and no-follow checks.
+Complete verification takes 2.530/2.546 seconds serially and 2.113/1.835 seconds in
+the prototype. All identities and checks match, but parent CPU excludes worker
+CPU, and safe integration with the production process's threads is unqualified.
+This is a modest component result, not an accepted framework replacement.
+
+### Record physical CPU placement, not just guest CPU numbers
+
+The same source supplies another actionable finding. Sparky has Cortex-A725 and
+Cortex-X925 cores, and an unrestricted VM thread can run on either. Pinning guest
+CPU 7 does not select physical host CPU 7. In a separate ABBA comparison, two
+complete verifications take 9.893/9.977 seconds on an A725 core and 5.080/5.063 on
+an X925 core. Only the owned VM thread is changed and its original eligible CPU
+set is restored. Other projects and training are untouched. This approximately
+twofold difference is a present-time component measurement; past core placement
+was not recorded and cannot be reconstructed from it.
+
+Future owned builder preflight should record host core classes, actual vCPU
+thread placement, eligible CPUs and contention, and select suitable performance
+cores within the available allocation. This can improve operation without
+changing the framework or removing a guard. Keep workload and affinity context
+with comparisons; a CPU-tier change is not a source-code speedup.
+
+The [owned-worker controller repair](../../verification/native-worker-host-cpu-controls-20261205.json)
+adds an explicit eligible host-CPU selection and binds initial placement and
+available capacity observations into the allocation identity. The child inherits
+the selection before creating threads; the supervisor regains its own affinity
+on success and failed spawn. Four new controls fail on the original; the complete
+controller suite passes seventeen cases with the existing native-peer check
+skipped on Linux. All four documentation checks pass. Both readers verify all
+sixteen source/control packet files. This is an operational correction ready for
+review; equivalent whole-lifecycle performance and release acceptance remain open.
+
+The failed native context is reconstructed and checked before the sample:
+185,917 members and 2,053 hardlink pairs match. Existing extraction-directory
+timestamps need explicit restoration from the sealed manifest; an initial
+reader also incorrectly assumes the packet contains only the RAM tree and
+stops at its additional evidence roots. Both helper failures are preserved.
+The additive 16,086-member diagnostic packet includes the complete new execution
+context and all profiles. Both physical readers verify every payload, effective
+mode, owner, nanosecond timestamp and symlink. Raw ACL headers are preserved;
+independent source ACL-byte equivalence is not claimed. The earlier host lexical
+comparisons use a different 5,022-member manifest and are not matched timings for
+this current 5,051-member native profile.
+
+The worker then shuts down normally with all buffers synced and QEMU exit zero.
+Its reservation is released and both closed QCOW2 checks report zero errors.
+Both readers verify all 107 host companion files, including the terminal records,
+profiles, scripts and final firmware variables. No framework source or test limit
+changes, and no canonical lifecycle receipt is earned.
+
 ## Original-source lifecycle preflight findings
 
 [The retained native controls](../../verification/native-source-worker-preflight-development-20261204.json)
@@ -1266,3 +1341,433 @@ packet and its complete 1,211-file Git tree. The original wrong-provider image
 failure remains retained; real selected-package/kernel staging passes after its
 correction. Actual image boot, desktop, installation, canonical receipts and the
 full release goals remain separate gates.
+
+## Verifier source repair and a further admission correction
+
+[The dependent upstream repair](../../verification/retained-verifier-upstream-development-20261204.json) enables the existing bounded pure lexical cache during one general input verification. Six new source controls and 55 related controls pass, with two declared skips. A 512-file paired fixture reduces lexical parsing from 2,950 calls to 577 while retaining identical counted native calls and all payload checks. Both physical readers verify the complete 36-member evidence packet, including the unchanged-baseline failure and an old mock-signature failure corrected without changing original assertions. This is source development evidence; native, installed-wheel, full-provider and release timings remain unqualified. The downstream qualified runtime is unchanged.
+
+[The admission record](../../verification/failed-bootstrap-inode-reclamation-20261204.json) also retains avoidable orchestration work: six tiny source controls were initially put behind the native-heavy queue. That ticket was cancelled before any lease or test process started. Bounded local source controls subsequently used the normal Make-managed environment without a heavy reservation. This correction applies to the inspected tiny workload; native/heavy execution still requires its host reservation.
+
+The first local environment bootstrap fails before tests because the workspace runs out of inodes despite roughly 129 GiB free bytes. Independent readers verify the complete failed generated directory before removal, reclaiming 1,990 inodes. New environment and pip-cache paths use direct shared storage with inode and byte admission checks. The workspace remains close to its inode limit; this is a scoped cleanup, not resolution of shared capacity pressure or a measured full-cycle speedup.
+
+
+## A bounded physical diagnostic produced no timing result
+
+[The failed Pi4 source-function diagnostic](../../verification/pi4-parsing-diagnostic-failure-20261204.json) contributes failure evidence rather than a performance comparison. Its first launch cannot traverse intermediate source directories created under the private umask. After those directories are made read-only and traversable, the same verifier and 128-file fixture encounter the original five-second CPU cap. No result file or completed measurements are returned. The native kernel records Python's CPU-limit termination even though the `su` launcher returns zero. Launcher status alone therefore cannot admit this result. The Linux source controls remain separately scoped; native package, whole-provider and end-to-end qualification remain open.
+
+The first failed-case archive drops fractional timestamps under native tar's default format. Exact deletion checks refuse before removal. An explicit PAX archive preserves nanosecond timestamps; both readers verify every one of its 3,184 members and the complete twenty-member packet. Fresh source, metadata and open-file checks precede reclamation of only those temporary cases. The compositor and live-installer PID/UID/start-time identities stay unchanged. There is no larger-budget physical retry or inferred temperature, compiler or release-speed claim. These observations reinforce the need for explicit archive formats, public source-directory permissions and actual terminal evidence in reusable worker admission.
+
+
+## Full parent CI exposed a scheduling assumption in its own fixture
+
+[The CI failure and controlled repair](../../verification/parallel-checkpoint-CI-repair-development-20261204.json) add a concrete reason for repeated qualification work. The first parent candidate’s full Python conformance step reports 2,820 tests in 2,473.396 seconds, ending in one failed execution-count assertion and 111 skips. Its checkpoint fixture sleeps 300 milliseconds before deliberately failing module A, assuming B has already completed. A controlled one-second delay in B startup reproduces the same failure: correct fail-fast cancellation leaves B unexecuted on that first run. The test and production runner were unchanged from the candidate’s base.
+
+The repair waits for B’s actual persisted fast/skip checkpoint before triggering A’s original failure. All original execution, skip, repair and reset assertions remain; the twenty-second worker and sixty-second command limits are unchanged. All fifteen affected source controls pass, including delayed startup. Both readers verify the complete 31-member packet, the exact failing/changed fixture bodies, local reports and original GitHub evidence. Changed-head CI has been submitted separately; the failed run is not retried unchanged or relabeled as a pass.
+
+This establishes a CI fixture race and its bounded source repair. It does not identify a compiler slowdown, measure a passing full-cycle improvement or close native/runtime/release acceptance. The original broad conformance work still has to pass on the changed candidate.
+
+
+## An older integration base omitted an already-landed Cargo fix
+
+[The next complete parent CI attempt](../../verification/parent-Cargo-layout-integration-development-20261204.json) reports 2,876 tests in 1,862.497 seconds, with one error and 111 skips. It reaches a Cargo runtime directory-layout assumption already repaired on main by PR513 on November 28. The dependent verifier contribution started from the required PR457 integration branch, whose source lacks that correction. Thus fixing the earlier checkpoint race exposed another inherited defect, despite that defect already having a reviewed upstream solution. The two failed conformance steps alone report 4,335.893 seconds, about 72.3 minutes; this is test-step elapsed time, not total release time or compiler CPU.
+
+The correction composes the existing exact artifact-root helper and original six controls into the shared v1/v2 preparer, retaining streamed output custody and every unrelated adapter byte. Six layout/refusal, two actual Cargo harness and twelve output-budget controls pass locally. The larger v2 run stops after two of eight cases with runner exit137 under its local resource caps; the precise termination cause is unconfirmed, and no unchanged retry or full v2 pass is claimed. Both readers verify the complete source/failure/control packet. New-head CI and full installed/native qualification remain open.
+
+Before broad qualification, integration preparation must compare relevant production paths with already-landed fixes rather than treating an integration branch as equivalent to current main. Local admission also needs to reflect the actual selected workload: a tiny-control CPU cap does not establish capacity for a complete receiving suite. These are additional orchestration findings, not a passing release or measured end-to-end speedup.
+
+
+## Further scoped inode reclamation
+
+[An inactive wheel-download resolver](../../verification/stale-wheel-resolver-reclamation-20261204.json) from the December 3 terminal missing-binary diagnostic retains 1,108 filesystem entries despite having downloaded no package. Both hosts verify its complete archive, including exact nanosecond metadata and file bytes, before fresh source and active-user checks permit removal. Free inodes increase from 1,859 to 2,967. Its 78,651,840 regular-file bytes are preserved; parent failure records, active jobs and qualified runtimes/SDK candidates remain unchanged. This confirms that generated resolver environments contribute avoidable inode pressure, while the filesystem remains close to its inode limit. It does not establish that shared storage capacity or release turnaround is fixed.
+
+
+## A missed companion fix caused another avoidable full-CI attempt
+
+[The next source-bound failure and correction](../../verification/parent-Cargo-cache-companion-development-20261204.json) reports 2,961 tests in 1,531.335 seconds, with one error and 111 skips. The integration coordinator restored the production Cargo layout repair but omitted the paired cache-fixture fix already present in that same reviewed upstream PR. The fixture then failed at its old debug/deps lookup. This omission is coordination failure, not a newly discovered compiler regression. The three failed conformance attempts total 5,867.228 seconds, about 97.8 minutes, without a passing complete candidate. These are test-step elapsed values, not a full release duration or compiler CPU.
+
+The corrective audit now enumerates every Cargo Python file changed by PR513, verifies both complete test modules byte-for-byte against its reviewed head, verifies the production helper AST and retains the streaming preparer unchanged. Only the original synthetic old-layout fixture retains the old path literal. All ten original cache/lifecycle controls pass after correcting another local admission problem: a 122-byte task-local Unix-socket path exceeds the platform bound, while a fresh 47-byte path works. The actual sccache failure and initial four-pass/one-error result remain retained; the compiler, wrapper, source assertions and resource bounds are unchanged. Both readers accept the complete 38-member packet. New-head CI remains a separate pending obligation.
+
+The older native workspace also contains 46 disk-image files accounting for about 81.1 GiB of allocated space. The bounded metadata inventory identifies backing chains, so none are reclaimed from that inventory alone. Source/SDK preservation and all active builder parents remain in place; inode reclamation does not imply that these retained disks are disposable.
+
+
+## Pin the build driver as well as its packaging frontend
+
+[The current framework-wheel preparation](../../verification/framework-development-wheel-55809458-20261204.json) exposes another coordinator admission error: the script names a qualified Python for pip but was itself launched through ambient python3. Its source-projection import stops on missing referencing before any projection or wheel build. The corrected invocation uses the existing Make-managed environment and explicitly records/checks its prefix; the packaging frontend and 300-second/60-CPU-second/1.5-GiB bounds remain unchanged. The backend completes in 25.849 seconds. Both hosts verify the complete fourteen-member packet and all 1,406 wheel entries. This prepares an exact development artifact; full installed/native and release qualification remain open.
+
+
+## Late dependency audit and coordinator admission errors
+
+[The next full framework CI result and repair](../../verification/parent-documentation-tool-audit-development-20261204.json) distinguish successful source tests from the next failing gate. The full run selects 3,121 cases: 3,007 pass, 114 retain declared skips and none fail in 2,341.117 seconds. Lint, formatting and all four OpenSpec changes pass. The documentation dependency audit then refuses five current advisory identities. Three targeted lock entries move to patched cross-spawn, DOMPurify and ws releases without exceptions or audit/renderer changes. Actual Make tool installation reports zero vulnerabilities; all 22 documentation-tool controls and all 181 diagrams pass. Both readers accept the complete 59-member packet. Changed-head full CI, installed and native acceptance remain separate.
+
+This preparation also records coordinator errors. The first audit probe used the repository root instead of the nested package. An imposed virtual-address-space cap stops Node even though the intended bound is physical memory; a user cgroup enforces the same 1.5 GiB physical ceiling while retaining CPU and time limits. The long task TMPDIR then exceeds Chromium's Unix socket bound. A fresh short path fixes admission under unchanged source, installed dependencies, limits and browser sandbox policy. The short-path requirement was already known from sccache and should have been applied before launching Chromium. These are avoidable orchestration costs, not compiler regressions or evidence of insufficient host RAM.
+
+[The native ARM build and follow-up recovery](../../verification/ARM-candidate-build-and-trace-watcher-recovery-20261204.json) expose a second command-boundary mistake. After the original builder finally receives its existing FIFO grant, the follower requests one distinct trace ticket. The CLI returns that valid queued record with exit1, which the follower wrongly treats as a failed admission before saving the record. Recovery first verifies the old watcher is terminal, inspects the exact original queued record, then resumes it without another enqueue or builder restart. All frozen controls and predecessor closure/readback requirements remain. Native construction is running; neither default-boot trace nor release acceptance is inferred.
+
+
+## Rebuilt installer image and a serial-control failure
+
+[The repaired candidate image](../../verification/repaired-installer-native-image-development-20261204.json) completes native construction in 1,249.114 seconds and the original verification in 67.192 seconds. Repository admission rereads 7,792,223,428 bytes, including all 1,387 package bodies, in 100.791 seconds. Both hosts independently read the raw and XZ images and verify decompression back to the exact raw bytes. Normal builder shutdown leaves the work volume clean and releases its original reservation. These are measured phase spans for this candidate, not a normalized comparison or whole-release speedup; source lifecycle, signing and final platform acceptance remain open.
+
+[The follow-on trace case](../../verification/default-installer-trace-transport-failure-20261204.json) then fails in the coordinator's serial transport before invoking the native installer control. Forty transfer commands succeed, followed by a socket send timeout during the final staging command. The sender writes paced bytes without draining console echo during transmission; backpressure is a hypothesis to reproduce before repair. A further source review finds an initial newline sent before post-boot console readiness, so preserving the entire default loader timeout is unproven. Both findings belong in one control repair. The original failed COW, serial log, command outcomes and screenshot remain. Normal shutdown and the unchanged offline decoder prove pre-exit/init persistence, while installer facts remain explicitly not recorded. Neither failure is treated as an installer or kernel regression, and no physical session is changed.
+
+
+[The bounded serial repair controls](../../verification/serial-installer-duplex-repair-development-20261204.json) reproduce the same backpressure failure class using the unchanged sender and a socket peer that echoes each byte. Deliberately small socket buffers expose the failure without another native boot; this is a transport fixture, not a native performance measurement. The corrected sender drains echo while retaining input pacing, the original byte cap and execution deadline. All 801 bytes transfer and return exactly, while ownership, deadline and byte-budget refusals remain effective. Waiting passively for the first post-boot prompt removes the separate early-input ambiguity. The changed native case is running; no native repair success is inferred from these controls.
+
+
+[The distinct repaired native case now passes](../../verification/default-installer-trace-persistence-native-20261204.json): passive console observation, the expected installer preflight failure, normal shutdown and offline equality of boot/installer records. Two readers verify all 119 packet members and replay the original decoder. The second reader initially lacks mtype; the decoder returns exit zero with unreadable slot statuses, and the strict consumer correctly refuses. A private prefix containing the checksum-verified distribution mtools package fixes that admission problem without a system package change or decoder/assertion changes. The original negative output remains. This is exact-image VM preflight/persistence evidence, not successful installation, reset survival or physical qualification.
+
+
+## Native qualification window and host-memory pressure
+
+[The December 5 closed-window record](../../verification/native-worker-memory-closure-20261205.json) identifies another avoidable scheduling cost. A 32 GiB, eight-CPU native worker prepares the source inputs and complete 171-case profile while framework CI runs. Its lifetime reaches 1 hour 24 minutes, but the qualified replacement wheel is still unavailable when the existing host-memory guard requests shutdown. No runtime upgrade or source action has run. FreeBSD syncs its buffers, QEMU exits zero, both closed child container checks pass, and the original reservation is released. Both readers verify the closure records. The volatile workspace must be restored; independently preserved Git, SDK, bootstrap and profile inputs remain available.
+
+The guard checks the 20 percent host-available-memory floor before persisting the current sample, so the retained worker state contains the preceding sample rather than the failing value. Memory-pressure attribution remains unresolved. Persist the actual decision sample without weakening the floor. Open the next execution window after wheel qualification, size its resource profile for the retained-unit workload, and restore the preserved inputs through the supported owners. Retain the original 300-second action and 1,500-second execution limits. A differently sized worker needs fresh identity binding and plans; it does not establish a normalized build-speed comparison or close the performance goal.
+
+
+## Qualified framework handoff and resource sizing
+
+[The qualified wheel handoff](../../verification/qualified-framework-native-bootstrap-20261205.json)
+now separates CI time from native setup. Source CI selects 3,124 cases:
+3,010 pass and 114 retain declared skips in 4,255.182 seconds. Installed-wheel
+checks also pass. The artifact embeds the CI merge revision; its source tree
+matches the reviewed branch. Retaining that actual identity avoids another
+unnecessary rebuild merely to relabel the artifact. Reused native dependency
+wheels remain unchanged. Supported native bootstrap completes in 11.192 seconds,
+including the native imports and SQLite query. These different measurements are
+phase costs, not an equivalent-workload build-speed comparison.
+
+The next coordinator sizing choice is avoidable overhead: a 16 GiB guest can
+bootstrap but cannot satisfy the existing RAM-workspace preparation guard of
+more than 20 GiB available before allocation. The completed bootstrap and all
+transferred inputs are retained through clean shutdown. A 32 GiB allocation
+then refuses before QEMU starts because host memory does not cover the guest,
+20 percent host reserve and 8 GiB additional headroom. A 24 GiB guest fits that
+budget and passes the unchanged pre- and post-allocation workspace checks.
+It retains the original VM deadline, 300-second action and 1,500-second test
+limits. Choose memory from every stage's preflight before reserving a worker;
+bootstrap-only sizing is insufficient.
+
+[The maintained ARMv7 source input](../../verification/ARMv7-maintained-source-input-20261205.json)
+also identifies a coordinator transfer-bound error. Two standalone fetches
+reach the chosen 180-second limit; a separately bounded 1,800-second input
+transfer completes in 526.224 seconds. Source execution deadlines and original
+assertions are unchanged. The complete selected tree, rather than an incomplete
+image or partial object store, is independently verified on both readers.
+Native and physical ARMv7 qualification remain open.
+
+
+## Stage native workspace admission before compilation
+
+[The first qualified-framework source execution](../../verification/native-source-prefix-owner-refusal-20261205.json)
+completes `build-original`, `stage-package-inputs` and `docs-original` with exit
+zero. Secondary-user view admission then refuses `retained.views.prefix-child-owner`:
+the transported SDK container is owned by host UID 1000, while this private
+execution prefix requires root-owned children. The case costs 337.279 seconds;
+the framework's own performance log records 336,087 ms. Neither the original
+24-case action nor the 171 independent cases runs. This is an avoidable staging
+and late-admission cost; the compiler's successful actions do not qualify the
+whole source lifecycle.
+
+Normalize the allocated copy's container ownership before planning. The repair
+changes one directory inode's UID/GID to the actual root controller, retaining
+its mode and contents and leaving the input archive unchanged. The ownership
+guard and framework are unchanged. A distinct case uses fresh plans and new
+cold build/object directories under the original limits and VM deadline. Check
+all prefix children before paying for the first native build action; retaining
+an actual late guard is still required even when earlier preflight succeeds.
+
+Fixture preservation exposes a different storage boundary. Two complete
+archives retain the selected 36 inactive fixtures and Git metadata; independent
+readback verifies 624,128 entries. The first ten fixtures free 4,780,318,720
+allocated bytes only after archive/source comparison, independent readback and
+a fresh all-process reference check. Restoring the remaining 26 fixtures over
+NFS is metadata-intensive. Server-side extraction completes, but strict
+comparison detects inherited setgid bits on 177 directories and reaches its
+original remaining deadline. The originals stay in place. Only the preserved
+copy's directory modes are corrected to their inventoried originals before a
+separate bounded verification phase. Do not waive mode equality to reclaim
+space, and include metadata-operation costs when choosing a migration method.
+
+
+## Inode exhaustion alongside available capacity
+
+[The completed selected cleanup](../../verification/authorized-inactive-storage-reclamation-20261205.json)
+reclaims 19,855,138,816 allocated bytes from all 36 selected inactive RAM-backed
+fixtures after exact preservation and independent readback. All 41 observed
+Git HEAD/tree access checks in the linked group match after relocation. Its
+first directory comparison correctly refuses 177 inherited setgid bits;
+correction of the preserved copy and a complete successful comparison precede
+reclamation. Active training remains untouched.
+
+The migrated workspace volume has about 119 GiB free but only about 2,400 free
+inodes. A clean duplicate Tk86 checkout for merged PR #131 consumes enough
+entries that its retirement raises free inodes to roughly 235,600. Its branch
+and exact Git metadata remain preserved, and Git's worktree records agree.
+Ten more verified clean merged checkouts are retired with the same controls.
+This is a concrete capacity constraint that a bytes-only free-space preflight
+misses. The six merged checkouts containing ignored build/performance logs are
+archived and independently verified before retirement. Unmerged work remains
+in place.
+
+The first post-removal counter accidentally samples the canonical repository
+on a different filesystem. That raw result is retained and marked invalid;
+the corrected counter samples the removed worktree's parent on the original
+mounted volume. Bind capacity measurements to the actual storage device before
+attributing reclamation or scheduling another materialization. Count both free
+bytes and inodes, and retire clean merged duplicate checkouts promptly while
+preserving branches and evidence.
+
+
+## Distinguish original test success from full lifecycle throughput
+
+[The corrected source case](../../verification/native-source-qualification-timeout-20261205.json)
+produces a report whose exact inventory contains all 24 original cases, all
+passed. The whole package/lifecycle command still reaches its unchanged
+1,500-second limit. The stop sample retains more than 20 GB of guest available
+memory; a preceding direct process observation shows about 99 percent CPU in
+the Python coordinator on its selected single guest CPU. This does not prove
+a particular function is responsible, but it separates this failure from the
+earlier host-memory shutdown and SDK-directory admission refusal.
+
+The whole 171-case independent acceptance and native unit-package completion
+remain unverified. Preserve the failed context and instrument a separate
+bounded diagnostic to identify Python CPU cost and action boundaries. Keep
+original assertions, inventory and qualification limits unchanged; diagnostic
+observations are not passing lifecycle receipts or normalized speedup evidence.
+
+
+## Measured authority refresh cost and a rejected optimization
+
+[The separate native CPU profile](../../verification/native-retained-currentness-profile-20261205.json)
+captures 60.185 seconds of initialization with 106,672,507 calls. Four authority
+reconstructions consume 39.387 cumulative profiled seconds; five retained-input
+verifications consume 19.970. These overlap in the call tree and must not be
+added. There are 2,836,129 native stat calls. Repeated lock/catalog and project
+authority observations also contribute. This sample identifies investigation
+targets; profiler overhead and its initialization-only scope prevent treating
+these values as an uninstrumented whole-run timing breakdown.
+
+The existing read-only component-catalog and project-configuration parse scopes
+are tested without modifying the installed framework. An ABBA comparison of
+three repeated plans per process takes 25.257/25.344 seconds without scopes and
+25.180/25.047 with scopes. All twelve plans succeed, all four final outputs are
+byte-identical, and authorization identities remain unchanged. A separate
+single-plan ABBA comparison likewise shows no material benefit. This hypothesis
+is rejected for the current workload; no new driver, qualification wheel or
+source execution is justified by these measurements.
+
+Currentness checks bracket every independent acceptance subprocess and include
+source, captured inputs, outputs, tools and project authority. Investigate
+redundant work inside those fresh observations under upstream issues #117 and
+#432. Preserve the guards, original case inventory and limits. A diagnostic
+observer's earlier field-name error is retained separately and is not attributed
+to the product. Full native unit qualification remains open.
+
+
+## Preserve terminal context before finite workers close
+
+[The existing host-memory guard closes the qualified worker](../../verification/native-qualified-worker-memory-closure-20261205.json)
+at 26,106,265,600 available bytes out of 130,660,777,984, below its unchanged
+20-percent floor. Source qualification had already timed out; no source action
+is interrupted by this closure. The complete native context reaches shared
+storage 29 seconds before the guard fires. QEMU exits zero, all buffers sync,
+both closed QCOW container checks pass and the reservation releases. This does
+not identify which other host activity consumed the headroom.
+
+[Complete two-host context readback](../../verification/native-qualified-context-custody-20261205.json)
+verifies 185,917 members, including 2,053 hardlinks. The first archive reader
+refuses omitted subsecond timestamps from the default tar format. Keep that
+archive and failure; the separately sealed source manifest retains the original
+nanoseconds. A separate preserved copy restores those values. Its preparation
+first exposes a reader assumption: POSIX ACL masks contribute to stat's group
+mode bits, while a tar base header may retain the underlying group entry.
+Compare effective ACL-aware modes instead of changing permissions.
+
+The first repack incorrectly retains sparse-map headers while writing expanded
+file data. Both readers refuse it. The next attempt mutates the source reader's
+sparse metadata and fails the original payload hash. Preserve both failures.
+A real sparse-file counterexample verifies the correction: copy destination
+metadata without changing the source reader, discard obsolete sparse-map
+headers only in the destination, and verify expanded payload bytes. Both final
+readers verify all payloads, ownership, effective modes, nanosecond timestamps,
+inventory and symlinks. Original ACL headers are retained; independent source
+equivalence of ACL bytes is not claimed. The 320-file terminal host companion
+also passes independent full readback. No native acceptance is inferred.
+
+These operator-helper failures add preservation work, not compiler time. Use
+explicit full PAX timestamps in future writers and qualify sparse-file and ACL
+handling on a small fixture before exporting an entire volatile workspace.
+Complete preservation while its finite grant is healthy. A future source run
+needs restored inputs and a fresh allocation; archived original test success
+cannot replace that execution.
+
+
+## Compare complete checks before changing the qualified framework
+
+[The host-only comparisons](../../verification/retained-path-host-comparisons-20261205.json)
+reuse the exact 5,022-member selected native manifest. The first attempt correctly
+stops before timing: the ordinary source checkout lacks generated bootstrap
+inputs. A separate private restoration verifies every selected content-store
+blob, restores modes and internal symlinks, and passes fresh full-input
+verification before comparisons begin. No source checkout is modified.
+
+Simplifying portable lexical parsing preserves all accepted values and error
+messages in the existing 80,049-case corpus. Three manifest parses use
+0.502/0.509 CPU seconds in the baseline versus 0.384/0.348 in the candidate.
+That component result does not establish equivalent whole-run improvement.
+When parsing is followed by complete fresh verification of the 297 MB input
+tree, both CPU and wall timings vary; the first baseline is especially slower.
+Keep the complete ABBA observations instead of promoting the small parse-only
+result as a native release speedup.
+
+A separate bounded prototype reuses successful pure lexical parses, retaining
+every fresh filesystem and content check. Across ABBA batches of three full
+verifications, baseline CPU totals are 5.943/6.348 seconds and candidate totals
+5.457/5.804, an 8.38 percent reduction in mean CPU time. Every verification and
+manifest identity matches. This remains a host comparison on shared storage,
+with no installed-framework change, accepted optimization or native throughput
+claim. These modest gains do not justify replacing the qualified wheel yet.
+
+Source inspection identifies a larger multiplication to measure: independent
+acceptance invokes the currentness callback before and after each case. That
+callback rebuilds the current plan and separately verifies source, captured
+inputs, outputs, tools and dependencies. There are 171 selected independent
+cases. The subsequent [native acceptance-phase profile](../../verification/native-independent-acceptance-cost-20261205.json) measures that boundary separately: repeated broad currentness and dependency observations dominate a 13ms test command. Its original failures and limits remain retained.
+
+
+## Clean interpreter verification batches: host diagnostic
+
+[The paired host experiment](../../verification/clean-exec-verifier-host-diagnostic-20261205.json)
+executes three complete, unchanged input verifications over separate 5,120-member
+roots (20 MiB each, initially hardlinked payloads), using designated CPUs 16–18. ABBA timings including interpreter startup
+are 2.021/2.024seconds sequentially and 0.703/0.694 concurrently. Each positive
+batch checks 15,360 members; all three verifier processes exit successfully.
+Changing one fixture entry then produces one refusal and two passes. No
+filesystem observation is reused between jobs, and framework source, qualified
+wheel and native case deadlines remain unchanged.
+
+The first harness fails before starting verifiers because shared-memory
+semaphore allocation returns ENOSPC. Direct subprocess pipes remove that harness
+dependency without changing other projects' shared-memory data. Both hosts
+independently reopen all 15,568 preserved context members, including that failure.
+
+This is a 2.90-fold component wall-time ratio on Linux, with additional CPUs; it
+is not a complete currentness callback, FreeBSD or whole-release speedup. It
+justifies investigating clean interpreter processes rather than an inherited
+Python fork in a threaded CLI. Before adoption, a maintained batch must bind the
+actual framework distribution and interpreter, preserve every independent
+observation and resource limit, propagate refusal and cancellation, close every
+child, and pass independent driver review plus native qualification. The next
+step is that bounded protocol and composition proof; no production concurrency
+is enabled by this experiment.
+
+
+## Integrate qualified work before adding another framework change
+
+[The framework integration checkpoint](../../verification/framework-main-integration-20261205.json)
+composes the previously qualified contribution with current framework main in a
+separate worktree. Eight conflicts are resolved while preserving both histories
+and the union of 83 framework 1.4 goals. The previously qualified native wheel
+and source checkout remain unchanged. The published review revision is
+[`b25cbc20`](https://github.com/jordanhubbard/literate-ai/commit/b25cbc202c5c39d32001a8db3e65f7d3a692d865);
+its runtime bytes are frozen at `bd5b5ed8`.
+
+The combined source passes 104 selected maintained tests with no skips or
+failures, lint and formatting, 22 documentation tool tests, rendering of 181
+diagrams and 1,960 Markdown files, four strict OpenSpec checks and a dependency
+audit with zero reported vulnerabilities. Two bounded host batches finish in
+301.10 and 171.12 seconds; all eight owned process groups close. These local
+source checks do not cover the complete framework matrix or native source
+acceptance. Both physical readers independently verify the 52-file evidence
+packet.
+
+The main-integration driver identity differs from both preceding reviews. Of
+1,265 declared driver files, 1,183 match both parents, eight match main only, 69
+match the qualified contribution only, and five are newly composed. Ancestry
+and passing tests help bound review; neither approves their combined behavior.
+The existing driver pin is deliberately retained until independent review.
+Documentation authority and receipt admission also remain stale. This is a
+concrete integration and review backlog, separate from native compiler time;
+it does not establish a retrospective percentage of the four-week delay.
+
+The older parent PR also retains a GitGuardian failure. Three reported values
+were recomputed from their exact historical source and match public module
+SHA-256 integrity fields. The provider finding remains unresolved: GitHub's
+supported re-request returned 404, and no scanner exclusion or passing check
+was manufactured. Preserve the classification for provider review. Land the
+combined work through its required reviews and full checks before replacing the
+qualified framework or adding another optimization to the native dependency.
+
+
+## Preflight the local qualification environment before broad checks
+
+[The host prerequisite controls](../../verification/framework-host-prerequisites-20261205.json)
+isolate additional setup costs on the unchanged combined framework source. The
+first broad run selects a system Bazel bootstrap, then subsequent attempts expose
+an older sccache, an empty loader-path segment, an unsuitable temporary path,
+a linked Python base prefix, unsupported exclusive rename on NFS, and exhausted
+POSIX shared-memory storage. These are recorded stopping conditions, not
+compiler regressions or a retrospective allocation of the release delay. My
+initial temporary-directory choices added avoidable setup work.
+
+The corrected recipe selects the repository's Bazel 9.2.0 pin, existing managed
+sccache 0.18.0 and canonical Python 3.13.15 through a Make-managed environment.
+Three compiler-cache controls, three self-hosting controls, seven source-publication
+controls and three build-grant controls pass in their stated environments. All
+original assertions and framework source are preserved.
+A private ext4 test filesystem supplies more than one million free inodes; its
+backing file starts at 139 MB on the existing workspace volume. Private mount/IPC
+namespaces provide a bounded 1 GiB shared-memory pool, and the test command runs as
+the regular user. The parent shared-memory mount remains unchanged.
+
+Use supported repair checkpoints to locate subsequent failures, preserving their
+bytes and pins, then require a fresh complete run before qualification. Worker
+baseline alignment alone does not prove this source suite's tool versions,
+filesystem operations, interpreter isolation or IPC capacity. Both physical
+readers verify all 113 files in the first closed packet and all 19 in the IPC
+addendum. The active repair matrix and complete fresh result remain separate.
+
+The fleet recheck also finds the operator-selected Puck/Rocky MAC route
+authenticated, with fresh Rocky, Natasha and Bullwinkle heartbeats. This session's
+CLI registration is refreshed. That clears the old credential observation, but
+does not grant Madmax's missing builder execution context or dispatch a build.
+
+The next [closed broad run and wrapper correction](../../verification/framework-bazel-wrapper-correction-20261205.json)
+records 1,976 passes, 86 declared skips and one failure after 1,043 seconds. My
+test-local Bazel wrapper prepended a startup option to `--version`; Bazel rejects
+that combination. Forwarding this sole version argument unchanged corrects the
+wrapper without modifying framework source, test assertions or build arguments.
+The focused module then records one pass and its original unavailable native
+C++ toolchain skip. This is another avoidable controller setup defect, separate
+from product implementation. Both readers reopen all 1,199 files in the closed
+packet; no complete matrix pass follows from that custody or focused result.
+
+Keep fixes small and publish them before the next long check. The installed
+Pi4 policy is committed separately from native acceptance: the startup service
+and both installed session configurations have passing controller controls,
+while package construction and real installed-session rendering remain open.
+The [ports review](https://github.com/jordanhubbard/daemonarchy-ports/pull/153)
+and [product policy record](../../verification/pi4-installed-redraw-policy-controls-20261205.json)
+make that distinction reviewable without restarting the operator's desktop.
+
+
+## Close the retained fast-core native attempt
+
+The [terminal native checkpoint](../../verification/native-fast-core-terminal-20261205.json)
+supersedes the earlier running observation. With the unchanged qualified wheel
+and the hot guest CPU placed on a Cortex-X925 core, the fresh original test
+report contains all 24 parser/truncate passes. The full lifecycle still exceeds
+its original 1,500-second bound and is stopped after 1,502.77 seconds; complete
+171-case independent acceptance is unproven. Original assertions and 300-second
+action bounds remain intact. Available memory stays above the configured
+thresholds, so this attempt does not identify memory admission as its stop cause.
+
+Sparky and Madmax each hash the complete 6,895,523,840-byte archive and manifest,
+then reopen the fresh-run original report and match its bytes to the manifest.
+This establishes integrity of the retained archive and selected report, without
+claiming an audit of every product or a second independent storage copy. The
+owner records QEMU exit zero and unchanged backing-image sizes/mtimes, alongside
+its later stop signal, absent QMP socket and failed reservation release. No
+replacement worker or native suite is started by this reconciliation. Framework
+review/matrix completion, native package and installed-desktop acceptance remain
+open.

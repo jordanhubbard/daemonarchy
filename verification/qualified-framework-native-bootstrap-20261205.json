@@ -1,0 +1,50 @@
+{
+  "schema": "daemonarchy/qualified-framework-native-bootstrap@1",
+  "status": "qualified-wheel-and-native-bootstrap-passed",
+  "framework_PR": "https://github.com/jordanhubbard/literate-ai/pull/532",
+  "CI_run": "https://github.com/jordanhubbard/literate-ai/actions/runs/47457575766",
+  "qualified_revision": "1577cb61eb38f23f501bec55f7e4f8f39be0631a",
+  "reviewed_head": "1f97adf0195fb74331cae8682cb1a1689df62809",
+  "same_source_tree": "8a0aa53a6f7346a37800d3599da90b325f55c565",
+  "CI": {
+    "source_cases_selected": 3124,
+    "passed": 3010,
+    "skipped": 114,
+    "failed": 0,
+    "seconds": 4255.182,
+    "installed_wheel_checks": "passed"
+  },
+  "wheel_SHA256": "5532efae0ed96021d39892f379181524cb4c573df729985480f5e7f165cd1d5e",
+  "bootstrap_inputs_SHA256": "f4c914fc438437d2b9d308ec293438512d7fa4611e534dc4e58672bfc86b2cc8",
+  "bootstrap_inputs_members": 41,
+  "bootstrap_inputs_two_host_readback": true,
+  "native": {
+    "platform": "FreeBSD 16 CURRENT arm64",
+    "qualified_revision": "1577cb61eb38f23f501bec55f7e4f8f39be0631a",
+    "distribution_identity": "sha256:dc8c8c4606b4a669803584edd83fba397e7ba8694f90895fa4546c092e6ee549",
+    "dependency_closure_identity": "sha256:91d9e46223abf619db70246212de4a9f661e6aaf75d516f8c8b968d0804a2914",
+    "installed_distributions": 38,
+    "bootstrap_receipt_SHA256": "a4f799f0f16bd0bc71819574ba31fa6966328c5ea5f649dc849a917cbd378bf6",
+    "status": "passed-qualified-native-framework-bootstrap",
+    "seconds": 11.192056383000022,
+    "execution_seconds": 10.917074206999928,
+    "native_imports": {
+      "UID": 65534,
+      "framework": "1.4.0",
+      "yaml": "6.0.3",
+      "cffi": "2.1.1",
+      "rpds": "2026.9.1",
+      "cryptography": "50.0.1",
+      "OpenSSL": "OpenSSL 3.5.9 29 Sep 2026",
+      "SQLite": "3.54.1",
+      "LD_LIBRARY_PATH_present": false
+    },
+    "all_inputs_unchanged": true,
+    "native_result_record_independent_readback": false
+  },
+  "source_execution_run": false,
+  "Standard_rebind": "pending in fresh source workspace",
+  "full_24_and_171_case_acceptance": "pending",
+  "parent_integration_security_gate": "unresolved; not waived by this record",
+  "release_qualified": false
+}

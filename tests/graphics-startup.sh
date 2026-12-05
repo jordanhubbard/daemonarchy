@@ -10,6 +10,7 @@ trap 'rm -rf "$work"' EXIT
 eval "$(sed -n '/^daemonarchy_graphics_start()$/,/^}$/p' "$here/overlay/usr/local/libexec/daemonarchy-installer/graphics-service" |
   sed -e "s|ready=/var/run/daemonarchy-graphics.ready|ready=$work/ready|" \
       -e "s|nodriver=/var/run/daemonarchy-graphics.nodriver|nodriver=$work/nodriver|" \
+      -e "s|full_redraw=/var/run/daemonarchy-graphics.full-redraw|full_redraw=$work/full-redraw|" \
       -e "s|log=/var/log/daemonarchy-graphics.log|log=$work/log|" \
       -e "s|/dev/dri/|$work/dri/|g" \
       -e 's|/usr/sbin/devinfo|devinfo|g' -e 's|/usr/sbin/pciconf|pciconf|g' -e 's|/usr/sbin/devctl|devctl|g')"
@@ -24,6 +25,8 @@ pciconf() { printf '%s\n' "$pci_listing"; }
 devctl() { echo "$*" >>"$work/devctl"; [[ $1 != attach || $devctl_attach != fail ]] || return 1; [[ $1 != attach ]] || attached_devices='    virtio_gpu_drm0'; }
 reset_case() {
   : >"$work/loaded"
+  # Every start must clear an earlier boot's policy, including failure paths.
+  printf '%s\n' efifb_drm >"$work/full-redraw"
   rm -rf "$work/dri"
   mkdir "$work/dri"
   # Symlinks to an actual character device exercise test -c portably, without
@@ -39,6 +42,7 @@ daemonarchy_graphics_start
 printf 'linux\nlinux64\nnvidia-drm\n' >"$work/expected"
 cmp "$work/expected" "$work/loaded"
 [[ -f $work/ready ]]
+[[ ! -e $work/full-redraw ]]
 reset_case
 daemonarchy_graphics_modules=virtio_gpu_drm
 attached_devices='    virtio_gpu_drm0'
@@ -117,6 +121,7 @@ for disabled in safe sddm ssh; do
     daemonarchy_graphics_start
   fi
   [[ ! -s $work/loaded && ! -e $work/ready ]]
+  [[ ! -e $work/full-redraw ]]
 done
 reset_case
 fail_module=nvidia-drm
@@ -159,6 +164,9 @@ rm "$work/dri/renderD128"
 daemonarchy_graphics_start
 [[ -f $work/ready ]]
 grep -qx efifb_drm "$work/loaded"
+printf '%s\n' efifb_drm >"$work/expected"
+cmp "$work/expected" "$work/full-redraw"
+[[ ! -e $work/full-redraw.tmp ]]
 for failure in card regular absent disabled mixed; do
   reset_case
   daemonarchy_graphics_modules=efifb_drm
@@ -173,5 +181,21 @@ for failure in card regular absent disabled mixed; do
   esac
   if daemonarchy_graphics_start; then echo "Unready EFI graphics accepted: $failure" >&2; exit 1; fi
   [[ ! -e $work/ready ]]
+  [[ ! -e $work/full-redraw ]]
 done
+# A valid mixed-driver desktop keeps normal damage tracking.
+reset_case
+daemonarchy_graphics_modules='efifb_drm amdgpu'
+attached_devices=$'    efifb_drm0\n    drmn0'
+daemonarchy_graphics_start
+[[ -f $work/ready && ! -e $work/full-redraw ]]
+# Publication must finish before readiness; a failed rename cannot start SDDM.
+reset_case
+daemonarchy_graphics_modules=efifb_drm
+attached_devices='    efifb_drm0'
+# shellcheck disable=SC2317 # Called indirectly by the extracted rc function.
+mv() { return 1; }
+if daemonarchy_graphics_start; then echo 'Graphics ready without redraw policy' >&2; exit 1; fi
+unset -f mv
+[[ ! -e $work/ready && ! -e $work/full-redraw && ! -e $work/full-redraw.tmp ]]
 echo 'PASS: EFI primary-only readiness and failed attachment/device guards'

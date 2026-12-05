@@ -1,0 +1,65 @@
+{
+  "schema": "daemonarchy/native-fast-core-terminal@1",
+  "observed_UTC": "2026-12-05T16:43:06.943361+00:00",
+  "status": "original-report-passes-full-native-acceptance-exceeds-bound",
+  "source_commit": "d3e5d9aced5719ec537d656e1aa38022ae560c44",
+  "qualified_framework_revision": "1577cb61eb38f23f501bec55f7e4f8f39be0631a",
+  "qualified_wheel_SHA256": "5532efae0ed96021d39892f379181524cb4c573df729985480f5e7f165cd1d5e",
+  "native_execution": {
+    "target": "FreeBSD ARM64",
+    "original_report_cases": 24,
+    "original_report_all_passed": true,
+    "independent_cases_required": 171,
+    "independent_acceptance_completed": false,
+    "original_action_timeout_seconds": 300,
+    "original_command_bound_seconds": 1500,
+    "execution_seconds": 1502.773007412,
+    "lifecycle_exit": -15,
+    "finished_UTC": "2026-12-05T10:56:11.967292+00:00",
+    "minimum_observed_available_bytes": 16722804736,
+    "start_available_bytes_required": 8589934592,
+    "abort_available_bytes": 4294967296,
+    "guest_hot_CPU": 7,
+    "host_hot_CPU_model": "Arm Cortex-X925",
+    "exclusive_core_claimed": false
+  },
+  "closure": {
+    "owner_status": "qualification-builder-closed",
+    "QEMU_final_exit": 0,
+    "read_only_backing_images_size_mtime_unchanged": true,
+    "owner_result_SHA256": "7fa9babbaa17decd9106a19d7b928b39646c8533c7e6d50bdfec9b412a501501",
+    "owner_cleanup_observations": [
+      "Owner received SIGTERM after the lifecycle timeout and context export.",
+      "QMP powerdown found its socket absent; retained QEMU final exit is zero.",
+      "Reservation release failed because the local coordination service was unavailable."
+    ],
+    "new_worker_started": false
+  },
+  "custody": {
+    "archive": "native-acceptance-context.tar",
+    "archive_bytes": 6895523840,
+    "archive_SHA256": "5b436fbefb1621f91d2879654ca52fd9a5cf7a416a267341bcf391d483095aa9",
+    "manifest_SHA256": "d09f75f42aad492a5c30e22f2d4fbe01635665f601b6a3a74e920206a7ea4c42",
+    "original_report_SHA256": "d5de391a49f80e0cdb060938632bd90d7686e2b1e46e3086912ca5ed5e3b0ace",
+    "manifest_members": 207116,
+    "independent_readers": [
+      "sparky",
+      "madmax"
+    ],
+    "checks": "Each host hashed the complete archive and manifest, reopened the exact fresh-run original-tests report inside the archive and verified its bytes against the manifest and separately retained report.",
+    "scope_limit": "This recheck did not audit every product or validate every archived member against its manifest row. Two readers access retained storage; this does not claim two independent storage copies."
+  },
+  "native_SDK_admitted": false,
+  "canonical_Standard_receipt": false,
+  "full_native_acceptance": false,
+  "release_qualified": false,
+  "next": "Resolve the retained framework observation cost, complete its required independent review and matrix, then perform native qualification with the original assertions and bounds. Native Omarchy package and installed-session acceptance remain separate.",
+  "reconciliation_changes_to_original_assertions_or_limits": false,
+  "product_authority_verification": {
+    "locks_current": 8,
+    "authority": "failed: documentation review stale",
+    "receipt": "failed: documentation review stale",
+    "skipped_gates": 2,
+    "documentation_marker_recorded": false
+  }
+}
