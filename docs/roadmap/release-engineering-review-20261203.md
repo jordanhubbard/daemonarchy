@@ -1236,3 +1236,35 @@ This preparation also records coordinator errors. The first audit probe used the
 [The December 5 closed-window record](../../verification/native-worker-memory-closure-20261205.json) identifies another avoidable scheduling cost. A 32 GiB, eight-CPU native worker prepares the source inputs and complete 171-case profile while framework CI runs. Its lifetime reaches 1 hour 24 minutes, but the qualified replacement wheel is still unavailable when the existing host-memory guard requests shutdown. No runtime upgrade or source action has run. FreeBSD syncs its buffers, QEMU exits zero, both closed child container checks pass, and the original reservation is released. Both readers verify the closure records. The volatile workspace must be restored; independently preserved Git, SDK, bootstrap and profile inputs remain available.
 
 The guard checks the 20 percent host-available-memory floor before persisting the current sample, so the retained worker state contains the preceding sample rather than the failing value. Memory-pressure attribution remains unresolved. Persist the actual decision sample without weakening the floor. Open the next execution window after wheel qualification, size its resource profile for the retained-unit workload, and restore the preserved inputs through the supported owners. Retain the original 300-second action and 1,500-second execution limits. A differently sized worker needs fresh identity binding and plans; it does not establish a normalized build-speed comparison or close the performance goal.
+
+
+## Qualified framework handoff and resource sizing
+
+[The qualified wheel handoff](../../verification/qualified-framework-native-bootstrap-20261205.json)
+now separates CI time from native setup. Source CI selects 3,124 cases:
+3,010 pass and 114 retain declared skips in 4,255.182 seconds. Installed-wheel
+checks also pass. The artifact embeds the CI merge revision; its source tree
+matches the reviewed branch. Retaining that actual identity avoids another
+unnecessary rebuild merely to relabel the artifact. Reused native dependency
+wheels remain unchanged. Supported native bootstrap completes in 11.192 seconds,
+including the native imports and SQLite query. These different measurements are
+phase costs, not an equivalent-workload build-speed comparison.
+
+The next coordinator sizing choice is avoidable overhead: a 16 GiB guest can
+bootstrap but cannot satisfy the existing RAM-workspace preparation guard of
+more than 20 GiB available before allocation. The completed bootstrap and all
+transferred inputs are retained through clean shutdown. A 32 GiB allocation
+then refuses before QEMU starts because host memory does not cover the guest,
+20 percent host reserve and 8 GiB additional headroom. A 24 GiB guest fits that
+budget and passes the unchanged pre- and post-allocation workspace checks.
+It retains the original VM deadline, 300-second action and 1,500-second test
+limits. Choose memory from every stage's preflight before reserving a worker;
+bootstrap-only sizing is insufficient.
+
+[The maintained ARMv7 source input](../../verification/ARMv7-maintained-source-input-20261205.json)
+also identifies a coordinator transfer-bound error. Two standalone fetches
+reach the chosen 180-second limit; a separately bounded 1,800-second input
+transfer completes in 526.224 seconds. Source execution deadlines and original
+assertions are unchanged. The complete selected tree, rather than an incomplete
+image or partial object store, is independently verified on both readers.
+Native and physical ARMv7 qualification remain open.

@@ -1,5 +1,19 @@
 # Active work
 
+The [qualified framework wheel and native bootstrap](../../verification/qualified-framework-native-bootstrap-20261205.json)
+now pass: 3,010 source tests, 114 declared skips, installed-wheel CI and
+an actual FreeBSD ARM64 bootstrap with all 38 distributions. Native imports
+include SQLite. The wheel records CI merge revision `1577cb61`; its source tree
+matches reviewed head `1f97adf0`. Fresh source Standard binding, full original
+24-case and independent 171-case execution, parent integration/security,
+and release acceptance remain pending.
+
+[Maintained ARMv7 source input](../../verification/ARMv7-maintained-source-input-20261205.json)
+is preserved at FreeBSD 15.1-RELEASE-p8, commit `3eb35a58`. Both independent
+readers verify the complete 108,050-file selected tree and self-contained Git
+objects. This is source custody; no new ARMv7 build, VM or physical acceptance
+has run. The earlier GA image remains unchanged and unadmitted.
+
 The [normal full39 ARM image constructor](../../verification/native-arm-full39-image-assembly-20261204.json)
 exits zero and produces a 1,706,050,048-byte raw EFI ISO plus a
 1,136,482,128-byte compressed image. Both physical readers verify the image
