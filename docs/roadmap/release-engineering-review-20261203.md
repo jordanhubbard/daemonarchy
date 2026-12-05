@@ -23,6 +23,71 @@ cause or claiming a uniform compiler slowdown.
 This completes the assessment of the available evidence. It does not complete
 the corrections, a normalized performance comparison, or the 1.6 release.
 
+## Current measured bottleneck: a 13 ms case inside minute-scale verification
+
+[The December 5 native acceptance profile](../../verification/native-independent-acceptance-cost-20261205.json)
+reaches the first independent truncate case after build, staging, documentation
+and the original-test action complete. Its actual bounded process call takes
+0.013 seconds. During the separate 60.096-second sample, the coordinator makes
+94,444,713 calls and 6,400,308 stat calls. Ten full input-tree verifications
+consume 40.722 cumulative profiled seconds; two export-dependency observations
+consume 25.982. These overlap and must not be added. The first currentness guard
+takes 32.201 seconds; the second is interrupted after 1.892 seconds. The sample
+does not finish the first independent case's verification and earns no receipt.
+Profiler overhead is not normalized, so this is not a complete uninstrumented
+per-case timing or a quantitative explanation of every day in the release cycle.
+
+The current five-owner profile contains 5,051 selected inputs and 171 independent
+cases. Each case brackets its subprocess with currentness checks. Filesystem
+cases also observe export dependencies under both ordinary and case-specific
+environments. Each export observation brackets dependency discovery with full
+input-tree verification. This repeated broad work, rather than the tiny test
+body, is the concrete acceptance-throughput bottleneck to repair. Keep the
+checks, source custody, withheld assertions and original 300/1,500-second limits;
+compose fresh observations deliberately rather than suppressing failures.
+
+A separate native ABBA prototype distributes only file streaming across four
+processes while keeping the original inventory, topology and no-follow checks.
+Complete verification takes 2.530/2.546 seconds serially and 2.113/1.835 seconds in
+the prototype. All identities and checks match, but parent CPU excludes worker
+CPU, and safe integration with the production process's threads is unqualified.
+This is a modest component result, not an accepted framework replacement.
+
+### Record physical CPU placement, not just guest CPU numbers
+
+The same source supplies another actionable finding. Sparky has Cortex-A725 and
+Cortex-X925 cores, and an unrestricted VM thread can run on either. Pinning guest
+CPU 7 does not select physical host CPU 7. In a separate ABBA comparison, two
+complete verifications take 9.893/9.977 seconds on an A725 core and 5.080/5.063 on
+an X925 core. Only the owned VM thread is changed and its original eligible CPU
+set is restored. Other projects and training are untouched. This approximately
+twofold difference is a present-time component measurement; past core placement
+was not recorded and cannot be reconstructed from it.
+
+Future owned builder preflight should record host core classes, actual vCPU
+thread placement, eligible CPUs and contention, and select suitable performance
+cores within the available allocation. This can improve operation without
+changing the framework or removing a guard. Keep workload and affinity context
+with comparisons; a CPU-tier change is not a source-code speedup.
+
+The failed native context is reconstructed and checked before the sample:
+185,917 members and 2,053 hardlink pairs match. Existing extraction-directory
+timestamps need explicit restoration from the sealed manifest; an initial
+reader also incorrectly assumes the packet contains only the RAM tree and
+stops at its additional evidence roots. Both helper failures are preserved.
+The additive 16,086-member diagnostic packet includes the complete new execution
+context and all profiles. Both physical readers verify every payload, effective
+mode, owner, nanosecond timestamp and symlink. Raw ACL headers are preserved;
+independent source ACL-byte equivalence is not claimed. The earlier host lexical
+comparisons use a different 5,022-member manifest and are not matched timings for
+this current 5,051-member native profile.
+
+The worker then shuts down normally with all buffers synced and QEMU exit zero.
+Its reservation is released and both closed QCOW2 checks report zero errors.
+Both readers verify all 107 host companion files, including the terminal records,
+profiles, scripts and final firmware variables. No framework source or test limit
+changes, and no canonical lifecycle receipt is earned.
+
 ## Original-source lifecycle preflight findings
 
 [The retained native controls](../../verification/native-source-worker-preflight-development-20261204.json)
