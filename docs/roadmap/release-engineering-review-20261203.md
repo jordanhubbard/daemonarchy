@@ -70,6 +70,16 @@ cores within the available allocation. This can improve operation without
 changing the framework or removing a guard. Keep workload and affinity context
 with comparisons; a CPU-tier change is not a source-code speedup.
 
+The [owned-worker controller repair](../../verification/native-worker-host-cpu-controls-20261205.json)
+adds an explicit eligible host-CPU selection and binds initial placement and
+available capacity observations into the allocation identity. The child inherits
+the selection before creating threads; the supervisor regains its own affinity
+on success and failed spawn. Four new controls fail on the original; the complete
+controller suite passes seventeen cases with the existing native-peer check
+skipped on Linux. All four documentation checks pass. Both readers verify all
+sixteen source/control packet files. This is an operational correction ready for
+review; equivalent whole-lifecycle performance and release acceptance remain open.
+
 The failed native context is reconstructed and checked before the sample:
 185,917 members and 2,053 hardlink pairs match. Existing extraction-directory
 timestamps need explicit restoration from the sealed manifest; an initial
