@@ -1638,3 +1638,25 @@ while package construction and real installed-session rendering remain open.
 The [ports review](https://github.com/jordanhubbard/daemonarchy-ports/pull/153)
 and [product policy record](../../verification/pi4-installed-redraw-policy-controls-20261205.json)
 make that distinction reviewable without restarting the operator's desktop.
+
+
+## Close the retained fast-core native attempt
+
+The [terminal native checkpoint](../../verification/native-fast-core-terminal-20261205.json)
+supersedes the earlier running observation. With the unchanged qualified wheel
+and the hot guest CPU placed on a Cortex-X925 core, the fresh original test
+report contains all 24 parser/truncate passes. The full lifecycle still exceeds
+its original 1,500-second bound and is stopped after 1,502.77 seconds; complete
+171-case independent acceptance is unproven. Original assertions and 300-second
+action bounds remain intact. Available memory stays above the configured
+thresholds, so this attempt does not identify memory admission as its stop cause.
+
+Sparky and Madmax each hash the complete 6,895,523,840-byte archive and manifest,
+then reopen the fresh-run original report and match its bytes to the manifest.
+This establishes integrity of the retained archive and selected report, without
+claiming an audit of every product or a second independent storage copy. The
+owner records QEMU exit zero and unchanged backing-image sizes/mtimes, alongside
+its later stop signal, absent QMP socket and failed reservation release. No
+replacement worker or native suite is started by this reconciliation. Framework
+review/matrix completion, native package and installed-desktop acceptance remain
+open.
