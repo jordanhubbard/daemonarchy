@@ -1,0 +1,237 @@
+{
+  "schema": "daemonarchy/native-source-handoff-preparation@1",
+  "status": "prepared-and-independently-preserved-not-executed",
+  "source_commit": "d3e5d9aced5719ec537d656e1aa38022ae560c44",
+  "source_PR": "https://github.com/jordanhubbard/daemonarchy-src/pull/155",
+  "native_runtime": {
+    "system": "FreeBSD",
+    "release": "16.0-CURRENT",
+    "machine": "arm64",
+    "OSVERSION": 1600032,
+    "kernel_SHA256": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77",
+    "VM_CPUs": 8,
+    "configured_VM_memory_GiB": 32
+  },
+  "workspace": {
+    "fresh_COW_children": true,
+    "clean_closed_parents_preserved": true,
+    "maximum_RAM_workspace_GiB": 8,
+    "ACL_and_nosuid": true,
+    "secondary_account_UID": 977,
+    "worker_alignment": "passed-read-only",
+    "automatic_source_execution": false,
+    "original_VM_bound_seconds": 10800
+  },
+  "Git_materialization": {
+    "tracked_members_verified": 115740,
+    "manifest_SHA256": "bb4ca5b68b1cdd98944877df6c7b1229315a8eb5361505b7d14356ab83692003",
+    "manifest_bytes": 16782464,
+    "source_payload_bytes": 1547597468,
+    "Git_input_SHA256": "b73346bebaf948d0d9a9f5fcf46c03513939c4b0097f0333852377052b61d7e3",
+    "export_ignore_filtering": false,
+    "Git_blob_mode_and_link_validation": true,
+    "source_alternates_used": false,
+    "guest_external_network_fetch": false,
+    "Git_metadata_ownership_normalized_to_native_controller": true,
+    "explicit_Git_directory_for_bare_conversion": true
+  },
+  "source_SDK_input": {
+    "files": 4694,
+    "directories": 320,
+    "aliases": 2088,
+    "archive_SHA256": "a8d0e44dc1ca393ad70920350e92aa6f0c9d8a2c12546345a57549e2ff467adf",
+    "descriptor_SHA256": "de959f9dbdb2bb661948aa37540029d9adc34ab93fd471d6a96262aa52f2bb91",
+    "namespace_bytes_modes_aliases_verified": true,
+    "compiler_executed": false
+  },
+  "captured_bootstrap": {
+    "entries_verified": 5184,
+    "source_built_byte_matches": 3454,
+    "byte_differences": [],
+    "remaining_provenance": "Explicit unknown-host-bootstrap for paths outside the independently built SDK; no whole-bootstrap SDK admission",
+    "captured_Python_SQLite_query": 42,
+    "regular_file_capture_modes": "0644-or-0755",
+    "directory_and_symlink_creation_modes": "0700 under recorded077 private creation mask",
+    "existing_framework_source": "2b29c1e621a9e4fee5c4f12d273010a142560cfd",
+    "existing_framework_runtime_changed": false
+  },
+  "basic_profile": {
+    "manifest_identity": "sha256:9f77509c78c3a59e7c25b68e8126970162e13187b76cb419cff49fb999bcda01",
+    "members": 5032,
+    "canonical_owners": 5,
+    "original_cases": 24,
+    "independent_cases": 11,
+    "unit_packages": false,
+    "execution_authorized": false,
+    "project_validation": "passed"
+  },
+  "remaining_full_unit_qualification": {
+    "required_independent_cases": 171,
+    "full_unit_ABI_lock_and_policy_binding": "pending-qualified-framework",
+    "original_action_timeout_seconds": 300,
+    "original_execution_bound_seconds": 1500,
+    "original_source_build_and_tests_run": false
+  },
+  "transport_observation": {
+    "local_Git_projection_seconds": 27.32136130699655,
+    "local_projection_bytes": 384798720,
+    "owned_native_transfer_seconds": 4.115698576002615,
+    "corrected_checkout_and_complete_verification_seconds": 27.47955290999994,
+    "original_external_fetch_bound_seconds": 180,
+    "external_fetch_timed_out": true,
+    "second_attempt_partial_pack_bytes": 93233151,
+    "whole_release_speedup_measured": false
+  },
+  "preserved_coordinator_admission_failures": [
+    "The first new40s launch wrapper included the detached process tree. Confirmed stopped PIDs before correcting launch supervision; source/test limits unchanged.",
+    "Direct external source fetch times out at the original180s bound; preserve partial packs. Replace that transport with exact self-contained shallow Git input, not archive-filtered source.",
+    "Transported bare Git metadata retains host ownership and implicit discovery refuses it. Normalize only private Git metadata ownership and convert the bare directory explicitly.",
+    "SDK archive includes its declared exact sdk-tree.json companion. Verify it against the separate descriptor and extract only SDK."
+  ],
+  "reader_admission_failure": {
+    "status": "original-reader-semantic-assumption-refused",
+    "original_verifier_SHA256": "542250008d6097e46af262f0ae24aa06b1d88ab163ae24815d180503fb88d92f",
+    "original_reader_results": {
+      "independent-reader-1": {
+        "exit": 1,
+        "failing_assertion": "captured mode equals installed inventory mode"
+      },
+      "independent-reader-2": {
+        "exit": 1,
+        "failing_assertion": "captured mode equals installed inventory mode"
+      }
+    },
+    "packet_bytes_and_archive_metadata_verified_before_failure": true,
+    "declared_producer_contract": "capture-seed.py normalizes regular files to0644 or0755 and records that derivation in capture.json; installed inventory retains original modes",
+    "corrected_verifier_SHA256": "4fa88884798a2864cb552f112d188fdf81172a79ddf9e59920d7f161b73c4259",
+    "archive_unchanged": true,
+    "native_source_actions_run": false,
+    "second_reader_assumption_failure": "Regular-file normalization was corrected first, but non-file output modes still incorrectly assumed installed modes; those are created under the recorded private077 umask.",
+    "second_failed_verifier_SHA256": "703ca834b28f484dff47ed9244a7f5689f9ffeb6e1bfc614b552afe9f4265abc",
+    "native_creation_control": {
+      "status": "passed-native-private-capture-creation-modes",
+      "UTC": "2026-12-05T01:30:57.855258+00:00",
+      "umask": 63,
+      "modes": {
+        "directory": 448,
+        "symlink": 448
+      },
+      "original_capture_contract_changed": false,
+      "source_profile_changed": false
+    }
+  },
+  "packet": {
+    "archive_SHA256": "1297f5fefd10b2588fa01198392b8e5be18191d4b8335bbb3fa6d3d1764f90bf",
+    "bytes": 456458240,
+    "members": 5281,
+    "readbacks": [
+      {
+        "status": "passed-native-source-preparation-checkpoint-custody",
+        "reader": "independent-reader-1",
+        "archive_SHA256": "1297f5fefd10b2588fa01198392b8e5be18191d4b8335bbb3fa6d3d1764f90bf",
+        "archive_bytes": 456458240,
+        "members": 5281,
+        "kinds": {
+          "directory": 342,
+          "file": 4910,
+          "symlink": 28
+        },
+        "tracked_Git_members_verified": 115740,
+        "captured_bootstrap_entries_verified": 5184,
+        "source_SDK_byte_matches": 3454,
+        "basic_profile_independent_cases": 11,
+        "full_unit_profile_independent_cases_required": 171,
+        "full_unit_variant_preparation_pending": true,
+        "original_source_actions_run": false,
+        "framework_runtime_changed": false,
+        "SDK_admitted": false,
+        "declared_capture_mode_normalization_verified": true,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-native-source-preparation-checkpoint-custody",
+        "reader": "independent-reader-2",
+        "archive_SHA256": "1297f5fefd10b2588fa01198392b8e5be18191d4b8335bbb3fa6d3d1764f90bf",
+        "archive_bytes": 456458240,
+        "members": 5281,
+        "kinds": {
+          "directory": 342,
+          "file": 4910,
+          "symlink": 28
+        },
+        "tracked_Git_members_verified": 115740,
+        "captured_bootstrap_entries_verified": 5184,
+        "source_SDK_byte_matches": 3454,
+        "basic_profile_independent_cases": 11,
+        "full_unit_profile_independent_cases_required": 171,
+        "full_unit_variant_preparation_pending": true,
+        "original_source_actions_run": false,
+        "framework_runtime_changed": false,
+        "SDK_admitted": false,
+        "declared_capture_mode_normalization_verified": true,
+        "release_qualified": false
+      }
+    ],
+    "includes_all_captured_bootstrap_payloads": true,
+    "includes_failed_partial_fetches_and_original_controllers": true
+  },
+  "input_readbacks": [
+    {
+      "status": "passed-native-source-handoff-input-custody",
+      "reader": "independent-reader-1",
+      "files": [
+        {
+          "bytes": 384798720,
+          "SHA256": "b73346bebaf948d0d9a9f5fcf46c03513939c4b0097f0333852377052b61d7e3"
+        },
+        {
+          "bytes": 337950720,
+          "SHA256": "a8d0e44dc1ca393ad70920350e92aa6f0c9d8a2c12546345a57549e2ff467adf"
+        }
+      ],
+      "Git_commit": "d3e5d9aced5719ec537d656e1aa38022ae560c44",
+      "SDK_descriptor_SHA256": "de959f9dbdb2bb661948aa37540029d9adc34ab93fd471d6a96262aa52f2bb91",
+      "native_tests_run": false,
+      "release_qualified": false
+    },
+    {
+      "status": "passed-native-source-handoff-input-custody",
+      "reader": "independent-reader-2",
+      "files": [
+        {
+          "bytes": 384798720,
+          "SHA256": "b73346bebaf948d0d9a9f5fcf46c03513939c4b0097f0333852377052b61d7e3"
+        },
+        {
+          "bytes": 337950720,
+          "SHA256": "a8d0e44dc1ca393ad70920350e92aa6f0c9d8a2c12546345a57549e2ff467adf"
+        }
+      ],
+      "Git_commit": "d3e5d9aced5719ec537d656e1aa38022ae560c44",
+      "SDK_descriptor_SHA256": "de959f9dbdb2bb661948aa37540029d9adc34ab93fd471d6a96262aa52f2bb91",
+      "native_tests_run": false,
+      "release_qualified": false
+    }
+  ],
+  "parent_integration": {
+    "PR": 457,
+    "security_check_id": 133817644802,
+    "security_check_conclusion": "failure",
+    "reported_findings": 3,
+    "GitHub_annotation_locations_available": 0,
+    "private_incident_locations_identified": true,
+    "maintainer_disposition_pending": true,
+    "current_candidate_PR": 532,
+    "current_candidate": "1f97adf0195fb74331cae8682cb1a1689df62809",
+    "current_CI_run": 47457575766
+  },
+  "qualification": {
+    "qualified_new_framework_wheel_consumed": false,
+    "full_unit_variant_prepared": false,
+    "source_SDK_admitted": false,
+    "canonical_Standard_receipt": false,
+    "physical_qualified": false,
+    "release_qualified": false,
+    "release_goal_closed": false
+  }
+}
