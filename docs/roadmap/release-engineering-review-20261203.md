@@ -1549,3 +1549,40 @@ observation and resource limit, propagate refusal and cancellation, close every
 child, and pass independent driver review plus native qualification. The next
 step is that bounded protocol and composition proof; no production concurrency
 is enabled by this experiment.
+
+
+## Integrate qualified work before adding another framework change
+
+[The framework integration checkpoint](../../verification/framework-main-integration-20261205.json)
+composes the previously qualified contribution with current framework main in a
+separate worktree. Eight conflicts are resolved while preserving both histories
+and the union of 83 framework 1.4 goals. The previously qualified native wheel
+and source checkout remain unchanged. The published review revision is
+[`b25cbc20`](https://github.com/jordanhubbard/literate-ai/commit/b25cbc202c5c39d32001a8db3e65f7d3a692d865);
+its runtime bytes are frozen at `bd5b5ed8`.
+
+The combined source passes 104 selected maintained tests with no skips or
+failures, lint and formatting, 22 documentation tool tests, rendering of 181
+diagrams and 1,960 Markdown files, four strict OpenSpec checks and a dependency
+audit with zero reported vulnerabilities. Two bounded host batches finish in
+301.10 and 171.12 seconds; all eight owned process groups close. These local
+source checks do not cover the complete framework matrix or native source
+acceptance. Both physical readers independently verify the 52-file evidence
+packet.
+
+The main-integration driver identity differs from both preceding reviews. Of
+1,265 declared driver files, 1,183 match both parents, eight match main only, 69
+match the qualified contribution only, and five are newly composed. Ancestry
+and passing tests help bound review; neither approves their combined behavior.
+The existing driver pin is deliberately retained until independent review.
+Documentation authority and receipt admission also remain stale. This is a
+concrete integration and review backlog, separate from native compiler time;
+it does not establish a retrospective percentage of the four-week delay.
+
+The older parent PR also retains a GitGuardian failure. Three reported values
+were recomputed from their exact historical source and match public module
+SHA-256 integrity fields. The provider finding remains unresolved: GitHub's
+supported re-request returned 404, and no scanner exclusion or passing check
+was manufactured. Preserve the classification for provider review. Land the
+combined work through its required reviews and full checks before replacing the
+qualified framework or adding another optimization to the native dependency.
