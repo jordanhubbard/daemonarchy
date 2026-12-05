@@ -55,7 +55,10 @@ def parse_plan(output, expected, repository_ids):
     section = output.split("New packages to be INSTALLED:\n", 1)[1].split("\n\n", 1)[0]
     proposed = {}
     for line in section.splitlines():
-        match = re.fullmatch(r"\t(" + NAME + r"): ([^\s\[\]]+)(?: \[([^\[\]\s]+)\])?", line)
+        # pkg 2.9.4 appends a display-only list of reverse dependencies.
+        # Accept that exact grammar; package/repository identity remains exact.
+        match = re.fullmatch(r"\t(" + NAME + r"): ([^\s\[\]]+)(?: \[([^\[\]\s]+)\])?"
+                             r"(?: \(required by " + NAME + r"(?:, " + NAME + r")*\))?", line)
         if not match or match[1] in proposed:
             raise ValueError("malformed or duplicate native plan entry")
         name, version, repository = match.groups()
