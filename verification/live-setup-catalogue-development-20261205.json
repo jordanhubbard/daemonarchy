@@ -1,0 +1,49 @@
+{
+  "schema": "daemonarchy/live-setup-catalogue-development@1",
+  "status": "native-cause-confirmed-corrected-image-pending",
+  "prior_product_commit": "41c86650d7862b1fd63bb4a01769b651b758fde2",
+  "input_source_revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "input_ports_revision": "02b9aef4ac75ccafe2c4949d588868a4fe71ce96",
+  "prior_unsigned_QA_raw_SHA256": "c96f46d7e6a7ac33586daa9fc9c489bc723e0d54034bcbd25d43e116768f2b83",
+  "native_worker": "FreeBSD16CURRENTarm64KVM",
+  "prior_image_runtime": {
+    "root_UID": 0,
+    "Hyprland_and_Foot_UID": 0,
+    "RAM_backing": "preload /boot/mfsroot.uzip",
+    "runtime_directory_owner_mode": "0:700",
+    "keymap": "us",
+    "locale": "C.UTF-8",
+    "default_route_interface": "vtnet0",
+    "nonservice_accounts_created": false,
+    "keyboard_and_pointer_input_observed": true,
+    "installation_target_attached": false,
+    "GTK_footer_visible_at_624_pixel_tile": true,
+    "setup_prompt_labels": "FAILED: untranslated setupForm keys"
+  },
+  "diagnosis": {
+    "package": "omarchy-4.6.0.r1_4.pkg",
+    "package_SHA256": "f59a8188c6972f150f1b9b81c4796bdd2397c73585af1cb6ee4e335dda11773d",
+    "original_form_keyboard_text": "setupForm.keyboardHeader",
+    "isolated_packaged_catalogue_binding_keyboard_text": "Select keyboard layout",
+    "isolated_packaged_catalogue_binding_timezone_text": "Timezone",
+    "changed_default_image": false,
+    "scope": "Original native packaged form and English catalogue, copied into an isolated RAM fixture. Initial long-line serial transport timed out; the failed transport was retained. A separate short paced inspection completed without changing the default image."
+  },
+  "correction": {
+    "files": {
+      "build-iso.sh": "b08ae13acb07963d56a6144e20cf465ff13a2d3f7621f88424c141d7786bdfad",
+      "overlay/usr/local/libexec/daemonarchy-installer/configurator": "fe23540b1a532ddf7108895cea9f1d3fec79cfda0cd1b11c682ee69a19728042"
+    },
+    "behavior": "Stage Omarchy catalogues and adjacent language defaults with its vendored form, select their relocated path, preserve UTC as the fallback timezone and refuse missing English prompt fields before expensive image construction."
+  },
+  "validation": {
+    "original_live_setup_and_desktop_controls": "passed",
+    "original_ISO_staging_cases": 4,
+    "documentation_cases": 17,
+    "complete_workflows": "pending on corrected commit",
+    "corrected_native_image": "pending",
+    "corrected_exact_image_boot": "pending"
+  },
+  "canonical_native_lifecycle_qualified": false,
+  "release_qualified": false
+}

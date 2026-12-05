@@ -13,6 +13,8 @@ or optimization success.
 
 ## RC1 integration checkpoint — December 5
 
+[Native root-live observation and catalogue diagnosis](../../verification/live-setup-catalogue-development-20261205.json) confirms the root RAM desktop, input, locale and network path on the unsigned image, while retaining untranslated setup prompts as a defect. The isolated native probe resolves those keys with the real packaged English catalogue. The correction stages the missing resources and binds their relocated path; corrected image construction and exact-image boot acceptance remain pending.
+
 The RC1 preparation branch combines the reviewed topic histories for VirtIO
 startup and narrow installer layouts, Pi4 EFI redraw, and root RAM live setup
 with refreshable disk selection. This is an integrated source candidate, not
