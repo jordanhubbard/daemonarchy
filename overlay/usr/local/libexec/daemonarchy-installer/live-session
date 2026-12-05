@@ -1,13 +1,11 @@
 #!/usr/local/bin/bash
 # Run from root's login on ttyv0 when the loader's live entry was chosen.
-# Starts the live desktop for the unprivileged live account and returns when
-# it ends. Any failure returns nonzero with the reason on the console; either
-# way the caller then starts the text installer on ttyv0, so a machine whose
-# graphics cannot start is still installable.
+# Starts the root live desktop after input, localization and network setup.
+# Installation remains a separate operator action, including after a failure.
 set -uo pipefail
 
 LIVE_STATE=${LIVE_STATE:-/var/run/daemonarchy-live}
-LIVE_USER=${LIVE_USER:-live}
+LIVE_USER=${LIVE_USER:-root}
 LIVE_LOG=${LIVE_LOG:-/var/log/daemonarchy-live.log}
 ISO_LIBEXEC=${ISO_LIBEXEC:-/usr/local/libexec/daemonarchy-installer}
 SEATD_SERVICE=${SEATD_SERVICE:-/usr/local/etc/rc.d/seatd}
@@ -15,7 +13,7 @@ SEATD_SERVICE=${SEATD_SERVICE:-/usr/local/etc/rc.d/seatd}
 fallback() {
   printf '\nThe live desktop could not start: %s\n' "$*"
   printf 'Details: %s\n' "$LIVE_LOG"
-  printf 'Starting the text installer instead. No disk has been changed.\n'
+  printf 'Returning to the live console. No installation has been started.\n'
   sleep "${LIVE_FALLBACK_PAUSE:-5}"
   return 1
 }
@@ -27,6 +25,9 @@ live_session() {
     fallback "$reason"; return
   fi
   [[ -f $LIVE_STATE/ready ]] || { fallback 'the in-memory overlays were not prepared'; return; }
+  export LIVE_STATE ISO_LIBEXEC
+  "$ISO_LIBEXEC/live-setup" || {
+    fallback 'live input, localization or network setup failed'; return; }
   printf 'Starting the Daemonarchy live desktop. No disk will be changed.\n'
   if ! "$ISO_LIBEXEC/live-gpu" >>"$LIVE_LOG" 2>&1; then
     reason=$(grep '^live-gpu: ' "$LIVE_LOG" | tail -n 1)
@@ -43,14 +44,18 @@ live_session() {
   fi
   printf '%s\n' "$compositor" >"$LIVE_STATE/compositor"
   started=$SECONDS
-  su -l "$LIVE_USER" -c "exec $ISO_LIBEXEC/live-desktop" >>"$LIVE_LOG" 2>&1
+  if [[ $LIVE_USER == root ]]; then
+    LIVE_STATE=$LIVE_STATE "$ISO_LIBEXEC/live-desktop" >>"$LIVE_LOG" 2>&1
+  else
+    su -l "$LIVE_USER" -c "exec $ISO_LIBEXEC/live-desktop" >>"$LIVE_LOG" 2>&1
+  fi
   status=$?
   elapsed=$((SECONDS - started))
   printf 'Live desktop ended: status %s after %s seconds\n' "$status" "$elapsed" >>"$LIVE_LOG"
   if ((status != 0)); then
     fallback "the compositor exited with status $status"; return
   fi
-  printf 'The live desktop has ended; starting the text installer.\n'
+  printf 'The live desktop has ended; returning to the live console.\n'
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then

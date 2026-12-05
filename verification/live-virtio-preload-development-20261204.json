@@ -1,0 +1,139 @@
+{
+  "schema": "daemonarchy/live-virtio-preload-development/1",
+  "date": "2026-12-04",
+  "status": "source-fix-and-controls-pass-native-image-in-progress",
+  "source_commit": "4e9b444e023ae477f23b999c27814f93729ea858",
+  "release_qualified": false,
+  "production_changes": [
+    "Stage dmabuf, linuxkpi_video, lindebugfs, drm and virtio_gpu_drm from the exact selected DRM package for early live-media loader preloading.",
+    "Reject ambiguous package selections/members, wrong ELF architecture, symlinked destinations and existing conflicting modules.",
+    "After DRM initialization, permit the installed-system late VirtIO PCI transport attachment only if no active vtgpu console owns the device; require actual attached DRM and character nodes."
+  ],
+  "original_failure_record": "verification/arm-live-virtio-failure-20261204.json",
+  "controller_checks": {
+    "staging_cases": 10,
+    "live_GPU_session_service_and_image_wiring": "passed",
+    "new_attachment_controls_on_original_source": {
+      "commit": "30c5743ec32083f4415149daeb75b1116372aae5",
+      "exit": 1,
+      "reason": "No attached virtio_gpu_drm device after loading the driver."
+    },
+    "original_assertions_preserved": true,
+    "workflow_blocks": 37,
+    "all_workflow_exits_zero": true,
+    "temporary_mount_unmount_exit": 0,
+    "platform": "Linux ARM64; hosted CI, Ubuntu/x86 equivalence and native boot are not inferred"
+  },
+  "native_controls": {
+    "platform": "FreeBSD 16.0-CURRENT arm64",
+    "complete_repository_package_bodies_reread": 1387,
+    "repository_exit": 0,
+    "repository_seconds": 161.416212081,
+    "source_and_set_preparation_exit": 0,
+    "staging_cases": 10,
+    "staging_exit": 0,
+    "initial_live_control_exit": 127,
+    "initial_live_control_reason": "Worker provides python3.12 but no unversioned python3 command.",
+    "correction": "Private test-only python3 alias to existing selected Python3.12; original failed attempt retained.",
+    "bounded_live_control_followup_exit": 0,
+    "live_control_bound_seconds": 120,
+    "original_VM_and_native_deadlines_unchanged": true,
+    "source_unit_lifecycle_repeated": false,
+    "image_constructor": "running at checkpoint; not a completed image or desktop result",
+    "retained_control_files": [
+      {
+        "bytes": 2470,
+        "SHA256": "eee6f8e7f229a370ebfba6d98f754be1cdb70559fdcd70f0f4b0600bd44f3ffb",
+        "name": "qualification.json"
+      },
+      {
+        "bytes": 532,
+        "SHA256": "312132662992c40c4845c81437d4a0345cf0ccd7f0cb1fee17bdc0ca36d31a44",
+        "name": "repository.stdout"
+      },
+      {
+        "bytes": 2651,
+        "SHA256": "2c45a1e740693de42a6dd7e3dbe93804bac482abd7b790bf28913d5ef5b40f39",
+        "name": "prepare.stdout"
+      },
+      {
+        "bytes": 0,
+        "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "name": "preload-controls.stdout"
+      },
+      {
+        "bytes": 853,
+        "SHA256": "93bd8bd3d6f2a0b4073b7f4e67b1cf19984f50d71cca7bd555cf998523babbff",
+        "name": "preload-controls.stderr"
+      },
+      {
+        "bytes": 59,
+        "SHA256": "c8e4fcda18fe262a6effd8ce1b8970d97b67fe83792564b380669c31ce7ca651",
+        "name": "live-controls.stderr"
+      },
+      {
+        "bytes": 187,
+        "SHA256": "8aa9ec19ff2a4ed123421900d6bd70e7151a786be962b31b19d42f8b4df0faef",
+        "name": "live-controls-with-python312.stdout"
+      },
+      {
+        "bytes": 0,
+        "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "name": "live-controls-with-python312.stderr"
+      }
+    ]
+  },
+  "custody": {
+    "workflow_packet_members": 89,
+    "workflow_packet_manifest_SHA256": "f2c2c162ac4432234db8ea4c4b53bd0b49095c5423bb3c25914b5d05fb47fc08",
+    "complete_candidate_Git_tree_files_verified": 1209,
+    "workflow_readers": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "UTC": "2026-12-04T17:21:54.513016+00:00",
+        "members": 89,
+        "manifest_SHA256": "f2c2c162ac4432234db8ea4c4b53bd0b49095c5423bb3c25914b5d05fb47fc08",
+        "commit": "4e9b444e023ae477f23b999c27814f93729ea858",
+        "complete_Git_tree_files": 1209,
+        "workflow_blocks": 37,
+        "native_execution_repeated": false,
+        "canonical_receipt_missing": true,
+        "release_qualified": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "UTC": "2026-12-04T17:21:54.872795+00:00",
+        "members": 89,
+        "manifest_SHA256": "f2c2c162ac4432234db8ea4c4b53bd0b49095c5423bb3c25914b5d05fb47fc08",
+        "commit": "4e9b444e023ae477f23b999c27814f93729ea858",
+        "complete_Git_tree_files": 1209,
+        "workflow_blocks": 37,
+        "native_execution_repeated": false,
+        "canonical_receipt_missing": true,
+        "release_qualified": false
+      }
+    ],
+    "failed_boot_packet_members": 64,
+    "failed_boot_packet_manifest_SHA256": "170e3e05259aad98895fbd0986b0cffaf2e244ad85d817301fa98ecd2d4f4587",
+    "failed_boot_readers": [
+      "Sparky",
+      "Madmax"
+    ]
+  },
+  "canonical_verification": {
+    "authority": "pass",
+    "eight_locks": "pass",
+    "receipt": "fail: project.test_receipt_missing",
+    "source_intelligence": "skipped: configured provider none",
+    "HTML_observability": "skipped: no declared artifacts"
+  },
+  "pending": [
+    "Original native exact-version, packed-content and readonly SQLite image verification.",
+    "Fresh image boot, attached graphics, actual desktop and graphical installation.",
+    "Complete release goal, physical, source-unit, signing and publication acceptance."
+  ],
+  "physical_Pi4_changed": false,
+  "goals_closed": []
+}

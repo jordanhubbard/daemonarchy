@@ -1,0 +1,387 @@
+{
+  "schema": "daemonarchy/native-independent-acceptance-cost@1",
+  "status": "bounded-diagnostic-completed-qualification-open",
+  "framework_revision": "1577cb61eb38f23f501bec55f7e4f8f39be0631a",
+  "qualified_wheel_SHA256": "5532efae0ed96021d39892f379181524cb4c573df729985480f5e7f165cd1d5e",
+  "source_revision": "d3e5d9aced5719ec537d656e1aa38022ae560c44",
+  "native_platform": "FreeBSD 16 CURRENT arm64, Python 3.12",
+  "selected_input_manifest": "sha256:33f4071db7d69f5dbdf54139ac8396a8177eed94ff71ed627e2665944c1b9220",
+  "selected_members": 5051,
+  "canonical_owners": 5,
+  "independent_cases": 171,
+  "guest_memory_GiB": 24,
+  "guest_CPUs": 8,
+  "profile_guest_CPU_affinity": "7",
+  "original_qualification_timeout_seconds": 1500,
+  "original_action_timeout_seconds": 300,
+  "diagnostic_lifecycle_bound_seconds": 900,
+  "no_failed_qualification_limit_changed": true,
+  "independent_acceptance_sample": {
+    "action": "accept-truncate",
+    "first_case": "shrink-preserves-prefix",
+    "wall_seconds": 60.095718571000134,
+    "total_calls": 94444713,
+    "posix_stat_calls": 6400308,
+    "input_verification_calls": 10,
+    "input_verification_cumulative_seconds": 40.721996141,
+    "export_dependency_observation_calls": 2,
+    "export_dependency_cumulative_seconds": 25.982431358,
+    "first_currentness_guard_seconds": 32.20124758099996,
+    "second_currentness_guard_interrupted_after_seconds": 1.8923383999999714,
+    "actual_case_bounded_process_cumulative_seconds": 0.013052448000000001,
+    "actual_case_bounded_process_calls": 1,
+    "profile_SHA256": "95d919e5b8ea802b17cf067fd324e7a696d0e5c387740b541e8c7349adef3535",
+    "cumulative_times_overlap": true,
+    "profiler_overhead_not_normalized": true,
+    "first_case_verification_completed": false,
+    "sample_interrupted_diagnostic_only": true,
+    "top_cumulative": [
+      {
+        "file": "literate_ai/adapters/retained_project_acceptance.py",
+        "line": 182,
+        "function": "verify_retained_acceptance_action",
+        "calls": 1,
+        "own_seconds": 0.0014146080000000001,
+        "cumulative_seconds": 60.083216219
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_inputs.py",
+        "line": 733,
+        "function": "verify_retained_project_inputs",
+        "calls": 10,
+        "own_seconds": 0.000812912,
+        "cumulative_seconds": 40.721996141000005
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_inputs.py",
+        "line": 745,
+        "function": "_verify_inputs",
+        "calls": 10,
+        "own_seconds": 0.10573201600000001,
+        "cumulative_seconds": 40.682589165
+      },
+      {
+        "file": "profile-driver.py",
+        "line": 33,
+        "function": "guard",
+        "calls": 2,
+        "own_seconds": 4.6848e-05,
+        "cumulative_seconds": 34.081268349000005
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_execution.py",
+        "line": 587,
+        "function": "_require_current",
+        "calls": 2,
+        "own_seconds": 4.0272e-05,
+        "cumulative_seconds": 34.080455037
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_execution.py",
+        "line": 592,
+        "function": "_require_private_current",
+        "calls": 2,
+        "own_seconds": 0.00019224000000000002,
+        "cumulative_seconds": 33.653773853000004
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_dependencies.py",
+        "line": 322,
+        "function": "retained_export_dependency_identity",
+        "calls": 2,
+        "own_seconds": 0.001771584,
+        "cumulative_seconds": 25.982431358000003
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_inputs.py",
+        "line": 236,
+        "function": "metadata",
+        "calls": 318150,
+        "own_seconds": 0.268616464,
+        "cumulative_seconds": 25.827678269000003
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_dependencies.py",
+        "line": 287,
+        "function": "observe_retained_export_dependencies",
+        "calls": 2,
+        "own_seconds": 0.0007866240000000001,
+        "cumulative_seconds": 25.806995214
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_inputs.py",
+        "line": 220,
+        "function": "parent",
+        "calls": 376075,
+        "own_seconds": 0.507252624,
+        "cumulative_seconds": 25.432883855
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_inputs.py",
+        "line": 157,
+        "function": "directory",
+        "calls": 376340,
+        "own_seconds": 5.0772917280000005,
+        "cumulative_seconds": 24.109517359
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_inputs.py",
+        "line": 405,
+        "function": "_stream",
+        "calls": 50586,
+        "own_seconds": 0.43126662400000004,
+        "cumulative_seconds": 18.282694014
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_inputs.py",
+        "line": 467,
+        "function": "_inventory",
+        "calls": 20,
+        "own_seconds": 0.00125488,
+        "cumulative_seconds": 17.24212912
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_inputs.py",
+        "line": 482,
+        "function": "visit",
+        "calls": 108500,
+        "own_seconds": 0.342516512,
+        "cumulative_seconds": 17.236086912
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method posix.stat>",
+        "calls": 6400308,
+        "own_seconds": 14.900951279000001,
+        "cumulative_seconds": 15.876289519
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_dependencies.py",
+        "line": 269,
+        "function": "require_unchanged",
+        "calls": 1,
+        "own_seconds": 0.0007175840000000001,
+        "cumulative_seconds": 11.612025823000002
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_dependencies.py",
+        "line": 166,
+        "function": "_observe",
+        "calls": 1,
+        "own_seconds": 0.00022040000000000002,
+        "cumulative_seconds": 11.611308239000001
+      },
+      {
+        "file": "literate_ai/adapters/dependencies/observation.py",
+        "line": 889,
+        "function": "observe",
+        "calls": 3,
+        "own_seconds": 8.4224e-05,
+        "cumulative_seconds": 10.668807294
+      },
+      {
+        "file": "literate_ai/adapters/dependencies/freebsd.py",
+        "line": 41,
+        "function": "observe",
+        "calls": 3,
+        "own_seconds": 0.0010254720000000001,
+        "cumulative_seconds": 10.667323294000001
+      },
+      {
+        "file": "literate_ai/adapters/dependencies/freebsd.py",
+        "line": 50,
+        "function": "_observe",
+        "calls": 3,
+        "own_seconds": 0.007542768,
+        "cumulative_seconds": 10.666297822
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_execution.py",
+        "line": 448,
+        "function": "_require_current_plan",
+        "calls": 2,
+        "own_seconds": 9.025600000000001e-05,
+        "cumulative_seconds": 10.097750512000001
+      },
+      {
+        "file": "literate_ai/adapters/retained_project_runtime.py",
+        "line": 225,
+        "function": "current_local_plan",
+        "calls": 2,
+        "own_seconds": 0.00011779200000000001,
+        "cumulative_seconds": 10.097568224
+      }
+    ]
+  },
+  "parallel_stream_prototype": {
+    "source_execution": false,
+    "framework_modified": false,
+    "parallel_workers": 4,
+    "selected_members": 5051,
+    "guest_CPUs_allowed": "0-7",
+    "ABBA_wall_seconds": [
+      2.5302022559999386,
+      2.1130120640000314,
+      1.835287679999965,
+      2.545902366999826
+    ],
+    "original_inventory_hardlink_and_namespace_check_code_retained": true,
+    "all_fresh_verifications_passed": true,
+    "total_CPU_reduction_claimed": false,
+    "parent_CPU_excludes_child_processes": true,
+    "production_multithreaded_fork_safety_not_qualified": true,
+    "whole_lifecycle_speedup_demonstrated": false
+  },
+  "core_placement_comparison": {
+    "guest_CPU": 7,
+    "only_owned_VM_thread_affinity_changed": true,
+    "original_host_affinity_restored": true,
+    "each_phase_full_verifications": 2,
+    "ABBA_rows": [
+      {
+        "phase": 0,
+        "host_core": 0,
+        "core_class": "Cortex-A725",
+        "full_verifications": 2,
+        "wall_seconds": 9.893170559000282,
+        "CPU_seconds": 9.893172999999999,
+        "all_checks_passed": true
+      },
+      {
+        "phase": 1,
+        "host_core": 19,
+        "core_class": "Cortex-X925",
+        "full_verifications": 2,
+        "wall_seconds": 5.079554160000043,
+        "CPU_seconds": 5.079554999999999,
+        "all_checks_passed": true
+      },
+      {
+        "phase": 2,
+        "host_core": 19,
+        "core_class": "Cortex-X925",
+        "full_verifications": 2,
+        "wall_seconds": 5.062628383000174,
+        "CPU_seconds": 5.062630000000002,
+        "all_checks_passed": true
+      },
+      {
+        "phase": 3,
+        "host_core": 0,
+        "core_class": "Cortex-A725",
+        "full_verifications": 2,
+        "wall_seconds": 9.976521822999985,
+        "CPU_seconds": 9.976523,
+        "all_checks_passed": true
+      }
+    ],
+    "training_or_other_project_processes_changed": false,
+    "historical_placement_not_measured": true,
+    "whole_release_speedup_demonstrated": false
+  },
+  "preservation": {
+    "baseline_context_archive_SHA256": "ed84d8d1018d28330914f168c2033fc408d18e38ce3bedaa8de005ba90a055e9",
+    "native_rehydration_full_members_verified": 185917,
+    "native_rehydration_hardlink_pairs_verified": 2053,
+    "native_rehydration_existing_directory_mtimes_restored": 33,
+    "initial_root_timestamp_and_inventory_scope_helper_failures_preserved": true,
+    "new_context": {
+      "status": "exported-native-acceptance-diagnostic-context",
+      "release_qualified": false,
+      "manifest_SHA256": "5676f9f3c7f288c5ddb941a81f9ff72b3c4033098e7a92dca69badd448331740",
+      "members": 16086,
+      "tar_exit": 0,
+      "archive": "native-acceptance-context.tar",
+      "archive_bytes": 921395200,
+      "archive_SHA256": "7af3a7dfb3810b93e90bd73d5dbbf93ccf1fb21bfe80f4a55669bbcd9f90f258",
+      "seconds": 22.88319866801612,
+      "UTC": "2026-12-05T06:50:04.074069+00:00"
+    },
+    "independent_readbacks": [
+      {
+        "status": "passed-complete-native-acceptance-context-readback",
+        "reader": "sparky",
+        "archive_SHA256": "7af3a7dfb3810b93e90bd73d5dbbf93ccf1fb21bfe80f4a55669bbcd9f90f258",
+        "manifest_SHA256": "5676f9f3c7f288c5ddb941a81f9ff72b3c4033098e7a92dca69badd448331740",
+        "archive_bytes": 921395200,
+        "members": 16086,
+        "hardlinks": 0,
+        "payload_bytes": 892790129,
+        "ACL_header_members": 2,
+        "regular_content_modes_owners_times_and_symlinks_verified": true,
+        "ACL_header_presence_only": true,
+        "seconds": 3.2048953129851725,
+        "UTC": "2026-12-05T06:50:25.569149+00:00",
+        "release_qualified": false
+      },
+      {
+        "status": "passed-complete-native-acceptance-context-readback",
+        "reader": "madmax",
+        "archive_SHA256": "7af3a7dfb3810b93e90bd73d5dbbf93ccf1fb21bfe80f4a55669bbcd9f90f258",
+        "manifest_SHA256": "5676f9f3c7f288c5ddb941a81f9ff72b3c4033098e7a92dca69badd448331740",
+        "archive_bytes": 921395200,
+        "members": 16086,
+        "hardlinks": 0,
+        "payload_bytes": 892790129,
+        "ACL_header_members": 2,
+        "regular_content_modes_owners_times_and_symlinks_verified": true,
+        "ACL_header_presence_only": true,
+        "seconds": 11.474918712003273,
+        "UTC": "2026-12-05T06:50:35.232905+00:00",
+        "release_qualified": false
+      }
+    ],
+    "host_companion_readbacks": [
+      {
+        "status": "passed-complete-host-companion-readback",
+        "reader": "sparky",
+        "manifest_SHA256": "06577ce2ca6e763f00879108531bf3f1a1cdae7920bcce363023a6de82caaf9f",
+        "files": 107,
+        "bytes": 67651451,
+        "UTC": "2026-12-05T06:56:17.397306+00:00",
+        "release_qualified": false
+      },
+      {
+        "status": "passed-complete-host-companion-readback",
+        "reader": "madmax",
+        "manifest_SHA256": "06577ce2ca6e763f00879108531bf3f1a1cdae7920bcce363023a6de82caaf9f",
+        "files": 107,
+        "bytes": 67651451,
+        "UTC": "2026-12-05T06:56:18.445701+00:00",
+        "release_qualified": false
+      }
+    ]
+  },
+  "decision": "Prefer and record suitable performance-core placement for future owned builders; preserve all guards and test limits. Parallel reads provide a modest component gain and need safe production composition before adoption. Investigate composing redundant currentness/export observations without weakening freshness or withheld-case checks.",
+  "installed_framework_modified": false,
+  "canonical_receipt_earned": false,
+  "release_qualified": false,
+  "worker_closure": {
+    "status": "closed-and-checked",
+    "UTC": "2026-12-05T06:55:39.326019+00:00",
+    "processes_terminal": true,
+    "guest_all_buffers_synced": true,
+    "QEMU_exit": 0,
+    "reservation_released": true,
+    "fence": 260,
+    "backing_images_size_mtime_unchanged": true,
+    "inspector": {
+      "inspections": 26,
+      "revoked": false
+    },
+    "release_qualified": false,
+    "closed_disk_checks": [
+      {
+        "image": "root-active.qcow2",
+        "exit": 0,
+        "check_errors": 0
+      },
+      {
+        "image": "clean-work.qcow2",
+        "exit": 0,
+        "check_errors": 0
+      }
+    ]
+  }
+}

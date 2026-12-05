@@ -1,0 +1,131 @@
+{
+  "schema": "daemonarchy/parent-Cargo-cache-companion-development@1",
+  "status": "reviewed-companion-restored-local-controls-passed",
+  "issue": "https://github.com/jordanhubbard/literate-ai/issues/515",
+  "source_base": "64f7f859715d8e99dfd6d6ffe53ae9ee36791b8e",
+  "reused_commit": "daa0de2f548f1018bc6f8e65f524306d951b0a10",
+  "upstream_review": "https://github.com/jordanhubbard/literate-ai/pull/513",
+  "cause": "The preceding composition omitted the already-reviewed paired cache fixture fix. The unchanged old fixture assumes debug/deps even after the production preparer follows reported artifacts. This is a coordinator omission, not a new compiler regression.",
+  "audit": {
+    "schema": "literate-ai/reviewed-Cargo-layout-composition-audit@1",
+    "review": "https://github.com/jordanhubbard/literate-ai/pull/513",
+    "reviewed_head": "6fd1582e8cc114865e2eb709746a539558e685d5",
+    "all_Cargo_Python_files_changed_by_review": [
+      "src/literate_ai/adapters/retained_cargo_test_execution.py",
+      "tests/smoke/test_retained_cargo_artifact_runtime.py",
+      "tests/smoke/test_standard_cargo_lifecycle.py"
+    ],
+    "file_correspondence": {
+      "src/literate_ai/adapters/retained_cargo_test_execution.py": {
+        "SHA256": "03e27678fa08f06b4d04b9b76bf5be70700cf17b451ef8f20faf258e7833370f",
+        "artifact_root_helper_AST_identical_to_reviewed_head": true,
+        "production_adapter_byte_identical_to_prior_CI_candidate": true
+      },
+      "tests/smoke/test_retained_cargo_artifact_runtime.py": {
+        "SHA256": "0d17c555ac038d35885533dd4eee3f2bbae6d0f0648b397f35166f158b1e54ff",
+        "whole_file_byte_identical_to_reviewed_head": true
+      },
+      "tests/smoke/test_standard_cargo_lifecycle.py": {
+        "SHA256": "3872da421d746770269631be141be79b39f1c534212cfced24020b4db529a4a6",
+        "whole_file_byte_identical_to_reviewed_head": true
+      }
+    },
+    "reversing_only_reviewed_fixture_library_lookup_restores_original_bytes": true,
+    "all_original_assertions_and_bounds_preserved": true,
+    "new_unique_library_assertion_added": true,
+    "remaining_old_layout_literal": "Only the unchanged upstream synthetic old-layout refusal/compatibility fixture.",
+    "local_cache_fixture_summary": {
+      "executed": 10,
+      "failed": 0,
+      "known_failed": 0,
+      "passed": 10,
+      "selected": 10,
+      "skipped": 0
+    },
+    "full_CI_passed": false,
+    "release_qualified": false
+  },
+  "original_CI": {
+    "run": "https://github.com/jordanhubbard/literate-ai/actions/runs/47434208735",
+    "status": "completed",
+    "conclusion": "failure",
+    "jobs_passed": 10,
+    "jobs_failed": 1,
+    "jobs_skipped": 2,
+    "runner_reported_tests": 2961,
+    "runner_reported_seconds": 1531.335,
+    "errors": 1,
+    "skips": 111,
+    "failure": "StopIteration in unchanged library = next((target / debug/deps).glob(libfixture-*.rlib))",
+    "full_failed_log_SHA256": "6f537b0b1d7a30bc891632bdc2154f832609dd3c72890b26a65e66f3cfe4cafb"
+  },
+  "local_admission": {
+    "initial_summary": {
+      "executed": 5,
+      "failed": 1,
+      "known_failed": 0,
+      "passed": 4,
+      "selected": 10,
+      "skipped": 0
+    },
+    "initial_failure": "sccache rejects the long task TMPDIR with SUN_LEN before compilation.",
+    "path_control": {
+      "long": {
+        "bytes": 122,
+        "bound": false,
+        "error": "AF_UNIX path too long"
+      },
+      "short": {
+        "bytes": 47,
+        "bound": true
+      }
+    },
+    "correction": "Use a fresh short temporary directory on the external scratch filesystem; compiler, wrapper, test source, assertions and original CPU/memory/wall bounds are unchanged.",
+    "corrected_summary": {
+      "executed": 10,
+      "failed": 0,
+      "known_failed": 0,
+      "passed": 10,
+      "selected": 10,
+      "skipped": 0
+    },
+    "corrected_make_exit": 0,
+    "corrected_total_seconds": 13.309190996020334,
+    "corrected_test_seconds": 8.94,
+    "unchanged_retry_performed": false
+  },
+  "packet": {
+    "manifest_SHA256": "62c1194b03c06860ed8af30ac07938ac160df8729284b50f86f7571a4c91032b",
+    "members": 38,
+    "readbacks": [
+      {
+        "status": "passed-cache-fixture-custody",
+        "reader": "sparky",
+        "manifest_SHA256": "62c1194b03c06860ed8af30ac07938ac160df8729284b50f86f7571a4c91032b",
+        "members": 38,
+        "cache_controls_passed": 10,
+        "full_CI_passed": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-cache-fixture-custody",
+        "reader": "madmax",
+        "manifest_SHA256": "62c1194b03c06860ed8af30ac07938ac160df8729284b50f86f7571a4c91032b",
+        "members": 38,
+        "cache_controls_passed": 10,
+        "full_CI_passed": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "production_adapter_changed_since_64f7f859": false,
+  "full_v2_receiving_pass_claimed": false,
+  "full_CI_passed": false,
+  "installed_or_FreeBSD_qualified": false,
+  "child_runtime_changed": false,
+  "release_qualified": false,
+  "upstream_candidate": "55809458bca6002387b1d3b740b85cfe1610207f",
+  "changed_head_CI": "https://github.com/jordanhubbard/literate-ai/actions/runs/47440371943",
+  "changed_head_CI_status_at_observation": "queued",
+  "release_goal_closed": false
+}

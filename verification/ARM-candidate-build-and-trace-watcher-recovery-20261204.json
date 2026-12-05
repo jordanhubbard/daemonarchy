@@ -1,0 +1,59 @@
+{
+  "schema": "daemonarchy/ARM-candidate-build-and-trace-watcher-recovery@1",
+  "observed_UTC": "2026-12-04T23:32:22.191608+00:00",
+  "product_commit": "95f4c04003f18da423fb8d15a25cae012bead0ff",
+  "native_builder": {
+    "status": "qualification-builder-running",
+    "actual_QEMU_process_live": true,
+    "original_FIFO_sequence": 126,
+    "lease_fence": 251,
+    "VM_deadline_UTC": "2026-12-05T02:28:07.103123+00:00",
+    "native_deadline_UTC": "2026-12-05T02:18:07.103123+00:00",
+    "constructor_status": "starting",
+    "phases": [
+      {
+        "name": "repository",
+        "status": "exited",
+        "exit": 0
+      },
+      {
+        "name": "prepare",
+        "status": "exited",
+        "exit": 0
+      },
+      {
+        "name": "real-provider-controls",
+        "status": "exited",
+        "exit": 0
+      },
+      {
+        "name": "live-controls",
+        "status": "exited",
+        "exit": 0
+      },
+      {
+        "name": "build",
+        "status": "running"
+      }
+    ]
+  },
+  "trace_followup": {
+    "status": "follow-up-queued-waiting-original-image",
+    "actual_watcher_process_live": true,
+    "original_watcher_terminal": true,
+    "same_admitted_FIFO_sequence": 127,
+    "original_queue_deadline_UTC": "2026-12-05T05:28:20.087316261Z",
+    "new_ticket_requested_by_recovery": false,
+    "original_failure": "The CLI returns nonzero alongside its valid queued receipt; the original watcher asserted exit zero before persisting the admitted ticket.",
+    "recovery": "Inspect and resume that exact existing ticket. All frozen inputs, predecessor closure/readback checks and bounds remain unchanged.",
+    "original_failure_SHA256": "7a6815360ee2177a880e0f947b1f63d94f6c657b753c85c8d8c9565dbe5b8aa1",
+    "original_follower_SHA256": "072d555b3095d29cdf058162bfd896ca9d63dc104955531cbe0561d8eec641c7",
+    "recovery_follower_SHA256": "bf8f76418133901af047767c0b0f8164339865f911571b788192c6bc74e6591b",
+    "all_original_frozen_inputs_reverified_unchanged": true,
+    "VM_started_by_followup": false
+  },
+  "image_export_complete": false,
+  "default_boot_trace_qualified": false,
+  "candidate_documentation_review": "Still stale; no approval or marker changed.",
+  "release_qualified": false
+}

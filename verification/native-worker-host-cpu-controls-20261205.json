@@ -1,0 +1,118 @@
+{
+  "schema": "daemonarchy/native-worker-host-CPU-controls@1",
+  "status": "controller-development-verified-native-release-open",
+  "source_base": "164c42d6991ce43aeceb98f0dee5ce813f285015",
+  "cause": "An unrestricted owned VM can run on either Sparky core class; native ABBA full verification differs by about twofold. Guest CPU numbering does not select a host core.",
+  "change": "Optional explicit host_cpu_affinity restricts only the owned QEMU launch, before its threads start; caller affinity is restored on success and failure. Initial eligible, selected, observed child CPUs and available capacity/frequency data enter the session identity. Default scheduling is preserved when unselected.",
+  "selection_guards": [
+    "integer nonnegative unique CPU IDs",
+    "at least one eligible host CPU per selected vCPU",
+    "within current controller allocation at configuration and launch",
+    "explicit selection refuses when host API is unavailable"
+  ],
+  "files": [
+    {
+      "path": "native/qemu-worker.py",
+      "SHA256": "7d2894c81026ec3e25facb4d17e191d9ddac77215c1a80d61ab1f497d5d0f20b"
+    },
+    {
+      "path": "tests/qemu-worker.py",
+      "SHA256": "fd888d4ea3835f80faa9cc696094515f4332ad3fbc4d2010ddc94a8c9880c755"
+    },
+    {
+      "path": "docs/native-qemu-worker.md",
+      "SHA256": "85623a41b2a6899e2760765ab3d1614625067f040edf0990b3d2bd7dadf28f8e"
+    }
+  ],
+  "original_counterexample": {
+    "new_controls_run": 4,
+    "failures": 2,
+    "errors": 2,
+    "original_assertions_removed": false
+  },
+  "final_controller_tests": {
+    "total": 18,
+    "passed": 17,
+    "skipped": 1,
+    "failed": 0,
+    "seconds": 5.008,
+    "skip": "Actual POSIX getpeereid relay case requires the native platform; no skip was added.",
+    "processes": "Real host subprocess and new-thread affinity inheritance, fake QMP; no actual guest qualification."
+  },
+  "new_controls": [
+    "child and new-thread inheritance plus supervisor restoration and live inspection",
+    "malformed selections refuse",
+    "unsupported controller refuses explicit selection",
+    "out-of-allocation and changed allocation refuse before spawn",
+    "spawn failure restores caller affinity"
+  ],
+  "documentation_tests": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "custody": {
+    "manifest_SHA256": "4216bb584cf2d06b392281d5b80426834782a29e789e8cca0b8231a1a908ec43",
+    "readbacks": [
+      {
+        "status": "passed-full-host-CPU-controls-readback",
+        "reader": "sparky",
+        "manifest_SHA256": "4216bb584cf2d06b392281d5b80426834782a29e789e8cca0b8231a1a908ec43",
+        "files": 16,
+        "bytes": 123600,
+        "native_VM_qualification": false
+      },
+      {
+        "status": "passed-full-host-CPU-controls-readback",
+        "reader": "madmax",
+        "manifest_SHA256": "4216bb584cf2d06b392281d5b80426834782a29e789e8cca0b8231a1a908ec43",
+        "files": 16,
+        "bytes": 123600,
+        "native_VM_qualification": false
+      }
+    ]
+  },
+  "other_projects_or_training_changed": false,
+  "whole_build_speedup_demonstrated": false,
+  "original_test_or_runtime_limits_changed": false,
+  "native_VM_qualification": false,
+  "canonical_receipt_earned": false,
+  "release_qualified": false,
+  "project_verification": {
+    "ok": false,
+    "counts": {
+      "fail": 2,
+      "pass": 1,
+      "skipped": 2
+    },
+    "gates": [
+      {
+        "detail": "project.documentation_authority_review_stale: documentation authority review is stale; review current authority and record exactly: <!-- literate-ai:authority-reviewed sha256:b36f906524a77726ead4d00814c5c2e8d769cb6e6e0b2b79c6f074dbd5f0503a -->",
+        "gate": "authority",
+        "state": "fail"
+      },
+      {
+        "detail": "8 committed lock(s) current",
+        "gate": "locks",
+        "state": "pass"
+      },
+      {
+        "detail": "project selects provider 'none'",
+        "gate": "source-intelligence",
+        "state": "skipped"
+      },
+      {
+        "artifacts": [],
+        "detail": "no declared HTML artifacts to verify",
+        "gate": "html-observability",
+        "state": "skipped"
+      },
+      {
+        "detail": "project.documentation_authority_review_stale: documentation authority review is stale; review current authority and record exactly: <!-- literate-ai:authority-reviewed sha256:b36f906524a77726ead4d00814c5c2e8d769cb6e6e0b2b79c6f074dbd5f0503a -->",
+        "gate": "receipt",
+        "state": "fail"
+      }
+    ],
+    "authority_review": "Required human documentation review remains pending; no marker self-attested."
+  }
+}

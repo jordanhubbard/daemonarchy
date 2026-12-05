@@ -1,0 +1,184 @@
+{
+  "schema": "daemonarchy/packaged-installer-GUI-native-acceptance@1",
+  "status": "passed-seven-native-packaged-GUI-allocation-cases",
+  "product_commit": "95f4c04003f18da423fb8d15a25cae012bead0ff",
+  "image_SHA256": "a3ba5218200e7c773d580a2c0ada5aef85c8019704600ca87858e742b40979ce",
+  "source_binding": {
+    "source_SHA256": "be14fce9083102608a6d000dbbecff064187209b9f8b2c90284912ca2515397c",
+    "packaged_SHA256": "791211b373e126c59c2138edeedc62a481c485b4927c6c9813b168cfb249eade",
+    "only_change": "First line from #!/usr/bin/env python3 to #!/usr/local/bin/python3.12",
+    "entire_native_readback_matches_exact_transformation": true,
+    "initial_strict_source_hash_failure_preserved": true,
+    "packaged_GUI_replaced": false,
+    "observer_SHA256": "ff296d27ee4d1ee666c5403587496499f883fe89eb92d8ae8a160e23b2b8c9e0"
+  },
+  "runtime": {
+    "system": "FreeBSD",
+    "release": "16.0-CURRENT",
+    "machine": "arm64",
+    "GTK": [
+      3,
+      24,
+      52
+    ],
+    "Wayland": true,
+    "Hyprland": "0.57.2",
+    "effective_UID": 1000,
+    "VM_CPUs": 4,
+    "VM_memory_GiB": 8,
+    "graphics_driver": "virtio_gpu",
+    "renderer": "llvmpipe (LLVM 19.1.7, 128 bits)",
+    "GPU_acceleration_verified": false
+  },
+  "observations": [
+    {
+      "case": "measure-packaged-full",
+      "page": "welcome",
+      "window": [
+        1260,
+        780
+      ],
+      "minimum_width": 329,
+      "persistent_controls_in_window": true,
+      "vertical_scroll_offset": 0.0
+    },
+    {
+      "case": "measure-packaged-tiled-welcome",
+      "page": "welcome",
+      "window": [
+        624,
+        780
+      ],
+      "minimum_width": 329,
+      "persistent_controls_in_window": true,
+      "vertical_scroll_offset": 0.0
+    },
+    {
+      "case": "measure-packaged-tiled-keyboard",
+      "page": "keyboard",
+      "window": [
+        624,
+        780
+      ],
+      "minimum_width": 329,
+      "persistent_controls_in_window": true,
+      "vertical_scroll_offset": 0.0
+    },
+    {
+      "case": "measure-packaged-tiled-account",
+      "page": "account",
+      "window": [
+        624,
+        780
+      ],
+      "minimum_width": 329,
+      "persistent_controls_in_window": true,
+      "vertical_scroll_offset": 0.0
+    },
+    {
+      "case": "measure-packaged-short-account",
+      "page": "account",
+      "window": [
+        624,
+        384
+      ],
+      "minimum_width": 329,
+      "persistent_controls_in_window": true,
+      "vertical_scroll_offset": 0.0
+    },
+    {
+      "case": "measure-packaged-short-scrolled-account",
+      "page": "account",
+      "window": [
+        624,
+        384
+      ],
+      "minimum_width": 329,
+      "persistent_controls_in_window": true,
+      "vertical_scroll_offset": 107.0
+    },
+    {
+      "case": "measure-packaged-restored-account",
+      "page": "account",
+      "window": [
+        1260,
+        780
+      ],
+      "minimum_width": 329,
+      "persistent_controls_in_window": true,
+      "vertical_scroll_offset": 0.0
+    }
+  ],
+  "interaction": {
+    "original_packaged_GUI_exercised_before_instrumentation": true,
+    "observer_imported_actual_packaged_source": true,
+    "packaged_GUI_overwritten": false,
+    "terminal_opened_through_actual_GUI_button": true,
+    "short_height_scroll_preserves_footer_rectangles": true,
+    "terminal_closed_normally": true,
+    "compositor_restarted": false,
+    "account_answers_entered": false,
+    "installation_attempted": false
+  },
+  "admission_failures_retained": [
+    "Initial observer expected the source hash without accounting for the declared packaging shebang rewrite. Full native file readback proves precisely that rewrite; packaged source is unchanged.",
+    "Initial short-height resize used an obsolete dispatcher syntax. Its failed command is retained; supported Lua dispatcher expressions pass. This repeats an earlier coordinator API assumption."
+  ],
+  "shutdown": {
+    "status": "passed-normal-GUI-QA-close",
+    "QEMU_exit": 0,
+    "owner_and_QEMU_absent": true,
+    "reservation_released": true,
+    "closed_COW_check_exit": 0,
+    "closed_COW_check": "No errors were found on the image.\n10/26049 = 0.04% allocated, 0.00% fragmented, 0.00% compressed clusters\nImage end offset: 983040\n",
+    "source_image_SHA256": "a3ba5218200e7c773d580a2c0ada5aef85c8019704600ca87858e742b40979ce",
+    "source_image_bytes": 1707098624,
+    "source_image_size_mtime_identity_unchanged": true
+  },
+  "packet": {
+    "manifest_SHA256": "300ec92134f8ecd302c4b8f8598ac44dd135ee0b5e5edf09d8012890d58fe880",
+    "members": 196,
+    "bytes": 70765370,
+    "readbacks": [
+      {
+        "status": "passed-packaged-native-GUI-custody",
+        "reader": "independent-reader-1",
+        "manifest_SHA256": "300ec92134f8ecd302c4b8f8598ac44dd135ee0b5e5edf09d8012890d58fe880",
+        "members": 196,
+        "allocation_cases": 7,
+        "product_commit": "95f4c04003f18da423fb8d15a25cae012bead0ff",
+        "image_SHA256": "a3ba5218200e7c773d580a2c0ada5aef85c8019704600ca87858e742b40979ce",
+        "packaged_GUI_SHA256": "791211b373e126c59c2138edeedc62a481c485b4927c6c9813b168cfb249eade",
+        "normal_shutdown_exit": 0,
+        "closed_COW_verified": true,
+        "physical_qualified": false,
+        "full_installation_verified": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-packaged-native-GUI-custody",
+        "reader": "independent-reader-2",
+        "manifest_SHA256": "300ec92134f8ecd302c4b8f8598ac44dd135ee0b5e5edf09d8012890d58fe880",
+        "members": 196,
+        "allocation_cases": 7,
+        "product_commit": "95f4c04003f18da423fb8d15a25cae012bead0ff",
+        "image_SHA256": "a3ba5218200e7c773d580a2c0ada5aef85c8019704600ca87858e742b40979ce",
+        "packaged_GUI_SHA256": "791211b373e126c59c2138edeedc62a481c485b4927c6c9813b168cfb249eade",
+        "normal_shutdown_exit": 0,
+        "closed_COW_verified": true,
+        "physical_qualified": false,
+        "full_installation_verified": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "qualification": {
+    "unsigned_QA_only": true,
+    "default_boot_test": false,
+    "successful_installation_verified": false,
+    "physical_Pi_verified": false,
+    "SDK_lifecycle_admitted": false,
+    "documentation_approval_still_required": true,
+    "release_qualified": false
+  }
+}

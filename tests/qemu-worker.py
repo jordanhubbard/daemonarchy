@@ -12,7 +12,9 @@ import sys
 import tempfile
 import threading
 import time
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -31,6 +33,12 @@ import json,os,pathlib,socket,sys
 args=sys.argv
 root=pathlib.Path(args[args.index('-qmp')+1].split(':',1)[1].split(',')[0]).parent
 endpoint=root/'qmp.sock'
+if hasattr(os,'sched_getaffinity'):
+ import threading
+ affinity={'main':sorted(os.sched_getaffinity(0))}
+ def observe():affinity['new_thread']=sorted(os.sched_getaffinity(0))
+ thread=threading.Thread(target=observe);thread.start();thread.join()
+ (root/'inherited-affinity.json').write_text(json.dumps(affinity))
 server=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM);server.bind(str(endpoint));server.listen(2)
 while True:
  channel,_=server.accept()
@@ -151,6 +159,73 @@ class QemuWorkerTests(unittest.TestCase):
         terminal = json.loads((self.root / "terminal.json").read_text())
         self.assertEqual(terminal["successful_inspections"], 3)
         self.assertFalse((self.root / "inspection.sock").exists())
+
+    @unittest.skipUnless(hasattr(os, "sched_getaffinity"), "requires Linux affinity")
+    def test_host_cpu_selection_is_inherited_by_child_and_its_new_threads(self):
+        original = sorted(os.sched_getaffinity(0))
+        selected = original[-1:]
+        value = worker.private_json(self.config)
+        value["host_cpu_affinity"] = selected
+        self.config.write_bytes(worker.encoded(value))
+        self.start()
+        facts = json.loads((self.root / "started.json").read_text())
+        supervisor = facts["supervisor_pid"]
+        self.assertEqual(sorted(os.sched_getaffinity(supervisor)), original)
+        self.assertEqual(
+            json.loads((self.root / "inherited-affinity.json").read_text()),
+            {"main": selected, "new_thread": selected},
+        )
+        self.assertEqual(facts["host_cpu_placement"]["selected_cpus"], selected)
+        self.assertEqual(facts["host_cpu_placement"]["initial_child_cpus"], selected)
+        self.assertEqual(facts["host_cpu_placement"]["controller_eligible_cpus"], original)
+        self.assertIn("allocation_identity", self.exchange(self.request()))
+
+    def test_malformed_and_unavailable_host_cpu_selections_refuse_before_launch(self):
+        original = worker.private_json(self.config)
+        for selection in (None, [], [True], [-1], [0, 0], "0", [{}]):
+            with self.subTest(selection=selection):
+                value = {**original, "host_cpu_affinity": selection}
+                self.config.write_bytes(worker.encoded(value))
+                with self.assertRaisesRegex(ValueError, "host CPU affinity"):
+                    worker.QemuWorker(self.config)
+        self.assertFalse((self.root / "qmp.sock").exists())
+
+    def test_explicit_host_cpu_selection_requires_controller_support(self):
+        instance = worker.QemuWorker(self.config)
+        with patch.object(worker, "os", SimpleNamespace()):
+            with self.assertRaisesRegex(ValueError, "unavailable"):
+                instance.check_host_cpus()
+
+    @unittest.skipUnless(hasattr(os, "sched_getaffinity"), "requires Linux affinity")
+    def test_host_cpu_selection_cannot_exceed_or_outlive_controller_allocation(self):
+        original = sorted(os.sched_getaffinity(0))
+        value = worker.private_json(self.config)
+        value["host_cpu_affinity"] = [max(original) + 1]
+        self.config.write_bytes(worker.encoded(value))
+        with self.assertRaisesRegex(ValueError, "exceed"):
+            worker.QemuWorker(self.config)
+        value["host_cpu_affinity"] = original[-1:]
+        self.config.write_bytes(worker.encoded(value))
+        instance = worker.QemuWorker(self.config)
+        with patch.object(os, "sched_getaffinity", return_value=set()):
+            with self.assertRaisesRegex(ValueError, "exceed"):
+                instance.start_child(None)
+        self.assertIsNone(instance.process)
+
+    @unittest.skipUnless(hasattr(os, "sched_getaffinity"), "requires Linux affinity")
+    def test_failed_spawn_restores_controller_affinity(self):
+        original = set(os.sched_getaffinity(0))
+        value = worker.private_json(self.config)
+        value["host_cpu_affinity"] = [max(original)]
+        self.config.write_bytes(worker.encoded(value))
+        instance = worker.QemuWorker(self.config)
+        def failed_spawn(*args, **kwargs):
+            self.assertEqual(os.sched_getaffinity(0), {max(original)})
+            raise OSError("fixture spawn failure")
+        with patch.object(worker.subprocess, "Popen", side_effect=failed_spawn):
+            with self.assertRaisesRegex(OSError, "fixture spawn failure"):
+                instance.start_child(None)
+        self.assertEqual(os.sched_getaffinity(0), original)
 
     def test_unselected_context_and_control_fields_cannot_inspect_or_control(self):
         self.start()
