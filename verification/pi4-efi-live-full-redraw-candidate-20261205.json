@@ -150,7 +150,46 @@
   "host_tests": {
     "live_desktop_shell_suite": "passed",
     "coverage": "Existing service/GPU/payload/session/image checks plus the real fixed-marker launcher path and a Pi4 selection fixture with only a primary DRM node.",
-    "native_renderer_and_installer": "candidate config getter selects damage1; independent physical grid stays entirely nonblack in1434 samples during39 controlled moves"
+    "native_renderer_and_installer": "candidate config getter selects damage1; independent physical grid stays entirely nonblack in1434 samples during39 controlled moves",
+    "framework_verify": {
+      "counts": {
+        "fail": 2,
+        "pass": 1,
+        "skipped": 2
+      },
+      "gates": [
+        {
+          "detail": "project.documentation_authority_review_stale: documentation authority review is stale; review current authority and record exactly: <!-- literate-ai:authority-reviewed sha256:b36f906524a77726ead4d00814c5c2e8d769cb6e6e0b2b79c6f074dbd5f0503a -->",
+          "gate": "authority",
+          "state": "fail"
+        },
+        {
+          "detail": "8 committed lock(s) current",
+          "gate": "locks",
+          "state": "pass"
+        },
+        {
+          "detail": "project selects provider 'none'",
+          "gate": "source-intelligence",
+          "state": "skipped"
+        },
+        {
+          "artifacts": [],
+          "detail": "no declared HTML artifacts to verify",
+          "gate": "html-observability",
+          "state": "skipped"
+        },
+        {
+          "detail": "project.documentation_authority_review_stale: documentation authority review is stale; review current authority and record exactly: <!-- literate-ai:authority-reviewed sha256:b36f906524a77726ead4d00814c5c2e8d769cb6e6e0b2b79c6f074dbd5f0503a -->",
+          "gate": "receipt",
+          "state": "fail"
+        }
+      ],
+      "ok": false,
+      "project": ".",
+      "schema": "literate-ai/project-verify@1"
+    },
+    "framework_verify_scope": "Candidate content was staged when launched and committed before completion. This authority/lock/gate observation earns no canonical exact-head native receipt."
   },
   "preservation": {
     "native": {
@@ -224,12 +263,183 @@
   },
   "limitations": [
     "Visual usability feedback pending.",
-    "Sustained unrestricted/default-thread thermal and responsiveness acceptance remains open. These bounded controls use one CPU and one llvmpipe thread.",
+    "Default inherited CPU/thread/priority settings pass a separate180-second motion scenario, with all four CPUs eligible. This welcome-window comparison does not replace final-image or complete installed-application, storage/network/RAM acceptance.",
     "Actual fresh-image live-gpu detection and end-to-end launcher, installed-desktop and final-media qualification remain open.",
     "The underlying partial-redraw fault remains unresolved. Full redraw is a guarded workaround with additional rendering cost.",
     "No canonical lifecycle receipt or release acceptance earned."
   ],
   "original_session_configuration_changed": false,
   "physical_media_firmware_or_package_database_changed": false,
-  "release_qualified": false
+  "release_qualified": false,
+  "default_profile_followup": {
+    "cases": [
+      {
+        "case": 20,
+        "whole_bound_seconds": 90,
+        "startup_bound_seconds": 45,
+        "motion_seconds": 15,
+        "thermal_stop_C": 60,
+        "status": "bounded-motion-comparison-completed",
+        "moves": 74,
+        "independent_sample_count": 1246,
+        "independent_zero_grid_samples": 0,
+        "independent_minimum_nonblack_grid": 144,
+        "peak_temperature_C": 48.1,
+        "last_temperature_C": 48.1,
+        "same_original_processes": true,
+        "package_database_unchanged": true,
+        "restored_active_VT": 1,
+        "candidate_live_config_SHA256": "f0a2abc900bcd93a9f24a2302e09fa19357c6da44062e0c95838110dfa9275e8",
+        "damage_control": {
+          "option": "debug:damage_tracking",
+          "int": 1,
+          "set": true
+        },
+        "installer_first_stable_frame_seconds_since_compositor_start": 21.358798047993332,
+        "actual_child_CPU_set": "pid 73446 mask: 0, 1, 2, 3\npid 73446 domain policy: first-touch mask: 0\n",
+        "CPU_thread_profile": "No child CPU affinity, priority or llvmpipe-thread override; default compositor scheduling.",
+        "motion_IPC_seconds": {
+          "median": 0.05738406302407384,
+          "maximum": 0.12558455299586058,
+          "observations": 74,
+          "measured_frame_rate": false
+        }
+      },
+      {
+        "case": 21,
+        "whole_bound_seconds": 240,
+        "startup_bound_seconds": 45,
+        "motion_seconds": 180,
+        "thermal_stop_C": 60,
+        "status": "bounded-motion-comparison-completed",
+        "moves": 677,
+        "independent_sample_count": 15322,
+        "independent_zero_grid_samples": 0,
+        "independent_minimum_nonblack_grid": 144,
+        "peak_temperature_C": 54.1,
+        "last_temperature_C": 52.6,
+        "same_original_processes": true,
+        "package_database_unchanged": true,
+        "restored_active_VT": 1,
+        "candidate_live_config_SHA256": "f0a2abc900bcd93a9f24a2302e09fa19357c6da44062e0c95838110dfa9275e8",
+        "damage_control": {
+          "option": "debug:damage_tracking",
+          "int": 1,
+          "set": true
+        },
+        "installer_first_stable_frame_seconds_since_compositor_start": 21.628972973965574,
+        "actual_child_CPU_set": "pid 74981 mask: 0, 1, 2, 3\npid 74981 domain policy: first-touch mask: 0\n",
+        "CPU_thread_profile": "No child CPU affinity, priority or llvmpipe-thread override; default compositor scheduling.",
+        "motion_IPC_seconds": {
+          "median": 0.060965101001784205,
+          "maximum": 0.16534753603627905,
+          "observations": 677,
+          "measured_frame_rate": false
+        },
+        "temperature_history_sampled_every_30_owner_seconds": [
+          {
+            "seconds_since_owner_start": 0.421,
+            "C": 39.0
+          },
+          {
+            "seconds_since_owner_start": 29.824,
+            "C": 44.7
+          },
+          {
+            "seconds_since_owner_start": 59.64,
+            "C": 50.6
+          },
+          {
+            "seconds_since_owner_start": 90.219,
+            "C": 51.6
+          },
+          {
+            "seconds_since_owner_start": 119.941,
+            "C": 53.6
+          },
+          {
+            "seconds_since_owner_start": 150.338,
+            "C": 51.6
+          },
+          {
+            "seconds_since_owner_start": 179.727,
+            "C": 53.1
+          },
+          {
+            "seconds_since_owner_start": 204.017,
+            "C": 52.6
+          }
+        ]
+      }
+    ],
+    "same_exact_candidate_config": true,
+    "preservation": {
+      "native": {
+        "manifest_SHA256": "102b3b40c017bdcee5908ed06814a7a75e5a9533a72dadcda15cf6f166e57b99",
+        "members": 68,
+        "payload_bytes": 1908373,
+        "unarchivable_endpoints": 2,
+        "archive": "native-cold-context.tar",
+        "archive_bytes": 2027520,
+        "archive_SHA256": "4aa68b927eddd7fe2f7b5215e0d0d7d3d5861039861c05caba7993bc4cbe1534",
+        "tar_exit": 0,
+        "release_qualified": false
+      },
+      "native_readbacks": [
+        {
+          "status": "passed-complete-cold-compositor-context-readback",
+          "reader": "sparky",
+          "members": 68,
+          "payload_bytes": 1908373,
+          "manifest_SHA256": "102b3b40c017bdcee5908ed06814a7a75e5a9533a72dadcda15cf6f166e57b99",
+          "archive_SHA256": "4aa68b927eddd7fe2f7b5215e0d0d7d3d5861039861c05caba7993bc4cbe1534",
+          "contents_modes_owners_nanoseconds_and_links_verified": true,
+          "closed_endpoints_have_no_payload": 2,
+          "release_qualified": false
+        },
+        {
+          "status": "passed-complete-cold-compositor-context-readback",
+          "reader": "madmax",
+          "members": 68,
+          "payload_bytes": 1908373,
+          "manifest_SHA256": "102b3b40c017bdcee5908ed06814a7a75e5a9533a72dadcda15cf6f166e57b99",
+          "archive_SHA256": "4aa68b927eddd7fe2f7b5215e0d0d7d3d5861039861c05caba7993bc4cbe1534",
+          "contents_modes_owners_nanoseconds_and_links_verified": true,
+          "closed_endpoints_have_no_payload": 2,
+          "release_qualified": false
+        }
+      ],
+      "host_readbacks": [
+        {
+          "status": "passed-complete-cold-host-companion-readback",
+          "reader": "sparky",
+          "manifest_SHA256": "17fff0fba52fd300db3ca2ea55a21d3850eff2c558cfe66442daf28a93ec4e5c",
+          "files": 21,
+          "bytes": 1254178,
+          "release_qualified": false
+        },
+        {
+          "status": "passed-complete-cold-host-companion-readback",
+          "reader": "madmax",
+          "manifest_SHA256": "17fff0fba52fd300db3ca2ea55a21d3850eff2c558cfe66442daf28a93ec4e5c",
+          "files": 21,
+          "bytes": 1254178,
+          "release_qualified": false
+        }
+      ],
+      "closure": {
+        "status": "closed",
+        "groups": [
+          73443,
+          74975
+        ],
+        "clients": [
+          73575,
+          75085
+        ],
+        "original_session_preserved": true,
+        "active_console": 1
+      }
+    }
+  }
 }
