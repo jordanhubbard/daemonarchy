@@ -142,7 +142,37 @@
       "cursor_restored": true
     },
     "operator_visual_confirmation": "pending",
-    "cold_session_regression_fix": false
+    "cold_session_regression_fix": false,
+    "later_normal_motion_check": {
+      "observed_UTC": "2026-12-05T06:57:31.573766+00:00",
+      "seconds": 15,
+      "verified_pointer_dispatches": 75,
+      "sample_count": 2711,
+      "minimum_nonblack_grid_points": 144,
+      "grid_points": 144,
+      "zero_grid_samples": 0,
+      "maximum_temperature_C": 38.0,
+      "same_compositor": true,
+      "same_focus": true,
+      "original_damage_mode": 2,
+      "cursor_restored": true,
+      "persistent_configuration_changed": false,
+      "cold_session_fix": false,
+      "readbacks": [
+        {
+          "status": "passed-complete-payload-readback",
+          "reader": "sparky",
+          "manifest_SHA256": "a1083bc042b98c7b555c56be715b5e27a25b229fbef77827a070d9efa35f82d9",
+          "files": 5
+        },
+        {
+          "status": "passed-complete-payload-readback",
+          "reader": "madmax",
+          "manifest_SHA256": "a1083bc042b98c7b555c56be715b5e27a25b229fbef77827a070d9efa35f82d9",
+          "files": 5
+        }
+      ]
+    }
   },
   "fp16_invalidation_control": {
     "ABBA_values": [
