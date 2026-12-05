@@ -1301,3 +1301,50 @@ original remaining deadline. The originals stay in place. Only the preserved
 copy's directory modes are corrected to their inventoried originals before a
 separate bounded verification phase. Do not waive mode equality to reclaim
 space, and include metadata-operation costs when choosing a migration method.
+
+
+## Inode exhaustion alongside available capacity
+
+[The completed selected cleanup](../../verification/authorized-inactive-storage-reclamation-20261205.json)
+reclaims 19,855,138,816 allocated bytes from all 36 selected inactive RAM-backed
+fixtures after exact preservation and independent readback. All 41 observed
+Git HEAD/tree access checks in the linked group match after relocation. Its
+first directory comparison correctly refuses 177 inherited setgid bits;
+correction of the preserved copy and a complete successful comparison precede
+reclamation. Active training remains untouched.
+
+The migrated workspace volume has about 119 GiB free but only about 2,400 free
+inodes. A clean duplicate Tk86 checkout for merged PR #131 consumes enough
+entries that its retirement raises free inodes to roughly 235,600. Its branch
+and exact Git metadata remain preserved, and Git's worktree records agree.
+Ten more verified clean merged checkouts are retired with the same controls.
+This is a concrete capacity constraint that a bytes-only free-space preflight
+misses. The six merged checkouts containing ignored build/performance logs are
+archived and independently verified before retirement. Unmerged work remains
+in place.
+
+The first post-removal counter accidentally samples the canonical repository
+on a different filesystem. That raw result is retained and marked invalid;
+the corrected counter samples the removed worktree's parent on the original
+mounted volume. Bind capacity measurements to the actual storage device before
+attributing reclamation or scheduling another materialization. Count both free
+bytes and inodes, and retire clean merged duplicate checkouts promptly while
+preserving branches and evidence.
+
+
+## Distinguish original test success from full lifecycle throughput
+
+[The corrected source case](../../verification/native-source-qualification-timeout-20261205.json)
+produces a report whose exact inventory contains all 24 original cases, all
+passed. The whole package/lifecycle command still reaches its unchanged
+1,500-second limit. The stop sample retains more than 20 GB of guest available
+memory; a preceding direct process observation shows about 99 percent CPU in
+the Python coordinator on its selected single guest CPU. This does not prove
+a particular function is responsible, but it separates this failure from the
+earlier host-memory shutdown and SDK-directory admission refusal.
+
+The whole 171-case independent acceptance and native unit-package completion
+remain unverified. Preserve the failed context and instrument a separate
+bounded diagnostic to identify Python CPU cost and action boundaries. Keep
+original assertions, inventory and qualification limits unchanged; diagnostic
+observations are not passing lifecycle receipts or normalized speedup evidence.

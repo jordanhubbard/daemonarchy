@@ -1,5 +1,20 @@
 # Active work
 
+The [fresh native source case](../../verification/native-source-qualification-timeout-20261205.json)
+has a matching report with all 24 original cases passed, then reaches its
+unchanged 1,500-second bound. The 171 independent cases, native unit packages
+and complete Standard receipt remain unverified. The original processes are
+terminal and their failed context remains preserved. A separate bounded CPU
+profiling diagnostic is running; it is not a qualification retry or receipt.
+
+[Selected inactive-storage cleanup](../../verification/authorized-inactive-storage-reclamation-20261205.json)
+is complete: 36 fixtures preserve all work and Git metadata while freeing
+19,855,138,816 allocated RAM-backed bytes. Eleven clean merged duplicate
+checkouts are retired with branches and Git metadata preserved. All ignored
+build/performance logs from the six applicable checkouts are archived and
+independently verified. Workspace free inodes rise from roughly 2,400 to
+roughly 471,000; current runtime, image ancestors and unmerged work remain.
+
 The [first qualified-framework source case](../../verification/native-source-prefix-owner-refusal-20261205.json)
 completes original source compilation, package-input staging and original
 documentation, then exits two during secondary-user view admission after
