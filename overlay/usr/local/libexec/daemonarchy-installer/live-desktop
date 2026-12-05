@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs as the unprivileged live account from live-session; execs the
+# Runs as root in the RAM live environment from live-session; execs the
 # compositor through seatd. Its exit status is the session's result.
 set -eu
 state=${LIVE_STATE:-/var/run/daemonarchy-live}
@@ -11,6 +11,14 @@ XDG_SESSION_TYPE=wayland
 XDG_CURRENT_DESKTOP=Hyprland
 DAEMONARCHY_LIVE=1
 export XDG_RUNTIME_DIR LIBSEAT_BACKEND XDG_SESSION_TYPE XDG_CURRENT_DESKTOP DAEMONARCHY_LIVE
+if [ "$(id -u)" = 0 ]; then HOME=/root; export HOME; fi
+if [ -r "$state/session.env" ]; then
+    while IFS='=' read -r key value; do
+        case "$key" in
+            LANG) export LANG="$value"; unset LC_ALL ;;
+        esac
+    done <"$state/session.env"
+fi
 # Only fixed NAME=value driver selections written by live-gpu.
 if [ -r "$state/desktop.env" ]; then
     while IFS='=' read -r key value; do
@@ -22,13 +30,17 @@ if [ -r "$state/desktop.env" ]; then
     done <"$state/desktop.env"
 fi
 compositor=$(cat "$state/compositor" 2>/dev/null || echo Hyprland)
+set --
+if [ "$(id -u)" = 0 ]; then
+    set -- --i-am-really-stupid
+fi
 case "$compositor" in
     Hyprland)
         # A private session bus for the installer's GTK front-end.
         if command -v dbus-run-session >/dev/null 2>&1; then
-            exec dbus-run-session -- Hyprland
+            exec dbus-run-session -- Hyprland "$@"
         fi
-        exec Hyprland
+        exec Hyprland "$@"
         ;;
     false) exec false ;;
     *) echo "Unexpected compositor selection: $compositor" >&2; exit 1 ;;

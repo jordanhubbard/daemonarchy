@@ -762,7 +762,9 @@ network_step() {
   local mode=${1:-install}
   while true; do
     step "Network"
-    if [[ $mode == remote-debug ]]; then
+    if [[ $mode == live ]]; then
+      say 'Configure networking for the live desktop. No installation is required.'
+    elif [[ $mode == remote-debug ]]; then
       say "Configure a network address so your agent can reach this machine."
       say --foreground 8 "Internet access is not required for remote debug."
     else
@@ -786,6 +788,9 @@ network_step() {
       else
         say --foreground 3 "Choose DHCP, Wi-Fi, or manual setup to obtain an address."
       fi
+    elif [[ $mode == live ]] && network_has_address && [[ -n $(default_port) ]]; then
+      connected=true
+      say 'Live desktop network address and route are ready.'
     elif online; then
       connected=true
       via=$(default_port)
