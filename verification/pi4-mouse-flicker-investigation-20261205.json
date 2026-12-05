@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/pi4-mouse-flicker-investigation@1",
-  "status": "regression-investigation-open",
+  "status": "temporary-runtime-recovery-root-cause-open",
   "user_observed": "Whole-display mouse-motion flicker persists with software cursors; an earlier 1.6 desktop was flicker-free.",
   "cursor_trial": {
     "original_no_hardware_cursors": 2,
@@ -49,7 +49,7 @@
   "persistent_configuration_changed": false,
   "desktop_restarted": false,
   "root_cause": "unconfirmed",
-  "next_action": "Trace software-rendered buffer reuse and exact running compositor/backend code; establish the last-known-good image or session identity before selecting a regression repair. The late flush was denied and provides no efficacy evidence.",
+  "next_action": "Obtain physical confirmation of the recovered desktop; trace initial damage/buffer population and software synchronization against the earlier working image/session. Preserve the running setup session. A fresh-session product fix and release qualification remain open.",
   "release_qualified": false,
   "controlled_motion": {
     "verified_four_pixel_moves": 53,
@@ -101,5 +101,59 @@
     "export_SHA256": "635eddf5727a0f8108beb8dd299eec2572bca7b1df3226ff3ab6d878b233e54d",
     "temporary_free_bytes_after_reclamation": 62087168,
     "subsequent_native_frame_sampling": "memory only; results streamed offboard"
+  },
+  "buffer_rotation": {
+    "observed_framebuffer_ids": [
+      39,
+      43,
+      44
+    ],
+    "before_refresh": {
+      "39": "black except small pointer damage",
+      "43": "black except small pointer damage",
+      "44": "desktop present"
+    },
+    "observations_after_each_controlled_move_seconds": [
+      0.1,
+      0.6
+    ],
+    "black_source_buffers_remain_black_while_idle": true,
+    "framebuffer_reads": "read-only mmap through supported libdrm handles; no source or physical framebuffer writes"
+  },
+  "temporary_recovery": {
+    "procedure": "Full-monitor damage mode plus blur disabled and restored; then restore original normal damage mode. The sequence is a combined control and does not isolate which operation recovered buffer contents.",
+    "original_damage_mode_restored": 2,
+    "original_blur_enabled_restored": true,
+    "original_cursor_mode_restored": 2,
+    "original_fp16_invalidation_restored": 1,
+    "all_three_framebuffers_have_desktop_after_refresh": true,
+    "desktop_restarted": false,
+    "same_compositor_and_installer": true,
+    "persistent_configuration_changed": false,
+    "subsequent_motion": {
+      "seconds": 15,
+      "verified_pointer_dispatches": 75,
+      "sample_count": 2703,
+      "grid_points": 144,
+      "minimum_nonblack_grid_points": 144,
+      "zero_grid_samples": 0,
+      "peak_temperature_C": 40.5,
+      "same_focus": true,
+      "cursor_restored": true
+    },
+    "operator_visual_confirmation": "pending",
+    "cold_session_regression_fix": false
+  },
+  "fp16_invalidation_control": {
+    "ABBA_values": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "moves": 16,
+    "black_frames_in_both_values": true,
+    "original_restored": 1,
+    "fix_demonstrated": false
   }
 }
