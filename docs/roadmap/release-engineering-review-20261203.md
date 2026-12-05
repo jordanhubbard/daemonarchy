@@ -1586,3 +1586,37 @@ supported re-request returned 404, and no scanner exclusion or passing check
 was manufactured. Preserve the classification for provider review. Land the
 combined work through its required reviews and full checks before replacing the
 qualified framework or adding another optimization to the native dependency.
+
+
+## Preflight the local qualification environment before broad checks
+
+[The host prerequisite controls](../../verification/framework-host-prerequisites-20261205.json)
+isolate additional setup costs on the unchanged combined framework source. The
+first broad run selects a system Bazel bootstrap, then subsequent attempts expose
+an older sccache, an empty loader-path segment, an unsuitable temporary path,
+a linked Python base prefix, unsupported exclusive rename on NFS, and exhausted
+POSIX shared-memory storage. These are recorded stopping conditions, not
+compiler regressions or a retrospective allocation of the release delay. My
+initial temporary-directory choices added avoidable setup work.
+
+The corrected recipe selects the repository's Bazel 9.2.0 pin, existing managed
+sccache 0.18.0 and canonical Python 3.13.15 through a Make-managed environment.
+Three compiler-cache controls, three self-hosting controls, seven source-publication
+controls and three build-grant controls pass in their stated environments. All
+original assertions and framework source are preserved.
+A private ext4 test filesystem supplies more than one million free inodes; its
+backing file starts at 139 MB on the existing workspace volume. Private mount/IPC
+namespaces provide a bounded 1 GiB shared-memory pool, and the test command runs as
+the regular user. The parent shared-memory mount remains unchanged.
+
+Use supported repair checkpoints to locate subsequent failures, preserving their
+bytes and pins, then require a fresh complete run before qualification. Worker
+baseline alignment alone does not prove this source suite's tool versions,
+filesystem operations, interpreter isolation or IPC capacity. Both physical
+readers verify all 113 files in the first closed packet and all 19 in the IPC
+addendum. The active repair matrix and complete fresh result remain separate.
+
+The fleet recheck also finds the operator-selected Puck/Rocky MAC route
+authenticated, with fresh Rocky, Natasha and Bullwinkle heartbeats. This session's
+CLI registration is refreshed. That clears the old credential observation, but
+does not grant Madmax's missing builder execution context or dispatch a build.
