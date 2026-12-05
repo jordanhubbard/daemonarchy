@@ -2,7 +2,13 @@
 
 - **Status:** partial
 - **Owning queue item:** [DEV-001](active-work.md#dev-001-provide-an-operator-ready-native-component-development-system)
-- **Completion / archival evidence:** pending deployed source/ports execution, measured executor selection and cut-over
+- **Completion / archival evidence:** pending native Bazel/Nix source/ports execution, measured improvement and cut-over
+
+**Operator decision, 2026-12-05:** the complete transformation is deferred to
+[1.7](release-1.7.0.md), using native Bazel builds and Nix package management.
+Ship 1.6 on the current native workflow first. The layout and observations
+below are retained development inputs; earlier open executor comparisons do
+not supersede this selection or claim a completed cut-over.
 
 The operator requires a unified `litai-dev` build interface for source and ports,
 substantially shorter elapsed builds, regular upstream imports, and a parallel

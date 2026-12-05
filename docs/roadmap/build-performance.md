@@ -1,18 +1,21 @@
 # Native Component execution and build performance
 
-- **Status:** active
+- **Status:** deferred
 - **Owning queue item:** [PERF-001](active-work.md#perf-001-execute-native-components-and-substantially-accelerate-iso-builds)
 - **Completion / archival evidence:** pending complete graph, literal Component/pkg execution and measured ISO improvement
 
-The current operator goal is to establish the source/ports component graph,
-execute its units as literal Literate AI Components, and substantially improve
-FreeBSD installer build and packaging time. Replacing make with Bazel, Buck2 or
-another suitable system is authorized. A change of executor, graph inventory or
-whole-system wrapper alone does not achieve this goal.
-The operator has explicitly asked that executor choices be challenged. Bazel is
-a candidate, while the required result is a faster common `litai-dev` interface
-for both trees. The [parallel workspace and cut-over plan](native-workspace.md)
-keeps that interface and upstream import process independent of executor choice.
+**Operator decision, 2026-12-05:** ship 1.6 first using the current native build
+and packaging workflow. The complete transformation now targets
+[1.7](release-1.7.0.md), with native Bazel builds and Nix package management.
+BAZEL-001 and NIX-001 own that selected implementation. The earlier PERF-001
+investigations below remain evidence and unfinished work, not delivery claims.
+
+Establish complete source/ports unit boundaries and dependencies and measure
+substantial improvement in native build and image packaging time. A change of
+executor, graph inventory or whole-system wrapper alone does not achieve this
+goal. The earlier executor comparisons and
+[parallel workspace plan](native-workspace.md) inform the migration; the
+operator has now selected Bazel rather than leaving the executor undecided.
 
 ## Establish the graph before qualifying execution
 

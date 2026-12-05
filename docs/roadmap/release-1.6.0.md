@@ -9,6 +9,14 @@
 
 ## Scope and release contract
 
+**Operator direction, 2026-12-05:** prioritize shipping 1.6 with the current
+native build and pkg-based packaging workflow. Defer the complete FreeBSD
+build and packaging reformation to [1.7](release-1.7.0.md), using native Bazel
+builds and Nix package management. Delivering that new system is not a 1.6
+release prerequisite. This does not waive the existing native build,
+installation, desktop, upgrade/recovery, artifact-integrity or signing checks,
+and does not qualify the unfinished Literate AI execution/optimization work.
+
 **Operator direction, 2026-11-11:** complete all Daemonarchy 1.6 work that
 does not require physical hardware access, with execution on Sparky. This
 includes extending the Raspberry Pi 4 and Pi 5 emulators in the uConsole
