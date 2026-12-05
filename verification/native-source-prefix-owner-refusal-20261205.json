@@ -1,0 +1,63 @@
+{
+  "schema": "daemonarchy/native-source-prefix-owner-refusal@1",
+  "status": "failed-at-secondary-view-admission",
+  "framework_revision": "1577cb61eb38f23f501bec55f7e4f8f39be0631a",
+  "source_revision": "d3e5d9aced5719ec537d656e1aa38022ae560c44",
+  "native_platform": "FreeBSD 16 CURRENT arm64",
+  "guest_memory_GiB": 24,
+  "CPUs": 8,
+  "lifecycle_exit": 2,
+  "execution_seconds": 337.27946900899997,
+  "framework_performance_span_ms": 336087,
+  "error_code": "retained.views.prefix-child-owner",
+  "completed_actions": [
+    {
+      "id": "build-original",
+      "exit": 0,
+      "observation_SHA256": "b65b8e7faa4967150abdb1588a09e11860bc9000857be14447db5f6987bdaf40",
+      "output_manifest": "sha256:206f2fea2a4bebf1151c8ced5a7e25d6ef9f5d35c094f2d5fde5a319f6d83b0a"
+    },
+    {
+      "id": "stage-package-inputs",
+      "exit": 0,
+      "observation_SHA256": "c23e0eaecc12f8c49249038ee3802def495bfed227fd3b51675e5b20c1dc5d92",
+      "output_manifest": "sha256:82c49920704313a53583d1f61147acf3c3f015439cf4e43b93eb8be6a736a717"
+    },
+    {
+      "id": "docs-original",
+      "exit": 0,
+      "observation_SHA256": "6c14344aa645ef567e6dc114aada2e6c014e473bff785f91ad90a2da5c4babd9",
+      "output_manifest": "sha256:3d5abd6e663492d849a7f5852932443aeb718a4348cb96e024912448c48fdfad"
+    }
+  ],
+  "original_24_tests_run": false,
+  "independent_171_tests_run": false,
+  "source_unit_packages_qualified": false,
+  "original_case_limits": {
+    "action_seconds": 300,
+    "execution_seconds": 1500
+  },
+  "cause": {
+    "path_role": "staged SDK container at private workspace prefix",
+    "directory_UID": 1000,
+    "required_UID": 0,
+    "source": "retained_prefix_search.PrivatePrefixSearch._inventory"
+  },
+  "correction": {
+    "scope": "native staged SDK directory inode only",
+    "UID": 0,
+    "GID": 0,
+    "container_mode_unchanged": true,
+    "payload_bytes_changed": false,
+    "original_input_archive_changed": false,
+    "framework_changed": false,
+    "guard_changed": false
+  },
+  "follow_up": {
+    "status": "fresh-plans-and-new-cold-build-directories-in-use",
+    "original_limits_retained": true,
+    "original_VM_deadline_retained": true
+  },
+  "raw_native_record_independent_readback": false,
+  "release_qualified": false
+}

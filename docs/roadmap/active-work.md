@@ -1,5 +1,16 @@
 # Active work
 
+The [first qualified-framework source case](../../verification/native-source-prefix-owner-refusal-20261205.json)
+completes original source compilation, package-input staging and original
+documentation, then exits two during secondary-user view admission after
+337.279 seconds. The staged SDK directory retained host UID 1000, while the
+existing private-prefix guard requires root-owned children. Only that native
+container inode's UID/GID is normalized; its mode, contents and original archive
+remain unchanged. A distinct case uses fresh plans and cold build/object
+directories with all original 24 / 171 cases and original limits. Original and
+independent test completion, unit-package qualification and release acceptance
+remain pending.
+
 The [qualified framework wheel and native bootstrap](../../verification/qualified-framework-native-bootstrap-20261205.json)
 now pass: 3,010 source tests, 114 declared skips, installed-wheel CI and
 an actual FreeBSD ARM64 bootstrap with all 38 distributions. Native imports

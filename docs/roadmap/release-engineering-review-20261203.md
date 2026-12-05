@@ -1268,3 +1268,36 @@ transfer completes in 526.224 seconds. Source execution deadlines and original
 assertions are unchanged. The complete selected tree, rather than an incomplete
 image or partial object store, is independently verified on both readers.
 Native and physical ARMv7 qualification remain open.
+
+
+## Stage native workspace admission before compilation
+
+[The first qualified-framework source execution](../../verification/native-source-prefix-owner-refusal-20261205.json)
+completes `build-original`, `stage-package-inputs` and `docs-original` with exit
+zero. Secondary-user view admission then refuses `retained.views.prefix-child-owner`:
+the transported SDK container is owned by host UID 1000, while this private
+execution prefix requires root-owned children. The case costs 337.279 seconds;
+the framework's own performance log records 336,087 ms. Neither the original
+24-case action nor the 171 independent cases runs. This is an avoidable staging
+and late-admission cost; the compiler's successful actions do not qualify the
+whole source lifecycle.
+
+Normalize the allocated copy's container ownership before planning. The repair
+changes one directory inode's UID/GID to the actual root controller, retaining
+its mode and contents and leaving the input archive unchanged. The ownership
+guard and framework are unchanged. A distinct case uses fresh plans and new
+cold build/object directories under the original limits and VM deadline. Check
+all prefix children before paying for the first native build action; retaining
+an actual late guard is still required even when earlier preflight succeeds.
+
+Fixture preservation exposes a different storage boundary. Two complete
+archives retain the selected 36 inactive fixtures and Git metadata; independent
+readback verifies 624,128 entries. The first ten fixtures free 4,780,318,720
+allocated bytes only after archive/source comparison, independent readback and
+a fresh all-process reference check. Restoring the remaining 26 fixtures over
+NFS is metadata-intensive. Server-side extraction completes, but strict
+comparison detects inherited setgid bits on 177 directories and reaches its
+original remaining deadline. The originals stay in place. Only the preserved
+copy's directory modes are corrected to their inventoried originals before a
+separate bounded verification phase. Do not waive mode equality to reclaim
+space, and include metadata-operation costs when choosing a migration method.
