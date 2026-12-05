@@ -1,0 +1,24 @@
+{
+  "schema": "daemonarchy-configuration-control/v1",
+  "date": "2026-12-05",
+  "work": "RPI-001 / #295",
+  "root_base": "d0531dbe2c940da33457bd40e2ad1a302a1736b5",
+  "change": "Publish the root-owned full-redraw policy after fixed EFI device validation and before installed graphics readiness. Clear stale policy on every start.",
+  "consumer_branch": "jordanhubbard/daemonarchy-ports:fix/pi4-installed-redraw-20261205",
+  "consumer_source": "1fae8ac7713369857246d13515e1ee3467b37301",
+  "controls": {
+    "graphics_startup": "passed, including stale marker, sole EFI, mixed drivers, disabled and failed startup, publication failure",
+    "shell_syntax": "passed",
+    "shellcheck": "passed with existing rc.subr external names and intentional split exemptions SC1091,SC2034,SC2086",
+    "documentation_tests": 21,
+    "installed_lua_policy_cases": 28,
+    "native_package": "pending",
+    "installed_desktop": "pending"
+  },
+  "physical_session": "preserved; no restart or change for these controls",
+  "acceptance_claimed": false,
+  "source_sha256": {
+    "overlay/usr/local/libexec/daemonarchy-installer/graphics-service": "f6c37d0b05fcaa520cfebb44f4b29ba7278ef6a44430871c45661282b632f0ea",
+    "tests/graphics-startup.sh": "680a2d41ba6cf8f04bc135ab77558a970096af2b98c5f652fec84ab23c0021bb"
+  }
+}

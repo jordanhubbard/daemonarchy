@@ -15,8 +15,9 @@ daemonarchy_graphics_start()
 {
     ready=/var/run/daemonarchy-graphics.ready
     nodriver=/var/run/daemonarchy-graphics.nodriver
+    full_redraw=/var/run/daemonarchy-graphics.full-redraw
     log=/var/log/daemonarchy-graphics.log
-    rm -f "$ready" "$nodriver"
+    rm -f "$ready" "$nodriver" "$full_redraw" "$full_redraw.tmp" || return 1
     if [ "$(kenv -q boot_safe 2>/dev/null)" = YES ] ||
         [ "$(kenv -q daemonarchy_rescue 2>/dev/null)" = YES ] ||
         ! checkyesno sddm_enable; then
@@ -92,6 +93,17 @@ daemonarchy_graphics_start()
         # selected driver still requires its render character device.
         if [ "$card" != YES ] || { [ "$render" != YES ] && [ "$daemonarchy_graphics_modules" != efifb_drm ]; }; then
             echo 'Missing DRM card/render character devices; leaving graphics unready.' >>"$log"
+            return 1
+        fi
+    fi
+    # Installed Omarchy and SDDM consume this root-owned policy before starting
+    # Hyprland. Only the validated fixed EFI driver needs whole-monitor redraw;
+    # do not change damage tracking for accelerated or mixed-driver desktops.
+    if [ "$drm_drivers" = ' efifb_drm' ]; then
+        if ! (umask 022; printf '%s\n' efifb_drm >"$full_redraw.tmp") ||
+            ! mv -f "$full_redraw.tmp" "$full_redraw"; then
+            rm -f "$full_redraw.tmp"
+            echo 'Cannot publish fixed EFI redraw policy; leaving graphics unready.' >>"$log"
             return 1
         fi
     fi
