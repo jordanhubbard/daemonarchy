@@ -1,0 +1,66 @@
+{
+  "schema": "daemonarchy/serial-installer-duplex-repair-development@1",
+  "status": "source-controls-passed-fresh-native-case-running",
+  "source_SHA256": "c1a6e1d67c79ecc4c8019c28bb0c0f38a267165322daf2bd84d57526996e283a",
+  "original_source_SHA256": "b663759f52087b78f71305e53a139191589115a17353b1aac99c665ce2428e46",
+  "original_native_failure": "default-installer-trace-transport-failure-20261204.json",
+  "repair": [
+    "Drain echoed serial output while preserving paced input, existing buffer cap and original execution deadline.",
+    "Observe a post-boot prompt passively before sending any console input."
+  ],
+  "source_scope": {
+    "reversing_only_sender_and_passive_readiness_restores_all_original_source_bytes": true,
+    "native_guest_control_unchanged": true,
+    "original_offline_decoder_unchanged": true,
+    "owner_changes": "Only the distinct case directory and QEMU name; all admission, media, deadlines, normal-close and offline event-equality checks remain."
+  },
+  "controls": {
+    "status": "passed-duplex-serial-and-passive-console-controls",
+    "before": {
+      "error": "TimeoutError",
+      "payload_bytes": 801,
+      "peer_received_bytes": 4,
+      "echo_bytes": 0,
+      "exact_payload_and_echo": false,
+      "seconds": 0.5152456249925308
+    },
+    "after": {
+      "error": null,
+      "payload_bytes": 801,
+      "peer_received_bytes": 801,
+      "echo_bytes": 801,
+      "exact_payload_and_echo": true,
+      "seconds": 1.6539081759983674
+    },
+    "refusals": {
+      "guard": "RuntimeError",
+      "deadline": "AssertionError",
+      "byte-budget": "AssertionError"
+    },
+    "first_console_operation": "passive receive",
+    "original_SHA256": "b663759f52087b78f71305e53a139191589115a17353b1aac99c665ce2428e46",
+    "repaired_SHA256": "c1a6e1d67c79ecc4c8019c28bb0c0f38a267165322daf2bd84d57526996e283a",
+    "native_execution": false,
+    "release_qualified": false
+  },
+  "limits": {
+    "VM_seconds": 1800,
+    "companion_seconds": 600,
+    "line_bytes_less_than": 900,
+    "console_bytes_less_than": 524288,
+    "installer_seconds": 180,
+    "native_cleanup_seconds": 20,
+    "serial_command_observer_seconds": 210
+  },
+  "fresh_native_case": {
+    "status": "boot-observation-running",
+    "original_failed_owner_and_QEMU_terminal": true,
+    "distinct_queue_sequence": 128,
+    "VM_live": true,
+    "result": "pending"
+  },
+  "physical_machine_changed": false,
+  "native_installer_preflight_passed": false,
+  "offline_installer_persistence_passed": false,
+  "release_qualified": false
+}

@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import select
 import shlex
 import socket
 import subprocess
@@ -21,6 +22,31 @@ import traceback
 CONTROL_SHA256 = "a8f02d96b41b9966e8f21752a5dd692b0e12ac59df2d3d65df10f6ec6b69d02f"
 PRODUCT = "95f4c04003f18da423fb8d15a25cae012bead0ff"
 SERIAL = "DA16TRACEQA1204"
+
+
+def send_console_bytes(connection, data, buffer, guard, limit):
+    """Pace input while draining echo so neither serial direction deadlocks."""
+    offset = 0
+    next_send = next_guard = 0.0
+    while offset < len(data):
+        now = time.monotonic()
+        assert now < limit, "Original console execution bound"
+        if now >= next_guard:
+            guard()
+            next_guard = time.monotonic() + 0.25
+        now = time.monotonic()
+        writable = [connection] if now >= next_send else []
+        timeout = 0.1 if writable else min(0.1, max(0.0, next_send - now))
+        readable, ready, _ = select.select([connection], writable, [], timeout)
+        if readable:
+            chunk = connection.recv(65536)
+            assert chunk, "Owned console closed during submission"
+            buffer.extend(chunk)
+            assert len(buffer) < 512 * 1024
+        if ready:
+            assert connection.send(data[offset : offset + 1]) == 1
+            offset += 1
+            next_send = time.monotonic() + 0.002
 
 
 def main():
@@ -126,15 +152,14 @@ def main():
                 raise TimeoutError("Original console/command observation bound")
 
             def send(data):
-                for byte in data:
-                    connection.sendall(bytes([byte]))
-                    time.sleep(0.002)
+                send_console_bytes(connection, data, buffer, guard, limit)
 
             def prompt(data):
                 return re.search(rb"(?m)root@[^\r\n]*# $", data) is not None
 
-            send(b"\n")
             receive(lambda b: prompt(b) or b"login:" in b, 180)
+            state["console_observed_before_first_input"] = True
+            save()
             if not prompt(bytes(buffer)):
                 buffer.clear()
                 send(b"root\n")
