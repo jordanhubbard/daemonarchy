@@ -34,6 +34,14 @@ does not qualify a native policy-kernel/loader build, signatures or firmware
 boot. Those remain required on the actual amd64 artifacts. Select the source
 explicitly with `build.py --base`; the historical default is unchanged.
 
+The planned 1.6 snapshot build omits a Git stamp from its stock GENERIC kernel.
+The boot-tree preparer binds that selected amd64 kernel to its exact native
+SHA-256, after the existing release-set MANIFEST checks. Matching source text
+cannot admit different bytes. [The retained binding](../verification/stock-kernel-current6cbe-binding-20261205.json)
+records the native source-plan identity, kernel/set hashes and original stamp
+refusal. Earlier source selections retain their embedded source-stamp check.
+This prepares unsigned inputs; it does not establish firmware boot or signing.
+
 The module-policy patch adds the opt-in kernel option
 `DAEMONARCHY_MODULE_POLICY`, used together with `MAC_VERIEXEC`,
 `MAC_VERIEXEC_SHA256` and the `mac_veriexec_parser` device in a GENERIC-derived
