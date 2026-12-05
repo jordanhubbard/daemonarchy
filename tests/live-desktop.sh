@@ -237,6 +237,9 @@ cat >"$work/session/libexec/live-gpu" <<'EOF'
 [ "${GPU_RESULT:-ok}" = ok ] || { echo 'live-gpu: no supported desktop GPU was detected' >&2; exit 1; }
 EOF
 printf '#!/bin/sh\nexit 0\n' >"$work/session/seatd"
+printf '#!/bin/sh\nexit 0\n' >"$work/session/libexec/live-setup"
+printf '#!/bin/sh\nprintf "root desktop\\n"\nexit "${SU_RESULT:-0}"\n' >"$work/session/libexec/live-desktop"
+command chmod +x "$work/session/libexec/live-setup" "$work/session/libexec/live-desktop"
 command chmod +x "$work/session/libexec/live-gpu" "$work/session/seatd"
 run_session() (
   LIVE_STATE=$work/session/state ISO_LIBEXEC=$work/session/libexec SEATD_SERVICE=$work/session/seatd
@@ -249,12 +252,13 @@ run_session() (
 reset_session() { rm -f "$work/session/state"/* "$work/session/su" "$work/session/log"; touch "$work/session/state/ready"; }
 reset_session
 run_session >"$work/out"
-grep -qx "su -l live -c exec $work/session/libexec/live-desktop" "$work/session/su"
+[[ ! -e $work/session/su ]]
+grep -qx 'root desktop' "$work/session/log"
 grep -qx Hyprland "$work/session/state/compositor"
 reset_session
 if SU_RESULT=1 run_session >"$work/out"; then echo 'Compositor failure not reported' >&2; exit 1; fi
 grep -q 'compositor exited with status 1' "$work/out"
-grep -q 'Starting the text installer instead. No disk has been changed.' "$work/out"
+grep -q 'Returning to the live console. No installation has been started.' "$work/out"
 reset_session
 if GPU_RESULT=fail run_session >"$work/out"; then echo 'GPU failure not reported' >&2; exit 1; fi
 grep -q 'could not start: no supported desktop GPU' "$work/out"
@@ -292,10 +296,10 @@ grep -qx 'dumpdev="NO"' "$post"
 grep -qx 'zfs_enable="NO"' "$post"
 ! grep -q 'swapon\|_swap=\|zpool import' "$post" "$lib"/live-*
 grep -q 'install -m 0555 "$world/usr/local/libexec/daemonarchy-installer/live-service" "$world/etc/rc.d/daemonarchy_live"' "$post"
-grep -qF "live ALL=(ALL) NOPASSWD: ALL" "$post"
-# The live session runs before, and always falls through to, the text installer.
+! grep -qF "live ALL=(ALL) NOPASSWD: ALL" "$post"
+# The live path returns to a shell before the separate installation path.
 profile=$(sed -n '/^# Start the Daemonarchy installer once/,/^EOF$/p' "$post")
-[[ $(grep -n 'live-session' <<<"$profile" | cut -d: -f1) -lt $(grep -n 'exec /usr/local/libexec/daemonarchy-installer/launch' <<<"$profile" | cut -d: -f1) ]]
+[[ $(grep -n 'exec /bin/sh' <<<"$profile" | cut -d: -f1) -lt $(grep -n 'exec /usr/local/libexec/daemonarchy-installer/launch' <<<"$profile" | cut -d: -f1) ]]
 ! grep -q 'exec /usr/local/libexec/daemonarchy-installer/live-session' <<<"$profile"
 # The text installer default is unchanged, and the live fallback never starts
 # an unattended CIDATA installation.
@@ -351,3 +355,16 @@ for choice in 1 0 arbitrary; do
   cmp "$work/desktop/expected-env" "$work/desktop/actual-env"
 done
 echo 'PASS: actual live compositor launcher exports only the fixed EFI software-rendering choice'
+
+# Root uses its own runtime/home, the explicit compositor root flag, and the
+# locale prepared in RAM. This does not launch a real compositor.
+command mkdir -p "$work/desktop/run/0"
+cat >"$work/desktop/bin/dbus-run-session" <<'LAUNCH'
+#!/bin/sh
+printf '%s\n' "$HOME" "$LANG" "$@"
+LAUNCH
+printf 'LANG=C.UTF-8\n' >"$work/desktop/session.env"
+env PATH="$work/desktop/bin:$PATH" LIVE_STATE="$work/desktop" sh -c "id() { echo 0; }; . '$work/desktop/script'" >"$work/desktop/root-launch"
+printf '/root\nC.UTF-8\n--\nHyprland\n--i-am-really-stupid\n' >"$work/desktop/root-expected"
+cmp "$work/desktop/root-expected" "$work/desktop/root-launch"
+echo 'PASS: root compositor launch retains RAM locale and explicit root flag'

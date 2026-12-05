@@ -283,6 +283,9 @@ def run_gui():  # pragma: no cover - needs a Wayland session
     back, forward = Gtk.Button(label='Back'), Gtk.Button(label='Next')
     terminal = Gtk.Button(label='Open terminal')
     buttons.pack_start(terminal, False, False, 0)
+    try_live = Gtk.Button(label='Try the live desktop')
+    try_live.connect('clicked', lambda *_: window.close())
+    buttons.pack_start(try_live, False, False, 0)
     buttons.pack_end(forward, False, False, 0)
     buttons.pack_end(back, False, False, 0)
     terminal.connect('clicked', lambda *_: subprocess.Popen([TERMINAL]))
@@ -369,6 +372,9 @@ def run_gui():  # pragma: no cover - needs a Wayland session
         "Omarchy's desktop spliced onto FreeBSD's daemon" + (f" · {facts.get('version')}" if facts.get('version') else '')
         + '.\nThis desktop runs from the installer media and memory. No disk is changed until you '
         'confirm an installation on the last screen.')), False, False, 0)
+    box.pack_start(Gtk.Label(xalign=0, wrap=True, label=(
+        'Choose Try the live desktop to explore without an installation disk or account setup. '
+        'Super+Enter opens a terminal; Super+I reopens this installer.')), False, False, 0)
     if facts.get('macbook'):
         firmware = Gtk.Button(label='Prepare MacBook Wi-Fi firmware (text screen)')
         firmware.connect('clicked', lambda *_: run_text_step('apple-firmware', lambda: say('Firmware step finished.')))
@@ -559,6 +565,11 @@ def run_gui():  # pragma: no cover - needs a Wayland session
     for row in facts['disks']:
         disk.append(row['name'], f"{row['name']}  {row['size']}  {row['description']}")
     labelled(box, 'Disk', disk)
+    disk_status = Gtk.Label(xalign=0, wrap=True)
+    box.pack_start(disk_status, False, False, 0)
+    refresh = Gtk.Button(label='Refresh disks')
+    box.pack_start(refresh, False, False, 0)
+    actions.append(refresh)
     table = Gtk.Label(xalign=0, selectable=True)
     box.pack_start(table, False, False, 0)
     box.pack_start(Gtk.Label(xalign=0, wrap=True, label='Types describe partitions, not their contents. ms-basic-data may contain Windows or data. '
@@ -578,13 +589,14 @@ def run_gui():  # pragma: no cover - needs a Wayland session
     def refresh_disk(*_):
         target.remove_all()
         efi.remove_all()
+        table.set_text('')
+        inventory.clear()
         name = disk.get_active_id()
         if not name:
             return
         found = call('partitions', name)
         if not found:
             return
-        inventory.clear()
         inventory.update(found)
         table.set_text(found['table'])
         mode = layout.get_active_id()
@@ -610,6 +622,34 @@ def run_gui():  # pragma: no cover - needs a Wayland session
 
     disk.connect('changed', refresh_disk)
     layout.connect('changed', refresh_disk)
+
+    def update_disk_status():
+        minimum = facts.get('minimum_disk_mib', 20480)
+        disk_status.set_text('' if facts['disks'] else (
+            f'No eligible installation disks were found. A target needs at least {minimum:,} MiB; '
+            'the boot media and memory disks are excluded. Connect a target disk and choose Refresh disks. '
+            'A microSD card missing here may not have been detected by the kernel. '
+            'Try the live desktop does not require an installation disk.'))
+
+    def refresh_disks(*_):
+        found = call('facts')
+        if found is None:
+            return
+        selected = disk.get_active_id()
+        facts.update(disks=found['disks'], minimum_disk_mib=found.get('minimum_disk_mib', 20480))
+        disk.remove_all()
+        for row in facts['disks']:
+            disk.append(row['name'], f"{row['name']}  {row['size']}  {row['description']}")
+        if selected and any(row['name'] == selected for row in facts['disks']):
+            disk.set_active_id(selected)
+        else:
+            disk.set_active(0)
+        update_disk_status()
+        update_buttons()
+
+    refresh.connect('clicked', refresh_disks)
+    disk.connect('changed', lambda *_: update_buttons())
+    update_disk_status()
 
     # Review.
     box = page('review', 'Ready to install')
@@ -737,8 +777,11 @@ def run_gui():  # pragma: no cover - needs a Wayland session
         index = PAGES.index(name)
         back.set_sensitive(0 < index < PAGES.index('progress'))
         forward.set_visible(name != 'progress')
-        forward.set_label('Install Daemonarchy' if name == 'review' else 'Next')
-        forward.set_sensitive(name != 'network' or online['value'])
+        try_live.set_visible(name != 'progress')
+        forward.set_label('Install Daemonarchy' if name == 'review' else (
+            'Start installation' if name == 'welcome' else 'Next'))
+        forward.set_sensitive((name != 'network' or online['value']) and (
+            name != 'disk' or bool(disk.get_active_id())))
 
     def go(step):
         name = stack.get_visible_child_name()
@@ -766,6 +809,6 @@ def run_gui():  # pragma: no cover - needs a Wayland session
 
 
 if __name__ == '__main__':
-    if os.geteuid() == 0:
-        sys.exit('Run the graphical installer as the live desktop user, not root.')
+    if os.geteuid() == 0 and os.environ.get('DAEMONARCHY_LIVE') != '1':
+        sys.exit('Start the graphical installer from the live desktop.')
     run_gui()
