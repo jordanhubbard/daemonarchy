@@ -1,0 +1,95 @@
+{
+  "schema": "daemonarchy/parent-validation-preflight-development@1",
+  "scope": "Parent qualification prerequisites and preserved late-failure evidence only; no installed runtime change or release acceptance.",
+  "parent_PR": "https://github.com/jordanhubbard/literate-ai/pull/532",
+  "parent_commit": "1f97adf0195fb74331cae8682cb1a1689df62809",
+  "prior_CI": {
+    "run": 47447492487,
+    "subject_commit": "b9809d9566e8f71b913f72871dbc014c3e53f2d0",
+    "Python_selected": 3121,
+    "Python_passed": 3007,
+    "Python_skipped": 114,
+    "Python_failed": 0,
+    "Python_seconds": 3081.765,
+    "documentation_tools": "passed",
+    "overall": "failed-stale-driver-review"
+  },
+  "independent_review": {
+    "reviewer": "operator",
+    "approved_driver_identity": "sha256:48d32a780c8dc7c995579159141a5af0202a30b4335006e258da717e50fccc76",
+    "supported_record_command_passed": true,
+    "driver_runner_documentation_checks": "current",
+    "downstream_documentation_approved": false
+  },
+  "preflight_controls": {
+    "tests": 3,
+    "failures": 0,
+    "seconds": 1.431,
+    "serial_and_parallel_cases": true,
+    "stale_review_cases": 6,
+    "successful_preflight_cases": 2,
+    "original_release_preflight_cases": 3,
+    "original_release_test_AST_unchanged": true,
+    "complete_original_gate_sequence_unchanged": true,
+    "later_driver_and_runner_checks_retained": true
+  },
+  "managed_environment_controls": {
+    "test_methods": 4,
+    "failures": 0,
+    "complete_original_gate_list_unchanged": true,
+    "original_release_test_AST_unchanged": true,
+    "existing_serial_parallel_refusal_assertions_unchanged": true,
+    "distinct_managed_environment_keys": 1
+  },
+  "complete_CI_failure_and_first_repair_packet": {
+    "manifest_SHA256": "36b456cb808af6824fb6ffbc3718a6b9dd13ad1b3028d3b81ec45611bbb5787e",
+    "members": 63,
+    "bytes": 1423870,
+    "readbacks": [
+      {
+        "status": "passed-validate-preflight-development-custody",
+        "reader": "independent-reader-1",
+        "manifest_SHA256": "36b456cb808af6824fb6ffbc3718a6b9dd13ad1b3028d3b81ec45611bbb5787e",
+        "members": 63,
+        "original_CI_ledger_failures": [
+          [
+            "steps/driver-review",
+            "failed"
+          ]
+        ],
+        "all_original_CI_output_digests_verified": true,
+        "whole_CI_passed": false,
+        "native_qualified": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-validate-preflight-development-custody",
+        "reader": "independent-reader-2",
+        "manifest_SHA256": "36b456cb808af6824fb6ffbc3718a6b9dd13ad1b3028d3b81ec45611bbb5787e",
+        "members": 63,
+        "original_CI_ledger_failures": [
+          [
+            "steps/driver-review",
+            "failed"
+          ]
+        ],
+        "all_original_CI_output_digests_verified": true,
+        "whole_CI_passed": false,
+        "native_qualified": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "current_CI": {
+    "run": 47457575766,
+    "status": "pending-or-running",
+    "URL": "https://github.com/jordanhubbard/literate-ai/actions/runs/47457575766"
+  },
+  "qualification": {
+    "installed_or_native_framework_qualified": false,
+    "downstream_runtime_changed": false,
+    "Standard_binding_changed": false,
+    "release_qualified": false,
+    "release_goal_closed": false
+  }
+}
