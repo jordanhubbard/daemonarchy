@@ -1,6 +1,6 @@
 {
   "schema": "daemonarchy/serial-installer-duplex-repair-development@1",
-  "status": "source-controls-passed-fresh-native-case-running",
+  "status": "source-controls-and-distinct-native-case-passed",
   "source_SHA256": "c1a6e1d67c79ecc4c8019c28bb0c0f38a267165322daf2bd84d57526996e283a",
   "original_source_SHA256": "b663759f52087b78f71305e53a139191589115a17353b1aac99c665ce2428e46",
   "original_native_failure": "default-installer-trace-transport-failure-20261204.json",
@@ -53,14 +53,14 @@
     "serial_command_observer_seconds": 210
   },
   "fresh_native_case": {
-    "status": "boot-observation-running",
+    "status": "default-boot-preflight-and-offline-persistence-observed",
     "original_failed_owner_and_QEMU_terminal": true,
     "distinct_queue_sequence": 128,
-    "VM_live": true,
-    "result": "pending"
+    "VM_live": false,
+    "result": "passed; see default-installer-trace-persistence-native-20261204.json"
   },
   "physical_machine_changed": false,
-  "native_installer_preflight_passed": false,
-  "offline_installer_persistence_passed": false,
+  "native_installer_preflight_passed": true,
+  "offline_installer_persistence_passed": true,
   "release_qualified": false
 }
