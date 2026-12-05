@@ -49,7 +49,7 @@
   "persistent_configuration_changed": false,
   "desktop_restarted": false,
   "root_cause": "unconfirmed",
-  "next_action": "Obtain physical confirmation of the recovered desktop; trace initial damage/buffer population and software synchronization against the earlier working image/session. Preserve the running setup session. A fresh-session product fix and release qualification remain open.",
+  "next_action": "Trace the partial-redraw retention/clearing path: newer0.57.2 reproduces blanking, full-monitor redraw passes independent sampling, and explicit priming of all three buffers does not survive a return to normal damage. Preserve the original steady session and distinguish the mixed diagnostic prefix from fresh complete-image acceptance.",
   "release_qualified": false,
   "controlled_motion": {
     "verified_four_pixel_moves": 53,
@@ -185,5 +185,6 @@
     "black_frames_in_both_values": true,
     "original_restored": 1,
     "fix_demonstrated": false
-  }
+  },
+  "cold_comparison_record": "pi4-cold-partial-redraw-controls-20261205.json"
 }
