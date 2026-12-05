@@ -29,14 +29,17 @@ sed -i '' -E 's|^ttyv0[[:space:]].*|ttyv0	"/usr/libexec/getty al.Pc"	xterm	onife
 cat >>"$world/root/.profile" <<'EOF'
 
 # Start the Daemonarchy installer once, on the first console. The loader's
-# live entry first runs the live desktop; whenever it ends or cannot start,
-# the text installer takes over this console.
+# live entry runs the root RAM desktop and returns to a console on exit.
+# The installation path is a separate, explicit choice.
 if [ "$(tty)" = /dev/ttyv0 ] && [ ! -e /tmp/.daemonarchy-installer ]; then
 	touch /tmp/.daemonarchy-installer
 	export TERM=xterm-256color
 	if [ "$(kenv -q daemonarchy_live 2>/dev/null)" = YES ]; then
 		export DAEMONARCHY_LIVE=1
 		/usr/local/libexec/daemonarchy-installer/live-session
+		echo 'Live console: run /usr/local/libexec/daemonarchy-installer/live-session to retry the desktop.'
+		echo 'Run /usr/local/libexec/daemonarchy-installer/launch only when you want to install.'
+		exec /bin/sh
 	fi
 	exec /usr/local/libexec/daemonarchy-installer/launch
 fi
@@ -146,23 +149,11 @@ fi
 install -m 0555 "$world/usr/local/libexec/daemonarchy-installer/live-service" "$world/etc/rc.d/daemonarchy_live"
 mkdir -p "$world/live" "$world/home"
 if [ -x "$world/usr/local/bin/Hyprland" ]; then
-	live_uid=1000
 	pw -R "$world" groupshow video >/dev/null || { echo 'The live root lacks the video group' >&2; exit 1; }
-	if ! pw -R "$world" usershow live >/dev/null 2>&1; then
-		pw -R "$world" useradd -n live -u "$live_uid" -c 'Daemonarchy live desktop' \
-			-d /home/live -s /usr/local/bin/bash -G video -w no || exit 1
-	fi
-	install -d -o "$live_uid" -g "$live_uid" -m 0750 "$world/home/live" "$world/home/live/.config" "$world/home/live/.config/hypr"
-	install -o "$live_uid" -g "$live_uid" -m 0644 \
-		"$world/usr/local/share/daemonarchy-installer/live/hyprland.lua" "$world/home/live/.config/hypr/hyprland.lua"
-	# The live desktop is a demo and installer that the person at the keyboard
-	# controls completely, not a server: the live account gets passwordless
-	# sudo (operator decision, LIVE-001). The text installer already runs as
-	# root on ttyv0, and the graphical installer still calls only live-backend.
-	install -d -m 0750 "$world/usr/local/etc/sudoers.d"
-	printf '%s\n' 'live ALL=(ALL) NOPASSWD: ALL' \
-		>"$world/usr/local/etc/sudoers.d/daemonarchy-live"
-	chmod 0440 "$world/usr/local/etc/sudoers.d/daemonarchy-live"
+	# Live mode uses root in RAM. Account creation belongs only to installation.
+	install -d -m 0700 "$world/root/.config" "$world/root/.config/hypr"
+	install -m 0644 "$world/usr/local/share/daemonarchy-installer/live/hyprland.lua" \
+		"$world/root/.config/hypr/hyprland.lua"
 	# Trim only this disposable live root: compiler toolchains, headers,
 	# static archives and documentation that desktop packages pull in as
 	# dependencies. Shared libraries stay; live-image-runtime.sh rejects any
