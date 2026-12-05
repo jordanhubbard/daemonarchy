@@ -1,0 +1,40 @@
+{
+  "schema": "daemonarchy-framework-checkpoint/v1",
+  "date": "2026-12-05",
+  "source": "8a3676c55ec7c48f1bec73e149af44e9e973da2d",
+  "runtime_driver_unchanged": "sha256:794deb4ba2a613f645402dd49b2f8338dc2dbbd58144f28d5179620d01fb8b42",
+  "closed_fresh_run": {
+    "attempt": 17,
+    "passed": 1976,
+    "skipped": 86,
+    "failed": 1,
+    "selected": 3193,
+    "seconds": 1043.0170544499997,
+    "failure": "Test-local Bazel wrapper prepended an output-root startup option to --version, which Bazel rejects.",
+    "test": "tests.e2e.test_cpp_bazel_outputs.CppBazelOutputTests.test_locked_cpp_library_runs_through_complete_filesystem_runtime",
+    "children_terminal": true,
+    "remaining_descendants": 0
+  },
+  "focused_correction": {
+    "attempt": 18,
+    "passed": 1,
+    "skipped": 1,
+    "failed": 0,
+    "reason": "Forward the sole --version argument unchanged; retain shared-volume startup option for build commands.",
+    "skip": "native C++ toolchain unavailable; original skip retained",
+    "framework_source_modified": false
+  },
+  "custody": {
+    "manifest_sha256": "e565c09caab3a6c700027c02e81109ddf84ef635bdfb0bec17d9b2347820fdd0",
+    "files": 1199,
+    "bytes": 3223218,
+    "independent_readers": [
+      "Sparky",
+      "Madmax"
+    ],
+    "both_complete": true
+  },
+  "complete_matrix_pass": false,
+  "native_acceptance_claimed": false,
+  "original_assertions_or_limits_relaxed": false
+}

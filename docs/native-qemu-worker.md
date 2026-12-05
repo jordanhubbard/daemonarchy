@@ -55,6 +55,31 @@ and acceleration are operator selections; this example makes no performance
 claim. The guest seed must provide the approved SSH identity and network setup.
 Create the selected private workspace inside the guest before retained execution.
 
+On a Linux controller, an optional `host_cpu_affinity` array selects the physical
+host CPUs eligible to run this QEMU child. For a four-vCPU guest, for example, add
+`"host_cpu_affinity": [5, 6, 7, 8]` only when those CPUs are inside the controller's
+current allocation. Use at least one distinct eligible host CPU per guest vCPU;
+unavailable, duplicate, negative or malformed selections refuse before launch.
+The selection is rechecked at launch. Controllers without affinity support refuse
+an explicit selection; omitting it preserves normal scheduling behavior.
+
+Select suitable cores from the actual host's capacity and contention observations,
+especially on machines with different core classes. A guest CPU number does not
+identify a physical host CPU. The [native comparison](../verification/native-independent-acceptance-cost-20261205.json)
+measures almost a twofold difference between Sparky's core classes for complete
+input verification, without a framework change. This is a component measurement,
+not a promised whole-build speedup or an exclusive core reservation.
+
+QEMU inherits the selected affinity before creating its threads. The supervisor
+restores its own original affinity immediately after launch, including on spawn
+failure. No other process's affinity or priority changes. `started.json` binds the
+selection, original controller eligibility, initial child affinity and available
+Linux capacity/maximum-frequency observations into the allocation identity.
+Missing capacity observations are recorded as unknown; the supervisor does not
+infer performance classes or automatically select cores. These are launch-time
+observations, not continuous scheduling or load measurements. The existing
+reservation, memory admission, runtime bounds and inspection policy still apply.
+
 For the retained secondary-account backend, verify that the actual workspace
 filesystem supports POSIX.1e ACLs before capturing inputs or starting a build.
 The first installed source lifecycle attempt reached ACL setup after 860.693

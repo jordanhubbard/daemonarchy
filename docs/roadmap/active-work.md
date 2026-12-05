@@ -1,5 +1,142 @@
 # Active work
 
+## RC1 integration checkpoint — December 5
+
+The RC1 preparation branch combines the reviewed topic histories for VirtIO
+startup and narrow installer layouts, Pi4 EFI redraw, and root RAM live setup
+with refreshable disk selection. This is an integrated source candidate, not
+an RC1 image or permission to reuse historical acceptance for new bytes.
+The previous checkpoints below retain their original scopes and next actions.
+
+The combined GTK check exposed a new footer width regression: the live desktop
+action and installation navigation together forced a 557-pixel minimum width.
+Separate action and navigation rows now pass both original layout cases,
+including the 480-by-300 tile and oversized-page scrolling. Root live setup,
+disk refresh, VirtIO provider, graphics startup and worker controls also pass
+on the Linux controller. Native image construction and target acceptance remain
+required on both architectures. The physical Pi4 microSD is visible after a
+controller reattach; cold-boot discovery remains open. Do not reset its current
+working session or install onto its existing card as an unattended control.
+
+A fresh WebMux execution process obtains its own coordination subject through
+the configured terminal API. This resolves the missing executor provisioning
+path; it does not grant a heavy-worker lease or establish native execution.
+Documentation authority review and native receipt gates remain pending.
+
+## Retained prior checkpoints
+
+## Current release checkpoint — December 4
+
+The [corrected complete ARM QA image](../../verification/arm-corrected-full-image-20261204.json)
+passes construction and the original exact-version, packed-content and native
+SQLite checks. All 39 selected roots and 1,387 package bodies are accounted for;
+both physical evidence readers verify the raw and compressed image bodies.
+The earlier preview-label and builder-filesystem failures remain retained below.
+Do not repeat their superseded rebuild instructions for this verified image.
+
+The [default boot profile](../../verification/arm-full-image-boot-20261204.json)
+reaches the 1.6.0 welcome screen and accepts USB keyboard input into installer
+options. Loader/pre-exit and init records persist after clean shutdown, with
+explicit truncation and missing-stage limits. The separate live entry prepares
+RAM overlays but reaches the text installer. The paced diagnostic captures the
+[actual failure](../../verification/arm-live-virtio-failure-20261204.json): `virtio_gpu_drm` loads, but `vtgpu0` owns the display and no DRM
+nodes appear. A diagnostic hot detach then panics in the VT buffer spin mutex;
+the VM is terminal and its reservation released. The corrected image now passes
+[native live desktop and separate default boot checks](../testing-arm-live-virtio-20261204.md).
+**The next ARM action is graphical installation with a verified target and the
+complete authenticated feed, followed by installed-desktop and recovery checks.** The failed captures and panic remain evidence;
+they do not qualify graphics. Preserve the Pi4's existing working compositor and
+live-installer session while investigating the disposable VM.
+
+The [early VirtIO DRM fix](../../verification/live-virtio-preload-development-20261204.json)
+is committed with all 37 local workflow blocks passing on its exact source.
+Both physical evidence readers verify the complete candidate Git tree and test
+packet. Native repository reread, ten staging controls and the bounded live-session
+controls pass; the initial missing `python3` harness prerequisite and its private
+Python3.12 alias correction are retained. The first native image constructor then
+failed safely because two dependencies come from the selected kernel rather than
+the DRM package. The [provider correction](../../verification/live-virtio-provider-correction-20261204.json)
+passes 14 controls and real native staging against the exact package and kernel
+modules with actual `kldxref`. All 37 workflow blocks pass on corrected source
+`761d8645`, with its complete 1,211-file Git tree and 89-member test packet verified
+by both physical readers. The [fresh image](../../verification/arm-live-virtio-image-20261204.json)
+passes construction and the original native verifier, including read-only SQLite
+import. Both hosts verify its raw/XZ bodies and complete decompression roundtrip;
+the outer image contains the exact five expected module bodies and loader flag.
+The builder exits normally with buffers synced and its reservation released. Its
+work volume unmounts successfully and reports a clean superblock; an additional
+full read-only scan reached its unchanged 120-second limit and is not claimed
+passed or retried. Fresh live/default VM profiles both pass: the live desktop
+attaches DRM, renders the installer and Foot, accepts keyboard input and advances
+the form; the default keeps text mode and accepts Return into options. Rendering
+is llvmpipe software. Both VMs exit normally and release their reservations; all
+124 evidence members pass independent readback on both hosts. Installation,
+physical acceleration and full release acceptance remain open. The
+[storage observation](../../verification/arm-image-storage-review-20261204.json)
+separates a write-heavy interval from later two-worker compression. The failed
+attempt remains retained. Actual installation and full distribution acceptance
+remain open.
+
+The native compression fix is merged into main and release/1.6 through PRs
+[#448](https://github.com/jordanhubbard/daemonarchy/pull/448) and
+[#449](https://github.com/jordanhubbard/daemonarchy/pull/449). All 37 workflow
+blocks pass on its exact candidate; the production helper compresses the full
+ARM ISO in 125.331 seconds with byte-identical output. This measures compression,
+not a normalized end-to-end release speedup. All six owned repository audits
+pass after the integration.
+
+AMD64's [exact constructor inputs](../../verification/amd64-constructor-inputs-20261203.json)
+remain prepared; actual execution requires its own Madmax WebMux context.
+The separate source-unit package execution retains its original 1,500-second
+timeout: 24 original passing cases do not complete the 171 independent cases,
+per-unit packaging or canonical receipt. Both architecture deliveries, physical
+acceptance, signing, publication and all 18 current release goals remain open.
+
+## Earlier December 4 observations
+
+These paragraphs retain the original outcomes and intermediate next actions.
+The current checkpoint above supersedes their operational instructions.
+
+The [fresh native source case](../../verification/native-source-qualification-timeout-20261205.json)
+has a matching report with all 24 original cases passed, then reaches its
+unchanged 1,500-second bound. The 171 independent cases, native unit packages
+and complete Standard receipt remain unverified. The original processes are
+terminal and their failed context remains preserved. A separate bounded CPU
+profiling diagnostic is running; it is not a qualification retry or receipt.
+
+[Selected inactive-storage cleanup](../../verification/authorized-inactive-storage-reclamation-20261205.json)
+is complete: 36 fixtures preserve all work and Git metadata while freeing
+19,855,138,816 allocated RAM-backed bytes. Eleven clean merged duplicate
+checkouts are retired with branches and Git metadata preserved. All ignored
+build/performance logs from the six applicable checkouts are archived and
+independently verified. Workspace free inodes rise from roughly 2,400 to
+roughly 471,000; current runtime, image ancestors and unmerged work remain.
+
+The [first qualified-framework source case](../../verification/native-source-prefix-owner-refusal-20261205.json)
+completes original source compilation, package-input staging and original
+documentation, then exits two during secondary-user view admission after
+337.279 seconds. The staged SDK directory retained host UID 1000, while the
+existing private-prefix guard requires root-owned children. Only that native
+container inode's UID/GID is normalized; its mode, contents and original archive
+remain unchanged. A distinct case uses fresh plans and cold build/object
+directories with all original 24 / 171 cases and original limits. Original and
+independent test completion, unit-package qualification and release acceptance
+remain pending.
+
+The [qualified framework wheel and native bootstrap](../../verification/qualified-framework-native-bootstrap-20261205.json)
+now pass: 3,010 source tests, 114 declared skips, installed-wheel CI and
+an actual FreeBSD ARM64 bootstrap with all 38 distributions. Native imports
+include SQLite. The wheel records CI merge revision `1577cb61`; its source tree
+matches reviewed head `1f97adf0`. Fresh source Standard binding, full original
+24-case and independent 171-case execution, parent integration/security,
+and release acceptance remain pending.
+
+[Maintained ARMv7 source input](../../verification/ARMv7-maintained-source-input-20261205.json)
+is preserved at FreeBSD 15.1-RELEASE-p8, commit `3eb35a58`. Both independent
+readers verify the complete 108,050-file selected tree and self-contained Git
+objects. This is source custody; no new ARMv7 build, VM or physical acceptance
+has run. The earlier GA image remains unchanged and unadmitted.
+
 The [normal full39 ARM image constructor](../../verification/native-arm-full39-image-assembly-20261204.json)
 exits zero and produces a 1,706,050,048-byte raw EFI ISO plus a
 1,136,482,128-byte compressed image. Both physical readers verify the image
@@ -1567,6 +1704,28 @@ before claiming the observer optimization resolves that release blocker.
 
 ### [ ] PERF-001 — Execute native Components and substantially accelerate ISO builds
 
+- **December 4 independent-acceptance cost:** [The retained native profile and source reconciliation](../../verification/retained-acceptance-cost-review-20261204.json) identify a 297 MB exported closure, including 4,880 bootstrap input members, revisited around each independent case. The explicit observer structure implies at least 728 complete export verifications if all 171 cases finish. The original run still times out at 1,500 seconds with ample memory; no exact causal share or current-parent native reproduction is claimed. Existing parent issues #117/#432 own the next measured correction; keep all cases, freshness checks, provenance and original bounds.
+
+- **December 5 clean-exec diagnostic:** [Three fresh-process verifications](../../verification/clean-exec-verifier-host-diagnostic-20261205.json) check 15,360 members per positive batch without changing the verifier or reusing filesystem observations. Host ABBA timings are 2.021/2.024seconds serial and 0.703/0.694 parallel; one changed fixture is correctly refused. The original semaphore-allocation failure is retained, and direct subprocess pipes require no shared-memory semaphore. Both readers verify all 15,568 context members. Next action: prove a bounded, distribution-bound clean-exec protocol and complete-currentness composition before any production change, independent driver review or native admission. This component result grants no whole-run speedup or release completion.
+
+- **December 4 physical diagnostic limit:** [The retained failed Pi4 diagnostic](../../verification/pi4-parsing-diagnostic-failure-20261204.json) establishes no native parsing timing. Private source-directory traversal first refuses; the repaired staging then reaches the original five-second CPU cap without a result. The launcher returns zero despite the kernel-reported Python termination, so completed evidence is required. Both readers verify the twenty-member packet and all 3,184 native archive members with exact PAX timestamps; only those accepted temporary cases are reclaimed. Desktop process identities remain unchanged. No larger-budget physical retry, runtime upgrade or release qualification follows.
+
+- **December 4 repaired-media handoff:** [The frozen-candidate admission record](../../verification/live-installer-candidate-native-admission-20261204.json) binds installer candidate `95f4c040`, all 1,225 Git members and the same complete 39-root ARM selection. Both readers verify all fourteen preparation-packet members. One live owner and one live handoff observer wait on queue ticket 126; no lease, VM or construction has started at this checkpoint. The handoff requires actual image-worker alignment, reuses the existing native constructor/verifier and retains its original deadlines. This preparation does not qualify new media, change the installed framework runtime, renew documentation approval or close a release goal.
+
+- **December 4 upstream source repair:** [Dependent PR #532](https://github.com/jordanhubbard/literate-ai/pull/532), commit `4de56d9b`, enables operation-local bounded lexical reuse. [The retained development record](../../verification/retained-verifier-upstream-development-20261204.json) has six new passing controls, 55 related passing controls and two declared skips; both readers verify all 36 packet members. The unchanged baseline failure and original mock-signature failure remain retained. The 512-file paired fixture reduces pure lexical calls from 2,950 to 577 with identical counted native calls and 512 payload checks. Native/wheel/full-provider qualification and child rebind remain pending; the current qualified child runtime is unchanged. This closes no release goal.
+- **December 5 parent qualification preflight:** [The scoped record](../../verification/parent-validation-preflight-development-20261205.json) preserves the complete late-failing CI evidence: 3,007 Python methods pass, 114 skip and the audit/rendering pass before a stale-driver refusal. The operator independently approves the exact two adapter changes and driver identity `48d32a78`; supported driver/documentation recording succeeds. Parent `1f97adf0` now checks authority before expensive validate work, preserves all original gates and later drift checks, and reuses the same managed environment. Eight initial counterexamples and a separate two-key failure are retained; all four current preflight methods, lint and formatting pass. CI47457575766 is pending/running; no installed runtime, Standard binding, downstream documentation approval or release goal changes.
+- **December 5 fresh native source handoff:** [The prepared-input record](../../verification/native-source-handoff-preparation-20261205.json) binds a newly aligned FreeBSD ARM64 worker to 115,740 Git-verified files at source candidate `d3e5d9ac`, the unchanged retained SDK (4,694 files / 2,088 aliases), 5,184 captured bootstrap entries and 3,454 byte matches to built-source inputs. The basic profile prepares 24 original and eleven independent cases; the complete five-unit/171-case variant, qualified-framework adoption and execution remain pending. Both hosts verify the complete 5,281-member preparation packet, including failed launches, the original180s external-fetch failure, partial packs and captured bootstrap. A local exact shallow Git projection takes27.3s and transfers384.8MB into the owned worker in4.1s; corrected checkout and whole-tree verification take27.5s. This is transport preparation, not whole-release speedup. The reader initially confuses installed modes with declared file normalization and private creation modes; the unchanged packet passes both readers after the producer contract and a native creation control are enforced. Original1500s execution and300s action limits stay intact; no source build/test or runtime upgrade occurs. Parent PR457 still has three provider-reported security findings: exact private incidents are identified and maintainer disposition is requested, without a waiver.
+- **December 5 complete ARM unit-profile preparation:** [The additive preparation record](../../verification/native-full-unit-profile-preparation-20261205.json) advances the prior basic-only checkpoint: five native ARM unit locks and the complete canonical policy are bound through the supported preparation owners. All 171 independent acceptance cases and 24 original tests remain unchanged; six actions retain their original300s limits and the planned execution retains1500s. Preparation takes51.3s. Both hosts independently verify every file in the39-member packet. This uses the existing framework only to prepare inputs; the newly qualified framework, supported Standard rebind, fresh execution plans and actual source/test execution remain required. The prior packet and its historical pending state remain unchanged.
+- **December 5 worker memory-guard closure:** [The closed-window record](../../verification/native-worker-memory-closure-20261205.json) supersedes any claim that this worker remains available: its existing host-memory guard requests an orderly shutdown at 02:21Z, before runtime upgrade or source execution. FreeBSD syncs all buffers, QEMU exits zero, both closed child image container checks pass, backing inputs remain unchanged and the original reservation is released. Both readers verify the closure packet. The volatile RAM workspace is gone; exact Git/SDK inputs, all captured bootstrap payloads and the full 171-case profile remain independently preserved. A new allocation, restored workspace, qualified framework, supported Standard rebind and fresh plans are required; original 300s action and 1500s execution limits remain. The failed guard sample was not persisted; the preceding memory snapshot is retained as such.
+
+
+
+- **December 5 qualified worker closure and complete custody:** [The worker closes](../../verification/native-qualified-worker-memory-closure-20261205.json) under its unchanged 20-percent host-memory guard after the complete failed/diagnostic context copies to shared storage. QEMU exits zero, all buffers sync, both closed container checks pass and the reservation releases. [Both physical readers verify every one of 185,917 context members](../../verification/native-qualified-context-custody-20261205.json), including payloads, hardlinks, ownership, effective ACL-aware modes, exact timestamps, inventory and symlinks. Failed archive/correction checks remain recorded. The corrected preserved copy restores timestamps from the sealed source manifest; source evidence stays unchanged. The RAM workspace is gone. Next: isolate fresh currentness cost without changing original assertions or limits; a future native execution needs restored inputs and a fresh allocation. No qualification or release goal closes.
+
+- **December 5 measured currentness follow-up:** [The native initialization profile and paired read-only comparison](../../verification/native-retained-currentness-profile-20261205.json) identify repeated authority/input work: 106.7 million calls in a bounded 60.2-second profiled sample, including 2.84 million stat calls. An ABBA comparison of three plans per process finds no material benefit from the existing parse scopes; every plan succeeds with identical authorization and final output bytes. Reject that optimization for this workload. Preserve the closed failed/diagnostic context, then isolate repeated fresh observation cost under existing upstream #117/#432; no driver change or release qualification is claimed.
+
+- **December 4 retained-input performance batch (in progress):** investigate repeated path parsing within one fresh retained-input verification, under existing upstream [#117](https://github.com/jordanhubbard/literate-ai/issues/117) and related [#432](https://github.com/jordanhubbard/literate-ai/issues/432). Current parent has a bounded lexical cache that the general verifier does not enable. Use the canonical parent checkout under `parents/literate-ai/`; keep the native-qualified child runtime unchanged while testing the candidate. One owner covers the upstream verifier, portable counterexamples and scoped evidence. Exit requires identical fresh native filesystem/hash observations, fewer pure lexical parses, bounded memory/descriptors and unchanged drift/refusal cases; native equivalent timings and the original complete source acceptance remain mandatory before any child rebind or performance claim. The [128-file host diagnostic](../../verification/retained-input-lexical-diagnostic-20261204.json) reduces lexical calls from 838 to 161 while retaining identical counted native calls and all 128 payload checks; it is not a native timing or installed-runtime result. This does not close either upstream issue or a release goal.
+
 - **Detailed plan:** [Native Component execution and build performance](build-performance.md)
 
 - **December 3 review:** [Turnaround assessment](release-engineering-review-20261203.md) records live native I/O pressure and the difference between incremental historical releases and current construction. Measure an equivalent frozen workload on suitable hot storage before claiming an optimization; retain the existing graph, invalidation and acceptance requirements.
@@ -1591,6 +1750,10 @@ before claiming the observer optimization resolves that release blocker.
 - **December 4 compression correction:** [Budgeted native image compression](../../verification/image-compression-budget-20261204.json) preserves preset 9 and exact media bytes. The original eight-CPU guest uses one XZ encoder under its 960 MiB auto limit; the actual bounded helper uses seven threads and finishes the retained ISO in 125.331 seconds. All eight invocation controls pass locally and natively as UID 65534, with both-host custody. Consolidated workflows, final image assembly and normalized end-to-end acceptance remain open.
 
 ### [ ] PERF-002 — Coordinate all Daemonarchy repositories through Literate AI workers in 1.4.0
+
+- **December 4 worker admission:** [The live admission review](../../verification/shared-worker-admission-review-20261204.json) records a complete 900-second wait with no VM started while another framework plan holds the single shared CPU/GPU reservation. The holder has a four-hour bound even though the observed host has spare CPU and RAM. Preserve FIFO and active work; coordinate sequencing or provision another legitimate executor. This is admission latency, not compiler time or a measured share of the whole release delay.
+
+- **December 4 coordinator routing recovery:** the ambient client fails its SSH tunnel, while an existing explicitly selected profile passes authenticated checks against the operator-selected coordinator. Its missing Daemonarchy project metadata is now registered with the canonical main repository; the current interactive CLI identity is enrolled. Autonomous dispatch stays paused and no coding task is created. The [scoped readback](../../verification/release-coordinator-routing-development-20261204.json) preserves the healthy light-duty hold and distinguishes this from the still-missing authorized AMD64 receiving context. No global profile, agent capability, native input or qualified runtime was changed.
 
 - **Live reservation observation (December 4):** [The queue/capacity snapshot](../../verification/release-worker-queue-capacity-observation-20261204.json) separates an expired release ticket and its still-waiting replacement from native build time. The exclusive capacity-one resource remains occupied while the sampled 20-CPU host reports 115 GB available RAM and load 2.05. Both prepared recovery controllers are live; no VM is started without a grant. This does not establish the holder's requirements or authorize concurrency. Measure lease-held active/wait intervals and actual resource demand before changing admission policy; existing fairness, host reserves and artifact-specific acceptance remain intact.
 
@@ -2041,6 +2204,8 @@ remains open; report files do not establish a passing gate.
   - [ ] Exact release media installs to selected NVMe, preserves unrelated data, boots the desktop, and passes real Wi-Fi/network traffic and the shared ARM acceptance matrix. A reduced-core fallback remains a limitation until explicitly accepted.
 
 ### [ ] LIVE-001 — Offer a live desktop from the installer media without touching the disk
+
+- **December 4 layout repair batch (host and native process controls pass; new media pending):** fix the observed 624px live-installer clipping when Foot tiles alongside it. One owner covers `live-installer` and native GTK layout regression controls. Preserve every page, disk confirmation and backend request. Exit requires reachable navigation and sound controls, scrollable oversized page content at narrow/short sizes, and unchanged logic checks. Freeze the implementation before native qualification; PR #450 documentation authority remains unchanged pending its separate review. Consolidated defect: the shared footer and stack minimum exceed the assigned tile. Host GTK controls exercise all eight pages at 624x420, 480x300 and 900x640, plus bidirectional oversized-page scrolling; both unchanged-baseline controls fail and both repaired controls pass. Original 21 logic cases pass. See [the scoped layout record](../../verification/live-installer-layout-development-20261204.json). Native FreeBSD/Hyprland now also passes the observed 624x384 tile, mouse-wheel scrolling to the lower account fields, two actual Foot launches and normal full-width restoration. All 37 local workflow blocks pass on `b59654d1`; the 209-member source/workflow/native packet is independently verified on both physical readers, with initial harness and observer failures retained. The exact repaired process is qualified on the earlier media; no new image is qualified. Original full-frame captures: [terminal and installer](../demos/live-installer-layout-20261204/terminal-and-installer.png), [short scrolled account form](../demos/live-installer-layout-20261204/short-tile-scrolled-account.png), [restored account form](../demos/live-installer-layout-20261204/restored-account.png). Full installation, Pi4 and release acceptance remain open.
 
 - **GitHub issue:** [#67](https://github.com/jordanhubbard/daemonarchy/issues/67), [1.5.1 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/4) (moved from 1.4.0 on 2026-11-04).
 - **Priority:** P1
@@ -2561,6 +2726,24 @@ remains open; report files do not establish a passing gate.
 
 ### [ ] RPI-001 — Port Raspberry Pi 4 before Raspberry Pi 5
 
+- **December 5 display regression investigation (in progress):** The operator confirms whole-display flicker remains with software cursors and reports an earlier 1.6 desktop worked. [The live investigation](../../verification/pi4-mouse-flicker-investigation-20261205.json) reproduces black frames during 53 controlled four-pixel pointer moves in both full-monitor and normal damage modes; forcing redraws also fails to eliminate them. One bad current compositor DRM framebuffer matches the physical EFI scanout byte for byte, directing investigation upstream of the final copy without establishing the cause. A delayed flush is denied with EACCES and supplies no fix evidence. Runtime cursor and damage settings are restored; the original compositor and installer remain running. Own raw captures exhausted temporary storage; every export member is verified before reclaiming only those nine raw files, and subsequent samples stay in memory. Exact loaded identities distinguish running candidates from older package-database entries. The earlier working image/session identity, root cause, repair and physical release acceptance remain open.
+- **December 5 temporary display recovery:** Read-only mappings identify a three-buffer rotation: two buffers hold black pixels plus pointer damage, while the third contains the desktop. A full-monitor redraw and blur-setting refresh populates all three. After restoring normal damage mode, blur and the original cursor settings, 75 dispatched pointer moves over15seconds produce no blank grid samples in2703 observations (144points each, peak40.5C). The compositor, installer, focus and cursor position remain intact. This combined recovery does not isolate the causal operation, prove a cold-session repair or replace pending physical confirmation; no persistent configuration or package change is made.
+- **December 5 cold-session comparison:** [The staged current-compositor controls](../../verification/pi4-cold-partial-redraw-controls-20261205.json) reproduce partial-redraw blanking on 0.57.2 even though it contains the upstream software-renderer detection fix. Full-monitor damage with blur enabled has no blank frame in 1,428 independent observations; disabling blur or the invalidation hint alone does not resolve normal damage. Explicitly drawing all three buffers before returning to normal damage still produces 557 blank samples in 1,420 observations, rejecting a startup-only repair. Scale 1 remains unqualified because control queries time out. Every trial restores console 1 and the same original compositor, installer and seat manager. A final 72-move check leaves that original session steady under normal damage mode. Both readers verify all 367 closed native members and 237 host source/result files. The diagnostic prefix reuses the older physical kernel and some system libraries; no complete current-image, installed-desktop, permanent-policy or release acceptance is inferred. The partial-redraw fault remains open.
+
+
+- **December 5 framebuffer-clear control:** [Two additional cold sessions](../../verification/pi4-FBO-clear-diagnostic-20261205.json) test the proposed scratch-buffer retention mechanism. Trace-only interposition reproduces 431 blank grid samples in1,418 independent observations. Suppressing repeated compositor color clears and color invalidation hints makes375 actual interventions but still produces477 blank samples in1,419 observations, rejecting that diagnostic as a repair. Native loader controls preserve first clears per EGL context, framebuffer deletion/reuse and calls from other libraries. Both sessions close, the original desktop/installer/terminal survive, and console1 is restored. New native and host context is independently read back on two hosts. No persistent change or release acceptance is claimed.
+
+
+- **December 5 guarded live-desktop repair candidate:** [The exact EFI-marked live configuration](../../verification/pi4-efi-live-full-redraw-candidate-20261205.json) selects full-monitor redraw only for the validated firmware-display path. The actual GTK installer reaches a stable physical frame in28.3seconds and passes39 pointer moves with1,434 independent observations, all144 grid points nonblack, at43.4C peak. Host tests cover marker emission from Pi4 selection and strict launcher values. Both contexts of small and full-resolution offscreen GBM tests preserve every expected pixel; that narrow control does not reproduce the compositor fault. Earlier GUI-startup query timeout and obsolete-command helper failure remain recorded. Original applications and console1 survive; two-host native/host readbacks pass. Visual usability, unrestricted-profile/sustained thermals, the complete fresh-image launch path and installed desktop remain open; this is a guarded live workaround, not final physical acceptance.
+
+
+- **December 5 default-profile sustained check:** The same [EFI redraw candidate](../../verification/pi4-efi-live-full-redraw-candidate-20261205.json) also passes with no CPU-affinity, thread-count or priority override (all four CPUs eligible). A short control dispatches74 mouse moves with1,246 independent observations and no blanks, at48.1C peak; median IPC response is57ms, not a measured frame rate. A separately declared180-second scenario dispatches677 moves with15,322 independent observations, all144 grid points nonblack. It peaks at54.1C and ends at52.6C, below the unchanged60C guard; the original sessions and console1 are restored. Both hosts reopen all68 new native context members and21 host companion files. The candidate is committed for review; visual confirmation and complete fresh-image/installed-desktop acceptance remain pending.
+
+
+- **December 4 passive session observation:** [The bounded live inspection](../../verification/pi4-passive-session-observation-20261204.json) finds the same Hyprland10130 and installer10165 UID1000/start-time identities, with one mapped, non-hidden `live-installer` window. Its current-instance startup log records llvmpipe on efifb_drm. No rendered capture is obtained because grim is absent; no package is installed or screenshot attempt repeated. The absent desktop.env is not fabricated; runtime comes from the actual compositor environment. No restart, configuration or physical-media change occurs. A completed full desktop, accelerated GPU, new exact-image and physical acceptance remain unqualified.
+
+- **December 4 passive continuity:** the preserved diagnostic compositor and mapped installer remain live after 42 hours at 1920x1080. Its actual renderer log identifies llvmpipe software rendering on efifb_drm; GPU acceleration is not qualified. The [scoped observation](../../verification/pi4-passive-desktop-20261204.json) retains the older kernel/compositor identity and missing temperature sensor. No session, display, media or hardware action was taken; native SD/Ethernet and current-release acceptance remain open.
+
 - **GitHub issue:** [#298](https://github.com/jordanhubbard/daemonarchy/issues/298), [1.6.0 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/5).
 - **Release target:** 1.6.0
 - **Plan:** [Research](arm-research-20261107.md), [implementation and discovery](arm-implementation.md), [release gates](release-1.6.0.md).
@@ -2666,6 +2849,8 @@ remains open; report files do not establish a passing gate.
 
 ### [ ] ARM-003 — Qualify ARM base, page-size ABIs and package closures
 
+- **December 5 unsigned feed preparation:** [The staged-closure record](../../verification/unsigned-ARM-closure-feed-preparation-20261205.json) resolves every one of the 39 selected image roots from the preserved native repository with no external catalogue or missing dependency. Its 1,161 packages (5,358,274,564 bytes) stage into 900- and 261-asset shards through the unchanged feed tool. The complete source repository archive is rehashed; original shard verification passes on Sparky, and Madmax independently compares every staged payload against the native repository manifest. Preparation takes 343.1 seconds. After both host checks, the current-cycle duplicate extraction cache is reclaimed (the same 5,358,274,564 bytes); the original repository archive and staged payloads remain preserved. Signed catalogues, final input freeze, protected-host signing, native signed resolution and installation qualification remain open. No release goal closes.
+
 - **GitHub issue:** [#303](https://github.com/jordanhubbard/daemonarchy/issues/303), [1.6.0 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/5).
 - **Release target:** 1.6.0
 - **Plan:** [Research](arm-research-20261107.md), [implementation and discovery](arm-implementation.md), [release gates](release-1.6.0.md).
@@ -2746,7 +2931,9 @@ open. The active 31-root constructor stays unchanged and its deadline is retaine
 - **Plan:** [Research](arm-research-20261107.md), [implementation and discovery](arm-implementation.md), [release gates](release-1.6.0.md).
 - **Priority:** P0
 - **Owner:** Release QA and documentation
-- **Current next action:** Repair a disposable builder filesystem with parent preservation, rebuild the complete ARM image with `PREVIEW_LABEL` unset, then run the unchanged exact-version/static/native verification before boot/install/desktop/hardware acceptance. The prior labelled image and every failure remain retained in the [assembly record](../../verification/native-arm-full39-image-assembly-20261204.json).
+- **Current next action:** Diagnose graphical startup on the [completed full ARM QA image](../../verification/arm-corrected-full-image-20261204.json), then continue exact-image install/desktop/hardware acceptance. The [first two boot profiles](../../verification/arm-full-image-boot-20261204.json) pass the default EFI/kernel/multiuser welcome and keyboard menu, but the live entry reaches the text installer after preparing its RAM overlays. Capture its live-session log before changing graphics or selecting another build. The earlier labelled image and every failure remain retained; rebuilding the already verified QA image is not the next action.
+
+- **Current next action:** Complete installed/native framework and original-source qualification using the repaired parent candidate after exact-head wheel qualification. The repaired ARM image now passes native construction, original verification, independent readback, default-boot trace persistence and all seven packaged-GUI layout cases ([latest record](../../verification/packaged-installer-GUI-native-acceptance-20261205.json)). Original failures remain retained. Complete amd64 closure, full installation/update/recovery, signing and physical acceptance remain open.
 - **Direction:** Retain amd64 install/desktop/network regressions and the required release security/signing workflow. Plan publication only after every claimed target has the required release ledger evidence.
 - **Conclusion:** Planned for the operator-directed 1.6 ARM program; research and detailed phases are in docs/roadmap/arm-implementation.md. No new platform support is claimed.
 - **Depends on:** ARM-001, ARM-002, ARM-003, ARM-004, ARM-005
@@ -2883,6 +3070,24 @@ all original release/platform requirements retain their scope.
   - [x] Eighteen host controls plus retained-input default/uncapped staging and repeatability checks; no image or physical boot claim
 
 ### [ ] TRACE-001 — Make installation media trace every boot and installation
+
+- **December 4 complete-image boot:** [The original offline decoder](../../verification/arm-full-image-boot-20261204.json) reads the actual default-boot COW child after clean shutdown: loader/pre-exit and init stages persist, with all 32 initialized slots accounted for. The init console payload is truncated at its declared 2,048-byte limit, installer-stage trace is not recorded, and the early-kernel backend is not enabled. This does not close reset, installer or physical persistence acceptance.
+
+- **December 4 exact-image VM persistence checkpoint passed:** [The repaired native case](../../verification/default-installer-trace-persistence-native-20261204.json) observes the console before any input, exercises the shipped installer with an absent configuration, and records its expected exit1 without reaching disk layout. After normal shutdown, the unchanged decoder recovers pre-exit, init and the exact two delivered installer events. Both independent hosts verify all 119 packet members and replay the original decoder. The second reader initially lacks mtype; its original unreadable result is preserved, then a private distribution-package prefix supplies that prerequisite without changing system packages, decoder bytes or assertions. Successful full installation, reset survival, physical acceptance and release readiness remain open.
+- **December 5 packaged-image GUI checkpoint passed:** [Native packaged GUI acceptance](../../verification/packaged-installer-GUI-native-acceptance-20261205.json) binds image `a3ba5218` to frozen candidate `95f4c040`. Seven UID1000 Wayland allocation cases pass: full width, terminal-tiled welcome/keyboard/account, short account before/after scrolling, and restored full width. Persistent footer controls remain in bounds and stationary during scrolling; screenshots were inspected. Full native source readback proves only the declared Python shebang rewrite, and no packaged GUI file or compositor was replaced. The VM uses virtio_gpu with llvmpipe; this proves no physical GPU acceleration. Normal shutdown, closed-COW check and ending whole-source-image hash pass; both independent readers verify all 196 packet members. Initial source-hash and obsolete-dispatcher admission failures remain preserved. Full installation, physical acceptance, current documentation approval and all eighteen release goals remain open.
+
+
+- **December 4 serial-control repair under native qualification:** [The source controls](../../verification/serial-installer-duplex-repair-development-20261204.json) reproduce the unchanged sender timeout with an 801-byte echoed socket-pair payload and deliberately small buffers; the duplex sender transfers and receives all 801 bytes exactly. Ownership, original-deadline and byte-budget refusals pass. Reversing only duplex transfer and passive post-boot readiness restores every original source byte. The guest control and original decoder are unchanged. A distinct fresh native case is running under its own queue ticket; installer and offline persistence results remain pending.
+
+- **December 4 rebuilt media and first execution:** [Native image construction, original verification and both independent raw/XZ reads pass](../../verification/repaired-installer-native-image-development-20261204.json) for `95f4c040`; the builder closes normally with a clean unmounted work volume. [The distinct trace attempt](../../verification/default-installer-trace-transport-failure-20261204.json) boots to a root console and preserves pre-exit/init records through normal shutdown. Its serial sender times out on the final staging command after forty successful transfers, so installer events remain unrun/not recorded. Review also finds an early newline that makes full default-timeout preservation unproven. The next repair covers duplex serial transfer and passive console readiness together, with an unchanged-baseline backpressure control and a distinct fresh native case. All image identity, actor/fence, line/byte and deadline bounds remain; no trace or release goal closes.
+
+- **December 4 native execution started:** [The current build and watcher record](../../verification/ARM-candidate-build-and-trace-watcher-recovery-20261204.json) confirms the actual candidate QEMU process and original FIFO grant. Repository, preparation, real-provider and live-desktop controls exit zero; native image construction is running. The first follow-up watcher stops because the CLI returns nonzero for its valid queued receipt. Recovery inspects and resumes that exact admitted ticket, preserving the original helper/frozen inputs and all predecessor/export/readback/closure checks; it requests no replacement ticket or builder. Default-boot/offline trace acceptance remains unrun, and current candidate documentation approval remains stale.
+
+- **Validation subject clarification:** The prepared controls validate their controller worktree. [The execution-preparation record](../../verification/default-installer-trace-execution-preparation-20261204.json) now also records the actual `95f4c040` check: documentation authority remains stale at required SHA-256 `69ca168d…`, pending the already-requested human review. No marker was changed; preparation validation is not candidate authority approval.
+
+- **December 4 repaired-media execution preparation armed:** [The exact preparation record](../../verification/default-installer-trace-execution-preparation-20261204.json) binds the serial companion, pinned guest control, FIFO follower and unchanged offline decoder. Local transport roundtrip, refusal and 900-byte line-bound checks pass; both hosts verify all ten packet members. A live watcher waits for the existing builder to actually run before enqueuing its distinct default-boot job. It requires complete image readbacks and clean normal predecessor closure before acquiring that job. The 1,800-second disposable VM attaches only its serial-tagged boot disk; native preflight and post-shutdown offline event equality remain unrun. The original builder and physical Pi4 are unchanged. Project authority validates; the existing missing project test receipt still fails the aggregate verifier. No trace/reset/installation or release goal closes.
+
+- **December 4 installer preflight control prepared:** [The bound disposable-media control](../../verification/installer-preflight-trace-control-preparation-20261204.json) invokes the unchanged shipped installer with an absent configuration before disk-layout code loads. It requires actual local trace and delivered installer facts, plus a separate original offline decode after shutdown; no installation target is attached. Syntax, lint/format and refusal on this non-FreeBSD controller pass. The native case remains unrun pending repaired media and its worker window; this preparation closes no trace, reset, installation or release gate.
 
 - **Priority:** P0
 - **Release target:** 1.6.0
@@ -3038,6 +3243,20 @@ acceptance remain pending.
 <a id="release-review-001-review-release-engineering-turnaround-and-persist-incremental-results"></a>
 
 ### [x] RELEASE-REVIEW-001 — Review release engineering turnaround and persist incremental results
+
+- **December 4 current parent wheel prepared:** [The new development-wheel record](../../verification/framework-development-wheel-55809458-20261204.json) binds source `55809458`, 5,493 producer-checked Git members and the exact verifier/Cargo helper bytes. Both hosts verify all 1,406 wheel entries and the complete fourteen-member custody packet. The first driver invocation stops before packaging because ambient Python lacks referencing; the corrected invocation enforces the existing Make-managed environment and completes the backend build in 25.849 seconds. Full installed-wheel, FreeBSD and release qualification remain pending; the qualified runtime is unchanged.
+
+- **December 4 complete Cargo companion correction:** [The additive record](../../verification/parent-Cargo-cache-companion-development-20261204.json) retains the next 2,961-test / 1,531.335-second CI failure. The preceding composition missed the already-reviewed cache fixture paired with PR513; this was a coordinator omission. Parent `55809458` restores the exact companion and audits all three Cargo Python files from that review. All ten original cache/lifecycle controls pass after correcting a task-local sccache socket-path admission error under unchanged bounds. Both hosts verify all 38 packet members. New-head CI47440371943 is submitted, not a pass; no child runtime or release goal changes.
+
+- **December 4 stale resolver cleanup completed:** [The exact preservation/reclamation record](../../verification/stale-wheel-resolver-reclamation-20261204.json) preserves the inactive generated resolver from the completed failed December 3 single-dependency wheel diagnostic. Both hosts verify all 1,108 entries, including file hashes, modes, owners and exact nanosecond mtimes. Fresh source/namespace and active-user guards pass before removing only that environment. Free workspace inodes increase from 1,859 to 2,967; 78,651,840 regular-file bytes remain archived. Parent diagnostic logs, source/SDK candidates, qualified runtime and active native jobs are unchanged. Broad inode pressure and release acceptance remain open.
+
+- **December 4 inherited Cargo-layout defect:** [The source-composition record](../../verification/parent-Cargo-layout-integration-development-20261204.json) binds parent candidate `64f7f859`. Its older integration base omitted the existing main/PR513 correction for Cargo artifact layouts, explaining the next full-CI refusal. The reviewed helper and six controls are restored in the shared v1/v2 preparer with streaming custody unchanged. Twenty complete focused controls pass; the v2 run records two of eight before runner exit137 and remains incomplete. Both readers verify all 28 packet members. Full new-head CI and installed/FreeBSD qualification remain pending; the development wheel at `26eb3804` is an older subject and the child runtime is unchanged.
+
+- **December 4 framework wheel and CI checkpoint:** [The development wheel record](../../verification/framework-development-wheel-20261204.json) binds clean parent commit `26eb3804`, 5,490 source members and all 1,406 wheel records; Sparky and Madmax independently verify the twelve-member custody packet. No installed runtime changed; full wheel smoke, native and release qualification remain pending. Changed-head CI has now failed after 2,876 tests / 1,862.497 seconds: ten jobs pass, Ubuntu conformance rejects a Cargo runtime output directory, and two jobs skip. The prior checkpoint-race controls pass; this distinct refusal needs diagnosis, with the original failed log preserved. No release goal closes.
+
+- **December 4 CI ordering repair:** [The parent CI counterexample](../../verification/parallel-checkpoint-CI-repair-development-20261204.json) retains a 2,820-test / 2,473.396-second conformance attempt ending in one checkpoint-fixture race. A delayed-worker control reproduces it before the repair. Parent commit `26eb3804` waits for the real persisted checkpoint and passes all fifteen affected controls with original assertions and 20/60-second bounds; both readers verify all 31 evidence members. Changed-head CI is submitted, not passing evidence yet. This repairs validation reliability, without a compiler, complete-build or release speedup claim.
+
+- **December 4 bootstrap and admission correction:** [The scoped record](../../verification/failed-bootstrap-inode-reclamation-20261204.json) retains an ENOSPC bootstrap that ran no tests, independent preservation/readback and reclamation of 1,990 inactive generated inodes, plus cancellation of an unnecessary heavy-worker ticket before execution. New bounded source controls use the normal Make-managed environment on direct shared storage. Broad inode pressure remains; native reservations and original acceptance requirements remain.
 
 - **Qualification repair batch (2026-12-03, [#389](https://github.com/jordanhubbard/daemonarchy/issues/389)):** The complete local workflow on `e91d00d0` retains 31 passed blocks, one drawing-cost failure and five blocks unrun after the failure; temporary-mount cleanup passes. The original 30,000 B/s assertion measures 33,368 B/s. A new fast/truecolor consumer case also fails on the unchanged product at 31,250 B/s. Consolidated defect list: animation is paced by frame rate and CPU cost without accounting for encoded output. One owner covers the dashboard, additive regression and evidence/documentation in PR #388. Repair scope: pace actual UTF-8 traffic, preserve original assertions, deadlines, keyboard/result/plain-output behavior and the running native aggregate; qualify the complete repaired candidate before landing. No unchanged retry or release-goal closure.
 - **Package-phase follow-up batch (2026-12-03):** One owner records the complete 26-success journal snapshot, per-package dependency/build intervals and separate short device/CPU observations in the review and [development record](../../verification/native-package-phase-timing-development-20261203.json). All four sealed inputs and every phase total pass independent readback/recalculation. The median completed package spends 90.1% of its interval in dependency phases, while WebKitGTK remains compilation-heavy. No storage comparison, speedup or retrospective month-long causal share is established. This documentation/data batch changes no live build inputs, deadlines, assertions or release goal status; qualification remains separate.

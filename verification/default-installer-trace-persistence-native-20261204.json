@@ -1,0 +1,105 @@
+{
+  "schema": "daemonarchy/default-installer-trace-persistence-native@1",
+  "status": "native-preflight-and-independent-offline-persistence-passed",
+  "product_commit": "95f4c04003f18da423fb8d15a25cae012bead0ff",
+  "image_SHA256": "a3ba5218200e7c773d580a2c0ada5aef85c8019704600ca87858e742b40979ce",
+  "companion_SHA256": "c1a6e1d67c79ecc4c8019c28bb0c0f38a267165322daf2bd84d57526996e283a",
+  "native_runtime": {
+    "system": "FreeBSD",
+    "release": "16.0-CURRENT",
+    "machine": "arm64"
+  },
+  "passive_default_boot": {
+    "console_observed_before_first_input": true,
+    "loader_key_sent": false
+  },
+  "installer_control": {
+    "expected_missing_configuration_exit": 1,
+    "local_trace_events": 3,
+    "delivered_events": 2,
+    "partition_table_unchanged": true,
+    "disk_layout_code_reached": false,
+    "installation_target_selected": false
+  },
+  "offline_persistence": {
+    "original_decoder_replayed_on_two_independent_hosts": true,
+    "stages": {
+      "pre_exit": "recorded",
+      "init": "recorded",
+      "installer": "recorded"
+    },
+    "installer_events": 2,
+    "native_delivery_batch_equality": true,
+    "content_truncated": false,
+    "normal_shutdown_exit": 0,
+    "source_image_identity_and_SHA256_unchanged": true,
+    "early_kernel_backend": "not-enabled"
+  },
+  "packet": {
+    "status": "sealed",
+    "manifest_SHA256": "f8b062df78b6dea1d495e6a76ccd369c26800c7c688fba4206622e172c61d8c5",
+    "members": 119,
+    "bytes": 1776606914,
+    "readbacks": [
+      {
+        "status": "passed-native-default-preflight-and-offline-trace-custody",
+        "reader": "independent-reader-1",
+        "manifest_SHA256": "f8b062df78b6dea1d495e6a76ccd369c26800c7c688fba4206622e172c61d8c5",
+        "members": 119,
+        "native_installer_expected_exit": 1,
+        "local_trace_events": 3,
+        "persisted_installer_events": 2,
+        "offline_stages": {
+          "pre_exit": "recorded",
+          "init": "recorded",
+          "installer": "recorded"
+        },
+        "original_decoder_replayed": true,
+        "volume_modified": false,
+        "physical_qualified": false,
+        "reset_persistence_verified": false,
+        "successful_installation_verified": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-native-default-preflight-and-offline-trace-custody",
+        "reader": "independent-reader-2",
+        "manifest_SHA256": "f8b062df78b6dea1d495e6a76ccd369c26800c7c688fba4206622e172c61d8c5",
+        "members": 119,
+        "native_installer_expected_exit": 1,
+        "local_trace_events": 3,
+        "persisted_installer_events": 2,
+        "offline_stages": {
+          "pre_exit": "recorded",
+          "init": "recorded",
+          "installer": "recorded"
+        },
+        "original_decoder_replayed": true,
+        "volume_modified": false,
+        "physical_qualified": false,
+        "reset_persistence_verified": false,
+        "successful_installation_verified": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "reader_admission_failure": {
+    "first_remote_replay": "All packet bytes verify, but original decoder reports unreadable slots because mtype is missing. Consumer rejects the result despite decoder exit zero.",
+    "correction": "Stage the OS-distribution mtools package in a private task prefix; change only that reader subprocess PATH. Original decoder, artifact and all assertions unchanged.",
+    "mtools_version": "4.0.49-1",
+    "package_SHA256": "28edc5a0eee3f74a15135ec90ae2dee79270931df1d0c6415ab736b7eed46ad3",
+    "apt_metadata_SHA256": "12839666928cd6b2ed1ac8daba19cbc41e8f440973d67873d29ac1ff2677bd06",
+    "binary_SHA256": "ff7249e732c43e4f00716fdd1f50515e012d51c38f536d18e1e25bf57f372f8c",
+    "system_packages_modified": false,
+    "original_diagnostic_SHA256": "05d9aa0ac874f8394060b8e0e7aaf6c5dcca9ada3f7e95378e0bd6007924f362"
+  },
+  "original_failed_native_case_preserved": true,
+  "qualification": {
+    "unsigned_QA_only": true,
+    "full_installation_verified": false,
+    "reset_survival_verified": false,
+    "physical_verified": false,
+    "SDK_lifecycle_admitted": false,
+    "release_qualified": false
+  }
+}

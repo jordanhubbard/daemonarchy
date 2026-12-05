@@ -1,0 +1,85 @@
+{
+  "schema": "daemonarchy/native-full-unit-profile-preparation@1",
+  "status": "prepared-full-native-ARM-unit-profile-awaiting-qualified-framework",
+  "source_commit": "d3e5d9aced5719ec537d656e1aa38022ae560c44",
+  "source_PR": "https://github.com/jordanhubbard/daemonarchy-src/pull/155",
+  "preparation_framework_source": "2b29c1e621a9e4fee5c4f12d273010a142560cfd",
+  "profile": {
+    "schema": "daemonarchy/native-profile-preparation@1",
+    "machine_arch": "aarch64",
+    "unit_packages": true,
+    "independent_cases": 171,
+    "profile": "tools/daemonarchy/retained/generated/unit-arm64-20261205-r1/profile.json",
+    "manifest": "tools/daemonarchy/retained/generated/unit-arm64-20261205-r1/manifest.json",
+    "members": 5051,
+    "canonical_owners": 5,
+    "manifest_identity": "sha256:072f826fbfcc1064d48b13fbbece23903dc53cbf87065baaec36bf4b26e431ad",
+    "execution_authorized": false,
+    "admitted": false
+  },
+  "action_inventory_counts": {
+    "build-original": 4,
+    "stage-package-inputs": 2,
+    "docs-original": 2,
+    "original-tests": 24,
+    "accept-truncate": 11,
+    "accept-parser": 160
+  },
+  "original_171_case_digest": "b2a4bf2e656140206498f1baa11a2768d2823ecd11b3a54f7106c48c44675733",
+  "complete_171_cases_unchanged": true,
+  "action_timeout_seconds": 300,
+  "future_execution_bound_seconds": 1500,
+  "preparation_seconds": 51.27812431500024,
+  "native_preparation_started_UTC": "2026-12-05T01:48:21.449660+00:00",
+  "native_preparation_finished_UTC": "2026-12-05T01:49:12.727777+00:00",
+  "variant_changes": {
+    "ABI": "FreeBSD:16:aarch64",
+    "declarations": "verified ABI-only substitutions",
+    "component_locks": 5,
+    "policy_binding": "supported preparation owner",
+    "documentation_review": "supported agent review of private source variant",
+    "tracked_paths": [
+      "docs/architecture/design-traceability.md",
+      "tools/daemonarchy/components/expand-number/component.lock.json",
+      "tools/daemonarchy/components/expand-number/component.resolution-audit.freebsd.json",
+      "tools/daemonarchy/components/expand-number/unit.package-unit.json",
+      "tools/daemonarchy/components/libutil-header/component.lock.json",
+      "tools/daemonarchy/components/libutil-header/component.resolution-audit.freebsd.json",
+      "tools/daemonarchy/components/libutil-header/unit.package-unit.json",
+      "tools/daemonarchy/components/native-build-support/component.lock.json",
+      "tools/daemonarchy/components/native-build-support/component.resolution-audit.freebsd.json",
+      "tools/daemonarchy/components/native-build-support/unit.package-unit.json",
+      "tools/daemonarchy/components/truncate/component.lock.json",
+      "tools/daemonarchy/components/truncate/component.resolution-audit.freebsd.json",
+      "tools/daemonarchy/components/truncate/unit.package-unit.json",
+      "verification/retained-project-acceptance.json",
+      "verification/retained-project-unit-acceptance.json"
+    ]
+  },
+  "packet": {
+    "SHA256": "c842baf5fdb35247d032b48425dd362d168bd37629887525c18a08e193029ad0",
+    "bytes": 1290240,
+    "members": 39,
+    "file_payload_digests": "all 38 payloads verified on both hosts",
+    "readbacks": [
+      {
+        "reader": "independent-reader-1",
+        "status": "passed-full-native-ARM-unit-profile-custody"
+      },
+      {
+        "reader": "independent-reader-2",
+        "status": "passed-full-native-ARM-unit-profile-custody"
+      }
+    ],
+    "verifier_SHA256": "75469e463381b1dfb14b1d13c90a3bf7cb4f5ac9960ecb8878456018896eea97"
+  },
+  "qualification": {
+    "source_actions_run": false,
+    "new_framework_installed": false,
+    "requires_new_framework_rebind_and_fresh_plans_before_execution": true,
+    "source_SDK_admitted": false,
+    "canonical_Standard_receipt": false,
+    "release_qualified": false,
+    "release_goal_closed": false
+  }
+}

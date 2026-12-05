@@ -1,0 +1,53 @@
+{
+  "status": "diagnostic-only",
+  "results": [
+    {
+      "cached": false,
+      "lexical_calls": 838,
+      "streams": 128,
+      "native": {
+        "stat": 7419,
+        "lstat": 3,
+        "fstat": 391,
+        "open": 263,
+        "close": 135,
+        "scandir": 66,
+        "read": 0,
+        "readlink": 0
+      },
+      "instrumented_seconds": 0.053160014998866245
+    },
+    {
+      "cached": true,
+      "lexical_calls": 161,
+      "streams": 128,
+      "native": {
+        "stat": 7419,
+        "lstat": 3,
+        "fstat": 391,
+        "open": 263,
+        "close": 135,
+        "scandir": 66,
+        "read": 0,
+        "readlink": 0
+      },
+      "instrumented_seconds": 0.045259949984028935
+    }
+  ],
+  "manifest_members": 128,
+  "native_qualified": false,
+  "release_qualified": false,
+  "schema": "daemonarchy/retained-input-lexical-diagnostic@1",
+  "observed_UTC": "2026-12-04T19:15:05.941865+00:00",
+  "framework_source": "b749c7160831c7e9285dacda3420b91a05107908",
+  "source_path": "src/literate_ai/adapters/retained_project_inputs.py",
+  "source_SHA256": "e796de48d246236cfa95894e00649462beba6e7291d9fb1608e41e1be08b6c62",
+  "experiment": "Existing lexical cache enabled only inside one verify operation; pure parsing reused, no filesystem or successful guard observations cached",
+  "host": "Linux ARM64 Python 3.13.18",
+  "limitations": [
+    "Small 128-file controller diagnostic; instrumented elapsed times are not native or release performance.",
+    "The qualified installed child runtime and all original source acceptance cases and deadlines remain unchanged.",
+    "Upstream implementation, portable adversarial controls and native equivalent timing remain pending.",
+    "The diagnostic source b749c716 is a host-local integration revision. The parent contribution uses published PR #457 revision a5709da7; results are not rebound to that baseline."
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "daemonarchy/live-virtio-diagnostic/1",
+  "date": "2026-12-04",
+  "status": "failed-live-graphics-with-confirmed-diagnostic-panic",
+  "release_qualified": false,
+  "input_product_commit": "bbab730169526ee5087e9125a41042f82a81094a",
+  "image_SHA256": "9d5bec8a949ecbbf34344135306bc9cec7dc8a7fd70166d87dd44b0b50ccba53",
+  "image_bytes": 1706050048,
+  "selected_entry": "2: Try Daemonarchy (live desktop)",
+  "observations": [
+    "Live flag YES and tmpfs configuration overlays are present.",
+    "The exact VirtIO DRM closure loads but vtgpu0 owns the PCI display and /dev/dri is absent.",
+    "A separate diagnostic detach of the active console transport caused a recursive VT buffer spin-mutex panic. Reattachment was not executed."
+  ],
+  "panic": "mtx_lock_spin: recursed on non-recursive mutex vtbuf at sys/dev/vt/vt_buf.c:287",
+  "selected_kernel_SHA256": "9db66c02880fac2c02f527cbf27b831df32ef26381097f999de206ccbe375c77",
+  "postmortem": "Exact-kernel symbol readback and ARM frame-pointer walk show the panic printing path recursively entering the VT console; QMP reports a running CPU, which is not guest health.",
+  "shutdown": {
+    "normal_ACPI_shutdown_timed_out": true,
+    "QEMU_exit": 0,
+    "owner_and_QEMU_confirmed_terminal": true,
+    "reservation_status": "released",
+    "fence": 242,
+    "clean_guest_shutdown_claimed": false
+  },
+  "retained_private_evidence": [
+    {
+      "name": "console-diagnostics-result.json",
+      "bytes": 5172,
+      "SHA256": "2f1472bbeb2e7c973e6383d6fc661103a77a070cbe20014fb0dd9998c51439cc"
+    },
+    {
+      "name": "virtio-inventory-result.json",
+      "bytes": 2473,
+      "SHA256": "0c3be1179a6a9dda103520f730c3014292fc1ace49e19c10453e5415be0b9350"
+    },
+    {
+      "name": "post-detach-frame-chain.json",
+      "bytes": 5386,
+      "SHA256": "7c24ee49fbe8a845194ca1d271676e960075650e8ebd4a853ef49c600322f5c4"
+    },
+    {
+      "name": "post-detach-panic-format.json",
+      "bytes": 1463,
+      "SHA256": "38e84e231327917848d27c6145460eb5f83c5cd52ddc6a453e65bc6414c42f32"
+    },
+    {
+      "name": "post-detach-kernel-symbol-readback.json",
+      "bytes": 487,
+      "SHA256": "2bd9c26ddce1e8529253d861edaf45c2ff3891e9e42cd57eef29dcd25a4a4865"
+    },
+    {
+      "name": "boot-owner.json",
+      "bytes": 3888,
+      "SHA256": "d3976f457bf465769bb20f9f68566781e2d0e07c72dcd624f054afebb45705a5"
+    }
+  ],
+  "repair": "Stage only the selected package VirtIO DRM closure for early loader preload; permit the existing installed-system late transport attach only when no active vtgpu owns the console. Qualify a fresh exact native image.",
+  "physical_Pi4_changed": false,
+  "installation_attempted": false,
+  "goals_closed": []
+}

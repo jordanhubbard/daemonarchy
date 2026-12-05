@@ -1,0 +1,277 @@
+{
+  "schema": "daemonarchy/framework-host-prerequisites@1",
+  "status": "host-prerequisites-isolated-complete-matrix-pending",
+  "framework_source_commit": "b25cbc202c5c39d32001a8db3e65f7d3a692d865",
+  "framework_source_changed_for_these_stops": false,
+  "scope": "Local Linux AArch64 source-check environment and controls; no complete matrix, native SDK, package, hardware or release admission.",
+  "attempts": [
+    {
+      "attempt": "r1",
+      "state": "failed",
+      "summary": {
+        "executed": 1,
+        "failed": 1,
+        "known_failed": 0,
+        "passed": 0,
+        "selected": 3193,
+        "skipped": 0
+      },
+      "scope": "System Bazel bootstrap cannot read a standalone embedded archive.",
+      "checkpointed_repair": false,
+      "owner_seconds": 8.04396577499574,
+      "child_terminal": true
+    },
+    {
+      "attempt": "r2",
+      "state": "failed",
+      "summary": {
+        "executed": 2,
+        "failed": 1,
+        "known_failed": 0,
+        "passed": 1,
+        "selected": 3193,
+        "skipped": 0
+      },
+      "scope": "System sccache0.14 is below the required0.18.",
+      "checkpointed_repair": false,
+      "owner_seconds": 58.18613774399273,
+      "child_terminal": true
+    },
+    {
+      "attempt": "r3",
+      "state": "failed",
+      "summary": {
+        "executed": 2,
+        "failed": 1,
+        "known_failed": 0,
+        "passed": 1,
+        "selected": 3193,
+        "skipped": 0
+      },
+      "scope": "Ambient loader path has an empty current-directory segment; guard refuses.",
+      "checkpointed_repair": false,
+      "owner_seconds": 14.79151816398371,
+      "child_terminal": true
+    },
+    {
+      "attempt": "r4",
+      "state": "failed",
+      "summary": {
+        "executed": 2,
+        "failed": 1,
+        "known_failed": 0,
+        "passed": 1,
+        "selected": 3193,
+        "skipped": 0
+      },
+      "scope": "Private compiler-cache startup unavailable with the controller long temporary path.",
+      "checkpointed_repair": false,
+      "owner_seconds": 15.158191315014847,
+      "child_terminal": true
+    },
+    {
+      "attempt": "r5",
+      "state": "passed",
+      "summary": {
+        "executed": 3,
+        "failed": 0,
+        "known_failed": 0,
+        "passed": 3,
+        "selected": 3,
+        "skipped": 0
+      },
+      "scope": "Three compiler-cache controls pass after selecting supported tools and a shorter temporary root.",
+      "checkpointed_repair": false,
+      "owner_seconds": 8.159836573002394,
+      "child_terminal": true
+    },
+    {
+      "attempt": "r6",
+      "state": "failed",
+      "summary": {
+        "executed": 19,
+        "failed": 1,
+        "known_failed": 0,
+        "passed": 18,
+        "selected": 3193,
+        "skipped": 26
+      },
+      "scope": "Self-hosting proof refuses Homebrew Python3.15 linked base prefix.",
+      "checkpointed_repair": false,
+      "owner_seconds": 113.22959157600417,
+      "child_terminal": true
+    },
+    {
+      "attempt": "r7",
+      "state": "passed",
+      "summary": {
+        "executed": 3,
+        "failed": 0,
+        "known_failed": 0,
+        "passed": 3,
+        "selected": 3,
+        "skipped": 0
+      },
+      "scope": "All three self-hosting controls pass with canonical Python3.13.15.",
+      "checkpointed_repair": false,
+      "owner_seconds": 292.39931271600653,
+      "child_terminal": true
+    },
+    {
+      "attempt": "r8",
+      "state": "failed",
+      "summary": {
+        "executed": 163,
+        "failed": 1,
+        "known_failed": 0,
+        "passed": 162,
+        "selected": 3193,
+        "skipped": 26
+      },
+      "scope": "NFS temporary root refuses exclusive directory rename.",
+      "checkpointed_repair": false,
+      "owner_seconds": 361.53847332901205,
+      "child_terminal": true
+    },
+    {
+      "attempt": "r9",
+      "state": "passed",
+      "summary": {
+        "executed": 7,
+        "failed": 0,
+        "known_failed": 0,
+        "passed": 7,
+        "selected": 7,
+        "skipped": 0
+      },
+      "scope": "All seven source-publication controls pass on mounted ext4.",
+      "checkpointed_repair": false,
+      "owner_seconds": 9.163655309996102,
+      "child_terminal": true
+    },
+    {
+      "attempt": "r10",
+      "state": "failed",
+      "summary": {
+        "executed": 260,
+        "failed": 1,
+        "known_failed": 0,
+        "passed": 259,
+        "selected": 3193,
+        "skipped": 26
+      },
+      "scope": "Real process-race test cannot allocate a semaphore because host shared memory is full.",
+      "checkpointed_repair": true,
+      "owner_seconds": 152.60577167698648,
+      "child_terminal": true
+    },
+    {
+      "attempt": "r11",
+      "state": "passed",
+      "summary": {
+        "executed": 3,
+        "failed": 0,
+        "known_failed": 0,
+        "passed": 3,
+        "selected": 3,
+        "skipped": 0
+      },
+      "scope": "All three build-grant controls pass in private IPC/mount namespaces as the regular user.",
+      "checkpointed_repair": false,
+      "owner_seconds": 9.12789056400652,
+      "child_terminal": true
+    }
+  ],
+  "validated_recipe": {
+    "Python": "3.13.15 canonical base prefix, Make-managed session environment",
+    "Bazel": "9.2.0 repository pin",
+    "Bazel_SHA256": "049dd21f40ad979db11c3ee68c96a42ce75f1185e69ac61ab20de1501427a410",
+    "sccache": "0.18.0 existing managed executable",
+    "sccache_SHA256": "0fd82ece4469b791e30fffdd43d58d2e6cae303950c0d6c8faad932d93e35cf4",
+    "loader_environment": "Remove empty segments only in the owned test environment; preserve explicit directory order.",
+    "temporary_filesystem": {
+      "type": "ext4",
+      "logical_bytes": 17179869184,
+      "initial_free_inodes": 1048565,
+      "initial_backing_allocated_bytes": 138690560,
+      "placement": "Private image on the existing mounted workspace volume; short dedicated mount path.",
+      "existing_volume_observed_free_inodes": 8293
+    },
+    "IPC": {
+      "private_mount_and_IPC_namespaces": true,
+      "shared_memory_limit_bytes": 1073741824,
+      "tests_run_as_regular_user": true,
+      "parent_shared_memory_mount_device_preserved": true,
+      "helper_SHA256": "4aad95ea71629f56da798f90c4896361ee20e12a1769ba81a20300f1ba1d0041"
+    }
+  },
+  "repair_policy": {
+    "checkpoint_copies_preserve_bytes_and_pins": true,
+    "previous_successes_may_be_skipped_only_for_repair_triage": true,
+    "fresh_complete_matrix_required_before_qualification": true,
+    "test_assertions_and_worker_3600_second_bound_unchanged": true,
+    "source_not_modified_to_make_environment_failures_pass": true
+  },
+  "fleet_recheck": {
+    "operator_selected_Puck_Rocky_route_authenticated": true,
+    "fresh_Rocky_Natasha_Bullwinkle_heartbeats_observed": true,
+    "primary_CLI_registration_refreshed": true,
+    "remote_builder_execution_context_granted": false,
+    "no_remote_build_dispatched": true
+  },
+  "preservation": [
+    {
+      "packet": "r1",
+      "scope": "Closed source-check attempts1 through9 and host prerequisite/registration controls. Excludes active repair run10 logs and managed environments, caches, temporary fixtures and scratch filesystem images.",
+      "readbacks": [
+        {
+          "status": "passed-parent-main-host-prerequisites-readback",
+          "reader": "sparky",
+          "manifest_SHA256": "4eae332fe4768d6e1d50c9fbfde60965ab9efe214794224a7ddc0e6b9a221138",
+          "files": 113,
+          "bytes": 1657035,
+          "release_qualified": false
+        },
+        {
+          "status": "passed-parent-main-host-prerequisites-readback",
+          "reader": "madmax",
+          "manifest_SHA256": "4eae332fe4768d6e1d50c9fbfde60965ab9efe214794224a7ddc0e6b9a221138",
+          "files": 113,
+          "bytes": 1657035,
+          "release_qualified": false
+        }
+      ]
+    },
+    {
+      "packet": "r2",
+      "scope": "Closed repair-run10 failure and private-IPC controls11, plus frozen repair-controller12 source. No raw inherited environment mapping was serialized. Routine explicit Make environment assignments and tool paths remain in the private logs; active run12 results are excluded.",
+      "readbacks": [
+        {
+          "status": "passed-parent-main-ipc-controls-readback",
+          "reader": "sparky",
+          "manifest_SHA256": "161a31615aae290694a19aec8963aaf2384f50d60f3c537859074430d839c4de",
+          "files": 19,
+          "bytes": 271444,
+          "release_qualified": false
+        },
+        {
+          "status": "passed-parent-main-ipc-controls-readback",
+          "reader": "madmax",
+          "manifest_SHA256": "161a31615aae290694a19aec8963aaf2384f50d60f3c537859074430d839c4de",
+          "files": 19,
+          "bytes": 271444,
+          "release_qualified": false
+        }
+      ]
+    }
+  ],
+  "pending": [
+    "Complete checkpointed repair matrix",
+    "Fresh full matrix on frozen source and validated environment",
+    "Independent combined driver review",
+    "Exact-head complete CI and framework landing",
+    "Native source acceptance under original bounds",
+    "Remaining full1.6 hardware, distribution, signing and publication gates"
+  ],
+  "release_qualified": false
+}

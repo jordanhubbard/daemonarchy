@@ -1,0 +1,87 @@
+{
+  "schema": "daemonarchy/framework-development-wheel@1",
+  "status": "built-static-custody-verified-not-qualified",
+  "source_commit": "26eb380486ee31b2bbd7c429795aa8f4a500d7ee",
+  "upstream_review": "https://github.com/jordanhubbard/literate-ai/pull/532",
+  "producer": "Existing PEP517 backend over clean repository wheel-smoke source projection",
+  "source_members": 5490,
+  "declared_CRLF_conversions": [
+    "scripts/find-compatible-python.cmd",
+    "scripts/litai-launcher.cmd"
+  ],
+  "wheel": {
+    "name": "literate_ai-1.4.0-py3-none-any.whl",
+    "bytes": 4375522,
+    "SHA256": "44aedf019eab0478344b4727ef221678a02e3a01a8186f7aebdefd20152ce3d9",
+    "RECORD_members": 1406
+  },
+  "embedded_origin": {
+    "git_revision": "26eb380486ee31b2bbd7c429795aa8f4a500d7ee",
+    "repository_url": "https://github.com/jordanhubbard/literate-ai",
+    "schema": "literate-ai/distribution-origin@1"
+  },
+  "build_seconds": 24.014029815996764,
+  "source_checkout_unchanged": true,
+  "first_attempt": "Source snapshot refused declared CRLF differences before build; original refusal retained. Second attempt accepts only exact Git-declared LF-to-CRLF conversion.",
+  "packet": {
+    "manifest_SHA256": "434cdda642e99fdbda293b009694876f06624feddcfb9f1c1daa175bd4abfecc",
+    "members": 12,
+    "readbacks": [
+      {
+        "status": "passed-development-wheel-custody",
+        "manifest_SHA256": "434cdda642e99fdbda293b009694876f06624feddcfb9f1c1daa175bd4abfecc",
+        "packet_members": 12,
+        "reader": "sparky",
+        "bytes": 4375522,
+        "SHA256": "44aedf019eab0478344b4727ef221678a02e3a01a8186f7aebdefd20152ce3d9",
+        "RECORD_members": 1406,
+        "embedded_origin": {
+          "git_revision": "26eb380486ee31b2bbd7c429795aa8f4a500d7ee",
+          "repository_url": "https://github.com/jordanhubbard/literate-ai",
+          "schema": "literate-ai/distribution-origin@1"
+        },
+        "full_wheel_smoke_passed": false,
+        "native_qualified": false,
+        "installed_runtime_changed": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-development-wheel-custody",
+        "manifest_SHA256": "434cdda642e99fdbda293b009694876f06624feddcfb9f1c1daa175bd4abfecc",
+        "packet_members": 12,
+        "reader": "madmax",
+        "bytes": 4375522,
+        "SHA256": "44aedf019eab0478344b4727ef221678a02e3a01a8186f7aebdefd20152ce3d9",
+        "RECORD_members": 1406,
+        "embedded_origin": {
+          "git_revision": "26eb380486ee31b2bbd7c429795aa8f4a500d7ee",
+          "repository_url": "https://github.com/jordanhubbard/literate-ai",
+          "schema": "literate-ai/distribution-origin@1"
+        },
+        "full_wheel_smoke_passed": false,
+        "native_qualified": false,
+        "installed_runtime_changed": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "current_CI": {
+    "run": "https://github.com/jordanhubbard/literate-ai/actions/runs/47427165603",
+    "conclusion": "failure",
+    "jobs_passed": 10,
+    "jobs_failed": 1,
+    "jobs_skipped": 2,
+    "runner_reported_tests": 2876,
+    "runner_reported_seconds": 1862.497,
+    "test_errors": 1,
+    "test_skips": 111,
+    "failure": "Retained Cargo standard-harness test: UnsafeFilesystemPathError preparing runtime debug/deps directory. Cause not established.",
+    "failed_log_SHA256": "e3590d35f44c8d996bd51f525be96f87aa1902198ae0e215db7bc90bb2a6c2e2"
+  },
+  "full_wheel_smoke_passed": false,
+  "native_qualified": false,
+  "package_provider_admission": false,
+  "installed_runtime_changed": false,
+  "release_qualified": false,
+  "release_goal_closed": false
+}
