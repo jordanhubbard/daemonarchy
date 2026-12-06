@@ -134,15 +134,17 @@ state_key() {
   case $1 in
     packages | secureboot | feed | iso) master_state key "$1"; return ;;
     inspect | verify | hwtrace | qa)
+      local label_pin
+      label_pin=$(printf '%s' "${PREVIEW_LABEL:-}" | sha256_of)
       if [ -n "$MEDIA_MANIFEST" ]; then
-        printf '%s:xz-parts@1:%s:packed-content@2:%s:%s:%s' "$1" "$MEDIA_MANIFEST_SHA256" "$MAIN_COMMIT" "$RELEASE" "${ARCH:-amd64}"
+        printf '%s:xz-parts@1:%s:packed-content@3:%s:%s:%s:%s' "$1" "$MEDIA_MANIFEST_SHA256" "$MAIN_COMMIT" "$RELEASE" "${ARCH:-amd64}" "$label_pin"
         return
       elif native_verify_required; then
         local pin=unselected candidates=("$WORK/out-$(short)"/*.iso.xz)
         if [ "${#candidates[@]}" -eq 1 ] && [ -f "${candidates[0]}" ] && [ ! -L "${candidates[0]}" ]; then
           pin=$(sha256_of <"${candidates[0]}")
         fi
-        printf '%s:single-xz:%s:packed-content@2:%s:%s:%s' "$1" "$pin" "$MAIN_COMMIT" "$RELEASE" "${ARCH:-amd64}"
+        printf '%s:single-xz:%s:packed-content@3:%s:%s:%s:%s' "$1" "$pin" "$MAIN_COMMIT" "$RELEASE" "${ARCH:-amd64}" "$label_pin"
         return
       fi ;;
   esac
@@ -439,7 +441,7 @@ step_verify() {
   local stage=${1:-verify}
   require_image_reader_tools
   step_enabled "$stage" || return 0
-  local out=$WORK/out-$(short) xz iso want got size version inspection
+  local out=$WORK/out-$(short) xz iso want got size version display_version inspection
   if [ -n "$MEDIA_MANIFEST" ]; then
     split_selection
     if $DRY_RUN; then echo "+ verify/reconstruct pinned split $MEDIA_MANIFEST ($MEDIA_MANIFEST_SHA256), raw budget, version and live-root checks"; return 0; fi
@@ -464,19 +466,20 @@ step_verify() {
   fi
   # The version of the commit being mastered, not of wherever this script runs from.
   version=$(tr -d '[:space:]' <"$WORK/product-$(short)/VERSION")
+  display_version="$version${PREVIEW_LABEL:+ ($PREVIEW_LABEL)}"
   if command -v bsdtar >/dev/null; then
     inspection=$(mktemp -d "$WORK/master-inspect.XXXXXX")
     bsdtar -tf "$iso" >"$inspection/members.txt" || fail "cannot inventory image; retained $inspection"
     if grep -E '^(\./)?boot/mfsroot\.uzip$' "$inspection/members.txt" >/dev/null; then
       [ "${ARCH:-amd64}" = aarch64 ] || fail 'packed ARM root requires ARCH=aarch64'
       [ "$version" = "$RELEASE" ] || fail 'selected product version differs from the planned packed release'
-      master_python "$here/scripts/check-packed-installer.py" "$iso" --sha256 "$got" --version "$version" \
+      master_python "$here/scripts/check-packed-installer.py" "$iso" --sha256 "$got" --version "$version" --preview-label "${PREVIEW_LABEL:-}" \
         >"$inspection/packed-inspection.json" || fail "packed ARM content inspection failed; retained $inspection"
       finish_image_checks "$iso" "$stage"
       return $?
     fi
-    [ "$(bsdtar -xOf "$iso" ./usr/local/share/daemonarchy-installer/version 2>/dev/null | head -1)" = "$version" ] \
-      || fail "the image's installer version is not $version"
+    [ "$(bsdtar -xOf "$iso" ./usr/local/share/daemonarchy-installer/version 2>/dev/null | head -1)" = "$display_version" ] \
+      || fail "the image's installer version is not $display_version"
     # parallel-fetch reads pkg's databases with the live Python's sqlite3 module (exact @@plan byte totals).
     grep '_sqlite3' "$inspection/members.txt" >/dev/null \
       || fail "the image's live Python has no sqlite3 module: add py312-sqlite3 to the live packages"

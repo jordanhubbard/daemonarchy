@@ -26,3 +26,7 @@ The mastering fixtures use real UFS2 symlinks matching the FreeBSD SQLite port's
 extension and shared-library aliases. master-escaping-sqlite.uzip and
 master-sqlite-loop.uzip exercise namespace-escape and cycle refusal. Alias
 metadata and resolved file bytes are inspected without following host paths.
+
+master-preview-complete.uzip has the same synthetic mastering payloads and a
+1.6.0 (RC1) version label. It tests exact preview-label selection, separately
+from the canonical X.Y.Z release version. Existing fixture bytes are retained.
