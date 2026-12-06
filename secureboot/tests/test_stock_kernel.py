@@ -64,7 +64,7 @@ class StockKernel(unittest.TestCase):
             stock.verify(self.kernel, LEGACY)
 
     def test_default_pin_matches_retained_native_source_evidence(self):
-        record = json.loads((ROOT.parent / "verification/stock-kernel-current6cbe-binding-20261205.json").read_text())
+        record = json.loads((ROOT.parent / "verification/stock-kernel-current6cbe-revisioned-binding-20261206.json").read_text())
         self.assertEqual(record["source_commit"], SOURCE)
         self.assertEqual(stock.FROZEN_STOCK_KERNELS[SOURCE], record["stock_kernel_SHA256"])
 

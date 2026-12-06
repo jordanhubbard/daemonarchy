@@ -9,12 +9,13 @@ import re
 import stat
 
 
-# Exact frozen amd64 output of the recorded native five-phase source build.
-# See verification/stock-kernel-current6cbe-binding-20261205.json. A snapshot
-# build may omit VCS text; this pin admits its bytes, not any self-claimed stamp.
+# Exact frozen amd64 kernel output of the recorded native source build.
+# See verification/stock-kernel-current6cbe-revisioned-binding-20261206.json.
+# The selected snapshot now embeds its verified revision. Keep requiring its
+# exact bytes rather than accepting a self-claimed display stamp.
 FROZEN_STOCK_KERNELS = {
     "6cbe1e6a71567c05f7ec119775a60a51a9968f18":
-        "5954dc353f50d9187e8fc5ab9aa259947db624d36098faeb29481afc957cff86",
+        "e5e28949bcc61c32b677d8261d627b268d39ee8cf7de4baf9e15736e148726b5",
 }
 MAX_KERNEL = 256 * 1024 * 1024
 CHUNK = 1024 * 1024

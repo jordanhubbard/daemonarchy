@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Bind RC1 Secure Boot preparation to the native kernel rebuilt with verified
+  source-revision metadata, retaining exact byte checks and the earlier binding
+  record. Complete image, boot and signing qualification remain separate.
+
 - Keep live-installer navigation and sound controls visible in narrow tiles;
   allow oversized forms to scroll when a terminal shares the desktop.
 

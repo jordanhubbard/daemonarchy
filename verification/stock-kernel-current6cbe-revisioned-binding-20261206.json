@@ -1,0 +1,49 @@
+{
+  "schema": "daemonarchy/frozen-stock-kernel-binding@1",
+  "UTC": "2026-12-06T17:15:35.371500+00:00",
+  "scope": "Exact native kernel-phase output; package, release-set, complete artifact-byte and boot qualification remain separate.",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "source_tree": "ade92220001a17bd1619132d69cfab2859474c26",
+  "target": "amd64",
+  "osversion": 1600032,
+  "source_plan_identity": "ea4bd6c7bf8f68b4079a7f651a50dd4c058ec76123f4fe09644352629cf652d8",
+  "stock_kernel_SHA256": "e5e28949bcc61c32b677d8261d627b268d39ee8cf7de4baf9e15736e148726b5",
+  "stock_kernel_bytes": 31560104,
+  "kernel_identity": "FreeBSD 16.0-CURRENT #0 6cbe1e6a7156: Wed Dec  2 07:28:04 UTC 2026",
+  "native_original_source_phases": [
+    {
+      "name": "buildworld",
+      "exit": 0,
+      "command_exit": 0,
+      "elapsed_seconds": 2328.555,
+      "log_SHA256": "02de1175335454fe0ce633d77457b7be0371338868fa623c34e0a912dac6a8ae"
+    },
+    {
+      "name": "buildkernel",
+      "exit": 0,
+      "command_exit": 0,
+      "elapsed_seconds": 200.787,
+      "log_SHA256": "d10822976b726c5697aed82bd841e675a0106fd3c6575763c555e242ebd420b4"
+    }
+  ],
+  "supported_revision_metadata": {
+    "path": ".gituprevision",
+    "SHA256": "e9d36ec8008428c4abc5a0a3f3469179be6ba82df97cd240f788a59f7e44949d",
+    "origin": "Derived from the verified raw selected commit and complete source tree",
+    "explicit_non_source_snapshot_exclusion": [
+      ".gituprevision"
+    ]
+  },
+  "source_abbreviation_present": true,
+  "previous_binding_record": "verification/stock-kernel-current6cbe-binding-20261205.json",
+  "previous_binding_unchanged": true,
+  "previous_stock_kernel_SHA256": "5954dc353f50d9187e8fc5ab9aa259947db624d36098faeb29481afc957cff86",
+  "binding": "Require the exact revisioned native kernel digest for the selected source. Different bytes still refuse even when they contain matching source text. All earlier source selections keep their existing checks. Final release sets must contain these exact kernel bytes.",
+  "controller_validation": "Native old/new controller checks and complete workflow execution are recorded separately; this record captures the original native world/kernel checkpoint.",
+  "native_original_source_byte_verifier_passed": false,
+  "final_release_sets_qualified": false,
+  "native_boot_qualified": false,
+  "native_unit_lifecycle_qualified": false,
+  "signing_attempted": false,
+  "release_qualified": false
+}

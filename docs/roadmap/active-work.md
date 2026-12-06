@@ -3376,3 +3376,17 @@ acceptance remain pending.
   - [ ] scripts/master-release.sh
 - **Evidence:**
   - [ ] verification/master-arm-trust-development-20261206.json
+
+### [ ] RC1-STOCK-KERNEL-001 — Bind the revisioned native stock kernel to RC1 boot preparation
+
+- **Priority:** P0
+- **Owner:** codex
+- **Direction:** Keep exact native artifact checks while selecting the verified source6cbe kernel rebuilt with supported revision metadata; preserve all original source, failures and artifacts.
+- **Conclusion:** The original native world/kernel phases produced the revisioned kernel, and the public boot pin now selects those exact bytes. Six existing identity cases pass on the controller and native amd64 worker; actual old/new kernel probes retain the original refusal and prove the new acceptance and old-artifact refusal. Package/release-set completion, full workflows, corrected-image boot and signing qualification remain separate.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] secureboot/verify-stock-kernel.py
+  - [x] secureboot/tests/test_stock_kernel.py
+- **Evidence:**
+  - [x] verification/stock-kernel-current6cbe-revisioned-binding-20261206.json
