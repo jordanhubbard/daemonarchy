@@ -13,6 +13,12 @@ or optimization success.
 
 ## RC1 integration checkpoint — December 5
 
+RC1-ARM-MASTER-001 corrects the controller's amd64-only boot-artifact defaults
+when mastering ARM media. [Focused controller and checkpoint controls](../../verification/master-arm-trust-development-20261206.json)
+also preserve explicit detached signatures and exclude unselected paths from
+the input inventory. Full workflow and native qualification remain separate;
+the frozen earlier controls and running native package build are unchanged.
+
 [Native root-live observation and catalogue diagnosis](../../verification/live-setup-catalogue-development-20261205.json) confirms the root RAM desktop, input, locale and network path on the unsigned image, while retaining untranslated setup prompts as a defect. The isolated native probe resolves those keys with the real packaged English catalogue. The correction stages the missing resources and binds their relocated path; corrected image construction and exact-image boot acceptance remain pending.
 
 The RC1 preparation branch combines the reviewed topic histories for VirtIO
@@ -3357,3 +3363,16 @@ acceptance remain pending.
   - [ ] Deliver the native Nix store and daemon, package definitions, authenticated binary caches, installer and desktop integration, upgrades, rollback and safe garbage collection; define base/kernel/module/boot ownership and the migration from 1.6.
 - **Evidence:**
   - [ ] Demonstrate real Nix installation, dependency resolution, upgrade, rollback and garbage collection on both native architectures and complete distribution images; preserve published 1.6 artifacts and recovery paths.
+
+### [ ] RC1-ARM-MASTER-001 — Keep ARM mastering free of amd64 boot defaults
+
+- **Priority:** P0
+- **Owner:** codex
+- **Direction:** Correct architecture-specific public boot inputs without changing the native package run or frozen source views.
+- **Conclusion:** Implementation and focused controller checks complete; full workflow, native construction and final release admission remain separate.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [ ] scripts/master-release.sh
+- **Evidence:**
+  - [ ] verification/master-arm-trust-development-20261206.json

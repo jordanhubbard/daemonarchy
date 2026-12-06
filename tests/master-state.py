@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -239,6 +240,127 @@ class MasterState(unittest.TestCase):
                            env=e, capture_output=True, text=True)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('explicit full product/source/ports revisions', r.stderr)
+
+    def test_unselected_arm_boot_inputs_do_not_inventory_the_working_directory(self):
+        for directory in ['overlay', 'keys', 'secureboot']:
+            (self.product / directory).mkdir()
+        (self.product / 'VERSION').write_text('1.6.0\n')
+        (self.product / 'build-iso.sh').write_text('# fixture producer\n')
+        unrelated = self.product / 'unselected-local-note'
+        unrelated.write_text('first')
+        out = self.root / ('out-' + 'a' * 12)
+        out.mkdir()
+        for suffix in ['.iso', '.iso.sha256', '.iso.xz', '.iso.xz.sha256']:
+            (out / ('fixture' + suffix)).write_bytes(b'fixture image bytes')
+        env = dict(self.env, SECUREBOOT_BUNDLE='', SECUREBOOT_SIGNATURE='',
+                   SECUREBOOT_CERTIFICATE='', PACKAGE_REPOSITORY_PUBLIC_KEY='')
+
+        def call(operation):
+            return subprocess.run([sys.executable, str(ROOT / 'scripts/master-state.py'),
+                                   operation, 'iso', str(self.state)], cwd=self.product,
+                                  env=env, capture_output=True, text=True)
+
+        self.assertEqual(call('record').returncode, 0)
+        self.assertEqual(call('check').returncode, 0)
+        unrelated.write_text('changed outside selected ISO inputs')
+        self.assertEqual(call('check').returncode, 0)
+
+    def test_iso_checkpoint_binds_the_explicit_signature_path_and_body(self):
+        for directory in ['overlay', 'keys', 'secureboot']:
+            (self.product / directory).mkdir()
+        (self.product / 'VERSION').write_text('1.6.0\n')
+        (self.product / 'build-iso.sh').write_text('# fixture producer\n')
+        out = self.root / ('out-' + 'a' * 12)
+        out.mkdir()
+        for suffix in ['.iso', '.iso.sha256', '.iso.xz', '.iso.xz.sha256']:
+            (out / ('fixture' + suffix)).write_bytes(b'fixture image bytes')
+        signature = self.root / 'selected-detached-signature'
+        signature.write_bytes(b'fixture signature body')
+        env = dict(self.env, ARCH='amd64', SECUREBOOT_SIGNATURE=str(signature),
+                   PACKAGE_REPOSITORY_PUBLIC_KEY=str(self.root / 'public.pem'))
+
+        def call(operation):
+            return subprocess.run([sys.executable, str(ROOT / 'scripts/master-state.py'),
+                                   operation, 'iso', str(self.state)], env=env,
+                                  capture_output=True, text=True)
+
+        self.assertEqual(call('record').returncode, 0)
+        self.assertEqual(call('check').returncode, 0)
+        signature.write_bytes(b'changed signature body')
+        self.assertNotEqual(call('check').returncode, 0)
+        signature.write_bytes(b'fixture signature body')
+        self.assertEqual(call('check').returncode, 0)
+        other = self.root / 'other-detached-signature'
+        other.write_bytes(signature.read_bytes())
+        env['SECUREBOOT_SIGNATURE'] = str(other)
+        self.assertNotEqual(call('check').returncode, 0)
+
+
+class MasterImageTrust(unittest.TestCase):
+    """Exercise real controller dispatch with a fixture environment recorder."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix='master image trust ')
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.product = self.root / ('product-' + 'a' * 12)
+        self.product.mkdir()
+        (self.root / 'evidence').mkdir()
+        (self.product / 'build-iso.sh').write_text(
+            '#!/bin/sh\nset -eu\n'
+            'printf "%s\\n" "${SECUREBOOT_BUNDLE-}" "${SECUREBOOT_SIGNATURE-}" '
+            '"${SECUREBOOT_CERTIFICATE-}" >"$OUTDIR/trust-environment"\n')
+        self.config = self.root / 'master.conf'
+        # Only construction/readback are replaced; main() still derives the
+        # defaults and step_iso() forwards the actual assembler environment.
+        self.config.write_text(
+            'require_image_reader_tools() { :; }\nfetch_product() { :; }\n'
+            'step_enabled() { return 0; }\nstate_mark() { :; }\n')
+        self.env = dict(os.environ, WORK=str(self.root), MAIN_COMMIT='a' * 40,
+                        SOURCE_REVISION='b' * 40, PORTS_REVISION='c' * 40,
+                        RELEASE='1.6.0', SB_DIR=str(self.root / 'public-boot'))
+        for name in ['SECUREBOOT_BUNDLE', 'SECUREBOOT_SIGNATURE', 'SECUREBOOT_CERTIFICATE',
+                     'MASTER_CONFIG', 'STATE']:
+            self.env.pop(name, None)
+        self.receipt = self.root / ('out-' + 'a' * 12) / 'trust-environment'
+
+    def call(self, architecture, **selection):
+        return subprocess.run(['bash', str(ROOT / 'scripts/master-release.sh'),
+                               '--config', str(self.config), 'iso'],
+                              env=dict(self.env, ARCH=architecture, **selection),
+                              capture_output=True, text=True)
+
+    def test_arm_defaults_do_not_inject_amd64_boot_artifacts(self):
+        result = self.call('aarch64')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.receipt.read_text().splitlines(), ['', '', ''])
+
+    def test_arm_refuses_each_explicit_unsupported_boot_artifact(self):
+        for field in ['SECUREBOOT_BUNDLE', 'SECUREBOOT_SIGNATURE', 'SECUREBOOT_CERTIFICATE']:
+            with self.subTest(field=field):
+                result = self.call('aarch64', **{field: str(self.root / field)})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('amd64 only', result.stderr)
+                self.assertFalse(self.receipt.exists())
+
+    def test_amd64_preserves_existing_bundle_signature_and_certificate_defaults(self):
+        result = self.call('amd64')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        bundle = self.root / 'public-boot/daemonarchy-1.6.0-boot.txz'
+        self.assertEqual(self.receipt.read_text().splitlines(), [str(bundle), str(bundle) + '.sig',
+            '/usr/daemonarchy/boot-replacement-candidate-public-20261024/daemonarchy-1.3.1.pem'])
+
+    def test_amd64_forwards_all_three_explicit_public_artifact_paths(self):
+        selected = {name: str(self.root / filename) for name, filename in [
+            ('SECUREBOOT_BUNDLE', 'selected-boot.txz'),
+            ('SECUREBOOT_SIGNATURE', 'detached-signature'),
+            ('SECUREBOOT_CERTIFICATE', 'selected-public.pem')]}
+        with self.config.open('a') as config:
+            config.write(''.join(name + '=' + shlex.quote(value) + '\n'
+                                 for name, value in selected.items()))
+        result = self.call('amd64')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.receipt.read_text().splitlines(), list(selected.values()))
 
 
 if __name__ == '__main__':

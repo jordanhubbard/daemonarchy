@@ -70,7 +70,7 @@ def selection(stage, inventory):
         'packages': common + ' POUDRIERE_ETC POUDRIERE_DATA FROM_SET PREVIOUS_BUILT OVERLAY ORIGINS_FILE BUILT_PACKAGES_FILE MAKE_JOBS_NUMBER',
         'secureboot': common + ' SET_CACHE_DIR SECUREBOOT_BUNDLE SECUREBOOT_CERTIFICATE SB_DIR',
         'feed': common + ' POUDRIERE_DATA BUILT_PACKAGES_FILE PACKAGE_REPOSITORY_TAG FEED_OUT',
-        'iso': common + ' POUDRIERE_ETC POUDRIERE_DATA SET_CACHE_DIR CHECKOUT_CATALOG PACKAGE_REPOSITORY_TAG PACKAGE_REPOSITORY_PUBLIC_KEY PACKAGE_MIRROR_URLS REQUIRE_PACKAGE_MIRROR SECUREBOOT_BUNDLE SECUREBOOT_CERTIFICATE SOURCE_DATE_EPOCH ABI SNAPSHOT_URL NAME PREVIEW_LABEL LIVE_EXTRA_OVERLAY TEST_LOADER_BUNDLE',
+        'iso': common + ' POUDRIERE_ETC POUDRIERE_DATA SET_CACHE_DIR CHECKOUT_CATALOG PACKAGE_REPOSITORY_TAG PACKAGE_REPOSITORY_PUBLIC_KEY PACKAGE_MIRROR_URLS REQUIRE_PACKAGE_MIRROR SECUREBOOT_BUNDLE SECUREBOOT_SIGNATURE SECUREBOOT_CERTIFICATE SOURCE_DATE_EPOCH ABI SNAPSHOT_URL NAME PREVIEW_LABEL LIVE_EXTRA_OVERLAY TEST_LOADER_BUNDLE',
     }
     product = Path(e['MASTER_PRODUCT'])
     controls = {
@@ -120,8 +120,10 @@ def selection(stage, inventory):
     if stage == 'iso':
         inputs['checkout-catalogue'] = inventory.read(e['CHECKOUT_CATALOG'])
         for name in ['SECUREBOOT_BUNDLE', 'SECUREBOOT_CERTIFICATE', 'PACKAGE_REPOSITORY_PUBLIC_KEY']:
-            inputs[name] = inventory.read(e[name])
-        inputs['boot-signature'] = inventory.read(e['SECUREBOOT_BUNDLE'] + '.sig')
+            inputs[name] = inventory.read(e[name]) if e.get(name) else {'kind': 'unselected'}
+        signature = e.get('SECUREBOOT_SIGNATURE') or (
+            e['SECUREBOOT_BUNDLE'] + '.sig' if e.get('SECUREBOOT_BUNDLE') else '')
+        inputs['boot-signature'] = inventory.read(signature) if signature else {'kind': 'unselected'}
         for name in ['LIVE_EXTRA_OVERLAY', 'TEST_LOADER_BUNDLE']:
             if e.get(name):
                 inputs[name] = inventory.read(e[name])
