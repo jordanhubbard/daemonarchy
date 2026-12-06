@@ -20,6 +20,8 @@ on:
       - 'native/qemu-worker.py'
       - 'native/inspect-worker-allocation.py'
       - 'tests/qemu-worker.py'
+      - 'test-qemu.sh'
+      - 'tests/qemu-exit-status.py'
       - 'build-iso.sh'
       - 'scripts/iso-stage.sh'
       - 'tests/iso-stage.py'
@@ -163,6 +165,8 @@ on:
       - 'native/qemu-worker.py'
       - 'native/inspect-worker-allocation.py'
       - 'tests/qemu-worker.py'
+      - 'test-qemu.sh'
+      - 'tests/qemu-exit-status.py'
       - 'build-iso.sh'
       - 'scripts/iso-stage.sh'
       - 'tests/iso-stage.py'
@@ -305,6 +309,7 @@ jobs:
           python3 tests/native-dirdeps.py -v
           python3 tests/native-workspace.py -v
           python3 tests/qemu-worker.py -v
+          python3 tests/qemu-exit-status.py -v
           python3 tests/package-dag.py -v
           python3 tests/native-package-plan.py -v
           python3 tests/signed-package-snapshot.py -v

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preserve each installation-test QEMU exit status and fail acceptance when
+  the installed-system VM exits unsuccessfully after guest checks complete.
+
 - Verify packed RAM-root installers against the selected amd64 or aarch64
   kernel, EFI, package ABI, module and Python architecture. Keep native SQLite
   execution separate from static content inspection.

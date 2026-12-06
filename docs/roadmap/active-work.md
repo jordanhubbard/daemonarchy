@@ -3409,3 +3409,18 @@ acceptance remain pending.
   - [x] tests/packed-mastering.py
   - [x] verification/packed-amd64-development-20261206.json
   - [ ] Native retained-image verification and final boot qualification
+
+### [ ] RC1-QEMU-EXIT-001 — Retain QEMU exits and reject failed installed boots
+
+- **Priority:** P0
+- **Owner:** Codex
+- **Direction:** Preserve actual QEMU phase exit status and propagate the installed-boot background failure without changing guest assertions or VM deadlines.
+- **Conclusion:** The original harness reports all checks passed after an installed QEMU exits nonzero or by signal. The corrected source passes seven real-process controller controls; native final-image acceptance remains pending.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [ ] test-qemu.sh
+  - [ ] tests/qemu-exit-status.py
+  - [ ] .github/workflows/native-graph.yml
+- **Evidence:**
+  - [ ] verification/qemu-exit-status-development-20261206.json
