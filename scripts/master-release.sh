@@ -476,10 +476,10 @@ step_verify() {
     inspection=$(mktemp -d "$WORK/master-inspect.XXXXXX")
     bsdtar -tf "$iso" >"$inspection/members.txt" || fail "cannot inventory image; retained $inspection"
     if grep -E '^(\./)?boot/mfsroot\.uzip$' "$inspection/members.txt" >/dev/null; then
-      [ "${ARCH:-amd64}" = aarch64 ] || fail 'packed ARM root requires ARCH=aarch64'
+      case ${ARCH:-amd64} in amd64 | aarch64) ;; *) fail 'packed root requires ARCH=amd64 or aarch64' ;; esac
       [ "$version" = "$RELEASE" ] || fail 'selected product version differs from the planned packed release'
-      master_python "$here/scripts/check-packed-installer.py" "$iso" --sha256 "$got" --version "$version" --preview-label "${PREVIEW_LABEL:-}" \
-        >"$inspection/packed-inspection.json" || fail "packed ARM content inspection failed; retained $inspection"
+      master_python "$here/scripts/check-packed-installer.py" "$iso" --sha256 "$got" --version "$version" --preview-label "${PREVIEW_LABEL:-}" --arch "${ARCH:-amd64}" \
+        >"$inspection/packed-inspection.json" || fail "packed content inspection failed; retained $inspection"
       finish_image_checks "$iso" "$stage"
       return $?
     fi

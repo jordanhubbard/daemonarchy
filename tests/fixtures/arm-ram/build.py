@@ -13,11 +13,13 @@ import tarfile
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--work', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--arch', choices=('amd64', 'aarch64'), default='aarch64')
 args = parser.parse_args()
 assert platform.system() == 'FreeBSD'
 args.work.mkdir(mode=0o700)
 args.output.mkdir(mode=0o700)
 root = args.work / 'root'
+elf_machine, pe_machine = {'aarch64': (183, 0xaa64), 'amd64': (62, 0x8664)}[args.arch]
 
 
 def write(path, data):
@@ -28,23 +30,23 @@ def write(path, data):
 
 kernel = bytearray(96)
 kernel[:6] = b'\x7fELF\x02\x01'
-struct.pack_into('<H', kernel, 18, 183)
+struct.pack_into('<H', kernel, 18, elf_machine)
 kernel += b'FreeBSD 16.0-CURRENT #0 synthetic test fixture\0'
 loader = bytearray(256)
 loader[:2] = b'MZ'
 struct.pack_into('<I', loader, 60, 128)
 loader[128:132] = b'PE\0\0'
-struct.pack_into('<H', loader, 132, 0xaa64)
+struct.pack_into('<H', loader, 132, pe_machine)
 struct.pack_into('<H', loader, 152, 0x20b)
 write('boot/kernel/kernel', kernel)
 module = bytearray(64)
 module[:6] = b'\x7fELF\x02\x01'
-struct.pack_into('<HH', module, 16, 1, 183)
+struct.pack_into('<HH', module, 16, 1, elf_machine)
 write('boot/kernel/geom_uzip.ko', module)
 write('boot/loader.efi', loader)
 write('boot/lua/loader.lua', b'-- Synthetic parser fixture, not a loader\n')
 write('usr/local/libexec/daemonarchy-installer/install', b'#!/bin/sh\nexit 1 # Synthetic fixture, never install\n')
-write('usr/local/share/daemonarchy-installer/ABI', b'FreeBSD:16:aarch64\n')
+write('usr/local/share/daemonarchy-installer/ABI', ('FreeBSD:16:' + args.arch + '\n').encode())
 archives = {}
 for name, members in [('base.txz', [('bin/sh', b'synthetic shell, not executable\n')]),
                       ('kernel.txz', [('boot/kernel/kernel', kernel), ('boot/kernel/geom_uzip.ko', module)])]:
@@ -75,7 +77,7 @@ write('usr/local/libexec/daemonarchy-installer/install', b'#!/bin/sh\nexit 1 # S
 write('usr/local/share/daemonarchy-installer/version', b'1.6.0\n')
 python = bytearray(64)
 python[:6] = b'\x7fELF\x02\x01'
-struct.pack_into('<HH', python, 16, 2, 183)
+struct.pack_into('<HH', python, 16, 2, elf_machine)
 shared = bytearray(python)
 struct.pack_into('<H', shared, 16, 3)
 write('usr/local/bin/python3.12', python)

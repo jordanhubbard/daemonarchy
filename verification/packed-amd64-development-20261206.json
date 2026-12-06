@@ -1,0 +1,32 @@
+{
+  "schema": "daemonarchy/packed-installer-architecture-development@1",
+  "scope": "Local static parser and controller regression checkpoint; native retained-image verification and full workflows remain separate.",
+  "original_native_image_producer_commit": "9e428350b5bec5d81ddc25efb3934acd0eb5e4f8",
+  "original_native_constructor_exit": 0,
+  "original_native_verifier_exit": 1,
+  "original_native_refusal": "packed ARM root requires ARCH=aarch64",
+  "retained_raw_image_SHA256": "65e20894e45f813e3622c72dd7169c9ffe41999013ca5bc85f2bb767580b121d",
+  "retained_raw_image_bytes": 2461024768,
+  "changed_behavior": "Dispatch packed kernel, EFI removable-loader, root ABI, kernel-set module and Python/SQLite checks by an explicitly selected amd64 or aarch64 architecture; ARM assembly defaults remain aarch64.",
+  "local_controls": {
+    "packed_mastering_cases": 16,
+    "ram_parser_cases": 19,
+    "original_mastering_shell_checks": "passed",
+    "cross_architecture_kernel_and_module_refusals": true,
+    "foreign_python_under_matching_amd64_boot_refused": true
+  },
+  "synthetic_amd64_fixture": {
+    "path": "tests/fixtures/amd64-ram/master-complete.uzip",
+    "bytes": 13312,
+    "SHA256": "be17d015a0e8876c7d2c0caa382071ba60c849618e7608406d67898d52e25c2f",
+    "generated_on": "native FreeBSD",
+    "bootable": false
+  },
+  "all_original_test_assertions_retained": true,
+  "all_original_image_bytes_preserved": true,
+  "full_workflow_qualified": false,
+  "native_live_sqlite_import_qualified": false,
+  "native_boot_qualified": false,
+  "signing_attempted": false,
+  "release_qualified": false
+}

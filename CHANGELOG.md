@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Verify packed RAM-root installers against the selected amd64 or aarch64
+  kernel, EFI, package ABI, module and Python architecture. Keep native SQLite
+  execution separate from static content inspection.
+
 - Bind RC1 Secure Boot preparation to the native kernel rebuilt with verified
   source-revision metadata, retaining exact byte checks and the earlier binding
   record. Complete image, boot and signing qualification remain separate.

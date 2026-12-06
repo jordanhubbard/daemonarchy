@@ -3390,3 +3390,22 @@ acceptance remain pending.
   - [x] secureboot/tests/test_stock_kernel.py
 - **Evidence:**
   - [x] verification/stock-kernel-current6cbe-revisioned-binding-20261206.json
+
+### [ ] RC1-PACKED-AMD64-001 — Verify packed RAM installers for the selected architecture
+
+- **Priority:** P0
+- **Owner:** Codex
+- **Direction:** Use the selected amd64 or aarch64 architecture for packed kernel, EFI, ABI, module and Python checks while retaining every static and native import gate.
+- **Conclusion:** Architecture-specific inspection is implemented. Sixteen packed/kernel-set controls, nineteen RAM parser controls and the original mastering shell checks pass locally. The original native amd64 verifier refusal remains recorded; complete workflows and independent verification of the retained image remain pending.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [x] scripts/master-release.sh
+  - [x] scripts/check-packed-installer.py
+  - [x] scripts/assemble-arm-media.py
+  - [x] scripts/arm-ram-inspect.py
+  - [x] scripts/check-arm-kernel-set.py
+- **Evidence:**
+  - [x] tests/packed-mastering.py
+  - [x] verification/packed-amd64-development-20261206.json
+  - [ ] Native retained-image verification and final boot qualification
