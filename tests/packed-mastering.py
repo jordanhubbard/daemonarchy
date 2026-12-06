@@ -110,6 +110,41 @@ class PackedMastering(unittest.TestCase):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 checker.inspect(self.image, pin, version)
 
+    def preview_image(self):
+        self.image = image_fixture(self.root / 'preview', fixture_name='master-preview-complete.uzip')
+        self.pin = hashlib.sha256(self.image.read_bytes()).hexdigest()
+
+    def test_preview_label_requires_exact_selected_base_label_and_raw_pin(self):
+        self.preview_image()
+        record = checker.inspect(self.image, self.pin, '1.6.0', preview_label='RC1')
+        self.assertEqual(record['installer_version'], '1.6.0')
+        self.assertEqual(record['installer_display_version'], '1.6.0 (RC1)')
+        for pin, version, label in [(self.pin, '1.6.0', ''), (self.pin, '1.6.0', 'RC2'),
+                                    (self.pin, '1.6.1', 'RC1'), ('0' * 64, '1.6.0', 'RC1')]:
+            with self.subTest(version=version, label=label, pin=pin), self.assertRaises(ValueError):
+                checker.inspect(self.image, pin, version, preview_label=label)
+
+    def test_master_preview_label_and_resume_identity(self):
+        self.preview_image()
+        result, work = self.master(preview_label='RC1')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        report = json.loads(next(work.glob('master-inspect.*/packed-inspection.json')).read_text())
+        self.assertEqual(report['installer_display_version'], '1.6.0 (RC1)')
+        # A successful check for RC1 must not admit the same bytes as RC2.
+        env = dict(os.environ, WORK=str(work), MAIN_COMMIT='a' * 40, RELEASE='1.6.0',
+                   ARCH='aarch64', PREVIEW_LABEL='RC2')
+        manifest = next((self.root / 'parts').glob('*.parts.json.xz'))
+        env.update(MEDIA_MANIFEST=str(manifest), MEDIA_MANIFEST_SHA256=hashlib.sha256(manifest.read_bytes()).hexdigest())
+        retry = subprocess.run(['bash', str(ROOT / 'scripts/master-release.sh'), 'inspect'],
+                               env=env, capture_output=True, text=True)
+        self.assertNotEqual(retry.returncode, 0, retry.stdout + retry.stderr)
+        self.assertEqual(len((work / 'master-state.tsv').read_text().splitlines()), 1)
+
+    def test_single_file_preview_label(self):
+        self.preview_image()
+        result, work = self.master(split=False, preview_label='RC1')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_missing_sqlite_and_outer_esp_loader_mismatch_refused(self):
         image = image_fixture(self.root / 'missing', missing=True)
         with self.assertRaisesRegex(ValueError, '_sqlite3'):
@@ -125,14 +160,14 @@ class PackedMastering(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'removable-media EFI'):
             checker.inspect(self.image, hashlib.sha256(self.image.read_bytes()).hexdigest(), '1.6.0')
 
-    def master(self, *, split=True, stale_cache=False, static=True):
+    def master(self, *, split=True, stale_cache=False, static=True, preview_label=""):
         work = self.root / 'work'
         work.mkdir()
         commit = 'a' * 40
         product = work / ('product-' + commit[:12])
         product.mkdir()
         (product / 'VERSION').write_text('1.6.0\n')
-        env = dict(os.environ, WORK=str(work), MAIN_COMMIT=commit, RELEASE='1.6.0', ARCH='aarch64')
+        env = dict(os.environ, WORK=str(work), MAIN_COMMIT=commit, RELEASE='1.6.0', ARCH='aarch64', PREVIEW_LABEL=preview_label)
         if split:
             directory = self.root / 'parts'
             result = codec.pack(self.image, self.pin, directory, 1 << 20)

@@ -85,7 +85,9 @@ write('usr/local/lib/libsqlite3.so.3.fixture', shared)
 write('usr/local/lib/python3.12/sqlite3/__init__.py', b'# Synthetic parser fixture; not usable Python\n')
 link = root / 'usr/local/lib/python3.12/lib-dynload/_sqlite3.cpython-312.so'
 link.parent.mkdir(parents=True, exist_ok=True)
-for label in ('master-complete', 'master-missing-sqlite', 'master-escaping-sqlite', 'master-sqlite-loop'):
+for label in ('master-complete', 'master-missing-sqlite', 'master-escaping-sqlite', 'master-sqlite-loop', 'master-preview-complete'):
+    if label == 'master-preview-complete':
+        write('usr/local/share/daemonarchy-installer/version', b'1.6.0 (RC1)\n')
     if link.is_symlink(): link.unlink()
     write('usr/local/lib/python3.12/site-packages/_sqlite3.cpython-312.so', shared)
     if label == 'master-missing-sqlite':

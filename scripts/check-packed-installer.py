@@ -13,7 +13,7 @@ import sys
 import zlib
 
 
-def inspect(image, expected, version):
+def inspect(image, expected, version, preview_label=""):
     if not re.fullmatch(r"[0-9a-f]{64}", expected) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError("trusted raw SHA-256 and X.Y.Z installer version required")
     before = image.lstat()
@@ -24,7 +24,7 @@ def inspect(image, expected, version):
     spec.loader.exec_module(assembler)
     if assembler.digest(image) != expected:
         raise ValueError("raw image differs from its trusted pin")
-    identities = assembler.inspect_installer(image, 'bsdtar', 'mtype', expected_version=version)
+    identities = assembler.inspect_installer(image, 'bsdtar', 'mtype', expected_version=version, expected_preview_label=preview_label)
     if 'packed_root' not in identities:
         raise ValueError("packed RAM-root installer required")
     after = image.lstat()
@@ -34,6 +34,7 @@ def inspect(image, expected, version):
         raise ValueError("raw image changed during inspection")
     return dict(schema='daemonarchy/packed-installer-inspection@1',
                 image=dict(bytes=before.st_size, sha256=expected), installer_version=version,
+                installer_display_version=version + (f' ({preview_label})' if preview_label else ''),
                 identities=identities, static_content=True, native_python_import=False,
                 boot_install_desktop_hardware_qualified=False)
 
@@ -43,9 +44,10 @@ def main():
     parser.add_argument('image', type=Path)
     parser.add_argument('--sha256', required=True)
     parser.add_argument('--version', required=True)
+    parser.add_argument('--preview-label', default='', help='exact optional PREVIEW_LABEL used by build-iso.sh')
     args = parser.parse_args()
     try:
-        print(json.dumps(inspect(args.image, args.sha256, args.version), sort_keys=True))
+        print(json.dumps(inspect(args.image, args.sha256, args.version, args.preview_label), sort_keys=True))
     except (OSError, ValueError, subprocess.SubprocessError, lzma.LZMAError, zlib.error) as exc:
         print(f'check-packed-installer: {exc}', file=sys.stderr)
         return 1

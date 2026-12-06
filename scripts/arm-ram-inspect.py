@@ -223,7 +223,7 @@ class UFS:
         return identity
 
 
-def inspect_root(image, outer, ifind='ifind', icat='icat', istat='istat', expected_version=None):
+def inspect_root(image, outer, ifind='ifind', icat='icat', istat='istat', expected_version=None, expected_preview_label=''):
     root = UFS(image, ifind, icat, istat)
     identities = {}
     required = ('boot/kernel/kernel', 'boot/loader.efi', 'boot/lua/loader.lua',
@@ -253,7 +253,8 @@ def inspect_root(image, outer, ifind='ifind', icat='icat', istat='istat', expect
             raise ValueError('expected installer version must be X.Y.Z')
         version_path = 'usr/local/share/daemonarchy-installer/version'
         version = root.read(version_path, limit=1024)
-        if version.decode('utf-8').strip() != expected_version:
+        display_version = expected_version + (f' ({expected_preview_label})' if expected_preview_label else '')
+        if version.decode('utf-8').strip() != display_version:
             raise ValueError('packed installer version differs from the selected release')
         identities[version_path] = dict(bytes=len(version), sha256=hashlib.sha256(version).hexdigest())
 
