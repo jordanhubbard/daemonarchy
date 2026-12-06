@@ -9,7 +9,11 @@ import struct
 import tarfile
 
 
-def inspect(path):
+def inspect(path, arch='aarch64'):
+    architectures = {'aarch64': 183, 'amd64': 62}
+    if arch not in architectures:
+        raise ValueError('kernel set architecture must be amd64 or aarch64')
+    label = 'AArch64' if arch == 'aarch64' else 'amd64'
     names = set()
     modules = set()
     aliases = {}
@@ -48,8 +52,8 @@ def inspect(path):
                 header = archive.extractfile(member).read(64)
                 elf_type, machine = struct.unpack_from("<HH", header, 16)
                 if (header[:6] != b"\x7fELF\x02\x01"
-                        or machine != 183 or elf_type not in (1, 3)):
-                    raise ValueError("an AArch64 ELF64 module is required: " + raw)
+                        or machine != architectures[arch] or elf_type not in (1, 3)):
+                    raise ValueError("an " + label + " ELF64 module is required: " + raw)
                 modules.add(normalized)
             if normalized == "boot/kernel/kernel":
                 if not member.isfile() or not 64 <= member.size <= 512 * 1024 * 1024:
@@ -58,8 +62,8 @@ def inspect(path):
     if any(target not in modules for target in aliases.values()):
         raise ValueError("kernel module alias must target an inspected regular module")
     if (kernel is None or kernel[:6] != b"\x7fELF\x02\x01"
-            or struct.unpack_from("<H", kernel, 18)[0] != 183):
-        raise ValueError("an AArch64 ELF64 kernel is required in the set")
+            or struct.unpack_from("<H", kernel, 18)[0] != architectures[arch]):
+        raise ValueError("an " + label + " ELF64 kernel is required in the set")
     versions = set(re.findall(rb"FreeBSD ([0-9]+\.[^\0 \t\r\n]*) #[0-9]+", kernel))
     if len(versions) != 1 or not next(iter(versions)).startswith(b"16."):
         raise ValueError("a FreeBSD 16 kernel is required in the set")
@@ -71,9 +75,10 @@ def inspect(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kernel_set")
+    parser.add_argument('--arch', choices=('amd64', 'aarch64'), default='aarch64')
     args = parser.parse_args()
     try:
-        print(inspect(args.kernel_set))
+        print(inspect(args.kernel_set, arch=args.arch))
     except (OSError, ValueError, tarfile.TarError) as error:
         parser.exit(1, str(error) + "\n")
 
