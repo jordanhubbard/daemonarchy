@@ -76,16 +76,20 @@ unsupported = ('omarchy-network-band', 'omarchy-network-speedtest', 'omarchy-dis
                'omarchy-refresh-limine', 'omarchy-refresh-pacman', 'omarchy-install-hermes-cli',
                'omarchy-launch-openclaw', 'omarchy-openclaw-onboard', 'omarchy-voxtype-install',
                'omarchy-install-service-sunshine', 'omarchy-remove-service-1password',
-               'omarchy-install-gaming-gpu-lib32', 'omarchy-agent')
+               'omarchy-install-gaming-gpu-lib32', 'omarchy-agent',
+               'omarchy-setup-security-passwordless-login')
 assert not visible.intersection(unsupported), visible.intersection(unsupported)
 for name in ('omarchy-pkg-add', 'omarchy-refresh-hyprland', 'omarchy-battery-status',
              'omarchy-hyprland-monitor-scaling'):
     assert name in visible, name
-# The selected 4.6 RC1 source retires this command entirely. Require its
-# absence; retain the refusal assertions for every still-shipped command and
-# for the legacy 4.0.4 package, which supplied a compatibility guard for it.
+# The selected 4.6 sources retire these commands entirely. Require their
+# absence; retain refusal assertions for every still-shipped command and for
+# older packages that supplied compatibility guards.
 omarchy_version = subprocess.check_output(['pkg', 'query', '%v', 'omarchy'], text=True).strip()
-retired = {'omarchy-voxtype-install'} if omarchy_version.split('_', 1)[0] == '4.6.0.r1' else set()
+retired = {
+    '4.6.0.r1': {'omarchy-voxtype-install'},
+    '4.6.0': {'omarchy-voxtype-install', 'omarchy-plymouth-set'},
+}.get(omarchy_version.split('_', 1)[0], set())
 for name in unsupported:
     if name in retired:
         assert shutil.which(name) is None, name
