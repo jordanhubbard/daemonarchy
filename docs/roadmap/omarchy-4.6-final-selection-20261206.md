@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Scope:** development selection; native package, desktop and final-media acceptance pending.
-- **Owning queue item:** [SYNC-001](active-work.md#sync-001)
+- **Owning queue item:** [SYNC-001](active-work.md#sync-001-synchronize-final-omarchy-v460-and-freebsd-current-source-and-ports-for-16)
 - **Completion / archival evidence:** [Source import audit in PR #9](https://github.com/jordanhubbard/omarchy/pull/9) and [focused compatibility controls in PR #8](https://github.com/jordanhubbard/omarchy-freebsd/pull/8); native package, desktop and final-media acceptance remain pending.
 - **Related platform work:** [SPARK-001](release-1.6.0.md).
 
