@@ -1,0 +1,56 @@
+{
+  "schema": "daemonarchy/pi4-passive-session-observation@1",
+  "scope": "Existing approved Pi4 debug session; passive inspection only. No new-release image identity or full desktop acceptance.",
+  "observed_UTC": "2026-12-04T22:28:14.402040+00:00",
+  "runtime_release": "16.0-CURRENT",
+  "desktop_identities_before": "  PID  UID STARTED                  COMMAND\n10130 1000 Thu Dec  3 00:50:44 2026 Hyprland\n10165 1000 Thu Dec  3 00:50:46 2026 python3.12\n",
+  "desktop_identities_after": "  PID  UID STARTED                  COMMAND\n10130 1000 Thu Dec  3 00:50:44 2026 Hyprland\n10165 1000 Thu Dec  3 00:50:46 2026 python3.12\n",
+  "clients_reported_by_Hyprland": [
+    {
+      "pid": 10165,
+      "class": "live-installer",
+      "mapped": true,
+      "hidden": false,
+      "size": [
+        940,
+        520
+      ]
+    }
+  ],
+  "inspector_UID": 1000,
+  "startup_log_matching_lines": [
+    "DEBUG from aquamarine ]: drm: Starting backend for /dev/dri/card0, with driver efifb_drm",
+    "DEBUG from aquamarine ]: CDRMRenderer: EXT_create_context_robustness supported, requesting lose on reset",
+    "DEBUG from aquamarine ]: CDRMRenderer: Using KHR_context_flush_control",
+    "DEBUG from aquamarine ]: Renderer: llvmpipe (LLVM 19.1.7, 128 bits)",
+    "DEBUG from aquamarine ]: CDRMRenderer: EXT_create_context_robustness supported, requesting lose on reset",
+    "DEBUG from aquamarine ]: CDRMRenderer: Using KHR_context_flush_control",
+    "DEBUG from aquamarine ]: Renderer: llvmpipe (LLVM 19.1.7, 128 bits)"
+  ],
+  "renderer_scope": "Bounded prefix of the existing compositor instance startup log; no new rendering or GPU workload.",
+  "rendered_capture_obtained": false,
+  "capture_failure": "grim is absent; preserve the failed capture request. No installation or repeated screenshot request.",
+  "initial_inspection_gap": "desktop.env is absent; runtime was read from the actual compositor environment.",
+  "private_evidence_SHA256": {
+    "pi4-passive-session-20261204-2225.stdout": "92d6991bdb3e53d9853fc469581f5f3ce285b606838655f2c3fef76041369b7f",
+    "pi4-passive-session-20261204-2225.stderr": "71661d1dad78cf99b16cf315535ec61a475c6db629ac616f79dcda9a22d2e998",
+    "pi4-passive-clients-20261204.json": "a6b236d0ce111182313609a8f490fe5de64e668cc53e22098249624c580befc9",
+    "pi4-passive-frame-20261204.stderr": "2220fa1df679d58b6a396e6f7c3f4017c93d827f68c0b9203caeffd06317a7ac",
+    "pi4-passive-renderer-20261204.json": "5f99e1a6d4163cfa96cf78a5afe9882c323838b2c339d6f14173784f1c6e8e97",
+    "pi4-startup-renderer-log-20261204.json": "7933f9581abc49eefecf0c0278d5d557b3b620e7dc91710e7645660271cd51eb",
+    "read-pi4-passive-clients-20261204.py": "d99d51f84da2ca9fd63581f3c37a2a52a498cd3ee88d7bd439d762b34d9bbed4",
+    "capture-pi4-passive-desktop-20261204.py": "ed7dd73bfc423015d2afd7459f4d4ef2e9b3e754efa84c34495a492211053a51",
+    "read-pi4-passive-renderer-20261204.py": "e2c02a60fee4a0a7f107e47e59e7c907282e089e49e4777bd0534ce203857e56",
+    "read-pi4-startup-renderer-log-20261204.py": "3ea81266db506b37abab848c2d50077d209bd27ea19232ec11588837bf1dd66c"
+  },
+  "desktop_restarted": false,
+  "desktop_configuration_changed": false,
+  "guest_QA_files_created": false,
+  "stress_workload_run": false,
+  "full_desktop_applications_exercised": false,
+  "GPU_acceleration_qualified": false,
+  "exact_new_image_qualified": false,
+  "physical_acceptance_complete": false,
+  "release_qualified": false,
+  "release_goal_closed": false
+}

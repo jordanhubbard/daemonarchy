@@ -1,4 +1,5 @@
 """Signed archive and offline-tree failure checks; native BE tests are separate."""
+import ast
 import hashlib
 import importlib.util
 import io
@@ -77,6 +78,30 @@ class Maintenance(unittest.TestCase):
         (target / "boot/kernel.secure/kernel").write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "mismatch"):
             maintenance.verify_tree(target, metadata)
+
+    def test_selected_16_current_source_and_osversion(self):
+        self.metadata["base_source"] = "6cbe1e6a71567c05f7ec119775a60a51a9968f18"
+        self.metadata["osversion"] = 1600032
+        self.archive()
+        _, metadata = self.unpack()
+        self.assertEqual(metadata["osversion"], 1600032)
+
+    def test_selected_16_current_source_rejects_old_osversion(self):
+        self.metadata["base_source"] = "6cbe1e6a71567c05f7ec119775a60a51a9968f18"
+        self.metadata["osversion"] = 1600029
+        self.archive()
+        with self.assertRaisesRegex(ValueError, "Unsupported boot bundle"):
+            self.unpack()
+
+    def test_source_version_contract_matches_all_four_consumers(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in ("bundle.py", "module-inventory.py", "sign-boot-tree.py"):
+            syntax = ast.parse((root / name).read_text())
+            tables = [ast.literal_eval(node.value) for node in syntax.body
+                      if isinstance(node, ast.Assign) and any(
+                          isinstance(target, ast.Name) and target.id == "SOURCE_OSVERSIONS"
+                          for target in node.targets)]
+            self.assertEqual(tables, [maintenance.SOURCE_OSVERSIONS], name)
 
     def test_selected_macbook_source_and_osversion(self):
         self.metadata["base_source"] = "02984cfbe95c063f130ae20d7ea6ed520df88a8f"

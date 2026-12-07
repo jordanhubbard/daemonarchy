@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Preserve each installation-test QEMU exit status and fail acceptance when
+  the installed-system VM exits unsuccessfully after guest checks complete.
+
+- Verify packed RAM-root installers against the selected amd64 or aarch64
+  kernel, EFI, package ABI, module and Python architecture. Keep native SQLite
+  execution separate from static content inspection.
+
+- Bind RC1 Secure Boot preparation to the native kernel rebuilt with verified
+  source-revision metadata, retaining exact byte checks and the earlier binding
+  record. Complete image, boot and signing qualification remain separate.
+
+- Keep live-installer navigation and sound controls visible in narrow tiles;
+  allow oversized forms to scroll when a terminal shares the desktop.
+
+- Preload the selected VirtIO DRM module closure on live media and refuse to
+  detach an active VirtIO console during desktop startup. Fresh native image
+  and graphical installation qualification remain pending.
+
 - Check all selected image inspection readers before planned mastering work;
   report missing tools together and declare a dedicated image-worker alignment
   template. Preserve dry-run planning and native image admission checks.

@@ -24,6 +24,24 @@ All four patches also apply in sequence to the exact 1.3.1 source integration
 head `faac40107e936c2e133bd938ca56097d3cfed1c4`, with `git diff --cached --check`
 passing for the resulting nine changed source files. This is a source-index
 preflight, not a rebuilt policy kernel, signed bundle or boot result.
+For the planned 1.6 CURRENT selection
+`6cbe1e6a71567c05f7ec119775a60a51a9968f18`, all four tools bind the exact
+revision to OSVERSION `1600032`. All four existing patches pass a private-index
+check against that exact source tree; 35 disposable cryptographic fixture tests
+cover matching/mismatched source versions, consumer parity and existing refusal
+controls. [The preflight](../verification/verifiedboot-current6cbe-input-preflight-20261205.json)
+does not qualify a native policy-kernel/loader build, signatures or firmware
+boot. Those remain required on the actual amd64 artifacts. Select the source
+explicitly with `build.py --base`; the historical default is unchanged.
+
+The planned 1.6 snapshot build omits a Git stamp from its stock GENERIC kernel.
+The boot-tree preparer binds that selected amd64 kernel to its exact native
+SHA-256, after the existing release-set MANIFEST checks. Matching source text
+cannot admit different bytes. [The retained binding](../verification/stock-kernel-current6cbe-binding-20261205.json)
+records the native source-plan identity, kernel/set hashes and original stamp
+refusal. Earlier source selections retain their embedded source-stamp check.
+This prepares unsigned inputs; it does not establish firmware boot or signing.
+
 The module-policy patch adds the opt-in kernel option
 `DAEMONARCHY_MODULE_POLICY`, used together with `MAC_VERIEXEC`,
 `MAC_VERIEXEC_SHA256` and the `mac_veriexec_parser` device in a GENERIC-derived

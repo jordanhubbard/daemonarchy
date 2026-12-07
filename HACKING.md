@@ -209,6 +209,16 @@ With a jail, a pinned ports tree registered with poudriere, and a bulk-built pac
 3. Bulk-build the origins from `origins.sh`: `poudriere bulk -j 16amd64 -p omarchyiso -b latest -t -f omarchyiso-ports.list`.
 4. `./build-iso.sh`, as root.
 
+When inspecting or verifying a preview with `scripts/master-release.sh`, pass the
+same `PREVIEW_LABEL` used to build it. The expected installer display version is
+exactly `VERSION (PREVIEW_LABEL)`; without a label it is exactly `VERSION`. The
+canonical release remains `X.Y.Z`, and saved inspections bind the selected label.
+
+The mastering controller supplies Secure Boot defaults only for `ARCH=amd64`.
+ARM mastering leaves all three boot-artifact paths empty and refuses explicit
+amd64 boot artifacts. On amd64, `SECUREBOOT_SIGNATURE` can select a detached
+signature path; the ISO checkpoint binds that path and its contents.
+
 `build-iso.sh` is configured through its environment. The ones you will meet:
 
 | Variable | Meaning |

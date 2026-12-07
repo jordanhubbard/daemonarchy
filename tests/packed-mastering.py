@@ -2,6 +2,7 @@
 """Real ISO/GPT/FAT/UZIP/UFS2 parser controls with synthetic, nonbootable payloads."""
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import tarfile
 import unittest
 import uuid
 import zlib
@@ -34,12 +36,12 @@ def run(*args):
     return subprocess.run(args, check=True, capture_output=True, text=True)
 
 
-def image_fixture(work, missing=False, fixture_name=None):
+def image_fixture(work, missing=False, fixture_name=None, arch='aarch64'):
     work.mkdir()
     image_root = work / 'iso-root'
     (image_root / 'boot/kernel').mkdir(parents=True)
     (image_root / 'boot/lua').mkdir()
-    fixture = ROOT / 'tests/fixtures/arm-ram' / (fixture_name or ('master-missing-sqlite.uzip' if missing else 'master-complete.uzip'))
+    fixture = ROOT / ('tests/fixtures/arm-ram' if arch == 'aarch64' else 'tests/fixtures/amd64-ram') / (fixture_name or ('master-missing-sqlite.uzip' if missing else 'master-complete.uzip'))
     raw = work / 'root.ufs'
     ram.unpack_root(fixture, raw)
     root = ram.UFS(raw)
@@ -51,8 +53,8 @@ def image_fixture(work, missing=False, fixture_name=None):
     with esp.open('xb') as stream: stream.truncate(8 << 20)
     run('mformat', '-i', str(esp), '::')
     run('mmd', '-i', str(esp), '::/EFI', '::/EFI/BOOT')
-    run('mcopy', '-i', str(esp), str(image_root / 'boot/loader.efi'), '::/EFI/BOOT/BOOTAA64.EFI')
-    image = work / 'daemonarchy-1.6.0-aarch64.iso'
+    run('mcopy', '-i', str(esp), str(image_root / 'boot/loader.efi'), '::/EFI/BOOT/' + ('BOOTAA64.EFI' if arch == 'aarch64' else 'BOOTX64.EFI'))
+    image = work / ('daemonarchy-1.6.0-' + arch + '.iso')
     run('xorriso', '-as', 'mkisofs', '-R', '-V', 'PARSERFIXTURE', '-o', str(image), str(image_root))
     # Supply real primary/backup GPTs and an appended FAT ESP. The tiny payloads
     # remain synthetic; this file is deliberately not a bootable OS fixture.
@@ -110,6 +112,76 @@ class PackedMastering(unittest.TestCase):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 checker.inspect(self.image, pin, version)
 
+    def test_amd64_packed_content_and_cross_architecture_refusals(self):
+        image = image_fixture(self.root / 'amd64', arch='amd64')
+        pin = hashlib.sha256(image.read_bytes()).hexdigest()
+        record = checker.inspect(image, pin, '1.6.0', arch='amd64')
+        self.assertEqual(record['architecture'], 'amd64')
+        self.assertFalse(record['native_python_import'])
+        for selected, digest, arch in [(image, pin, 'aarch64'), (self.image, self.pin, 'amd64')]:
+            with self.subTest(arch=arch), self.assertRaisesRegex(ValueError, 'kernel/EFI loader'):
+                checker.inspect(selected, digest, '1.6.0', arch=arch)
+
+    def test_master_routes_amd64_packed_image_to_selected_inspection(self):
+        self.image = image_fixture(self.root / 'amd64', arch='amd64')
+        self.pin = hashlib.sha256(self.image.read_bytes()).hexdigest()
+        result, work = self.master(arch='amd64')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        report = json.loads(next(work.glob('master-inspect.*/packed-inspection.json')).read_text())
+        self.assertEqual(report['architecture'], 'amd64')
+        self.assertFalse(report['native_python_import'])
+
+    def test_amd64_root_rejects_foreign_python_even_with_matching_outer_boot(self):
+        raw = self.root / 'foreign-python.ufs'
+        ram.unpack_root(ROOT / 'tests/fixtures/amd64-ram/master-complete.uzip', raw)
+        python = ram.UFS(raw).read('usr/local/bin/python3.12')
+        body = raw.read_bytes()
+        self.assertEqual(body.count(python), 1)
+        foreign = bytearray(python)
+        struct.pack_into('<H', foreign, 18, 183)
+        body = body.replace(python, foreign)
+        payload = self.root / 'foreign-python.uzip'
+        cloop = load('packed_test_cloop', ROOT / 'tests/arm-ram-inspect.py')
+        cloop.packed(payload, [body[i:i + 65536] for i in range(0, len(body), 65536)])
+        image = image_fixture(self.root / 'foreign-python', fixture_name=payload, arch='amd64')
+        with self.assertRaisesRegex(ValueError, 'Python/SQLite payload is not native amd64 ELF'):
+            checker.inspect(image, hashlib.sha256(image.read_bytes()).hexdigest(), '1.6.0', arch='amd64')
+
+    def preview_image(self):
+        self.image = image_fixture(self.root / 'preview', fixture_name='master-preview-complete.uzip')
+        self.pin = hashlib.sha256(self.image.read_bytes()).hexdigest()
+
+    def test_preview_label_requires_exact_selected_base_label_and_raw_pin(self):
+        self.preview_image()
+        record = checker.inspect(self.image, self.pin, '1.6.0', preview_label='RC1')
+        self.assertEqual(record['installer_version'], '1.6.0')
+        self.assertEqual(record['installer_display_version'], '1.6.0 (RC1)')
+        for pin, version, label in [(self.pin, '1.6.0', ''), (self.pin, '1.6.0', 'RC2'),
+                                    (self.pin, '1.6.1', 'RC1'), ('0' * 64, '1.6.0', 'RC1')]:
+            with self.subTest(version=version, label=label, pin=pin), self.assertRaises(ValueError):
+                checker.inspect(self.image, pin, version, preview_label=label)
+
+    def test_master_preview_label_and_resume_identity(self):
+        self.preview_image()
+        result, work = self.master(preview_label='RC1')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        report = json.loads(next(work.glob('master-inspect.*/packed-inspection.json')).read_text())
+        self.assertEqual(report['installer_display_version'], '1.6.0 (RC1)')
+        # A successful check for RC1 must not admit the same bytes as RC2.
+        env = dict(os.environ, WORK=str(work), MAIN_COMMIT='a' * 40, RELEASE='1.6.0',
+                   ARCH='aarch64', PREVIEW_LABEL='RC2')
+        manifest = next((self.root / 'parts').glob('*.parts.json.xz'))
+        env.update(MEDIA_MANIFEST=str(manifest), MEDIA_MANIFEST_SHA256=hashlib.sha256(manifest.read_bytes()).hexdigest())
+        retry = subprocess.run(['bash', str(ROOT / 'scripts/master-release.sh'), 'inspect'],
+                               env=env, capture_output=True, text=True)
+        self.assertNotEqual(retry.returncode, 0, retry.stdout + retry.stderr)
+        self.assertEqual(len((work / 'master-state.tsv').read_text().splitlines()), 1)
+
+    def test_single_file_preview_label(self):
+        self.preview_image()
+        result, work = self.master(split=False, preview_label='RC1')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_missing_sqlite_and_outer_esp_loader_mismatch_refused(self):
         image = image_fixture(self.root / 'missing', missing=True)
         with self.assertRaisesRegex(ValueError, '_sqlite3'):
@@ -125,14 +197,14 @@ class PackedMastering(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'removable-media EFI'):
             checker.inspect(self.image, hashlib.sha256(self.image.read_bytes()).hexdigest(), '1.6.0')
 
-    def master(self, *, split=True, stale_cache=False, static=True):
+    def master(self, *, split=True, stale_cache=False, static=True, preview_label="", arch='aarch64'):
         work = self.root / 'work'
         work.mkdir()
         commit = 'a' * 40
         product = work / ('product-' + commit[:12])
         product.mkdir()
         (product / 'VERSION').write_text('1.6.0\n')
-        env = dict(os.environ, WORK=str(work), MAIN_COMMIT=commit, RELEASE='1.6.0', ARCH='aarch64')
+        env = dict(os.environ, WORK=str(work), MAIN_COMMIT=commit, RELEASE='1.6.0', ARCH=arch, PREVIEW_LABEL=preview_label)
         if split:
             directory = self.root / 'parts'
             result = codec.pack(self.image, self.pin, directory, 1 << 20)
@@ -188,6 +260,36 @@ class PackedMastering(unittest.TestCase):
         link.symlink_to(self.image)
         with self.assertRaisesRegex(ValueError, 'nonsymlink'):
             checker.inspect(link, self.pin, '1.6.0')
+
+
+class KernelSetArchitecture(unittest.TestCase):
+    def test_native_modules_and_kernel_must_both_match_selected_architecture(self):
+        kernel_checker = load('packed_test_kernel_set', ROOT / 'scripts/check-arm-kernel-set.py')
+        with tempfile.TemporaryDirectory() as directory:
+            for arch, machine in [('amd64', 62), ('aarch64', 183)]:
+                for module_machine in (62, 183):
+                    kernel = bytearray(64)
+                    kernel[:6] = b'\x7fELF\x02\x01'
+                    struct.pack_into('<HH', kernel, 16, 2, machine)
+                    kernel += b'FreeBSD 16.0-CURRENT #0 architecture fixture\0'
+                    module = bytearray(64)
+                    module[:6] = b'\x7fELF\x02\x01'
+                    struct.pack_into('<HH', module, 16, 1, module_machine)
+                    path = Path(directory) / (arch + '-' + str(module_machine) + '.txz')
+                    with tarfile.open(path, 'w:xz') as tar:
+                        for name, data in [('boot/kernel/kernel', kernel), ('boot/kernel/geom_uzip.ko', module)]:
+                            info = tarfile.TarInfo(name)
+                            info.size = len(data)
+                            tar.addfile(info, io.BytesIO(data))
+                    with self.subTest(arch=arch, module_machine=module_machine):
+                        if machine == module_machine:
+                            self.assertEqual(kernel_checker.inspect(path, arch=arch), hashlib.sha256(kernel).hexdigest())
+                            other = 'aarch64' if arch == 'amd64' else 'amd64'
+                            with self.assertRaises(ValueError):
+                                kernel_checker.inspect(path, arch=other)
+                        else:
+                            with self.assertRaisesRegex(ValueError, 'ELF64 module is required'):
+                                kernel_checker.inspect(path, arch=arch)
 
 
 if __name__ == '__main__':

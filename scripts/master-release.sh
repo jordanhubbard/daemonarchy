@@ -58,7 +58,8 @@ SOURCE_REVISION=${SOURCE_REVISION:-}
 PORTS_REVISION=${PORTS_REVISION:-}
 PACKAGE_REPOSITORY_TAG=${PACKAGE_REPOSITORY_TAG:-}
 SECUREBOOT_BUNDLE=${SECUREBOOT_BUNDLE:-}
-SECUREBOOT_CERTIFICATE=${SECUREBOOT_CERTIFICATE:-/usr/daemonarchy/boot-replacement-candidate-public-20261024/daemonarchy-1.3.1.pem}
+SECUREBOOT_SIGNATURE=${SECUREBOOT_SIGNATURE:-}
+SECUREBOOT_CERTIFICATE=${SECUREBOOT_CERTIFICATE:-}
 SIGN_KEY=${SIGN_KEY:-/usr/local/etc/daemonarchy/pkg-repo-next.key}
 PACKAGE_REPOSITORY_PUBLIC_KEY=${PACKAGE_REPOSITORY_PUBLIC_KEY:-}
 BUILT_PACKAGES_FILE=${BUILT_PACKAGES_FILE:-}
@@ -121,7 +122,7 @@ master_state() {
   for name in WORK ARCH RELEASE SOURCE_REVISION PORTS_REVISION JAIL PTREE POUDRIERE_ETC \
       POUDRIERE_DATA FROM_SET PREVIOUS_BUILT OVERLAY ORIGINS_FILE BUILT_PACKAGES_FILE \
       MAKE_JOBS_NUMBER SET_CACHE_DIR CHECKOUT_CATALOG PACKAGE_REPOSITORY_TAG \
-      PACKAGE_MIRROR_URLS REQUIRE_PACKAGE_MIRROR SECUREBOOT_BUNDLE SECUREBOOT_CERTIFICATE \
+      PACKAGE_MIRROR_URLS REQUIRE_PACKAGE_MIRROR SECUREBOOT_BUNDLE SECUREBOOT_SIGNATURE SECUREBOOT_CERTIFICATE \
       PACKAGE_REPOSITORY_PUBLIC_KEY SB_DIR FEED_OUT MAIN_COMMIT SOURCE_DATE_EPOCH \
       ABI SNAPSHOT_URL NAME PREVIEW_LABEL LIVE_EXTRA_OVERLAY TEST_LOADER_BUNDLE; do
     values+=("$name=${!name-}")
@@ -134,15 +135,17 @@ state_key() {
   case $1 in
     packages | secureboot | feed | iso) master_state key "$1"; return ;;
     inspect | verify | hwtrace | qa)
+      local label_pin
+      label_pin=$(printf '%s' "${PREVIEW_LABEL:-}" | sha256_of)
       if [ -n "$MEDIA_MANIFEST" ]; then
-        printf '%s:xz-parts@1:%s:packed-content@2:%s:%s:%s' "$1" "$MEDIA_MANIFEST_SHA256" "$MAIN_COMMIT" "$RELEASE" "${ARCH:-amd64}"
+        printf '%s:xz-parts@1:%s:packed-content@3:%s:%s:%s:%s' "$1" "$MEDIA_MANIFEST_SHA256" "$MAIN_COMMIT" "$RELEASE" "${ARCH:-amd64}" "$label_pin"
         return
       elif native_verify_required; then
         local pin=unselected candidates=("$WORK/out-$(short)"/*.iso.xz)
         if [ "${#candidates[@]}" -eq 1 ] && [ -f "${candidates[0]}" ] && [ ! -L "${candidates[0]}" ]; then
           pin=$(sha256_of <"${candidates[0]}")
         fi
-        printf '%s:single-xz:%s:packed-content@2:%s:%s:%s' "$1" "$pin" "$MAIN_COMMIT" "$RELEASE" "${ARCH:-amd64}"
+        printf '%s:single-xz:%s:packed-content@3:%s:%s:%s:%s' "$1" "$pin" "$MAIN_COMMIT" "$RELEASE" "${ARCH:-amd64}" "$label_pin"
         return
       fi ;;
   esac
@@ -309,6 +312,10 @@ step_catalogue() {
 }
 
 step_iso() {
+  if [ "$ARCH" = aarch64 ]; then
+    [ -z "$SECUREBOOT_BUNDLE$SECUREBOOT_SIGNATURE$SECUREBOOT_CERTIFICATE" ] \
+      || fail 'Secure Boot artifacts are built and qualified for amd64 only'
+  fi
   require_image_reader_tools
   fetch_product
   step_enabled iso || return 0
@@ -331,7 +338,7 @@ step_iso() {
       NAME="${NAME:-}" PREVIEW_LABEL="${PREVIEW_LABEL:-}" \
       LIVE_EXTRA_OVERLAY="${LIVE_EXTRA_OVERLAY:-}" TEST_LOADER_BUNDLE="${TEST_LOADER_BUNDLE:-}" \
       SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-}" \
-      SECUREBOOT_BUNDLE="$SECUREBOOT_BUNDLE" SECUREBOOT_SIGNATURE="$SECUREBOOT_BUNDLE.sig" \
+      SECUREBOOT_BUNDLE="$SECUREBOOT_BUNDLE" SECUREBOOT_SIGNATURE="$SECUREBOOT_SIGNATURE" \
       SECUREBOOT_CERTIFICATE="$SECUREBOOT_CERTIFICATE" \
       sh ./build-iso.sh ) >"$WORK/evidence/build-iso-$(short).log" 2>&1 || fail "build-iso.sh failed; see $WORK/evidence/build-iso-$(short).log"
   state_mark iso
@@ -439,7 +446,7 @@ step_verify() {
   local stage=${1:-verify}
   require_image_reader_tools
   step_enabled "$stage" || return 0
-  local out=$WORK/out-$(short) xz iso want got size version inspection
+  local out=$WORK/out-$(short) xz iso want got size version display_version inspection
   if [ -n "$MEDIA_MANIFEST" ]; then
     split_selection
     if $DRY_RUN; then echo "+ verify/reconstruct pinned split $MEDIA_MANIFEST ($MEDIA_MANIFEST_SHA256), raw budget, version and live-root checks"; return 0; fi
@@ -464,19 +471,20 @@ step_verify() {
   fi
   # The version of the commit being mastered, not of wherever this script runs from.
   version=$(tr -d '[:space:]' <"$WORK/product-$(short)/VERSION")
+  display_version="$version${PREVIEW_LABEL:+ ($PREVIEW_LABEL)}"
   if command -v bsdtar >/dev/null; then
     inspection=$(mktemp -d "$WORK/master-inspect.XXXXXX")
     bsdtar -tf "$iso" >"$inspection/members.txt" || fail "cannot inventory image; retained $inspection"
     if grep -E '^(\./)?boot/mfsroot\.uzip$' "$inspection/members.txt" >/dev/null; then
-      [ "${ARCH:-amd64}" = aarch64 ] || fail 'packed ARM root requires ARCH=aarch64'
+      case ${ARCH:-amd64} in amd64 | aarch64) ;; *) fail 'packed root requires ARCH=amd64 or aarch64' ;; esac
       [ "$version" = "$RELEASE" ] || fail 'selected product version differs from the planned packed release'
-      master_python "$here/scripts/check-packed-installer.py" "$iso" --sha256 "$got" --version "$version" \
-        >"$inspection/packed-inspection.json" || fail "packed ARM content inspection failed; retained $inspection"
+      master_python "$here/scripts/check-packed-installer.py" "$iso" --sha256 "$got" --version "$version" --preview-label "${PREVIEW_LABEL:-}" --arch "${ARCH:-amd64}" \
+        >"$inspection/packed-inspection.json" || fail "packed content inspection failed; retained $inspection"
       finish_image_checks "$iso" "$stage"
       return $?
     fi
-    [ "$(bsdtar -xOf "$iso" ./usr/local/share/daemonarchy-installer/version 2>/dev/null | head -1)" = "$version" ] \
-      || fail "the image's installer version is not $version"
+    [ "$(bsdtar -xOf "$iso" ./usr/local/share/daemonarchy-installer/version 2>/dev/null | head -1)" = "$display_version" ] \
+      || fail "the image's installer version is not $display_version"
     # parallel-fetch reads pkg's databases with the live Python's sqlite3 module (exact @@plan byte totals).
     grep '_sqlite3' "$inspection/members.txt" >/dev/null \
       || fail "the image's live Python has no sqlite3 module: add py312-sqlite3 to the live packages"
@@ -713,7 +721,11 @@ main() {
   PACKAGE_REPOSITORY_TAG=${PACKAGE_REPOSITORY_TAG:-packages-16-$ARCH-$RELEASE}
   CLOSURE_SHARD_TAG=${CLOSURE_SHARD_TAG:-packages-16-$ARCH-1.4.1-upstream}
   PACKAGE_REPOSITORY_PUBLIC_KEY=${PACKAGE_REPOSITORY_PUBLIC_KEY:-$WORK/product-$(short)/keys/pkg-repo-1.3.1.pub}
-  SECUREBOOT_BUNDLE=${SECUREBOOT_BUNDLE:-$SB_DIR/daemonarchy-$RELEASE-boot.txz}
+  if [ "$ARCH" = amd64 ]; then
+    SECUREBOOT_BUNDLE=${SECUREBOOT_BUNDLE:-$SB_DIR/daemonarchy-$RELEASE-boot.txz}
+    SECUREBOOT_SIGNATURE=${SECUREBOOT_SIGNATURE:-$SECUREBOOT_BUNDLE.sig}
+    SECUREBOOT_CERTIFICATE=${SECUREBOOT_CERTIFICATE:-/usr/daemonarchy/boot-replacement-candidate-public-20261024/daemonarchy-1.3.1.pem}
+  fi
   BUILT_PACKAGES_FILE=${BUILT_PACKAGES_FILE:-$WORK/built-141.txt}
   CLOSURE_DIR=${CLOSURE_DIR:-/tmp/closure/out/$CLOSURE_SHARD_TAG}
   ASSETS_DIR=${ASSETS_DIR:-$WORK/assets-$RELEASE}

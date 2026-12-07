@@ -1,0 +1,43 @@
+{
+  "schema": "daemonarchy/verifiedboot-source-input-preflight@1",
+  "work_id": "SYNC-001",
+  "UTC": "2026-12-05T23:00:36.863797+00:00",
+  "scope": "Explicit selected source/OSVERSION support in existing amd64 authoring/verification tools; private-index patch preflight and disposable cryptographic fixtures only",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "osversion": 1600032,
+  "source_param_SHA256": "e65c5945560f7e641e851d8767cbbf22996f321cbed8235e34829fbbfc7351d3",
+  "patches": [
+    {
+      "path": "secureboot/patches/cd9660-verification.patch",
+      "SHA256": "3158ee70c0b37e6393f5edbb37c6573f06adcf653245ab85b1bf3939c62158c1"
+    },
+    {
+      "path": "secureboot/patches/efi-optional-verification.patch",
+      "SHA256": "76145cb99c517ae01660a3ec90baa5c759f08ee2149abc5a794e80a23b636c7f"
+    },
+    {
+      "path": "secureboot/patches/loader-rootpool.patch",
+      "SHA256": "378dc060700d372676f9a4e02ad4d466119d6a07b33a42821b14135c04e1aa9d"
+    },
+    {
+      "path": "secureboot/patches/module-policy.patch",
+      "SHA256": "4c90255d273dcd162067b79eb271c267176cc8f3488e6d93b1f1b2b972384099"
+    }
+  ],
+  "all_four_existing_patches_apply_to_exact_selected_tree": true,
+  "source_worktree_or_branch_changed": false,
+  "fixture_tests": 35,
+  "fixture_test_command": "python3 -B -m unittest discover -s secureboot/tests -p 'test_*.py' -v",
+  "production_keys_accessed": false,
+  "native_policy_build_qualified": false,
+  "native_firmware_boot_qualified": false,
+  "repository_signatures_qualified": false,
+  "release_qualified": false,
+  "remaining": [
+    "Actual native amd64 policy kernel and verified/normal loader builds with selected public release/self-test certificates",
+    "Complete native current-source module inventory from the full45 package closure",
+    "Freeze exact unsigned artifacts and finish QA before the protected operator signing session",
+    "Exact final installation, security rejection, installed desktop and recovery acceptance"
+  ],
+  "architecture_boundary": "Existing Secure Boot artifacts are built/qualified for amd64 only. ARM input handling and its separate acceptance remain unchanged."
+}

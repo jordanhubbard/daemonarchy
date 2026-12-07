@@ -1,0 +1,36 @@
+{
+  "schema": "daemonarchy/master-arm-trust-development@1",
+  "work_id": "RC1-ARM-MASTER-001",
+  "observed_date": "2026-12-06",
+  "base_commit": "e520f7890da3fbf3bdff443e059bfb97d923e0f1",
+  "scope": "Release-controller architecture-specific public boot inputs and ISO checkpoint selection. Fixture dispatch is not native image construction or signature authentication.",
+  "original_defects": [
+    "ARM iso dispatch injects the amd64 bundle, signature and certificate defaults; the image assembler correctly rejects these unsupported inputs.",
+    "The controller ignores an explicit detached signature path.",
+    "Empty optional boot inputs inventory the current directory, while an explicitly selected detached signature is absent from the input checkpoint."
+  ],
+  "correction": [
+    "Derive the existing bundle/signature/certificate defaults only for amd64; reject explicit ARM boot-artifact selection before image construction.",
+    "Forward the explicitly selected signature and bind its path and body in the ISO checkpoint.",
+    "Record unselected optional inputs without scanning the working directory or a synthetic .sig path."
+  ],
+  "focused_controller_checks": {
+    "original_source_added_controls": {
+      "test_methods": 5,
+      "failures_including_subtests": 6,
+      "existing_amd64_defaults_preserved": true
+    },
+    "original_explicit_signature_checkpoint_control": "Changing only the selected signature bytes incorrectly keeps the old checkpoint current.",
+    "initial_signature_test_fixture_error": "The first standalone checkpoint probe omitted the package-public-key selection; its failed fixture admission is retained separately from the corrected original-source reproduction.",
+    "corrected_master_state_and_dispatch_tests_passed": 20,
+    "original_master_release_shell_checks_passed": true
+  },
+  "full_workflow_qualification": "pending for this source candidate",
+  "native_FreeBSD_qualification": "pending for this source candidate",
+  "original_native_package_build_modified": false,
+  "existing_native_artifacts_relabelled": false,
+  "private_signing_keys_accessed": false,
+  "signing_attempted": false,
+  "signature_authenticated": false,
+  "release_qualified": false
+}

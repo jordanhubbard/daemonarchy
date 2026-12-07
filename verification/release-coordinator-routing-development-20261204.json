@@ -1,0 +1,53 @@
+{
+  "schema": "daemonarchy/release-coordinator-routing-observation@1",
+  "observed_UTC": "2026-12-04T19:49:19.620009+00:00",
+  "status": "explicit-authenticated-route-and-project-metadata-ready",
+  "scope": "Recover release coordination through the operator-selected coordinator; no build, new agent execution or native qualification",
+  "findings": [
+    "Ambient active profile fails to establish its SSH tunnel.",
+    "An existing explicitly selected client profile authenticates and passes all coordinator diagnostics.",
+    "The selected authoritative coordinator had no Daemonarchy project record."
+  ],
+  "changes": [
+    "Register the current interactive CLI identity through the supported API.",
+    "Create project metadata and bind the canonical repository main branch."
+  ],
+  "diagnostics": {
+    "ok": true,
+    "counts": {
+      "error": 0,
+      "ok": 6,
+      "warn": 6
+    },
+    "authoritative": true
+  },
+  "project": {
+    "name": "daemonarchy",
+    "repository": "https://github.com/jordanhubbard/daemonarchy.git",
+    "default_branch": "main",
+    "dispatch_paused": true,
+    "tasks_created": 0,
+    "active_tasks": 0,
+    "MAC_managed_execution_repositories": 0
+  },
+  "fleet": {
+    "light_duty_agent_online": true,
+    "light_duty_dispatch_hold_retained": true,
+    "agent_capabilities_changed": false,
+    "services_restarted": false,
+    "global_active_profile_changed": false
+  },
+  "limitations": [
+    "Use the explicitly selected authenticated route for release operations; the ambient profile was not changed for unrelated work.",
+    "This records project metadata only; no MAC executor contract or managed execution repository was created.",
+    "WebMux remains node-local with no authorized receiving context for the AMD64 host; its builder remains unstarted.",
+    "The source regression owner is still queued under the original FIFO request.",
+    "No lifecycle receipt, hardware support or release goal is completed."
+  ],
+  "private_record_SHA256": {
+    "MAC-explicit-default-diagnostics-20261204.json": "fd2a17055b487f727177949a49417f72634f85a00afea4c0924773fe81770718",
+    "MAC-Puck-daemonarchy-registration-create-20261204.json": "f84bc34da0e0058a9e2a7e5e2e0f1ee40c98b99339429a1ed5c149cdfd48613d",
+    "MAC-Puck-daemonarchy-registration-bind-20261204.json": "8ce819daf2606f8fe2b44e1a231a3a93b330fd3b9446ec7e3da8ace5a2e21ce0",
+    "MAC-Puck-daemonarchy-registration-readback-20261204.json": "0ccc6cf9104698a6bf75f62b972ac9c1eec91dcf3993f2dfd60f0398394fb64e"
+  }
+}

@@ -80,11 +80,11 @@ raise SystemExit(subprocess.run(command, shell=True).returncode)
         path.write_text(text)
         path.chmod(0o755)
 
-    def select(self, arch):
+    def select(self, arch, preview_label=""):
         self.image = f"daemonarchy-1.6.0-{arch}.iso"
         source = self.root / self.image
         with tarfile.open(source, 'w') as archive:
-            for name, data in [("./usr/local/share/daemonarchy-installer/version", b"1.6.0\n"),
+            for name, data in [("./usr/local/share/daemonarchy-installer/version", ("1.6.0" + (f" ({preview_label})" if preview_label else "") + "\n").encode()),
                                ("./usr/local/lib/python3.12/lib-dynload/_sqlite3.so", b"fixture"),
                                ("boot/kernel/kernel", b"selected kernel"), ("boot/loader.efi", b"selected loader"),
                                ("boot/loader_lua.efi", b"selected loader"), ("boot/lua/retained.lua", b"retained"),
@@ -111,6 +111,16 @@ raise SystemExit(subprocess.run(command, shell=True).returncode)
         return ['sticks', '--manifest', str(self.manifest), '--manifest-sha256', self.packed['sha256'],
                 '--raw-sha256', hashlib.sha256(self.raw).hexdigest(), '--raw-size', str(len(self.raw)),
                 '--device', '/dev/sdzzb:TEST']
+
+    def test_unpacked_preview_label_is_exact_and_cannot_reuse_saved_inspection(self):
+        self.select('amd64', preview_label='RC1')
+        self.run_master('inspect', PREVIEW_LABEL='RC1')
+        for label in ['', 'RC2']:
+            with self.subTest(label=label):
+                result = self.run_master('inspect', check=False, PREVIEW_LABEL=label)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("installer version is not", result.stderr)
+        self.assertEqual(len((self.work / 'master-state.tsv').read_text().splitlines()), 1)
 
     def test_real_master_reconstruction_and_both_architecture_qa_paths(self):
         for arch in ['aarch64', 'amd64']:

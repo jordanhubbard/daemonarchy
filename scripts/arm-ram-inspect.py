@@ -223,7 +223,10 @@ class UFS:
         return identity
 
 
-def inspect_root(image, outer, ifind='ifind', icat='icat', istat='istat', expected_version=None):
+def inspect_root(image, outer, ifind='ifind', icat='icat', istat='istat', expected_version=None, expected_preview_label='', expected_arch='aarch64'):
+    architectures = {'aarch64': 183, 'amd64': 62}
+    if expected_arch not in architectures:
+        raise ValueError('packed architecture must be amd64 or aarch64')
     root = UFS(image, ifind, icat, istat)
     identities = {}
     required = ('boot/kernel/kernel', 'boot/loader.efi', 'boot/lua/loader.lua',
@@ -234,14 +237,14 @@ def inspect_root(image, outer, ifind='ifind', icat='icat', istat='istat', expect
             'arm_kernel_set', Path(__file__).with_name('check-arm-kernel-set.py'))
         checker = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(checker)
-        if checker.inspect(path) != outer['boot/kernel/kernel']['sha256']:
+        if checker.inspect(path, arch=expected_arch) != outer['boot/kernel/kernel']['sha256']:
             raise ValueError('packed installation kernel set differs from the outer ISO')
     for name in required:
         identities[name] = root.identity(name, kernel_set if name.endswith('/kernel.txz') else None)
     for name in required[:2]:
         if identities[name]['sha256'] != outer[name]['sha256']:
             raise ValueError('packed RAM boot set differs from the outer ISO: ' + name)
-    if root.read('usr/local/share/daemonarchy-installer/ABI').strip() != b'FreeBSD:16:aarch64':
+    if root.read('usr/local/share/daemonarchy-installer/ABI').strip() != ('FreeBSD:16:' + expected_arch).encode():
         raise ValueError('packed RAM installer ABI mismatch')
     manifest = root.read('usr/freebsd-dist/MANIFEST').decode('utf-8')
     for name in ('base.txz', 'kernel.txz'):
@@ -253,7 +256,8 @@ def inspect_root(image, outer, ifind='ifind', icat='icat', istat='istat', expect
             raise ValueError('expected installer version must be X.Y.Z')
         version_path = 'usr/local/share/daemonarchy-installer/version'
         version = root.read(version_path, limit=1024)
-        if version.decode('utf-8').strip() != expected_version:
+        display_version = expected_version + (f' ({expected_preview_label})' if expected_preview_label else '')
+        if version.decode('utf-8').strip() != display_version:
             raise ValueError('packed installer version differs from the selected release')
         identities[version_path] = dict(bytes=len(version), sha256=hashlib.sha256(version).hexdigest())
 
@@ -262,8 +266,9 @@ def inspect_root(image, outer, ifind='ifind', icat='icat', istat='istat', expect
                 header = stream.read(64)
             if (len(header) != 64 or header[:6] != b'\x7fELF\x02\x01'
                     or struct.unpack_from('<H', header, 16)[0] not in (2, 3)
-                    or struct.unpack_from('<H', header, 18)[0] != 183):
-                raise ValueError('packed Python/SQLite payload is not native AArch64 ELF')
+                    or struct.unpack_from('<H', header, 18)[0] != architectures[expected_arch]):
+                label = 'AArch64' if expected_arch == 'aarch64' else expected_arch
+                raise ValueError('packed Python/SQLite payload is not native ' + label + ' ELF')
 
         # Static identities complement, but do not execute, the native import gate.
         for path in ('usr/local/bin/python3.12',

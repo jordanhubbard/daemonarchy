@@ -1,0 +1,41 @@
+{
+  "schema": "daemonarchy/failed-bootstrap-inode-reclamation@1",
+  "status": "scoped-inactive-generated-root-preserved-and-reclaimed",
+  "failure": "Make-managed Python bootstrap failed with ENOSPC before any tests executed. The mounted workspace had no free inodes despite about 129 GiB free bytes.",
+  "preservation": {
+    "status": "preserved-and-reclaimed",
+    "originals_removed": 1990,
+    "archive_full_members": 1989,
+    "independent_readbacks": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "manifest_SHA256": "4e4606ef44113193087762ebc543c4a5f2b982cfe141daaea641c4553606cbf5",
+        "members": 1989,
+        "archive_SHA256": "7895878631324f79a3d0cc2172f2a686aafda9c4d398d990cd94b36d64e8e4c9",
+        "source_deleted": false,
+        "tests_qualified": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "manifest_SHA256": "4e4606ef44113193087762ebc543c4a5f2b982cfe141daaea641c4553606cbf5",
+        "members": 1989,
+        "archive_SHA256": "7895878631324f79a3d0cc2172f2a686aafda9c4d398d990cd94b36d64e8e4c9",
+        "source_deleted": false,
+        "tests_qualified": false
+      }
+    ],
+    "source_and_evidence_preserved": true
+  },
+  "latest_free_inodes": 1990,
+  "filesystem_total_inodes": 16777216,
+  "new_managed_environment_storage": "Direct shared-storage project namespace, with byte and inode preflight",
+  "remaining_limitation": "Broad workspace inode pressure remains. No unrelated project fixtures or retained source/provider inputs were reclaimed.",
+  "queue_correction": {
+    "status": "cancelled-before-execution",
+    "sequence": 125,
+    "reason": "Six tiny local source controls did not require heavy-worker admission. Bounded local CPU/memory/wall limits are used instead. Native/heavy work still requires its execution-host reservation."
+  },
+  "release_qualified": false
+}

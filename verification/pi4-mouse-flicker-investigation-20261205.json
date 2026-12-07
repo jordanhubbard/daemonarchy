@@ -1,0 +1,190 @@
+{
+  "schema": "daemonarchy/pi4-mouse-flicker-investigation@1",
+  "status": "temporary-runtime-recovery-root-cause-open",
+  "user_observed": "Whole-display mouse-motion flicker persists with software cursors; an earlier 1.6 desktop was flicker-free.",
+  "cursor_trial": {
+    "original_no_hardware_cursors": 2,
+    "trial_no_hardware_cursors": 1,
+    "user_confirmed_effective": false,
+    "restored_no_hardware_cursors": 2,
+    "same_compositor": true
+  },
+  "console_mode": {
+    "active_console_graphics": true,
+    "text_console_mode_competition_supported": false,
+    "mode_changed": false
+  },
+  "current_graphics": {
+    "kernel_SHA256": "1029de7fe9d27b923c37700e82b14fb1b5119444ec1d3148f4af4bac5ffc27b0",
+    "DRM_driver": "efifb_drm",
+    "DRM_module_SHA256": "26da77b6d8c51df5fc0c551bd5f75d8d14245c3d8693468d4b9670fc8fbbece2",
+    "rendering": "llvmpipe LLVM 19.1.7",
+    "hardware_3D_acceleration": false,
+    "Hyprland_candidate": "0.56.2_3",
+    "Hyprland_SHA256": "9db7ff77b1dc03ea878b0853c267b5b1c2aa2bc7d6df8558988c8e04b48d4dcc",
+    "Aquamarine_candidate": "0.15.1_4",
+    "Aquamarine_library_SHA256": "aeb1c0c0179df3a35ea188ed5479cde5fccca490c2005a7f74addd21c46198b5",
+    "package_database_lists_older_versions_than_actual_running_candidates": true
+  },
+  "monitor_redraw_trial": {
+    "original_damage_tracking": 2,
+    "trial_damage_tracking": 1,
+    "restored_damage_tracking": 2,
+    "bound_seconds": 120,
+    "completed": true,
+    "samples": 60,
+    "maximum_temperature_C": 40.0,
+    "same_compositor": true,
+    "operator_visual_result": "pending"
+  },
+  "configuration_comparison": {
+    "current_normal_live_config_SHA256": "cca2f09d33d3d42ceb0a8550cbe79ba50b2e11187d259aafcddea233c43c8312",
+    "retained_minimal_test_config_SHA256": "3586dbaddef38ffa5d2aa05df30d75cd10942d2cac8a5e4fbc9e0185037b4be9",
+    "differences": [
+      "minimal test fixed scale1; normal configuration uses automatic scale, observed2",
+      "minimal test disables blur, shadows and animations; normal configuration retains defaults"
+    ],
+    "minimal_test_is_not_a_flicker_free_desktop_qualification": true
+  },
+  "persistent_configuration_changed": false,
+  "desktop_restarted": false,
+  "root_cause": "unconfirmed",
+  "next_action": "Trace the partial-redraw retention/clearing path: newer0.57.2 reproduces blanking, full-monitor redraw passes independent sampling, and explicit priming of all three buffers does not survive a return to normal damage. Preserve the original steady session and distinguish the mixed diagnostic prefix from fresh complete-image acceptance.",
+  "release_qualified": false,
+  "controlled_motion": {
+    "verified_four_pixel_moves": 53,
+    "duration_seconds": 12,
+    "damage_modes": [
+      2,
+      1,
+      1,
+      2
+    ],
+    "samples": 210,
+    "all_64_previously_nonblack_markers_black_samples": 132,
+    "black_frames_reproduced_in_both_modes": true,
+    "sample_rates_not_normalized": true,
+    "physical_memory_read_only": true,
+    "runtime_cursor_and_damage_changes_restored": true,
+    "same_compositor": true,
+    "maximum_temperature_C": 41.9
+  },
+  "full_redraw_control": {
+    "damage_mode": 0,
+    "controlled_moves": 3,
+    "observed_nonblack_grid_counts": [
+      144,
+      0,
+      0
+    ],
+    "grid_points": 144,
+    "original_damage_mode_restored": 2,
+    "cursor_restored": true,
+    "same_compositor": true,
+    "fix_demonstrated": false
+  },
+  "framebuffer_comparison": {
+    "current_DRM_framebuffer_matches_bad_physical_scanout_SHA256": "5f609221b4e97dcfadbbf808407d09bc7f95b0861f4242100604485a3e4a69db",
+    "source_and_physical_nonblack_grid_points": 0,
+    "grid_points": 144,
+    "interpretation": "This bad frame already exists in the current compositor DRM framebuffer; the observation does not identify the producing defect.",
+    "late_DIRTYFB_return": -13,
+    "late_DIRTYFB_errno": 13,
+    "late_flush_test_exercised": false,
+    "DRM_master_acquisition_attempted": false
+  },
+  "diagnostic_failures": {
+    "screencopy": "grim is absent; no compositor screencopy result exists",
+    "native_capture": "Own raw diagnostic frames exhausted temporary storage; exported and independently read back every member before reclaiming only those nine raw frame files.",
+    "raw_bytes_reclaimed": 58060800,
+    "all_exported_members": 20,
+    "export_SHA256": "635eddf5727a0f8108beb8dd299eec2572bca7b1df3226ff3ab6d878b233e54d",
+    "temporary_free_bytes_after_reclamation": 62087168,
+    "subsequent_native_frame_sampling": "memory only; results streamed offboard"
+  },
+  "buffer_rotation": {
+    "observed_framebuffer_ids": [
+      39,
+      43,
+      44
+    ],
+    "before_refresh": {
+      "39": "black except small pointer damage",
+      "43": "black except small pointer damage",
+      "44": "desktop present"
+    },
+    "observations_after_each_controlled_move_seconds": [
+      0.1,
+      0.6
+    ],
+    "black_source_buffers_remain_black_while_idle": true,
+    "framebuffer_reads": "read-only mmap through supported libdrm handles; no source or physical framebuffer writes"
+  },
+  "temporary_recovery": {
+    "procedure": "Full-monitor damage mode plus blur disabled and restored; then restore original normal damage mode. The sequence is a combined control and does not isolate which operation recovered buffer contents.",
+    "original_damage_mode_restored": 2,
+    "original_blur_enabled_restored": true,
+    "original_cursor_mode_restored": 2,
+    "original_fp16_invalidation_restored": 1,
+    "all_three_framebuffers_have_desktop_after_refresh": true,
+    "desktop_restarted": false,
+    "same_compositor_and_installer": true,
+    "persistent_configuration_changed": false,
+    "subsequent_motion": {
+      "seconds": 15,
+      "verified_pointer_dispatches": 75,
+      "sample_count": 2703,
+      "grid_points": 144,
+      "minimum_nonblack_grid_points": 144,
+      "zero_grid_samples": 0,
+      "peak_temperature_C": 40.5,
+      "same_focus": true,
+      "cursor_restored": true
+    },
+    "operator_visual_confirmation": "pending",
+    "cold_session_regression_fix": false,
+    "later_normal_motion_check": {
+      "observed_UTC": "2026-12-05T06:57:31.573766+00:00",
+      "seconds": 15,
+      "verified_pointer_dispatches": 75,
+      "sample_count": 2711,
+      "minimum_nonblack_grid_points": 144,
+      "grid_points": 144,
+      "zero_grid_samples": 0,
+      "maximum_temperature_C": 38.0,
+      "same_compositor": true,
+      "same_focus": true,
+      "original_damage_mode": 2,
+      "cursor_restored": true,
+      "persistent_configuration_changed": false,
+      "cold_session_fix": false,
+      "readbacks": [
+        {
+          "status": "passed-complete-payload-readback",
+          "reader": "sparky",
+          "manifest_SHA256": "a1083bc042b98c7b555c56be715b5e27a25b229fbef77827a070d9efa35f82d9",
+          "files": 5
+        },
+        {
+          "status": "passed-complete-payload-readback",
+          "reader": "madmax",
+          "manifest_SHA256": "a1083bc042b98c7b555c56be715b5e27a25b229fbef77827a070d9efa35f82d9",
+          "files": 5
+        }
+      ]
+    }
+  },
+  "fp16_invalidation_control": {
+    "ABBA_values": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "moves": 16,
+    "black_frames_in_both_values": true,
+    "original_restored": 1,
+    "fix_demonstrated": false
+  },
+  "cold_comparison_record": "pi4-cold-partial-redraw-controls-20261205.json"
+}
