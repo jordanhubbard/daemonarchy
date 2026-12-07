@@ -3441,3 +3441,16 @@ acceptance remain pending.
   - [ ] Isolated successor of e69e22db: installer-only rc service, active-console and exact PCI transport guards, focused refusal tests.
 - **Evidence:**
   - [ ] verification/live-console-startup-development-20261207.json records focused native diagnosis and passing controller refusal checks; exact successor image acceptance remains required.
+
+### [ ] RC-PUBLISH-001 — Verify RC publication without advancing stable latest
+
+- **Priority:** P0
+- **Owner:** Daemonarchy release
+- **Direction:** Use an explicit candidate record for the rcN tag while retaining numeric image filenames and an exact stable-latest selection.
+- **Conclusion:** Candidate support verifies the exact prerelease, tag target and asset identities while requiring the pinned stable release to remain latest. The original stable partial-record caller regression was preserved and repaired with its focused pagination test; native release gates remain separate.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [ ] scripts/verify-release-assets.py and HACKING.md define the explicit candidate publication contract.
+- **Evidence:**
+  - [ ] tests/release-asset-names.py covers candidate acceptance and refusal, changed latest and changed asset rejection; actual RC1 artifact construction, native acceptance and publication remain pending.
