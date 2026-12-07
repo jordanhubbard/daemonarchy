@@ -406,7 +406,7 @@ complete declared gate report. The latter must continue to report a missing
 current native receipt until ADOPT-002 qualifies native execution and release custody.
 No generated source, native qualification or publication permission follows from
 a metadata check. Keep signing keys and private worker evidence outside Git.
-For 1.4.x, `scripts/release-check-1.4.py` is the gate `litai release check` runs: it needs
+`scripts/release-check-1.4.py` is the gate `litai release check` runs: it needs
 `DAEMONARCHY_RELEASE_RECORD` and `DAEMONARCHY_RELEASE_ASSETS` (and
 `DAEMONARCHY_CLOSURE_ASSETS` when the record has closure feeds) and refuses placeholders,
 another version or commit, authority or lock failures and asset mismatches; it does not
@@ -417,6 +417,20 @@ build record. Its release record must bind `native_evidence_sha256`; set
 `DAEMONARCHY_NATIVE_RECORD` and `DAEMONARCHY_NATIVE_EVIDENCE_ROOT` to the
 reviewed private record and logs. This does not make the missing LitAI project
 test receipt pass or qualify the planned 1.4 LitAI executor.
+
+An RC record must explicitly select its `candidate.milestone`, positive
+`stable_latest_id` and older `stable_latest_tag`, using the same candidate
+contract as `verify-release-assets.py`. Its tag is `daemonarchy-VERSION-rcN`;
+`release/current.json` must retain the pinned stable version and tag. Candidate
+admission does not promote stable latest or waive authority, locks, documentation,
+asset, native runtime, security or product acceptance gates.
+
+When an operator control is corrected after image sources are frozen, retain
+the separate reviewed control revision and run its release-check script with
+`DAEMONARCHY_RELEASE_ROOT` selecting the qualified product checkout. The record's
+`installer_commit` must still match that checkout's HEAD. Record both revisions
+in the private release evidence; a control-only correction does not change the
+qualified image's source identity or replace its runtime acceptance.
 
 Use `litai work record` for new stable work IDs. Update the owning requirements,
 acceptance evidence and changelog together. A prospective implementation change

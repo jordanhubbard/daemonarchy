@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Release gate for the 1.4.x line, run by `litai release check` (literate.release.json).
+"""Release gate for stable and explicit RC records (`litai release check`).
 
 It replaces release-check-1.3.1.py, which pins one release's source commits and evidence.
 This gate pins nothing: the release record names the inputs, and the gate refuses anything
 the record does not prove. It fails closed. It checks, in order:
 
   1. DAEMONARCHY_RELEASE_RECORD (absolute path) is a release-inputs@1 record for exactly
-     VERSION, tagged daemonarchy-VERSION, selects this checkout's HEAD as installer_commit,
+     VERSION, has its stable or explicitly selected candidate tag, selects this checkout's HEAD as installer_commit,
      and carries no `TODO` placeholder digest (scripts/prepare-release.py writes those).
-  2. release/current.json names the same version, with no `TODO` placeholder.
+  2. release/current.json names the same stable version, or the candidate's retained
+     stable selection, with no `TODO` placeholder.
   3. `litai verify` authority and locks pass.
   4. The stdlib documentation, version and lifecycle suites pass.
   5. scripts/verify-release-assets.py verifies the staged assets in DAEMONARCHY_RELEASE_ASSETS
@@ -18,6 +19,7 @@ Native ISO runtime, physical hardware, publication and the LitAI test receipt ar
 acceptance gates; passing this gate does not claim them.
 """
 
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -74,12 +76,28 @@ def run(*argv):
 
 def check_record(record, version, head):
     require(record.get("schema") == "daemonarchy/release-inputs@1", "not a release-inputs record")
-    require(record.get("version") == version and record.get("tag") == "daemonarchy-" + version,
+    require(record.get("version") == version, "record is not for release " + version)
+    candidate = "candidate" in record
+    expected_tag = "daemonarchy-" + version
+    if candidate:
+        spec = importlib.util.spec_from_file_location(
+            "release_asset_selection", Path(__file__).with_name("verify-release-assets.py"))
+        require(spec is not None and spec.loader is not None, "release asset verifier is unavailable")
+        selection = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(selection)
+        expected_tag = selection.expected_release_tag(record)
+    require(record.get("tag") == expected_tag,
             "record is not for release " + version)
     require(record.get("installer_commit") == head, "record selects another product commit")
     require(not has_placeholder(record), "record still has TODO placeholders")
     current = document(ROOT / "release/current.json")
-    require(current.get("version") == version, "release/current.json is not at " + version)
+    if candidate:
+        stable_tag = record["candidate"]["stable_latest_tag"]
+        require(current.get("tag") == stable_tag
+                and current.get("version") == stable_tag.removeprefix("daemonarchy-"),
+                "release/current.json does not retain the candidate's pinned stable selection")
+    else:
+        require(current.get("version") == version, "release/current.json is not at " + version)
     require(not has_placeholder(current), "release/current.json still has TODO placeholders")
 
 
