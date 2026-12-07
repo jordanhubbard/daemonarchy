@@ -431,6 +431,14 @@ the separate reviewed control revision and run its release-check script with
 `installer_commit` must still match that checkout's HEAD. Record both revisions
 in the private release evidence; a control-only correction does not change the
 qualified image's source identity or replace its runtime acceptance.
+The separate control checkout must be a clean descendant of the clean frozen
+checkout. Only the release-check script and its focused test, this runbook,
+the active work queue and the documentation review marker may differ; the
+review document's other bytes must match. Both checkouts must select the same
+documentation authority identity. Authority and locks are then verified in
+the reviewed control checkout, while record/source, documentation and asset
+checks still select the frozen product. Contract, lock or runtime changes
+are refused by this separate-control path.
 
 Use `litai work record` for new stable work IDs. Update the owning requirements,
 acceptance evidence and changelog together. A prospective implementation change

@@ -27,9 +27,14 @@ import re
 import subprocess
 import sys
 
-ROOT = Path(os.environ.get("DAEMONARCHY_RELEASE_ROOT") or Path(__file__).resolve().parents[1])
+CONTROL_ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("DAEMONARCHY_RELEASE_ROOT") or CONTROL_ROOT)
 VERSION_RE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
 SUITES = ("tests/docs-release-sync.py", "tests/version-sync.py", "tests/docs-lifecycle.py")
+CONTROL_PATHS = {"scripts/release-check-1.4.py", "tests/release-check-1.4.py",
+                 "HACKING.md", "docs/roadmap/active-work.md"}
+REVIEW_PATH = "docs/architecture/design-traceability.md"
+REVIEW_MARKER = re.compile(r"(?m)^<!-- literate-ai:authority-reviewed sha256:[0-9a-f]{64} -->$")
 
 
 def require(condition, message):
@@ -70,8 +75,43 @@ def has_placeholder(value):
     return False
 
 
-def run(*argv):
-    subprocess.run(argv, cwd=ROOT, check=True)
+def run(*argv, cwd=None):
+    subprocess.run(argv, cwd=ROOT if cwd is None else cwd, check=True)
+
+
+def authority_identity(root):
+    result = json.loads(subprocess.check_output(
+        ["litai", "project", "documentation-review"], cwd=root, text=True))
+    require(result.get("ok") is True, "cannot inspect documentation authority")
+    identity = result["result"]["authority_identity"]
+    require(isinstance(identity, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", identity),
+            "invalid documentation authority identity")
+    return identity
+
+
+def authority_checkout(head):
+    """Admit reviewed operator controls without changing frozen image sources."""
+    if ROOT.resolve() == CONTROL_ROOT.resolve():
+        return ROOT
+    for root in (ROOT, CONTROL_ROOT):
+        run("git", "diff", "--exit-code", "--quiet", "HEAD", "--", cwd=root)
+    run("git", "merge-base", "--is-ancestor", head, "HEAD", cwd=CONTROL_ROOT)
+    changed = set(subprocess.check_output(
+        ["git", "diff", "--name-only", head, "HEAD", "--"],
+        cwd=CONTROL_ROOT, text=True).splitlines())
+    require(changed <= CONTROL_PATHS | {REVIEW_PATH},
+            "separate controls change frozen runtime, contracts or locks")
+    if REVIEW_PATH in changed:
+        original = subprocess.check_output(
+            ["git", "show", head + ":" + REVIEW_PATH], cwd=CONTROL_ROOT, text=True)
+        reviewed = (CONTROL_ROOT / REVIEW_PATH).read_text()
+        require(len(REVIEW_MARKER.findall(original)) == 1
+                and len(REVIEW_MARKER.findall(reviewed)) == 1
+                and REVIEW_MARKER.sub("", original) == REVIEW_MARKER.sub("", reviewed),
+                "separate controls change authority beyond its review marker")
+    require(authority_identity(ROOT) == authority_identity(CONTROL_ROOT),
+            "separate controls select different documentation authority")
+    return CONTROL_ROOT
 
 
 def check_record(record, version, head):
@@ -108,7 +148,8 @@ def main():
     record = document(record_path)
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     check_record(record, version, head)
-    run("litai", "verify", "--gate", "authority", "--gate", "locks")
+    run("litai", "verify", "--gate", "authority", "--gate", "locks",
+        cwd=authority_checkout(head))
     for suite in SUITES:
         run(sys.executable, "-I", suite)
     command = [sys.executable, "scripts/verify-release-assets.py", "--record", str(record_path),

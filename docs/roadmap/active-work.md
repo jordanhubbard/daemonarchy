@@ -3460,11 +3460,11 @@ acceptance remain pending.
 - **Priority:** P0
 - **Owner:** Codex
 - **Direction:** Release Daemonarchy 1.6 RC1 using the explicit candidate contract while retaining stable latest 1.5.1.
-- **Conclusion:** The original stable-only refusal is preserved. Candidate admission now accepts the actual RC1 record against the frozen runtime checkout while retaining stable 1.5.1; downstream release gates remain required.
+- **Conclusion:** The original stable-only refusal and frozen-checkout authority-context mismatch are preserved. Candidate admission accepts the actual RC1 record while retaining stable 1.5.1. Separate reviewed operator controls must be clean descendants with matching authority, unchanged runtime/contracts/locks and only a marker change in the authority document; downstream release gates remain required.
 - **Depends on:** none
 - **Completion prerequisites:** none
 - **Implementation:**
   - [x] Update scripts/release-check-1.4.py and its existing focused suite; reuse the canonical candidate contract from verify-release-assets.py.
 - **Evidence:**
-  - [x] Seven focused gate tests pass, including stable behavior, explicit candidate validation, retained current selection and commit/placeholder refusal. The actual staged RC1 record passes record admission without modifying the frozen checkout's stable selection.
+  - [x] Twelve focused gate tests pass, including stable/candidate admission and refusal of changed runtime, contracts, authority, dirty checkouts or unrelated control history. The actual staged RC1 record passes record admission without modifying the frozen checkout's stable selection. Actual separate-context admission and human review remain separately recorded release work.
   - [ ] Full authority, documentation, asset, native runtime, security and product acceptance remain separate. Native image construction and dual-host image custody passed separately; no full release pass is claimed.
