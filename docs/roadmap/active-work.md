@@ -3428,3 +3428,16 @@ acceptance remain pending.
   - [ ] .github/workflows/native-graph.yml
 - **Evidence:**
   - [ ] verification/qemu-exit-status-development-20261206.json
+
+### [ ] LIVE-CONSOLE-001 — Recover preloaded VirtIO installer console before login
+
+- **Priority:** P0
+- **Owner:** Daemonarchy installer
+- **Direction:** Retry the failed preloaded VirtIO GPU transport after devmatch and before LOGIN on installer media.
+- **Conclusion:** The no-RNG ARM optical image reaches serial login without ttyv0; adding virtio-rng causes a late rescan and starts installation. The same no-RNG guest now reproduces the failure and recovers VT/DRM after a manual late transport retry. Exact pre-login successor boot and installed acceptance remain pending.
+- **Depends on:** none
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [ ] Isolated successor of e69e22db: installer-only rc service, active-console and exact PCI transport guards, focused refusal tests.
+- **Evidence:**
+  - [ ] verification/live-console-startup-development-20261207.json records focused native diagnosis and passing controller refusal checks; exact successor image acceptance remains required.

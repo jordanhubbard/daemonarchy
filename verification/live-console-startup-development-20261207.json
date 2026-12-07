@@ -1,0 +1,27 @@
+{
+  "schema": "daemonarchy/live-console-startup-development@1",
+  "date": "2026-12-07",
+  "baseline_product": "e69e22db401d35343a3cd38368bd642ad83202c0",
+  "target": "FreeBSD CURRENT arm64 native KVM, original optical media and no RNG device",
+  "original_failure": "Preloaded VirtIO GPU probes before DRM core initialization. No attached GPU or ttyv0 at login; installation does not start.",
+  "focused_observation": "After preserving original serial boot failure, a root serial login retried only the unbound VirtIO PCI graphics transport. Driver attached, VT drmfb initialized at 1280x800, and card0/renderD128 nodes appeared.",
+  "diagnostic_scope": "Manual late driver recovery, not a complete installed profile. Original failing run and serial-instrumentation failures retained privately.",
+  "repair": "Installer-only rc service after FILESYSTEMS/devmatch and before LOGIN; only a preloaded VirtIO driver and one validated PCI transport qualify; active vtgpu console detach is refused.",
+  "controller_checks": [
+    "tests/live-console.sh passed",
+    "tests/live-desktop.sh passed",
+    "tests/live-virtio-preload.py: 14 passed",
+    "git diff --check passed"
+  ],
+  "native_successor_boot_qualified": false,
+  "full_installed_qualification": false,
+  "release_qualified": false,
+  "framework_gaps": [
+    "project validate: documentation authority review stale after work record",
+    "litai verify: authority and receipt fail; 8 current locks pass; no human authority attestation fabricated"
+  ],
+  "remaining": [
+    "Build an exact successor image and boot the original no-RNG optical profile with console service before init login.",
+    "Complete original installed, desktop, regression, security and recovery acceptance on admitted final artifacts."
+  ]
+}
