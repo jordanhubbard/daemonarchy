@@ -27,6 +27,9 @@ daemonarchy_console_start()
     gpu=$(pciconf -l | awk '/vendor=0x1af4 device=0x1050/ {
         split($1, a, "@"); sub(/:$/, "", a[2]); print a[1], a[2]
     }') || return 1
+    # The live image preloads this module on every machine. A physical GPU
+    # or a platform with no PCI VirtIO GPU needs no transport recovery.
+    [ -n "$gpu" ] || return 0
     # Accept exactly one known VirtIO PCI transport and a numeric PCI address.
     # Never detach vtgpu, another device family, or an ambiguous selection.
     printf '%s\n' "$gpu" | awk '

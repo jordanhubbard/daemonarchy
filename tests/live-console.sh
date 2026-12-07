@@ -35,12 +35,17 @@ daemonarchy_console_start
 reset_case; devices='    virtio_gpu_drm0'
 daemonarchy_console_start
 [[ ! -s $work/calls ]]
+reset_case; pci='vgapci0@pci0:0:2:0: vendor=0x8086 device=0x1234'
+daemonarchy_console_start
+[[ ! -s $work/calls ]]
+reset_case; pci=''
+daemonarchy_console_start
+[[ ! -s $work/calls ]]
 reset_case; devices='    vtgpu0'
 refuses
 [[ ! -s $work/calls ]]
 for bad_pci in \
   'vtgpu0@pci0:0:1:0: vendor=0x1af4 device=0x1050' \
-  'virtio_pci0@pci0:0:1:0: vendor=0x1234 device=0x1050' \
   'virtio_pci0@pci0:0:1:0:bad: vendor=0x1af4 device=0x1050' \
   $'virtio_pci0@pci0:0:1:0: vendor=0x1af4 device=0x1050\nvirtio_pci1@pci0:0:2:0: vendor=0x1af4 device=0x1050'; do
   reset_case; pci=$bad_pci; refuses; [[ ! -s $work/calls ]]

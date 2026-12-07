@@ -23,5 +23,6 @@
   "remaining": [
     "Build an exact successor image and boot the original no-RNG optical profile with console service before init login.",
     "Complete original installed, desktop, regression, security and recovery acceptance on admitted final artifacts."
-  ]
+  ],
+  "non_VirtIO_recovery_guard": "Focused fixture reproduces the preloaded module on a machine without VirtIO PCI graphics. That case now leaves devices untouched and returns success; ambiguous or malformed actual VirtIO selections still fail."
 }
