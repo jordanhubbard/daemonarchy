@@ -9,6 +9,8 @@
 
 ## Scope and release contract
 
+**Operator direction, 2026-12-06:** select final Omarchy 4.6.0 with the unchanged FreeBSD CURRENT source baseline. The [final-selection record](omarchy-4.6-final-selection-20261206.md) supersedes the prior Omarchy RC1 selection while preserving its exact-artifact evidence and all native release gates. The operator-designated ASUS RTX Spark is an H7607BA; native hardware acceptance remains pending.
+
 **Operator direction, 2026-12-05:** prioritize shipping 1.6 with the current
 native build and pkg-based packaging workflow. Defer the complete FreeBSD
 build and packaging reformation to [1.7](release-1.7.0.md), using native Bazel

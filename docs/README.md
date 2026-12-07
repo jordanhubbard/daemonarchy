@@ -75,7 +75,7 @@ another published version are historical records. 1.6 entries describe planned w
 - [1.4.1 plan: measured faster installation and deferred exact-image checks](roadmap/release-1.4.1.md)
 - [1.5.0 plan (opened as 1.4.2): re-scoped to evidenced work](roadmap/release-1.5.0.md)
 - [1.5.1 plan: network upgrades, forkability and the framework-executed goals deferred from 1.5.0](roadmap/release-1.5.1.md)
-- [1.6.0 plan: ARM platforms, Pi 4 before Pi 5, Omarchy v4.6.0-rc1 and FreeBSD-CURRENT synchronization](roadmap/release-1.6.0.md)
+- [1.6.0 plan: ARM platforms, Pi 4 before Pi 5, final Omarchy v4.6.0 and FreeBSD-CURRENT synchronization](roadmap/release-1.6.0.md)
 - [ARM research: Omarchy Mac, DGX Spark, Raspberry Pi and predecessor work](roadmap/arm-research-20261107.md)
 - [ARM implementation, hwtrace discovery and final-distribution validation](roadmap/arm-implementation.md)
 - [aarch64 inventory and VMware worker bring-up (ARCH-001)](aarch64.md)
@@ -147,3 +147,5 @@ another published version are historical records. 1.6 entries describe planned w
 - [Matched CURRENT native source products and AMD64/ARM64 system probes, November 30](verification/native-current-source-systems-20261130.json)
 
 - [Pi4 disk discovery and root live workflow investigation, December 5](testing-pi4-disk-live-20261205.md)
+
+- [Planned 1.6 final Omarchy 4.6 selection and ASUS target discovery](roadmap/omarchy-4.6-final-selection-20261206.md)
