@@ -12,11 +12,11 @@
 #   catalogue   check the checkout catalogue against the source and ports revisions (builder)
 #   iso         build the ISO from a clean checkout of MAIN_COMMIT      (builder, ~26 min)
 #   inspect     hashes, budget and static image contents; no native admission (controller)
-#   verify      static checks plus required native Python import from planned 1.6 (builder)
+#   verify      optional image/SQLite diagnostic; not a release prerequisite (builder)
 #   hwtrace     build the hardware trace image from the verified ISO's own kernel and loader (builder, ~10 s)
 #   qa          copy the ISO to QA_HOST and run test-qemu.sh there      (QA host, ~35 min)
 #   sticks      write verified single/split media to named USB sticks and read back (workstation)
-#   all         preflight packages secureboot feed resolve catalogue iso verify hwtrace qa  (never sticks, never publishes)
+#   all         preflight packages secureboot feed iso qa (never sticks, never publishes)
 #   status      print the state file
 #
 # Nothing here uploads to GitHub. Legacy secureboot/feed/all signing is refused
@@ -66,7 +66,6 @@ CLOSURE_DIR=${CLOSURE_DIR:-}
 # resolve can run against the published releases instead of the staged directories:
 APP_FEED_URL=${APP_FEED_URL:-}
 CLOSURE_URL=${CLOSURE_URL:-}
-REQUIRE_PACKAGE_MIRROR=${REQUIRE_PACKAGE_MIRROR:-yes}
 SB_DIR=${SB_DIR:-/usr/daemonarchy/sb16}
 XZ_BUDGET=${XZ_BUDGET:-2147483648}                # a GitHub release asset must stay under 2 GiB
 # An explicit planned-1.6 split selection; never infer it from a failed single-file gate.
@@ -121,7 +120,7 @@ master_state() {
   for name in WORK ARCH RELEASE SOURCE_REVISION PORTS_REVISION JAIL PTREE POUDRIERE_ETC \
       POUDRIERE_DATA FROM_SET PREVIOUS_BUILT OVERLAY ORIGINS_FILE BUILT_PACKAGES_FILE \
       MAKE_JOBS_NUMBER SET_CACHE_DIR CHECKOUT_CATALOG PACKAGE_REPOSITORY_TAG \
-      PACKAGE_MIRROR_URLS REQUIRE_PACKAGE_MIRROR SECUREBOOT_BUNDLE SECUREBOOT_CERTIFICATE \
+      PACKAGE_MIRROR_URLS SECUREBOOT_BUNDLE SECUREBOOT_CERTIFICATE \
       PACKAGE_REPOSITORY_PUBLIC_KEY SB_DIR FEED_OUT MAIN_COMMIT SOURCE_DATE_EPOCH \
       ABI SNAPSHOT_URL NAME PREVIEW_LABEL LIVE_EXTRA_OVERLAY TEST_LOADER_BUNDLE; do
     values+=("$name=${!name-}")
@@ -191,7 +190,6 @@ step_enabled() {
 # ---- steps ---------------------------------------------------------------------------
 step_preflight() {
   step_enabled preflight || return 0
-  require_image_reader_tools
   local tool
   for tool in git xz jq; do command -v "$tool" >/dev/null || fail "missing tool: $tool"; done
   command -v python3 >/dev/null || command -v python3.12 >/dev/null || fail 'Python 3 is required for mastering checkpoints'
@@ -238,7 +236,6 @@ fetch_product() {
 }
 
 step_packages() {
-  require_image_reader_tools
   fetch_product
   step_enabled packages || return 0
   local product=$WORK/product-$(short)
@@ -309,13 +306,12 @@ step_catalogue() {
 }
 
 step_iso() {
-  require_image_reader_tools
   fetch_product
   step_enabled iso || return 0
   local product=$WORK/product-$(short) out=$WORK/out-$(short)
   run mkdir -p "$out"
   if $DRY_RUN; then
-    echo "+ (cd $product && env JAIL=$JAIL PTREE=$PTREE PACKAGE_MIRROR_URLS=$PACKAGE_MIRROR_URLS REQUIRE_PACKAGE_MIRROR=$REQUIRE_PACKAGE_MIRROR ... sh ./build-iso.sh)"
+    echo "+ (cd $product && env JAIL=$JAIL PTREE=$PTREE PACKAGE_MIRROR_URLS=$PACKAGE_MIRROR_URLS ... sh ./build-iso.sh)"
     return 0
   fi
   ( cd "$product" && env \
@@ -325,7 +321,7 @@ step_iso() {
       SET_CACHE_DIR="$SET_CACHE_DIR" OUTDIR="$out" ISO_STAGE_PARENT="$WORK/stage" \
       CHECKOUT_CATALOG="$CHECKOUT_CATALOG" \
       PACKAGE_REPOSITORY_TAG="$PACKAGE_REPOSITORY_TAG" \
-      PACKAGE_MIRROR_URLS="$PACKAGE_MIRROR_URLS" REQUIRE_PACKAGE_MIRROR="$REQUIRE_PACKAGE_MIRROR" \
+      PACKAGE_MIRROR_URLS="$PACKAGE_MIRROR_URLS" \
       PACKAGE_REPOSITORY_PUBLIC_KEY="$PACKAGE_REPOSITORY_PUBLIC_KEY" \
       ABI="${ABI:-FreeBSD:16:$ARCH}" SNAPSHOT_URL="${SNAPSHOT_URL:-}" \
       NAME="${NAME:-}" PREVIEW_LABEL="${PREVIEW_LABEL:-}" \
@@ -718,8 +714,8 @@ main() {
   CLOSURE_DIR=${CLOSURE_DIR:-/tmp/closure/out/$CLOSURE_SHARD_TAG}
   ASSETS_DIR=${ASSETS_DIR:-$WORK/assets-$RELEASE}
   FEED_OUT=${FEED_OUT:-$WORK/feed-$PACKAGE_REPOSITORY_TAG}
-  # A release image carries its closure feed (PKG-002): the installer prefers it to pkg.FreeBSD.org, and
-  # build-iso.sh refuses the build unless that feed resolves the installer's packages on its own.
+  # The installer prefers the selected hosted closure to pkg.FreeBSD.org.
+  # Selection is construction input; separate feed-certification gates are retired.
   # The closure shard is named explicitly (CLOSURE_SHARD_TAG): an application tag, plain or with a revision suffix, does not name one.
   PACKAGE_MIRROR_URLS=${PACKAGE_MIRROR_URLS:-https://github.com/jordanhubbard/daemonarchy/releases/download/$CLOSURE_SHARD_TAG}
   [ "${#steps[@]}" -gt 0 ] || { sed -n '2,32p' "$0" >&2; exit 2; }
@@ -744,7 +740,7 @@ main() {
   fi
   for s in "${steps[@]}"; do
     case $s in
-      all) step_preflight; step_packages; step_secureboot; step_feed; step_resolve; step_catalogue; step_iso; step_verify; step_hwtrace; step_qa ;;
+      all) step_preflight; step_packages; step_secureboot; step_feed; step_iso; step_qa ;;
       status) [ -f "$STATE" ] && cat "$STATE" || echo 'no state yet' ;;
       preflight | packages | secureboot | feed | resolve | catalogue | iso | inspect | verify | hwtrace | qa) "step_$s" ;;
       *) fail "unknown step: $s" ;;

@@ -45,7 +45,7 @@ refuses 'an unreadable catalogue' 'unreadable' "$work/broken" FreeBSD:16:aarch64
 out=$(sh "$gate" "$work/none" FreeBSD:16:aarch64 2>&1)
 case $out in *"not checked"*) ;; *) echo "Silent skip: $out" >&2; exit 1 ;; esac
 
-# build-iso.sh runs it for the catalogue it embeds.
-grep -q 'check-checkout-feed-abi.sh' "$here/build-iso.sh"
+# The optional diagnostic is no longer an independent image/release gate.
+! grep -q 'sh "$here/scripts/check-checkout-feed-abi.sh"' "$here/build-iso.sh"
 sh -n "$gate"
 echo 'PASS: checkout feed ABI gate refuses a feed built for another architecture'

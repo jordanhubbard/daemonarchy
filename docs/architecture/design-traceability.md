@@ -134,8 +134,12 @@ The native receipt policy anchors its candidate runner to the retained QEMU
 harness bytes and requires build, acceptance, source/dependency and test evidence.
 That harness does not yet produce a framework receipt; ADOPT-002 must qualify
 its adapter and complete the inventory, not fabricate `verification/current.json`.
-The configured receipt gate therefore fails closed while authority and contract
-locks can pass. Historical 1.1.1 evidence remains separate.
+The configured framework receipt check therefore fails closed while authority
+and contract locks can pass. This is development status, not a product release
+blocker. The [release gate inventory](../release-gates.md) removes framework
+authority/lock/lifecycle/receipt checks from the product publication path; native
+product evidence remains required at its actual scope. Historical 1.1.1 evidence
+remains separate. No missing receipt is represented as passing.
 
 Root Markdown entrypoints remain at their established paths. Links from declared
 framework documentation to those root documents use the public repository URL

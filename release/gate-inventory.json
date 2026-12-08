@@ -1,0 +1,4571 @@
+{
+  "schema": "daemonarchy/release-gate-inventory@1",
+  "audit_date_UTC": "2026-12-08",
+  "source_revision": "b96876e2c67b1722d53bbfcadcfa7d963ef09329",
+  "additional_reviewed_inputs": [
+    "a2457100ef4f4435d6c4fb6227219a3624cca69f",
+    "be19f4dcd9860f6c405d86d07684f1a5e6eb7dc4",
+    "3281a6735b9a22455db6cc8e894d8a8866cf65d4"
+  ],
+  "operator_decision": {
+    "rule": "Remove proven duplicates and gates with no documented bug-discovery history.",
+    "absence_of_documented_history_sufficient_for_removal": true,
+    "historical_lifetime_zero_claimed": false,
+    "standalone_publication_certification_required": false,
+    "framework_release_policy": "retired: release/retired-framework-policy.json"
+  },
+  "current_execution": {
+    "retained_combined_profiles": 3,
+    "retired_independent_profiles": 6,
+    "GPU_manifest_construction": "scripts/collect-gpu-packages.sh; metadata collection, not certification",
+    "optional_auditors_not_default_gates": [
+      "scripts/release-check-1.4.py",
+      "scripts/verify-release-assets.py",
+      "scripts/check-gpu-packages.sh",
+      "scripts/check-checkout-feed-abi.sh",
+      "scripts/check-image-size.sh",
+      "master-release.sh resolve/catalogue/inspect/verify"
+    ]
+  },
+  "scope": "All product release-policy entrypoints, every CI run step at the frozen main revision, canonical retained test-file inventory, native producer gate families, the nine original RC1 normal/enforced profiles and their current dispositions, and extra agent-imposed publication prerequisites. Individual upstream source/ports cases stay owned by their original test inventories.",
+  "history_method": {
+    "corpus": "Complete local non-shallow Git-log metadata inventory, targeted source/patch and qualification/verification narratives, tests declaring gate origins, and retained RC1 terminal reports; no claim of reading every historical patch or exhaustively attributing every GitHub issue or old private run.",
+    "git_log_SHA256": "daebcc46561181eb150fdadea13df865bad1cab16791ff6855574135cb485595",
+    "git_commit_metadata_records": 2023,
+    "zero_not_inferred_from_missing_history": true,
+    "counts_are_documented_lower_bounds_not_total_effectiveness": "No reliable per-gate execution/failure/escaped-defect denominator exists. Synthetic fault controls, new regression tests and operational admission failures are not credited as discovered product defects."
+  },
+  "forge_snapshot": {
+    "classic_required_status_checks": "HTTP404 Branch not protected",
+    "active_branch_rules": []
+  },
+  "counts": {
+    "gate_families": 36,
+    "actions": {
+      "remove": 22,
+      "retain": 11,
+      "conditional": 1,
+      "operational": 1,
+      "development": 1
+    },
+    "CI_run_steps": 43,
+    "CI_nonempty_command_lines": 222,
+    "decision_points": 420,
+    "retained_test_files": 177,
+    "normal_and_enforced_RC1_profiles": 9,
+    "attributed_findings": 19
+  },
+  "gates": [
+    {
+      "id": "selection",
+      "name": "Release version, commit and immutable inputs",
+      "action": "remove",
+      "entrypoints": [
+        "scripts/release-check-1.4.py",
+        "scripts/verify-release-assets.py"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "base-build",
+      "name": "Native world/kernel/sets construction and ABI alignment",
+      "action": "retain",
+      "entrypoints": [
+        "daemonarchy-src/tools/daemonarchy/build.py",
+        "scripts/check-arm-kernel-set.py"
+      ],
+      "rerun_trigger": "Changed selected base closure/toolchain/options",
+      "reason": "Original build failures remain authoritative; build success is not runtime acceptance.",
+      "documented_unique_findings": [
+        "B18"
+      ],
+      "documented_unique_findings_lower_bound": 1,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "base-tests",
+      "name": "Selected original base tests and native consumers",
+      "action": "retain",
+      "entrypoints": [
+        "verification/arm64-ptrace-counts-booted-native-20261202.json"
+      ],
+      "rerun_trigger": "Changed affected base unit/kernel/ABI",
+      "reason": "Retain original assertions and actual consumer outcomes.",
+      "documented_unique_findings": [
+        "B13"
+      ],
+      "documented_unique_findings_lower_bound": 1,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "port-build",
+      "name": "Native port build, stage, plist, install/deinstall QA",
+      "action": "retain",
+      "entrypoints": [
+        "scripts/build-release-packages.sh"
+      ],
+      "rerun_trigger": "Changed port/dependency/ABI/options/toolchain closure",
+      "reason": "Reuse immutable prerequisite packages; do not rerun a whole bulk for one changed origin.",
+      "documented_unique_findings": [
+        "B17"
+      ],
+      "documented_unique_findings_lower_bound": 1,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "upstream-tests",
+      "name": "Complete selected original upstream tests and outcome parsing",
+      "action": "retain",
+      "entrypoints": [
+        "docs/testing-release-recovery-20261125.md",
+        "scripts/build-release-packages.sh"
+      ],
+      "rerun_trigger": "Changed tested products or test environment",
+      "reason": "A launcher or make exit zero does not override reported failures.",
+      "documented_unique_findings": [
+        "B12"
+      ],
+      "documented_unique_findings_lower_bound": 1,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "feed-closure",
+      "name": "Frozen feed dependency closure and target ABI",
+      "action": "remove",
+      "entrypoints": [
+        "scripts/check-closure-feed.sh",
+        "scripts/check-install-resolution.sh"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "feed-authentication",
+      "name": "Native package catalogue signatures and selected payload integrity",
+      "action": "remove",
+      "entrypoints": [
+        "scripts/signed-package-snapshot.py",
+        "tests/pkg-repo-dependencies.sh"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "signing",
+      "name": "Independent signing-workflow certification",
+      "action": "remove",
+      "entrypoints": [
+        "secureboot/",
+        "scripts/key-windows/",
+        "docs/mastering-1.5.0.md"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured. Actual signing operations, key isolation and cleanup remain operational safeguards, not a separate qualification gate.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "image-static",
+      "name": "Image layout, architecture, module closure, size and compressed/split transport",
+      "action": "remove",
+      "entrypoints": [
+        "scripts/master-release.sh:verify",
+        "scripts/arm-ram-inspect.py",
+        "scripts/verify-release-assets.py"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "live-python",
+      "name": "Actual live-root Python and SQLite import",
+      "action": "remove",
+      "entrypoints": [
+        "scripts/master-release.sh:finish_image_checks"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "live-desktop",
+      "name": "RAM-root live desktop, graphical installer, input/network and untouched target",
+      "action": "retain",
+      "entrypoints": [
+        "tests/live-image-runtime.sh",
+        "tests/live-desktop.sh",
+        "docs/testing-1.4-live-desktop-virgl-20261027.md"
+      ],
+      "rerun_trigger": "Changed live/session/installer/GPU contents or relevant environment",
+      "reason": "GUI and target-disk observations are not established by a package build.",
+      "documented_unique_findings": [
+        "B01",
+        "B02",
+        "B03"
+      ],
+      "documented_unique_findings_lower_bound": 3,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "installed-boot",
+      "name": "Fresh installation, installed boot, account, services, network and file checks",
+      "action": "remove",
+      "entrypoints": [
+        "test-qemu.sh",
+        "test-bhyve.sh",
+        "tests/installed-desktop.sh"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "installed-desktop",
+      "name": "Actual installed login, compositor, keyboard/pointer, browser and package UI",
+      "action": "retain",
+      "entrypoints": [
+        "tests/qemu-desktop.py"
+      ],
+      "rerun_trigger": "Changed installed desktop/session/application closure",
+      "reason": "Keep prior passing AMD64 profiles; a ConsoleKit change invalidates its affected desktop/session integration.",
+      "documented_unique_findings": [
+        "B04",
+        "B05"
+      ],
+      "documented_unique_findings_lower_bound": 2,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "installed-router",
+      "name": "Installed application commands and FreeBSD compatibility routes",
+      "action": "retain",
+      "entrypoints": [
+        "tests/installed-desktop.sh",
+        "retained qemu-desktop-and-router.py"
+      ],
+      "rerun_trigger": "Changed selected application/compatibility package or native ABI",
+      "reason": "Do not count a static router inventory as executing installed commands.",
+      "documented_unique_findings": [
+        "B19"
+      ],
+      "documented_unique_findings_lower_bound": 1,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "checkouts",
+      "name": "Optional source/ports checkout installation and editable kernel identity",
+      "action": "remove",
+      "entrypoints": [
+        "tests/installed-checkouts.sh",
+        "tests/checkout-kernel-identity.sh"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "encrypted",
+      "name": "GELI unlock, encrypted installation and applicable login path",
+      "action": "remove",
+      "entrypoints": [
+        "tests/qemu-unlock-geli.py",
+        "test-qemu.sh"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "bios",
+      "name": "Legacy BIOS image boot and installation path",
+      "action": "remove",
+      "entrypoints": [
+        "tests/bios-boot-image.sh",
+        "test-qemu.sh BOOT_MODE=bios"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "enforced-runtime",
+      "name": "Actual enforced policy, handoff and protected-interface positive/negative checks",
+      "action": "retain",
+      "entrypoints": [
+        "secureboot/tests/check-runtime-log.py",
+        "secureboot/tests/check-media-log.py"
+      ],
+      "rerun_trigger": "Changed kernel/loader/policy/signed chain/firmware selection",
+      "reason": "Deliberate tamper controls are not counted as newly discovered defects.",
+      "documented_unique_findings": [
+        "B06",
+        "B07",
+        "B08"
+      ],
+      "documented_unique_findings_lower_bound": 3,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "enforced-installed",
+      "name": "Enforced installed desktop, plain/encrypted mode interaction",
+      "action": "retain",
+      "entrypoints": [
+        "test-qemu.sh UEFI_SECUREBOOT=true",
+        "docs/testing-1.1-secureboot.md"
+      ],
+      "rerun_trigger": "Changed enforcement/desktop/installation interaction",
+      "reason": "No additional generic desktop rerun after this profile already covers the same changed scope.",
+      "documented_unique_findings": [
+        "B09",
+        "B10"
+      ],
+      "documented_unique_findings_lower_bound": 2,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "update-recovery",
+      "name": "Package/base/boot-environment update, failed activation and actual rollback reboot",
+      "action": "retain",
+      "entrypoints": [
+        "secureboot/",
+        "docs/testing-1.1-upgrade.md",
+        "retained final recovery controls"
+      ],
+      "rerun_trigger": "Changed updater/boot tree/policy/storage/installed transaction closure",
+      "reason": "Retain actual reboot outcomes; helper exit alone cannot replace them.",
+      "documented_unique_findings": [
+        "B11"
+      ],
+      "documented_unique_findings_lower_bound": 1,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "physical-claims",
+      "name": "Physical target-specific support claims",
+      "action": "conditional",
+      "entrypoints": [
+        "docs/roadmap/arm-platforms.json",
+        "docs/testing-macbookpro16-1-installer-20261022.md"
+      ],
+      "rerun_trigger": "A changed physical support claim or invalidated physical driver/firmware result",
+      "reason": "No unconditional physical rerun for an RC already scoped as untested hardware. Do not advertise an unsupported result.",
+      "documented_unique_findings": [
+        "B16"
+      ],
+      "documented_unique_findings_lower_bound": 1,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "review",
+      "name": "Source review, owned integration ancestry and explicit contribution dispositions",
+      "action": "retain",
+      "entrypoints": [
+        "HACKING.md",
+        "docs/roadmap/release-1.6.0.md"
+      ],
+      "rerun_trigger": "Actual changed source/review scope",
+      "reason": "Feature requirements remain requirements; this audit does not mark unfinished implementation complete.",
+      "documented_unique_findings": [
+        "B14"
+      ],
+      "documented_unique_findings_lower_bound": 1,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "release-docs",
+      "name": "Current release notes, download/version metadata and explicit limitations",
+      "action": "remove",
+      "entrypoints": [
+        "tests/docs-release-sync.py",
+        "tests/version-sync.py"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "public-assets",
+      "name": "Published tag, asset names/digests, signing certificate and stable/prerelease selection",
+      "action": "remove",
+      "entrypoints": [
+        "scripts/verify-release-assets.py --published",
+        "scripts/release-current.py"
+      ],
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "framework-authority",
+      "name": "Framework authority and Component locks as product publication prerequisites",
+      "action": "remove",
+      "entrypoints": [
+        "scripts/release-check-1.4.py"
+      ],
+      "rerun_trigger": "Never as an independent product release prerequisite",
+      "reason": "Native source/artifact identities remain checked; framework migration is deferred by the 1.6 plan.",
+      "documented_unique_findings": [
+        "B15"
+      ],
+      "documented_unique_findings_lower_bound": 1,
+      "complete_historical_detection_count": null,
+      "history_status": "attributed-findings",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "framework-receipt",
+      "name": "Missing framework receipts, binding rebind or framework matrix as product blockers",
+      "action": "remove",
+      "entrypoints": [
+        "scripts/release-qa-plan.py",
+        "SKILL.md",
+        "HACKING.md"
+      ],
+      "rerun_trigger": "Never as a product release prerequisite",
+      "reason": "No fabricated receipt; the framework development check may continue to report failure.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "framework-hosted-ci",
+      "name": "Unconfigured framework CI workflow and framework-only publication ownership",
+      "action": "remove",
+      "entrypoints": [
+        "literate.project.json:repository_policy.release_ci_workflow",
+        "scripts/release-qa-plan.py"
+      ],
+      "rerun_trigger": "Never for the selected native publication workflow",
+      "reason": "The configured name CI has no workflow definition here. Use the native product check and public-asset verifier; framework release automation remains development work.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "framework-docs",
+      "name": "Framework documentation lifecycle/attestation in the publication command",
+      "action": "remove",
+      "entrypoints": [
+        "scripts/release-check-1.4.py:SUITES"
+      ],
+      "rerun_trigger": "Development documentation changes only",
+      "reason": "Keep the developer test; remove its separate publication rerun and human re-attestation prerequisite.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "moving-upstream",
+      "name": "Daily moving-upstream catalogue as a frozen-release closure gate",
+      "action": "remove",
+      "entrypoints": [
+        ".github/workflows/upstream-drift.yml"
+      ],
+      "rerun_trigger": "Never for an unchanged frozen closure",
+      "reason": "Delete workflow. Resolve a deliberately refreshed snapshot through feed-closure instead.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "old-release-ci",
+      "name": "Hard-coded 1.3.1 missing-evidence gate in current CI",
+      "action": "remove",
+      "entrypoints": [
+        ".github/workflows/native-graph.yml"
+      ],
+      "rerun_trigger": "Never for a 1.6 candidate",
+      "reason": "Historical verifier and records stay available; obsolete CI invocation and old native-evidence suite are removed.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "repeat-matrix",
+      "name": "Unchanged full-matrix reruns after an unrelated phase or metadata-only commit",
+      "action": "remove",
+      "entrypoints": [
+        "HACKING.md",
+        "SKILL.md",
+        "components/release/acceptance.md"
+      ],
+      "rerun_trigger": "Never without an applicable input invalidation",
+      "reason": "A different stage completing or a live peer is not a reason to rerun passing work.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "repeat-inspect",
+      "name": "Standalone inspect gate before verify of the same image",
+      "action": "remove",
+      "entrypoints": [
+        "scripts/master-release.sh:step_inspect,step_verify"
+      ],
+      "rerun_trigger": "Never as an additional prerequisite",
+      "reason": "inspect remains a diagnostic command; verify already includes these checks.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "repeat-smoke",
+      "name": "Extra generic smoke suite after the same installed GUI/router profile passed",
+      "action": "remove",
+      "entrypoints": [
+        "retained RC1 qualification handoffs"
+      ],
+      "rerun_trigger": "Never for identical tested products/environment",
+      "reason": "Use the combined result once; keep distinct security, loader, encryption and recovery assertions.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "peer-copy",
+      "name": "Second-host full-body read of unchanged files on the same shared filesystem",
+      "action": "remove",
+      "entrypoints": [
+        "retained RC1 qualification handoffs"
+      ],
+      "rerun_trigger": "Not an additional release gate",
+      "reason": "One verified content identity and verified actual transfer destination suffice. Preserve old peer receipts; this is not a waiver for an unverified transfer.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "worker-admission",
+      "name": "Native host identity, reservation, memory/disk bounds, shutdown and immutable-parent protections",
+      "action": "operational",
+      "entrypoints": [
+        "native/qemu-worker.py",
+        "docs/native-qemu-worker.md"
+      ],
+      "rerun_trigger": "Each actual worker launch/lease/attachment",
+      "reason": "Not a release quality gate or a product bug counter. Keep operational safeguards and distinguish their failures from product failures.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    },
+    {
+      "id": "development-ci",
+      "name": "Path-scoped controller/fixture/syntax development checks",
+      "action": "development",
+      "entrypoints": [
+        "all .github/workflows entries in this inventory"
+      ],
+      "rerun_trigger": "Changed covered code/test inputs",
+      "reason": "No required status contexts or branch rules were configured at the audit snapshot. Do not turn every workflow line into another publication gate.",
+      "documented_unique_findings": [],
+      "documented_unique_findings_lower_bound": 0,
+      "complete_historical_detection_count": null,
+      "history_status": "unmeasured-no-attributed-finding-in-reviewed-corpus",
+      "historical_zero_claimed": false
+    }
+  ],
+  "findings": [
+    {
+      "id": "B01",
+      "gate": "live-desktop",
+      "kind": "product",
+      "summary": "Live GPU extraction failed on absolute package member names.",
+      "source": "docs/testing-1.4-live-desktop-virgl-20261027.md",
+      "anchor": "## live1"
+    },
+    {
+      "id": "B02",
+      "gate": "live-desktop",
+      "kind": "product",
+      "summary": "Trial graphical install rejected a valid timezone through pipefail/SIGPIPE.",
+      "source": "docs/testing-1.4-live-desktop-virgl-20261027.md",
+      "anchor": "trial install exposed"
+    },
+    {
+      "id": "B03",
+      "gate": "live-desktop",
+      "kind": "product",
+      "summary": "Trial graphical install silently exited when firmware lacked a SecureBoot variable.",
+      "source": "docs/testing-1.4-live-desktop-virgl-20261027.md",
+      "anchor": "trial install exposed"
+    },
+    {
+      "id": "B04",
+      "gate": "installed-desktop",
+      "kind": "product",
+      "summary": "Fresh installation launched a Linux-only browser policy helper requesting administrator authorization.",
+      "source": "docs/testing-1.1-native-apps.md",
+      "anchor": "Fresh installs exposed"
+    },
+    {
+      "id": "B05",
+      "gate": "installed-desktop",
+      "kind": "product",
+      "summary": "Installed ARM desktop could not focus a terminal because ConsoleKit reported the active local session inactive.",
+      "source": "https://github.com/jordanhubbard/daemonarchy-ports/pull/158",
+      "anchor": "original installed desktop failure; changed ConsoleKit development evidence"
+    },
+    {
+      "id": "B06",
+      "gate": "enforced-runtime",
+      "kind": "product",
+      "summary": "First runtime policy iteration left verification inactive when the handoff was missing.",
+      "source": "docs/testing-1.1-secureboot.md",
+      "anchor": "Earlier iterations are retained as failures"
+    },
+    {
+      "id": "B07",
+      "gate": "enforced-runtime",
+      "kind": "product",
+      "summary": "Module-only policy blocked the ordinary runtime linker.",
+      "source": "docs/testing-1.1-secureboot.md",
+      "anchor": "Earlier iterations are retained as failures"
+    },
+    {
+      "id": "B08",
+      "gate": "enforced-runtime",
+      "kind": "product",
+      "summary": "Memory-write probe exposed an unlocked-vnode assertion in trusted-process lookup.",
+      "source": "docs/testing-1.1-secureboot.md",
+      "anchor": "memory-write probe exposed"
+    },
+    {
+      "id": "B09",
+      "gate": "enforced-installed",
+      "kind": "product",
+      "summary": "First enforced installed desktop omitted VirtIO from the graphics-startup allowlist.",
+      "source": "docs/testing-1.1-secureboot.md",
+      "anchor": "## Installed ZFS profile and desktop regression"
+    },
+    {
+      "id": "B10",
+      "gate": "enforced-installed",
+      "kind": "product",
+      "summary": "SDDM helper process inspection panicked in the upstream process-debug policy hook.",
+      "source": "docs/testing-1.1-secureboot.md",
+      "anchor": "SDDM exposed a kernel panic"
+    },
+    {
+      "id": "B11",
+      "gate": "update-recovery",
+      "kind": "product",
+      "summary": "Native signed-maintenance attempt exposed a mountpoint guard defect.",
+      "source": "docs/testing-1.1-upgrade.md",
+      "anchor": "earlier attempt exposed a mountpoint guard bug"
+    },
+    {
+      "id": "B12",
+      "gate": "upstream-tests",
+      "kind": "test-reporting",
+      "summary": "Complete Tk suites reported failures while the make target returned zero; aggregate parser rejected the false pass.",
+      "source": "docs/testing-release-recovery-20261125.md",
+      "anchor": "The make target returns zero despite those failed aggregates"
+    },
+    {
+      "id": "B13",
+      "gate": "base-tests",
+      "kind": "product",
+      "summary": "Original ARM64 ptrace debug-register tests exposed incorrect breakpoint/watchpoint counts.",
+      "source": "verification/arm64-ptrace-counts-booted-native-20261202.json",
+      "anchor": "original ATF failure and actual consumer"
+    },
+    {
+      "id": "B14",
+      "gate": "review",
+      "kind": "documentation",
+      "summary": "Manual post-publication review found stale release/download statements; this is not credited to the later documentation regression test.",
+      "source": "HACKING.md",
+      "anchor": "After 1.3.1 shipped"
+    },
+    {
+      "id": "B15",
+      "gate": "framework-authority",
+      "kind": "development-metadata",
+      "summary": "Framework validation found invalid roadmap headers, heading fragments and unreachable Markdown; the later mirror test receives no discovery credit.",
+      "source": "tests/docs-lifecycle.py",
+      "anchor": "three things this repository broke in 1.4.1"
+    },
+    {
+      "id": "B16",
+      "gate": "physical-claims",
+      "kind": "product",
+      "summary": "Physical MacBook installation reported 1,158 checksum mismatches across twelve packages.",
+      "source": "docs/testing-macbookpro16-1-installer-20261022.md",
+      "anchor": "1158 checksum mismatches"
+    },
+    {
+      "id": "B17",
+      "gate": "port-build",
+      "kind": "packaging",
+      "summary": "Original native Mono check-plist refused seven unlisted compiler AOT images.",
+      "source": "https://github.com/jordanhubbard/daemonarchy-ports/blob/e5f97c6c31715ca791c35f09f4e1c3dc6327e54d/docs/roadmap/active-work.md",
+      "anchor": "revision 11 original check-plist gate refuses seven unlisted compiler AOT images"
+    },
+    {
+      "id": "B18",
+      "gate": "base-build",
+      "kind": "build-input",
+      "summary": "Normal incremental native source construction rejected a structurally malformed retained LLDB object.",
+      "source": "verification/current-source-6cbe-arm64-native-products-20261202.json",
+      "anchor": "failure_history; corruption cause unestablished"
+    },
+    {
+      "id": "B19",
+      "gate": "installed-router",
+      "kind": "product",
+      "summary": "Command-help audit found Linux-only dev install ydoo and dev pkg test routes exposed on FreeBSD.",
+      "source": "docs/testing-1.1-native-apps.md",
+      "anchor": "subsequent command-help audit found"
+    }
+  ],
+  "CI_run_steps": [
+    {
+      "workflow": ".github/workflows/native-graph.yml",
+      "workflow_name": "Native tree discovery checks",
+      "job": "discovery",
+      "step": 2,
+      "name": "Discovery refusal and pinned-object tests",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/native-tree-discovery.py -v",
+        "python3 tests/native-dirdeps.py -v",
+        "python3 tests/native-workspace.py -v",
+        "python3 tests/qemu-worker.py -v",
+        "python3 tests/qemu-exit-status.py -v",
+        "python3 tests/package-dag.py -v",
+        "python3 tests/native-package-plan.py -v",
+        "python3 tests/signed-package-snapshot.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "463fca4bcd4c037ea25a3735ab60935d955c6d585af8a6e0c891abb79b997ddc"
+    },
+    {
+      "workflow": ".github/workflows/native-graph.yml",
+      "workflow_name": "Native tree discovery checks",
+      "job": "discovery",
+      "step": 3,
+      "name": "Isolated ISO staging controls",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "sh -n build-iso.sh scripts/iso-stage.sh",
+        "python3 tests/iso-stage.py -v",
+        "python3 tests/test-loader.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "463fca4bcd4c037ea25a3735ab60935d955c6d585af8a6e0c891abb79b997ddc"
+    },
+    {
+      "workflow": ".github/workflows/native-graph.yml",
+      "workflow_name": "Native tree discovery checks",
+      "job": "discovery",
+      "step": 4,
+      "name": "Per-architecture image and installer controls",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "sh -n scripts/image-architecture.sh scripts/make-efi-iso.sh scripts/check-gpu-packages.sh pkg-repo.sh",
+        "sh -n scripts/image-build-origins.sh",
+        "bash -n scripts/collect-iso-packages.sh scripts/check-install-resolution.sh",
+        "bash -n overlay/usr/local/libexec/daemonarchy-installer/disk-layout overlay/usr/local/libexec/daemonarchy-installer/gpu-config",
+        "sh tests/package-repository.sh",
+        "bash tests/image-architecture.sh",
+        "python3 tests/image-package-inputs.py",
+        "python3 tests/install-resolution.py -v",
+        "python3 tests/master-product-cache.py -v",
+        "bash tests/gpu-desktop-packages.sh",
+        "python3 tests/install-trace-media.py -v",
+        "python3 tests/normal-boot-trace.py -v",
+        "python3 tests/boot-medium.py",
+        "python3 tests/boot-medium-gpt.py -v",
+        "python3 tests/boot-medium-fat.py -v",
+        "python3 tests/boot-medium-native.py -v",
+        "python3 tests/boot-medium-root.py -v",
+        "python3 tests/partitioned-root-media.py -v",
+        "python3 tests/boot-medium-iso.py -v",
+        "python3 tests/boot-medium-capture.py -v",
+        "python3 tests/installer-evidence.py -v",
+        "python3 tests/session-log.py -v",
+        "sh -n scripts/make-ram-iso.sh",
+        "python3 tests/live-root-metadata.py -v",
+        "python3 tests/ram-live-image.py -v",
+        "python3 tests/live-trace-stage.py -v",
+        "for script in tools/boottrace/daemonarchy_trace overlay/usr/local/libexec/daemonarchy-installer/boot-trace scripts/make-arm-ram-installer.sh tests/live-image-runtime.sh; do",
+        "  sh -n \"$script\"",
+        "done"
+      ],
+      "action": "development",
+      "source_SHA256": "463fca4bcd4c037ea25a3735ab60935d955c6d585af8a6e0c891abb79b997ddc"
+    },
+    {
+      "workflow": ".github/workflows/native-graph.yml",
+      "workflow_name": "Native tree discovery checks",
+      "job": "discovery",
+      "step": 5,
+      "name": "Measured installer progress and completion controls",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "bash -n overlay/usr/local/libexec/daemonarchy-installer/dashboard overlay/usr/local/libexec/daemonarchy-installer/install",
+        "bash -n overlay/usr/local/libexec/daemonarchy-installer/install-screen overlay/usr/local/libexec/daemonarchy-installer/remote-debug overlay/usr/local/libexec/daemonarchy-installer/install-failed",
+        "python3 -m py_compile overlay/usr/local/libexec/daemonarchy-installer/progress-model.py overlay/usr/local/libexec/daemonarchy-installer/sound.py overlay/usr/local/libexec/daemonarchy-installer/charm.py scripts/installer-visuals-demo.py scripts/scrub-install-log.py",
+        "bash -n overlay/usr/local/libexec/daemonarchy-installer/sound-setup overlay/usr/local/libexec/daemonarchy-installer/configurator overlay/usr/local/libexec/daemonarchy-installer/launch",
+        "sh -n overlay/usr/local/libexec/daemonarchy-installer/sound overlay/usr/local/libexec/daemonarchy-installer/charm overlay/usr/local/share/daemonarchy-installer/greeting/daemonarchy_greeting",
+        "for view in install-views pkg-events; do python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' \"overlay/usr/local/libexec/daemonarchy-installer/$view\"; done",
+        "command -v tmux >/dev/null || sudo apt-get install -y tmux",
+        "python3 tests/live-media-target.py -v",
+        "python3 tests/installer-progress.py",
+        "bash tests/installer-charm.sh",
+        "bash tests/install-failed.sh",
+        "bash tests/clock-floor.sh",
+        "bash tests/install-integrity.sh"
+      ],
+      "action": "development",
+      "source_SHA256": "463fca4bcd4c037ea25a3735ab60935d955c6d585af8a6e0c891abb79b997ddc"
+    },
+    {
+      "workflow": ".github/workflows/native-graph.yml",
+      "workflow_name": "Native tree discovery checks",
+      "job": "discovery",
+      "step": 6,
+      "name": "Live desktop controls (LIVE-001)",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "sudo apt-get update -q",
+        "sudo apt-get install -y -q lua5.4 python3-gi gir1.2-gtk-3.0 xvfb xauth",
+        "lib=overlay/usr/local/libexec/daemonarchy-installer",
+        "bash -n \"$lib/live-gpu\" \"$lib/live-session\" \"$lib/live-backend\" \"$lib/launch\" \"$lib/configurator\"",
+        "sh -n \"$lib/live-service\" \"$lib/live-desktop\" live-post.sh scripts/check-image-size.sh tests/live-image-runtime.sh",
+        "python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], \"exec\")' \"$lib/live-installer\"",
+        "bash tests/live-desktop.sh",
+        "python3 tests/live-virtio-preload.py -v",
+        "bash tests/live-backend.sh",
+        "bash tests/secureboot-options.sh",
+        "python3 tests/live-installer.py -v",
+        "GDK_BACKEND=x11 xvfb-run -a /usr/bin/python3 tests/live-installer-layout.py",
+        "lua5.4 tests/loader-live-menu.lua"
+      ],
+      "action": "development",
+      "source_SHA256": "463fca4bcd4c037ea25a3735ab60935d955c6d585af8a6e0c891abb79b997ddc"
+    },
+    {
+      "workflow": ".github/workflows/native-graph.yml",
+      "workflow_name": "Native tree discovery checks",
+      "job": "discovery",
+      "step": 7,
+      "name": "Hardware trace image network hand-over",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "sudo apt-get install -y -q gdisk dosfstools mtools",
+        "sh -n build-hwtrace-image.sh tools/hwtrace/rc tools/hwtrace/net.sh",
+        "sh tests/hwtrace-net.sh",
+        "sh tests/hwtrace-capture.sh",
+        "python3 tests/hwtrace-pi4-simulator.py -v",
+        "python3 tests/hwtrace-pi4-network.py -v",
+        "python3 tests/hwtrace-pi4-usb-network.py -v",
+        "python3 tests/hwtrace-pi4-uefi-simulator.py -v",
+        "python3 tests/pi5-bootstrap.py -v",
+        "python3 tests/boottrace-tools.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "463fca4bcd4c037ea25a3735ab60935d955c6d585af8a6e0c891abb79b997ddc"
+    },
+    {
+      "workflow": ".github/workflows/native-graph.yml",
+      "workflow_name": "Native tree discovery checks",
+      "job": "discovery",
+      "step": 8,
+      "name": "Offline MacBook firmware sources and image size budgets",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "bash -n overlay/usr/local/libexec/daemonarchy-installer/apple-firmware overlay/usr/local/libexec/daemonarchy-installer/configurator",
+        "python3 tests/apple-firmware-offline.py -v",
+        "bash tests/apple-firmware-offline.sh",
+        "bash tests/live-image-budget.sh"
+      ],
+      "action": "development",
+      "source_SHA256": "463fca4bcd4c037ea25a3735ab60935d955c6d585af8a6e0c891abb79b997ddc"
+    },
+    {
+      "workflow": ".github/workflows/native-graph.yml",
+      "workflow_name": "Native tree discovery checks",
+      "job": "discovery",
+      "step": 9,
+      "name": "Installer network bring-up (NET-001) and installed boot networking (NET-002)",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "bash -n overlay/usr/local/libexec/daemonarchy-installer/network-bringup overlay/usr/local/libexec/daemonarchy-installer/launch",
+        "bash tests/network-bringup.sh",
+        "bash tests/installed-boot-network.sh",
+        "bash tests/network-diagnostics.sh",
+        "bash tests/installer-wifi-timing.sh",
+        "bash tests/enterprise-wifi-options.sh",
+        "bash tests/remote-debug-network.sh"
+      ],
+      "action": "development",
+      "source_SHA256": "463fca4bcd4c037ea25a3735ab60935d955c6d585af8a6e0c891abb79b997ddc"
+    },
+    {
+      "workflow": ".github/workflows/native-graph.yml",
+      "workflow_name": "Native tree discovery checks",
+      "job": "discovery",
+      "step": 10,
+      "name": "Release gate refuses missing evidence",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 -m json.tool literate.release.json >/dev/null",
+        "python3 -m py_compile scripts/release-check-1.3.1.py",
+        "python3 tests/release-native-evidence.py -v",
+        "python3 tests/release-asset-names.py -v",
+        "if python3 scripts/release-check-1.3.1.py >release-gate.log 2>&1; then",
+        "  echo 'Release gate accepted absent evidence' >&2",
+        "  exit 1",
+        "fi",
+        "grep -q 'set DAEMONARCHY_RELEASE_RECORD' release-gate.log"
+      ],
+      "action": "remove",
+      "source_SHA256": "463fca4bcd4c037ea25a3735ab60935d955c6d585af8a6e0c891abb79b997ddc"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 3,
+      "name": "Documentation and release media agree",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/docs-release-sync.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 4,
+      "name": "Documentation graph matches the Literate AI authority gate",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/docs-lifecycle.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 5,
+      "name": "1.4.x release gate refuses what its record does not prove",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/release-check-1.4.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 6,
+      "name": "ARM kernel set integrity",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/arm-kernel-set.py -v",
+        "python3 tests/arm-package-closure.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 7,
+      "name": "ARM platform scope and discovery inventory",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/arm-platform-register.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 8,
+      "name": "Packed ARM installer contents and refusal controls",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "sudo apt-get update -q",
+        "sudo apt-get install -y -q sleuthkit xorriso mtools libarchive-tools",
+        "python3 tests/arm-ram-inspect.py -v",
+        "python3 tests/packed-mastering.py -v",
+        "python3 tests/arm-media.py -v",
+        "python3 tests/split-media.py -v",
+        "python3 tests/release-split-media.py -v",
+        "python3 tests/release-split-flow.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 9,
+      "name": "One release version",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/version-sync.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 10,
+      "name": "Package mirror plan",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/package-mirror-plan.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 11,
+      "name": "Installer trace",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/install-trace.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 12,
+      "name": "GPU report",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/gpu-report.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 13,
+      "name": "Build timing record",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/build-timing-record.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 14,
+      "name": "Login trace",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/login-trace.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 15,
+      "name": "Visual SDK",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 -I tests/visual-sdk.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 16,
+      "name": "Plugin runtime and installer games",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 scripts/seal-games.py --check",
+        "python3 -I tests/plugins-and-games.py -v",
+        "python3 -I tests/sdk-windows.py -v",
+        "python3 -I tests/extension-bundles.py -v",
+        "python3 -I tests/installer-extensions.py -v",
+        "python3 -I tests/installer-sdk-audit.py -v",
+        "python3 -I tests/installer-progress-stats.py -v",
+        "python3 -I tests/gui-package-manager.py -v",
+        "python3 -I tests/gui-package-transaction.py -v",
+        "python3 -I tests/gui-package-window.py -v",
+        "python3 -I tests/gui-package-gtk.py -v   # skips without PyGObject and a display"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 17,
+      "name": "Parallel package fetch",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/parallel-fetch.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 18,
+      "name": "Closure feed gate",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "sh tests/closure-feed-check.sh"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 19,
+      "name": "Checkout feed ABI gate",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "sh tests/checkout-feed-abi.sh"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 20,
+      "name": "Package feed staging",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/package-feed-stage.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 21,
+      "name": "Package feed upload and verification",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/package-feed-upload.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 22,
+      "name": "Application feed manifest",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/package-feed-manifest.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 23,
+      "name": "Release preparation and filling",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/release-prepare-fill.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 24,
+      "name": "Install baselines and comparison",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/install-trace-baseline.py -v"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "docs-release-sync",
+      "step": 25,
+      "name": "Package build and mastering runbook",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "bash tests/build-release-packages.sh",
+        "python3 tests/poudriere-bootstrap.py -v",
+        "bash tests/master-release.sh",
+        "python3 tests/master-image-tools.py -v",
+        "python3 tests/master-state.py -v",
+        "python3 tests/image-compression.py -v",
+        "python3 tests/master-split-media.py -v",
+        "bash tests/windows-launchers.sh",
+        "bash tests/windows-apps-install.sh"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "controls",
+      "step": 4,
+      "name": "Verify and install the selected framework runtime",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "test \"$(git -C _framework_src rev-parse HEAD)\" = 2b29c1e621a9e4fee5c4f12d273010a142560cfd",
+        "test \"$(git -C _framework_src rev-parse HEAD^{tree})\" = b446af31ef86edc701642839b3c31e0023d07e3d",
+        "python -m pip wheel --no-deps --wheel-dir \"$RUNNER_TEMP/framework-wheels\" ./_framework_src",
+        "python - <<'PY'",
+        "import hashlib",
+        "import json",
+        "import os",
+        "from pathlib import Path",
+        "import zipfile",
+        "",
+        "wheels = list(Path(os.environ['RUNNER_TEMP'], 'framework-wheels').glob('literate_ai-1.4.0-*.whl'))",
+        "if len(wheels) != 1:",
+        "    raise SystemExit(f'expected one pinned framework wheel, found {len(wheels)}')",
+        "with zipfile.ZipFile(wheels[0]) as wheel:",
+        "    rows = sorted((name, hashlib.sha256(wheel.read(name)).hexdigest())",
+        "                  for name in wheel.namelist()",
+        "                  if not name.endswith('/') and '.dist-info/' not in name)",
+        "digest = hashlib.sha256(json.dumps(rows, separators=(',', ':')).encode()).hexdigest()",
+        "expected = '1692da0a648dc34d19de72e4b7d95491e839f8211f62583a8d95a4584baddacc'",
+        "if len(rows) != 1353 or digest != expected:",
+        "    for name, value in rows:",
+        "        print('member', value, name)",
+        "    raise SystemExit(f'framework payload manifest mismatch: {len(rows)} entries, {digest}')",
+        "print(f'framework payload verified: {len(rows)} entries, sha256:{digest}')",
+        "PY",
+        "python -m pip install \"$RUNNER_TEMP\"/framework-wheels/literate_ai-1.4.0-*.whl"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-14-controls.yml",
+      "workflow_name": "Release 1.4 controller checks",
+      "job": "controls",
+      "step": 5,
+      "name": "Focused release graph, cache, measurement and QA checks",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 -c 'import literate_ai, sys; print(literate_ai.__file__, sys.version)'",
+        "for test in \\",
+        "  tests/release-input-graph.py \\",
+        "  tests/package-reuse-inventory.py \\",
+        "  tests/release-measurements.py \\",
+        "  tests/installer-measurements.py \\",
+        "  tests/installer-baseline-context.py \\",
+        "  tests/release-qa-plan.py \\",
+        "  tests/verified-artifact-cache.py \\",
+        "  tests/signed-package-snapshot.py \\",
+        "  tests/recover-retained-package-inventory.py; do",
+        "  if test -f \"$test\"; then",
+        "    python3 \"$test\" -v",
+        "  fi",
+        "done",
+        "bash -n overlay/usr/local/libexec/daemonarchy-installer/install",
+        "sh -n overlay/usr/local/libexec/daemonarchy-installer/package-repository",
+        "sh -n test-bhyve.sh"
+      ],
+      "action": "development",
+      "source_SHA256": "cda2babd64ca98f68ba58ab7839b981372c7c32644d3623222676561feba2e79"
+    },
+    {
+      "workflow": ".github/workflows/release-branches.yml",
+      "workflow_name": "Release branch synchronization",
+      "job": "controls",
+      "step": 2,
+      "name": null,
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "python3 tests/release-branches.py"
+      ],
+      "action": "development",
+      "source_SHA256": "9b3fc6c4d3c607fa050060d811d94cca6c3b529eb3af7c4433169796951078a3"
+    },
+    {
+      "workflow": ".github/workflows/release-branches.yml",
+      "workflow_name": "Release branch synchronization",
+      "job": "audit",
+      "step": 2,
+      "name": "Check whether release tips are already ancestral to main",
+      "condition": null,
+      "matrix": {
+        "repository": [
+          "daemonarchy",
+          "daemonarchy-src",
+          "daemonarchy-ports",
+          "daemonarchy-desktop",
+          "omarchy",
+          "omarchy-freebsd"
+        ]
+      },
+      "commands": [
+        "if python3 scripts/check-release-branches.py --github-contained --only \"$REPOSITORY\"; then",
+        "  echo 'contained=true' >> \"$GITHUB_OUTPUT\"",
+        "else",
+        "  echo 'contained=false' >> \"$GITHUB_OUTPUT\"",
+        "fi"
+      ],
+      "action": "development",
+      "source_SHA256": "9b3fc6c4d3c607fa050060d811d94cca6c3b529eb3af7c4433169796951078a3"
+    },
+    {
+      "workflow": ".github/workflows/release-branches.yml",
+      "workflow_name": "Release branch synchronization",
+      "job": "audit",
+      "step": 3,
+      "name": "Fetch owned branch histories without file checkout",
+      "condition": "steps.ancestry.outputs.contained != 'true'",
+      "matrix": {
+        "repository": [
+          "daemonarchy",
+          "daemonarchy-src",
+          "daemonarchy-ports",
+          "daemonarchy-desktop",
+          "omarchy",
+          "omarchy-freebsd"
+        ]
+      },
+      "commands": [
+        "git init --bare \"$RUNNER_TEMP/target.git\"",
+        "git -C \"$RUNNER_TEMP/target.git\" remote add origin \"https://github.com/jordanhubbard/$REPOSITORY.git\"",
+        "git -C \"$RUNNER_TEMP/target.git\" config remote.origin.promisor true",
+        "git -C \"$RUNNER_TEMP/target.git\" config remote.origin.partialclonefilter blob:none",
+        "git -C \"$RUNNER_TEMP/target.git\" fetch --filter=blob:none --no-tags origin '+refs/heads/*:refs/remotes/origin/*'"
+      ],
+      "action": "development",
+      "source_SHA256": "9b3fc6c4d3c607fa050060d811d94cca6c3b529eb3af7c4433169796951078a3"
+    },
+    {
+      "workflow": ".github/workflows/release-branches.yml",
+      "workflow_name": "Release branch synchronization",
+      "job": "audit",
+      "step": 4,
+      "name": "All ordinary release changes are present in owned main",
+      "condition": "steps.ancestry.outputs.contained != 'true'",
+      "matrix": {
+        "repository": [
+          "daemonarchy",
+          "daemonarchy-src",
+          "daemonarchy-ports",
+          "daemonarchy-desktop",
+          "omarchy",
+          "omarchy-freebsd"
+        ]
+      },
+      "commands": [
+        "python3 scripts/check-release-branches.py --only \"$REPOSITORY\" --repo \"$REPOSITORY=$RUNNER_TEMP/target.git\""
+      ],
+      "action": "development",
+      "source_SHA256": "9b3fc6c4d3c607fa050060d811d94cca6c3b529eb3af7c4433169796951078a3"
+    },
+    {
+      "workflow": ".github/workflows/remote-worker.yml",
+      "workflow_name": "Remote build worker checks",
+      "job": "remote-worker",
+      "step": 2,
+      "name": "Syntax and shellcheck",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "w=tools/worker",
+        "sh -n $w/daemonarchy-worker $w/daemonarchy-remote $w/install.sh $w/rc.d/daemonarchy_worker tests/remote-worker.sh",
+        "for f in $w/recipes/*/*.sh; do sh -n \"$f\"; done",
+        "for f in $w/recipes/*.json; do jq -e '.name and .version and (.steps | length > 0)' \"$f\" >/dev/null; done",
+        "shellcheck -s sh $w/daemonarchy-worker $w/daemonarchy-remote $w/install.sh $w/recipes/*/*.sh tests/remote-worker.sh",
+        "shellcheck -s sh -e SC1091,SC2034 $w/rc.d/daemonarchy_worker"
+      ],
+      "action": "development",
+      "source_SHA256": "bed4faec96f4f0de065714532d8e6ffadb06ad42a0ad9c0908409d9677569c30"
+    },
+    {
+      "workflow": ".github/workflows/remote-worker.yml",
+      "workflow_name": "Remote build worker checks",
+      "job": "remote-worker",
+      "step": 3,
+      "name": "Hosted state-transition, role and confinement tests",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "sh tests/remote-worker.sh"
+      ],
+      "action": "development",
+      "source_SHA256": "bed4faec96f4f0de065714532d8e6ffadb06ad42a0ad9c0908409d9677569c30"
+    },
+    {
+      "workflow": ".github/workflows/remote-worker.yml",
+      "workflow_name": "Remote build worker checks",
+      "job": "remote-worker",
+      "step": 4,
+      "name": "Install into a staging root leaves the worker disabled",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "DESTDIR=\"$RUNNER_TEMP/stage\" sh tools/worker/install.sh",
+        "grep -q '^WORKER_INSTALLED=1$' \"$RUNNER_TEMP/stage/usr/local/bin/daemonarchy-worker\"",
+        "test ! -e \"$RUNNER_TEMP/stage/usr/local/etc/daemonarchy-worker/enabled\"",
+        "grep -q 'daemonarchy_worker_enable:=NO' \"$RUNNER_TEMP/stage/usr/local/etc/rc.d/daemonarchy_worker\""
+      ],
+      "action": "development",
+      "source_SHA256": "bed4faec96f4f0de065714532d8e6ffadb06ad42a0ad9c0908409d9677569c30"
+    },
+    {
+      "workflow": ".github/workflows/rescue-console.yml",
+      "workflow_name": "Rescue console controls",
+      "job": "rescue",
+      "step": 2,
+      "name": "Check the retained shell and rescue behavior",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "sh -n overlay/usr/local/sbin/daemonarchy-rescue",
+        "bash tests/rescue-console.sh"
+      ],
+      "action": "development",
+      "source_SHA256": "955d528e8ca8801998ef538d5ed899a2b3776aa054220a32b27a4192190d13d6"
+    },
+    {
+      "workflow": ".github/workflows/upstream-drift.yml",
+      "workflow_name": "Upstream package drift",
+      "job": "resolve",
+      "step": 3,
+      "name": "Installer roots resolve against upstream",
+      "condition": null,
+      "matrix": null,
+      "commands": [
+        "set -eu",
+        "tag=$(python3 -c 'import json;print(json.load(open(\"release/current.json\"))[\"application_feed\"])')",
+        "mkdir feed",
+        "curl -fsSL -o feed/packagesite.pkg \"https://github.com/jordanhubbard/daemonarchy/releases/download/$tag/packagesite.pkg\"",
+        "python3 scripts/package-mirror-plan.py --fail-on-unsatisfied \\",
+        "  --root pkg --root bash --root sudo --root daemonarchy --root chromium \\",
+        "  --root octopkg --root wifi-firmware-kmod \\",
+        "  --catalogue Daemonarchy=feed/packagesite.pkg \\",
+        "  --catalogue FreeBSD=https://pkg.freebsd.org/FreeBSD:16:amd64/latest/packagesite.pkg"
+      ],
+      "action": "remove",
+      "source_SHA256": "8f6d9a55e0f03b9c555fb0691bedf01a5c8e97607f644a2b159bf9c02d3c3fc2"
+    }
+  ],
+  "release_decision_points": [
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 35,
+      "kind": "Raise",
+      "source": "raise ValueError(message)"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 47,
+      "kind": "Call",
+      "source": "require(path.is_file() and not path.is_symlink(), \"missing regular file: \" + str(path))"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 53,
+      "kind": "Call",
+      "source": "require(bool(value), \"set \" + variable + \" to the reviewed \" + (\"stage\" if directory else \"record\"))"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 55,
+      "kind": "Call",
+      "source": "require(path.is_absolute() and not path.is_symlink(), variable + \" must be an absolute, non-symlink path\")"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 57,
+      "kind": "Call",
+      "source": "require(path.is_dir() if directory else path.is_file(), variable + \" has the wrong kind of path\")"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 76,
+      "kind": "Call",
+      "source": "require(record.get(\"schema\") == \"daemonarchy/release-inputs@1\", \"not a release-inputs record\")"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 77,
+      "kind": "Call",
+      "source": "require(record.get(\"version\") == version and record.get(\"tag\") == \"daemonarchy-\" + version,\n            \"record is not for release \" + version)"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 79,
+      "kind": "Call",
+      "source": "require(record.get(\"installer_commit\") == head, \"record selects another product commit\")"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 80,
+      "kind": "Call",
+      "source": "require(not has_placeholder(record), \"record still has TODO placeholders\")"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 82,
+      "kind": "Call",
+      "source": "require(current.get(\"version\") == version, \"release/current.json is not at \" + version)"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 83,
+      "kind": "Call",
+      "source": "require(not has_placeholder(current), \"release/current.json still has TODO placeholders\")"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 88,
+      "kind": "Call",
+      "source": "require(VERSION_RE.fullmatch(version) is not None, \"VERSION is not major.minor.patch\")"
+    },
+    {
+      "path": "scripts/release-check-1.4.py",
+      "line": 41,
+      "kind": "Call",
+      "source": "require(key not in value, \"duplicate JSON key: \" + key)"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 53,
+      "kind": "Raise",
+      "source": "raise ValueError(message)"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 65,
+      "kind": "Call",
+      "source": "require(path.is_file() and not path.is_symlink(), \"missing regular file: \" + str(path))"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 71,
+      "kind": "Call",
+      "source": "require(bool(value), \"set \" + variable + \" to the reviewed evidence file\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 73,
+      "kind": "Call",
+      "source": "require(path.is_absolute() and not path.is_symlink(),\n            variable + \" must name a regular absolute path\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 102,
+      "kind": "Call",
+      "source": "require(record.get(\"native_evidence_sha256\") == digest(path),\n            \"native evidence record differs from release selection\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 106,
+      "kind": "Call",
+      "source": "require(schema in (\"daemonarchy/native-release-evidence@1\",\n                       \"daemonarchy/native-release-evidence@2\",\n                       \"daemonarchy/native-release-evidence@3\")\n            and native.get(\"source_commit\") == SOURCE\n            and native.get(\"ports_commit\") == PORTS\n            and native.get(\"desktop_commit\") == DESKTOP\n            and native.get(\"iso_installer_commit\") == ISO_PRODUCT\n            and native.get(\"osversion\") == 1600029\n            and native.get(\"iso_sha256\") == iso_sha256,\n            \"native evidence selects other release inputs\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 119,
+      "kind": "Call",
+      "source": "require(isinstance(entries, dict) and set(entries) == expected_files,\n            \"native evidence inventory is incomplete\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 122,
+      "kind": "Call",
+      "source": "require(root.is_absolute() and root.is_dir() and not root.is_symlink(),\n            \"set DAEMONARCHY_NATIVE_EVIDENCE_ROOT to the retained native logs\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 135,
+      "kind": "Call",
+      "source": "require(tail_contains(paths[\"source-world.log\"], b\">>> World build completed\")\n            and tail_contains(paths[\"source-kernel.log\"],\n                              b\">>> Kernel build for GENERIC completed\"),\n            \"native source build completion is absent\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 140,
+      "kind": "Call",
+      "source": "require(manifest.get(\"source_revision\") == SOURCE\n            and manifest.get(\"ports_revision\") == PORTS\n            and manifest.get(\"jail_osversion\") == 1600029,\n            \"native package manifest selects other source or ports\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 145,
+      "kind": "Call",
+      "source": "require(isinstance(packages, dict)\n            and {\"daemonarchy-1.3.1,1.pkg\", \"dotnet-9.0.14.pkg\"} <= set(packages),\n            \"native desktop or required dotnet package is absent\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 148,
+      "kind": "Call",
+      "source": "require(manifest.get(\"built_sha256\") == digest(paths[\"ports.built\"]),\n            \"native successful-build list differs from package manifest\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 150,
+      "kind": "Call",
+      "source": "require(any(line.split()[:2] == [\"lang/dotnet\", \"dotnet-9.0.14\"]\n                for line in paths[\"ports.built\"].read_text().splitlines()),\n            \"native dotnet build result is absent\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 228,
+      "kind": "Call",
+      "source": "require(feed.get(\"tag_name\") == tag and feed.get(\"target_commitish\") == ISO_PRODUCT,\n            \"support feed selects another release: \" + tag)"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 230,
+      "kind": "Call",
+      "source": "require(feed.get(\"draft\") is False and feed.get(\"prerelease\") is False,\n            \"support feed is not published: \" + tag)"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 232,
+      "kind": "Call",
+      "source": "require(isinstance(feed.get(\"assets\"), list) and feed[\"assets\"],\n            \"support feed has no assets: \" + tag)"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 245,
+      "kind": "Call",
+      "source": "require(record.get(\"evidence_status\") == EVIDENCE_STATUS,\n            \"MacBook release decision differs\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 247,
+      "kind": "Call",
+      "source": "require(record.get(\"macbook_release_decision_sha256\") == digest(DECISION),\n            \"MacBook release decision digest differs\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 250,
+      "kind": "Call",
+      "source": "require(decision.get(\"schema\") == \"daemonarchy/macbook-release-decision@1\"\n            and decision.get(\"version\") == \"1.3.1\"\n            and decision.get(\"model\") == \"MacBookPro16,1\"\n            and decision.get(\"iso_installer_commit\") == ISO_PRODUCT\n            and decision.get(\"operator_confirmation_date\") == \"2026-10-24\"\n            and decision.get(\"operator_confirmation\") ==\n                \"All pre-production checks have passed on the Intel 16-inch MacBook Pro.\"\n            and decision.get(\"preproduction_result\") == \"passed (operator-confirmed)\"\n            and decision.get(\"preproduction_artifact_scope\") ==\n                \"pre-production MacBook configurations; exact artifact hashes were not supplied with the operator confirmation\"\n            and decision.get(\"final_public_iso_rerun\") == \"waived by operator; not run\"\n            and decision.get(\"final_public_iso_sha256\") is None\n            and decision.get(\"final_public_iso_physical_result\") == \"not claimed\"\n            and decision.get(\"hardware_rooted_attestation\") == \"not claimed\",\n            \"MacBook decision claims an unsupported physical result\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 266,
+      "kind": "Call",
+      "source": "require(isinstance(checks, dict) and set(checks) == set(CHECKS)\n            and all(value == \"not rerun\" for value in checks.values()),\n            \"final public ISO hardware checks must remain not rerun\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 274,
+      "kind": "Call",
+      "source": "require(record.get(\"schema\") == \"daemonarchy/release-inputs@1\"\n            and record.get(\"version\") == \"1.3.1\"\n            and record.get(\"tag\") == \"daemonarchy-1.3.1\", \"wrong release record\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 277,
+      "kind": "Call",
+      "source": "require(record.get(\"iso_installer_commit\") == ISO_PRODUCT\n            and record.get(\"source_commit\") == SOURCE\n            and record.get(\"ports_commit\") == PORTS\n            and record.get(\"desktop_commit\") == DESKTOP, \"release input selection changed\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 283,
+      "kind": "Call",
+      "source": "require(record.get(\"installer_commit\") == head, \"release record selects another product commit\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 289,
+      "kind": "Call",
+      "source": "require(bool(assets), \"set DAEMONARCHY_RELEASE_ASSETS to the reviewed local stage\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 291,
+      "kind": "Call",
+      "source": "require(stage.is_dir(), \"release asset stage is not a directory\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 300,
+      "kind": "Call",
+      "source": "require(isinstance(py_brotli, list) and len(py_brotli) == 2,\n            \"native py312-brotli archive is absent\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 59,
+      "kind": "Call",
+      "source": "require(key not in value, \"duplicate JSON key: \" + key)"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 126,
+      "kind": "Call",
+      "source": "require(isinstance(expected, str) and HEX.fullmatch(expected),\n                \"invalid native evidence digest: \" + name)"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 129,
+      "kind": "Call",
+      "source": "require(evidence.is_file() and not evidence.is_symlink()\n                and digest(evidence) == expected,\n                \"native evidence is missing or differs: \" + name)"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 134,
+      "kind": "Call",
+      "source": "require(paths[name].read_bytes() == b\"0\\n\", \"native result failed: \" + name)"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 154,
+      "kind": "Call",
+      "source": "require(manifest.get(\"schema\") == \"daemonarchy/madmax-package-import@2\"\n                and manifest.get(\"assembly_kind\") == \"selected-base-installed-reuse\"\n                and manifest.get(\"image_install_log_sha256\") == digest(paths[\"image-install.log\"])\n                and manifest.get(\"reuse_provenance_sha256\") == digest(paths[\"reuse-provenance.json\"]),\n                \"qualified reuse installation is not bound to package manifest\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 161,
+      "kind": "Call",
+      "source": "require(provenance.get(\"schema\") == \"daemonarchy/package-reuse-candidate@1\"\n                and provenance.get(\"status\") == \"admitted_for_release\"\n                and provenance.get(\"source_revision\") == SOURCE\n                and provenance.get(\"ports_revision\") == PORTS\n                and provenance.get(\"selected_base_osversion\") == 1600029\n                and isinstance(retained, list) and len(retained) == len(REUSED_ARCHIVES),\n                \"reuse provenance does not select qualified inputs\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 169,
+      "kind": "Call",
+      "source": "require(set(archives) == set(REUSED_ARCHIVES),\n                \"retained archive inventory differs\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 188,
+      "kind": "Call",
+      "source": "require(b\"Installing daemonarchy-1.3.1,1...\" in paths[\"image-install.log\"].read_bytes()\n                and b\"Checking daemonarchy: . done\" in paths[\"pkg-check-deps.log\"].read_bytes()\n                and b\"Checking daemonarchy: . done\" in paths[\"pkg-check-files.log\"].read_bytes()\n                and b\"Chromium 154.0.8037.57\" in paths[\"runtime-smoke.log\"].read_bytes()\n                and b\"OBS Studio - 32.2.2\" in paths[\"runtime-smoke.log\"].read_bytes()\n                and b\"CEF RTLD_NOW load passed\" in paths[\"runtime-smoke.log\"].read_bytes(),\n                \"installed desktop or reused executable checks are missing\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 196,
+      "kind": "Call",
+      "source": "require(b\"Selected root OSVERSION: 1600029; IGNORE_OSVERSION unset\" in\n                paths[\"native-signed-feed-check.log\"].read_bytes()\n                and b\"Daemonarchy-Test repository update completed. \" + count +\n                b\" packages processed.\" in\n                paths[\"native-signed-feed-check.log\"].read_bytes(),\n                \"native selected-base signed feed verification is missing\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 204,
+      "kind": "Call",
+      "source": "require(mirror == {\n            \"schema\": \"daemonarchy/installer-mirror-closure@1\",\n            \"installer_iso_sha256\": iso_sha256,\n            \"missing_names\": [\"py312-brotli\"],\n            \"selected_package_count\": 203,\n            \"native_closure_package_count\": 982,\n        }, \"failed installer mirror closure is not recorded\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 211,
+      "kind": "Call",
+      "source": "require(\"py312-brotli-1.2.0.pkg\" in packages\n                and b\"Selected root OSVERSION: 1600029; IGNORE_OSVERSION unset\" in\n                paths[\"native-public-feed-check.log\"].read_bytes()\n                and b\"Daemonarchy-Public repository update completed. 204 packages processed.\" in\n                paths[\"native-public-feed-check.log\"].read_bytes()\n                and b\"Native 1600029 client verified public signed feed with 204 packages\" in\n                paths[\"native-public-feed-check.log\"].read_bytes(),\n                \"corrected public feed lacks native target verification\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 237,
+      "kind": "Call",
+      "source": "require(len(assets) == len(feed[\"assets\"]) == 208\n                and assets.get(name, {}).get(\"size\") == size\n                and assets[name].get(\"digest\") == \"sha256:\" + sha256,\n                \"corrected public feed inventory or native archive differs\")"
+    },
+    {
+      "path": "scripts/release-check-1.3.1.py",
+      "line": 174,
+      "kind": "Call",
+      "source": "require(item.get(\"sha256\") == \"sha256:\" + sha256\n                    and item.get(\"source_tree_equal\") is True\n                    and item.get(\"public_release\") == \"packages-16-amd64-1.1.1\"\n                    and item.get(\"qualification\") == \"admitted_for_release\"\n                    and isinstance(package_name, str)\n                    and name.startswith(package_name + \"-\")\n                    and packages.get(name, [None, None])[1] == sha256\n                    and (\"Installing \" + name.removesuffix(\".pkg\") + \"...\").encode()\n                        in paths[\"image-install.log\"].read_bytes()\n                    and (\"Checking \" + package_name + \": . done\").encode()\n                        in paths[\"pkg-check-deps.log\"].read_bytes()\n                    and (\"Checking \" + package_name + \": . done\").encode()\n                        in paths[\"pkg-check-files.log\"].read_bytes(),\n                    \"retained archive lacks exact public or native install evidence: \" + name)"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 39,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Unsupported image architecture: {arch}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 52,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Release architectures must be a unique list of supported architectures\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 54,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Release architectures must be listed in canonical order\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 74,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Unsupported hardware trace architecture: {arch}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 83,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Hardware trace images must be listed as [\\\"amd64\\\"] or [\\\"amd64\\\", \\\"aarch64\\\"]\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 85,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Release {record['version']} predates hardware trace images\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 107,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Split image transports begin with 1.6.0\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 110,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Image transports must select declared logical images\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 147,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Split media verifier is unavailable\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 163,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Split manifest differs from the approved logical image\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 177,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Split manifest names a different logical image\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 218,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Closure feeds must be a non-empty list\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 242,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Closure feeds must cover exactly the release's image architectures\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 248,
+      "kind": "Raise",
+      "source": "raise ValueError(\"The record lists closure feeds: pass --closure-assets with their staged directories\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 251,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Closure asset directory must be a real directory\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 271,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Release record must be a regular file\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 274,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Unsupported release record\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 277,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Expected a canonical release version\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 279,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Release tag and version differ\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 284,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Release OSVERSION is invalid\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 287,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Release asset map is missing\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 296,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Expected one versioned public certificate\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 300,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Release asset names are incomplete or unexpected\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 326,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Release asset digest differs: {name}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 333,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Asset directory must be a real directory\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 357,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Public certificate asset contains private material\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 359,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Public certificate PEM and DER differ\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 365,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Secure Boot bundle verifier is unavailable\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 376,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Signed boot bundle differs from the release selection\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 378,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Boot build receipt selects a different certificate\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 397,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Published release is not the exact stable latest selection\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 411,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Published asset count differs\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 414,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Published asset names differ\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 421,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Published tag has no Git object\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 428,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Published tag does not select the reviewed product commit\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 57,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Release {record['version']} predates {arch} images\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 88,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Release {record['version']} predates {arch} hardware trace images\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 115,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Invalid split image transport\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 118,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Split manifest must name the declared image\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 122,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Split image parts must be complete and canonically ordered\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 127,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Split raw image identity is invalid or exceeds the unchanged media budget\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 166,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Split part differs from the approved release asset\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 194,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Duplicate record key: {key}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 215,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Releases from 1.4.1 must record the closure feeds the installer prefers\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 222,
+      "kind": "Raise",
+      "source": "raise ValueError(\"A closure feed records exactly its tag and assets\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 226,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Invalid or duplicate closure feed tag: {tag!r}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 228,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Closure feed {tag} has no assets or too many\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 238,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Closure feed {tag} needs packages and a signed catalogue ({', '.join(CLOSURE_REQUIRED)})\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 255,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Missing staged closure feed directory: {tag}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 258,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Closure feed {tag} assets differ from the record\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 282,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Release {field} is invalid\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 303,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Invalid asset record: {name}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 306,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Invalid asset size or digest: {name}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 312,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Split manifest or checksum exceeds its metadata budget\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 323,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Release asset size or type differs: {name}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 349,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"ISO checksum file differs from the verified image: {iso}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 417,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Published asset differs: {name}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 425,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Annotated tag name differs\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 437,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Closure feed {tag} is not a published, non-latest release\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 449,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Published closure feed {tag} asset count differs or an upload is incomplete\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 452,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Published closure feed {tag} asset names differ\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 232,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Closure feed {tag} has an unexpected or uncompressed asset: {name}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 235,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Invalid closure asset size or digest: {tag}/{name}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 262,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Closure feed {tag} contains private key material in {name}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 310,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Split part exceeds the unchanged public-asset budget\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 405,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Published asset listing is invalid\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 443,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Published closure feed {tag} asset listing is invalid\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 455,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Published closure asset differs: {tag}/{name}\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 266,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Closure feed catalogue {tag}/{name} is unreadable or holds private key material\")"
+    },
+    {
+      "path": "scripts/verify-release-assets.py",
+      "line": 353,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"Compressed ISO asset is not an xz stream: {iso}\")"
+    },
+    {
+      "path": "scripts/release-qa-plan.py",
+      "line": 151,
+      "kind": "Raise",
+      "source": "raise SystemExit(main())"
+    },
+    {
+      "path": "scripts/release-qa-plan.py",
+      "line": 22,
+      "kind": "Raise",
+      "source": "raise ValueError(\"expected existing LitAI release plan\")"
+    },
+    {
+      "path": "scripts/release-qa-plan.py",
+      "line": 29,
+      "kind": "Raise",
+      "source": "raise ValueError(\"release plan identity differs\")"
+    },
+    {
+      "path": "scripts/release-qa-plan.py",
+      "line": 32,
+      "kind": "Raise",
+      "source": "raise ValueError(\"release plan selects another current policy\")"
+    },
+    {
+      "path": "scripts/release-qa-plan.py",
+      "line": 34,
+      "kind": "Raise",
+      "source": "raise ValueError(\"release plan requires a clean selected source revision\")"
+    },
+    {
+      "path": "scripts/release-qa-plan.py",
+      "line": 48,
+      "kind": "Raise",
+      "source": "raise ValueError(\"public QA requires the selected GitHub release provider\")"
+    },
+    {
+      "path": "scripts/release-qa-plan.py",
+      "line": 67,
+      "kind": "Raise",
+      "source": "raise ValueError(\n                \"receipt root must be an existing owned absolute directory\"\n            )"
+    },
+    {
+      "path": "scripts/release-qa-plan.py",
+      "line": 72,
+      "kind": "Raise",
+      "source": "raise ValueError(\n                \"bhyve WORK must be a new child separate from retained receipts\"\n            )"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 85,
+      "kind": "shell-boundary",
+      "source": "fail() { echo \"master-release: $*\" >&2; exit 1; }"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 99,
+      "kind": "shell-boundary",
+      "source": "  [[ $RELEASE =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || fail 'release version must be X.Y.Z'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 115,
+      "kind": "shell-boundary",
+      "source": "  [ \"${#missing[@]}\" -eq 0 ] || fail \"missing image inspection tools: ${missing[*]}\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 160,
+      "kind": "shell-boundary",
+      "source": "      key=$(master_state record \"$1\") || fail \"cannot checkpoint $1 outputs\" ;;"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 172,
+      "kind": "shell-boundary",
+      "source": "step_enabled() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 186,
+      "kind": "shell-boundary",
+      "source": "            --image \"$SELECTED_NAME\" >/dev/null || fail 'previous split step input no longer verifies'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 195,
+      "kind": "shell-boundary",
+      "source": "step_preflight() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 199,
+      "kind": "shell-boundary",
+      "source": "  for tool in git xz jq; do command -v \"$tool\" >/dev/null || fail \"missing tool: $tool\"; done"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 200,
+      "kind": "shell-boundary",
+      "source": "  command -v python3 >/dev/null || command -v python3.12 >/dev/null || fail 'Python 3 is required for mastering checkpoints'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 201,
+      "kind": "shell-boundary",
+      "source": "  command -v sha256 >/dev/null || command -v sha256sum >/dev/null || fail 'missing sha256/sha256sum'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 202,
+      "kind": "shell-boundary",
+      "source": "  [[ $MAIN_COMMIT =~ ^[0-9a-f]{40}$ ]] || fail 'MAIN_COMMIT must be the full 40-hex commit to master'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 204,
+      "kind": "shell-boundary",
+      "source": "    git ls-remote \"$REPO_URL\" \"$MAIN_COMMIT\" >/dev/null || fail \"cannot reach $REPO_URL\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 205,
+      "kind": "shell-boundary",
+      "source": "    [ -d \"$WORK\" ] || fail \"work directory $WORK does not exist\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 208,
+      "kind": "shell-boundary",
+      "source": "    [ \"$free_kb\" -gt 31457280 ] || fail \"less than 30 GB free in $WORK\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 219,
+      "kind": "shell-boundary",
+      "source": "      || fail \"incomplete or foreign product cache: $dir (preserved; select another WORK)\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 229,
+      "kind": "shell-boundary",
+      "source": "  [ -d \"$dir.git\" ] && [ ! -L \"$dir.git\" ] || fail \"invalid source clone: $dir.git (preserved)\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 230,
+      "kind": "shell-boundary",
+      "source": "  stage=$(mktemp -d \"$WORK/.product-$(short).XXXXXX\") || fail 'cannot create product staging directory'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 234,
+      "kind": "shell-boundary",
+      "source": "    fail \"product archive failed; incomplete export retained at $stage\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 243,
+      "kind": "shell-boundary",
+      "source": "step_packages() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 262,
+      "kind": "shell-boundary",
+      "source": "step_secureboot() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 271,
+      "kind": "shell-boundary",
+      "source": "step_resolve() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 280,
+      "kind": "shell-boundary",
+      "source": "step_feed() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 284,
+      "kind": "shell-boundary",
+      "source": "    fail \"$FEED_OUT already holds a staged feed; use another PACKAGE_REPOSITORY_TAG or FEED_OUT\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 304,
+      "kind": "shell-boundary",
+      "source": "step_catalogue() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 307,
+      "kind": "shell-boundary",
+      "source": "  [ -s \"$CHECKOUT_CATALOG\" ] || fail \"no checkout catalogue at $CHECKOUT_CATALOG\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 310,
+      "kind": "shell-boundary",
+      "source": "    || fail \"$CHECKOUT_CATALOG does not name source $SOURCE_REVISION and ports $PORTS_REVISION: rebuild the checkout feed (scripts/build-checkout-packages.py, make-checkout-catalog.py) and stage it first\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 314,
+      "kind": "shell-boundary",
+      "source": "step_iso() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 317,
+      "kind": "shell-boundary",
+      "source": "      || fail 'Secure Boot artifacts are built and qualified for amd64 only'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 343,
+      "kind": "shell-boundary",
+      "source": "      sh ./build-iso.sh ) >\"$WORK/evidence/build-iso-$(short).log\" 2>&1 || fail \"build-iso.sh failed; see $WORK/evidence/build-iso-$(short).log\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 376,
+      "kind": "shell-boundary",
+      "source": "                    'import sqlite3; c = sqlite3.connect(\":memory:\"); assert c.execute(\"select 42\").fetchone()[0] == 42; print(\"native live root: import sqlite3 ok, sqlite\", sqlite3.sqlite_version)'],"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 402,
+      "kind": "shell-boundary",
+      "source": "  [[ $MAIN_COMMIT =~ ^[0-9a-f]{40}$ ]] || fail 'split media requires a full selected MAIN_COMMIT'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 403,
+      "kind": "shell-boundary",
+      "source": "  [[ $MEDIA_MANIFEST_SHA256 =~ ^[0-9a-f]{64}$ ]] || fail 'split media requires MEDIA_MANIFEST_SHA256'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 404,
+      "kind": "shell-boundary",
+      "source": "  [[ $RELEASE =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]] || fail 'split media requires a release version'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 407,
+      "kind": "shell-boundary",
+      "source": "  [ \"$major\" -gt 1 ] || { [ \"$major\" -eq 1 ] && [ \"$minor\" -ge 6 ]; } || fail 'split mastering begins with 1.6.0'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 408,
+      "kind": "shell-boundary",
+      "source": "  case ${ARCH:-amd64} in amd64 | aarch64) ;; *) fail 'ARCH must be amd64 or aarch64' ;; esac"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 410,
+      "kind": "shell-boundary",
+      "source": "  [ \"$(basename \"$MEDIA_MANIFEST\")\" = \"$SELECTED_NAME.parts.json.xz\" ] || fail 'split manifest does not name the selected release and architecture'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 421,
+      "kind": "shell-boundary",
+      "source": "    --image \"$SELECTED_NAME\" --out \"$SELECTED_ISO\" >\"$tmp/verified.json\" || fail \"split verification failed; retained $tmp\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 439,
+      "kind": "shell-boundary",
+      "source": "  [ \"$runtime_status\" -eq 0 ] || fail 'native import sqlite3 fails in the live root'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 443,
+      "kind": "shell-boundary",
+      "source": "step_inspect() { step_verify inspect; }"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 445,
+      "kind": "shell-boundary",
+      "source": "step_verify() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 459,
+      "kind": "shell-boundary",
+      "source": "    [ -n \"$xz\" ] || fail \"no .iso.xz in $out\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 461,
+      "kind": "shell-boundary",
+      "source": "    xz -t \"$xz\" || fail 'xz stream is damaged'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 463,
+      "kind": "shell-boundary",
+      "source": "    [ \"$size\" -lt \"$XZ_BUDGET\" ] || fail \"$xz is $size bytes, over the $XZ_BUDGET release asset budget\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 466,
+      "kind": "shell-boundary",
+      "source": "    [ \"$want\" = \"$got\" ] || fail \"sha256 of $xz does not match its .sha256 file\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 469,
+      "kind": "shell-boundary",
+      "source": "    [ -z \"$want\" ] || [ \"$want\" = \"$got\" ] || fail 'decompressed image does not match the raw .sha256'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 477,
+      "kind": "shell-boundary",
+      "source": "    bsdtar -tf \"$iso\" >\"$inspection/members.txt\" || fail \"cannot inventory image; retained $inspection\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 479,
+      "kind": "shell-boundary",
+      "source": "      case ${ARCH:-amd64} in amd64 | aarch64) ;; *) fail 'packed root requires ARCH=amd64 or aarch64' ;; esac"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 480,
+      "kind": "shell-boundary",
+      "source": "      [ \"$version\" = \"$RELEASE\" ] || fail 'selected product version differs from the planned packed release'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 482,
+      "kind": "shell-boundary",
+      "source": "        >\"$inspection/packed-inspection.json\" || fail \"packed content inspection failed; retained $inspection\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 487,
+      "kind": "shell-boundary",
+      "source": "      || fail \"the image's installer version is not $display_version\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 490,
+      "kind": "shell-boundary",
+      "source": "      || fail \"the image's live Python has no sqlite3 module: add py312-sqlite3 to the live packages\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 492,
+      "kind": "shell-boundary",
+      "source": "    [ -z \"$MEDIA_MANIFEST\" ] || fail 'bsdtar is required for split image content verification'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 498,
+      "kind": "shell-boundary",
+      "source": "step_hwtrace() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 515,
+      "kind": "shell-boundary",
+      "source": "    [ -n \"$xz\" ] || fail \"no .iso.xz in $out\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 518,
+      "kind": "shell-boundary",
+      "source": "  [ ! -e \"$ASSETS_DIR/$name\" ] || fail \"$ASSETS_DIR/$name exists: published tags are immutable, move it away first\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 529,
+      "kind": "shell-boundary",
+      "source": "    || fail \"build-hwtrace-image.sh failed; see $WORK/evidence/build-hwtrace-$(short).log\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 530,
+      "kind": "shell-boundary",
+      "source": "  [ -s \"$tmp/out/$name\" ] && [ -s \"$tmp/out/$name.sha256\" ] || fail \"no $name with its .sha256 in $tmp/out\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 541,
+      "kind": "shell-boundary",
+      "source": "  [[ $QA_DIR == /* && $QA_DIR != *$'\\n'* ]] || fail 'split QA requires an absolute QA_DIR without newlines'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 549,
+      "kind": "shell-boundary",
+      "source": "    --image \"$SELECTED_NAME\" >\"$tmp/verified.json\" || fail \"split QA input failed; retained $tmp\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 553,
+      "kind": "shell-boundary",
+      "source": "  remote_dir=$(ssh \"$QA_USER@$QA_HOST\" \"umask 077; mktemp -d $(shell_quote \"$QA_DIR.split.XXXXXX\")\") || fail 'cannot create private QA directory'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 554,
+      "kind": "shell-boundary",
+      "source": "  [[ $remote_dir == \"$QA_DIR.split.\"* && $remote_dir != *$'\\n'* ]] || fail 'unexpected QA directory reply'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 572,
+      "kind": "shell-boundary",
+      "source": "  [ \"$qa_status\" -eq 0 ] || fail \"split QEMU QA failed ($qa_status); retained $remote_dir\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 576,
+      "kind": "shell-boundary",
+      "source": "step_qa() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 593,
+      "kind": "shell-boundary",
+      "source": "      WORK=$QA_DIR/work sh ./test-qemu.sh ../$(basename \"${xz%.xz}\")\" || fail 'QEMU QA failed'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 615,
+      "kind": "shell-boundary",
+      "source": "  [[ $dev =~ ^/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$ ]] || fail \"$dev is not a whole-disk device path (no partitions)\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 616,
+      "kind": "shell-boundary",
+      "source": "  info=$(stick_info \"$dev\") || fail \"cannot read $dev (is it attached?)\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 618,
+      "kind": "shell-boundary",
+      "source": "  [ \"$type\" = disk ] || fail \"$dev is a $type, not a whole disk\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 619,
+      "kind": "shell-boundary",
+      "source": "  [ \"$tran\" = usb ] || fail \"$dev is not a USB device (transport '$tran')\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 620,
+      "kind": "shell-boundary",
+      "source": "  for s in $DENY_SERIALS; do [ \"$serial\" != \"$s\" ] || fail \"$dev is on the deny list (serial $serial): never written\"; done"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 621,
+      "kind": "shell-boundary",
+      "source": "  [ \"$size\" -le \"$STICK_MAX_BYTES\" ] || fail \"$dev is $size bytes, over the $STICK_MAX_BYTES limit for a stick\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 622,
+      "kind": "shell-boundary",
+      "source": "  [ \"$size\" -ge \"$raw_size\" ] || fail \"$dev is $size bytes, smaller than the $raw_size byte image\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 623,
+      "kind": "shell-boundary",
+      "source": "  [ \"$serial\" = \"$want_serial\" ] || fail \"$dev has serial '$serial', not the '$want_serial' you named\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 625,
+      "kind": "shell-boundary",
+      "source": "    fail \"$dev has a mounted filesystem; unmount it first\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 631,
+      "kind": "shell-boundary",
+      "source": "step_sticks() {"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 641,
+      "kind": "shell-boundary",
+      "source": "      *) fail \"sticks: unknown option $1\" ;;"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 645,
+      "kind": "shell-boundary",
+      "source": "    [ -z \"$iso\" ] || fail 'sticks: choose exactly one --iso or --manifest'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 646,
+      "kind": "shell-boundary",
+      "source": "    [[ $manifest_pin =~ ^[0-9a-f]{64}$ ]] || fail 'sticks: --manifest-sha256 is required'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 648,
+      "kind": "shell-boundary",
+      "source": "    [ -z \"$manifest_pin\" ] || fail 'sticks: --manifest-sha256 requires --manifest'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 649,
+      "kind": "shell-boundary",
+      "source": "    [ -f \"$iso\" ] || fail 'sticks: --iso FILE.iso.xz or --manifest FILE.parts.json.xz is required'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 651,
+      "kind": "shell-boundary",
+      "source": "  [[ $raw_sha =~ ^[0-9a-f]{64}$ ]] || fail 'sticks: --raw-sha256 must be the 64-hex digest of the decompressed image'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 652,
+      "kind": "shell-boundary",
+      "source": "  [[ $raw_size =~ ^[0-9]+$ ]] || fail 'sticks: --raw-size must be the image size in bytes'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 653,
+      "kind": "shell-boundary",
+      "source": "  [ \"${#devices[@]}\" -gt 0 ] || fail 'sticks: name at least one --device /dev/sdX:SERIAL'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 655,
+      "kind": "shell-boundary",
+      "source": "    [[ $spec == /dev/*:* ]] || fail \"sticks: '$spec' is not /dev/NAME:SERIAL\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 661,
+      "kind": "shell-boundary",
+      "source": "      || fail 'sticks: split media verification failed before writes'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 663,
+      "kind": "shell-boundary",
+      "source": "      [ \"$(jq -r '.image.bytes' <<<\"$verified\")\" = \"$raw_size\" ] || fail 'sticks: selected raw identity differs from the manifest'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 671,
+      "kind": "shell-boundary",
+      "source": "        --out \"$raw_source\" >\"$tmp/reconstructed.json\" || fail \"sticks: reconstruction failed; retained $tmp\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 674,
+      "kind": "shell-boundary",
+      "source": "    xz -t \"$iso\" || fail 'the image is damaged'"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 692,
+      "kind": "shell-boundary",
+      "source": "      [ \"$got\" = \"$raw_sha\" ] || fail \"$dev read back $got, not $raw_sha\""
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 738,
+      "kind": "shell-boundary",
+      "source": "  case $ARCH in amd64 | aarch64) ;; *) fail \"unsupported architecture: $ARCH\" ;; esac"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 743,
+      "kind": "shell-boundary",
+      "source": "          fail 'planned 1.6 signing requires the reviewed operator signing workflow after QA; legacy all/secureboot/feed cannot dispatch signing on a worker' ;;"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 750,
+      "kind": "shell-boundary",
+      "source": "            || fail 'planned 1.6 construction requires explicit full product/source/ports revisions' ;;"
+    },
+    {
+      "path": "scripts/master-release.sh",
+      "line": 762,
+      "kind": "shell-boundary",
+      "source": "      *) fail \"unknown step: $s\" ;;"
+    },
+    {
+      "path": "scripts/check-closure-feed.sh",
+      "line": 22,
+      "kind": "shell-boundary",
+      "source": "fail() { echo \"closure feed refused: $*\" >&2; exit 1; }"
+    },
+    {
+      "path": "scripts/check-closure-feed.sh",
+      "line": 24,
+      "kind": "shell-boundary",
+      "source": "[ -s \"$PUBKEY\" ] || fail \"public key $PUBKEY is missing\""
+    },
+    {
+      "path": "scripts/check-closure-feed.sh",
+      "line": 25,
+      "kind": "shell-boundary",
+      "source": "[ -d \"$ISO_REPO/All\" ] || fail \"ISO repository $ISO_REPO/All is missing\""
+    },
+    {
+      "path": "scripts/check-closure-feed.sh",
+      "line": 54,
+      "kind": "shell-boundary",
+      "source": "\t*) fail \"$url is not one of our release feeds\" ;;"
+    },
+    {
+      "path": "scripts/check-closure-feed.sh",
+      "line": 56,
+      "kind": "shell-boundary",
+      "source": "\tfetch -q -T 30 -o /dev/null \"$url/meta.conf\" || fail \"shard $url does not answer\""
+    },
+    {
+      "path": "scripts/check-closure-feed.sh",
+      "line": 68,
+      "kind": "shell-boundary",
+      "source": "[ \"$number\" -gt 0 ] || fail \"no shard URLs\""
+    },
+    {
+      "path": "scripts/check-closure-feed.sh",
+      "line": 81,
+      "kind": "shell-boundary",
+      "source": "\tfail \"could not initialize the isolated package database\""
+    },
+    {
+      "path": "scripts/check-closure-feed.sh",
+      "line": 87,
+      "kind": "shell-boundary",
+      "source": "\tfail \"a shard's catalogue is unsigned, signed with another key, or unreadable\""
+    },
+    {
+      "path": "scripts/check-closure-feed.sh",
+      "line": 106,
+      "kind": "shell-boundary",
+      "source": "\tfail \"the installer's roots do not resolve without pkg.FreeBSD.org\""
+    },
+    {
+      "path": "scripts/check-closure-feed.sh",
+      "line": 108,
+      "kind": "shell-boundary",
+      "source": "grep -q 'Number of packages to be installed' \"$work/plan.log\" || fail \"the dry run planned nothing\""
+    },
+    {
+      "path": "scripts/check-checkout-feed-abi.sh",
+      "line": 16,
+      "kind": "shell-boundary",
+      "source": "fail() { echo \"checkout feed refused: $*\" >&2; exit 1; }"
+    },
+    {
+      "path": "scripts/check-checkout-feed-abi.sh",
+      "line": 23,
+      "kind": "shell-boundary",
+      "source": "entries=$(tar -xOf \"$catalogue\" packagesite.yaml 2>/dev/null) || fail \"$catalogue is unreadable\""
+    },
+    {
+      "path": "scripts/check-checkout-feed-abi.sh",
+      "line": 24,
+      "kind": "shell-boundary",
+      "source": "[ -n \"$entries\" ] || fail \"$catalogue lists no packages\""
+    },
+    {
+      "path": "scripts/check-checkout-feed-abi.sh",
+      "line": 26,
+      "kind": "shell-boundary",
+      "source": "[ -n \"$abis\" ] || fail \"no package in $catalogue declares an ABI\""
+    },
+    {
+      "path": "scripts/check-checkout-feed-abi.sh",
+      "line": 27,
+      "kind": "shell-boundary",
+      "source": "[ \"$abis\" = \"$abi\" ] || fail \"its packages declare $(echo $abis) but this image is $abi (build the checkout feed with build-checkout-packages.py --abi $abi)\""
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 15,
+      "kind": "Raise",
+      "source": "raise ValueError('kernel set architecture must be amd64 or aarch64')"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 63,
+      "kind": "Raise",
+      "source": "raise ValueError(\"kernel module alias must target an inspected regular module\")"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 66,
+      "kind": "Raise",
+      "source": "raise ValueError(\"an \" + label + \" ELF64 kernel is required in the set\")"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 69,
+      "kind": "Raise",
+      "source": "raise ValueError(\"a FreeBSD 16 kernel is required in the set\")"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 71,
+      "kind": "Raise",
+      "source": "raise ValueError(\"kernel set must include its GEOM UZIP module\")"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 27,
+      "kind": "Raise",
+      "source": "raise ValueError(\"kernel set contains an unsafe member: \" + raw)"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 37,
+      "kind": "Raise",
+      "source": "raise ValueError(\"kernel set contains a duplicate member: \" + normalized)"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 35,
+      "kind": "Raise",
+      "source": "raise ValueError(\"kernel set contains a member outside its kernel/DTB trees: \" + raw)"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 46,
+      "kind": "Raise",
+      "source": "raise ValueError(\"unsafe kernel module alias: \" + raw)"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 51,
+      "kind": "Raise",
+      "source": "raise ValueError(\"invalid kernel module: \" + raw)"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 56,
+      "kind": "Raise",
+      "source": "raise ValueError(\"an \" + label + \" ELF64 module is required: \" + raw)"
+    },
+    {
+      "path": "scripts/check-arm-kernel-set.py",
+      "line": 60,
+      "kind": "Raise",
+      "source": "raise ValueError(\"invalid kernel file in set\")"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 32,
+      "kind": "Raise",
+      "source": "raise ValueError('regular nonsymlink UZIP input required')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 200,
+      "kind": "Raise",
+      "source": "raise ValueError('RAM root symlink chain exceeds inspection budget')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 229,
+      "kind": "Raise",
+      "source": "raise ValueError('packed architecture must be amd64 or aarch64')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 248,
+      "kind": "Raise",
+      "source": "raise ValueError('packed RAM installer ABI mismatch')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 37,
+      "kind": "Raise",
+      "source": "raise ValueError('invalid UZIP header')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 41,
+      "kind": "Raise",
+      "source": "raise ValueError('unsupported UZIP codec/version')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 45,
+      "kind": "Raise",
+      "source": "raise ValueError('UZIP geometry exceeds inspection budget')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 48,
+      "kind": "Raise",
+      "source": "raise ValueError('truncated UZIP offset table')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 56,
+      "kind": "Raise",
+      "source": "raise ValueError('UZIP cluster offset outside payload')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 58,
+      "kind": "Raise",
+      "source": "raise ValueError('insufficient scratch space for expanded RAM root')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 134,
+      "kind": "Raise",
+      "source": "raise ValueError('RAM root requires exactly one inode for ' + path)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 139,
+      "kind": "Raise",
+      "source": "raise ValueError('RAM root requires an allocated regular file: ' + path)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 142,
+      "kind": "Raise",
+      "source": "raise ValueError('invalid RAM root file size: ' + path)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 148,
+      "kind": "Raise",
+      "source": "raise ValueError('RAM root metadata exceeds inspection budget: ' + path)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 151,
+      "kind": "Raise",
+      "source": "raise ValueError('incomplete RAM root file: ' + path)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 208,
+      "kind": "Raise",
+      "source": "raise ValueError('insufficient scratch space for RAM file inspection')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 241,
+      "kind": "Raise",
+      "source": "raise ValueError('packed installation kernel set differs from the outer ISO')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 246,
+      "kind": "Raise",
+      "source": "raise ValueError('packed RAM boot set differs from the outer ISO: ' + name)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 253,
+      "kind": "Raise",
+      "source": "raise ValueError('packed installer archive does not match MANIFEST: ' + name)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 256,
+      "kind": "Raise",
+      "source": "raise ValueError('expected installer version must be X.Y.Z')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 261,
+      "kind": "Raise",
+      "source": "raise ValueError('packed installer version differs from the selected release')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 132,
+      "kind": "Raise",
+      "source": "raise ValueError('cannot locate required RAM root file: ' + path) from error"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 159,
+      "kind": "Raise",
+      "source": "raise ValueError('RAM root symlink loop: ' + original)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 164,
+      "kind": "Raise",
+      "source": "raise ValueError('cannot locate required RAM root file: ' + path)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 168,
+      "kind": "Raise",
+      "source": "raise ValueError('RAM root requires an allocated file: ' + path)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 173,
+      "kind": "Raise",
+      "source": "raise ValueError('RAM root requires a regular file or bounded alias: ' + path)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 176,
+      "kind": "Raise",
+      "source": "raise ValueError('RAM root symlink target exceeds inspection budget')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 181,
+      "kind": "Raise",
+      "source": "raise ValueError('invalid RAM root symlink metadata')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 185,
+      "kind": "Raise",
+      "source": "raise ValueError('invalid RAM root symlink target')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 187,
+      "kind": "Raise",
+      "source": "raise ValueError('unsafe RAM root symlink target')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 215,
+      "kind": "Raise",
+      "source": "raise ValueError('cannot read complete RAM root file: ' + path)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 271,
+      "kind": "Raise",
+      "source": "raise ValueError('packed Python/SQLite payload is not native ' + label + ' ELF')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 72,
+      "kind": "Raise",
+      "source": "raise ValueError('invalid UZIP backward reference')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 79,
+      "kind": "Raise",
+      "source": "raise ValueError('UZIP cluster has no end offset')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 82,
+      "kind": "Raise",
+      "source": "raise ValueError('invalid UZIP compressed cluster extent')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 92,
+      "kind": "Raise",
+      "source": "raise ValueError('truncated UZIP cluster')"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 105,
+      "kind": "Raise",
+      "source": "raise ValueError('UZIP cluster %d does not decode to its declared size' % index)"
+    },
+    {
+      "path": "scripts/arm-ram-inspect.py",
+      "line": 195,
+      "kind": "Raise",
+      "source": "raise ValueError('RAM root symlink escapes the image namespace')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 31,
+      "kind": "Raise",
+      "source": "raise ValueError('absolute regular nonsymlink package inputs required')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 55,
+      "kind": "Raise",
+      "source": "raise ValueError('package closure manifest checksum mismatch')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 58,
+      "kind": "Raise",
+      "source": "raise ValueError('expected an ARM Omarchy package closure')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 61,
+      "kind": "Raise",
+      "source": "raise ValueError('invalid package closure size')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 81,
+      "kind": "Raise",
+      "source": "raise ValueError('closure does not select the pinned Omarchy package')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 83,
+      "kind": "Raise",
+      "source": "raise ValueError('Omarchy requires the native AArch64 ABI')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 94,
+      "kind": "Raise",
+      "source": "raise ValueError('package closure contains unrelated archives')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 141,
+      "kind": "Raise",
+      "source": "raise ValueError('private root and empty repository directory required')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 180,
+      "kind": "Raise",
+      "source": "raise ValueError('native pkg installation failed with status %d' % result.returncode)"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 182,
+      "kind": "Raise",
+      "source": "raise ValueError('native package script failed despite successful pkg exit')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 49,
+      "kind": "Raise",
+      "source": "raise ValueError('cyclic package dependency closure') from error"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 67,
+      "kind": "Raise",
+      "source": "raise ValueError('unsafe package name/version')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 69,
+      "kind": "Raise",
+      "source": "raise ValueError('duplicate package name in closure')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 71,
+      "kind": "Raise",
+      "source": "raise ValueError('foreign package ABI in closure')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 73,
+      "kind": "Raise",
+      "source": "raise ValueError('invalid package digest')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 78,
+      "kind": "Raise",
+      "source": "raise ValueError('invalid package dependency list')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 90,
+      "kind": "Raise",
+      "source": "raise ValueError('missing dependency in package closure: ' + name)"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 101,
+      "kind": "Raise",
+      "source": "raise ValueError('package archive checksum/size mismatch: ' + name)"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 104,
+      "kind": "Raise",
+      "source": "raise ValueError('package archive identity mismatch: ' + name)"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 106,
+      "kind": "Raise",
+      "source": "raise ValueError('package archive dependencies mismatch: ' + name)"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 123,
+      "kind": "Raise",
+      "source": "raise ValueError('package changed while staging: ' + row['name'])"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 135,
+      "kind": "Raise",
+      "source": "raise ValueError('installed closure identity mismatch: ' + row['name'])"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 149,
+      "kind": "Raise",
+      "source": "raise ValueError('staged archive changed before installation: ' + name)"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 153,
+      "kind": "Raise",
+      "source": "raise ValueError('chroot package view mismatch: ' + name)"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 198,
+      "kind": "Raise",
+      "source": "raise ValueError('local repository copy mismatch: ' + row['name'])"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 215,
+      "kind": "Raise",
+      "source": "raise ValueError('--destination required')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 219,
+      "kind": "Raise",
+      "source": "raise ValueError('--root required')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 223,
+      "kind": "Raise",
+      "source": "raise ValueError('--root, --destination and --repository required')"
+    },
+    {
+      "path": "scripts/arm-package-closure.py",
+      "line": 227,
+      "kind": "Raise",
+      "source": "raise ValueError('--destination and --repository required')"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 49,
+      "kind": "Raise",
+      "source": "raise ValueError(\"unsupported signed snapshot input schema\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 52,
+      "kind": "Raise",
+      "source": "raise ValueError(\"fetch workers must be one to sixteen\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 54,
+      "kind": "Raise",
+      "source": "raise ValueError(\"fetch batch packages must be one to 128\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 75,
+      "kind": "Raise",
+      "source": "raise ValueError(\"signed archive paths conflict as files and directories\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 96,
+      "kind": "Raise",
+      "source": "raise ValueError(\"parallel fetch exceeds retained database/log budget or disk reserve\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 188,
+      "kind": "Raise",
+      "source": "raise ValueError(\"publisher must be HTTPS without credentials, query or fragment\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 197,
+      "kind": "Raise",
+      "source": "raise ValueError(\"unsafe archive path\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 205,
+      "kind": "Raise",
+      "source": "raise ValueError(\"expected a PEM public key; private material is not accepted\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 320,
+      "kind": "Raise",
+      "source": "raise ValueError(\"empty or oversized signed catalogue\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 342,
+      "kind": "Raise",
+      "source": "raise ValueError(\"fetched archive inventory differs from signed catalogue selection\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 358,
+      "kind": "Raise",
+      "source": "raise ValueError(\"signed package ABI differs from selected target\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 364,
+      "kind": "Raise",
+      "source": "raise ValueError(\"qa_mode must be iterative or final-rc\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 367,
+      "kind": "Raise",
+      "source": "raise ValueError(\"final-rc requires public HTTPS assets with local cache overrides disabled\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 374,
+      "kind": "Raise",
+      "source": "raise ValueError(\"verified cache root must be an absolute isolated namespace\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 392,
+      "kind": "Raise",
+      "source": "raise ValueError(\"signed snapshot verification requires FreeBSD root and isolated scratch state\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 399,
+      "kind": "Raise",
+      "source": "raise ValueError(\"expected a concrete FreeBSD ABI and matching OSVERSION\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 402,
+      "kind": "Raise",
+      "source": "raise ValueError(\"pkg executable must have an absolute path\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 406,
+      "kind": "Raise",
+      "source": "raise ValueError(\"pkg executable must be root-owned and not writable by others\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 410,
+      "kind": "Raise",
+      "source": "raise ValueError(\"invalid repository ID\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 412,
+      "kind": "Raise",
+      "source": "raise ValueError(\"expected exact three-file metadata inventory\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 418,
+      "kind": "Raise",
+      "source": "raise ValueError(\"select an HTTPS publisher, offline directory, or both for seed reuse\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 429,
+      "kind": "Raise",
+      "source": "raise ValueError(\"fetch timeout must be one to 3600 seconds\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 431,
+      "kind": "Raise",
+      "source": "raise ValueError(\"select all packages or a nonempty package-name list\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 433,
+      "kind": "Raise",
+      "source": "raise ValueError(\"case must be a fresh absolute directory\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 544,
+      "kind": "Raise",
+      "source": "raise ValueError(\"cache serving requires the exact reviewed native authenticated result\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 548,
+      "kind": "Raise",
+      "source": "raise ValueError(\"cache service requires exact signed metadata inventory\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 550,
+      "kind": "Raise",
+      "source": "raise ValueError(\"native result catalogue/key binding differs\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 552,
+      "kind": "Raise",
+      "source": "raise ValueError(\"final-rc cannot serve a local cache override\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 554,
+      "kind": "Raise",
+      "source": "raise ValueError(\"cache service duration/port outside bound\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 561,
+      "kind": "Raise",
+      "source": "raise ValueError(\"empty or oversized verified package selection\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 46,
+      "kind": "Raise",
+      "source": "raise ValueError(\"parallel fetch options require signed snapshot inputs version 2\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 72,
+      "kind": "Raise",
+      "source": "raise ValueError(\"native fetch argument budget exceeded\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 324,
+      "kind": "Raise",
+      "source": "raise ValueError(\"duplicate or unsafe signed package name\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 327,
+      "kind": "Raise",
+      "source": "raise ValueError(\"duplicate signed archive path\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 331,
+      "kind": "Raise",
+      "source": "raise ValueError(\"empty signed package archive\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 372,
+      "kind": "Raise",
+      "source": "raise ValueError(\"final-rc requires the public GitHub or FreeBSD package publisher\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 385,
+      "kind": "Raise",
+      "source": "raise ValueError(\"public final-rc metadata differs from selected pin: \" + name)"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 424,
+      "kind": "Raise",
+      "source": "raise ValueError(\"offline payload directory is unavailable\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 459,
+      "kind": "Raise",
+      "source": "raise ValueError(\"unsupported native repository database layout\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 470,
+      "kind": "Raise",
+      "source": "raise ValueError(\"signed payload selection exceeds download budget or disk reserve\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 481,
+      "kind": "Raise",
+      "source": "raise ValueError(\"private package database initialization failed\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 491,
+      "kind": "Raise",
+      "source": "raise ValueError(\"verified cache refused: \" + origin.cache_failure)"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 495,
+      "kind": "Raise",
+      "source": "raise ValueError(\"frozen authenticated catalogue database changed during fetch\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 498,
+      "kind": "Raise",
+      "source": "raise ValueError(\"unexpected private cache files outside fetched payloads\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 566,
+      "kind": "Raise",
+      "source": "raise ValueError(\"unsafe authenticated database path\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 92,
+      "kind": "Raise",
+      "source": "raise ValueError(\"private native database contains a link or special file\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 149,
+      "kind": "Raise",
+      "source": "raise ValueError(\"authenticated catalogue clone changed during native fetch\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 152,
+      "kind": "Raise",
+      "source": "raise ValueError(\"native fetch populated a cache outside its selected payloads\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 167,
+      "kind": "Raise",
+      "source": "raise ValueError(\"published payloads changed after native batch verification\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 169,
+      "kind": "Raise",
+      "source": "raise ValueError(\"authenticated source catalogue changed during parallel fetch\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 175,
+      "kind": "Raise",
+      "source": "raise"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 349,
+      "kind": "Raise",
+      "source": "raise ValueError(f\"fetched archive size/type differs: {name}\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 465,
+      "kind": "Raise",
+      "source": "raise ValueError(\"missing or duplicate selected package\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 573,
+      "kind": "Raise",
+      "source": "raise ValueError(\"verified result differs from authenticated catalogue\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 607,
+      "kind": "Raise",
+      "source": "raise ValueError(\"cache serving requires an isolated --cache-root\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 127,
+      "kind": "Raise",
+      "source": "raise ValueError(\"authenticated catalogue changed before native fetch\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 134,
+      "kind": "Raise",
+      "source": "raise ValueError(\"native fetch database clone differs from authenticated input\")"
+    },
+    {
+      "path": "scripts/signed-package-snapshot.py",
+      "line": 273,
+      "kind": "Raise",
+      "source": "raise ValueError(\"offline archive size/type differs\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 47,
+      "kind": "Raise",
+      "source": "raise SystemExit(f\"{release['tagName']} is a draft or prerelease\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 49,
+      "kind": "Raise",
+      "source": "raise SystemExit(f\"{release['tagName']} is not GitHub's latest release ({latest})\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 65,
+      "kind": "Raise",
+      "source": "raise SystemExit(\"published split images require their approved release input record\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 68,
+      "kind": "Raise",
+      "source": "raise SystemExit(\"published split assets differ from the approved release input record\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 77,
+      "kind": "Raise",
+      "source": "raise SystemExit(\"published assets differ from the approved release input record\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 96,
+      "kind": "Raise",
+      "source": "raise SystemExit(\"published image parts have no approved manifest\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 98,
+      "kind": "Raise",
+      "source": "raise SystemExit(f\"no published image for {version}\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 101,
+      "kind": "Raise",
+      "source": "raise SystemExit(\"published image has multiple competing transports\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 136,
+      "kind": "Raise",
+      "source": "raise SystemExit(f\"{tag} is not a daemonarchy-<version> release\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 140,
+      "kind": "Raise",
+      "source": "raise SystemExit(f\"write {notes} before recording the release\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 84,
+      "kind": "Raise",
+      "source": "raise SystemExit(f\"{name} has no published {checksum}\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 110,
+      "kind": "Raise",
+      "source": "raise SystemExit(f\"{asset['name']} has no published SHA-256 digest\")"
+    },
+    {
+      "path": "scripts/release-current.py",
+      "line": 88,
+      "kind": "Raise",
+      "source": "raise SystemExit(\"published split image has no approved logical-image selection\")"
+    },
+    {
+      "path": "scripts/master-media.py",
+      "line": 16,
+      "kind": "Raise",
+      "source": "raise ValueError(\"expected a canonical release image selection\")"
+    },
+    {
+      "path": "scripts/master-media.py",
+      "line": 19,
+      "kind": "Raise",
+      "source": "raise ValueError(\"split mastering begins with 1.6.0\")"
+    },
+    {
+      "path": "scripts/master-media.py",
+      "line": 25,
+      "kind": "Raise",
+      "source": "raise ValueError(\"manifest differs from the selected release/architecture image\")"
+    },
+    {
+      "path": "scripts/master-media.py",
+      "line": 27,
+      "kind": "Raise",
+      "source": "raise ValueError(\"raw image exceeds the unchanged mastering media budget\")"
+    },
+    {
+      "path": "test-qemu.sh",
+      "line": 87,
+      "kind": "shell-boundary",
+      "source": "\techo 'Enforced Secure Boot tests require UEFI pflash code and enrolled variables' >&2; exit 1"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 38,
+      "kind": "shell-boundary",
+      "source": "    assert info is not None, desktop"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 39,
+      "kind": "shell-boundary",
+      "source": "    assert shutil.which(info.get_executable()), (desktop, info.get_executable())"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 42,
+      "kind": "shell-boundary",
+      "source": "assert not (root / 'applications/Docker.desktop').exists()"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 47,
+      "kind": "shell-boundary",
+      "source": "    assert info is not None and shutil.which(info.get_executable())"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 54,
+      "kind": "shell-boundary",
+      "source": "        assert not key.startswith(('install.aur', 'update.channel', 'setup.default.agent',"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 57,
+      "kind": "shell-boundary",
+      "source": "        assert 'cudalab' not in key or Path('/usr/local/share/applications/cudalab.desktop').exists(), key"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 58,
+      "kind": "shell-boundary",
+      "source": "        assert not any(word in row.get('action', '') for word in ('plymouth', 'docker', 'windows-vm', 'install-dev-env')), key"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 60,
+      "kind": "shell-boundary",
+      "source": "        assert 'install.package' in entries and 'remove.package' in entries"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 64,
+      "kind": "shell-boundary",
+      "source": "                assert entries[key]['action'] == 'uwsm-app -- daemonarchy-pkg gui', key"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 66,
+      "kind": "shell-boundary",
+      "source": "                assert entries[key]['action'] == 'uwsm-app -- octopkg', key"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 68,
+      "kind": "shell-boundary",
+      "source": "            assert entries['install.package']['action'] == 'uwsm-app -- octopkg'"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 80,
+      "kind": "shell-boundary",
+      "source": "assert not visible.intersection(unsupported), visible.intersection(unsupported)"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 83,
+      "kind": "shell-boundary",
+      "source": "    assert name in visible, name"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 91,
+      "kind": "shell-boundary",
+      "source": "        assert shutil.which(name) is None, name"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 94,
+      "kind": "shell-boundary",
+      "source": "    assert result.returncode == 1 and 'not supported on FreeBSD' in result.stderr, (name, result)"
+    },
+    {
+      "path": "tests/installed-desktop.sh",
+      "line": 97,
+      "kind": "shell-boundary",
+      "source": "assert not {'Dictation', 'ScreenRecording'}.intersection(row['value'] for row in options)"
+    },
+    {
+      "path": "tests/qemu-desktop.py",
+      "line": 133,
+      "kind": "Assert",
+      "source": "assert monitors and monitors[0][\"width\"] == 1280 and monitors[0][\"height\"] == 800, monitors"
+    },
+    {
+      "path": "tests/qemu-desktop.py",
+      "line": 135,
+      "kind": "Assert",
+      "source": "assert not any(error.strip() for error in errors), errors"
+    },
+    {
+      "path": "tests/qemu-desktop.py",
+      "line": 157,
+      "kind": "Assert",
+      "source": "assert abs(position[\"x\"] - 400) <= 3 and abs(position[\"y\"] - 300) <= 3, position"
+    },
+    {
+      "path": "tests/qemu-desktop.py",
+      "line": 36,
+      "kind": "Raise",
+      "source": "raise RuntimeError(\"Timed out waiting for \" + description)"
+    },
+    {
+      "path": "tests/qemu-desktop.py",
+      "line": 96,
+      "kind": "Assert",
+      "source": "assert data.startswith(b\"\\x89PNG\\r\\n\\x1a\\n\"), \"compositor did not return a PNG\""
+    },
+    {
+      "path": "tests/qemu-desktop.py",
+      "line": 62,
+      "kind": "Raise",
+      "source": "raise RuntimeError(reply[\"error\"])"
+    },
+    {
+      "path": "tests/qemu-desktop.py",
+      "line": 111,
+      "kind": "Raise",
+      "source": "raise RuntimeError(\"FreeBSD theme setup unexpectedly requested administrator authorization\")"
+    },
+    {
+      "path": "tests/qemu-unlock-geli.py",
+      "line": 20,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Expected bios or uefi\")"
+    },
+    {
+      "path": "tests/qemu-unlock-geli.py",
+      "line": 22,
+      "kind": "Raise",
+      "source": "raise ValueError(\"Use a lowercase alphanumeric disposable test password\")"
+    },
+    {
+      "path": "tests/qemu-unlock-geli.py",
+      "line": 75,
+      "kind": "Raise",
+      "source": "raise"
+    },
+    {
+      "path": "tests/qemu-unlock-geli.py",
+      "line": 47,
+      "kind": "Raise",
+      "source": "raise RuntimeError(\"QMP connection closed\")"
+    },
+    {
+      "path": "tests/qemu-unlock-geli.py",
+      "line": 50,
+      "kind": "Raise",
+      "source": "raise RuntimeError(reply[\"error\"])"
+    }
+  ],
+  "source_SHA256": {
+    "scripts/release-check-1.4.py": "4a9ad83dd9e64d850e8d0c6768d004ed640b1b6ec34e0fd7437de3314390a271",
+    "scripts/release-check-1.3.1.py": "ca68561d386eed613cb1ec35b8626b2f383ccdf86ca4018fd4d3bbecaab91dda",
+    "scripts/verify-release-assets.py": "2d8a30e4be44965e0ca8e8c48e0415e4f4bfba0a5eccb4297fb09de8b32c2828",
+    "scripts/release-qa-plan.py": "3c6739ebd7f0ba87cdac2cdde3447f7cd97c539ed31c4425aa6776802487ca8d",
+    "scripts/master-release.sh": "5fcbf5ef035e0181824063863eec1c159792fac60d5baa34638f9e4e6887872e",
+    "scripts/build-release-packages.sh": "fed0b8f04ac7a5da258f190fa396899fc0139feb2d63c6929b1333f5f928665a",
+    "scripts/check-closure-feed.sh": "56821179b993c6ccdd4fac9ebe1ad5da49581eb6ef4040c3fbb83d9e9fd322aa",
+    "scripts/check-install-resolution.sh": "8abb0f6c7a9c51f898e0afb83ee7073a2aada73e020aa74d2807f1a7d205ce18",
+    "scripts/check-image-size.sh": "3b37a68d2ef0043ea3adaed94ca89a1e6dd8e095bff5118282ce06646adbb7db",
+    "scripts/image-architecture.sh": "451ceb05648a7f0ee6eb09814fc28802dbbf53f120c6acb109fe5746ac04a5f9",
+    "scripts/check-gpu-packages.sh": "a1cca91c819b3b9533112ed8826a521f586e09fb9c34fa7bf15f776893f8273f",
+    "scripts/check-checkout-feed-abi.sh": "863891d8e89206ca7b167d904e056791251d34327f3b27b3f6b69b7583495476",
+    "scripts/collect-iso-packages.sh": "affe43af4ef590bd2d81b1d014942dd9543292a190f62d0ce6b71f837c74cbfd",
+    "scripts/check-arm-kernel-set.py": "19387f73b00ee62e26e8ba92bab872aaf9bfb97c010360fea3cda5efedbb680b",
+    "scripts/arm-ram-inspect.py": "053a4ebe3bc4d3a3f8a212ab340735ee8ca79f89a15680b66bfaecc73b140964",
+    "scripts/arm-package-closure.py": "e667d37a9ef3ca46ed402acb7ff36df7e5b3b565fb2019449f5cf4086861d4c7",
+    "scripts/signed-package-snapshot.py": "627ca2268363f455da690a5e59934aad5d661929d74ba09e08abe3e032e76ae2",
+    "scripts/release-current.py": "9b1e33f603fdc88912550219b8a38c4923129081d26b4b332357a03b3bcac708",
+    "scripts/master-media.py": "651abc1ac449b70d76ed8127119e19ff1ced77ed18d6394c8630b7497c503ec7",
+    "build-iso.sh": "b08ae13acb07963d56a6144e20cf465ff13a2d3f7621f88424c141d7786bdfad",
+    "build-hwtrace-image.sh": "82cdfed831f53f8579a8daeae29ca6e187f5ccd78cae6cb69f12ba0a561b3d74",
+    "test-qemu.sh": "107cff49a37e563f78b2b2bb813c6b2aa283a719c5a94f89795daa7767e74884",
+    "test-bhyve.sh": "1877181f18e5b18ec5119f0c99a545b28ae4a00c4b1a1e46df46a9b04554d414",
+    "tests/installed-desktop.sh": "d517fa15c850a242c55c9019e56dce6d5f237b43b3c5cea7a2b769dbf6f7ebd0",
+    "tests/installed-checkouts.sh": "a53427ff9be55a43e24f48c66d7c1d8521cb53539c97471cd4e89655d3552b35",
+    "tests/qemu-desktop.py": "6fde9673c1b96ae4f6e2563eb253b5dcaa0f588af7cf1dd38b4b93e32ea14af7",
+    "tests/qemu-unlock-geli.py": "b0a40c21de481758ab87aee81f225a2f741218676d58c66e85a665c3b811f62b",
+    "tests/live-image-runtime.sh": "5ce644a91af5c4be0a4a6b864804b2069884d28d199741ad8eb31ea60a7b5fe7",
+    "secureboot/tests/check-runtime-log.py": "a837097cf793c590ad6a7324b939ec7670da86a225e994cffa033a5d55bb7524",
+    "secureboot/tests/check-media-log.py": "794389de98f68c644d1fd41df647654bf78225aa6439e4c2b1ee77ad58b7167d"
+  },
+  "retained_test_files": [
+    "secureboot/tests/check-enrollment.py",
+    "secureboot/tests/check-media-log.py",
+    "secureboot/tests/check-runtime-log.py",
+    "secureboot/tests/preload-probes.lua",
+    "secureboot/tests/runtime-probe.c",
+    "secureboot/tests/test_maintenance.py",
+    "secureboot/tests/test_signing_guards.py",
+    "secureboot/tests/test_stock_kernel.py",
+    "tests/apple-firmware-offline.py",
+    "tests/apple-firmware-offline.sh",
+    "tests/arm-kernel-set.py",
+    "tests/arm-media.py",
+    "tests/arm-package-closure.py",
+    "tests/arm-platform-register.py",
+    "tests/arm-ram-inspect.py",
+    "tests/arm-ram-installer.py",
+    "tests/bios-boot-image.sh",
+    "tests/boot-environment-mounts.sh",
+    "tests/boot-medium-capture.py",
+    "tests/boot-medium-fat.py",
+    "tests/boot-medium-gpt.py",
+    "tests/boot-medium-iso.py",
+    "tests/boot-medium-native.py",
+    "tests/boot-medium-root.py",
+    "tests/boot-medium.py",
+    "tests/boottrace-tools.py",
+    "tests/build-release-packages.sh",
+    "tests/build-timing-record.py",
+    "tests/checkout-feed-abi.sh",
+    "tests/checkout-kernel-identity.sh",
+    "tests/checkout-options.sh",
+    "tests/checkout-packages.sh",
+    "tests/clock-floor.sh",
+    "tests/closure-feed-check.sh",
+    "tests/console-font.sh",
+    "tests/cuda-options.sh",
+    "tests/cuda-probe.c",
+    "tests/cudalab-launcher.sh",
+    "tests/disk-layout.sh",
+    "tests/docs-lifecycle.py",
+    "tests/docs-release-sync.py",
+    "tests/efi-boot-image.sh",
+    "tests/efi-root.sh",
+    "tests/enterprise-wifi-options.sh",
+    "tests/extension-bundles.py",
+    "tests/gpu-config.sh",
+    "tests/gpu-desktop-packages.sh",
+    "tests/gpu-report.py",
+    "tests/graphics-startup.sh",
+    "tests/gui-package-gtk.py",
+    "tests/gui-package-manager.py",
+    "tests/gui-package-transaction.py",
+    "tests/gui-package-window.py",
+    "tests/headless-rescue.sh",
+    "tests/hwtrace-capture.sh",
+    "tests/hwtrace-net.sh",
+    "tests/hwtrace-pi4-network.py",
+    "tests/hwtrace-pi4-simulator.py",
+    "tests/hwtrace-pi4-uefi-simulator.py",
+    "tests/hwtrace-pi4-usb-network.py",
+    "tests/hwtrace-root-overlay.py",
+    "tests/image-architecture.sh",
+    "tests/image-compression.py",
+    "tests/image-package-inputs.py",
+    "tests/install-diagnostics.sh",
+    "tests/install-failed.sh",
+    "tests/install-integrity.sh",
+    "tests/install-resolution.py",
+    "tests/install-trace-baseline.py",
+    "tests/install-trace-media.py",
+    "tests/install-trace.py",
+    "tests/installed-boot-network.sh",
+    "tests/installed-checkouts.sh",
+    "tests/installed-desktop.sh",
+    "tests/installer-baseline-context.py",
+    "tests/installer-charm.sh",
+    "tests/installer-clock.sh",
+    "tests/installer-evidence.py",
+    "tests/installer-extensions.py",
+    "tests/installer-measurements.py",
+    "tests/installer-progress-stats.py",
+    "tests/installer-progress.py",
+    "tests/installer-sdk-audit.py",
+    "tests/installer-wifi-timing.sh",
+    "tests/iso-stage.py",
+    "tests/key-windows-design.sh",
+    "tests/linux-cuda.sh",
+    "tests/live-backend.sh",
+    "tests/live-desktop.sh",
+    "tests/live-image-budget.sh",
+    "tests/live-image-runtime.sh",
+    "tests/live-installer-gtk.py",
+    "tests/live-installer-layout.py",
+    "tests/live-installer.py",
+    "tests/live-media-target.py",
+    "tests/live-power.sh",
+    "tests/live-root-metadata.py",
+    "tests/live-setup.sh",
+    "tests/live-trace-stage.py",
+    "tests/live-virtio-preload.py",
+    "tests/loader-live-menu.lua",
+    "tests/login-trace.py",
+    "tests/lua-extensions.py",
+    "tests/master-image-tools.py",
+    "tests/master-product-cache.py",
+    "tests/master-release.sh",
+    "tests/master-split-media.py",
+    "tests/master-state.py",
+    "tests/native-dirdeps.py",
+    "tests/native-package-plan.py",
+    "tests/native-tree-discovery.py",
+    "tests/native-workspace.py",
+    "tests/network-bringup.sh",
+    "tests/network-diagnostics.sh",
+    "tests/normal-boot-trace.py",
+    "tests/package-dag.py",
+    "tests/package-feed-manifest.py",
+    "tests/package-feed-stage.py",
+    "tests/package-feed-upload.py",
+    "tests/package-mirror-plan.py",
+    "tests/package-repository.sh",
+    "tests/package-reuse-inventory.py",
+    "tests/packed-mastering.py",
+    "tests/parallel-fetch.py",
+    "tests/partitioned-root-media.py",
+    "tests/pi5-bootstrap.py",
+    "tests/pkg-repo-dependencies.sh",
+    "tests/platform-boot.py",
+    "tests/plugins-and-games.py",
+    "tests/poudriere-bootstrap.py",
+    "tests/qemu-desktop.py",
+    "tests/qemu-exit-status.py",
+    "tests/qemu-unlock-geli.py",
+    "tests/qemu-worker.py",
+    "tests/ram-live-image.py",
+    "tests/recover-retained-package-inventory.py",
+    "tests/release-asset-names.py",
+    "tests/release-branches.py",
+    "tests/release-check-1.4.py",
+    "tests/release-input-graph.py",
+    "tests/release-measurements.py",
+    "tests/release-native-evidence.py",
+    "tests/release-prepare-fill.py",
+    "tests/release-qa-plan.py",
+    "tests/release-set-cache.sh",
+    "tests/release-split-flow.py",
+    "tests/release-split-media.py",
+    "tests/remote-debug-background.sh",
+    "tests/remote-debug-capture.py",
+    "tests/remote-debug-cli.sh",
+    "tests/remote-debug-events.py",
+    "tests/remote-debug-lease.sh",
+    "tests/remote-debug-network.sh",
+    "tests/remote-debug-observe.sh",
+    "tests/remote-debug-progress.sh",
+    "tests/remote-debug-reboot.sh",
+    "tests/remote-debug-session.sh",
+    "tests/remote-debug-space.sh",
+    "tests/remote-worker.sh",
+    "tests/rescue-boot-image.sh",
+    "tests/rescue-console.sh",
+    "tests/rescue-setup.sh",
+    "tests/resign-boot-bundle-rebundle.sh",
+    "tests/sdk-windows.py",
+    "tests/secureboot-options.sh",
+    "tests/session-log.py",
+    "tests/shared-disk.sh",
+    "tests/signed-package-snapshot.py",
+    "tests/split-media.py",
+    "tests/test-loader.py",
+    "tests/verified-artifact-cache.py",
+    "tests/version-sync.py",
+    "tests/visual-sdk.py",
+    "tests/vt-console-colors.py",
+    "tests/vt-teken-render.c",
+    "tests/windows-apps-install.sh",
+    "tests/windows-launchers.sh"
+  ],
+  "RC1_profiles": [
+    {
+      "id": "amd64-UEFI-baseline",
+      "manifest_SHA256": "90e99dc1184d1ed0e7434a848e85047447e7189366cc45c8581111c164a13e70",
+      "architecture": "x86_64",
+      "boot_mode": "uefi",
+      "encrypted": "false",
+      "checkouts": "false",
+      "enforced": "false",
+      "VM_timeout_seconds": 7200,
+      "action": "fold-into-retained-installed-desktop-and-router; no separate boot gate",
+      "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
+    },
+    {
+      "id": "amd64-UEFI-with-checkouts",
+      "manifest_SHA256": "90e99dc1184d1ed0e7434a848e85047447e7189366cc45c8581111c164a13e70",
+      "architecture": "x86_64",
+      "boot_mode": "uefi",
+      "encrypted": "false",
+      "checkouts": "true",
+      "enforced": "false",
+      "VM_timeout_seconds": 7200,
+      "action": "remove-independent-profile-gate; preserve historical result",
+      "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
+    },
+    {
+      "id": "amd64-UEFI-encrypted",
+      "manifest_SHA256": "90e99dc1184d1ed0e7434a848e85047447e7189366cc45c8581111c164a13e70",
+      "architecture": "x86_64",
+      "boot_mode": "uefi",
+      "encrypted": "true",
+      "checkouts": "false",
+      "enforced": "false",
+      "VM_timeout_seconds": 7200,
+      "action": "remove-independent-profile-gate; preserve historical result",
+      "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
+    },
+    {
+      "id": "aarch64-UEFI-baseline",
+      "manifest_SHA256": "90e99dc1184d1ed0e7434a848e85047447e7189366cc45c8581111c164a13e70",
+      "architecture": "aarch64",
+      "boot_mode": "uefi",
+      "encrypted": "false",
+      "checkouts": "false",
+      "enforced": "false",
+      "VM_timeout_seconds": 7200,
+      "action": "fold-into-retained-installed-desktop-and-router; no separate boot gate",
+      "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
+    },
+    {
+      "id": "aarch64-UEFI-with-checkouts",
+      "manifest_SHA256": "90e99dc1184d1ed0e7434a848e85047447e7189366cc45c8581111c164a13e70",
+      "architecture": "aarch64",
+      "boot_mode": "uefi",
+      "encrypted": "false",
+      "checkouts": "true",
+      "enforced": "false",
+      "VM_timeout_seconds": 7200,
+      "action": "remove-independent-profile-gate; preserve historical result",
+      "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
+    },
+    {
+      "id": "aarch64-UEFI-encrypted",
+      "manifest_SHA256": "90e99dc1184d1ed0e7434a848e85047447e7189366cc45c8581111c164a13e70",
+      "architecture": "aarch64",
+      "boot_mode": "uefi",
+      "encrypted": "true",
+      "checkouts": "false",
+      "enforced": "false",
+      "VM_timeout_seconds": 7200,
+      "action": "remove-independent-profile-gate; preserve historical result",
+      "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
+    },
+    {
+      "id": "amd64-BIOS-baseline",
+      "manifest_SHA256": "90e99dc1184d1ed0e7434a848e85047447e7189366cc45c8581111c164a13e70",
+      "architecture": "x86_64",
+      "boot_mode": "bios",
+      "encrypted": "false",
+      "checkouts": "false",
+      "enforced": "false",
+      "VM_timeout_seconds": 7200,
+      "action": "remove-independent-profile-gate; preserve historical result",
+      "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
+    },
+    {
+      "id": "amd64-enforced-UEFI-baseline",
+      "manifest_SHA256": "a7a30842b30964c72e4b84799314667df2dcfc5f67db915c4d4cdb29f9804dd9",
+      "architecture": "x86_64",
+      "boot_mode": "uefi",
+      "encrypted": "false",
+      "checkouts": "false",
+      "enforced": "true",
+      "VM_timeout_seconds": 7200,
+      "action": "retain-combined-enforcement-and-desktop",
+      "source": "retained:final-enforced-acceptance-controls-splash-r2/profiles.json"
+    },
+    {
+      "id": "amd64-enforced-UEFI-encrypted",
+      "manifest_SHA256": "a7a30842b30964c72e4b84799314667df2dcfc5f67db915c4d4cdb29f9804dd9",
+      "architecture": "x86_64",
+      "boot_mode": "uefi",
+      "encrypted": "true",
+      "checkouts": "false",
+      "enforced": "true",
+      "VM_timeout_seconds": 7200,
+      "action": "remove-independent-profile-gate; preserve historical result",
+      "source": "retained:final-enforced-acceptance-controls-splash-r2/profiles.json"
+    }
+  ],
+  "current_AMD64_profile_credit": [
+    {
+      "id": "amd64-UEFI-baseline",
+      "status": "original-profile-and-both-real-QEMU-exits-and-installed-router-passed",
+      "credit": "preserve-pass"
+    },
+    {
+      "id": "amd64-UEFI-with-checkouts",
+      "status": "original-profile-and-both-real-QEMU-exits-and-installed-router-passed",
+      "credit": "preserve-pass"
+    },
+    {
+      "id": "amd64-UEFI-encrypted",
+      "status": "original-profile-and-both-real-QEMU-exits-and-installed-router-passed",
+      "credit": "preserve-pass"
+    },
+    {
+      "id": "amd64-BIOS-baseline",
+      "status": "failed-preserve-disk-logs-and-first-failure",
+      "credit": "operational-interruption-not-a-product-finding"
+    }
+  ],
+  "framework_checks_not_product_release_gates": {
+    "test_receipt": "verification/current.json",
+    "required_evidence_kinds": [
+      "acceptance-result",
+      "build-result",
+      "resolved-sbom",
+      "source-sbom",
+      "test-report",
+      "test-runner",
+      "workspace-admission"
+    ],
+    "state": "Unchanged development policy; missing receipt remains missing and does not block native product publication."
+  },
+  "feature_requirements_not_removed_by_gate_audit": [
+    {
+      "id": "ARM-001"
+    },
+    {
+      "id": "ARM-002"
+    },
+    {
+      "id": "SPARK-001"
+    },
+    {
+      "id": "SPARK-002"
+    },
+    {
+      "id": "RPI-001"
+    },
+    {
+      "id": "RPI-002"
+    },
+    {
+      "id": "APPLE-001"
+    },
+    {
+      "id": "SBC-001"
+    },
+    {
+      "id": "QUALCOMM-001"
+    },
+    {
+      "id": "ARM-003"
+    },
+    {
+      "id": "ARM-004"
+    },
+    {
+      "id": "ARM-005"
+    },
+    {
+      "id": "ARM-006"
+    },
+    {
+      "id": "ARM-007"
+    },
+    {
+      "id": "ARM-008"
+    },
+    {
+      "id": "SYNC-001"
+    },
+    {
+      "id": "TRACE-001"
+    },
+    {
+      "id": "RECOVERY-001"
+    }
+  ],
+  "reuse_policy": [
+    "Credit actual original results at their scope, including the three passed AMD64 UEFI profiles.",
+    "Invalidate only checks whose image contents, tested dependency closure, test semantics, ABI, firmware/security mode or execution environment changed.",
+    "An image rebuild requires applicable checks of its changed contents and composition, not automatic reruns of unrelated producers or all profiles.",
+    "Use native hash/source binding and real outcomes; do not relabel earlier-image results as a new final-image pass.",
+    "Do not impose a second host full-body read for unchanged files on shared storage, standalone inspect before verify, or another generic smoke check after combined GUI/router coverage.",
+    "Preserve operational ownership, resource bounds, original failures and historical receipts."
+  ],
+  "release_acceptance_complete": false
+}
