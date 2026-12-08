@@ -74,15 +74,22 @@ class QAPlan(unittest.TestCase):
                 self.root, self.plan, self.files, ("installer-iso",), **kwargs
             )
 
-    def test_missing_authenticated_policy_is_explicit_blocker(self):
+    def test_native_qa_plan_does_not_require_a_framework_receipt(self):
         result = self.prepare()
-        self.assertFalse(result["ready"])
+        self.assertTrue(result["ready"])
+        self.assertEqual(result["blockers"], [])
+        self.assertEqual(result["independent_publication_check"],
+                         "scripts/verify-release-assets.py --published")
         self.assertFalse(result["acceptance_complete"])
         self.assertEqual(
             result["artifacts"][0]["public_url"],
             "https://github.com/fixture/product/releases/download/product-1.4.0/image.iso",
         )
-        self.assertEqual(len(result["obligations"]), 5)
+        self.assertEqual(len(result["obligations"]), 4)
+        self.assertEqual(result["physical_support_claims"]["operation"],
+                         "physical-hardware-matrix")
+        self.assertIn("physical support claim",
+                      result["physical_support_claims"]["required_when"])
         for obligation in result["obligations"]:
             self.assertEqual(obligation["status"], "pending")
             self.assertEqual(

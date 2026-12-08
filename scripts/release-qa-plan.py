@@ -73,11 +73,6 @@ def prepare(root, plan, files, required_roles, *, receipt_root=None):
                 "bhyve WORK must be a new child separate from retained receipts"
             )
         harness_environment["WORK"] = str(work)
-    blockers = []
-    if policy.authenticated_receipt is None:
-        blockers.append(
-            "current release policy does not configure authenticated receipts"
-        )
     obligations = [
         {
             "operation": operation,
@@ -100,7 +95,6 @@ def prepare(root, plan, files, required_roles, *, receipt_root=None):
             ("fresh-install-and-installed-boot", "fresh-FreeBSD-VM"),
             ("upgrade", "FreeBSD-VM"),
             ("rollback", "FreeBSD-VM"),
-            ("physical-hardware-matrix", "FreeBSD-physical"),
         )
     ]
     result = {
@@ -111,11 +105,17 @@ def prepare(root, plan, files, required_roles, *, receipt_root=None):
         "version": plan["next_version"],
         "artifacts": artifacts,
         "obligations": obligations,
-        "blockers": blockers,
-        "ready": not blockers,
+        "physical_support_claims": {
+            "operation": "physical-hardware-matrix",
+            "environment": "FreeBSD-physical",
+            "required_when": "the release makes the corresponding physical support claim",
+            "status": "conditional-not-a-blanket-publication-gate",
+        },
+        "blockers": [],
+        "ready": True,
         "acceptance_complete": False,
-        "publication_owner": "litai release publish",
-        "independent_publication_check": "litai release verify-published",
+        "publication_owner": "native release workflow in HACKING.md",
+        "independent_publication_check": "scripts/verify-release-assets.py --published",
     }
     result["identity"] = canonical_identity(result).uri
     return result

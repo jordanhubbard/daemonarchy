@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Inventory release gates and their documented findings. Remove framework
+  metadata and receipt prerequisites from product publication, the obsolete
+  moving-upstream drift workflow and the hard-coded 1.3.1 CI gate. Reuse
+  unchanged passing qualification instead of repeating full matrices.
+
 - Preserve each installation-test QEMU exit status and fail acceptance when
   the installed-system VM exits unsuccessfully after guest checks complete.
 

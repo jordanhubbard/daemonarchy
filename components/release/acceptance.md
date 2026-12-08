@@ -4,6 +4,12 @@ Acceptance binds exact input/source identities, test command, worker/OS, artifac
 hash, result and limitations. Historical results are evidence only for their
 recorded scope; these requirements are not a current execution receipt.
 
+The [release gate inventory](../../docs/release-gates.md) owns publication gate
+selection and evidence reuse. Do not rerun an unchanged successful check merely
+because another stage finished, or demand framework adoption receipts as extra
+product release gates. A changed artifact invalidates checks of the changed
+contents and their affected integration; it does not erase unrelated results.
+
 ## Test-image assembly isolation
 
 `tests/iso-stage.py` exercises concurrent private staging, preserved prior/failed

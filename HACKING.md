@@ -360,18 +360,26 @@ The project's lifecycle binding names an exact framework distribution. The frame
 | Everything declared | `litai verify` | Runs every declared gate and writes nothing, builds nothing and calls no model. See the outcome below. |
 | Documentation review | `litai project documentation-review` | Prints the value a human records as the `authority-reviewed` marker in `docs/architecture/design-traceability.md` after reviewing the documentation. Editing documentation makes that marker stale until a person re-reviews. |
 | Work records | `litai work record` | Allocates a stable ID for a new item in the work queue; update requirements, acceptance evidence and the changelog together. |
-| Release check | `litai release check` | Runs `scripts/release-check-1.4.py`, the 1.4.x gate (see below). |
+| Product release check | `python3 scripts/release-check-1.4.py` | Checks the product record, release documentation and staged assets without requiring the framework. `litai release check` is an optional wrapper. |
 | Retained-project builds | `litai build --retained-project MANIFEST --retained-project-profile PROFILE` (add `--retained-project-plan` for a read-only plan) | Plans, and only with the operator's explicit authorization executes, a build from an exact, frozen input manifest on a registered FreeBSD worker. Prototype stage; see below. |
 
-The 1.4.x release gate (`literate.release.json` names it) refuses to pass unless the release record names exactly this version and checkout, `release/current.json` has no placeholder, `litai verify` passes for the `authority` and `locks` gates, the standard-library documentation, version and lifecycle suites pass, and the staged assets match the record. It needs `DAEMONARCHY_RELEASE_RECORD` and `DAEMONARCHY_RELEASE_ASSETS` (and `DAEMONARCHY_CLOSURE_ASSETS` when the record has closure feeds). It says in its own header that it does not claim the native test receipt.
+The release check (`literate.release.json` names it) requires the selected version
+and checkout, no placeholder in `release/current.json`, consistent release
+documentation and version, and staged assets matching the record. It needs
+`DAEMONARCHY_RELEASE_RECORD` and `DAEMONARCHY_RELEASE_ASSETS` (and
+`DAEMONARCHY_CLOSURE_ASSETS` when the record has closure feeds). Framework
+authority, locks, documentation lifecycle, cross-platform framework qualification
+and framework receipts do not block product publication. Their development state
+remains reported honestly. The [release gate inventory](docs/release-gates.md)
+records the retained checks, removals, detection evidence and reuse rules.
 
 **What `litai verify` says today, honestly.** On `main` before these documentation changes it reported: `authority` pass, `locks` pass (8 current), `source-intelligence` skipped, `html-observability` skipped and `receipt` **fail** (`project.test_receipt_missing: configured project test receipt has not been committed`), with exit status 1. The receipt is `verification/current.json`, which a retained native build would earn; it does not exist, so that gate is red, and **it is red on purpose**. Do not write a receipt by hand or paste in an old log to turn it green. Framework [literate-ai #297](https://github.com/jordanhubbard/literate-ai/pull/297) ("Add project test-receipt promote-retained") merged on November 4, 2026. This project still binds framework revision `0a267a6646f20e3a635a1f870042b6b034f026a1`, which predates that merge; a merged framework change does not establish availability in the installed CLI. Its `run-retained` command is the qualified legacy harness route. This original-source project requires the retained-project manifest/profile route described in [native-adoption-steps.md](docs/native-adoption-steps.md), a reviewed compatible binding, actual native execution and receipt promotion. The separate native development records do not satisfy those steps. After a documentation change, expect `authority` to report the documentation marker stale until a human re-attests it. That is also by design.
 
-**The advantages, as actually delivered.** One command that answers "is the declared design coherent, are the docs reachable and the contracts locked?" and fails closed. A release gate that refuses placeholders, another version or commit, authority or lock failures and asset mismatches. Stable work IDs and a queue that records evidence beside requirements. Instructions for coding agents that make them keep to the project's authority rules. **What the advantages are not:** faster builds (the plan to cache and run native builds incrementally, BUILD-001, is deferred to 1.5.1 with no evidence ticked), a driver for `build-iso.sh` (the 1.5.0 release was assembled with the hand pipeline in this file and `scripts/master-release.sh`), or a green receipt.
+**The advantages, as actually delivered.** One command that answers "is the declared design coherent, are the docs reachable and the contracts locked?" and fails closed. A release check that refuses placeholders, another version or commit and asset mismatches. Stable work IDs and a queue that records evidence beside requirements. Instructions for coding agents that make them keep to the project's authority rules. **What the advantages are not:** faster builds (the plan to cache and run native builds incrementally, BUILD-001, is deferred to 1.5.1 with no evidence ticked), a driver for `build-iso.sh` (the 1.5.0 release was assembled with the hand pipeline in this file and `scripts/master-release.sh`), or a green receipt.
 
 **Where it is headed.** The retained-project builds are the interesting part. A draft profile is in `tools/retained-draft/` (its [PROVENANCE.md](tools/retained-draft/PROVENANCE.md) lists what is captured and what is unknown), and daemonarchy-src has a selected-unit prototype. They are prototypes: execution needs the operator's authorization, and `litai` runs trusted project code unconfined, so nobody should run them casually. [native-adoption-steps.md](docs/native-adoption-steps.md) lists the steps and what is still open.
 
-**What you can do without it.** All of: clone the repositories; build the sets, the ports and the ISO; run `test-qemu.sh` and `test-bhyve.sh`; run every `tests/*` suite except the few that import `literate_ai`; publish a package feed with `pkg-repo.sh`; master a release with `master-release.sh`; use the documentation guards (`tests/docs-release-sync.py`, `tests/docs-lifecycle.py`). What needs it: `litai project validate`, `litai verify`, `litai lock`, `litai release`, `litai work` and retained native builds, and the release gate because it calls `litai verify`.
+**What you can do without it.** All of: clone the repositories; build the sets, the ports and the ISO; run `test-qemu.sh` and `test-bhyve.sh`; run every `tests/*` suite except the few that import `literate_ai`; publish a package feed with `pkg-repo.sh`; master a release with `master-release.sh`; run the product release check directly; use the documentation guards (`tests/docs-release-sync.py`, `tests/docs-lifecycle.py`). What needs it: the optional `litai project validate`, `litai verify`, `litai lock`, `litai release`, `litai work` and retained-framework build commands. Framework-only publication and hosted-CI prerequisites are not part of the native product release path.
 
 ## What is rough today
 
@@ -1856,11 +1864,12 @@ coordinated operation.
       `REQUIRE_PACKAGE_MIRROR=yes`: `build-iso.sh` then refuses a feed that is
       missing, not answering, unsigned, or that does not resolve the installer
       roots with pkg.FreeBSD.org disabled (`scripts/check-closure-feed.sh`).
-   6. **Closure refresh.** `scripts/package-mirror-plan.py --fail-on-unsatisfied`
-      is a release gate and runs daily (`upstream-drift.yml`). When upstream moves
-      (a package disappears or changes soname, as `tigervnc-viewer`/`fltk` did),
-      build the missing package with our ports, add its origin to `origins.sh`, and
-      stage a new snapshot as the next `-upstream` tag; do not edit a published one.
+   6. **Closure refresh.** Resolve the selected frozen feeds in step 5. The
+      additional release gate against today's moving upstream catalogue and its
+      daily workflow have been removed: upstream movement does not invalidate
+      an unchanged hosted closure. When deliberately selecting a new upstream
+      snapshot, build any missing packages, update the origin selection and
+      stage a new versioned tag. Do not edit a published snapshot.
 
 2. Finish required review/checks, merge and synchronize the installer source,
    then tag the exact reviewed commit. Publish a normal stable GitHub release

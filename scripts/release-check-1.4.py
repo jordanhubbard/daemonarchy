@@ -9,13 +9,14 @@ the record does not prove. It fails closed. It checks, in order:
      VERSION, tagged daemonarchy-VERSION, selects this checkout's HEAD as installer_commit,
      and carries no `TODO` placeholder digest (scripts/prepare-release.py writes those).
   2. release/current.json names the same version, with no `TODO` placeholder.
-  3. `litai verify` authority and locks pass.
-  4. The stdlib documentation, version and lifecycle suites pass.
-  5. scripts/verify-release-assets.py verifies the staged assets in DAEMONARCHY_RELEASE_ASSETS
+  3. The stdlib release-documentation and version suites pass.
+  4. scripts/verify-release-assets.py verifies the staged assets in DAEMONARCHY_RELEASE_ASSETS
      against the record (and DAEMONARCHY_CLOSURE_ASSETS when the record carries closure feeds).
 
-Native ISO runtime, physical hardware, publication and the LitAI test receipt are separate
-acceptance gates; passing this gate does not claim them.
+Native ISO runtime, applicable hardware claims and publication have their own
+checks; passing this command does not claim them. Framework authority, locks,
+documentation lifecycle and test receipts are development checks, not additional
+product publication gates. See docs/release-gates.md for the gate inventory.
 """
 
 import json
@@ -27,7 +28,7 @@ import sys
 
 ROOT = Path(os.environ.get("DAEMONARCHY_RELEASE_ROOT") or Path(__file__).resolve().parents[1])
 VERSION_RE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
-SUITES = ("tests/docs-release-sync.py", "tests/version-sync.py", "tests/docs-lifecycle.py")
+SUITES = ("tests/docs-release-sync.py", "tests/version-sync.py")
 
 
 def require(condition, message):
@@ -90,7 +91,6 @@ def main():
     record = document(record_path)
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     check_record(record, version, head)
-    run("litai", "verify", "--gate", "authority", "--gate", "locks")
     for suite in SUITES:
         run(sys.executable, "-I", suite)
     command = [sys.executable, "scripts/verify-release-assets.py", "--record", str(record_path),
@@ -98,7 +98,7 @@ def main():
     if record.get("closure_feeds"):
         command += ["--closure-assets", str(external_path("DAEMONARCHY_CLOSURE_ASSETS", True))]
     run(*command)
-    print(version + " release gate passed: record, authority, locks, documentation and staged assets")
+    print(version + " release gate passed: record, release documentation, version and staged assets")
 
 
 if __name__ == "__main__":

@@ -414,14 +414,7 @@ jobs:
           bash tests/installer-wifi-timing.sh
           bash tests/enterprise-wifi-options.sh
           bash tests/remote-debug-network.sh
-      - name: Release gate refuses missing evidence
+      - name: Release asset record controls
         run: |
           python3 -m json.tool literate.release.json >/dev/null
-          python3 -m py_compile scripts/release-check-1.3.1.py
-          python3 tests/release-native-evidence.py -v
           python3 tests/release-asset-names.py -v
-          if python3 scripts/release-check-1.3.1.py >release-gate.log 2>&1; then
-            echo 'Release gate accepted absent evidence' >&2
-            exit 1
-          fi
-          grep -q 'set DAEMONARCHY_RELEASE_RECORD' release-gate.log
