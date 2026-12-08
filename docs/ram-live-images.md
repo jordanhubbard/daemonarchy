@@ -22,35 +22,6 @@ sh scripts/make-ram-iso.sh /build/live/arm64.txz DAEMARM64 \
     /build/output/arm64.iso /build/work/arm64-ram BOOTAA64.EFI
 ```
 
-For an amd64 RAM root whose EFI loader cannot grow its initial staging area,
-`RAM_EFI_LOADER_BUNDLE` selects an independently built loader for the outer
-installer media. The bundle contains `loader.efi` and `selection.json`:
-
-```json
-{
-  "schema": "daemonarchy/ram-efi-loader@1",
-  "scope": "amd64-outer-live-media-only",
-  "source_revision": "<exact 40-character FreeBSD source commit>",
-  "staging_mib": 1792,
-  "loader": {"bytes": 1178112, "sha256": "<exact loader SHA-256>"}
-}
-```
-
-The builder checks the selected bytes and amd64 PE architecture, replaces only
-the outer loader and its existing hardlinked alias, and records the selection
-in `.ram.json`. The packed root and installation sets retain their own loader.
-An existing Secure Boot bundle or a second test-loader override is refused;
-prepare a matching signed boot selection through the existing signing workflow.
-The declared reservation must exceed the packed root itself. That bound does
-not prove enough room for the kernel, modules, firmware data or loader slop;
-native boot and affected live-desktop acceptance remain required.
-
-The retained RC1 controlled comparison held the native source, kernel, packed
-root and VM hardware constant: a 64 MiB loader reported seven staging errors,
-whereas 1792 MiB reported none and reached the RAM root and userspace. This
-supports selecting that native-built loader for the next candidate; it does
-not establish desktop, Secure Boot or release acceptance.
-
 The helper requires the declared FreeBSD ABI to match the EFI selection, checks
 actual kernel, shell and UZIP-module ELF machines, requires the owned brand and
 profile Lua hooks, retains the complete live
