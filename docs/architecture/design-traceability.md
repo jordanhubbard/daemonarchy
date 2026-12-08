@@ -145,7 +145,7 @@ the public repository paths so mutable resolver mutexes are not documentation
 assets. Source
 indexing is disabled. Future framework updates must preserve these boundaries.
 
-<!-- literate-ai:authority-reviewed sha256:bcab2147f62cd871a7c0e144323067466602a4516f447a6246bff618bb1328f9 -->
+<!-- literate-ai:authority-reviewed sha256:d26d36e2dbd7b8c0fdc5defb5a73dd99728a406f47e3a1af5e8b68c8882cae70 -->
 
 
 ## Rechecking preservation
