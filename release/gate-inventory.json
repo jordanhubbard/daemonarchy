@@ -7,11 +7,31 @@
     "be19f4dcd9860f6c405d86d07684f1a5e6eb7dc4",
     "3281a6735b9a22455db6cc8e894d8a8866cf65d4"
   ],
-  "scope": "All product release-policy entrypoints, every CI run step at the frozen main revision, canonical retained test-file inventory, native producer gate families, current RC1 normal/enforced profiles, and extra agent-imposed publication prerequisites. Individual upstream source/ports cases stay owned by their original test inventories.",
+  "operator_decision": {
+    "rule": "Remove proven duplicates and gates with no documented bug-discovery history.",
+    "absence_of_documented_history_sufficient_for_removal": true,
+    "historical_lifetime_zero_claimed": false,
+    "standalone_publication_certification_required": false,
+    "framework_release_policy": "retired: release/retired-framework-policy.json"
+  },
+  "current_execution": {
+    "retained_combined_profiles": 3,
+    "retired_independent_profiles": 6,
+    "GPU_manifest_construction": "scripts/collect-gpu-packages.sh; metadata collection, not certification",
+    "optional_auditors_not_default_gates": [
+      "scripts/release-check-1.4.py",
+      "scripts/verify-release-assets.py",
+      "scripts/check-gpu-packages.sh",
+      "scripts/check-checkout-feed-abi.sh",
+      "scripts/check-image-size.sh",
+      "master-release.sh resolve/catalogue/inspect/verify"
+    ]
+  },
+  "scope": "All product release-policy entrypoints, every CI run step at the frozen main revision, canonical retained test-file inventory, native producer gate families, the nine original RC1 normal/enforced profiles and their current dispositions, and extra agent-imposed publication prerequisites. Individual upstream source/ports cases stay owned by their original test inventories.",
   "history_method": {
     "corpus": "Complete local non-shallow Git-log metadata inventory, targeted source/patch and qualification/verification narratives, tests declaring gate origins, and retained RC1 terminal reports; no claim of reading every historical patch or exhaustively attributing every GitHub issue or old private run.",
-    "git_log_SHA256": "dd9410ba18970f969f8fb79e55297be01e750efe08fd9254107c1ba956b324bf",
-    "git_commit_metadata_records": 2021,
+    "git_log_SHA256": "daebcc46561181eb150fdadea13df865bad1cab16791ff6855574135cb485595",
+    "git_commit_metadata_records": 2023,
     "zero_not_inferred_from_missing_history": true,
     "counts_are_documented_lower_bounds_not_total_effectiveness": "No reliable per-gate execution/failure/escaped-defect denominator exists. Synthetic fault controls, new regression tests and operational admission failures are not credited as discovered product defects."
   },
@@ -22,15 +42,15 @@
   "counts": {
     "gate_families": 36,
     "actions": {
-      "retain": 23,
+      "remove": 22,
+      "retain": 11,
       "conditional": 1,
-      "remove": 10,
       "operational": 1,
       "development": 1
     },
     "CI_run_steps": 43,
     "CI_nonempty_command_lines": 222,
-    "decision_points": 415,
+    "decision_points": 420,
     "retained_test_files": 177,
     "normal_and_enforced_RC1_profiles": 9,
     "attributed_findings": 19
@@ -39,13 +59,13 @@
     {
       "id": "selection",
       "name": "Release version, commit and immutable inputs",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "scripts/release-check-1.4.py",
         "scripts/verify-release-assets.py"
       ],
-      "rerun_trigger": "New selected release or changed input manifest",
-      "reason": "No reliable discovery denominator; the native artifact binding remains distinct from framework metadata.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -125,13 +145,13 @@
     {
       "id": "feed-closure",
       "name": "Frozen feed dependency closure and target ABI",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "scripts/check-closure-feed.sh",
         "scripts/check-install-resolution.sh"
       ],
-      "rerun_trigger": "Changed roots/catalogues/ABI/key selection",
-      "reason": "Offline/frozen closure is the release check; moving upstream is removed.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -141,13 +161,13 @@
     {
       "id": "feed-authentication",
       "name": "Native package catalogue signatures and selected payload integrity",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "scripts/signed-package-snapshot.py",
         "tests/pkg-repo-dependencies.sh"
       ],
-      "rerun_trigger": "Changed selected catalogue/key/payload bytes",
-      "reason": "Authentication, dependency closure and installed behavior are different observations.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -156,15 +176,15 @@
     },
     {
       "id": "signing",
-      "name": "Signing-key isolation, cleanup and exact public signing outputs",
-      "action": "retain",
+      "name": "Independent signing-workflow certification",
+      "action": "remove",
       "entrypoints": [
         "secureboot/",
         "scripts/key-windows/",
         "docs/mastering-1.5.0.md"
       ],
-      "rerun_trigger": "Actual signing operation or changed signed payload",
-      "reason": "Operational credential protections are not optional test-count bureaucracy.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured. Actual signing operations, key isolation and cleanup remain operational safeguards, not a separate qualification gate.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -174,14 +194,14 @@
     {
       "id": "image-static",
       "name": "Image layout, architecture, module closure, size and compressed/split transport",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "scripts/master-release.sh:verify",
         "scripts/arm-ram-inspect.py",
         "scripts/verify-release-assets.py"
       ],
-      "rerun_trigger": "Changed actual image/transport bytes or image reader",
-      "reason": "Do not require inspect separately before verify; verify already includes static inspection.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -191,12 +211,12 @@
     {
       "id": "live-python",
       "name": "Actual live-root Python and SQLite import",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "scripts/master-release.sh:finish_image_checks"
       ],
-      "rerun_trigger": "Changed live Python/library closure",
-      "reason": "Missing sqlite3 motivated this gate; the recorded original defect predates this specific import check, so it receives no discovery credit.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -227,14 +247,14 @@
     {
       "id": "installed-boot",
       "name": "Fresh installation, installed boot, account, services, network and file checks",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "test-qemu.sh",
         "test-bhyve.sh",
         "tests/installed-desktop.sh"
       ],
-      "rerun_trigger": "Changed installer/installed closure or applicable firmware/storage path",
-      "reason": "QEMU and bhyve are alternative executors for the same scope, not compulsory duplicate suites.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -280,13 +300,13 @@
     {
       "id": "checkouts",
       "name": "Optional source/ports checkout installation and editable kernel identity",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "tests/installed-checkouts.sh",
         "tests/checkout-kernel-identity.sh"
       ],
-      "rerun_trigger": "Changed checkout packages/selection/permissions or installer checkout path",
-      "reason": "No evidence that with-checkouts and baseline are identical environments; do not collapse without attribution.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -296,13 +316,13 @@
     {
       "id": "encrypted",
       "name": "GELI unlock, encrypted installation and applicable login path",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "tests/qemu-unlock-geli.py",
         "test-qemu.sh"
       ],
-      "rerun_trigger": "Changed encryption/installer/boot path",
-      "reason": "No reliable unique-discovery history isolated from combined enforced tests; history unknown.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -312,13 +332,13 @@
     {
       "id": "bios",
       "name": "Legacy BIOS image boot and installation path",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "tests/bios-boot-image.sh",
         "test-qemu.sh BOOT_MODE=bios"
       ],
-      "rerun_trigger": "Changed BIOS/layout/loader/installer path",
-      "reason": "Keep earlier BIOS evidence. The latest controller-context interruption is operational, not a product finding.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -422,13 +442,13 @@
     {
       "id": "release-docs",
       "name": "Current release notes, download/version metadata and explicit limitations",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "tests/docs-release-sync.py",
         "tests/version-sync.py"
       ],
-      "rerun_trigger": "Changed release/version/current-state documentation",
-      "reason": "Do not rerun for an unrelated unchanged native package action.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -438,13 +458,13 @@
     {
       "id": "public-assets",
       "name": "Published tag, asset names/digests, signing certificate and stable/prerelease selection",
-      "action": "retain",
+      "action": "remove",
       "entrypoints": [
         "scripts/verify-release-assets.py --published",
         "scripts/release-current.py"
       ],
-      "rerun_trigger": "Actual upload/publication or changed selected public bytes",
-      "reason": "Staged and published observations are separate trust/availability boundaries.",
+      "rerun_trigger": "Never as an independent release prerequisite; explicit diagnostics remain available",
+      "reason": "Operator clarified that no documented discovery history is sufficient for removal, even where lifetime effectiveness is unmeasured.",
       "documented_unique_findings": [],
       "documented_unique_findings_lower_bound": 0,
       "complete_historical_detection_count": null,
@@ -2999,6 +3019,36 @@
       "source": "grep -q 'Number of packages to be installed' \"$work/plan.log\" || fail \"the dry run planned nothing\""
     },
     {
+      "path": "scripts/check-checkout-feed-abi.sh",
+      "line": 16,
+      "kind": "shell-boundary",
+      "source": "fail() { echo \"checkout feed refused: $*\" >&2; exit 1; }"
+    },
+    {
+      "path": "scripts/check-checkout-feed-abi.sh",
+      "line": 23,
+      "kind": "shell-boundary",
+      "source": "entries=$(tar -xOf \"$catalogue\" packagesite.yaml 2>/dev/null) || fail \"$catalogue is unreadable\""
+    },
+    {
+      "path": "scripts/check-checkout-feed-abi.sh",
+      "line": 24,
+      "kind": "shell-boundary",
+      "source": "[ -n \"$entries\" ] || fail \"$catalogue lists no packages\""
+    },
+    {
+      "path": "scripts/check-checkout-feed-abi.sh",
+      "line": 26,
+      "kind": "shell-boundary",
+      "source": "[ -n \"$abis\" ] || fail \"no package in $catalogue declares an ABI\""
+    },
+    {
+      "path": "scripts/check-checkout-feed-abi.sh",
+      "line": 27,
+      "kind": "shell-boundary",
+      "source": "[ \"$abis\" = \"$abi\" ] || fail \"its packages declare $(echo $abis) but this image is $abi (build the checkout feed with build-checkout-packages.py --abi $abi)\""
+    },
+    {
       "path": "scripts/check-arm-kernel-set.py",
       "line": 15,
       "kind": "Raise",
@@ -4108,6 +4158,9 @@
     "scripts/check-install-resolution.sh": "8abb0f6c7a9c51f898e0afb83ee7073a2aada73e020aa74d2807f1a7d205ce18",
     "scripts/check-image-size.sh": "3b37a68d2ef0043ea3adaed94ca89a1e6dd8e095bff5118282ce06646adbb7db",
     "scripts/image-architecture.sh": "451ceb05648a7f0ee6eb09814fc28802dbbf53f120c6acb109fe5746ac04a5f9",
+    "scripts/check-gpu-packages.sh": "a1cca91c819b3b9533112ed8826a521f586e09fb9c34fa7bf15f776893f8273f",
+    "scripts/check-checkout-feed-abi.sh": "863891d8e89206ca7b167d904e056791251d34327f3b27b3f6b69b7583495476",
+    "scripts/collect-iso-packages.sh": "affe43af4ef590bd2d81b1d014942dd9543292a190f62d0ce6b71f837c74cbfd",
     "scripts/check-arm-kernel-set.py": "19387f73b00ee62e26e8ba92bab872aaf9bfb97c010360fea3cda5efedbb680b",
     "scripts/arm-ram-inspect.py": "053a4ebe3bc4d3a3f8a212ab340735ee8ca79f89a15680b66bfaecc73b140964",
     "scripts/arm-package-closure.py": "e667d37a9ef3ca46ed402acb7ff36df7e5b3b565fb2019449f5cf4086861d4c7",
@@ -4315,7 +4368,7 @@
       "checkouts": "false",
       "enforced": "false",
       "VM_timeout_seconds": 7200,
-      "action": "retain-distinct-mode-coverage; reuse unchanged passed cases",
+      "action": "fold-into-retained-installed-desktop-and-router; no separate boot gate",
       "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
     },
     {
@@ -4327,7 +4380,7 @@
       "checkouts": "true",
       "enforced": "false",
       "VM_timeout_seconds": 7200,
-      "action": "retain-distinct-mode-coverage; reuse unchanged passed cases",
+      "action": "remove-independent-profile-gate; preserve historical result",
       "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
     },
     {
@@ -4339,7 +4392,7 @@
       "checkouts": "false",
       "enforced": "false",
       "VM_timeout_seconds": 7200,
-      "action": "retain-distinct-mode-coverage; reuse unchanged passed cases",
+      "action": "remove-independent-profile-gate; preserve historical result",
       "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
     },
     {
@@ -4351,7 +4404,7 @@
       "checkouts": "false",
       "enforced": "false",
       "VM_timeout_seconds": 7200,
-      "action": "retain-distinct-mode-coverage; reuse unchanged passed cases",
+      "action": "fold-into-retained-installed-desktop-and-router; no separate boot gate",
       "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
     },
     {
@@ -4363,7 +4416,7 @@
       "checkouts": "true",
       "enforced": "false",
       "VM_timeout_seconds": 7200,
-      "action": "retain-distinct-mode-coverage; reuse unchanged passed cases",
+      "action": "remove-independent-profile-gate; preserve historical result",
       "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
     },
     {
@@ -4375,7 +4428,7 @@
       "checkouts": "false",
       "enforced": "false",
       "VM_timeout_seconds": 7200,
-      "action": "retain-distinct-mode-coverage; reuse unchanged passed cases",
+      "action": "remove-independent-profile-gate; preserve historical result",
       "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
     },
     {
@@ -4387,7 +4440,7 @@
       "checkouts": "false",
       "enforced": "false",
       "VM_timeout_seconds": 7200,
-      "action": "retain-distinct-mode-coverage; reuse unchanged passed cases",
+      "action": "remove-independent-profile-gate; preserve historical result",
       "source": "retained:signed-validation-controls-current-splash-r2/profiles.json"
     },
     {
@@ -4399,7 +4452,7 @@
       "checkouts": "false",
       "enforced": "true",
       "VM_timeout_seconds": 7200,
-      "action": "retain-distinct-mode-coverage; reuse unchanged passed cases",
+      "action": "retain-combined-enforcement-and-desktop",
       "source": "retained:final-enforced-acceptance-controls-splash-r2/profiles.json"
     },
     {
@@ -4411,7 +4464,7 @@
       "checkouts": "false",
       "enforced": "true",
       "VM_timeout_seconds": 7200,
-      "action": "retain-distinct-mode-coverage; reuse unchanged passed cases",
+      "action": "remove-independent-profile-gate; preserve historical result",
       "source": "retained:final-enforced-acceptance-controls-splash-r2/profiles.json"
     }
   ],

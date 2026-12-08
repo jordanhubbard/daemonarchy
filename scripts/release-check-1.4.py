@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
-"""Release gate for the 1.4.x line, run by `litai release check` (literate.release.json).
+"""Retired staged-release auditor; available only as an explicit diagnostic.
 
-It replaces release-check-1.3.1.py, which pins one release's source commits and evidence.
+The active framework release policy and this command's CI invocation were
+removed by the operator's gate-value decision. This is not a publication
+prerequisite, and running it does not qualify a release. Its historical checks
+remain available without replacing missing execution with a no-op success.
+
+It replaced release-check-1.3.1.py, which pins one release's source commits and evidence.
 This gate pins nothing: the release record names the inputs, and the gate refuses anything
 the record does not prove. It fails closed. It checks, in order:
 
@@ -98,7 +103,7 @@ def main():
     if record.get("closure_feeds"):
         command += ["--closure-assets", str(external_path("DAEMONARCHY_CLOSURE_ASSETS", True))]
     run(*command)
-    print(version + " release gate passed: record, release documentation, version and staged assets")
+    print(version + " optional release audit passed: record, documentation, version and staged assets")
 
 
 if __name__ == "__main__":

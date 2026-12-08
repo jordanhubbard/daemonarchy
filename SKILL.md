@@ -31,6 +31,9 @@ publication blockers. Do not repeat an unchanged passing qualification or add
 an extra prerequisite absent a retained gate and its applicable input change.
 Keep unknown bug-discovery history explicit; do not fabricate success or credit
 a newly written regression fixture as an earlier gate's bug discovery.
+The operator clarified that no documented discovery history is sufficient for
+removal. Such checks are not publication prerequisites, even when their lifetime
+effectiveness is unknown. Do not reintroduce them through another stage name.
 
 Preserve published tags and artifact bytes. Keep signing keys, credentials,
 private worker addresses and raw debugging evidence out of committed authority.

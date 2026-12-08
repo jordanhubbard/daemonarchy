@@ -64,8 +64,7 @@ PUBKEY="$work/missing.pub" expect_refusal 'a missing key' 'public key'
 if env PATH="$work/bin:$PATH" ISO_REPO="$work/iso" PUBKEY="$work/key.pub" ABI=FreeBSD:16:amd64 \
     sh "$here/scripts/check-closure-feed.sh" 2>/dev/null; then echo 'Accepted a run with no shard URLs' >&2; exit 1; fi
 
-# build-iso.sh makes the check mandatory for release builds and takes the feed from PACKAGE_MIRROR_URLS.
-grep -q 'REQUIRE_PACKAGE_MIRROR' "$here/build-iso.sh"
-grep -q 'check-closure-feed.sh' "$here/build-iso.sh"
+# The diagnostic remains callable, but is no longer an assembly/release gate.
+! grep -q 'sh "$here/scripts/check-closure-feed.sh"' "$here/build-iso.sh"
 sh -n "$here/scripts/check-closure-feed.sh"
 echo 'PASS: closure feed gate refuses a missing, silent, unsigned or non-resolving feed'

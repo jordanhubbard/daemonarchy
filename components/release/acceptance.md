@@ -16,7 +16,10 @@ contents and their affected integration; it does not erase unrelated results.
 artifacts and invalid-parent refusal. Each test ISO also needs exact inputs and
 actual native assembly/boot evidence; physical results follow artifact readiness.
 
-## Existing candidate checks
+## Optional historical candidate auditors
+
+The following record/static/asset checks are retained as diagnostic commands,
+not mandatory release gates. The gate inventory records their retirement.
 
 - [scripts/verify-release-assets.py](../../scripts/verify-release-assets.py) binds
   staged public asset hashes to the release record and validates the signed boot
@@ -77,7 +80,7 @@ complete declarations and external/native gaps are in [the acceptance inventory]
 - **Honest release decisions:** demonstrate the stated requirement on its actual supported
   target, and retain a negative/failure case where applicable.
 
-## Development split media transport
+## Optional development split-media diagnostics
 
 `tests/split-media.py` must prove that bounded independent XZ parts reconstruct
 exactly the selected raw-image identity, with a trusted manifest pin, canonical
@@ -108,5 +111,7 @@ extension and cleanup controls on the allocated FreeBSD worker. A controller
 static record must keep native import unqualified. For planned 1.6, `inspect`
 records only static success, while `verify` returns an unrun outcome without a
 success record when native FreeBSD root execution is unavailable. Complete these checks on the
-actual final images alongside publication/target/device gates before admission;
-retained-image and helper controls cannot qualify a different final product.
+actual images when diagnosing transport or image contents. Standalone
+static/packed-content/native-Python certification is not a release prerequisite.
+The retained runtime, enforcement and recovery gates still report their actual
+observations; a diagnostic success does not manufacture a pass for them.

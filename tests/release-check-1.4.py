@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The 1.4.x release gate refuses what its record does not prove (no network, no litai)."""
+"""Optional historical record-auditor controls, not a publication gate."""
 
 import importlib.util
 import json

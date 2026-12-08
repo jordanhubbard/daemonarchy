@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Apply the operator's no-discovery-history removal threshold to twelve more
+  release gates. Retire the mandatory framework release policy, remove static
+  image/feed certification from normal mastering and plan only the eleven
+  remaining gates with attributed findings. Preserve optional diagnostics,
+  historical results and operational protections.
+
 - Inventory release gates and their documented findings. Remove framework
   metadata and receipt prerequisites from product publication, the obsolete
   moving-upstream drift workflow and the hard-coded 1.3.1 CI gate. Reuse
