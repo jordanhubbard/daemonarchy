@@ -283,15 +283,15 @@ Other suites need a FreeBSD host, root, or both, and mount memory disks or build
 
 ## How a release happens
 
-The release is a sequence of resumable steps, driven by `scripts/master-release.sh` and recorded step by step in a state file so a rerun resumes. The reference [Releasing](#releasing) section is the full procedure; this is the shape.
+The release is a sequence of resumable steps, driven by `scripts/master-release.sh` and recorded step by step in a state file so a rerun resumes. The [gate inventory](docs/release-gates.md) determines applicable acceptance work and evidence reuse; the reference [Releasing](#releasing) section describes construction and publication operations.
 
 1. **Pin** one daemonarchy-ports commit and one daemonarchy-src commit, and set the version once with `python3 scripts/version.py set X.Y.Z`.
 2. **List what changed** against the last release's feed with `scripts/diff-release-packages.sh`, which only evaluates `make -V PKGNAME` and builds nothing.
-3. **Build**: `master-release.sh packages` uses the complete architecture-specific image/installer roots. Historical releases seed retained userland; planned 1.6 construction keeps normal recursive Poudriere source/options/dependency checks. Run `resolve`, `catalogue`, `iso`, `verify`, `hwtrace` and `qa` with reviewed staged inputs. The historical `secureboot`, `feed` and `all` signing dispatch is refused for 1.6: finish the required unsigned QA and use the protected operator signing workflow once, with production keys off workers. A dry run prints the legacy outline without dispatching it; it is not signing authorization. `all` never writes sticks or publishes.
+3. **Build**: `master-release.sh packages` uses the complete architecture-specific image/installer roots. Historical releases seed retained userland; planned 1.6 construction keeps normal recursive Poudriere source/options/dependency checks. Construct the selected installer with `iso` and run affected retained functional QA with `qa`; reuse applicable passing results. `resolve`, `catalogue`, `inspect`, `verify` and `hwtrace` are optional diagnostics or separately requested products, not release prerequisites. The historical `secureboot`, `feed` and `all` signing dispatch is refused for 1.6: finish the applicable unsigned functional QA and use the protected operator signing workflow once, with production keys off workers. A dry run prints the legacy outline without dispatching it; it is not signing authorization. `all` never writes sticks or publishes.
 
-   `resolve` forwards the selected `ARCH` and `ABI`. The resolver uses the same
+   When explicitly diagnosing dependency resolution, `resolve` forwards the selected `ARCH` and `ABI`. The resolver uses the same
    ISO package collector as assembly and explicitly requests the image's
-   Hyprland/Aquamarine and GPU versions. `all` checks MSI/MacBook on amd64 and
+   Hyprland/Aquamarine and GPU versions. The resolver's `all` profile checks MSI/MacBook on amd64 and
    the firmware-framebuffer/VirtIO desktop selection on aarch64, using Epiphany
    there. Unknown or foreign profiles, conflicting ABI, missing desktop payloads
    and failed catalogue updates fail the check. The three configured
@@ -1670,8 +1670,9 @@ workers, build the matching world/kernel/sets and jail, application and checkout
 feeds, any needed closure shards, signed boot products and installer images.
 Record the selections and native/VM/hardware results before publication.
 
-`scripts/master-release.sh` runs the resumable native build, verification and
-QA steps. Supply a private config with the reviewed `MAIN_COMMIT`, `RELEASE`,
+`scripts/master-release.sh` runs resumable native construction and functional
+QA, with optional diagnostic commands. Apply the [gate inventory](docs/release-gates.md)
+to the changed scope and reuse unaffected passing results. Supply a private config with the reviewed `MAIN_COMMIT`, `RELEASE`,
 `SOURCE_REVISION`, `PORTS_REVISION`, `JAIL`, `PTREE`, feed tags, checkout
 catalogue, public Secure Boot bundle and output paths. Its defaults are
 historical examples. Inspect the config and dry-run before dispatch:
@@ -1690,18 +1691,18 @@ historical defaults are examples, not the current frozen release selection.
 Defaults derived from `WORK`, architecture and release are resolved after the
 private config is read.
 
-Actual planned 1.6 preflight, package/image construction and direct image
-inspection/verification require `bsdtar`. ARM64 additionally requires `mtype`
-(from mtools) and the Sleuth Kit `ifind`, `icat` and `istat` readers. Missing
-readers are reported together before source export or payload processing.
-Install or privately provision these tools on the selected worker first;
-a dry run can still plan without local readers. The image-specific alignment
-template is `native/image-worker-template.json`; inspect configured workers with
-`litai worker align --all --template native/image-worker-template.json --skip-model`
-before the image phase. Tool presence does not prove
-worker capability: native verification separately requires root on FreeBSD,
-read-only image mounts, GEOM UZIP for packed roots and the image's own working
-Python/SQLite runtime. Static inspection alone supplies no native acceptance.
+Native package/image construction requires the tools consumed by those
+operations, including `bsdtar`. Normal preflight and construction do not require
+the optional image-reader suite. Explicit `inspect` or `verify` diagnostics check
+for `bsdtar` and, on ARM64, `mtype` (from mtools) and the Sleuth Kit `ifind`,
+`icat` and `istat` readers. Only those requested diagnostics report missing
+reader tools as errors. The optional alignment diagnostic uses
+`native/image-worker-template.json` with
+`litai worker align --all --template native/image-worker-template.json --skip-model`;
+it is not an additional publication prerequisite. Explicit native image
+verification uses root on FreeBSD, read-only mounts, GEOM UZIP for packed roots
+and the image's Python/SQLite runtime. These optional diagnostics do not replace
+or add to the retained functional acceptance gates.
 
 Construction completion uses content-bound files beside `STATE`, in
 `STATE.checkpoints/`. Legacy phase-name-only TSV stamps cannot skip a build.
