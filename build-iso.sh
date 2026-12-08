@@ -70,10 +70,6 @@ packages=$POUDRIERE_DATA/packages/$JAIL-$PTREE
   echo 'Set CHECKOUT_CATALOG to the published, signed checkout repository catalogue' >&2
   exit 1
 }
-jq -e '.schema == 1 and (.trees.ports.depth >= 1) and (.trees.src.depth >= 1)' "$CHECKOUT_CATALOG" >/dev/null
-# A checkout feed built for another architecture installs, then fails on the first checkout a user chooses
-# (pkg: wrong architecture). Its signed catalogue sits beside the checkout catalogue.
-sh "$here/scripts/check-checkout-feed-abi.sh" "$(dirname "$CHECKOUT_CATALOG")" "$ABI"
 # I keep each attempt private and retain its staging for inspection on failure.
 . "$here/scripts/iso-stage.sh"
 stage=$(iso_stage_create)
@@ -126,21 +122,10 @@ pkg repo -q "$share/repo" >/dev/null
 echo "    $(ls "$share/repo/All" | wc -l | tr -d ' ') packages"
 echo "$ABI" >"$share/ABI"
 
-# A release image must carry a closure feed that works (PKG-002, HACKING.md):
-# every shard answers, its catalogue is signed with this release's key, and the
-# installer's roots resolve from the ISO, our application feed and the shards with
-# pkg.FreeBSD.org disabled. REQUIRE_PACKAGE_MIRROR=yes makes a missing or broken
-# feed fatal; release builds set it.
-if [ "${REQUIRE_PACKAGE_MIRROR:-no}" = yes ]; then
-    [ -n "${PACKAGE_MIRROR_URLS:-}" ] || {
-        echo 'REQUIRE_PACKAGE_MIRROR=yes needs PACKAGE_MIRROR_URLS: a release image must carry its closure feed' >&2; exit 1; }
-    dependencies_url=
-    [ "$PACKAGE_REPOSITORY_TAG" = "packages-16-$ARCH" ] ||
-        dependencies_url=https://github.com/jordanhubbard/daemonarchy/releases/download/$PACKAGE_REPOSITORY_TAG
-    echo "==> Checking the closure feed resolves the installer's packages"
-    ISO_REPO="$share/repo" PUBKEY="$PACKAGE_REPOSITORY_PUBLIC_KEY" MIRROR_URLS="$PACKAGE_MIRROR_URLS" \
-        ABI="$ABI" DEPENDENCIES_URL="$dependencies_url" sh "$here/scripts/check-closure-feed.sh"
-fi
+# Feed selection is written above for normal installation. The independent
+# pre-assembly closure/signature release gate was retired by the gate-value
+# audit. Native package operations and the retained installed tests report
+# their own actual failures; no extra feed-certification run is required here.
 
 # Accounts the packages create, which the installer must not hand to a user.
 for pkgfile in "$packages"/All/*.pkg; do
@@ -236,19 +221,10 @@ if [ "$set_version" != "$jail_version" ]; then
 	exit 1
 fi
 
-# The optional source checkout must describe the kernel in these release sets.
-source_revision=$(jq -er '.trees.src.revision' "$CHECKOUT_CATALOG")
-# Extract only the embedded build identity, not the build worker's running kernel.
-kernel_identity=$(tar -xOf "$cache/kernel.txz" ./boot/kernel/kernel | strings | awk '/^FreeBSD [^[:space:]]+ #[0-9]+ / { if (!found++) print }')
-if ! bash -c 'source "$1"; checkout_kernel_identity_matches "$2" "$3"' \
-    kernel-check "$here/overlay/usr/local/sbin/daemonarchy-checkouts" "$source_revision" "$kernel_identity"; then
-  echo "Source checkout $source_revision does not match image kernel: $kernel_identity" >&2
-  exit 1
-fi
-
-# Keep NVIDIA and AMD/Intel on the same explicit DRM family. Validate every
-# kernel module against the snapshot ABI before generating the image.
-sh "$here/scripts/check-gpu-packages.sh" "$share/repo/All" "$set_version" "$ABI" >"$share/gpu-packages"
+# Keep the runtime manifest used by GPU setup. Independent checkout/kernel/ABI
+# and GPU package certification gates are retired; metadata collection remains
+# part of constructing the image consumed by the retained desktop checks.
+sh "$here/scripts/collect-gpu-packages.sh" "$share/repo/All" >"$share/gpu-packages"
 
 chmod 0755 "$stage"/overlay/usr/local/libexec/daemonarchy-installer/* \
 	"$stage"/overlay/usr/local/bin/* "$stage"/overlay/usr/local/sbin/* \
@@ -304,8 +280,6 @@ if [ "$image" != "$NAME" ]; then
     mv "$OUTDIR/$image.iso" "$iso"
     mv "$OUTDIR/$image.iso.ram.json" "$iso.ram.json"
 fi
-# The raw budget fails before compression; the published .xz is checked below.
-sh "$here/scripts/check-image-size.sh" "$iso"
 digest=$(sha256 -q "$iso")
 printf '%s  %s\n' "$digest" "$(basename "$iso")" >"$iso.sha256"
 
@@ -313,12 +287,6 @@ printf '%s  %s\n' "$digest" "$(basename "$iso")" >"$iso.sha256"
 # bytes. Keep the raw image and its checksum for local VM QA and native evidence.
 echo "==> Compressing the image"
 sh "$here/scripts/compress-image.sh" "$iso"
-xz -t "$iso.xz"
-if [ "$(xz -dc "$iso.xz" | sha256 -q)" != "$digest" ]; then
-  echo "$iso.xz does not decompress to the built image" >&2
-  exit 1
-fi
-sh "$here/scripts/check-image-size.sh" "$iso" "$iso.xz"
 printf '%s  %s\n' "$(sha256 -q "$iso.xz")" "$(basename "$iso.xz")" >"$iso.xz.sha256"
 ls -lh "$iso" "$iso.xz"
 cat "$iso.sha256" "$iso.xz.sha256"

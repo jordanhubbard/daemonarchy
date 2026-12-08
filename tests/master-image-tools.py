@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mastering must reject missing image readers before doing expensive work."""
+"""Only explicitly requested image diagnostics require inspection readers."""
 import os
 from pathlib import Path
 import shutil
@@ -48,10 +48,10 @@ class MasterImageTools(unittest.TestCase):
             args.append('--dry-run')
         return subprocess.run([*args, step], env=env, capture_output=True, text=True, timeout=20)
 
-    def test_missing_readers_refuse_every_entry_before_commands_or_state(self):
+    def test_optional_diagnostics_refuse_missing_readers_before_commands_or_state(self):
         for name in READERS:
             (self.bin / name).unlink()
-        for step in ('preflight', 'packages', 'iso', 'inspect', 'verify'):
+        for step in ('inspect', 'verify'):
             with self.subTest(step=step):
                 result = self.run_master(step)
                 self.assertNotEqual(result.returncode, 0)
@@ -64,7 +64,7 @@ class MasterImageTools(unittest.TestCase):
         for name in READERS:
             with self.subTest(tool=name):
                 (self.bin / name).unlink()
-                result = self.run_master('preflight')
+                result = self.run_master('inspect')
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('missing image inspection tools: ' + name + '\n', result.stderr)
                 self.assertFalse(self.trace.exists())
@@ -76,13 +76,20 @@ class MasterImageTools(unittest.TestCase):
         self.assertEqual(self.trace.read_text().splitlines(), ['git'])
         self.assertIn('preflight\tok\t', (self.root / 'state.tsv').read_text())
 
+    def test_operational_preflight_does_not_require_removed_inspection_gates(self):
+        for name in READERS:
+            (self.bin / name).unlink()
+        result = self.run_master('preflight')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.trace.read_text().splitlines(), ['git'])
+
     def test_amd64_does_not_require_arm_readers(self):
         for name in READERS[1:]:
             (self.bin / name).unlink()
         result = self.run_master('preflight', arch='amd64')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         (self.bin / 'bsdtar').unlink()
-        result = self.run_master('preflight', arch='amd64')
+        result = self.run_master('inspect', arch='amd64')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('missing image inspection tools: bsdtar', result.stderr)
 

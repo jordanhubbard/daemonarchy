@@ -17,6 +17,7 @@ another published version are historical records. 1.6 entries describe planned w
 - [MacBookPro16,1 physical acceptance for 1.3.1](testing-macbookpro16-1-1.3.1.md)
 - [Daemonarchy 1.3.1 release notes and evidence](release-1.3.1.md)
 - [Product architecture and acceptance traceability](architecture/design-traceability.md)
+- [Release gate inventory, detection history and removals](release-gates.md)
 - [Enterprise Wi-Fi](enterprise-wifi.md)
 - [FreeBSD application and menu policy](freebsd-application-policy.md)
 - [Pinned package dependency graphs](package-dag.md)

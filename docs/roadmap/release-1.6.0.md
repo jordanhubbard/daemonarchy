@@ -9,6 +9,16 @@
 
 ## Scope and release contract
 
+The [release gate inventory](../release-gates.md) records the operator's gate
+value audit: remove redundant publication checks, preserve each finding at the
+gate that actually discovered it, and reuse unchanged passing evidence. Missing
+framework receipts and unrelated framework qualification do not block 1.6.
+The clarified decision also removes gates without documented discovery history;
+they are not retained merely because history is unmeasured.
+This supersedes earlier blanket standalone artifact/feed/image/profile
+certification requirements; older dated directions keep their historical scope.
+This changes validation overhead, not the requested product feature scope.
+
 **Operator direction, 2026-11-11:** complete all Daemonarchy 1.6 work that
 does not require physical hardware access, with execution on Sparky. This
 includes extending the Raspberry Pi 4 and Pi 5 emulators in the uConsole

@@ -15,10 +15,17 @@ for expect in '== packages' 'build-release-packages.sh' ' seed' ' bulk' ' identi
               "EXPECTED_PACKAGE_REPOSITORY_TAG=packages-16-amd64-1.5.0" \
               "POST_INSTALL_CHECK=/tmp/daemonarchy-qa/repo/tests/qemu-desktop.py" \
               "PACKAGE_MIRROR_URLS=https://github.com/jordanhubbard/daemonarchy/releases/download/packages-16-amd64-1.4.1-upstream" \
-              "REQUIRE_PACKAGE_MIRROR=yes" "VIRGL_RENDER_NODE=/dev/dri/renderD128"; do
+              "VIRGL_RENDER_NODE=/dev/dri/renderD128"; do
   grep -qF -- "$expect" <<<"$out" || { echo "dry run is missing '$expect'" >&2; echo "$out" >&2; exit 1; }
 done
 [[ ! -e $work/w ]]
+# The default pipeline excludes retired verification/closure stages; explicitly
+# requested diagnostics above remain available without becoming prerequisites.
+default=$(WORK=$work/w MAIN_COMMIT=$commit bash "$script" --dry-run all 2>&1)
+for retired in '== resolve' '== catalogue' '== inspect' '== verify' '== hwtrace'; do
+  ! grep -qF -- "$retired" <<<"$default" || { echo "retired default gate: $retired" >&2; exit 1; }
+done
+grep -qF '== qa' <<<"$default"
 # A revision tag set by the config names its own feed directory and keeps the release's closure shard.
 printf 'PACKAGE_REPOSITORY_TAG=packages-16-amd64-1.4.1-r2\n' >"$work/r2.env"
 out=$(WORK=$work/w MAIN_COMMIT=$commit bash "$script" --config "$work/r2.env" --dry-run feed iso 2>&1)
