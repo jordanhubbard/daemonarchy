@@ -25,6 +25,7 @@ SOURCE_OSVERSIONS = {
     "06e5befc60319b8a72f746dac31e01dbe75ae702": 1600029,
     "303b3646270ffa4bf7cec65c5c1d28bd8000cbce": 1600029,
     "cb38d6498a24606aba3b3ca22fceedc61b31f9bf": 1600029,  # 1.5.1: virtio barrier and arm64 AP-start bound
+    "6cbe1e6a71567c05f7ec119775a60a51a9968f18": 1600032,  # 1.6 selected CURRENT source; native boot qualification remains separate
 }
 
 

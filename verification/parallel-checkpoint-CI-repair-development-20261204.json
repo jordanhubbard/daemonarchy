@@ -1,0 +1,77 @@
+{
+  "schema": "daemonarchy/parallel-checkpoint-CI-repair-development@1",
+  "issue": "https://github.com/jordanhubbard/literate-ai/issues/533",
+  "status": "source-controls-passed-full-CI-pending",
+  "original_CI": {
+    "run": "https://github.com/jordanhubbard/literate-ai/actions/runs/47417378590",
+    "commit": "4de56d9b02603a3c6627064e7cc815228b2f5398",
+    "runner_reported_tests": 2820,
+    "runner_reported_seconds": 2473.396,
+    "failures": 1,
+    "skips": 111,
+    "failure": "Unmanaged repair expected two b executions; observed one.",
+    "full_failed_log_SHA256": "adff9a8b40bed066a3db3dc1723837249f49fd55e75002883305d59d551afe1e"
+  },
+  "cause": "The fixture slept 300ms before intentionally failing A, assuming B had already completed. Delayed B startup allows correct fail-fast cancellation before its first execution.",
+  "repair": "Observe the actual persisted test_b fast/skip checkpoint before the intentional A failure; keep all original assertions and production scheduling unchanged.",
+  "new_control": "Delay B import by one second, inside the original worker limit.",
+  "baseline": {
+    "executed": 3,
+    "failed": 1,
+    "known_failed": 0,
+    "passed": 2,
+    "selected": 15,
+    "skipped": 0
+  },
+  "repair_controls": {
+    "executed": 15,
+    "failed": 0,
+    "known_failed": 0,
+    "passed": 15,
+    "selected": 15,
+    "skipped": 0
+  },
+  "preserved_assertions_and_bounds": {
+    "run_suite_worker_20_second_and_command_60_second_bounds_unchanged_AST": true,
+    "original_authority_mode_loop_unchanged_AST": true,
+    "all_original_repair_execution_and_skip_assertions_unchanged_AST": true,
+    "fixture_A_adds_real_checkpoint_observation_before_original_fixed_assertion": true,
+    "new_control": "One-second B import delay, within the original worker bound, reproduces the observed CI race before the repair."
+  },
+  "test_source_SHA256": "fb6b84d5f81919806cd1f6de5276b3e5a7646488fd5dc63d098ad3fa6a65539e",
+  "production_runner_changed": false,
+  "retained_verifier_source_changed_after_4de56d9b": false,
+  "full_CI_pass_claimed": false,
+  "native_or_release_qualified": false,
+  "upstream_review": "https://github.com/jordanhubbard/literate-ai/pull/532",
+  "upstream_candidate": "26eb380486ee31b2bbd7c429795aa8f4a500d7ee",
+  "changed_head_CI": {
+    "run": "https://github.com/jordanhubbard/literate-ai/actions/runs/47427165603",
+    "status_at_initial_observation": "queued",
+    "pass_claimed": false
+  },
+  "packet": {
+    "manifest_SHA256": "7634511270921f146235dcf4a6a31fc29289268a7e706c403ad5528da0953aad",
+    "members": 31,
+    "readbacks": [
+      {
+        "status": "passed-source-control-custody",
+        "reader": "sparky",
+        "manifest_SHA256": "7634511270921f146235dcf4a6a31fc29289268a7e706c403ad5528da0953aad",
+        "members": 31,
+        "candidate": "26eb380486ee31b2bbd7c429795aa8f4a500d7ee",
+        "native_execution_repeated": false
+      },
+      {
+        "status": "passed-source-control-custody",
+        "reader": "madmax",
+        "manifest_SHA256": "7634511270921f146235dcf4a6a31fc29289268a7e706c403ad5528da0953aad",
+        "members": 31,
+        "candidate": "26eb380486ee31b2bbd7c429795aa8f4a500d7ee",
+        "native_execution_repeated": false
+      }
+    ]
+  },
+  "child_runtime_changed": false,
+  "release_goal_closed": false
+}

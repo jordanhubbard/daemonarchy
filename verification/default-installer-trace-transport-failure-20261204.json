@@ -1,0 +1,41 @@
+{
+  "schema": "daemonarchy/default-installer-trace-transport-failure@1",
+  "status": "native-boot-and-offline-boot-stages-observed-installer-control-unrun",
+  "image_SHA256": "a3ba5218200e7c773d580a2c0ada5aef85c8019704600ca87858e742b40979ce",
+  "companion_exit": 1,
+  "successful_transfer_commands": 40,
+  "failure": "Serial socket send times out while transferring the final staging command, after 40 successful shell commands. The installer preflight invocation is not reached.",
+  "cause": "Under investigation; sender does not drain echoed console data while writing.",
+  "native_shutdown": {
+    "QEMU_exit": 0,
+    "forced_shutdown": false,
+    "reservation_released": true,
+    "closed_COW_check_errors": 0
+  },
+  "offline_original_decoder": {
+    "exit": 0,
+    "volume_modified": false,
+    "records": 1,
+    "stages": {
+      "pre_exit": "recorded",
+      "init": "recorded",
+      "installer": "not-recorded"
+    }
+  },
+  "additional_control_review_finding": "The companion sends an initial newline before proving console readiness. Preservation of the full shipped loader timeout is therefore unproven, despite no explicit menu selection. The repair must wait passively for the post-boot prompt.",
+  "next_repair": "Reproduce serial backpressure with the unchanged sender, repair duplex transfer and passive boot observation together, retain all original media identity, actor/fence, 900-byte line, byte-budget, deadline and shutdown checks, then use a distinct fresh case.",
+  "failed_case_preserved": true,
+  "physical_machine_changed": false,
+  "installer_preflight_passed": false,
+  "successful_installation_verified": false,
+  "reset_persistence_verified": false,
+  "release_qualified": false,
+  "private_evidence_SHA256": {
+    "boot-owner.json": "49c8c3106735a11929078e010498fb9ff3892f116c4fa19c2bcd0a118956b0ad",
+    "preflight-console-result.json": "c82b51167a6632a28eb2af95af91a58a0d156d98d185cd9a2ab9aed533bf9ea5",
+    "serial.log": "fe855bd6f144a63fb1ac54294a95c553ff3a2f7004369f89ebf2b47eaed0147a",
+    "offline-normal.stdout": "f3fb0d8411979881bbaae4dd003de52c413ccba7ced4746178faec736f2d601f",
+    "closed-COW-check.stdout": "3ad88d837c0739b76cfe331a9c724722e823271269bb48c2794b5324120dc425",
+    "diagnostic-final-frame.png": "d2fc69a41402bc393914f5099a7bf2114ac8477a0ece8c85c9b1758e110e1004"
+  }
+}

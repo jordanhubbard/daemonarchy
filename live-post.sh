@@ -29,14 +29,17 @@ sed -i '' -E 's|^ttyv0[[:space:]].*|ttyv0	"/usr/libexec/getty al.Pc"	xterm	onife
 cat >>"$world/root/.profile" <<'EOF'
 
 # Start the Daemonarchy installer once, on the first console. The loader's
-# live entry first runs the live desktop; whenever it ends or cannot start,
-# the text installer takes over this console.
+# live entry runs the root RAM desktop and returns to a console on exit.
+# The installation path is a separate, explicit choice.
 if [ "$(tty)" = /dev/ttyv0 ] && [ ! -e /tmp/.daemonarchy-installer ]; then
 	touch /tmp/.daemonarchy-installer
 	export TERM=xterm-256color
 	if [ "$(kenv -q daemonarchy_live 2>/dev/null)" = YES ]; then
 		export DAEMONARCHY_LIVE=1
 		/usr/local/libexec/daemonarchy-installer/live-session
+		echo 'Live console: run /usr/local/libexec/daemonarchy-installer/live-session to retry the desktop.'
+		echo 'Run /usr/local/libexec/daemonarchy-installer/launch only when you want to install.'
+		exec /bin/sh
 	fi
 	exec /usr/local/libexec/daemonarchy-installer/launch
 fi
@@ -70,6 +73,87 @@ live_ntp_tolerate_jumps() {
 	grep -q '^tinker panic 0' "$live_conf" && return 0
 	{ printf '%s\n' '# Daemonarchy live image: keep running after a large clock jump.' 'tinker panic 0'; cat "$live_conf"; } \
 		>"$live_conf.new" && mv "$live_conf.new" "$live_conf"
+}
+
+# vtgpu is built into GENERIC and otherwise takes the VirtIO display before
+# live-gpu loads DRM. Stage VirtIO's package modules and validate dependencies
+# in this image's selected kernel for loader preloading. Other GPUs remain selected
+# at live-session startup. This hook is sourced, so it cannot locate helpers
+# relative to $0.
+live_preload_virtio() {
+	"${LIVE_PRELOAD_PYTHON:-/usr/local/bin/python3.12}" - "$1" <<'PY'
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+root = Path(sys.argv[1])
+if not root.is_absolute() or root.resolve() == Path('/'):
+    sys.exit('VirtIO preload requires a disposable absolute live root')
+share = root / 'usr/local/share/daemonarchy-installer'
+modules = root / 'boot/modules'
+kernel = root / 'boot/kernel'
+loader = root / 'boot/loader.conf'
+for path in (share, modules, kernel, loader):
+    if path.resolve() != path.absolute():
+        sys.exit('Refusing symlinked VirtIO preload input or destination: ' + str(path))
+abi = (share / 'ABI').read_text().strip()
+machine = {'FreeBSD:16:amd64': 62, 'FreeBSD:16:aarch64': 183}.get(abi)
+if machine is None:
+    sys.exit('Unsupported live VirtIO ABI: ' + abi)
+versions = [line.split()[1:] for line in (share / 'gpu-packages').read_text().splitlines()
+            if line.split()[:1] == ['drm-612-kmod']]
+if len(versions) != 1 or len(versions[0]) != 1 or not re.fullmatch(r'[A-Za-z0-9_.,+~-]+', versions[0][0]):
+    sys.exit('Expected one exact drm-612-kmod package selection')
+archive = share / ('repo/All/drm-612-kmod-' + versions[0][0] + '.pkg')
+if not archive.is_file() or archive.is_symlink():
+    sys.exit('Missing regular selected DRM package: ' + str(archive))
+names = subprocess.check_output(['tar', '-tf', str(archive)], text=True).splitlines()
+required = ('dmabuf', 'linuxkpi_video', 'lindebugfs', 'drm', 'virtio_gpu_drm')
+payloads = {}
+for module in required:
+    member = 'boot/modules/' + module + '.ko'
+    matches = [name for name in names if name in (member, '/' + member)]
+    if len(matches) > 1:
+        sys.exit('Duplicate selected package member: ' + member)
+    base = kernel / (module + '.ko')
+    if matches:
+        if base.exists() or base.is_symlink():
+            sys.exit('Ambiguous kernel/package module provider: ' + module)
+        # Read exactly one named member to stdout, never extract archive paths.
+        data = subprocess.check_output(['tar', '-xOf', str(archive), matches[0]])
+    else:
+        # FreeBSD 16 supplies linuxkpi_video and lindebugfs with the kernel.
+        # Keep those selected base modules in place; the loader searches both
+        # /boot/kernel and /boot/modules, and the outer image copies both.
+        if not base.is_file() or base.is_symlink() or base.resolve() != base.absolute():
+            sys.exit('Missing regular kernel or package module: ' + module)
+        data = base.read_bytes()
+    if len(data) < 64 or data[:7] != b'\x7fELF\x02\x01\x01' or int.from_bytes(data[18:20], 'little') != machine:
+        sys.exit('Wrong ELF architecture in ' + member)
+    if not matches:
+        continue
+    target = modules / (module + '.ko')
+    if target.exists() or target.is_symlink():
+        sys.exit('Refusing existing live module: ' + str(target))
+    payloads[target.name] = data
+if not loader.is_file():
+    sys.exit('Missing regular live loader configuration')
+modules.mkdir(parents=True, exist_ok=True)
+with tempfile.TemporaryDirectory(prefix='.virtio-preload-', dir=root / 'boot') as staging:
+    for name, data in payloads.items():
+        staged = Path(staging) / name
+        staged.write_bytes(data)
+        staged.chmod(0o555)
+    for name in payloads:
+        # Link without overwriting any module added since preflight.
+        os.link(Path(staging) / name, modules / name)
+subprocess.run(['kldxref', str(modules)], check=True)
+with loader.open('a') as stream:
+    stream.write('\n# Let VirtIO DRM probe before the built-in vtgpu console.\nvirtio_gpu_drm_load="YES"\n')
+PY
 }
 
 # The root filesystem is the read-only ISO: keep /var in memory and point the
@@ -138,6 +222,9 @@ if [ -f "$world/boot/kernel/snd_uaudio.ko" ]; then
 	echo 'snd_uaudio_load="YES"' >>"$world/boot/loader.conf"
 fi
 
+# Both installer and live desktop need ttyv0 before root console login.
+install -m 0555 "$world/usr/local/libexec/daemonarchy-installer/console-service" "$world/etc/rc.d/daemonarchy_console"
+
 # Live desktop (LIVE-001). The service is a no-op unless the loader entry
 # set daemonarchy_live=YES. Nothing on this path uses unionfs: a unionfs
 # probe over this ISO's /etc stopped a FreeBSD 16-CURRENT host during pw's
@@ -146,23 +233,12 @@ fi
 install -m 0555 "$world/usr/local/libexec/daemonarchy-installer/live-service" "$world/etc/rc.d/daemonarchy_live"
 mkdir -p "$world/live" "$world/home"
 if [ -x "$world/usr/local/bin/Hyprland" ]; then
-	live_uid=1000
+	live_preload_virtio "$world" || exit 1
 	pw -R "$world" groupshow video >/dev/null || { echo 'The live root lacks the video group' >&2; exit 1; }
-	if ! pw -R "$world" usershow live >/dev/null 2>&1; then
-		pw -R "$world" useradd -n live -u "$live_uid" -c 'Daemonarchy live desktop' \
-			-d /home/live -s /usr/local/bin/bash -G video -w no || exit 1
-	fi
-	install -d -o "$live_uid" -g "$live_uid" -m 0750 "$world/home/live" "$world/home/live/.config" "$world/home/live/.config/hypr"
-	install -o "$live_uid" -g "$live_uid" -m 0644 \
-		"$world/usr/local/share/daemonarchy-installer/live/hyprland.lua" "$world/home/live/.config/hypr/hyprland.lua"
-	# The live desktop is a demo and installer that the person at the keyboard
-	# controls completely, not a server: the live account gets passwordless
-	# sudo (operator decision, LIVE-001). The text installer already runs as
-	# root on ttyv0, and the graphical installer still calls only live-backend.
-	install -d -m 0750 "$world/usr/local/etc/sudoers.d"
-	printf '%s\n' 'live ALL=(ALL) NOPASSWD: ALL' \
-		>"$world/usr/local/etc/sudoers.d/daemonarchy-live"
-	chmod 0440 "$world/usr/local/etc/sudoers.d/daemonarchy-live"
+	# Live mode uses root in RAM. Account creation belongs only to installation.
+	install -d -m 0700 "$world/root/.config" "$world/root/.config/hypr"
+	install -m 0644 "$world/usr/local/share/daemonarchy-installer/live/hyprland.lua" \
+		"$world/root/.config/hypr/hyprland.lua"
 	# Trim only this disposable live root: compiler toolchains, headers,
 	# static archives and documentation that desktop packages pull in as
 	# dependencies. Shared libraries stay; live-image-runtime.sh rejects any

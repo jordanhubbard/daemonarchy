@@ -1,0 +1,43 @@
+{
+  "schema": "daemonarchy/release-controller-route-observation@1",
+  "observed_UTC": "2026-12-04T23:37:35.312252+00:00",
+  "scope": "Current explicit default-profile MAC route and existing interactive release-controller registration. No machine service or active native build changes.",
+  "route": {
+    "agent_list_returned": true,
+    "registered_agents": 49,
+    "machine_list_returned": true,
+    "project_by_name_returned": true,
+    "earlier_timeouts_cause": "Unproven; later successful reads do not establish root cause or stable latency."
+  },
+  "release_project": {
+    "dispatch_paused": true,
+    "active_tasks": 0,
+    "execution_repositories": 0
+  },
+  "interactive_controller": {
+    "before": "offline, no current task, dispatch hold false",
+    "after": "idle and healthy, dispatch hold true",
+    "mutation_order": [
+      "hold existing own registration",
+      "heartbeat existing own registration",
+      "read back hold and health"
+    ],
+    "new_agent_registered": false,
+    "autonomous_dispatch_enabled": false
+  },
+  "native_image_observation": {
+    "actual_native_constructor_and_pkg_processes_live": true,
+    "last_package_progress": "196 of 270 in current package-install stage",
+    "not_a_complete_image_or_release_acceptance": true
+  },
+  "private_evidence_SHA256": {
+    "MAC-Puck-timeout-stack-20261204.stdout": "d250c8e9349cf3a2cec53058b3830cfd4e6d9c74351c152a3d922365ab5e8fc5",
+    "MAC-Puck-machines-route-20261204.stdout": "6d662f479cdff2aa286a684680567bfa6aa6df88bfbce3a69732920b65461895",
+    "MAC-Puck-release-project-by-name-20261204.stdout": "9df2bb620aa30aed70928da92d75aedd15cec349d4ac0c18b29e8833e78c991a",
+    "MAC-Puck-interactive-agent-hold-20261204.stdout": "fe5628d15e541ce9765b6b3380e5559cdf0add92065d5b7b36dfa993c5a52ff0",
+    "MAC-Puck-interactive-agent-heartbeat-20261204.stdout": "d67d681acd1ef10930b67e17dcc1f26adaf334b94a2508fd8511b0848c0249d5",
+    "MAC-Puck-interactive-agent-readback-20261204.stdout": "10e6597ca66cd47164e7793cf999938bfc1bc4e6b7b823883ce6b242e7d4c8e0",
+    "ARM-candidate-nested-build-progress-20261204.stdout": "a9f61dc2c3bafc8d1567d9fe3a16ea978cd1059792c5530d4507d6628fe19b5e"
+  },
+  "release_qualified": false
+}

@@ -1,0 +1,165 @@
+{
+  "schema": "daemonarchy/corrected-live-VirtIO-image/1",
+  "date": "2026-12-04",
+  "status": "native-image-and-original-verification-pass-boot-pending",
+  "version": "1.6.0",
+  "input_product_commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+  "selected_roots": 39,
+  "repository_package_bodies": 1387,
+  "materialized_ISO_packages": 249,
+  "live_package_transactions": 270,
+  "unsigned_QA_only": true,
+  "signature_authenticated": false,
+  "release_mirror_gate_qualified": false,
+  "source_unit_lifecycle_qualified": false,
+  "release_qualified": false,
+  "constructor": {
+    "started_UTC": "2026-12-04T17:33:09.815873+00:00",
+    "finished_UTC": "2026-12-04T17:52:46.535819+00:00",
+    "exit": 0
+  },
+  "original_native_verifier": {
+    "started_UTC": "2026-12-04T17:52:46.670352+00:00",
+    "finished_UTC": "2026-12-04T17:54:00.738238+00:00",
+    "exit": 0,
+    "verification_seconds": 71.2370582489998,
+    "original_native_sqlite3_import_passed": true
+  },
+  "images": [
+    {
+      "name": "da16armvirtioQA1204r2.iso",
+      "bytes": 1707098624,
+      "SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0"
+    },
+    {
+      "name": "da16armvirtioQA1204r2.iso.xz",
+      "bytes": 1137236072,
+      "SHA256": "a91b305d6320ce2c714c296f67bd986838dc9bcad6cff2e9f59256516ae348f1"
+    }
+  ],
+  "physical_readers": [
+    {
+      "status": "passed",
+      "observer_host": "sparky",
+      "started_UTC": "2026-12-04T17:55:46.095151+00:00",
+      "release_qualified": false,
+      "native_execution_repeated": false,
+      "files": [
+        {
+          "name": "da16armvirtioQA1204r2.iso",
+          "bytes": 1707098624,
+          "SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0"
+        },
+        {
+          "name": "da16armvirtioQA1204r2.iso.xz",
+          "bytes": 1137236072,
+          "SHA256": "a91b305d6320ce2c714c296f67bd986838dc9bcad6cff2e9f59256516ae348f1"
+        }
+      ],
+      "xz_integrity_and_raw_roundtrip": {
+        "passed": true,
+        "decoded_SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0",
+        "decoded_bytes": 1707098624
+      },
+      "original_native_verification_observed_pass": true,
+      "seconds": 53.291523594001774,
+      "finished_UTC": "2026-12-04T17:56:39.386688+00:00"
+    },
+    {
+      "status": "passed",
+      "observer_host": "madmax",
+      "started_UTC": "2026-12-04T17:55:46.582567+00:00",
+      "release_qualified": false,
+      "native_execution_repeated": false,
+      "files": [
+        {
+          "name": "da16armvirtioQA1204r2.iso",
+          "bytes": 1707098624,
+          "SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0"
+        },
+        {
+          "name": "da16armvirtioQA1204r2.iso.xz",
+          "bytes": 1137236072,
+          "SHA256": "a91b305d6320ce2c714c296f67bd986838dc9bcad6cff2e9f59256516ae348f1"
+        }
+      ],
+      "xz_integrity_and_raw_roundtrip": {
+        "passed": true,
+        "decoded_SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0",
+        "decoded_bytes": 1707098624
+      },
+      "original_native_verification_observed_pass": true,
+      "seconds": 51.27512746899811,
+      "finished_UTC": "2026-12-04T17:56:37.857734+00:00"
+    }
+  ],
+  "outer_image_preload": {
+    "status": "passed-exact-image-preload-payload",
+    "source_commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+    "image_SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0",
+    "modules": [
+      {
+        "path": "/boot/modules/dmabuf.ko",
+        "bytes": 58968,
+        "SHA256": "43dac003e3ac1f802da80fb1d3f689afb6809a27f7eddcc74cadebb6abfd160d"
+      },
+      {
+        "path": "/boot/modules/drm.ko",
+        "bytes": 997304,
+        "SHA256": "f885021a2c8d5ccd2c5098d8585e3be205b2ee6759cf8baf9373652ad2c5e1c0"
+      },
+      {
+        "path": "/boot/modules/virtio_gpu_drm.ko",
+        "bytes": 123288,
+        "SHA256": "3e6c195deff9ed139a7613adadb92a73fa9aaa652151eff645cce173cc38465c"
+      },
+      {
+        "path": "/boot/kernel/linuxkpi_video.ko",
+        "bytes": 56464,
+        "SHA256": "825cf05adfb5e05287825b8651e275fbe27cd9a485627f2a9a47b79859e83b2f"
+      },
+      {
+        "path": "/boot/kernel/lindebugfs.ko",
+        "bytes": 62760,
+        "SHA256": "f0d94fb0de5bf7dd14ff470f75b74bc6caa32420560cc41afd6f7e94e98f1e4d"
+      }
+    ],
+    "loader_preload_enabled": true,
+    "boot_or_desktop_qualified": false
+  },
+  "builder_close": {
+    "QEMU_exit": 0,
+    "owner_and_QEMU_terminal": true,
+    "normal_ACPI_shutdown": true,
+    "forced_shutdown_recorded": false,
+    "backing_images_size_mtime_unchanged": true,
+    "reservation_status": "released",
+    "fence": 243,
+    "work_volume_unmount_exit": 0,
+    "work_superblock_clean": 1,
+    "work_superblock_unrefs": 0,
+    "extra_full_readonly_scan": "120-second timeout retained; not retried and not claimed passed",
+    "filesystem_repair_attempted": false
+  },
+  "corrected_source_workflows": {
+    "commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+    "blocks": 37,
+    "all_exit_zero": true,
+    "packet_members": 89,
+    "packet_manifest_SHA256": "41f41756350814bcfdeb5d03c5001c6739b0135f0144e6cd0706f4afcb327f4f",
+    "complete_Git_tree_files": 1211,
+    "physical_readers": [
+      "Sparky",
+      "Madmax"
+    ]
+  },
+  "pending": [
+    "Fresh image boot and actual attached DRM devices.",
+    "Desktop and application behavior, graphical installation and recovery.",
+    "Full source-unit, architecture, physical, signing and publication acceptance."
+  ],
+  "physical_Pi4_changed": false,
+  "goals_closed": []
+}

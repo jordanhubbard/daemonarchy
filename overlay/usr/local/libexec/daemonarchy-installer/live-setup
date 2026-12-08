@@ -1,0 +1,61 @@
+#!/usr/local/bin/bash
+# Root live-session preflight. Only volatile state is changed; never enter
+# the account, checkout, disk-selection or installation paths.
+set -euo pipefail
+ISO_LIBEXEC=${ISO_LIBEXEC:-/usr/local/libexec/daemonarchy-installer}
+LIVE_STATE=${LIVE_STATE:-/var/run/daemonarchy-live}
+
+live_root_in_memory() {
+  local device='' filesystem='' rest='' unit
+  read -r device filesystem rest < <(mount -p | awk '$2 == "/" {print $1, $3, $4}') || return 1
+  [[ $filesystem == tmpfs ]] && return 0
+  [[ $device =~ ^/dev/(md[0-9]+)(\.uzip)?$ ]] || return 1
+  unit=${BASH_REMATCH[1]}
+  mdconfig -l -v -u "$unit" | awk '$2 == "preload" || $2 == "malloc" {found=1} END {exit !found}'
+}
+
+live_setup() {
+  local timezone=UTC keyboard layout variant language
+  [[ $(id -u) == 0 ]] || { echo 'Live setup requires root.' >&2; return 1; }
+  live_root_in_memory || {
+    echo 'Live desktop requires a RAM-root image; the current root is backed by installation media.' >&2
+    return 1
+  }
+  mkdir -p "$LIVE_STATE"
+  # Revalidate device availability on every session start, including a retry.
+  libinput list-devices >"$LIVE_STATE/input-devices" 2>"$LIVE_STATE/input-errors" || return 1
+  if grep -Eiq 'failed|error:|permission denied' "$LIVE_STATE/input-errors" ||
+      ! grep -Eq 'Capabilities:.*keyboard' "$LIVE_STATE/input-devices" ||
+      ! grep -Eq 'Capabilities:.*(pointer|touch)' "$LIVE_STATE/input-devices"; then
+    echo 'A working keyboard and pointer/touch device are required; see the live input-device report.' >&2
+    return 1
+  fi
+  # Shared keyboard/network rules, with no account or storage questions.
+  source "$ISO_LIBEXEC/configurator" || return 1
+  if [[ ! -f $LIVE_STATE/setup.ready || ! -f $LIVE_STATE/keyboard.lua || ! -f $LIVE_STATE/session.env ]]; then
+    keyboard_form || return 1
+    omarchy_prompt_timezone || return 1
+    [[ $timezone != /* && /$timezone/ != */../* && -f /usr/share/zoneinfo/$timezone ]] || return 1
+    # Replace the link in the RAM /etc; never follow an old link and try to
+    # overwrite a zoneinfo file on the read-only image.
+    ln -sf "/usr/share/zoneinfo/$timezone" /etc/localtime || return 1
+    language=$(locale -a | gum choose --header 'Live desktop language and locale') || return 1
+    [[ $language =~ ^[A-Za-z0-9_.@-]+$ ]] || return 1
+    locale -a | grep -Fx -- "$language" >/dev/null || return 1
+    printf 'LANG=%s\n' "$language" >"$LIVE_STATE/session.env"
+    read -r layout variant < <("$ISO_SHARE/keymap" xkb "$keyboard")
+    [[ -n $layout ]] || return 1
+    printf 'hl.config({ input = { kb_layout = %s, kb_variant = %s } })\n' \
+      "$(jq -cn --arg value "$layout" '$value')" "$(jq -cn --arg value "${variant:-}" '$value')" \
+      >"$LIVE_STATE/keyboard.lua"
+  fi
+  # Network attachment can change while the desktop is stopped. Revalidate it
+  # on every entry, while retaining the chosen keyboard and locale.
+  network_bringup_auto || return 1
+  if ! network_has_address || [[ -n $(nb_get failure) ]]; then
+    network_step live || return 1
+  fi
+  touch "$LIVE_STATE/setup.ready"
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then live_setup; fi

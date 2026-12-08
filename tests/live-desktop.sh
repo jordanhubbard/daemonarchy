@@ -98,7 +98,7 @@ with tarfile.open(sys.argv[1], 'w') as archive:
 PY
 }
 command mkdir -p "$work/repo/All" "$work/share" "$work/modules" "$work/gstate" "$work/dri"
-make_pkg drm-612-kmod-6.12.110.1600029_7 amdgpu i915kms radeonkms virtio_gpu_drm drmn ttm
+make_pkg drm-612-kmod-6.12.110.1600029_7 amdgpu i915kms radeonkms virtio_gpu_drm efifb_drm drmn ttm
 make_pkg gpu-firmware-kmod-20260519,1
 make_pkg gpu-firmware-amd-kmod-navi14-20260519.1600029 amdgpu_navi14_gpu_info_bin
 make_pkg gpu-firmware-intel-kmod-skylake-20260519.1600029 i915_skl_dmc_ver1_27_bin
@@ -161,8 +161,22 @@ PY
   }
   kldstat() { return 1; }
   kldload() { echo "kldload $1" >>"$work/gcalls"; }
-  kenv() { echo "kenv $*" >>"$work/gcalls"; }
+  kenv() {
+    if [[ $* == '-q smbios.system.product' ]]; then printf '%s\n' "${product:-}"
+    else echo "kenv $*" >>"$work/gcalls"; fi
+  }
   devinfo() { printf '%s\n' "$attached"; }
+  devctl() {
+    echo "devctl $*" >>"$work/gcalls"
+    case $1 in
+      detach) return 0 ;;
+      attach)
+        [[ ${virtio_attach_result:-fail} == ok ]] || return 1
+        attached='    virtio_gpu_drm0'
+        ;;
+      *) return 1 ;;
+    esac
+  }
   mount() { echo "mount $*" >>"$work/gcalls"; [[ $* != *unionfs* ]]; }
   stat() { case $2 in %Lp) echo 755 ;; *) echo 0 ;; esac; }
   pkg() {
@@ -206,6 +220,58 @@ echo FreeBSD:16:aarch64 >"$work/share/ABI"
 pci='vgapci0@pci0:3:0:0: class=0x030000 vendor=0x1002 device=0x7340 subvendor=0x1002 subdevice=0x0b0c'
 if run_gpu 2>"$work/err"; then echo 'aarch64 KMS selection accepted' >&2; exit 1; fi
 grep -q 'no supported desktop GPU' "$work/err"
+
+# Pi4 firmware scanout needs the software renderer and full-monitor redraw.
+# Exercise real selection and payload handling with a primary DRM node only.
+reset_gpu
+pci='' product='Raspberry Pi 4 Model B' attached='    efifb_drm0'
+rm "$work/dri/renderD128"
+run_gpu 2>"$work/err" || { cat "$work/err" >&2; exit 1; }
+grep -qx efifb_drm "$work/gstate/gpu-modules"
+printf 'LIBGL_ALWAYS_SOFTWARE=1\nDAEMONARCHY_EFIFB_DRM=1\n' >"$work/expected-efi-env"
+cmp "$work/expected-efi-env" "$work/gstate/desktop.env"
+product=''
+ln -s /dev/null "$work/dri/renderD128"
+echo FreeBSD:16:amd64 >"$work/share/ABI"
+
+# VirtIO on either architecture: preloaded DRM's early failed probe can be
+# attached after DRM initialization. A loaded module alone still cannot pass.
+for arch in amd64 aarch64; do
+  echo "FreeBSD:16:$arch" >"$work/share/ABI"
+  reset_gpu
+  pci='virtio_pci1@pci0:0:2:0: class=0x038000 vendor=0x1af4 device=0x1050 subvendor=0x1af4 subdevice=0x1100'
+  attached='    virtio_pci1'
+  virtio_attach_result=ok
+  run_gpu 2>"$work/err" || { cat "$work/err" >&2; exit 1; }
+  grep -qx 'devctl detach virtio_pci1' "$work/gcalls"
+  grep -qx 'devctl attach pci0:0:2:0' "$work/gcalls"
+  grep -qx virtio_gpu_drm "$work/gstate/gpu-modules"
+
+  reset_gpu
+  attached='    virtio_gpu_drm0'
+  run_gpu 2>"$work/err" || { cat "$work/err" >&2; exit 1; }
+  ! grep -q '^devctl' "$work/gcalls"
+
+  reset_gpu
+  attached='    vtgpu0'
+  if run_gpu 2>"$work/err"; then echo 'Active vtgpu console detached' >&2; exit 1; fi
+  grep -q 'Refusing console detach' "$work/err"
+  ! grep -q '^devctl' "$work/gcalls"
+
+  reset_gpu
+  attached='    virtio_gpu_drm0 (not attached)'
+  virtio_attach_result=fail
+  if run_gpu 2>"$work/err"; then echo 'Failed VirtIO attach accepted' >&2; exit 1; fi
+  grep -qx 'devctl attach pci0:0:2:0' "$work/gcalls"
+
+  reset_gpu
+  attached=''
+  pci='unrelated0@pci0:0:2:0: class=0x038000 vendor=0x1af4 device=0x1050'
+  virtio_attach_result=ok
+  if run_gpu 2>"$work/err"; then echo 'Wrong VirtIO transport accepted' >&2; exit 1; fi
+  ! grep -q '^devctl' "$work/gcalls"
+done
+unset virtio_attach_result
 echo FreeBSD:16:amd64 >"$work/share/ABI"
 
 # NVIDIA: kernel payload in RAM; userspace only adds files, on -o union tmpfs.
@@ -237,6 +303,9 @@ cat >"$work/session/libexec/live-gpu" <<'EOF'
 [ "${GPU_RESULT:-ok}" = ok ] || { echo 'live-gpu: no supported desktop GPU was detected' >&2; exit 1; }
 EOF
 printf '#!/bin/sh\nexit 0\n' >"$work/session/seatd"
+printf '#!/bin/sh\nexit 0\n' >"$work/session/libexec/live-setup"
+printf '#!/bin/sh\nprintf "root desktop\\n"\nexit "${SU_RESULT:-0}"\n' >"$work/session/libexec/live-desktop"
+command chmod +x "$work/session/libexec/live-setup" "$work/session/libexec/live-desktop"
 command chmod +x "$work/session/libexec/live-gpu" "$work/session/seatd"
 run_session() (
   LIVE_STATE=$work/session/state ISO_LIBEXEC=$work/session/libexec SEATD_SERVICE=$work/session/seatd
@@ -249,12 +318,13 @@ run_session() (
 reset_session() { rm -f "$work/session/state"/* "$work/session/su" "$work/session/log"; touch "$work/session/state/ready"; }
 reset_session
 run_session >"$work/out"
-grep -qx "su -l live -c exec $work/session/libexec/live-desktop" "$work/session/su"
+[[ ! -e $work/session/su ]]
+grep -qx 'root desktop' "$work/session/log"
 grep -qx Hyprland "$work/session/state/compositor"
 reset_session
 if SU_RESULT=1 run_session >"$work/out"; then echo 'Compositor failure not reported' >&2; exit 1; fi
 grep -q 'compositor exited with status 1' "$work/out"
-grep -q 'Starting the text installer instead. No disk has been changed.' "$work/out"
+grep -q 'Returning to the live console. No installation has been started.' "$work/out"
 reset_session
 if GPU_RESULT=fail run_session >"$work/out"; then echo 'GPU failure not reported' >&2; exit 1; fi
 grep -q 'could not start: no supported desktop GPU' "$work/out"
@@ -292,10 +362,10 @@ grep -qx 'dumpdev="NO"' "$post"
 grep -qx 'zfs_enable="NO"' "$post"
 ! grep -q 'swapon\|_swap=\|zpool import' "$post" "$lib"/live-*
 grep -q 'install -m 0555 "$world/usr/local/libexec/daemonarchy-installer/live-service" "$world/etc/rc.d/daemonarchy_live"' "$post"
-grep -qF "live ALL=(ALL) NOPASSWD: ALL" "$post"
-# The live session runs before, and always falls through to, the text installer.
+! grep -qF "live ALL=(ALL) NOPASSWD: ALL" "$post"
+# The live path returns to a shell before the separate installation path.
 profile=$(sed -n '/^# Start the Daemonarchy installer once/,/^EOF$/p' "$post")
-[[ $(grep -n 'live-session' <<<"$profile" | cut -d: -f1) -lt $(grep -n 'exec /usr/local/libexec/daemonarchy-installer/launch' <<<"$profile" | cut -d: -f1) ]]
+[[ $(grep -n 'exec /bin/sh' <<<"$profile" | cut -d: -f1) -lt $(grep -n 'exec /usr/local/libexec/daemonarchy-installer/launch' <<<"$profile" | cut -d: -f1) ]]
 ! grep -q 'exec /usr/local/libexec/daemonarchy-installer/live-session' <<<"$profile"
 # The text installer default is unchanged, and the live fallback never starts
 # an unattended CIDATA installation.
@@ -337,16 +407,29 @@ echo 'PASS: live service, GPU payload, session fallback, no unionfs, image wirin
 command mkdir -p "$work/desktop/bin"
 cat >"$work/desktop/bin/dbus-run-session" <<'LAUNCH'
 #!/bin/sh
-printf '%s\n' "${LIBGL_ALWAYS_SOFTWARE-unset}" "${LD_PRELOAD-unset}"
+printf '%s\n' "${LIBGL_ALWAYS_SOFTWARE-unset}" "${DAEMONARCHY_EFIFB_DRM-unset}" "${LD_PRELOAD-unset}"
 LAUNCH
 chmod +x "$work/desktop/bin/dbus-run-session"
 printf 'Hyprland\n' >"$work/desktop/compositor"
 for choice in 1 0 arbitrary; do
-  printf 'LIBGL_ALWAYS_SOFTWARE=%s\nLD_PRELOAD=/tmp/evil.so\n' "$choice" >"$work/desktop/desktop.env"
-  env -u LIBGL_ALWAYS_SOFTWARE -u LD_PRELOAD PATH="$work/desktop/bin:$PATH" LIVE_STATE="$work/desktop" sh -c "id() { echo 1000; }; . '$work/desktop/script'" >"$work/desktop/actual-env"
+  printf 'LIBGL_ALWAYS_SOFTWARE=%s\nDAEMONARCHY_EFIFB_DRM=%s\nLD_PRELOAD=/tmp/evil.so\n' "$choice" "$choice" >"$work/desktop/desktop.env"
+  env -u LIBGL_ALWAYS_SOFTWARE -u DAEMONARCHY_EFIFB_DRM -u LD_PRELOAD PATH="$work/desktop/bin:$PATH" LIVE_STATE="$work/desktop" sh -c "id() { echo 1000; }; . '$work/desktop/script'" >"$work/desktop/actual-env"
   expected=unset
   [[ $choice != 1 ]] || expected=1
-  printf '%s\nunset\n' "$expected" >"$work/desktop/expected-env"
+  printf '%s\n%s\nunset\n' "$expected" "$expected" >"$work/desktop/expected-env"
   cmp "$work/desktop/expected-env" "$work/desktop/actual-env"
 done
 echo 'PASS: actual live compositor launcher exports only the fixed EFI software-rendering choice'
+
+# Root uses its own runtime/home, the explicit compositor root flag, and the
+# locale prepared in RAM. This does not launch a real compositor.
+command mkdir -p "$work/desktop/run/0"
+cat >"$work/desktop/bin/dbus-run-session" <<'LAUNCH'
+#!/bin/sh
+printf '%s\n' "$HOME" "$LANG" "$@"
+LAUNCH
+printf 'LANG=C.UTF-8\n' >"$work/desktop/session.env"
+env PATH="$work/desktop/bin:$PATH" LIVE_STATE="$work/desktop" sh -c "id() { echo 0; }; . '$work/desktop/script'" >"$work/desktop/root-launch"
+printf '/root\nC.UTF-8\n--\nHyprland\n--i-am-really-stupid\n' >"$work/desktop/root-expected"
+cmp "$work/desktop/root-expected" "$work/desktop/root-launch"
+echo 'PASS: root compositor launch retains RAM locale and explicit root flag'

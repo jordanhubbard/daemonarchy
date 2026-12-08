@@ -1,0 +1,60 @@
+{
+  "schema": "daemonarchy/shared-worker-admission-review@1",
+  "observed_UTC": "2026-12-04T16:34:24.494672+00:00",
+  "scope": "Read-only observation of the release diagnostic queue, live qualification owner and host capacity; no job interruption or reservation override",
+  "worker_policy": {
+    "capacity": 1,
+    "shared_across_projects": true,
+    "CPU_and_GPU_share_same_resource": true,
+    "source": "WebMux docs/worker-admission.md at ddadd505d274ee00843c5d4ca2ea2ea63f114a88"
+  },
+  "observed_holder": {
+    "work_class": "Separate framework qualification, plan phase",
+    "supervisor_live": true,
+    "child_live": true,
+    "supervisor_started_UTC": "2026-12-04T16:01:21.828588+00:00",
+    "configured_child_timeout_seconds": 14400,
+    "observed_child_elapsed": "33:02",
+    "observed_child_average_CPU_percent": 97.7,
+    "observed_child_RSS_bytes": 163995648,
+    "supervisor_source_SHA256": "12460b810ef81162a9f6839563591b1aca415cfaec80e37c2aec34c76844b980",
+    "completion_time_claimed": false,
+    "latest_observed_renewal": {
+      "status": "renewed",
+      "current": true,
+      "expires_UTC": "2026-12-04T16:46:00.235092241Z",
+      "receipt_SHA256": "316d3d24689f9cef31da99e6a65c77a13bd5c0e47f0dd9374d07e2414975bf4f"
+    }
+  },
+  "host_capacity": {
+    "logical_CPUs": 20,
+    "affinity_CPUs": 20,
+    "MemTotal": 130660777984,
+    "MemAvailable": 80099852288
+  },
+  "release_diagnostic": {
+    "requested_vCPUs": 4,
+    "requested_RAM_GiB": 8,
+    "first_admission_wait_seconds": 900,
+    "first_admission_outcome": "expired-without-grant",
+    "first_VM_started": false,
+    "terminal_admission_SHA256": "ebc239b59c3695d64b24912818492babf57d40eb23e66600231a328f54c9e283",
+    "new_admission_status": "waiting-existing-ticket",
+    "new_wait_bound_seconds": 21600,
+    "original_VM_bound_seconds": 1800,
+    "original_capture_bound_seconds": 180
+  },
+  "conclusions": [
+    "The first diagnostic admission consumed its entire fifteen-minute wait without a VM or native test starting.",
+    "A separate active plan holds the single shared heavy-worker reservation; RAM availability is not an execution grant.",
+    "The holder has a four-hour process bound. This is a configured maximum, not a forecast of completion.",
+    "The existing model-server stop approval does not authorize interruption of this unrelated active qualification. Training and active qualification remain untouched.",
+    "Immediate options are owner-coordinated sequencing or another legitimately provisioned executor. Changing capacity or CPU/GPU policy requires its own reviewed implementation."
+  ],
+  "limitations": [
+    "This snapshot does not assign a share of the complete month-long release delay.",
+    "No shared-worker policy, active job, capability, framework pin or timeout was changed.",
+    "No end-to-end speedup or release-goal completion is established."
+  ],
+  "release_qualified": false
+}

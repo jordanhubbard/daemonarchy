@@ -266,6 +266,27 @@ def verify_closure_directory(feeds, directory):
                     raise ValueError(f"Closure feed catalogue {tag}/{name} is unreadable or holds private key material")
 
 
+def expected_release_tag(record):
+    """An explicit candidate keeps numeric image names and pins stable latest."""
+    stable_tag = "daemonarchy-" + record["version"]
+    if "candidate" not in record:
+        return stable_tag
+    candidate = record["candidate"]
+    if (not isinstance(candidate, dict)
+            or set(candidate) != {"milestone", "stable_latest_id", "stable_latest_tag"}
+            or not isinstance(candidate["milestone"], str)
+            or not re.fullmatch(r"rc[1-9][0-9]*", candidate["milestone"])
+            or type(candidate["stable_latest_id"]) is not int
+            or candidate["stable_latest_id"] <= 0):
+        raise ValueError("Invalid candidate publication selection")
+    previous = candidate["stable_latest_tag"]
+    if (not isinstance(previous, str) or not previous.startswith("daemonarchy-")
+            or not VERSION.fullmatch(previous.removeprefix("daemonarchy-"))
+            or release_tuple(previous.removeprefix("daemonarchy-")) >= release_tuple(record["version"])):
+        raise ValueError("Candidate must pin an earlier stable latest release")
+    return stable_tag + "-" + candidate["milestone"]
+
+
 def read_record(path):
     if path.is_symlink() or not path.is_file():
         raise ValueError("Release record must be a regular file")
@@ -275,7 +296,7 @@ def read_record(path):
     version = record.get("version")
     if not isinstance(version, str) or not VERSION.fullmatch(version):
         raise ValueError("Expected a canonical release version")
-    if record.get("tag") != f"daemonarchy-{version}":
+    if record.get("tag") != expected_release_tag(record):
         raise ValueError("Release tag and version differ")
     for field in ("installer_commit", "source_commit"):
         if not isinstance(record.get(field), str) or not COMMIT.fullmatch(record[field]):
@@ -390,11 +411,20 @@ def verify_published(record):
     tag = record["tag"]
     release = github(f"releases/tags/{tag}")
     latest = github("releases/latest")
-    if (release.get("tag_name") != tag or release.get("draft") is not False
-            or release.get("prerelease") is not False
-            or release.get("target_commitish") != record["installer_commit"]
-            or release.get("id") != latest.get("id")):
-        raise ValueError("Published release is not the exact stable latest selection")
+    expected = expected_release_tag(record) if "candidate" in record else tag
+    candidate = record.get("candidate")
+    if (tag != expected or release.get("tag_name") != tag or release.get("draft") is not False
+            or release.get("target_commitish") != record["installer_commit"]):
+        raise ValueError("Published release does not select the reviewed product")
+    if candidate is None:
+        if release.get("prerelease") is not False or release.get("id") != latest.get("id"):
+            raise ValueError("Published release is not the exact stable latest selection")
+    elif (release.get("prerelease") is not True or type(release.get("id")) is not int
+            or release["id"] == latest.get("id")
+            or latest.get("id") != candidate["stable_latest_id"]
+            or latest.get("tag_name") != candidate["stable_latest_tag"]
+            or latest.get("draft") is not False or latest.get("prerelease") is not False):
+        raise ValueError("Candidate must be a non-latest prerelease with unchanged stable latest")
     observed = release.get("assets")
     # Four split image products can exceed the release object's inline listing.
     if isinstance(observed, list) and (len(observed) >= 100 or len(record["assets"]) > 100):
@@ -460,7 +490,7 @@ if __name__ == "__main__":
     parser.add_argument("--record", type=Path, required=True)
     parser.add_argument("--assets", type=Path, required=True)
     parser.add_argument("--published", action="store_true",
-                        help="also compare GitHub's stable latest release, tag and asset digests")
+                        help="also compare the published selection, tag and asset digests; candidates pin stable latest")
     parser.add_argument("--closure-assets", type=Path,
                         help="directory holding one staged subdirectory per closure feed tag (required from 1.4.1)")
     args = parser.parse_args()
@@ -471,5 +501,5 @@ if __name__ == "__main__":
     except (ValueError, OSError, KeyError, TypeError, json.JSONDecodeError,
             subprocess.CalledProcessError, lzma.LZMAError) as error:
         parser.exit(1, f"Release asset verification failed: {error}\n")
-    suffix = " and published stable release" if args.published else ""
+    suffix = " and published release selection" if args.published else ""
     print(f"Verified {len(selection['assets'])} staged assets and signed boot bundle{suffix} for {selection['tag']}")

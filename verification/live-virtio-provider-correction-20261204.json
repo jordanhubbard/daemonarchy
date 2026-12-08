@@ -1,0 +1,120 @@
+{
+  "schema": "daemonarchy/live-virtio-module-provider-correction/1",
+  "date": "2026-12-04",
+  "status": "real-native-provider-controls-pass-image-rebuild-pending",
+  "failed_source_commit": "4e9b444e023ae477f23b999c27814f93729ea858",
+  "failed_constructor_exit": 1,
+  "failed_constructor_started_UTC": "2026-12-04T17:17:04.205050+00:00",
+  "failed_constructor_finished_UTC": "2026-12-04T17:27:46.355004+00:00",
+  "failed_reason": "Expected one selected package member: boot/modules/linuxkpi_video.ko",
+  "root_cause": "The first staging implementation assumed all five loaded modules came from the DRM package. Its synthetic fixtures omitted the real kernel/package provider split.",
+  "corrected_source_commit": "fb57d5c6d030d375c4f5ec11d29ac9a712ad0426",
+  "correction": "Validate the two selected base-kernel dependencies in place; stage only package-provided modules; reject ambiguous, missing, wrong-architecture and symlinked providers.",
+  "real_native_controls": {
+    "status": "passed-real-selected-module-providers-and-14-controls",
+    "package": "drm-612-kmod-6.12.110.1600032_9.pkg",
+    "selected_kernel_dependencies": {
+      "linuxkpi_video": "825cf05adfb5e05287825b8651e275fbe27cd9a485627f2a9a47b79859e83b2f",
+      "lindebugfs": "f0d94fb0de5bf7dd14ff470f75b74bc6caa32420560cc41afd6f7e94e98f1e4d"
+    },
+    "staged_package_modules": {
+      "dmabuf": "43dac003e3ac1f802da80fb1d3f689afb6809a27f7eddcc74cadebb6abfd160d",
+      "drm": "f885021a2c8d5ccd2c5098d8585e3be205b2ee6759cf8baf9373652ad2c5e1c0",
+      "virtio_gpu_drm": "3e6c195deff9ed139a7613adadb92a73fa9aaa652151eff645cce173cc38465c"
+    },
+    "fixture_cases": 14,
+    "real_kldxref": true,
+    "kernel_modules_loaded": false,
+    "source_hook_SHA256": "5fb90c9cfe75bdf6d401f751e6091371a9426fc300cb7b8898faa1fb3483a907",
+    "native_image_or_desktop_qualified": false,
+    "release_qualified": false
+  },
+  "selected_package": {
+    "package": "drm-612-kmod-6.12.110.1600032_9.pkg",
+    "required_members": {
+      "dmabuf": [
+        "/boot/modules/dmabuf.ko"
+      ],
+      "linuxkpi_video": [],
+      "lindebugfs": [],
+      "drm": [
+        "/boot/modules/drm.ko"
+      ],
+      "virtio_gpu_drm": [
+        "/boot/modules/virtio_gpu_drm.ko"
+      ]
+    },
+    "all_module_members": [
+      "/boot/modules/dmabuf.ko",
+      "/boot/modules/drm.ko",
+      "/boot/modules/efifb_drm.ko",
+      "/boot/modules/ttm.ko",
+      "/boot/modules/virtio_gpu_drm.ko"
+    ],
+    "package_SHA256": "eb6b1f7b1091a2f20bf15a8941537c79aeb25f8d1d80f9d3f4b62f082b86ef85"
+  },
+  "selected_kernel": {
+    "kernel_set_SHA256": "22cd815c629ba943b8441585233734ea0510fbb312ea7d2a1f8ff518032a8f06",
+    "modules": {
+      "dmabuf": {
+        "members": []
+      },
+      "linuxkpi_video": {
+        "members": [
+          "./boot/kernel/linuxkpi_video.ko"
+        ],
+        "bytes": 56464,
+        "SHA256": "825cf05adfb5e05287825b8651e275fbe27cd9a485627f2a9a47b79859e83b2f",
+        "ELF64_LE": true,
+        "machine": 183
+      },
+      "lindebugfs": {
+        "members": [
+          "./boot/kernel/lindebugfs.ko"
+        ],
+        "bytes": 62760,
+        "SHA256": "f0d94fb0de5bf7dd14ff470f75b74bc6caa32420560cc41afd6f7e94e98f1e4d",
+        "ELF64_LE": true,
+        "machine": 183
+      },
+      "drm": {
+        "members": []
+      },
+      "virtio_gpu_drm": {
+        "members": []
+      }
+    }
+  },
+  "failed_report_bodies": [
+    {
+      "name": "live-virtio-product-4e9b444e-20261204-r1/qualification.json",
+      "bytes": 2470,
+      "SHA256": "eee6f8e7f229a370ebfba6d98f754be1cdb70559fdcd70f0f4b0600bd44f3ffb"
+    },
+    {
+      "name": "live-virtio-product-4e9b444e-20261204-r1/qualification-followup-python312.json",
+      "bytes": 2307,
+      "SHA256": "8beea0f3b7dec3b1f9842503088d373490424f29190abed8c9df52c90d7c264f"
+    },
+    {
+      "name": "live-virtio-image-20261204-r1/state.json",
+      "bytes": 1546,
+      "SHA256": "83e3d9943eb8c025b9d440a544760624458eed97744f3d0db3819c4b8a8bb346"
+    },
+    {
+      "name": "live-virtio-image-20261204-r1/build.stdout",
+      "bytes": 54398,
+      "SHA256": "9943db74811da73e1fa4eb0c9ff586061aa140d6379828487c8046e9097a0935"
+    },
+    {
+      "name": "live-virtio-image-20261204-r1/build.stderr",
+      "bytes": 284544,
+      "SHA256": "87859c83f1f09f68de029e3ee5cb5d8ddbb97de20c2bb13b2247fe1ff5d60707"
+    }
+  ],
+  "original_deadlines_unchanged": true,
+  "original_source_unit_lifecycle_repeated": false,
+  "physical_Pi4_changed": false,
+  "release_qualified": false,
+  "goals_closed": []
+}

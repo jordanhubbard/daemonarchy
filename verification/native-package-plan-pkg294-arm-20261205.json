@@ -1,0 +1,62 @@
+{
+  "schema": "daemonarchy/native-plan-qualification-checkpoint@1",
+  "work_id": "PKG-001",
+  "observed_UTC": "2026-12-05T22:50:59.650388+00:00",
+  "scope": "Actual delivered ARM pkg2.9.4 dry-run against complete frozen all39 runtime closure; unsigned private QA image, not installation or release admission",
+  "image": {
+    "SHA256": "3c3500d139ea3575560af1d0d17850d2d6a619b2ef5c9042d5409061ccbf02b7",
+    "bytes": 1709195776,
+    "product_commit": "9e428350b5bec5d81ddc25efb3934acd0eb5e4f8",
+    "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+    "ports_commit": "02b9aef4ac75ccafe2c4949d588868a4fe71ce96"
+  },
+  "verifier": {
+    "commit": "667e79a5244cfa19dc636787f69885f5c5865459",
+    "SHA256": "471a9bcea15b54730a9a06aa08a29aee1d110734e3d1c7dd4e2f04449c9d7c64",
+    "correction": "Strictly parse pkg2.9.4 display-only reverse dependency annotations; preserve all prior count, identity, imported dependency, empty database/cache and command deadline checks"
+  },
+  "native_result": {
+    "graph_sha256": "7c239b574f6a9b111b9b710bc819cb0a9d3f021202f80d85cd6766e77384b819",
+    "input_sha256": "4bf25771afc079ad51e1a8e59ca90c8a4191a8812d10d2a5e9b676fa775f7a59",
+    "installation_authorized": false,
+    "installed_packages_after": 0,
+    "native_plan_matches_graph": true,
+    "observed_version_edges": [],
+    "os": "FreeBSD",
+    "package_cache_empty": true,
+    "pkg_sha256": "1f0de825601dabc151651933934ac74dd688ac8b2aa23e64c41c911c1d5e90ef",
+    "pkg_version": "2.9.4",
+    "release": "16.0-CURRENT",
+    "repository_signatures_qualified": false,
+    "schema": "daemonarchy/native-package-plan@1",
+    "selection": "all39"
+  },
+  "package_count": 1161,
+  "root_count": 39,
+  "live_package_database_unchanged": true,
+  "retained_evidence": {
+    "archive_SHA256": "9ac5605a7177124460b0e0d4105699c6c654b01ab88b23e1e621c53d276439ba",
+    "archive_bytes": 1564280,
+    "plan_stdout_SHA256": "191e46cd6b6d4a3c24c3bb3f86af13688818dc0c8153cee003124f86cca25826",
+    "plan_stderr_bytes": 0
+  },
+  "prior_failure": {
+    "retained": true,
+    "original_verifier_SHA256": "a007222266e0ac79bb9ee12911c0876e4aae547d409a47834d79c50f0dd1c4c2",
+    "result": "Original parser refused actual pkg2.9.4 required-by annotations",
+    "native_solver_exit": 0,
+    "original_checker_exit": 1,
+    "subsequent_run": "Fresh RAM-only case; original failure and native outputs unchanged"
+  },
+  "portable_tests": {
+    "native_plan": 25,
+    "package_graph": 23
+  },
+  "unqualified": [
+    "repository signatures",
+    "package download and installation",
+    "installed desktop and recovery",
+    "physical Pi4 cold-boot native SD discovery",
+    "final image and release lifecycle admission"
+  ]
+}

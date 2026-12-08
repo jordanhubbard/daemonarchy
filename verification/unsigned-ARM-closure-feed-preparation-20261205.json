@@ -1,0 +1,133 @@
+{
+  "schema": "daemonarchy/unsigned-ARM-closure-feed-preparation@1",
+  "status": "prepared-and-verified-unsigned-ARM-closure-shards",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "ports_commit": "74c6c78d8520d29c0264aae04a1b98fe9d13e877",
+  "preparation_tools": {
+    "product_commit": "36b84029650506a55971b38fa7c9ab792394937a",
+    "files": {
+      "scripts/package-feed-stage.py": {
+        "SHA256": "1b27defbc6ba312c5721cc05475593da142d95307a724d6cee0ef88f05ae1e93",
+        "Git_blob": "f66d80ed77e8825240c93ebb17334c329a2ae3b3"
+      },
+      "scripts/package-mirror-plan.py": {
+        "SHA256": "3d97b3ad519a2d426c952a1b9daf9baa2ee8f46dac22d4950c7957d3f9b722f6",
+        "Git_blob": "920c2cc3f862c389487fdca4a25c7ef64733d087"
+      }
+    },
+    "first_foreign_reader_launch": "no output or acceptance receipt; treated as unrun; supported direct Python transport used next"
+  },
+  "source_repository": {
+    "archive_SHA256": "59c86ff1a8a34d5bad363cd790a4a28e8846449390bf9fcd0dcf72bc05f193d2",
+    "archive_bytes": 7852840960,
+    "package_bodies": 1387,
+    "whole_archive_rehashed": true,
+    "preserved": true
+  },
+  "closure": {
+    "root_packages": [
+      "7-zip",
+      "aether",
+      "aquamarine",
+      "bash",
+      "cliamp",
+      "daemonarchy",
+      "daemonarchy-pkg",
+      "drm-612-kmod",
+      "epiphany",
+      "fltk",
+      "gpu-firmware-kmod",
+      "herdr",
+      "hyprland",
+      "hyprland-preview-share-picker",
+      "ia-writer-fonts",
+      "lazydocker",
+      "mesa-dri",
+      "octopkg",
+      "omacalc",
+      "omacut",
+      "omarchy",
+      "omarchy-nvim",
+      "omasnap",
+      "omawrite",
+      "owe",
+      "owe-lockfeed",
+      "pkg",
+      "py312-sqlite3",
+      "quickshell",
+      "sudo",
+      "tensaku",
+      "tigervnc-viewer",
+      "tobi-try",
+      "ttfx",
+      "tzupdate",
+      "udiskie",
+      "usage",
+      "vulkan-loader",
+      "wifi-firmware-kmod"
+    ],
+    "root_count": 39,
+    "packages": 1161,
+    "archive_bytes": 5358274564,
+    "installed_bytes": 15200317471,
+    "unsatisfied": [],
+    "external_catalogues_enabled": false,
+    "plan_SHA256": "2cfae2a670f9754cd1603dac35ae4d90e3ac35ef2a24c721083e6c8d55d73a9a"
+  },
+  "shards": [
+    {
+      "tag": "packages-16-aarch64-1.6.0-upstream-1",
+      "packages": 900,
+      "assets": 900,
+      "bytes": 5352468447,
+      "manifest_SHA256": "a1476e3c97af5fbb2469d03f75cca125080b2aa4335550ab2703ed30cabf8015",
+      "catalogue": false,
+      "verified": true
+    },
+    {
+      "tag": "packages-16-aarch64-1.6.0-upstream-2",
+      "packages": 261,
+      "assets": 261,
+      "bytes": 5806117,
+      "manifest_SHA256": "f75e829f727712566e0f4ad33720499f440dc9b787996184c37c2306d9460b35",
+      "catalogue": false,
+      "verified": true
+    }
+  ],
+  "readbacks": [
+    {
+      "reader": "independent-reader-1",
+      "status": "passed-supported-unsigned-ARM-feed-stage-verification",
+      "method": "original staging tool and original verify command on both shards",
+      "package_payloads_verified": 1161
+    },
+    {
+      "reader": "independent-reader-2",
+      "status": "passed-unsigned-ARM-closure-feed-custody",
+      "method": "all staged payload SHA-256 values compared directly with preserved native repository manifest",
+      "package_payloads_verified": 1161
+    }
+  ],
+  "independent_verifier_SHA256": "d10002756d6184f0c47d71ad912e350ab73d610b2fce02134e6c72181d1ed100",
+  "preserved_unrun_observation": "First foreign reader launch returns no acceptance receipt. It is recorded as unrun; the established direct Python transport produces the retained successful receipt.",
+  "preparation_seconds": 343.0994272319949,
+  "storage_reclamation": {
+    "files": 1161,
+    "bytes": 5358274564,
+    "cache_removed": true,
+    "original_repository_archive_preserved": true,
+    "staged_shards_preserved": true
+  },
+  "qualification": {
+    "signed_catalogues_present": false,
+    "signatures_verified": false,
+    "published": false,
+    "needs_protected_host_signing": true,
+    "needs_final_candidate_freeze": true,
+    "needs_native_signed_resolution": true,
+    "installed_system_qualified": false,
+    "source_lifecycle_admitted": false,
+    "release_qualified": false,
+    "release_goal_closed": false
+  }
+}

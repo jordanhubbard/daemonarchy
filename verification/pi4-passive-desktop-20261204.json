@@ -1,0 +1,47 @@
+{
+  "schema": "daemonarchy/pi4-passive-desktop-observation@1",
+  "observed_UTC": "2026-12-04T19:14:31.309885+00:00",
+  "scope": "Read-only continuity and renderer report from the preserved physical Pi4 diagnostic desktop; not current release-image acceptance",
+  "kernel": "9720a99c26cb",
+  "compositor": "Hyprland 0.56.2",
+  "compositor_PID": 10130,
+  "installer_PID": 10165,
+  "monitor": [
+    {
+      "name": "Unknown-1",
+      "width": 1920,
+      "height": 1080,
+      "refreshRate": 60.0,
+      "disabled": false,
+      "dpmsStatus": true
+    }
+  ],
+  "installer": [
+    {
+      "class": "live-installer",
+      "mapped": true,
+      "hidden": false,
+      "monitor": 0,
+      "pid": 10165,
+      "xwayland": false
+    }
+  ],
+  "renderer": "llvmpipe (LLVM 19.1.7, 128 bits)",
+  "OpenGL": "OpenGL ES 3.2 Mesa 26.2.2",
+  "driver": "efifb_drm",
+  "hardware_acceleration": false,
+  "temperature_available": false,
+  "temperature_finding": "dev.cpu.0.temperature is not exposed; no temperature or throttling claim",
+  "physical_memory_bytes": 3101896704,
+  "desktop_session_untouched": true,
+  "read_only": true,
+  "qualification": {
+    "current_1_6_media": false,
+    "completed_installation": false,
+    "full_desktop_applications": false,
+    "native_SD_Ethernet": false,
+    "release": false
+  },
+  "compositor_elapsed": "1-18:23:46",
+  "startup_findings": "Initial DRM renderer probe reports drmGetDevice/matching-device refusal before the log identifies the successful llvmpipe software renderer."
+}

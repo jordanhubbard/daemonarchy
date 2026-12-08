@@ -229,14 +229,18 @@ vm() {
 		sleep 5
 		if [ "$(( $(date +%s) - vm_start ))" -ge "$VM_TIMEOUT" ]; then
 			kill "$pid" 2>/dev/null || true
-			wait "$pid" 2>/dev/null || true
+			vm_status=0
+			wait "$pid" 2>/dev/null || vm_status=$?
+			printf '%s\n' "$vm_status" >"$log.qemu.exit"
 			: >qemu.pid
 			echo "VM timed out; see $WORK/$log" >&2
 			exit 1
 		fi
 		if [ "$log" = install.log ] && grep -aq 'FAILED\|panic:\|Installation exited with status [1-9]' install.log; then
-			kill "$pid"
-			wait "$pid" 2>/dev/null || true
+			kill "$pid" 2>/dev/null || true
+			vm_status=0
+			wait "$pid" 2>/dev/null || vm_status=$?
+			printf '%s\n' "$vm_status" >"$log.qemu.exit"
 			: >qemu.pid
 			echo "the install failed; see $WORK/install.log" >&2
 			exit 1
@@ -244,6 +248,7 @@ vm() {
 	done
 	vm_status=0
 	wait "$pid" || vm_status=$?
+	printf '%s\n' "$vm_status" >"$log.qemu.exit"
 	: >qemu.pid
 	[ "$vm_status" -eq 0 ] || { echo "QEMU exited with status $vm_status; see $WORK/$log.qemu" >&2; return 1; }
 }
@@ -368,7 +373,7 @@ if [ -n "${POST_INSTALL_CHECK:-}" ]; then
 	"$POST_INSTALL_CHECK" "$WORK" "$SSH_PORT" || status=1
 fi
 guest "echo $PASSWORD | sudo -S -p '' shutdown -p now" >/dev/null 2>&1 || true
-wait "$booter" 2>/dev/null || true
+wait "$booter" || status=1
 if [ "$status" -ne 0 ]; then
 	echo "$status check(s) failed" >&2
 	exit 1

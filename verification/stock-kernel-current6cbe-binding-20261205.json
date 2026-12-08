@@ -1,0 +1,20 @@
+{
+  "schema": "daemonarchy/frozen-stock-kernel-binding@1",
+  "UTC": "2026-12-05T23:35:33.198528+00:00",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "target": "amd64",
+  "osversion": 1600032,
+  "source_plan_identity": "44b46fb593be0d40feaecdb09b037542a3e7fd88485f51204171fc3f28ab7382",
+  "stock_kernel_SHA256": "5954dc353f50d9187e8fc5ab9aa259947db624d36098faeb29481afc957cff86",
+  "stock_kernel_bytes": 31560104,
+  "kernel_set_SHA256": "ce95bc629ef055ed8a1d7b2ed0a778a8c64305e8a6f4a294334f8afc305dacdb",
+  "native_original_source_byte_verifier_passed": true,
+  "source_abbreviation_present": false,
+  "original_helper_failure_retained": true,
+  "original_helper_exit": 1,
+  "binding": "For this exact selected source, require the frozen native kernel digest instead of an absent VCS display stamp. Different bytes refuse even when they contain matching source text. Historical source-stamp checks remain for earlier source selections.",
+  "native_boot_qualified": false,
+  "native_unit_lifecycle_qualified": false,
+  "signing_attempted": false,
+  "release_qualified": false
+}

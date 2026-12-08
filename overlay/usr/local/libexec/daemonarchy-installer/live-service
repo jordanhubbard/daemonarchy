@@ -7,7 +7,8 @@
 # Installed as /etc/rc.d/daemonarchy_live on the installer media only. It does
 # nothing unless the loader's "Try Daemonarchy" entry set daemonarchy_live=YES.
 #
-# The ISO root is read-only cd9660; /var (with pkg's database) and /tmp are
+# The live image root is read-only; live-session requires a RAM-backed root.
+# /var (with pkg's database) and /tmp are
 # already tmpfs. The small configuration and home trees the live desktop
 # changes, /etc, /usr/local/etc, /root and /home, are copied into their own
 # tmpfs at boot, as FreeBSD's rc.initdiskless does, so every change lives in
@@ -21,7 +22,7 @@
 #
 # Nothing here imports a pool, enables swap or opens a disk for writing. If a
 # copy cannot be made the mounts already made are removed and ttyv0 falls back
-# to the text installer (see live-session).
+# to the live console (see live-session).
 . /etc/rc.subr
 name=daemonarchy_live
 rcvar=daemonarchy_live_enable
@@ -86,15 +87,14 @@ daemonarchy_live_start()
         echo "Daemonarchy live desktop unavailable: $reason"
         return 0
     fi
-    # The live account is created when the image is built; Wayland needs a
-    # private runtime directory.
+    # The root live session needs a private Wayland runtime directory.
     uid=$(id -u "$daemonarchy_live_user" 2>/dev/null) || {
         daemonarchy_live_unmount
         echo "The live account $daemonarchy_live_user is missing." >"$daemonarchy_live_state/failed"
         return 0
     }
     mkdir -p "/var/run/user/$uid"
-    chown "$daemonarchy_live_user:$daemonarchy_live_user" "/var/run/user/$uid"
+    chown "$daemonarchy_live_user" "/var/run/user/$uid"
     chmod 0700 "/var/run/user/$uid"
     touch "$daemonarchy_live_state/ready"
     echo 'Daemonarchy live desktop: configuration copied into memory; disks untouched.'
@@ -104,6 +104,6 @@ load_rc_config "$name"
 : "${daemonarchy_live_enable:=NO}"
 : "${daemonarchy_live_root:=/live}"
 : "${daemonarchy_live_state:=/var/run/daemonarchy-live}"
-: "${daemonarchy_live_user:=live}"
+: "${daemonarchy_live_user:=root}"
 : "${daemonarchy_live_copies:=/etc /usr/local/etc /root /home}"
 run_rc_command "$1"
