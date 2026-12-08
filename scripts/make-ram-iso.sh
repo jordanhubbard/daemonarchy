@@ -82,6 +82,11 @@ mkuzip -L -s 262144 -j 2 -o "$work/outer/boot/mfsroot.uzip" "$work/mfsroot"
 [ "$(stat -f %z "$work/outer/boot/mfsroot.uzip")" -lt 4294967296 ] || {
     echo 'Packed RAM root exceeds the 4 GiB bootstrap input profile' >&2; exit 1;
 }
+if [ -n "${RAM_EFI_LOADER_BUNDLE:-}" ]; then
+    "$py" "$here/ram-efi-loader.py" --bundle "$RAM_EFI_LOADER_BUNDLE" \
+        --world "$world" --outer "$work/outer" --boot-file "$boot_file" \
+        > "$work/ram-efi-loader.json"
+fi
 cat >> "$work/outer/boot/loader.conf.local" <<'CONF'
 
 # Complete live root is loaded before kernel device takeover.
@@ -140,6 +145,8 @@ record = dict(schema='daemonarchy/ram-live-image@1',
     boot_file=boot, boot_mode=mode, image=artifact(image),
     qualification=dict(assembly=True, native_root_fsck=True, vm_boot=False,
                        installation=False, desktop=False, recovery=False, physical=False, signing=False))
+if (work / 'ram-efi-loader.json').exists():
+    record['outer_efi_loader'] = json.loads((work / 'ram-efi-loader.json').read_text())
 with Path(str(image) + '.ram.json').open('x') as stream:
     json.dump(record, stream, indent=2)
     stream.write('\n')

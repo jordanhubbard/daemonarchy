@@ -1,0 +1,40 @@
+{
+  "schema": "daemonarchy/efi-ram-reservation-development@1",
+  "source_revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "original_image_sha256": "094228e7dbb6e57588adea4f93835ef84dccd8e8753dba3940ce12e8c6c59605",
+  "packed_root": {
+    "bytes": 1750264320,
+    "sha256": "60f99fcb001c6185402aaa94e7c6d6e1a3826eadcf1433818bfe11f6d57ef34c"
+  },
+  "controlled_native_result": {
+    "hardware": "amd64 KVM q35, non-SMM, 8 GiB, 4 CPUs, read-only virtio-scsi CD, virtio GPU, no target disk or RNG",
+    "same_native_source_kernel_and_packed_root": true,
+    "loader_state_interventions": 0,
+    "staging_64_mib": {
+      "efi_staging_errors": 7,
+      "result": "Kernel panic after missing ACPI/APIC data; same staging failure class, not the exact original mountroot failure."
+    },
+    "staging_1792_mib": {
+      "efi_staging_errors": 0,
+      "result": "Reached ufs:/dev/md0.uzip and userspace rc startup; desktop not established.",
+      "loader_bytes": 1178112,
+      "loader_sha256": "a5cfeeea8540d6364497c726907494b9ebebbc95a5f64705cb798e69b27e3ef8"
+    },
+    "all_owned_vms_closed_and_reservations_released": true,
+    "original_failed_jobs_and_images_preserved": true
+  },
+  "construction_change": "An explicit pinned native loader bundle can replace only the outer amd64 RAM-media loader and its existing hardlinked alias. The packed installation payload is unchanged. Existing Secure Boot bundles and competing test-loader overrides are refused.",
+  "focused_controls": {
+    "command": "python3 tests/ram-live-image.py OuterLoaderSelection",
+    "tests_passed": 4,
+    "coverage": "Exact copy and hardlink isolation; tampered, wrong-machine and truncated inputs; ARM and Secure Boot refusal; exhausted reservation and redirected destination preservation.",
+    "shell_syntax_and_diff_check_passed": true
+  },
+  "already_passing_native_builds_or_suites_repeated": false,
+  "pending": [
+    "Native construction through the changed assembler with the selected new package feeds.",
+    "Affected exact-candidate live desktop, applicable enforcement and remaining recovery acceptance."
+  ],
+  "physical_hardware_qualified": false,
+  "release_qualified": false
+}
