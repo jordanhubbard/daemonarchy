@@ -1,0 +1,32 @@
+{
+  "schema": "daemonarchy/ARMv7-maintained-source-input@1",
+  "status": "preserved-and-independently-verified-input",
+  "source_repository": "https://github.com/freebsd/freebsd-src",
+  "branch": "releng/15.1",
+  "commit": "3eb35a58c777061124012cd868fda7e47771c022",
+  "version": "15.1-RELEASE-p8",
+  "source_tree": "79fb4673d9a5dd54763cbdfa13d2c19986f5d74c",
+  "tracked_members": 108050,
+  "complete_selected_tree": true,
+  "shallow_history": true,
+  "Git_alternates": false,
+  "self_contained_Git_fsck": "passed on both readers",
+  "archive_SHA256": "5e2c65e9faf7f694902a2eea3d09583c53008f09806d5408b6e88e10d29f560f",
+  "archive_bytes": 358359040,
+  "archive_members": 84,
+  "manifest_SHA256": "7b0de3aca36577e826c6ab4f4213a9bd796cb22dddb08852322ab34edaffdd94",
+  "independent_readers": 2,
+  "transfer_seconds": 526.2243819,
+  "input_transfer_bound_seconds": 1800,
+  "preserved_prior_attempts": [
+    "official fetch timed out at original 180 seconds",
+    "reference and dissociate refused unresolved deltas; original repository not modified",
+    "standalone mirror fetch timed out at original 180 seconds"
+  ],
+  "GA_15_1_image": "preserved unchanged and unadmitted",
+  "native_build_run": false,
+  "VM_acceptance_run": false,
+  "board_acceptance_run": false,
+  "ARM008_complete": false,
+  "release_qualified": false
+}

@@ -1,0 +1,109 @@
+{
+  "schema": "daemonarchy/pi4-disk-and-live-investigation@1",
+  "observed_UTC": "2026-12-05T17:16:23.532480+00:00",
+  "operator_reports": [
+    "Desktop flickering resolved.",
+    "microSD card was inserted before boot.",
+    "Live mode must use root in RAM, with input/keyboard/localization/network setup only."
+  ],
+  "running_kernel_source": "9720a99c26cb",
+  "initial_observation": {
+    "kernel_disks": [
+      "da0"
+    ],
+    "boot_medium_bytes": 8019509248,
+    "boot_root": "cd9660 installation media",
+    "installer_disks": [],
+    "SD_controllers_attached": [
+      "BCM2847",
+      "BRCME88C"
+    ],
+    "both_MMC_bus_probes": "No compatible cards found on bus"
+  },
+  "recovery": {
+    "controller": "BRCME88C eMMC2 at ACPI \\_SB_.GDV1.SDC3",
+    "operation": "Detach unused controller and reattach through its ACPI hardware path.",
+    "initial_unit_name_reattach": "failed ENOENT after detach; hardware-path attach restored the controller",
+    "detected_device": "mmcsd0",
+    "detected_media_bytes": 63864569856,
+    "native_bus": "SDHC at 50MHz, 4-bit, PIO",
+    "partition_table": "existing MBR with FAT32 and Linux data partitions",
+    "backend_offers_card_after_reprobe": true,
+    "hw_mmc_debug_restored": 0,
+    "reboot_performed": false,
+    "filesystem_or_block_write_operation_issued_to_card": false,
+    "cold_boot_fix_proven": false
+  },
+  "conclusions": [
+    "An initial kernel/controller SD probe failed before the GUI received inventory.",
+    "The same running driver can enumerate the card after a controller reattach. The exact cold-boot failure cause remains open.",
+    "The GUI enumerated disks only at startup; it needs explicit inventory refresh after recovery or attachment.",
+    "The prior live workflow launched the installation wizard automatically and unnecessarily led through account/disk setup."
+  ],
+  "source_changes": {
+    "default_live_UID": 0,
+    "RAM_root_validation": true,
+    "setup_questions": [
+      "keyboard",
+      "timezone",
+      "locale",
+      "network repair only if needed"
+    ],
+    "keyboard_and_pointer_or_touch_required": true,
+    "automatic_installer_launch": false,
+    "live_exit_returns_to_console": true,
+    "explicit_installer_has_disk_refresh_and_empty_state": true,
+    "Pi4_fixed_EFI_full_redraw_preserved": true
+  },
+  "validation_scope": {
+    "controller_original_GUI_logic_tests": 21,
+    "real_GTK_control_test": "passed with Xvfb and stubbed read-only backend; empty/populated/removed disk and return-to-desktop cases; no install/write-conf request",
+    "root_RAM_setup_controls": "passed; physical and vnode roots rejected; missing pointer rejected; no account/disk path; network revalidated on restart",
+    "existing_live_desktop_controls": "passed",
+    "existing_live_backend_controls": "passed",
+    "native_Pi4_read_only_controls": [
+      "Current physical-media root rejected by RAM-root guard.",
+      "libinput lists keyboard multiplexer, system mouse, physical USB mouse and physical USB keyboard."
+    ],
+    "native_disposable_disk_suites": "not run: FreeBSD-only, Linux controller refuses them",
+    "new_root_live_image_boot": "pending",
+    "native_root_UID_RAM_desktop_rendering": "pending",
+    "cold_boot_SD_discovery": "pending",
+    "live_media_target_controls": {
+      "passed": 6
+    },
+    "ram_image_controller_controls": {
+      "passed": 3,
+      "skipped_native": 1
+    },
+    "documentation_controls": {
+      "passed": 17
+    },
+    "native_original_session": {
+      "compositor_PID": 10130,
+      "installer_PID": 10165,
+      "UID": 1000,
+      "preserved": true
+    }
+  },
+  "evidence": {
+    "archive_SHA256": "8d7fb9ee1ff0b64d737f69ad103ddda671c5192e74640f6835e6f1310c9765d5",
+    "archive_bytes": 21217,
+    "files": 14,
+    "raw_debug_evidence_committed": false
+  },
+  "installation_started": false,
+  "release_qualified": false,
+  "authority_verification": {
+    "locks_current": 8,
+    "authority_review": "stale; human review not self-attested",
+    "receipt": "failed due to stale authority",
+    "skipped_gates": 2
+  },
+  "source_file_SHA256": {
+    "overlay/usr/local/libexec/daemonarchy-installer/live-setup": "fd5471164f4bb83dbee70fff1a409daa87f4469028ff9d7fbd4d46f6d5728c83",
+    "overlay/usr/local/libexec/daemonarchy-installer/live-session": "6afd7e8f978b60327142c59828618826c15f6580521e8b5df091938e3f9b5c99",
+    "overlay/usr/local/libexec/daemonarchy-installer/live-desktop": "bdb1fe0114c3f7eb7a8f9f8a9277fe74fc04933b7966db98601b23a83caf48aa",
+    "overlay/usr/local/libexec/daemonarchy-installer/live-installer": "40eb94454175210496cb9cd345593d6236f1441b8741c2181cd48c4b7ae33257"
+  }
+}

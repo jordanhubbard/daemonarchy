@@ -209,6 +209,16 @@ With a jail, a pinned ports tree registered with poudriere, and a bulk-built pac
 3. Bulk-build the origins from `origins.sh`: `poudriere bulk -j 16amd64 -p omarchyiso -b latest -t -f omarchyiso-ports.list`.
 4. `./build-iso.sh`, as root.
 
+When inspecting or verifying a preview with `scripts/master-release.sh`, pass the
+same `PREVIEW_LABEL` used to build it. The expected installer display version is
+exactly `VERSION (PREVIEW_LABEL)`; without a label it is exactly `VERSION`. The
+canonical release remains `X.Y.Z`, and saved inspections bind the selected label.
+
+The mastering controller supplies Secure Boot defaults only for `ARCH=amd64`.
+ARM mastering leaves all three boot-artifact paths empty and refuses explicit
+amd64 boot artifacts. On amd64, `SECUREBOOT_SIGNATURE` can select a detached
+signature path; the ISO checkpoint binds that path and its contents.
+
 `build-iso.sh` is configured through its environment. The ones you will meet:
 
 | Variable | Meaning |
@@ -1767,6 +1777,12 @@ tag (for example, `packages-16-amd64-1.1.0-candidate`) and verify it with a nati
 client. Keep the default stable package feed unchanged until stable qualification
 is complete. Publish the installer as a prerelease with `--latest=false`, and
 retain the open hardware gates in its notes.
+For an installer tag such as `daemonarchy-1.6.0-rc1`, retain numeric
+`version: "1.6.0"` and image filenames in the release record. Add a `candidate`
+object with `milestone: "rc1"`, the existing stable release ID as
+`stable_latest_id`, and its tag as `stable_latest_tag`. The asset verifier
+requires that exact prerelease and checks that stable latest is unchanged;
+staged asset integrity and native acceptance requirements still apply.
 
 Build a candidate image with `PACKAGE_REPOSITORY_TAG` set to its versioned
 application-feed tag (for example, `packages-16-amd64-1.1.1`). The image

@@ -1,0 +1,139 @@
+{
+  "schema": "daemonarchy/retained-acceptance-cost-review@1",
+  "observed_UTC": "2026-12-04T16:27:44.869536+00:00",
+  "scope": "Read-only reconciliation of retained native failure, isolated native profile, and installed/current-parent source structure; no lifecycle retry",
+  "native_evidence": {
+    "archive_relative_path": "daemonarchy/hosts/sparky/source-unit-native-deadline-failure-20261204-r1/native-unit-deadline-failure.tar",
+    "archive_SHA256": "f1ef665183a98e2e5652a9e1fac24e7f825449548ced0943c4c4a2ea408ba3aa",
+    "archive_bytes": 928010240,
+    "selected_members": {
+      "execution-evidence/state.json": "317155f5ec6048fee3880ea8447798de9e999c550591be2c9c6b0dda712fa985",
+      "readonly-cost-control/result.json": "f571524f718edb66f31b2424789414a9b5e6ae613d80ae685e5a54e5a4c8111a",
+      "readonly-cost-control/closed-output-manifest.json": "6ccce65da628d7ae29b8d7504ca0980c5e94a8c27c314a13214101cd40fb1acf",
+      "context/withheld-acceptance.json": "6155b4b755694508d2b8a06e7876e4dc83da8517495ec5c5032010741ff338cb",
+      "context/manifest.json": "bdf010e525355f0e8d1e8cb6cafb57c8b8c744aa3f09f548a98550b21837cc25",
+      "context/source-ownership.json": "7eaa2bfabd8cecc8952ac16cdbcedc5cde2d388e32d45250ba1cca33890b6527"
+    },
+    "lifecycle_exit": -15,
+    "execution_seconds": 1501.0491576049972,
+    "outer_bound_seconds": 1500,
+    "minimum_observed_available_bytes": 28853792768,
+    "available_bytes_when_stopped": 29544878080,
+    "original_tests_reported_passed": 24,
+    "independent_cases_required": 171,
+    "cases_with_filesystem_fixture": 11,
+    "input_members_by_unit": {
+      "native-build-support": 134,
+      "expand-number": 13,
+      "libutil-header": 11,
+      "native-bootstrap": 4880,
+      "truncate": 13
+    },
+    "output_members": 5064,
+    "output_member_bytes": 297403289,
+    "isolated_profile": [
+      {
+        "label": "discover-complete-exports",
+        "profiled_wall_seconds": 16.307750942003622,
+        "total_calls": 42542518,
+        "primitive_calls": 42526163
+      },
+      {
+        "label": "verify-complete-exports",
+        "profiled_wall_seconds": 8.30550316699373,
+        "total_calls": 21713280,
+        "primitive_calls": 21702378
+      }
+    ],
+    "unique_regular_output_files": 5036,
+    "unique_regular_output_bytes": 297402876
+  },
+  "structural_review": {
+    "sources": [
+      {
+        "source": "qualified-controller",
+        "file": "retained_project_acceptance.py",
+        "function": "verify_retained_acceptance_action",
+        "function_SHA256": "a3cd7c205b61894a67d2734e62744365a016f829add719e11321b19f6ebb6d61",
+        "call_sites": {
+          "require_current": 2,
+          "retained_export_dependency_identity": 4
+        }
+      },
+      {
+        "source": "current-parent",
+        "file": "retained_project_acceptance.py",
+        "function": "verify_retained_acceptance_action",
+        "function_SHA256": "8b7b5ee9b827b9e3e3e3418b15b95d375c54a76a765dd9da7bff8675952ad778",
+        "call_sites": {
+          "require_current": 2,
+          "retained_export_dependency_document": 4
+        }
+      },
+      {
+        "source": "qualified-controller",
+        "file": "retained_project_dependencies.py",
+        "function": "observe_retained_export_dependencies",
+        "function_SHA256": "575c16a38dea0a420e726562dffb56085902bd7fd339375cff14eaf52b7e3412",
+        "call_sites": {
+          "verify_retained_project_inputs": 2
+        }
+      },
+      {
+        "source": "current-parent",
+        "file": "retained_project_dependencies.py",
+        "function": "observe_retained_export_dependencies",
+        "function_SHA256": "575c16a38dea0a420e726562dffb56085902bd7fd339375cff14eaf52b7e3412",
+        "call_sites": {
+          "verify_retained_project_inputs": 2
+        }
+      }
+    ],
+    "mandatory_dependency_observations_per_case": 2,
+    "extra_dependency_observations_per_filesystem_case": 2,
+    "complete_export_verifications_per_dependency_observation": 2,
+    "minimum_complete_export_verifications_for_all_cases": 728,
+    "boundary": "Counts describe the explicit dependency-observer call structure if all cases execute; they exclude separate currentness callbacks and are not an observed completed-run counter.",
+    "ordinary_payload_bytes_across_minimum_full_verifications": 216509293728,
+    "byte_count_boundary": "Structural ordinary-file body volume if every required case completes, excluding symlink text, duplicate hardlink bodies and other currentness/input/dependency checks; not an observed I/O counter or timing estimate."
+  },
+  "version_boundary": {
+    "installed_runtime_line": "2b29c1e6",
+    "current_parent_commit": "b749c7160831c7e9285dacda3420b91a05107908",
+    "installed_cli_current_parent_manifest": "refused as invalid",
+    "current_source_tracker_inspection": "passed",
+    "current_parent_has_later_lexical_cache": true,
+    "release_runtime_binding_changed": false
+  },
+  "upstream_owners": [
+    {
+      "issue": 117,
+      "url": "https://github.com/jordanhubbard/literate-ai/issues/117",
+      "state": "open"
+    },
+    {
+      "issue": 432,
+      "url": "https://github.com/jordanhubbard/literate-ai/issues/432",
+      "state": "open"
+    },
+    {
+      "issue": 86,
+      "url": "https://github.com/jordanhubbard/literate-ai/issues/86",
+      "state": "closed",
+      "boundary": "Prior ancestor-traversal fix; not reopened or treated as unimplemented"
+    }
+  ],
+  "conclusions": [
+    "The retained source-unit lifecycle was stopped by its 1500-second outer deadline, not the four-GiB memory abort threshold.",
+    "The source export includes 4880 bootstrap members, which expands the full closure revisited around each independent case.",
+    "The isolated profile proves a substantial verification cost but does not identify the exact phase at deadline or establish its share of total execution time.",
+    "Do not skip hashes, reduce cases, cache successful guards across subprocesses, widen timeouts or silently change the framework pin.",
+    "Next: bind operation-level cost instrumentation to the exact framework candidate, then qualify a changed implementation through the existing upstream observation-cost program and unchanged native acceptance."
+  ],
+  "limitations": [
+    "No full new native or installed qualification was run.",
+    "No end-to-end build or release speedup is established.",
+    "Current parent and pinned installed runtime are different source identities."
+  ],
+  "release_qualified": false
+}

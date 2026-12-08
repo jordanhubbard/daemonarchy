@@ -1,0 +1,112 @@
+{
+  "schema": "daemonarchy/native-image-IO-observation/1",
+  "source_commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+  "scope": "One read-only sample during unchanged native ARM live-image construction. LLVM extraction appears in the preceding log observation; the exact per-package boundary was not separately timestamped. No equivalent storage placement experiment or end-to-end causal attribution.",
+  "seconds": 7.317178465978941,
+  "QEMU_CPU_cores_average": 0.3594281610361325,
+  "assigned_vCPUs": 8,
+  "work_disk_logical_write_bytes": 179448832,
+  "work_disk_write_operations": 8771,
+  "QEMU_mean_write_completion_ms": 7.273723636985521,
+  "native_work_disk_one_second_write_latency_ms": [
+    13,
+    21
+  ],
+  "native_work_disk_one_second_busy_percent": [
+    86,
+    97
+  ],
+  "native_iostat_exit": 0,
+  "work_disk_backing_depth": 1,
+  "root_disk_backing_depth": 6,
+  "active_work_disk_on_shared_NFS": true,
+  "work_disk_cache": {
+    "no-flush": false,
+    "direct": true,
+    "writeback": true
+  },
+  "root_disk_write_bytes": 0,
+  "active_block_jobs": [],
+  "inference": "The sampled step is write-heavy with largely idle assigned CPU capacity. Shared-storage latency is a measurable current contributor; this sample does not establish its share of the multi-week release delay.",
+  "next_control": "After clean shutdown, compare equivalent unchanged native work with a fresh writable COW on a fast local scratch filesystem while retaining immutable shared parents and original acceptance gates.",
+  "storage_tuning_applied": false,
+  "build_restarted_for_sampling": false,
+  "release_qualified": false,
+  "native_package_timing_limit": "The sample does not establish the time spent on each package.",
+  "packet_manifest_SHA256": "13e3ec6babe94c739ce52180cb1126cb95eabf187cbe41022b0d3e441aa693bf",
+  "packet_members": 3,
+  "physical_readers": [
+    {
+      "status": "passed",
+      "reader": "sparky",
+      "members": 3,
+      "manifest_SHA256": "13e3ec6babe94c739ce52180cb1126cb95eabf187cbe41022b0d3e441aa693bf",
+      "seconds": 7.317178465978941,
+      "QEMU_CPU_cores_average": 0.3594281610361325,
+      "work_write_operations": 8771,
+      "release_qualified": false
+    },
+    {
+      "status": "passed",
+      "reader": "madmax",
+      "members": 3,
+      "manifest_SHA256": "13e3ec6babe94c739ce52180cb1126cb95eabf187cbe41022b0d3e441aa693bf",
+      "seconds": 7.317178465978941,
+      "QEMU_CPU_cores_average": 0.3594281610361325,
+      "work_write_operations": 8771,
+      "release_qualified": false
+    }
+  ],
+  "later_native_RAM_packing_snapshot": {
+    "program": "mkuzip",
+    "configured_workers": 2,
+    "elapsed_seconds": 118.0,
+    "CPU_seconds": 234.56,
+    "average_process_CPU_cores": 1.9877966101694915,
+    "scope": "Different later phase and observation interval; native process CPU time, not the earlier QEMU CPU sample."
+  },
+  "corrected_candidate_workflows": {
+    "commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+    "blocks": 37,
+    "all_exit_zero": true,
+    "temporary_bind_unmount_exit": 0,
+    "packet_members": 89,
+    "packet_manifest_SHA256": "41f41756350814bcfdeb5d03c5001c6739b0135f0144e6cd0706f4afcb327f4f",
+    "complete_Git_tree_files": 1211,
+    "readers": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "UTC": "2026-12-04T17:44:34.171108+00:00",
+        "members": 89,
+        "manifest_SHA256": "41f41756350814bcfdeb5d03c5001c6739b0135f0144e6cd0706f4afcb327f4f",
+        "commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+        "complete_Git_tree_files": 1211,
+        "workflow_blocks": 37,
+        "native_execution_repeated": false,
+        "canonical_receipt_missing": true,
+        "release_qualified": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "UTC": "2026-12-04T17:44:34.640892+00:00",
+        "members": 89,
+        "manifest_SHA256": "41f41756350814bcfdeb5d03c5001c6739b0135f0144e6cd0706f4afcb327f4f",
+        "commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+        "complete_Git_tree_files": 1211,
+        "workflow_blocks": 37,
+        "native_execution_repeated": false,
+        "canonical_receipt_missing": true,
+        "release_qualified": false
+      }
+    ]
+  },
+  "canonical_verify": {
+    "authority": "pass",
+    "locks": "8 pass",
+    "receipt": "fail: project.test_receipt_missing",
+    "source_intelligence": "skipped: configured provider none",
+    "HTML_observability": "skipped: no declared artifacts"
+  }
+}

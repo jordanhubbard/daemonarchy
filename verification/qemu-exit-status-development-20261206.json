@@ -1,0 +1,127 @@
+{
+  "schema": "daemonarchy/qemu-exit-status-development@1",
+  "UTC": "2026-12-06T19:11:53.261325+00:00",
+  "source_parent": "f2608320c330927035de925f18873d8b1a677fb7",
+  "work_id": "RC1-QEMU-EXIT-001",
+  "original_controller_regressions": {
+    "command": "python3 tests/qemu-exit-status.py --source ../rc1-packed-amd64-20261206/test-qemu.sh -v",
+    "exit": 1,
+    "tests": 7,
+    "failed": 7,
+    "installed_boot_nonzero_reported_all_checks_passed": true,
+    "installed_boot_signal_reported_all_checks_passed": true
+  },
+  "corrected_controller_regressions": {
+    "command": "python3 tests/qemu-exit-status.py -v",
+    "exit": 0,
+    "tests": 7,
+    "passed": 7,
+    "evidence_prefix": "corrected-source-r2"
+  },
+  "checks": {
+    "shell_syntax_exit": 0,
+    "diff_check_exit": 0,
+    "original_master_release_exit": 0
+  },
+  "limits": {
+    "processes": "real POSIX shell waits and short Python fixture processes",
+    "QEMU_started": false,
+    "native_FreeBSD_acceptance": false,
+    "full_workflow_qualification": false,
+    "final_signed_image_acceptance": false,
+    "release_qualified": false
+  },
+  "preserved": {
+    "original_guest_assertions": true,
+    "original_7200_second_per_VM_default": true,
+    "original_two_phase_install_and_boot": true,
+    "existing_qa_profiles": 7
+  },
+  "source_files": {
+    "test-qemu.sh": {
+      "bytes": 17289,
+      "SHA256": "107cff49a37e563f78b2b2bb813c6b2aa283a719c5a94f89795daa7767e74884"
+    },
+    "tests/qemu-exit-status.py": {
+      "bytes": 4623,
+      "SHA256": "b348048cbecf9faaac2f56d59261f788ed901260eca223dcf45ed0225db8b5f1"
+    },
+    ".github/workflows/native-graph.yml": {
+      "bytes": 20193,
+      "SHA256": "463fca4bcd4c037ea25a3735ab60935d955c6d585af8a6e0c891abb79b997ddc"
+    }
+  },
+  "evidence_files": {
+    "corrected-source-r2.stderr": {
+      "bytes": 1064,
+      "SHA256": "f30a6ad3f6aa4b7950d4eb1b2603a3bd61ecaa6b419f95df51d452cad846e138"
+    },
+    "corrected-source-r2.stdout": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "corrected-source.stderr": {
+      "bytes": 1064,
+      "SHA256": "cbeae29076077cecf5fa8dcf6f202651525120e3ac385e59e599c2b3ab0cd39d"
+    },
+    "corrected-source.stdout": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "diff-check.stderr": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "diff-check.stdout": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "litai-verify.stderr": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "litai-verify.stdout": {
+      "bytes": 1048,
+      "SHA256": "7ad44fcd452d49c0431f6db0e17945de1f86f0aa2cf23ed16de591f50e3ef35a"
+    },
+    "master-release.stderr": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "master-release.stdout": {
+      "bytes": 29,
+      "SHA256": "f638bbfbadc51217a2a7f912e8ac5a38e19855c991d1639e2b8752e3ad0e7c60"
+    },
+    "original-source.stderr": {
+      "bytes": 5255,
+      "SHA256": "22f9823a90611635f9523e9381c81df1ddd675d5011f42b7c9ddc3b46aa79845"
+    },
+    "original-source.stdout": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shell-syntax-r2.stderr": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shell-syntax-r2.stdout": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shell-syntax.stderr": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shell-syntax.stdout": {
+      "bytes": 0,
+      "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "framework_verification": {
+    "exit": 1,
+    "authority": "pending-human-review",
+    "receipt": "pending-human-review",
+    "locks_current": 8,
+    "review_identity": "bcab2147f62cd871a7c0e144323067466602a4516f447a6246bff618bb1328f9"
+  }
+}

@@ -21,11 +21,7 @@ mkdir -p "$root"
 tar --no-same-owner -xpf "$cache/base.txz" -C "$root" ./boot
 tar --no-same-owner -xpf "$cache/kernel.txz" -C "$root" ./boot
 source_revision=$(jq -er '.base_source | select(test("^[0-9a-f]{40}$"))' "$build/build.json")
-source_abbrev=$(printf '%s' "$source_revision" | cut -c1-12)
-if ! strings "$root/boot/kernel/kernel" | grep -Fq "$source_abbrev"; then
-    echo 'Stock kernel does not match the qualified source snapshot' >&2
-    exit 1
-fi
+/usr/local/bin/python3.12 -I "$here/verify-stock-kernel.py" "$root/boot/kernel/kernel" "$source_revision"
 mkdir -p "$root/boot/kernel.secure"
 cp "$build/kernel" "$root/boot/kernel.secure/kernel"
 cp "$build/loader_normal.efi" "$root/boot/loader_normal.efi"

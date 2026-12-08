@@ -1,0 +1,86 @@
+{
+  "schema": "daemonarchy/pi4-parsing-diagnostic-failure@1",
+  "status": "no-completed-native-measurement",
+  "upstream_review": "https://github.com/jordanhubbard/literate-ai/pull/532",
+  "upstream_commit": "4de56d9b02603a3c6627064e7cc815228b2f5398",
+  "verifier_source_SHA256": "f12c347618d3344f697d157c2d9939e3f9a776710bae929bd86c67eca0f7c3e7",
+  "corpus_files": 128,
+  "limits": {
+    "CPU_seconds": 5,
+    "memory_MiB": 256,
+    "nice": 19,
+    "CPU": 3,
+    "UID": 65534
+  },
+  "attempts": [
+    {
+      "status": "failed-before-import",
+      "cause": "Private staging umask left intermediate source directories mode0700; unprivileged import refused. No verifier measurement ran.",
+      "source_control_changed": false
+    },
+    {
+      "status": "failed-to-produce-measurement-with-original-CPU-bound",
+      "source_directory_repair": "All source directories normalized read-only/traversable; verifier bytes, corpus, assertions and limits unchanged.",
+      "launcher_exit": 0,
+      "stdout_bytes": 0,
+      "result_file_present": false,
+      "native_kernel_observation": "Python PID33387, UID65534 was killed after exceeding maximum CPU limit.",
+      "fixture_files_created": 128,
+      "measurement_progress": "Unknown; no completed result or counts retained.",
+      "whole_launcher_wall_seconds": 5.092945355980191,
+      "wall_is_not_a_completed_function_measurement": true
+    }
+  ],
+  "zero_launcher_exit_is_not_acceptance": true,
+  "physical_retry_with_larger_budget": false,
+  "desktop_process_identities_unchanged": true,
+  "desktop_processes": {
+    "compositor_PID": 10130,
+    "installer_PID": 10165,
+    "UID": 1000,
+    "observed_start_date": "2026-12-03"
+  },
+  "packet": {
+    "manifest_SHA256": "a7d482a3ac0acf4aba5bacee1ec01fe7c65ee257caf019641ddf55d67ebf794c",
+    "members": 20,
+    "native_case_members": 3184,
+    "native_archive_SHA256": "e9fe84da7818bc3ff0a8729276becb06c808a5f53c55084b79cdcf18d6478fdc",
+    "readbacks": [
+      {
+        "status": "passed-failure-custody-only",
+        "reader": "sparky",
+        "manifest_SHA256": "a7d482a3ac0acf4aba5bacee1ec01fe7c65ee257caf019641ddf55d67ebf794c",
+        "packet_members": 20,
+        "native_case_members": 3184,
+        "measurement_qualified": false,
+        "source_deleted": false
+      },
+      {
+        "status": "passed-failure-custody-only",
+        "reader": "madmax",
+        "manifest_SHA256": "a7d482a3ac0acf4aba5bacee1ec01fe7c65ee257caf019641ddf55d67ebf794c",
+        "packet_members": 20,
+        "native_case_members": 3184,
+        "measurement_qualified": false,
+        "source_deleted": false
+      }
+    ]
+  },
+  "retention_correction": "First default-format tar archive lost fractional timestamps. Exact deletion guard refused before removal. Explicit PAX retains nanosecond timestamps; original archive and refusal remain preserved.",
+  "cleanup": {
+    "status": "accepted-failed-private-cases-reclaimed",
+    "removed_entries": 3184,
+    "source_reverified_against_closed_native_archive": true,
+    "open_file_check_passed": true,
+    "desktop_process_identities_unchanged": true,
+    "original_desktop_identity": "  PID  UID STARTED                  COMMAND\n10130 1000 Thu Dec  3 00:50:44 2026 Hyprland\n10165 1000 Thu Dec  3 00:50:46 2026 python3.12\n",
+    "source_bytes_preserved": 33363002,
+    "installed_framework_changed": false,
+    "release_qualified": false
+  },
+  "installed_framework_changed": false,
+  "native_function_timing_established": false,
+  "full_provider_qualified": false,
+  "release_qualified": false,
+  "python_package_qualified": false
+}

@@ -24,3 +24,7 @@ complete declarations and external/native gaps are in [the acceptance inventory]
   exposing private pairing state.
 - **Shared visual identity:** demonstrate the stated requirement on its actual supported
   target, and retain a negative/failure case where applicable.
+
+## Root live desktop
+
+Verify an exact native live image boots from a RAM-backed root, enters the desktop as UID 0 after input/localization/network setup, and never requests an account or target disk. Verify exit and failure return to a live console without starting installation. Verify keyboard, pointer, locale/timezone, networking and rendering on the actual target. Controller checks alone do not satisfy this acceptance.

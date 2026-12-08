@@ -20,6 +20,8 @@ on:
       - 'native/qemu-worker.py'
       - 'native/inspect-worker-allocation.py'
       - 'tests/qemu-worker.py'
+      - 'test-qemu.sh'
+      - 'tests/qemu-exit-status.py'
       - 'build-iso.sh'
       - 'scripts/iso-stage.sh'
       - 'tests/iso-stage.py'
@@ -105,8 +107,11 @@ on:
       - 'overlay/usr/local/share/daemonarchy-installer/brand-daemonarchy.lua'
       - 'overlay/usr/local/share/daemonarchy-installer/live/**'
       - 'tests/live-desktop.sh'
+      - 'tests/live-virtio-preload.py'
+      - 'tests/live-console.sh'
       - 'tests/live-backend.sh'
       - 'tests/live-installer.py'
+      - 'tests/live-installer-layout.py'
       - 'tests/loader-live-menu.lua'
       - 'overlay/usr/local/libexec/daemonarchy-installer/secureboot-options'
       - 'tests/secureboot-options.sh'
@@ -160,6 +165,8 @@ on:
       - 'native/qemu-worker.py'
       - 'native/inspect-worker-allocation.py'
       - 'tests/qemu-worker.py'
+      - 'test-qemu.sh'
+      - 'tests/qemu-exit-status.py'
       - 'build-iso.sh'
       - 'scripts/iso-stage.sh'
       - 'tests/iso-stage.py'
@@ -245,8 +252,11 @@ on:
       - 'overlay/usr/local/share/daemonarchy-installer/brand-daemonarchy.lua'
       - 'overlay/usr/local/share/daemonarchy-installer/live/**'
       - 'tests/live-desktop.sh'
+      - 'tests/live-virtio-preload.py'
+      - 'tests/live-console.sh'
       - 'tests/live-backend.sh'
       - 'tests/live-installer.py'
+      - 'tests/live-installer-layout.py'
       - 'tests/loader-live-menu.lua'
       - 'overlay/usr/local/libexec/daemonarchy-installer/secureboot-options'
       - 'tests/secureboot-options.sh'
@@ -299,6 +309,7 @@ jobs:
           python3 tests/native-dirdeps.py -v
           python3 tests/native-workspace.py -v
           python3 tests/qemu-worker.py -v
+          python3 tests/qemu-exit-status.py -v
           python3 tests/package-dag.py -v
           python3 tests/native-package-plan.py -v
           python3 tests/signed-package-snapshot.py -v
@@ -360,15 +371,18 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q lua5.4
+          sudo apt-get install -y -q lua5.4 python3-gi gir1.2-gtk-3.0 xvfb xauth
           lib=overlay/usr/local/libexec/daemonarchy-installer
           bash -n "$lib/live-gpu" "$lib/live-session" "$lib/live-backend" "$lib/launch" "$lib/configurator"
-          sh -n "$lib/live-service" "$lib/live-desktop" live-post.sh scripts/check-image-size.sh tests/live-image-runtime.sh
+          sh -n "$lib/console-service" "$lib/live-service" "$lib/live-desktop" live-post.sh scripts/check-image-size.sh tests/live-image-runtime.sh
           python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$lib/live-installer"
           bash tests/live-desktop.sh
+          bash tests/live-console.sh
+          python3 tests/live-virtio-preload.py -v
           bash tests/live-backend.sh
           bash tests/secureboot-options.sh
           python3 tests/live-installer.py -v
+          GDK_BACKEND=x11 xvfb-run -a /usr/bin/python3 tests/live-installer-layout.py
           lua5.4 tests/loader-live-menu.lua
       - name: Hardware trace image network hand-over
         env:

@@ -217,7 +217,12 @@ def check_ram_bootstrap(config):
         raise ValueError('packed RAM payload requires the admitted RAM bootstrap settings')
 
 
-def inspect_installer(image, tar, mtype, ifind='ifind', icat='icat', istat='istat', expected_version=None):
+def inspect_installer(image, tar, mtype, ifind='ifind', icat='icat', istat='istat', expected_version=None, expected_preview_label='', expected_arch='aarch64'):
+    architectures = {'aarch64': (183, 0xaa64, 'BOOTAA64.EFI'),
+                     'amd64': (62, 0x8664, 'BOOTX64.EFI')}
+    if expected_arch not in architectures:
+        raise ValueError('installer architecture must be amd64 or aarch64')
+    elf_machine, pe_machine, removable_loader = architectures[expected_arch]
     with image.open("rb") as stream:
         stream.seek(16 * 2048)
         if stream.read(7) != b"\x01CD001\x01":
@@ -239,15 +244,15 @@ def inspect_installer(image, tar, mtype, ifind='ifind', icat='icat', istat='ista
         data = subprocess.check_output([tar, "-xOf", str(image), selected[name]])
         if name.endswith("kernel"):
             valid = (len(data) >= 64 and data[:6] == b"\x7fELF\x02\x01"
-                     and struct.unpack_from("<H", data, 18)[0] == 183)
+                     and struct.unpack_from("<H", data, 18)[0] == elf_machine)
         else:
             pe = struct.unpack_from("<I", data, 60)[0] if len(data) >= 64 else len(data)
             valid = (data[:2] == b"MZ" and pe + 26 <= len(data)
                      and data[pe:pe + 4] == b"PE\0\0"
-                     and struct.unpack_from("<H", data, pe + 4)[0] == 0xaa64
+                     and struct.unpack_from("<H", data, pe + 4)[0] == pe_machine
                      and struct.unpack_from("<H", data, pe + 24)[0] == 0x20b)
         if not valid:
-            raise ValueError(name + " is not an aarch64 kernel/EFI loader")
+            raise ValueError(name + " is not an " + expected_arch + " kernel/EFI loader")
         identities[name] = dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
         if name.endswith("kernel"):
             versions = set(re.findall(rb"FreeBSD ([0-9]+\.[0-9]+[^\0 \t\r\n]*) #[0-9]+", data))
@@ -255,7 +260,7 @@ def inspect_installer(image, tar, mtype, ifind='ifind', icat='icat', istat='ista
                 raise ValueError("installer requires a FreeBSD 16 kernel")
             identities[name]["version"] = next(iter(versions)).decode("ascii")
     loader = subprocess.check_output(
-        [mtype, "-i", str(image) + "@@" + str(esp_offset(image)), "::/EFI/BOOT/BOOTAA64.EFI"])
+        [mtype, "-i", str(image) + "@@" + str(esp_offset(image)), "::/EFI/BOOT/" + removable_loader])
     if hashlib.sha256(loader).hexdigest() != identities["boot/loader.efi"]["sha256"]:
         raise ValueError("removable-media EFI loader differs from the installer boot set")
     if packed:
@@ -273,7 +278,7 @@ def inspect_installer(image, tar, mtype, ifind='ifind', icat='icat', istat='ista
             unpacked = ram.unpack_root(payload, root)
             unpacked['compressed_bytes'] = payload.stat().st_size
             unpacked['compressed_sha256'] = digest(payload)
-            unpacked['files'] = ram.inspect_root(root, identities, ifind, icat, istat, expected_version=expected_version)
+            unpacked['files'] = ram.inspect_root(root, identities, ifind, icat, istat, expected_version=expected_version, expected_preview_label=expected_preview_label, expected_arch=expected_arch)
             identities['packed_root'] = unpacked
     return identities
 

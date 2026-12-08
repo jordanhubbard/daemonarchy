@@ -1,0 +1,188 @@
+{
+  "schema": "daemonarchy/native-ARM-live-VirtIO-boot/1",
+  "date": "2026-12-04",
+  "status": "native-live-desktop-application-input-and-default-TUI-pass",
+  "input_product_commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+  "image_SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0",
+  "image_bytes": 1707098624,
+  "version": "1.6.0",
+  "execution": {
+    "product_OS": "FreeBSD 16.0-CURRENT arm64",
+    "control_host_OS": "Linux ARM64",
+    "VM": "QEMU KVM virt",
+    "vCPUs": 4,
+    "memory_GiB": 8
+  },
+  "live": {
+    "status": "scoped-native-live-desktop-and-application-checks-pass",
+    "observed_UTC": "2026-12-04T18:27:51.727739+00:00",
+    "input_product_commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+    "media_SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0",
+    "selected_boot_entry": "2: Try Daemonarchy (live desktop)",
+    "attached_driver": "virtio_gpu_drm0",
+    "DRM_character_nodes": [
+      "/dev/dri/card0",
+      "/dev/dri/renderD128"
+    ],
+    "compositor": "Hyprland 0.57.2",
+    "compositor_UID": 1000,
+    "compositor_PID": 3444,
+    "backend": "drm",
+    "monitor": {
+      "name": "Virtual-1",
+      "width": 1280,
+      "height": 800,
+      "refresh_Hz": 74.994
+    },
+    "renderer": "llvmpipe (LLVM 19.1.7, 128 bits)",
+    "GL": "OpenGL ES 3.2 Mesa 26.2.2",
+    "hardware_acceleration_claimed": false,
+    "GUI_checks": [
+      "Visible live GTK installer.",
+      "Open terminal launches visible native Wayland Foot.",
+      "Emulated USB keyboard uname -m renders arm64.",
+      "Normal shell exit closes Foot and restores full installer.",
+      "Next opens the keyboard-layout page."
+    ],
+    "frames": [
+      {
+        "name": "UI-open-terminal.png",
+        "bytes": 32092,
+        "SHA256": "5f6aee72203325efacf8abdd8ae27c29ca2bd8eb87869302d5c72a8f6e9c8afe"
+      },
+      {
+        "name": "UI-terminal-uname.png",
+        "bytes": 34922,
+        "SHA256": "8753ba0a0c36a7362efcb2ec80930ec827c12fac959911b4baee10050fa7ed3e"
+      },
+      {
+        "name": "UI-installer-restored.png",
+        "bytes": 33897,
+        "SHA256": "ed5107e8b41e43eb3659dab53114ff0b69cb2449c95ff09c392ff4bf0fd014ae"
+      },
+      {
+        "name": "UI-installer-next-page.png",
+        "bytes": 21769,
+        "SHA256": "36b5f2d36fce09742b90dda55e8de8c4fb485a357a65b5e097f967ddb6ec1470"
+      }
+    ],
+    "IPC_diagnostic_correction": "Initial hyprctl calls without an instance signature refuse; explicit -i 0 selects the one observed live instance. Original outputs retained.",
+    "known_UI_limit": "At 624px tiled width, some installer content/controls are clipped. Normal full-width restoration works; full small-window acceptance is not claimed.",
+    "installation_attempted": false,
+    "installation_target_attached": false,
+    "physical_hardware_changed": false,
+    "release_qualified": false,
+    "remaining": [
+      "Separate default text-installer boot profile.",
+      "Graphical installation, persistent installed desktop and recovery.",
+      "Physical GPU acceleration, complete distribution and full release acceptance."
+    ]
+  },
+  "default": {
+    "status": "default-TUI-boot-and-emulated-USB-input-pass",
+    "observed_UTC": "2026-12-04T18:33:58.815621+00:00",
+    "input_product_commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+    "media_SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0",
+    "media_body_rehashed_after_both_boot_profiles": true,
+    "selected_boot_entry": "Default: text installer",
+    "loader_key_sent": false,
+    "welcome_version": "1.6.0",
+    "Return_opens_installer_options": true,
+    "live_flag_not_enabled": true,
+    "graphical_session_not_started": true,
+    "root_filesystem_readonly": true,
+    "live_configuration_overlays_not_mounted": true,
+    "installation_attempted": false,
+    "physical_hardware_changed": false,
+    "release_qualified": false
+  },
+  "terminal_profiles": [
+    {
+      "profile": "live",
+      "boot_started_UTC": "2026-12-04T18:10:07.497247+00:00",
+      "finished_UTC": "2026-12-04T18:27:55.670318+00:00",
+      "selected_entry": "2: Try Daemonarchy (live desktop)",
+      "QEMU_exit": 0,
+      "normal_shutdown": true,
+      "reservation_released": true,
+      "fence": 245,
+      "input_identity_unchanged": true
+    },
+    {
+      "profile": "default",
+      "boot_started_UTC": "2026-12-04T18:29:03.624052+00:00",
+      "finished_UTC": "2026-12-04T18:34:01.846071+00:00",
+      "selected_entry": "Default: text installer",
+      "QEMU_exit": 0,
+      "normal_shutdown": true,
+      "reservation_released": true,
+      "fence": 246,
+      "input_identity_unchanged": true
+    }
+  ],
+  "body_rehashed_after_both_profiles": true,
+  "evidence": {
+    "members": 124,
+    "manifest_SHA256": "a796e9fcf2dc6b29988f101bf8a2b4d9afad744c16490695de25d96f6ecee83c",
+    "physical_readers": [
+      {
+        "status": "passed",
+        "reader": "sparky",
+        "members": 124,
+        "manifest_SHA256": "a796e9fcf2dc6b29988f101bf8a2b4d9afad744c16490695de25d96f6ecee83c",
+        "source_commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+        "image_SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0",
+        "native_boot_profiles": 2,
+        "live_DRM_and_GUI_controls_pass": true,
+        "default_TUI_and_input_pass": true,
+        "rendering": "llvmpipe software",
+        "native_execution_repeated": false,
+        "visual_pixels_independently_interpreted": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed",
+        "reader": "madmax",
+        "members": 124,
+        "manifest_SHA256": "a796e9fcf2dc6b29988f101bf8a2b4d9afad744c16490695de25d96f6ecee83c",
+        "source_commit": "761d864527be496b3dea2cfd4860cfcd23d72890",
+        "image_SHA256": "1f8ac1d526619d9301b55745f91c00a3a02ecbf874e17a6fb140691fa2fcb2f0",
+        "native_boot_profiles": 2,
+        "live_DRM_and_GUI_controls_pass": true,
+        "default_TUI_and_input_pass": true,
+        "rendering": "llvmpipe software",
+        "native_execution_repeated": false,
+        "visual_pixels_independently_interpreted": false,
+        "release_qualified": false
+      }
+    ],
+    "visual_inspection": "Agent inspected the original full-frame QMP PNG captures; physical readers verify bytes and structured checks, not independent visual acceptance."
+  },
+  "public_screenshots": [
+    {
+      "path": "docs/demos/arm-live-virtio-20261204/desktop-terminal.png",
+      "bytes": 34922,
+      "SHA256": "8753ba0a0c36a7362efcb2ec80930ec827c12fac959911b4baee10050fa7ed3e",
+      "producer": "QMP screendump; full1280x800 output, unchanged pixels"
+    },
+    {
+      "path": "docs/demos/arm-live-virtio-20261204/live-installer-keyboard.png",
+      "bytes": 21769,
+      "SHA256": "36b5f2d36fce09742b90dda55e8de8c4fb485a357a65b5e097f967ddb6ec1470",
+      "producer": "QMP screendump; full1280x800 output, unchanged pixels"
+    },
+    {
+      "path": "docs/demos/arm-live-virtio-20261204/default-installer-options.png",
+      "bytes": 6592,
+      "SHA256": "5083e058ef60891f860a7c694991b7c64d31c7fed2d0fd3fb0b8a970d2778c26",
+      "producer": "QMP screendump; full1280x800 output, unchanged pixels"
+    }
+  ],
+  "prior_failure": "verification/arm-live-virtio-failure-20261204.json",
+  "image_construction": "verification/arm-live-virtio-image-20261204.json",
+  "source_unit_lifecycle_qualified": false,
+  "physical_Pi4_changed": false,
+  "installation_attempted": false,
+  "release_qualified": false,
+  "goals_closed": []
+}

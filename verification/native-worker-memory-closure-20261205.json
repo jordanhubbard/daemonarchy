@@ -1,0 +1,74 @@
+{
+  "schema": "daemonarchy/native-worker-memory-closure@1",
+  "status": "closed-orderly-after-host-memory-guard",
+  "worker_scope": "native framework and retained-source qualification preparation",
+  "configured_memory_GiB": 32,
+  "CPUs": 8,
+  "started_UTC": "2026-12-05T00:56:36.553440Z",
+  "finished_UTC": "2026-12-05T02:21:20.551044+00:00",
+  "source_execution_run": false,
+  "new_framework_installed": false,
+  "guard": {
+    "condition": "host MemAvailable must exceed 20 percent of MemTotal",
+    "threshold_unchanged": true,
+    "exact_failing_sample": "not persisted; worker state retains the preceding sample"
+  },
+  "closure": {
+    "FreeBSD_buffers_synced": true,
+    "QEMU_exit": 0,
+    "closed_child_container_checks": "both passed",
+    "readonly_backing_images_unchanged": true,
+    "original_fence_released": true,
+    "UFS_full_fsck": "not run"
+  },
+  "preservation": {
+    "RAM_workspace_survives_shutdown": false,
+    "source_Git_and_SDK_inputs": "preserved in independently verified input packets",
+    "captured_bootstrap_payloads": "preserved in independently verified complete preparation packet",
+    "full_171_case_profile": "preserved in independently verified additive profile packet",
+    "all_closed_COW_images_preserved": true
+  },
+  "packet": {
+    "manifest_SHA256": "521f7871d79bbb020d4b0024c67e1a7d35346191bf27fc638619b55fe9a7364b",
+    "members": 12,
+    "readbacks": [
+      {
+        "status": "passed-native-worker-memory-closure-custody",
+        "reader": "independent-reader-1",
+        "manifest_SHA256": "521f7871d79bbb020d4b0024c67e1a7d35346191bf27fc638619b55fe9a7364b",
+        "members": 12,
+        "QEMU_exit": 0,
+        "closed_child_container_check_results": "passed",
+        "original_fence_released": true,
+        "source_execution_run": false,
+        "release_qualified": false
+      },
+      {
+        "status": "passed-native-worker-memory-closure-custody",
+        "reader": "independent-reader-2",
+        "manifest_SHA256": "521f7871d79bbb020d4b0024c67e1a7d35346191bf27fc638619b55fe9a7364b",
+        "members": 12,
+        "QEMU_exit": 0,
+        "closed_child_container_check_results": "passed",
+        "original_fence_released": true,
+        "source_execution_run": false,
+        "release_qualified": false
+      }
+    ]
+  },
+  "next_execution": {
+    "qualified_framework_required": true,
+    "fresh_worker_allocation_required": true,
+    "restore_RAM_workspace_required": true,
+    "supported_Standard_rebind_required": true,
+    "fresh_plans_required": true,
+    "original_action_timeout_seconds": 300,
+    "original_execution_timeout_seconds": 1500
+  },
+  "qualification": {
+    "source_SDK_admitted": false,
+    "canonical_Standard_receipt": false,
+    "release_qualified": false,
+    "release_goal_closed": false
+  }
+}

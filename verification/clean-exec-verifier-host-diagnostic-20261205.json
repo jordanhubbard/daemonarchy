@@ -1,0 +1,196 @@
+{
+  "schema": "daemonarchy/clean-exec-verifier-host-diagnostic@1",
+  "status": "completed-host-clean-spawn-diagnostic",
+  "framework_revision": "1f97adf0195fb74331cae8682cb1a1689df62809",
+  "framework_source_unchanged": true,
+  "worker_start_method": "fresh-interpreter-exec",
+  "platform": "Linux AArch64, host only",
+  "scope": "Linux host input-verification calls only. Not a complete currentness callback, native FreeBSD, SDK scope, lifecycle or release qualification. Does not prove production concurrency is safe. No filesystem observation is reused across jobs.",
+  "manifest_members_each": 5120,
+  "fresh_verifications_per_positive_batch": 3,
+  "positive_batch_member_checks": 15360,
+  "serial_seconds": [
+    2.021150010987185,
+    2.024075355991954
+  ],
+  "parallel_seconds": [
+    0.7031784089922439,
+    0.6935436800122261
+  ],
+  "mean_serial_to_parallel_ratio": 2.8962278171332,
+  "trials": [
+    {
+      "parallel": false,
+      "seconds": 2.021150010987185,
+      "observations": [
+        {
+          "index": 0,
+          "status": "passed",
+          "seconds": 0.48711123000248335,
+          "CPU": 16
+        },
+        {
+          "index": 1,
+          "status": "passed",
+          "seconds": 0.47896620200481266,
+          "CPU": 17
+        },
+        {
+          "index": 2,
+          "status": "passed",
+          "seconds": 0.49191664200043306,
+          "CPU": 18
+        }
+      ],
+      "all_passed": true,
+      "children_closed": true
+    },
+    {
+      "parallel": true,
+      "seconds": 0.7031784089922439,
+      "observations": [
+        {
+          "index": 0,
+          "status": "passed",
+          "seconds": 0.49225725600263104,
+          "CPU": 16
+        },
+        {
+          "index": 1,
+          "status": "passed",
+          "seconds": 0.5014544449804816,
+          "CPU": 17
+        },
+        {
+          "index": 2,
+          "status": "passed",
+          "seconds": 0.48874398999032564,
+          "CPU": 18
+        }
+      ],
+      "all_passed": true,
+      "children_closed": true
+    },
+    {
+      "parallel": true,
+      "seconds": 0.6935436800122261,
+      "observations": [
+        {
+          "index": 0,
+          "status": "passed",
+          "seconds": 0.5075398909975775,
+          "CPU": 16
+        },
+        {
+          "index": 1,
+          "status": "passed",
+          "seconds": 0.4869716859830078,
+          "CPU": 17
+        },
+        {
+          "index": 2,
+          "status": "passed",
+          "seconds": 0.4994561669882387,
+          "CPU": 18
+        }
+      ],
+      "all_passed": true,
+      "children_closed": true
+    },
+    {
+      "parallel": false,
+      "seconds": 2.024075355991954,
+      "observations": [
+        {
+          "index": 0,
+          "status": "passed",
+          "seconds": 0.48233653299394064,
+          "CPU": 16
+        },
+        {
+          "index": 1,
+          "status": "passed",
+          "seconds": 0.48359182398417033,
+          "CPU": 17
+        },
+        {
+          "index": 2,
+          "status": "passed",
+          "seconds": 0.48113020800519735,
+          "CPU": 18
+        }
+      ],
+      "all_passed": true,
+      "children_closed": true
+    }
+  ],
+  "drift_outcomes": [
+    {
+      "index": 0,
+      "status": "passed"
+    },
+    {
+      "index": 1,
+      "status": "refused"
+    },
+    {
+      "index": 2,
+      "status": "passed"
+    }
+  ],
+  "first_attempt": {
+    "status": "stopped-before-starting-verifiers",
+    "reason": "multiprocessing.Queue could not allocate a POSIX semaphore: ENOSPC. Preserve unrelated shared-memory contents.",
+    "harness_followup": "Direct fresh-interpreter subprocesses with pipes; no Python multiprocessing fork or semaphore dependency."
+  },
+  "limits": {
+    "whole_seconds": 180,
+    "serial_child_seconds": 30,
+    "parallel_group_seconds": 30
+  },
+  "safety": {
+    "no_filesystem_facts_reused_between_jobs": true,
+    "existing_verifier_unchanged": true,
+    "all_child_handles_joined_or_waited": true,
+    "original_native_171_case_deadline_unchanged": true,
+    "qualified_wheel_not_replaced": true,
+    "framework_distribution_not_admitted": true
+  },
+  "preservation": {
+    "state": {
+      "members": 15568,
+      "payload_bytes": 65274824,
+      "manifest_SHA256": "c8c03acfa2871ab877dde56f54cdf4f9b00798a0b8b4c86b7bbae88b8026951f",
+      "archive_SHA256": "3545896844684617bea986056a96ec34b05347e5c745c09e325ed651406d4168",
+      "archive_bytes": 47257600
+    },
+    "readbacks": [
+      {
+        "status": "passed-full-clean-exec-context-readback",
+        "reader": "sparky",
+        "members": 15568,
+        "payload_bytes": 65274824,
+        "manifest_SHA256": "c8c03acfa2871ab877dde56f54cdf4f9b00798a0b8b4c86b7bbae88b8026951f",
+        "archive_SHA256": "3545896844684617bea986056a96ec34b05347e5c745c09e325ed651406d4168",
+        "archive_bytes": 47257600
+      },
+      {
+        "status": "passed-full-clean-exec-context-readback",
+        "reader": "madmax",
+        "members": 15568,
+        "payload_bytes": 65274824,
+        "manifest_SHA256": "c8c03acfa2871ab877dde56f54cdf4f9b00798a0b8b4c86b7bbae88b8026951f",
+        "archive_SHA256": "3545896844684617bea986056a96ec34b05347e5c745c09e325ed651406d4168",
+        "archive_bytes": 47257600
+      }
+    ]
+  },
+  "next_action": "Design and test a bounded, distribution-bound, fail-closed clean-exec verification batch before any maintained implementation. Preserve every observation and prove errors, deadline expiry, child cleanup and whole-currentness composition; require independent driver review and native qualification before adoption.",
+  "release_qualified": false,
+  "fixture": {
+    "members_per_root": 5120,
+    "payload_bytes_per_root": 20971520,
+    "layout": "Three directory namespaces with initially hardlinked identical regular-file bodies. One root entry is replaced for the refusal control.",
+    "equivalent_to_native_selected_tree": false
+  }
+}

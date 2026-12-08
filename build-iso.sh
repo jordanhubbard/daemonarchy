@@ -155,12 +155,23 @@ omarchy_pkg=$(ls "$share"/repo/All/omarchy-[0-9]*.pkg | head -n 1)
 extract=$(mktemp -d)
 tar -xf "$omarchy_pkg" -C "$extract" \
 	/usr/local/share/omarchy/install/provisioning/setup-form.sh \
+	/usr/local/share/omarchy/install/provisioning/language-defaults.json \
+	/usr/local/share/omarchy/default/i18n \
 	/usr/local/libexec/omarchy/compat/timedatectl \
 	/usr/local/bin/omarchy-wifi-enterprise
 # Same questions as the Omarchy ISO; only the suggested hostname differs.
 sed -e "s/OMARCHY_HOSTNAME_DEFAULT='omarchy'/OMARCHY_HOSTNAME_DEFAULT='daemonarchy'/" \
 	-e "s/(or return for 'omarchy')/(or return for 'daemonarchy')/" \
 	"$extract/usr/local/share/omarchy/install/provisioning/setup-form.sh" >"$share/setup-form.sh"
+# The relocated form reads these at runtime; keeping only its shell functions
+# makes its prompts fall back to untranslated setupForm.* keys.
+cp -Rp "$extract/usr/local/share/omarchy/default/i18n" "$share/i18n"
+cp "$extract/usr/local/share/omarchy/install/provisioning/language-defaults.json" "$share/language-defaults.json"
+jq -e '[.["setupForm.keyboardHeader"], .["setupForm.timezoneHeader"], .["setupForm.timezonePlaceholder"]] |
+    all(.[]; type == "string" and length > 0)' "$share/i18n/en/cli.json" >/dev/null || {
+    echo 'The Omarchy setup form requires its packaged English prompt catalogue' >&2
+    exit 1
+}
 mkdir -p "$share/compat"
 cp "$extract/usr/local/libexec/omarchy/compat/timedatectl" "$share/compat/"
 cp "$extract/usr/local/bin/omarchy-wifi-enterprise" "$share/omarchy-wifi-enterprise"
