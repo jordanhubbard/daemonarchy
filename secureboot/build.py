@@ -17,11 +17,22 @@ import tempfile
 import time
 
 BASE = "bdcfeac3e1cb8ce3f05c32d8a7ad3597deb48bdf"
+# The complete 1.6 installer RAM root is about 1.7 GiB. Reserve its EFI
+# staging space before loading fragments the low-memory allocation window.
+# The 64 MiB control failed; 1792 MiB reached md0.uzip and userspace with
+# the same kernel, complete payload and 8 GiB AMD64 VM configuration.
+EFI_STAGING_MIB = 1792
+STAGING_OPTIONS = [f"EFI_STAGING_SIZE={EFI_STAGING_MIB}"]
 OPTIONS = [
     "WITH_BEARSSL=yes", "WITH_LOADER_VERIEXEC=yes",
     "WITH_LOADER_EFI_SECUREBOOT=yes", "WITHOUT_LOADER_VERIEXEC_VECTX=yes",
     "WITH_LOADER_VERIEXEC_PASS_MANIFEST=yes", "WITHOUT_LOADER_BIOS=yes",
     "WITHOUT_LOADER_VERIEXEC_TESTING=yes", "VE_SELF_TESTS=yes",
+]
+NORMAL_OPTIONS = [
+    "WITHOUT_BEARSSL=yes", "WITHOUT_LOADER_VERIEXEC=yes",
+    "WITHOUT_LOADER_EFI_SECUREBOOT=yes", "WITHOUT_LOADER_VERIEXEC_PASS_MANIFEST=yes",
+    "WITHOUT_LOADER_VERIEXEC_VECTX=yes", "WITHOUT_LOADER_BIOS=yes",
 ]
 
 
@@ -113,7 +124,7 @@ def build(args):
     make("kernel-build.log", kernel_obj, worktree, "buildkernel",
          "KERNCONF=DAEMONARCHY_SECUREBOOT", f"KERNCONFDIR={conf}", "NO_MODULES=yes")
     print("Building the verified EFI loader; see loader-build.log", flush=True)
-    make("loader-build.log", loader_obj, worktree / "stand", *OPTIONS,
+    make("loader-build.log", loader_obj, worktree / "stand", *STAGING_OPTIONS, *OPTIONS,
          f"TRUST_ANCHORS={ta}", f"TA_PEM_LIST={ta}", f"VC_PEM_LIST={vc}")
     if "-DLOADER_VERIEXEC_TESTING" in (out / "loader-build.log").read_text():
         raise ValueError("Loader build enabled permissive verification testing mode")
@@ -124,10 +135,8 @@ def build(args):
                     out / "loader_lua.efi")
     print("Building the normal EFI loader with the same boot-pool selector", flush=True)
     normal_obj = out / "normal-loader-obj"
-    make("normal-loader-build.log", normal_obj, worktree / "stand",
-         "WITHOUT_BEARSSL=yes", "WITHOUT_LOADER_VERIEXEC=yes",
-         "WITHOUT_LOADER_EFI_SECUREBOOT=yes", "WITHOUT_LOADER_VERIEXEC_PASS_MANIFEST=yes",
-         "WITHOUT_LOADER_VERIEXEC_VECTX=yes", "WITHOUT_LOADER_BIOS=yes")
+    make("normal-loader-build.log", normal_obj, worktree / "stand", *STAGING_OPTIONS,
+         *NORMAL_OPTIONS)
     shutil.copyfile(normal_obj / obj_suffix / "stand/efi/loader_lua/loader_lua.efi",
                     out / "loader_normal.efi")
     receipt = dict(schema=1, base_source=base, source_patch_sha256=sha(patch),
@@ -135,7 +144,9 @@ def build(args):
                    optional_verification_patch_sha256=sha(optional_patch),
                    cd9660_patch_sha256=sha(cd9660_patch),
                    recipe_sha256=sha(Path(__file__).resolve()), build_epoch=epoch,
-                   kernel_config_sha256=sha(config), loader_options=OPTIONS,
+                   kernel_config_sha256=sha(config), loader_options=STAGING_OPTIONS + OPTIONS,
+                   normal_loader_options=STAGING_OPTIONS + NORMAL_OPTIONS,
+                   efi_staging_mib=EFI_STAGING_MIB,
                    trust_anchor_sha256=sha(ta), selftest_certificate_sha256=sha(vc),
                    kernel_sha256=sha(out / "kernel"),
                    unsigned_loader_sha256=sha(out / "loader_lua.efi"),
