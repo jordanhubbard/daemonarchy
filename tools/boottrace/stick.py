@@ -45,12 +45,14 @@ import os
 from pathlib import Path
 import random
 import re
+import selectors
 import shutil
 import stat
 import struct
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 
 TAG = "Daemonarchy boottrace stick v1\n"
@@ -489,12 +491,65 @@ class Volume:
         env = dict(os.environ, MTOOLS_SKIP_CHECK="1", MTOOLS_NO_VFAT="0")
         return subprocess.run(args, input=data, capture_output=True, env=env)
 
-    def read(self, path):
+    def read(self, path, *, max_bytes=None):
+        if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 0):
+            raise ValueError("invalid capture read limit")
         if self.dir:
             p = self.dir / path
-            return p.read_bytes() if p.exists() else None
+            if max_bytes is None:
+                return p.read_bytes() if p.exists() else None
+            try:
+                fd = os.open(p, os.O_RDONLY | os.O_NONBLOCK)
+            except FileNotFoundError:
+                return None
+            with os.fdopen(fd, "rb") as stream:
+                if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                    raise ValueError(f"{path}: not a regular capture file")
+                data = stream.read(max_bytes + 1)
+            if len(data) > max_bytes:
+                raise ValueError(f"{path}: capture read limit exceeded")
+            return data
+        if max_bytes is not None:
+            return self._read_bounded_mtype(path, max_bytes)
         r = self._m("mtype", "-i", self.spec, "::/" + path)
         return r.stdout if r.returncode == 0 else None
+
+    def _read_bounded_mtype(self, path, max_bytes):
+        # capture_output would retain the entire file before checking its size.
+        env = dict(os.environ, MTOOLS_SKIP_CHECK="1", MTOOLS_NO_VFAT="0")
+        child = subprocess.Popen(["mtype", "-i", self.spec, "::/" + path],
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, env=env)
+        data = bytearray()
+        deadline = time.monotonic() + 20
+        try:
+            with selectors.DefaultSelector() as selector:
+                selector.register(child.stdout, selectors.EVENT_READ)
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0 or not selector.select(remaining):
+                        raise TimeoutError(f"{path}: capture read timed out")
+                    block = os.read(child.stdout.fileno(),
+                                    min(65536, max_bytes + 1 - len(data)))
+                    if not block:
+                        break
+                    data.extend(block)
+                    if len(data) > max_bytes:
+                        raise ValueError(f"{path}: capture read limit exceeded")
+            if child.wait(timeout=max(0.001, deadline - time.monotonic())) == 0:
+                return bytes(data)
+            return None
+        except subprocess.TimeoutExpired as error:
+            raise TimeoutError(f"{path}: capture read timed out") from error
+        finally:
+            child.stdout.close()
+            if child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait(timeout=2)
 
     def write(self, path, data):
         if self.dir:

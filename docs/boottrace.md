@@ -118,7 +118,10 @@ python3 tools/hwtrace/acpi-summary.py /path/to/returned-stick.img
 ```
 
 The summary validates the index epoch, hashes and table checksums, then reports
-GICC enabled/online-capable flags, MPIDRs and parking versions. Raw captures
+GICC enabled/online-capable flags, MPIDRs and parking versions. It limits index
+and table reads to the 16 KiB slot size and queue-state reads to 512 bytes;
+oversized captures are rejected. Mounted capture files must be regular files.
+Raw captures
 stay private. The single snapshot is replaced on the next loader cycle; it is
 firmware/topology evidence, not a per-CPU kernel trace. It does not establish
 persistence of kernel events before EFI runtime or disk drivers initialize.
