@@ -7,6 +7,7 @@ import shlex
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from urllib.parse import quote
 
@@ -88,12 +89,25 @@ def screenshot(name):
     command = "sh -c " + shlex.quote(capture)
     if owner == "sddm":
         command = "printf '%s\\n' daemonarchy | sudo -S -u sddm " + command
-    data = subprocess.check_output([
-        "ssh", "-p", port, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
-        "-o", "LogLevel=ERROR", "-o", "PreferredAuthentications=password,keyboard-interactive",
-        "-o", "PubkeyAuthentication=no", "tester@127.0.0.1", command,
-    ], env=environment, stderr=subprocess.DEVNULL)
-    assert data.startswith(b"\x89PNG\r\n\x1a\n"), "compositor did not return a PNG"
+    # Each attempt gets its own private log, including attempts made inside a
+    # readiness callback. A later capture must not overwrite the first failure.
+    with tempfile.NamedTemporaryFile(prefix=name + ".", suffix=".stderr",
+                                     dir=work, delete=False) as error_output:
+        error_path = Path(error_output.name)
+        try:
+            data = subprocess.check_output([
+                "ssh", "-p", port, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+                "-o", "LogLevel=ERROR", "-o", "PreferredAuthentications=password,keyboard-interactive",
+                "-o", "PubkeyAuthentication=no", "tester@127.0.0.1", command,
+            ], env=environment, stderr=error_output)
+        except subprocess.CalledProcessError as error:
+            error_path.with_suffix(".stdout").write_bytes(error.output or b"")
+            print("Compositor capture failed; stderr retained in " + str(error_path), file=sys.stderr)
+            raise
+        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            error_path.with_suffix(".stdout").write_bytes(data)
+            print("Invalid compositor capture; stderr retained in " + str(error_path), file=sys.stderr)
+        assert data.startswith(b"\x89PNG\r\n\x1a\n"), "compositor did not return a PNG"
     (work / name).write_bytes(data)
 
 
