@@ -131,10 +131,26 @@ def complete_theme_authorization():
         wait_for(lambda: not guest(query), "first-run theme authorization", timeout=20)
 
 
+def greeter_ready():
+    if not guest("pgrep -u sddm Hyprland"):
+        return False
+    # A Hyprland PID precedes its Wayland socket and usable output. Keep this
+    # readiness check inside the existing wait; do not retry the screenshot.
+    probe = ("export XDG_RUNTIME_DIR=/var/run/xdg/sddm; "
+             "socket=$(find \"$XDG_RUNTIME_DIR\" -maxdepth 1 -type s "
+             "-name 'wayland-*' -print -quit); "
+             "test -n \"$socket\" && test -S \"$socket\" || exit 1; "
+             "hyprctl -i 0 -j monitors")
+    command = "printf '%s\\n' daemonarchy | sudo -S -p '' -u sddm sh -c " + shlex.quote(probe)
+    monitors = json.loads(guest(command))
+    return any(monitor.get("width", 0) > 0 and monitor.get("height", 0) > 0
+               for monitor in monitors)
+
+
 qmp("qmp_capabilities")
 autologin = os.environ.get("ENCRYPT_INSTALLATION") == "true"
 if not autologin and not guest("pgrep -u tester Hyprland || true"):
-    wait_for(lambda: guest("pgrep -u sddm Hyprland"), "SDDM's Hyprland greeter")
+    wait_for(greeter_ready, "SDDM's Hyprland greeter")
     screenshot("desktop-greeter.png")
     pointer(664, 473, click=True)
     key("ctrl-a")
