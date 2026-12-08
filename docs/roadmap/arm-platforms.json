@@ -10,23 +10,24 @@
       "role": "desktop",
       "owner": "ARM release integration; individual test owner unassigned",
       "hardware": {
-        "state": "unallocated",
-        "note": "No release test allocation recorded; historical reference access is not an allocation."
+        "state": "available",
+        "note": "Operator-designated ASUS target available for read-only Windows discovery. No FreeBSD boot, reset, disk-writing or physical acceptance result is implied."
       },
       "identity": {
         "model": "ASUS ProArt P16 H7607BA / RTX Spark N1X",
         "soc": "NVIDIA N1X",
-        "board_revision": null,
-        "ram": null,
-        "firmware": null,
-        "boot_chain": null,
+        "board_revision": "ASUSTeK H7607BA board revision 1.0",
+        "ram": "SMBIOS reports 24 GiB installed; Windows exposes 15,999,098,880 bytes; firmware memory-map reconciliation pending",
+        "firmware": "Insyde H7607BA.303",
+        "boot_chain": "Windows 11 ARM64 UEFI; Secure Boot disabled at discovery; FreeBSD boot untested",
         "abi": null,
-        "storage": null
+        "storage": "Samsung MZVL8512HFLU-00BTW NVMe, 512110190592 bytes, GPT Windows system disk; installation target unselected"
       },
-      "discovery_needed": "Enroll an exact test profile with board/carrier and RAM revision, firmware, boot chain, ABI and storage. Split distinct variants into additional rows; retain this scope row.",
+      "discovery_needed": "Bind exact firmware tables, selected FreeBSD ABI, physical console/recovery, installation medium and destination disk. Qualify all 18 enabled CPUs, memory/DMA, storage, display, input, MT7925 networking and recovery; do not assume upstream H7407BA quirks apply to H7607BA.",
       "sources": [
         "docs/roadmap/release-1.6.0.md",
-        "docs/roadmap/arm-research-20261107.md"
+        "docs/roadmap/arm-research-20261107.md",
+        "docs/roadmap/omarchy-4.6-final-selection-20261206.md"
       ],
       "features": {
         "boot": {

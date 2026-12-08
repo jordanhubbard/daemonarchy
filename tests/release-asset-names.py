@@ -45,6 +45,72 @@ class ReleaseAssetNames(unittest.TestCase):
         self.path.write_text(json.dumps(record) + "\n")
         return record
 
+    def candidate_record(self):
+        record = self.record("daemonarchy-1.3.1.pem")
+        record["tag"] += "-rc1"
+        record["candidate"] = {"milestone": "rc1", "stable_latest_id": 19,
+                               "stable_latest_tag": "daemonarchy-1.3.0"}
+        self.path.write_text(json.dumps(record))
+        return record
+
+    def test_explicit_candidate_keeps_numeric_asset_names(self):
+        record = self.candidate_record()
+        observed, _ = assets.read_record(self.path)
+        self.assertEqual(observed, record)
+        self.assertIn("daemonarchy-1.3.1-amd64.iso", observed["assets"])
+
+    def test_candidate_rejects_ambiguous_or_unpinned_selection(self):
+        for change in ({"milestone": "rc0"}, {"milestone": "RC1"},
+                       {"stable_latest_id": True}, {"stable_latest_id": 0},
+                       {"stable_latest_tag": "daemonarchy-1.3.1"},
+                       {"stable_latest_tag": "daemonarchy-1.4.0"}, {"extra": True}):
+            record = self.candidate_record()
+            record["candidate"].update(change)
+            self.path.write_text(json.dumps(record))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                assets.read_record(self.path)
+        record = self.candidate_record()
+        record["tag"] = "daemonarchy-1.3.1"
+        self.path.write_text(json.dumps(record))
+        with self.assertRaisesRegex(ValueError, "tag and version"):
+            assets.read_record(self.path)
+
+    def test_candidate_publication_requires_prerelease_and_unchanged_latest(self):
+        record = self.candidate_record()
+        listing = [{"name": n, "size": row[0], "digest": row[1]}
+                   for n, row in record["assets"].items()]
+        release = {"id": 20, "tag_name": record["tag"], "draft": False,
+                   "prerelease": True, "target_commitish": record["installer_commit"],
+                   "assets": listing}
+        latest = {"id": 19, "tag_name": "daemonarchy-1.3.0", "draft": False,
+                  "prerelease": False}
+        def fake(path):
+            if path == "releases/latest":
+                return latest
+            if path.startswith("releases/tags/"):
+                return release
+            if path.startswith("git/ref/tags/"):
+                return {"object": {"type": "commit", "sha": record["installer_commit"]}}
+            raise AssertionError(path)
+        original = assets.github
+        assets.github = fake
+        try:
+            assets.verify_published(record)
+            for target, key, value in [(release, "prerelease", False),
+                                       (release, "draft", True), (release, "id", 19),
+                                       (latest, "id", 21), (latest, "prerelease", True),
+                                       (latest, "tag_name", "daemonarchy-1.2.0")]:
+                previous = target[key]
+                target[key] = value
+                with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                    assets.verify_published(record)
+                target[key] = previous
+            listing[0]["digest"] = "sha256:" + "d" * 64
+            with self.assertRaisesRegex(ValueError, "Published asset differs"):
+                assets.verify_published(record)
+        finally:
+            assets.github = original
+
     def test_patch_version_certificate_for_131(self):
         self.record("daemonarchy-1.3.1.pem")
         _, certificate = assets.read_record(self.path)

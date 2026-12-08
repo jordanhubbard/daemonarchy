@@ -3,7 +3,7 @@
 - **Status:** active
 - **Opened:** 2026-11-07; expanded from SPARK-001 to the ARM distribution program by operator direction
 - **Owning queue item:** [ARM-001](active-work.md#arm-001-maintain-the-arm-platform-and-upstream-evidence-register)
-- **Additional release goal:** [SYNC-001](active-work.md#sync-001-synchronize-omarchy-v460-rc1-and-freebsd-current-source-and-ports-for-16)
+- **Additional release goal:** [SYNC-001](active-work.md#sync-001-synchronize-final-omarchy-v460-and-freebsd-current-source-and-ports-for-16)
 - **GitHub issue and milestone:** [ARM-001 #295](https://github.com/jordanhubbard/daemonarchy/issues/295), [1.6.0](https://github.com/jordanhubbard/daemonarchy/milestone/5)
 - **Completion / archival evidence:** [Pi software bootstrap controls](../testing-pi-bootstrap-checkpoint-20261108.md) now cover Pi 4 SD/USB/network/full-memory and selected synthetic PCIe2 MSI-X/MSI prerequisites; physical board and final-distribution acceptance remain open.
 
@@ -18,6 +18,8 @@ they are not retained merely because history is unmeasured.
 This supersedes earlier blanket standalone artifact/feed/image/profile
 certification requirements; older dated directions keep their historical scope.
 This changes validation overhead, not the requested product feature scope.
+
+**Operator direction, 2026-12-06:** select final Omarchy 4.6.0 with the unchanged FreeBSD CURRENT source baseline. The [final-selection record](omarchy-4.6-final-selection-20261206.md) supersedes the prior Omarchy RC1 selection while preserving its exact-artifact evidence and all native release gates. The operator-designated ASUS RTX Spark is an H7607BA; native hardware acceptance remains pending.
 
 **Operator direction, 2026-12-05:** prioritize shipping 1.6 with the current
 native build and pkg-based packaging workflow. Defer the complete FreeBSD

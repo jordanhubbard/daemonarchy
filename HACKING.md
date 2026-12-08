@@ -1777,6 +1777,12 @@ tag (for example, `packages-16-amd64-1.1.0-candidate`) and verify it with a nati
 client. Keep the default stable package feed unchanged until stable qualification
 is complete. Publish the installer as a prerelease with `--latest=false`, and
 retain the open hardware gates in its notes.
+For an installer tag such as `daemonarchy-1.6.0-rc1`, retain numeric
+`version: "1.6.0"` and image filenames in the release record. Add a `candidate`
+object with `milestone: "rc1"`, the existing stable release ID as
+`stable_latest_id`, and its tag as `stable_latest_tag`. The asset verifier
+requires that exact prerelease and checks that stable latest is unchanged;
+staged asset integrity and native acceptance requirements still apply.
 
 Build a candidate image with `PACKAGE_REPOSITORY_TAG` set to its versioned
 application-feed tag (for example, `packages-16-amd64-1.1.1`). The image
