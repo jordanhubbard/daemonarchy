@@ -222,6 +222,9 @@ if [ -f "$world/boot/kernel/snd_uaudio.ko" ]; then
 	echo 'snd_uaudio_load="YES"' >>"$world/boot/loader.conf"
 fi
 
+# Both installer and live desktop need ttyv0 before root console login.
+install -m 0555 "$world/usr/local/libexec/daemonarchy-installer/console-service" "$world/etc/rc.d/daemonarchy_console"
+
 # Live desktop (LIVE-001). The service is a no-op unless the loader entry
 # set daemonarchy_live=YES. Nothing on this path uses unionfs: a unionfs
 # probe over this ISO's /etc stopped a FreeBSD 16-CURRENT host during pw's

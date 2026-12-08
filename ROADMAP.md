@@ -49,9 +49,11 @@ The operator expanded the 1.6 goals on 2026-11-08 to include
 [SYNC-001](docs/roadmap/active-work.md#sync-001):
 synchronize the desktop and compatibility adaptation with upstream Omarchy, and
 refresh the owned **FreeBSD-CURRENT src and ports** forks from upstream before
-freezing the release inputs. The November 27 operator selection pins
-**Omarchy v4.6.0-rc1**, superseding 4.5.0; see the
-[RC1 selection record](docs/roadmap/rc1-upstream-selection-20261127.md).
+freezing the release inputs. The December 6 operator direction selects
+**final Omarchy v4.6.0**; see the
+[final selection and ASUS discovery record](docs/roadmap/omarchy-4.6-final-selection-20261206.md).
+The prior [November 27 RC1 selection](docs/roadmap/rc1-upstream-selection-20261127.md)
+retains its original package and image evidence.
 Pin the exact upstream and resulting fork revisions,
 preserve Daemonarchy changes, rebuild matched base/kernel/modules and package
 closures, and qualify desktop, installation, upgrade and rollback regressions on
