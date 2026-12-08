@@ -9,6 +9,16 @@
 
 ## Scope and release contract
 
+The [release gate inventory](../release-gates.md) records the operator's gate
+value audit: remove redundant publication checks, preserve each finding at the
+gate that actually discovered it, and reuse unchanged passing evidence. Missing
+framework receipts and unrelated framework qualification do not block 1.6.
+The clarified decision also removes gates without documented discovery history;
+they are not retained merely because history is unmeasured.
+This supersedes earlier blanket standalone artifact/feed/image/profile
+certification requirements; older dated directions keep their historical scope.
+This changes validation overhead, not the requested product feature scope.
+
 **Operator direction, 2026-12-05:** prioritize shipping 1.6 with the current
 native build and pkg-based packaging workflow. Defer the complete FreeBSD
 build and packaging reformation to [1.7](release-1.7.0.md), using native Bazel

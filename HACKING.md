@@ -230,7 +230,7 @@ signature path; the ISO checkpoint binds that path and its contents.
 | `OUTDIR`, `NAME`, `PREVIEW_LABEL` | Where the image goes, what it is called (default from the `VERSION` file), and a label the welcome screen shows for a development image. |
 | `ISO_STAGE_PARENT` | Parent of the private staging directory (default `/var/tmp`). |
 | `PACKAGE_REPOSITORY_TAG`, `PACKAGE_REPOSITORY_PUBLIC_KEY` | Which signed application feed the image pins, and its public key. A fork passes its own. |
-| `PACKAGE_MIRROR_URLS`, `REQUIRE_PACKAGE_MIRROR=yes` | The signed closure-feed shards a release image prefers to pkg.FreeBSD.org, and the refusal to build without them. |
+| `PACKAGE_MIRROR_URLS` | The hosted closure-feed shards the installer prefers to pkg.FreeBSD.org. Independent pre-build feed certification is retired. |
 | `CHECKOUT_CATALOG` | The signed checkout feed catalogue (defaults to the one in the overlay). |
 | `SECUREBOOT_BUNDLE`, `SECUREBOOT_SIGNATURE`, `SECUREBOOT_CERTIFICATE` | The signed boot bundle, signature and public certificate (public artifacts only; see [Secure Boot development](#secure-boot-development)). |
 | `LIVE_EXTRA_OVERLAY` | A private directory laid over the live root (for private firmware previews). |
@@ -321,12 +321,12 @@ For planned 1.6 split media, follow [the transport and record procedure](docs/sp
 Authoring requires explicit manifest pins and separate raw-image/download fields.
 The mastering verifier, hwtrace extractor, QA transfer and stick writer accept an
 explicit pinned split selection. Packed ARM inspection checks the reconstructed
-root independently. `inspect` is static-only; from planned 1.6, `verify` requires
-native Python/SQLite execution through read-only mounts and returns unrun without
-success on other controllers. Complete exact final-image native/physical acceptance before
-publishing split assets.
+root independently when explicitly requested. `inspect` and the native
+Python/SQLite `verify` command remain optional diagnostics and are excluded
+from the normal mastering pipeline. Only the retained finding-backed runtime
+and applicable physical-claim gates govern release acceptance.
 
-4. **Draft the release pull request** with `scripts/prepare-release.py` (placeholders) and `scripts/fill-release.py` (from the verified artifacts), and check staged assets with `scripts/verify-release-assets.py`. The documentation guard is expected to fail until the placeholders are filled; that is why the pull request stays a draft.
+4. **Draft the release pull request** with `scripts/prepare-release.py` and `scripts/fill-release.py`. Record the actual artifacts and limitations. Staged-asset and record-certification tools are optional diagnostics, not publication prerequisites.
 5. **Sign and publish are the release owner's steps**, in one signing session: the feeds, the boot bundle and the GitHub release. Nobody and nothing else holds those keys.
 6. **Bring the documents into step**: `scripts/release-current.py update` rewrites `release/current.json` from the published release, then `tests/docs-release-sync.py` shows every document that still carries the old release.
 
@@ -336,7 +336,7 @@ Where you are in all this as a contributor: open a pull request against `main`; 
 
 **Short answer: you do not need it to build, test, change or release Daemonarchy.** Every command in the walkthroughs above is a plain shell, Python or `make` command. Literate AI (`litai`) is a separate project, [jordanhubbard/literate-ai](https://github.com/jordanhubbard/literate-ai), and nothing here is built by it.
 
-**What it is.** A release-engineering and software-lifecycle tool built around specifications: you declare the product's contracts (what the installer, the desktop, the package engine and so on are responsible for), pin them with locks, and record evidence (receipts) of what was built and tested. Daemonarchy adopted it "in place": the existing scripts remain the implementation and release authority, and Literate AI sits beside them as a checking layer. Its footprint in this repository is `literate.project.json`, `literate.release.json`, the eight Component contracts under `components/`, the work queue in [docs/roadmap/active-work.md](docs/roadmap/active-work.md), `SKILL.md` and `AGENTS.md` (which tell coding agents how to behave here), and the architecture map in [design-traceability.md](docs/architecture/design-traceability.md).
+**What it is.** A release-engineering and software-lifecycle tool built around specifications: you declare the product's contracts (what the installer, the desktop, the package engine and so on are responsible for), pin them with locks, and record evidence (receipts) of what was built and tested. Daemonarchy adopted it "in place": existing scripts remain the implementation and release authority, with framework metadata alongside them for development. The former mandatory framework release policy is archived in `release/retired-framework-policy.json`; there is no active `literate.release.json` publication hook. The eight Component contracts, work queue, `SKILL.md`, `AGENTS.md` and architecture map remain.
 
 **Where it is installed.** Not on the ISO, not in the package feeds, and not in any port. A port and package ("LITAI-PKG-001") is a queue item for after 1.5, unscheduled. `litai` is a Python package (Python 3.11 or later) that you install yourself, side by side with whatever else you have, in its own virtual environment: on a laptop or workstation for the authority checks, and on a FreeBSD build worker for native build work. CI installs it by building a wheel from a pinned framework revision (the "controls" job in `release-14-controls.yml`); you can do the same:
 
@@ -360,18 +360,24 @@ The project's lifecycle binding names an exact framework distribution. The frame
 | Everything declared | `litai verify` | Runs every declared gate and writes nothing, builds nothing and calls no model. See the outcome below. |
 | Documentation review | `litai project documentation-review` | Prints the value a human records as the `authority-reviewed` marker in `docs/architecture/design-traceability.md` after reviewing the documentation. Editing documentation makes that marker stale until a person re-reviews. |
 | Work records | `litai work record` | Allocates a stable ID for a new item in the work queue; update requirements, acceptance evidence and the changelog together. |
-| Release check | `litai release check` | Runs `scripts/release-check-1.4.py`, the 1.4.x gate (see below). |
+| Retired release auditor | `python3 scripts/release-check-1.4.py` | Optional historical record/asset diagnostic; not a release prerequisite. The framework publication hook is retired. |
 | Retained-project builds | `litai build --retained-project MANIFEST --retained-project-profile PROFILE` (add `--retained-project-plan` for a read-only plan) | Plans, and only with the operator's explicit authorization executes, a build from an exact, frozen input manifest on a registered FreeBSD worker. Prototype stage; see below. |
 
-The 1.4.x release gate (`literate.release.json` names it) refuses to pass unless the release record names exactly this version and checkout, `release/current.json` has no placeholder, `litai verify` passes for the `authority` and `locks` gates, the standard-library documentation, version and lifecycle suites pass, and the staged assets match the record. It needs `DAEMONARCHY_RELEASE_RECORD` and `DAEMONARCHY_RELEASE_ASSETS` (and `DAEMONARCHY_CLOSURE_ASSETS` when the record has closure feeds). It says in its own header that it does not claim the native test receipt.
+The [release gate inventory](docs/release-gates.md) owns the remaining publication
+checks. Proven duplicates and checks without documented bug-discovery history
+are removed, including record/asset certification, formal framework checks,
+independent feed/static-image/SQLite checks and additional boot-mode profiles.
+The native QA planner lists only the eleven retained gates with findings and
+their affected-input reuse rules. It never certifies its input metadata or
+creates an acceptance receipt.
 
 **What `litai verify` says today, honestly.** On `main` before these documentation changes it reported: `authority` pass, `locks` pass (8 current), `source-intelligence` skipped, `html-observability` skipped and `receipt` **fail** (`project.test_receipt_missing: configured project test receipt has not been committed`), with exit status 1. The receipt is `verification/current.json`, which a retained native build would earn; it does not exist, so that gate is red, and **it is red on purpose**. Do not write a receipt by hand or paste in an old log to turn it green. Framework [literate-ai #297](https://github.com/jordanhubbard/literate-ai/pull/297) ("Add project test-receipt promote-retained") merged on November 4, 2026. This project still binds framework revision `0a267a6646f20e3a635a1f870042b6b034f026a1`, which predates that merge; a merged framework change does not establish availability in the installed CLI. Its `run-retained` command is the qualified legacy harness route. This original-source project requires the retained-project manifest/profile route described in [native-adoption-steps.md](docs/native-adoption-steps.md), a reviewed compatible binding, actual native execution and receipt promotion. The separate native development records do not satisfy those steps. After a documentation change, expect `authority` to report the documentation marker stale until a human re-attests it. That is also by design.
 
-**The advantages, as actually delivered.** One command that answers "is the declared design coherent, are the docs reachable and the contracts locked?" and fails closed. A release gate that refuses placeholders, another version or commit, authority or lock failures and asset mismatches. Stable work IDs and a queue that records evidence beside requirements. Instructions for coding agents that make them keep to the project's authority rules. **What the advantages are not:** faster builds (the plan to cache and run native builds incrementally, BUILD-001, is deferred to 1.5.1 with no evidence ticked), a driver for `build-iso.sh` (the 1.5.0 release was assembled with the hand pipeline in this file and `scripts/master-release.sh`), or a green receipt.
+**The advantages, as actually delivered.** One command that answers "is the declared design coherent, are the docs reachable and the contracts locked?" and fails closed. A release check that refuses placeholders, another version or commit and asset mismatches. Stable work IDs and a queue that records evidence beside requirements. Instructions for coding agents that make them keep to the project's authority rules. **What the advantages are not:** faster builds (the plan to cache and run native builds incrementally, BUILD-001, is deferred to 1.5.1 with no evidence ticked), a driver for `build-iso.sh` (the 1.5.0 release was assembled with the hand pipeline in this file and `scripts/master-release.sh`), or a green receipt.
 
 **Where it is headed.** The retained-project builds are the interesting part. A draft profile is in `tools/retained-draft/` (its [PROVENANCE.md](tools/retained-draft/PROVENANCE.md) lists what is captured and what is unknown), and daemonarchy-src has a selected-unit prototype. They are prototypes: execution needs the operator's authorization, and `litai` runs trusted project code unconfined, so nobody should run them casually. [native-adoption-steps.md](docs/native-adoption-steps.md) lists the steps and what is still open.
 
-**What you can do without it.** All of: clone the repositories; build the sets, the ports and the ISO; run `test-qemu.sh` and `test-bhyve.sh`; run every `tests/*` suite except the few that import `literate_ai`; publish a package feed with `pkg-repo.sh`; master a release with `master-release.sh`; use the documentation guards (`tests/docs-release-sync.py`, `tests/docs-lifecycle.py`). What needs it: `litai project validate`, `litai verify`, `litai lock`, `litai release`, `litai work` and retained native builds, and the release gate because it calls `litai verify`.
+**What you can do without it.** All of: clone the repositories; build the sets, the ports and the ISO; run `test-qemu.sh` and `test-bhyve.sh`; run every `tests/*` suite except the few that import `literate_ai`; publish a package feed with `pkg-repo.sh`; master a release with `master-release.sh`; run the product release check directly; use the documentation guards (`tests/docs-release-sync.py`, `tests/docs-lifecycle.py`). What needs it: the optional `litai project validate`, `litai verify`, `litai lock`, `litai release`, `litai work` and retained-framework build commands. Framework-only publication and hosted-CI prerequisites are not part of the native product release path.
 
 ## What is rough today
 
@@ -406,7 +412,7 @@ complete declared gate report. The latter must continue to report a missing
 current native receipt until ADOPT-002 qualifies native execution and release custody.
 No generated source, native qualification or publication permission follows from
 a metadata check. Keep signing keys and private worker evidence outside Git.
-For 1.4.x, `scripts/release-check-1.4.py` is the gate `litai release check` runs: it needs
+For historical 1.4.x, `scripts/release-check-1.4.py` was the configured gate. Its optional auditor still needs
 `DAEMONARCHY_RELEASE_RECORD` and `DAEMONARCHY_RELEASE_ASSETS` (and
 `DAEMONARCHY_CLOSURE_ASSETS` when the record has closure feeds) and refuses placeholders,
 another version or commit, authority or lock failures and asset mismatches; it does not
@@ -501,7 +507,7 @@ submissions; releases since use daemonarchy-ports.
   product version and tag at release.
 - Literate AI has its own version and exact framework distribution identity.
   A passing authority check is not native build, package or release evidence.
-- [Releasing](#releasing) has the procedure; `scripts/release-check-1.4.py` is the gate `litai release check` runs.
+- [Releasing](#releasing) and the [gate inventory](docs/release-gates.md) own the native publication procedure. The former framework publication hook and record/asset gate are retired.
 
 ### Contributing
 
@@ -650,9 +656,10 @@ binding. Keep edits on review branches; detached checkouts reproduce releases.
 
 ### Literate AI and the native build
 
-From the product checkout, use the selected framework runtime for
-`litai project validate .`, `litai verify` and `litai release check`. The last
-invokes the product release gate with its record and staged assets. The 1.5.0
+From the product checkout, the selected framework runtime can provide development
+diagnostics with `litai project validate .` and `litai verify`. It is not a
+product publication prerequisite. The former `litai release check` policy is
+archived rather than replaced with an always-successful gate. The 1.5.0
 release used native FreeBSD tools, Poudriere, signing and ISO tooling to build
 the actual artifacts. A passing authority or lock check is not native build
 evidence; complete framework-executed source/ports and release work is queued
@@ -1672,7 +1679,7 @@ historical examples. Inspect the config and dry-run before dispatch:
 ```sh
 ./scripts/master-release.sh --config /path/to/reviewed-master.conf --dry-run all
 ./scripts/master-release.sh --config /path/to/reviewed-master.conf preflight packages
-./scripts/master-release.sh --config /path/to/reviewed-master.conf resolve catalogue iso verify hwtrace qa
+./scripts/master-release.sh --config /path/to/reviewed-master.conf iso qa
 ```
 
 For planned 1.6 construction, supply explicit full product, source and ports
@@ -1705,17 +1712,16 @@ an existing package set is resumed instead of seeded over. Documentation-only
 product revisions can reuse unchanged package work. Hash/read timing and byte
 counts are retained in the checkpoint for diagnosis. These files explicitly
 have `qualified:false`: they are neither LitAI test receipts nor publication
-admission. Preflight, resolution and catalogue checks run afresh.
+admission. Worker preflight remains operational; standalone resolution and
+catalogue checks are optional diagnostics.
 
 The legacy `secureboot` and `feed` steps are unavailable for actual 1.6 dispatch.
 Use the protected signing workflow in
 [the mastering notes](docs/mastering-1.5.0.md#key-windows-signing-without-a-key-on-the-builder).
 `sticks` writes explicitly selected USB devices and is separate from `all`.
-Before publication, fill the release record and notes, run
-`python3 tests/docs-release-sync.py -v` and verify staged assets with
-`scripts/verify-release-assets.py` as shown in
+For optional record, documentation and staged-asset diagnostics, see
 [Filling the records](docs/mastering-1.5.0.md#filling-the-records). Publish
-only after exact artifact QA; published tags and bytes are immutable.
+after the applicable retained gates; published tags and bytes are immutable.
 
 ### One signing session per release
 
@@ -1852,15 +1858,15 @@ coordinated operation.
       (and `--published`) refuses a 1.4.1-or-later record without them, any raw
       payload or private key material, and a published feed that is draft, the
       latest release, or differs in asset names, sizes or digests.
-   5. Build the ISO with `PACKAGE_MIRROR_URLS` naming the shards and
-      `REQUIRE_PACKAGE_MIRROR=yes`: `build-iso.sh` then refuses a feed that is
-      missing, not answering, unsigned, or that does not resolve the installer
-      roots with pkg.FreeBSD.org disabled (`scripts/check-closure-feed.sh`).
-   6. **Closure refresh.** `scripts/package-mirror-plan.py --fail-on-unsatisfied`
-      is a release gate and runs daily (`upstream-drift.yml`). When upstream moves
-      (a package disappears or changes soname, as `tigervnc-viewer`/`fltk` did),
-      build the missing package with our ports, add its origin to `origins.sh`, and
-      stage a new snapshot as the next `-upstream` tag; do not edit a published one.
+   5. Build the ISO with `PACKAGE_MIRROR_URLS` naming the selected shards.
+      Normal native package operations and retained integrated tests report
+      their actual outcomes. The independent pre-assembly closure gate and
+      `REQUIRE_PACKAGE_MIRROR` prerequisite are retired.
+   6. **Closure refresh.** Independent frozen/moving-feed certification gates
+      and the daily drift workflow are removed. Upstream movement does not
+      invalidate an unchanged hosted closure. When selecting a new upstream
+      snapshot, build any missing packages, update the origin selection and
+      stage a new versioned tag. Do not edit a published snapshot.
 
 2. Finish required review/checks, merge and synchronize the installer source,
    then tag the exact reviewed commit. Publish a normal stable GitHub release
@@ -1908,17 +1914,17 @@ coordinated operation.
    to confirm the offline message. Rebuild and re-publish the feed whenever an
    extension or the SDK API it needs changes.
 
-   Before upload, run `python3 scripts/verify-release-assets.py --record
+   As an optional historical audit, run `python3 scripts/verify-release-assets.py --record
    verification/release-1.3.1.json --assets /path/to/staged-assets` on the six
    staged public assets. It checks exact sizes and digests, the ISO checksum
    file, matching PEM/DER certificate, the detached boot-bundle signature,
-   its internal files, and its source/OSVERSION identity. Native ISO runtime,
-   physical hardware, signed feed and post-upload checks remain separate gates.
-   After publication, rerun the same command with `--published` to compare the
+   its internal files, and its source/OSVERSION identity. Native runtime and
+   applicable physical findings retain their own scopes in the gate inventory.
+   The `--published` diagnostic can compare the
    GitHub stable latest release, annotated tag target and all six uploaded
    asset sizes and SHA-256 digests with the exact local record.
 
-3. Once `--published` passes, bring the release media and every document into
+3. Bring the release media and every document into
    sync in the same release cycle; the release is not finished until this lands
    on `main`. Never point any document at a draft, prerelease or unpublished
    release. (After 1.3.1 shipped, the README and getting-started guide kept
@@ -1936,7 +1942,7 @@ coordinated operation.
       image name, size and checksum become stale wherever a current-state
       document still carries them. `python3 scripts/release-current.py
       check-published` compares the file with GitHub's latest release at any time.
-   2. **Run the guard:** `python3 tests/docs-release-sync.py -v`. It lists every
+   2. **Optional documentation diagnostic:** `python3 tests/docs-release-sync.py -v` lists every
       current-state document that still names an older release as current, an
       older image name, checksum or size, or an unreleased version as available.
       Fix each one; do not weaken the guard or mark a current-state document

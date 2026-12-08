@@ -1,5 +1,11 @@
 # Split media transport (development)
 
+The [gate-value policy](release-gates.md) removes standalone transport/static
+image certification as a publication prerequisite. The tools below remain
+explicit diagnostics and transport operations; their required input checks do
+not create another release-qualification stage. Retained runtime and applicable
+physical-claim checks continue at their documented scopes.
+
 A complete RAM-root installer can fit the existing raw-media budget while its
 single `.iso.xz` exceeds the public-asset budget. `scripts/split-media.py` retains
 the complete raw image in independent XZ parts, each containing at most 1 GiB of

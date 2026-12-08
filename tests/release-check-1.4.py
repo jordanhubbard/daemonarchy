@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The 1.4.x release gate refuses what its record does not prove (no network, no litai)."""
+"""Optional historical record-auditor controls, not a publication gate."""
 
 import importlib.util
 import json
@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("gate", ROOT / "scripts/release-check-1.4.py")
@@ -65,6 +66,34 @@ class Gate(unittest.TestCase):
                                       capture_output=True, text=True, env=env)
                 self.assertNotEqual(done.returncode, 0)
                 self.assertIn("refused", done.stderr)
+
+    def test_native_release_check_needs_no_framework_and_keeps_asset_refusal(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            self.fixture(tmp)
+            root = Path(tmp)
+            (root / "VERSION").write_text("1.5.0\n")
+            selected = root / "selection.json"
+            selected.write_text(json.dumps(record()))
+            assets = root / "assets"
+            assets.mkdir()
+            env = {"DAEMONARCHY_RELEASE_RECORD": str(selected),
+                   "DAEMONARCHY_RELEASE_ASSETS": str(assets)}
+            with patch.dict("os.environ", env), \
+                    patch.object(gate.subprocess, "check_output", return_value="a" * 40), \
+                    patch.object(gate, "run") as run:
+                gate.main()
+                commands = [call.args for call in run.call_args_list]
+                self.assertFalse(any("litai" in command for command in commands))
+                self.assertFalse(any("tests/docs-lifecycle.py" in command for command in commands))
+                self.assertTrue(any("tests/docs-release-sync.py" in command for command in commands))
+                self.assertEqual(commands[-1][1], "scripts/verify-release-assets.py")
+                def reject_assets(*command):
+                    if "scripts/verify-release-assets.py" in command:
+                        raise subprocess.CalledProcessError(1, command)
+                run.side_effect = reject_assets
+                with self.assertRaises(subprocess.CalledProcessError):
+                    gate.main()
 
 
 if __name__ == "__main__":
