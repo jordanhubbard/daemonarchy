@@ -23,16 +23,11 @@
     "all_owned_vms_closed_and_reservations_released": true,
     "original_failed_jobs_and_images_preserved": true
   },
-  "construction_change": "An explicit pinned native loader bundle can replace only the outer amd64 RAM-media loader and its existing hardlinked alias. The packed installation payload is unchanged. Existing Secure Boot bundles and competing test-loader overrides are refused.",
-  "focused_controls": {
-    "command": "python3 tests/ram-live-image.py OuterLoaderSelection",
-    "tests_passed": 4,
-    "coverage": "Exact copy and hardlink isolation; tampered, wrong-machine and truncated inputs; ARM and Secure Boot refusal; exhausted reservation and redirected destination preservation.",
-    "shell_syntax_and_diff_check_passed": true
-  },
+  "implementation_path": "Select the early reservation in the existing shared normal and verified loader build recipe. Preserve the established boot-input and signing workflow; no parallel outer-loader override is required.",
+  "parallel_selector_removed": "The temporary optional selector from PR474 duplicates the shared loader-build repair and is withdrawn before candidate construction. Its four passing development controls remain historical evidence for that withdrawn implementation only.",
   "already_passing_native_builds_or_suites_repeated": false,
   "pending": [
-    "Native construction through the changed assembler with the selected new package feeds.",
+    "Review/integrate the existing shared-loader build change and its affected native outputs through the established signing and mastering workflow.",
     "Affected exact-candidate live desktop, applicable enforcement and remaining recovery acceptance."
   ],
   "physical_hardware_qualified": false,
