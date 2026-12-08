@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
-"""Release gate for stable and explicit RC records (`litai release check`).
+"""Retired staged-release auditor; available only as an explicit diagnostic.
 
-It replaces release-check-1.3.1.py, which pins one release's source commits and evidence.
+The active framework release policy and this command's CI invocation were
+removed by the operator's gate-value decision. This is not a publication
+prerequisite, and running it does not qualify a release. Its historical checks
+remain available without replacing missing execution with a no-op success.
+
+It replaced release-check-1.3.1.py, which pins one release's source commits and evidence.
 This gate pins nothing: the release record names the inputs, and the gate refuses anything
 the record does not prove. It fails closed. It checks, in order:
 
   1. DAEMONARCHY_RELEASE_RECORD (absolute path) is a release-inputs@1 record for exactly
-     VERSION, has its stable or explicitly selected candidate tag, selects this checkout's HEAD as installer_commit,
+     VERSION, tagged daemonarchy-VERSION, selects this checkout's HEAD as installer_commit,
      and carries no `TODO` placeholder digest (scripts/prepare-release.py writes those).
-  2. release/current.json names the same stable version, or the candidate's retained
-     stable selection, with no `TODO` placeholder.
-  3. `litai verify` authority and locks pass.
-  4. The stdlib documentation, version and lifecycle suites pass.
-  5. scripts/verify-release-assets.py verifies the staged assets in DAEMONARCHY_RELEASE_ASSETS
+  2. release/current.json names the same version, with no `TODO` placeholder.
+  3. The stdlib release-documentation and version suites pass.
+  4. scripts/verify-release-assets.py verifies the staged assets in DAEMONARCHY_RELEASE_ASSETS
      against the record (and DAEMONARCHY_CLOSURE_ASSETS when the record carries closure feeds).
 
-Native ISO runtime, physical hardware, publication and the LitAI test receipt are separate
-acceptance gates; passing this gate does not claim them.
+Native ISO runtime, applicable hardware claims and publication have their own
+checks; passing this command does not claim them. Framework authority, locks,
+documentation lifecycle and test receipts are development checks, not additional
+product publication gates. See docs/release-gates.md for the gate inventory.
 """
 
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -27,14 +31,9 @@ import re
 import subprocess
 import sys
 
-CONTROL_ROOT = Path(__file__).resolve().parents[1]
-ROOT = Path(os.environ.get("DAEMONARCHY_RELEASE_ROOT") or CONTROL_ROOT)
+ROOT = Path(os.environ.get("DAEMONARCHY_RELEASE_ROOT") or Path(__file__).resolve().parents[1])
 VERSION_RE = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
-SUITES = ("tests/docs-release-sync.py", "tests/version-sync.py", "tests/docs-lifecycle.py")
-CONTROL_PATHS = {"scripts/release-check-1.4.py", "tests/release-check-1.4.py",
-                 "HACKING.md", "docs/roadmap/active-work.md"}
-REVIEW_PATH = "docs/architecture/design-traceability.md"
-REVIEW_MARKER = re.compile(r"(?m)^<!-- literate-ai:authority-reviewed sha256:[0-9a-f]{64} -->$")
+SUITES = ("tests/docs-release-sync.py", "tests/version-sync.py")
 
 
 def require(condition, message):
@@ -75,69 +74,18 @@ def has_placeholder(value):
     return False
 
 
-def run(*argv, cwd=None):
-    subprocess.run(argv, cwd=ROOT if cwd is None else cwd, check=True)
-
-
-def authority_identity(root):
-    result = json.loads(subprocess.check_output(
-        ["litai", "project", "documentation-review"], cwd=root, text=True))
-    require(result.get("ok") is True, "cannot inspect documentation authority")
-    identity = result["result"]["authority_identity"]
-    require(isinstance(identity, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", identity),
-            "invalid documentation authority identity")
-    return identity
-
-
-def authority_checkout(head):
-    """Admit reviewed operator controls without changing frozen image sources."""
-    if ROOT.resolve() == CONTROL_ROOT.resolve():
-        return ROOT
-    for root in (ROOT, CONTROL_ROOT):
-        run("git", "diff", "--exit-code", "--quiet", "HEAD", "--", cwd=root)
-    run("git", "merge-base", "--is-ancestor", head, "HEAD", cwd=CONTROL_ROOT)
-    changed = set(subprocess.check_output(
-        ["git", "diff", "--name-only", head, "HEAD", "--"],
-        cwd=CONTROL_ROOT, text=True).splitlines())
-    require(changed <= CONTROL_PATHS | {REVIEW_PATH},
-            "separate controls change frozen runtime, contracts or locks")
-    if REVIEW_PATH in changed:
-        original = subprocess.check_output(
-            ["git", "show", head + ":" + REVIEW_PATH], cwd=CONTROL_ROOT, text=True)
-        reviewed = (CONTROL_ROOT / REVIEW_PATH).read_text()
-        require(len(REVIEW_MARKER.findall(original)) == 1
-                and len(REVIEW_MARKER.findall(reviewed)) == 1
-                and REVIEW_MARKER.sub("", original) == REVIEW_MARKER.sub("", reviewed),
-                "separate controls change authority beyond its review marker")
-    require(authority_identity(ROOT) == authority_identity(CONTROL_ROOT),
-            "separate controls select different documentation authority")
-    return CONTROL_ROOT
+def run(*argv):
+    subprocess.run(argv, cwd=ROOT, check=True)
 
 
 def check_record(record, version, head):
     require(record.get("schema") == "daemonarchy/release-inputs@1", "not a release-inputs record")
-    require(record.get("version") == version, "record is not for release " + version)
-    candidate = "candidate" in record
-    expected_tag = "daemonarchy-" + version
-    if candidate:
-        spec = importlib.util.spec_from_file_location(
-            "release_asset_selection", Path(__file__).with_name("verify-release-assets.py"))
-        require(spec is not None and spec.loader is not None, "release asset verifier is unavailable")
-        selection = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(selection)
-        expected_tag = selection.expected_release_tag(record)
-    require(record.get("tag") == expected_tag,
+    require(record.get("version") == version and record.get("tag") == "daemonarchy-" + version,
             "record is not for release " + version)
     require(record.get("installer_commit") == head, "record selects another product commit")
     require(not has_placeholder(record), "record still has TODO placeholders")
     current = document(ROOT / "release/current.json")
-    if candidate:
-        stable_tag = record["candidate"]["stable_latest_tag"]
-        require(current.get("tag") == stable_tag
-                and current.get("version") == stable_tag.removeprefix("daemonarchy-"),
-                "release/current.json does not retain the candidate's pinned stable selection")
-    else:
-        require(current.get("version") == version, "release/current.json is not at " + version)
+    require(current.get("version") == version, "release/current.json is not at " + version)
     require(not has_placeholder(current), "release/current.json still has TODO placeholders")
 
 
@@ -148,8 +96,6 @@ def main():
     record = document(record_path)
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     check_record(record, version, head)
-    run("litai", "verify", "--gate", "authority", "--gate", "locks",
-        cwd=authority_checkout(head))
     for suite in SUITES:
         run(sys.executable, "-I", suite)
     command = [sys.executable, "scripts/verify-release-assets.py", "--record", str(record_path),
@@ -157,7 +103,7 @@ def main():
     if record.get("closure_feeds"):
         command += ["--closure-assets", str(external_path("DAEMONARCHY_CLOSURE_ASSETS", True))]
     run(*command)
-    print(version + " release gate passed: record, authority, locks, documentation and staged assets")
+    print(version + " optional release audit passed: record, documentation, version and staged assets")
 
 
 if __name__ == "__main__":

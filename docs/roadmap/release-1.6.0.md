@@ -9,6 +9,16 @@
 
 ## Scope and release contract
 
+The [release gate inventory](../release-gates.md) records the operator's gate
+value audit: remove redundant publication checks, preserve each finding at the
+gate that actually discovered it, and reuse unchanged passing evidence. Missing
+framework receipts and unrelated framework qualification do not block 1.6.
+The clarified decision also removes gates without documented discovery history;
+they are not retained merely because history is unmeasured.
+This supersedes earlier blanket standalone artifact/feed/image/profile
+certification requirements; older dated directions keep their historical scope.
+This changes validation overhead, not the requested product feature scope.
+
 **Operator direction, 2026-12-06:** select final Omarchy 4.6.0 with the unchanged FreeBSD CURRENT source baseline. The [final-selection record](omarchy-4.6-final-selection-20261206.md) supersedes the prior Omarchy RC1 selection while preserving its exact-artifact evidence and all native release gates. The operator-designated ASUS RTX Spark is an H7607BA; native hardware acceptance remains pending.
 
 **Operator direction, 2026-12-05:** prioritize shipping 1.6 with the current

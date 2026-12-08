@@ -371,7 +371,6 @@ profile=$(sed -n '/^# Start the Daemonarchy installer once/,/^EOF$/p' "$post")
 # an unattended CIDATA installation.
 grep -q '^if \[\[ ${DAEMONARCHY_LIVE:-} != 1 \]\] && find_cidata; then' "$lib/launch"
 grep -q 'hyprland seatd dbus sudo mesa-dri foot dejavu gtk3' "$here/build-iso.sh"
-grep -q 'sh "$here/scripts/check-image-size.sh" "$iso" "$iso.xz"' "$here/build-iso.sh"
 # The configurator still runs its screens when executed, and only defines them when sourced.
 grep -q '^  configurator_main$' "$lib/configurator"
 

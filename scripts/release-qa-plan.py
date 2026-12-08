@@ -1,51 +1,29 @@
 #!/usr/bin/env python3
-"""Prepare exact artifact QA obligations through existing LitAI release APIs.
+"""List retained native QA work from the operator's gate-value inventory.
 
 This read-only planner neither signs nor publishes and never creates acceptance
-receipts. Native/VM workers must execute its obligations on the selected bytes.
+receipts. Artifact/plan fields are declared context, not an admission decision.
+Reuse applicable native results; execute only work invalidated by actual changes.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from urllib.parse import quote
 
 
-def prepare(root, plan, files, required_roles, *, receipt_root=None):
-    from literate_ai.contracts.identity import canonical_identity
-    from literate_ai.project_releases import RELEASE_PLAN_SCHEMA, load_release_policy
-    from literate_ai.release_files import validate_release_files
+def identity(value):
+    data = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    return "sha256:" + hashlib.sha256(data).hexdigest()
 
-    if plan.get("schema") != RELEASE_PLAN_SCHEMA:
-        raise ValueError("expected existing LitAI release plan")
-    if (
-        plan.get("identity")
-        != canonical_identity(
-            {key: value for key, value in plan.items() if key != "identity"}
-        ).uri
-    ):
-        raise ValueError("release plan identity differs")
-    actual_root, policy = load_release_policy(root)
-    if actual_root != root.resolve() or policy.identity != plan.get("policy_identity"):
-        raise ValueError("release plan selects another current policy")
-    if plan.get("source_clean") is not True:
-        raise ValueError("release plan requires a clean selected source revision")
-    manifest = validate_release_files(
-        root,
-        files,
-        revision=plan["source_revision"],
-        version=plan["next_version"],
-        required_roles=tuple(required_roles),
-    )
-    provider = plan.get("provider")
-    if (
-        not isinstance(provider, dict)
-        or provider.get("kind") != "github"
-        or provider.get("repository") != policy.provider_repository
-    ):
-        raise ValueError("public QA requires the selected GitHub release provider")
+
+def prepare(root, plan, files, required_roles, *, receipt_root=None):
+    root = Path(root)
+    inventory = json.loads((root / "release/gate-inventory.json").read_text())
+    provider = plan["provider"]
     prefix = f"https://github.com/{provider['repository']}/releases/download/{quote(plan['tag'], safe='')}/"
     artifacts = [
         {
@@ -53,8 +31,10 @@ def prepare(root, plan, files, required_roles, *, receipt_root=None):
             "identity": item["identity"],
             "size": item["size"],
             "public_url": prefix + quote(Path(item["path"]).name, safe=""),
+            "verification_status": "declared-not-verified-by-this-planner",
         }
-        for item in manifest["files"]
+        for item in files["files"]
+        if item["role"] in required_roles
     ]
     harness_environment = {"PACKAGE_QA_MODE": "final-rc"}
     if receipt_root is not None:
@@ -73,16 +53,14 @@ def prepare(root, plan, files, required_roles, *, receipt_root=None):
                 "bhyve WORK must be a new child separate from retained receipts"
             )
         harness_environment["WORK"] = str(work)
-    blockers = []
-    if policy.authenticated_receipt is None:
-        blockers.append(
-            "current release policy does not configure authenticated receipts"
-        )
     obligations = [
         {
-            "operation": operation,
-            "environment": environment,
-            "artifact_manifest_identity": manifest["identity"],
+            "gate_id": gate["id"],
+            "operation": gate["name"],
+            "rerun_trigger": gate["rerun_trigger"],
+            "documented_findings": gate["documented_unique_findings"],
+            "execution_policy": "reuse applicable passing evidence; run only invalidated scope",
+            "declared_artifact_manifest_identity": files.get("identity"),
             "cache_override": None,
             "harness_environment": harness_environment,
             "workspace_policy": "new bhyve-work child under existing owned receipt root",
@@ -93,31 +71,35 @@ def prepare(root, plan, files, required_roles, *, receipt_root=None):
                 "PACKAGE_CACHE_DATA_SHA256",
             ],
             "distribution": "public-urls",
-            "status": "pending",
+            "status": "reuse-or-execute-affected-scope",
         }
-        for operation, environment in (
-            ("native-signature-and-package-check", "FreeBSD-native"),
-            ("fresh-install-and-installed-boot", "fresh-FreeBSD-VM"),
-            ("upgrade", "FreeBSD-VM"),
-            ("rollback", "FreeBSD-VM"),
-            ("physical-hardware-matrix", "FreeBSD-physical"),
-        )
+        for gate in inventory["gates"]
+        if gate["action"] == "retain" and gate["documented_unique_findings"]
     ]
     result = {
-        "schema": "daemonarchy/release-qa-plan@1",
-        "release_plan_identity": plan["identity"],
-        "qualified_files_identity": manifest["identity"],
+        "schema": "daemonarchy/release-qa-plan@2",
+        "declared_release_plan_identity": plan.get("identity"),
+        "declared_files_identity": files.get("identity"),
         "source_revision": plan["source_revision"],
         "version": plan["next_version"],
         "artifacts": artifacts,
         "obligations": obligations,
-        "blockers": blockers,
-        "ready": not blockers,
+        "profiles": [profile for profile in inventory.get("RC1_profiles", [])
+                     if not profile["action"].startswith("remove-")],
+        "profile_execution_policy": "reuse applicable results; no independent checkout/encryption/BIOS certification",
+        "physical_support_claims": {
+            "operation": "physical-hardware-matrix",
+            "environment": "FreeBSD-physical",
+            "required_when": "the release makes the corresponding physical support claim",
+            "status": "conditional-not-a-blanket-publication-gate",
+        },
+        "blockers": [],
+        "ready": True,
         "acceptance_complete": False,
-        "publication_owner": "litai release publish",
-        "independent_publication_check": "litai release verify-published",
+        "publication_owner": "native release workflow in HACKING.md",
+        "independent_publication_check": None,
     }
-    result["identity"] = canonical_identity(result).uri
+    result["identity"] = identity(result)
     return result
 
 
@@ -125,7 +107,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, required=True)
     parser.add_argument("--release-plan", type=Path, required=True)
-    parser.add_argument("--qualified-files", type=Path, required=True)
+    parser.add_argument("--artifact-manifest", "--qualified-files", dest="artifact_manifest",
+                        type=Path, required=True,
+                        help="declared artifact context; this planner does not certify it")
     parser.add_argument("--required-role", action="append", required=True)
     parser.add_argument(
         "--receipt-root",
@@ -137,7 +121,7 @@ def main():
         result = prepare(
             args.project,
             json.loads(args.release_plan.read_text()),
-            json.loads(args.qualified_files.read_text()),
+            json.loads(args.artifact_manifest.read_text()),
             args.required_role,
             receipt_root=args.receipt_root,
         )

@@ -7,6 +7,7 @@ import shlex
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from urllib.parse import quote
 
@@ -88,12 +89,25 @@ def screenshot(name):
     command = "sh -c " + shlex.quote(capture)
     if owner == "sddm":
         command = "printf '%s\\n' daemonarchy | sudo -S -u sddm " + command
-    data = subprocess.check_output([
-        "ssh", "-p", port, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
-        "-o", "LogLevel=ERROR", "-o", "PreferredAuthentications=password,keyboard-interactive",
-        "-o", "PubkeyAuthentication=no", "tester@127.0.0.1", command,
-    ], env=environment, stderr=subprocess.DEVNULL)
-    assert data.startswith(b"\x89PNG\r\n\x1a\n"), "compositor did not return a PNG"
+    # Each attempt gets its own private log, including attempts made inside a
+    # readiness callback. A later capture must not overwrite the first failure.
+    with tempfile.NamedTemporaryFile(prefix=name + ".", suffix=".stderr",
+                                     dir=work, delete=False) as error_output:
+        error_path = Path(error_output.name)
+        try:
+            data = subprocess.check_output([
+                "ssh", "-p", port, "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+                "-o", "LogLevel=ERROR", "-o", "PreferredAuthentications=password,keyboard-interactive",
+                "-o", "PubkeyAuthentication=no", "tester@127.0.0.1", command,
+            ], env=environment, stderr=error_output)
+        except subprocess.CalledProcessError as error:
+            error_path.with_suffix(".stdout").write_bytes(error.output or b"")
+            print("Compositor capture failed; stderr retained in " + str(error_path), file=sys.stderr)
+            raise
+        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            error_path.with_suffix(".stdout").write_bytes(data)
+            print("Invalid compositor capture; stderr retained in " + str(error_path), file=sys.stderr)
+        assert data.startswith(b"\x89PNG\r\n\x1a\n"), "compositor did not return a PNG"
     (work / name).write_bytes(data)
 
 
@@ -117,10 +131,26 @@ def complete_theme_authorization():
         wait_for(lambda: not guest(query), "first-run theme authorization", timeout=20)
 
 
+def greeter_ready():
+    if not guest("pgrep -u sddm Hyprland"):
+        return False
+    # A Hyprland PID precedes its Wayland socket and usable output. Keep this
+    # readiness check inside the existing wait; do not retry the screenshot.
+    probe = ("export XDG_RUNTIME_DIR=/var/run/xdg/sddm; "
+             "socket=$(find \"$XDG_RUNTIME_DIR\" -maxdepth 1 -type s "
+             "-name 'wayland-*' -print -quit); "
+             "test -n \"$socket\" && test -S \"$socket\" || exit 1; "
+             "hyprctl -i 0 -j monitors")
+    command = "printf '%s\\n' daemonarchy | sudo -S -p '' -u sddm sh -c " + shlex.quote(probe)
+    monitors = json.loads(guest(command))
+    return any(monitor.get("width", 0) > 0 and monitor.get("height", 0) > 0
+               for monitor in monitors)
+
+
 qmp("qmp_capabilities")
 autologin = os.environ.get("ENCRYPT_INSTALLATION") == "true"
 if not autologin and not guest("pgrep -u tester Hyprland || true"):
-    wait_for(lambda: guest("pgrep -u sddm Hyprland"), "SDDM's Hyprland greeter")
+    wait_for(greeter_ready, "SDDM's Hyprland greeter")
     screenshot("desktop-greeter.png")
     pointer(664, 473, click=True)
     key("ctrl-a")
