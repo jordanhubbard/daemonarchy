@@ -2,9 +2,9 @@
 # Re-master retained RAM media with its post-pack signed outer manifest.
 # No package build, filesystem regeneration or signing-key access occurs here.
 set -eu
-usage='usage: finalize-ram-iso.sh original.iso retained-ram-work request-dir response-dir LABEL output.iso new-work-dir'
+usage='usage: finalize-ram-iso.sh original.iso.ram.json retained-ram-work request-dir response-dir LABEL output.iso new-work-dir'
 [ "$#" -eq 7 ] || { echo "$usage" >&2; exit 2; }
-original=$1 retained=$2 request=$3 response=$4 label=$5 output=$6 work=$7
+original_record=$1 retained=$2 request=$3 response=$4 label=$5 output=$6 work=$7
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 . "$here/iso-stage.sh"
 iso_stage_require_fresh_outputs "$work" "$output" "$output.ram.json" \
@@ -18,17 +18,15 @@ py=$(command -v python3.12 || command -v python3) || exit 1
 }
 # Bind the operation to the already constructed filesystem. Never unpack or
 # recreate it to obtain a different digest after the signing request.
-selection=$("$py" - "$original" "$request/request.json" <<'CHECK'
+selection=$("$py" - "$original_record" "$request/request.json" <<'CHECK'
 import json,sys
 from pathlib import Path
-image=Path(sys.argv[1]);record=Path(str(image)+'.ram.json')
-if image.is_symlink() or not image.is_file() or record.is_symlink():
-    raise ValueError('Regular retained image and RAM metadata required')
+record=Path(sys.argv[1])
+if record.is_symlink() or not record.is_file():
+    raise ValueError('Regular retained RAM metadata required')
 old=json.loads(record.read_text());request=json.loads(Path(sys.argv[2]).read_text())
 if old['schema']!='daemonarchy/ram-live-image@1' or old['packed_root']!=request['packed_root']:
     raise ValueError('Request belongs to a different retained RAM root')
-if image.stat().st_size!=old['image']['bytes']:
-    raise ValueError('Retained source image size changed')
 if (old['boot_file'],old['boot_mode']) not in [('BOOTX64.EFI','bios'),('BOOTX64.EFI','efi'),('BOOTAA64.EFI','efi')]:
     raise ValueError('Unsupported retained boot selection')
 print(old['boot_file'],old['boot_mode'])
@@ -42,7 +40,7 @@ cp -Rp "$retained/outer" "$work/outer"
     --certificate "$retained/outer/boot/manifest.certs" > "$work/manifest-applied.json"
 tar -cf "$work/outer.tar" -C "$work/outer" .
 sh "$here/make-efi-iso.sh" "$work/outer.tar" "$label" "$output" "$work/iso" "$boot_file" "$boot_mode"
-"$py" - "$original.ram.json" "$output" "$work" <<'RECORD'
+"$py" - "$original_record" "$output" "$work" <<'RECORD'
 import hashlib,json,sys
 from pathlib import Path
 old,output,work=map(Path,sys.argv[1:]);record=json.loads(old.read_text())
