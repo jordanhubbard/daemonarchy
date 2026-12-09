@@ -71,7 +71,7 @@ python3 secureboot/ram-manifest.py sign --request NEW-REQUEST \
 Return the public response and finalize on the allocated native FreeBSD worker:
 
 ```sh
-sh scripts/finalize-ram-iso.sh original.iso WORK NEW-REQUEST NEW-RESPONSE \
+sh scripts/finalize-ram-iso.sh original.iso.ram.json WORK NEW-REQUEST NEW-RESPONSE \
     DAEMAMD64 new.iso NEW-FINAL-WORK
 ```
 
@@ -80,6 +80,8 @@ into fresh work, verifies the response against the actual packed-root bytes,
 and replaces only its three public manifest files before normal ISO mastering.
 It preserves the native filesystem, packages, kernel, loaders and original
 BIOS/EFI selection. It neither reads a private key nor relaxes loader policy.
+It consumes the retained RAM metadata and actual outer tree; the original ISO
+is preserved and does not need another transfer to the finalization worker.
 The returned signature and assembly metadata establish payload authentication;
 actual enforced boot, installed desktop, runtime security and recovery acceptance
 remain required. Compress the new image using the normal bounded compression

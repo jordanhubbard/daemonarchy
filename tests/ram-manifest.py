@@ -160,7 +160,7 @@ class RAMManifest(unittest.TestCase):
 
 class FinalizerBoundary(unittest.TestCase):
     def invoke(self, root):
-        return subprocess.run(['sh',str(ROOT/'scripts/finalize-ram-iso.sh'),str(root/'old.iso'),
+        return subprocess.run(['sh',str(ROOT/'scripts/finalize-ram-iso.sh'),str(root/'old.iso.ram.json'),
                                str(root/'retained'),str(root/'request'),str(root/'response'),
                                'RAMTEST',str(root/'new.iso'),str(root/'work')],capture_output=True,text=True)
 
