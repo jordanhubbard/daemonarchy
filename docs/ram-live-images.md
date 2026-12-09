@@ -44,6 +44,47 @@ creates a fresh declared boot identity, and appends the standard trace volume.
 The `.ram.json` sibling records actual source, root, packed-root and final-image
 hashes, root-directory mode/owner/group and explicitly leaves VM/install/desktop/recovery/physical/signing gates false.
 
+For an enforced amd64 boot, the completed `boot/mfsroot.uzip` must also be in
+the signed **outer** boot manifest. The inherited boot bundle was signed before
+this filesystem existed. Copying its manifest alone makes the verified loader
+reject the RAM root and the kernel stop at `mountroot>`.
+
+When the inherited signed manifest is present, authoring writes public inputs
+to `WORK/ram-manifest-request` after packing. Existing retained media can prepare
+the same request without regenerating the filesystem:
+
+```sh
+python3 secureboot/ram-manifest.py prepare --boot WORK/outer/boot \
+    --certificate public-certificate.pem --out NEW-REQUEST
+```
+
+Transfer only the request directory to the authorized signing host. Its command
+verifies the inherited signature and permits exactly one added RAM-root digest;
+the original protected-file entries and certificate stay unchanged:
+
+```sh
+python3 secureboot/ram-manifest.py sign --request NEW-REQUEST \
+    --key /protected/existing-release.key --certificate public-certificate.pem \
+    --out NEW-RESPONSE
+```
+
+Return the public response and finalize on the allocated native FreeBSD worker:
+
+```sh
+sh scripts/finalize-ram-iso.sh original.iso WORK NEW-REQUEST NEW-RESPONSE \
+    DAEMAMD64 new.iso NEW-FINAL-WORK
+```
+
+Finalization retains the original image and staging tree, copies the outer tree
+into fresh work, verifies the response against the actual packed-root bytes,
+and replaces only its three public manifest files before normal ISO mastering.
+It preserves the native filesystem, packages, kernel, loaders and original
+BIOS/EFI selection. It neither reads a private key nor relaxes loader policy.
+The returned signature and assembly metadata establish payload authentication;
+actual enforced boot, installed desktop, runtime security and recovery acceptance
+remain required. Compress the new image using the normal bounded compression
+helper and retain its native checksums and failed predecessors.
+
 For a Pi4 variant, stage the verified platform payload in the live root and
 select its exact `PLATFORM_BOOT_ESP` and `PLATFORM_BOOT_ESP_SHA256`. The RAM
 assembler also carries that payload, ABI and the two bound installer helpers
