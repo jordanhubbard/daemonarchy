@@ -1,0 +1,78 @@
+{
+  "schema": "daemonarchy/release-inputs@1",
+  "version": "1.6.0",
+  "tag": "daemonarchy-1.6.0",
+  "installer_commit": "TODO",
+  "source_commit": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",
+  "osversion": 1600032,
+  "ports_commit": "TODO",
+  "application_feed": "TODO",
+  "checkout_feed": "TODO",
+  "aarch64_application_feed": "TODO",
+  "aarch64_checkout_feed": "TODO",
+  "architectures": [
+    "amd64",
+    "aarch64"
+  ],
+  "hwtrace": [
+    "amd64",
+    "aarch64"
+  ],
+  "qualification": "docs/release-1.6.0.md",
+  "evidence_status": "draft: placeholders, not a release record",
+  "assets": {
+    "daemonarchy-1.6.0-aarch64.iso.xz": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-1.6.0-aarch64.iso.xz.sha256": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-1.6.0-amd64.iso.xz": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-1.6.0-amd64.iso.xz.sha256": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-1.6.0-boot.txz": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-1.6.0-boot.txz.sig": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-1.6.0.der": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-1.6.0.pem": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-hwtrace-1.6.0-aarch64.img.xz": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-hwtrace-1.6.0-aarch64.img.xz.sha256": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-hwtrace-1.6.0-amd64.img.xz": [
+      0,
+      "sha256:TODO"
+    ],
+    "daemonarchy-hwtrace-1.6.0-amd64.img.xz.sha256": [
+      0,
+      "sha256:TODO"
+    ]
+  },
+  "closure_feed_records": [
+    "packages-16-aarch64-1.4.1-upstream",
+    "packages-16-aarch64-1.4.1-upstream-2",
+    "packages-16-amd64-1.4.1-upstream"
+  ]
+}
