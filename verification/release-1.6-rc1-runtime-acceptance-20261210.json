@@ -1,0 +1,41 @@
+{
+  "schema": "daemonarchy/rc1-runtime-acceptance-record@1",
+  "observed_utc": "2026-12-10T11:30:00+00:00",
+  "release": "1.6.0",
+  "release_qualified": false,
+  "note": "Native results from actual workers on exact artifacts. Does not qualify the release: physical hardware acceptance, RC1 pre-release publication and the release record remain.",
+  "product_commit": "60647a5c583717661a0960f38b15873111a0e506",
+  "ports_commit": "be19f4dcd9860f6c405d86d07684f1a5e6eb7dc4",
+  "amd64": {
+    "image_sha256": "9f0cc0baa2b166fb2ae7436ce6f8c2e51c0ea421880e626e1ab756659c23e57f",
+    "enforced_installed_acceptance": {
+      "attempts": [
+        {"run": "r1", "status": "failed", "first_failure": "DAEMONARCHY_MODULE_POLICY_ALL_PASS not delivered to serial log within 20 s"},
+        {"run": "r2", "status": "failed", "first_failure": "same as r1 (deterministic, not a race)"},
+        {"run": "r4", "status": "passed", "state_sha256": "cddad96942730fdbe128fa1f54638ec6e879a076c4e9532327c7738a87f0955e"}
+      ],
+      "diagnosis": "Policy probe and desktop/router checks passed in r1 and r2. The harness wrote its markers only to /dev/console; with EFI console first and virtio-gpu replacing efifb, guest userland console output did not reach the serial log, while kernel diagnostics did.",
+      "change": "r4 harness additionally writes the identical markers to /dev/ttyu0. Assertions, timeouts, image and checker unchanged.",
+      "harness_original_sha256": "6f7fa57688d6a20987813f151e182292d066c3806a80d692400c8db8bee50469",
+      "harness_r4_sha256": "478a2ccc989773173d1e23d0a526af86ca55630ff48495ad572b8d5c61bbae77",
+      "desktop_checks": 8,
+      "router_commands": 331
+    },
+    "signed_RAM_native_recovery": {
+      "run": "r4",
+      "status": "native-rejection-activation-reboot-policy-rollback-reboot-policy-passed",
+      "phases": ["prepare", "after-activation", "after-rollback"],
+      "state_sha256": "f7f68ab587c8a9ebc11cdd5913f071b5c3b2fbbe69e6298a7770d1221a516803"
+    }
+  },
+  "aarch64": {
+    "image_sha256": "95a9de65a5cbfc22d4d06826acd7541f6ae72ca5890132b5dc3dcce27a08fac7",
+    "installed_acceptance": {"run": "r3", "status": "passed", "state_sha256": "18802e72e90f059029335fa1804e7f3c5ee41ef124210008133b0d9067a5be53", "router_commands": 329, "desktop_checks": 8},
+    "reused_from": "2026-12-08"
+  },
+  "remaining": [
+    "Physical Pi 4, Pi 5, Intel MacBook and Apple M2 acceptance, or explicit support limitations",
+    "RC1 pre-release publication (operator-held signing; preserve existing tags and assets)",
+    "Release record, then tag 1.6.0 only when release_qualified can be true"
+  ]
+}
