@@ -113,14 +113,36 @@ mkdir -p "$root/boot/kernel" "$root/boot/lua" "$root/boot/d" \
 # World pieces from the release ISO the kernel was built for.
 # rescue/* are hard links in the ISO; bsdtar resolves them only through
 # the first name, so extract that one and rename it.
-first=$(tar -tf "$iso" | grep -m1 '^rescue/.')
-tar -xf "$iso" -C "$root" "$first"
+#
+# Signed RAM-root ISOs (1.6) carry no top-level rescue/: the whole world is the
+# packed boot/mfsroot.uzip. Mount it read-only and take the world pieces from a
+# tar of its root. Needs root (sudo -n) for mdconfig and mount, and geom_uzip.
+world=$iso
+if ! tar -tf "$iso" | grep -q '^rescue/.' && tar -tf "$iso" | grep -qx 'boot/mfsroot.uzip'; then
+	sudo=; [ "$(id -u)" = 0 ] || sudo="sudo -n"
+	tar -xf "$iso" -C "$work" boot/mfsroot.uzip
+	$sudo kldload -n geom_uzip
+	md=$($sudo mdconfig -a -t vnode -f "$work/boot/mfsroot.uzip")
+	mkdir "$work/uzip-root"
+	if $sudo mount -o ro "/dev/$md.uzip" "$work/uzip-root"; then
+		(cd "$work/uzip-root" && $sudo tar -cf "$work/world.tar" $(ls -A)) || rc=$?
+		$sudo umount "$work/uzip-root"
+	else
+		rc=1
+	fi
+	$sudo mdconfig -d -u "${md#md}"
+	[ "${rc:-0}" = 0 ] && [ -s "$work/world.tar" ] || { echo "cannot read the world from boot/mfsroot.uzip" >&2; exit 1; }
+	$sudo chown "$(id -u):$(id -g)" "$work/world.tar"
+	world=$work/world.tar
+fi
+first=$(tar -tf "$world" | grep -m1 '^rescue/.')
+tar -xf "$world" -C "$root" "$first"
 [ "$first" = rescue/rescue ] || mv "$root/$first" "$root/rescue/rescue"
 set -- rescue/dhclient-script libexec/ld-elf.so.1 lib/libc.so.7 lib/libsys.so.7 \
     usr/lib/libdevinfo.so.7 \
     usr/sbin/pciconf usr/sbin/devinfo bin/timeout \
     boot/defaults/loader.conf boot/device.hints
-tar -tf "$iso" >"$work/iso.list"
+tar -tf "$world" >"$work/iso.list"
 for m in $modules; do
 	if grep -qx "boot/kernel/$m.ko" "$work/iso.list"; then
 		set -- "$@" "boot/kernel/$m.ko"
@@ -133,7 +155,7 @@ done
 # shared library they need (closure computed with readelf).
 netbins="usr/sbin/sshd usr/libexec/sshd-session usr/libexec/sshd-auth usr/bin/ssh-keygen usr/bin/scp usr/libexec/sftp-server usr/sbin/usbconfig usr/bin/netstat"
 set -- "$@" $netbins etc/login.conf etc/login.conf.db boot/kernel/linker.hints
-tar -xf "$iso" -C "$root" "$@"
+tar -xf "$world" -C "$root" "$@"
 for f in usr/sbin/pciconf usr/sbin/devinfo bin/timeout $netbins; do
 	echo "$f"
 done >"$work/dynbins"
@@ -149,7 +171,7 @@ while :; do
 	done | sort -u >"$work/want"
 	comm -13 "$work/libs" "$work/want" >"$work/new"
 	[ -s "$work/new" ] || break
-	tar -xf "$iso" -C "$root" -T "$work/new"
+	tar -xf "$world" -C "$root" -T "$work/new"
 	cat "$work/new" "$work/libs" | sort -u >"$work/libs.next"
 	mv "$work/libs.next" "$work/libs"
 	cat "$work/libs" >>"$work/dynbins"
