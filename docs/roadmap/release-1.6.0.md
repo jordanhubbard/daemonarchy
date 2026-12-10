@@ -314,6 +314,29 @@ exclusions of GPU/audio/suspend are now tracked explicitly under ARM-004;
 unsupported features remain visible and cannot be called working. No reviewed
 source demonstrates a FreeBSD Blackwell GPU/CUDA implementation.
 
+## Physical hardware support limitations (operator decision, 2026-12-10)
+
+The operator decided to record the physical-hardware gates as explicit support
+limitations for 1.6.0 rather than hold the release for them. This is a claim
+about what 1.6.0 asserts, not a test result: no physical acceptance below was
+run, and none may be described as passed.
+
+| Hardware | 1.6.0 status | What is and is not established |
+| --- | --- | --- |
+| Raspberry Pi 4B | Untested, unsupported claim | Emulator and bootstrap controls only; read-only observation of an existing board's storage. No fresh RC image was installed on physical hardware. |
+| Raspberry Pi 5 | Untested, unsupported claim | Emulator work only; no physical board result. |
+| Intel MacBookPro16,1 | Not qualified for 1.6.0 | The earlier 1.4/1.5 MacBook notes in [hardware quirks](../hardware-quirks.md) are not RC acceptance. No fresh RC install, installed boot, thermal or recovery run was performed. |
+| Apple M2 | Untested, unsupported claim | No physical result. |
+
+What 1.6.0 does assert is limited to native virtual-machine acceptance of the
+exact amd64 and aarch64 release images (live and installed desktop, native
+package feed, and for amd64 the enforced verified-boot policy with
+activation, rollback and rejection of damaged inputs). A virtual machine result
+does not qualify physical timing, firmware, storage, thermal or power
+behavior. Release notes must not state or imply support for the hardware above.
+Physical qualification remains open work and does not need a new release
+contract to proceed; results are recorded as they are actually obtained.
+
 ## Final distribution validation
 
 For **each required model/revision/firmware/ABI/media profile**, retain:
