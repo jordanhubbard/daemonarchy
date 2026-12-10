@@ -71,8 +71,9 @@
     ]
   },
   "closure_feed_records": [
-    "packages-16-aarch64-1.4.1-upstream",
-    "packages-16-aarch64-1.4.1-upstream-2",
-    "packages-16-amd64-1.4.1-upstream"
+    "packages-16-aarch64-1.6.0-upstream-1",
+    "packages-16-aarch64-1.6.0-upstream-2",
+    "packages-16-amd64-1.6.0-upstream-1",
+    "packages-16-amd64-1.6.0-upstream-2"
   ]
 }
