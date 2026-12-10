@@ -82,6 +82,14 @@ mkuzip -L -s 262144 -j 2 -o "$work/outer/boot/mfsroot.uzip" "$work/mfsroot"
 [ "$(stat -f %z "$work/outer/boot/mfsroot.uzip")" -lt 4294967296 ] || {
     echo 'Packed RAM root exceeds the 4 GiB bootstrap input profile' >&2; exit 1;
 }
+# The inherited signed boot manifest predates the packed filesystem. Prepare
+# public signing inputs after packing; keys remain on the signing host. An
+# enforced release needs the returned manifest applied before final mastering.
+if [ -f "$work/outer/boot/manifest" ]; then
+    "$py" "$here/../secureboot/ram-manifest.py" prepare \
+        --boot "$work/outer/boot" --certificate "$work/outer/boot/manifest.certs" \
+        --out "$work/ram-manifest-request"
+fi
 cat >> "$work/outer/boot/loader.conf.local" <<'CONF'
 
 # Complete live root is loaded before kernel device takeover.
