@@ -35,9 +35,8 @@ Reviewed against 1.5.1 in code:
 ## What 1.6.1 keeps from 1.5.1
 
 The boot media architecture, unchanged: poudriere `hybridiso` on amd64 with its
-10 MiB FAT16 ESP, the root read in place from the medium, the stock loader without
-a large staging reservation, and the live session falling back to the text
-installer. The 1.5.1 build-time checks are all present on this branch.
+10 MiB FAT16 ESP, the root read in place from the medium, and the stock loader
+without a large staging reservation. The 1.5.1 build-time checks are all present on this branch.
 
 ## Carried forward (boot-independent only)
 
@@ -49,6 +48,18 @@ new GPU IDs; installer improvements (disk refresh, live-medium exclusion, tracin
 translations, CUDA menu); rescue-console timeouts. Each port is recorded in its
 commit with the 1.6 commit it came from; anything uncertain is held back.
 
+## Retired in 1.6.1
+
+**The live desktop and the graphical installer (operator decision, 2026-12-11).**
+1.6 tied the live desktop to loading the whole system into RAM, which does not fit
+on real hardware; the graphical installer ran only inside that session. The loader
+no longer offers "Try Daemonarchy", the medium boots straight into the text
+installer, and the medium no longer carries Hyprland, seatd, D-Bus, Mesa, foot,
+GTK 3, sudo or the `live` account. `live-power` stays: the text installer uses it
+to power off without the stick. `tests/live-image-runtime.sh` now fails if any
+retired payload is on the medium, and `tests/loader-live-menu.lua` checks that the
+menu offers no live entry. The installed desktop is unchanged.
+
 ## Deferred to 1.7
 
 - Enforced verified boot of a RAM root. It needs a design that does not load the
@@ -56,9 +67,6 @@ commit with the 1.6 commit it came from; anything uncertain is held back.
 - Raspberry Pi 4 and 5. A Pi release needs, in the release build: the firmware ESP,
   `RamLimitTo3GB=0`, a boot order that prefers USB baked into the firmware variables,
   a root read in place from the medium, and a blocking physical boot test.
-- **Open operator decision:** retiring the live desktop. In 1.5.1 the graphical
-  installer runs inside the live session, so retiring it also retires the graphical
-  installer unless the installer gets its own minimal session.
 
 ## Gates that block a 1.6.1 release
 

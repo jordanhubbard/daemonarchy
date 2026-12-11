@@ -180,12 +180,23 @@ omarchy_pkg=$(ls "$share"/repo/All/omarchy-[0-9]*.pkg | head -n 1)
 extract=$(mktemp -d)
 tar -xf "$omarchy_pkg" -C "$extract" \
 	/usr/local/share/omarchy/install/provisioning/setup-form.sh \
+	/usr/local/share/omarchy/install/provisioning/language-defaults.json \
+	/usr/local/share/omarchy/default/i18n \
 	/usr/local/libexec/omarchy/compat/timedatectl \
 	/usr/local/bin/omarchy-wifi-enterprise
 # Same questions as the Omarchy ISO; only the suggested hostname differs.
 sed -e "s/OMARCHY_HOSTNAME_DEFAULT='omarchy'/OMARCHY_HOSTNAME_DEFAULT='daemonarchy'/" \
 	-e "s/(or return for 'omarchy')/(or return for 'daemonarchy')/" \
 	"$extract/usr/local/share/omarchy/install/provisioning/setup-form.sh" >"$share/setup-form.sh"
+# The relocated form reads these at runtime; keeping only its shell functions
+# makes its prompts fall back to untranslated setupForm.* keys (1.6, 9e428350).
+cp -Rp "$extract/usr/local/share/omarchy/default/i18n" "$share/i18n"
+cp "$extract/usr/local/share/omarchy/install/provisioning/language-defaults.json" "$share/language-defaults.json"
+jq -e '[.["setupForm.keyboardHeader"], .["setupForm.timezoneHeader"], .["setupForm.timezonePlaceholder"]] |
+    all(.[]; type == "string" and length > 0)' "$share/i18n/en/cli.json" >/dev/null || {
+    echo 'The Omarchy setup form requires its packaged English prompt catalogue' >&2
+    exit 1
+}
 mkdir -p "$share/compat"
 cp "$extract/usr/local/libexec/omarchy/compat/timedatectl" "$share/compat/"
 cp "$extract/usr/local/bin/omarchy-wifi-enterprise" "$share/omarchy-wifi-enterprise"
@@ -196,7 +207,6 @@ live_python=$(pkg query -F "$omarchy_pkg" '%dn' | awk '/^python3[0-9]+$/ { print
 case "$live_python" in python3[0-9][0-9]) ;; *) echo 'Need one Python interpreter dependency for enterprise Wi-Fi' >&2; exit 1 ;; esac
 live_python_exe=$(printf '%s' "$live_python" | sed -E 's/^python3([0-9][0-9])$/python3.\1/')
 sed -i '' "1s@^.*\$@#!/usr/local/bin/$live_python_exe@" "$share/import-apple-bcm4364-firmware.py"
-sed -i '' "1s@^.*\$@#!/usr/local/bin/$live_python_exe@" "$stage/overlay/usr/local/libexec/daemonarchy-installer/live-installer"
 chmod 0755 "$share/omarchy-wifi-enterprise" "$share/import-apple-bcm4364-firmware.py"
 rm -rf "$extract"
 
@@ -268,15 +278,11 @@ echo "==> Building the image"
 # shellcheck disable=SC2086 # the architecture's kernel driver packages, if any
 printf '%s\n' bash gum tmux jq ttfx tzupdate pkg wifi-firmware-kmod $image_kernel_packages 7-zip >"$stage/live-packages"
 printf '%s\n' "$live_python" >>"$stage/live-packages"
-# The minimal live desktop (LIVE-001): compositor, seat and session bus, Mesa
-# for the open drivers (GPU kernel modules come from the ISO repository at
-# boot), a terminal, fonts, and GTK 3 with Python bindings for the graphical
-# installer. GTK 4 is avoided: its media dependencies roughly double the set.
-# py-sqlite3: the live Python's sqlite3 module, which parallel-fetch reads pkg's
-# repository databases with, so the install plan carries exact byte totals.
-printf '%s\n' hyprland seatd dbus sudo mesa-dri foot dejavu gtk3 \
-    "py$(printf '%s' "$live_python" | sed 's/^python//')-pygobject" \
-    "py$(printf '%s' "$live_python" | sed 's/^python//')-sqlite3" >>"$stage/live-packages"
+# The live desktop and graphical installer were retired in 1.6.1; the medium
+# carries only the text installer. py-sqlite3: the live Python's sqlite3
+# module, which parallel-fetch reads pkg's repository databases with, so the
+# install plan carries exact byte totals.
+printf '%s\n' "py$(printf '%s' "$live_python" | sed 's/^python//')-sqlite3" >>"$stage/live-packages"
 # poudriere image installs these from the bulk repository; name a missing
 # one here instead of failing inside the image build.
 while read -r live_package; do

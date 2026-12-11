@@ -86,10 +86,6 @@ on:
       - 'tests/remote-debug-network.sh'
       - 'overlay/usr/local/libexec/daemonarchy-installer/live-*'
       - 'overlay/usr/local/share/daemonarchy-installer/brand-daemonarchy.lua'
-      - 'overlay/usr/local/share/daemonarchy-installer/live/**'
-      - 'tests/live-desktop.sh'
-      - 'tests/live-backend.sh'
-      - 'tests/live-installer.py'
       - 'tests/loader-live-menu.lua'
       - 'overlay/usr/local/libexec/daemonarchy-installer/secureboot-options'
       - 'tests/secureboot-options.sh'
@@ -185,10 +181,6 @@ on:
       - 'tests/remote-debug-network.sh'
       - 'overlay/usr/local/libexec/daemonarchy-installer/live-*'
       - 'overlay/usr/local/share/daemonarchy-installer/brand-daemonarchy.lua'
-      - 'overlay/usr/local/share/daemonarchy-installer/live/**'
-      - 'tests/live-desktop.sh'
-      - 'tests/live-backend.sh'
-      - 'tests/live-installer.py'
       - 'tests/loader-live-menu.lua'
       - 'overlay/usr/local/libexec/daemonarchy-installer/secureboot-options'
       - 'tests/secureboot-options.sh'
@@ -247,20 +239,17 @@ jobs:
           bash tests/install-failed.sh
           bash tests/clock-floor.sh
           bash tests/install-integrity.sh
-      - name: Live desktop controls (LIVE-001)
+      - name: Installer media controls (live desktop retired in 1.6.1)
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q lua5.4
           lib=overlay/usr/local/libexec/daemonarchy-installer
-          bash -n "$lib/live-gpu" "$lib/live-session" "$lib/live-backend" "$lib/launch" "$lib/configurator"
-          sh -n "$lib/live-service" "$lib/live-desktop" live-post.sh scripts/check-image-size.sh tests/live-image-runtime.sh
-          python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$lib/live-installer"
-          bash tests/live-desktop.sh
-          bash tests/live-backend.sh
+          bash -n "$lib/live-power" "$lib/launch" "$lib/configurator"
+          sh -n live-post.sh scripts/check-image-size.sh tests/live-image-runtime.sh
           bash tests/secureboot-options.sh
-          python3 tests/live-installer.py -v
+          bash tests/live-power.sh
           lua5.4 tests/loader-live-menu.lua
       - name: Hardware trace image network hand-over
         env:

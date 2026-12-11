@@ -212,22 +212,18 @@ local function check(label, opts, expect)
 	return s, items, owner
 end
 
--- Installer media (UEFI, boot trace available, not ZFS).
+-- Installer media (UEFI, boot trace available, not ZFS). The live desktop was
+-- retired in 1.6.1: even a stale daemonarchy_live_media=YES offers no entry.
 local s, items, owner = check("installer media", { media = true }, {
-	count = 8,
-	present = { "Boot Multi user", "Try Daemonarchy (live desktop)", "Boot Single user",
-	    "Boot Options", "Reboot" },
-	absent = { "Boot trace", "Network debugging" },
+	count = 7,
+	present = { "Boot Multi user", "Boot Single user", "Boot Options", "Reboot" },
+	absent = { "Try Daemonarchy", "Boot trace", "Network debugging" },
 })
 if not report then
 	assert(items[1].text:find("Boot Multi user", 1, true), "the default entry must stay first")
-	assert(items[2].text:find("Try Daemonarchy", 1, true), "live entry follows the default")
-	assert(owner.t == owner["2"] and owner.T == owner.t, "T selects the live entry")
+	assert(owner.t == nil and owner.T == nil, "no live desktop key")
 	assert(owner.i == nil and owner.n == nil, "i and n are free while debug entries are hidden")
-	assert(s.env.daemonarchy_live == nil, "drawing the menu must not select the live desktop")
-	owner.t.func()
-	local booted, single = s.state()
-	assert(s.env.daemonarchy_live == "YES" and booted and single == false)
+	assert(s.env.daemonarchy_live == nil, "drawing the menu must not select a live desktop")
 end
 
 -- Installed system with boot environments (ZFS): Boot Environments visible.
@@ -242,9 +238,9 @@ check("installed, no ZFS", {}, {
 
 -- Installer media with the developer entries on.
 local d = check("installer media, debug", { media = true, debug = true }, {
-	count = 10,
-	present = { "Boot trace", "Network debugging", "Try Daemonarchy (live desktop)",
-	    "Boot Options" },
+	count = 9,
+	present = { "Boot trace", "Network debugging", "Boot Options" },
+	absent = { "Try Daemonarchy" },
 })
 check("installed with BEs, debug", { zfs = true, debug = true }, {
 	count = 10, present = { "Boot trace", "Network debugging", "Boot Environments" },
@@ -256,7 +252,7 @@ check("trace stick", { stick = true }, {
 })
 -- Non-UEFI boot: the debug entries' own visible() hides them either way.
 check("BIOS installer media", { media = true, uefi = false, boottrace = false }, {
-	count = 8, absent = { "Boot trace", "Network debugging" },
+	count = 7, absent = { "Boot trace", "Network debugging" },
 })
 
 -- Loading the brand file again (the drawer may include it on redraw) must not
@@ -266,5 +262,5 @@ dofile(brand)
 assert(#d.menu.welcome.entries() == before, "the brand file wrapped the menu twice")
 
 if not report then
-	print("PASS: real menu.lua + drawer.lua with the brand file: unique keys, entries inside the frame (last row <= 22), live entry on the installer media only, debug entries only on request")
+	print("PASS: real menu.lua + drawer.lua with the brand file: unique keys, entries inside the frame (last row <= 22), no live desktop entry, debug entries only on request")
 end

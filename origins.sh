@@ -35,13 +35,11 @@ net/if_brcmfmac-kmod
 x11/nvidia-driver x11/nvidia-kmod graphics/nvidia-drm-612-kmod x11/linux-nvidia-libs
 "
 
-# The live desktop's packages (build-iso.sh live-packages) are installed into
-# the live root from the same poudriere repository. The desktop's own
-# dependencies already bring Hyprland, seatd, D-Bus, Mesa, foot, DejaVu, GTK 3
-# and PyGObject into the bulk; these origins are needed only by the live root
-# (sudo, and py312-sqlite3 for parallel-fetch's exact install plan).
-# Add them to the bulk list with ISO_ORIGINS. They are not copied into the
-# ISO's package repository.
+# Packages installed only into the installer medium's root (build-iso.sh
+# live-packages) from the same poudriere repository: py312-sqlite3 for
+# parallel-fetch's exact install plan. The live desktop that also needed sudo
+# was retired in 1.6.1. Add them to the bulk list with ISO_ORIGINS. They are
+# not copied into the ISO's package repository.
 LIVE_ORIGINS="
-security/sudo databases/py-sqlite3@py312
+databases/py-sqlite3@py312
 "
