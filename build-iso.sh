@@ -32,6 +32,37 @@ POUDRIERE_DATA=${POUDRIERE_DATA:-/usr/local/poudriere/data}
 OUTDIR=${OUTDIR:-$POUDRIERE_DATA/images}
 ABI=${ABI:-$image_abi}
 [ "$ABI" = "$image_abi" ] || { echo "ABI $ABI does not match ARCH $ARCH" >&2; exit 1; }
+# Raspberry Pi 4 boot firmware: the aarch64 image must name the pinned pftf
+# RPi4 UEFI release ZIP and its SHA-256 (docs/aarch64.md). Only an explicit
+# PLATFORM_BOOT_FIRMWARE=none builds a generic-only image, which the release
+# verify gate then refuses. amd64 never carries it.
+PLATFORM_BOOT_FIRMWARE=${PLATFORM_BOOT_FIRMWARE:-}
+PLATFORM_BOOT_FIRMWARE_SHA256=${PLATFORM_BOOT_FIRMWARE_SHA256:-}
+if [ "$ARCH" != aarch64 ]; then
+    [ -z "$PLATFORM_BOOT_FIRMWARE$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
+        echo "PLATFORM_BOOT_FIRMWARE is for the aarch64 image only, not $ARCH" >&2; exit 1;
+    }
+elif [ "$PLATFORM_BOOT_FIRMWARE" = none ]; then
+    [ -z "$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
+        echo 'PLATFORM_BOOT_FIRMWARE=none takes no PLATFORM_BOOT_FIRMWARE_SHA256' >&2; exit 1;
+    }
+    echo 'WARNING: building an aarch64 image without Raspberry Pi 4 firmware' >&2
+    PLATFORM_BOOT_FIRMWARE=
+else
+    [ -n "$PLATFORM_BOOT_FIRMWARE" ] && [ -n "$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
+        echo 'Set PLATFORM_BOOT_FIRMWARE and PLATFORM_BOOT_FIRMWARE_SHA256 to the pinned Pi4 UEFI firmware ZIP (or PLATFORM_BOOT_FIRMWARE=none)' >&2
+        exit 1
+    }
+    [ -f "$PLATFORM_BOOT_FIRMWARE" ] && [ ! -L "$PLATFORM_BOOT_FIRMWARE" ] || {
+        echo "PLATFORM_BOOT_FIRMWARE is not a regular file: $PLATFORM_BOOT_FIRMWARE" >&2; exit 1;
+    }
+    platform_digest=$(sha256 -q "$PLATFORM_BOOT_FIRMWARE" 2>/dev/null ||
+        sha256sum "$PLATFORM_BOOT_FIRMWARE" | cut -d' ' -f1)
+    [ "$platform_digest" = "$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
+        echo "PLATFORM_BOOT_FIRMWARE digest $platform_digest differs from its pin" >&2; exit 1;
+    }
+fi
+export PLATFORM_BOOT_FIRMWARE PLATFORM_BOOT_FIRMWARE_SHA256
 POUDRIERE_ETC=${POUDRIERE_ETC:-}
 
 poudriere_run() {

@@ -320,6 +320,65 @@ Portable checks: `bash tests/image-architecture.sh`, `sh tests/package-repositor
 `python3 tests/release-asset-names.py` and, with the LitAI interpreter,
 `tests/release-input-graph.py`.
 
+## Raspberry Pi 4 boot firmware (planned for 1.6.1)
+
+The Pi 4 EEPROM bootloader needs its own first-stage firmware on the medium's
+FAT partition; with only `EFI/BOOT/BOOTAA64.EFI` it stops at "Firmware not
+found" (1.6.0). From 1.6.1 the aarch64 ESP also carries the
+[pftf RPi4 UEFI](https://github.com/pftf/RPi4/releases/tag/v1.53) v1.53 release
+files: `start4.elf`, `fixup4.dat` and `config.txt`, which load `RPI_EFI.fd` as
+the armstub, plus the BCM2711 DTBs, overlays and licence files. These are the
+16 files, byte for byte, that the physical Pi 4 booted from USB in
+2026-11/12 (`RPI_EFI.fd` SHA-256 `8334d9d3…0104c5`). The UEFI firmware then
+starts the image's own loader.
+
+The aarch64 build must name the unmodified upstream release ZIP and its pin:
+
+```sh
+PLATFORM_BOOT_FIRMWARE=/inputs/RPi4_UEFI_Firmware_v1.53.zip \
+PLATFORM_BOOT_FIRMWARE_SHA256=ca9973e2a7a546b3df871cfb7382e656829114b6dfa424f40dc67cc90a217d88 \
+ARCH=aarch64 ... sh build-iso.sh
+```
+
+That digest is the publisher's GitHub release digest. `build-iso.sh` refuses an
+aarch64 build without the pair, with a mismatched digest, and on amd64.
+`PLATFORM_BOOT_FIRMWARE=none` builds a generic-only image for development; the
+release `verify` step refuses it. Do not use firmware copied from a used stick:
+pftf keeps its UEFI variables inside `RPI_EFI.fd`, including boot entries that
+name the board's MAC address and the stick's serial number.
+
+`scripts/make-efi-iso.sh` stages the checked files in the live root with
+`platform-boot.py stage`, then builds a 16 MiB FAT16 ESP (instead of 2 MiB
+FAT12) with the firmware beside the loader. The protective MBR, the GPT ESP
+entry at LBA 80 and the El Torito EFI entry are unchanged; amd64 media are
+untouched. The firmware defaults stay: ACPI mode and the 3 GiB RAM limit, as on
+the working board. The root is read in place from the medium, not loaded into
+RAM.
+
+When the installer runs on a Pi 4 (SMBIOS product `Raspberry Pi 4 Model B`, or
+the Pi 400 and CM4 names), it admits the staged payload before writing any
+partition and copies it to the fresh target ESP after the generic loaders,
+reading every file back, so the installed disk boots on its own. A shared
+(dual-boot) ESP on a Pi is refused before any disk change. Other aarch64
+machines ignore the payload. No EEPROM setting is changed.
+
+The release `verify` step runs `scripts/media-layout.py compare
+--require-pi4-esp` for aarch64: FAT16 or larger, and `RPI_EFI.FD`, `CONFIG.TXT`,
+`START4.ELF`, `FIXUP4.DAT`, `BCM2711-RPI-4-B.DTB` and the loader present. This
+requirement cannot be waived. Growing the ESP is not a regression against the
+1.5.1 baseline, so no layout waiver is involved.
+
+Portable checks: `python3 tests/platform-boot.py` (set
+`DAEMONARCHY_PI4_FIRMWARE_ZIP` to also stage the real ZIP),
+`python3 tests/media-layout.py` (mtools and `mkfs.fat`) and
+`bash tests/image-architecture.sh`. They do not establish that a Pi boots.
+Known on the board, not changed by this: with fresh firmware variables the
+recorded pftf boot order puts PXE, HTTP and the UEFI Shell before the USB disk
+(`verification/pi4-r10-uefi-usb-priority-development-20261129.json` on main),
+so the first boot can stop in network boot or the Shell. Choose the USB disk in
+the firmware Boot Manager (Esc at the Raspberry Pi logo). A USB-first default
+needs a preset variable store and remains deferred.
+
 ## Worker bring-up: FreeBSD arm64 under VMware on Apple silicon
 
 ### Install media

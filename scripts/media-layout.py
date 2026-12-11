@@ -2,7 +2,7 @@
 """Record and compare the boot layout of a release image.
 
   media-layout.py manifest IMAGE [--out FILE]
-  media-layout.py compare BASELINE.json CANDIDATE.json [--waivers FILE]
+  media-layout.py compare BASELINE.json CANDIDATE.json [--waivers FILE] [--require-pi4-esp]
 
 `manifest` reads a raw image (or a .xz, streamed) without mounting or
 writing anything. It records the protective MBR, every GPT entry, the
@@ -18,6 +18,11 @@ A waiver without a reason is refused.
 
 1.6.0 shipped an amd64 ESP that shrank from 10 MiB FAT16 to 2 MiB FAT12
 and was ignored by Apple firmware; no gate compared media with 1.5.1.
+
+--require-pi4-esp (the aarch64 release) additionally requires the primary
+ESP to be FAT16 or larger and to carry the Raspberry Pi 4 UEFI first-stage
+firmware beside the EFI loader. These are requirements, not regressions, and
+cannot be waived. A larger ESP with more files is never a regression.
 """
 import argparse, hashlib, io, json, lzma, struct, subprocess, sys, tempfile, uuid
 from pathlib import Path
@@ -165,6 +170,25 @@ def primary_esp(m: dict):
     return max(valid, key=lambda e: e['bytes']) if valid else None
 
 
+PI4_ESP_FILES = ('EFI/BOOT/BOOTAA64.EFI', 'RPI_EFI.FD', 'CONFIG.TXT', 'START4.ELF',
+                 'FIXUP4.DAT', 'BCM2711-RPI-4-B.DTB')
+
+
+def pi4_esp_problems(cand: dict) -> list:
+    """What the Pi 4 EEPROM and pftf UEFI need on the medium's ESP."""
+    c = primary_esp(cand)
+    if not c:
+        return [('pi4.esp.present', 'candidate has no readable ESP for the Raspberry Pi 4')]
+    problems = []
+    if FAT_RANK[c['fat_type']] < FAT_RANK['FAT16']:
+        problems.append(('pi4.esp.fat_type', f"Pi 4 ESP is {c['fat_type']}, not FAT16 or FAT32"))
+    files = c.get('files') if isinstance(c.get('files'), dict) else {}
+    for name in PI4_ESP_FILES:
+        if name not in files:
+            problems.append((f'pi4.esp.file.{name}', f'Pi 4 ESP lacks {name}'))
+    return problems
+
+
 def compare(base: dict, cand: dict) -> list:
     problems = []
     for path in base['boot_paths']:
@@ -194,6 +218,7 @@ def main() -> int:
     c.add_argument('baseline', type=Path)
     c.add_argument('candidate', type=Path)
     c.add_argument('--waivers', type=Path)
+    c.add_argument('--require-pi4-esp', action='store_true')
     args = parser.parse_args()
     if args.command == 'manifest':
         text = json.dumps(manifest(args.image), indent=2, sort_keys=True) + '\n'
@@ -213,9 +238,14 @@ def main() -> int:
     for field, msg in problems:
         print(('WAIVED ' if field in waive else 'REGRESSION ') + f'{field}: {msg}'
               + (f' ({waive[field]})' if field in waive else ''))
-    if failed:
+    missing = pi4_esp_problems(json.loads(args.candidate.read_text())) if args.require_pi4_esp else []
+    for field, msg in missing:
+        print(f'REQUIRED {field}: {msg}')
+    if failed or missing:
         return 1
     print('No media-layout regression against the baseline.')
+    if args.require_pi4_esp:
+        print('The ESP carries the Raspberry Pi 4 UEFI first-stage firmware.')
     return 0
 
 

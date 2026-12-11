@@ -245,11 +245,13 @@ step_verify() {
   command -v mdir >/dev/null || fail 'mtools (mdir, mtype) is required for the media-layout gate'
   python3 "$WORK/product-$(short)/scripts/media-layout.py" manifest "$xz" --out "$out/media-layout.json" \
     || fail 'could not record the media layout'
-  if [ -f "$waivers" ]; then
-    python3 "$WORK/product-$(short)/scripts/media-layout.py" compare "$baseline" "$out/media-layout.json" --waivers "$waivers"
-  else
-    python3 "$WORK/product-$(short)/scripts/media-layout.py" compare "$baseline" "$out/media-layout.json"
-  fi || fail 'boot-media layout regressed against the previous release'
+  # The aarch64 image must also boot a Raspberry Pi 4: its ESP carries the
+  # pinned Pi UEFI firmware (build-iso.sh PLATFORM_BOOT_FIRMWARE). Not waivable.
+  local layout_args=()
+  [ -f "$waivers" ] && layout_args+=(--waivers "$waivers")
+  [ "${ARCH:-amd64}" = aarch64 ] && layout_args+=(--require-pi4-esp)
+  python3 "$WORK/product-$(short)/scripts/media-layout.py" compare "$baseline" "$out/media-layout.json" \
+    ${layout_args[@]+"${layout_args[@]}"} || fail 'boot-media layout regressed against the previous release or lacks required boot files'
   # The version of the commit being mastered, not of wherever this script runs from.
   version=$(tr -d '[:space:]' <"$WORK/product-$(short)/VERSION")
   if command -v bsdtar >/dev/null; then

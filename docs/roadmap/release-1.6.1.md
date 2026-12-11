@@ -64,9 +64,24 @@ menu offers no live entry. The installed desktop is unchanged.
 
 - Enforced verified boot of a RAM root. It needs a design that does not load the
   whole root through firmware.
-- Raspberry Pi 4 and 5. A Pi release needs, in the release build: the firmware ESP,
-  `RamLimitTo3GB=0`, a boot order that prefers USB baked into the firmware variables,
-  a root read in place from the medium, and a blocking physical boot test.
+- Raspberry Pi 5, and for the Pi 4: the full 8 GiB (`RamLimitTo3GB=0`, which also
+  changes the firmware's DMA tables) and a boot order that prefers USB baked into
+  the firmware variables.
+
+## Raspberry Pi 4 USB boot restored (operator request, 2026-12-11)
+
+Not a 1.5.1 capability, so not a parity item. The physical Pi 4 booted
+Daemonarchy from USB to the live desktop in 2026-11/12 with the pftf UEFI v1.53
+firmware in a 16 MiB FAT16 ESP, ACPI mode and the default 3 GiB limit; 1.6.0 and
+the first 1.6.1 builds dropped that firmware. The aarch64 ESP now carries the
+same 16 files from the pinned upstream release ZIP (`PLATFORM_BOOT_FIRMWARE`,
+required by `build-iso.sh` for aarch64) and the installer copies them to the
+target ESP on a Pi. The root is read in place, so the 3 GiB limit no longer
+blocks the boot. `master-release.sh verify` requires the Pi files on the aarch64
+ESP (`media-layout.py --require-pi4-esp`, not waivable). Details:
+[aarch64.md](../aarch64.md#raspberry-pi-4-boot-firmware-planned-for-161). A physical Pi 4
+boot of the exact image to the installer, and an installed boot, are still
+needed before the release notes claim Pi 4 support.
 
 ## Gates that block a 1.6.1 release
 
@@ -74,7 +89,8 @@ menu offers no live entry. The installed desktop is unchanged.
    `master-release.sh verify`): no boot path may disappear, no ESP may shrink or move
    to a smaller FAT type, and no ESP file may be lost. Baselines are in
    `release/media-baseline/`; a waiver must name the field and give a reason.
-   It refuses the withdrawn 1.6.0 amd64 image (`tests/media-layout.py`).
+   It refuses the withdrawn 1.6.0 amd64 image (`tests/media-layout.py`). For
+   aarch64 it also requires the Raspberry Pi 4 firmware ESP.
 2. **The 1.5.1 build checks**, present on this branch: image size, xz round-trip,
    GPU packages, checkout-kernel identity, checkout feed ABI and closure feed.
 3. **Feature parity with 1.5.1** (`scripts/feature-parity.py`, the

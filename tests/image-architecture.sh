@@ -41,6 +41,22 @@ refuses env ARCH=arm64 sh "$here/build-iso.sh"
 { env ARCH=aarch64 ABI=FreeBSD:16:amd64 sh "$here/build-iso.sh" 2>&1 || true; } | grep -q 'does not match ARCH'
 refuses env ARCH=riscv64 sh "$here/pkg-repo.sh" collect
 
+# The aarch64 image names its pinned Raspberry Pi 4 firmware, or explicitly
+# none; amd64 never takes it. All refused before any FreeBSD tool runs.
+unset PLATFORM_BOOT_FIRMWARE PLATFORM_BOOT_FIRMWARE_SHA256
+{ env ARCH=aarch64 sh "$here/build-iso.sh" 2>&1 || true; } | grep -q 'Set PLATFORM_BOOT_FIRMWARE'
+printf 'fixture' >"$work/firmware.zip"
+{ env ARCH=aarch64 PLATFORM_BOOT_FIRMWARE="$work/firmware.zip" PLATFORM_BOOT_FIRMWARE_SHA256="$(printf '0%.0s' {1..64})" \
+    sh "$here/build-iso.sh" 2>&1 || true; } | grep -q 'differs from its pin'
+{ env ARCH=aarch64 PLATFORM_BOOT_FIRMWARE="$work/firmware.zip" sh "$here/build-iso.sh" 2>&1 || true; } \
+  | grep -q 'Set PLATFORM_BOOT_FIRMWARE'
+{ env ARCH=aarch64 PLATFORM_BOOT_FIRMWARE=none PLATFORM_BOOT_FIRMWARE_SHA256=x sh "$here/build-iso.sh" 2>&1 || true; } \
+  | grep -q 'takes no PLATFORM_BOOT_FIRMWARE_SHA256'
+{ env ARCH=amd64 PLATFORM_BOOT_FIRMWARE="$work/firmware.zip" sh "$here/build-iso.sh" 2>&1 || true; } \
+  | grep -q 'aarch64 image only'
+# The amd64 hybridiso path does not pass through the Pi firmware code.
+! grep -n 'PLATFORM_BOOT' "$here/scripts/image-architecture.sh"
+
 # Every amd64-only ISO origin is an ISO origin; the remainder suits aarch64.
 source "$here/origins.sh"
 for origin in $ISO_ORIGINS_AMD64_ONLY; do
