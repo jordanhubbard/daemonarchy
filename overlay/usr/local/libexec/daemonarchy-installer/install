@@ -198,6 +198,7 @@ pciconf -l >"$gpu_inventory"
 gpu_select "$gpu_inventory" "$ISO_SHARE/gpu-ids"
 rm -f "$gpu_inventory"
 gpu_resolve_packages "$ISO_SHARE/gpu-packages" "$REPO"
+gpu_resolve_desktop_packages "$REPO" "$ABI"
 gpu_prepare_live_compat
 cuda_options_prepare
 if $macbook_bcm4364; then
@@ -574,7 +575,7 @@ pkg_command=(env ASSUME_ALWAYS_YES=yes IGNORE_OSVERSION=yes pkg -r "$TARGET" -o 
 pkg_target() {
   "${pkg_command[@]}" "$@"
 }
-packages=(pkg bash sudo daemonarchy octopkg wifi-firmware-kmod "${gpu_exact_packages[@]}" "${gpu_userspace_packages[@]}")
+packages=(pkg bash sudo daemonarchy octopkg wifi-firmware-kmod "${gpu_exact_packages[@]}" "${gpu_userspace_packages[@]}" "${gpu_desktop_exact_packages[@]}")
 # www/chromium has no aarch64 package (no builder finishes it) and neither does
 # Firefox or any Chromium-family browser (docs/aarch64.md), so an aarch64 desktop's
 # default browser is Epiphany (WebKitGTK, already in the closure).
@@ -829,7 +830,7 @@ done
 # ---------------------------------------------------------------- network services
 
 # Verify the package files before the optional CUDA additions. They replace the
-# desktop's vendor menu and, through Rocky's dnf, files that linux-rl9 packages
+# desktop's optional Cudalab menu entry and, through Rocky's dnf, files that linux-rl9 packages
 # own, so a check made after them would report that work as corruption (and pkg
 # aborts on a path that became a directory).
 log "Checking installed package files."
