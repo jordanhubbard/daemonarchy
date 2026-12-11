@@ -632,6 +632,7 @@ network_step_title() {
     dns-try) echo "Asking $2 for $NB_DNS_NAME..." ;;
     clock) echo 'Checking the system clock...' ;;
     firmware) echo 'Checking device firmware...' ;;
+    apple-download) echo "Downloading the MacBook Wi-Fi firmware from Apple's recovery image (about 750 MiB)..." ;;
     wifi-prepare) echo 'Preparing Wi-Fi radios...' ;;
     static) echo "Setting the address on $2..." ;;
     *) echo 'Checking the network...' ;;
@@ -646,13 +647,36 @@ network_step_bound() {
     dns-fallback) echo 90 ;;
     clock) echo 90 ;;
     firmware|wifi-prepare) echo 900 ;;
+    # 750 MiB at 0.25 MiB/s; the importer's own 30-second read timeout
+    # catches a stalled connection long before this.
+    apple-download) echo 3600 ;;
     *) echo 60 ;;
   esac
 }
 
 nb_hook_run() {
+  [[ $1 != apple-download ]] || { nb_hook_run_progress "$@"; return; }
   gum spin --spinner pulse --title "$(network_step_title "$@")" -- \
     timeout "$(network_step_bound "$1")" "$NB_EXEC" "$@"
+}
+
+# A long download shows how far it has got instead of a bare spinner.
+nb_hook_run_progress() {
+  local pid status line last='' log=${NB_LOG:-$NB_STATE/log} start
+  start=$(wc -l <"$log" 2>/dev/null || echo 0)
+  say "$(network_step_title "$@")"
+  timeout "$(network_step_bound "$1")" "$NB_EXEC" "$@" </dev/null >/dev/null 2>&1 &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    line=$(tail -n "+$((start + 1))" "$log" 2>/dev/null | grep -a '^Apple recovery image: ' | tail -n 1)
+    if [[ -n $line && $line != "$last" ]]; then
+      say --foreground 8 "  ${line#Apple recovery image: }"
+      last=$line
+    fi
+    sleep 2
+  done
+  wait "$pid" && status=0 || status=$?
+  return "$status"
 }
 
 nb_hook_show() {
@@ -669,6 +693,7 @@ nb_hook_result() {
     dns|dns-fallback|dns-try|dns-ensure) label='DNS' ;;
     clock) label='System clock' ;;
     firmware) label='Device firmware' ;;
+    apple-download) label='MacBook Wi-Fi firmware download' ;;
     wifi-prepare) label='Wi-Fi radios' ;;
     wifi-join) label='Wi-Fi' ;;
     static) label='Static address' ;;
@@ -759,7 +784,7 @@ network_bringup_auto() { $nb_ui_ran || network_bringup_ui; }
 
 network_bringup_summary() {
   local line
-  while IFS= read -r line; do say --foreground 8 "$line"; done < <(nb_report dhcp wifi-join dns clock firmware)
+  while IFS= read -r line; do say --foreground 8 "$line"; done < <(nb_report dhcp wifi-join dns clock firmware apple-download)
 }
 
 network_bringup_options() {
