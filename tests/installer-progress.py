@@ -9,6 +9,7 @@ import fcntl
 import hashlib
 import importlib.machinery
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -23,7 +24,9 @@ import sys
 import tempfile
 import termios
 import time
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT/'overlay/usr/local/libexec/daemonarchy-installer/progress-dashboard.py'
@@ -315,7 +318,9 @@ class MeasuredProgressTests(unittest.TestCase):
 
 def clean_env():
     env = dict(os.environ)
-    for name in ('NO_COLOR', 'COLORTERM', 'DAEMONARCHY_REDUCED_MOTION', 'DAEMONARCHY_CONSOLE',
+    # Locale probes must not inherit the host Python's coerced LC_CTYPE.
+    for name in ('LC_ALL', 'LC_CTYPE', 'NO_COLOR', 'COLORTERM', 'DAEMONARCHY_REDUCED_MOTION',
+                 'DAEMONARCHY_CONSOLE',
                  'DAEMONARCHY_COLOR', 'DAEMONARCHY_GLYPHS', 'DAEMONARCHY_PROGRESS_STYLE',
                  'DAEMONARCHY_SOUND', 'DAEMONARCHY_SOUND_DEVICE', 'DAEMONARCHY_UNATTENDED'):
         env.pop(name, None)
@@ -631,6 +636,56 @@ class RenderingTests(unittest.TestCase):
         self.assertEqual(ui.decode_keys(b'\x1b', final=True)[0], ['esc'])
 
 
+class SignalHandlingTests(unittest.TestCase):
+    def run_with_callback(self, callback, io_handler=False):
+        class Director:
+            def feed(self, _snapshot):
+                if io_handler:
+                    app = SimpleNamespace(sound_state=object(),
+                                          director=SimpleNamespace(client=SimpleNamespace(_fresh=callback)))
+                    ui.App.sound_label(app)
+                else:
+                    callback()
+
+        fake_sound = SimpleNamespace(Client=lambda: None, Director=lambda _client: Director())
+        saved = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                log, status = Path(directory) / 'log', Path(directory) / 'status'
+                log.touch()
+                status.write_text('0\n')
+                args = SimpleNamespace(log=log, status=status, events=None, input_pin=None,
+                                       repository_pin=None, style='plain', summary_file=None)
+                with patch.object(ui, 'sound', fake_sound), patch.object(sys, 'stdout', io.StringIO()), \
+                        patch.dict(os.environ, {'DAEMONARCHY_ACTIVITY': 'off'}):
+                    return ui.run(args)
+        finally:
+            for signum, handler in saved.items():
+                signal.signal(signum, handler)
+
+    def test_signals_escape_optional_feature_error_handler(self):
+        for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(signal=signum):
+                self.assertEqual(self.run_with_callback(lambda: signal.raise_signal(signum)),
+                                 (128 + signum, False))
+
+    def test_signals_escape_io_error_handler(self):
+        for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(signal=signum):
+                self.assertEqual(self.run_with_callback(lambda: signal.raise_signal(signum), True),
+                                 (128 + signum, False))
+
+    def test_ordinary_optional_error_preserves_installer_result(self):
+        def fail():
+            raise RuntimeError('optional sound failed')
+        self.assertEqual(self.run_with_callback(fail), (0, True))
+
+    def test_ordinary_io_error_preserves_installer_result(self):
+        def fail():
+            raise OSError('optional sound state is unavailable')
+        self.assertEqual(self.run_with_callback(fail, True), (0, True))
+
+
 class RetainedInstallReplayTests(unittest.TestCase):
     FIXTURE = ROOT/'tests/fixtures/installer-progress/macbook-1.3.1-install.log'
 
@@ -762,8 +817,9 @@ class TmuxWindowControlTests(unittest.TestCase):
         self.press(tty, key)
 
     def started(self, tty):
-        self.until(tty, lambda: 'Base sets' in self.capture('install:0.0'), 10)
-        self.assertEqual(self.panes()[0][2], 'progress')
+        # The dashboard can render before the wrapper names/configures its pane.
+        self.until(tty, lambda: 'Base sets' in self.capture('install:0.0')
+                   and self.panes()[0][2] == 'progress', 10)
 
     def test_splits_windows_views_and_navigation_use_tmux_default_keys(self):
         with self.screen() as tty:
@@ -1420,6 +1476,19 @@ class CharmTests(unittest.TestCase):
         self.assertEqual(charm.mascot_expression(3.0, 'happy'), 'happy')
 
 class CostTests(unittest.TestCase):
+    def test_fast_truecolor_refresh_keeps_output_bounded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log, status = Path(directory)/'log', Path(directory)/'status'
+            log.write_bytes(RetainedInstallReplayTests.FIXTURE.read_bytes())
+            env = dict(clean_env(), TERM='xterm-256color', COLORTERM='truecolor',
+                       DAEMONARCHY_FPS='20')
+            with Terminal([str(log), str(status)], env, 60, 200) as tty:
+                tty.read_for(2)
+                before = len(tty.captured)
+                tty.read_for(6)
+                self.assertLess((len(tty.captured) - before) / 6, 30000,
+                                'requested frame rate must preserve the output budget')
+
     def test_drawing_cost_is_bounded(self):
         with tempfile.TemporaryDirectory() as directory:
             log, status = Path(directory)/'log', Path(directory)/'status'
