@@ -74,7 +74,8 @@ assertion unchanged. The retained records are in [the acceptance record](../veri
 
 | Item | Why it is not in this release |
 | --- | --- |
-| Physical Raspberry Pi 4, Raspberry Pi 5, Intel MacBookPro16,1 and Apple M2 | Untested. No fresh image was installed on physical hardware. See the [support limitations](roadmap/release-1.6.0.md#physical-hardware-support-limitations-operator-decision-2026-12-10). |
+| Physical Raspberry Pi 4 | **Does not boot.** Tried on 2026-12-10 from a USB stick, it stops with "Firmware not found" and cannot open the stick. The image has only `EFI/BOOT/BOOTAA64.EFI`, with no Raspberry Pi firmware, so the Pi 4 needs separately supplied UEFI firmware that 1.6.0 does not provide. Unsupported. |
+| Physical Raspberry Pi 5, Intel MacBookPro16,1 and Apple M2 | Untested. No fresh image was installed on physical hardware. See the [support limitations](roadmap/release-1.6.0.md#physical-hardware-support-limitations-operator-decision-2026-12-10). |
 | NVIDIA RTX Spark (aarch64) | Native hardware acceptance is still pending. |
 | Running the hardware trace images | Built from the accepted ISOs but never booted, in a virtual machine or on hardware. |
 | Bazel builds and Nix package management | Deferred to [1.7](roadmap/release-1.7.0.md). |

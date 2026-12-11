@@ -323,7 +323,7 @@ run, and none may be described as passed.
 
 | Hardware | 1.6.0 status | What is and is not established |
 | --- | --- | --- |
-| Raspberry Pi 4B | Untested, unsupported claim | Emulator and bootstrap controls only; read-only observation of an existing board's storage. No fresh RC image was installed on physical hardware. |
+| Raspberry Pi 4B | **Does not boot; unsupported** | Tried 2026-12-10 from a USB stick: "Firmware not found", cannot open the stick. The image has only a UEFI loader and no Raspberry Pi firmware. Earlier evidence is emulator and bootstrap controls only. |
 | Raspberry Pi 5 | Untested, unsupported claim | Emulator work only; no physical board result. |
 | Intel MacBookPro16,1 | Not qualified for 1.6.0 | The earlier 1.4/1.5 MacBook notes in [hardware quirks](../hardware-quirks.md) are not RC acceptance. No fresh RC install, installed boot, thermal or recovery run was performed. |
 | Apple M2 | Untested, unsupported claim | No physical result. |

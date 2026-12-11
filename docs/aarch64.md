@@ -21,7 +21,11 @@ QEMU/KVM on an aarch64 worker: the installer, UEFI boot, SDDM login, the Hyprlan
 native browser and package manager (eight desktop checks) and the 329-command installed command router all
 passed. The trace image was built from that ISO and has never been booted.
 
-**Not tested:** any physical arm64 machine. Raspberry Pi 4, Raspberry Pi 5 and Apple M2 are recorded as
+**Raspberry Pi 4: does not boot.** Tried from a USB stick on 2026-12-10, it stops with "Firmware not found" and cannot open
+the stick. The image has only `EFI/BOOT/BOOTAA64.EFI` and no Raspberry Pi firmware (no `start4.elf`, `config.txt`,
+device trees or Pi UEFI), so a Pi 4 needs separately supplied UEFI firmware that this release does not provide.
+
+**Not tested:** any other physical arm64 machine. Raspberry Pi 5 and Apple M2 are recorded as
 support limitations (the [1.6.0 plan](roadmap/release-1.6.0.md#physical-hardware-support-limitations-operator-decision-2026-12-10)),
 and NVIDIA RTX Spark support is still pending ([application note](application-note-rtx-spark.md)). A virtual-machine
 result does not qualify physical firmware, storage, thermal or power behaviour.

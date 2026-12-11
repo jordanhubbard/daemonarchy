@@ -30,7 +30,7 @@ The latest stable release is **[Daemonarchy 1.6.0](https://github.com/jordanhubb
 - [amd64 trace image checksum](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-hwtrace-1.6.0-amd64.img.xz.sha256) of the compressed file: `c7240ac8c20c42e8088e9fa9096caaa03a13b436d9735ca25406487091862356`.
 - [arm64 hardware bring-up trace image, xz-compressed](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-hwtrace-1.6.0-aarch64.img.xz): 15,233,324 bytes, never booted; its [checksum](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-hwtrace-1.6.0-aarch64.img.xz.sha256) of the compressed file is `a61f103d912fcf02518de251a1e1a110c909a54273a79a4cbf65d98ba16f2c20`.
 - The release also carries the signed Secure Boot bundle (`daemonarchy-1.6.0-boot.txz` and its `.sig`, amd64 only) and the public certificate in PEM and DER form.
-- **Not tested on physical hardware:** no fresh 1.6.0 image was installed on a Raspberry Pi 4 or 5, an Intel MacBookPro16,1 or an Apple M2; these are support limitations, not results. Read the [1.6.0 release notes](docs/release-1.6.0.md) and their hardware status and limits before installing. Wi-Fi and Hyprland are not guaranteed on any particular machine.
+- **Not tested on physical hardware:** no fresh 1.6.0 image was installed on a Raspberry Pi 5, an Intel MacBookPro16,1 or an Apple M2; these are support limitations, not results. **The Raspberry Pi 4 does not boot the 1.6.0 arm64 image** ("Firmware not found"): the image has no Raspberry Pi firmware. Read the [1.6.0 release notes](docs/release-1.6.0.md) and their hardware status and limits before installing. Wi-Fi and Hyprland are not guaranteed on any particular machine.
 
 ## From download to desktop
 
@@ -147,7 +147,8 @@ say what was done and what was not. What changed since 1.5.1:
 - **Native virtual-machine acceptance** on the exact release images (amd64 enforced profile and arm64): UEFI
   install, desktop login and the installed command router.
 - **Hardware trace images** for both architectures, built from the accepted ISOs. They have never been booted.
-- **Not tested:** physical Raspberry Pi 4, Raspberry Pi 5, Intel MacBookPro16,1 and Apple M2. NVIDIA RTX Spark
+- **Does not boot:** the Raspberry Pi 4, which stops with "Firmware not found" because the image carries no Pi firmware.
+- **Not tested:** physical Raspberry Pi 5, Intel MacBookPro16,1 and Apple M2. NVIDIA RTX Spark
   support is still pending. Bazel builds and Nix package management moved to 1.7, and upgrading an installed
   system by image is neither tested nor supported.
 
