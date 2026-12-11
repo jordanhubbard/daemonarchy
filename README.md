@@ -20,24 +20,24 @@ Each release is built from a FreeBSD 16.0-CURRENT snapshot. CURRENT moves daily,
 
 ## Download
 
-The latest stable release is **[Daemonarchy 1.5.1](https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.5.1)** (x86-64, BIOS or UEFI, and a community-validation arm64 image), published November 7, 2026, on FreeBSD 16.0-CURRENT, OSVERSION `1600029`. Version 1.2.0 was not published; 1.3.1 followed 1.1.1, 1.4.0 followed 1.3.1, 1.4.1 followed 1.4.0, 1.5.0 followed 1.4.1 and 1.5.1 follows 1.5.0.
+The latest stable release is **[Daemonarchy 1.6.0](https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.6.0)** (x86-64 and arm64, UEFI), on FreeBSD 16.0-CURRENT, OSVERSION `1600032`, with the Omarchy 4.6.0 desktop. Version 1.2.0 was not published; 1.3.1 followed 1.1.1, 1.4.0 followed 1.3.1, 1.4.1 followed 1.4.0, 1.5.0 followed 1.4.1, 1.5.1 followed 1.5.0 and 1.6.0 follows 1.5.1.
 
-- [x86-64 ISO, xz-compressed](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.5.1/daemonarchy-1.5.1-amd64.iso.xz): 1,593,471,020 bytes.
-- [x86-64 checksum](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.5.1/daemonarchy-1.5.1-amd64.iso.xz.sha256) of the compressed file: `de9311416cf29c88525efcec0dcae3990c38cbffe8235035b50b3a8e4d1b84ad`.
-- [arm64 ISO, xz-compressed](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.5.1/daemonarchy-1.5.1-aarch64.iso.xz): 958,315,864 bytes, UEFI only. **This is a community-validation image:** it was verified to boot and install in QEMU and nothing more. The NVIDIA RTX Spark laptop is tested but not yet working (support is deferred); no other physical aarch64 hardware was tested. See [aarch64](docs/aarch64.md) and the [Spark application note](docs/application-note-rtx-spark.md).
-- [arm64 checksum](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.5.1/daemonarchy-1.5.1-aarch64.iso.xz.sha256) of the compressed file: `42106836374a3c15116de7d8569dae66a4ddc11ffd595aecc5dfc3f6485d38b6`.
-- [amd64 hardware bring-up trace image, xz-compressed](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.5.1/daemonarchy-hwtrace-1.5.1-amd64.img.xz): 20,069,016 bytes, for machines that fail early in kernel start ([how to use it](docs/boottrace.md)).
-- [amd64 trace image checksum](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.5.1/daemonarchy-hwtrace-1.5.1-amd64.img.xz.sha256) of the compressed file: `89a2769413c1262050b167bd16b9fdd49e7db20f92daa1c6b635b6e2915cfe98`.
-- [arm64 hardware bring-up trace image, xz-compressed](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.5.1/daemonarchy-hwtrace-1.5.1-aarch64.img.xz): 15,046,456 bytes; its [checksum](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.5.1/daemonarchy-hwtrace-1.5.1-aarch64.img.xz.sha256) of the compressed file is `63e6f5fee9cb0d393afb0c059bc051651c0af735778214310a2e864ed9b03ce1`.
-- The release also carries the signed Secure Boot bundle (`daemonarchy-1.5.1-boot.txz` and its `.sig`, amd64 only) and the public certificate in PEM and DER form.
-- Read the [1.5.1 release notes](docs/release-1.5.1.md) and their hardware status and limits before installing. Wi-Fi and Hyprland are not guaranteed on any particular machine.
+- [x86-64 ISO, xz-compressed](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-1.6.0-amd64.iso.xz): 1,833,238,680 bytes.
+- [x86-64 checksum](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-1.6.0-amd64.iso.xz.sha256) of the compressed file: `27eb3506e9bf3cd3b94f33aad6159538ee32c805dcfdd74a3f9895345ce4a66b`.
+- [arm64 ISO, xz-compressed](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-1.6.0-aarch64.iso.xz): 1,137,406,924 bytes, UEFI only. It was installed and run to a desktop in QEMU only; see [aarch64](docs/aarch64.md) and the [Spark application note](docs/application-note-rtx-spark.md).
+- [arm64 checksum](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-1.6.0-aarch64.iso.xz.sha256) of the compressed file: `12e2c712c19710e6f5e1b5412d87449545b5cff90df4228b3923ffd391f44e8e`.
+- [amd64 hardware bring-up trace image, xz-compressed](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-hwtrace-1.6.0-amd64.img.xz): 20,228,380 bytes ([how to use it](docs/boottrace.md)). It has never been booted.
+- [amd64 trace image checksum](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-hwtrace-1.6.0-amd64.img.xz.sha256) of the compressed file: `c7240ac8c20c42e8088e9fa9096caaa03a13b436d9735ca25406487091862356`.
+- [arm64 hardware bring-up trace image, xz-compressed](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-hwtrace-1.6.0-aarch64.img.xz): 15,233,324 bytes, never booted; its [checksum](https://github.com/jordanhubbard/daemonarchy/releases/download/daemonarchy-1.6.0/daemonarchy-hwtrace-1.6.0-aarch64.img.xz.sha256) of the compressed file is `a61f103d912fcf02518de251a1e1a110c909a54273a79a4cbf65d98ba16f2c20`.
+- The release also carries the signed Secure Boot bundle (`daemonarchy-1.6.0-boot.txz` and its `.sig`, amd64 only) and the public certificate in PEM and DER form.
+- **Not tested on physical hardware:** no fresh 1.6.0 image was installed on a Raspberry Pi 4 or 5, an Intel MacBookPro16,1 or an Apple M2; these are support limitations, not results. Read the [1.6.0 release notes](docs/release-1.6.0.md) and their hardware status and limits before installing. Wi-Fi and Hyprland are not guaranteed on any particular machine.
 
 ## From download to desktop
 
 You need a 64-bit x86 PC (UEFI or legacy BIOS), a USB stick of 4 GB or more (the image is 3.5 GB once decompressed, and writing it erases the stick), a disk or free region of 40 GB or more, and a network connection during the install, because the desktop's roughly 1,200 packages are downloaded then rather than carried on the stick. The [getting-started guide](docs/getting-started.md) has the long version with pictures; this is the short one.
 
 1. **Check the download** (optional, quick). Put the `.iso.xz` and its `.sha256` in one folder and run `sha256sum -c daemonarchy-*.iso.xz.sha256` on Linux, `shasum -a 256 -c daemonarchy-*.iso.xz.sha256` on macOS, or `Get-FileHash` in PowerShell and compare by eye. The checksum covers the compressed file you downloaded. If it says `OK`, the bytes are the ones in the release.
-2. **Write it to the stick.** The image is copied byte for byte, so dragging the file onto the stick does nothing useful. [balenaEtcher](https://etcher.balena.io) flashes the `.iso.xz` directly. With `dd`, find the stick first (`lsblk` on Linux, `diskutil list` on macOS) and be sure of the device name, because `dd` overwrites whatever you point it at: `xz -dc daemonarchy-1.5.1-amd64.iso.xz | sudo dd of=/dev/sdX bs=1M status=progress conv=fsync` on Linux (on macOS use `bs=1m` and the `/dev/rdiskN` name that `diskutil list` shows).
+2. **Write it to the stick.** The image is copied byte for byte, so dragging the file onto the stick does nothing useful. [balenaEtcher](https://etcher.balena.io) flashes the `.iso.xz` directly. With `dd`, find the stick first (`lsblk` on Linux, `diskutil list` on macOS) and be sure of the device name, because `dd` overwrites whatever you point it at: `xz -dc daemonarchy-1.6.0-amd64.iso.xz | sudo dd of=/dev/sdX bs=1M status=progress conv=fsync` on Linux (on macOS use `bs=1m` and the `/dev/rdiskN` name that `diskutil list` shows).
 3. **Boot from it.** Press your machine's boot-menu key at power-on (often F12, F11, F10 or Esc; hold Option on a Mac) and pick the stick. Turn Secure Boot off, or [enroll the project's certificate](docs/secure-boot.md) to keep it on; factory keys alone reject the project's loader. The x86-64 image shows a short FreeBSD loader menu: press **T** to try the desktop live from the stick without touching any disk, or let the countdown run to start the installer.
 4. **Answer the questions.** Keyboard, your name and password, a computer name, a time zone; then the network (a plugged-in cable is usually already up; otherwise choose Join Wi-Fi) and the storage choice. Nothing is written to a disk until you confirm the summary. **Whole-disk mode erases the selected disk**; partition mode replaces only the GPT partition you select, and free-space mode uses existing free space. The installer does not shrink another system's filesystems, so make room from that system first.
 5. **Wait for the success screen.** The installer lays out an EFI partition, swap and a ZFS pool (encrypted if you asked), extracts the base system, then installs the desktop with `pkg`. While it works you can play one of the four arcade games from its Extensions menu. Do not restart until it says it finished: an unexpected reboot is not a completion signal, and if something stops, the [rescue menu](docs/rescue-console.md) keeps the log.
@@ -134,44 +134,30 @@ EOF
 pkg upgrade
 ```
 
-## 1.5.0 release
+## 1.6.0 release
 
-1.5.0 is the current stable release. Its [notes](docs/release-1.5.0.md) and the [plan](docs/roadmap/release-1.5.0.md)
-say what was done and what was not. 1.5.0 was re-scoped on 2026-11-03 to evidenced work; the
-framework-executed build-speed goals (BUILD-001, COMP-001, PERF-001, PERF-002, DEV-001 and the native halves
-of ADOPT-002, SRC-001 and RELEASE-001) moved to [1.5.1](docs/roadmap/release-1.5.1.md). What changed since 1.4.1:
+1.6.0 is the current stable release. Its [notes](docs/release-1.6.0.md) and the [plan](docs/roadmap/release-1.6.0.md)
+say what was done and what was not. What changed since 1.5.1:
 
-- **NVIDIA RTX Spark laptop (aarch64): an official target; support is deferred to 1.6.** The 1.5.1 image still hangs after starting the fourth CPU, as 1.5.0 did. The first physical arm64 machine the project tests. **Tested, not yet working; deferred from 1.5.0 and to be debugged later:** the image boots its kernel there but does not reach a desktop. The stock arm64 kernel stops starting CPUs after `Starting CPU 4 (400)`; with `kern.smp.disabled=1` it reaches init; with the draft bounded-wait fix it boots further and then panics in the kernel. Support stays in the tree and the work continues after 1.5.0 ([application note](docs/application-note-rtx-spark.md)).
-- **Windows programs and Steam (x86-64).** Apps menu entries `Steam` and `Windows Programs`, virtual apps that
-  set up Wine, Wine Mono and DXVK on first launch and run any Windows program you supply
-  ([Windows programs and Steam](docs/windows-apps.md); the Mono and DXVK recipe was contributed by Sam
-  Sheridan). Checked headless on a build VM only; no Windows game or Steam window has run on real hardware.
-- **A graphical package manager, `daemonarchy-pkg`** (GUI-001, partly): a GTK 4 window over the installer's
-  planner, packaged (`ports-mgmt/daemonarchy-pkg`) and listed for the application feed (`origins.sh`); it ships in the 1.5.0 application feed. The menu still opens OctoPkg and it has no real-desktop
-  evidence yet ([status](docs/gui-package-manager.md)).
-- **Sandboxed Lua installer extensions** (EXT-002, SDK API 1.5) and a first fish-tank extension
-  ([sandboxed extensions](docs/sandboxed-extensions.md)); built and tested on a build host, not yet on a
-  real image.
-- **aarch64:** a VirtIO GPU path reaches the SDDM greeter and the session in software in a QEMU guest. Still
-  QEMU only and a community-validation image ([aarch64](docs/aarch64.md)).
-- **Faster login on the MSI Raider 18 HX:** `x11-toolkits/aquamarine` (daemonarchy-ports #44, `PORTREVISION` 2)
-  force-probes display connectors only on a hotplug event and otherwise uses the kernel's cached status
-  (NVIDIA's `nvidia-drm` connectors are still probed as before). The stall it removes was i915's DisplayPort
-  detect on an unplugged port, which Aquamarine probed twice. Measured on that one machine: login to the
-  desktop shell (quickshell) 2.95 s to 1.32 s warm, about 1.6 s faster, from a first version of the patch; the
-  shipped version was run once. **Untested:** hotplug on Intel- and NVIDIA-wired ports, session resume, lid and VT
-  switch. It is an application package, so `pkg upgrade` delivers it.
-- **MacBookPro16,1 Wi-Fi stall after association:** the driver fix is merged in daemonarchy-ports. Evidence is
-  fault injection on the MacBook; the real firmware-side loss was not reproduced and a physical retest is
-  pending. It is a kernel-bound package, so it needs a rebuilt module and re-signed boot bundle.
-- **Build and release-cycle speed** (BUILD-001) is not delivered in 1.5.0 and no speed-up is claimed: the
-  framework-dependent items have not run natively under Literate AI and moved to 1.5.1.
-- **One signing session per release** (SIGN-001, option A): the signed inputs were frozen, then signed in the
-  operator's key windows ([mastering](docs/mastering-1.5.0.md)).
+- **Omarchy 4.6.0 desktop** (`4.6.0_2`) with the ARM theme, on amd64 and arm64.
+- **Enforced verified boot for the amd64 RAM-live installer:** the packed RAM root is authenticated by the
+  signed boot manifest before the media is finalized, and the installed system boots with the verified
+  kernel and an enforced, locked kernel-module policy. Update, activation and rollback of the signed boot
+  bundle were exercised, including rejection of a damaged bundle.
+- **Native virtual-machine acceptance** on the exact release images (amd64 enforced profile and arm64): UEFI
+  install, desktop login and the installed command router.
+- **Hardware trace images** for both architectures, built from the accepted ISOs. They have never been booted.
+- **Not tested:** physical Raspberry Pi 4, Raspberry Pi 5, Intel MacBookPro16,1 and Apple M2. NVIDIA RTX Spark
+  support is still pending. Bazel builds and Nix package management moved to 1.7, and upgrading an installed
+  system by image is neither tested nor supported.
 
 ## Earlier releases
 
 <!-- release-sync: history -->
+1.5.1 was the stable release from November 7, 2026 until 1.6.0. Its base was source `303b364` with
+ports at `e84b4c4c`; its [notes](docs/release-1.5.1.md) cover the first arm64 community-validation image
+and the trace images. 1.5.0 was the stable release until 1.5.1; its [notes](docs/release-1.5.0.md) record
+its qualification and limits.
 1.4.1 was the stable release from October 31, 2026 until 1.5.0. Its base was source `303b364` with ports at
 `dd277aff`; its [notes](docs/release-1.4.1.md) cover a parallel package fetch from signed Daemonarchy feeds, an
 install trace, an installer built on a visual SDK with four arcade games as extensions, cudalab as a virtual
@@ -182,7 +168,7 @@ source `06e5befc` with ports at `b7857842`.
 source `d63d77f4` with ports at `b7857842`.
 <!-- /release-sync -->
 
-Moving an older installation to the 1.5.0 application feed requires a
+Moving an older installation to the 1.6.0 application feed requires a
 coordinated base, kernel and driver upgrade; changing the package URL alone is
 insufficient. Physical GPU, firmware, radio and retained-OS qualification
 remains explicitly recorded rather than inferred from VM tests.

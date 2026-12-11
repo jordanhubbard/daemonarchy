@@ -23,7 +23,10 @@ is the authority for the final images, asset hashes and publication state.
 - The signed Secure Boot bundle `daemonarchy-1.6.0-boot.txz` with its detached `.sig`,
   and the public certificate in PEM and DER form (amd64; aarch64 has none).
 
-This release does not include hardware bring-up trace images.
+- The hardware bring-up trace images `daemonarchy-hwtrace-1.6.0-amd64.img.xz` (20,228,380 bytes, SHA-256
+  `c7240ac8c20c42e8088e9fa9096caaa03a13b436d9735ca25406487091862356`) and `daemonarchy-hwtrace-1.6.0-aarch64.img.xz`
+  (15,233,324 bytes, SHA-256 `a61f103d912fcf02518de251a1e1a110c909a54273a79a4cbf65d98ba16f2c20`), each with a `.sha256`.
+  They are built from the exact accepted ISOs and have **not been run on any machine**, virtual or physical.
 
 Decompress an image before writing it:
 `xz -dc daemonarchy-1.6.0-amd64.iso.xz | dd of=/dev/<usb-device> bs=1M`.
@@ -73,7 +76,7 @@ assertion unchanged. The retained records are in [the acceptance record](../veri
 | --- | --- |
 | Physical Raspberry Pi 4, Raspberry Pi 5, Intel MacBookPro16,1 and Apple M2 | Untested. No fresh image was installed on physical hardware. See the [support limitations](roadmap/release-1.6.0.md#physical-hardware-support-limitations-operator-decision-2026-12-10). |
 | NVIDIA RTX Spark (aarch64) | Native hardware acceptance is still pending. |
-| Hardware trace images | Not built for the 1.6.0 commits. |
+| Running the hardware trace images | Built from the accepted ISOs but never booted, in a virtual machine or on hardware. |
 | Bazel builds and Nix package management | Deferred to [1.7](roadmap/release-1.7.0.md). |
 | Upgrading an installed system by image | Not tested and not supported; a new base arrives with a new image. |
 

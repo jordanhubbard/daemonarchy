@@ -12,7 +12,22 @@ first native results:
   boots to the installer menu under QEMU/EDK2
   ([record](#worker-record-native-bulk-unsigned-feed-and-uefi-iso-2026-10-27)).
 
-## Status in 1.5.1: a community-validation image
+## Status in 1.6.0: native QEMU acceptance, no physical hardware
+
+The 1.6.0 release publishes `daemonarchy-1.6.0-aarch64.iso.xz` and the aarch64 hardware trace image
+`daemonarchy-hwtrace-1.6.0-aarch64.img.xz`. The release arm64 image itself (raw ISO SHA-256
+`95a9de65a5cbfc22d4d06826acd7541f6ae72ca5890132b5dc3dcce27a08fac7`) was installed and run to a desktop in native
+QEMU/KVM on an aarch64 worker: the installer, UEFI boot, SDDM login, the Hyprland session, panel, terminal,
+native browser and package manager (eight desktop checks) and the 329-command installed command router all
+passed. The trace image was built from that ISO and has never been booted.
+
+**Not tested:** any physical arm64 machine. Raspberry Pi 4, Raspberry Pi 5 and Apple M2 are recorded as
+support limitations (the [1.6.0 plan](roadmap/release-1.6.0.md#physical-hardware-support-limitations-operator-decision-2026-12-10)),
+and NVIDIA RTX Spark support is still pending ([application note](application-note-rtx-spark.md)). A virtual-machine
+result does not qualify physical firmware, storage, thermal or power behaviour.
+
+<!-- release-sync: history -->
+## Status in 1.5.1 (history): a community-validation image
 
 The 1.5.1 release publishes `daemonarchy-1.5.1-aarch64.iso.xz` and the aarch64 hardware trace image
 `daemonarchy-hwtrace-1.5.1-aarch64.img.xz`. In QEMU on an Apple silicon Mac (hvf) with the default virtio-net card the final image installs from the published 1.5.1 feeds (all 919 archives, 4.72 GB, in 17 minutes) and boots under UEFI, and every check of `test-qemu.sh` passes: the signed-repository, feed-URL and no-FreeBSD-repository checks, the sound device, and the desktop check (graphical login, input, the Epiphany browser and the package manager). The 1.5.0 known issue, a receive stall on vtnet0 during the package fetch, is fixed in the 1.5.1 kernel (daemonarchy-src #59 and #61: the virtqueue notification checks use a full barrier on every architecture), so `-device e1000e` is no longer needed. The harness gives the `virt` guest a USB tablet and keyboard without VirGL (#289). The image remains a community-validation
@@ -27,6 +42,7 @@ real graphics scripts, not by a full image install. Whether the 1.5.0 aarch64 ap
 People with arm64 hardware are still asked to try the image and report what happens.
 
 The first physical aarch64 target is the NVIDIA RTX Spark laptop, an official target whose support is deferred from 1.5.0 and, after the 1.5.1 image still hung after starting the fourth CPU, to 1.6. The 1.5.0 image boots its kernel there but stops while starting secondary CPUs, so it does not reach a desktop (tested, not yet working in 1.5.0; a draft fix boots further and then panics in the kernel, and the fix is not part of 1.5.0); see the [application note](application-note-rtx-spark.md) for the observations, the cause and the workaround.
+<!-- /release-sync -->
 
 ## Status in 1.4.1: a community-validation image (history)
 

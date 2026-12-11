@@ -87,9 +87,9 @@ original source authority in place, preserving all 272 tracked source entries at
 its reviewed commit. Native retained-project execution and release enforcement
 require separate demonstrated integration.
 
-The current product release is 1.5.1. Its published artifact identity is recorded in
+The current product release is 1.6.0. Its published artifact identity is recorded in
 [`release/current.json`](release/current.json) and its actual qualification scope in the
-[release notes](docs/release-1.5.1.md); 1.5.0 keeps its [notes](docs/release-1.5.0.md),
+[release notes](docs/release-1.6.0.md); 1.5.1 keeps its [notes](docs/release-1.5.1.md), 1.5.0 its [notes](docs/release-1.5.0.md),
 1.4.1 (October 31, 2026) keeps its [notes](docs/release-1.4.1.md),
 1.4.0 its [notes](docs/release-1.4.0.md) and 1.1.1 its [record](docs/testing-1.1.1.md).
 Product responsibilities and current acceptance coverage are mapped in
@@ -221,7 +221,7 @@ DEBUG-003 retains P0 priority.
 
 ## Completed work
 
-[CHANGELOG.md](CHANGELOG.md) records published history; 1.5.1 is the current release and its [notes](docs/release-1.5.1.md) say what shipped. Its ARM image remains community-validation media, and no 1.6 implementation or qualification is inferred from those published artifacts. The 1.3.1 release shipped
+[CHANGELOG.md](CHANGELOG.md) records published history; 1.6.0 is the current release and its [notes](docs/release-1.6.0.md) say what shipped. Its qualification is native virtual-machine acceptance of the exact images; physical hardware is untested and recorded as support limitations. The 1.3.1 release shipped
 MacBookPro16,1 graphics, T2 input and BCM4364 Wi-Fi support, retained
 remote-debugging grants and a rotated package-signing key; see its
 [release notes](docs/release-1.3.1.md). The earlier 1.1.1 release shipped
