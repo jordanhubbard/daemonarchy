@@ -107,11 +107,9 @@ cmd_facts() {
   jq -cn --argjson disks "$disks" --argjson keyboards "$keyboards" --slurpfile timezones "$timezones" \
     --arg guess "$guess" --argjson macbook "$macbook" --argjson firmware "$firmware" --argjson uefi "$uefi" \
     --arg version "$(cat "$ISO_SHARE/version" 2>/dev/null || true)" \
-    --argjson minimum_disk_mib "$MIN_INSTALL_MIB" \
     --arg hostname_default "$OMARCHY_HOSTNAME_DEFAULT" \
     --slurpfile catalog "$ISO_SHARE/checkouts.json" '
-    {ok: true, version: $version, disks: $disks, minimum_disk_mib: $minimum_disk_mib,
-     keyboards: $keyboards, timezones: $timezones[0],
+    {ok: true, version: $version, disks: $disks, keyboards: $keyboards, timezones: $timezones[0],
      timezone_guess: $guess, macbook: $macbook, apple_firmware_ready: $firmware, uefi: $uefi,
      hostname_default: $hostname_default,
      checkouts: ($catalog[0].trees | with_entries(select(.key == "ports" or .key == "src") |
