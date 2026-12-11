@@ -94,10 +94,10 @@ def asset_names(version):
 def feed_patterns(version):
     escaped = re.escape(version)
     return {
-        "packages_amd64": re.compile(rf"packages-16-amd64-{escaped}(-r\d+)?\Z"),
-        "packages_aarch64": re.compile(rf"packages-16-aarch64-{escaped}(-r\d+)?\Z"),
-        "checkouts_amd64": re.compile(rf"checkouts-16-amd64-{escaped}(-r\d+)?\Z"),
-        "checkouts_aarch64": re.compile(rf"checkouts-16-aarch64-{escaped}(-r\d+)?\Z"),
+        "packages_amd64": re.compile(rf"packages-16-amd64-{escaped}(-rc\d+)?(-[a-z]+)?(-r\d+)?\Z"),
+        "packages_aarch64": re.compile(rf"packages-16-aarch64-{escaped}(-rc\d+)?(-[a-z]+)?(-r\d+)?\Z"),
+        "checkouts_amd64": re.compile(rf"checkouts-16-amd64-{escaped}(-rc\d+)?(-[a-z]+)?(-r\d+)?\Z"),
+        "checkouts_aarch64": re.compile(rf"checkouts-16-aarch64-{escaped}(-rc\d+)?(-[a-z]+)?(-r\d+)?\Z"),
     }
 
 

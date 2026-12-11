@@ -15,10 +15,10 @@ is the authority for the final images, asset hashes and publication state.
 
 ## What you download
 
-- `daemonarchy-1.6.0-amd64.iso.xz` (@@AMD64_ISO_BYTES@@ bytes, SHA-256
-  `@@AMD64_ISO_SHA256@@`), the x86-64 image for UEFI.
-- `daemonarchy-1.6.0-aarch64.iso.xz` (@@AARCH64_ISO_BYTES@@ bytes, SHA-256
-  `@@AARCH64_ISO_SHA256@@`), the arm64 image, UEFI only.
+- `daemonarchy-1.6.0-amd64.iso.xz` (1,833,238,680 bytes, SHA-256
+  `27eb3506e9bf3cd3b94f33aad6159538ee32c805dcfdd74a3f9895345ce4a66b`), the x86-64 image for UEFI.
+- `daemonarchy-1.6.0-aarch64.iso.xz` (1,137,406,924 bytes, SHA-256
+  `12e2c712c19710e6f5e1b5412d87449545b5cff90df4228b3923ffd391f44e8e`), the arm64 image, UEFI only.
 - A `.sha256` file for each image, which covers the compressed file you download.
 - The signed Secure Boot bundle `daemonarchy-1.6.0-boot.txz` with its detached `.sig`,
   and the public certificate in PEM and DER form (amd64; aarch64 has none).
@@ -29,10 +29,10 @@ Decompress an image before writing it:
 `xz -dc daemonarchy-1.6.0-amd64.iso.xz | dd of=/dev/<usb-device> bs=1M`.
 
 The base is FreeBSD 16.0-CURRENT, OSVERSION `1600032`, built from daemonarchy-src
-`6cbe1e6`; the ports are daemonarchy-ports `@@PORTS_SHORT@@`. The installer commit is
-`@@INSTALLER_SHORT@@`. The signed application feeds are `@@PACKAGES_AMD64_FEED@@` and
-`@@PACKAGES_AARCH64_FEED@@`; the optional source and ports checkouts are
-`@@CHECKOUTS_AMD64_FEED@@` and `@@CHECKOUTS_AARCH64_FEED@@`.
+`6cbe1e6`; the ports are daemonarchy-ports `be19f4dc`. The installer commit is
+`60647a5c`. The signed application feeds are `packages-16-amd64-1.6.0-rc1-consolekit-r1` and
+`packages-16-aarch64-1.6.0-rc1-consolekit-r1`; the optional source and ports checkouts are
+`checkouts-16-amd64-1.6.0-rc1-consolekit-r1` and `checkouts-16-aarch64-1.6.0-rc1-consolekit-r1`.
 
 ## What changes
 
@@ -57,10 +57,10 @@ The base is FreeBSD 16.0-CURRENT, OSVERSION `1600032`, built from daemonarchy-sr
 
 Native virtual-machine acceptance on the exact release images, run on actual workers:
 
-- **amd64** (`@@AMD64_ISO_SHA256@@`, enforced profile): UEFI install, Secure Boot boot, SDDM login,
+- **amd64** (`27eb3506e9bf3cd3b94f33aad6159538ee32c805dcfdd74a3f9895345ce4a66b`, enforced profile): UEFI install, Secure Boot boot, SDDM login,
   Hyprland, panel, terminal, native browser and package manager (eight desktop checks), the 331-command
   installed router, the native module-policy probe, and the activation and rollback recovery phases.
-- **aarch64** (`@@AARCH64_ISO_SHA256@@`): UEFI install and boot, the same eight desktop checks and the
+- **aarch64** (`12e2c712c19710e6f5e1b5412d87449545b5cff90df4228b3923ffd391f44e8e`): UEFI install and boot, the same eight desktop checks and the
   329-command installed router.
 
 A first amd64 enforced run failed twice because its harness wrote the policy result only to the
@@ -82,13 +82,13 @@ behavior.
 
 ## aarch64 image
 
-@@AARCH64_FINAL_QEMU_STATUS@@ No physical aarch64 install is claimed. See [aarch64.md](aarch64.md).
+The release aarch64 ISO itself was installed and run to a desktop in native QEMU/KVM on sparky (8 desktop checks, 329 router commands). No physical aarch64 install is claimed. See [aarch64.md](aarch64.md).
 
 ## Hardware status and limits
 
 - **No Wi-Fi or Hyprland guarantees.** Wi-Fi depends on the chipset and firmware, and
   the desktop depends on the GPU driver.
-- @@PHYSICAL_STATUS@@
+- No physical MSI or MacBook run of the final amd64 image; recorded as a support limitation.
 
 ## Upgrading
 

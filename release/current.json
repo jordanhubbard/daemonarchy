@@ -7,8 +7,8 @@
   "url": "https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.6.0",
   "notes": "docs/release-1.6.0.md",
   "osversion": 1600032,
-  "application_feed": "TODO",
-  "checkout_feed": "TODO",
+  "application_feed": "packages-16-amd64-1.6.0-rc1-consolekit-r1",
+  "checkout_feed": "checkouts-16-amd64-1.6.0-rc1-consolekit-r1",
   "images": [
     {
       "type": "installer",
@@ -36,53 +36,53 @@
     }
   ],
   "assets": {
-    "daemonarchy-1.6.0-aarch64.iso.xz": [
-      0,
-      "sha256:TODO"
-    ],
-    "daemonarchy-1.6.0-aarch64.iso.xz.sha256": [
-      0,
-      "sha256:TODO"
-    ],
     "daemonarchy-1.6.0-amd64.iso.xz": [
-      0,
-      "sha256:TODO"
+      1833238680,
+      "sha256:27eb3506e9bf3cd3b94f33aad6159538ee32c805dcfdd74a3f9895345ce4a66b"
     ],
     "daemonarchy-1.6.0-amd64.iso.xz.sha256": [
-      0,
-      "sha256:TODO"
+      97,
+      "sha256:e9a08fa752ee2b77941794ac499006d0f8fa011e4e6b0f5fa4d2077eb9fb2d9c"
     ],
-    "daemonarchy-1.6.0-boot.txz": [
-      0,
-      "sha256:TODO"
+    "daemonarchy-1.6.0-aarch64.iso.xz": [
+      1137406924,
+      "sha256:12e2c712c19710e6f5e1b5412d87449545b5cff90df4228b3923ffd391f44e8e"
     ],
-    "daemonarchy-1.6.0-boot.txz.sig": [
-      0,
-      "sha256:TODO"
-    ],
-    "daemonarchy-1.6.0.der": [
-      0,
-      "sha256:TODO"
-    ],
-    "daemonarchy-1.6.0.pem": [
-      0,
-      "sha256:TODO"
-    ],
-    "daemonarchy-hwtrace-1.6.0-aarch64.img.xz": [
-      0,
-      "sha256:TODO"
-    ],
-    "daemonarchy-hwtrace-1.6.0-aarch64.img.xz.sha256": [
-      0,
-      "sha256:TODO"
+    "daemonarchy-1.6.0-aarch64.iso.xz.sha256": [
+      99,
+      "sha256:4f3e6288e71c1463cf8496c2e6c016c32f54a7a66a4bb1090da2504851df01f4"
     ],
     "daemonarchy-hwtrace-1.6.0-amd64.img.xz": [
-      0,
-      "sha256:TODO"
+      20228380,
+      "sha256:c7240ac8c20c42e8088e9fa9096caaa03a13b436d9735ca25406487091862356"
     ],
     "daemonarchy-hwtrace-1.6.0-amd64.img.xz.sha256": [
-      0,
-      "sha256:TODO"
+      105,
+      "sha256:a357c1849243507b2a474d71f40e5d649b68c4e5feb350e2e768705c5e416b2a"
+    ],
+    "daemonarchy-hwtrace-1.6.0-aarch64.img.xz": [
+      15233324,
+      "sha256:a61f103d912fcf02518de251a1e1a110c909a54273a79a4cbf65d98ba16f2c20"
+    ],
+    "daemonarchy-hwtrace-1.6.0-aarch64.img.xz.sha256": [
+      107,
+      "sha256:cac182759fee5f4dcb7b6da7f36c16a8d407bc2139a6cd3842b8d158d748573e"
+    ],
+    "daemonarchy-1.6.0-boot.txz": [
+      10548772,
+      "sha256:66edc25f2bf9e55577b8677b6031ff19a405ad3d7ee69a6e9975d5b1cac26690"
+    ],
+    "daemonarchy-1.6.0-boot.txz.sig": [
+      512,
+      "sha256:587330f887cb4f7bab03561fc4117cfa225eaa5b47eaefe26659afdbc0860d2c"
+    ],
+    "daemonarchy-1.6.0.pem": [
+      1968,
+      "sha256:26009db078d352318c06f1ea5cf7b5650dfd32137518f3a6fecd20802de2fb79"
+    ],
+    "daemonarchy-1.6.0.der": [
+      1413,
+      "sha256:ee140e7a68d566d37a96ea49ac68238d2e039c1172eb896ab69bff189d70b733"
     ]
   },
   "previous_releases": [
