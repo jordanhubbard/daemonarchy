@@ -195,7 +195,9 @@ rescue_action() {
       if [ -x /usr/local/etc/rc.d/daemonarchy-graphics ]; then
         service daemonarchy-graphics start || return
       fi
-      service sddm restart || return
+      # FreeBSD timeout must supervise only rc's command, not the background
+      # daemon it starts; otherwise a successful start is killed at the limit.
+      timeout -f -k 2 15 service sddm restart || return
       monitor_desktop
       ;;
     reboot) sync; shutdown -r now ;;

@@ -52,6 +52,26 @@ desktop_ready() { [[ $ticks -lt 4 ]]; }
 monitor_desktop >"$work/crashed"
 [[ $ticks == 6 ]]
 grep -q 'graphical login or desktop is not running' "$work/crashed"
+# Retrying the desktop bounds rc's SDDM restart without stopping SDDM or
+# switching the console; a hung or failed restart returns to the menu.
+(
+  calls=$work/desktop-retry
+  timeout() {
+    [[ $1 == -f && $2 == -k && $3 == 2 && $4 == 15 ]] || return 99
+    shift 4
+    echo "timeout $*" >>"$calls"
+    "$@"
+  }
+  service() { echo "service $*" >>"$calls"; [[ ! -e $work/restart-fails ]]; }
+  vidcontrol() { echo 'unexpected console switch' >&2; exit 99; }
+  monitor_desktop() { echo monitor >>"$calls"; }
+  rescue_action desktop
+  [[ $(cat "$calls") == $'timeout service sddm restart\nservice sddm restart\nmonitor' ]]
+  : >"$calls"
+  touch "$work/restart-fails"
+  ! rescue_action desktop
+  [[ $(cat "$calls") == $'timeout service sddm restart\nservice sddm restart' ]]
+)
 # Public menu never calls a privileged action directly; it executes login.
 (
   rescue_action() { echo 'UNAUTHENTICATED ACTION' >&2; exit 99; }
