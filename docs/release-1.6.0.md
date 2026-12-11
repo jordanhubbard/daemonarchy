@@ -9,7 +9,7 @@ For the published result use docs/release-1.6.0.md and release/current.json. -->
 
 Daemonarchy 1.6.0 moves the desktop to Omarchy 4.6.0 on FreeBSD 16.0-CURRENT, adds enforced
 verified boot for the amd64 RAM-live installer, and carries the native ARM theme and package work
-for both architectures. Published @@PUBLISHED_DATE@@. The
+for both architectures. Published 2026-12-11. The
 [GitHub release](https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.6.0)
 is the authority for the final images, asset hashes and publication state.
 
