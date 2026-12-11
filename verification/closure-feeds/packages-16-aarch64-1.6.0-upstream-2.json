@@ -1,0 +1,71 @@
+[
+  {
+    "tag": "packages-16-aarch64-1.6.0-upstream-2",
+    "assets": {
+      "noto-kr-2.004.pkg": [
+        1538,
+        "sha256:ae12ab79aa1b82ce0d89fc6061babdc6b45db02893e4aaf9fbe70d5985b7bf07"
+      ],
+      "node-24.22.3.pkg": [
+        1372,
+        "sha256:0fe0e58399b4ed9d7f46063386fb4cab31f73ca8741184aa4c274ab8b8e56b29"
+      ],
+      "xorg-fonts-truetype-7.7_1.pkg": [
+        1309,
+        "sha256:a20083a46640ece2ffcd02200654481d67cca7ad3dee192ed9e7aca719a7d08b"
+      ],
+      "gstreamer1-plugins-core-1.28.9.pkg": [
+        1147,
+        "sha256:f77ba645034e7c8111f9b4286f56569717cc2b4fb26476bbd73c47319f3f921d"
+      ],
+      "noto-hk-2.004.pkg": [
+        1551,
+        "sha256:43a416a36a277a2b68d080914a81617d584a939588e7fab416e934ce960f6689"
+      ],
+      "docbook-1.5.pkg": [
+        1333,
+        "sha256:25d2ee9937f74b447f98e98ce3abdd38424d08a56709b1a2c1124ca1b7d17ecc"
+      ],
+      "frei0r-plugins-3.7.1.pkg": [
+        1680,
+        "sha256:1dceee8d431faee0bcd3ee7d254045929b8c14bfcd5defedb297cecdd9e0e145"
+      ],
+      "noto-basic-2.0_4.pkg": [
+        1645,
+        "sha256:57af9b32764cdd8cc685054829e6cb71c77e3ef5f9dace6233239389ff64fe25"
+      ],
+      "noto-sc-2.004.pkg": [
+        1536,
+        "sha256:c020f30be1c432b90350be50fa506bfea35dadb1500e5c6c92298f7fbf797b20"
+      ],
+      "noto-tc-2.004.pkg": [
+        1539,
+        "sha256:49b27beedceb6f2935b6d20c31967f1702ed23964588860cfe1bd7d429fbc1e4"
+      ],
+      "noto-jp-2.004.pkg": [
+        1534,
+        "sha256:d8e0ba98165d9aabf16dc45d712b082fed2b3576130fe90a003f3725ffa91053"
+      ],
+      "avahi-0.8.pkg": [
+        1527,
+        "sha256:2e97f954de784991aa2e09ac4b30537c7241c14a51ae70e93f55f2e8e9155406"
+      ],
+      "meta": [
+        168,
+        "sha256:ca7f091a4f9eccbf537a966a0d4d555cdfc4de34ad5be5c96a12c4485130664c"
+      ],
+      "meta.conf": [
+        168,
+        "sha256:ca7f091a4f9eccbf537a966a0d4d555cdfc4de34ad5be5c96a12c4485130664c"
+      ],
+      "packagesite.pkg": [
+        4823,
+        "sha256:62d97bd34573dd88a3e54ddfebe270a137bf6ebc35b1d89611fe46b566ec7af0"
+      ],
+      "data.pkg": [
+        4848,
+        "sha256:120810093bba205c56e27884d440a15de51f973fd4951ac94625a22be24a1b4e"
+      ]
+    }
+  }
+]

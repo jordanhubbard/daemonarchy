@@ -1,0 +1,211 @@
+[
+  {
+    "tag": "packages-16-amd64-1.6.0-upstream-2",
+    "assets": {
+      "indexinfo-0.3.1_1.pkg": [
+        6328,
+        "sha256:777712cd54d23279c9106f46699050241c9c8d9d614f502fb228f97250733d21"
+      ],
+      "mythes-1.2.4_7.pkg": [
+        12116,
+        "sha256:13345aebb3375fc99ee771cdd54350c06bc03710b6f5b9b33dae7e6721a4703f"
+      ],
+      "avahi-0.8.pkg": [
+        1471,
+        "sha256:8462e9aece739ff4ea007b0930c7ad2f71766b2aa3fedfe359df71412c5adfeb"
+      ],
+      "xorg-fonts-truetype-7.7_1.pkg": [
+        1396,
+        "sha256:0ab629f9e927d1dfc8c1e531578d467a0390a67205d7fbd9d2f59bf01795c2d4"
+      ],
+      "webp-pixbuf-loader-0.2.7.1.pkg": [
+        9548,
+        "sha256:d526b16c47d0956121168cc3277a5d2ac04917ed6b06444ecdb3dbf3731f5b33"
+      ],
+      "lua51-bitop-1.0.4.pkg": [
+        4426,
+        "sha256:cf9607c4cfcb7bed2ba17dc342e125a112102fdaf7c001f98aee6fe8dd8bcc3a"
+      ],
+      "noto-kr-2.004.pkg": [
+        1631,
+        "sha256:9919e784ef49d9df64f2436c6949c4a264c26e46f5fad240ada9e09f4dd986b1"
+      ],
+      "bash-completion-zfs-2.4.1.pkg": [
+        4749,
+        "sha256:f2666540da1751f297b7db155e70179df4c228f4ba6718a394803a466324d3d0"
+      ],
+      "noto-2.0.pkg": [
+        1890,
+        "sha256:4240eee7e14a4f88939007860b7aba5d0cb5a2deb0981c46e6ae59c47c846975"
+      ],
+      "libnsbmp-0.1.7_1.pkg": [
+        12811,
+        "sha256:b1a07fa8a5347277bb6a4530db2c8491df0be0be7964d0f21f95d9bbff7147bd"
+      ],
+      "libXinerama-1.1.6_1.1.pkg": [
+        10949,
+        "sha256:f0d16b3ccb450ee4486ca32d1d303db2521a3a1f2f74bae59c5a847c7ad5af04"
+      ],
+      "libportal-gtk4-0.11.0.pkg": [
+        13582,
+        "sha256:89ad6589a779de6e40b5498cac1c98685a4891aff5de9c88224a8cfa837aab57"
+      ],
+      "xmessage-1.0.7.pkg": [
+        11350,
+        "sha256:2baba6159880d9e281f6ab80c6bdad65dc5b9766d54218961ae9c047cfde3b03"
+      ],
+      "xcb-util-renderutil-0.3.10.pkg": [
+        10893,
+        "sha256:01d10a2cce61c2e1288e5204e61bef93b6bb97d19c6625968e6efad5bf0ed885"
+      ],
+      "gstreamer1-plugins-core-1.28.9.pkg": [
+        1094,
+        "sha256:a977049fabfeb2ea5bfe50a150380ada5dbe77d40e206214dc6c7c9df2dddaca"
+      ],
+      "noto-hk-2.004.pkg": [
+        1643,
+        "sha256:adb3a138ecba1032d1e712303e1baeecb5f48b7c6adae34a08c37f5e4785ad8d"
+      ],
+      "nbytes-0.1.4.pkg": [
+        14126,
+        "sha256:5c20be3996a353358f17b7024754a824a008f41b7a44394210434d3c7fb2c943"
+      ],
+      "libsunacl-1.0.1_1.pkg": [
+        8315,
+        "sha256:a243c5c292e4bec728bfe8ab13b5b2e33110ec50862e5a430a66331d0025287b"
+      ],
+      "gnome_subr-1.0.pkg": [
+        2308,
+        "sha256:388e4fcfb924e57a1c82706c4ba12e473f6ad4c11d726c7cafad67e612942f98"
+      ],
+      "libxshmfence-1.3.3.pkg": [
+        6327,
+        "sha256:08ae83c32e7cc9e7cc54a05505238d589a48fc2f1ff41597769e8da2ce5f77bb"
+      ],
+      "harfbuzz-icu-15.0.0.pkg": [
+        6780,
+        "sha256:1ae0c42c09554b3b903b51b71edcdcdc9dc287c522b80866a8f47de6203d37d9"
+      ],
+      "xsetroot-1.1.4.pkg": [
+        10923,
+        "sha256:f0da6bc0d0f2937ffcee7f0d418286c0cf6235ad5320de085e3602faef7e948d"
+      ],
+      "libXau-1.0.12.pkg": [
+        13213,
+        "sha256:0ff3ce7db57270016b495586a64c97ac651e503ca4c2e87a1e9b117c50ee0cd3"
+      ],
+      "libXcomposite-0.4.7.1.pkg": [
+        12393,
+        "sha256:7744cbb1cfd490376eb4980d65605f1ce4c3bb32a50f2bed057da2daabb1dddd"
+      ],
+      "noto-sans-runic-2.002.pkg": [
+        9304,
+        "sha256:ba7c753819a28c6d203caef6bc84f1911f91dece954f76837fb39a2f2b784fa1"
+      ],
+      "libxcvt-0.1.3.pkg": [
+        9907,
+        "sha256:b5f3ba6fca5c47e5bb8ba5be18d4d899a90aabecb49c4e9e63da2c00a6386361"
+      ],
+      "noto-extra-2.0_7.pkg": [
+        2252,
+        "sha256:74eeb9c3a780f64f73d46ca4e2a48a4c92761089b375d071682ff14452b337f8"
+      ],
+      "node-24.22.3.pkg": [
+        1325,
+        "sha256:2456ccc76d8aacd10066a2b865d556babc489e112020bdecfbd0f327a4ffdb1a"
+      ],
+      "p5-common-sense-3.75.pkg": [
+        9040,
+        "sha256:06a967fd762fa65f0f06648157e7e85cd5a83feab3c0d3a2e772bbae27ac10d1"
+      ],
+      "frei0r-plugins-3.7.1.pkg": [
+        1624,
+        "sha256:d37c2f6be153e8e7451812e0fc2056ba60e276c96dcfd1c215a75fb35a4398cf"
+      ],
+      "setsid-2.37.pkg": [
+        5884,
+        "sha256:14286051cb3cf3f12e93201518559c2913dd8bcee092fc9fba687da8a8589a4d"
+      ],
+      "docbook-1.5.pkg": [
+        1284,
+        "sha256:a27d5e39593f2352376d434f0452293096aaa740dc8fddcd67d08c94889c6d81"
+      ],
+      "py312-sniffio-1.3.1.pkg": [
+        13533,
+        "sha256:05d83444a58f7ae7b547c8b9a053330c8999d08c9e147eba85d40c50f246003d"
+      ],
+      "wtype-0.5.pkg": [
+        9502,
+        "sha256:2ec6f224c7defefe0e01e769b3f6e3a35ff119dba0b9756a2e16c9eb5c9be64a"
+      ],
+      "p5-HTTP-Date-6.08.pkg": [
+        12018,
+        "sha256:b71f30faf1a4708862c9d38c27cafc5db5cf9d2a05cf22a860d4526cdc335e12"
+      ],
+      "p5-MIME-Base32-1.303.pkg": [
+        8772,
+        "sha256:226e99d3fbccef0be0fdcc6f00873aaa58af7a3100f221c2f33ff4383122748a"
+      ],
+      "libXdamage-1.1.7.pkg": [
+        7921,
+        "sha256:bae1fcec53c4d42fa1b482fcd92214b41a10e1c128677f6ed0f45b978e574bb9"
+      ],
+      "bash-completion-freebsd-1.6.1.pkg": [
+        7880,
+        "sha256:09a1a6728d15e0633df4e187731ed6bd51d9d5152db09f18027035e9d353af76"
+      ],
+      "p5-Types-Serialiser-1.01.pkg": [
+        12752,
+        "sha256:c49398218a6b8a1faac1156bc6cf8409a057743abeed797c52f8de278ea50f0b"
+      ],
+      "noto-jp-2.004.pkg": [
+        1631,
+        "sha256:d12f373c10e0bc003e647611dfcc1e2773f23965fa5be57cc77d39b511738739"
+      ],
+      "avahi-header-0.8_2.pkg": [
+        12309,
+        "sha256:24556125ae8af108ea2ab691407f50689732c40e8787bc504d4ba3f9e44c4249"
+      ],
+      "xcb-util-keysyms-0.4.1.pkg": [
+        9061,
+        "sha256:9c3d07c25d5e0592c8c2742e765b998a6e7d31b57522583155639c8faa8d296f"
+      ],
+      "noto-tc-2.004.pkg": [
+        1634,
+        "sha256:f336fb49693e5ac479d2067c650d82ada3476b2fba9a43ddccab0c2237831103"
+      ],
+      "setxkbmap-1.3.5.pkg": [
+        12399,
+        "sha256:616338dc2b81356e9d75a34d7548b4c66ca53713a32c3e9d7947f96ce44b59da"
+      ],
+      "noto-sc-2.004.pkg": [
+        1632,
+        "sha256:2c5a42334b4730c8b38a9c538d60c3702c08bc72888f47d85aa6ae68b9f4fc4d"
+      ],
+      "libXres-1.2.3_1.pkg": [
+        11811,
+        "sha256:1c9867a7bb0eec7cdcc698a108e362661ee56db04c1da403d64bb99878565bc4"
+      ],
+      "noto-basic-2.0_4.pkg": [
+        1747,
+        "sha256:e97031f3a0e7e1f0b14763f35a8f9b9e6f28529c1be3d7a1f92e2837ceeab3c5"
+      ],
+      "meta": [
+        168,
+        "sha256:ca7f091a4f9eccbf537a966a0d4d555cdfc4de34ad5be5c96a12c4485130664c"
+      ],
+      "meta.conf": [
+        168,
+        "sha256:ca7f091a4f9eccbf537a966a0d4d555cdfc4de34ad5be5c96a12c4485130664c"
+      ],
+      "packagesite.pkg": [
+        14886,
+        "sha256:d8662b9b3398a5597561342cc8aece76ee9aa3378ad04dc0cd29d53f2ec1939b"
+      ],
+      "data.pkg": [
+        14880,
+        "sha256:b6c32845a7696c6809136671be7c990fbc3f49355dbc4360933976cd2f12c885"
+      ]
+    }
+  }
+]

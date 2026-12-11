@@ -104,6 +104,25 @@
   selecting a blank graphical VT (#326). Keep the configured graphical login
   and root authentication; package-closure repair remains separate.
 
+## 1.6.0
+
+- Move the desktop to Omarchy 4.6.0 (`4.6.0_2`) with the ARM theme on FreeBSD 16.0-CURRENT
+  (OSVERSION 1600032, source `6cbe1e6a`, ports `be19f4dc`), for amd64 and aarch64.
+- Enforce verified boot for the amd64 RAM-live installer: the packed RAM root is authenticated by the
+  signed boot manifest before media finalization, and the installed system boots with the verified
+  kernel and an enforced, locked module policy. Signed boot-bundle activation, rollback and rejection of
+  a damaged bundle were exercised natively.
+- Qualify the exact release images by native virtual-machine acceptance only: amd64 (enforced profile)
+  and aarch64 install and run to a desktop under QEMU/KVM. Physical Raspberry Pi 4, Raspberry Pi 5,
+  Intel MacBookPro16,1 and Apple M2 are untested and recorded as support limitations.
+- Publish hardware trace images for both architectures, built from the accepted ISOs; they have never
+  been booted. `build-hwtrace-image.sh` now reads the world from `boot/mfsroot.uzip` when an ISO has no
+  top-level `rescue/` (PR #490), which signed RAM-root ISOs do not.
+- Accept release-candidate feed tags (`NAME-VERSION-rcN...`) in `scripts/fill-release.py`; the 1.6.0 feeds
+  are the signed `1.6.0-rc1-consolekit-r1` shards.
+- Deferred: Bazel builds and Nix package management (1.7), NVIDIA RTX Spark support, and upgrading an
+  installed system by image.
+
 ## 1.5.1 (November 7, 2026)
 
 Base: FreeBSD 16.0-CURRENT (OSVERSION `1600029`), daemonarchy-src `cb38d64`, ports `8e28793a`, installer
