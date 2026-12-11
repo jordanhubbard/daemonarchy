@@ -203,8 +203,43 @@ user_form() {
   password_hash=$(printf '%s' "$password" | openssl passwd -6 -stdin)
 
   omarchy_prompt_identity || return $?
-  omarchy_prompt_hostname || return $?
+  daemonarchy_prompt_hostname || return $?
   omarchy_prompt_timezone || return $?
+}
+
+# Omarchy 4.6 replaced the hostname question with a generated name
+# (omarchy_generate_hostname). Keep asking, as 1.5.1 did, with that name
+# offered as the default. FreeBSD has no /sys/class/dmi, so hand the
+# generator the SMBIOS strings from kenv.
+daemonarchy_prompt_hostname() {
+  local status dmi value pattern
+  pattern=${OMARCHY_HOSTNAME_PATTERN:-'^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$'}
+  if declare -F omarchy_prompt_hostname >/dev/null; then
+    omarchy_prompt_hostname
+    return
+  fi
+
+  hostname=${OMARCHY_HOSTNAME_DEFAULT:-daemonarchy}
+  if declare -F omarchy_generate_hostname >/dev/null; then
+    dmi=$(mktemp -d "${TMPDIR:-/tmp}/daemonarchy-dmi.XXXXXX") && {
+      kenv -q smbios.system.maker >"$dmi/sys_vendor" 2>/dev/null
+      kenv -q smbios.system.product >"$dmi/product_name" 2>/dev/null
+      kenv -q smbios.system.version >"$dmi/product_version" 2>/dev/null
+      OMARCHY_DMI_DIR=$dmi omarchy_generate_hostname || hostname=${OMARCHY_HOSTNAME_DEFAULT:-daemonarchy}
+      rm -rf "$dmi"
+    }
+  fi
+
+  while true; do
+    value=$(gum input --value "$hostname" --prompt.foreground="#845DF9" \
+      --prompt "$(omarchy_form_text setupForm.hostnamePrompt)") && status=0 || status=$?
+    ((status == 0)) || return $status
+    if [[ $value =~ $pattern ]]; then
+      hostname=$value
+      return 0
+    fi
+    notice "$(omarchy_form_text setupForm.hostnameInvalid)" 1
+  done
 }
 
 user_step() {
