@@ -1,0 +1,81 @@
+# 1.6.1: restart 1.6 from 1.5.1
+
+**Decision (operator, 2026-12-11).** 1.6 must improve on 1.5.1 in every respect,
+with no functional regressions. 1.6.0 did not meet that and its images were
+withdrawn. `daemonarchy-1.6.0` and `daemonarchy-1.6.0-rc1` stay as published tags,
+marked pre-release, with only the boot bundle and certificates attached;
+`daemonarchy-1.5.1` is `latest` again. 1.6.1 starts from the `daemonarchy-1.5.1`
+tag and carries forward only boot-independent work.
+
+## Why 1.6.0 was withdrawn
+
+Found by the operator on physical hardware after publication:
+
+- **MacBookPro16,1 ignores the amd64 stick** and falls back to the internal disk.
+  Two 1.6 changes are candidates: the loader reserves 1792 MiB of contiguous memory
+  before loading anything (`EFI_STAGING_SIZE=1792`, `secureboot/build.py`, c5c9b488),
+  and the ESP shrank from 10 MiB FAT16 to 2 MiB FAT12 when amd64 moved from
+  poudriere `hybridiso` to `make-efi-iso.sh` (f3069889).
+- **Raspberry Pi 4 cannot boot the arm64 image.** It has no Pi firmware in the ESP.
+  This was never a 1.5.1 feature; with test firmware added, the board then tries
+  PXE first and hangs loading `/boot/mfsroot.uzip` under UEFI's 3 GiB RAM cap.
+
+Reviewed against 1.5.1 in code:
+
+- Every boot loads the ~1.75 GB packed root into RAM (`mfsroot_load`), creating an
+  unmeasured RAM minimum, slow firmware-driven boot and a 2 GiB BIOS loader window.
+- The live desktop refuses to start without a network, a keyboard and a pointer,
+  and a failed live session drops to a root shell instead of the text installer.
+- The graphical installer no longer opens on its own.
+- A fatal package-version check runs after the disk has been written.
+- 22 of 36 release-gate families were removed (0aba2340, ea1481bb), including the
+  image size, xz round-trip, GPU package and checkout-kernel identity checks; the
+  physical hardware gate became conditional and was waived on release day.
+
+## What 1.6.1 keeps from 1.5.1
+
+The boot media architecture, unchanged: poudriere `hybridiso` on amd64 with its
+10 MiB FAT16 ESP, the root read in place from the medium, the stock loader without
+a large staging reservation, and the live session falling back to the text
+installer. The 1.5.1 build-time checks are all present on this branch.
+
+## Carried forward (boot-independent only)
+
+Ported file by file from 60647a5c, never by reverting 1.6 history:
+the FreeBSD 16-CURRENT selection (src `6cbe1e6`, OSVERSION 1600032) and ports
+`be19f4dc` with Omarchy 4.6.0 through the already signed
+`*-1.6.0-rc1-consolekit-r1` feeds; the ConsoleKit2 seat fixes; NVIDIA 620 and the
+new GPU IDs; installer improvements (disk refresh, live-medium exclusion, tracing,
+translations, CUDA menu); rescue-console timeouts. Each port is recorded in its
+commit with the 1.6 commit it came from; anything uncertain is held back.
+
+## Deferred to 1.7
+
+- Enforced verified boot of a RAM root. It needs a design that does not load the
+  whole root through firmware.
+- Raspberry Pi 4 and 5. A Pi release needs, in the release build: the firmware ESP,
+  `RamLimitTo3GB=0`, a boot order that prefers USB baked into the firmware variables,
+  a root read in place from the medium, and a blocking physical boot test.
+- **Open operator decision:** retiring the live desktop. In 1.5.1 the graphical
+  installer runs inside the live session, so retiring it also retires the graphical
+  installer unless the installer gets its own minimal session.
+
+## Gates that block a 1.6.1 release
+
+1. **Media layout against 1.5.1** (`scripts/media-layout.py`, run by
+   `master-release.sh verify`): no boot path may disappear, no ESP may shrink or move
+   to a smaller FAT type, and no ESP file may be lost. Baselines are in
+   `release/media-baseline/`; a waiver must name the field and give a reason.
+   It refuses the withdrawn 1.6.0 amd64 image (`tests/media-layout.py`).
+2. **The 1.5.1 build checks**, present on this branch: image size, xz round-trip,
+   GPU packages, checkout-kernel identity, checkout feed ABI and closure feed.
+3. **Feature parity with 1.5.1:** every 1.5.1 boot mode, installer path and
+   published asset maps to a passing 1.6.1 result or a named operator waiver.
+4. **Physical boot, blocking:** the exact release images boot on the
+   MacBookPro16,1 and the MSI Raider 18 HX (both installed with 1.5.1) at least
+   to the installer, captured with the boottrace stick tooling. "Untested" cannot
+   waive hardware that worked in the previous release.
+
+## Version
+
+1.6.1. The 1.6.0 tag and its remaining assets are not reused or changed.

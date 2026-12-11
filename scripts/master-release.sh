@@ -235,6 +235,20 @@ step_verify() {
   got=$(xz -dc "$xz" | { sha256 -q 2>/dev/null || sha256sum | cut -d' ' -f1; })
   [ -z "$want" ] || [ "$want" = "$got" ] || fail 'decompressed image does not match the raw .sha256'
   echo "raw_sha256=$got raw_size=$(xz -l --robot "$xz" | awk '/^totals/ { print $5 }')"
+  # No boot-media regression against the previous release (1.6.0 shipped a
+  # 2 MiB FAT12 amd64 ESP that Apple firmware ignored). Waivers must name the
+  # field and a reason in release/media-baseline/waivers-$RELEASE.json.
+  local baseline=$WORK/product-$(short)/release/media-baseline/daemonarchy-${MEDIA_BASELINE:-1.5.1}-${ARCH:-amd64}.json
+  local waivers=$WORK/product-$(short)/release/media-baseline/waivers-$RELEASE.json
+  [ -f "$baseline" ] || fail "no media-layout baseline $baseline"
+  command -v mdir >/dev/null || fail 'mtools (mdir, mtype) is required for the media-layout gate'
+  python3 "$WORK/product-$(short)/scripts/media-layout.py" manifest "$xz" --out "$out/media-layout.json" \
+    || fail 'could not record the media layout'
+  if [ -f "$waivers" ]; then
+    python3 "$WORK/product-$(short)/scripts/media-layout.py" compare "$baseline" "$out/media-layout.json" --waivers "$waivers"
+  else
+    python3 "$WORK/product-$(short)/scripts/media-layout.py" compare "$baseline" "$out/media-layout.json"
+  fi || fail 'boot-media layout regressed against the previous release'
   # The version of the commit being mastered, not of wherever this script runs from.
   version=$(tr -d '[:space:]' <"$WORK/product-$(short)/VERSION")
   if command -v bsdtar >/dev/null; then
