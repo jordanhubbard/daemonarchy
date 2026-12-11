@@ -35,6 +35,16 @@ The operator clarified that no documented discovery history is sufficient for
 removal. Such checks are not publication prerequisites, even when their lifetime
 effectiveness is unknown. Do not reintroduce them through another stage name.
 
+**Exception: regression gates (operator decision, 2026-12-11).** A release must
+improve on the previous release in every respect, with no functional
+regressions. Gates that compare a release with the previous one are exempt from
+the discovery-history rule, because a working regression gate is expected never
+to fire. They block publication: the boot-media layout comparison
+(`scripts/media-layout.py`), feature parity with the previous release, and a
+physical boot of the exact images on every machine the previous release booted.
+"Untested" or a support limitation cannot waive hardware that worked in the
+previous release. 1.6.0 was withdrawn for regressions none of these caught.
+
 Preserve published tags and artifact bytes. Keep signing keys, credentials,
 private worker addresses and raw debugging evidence out of committed authority.
 Do not add source indexing unless the operator explicitly chooses it.
