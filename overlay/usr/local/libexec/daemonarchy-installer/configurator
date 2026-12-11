@@ -17,6 +17,9 @@ LOGO_PATH="$ISO_SHARE/logo.txt"
 export PATH="$ISO_SHARE/compat:$PATH"
 
 source "$ISO_SHARE/setup-form.sh"
+# The ISO vendors the form outside Omarchy's installed directory hierarchy.
+omarchy_form_i18n="$ISO_SHARE/i18n"
+OMARCHY_FORM_TIMEZONE_FALLBACK=${OMARCHY_FORM_TIMEZONE_FALLBACK:-UTC}
 source "$(dirname "$0")/disk-layout"
 source "$(dirname "$0")/checkout-options"
 source "$(dirname "$0")/gpu-config"
