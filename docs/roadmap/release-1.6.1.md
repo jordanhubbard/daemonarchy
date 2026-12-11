@@ -77,8 +77,12 @@ menu offers no live entry. The installed desktop is unchanged.
    It refuses the withdrawn 1.6.0 amd64 image (`tests/media-layout.py`).
 2. **The 1.5.1 build checks**, present on this branch: image size, xz round-trip,
    GPU packages, checkout-kernel identity, checkout feed ABI and closure feed.
-3. **Feature parity with 1.5.1:** every 1.5.1 boot mode, installer path and
-   published asset maps to a passing 1.6.1 result or a named operator waiver.
+3. **Feature parity with 1.5.1** (`scripts/feature-parity.py`, the
+   `master-release.sh parity` step): every capability in
+   `release/parity-1.5.1.json` needs a committed result for the exact 1.6.1
+   images or an operator waiver with a reason. "Untested" is refused, and a
+   hardware waiver must cite an operator decision. Only the retired live desktop
+   and graphical installer are waived today.
 4. **Physical boot, blocking:** the exact release images boot on the
    MacBookPro16,1 and the MSI Raider 18 HX (both installed with 1.5.1) at least
    to the installer, captured with the boottrace stick tooling. "Untested" cannot

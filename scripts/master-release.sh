@@ -14,8 +14,9 @@
 #   verify      xz test, hashes, size budget, version string, ISO contents (builder)
 #   hwtrace     build the hardware trace image from the verified ISO's own kernel and loader (builder, ~10 s)
 #   qa          copy the ISO to QA_HOST and run test-qemu.sh there      (QA host, ~35 min)
+#   parity      refuse publication until every 1.5.1 capability has a result or waiver
 #   sticks      write the ISO to the named USB sticks and verify by read-back (workstation)
-#   all         preflight packages secureboot feed resolve catalogue iso verify hwtrace qa  (never sticks, never publishes)
+#   all         preflight packages secureboot feed resolve catalogue iso verify hwtrace qa parity  (never sticks, never publishes)
 #   status      print the state file
 #
 # Nothing here uploads to GitHub or signs with a release key except `feed`, which signs
@@ -383,6 +384,22 @@ step_sticks() {
   state_mark "sticks"
 }
 
+# Publication is blocked until every capability of the previous release has a
+# committed result for these images or an operator waiver with a reason
+# (release/parity-$MEDIA_BASELINE.json). Physical boots on hardware the previous
+# release ran on are part of it; "untested" is not a waiver.
+step_parity() {
+  step_enabled parity || return 0
+  fetch_product
+  local product=$WORK/product-$(short) list
+  list=$product/release/parity-${MEDIA_BASELINE:-1.5.1}.json
+  if $DRY_RUN; then echo "+ python3 $product/scripts/feature-parity.py check $list"; return 0; fi
+  [ -f "$list" ] || fail "no feature-parity list $list"
+  python3 "$product/scripts/feature-parity.py" check "$list" --repo "$product" ||
+    fail 'feature parity with the previous release is incomplete; publication is blocked'
+  state_mark parity
+}
+
 main() {
   local steps=()
   while [ $# -gt 0 ]; do
@@ -391,7 +408,7 @@ main() {
       --force) FORCE=true; shift ;;
       --config) CONFIG=$2; shift 2 ;;
       sticks) shift; [ -z "$CONFIG" ] || . "$CONFIG"; STATE=${STATE:-$WORK/master-state.tsv}; step_sticks "$@"; return ;;
-      -h | --help | help) sed -n '2,32p' "$0"; return 0 ;;
+      -h | --help | help) sed -n '2,33p' "$0"; return 0 ;;
       *) steps+=("$1"); shift ;;
     esac
   done
@@ -404,13 +421,13 @@ main() {
   # build-iso.sh refuses the build unless that feed resolves the installer's packages on its own.
   # The closure shard is named explicitly (CLOSURE_SHARD_TAG): an application tag, plain or with a revision suffix, does not name one.
   PACKAGE_MIRROR_URLS=${PACKAGE_MIRROR_URLS:-https://github.com/jordanhubbard/daemonarchy/releases/download/$CLOSURE_SHARD_TAG}
-  [ "${#steps[@]}" -gt 0 ] || { sed -n '2,32p' "$0" >&2; exit 2; }
+  [ "${#steps[@]}" -gt 0 ] || { sed -n '2,33p' "$0" >&2; exit 2; }
   local s
   for s in "${steps[@]}"; do
     case $s in
-      all) step_preflight; step_packages; step_secureboot; step_feed; step_resolve; step_catalogue; step_iso; step_verify; step_hwtrace; step_qa ;;
+      all) step_preflight; step_packages; step_secureboot; step_feed; step_resolve; step_catalogue; step_iso; step_verify; step_hwtrace; step_qa; step_parity ;;
       status) [ -f "$STATE" ] && cat "$STATE" || echo 'no state yet' ;;
-      preflight | packages | secureboot | feed | resolve | catalogue | iso | verify | hwtrace | qa) "step_$s" ;;
+      preflight | packages | secureboot | feed | resolve | catalogue | iso | verify | hwtrace | qa | parity) "step_$s" ;;
       *) fail "unknown step: $s" ;;
     esac
   done
