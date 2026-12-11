@@ -10,10 +10,11 @@ echo pub >"$work/key.pub"
 
 cat >"$work/bin/pkg" <<'EOF'
 #!/bin/sh
-# Minimal pkg: query -F FILE %n, update -f, install -n -y ROOTS
+# Minimal pkg: query, fetch-only empty-root initialization, update and install plan.
 args=" $* "
 case "$args" in
 *" query "*) f=$(echo "$args" | sed 's/.* -F \([^ ]*\) .*/\1/'); b=$(basename "$f" .pkg); echo "${b%-*}" ;;
+*" upgrade "*) [ "${STUB_INIT:-ok}" = ok ] || { echo 'pkg: cannot initialize database' >&2; exit 1; } ;;
 *" update "*) [ "${STUB_UPDATE:-ok}" = ok ] || { echo 'pkg: Invalid signature, removing repository.' >&2; exit 1; } ;;
 *" install "*)
 	echo "$args" >"$STUB_LOG"
@@ -26,6 +27,7 @@ cat >"$work/bin/fetch" <<'EOF'
 [ "${STUB_FETCH:-ok}" = ok ]
 EOF
 chmod +x "$work/bin/pkg" "$work/bin/fetch"
+ln -s pkg "$work/bin/pkg-static"
 
 base=https://github.com/jordanhubbard/daemonarchy/releases/download
 run() {
@@ -54,6 +56,7 @@ out=$(run)
 grep -q 'xwayland' "$work/plan.log" && grep -q 'chromium' "$work/plan.log"
 
 STUB_FETCH=fail expect_refusal 'a silent shard' 'does not answer'
+STUB_INIT=bad expect_refusal 'an uninitialized database' 'could not initialize the isolated package database'
 STUB_UPDATE=bad expect_refusal 'an unsigned or wrongly signed catalogue' 'unsigned, signed with another key'
 STUB_INSTALL=bad expect_refusal 'roots that do not resolve' 'do not resolve without pkg.FreeBSD.org'
 MIRROR_URLS=https://evil.example/packages-16-amd64-x expect_refusal 'a foreign URL' 'not one of our release feeds'
@@ -61,8 +64,7 @@ PUBKEY="$work/missing.pub" expect_refusal 'a missing key' 'public key'
 if env PATH="$work/bin:$PATH" ISO_REPO="$work/iso" PUBKEY="$work/key.pub" ABI=FreeBSD:16:amd64 \
     sh "$here/scripts/check-closure-feed.sh" 2>/dev/null; then echo 'Accepted a run with no shard URLs' >&2; exit 1; fi
 
-# build-iso.sh makes the check mandatory for release builds and takes the feed from PACKAGE_MIRROR_URLS.
-grep -q 'REQUIRE_PACKAGE_MIRROR' "$here/build-iso.sh"
-grep -q 'check-closure-feed.sh' "$here/build-iso.sh"
+# The diagnostic remains callable, but is no longer an assembly/release gate.
+! grep -q 'sh "$here/scripts/check-closure-feed.sh"' "$here/build-iso.sh"
 sh -n "$here/scripts/check-closure-feed.sh"
 echo 'PASS: closure feed gate refuses a missing, silent, unsigned or non-resolving feed'
