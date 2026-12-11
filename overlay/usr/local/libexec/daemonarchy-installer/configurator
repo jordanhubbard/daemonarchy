@@ -897,6 +897,10 @@ apple_firmware_step() {
     notice 'The expected BCM4364 B3 board was not detected. This firmware profile cannot be used.' 4
     return 1
   fi
+  # Bring the network up before offering sources. The network check downloads
+  # and verifies this firmware itself when a cable works, so the menu below is
+  # only reached when that did not happen, and its download choice can work.
+  network_bringup_auto
   if [[ -d $APPLE_FIRMWARE_STAGE ]] && apple_firmware_verify_live &&
      apple_firmware_radio_attached; then
     return 0
@@ -925,6 +929,11 @@ apple_firmware_step() {
         notice "No attached stick supplied a verified recovery image or board files." 4
         ;;
       "Download Apple's recovery image using Ethernet")
+        if ! online; then
+          notice "No network connection yet. Set one up, then the download starts." 3
+          network_step allow-offline
+          online || { notice "Still no network connection: ${network_probe_error:-not connected}" 4; continue; }
+        fi
         step "Downloading and verifying Apple recovery firmware"
         if apple_firmware_prepare download; then break; fi
         notice "Firmware download or radio attachment failed. Check the network and retry." 4
