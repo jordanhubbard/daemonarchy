@@ -67,6 +67,43 @@ for hardware in intel amd nvidia mixed legacy audio unknown; do
     fi
   done
 done
+
+# A fresh install already has the desktop package's current menu. Optional
+# CUDA setup must preserve its package-manager selection and other entries.
+target=$work/packaged-menu
+mkdir -p "$target/usr/local/"{bin,sbin,share/omarchy/vendor,share/applications,share/daemonarchy-installer}
+menu=$target/usr/local/share/omarchy/vendor/omarchy-menu.jsonc
+cat >"$menu" <<'MENU'
+{
+  "install.package": {"action":"uwsm-app -- daemonarchy-pkg gui"},
+  "remove.package": {"action":"uwsm-app -- daemonarchy-pkg gui"},
+  "install.package-octopkg": {"action":"uwsm-app -- octopkg"},
+  "system.package-owned": {"action":"preserve-me"},
+}
+MENU
+cp "$menu" "$work/packaged-menu.before"
+install_cuda=false gpu_nvidia=false
+cuda_install_support "$target" "$ISO_SHARE" "$here/overlay"
+cmp "$work/packaged-menu.before" "$menu"
+install_cuda=true gpu_nvidia=true
+cuda_install_support "$target" "$ISO_SHARE" "$here/overlay"
+grep -q 'uwsm-app -- daemonarchy-pkg gui' "$menu"
+grep -q 'system.package-owned' "$menu"
+[[ $(grep -c '"system.freebsd.cudalab":' "$menu") == 1 ]]
+cuda_install_support "$target" "$ISO_SHARE" "$here/overlay"
+[[ $(grep -c '"system.freebsd.cudalab":' "$menu") == 1 ]]
+install_cuda=false gpu_nvidia=false
+cuda_install_support "$target" "$ISO_SHARE" "$here/overlay"
+cmp "$work/packaged-menu.before" "$menu"
+
+# A malformed menu is retained, with no partial replacement or temporary file.
+printf '%s\n' '{' '  "custom": {"action":"preserve-me"},' >"$menu"
+cp "$menu" "$work/malformed-menu.before"
+install_cuda=true gpu_nvidia=true
+! cuda_install_menu "$target" "$ISO_SHARE"
+cmp "$work/malformed-menu.before" "$menu"
+(( $(find "$(dirname "$menu")" -type f | wc -l) == 1 ))
+
 unset install_cuda gpu_nvidia
 cuda_options_prepare
 [[ $install_cuda == false ]]
