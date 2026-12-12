@@ -1009,7 +1009,7 @@ cuda_step() {
   local inventory
   inventory=$(mktemp)
   pciconf -l >"$inventory"
-  gpu_select "$inventory" "$ISO_SHARE/gpu-ids" >/dev/null 2>&1 || true
+  gpu_select "$inventory" "$ISO_SHARE/gpu-ids" "$(kenv -q smbios.system.product 2>/dev/null || true)" >/dev/null 2>&1 || true
   rm -f "$inventory"
   install_cuda=false
   ! ${gpu_nvidia:-false} || {

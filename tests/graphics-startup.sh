@@ -10,6 +10,7 @@ trap 'rm -rf "$work"' EXIT
 eval "$(sed -n '/^daemonarchy_graphics_start()$/,/^}$/p' "$here/overlay/usr/local/libexec/daemonarchy-installer/graphics-service" |
   sed -e "s|ready=/var/run/daemonarchy-graphics.ready|ready=$work/ready|" \
       -e "s|nodriver=/var/run/daemonarchy-graphics.nodriver|nodriver=$work/nodriver|" \
+      -e "s|full_redraw=/var/run/daemonarchy-graphics.full-redraw|full_redraw=$work/full-redraw|" \
       -e "s|log=/var/log/daemonarchy-graphics.log|log=$work/log|" \
       -e "s|/dev/dri/|$work/dri/|g" \
       -e 's|/usr/sbin/devinfo|devinfo|g' -e 's|/usr/sbin/pciconf|pciconf|g' -e 's|/usr/sbin/devctl|devctl|g')"
@@ -150,3 +151,35 @@ done
 grep -q 'Missing DRM card/render character devices' "$work/log"
 grep -q 'No attached active drmn device' "$work/log"
 echo 'PASS: SSH/recovery ordering and DRM attachment/device prerequisites, including failed attach with surviving nodes'
+
+# The Raspberry Pi UEFI framebuffer exposes KMS on its primary node and has no
+# render node; it publishes the whole-monitor redraw policy for Hyprland.
+reset_case
+daemonarchy_graphics_modules=efifb_drm
+attached_devices='    efifb_drm0'
+rm "$work/dri/renderD128"
+daemonarchy_graphics_start
+[[ -f $work/ready ]]
+grep -qx efifb_drm "$work/loaded"
+grep -qx efifb_drm "$work/full-redraw"
+for failure in card regular absent disabled mixed; do
+  reset_case
+  rm -f "$work/full-redraw"
+  daemonarchy_graphics_modules=efifb_drm
+  attached_devices='    efifb_drm0'
+  rm "$work/dri/renderD128"
+  case $failure in
+    card) rm "$work/dri/card0" ;;
+    regular) rm "$work/dri/card0"; touch "$work/dri/card0" ;;
+    absent) attached_devices='    vtnet0' ;;
+    disabled) attached_devices='    efifb_drm0 (disabled)' ;;
+    mixed) daemonarchy_graphics_modules='efifb_drm amdgpu'; attached_devices=$'    efifb_drm0\n    drmn0' ;;
+  esac
+  if daemonarchy_graphics_start; then echo "Unready EFI graphics accepted: $failure" >&2; exit 1; fi
+  [[ ! -e $work/ready && ! -e $work/full-redraw ]]
+done
+# An accelerated driver never publishes the redraw policy.
+reset_case
+daemonarchy_graphics_start
+[[ -f $work/ready && ! -e $work/full-redraw ]]
+echo 'PASS: Raspberry Pi UEFI framebuffer readiness, redraw policy and failed attachment/device guards'

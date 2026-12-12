@@ -2,8 +2,9 @@
 # Sourced by install and tests. No module is loaded on the live system.
 # gpu_arch is the image architecture (amd64 or aarch64). NVIDIA is amd64-only.
 # The DRM port builds on aarch64 too, but only the core and the VirtIO GPU driver
-# (a KMS device for QEMU and UTM guests): an aarch64 image selects drm-612-kmod for
-# a VirtIO GPU (1af4:1050) and no driver for any other GPU.
+# (a KMS device for QEMU and UTM guests) and efifb_drm: an aarch64 image selects
+# drm-612-kmod for a VirtIO GPU (1af4:1050) and the fixed UEFI framebuffer
+# (efifb_drm, software rendering) on Raspberry Pi 4 and 5 firmware.
 gpu_arch=${gpu_arch:-amd64}
 
 gpu_kms_packages() {
@@ -74,6 +75,17 @@ gpu_select() {
       }
       if(v!="" && d!="") print v,d,(sv=="" ? "-" : sv),(sd=="" ? "-" : sd)
     }' "$inventory")
+  # The Raspberry Pi UEFI firmware (SMBIOS product, passed by the caller) has no
+  # PCI display and FreeBSD has no VC4/V3D driver; drive the firmware's fixed
+  # framebuffer through efifb_drm with software rendering. Fixture inventories
+  # and other ARM machines never inherit the host's identity.
+  if [[ $gpu_arch == aarch64 && ${#gpu_modules[@]} == 0 ]] &&
+    [[ ${3:-} == 'Raspberry Pi 4 Model B' || ${3:-} == 'Raspberry Pi 5 Model B' ]]; then
+    gpu_modules=(efifb_drm)
+    gpu_other=true
+    gpu_userspace_packages=(mesa-dri)
+    printf 'Raspberry Pi UEFI display: fixed firmware mode with software rendering.\n' >&2
+  fi
   if $gpu_nvidia; then
     # linux.ko must be loaded before nvidia.ko so the Linuxulator can open the GPU.
     gpu_packages=(nvidia-driver nvidia-kmod nvidia-drm-612-kmod linux-nvidia-libs)
@@ -184,6 +196,13 @@ if [ "$(kenv -q boot_safe 2>/dev/null)" = YES ] ||
     sddm_enable=NO
 fi
 EOF_SDDM
+  if [[ ${gpu_modules[*]} == efifb_drm ]]; then
+    # efifb_drm attaches only when this tunable is set before the graphics
+    # service loads it; the module itself must not be preloaded by the loader.
+    printf '\nhw.efifb_drm.enable="1"\n' >>"$target/boot/loader.conf"
+    mkdir -p "$target/usr/local/share/uwsm/env.d"
+    printf 'export LIBGL_ALWAYS_SOFTWARE=1\n' >"$target/usr/local/share/uwsm/env.d/90-daemonarchy-efifb"
+  fi
   if $gpu_intel_guc; then
     printf '\ncompat.linuxkpi.i915_enable_guc="3"\n' >>"$target/boot/loader.conf"
   fi

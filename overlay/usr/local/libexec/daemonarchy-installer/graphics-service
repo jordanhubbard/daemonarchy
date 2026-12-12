@@ -15,8 +15,9 @@ daemonarchy_graphics_start()
 {
     ready=/var/run/daemonarchy-graphics.ready
     nodriver=/var/run/daemonarchy-graphics.nodriver
+    full_redraw=/var/run/daemonarchy-graphics.full-redraw
     log=/var/log/daemonarchy-graphics.log
-    rm -f "$ready" "$nodriver"
+    rm -f "$ready" "$nodriver" "$full_redraw" "$full_redraw.tmp"
     if [ "$(kenv -q boot_safe 2>/dev/null)" = YES ] ||
         [ "$(kenv -q daemonarchy_rescue 2>/dev/null)" = YES ] ||
         ! checkyesno sddm_enable; then
@@ -34,6 +35,7 @@ daemonarchy_graphics_start()
             amdgpu|radeonkms|i915kms) drm_drivers="$drm_drivers drmn" ;;
             nvidia-drm) drm_drivers="$drm_drivers nvidia" ;;
             virtio_gpu_drm) drm_drivers="$drm_drivers virtio_gpu_drm" ;;
+            efifb_drm) drm_drivers="$drm_drivers efifb_drm" ;;
             *) echo "Unsupported graphics module: $module" >>"$log"; return 1 ;;
         esac
         echo "Loading $module after SSH startup" >>"$log"
@@ -87,8 +89,20 @@ daemonarchy_graphics_start()
         for node in /dev/dri/renderD[0-9]*; do
             [ ! -c "$node" ] || render=YES
         done
-        if [ "$card" != YES ] || [ "$render" != YES ]; then
+        # The fixed UEFI framebuffer driver offers primary KMS only, with no
+        # render node; every other driver still needs its render device.
+        if [ "$card" != YES ] || { [ "$render" != YES ] && [ "$daemonarchy_graphics_modules" != efifb_drm ]; }; then
             echo 'Missing DRM card/render character devices; leaving graphics unready.' >>"$log"
+            return 1
+        fi
+    fi
+    # The omarchy port's Hyprland configs read this root-owned policy: only the
+    # fixed UEFI framebuffer needs whole-monitor redraw (partial redraw blanks).
+    if [ "$drm_drivers" = ' efifb_drm' ]; then
+        if ! (umask 022; printf '%s\n' efifb_drm >"$full_redraw.tmp") ||
+            ! mv -f "$full_redraw.tmp" "$full_redraw"; then
+            rm -f "$full_redraw.tmp"
+            echo 'Cannot publish fixed EFI redraw policy; leaving graphics unready.' >>"$log"
             return 1
         fi
     fi
