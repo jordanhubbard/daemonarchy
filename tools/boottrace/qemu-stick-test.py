@@ -8,11 +8,17 @@ a boot that goes silent (spin with interrupts disabled) is reset after
 --silence seconds; a boot that reaches a login prompt is reset after a
 short pause (an operator rebooting); a triple fault resets by itself.
 It stops when the loader prints the STOPPED banner or after --boots.
+
+--arch aarch64 boots the stick on the QEMU virt machine with AAVMF.
+--power-cycle PRISTINE_VARS models firmware that keeps no variable a boot
+writes (rpi5-uefi loses runtime writes at every reset): every reset, by the
+harness or by the guest, restarts QEMU with a fresh copy of PRISTINE_VARS.
 """
 
 import argparse
 import json
 import os
+import shutil
 from pathlib import Path
 import socket
 import subprocess
@@ -36,7 +42,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("image")
     ap.add_argument("--vars", required=True, help="persistent OVMF vars file")
-    ap.add_argument("--code", default="/usr/share/OVMF/OVMF_CODE_4M.fd")
+    ap.add_argument("--arch", choices=("x86_64", "aarch64"),
+                    default="x86_64")
+    ap.add_argument("--code", help="firmware code (default: OVMF_CODE_4M.fd "
+                    "on x86_64, AAVMF_CODE.fd on aarch64)")
+    ap.add_argument("--power-cycle", metavar="PRISTINE_VARS",
+                    help="restart QEMU with a fresh copy of this vars file "
+                         "at every reset (firmware without persistent "
+                         "runtime variables)")
     ap.add_argument("--log", required=True)
     ap.add_argument("--boots", type=int, default=8)
     ap.add_argument("--silence", type=float, default=120)
@@ -54,27 +67,66 @@ def main():
     args = ap.parse_args()
     if not os.path.exists(args.vars):
         sys.exit("create the vars file first (copy OVMF_VARS)")
+    if args.code is None:
+        args.code = ("/usr/share/AAVMF/AAVMF_CODE.fd" if args.arch == "aarch64"
+                     else "/usr/share/OVMF/OVMF_CODE_4M.fd")
     sock = args.log + ".qmp"
     for p in (sock, args.log):
         if os.path.exists(p):
             os.unlink(p)
-    qemu = subprocess.Popen([
-        "qemu-system-x86_64", "-machine", "q35,smm=on",
-        "-accel", args.accel + (",thread=multi" if args.accel == "tcg" else ""),
-        "-cpu", args.cpu, "-smp", "2", "-m", args.memory,
-        "-drive", f"if=pflash,format=raw,readonly=on,file={args.code}",
-        "-drive", f"if=pflash,format=raw,file={args.vars}",
-        "-drive", f"if=none,id=stick,format=raw,file={args.image}",
-        *(["-device", "qemu-xhci,id=xhci",
-           "-device", "usb-storage,bus=xhci.0,drive=stick,removable=on"]
-          if args.bus == "usb" else ["-device", "ide-hd,drive=stick,bus=ide.0"]),
-        "-display", "none", "-serial", f"file:{args.log}",
-        "-qmp", f"unix:{sock},server=on,wait=off", "-net", "none",
-        *args.qemu_arg])
+    if args.arch == "aarch64":
+        # AAVMF has no AHCI driver, so it could not boot a SATA stick.
+        if args.bus != "usb":
+            sys.exit("--arch aarch64 needs --bus usb")
+        machine = ["qemu-system-aarch64", "-machine",
+                   "virt,gic-version=host" if args.accel == "kvm" else "virt"]
+        ahci = []
+    else:
+        machine = ["qemu-system-x86_64", "-machine", "q35,smm=on"]
+        ahci = ["-device", "ide-hd,drive=stick,bus=ide.0"]
+
+    def launch():
+        if args.power_cycle:
+            shutil.copyfile(args.power_cycle, args.vars)
+        return subprocess.Popen([
+            *machine,
+            "-accel", args.accel + (",thread=multi" if args.accel == "tcg" else ""),
+            "-cpu", args.cpu, "-smp", "2", "-m", args.memory,
+            "-drive", f"if=pflash,format=raw,readonly=on,file={args.code}",
+            "-drive", f"if=pflash,format=raw,file={args.vars}",
+            "-drive", f"if=none,id=stick,format=raw,file={args.image}",
+            *(["-device", "qemu-xhci,id=xhci",
+               "-device", "usb-storage,bus=xhci.0,drive=stick,removable=on"]
+              if args.bus == "usb" else ahci),
+            *(["-no-reboot"] if args.power_cycle else []),
+            "-display", "none",
+            "-chardev", f"file,id=ser0,path={args.log},append=on",
+            "-serial", "chardev:ser0",
+            "-qmp", f"unix:{sock},server=on,wait=off", "-net", "none",
+            *args.qemu_arg])
+
+    def power_cycle(qemu):
+        try:
+            qmp(sock, "quit")
+        except OSError:
+            qemu.kill()
+        qemu.wait()
+        print("power cycle: fresh vars", flush=True)
+        return launch()
+
+    qemu = launch()
     boots, last_size, last_change = 1, 0, time.monotonic()
     seen = 0
     try:
-        while qemu.poll() is None:
+        while True:
+            if qemu.poll() is not None:
+                # -no-reboot: the guest reset itself (rc reboot, panic).
+                if not args.power_cycle or boots >= args.boots:
+                    break
+                print("guest reset", flush=True)
+                qemu = power_cycle(qemu)
+                last_change = time.monotonic()
+                continue
             time.sleep(2)
             text = Path(args.log).read_bytes().decode("latin-1") if os.path.exists(args.log) else ""
             new = text[seen:]
@@ -99,7 +151,10 @@ def main():
                 seen = len(text)
                 if boots >= args.boots:
                     break
-                qmp(sock, "system_reset")
+                if args.power_cycle:
+                    qemu = power_cycle(qemu)
+                else:
+                    qmp(sock, "system_reset")
                 last_change = time.monotonic()
                 continue
     finally:

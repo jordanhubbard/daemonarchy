@@ -1,0 +1,76 @@
+# hwtrace queue for the Raspberry Pi 500 (8 GB, BCM2712 D0, no serial
+# console) with the 1.6.1-pi500-r1 trace image: FreeBSD 16-CURRENT 6cbe1e6a
+# GENERIC kernel and loader from the 1.6.1 pi5-r1 ISO, NumberOneGit
+# rpi5-uefi D0 firmware v0.1 (RPI5_D0.zip), ACPI (its default table mode).
+#
+# Every experiment boots with the image defaults: debug.boottrace=1, boot -v,
+# trace on panic, no debugger, reset 15 s after a panic.
+#
+# On this firmware the queue does NOT stop at the first boot that reaches
+# init.  The loader ends the loop on success only when it finds a complete
+# kernel trace in NVRAM, and rpi5-uefi writes its variable store back to
+# RPI_EFI.FD only from boot services (ReadyToBoot, image loads, a
+# boot-services ResetSystem; VarBlockServiceDxe).  Variables the kernel sets
+# at runtime are lost at the next reset or power cycle.  So every experiment
+# runs once, and its result on the stick is binary:
+#   DUMPS/<id>/ present: that boot reached init (dmesg -a, sysctl, kenv,
+#                        kldstat, pciconf, devinfo, USB descriptors);
+#   only TRACES/NNNN.TXT with "nvram: no trace": it did not.
+# The root file system is on this USB stick, behind RP1's xHCI (ACPI
+# \_SB.RP1B.XHC0/XHC1, generic_xhci_acpi), so no experiment disables that
+# path: a boot without the stick cannot record anything.
+#
+# Order: the baseline answers whether the kernel reaches init at all; the
+# all-knobs boot next says whether any of the suspects is the blocker; the
+# single-knob boots then name which one.
+
+# (a) Baseline: stock 16-CURRENT kernel, ACPI, four CPUs, EFI runtime on.
+[baseline-acpi]
+debug.boottrace=1
+
+# Every suspect below off at once.  If only this one reaches init, the
+# single-knob boots that follow identify the blocker.
+[minimal]
+kern.smp.disabled=1
+efi.rt.disabled=1
+debug.boottrace=0
+debug.acpi.disabled=pcib
+hint.sdhci_acpi.0.disabled=1
+hint.sdhci_acpi.1.disabled=1
+hw.syscons.disable=1
+
+# One CPU: kern.smp.disabled (sys/kern/subr_smp.c, RDTUN) skips
+# cpu_mp_start, so no PSCI CPU_ON to TF-A and no secondary-core GIC
+# redistributor setup.
+[one-cpu]
+kern.smp.disabled=1
+
+# No EFI runtime services: efi.rt.disabled=1 makes efi_init()
+# (sys/dev/efidev/efirt.c) return before mapping the runtime regions, so the
+# kernel never calls into rpi5-uefi's runtime code (variable FVB, mailbox).
+# Boottrace is off too: its SetVariable calls are those runtime calls, and
+# their records are lost on this firmware anyway.
+[no-efi-runtime]
+efi.rt.disabled=1
+debug.boottrace=0
+
+# No ACPI PCIe host bridges: debug.acpi.disabled=pcib makes
+# pci_host_generic_acpi.c and pci_host_generic_den0115.c refuse to probe, so
+# nothing enumerates the BCM2712 PCIe root complexes (the firmware exposes
+# \_SB.PCI1, the external connector; PCI0 is hidden and PCI2 is reserved for
+# RP1).  RP1's xHCI is described directly under \_SB.RP1B and stays.
+[no-pcie-host]
+debug.acpi.disabled=pcib
+
+# No SDHCI and no EFI framebuffer console.  \_SB.SDC0 (SD card) and
+# \_SB.SDC1 (Wi-Fi SDIO) match sdhci_acpi only through the Intel ID
+# 80860F16 (their _CID; BRCM5D12 is not in its table), so the driver
+# treats the Broadcom controllers as Bay Trail SDXC;
+# hint.sdhci_acpi.N.disabled stops their attach (subr_bus.c
+# resource_disabled).  hw.syscons.disable=1 makes vt_efifb_probe
+# (sys/dev/vt/hw/efifb/efifb.c) refuse the GOP framebuffer; the screen
+# then stays on the loader's last output.
+[no-sdhci-efifb]
+hint.sdhci_acpi.0.disabled=1
+hint.sdhci_acpi.1.disabled=1
+hw.syscons.disable=1

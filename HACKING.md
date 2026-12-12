@@ -1557,7 +1557,12 @@ to the FAT driver.
 
 `tools/boottrace/qemu-stick-test.py IMAGE --vars VARS.fd --log LOG` boots an
 image under QEMU/OVMF. It resets silent boots the way laptop firmware does.
-On an arm64 host, add `--cpu Westmere` (x86 TCG). For the failure tests,
+On an arm64 host, add `--cpu Westmere` (x86 TCG). For an aarch64 image, use
+`--arch aarch64` (QEMU virt with AAVMF; on an arm64 host `--accel kvm --cpu
+host`). `--power-cycle PRISTINE_VARS` restarts QEMU with fresh variables at
+every reset, modelling firmware such as rpi5-uefi that keeps no runtime
+variable writes; the loop then never sees a complete trace and runs every
+queued experiment. For the failure tests,
 build an image with `-S -x knobs.conf`, where `knobs.conf` holds
 `boottrace_test_drop="fat"`, `"raw"` or `"all"`. The loader then
 acknowledges those writes without making them, which imitates the MSI.
