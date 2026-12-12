@@ -3,14 +3,15 @@
 # omarchy:args=<setup|prepare-cudalab user|cudalab [demo]>
 # Linuxulator CUDA for an installed Daemonarchy system with an NVIDIA GPU.
 #
-# The FreeBSD 595.104.02 driver remains the kernel driver. linux-nvidia-libs
-# must be that same version. CUDA 13.2 is the newest toolkit whose required
-# driver (595.58.03) this driver satisfies; CUDA 13.3 needs 610.43.02.
-# Cudalab requires CUDA 13.0 or newer, so 13.2 is the matching package.
+# The FreeBSD 620.73.04 driver remains the kernel driver. linux-nvidia-libs
+# must be that same version. CUDA 13.5 is the newest toolkit whose required
+# driver (620.70.06, from NVIDIA's cuda-compat-13-5) this driver satisfies.
+# Cudalab requires CUDA 13.0 or newer, so 13.5 is the matching package.
+# When the packaged nvidia-driver changes, this pin must change with it.
 set -euo pipefail
 
-driver_prefix=595.104.02
-toolkit_package='cuda-toolkit-13-2'
+driver_prefix=620.73.04
+toolkit_package='cuda-toolkit-13-5'
 cmake_version=3.31.8
 marker=/var/db/daemonarchy/linux-cuda.done
 uvm_src=/usr/local/share/daemonarchy-installer/uvm_ioctl_override.c

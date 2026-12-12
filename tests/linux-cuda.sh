@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck disable=SC1091
 source "$here/overlay/usr/local/sbin/daemonarchy-linux-cuda"
 check() { [[ $1 == "$2" ]] || { echo "Expected '$2', got '$1'" >&2; exit 1; }; }
-check "$(linux_cuda_spec)" '595.104.02 cuda-toolkit-13-2'
+check "$(linux_cuda_spec)" '620.73.04 cuda-toolkit-13-5'
 # Cudalab is a virtual app built by daemonarchy-cudalab (tests/cudalab-launcher.sh); the
 # setup script no longer clones, mounts or chroots for it. It hands the user's build to that
 # launcher, as the user, so the installer and the desktop use the same builder.

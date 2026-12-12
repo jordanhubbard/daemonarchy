@@ -83,7 +83,7 @@ release pinning and validation details.
 
 ### CUDA and cudalab (NVIDIA)
 
-On a machine with a supported NVIDIA display GPU the installer offers CUDA 13.2
+On a machine with a supported NVIDIA display GPU the installer offers CUDA 13.5
 and the cudalab demos, selected by default. They are downloaded over the
 network during installation, not carried on the media, and need about 16 GiB of
 extra space. A failed download does not fail the install; run
