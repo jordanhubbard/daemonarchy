@@ -494,11 +494,17 @@ class PlatformBootPi5(unittest.TestCase):
             self.stage(bad, pin)
         self.assertEqual(snapshot(self.root), before)
 
+    def staged_payload(self):
+        # Everything is upstream's except force_turbo, which is turned off.
+        config = self.payload['config.txt'].replace(b'force_turbo=1\n', b'force_turbo=0\n')
+        self.assertNotEqual(config, self.payload['config.txt'])
+        return {**self.payload, 'config.txt': config}
+
     def test_stage_keeps_upstream_names(self):
         manifest = self.stage()
         self.assertEqual(manifest['platform'], 'pi5-uefi')
         self.assertEqual(set(manifest['files']), {'RPI_EFI.fd', 'bcm2712-rpi-5-b.dtb', 'config.txt'})
-        for name, data in self.payload.items():
+        for name, data in self.staged_payload().items():
             self.assertEqual((self.bundle / 'files' / name).read_bytes(), data)
         self.assertEqual(boot.load(self.bundle, boot.ABI, product=PI5_PRODUCT)[0], manifest)
 
@@ -508,7 +514,7 @@ class PlatformBootPi5(unittest.TestCase):
         report = boot.install(self.bundle, self.target, boot.ABI, product=PI5_PRODUCT)
         self.assertEqual(report['platform'], 'pi5-uefi')
         self.assertFalse(report['physical_boot_qualified'])
-        for name, data in self.payload.items():
+        for name, data in self.staged_payload().items():
             self.assertEqual((self.target / 'boot/efi' / name).read_bytes(), data)
         self.assertEqual(snapshot(self.target / 'boot/efi/EFI'), efi)
 
@@ -537,6 +543,13 @@ class PlatformBootPi5(unittest.TestCase):
         self.refused_stage({**self.payload, 'start4.elf': b'pi4'})
         self.refused_stage({**self.payload, 'overlays/x.dtbo': b'x'}, ('overlays/',))
 
+    def test_force_turbo_must_appear_once(self):
+        config = self.payload['config.txt']
+        for bad in (config.replace(b'force_turbo=1\n', b''),
+                    config + b'force_turbo=1\n'):
+            with self.subTest(config=bad):
+                self.refused_stage({**self.payload, 'config.txt': bad})
+
     def test_config_must_select_rpi_efi_fd(self):
         for config in (b'armstub=RPI5_EFI.fd\n', b'armstub=RPI_EFI.fd\narmstub=RPI_EFI.fd\n',
                        b'armstub=RPI_EFI.fd\nkernel=kernel8.img\n', b'framebuffer_depth=32\n'):
@@ -552,10 +565,10 @@ class PlatformBootPi5(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('DAEMONARCHY_PI5_FIRMWARE_ZIP'), 'set DAEMONARCHY_PI5_FIRMWARE_ZIP')
 class PinnedPi5Firmware(unittest.TestCase):
-    """The real rpi5-uefi v0.3 ZIP stages its three files unchanged."""
+    """The real rpi5-uefi v0.3 ZIP stages its three files, with force_turbo turned off."""
     EXPECTED = {
         'RPI_EFI.fd': 'fda5ef5afbfefb519143a06a9f0299517033c8723b75f38c5746bbef2afb6419',
-        'config.txt': 'cf8f011f2c9796192dee7429a868ace60586dad7b48d1655775396bde2e614f8',
+        'config.txt': 'ece3612bb21f580f76a7d3461f44562bd6bcb23bc27d76075025d5d223111817',
         'bcm2712-rpi-5-b.dtb': 'c5432acc8373fa6311e147221b8ba5c8685b957730afac7592c5deac2b27e732',
     }
 

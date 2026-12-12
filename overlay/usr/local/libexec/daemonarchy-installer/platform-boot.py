@@ -59,6 +59,10 @@ BOARDS = {
                               'framebuffer_depth', 'disable_overscan',
                               'usb_max_current_enable', 'force_turbo'}),
         selects=(('armstub', 'RPI_EFI.fd'),),
+        # Upstream forces the maximum CPU clock. Booting from USB already draws
+        # enough power that a Pi 5 warns about its supply, so leave the clock to
+        # the firmware's normal scaling.
+        overrides=(('force_turbo', '0'),),
         products=('Raspberry Pi 5 Model B',)),
 }
 PLATFORMS = {spec['platform']: board for board, spec in BOARDS.items()}
@@ -276,6 +280,22 @@ def install(bundle, target, abi, shared=False, product=None):
                 physical_boot_qualified=False)
 
 
+def override_config(files, board):
+    """Apply the board's config.txt overrides: each directive must appear exactly once."""
+    overrides = board_spec(board).get('overrides', ())
+    if not overrides:
+        return files
+    lines = files['config.txt'].decode('ascii').splitlines(keepends=True)
+    for key, value in overrides:
+        hits = [i for i, line in enumerate(lines)
+                if line.strip().split('=', 1)[0] == key and not line.lstrip().startswith('#')]
+        if len(hits) != 1:
+            raise ValueError(f"{board_spec(board)['name']} firmware configuration must set {key} exactly once")
+        ending = lines[hits[0]][len(lines[hits[0]].rstrip('\r\n')):] or '\n'
+        lines[hits[0]] = f'{key}={value}' + ending
+    return {**files, 'config.txt': ''.join(lines).encode('ascii')}
+
+
 def firmware_members(raw, board='pi4'):
     """Read the pinned ZIP into memory: regular members only, bounded, no aliases."""
     spec = board_spec(board)
@@ -308,6 +328,8 @@ def firmware_members(raw, board='pi4'):
     if not spec['required'] <= set(files):
         raise ValueError(f"firmware ZIP lacks {spec['name']} boot inputs: " +
                          ', '.join(sorted(spec['required'] - set(files))))
+    config_files(files, board)
+    files = override_config(files, board)
     config_files(files, board)
     return files
 

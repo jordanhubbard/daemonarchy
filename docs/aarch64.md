@@ -392,10 +392,13 @@ release v0.3 (2024-03-16), asset `RPi5_UEFI_Release_v0.3.zip`, 1,252,807 bytes,
 SHA-256 `2337df318845448ebcc8a6a587d15dccec44b54c665ece21250d2f6170732724`
 (GitHub publishes no digest for this asset; this one is ours, from the
 downloaded release). It is a TF-A + EDK2 port under BSD-2-Clause-Patent and holds
-three files, which the ESP carries unmodified and under their upstream names:
-`RPI_EFI.fd` (`fda5ef5a…6419`), `bcm2712-rpi-5-b.dtb` (`c5432acc…e732`) and
-`config.txt` (`cf8f011f…14f8`; `armstub=RPI_EFI.fd`, device tree at 0x1f0000,
-32 bpp framebuffer, `usb_max_current_enable=1`, `force_turbo=1`). The Pi 5
+three files, which the ESP carries under their upstream names:
+`RPI_EFI.fd` (`fda5ef5a…6419`) and `bcm2712-rpi-5-b.dtb` (`c5432acc…e732`)
+unmodified, and `config.txt` (`ece3612b…1817`; `armstub=RPI_EFI.fd`, device tree
+at 0x1f0000, 32 bpp framebuffer, `usb_max_current_enable=1`). Upstream's
+`config.txt` (`cf8f011f…14f8`) also sets `force_turbo=1`; staging changes that one
+line to `force_turbo=0`, because a Pi 5 booting from USB already warns about its
+power supply and a CPU held at maximum clock adds to the draw. The Pi 5
 EEPROM bootloader reads `config.txt` and loads `RPI_EFI.fd` as the armstub; the
 UEFI firmware then starts the image's own `EFI/BOOT/BOOTAA64.EFI`. The project's
 README declares it unmaintained and archived. It was tested upstream only on
