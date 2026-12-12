@@ -8,11 +8,15 @@
 #
 # usage: make-efi-iso.sh world.txz LABEL output.iso new-work-dir [BOOTAA64.EFI|BOOTX64.EFI]
 #
-# Raspberry Pi 4: PLATFORM_BOOT_FIRMWARE names the pftf RPi4 UEFI release ZIP
-# and PLATFORM_BOOT_FIRMWARE_SHA256 its pinned digest. Both or neither. The
-# firmware is staged in the live root for the installer (platform-boot.py) and
-# copied beside EFI/BOOT/BOOTAA64.EFI in a 16 MiB FAT16 ESP, which the Pi 4
-# EEPROM bootloader reads (start4.elf, config.txt, then armstub RPI_EFI.fd).
+# Raspberry Pi: PLATFORM_BOOT_FIRMWARE names the board's UEFI release ZIP and
+# PLATFORM_BOOT_FIRMWARE_SHA256 its pinned digest. Both or neither.
+# PLATFORM_BOARD selects the board: pi4 (default; the pftf RPi4 UEFI ZIP) or
+# pi5 (the rpi5-uefi ZIP, for the separate Pi 5 image). The firmware is staged
+# in the live root for the installer (platform-boot.py) and copied, with its
+# upstream names, beside EFI/BOOT/BOOTAA64.EFI in a 16 MiB FAT16 ESP. The Pi 4
+# EEPROM bootloader reads start4.elf, config.txt, then armstub RPI_EFI.fd; the
+# Pi 5 EEPROM reads config.txt, then armstub RPI_EFI.fd. One board per ESP:
+# both UEFIs write their variables back into the file named RPI_EFI.FD.
 set -eu
 usage='usage: make-efi-iso.sh world.txz LABEL output.iso new-work-dir [BOOTAA64.EFI|BOOTX64.EFI]'
 [ $# -ge 4 ] && [ $# -le 5 ] || { echo "$usage" >&2; exit 2; }
@@ -28,22 +32,31 @@ case "$boot_file" in
 esac
 platform_zip=${PLATFORM_BOOT_FIRMWARE:-}
 platform_sha=${PLATFORM_BOOT_FIRMWARE_SHA256:-}
+platform_board=${PLATFORM_BOARD:-}
 case "$platform_zip:$platform_sha" in
-    :) default_kb=2048 ;;
+    :)
+        [ -z "$platform_board" ] || { echo 'PLATFORM_BOARD needs PLATFORM_BOOT_FIRMWARE' >&2; exit 2; }
+        default_kb=2048 ;;
     :*|*:) echo 'PLATFORM_BOOT_FIRMWARE and PLATFORM_BOOT_FIRMWARE_SHA256 must be supplied together' >&2; exit 2 ;;
     *)
-        [ "$boot_file" = BOOTAA64.EFI ] || { echo 'Pi4 firmware requires BOOTAA64.EFI' >&2; exit 2; }
+        platform_board=${platform_board:-pi4}
+        case "$platform_board" in
+            pi4|pi5) ;;
+            *) echo "Unsupported PLATFORM_BOARD: $platform_board (expected pi4 or pi5)" >&2; exit 2 ;;
+        esac
+        [ "$boot_file" = BOOTAA64.EFI ] || { echo 'Raspberry Pi firmware requires BOOTAA64.EFI' >&2; exit 2; }
         [ -f "$platform_zip" ] && [ ! -L "$platform_zip" ] || {
             echo 'PLATFORM_BOOT_FIRMWARE must name the pinned regular firmware ZIP' >&2; exit 2;
         }
-        # FAT16 (the working Pi4 media) and an El Torito count below 65536 sectors.
+        # FAT16 (the working Pi 4 media, also read by the Pi 5 EEPROM) and an
+        # El Torito count below 65536 sectors.
         default_kb=16384
         ;;
 esac
 size_kb=${ESP_SIZE_KB:-$default_kb}
 case "$size_kb" in ''|*[!0-9]*) echo 'ESP_SIZE_KB must be a number of KiB' >&2; exit 2 ;; esac
 [ -z "$platform_zip" ] || { [ "$size_kb" -ge 16384 ] && [ "$size_kb" -lt 32768 ]; } || {
-    echo 'The Pi4 ESP must be at least 16 MiB (FAT16) and below 32 MiB (El Torito sector count)' >&2; exit 2;
+    echo 'The Raspberry Pi ESP must be at least 16 MiB (FAT16) and below 32 MiB (El Torito sector count)' >&2; exit 2;
 }
 [ -f "$archive" ] || { echo "Image archive not found: $archive" >&2; exit 1; }
 [ ! -e "$work" ] && [ ! -e "$output" ] || {
@@ -59,12 +72,13 @@ tar -xpf "$archive" -C "$world"
 platform_bundle=$world/usr/local/share/daemonarchy-installer/platform-boot
 if [ -n "$platform_zip" ]; then
     py=$(command -v python3 || command -v python3.12 || command -v python3.11) || {
-        echo 'Python 3 is required to stage the Pi4 firmware' >&2; exit 1;
+        echo 'Python 3 is required to stage the Raspberry Pi firmware' >&2; exit 1;
     }
     "$py" -I "$here/../overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py" stage \
-        --root "$world" --firmware-zip "$platform_zip" --sha256 "$platform_sha" >"$work/platform-boot.json"
+        --root "$world" --firmware-zip "$platform_zip" --sha256 "$platform_sha" \
+        --board "$platform_board" >"$work/platform-boot.json"
 elif [ -e "$platform_bundle" ] || [ -L "$platform_bundle" ]; then
-    echo 'The live root carries a Pi4 payload but no pinned PLATFORM_BOOT_FIRMWARE was selected' >&2; exit 1
+    echo 'The live root carries a Raspberry Pi payload but no pinned PLATFORM_BOOT_FIRMWARE was selected' >&2; exit 1
 fi
 
 upper=$(printf '%s' "$label" | tr '[:lower:]' '[:upper:]')
@@ -85,9 +99,17 @@ if [ -n "$platform_zip" ]; then
     # The verified staged payload, byte for byte, at the root of the ESP.
     cp -R "$platform_bundle/files/." "$work/esp/"
     cmp -s "$world/boot/loader.efi" "$work/esp/EFI/BOOT/$boot_file" || {
-        echo 'The Pi4 payload altered the EFI loader' >&2; exit 1;
+        echo 'The Raspberry Pi payload altered the EFI loader' >&2; exit 1;
     }
 fi
+# The files must fit the FAT: every file rounded up to whole 512-byte clusters,
+# plus 256 KiB for the boot sector, two FATs and the root directory (FAT16 at
+# 16 MiB with one sector per cluster needs about 145 KiB).
+esp_need=$(find "$work/esp" -type f -exec wc -c {} + |
+    awk '$2 != "total" { n += int(($1 + 511) / 512) * 512 } END { print n + 262144 }')
+[ "$esp_need" -le $((size_kb * 1024)) ] || {
+    echo "The ESP files need $esp_need bytes, more than the ${size_kb} KiB ESP" >&2; exit 1;
+}
 makefs -t msdos -o fat_type="$fat" -o sectors_per_cluster=1 -o volume_label=EFISYS \
     -s "${size_kb}k" "$work/efiboot.img" "$work/esp"
 

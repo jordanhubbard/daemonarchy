@@ -68,9 +68,9 @@ menu offers no live entry. The installed desktop is unchanged.
 
 - Enforced verified boot of a RAM root. It needs a design that does not load the
   whole root through firmware.
-- Raspberry Pi 5, and for the Pi 4: the full 8 GiB (`RamLimitTo3GB=0`, which also
-  changes the firmware's DMA tables) and a boot order that prefers USB baked into
-  the firmware variables.
+- For the Pi 4: the full 8 GiB (`RamLimitTo3GB=0`, which also changes the
+  firmware's DMA tables) and a boot order that prefers USB baked into the firmware
+  variables. Pi 5 USB boot moved into 1.6.1 (below).
 
 ## Raspberry Pi 4 USB boot restored (operator request, 2026-12-11)
 
@@ -90,6 +90,34 @@ SHA-256 `1a99cf40…`) to the installer and started an installation on
 Pi 4 support, and the release images must be rebuilt for the `daemonarchy`
 package, so that result does not carry over to them.
 
+## Raspberry Pi 5 USB boot (operator request, 2026-12-11)
+
+Not a 1.5.1 capability, so not a parity item, and unconfirmed on hardware: no Pi
+5 has booted any Daemonarchy image. 1.6.1 adds a separate aarch64 image,
+`daemonarchy-rpi5-1.6.1-aarch64.iso.xz`, whose ESP carries the
+[rpi5-uefi](https://github.com/worproject/rpi5-uefi) v0.3 files (TF-A + EDK2,
+BSD-2-Clause-Patent; the project is unmaintained) under their upstream names
+beside the image's loader; the live root is that of the aarch64 installer image.
+`build-iso.sh` builds it with `PLATFORM_BOARD=pi5` and the pinned
+`RPi5_UEFI_Release_v0.3.zip` (`PLATFORM_BOOT_FIRMWARE`, SHA-256 `2337df31…`).
+The installer copies those files to the target ESP on SMBIOS product
+`Raspberry Pi 5 Model B` and refuses the other board's payload.
+`master-release.sh verify` with `PLATFORM_BOARD=pi5` requires them, byte for byte
+and without Pi 4 files (`media-layout.py --require-pi5-esp`, not waivable,
+against the 1.5.1 aarch64 baseline), and the release records list the image
+(`"boards": ["rpi5"]`). Details:
+[aarch64.md](../aarch64.md#raspberry-pi-5-image-planned-for-161-unconfirmed-on-hardware).
+
+A single ESP for both boards was the first design and is not possible: both
+UEFIs write their variable store into the file named `RPI_EFI.FD` on every boot,
+so a renamed Pi 5 firmware would overwrite 128 KiB inside the Pi 4's
+hardware-proven `RPI_EFI.fd` and lose its own settings. Expected limits, from
+public reports: USB, console, NVMe and SD work under FreeBSD; the RP1 Ethernet
+and Wi-Fi do not, so the install uses the stick's offline repository or a USB
+Ethernet adapter. Upstream tested only C1-stepping boards; D0 boards may need
+care. A physical Pi 5 boot of the exact image to the installer, and an installed
+boot, are needed before the release notes claim Pi 5 support.
+
 ## Gates that block a 1.6.1 release
 
 1. **Media layout against 1.5.1** (`scripts/media-layout.py`, run by
@@ -97,7 +125,8 @@ package, so that result does not carry over to them.
    to a smaller FAT type, and no ESP file may be lost. Baselines are in
    `release/media-baseline/`; a waiver must name the field and give a reason.
    It refuses the withdrawn 1.6.0 amd64 image (`tests/media-layout.py`). For
-   aarch64 it also requires the Raspberry Pi 4 firmware ESP.
+   aarch64 it also requires the Raspberry Pi 4 firmware ESP, and for the Pi 5
+   image the pinned Raspberry Pi 5 firmware ESP.
 2. **The 1.5.1 build checks**, present on this branch: image size, xz round-trip,
    GPU packages, checkout-kernel identity, checkout feed ABI and closure feed.
 3. **Feature parity with 1.5.1** (`scripts/feature-parity.py`, the

@@ -4,14 +4,20 @@
 The aarch64 release also requires the Raspberry Pi 4 firmware ESP
 (--require-pi4-esp). A real 16 MiB FAT16 ESP, written with mtools the way
 make-efi-iso.sh lays it out (GPT entry 1 at LBA 80), passes the 1.5.1 baseline.
+The separate Raspberry Pi 5 image requires the pinned rpi5-uefi files under
+their upstream names and no Pi 4 files (--require-pi5-esp). Set
+DAEMONARCHY_PI5_FIRMWARE_ZIP to write a real Pi 5 ESP from the pinned ZIP.
 """
-import json, shutil, struct, subprocess, sys, tempfile, unittest, uuid
+import importlib.util, json, os, shutil, zipfile, struct, subprocess, sys, tempfile, unittest, uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GATE = [sys.executable, str(ROOT / 'scripts/media-layout.py'), 'compare']
 BASE = ROOT / 'release/media-baseline'
 FIX = ROOT / 'tests/fixtures/media-layout'
+_spec = importlib.util.spec_from_file_location('media_layout', ROOT / 'scripts/media-layout.py')
+LAYOUT = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(LAYOUT)
 
 
 def run(*args):
@@ -142,6 +148,99 @@ class Pi4Esp(unittest.TestCase):
             r = run(self.BASE, out, '--require-pi4-esp')
             self.assertEqual(r.returncode, 1)
             self.assertIn('REQUIRED pi4.esp.file.START4.ELF', r.stdout)
+
+
+PI5_LONG_NAMES = {'RPI_EFI.FD': 'RPI_EFI.fd', 'CONFIG.TXT': 'config.txt',
+                  'BCM2712-RPI-5-B.DTB': 'bcm2712-rpi-5-b.dtb'}
+
+
+def pi5_candidate(files=None, fat_type='FAT16', size=16 * 1024 * 1024) -> dict:
+    """A Pi 5 image manifest: the 1.5.1 aarch64 layout with a 16 MiB ESP and these files."""
+    m = json.loads((BASE / 'daemonarchy-1.5.1-aarch64.json').read_text())
+    esp = m['esps'][0]
+    pinned = {name: {'bytes': 1, 'sha256': sha} for name, sha in LAYOUT.PI5_ESP_FILES.items()}
+    esp.update(bytes=size, fat_type=fat_type,
+               files={**esp['files'], **pinned} if files is None else files)
+    return m
+
+
+def gate(candidate: dict, *extra):
+    with tempfile.NamedTemporaryFile('w', suffix='.json') as cand:
+        json.dump(candidate, cand)
+        cand.flush()
+        return run(Pi5Esp.BASE, cand.name, *extra)
+
+
+class Pi5Esp(unittest.TestCase):
+    """The Pi 5 image has no 1.5.1 counterpart; the 1.5.1 aarch64 baseline is its generic floor."""
+    BASE = BASE / 'daemonarchy-1.5.1-aarch64.json'
+
+    def test_pinned_pi5_esp_passes(self):
+        r = gate(pi5_candidate(), '--require-pi5-esp')
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn('Raspberry Pi 5', r.stdout)
+        # The Pi 4 requirement does not accept the Pi 5 ESP, and the two flags are exclusive.
+        self.assertIn('REQUIRED pi4.esp.file.START4.ELF', gate(pi5_candidate(), '--require-pi4-esp').stdout)
+        self.assertEqual(gate(pi5_candidate(), '--require-pi4-esp', '--require-pi5-esp').returncode, 2)
+
+    def test_generic_aarch64_esp_lacks_the_pi5_firmware(self):
+        r = run(self.BASE, FIX / 'daemonarchy-1.6.0-aarch64.json', '--require-pi5-esp')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('REQUIRED pi5.esp.fat_type', r.stdout)
+        self.assertIn('REQUIRED pi5.esp.file.RPI_EFI.FD', r.stdout)
+        self.assertNotIn('REGRESSION', r.stdout)
+
+    def test_changed_renamed_or_mixed_files_are_refused(self):
+        m = pi5_candidate()
+        m['esps'][0]['files']['RPI_EFI.FD']['sha256'] = '0' * 64   # e.g. variables written back by a boot
+        self.assertIn('REQUIRED pi5.esp.sha256.RPI_EFI.FD', gate(m, '--require-pi5-esp').stdout)
+        m = pi5_candidate()
+        m['esps'][0]['files']['RPI5_EFI.FD'] = m['esps'][0]['files'].pop('RPI_EFI.FD')
+        self.assertIn('REQUIRED pi5.esp.file.RPI_EFI.FD', gate(m, '--require-pi5-esp').stdout)
+        m = pi5_candidate()
+        m['esps'][0]['files']['START4.ELF'] = {'bytes': 1, 'sha256': '1' * 64}
+        r = gate(m, '--require-pi5-esp')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('REQUIRED pi5.esp.foreign.START4.ELF', r.stdout)
+        m = pi5_candidate()
+        del m['esps'][0]['files']['EFI/BOOT/BOOTAA64.EFI']
+        r = gate(m, '--require-pi5-esp')
+        self.assertIn('REQUIRED pi5.esp.file.EFI/BOOT/BOOTAA64.EFI', r.stdout)
+        self.assertIn('REGRESSION esp.file.EFI/BOOT/BOOTAA64.EFI', r.stdout)
+
+    def test_pi5_requirement_cannot_be_waived(self):
+        m = pi5_candidate(fat_type='FAT12', size=16 * 1024 * 1024)
+        with tempfile.NamedTemporaryFile('w', suffix='.json') as w:
+            json.dump({'waive': {'pi5.esp.fat_type': 'test'}}, w)
+            w.flush()
+            self.assertEqual(gate(m, '--waivers', w.name, '--require-pi5-esp').returncode, 1)
+
+    @unittest.skipUnless(all(shutil.which(t) for t in ('mkfs.fat', 'mcopy', 'mdir', 'mtype')),
+                         'mtools and mkfs.fat required')
+    def test_real_16mib_pi5_esp(self):
+        firmware = os.environ.get('DAEMONARCHY_PI5_FIRMWARE_ZIP')
+        if firmware:
+            with zipfile.ZipFile(firmware) as archive:
+                files = {name: archive.read(name) for name in archive.namelist()}
+        else:   # stand-ins: the layout passes, the pinned digests do not
+            files = {name: name.encode() for name in PI5_LONG_NAMES.values()}
+        files['EFI/BOOT/BOOTAA64.EFI'] = b'MZ loader'
+        with tempfile.TemporaryDirectory() as tmp:
+            image, out = Path(tmp) / 'pi5.img', Path(tmp) / 'layout.json'
+            esp_image(image, 16384, files)
+            subprocess.run([sys.executable, str(ROOT / 'scripts/media-layout.py'), 'manifest',
+                            str(image), '--out', str(out)], check=True)
+            esp = json.loads(out.read_text())['esps'][0]
+            self.assertEqual((esp['bytes'], esp['fat_type']), (16 * 1024 * 1024, 'FAT16'))
+            self.assertLessEqual(set(PI5_LONG_NAMES), set(esp['files']))   # long names preserved
+            r = run(self.BASE, out, '--require-pi5-esp')
+            self.assertNotIn('REGRESSION', r.stdout)
+            if firmware:
+                self.assertEqual(r.returncode, 0, r.stdout)
+            else:
+                self.assertEqual(r.returncode, 1)
+                self.assertIn('REQUIRED pi5.esp.sha256.RPI_EFI.FD', r.stdout)
+                self.assertNotIn('pi5.esp.file.', r.stdout)
 
 
 if __name__ == '__main__':

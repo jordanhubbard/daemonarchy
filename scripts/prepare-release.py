@@ -52,9 +52,15 @@ def hwtrace_architectures(version):
     return ("amd64", "aarch64") if version_tuple(version) >= (1, 5, 0) else ("amd64",)
 
 
+def board_images(version):
+    """The board images a release carries: the aarch64 Raspberry Pi 5 image from 1.6.1."""
+    return (f"daemonarchy-rpi5-{version}-aarch64.iso.xz",) if version_tuple(version) >= (1, 6, 1) else ()
+
+
 def asset_names(version):
     return [f"daemonarchy-{version}-{arch}.iso.xz{suffix}"
             for arch in ("amd64", "aarch64") for suffix in ("", ".sha256")] + [
+        f"{image}{suffix}" for image in board_images(version) for suffix in ("", ".sha256")] + [
         f"daemonarchy-hwtrace-{version}-{arch}.img.xz{suffix}"
         for arch in hwtrace_architectures(version) for suffix in ("", ".sha256")] + [
         f"daemonarchy-{version}-boot.txz", f"daemonarchy-{version}-boot.txz.sig",
@@ -103,6 +109,7 @@ def main(argv=None):
         "aarch64_checkout_feed": "TODO",
         "architectures": ["amd64", "aarch64"],
         "hwtrace": list(hwtrace_architectures(version)),
+        **({"boards": ["rpi5"]} if board_images(version) else {}),
         "qualification": f"docs/release-{version}.md",
         "evidence_status": "draft: placeholders, not a release record",
         "assets": {name: [0, "sha256:TODO"] for name in sorted(asset_names(version))},
@@ -127,6 +134,8 @@ def main(argv=None):
         "checkout_feed": "TODO",
         "images": [{"type": "installer", "arch": arch, "asset": f"daemonarchy-{version}-{arch}.iso.xz",
                     "checksum_asset": f"daemonarchy-{version}-{arch}.iso.xz.sha256"} for arch in ("amd64", "aarch64")] + [
+                       {"type": "rpi5", "arch": "aarch64", "asset": image, "checksum_asset": image + ".sha256"}
+                       for image in board_images(version)] + [
                        {"type": "hwtrace", "arch": arch, "asset": f"daemonarchy-hwtrace-{version}-{arch}.img.xz",
                         "checksum_asset": f"daemonarchy-hwtrace-{version}-{arch}.img.xz.sha256"}
                        for arch in hwtrace_architectures(version)],

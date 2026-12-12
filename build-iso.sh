@@ -32,37 +32,64 @@ POUDRIERE_DATA=${POUDRIERE_DATA:-/usr/local/poudriere/data}
 OUTDIR=${OUTDIR:-$POUDRIERE_DATA/images}
 ABI=${ABI:-$image_abi}
 [ "$ABI" = "$image_abi" ] || { echo "ABI $ABI does not match ARCH $ARCH" >&2; exit 1; }
-# Raspberry Pi 4 boot firmware: the aarch64 image must name the pinned pftf
-# RPi4 UEFI release ZIP and its SHA-256 (docs/aarch64.md). Only an explicit
-# PLATFORM_BOOT_FIRMWARE=none builds a generic-only image, which the release
-# verify gate then refuses. amd64 never carries it.
+# Raspberry Pi boot firmware, one board per aarch64 image (docs/aarch64.md).
+# PLATFORM_BOARD=pi4 (the default) is the aarch64 installer image: it must name
+# the pinned pftf RPi4 UEFI release ZIP and its SHA-256. PLATFORM_BOARD=pi5 is
+# the separate Pi 5 image, daemonarchy-rpi5-VERSION-aarch64: it must name the
+# pinned rpi5-uefi release ZIP and its SHA-256. The two cannot share an ESP:
+# both UEFIs write their variables back into the file named RPI_EFI.FD. Only an
+# explicit PLATFORM_BOOT_FIRMWARE=none builds a generic-only (Pi 4 board)
+# image, which the release verify gate then refuses. amd64 never carries either.
+PLATFORM_BOARD=${PLATFORM_BOARD:-}
 PLATFORM_BOOT_FIRMWARE=${PLATFORM_BOOT_FIRMWARE:-}
 PLATFORM_BOOT_FIRMWARE_SHA256=${PLATFORM_BOOT_FIRMWARE_SHA256:-}
 if [ "$ARCH" != aarch64 ]; then
-    [ -z "$PLATFORM_BOOT_FIRMWARE$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
-        echo "PLATFORM_BOOT_FIRMWARE is for the aarch64 image only, not $ARCH" >&2; exit 1;
+    [ -z "$PLATFORM_BOARD$PLATFORM_BOOT_FIRMWARE$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
+        echo "PLATFORM_BOARD and PLATFORM_BOOT_FIRMWARE are for the aarch64 image only, not $ARCH" >&2; exit 1;
     }
-elif [ "$PLATFORM_BOOT_FIRMWARE" = none ]; then
-    [ -z "$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
-        echo 'PLATFORM_BOOT_FIRMWARE=none takes no PLATFORM_BOOT_FIRMWARE_SHA256' >&2; exit 1;
-    }
-    echo 'WARNING: building an aarch64 image without Raspberry Pi 4 firmware' >&2
-    PLATFORM_BOOT_FIRMWARE=
 else
-    [ -n "$PLATFORM_BOOT_FIRMWARE" ] && [ -n "$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
-        echo 'Set PLATFORM_BOOT_FIRMWARE and PLATFORM_BOOT_FIRMWARE_SHA256 to the pinned Pi4 UEFI firmware ZIP (or PLATFORM_BOOT_FIRMWARE=none)' >&2
-        exit 1
-    }
-    [ -f "$PLATFORM_BOOT_FIRMWARE" ] && [ ! -L "$PLATFORM_BOOT_FIRMWARE" ] || {
-        echo "PLATFORM_BOOT_FIRMWARE is not a regular file: $PLATFORM_BOOT_FIRMWARE" >&2; exit 1;
-    }
-    platform_digest=$(sha256 -q "$PLATFORM_BOOT_FIRMWARE" 2>/dev/null ||
-        sha256sum "$PLATFORM_BOOT_FIRMWARE" | cut -d' ' -f1)
-    [ "$platform_digest" = "$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
-        echo "PLATFORM_BOOT_FIRMWARE digest $platform_digest differs from its pin" >&2; exit 1;
-    }
+    PLATFORM_BOARD=${PLATFORM_BOARD:-pi4}
+    case "$PLATFORM_BOARD" in
+        pi4) platform_name='Pi 4' ;;
+        pi5) platform_name='Pi 5' ;;
+        *) echo "Unsupported PLATFORM_BOARD: $PLATFORM_BOARD (expected pi4 or pi5)" >&2; exit 1 ;;
+    esac
+    if [ "$PLATFORM_BOOT_FIRMWARE" = none ]; then
+        [ -z "$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
+            echo 'PLATFORM_BOOT_FIRMWARE=none takes no PLATFORM_BOOT_FIRMWARE_SHA256' >&2; exit 1;
+        }
+        [ "$PLATFORM_BOARD" = pi4 ] || {
+            echo 'The Pi 5 image exists to carry the Pi 5 firmware: PLATFORM_BOOT_FIRMWARE=none is for pi4 only' >&2; exit 1;
+        }
+        echo 'WARNING: building an aarch64 image without Raspberry Pi 4 firmware' >&2
+        PLATFORM_BOOT_FIRMWARE=
+    else
+        [ -n "$PLATFORM_BOOT_FIRMWARE" ] && [ -n "$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
+            echo "Set PLATFORM_BOOT_FIRMWARE and PLATFORM_BOOT_FIRMWARE_SHA256 to the pinned $platform_name UEFI firmware ZIP (or PLATFORM_BOOT_FIRMWARE=none for a generic pi4 image)" >&2
+            exit 1
+        }
+        [ -f "$PLATFORM_BOOT_FIRMWARE" ] && [ ! -L "$PLATFORM_BOOT_FIRMWARE" ] || {
+            echo "PLATFORM_BOOT_FIRMWARE is not a regular file: $PLATFORM_BOOT_FIRMWARE" >&2; exit 1;
+        }
+        platform_digest=$(sha256 -q "$PLATFORM_BOOT_FIRMWARE" 2>/dev/null ||
+            sha256sum "$PLATFORM_BOOT_FIRMWARE" | cut -d' ' -f1)
+        [ "$platform_digest" = "$PLATFORM_BOOT_FIRMWARE_SHA256" ] || {
+            echo "PLATFORM_BOOT_FIRMWARE digest $platform_digest differs from its pin" >&2; exit 1;
+        }
+    fi
 fi
-export PLATFORM_BOOT_FIRMWARE PLATFORM_BOOT_FIRMWARE_SHA256
+# The image's product word: the Pi 5 image names itself, as the hwtrace image does.
+platform_product=
+[ "$PLATFORM_BOARD" != pi5 ] || platform_product=rpi5
+# master-release.sh and the release records tell the images apart by this word.
+case "${NAME:-}" in
+    '') ;;
+    daemonarchy-rpi5-*) [ "$platform_product" = rpi5 ] || { echo 'Only the PLATFORM_BOARD=pi5 image is named daemonarchy-rpi5-*' >&2; exit 1; } ;;
+    *) [ -z "$platform_product" ] || { echo 'The PLATFORM_BOARD=pi5 image must be named daemonarchy-rpi5-*' >&2; exit 1; } ;;
+esac
+# make-efi-iso.sh takes a board only together with its firmware.
+[ -n "$PLATFORM_BOOT_FIRMWARE" ] || PLATFORM_BOARD=
+export PLATFORM_BOARD PLATFORM_BOOT_FIRMWARE PLATFORM_BOOT_FIRMWARE_SHA256
 POUDRIERE_ETC=${POUDRIERE_ETC:-}
 
 poudriere_run() {
@@ -197,7 +224,7 @@ case $VERSION in
     [0-9]*.[0-9]*.[0-9]*) ;;
     *) echo "VERSION must hold X.Y.Z, found '$VERSION'" >&2; exit 1 ;;
 esac
-NAME=${NAME:-daemonarchy-$VERSION-$ARCH}
+NAME=${NAME:-daemonarchy-${platform_product:+$platform_product-}$VERSION-$ARCH}
 image=$(printf '%s' "$NAME" | tr -cd '[:alnum:]')
 [ -n "$image" ] && [ "${#image}" -le 32 ] || {
     echo 'NAME must produce an alphanumeric ISO volume label of 1..32 characters' >&2; exit 1;

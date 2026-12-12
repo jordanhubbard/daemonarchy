@@ -15,7 +15,8 @@ left that the values should have filled.
       --aarch64-final-qemu "TEXT" --physical-status "TEXT" \\
       [--published-at 2026-11-07T00:00:00Z] [--checkouts-json FILE] [--dry-run]
 
-DIR holds exactly the release assets (ten before 1.5.0; twelve from 1.5.0, with the aarch64 trace image), as they will be (or were) uploaded. The
+DIR holds exactly the release assets (ten before 1.5.0; twelve from 1.5.0, with the aarch64 trace image;
+fourteen from 1.6.1, with the aarch64 Raspberry Pi 5 image), as they will be (or were) uploaded. The
 release record's `closure_feed_records` field lists the closure shards the image
 carries; each is a file in verification/closure-feeds/ (written by
 scripts/package-feed-stage.py). It writes files only; it never publishes, tags or
@@ -65,9 +66,15 @@ def hwtrace_architectures(version):
     return ("amd64", "aarch64") if version_tuple(version) >= (1, 5, 0) else ("amd64",)
 
 
+def board_images(version):
+    """The board images a release carries: the aarch64 Raspberry Pi 5 image from 1.6.1."""
+    return (f"daemonarchy-rpi5-{version}-aarch64.iso.xz",) if version_tuple(version) >= (1, 6, 1) else ()
+
+
 def asset_names(version):
     return [f"daemonarchy-{version}-{arch}.iso.xz{suffix}"
             for arch in ("amd64", "aarch64") for suffix in ("", ".sha256")] + [
+        f"{image}{suffix}" for image in board_images(version) for suffix in ("", ".sha256")] + [
         f"daemonarchy-hwtrace-{version}-{arch}.img.xz{suffix}"
         for arch in hwtrace_architectures(version) for suffix in ("", ".sha256")] + [
         f"daemonarchy-{version}-boot.txz", f"daemonarchy-{version}-boot.txz.sig",
@@ -121,7 +128,8 @@ def main(argv=None):
     if not args.assets.is_dir() or {p.name for p in args.assets.iterdir()} != set(names):
         fail("--assets must be a directory holding exactly: " + ", ".join(names))
     assets = {name: [(args.assets / name).stat().st_size, "sha256:" + digest(args.assets / name)] for name in names}
-    for iso in [f"daemonarchy-{version}-{arch}.iso.xz" for arch in ("amd64", "aarch64")] + [
+    for iso in [f"daemonarchy-{version}-{arch}.iso.xz" for arch in ("amd64", "aarch64")] + list(
+            board_images(version)) + [
             f"daemonarchy-hwtrace-{version}-{arch}.img.xz" for arch in hwtrace_architectures(version)]:
         expected = f"{assets[iso][1][7:]}  {iso}\n".encode()
         if (args.assets / (iso + ".sha256")).read_bytes() != expected:
@@ -215,7 +223,8 @@ def main(argv=None):
         application_feed=feeds["packages_amd64"], checkout_feed=feeds["checkouts_amd64"],
         aarch64_application_feed=feeds["packages_aarch64"], aarch64_checkout_feed=feeds["checkouts_aarch64"],
         evidence_status="published release record", assets=assets, closure_feeds=closure,
-        hwtrace=list(hwtrace_architectures(version)))
+        hwtrace=list(hwtrace_architectures(version)),
+        **({"boards": ["rpi5"]} if board_images(version) else {}))
 
     texts = {}
     for name in [notes_path] + TOKEN_FILES:

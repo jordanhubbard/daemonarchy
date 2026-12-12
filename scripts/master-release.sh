@@ -27,6 +27,12 @@
 #       --device /dev/sdb:SERIAL --device /dev/sdc:SERIAL
 # It refuses a device that is not a whole USB disk, is mounted, is too small, is larger
 # than STICK_MAX_BYTES, is on the deny list (the scratch disk), or whose serial differs.
+#
+# aarch64 has two images, one per Raspberry Pi board (docs/aarch64.md). PLATFORM_BOARD=pi4
+# (the default) masters daemonarchy-VERSION-aarch64; PLATFORM_BOARD=pi5 masters the
+# separate daemonarchy-rpi5-VERSION-aarch64 from the same WORK, with its own iso, verify
+# and qa state. PLATFORM_BOOT_FIRMWARE and PLATFORM_BOOT_FIRMWARE_SHA256 name that
+# board's pinned UEFI ZIP and are passed to build-iso.sh.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -66,6 +72,7 @@ QA_VIRGL_RENDER_NODE=${QA_VIRGL_RENDER_NODE:-/dev/dri/renderD128}   # the deskto
 STICK_MAX_BYTES=${STICK_MAX_BYTES:-137438953472}  # 128 GiB: refuses the 239 GB scratch disk and anything larger
 DENY_SERIALS=${DENY_SERIALS:-03A0423110011698}    # sda "toolscratch" (Samsung, 239 GB): never written
 LSBLK=${LSBLK:-lsblk}
+PLATFORM_BOARD=${PLATFORM_BOARD:-}                 # aarch64: pi4 (default) or pi5, one image per board
 
 fail() { echo "master-release: $*" >&2; exit 1; }
 
@@ -75,6 +82,22 @@ run() {
 }
 
 short() { printf '%s' "${MAIN_COMMIT:0:12}"; }
+
+# The Raspberry Pi 5 image: its own state keys, log and layout record beside the Pi 4 image.
+board_suffix() { [ "${PLATFORM_BOARD:-pi4}" = pi5 ] && printf '%s' -rpi5 || true; }
+
+# The .iso.xz this run masters: daemonarchy-rpi5-* for PLATFORM_BOARD=pi5, else the
+# installer image. Never the other board's image from the same output directory.
+board_image() {
+  local x
+  for x in "$1"/*.iso.xz; do
+    [ -e "$x" ] || continue
+    case ${x##*/} in
+      daemonarchy-rpi5-*) [ "${PLATFORM_BOARD:-pi4}" != pi5 ] || { echo "$x"; return 0; } ;;
+      *) [ "${PLATFORM_BOARD:-pi4}" = pi5 ] || { echo "$x"; return 0; } ;;
+    esac
+  done
+}
 
 # ---- state: each step records when it last succeeded, so a rerun resumes -------------
 state_mark() { $DRY_RUN || { mkdir -p "$(dirname "$STATE")"; printf '%s\t%s\t%s\n' "$1" "ok" "$(date -u +%FT%TZ)" >>"$STATE"; }; }
@@ -176,15 +199,20 @@ step_catalogue() {
 }
 
 step_iso() {
-  step_enabled iso || return 0
+  step_enabled "iso$(board_suffix)" || return 0
   fetch_product
-  local product=$WORK/product-$(short) out=$WORK/out-$(short)
+  local product=$WORK/product-$(short) out=$WORK/out-$(short) board=() log
+  log=$WORK/evidence/build-iso-$(short)$(board_suffix).log
+  # The board and its pinned firmware, only when the config names them.
+  [ -z "$PLATFORM_BOARD" ] || board+=(PLATFORM_BOARD="$PLATFORM_BOARD")
+  [ -z "${PLATFORM_BOOT_FIRMWARE:-}" ] || board+=(PLATFORM_BOOT_FIRMWARE="$PLATFORM_BOOT_FIRMWARE")
+  [ -z "${PLATFORM_BOOT_FIRMWARE_SHA256:-}" ] || board+=(PLATFORM_BOOT_FIRMWARE_SHA256="$PLATFORM_BOOT_FIRMWARE_SHA256")
   run mkdir -p "$out"
   if $DRY_RUN; then
-    echo "+ (cd $product && env JAIL=$JAIL PTREE=$PTREE PACKAGE_MIRROR_URLS=$PACKAGE_MIRROR_URLS REQUIRE_PACKAGE_MIRROR=$REQUIRE_PACKAGE_MIRROR ... sh ./build-iso.sh)"
+    echo "+ (cd $product && env JAIL=$JAIL PTREE=$PTREE PACKAGE_MIRROR_URLS=$PACKAGE_MIRROR_URLS REQUIRE_PACKAGE_MIRROR=$REQUIRE_PACKAGE_MIRROR ${board[*]+${board[*]} }... sh ./build-iso.sh)"
     return 0
   fi
-  ( cd "$product" && env \
+  ( cd "$product" && env ${board[@]+"${board[@]}"} \
       JAIL="$JAIL" PTREE="$PTREE" \
       POUDRIERE_ETC="$WORK/poudriere-etc" POUDRIERE_DATA="$WORK/poudriere-data" \
       PACKAGES_DIR="$WORK/poudriere-data/packages/$JAIL-$PTREE" \
@@ -195,8 +223,8 @@ step_iso() {
       PACKAGE_REPOSITORY_PUBLIC_KEY="$product/keys/pkg-repo-1.3.1.pub" \
       SECUREBOOT_BUNDLE="$SECUREBOOT_BUNDLE" SECUREBOOT_SIGNATURE="$SECUREBOOT_BUNDLE.sig" \
       SECUREBOOT_CERTIFICATE="$SECUREBOOT_CERTIFICATE" \
-      sh ./build-iso.sh ) >"$WORK/evidence/build-iso-$(short).log" 2>&1 || fail "build-iso.sh failed; see $WORK/evidence/build-iso-$(short).log"
-  state_mark iso
+      sh ./build-iso.sh ) >"$log" 2>&1 || fail "build-iso.sh failed; see $log"
+  state_mark "iso$(board_suffix)"
 }
 
 # On a FreeBSD builder as root: mount the built image read-only and import sqlite3 with the live
@@ -220,11 +248,14 @@ live_root_import_check() {
 }
 
 step_verify() {
-  step_enabled verify || return 0
-  local out=$WORK/out-$(short) xz iso want got size version
+  step_enabled "verify$(board_suffix)" || return 0
+  local out=$WORK/out-$(short) xz iso want got size version layout
   if $DRY_RUN; then echo "+ verify $out/*.iso.xz: xz -t, sha256, size under $XZ_BUDGET, version"; return 0; fi
-  xz=$(ls "$out"/*.iso.xz 2>/dev/null | head -1) || true
-  [ -n "$xz" ] || fail "no .iso.xz in $out"
+  if [ "${PLATFORM_BOARD:-pi4}" = pi5 ] && [ "${ARCH:-amd64}" != aarch64 ]; then
+    fail 'PLATFORM_BOARD=pi5 is an aarch64 image: set ARCH=aarch64'
+  fi
+  xz=$(board_image "$out")
+  [ -n "$xz" ] || fail "no ${PLATFORM_BOARD:-pi4} image (.iso.xz) in $out"
   iso=${xz%.xz}
   xz -t "$xz" || fail 'xz stream is damaged'
   size=$(wc -c <"$xz" | tr -d ' ')
@@ -243,14 +274,20 @@ step_verify() {
   local waivers=$WORK/product-$(short)/release/media-baseline/waivers-$RELEASE.json
   [ -f "$baseline" ] || fail "no media-layout baseline $baseline"
   command -v mdir >/dev/null || fail 'mtools (mdir, mtype) is required for the media-layout gate'
-  python3 "$WORK/product-$(short)/scripts/media-layout.py" manifest "$xz" --out "$out/media-layout.json" \
+  layout=$out/media-layout$(board_suffix).json
+  python3 "$WORK/product-$(short)/scripts/media-layout.py" manifest "$xz" --out "$layout" \
     || fail 'could not record the media layout'
   # The aarch64 image must also boot a Raspberry Pi 4: its ESP carries the
-  # pinned Pi UEFI firmware (build-iso.sh PLATFORM_BOOT_FIRMWARE). Not waivable.
+  # pinned Pi UEFI firmware (build-iso.sh PLATFORM_BOOT_FIRMWARE). The Pi 5
+  # image instead carries the pinned rpi5-uefi files and no Pi 4 files. It has
+  # no 1.5.1 counterpart, so the 1.5.1 aarch64 baseline is its generic floor.
+  # Neither requirement is waivable.
   local layout_args=()
   [ -f "$waivers" ] && layout_args+=(--waivers "$waivers")
-  [ "${ARCH:-amd64}" = aarch64 ] && layout_args+=(--require-pi4-esp)
-  python3 "$WORK/product-$(short)/scripts/media-layout.py" compare "$baseline" "$out/media-layout.json" \
+  if [ "${ARCH:-amd64}" = aarch64 ]; then
+    if [ "${PLATFORM_BOARD:-pi4}" = pi5 ]; then layout_args+=(--require-pi5-esp); else layout_args+=(--require-pi4-esp); fi
+  fi
+  python3 "$WORK/product-$(short)/scripts/media-layout.py" compare "$baseline" "$layout" \
     ${layout_args[@]+"${layout_args[@]}"} || fail 'boot-media layout regressed against the previous release or lacks required boot files'
   # The version of the commit being mastered, not of wherever this script runs from.
   version=$(tr -d '[:space:]' <"$WORK/product-$(short)/VERSION")
@@ -264,10 +301,13 @@ step_verify() {
   else
     echo "bsdtar not found: image version not checked" >&2
   fi
-  state_mark verify
+  state_mark "verify$(board_suffix)"
 }
 
 step_hwtrace() {
+  # One trace image per architecture, from the Pi 4 (installer) image's kernel and
+  # loader; the Pi 5 image carries the same ones.
+  if [ "${PLATFORM_BOARD:-pi4}" = pi5 ]; then echo '== hwtrace: from the aarch64 installer image, not the Pi 5 image'; return 0; fi
   step_enabled hwtrace || return 0
   fetch_product
   local product=$WORK/product-$(short) out=$WORK/out-$(short) iso xz tmp name=daemonarchy-hwtrace-$RELEASE-${ARCH:-amd64}.img.xz
@@ -276,7 +316,7 @@ step_hwtrace() {
     echo "+ cp TMP/$name TMP/$name.sha256 $ASSETS_DIR/"
     return 0
   fi
-  xz=$(ls "$out"/*.iso.xz 2>/dev/null | head -1) || true
+  xz=$(board_image "$out")
   [ -n "$xz" ] || fail "no .iso.xz in $out"
   [ ! -e "$ASSETS_DIR/$name" ] || fail "$ASSETS_DIR/$name exists: published tags are immutable, move it away first"
   tmp=$(mktemp -d "$WORK/hwtrace.XXXXXX")
@@ -300,7 +340,7 @@ step_hwtrace() {
 }
 
 step_qa() {
-  step_enabled qa || return 0
+  step_enabled "qa$(board_suffix)" || return 0
   fetch_product
   local product=$WORK/product-$(short) out=$WORK/out-$(short) xz
   run ssh "$QA_USER@$QA_HOST" "rm -rf $QA_DIR && mkdir -p $QA_DIR"
@@ -308,13 +348,14 @@ step_qa() {
     echo "+ scp image and $product to $QA_HOST:$QA_DIR; test-qemu.sh with EXPECTED_PACKAGE_REPOSITORY_TAG=$PACKAGE_REPOSITORY_TAG POST_INSTALL_CHECK=$QA_DIR/repo/tests/qemu-desktop.py VIRGL_RENDER_NODE=$QA_VIRGL_RENDER_NODE"
     return 0
   fi
-  xz=$(ls "$out"/*.iso.xz | head -1)
+  xz=$(board_image "$out")
+  [ -n "$xz" ] || fail "no ${PLATFORM_BOARD:-pi4} image (.iso.xz) in $out"
   scp -q "$xz" "$QA_USER@$QA_HOST:$QA_DIR/"
   tar -cf - -C "$product" . | ssh "$QA_USER@$QA_HOST" "mkdir -p $QA_DIR/repo && tar -xf - -C $QA_DIR/repo"
   ssh "$QA_USER@$QA_HOST" "cd $QA_DIR && xz -dk $(basename "$xz") && cd repo && \
       EXPECTED_PACKAGE_REPOSITORY_TAG=$PACKAGE_REPOSITORY_TAG POST_INSTALL_CHECK=$QA_DIR/repo/tests/qemu-desktop.py VIRGL_RENDER_NODE=$QA_VIRGL_RENDER_NODE \
       WORK=$QA_DIR/work sh ./test-qemu.sh ../$(basename "${xz%.xz}")" || fail 'QEMU QA failed'
-  state_mark qa
+  state_mark "qa$(board_suffix)"
 }
 
 # ---- sticks --------------------------------------------------------------------------
@@ -410,7 +451,7 @@ main() {
       --force) FORCE=true; shift ;;
       --config) CONFIG=$2; shift 2 ;;
       sticks) shift; [ -z "$CONFIG" ] || . "$CONFIG"; STATE=${STATE:-$WORK/master-state.tsv}; step_sticks "$@"; return ;;
-      -h | --help | help) sed -n '2,33p' "$0"; return 0 ;;
+      -h | --help | help) sed -n '2,35p' "$0"; return 0 ;;
       *) steps+=("$1"); shift ;;
     esac
   done
@@ -423,7 +464,7 @@ main() {
   # build-iso.sh refuses the build unless that feed resolves the installer's packages on its own.
   # The closure shard is named explicitly (CLOSURE_SHARD_TAG): an application tag, plain or with a revision suffix, does not name one.
   PACKAGE_MIRROR_URLS=${PACKAGE_MIRROR_URLS:-https://github.com/jordanhubbard/daemonarchy/releases/download/$CLOSURE_SHARD_TAG}
-  [ "${#steps[@]}" -gt 0 ] || { sed -n '2,33p' "$0" >&2; exit 2; }
+  [ "${#steps[@]}" -gt 0 ] || { sed -n '2,35p' "$0" >&2; exit 2; }
   local s
   for s in "${steps[@]}"; do
     case $s in

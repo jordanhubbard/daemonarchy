@@ -19,6 +19,33 @@ for expect in '== packages' 'build-release-packages.sh' ' seed' ' bulk' ' identi
   grep -qF -- "$expect" <<<"$out" || { echo "dry run is missing '$expect'" >&2; echo "$out" >&2; exit 1; }
 done
 [[ ! -e $work/w ]]
+# The separate Raspberry Pi 5 image: its board and firmware reach build-iso.sh, its
+# steps keep their own state, and the trace image comes from the Pi 4 image only.
+printf 'ARCH=aarch64\nPLATFORM_BOARD=pi5\nPLATFORM_BOOT_FIRMWARE=/inputs/RPi5_UEFI_Release_v0.3.zip\nPLATFORM_BOOT_FIRMWARE_SHA256=%s\n' \
+  2337df318845448ebcc8a6a587d15dccec44b54c665ece21250d2f6170732724 >"$work/pi5.env"
+out=$(WORK=$work/w MAIN_COMMIT=$commit bash "$script" --config "$work/pi5.env" --dry-run iso verify hwtrace 2>&1)
+for expect in '== iso-rpi5' 'PLATFORM_BOARD=pi5 ' 'PLATFORM_BOOT_FIRMWARE=/inputs/RPi5_UEFI_Release_v0.3.zip ' \
+              'PLATFORM_BOOT_FIRMWARE_SHA256=2337df318845448ebcc8a6a587d15dccec44b54c665ece21250d2f6170732724 ' \
+              '== verify-rpi5' 'hwtrace: from the aarch64 installer image, not the Pi 5 image'; do
+  grep -qF -- "$expect" <<<"$out" || { echo "pi5 dry run is missing '$expect'" >&2; echo "$out" >&2; exit 1; }
+done
+! grep -qF 'build-hwtrace-image.sh' <<<"$out"
+[[ ! -e $work/w ]]
+# Each board's run picks its own image from the shared output directory.
+mkdir -p "$work/out"
+: >"$work/out/daemonarchy-1.6.1-aarch64.iso.xz"
+: >"$work/out/daemonarchy-rpi5-1.6.1-aarch64.iso.xz"
+# shellcheck disable=SC1090,SC2034 # the script under test; board_image reads PLATFORM_BOARD
+picked() { (source "$script"; PLATFORM_BOARD=$1; board_image "$work/out"); }
+[[ $(picked pi5) == "$work/out/daemonarchy-rpi5-1.6.1-aarch64.iso.xz" ]]
+[[ $(picked pi4) == "$work/out/daemonarchy-1.6.1-aarch64.iso.xz" ]]
+[[ $(picked '') == "$work/out/daemonarchy-1.6.1-aarch64.iso.xz" ]]
+rm "$work/out/daemonarchy-1.6.1-aarch64.iso.xz"
+[[ -z $(picked pi4) ]]
+rm -rf "$work/out"
+# The verify gate requires each board's ESP.
+grep -qF 'layout_args+=(--require-pi5-esp)' "$script"
+grep -qF 'layout_args+=(--require-pi4-esp)' "$script"
 # A revision tag set by the config names its own feed directory and keeps the release's closure shard.
 printf 'PACKAGE_REPOSITORY_TAG=packages-16-amd64-1.4.1-r2\n' >"$work/r2.env"
 out=$(WORK=$work/w MAIN_COMMIT=$commit bash "$script" --config "$work/r2.env" --dry-run feed iso 2>&1)

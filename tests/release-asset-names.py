@@ -316,6 +316,63 @@ class HardwareTraceImage(ReleaseAssetNames):
         with self.assertRaisesRegex(ValueError, "listed as"):
             assets.read_record(self.path)
 
+    def test_161_publishes_the_raspberry_pi_5_image(self):
+        # The tools name it from 1.6.1; the verifier expects it when the record lists the board.
+        for script in ("prepare-release.py", "fill-release.py"):
+            spec = importlib.util.spec_from_file_location("tool", SCRIPT.parent / script)
+            tool = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(tool)
+            self.assertNotIn("daemonarchy-rpi5-1.6.0-aarch64.iso.xz", tool.asset_names("1.6.0"), script)
+            names = tool.asset_names("1.6.1")
+            self.assertEqual(len(names), 14, script)
+            self.assertIn("daemonarchy-rpi5-1.6.1-aarch64.iso.xz.sha256", names, script)
+            record = {
+                "schema": "daemonarchy/release-inputs@1", "version": "1.6.1", "tag": "daemonarchy-1.6.1",
+                "installer_commit": "a" * 40, "source_commit": "b" * 40, "osversion": 1600029,
+                "architectures": ["amd64", "aarch64"], "hwtrace": ["amd64", "aarch64"], "boards": ["rpi5"],
+                "assets": {name: [1, "sha256:" + "c" * 64] for name in names},
+                "closure_feeds": [{"tag": f"packages-16-{arch}-1.6.1-upstream", "assets": {
+                    name: [1, "sha256:" + "c" * 64] for name in ("meta.conf", "data.pkg", "a.pkg")}}
+                    for arch in ("amd64", "aarch64")],
+            }
+            self.path.write_text(json.dumps(record) + "\n")
+            read, _ = assets.read_record(self.path)
+            self.assertIn("daemonarchy-rpi5-1.6.1-aarch64.iso.xz", assets.checked_images(read))
+            undeclared = dict(record)
+            del undeclared["boards"]                                               # the pair is then unexpected
+            self.path.write_text(json.dumps(undeclared) + "\n")
+            with self.assertRaisesRegex(ValueError, "incomplete or unexpected"):
+                assets.read_record(self.path)
+            trimmed = dict(record, assets=dict(record["assets"]))
+            del trimmed["assets"]["daemonarchy-rpi5-1.6.1-aarch64.iso.xz"]
+            self.path.write_text(json.dumps(trimmed) + "\n")
+            with self.assertRaisesRegex(ValueError, "incomplete or unexpected"):
+                assets.read_record(self.path)
+        self.assertEqual(assets.board_asset("1.6.1", "rpi5"), "daemonarchy-rpi5-1.6.1-aarch64.iso.xz")
+
+    def test_board_image_needs_161_aarch64_and_a_known_board(self):
+        for version, architectures, boards, message in (
+                ("1.6.0", ["amd64", "aarch64"], ["rpi5"], "predates the rpi5 image"),
+                ("1.6.1", ["amd64"], ["rpi5"], "needs the aarch64 architecture"),
+                ("1.6.1", ["amd64", "aarch64"], ["rpi4"], "listed as"),
+                ("1.6.1", ["amd64", "aarch64"], [], "listed as")):
+            with self.subTest(version=version, boards=boards):
+                record = self.record(f"daemonarchy-{version}.pem", version, isos=[
+                    f"daemonarchy-{version}-{arch}.iso.xz" for arch in architectures],
+                    architectures=architectures)
+                record["boards"] = boards
+                self.path.write_text(json.dumps(record) + "\n")
+                with self.assertRaisesRegex(ValueError, message):
+                    assets.read_record(self.path)
+
+    def test_release_current_reads_the_pi5_image_as_its_own_product(self):
+        spec = importlib.util.spec_from_file_location("current", SCRIPT.parent / "release-current.py")
+        current = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(current)
+        names = ["daemonarchy-1.6.1-aarch64.iso.xz", "daemonarchy-rpi5-1.6.1-aarch64.iso.xz"]
+        images = current.images("1.6.1", {n: None for n in names + [n + ".sha256" for n in names]})
+        self.assertEqual([(i["type"], i["arch"]) for i in images], [("installer", "aarch64"), ("rpi5", "aarch64")])
+
 
 if __name__ == "__main__":
     unittest.main()

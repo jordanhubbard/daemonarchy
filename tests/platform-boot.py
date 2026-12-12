@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: BSD-2-Clause
-"""Pi 4 firmware staging, installer handoff and producer refusals.
+"""Raspberry Pi 4 and Pi 5 firmware staging, installer handoff and producer refusals.
 
 Regular-file fixtures with a nonbootable loader; these do not qualify Pi
 booting. Set DAEMONARCHY_PI4_FIRMWARE_ZIP (and _SHA256) to the pinned pftf
-release ZIP to stage the real firmware as well.
+release ZIP, and DAEMONARCHY_PI5_FIRMWARE_ZIP (and _SHA256) to the pinned
+rpi5-uefi release ZIP, to stage the real firmware as well.
 """
 import copy
 import importlib.util
@@ -29,6 +30,10 @@ spec.loader.exec_module(boot)
 # pftf RPi4 UEFI v1.53, the firmware the physical Pi 4 booted in 2026-11/12;
 # the publisher's GitHub release digest.
 PFTF_V153_SHA256 = 'ca9973e2a7a546b3df871cfb7382e656829114b6dfa424f40dc67cc90a217d88'
+# worproject rpi5-uefi v0.3, RPi5_UEFI_Release_v0.3.zip (1252807 bytes).
+RPI5_V03_SHA256 = '2337df318845448ebcc8a6a587d15dccec44b54c665ece21250d2f6170732724'
+PI4_PRODUCT = 'Raspberry Pi 4 Model B'
+PI5_PRODUCT = 'Raspberry Pi 5 Model B'
 
 
 def put(path, data):
@@ -275,7 +280,7 @@ class PlatformBoot(unittest.TestCase):
         path = self.bundle / 'files/start4.elf'
         path.unlink()
         os.mkfifo(path)
-        result = subprocess.run([sys.executable, '-I', str(HELPER), 'check',
+        result = subprocess.run([sys.executable, '-I', str(HELPER), 'check', '--product', PI4_PRODUCT,
                   '--bundle', str(self.bundle), '--abi', boot.ABI, '--shared', 'false'],
                   capture_output=True, text=True, timeout=3)
         self.assertNotEqual(result.returncode, 0)
@@ -311,12 +316,48 @@ class PlatformBoot(unittest.TestCase):
         if sys.platform.startswith('freebsd'):
             self.skipTest('non-FreeBSD refusal case')
         before = snapshot(self.target)
-        result = subprocess.run([sys.executable, '-I', str(HELPER), 'install',
+        result = subprocess.run([sys.executable, '-I', str(HELPER), 'install', '--product', PI4_PRODUCT,
                   '--bundle', str(self.bundle), '--abi', boot.ABI, '--shared', 'false',
                   '--target', str(self.target)], capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('native privileged installer required', result.stderr)
         self.assertEqual(snapshot(self.target), before)
+
+    def test_cli_check_requires_the_machine_product(self):
+        base = [sys.executable, '-I', str(HELPER), 'check', '--bundle', str(self.bundle),
+                '--abi', boot.ABI, '--shared', 'false']
+        result = subprocess.run(base, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('--product', result.stderr)
+        ok = subprocess.run(base + ['--product', PI4_PRODUCT], capture_output=True, text=True)
+        self.assertEqual(ok.returncode, 0, ok.stderr)
+        self.assertEqual(json.loads(ok.stdout)['platform'], 'pi4-uefi')
+        for product in ('Raspberry Pi 400', 'Raspberry Pi Compute Module 4'):
+            self.assertEqual(boot.load(self.bundle, boot.ABI, product=product)[0]['platform'], 'pi4-uefi')
+
+    def test_pi4_payload_refused_on_a_pi5(self):
+        self.refuse(lambda: boot.install(self.bundle, self.target, boot.ABI, product=PI5_PRODUCT))
+        result = subprocess.run([sys.executable, '-I', str(HELPER), 'check', '--product', PI5_PRODUCT,
+                  '--bundle', str(self.bundle), '--abi', boot.ABI, '--shared', 'false'],
+                  capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('carries Pi 4 firmware', result.stderr)
+
+    def test_unknown_product_refused(self):
+        self.refuse(lambda: boot.install(self.bundle, self.target, boot.ABI, product='Unknown Raspberry Pi Model'))
+
+    def test_stage_cli_requires_a_board(self):
+        shutil.rmtree(self.bundle)
+        result = subprocess.run([sys.executable, '-I', str(HELPER), 'stage', '--root', str(self.root),
+                  '--firmware-zip', str(self.zip), '--sha256', self.zip_hash], capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('--board', result.stderr)
+        self.assertFalse(self.bundle.exists())
+
+    def test_pi4_zip_refused_as_pi5_firmware(self):
+        self.refuse(lambda: (shutil.rmtree(self.bundle), boot.stage(self.root, self.zip, self.zip_hash, 'pi5')),
+                    root=self.target)
+        self.assertFalse(self.bundle.exists())
 
     # Installer wiring ----------------------------------------------------
 
@@ -328,7 +369,10 @@ class PlatformBoot(unittest.TestCase):
         copy_at = text.index('"$platform_boot_helper" install')
         self.assertLess(text.index('write_efi_loader "$TARGET"'), copy_at)
         self.assertLess(copy_at, text.index('efibootmgr -a -c'))
-        self.assertIn("'Raspberry Pi 4 Model B'", text)
+        for product in boot.BOARDS['pi4']['products'] + boot.BOARDS['pi5']['products']:
+            self.assertIn(f"'{product}'", text)
+        # The helper is told which board this machine is, at admission and at copy.
+        self.assertEqual(text.count('--product "$platform_boot_product"'), 2)
 
     # Producer ------------------------------------------------------------
 
@@ -341,7 +385,8 @@ class PlatformBoot(unittest.TestCase):
             stream.add(self.root, arcname='.')
         output, work = self.path / 'output.iso', self.path / 'work'
         env = {k: v for k, v in os.environ.items()
-               if k not in ('PLATFORM_BOOT_FIRMWARE', 'PLATFORM_BOOT_FIRMWARE_SHA256', 'ESP_SIZE_KB')}
+               if k not in ('PLATFORM_BOARD', 'PLATFORM_BOOT_FIRMWARE', 'PLATFORM_BOOT_FIRMWARE_SHA256',
+                            'ESP_SIZE_KB')}
         env.update(additions)
         result = subprocess.run(['sh', str(REPO / 'scripts/make-efi-iso.sh'),
                    str(archive), 'FIXTURE', str(output), str(work), bootfile],
@@ -383,6 +428,149 @@ class PlatformBoot(unittest.TestCase):
     def test_producer_refuses_payload_without_selection(self):
         result, _ = self.producer({}, keep_bundle=True)
         self.assertIn('no pinned PLATFORM_BOOT_FIRMWARE', result.stderr)
+
+    def test_producer_refuses_board_without_firmware(self):
+        result, work = self.producer({'PLATFORM_BOARD': 'pi5'})
+        self.assertIn('PLATFORM_BOARD needs PLATFORM_BOOT_FIRMWARE', result.stderr)
+        self.assertFalse(work.exists())
+
+    def test_producer_refuses_unknown_board(self):
+        result, work = self.producer({'PLATFORM_BOARD': 'pi3', 'PLATFORM_BOOT_FIRMWARE': str(self.zip),
+                                      'PLATFORM_BOOT_FIRMWARE_SHA256': self.zip_hash})
+        self.assertIn('Unsupported PLATFORM_BOARD', result.stderr)
+        self.assertFalse(work.exists())
+
+    def test_producer_refuses_other_boards_zip(self):
+        # The Pi 4 ZIP named as the Pi 5 image's firmware stops before any ESP.
+        result, _ = self.producer({'PLATFORM_BOARD': 'pi5', 'PLATFORM_BOOT_FIRMWARE': str(self.zip),
+                                   'PLATFORM_BOOT_FIRMWARE_SHA256': self.zip_hash})
+        self.assertIn('outside Pi 5 first-stage payload', result.stderr)
+
+    def test_producer_refuses_files_larger_than_the_esp(self):
+        big = self.path / 'big.zip'
+        pin = make_zip(big, {**self.payload, 'firmware/large.bin': b'\0' * (16 * 1024 * 1024)})
+        put(self.root / 'etc/fstab', b'')   # the live root's fstab, which the producer extends
+        result, _ = self.producer({'PLATFORM_BOOT_FIRMWARE': str(big), 'PLATFORM_BOOT_FIRMWARE_SHA256': pin})
+        self.assertIn('more than the 16384 KiB ESP', result.stderr)
+
+
+class PlatformBootPi5(unittest.TestCase):
+    """The separate Pi 5 image: rpi5-uefi's three files under their upstream names."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='pi5-boot-case-')
+        self.path = Path(self.temp.name)
+        self.addCleanup(self.cleanup)
+        self.loader = fixture_loader()
+        self.payload = {'RPI_EFI.fd': b'pi5 uefi', 'bcm2712-rpi-5-b.dtb': b'pi5 dtb',
+                        'config.txt': (b'armstub=RPI_EFI.fd\ndevice_tree_address=0x1f0000\n'
+                                       b'device_tree_end=0x210000\n\n# Force 32 bpp.\nframebuffer_depth=32\n'
+                                       b'disable_overscan=1\nusb_max_current_enable=1\nforce_turbo=1\n')}
+        self.zip = self.path / 'RPi5_UEFI_Release_fixture.zip'
+        self.zip_hash = make_zip(self.zip, self.payload, directories=())
+        self.root = self.path / 'world'
+        make_world(self.root, self.loader)
+        self.bundle = self.root / boot.RELATIVE
+        self.target = self.path / 'target'
+        put(self.target / 'boot/loader.efi', self.loader)
+        put(self.target / 'boot/efi/EFI/BOOT/BOOTAA64.EFI', self.loader)
+        put(self.target / 'boot/efi/EFI/FreeBSD/loader.efi', self.loader)
+
+    def cleanup(self):
+        for path in self.path.rglob('*'):
+            if not path.is_symlink():
+                path.chmod(0o755 if path.is_dir() else 0o644)
+        self.temp.cleanup()
+
+    def stage(self, zip_path=None, pin=None):
+        return boot.stage(self.root, zip_path or self.zip, pin or self.zip_hash, 'pi5')
+
+    def refused_stage(self, members, directories=()):
+        bad = self.path / 'bad.zip'
+        bad.unlink(missing_ok=True)
+        pin = make_zip(bad, members, directories)
+        before = snapshot(self.root)
+        with self.assertRaises(ValueError):
+            self.stage(bad, pin)
+        self.assertEqual(snapshot(self.root), before)
+
+    def test_stage_keeps_upstream_names(self):
+        manifest = self.stage()
+        self.assertEqual(manifest['platform'], 'pi5-uefi')
+        self.assertEqual(set(manifest['files']), {'RPI_EFI.fd', 'bcm2712-rpi-5-b.dtb', 'config.txt'})
+        for name, data in self.payload.items():
+            self.assertEqual((self.bundle / 'files' / name).read_bytes(), data)
+        self.assertEqual(boot.load(self.bundle, boot.ABI, product=PI5_PRODUCT)[0], manifest)
+
+    def test_install_copies_pi5_files_on_a_pi5(self):
+        self.stage()
+        efi = snapshot(self.target / 'boot/efi/EFI')
+        report = boot.install(self.bundle, self.target, boot.ABI, product=PI5_PRODUCT)
+        self.assertEqual(report['platform'], 'pi5-uefi')
+        self.assertFalse(report['physical_boot_qualified'])
+        for name, data in self.payload.items():
+            self.assertEqual((self.target / 'boot/efi' / name).read_bytes(), data)
+        self.assertEqual(snapshot(self.target / 'boot/efi/EFI'), efi)
+
+    def test_pi5_payload_refused_on_a_pi4_and_when_shared(self):
+        self.stage()
+        for product in boot.BOARDS['pi4']['products']:
+            before = snapshot(self.target)
+            with self.assertRaisesRegex(ValueError, 'carries Pi 5 firmware'):
+                boot.install(self.bundle, self.target, boot.ABI, product=product)
+            self.assertEqual(snapshot(self.target), before)
+        before = snapshot(self.target)
+        with self.assertRaises(ValueError):
+            boot.install(self.bundle, self.target, boot.ABI, True, PI5_PRODUCT)
+        self.assertEqual(snapshot(self.target), before)
+
+    def test_pi5_zip_refused_as_pi4_firmware(self):
+        before = snapshot(self.root)
+        with self.assertRaisesRegex(ValueError, 'outside Pi 4 first-stage payload'):
+            boot.stage(self.root, self.zip, self.zip_hash, 'pi4')
+        self.assertEqual(snapshot(self.root), before)
+
+    def test_renamed_or_extra_files_refused(self):
+        renamed = dict(self.payload)
+        renamed['RPI5_EFI.fd'] = renamed.pop('RPI_EFI.fd')
+        self.refused_stage(renamed)
+        self.refused_stage({**self.payload, 'start4.elf': b'pi4'})
+        self.refused_stage({**self.payload, 'overlays/x.dtbo': b'x'}, ('overlays/',))
+
+    def test_config_must_select_rpi_efi_fd(self):
+        for config in (b'armstub=RPI5_EFI.fd\n', b'armstub=RPI_EFI.fd\narmstub=RPI_EFI.fd\n',
+                       b'armstub=RPI_EFI.fd\nkernel=kernel8.img\n', b'framebuffer_depth=32\n'):
+            with self.subTest(config=config):
+                self.refused_stage({**self.payload, 'config.txt': config})
+
+    def test_wrong_pin(self):
+        before = snapshot(self.root)
+        with self.assertRaises(ValueError):
+            self.stage(pin='0' * 64)
+        self.assertEqual(snapshot(self.root), before)
+
+
+@unittest.skipUnless(os.environ.get('DAEMONARCHY_PI5_FIRMWARE_ZIP'), 'set DAEMONARCHY_PI5_FIRMWARE_ZIP')
+class PinnedPi5Firmware(unittest.TestCase):
+    """The real rpi5-uefi v0.3 ZIP stages its three files unchanged."""
+    EXPECTED = {
+        'RPI_EFI.fd': 'fda5ef5afbfefb519143a06a9f0299517033c8723b75f38c5746bbef2afb6419',
+        'config.txt': 'cf8f011f2c9796192dee7429a868ace60586dad7b48d1655775396bde2e614f8',
+        'bcm2712-rpi-5-b.dtb': 'c5432acc8373fa6311e147221b8ba5c8685b957730afac7592c5deac2b27e732',
+    }
+
+    def test_real_firmware_stages(self):
+        firmware = Path(os.environ['DAEMONARCHY_PI5_FIRMWARE_ZIP'])
+        pin = os.environ.get('DAEMONARCHY_PI5_FIRMWARE_SHA256', RPI5_V03_SHA256)
+        with tempfile.TemporaryDirectory() as tmp:
+            world = Path(tmp) / 'world'
+            make_world(world, fixture_loader())
+            manifest = boot.stage(world, firmware, pin, 'pi5')
+            self.assertEqual(manifest['source']['bytes'], 1252807)
+            self.assertEqual({n: e['SHA256'] for n, e in manifest['files'].items()}, self.EXPECTED)
+            self.assertEqual(sum(e['bytes'] for e in manifest['files'].values()), 2107985)
+            for path in Path(tmp).rglob('*'):
+                path.chmod(0o755 if path.is_dir() else 0o644)
 
 
 @unittest.skipUnless(os.environ.get('DAEMONARCHY_PI4_FIRMWARE_ZIP'), 'set DAEMONARCHY_PI4_FIRMWARE_ZIP')

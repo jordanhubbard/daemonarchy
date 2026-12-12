@@ -88,8 +88,35 @@ def hwtrace_assets(record):
     return [hwtrace_asset(record["version"], arch) for arch in architectures]
 
 
+# Board images: an aarch64 installer image for one board's UEFI firmware, named
+# with its product word. The Raspberry Pi 5 image begins with 1.6.1; its ESP
+# cannot also carry the Pi 4 firmware (docs/aarch64.md).
+BOARDS = {"rpi5": ("aarch64", (1, 6, 1))}
+
+
+def board_asset(version, board):
+    if board not in BOARDS:
+        raise ValueError(f"Unsupported board image: {board}")
+    return f"daemonarchy-{board}-{version}-{BOARDS[board][0]}.iso.xz"
+
+
+def board_assets(record):
+    if "boards" not in record:
+        return []
+    boards = record["boards"]
+    if boards != ["rpi5"]:
+        raise ValueError("Board images must be listed as [\"rpi5\"]")
+    for board in boards:
+        arch, first = BOARDS[board]
+        if release_tuple(record["version"]) < first:
+            raise ValueError(f"Release {record['version']} predates the {board} image")
+        if arch not in record_architectures(record):
+            raise ValueError(f"The {board} image needs the {arch} architecture in the record")
+    return [board_asset(record["version"], board) for board in boards]
+
+
 def checked_images(record):
-    return iso_assets(record) + hwtrace_assets(record)
+    return iso_assets(record) + board_assets(record) + hwtrace_assets(record)
 
 
 def unique_pairs(pairs):

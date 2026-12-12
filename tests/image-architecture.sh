@@ -54,6 +54,27 @@ printf 'fixture' >"$work/firmware.zip"
   | grep -q 'takes no PLATFORM_BOOT_FIRMWARE_SHA256'
 { env ARCH=amd64 PLATFORM_BOOT_FIRMWARE="$work/firmware.zip" sh "$here/build-iso.sh" 2>&1 || true; } \
   | grep -q 'aarch64 image only'
+# One board per aarch64 image: pi4 (the default) or the separate pi5 image, which
+# always carries its firmware and is named daemonarchy-rpi5-*; amd64 takes no board.
+unset PLATFORM_BOARD NAME
+fixture_sha=$(sha256sum "$work/firmware.zip" 2>/dev/null | cut -d' ' -f1 || sha256 -q "$work/firmware.zip")
+{ env ARCH=aarch64 PLATFORM_BOARD=pi5 sh "$here/build-iso.sh" 2>&1 || true; } | grep -q 'pinned Pi 5 UEFI firmware ZIP'
+{ env ARCH=aarch64 PLATFORM_BOARD=pi4 sh "$here/build-iso.sh" 2>&1 || true; } | grep -q 'pinned Pi 4 UEFI firmware ZIP'
+{ env ARCH=aarch64 PLATFORM_BOARD=pi3 sh "$here/build-iso.sh" 2>&1 || true; } | grep -q 'Unsupported PLATFORM_BOARD'
+{ env ARCH=aarch64 PLATFORM_BOARD=pi5 PLATFORM_BOOT_FIRMWARE=none sh "$here/build-iso.sh" 2>&1 || true; } \
+  | grep -q 'none is for pi4 only'
+{ env ARCH=amd64 PLATFORM_BOARD=pi4 sh "$here/build-iso.sh" 2>&1 || true; } | grep -q 'aarch64 image only'
+{ env ARCH=aarch64 PLATFORM_BOARD=pi5 PLATFORM_BOOT_FIRMWARE="$work/firmware.zip" PLATFORM_BOOT_FIRMWARE_SHA256="$fixture_sha" \
+    NAME=daemonarchy-9.9.9-aarch64 sh "$here/build-iso.sh" 2>&1 || true; } | grep -q 'must be named daemonarchy-rpi5-'
+{ env ARCH=aarch64 PLATFORM_BOOT_FIRMWARE="$work/firmware.zip" PLATFORM_BOOT_FIRMWARE_SHA256="$fixture_sha" \
+    NAME=daemonarchy-rpi5-9.9.9-aarch64 sh "$here/build-iso.sh" 2>&1 || true; } | grep -q 'Only the PLATFORM_BOARD=pi5 image'
+# The default names: the Pi 5 image carries its product word, as the trace image does.
+grep -qF 'NAME=${NAME:-daemonarchy-${platform_product:+$platform_product-}$VERSION-$ARCH}' "$here/build-iso.sh"
+# The UEFI ISO builder takes a board only with its firmware, and only pi4 or pi5.
+refuses env PLATFORM_BOARD=pi5 sh "$here/scripts/make-efi-iso.sh" "$work/none.txz" LABEL "$work/out.iso" "$work/w"
+refuses env PLATFORM_BOARD=pi3 PLATFORM_BOOT_FIRMWARE="$work/firmware.zip" PLATFORM_BOOT_FIRMWARE_SHA256="$fixture_sha" \
+  sh "$here/scripts/make-efi-iso.sh" "$work/none.txz" LABEL "$work/out.iso" "$work/w"
+[[ ! -e $work/w && ! -e $work/out.iso ]]
 # The amd64 hybridiso path does not pass through the Pi firmware code.
 ! grep -n 'PLATFORM_BOOT' "$here/scripts/image-architecture.sh"
 

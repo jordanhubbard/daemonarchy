@@ -2,7 +2,8 @@
 """Record and compare the boot layout of a release image.
 
   media-layout.py manifest IMAGE [--out FILE]
-  media-layout.py compare BASELINE.json CANDIDATE.json [--waivers FILE] [--require-pi4-esp]
+  media-layout.py compare BASELINE.json CANDIDATE.json [--waivers FILE]
+                  [--require-pi4-esp | --require-pi5-esp]
 
 `manifest` reads a raw image (or a .xz, streamed) without mounting or
 writing anything. It records the protective MBR, every GPT entry, the
@@ -23,6 +24,13 @@ and was ignored by Apple firmware; no gate compared media with 1.5.1.
 ESP to be FAT16 or larger and to carry the Raspberry Pi 4 UEFI first-stage
 firmware beside the EFI loader. These are requirements, not regressions, and
 cannot be waived. A larger ESP with more files is never a regression.
+
+--require-pi5-esp (the separate aarch64 Raspberry Pi 5 image) likewise
+requires FAT16 or larger and the rpi5-uefi v0.3 files under their upstream
+names, byte for byte as in the pinned release ZIP, and refuses Pi 4 files on
+that ESP: both UEFIs write their variables into the file named RPI_EFI.FD, so
+one ESP serves one board. The Pi 5 image has no 1.5.1 counterpart; it is
+compared with the 1.5.1 aarch64 baseline, the generic boot floor it shares.
 """
 import argparse, hashlib, io, json, lzma, struct, subprocess, sys, tempfile, uuid
 from pathlib import Path
@@ -189,6 +197,39 @@ def pi4_esp_problems(cand: dict) -> list:
     return problems
 
 
+# rpi5-uefi v0.3 (RPi5_UEFI_Release_v0.3.zip, SHA-256 2337df31...0732724): the
+# three files, as the medium carries them before any board has booted it.
+PI5_ESP_FILES = {
+    'RPI_EFI.FD': 'fda5ef5afbfefb519143a06a9f0299517033c8723b75f38c5746bbef2afb6419',
+    'CONFIG.TXT': 'cf8f011f2c9796192dee7429a868ace60586dad7b48d1655775396bde2e614f8',
+    'BCM2712-RPI-5-B.DTB': 'c5432acc8373fa6311e147221b8ba5c8685b957730afac7592c5deac2b27e732',
+}
+PI4_ONLY_FILES = ('START4.ELF', 'FIXUP4.DAT', 'BCM2711-RPI-4-B.DTB')
+
+
+def pi5_esp_problems(cand: dict) -> list:
+    """What the Pi 5 EEPROM and rpi5-uefi need on the Pi 5 image's ESP."""
+    c = primary_esp(cand)
+    if not c:
+        return [('pi5.esp.present', 'candidate has no readable ESP for the Raspberry Pi 5')]
+    problems = []
+    if FAT_RANK[c['fat_type']] < FAT_RANK['FAT16']:
+        problems.append(('pi5.esp.fat_type', f"Pi 5 ESP is {c['fat_type']}, not FAT16 or FAT32"))
+    files = c.get('files') if isinstance(c.get('files'), dict) else {}
+    if 'EFI/BOOT/BOOTAA64.EFI' not in files:
+        problems.append(('pi5.esp.file.EFI/BOOT/BOOTAA64.EFI', 'Pi 5 ESP lacks EFI/BOOT/BOOTAA64.EFI'))
+    for name, sha in PI5_ESP_FILES.items():
+        entry = files.get(name)
+        if not isinstance(entry, dict):
+            problems.append((f'pi5.esp.file.{name}', f'Pi 5 ESP lacks {name}'))
+        elif entry.get('sha256') != sha:
+            problems.append((f'pi5.esp.sha256.{name}', f'Pi 5 ESP {name} is not the pinned rpi5-uefi v0.3 file'))
+    for name in PI4_ONLY_FILES:
+        if name in files:
+            problems.append((f'pi5.esp.foreign.{name}', f'Pi 5 ESP carries the Pi 4 file {name}'))
+    return problems
+
+
 def compare(base: dict, cand: dict) -> list:
     problems = []
     for path in base['boot_paths']:
@@ -218,7 +259,9 @@ def main() -> int:
     c.add_argument('baseline', type=Path)
     c.add_argument('candidate', type=Path)
     c.add_argument('--waivers', type=Path)
-    c.add_argument('--require-pi4-esp', action='store_true')
+    board = c.add_mutually_exclusive_group()
+    board.add_argument('--require-pi4-esp', action='store_true')
+    board.add_argument('--require-pi5-esp', action='store_true')
     args = parser.parse_args()
     if args.command == 'manifest':
         text = json.dumps(manifest(args.image), indent=2, sort_keys=True) + '\n'
@@ -238,7 +281,9 @@ def main() -> int:
     for field, msg in problems:
         print(('WAIVED ' if field in waive else 'REGRESSION ') + f'{field}: {msg}'
               + (f' ({waive[field]})' if field in waive else ''))
-    missing = pi4_esp_problems(json.loads(args.candidate.read_text())) if args.require_pi4_esp else []
+    candidate = json.loads(args.candidate.read_text())
+    missing = (pi4_esp_problems(candidate) if args.require_pi4_esp else
+               pi5_esp_problems(candidate) if args.require_pi5_esp else [])
     for field, msg in missing:
         print(f'REQUIRED {field}: {msg}')
     if failed or missing:
@@ -246,6 +291,8 @@ def main() -> int:
     print('No media-layout regression against the baseline.')
     if args.require_pi4_esp:
         print('The ESP carries the Raspberry Pi 4 UEFI first-stage firmware.')
+    if args.require_pi5_esp:
+        print('The ESP carries the pinned Raspberry Pi 5 UEFI firmware.')
     return 0
 
 

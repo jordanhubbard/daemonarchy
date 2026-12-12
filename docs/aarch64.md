@@ -332,7 +332,8 @@ the armstub, plus the BCM2711 DTBs, overlays and licence files. These are the
 2026-11/12 (`RPI_EFI.fd` SHA-256 `8334d9d3…0104c5`). The UEFI firmware then
 starts the image's own loader.
 
-The aarch64 build must name the unmodified upstream release ZIP and its pin:
+The aarch64 installer image (`PLATFORM_BOARD=pi4`, the default) must name the
+unmodified upstream release ZIP and its pin:
 
 ```sh
 PLATFORM_BOOT_FIRMWARE=/inputs/RPi4_UEFI_Firmware_v1.53.zip \
@@ -378,6 +379,110 @@ recorded pftf boot order puts PXE, HTTP and the UEFI Shell before the USB disk
 so the first boot can stop in network boot or the Shell. Choose the USB disk in
 the firmware Boot Manager (Esc at the Raspberry Pi logo). A USB-first default
 needs a preset variable store and remains deferred.
+
+## Raspberry Pi 5 image (planned for 1.6.1, unconfirmed on hardware)
+
+The Pi 5 has its own aarch64 image, `daemonarchy-rpi5-VERSION-aarch64.iso.xz`.
+Its live root, kernel, packages and installer are those of the aarch64 installer
+image; only the ESP differs. No Pi 5 has booted it yet, so nothing here claims
+that Daemonarchy runs on a Pi 5.
+
+**Firmware.** [worproject/rpi5-uefi](https://github.com/worproject/rpi5-uefi)
+release v0.3 (2024-03-16), asset `RPi5_UEFI_Release_v0.3.zip`, 1,252,807 bytes,
+SHA-256 `2337df318845448ebcc8a6a587d15dccec44b54c665ece21250d2f6170732724`
+(GitHub publishes no digest for this asset; this one is ours, from the
+downloaded release). It is a TF-A + EDK2 port under BSD-2-Clause-Patent and holds
+three files, which the ESP carries unmodified and under their upstream names:
+`RPI_EFI.fd` (`fda5ef5a…6419`), `bcm2712-rpi-5-b.dtb` (`c5432acc…e732`) and
+`config.txt` (`cf8f011f…14f8`; `armstub=RPI_EFI.fd`, device tree at 0x1f0000,
+32 bpp framebuffer, `usb_max_current_enable=1`, `force_turbo=1`). The Pi 5
+EEPROM bootloader reads `config.txt` and loads `RPI_EFI.fd` as the armstub; the
+UEFI firmware then starts the image's own `EFI/BOOT/BOOTAA64.EFI`. The project's
+README declares it unmaintained and archived. It was tested upstream only on
+early boards with the BCM2712 C1 stepping; D0 boards may need a newer EEPROM,
+which upstream reports breaks graphical output in UEFI.
+
+**Why a second image.** One ESP cannot serve both boards. Both UEFIs come from
+the same EDK2 Raspberry Pi platform code, which writes the UEFI variable store
+back into the file named `RPI_EFI.FD` on the boot volume, at the store's offset
+in the firmware image (edk2-platforms
+`Platform/RaspberryPi/Drivers/VarBlockServiceDxe/VarBlockService.c`:
+`mFvInstance->MappedFile = L"RPI_EFI.FD"`, with the comment "Should I parse
+config.txt instead and find the real name?"). It does so on every boot, as soon
+as the volume appears (`VarBlockServiceDxe.c`, `OnSimpleFileSystemInstall`). With
+the Pi 5 firmware renamed beside the Pi 4 files, a Pi 5 would write its 128 KiB
+store at offset 0x1D0000 into the Pi 4's `RPI_EFI.fd` (inside the Pi 4's main
+firmware volume) and never keep its own settings. That is also why the upstream
+README says not to rename the boot files. So the aarch64 installer image keeps
+the Pi 4 files exactly as before, and the Pi 5 image carries only the Pi 5 files.
+As with the Pi 4, do not use firmware copied from a used stick: the store is
+written into `RPI_EFI.fd` from the first boot.
+
+**Building both aarch64 images.** Two `build-iso.sh` runs from the same inputs,
+in separate output names; `PLATFORM_BOARD` selects the board, and
+`PLATFORM_BOOT_FIRMWARE`/`PLATFORM_BOOT_FIRMWARE_SHA256` name that board's ZIP and
+pin:
+
+```sh
+# the aarch64 installer image (Pi 4, Pi 400, CM4 and generic UEFI machines)
+ARCH=aarch64 PLATFORM_BOARD=pi4 \
+PLATFORM_BOOT_FIRMWARE=/inputs/RPi4_UEFI_Firmware_v1.53.zip \
+PLATFORM_BOOT_FIRMWARE_SHA256=ca9973e2a7a546b3df871cfb7382e656829114b6dfa424f40dc67cc90a217d88 \
+... sh build-iso.sh          # -> daemonarchy-VERSION-aarch64.iso{,.xz,.sha256}
+
+# the Raspberry Pi 5 image
+ARCH=aarch64 PLATFORM_BOARD=pi5 \
+PLATFORM_BOOT_FIRMWARE=/inputs/RPi5_UEFI_Release_v0.3.zip \
+PLATFORM_BOOT_FIRMWARE_SHA256=2337df318845448ebcc8a6a587d15dccec44b54c665ece21250d2f6170732724 \
+... sh build-iso.sh          # -> daemonarchy-rpi5-VERSION-aarch64.iso{,.xz,.sha256}
+```
+
+`PLATFORM_BOARD` defaults to `pi4`. The Pi 5 image always needs its firmware
+(`PLATFORM_BOOT_FIRMWARE=none` is refused for `pi5`), is named
+``daemonarchy-rpi5-*` (the product word, as for the trace image; its ISO 9660
+label, which the live root mounts itself from, is `DAEMONARCHYRPI5161AARCH64` for
+1.6.1, distinct from the installer image's), and a `pi4` build may not take that
+name. The second run repeats
+the ~26-minute poudriere stage; `make-efi-iso.sh` could later be run twice on one
+staged live root, but a separate run keeps each image's build checks whole.
+`master-release.sh` masters the Pi 5 image from the same `WORK` with
+`PLATFORM_BOARD=pi5` and the Pi 5 pair in its config: its `iso`, `verify` and
+`qa` steps keep their own state (`iso-rpi5` and so on), and `hwtrace` is made
+from the installer image only.
+
+The ESP is the same 16 MiB FAT16 layout (GPT entry at LBA 80, El Torito EFI
+entry). `make-efi-iso.sh` refuses files that do not fit: the Pi 5 ESP holds
+2,107,985 bytes of firmware plus the loader (about 3.3 MB with the 1.5.1
+loader's 1.15 MB), the Pi 4 ESP 7,126,842 bytes plus the loader (about 8.3 MB).
+
+**Installer.** On SMBIOS product `Raspberry Pi 5 Model B` (rpi5-uefi's Type 1
+product name for board type 0x17, edk2-platforms
+`Platform/RaspberryPi/Library/BoardRevisionHelperLib/BoardRevisionHelperLib.c`)
+the installer admits the staged Pi 5 payload before any partition write and
+copies the three files to the fresh target ESP, as for the Pi 4. It passes the
+product to `platform-boot.py`, which refuses a payload for the other board (a Pi
+4 medium on a Pi 5, or the reverse) before any disk change; neither medium's
+firmware would start on the other board anyway. A shared ESP is refused. The Pi
+500 and CM5 report `Unknown Raspberry Pi Model` under v0.3 and get no firmware
+copy.
+
+**Release gate.** `master-release.sh verify` runs `media-layout.py compare
+--require-pi5-esp` for the Pi 5 image: FAT16 or larger, the loader, the three
+files with the digests above under their upstream names, and no `START4.ELF`,
+`FIXUP4.DAT` or `BCM2711-RPI-4-B.DTB`. It cannot be waived. The image has no
+1.5.1 counterpart, so it is compared with the 1.5.1 aarch64 baseline, the generic
+UEFI boot floor it shares; no new baseline file is needed.
+
+**What to expect on a Pi 5 (public reports, not our tests).** FreeBSD on
+rpi5-uefi in ACPI mode is reported to work with USB, the console, NVMe and SD. The onboard Ethernet and Wi-Fi sit behind the RP1
+southbridge, for which FreeBSD has no driver, so they do not work: install from
+the stick's offline package repository or use a USB Ethernet adapter.
+
+Portable checks: `python3 tests/platform-boot.py` (set
+`DAEMONARCHY_PI5_FIRMWARE_ZIP` to also stage the real ZIP),
+`python3 tests/media-layout.py` (the same variable writes a real Pi 5 ESP),
+`bash tests/image-architecture.sh`, `python3 tests/release-asset-names.py` and
+`bash tests/master-release.sh`. They do not establish that a Pi 5 boots.
 
 ## Worker bring-up: FreeBSD arm64 under VMware on Apple silicon
 
