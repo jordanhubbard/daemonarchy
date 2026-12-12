@@ -472,6 +472,24 @@ lifecycle authority.
 - **Evidence:**
   - [ ] Every inherited backlog obligation has direct completion evidence; native and virtual/physical acceptance match exact final artifacts; full LitAI verification and release gates pass; published new release and immutable assets are verified.
 
+### [ ] REL161-001 — Release 1.6.1 with no functional regression against 1.5.1
+
+- **Priority:** P0
+- **Release target:** 1.6.1
+- **Release:** 1.6.1 (operator decision, 2026-12-11: 1.6.0's images were withdrawn and 1.6 restarts from `daemonarchy-1.5.1`; see [the 1.6.1 plan](release-1.6.1.md))
+- **Owner:** whole product, release and acceptance
+- **Direction:** Improve on 1.5.1 in every respect. Carry forward only boot-independent 1.6 work, retire the live desktop and graphical installer, and restore Raspberry Pi 4 USB boot.
+- **Depends on:** SIGN-001
+- **Implementation:**
+  - [x] Branch `release/1.6.1` from `daemonarchy-1.5.1` with the media-layout and feature-parity gates in `master-release.sh`.
+  - [x] Operator-signed 1.6.1 boot bundle without the 1.6.0 loader's 1792 MiB staging reservation.
+  - [x] Network bring-up before the MacBook firmware sources; the firmware download shown as a download with progress.
+  - [x] Raspberry Pi 4 UEFI firmware on the aarch64 ESP and copied to the installed ESP.
+  - [ ] `daemonarchy` package reporting 1.6.1 (the carried package reports 1.6.0), with its package and checkout feeds.
+  - [ ] Release record, notes and checkout catalogues for the exact images.
+- **Evidence:**
+  - [ ] `master-release.sh verify` and `parity` pass on the exact images; the MacBookPro16,1 and MSI Raider 18 HX boot them to the installer and install; the Pi 4 boots the aarch64 image and its installed system.
+
 The [subsequent October 22 refresh](../../verification/upstream-refresh-2026-10-22-night.json)
 confirms sources remain current at `775e421dc38f`; source PR #9 still has four
 passing Linux cross-builds and two queued macOS cells. [Ports PR #18](https://github.com/jordanhubbard/daemonarchy-ports/pull/18)

@@ -87,8 +87,7 @@ phase and to use sound liberally (UI-001, 2026-10-27). Every flourish and every
 sound marks something that really happened, or a wait that really is a wait;
 none of them moves along a track, fills, counts or estimates. The model
 (`progress-model.py`) turns its observations into numbered events, and the
-console screen, the graphical installer and the sound player all react to the
-same events.
+console screen and the sound player both react to the same events.
 
 | Phase | What you see | What you hear | Started by |
 |---|---|---|---|
@@ -106,7 +105,6 @@ same events.
 | Warnings and failures | Warning and failure lines as before. | "Uh-oh" for a progress warning, a descending sad trombone for a failure. | The model's checks; the result file |
 | Completion | Fireworks over the visuals, a "Daemonarchy is installed" card and a happy mascot for 4 s (any key skips); a failure shows its status in a pulsing red card and a sad mascot and stays until a key is pressed (see [When the installation fails](#when-the-installation-fails)). | A fanfare, or the failure sound. | Only the installer's result file |
 | First boot | An animated welcome with the mascot and fireworks on the console, once. | The greeting chime; a boot chime on later boots. | `daemonarchy_greeting` (rc.d) |
-| Live desktop | The graphical installer: the wordmark in the logo's gradient, flashes for stage starts and the disk warning, a glowing title for success. | The greeting chime when Hyprland starts, and the same cues as the console from the same events. | Hyprland start; the model's events |
 
 ### Controls
 
@@ -124,7 +122,6 @@ same events.
 - `daemonarchy.sound=on|quiet|off` in `loader.conf` or at the loader prompt
   sets the default; `DAEMONARCHY_SOUND` overrides it for a process, and a
   CIDATA `daemonarchy-install.conf` may set `sound=on`.
-- The graphical installer has a Mute button and a volume slider.
 - `daemonarchy_greeting_enable="NO"` in the installed system's `rc.conf`
   turns off its chime and first-boot welcome.
 
@@ -263,8 +260,7 @@ the installation to its end:
 Only the installer's exit status, written to `/tmp/daemonarchy-install.status`,
 decides whether the installation succeeded. A progress warning (for example a
 counter that went backwards) is printed beside the result as "Progress
-unavailable: ..." and never turns an installer that exited 0 into a failure,
-on the console or in the graphical installer.
+unavailable: ..." and never turns an installer that exited 0 into a failure.
 
 On a failure the progress view keeps its red card and says "The installation
 failed (exit N). Press any key for the summary, the logs and what to do next."
@@ -298,17 +294,17 @@ nothing waits for a key, the same explanation is printed (and copied to the
 serial port) without a menu, and a shell follows. A successful unattended
 install still powers off.
 
-## One model for both installers
+## One progress model
 
 `progress-model.py` is the single producer. It reads the install log and
 optional acquisition journal, samples the kernel counters and returns a plain
 snapshot: stages with elapsed times, the measured counter, the package ticker,
 activity rates and their history, the target disk and pool, warnings and the
-result. The console screen draws that snapshot. The live desktop's graphical
-installer (LIVE-001) can use `InstallProgress(log, status).poll()`, which keeps
-the keys its progress page reads today (`title`, `details`, `fraction`,
+result. The console screen draws that snapshot. `InstallProgress(log, status).poll()`,
+written for the graphical installer retired in 1.6.1, still keeps
+the keys that installer's progress page read (`title`, `details`, `fraction`,
 `done`, `succeeded`, `recent`) and adds `stages`, `ticker`, `fetch` and
-`activity`, so both installers show the same stages and metrics. During the
+`activity`. During the
 download stage `fraction` is the archive count pkg reported complete, and
 `details` includes the received bytes line. `progress-model.py LOG
 STATUS` prints the snapshots as JSON lines. `progress-dashboard.py` still

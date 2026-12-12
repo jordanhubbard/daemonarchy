@@ -48,17 +48,9 @@ Be sure of the device name: `dd` overwrites whatever you point it at.
 2. Turn Secure Boot off, or [manually enroll the project certificate](secure-boot.md) for enforced Secure Boot, preserving existing OEM/Windows keys. Factory keys alone reject the project loader. 1.3.1 has a new certificate, so a machine that trusts only the 1.1 certificate needs the new one enrolled too. Earlier 1.0.1 needs Secure Boot off. aarch64 has no Secure Boot bundle.
 3. Choose the USB stick. Use UEFI for Secure Boot; legacy BIOS boot also works.
 
-### Try the live desktop first (x86-64 images since 1.4.0)
+### The live desktop was retired in 1.6.1
 
-The installer image has offered a live desktop since 1.4.0; the 1.3.1 image has none and starts the text installer. The aarch64 image has no live desktop: it was not run there ([aarch64](aarch64.md)).
-
-The loader menu that appears for a few seconds at boot is FreeBSD's own, with one entry added on the installer media (the installed system's menu does not have it). It offers **Try Daemonarchy (live desktop)**, which leaves the disk untouched. Press **T** there (any key first stops the countdown). Pressing Enter, or letting the countdown finish, starts the text installer as before.
-
-The live desktop runs entirely from the stick and memory: it changes no disk, imports no existing ZFS pool and uses no swap. It is a minimal Hyprland session with a terminal (**Super + Enter**) and the graphical installer, which opens on its own (**Super + I** reopens it). It shows whether the desktop's graphics work on your machine. The graphics driver is chosen and loaded from the stick, so no network is needed for that. The full Omarchy desktop and its applications are only on the installed system.
-
-The graphical installer asks the same questions as the text installer, checks them by the same rules and writes the same answers. Its network page runs the same network checks and shows what each one found; you can pick a different wired port as the primary connection, enter a DNS server, and set the clock by hand if network time does not answer. Nothing is written to a disk until you tick the confirmation on its last screen and press **Install Daemonarchy**; it then shows the installer's measured progress and offers a restart when the installation has verifiably completed. Enterprise (802.1X) Wi-Fi, setting the clock and the MacBook Wi-Fi firmware step open the text installer's own screens in a terminal window.
-
-If the graphics cannot start, or when you leave the live desktop, the text installer takes over the screen; no disk has been changed. Everything the live desktop changes is kept in memory; its minimum memory has not been measured. Its account is named `live`, so choose a different user name for your installation.
+Images from 1.4.0 to 1.6.0 offered **Try Daemonarchy (live desktop)** in the loader menu. 1.6.1 retired it together with the graphical installer, because 1.6 tied that session to loading the whole system into memory, which does not fit on real hardware ([1.6.1 plan](roadmap/release-1.6.1.md#retired-in-161)). The loader menu that appears for a few seconds at boot starts the text installer; nothing is written to a disk until you confirm the installation. The installed desktop is unchanged.
 
 ## 4. Install
 
