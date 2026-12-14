@@ -15,6 +15,52 @@ create_whole_disk_layout() {
   gpart add -i 3 -t freebsd-zfs -a 1m -l daemonarchy-zfs "$disk"
 }
 
+# A counterfeit card or stick reports more space than it has, and what is
+# written past its real size is lost; the install then fails hours later with
+# ZFS checksum errors (a "125 GB" SD card that held about 30 GB did exactly
+# that on a Pi 5). Before the whole-disk layout, which erases the disk anyway,
+# write a distinct 1 MiB marker at 16 points spread over the disk, the last
+# whole MiB included, and read every one back. This catches cards that drop
+# such writes. A card that silently wraps them onto lower addresses passes
+# unless two markers collide; that needs a full surface test.
+CAPACITY_POINTS=16
+disk_bytes() { diskinfo "$1" | awk '{ print $3 }'; }
+disk_write_mib() { dd of="/dev/$1" bs=1m seek="$2" count=1 conv=notrunc 2>/dev/null; }
+disk_read_mib() { dd if="/dev/$1" bs=1m skip="$2" count=1 2>/dev/null; }
+
+check_disk_capacity() {
+  local disk=$1 bytes mib i off dir status=0
+  bytes=$(disk_bytes "$disk") || bytes=''
+  [[ $bytes =~ ^[0-9]+$ ]] && ((bytes >= 2 * 1048576)) || {
+    layout_error "Cannot read the size of $disk."
+    return 1
+  }
+  mib=$((bytes / 1048576))
+  dir=$(mktemp -d) || return
+  for ((i = 0; i < CAPACITY_POINTS; i++)); do
+    off=$(((mib - 1) * i / (CAPACITY_POINTS - 1)))
+    { printf 'daemonarchy capacity check %s %s\n' "$off" "$i"; head -c 1048576 /dev/urandom; } |
+      head -c 1048576 >"$dir/$i"
+    disk_write_mib "$disk" "$off" <"$dir/$i" || {
+      layout_error "Writing to $disk at $((off / 1024)) GiB failed while checking its size."
+      status=1
+      break
+    }
+  done
+  sync
+  if ((status == 0)); then
+    for ((i = 0; i < CAPACITY_POINTS; i++)); do
+      off=$(((mib - 1) * i / (CAPACITY_POINTS - 1)))
+      disk_read_mib "$disk" "$off" | cmp -s - "$dir/$i" && continue
+      layout_error "$disk reports $((bytes / 1000000000)) GB, but data written $((off / 1024)) GiB into it did not read back. It is probably counterfeit or failing; use another disk."
+      status=1
+      break
+    done
+  fi
+  rm -rf "$dir"
+  return "$status"
+}
+
 # amd64 only: aarch64 boots by UEFI alone and has no pmbr/gptzfsboot. The
 # p4 freebsd-boot partition stays in the layout so partition indices match.
 install_bios_bootcode() {
@@ -167,6 +213,7 @@ apply_install_layout() {
   validate_install_layout || return
   swap_dev=''
   if [[ ${install_mode:-whole_disk} == whole_disk ]]; then
+    check_disk_capacity "$disk" || return
     create_whole_disk_layout "$disk" || return
     partition_index=3 efi_index=1
     swap_dev="/dev/${disk}p2"

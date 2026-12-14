@@ -1024,6 +1024,14 @@ memory disks with 512-byte and 4 KiB sectors; it does not prove bootability.
 The added BIOS partition is p4, in the alignment gap before the EFI partition,
 so the existing EFI, swap, and ZFS partition numbers remain unchanged.
 
+Before a whole-disk layout, the installer writes a 1 MiB marker at 16 points
+across the disk, the last whole MiB included, and reads each back
+(`check_disk_capacity` in `disk-layout`). A counterfeit card or stick that
+reports more space than it holds loses those writes, and the install stops
+before partitioning instead of failing hours later with ZFS checksum errors.
+Cards that wrap such writes onto lower addresses can still pass.
+`bash tests/disk-capacity.sh` runs anywhere, with a file in place of the disk.
+
 ### Boot-environment mount policy
 
 Boot-environment roots, including the original `ROOT/default`, must use

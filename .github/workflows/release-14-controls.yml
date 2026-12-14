@@ -98,6 +98,8 @@ on:
       - 'overlay/usr/local/share/daemonarchy-installer/omarchy-menu.jsonc'
       - 'tests/windows-launchers.sh'
       - 'tests/windows-apps-install.sh'
+      - 'overlay/usr/local/libexec/daemonarchy-installer/disk-layout'
+      - 'tests/disk-capacity.sh'
       - 'scripts/fill-release.py'
       - 'scripts/prepare-release.py'
       - 'scripts/diff-release-packages.sh'
@@ -206,6 +208,8 @@ on:
       - 'overlay/usr/local/share/daemonarchy-installer/omarchy-menu.jsonc'
       - 'tests/windows-launchers.sh'
       - 'tests/windows-apps-install.sh'
+      - 'overlay/usr/local/libexec/daemonarchy-installer/disk-layout'
+      - 'tests/disk-capacity.sh'
       - 'scripts/fill-release.py'
       - 'scripts/prepare-release.py'
       - 'scripts/diff-release-packages.sh'
@@ -325,6 +329,7 @@ jobs:
           bash tests/master-release.sh
           bash tests/windows-launchers.sh
           bash tests/windows-apps-install.sh
+          bash tests/disk-capacity.sh
 
   controls:
     runs-on: ubuntu-latest
