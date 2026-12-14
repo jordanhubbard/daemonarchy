@@ -1,0 +1,60 @@
+From b98ac5b621052b37ca3e1f3cf7aa8ce3b3349e39 Mon Sep 17 00:00:00 2001
+From: Jordan Hubbard <jkh@FreeBSD.org>
+Date: Wed, 28 Oct 2026 13:46:17 -0700
+Subject: [PATCH] audio/cliamp: Update to 2.3.0
+
+Changes since 2.2.0:
+- Radio: open the cliamp radio channels as playlists.
+- Spotify: lyrics, album art, progressive track loading; no crash on
+  tracks without normalisation parameters.
+- Configurable track download directory (relative paths rejected).
+- Podcast subscriptions and progress, playlist queueing.
+- Lua: queue.end and playback.stop events, track.is_live,
+  queue.add with a track table.
+- Many UI and playback fixes (reconnect cancel on stop, yt-dlp pipes,
+  resampler headroom clipping).
+
+go.mod bumps go-librespot to v0.9.1; no new system dependencies.
+The two FreeBSD build-constraint patches apply unchanged.
+
+ChangeLog: https://github.com/bjarneo/cliamp/releases/tag/v2.3.0
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+(Against FreeBSD ports main: also drops PORTREVISION=1 from the Go 1.26.10 bump.)
+---
+ audio/cliamp/Makefile |  3 +--
+ audio/cliamp/distinfo | 10 +++++-----
+ 2 files changed, 6 insertions(+), 7 deletions(-)
+
+diff --git a/audio/cliamp/Makefile b/audio/cliamp/Makefile
+index 8b61b040ea2d..e40308379215 100644
+--- a/audio/cliamp/Makefile
++++ b/audio/cliamp/Makefile
+@@ -1,7 +1,6 @@
+ PORTNAME=	cliamp
+ DISTVERSIONPREFIX=	v
+-DISTVERSION=	2.2.0
+-PORTREVISION=	1
++DISTVERSION=	2.3.0
+ CATEGORIES=	audio
+ 
+ MAINTAINER=	jkh@FreeBSD.org
+diff --git a/audio/cliamp/distinfo b/audio/cliamp/distinfo
+index 8c41b71d2718..1d24fe4767ec 100644
+--- a/audio/cliamp/distinfo
++++ b/audio/cliamp/distinfo
+@@ -1,5 +1,5 @@
+-TIMESTAMP = 1790689372
+-SHA256 (go/audio_cliamp/bjarneo-cliamp-v2.2.0_GH0/go.mod) = 59e641860f86d6a7fe23bcc67baa88f02ee8f34b8f185cc9adc7119b3036dbba
+-SIZE (go/audio_cliamp/bjarneo-cliamp-v2.2.0_GH0/go.mod) = 3723
+-SHA256 (go/audio_cliamp/bjarneo-cliamp-v2.2.0_GH0/bjarneo-cliamp-v2.2.0_GH0.tar.gz) = 54ffbba6983880c915d2c13c83ca1339de2d2a3c5af3bb0a176923faa9afc015
+-SIZE (go/audio_cliamp/bjarneo-cliamp-v2.2.0_GH0/bjarneo-cliamp-v2.2.0_GH0.tar.gz) = 1195228
++TIMESTAMP = 1793170047
++SHA256 (go/audio_cliamp/bjarneo-cliamp-v2.3.0_GH0/go.mod) = 4c6f901d8ae1d1479652e4eac42406244a49a229d11aac6f500c060aa7fe085d
++SIZE (go/audio_cliamp/bjarneo-cliamp-v2.3.0_GH0/go.mod) = 3723
++SHA256 (go/audio_cliamp/bjarneo-cliamp-v2.3.0_GH0/bjarneo-cliamp-v2.3.0_GH0.tar.gz) = 51828895ddb5b236fa0a119c1f06102c127065bf44911849c910fe798362fec5
++SIZE (go/audio_cliamp/bjarneo-cliamp-v2.3.0_GH0/bjarneo-cliamp-v2.3.0_GH0.tar.gz) = 1578712
+-- 
+2.43.0
+

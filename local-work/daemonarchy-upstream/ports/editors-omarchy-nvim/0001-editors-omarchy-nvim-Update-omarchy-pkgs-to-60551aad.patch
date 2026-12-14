@@ -1,0 +1,69 @@
+From 297bd08cebf4acd25fbe620b0a58491ce3d8cfe6 Mon Sep 17 00:00:00 2001
+From: Jordan Hubbard <jkh@FreeBSD.org>
+Date: Wed, 28 Oct 2026 13:46:18 -0700
+Subject: [PATCH] editors/omarchy-nvim: Update omarchy-pkgs to 60551aaddc09
+
+Upstream's omarchy-nvim package stays at pkgver 2026.9.21 but moved
+from pkgrel 2 to 5 with configuration changes:
+- The status line and the current line show the terminal background
+  (new lua/plugins/lualine-transparent.lua; transparency.lua groups).
+- NeoTree keeps its selection colour.
+
+The LazyVim starter commit is unchanged (still the starter's HEAD).
+Bump PORTREVISION and add the new plugin file to pkg-plist.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ editors/omarchy-nvim/Makefile  | 3 ++-
+ editors/omarchy-nvim/distinfo  | 6 +++---
+ editors/omarchy-nvim/pkg-plist | 1 +
+ 3 files changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/editors/omarchy-nvim/Makefile b/editors/omarchy-nvim/Makefile
+index 3aef17d8d4cb..a6aa56b8b602 100644
+--- a/editors/omarchy-nvim/Makefile
++++ b/editors/omarchy-nvim/Makefile
+@@ -1,5 +1,6 @@
+ PORTNAME=	omarchy-nvim
+ DISTVERSION=	2026.9.21
++PORTREVISION=	1
+ CATEGORIES=	editors
+ 
+ MAINTAINER=	jkh@FreeBSD.org
+@@ -14,7 +15,7 @@ RUN_DEPENDS=	git:devel/git \
+ 
+ USE_GITHUB=	nodefault
+ GH_TUPLE=	LazyVim:starter:803bc181d7c0d6d5eeba9274d9be49b287294d99:starter \
+-		omacom:omarchy-pkgs:3dbba7e478c7aefc7a8eda39fd79212a9bb17f66:omarchy
++		omacom:omarchy-pkgs:60551aaddc098c34cd69862ed8c0569e1ce74d5f:omarchy
+ 
+ NO_ARCH=	yes
+ NO_BUILD=	yes
+diff --git a/editors/omarchy-nvim/distinfo b/editors/omarchy-nvim/distinfo
+index 8f3811db8aba..dcadb8812802 100644
+--- a/editors/omarchy-nvim/distinfo
++++ b/editors/omarchy-nvim/distinfo
+@@ -1,5 +1,5 @@
+-TIMESTAMP = 1790690017
++TIMESTAMP = 1793144096
+ SHA256 (LazyVim-starter-803bc181d7c0d6d5eeba9274d9be49b287294d99_GH0.tar.gz) = b580d0bdb1654342dcf9f24fa1d4584bb91046a06dc1b6c866cbd06719b9dc7a
+ SIZE (LazyVim-starter-803bc181d7c0d6d5eeba9274d9be49b287294d99_GH0.tar.gz) = 7579
+-SHA256 (omacom-omarchy-pkgs-3dbba7e478c7aefc7a8eda39fd79212a9bb17f66_GH0.tar.gz) = 9d355986da5381a35540a246215b0ebab7e9d013e5c67c16a4f13aa3f3a305f5
+-SIZE (omacom-omarchy-pkgs-3dbba7e478c7aefc7a8eda39fd79212a9bb17f66_GH0.tar.gz) = 3552623
++SHA256 (omacom-omarchy-pkgs-60551aaddc098c34cd69862ed8c0569e1ce74d5f_GH0.tar.gz) = befd7004c2dfe165f24635adaad061029f213f5dadc9010f1c380cabd15eb493
++SIZE (omacom-omarchy-pkgs-60551aaddc098c34cd69862ed8c0569e1ce74d5f_GH0.tar.gz) = 5518354
+diff --git a/editors/omarchy-nvim/pkg-plist b/editors/omarchy-nvim/pkg-plist
+index 6952c0b2c010..7f31bbb366d7 100644
+--- a/editors/omarchy-nvim/pkg-plist
++++ b/editors/omarchy-nvim/pkg-plist
+@@ -12,6 +12,7 @@
+ %%DATADIR%%/config/lua/plugins/all-themes.lua
+ %%DATADIR%%/config/lua/plugins/disable-news-alert.lua
+ %%DATADIR%%/config/lua/plugins/example.lua
++%%DATADIR%%/config/lua/plugins/lualine-transparent.lua
+ %%DATADIR%%/config/lua/plugins/omarchy-theme-hotreload.lua
+ %%DATADIR%%/config/lua/plugins/snacks-animated-scrolling-off.lua
+ %%DATADIR%%/config/plugin/after/transparency.lua
+-- 
+2.43.0
+

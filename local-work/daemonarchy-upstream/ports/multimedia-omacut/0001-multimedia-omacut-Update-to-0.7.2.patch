@@ -1,0 +1,50 @@
+From a28b92cc2da4700dc433bcd5debf3b545ddba685 Mon Sep 17 00:00:00 2001
+From: Jordan Hubbard <jkh@FreeBSD.org>
+Date: Wed, 28 Oct 2026 13:46:19 -0700
+Subject: [PATCH] multimedia/omacut: Update to 0.7.2
+
+Changes since 0.4.0:
+- Multi-clip timeline: split, splice, reorder and trim clips, add more
+  videos, drop files onto the window; undo/redo; export joins the kept
+  clips (with audio) into one video.
+- AV1 falls back to software decoding; streamed WebM/MKV without a
+  stored duration open; odd-sized, RGB, 4:4:4 and 10-bit exports work.
+- F saves the current frame as a PNG; preview audio follows the default
+  output; probing runs in the background.
+
+Still uses ffmpeg/ffprobe at run time; no new dependencies.
+
+ChangeLog: https://github.com/omacom-io/omacut/releases
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ multimedia/omacut/Makefile | 2 +-
+ multimedia/omacut/distinfo | 6 +++---
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/multimedia/omacut/Makefile b/multimedia/omacut/Makefile
+index 5bb59a968dd2..19564bd64835 100644
+--- a/multimedia/omacut/Makefile
++++ b/multimedia/omacut/Makefile
+@@ -1,6 +1,6 @@
+ PORTNAME=	omacut
+ DISTVERSIONPREFIX=	v
+-DISTVERSION=	0.4.0
++DISTVERSION=	0.7.2
+ CATEGORIES=	multimedia
+ 
+ MAINTAINER=	jkh@FreeBSD.org
+diff --git a/multimedia/omacut/distinfo b/multimedia/omacut/distinfo
+index 486a3f7d039c..cdf15039d0f8 100644
+--- a/multimedia/omacut/distinfo
++++ b/multimedia/omacut/distinfo
+@@ -1,3 +1,3 @@
+-TIMESTAMP = 1790688740
+-SHA256 (omacom-io-omacut-v0.4.0_GH0.tar.gz) = 0e1b0665e0304a1ecbdb06b8574e8abf385e1cffa431821032902340c2c5d7df
+-SIZE (omacom-io-omacut-v0.4.0_GH0.tar.gz) = 30695
++TIMESTAMP = 1793144105
++SHA256 (omacom-io-omacut-v0.7.2_GH0.tar.gz) = 93ea48761f516964c2ccfdc0a6cd00a5d36165b8a82588e63235a27ae355dc8c
++SIZE (omacom-io-omacut-v0.7.2_GH0.tar.gz) = 58677
+-- 
+2.43.0
+

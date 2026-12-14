@@ -1,0 +1,52 @@
+From 36e516d79a1fddb16e39907be9afe6ece6af423a Mon Sep 17 00:00:00 2001
+From: Jordan Hubbard <jkh@FreeBSD.org>
+Date: Wed, 28 Oct 2026 13:46:18 -0700
+Subject: [PATCH] editors/omawrite: Update to 0.7.2
+
+Changes since 0.5.0:
+- IBM Plex Mono replaces iA Writer Mono as the bundled font (OFL), and
+  a font picker selects any installed text font.
+- Named documents auto-save; Ctrl+B/I/Shift+X toggles; text zoom;
+  one undo step per edit; copy as HTML; omawrite new.md; --help and
+  --version.
+- File dialogs go through the desktop portal.
+- Much faster find and replace on large documents, accent-insensitive
+  search, nested list indentation, redesigned shortcut reference.
+
+Build: the project now also links Qt Concurrent (part of qt6-base)
+and builds src/cli.cpp; no port changes needed beyond the version.
+
+ChangeLog: https://github.com/omacom-io/omawrite/releases
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ editors/omawrite/Makefile | 2 +-
+ editors/omawrite/distinfo | 6 +++---
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/editors/omawrite/Makefile b/editors/omawrite/Makefile
+index 0adfe0dfabfb..6b46cc160fec 100644
+--- a/editors/omawrite/Makefile
++++ b/editors/omawrite/Makefile
+@@ -1,6 +1,6 @@
+ PORTNAME=	omawrite
+ DISTVERSIONPREFIX=	v
+-DISTVERSION=	0.5.0
++DISTVERSION=	0.7.2
+ CATEGORIES=	editors
+ 
+ MAINTAINER=	jkh@FreeBSD.org
+diff --git a/editors/omawrite/distinfo b/editors/omawrite/distinfo
+index b346422aa911..f195c7d7a235 100644
+--- a/editors/omawrite/distinfo
++++ b/editors/omawrite/distinfo
+@@ -1,3 +1,3 @@
+-TIMESTAMP = 1790688746
+-SHA256 (omacom-io-omawrite-v0.5.0_GH0.tar.gz) = b57e418212f9bde0b8a12cff2424a43f15829a56a58fdc49542a0393a430f938
+-SIZE (omacom-io-omawrite-v0.5.0_GH0.tar.gz) = 238154
++TIMESTAMP = 1793144098
++SHA256 (omacom-io-omawrite-v0.7.2_GH0.tar.gz) = a6c23b44ae5c5b11b357b0f7510141efbe3c590691e038ac6ee7b49afd006f56
++SIZE (omacom-io-omawrite-v0.7.2_GH0.tar.gz) = 380406
+-- 
+2.43.0
+

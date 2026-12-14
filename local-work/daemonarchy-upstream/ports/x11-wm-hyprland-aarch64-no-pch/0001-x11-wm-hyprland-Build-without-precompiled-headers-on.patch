@@ -1,0 +1,54 @@
+From 445bdb637cfe9e0db226280184433eeaa4c98f72 Mon Sep 17 00:00:00 2001
+From: Jordan Hubbard <jkh@FreeBSD.org>
+Date: Wed, 28 Oct 2026 14:06:33 -0700
+Subject: [PATCH] x11-wm/hyprland: Build without precompiled headers on aarch64
+
+On main-arm64 every translation unit that uses the CMake precompiled
+header fails under devel/llvm19:
+
+  reference to '__builtin_va_list' is ambiguous
+
+raised from libinput.h through clang's __stdarg_va_list.h.  The port
+selects devel/llvm19 on -CURRENT because base clang there has
+assertions enabled; the 15.1 aarch64 builder, which uses base clang
+19.1.7, builds the same 0.56.2_2 with PCH.  pkg-fallout reported the
+failure for hyprland-0.56.2_2 on 2026-10-23, and 0.54.2 failed the
+same way in March.
+
+Set CMAKE_DISABLE_PRECOMPILE_HEADERS on aarch64 only.  amd64 and the
+other architectures are unchanged, so PORTREVISION is not bumped.
+
+Tested with poudriere testport on FreeBSD 16.0-CURRENT aarch64 at
+ports 3e782916 (2026-10-26; no later change to this port): it builds
+with /usr/local/llvm19/bin/clang++ 19.1.7, CMake reports "Not using
+precompiled headers", stage-qa and check-plist pass, and install and
+deinstall are clean.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ x11-wm/hyprland/Makefile | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/x11-wm/hyprland/Makefile b/x11-wm/hyprland/Makefile
+index 531c72b9dc57..5f8e087ffa21 100644
+--- a/x11-wm/hyprland/Makefile
++++ b/x11-wm/hyprland/Makefile
+@@ -68,6 +68,15 @@ X11_LIB_DEPENDS=	libxcb-errors.so:x11/xcb-util-errors \
+ X11_USE=		XORG=xcb
+ X11_CMAKE_BOOL_OFF=	NO_XWAYLAND
+ 
++.include <bsd.port.options.mk>
++
++# On aarch64, clang from devel/llvm19 (selected on -CURRENT, whose base clang
++# has assertions) fails every precompiled-header translation unit with
++# "reference to '__builtin_va_list' is ambiguous". Build without PCH there.
++.if ${ARCH} == aarch64
++CMAKE_ON+=	CMAKE_DISABLE_PRECOMPILE_HEADERS
++.endif
++
+ post-patch:
+ # Respect consolekit2 as XDG_RUNTIME_DIR fallback
+ 	@${REINPLACE_CMD} 's|/run/user|/var&|' \
+-- 
+2.43.0
+

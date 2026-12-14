@@ -1,0 +1,62 @@
+From 43f66467f7f5b65c8a7a384fa53d737b5ee43f20 Mon Sep 17 00:00:00 2001
+From: Jordan Hubbard <jkh@FreeBSD.org>
+Date: Wed, 28 Oct 2026 13:46:19 -0700
+Subject: [PATCH] math/omacalc: Update to 0.3.1
+
+Changes since 0.2.2:
+- Numpad digits work regardless of NumLock; x multiplies; ^ raises to
+  a power.
+- The window opens at the text-scaled design size.
+- Theme colors.toml inline comments no longer blank the window.
+- 0.3.1 ships the desktop entry and icon with the source.
+
+Install the upstream pkgbuild/omacalc.desktop and omacalc.svg, which are
+byte-identical to the copies this port carried in files/, and drop them.
+
+ChangeLog: https://github.com/omacom-io/omacalc/releases
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ math/omacalc/Makefile | 6 +++---
+ math/omacalc/distinfo | 6 +++---
+ 2 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/math/omacalc/Makefile b/math/omacalc/Makefile
+index 1a56fe1cc116..952dba28ac9c 100644
+--- a/math/omacalc/Makefile
++++ b/math/omacalc/Makefile
+@@ -1,6 +1,6 @@
+ PORTNAME=	omacalc
+ DISTVERSIONPREFIX=	v
+-DISTVERSION=	0.2.2
++DISTVERSION=	0.3.1
+ CATEGORIES=	math
+ 
+ MAINTAINER=	jkh@FreeBSD.org
+@@ -26,10 +26,10 @@ PLIST_FILES=	bin/omacalc \
+ 
+ do-install:
+ 	${INSTALL_PROGRAM} ${WRKSRC}/omacalc ${STAGEDIR}${PREFIX}/bin
+-	${INSTALL_DATA} ${FILESDIR}/omacalc.desktop \
++	${INSTALL_DATA} ${WRKSRC}/pkgbuild/omacalc.desktop \
+ 		${STAGEDIR}${DESKTOPDIR}
+ 	${MKDIR} ${STAGEDIR}${PREFIX}/share/icons/hicolor/scalable/apps
+-	${INSTALL_DATA} ${FILESDIR}/omacalc.svg \
++	${INSTALL_DATA} ${WRKSRC}/pkgbuild/omacalc.svg \
+ 		${STAGEDIR}${PREFIX}/share/icons/hicolor/scalable/apps
+ 
+ do-test:
+diff --git a/math/omacalc/distinfo b/math/omacalc/distinfo
+index c91fef36ad03..50179f6bc98f 100644
+--- a/math/omacalc/distinfo
++++ b/math/omacalc/distinfo
+@@ -1,3 +1,3 @@
+-TIMESTAMP = 1790687848
+-SHA256 (omacom-io-omacalc-v0.2.2_GH0.tar.gz) = a42b39cd5a62c83f6667060da19c9bcc5dd8469ce69e48f19394b71322b9cba4
+-SIZE (omacom-io-omacalc-v0.2.2_GH0.tar.gz) = 262911
++TIMESTAMP = 1793144103
++SHA256 (omacom-io-omacalc-v0.3.1_GH0.tar.gz) = 0f329bac3812d5440bb00f97bad0e63fd166ea9dedc1809f339d7e1f325499ee
++SIZE (omacom-io-omacalc-v0.3.1_GH0.tar.gz) = 265102
+-- 
+2.43.0
+

@@ -1,0 +1,89 @@
+From 5449ba26555cdf82ef15725de2e7a7a1e6bf1eb8 Mon Sep 17 00:00:00 2001
+From: Jordan Hubbard <jkh@FreeBSD.org>
+Date: Wed, 28 Oct 2026 13:46:21 -0700
+Subject: [PATCH] x11/owe: Update to 0.2.12
+
+Changes since 0.2.7:
+- Smooth still-to-intro and intro-to-still handoffs without black
+  frames; keep the shell's still until the renderer's first frame.
+- owe intro --start first-frame, owe warm and owe intro-prepare to
+  prepare login and theme-switch intros.
+- Intros render on NVIDIA (GL_BACK selected on each surface bind).
+
+The complete still-to-video black-flash fix also needs the matching
+Omarchy shell change (omacom/omarchy#15752).
+
+Patches regenerated with make makepatch (offsets only).
+
+ChangeLog: https://github.com/omacom/owe/releases
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ x11/owe/Makefile                      | 2 +-
+ x11/owe/distinfo                      | 6 +++---
+ x11/owe/files/patch-src_daemon_main.c | 8 ++++----
+ 3 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/x11/owe/Makefile b/x11/owe/Makefile
+index 37c35d6bc131..b9bf6d3cd15f 100644
+--- a/x11/owe/Makefile
++++ b/x11/owe/Makefile
+@@ -1,6 +1,6 @@
+ PORTNAME=	owe
+ DISTVERSIONPREFIX=	v
+-DISTVERSION=	0.2.7
++DISTVERSION=	0.2.12
+ CATEGORIES=	x11 wayland
+ 
+ MAINTAINER=	jkh@FreeBSD.org
+diff --git a/x11/owe/distinfo b/x11/owe/distinfo
+index 7021e472907f..f0b2c70f2b45 100644
+--- a/x11/owe/distinfo
++++ b/x11/owe/distinfo
+@@ -1,3 +1,3 @@
+-TIMESTAMP = 1790688818
+-SHA256 (omacom-owe-v0.2.7_GH0.tar.gz) = 93c88257111e36537c43a9fb6acc9a6b8fb1f6ba5149444e828d719a02a533cd
+-SIZE (omacom-owe-v0.2.7_GH0.tar.gz) = 274058
++TIMESTAMP = 1793144106
++SHA256 (omacom-owe-v0.2.12_GH0.tar.gz) = 006332ab4a83ec3285b88eba7e9ce2c395919f24ca17971ec09bb4eb71258e44
++SIZE (omacom-owe-v0.2.12_GH0.tar.gz) = 285087
+diff --git a/x11/owe/files/patch-src_daemon_main.c b/x11/owe/files/patch-src_daemon_main.c
+index 0f40bb35a9e7..7e50f2b687b7 100644
+--- a/x11/owe/files/patch-src_daemon_main.c
++++ b/x11/owe/files/patch-src_daemon_main.c
+@@ -1,4 +1,4 @@
+---- src/daemon/main.c.orig	2026-09-29 13:36:53 UTC
++--- src/daemon/main.c.orig	2026-10-22 07:21:43 UTC
+ +++ src/daemon/main.c
+ @@ -14,6 +14,11 @@
+  #include <sys/stat.h>
+@@ -12,7 +12,7 @@
+  #include <unistd.h>
+  
+  #include "yyjson.h"
+-@@ -713,8 +718,64 @@ static void on_sigchld(int sig) {
++@@ -1069,8 +1074,64 @@ static void on_sigchld(int sig) {
+      errno = saved_errno;
+  }
+  
+@@ -77,7 +77,7 @@
+      DIR *dir;
+      struct dirent *ent;
+      bool found = false;
+-@@ -730,7 +791,6 @@ static bool blocklist_active(void) {
++@@ -1086,7 +1147,6 @@ static bool blocklist_active(void) {
+          char path[320];
+          char comm[128];
+          FILE *f;
+@@ -85,7 +85,7 @@
+  
+          if (ent->d_name[0] < '0' || ent->d_name[0] > '9') {
+              continue;
+-@@ -746,17 +806,12 @@ static bool blocklist_active(void) {
++@@ -1102,17 +1162,12 @@ static bool blocklist_active(void) {
+          }
+          fclose(f);
+          comm[strcspn(comm, "\n")] = '\0';
+-- 
+2.43.0
+
