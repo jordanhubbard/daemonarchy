@@ -213,6 +213,10 @@ apply_install_layout() {
   validate_install_layout || return
   swap_dev=''
   if [[ ${install_mode:-whole_disk} == whole_disk ]]; then
+    # The disk is being erased. Drop its partition table first, or every
+    # marker write makes GEOM retaste a half-overwritten GPT and log "the
+    # primary GPT table is corrupt" dozens of times.
+    gpart destroy -F "$disk" >/dev/null 2>&1 || true
     check_disk_capacity "$disk" || return
     create_whole_disk_layout "$disk" || return
     partition_index=3 efi_index=1
