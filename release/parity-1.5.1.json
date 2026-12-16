@@ -56,7 +56,7 @@
       "id": "install.geli",
       "area": "installer",
       "what": "encrypted (GELI) installation",
-      "waiver": "Operator decision 2026-12-16: validated without a run on the final image. The GELI path in disk-layout is unchanged from 1.5.1; covered by test-qemu.sh ENCRYPT_INSTALLATION and tests/qemu-unlock-geli.py."
+      "result": "verification/1.6.1/qemu-amd64.md"
     },
     {
       "id": "install.wifi",
