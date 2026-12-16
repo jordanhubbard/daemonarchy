@@ -1,70 +1,65 @@
-# 1.7.0 plan: native Bazel builds and Nix package management
+# 1.7: Bazel, Nix and Docker, and a departure from FreeBSD
 
-- **Status:** deferred
-- **Owning queue item:** [BAZEL-001](active-work.md#bazel-001-transform-freebsd-source-and-ports-into-a-native-bazel-build-system)
-- **Additional release goal:** [NIX-001](active-work.md#nix-001-adopt-nix-as-the-native-freebsd-package-management-system)
-- **Completion / archival evidence:** pending native implementation, complete distribution cut-over and measured acceptance on both architectures
+- **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
+- **Completion / archival evidence:** pending. Nothing here is done until a 1.7 release record names the exact images and their results.
 
-## Operator decision and release order
+**Decision (operator, 2026-12-16).** 1.7 is a major departure. It is no longer compatible with
+FreeBSD. **The 1.6 series is the last FreeBSD-derived branch:** maintenance releases of 1.6 stay
+on `release/1.6.1` and its successors, and 1.7 work does not need to preserve FreeBSD compatibility.
 
-On 2026-12-05 the operator assigned a complete transformation of FreeBSD's
-build and packaging system to 1.7: **native Bazel builds and Nix package
-management**. These are selected systems, not optional experiments or wrappers
-around an otherwise unchanged whole-tree build and package workflow.
+## Goals
 
-Ship 1.6 first using the current native FreeBSD build, Poudriere/pkg and image
-tools. The transformation does not block 1.6. Current native correctness,
-installation, desktop, upgrade/recovery, artifact-integrity and signing
-requirements remain required for 1.6. No unfinished adoption or optimization
-work becomes complete through this deferral.
+Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd).
 
-FreeBSD remains the target operating system. The new build and package
-systems must work natively on amd64 and aarch64 and cover the distribution's
-source, kernel, loader, libraries, applications and selected ports closure.
+1. **LITAI-152: Literate AI 1.5.2 everywhere.** Every Daemonarchy repository upgrades to the latest
+   [literate-ai](https://github.com/jordanhubbard/literate-ai), 1.5.2.
+2. **BAZEL-001: a complete migration to Bazel.**
+   - Every build script and test harness is ported entirely to Bazel.
+   - The existing Makefiles and the batch build infrastructure become native Bazel builds: poudriere
+     for ports, and `make` for src (`buildworld`, `buildkernel` and the release targets).
+   - Builds use the Bazel cache, and Bazel best practices throughout (hermetic toolchains, remote
+     and disk caches, fine-grained targets).
+   - All `make`-based scripts and build machinery are deleted. This is a complete migration, not a
+     wrapper around the old builds.
+3. **NIX-001: Nix package management.**
+   - All package management moves to Nix.
+   - The Nix package management tools are added to the src repository in place of the existing
+     `pkg` tools.
+   - `pkg` becomes a set of simple shim wrappers on top of Nix packages.
+4. **NIX-002: Nix and jails.** Nix is integrated fully with jails on Daemonarchy.
+5. **NIX-003: everything is a Nix package.** All components are Nix packages.
+6. **DOCKER-001: Docker on Daemonarchy.**
+   - Linux cgroups support is added to the Linux emulator (the Linuxulator).
+   - The native `docker` command and the Docker infrastructure are ported.
+   - Docker is installed by default, from its own package.
+7. **RELENG-170: release engineering on Bazel and Nix.** The release-building infrastructure becomes
+   entirely Bazel- and Nix-based.
+8. **BUILD-002: incremental builds are first class.** A change rebuilds only what depends on it, from
+   source to image.
+9. **CACHE-001: package caches are first class.** Package cache services are a first-class part of
+   the system. They advertise and discover each other with mDNS on the local network, for
+   peer-to-peer caching of package content.
+10. **5BSD-001: evaluate 5BSD.** A thorough investigation of [5BSD](https://github.com/5BSD), its security work and its SDK.
+    The result is a recommendation on integrating them into Daemonarchy 1.7.
 
-## Native Bazel build system — BAZEL-001
+## Carried from 1.6.1
 
-- Define real compilation, linking, generated-file, kernel and loader actions,
-  with complete source, shared-input, toolchain, sysroot and option identities.
-- Translate or replace the required source and ports build definitions with
-  native Bazel rules and explicit dependency edges. Invoking an opaque
-  `make buildworld` or `poudriere bulk` command is not the completed system.
-- Support correct incremental invalidation, content-addressed action reuse and
-  dependency-ready parallel execution across qualified workers.
-- Build the complete selected distribution and installer images, with exact
-  provenance for each product and package. Preserve upstream import and patch
-  workflows, published releases and existing acceptance coverage.
+- Enforced verified boot of a RAM root, which needs a design that does not load the whole root
+  through firmware ([1.6.1 plan](release-1.6.1.md#deferred-to-17)).
+- Raspberry Pi 4: the full 8 GiB (`RamLimitTo3GB=0`) and a USB-first boot order in the firmware
+  variables.
 
-## Native Nix package management — NIX-001
+## Consequences to work out
 
-- Implement and qualify the Nix store, daemon, package definitions and runtime
-  dependency closures on native FreeBSD for both architectures.
-- Consume the Bazel-built products as reproducible, versioned Nix packages.
-  Define base, kernel, module, firmware and boot-file ownership and activation
-  alongside application packages and service integration.
-- Provide authenticated binary caches, installation, upgrades, rollback and
-  safe garbage collection, integrated with the installer and desktop tools.
-- Define and test migration from 1.6, including boot-environment recovery,
-  trust continuity, preserved user data and coexistence during the transition.
-  Nix package management must be operational rather than a front-end name for
-  unchanged pkg transactions.
+These follow from the decision. They are recorded here, not decided:
 
-## Acceptance and cut-over
-
-Retain matched native baselines and exact source, options, toolchain, worker
-and cache identities. Measure clean, unchanged, changed-header and changed-port
-workloads, including complete image assembly and package delivery. Report
-elapsed time, action counts, cache hits and rebuild scope without weakening
-correctness, signatures or existing acceptance.
-
-Require actual installation, desktop use, upgrades, dependency resolution,
-rollback and garbage collection on both architectures. Admit the new system
-only after a complete distribution rehearsal and a demonstrated recovery path.
-Metadata inventories, successful wrapper commands and framework configuration
-alone do not complete either release goal.
-
-The [earlier build-performance program](build-performance.md),
-[source/ports coverage work](freebsd-components.md) and
-[parallel-workspace observations](native-workspace.md) remain inputs to this
-work. Preserve their failures, measurements and incomplete acceptance rather
-than claiming them as delivery of the 1.7 transformation.
+- **Identity.** What 1.7's base system, kernel ABI and userland are, once FreeBSD compatibility is
+  no longer a constraint. What the README's "Is it still FreeBSD?" section and the "Names and marks"
+  section then say.
+- **Upstream work.** What happens to the daemonarchy-src and daemonarchy-ports forks' tracking of
+  FreeBSD, and to upstream submissions.
+- **Upgrades.** Whether, and how, a 1.6 system can move to 1.7, given the change of package manager
+  and base.
+- **Order of work.** What can be built incrementally while the Bazel and Nix migrations are in
+  progress, and which release gates (media layout, feature parity, signing) carry over.

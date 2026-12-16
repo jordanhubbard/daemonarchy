@@ -12,8 +12,8 @@
 #   2  HWTROOT   UFS, mounted read-only: /boot (boottrace kernel, selected
 #                modules, Lua, presets in /boot/d, loader.conf with the
 #                unattended cycle as the only behaviour) and a rescue root
-#                whose /etc/rc saves dmesg, scalar sysctls, kenv, kldstat,
-#                pciconf, devinfo and USB descriptor output to DATRACE when a boot
+#                whose /etc/rc saves dmesg, sysctl, kenv, kldstat, pciconf,
+#                devinfo and acpidump output to DATRACE when a boot
 #                reaches init
 #                When the stick carries KEYS/authorized_keys the rescue root
 #                also brings up a wired network (bounded DHCP) and sshd on
@@ -34,13 +34,6 @@
 # usage: build-hwtrace-image.sh -I RELEASE.iso -k KERNEL -l LOADER.efi
 #            -L LUADIR -V VERSION [-o OUTDIR] [-m "MODULE ..."] [-s DATA-MIB]
 #            [-S] [-Z] [-x EXTRA.conf] [-K AUTHORIZED_KEYS] [-H] [-a ARCH]
-#            [-O ROOT-OVERLAY] [-E ESP-FIRMWARE]
-#   -O  add regular files from this directory to the rescue root. Existing
-#       files, symlinks, special nodes and set-id modes are refused. The
-#       overlay cannot replace the selected kernel, loader or generated rc.
-#   -E  add regular firmware files from this directory to a 64 MiB FAT32
-#       ESP. Existing EFI loader files cannot be replaced. Without this
-#       option the original 40 MiB FAT16 ESP is retained.
 #   -S  also use a serial console (VM testing)
 #   -Z  also write the published form, .img.xz with its .sha256
 #   -K  put these public keys on the stick as KEYS/authorized_keys: the
@@ -63,19 +56,18 @@ set -eu
 usage() { sed -n '/^# usage:/,/^set -eu/p' "$0" | sed '$d'; exit 64; }
 here=$(cd "$(dirname "$0")" && pwd)
 iso= kernel= loader= luadir= version= outdir=. datamib=256 serial= compress=
-extra= keys= hostkey= overlay= firmware= arch=${ARCH:-amd64}
+extra= keys= hostkey= arch=${ARCH:-amd64}
 # msdosfs for DATRACE; the NIC drivers GENERIC lacks (USB Ethernet, bge, msk;
 # em, igb, igc, ix, re and rge are built into the kernel) and the helpers they
 # depend on.  Missing ones are
 # skipped with a note.
 modules="msdosfs miibus uether if_ure if_axge if_axe if_cdce if_cdceem if_mos if_smsc if_muge if_urndis if_ipheth if_aue if_bge if_msk"
-while getopts I:k:l:L:V:o:m:s:SZx:K:Ha:O:E: opt; do
+while getopts I:k:l:L:V:o:m:s:SZx:K:Ha: opt; do
 	case $opt in
 	I) iso=$OPTARG ;; k) kernel=$OPTARG ;; l) loader=$OPTARG ;;
 	L) luadir=$OPTARG ;; V) version=$OPTARG ;; o) outdir=$OPTARG ;;
 	m) modules=$OPTARG ;; s) datamib=$OPTARG ;; S) serial=1 ;; Z) compress=1 ;;
-	x) extra=$OPTARG ;; K) keys=$OPTARG ;; H) hostkey=1 ;; a) arch=$OPTARG ;;
-	O) overlay=$OPTARG ;; E) firmware=$OPTARG ;; *) usage ;;
+	x) extra=$OPTARG ;; K) keys=$OPTARG ;; H) hostkey=1 ;; a) arch=$OPTARG ;; *) usage ;;
 	esac
 done
 [ -n "$iso" ] && [ -n "$kernel" ] && [ -n "$loader" ] && [ -n "$luadir" ] &&
@@ -113,36 +105,14 @@ mkdir -p "$root/boot/kernel" "$root/boot/lua" "$root/boot/d" \
 # World pieces from the release ISO the kernel was built for.
 # rescue/* are hard links in the ISO; bsdtar resolves them only through
 # the first name, so extract that one and rename it.
-#
-# Signed RAM-root ISOs (1.6) carry no top-level rescue/: the whole world is the
-# packed boot/mfsroot.uzip. Mount it read-only and take the world pieces from a
-# tar of its root. Needs root (sudo -n) for mdconfig and mount, and geom_uzip.
-world=$iso
-if ! tar -tf "$iso" | grep -q '^rescue/.' && tar -tf "$iso" | grep -qx 'boot/mfsroot.uzip'; then
-	sudo=; [ "$(id -u)" = 0 ] || sudo="sudo -n"
-	tar -xf "$iso" -C "$work" boot/mfsroot.uzip
-	$sudo kldload -n geom_uzip
-	md=$($sudo mdconfig -a -t vnode -f "$work/boot/mfsroot.uzip")
-	mkdir "$work/uzip-root"
-	if $sudo mount -o ro "/dev/$md.uzip" "$work/uzip-root"; then
-		(cd "$work/uzip-root" && $sudo tar -cf "$work/world.tar" $(ls -A)) || rc=$?
-		$sudo umount "$work/uzip-root"
-	else
-		rc=1
-	fi
-	$sudo mdconfig -d -u "${md#md}"
-	[ "${rc:-0}" = 0 ] && [ -s "$work/world.tar" ] || { echo "cannot read the world from boot/mfsroot.uzip" >&2; exit 1; }
-	$sudo chown "$(id -u):$(id -g)" "$work/world.tar"
-	world=$work/world.tar
-fi
-first=$(tar -tf "$world" | grep -m1 '^rescue/.')
-tar -xf "$world" -C "$root" "$first"
+first=$(tar -tf "$iso" | grep -m1 '^rescue/.')
+tar -xf "$iso" -C "$root" "$first"
 [ "$first" = rescue/rescue ] || mv "$root/$first" "$root/rescue/rescue"
 set -- rescue/dhclient-script libexec/ld-elf.so.1 lib/libc.so.7 lib/libsys.so.7 \
     usr/lib/libdevinfo.so.7 \
-    usr/sbin/pciconf usr/sbin/devinfo bin/timeout \
+    usr/sbin/pciconf usr/sbin/devinfo usr/sbin/acpidump \
     boot/defaults/loader.conf boot/device.hints
-tar -tf "$world" >"$work/iso.list"
+tar -tf "$iso" >"$work/iso.list"
 for m in $modules; do
 	if grep -qx "boot/kernel/$m.ko" "$work/iso.list"; then
 		set -- "$@" "boot/kernel/$m.ko"
@@ -155,8 +125,8 @@ done
 # shared library they need (closure computed with readelf).
 netbins="usr/sbin/sshd usr/libexec/sshd-session usr/libexec/sshd-auth usr/bin/ssh-keygen usr/bin/scp usr/libexec/sftp-server usr/sbin/usbconfig usr/bin/netstat"
 set -- "$@" $netbins etc/login.conf etc/login.conf.db boot/kernel/linker.hints
-tar -xf "$world" -C "$root" "$@"
-for f in usr/sbin/pciconf usr/sbin/devinfo bin/timeout $netbins; do
+tar -xf "$iso" -C "$root" "$@"
+for f in usr/sbin/pciconf usr/sbin/devinfo usr/sbin/acpidump $netbins; do
 	echo "$f"
 done >"$work/dynbins"
 : >"$work/libs"
@@ -171,7 +141,7 @@ while :; do
 	done | sort -u >"$work/want"
 	comm -13 "$work/libs" "$work/want" >"$work/new"
 	[ -s "$work/new" ] || break
-	tar -xf "$world" -C "$root" -T "$work/new"
+	tar -xf "$iso" -C "$root" -T "$work/new"
 	cat "$work/new" "$work/libs" | sort -u >"$work/libs.next"
 	mv "$work/libs.next" "$work/libs"
 	cat "$work/libs" >>"$work/dynbins"
@@ -201,7 +171,6 @@ ln -sf ../rescue/rescue "$root/sbin/init"
 ln -s ../rescue/dhclient-script "$root/sbin/dhclient-script"
 mkdir -p "$root/var" "$root/root"
 install -m 0555 "$here/tools/hwtrace/rc" "$root/etc/rc"
-install -m 0444 "$here/tools/hwtrace/capture.sh" "$root/etc/hwtrace-capture.sh"
 install -m 0444 "$here/tools/hwtrace/net.sh" "$root/etc/hwtrace-net.sh"
 install -m 0555 "$here/tools/hwtrace/hwtrace-continue" "$here/tools/hwtrace/hwtrace-hold" "$root/sbin/"
 # Minimal accounts for sshd (privilege separation) and a root whose shell
@@ -247,39 +216,14 @@ EOF
 [ -n "$extra" ] && cat "$extra" >>"$root/boot/loader.conf"
 printf 'daemonarchy-hwtrace %s\n' "$version" >"$root/boot/version"
 
-# Optional, private hardware controls are additive. The original image inputs
-# and generated recovery configuration remain authoritative.
-if [ -n "$overlay" ]; then
-	"$py" "$here/tools/hwtrace/root-overlay.py" "$overlay" "$root" \
-	    >"$work/root-overlay.json"
-fi
-
-# makefs otherwise copies the staging user's ownership into the rescue root.
-# Native images must also be usable when assembled without root privileges:
-# login.conf, account databases and sshd's empty directory require root custody.
-# Keep the staged modes/times; override only ownership for every existing path.
-{
-	printf '/set uid=0 gid=0\n'
-	mtree -c -k type -p "$root"
-} >"$work/root.mtree"
-makefs -t ffs -B little -F "$work/root.mtree" \
-    -o version=2,minfree=0,label=HWTROOT \
+makefs -t ffs -B little -o version=2,minfree=0,label=HWTROOT \
     -s "$(( $(du -Ask "$root" | cut -f1) * 13 / 10 / 1024 + 8 ))m" \
     "$work/root.ufs" "$root"
 
 mkdir -p "$work/esp/EFI/BOOT"
 cp "$loader" "$work/esp/EFI/BOOT/$efiname"
-if [ -n "$firmware" ]; then
-	"$py" "$here/tools/hwtrace/root-overlay.py" "$firmware" "$work/esp" \
-	    >"$work/esp-firmware.json"
-	makefs -t msdos -s 64m \
-	    -o fat_type=32,sectors_per_cluster=1,volume_label=EFISYS \
-	    "$work/esp.img" "$work/esp"
-else
-	makefs -t msdos -s 40m -o fat_type=16,volume_label=EFISYS \
-	    "$work/esp.img" "$work/esp"
-fi
-[ -s "$work/esp.img" ] || { echo "makefs did not create ESP" >&2; exit 1; }
+makefs -t msdos -s 40m -o fat_type=16,volume_label=EFISYS \
+    "$work/esp.img" "$work/esp"
 
 # Preallocated files, rewritten in place by the loader (see stick.py):
 # 200 trace slots of 16 KiB and a 512-byte STATE.TXT, newline padded, and
@@ -311,14 +255,6 @@ while [ $i -le 200 ]; do
 	cp "$work/slot" "$work/data/TRACES/$(printf %04d $i).TXT"
 	i=$((i + 1))
 done
-# Optional loader-stage ACPI capture: bounded tables, fixed mapped extents.
-mkdir -p "$work/data/ACPI"
-for table in RSDP ROOT APIC PPTT FACP IORT SRAT SLIT SPCR DSDT SSOV \
-    SS00 SS01 SS02 SS03 SS04 SS05 SS06 SS07 \
-    SS08 SS09 SS0A SS0B SS0C SS0D SS0E SS0F; do
-	cp "$work/slot" "$work/data/ACPI/$table.BIN"
-done
-cp "$work/slot" "$work/data/ACPI/INDEX.TXT"
 makefs -t msdos -s "${datamib}m" -o fat_type=32,sectors_per_cluster=4,volume_label=DATRACE \
     "$work/data.img" "$work/data"
 # makefs reports "too few clusters for FAT32" yet exits 0 (seen with -s 64).
@@ -330,8 +266,6 @@ mkimg -s gpt -f raw -p efi/EFISYS:="$work/esp.img" \
     -p ms-basic-data/DATRACE:="$work/data.img" -o "$out"
 # Record where STATE.TXT and the trace slots are; fails unless contiguous.
 "$py" "$here/tools/boottrace/stick.py" write-map "$out"
-[ -n "$overlay" ] && cp "$work/root-overlay.json" "$out.overlay.json"
-[ -n "$firmware" ] && cp "$work/esp-firmware.json" "$out.firmware.json"
 [ -n "$hostkey" ] && { printf '%s\n' "$fingerprint" >"$out.hostkey"; echo "host key $fingerprint"; }
 (cd "$outdir" && sha256 -r "$name" | awk '{ print $1 "  " $2 }' >"$name.sha256")
 cat "$out.sha256"

@@ -23,10 +23,6 @@ end
 
 -- Changes to FreeBSD's welcome menu, made without patching menu.lua:
 --
---  * The installer media alone sets daemonarchy_live_media in its loader.conf
---    and gets "Try Daemonarchy" after the default boot entry. Installed
---    systems copy this brand file but never offer the live desktop. Return
---    and Enter still boot the default; only this entry sets daemonarchy_live.
 --  * "Boot trace" and "Network debugging" are developer tools (docs/boottrace.md,
 --    docs/remote-agent-debug.md). They are listed only when the loader sets
 --    daemonarchy_debug_menu=YES or boottrace_stick=YES. Without them the
@@ -39,7 +35,6 @@ end
 -- The drawer loads this file before the first menu is drawn, so the changes
 -- are in place before the welcome menu's entries are evaluated.
 local core = require("core")
-local color = require("color")
 local menu = require("menu")
 
 local function debug_menu()
@@ -49,23 +44,6 @@ end
 
 if menu.welcome and not menu.welcome.daemonarchy_wrapped then
 	menu.welcome.daemonarchy_wrapped = true
-	local live = nil
-	if loader.getenv("daemonarchy_live_media") == "YES" then
-		-- Short enough for the 39-column frame: "2. " plus the label
-		-- must end before column 41. The text installer stays the default;
-		-- the disk is untouched until an installation is confirmed.
-		live = {
-			entry_type = core.MENU_ENTRY,
-			name = color.highlight("T") .. "ry Daemonarchy (live desktop)",
-			func = function()
-				loader.setenv("daemonarchy_live", "YES")
-				core.setSingleUser(false)
-				core.boot()
-			end,
-			alias = {"t", "T"},
-		}
-		menu.welcome.daemonarchy_live = live
-	end
 	local entries = menu.welcome.entries
 	menu.welcome.entries = function()
 		local list = entries
@@ -94,9 +72,6 @@ if menu.welcome and not menu.welcome.daemonarchy_wrapped then
 				end
 				if not hide then
 					result[#result + 1] = item
-					if index == 1 and live ~= nil then
-						result[#result + 1] = live
-					end
 				end
 			end
 		end

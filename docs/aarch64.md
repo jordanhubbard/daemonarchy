@@ -12,10 +12,24 @@ first native results:
   boots to the installer menu under QEMU/EDK2
   ([record](#worker-record-native-bulk-unsigned-feed-and-uefi-iso-2026-10-27)).
 
-## Status in 1.5.1: a community-validation image
+## Status in 1.6.1: Raspberry Pi 4 and Raspberry Pi 5
 
-The 1.5.1 release publishes `daemonarchy-1.5.1-aarch64.iso.xz` and the aarch64 hardware trace image
-`daemonarchy-hwtrace-1.5.1-aarch64.img.xz`. In QEMU on an Apple silicon Mac (hvf) with the default virtio-net card the final image installs from the published 1.5.1 feeds (all 919 archives, 4.72 GB, in 17 minutes) and boots under UEFI, and every check of `test-qemu.sh` passes: the signed-repository, feed-URL and no-FreeBSD-repository checks, the sound device, and the desktop check (graphical login, input, the Epiphany browser and the package manager). The 1.5.0 known issue, a receive stall on vtnet0 during the package fetch, is fixed in the 1.5.1 kernel (daemonarchy-src #59 and #61: the virtqueue notification checks use a full barrier on every architecture), so `-device e1000e` is no longer needed. The harness gives the `virt` guest a USB tablet and keyboard without VirGL (#289). The image remains a community-validation
+1.6.1 publishes two arm64 installer images: `daemonarchy-1.6.1-aarch64.iso.xz` for the Raspberry Pi 4 and
+generic arm64 UEFI machines, and `daemonarchy-rpi5-1.6.1-aarch64.iso.xz` for the Raspberry Pi 5, plus the
+trace image `daemonarchy-hwtrace-1.6.1-aarch64.img.xz`. The operator installed a Pi 4 and a Pi 5 from
+USB sticks, and both reached the Omarchy desktop from their installed disks
+([hardware results](release-1.6.1.md#hardware-results)). This is the first physical arm64 hardware Daemonarchy supports.
+The desktop runs on the firmware's framebuffer (`efifb_drm`) with Mesa's llvmpipe on the CPU, because FreeBSD has no
+VideoCore driver and the Pi UEFI firmwares run in ACPI mode. Omarchy chooses its lighter look there by itself.
+The board-specific details are in [Raspberry Pi 4 boot firmware](#raspberry-pi-4-boot-firmware) and
+[Raspberry Pi 5 image](#raspberry-pi-5-image). The generic image also installs in QEMU under UEFI. The NVIDIA RTX
+Spark has not been tried with 1.6.1 ([application note](application-note-rtx-spark.md)).
+
+## Status in 1.5.0: a community-validation image (history)
+
+<!-- release-sync: history -->
+The 1.5.0 release publishes `daemonarchy-1.5.0-aarch64.iso.xz` and the aarch64 hardware trace image
+`daemonarchy-hwtrace-1.5.0-aarch64.img.xz`. In QEMU with an e1000e network card the final image installs (all 919 archives, about 20 minutes) and boots under UEFI, and the signed-repository, feed-URL and no-FreeBSD-repository checks pass. **Known issue:** with QEMU's default virtio-net card the install stalls during the package fetch: about a minute in, the guest stops servicing receive on vtnet0, so every lookup and download then times out; bringing the interface down and up revives it. Use `-device e1000e` until this is fixed. The automated desktop check first timed out on the e1000e run because the harness's QEMU `virt` guest had no keyboard to type the SDDM password with; with a USB keyboard added and nothing else changed it passed (graphical login, input, the Epiphany browser and the package manager). The image remains a community-validation
 image: QEMU only, and the one physical arm64 machine tried does not work yet (below). What changed after 1.4.1 is a VirtIO GPU path: `graphics/drm-612-kmod` builds the VirtIO GPU stack on
 aarch64 (daemonarchy-ports #36), the graphics service loads and reattaches the driver before SDDM starts
 (no kernel change), and an aarch64-only patch lets a render-node client create, map and destroy dumb
@@ -26,7 +40,8 @@ Wi-Fi, the live desktop and anything past the first screen of the session; the d
 real graphics scripts, not by a full image install. Whether the 1.5.0 aarch64 application feed carries the VirtIO GPU package was not re-checked for this page.
 People with arm64 hardware are still asked to try the image and report what happens.
 
-The first physical aarch64 target is the NVIDIA RTX Spark laptop, an official target whose support is deferred from 1.5.0 and, after the 1.5.1 image still hung after starting the fourth CPU, to 1.6. The 1.5.0 image boots its kernel there but stops while starting secondary CPUs, so it does not reach a desktop (tested, not yet working in 1.5.0; a draft fix boots further and then panics in the kernel, and the fix is not part of 1.5.0); see the [application note](application-note-rtx-spark.md) for the observations, the cause and the workaround.
+The first physical aarch64 target is the NVIDIA RTX Spark laptop, an official target whose support is deferred from 1.5.0. The 1.5.0 image boots its kernel there but stops while starting secondary CPUs, so it does not reach a desktop (tested, not yet working in 1.5.0; a draft fix boots further and then panics in the kernel, and the fix is not part of 1.5.0); see the [application note](application-note-rtx-spark.md) for the observations, the cause and the workaround.
+<!-- /release-sync -->
 
 ## Status in 1.4.1: a community-validation image (history)
 
@@ -319,6 +334,173 @@ The changes by component:
 Portable checks: `bash tests/image-architecture.sh`, `sh tests/package-repository.sh`,
 `python3 tests/release-asset-names.py` and, with the LitAI interpreter,
 `tests/release-input-graph.py`.
+
+## Raspberry Pi 4 boot firmware
+
+The Pi 4 EEPROM bootloader needs its own first-stage firmware on the medium's
+FAT partition; with only `EFI/BOOT/BOOTAA64.EFI` it stops at "Firmware not
+found" (1.6.0). From 1.6.1 the aarch64 ESP also carries the
+[pftf RPi4 UEFI](https://github.com/pftf/RPi4/releases/tag/v1.53) v1.53 release
+files: `start4.elf`, `fixup4.dat` and `config.txt`, which load `RPI_EFI.fd` as
+the armstub, plus the BCM2711 DTBs, overlays and licence files. These are the
+16 files, byte for byte, that the physical Pi 4 booted from USB in
+2026-11/12 (`RPI_EFI.fd` SHA-256 `8334d9d3…0104c5`). The UEFI firmware then
+starts the image's own loader.
+
+The aarch64 installer image (`PLATFORM_BOARD=pi4`, the default) must name the
+unmodified upstream release ZIP and its pin:
+
+```sh
+PLATFORM_BOOT_FIRMWARE=/inputs/RPi4_UEFI_Firmware_v1.53.zip \
+PLATFORM_BOOT_FIRMWARE_SHA256=ca9973e2a7a546b3df871cfb7382e656829114b6dfa424f40dc67cc90a217d88 \
+ARCH=aarch64 ... sh build-iso.sh
+```
+
+That digest is the publisher's GitHub release digest. `build-iso.sh` refuses an
+aarch64 build without the pair, with a mismatched digest, and on amd64.
+`PLATFORM_BOOT_FIRMWARE=none` builds a generic-only image for development; the
+release `verify` step refuses it. Do not use firmware copied from a used stick:
+pftf keeps its UEFI variables inside `RPI_EFI.fd`, including boot entries that
+name the board's MAC address and the stick's serial number.
+
+`scripts/make-efi-iso.sh` stages the checked files in the live root with
+`platform-boot.py stage`, then builds a 16 MiB FAT16 ESP (instead of 2 MiB
+FAT12) with the firmware beside the loader. The protective MBR, the GPT ESP
+entry at LBA 80 and the El Torito EFI entry are unchanged; amd64 media are
+untouched. The firmware defaults stay: ACPI mode and the 3 GiB RAM limit, as on
+the working board. The root is read in place from the medium, not loaded into
+RAM.
+
+When the installer runs on a Pi 4 (SMBIOS product `Raspberry Pi 4 Model B`, or
+the Pi 400 and CM4 names), it admits the staged payload before writing any
+partition and copies it to the fresh target ESP after the generic loaders,
+reading every file back, so the installed disk boots on its own. A shared
+(dual-boot) ESP on a Pi is refused before any disk change. Other aarch64
+machines ignore the payload. No EEPROM setting is changed.
+
+The release `verify` step runs `scripts/media-layout.py compare
+--require-pi4-esp` for aarch64: FAT16 or larger, and `RPI_EFI.FD`, `CONFIG.TXT`,
+`START4.ELF`, `FIXUP4.DAT`, `BCM2711-RPI-4-B.DTB` and the loader present. This
+requirement cannot be waived. Growing the ESP is not a regression against the
+1.5.1 baseline, so no layout waiver is involved.
+
+Portable checks: `python3 tests/platform-boot.py` (set
+`DAEMONARCHY_PI4_FIRMWARE_ZIP` to also stage the real ZIP),
+`python3 tests/media-layout.py` (mtools and `mkfs.fat`) and
+`bash tests/image-architecture.sh`. They do not establish that a Pi boots.
+Known on the board, not changed by this: with fresh firmware variables the
+recorded pftf boot order puts PXE, HTTP and the UEFI Shell before the USB disk
+(`verification/pi4-r10-uefi-usb-priority-development-20261129.json` on main),
+so the first boot can stop in network boot or the Shell. Choose the USB disk in
+the firmware Boot Manager (Esc at the Raspberry Pi logo). A USB-first default
+needs a preset variable store and remains deferred.
+
+## Raspberry Pi 5 image
+
+The Pi 5 has its own aarch64 image, `daemonarchy-rpi5-VERSION-aarch64.iso.xz`.
+Its live root, kernel, packages and installer are those of the aarch64 installer
+image; only the ESP differs. A Pi 5 installed from it and reached the desktop
+([hardware results](release-1.6.1.md#hardware-results)).
+
+**Firmware.** [worproject/rpi5-uefi](https://github.com/worproject/rpi5-uefi)
+release v0.3 (2024-03-16), asset `RPi5_UEFI_Release_v0.3.zip`, 1,252,807 bytes,
+SHA-256 `2337df318845448ebcc8a6a587d15dccec44b54c665ece21250d2f6170732724`
+(GitHub publishes no digest for this asset; this one is ours, from the
+downloaded release). It is a TF-A + EDK2 port under BSD-2-Clause-Patent and holds
+three files, which the ESP carries under their upstream names:
+`RPI_EFI.fd` (`fda5ef5a…6419`) and `bcm2712-rpi-5-b.dtb` (`c5432acc…e732`)
+unmodified, and `config.txt` (`ece3612b…1817`; `armstub=RPI_EFI.fd`, device tree
+at 0x1f0000, 32 bpp framebuffer, `usb_max_current_enable=1`). Upstream's
+`config.txt` (`cf8f011f…14f8`) also sets `force_turbo=1`; staging changes that one
+line to `force_turbo=0`, because a Pi 5 booting from USB already warns about its
+power supply and a CPU held at maximum clock adds to the draw. The Pi 5
+EEPROM bootloader reads `config.txt` and loads `RPI_EFI.fd` as the armstub; the
+UEFI firmware then starts the image's own `EFI/BOOT/BOOTAA64.EFI`. The project's
+README declares it unmaintained and archived. It was tested upstream only on
+early boards with the BCM2712 C1 stepping; D0 boards may need a newer EEPROM,
+which upstream reports breaks graphical output in UEFI.
+
+**Why a second image.** One ESP cannot serve both boards. Both UEFIs come from
+the same EDK2 Raspberry Pi platform code, which writes the UEFI variable store
+back into the file named `RPI_EFI.FD` on the boot volume, at the store's offset
+in the firmware image (edk2-platforms
+`Platform/RaspberryPi/Drivers/VarBlockServiceDxe/VarBlockService.c`:
+`mFvInstance->MappedFile = L"RPI_EFI.FD"`, with the comment "Should I parse
+config.txt instead and find the real name?"). It does so on every boot, as soon
+as the volume appears (`VarBlockServiceDxe.c`, `OnSimpleFileSystemInstall`). With
+the Pi 5 firmware renamed beside the Pi 4 files, a Pi 5 would write its 128 KiB
+store at offset 0x1D0000 into the Pi 4's `RPI_EFI.fd` (inside the Pi 4's main
+firmware volume) and never keep its own settings. That is also why the upstream
+README says not to rename the boot files. So the aarch64 installer image keeps
+the Pi 4 files exactly as before, and the Pi 5 image carries only the Pi 5 files.
+As with the Pi 4, do not use firmware copied from a used stick: the store is
+written into `RPI_EFI.fd` from the first boot.
+
+**Building both aarch64 images.** Two `build-iso.sh` runs from the same inputs,
+in separate output names; `PLATFORM_BOARD` selects the board, and
+`PLATFORM_BOOT_FIRMWARE`/`PLATFORM_BOOT_FIRMWARE_SHA256` name that board's ZIP and
+pin:
+
+```sh
+# the aarch64 installer image (Pi 4, Pi 400, CM4 and generic UEFI machines)
+ARCH=aarch64 PLATFORM_BOARD=pi4 \
+PLATFORM_BOOT_FIRMWARE=/inputs/RPi4_UEFI_Firmware_v1.53.zip \
+PLATFORM_BOOT_FIRMWARE_SHA256=ca9973e2a7a546b3df871cfb7382e656829114b6dfa424f40dc67cc90a217d88 \
+... sh build-iso.sh          # -> daemonarchy-VERSION-aarch64.iso{,.xz,.sha256}
+
+# the Raspberry Pi 5 image
+ARCH=aarch64 PLATFORM_BOARD=pi5 \
+PLATFORM_BOOT_FIRMWARE=/inputs/RPi5_UEFI_Release_v0.3.zip \
+PLATFORM_BOOT_FIRMWARE_SHA256=2337df318845448ebcc8a6a587d15dccec44b54c665ece21250d2f6170732724 \
+... sh build-iso.sh          # -> daemonarchy-rpi5-VERSION-aarch64.iso{,.xz,.sha256}
+```
+
+`PLATFORM_BOARD` defaults to `pi4`. The Pi 5 image always needs its firmware
+(`PLATFORM_BOOT_FIRMWARE=none` is refused for `pi5`), is named
+``daemonarchy-rpi5-*` (the product word, as for the trace image; its ISO 9660
+label, which the live root mounts itself from, is `DAEMONARCHYRPI5161AARCH64` for
+1.6.1, distinct from the installer image's), and a `pi4` build may not take that
+name. The second run repeats
+the ~26-minute poudriere stage; `make-efi-iso.sh` could later be run twice on one
+staged live root, but a separate run keeps each image's build checks whole.
+`master-release.sh` masters the Pi 5 image from the same `WORK` with
+`PLATFORM_BOARD=pi5` and the Pi 5 pair in its config: its `iso`, `verify` and
+`qa` steps keep their own state (`iso-rpi5` and so on), and `hwtrace` is made
+from the installer image only.
+
+The ESP is the same 16 MiB FAT16 layout (GPT entry at LBA 80, El Torito EFI
+entry). `make-efi-iso.sh` refuses files that do not fit: the Pi 5 ESP holds
+2,107,985 bytes of firmware plus the loader (about 3.3 MB with the 1.5.1
+loader's 1.15 MB), the Pi 4 ESP 7,126,842 bytes plus the loader (about 8.3 MB).
+
+**Installer.** On SMBIOS product `Raspberry Pi 5 Model B` (rpi5-uefi's Type 1
+product name for board type 0x17, edk2-platforms
+`Platform/RaspberryPi/Library/BoardRevisionHelperLib/BoardRevisionHelperLib.c`)
+the installer admits the staged Pi 5 payload before any partition write and
+copies the three files to the fresh target ESP, as for the Pi 4. It passes the
+product to `platform-boot.py`, which refuses a payload for the other board (a Pi
+4 medium on a Pi 5, or the reverse) before any disk change; neither medium's
+firmware would start on the other board anyway. A shared ESP is refused. The Pi
+500 and CM5 report `Unknown Raspberry Pi Model` under v0.3 and get no firmware
+copy.
+
+**Release gate.** `master-release.sh verify` runs `media-layout.py compare
+--require-pi5-esp` for the Pi 5 image: FAT16 or larger, the loader, the three
+files with the digests above under their upstream names, and no `START4.ELF`,
+`FIXUP4.DAT` or `BCM2711-RPI-4-B.DTB`. It cannot be waived. The image has no
+1.5.1 counterpart, so it is compared with the 1.5.1 aarch64 baseline, the generic
+UEFI boot floor it shares; no new baseline file is needed.
+
+**What to expect on a Pi 5.** FreeBSD on
+rpi5-uefi in ACPI mode is reported to work with USB, the console, NVMe and SD. The onboard Ethernet and Wi-Fi sit behind the RP1
+southbridge, for which FreeBSD has no driver, so they do not work: use a USB
+Ethernet adapter.
+
+Portable checks: `python3 tests/platform-boot.py` (set
+`DAEMONARCHY_PI5_FIRMWARE_ZIP` to also stage the real ZIP),
+`python3 tests/media-layout.py` (the same variable writes a real Pi 5 ESP),
+`bash tests/image-architecture.sh`, `python3 tests/release-asset-names.py` and
+`bash tests/master-release.sh`. They do not establish that a Pi 5 boots.
 
 ## Worker bring-up: FreeBSD arm64 under VMware on Apple silicon
 
@@ -820,13 +1002,8 @@ What is verified, and what is not:
   inside it only with software emulation (TCG): the first boot test took hours.
 - **Graphical desktop in a VM.** SDDM and the Omarchy session start under QEMU with a
   VirtIO GPU (see the VirtIO GPU record above), software-rendered.
-- **Native Apple targets are planned for 1.6 and remain unqualified.** Existing
-  FreeBSD T8103/AIC/UART support is only an initial implementation, not a complete
-  boot/storage/DART/graphics stack. The operator has now enrolled Apple Silicon
-  separately from Mac-hosted VMs under
-  [APPLE-001](roadmap/arm-implementation.md#apple-001-bring-up-native-apple-silicon-across-board-generations).
-  [The 1.6 ARM plan](roadmap/release-1.6.0.md) supersedes the earlier decision not
-  to enlist native Macs; published VM evidence does not qualify these ports.
+- **Bare metal is not supported.** There is no FreeBSD boot or GPU path for Apple
+  SoCs, so an M1 to M4 laptop is a host for virtual machines, never a target.
 
 Both a VMware guest and QEMU/HVF can run on one Mac: Fusion held the arm64
 builder while HVF ran the install tests on the same host.
@@ -850,41 +1027,3 @@ builder while HVF ran the install tests on the same host.
   and an aarch64 checkout feed.
 - Host disk capacity for the worker. Its virtual NVMe has no TRIM, so a
   thin-provisioned disk only grows.
-
-## Raspberry Pi 4 bring-up
-
-RPI-001 is the first SBC implementation target, ahead of Pi 5. A physical 8 GB
-Pi 4B Rev 1.5 now has a [Linux baseline and staged-media record](testing-pi4-linux-20261107.md).
-Spare media and its first FreeBSD boot are still pending. The initial
-candidate combines the matching FreeBSD kernel/world with a newly built ARM
-EFI loader and pftf RPi4 UEFI v1.53 (ZIP SHA-256
-`ca9973e2a7a546b3df871cfb7382e656829114b6dfa424f40dc67cc90a217d88`).
-Firmware files, including license notices and settings, are retained verbatim.
-This is a private diagnostic candidate; physical Pi acceptance is pending.
-
-The source inventory finds `std.broadcom` included by GENERIC, BCM2838 SoC
-support, GENET, SDHCI, the BCM2838 PCIe controller and the VL805 xHCI firmware
-handoff. GENET currently attaches through FDT/simplebus and matches
-`brcm,bcm2711-genet-v5`; an ACPI boot does not establish built-in Ethernet
-support. Compare the firmware's ACPI profile with its device-tree profile,
-the exact handed-off DTB and the Linux reference before choosing the product
-boot path. A source driver match is not a native working-device result.
-
-First capture Linux model/revision, RAM, kernel/config, boot firmware/EEPROM,
-DTB/overlays and storage using `tools/hwtrace/pi-reference.sh NEW-DIRECTORY`.
-The command only reads installed state; retain its output privately and record
-the original Linux image/checksum separately. Then boot the UEFI diagnostic
-candidate and return its loader topology and init files. Keep the default
-3 GiB cap for that initial control and record the effective firmware settings.
-Full 4/8 GiB USB/storage/network DMA, native GENET traffic, SD/USB boot,
-framebuffer/keyboard and cold/warm boot remain the next hardware gates, followed
-by installation, desktop, update and recovery. Keep Pi 400 and CM4 separate.
-
-## Pi 500 Linux reference
-
-The operator-supplied target identified itself as Pi 500 (BCM2712), not Pi 4.
-[The physical reference record](testing-pi500-linux-20261107.md) retains exact
-installed-input hashes, a 64-bit 4 KiB kernel with 32-bit armhf userspace, and
-a verified round-trip transfer through built-in RP1 Ethernet. The bound driver
-is Cadence GEM/macb; Pi 4 GENET is a separate path. FreeBSD and Pi 4 physical
-acceptance remain open, with Pi 4 first in the porting queue.

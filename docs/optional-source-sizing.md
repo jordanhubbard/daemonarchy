@@ -7,26 +7,24 @@ catalogue. See [the build and runtime instructions](https://github.com/jordanhub
 The seed packages contain no full historical repository; users can deepen
 history explicitly with Git.
 
-## Historical 1.5.0 shallow checkout packages
+## Current 1.6.1 shallow checkout packages
 
-The historical 1.5.0 catalogue was published with the
-[1.5.0 amd64 checkout feed](https://github.com/jordanhubbard/daemonarchy/releases/tag/checkouts-16-amd64-1.5.0-r2)
-(checked-in catalogue SHA-256 `b3977667195fe71882ea05014513f7576bfe8024271cd4cf508421d4450f4eb4`).
-It selects daemonarchy-ports `e84b4c4cde0df8ee645ee46e7ad1e99ef8ffa181` on
-`main` and daemonarchy-src `303b3646270ffa4bf7cec65c5c1d28bd8000cbce` on
-`daemonarchy`. Use the aarch64 catalogue in its own
-`checkouts-16-aarch64-1.5.0-r3` feed for that architecture.
-
-The [checked-in catalogue](../overlay/usr/local/share/daemonarchy-installer/checkouts.json)
-now selects the later release. The identities and measurements in this section
-apply only to the historical 1.5.0 snapshot.
+The checked-in [catalogue](../overlay/usr/local/share/daemonarchy-installer/checkouts.json)
+is byte-identical to the one published with the
+[1.6.1 amd64 checkout feed](https://github.com/jordanhubbard/daemonarchy/releases/tag/checkouts-16-amd64-1.6.1-r4)
+(SHA-256 `885301f2c3211ebe4c069406ac57db2c8419d8c6719f4ee4634db86371cd5bff`).
+It selects daemonarchy-ports `233fbf928a35f554762676f6971c01bee3d54d4f`, tracking
+`release/1.6.1`, and daemonarchy-src `6cbe1e6a71567c05f7ec119775a60a51a9968f18`. Use the aarch64
+catalogue in its own `checkouts-16-aarch64-1.6.1-r4` feed for that architecture.
 
 | Selection | Package download, bytes | Extracted content including `.git`, bytes | Peak free-space allowance, bytes |
 | --- | ---: | ---: | ---: |
-| Ports | 238,317,546 | 733,326,938 | 3,919,171,395 |
-| System source | 718,841,302 | 1,934,063,262 | 6,936,942,166 |
+| Ports | 249,370,197 | 740,166,723 | 4,008,784,713 |
+| System source | 726,247,064 | 1,945,415,675 | 6,981,699,511 |
 
 <!-- release-sync: history -->
+The 1.5.0 catalogue selected ports `e84b4c4c` and source `303b3646`: ports 238,317,546 /
+733,326,938 / 3,919,171,395 bytes and system source 718,841,302 / 1,934,063,262 / 6,936,942,166 bytes.
 The earlier 1.1.1 catalogue selected ports `f7d7ee897405dcb8ce87e674588a4e1b3bfba00e`
 on `daemonarchy-1.1.1` and source `bdcfeac3e1cb8ce3f05c32d8a7ad3597deb48bdf` from the
 [1.1.1 checkout feed](https://github.com/jordanhubbard/daemonarchy/releases/tag/checkouts-16-bdcfeac3e1cb-f7d7ee897405-v1),

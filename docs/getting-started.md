@@ -35,8 +35,8 @@ The image is copied to the stick byte for byte; copying the file onto the stick 
 
 - **Any system, the easy way:** [balenaEtcher](https://etcher.balena.io). Pick the `.iso.xz`, pick the stick, press Flash.
 - **Windows:** [Rufus](https://rufus.ie) works too; when it asks, choose **DD image mode**.
-- **macOS:** find the stick with `diskutil list` (say it is `/dev/disk4`), then `diskutil unmountDisk /dev/disk4` and `xz -dc daemonarchy-1.5.1-amd64.iso.xz | sudo dd of=/dev/rdisk4 bs=1m`.
-- **Linux:** find the stick with `lsblk` (say `/dev/sdb`), then `xz -dc daemonarchy-1.5.1-amd64.iso.xz | sudo dd of=/dev/sdb bs=1M status=progress conv=fsync`.
+- **macOS:** find the stick with `diskutil list` (say it is `/dev/disk4`), then `diskutil unmountDisk /dev/disk4` and `xz -dc daemonarchy-1.6.1-amd64.iso.xz | sudo dd of=/dev/rdisk4 bs=1m`.
+- **Linux:** find the stick with `lsblk` (say `/dev/sdb`), then `xz -dc daemonarchy-1.6.1-amd64.iso.xz | sudo dd of=/dev/sdb bs=1M status=progress conv=fsync`.
 
 balenaEtcher can flash the compressed file directly. For `dd`, decompress while writing instead of passing `if=`: `xz -dc daemonarchy-<version>-amd64.iso.xz | sudo dd of=/dev/rdisk4 bs=1m` on macOS, or `xz -dc daemonarchy-<version>-amd64.iso.xz | sudo dd of=/dev/sdb bs=1M status=progress conv=fsync` on Linux. FreeBSD and most Linux systems include `xz`; on macOS install it with Homebrew (`brew install xz`). If another tool will not accept the `.xz`, extract the `.iso` first, for example with [7-Zip](https://www.7-zip.org) on Windows.
 
@@ -48,17 +48,9 @@ Be sure of the device name: `dd` overwrites whatever you point it at.
 2. Turn Secure Boot off, or [manually enroll the project certificate](secure-boot.md) for enforced Secure Boot, preserving existing OEM/Windows keys. Factory keys alone reject the project loader. 1.3.1 has a new certificate, so a machine that trusts only the 1.1 certificate needs the new one enrolled too. Earlier 1.0.1 needs Secure Boot off. aarch64 has no Secure Boot bundle.
 3. Choose the USB stick. Use UEFI for Secure Boot; legacy BIOS boot also works.
 
-### Try the live desktop first (x86-64 images since 1.4.0)
+### The live desktop was retired in 1.6.1
 
-The installer image has offered a live desktop since 1.4.0; the 1.3.1 image has none and starts the text installer. The aarch64 image has no live desktop: it was not run there ([aarch64](aarch64.md)).
-
-The loader menu that appears for a few seconds at boot is FreeBSD's own, with one entry added on the installer media (the installed system's menu does not have it). It offers **Try Daemonarchy (live desktop)**, which leaves the disk untouched. Press **T** there (any key first stops the countdown). Pressing Enter, or letting the countdown finish, starts the text installer as before.
-
-The development live path runs as root from a RAM-root image, with writable configuration and home state in memory. It validates keyboard and pointer/touch availability and asks only for keyboard, locale, timezone and necessary network configuration before entering Hyprland. It does not ask for an account, identity or installation disk. **Super + Enter** opens a terminal; **Super + I** explicitly starts installation. No disk is changed merely by entering the desktop. Native qualification of this revised startup path remains pending; published images retain their recorded behavior.
-
-The graphical installer asks the same questions as the text installer, checks them by the same rules and writes the same answers. Its network page runs the same network checks and shows what each one found; you can pick a different wired port as the primary connection, enter a DNS server, and set the clock by hand if network time does not answer. Nothing is written to a disk until you tick the confirmation on its last screen and press **Install Daemonarchy**; it then shows the installer's measured progress and offers a restart when the installation has verifiably completed. Enterprise (802.1X) Wi-Fi, setting the clock and the MacBook Wi-Fi firmware step open the text installer's own screens in a terminal window.
-
-In the revised development path, leaving the live desktop or a startup failure returns to the root live console. Installation never starts automatically from that path. A separate installation target is needed only when you choose to install; boot media and undersized disks remain excluded. Use **Refresh disks** after attaching an eligible target. A card absent from the kernel device inventory needs storage-driver investigation, even if it was physically present at boot. The revised RAM-root live desktop has not yet completed native image/boot qualification.
+Images from 1.4.0 to 1.6.0 offered **Try Daemonarchy (live desktop)** in the loader menu. 1.6.1 retired it together with the graphical installer, because 1.6 tied that session to loading the whole system into memory, which does not fit on real hardware ([1.6.1 plan](roadmap/release-1.6.1.md#retired-in-161)). The loader menu that appears for a few seconds at boot starts the text installer; nothing is written to a disk until you confirm the installation. The installed desktop is unchanged.
 
 ## 4. Install
 

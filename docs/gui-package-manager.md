@@ -5,17 +5,10 @@ catalogue, plan, shared engine, text commands), the transaction helper (`daemona
 window's progress model, the GTK 4 window with its theme and desktop entry, and an offer to remove unused
 dependencies are in `apps/daemonarchy-pkg/`, with tests in `tests/gui-package-manager.py`. The package
 `ports-mgmt/daemonarchy-pkg` is in daemonarchy-ports and `origins.sh` lists it for the application feed (no feed with it is published).
-The selected desktop package now routes Packages to `daemonarchy-pkg gui` and
-keeps explicit OctoPkg fallback entries. Exact R11 native installed-desktop
-controls exercise real upgrade, install, removal, corruption and disk-full
-refusal/Retry, and wrong-key rejection with fresh signed-catalogue recovery;
-see the [scoped follow-on record](../verification/pi4-r11-gui-followon-and-menu-fix-development-20261130.json).
-They also expose an installer integration fault: the optional CUDA setup
-replaces that menu with an older ISO template, even without CUDA. The source
-fix preserves the packaged menu and changes only the Cudalab entry. Isolated
-helper regression checks pass on the physical Pi4; rebuilt-image menu/file
-integrity, physical desktop and full GUI-001 acceptance remain open. The
-original R11 checksum failure remains failed.
+The menu entries still open OctoPkg (the change to open `daemonarchy-pkg` is an open pull request in
+daemonarchy-desktop, not merged), and there is no evidence yet from a real desktop install, update and remove. It is the plan for the
+GUI-001 queue item ([acceptance](roadmap/active-work.md#gui-001-deliver-a-colorful-fast-graphical-package-manager)).
+Until it ships, the graphical package manager is OctoPkg.
 
 ## What the queue item asks for
 
@@ -55,8 +48,7 @@ toolkit-free so they are tested headless on any host:
    SHA-256 of the canonical plan. This is `parallel-fetch --plan-only` and its
    `@@plan` line (`daemonarchy/install-plan@1`), reused, not reimplemented.
 3. **Transaction** runs a plan by identity. A small root helper (started through
-   `sudo -A`, so the existing askpass prompt appears, or the desktop's `qt-sudo`
-   when a graphical session has no configured askpass) recomputes the plan, refuses to
+   `sudo -A`, so the existing askpass prompt appears) recomputes the plan, refuses to
    run if its identity differs from the one the user approved, runs `parallel-fetch`
    for acquisition and then `pkg` for the install or remove. It emits the installer's
    events (`@@plan`, `@@fetch`, per-package `[n/N]`), which the screen consumes through
@@ -73,12 +65,6 @@ toolkit-free so they are tested headless on any host:
    and the shared progress model, not drawing. No private rendering path exists in the SDK
    to bypass. Motion follows reduced-motion (`DAEMONARCHY_REDUCED_MOTION=1` or GTK's
    `gtk-enable-animations`): the same information, no animation.
-
-The installed catalogue normally uses read-only SQLite connections. If a clean WAL
-database needs a shared-memory file that a desktop user cannot create, the reader
-uses native `pkg` JSON metadata and its automatic-package inventory. It preserves
-SQLite locking and reports inconsistent or failed reads. Background upgrade checks
-avoid rebuilding unchanged rows, and transaction stage labels follow incoming events.
 
 Without a display `daemonarchy-pkg` falls back to `--plan` and `--status` text output,
 which is also what the tests drive.
@@ -145,8 +131,7 @@ The window will call exactly these layers, so what the text commands print is wh
 ## The transaction helper
 
 `daemonarchy-pkg-helper ACTION --identity SHA256 [--allow-unsigned REPO]... NAME...` runs as root
-(the window uses `sudo -A` with a configured askpass, otherwise the desktop's
-`qt-sudo --sudo` in a graphical session, and `sudo -n` for a session without a display). It
+(the window starts it with `sudo -A` through the desktop's askpass, else `sudo -n`). It
 recomputes the plan and runs only if the identity is the one the user approved; a repository
 without a verified signature must also be named. It then fetches with `parallel-fetch` (four
 streams for pkg.FreeBSD.org, sixteen for the feeds, the installer's measured settings) and runs

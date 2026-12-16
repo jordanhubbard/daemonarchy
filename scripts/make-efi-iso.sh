@@ -1,27 +1,27 @@
 #!/bin/sh
-# Build a UEFI or amd64 BIOS/UEFI hybrid ISO from a poudriere tar image.
+# Build a UEFI-only hybrid ISO (optical and USB) from a poudriere tar image.
 # poudriere's iso/hybridiso types embed x86 BIOS boot code (cdboot, pmbr,
 # isoboot), which aarch64 does not have. This follows FreeBSD's
 # release/arm64/mkisoimages.sh: an El Torito EFI boot image plus a GPT in the
 # ISO system area that points at the same ESP, so the image boots from a
-# virtual CD or a USB stick. Append initialized DATRACE storage for writable
-# USB use; optical media remain read-only. Run on FreeBSD (makefs, etdump,
-# mkimg, Python 3). Matching loaders capture a normal startup checkpoint;
-# deeper kernel/installer persistence needs separate qualification.
+# virtual CD or a USB stick. Run on FreeBSD as root (makefs, etdump, mkimg).
 #
-# usage: make-efi-iso.sh world.txz LABEL output.iso new-work-dir [BOOTAA64.EFI|BOOTX64.EFI] [efi|bios]
+# usage: make-efi-iso.sh world.txz LABEL output.iso new-work-dir [BOOTAA64.EFI|BOOTX64.EFI]
+#
+# Raspberry Pi: PLATFORM_BOOT_FIRMWARE names the board's UEFI release ZIP and
+# PLATFORM_BOOT_FIRMWARE_SHA256 its pinned digest. Both or neither.
+# PLATFORM_BOARD selects the board: pi4 (default; the pftf RPi4 UEFI ZIP) or
+# pi5 (the rpi5-uefi ZIP, for the separate Pi 5 image). The firmware is staged
+# in the live root for the installer (platform-boot.py) and copied, with its
+# upstream names, beside EFI/BOOT/BOOTAA64.EFI in a 16 MiB FAT16 ESP. The Pi 4
+# EEPROM bootloader reads start4.elf, config.txt, then armstub RPI_EFI.fd; the
+# Pi 5 EEPROM reads config.txt, then armstub RPI_EFI.fd. One board per ESP:
+# both UEFIs write their variables back into the file named RPI_EFI.FD.
 set -eu
-here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-py=$(command -v python3 || command -v python3.12 || command -v python3.11) || {
-    echo 'Python 3 is needed to prepare installation trace storage' >&2; exit 1;
-}
-if [ ! -f "$here/make-install-trace.py" ] || [ ! -f "$here/../tools/boottrace/stick.py" ] ||
-    [ ! -f "$here/../tools/boottrace/boot-medium.py" ]; then
-    echo 'The co-located installation trace helpers are missing' >&2; exit 1;
-fi
-usage='usage: make-efi-iso.sh world.txz LABEL output.iso new-work-dir [BOOTAA64.EFI|BOOTX64.EFI] [efi|bios]'
-[ $# -ge 4 ] && [ $# -le 6 ] || { echo "$usage" >&2; exit 2; }
-archive=$1 label=$2 output=$3 work=$4 boot_file=${5:-BOOTAA64.EFI} boot_mode=${6:-efi}
+usage='usage: make-efi-iso.sh world.txz LABEL output.iso new-work-dir [BOOTAA64.EFI|BOOTX64.EFI]'
+[ $# -ge 4 ] && [ $# -le 5 ] || { echo "$usage" >&2; exit 2; }
+archive=$1 label=$2 output=$3 work=$4 boot_file=${5:-BOOTAA64.EFI}
+here=$(cd "$(dirname "$0")" && pwd)
 case "$label" in
     ''|*[!A-Za-z0-9]*) echo 'The ISO label must be alphanumeric' >&2; exit 2 ;;
 esac
@@ -30,96 +30,56 @@ case "$boot_file" in
     BOOTAA64.EFI|BOOTX64.EFI) ;;
     *) echo "Unsupported EFI boot file name: $boot_file" >&2; exit 2 ;;
 esac
-case "$boot_mode:$boot_file" in
-    efi:*) ;;
-    bios:BOOTX64.EFI) ;;
-    *) echo 'BIOS hybrid mode requires BOOTX64.EFI; mode must be efi or bios' >&2; exit 2 ;;
-esac
-root_layout=${LIVE_ROOT_LAYOUT:-whole-disk}
-case "$root_layout:$boot_mode" in
-    whole-disk:*) ;;
-    partitioned:efi)
-        [ -f "$here/make-partitioned-root.py" ] &&
-            [ -f "$here/../tools/boottrace/fat-volume.py" ] || {
-                echo 'The co-located partitioned USB helpers are missing' >&2; exit 1;
-            }
-        ;;
-    *) echo 'LIVE_ROOT_LAYOUT must be whole-disk or partitioned; partitioned requires EFI mode' >&2; exit 2 ;;
-esac
-platform_esp=${PLATFORM_BOOT_ESP:-}
-platform_sha=${PLATFORM_BOOT_ESP_SHA256:-}
-case "$platform_esp:$platform_sha" in
-    :) ;;
-    :*|*:) echo 'PLATFORM_BOOT_ESP and PLATFORM_BOOT_ESP_SHA256 must be supplied together' >&2; exit 2 ;;
+platform_zip=${PLATFORM_BOOT_FIRMWARE:-}
+platform_sha=${PLATFORM_BOOT_FIRMWARE_SHA256:-}
+platform_board=${PLATFORM_BOARD:-}
+case "$platform_zip:$platform_sha" in
+    :)
+        [ -z "$platform_board" ] || { echo 'PLATFORM_BOARD needs PLATFORM_BOOT_FIRMWARE' >&2; exit 2; }
+        default_kb=2048 ;;
+    :*|*:) echo 'PLATFORM_BOOT_FIRMWARE and PLATFORM_BOOT_FIRMWARE_SHA256 must be supplied together' >&2; exit 2 ;;
     *)
-        [ "$boot_mode:$boot_file" = efi:BOOTAA64.EFI ] || {
-            echo 'Pi4 firmware requires EFI mode and BOOTAA64.EFI' >&2; exit 2;
+        platform_board=${platform_board:-pi4}
+        case "$platform_board" in
+            pi4|pi5) ;;
+            *) echo "Unsupported PLATFORM_BOARD: $platform_board (expected pi4 or pi5)" >&2; exit 2 ;;
+        esac
+        [ "$boot_file" = BOOTAA64.EFI ] || { echo 'Raspberry Pi firmware requires BOOTAA64.EFI' >&2; exit 2; }
+        [ -f "$platform_zip" ] && [ ! -L "$platform_zip" ] || {
+            echo 'PLATFORM_BOOT_FIRMWARE must name the pinned regular firmware ZIP' >&2; exit 2;
         }
-        [ -f "$platform_esp" ] && [ ! -L "$platform_esp" ] || {
-            echo 'PLATFORM_BOOT_ESP must name the pinned regular ESP image' >&2; exit 2;
-        }
+        # FAT16 (the working Pi 4 media, also read by the Pi 5 EEPROM) and an
+        # El Torito count below 65536 sectors.
+        default_kb=16384
         ;;
 esac
-size_kb=${ESP_SIZE_KB:-2048}
+size_kb=${ESP_SIZE_KB:-$default_kb}
 case "$size_kb" in ''|*[!0-9]*) echo 'ESP_SIZE_KB must be a number of KiB' >&2; exit 2 ;; esac
+[ -z "$platform_zip" ] || { [ "$size_kb" -ge 16384 ] && [ "$size_kb" -lt 32768 ]; } || {
+    echo 'The Raspberry Pi ESP must be at least 16 MiB (FAT16) and below 32 MiB (El Torito sector count)' >&2; exit 2;
+}
 [ -f "$archive" ] || { echo "Image archive not found: $archive" >&2; exit 1; }
 [ ! -e "$work" ] && [ ! -e "$output" ] || {
     echo 'The work directory and output must not exist yet' >&2; exit 1;
 }
 mkdir -m 0700 "$work"
-payload=$work/payload.iso
 world=$work/world
 mkdir "$world" "$work/esp"
-archive_hash=$("$py" - "$archive" <<'PY'
-import hashlib, sys
-with open(sys.argv[1], 'rb') as stream:
-    print(hashlib.file_digest(stream, 'sha256').hexdigest())
-PY
-)
 tar -xpf "$archive" -C "$world"
 [ -f "$world/boot/kernel/kernel" ] && [ -f "$world/boot/loader.efi" ] || {
     echo 'The image world has no kernel or EFI loader' >&2; exit 1;
 }
 platform_bundle=$world/usr/local/share/daemonarchy-installer/platform-boot
-if [ -n "$platform_esp" ]; then
-    "$py" "$here/../overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py" prepare-esp \
-        --root "$world" --esp "$platform_esp" --sha256 "$platform_sha" \
-        --output "$work/efiboot.img" >"$work/platform-boot.json"
-elif [ -e "$platform_bundle" ] || [ -L "$platform_bundle" ]; then
-    echo 'The staged Pi4 payload requires its explicit pinned PLATFORM_BOOT_ESP input' >&2; exit 1
-fi
-if [ "$boot_mode" = bios ]; then
-    for file in cdboot pmbr isoboot loader; do
-        [ -f "$world/boot/$file" ] && [ ! -L "$world/boot/$file" ] || {
-            echo "The amd64 image world lacks regular BIOS boot file: $file" >&2; exit 1;
-        }
-    done
-    [ "$(stat -f %z "$world/boot/isoboot")" -le 15360 ] || {
-        echo 'BIOS isoboot would overlap the ISO primary volume descriptor' >&2; exit 1;
+if [ -n "$platform_zip" ]; then
+    py=$(command -v python3 || command -v python3.12 || command -v python3.11) || {
+        echo 'Python 3 is required to stage the Raspberry Pi firmware' >&2; exit 1;
     }
+    "$py" -I "$here/../overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py" stage \
+        --root "$world" --firmware-zip "$platform_zip" --sha256 "$platform_sha" \
+        --board "$platform_board" >"$work/platform-boot.json"
+elif [ -e "$platform_bundle" ] || [ -L "$platform_bundle" ]; then
+    echo 'The live root carries a Raspberry Pi payload but no pinned PLATFORM_BOOT_FIRMWARE was selected' >&2; exit 1
 fi
-"$py" - "$world" "$archive_hash" <<'PY'
-from pathlib import Path
-import sys, uuid
-world = Path(sys.argv[1])
-identity, config = world / 'boot/trace-id', world / 'boot/loader.conf.local'
-loader = (world / 'boot/loader.efi').read_bytes()
-if not any(f'Daemonarchy normal boot trace v{version}'.encode() in loader
-           for version in (1, 2, 3, 4)):
-    raise ValueError('EFI loader lacks normal installation trace capture')
-lua = (world / 'boot/lua/boottrace.lua').read_text()
-if 'daemonarchy.trace.enable' not in lua or 'boottrace observe' not in lua:
-    raise ValueError('loader Lua lacks automatic normal trace startup')
-for path in (identity, config):
-    if path.is_symlink() or (path.exists() and not path.is_file()):
-        raise ValueError('trace metadata paths must be regular files')
-identity.write_text('Daemonarchy installation trace identity v1\n'
-                    f'image_id={uuid.uuid4()}\narchive_sha256={sys.argv[2]}\n'
-                    'mode=observe-only\n')
-with config.open('a') as stream:
-    stream.write('\n# Normal tracing observes boot without consuming experiments.\n'
-                 'daemonarchy.trace.enable="YES"\n')
-PY
 
 upper=$(printf '%s' "$label" | tr '[:lower:]' '[:upper:]')
 # The same live-root mounts poudriere's ISO types add.
@@ -133,27 +93,37 @@ if [ "$size_kb" -ge 33292 ]; then fat=32
 elif [ "$size_kb" -ge 2100 ]; then fat=16
 else fat=12
 fi
-if [ -z "$platform_esp" ]; then
-    mkdir -p "$work/esp/EFI/BOOT"
-    cp "$world/boot/loader.efi" "$work/esp/EFI/BOOT/$boot_file"
-    makefs -t msdos -o fat_type="$fat" -o sectors_per_cluster=1 -o volume_label=EFISYS \
-        -s "${size_kb}k" "$work/efiboot.img" "$work/esp"
+mkdir -p "$work/esp/EFI/BOOT"
+cp "$world/boot/loader.efi" "$work/esp/EFI/BOOT/$boot_file"
+if [ -n "$platform_zip" ]; then
+    # The verified staged payload, byte for byte, at the root of the ESP.
+    cp -R "$platform_bundle/files/." "$work/esp/"
+    cmp -s "$world/boot/loader.efi" "$work/esp/EFI/BOOT/$boot_file" || {
+        echo 'The Raspberry Pi payload altered the EFI loader' >&2; exit 1;
+    }
 fi
+# The files must fit the FAT: every file rounded up to whole 512-byte clusters,
+# plus 256 KiB for the boot sector, two FATs and the root directory (FAT16 at
+# 16 MiB with one sector per cluster needs about 145 KiB).
+esp_need=$(find "$work/esp" -type f -exec wc -c {} + |
+    awk '$2 != "total" { n += int(($1 + 511) / 512) * 512 } END { print n + 262144 }')
+[ "$esp_need" -le $((size_kb * 1024)) ] || {
+    echo "The ESP files need $esp_need bytes, more than the ${size_kb} KiB ESP" >&2; exit 1;
+}
+makefs -t msdos -o fat_type="$fat" -o sectors_per_cluster=1 -o volume_label=EFISYS \
+    -s "${size_kb}k" "$work/efiboot.img" "$work/esp"
 
-set -- makefs -t cd9660 -o rockridge -o label="$upper" -o publisher=Daemonarchy
-if [ "$boot_mode" = bios ]; then
-    set -- "$@" -o bootimage="i386;$world/boot/cdboot" -o no-emul-boot
-fi
-"$@" -o bootimage="efi;$work/efiboot.img" -o no-emul-boot -o platformid=efi \
-    "$payload" "$world"
+makefs -t cd9660 -o rockridge -o label="$upper" -o publisher=Daemonarchy \
+    -o bootimage="efi;$work/efiboot.img" -o no-emul-boot -o platformid=efi \
+    "$output" "$world"
 
-# With BIOS first, only the explicit EFI catalogue entry names the ESP.
+# Locate the ESP inside the ISO; its only boot entry is the initial/default one.
 espparam=''
-for entry in $(etdump --format shell "$payload"); do
+for entry in $(etdump --format shell "$output"); do
     et_platform='' et_lba='' et_sectors=''
     eval "$entry"
-    case "$et_platform:$boot_mode" in
-        efi:*|default:efi)
+    case "$et_platform" in
+        efi|default)
             espparam="-p efi::$((et_sectors * 512)):$((et_lba * 2048))"
             break
             ;;
@@ -161,27 +131,6 @@ for entry in $(etdump --format shell "$payload"); do
 done
 [ -n "$espparam" ] || { echo 'The ISO has no EFI boot entry' >&2; exit 1; }
 # shellcheck disable=SC2086
-set -- mkimg -s gpt --capacity "$(stat -f %z "$payload")"
-if [ "$boot_mode" = bios ]; then
-    set -- "$@" -b "$world/boot/pmbr" -p "freebsd-boot:=$world/boot/isoboot"
-fi
-# espparam is one controlled '-p efi::SIZE:OFFSET' pair from etdump.
-# shellcheck disable=SC2086
-"$@" $espparam -o "$work/gpt.img"
-dd if="$work/gpt.img" of="$payload" bs=32k count=1 conv=notrunc 2>/dev/null
-"$py" - "$archive" "$archive_hash" <<'PY'
-import hashlib, sys
-with open(sys.argv[1], 'rb') as stream:
-    if hashlib.file_digest(stream, 'sha256').hexdigest() != sys.argv[2]:
-        raise ValueError('input archive changed during EFI assembly')
-PY
-traced_output=$output
-if [ "$root_layout" = partitioned ]; then traced_output=$work/whole-disk-traced.iso; fi
-"$py" "$here/make-install-trace.py" "$payload" "$traced_output" "$work/trace" \
-    --identity "$world/boot/trace-id"
-if [ "$root_layout" = partitioned ]; then
-    "$py" "$here/make-partitioned-root.py" "$traced_output" "$output" "$work/partitioned-root"
-    echo "EFI USB image: $output ($boot_file)"
-else
-    echo "$boot_mode hybrid ISO: $output ($boot_file)"
-fi
+mkimg -s gpt --capacity "$(stat -f %z "$output")" $espparam -o "$work/gpt.img"
+dd if="$work/gpt.img" of="$output" bs=32k count=1 conv=notrunc 2>/dev/null
+echo "UEFI-only ISO: $output ($boot_file)"

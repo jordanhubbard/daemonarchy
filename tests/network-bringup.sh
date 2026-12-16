@@ -390,9 +390,32 @@ apple_firmware_preloaded() { return 1; }
 apple_firmware_prepare_internal() { call apple-internal; return 1; }
 apple_firmware_prepare_media() { call apple-media; return 1; }
 apple_firmware_prepare() { call "apple-$1"; apple_attached=true; }
-nb_firmware || fail 'Apple download path failed'
+nb_firmware || fail 'Apple offline check failed'
+[[ $(grep '^apple-' "$work/w/calls" | tr '\n' ' ') == 'apple-internal apple-media ' ]] ||
+  fail "firmware check downloaded or searched out of order: $(grep '^apple-' "$work/w/calls" | tr '\n' ' ')"
+[[ $(nb_get apple_download) == needed ]] || fail 'Apple download not handed to its own step'
+grep -q 'Every attached device has the firmware' "$NB_STATE/report.firmware" &&
+  fail 'firmware reported complete before the Apple download'
+nb_apple_download || fail 'Apple download step failed'
 [[ $(grep '^apple-' "$work/w/calls" | tr '\n' ' ') == 'apple-internal apple-media apple-download ' ]] ||
   fail "Apple sources out of order: $(grep '^apple-' "$work/w/calls" | tr '\n' ' ')"
+[[ $(nb_get apple_download) == done ]] || fail 'Apple download result not recorded'
+grep -q "downloaded from Apple's recovery image and verified" "$NB_STATE/report.apple-download" ||
+  fail 'Apple download not reported under its own step'
+# nb_checks runs the download step only when the firmware check asked for it.
+saved=$(declare -f nb_run nb_dns_with_fallback nb_clock nb_hook_clock_prompt nb_hook_dns_prompt)
+nb_run() { call "run-$1"; nb_step "$@"; }
+nb_hook_clock_prompt() { return 0; }
+nb_hook_dns_prompt() { return 0; }
+apple_attached=false; : >"$work/w/calls"
+nb_dns_with_fallback() { return 0; }; nb_clock() { return 0; }; nb_set dns 10.0.0.53
+nb_checks
+[[ $(grep '^run-' "$work/w/calls" | tr '\n' ' ') == 'run-dns-fallback run-clock run-firmware run-apple-download ' ]] ||
+  fail "download step not run after the firmware check: $(grep '^run-' "$work/w/calls" | tr '\n' ' ')"
+apple_attached=true; : >"$work/w/calls"
+nb_checks
+grep -q '^run-apple-download' "$work/w/calls" && fail 'download step ran with the radio already attached'
+eval "$saved"
 apple_firmware_hardware() { return 1; }
 
 # ---------------------------------------------------------------- 6/7. Wi-Fi first

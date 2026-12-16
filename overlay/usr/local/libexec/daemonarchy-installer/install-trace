@@ -64,9 +64,9 @@ trace_init() {
   if [[ -n $install_evidence_python && -r $install_evidence_tool ]]; then
     "$install_evidence_python" "$install_evidence_tool" prepare "$install_trace_file" 2>/dev/null || { install_trace_file=; return 0; }
   else
-    # Older standalone consumers can create a fresh file, never follow or
-    # truncate a pre-existing predictable path without the atomic helper.
-    (umask 077; set -o noclobber; : >"$install_trace_file") 2>/dev/null || { install_trace_file=; return 0; }
+    # Media without the evidence helper keep the original fresh-file behaviour,
+    # so a retried installation in the same session still records its trace.
+    : >"$install_trace_file" 2>/dev/null || { install_trace_file=; return 0; }
   fi
   chmod 600 "$install_trace_file" 2>/dev/null || true
   install_trace_start_us=$(trace_now)

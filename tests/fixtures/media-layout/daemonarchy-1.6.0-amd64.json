@@ -1,0 +1,67 @@
+{
+  "boot_paths": [
+    "el-torito-bios",
+    "el-torito-efi",
+    "gpt-efi",
+    "gpt-freebsd-boot"
+  ],
+  "el_torito": [
+    {
+      "bootable": true,
+      "platform": 0,
+      "sectors": 4
+    },
+    {
+      "bootable": true,
+      "platform": 239,
+      "sectors": 4096
+    }
+  ],
+  "esps": [
+    {
+      "bytes": 2097152,
+      "bytes_per_sector": 512,
+      "clusters": 4039,
+      "fat_type": "FAT12",
+      "files": {
+        "EFI/BOOT/BOOTX64.EFI": {
+          "bytes": 1245584,
+          "sha256": "ac4d78c1fb78f78d2bf8aa6ef8957e824224592d0d53f58f883512e176a8b181"
+        }
+      },
+      "index": 2,
+      "volume_label": "EFISYS"
+    }
+  ],
+  "gpt": [
+    {
+      "index": 1,
+      "name": "",
+      "sectors": 25,
+      "start_lba": 34,
+      "type": "83bd6b9d-7f41-11dc-be0b-001560b84f0f"
+    },
+    {
+      "index": 2,
+      "name": "",
+      "sectors": 4096,
+      "start_lba": 80,
+      "type": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+    },
+    {
+      "index": 3,
+      "name": "DATRACE",
+      "sectors": 524288,
+      "start_lba": 4388864,
+      "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7"
+    }
+  ],
+  "image": "amd.iso",
+  "mbr_partition_types": [
+    238,
+    0,
+    0,
+    0
+  ],
+  "schema": "daemonarchy/media-layout@1"
+}

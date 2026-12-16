@@ -25,8 +25,6 @@ pciconf() { printf '%s\n' "$pci_listing"; }
 devctl() { echo "$*" >>"$work/devctl"; [[ $1 != attach || $devctl_attach != fail ]] || return 1; [[ $1 != attach ]] || attached_devices='    virtio_gpu_drm0'; }
 reset_case() {
   : >"$work/loaded"
-  # Every start must clear an earlier boot's policy, including failure paths.
-  printf '%s\n' efifb_drm >"$work/full-redraw"
   rm -rf "$work/dri"
   mkdir "$work/dri"
   # Symlinks to an actual character device exercise test -c portably, without
@@ -42,7 +40,6 @@ daemonarchy_graphics_start
 printf 'linux\nlinux64\nnvidia-drm\n' >"$work/expected"
 cmp "$work/expected" "$work/loaded"
 [[ -f $work/ready ]]
-[[ ! -e $work/full-redraw ]]
 reset_case
 daemonarchy_graphics_modules=virtio_gpu_drm
 attached_devices='    virtio_gpu_drm0'
@@ -121,7 +118,6 @@ for disabled in safe sddm ssh; do
     daemonarchy_graphics_start
   fi
   [[ ! -s $work/loaded && ! -e $work/ready ]]
-  [[ ! -e $work/full-redraw ]]
 done
 reset_case
 fail_module=nvidia-drm
@@ -156,7 +152,8 @@ grep -q 'Missing DRM card/render character devices' "$work/log"
 grep -q 'No attached active drmn device' "$work/log"
 echo 'PASS: SSH/recovery ordering and DRM attachment/device prerequisites, including failed attach with surviving nodes'
 
-# EFI exposes KMS on its primary node and deliberately has no render node.
+# The Raspberry Pi UEFI framebuffer exposes KMS on its primary node and has no
+# render node; it publishes the whole-monitor redraw policy for Hyprland.
 reset_case
 daemonarchy_graphics_modules=efifb_drm
 attached_devices='    efifb_drm0'
@@ -164,11 +161,10 @@ rm "$work/dri/renderD128"
 daemonarchy_graphics_start
 [[ -f $work/ready ]]
 grep -qx efifb_drm "$work/loaded"
-printf '%s\n' efifb_drm >"$work/expected"
-cmp "$work/expected" "$work/full-redraw"
-[[ ! -e $work/full-redraw.tmp ]]
+grep -qx efifb_drm "$work/full-redraw"
 for failure in card regular absent disabled mixed; do
   reset_case
+  rm -f "$work/full-redraw"
   daemonarchy_graphics_modules=efifb_drm
   attached_devices='    efifb_drm0'
   rm "$work/dri/renderD128"
@@ -180,22 +176,10 @@ for failure in card regular absent disabled mixed; do
     mixed) daemonarchy_graphics_modules='efifb_drm amdgpu'; attached_devices=$'    efifb_drm0\n    drmn0' ;;
   esac
   if daemonarchy_graphics_start; then echo "Unready EFI graphics accepted: $failure" >&2; exit 1; fi
-  [[ ! -e $work/ready ]]
-  [[ ! -e $work/full-redraw ]]
+  [[ ! -e $work/ready && ! -e $work/full-redraw ]]
 done
-# A valid mixed-driver desktop keeps normal damage tracking.
+# An accelerated driver never publishes the redraw policy.
 reset_case
-daemonarchy_graphics_modules='efifb_drm amdgpu'
-attached_devices=$'    efifb_drm0\n    drmn0'
 daemonarchy_graphics_start
 [[ -f $work/ready && ! -e $work/full-redraw ]]
-# Publication must finish before readiness; a failed rename cannot start SDDM.
-reset_case
-daemonarchy_graphics_modules=efifb_drm
-attached_devices='    efifb_drm0'
-# shellcheck disable=SC2317 # Called indirectly by the extracted rc function.
-mv() { return 1; }
-if daemonarchy_graphics_start; then echo 'Graphics ready without redraw policy' >&2; exit 1; fi
-unset -f mv
-[[ ! -e $work/ready && ! -e $work/full-redraw && ! -e $work/full-redraw.tmp ]]
-echo 'PASS: EFI primary-only readiness and failed attachment/device guards'
+echo 'PASS: Raspberry Pi UEFI framebuffer readiness, redraw policy and failed attachment/device guards'

@@ -5,66 +5,26 @@ Use [the active queue](docs/roadmap/active-work.md) for stable work IDs and
 acceptance status, and [the architecture](docs/architecture/design-traceability.md)
 for Component ownership. This file remains the release and feature overview.
 
-## 1.7.0: native Bazel builds and Nix package management
+## 1.7 (planned): Bazel, Nix and Docker, and a departure from FreeBSD
 
-**Operator decision, 2026-12-05:** complete the FreeBSD build and packaging
-transformation in 1.7. Bazel is the selected native build system; Nix is the
-selected package management system. The scope covers the FreeBSD distribution
-and its selected ports on amd64 and aarch64, including installation, upgrades
-and rollback. Whole-tree wrappers do not complete this transformation.
+Planned by operator decision of 2026-12-16. 1.7 will no longer be compatible with FreeBSD: the 1.6 series is
+the last FreeBSD-derived branch. The planned goals are:
 
-The immediate priority is shipping 1.6 with its existing native build and
-pkg-based packaging workflow. The new transformation is not a 1.6 release
-prerequisite. Existing native correctness, artifact integrity, installation,
-desktop, recovery and signing requirements still apply.
+- every repository on literate-ai 1.5.2;
+- a complete migration of all builds to Bazel, deleting the `make` and poudriere machinery;
+- Nix for all package management, with `pkg` as shims over Nix, every component a Nix package, and Nix
+  integrated with jails;
+- Linux cgroups in the Linuxulator, with Docker ported and installed by default;
+- release building entirely on Bazel and Nix, with incremental builds first class;
+- package caches that find each other with mDNS for peer-to-peer caching;
+- an investigation of 5BSD's security work and SDK.
 
-See the [1.7 plan](docs/roadmap/release-1.7.0.md), BAZEL-001 and NIX-001 in
-[the active queue](docs/roadmap/active-work.md). This selection supersedes the
-earlier open choice between Bazel, Buck2 and other executors for the future
-transformation; the earlier evidence retains its original scope.
+See [the 1.7 plan](docs/roadmap/release-1.7.0.md) and REL170-001 in [the active queue](docs/roadmap/active-work.md).
 
-## 1.6.0: ARM platforms and upstream synchronization
+## 1.6.1: restart from 1.5.1, Raspberry Pi 4 and 5
 
-On 2026-11-09 the operator added
-[TRACE-001](docs/roadmap/default-install-tracing.md): standard writable hwtrace
-storage and automatic early-boot, installation and post-mortem tracing on normal
-media. Brand-new hardware uses target-described, coding-LLM-assisted diagnostic
-recipes. An experiment-menu choice is no longer the intended normal path.
-Implementation and exact-media/physical acceptance remain open.
-
-The operator expanded 1.6 on 2026-11-07 from Spark-only to popular ARM platforms:
-NVIDIA Spark/GB10, Apple Silicon, **Raspberry Pi 4 ahead of Raspberry Pi 5**,
-Rockchip and other SBCs, Qualcomm laptops, and ARM server/cloud/VM profiles.
-Legacy ARM32 coverage has an explicit feasibility item. These are porting targets,
-not new support claims; unresolved drivers or missing hardware remain release work.
-
-The [research checkpoint](docs/roadmap/arm-research-20261107.md) follows Omarchy Mac
-and linux-dgx-spark through their Asahi/Aurora, NVIDIA/NixOS, Raspberry Pi/Debian/Linux
-and BSD predecessors. The [implementation plan](docs/roadmap/arm-implementation.md)
-breaks fifteen work items into hwtrace/prerequisite discovery, final implementation
-and native validation. The [1.6 release plan](docs/roadmap/release-1.6.0.md) owns the
-per-model matrix, order, exact-image distribution gates and remaining Spark experiments.
-
-The operator expanded the 1.6 goals on 2026-11-08 to include
-[SYNC-001](docs/roadmap/active-work.md#sync-001):
-synchronize the desktop and compatibility adaptation with upstream Omarchy, and
-refresh the owned **FreeBSD-CURRENT src and ports** forks from upstream before
-freezing the release inputs. The December 6 operator direction selects
-**final Omarchy v4.6.0**; see the
-[final selection and ASUS discovery record](docs/roadmap/omarchy-4.6-final-selection-20261206.md).
-The prior [November 27 RC1 selection](docs/roadmap/rc1-upstream-selection-20261127.md)
-retains its original package and image evidence.
-Pin the exact upstream and resulting fork revisions,
-preserve Daemonarchy changes, rebuild matched base/kernel/modules and package
-closures, and qualify desktop, installation, upgrade and rollback regressions on
-both architectures. These are planned release goals; synchronization is not yet
-claimed complete. Raspberry Pi 4 remains ahead of Pi 5 in the porting queue.
-
-The [Pi software checkpoint](docs/testing-pi-bootstrap-checkpoint-20261108.md)
-records passed Pi 4 SD/USB/GENET/full-memory controls and selected synthetic
-BCM2712 PCIe2 MSI-X/MSI, USB data and console-recovery tests. Versioned regular
-candidates are prepared for review; no physical Pi boot, full RP1 support,
-installer/desktop or update/rollback acceptance follows from those results.
+Released on December 16, 2026, after 1.6.0's images were withdrawn. See [the 1.6.1 plan](docs/roadmap/release-1.6.1.md)
+and [the release notes](docs/release-1.6.1.md).
 
 ## 1.5.1: network upgrades and forkability
 

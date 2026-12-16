@@ -1,34 +1,5 @@
 # Hardware trace stick: reset-surviving boot trace
 
-**Planned 1.6 direction:** [default installation tracing](roadmap/default-install-tracing.md)
-will capture ordinary boots and installations to a standard writable hwtrace
-volume, without a special experiment-menu choice. For brand-new hardware,
-start with its exact description and a coding LLM to prepare a target-specific
-hwtrace image and retrieve the resulting volume. Remote console access,
-especially on Apple machines, cannot replace local evidence capture.
-Implementation and persistence acceptance are tracked under TRACE-001.
-
-The development EFI builder now enables an automatic loader-start checkpoint
-on its owned DATRACE volume. It requires matching new EFI and Lua files;
-kernel, panic and installer capture remain open. See the
-[exact scope and native controls](roadmap/default-install-tracing.md#automatic-loader-start-checkpoint).
-Retrieve these separate NORMAL records with:
-
-```sh
-python3 tools/boottrace/stick.py normal returned-media.img --out fresh-evidence
-```
-
-The [pre-exit follow-up](roadmap/default-install-tracing.md#independent-pre-exit-checkpoint)
-adds an independent later bank in the same slot. A valid loader-ready record is
-still exported if the later checkpoint is partial; this does not prove firmware
-exit succeeded or add kernel/init/installer capture.
-
-Extraction preserves partial/corrupt slot bytes and leaves the volume unchanged.
-Thirty-two occupied slots report full rather than erasing earlier attempts.
-
-The mechanism below describes the existing 1.5.x separate-image workflow and
-retained research tools; it does not claim the new default behavior is shipped.
-
 When a machine hangs or resets during kernel startup with nothing on screen
 that explains why (the MSI Raider 18 HX AI A2XWIG in
 [hardware quirks](hardware-quirks.md#msi-raider-18-hx-ai-a2xwig-early-installer-reset)),
@@ -55,80 +26,19 @@ to the stick. The loader prints `Hardware trace: running the next queued
 experiment in 5 s`, files the previous boot's trace as `TRACES/NNNN.TXT` on
 the stick, clears the NVRAM variable and boots the next `QUEUE/NNNN.CNF`
 with `boot -v`, `debug.boottrace=1` and panic settings (trace on panic, no
-debugger, reset after 15 s). When a queued boot reaches init, or the queue is
+debugger, reset after 15 s). When a boot reaches init, or the queue is
 empty, the loader shows **HARDWARE TRACE: STOPPED** with the reason and
 waits at the `OK` prompt. Pressing a key during the 5 s countdown gives the
 normal menu instead; its **Hardware trace** entry (`W`) runs one cycle by
 hand.
 
 When a boot reaches init, the image's rescue root saves bring-up
-diagnostics before it reboots. It writes `dmesg -a`, an allowlist of scalar
-`sysctl` values, `kenv`, `kldstat`, `pciconf -lvbc`, `devinfo -vr` and USB descriptors to
-`DUMPS/<experiment>/`, and the next boot stops the loop. The FAT volume is
-mounted synchronously so a hung probe cannot leave earlier file data and FAT
-allocations only in memory. `capture.log` checkpoints each command before it
-starts and records its exit status afterwards. Each command has a 20-second
-limit, followed by SIGKILL after two more seconds; failures do not prevent the
-remaining commands from running. The collector does not enumerate all sysctls
-or run `acpidump` through `/dev/mem`; both stalled on the Spark control.
-A kernel hang can still require a reset, but the earlier completed files and the last
-`start` checkpoint remain on the stick. `done.txt` means collection finished;
-inspect the per-command statuses for failures or timeouts.
-
-Only a queued experiment that reaches init stops the loop. A complete trace
-left in NVRAM by a boot outside the queue (an earlier campaign or a normal
-boot) is filed as `experiment: (none: booted outside the queue)`, cleared,
-and the queue starts as usual. Loaders built before this change stopped on
-such a trace; on those, booting the stick again runs the queue, because the
-filed trace was cleared from NVRAM.
+diagnostics before it reboots. It writes `dmesg -a`, `sysctl -a`, `kenv`,
+`kldstat`, `pciconf -lvbc`, `devinfo -vr` and `acpidump -dt` to
+`DUMPS/<experiment>/`, and the next boot stops the loop.
 
 Then unplug the stick and bring it to the controller host. Remove it only
 when the loader is at the STOPPED prompt or the machine is off.
-
-## ARM discovery before kernel entry
-
-A loader built with the ARM discovery changes accepts
-`boottrace_capture_acpi="YES"` in the image's extra loader configuration.
-Before starting an experiment, it copies RSDP, the root table, and selected
-APIC/PPTT/FACP/IORT/SRAT/SLIT/SPCR tables into preallocated `ACPI/` slots.
-New namespace-capable loaders and images also reserve `DSDT.BIN`, sixteen
-SSDT slots (`SS00.BIN` through `SS0F.BIN`, in root-table order), and `SSOV.BIN`
-for explicit overflow, unreadable-root or ambiguous-FADT outcomes. The DSDT pointer comes only from a validated
-FADT; a nonzero 64-bit X_DSDT takes precedence over its legacy pointer. These
-tables preserve AML bytes for offline inspection; the capture never evaluates
-them. A namespace-capable loader uses this extension only when every additional
-slot has its exact preallocated extent. Older media retains basic capture.
-The offline summary reports bounded namespace completeness separately from
-hardware acceptance; a partial capture does not become complete because its
-other tables validate. The [dated development record](../verification/pi-acpi-namespace-20261122.json)
-binds native reader/loader controls and the remaining exact-image/physical gates.
-Each table is limited to 16 KiB, the root to 256 entries; lengths, checksums
-and readable EFI memory ranges are checked before access. No AML runs.
-
-The loader invalidates `ACPI/INDEX.TXT` before capture, then commits the queue
-epoch, exact lengths, hashes and per-table outcomes after raw block writes,
-flush and readback. This mode requires a working raw map and RSDP/root/MADT;
-if required capture fails it stops before booting the experiment. FDT-only
-profiles must use their own discovery path rather than enable this ACPI mode.
-Binary slots are padded; only their indexed prefix is table data. Decode on
-the controller, without accessing the target's live physical memory:
-
-```sh
-python3 tools/hwtrace/acpi-summary.py /path/to/returned-stick.img
-```
-
-The summary validates the index epoch, hashes and table checksums, then reports
-GICC enabled/online-capable flags, MPIDRs and parking versions. Raw captures
-stay private. The single snapshot is replaced on the next loader cycle; it is
-firmware/topology evidence, not a per-CPU kernel trace. It does not establish
-persistence of kernel events before EFI runtime or disk drivers initialize.
-
-For Pi 4, run [the read-only Linux reference collector](../tools/hwtrace/pi-reference.sh)
-first. [The Pi 4 media helper](../tools/hwtrace/pi4-media.py) adds an explicitly
-hashed pftf firmware ZIP to a new aarch64 diagnostic image and reads back every
-firmware file. It never writes a block device or changes EEPROM. Its first
-UEFI/ACPI candidate retains the upstream 3 GiB cap; Pi 400 and CM4 need separate
-qualification. See [the Pi bring-up checkpoint](aarch64.md#raspberry-pi-4-bring-up).
 
 ## How the loader writes the stick
 
@@ -443,7 +353,7 @@ find `daemonarchy-hwtrace` in the router's client list.
 
 What is on the image for the session: `/rescue` tools (ls, cat, dmesg, sysctl,
 kldstat, kldload, ifconfig, route, ping, dd, gpart, camcontrol, ...) on the
-PATH, `pciconf`, `devinfo`, `usbconfig`, `netstat`, `scp` and
+PATH, `pciconf`, `devinfo`, `acpidump`, `usbconfig`, `netstat`, `scp` and
 `sftp-server`. Not on it: a package manager, a compiler, DTrace tooling beyond
 what the kernel provides, Wi-Fi drivers or firmware (wired only).
 

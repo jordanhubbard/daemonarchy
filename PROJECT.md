@@ -22,11 +22,11 @@
   with explicit dependencies, configuration variants and per-component evidence.
   Preserve upstream source authority and contribution workflows.
 - **G9 — Build and package substantially faster:** use the established component
-  graph to improve native build and ISO packaging time with complete per-unit
-  package provenance. The operator selected native Bazel builds and Nix package
-  management for the planned 1.7 transformation on 2026-12-05. Require native
-  correctness and measured end-to-end improvement; wrapping opaque make targets
-  in a new scheduler is not itself a performance result.
+  graph through Literate AI to improve native build and ISO packaging time with
+  complete per-unit pkg provenance. Build-system replacement, including Bazel or
+  Buck2, is permitted when correctness and measured end-to-end improvement pass.
+  Select the executor from equivalent native measurements; wrapping opaque make
+  targets in a new scheduler is not itself a performance result.
 
 Daemonarchy is a FreeBSD-only product. Its OS Flavors and runtime release
 qualification select FreeBSD; no Linux, macOS or Windows product qualification
@@ -52,21 +52,15 @@ release; no 1.4 implementation or hardware acceptance is claimed beyond the rele
 
 ## Dependencies
 
-The planned 1.6 release will retain its existing native FreeBSD make,
-Poudriere/pkg and image-assembly workflow. Literate AI authority, locks and
-validation continue to report their actual scope. The complete native build
-and package-system transformation targets the planned
-[1.7 release](docs/roadmap/release-1.7.0.md). It is not a prerequisite for
-planned 1.6.
-Existing native qualification, artifact integrity, signing and release evidence
-remain required; metadata alone does not establish execution or acceptance.
-Runtime/build inputs
+The next release depends on a qualified Literate AI revision/wheel providing
+first-class FreeBSD workers and retained native lifecycle/release evidence.
+The framework owns that capability under FREEBSD-001; authority-only metadata
+does not satisfy it. Runtime/build inputs
 include upstream FreeBSD sources and ports, Omarchy, firmware and toolchains.
 FreeBSD source and ports remain retained upstream implementations, but their
-complete trees must be represented through the transformation's Component
-catalogs and selected native locks; treating either tree as one opaque external
-input is insufficient. The native build controller does not establish that
-integration.
+complete trees must be represented through canonical Component catalogs and
+selected native locks; treating either tree as one opaque external input is
+insufficient. The native build controller does not establish that integration.
 The Daemonarchy-owned desktop and compatibility repositories remain separately
 maintained source inputs. Their exact release identities and integration
 contracts belong to this project's release plan; ambient neighboring checkouts
@@ -76,9 +70,7 @@ are not admitted build evidence.
 
 The in-place Literate AI authority layer defines nine product goals, eight
 Component contracts, interface ownership and acceptance mapping. Authority
-validation, all eight contract locks and static skill checks passed at the
-adoption checkpoint. Current authority review and native receipt admission remain
-separate gates; the active 1.6 work has not completed them. Existing source remains implementation
+validation, all eight contract locks and static skill checks pass. Existing source remains implementation
 and release authority; it has not been relocated, regenerated or qualified as
 fungible source. The automatic adoption plan reports `blocked-no-driver` for the
 current shell-script build entrypoints, so its quarantine conversion was not
@@ -87,10 +79,10 @@ original source authority in place, preserving all 272 tracked source entries at
 its reviewed commit. Native retained-project execution and release enforcement
 require separate demonstrated integration.
 
-The current product release is 1.5.1. Its published artifact identity is recorded in
+The current product release is 1.6.1. Its published artifact identity is recorded in
 [`release/current.json`](release/current.json) and its actual qualification scope in the
-[release notes](docs/release-1.5.1.md); 1.5.0 keeps its [notes](docs/release-1.5.0.md),
-1.4.1 (October 31, 2026) keeps its [notes](docs/release-1.4.1.md),
+[release notes](docs/release-1.6.1.md); 1.5.1 (November 7, 2026) keeps its [notes](docs/release-1.5.1.md),
+1.5.0 (November 4, 2026) its [notes](docs/release-1.5.0.md), 1.4.1 (October 31, 2026) its [notes](docs/release-1.4.1.md),
 1.4.0 its [notes](docs/release-1.4.0.md) and 1.1.1 its [record](docs/testing-1.1.1.md).
 Product responsibilities and current acceptance coverage are mapped in
 [the architecture](docs/architecture/design-traceability.md). G7 remains unfinished:
@@ -105,15 +97,6 @@ G9 is unfinished: the first native aggregate build is a baseline, not a
 performance improvement or canonical per-unit Component execution result.
 
 ## Current work
-
-The operator-directed **1.6 ARM program** supersedes the earlier Spark-only
-scope: popular ARM platforms include native Apple Silicon, NVIDIA Spark/GB10,
-Raspberry Pi 4 **before** Raspberry Pi 5, other SBC and Qualcomm families, and
-server/cloud/VM profiles. ARM32 feasibility is explicit. None gains support status
-from a roadmap entry. [The 1.6 plan](docs/roadmap/release-1.6.0.md) defines the
-matrix and final-distribution gates; [the research](docs/roadmap/arm-research-20261107.md)
-and [implementation tasks](docs/roadmap/arm-implementation.md) retain source
-provenance, hwtrace discovery, driver/package prerequisites and native acceptance.
 
 INSTALL-PERF-001 (issue #134) is the first planned 1.4.1 development program. It
 requires equivalent exact-image installer baselines on the MSI, MacBookPro16,1
@@ -179,7 +162,7 @@ The [performance plan](docs/roadmap/build-performance.md)
 owns its measurements and executor decision.
 
 RELEASE-001 remains the broader release program: finish the existing backlog and
-publish through the qualified Literate AI method. 1.5.0 (opened as 1.4.2 and renamed; [plan](docs/roadmap/release-1.5.0.md)) shipped re-scoped on 2026-11-03 to evidenced work. 1.5.1 is published ([notes](docs/release-1.5.1.md)); its [plan](docs/roadmap/release-1.5.1.md) retains the network-upgrade, forkability and framework-execution obligations that did not ship. The next planned release is 1.6.0 under the full [ARM and upstream synchronization plan](docs/roadmap/release-1.6.0.md). 1.4.0, 1.4.1 and 1.5.0 retain their published scope ([1.4 plan](docs/roadmap/release-1.4.0.md)); 1.2.0 was never published,
+publish through the qualified Literate AI method. 1.5.0 (opened as 1.4.2 and renamed; [plan](docs/roadmap/release-1.5.0.md)) shipped re-scoped on 2026-11-03 to evidenced work. The next planned release is 1.5.1 ([plan](docs/roadmap/release-1.5.1.md): network upgrades, forkability and the framework-executed goals deferred from 1.5.0); 1.4.0, 1.4.1 and 1.5.0 are published ([1.4 plan](docs/roadmap/release-1.4.0.md)); 1.2.0 was never published,
 and 1.3.1 followed 1.1.1. The completion audit includes all open queue and
 roadmap acceptance, not just implementation code or a worker proof. The earlier
 [1.2.0 completion ledger](docs/roadmap/release-1.2.0.md) expands those obligations and
@@ -221,7 +204,7 @@ DEBUG-003 retains P0 priority.
 
 ## Completed work
 
-[CHANGELOG.md](CHANGELOG.md) records published history; 1.5.1 is the current release and its [notes](docs/release-1.5.1.md) say what shipped. Its ARM image remains community-validation media, and no 1.6 implementation or qualification is inferred from those published artifacts. The 1.3.1 release shipped
+[CHANGELOG.md](CHANGELOG.md) records published history; 1.6.1 is the latest release and its [notes](docs/release-1.6.1.md) say what shipped. The 1.3.1 release shipped
 MacBookPro16,1 graphics, T2 input and BCM4364 Wi-Fi support, retained
 remote-debugging grants and a rotated package-signing key; see its
 [release notes](docs/release-1.3.1.md). The earlier 1.1.1 release shipped

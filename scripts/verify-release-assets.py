@@ -10,7 +10,6 @@ import argparse
 import hashlib
 import importlib.util
 import json
-import lzma
 import os
 from pathlib import Path
 import re
@@ -89,102 +88,35 @@ def hwtrace_assets(record):
     return [hwtrace_asset(record["version"], arch) for arch in architectures]
 
 
+# Board images: an aarch64 installer image for one board's UEFI firmware, named
+# with its product word. The Raspberry Pi 5 image begins with 1.6.1; its ESP
+# cannot also carry the Pi 4 firmware (docs/aarch64.md).
+BOARDS = {"rpi5": ("aarch64", (1, 6, 1))}
+
+
+def board_asset(version, board):
+    if board not in BOARDS:
+        raise ValueError(f"Unsupported board image: {board}")
+    return f"daemonarchy-{board}-{version}-{BOARDS[board][0]}.iso.xz"
+
+
+def board_assets(record):
+    if "boards" not in record:
+        return []
+    boards = record["boards"]
+    if boards != ["rpi5"]:
+        raise ValueError("Board images must be listed as [\"rpi5\"]")
+    for board in boards:
+        arch, first = BOARDS[board]
+        if release_tuple(record["version"]) < first:
+            raise ValueError(f"Release {record['version']} predates the {board} image")
+        if arch not in record_architectures(record):
+            raise ValueError(f"The {board} image needs the {arch} architecture in the record")
+    return [board_asset(record["version"], board) for board in boards]
+
+
 def checked_images(record):
-    return iso_assets(record) + hwtrace_assets(record)
-
-
-
-# A future release can select a split transport explicitly. The logical image
-# keeps its normal name; every physical download remains pinned in assets.
-RAW_IMAGE_LIMIT = 3758096384
-PUBLIC_ASSET_LIMIT = 2147483648
-
-
-def image_transports(record):
-    if "image_transports" not in record:
-        return {}
-    if release_tuple(record["version"]) < (1, 6, 0):
-        raise ValueError("Split image transports begin with 1.6.0")
-    transports = record["image_transports"]
-    if not isinstance(transports, dict) or not set(transports) <= set(checked_images(record)):
-        raise ValueError("Image transports must select declared logical images")
-    for image, transport in transports.items():
-        if (not image.endswith(".xz") or not isinstance(transport, dict)
-                or set(transport) != {"format", "manifest", "parts", "raw_image"}
-                or transport["format"] != "xz-parts@1"):
-            raise ValueError("Invalid split image transport")
-        raw_name = image.removesuffix(".xz")
-        if transport["manifest"] != raw_name + ".parts.json.xz":
-            raise ValueError("Split manifest must name the declared image")
-        parts = transport["parts"]
-        if (not isinstance(parts, list) or not 1 <= len(parts) <= 64
-                or parts != [f"{raw_name}.part{n:04d}.xz" for n in range(1, len(parts) + 1)]):
-            raise ValueError("Split image parts must be complete and canonically ordered")
-        raw = transport["raw_image"]
-        if (not isinstance(raw, list) or len(raw) != 2 or type(raw[0]) is not int
-                or not 0 < raw[0] < RAW_IMAGE_LIMIT or not isinstance(raw[1], str)
-                or not raw[1].startswith("sha256:") or not HEX.fullmatch(raw[1][7:])):
-            raise ValueError("Split raw image identity is invalid or exceeds the unchanged media budget")
-    return transports
-
-
-def image_asset_names(record):
-    transports = image_transports(record)
-    names = []
-    for image in checked_images(record):
-        if image in transports:
-            transport = transports[image]
-            manifest = transport["manifest"]
-            names.extend([manifest, manifest + ".sha256", *transport["parts"]])
-        else:
-            names.extend([image, image + ".sha256"])
-    return names
-
-
-def split_verifier():
-    spec = importlib.util.spec_from_file_location("daemonarchy_split_media", ROOT / "scripts/split-media.py")
-    if spec is None or spec.loader is None:
-        raise ValueError("Split media verifier is unavailable")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def verify_split_image(record, directory, image):
-    transport = image_transports(record)[image]
-    manifest = transport["manifest"]
-    assets = record["assets"]
-    module = split_verifier()
-    observed = module.stream_image(directory / manifest, assets[manifest][1][7:])
-    raw = observed["image"]
-    if (raw["name"] != image.removesuffix(".xz")
-            or [raw["bytes"], "sha256:" + raw["sha256"]] != transport["raw_image"]
-            or [p["name"] for p in observed["parts"]] != transport["parts"]):
-        raise ValueError("Split manifest differs from the approved logical image")
-    for part in observed["parts"]:
-        if assets[part["name"]] != [part["bytes"], "sha256:" + part["sha256"]]:
-            raise ValueError("Split part differs from the approved release asset")
-    return observed
-
-
-
-def staged_image_transport(directory, image, manifest_sha256):
-    """Authoring only: load explicitly pinned metadata; verify bytes after hashing assets."""
-    module = split_verifier()
-    manifest = image.removesuffix(".xz") + ".parts.json.xz"
-    observed = module.load_manifest(directory / manifest, manifest_sha256)
-    if observed["image"]["name"] != image.removesuffix(".xz"):
-        raise ValueError("Split manifest names a different logical image")
-    return {"format": "xz-parts@1", "manifest": manifest,
-            "parts": [p["name"] for p in observed["parts"]],
-            "raw_image": [observed["image"]["bytes"], "sha256:" + observed["image"]["sha256"]]}
-
-
-def current_image(image, transport, product, arch):
-    manifest = transport["manifest"]
-    return {"type": product, "arch": arch, "asset": manifest, "checksum_asset": manifest + ".sha256",
-            "transport": {"format": transport["format"], "logical_asset": image,
-                          "parts": list(transport["parts"]), "raw_image": list(transport["raw_image"])}}
+    return iso_assets(record) + board_assets(record) + hwtrace_assets(record)
 
 
 def unique_pairs(pairs):
@@ -266,27 +198,6 @@ def verify_closure_directory(feeds, directory):
                     raise ValueError(f"Closure feed catalogue {tag}/{name} is unreadable or holds private key material")
 
 
-def expected_release_tag(record):
-    """An explicit candidate keeps numeric image names and pins stable latest."""
-    stable_tag = "daemonarchy-" + record["version"]
-    if "candidate" not in record:
-        return stable_tag
-    candidate = record["candidate"]
-    if (not isinstance(candidate, dict)
-            or set(candidate) != {"milestone", "stable_latest_id", "stable_latest_tag"}
-            or not isinstance(candidate["milestone"], str)
-            or not re.fullmatch(r"rc[1-9][0-9]*", candidate["milestone"])
-            or type(candidate["stable_latest_id"]) is not int
-            or candidate["stable_latest_id"] <= 0):
-        raise ValueError("Invalid candidate publication selection")
-    previous = candidate["stable_latest_tag"]
-    if (not isinstance(previous, str) or not previous.startswith("daemonarchy-")
-            or not VERSION.fullmatch(previous.removeprefix("daemonarchy-"))
-            or release_tuple(previous.removeprefix("daemonarchy-")) >= release_tuple(record["version"])):
-        raise ValueError("Candidate must pin an earlier stable latest release")
-    return stable_tag + "-" + candidate["milestone"]
-
-
 def read_record(path):
     if path.is_symlink() or not path.is_file():
         raise ValueError("Release record must be a regular file")
@@ -296,7 +207,7 @@ def read_record(path):
     version = record.get("version")
     if not isinstance(version, str) or not VERSION.fullmatch(version):
         raise ValueError("Expected a canonical release version")
-    if record.get("tag") != expected_release_tag(record):
+    if record.get("tag") != f"daemonarchy-{version}":
         raise ValueError("Release tag and version differ")
     for field in ("installer_commit", "source_commit"):
         if not isinstance(record.get(field), str) or not COMMIT.fullmatch(record[field]):
@@ -307,7 +218,7 @@ def read_record(path):
     if not isinstance(assets, dict):
         raise ValueError("Release asset map is missing")
     prefix = f"daemonarchy-{version}"
-    expected = set(image_asset_names(record))
+    expected = {name for image in checked_images(record) for name in (image, image + ".sha256")}
     expected |= {
         f"{prefix}-boot.txz",
         f"{prefix}-boot.txz.sig",
@@ -325,12 +236,6 @@ def read_record(path):
         size, identity = entry
         if type(size) is not int or size <= 0 or not isinstance(identity, str) or not identity.startswith("sha256:") or not HEX.fullmatch(identity[7:]):
             raise ValueError(f"Invalid asset size or digest: {name}")
-    for transport in image_transports(record).values():
-        for name in transport["parts"]:
-            if assets[name][0] >= PUBLIC_ASSET_LIMIT:
-                raise ValueError("Split part exceeds the unchanged public-asset budget")
-        if assets[transport["manifest"]][0] > 1024 * 1024 or assets[transport["manifest"] + ".sha256"][0] > 512:
-            raise ValueError("Split manifest or checksum exceeds its metadata budget")
     closure_feeds(record)
     return record, certificate
 
@@ -360,11 +265,7 @@ def verify(record_path, directory, closure_directory=None):
         for name, entry in record["assets"].items()
     }
     prefix = f"daemonarchy-{record['version']}"
-    transports = image_transports(record)
     for iso in checked_images(record):
-        if iso in transports:
-            verify_split_image(record, directory, iso)
-            continue
         checksum = paths[iso + ".sha256"].read_bytes()
         if checksum != f"{record['assets'][iso][1][7:]}  {iso}\n".encode():
             raise ValueError(f"ISO checksum file differs from the verified image: {iso}")
@@ -411,32 +312,12 @@ def verify_published(record):
     tag = record["tag"]
     release = github(f"releases/tags/{tag}")
     latest = github("releases/latest")
-    expected = expected_release_tag(record) if "candidate" in record else tag
-    candidate = record.get("candidate")
-    if (tag != expected or release.get("tag_name") != tag or release.get("draft") is not False
-            or release.get("target_commitish") != record["installer_commit"]):
-        raise ValueError("Published release does not select the reviewed product")
-    if candidate is None:
-        if release.get("prerelease") is not False or release.get("id") != latest.get("id"):
-            raise ValueError("Published release is not the exact stable latest selection")
-    elif (release.get("prerelease") is not True or type(release.get("id")) is not int
-            or release["id"] == latest.get("id")
-            or latest.get("id") != candidate["stable_latest_id"]
-            or latest.get("tag_name") != candidate["stable_latest_tag"]
-            or latest.get("draft") is not False or latest.get("prerelease") is not False):
-        raise ValueError("Candidate must be a non-latest prerelease with unchanged stable latest")
+    if (release.get("tag_name") != tag or release.get("draft") is not False
+            or release.get("prerelease") is not False
+            or release.get("target_commitish") != record["installer_commit"]
+            or release.get("id") != latest.get("id")):
+        raise ValueError("Published release is not the exact stable latest selection")
     observed = release.get("assets")
-    # Four split image products can exceed the release object's inline listing.
-    if isinstance(observed, list) and (len(observed) >= 100 or len(record["assets"]) > 100):
-        observed, page = [], 1
-        while True:
-            chunk = github(f"releases/{release.get('id')}/assets?per_page=100&page={page}")
-            if not isinstance(chunk, list):
-                raise ValueError("Published asset listing is invalid")
-            observed += chunk
-            if len(chunk) < 100:
-                break
-            page += 1
     if not isinstance(observed, list) or len(observed) != len(record["assets"]):
         raise ValueError("Published asset count differs")
     assets = {entry.get("name"): entry for entry in observed if isinstance(entry, dict)}
@@ -490,7 +371,7 @@ if __name__ == "__main__":
     parser.add_argument("--record", type=Path, required=True)
     parser.add_argument("--assets", type=Path, required=True)
     parser.add_argument("--published", action="store_true",
-                        help="also compare the published selection, tag and asset digests; candidates pin stable latest")
+                        help="also compare GitHub's stable latest release, tag and asset digests")
     parser.add_argument("--closure-assets", type=Path,
                         help="directory holding one staged subdirectory per closure feed tag (required from 1.4.1)")
     args = parser.parse_args()
@@ -499,7 +380,7 @@ if __name__ == "__main__":
         if args.published:
             verify_published(selection)
     except (ValueError, OSError, KeyError, TypeError, json.JSONDecodeError,
-            subprocess.CalledProcessError, lzma.LZMAError) as error:
+            subprocess.CalledProcessError) as error:
         parser.exit(1, f"Release asset verification failed: {error}\n")
-    suffix = " and published release selection" if args.published else ""
+    suffix = " and published stable release" if args.published else ""
     print(f"Verified {len(selection['assets'])} staged assets and signed boot bundle{suffix} for {selection['tag']}")

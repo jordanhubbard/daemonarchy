@@ -5,7 +5,6 @@
 import importlib.util
 import os
 from pathlib import Path
-import re
 import shutil
 import struct
 import subprocess
@@ -26,7 +25,6 @@ def load(name, path):
 
 decoder = load("decode_boottrace", TOOLS / "decode-boottrace.py")
 stick = load("stick", TOOLS / "stick.py")
-acpi = load("acpi_summary", ROOT / "tools/hwtrace/acpi-summary.py")
 
 
 def step(seq, index, text, kind=3, ms=None):
@@ -279,162 +277,6 @@ class Stick(unittest.TestCase):
 
 @unittest.skipUnless(all(shutil.which(t) for t in ("sgdisk", "mkfs.fat", "mcopy")),
                      "sgdisk, mkfs.fat and mtools are needed")
-class AcpiDiscovery(unittest.TestCase):
-    def setUp(self):
-        self.files = {"STATE.TXT": b"epoch=77\n"}
-        class Volume:
-            def __init__(inner, files):
-                inner.files = files
-            def read(inner, name):
-                return inner.files.get(name)
-        self.volume = Volume(self.files)
-        cpus = bytearray(44 + 160)
-        cpus[:4] = b"APIC"
-        struct.pack_into("<I", cpus, 4, len(cpus))
-        for i, flags in enumerate((1, 8)):
-            off = 44 + i * 80
-            cpus[off:off + 2] = bytes((11, 80))
-            struct.pack_into("<III", cpus, off + 8, i, flags, 0)
-            struct.pack_into("<Q", cpus, off + 68, i * 0x100)
-        cpus[9] = -sum(cpus) & 255
-        root = bytearray(40)
-        root[:4] = b"RSDT"
-        struct.pack_into("<I", root, 4, len(root))
-        root[9] = -sum(root) & 255
-        rsdp = bytearray(20)
-        rsdp[:8] = b"RSD PTR "
-        rsdp[8] = -sum(rsdp) & 255
-        index = "Daemonarchy loader ACPI capture v1 epoch=77\n"
-        for name, payload in (("RSDP", rsdp), ("ROOT", root), ("APIC", cpus)):
-            self.files[f"ACPI/{name}.BIN"] = bytes(payload) + b"\n" * 100
-            index += f"{name} length={len(payload)} fnv1a={stick.fnv1a(payload):08x} write=0 captured\n"
-        self.files["ACPI/INDEX.TXT"] = index.encode()
-
-    def test_enabled_and_online_capable_are_separate(self):
-        topology = acpi.summary(self.volume)["topology"]
-        self.assertEqual(topology["gicc_entries"], 2)
-        self.assertEqual(topology["enabled"], 1)
-        self.assertEqual(topology["online_capable"], 1)
-        self.assertEqual(topology["cpus"][1]["mpidr"], "0x100")
-
-    def test_foreign_epoch_rejected(self):
-        self.files["STATE.TXT"] = b"epoch=78\n"
-        with self.assertRaisesRegex(ValueError, "different queue epoch"):
-            acpi.summary(self.volume)
-
-    def test_corrupt_payload_rejected(self):
-        self.files["ACPI/APIC.BIN"] = b"X" + self.files["ACPI/APIC.BIN"][1:]
-        with self.assertRaisesRegex(ValueError, "hash/checksum mismatch"):
-            acpi.summary(self.volume)
-
-    def test_required_table_omission_rejected(self):
-        self.files["ACPI/INDEX.TXT"] = b"\n".join(
-            line for line in self.files["ACPI/INDEX.TXT"].splitlines()
-            if not line.startswith(b"ROOT "))
-        with self.assertRaisesRegex(ValueError, "required table: ROOT"):
-            acpi.summary(self.volume)
-
-    def test_incomplete_and_empty_indices_rejected(self):
-        for index in (b"INCOMPLETE CAPTURE\n", b"\n\n"):
-            self.files["ACPI/INDEX.TXT"] = index
-            with self.assertRaises(ValueError):
-                acpi.summary(self.volume)
-
-    def test_short_gicc_rejected(self):
-        with self.assertRaisesRegex(ValueError, "short GICC"):
-            acpi.madt(b"APIC" + bytes(40) + bytes((11, 2)))
-
-    def namespace_fixture(self):
-        payload = bytearray(48)
-        payload[:4] = b"DSDT"
-        struct.pack_into("<I", payload, 4, len(payload))
-        payload[9] = -sum(payload) & 255
-        self.files["ACPI/DSDT.BIN"] = bytes(payload)
-        self.files["ACPI/INDEX.TXT"] += (
-            f"DSDT length=48 fnv1a={stick.fnv1a(payload):08x} write=0 captured\n"
-            + "".join(f"SS0{i:X} length=0 fnv1a=00000000 write=0 not present\n"
-                      for i in range(16))
-            + "SSOV length=0 fnv1a=00000000 write=0 not present\n").encode()
-
-    def test_namespace_tables_report_capture_without_evaluating_aml(self):
-        self.namespace_fixture()
-        result = acpi.summary(self.volume)["namespace"]
-        self.assertTrue(result["complete"])
-        self.assertEqual(result["captured_ssdts"], [])
-        self.assertFalse(result["aml_evaluated"])
-
-    def test_namespace_overflow_is_explicitly_incomplete(self):
-        self.namespace_fixture()
-        self.files["ACPI/INDEX.TXT"] = self.files["ACPI/INDEX.TXT"].replace(
-            b"SSOV length=0 fnv1a=00000000 write=0 not present",
-            b"SSOV length=0 fnv1a=00000000 write=0 SSDT capture limit exceeded; namespace incomplete")
-        self.assertFalse(acpi.summary(self.volume)["namespace"]["complete"])
-
-    def test_missing_namespace_slot_rejected(self):
-        self.namespace_fixture()
-        self.files["ACPI/INDEX.TXT"] = self.files["ACPI/INDEX.TXT"].replace(
-            b"SS0F length=0 fnv1a=00000000 write=0 not present\n", b"")
-        with self.assertRaisesRegex(ValueError, "incomplete namespace"):
-            acpi.summary(self.volume)
-
-    def test_checksum_valid_wrong_signature_rejected(self):
-        payload = bytearray(self.files["ACPI/APIC.BIN"][:204])
-        payload[:4] = b"DSDT"
-        payload[9] = 0
-        payload[9] = -sum(payload) & 255
-        self.files["ACPI/APIC.BIN"] = bytes(payload)
-        self.files["ACPI/INDEX.TXT"] = re.sub(
-            rb"APIC length=204 fnv1a=[0-9a-f]{8}",
-            f"APIC length=204 fnv1a={stick.fnv1a(payload):08x}".encode(),
-            self.files["ACPI/INDEX.TXT"])
-        with self.assertRaisesRegex(ValueError, "invalid ACPI signature"):
-            acpi.summary(self.volume)
-
-
-@unittest.skipUnless(all(shutil.which(t) for t in ("sgdisk", "mkfs.fat")),
-                     "sgdisk and mkfs.fat are needed")
-class InstallerTracePartition(unittest.TestCase):
-    def test_invalid_growth_and_symlink_inputs_preserve_original_bytes(self):
-        with tempfile.TemporaryDirectory() as directory:
-            image = Path(directory) / "image"
-            image.write_bytes(b"preserve".ljust(512, b"\0"))
-            original = image.read_bytes()
-            link = Path(directory) / "link"
-            link.symlink_to(image)
-            with self.assertRaisesRegex(ValueError, "nonsymlink"):
-                stick.main(["add-partition", str(link)])
-            with self.assertRaisesRegex(ValueError, "at least 64"):
-                stick.main(["add-partition", str(image), "--size-mib", "1"])
-            self.assertEqual(image.read_bytes(), original)
-
-    def test_appended_trace_volume_preserves_iso_payload_outside_gpt_partitions(self):
-        # A hybrid ISO's GPT may describe only the embedded ESP. The ISO
-        # filesystem still occupies the apparent free space after that ESP.
-        with tempfile.TemporaryDirectory() as directory:
-            image = Path(directory) / "installer.iso"
-            with image.open("wb") as stream:
-                stream.truncate(16 * 1024 * 1024)
-            subprocess.run(["sgdisk", "-o", "-n", "1:2048:+2M", "-t", "1:ef00", str(image)],
-                           check=True, capture_output=True)
-            payload = b"retained installer payload\n" * 32768
-            boot_code = b"retained BIOS boot code".ljust(440, b"\0")
-            with image.open("r+b") as stream:
-                stream.write(boot_code)
-                stream.seek(5 * 1024 * 1024)
-                stream.write(payload)
-                stream.seek(16 * 2048)
-                stream.write(b"\x01CD001\x01")
-            old_size = image.stat().st_size
-            with contextlib_quiet():
-                stick.main(["add-partition", str(image), "--size-mib", "64"])
-            with image.open("rb") as stream:
-                self.assertEqual(stream.read(440), boot_code)
-                stream.seek(5 * 1024 * 1024)
-                self.assertEqual(stream.read(len(payload)), payload)
-            _, first, _ = stick.gpt_partition(image)
-            self.assertGreaterEqual(first * 512, old_size)
-
-
 class BlockMap(unittest.TestCase):
     """SLOTS.MAP on a real FAT32 GPT image, as the loader will use it."""
 
@@ -464,20 +306,6 @@ class BlockMap(unittest.TestCase):
         self.assertEqual(self.raw("STATE.TXT"), vol.read("STATE.TXT"))
         self.assertEqual(self.raw("TRACES/0200.TXT"), vol.read("TRACES/0200.TXT"))
         self.assertTrue(self.raw("TRACES/0007.TXT").startswith(stick.EMPTY))
-
-    def test_acpi_slots_are_mapped_and_rewritten_in_place(self):
-        vol = stick.Volume(self.img)
-        vol.mkdir("ACPI")
-        vol.write("ACPI/APIC.BIN", stick.padded(b"uncaptured", stick.SLOT_SIZE))
-        vol.write("ACPI/INDEX.TXT", stick.padded(b"uncaptured", stick.SLOT_SIZE))
-        stick.write_map(self.img)
-        before = stick.check_map(self.img)
-        self.assertIn("ACPI/APIC.BIN", before["files"])
-        self.assertIn("ACPI/INDEX.TXT", before["files"])
-        vol = stick.Volume(self.img)
-        vol.rewrite("ACPI/APIC.BIN", b"APIC bytes", stick.SLOT_SIZE)
-        self.assertTrue(self.raw("ACPI/APIC.BIN").startswith(b"APIC bytes"))
-        self.assertEqual(before, stick.check_map(self.img))
 
     def test_queue_rewrites_in_place(self):
         before = stick.check_map(self.img)

@@ -40,11 +40,6 @@ for desktop in browser + ('octopkg.desktop', 'foot.desktop', 'imv.desktop', 'mpv
     print('    ok    installed desktop command:', desktop)
 root = Path('/usr/local/share/omarchy')
 assert not (root / 'applications/Docker.desktop').exists()
-new_manager = subprocess.run(['pkg', 'info', '-e', 'daemonarchy-pkg'],
-                             stdout=subprocess.DEVNULL).returncode == 0
-if new_manager:
-    info = GioUnix.DesktopAppInfo.new('daemonarchy-pkg.desktop')
-    assert info is not None and shutil.which(info.get_executable())
 for path in (root / 'default/omarchy/omarchy-menu.jsonc', root / 'vendor/omarchy-menu.jsonc'):
     entries = {}
     for line in path.read_text().splitlines():
@@ -56,16 +51,11 @@ for path in (root / 'default/omarchy/omarchy-menu.jsonc', root / 'vendor/omarchy
         # Cudalab is offered with an NVIDIA GPU and installed by default there.
         assert 'cudalab' not in key or Path('/usr/local/share/applications/cudalab.desktop').exists(), key
         assert not any(word in row.get('action', '') for word in ('plymouth', 'docker', 'windows-vm', 'install-dev-env')), key
-    if path.parent.name == 'vendor' and new_manager:
-        assert 'install.package' in entries and 'remove.package' in entries
+    # 1.5.1 moved the Packages entry to daemonarchy-pkg and kept OctoPkg beside it.
     if 'install.package' in entries:
-        if path.parent.name == 'vendor' and new_manager:
-            for key in ('install.package', 'remove.package'):
-                assert entries[key]['action'] == 'uwsm-app -- daemonarchy-pkg gui', key
-            for key in ('install.package-octopkg', 'remove.package-octopkg'):
-                assert entries[key]['action'] == 'uwsm-app -- octopkg', key
-        else:
-            assert entries['install.package']['action'] == 'uwsm-app -- octopkg'
+        assert entries['install.package']['action'] == 'uwsm-app -- daemonarchy-pkg gui', entries['install.package']
+    if 'install.package-octopkg' in entries:
+        assert entries['install.package-octopkg']['action'] == 'uwsm-app -- octopkg', entries['install.package-octopkg']
 print('    ok    native package menu and unqualified app exclusions')
 routes = json.loads(subprocess.check_output(['daemonarchy', 'commands', '--json'], text=True))
 visible = {row['binary'] for row in routes['commands']}
@@ -77,24 +67,11 @@ unsupported = ('omarchy-network-band', 'omarchy-network-speedtest', 'omarchy-dis
                'omarchy-launch-openclaw', 'omarchy-openclaw-onboard', 'omarchy-voxtype-install',
                'omarchy-install-service-sunshine', 'omarchy-remove-service-1password',
                'omarchy-install-gaming-gpu-lib32', 'omarchy-agent')
-omarchy_version = subprocess.check_output(['pkg', 'query', '%v', 'omarchy'], text=True).strip()
-if omarchy_version.split('_', 1)[0] == '4.6.0':
-    unsupported += ('omarchy-setup-security-passwordless-login', 'omarchy-system-login')
 assert not visible.intersection(unsupported), visible.intersection(unsupported)
 for name in ('omarchy-pkg-add', 'omarchy-refresh-hyprland', 'omarchy-battery-status',
              'omarchy-hyprland-monitor-scaling'):
     assert name in visible, name
-# The selected 4.6 sources retire these commands entirely. Require their
-# absence; retain refusal assertions for every still-shipped command and for
-# older packages that supplied compatibility guards.
-retired = {
-    '4.6.0.r1': {'omarchy-voxtype-install'},
-    '4.6.0': {'omarchy-voxtype-install', 'omarchy-plymouth-set'},
-}.get(omarchy_version.split('_', 1)[0], set())
 for name in unsupported:
-    if name in retired:
-        assert shutil.which(name) is None, name
-        continue
     result = subprocess.run([name], capture_output=True, text=True)
     assert result.returncode == 1 and 'not supported on FreeBSD' in result.stderr, (name, result)
 manifest = json.loads((root / 'shell/plugins/bar/widgets/Indicators.manifest.json').read_text())

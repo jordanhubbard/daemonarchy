@@ -4,9 +4,9 @@ This is the guide for people who want to change Daemonarchy, build it themselves
 
 If you already hack on FreeBSD, the good news is that you mostly keep your habits. You still edit a source tree and run `make`; you still edit a port and build it. What Daemonarchy adds is a layer of packaging and release machinery around those trees, so the question this page answers first is: *where does my change go, and what do I run to see it on a machine?* The first half of this file is a narrative for that. The second half, starting at [Reference](#reference), is the full runbook with every tool, test and pitfall the project has met; nothing from the old version of this file was dropped.
 
-Latest published release: **1.5.0** ([`release/current.json`](release/current.json)),
-daemonarchy-src `303b3646270ffa4bf7cec65c5c1d28bd8000cbce` (OSVERSION `1600029`),
-daemonarchy-ports `e84b4c4cde0df8ee645ee46e7ad1e99ef8ffa181` on `main`. Keep base,
+Latest published release: **1.6.1** ([`release/current.json`](release/current.json)),
+daemonarchy-src `6cbe1e6a71567c05f7ec119775a60a51a9968f18` (OSVERSION `1600032`),
+daemonarchy-ports `233fbf928a35f554762676f6971c01bee3d54d4f` on `release/1.6.1`. Keep base,
 kernel, jail, drivers, optional source checkout and signed manifests on that
 selection. The [1.5.0 release notes](docs/release-1.5.0.md) record its qualification
 and limits; [1.4.1](docs/release-1.4.1.md) and the earlier 1.1.1 selection stay in
@@ -20,7 +20,7 @@ is not a base/ABI migration.
 
 A Daemonarchy image is five things stacked up, each with its own repository (the [full table](#the-repositories-that-make-up-daemonarchy) is in the reference):
 
-1. **FreeBSD itself**, from [daemonarchy-src](https://github.com/jordanhubbard/daemonarchy-src): an ordinary FreeBSD source tree, a fork that retains pristine upstream history in `freebsd/main` and integrates reviewed Daemonarchy changes through `daemonarchy` and owned `main`. It produces the base system, the kernel and the 32-bit libraries as tarball sets.
+1. **FreeBSD itself**, from [daemonarchy-src](https://github.com/jordanhubbard/daemonarchy-src): an ordinary FreeBSD source tree, a fork that tracks upstream FreeBSD `main` and keeps Daemonarchy's own changes on an integration branch (`daemonarchy`). It produces the base system, the kernel and the 32-bit libraries as tarball sets.
 2. **The ports**, from [daemonarchy-ports](https://github.com/jordanhubbard/daemonarchy-ports): the FreeBSD ports tree plus the Omarchy ports. Poudriere builds them into packages, and the ones Daemonarchy publishes itself are signed and uploaded as GitHub release assets (the "feeds").
 3. **The desktop layers**, [omarchy-freebsd](https://github.com/jordanhubbard/omarchy-freebsd) and [daemonarchy-desktop](https://github.com/jordanhubbard/daemonarchy-desktop). They are not built separately: the ports `x11-wm/omarchy` and `x11-wm/daemonarchy` fetch them at pinned commits, so they reach a machine as packages.
 4. **The installer and the image**, this repository: the installer in `overlay/`, `build-iso.sh`, `pkg-repo.sh`, the test harnesses, the release scripts and the documentation.
@@ -81,13 +81,13 @@ Expect the first package build to be long. When the pinned ports tree is ahead o
 Package names below were checked against daemonarchy-ports. On a FreeBSD 16.0-CURRENT builder:
 
 ```sh
-pkg install git gh jq bash python312 poudriere mtools xorriso
+pkg install git gh jq bash python312 poudriere xorriso
 ```
 
-- `poudriere-devel` can replace `poudriere` (the maintainers' VM runs poudriere-devel 3.4.99). `gh` is only needed where you create GitHub releases or upload feeds; `jq` is used by `build-iso.sh` and the release steps; `bash` is the interpreter of `master-release.sh` and `build-release-packages.sh`; `mtools` supplies the image's raw-map/readback operations, and `xorriso` remains useful for controller-side hybrid fixtures. The default assembler uses native makefs, mkimg and etdump.
+- `poudriere-devel` can replace `poudriere` (the maintainers' VM runs poudriere-devel 3.4.99). `gh` is only needed where you create GitHub releases or upload feeds; `jq` is used by `build-iso.sh` and the release steps; `bash` is the interpreter of `master-release.sh` and `build-release-packages.sh`; `xorriso` is what the builder uses for the hybrid ISO.
 - For `test-bhyve.sh` add `edk2-bhyve` (the package `sysutils/edk2` builds for bhyve). For `test-qemu.sh` on FreeBSD add `qemu` and `mtools`.
 - On Debian or Ubuntu, `test-qemu.sh` wants `qemu-system-x86` (and `qemu-system-arm`), `ovmf` (and `qemu-efi-aarch64` for arm64), `mtools`, `dosfstools` and `xorriso`, plus `git`, `python3`, `bash` and `lua5.4` to run the portable tests. The harness looks for OVMF at `/usr/share/ovmf/OVMF.fd` and takes `OVMF=` to override it.
-- `xz`, `openssl`, `makefs`, `mkimg`, `etdump` and `bsdtar` are in FreeBSD's base system.
+- `xz`, `openssl`, `makefs`, `mkimg` and `bsdtar` are in FreeBSD's base system.
 - Shell scripts are checked with `shellcheck` in CI (`devel/hs-ShellCheck` on FreeBSD).
 - Literate AI is optional; see [its section](#literate-ai-what-it-is-and-whether-you-need-it).
 
@@ -102,7 +102,7 @@ git clone https://github.com/jordanhubbard/daemonarchy.git ~/src/daemonarchy
 | Repository | Check it out when | Where, and which branch |
 |---|---|---|
 | [daemonarchy](https://github.com/jordanhubbard/daemonarchy) | Always | Anywhere. Branch from `main`; the release machinery masters from a clean checkout of one full commit. |
-| [daemonarchy-src](https://github.com/jordanhubbard/daemonarchy-src) | You change the kernel or base system, or build the sets | `/usr/src` is the conventional path and the optional checkout the installer offers uses it; `~/daemonarchy-src` also works for the controller. Reviewed changes integrate through `daemonarchy` and owned `main`; pristine upstream remains in `freebsd/main`. The optional `/usr/src` checkout uses the published catalogue's source branch. Check out an exact commit (`git checkout --detach <40-hex>`) for any build you will keep, and keep the tree clean while it builds. |
+| [daemonarchy-src](https://github.com/jordanhubbard/daemonarchy-src) | You change the kernel or base system, or build the sets | `/usr/src` is the conventional path and the optional checkout the installer offers uses it; `~/daemonarchy-src` also works for the controller. `main` tracks upstream FreeBSD; Daemonarchy's changes and the optional `/usr/src` checkout use the `daemonarchy` branch. Check out an exact commit (`git checkout --detach <40-hex>`) for any build you will keep, and keep the tree clean while it builds. |
 | [daemonarchy-ports](https://github.com/jordanhubbard/daemonarchy-ports) | You change or add a port, or build packages | `main` is the integration branch (the 1.5.0 pin is `e84b4c4c` on it). Register it with poudriere as a null tree (`poudriere ports -c -p omarchyiso -m null -M <path>`); on a Daemonarchy machine it can also be `/usr/ports`. A shallow clone is enough for poudriere. |
 | [daemonarchy-desktop](https://github.com/jordanhubbard/daemonarchy-desktop) and [omarchy-freebsd](https://github.com/jordanhubbard/omarchy-freebsd) | You change the look, the System > FreeBSD tools or the FreeBSD adaptation of Omarchy | Anywhere (`~/src`). The ports fetch them pinned, so test your checkout by laying it over the port's extracted sources ([The FreeBSD layer and the desktop layer](#the-freebsd-layer-and-the-desktop-layer)) and then bump the pin in the port. |
 
@@ -124,12 +124,10 @@ The installer is shell, in `overlay/usr/local/libexec/daemonarchy-installer/` (`
    ```
 
    What you will see: `==> ISO staging: /var/tmp/...` (each run gets a new private staging directory and keeps it), `==> Collecting the Omarchy package repository` with a package count, checks that the sets match the jail and the checkout catalogue, then `poudriere image`. The image and its `.sha256` land in `/usr/local/poudriere/data/images`, named `daemonarchy-<VERSION>-<arch>.iso`. Set `NAME` and `PREVIEW_LABEL` for a development image so its welcome screen says what it is.
-   Both architectures now build a live-root tar archive and use the shared trace-aware assembler. AMD64 keeps BIOS and EFI optical/USB boot; ARM uses EFI. New media requires a matching trace-capable EFI/Lua pair. Set OUTDIR to fresh output paths for each attempt: existing images, checksums and compressed files are refused and preserved. Boot-only native controls are recorded in [the default-builder checkpoint](verification/default-hybrid-trace-20261110.json); they do not qualify the full selected 1.6 media or automatic BIOS capture.
-
 4. **Install it in a VM, unattended.** Copy the ISO to any machine with QEMU and run:
 
    ```sh
-   WORK=$PWD/qemu-run ./test-qemu.sh daemonarchy-1.5.1-amd64.iso
+   WORK=$PWD/qemu-run ./test-qemu.sh daemonarchy-1.6.1-amd64.iso
    ```
 
    The harness boots the ISO with a blank 40 GB disk and a `CIDATA` drive that carries the answers, waits for the installer to power the guest off, boots the installed disk, logs in over SSH and checks what a VM without a screen can show (accounts and groups, SDDM's user and session, services, the Daemonarchy feed). It prints each check and a tally. The serial console is in `$WORK/install.log` and `$WORK/boot.log`, which is where to look first when an install stalls. On FreeBSD with bhyve use `sudo ./test-bhyve.sh <iso>` instead (`NET=nat` by default; `./test-bhyve.sh --cleanup` removes the test network afterwards).
@@ -209,16 +207,6 @@ With a jail, a pinned ports tree registered with poudriere, and a bulk-built pac
 3. Bulk-build the origins from `origins.sh`: `poudriere bulk -j 16amd64 -p omarchyiso -b latest -t -f omarchyiso-ports.list`.
 4. `./build-iso.sh`, as root.
 
-When inspecting or verifying a preview with `scripts/master-release.sh`, pass the
-same `PREVIEW_LABEL` used to build it. The expected installer display version is
-exactly `VERSION (PREVIEW_LABEL)`; without a label it is exactly `VERSION`. The
-canonical release remains `X.Y.Z`, and saved inspections bind the selected label.
-
-The mastering controller supplies Secure Boot defaults only for `ARCH=amd64`.
-ARM mastering leaves all three boot-artifact paths empty and refuses explicit
-amd64 boot artifacts. On amd64, `SECUREBOOT_SIGNATURE` can select a detached
-signature path; the ISO checkpoint binds that path and its contents.
-
 `build-iso.sh` is configured through its environment. The ones you will meet:
 
 | Variable | Meaning |
@@ -230,22 +218,12 @@ signature path; the ISO checkpoint binds that path and its contents.
 | `OUTDIR`, `NAME`, `PREVIEW_LABEL` | Where the image goes, what it is called (default from the `VERSION` file), and a label the welcome screen shows for a development image. |
 | `ISO_STAGE_PARENT` | Parent of the private staging directory (default `/var/tmp`). |
 | `PACKAGE_REPOSITORY_TAG`, `PACKAGE_REPOSITORY_PUBLIC_KEY` | Which signed application feed the image pins, and its public key. A fork passes its own. |
-| `PACKAGE_MIRROR_URLS` | The hosted closure-feed shards the installer prefers to pkg.FreeBSD.org. Independent pre-build feed certification is retired. |
+| `PACKAGE_MIRROR_URLS`, `REQUIRE_PACKAGE_MIRROR=yes` | The signed closure-feed shards a release image prefers to pkg.FreeBSD.org, and the refusal to build without them. |
 | `CHECKOUT_CATALOG` | The signed checkout feed catalogue (defaults to the one in the overlay). |
 | `SECUREBOOT_BUNDLE`, `SECUREBOOT_SIGNATURE`, `SECUREBOOT_CERTIFICATE` | The signed boot bundle, signature and public certificate (public artifacts only; see [Secure Boot development](#secure-boot-development)). |
 | `LIVE_EXTRA_OVERLAY` | A private directory laid over the live root (for private firmware previews). |
 
 Every `build-iso.sh` run creates a new staging directory and prints it; failed and finished ones stay for inspection. The ISO is written next to a `.sha256`, and the release image is also published xz-compressed (the build checks that the `.xz` decompresses to exactly the built image and that it fits the 2 GiB asset limit). `bash tests/live-image-budget.sh` checks the size boundaries; on FreeBSD, `sudo sh tests/live-image-runtime.sh <iso>` audits the live root's commands and shared libraries read-only.
-
-The development build now passes the complete poudriere archive through
-`scripts/make-ram-iso.sh` for both architectures. The assembler preserves archive
-ownership, modes and hardlinks in an LZMA-packed UFS2 root, stages the default
-boot-trace service and retains amd64 BIOS/EFI or aarch64 EFI boot support. The
-adjacent `.iso.ram.json` records the actual archive, kernel, packed root and
-staged helper identities. The read-only runtime auditor follows the outer ISO
-into the packed root and requires a FreeBSD worker matching its ABI. The
-[1.6 tracing plan](docs/roadmap/default-install-tracing.md) records the exact
-development controls and remaining final-media acceptance.
 
 ## Running the tests
 
@@ -274,7 +252,7 @@ python3 tests/package-mirror-plan.py -v ; python3 tests/release-check-1.4.py -v
 python3 -I tests/plugins-and-games.py -v ; python3 -I tests/extension-bundles.py -v
 python3 tests/install-trace.py -v ; python3 tests/parallel-fetch.py -v
 bash tests/master-release.sh ; bash tests/build-release-packages.sh
-bash tests/live-backend.sh ; bash tests/live-desktop.sh ; lua5.4 tests/loader-live-menu.lua
+bash tests/live-image-runtime.sh ; lua5.4 tests/loader-live-menu.lua
 ```
 
 The complete list is the set of `tests/*.py` and `tests/*.sh` that `.github/workflows/release-14-controls.yml` and `native-graph.yml` invoke. A handful of those (the ones the CI "controls" job runs after installing the framework wheel) import `literate_ai`, so they need Literate AI installed.
@@ -283,50 +261,12 @@ Other suites need a FreeBSD host, root, or both, and mount memory disks or build
 
 ## How a release happens
 
-The release is a sequence of resumable steps, driven by `scripts/master-release.sh` and recorded step by step in a state file so a rerun resumes. The [gate inventory](docs/release-gates.md) determines applicable acceptance work and evidence reuse; the reference [Releasing](#releasing) section describes construction and publication operations.
+The release is a sequence of resumable steps, driven by `scripts/master-release.sh` and recorded step by step in a state file so a rerun resumes. The reference [Releasing](#releasing) section is the full procedure; this is the shape.
 
 1. **Pin** one daemonarchy-ports commit and one daemonarchy-src commit, and set the version once with `python3 scripts/version.py set X.Y.Z`.
 2. **List what changed** against the last release's feed with `scripts/diff-release-packages.sh`, which only evaluates `make -V PKGNAME` and builds nothing.
-3. **Build**: `master-release.sh packages` uses the complete architecture-specific image/installer roots. Historical releases seed retained userland; planned 1.6 construction keeps normal recursive Poudriere source/options/dependency checks. Construct the selected installer with `iso` and run affected retained functional QA with `qa`; reuse applicable passing results. `resolve`, `catalogue`, `inspect`, `verify` and `hwtrace` are optional diagnostics or separately requested products, not release prerequisites. The historical `secureboot`, `feed` and `all` signing dispatch is refused for 1.6: finish the applicable unsigned functional QA and use the protected operator signing workflow once, with production keys off workers. A dry run prints the legacy outline without dispatching it; it is not signing authorization. `all` never writes sticks or publishes.
-
-   When explicitly diagnosing dependency resolution, `resolve` forwards the selected `ARCH` and `ABI`. The resolver uses the same
-   ISO package collector as assembly and explicitly requests the image's
-   Hyprland/Aquamarine and GPU versions. The resolver's `all` profile checks MSI/MacBook on amd64 and
-   the firmware-framebuffer/VirtIO desktop selection on aarch64, using Epiphany
-   there. Unknown or foreign profiles, conflicting ABI, missing desktop payloads
-   and failed catalogue updates fail the check. The three configured
-   repositories are the complete solver input; pkg.FreeBSD.org is excluded.
-   This dry-run check does not establish a driver, kernel ABI, physical-board,
-   installed application or final-image pass. Portable invocation controls are
-   `python3 tests/install-resolution.py -v`; they use a pkg spy and do not prove
-   that a real feed resolves.
-
-
-   Product exports are assembled in a private sibling directory and published
-   only after the exact Git revision archives successfully and its completion
-   marker is written. An existing cache must be a real directory with a regular,
-   non-symlink `.selected-commit` naming the full selected revision. An unfinished
-   or foreign cache is preserved and refused; select another `WORK` to inspect
-   and recover it. A failed export remains in `.product-*` for diagnosis, and a
-   subsequent attempt can reuse the completed clone without changing its working
-   tree. Git archives use explicit `tar.umask=0022` and extraction preserves
-   them, so a restrictive producer umask cannot remove source read/execute bits.
-   Cache completion markers are not payload-authentication or release
-   receipts; content-bound checkpoints and artifact qualification remain required.
-   `python3 tests/master-product-cache.py -v` exercises actual local Git/archive
-   success, failure, retry and cache refusals.
-
-
-For planned 1.6 split media, follow [the transport and record procedure](docs/split-media.md).
-Authoring requires explicit manifest pins and separate raw-image/download fields.
-The mastering verifier, hwtrace extractor, QA transfer and stick writer accept an
-explicit pinned split selection. Packed ARM inspection checks the reconstructed
-root independently when explicitly requested. `inspect` and the native
-Python/SQLite `verify` command remain optional diagnostics and are excluded
-from the normal mastering pipeline. Only the retained finding-backed runtime
-and applicable physical-claim gates govern release acceptance.
-
-4. **Draft the release pull request** with `scripts/prepare-release.py` and `scripts/fill-release.py`. Record the actual artifacts and limitations. Staged-asset and record-certification tools are optional diagnostics, not publication prerequisites.
+3. **Build**: `master-release.sh packages` (poudriere, seeded from the previous set so retained packages are not rebuilt), `secureboot` (regenerate the module inventory; re-signing is the operator's), `feed` (collect and sign the application feed on the builder, which holds the key), `resolve`, `catalogue`, `iso`, `verify`, `hwtrace` and `qa`. `master-release.sh --dry-run --config master.env all` prints every command without running anything; `all` never writes sticks and never publishes.
+4. **Draft the release pull request** with `scripts/prepare-release.py` (placeholders) and `scripts/fill-release.py` (from the verified artifacts), and check staged assets with `scripts/verify-release-assets.py`. The documentation guard is expected to fail until the placeholders are filled; that is why the pull request stays a draft.
 5. **Sign and publish are the release owner's steps**, in one signing session: the feeds, the boot bundle and the GitHub release. Nobody and nothing else holds those keys.
 6. **Bring the documents into step**: `scripts/release-current.py update` rewrites `release/current.json` from the published release, then `tests/docs-release-sync.py` shows every document that still carries the old release.
 
@@ -336,7 +276,7 @@ Where you are in all this as a contributor: open a pull request against `main`; 
 
 **Short answer: you do not need it to build, test, change or release Daemonarchy.** Every command in the walkthroughs above is a plain shell, Python or `make` command. Literate AI (`litai`) is a separate project, [jordanhubbard/literate-ai](https://github.com/jordanhubbard/literate-ai), and nothing here is built by it.
 
-**What it is.** A release-engineering and software-lifecycle tool built around specifications: you declare the product's contracts (what the installer, the desktop, the package engine and so on are responsible for), pin them with locks, and record evidence (receipts) of what was built and tested. Daemonarchy adopted it "in place": existing scripts remain the implementation and release authority, with framework metadata alongside them for development. The former mandatory framework release policy is archived in `release/retired-framework-policy.json`; there is no active `literate.release.json` publication hook. The eight Component contracts, work queue, `SKILL.md`, `AGENTS.md` and architecture map remain.
+**What it is.** A release-engineering and software-lifecycle tool built around specifications: you declare the product's contracts (what the installer, the desktop, the package engine and so on are responsible for), pin them with locks, and record evidence (receipts) of what was built and tested. Daemonarchy adopted it "in place": the existing scripts remain the implementation and release authority, and Literate AI sits beside them as a checking layer. Its footprint in this repository is `literate.project.json`, `literate.release.json`, the eight Component contracts under `components/`, the work queue in [docs/roadmap/active-work.md](docs/roadmap/active-work.md), `SKILL.md` and `AGENTS.md` (which tell coding agents how to behave here), and the architecture map in [design-traceability.md](docs/architecture/design-traceability.md).
 
 **Where it is installed.** Not on the ISO, not in the package feeds, and not in any port. A port and package ("LITAI-PKG-001") is a queue item for after 1.5, unscheduled. `litai` is a Python package (Python 3.11 or later) that you install yourself, side by side with whatever else you have, in its own virtual environment: on a laptop or workstation for the authority checks, and on a FreeBSD build worker for native build work. CI installs it by building a wheel from a pinned framework revision (the "controls" job in `release-14-controls.yml`); you can do the same:
 
@@ -360,24 +300,18 @@ The project's lifecycle binding names an exact framework distribution. The frame
 | Everything declared | `litai verify` | Runs every declared gate and writes nothing, builds nothing and calls no model. See the outcome below. |
 | Documentation review | `litai project documentation-review` | Prints the value a human records as the `authority-reviewed` marker in `docs/architecture/design-traceability.md` after reviewing the documentation. Editing documentation makes that marker stale until a person re-reviews. |
 | Work records | `litai work record` | Allocates a stable ID for a new item in the work queue; update requirements, acceptance evidence and the changelog together. |
-| Retired release auditor | `python3 scripts/release-check-1.4.py` | Optional historical record/asset diagnostic; not a release prerequisite. The framework publication hook is retired. |
+| Release check | `litai release check` | Runs `scripts/release-check-1.4.py`, the 1.4.x gate (see below). |
 | Retained-project builds | `litai build --retained-project MANIFEST --retained-project-profile PROFILE` (add `--retained-project-plan` for a read-only plan) | Plans, and only with the operator's explicit authorization executes, a build from an exact, frozen input manifest on a registered FreeBSD worker. Prototype stage; see below. |
 
-The [release gate inventory](docs/release-gates.md) owns the remaining publication
-checks. Proven duplicates and checks without documented bug-discovery history
-are removed, including record/asset certification, formal framework checks,
-independent feed/static-image/SQLite checks and additional boot-mode profiles.
-The native QA planner lists only the eleven retained gates with findings and
-their affected-input reuse rules. It never certifies its input metadata or
-creates an acceptance receipt.
+The 1.4.x release gate (`literate.release.json` names it) refuses to pass unless the release record names exactly this version and checkout, `release/current.json` has no placeholder, `litai verify` passes for the `authority` and `locks` gates, the standard-library documentation, version and lifecycle suites pass, and the staged assets match the record. It needs `DAEMONARCHY_RELEASE_RECORD` and `DAEMONARCHY_RELEASE_ASSETS` (and `DAEMONARCHY_CLOSURE_ASSETS` when the record has closure feeds). It says in its own header that it does not claim the native test receipt.
 
-**What `litai verify` says today, honestly.** On `main` before these documentation changes it reported: `authority` pass, `locks` pass (8 current), `source-intelligence` skipped, `html-observability` skipped and `receipt` **fail** (`project.test_receipt_missing: configured project test receipt has not been committed`), with exit status 1. The receipt is `verification/current.json`, which a retained native build would earn; it does not exist, so that gate is red, and **it is red on purpose**. Do not write a receipt by hand or paste in an old log to turn it green. Framework [literate-ai #297](https://github.com/jordanhubbard/literate-ai/pull/297) ("Add project test-receipt promote-retained") merged on November 4, 2026. This project still binds framework revision `0a267a6646f20e3a635a1f870042b6b034f026a1`, which predates that merge; a merged framework change does not establish availability in the installed CLI. Its `run-retained` command is the qualified legacy harness route. This original-source project requires the retained-project manifest/profile route described in [native-adoption-steps.md](docs/native-adoption-steps.md), a reviewed compatible binding, actual native execution and receipt promotion. The separate native development records do not satisfy those steps. After a documentation change, expect `authority` to report the documentation marker stale until a human re-attests it. That is also by design.
+**What `litai verify` says today, honestly.** On `main` before these documentation changes it reported: `authority` pass, `locks` pass (8 current), `source-intelligence` skipped, `html-observability` skipped and `receipt` **fail** (`project.test_receipt_missing: configured project test receipt has not been committed`), with exit status 1. The receipt is `verification/current.json`, which a retained native build would earn; it does not exist, so that gate is red, and **it is red on purpose**. Do not write a receipt by hand or paste in an old log to turn it green. A change to promote a retained run into a receipt is open in the framework as [literate-ai #297](https://github.com/jordanhubbard/literate-ai/pull/297) ("Add project test-receipt promote-retained"); until it lands and a native run is promoted, expect the receipt gate to fail and report it that way. After a documentation change, expect `authority` to report the documentation marker stale until a human re-attests it. That is also by design.
 
-**The advantages, as actually delivered.** One command that answers "is the declared design coherent, are the docs reachable and the contracts locked?" and fails closed. A release check that refuses placeholders, another version or commit and asset mismatches. Stable work IDs and a queue that records evidence beside requirements. Instructions for coding agents that make them keep to the project's authority rules. **What the advantages are not:** faster builds (the plan to cache and run native builds incrementally, BUILD-001, is deferred to 1.5.1 with no evidence ticked), a driver for `build-iso.sh` (the 1.5.0 release was assembled with the hand pipeline in this file and `scripts/master-release.sh`), or a green receipt.
+**The advantages, as actually delivered.** One command that answers "is the declared design coherent, are the docs reachable and the contracts locked?" and fails closed. A release gate that refuses placeholders, another version or commit, authority or lock failures and asset mismatches. Stable work IDs and a queue that records evidence beside requirements. Instructions for coding agents that make them keep to the project's authority rules. **What the advantages are not:** faster builds (the plan to cache and run native builds incrementally, BUILD-001, is deferred to 1.5.1 with no evidence ticked), a driver for `build-iso.sh` (the 1.5.0 release was assembled with the hand pipeline in this file and `scripts/master-release.sh`), or a green receipt.
 
 **Where it is headed.** The retained-project builds are the interesting part. A draft profile is in `tools/retained-draft/` (its [PROVENANCE.md](tools/retained-draft/PROVENANCE.md) lists what is captured and what is unknown), and daemonarchy-src has a selected-unit prototype. They are prototypes: execution needs the operator's authorization, and `litai` runs trusted project code unconfined, so nobody should run them casually. [native-adoption-steps.md](docs/native-adoption-steps.md) lists the steps and what is still open.
 
-**What you can do without it.** All of: clone the repositories; build the sets, the ports and the ISO; run `test-qemu.sh` and `test-bhyve.sh`; run every `tests/*` suite except the few that import `literate_ai`; publish a package feed with `pkg-repo.sh`; master a release with `master-release.sh`; run the product release check directly; use the documentation guards (`tests/docs-release-sync.py`, `tests/docs-lifecycle.py`). What needs it: the optional `litai project validate`, `litai verify`, `litai lock`, `litai release`, `litai work` and retained-framework build commands. Framework-only publication and hosted-CI prerequisites are not part of the native product release path.
+**What you can do without it.** All of: clone the repositories; build the sets, the ports and the ISO; run `test-qemu.sh` and `test-bhyve.sh`; run every `tests/*` suite except the few that import `literate_ai`; publish a package feed with `pkg-repo.sh`; master a release with `master-release.sh`; use the documentation guards (`tests/docs-release-sync.py`, `tests/docs-lifecycle.py`). What needs it: `litai project validate`, `litai verify`, `litai lock`, `litai release`, `litai work` and retained native builds, and the release gate because it calls `litai verify`.
 
 ## What is rough today
 
@@ -412,7 +346,7 @@ complete declared gate report. The latter must continue to report a missing
 current native receipt until ADOPT-002 qualifies native execution and release custody.
 No generated source, native qualification or publication permission follows from
 a metadata check. Keep signing keys and private worker evidence outside Git.
-For historical 1.4.x, `scripts/release-check-1.4.py` was the configured gate. Its optional auditor still needs
+For 1.4.x, `scripts/release-check-1.4.py` is the gate `litai release check` runs: it needs
 `DAEMONARCHY_RELEASE_RECORD` and `DAEMONARCHY_RELEASE_ASSETS` (and
 `DAEMONARCHY_CLOSURE_ASSETS` when the record has closure feeds) and refuses placeholders,
 another version or commit, authority or lock failures and asset mismatches; it does not
@@ -507,29 +441,15 @@ submissions; releases since use daemonarchy-ports.
   product version and tag at release.
 - Literate AI has its own version and exact framework distribution identity.
   A passing authority check is not native build, package or release evidence.
-- [Releasing](#releasing) and the [gate inventory](docs/release-gates.md) own the native publication procedure. The former framework publication hook and record/asset gate are retired.
+- [Releasing](#releasing) has the procedure; `scripts/release-check-1.4.py` is the gate `litai release check` runs.
 
 ### Contributing
 
-Work on a short-lived topic branch and submit a pull request. Owned `main` is
-the cumulative development branch in every Daemonarchy repository. Source
-reviews may also target `daemonarchy`; synchronize accepted changes into owned
-`main`. Ports integration targets owned `main`. Pristine FreeBSD history and
-Omarchy upstream channels remain separate inputs.
-
-Use `release/1.6` for the upcoming release in all six owned repositories. Prefer
-landing general fixes on `main` first, then backport them to the affected release
-branches through reviewed pull requests. A release-first repair needs a paired
-forward port to `main`; do not finish the repair with ordinary changes present
-only on a release branch. Resolve conflicts explicitly and retain the checks for
-each target. A clean textual merge does not waive tests or review.
-
-A workaround confined to one release may diverge only when its commit message
-names that release and explains why it must not carry forward. Use the exact
-trailers and audit procedure in [the branch policy](docs/release-branches.md).
-Published tags and release assets stay immutable. Do not push signing keys,
-private worker evidence or generated images. Upstream FreeBSD or Omarchy fixes
-are submitted upstream independently of Daemonarchy releases.
+There is no CONTRIBUTING file in this repository (*checked*). Work on a short-lived
+topic branch and submit a pull request to the owning integration branch: product
+`main`, source/ports `daemonarchy`. CI must pass and a maintainer merges. Do not
+commit to a release branch, and do not push signing keys, private worker evidence or generated images.
+Upstream FreeBSD or Omarchy fixes are submitted upstream independently of Daemonarchy releases.
 
 ## The upgrade model today
 
@@ -628,11 +548,9 @@ ports revisions for a release.
 
 For a fresh development workspace, clone the owned repositories and the
 framework separately. A native build host needs sufficient space for the full
-source and ports trees. Source reviews target `daemonarchy`, with reviewed
-history also synchronized into owned `main`; pristine source upstream remains
-in `freebsd/main`. Ports reviews target owned `main`, with upstream history kept
-in its separate remote. A published checkout catalogue selects exact release
-commits and may select a different branch. The 1.5.0 catalogue selects
+source and ports trees. Source and ports use `daemonarchy` for owned integration
+and `main` for upstream tracking; a published checkout catalogue may select a
+different branch at its exact release commit. The 1.5.0 catalogue selects
 source `daemonarchy` and ports `main`.
 
 ```sh
@@ -656,10 +574,9 @@ binding. Keep edits on review branches; detached checkouts reproduce releases.
 
 ### Literate AI and the native build
 
-From the product checkout, the selected framework runtime can provide development
-diagnostics with `litai project validate .` and `litai verify`. It is not a
-product publication prerequisite. The former `litai release check` policy is
-archived rather than replaced with an always-successful gate. The 1.5.0
+From the product checkout, use the selected framework runtime for
+`litai project validate .`, `litai verify` and `litai release check`. The last
+invokes the product release gate with its record and staged assets. The 1.5.0
 release used native FreeBSD tools, Poudriere, signing and ISO tooling to build
 the actual artifacts. A passing authority or lock check is not native build
 evidence; complete framework-executed source/ports and release work is queued
@@ -841,22 +758,13 @@ space than a cached installer-only rebuild. Check resources before dispatching.
    DISTFILES_CACHE=/usr/ports/distfiles
    ```
 
-4. **Build the packages.** Generate the complete architecture-specific construction list with `scripts/image-build-origins.sh`. It combines the ISO and live roots with the installer's fixed, browser and graphics selections. ISO/live roots alone omit the ARM installer browser, Epiphany. `LIVE_ORIGINS` holds what only the live desktop root needs, such as `security/sudo`; it is not copied into the ISO repository. Poudriere fetches eligible official dependencies and builds incompatible or missing ones against the selected jail:
+4. **Build the packages.** List the origins in `ISO_ORIGINS` and `LIVE_ORIGINS` in `origins.sh` in a file (`LIVE_ORIGINS` holds what only the installer medium's root needs, such as `databases/py-sqlite3`; it is not copied into the ISO repository), and bulk-build with `-b latest`. Poudriere fetches eligible official dependencies and builds incompatible or missing ones against the selected jail:
 
    ```
-   sh scripts/image-build-origins.sh amd64 >omarchyiso-ports.list
    poudriere bulk -j 16amd64 -p omarchyiso -b latest -t -f omarchyiso-ports.list
    ```
 
    A refresh ahead of the official binary baseline can require hundreds of builds, including compilers and browsers. Preserve caches and logs; elapsed time alone is not evidence that a build stalled. An installer-only rebuild can reuse the qualified package set.
-
-   Select `aarch64` and its matching jail for ARM. Keep an active build's list
-   immutable; add discovered missing roots through a subsequent normal full-list
-   dependency check. The generated list is a construction input, not a passing
-   signed-feed or installed-application result. The ISO repository includes the
-   exact Hyprland/Aquamarine pair required by installer preflight; mastering
-   refuses a missing, ambiguous or foreign-ABI pair before image assembly.
-   The mastering host needs Bash for that shared desktop-package preflight.
 
 5. **Build the image:**
 
@@ -864,7 +772,7 @@ space than a cached installer-only rebuild. Check resources before dispatching.
    ./build-iso.sh
    ```
 
-   The image is named from the repository's `VERSION` file (`scripts/version.py`): `daemonarchy-<version>-<arch>.iso`, for example `daemonarchy-1.5.1-amd64.iso` (published xz-compressed as `.iso.xz`). Set `NAME` to override. `build-iso.sh` refuses a `VERSION` that is not `X.Y.Z`.
+   The image is named from the repository's `VERSION` file (`scripts/version.py`): `daemonarchy-<version>-<arch>.iso`, for example `daemonarchy-1.6.1-amd64.iso` (published xz-compressed as `.iso.xz`). Set `NAME` to override. `build-iso.sh` refuses a `VERSION` that is not `X.Y.Z`.
 
    The image and its `.sha256` land in `/usr/local/poudriere/data/images`.
 
@@ -881,10 +789,10 @@ space than a cached installer-only rebuild. Check resources before dispatching.
    USB stick, checked before its own checksum. Run
    `bash tests/live-image-budget.sh` to check the exclusions and both size
    boundaries. The build log records the live `/usr/local` size before and
-   after the live desktop trim, which the same test exercises.
+   after the medium's `/usr/local` trim, which the same test exercises.
    On FreeBSD, `sudo sh tests/live-image-runtime.sh <iso>` mounts the image
-   read-only, checks required live commands and payloads (including the live
-   desktop's tools, startup wiring and GTK runtime), and resolves the
+   read-only, checks the text installer's commands and payloads, fails if any
+   payload of the live desktop retired in 1.6.1 is present, and resolves the
    dynamic dependencies of every retained ELF program and library. It uses
    and detaches its own temporary memory-disk device. Follow this with a VM
    boot check; the dependency audit does not qualify installation or hardware.
@@ -1059,75 +967,24 @@ firmware-bearing overlays and their ISOs private while redistribution rights
 are unverified. The FreeBSD driver port uses the ISC-licensed upstream source;
 Apple firmware has separate terms.
 
-### The live desktop
+### The live desktop (retired in 1.6.1)
 
-The loader's **Try Daemonarchy (live desktop)** entry (the disk stays untouched
-until an installation is confirmed), added by `brand-daemonarchy.lua` only when
-the image's `loader.conf` sets `daemonarchy_live_media`, sets the
-`daemonarchy_live` kenv. The default entry still boots the text installer. The
-same brand file hides the developer entries **Boot trace** and **Network
-debugging** unless `loader.conf` sets `daemonarchy_debug_menu="YES"` (the
-hardware trace image sets `boottrace_stick="YES"`, which shows them too), so the
-menu ends inside its frame; `lua5.4 tests/loader-live-menu.lua` checks this
-against the real `menu.lua` and `drawer.lua` kept in `tests/fixtures/loader-lua`. The pieces, all in
-`overlay/usr/local/libexec/daemonarchy-installer/`:
+1.5.1's loader offered **Try Daemonarchy (live desktop)**, and 1.6 tied that
+session, and the graphical installer that only ran inside it, to loading the
+whole system into RAM, which does not fit on real hardware. The operator retired
+both for 1.6.1 (see [the 1.6.1 plan](docs/roadmap/release-1.6.1.md#retired-in-161)).
+The medium boots straight into the text installer and no longer carries
+Hyprland, seatd, D-Bus, Mesa, foot, GTK 3, sudo or the `live` account; the
+installed desktop is unchanged. `live-power` stays, because the text installer
+uses it to power off without the stick.
 
-- **`live-service`** (installed as `/etc/rc.d/daemonarchy_live`) copies `/etc`,
-  `/usr/local/etc`, `/root` and `/home` each into its own tmpfs, the way
-  FreeBSD's `rc.initdiskless` does. `/var` (with pkg's database) and `/tmp`
-  are already tmpfs; the rest of `/usr/local` stays the read-only ISO.
-- **`live-gpu`** reuses the installer's `gpu_select` and exact `gpu-packages`
-  manifest. It extracts the DRM and firmware kernel modules from the ISO
-  repository into `/live/modules`, appends that directory to
-  `kern.module_path`, and runs `kldxref` there, so `/boot/modules` and its
-  `linker.hints` are never rewritten. NVIDIA's userspace driver is added with
-  `pkg add -I -M` after a tmpfs is mounted with `-o union` on each existing
-  `/usr/local` directory that receives a new file. That layer can add names but
-  cannot replace ISO files, so `live-gpu` refuses a package that would replace
-  one and names the file.
-- **`live-session`** runs from root's ttyv0 login before the text installer:
-  it loads the GPU driver, starts `seatd` and runs Hyprland as the `live`
-  account (created when the image is built) through `live-desktop`. When the
-  desktop ends or cannot start, ttyv0 continues into the text installer; the
-  live fallback never starts a CIDATA unattended install. Set
-  `daemonarchy_live_test=compositor-failure` at the loader prompt to exercise
-  the fallback with working graphics.
-- **`live-installer`** (GTK 3 through PyGObject) is the graphical front-end.
-  It sends every privileged request to **`live-backend`**, which the `live`
-  account may run as root through `sudo` and nothing else. The backend sources
-  `configurator`, whose screens only run when it is executed, so both paths
-  share the questions' rules, disk inventory, network helpers and
-  `write_install_conf`. Its network page runs `network-bringup`'s pipeline
-  and steps with the configurator's adoption rules (`network_bringup_adopt`,
-  `network_recheck`), shows each step's report, and offers the same primary
-  interface override, DNS server entry and clock rule (network time first,
-  then a hand-set UTC time that must pass `nb_clock_status`). Where the text
-  installer would prompt, the backend records `need=dns|clock|wifi` and the
-  page asks; `tests/live-backend.sh` checks that both front-ends reach the
-  same decisions. It starts the same `install` engine with the same log
-  and result file, and the front-end renders them with
-  `progress-dashboard.py`'s parser.
-
-The live path does not use unionfs. A probe that mounted `mount_unionfs` over
-`/etc` of the 1.3.1 ISO on a FreeBSD 16-CURRENT build host stopped that host
-while `pw` rewrote the password database (a rename into the union). The host
-needed a power cycle; whether it hung or panicked awaits its crash dump. The
-controller test `tests/live-desktop.sh` fails if any live-path script uses
-unionfs. Plain `-o union` mounts are used only where files are added.
-
-`bash tests/live-desktop.sh`, `bash tests/live-backend.sh`,
-`python3 tests/live-installer.py` and `lua5.4 tests/loader-live-menu.lua` run
-on any host with stubs and do not qualify FreeBSD mounts or graphics. The
-native checks still required on an exact image:
-
-- `live-service`'s tmpfs copies at boot, including `/etc` with `pw useradd`
-  and `pwd_mkdb` afterwards, and `/usr/local/etc/sudoers.d` permissions.
-- `kldxref` and firmware loading from `/live/modules` for amdgpu, i915kms and
-  virtio_gpu_drm, and NVIDIA userspace addition on `-o union` layers,
-  including whether any package file would replace an ISO file.
-- seatd and Hyprland started from root's ttyv0 login through `su -l live`.
-- The graphical installation, before/after disk digests and the TUI fallback
-  (see the LIVE-001 evidence items in the active queue).
+`brand-daemonarchy.lua` still hides the developer entries **Boot trace** and
+**Network debugging** unless `loader.conf` sets `daemonarchy_debug_menu="YES"`
+(the hardware trace image sets `boottrace_stick="YES"`, which shows them too).
+`lua5.4 tests/loader-live-menu.lua` checks the menu against the real `menu.lua`
+and `drawer.lua` kept in `tests/fixtures/loader-lua`, including that it offers
+no live entry, and `tests/live-image-runtime.sh` fails if any retired payload
+is on the medium.
 
 ### The ports
 
@@ -1166,6 +1023,14 @@ FreeBSD checks the partition layout and actual BIOS bootcode on temporary
 memory disks with 512-byte and 4 KiB sectors; it does not prove bootability.
 The added BIOS partition is p4, in the alignment gap before the EFI partition,
 so the existing EFI, swap, and ZFS partition numbers remain unchanged.
+
+Before a whole-disk layout, the installer writes a 1 MiB marker at 16 points
+across the disk, the last whole MiB included, and reads each back
+(`check_disk_capacity` in `disk-layout`). A counterfeit card or stick that
+reports more space than it holds loses those writes, and the install stops
+before partitioning instead of failing hours later with ZFS checksum errors.
+Cards that wrap such writes onto lower addresses can still pass.
+`bash tests/disk-capacity.sh` runs anywhere, with a file in place of the disk.
 
 ### Boot-environment mount policy
 
@@ -1234,13 +1099,11 @@ On an older installer, `kldload linux64` from its root shell enables the missing
 ABI; do not rerun the whole installer over an existing target merely to retry
 the package transaction.
 
-CUDA/toolkit and cudalab installation are withheld in the current release.
-`cuda_options_prepare` rejects `install_cuda=true` before disk writes, including
-unattended installation. Their development scripts and portable tests remain
-in the tree, but the earlier RTX 4090 driver-API result does not qualify the
-complete toolkit, Unified Memory or cudalab. See the [application policy](docs/freebsd-application-policy.md)
-and [retained hardware results](docs/testing-1.1-hardware-observations.md).
-Desktop NVIDIA driver installation remains separate from this disabled option.
+With an NVIDIA GPU, the installer offers CUDA and Cudalab (`install_cuda`, default on when an NVIDIA GPU
+is detected). `cuda_options_prepare` refuses `install_cuda=true` without a supported NVIDIA GPU, before any
+disk write. `daemonarchy-linux-cuda` installs the Linux CUDA toolkit that matches the packaged driver: CUDA 13.5
+for NVIDIA 620.73.04 in 1.6.1. `prepare-cudalab` then builds Cudalab in the target. In 1.6.1 this was checked on
+an RTX 5080 (MSI Raider 18 HX). The NVIDIA desktop driver is installed whether or not CUDA is chosen.
 
 ## Remote debugging on a test machine
 
@@ -1438,33 +1301,6 @@ custom-port, reconnect and shutdown evidence belongs in the
 
 ## Hardware bring-up trace image
 
-For the planned 1.6 workflow, start with
-[default installation tracing and target-specific image recipes](docs/roadmap/default-install-tracing.md).
-New hardware should be described to a coding LLM with its exact model, firmware,
-boot chain and symptoms, using the returned hwtrace volume to guide the next
-image. Normal users must receive automatic tracing on standard installation
-media; they should not need to know when to choose an experiment menu. This
-work is tracked under TRACE-001 and is not yet a shipped default.
-
-The development EFI builder now requires matching automatic-trace EFI/Lua
-inputs and enables an observe-only loader-start checkpoint. Retrieve a returned
-image or mounted hwtrace volume without changing it:
-
-```sh
-python3 tools/boottrace/stick.py normal TARGET --out FRESH_EVIDENCE_DIRECTORY
-```
-
-Keep that directory and the original returned bytes for the coding LLM. Supply
-the exact model/board, firmware, boot path, image identity, last visible output
-and the point where console access disappeared. Ask it to distinguish observed
-facts from proposed experiments and preserve the working OS/recovery path.
-A `loader-ready` record proves only that checkpoint: kernel, panic and installer
-capture remain unfinished. See the linked default-tracing procedure for the
-current native controls, full/readonly behavior and remaining persistence gaps.
-
-The following reference retains the existing 1.5.x tools and separate-image
-procedures for reproducible research and historical artifacts.
-
 When a machine hangs or resets during kernel startup and nothing on screen
 says why, use the hardware bring-up trace image. It is a separate image type
 from the install/live ISO, because unattended cycling cannot coexist with
@@ -1482,11 +1318,11 @@ tunables; this section is the procedure.
 
 Build the image on the FreeBSD builder, from a kernel and loader built from
 daemonarchy-src with boottrace, and the release ISO that kernel matches. The
-ISO supplies `/rescue`, `pciconf`, `devinfo`, `timeout`, their libraries
+ISO supplies `/rescue`, `pciconf`, `devinfo`, `acpidump`, their libraries
 and the modules:
 
 ```sh
-sh build-hwtrace-image.sh -I daemonarchy-1.5.1-amd64.iso \
+sh build-hwtrace-image.sh -I daemonarchy-1.6.1-amd64.iso \
     -k obj/GENERIC/kernel -l loader_lua.efi -L src/stand/lua \
     -V 1.5.0-1 -o out
 # -m "msdosfs ..." picks modules (default msdosfs); -s sets the DATRACE
@@ -1503,30 +1339,6 @@ The builder needs Python 3 (`python3` or `python3.12`): it runs
 `tools/boottrace/stick.py write-map` on the assembled image, which fails the
 build unless `STATE.TXT` and every `TRACES/` slot are contiguous.
 
-Private hardware controls can add files with `-O ROOT-OVERLAY`. The overlay
-accepts regular files and directories, refuses symlinks, special nodes and
-set-id modes, and cannot replace the selected kernel, loader or generated
-configuration. `-E ESP-FIRMWARE` applies the same additive rule to board
-firmware and selects a 64 MiB FAT32 ESP. Firmware is an explicit target input;
-Pi 4 and Pi 5 firmware must be selected separately. Both options write a file
-hash manifest beside the image. Without these options the original image
-layout and payload selection are retained.
-
-The opt-in `hwtrace.desktop="YES"` loader setting runs an EFI framebuffer
-software desktop control before network handover. Supply the compiled
-`tools/hwtrace/desktop-control.c` as `/sbin/hwtrace-desktop-control`,
-`tools/hwtrace/desktop.sh` as `/etc/hwtrace-desktop.sh`, the selected matching
-modules in `/boot/modules`, and the independently verified runtime archive as
-`/usr/local/share/hwtrace/desktop-runtime.tar.gz`, through the root overlay.
-The archive needs its own accounts, libraries, fonts, locale and terminal
-databases. Explicitly enable the selected EFI display driver with
-`hw.efifb_drm.enable="1"`; this control does not provide V3D acceleration.
-The runtime mounts in RAM, uses bounded socket readiness waits, and keeps the
-boot active while the compositor runs even without Ethernet. It remains a
-bring-up control rather than the installed Daemonarchy session. Run
-`python3 tests/hwtrace-root-overlay.py`, the existing network/capture checks,
-and native exact-image boot/display controls when changing this path.
-
 The result is `out/daemonarchy-hwtrace-<version>-amd64.img` (about 390 MB)
 and its `.sha256`. It has three GPT partitions:
 
@@ -1535,11 +1347,8 @@ and its `.sha256`. It has three GPT partitions:
   - `/boot`: the kernel, modules, Lua, the `/boot/d` presets and a
     `loader.conf` whose only behaviour is the cycle
   - a rescue root whose `/etc/rc` runs when a boot reaches init. It saves
-    `dmesg`, allowlisted scalar `sysctl` values, `kenv`, `kldstat`,
-    `pciconf -lvbc`, `devinfo -vr` and USB descriptors to `DATRACE/DUMPS/<experiment>/`
-    on a synchronous FAT mount and reboots. Each probe has a time limit;
-    `capture.log` records starts and exit statuses; ACPI discovery is performed
-    by the optional loader capture described in `docs/boottrace.md`.
+    `dmesg`, `sysctl -a`, `kenv`, `kldstat`, `pciconf -lvbc`, `devinfo -vr`
+    and `acpidump -dt` output to `DATRACE/DUMPS/<experiment>/` and reboots.
     The queue line `hwtrace.shell=YES` gives a shell instead.
 - `DATRACE`: a FAT32 volume with `DATRACE.TAG`, `STATE.TXT`, `QUEUE/`,
   `TRACES/`, `DUMPS/` and `SLOTS.MAP`.
@@ -1670,9 +1479,8 @@ workers, build the matching world/kernel/sets and jail, application and checkout
 feeds, any needed closure shards, signed boot products and installer images.
 Record the selections and native/VM/hardware results before publication.
 
-`scripts/master-release.sh` runs resumable native construction and functional
-QA, with optional diagnostic commands. Apply the [gate inventory](docs/release-gates.md)
-to the changed scope and reuse unaffected passing results. Supply a private config with the reviewed `MAIN_COMMIT`, `RELEASE`,
+`scripts/master-release.sh` runs the resumable native build, verification and
+QA steps. Supply a private config with the reviewed `MAIN_COMMIT`, `RELEASE`,
 `SOURCE_REVISION`, `PORTS_REVISION`, `JAIL`, `PTREE`, feed tags, checkout
 catalogue, public Secure Boot bundle and output paths. Its defaults are
 historical examples. Inspect the config and dry-run before dispatch:
@@ -1680,49 +1488,18 @@ historical examples. Inspect the config and dry-run before dispatch:
 ```sh
 ./scripts/master-release.sh --config /path/to/reviewed-master.conf --dry-run all
 ./scripts/master-release.sh --config /path/to/reviewed-master.conf preflight packages
-./scripts/master-release.sh --config /path/to/reviewed-master.conf iso qa
+./scripts/master-release.sh --config /path/to/reviewed-master.conf secureboot feed
+./scripts/master-release.sh --config /path/to/reviewed-master.conf resolve catalogue iso verify hwtrace qa
 ```
 
-For planned 1.6 construction, supply explicit full product, source and ports
-revisions. `ARCH` selects `amd64` or `aarch64`; package roots, feed names and
-QEMU QA use that selection. Configure the actual reviewed
-`PACKAGE_REPOSITORY_PUBLIC_KEY`, feed/mirror selections and public boot inputs;
-historical defaults are examples, not the current frozen release selection.
-Defaults derived from `WORK`, architecture and release are resolved after the
-private config is read.
-
-Native package/image construction requires the tools consumed by those
-operations, including `bsdtar`. Normal preflight and construction do not require
-the optional image-reader suite. Explicit `inspect` or `verify` diagnostics check
-for `bsdtar` and, on ARM64, `mtype` (from mtools) and the Sleuth Kit `ifind`,
-`icat` and `istat` readers. Only those requested diagnostics report missing
-reader tools as errors. The optional alignment diagnostic uses
-`native/image-worker-template.json` with
-`litai worker align --all --template native/image-worker-template.json --skip-model`;
-it is not an additional publication prerequisite. Explicit native image
-verification uses root on FreeBSD, read-only mounts, GEOM UZIP for packed roots
-and the image's Python/SQLite runtime. These optional diagnostics do not replace
-or add to the retained functional acceptance gates.
-
-Construction completion uses content-bound files beside `STATE`, in
-`STATE.checkpoints/`. Legacy phase-name-only TSV stamps cannot skip a build.
-Checkpoints bind consumed product controls, source/ports/jail/architecture,
-Poudriere configuration and selected catalogue inputs, and re-read output
-hashes before a resume. Missing or changed outputs require normal construction;
-an existing package set is resumed instead of seeded over. Documentation-only
-product revisions can reuse unchanged package work. Hash/read timing and byte
-counts are retained in the checkpoint for diagnosis. These files explicitly
-have `qualified:false`: they are neither LitAI test receipts nor publication
-admission. Worker preflight remains operational; standalone resolution and
-catalogue checks are optional diagnostics.
-
-The legacy `secureboot` and `feed` steps are unavailable for actual 1.6 dispatch.
-Use the protected signing workflow in
+The `secureboot` and `feed` steps need the protected signing workflow in
 [the mastering notes](docs/mastering-1.5.0.md#key-windows-signing-without-a-key-on-the-builder).
 `sticks` writes explicitly selected USB devices and is separate from `all`.
-For optional record, documentation and staged-asset diagnostics, see
+Before publication, fill the release record and notes, run
+`python3 tests/docs-release-sync.py -v` and verify staged assets with
+`scripts/verify-release-assets.py` as shown in
 [Filling the records](docs/mastering-1.5.0.md#filling-the-records). Publish
-after the applicable retained gates; published tags and bytes are immutable.
+only after exact artifact QA; published tags and bytes are immutable.
 
 ### One signing session per release
 
@@ -1777,12 +1554,6 @@ tag (for example, `packages-16-amd64-1.1.0-candidate`) and verify it with a nati
 client. Keep the default stable package feed unchanged until stable qualification
 is complete. Publish the installer as a prerelease with `--latest=false`, and
 retain the open hardware gates in its notes.
-For an installer tag such as `daemonarchy-1.6.0-rc1`, retain numeric
-`version: "1.6.0"` and image filenames in the release record. Add a `candidate`
-object with `milestone: "rc1"`, the existing stable release ID as
-`stable_latest_id`, and its tag as `stable_latest_tag`. The asset verifier
-requires that exact prerelease and checks that stable latest is unchanged;
-staged asset integrity and native acceptance requirements still apply.
 
 Build a candidate image with `PACKAGE_REPOSITORY_TAG` set to its versioned
 application-feed tag (for example, `packages-16-amd64-1.1.1`). The image
@@ -1865,15 +1636,15 @@ coordinated operation.
       (and `--published`) refuses a 1.4.1-or-later record without them, any raw
       payload or private key material, and a published feed that is draft, the
       latest release, or differs in asset names, sizes or digests.
-   5. Build the ISO with `PACKAGE_MIRROR_URLS` naming the selected shards.
-      Normal native package operations and retained integrated tests report
-      their actual outcomes. The independent pre-assembly closure gate and
-      `REQUIRE_PACKAGE_MIRROR` prerequisite are retired.
-   6. **Closure refresh.** Independent frozen/moving-feed certification gates
-      and the daily drift workflow are removed. Upstream movement does not
-      invalidate an unchanged hosted closure. When selecting a new upstream
-      snapshot, build any missing packages, update the origin selection and
-      stage a new versioned tag. Do not edit a published snapshot.
+   5. Build the ISO with `PACKAGE_MIRROR_URLS` naming the shards and
+      `REQUIRE_PACKAGE_MIRROR=yes`: `build-iso.sh` then refuses a feed that is
+      missing, not answering, unsigned, or that does not resolve the installer
+      roots with pkg.FreeBSD.org disabled (`scripts/check-closure-feed.sh`).
+   6. **Closure refresh.** `scripts/package-mirror-plan.py --fail-on-unsatisfied`
+      is a release gate and runs daily (`upstream-drift.yml`). When upstream moves
+      (a package disappears or changes soname, as `tigervnc-viewer`/`fltk` did),
+      build the missing package with our ports, add its origin to `origins.sh`, and
+      stage a new snapshot as the next `-upstream` tag; do not edit a published one.
 
 2. Finish required review/checks, merge and synchronize the installer source,
    then tag the exact reviewed commit. Publish a normal stable GitHub release
@@ -1921,17 +1692,17 @@ coordinated operation.
    to confirm the offline message. Rebuild and re-publish the feed whenever an
    extension or the SDK API it needs changes.
 
-   As an optional historical audit, run `python3 scripts/verify-release-assets.py --record
+   Before upload, run `python3 scripts/verify-release-assets.py --record
    verification/release-1.3.1.json --assets /path/to/staged-assets` on the six
    staged public assets. It checks exact sizes and digests, the ISO checksum
    file, matching PEM/DER certificate, the detached boot-bundle signature,
-   its internal files, and its source/OSVERSION identity. Native runtime and
-   applicable physical findings retain their own scopes in the gate inventory.
-   The `--published` diagnostic can compare the
+   its internal files, and its source/OSVERSION identity. Native ISO runtime,
+   physical hardware, signed feed and post-upload checks remain separate gates.
+   After publication, rerun the same command with `--published` to compare the
    GitHub stable latest release, annotated tag target and all six uploaded
    asset sizes and SHA-256 digests with the exact local record.
 
-3. Bring the release media and every document into
+3. Once `--published` passes, bring the release media and every document into
    sync in the same release cycle; the release is not finished until this lands
    on `main`. Never point any document at a draft, prerelease or unpublished
    release. (After 1.3.1 shipped, the README and getting-started guide kept
@@ -1949,7 +1720,7 @@ coordinated operation.
       image name, size and checksum become stale wherever a current-state
       document still carries them. `python3 scripts/release-current.py
       check-published` compares the file with GitHub's latest release at any time.
-   2. **Optional documentation diagnostic:** `python3 tests/docs-release-sync.py -v` lists every
+   2. **Run the guard:** `python3 tests/docs-release-sync.py -v`. It lists every
       current-state document that still names an older release as current, an
       older image name, checksum or size, or an unreleased version as available.
       Fix each one; do not weaken the guard or mark a current-state document
@@ -2122,12 +1893,6 @@ older installations. Pass `CHECKOUT_CATALOG=/path/to/checkout-repo/checkouts.jso
 to `build-iso.sh`; it rejects sources that do not match the selected kernel.
 The checkout packages are downloaded when selected and do not enlarge the ISO.
 
-Checkout archives use mode 0755 for directories and the committed Git modes for
-source files, including when the producer uses a private `umask`. Packaging
-revision `_1` distinguishes this permission layout at the same Git revision.
-Generate corrected packages into a fresh output directory and use their new
-checksummed catalogue. Retain existing published package and catalogue bytes.
-
 The installer offers each tree separately. Unattended installs default both off;
 set `install_ports=true` and/or `install_src=true` to enable them. Selections
 increase the required disk/partition size by the measured peak-space allowance.
@@ -2146,6 +1911,4 @@ compiler outputs still need additional disk space.
 
 Run `sudo bash tests/checkout-packages.sh` on FreeBSD for the native package
 round trip, shallow/deepen/commit checks, edit preservation and corruption
-rejection. It also packages under `umask 077` and checks actual unprivileged
-source reads and execution through a Git symlink.
-`bash tests/checkout-options.sh` checks selection and capacity policy.
+rejection. `bash tests/checkout-options.sh` checks selection and capacity policy.

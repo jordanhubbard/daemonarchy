@@ -869,15 +869,37 @@ nb_firmware() {
       status=1
     fi
   fi
-  if nb_apple_needed; then
-    nb_apple offline || { $online && nb_apple download; } || status=1
+  # The Apple download is its own step (apple-download): it takes minutes, and
+  # the screen should say it is downloading rather than checking.
+  local pending=false
+  nb_set apple_download ''
+  if nb_apple_needed && ! nb_apple offline; then
+    if $online; then
+      pending=true
+      nb_set apple_download needed
+      nb_say "MacBook Wi-Fi firmware will be downloaded from Apple's recovery image next."
+    else
+      status=1
+    fi
   fi
-  if ((status == 0)) && [[ -z $packages ]] && ! nb_apple_needed; then
+  if $pending; then
+    :
+  elif ((status == 0)) && [[ -z $packages ]] && ! nb_apple_needed; then
     nb_say 'No attached device needs firmware beyond what is already loaded.'
   elif ((status == 0)); then
     nb_say 'Every attached device has the firmware it needs.'
   fi
   nb_set firmware "$([[ $status == 0 ]] && echo ok || echo incomplete)"
+  return "$status"
+}
+
+# Apple's pinned recovery image (about 750 MiB), verified by the importer.
+nb_apple_download() {
+  local status=0
+  nb_begin apple-download
+  nb_apple download || status=1
+  nb_set apple_download "$([[ $status == 0 ]] && echo done || echo failed)"
+  ((status == 0)) || nb_set firmware incomplete
   return "$status"
 }
 
@@ -1110,6 +1132,9 @@ nb_checks() {
   if ((status == 3)); then nb_fail 'The image signing certificate has expired.'; return 1; fi
   ((status == 0)) || nb_hook_clock_prompt || return 1
   nb_run firmware || nb_log 'firmware step incomplete; continuing'
+  if [[ $(nb_get apple_download) == needed ]]; then
+    nb_run apple-download || nb_log 'MacBook firmware download failed; continuing'
+  fi
   return 0
 }
 
@@ -1168,9 +1193,10 @@ nb_step() {
     dns-ensure) nb_dns_ensure ;;
     clock) nb_clock ;;
     firmware) nb_firmware ;;
+    apple-download) nb_apple_download ;;
     wifi-prepare) nb_wifi_prepare "$@" ;;
     wifi-join) nb_wifi_join ;;
-    report) nb_report discover dhcp wifi-prepare wifi-join dns clock firmware ;;
+    report) nb_report discover dhcp wifi-prepare wifi-join dns clock firmware apple-download ;;
     *) echo "network-bringup: unknown step $step" >&2; return 2 ;;
   esac
 }

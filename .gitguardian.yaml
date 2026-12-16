@@ -9,8 +9,6 @@ secret:
     # Installer test fixtures: sample accounts such as "alice" with an
     # example password, used to check that the live and TUI installers
     # write identical answer files.
-    - "tests/live-backend.sh"
-    - "tests/live-installer.py"
     # Worker bring-up records list /etc file names (for example
     # master.passwd) that etcupdate merged; they contain no credentials.
     - "verification/aarch64-worker-*-development.json"

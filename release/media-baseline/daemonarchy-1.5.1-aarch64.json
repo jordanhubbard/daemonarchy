@@ -1,0 +1,46 @@
+{
+  "boot_paths": [
+    "el-torito-efi",
+    "gpt-efi"
+  ],
+  "el_torito": [
+    {
+      "bootable": true,
+      "platform": 239,
+      "sectors": 4096
+    }
+  ],
+  "esps": [
+    {
+      "bytes": 2097152,
+      "bytes_per_sector": 512,
+      "clusters": 4039,
+      "fat_type": "FAT12",
+      "files": {
+        "EFI/BOOT/BOOTAA64.EFI": {
+          "bytes": 1151404,
+          "sha256": "34bf7b7d2c7691678dfe1d647fd446fa0e5dd6ef969580366c59f2ad04062baa"
+        }
+      },
+      "index": 1,
+      "volume_label": "EFISYS"
+    }
+  ],
+  "gpt": [
+    {
+      "index": 1,
+      "name": "",
+      "sectors": 4096,
+      "start_lba": 80,
+      "type": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+    }
+  ],
+  "image": "daemonarchy-1.5.1-aarch64.iso",
+  "mbr_partition_types": [
+    238,
+    0,
+    0,
+    0
+  ],
+  "schema": "daemonarchy/media-layout@1"
+}

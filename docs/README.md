@@ -5,11 +5,16 @@ build and release commands are in root `HACKING.md` (narrative first, then the f
 reference); the newcomer's overview is root `README.md`. This index makes the retained evidence
 reachable without changing its historical scope.
 
-The current release is **1.5.1**: start with its
-[release notes](release-1.5.1.md) and the [getting-started guide](getting-started.md).
+The current release is **1.6.1**: start with its
+[release notes](release-1.6.1.md) and the [getting-started guide](getting-started.md).
 Its published identity is recorded in
 [`release/current.json`](../release/current.json); documents dated or named for
-another published version are historical records. 1.6 entries describe planned work.
+another version are historical records.
+
+- [Daemonarchy 1.6.1 release notes](release-1.6.1.md) and its [plan](roadmap/release-1.6.1.md)
+- [1.7 plan: Bazel, Nix and Docker, and a departure from FreeBSD](roadmap/release-1.7.0.md)
+- [Daemonarchy 1.5.1 release notes](release-1.5.1.md)
+- [Daemonarchy 1.5.0 release notes](release-1.5.0.md)
 
 - Licenses of the components in this repository: see `licenses/README.md` at the repository root
 - [Application note: MacBook Pro 16-inch (2019)](application-note-macbookpro16-1.md)
@@ -17,7 +22,6 @@ another published version are historical records. 1.6 entries describe planned w
 - [MacBookPro16,1 physical acceptance for 1.3.1](testing-macbookpro16-1-1.3.1.md)
 - [Daemonarchy 1.3.1 release notes and evidence](release-1.3.1.md)
 - [Product architecture and acceptance traceability](architecture/design-traceability.md)
-- [Release gate inventory, detection history and removals](release-gates.md)
 - [Enterprise Wi-Fi](enterprise-wifi.md)
 - [FreeBSD application and menu policy](freebsd-application-policy.md)
 - [Pinned package dependency graphs](package-dag.md)
@@ -31,22 +35,10 @@ another published version are historical records. 1.6 entries describe planned w
 - [Hardware quirks](hardware-quirks.md)
 - [GPU report: which GPU the desktop uses](gpu-report.md)
 - [Hardware trace stick: reset-surviving boot trace](boottrace.md)
-- [RAM-root installer image authoring](ram-live-images.md)
-- [Normal pre-exit trace checkpoint: native evidence and remaining gates](roadmap/default-install-tracing.md#independent-pre-exit-checkpoint)
-- [Pi 4 / Pi 500 software bootstrap checkpoint: current controls and physical gates](testing-pi-bootstrap-checkpoint-20261108.md)
-- [Pi software display development checkpoint: private image and remaining physical gates](testing-pi-display-control-20261122.md)
-- [Pi 4 simulator checkpoint: Linux control and UEFI model gaps](testing-pi4-simulator-20261107.md)
-- [Pi 4 U-Boot/FDT bootstrap: SMP, SD root and durable diagnostics](testing-pi4-uboot-fdt-20261108.md)
-- [Pi 4 UEFI/PCIe/USB bootstrap control and measured simulator blockers](testing-pi4-uefi-usb-20261108.md)
-- [Pi 4 memory variants and USB DMA](testing-pi4-fullram-20261108.md)
-- [Pi 4 native GENET network simulator control](testing-pi4-genet-network-20261108.md)
-- [Pi 4 USB-only FDT boot and GENET control](testing-pi4-fdt-usb-network-20261108.md)
-- [Pi4 image desktop package selection and native solver controls](testing-pi4-desktop-package-selection-20261130.md)
 - [Login trace: timing from the login screen to a usable desktop](login-trace.md)
 - [Post-mortem: the 1.4.0 image stopped installing (tigervnc-viewer)](post-mortem-1.4.0-tigervnc.md)
 - [Mastering a release image: resumable steps](mastering-1.4.1.md)
 - [Mastering notes for 1.5.0: the re-roll sequence and the build VM](mastering-1.5.0.md)
-- [Release engineering turnaround review: measured findings and ongoing investigation](roadmap/release-engineering-review-20261203.md)
 - [ADOPT-002 and SRC-001 native adoption steps for the operator](native-adoption-steps.md)
 - [1.4 live5 unsigned release candidate and hwtrace dev6, October 28](testing-1.4-live5-20261028.md)
 - [1.4 live7 unsigned acceptance candidate, October 29](testing-1.4-live7-20261029.md)
@@ -66,25 +58,12 @@ another published version are historical records. 1.6 entries describe planned w
 - [EFI loader cannot find loader.lua](repair-efi-root.md)
 - [Installation logs and the rescue console](rescue-console.md)
 - [Active work](roadmap/active-work.md)
-- [1.7.0 plan: native Bazel builds and Nix package management](roadmap/release-1.7.0.md)
-- [Planned 1.6 upstream synchronization and PMC review refresh, November 24](roadmap/pmc-1.6-review-20261124.md)
-- [Planned 1.6 upstream synchronization and PMC source review, November 23](roadmap/pmc-1.6-review-20261123.md)
-- [Planned 1.6 ARM platform discovery register](arm-platform-register.md)
-- [Planned 1.6 default installation tracing and custom hardware images](roadmap/default-install-tracing.md)
 - [Historical 1.3.2 network debugging plan](roadmap/release-1.3.2.md)
 - [1.4.0 plan: Literate AI cross-repository build and release orchestration](roadmap/release-1.4.0.md)
 - [1.4.1 plan: measured faster installation and deferred exact-image checks](roadmap/release-1.4.1.md)
 - [1.5.0 plan (opened as 1.4.2): re-scoped to evidenced work](roadmap/release-1.5.0.md)
 - [1.5.1 plan: network upgrades, forkability and the framework-executed goals deferred from 1.5.0](roadmap/release-1.5.1.md)
-- [1.6.0 plan: ARM platforms, Pi 4 before Pi 5, final Omarchy v4.6.0 and FreeBSD-CURRENT synchronization](roadmap/release-1.6.0.md)
-- [ARM research: Omarchy Mac, DGX Spark, Raspberry Pi and predecessor work](roadmap/arm-research-20261107.md)
-- [ARM implementation, hwtrace discovery and final-distribution validation](roadmap/arm-implementation.md)
 - [aarch64 inventory and VMware worker bring-up (ARCH-001)](aarch64.md)
-- [Platform-selected ARM installer media (ARM-005)](arm-media.md)
-- [Full ARM installer RAM-root bring-up](arm-ram-installer.md)
-- [Pi 500 physical Linux reference and RP1 Ethernet correction](testing-pi500-linux-20261107.md)
-- [Pi 4 physical Linux baseline and first FreeBSD diagnostic media](testing-pi4-linux-20261107.md)
-- [Pi 5-family SD/FDT bootstrap inputs and native kernel build](testing-pi5-bootstrap-20261107.md)
 - [1.1.1-to-1.3.1 application package reuse inventory](evidence/release-1.3.1-package-reuse-inventory.md)
 - [Earlier 1.3.1 diagnostics scope and preflight evidence](roadmap/release-1.3.1.md)
 - [Owned FreeBSD source builds](source-builds.md)
@@ -106,7 +85,6 @@ another published version are historical records. 1.6 entries describe planned w
 - [Testing the 1.1 partition installer](testing-1.1-partitions.md)
 - [1.1 source and ports refresh preparation](testing-1.1-refresh.md)
 - [Remote agent debug preview checks](testing-1.1-remote-debug.md)
-- [Approved debugger recovery on full storage: native development checks](testing-remote-debug-space-recovery-20261130.md)
 - [Secure Boot development and production evidence](testing-1.1-secureboot.md)
 - [Preliminary 1.0.1 upgrade and rollback checks](testing-1.1-upgrade.md)
 - [Hyprland in QEMU: VirtIO DRM development checks](testing-1.1-vm-graphics.md)
@@ -138,15 +116,3 @@ another published version are historical records. 1.6 entries describe planned w
 - [Verified package retention and iterative installer cache](verified-artifact-cache.md)
 
 - [Cross-repository retained input graph](release-input-graph.md)
-
-- [Split media transport (development)](split-media.md)
-
-- [Release branches and forward ports](release-branches.md)
-
-- [Pi 4 and Pi 5 onboard Ethernet and SD acceptance](testing-pi-net-sd.md)
-
-- [Matched CURRENT native source products and AMD64/ARM64 system probes, November 30](verification/native-current-source-systems-20261130.json)
-
-- [Pi4 disk discovery and root live workflow investigation, December 5](testing-pi4-disk-live-20261205.md)
-
-- [Planned 1.6 final Omarchy 4.6 selection and ASUS target discovery](roadmap/omarchy-4.6-final-selection-20261206.md)

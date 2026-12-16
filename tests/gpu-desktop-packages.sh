@@ -40,22 +40,4 @@ printf 'aquamarine 0.15.1_4 FreeBSD:16:aarch64\nsecond line\n' >"$work/All/aquam
 reset_repo
 mv "$work/All/aquamarine-0.15.1_4.pkg" "$work/archive"
 ln -s "$work/archive" "$work/All/aquamarine-0.15.1_4.pkg"; refuses
-reset_repo
-gpu_resolve_desktop_packages "$work" FreeBSD:16:aarch64
-aq=0.15.1_4 hypr=0.56.2_3 files_valid=yes
-target_pkg() {
-  case "$*" in
-    'query %v aquamarine') printf '%s\n' "$aq" ;;
-    'query %v hyprland') printf '%s\n' "$hypr" ;;
-    'check -s aquamarine hyprland') [[ $files_valid == yes ]] ;;
-    *) return 1 ;;
-  esac
-}
-gpu_verify_desktop_packages target_pkg
-aq=0.15.1_2
-if gpu_verify_desktop_packages target_pkg 2>/dev/null; then exit 1; fi
-aq=0.15.1_4 hypr=0.56.2_2
-if gpu_verify_desktop_packages target_pkg 2>/dev/null; then exit 1; fi
-hypr=0.56.2_3 files_valid=no
-if gpu_verify_desktop_packages target_pkg 2>/dev/null; then exit 1; fi
-echo 'PASS: exact image desktop roots, archive identity refusal and installed version/file checks'
+echo 'PASS: exact image desktop roots and archive identity refusal'

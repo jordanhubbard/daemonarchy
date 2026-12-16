@@ -1,108 +1,69 @@
 # Changelog
 
-## Unreleased
+## 1.6.1 (December 16, 2026)
 
-- Apply the operator's no-discovery-history removal threshold to twelve more
-  release gates. Retire the mandatory framework release policy, remove static
-  image/feed certification from normal mastering and plan only the eleven
-  remaining gates with attributed findings. Preserve optional diagnostics,
-  historical results and operational protections.
+Base: FreeBSD 16.0-CURRENT (OSVERSION `1600032`), daemonarchy-src `6cbe1e6`, ports `233fbf92`, installer
+`2b746dea`. Application feeds `packages-16-amd64-1.6.1-r4` and `packages-16-aarch64-1.6.1-r4`, checkout
+feeds `checkouts-16-amd64-1.6.1-r4` and `checkouts-16-aarch64-1.6.1-r4`, extensions feeds
+`extensions-16-amd64-1.6.1` and `extensions-16-aarch64-1.6.1`. See the [release notes](docs/release-1.6.1.md).
+Restarted from the `daemonarchy-1.5.1` tag after 1.6.0's images were withdrawn; 1.6.0 stays a pre-release tag.
 
-- Inventory release gates and their documented findings. Remove framework
-  metadata and receipt prerequisites from product publication, the obsolete
-  moving-upstream drift workflow and the hard-coded 1.3.1 CI gate. Reuse
-  unchanged passing qualification instead of repeating full matrices.
+### Highlights
 
-- Preserve each installation-test QEMU exit status and fail acceptance when
-  the installed-system VM exits unsuccessfully after guest checks complete.
+- Raspberry Pi 4 and Raspberry Pi 5 install and run the desktop (CPU rendering on the UEFI framebuffer), from
+  `daemonarchy-1.6.1-aarch64` and the new `daemonarchy-rpi5-1.6.1-aarch64` image.
+- No regressions from 1.5.1, enforced: the media-layout gate (`scripts/media-layout.py`) and the feature-parity
+  gate (`scripts/feature-parity.py`, `release/parity-1.5.1.json`).
+- Omarchy 4.6.0, Hyprland 0.57.2 and Aquamarine 0.16.0 on FreeBSD 16-CURRENT `6cbe1e6`, with Daemonarchy branding
+  inside Omarchy.
+- NVIDIA 620.73.04 with 12 more GPU IDs; the installer's CUDA option installs CUDA 13.5 and Cudalab builds and
+  runs (RTX 5080).
+- A whole-disk install refuses counterfeit-capacity disks before writing them.
 
-- Verify packed RAM-root installers against the selected amd64 or aarch64
-  kernel, EFI, package ABI, module and Python architecture. Keep native SQLite
-  execution separate from static content inspection.
+### Added
 
-- Bind RC1 Secure Boot preparation to the native kernel rebuilt with verified
-  source-revision metadata, retaining exact byte checks and the earlier binding
-  record. Complete image, boot and signing qualification remain separate.
+- `daemonarchy-rpi5-VERSION-aarch64` image with the rpi5-uefi v0.3 firmware (`force_turbo=0`); `PLATFORM_BOARD`
+  in `build-iso.sh` and `master-release.sh`.
+- The Pi 4 UEFI firmware (pftf v1.53) in a 16 MiB FAT16 EFI partition on the aarch64 image, copied to the
+  target by the installer.
+- Raspberry Pi graphics through `efifb_drm` with software rendering; Omarchy's lighter look from the first
+  configuration load on the Pis (x11-wm/omarchy 4.6.0_5).
+- Disk capacity check before the whole-disk layout (`tests/disk-capacity.sh`).
+- Media-layout and feature-parity release gates; `release/media-baseline/`.
+- Daemonarchy's mark in Omarchy's splash, `logo.svg` and branding.
 
-- Keep live-installer navigation and sound controls visible in narrow tiles;
-  allow oversized forms to scroll when a terminal shares the desktop.
+### Changed
 
-- Preload the selected VirtIO DRM module closure on live media and refuse to
-  detach an active VirtIO console during desktop startup. Fresh native image
-  and graphical installation qualification remain pending.
+- FreeBSD 16-CURRENT `6cbe1e6` (OSVERSION 1600032), ports with Omarchy 4.6.0, ConsoleKit2 seat fixes.
+- NVIDIA 620.73.04 and its generated GPU table; CUDA 13.5 for the installer's CUDA option.
+- The installer pins the image's exact Hyprland and Aquamarine archives before any disk write.
+- The MacBook firmware screen runs after the network check and downloads with progress.
+- The hostname is asked again with Omarchy 4.6's setup form; its prompts are translated.
+- The install trace starts before preflight and records target and package evidence.
+- Installer Ctrl-C is reliable; the progress screen bounds its terminal output.
+- Remote debugging stays usable when state storage fills; the rescue menu's SDDM retry is bounded.
+- The source checkout catalogue names src `6cbe1e6` and ports `be19f4dc`.
 
-- Check all selected image inspection readers before planned mastering work;
-  report missing tools together and declare a dedicated image-worker alignment
-  template. Preserve dry-run planning and native image admission checks.
+### Fixed
 
-- Verify current source-built ARM64 C and C++ consumers before and after compiler
-  SDK relocation, retaining explicit alias/mode transformations and failed controls.
-  Original suites and canonical SDK admission remain open.
+- The installer reported "CUDA and cudalab could not be installed" after a successful CUDA setup (since 1.5.1).
+- The capacity check made the kernel log "the primary GPT table is corrupt"; the old table is cleared first.
+- A Pi 4 overheated and shut down at the desktop while the shell redrew continuously.
 
-- Correct the current ARM64 source inventory to 516 packages and three repository
-  catalogs; retain the independently checked compiler candidate dependency graph.
-  Compiler execution and SDK acceptance remain open.
+### Removed
 
-- Pace installer animations by actual UTF-8 terminal traffic as well as CPU cost
-  and frame rate, preserving the original output bound on large color displays.
+- The live desktop and the graphical installer (operator decision, 2026-12-11). The medium boots into the text
+  installer and no longer carries Hyprland, seatd, D-Bus, Mesa, foot, GTK 3, sudo or the `live` account.
 
-- Measure dependency and compilation phases separately in the active ARM build;
-  independently verify 26 completed package intervals while retaining the limits
-  of short storage samples and unfinished release qualification.
+### Known limitations
 
-- Publish mastering product exports only after successful archive completion;
-  refuse unfinished, foreign-revision and symlinked source caches, and preserve
-  source file permissions under restrictive producer umasks.
-
-- Resolve installer packages for the selected image architecture, browser and
-  bundled desktop versions; reject invalid selections and failed catalogues.
-
-- Bind the working DGX Spark Linux reference to authenticated complete Ubuntu
-  source inputs and an independently verified patched source snapshot. Firmware
-  provenance and physical FreeBSD acceptance remain open.
-
-- Preserve installer-view termination signals through optional-feature and I/O
-  error handlers; keep interrupted views distinct from completed installations.
-  Native controls retain the original shutdown deadline and failed run.
-
-- Bind mastering checkpoints to the Poudriere make files and hooks actually
-  consumed, and refuse a misplaced top-level make file before package work.
-  Native regressions preserve the original failures; active builds are unchanged.
-
-- Verify physical Pi4 built-in Ethernet transfers in both directions on the
-  retained engineering kernel. Native SD card discovery and final-image network
-  acceptance remain open; the live setup session is preserved.
-
-- Identify the allocated Pi4 firmware’s enabled 3 GB RAM limit through read-only
-  variables and pinned official sources. Full-memory/DMA acceptance remains open.
-  Stage the current product checkout with native and independent byte/mode checks;
-  complete feeds and image assembly remain pending.
-
-- Record the retained Pi4 live compositor responding after eight hours with an
-  active display and visible installer dialog. Software rendering and unfinished
-  fresh-installation/hardware acceptance remain explicit.
-
-- Record exact amd64 constructor inputs and ARM32 baseline/worker prerequisites.
-  Native construction and final distribution acceptance remain open.
-
-- Verify the selected FreeBSD Snapper migration adaptation against the original
-  command-not-found failure (#334). Installed-package and amd64 update acceptance
-  remain pending.
-
-- Bind mastering construction checkpoints to consumed inputs and verified output
-  bytes, resume existing package sets, and use complete architecture-specific
-  roots. Planned 1.6 keeps normal recursive dependency checks and refuses the
-  legacy signing dispatch that would place signing before required QA.
-
-- Document release turnaround measurements, native storage constraints and
-  mastering resume/input-selection defects, with reproducible observations and
-  a prioritized repair plan. The assessment does not claim a build speedup or
-  completed 1.6 acceptance.
-
-- Bring the rescue console forward after graphical startup or an authenticated
-  desktop retry fails, stopping the failed SDDM instance so it cannot keep
-  selecting a blank graphical VT (#326). Keep the configured graphical login
-  and root authentication; package-closure repair remains separate.
+- 14 to 34 package scripts report errors during `pkg -r` installation without affecting the result, as in 1.5.1.
+- The USB image's backup GPT header is zero, as in 1.5.1.
+- The configurator's pre-install Extensions step does nothing (the helper needs `python3`, the medium has `python3.12`), as in
+  1.5.1; the install screen's Extensions menu works.
+- No GPU acceleration on the Raspberry Pis; the Pi 5's onboard Ethernet and Wi-Fi do not work; the Pi 4 is
+  limited to 3 GiB.
+- The NVIDIA RTX Spark is untested with 1.6.1.
 
 ## 1.5.1 (November 7, 2026)
 

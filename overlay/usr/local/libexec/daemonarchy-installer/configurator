@@ -203,8 +203,43 @@ user_form() {
   password_hash=$(printf '%s' "$password" | openssl passwd -6 -stdin)
 
   omarchy_prompt_identity || return $?
-  omarchy_prompt_hostname || return $?
+  daemonarchy_prompt_hostname || return $?
   omarchy_prompt_timezone || return $?
+}
+
+# Omarchy 4.6 replaced the hostname question with a generated name
+# (omarchy_generate_hostname). Keep asking, as 1.5.1 did, with that name
+# offered as the default. FreeBSD has no /sys/class/dmi, so hand the
+# generator the SMBIOS strings from kenv.
+daemonarchy_prompt_hostname() {
+  local status dmi value pattern
+  pattern=${OMARCHY_HOSTNAME_PATTERN:-'^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$'}
+  if declare -F omarchy_prompt_hostname >/dev/null; then
+    omarchy_prompt_hostname
+    return
+  fi
+
+  hostname=${OMARCHY_HOSTNAME_DEFAULT:-daemonarchy}
+  if declare -F omarchy_generate_hostname >/dev/null; then
+    dmi=$(mktemp -d "${TMPDIR:-/tmp}/daemonarchy-dmi.XXXXXX") && {
+      kenv -q smbios.system.maker >"$dmi/sys_vendor" 2>/dev/null
+      kenv -q smbios.system.product >"$dmi/product_name" 2>/dev/null
+      kenv -q smbios.system.version >"$dmi/product_version" 2>/dev/null
+      OMARCHY_DMI_DIR=$dmi omarchy_generate_hostname || hostname=${OMARCHY_HOSTNAME_DEFAULT:-daemonarchy}
+      rm -rf "$dmi"
+    }
+  fi
+
+  while true; do
+    value=$(gum input --value "$hostname" --prompt.foreground="#845DF9" \
+      --prompt "$(omarchy_form_text setupForm.hostnamePrompt)") && status=0 || status=$?
+    ((status == 0)) || return $status
+    if [[ $value =~ $pattern ]]; then
+      hostname=$value
+      return 0
+    fi
+    notice "$(omarchy_form_text setupForm.hostnameInvalid)" 1
+  done
 }
 
 user_step() {
@@ -597,6 +632,7 @@ network_step_title() {
     dns-try) echo "Asking $2 for $NB_DNS_NAME..." ;;
     clock) echo 'Checking the system clock...' ;;
     firmware) echo 'Checking device firmware...' ;;
+    apple-download) echo "Downloading the MacBook Wi-Fi firmware from Apple's recovery image (about 750 MiB)..." ;;
     wifi-prepare) echo 'Preparing Wi-Fi radios...' ;;
     static) echo "Setting the address on $2..." ;;
     *) echo 'Checking the network...' ;;
@@ -611,13 +647,36 @@ network_step_bound() {
     dns-fallback) echo 90 ;;
     clock) echo 90 ;;
     firmware|wifi-prepare) echo 900 ;;
+    # 750 MiB at 0.25 MiB/s; the importer's own 30-second read timeout
+    # catches a stalled connection long before this.
+    apple-download) echo 3600 ;;
     *) echo 60 ;;
   esac
 }
 
 nb_hook_run() {
+  [[ $1 != apple-download ]] || { nb_hook_run_progress "$@"; return; }
   gum spin --spinner pulse --title "$(network_step_title "$@")" -- \
     timeout "$(network_step_bound "$1")" "$NB_EXEC" "$@"
+}
+
+# A long download shows how far it has got instead of a bare spinner.
+nb_hook_run_progress() {
+  local pid status line last='' log=${NB_LOG:-$NB_STATE/log} start
+  start=$(wc -l <"$log" 2>/dev/null || echo 0)
+  say "$(network_step_title "$@")"
+  timeout "$(network_step_bound "$1")" "$NB_EXEC" "$@" </dev/null >/dev/null 2>&1 &
+  pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    line=$(tail -n "+$((start + 1))" "$log" 2>/dev/null | grep -a '^Apple recovery image: ' | tail -n 1)
+    if [[ -n $line && $line != "$last" ]]; then
+      say --foreground 8 "  ${line#Apple recovery image: }"
+      last=$line
+    fi
+    sleep 2
+  done
+  wait "$pid" && status=0 || status=$?
+  return "$status"
 }
 
 nb_hook_show() {
@@ -634,6 +693,7 @@ nb_hook_result() {
     dns|dns-fallback|dns-try|dns-ensure) label='DNS' ;;
     clock) label='System clock' ;;
     firmware) label='Device firmware' ;;
+    apple-download) label='MacBook Wi-Fi firmware download' ;;
     wifi-prepare) label='Wi-Fi radios' ;;
     wifi-join) label='Wi-Fi' ;;
     static) label='Static address' ;;
@@ -724,7 +784,7 @@ network_bringup_auto() { $nb_ui_ran || network_bringup_ui; }
 
 network_bringup_summary() {
   local line
-  while IFS= read -r line; do say --foreground 8 "$line"; done < <(nb_report dhcp wifi-join dns clock firmware)
+  while IFS= read -r line; do say --foreground 8 "$line"; done < <(nb_report dhcp wifi-join dns clock firmware apple-download)
 }
 
 network_bringup_options() {
@@ -765,9 +825,7 @@ network_step() {
   local mode=${1:-install}
   while true; do
     step "Network"
-    if [[ $mode == live ]]; then
-      say 'Configure networking for the live desktop. No installation is required.'
-    elif [[ $mode == remote-debug ]]; then
+    if [[ $mode == remote-debug ]]; then
       say "Configure a network address so your agent can reach this machine."
       say --foreground 8 "Internet access is not required for remote debug."
     else
@@ -791,9 +849,6 @@ network_step() {
       else
         say --foreground 3 "Choose DHCP, Wi-Fi, or manual setup to obtain an address."
       fi
-    elif [[ $mode == live ]] && network_has_address && [[ -n $(default_port) ]]; then
-      connected=true
-      say 'Live desktop network address and route are ready.'
     elif online; then
       connected=true
       via=$(default_port)
@@ -867,6 +922,10 @@ apple_firmware_step() {
     notice 'The expected BCM4364 B3 board was not detected. This firmware profile cannot be used.' 4
     return 1
   fi
+  # Bring the network up before offering sources. The network check downloads
+  # and verifies this firmware itself when a cable works, so the menu below is
+  # only reached when that did not happen, and its download choice can work.
+  network_bringup_auto
   if [[ -d $APPLE_FIRMWARE_STAGE ]] && apple_firmware_verify_live &&
      apple_firmware_radio_attached; then
     return 0
@@ -895,6 +954,11 @@ apple_firmware_step() {
         notice "No attached stick supplied a verified recovery image or board files." 4
         ;;
       "Download Apple's recovery image using Ethernet")
+        if ! online; then
+          notice "No network connection yet. Set one up, then the download starts." 3
+          network_step allow-offline
+          online || { notice "Still no network connection: ${network_probe_error:-not connected}" 4; continue; }
+        fi
         step "Downloading and verifying Apple recovery firmware"
         if apple_firmware_prepare download; then break; fi
         notice "Firmware download or radio attachment failed. Check the network and retry." 4

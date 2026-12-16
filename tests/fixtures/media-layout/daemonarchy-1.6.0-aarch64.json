@@ -1,0 +1,53 @@
+{
+  "boot_paths": [
+    "el-torito-efi",
+    "gpt-efi"
+  ],
+  "el_torito": [
+    {
+      "bootable": true,
+      "platform": 239,
+      "sectors": 4096
+    }
+  ],
+  "esps": [
+    {
+      "bytes": 2097152,
+      "bytes_per_sector": 512,
+      "clusters": 4039,
+      "fat_type": "FAT12",
+      "files": {
+        "EFI/BOOT/BOOTAA64.EFI": {
+          "bytes": 1389068,
+          "sha256": "e8f425229f43042fd6051377c7606d6036bf0465b83a7cce9fbb437814630f4b"
+        }
+      },
+      "index": 1,
+      "volume_label": "EFISYS"
+    }
+  ],
+  "gpt": [
+    {
+      "index": 1,
+      "name": "",
+      "sectors": 4096,
+      "start_lba": 80,
+      "type": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+    },
+    {
+      "index": 2,
+      "name": "DATRACE",
+      "sectors": 524288,
+      "start_lba": 2811904,
+      "type": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7"
+    }
+  ],
+  "image": "a.iso",
+  "mbr_partition_types": [
+    238,
+    0,
+    0,
+    0
+  ],
+  "schema": "daemonarchy/media-layout@1"
+}

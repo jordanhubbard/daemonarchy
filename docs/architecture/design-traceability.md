@@ -109,12 +109,10 @@ instead authors the supported project/Component contracts in place and explicitl
 selects root repository authority through the reviewed `litai reparent none`
 operation. No converted-stage or regenerated-source evidence is fabricated.
 
-At the 1.1.1 adoption checkpoint, the stable installed CLI was Literate AI
-1.3.0. A separate `litai-dev` on the HP used the exact reviewed framework
-wheel for the source fork's Standard binding. It validated `/usr/src` authority
-and three locks; that observation supplied no retained test receipt or native
-execution qualification. This historical checkpoint does not identify the
-currently selected controller or native worker tooling.
+The stable installed CLI remains Literate AI 1.3.0 from the 1.1.1 system. A
+separate `litai-dev` on the HP uses the exact reviewed framework wheel for the
+source fork's Standard binding. It validates `/usr/src` authority and three
+locks; no retained test receipt or native execution qualification exists.
 Framework issue [#22](https://github.com/jordanhubbard/literate-ai/issues/22)
 tracks the remaining executable capability and evidence gates. ADOPT-002 must
 qualify native FreeBSD execution and mixed-input custody before release
@@ -134,12 +132,8 @@ The native receipt policy anchors its candidate runner to the retained QEMU
 harness bytes and requires build, acceptance, source/dependency and test evidence.
 That harness does not yet produce a framework receipt; ADOPT-002 must qualify
 its adapter and complete the inventory, not fabricate `verification/current.json`.
-The configured framework receipt check therefore fails closed while authority
-and contract locks can pass. This is development status, not a product release
-blocker. The [release gate inventory](../release-gates.md) removes framework
-authority/lock/lifecycle/receipt checks from the product publication path; native
-product evidence remains required at its actual scope. Historical 1.1.1 evidence
-remains separate. No missing receipt is represented as passing.
+The configured receipt gate therefore fails closed while authority and contract
+locks can pass. Historical 1.1.1 evidence remains separate.
 
 Root Markdown entrypoints remain at their established paths. Links from declared
 framework documentation to those root documents use the public repository URL
@@ -149,7 +143,7 @@ the public repository paths so mutable resolver mutexes are not documentation
 assets. Source
 indexing is disabled. Future framework updates must preserve these boundaries.
 
-<!-- literate-ai:authority-reviewed sha256:bcab2147f62cd871a7c0e144323067466602a4516f447a6246bff618bb1328f9 -->
+<!-- literate-ai:authority-reviewed sha256:b14949086cd3fac2642e7650199cb736c167047d06636c64c3e99fa173b306e2 -->
 
 
 ## Rechecking preservation

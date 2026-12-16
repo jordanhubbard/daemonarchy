@@ -32,7 +32,7 @@ bash "$lp" poweroff
 [[ $(sed -n 2p "$work/calls") == 'shutdown -p now' ]]
 
 # Every reboot path in the installer goes through it.
-for f in launch live-backend; do
+for f in launch install-failed; do
   ! grep -nE '(^|[^-_a-z])shutdown -[rp] now' "$here/overlay/usr/local/libexec/daemonarchy-installer/$f" \
     || { echo "$f still calls shutdown directly" >&2; exit 1; }
 done
