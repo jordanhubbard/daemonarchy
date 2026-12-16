@@ -147,4 +147,11 @@ client=''
 "$work/remote-debug" resume </dev/null
 if ssh_client client true 2>/dev/null; then fail 'revoked grant resumed'; fi
 kill -0 "$unrelated" || fail 'unpair signaled unrelated process'
+# Unpair revokes approvals, not the server identity: a new pairing keeps the
+# fingerprint agents and the operator already know, and inherits no approval.
+"$work/remote-debug" _start "$((port + 2))" >"$work/repaired-start"
+[[ $(sha256 -q "$work/state/host_key.pub") == "$host" ]] || fail 'unpair changed the server identity'
+if compgen -G "$work/state/*.approved" >/dev/null; then fail 'new pairing inherited a revoked approval'; fi
+"$work/remote-debug" unpair >/dev/null
 echo 'PASS: durable approval, host pin, public status, SFTP, stale PID/generation safety, unknown-key refusal and revocation'
+echo 'PASS: the server identity survives unpair while every approval is revoked'

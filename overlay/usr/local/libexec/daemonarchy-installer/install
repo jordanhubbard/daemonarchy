@@ -394,8 +394,16 @@ if $platform_boot_selected; then
   traced platform_boot "$platform_boot_python" -I "$platform_boot_helper" install \
     --product "$platform_boot_product" --bundle "$platform_boot_bundle" --target "$TARGET" --abi "$ABI" \
     --shared "$shared_install" >"$diagnostics_dir/platform-boot.json"
-fi
-if [[ $(sysctl -n machdep.bootmethod) == UEFI ]]; then
+  # The Pi UEFI keeps its variables in RPI_EFI.fd on the medium it started from
+  # (here the installer stick) and refuses writes from a running system, so no
+  # boot entry is registered. A present USB stick boots first; the installed
+  # loader hands over to it (usb-first.lua) and the SD card boots otherwise.
+  cp "$ISO_SHARE/usb-first.lua" "$TARGET/boot/lua/"
+  if [[ ! -e $TARGET/boot/lua/local.lua ]]; then
+    printf '%s\n' '-- Raspberry Pi: start a present USB stick before the installed system.' \
+      'pcall(function() require("usb-first").run() end)' >"$TARGET/boot/lua/local.lua"
+  fi
+elif [[ $(sysctl -n machdep.bootmethod) == UEFI ]]; then
   # The qualified loader follows the pool's active BE; older loaders need the
   # existing explicit dataset selection, including on shared disks.
   efi_environment=$(efi_root_environment "$POOL" "$efi_pool_selector")

@@ -267,4 +267,33 @@ rm -f "$debug_command.live" "$debug_command.calls"
   mv "$debug_command" "$debug_command.away"
   rescue_watch_debug
 )
+# When the daemonarchy_debug rc service already watches the grant (always so on
+# boards without ttyv0, such as the Pi 5), the console monitor adds no second loop.
+(
+  id() { echo 0; }
+  rescue_watch_running() { return 0; }
+  rescue_watch_debug() { echo watch >>"$work/monitor-loops"; }
+  rescue_resume_debug() { echo resume >>"$work/monitor-loops"; }
+  monitor_desktop() { :; }
+  rescue_wait_boot_output() { :; }
+  rescue_record() { :; }
+  rescue_menu() { :; }
+  rescue_main monitor
+  wait
+  [[ ! -e $work/monitor-loops ]]
+)
+# The rc service's watch mode runs both loops itself, logged, with no console.
+(
+  id() { echo 0; }
+  rescue_log=$work/watch-mode.log
+  rescue_watch_debug() { echo watch; }
+  rescue_resume_debug() { echo resume; }
+  rescue_main watch </dev/null
+  grep -qx watch "$work/watch-mode.log"
+  grep -qx resume "$work/watch-mode.log"
+)
+grep -q '/usr/local/sbin/daemonarchy-rescue watch' "$here/overlay/usr/local/etc/rc.d/daemonarchy_debug"
+grep -q 'REQUIRE: NETWORKING' "$here/overlay/usr/local/etc/rc.d/daemonarchy_debug"
+grep -q 'daemonarchy_debug_enable="YES"' "$here/overlay/usr/local/libexec/daemonarchy-installer/rescue-setup"
 echo 'PASS: interrupted install, GUI timeout/crash, authenticated pairing/unpairing, menu toggle and boot-to-menu without input'
+echo 'PASS: boot resume runs from the rc service without a ttyv0 console, with no duplicate console loops'

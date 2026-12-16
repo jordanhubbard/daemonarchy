@@ -378,6 +378,19 @@ reading every file back, so the installed disk boots on its own. A shared
 (dual-boot) ESP on a Pi is refused before any disk change. Other aarch64
 machines ignore the payload. No EEPROM setting is changed.
 
+**Boot order on an installed Pi: a present USB stick wins.** The Pi UEFI keeps
+its variables in `RPI_EFI.fd` on the medium it started from and refuses
+variable writes from the running system, so the installer registers no UEFI
+boot entry on a Pi (it would land on the installer stick, not the SD card).
+Instead the installed loader runs `/boot/lua/usb-first.lua` from `local.lua`:
+when another disk's EFI partition carries Pi UEFI firmware and
+`EFI/BOOT/BOOTAA64.EFI` but no `EFI/FreeBSD` (an installer or trace stick, never
+an installed system), it says so, waits five seconds and chains to the stick's
+loader. Any key during the wait boots the installed system; with no stick the
+SD card boots with no wait. Remove the stick after installing to boot the SD
+card. `daemonarchy_usb_first="NO"` in `/boot/loader.conf` turns this off.
+`lua5.4 tests/loader-usb-first.lua` checks the selection with the loader stubbed.
+
 The release `verify` step runs `scripts/media-layout.py compare
 --require-pi4-esp` for aarch64: FAT16 or larger, and `RPI_EFI.FD`, `CONFIG.TXT`,
 `START4.ELF`, `FIXUP4.DAT`, `BCM2711-RPI-4-B.DTB` and the loader present. This

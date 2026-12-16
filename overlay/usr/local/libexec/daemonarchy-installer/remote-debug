@@ -3,6 +3,10 @@
 set -euo pipefail
 source "$(dirname "$0")/network-addresses"
 state=/var/db/daemonarchy/remote-debug
+# The server's own SSH identity. It lives outside the grant so stopping or
+# unpairing revokes every agent approval without changing the fingerprint the
+# operator and agents already know.
+identity=$state-identity
 legacy=/var/run/daemonarchy-remote-debug
 self=/usr/local/libexec/daemonarchy-installer/remote-debug
 public_state=/var/run/daemonarchy-debug.status
@@ -540,6 +544,28 @@ stop_server() {
   session_transition stop "$session_generation" >/dev/null 2>&1 || true
 }
 
+# Reuse the retained server identity for a new grant. Refuses anything that is
+# not a root-owned, private, valid key pair, which then gets a fresh identity.
+restore_identity() {
+  [[ -d $identity && ! -L $identity && -O $identity && $(stat -f %Lp "$identity") == 700 ]] || return 1
+  [[ -f $identity/host_key && ! -L $identity/host_key && -O $identity/host_key &&
+     -f $identity/host_key.pub && ! -L $identity/host_key.pub && -O $identity/host_key.pub ]] || return 1
+  [[ $(ssh-keygen -y -f "$identity/host_key" 2>/dev/null | awk '{print $1, $2}') == \
+     "$(awk '{print $1, $2}' "$identity/host_key.pub")" ]] || return 1
+  install -m 600 "$identity/host_key" "$state/host_key" &&
+    install -m 600 "$identity/host_key.pub" "$state/host_key.pub"
+}
+
+keep_identity() {
+  local temporary
+  [[ ! -L $identity ]] || return 1
+  temporary=$(mktemp -d "${identity%/*}/.debug-identity.XXXXXX") || return 1
+  install -m 600 "$state/host_key" "$state/host_key.pub" "$temporary/" &&
+    fsync "$temporary/host_key" "$temporary/host_key.pub" "$temporary" || { rm -rf "$temporary"; return 1; }
+  rm -rf "$identity"
+  mv "$temporary" "$identity" && fsync "${identity%/*}"
+}
+
 validate_server_start() {
   local port=$1
   [[ $(id -u) == 0 && $(uname -s) == FreeBSD ]] || fail 'Requires a FreeBSD root console.'
@@ -574,9 +600,14 @@ create_server() {
   trap 'exit 130' INT
   trap 'exit 143' TERM HUP
   if [[ $session_created_new == yes ]]; then
-    ssh-keygen -q -t ed25519 -N '' -f "$state/host_key"
+    restore_identity || {
+      ssh-keygen -q -t ed25519 -N '' -f "$state/host_key"
+      keep_identity || true
+    }
   else
     ssh-keygen -y -f "$state/host_key" >/dev/null
+    # A grant from before the identity was retained keeps its key from now on.
+    [[ -e $identity || -L $identity ]] || keep_identity || true
   fi
   printf '%s\n' "$port" >"$state/port"
   rm -rf "$state/connected"
@@ -731,7 +762,7 @@ show_status() {
   echo 'Server fingerprint:'
   ssh-keygen -l -f "$state/host_key.pub"
   echo
-  echo 'Approved keys and this server identity survive reboot until you stop or unpair.'
+  echo 'Approved keys survive reboot until you stop or unpair; this server identity is kept even then.'
   echo 'A new agent should tell you its SSH key fingerprint.'
   echo 'Approve only the matching fingerprint when the pairing request appears.'
   echo 'Waiting for an authenticated agent. Connection and progress will appear here.'
@@ -907,7 +938,8 @@ access enabled until the console operator stops the listener.
 
 The listener asks before first enabling access and before pairing each new key.
 On an installed system, approval and the server identity survive reboots, and
-the recovery console resumes access automatically when networking is available.
+access resumes automatically at boot when networking is available. Stop and
+unpair revoke every approval but keep the server identity.
 Stale listener PIDs do not discard approval or grant permission to kill another process.
 Press Enter or Ctrl-C in the listener to stop it and return to this shell, or
 type b and Enter to leave it running in the background. During the install the

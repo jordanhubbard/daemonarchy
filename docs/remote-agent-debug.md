@@ -49,10 +49,15 @@ identify the replaceable partition or free space explicitly.
 Press **Enter** on the debug screen to stop access and return to the debug shell.
 This closes the listener and its SSH connections and discards pairing
 approvals. From another local console, `daemonarchy-debug unpair` performs the
-same revocation, including terminating the listener's SSH connections.
+same revocation, including terminating the listener's SSH connections. Neither
+changes the server fingerprint: the machine keeps its debugging identity in
+`/var/db/daemonarchy/remote-debug-identity`, so a later pairing presents the
+same host key and only the agent approvals start over.
 Development images now retain an installed-system debugging grant across reboot.
-The recovery console restarts the listener when networking is available, keeping
-the same server fingerprint and approved client keys. The agent reconnects with
+The `daemonarchy_debug` service resumes the listener at boot when networking is
+available, keeping the same server fingerprint and approved client keys. It does
+not depend on a `ttyv0` console, so boards whose console is serial (the
+Raspberry Pi 5) resume too; it never creates a grant. The agent reconnects with
 its existing key; no new approval is required. An SSH disconnect or reboot does
 not end a hardware bring-up session. The boot console continues checking an
 active grant after the listener starts, and retries if that listener later exits.
