@@ -382,14 +382,22 @@ machines ignore the payload. No EEPROM setting is changed.
 its variables in `RPI_EFI.fd` on the medium it started from and refuses
 variable writes from the running system, so the installer registers no UEFI
 boot entry on a Pi (it would land on the installer stick, not the SD card).
-Instead the installed loader runs `/boot/lua/usb-first.lua` from `local.lua`:
-when another disk's EFI partition carries Pi UEFI firmware and
-`EFI/BOOT/BOOTAA64.EFI` but no `EFI/FreeBSD` (an installer or trace stick, never
-an installed system), it says so, waits five seconds and chains to the stick's
-loader. Any key during the wait boots the installed system; with no stick the
+Instead the installed loader runs `/boot/lua/usb-first.lua` from `local.lua`.
+Daemonarchy sticks are hybrid ISO images, and the loader reads them as one ISO
+9660 filesystem on the whole disk (`disk1:`), which an installed system never
+has. When another disk carries `/boot/loader.efi` that way, or its EFI
+partition carries Pi UEFI firmware and `EFI/BOOT/BOOTAA64.EFI` but no
+`EFI/FreeBSD`, the hook says so, waits five seconds and chains to the stick's
+loader. It names the ISO loader through partition 1 (`disk1p1:/boot/loader.efi`)
+so `chain` hands it the stick's EFI partition as its boot device; named
+`disk1:`, the started loader has no boot device and the Pi UEFI stops with a
+Synchronous Exception. Any key during the wait boots the installed system; with no stick the
 SD card boots with no wait. Remove the stick after installing to boot the SD
 card. `daemonarchy_usb_first="NO"` in `/boot/loader.conf` turns this off.
-`lua5.4 tests/loader-usb-first.lua` checks the selection with the loader stubbed.
+`lua5.4 tests/loader-usb-first.lua` checks the selection with the loader stubbed. On
+a Pi 4 (Cortex-A72 r0p3, SD install on ZFS) with the r6 aarch64 stick inserted,
+the countdown appeared and the stick's installer started; with the stick
+removed, the SD system booted (2026-12-16). The Pi 5 has not been tried.
 
 The release `verify` step runs `scripts/media-layout.py compare
 --require-pi4-esp` for aarch64: FAT16 or larger, and `RPI_EFI.FD`, `CONFIG.TXT`,
