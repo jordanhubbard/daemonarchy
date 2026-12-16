@@ -252,7 +252,7 @@ python3 tests/package-mirror-plan.py -v ; python3 tests/release-check-1.4.py -v
 python3 -I tests/plugins-and-games.py -v ; python3 -I tests/extension-bundles.py -v
 python3 tests/install-trace.py -v ; python3 tests/parallel-fetch.py -v
 bash tests/master-release.sh ; bash tests/build-release-packages.sh
-bash tests/live-backend.sh ; bash tests/live-desktop.sh ; lua5.4 tests/loader-live-menu.lua
+bash tests/live-image-runtime.sh ; lua5.4 tests/loader-live-menu.lua
 ```
 
 The complete list is the set of `tests/*.py` and `tests/*.sh` that `.github/workflows/release-14-controls.yml` and `native-graph.yml` invoke. A handful of those (the ones the CI "controls" job runs after installing the framework wheel) import `literate_ai`, so they need Literate AI installed.
@@ -1099,13 +1099,11 @@ On an older installer, `kldload linux64` from its root shell enables the missing
 ABI; do not rerun the whole installer over an existing target merely to retry
 the package transaction.
 
-CUDA/toolkit and cudalab installation are withheld in the current release.
-`cuda_options_prepare` rejects `install_cuda=true` before disk writes, including
-unattended installation. Their development scripts and portable tests remain
-in the tree, but the earlier RTX 4090 driver-API result does not qualify the
-complete toolkit, Unified Memory or cudalab. See the [application policy](docs/freebsd-application-policy.md)
-and [retained hardware results](docs/testing-1.1-hardware-observations.md).
-Desktop NVIDIA driver installation remains separate from this disabled option.
+With an NVIDIA GPU, the installer offers CUDA and Cudalab (`install_cuda`, default on when an NVIDIA GPU
+is detected). `cuda_options_prepare` refuses `install_cuda=true` without a supported NVIDIA GPU, before any
+disk write. `daemonarchy-linux-cuda` installs the Linux CUDA toolkit that matches the packaged driver: CUDA 13.5
+for NVIDIA 620.73.04 in 1.6.1. `prepare-cudalab` then builds Cudalab in the target. In 1.6.1 this was checked on
+an RTX 5080 (MSI Raider 18 HX). The NVIDIA desktop driver is installed whether or not CUDA is chosen.
 
 ## Remote debugging on a test machine
 

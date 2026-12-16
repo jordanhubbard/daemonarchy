@@ -1,8 +1,8 @@
 # 1.6.1: restart 1.6 from 1.5.1
 
-- **Status:** active
+- **Status:** completed
 - **Owning queue item:** [REL161-001](active-work.md#rel161-001-release-161-with-no-functional-regression-against-151)
-- **Completion / archival evidence:** pending; nothing here is claimed done until the release record names the exact images and their results.
+- **Completion / archival evidence:** published as `daemonarchy-1.6.1` on 2026-12-16 ([release notes](../release-1.6.1.md)); images, feeds and hardware results in [`verification/1.6.1/`](../../verification/1.6.1/parity.md); parity in `release/parity-1.5.1.json`.
 
 **Decision (operator, 2026-12-11).** 1.6 must improve on 1.5.1 in every respect,
 with no functional regressions. 1.6.0 did not meet that and its images were
@@ -83,7 +83,7 @@ required by `build-iso.sh` for aarch64) and the installer copies them to the
 target ESP on a Pi. The root is read in place, so the 3 GiB limit no longer
 blocks the boot. `master-release.sh verify` requires the Pi files on the aarch64
 ESP (`media-layout.py --require-pi4-esp`, not waivable). Details:
-[aarch64.md](../aarch64.md#raspberry-pi-4-boot-firmware-planned-for-161). The operator
+[aarch64.md](../aarch64.md#raspberry-pi-4-boot-firmware). The operator
 booted the physical Pi 4 from the aarch64 candidate built at `b325ae6c` (ISO
 SHA-256 `1a99cf40…`) to the installer and started an installation on
 2026-12-11. An installed boot is still needed before the release notes claim
@@ -106,7 +106,7 @@ The installer copies those files to the target ESP on SMBIOS product
 and without Pi 4 files (`media-layout.py --require-pi5-esp`, not waivable,
 against the 1.5.1 aarch64 baseline), and the release records list the image
 (`"boards": ["rpi5"]`). Details:
-[aarch64.md](../aarch64.md#raspberry-pi-5-image-planned-for-161-unconfirmed-on-hardware).
+[aarch64.md](../aarch64.md#raspberry-pi-5-image).
 
 A single ESP for both boards was the first design and is not possible: both
 UEFIs write their variable store into the file named `RPI_EFI.FD` on every boot,

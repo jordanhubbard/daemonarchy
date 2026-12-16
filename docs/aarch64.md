@@ -12,7 +12,20 @@ first native results:
   boots to the installer menu under QEMU/EDK2
   ([record](#worker-record-native-bulk-unsigned-feed-and-uefi-iso-2026-10-27)).
 
-## Status in 1.5.0: a community-validation image
+## Status in 1.6.1: Raspberry Pi 4 and Raspberry Pi 5
+
+1.6.1 publishes two arm64 installer images: `daemonarchy-1.6.1-aarch64.iso.xz` for the Raspberry Pi 4 and
+generic arm64 UEFI machines, and `daemonarchy-rpi5-1.6.1-aarch64.iso.xz` for the Raspberry Pi 5, plus the
+trace image `daemonarchy-hwtrace-1.6.1-aarch64.img.xz`. The operator installed a Pi 4 and a Pi 5 from
+USB sticks, and both reached the Omarchy desktop from their installed disks
+([hardware results](release-1.6.1.md#hardware-results)). This is the first physical arm64 hardware Daemonarchy supports.
+The desktop runs on the firmware's framebuffer (`efifb_drm`) with Mesa's llvmpipe on the CPU, because FreeBSD has no
+VideoCore driver and the Pi UEFI firmwares run in ACPI mode. Omarchy chooses its lighter look there by itself.
+The board-specific details are in [Raspberry Pi 4 boot firmware](#raspberry-pi-4-boot-firmware) and
+[Raspberry Pi 5 image](#raspberry-pi-5-image). The generic image also installs in QEMU under UEFI. The NVIDIA RTX
+Spark has not been tried with 1.6.1 ([application note](application-note-rtx-spark.md)).
+
+## Status in 1.5.0: a community-validation image (history)
 
 The 1.5.0 release publishes `daemonarchy-1.5.0-aarch64.iso.xz` and the aarch64 hardware trace image
 `daemonarchy-hwtrace-1.5.0-aarch64.img.xz`. In QEMU with an e1000e network card the final image installs (all 919 archives, about 20 minutes) and boots under UEFI, and the signed-repository, feed-URL and no-FreeBSD-repository checks pass. **Known issue:** with QEMU's default virtio-net card the install stalls during the package fetch: about a minute in, the guest stops servicing receive on vtnet0, so every lookup and download then times out; bringing the interface down and up revives it. Use `-device e1000e` until this is fixed. The automated desktop check first timed out on the e1000e run because the harness's QEMU `virt` guest had no keyboard to type the SDDM password with; with a USB keyboard added and nothing else changed it passed (graphical login, input, the Epiphany browser and the package manager). The image remains a community-validation
@@ -320,7 +333,7 @@ Portable checks: `bash tests/image-architecture.sh`, `sh tests/package-repositor
 `python3 tests/release-asset-names.py` and, with the LitAI interpreter,
 `tests/release-input-graph.py`.
 
-## Raspberry Pi 4 boot firmware (planned for 1.6.1)
+## Raspberry Pi 4 boot firmware
 
 The Pi 4 EEPROM bootloader needs its own first-stage firmware on the medium's
 FAT partition; with only `EFI/BOOT/BOOTAA64.EFI` it stops at "Firmware not
@@ -380,12 +393,12 @@ so the first boot can stop in network boot or the Shell. Choose the USB disk in
 the firmware Boot Manager (Esc at the Raspberry Pi logo). A USB-first default
 needs a preset variable store and remains deferred.
 
-## Raspberry Pi 5 image (planned for 1.6.1, unconfirmed on hardware)
+## Raspberry Pi 5 image
 
 The Pi 5 has its own aarch64 image, `daemonarchy-rpi5-VERSION-aarch64.iso.xz`.
 Its live root, kernel, packages and installer are those of the aarch64 installer
-image; only the ESP differs. No Pi 5 has booted it yet, so nothing here claims
-that Daemonarchy runs on a Pi 5.
+image; only the ESP differs. A Pi 5 installed from it and reached the desktop
+([hardware results](release-1.6.1.md#hardware-results)).
 
 **Firmware.** [worproject/rpi5-uefi](https://github.com/worproject/rpi5-uefi)
 release v0.3 (2024-03-16), asset `RPi5_UEFI_Release_v0.3.zip`, 1,252,807 bytes,
@@ -476,10 +489,10 @@ files with the digests above under their upstream names, and no `START4.ELF`,
 1.5.1 counterpart, so it is compared with the 1.5.1 aarch64 baseline, the generic
 UEFI boot floor it shares; no new baseline file is needed.
 
-**What to expect on a Pi 5 (public reports, not our tests).** FreeBSD on
+**What to expect on a Pi 5.** FreeBSD on
 rpi5-uefi in ACPI mode is reported to work with USB, the console, NVMe and SD. The onboard Ethernet and Wi-Fi sit behind the RP1
-southbridge, for which FreeBSD has no driver, so they do not work: install from
-the stick's offline package repository or use a USB Ethernet adapter.
+southbridge, for which FreeBSD has no driver, so they do not work: use a USB
+Ethernet adapter.
 
 Portable checks: `python3 tests/platform-boot.py` (set
 `DAEMONARCHY_PI5_FIRMWARE_ZIP` to also stage the real ZIP),

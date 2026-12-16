@@ -1,5 +1,97 @@
 # Changelog
 
+## 1.6.1 (December 16, 2026)
+
+Base: FreeBSD 16.0-CURRENT (OSVERSION `1600032`), daemonarchy-src `6cbe1e6`, ports `233fbf92`, installer
+`2b746dea`. Application feeds `packages-16-amd64-1.6.1-r4` and `packages-16-aarch64-1.6.1-r4`, checkout
+feeds `checkouts-16-amd64-1.6.1-r4` and `checkouts-16-aarch64-1.6.1-r4`, extensions feeds
+`extensions-16-amd64-1.6.1` and `extensions-16-aarch64-1.6.1`. See the [release notes](docs/release-1.6.1.md).
+Restarted from the `daemonarchy-1.5.1` tag after 1.6.0's images were withdrawn; 1.6.0 stays a pre-release tag.
+
+### Highlights
+
+- Raspberry Pi 4 and Raspberry Pi 5 install and run the desktop (CPU rendering on the UEFI framebuffer), from
+  `daemonarchy-1.6.1-aarch64` and the new `daemonarchy-rpi5-1.6.1-aarch64` image.
+- No regressions from 1.5.1, enforced: the media-layout gate (`scripts/media-layout.py`) and the feature-parity
+  gate (`scripts/feature-parity.py`, `release/parity-1.5.1.json`).
+- Omarchy 4.6.0, Hyprland 0.57.2 and Aquamarine 0.16.0 on FreeBSD 16-CURRENT `6cbe1e6`, with Daemonarchy branding
+  inside Omarchy.
+- NVIDIA 620.73.04 with 12 more GPU IDs; the installer's CUDA option installs CUDA 13.5 and Cudalab builds and
+  runs (RTX 5080).
+- A whole-disk install refuses counterfeit-capacity disks before writing them.
+
+### Added
+
+- `daemonarchy-rpi5-VERSION-aarch64` image with the rpi5-uefi v0.3 firmware (`force_turbo=0`); `PLATFORM_BOARD`
+  in `build-iso.sh` and `master-release.sh`.
+- The Pi 4 UEFI firmware (pftf v1.53) in a 16 MiB FAT16 EFI partition on the aarch64 image, copied to the
+  target by the installer.
+- Raspberry Pi graphics through `efifb_drm` with software rendering; Omarchy's lighter look from the first
+  configuration load on the Pis (x11-wm/omarchy 4.6.0_5).
+- Disk capacity check before the whole-disk layout (`tests/disk-capacity.sh`).
+- Media-layout and feature-parity release gates; `release/media-baseline/`.
+- Daemonarchy's mark in Omarchy's splash, `logo.svg` and branding.
+
+### Changed
+
+- FreeBSD 16-CURRENT `6cbe1e6` (OSVERSION 1600032), ports with Omarchy 4.6.0, ConsoleKit2 seat fixes.
+- NVIDIA 620.73.04 and its generated GPU table; CUDA 13.5 for the installer's CUDA option.
+- The installer pins the image's exact Hyprland and Aquamarine archives before any disk write.
+- The MacBook firmware screen runs after the network check and downloads with progress.
+- The hostname is asked again with Omarchy 4.6's setup form; its prompts are translated.
+- The install trace starts before preflight and records target and package evidence.
+- Installer Ctrl-C is reliable; the progress screen bounds its terminal output.
+- Remote debugging stays usable when state storage fills; the rescue menu's SDDM retry is bounded.
+- The source checkout catalogue names src `6cbe1e6` and ports `be19f4dc`.
+
+### Fixed
+
+- The installer reported "CUDA and cudalab could not be installed" after a successful CUDA setup (since 1.5.1).
+- The capacity check made the kernel log "the primary GPT table is corrupt"; the old table is cleared first.
+- A Pi 4 overheated and shut down at the desktop while the shell redrew continuously.
+
+### Removed
+
+- The live desktop and the graphical installer (operator decision, 2026-12-11). The medium boots into the text
+  installer and no longer carries Hyprland, seatd, D-Bus, Mesa, foot, GTK 3, sudo or the `live` account.
+
+### Known limitations
+
+- 14 to 34 package scripts report errors during `pkg -r` installation without affecting the result, as in 1.5.1.
+- The USB image's backup GPT header is zero, as in 1.5.1.
+- No GPU acceleration on the Raspberry Pis; the Pi 5's onboard Ethernet and Wi-Fi do not work; the Pi 4 is
+  limited to 3 GiB.
+- The NVIDIA RTX Spark is untested with 1.6.1.
+
+## 1.5.1 (November 7, 2026)
+
+Base: FreeBSD 16.0-CURRENT (OSVERSION `1600029`), daemonarchy-src `cb38d64`, ports `8e28793a`, installer
+`b6b91517`. Application feeds `packages-16-amd64-1.5.1` and `packages-16-aarch64-1.5.1`, checkout feeds
+`checkouts-16-amd64-1.5.1` and `checkouts-16-aarch64-1.5.1`. See the [release notes](docs/release-1.5.1.md).
+The amd64 image was installed on the MSI Raider 18 HX and the MacBookPro16,1. On the NVIDIA RTX Spark the arm64
+image still hangs after starting the fourth CPU; Spark support moves to 1.6. The onboarding video was deferred.
+
+### Added
+
+- A newcomer README and a narrative-first HACKING guide; [installer reference](docs/installer-reference.md).
+- User and engineering slide decks under [docs/presentations](docs/presentations/README.md).
+
+### Changed
+
+- The boot menu waits 10 seconds instead of 3, on the image and the installed system (#290).
+- The Packages menu opens `daemonarchy-pkg`; OctoPkg stays as **Packages (OctoPkg)** (daemonarchy-ports #53).
+
+### Fixed
+
+- The arm64 virtio-net receive stall: virtqueue notification checks use a full barrier on every architecture
+  (daemonarchy-src #59, #61).
+- A failed installation stops on a failure screen with the end of the install log and a menu (view the log,
+  shell, reboot, power off) instead of a bare shell after `[exited]`; a progress warning no longer turns a
+  successful installation into a failure ([#257](https://github.com/jordanhubbard/daemonarchy/issues/257), #281).
+- Console messages no longer shift the install screen: the live image keeps syslog off the console, the screen
+  redraws itself (and on `C-b r`), and ntpd tolerates a large clock step
+  ([#244](https://github.com/jordanhubbard/daemonarchy/issues/244), #282).
+
 ## 1.5.0 (November 4, 2026)
 
 Base: FreeBSD 16.0-CURRENT (OSVERSION `1600029`), daemonarchy-src `303b364`,

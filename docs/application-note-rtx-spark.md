@@ -1,5 +1,12 @@
 # Application note: NVIDIA RTX Spark laptop (aarch64)
 
+**1.6.1 status (December 2026).** Support is still deferred. The 1.6.1 kernel (daemonarchy-src `6cbe1e6`)
+includes the bounded secondary-CPU start from
+[daemonarchy-src #53](https://github.com/jordanhubbard/daemonarchy-src/pull/53), which was merged and shipped
+in 1.5.1. On the Spark, the 1.5.1 image still hung after starting the fourth CPU. No Spark has booted a
+1.6.1 image, so nothing here claims that 1.6.1 works on it. The observations below are from 1.5.0 and
+1.5.1.
+
 Updated November 3, 2026. The **NVIDIA RTX Spark** ARM laptop is an official
 Daemonarchy target for 1.5.0 and the first physical aarch64 machine the project
 tests. **It does not yet boot to a desktop.** For 1.5.0 this hardware is released
@@ -41,8 +48,10 @@ and where it stops, has not been established.
 
 A bounded-wait patch ([daemonarchy-src #53](https://github.com/jordanhubbard/daemonarchy-src/pull/53))
 makes the boot CPU give up after two seconds, report `CPU n (mpidr) failed to
-start`, and continue with the CPUs that did start. It is a draft and has not run
-on this machine.
+start`, and continue with the CPUs that did start. It was merged
+([#60](https://github.com/jordanhubbard/daemonarchy-src/pull/60)) and ships from 1.5.1. On this machine the
+1.5.1 image still hung after starting the fourth CPU, so the patch makes the failure observable without
+fixing it.
 
 ## Workaround
 
