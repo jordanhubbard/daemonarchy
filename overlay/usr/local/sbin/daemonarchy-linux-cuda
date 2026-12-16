@@ -49,7 +49,11 @@ linux_shell() {
 
 ensure_linuxulator() {
   sysrc linux_enable=YES >/dev/null
-  service linux start || service linux status
+  # rc.d/linux has no status command, and a second start fails with "Device
+  # busy" when its file systems are already mounted (the installer runs setup,
+  # then prepare-cudalab). Judge by the mounts themselves.
+  service linux start 2>/dev/null || true
+  [[ -r $linux_root/proc/cpuinfo && -c $linux_root/dev/null ]] || fail 'The Linuxulator did not start.'
   cp /etc/resolv.conf /etc/hosts "$linux_root/etc/"
 }
 
