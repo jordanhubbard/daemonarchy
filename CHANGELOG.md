@@ -9,7 +9,7 @@
 - Stopping or unpairing remote debugging keeps the server's host key; only agent approvals are revoked,
   so the fingerprint no longer changes with every new pairing.
 - Raspberry Pi: an inserted USB stick boots before the installed system (`usb-first.lua`, with a
-  five-second key escape). The installer no longer registers a UEFI boot entry on a Pi, where it
+  five-second key escape; hybrid ISO sticks are chained through their EFI partition). The installer no longer registers a UEFI boot entry on a Pi, where it
   could only reach the installer stick's own firmware variables.
 
 ## 1.6.1 (December 16, 2026)
