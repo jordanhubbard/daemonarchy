@@ -2,6 +2,14 @@
 
 Follow [SKILL.md](SKILL.md) for project authority, source retention and evidence.
 
+## Repositories are one group
+
+daemonarchy, daemonarchy-src, daemonarchy-ports, daemonarchy-desktop, omarchy
+and omarchy-freebsd make up one product and are treated as a group. A decision
+made for one applies to them all: branching, merging, tagging, releasing,
+withdrawing, closing superseded work and policy changes. When you act on one
+repository, apply the same action to the others or record why it does not apply.
+
 <!-- CODEGRAPH_START -->
 ## CodeGraph
 
