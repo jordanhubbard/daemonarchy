@@ -40,6 +40,24 @@ class NativePlanTests(unittest.TestCase):
     def test_complete_exact_native_plan(self):
         self.assertEqual(plan.parse_plan(self.output, self.expected, {"Capture"}), self.expected)
 
+    def test_native_reverse_dependency_annotations(self):
+        output = summary(["desktop: 1.0,1", "library: 2.0_3 (required by desktop, other-app)"])
+        self.assertEqual(plan.parse_plan(output, self.expected, {"Capture"}), self.expected)
+        output = summary(["desktop: 1.0,1 [Capture] (required by other-app)",
+                          "library: 2.0_3 [Capture] (required by desktop)"])
+        self.assertEqual(plan.parse_plan(output, self.expected, {"Capture"}), self.expected)
+
+    def test_annotations_do_not_hide_identity_changes_or_unparsed_text(self):
+        for entry in ("library: 2.0_4 (required by desktop)",
+                      "library: 2.0_3 [Other] (required by desktop)",
+                      "library: 2.0_3 (required by )",
+                      "library: 2.0_3 (required by desktop,)",
+                      "library: 2.0_3 (required by desktop) extra",
+                      "library: 2.0_3 (required by desktop) (required by desktop)",
+                      "library: 2.0_3 (required by desktop [Other])"):
+            with self.subTest(entry=entry), self.assertRaises(ValueError):
+                plan.parse_plan(summary(["desktop: 1.0,1", entry]), self.expected, {"Capture"})
+
     def test_missing_or_empty_evidence_refuses(self):
         for output in ("", "The most recent versions of packages are already installed\n",
                        "Number of packages to be installed: 2\n"):
