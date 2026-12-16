@@ -136,6 +136,11 @@ rescue_resume_debug() {
 # time. This loop never ends: each pass clears a listener left behind by a removed
 # session, restarts one that stopped answering, resumes an approved one, and
 # republishes the status the desktop shows (which carries its own timestamp).
+# The rc service's watcher, found by its exact command line.
+rescue_watch_running() {
+  pgrep -f '^/bin/sh /usr/local/sbin/daemonarchy-rescue watch$' >/dev/null 2>&1
+}
+
 rescue_watch_debug() {
   [ -x "$debug_command" ] || return 0
   while :; do
@@ -259,8 +264,12 @@ rescue_main() {
     monitor)
       # This grant was approved at the root console before the preceding reboot.
       # Resume it before waiting for a desktop, without deleting crash evidence.
-      rescue_watch_debug </dev/null >>"$rescue_log" 2>&1 &
-      rescue_resume_debug </dev/null >>"$rescue_log" 2>&1 &
+      # The daemonarchy_debug rc service normally does this already, including
+      # on boards without a ttyv0 console; start it here only when it is not.
+      if ! rescue_watch_running; then
+        rescue_watch_debug </dev/null >>"$rescue_log" 2>&1 &
+        rescue_resume_debug </dev/null >>"$rescue_log" 2>&1 &
+      fi
       echo 'Waiting for graphical login; this console shows recovery options if it fails.'
       monitor_desktop
       rescue_wait_boot_output
@@ -272,7 +281,14 @@ rescue_main() {
       rescue_menu yes
       ;;
     menu) rescue_menu yes ;;
-    *) echo 'Usage: daemonarchy-rescue [monitor | menu]' >&2; return 1 ;;
+    watch)
+      # Run by the daemonarchy_debug rc service under daemon(8).
+      trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM INT HUP
+      rescue_watch_debug </dev/null >>"$rescue_log" 2>&1 &
+      rescue_resume_debug </dev/null >>"$rescue_log" 2>&1 &
+      wait
+      ;;
+    *) echo 'Usage: daemonarchy-rescue [monitor | menu | watch]' >&2; return 1 ;;
   esac
 }
 
