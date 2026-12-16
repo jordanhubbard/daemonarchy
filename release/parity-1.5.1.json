@@ -26,7 +26,7 @@
       "id": "boot.aarch64.uefi",
       "area": "boot",
       "what": "aarch64 image boots under UEFI (QEMU/EDK2, VMware)",
-      "waiver": "Operator decision 2026-12-16: validated without a run on the final image. Both aarch64 release images booted under QEMU/EDK2 to the installer login (verification/1.6.1/assets.md); a Pi 4 and a Pi 5 booted their candidates under UEFI and installed (verification/1.6.1/hardware.md)."
+      "result": "verification/1.6.1/qemu-aarch64.md"
     },
     {
       "id": "boot.loader-menu",
@@ -98,13 +98,13 @@
       "id": "install.extensions",
       "area": "installer",
       "what": "the installer's Extensions menu lists and runs the signed extensions for its image version (extensions-16-<arch>-<version>; five in 1.5.1)",
-      "waiver": "Operator decision 2026-12-16: published with a known issue. On the r9 live installer, daemonarchy-extensions run with python3.12 (as the install screen binding runs it) verified the signed extensions-16-amd64-1.6.1 index and listed all five; the configurator's pre-install step runs it through #!/usr/bin/env python3, which the medium lacks, exactly as in 1.5.1 (verification/1.6.1/qemu-amd64.md)."
+      "waiver": "Operator decision 2026-12-16: published with a known issue. On the r9 live installer, daemonarchy-extensions run with python3.12 (as the install screen binding runs it) verified the signed extensions-16-amd64-1.6.1 index and listed all five; the configurator's pre-install step runs it through #!/usr/bin/env python3, which the medium lacks, exactly as in 1.5.1 (verification/1.6.1/qemu-amd64.md; the same on the aarch64 r6 live installer, verification/1.6.1/qemu-aarch64.md)."
     },
     {
       "id": "desktop.installed",
       "area": "desktop",
       "what": "installed system boots to SDDM and an Omarchy/Hyprland session",
-      "waiver": "Operator decision 2026-12-16: validated without a run on the final image. The MSI, MacBook, Pi 4 and Pi 5 candidates reached SDDM and the Omarchy/Hyprland desktop (verification/1.6.1/hardware.md)."
+      "result": "verification/1.6.1/qemu-aarch64.md"
     },
     {
       "id": "desktop.gpu.nvidia",
