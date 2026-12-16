@@ -27,6 +27,7 @@ Spark has not been tried with 1.6.1 ([application note](application-note-rtx-spa
 
 ## Status in 1.5.0: a community-validation image (history)
 
+<!-- release-sync: history -->
 The 1.5.0 release publishes `daemonarchy-1.5.0-aarch64.iso.xz` and the aarch64 hardware trace image
 `daemonarchy-hwtrace-1.5.0-aarch64.img.xz`. In QEMU with an e1000e network card the final image installs (all 919 archives, about 20 minutes) and boots under UEFI, and the signed-repository, feed-URL and no-FreeBSD-repository checks pass. **Known issue:** with QEMU's default virtio-net card the install stalls during the package fetch: about a minute in, the guest stops servicing receive on vtnet0, so every lookup and download then times out; bringing the interface down and up revives it. Use `-device e1000e` until this is fixed. The automated desktop check first timed out on the e1000e run because the harness's QEMU `virt` guest had no keyboard to type the SDDM password with; with a USB keyboard added and nothing else changed it passed (graphical login, input, the Epiphany browser and the package manager). The image remains a community-validation
 image: QEMU only, and the one physical arm64 machine tried does not work yet (below). What changed after 1.4.1 is a VirtIO GPU path: `graphics/drm-612-kmod` builds the VirtIO GPU stack on
@@ -40,6 +41,7 @@ real graphics scripts, not by a full image install. Whether the 1.5.0 aarch64 ap
 People with arm64 hardware are still asked to try the image and report what happens.
 
 The first physical aarch64 target is the NVIDIA RTX Spark laptop, an official target whose support is deferred from 1.5.0. The 1.5.0 image boots its kernel there but stops while starting secondary CPUs, so it does not reach a desktop (tested, not yet working in 1.5.0; a draft fix boots further and then panics in the kernel, and the fix is not part of 1.5.0); see the [application note](application-note-rtx-spark.md) for the observations, the cause and the workaround.
+<!-- /release-sync -->
 
 ## Status in 1.4.1: a community-validation image (history)
 

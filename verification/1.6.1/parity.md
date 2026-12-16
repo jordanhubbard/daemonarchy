@@ -3,15 +3,16 @@
 `scripts/feature-parity.py check release/parity-1.5.1.json` passes. The record accounts for all 29
 capabilities 1.5.1 shipped:
 
-- **4 results:** the images, the trace images, the Secure Boot bundle and the feeds
-  ([assets.md](assets.md)).
+- **14 results:**
+  - the images, trace images, Secure Boot bundle and feeds ([assets.md](assets.md));
+  - ten capabilities from the amd64 QEMU runs on the release image ([qemu-amd64.md](qemu-amd64.md)): UEFI
+    and BIOS boot from CD and from a USB disk, the loader menu, whole-disk, partition and free-space
+    installs, checkouts, installation from the ISO's repository, and the rescue console.
 - **2 waivers for retired features:** the live desktop and the graphical installer (operator decision,
   2026-12-11).
-- **23 operator waivers of 2026-12-16:** the operator validated the platforms on the release candidates
-  without another physical run of the final images, because the last changes were small and incremental.
-  Each waiver names its evidence: the physical installs in [hardware.md](hardware.md), the unchanged
-  1.5.1 boot media (`scripts/media-layout.py`), and the portable tests that pass at `2b746dea`.
+- **13 operator waivers of 2026-12-16:** the platforms were validated on release candidates without another
+  physical run, because the last changes were small and incremental ([hardware.md](hardware.md)). Each
+  waiver names its evidence. `install.extensions` is published with a known issue that 1.5.1 shares.
 
-QEMU installs of the final images (UEFI with VirGL and checkouts, BIOS, GELI, USB-disk boot, the
-Extensions menu, shared-disk modes, and arm64 under EDK2) were still running at publication. Their
-results are recorded here when they finish and do not change what was published.
+The GELI install and the arm64 QEMU installs were still running at publication. Their results are
+recorded here when they finish and do not change what was published.

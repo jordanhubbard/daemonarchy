@@ -22,14 +22,14 @@ pre-release; nothing from it is reused.
   in a case overheated and shut down.
   Write the image to a USB stick, boot it with no SD card in the slot, and install to a USB disk or
   card. See [Raspberry Pi](#raspberry-pi-4-and-5) below for what works and what does not.
-- **No regressions from 1.5.1, enforced by the build.** Two new release gates make the 1.6.0 kind of
-  failure impossible to ship again:
+- **No regressions from 1.5.1, enforced by the build.** Two new release gates stop the 1.6.0 kind of
+  failure from shipping again:
   - `scripts/media-layout.py` compares every image's partition table, El Torito catalogue and EFI
     partitions with 1.5.1's and refuses a lost boot path, a smaller EFI partition, a smaller FAT type
     or a missing boot file.
   - `scripts/feature-parity.py` refuses publication until each of the 29 capabilities 1.5.1 shipped has
     a result for the exact 1.6.1 images or an operator decision
-    ([parity record](../release/parity-1.5.1.json), [evidence](../verification/1.6.1/parity.md)). For 1.6.1, 4 capabilities have
+    ([parity record](../release/parity-1.5.1.json), [evidence](../verification/1.6.1/parity.md)). For 1.6.1, 14 capabilities have
     recorded results and the rest are covered by named operator decisions with their evidence.
 - **Omarchy 4.6 on a newer FreeBSD.** The base system moves to FreeBSD 16.0-CURRENT
   `6cbe1e6` (OSVERSION `1600032`, from `1600029`). The desktop moves to Omarchy 4.6.0, Hyprland 0.57.2
@@ -227,6 +227,10 @@ the 1.6 commit it came from. The full account is in the
   the new system from the installer, and between 14 and 34 of them report failures (for example
   creating the `cyrus` group, Perl and DocBook catalogue updates). They do not stop the install or
   the desktop. 1.5.1 and 1.6.0 behaved the same way.
+- **The Extensions choice before the install does nothing.** The configurator starts the extensions
+  helper through `python3`, which the medium does not have (it has `python3.12`), so the pre-install
+  Extensions step returns silently. The Extensions menu on the install screen, while packages
+  download, works and lists all five extensions. 1.5.1 behaves the same way. A fix is planned for the next 1.6 maintenance release.
 - **The backup GPT header on the USB stick is zero.** Tools such as `gpart` and `fdisk` report the
   stick's backup partition table as missing or corrupt. Booting is not affected. The same is true of
   1.5.1's images.

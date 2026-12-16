@@ -1,26 +1,26 @@
 {
   "schema": 1,
-  "repository_url": "https://github.com/jordanhubbard/daemonarchy/releases/download/checkouts-16-amd64-1.6.0-rc1-consolekit-r1",
+  "repository_url": "https://github.com/jordanhubbard/daemonarchy/releases/download/checkouts-16-amd64-1.6.1-r4",
   "trees": {
     "ports": {
-      "revision": "be19f4dcd9860f6c405d86d07684f1a5e6eb7dc4",
+      "revision": "233fbf928a35f554762676f6971c01bee3d54d4f",
       "branch": "main",
       "remote": "https://github.com/jordanhubbard/daemonarchy-ports.git",
       "depth": 1,
-      "archive_sha256": "134d9eb03738eb8c6f9b4e794e02741217c786298974789d9632effb2fd688ce",
-      "archive_bytes": 249544074,
-      "expanded_bytes": 740133331,
-      "required_bytes": 4008567409,
+      "archive_sha256": "7e01d9d72c2c27e3bfbb722668fb59231941e589c8172a8dd4d3ff284e556ffb",
+      "archive_bytes": 249572610,
+      "expanded_bytes": 740166723,
+      "required_bytes": 4008784713,
       "parts": [
         {
-          "package": "daemonarchy-ports-checkout-000-20261207.gbe19f4dcd986_1",
-          "file": "/usr/local/share/daemonarchy/checkouts/ports/be19f4dcd9860f6c405d86d07684f1a5e6eb7dc4/part-000",
-          "sha256": "134d9eb03738eb8c6f9b4e794e02741217c786298974789d9632effb2fd688ce",
-          "bytes": 249544074,
-          "download_bytes": 249347111
+          "package": "daemonarchy-ports-checkout-000-20261215.g233fbf928a35_1",
+          "file": "/usr/local/share/daemonarchy/checkouts/ports/233fbf928a35f554762676f6971c01bee3d54d4f/part-000",
+          "sha256": "7e01d9d72c2c27e3bfbb722668fb59231941e589c8172a8dd4d3ff284e556ffb",
+          "bytes": 249572610,
+          "download_bytes": 249370197
         }
       ],
-      "tracking_branch": "main"
+      "tracking_branch": "release/1.6.1"
     },
     "src": {
       "revision": "6cbe1e6a71567c05f7ec119775a60a51a9968f18",

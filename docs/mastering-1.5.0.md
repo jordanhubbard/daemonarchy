@@ -1,5 +1,7 @@
 # Mastering notes for 1.5.0
 
+<!-- release-sync: historical -->
+
 What changed in how an amd64 release image is mastered after 1.4.1, so the 1.5.0 run
 starts from it. The steps themselves are in [mastering-1.4.1.md](mastering-1.4.1.md).
 

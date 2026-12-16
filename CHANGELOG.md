@@ -59,6 +59,8 @@ Restarted from the `daemonarchy-1.5.1` tag after 1.6.0's images were withdrawn; 
 
 - 14 to 34 package scripts report errors during `pkg -r` installation without affecting the result, as in 1.5.1.
 - The USB image's backup GPT header is zero, as in 1.5.1.
+- The configurator's pre-install Extensions step does nothing (the helper needs `python3`, the medium has `python3.12`), as in
+  1.5.1; the install screen's Extensions menu works.
 - No GPU acceleration on the Raspberry Pis; the Pi 5's onboard Ethernet and Wi-Fi do not work; the Pi 4 is
   limited to 3 GiB.
 - The NVIDIA RTX Spark is untested with 1.6.1.
