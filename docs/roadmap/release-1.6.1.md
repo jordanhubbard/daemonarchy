@@ -1,7 +1,7 @@
 # 1.6.1: restart 1.6 from 1.5.1
 
 - **Status:** completed
-- **Owning queue item:** [REL161-001](active-work.md#rel161-001-release-161-with-no-functional-regression-against-151)
+- **Owning queue item:** [REL161-001](active-work.md#x-rel161-001-release-161-with-no-functional-regression-against-151)
 - **Completion / archival evidence:** published as `daemonarchy-1.6.1` on 2026-12-16 ([release notes](../release-1.6.1.md)); images, feeds and hardware results in [`verification/1.6.1/`](../../verification/1.6.1/parity.md); parity in `release/parity-1.5.1.json`.
 
 **Decision (operator, 2026-12-11).** 1.6 must improve on 1.5.1 in every respect,

@@ -5,6 +5,27 @@ Use [the active queue](docs/roadmap/active-work.md) for stable work IDs and
 acceptance status, and [the architecture](docs/architecture/design-traceability.md)
 for Component ownership. This file remains the release and feature overview.
 
+## 1.7 (planned): Bazel, Nix and Docker, and a departure from FreeBSD
+
+Planned by operator decision of 2026-12-16. 1.7 will no longer be compatible with FreeBSD: the 1.6 series is
+the last FreeBSD-derived branch. The planned goals are:
+
+- every repository on literate-ai 1.5.2;
+- a complete migration of all builds to Bazel, deleting the `make` and poudriere machinery;
+- Nix for all package management, with `pkg` as shims over Nix, every component a Nix package, and Nix
+  integrated with jails;
+- Linux cgroups in the Linuxulator, with Docker ported and installed by default;
+- release building entirely on Bazel and Nix, with incremental builds first class;
+- package caches that find each other with mDNS for peer-to-peer caching;
+- an investigation of 5BSD's security work and SDK.
+
+See [the 1.7 plan](docs/roadmap/release-1.7.0.md) and REL170-001 in [the active queue](docs/roadmap/active-work.md).
+
+## 1.6.1: restart from 1.5.1, Raspberry Pi 4 and 5
+
+Released on December 16, 2026, after 1.6.0's images were withdrawn. See [the 1.6.1 plan](docs/roadmap/release-1.6.1.md)
+and [the release notes](docs/release-1.6.1.md).
+
 ## 1.5.1: network upgrades and forkability
 
 Whether 1.5 could be the last release that needs an ISO, and whether another developer can fork the

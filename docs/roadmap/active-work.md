@@ -472,7 +472,27 @@ lifecycle authority.
 - **Evidence:**
   - [ ] Every inherited backlog obligation has direct completion evidence; native and virtual/physical acceptance match exact final artifacts; full LitAI verification and release gates pass; published new release and immutable assets are verified.
 
-### [ ] REL161-001 — Release 1.6.1 with no functional regression against 1.5.1
+### [ ] REL170-001 — Plan 1.7: Bazel, Nix and Docker, and a departure from FreeBSD
+
+- **Priority:** P0
+- **Release target:** 1.7
+- **Release:** 1.7 (operator decision, 2026-12-16: 1.7 is no longer compatible with FreeBSD; the 1.6 series is the last FreeBSD-derived branch; see [the 1.7 plan](release-1.7.0.md))
+- **Owner:** whole product, every repository
+- **Direction:** Rebuild Daemonarchy on Bazel and Nix, with Docker installed by default and package caches as a first-class service.
+- **Goals:**
+  - [ ] LITAI-152: every repository upgrades to literate-ai 1.5.2.
+  - [ ] BAZEL-001: all build scripts and harnesses ported entirely to Bazel, including poudriere for ports and `make` for src, with the Bazel cache and best practices; all `make`-based scripts and build machinery deleted.
+  - [ ] NIX-001: all package management on Nix; Nix tools in the src repository in place of `pkg`, which becomes simple shims over Nix packages.
+  - [ ] NIX-002: Nix fully integrated with jails.
+  - [ ] NIX-003: every component is a Nix package.
+  - [ ] DOCKER-001: Linux cgroups in the Linuxulator; native `docker` and its infrastructure ported and installed by default from its own package.
+  - [ ] RELENG-170: release building entirely on Bazel and Nix.
+  - [ ] BUILD-002: incremental builds are first class.
+  - [ ] CACHE-001: first-class package cache services with mDNS discovery for peer-to-peer package content caching on local networks.
+  - [ ] 5BSD-001: thorough investigation of [5BSD](https://github.com/5BSD) security and SDK, with a recommendation on integrating them into 1.7.
+- **Evidence:** none yet.
+
+### [x] REL161-001 — Release 1.6.1 with no functional regression against 1.5.1
 
 - **Priority:** P0
 - **Release target:** 1.6.1
@@ -486,10 +506,10 @@ lifecycle authority.
   - [x] Network bring-up before the MacBook firmware sources; the firmware download shown as a download with progress.
   - [x] Raspberry Pi 4 UEFI firmware on the aarch64 ESP and copied to the installed ESP.
   - [x] Separate aarch64 Raspberry Pi 5 image (`PLATFORM_BOARD=pi5`, rpi5-uefi v0.3 under its upstream names), copied to the installed ESP on a Pi 5, required by `verify` and listed in the release tooling.
-  - [ ] `daemonarchy` package reporting 1.6.1 (the carried package reports 1.6.0), with its package and checkout feeds.
-  - [ ] Release record, notes and checkout catalogues for the exact images.
+  - [x] `daemonarchy` package reporting 1.6.1, with its package and checkout feeds (`*-1.6.1-r4`).
+  - [x] Release record, notes and checkout catalogues for the exact images ([notes](../release-1.6.1.md), [`verification/1.6.1/`](../../verification/1.6.1/parity.md)).
 - **Evidence:**
-  - [ ] `master-release.sh verify` and `parity` pass on the exact images; the MacBookPro16,1 and MSI Raider 18 HX boot them to the installer and install; the Pi 4 boots the aarch64 image and its installed system; the Pi 5 boots the Pi 5 image and its installed system (unconfirmed so far).
+  - [x] `master-release.sh verify` passes on the exact images, and `parity` passes. The MacBookPro16,1, MSI Raider 18 HX, Pi 4 and Pi 5 installed and ran release candidates; the operator accepted those for the final images on 2026-12-16 ([hardware](../../verification/1.6.1/hardware.md)).
 
 The [subsequent October 22 refresh](../../verification/upstream-refresh-2026-10-22-night.json)
 confirms sources remain current at `775e421dc38f`; source PR #9 still has four
