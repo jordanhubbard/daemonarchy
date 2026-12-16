@@ -10,6 +10,14 @@ made for one applies to them all: branching, merging, tagging, releasing,
 withdrawing, closing superseded work and policy changes. When you act on one
 repository, apply the same action to the others or record why it does not apply.
 
+## Main first, then cherry-pick to release branches
+
+Every change lands on `main` first, in every repository of the group. `main`
+always contains all changes for all releases. To ship a change in a release,
+cherry-pick it from `main` onto that release branch (`git cherry-pick -x`).
+Never commit to a release branch alone. If a release branch was changed
+directly, merge it back into `main` straight away.
+
 <!-- CODEGRAPH_START -->
 ## CodeGraph
 

@@ -447,8 +447,10 @@ submissions; releases since use daemonarchy-ports.
 
 There is no CONTRIBUTING file in this repository (*checked*). Work on a short-lived
 topic branch and submit a pull request to the owning integration branch: product
-`main`, source/ports `daemonarchy`. CI must pass and a maintainer merges. Do not
-commit to a release branch, and do not push signing keys, private worker evidence or generated images.
+`main` in every repository. CI must pass and a maintainer merges. `main` always contains
+all changes for all releases: a change for a release lands on `main` first and is then
+cherry-picked (`git cherry-pick -x`) onto that release branch. Do not commit to a release
+branch alone, and do not push signing keys, private worker evidence or generated images.
 Upstream FreeBSD or Omarchy fixes are submitted upstream independently of Daemonarchy releases.
 
 ## The upgrade model today
