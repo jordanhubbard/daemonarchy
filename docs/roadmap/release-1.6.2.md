@@ -9,7 +9,7 @@
 
 ## Why
 
-The first fleet VM workers were built from the stock FreeBSD 15.2 cloud-init image. They had no `sudo`, `git` or Python `sqlite3`, and the package repository's Bazel was 9.2.0 while the repository pins 9.3.3, which probably explains why their Bazel test results were not reused from the 16.0-CURRENT workers' cache. A base image with the right tools, a matching Bazel and a known kernel removes those differences.
+The first fleet VM workers were built from the stock FreeBSD 15.2 cloud-init image. They had no `sudo`, `git` or Python `sqlite3`, and the package repository's Bazel was 9.2.0 while the repository pins 9.3.3, which was the reason their Bazel test results were not reused from the 16.0-CURRENT workers' cache. Upgrading the VMs to Bazel 9.3.3 from the `latest` package branch made the test-runner action key identical to the 16.0-CURRENT workers' (`3f8fe5a7…` for `docs_lifecycle_py`). Whether the VMs then pass the three tests that failed on them (missing `git` and `py312-sqlite3`) has not been rerun. A base image with the right tools, a matching Bazel and a known kernel removes those differences.
 
 ## What 1.6.2 carries
 
