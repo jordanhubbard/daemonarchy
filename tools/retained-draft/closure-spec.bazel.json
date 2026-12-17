@@ -1,0 +1,418 @@
+{
+ "ambient": [
+  {
+   "kind": "file",
+   "name": "dynamic-linker",
+   "path": "/libexec/ld-elf.so.1",
+   "why": "loads every captured binary"
+  },
+  {
+   "kind": "file",
+   "name": "interpreter:sh",
+   "path": "/bin/sh",
+   "why": "shebang interpreter used by the test wrapper"
+  }
+ ],
+ "search": [
+  "/usr/local/bin",
+  "/usr/bin",
+  "/bin",
+  "/usr/sbin",
+  "/sbin"
+ ],
+ "tools": [
+  {
+   "command": "sh",
+   "name": "sh",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "bash",
+   "name": "bash",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "awk",
+   "name": "awk",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "basename",
+   "name": "basename",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "cat",
+   "name": "cat",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "chmod",
+   "name": "chmod",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "cp",
+   "name": "cp",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "date",
+   "name": "date",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "dirname",
+   "name": "dirname",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "env",
+   "name": "env",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "grep",
+   "name": "grep",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "head",
+   "name": "head",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "ls",
+   "name": "ls",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "mkdir",
+   "name": "mkdir",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "mktemp",
+   "name": "mktemp",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "mv",
+   "name": "mv",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "rm",
+   "name": "rm",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "sed",
+   "name": "sed",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "sleep",
+   "name": "sleep",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "sort",
+   "name": "sort",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "tail",
+   "name": "tail",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "tar",
+   "name": "tar",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "bsdtar",
+   "name": "bsdtar",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "tr",
+   "name": "tr",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "wc",
+   "name": "wc",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "xz",
+   "name": "xz",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "openssl",
+   "name": "openssl",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "sha256",
+   "name": "sha256",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "id",
+   "name": "id",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "uname",
+   "name": "uname",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "cut",
+   "name": "cut",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "tee",
+   "name": "tee",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "echo",
+   "name": "echo",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "printf",
+   "name": "printf",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "true",
+   "name": "true",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "test",
+   "name": "test",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "[",
+   "name": "[",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "find",
+   "name": "find",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "xargs",
+   "name": "xargs",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "stat",
+   "name": "stat",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "ln",
+   "name": "ln",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "expr",
+   "name": "expr",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "readlink",
+   "name": "readlink",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "realpath",
+   "name": "realpath",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "diff",
+   "name": "diff",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "rmdir",
+   "name": "rmdir",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "gzip",
+   "name": "gzip",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "zstd",
+   "name": "zstd",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "touch",
+   "name": "touch",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "kill",
+   "name": "kill",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "ps",
+   "name": "ps",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "nc",
+   "name": "nc",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "tmux",
+   "name": "tmux",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "uniq",
+   "name": "uniq",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "tput",
+   "name": "tput",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "python3.12",
+   "name": "python3.12",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "lua54",
+   "name": "lua54",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "luac54",
+   "name": "luac54",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "bazel",
+   "name": "bazel",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "java",
+   "name": "java",
+   "role": "toolchain",
+   "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  }
+ ],
+ "trees": [
+  {
+   "dest": "lib/python3.12",
+   "exclude": [
+    "__pycache__",
+    "site-packages",
+    "idlelib",
+    "test",
+    "ensurepip",
+    "config-3.12",
+    "turtledemo",
+    "tkinter",
+    "lib2to3"
+   ],
+   "name": "python3.12-stdlib",
+   "role": "toolchain",
+   "scan_libs": true,
+   "source": "/usr/local/lib/python3.12",
+   "why": "stdlib the test scripts import; python locates it relative to its own prefix"
+  },
+  {
+   "dest": "openjdk21",
+   "exclude": [
+    "demo",
+    "sample"
+   ],
+   "name": "openjdk21",
+   "role": "toolchain",
+   "scan_libs": true,
+   "source": "/usr/local/openjdk21",
+   "why": "Bazel's local JDK rule needs JAVA_HOME; the profile cannot set it, so run-bazel-tests.sh points JAVA_HOME at this captured tree"
+  }
+ ]
+}
