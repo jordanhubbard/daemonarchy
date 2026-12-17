@@ -20,6 +20,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 # ARCH (amd64 or aarch64) selects every architecture default below. The build
 # host must be a native worker of that architecture.
 ARCH=${ARCH:-amd64}
+# IMAGE_PROFILE selects what the installed system is: "desktop" (the default, the standard image) or "base"
+# (developer tools from overlay/.../profiles/base.packages, no desktop, GPU, firmware or CUDA steps).
+IMAGE_PROFILE=${IMAGE_PROFILE:-desktop}
+case "$IMAGE_PROFILE" in
+    desktop|base) ;;
+    *) echo "IMAGE_PROFILE must be desktop or base, not $IMAGE_PROFILE" >&2; exit 1 ;;
+esac
 . "$here/scripts/image-architecture.sh"
 image_architecture_select "$ARCH"
 JAIL=${JAIL:-$image_jail}
@@ -187,7 +194,7 @@ for pkgfile in "$packages"/All/*.pkg; do
 done
 pkg repo -q "$share/repo" >/dev/null
 # The Apple T2 BCM4364 driver is an amd64-only (Intel Mac) port.
-[ "$ARCH" != amd64 ] || ls "$share"/repo/All/if_brcmfmac-kmod-*.pkg >/dev/null 2>&1 || {
+[ "$ARCH" != amd64 ] || [ "$IMAGE_PROFILE" = base ] || ls "$share"/repo/All/if_brcmfmac-kmod-*.pkg >/dev/null 2>&1 || {
   echo 'The kernel-matched BCM4364 driver package is absent from this ISO build' >&2
   exit 1
 }
@@ -224,12 +231,23 @@ case $VERSION in
     [0-9]*.[0-9]*.[0-9]*) ;;
     *) echo "VERSION must hold X.Y.Z, found '$VERSION'" >&2; exit 1 ;;
 esac
-NAME=${NAME:-daemonarchy-${platform_product:+$platform_product-}$VERSION-$ARCH}
+if [ "$IMAGE_PROFILE" = base ]; then
+    NAME=${NAME:-daemonarchy-base-$VERSION-$ARCH}
+else
+    NAME=${NAME:-daemonarchy-${platform_product:+$platform_product-}$VERSION-$ARCH}
+fi
 image=$(printf '%s' "$NAME" | tr -cd '[:alnum:]')
 [ -n "$image" ] && [ "${#image}" -le 32 ] || {
     echo 'NAME must produce an alphanumeric ISO volume label of 1..32 characters' >&2; exit 1;
 }
 echo "$VERSION${PREVIEW_LABEL:+ ($PREVIEW_LABEL)}" >"$share/version"
+printf '%s\n' "$IMAGE_PROFILE" >"$share/profile"
+# Every package on the image comes from a manifest: base for both profiles, plus the desktop
+# manifests for the desktop profile.
+for manifest in base $([ "$IMAGE_PROFILE" = desktop ] && echo desktop desktop.amd64 desktop.aarch64 desktop.macbook desktop.cuda); do
+    [ -s "$share/profiles/$manifest.packages" ] || {
+        echo "The $IMAGE_PROFILE profile needs $share/profiles/$manifest.packages" >&2; exit 1; }
+done
 # The installer's network check treats a clock earlier than the build as wrong.
 echo "${SOURCE_DATE_EPOCH:-$(date -u +%s)}" >"$share/build-epoch"
 echo "    Daemonarchy $VERSION"
@@ -326,7 +344,11 @@ fi
 
 # Keep NVIDIA and AMD/Intel on the same explicit DRM family. Validate every
 # kernel module against the snapshot ABI before generating the image.
-sh "$here/scripts/check-gpu-packages.sh" "$share/repo/All" "$set_version" "$ABI" >"$share/gpu-packages"
+if [ "$IMAGE_PROFILE" = desktop ]; then
+    sh "$here/scripts/check-gpu-packages.sh" "$share/repo/All" "$set_version" "$ABI" >"$share/gpu-packages"
+else
+    : >"$share/gpu-packages"   # the base profile installs no GPU packages
+fi
 
 chmod 0755 "$stage"/overlay/usr/local/libexec/daemonarchy-installer/* \
 	"$stage"/overlay/usr/local/bin/* "$stage"/overlay/usr/local/sbin/* \
