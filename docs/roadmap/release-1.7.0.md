@@ -35,6 +35,9 @@ Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-1
      and disk caches, fine-grained targets).
    - All `make`-based scripts and build machinery are deleted. This is a complete migration, not a
      wrapper around the old builds.
+   - **Native, not wrapped (operator, 2026-12-17).** The goal is native Bazel rules and Bazel files
+     (BUILD and `.bzl`) for every component of src and ports. Running the existing `make` or poudriere
+     builds from inside a Bazel action does not meet it and is not counted.
 3. **NIX-001: Nix package management.**
    - All package management moves to Nix.
    - The Nix package management tools are added to the src repository in place of the existing
