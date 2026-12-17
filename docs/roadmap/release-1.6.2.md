@@ -13,6 +13,11 @@ The first fleet VM workers were built from the stock FreeBSD 15.2 cloud-init ima
 
 ## What 1.6.2 carries
 
+**Scope (operator, 2026-12-17), closed.** The only 1.6.2 goals are: the cherry-picked fixes below, the
+split package manifests (a base manifest and the desktop manifests, see "Package manifests"), and the
+publication step for the additional base images. No other significant change to the 1.6.1 build
+machinery is requested. Anything else stays on `main` for 1.7.
+
 - The six fixes already cherry-picked onto `release/1.6.2` from `main` (each `-x`): Raspberry Pi USB-first boot and remote debugging without a console, finding hybrid-ISO sticks in the USB-first hook, the USB-first changelog wrap, native-plan acceptance of pkg 2.9.4 reverse-dependency annotations, the racy firmware-download progress test, and the 1.6.1 parity-test list.
 - The new `daemonarchy-base` image (below).
 - Other 1.6.2 roadmap items (operator, 2026-12-17: "cherry-pick the other open 1.6.2 roadmap items too"). No queue item other than REL162-001 targets 1.6.2, so the candidates were the commits on `main` after `daemonarchy-1.6.1`. All but four are 1.7 work (Bazel, Nix, the package cache, direction and trial records) and stay on `main`: 1.6.2 is meant to stay close to stock. The four BSD-portability fixes were cherry-picked with `-x` (their 1.7 roadmap hunks dropped): `0d9c397d` (resign-boot-bundle-rebundle and windows-apps-install tests), `0b29384b` (live-power test compares `wc -l` numerically), `12fee351` (`daemonarchy-rescue` and its test no longer depend on the host's daemonarchy-graphics rc script) and `fcd5b72b` (lua-extensions test independent of the host's preempt file). Their five tests pass natively on the release branch. Any further item is named by the operator and lands on `main` first.
