@@ -54,7 +54,19 @@ A hostile or broken peer can therefore only waste time. It cannot change what ge
   file exists and its SHA-256 still matches; it refuses listing, writes, symlinks and any other path, and answers 503 beyond a client limit. A
   test fetches through it with the phase 1 client. Not done: running it in a jail, disk and bandwidth policy beyond a per-transfer rate, the off
   switch, and anything that loads or verifies a catalogue (the caller must).
-- Phases 2, 4 and 5 are not started. The acceptance list below is not met: no two machines have exchanged package bytes.
+- **Phase 2 (discovery): implemented as a library**, [`scripts/peer-discover.py`](../../scripts/peer-discover.py), with 14 tests
+  (`tests/peer-discover.py`, `//tests:peer_discover_py`). `discover(family)` browses `_daemonarchy-cache._tcp` with `avahi-browse`, keeps peers that
+  speak `v=1` and list the family, and returns base URLs for the phase 1 client; no Avahi, a hang or a failure gives no peers, never an exception.
+  `advertise_command` builds the `avahi-publish` line. The parsing and filtering are tested on fixtures. The one live test (advertise, find, withdraw)
+  ran and passed on msibsd.local (amd64, FreeBSD, with `avahi-daemon`) and is skipped where Avahi is not usable, so **two machines finding each
+  other across the network was then shown by hand (below).
+- **Cross-host run (2026-12-17, by hand, not a repeatable test).** On `msibsd.local` (amd64) `peer-serve.py` served a 300,000-byte random file from a
+  store, listed in a one-entry catalogue, on port 18731, and `avahi-publish` advertised `_daemonarchy-cache._tcp` with `v=1` and a throwaway family. On
+  `freebsd.local` (amd64, same /23 subnet) `discover` returned `http://10.11.100.55:18731` and `fetch`, with the origin set to a dead address, returned
+  the 300,000 bytes with a matching SHA-256 from that peer; a digest not in the catalogue was refused with HTTP 404 and, with the origin also dead,
+  raised `FetchError`. Both processes were stopped by their process IDs and the test files removed afterwards. Both hosts run FreeBSD 16.0-CURRENT with
+  `avahi-daemon`; this was one pair on one link, with random bytes rather than a signed package set, and nothing was installed from it.
+- Phases 4 and 5 are not started. The acceptance list below is not met: no two machines have exchanged package bytes.
 
 ## Acceptance
 

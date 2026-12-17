@@ -925,6 +925,9 @@ TEST_INPUTS = {
     "parallel_fetch_py": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/parallel-fetch",
     ],
+    "peer_discover_py": [
+        "//:scripts/peer-discover.py",
+    ],
     "peer_fetch_py": [
         "//:scripts/peer-fetch.py",
     ],
