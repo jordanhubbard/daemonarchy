@@ -28,11 +28,10 @@ class Parity(unittest.TestCase):
         self.assertTrue(self.check([{'id': 'a', 'result': 'verification/does-not-exist.json'}]))
         self.assertFalse(self.check([{'id': 'a', 'result': 'VERSION'}]))
 
-    def test_161_list_is_open_until_evidence_lands(self):
+    def test_161_list_is_closed_by_the_published_evidence(self):
+        # 1.6.1 is published and every item has its recorded result or waiver, so the list has no open problem.
         doc = json.loads((ROOT / 'release/parity-1.5.1.json').read_text())
-        found = parity.problems(doc, ROOT)
-        self.assertTrue(any(line.startswith('hw.macbookpro16-1:') for line in found))
-        self.assertFalse(any(line.startswith('live.desktop:') for line in found))
+        self.assertEqual(parity.problems(doc, ROOT), [])
 
 
 if __name__ == '__main__':

@@ -13,3 +13,6 @@ reports/skillevaluator-*
 
 # Runtime mutexes; component.lock.json and audits remain tracked
 components/**/.*.lock
+
+# Bazel output symlinks
+/bazel-*
