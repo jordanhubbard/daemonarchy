@@ -16,6 +16,22 @@ store, built under the FreeBSD jail sandbox (`--option sandbox true`). Inside th
 dev etc nix tmp`; `/home` did not exist. The output was written as the build user and `nix store verify` accepted it.
 `jls` was empty afterwards, so the jail was removed.
 
+## Unit test run (same worker, same day)
+
+Built with unit tests on and run with `meson test` (rapidcheck's gtest extra built from source, since the pkg lacks it;
+commit `2c3c4365`). Nix has no FreeBSD-only functional tests; its FreeBSD-conditional code is in the unit tests.
+
+| Suite | Result |
+| --- | --- |
+| `nix-util-tests` | 951 passed, 2 skipped, **6 failed**: `runProgram2.leakedFDsAreClosed` and five URL zone-id cases (`ParseURLSuccess` case 5 three ways, and two `parseURLRelative` zone-id cases). Not yet diagnosed |
+| `nix-store-tests` | **crashed (SIGSEGV)** |
+| `nix-expr-tests` | **crashed (SIGSEGV)** at `ChrootFreeBSDDerivationBuilder::prepareSandbox()`, the same null `buildUser` dereference as above; the store-tests backtrace was not captured, so its cause is unconfirmed |
+| two other suites | passed |
+
+The run was by an unprivileged user without a build-users group, which is the case that crashes. Whether upstream's own
+FreeBSD CI exercises it is unknown. Also seen: `libboost_random.so.1.93.0` not found by a test subprocess, because the
+private Boost prefix was not built with that module.
+
 ## What it took (not clean)
 
 | Problem | What was done | Status |
@@ -33,7 +49,7 @@ Added to the host (all on `msibsd.local`): packages `nlohmann-json`, `libsodium`
 ## What is not shown
 
 - A real package (the derivation was a shell one-liner).
-- Nix's own unit and functional tests (built with tests off), and any FreeBSD-only test.
+- A clean Nix test run: see the unit test table; the functional tests were not run.
 - aarch64: nothing was run.
 - Multi-user daemon operation, fetchers, network access in the sandbox, or a binary cache.
 - That the four host workarounds are acceptable for a Daemonarchy build; they argue for building these pieces
