@@ -42,7 +42,7 @@
     "framework_distribution_identity": {
       "schema": "urn:literate-ai:schema:v1:content-identity",
       "algorithm": "sha256",
-      "digest": "ee2278f6f21cd9bfb320d4d42a481e4600e05027d826e631c0263aa51cfea15c"
+      "digest": "f7d67c228a392affeba9b7799ec77f2cc15a9bd1e8a835d5380c10e5639cd087"
     },
     "policy_identity": {
       "schema": "urn:literate-ai:schema:v1:content-identity",
