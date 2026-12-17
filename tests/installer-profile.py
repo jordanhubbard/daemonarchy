@@ -113,5 +113,17 @@ class BuildIsoProfile(unittest.TestCase):
         self.assertIn("daemonarchy-base-$VERSION-$ARCH", text)
 
 
+class BaseIsoRepository(unittest.TestCase):
+    def test_build_iso_collects_the_base_closure_not_iso_origins(self):
+        text = (ROOT / "build-iso.sh").read_text()
+        self.assertIn('if [ "$IMAGE_PROFILE" = base ]; then\n\t# The base image\'s repository is the closure', text)
+        self.assertIn("profiles/base.packages", text)
+
+    def test_base_needs_an_omarchy_package_file_for_the_setup_form(self):
+        text = (ROOT / "build-iso.sh").read_text()
+        self.assertIn("OMARCHY_PACKAGE_FILE", text)
+        self.assertIn("The base profile needs OMARCHY_PACKAGE_FILE", text)
+
+
 if __name__ == "__main__":
     unittest.main()
