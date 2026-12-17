@@ -8,6 +8,12 @@
 FreeBSD. **The 1.6 series is the last FreeBSD-derived branch:** maintenance releases of 1.6 stay
 on `release/1.6.1` and its successors, and 1.7 work does not need to preserve FreeBSD compatibility.
 
+**Kernel (operator, 2026-12-16).** 1.7 keeps the FreeBSD kernel. "No longer compatible with FreeBSD" means
+dropping FreeBSD ABI, ports and `pkg` compatibility; jails, `rctl`, `cpuset`, the MAC Framework and the
+Linuxulator remain the interfaces NIX-002, DOCKER-001 and the src and ports builds are designed against. This
+settles the identity question below for the kernel; the userland and the README's "Is it still FreeBSD?" text are
+still open.
+
 ## Goals
 
 Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd).
@@ -78,6 +84,24 @@ bazel --output_user_root=$HOME/.local/share/fleet-migration/puck-volume/bazel-ou
 - **Scale** (tracked files, 2026-12-16): `daemonarchy` 137 shell and 251 Python; `daemonarchy-src` 4,904 make files
   and 2,742 shell; `daemonarchy-ports` 35,842 make files, 525 shell and 1,775 Python; `omarchy` 801 shell.
 
+## LITAI-152 status (planned, not applied)
+
+literate-ai 1.5.2 (`litai 1.5.2`, the release wheel, SHA-256 `63f713c5…68e9` as recorded by GitHub) was installed in
+a scratch virtual environment and `litai project lifecycle rebind-standard` was run read-only on 2026-12-16. Nothing
+was applied: applying changes `literate.project.json`, makes the documentation-authority review stale, and the 1.4
+rebind left that re-recording to an independent reviewer.
+
+| Repository | Plan |
+| --- | --- |
+| `daemonarchy` | Changes `lifecycle_driver` only: framework digest `ee2278f6…` (the 2b29c1e6 pin) to `f7d67c22…`. The policy identity is unchanged. |
+| `daemonarchy-desktop` | Changes `lifecycle_driver` and `test_receipt_policy` (the pin is older, `f9ae1b8a…`). |
+| `daemonarchy-src` | Changes `lifecycle_driver` and `test_receipt_policy`. Planned from a sparse checkout of the top-level files, so the plan is provisional: re-plan on a full checkout before applying. |
+| `daemonarchy-ports` | Changes `lifecycle_driver` and `test_receipt_policy`. Planned from a sparse checkout; provisional in the same way. |
+| `omarchy`, `omarchy-freebsd` | Have no `literate.project.json` or `.literate/`, so there is nothing to rebind. Adopting them into literate-ai would be new work and needs a decision. |
+
+The per-repository sequence after review is `litai update --apply`, the reviewed `rebind-standard --apply
+--authorize-rebind`, then `litai rebuild --from-accepted-source`.
+
 ## Carried from 1.6.1
 
 - Enforced verified boot of a RAM root, which needs a design that does not load the whole root
@@ -89,8 +113,8 @@ bazel --output_user_root=$HOME/.local/share/fleet-migration/puck-volume/bazel-ou
 
 These follow from the decision. They are recorded here, not decided:
 
-- **Identity.** What 1.7's base system, kernel ABI and userland are, once FreeBSD compatibility is
-  no longer a constraint. What the README's "Is it still FreeBSD?" section and the "Names and marks"
+- **Identity.** The kernel is decided (above). What 1.7's userland and base system are, once FreeBSD
+  compatibility is no longer a constraint, is still open. What the README's "Is it still FreeBSD?" section and the "Names and marks"
   section then say.
 - **Upstream work.** What happens to the daemonarchy-src and daemonarchy-ports forks' tracking of
   FreeBSD, and to upstream submissions.
