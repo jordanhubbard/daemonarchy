@@ -1,11 +1,6 @@
 load(":defs.bzl", "repo_test")
 
-# Everything under tests/, for //:repo_inputs (a glob cannot cross into this package from the root).
-filegroup(
-    name = "files",
-    srcs = glob(["**"], exclude = ["BUILD.bazel", "defs.bzl"]),
-    visibility = ["//:__pkg__"],
-)
+exports_files(glob(["**"], exclude = ["BUILD.bazel"]))
 
 # The tests that pass natively on sparky (Linux) and are named by the CI workflow, plus the
 # Raspberry Pi loader and rescue tests. live-image-runtime.sh needs FreeBSD and is not here.

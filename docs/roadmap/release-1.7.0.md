@@ -58,16 +58,17 @@ bazel --output_user_root=$HOME/.local/share/fleet-migration/puck-volume/bazel-ou
 
 - **Targets** are the test file name with `-` and `.` written as `_` (`//tests:clock_floor_sh` runs
   `tests/clock-floor.sh`). `live-image-runtime.sh` needs FreeBSD and is not ported.
-- **Inputs are coarse.** Every target depends on all of `//:repo_inputs`, so any source change reruns every test.
-  Narrowing each target to the files it reads is the next step and is what makes BUILD-002 (incremental builds)
-  real; until then the cache only helps when nothing changed.
+- **Inputs are per test.** `tests/inputs.bzl` lists the tracked files each test reads (1 to 32 files), traced with
+  `strace` by `scripts/bazel-test-inputs.py`; regenerate it when a test starts reading a new file. Editing one
+  installer file reran 1 of the 34 tests. A test that needs a file it never opens (for example to count a
+  directory) fails under Bazel and takes `extra_data`.
 - **Two exceptions.** `boottrace_tools_py` is tagged `no-sandbox` (`pwsh` exits 46 inside the Bazel sandbox);
   `installer_progress_py` is `large` (about two minutes of tmux).
 - **Bazel version.** The Bazel installed on sparky is an old Debian build with no bzlmod and no network access, so
   this uses `WORKSPACE` and built-in rules. Move to `MODULE.bazel` and `rules_shell`/`rules_python` when a current
   Bazel is installed on the build hosts.
-- **Checked** on sparky: all 34 pass, the first target fails when its input is deliberately broken, and an
-  unchanged rerun is served from the cache.
+- **Checked** on sparky: all 34 pass with only their own inputs, the first target fails when its input is
+  deliberately broken, an unchanged rerun is fully cached, and `inputs.bzl` regenerates identically.
 - **Scale** (tracked files, 2026-12-16): `daemonarchy` 137 shell and 251 Python; `daemonarchy-src` 4,904 make files
   and 2,742 shell; `daemonarchy-ports` 35,842 make files, 525 shell and 1,775 Python; `omarchy` 801 shell.
 
