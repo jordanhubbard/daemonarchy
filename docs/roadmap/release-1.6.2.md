@@ -27,6 +27,18 @@ A third image type beside the standard install ISO and the hardware-trace image 
 - **Built for x86 (amd64) and arm (aarch64).** One ISO each, mastered from `release/1.6.2`.
 - **Useful as a VM image.** A cloud-init-style first boot or an installer preset so that a VM worker can be made from it without hand setup. Not designed yet.
 
+## Design: an installer profile, controlled by configuration
+
+Read of `overlay/usr/local/libexec/daemonarchy-installer/install` (952 lines, 2026-12-17): the package list is one hard-coded array (`pkg bash sudo daemonarchy octopkg wifi-firmware-kmod`, then GPU, browser and firmware packages), and GPU selection, MacBook firmware, CUDA, the desktop user setup and the GPU configuration run through the whole script. A package list alone cannot make a base image. The proposed change:
+
+- **A profile name baked into the image** by `build-iso.sh` (`IMAGE_PROFILE`, default `desktop`, new value `base`), read by the installer from a file in its share directory.
+- **A package list per profile in a configuration file**, for example `profiles/base.packages`, one package per line. The `desktop` profile keeps today's behaviour exactly, so 1.6.1's installs do not change.
+- **The `base` profile skips** GPU selection and configuration, CUDA, MacBook firmware, the browser and the desktop (`daemonarchy`, Hyprland, Quickshell) steps, installs the profile's packages, creates the operator's user with `sudo`, and leaves a console system with `ssh`.
+- **A different image name and label** (`daemonarchy-base-VERSION-ARCH.iso`) so it cannot be mistaken for the standard ISO, and release checks that know the new type (`master-release.sh verify`, the media and parity gates).
+- **Checked by an installation**, not by reading the script: a QEMU install of the base ISO, then a boot and the tools present (`sudo`, `git`, `bazel --version` equal to the repository pin). The existing installer tests cover the `desktop` profile and must still pass unchanged.
+
+An alternative, a cloud-image-style bootable disk image for VMs, avoids the installer but is not what the operator asked for (ISOs for x86 and arm). It could be added later from the same package list.
+
 ## How it is built, and what has to exist first
 
 1.6 still uses poudriere, `pkg` and the key windows, as documented in [HACKING.md](../../HACKING.md) and [the mastering notes](../mastering-1.5.0.md). The 1.7 rules (no poudriere, `pkg` or `make`; keys off hosts) do not apply to 1.6.2.
