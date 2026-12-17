@@ -17,17 +17,18 @@ OPEN = re.compile(r'\w+\((?:AT_FDCWD, )?"([^"]*)"')
 
 
 def targets(root):
+    """(target name, explicit source or None) for each repo_test in tests/BUILD.bazel."""
     text = open(os.path.join(root, "tests", "BUILD.bazel"), encoding="utf-8").read()
-    return re.findall(r'^repo_test\("([a-z0-9_]+)"', text, re.M)
+    return re.findall(r'^repo_test\("([a-z0-9_]+)"(?:, src = "([^"]+)")?', text, re.M)
 
 
-def source(name):
+def source(name, explicit=None):
     ext = name.rsplit("_", 1)[1]
-    return name[: -len(ext) - 1].replace("_", "-") + "." + ext, ext
+    return explicit or name[: -len(ext) - 1].replace("_", "-") + "." + ext, ext
 
 
-def trace(root, tracked, name):
-    src, ext = source(name)
+def trace(root, tracked, name, explicit):
+    src, ext = source(name, explicit)
     with tempfile.NamedTemporaryFile("r", suffix=".strace") as log:
         subprocess.run(
             ["strace", "-f", "-qq", "-e", "trace=file,read", "-s", "0", "-o", log.name,
@@ -58,8 +59,8 @@ def main():
     tracked = set(subprocess.check_output(["git", "ls-files"], cwd=root, text=True).split("\n")) - {""}
     out = ['"""Files each test reads, traced with strace on sparky (scripts/bazel-test-inputs.py); regenerate when a test changes."""',
            "", "TEST_INPUTS = {"]
-    for name in sorted(targets(root)):
-        files = trace(root, tracked, name)
+    for name, explicit in sorted(targets(root)):
+        files = trace(root, tracked, name, explicit)
         print(f"{name}: {len(files)} files", file=sys.stderr)
         out.append(f'    "{name}": [')
         out.extend(f'        "{label(f)}",' for f in files)

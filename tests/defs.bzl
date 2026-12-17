@@ -4,10 +4,10 @@ load(":inputs.bzl", "TEST_INPUTS")
 
 _INTERPRETERS = {"py": "python3", "sh": "bash", "lua": "lua5.4"}
 
-def repo_test(name, size = "small", tags = [], env = {}, extra_data = []):
-    """Runs tests/<file> where <name> is the file name with "-" and "." written as "_"."""
+def repo_test(name, src = None, size = "small", tags = [], env = {}, extra_data = []):
+    """Runs tests/<file> where <name> is the file name with "-" and "." written as "_", or tests/<src>."""
     ext = name.rsplit("_", 1)[1]
-    src = name[:-len(ext) - 1].replace("_", "-") + "." + ext
+    src = src or name[:-len(ext) - 1].replace("_", "-") + "." + ext
     native.sh_test(
         name = name,
         srcs = ["run-test.sh"],
