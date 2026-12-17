@@ -101,3 +101,16 @@ order of cost:
   targets, with timings from the actual workers.
 
 Neither exists yet.
+
+## Fleet-shared Bazel cache trial (2026-12-17, negative)
+
+Two FreeBSD workers ran the 92-target test suite with Bazel 9.3.3. The first (msibsd.local) ran
+with fresh output roots and uploaded results to a plain HTTP remote cache (177 action entries, 532
+content entries). The second (macdaemon.local) then ran the same sources with a fresh output root
+and the same cache, with uploads off.
+
+Result: no remote cache hits. All 182 actions ran locally on the second worker. Fleet-shared
+caching therefore does not work yet with the current test setup. The likely cause, not yet
+diagnosed, is that action keys differ between hosts, for example through the host-derived `PATH`
+and `HOME` values passed to the tests. A hermetic, path-independent action environment is needed
+before a shared cache can count as BUILD-002 evidence. The trial server was stopped afterwards.
