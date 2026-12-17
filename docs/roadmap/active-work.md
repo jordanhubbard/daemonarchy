@@ -483,7 +483,7 @@ lifecycle authority.
   - [ ] LITAI-152: every repository upgrades to literate-ai 1.5.2.
   - [ ] BAZEL-001: all build scripts and harnesses ported entirely to Bazel, including poudriere for ports and `make` for src, with the Bazel cache and best practices; all `make`-based scripts and build machinery deleted.
   - [ ] NIX-001: all package management on Nix; Nix tools in the src repository in place of `pkg`, which becomes simple shims over Nix packages. An upstream survey is in [the Nix gap analysis](nix-gap-analysis.md); nothing is implemented.
-  - [ ] NIX-002: Nix fully integrated with jails.
+  - [ ] NIX-002: Nix fully integrated with jails. A first amd64 jail-sandbox trial is in [the Nix FreeBSD trial](nix-freebsd-trial-20261217.md); it is partial.
   - [ ] NIX-003: every component is a Nix package.
   - [ ] DOCKER-001: Linux cgroups in the Linuxulator; native `docker` and its infrastructure ported and installed by default from its own package. A source survey and proposed order of work are in [the Docker gap analysis](docker-gap-analysis.md); nothing is implemented.
   - [ ] RELENG-170: release building entirely on Bazel and Nix. A staged plan is in [the release engineering plan](releng-bazel-nix-plan.md); nothing is implemented.
