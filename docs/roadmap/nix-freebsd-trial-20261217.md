@@ -56,6 +56,17 @@ still **not** a bootstrap: the seven paths are copies of this host's own binarie
 not part of the derivation, so another machine given the same `.drv` would need the same option. A real bootstrap has
 to produce the toolchain from source, or from a pinned and verified seed, and carry the mapping in the derivation.
 
+## A second worker: freebsd.local (stock kernel)
+
+The same installed Nix prefix (copied from `msibsd.local`; `nix` SHA-256 `7c1aa568…7ce0`, identical) ran on `freebsd.local` (amd64, FreeBSD
+16.0-CURRENT `main-n289479-a6deeaa2fb3b`, a stock kernel built 2026-09-20, unlike msibsd.local's Daemonarchy-built one). With a separate store root
+(`--store /usr/home/jkh/nixroot`, real path because `/home` is a symlink and Nix refuses symlinks in the store path), its own build group and user
+(`nixtrial`, `nixtrial1`) and `--option sandbox true`, the `/rescue/sh` derivation built in a jail with the same result: a jail root of `bin build dev
+etc nix tmp`, no `/home`, and no jail left afterwards. The machine's existing `/nix` store (1,038 entries from March) was not touched.
+Added to that host: packages `libblake3`, `libcpuid`, `lowdown`, `editline`, `openssl`, `nghttp2`, `libgit2`, `libarchive`, `curl`, `sqlite3`, `brotli`,
+`zstd` (those not already present), the group and user above, `~/nix-trial` and `~/nixroot`. Only the one shell derivation was run there; the
+compiled package and the unit tests were not.
+
 ## What it took (not clean)
 
 | Problem | What was done | Status |

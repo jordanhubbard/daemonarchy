@@ -103,6 +103,12 @@ rebind left that re-recording to an independent reviewer.
 The per-repository sequence after review is `litai update --apply`, the reviewed `rebind-standard --apply
 --authorize-rebind`, then `litai rebuild --from-accepted-source`.
 
+**The retained-project build cannot run on mudflap today (2026-12-17).** The draft in `tools/retained-draft/` names the amd64 builder `mudflap`, a
+FreeBSD VM under KVM on madmax ([the build VM notes](../mastering-1.5.0.md#the-amd64-build-vm-mudflap)). Starting it with `start-vm.sh` failed: QEMU
+could not open `recovery-virtio-20261031T004143Z/disk.img`, which no longer exists there (the directory was last changed on 2026-12-13 and holds only
+`OVMF_VARS.fd` and `command.json`). The VM was not rebuilt. The start attempt created `boot-20261217T201237Z` and re-pointed `active-boot` at it; no
+VM process is running. A native amd64 FreeBSD worker is needed instead, and using one of the other workers for this build is the operator's decision.
+
 ## Carried from 1.6.1
 
 - Enforced verified boot of a RAM root, which needs a design that does not load the whole root
