@@ -30,7 +30,7 @@ Copy a source tree to the worker (`git archive` of the commit under test), then 
 
 1. Check `/dev/kvm` is usable by the ssh user. If it is not, ask before changing permissions; a time-limited ACL (`setfacl -m u:USER:rw /dev/kvm`) is the least change, and a desktop session resets it within seconds, so set it immediately before each QEMU start.
 2. Download `vm.image` for `vm.freebsd_version` from download.freebsd.org, verify it against the published `CHECKSUM.SHA256`, decompress once as the shared base image under `vm.directory`.
-3. For each VM, create a copy-on-write qcow2 with `vm.disk`, and a cloud-init seed ISO (volume label `cidata`) whose user-data makes the operator's user (in `wheel`, with the operator's public key) and, in `runcmd`, installs `sudo` plus the config's `packages` with `pkg` as root and writes a sudoers.d file giving that user passwordless sudo. The official image ships no `sudo`, so the sudo setting alone does nothing. Start QEMU with KVM, `vm.cpus`, `vm.memory`, user-mode networking forwarding `vm.ssh_port_base`+N to ssh, a serial log and a pid file. Reach it with the KVM host as a jump host. Changing a seed later needs a new `instance-id`, then a restart.
+3. For each VM, create a copy-on-write qcow2 with `vm.disk` and a seed ISO (volume label `cidata`). FreeBSD's image uses `nuageinit`, which ignores `runcmd` and runs a shell-script user-data (first line `#!/bin/sh`) as root at first boot. So make the user-data a script that creates the operator's user in `wheel`, writes that user's public key to `authorized_keys`, installs `sudo` plus the config's `packages` with `pkg`, and writes a sudoers.d file giving the user passwordless sudo. The official image ships no `sudo`. Start QEMU with KVM, `vm.cpus`, `vm.memory`, user-mode networking forwarding `vm.ssh_port_base`+N to ssh, a serial log and a pid file. Reach it with the KVM host as a jump host. A seed is read only on a VM's first boot: to change it, recreate the VM's qcow2.
 4. Wait for first boot (the package install takes minutes), then check `pkg info -e bazel9`, then run the remaining setup and the verify steps above.
 
 ## Spread the suite over N workers
@@ -42,3 +42,12 @@ Copy a source tree to the worker (`git archive` of the commit under test), then 
 5. Stop the cache server by its process id, remove its directory, and shut down the Bazel servers you started.
 
 State plainly what this shows: static partitioning over a shared cache, not remote execution, and not package builds.
+
+
+## Host keys of VMs you create
+
+Recreating a VM changes its host keys. Never accept a changed key on assumption. The VM prints its fresh key fingerprints on its serial console (the serial log file); compare them with `ssh-keyscan` from the KVM host. If they match, replace only that VM's `known_hosts` entry. If they do not, stop and ask the operator.
+
+## Checking that trees are identical
+
+Compare with `find . -type f -not -path './bazel-*' | LC_ALL=C sort | xargs sha256 -q | sha256 -q` on each worker. Expect `MODULE.bazel.lock` to differ if Bazel has rewritten it; note it.
