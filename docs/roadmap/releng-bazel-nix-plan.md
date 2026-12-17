@@ -170,7 +170,7 @@ Results:
 - The consumer got 112 remote cache hits and executed 37 of the 93 tests locally; all 93 passed. The 37 are exactly
   the two VM shares. Results from the three 16.0-CURRENT workers (56 tests) were reused, including a result built on
   JDK 25 and used on JDK 21. Results from the 15.2 VMs were not: the test-runner action key differs between 15.2 and
-  16.0-CURRENT while the printed command line and environment are identical, and the cause is unknown.
+  16.0-CURRENT while the printed command line and environment are identical, and the cause was later found to be Bazel itself: the 15.2 package repository ships 9.2.0 and the repository pins 9.3.3 (see [the 1.6.2 plan](release-1.6.2.md)).
 
 So fanout works across five workers in one run and sharing works within one OS release. Sharing across releases did
 not. This is static partitioning over a shared cache, not remote execution, and it runs tests, not package builds.
