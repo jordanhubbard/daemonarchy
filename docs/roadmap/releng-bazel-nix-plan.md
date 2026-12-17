@@ -5,6 +5,24 @@
 - **Completion / archival evidence:** pending. This is a plan. Nothing here is implemented beyond the Bazel test targets already on main, and no release was built with it.
 - **Method:** read of the scripts in `scripts/` and of [build performance](build-performance.md) on 2026-12-16. Stage boundaries below are read from script headers, not from a run.
 
+## Direction (operator decision, 2026-12-17)
+
+This replaces the "Nix wraps poudriere" stopgap below as the target:
+
+1. **A bootstrap mechanism of our own**, so building no longer depends on `pkg` for anything.
+   What it must contain (a compiler, a make-free build tool, Bazel and Nix themselves) is not
+   yet worked out; the first task is to list exactly what the builders take from pkg today.
+2. **src and ports both build exclusively with Bazel.** No make or poudriere in the 1.7 build path.
+3. **Bazel build rules generate Nix packages by default.** A target's output is a Nix package, not
+   only a binary or an image.
+4. **A builder host generates the full Nix package cache from those rules.**
+5. **The cache tests the peer-to-peer installer** from the [package cache design](package-cache-design.md):
+   it discovers caches on the local network, or is pointed at an upstream cache, or both.
+
+Nothing in 1-5 exists yet. The ordering constraint is that 1 and 2 come before 3 and 4, and
+the Nix FreeBSD sandbox (NIX-002) must work on a native worker before 3 can be claimed. Native
+amd64 work is on msibsd.local (Nix only) and mudflap (the retained-project build), as named by the operator.
+
 ## Where release building is today
 
 A release is a chain of shell and Python scripts, run by hand on specific workers:
