@@ -29,6 +29,27 @@ keys are either generated for the specific release or fetched from a central loc
 the signer is invoked only for the release step, and which source supplies the keys (a per-release key, or a
 central store) is a choice of the signer, not of any build or staging loop.
 
+## Audit: where signing is coupled to building today (2026-12-17)
+
+A read of the build and release scripts with grep, not an exhaustive trace. Method: search `tests/`, `build-iso.sh`,
+`scripts/` and the overlay tools for signing keys, signatures and signed inputs, then read the hits in the scripts.
+
+- **Tests need no key.** The 93 Bazel test targets passed natively on FreeBSD workers that hold no signing key.
+  Many tests mention signatures; they use generated or fixed test material, not a release key.
+- **`scripts/package-feed-stage.py`** passes the signing key to `pkg repo` when it stages a feed shard, so building a
+  feed and signing it are one step. This is the main coupling to separate. In 1.7 the catalogue is built unsigned and
+  signed later.
+- **`scripts/master-release.sh`** defaults `SIGN_KEY` to a key path on the build host and hands it to the feed stage.
+  The release driver therefore assumes the key is on the machine that builds.
+- **`build-iso.sh`** takes the Secure Boot bundle, signature and certificate as optional inputs, all three or none, so
+  an image can already be built without them. A release build requires a closure feed (`REQUIRE_PACKAGE_MIRROR=yes`).
+  Its `pkg repo` calls (lines 188 and in `check-install-resolution.sh`) pass no key.
+- **`scripts/resign-boot-bundle.sh`** and `scripts/prepare-release.py` are release-time steps (re-signing a bundle,
+  naming the `.sig` assets). They already sit after the build and belong to the final signing step.
+
+Open: which of these survive in 1.7 at all, since `pkg repo` and the poudriere feed are replaced by Nix and Bazel.
+The coupling to remove is in the feed stage and the release driver; the Secure Boot input is already optional.
+
 ## What is signed
 
 - The Secure Boot bundle, its signature and certificate.
