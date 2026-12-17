@@ -45,12 +45,12 @@ Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-1
 
 ## Bazel bootstrap (BAZEL-001, started)
 
-The product repository has a `WORKSPACE` and 71 Bazel test targets under `//tests`: the CI workflow's tests that pass
-natively on sparky, the Raspberry Pi loader and rescue tests, and 37 more found by running every test that touches no
+The product repository has a `WORKSPACE` and 72 Bazel test targets under `//tests`: the CI workflow's tests that pass
+natively on sparky, the Raspberry Pi loader and rescue tests, and 38 more found by running every test that touches no
 device, mount or privilege in a throwaway copy with no network. Each runs from the runfiles
-root with the repository's files at their repository paths. This is the pattern for the rest: 54 more tests (34 that
+root with the repository's files at their repository paths. This is the pattern for the rest: 53 more tests (34 that
 touch devices, mounts or privileges and need an isolated worker; 19 that need FreeBSD, `pkg`, `literate_ai`, git
-history or a removable disk, or fail for reasons still to be looked at; 1 flaky), the 137 shell and 251 Python build
+history or a removable disk, or fail for reasons still to be looked at), the 137 shell and 251 Python build
 scripts here, and the src and ports builds. No `make` or shell machinery is deleted.
 
 ```console
@@ -67,12 +67,13 @@ bazel --output_user_root=$HOME/.local/share/fleet-migration/puck-volume/bazel-ou
   opens (for example to count a directory) fails under Bazel and takes `extra_data`.
 - **Exceptions.** `boottrace_tools_py` is tagged `no-sandbox` (`pwsh` exits 46 inside the Bazel sandbox);
   `installer_progress_py` is `large` and `exclusive` (about two minutes of tmux on the shared tmux server, which
-  breaks when it runs beside itself). `installer-firmware-download-progress.sh` is not ported: it relies on `sleep`
-  timing and fails about half of plain native runs.
+  breaks when it runs beside itself). `installer-firmware-download-progress.sh` was flaky (about half of plain native runs
+  failed: it sampled a log on a 2-second cycle while its fake downloader wrote every second); it now holds each line
+  for longer than one sample and passed 12 of 12 native and 8 of 8 sandboxed runs.
 - **Bazel version.** The Bazel installed on sparky is an old Debian build with no bzlmod and no network access, so
   this uses `WORKSPACE` and built-in rules. Move to `MODULE.bazel` and `rules_shell`/`rules_python` when a current
   Bazel is installed on the build hosts.
-- **Checked** on sparky: all 71 pass with only their own inputs, and three uncached runs of each found no other flake, the first target fails when its input is
+- **Checked** on sparky: all 72 pass with only their own inputs, and three uncached runs of each found no other flake, the first target fails when its input is
   deliberately broken, an unchanged rerun is fully cached, and `inputs.bzl` regenerates identically.
 - **Scale** (tracked files, 2026-12-16): `daemonarchy` 137 shell and 251 Python; `daemonarchy-src` 4,904 make files
   and 2,742 shell; `daemonarchy-ports` 35,842 make files, 525 shell and 1,775 Python; `omarchy` 801 shell.

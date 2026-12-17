@@ -441,6 +441,9 @@ TEST_INPUTS = {
         "//:overlay/usr/local/libexec/daemonarchy-installer/sound.py",
         "//:overlay/usr/local/share/daemonarchy-installer/greeting/daemonarchy_greeting",
     ],
+    "installer_firmware_download_progress_sh": [
+        "//:overlay/usr/local/libexec/daemonarchy-installer/configurator",
+    ],
     "installer_firmware_network_order_sh": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/configurator",
     ],
@@ -604,6 +607,7 @@ TEST_INPUTS = {
         "//:overlay/usr/local/share/daemonarchy-installer/login-trace/daemonarchy_login_trace",
     ],
     "native_dirdeps_py": [
+        "//:.gitattributes",
         "//:.gitignore",
         "//:scripts/resolve-freebsd-dirdeps.py",
     ],

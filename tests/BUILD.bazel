@@ -44,8 +44,6 @@ repo_test("test_loader_py")
 
 # Found by running every test without network in a throwaway copy; these pass. The rest need FreeBSD, pkg,
 # literate_ai, git history or a removable disk, or fail for reasons still to be looked at.
-# installer-firmware-download-progress.sh is left out: it relies on sleep timing and fails about half of plain
-# native runs too.
 repo_test("build_timing_record_py")
 repo_test("checkout_feed_abi_sh")
 repo_test("checkout_kernel_identity_sh")
@@ -83,3 +81,4 @@ repo_test("remote_debug_progress_sh")
 repo_test("resign_boot_bundle_rebundle_sh")
 repo_test("version_sync_py")
 repo_test("vt_console_colors_py")
+repo_test("installer_firmware_download_progress_sh")
