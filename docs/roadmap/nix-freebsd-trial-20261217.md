@@ -67,6 +67,19 @@ Added to that host: packages `libblake3`, `libcpuid`, `lowdown`, `editline`, `op
 `zstd` (those not already present), the group and user above, `~/nix-trial` and `~/nixroot`. Only the one shell derivation was run there; the
 compiled package and the unit tests were not.
 
+## A third worker, and the same derivation on all three
+
+`macdaemon.local` (amd64, a fresh install of the same Daemonarchy-built FreeBSD 16.0-CURRENT kernel as `msibsd.local`, no earlier Nix) ran the same
+prefix (`nix` SHA-256 `7c1aa568…7ce0`) with the default `/nix`, a `nixbld` group and `nixbld1`, and built the `/rescue/sh` derivation in a jail with the
+same result (jail root `bin build dev etc nix tmp`, no `/home`, no jail left). Installing the runtime packages there also upgraded an unrelated
+package, `node24` (24.22.3 to 24.23.0_1), as a pkg dependency; that was not intended.
+
+An identical derivation (`jail-same`: echo a line and list the jail's root) built on all three gave **byte-identical output**, SHA-256
+`1b2253063096e46553c276d7ca0b7160695194f89df1b3830e39c9b39514be60`. `msibsd.local` and `macdaemon.local` produced the same store path
+(`xdnv5bym…`). `freebsd.local` produced a different path (`zyijky7i…`), because the derivation imports the host's `/rescue`, which differs between its
+September stock kernel and the December build, so the input differs. This shows the jail builder gives the same result across these three machines for
+one trivial derivation; it does not show reproducibility for a real package, and the inputs were host files.
+
 ## What it took (not clean)
 
 | Problem | What was done | Status |
