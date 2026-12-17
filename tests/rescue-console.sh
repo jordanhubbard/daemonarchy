@@ -56,6 +56,7 @@ grep -q 'graphical login or desktop is not running' "$work/crashed"
 # switching the console; a hung or failed restart returns to the menu.
 (
   calls=$work/desktop-retry
+  graphics_rc=/nonexistent   # do not let the host's own rc script change the call log
   timeout() {
     [[ $1 == -f && $2 == -k && $3 == 2 && $4 == 15 ]] || return 99
     shift 4

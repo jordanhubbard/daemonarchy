@@ -86,11 +86,11 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   and 2,742 shell; `daemonarchy-ports` 35,842 make files, 525 shell and 1,775 Python; `omarchy` 801 shell.
 - **Native FreeBSD run** (msibsd.local, amd64, 2026-12-17): the pkg `bazel9` is 9.3.3, the version pinned here, and runs there.
   The same 92 targets gave 84 pass and 8 fail on the first complete run, after setting `JAVA_HOME` (without it Bazel's local JDK rule
-  globs all of `/usr/local` and fails to load) and a `--test_env=PATH` that includes `/usr/local/bin` and `/sbin`. Three of the eight were
-  portability bugs in the tests, fixed to work on both platforms: `stat -c`, `sed -i '$d'`, and a string comparison against BSD `wc -l`
-  output, which is space-padded. With `lua54` installed and exposed as `lua5.4` and `luac`, two Lua tests also pass, so **87 of 92** pass
-  natively. The remaining three: `qemu_worker_py` (no QEMU on the host), `lua_extensions_py` (one test expects the Lua runtime to be
-  missing and now finds it; not diagnosed further) and `rescue_console_sh` (an assertion on the service-call log fails; not diagnosed).
+  globs all of `/usr/local` and fails to load) and a `--test_env=PATH` that includes `/usr/local/bin` and `/sbin`. After the fixes below and
+  installing `lua54` (exposed as `lua5.4` and `luac`), a full rerun gives **90 of 92**. Fixed: GNU-isms in the tests (`stat -c`, `sed -i '$d'`, a
+  string comparison against BSD `wc -l` output, which is space-padded), and `rescue-console.sh`, which depended on the host having a
+  `daemonarchy-graphics` rc script (the path is now a variable the test pins). Still failing: `qemu_worker_py` (no QEMU on the host) and
+  `lua_extensions_py` (one test expects the Lua runtime to be missing but gets a result of 0 instead of 3 here; the cause is not diagnosed).
   This is a host-environment result, not a hermetic one: the tests use the host's tools.
 
 ## LITAI-152 status (planned, not applied)
