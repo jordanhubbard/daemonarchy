@@ -147,3 +147,33 @@ hit, 466 internal`, 93 of 93 tests passed from the cache, 23.3 s. So a full suit
 on another. The cache was a plain unauthenticated HTTP server for the trial, was stopped afterwards, and discovery by
 name or mDNS and authentication are still untested. These are test results, not package builds: the same reuse for
 src and ports package builds (BAZEL-001) is not shown.
+
+### Fanout across five workers (2026-12-17)
+
+The operator asked for proof of fanout at more than two workers. Five FreeBSD workers took part: three physical or
+bare-metal hosts on 16.0-CURRENT (24, 16 and 8 CPUs; one with JDK 25, the others JDK 21) and two new 4-vCPU, 4 GB
+virtual machines on FreeBSD 15.2-RELEASE, created from the official cloud-init image on a KVM host. Every worker was
+set up and verified by the [fleet-workers skill](../../.claude/skills/fleet-workers/SKILL.md) (two Bazel tests each).
+
+Method: one source tree on every worker (the same 884 files; the only difference was `MODULE.bazel.lock`, which Bazel
+rewrote on the two VMs during verification). The 93 test targets, minus the two excluded ones, were split round-robin
+into five disjoint shares of 18 or 19. All five workers ran their share at the same time, each with a fresh output
+root, uploading to one shared HTTP cache. Then one 16.0-CURRENT worker ran all 93 with a fresh output root and uploads
+off.
+
+Results:
+
+- All five shares ran in parallel. Wall time for the parallel phase was 146 s; per worker the time was 19, 20, 36, 57
+  and 146 s (the 8-CPU worker was the slowest). 90 of the 93 tests passed. Three failed natively on the 15.2 VMs
+  (`native_package_plan_py`, `native_tree_discovery_py`, `verified_artifact_cache_py`) and passed on 16.0-CURRENT.
+  Their causes were not diagnosed.
+- The consumer got 112 remote cache hits and executed 37 of the 93 tests locally; all 93 passed. The 37 are exactly
+  the two VM shares. Results from the three 16.0-CURRENT workers (56 tests) were reused, including a result built on
+  JDK 25 and used on JDK 21. Results from the 15.2 VMs were not: the test-runner action key differs between 15.2 and
+  16.0-CURRENT while the printed command line and environment are identical, and the cause is unknown.
+
+So fanout works across five workers in one run and sharing works within one OS release. Sharing across releases did
+not. This is static partitioning over a shared cache, not remote execution, and it runs tests, not package builds.
+The cache server was unauthenticated, was stopped by its process id and its directory removed; the Bazel servers
+started for the trial were shut down. The two VMs were left running.
+
