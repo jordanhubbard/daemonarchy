@@ -24,6 +24,11 @@ step that takes finished artifact digests and returns signatures. Consequences t
 - Verification at install time still checks signatures for releases; a development trust root is a separate,
   explicit configuration and not a bypass.
 
+Signing is the final step between staging and releasing to production (operator, 2026-12-17). At that point the
+keys are either generated for the specific release or fetched from a central location. Both fit the proposal below:
+the signer is invoked only for the release step, and which source supplies the keys (a per-release key, or a
+central store) is a choice of the signer, not of any build or staging loop.
+
 ## What is signed
 
 - The Secure Boot bundle, its signature and certificate.

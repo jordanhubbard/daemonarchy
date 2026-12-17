@@ -129,3 +129,14 @@ After the server was fixed to HTTP/1.1, a two-target run (`docs_lifecycle_py`,
 as cached. This shows that a result built on one FreeBSD worker is reused on another from a shared
 cache. It does not yet cover the full suite, a cache that is discovered rather than named, or
 authentication. The trial server was unauthenticated and was stopped afterwards.
+
+### Full-suite follow-up (2026-12-17)
+
+With the server fixed, the same two workers ran the whole suite (93 targets, excluding `installer_progress_py` and
+`qemu_worker_py`) on byte-identical trees of main at `18d0f9dc`, each with a fresh output root. The first worker
+(msibsd.local) built and uploaded: 93 of 93 tests passed natively in 60.6 s, with 186 action entries and 559 content
+entries in the cache. The second (macdaemon.local), with uploads off, executed none: `559 processes: 186 remote cache
+hit, 466 internal`, 93 of 93 tests passed from the cache, 23.3 s. So a full suite built on one FreeBSD worker is reused
+on another. The cache was a plain unauthenticated HTTP server for the trial, was stopped afterwards, and discovery by
+name or mDNS and authentication are still untested. These are test results, not package builds: the same reuse for
+src and ports package builds (BAZEL-001) is not shown.
