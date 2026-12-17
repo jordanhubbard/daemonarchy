@@ -34,7 +34,14 @@ The operator also asked (2026-12-17) that earlier decisions be challenged for 1.
 and `make` are not used, so anything in this plan or in the retained-project draft that assumes them
 is superseded.
 
-Nothing in 1-8 exists yet. The ordering constraint is that 1 and 2 come before 3 and 4, and
+9. **Release engineering and development are agentically assisted.** Procedure goes into skills, not code. Where
+   code is needed it is controlled by configuration. The first example is worker setup: the
+   [fleet-workers skill](../../.claude/skills/fleet-workers/SKILL.md) holds the procedure (set up, verify, create
+   FreeBSD VM workers, spread the suite over N workers) and [`fleet/config.json`](../../fleet/config.json) the profile
+   (packages, links, test exclusions, VM sizing, cache settings). The only code is the shared-cache server, which
+   a server has to be. The config holds no host names, addresses or keys; the operator supplies those at run time.
+
+Nothing in 1-9 exists yet, except the worker skill and its config, which were used to add and check workers. The ordering constraint is that 1 and 2 come before 3 and 4, and
 the Nix FreeBSD sandbox (NIX-002) must work on a native worker before 3 can be claimed. Native
 amd64 work runs on the fleet workers named in item 6. mudflap, named earlier for the retained-project build, no longer exists.
 

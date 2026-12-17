@@ -1,0 +1,29 @@
+{
+  "schema": "daemonarchy-fleet-config@1",
+  "note": "Worker profile for FreeBSD build and test workers. Holds no host names, addresses, users or keys; the operator supplies those at run time. The skill .claude/skills/fleet-workers/SKILL.md reads this file.",
+  "packages": ["bazel9", "lua54", "python312", "bash", "tmux"],
+  "private_bin": {
+    "directory": "~/bz/bin",
+    "links": {"python3": "/usr/local/bin/python3.12", "lua5.4": "/usr/local/bin/lua54", "luac": "/usr/local/bin/luac54"}
+  },
+  "bazel": {
+    "config": "freebsd",
+    "jobs": 8,
+    "excluded_tests": ["//tests:installer_progress_py", "//tests:qemu_worker_py"],
+    "verify_tests": ["//tests:docs_lifecycle_py", "//tests:docs_release_sync_py"]
+  },
+  "vm": {
+    "freebsd_version": "15.2",
+    "image": "BASIC-CLOUDINIT-ufs",
+    "cpus": 4,
+    "memory": "4G",
+    "disk": "24G",
+    "directory": "~/freebsd-workers",
+    "ssh_port_base": 2200
+  },
+  "cache": {
+    "server": "scripts/fleet/bazel-cache-server.py",
+    "port": 18080,
+    "bind": "127.0.0.1"
+  }
+}
