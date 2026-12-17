@@ -1,0 +1,48 @@
+# 1.6.2: the daemonarchy-base image and the post-1.6.1 fixes
+
+- **Status:** active
+- **Owning queue item:** [REL162-001](active-work.md#rel162-001-release-162-with-the-daemonarchy-base-image-and-the-post-161-fixes)
+- **Completion / archival evidence:** pending. This is a plan written on 2026-12-17. Nothing in it has been built, mastered or released.
+- **Method:** the operator's decision, the contents of `release/1.6.2` on 2026-12-17 (six cherry-picked fixes over `daemonarchy-1.6.1`), and a read of `build-iso.sh`, `origins.sh`, `build-hwtrace-image.sh` and the mastering notes.
+
+**Decision (operator, 2026-12-17).** A `daemonarchy-base` distribution is cut as a 1.6.2 deliverable. It does not carry the desktop packages, but its dependency list has the fundamental developer tools: `sudo`, `git`, `bazel` and others. It is used instead of the stock FreeBSD 15.2 images to create fleet VM workers. 1.6.2 is the right vehicle because it is still relatively stock FreeBSD and pulls in only a small number of changes. The x86 and arm ISOs are mastered from the `release/1.6.2` branch, 1.7 deliverables are adjusted to start from the base ISO, and 1.6.2 is released first.
+
+## Why
+
+The first fleet VM workers were built from the stock FreeBSD 15.2 cloud-init image. They had no `sudo`, `git` or Python `sqlite3`, and the package repository's Bazel was 9.2.0 while the repository pins 9.3.3, which probably explains why their Bazel test results were not reused from the 16.0-CURRENT workers' cache. A base image with the right tools, a matching Bazel and a known kernel removes those differences.
+
+## What 1.6.2 carries
+
+- The six fixes already cherry-picked onto `release/1.6.2` from `main` (each `-x`): Raspberry Pi USB-first boot and remote debugging without a console, finding hybrid-ISO sticks in the USB-first hook, the USB-first changelog wrap, native-plan acceptance of pkg 2.9.4 reverse-dependency annotations, the racy firmware-download progress test, and the 1.6.1 parity-test list.
+- The new `daemonarchy-base` image (below).
+- Other 1.6.2 roadmap items: none are recorded yet. The operator said to include them with the base image. They must be named before the release is mastered, and each lands on `main` first.
+
+## The `daemonarchy-base` image
+
+A third image type beside the standard install ISO and the hardware-trace image ([build-hwtrace-image.sh](../../build-hwtrace-image.sh)). Proposed shape, to be confirmed with the operator:
+
+- **Same kernel, base system and installer as 1.6.1.** No desktop: none of `x11-wm/*`, Hyprland, Quickshell, the Omarchy apps or GPU drivers beyond what boot needs.
+- **Developer tools on the dependency list**, chosen in a configuration file, not in code (the 1.7 rule): `sudo`, `git`, `bazel9`, `python312` with `py312-sqlite3`, `lua54`, `bash`, `tmux`, `jq`, `curl`, `rsync`, `ca_root_nss`. `bazel9` brings its JDK. The file is the place to add or remove a tool.
+- **Bazel version.** The repository pins Bazel 9.3.3. The package feed for the image must carry a matching `bazel9`, so the feed, not the stock quarterly repository, is the source.
+- **Built for x86 (amd64) and arm (aarch64).** One ISO each, mastered from `release/1.6.2`.
+- **Useful as a VM image.** A cloud-init-style first boot or an installer preset so that a VM worker can be made from it without hand setup. Not designed yet.
+
+## How it is built, and what has to exist first
+
+1.6 still uses poudriere, `pkg` and the key windows, as documented in [HACKING.md](../../HACKING.md) and [the mastering notes](../mastering-1.5.0.md). The 1.7 rules (no poudriere, `pkg` or `make`; keys off hosts) do not apply to 1.6.2.
+
+- **A builder.** The old amd64 builder VM (`mudflap`) no longer exists. A native FreeBSD 16.0-CURRENT machine with root and poudriere is needed for amd64, and a native aarch64 one for arm. One of the existing 16.0-CURRENT workers is the likely amd64 builder; whether to use it or create a VM is the operator's call.
+- **A jail and the release sets.** The poudriere jail is made from the pinned snapshot sets (`scripts/cache-release-sets.sh`). The pin must match 1.6.1 so the kernel does not change; whether those exact sets are still downloadable is unknown and must be checked first.
+- **A ports tree and package feed.** The pinned `daemonarchy-ports` revision for `release/1.6.2`, and the base package set built or fetched into the feed.
+- **Signing.** The boot bundle and feed signatures use the existing key windows. Nothing here reads or moves a key.
+
+## Order of work
+
+1. Name the other 1.6.2 roadmap items and confirm the base package list.
+2. Land the base image type and its package list on `main`, then cherry-pick it to `release/1.6.2` (and the same for `daemonarchy-ports`, `daemonarchy-src` and the others if they change; the six repositories are treated as one group).
+3. Prepare the builders: confirm the sets, make the jail and ports tree, build the feed.
+4. Master the amd64 and aarch64 ISOs, run `master-release.sh verify` and the parity gates, and run native and VM checks on the exact images.
+5. Create a VM worker from the amd64 base ISO and run the fleet-workers skill on it as the first test of the image.
+6. Operator review, signing, and only then publication, which needs the operator's confirmation. 1.7 work then starts from the base ISO.
+
+Nothing is released by this plan.
