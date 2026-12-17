@@ -158,7 +158,11 @@ refuses gpu_select "$work/pci" "$ids"
 # every arm64 install fails at package resolution; Epiphany is the aarch64 browser.
 install_script=$here/overlay/usr/local/libexec/daemonarchy-installer/install
 ! grep -E '^packages=\(.*(chromium|epiphany)' "$install_script"
-grep -qE '^if \[\[ \$image_arch == aarch64 \]\]; then packages\+=\(epiphany\); else packages\+=\(chromium\); fi$' "$install_script"
+# The browser comes from a per-architecture manifest: chromium on amd64, epiphany on aarch64.
+grep -q 'read_manifest "desktop.\$image_arch"' "$install_script"
+profiles="$here/overlay/usr/local/share/daemonarchy-installer/profiles"
+[ "$(grep -v '^#' "$profiles/desktop.amd64.packages")" = chromium ]
+[ "$(grep -v '^#' "$profiles/desktop.aarch64.packages")" = epiphany ]
 
 echo 'PASS: per-architecture image defaults, EFI fallback names, GPU selection and request validation'
 echo 'PASS: chromium is selected on amd64 only'

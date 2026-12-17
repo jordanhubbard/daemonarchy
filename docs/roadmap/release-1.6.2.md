@@ -58,3 +58,20 @@ An alternative, a cloud-image-style bootable disk image for VMs, avoids the inst
 6. Operator review, signing, and only then publication, which needs the operator's confirmation. 1.7 work then starts from the base ISO.
 
 Nothing is released by this plan.
+
+## Package manifests
+
+Every package on a 1.6.2 image comes from a manifest in
+`overlay/usr/local/share/daemonarchy-installer/profiles/`. The installer's own `pkg`, `bash` and
+`sudo` and the hardware-selected GPU packages are the only other inputs.
+
+- `base.packages` is the daemonarchy-base image: developer tools only.
+- The desktop image is `base.packages` plus `desktop.packages`, the per-architecture list
+  (`desktop.amd64.packages`, `desktop.aarch64.packages`) and the conditional lists
+  (`desktop.macbook.packages`, `desktop.cuda.packages`).
+
+The base image has no graphics, desktop or window-manager goal. `bazel9` depends on `openjdk21`,
+whose port has no headless option, so about 35 X11, font and audio libraries arrive as a side
+effect. The operator accepts this: a `-nox11` variant would conflict with X11-enabled packages
+later. `tests/installer-profile.py` checks that the base manifest names no desktop package and that
+the desktop manifests do not repeat base.

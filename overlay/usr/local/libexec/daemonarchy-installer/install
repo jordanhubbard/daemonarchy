@@ -46,6 +46,14 @@ case "$ABI" in
   *) echo "Unsupported image ABI: $ABI" >&2; exit 1 ;;
 esac
 gpu_arch=$image_arch
+# The image's profile: "desktop" (the default; today's installer) or "base" (developer tools, no desktop).
+# build-iso.sh writes it from IMAGE_PROFILE; each profile's package list is profiles/PROFILE.packages in the share.
+install_profile=desktop
+[[ ! -f $ISO_SHARE/profile ]] || install_profile=$(tr -d '[:space:]' <"$ISO_SHARE/profile")
+case "$install_profile" in
+  desktop|base) ;;
+  *) echo "Unsupported image profile: $install_profile" >&2; exit 1 ;;
+esac
 
 # shellcheck disable=SC1090
 source "$DAEMONARCHY_INSTALL_CONF"
@@ -208,6 +216,8 @@ fi
 
 # Selection and payload admission happen before partition writes. Detect only
 # display-class PCI functions (never NVIDIA/AMD HDMI audio controllers).
+gpu_exact_packages=() gpu_userspace_packages=() gpu_desktop_exact_packages=() gpu_lock_packages=()
+if [[ $install_profile == desktop ]]; then
 gpu_inventory=$(mktemp)
 pciconf -l >"$gpu_inventory"
 gpu_select "$gpu_inventory" "$ISO_SHARE/gpu-ids" "$(kenv -q smbios.system.product 2>/dev/null || true)"
@@ -216,6 +226,10 @@ gpu_resolve_packages "$ISO_SHARE/gpu-packages" "$REPO"
 gpu_resolve_desktop_packages "$REPO" "$ABI"
 gpu_prepare_live_compat
 cuda_options_prepare
+else
+  macbook_bcm4364=false
+  install_cuda=false
+fi
 if $macbook_bcm4364; then
   apple_firmware_hardware || { echo 'The expected BCM4364 B3 board was not detected.' >&2; exit 1; }
   [[ -f /boot/modules/if_brcmfmac.ko ]] || {
@@ -452,12 +466,16 @@ ntpd_sync_on_start="YES"
 powerd_enable="YES"
 dumpdev="AUTO"
 clear_tmp_enable="YES"
+EOF
+if [[ $install_profile == desktop ]]; then
+  cat >>"$TARGET/etc/rc.conf" <<EOF
 
 # Omarchy's session: D-Bus, seat access, and the SDDM login.
 dbus_enable="YES"
 seatd_enable="YES"
 sddm_enable="YES"
 EOF
+fi
 if $macbook_bcm4364; then
   echo 'kld_list="if_brcmfmac"' >>"$TARGET/etc/rc.conf"
 fi
@@ -633,19 +651,31 @@ pkg_command=(env ASSUME_ALWAYS_YES=yes IGNORE_OSVERSION=yes pkg -r "$TARGET" -o 
 pkg_target() {
   "${pkg_command[@]}" "$@"
 }
-packages=(pkg bash sudo daemonarchy octopkg wifi-firmware-kmod "${gpu_exact_packages[@]}" "${gpu_userspace_packages[@]}" "${gpu_desktop_exact_packages[@]}")
-# www/chromium has no aarch64 package (no builder finishes it) and neither does
-# Firefox or any Chromium-family browser (docs/aarch64.md), so an aarch64 desktop's
-# default browser is Epiphany (WebKitGTK, already in the closure).
-if [[ $image_arch == aarch64 ]]; then packages+=(epiphany); else packages+=(chromium); fi
-if $macbook_bcm4364; then
-  packages+=(if_brcmfmac-kmod)
+# Every package the image installs comes from a manifest in $ISO_SHARE/profiles, one name per
+# line ('#' starts a comment), except pkg, bash and sudo (the installer's own tools) and the
+# GPU packages, which are generated from the detected hardware. The desktop image is the base
+# manifest plus the desktop manifests.
+read_manifest() {
+  local file=$ISO_SHARE/profiles/$1.packages name
+  [[ -r $file ]] || { echo "Missing package manifest: $file" >&2; exit 1; }
+  while read -r name; do
+    name=${name%%#*}
+    name=$(echo $name)
+    [[ -z $name ]] || packages+=("$name")
+  done <"$file"
+}
+packages=(pkg bash sudo)
+read_manifest base
+if [[ $install_profile == desktop ]]; then
+  read_manifest desktop
+  read_manifest "desktop.$image_arch"
+  packages+=("${gpu_exact_packages[@]}" "${gpu_userspace_packages[@]}" "${gpu_desktop_exact_packages[@]}")
+  if $macbook_bcm4364; then read_manifest desktop.macbook; fi
+  if [[ $install_cuda == true ]]; then read_manifest desktop.cuda; fi
 fi
-# cudalab draws through X11, which the Wayland session provides with Xwayland.
-[[ $install_cuda != true ]] || packages+=(xwayland)
 traced pkg_update_catalogues pkg_target update -f
 if [[ $package_repository_tag != "$package_repository_stable_tag" ]]; then
-  pkg_target rquery -r Daemonarchy-Dependencies '%n' omarchy | grep -qx omarchy || {
+  pkg_target rquery -r Daemonarchy-Dependencies '%n' "$([[ $install_profile == base ]] && echo sudo || echo omarchy)" | grep -qx "$([[ $install_profile == base ]] && echo sudo || echo omarchy)" || {
     echo 'The signed candidate package repository is unavailable or invalid.' >&2
     exit 1
   }
@@ -780,10 +810,12 @@ fi
 for gpu_package in "${gpu_exact_packages[@]}"; do
   pkg_target info -e "$gpu_package" || { echo "GPU package mismatch: $gpu_package" >&2; exit 1; }
 done
+if [[ $install_profile == desktop ]]; then
 pkg_target lock -y "${gpu_lock_packages[@]}"
 if $macbook_bcm4364; then pkg_target lock -y if_brcmfmac-kmod; fi
+fi
 secureboot_lock_modules
-gpu_write_config "$TARGET"
+[[ $install_profile != desktop ]] || gpu_write_config "$TARGET"
 
 # Scripts written for Omarchy (and most found online) start with #!/bin/bash.
 # FreeBSD keeps bash in /usr/local, which is part of the root file system and
@@ -860,7 +892,7 @@ fi
 
 # As on the Arch ISO: an encrypted disk already asked for the password at
 # boot, so log straight into Omarchy; otherwise SDDM asks.
-if [[ $encrypt_installation == true ]]; then
+if [[ $install_profile == desktop && $encrypt_installation == true ]]; then
   cat >"$TARGET/usr/local/etc/sddm.conf.d/20-daemonarchy-autologin.conf" <<EOF
 [Autologin]
 User=$username
@@ -873,9 +905,11 @@ fi
 # saw. On a fresh system there is none, so name the new user, as Omarchy's
 # own first-boot setup does on Arch. FreeBSD's SDDM matches the session by its
 # full path; a bare name falls back to the first session, plain Hyprland.
+if [[ $install_profile == desktop ]]; then
 mkdir -p "$TARGET/var/lib/sddm"
 printf '[Last]\nSession=/usr/local/share/wayland-sessions/omarchy.desktop\nUser=%s\n' "$username" >"$TARGET/var/lib/sddm/state.conf"
 chroot "$TARGET" chown -R sddm:sddm /var/lib/sddm
+fi
 
 # The working checkout belongs to the selected user. Seed packages own only
 # immutable payloads; updates and removals cannot replace local source edits.
@@ -893,9 +927,11 @@ done
 # aborts on a path that became a directory).
 log "Checking installed package files."
 traced package_integrity install_verify_package_integrity "$diagnostics_dir/package-integrity.log" pkg_target
+if [[ $install_profile == desktop ]]; then
 cuda_install_support "$TARGET" "$ISO_SHARE"
 # Launchers for Windows programs and Steam (amd64 only; nothing of Wine's or Valve's is installed).
 windows_apps_install_support "$TARGET" "$ISO_SHARE" "" "$image_arch"
+fi
 
 if [[ $install_cuda == true ]]; then
   phase cuda "Installing CUDA and building cudalab"
@@ -933,10 +969,17 @@ fi
 phase finish "Finishing up"
 trace_package_inventory || true
 chroot "$TARGET" pw usershow "$username" >/dev/null
+if [[ $install_profile == desktop ]]; then
 for package in daemonarchy omarchy sddm hyprland; do
   pkg_target info -e "$package" || { echo "Missing required desktop package: $package" >&2; exit 1; }
 done
 [[ -f $TARGET/var/lib/sddm/state.conf && -x $TARGET/usr/local/bin/bash ]]
+else
+for package in "${packages[@]}"; do
+  pkg_target info -e "$package" || { echo "Missing required base package: $package" >&2; exit 1; }
+done
+[[ -x $TARGET/usr/local/bin/bash && -x $TARGET/usr/local/bin/sudo ]]
+fi
 trace_begin secureboot_verify
 secureboot_verify_target "$TARGET"
 trace_end secureboot_verify
