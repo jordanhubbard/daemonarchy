@@ -10,6 +10,7 @@ boot_quiet_seconds=2
 debug_state=/var/db/daemonarchy/remote-debug
 debug_command=/usr/local/sbin/daemonarchy-debug
 graphics_nodriver=/var/run/daemonarchy-graphics.nodriver
+graphics_rc=/usr/local/etc/rc.d/daemonarchy-graphics
 
 rescue_record() {
   umask 077
@@ -197,7 +198,7 @@ rescue_action() {
         echo 'Installation is incomplete. Inspect the logs before completing setup.'
         return 1
       fi
-      if [ -x /usr/local/etc/rc.d/daemonarchy-graphics ]; then
+      if [ -x "$graphics_rc" ]; then
         service daemonarchy-graphics start || return
       fi
       # FreeBSD timeout must supervise only rc's command, not the background

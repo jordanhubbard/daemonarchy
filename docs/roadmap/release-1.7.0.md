@@ -14,6 +14,13 @@ Linuxulator remain the interfaces NIX-002, DOCKER-001 and the src and ports buil
 settles the identity question below for the kernel; the userland and the README's "Is it still FreeBSD?" text are
 still open.
 
+**Kernel scope (operator, 2026-12-17).** "Keep the FreeBSD kernel" does not mean an unmodified one. Substantial
+kernel modifications are expected, for security and for interoperability with Linux drivers (required for VideoCore
+support and other Linux compatibility at the driver layer). 1.7 also wants full Linux ABI compatibility for
+binaries: the Linuxulator is to be completed far enough to run all popular Linux Docker container images
+natively and to load Linux kernel drivers. This is a goal, not a measured state; the survey of what the Linuxulator
+lacks today is in [the Docker gap analysis](docker-gap-analysis.md).
+
 ## Goals
 
 Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd).
@@ -84,6 +91,18 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   deliberately broken, an unchanged rerun is fully cached, and `inputs.bzl` regenerates identically.
 - **Scale** (tracked files, 2026-12-16): `daemonarchy` 137 shell and 251 Python; `daemonarchy-src` 4,904 make files
   and 2,742 shell; `daemonarchy-ports` 35,842 make files, 525 shell and 1,775 Python; `omarchy` 801 shell.
+- **Native FreeBSD run** (msibsd.local, amd64, 2026-12-17): the pkg `bazel9` is 9.3.3, the version pinned here, and runs there.
+  The same 92 targets gave 84 pass and 8 fail on the first complete run, after setting `JAVA_HOME` (without it Bazel's local JDK rule
+  globs all of `/usr/local` and fails to load) and a `--test_env=PATH` that includes `/usr/local/bin` and `/sbin`. After the fixes below and
+  installing `lua54` (exposed as `lua5.4` and `luac`) and the fixes below, the last full uncached run gives **90 of 92**. Fixed: GNU-isms in the tests
+  (`stat -c`, `sed -i '$d'`, a string comparison against BSD `wc -l` output, which is space-padded); `rescue-console.sh`, which depended on the
+  host having a `daemonarchy-graphics` rc script (the path is now a variable the test pins); and `lua-extensions.py`, whose launcher read a real
+  `/tmp/daemonarchy-games.preempt` that was on the host (the test now points it at a nonexistent path; the file did not reappear during the run,
+  so the suite does not create it). Still failing: `qemu_worker_py` (QEMU is not installed on the host) and `installer_progress_py`, which
+  timed out at 900 s in that run although it passed in two earlier native runs (it takes about two minutes on Linux); the cause is narrowed but not found: run alone, it hangs in
+  `test_vt_console_redraws_while_the_session_exists` (the other 61 tests in the file pass), where the installer's redraw loop never issues
+  `tmux refresh-client`, although the same `sleep`/`wait` loop works in a plain bash script on that host.
+  This is a host-environment result, not a hermetic one: the tests use the host's tools.
 
 ## LITAI-152 status (planned, not applied)
 
@@ -102,6 +121,12 @@ rebind left that re-recording to an independent reviewer.
 
 The per-repository sequence after review is `litai update --apply`, the reviewed `rebind-standard --apply
 --authorize-rebind`, then `litai rebuild --from-accepted-source`.
+
+**The retained-project build cannot run on mudflap today (2026-12-17).** The draft in `tools/retained-draft/` names the amd64 builder `mudflap`, a
+FreeBSD VM under KVM on madmax ([the build VM notes](../mastering-1.5.0.md#the-amd64-build-vm-mudflap)). Starting it with `start-vm.sh` failed: QEMU
+could not open `recovery-virtio-20261031T004143Z/disk.img`, which no longer exists there (the directory was last changed on 2026-12-13 and holds only
+`OVMF_VARS.fd` and `command.json`). The VM was not rebuilt. The start attempt created `boot-20261217T201237Z` and re-pointed `active-boot` at it; no
+VM process is running. A native amd64 FreeBSD worker is needed instead, and using one of the other workers for this build is the operator's decision.
 
 ## Carried from 1.6.1
 

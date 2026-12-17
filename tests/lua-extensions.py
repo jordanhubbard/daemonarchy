@@ -400,7 +400,11 @@ class MissingRuntimeTests(unittest.TestCase):
                                                       str(ROOT / "overlay/usr/local/libexec/daemonarchy-installer/daemonarchy-extensions"))
         spec = importlib.util.spec_from_loader(loader.name, loader)
         module = importlib.util.module_from_spec(spec)
-        loader.exec_module(module)
+        from unittest import mock
+        # The launcher reads the preempt path from the environment when it loads; a host that is itself running an
+        # installation has a real one, which would make run() return early.
+        with mock.patch.dict(os.environ, {"DAEMONARCHY_GAMES_PREEMPT": "/nonexistent/daemonarchy-games.preempt"}):
+            loader.exec_module(module)
         return module
 
     def test_the_launcher_opens_no_window_and_returns_the_message(self):
