@@ -488,7 +488,7 @@ lifecycle authority.
   - [ ] DOCKER-001: Linux cgroups in the Linuxulator; native `docker` and its infrastructure ported and installed by default from its own package.
   - [ ] RELENG-170: release building entirely on Bazel and Nix.
   - [ ] BUILD-002: incremental builds are first class.
-  - [ ] CACHE-001: first-class package cache services with mDNS discovery for peer-to-peer package content caching on local networks.
+  - [ ] CACHE-001: first-class package cache services with mDNS discovery for peer-to-peer package content caching on local networks. A design is in [the package cache design](package-cache-design.md); nothing is implemented.
   - [ ] 5BSD-001: thorough investigation of [5BSD](https://github.com/5BSD) security and SDK, with a recommendation on integrating them into 1.7.
 - **Evidence:** none yet.
 

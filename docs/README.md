@@ -13,6 +13,7 @@ another version are historical records.
 
 - [Daemonarchy 1.6.1 release notes](release-1.6.1.md) and its [plan](roadmap/release-1.6.1.md)
 - [1.7 plan: Bazel, Nix and Docker, and a departure from FreeBSD](roadmap/release-1.7.0.md)
+- [1.7 plan: peer-to-peer package caches, a design](roadmap/package-cache-design.md)
 - [Daemonarchy 1.5.1 release notes](release-1.5.1.md)
 - [Daemonarchy 1.5.0 release notes](release-1.5.0.md)
 
