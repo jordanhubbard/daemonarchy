@@ -1,0 +1,80 @@
+# Release engineering on Bazel and Nix, and incremental builds (RELENG-170, BUILD-002 plan)
+
+- **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals RELENG-170 and BUILD-002
+- **Completion / archival evidence:** pending. This is a plan. Nothing here is implemented beyond the Bazel test targets already on main, and no release was built with it.
+- **Method:** read of the scripts in `scripts/` and of [build performance](build-performance.md) on 2026-12-16. Stage boundaries below are read from script headers, not from a run.
+
+## Where release building is today
+
+A release is a chain of shell and Python scripts, run by hand on specific workers:
+
+| Stage | Today | Runs on |
+| --- | --- | --- |
+| Package selection and reuse | `release-input-graph.py`, `package-dag.py`, `package-reuse-inventory.py`, `native-package-plan.py` | any host, read-only |
+| Package build | `build-release-packages.sh` (poudriere dry run, seed, bulk) | native FreeBSD, per architecture |
+| Package feed | `package-feed-manifest.py`, `-stage.py`, `-upload.py`, `cache-release-sets.sh` | any host; upload needs credentials |
+| Image assembly | `iso-stage.sh`, `make-efi-iso.sh` (makefs, mkimg), `media-layout.py` | native FreeBSD, root |
+| Boot signing | `scripts/key-windows/*` | madmax; keys never leave it |
+| Verification and publish | `verify-release-assets.py`, `release-check-*.py`, `master-release.sh` | mixed |
+
+The graph tools already hash inputs and record when a unit can be reused
+(`release-input-graph.py`, `verified-artifact-cache.py`). So the first Bazel and Nix
+work is to give that graph an executor, not to invent one.
+
+## What can and cannot move
+
+**Moves to Bazel now.** Anything that is pure computation over files: the planners and
+manifest tools, the docs and release checks, `verify-release-assets.py`. These are
+hermetic in the same way the 92 existing test targets are, and the per-target traced
+inputs (`tests/inputs.bzl`) already give correct invalidation.
+
+**Moves to Nix, and needs the FreeBSD sandbox first.** Package builds. Upstream Nix has a
+jail-based FreeBSD derivation builder, so a package build becomes a derivation whose inputs
+are the pinned source and port trees. This depends on NIX-001/002 being demonstrated on a
+native FreeBSD worker. Until then poudriere stays the package builder and Nix would only
+wrap it, which is not the goal and is not claimed.
+
+**Stays outside both.** Signing. Keys stay on the key worker; Bazel and Nix may produce the
+unsigned bundle and consume the signed result, but must never see key material. The
+`key-windows` scripts remain the only signing path, and publishing to GitHub stays an explicit
+operator step.
+
+**Cannot be hermetic on Linux.** `makefs`, `mkimg` and the ISO steps need FreeBSD and root.
+Bazel can schedule them only on a FreeBSD execution platform, and its host support for FreeBSD
+workers must be tested before any promise. This plan does not assume it.
+
+## Proposed order
+
+1. **Checks and planners as Bazel targets** (small, testable on Linux now). Done in part: 92 test targets.
+2. **Release graph as a Bazel graph.** Generate `BUILD` files from `release-input-graph.py` output so a unit's inputs are its Bazel deps. Verify by checking that the Bazel input digest and the existing reuse decision agree on a past release.
+3. **Package build as Nix derivations**, after NIX-001/002 results from an actual FreeBSD worker, one small package first.
+4. **Image assembly as a Bazel action on a FreeBSD platform**, outputting the unsigned ISO and its manifest.
+5. **Signing and publish unchanged**, fed by step 4's output.
+
+## Incremental builds (BUILD-002)
+
+The goal: a change rebuilds only what depends on it, from source to image. What that needs, in
+order of cost:
+
+- **Package level.** `build-release-packages.sh seed` already hard-links unchanged packages from
+  the previous release. Making that decision come from input hashes rather than a hand list is
+  step 2.
+- **Image level.** Today `make-efi-iso.sh` rebuilds the whole ISO from a tar image. An overlay
+  change (the installer scripts, for example) should rebuild only the layer that holds it plus the
+  final assembly. This needs the image split into layers, which is a design change to be proposed
+  separately; it is not obtainable from build-system choice alone.
+- **Source level (kernel and world).** The pinned FreeBSD trees build with their own dependency
+  tracking. Per [build performance](build-performance.md), a whole-tree graph with native context
+  does not yet exist, so Bazel cannot own it. Until it does, incremental behaviour here is the
+  upstream `make` behaviour.
+
+## How completion would be shown
+
+- RELENG-170: a release whose package set, image and manifest were produced by Bazel and Nix
+  targets, with the exact artifact digests and the worker that built them, and a release check
+  passing on those artifacts.
+- BUILD-002: a recorded pair of builds showing that a one-file change rebuilt a stated, small set of
+  targets, with timings from the actual workers.
+
+Neither exists yet.
