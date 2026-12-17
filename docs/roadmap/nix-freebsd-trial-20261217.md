@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals NIX-001 and NIX-002
-- **Completion / archival evidence:** pending. This records one native amd64 run on one worker. It is not a complete result: no real package was built, Nix's own FreeBSD tests were not run, nothing ran on aarch64, and the pkg shim (NIX-001) and "everything is a Nix package" (NIX-003) are untouched.
+- **Completion / archival evidence:** pending. This records one native amd64 run on one worker. It is not a complete result: only one impure compiled package was built, Nix's own FreeBSD tests were not run, nothing ran on aarch64, and the pkg shim (NIX-001) and "everything is a Nix package" (NIX-003) are untouched.
 - **Method:** run by hand on `msibsd.local` (FreeBSD 16.0-CURRENT amd64, kernel built 2026-12-02), the worker the operator named for this work. Everything below was observed in that run.
 
 ## What was shown
@@ -30,6 +30,19 @@ commit `2c3c4365`). Nix has no FreeBSD-only functional tests; its FreeBSD-condit
 
 The run was by an unprivileged user without a build-users group, which is the case that crashes. Whether upstream's own
 FreeBSD CI exercises it is unknown. 
+## A compiled package (impure)
+
+A derivation `hello-c` (`system = "x86_64-freebsd"`) compiled a four-line C program with the host's `/usr/bin/cc` inside
+the jail, wrote `bin/hello` and ran it there. The jail exposed the host toolchain read-only through
+`--option extra-sandbox-paths "/libexec /lib /usr/lib /usr/bin /usr/libexec /usr/include /bin"`. Output
+`/nix/store/ivkf9a8im5hq4v71z6fm6v2lsksdjmdk-hello-c`; `bin/hello` SHA-256
+`dfa8cff291d5d9299a101bf6974f2348d962158c16bae94dd84fb4c082154dc0`; it printed its message both in the jail and from the host.
+
+**This is not a hermetic package.** Its inputs include the host's compiler, libc and headers, so the output depends on the
+host, and the binary's interpreter is the host's `/libexec/ld-elf.so.1`. A jail has no `/libexec`, so a toolchain made
+only of store paths cannot start without a loader solution (a copied loader plus rewritten interpreter paths, or
+statically linked tools). That is the bootstrap problem the Bazel and Nix plan has to solve; this trial does not.
+
 ## What it took (not clean)
 
 | Problem | What was done | Status |
@@ -46,7 +59,7 @@ Added to the host (all on `msibsd.local`): packages `nlohmann-json`, `libsodium`
 
 ## What is not shown
 
-- A real package (the derivation was a shell one-liner).
+- A hermetic package: the one compiled package above depends on the host toolchain.
 - A clean Nix test run: see the unit test table; the functional tests were not run.
 - aarch64: nothing was run.
 - Multi-user daemon operation, fetchers, network access in the sandbox, or a binary cache.
