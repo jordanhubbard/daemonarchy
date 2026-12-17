@@ -109,8 +109,11 @@ with fresh output roots and uploaded results to a plain HTTP remote cache (177 a
 content entries). The second (macdaemon.local) then ran the same sources with a fresh output root
 and the same cache, with uploads off.
 
-Result: no remote cache hits. All 182 actions ran locally on the second worker. Fleet-shared
-caching therefore does not work yet with the current test setup. The likely cause, not yet
-diagnosed, is that action keys differ between hosts, for example through the host-derived `PATH`
-and `HOME` values passed to the tests. A hermetic, path-independent action environment is needed
-before a shared cache can count as BUILD-002 evidence. The trial server was stopped afterwards.
+Result: no remote cache hits. All 182 actions ran locally on the second worker.
+
+A follow-up check ruled out the first guess. The two source trees were byte-identical (950 files,
+the same combined SHA-256), and `bazel aquery` printed identical action keys on both workers for a
+test target. Different action keys are therefore not the cause. The cause is not yet known; the
+consumer's warnings were filtered out by the run script, so the next run must keep the full Bazel
+output and first confirm that the second worker could reach the cache server at all. Until a run
+shows remote hits, a shared cache is not evidence for BUILD-002. The trial server was stopped afterwards.
