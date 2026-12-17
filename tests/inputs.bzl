@@ -928,6 +928,10 @@ TEST_INPUTS = {
     "peer_fetch_py": [
         "//:scripts/peer-fetch.py",
     ],
+    "peer_serve_py": [
+        "//:scripts/peer-fetch.py",
+        "//:scripts/peer-serve.py",
+    ],
     "platform_boot_py": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/install",
         "//:overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py",

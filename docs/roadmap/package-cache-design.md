@@ -49,7 +49,12 @@ A hostile or broken peer can therefore only waste time. It cannot change what ge
   budget, an oversized answer, a peer dropped for the run, nothing matching anywhere, and malformed input. Writing them found one bug in the first
   version, a read that blocked past the deadline; it is fixed. Peers are passed in; nothing discovers them, serves anything or is wired into the
   installer or `pkg`.
-- Phases 2 to 5 are not started. The acceptance list below is not met: no two machines have exchanged package bytes.
+- **Phase 3 (serving): implemented as a library and a command**, [`scripts/peer-serve.py`](../../scripts/peer-serve.py), with 12 tests
+  (`tests/peer-serve.py`, `//tests:peer_serve_py`). It serves `GET /<family>/<digest>` only when the digest is in a catalogue the caller passes in, the
+  file exists and its SHA-256 still matches; it refuses listing, writes, symlinks and any other path, and answers 503 beyond a client limit. A
+  test fetches through it with the phase 1 client. Not done: running it in a jail, disk and bandwidth policy beyond a per-transfer rate, the off
+  switch, and anything that loads or verifies a catalogue (the caller must).
+- Phases 2, 4 and 5 are not started. The acceptance list below is not met: no two machines have exchanged package bytes.
 
 ## Acceptance
 
