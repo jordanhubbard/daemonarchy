@@ -14,6 +14,13 @@ Linuxulator remain the interfaces NIX-002, DOCKER-001 and the src and ports buil
 settles the identity question below for the kernel; the userland and the README's "Is it still FreeBSD?" text are
 still open.
 
+**Kernel scope (operator, 2026-12-17).** "Keep the FreeBSD kernel" does not mean an unmodified one. Substantial
+kernel modifications are expected, for security and for interoperability with Linux drivers (required for VideoCore
+support and other Linux compatibility at the driver layer). 1.7 also wants full Linux ABI compatibility for
+binaries: the Linuxulator is to be completed far enough to run all popular Linux Docker container images
+natively and to load Linux kernel drivers. This is a goal, not a measured state; the survey of what the Linuxulator
+lacks today is in [the Docker gap analysis](docker-gap-analysis.md).
+
 ## Goals
 
 Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd).

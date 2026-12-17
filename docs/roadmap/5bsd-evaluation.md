@@ -1,8 +1,8 @@
 # 5BSD evaluation for 1.7 (5BSD-001)
 
-- **Status:** active
+- **Status:** completed
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goal 5BSD-001
-- **Completion / archival evidence:** pending. This is a draft recommendation for operator review; 5BSD-001 stays open until the operator accepts or changes it.
+- **Completion / archival evidence:** the operator accepted the recommendation below as written on 2026-12-17 (recorded in the [queue item](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)), with the kernel-scope caveat recorded under Decision. Nothing was built or run; the deferred items still need the tests listed under "What would change this" before any module ships.
 - **Method:** desk review of the public [5BSD](https://github.com/5BSD) organization on 2026-12-16: repository
   lists, READMEs, layouts, licences and commit dates, read through the GitHub API. **Nothing was built, loaded
   or run, and the source code was not audited.** Every statement below about behaviour is the project's own claim.
@@ -52,6 +52,15 @@
 | `Keyvault` | **Defer; never for release or signing keys.** Consider for runtime secrets after review. | Operator-held signing keys stay outside the system (SIGN-001). |
 | `OpenEndpointSecurity` | **Do not ship by default.** | Its own documentation says it fails open by default and reports best-effort paths. |
 | `ObservableBSD` | **Candidate for the build and cache observability goals** (BUILD-002, CACHE-001), subject to a licence statement. | Output is OpenTelemetry; no licence is declared. |
+
+## Decision (operator, 2026-12-17)
+
+The operator accepted the recommendation above as written, with one caveat: "keep the FreeBSD kernel" does
+not mean unmodified. Substantial kernel modifications are expected for security and for Linux-driver
+interoperability (VideoCore and other driver-layer Linux compatibility), and 1.7 aims at full Linux ABI
+compatibility, including running popular Linux container images and loading Linux kernel drivers. That raises
+the weight of the "defer until the kernel decision" items: the kernel interfaces they depend on may change, so
+each module still has to be rebuilt and tested against the modified kernel before it is considered.
 
 ## What would change this
 
