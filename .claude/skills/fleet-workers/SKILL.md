@@ -1,0 +1,44 @@
+---
+name: fleet-workers
+description: Add, set up, verify and use FreeBSD build and test workers for Daemonarchy 1.7, including creating FreeBSD VMs on a KVM host and spreading the Bazel suite over several workers through a shared cache. Use when a new worker is needed, a worker looks broken, or fanout across workers must be shown.
+---
+
+# Fleet workers (1.7)
+
+Procedure for an agent. The profile lives in `fleet/config.json` (packages, private tool links, test exclusions, VM sizing, cache settings); change that file, not this text, to change behaviour. The operator names the hosts, users and keys at run time: never write them into the repository, and never read, copy or print a private key. Use only public keys.
+
+## Rules
+
+- Every worker runs this skill's setup and verify steps when it is added, and again after any change to it. A worker is "verified" only after the verify step passes on that worker; record the exact output.
+- Builds make unsigned artifacts only. Nothing here needs a signing key.
+- Install tools with `pkg` on workers; it is a host provisioning tool, not part of the 1.7 build path.
+- Stop only processes you started, by process id. A shared cache server is unauthenticated: bind it as `fleet/config.json` says and stop it when the trial ends.
+- Ask before using a host the operator has not named.
+
+## Set up a FreeBSD worker
+
+1. Over ssh, install `packages` from the config with `pkg install` (as root or `sudo -n`).
+2. Create `private_bin.directory` and the listed links. Tests run with a PATH that starts there.
+3. Find JAVA_HOME as the newest `/usr/local/openjdk*`. Bazel's JDK rule needs it on FreeBSD.
+4. Record host, OS release, CPU count, memory and `bazel --version`.
+
+## Verify a worker
+
+Copy a source tree to the worker (`git archive` of the commit under test), then run `bazel test --config=<bazel.config> //...` for each `bazel.verify_tests` target with `--repo_env=JAVA_HOME`, `--test_env=PATH=<private bin>:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin` and a fresh `--output_user_root` under the home directory. Report pass or fail for each target. Shut that Bazel server down afterwards.
+
+## Create FreeBSD VM workers on a KVM Linux host
+
+1. Check `/dev/kvm` is usable by the ssh user. If it is not, ask before changing permissions; a time-limited ACL (`setfacl -m u:USER:rw /dev/kvm`) is the least change, and a desktop session may reset it, so start the VMs straight after.
+2. Download `vm.image` for `vm.freebsd_version` from download.freebsd.org, verify it against the published `CHECKSUM.SHA256`, decompress once as the shared base image under `vm.directory`.
+3. For each VM, create a copy-on-write qcow2 with `vm.disk`, a cloud-init seed ISO (volume label `cidata`) that makes the operator's user with passwordless sudo and the operator's public key, then start QEMU with KVM, `vm.cpus`, `vm.memory`, user-mode networking forwarding `vm.ssh_port_base`+N to ssh, a serial log and a pid file. Reach it with the KVM host as a jump host.
+4. Wait for ssh, then run the setup and verify steps above.
+
+## Spread the suite over N workers
+
+1. Put the same source tree on every worker. Start the cache server on one reachable host with the `cache` settings and note its process id.
+2. List the test targets (`kind(test, //tests:all)`) minus `bazel.excluded_tests`, sort them, and give worker i the targets whose position modulo N is i.
+3. Run all workers at the same time, each with a fresh output root, `--remote_cache=<url>`, `--remote_upload_local_results`, `--noremote_accept_cached` and its own share. Record seconds and pass counts for each.
+4. Run the whole list on one worker with a fresh output root and `--noremote_upload_local_results`. The result must say `remote cache hit` for every action and `Executed 0 out of N tests`.
+5. Stop the cache server by its process id, remove its directory, and shut down the Bazel servers you started.
+
+State plainly what this shows: static partitioning over a shared cache, not remote execution, and not package builds.
