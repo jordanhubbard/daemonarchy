@@ -102,3 +102,10 @@ repo_test("verified_artifact_cache_py")
 repo_test("visual_sdk_py")
 repo_test("windows_apps_install_sh")
 
+# These failed only inside the no-network user namespace (its loopback is down, and extension-bundles serves
+# from 127.0.0.1); natively and under Bazel they pass.
+repo_test("extension_bundles_py")
+repo_test("lua_extensions_py")
+repo_test("plugins_and_games_py")
+repo_test("sdk_windows_py")
+
