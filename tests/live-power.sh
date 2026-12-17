@@ -21,7 +21,7 @@ bash "$lp" reboot
 bash "$lp" poweroff
 [[ $(sed -n 1p "$work/calls") == 'reboot ' ]]
 [[ $(sed -n 2p "$work/calls") == 'halt -p' ]]
-[[ $(wc -l <"$work/calls") == 2 ]]
+[[ $(wc -l <"$work/calls") -eq 2 ]]
 
 # Not prepared (no rescue tools): fall back to shutdown rather than fail.
 rm -rf "$work/power" "$work/calls"

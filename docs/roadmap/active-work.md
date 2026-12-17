@@ -483,13 +483,13 @@ lifecycle authority.
   - [ ] LITAI-152: every repository upgrades to literate-ai 1.5.2.
   - [ ] BAZEL-001: all build scripts and harnesses ported entirely to Bazel, including poudriere for ports and `make` for src, with the Bazel cache and best practices; all `make`-based scripts and build machinery deleted.
   - [ ] NIX-001: all package management on Nix; Nix tools in the src repository in place of `pkg`, which becomes simple shims over Nix packages. An upstream survey is in [the Nix gap analysis](nix-gap-analysis.md); nothing is implemented.
-  - [ ] NIX-002: Nix fully integrated with jails.
+  - [ ] NIX-002: Nix fully integrated with jails. A first amd64 jail-sandbox trial is in [the Nix FreeBSD trial](nix-freebsd-trial-20261217.md); it is partial.
   - [ ] NIX-003: every component is a Nix package.
   - [ ] DOCKER-001: Linux cgroups in the Linuxulator; native `docker` and its infrastructure ported and installed by default from its own package. A source survey and proposed order of work are in [the Docker gap analysis](docker-gap-analysis.md); nothing is implemented.
   - [ ] RELENG-170: release building entirely on Bazel and Nix. A staged plan is in [the release engineering plan](releng-bazel-nix-plan.md); nothing is implemented.
   - [ ] BUILD-002: incremental builds are first class. See the same plan; nothing is implemented.
   - [ ] CACHE-001: first-class package cache services with mDNS discovery for peer-to-peer package content caching on local networks. A design is in [the package cache design](package-cache-design.md); phase 1 (a verified peer-fetch library with tests) is implemented; discovery, serving and installer wiring are not.
-  - [ ] 5BSD-001: thorough investigation of [5BSD](https://github.com/5BSD) security and SDK, with a recommendation on integrating them into 1.7. A desk-review draft is in [the 5BSD evaluation](5bsd-evaluation.md); it awaits operator review, and no module was built or run.
+  - [x] 5BSD-001: thorough investigation of [5BSD](https://github.com/5BSD) security and SDK, with a recommendation on integrating them into 1.7. The recommendation in [the 5BSD evaluation](5bsd-evaluation.md) was accepted by the operator on 2026-12-17 (no module was built or run).
 - **Evidence:** none yet.
 
 ### [x] REL161-001 — Release 1.6.1 with no functional regression against 1.5.1

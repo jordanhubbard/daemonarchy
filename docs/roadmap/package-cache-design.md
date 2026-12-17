@@ -68,3 +68,10 @@ A hostile or broken peer can therefore only waste time. It cannot change what ge
 - **Which catalogue.** Phase 4 depends on what NIX-001 and the 1.7 base decide; the design above is the same for `pkg` and Nix but the catalogue differs.
 - **Privacy.** Browsing tells neighbours what a machine wants; digests are per package and are not secret. Whether that is acceptable on shared networks is an operator decision.
 - **Scope beyond one link.** Only the local link is proposed; routed or wide-area peering is not.
+
+## Operator direction on testing (2026-12-17)
+
+The installer's cache discovery is to be tested against a full Nix package cache generated on a
+builder host by the Bazel rules (see [the release engineering plan](releng-bazel-nix-plan.md)). Three
+cases are in scope: discovering caches on the local network, being pointed at an upstream cache
+explicitly, and both together. Nothing is implemented or tested yet.
