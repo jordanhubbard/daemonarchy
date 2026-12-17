@@ -35,5 +35,5 @@ FreeBSD already has the isolation primitives these Linux features can map onto: 
 ## Open questions
 
 - **Kernel base.** Steps 2 and 3 are written against FreeBSD jails, `rctl` and the Linuxulator. If the 1.7 base changes (an open item in [the 1.7 plan](release-1.7.0.md)), this order must be redone.
-- **Runtime choice.** Whether to run the Linux `runc` on this Linuxulator or a jail-native OCI runtime. I have not evaluated existing FreeBSD container projects and the `5BSD` modules ([5BSD evaluation](5bsd-evaluation.md)) do not cover this.
+- **Runtime choice.** Whether to run the Linux `runc` on this Linuxulator or a jail-native OCI runtime. I have not evaluated existing FreeBSD container projects and the 5BSD modules do not cover this.
 - **Network and NAT.** Which firewall the 1.7 base ships.
