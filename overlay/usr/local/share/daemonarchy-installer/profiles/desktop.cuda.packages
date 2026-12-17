@@ -1,0 +1,2 @@
+# Installed only when the operator selects CUDA; cudalab draws through X11 via Xwayland.
+xwayland

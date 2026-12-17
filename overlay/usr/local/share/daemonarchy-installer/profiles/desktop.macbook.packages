@@ -1,0 +1,2 @@
+# Installed only when the installer detects a MacBook with the BCM4364 radio.
+if_brcmfmac-kmod
