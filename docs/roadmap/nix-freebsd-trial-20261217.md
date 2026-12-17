@@ -23,15 +23,13 @@ commit `2c3c4365`). Nix has no FreeBSD-only functional tests; its FreeBSD-condit
 
 | Suite | Result |
 | --- | --- |
-| `nix-util-tests` | 951 passed, 2 skipped, **6 failed**: `runProgram2.leakedFDsAreClosed` and five URL zone-id cases (`ParseURLSuccess` case 5 three ways, and two `parseURLRelative` zone-id cases). Not yet diagnosed |
-| `nix-store-tests` | **crashed (SIGSEGV)** |
-| `nix-expr-tests` | **crashed (SIGSEGV)** at `ChrootFreeBSDDerivationBuilder::prepareSandbox()`, the same null `buildUser` dereference as above; the store-tests backtrace was not captured, so its cause is unconfirmed |
+| `nix-util-tests` | 951 passed, 2 skipped, 6 failed. **Five are real**: IPv6 zone-id URLs come back with `%00%00` appended (for example `...%25enp0s25%00%00`); Nix defers zone-id parsing to Boost.URL (here 1.93.0), so the cause is probably there, but that was not established. **One is my setup**: `runProgram2.leakedFDsAreClosed` runs its child with a cleared environment, so the private Boost prefix (found through `LD_LIBRARY_PATH`) is not found (`libboost_random`) |
+| `nix-store-tests` | **crashed (SIGSEGV)** in `nix_api_store_test_base.build_from_json`, at `ChrootFreeBSDDerivationBuilder::prepareSandbox()`: the same null `buildUser` dereference as above (backtrace from `lldb`) |
+| `nix-expr-tests` | **crashed (SIGSEGV)** at the same `prepareSandbox()` line |
 | two other suites | passed |
 
 The run was by an unprivileged user without a build-users group, which is the case that crashes. Whether upstream's own
-FreeBSD CI exercises it is unknown. Also seen: `libboost_random.so.1.93.0` not found by a test subprocess, because the
-private Boost prefix was not built with that module.
-
+FreeBSD CI exercises it is unknown. 
 ## What it took (not clean)
 
 | Problem | What was done | Status |
