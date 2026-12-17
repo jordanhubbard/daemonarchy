@@ -26,7 +26,7 @@ windows_apps_install_support "$work/target" "$share" "$here/overlay" amd64
 for name in daemonarchy-wine daemonarchy-steam; do
   [[ -x $work/target/usr/local/bin/$name ]]
   cmp "$here/overlay/usr/local/bin/$name" "$work/target/usr/local/bin/$name"
-  [[ $(stat -c %a "$work/target/usr/local/share/applications/$name.desktop") == 644 ]]
+  [[ $(stat -c %a "$work/target/usr/local/share/applications/$name.desktop" 2>/dev/null || stat -f %Lp "$work/target/usr/local/share/applications/$name.desktop") == 644 ]]
   cmp "$share/$name.desktop" "$work/target/usr/local/share/applications/$name.desktop"
   cmp "$share/$name.svg" "$work/target/usr/local/share/icons/hicolor/scalable/apps/$name.svg"
 done
