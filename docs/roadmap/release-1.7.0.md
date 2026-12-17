@@ -45,22 +45,29 @@ Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-1
 
 ## Bazel bootstrap (BAZEL-001, started)
 
-The product repository now has a `WORKSPACE` and one Bazel test target, `//tests:loader_usb_first`, which runs the
-Raspberry Pi USB-first loader test hermetically. This is the pattern for porting the rest of `tests/` (105 Python
-and 67 shell tests) and the 137 shell and 251 Python build scripts. Nothing else is ported, and no `make` or shell
-machinery is deleted yet.
+The product repository has a `WORKSPACE` and 34 Bazel test targets under `//tests`: the tests that pass natively on
+sparky and that the CI workflow names, plus the Raspberry Pi loader and rescue tests. Each runs from the runfiles
+root with the repository's trees at their repository paths. This is the pattern for the rest: 91 more tests, the
+137 shell and 251 Python build scripts here, and the src and ports builds. No `make` or shell machinery is deleted.
 
 ```console
 bazel --output_user_root=$HOME/.local/share/fleet-migration/puck-volume/bazel-output \
-  test //tests:loader_usb_first \
+  test //tests:all \
   --disk_cache=$HOME/.local/share/fleet-migration/puck-volume/bazel-disk-cache --test_output=errors
 ```
 
+- **Targets** are the test file name with `-` and `.` written as `_` (`//tests:clock_floor_sh` runs
+  `tests/clock-floor.sh`). `live-image-runtime.sh` needs FreeBSD and is not ported.
+- **Inputs are coarse.** Every target depends on all of `//:repo_inputs`, so any source change reruns every test.
+  Narrowing each target to the files it reads is the next step and is what makes BUILD-002 (incremental builds)
+  real; until then the cache only helps when nothing changed.
+- **Two exceptions.** `boottrace_tools_py` is tagged `no-sandbox` (`pwsh` exits 46 inside the Bazel sandbox);
+  `installer_progress_py` is `large` (about two minutes of tmux).
 - **Bazel version.** The Bazel installed on sparky is an old Debian build with no bzlmod and no network access, so
   this uses `WORKSPACE` and built-in rules. Move to `MODULE.bazel` and `rules_shell`/`rules_python` when a current
   Bazel is installed on the build hosts.
-- **Checked.** The target passes, fails when `usb-first.lua` is deliberately broken, and a rerun with unchanged
-  inputs is served from the cache.
+- **Checked** on sparky: all 34 pass, the first target fails when its input is deliberately broken, and an
+  unchanged rerun is served from the cache.
 - **Scale** (tracked files, 2026-12-16): `daemonarchy` 137 shell and 251 Python; `daemonarchy-src` 4,904 make files
   and 2,742 shell; `daemonarchy-ports` 35,842 make files, 525 shell and 1,775 Python; `omarchy` 801 shell.
 

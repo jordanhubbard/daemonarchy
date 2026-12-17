@@ -1,10 +1,48 @@
-sh_test(
-    name = "loader_usb_first",
-    srcs = ["run-lua-test.sh"],
-    args = ["tests/loader-usb-first.lua"],
-    data = [
-        "loader-usb-first.lua",
-        "//overlay/usr/local/share/daemonarchy-installer:usb-first.lua",
-        "//overlay/usr/local/libexec/daemonarchy-installer:install",
-    ],
+load(":defs.bzl", "repo_test")
+
+# Everything under tests/, for //:repo_inputs (a glob cannot cross into this package from the root).
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel", "defs.bzl"]),
+    visibility = ["//:__pkg__"],
 )
+
+# The tests that pass natively on sparky (Linux) and are named by the CI workflow, plus the
+# Raspberry Pi loader and rescue tests. live-image-runtime.sh needs FreeBSD and is not here.
+# A target is the file name with its extension: apple_firmware_offline_py runs tests/apple-firmware-offline.py.
+repo_test("apple_firmware_offline_py")
+repo_test("apple_firmware_offline_sh")
+# pwsh exits 46 inside the Bazel sandbox (it starts with a bare environment outside it), so this one is unsandboxed.
+repo_test("boottrace_tools_py", tags = ["no-sandbox"])
+repo_test("clock_floor_sh")
+repo_test("enterprise_wifi_options_sh")
+repo_test("hwtrace_net_sh")
+repo_test("image_architecture_sh")
+repo_test("install_failed_sh")
+repo_test("install_integrity_sh")
+repo_test("installed_boot_network_sh")
+repo_test("installer_charm_sh")
+# Drives tmux windows: about two minutes.
+repo_test("installer_progress_py", size = "large")
+repo_test("installer_wifi_timing_sh")
+repo_test("iso_stage_py")
+repo_test("live_image_budget_sh")
+repo_test("live_power_sh")
+repo_test("loader_live_menu_lua")
+repo_test("loader_usb_first_lua")
+repo_test("native_dirdeps_py")
+repo_test("native_package_plan_py")
+repo_test("native_tree_discovery_py")
+repo_test("native_workspace_py")
+repo_test("network_bringup_sh")
+repo_test("network_diagnostics_sh")
+repo_test("package_dag_py")
+repo_test("package_repository_sh")
+repo_test("qemu_worker_py")
+repo_test("release_asset_names_py")
+repo_test("release_native_evidence_py")
+repo_test("remote_debug_network_sh")
+repo_test("rescue_console_sh")
+repo_test("secureboot_options_sh")
+repo_test("signed_package_snapshot_py")
+repo_test("test_loader_py")

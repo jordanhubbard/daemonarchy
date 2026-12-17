@@ -1,1 +1,26 @@
 # Daemonarchy 1.7 build (BAZEL-001). See docs/roadmap/release-1.7.0.md.
+
+# Every tracked input the portable tests read. This is deliberately coarse for the first port: any change
+# reruns every test. Narrowing each test to the files it reads is the next step.
+filegroup(
+    name = "repo_inputs",
+    srcs = ["//tests:files"] + glob(
+        [
+            ".github/**",
+            "docs/**",
+            "overlay/**",
+            "release/**",
+            "scripts/**",
+            "tools/**",
+            "verification/**",
+            "*",
+        ],
+        exclude = [
+            "**/BUILD.bazel",
+            "BUILD.bazel",
+            "WORKSPACE",
+            "bazel-*/**",
+        ],
+    ),
+    visibility = ["//tests:__pkg__"],
+)
