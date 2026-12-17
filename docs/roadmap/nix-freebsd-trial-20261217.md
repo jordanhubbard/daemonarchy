@@ -43,6 +43,19 @@ host, and the binary's interpreter is the host's `/libexec/ld-elf.so.1`. A jail 
 only of store paths cannot start without a loader solution (a copied loader plus rewritten interpreter paths, or
 statically linked tools). That is the bootstrap problem the Bazel and Nix plan has to solve; this trial does not.
 
+## The same package with the toolchain taken from the store
+
+The host directories `/libexec`, `/lib`, `/usr/lib`, `/usr/bin`, `/usr/libexec`, `/usr/include` and `/bin` were first
+copied into the store (`nix store add`, seven `tc-*` paths), then listed as derivation inputs and mapped into the jail
+at the standard locations with `--option extra-sandbox-paths "/libexec=<store path> ..."`. The derivation `hello-c2`
+compiled and ran a C program there: output `/nix/store/z8jhc5j767f9iralkbvmijx7sb8and1d-hello-c2`, `bin/hello` SHA-256
+`f650e68a61692316736a47d417a54509c66846f01c4f5ca376e2feb02a44445a`, and `jls` was empty afterwards.
+
+The compiler and libc seen by the build are now content-addressed store paths, not live host directories. It is
+still **not** a bootstrap: the seven paths are copies of this host's own binaries, and the mapping is a daemon option,
+not part of the derivation, so another machine given the same `.drv` would need the same option. A real bootstrap has
+to produce the toolchain from source, or from a pinned and verified seed, and carry the mapping in the derivation.
+
 ## What it took (not clean)
 
 | Problem | What was done | Status |
