@@ -38,3 +38,28 @@ the `authority-reviewed` marker and every `--authorize-*` flag belong to the ope
   built by Bazel on the distributed workers) is not built yet.
 - **Workers.** The inventory binds one host's bytes. Distributed parallel workers each need their own inventory, or
   a captured closure that is the same on all of them.
+
+## literate-ai 1.5.2 does not install cleanly on FreeBSD (2026-12-17)
+
+The generator imports `literate_ai`, so it must run where the wheel is installed. On `msibsd.local` (FreeBSD
+16.0-CURRENT amd64, Python 3.12), a plain `pip install` of the 1.5.2 wheel (SHA-256 `63f713c5…`, the recorded
+release hash) fails: its pinned dependency `cryptography==50.0.1` has no FreeBSD wheel and pip tries to build it with
+a Rust toolchain that the host does not have. `jsonschema` is expected to need a native Rust package too
+(`rpds-py`); that was not reached.
+
+What was done in a private venv (`~/bz/litai-venv`, `--system-site-packages`): installed the wheel with `--no-deps`.
+`import literate_ai` and the retained-project profile contract import succeed. The CLI was not run, five required
+pure-Python dependencies are not installed (a pip batch install failed, cause not examined), and the system
+packages that stand in for pinned ones differ from the pins (`cryptography` 51.0.1 against 50.0.1, `certifi`
+2026.10.23 against 2026.7.22, `PyYAML` 6.0.3 against 6.0.4). A run in that state is not the pinned
+runtime, so it cannot produce a plan that counts as evidence.
+
+Side effects on that host: `pkg install py312-cryptography` upgraded the installed 50.0.2 to 51.0.1, which broke
+`py312-pyopenssl`'s constraint (`cryptography<51`); `py312-pyopenssl` was then upgraded from 26.4.0 to 26.5.1 to
+restore it.
+
+Options, not chosen: generate the manifest and profile on Linux (sparky, where the pinned venv exists) from a
+FreeBSD-captured inventory, which fits because the generator only reads and hashes; or provide the pinned
+dependencies for FreeBSD. This is another reason the 1.7 retained run needs a defined, reproducible worker
+runtime and not a per-host install.
+
