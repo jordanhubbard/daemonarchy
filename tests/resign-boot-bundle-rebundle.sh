@@ -82,7 +82,7 @@ after=$(sums)
 echo changed >>"$S/boot-tree/boot/lua/brand.lua"
 msg=$(run env PRIOR=$S/daemonarchy-1.4.2-boot.txz RELEASE=1.5.1 2>&1) && fail "relabelled a changed tree" || true
 [[ $msg == *"full re-sign is needed"* ]] || fail "wrong refusal for a changed tree: $msg"
-sed -i '$d' "$S/boot-tree/boot/lua/brand.lua"
+sed '$d' "$S/boot-tree/boot/lua/brand.lua" > "$S/brand.lua.new" && mv "$S/brand.lua.new" "$S/boot-tree/boot/lua/brand.lua"
 [[ $(sums) == "$after" ]] || fail "the changed-tree run wrote a bundle"
 
 # 5. A bundle that differs from PRIOR in anything but the label is refused and not kept.
