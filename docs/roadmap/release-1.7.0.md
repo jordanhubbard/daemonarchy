@@ -45,12 +45,12 @@ Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-1
 
 ## Bazel bootstrap (BAZEL-001, started)
 
-The product repository has a `MODULE.bazel` and 72 Bazel test targets under `//tests`: the CI workflow's tests that pass
-natively on sparky, the Raspberry Pi loader and rescue tests, and 38 more found by running every test that touches no
-device, mount or privilege in a throwaway copy with no network. Each runs from the runfiles
-root with the repository's files at their repository paths. This is the pattern for the rest: 53 more tests (34 that
-touch devices, mounts or privileges and need an isolated worker; 19 that need FreeBSD, `pkg`, `literate_ai`, git
-history or a removable disk, or fail for reasons still to be looked at), the 137 shell and 251 Python build
+The product repository has a `MODULE.bazel` and 88 Bazel test targets under `//tests`: the CI workflow's tests that pass
+natively on sparky, the Raspberry Pi loader and rescue tests, and 54 more found by running the tests that look safe in a throwaway
+copy with no network and a `sudo` that always refuses. Each runs from the runfiles
+root with the repository's files at their repository paths. This is the pattern for the rest: 37 more tests (18 that touch devices, mounts or privileges, or failed when run in
+isolation; 19 that need FreeBSD, `pkg`, `literate_ai`, git history, a removable disk or a network, or fail for reasons
+still to be looked at), the 137 shell and 251 Python build
 scripts here, and the src and ports builds. No `make` or shell machinery is deleted.
 
 ```console
@@ -74,7 +74,7 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   Bazel Central Registry, which Bazel 9 needs for `sh_test`. Bazel 9.3.3 is installed on sparky as
   `~/.local/bin/bazel-9.3.3` (the aarch64 release binary, checked against the published SHA-256); the Debian
   `/usr/bin/bazel` wrapper reads `.bazelversion` and cannot run it, so call the pinned binary by path.
-- **Checked** on sparky: all 72 pass on Bazel 9.3.3 with only their own inputs, and three uncached runs of each found no other flake, the first target fails when its input is
+- **Checked** on sparky: all 88 pass on Bazel 9.3.3 with only their own inputs, and three uncached runs of each found no other flake, the first target fails when its input is
   deliberately broken, an unchanged rerun is fully cached, and `inputs.bzl` regenerates identically.
 - **Scale** (tracked files, 2026-12-16): `daemonarchy` 137 shell and 251 Python; `daemonarchy-src` 4,904 make files
   and 2,742 shell; `daemonarchy-ports` 35,842 make files, 525 shell and 1,775 Python; `omarchy` 801 shell.
