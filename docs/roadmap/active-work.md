@@ -489,7 +489,7 @@ lifecycle authority.
   - [ ] RELENG-170: release building entirely on Bazel and Nix. A staged plan is in [the release engineering plan](releng-bazel-nix-plan.md); nothing is implemented.
   - [ ] BUILD-002: incremental builds are first class. See the same plan; nothing is implemented.
   - [ ] CACHE-001: first-class package cache services with mDNS discovery for peer-to-peer package content caching on local networks. A design is in [the package cache design](package-cache-design.md); nothing is implemented.
-  - [ ] 5BSD-001: thorough investigation of [5BSD](https://github.com/5BSD) security and SDK, with a recommendation on integrating them into 1.7. A desk-review draft is in [the 5BSD evaluation](5bsd-evaluation.md); it awaits operator review, and no module was built or run.
+  - [x] 5BSD-001: thorough investigation of [5BSD](https://github.com/5BSD) security and SDK, with a recommendation on integrating them into 1.7. The recommendation in [the 5BSD evaluation](5bsd-evaluation.md) was accepted by the operator on 2026-12-17 (no module was built or run).
 - **Evidence:** none yet.
 
 ### [x] REL161-001 — Release 1.6.1 with no functional regression against 1.5.1
