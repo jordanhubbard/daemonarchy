@@ -16,6 +16,7 @@ another version are historical records.
 - [1.7 plan: Nix, what upstream already has](roadmap/nix-gap-analysis.md)
 - [1.7 plan: the pkg shim contract for Nix](roadmap/pkg-shim-contract.md)
 - [1.7 plan: peer-to-peer package caches, a design](roadmap/package-cache-design.md)
+- [1.7 plan: release engineering on Bazel and Nix, and incremental builds](roadmap/releng-bazel-nix-plan.md)
 - [1.7 plan: Docker and the Linuxulator, a gap analysis](roadmap/docker-gap-analysis.md)
 - [5BSD evaluation for 1.7 (draft)](roadmap/5bsd-evaluation.md)
 - [Daemonarchy 1.5.1 release notes](release-1.5.1.md)
