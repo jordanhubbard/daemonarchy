@@ -472,6 +472,21 @@ lifecycle authority.
 - **Evidence:**
   - [ ] Every inherited backlog obligation has direct completion evidence; native and virtual/physical acceptance match exact final artifacts; full LitAI verification and release gates pass; published new release and immutable assets are verified.
 
+### [ ] REL162-001 — Release 1.6.2 with the daemonarchy-base image and the post-1.6.1 fixes
+
+- **Priority:** P0
+- **Release target:** 1.6.2
+- **Release:** 1.6.2 (operator decision, 2026-12-17; see [the 1.6.2 plan](release-1.6.2.md))
+- **Owner:** whole product, release and acceptance
+- **Direction:** Cut a `daemonarchy-base` image (developer tools such as `sudo`, `git` and `bazel`, no desktop) for x86 and arm, carry the post-1.6.1 fixes, and release 1.6.2 before 1.7 work continues. 1.7 deliverables then start from the base ISO.
+- **Depends on:** SIGN-001
+- **Implementation:**
+  - [x] `release/1.6.2` branched in `daemonarchy` and `daemonarchy-ports` with six cherry-picked fixes.
+  - [ ] The base image type and its configuration-controlled package list, on `main` and then `release/1.6.2`.
+  - [ ] Builders prepared (jail from the pinned sets, ports tree, feed) for amd64 and aarch64.
+  - [ ] x86 and arm base ISOs mastered from `release/1.6.2`.
+- **Evidence:** none yet. Nothing in this item has been built or released.
+
 ### [ ] REL170-001 — Plan 1.7: Bazel, Nix and Docker, and a departure from FreeBSD
 
 - **Priority:** P0
