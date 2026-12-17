@@ -1,0 +1,40 @@
+# Upstream Nix on FreeBSD amd64: first trial (NIX-002 evidence, partial)
+
+- **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals NIX-001 and NIX-002
+- **Completion / archival evidence:** pending. This records one native amd64 run on one worker. It is not a complete result: no real package was built, Nix's own FreeBSD tests were not run, nothing ran on aarch64, and the pkg shim (NIX-001) and "everything is a Nix package" (NIX-003) are untouched.
+- **Method:** run by hand on `msibsd.local` (FreeBSD 16.0-CURRENT amd64, kernel built 2026-12-02), the worker the operator named for this work. Everything below was observed in that run.
+
+## What was shown
+
+Upstream Nix at commit `406cb26a35ece3d6bf557f50df1969d709bd7599` (version 2.37.0, 2026-12-16) built with meson and clang 21.1.8,
+and `nix --version` reports 2.37.0. The installed `nix` binary has SHA-256
+`7c1aa5688175a7ec67359976d9d1eb6ffde2582bdcf657be0f86d72a94ea7ce0`.
+
+A derivation with `system = "x86_64-freebsd"`, whose builder was FreeBSD's static `/rescue/sh` imported into the
+store, built under the FreeBSD jail sandbox (`--option sandbox true`). Inside the jail the root held only `bin build
+dev etc nix tmp`; `/home` did not exist. The output was written as the build user and `nix store verify` accepted it.
+`jls` was empty afterwards, so the jail was removed.
+
+## What it took (not clean)
+
+| Problem | What was done | Status |
+| --- | --- | --- |
+| Upstream needs Boost 1.93 or newer; the host has 1.92 | Built Boost 1.93.0 (SHA-256 `f398a927…b0febb`) under `~/nix-trial/deps` | Workaround, private prefix |
+| pkg `boehm-gc` 8.2.10 lacks `gc_pthread_redirects.h` | Built bdwgc 8.2.10 (`832cf4f7…cc47`) in the same private prefix | Workaround; looks like a ports defect |
+| `/usr/include/netlink/netlink_snl.h` is not valid C++ (implicit `void *` conversions at lines 360, 877, 878, 1196) | A private copy with four casts, found first on the include path. The system header was not changed | Workaround; **a fix belongs in daemonarchy-src** |
+| Project builds with `-Werror=...` and the host headers warn | A compiler wrapper that treats external include dirs as system and orders `/usr/local/include` last | Workaround |
+| `ChrootFreeBSDDerivationBuilder::prepareSandbox()` dereferences `buildUser` and segfaults when there is none (`build-users-group` empty) | Created group `nixbld` and one no-login user `nixbld1`, as the Nix installer would | Upstream bug, found by `lldb`; not reported |
+
+Added to the host (all on `msibsd.local`): packages `nlohmann-json`, `libsodium`, `lowdown`, `toml11`, `bison`,
+`flex`, `openssl`, `libblake3`, `libcpuid`, `nghttp2`, `gmake`, `boehm-gc`, `editline`, `zstd`, `cmake`, `re2c`;
+`/nix/store`; group `nixbld` and user `nixbld1`; and the work tree `~/nix-trial`.
+
+## What is not shown
+
+- A real package (the derivation was a shell one-liner).
+- Nix's own unit and functional tests (built with tests off), and any FreeBSD-only test.
+- aarch64: nothing was run.
+- Multi-user daemon operation, fetchers, network access in the sandbox, or a binary cache.
+- That the four host workarounds are acceptable for a Daemonarchy build; they argue for building these pieces
+  ourselves (see the Bazel plan) rather than relying on host packages.
