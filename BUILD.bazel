@@ -1,0 +1,4 @@
+# Daemonarchy 1.7 build (BAZEL-001). See docs/roadmap/release-1.7.0.md.
+
+# Source files are addressed as //:path; tests/ is its own package.
+exports_files(glob(["**"], exclude = ["tests/**", "bazel-*/**", "**/BUILD.bazel", "WORKSPACE", "BUILD.bazel"]))
