@@ -485,7 +485,7 @@ lifecycle authority.
   - [ ] NIX-001: all package management on Nix; Nix tools in the src repository in place of `pkg`, which becomes simple shims over Nix packages.
   - [ ] NIX-002: Nix fully integrated with jails.
   - [ ] NIX-003: every component is a Nix package.
-  - [ ] DOCKER-001: Linux cgroups in the Linuxulator; native `docker` and its infrastructure ported and installed by default from its own package.
+  - [ ] DOCKER-001: Linux cgroups in the Linuxulator; native `docker` and its infrastructure ported and installed by default from its own package. A source survey and proposed order of work are in [the Docker gap analysis](docker-gap-analysis.md); nothing is implemented.
   - [ ] RELENG-170: release building entirely on Bazel and Nix.
   - [ ] BUILD-002: incremental builds are first class.
   - [ ] CACHE-001: first-class package cache services with mDNS discovery for peer-to-peer package content caching on local networks.
