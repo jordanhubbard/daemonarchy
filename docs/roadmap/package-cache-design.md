@@ -54,7 +54,13 @@ A hostile or broken peer can therefore only waste time. It cannot change what ge
   file exists and its SHA-256 still matches; it refuses listing, writes, symlinks and any other path, and answers 503 beyond a client limit. A
   test fetches through it with the phase 1 client. Not done: running it in a jail, disk and bandwidth policy beyond a per-transfer rate, the off
   switch, and anything that loads or verifies a catalogue (the caller must).
-- Phases 2, 4 and 5 are not started. The acceptance list below is not met: no two machines have exchanged package bytes.
+- **Phase 2 (discovery): implemented as a library**, [`scripts/peer-discover.py`](../../scripts/peer-discover.py), with 14 tests
+  (`tests/peer-discover.py`, `//tests:peer_discover_py`). `discover(family)` browses `_daemonarchy-cache._tcp` with `avahi-browse`, keeps peers that
+  speak `v=1` and list the family, and returns base URLs for the phase 1 client; no Avahi, a hang or a failure gives no peers, never an exception.
+  `advertise_command` builds the `avahi-publish` line. The parsing and filtering are tested on fixtures. The one live test (advertise, find, withdraw)
+  ran and passed on msibsd.local (amd64, FreeBSD, with `avahi-daemon`) and is skipped where Avahi is not usable, so **two machines finding each
+  other across the network has not been shown**; it was one host finding its own advertisement.
+- Phases 4 and 5 are not started. The acceptance list below is not met: no two machines have exchanged package bytes.
 
 ## Acceptance
 
