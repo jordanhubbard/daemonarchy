@@ -102,18 +102,20 @@ order of cost:
 
 Neither exists yet.
 
-## Fleet-shared Bazel cache trial (2026-12-17, negative)
+## Fleet-shared Bazel cache trial (2026-12-17, small positive result)
 
-Two FreeBSD workers ran the 92-target test suite with Bazel 9.3.3. The first (msibsd.local) ran
-with fresh output roots and uploaded results to a plain HTTP remote cache (177 action entries, 532
-content entries). The second (macdaemon.local) then ran the same sources with a fresh output root
-and the same cache, with uploads off.
+Two FreeBSD workers ran Bazel 9.3.3 on byte-identical source trees (950 files, the same combined
+SHA-256) with a plain HTTP remote cache. The first worker (msibsd.local) ran with a fresh output
+root and uploaded results. The second (macdaemon.local) ran with a fresh output root and uploads
+off.
 
-Result: no remote cache hits. All 182 actions ran locally on the second worker.
+The first attempt, a full 92-target run, showed no remote hits. The cause was the trial cache
+server, not Bazel or the action keys: it answered HTTP/1.0, which Bazel's client rejects
+("HTTP version 1.1 is required"), and the full run's script had filtered the warning out. Action
+keys were identical on both workers.
 
-A follow-up check ruled out the first guess. The two source trees were byte-identical (950 files,
-the same combined SHA-256), and `bazel aquery` printed identical action keys on both workers for a
-test target. Different action keys are therefore not the cause. The cause is not yet known; the
-consumer's warnings were filtered out by the run script, so the next run must keep the full Bazel
-output and first confirm that the second worker could reach the cache server at all. Until a run
-shows remote hits, a shared cache is not evidence for BUILD-002. The trial server was stopped afterwards.
+After the server was fixed to HTTP/1.1, a two-target run (`docs_lifecycle_py`,
+`docs_release_sync_py`) gave `4 remote cache hit` on the second worker, with both tests reported
+as cached. This shows that a result built on one FreeBSD worker is reused on another from a shared
+cache. It does not yet cover the full suite, a cache that is discovered rather than named, or
+authentication. The trial server was unauthenticated and was stopped afterwards.
