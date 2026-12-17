@@ -28,10 +28,10 @@ Copy a source tree to the worker (`git archive` of the commit under test), then 
 
 ## Create FreeBSD VM workers on a KVM Linux host
 
-1. Check `/dev/kvm` is usable by the ssh user. If it is not, ask before changing permissions; a time-limited ACL (`setfacl -m u:USER:rw /dev/kvm`) is the least change, and a desktop session may reset it, so start the VMs straight after.
+1. Check `/dev/kvm` is usable by the ssh user. If it is not, ask before changing permissions; a time-limited ACL (`setfacl -m u:USER:rw /dev/kvm`) is the least change, and a desktop session resets it within seconds, so set it immediately before each QEMU start.
 2. Download `vm.image` for `vm.freebsd_version` from download.freebsd.org, verify it against the published `CHECKSUM.SHA256`, decompress once as the shared base image under `vm.directory`.
-3. For each VM, create a copy-on-write qcow2 with `vm.disk`, a cloud-init seed ISO (volume label `cidata`) that makes the operator's user with passwordless sudo and the operator's public key, then start QEMU with KVM, `vm.cpus`, `vm.memory`, user-mode networking forwarding `vm.ssh_port_base`+N to ssh, a serial log and a pid file. Reach it with the KVM host as a jump host.
-4. Wait for ssh, then run the setup and verify steps above.
+3. For each VM, create a copy-on-write qcow2 with `vm.disk`, and a cloud-init seed ISO (volume label `cidata`) whose user-data makes the operator's user (in `wheel`, with the operator's public key) and, in `runcmd`, installs `sudo` plus the config's `packages` with `pkg` as root and writes a sudoers.d file giving that user passwordless sudo. The official image ships no `sudo`, so the sudo setting alone does nothing. Start QEMU with KVM, `vm.cpus`, `vm.memory`, user-mode networking forwarding `vm.ssh_port_base`+N to ssh, a serial log and a pid file. Reach it with the KVM host as a jump host. Changing a seed later needs a new `instance-id`, then a restart.
+4. Wait for first boot (the package install takes minutes), then check `pkg info -e bazel9`, then run the remaining setup and the verify steps above.
 
 ## Spread the suite over N workers
 
