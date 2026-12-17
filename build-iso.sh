@@ -179,6 +179,25 @@ fi
 
 echo "==> Collecting the Omarchy package repository"
 mkdir -p "$share/repo/All"
+if [ "$IMAGE_PROFILE" = base ]; then
+	# The base image's repository is the closure of its manifest (profiles/base.packages plus
+	# pkg, bash and sudo), found by following each package file's dependencies. Nothing else
+	# in the bulk repository is copied.
+	want=$( { echo pkg; echo bash; echo sudo; sed -e 's/#.*//' "$share/profiles/base.packages"; } | awk 'NF { print $1 }')
+	seen=
+	while [ -n "$want" ]; do
+		next=
+		for name in $want; do
+			case " $seen " in *" $name "*) continue ;; esac
+			seen="$seen $name"
+			pkgfile=$(ls "$packages/All/$name"-[0-9]*.pkg 2>/dev/null | head -n 1)
+			[ -n "$pkgfile" ] || { echo "Base package $name is not in $packages" >&2; exit 1; }
+			cp "$pkgfile" "$share/repo/All/"
+			next="$next $(pkg query -F "$pkgfile" '%dn')"
+		done
+		want=$next
+	done
+else
 for pkgfile in "$packages"/All/*.pkg; do
 	origin=$(pkg query -F "$pkgfile" '%o')
 	case " $(echo $ISO_ORIGINS) " in
@@ -192,6 +211,7 @@ for pkgfile in "$packages"/All/*.pkg; do
 		;;
 	esac
 done
+fi
 pkg repo -q "$share/repo" >/dev/null
 # The Apple T2 BCM4364 driver is an amd64-only (Intel Mac) port.
 [ "$ARCH" != amd64 ] || [ "$IMAGE_PROFILE" = base ] || ls "$share"/repo/All/if_brcmfmac-kmod-*.pkg >/dev/null 2>&1 || {
@@ -252,7 +272,14 @@ done
 echo "${SOURCE_DATE_EPOCH:-$(date -u +%s)}" >"$share/build-epoch"
 echo "    Daemonarchy $VERSION"
 
-omarchy_pkg=$(ls "$share"/repo/All/omarchy-[0-9]*.pkg | head -n 1)
+# The base image does not carry the omarchy package; the installer's setup form is taken from
+# the package file named by OMARCHY_PACKAGE_FILE (an omarchy package of this release's ports).
+if [ "$IMAGE_PROFILE" = base ]; then
+	[ -s "${OMARCHY_PACKAGE_FILE:-}" ] || { echo 'The base profile needs OMARCHY_PACKAGE_FILE: an omarchy package to take the setup form from' >&2; exit 1; }
+	omarchy_pkg=$OMARCHY_PACKAGE_FILE
+else
+	omarchy_pkg=$(ls "$share"/repo/All/omarchy-[0-9]*.pkg | head -n 1)
+fi
 extract=$(mktemp -d)
 tar -xf "$omarchy_pkg" -C "$extract" \
 	/usr/local/share/omarchy/install/provisioning/setup-form.sh \
