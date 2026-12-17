@@ -24,9 +24,17 @@ This replaces the "Nix wraps poudriere" stopgap below as the target:
    macdaemon.local), not run on one host. This means remote execution or an equivalent scheduler
    with per-worker platforms; the choice is open and is part of the design work.
 
-Nothing in 1-6 exists yet. The ordering constraint is that 1 and 2 come before 3 and 4, and
+7. **Signing keys are not stored on build hosts.** Build workers may be ephemeral and are
+   distributed and parallel, so no key, and no long-lived secret, may live on one. See the
+   [remote signing design](remote-signing-design.md).
+
+The operator also asked (2026-12-17) that earlier decisions be challenged for 1.7: poudriere, `pkg`
+and `make` are not used, so anything in this plan or in the retained-project draft that assumes them
+is superseded.
+
+Nothing in 1-7 exists yet. The ordering constraint is that 1 and 2 come before 3 and 4, and
 the Nix FreeBSD sandbox (NIX-002) must work on a native worker before 3 can be claimed. Native
-amd64 work is on msibsd.local (Nix only) and mudflap (the retained-project build), as named by the operator.
+amd64 work runs on the fleet workers named in item 6. mudflap, named earlier for the retained-project build, no longer exists.
 
 ## Where release building is today
 

@@ -128,6 +128,12 @@ could not open `recovery-virtio-20261031T004143Z/disk.img`, which no longer exis
 `OVMF_VARS.fd` and `command.json`). The VM was not rebuilt. The start attempt created `boot-20261217T201237Z` and re-pointed `active-boot` at it; no
 VM process is running. A native amd64 FreeBSD worker is needed instead, and using one of the other workers for this build is the operator's decision.
 
+**Superseded (operator, 2026-12-17).** The retained-project draft is a poudriere build of the 1.5.0 ISO with
+`pkg` feeds and a signing-key window. 1.7 uses no poudriere, `pkg` or `make`, keeps signing keys off build
+hosts, and builds on distributed parallel workers, so the draft does not carry over and no poudriere inputs were
+rebuilt on any worker. What the LITAI-152 retained-project build should wrap in 1.7 (the Bazel and Nix build) is
+open; until it exists, the rebinds stay "stale until rebuild".
+
 ## Carried from 1.6.1
 
 - Enforced verified boot of a RAM root, which needs a design that does not load the whole root
