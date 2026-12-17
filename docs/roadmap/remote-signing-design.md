@@ -9,6 +9,21 @@
 
 Signing keys must not be stored on the hosts that build. Build workers may be ephemeral, and they are distributed and parallel. The 1.6 key windows run on a named host (madmax) and are the interim mechanism; they do not fit that requirement for 1.7.
 
+## Signing is decoupled from building (operator, 2026-12-17)
+
+All builds generate purely unsigned artifacts. Developer testing and staging loops must work without any signing
+machinery: no build or test target may need a key, a signer or a signed input. Signing is a separate, later release
+step that takes finished artifact digests and returns signatures. Consequences to design for:
+
+- Unsigned artifacts are the build outputs and the unit of caching and testing. A signature is metadata attached
+  afterwards and never changes the bytes it covers (detached signatures, and signed catalogue entries that name
+  digests).
+- Tests that today consume a signed Secure Boot bundle, a signed catalogue or a signed feed need an unsigned or
+  development-trust mode for local and staging runs, clearly marked so an unsigned artifact cannot be mistaken for
+  a release. Which tests those are is not yet listed.
+- Verification at install time still checks signatures for releases; a development trust root is a separate,
+  explicit configuration and not a bypass.
+
 ## What is signed
 
 - The Secure Boot bundle, its signature and certificate.
