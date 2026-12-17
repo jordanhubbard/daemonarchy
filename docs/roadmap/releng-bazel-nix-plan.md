@@ -19,7 +19,12 @@ This replaces the "Nix wraps poudriere" stopgap below as the target:
 5. **The cache tests the peer-to-peer installer** from the [package cache design](package-cache-design.md):
    it discovers caches on the local network, or is pointed at an upstream cache, or both.
 
-Nothing in 1-5 exists yet. The ordering constraint is that 1 and 2 come before 3 and 4, and
+6. **Fleet parallelism is first class.** The Bazel build for src and ports must spread package builds
+   across the FreeBSD worker fleet (named by the operator: msibsd.local, freebsd.local and
+   macdaemon.local), not run on one host. This means remote execution or an equivalent scheduler
+   with per-worker platforms; the choice is open and is part of the design work.
+
+Nothing in 1-6 exists yet. The ordering constraint is that 1 and 2 come before 3 and 4, and
 the Nix FreeBSD sandbox (NIX-002) must work on a native worker before 3 can be claimed. Native
 amd64 work is on msibsd.local (Nix only) and mudflap (the retained-project build), as named by the operator.
 
