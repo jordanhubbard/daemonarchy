@@ -1,0 +1,10 @@
+sh_test(
+    name = "loader_usb_first",
+    srcs = ["run-lua-test.sh"],
+    args = ["tests/loader-usb-first.lua"],
+    data = [
+        "loader-usb-first.lua",
+        "//overlay/usr/local/share/daemonarchy-installer:usb-first.lua",
+        "//overlay/usr/local/libexec/daemonarchy-installer:install",
+    ],
+)

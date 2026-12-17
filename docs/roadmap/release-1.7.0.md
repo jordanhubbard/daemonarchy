@@ -43,6 +43,27 @@ Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-1
 10. **5BSD-001: evaluate 5BSD.** A thorough investigation of [5BSD](https://github.com/5BSD), its security work and its SDK.
     The result is a recommendation on integrating them into Daemonarchy 1.7.
 
+## Bazel bootstrap (BAZEL-001, started)
+
+The product repository now has a `WORKSPACE` and one Bazel test target, `//tests:loader_usb_first`, which runs the
+Raspberry Pi USB-first loader test hermetically. This is the pattern for porting the rest of `tests/` (105 Python
+and 67 shell tests) and the 137 shell and 251 Python build scripts. Nothing else is ported, and no `make` or shell
+machinery is deleted yet.
+
+```console
+bazel --output_user_root=$HOME/.local/share/fleet-migration/puck-volume/bazel-output \
+  test //tests:loader_usb_first \
+  --disk_cache=$HOME/.local/share/fleet-migration/puck-volume/bazel-disk-cache --test_output=errors
+```
+
+- **Bazel version.** The Bazel installed on sparky is an old Debian build with no bzlmod and no network access, so
+  this uses `WORKSPACE` and built-in rules. Move to `MODULE.bazel` and `rules_shell`/`rules_python` when a current
+  Bazel is installed on the build hosts.
+- **Checked.** The target passes, fails when `usb-first.lua` is deliberately broken, and a rerun with unchanged
+  inputs is served from the cache.
+- **Scale** (tracked files, 2026-12-16): `daemonarchy` 137 shell and 251 Python; `daemonarchy-src` 4,904 make files
+  and 2,742 shell; `daemonarchy-ports` 35,842 make files, 525 shell and 1,775 Python; `omarchy` 801 shell.
+
 ## Carried from 1.6.1
 
 - Enforced verified boot of a RAM root, which needs a design that does not load the whole root
