@@ -92,7 +92,9 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   host having a `daemonarchy-graphics` rc script (the path is now a variable the test pins); and `lua-extensions.py`, whose launcher read a real
   `/tmp/daemonarchy-games.preempt` that was on the host (the test now points it at a nonexistent path; the file did not reappear during the run,
   so the suite does not create it). Still failing: `qemu_worker_py` (QEMU is not installed on the host) and `installer_progress_py`, which
-  timed out at 900 s in that run although it passed in two earlier native runs (it takes about two minutes on Linux); the cause is not diagnosed.
+  timed out at 900 s in that run although it passed in two earlier native runs (it takes about two minutes on Linux); the cause is narrowed but not found: run alone, it hangs in
+  `test_vt_console_redraws_while_the_session_exists` (the other 61 tests in the file pass), where the installer's redraw loop never issues
+  `tmux refresh-client`, although the same `sleep`/`wait` loop works in a plain bash script on that host.
   This is a host-environment result, not a hermetic one: the tests use the host's tools.
 
 ## LITAI-152 status (planned, not applied)
