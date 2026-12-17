@@ -27,12 +27,14 @@ This replaces the "Nix wraps poudriere" stopgap below as the target:
 7. **Signing keys are not stored on build hosts.** Build workers may be ephemeral and are
    distributed and parallel, so no key, and no long-lived secret, may live on one. See the
    [remote signing design](remote-signing-design.md).
+8. **Signing is decoupled from building.** Every build produces unsigned artifacts only, and developer
+   test and staging loops need no signing machinery. Signing is a later release step over finished digests.
 
 The operator also asked (2026-12-17) that earlier decisions be challenged for 1.7: poudriere, `pkg`
 and `make` are not used, so anything in this plan or in the retained-project draft that assumes them
 is superseded.
 
-Nothing in 1-7 exists yet. The ordering constraint is that 1 and 2 come before 3 and 4, and
+Nothing in 1-8 exists yet. The ordering constraint is that 1 and 2 come before 3 and 4, and
 the Nix FreeBSD sandbox (NIX-002) must work on a native worker before 3 can be claimed. Native
 amd64 work runs on the fleet workers named in item 6. mudflap, named earlier for the retained-project build, no longer exists.
 
