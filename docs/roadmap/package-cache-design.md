@@ -41,6 +41,16 @@ A hostile or broken peer can therefore only waste time. It cannot change what ge
 4. **Wire into the installer and `pkg`**, preferring peers to `pkg.FreeBSD.org` and the release feeds, and keeping the existing mirror list as the fallback.
 5. **Repeat on Nix** once NIX-001 lands: the same service over `narinfo` and NAR digests.
 
+## Status
+
+- **Phase 1 (protocol and verifier): implemented as a library**, [`scripts/peer-fetch.py`](../../scripts/peer-fetch.py), with 12 tests
+  (`tests/peer-fetch.py`, Bazel target `//tests:peer_fetch_py`) that pass on Linux and natively on FreeBSD (amd64). The tests cover a good peer, no
+  peers, wrong bytes, every peer wrong, a missing and an unreachable peer, a slow peer, a peer that trickles bytes, many slow peers against the total
+  budget, an oversized answer, a peer dropped for the run, nothing matching anywhere, and malformed input. Writing them found one bug in the first
+  version, a read that blocked past the deadline; it is fixed. Peers are passed in; nothing discovers them, serves anything or is wired into the
+  installer or `pkg`.
+- Phases 2 to 5 are not started. The acceptance list below is not met: no two machines have exchanged package bytes.
+
 ## Acceptance
 
 - Two machines on one network: the second installs a package set without contacting the origin for package bytes, while still fetching and verifying the catalogue from the origin.

@@ -160,6 +160,7 @@ TEST_INPUTS = {
         "//:docs/roadmap/native-workspace.md",
         "//:docs/roadmap/nix-gap-analysis.md",
         "//:docs/roadmap/package-cache-design.md",
+        "//:docs/roadmap/pkg-shim-contract.md",
         "//:docs/roadmap/release-1.2.0.md",
         "//:docs/roadmap/release-1.3.1.md",
         "//:docs/roadmap/release-1.3.2.md",
@@ -171,6 +172,7 @@ TEST_INPUTS = {
         "//:docs/roadmap/release-1.6.1.md",
         "//:docs/roadmap/release-1.7.0.md",
         "//:docs/roadmap/release-goals.json",
+        "//:docs/roadmap/releng-bazel-nix-plan.md",
         "//:docs/sandboxed-extensions.md",
         "//:docs/secure-boot.md",
         "//:docs/signed-package-snapshot.md",
@@ -922,6 +924,9 @@ TEST_INPUTS = {
     ],
     "parallel_fetch_py": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/parallel-fetch",
+    ],
+    "peer_fetch_py": [
+        "//:scripts/peer-fetch.py",
     ],
     "platform_boot_py": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/install",
