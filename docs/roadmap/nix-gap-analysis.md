@@ -16,7 +16,7 @@
 
 | Goal | Reading |
 | --- | --- |
-| NIX-001 (Nix replaces `pkg`; `pkg` becomes shims) | Upstream Nix runs on FreeBSD, so the main work is the packaging (NIX-003) and the shim layer, not a port of Nix itself. The shim contract (which `pkg` verbs and exit codes the installer, GUI and scripts rely on) is not yet written down; 66 `pkg` command lines in 19 files under `overlay/`, `scripts/` and the top-level build scripts (a count of `pkg install|add|delete|fetch|query|info|…` matches, not an audit). |
+| NIX-001 (Nix replaces `pkg`; `pkg` becomes shims) | Upstream Nix runs on FreeBSD, so the main work is the packaging (NIX-003) and the shim layer, not a port of Nix itself. The shim contract (which `pkg` verbs and exit codes the installer, GUI and scripts rely on) is drafted in [the `pkg` shim contract](pkg-shim-contract.md), from the installer and scripts only; 66 `pkg` command lines in 19 files under `overlay/`, `scripts/` and the top-level build scripts (a count of `pkg install|add|delete|fetch|query|info|…` matches, not an audit). |
 | NIX-002 (Nix and jails) | The jail builder exists upstream. The work left is integrating it with Daemonarchy's own jail use and testing it on our kernels. |
 | NIX-003 (everything is a Nix package) | The largest item. Ports are about 36,000 make files (see the Bazel scale note in [the 1.7 plan](release-1.7.0.md)); nixpkgs's FreeBSD set covers the base system, not the ports we ship. |
 
