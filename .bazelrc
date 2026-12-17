@@ -1,0 +1,16 @@
+# Daemonarchy Bazel configuration.  The default (no --config) is the Linux CI run.
+
+# Native FreeBSD (the test PATH below is a default; a worker whose python3 or lua5.4 are not in
+# /usr/local/bin overrides it with a later --test_env=PATH=<private-dir>:...):
+# Native FreeBSD: Bazel's local JDK rule needs JAVA_HOME, and the tests need a PATH that has the
+# tools they call.  Put python3, lua5.4 and luac symlinks in ~/bz/bin first (see
+# docs/roadmap/nix-freebsd-trial-20261217.md).  Run as: bazel test --config=freebsd //tests:all
+common:freebsd --repo_env=JAVA_HOME=/usr/local/openjdk21
+test:freebsd --test_env=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+test:freebsd --test_timeout=300,600,900,1200
+
+# Fleet: use a shared remote cache.  The address is a per-run choice, so pass it on the command
+# line: --config=fleet --remote_cache=http://HOST:PORT.  Only workers that built the same inputs
+# produce hits.  Uploading is opt-in with --remote_upload_local_results.
+build:fleet --noremote_upload_local_results
+build:fleet --remote_timeout=30s
