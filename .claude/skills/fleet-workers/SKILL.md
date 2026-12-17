@@ -51,4 +51,3 @@ Recreating a VM changes its host keys. Never accept a changed key on assumption.
 ## Checking that trees are identical
 
 Compare with `find . -type f -not -path './bazel-*' | LC_ALL=C sort | xargs sha256 -q | sha256 -q` on each worker. Expect `MODULE.bazel.lock` to differ if Bazel has rewritten it; note it.
-\n
