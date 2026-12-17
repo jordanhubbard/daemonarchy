@@ -485,11 +485,11 @@ lifecycle authority.
   - [ ] NIX-001: all package management on Nix; Nix tools in the src repository in place of `pkg`, which becomes simple shims over Nix packages. An upstream survey is in [the Nix gap analysis](nix-gap-analysis.md); nothing is implemented.
   - [ ] NIX-002: Nix fully integrated with jails.
   - [ ] NIX-003: every component is a Nix package.
-  - [ ] DOCKER-001: Linux cgroups in the Linuxulator; native `docker` and its infrastructure ported and installed by default from its own package.
+  - [ ] DOCKER-001: Linux cgroups in the Linuxulator; native `docker` and its infrastructure ported and installed by default from its own package. A source survey and proposed order of work are in [the Docker gap analysis](docker-gap-analysis.md); nothing is implemented.
   - [ ] RELENG-170: release building entirely on Bazel and Nix.
   - [ ] BUILD-002: incremental builds are first class.
-  - [ ] CACHE-001: first-class package cache services with mDNS discovery for peer-to-peer package content caching on local networks.
-  - [ ] 5BSD-001: thorough investigation of [5BSD](https://github.com/5BSD) security and SDK, with a recommendation on integrating them into 1.7.
+  - [ ] CACHE-001: first-class package cache services with mDNS discovery for peer-to-peer package content caching on local networks. A design is in [the package cache design](package-cache-design.md); nothing is implemented.
+  - [ ] 5BSD-001: thorough investigation of [5BSD](https://github.com/5BSD) security and SDK, with a recommendation on integrating them into 1.7. A desk-review draft is in [the 5BSD evaluation](5bsd-evaluation.md); it awaits operator review, and no module was built or run.
 - **Evidence:** none yet.
 
 ### [x] REL161-001 — Release 1.6.1 with no functional regression against 1.5.1

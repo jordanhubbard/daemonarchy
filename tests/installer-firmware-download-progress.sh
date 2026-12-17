@@ -25,7 +25,9 @@ NB_EXEC=$work/step
 cat >"$NB_EXEC" <<EOF
 #!/bin/sh
 [ "\$1" = apple-download ] || exit 9
-for n in 64 128 192; do echo "Apple recovery image: \$n of 753 MiB downloaded" >>"$NB_LOG"; sleep 1; done
+# The installer samples the log every 2 s and shows the newest line, so hold each line for longer than
+# one sample: then both lines are seen however the start of the first sample falls.
+for n in 64 192; do echo "Apple recovery image: \$n of 753 MiB downloaded" >>"$NB_LOG"; sleep 3; done
 exit 0
 EOF
 chmod +x "$NB_EXEC"
