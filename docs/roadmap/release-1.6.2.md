@@ -103,3 +103,36 @@ Published as the pre-release [daemonarchy-1.6.2-r2](https://github.com/jordanhub
 - **Checked:** `QA_PROFILE=base test-qemu.sh` passed all checks for both images. amd64 under QEMU/KVM on `meateater.local`; aarch64 under QEMU/KVM on the aarch64 builder host (install in 2 minutes).
 - **Repository test suite on the installed amd64 base image:** the first worker passed 34 of 95 because only `python3.12` existed, so `python3` was added to the base manifest. On the rebuilt image 91 of 95 pass (excluding `installer_progress_py` and `qemu_worker_py`). The four failures are not base packages: `installed_boot_network_sh` needs `flock(1)`, `rescue_console_sh` hits `$!` unbound under `set -u` with this bash, `apple_firmware_offline_sh` probes real recovery disks, and `remote_worker_sh` times out. They are open for 1.7 test portability.
 - **Not done:** signed 1.6.2 package feeds, a 1.6.2 desktop ISO, `master-release.sh verify` and the parity gates for the base images, and Secure Boot boot tests.
+
+## Decision: a full 1.6.2 release (operator, 2026-12-18)
+
+The operator asked for a full 1.6.2 release with both the base and the desktop images, meeting every release goal 1.6.1 met, plus the new base images. The 1.6.x series stays FreeBSD-based, so `make`, poudriere and `pkg` remain the 1.6.2 build path. This supersedes the earlier "closed scope" paragraph only in adding the desktop images and the signed feeds; no other 1.6.1 machinery is to change.
+
+**Inputs that did not change since 1.6.1** (checked 2026-12-18): daemonarchy-ports `release/1.6.1` and `release/1.6.2` are the same commit (`233fbf92`); `secureboot/*`, the kernel and loader inputs are unchanged on `release/1.6.2`, so the Secure Boot bundle needs one relabel signature to `1.6.2`, not a full re-sign. The desktop packages and kernel-bound modules of the 1.6.1-r4 feeds and of the published 1.6.1 ISOs are therefore the same inputs.
+
+**Deliverables** (the 1.6.1 asset set, relabelled, plus the base images): `daemonarchy-1.6.2-{amd64,aarch64}.iso.xz`, `daemonarchy-rpi5-1.6.2-aarch64.iso.xz`, `daemonarchy-base-1.6.2-{amd64,aarch64}.iso.xz`, `daemonarchy-hwtrace-1.6.2-{amd64,aarch64}.img.xz`, the signed boot bundle and certificates, each with `.sha256`; signed feeds `packages-16-ARCH-1.6.2`, `checkouts-16-ARCH-1.6.2` and `extensions-16-ARCH-1.6.2`; the release record, notes and parity record.
+
+**Order** (one signing session, per SIGN-001):
+
+1. Assemble the 1.6.2 package sets on each builder: the 1.6.1 desktop packages (from the published 1.6.1 ISO's repository and the r4 feeds) plus the base-manifest closure already built for the base images.
+2. Build unsigned desktop ISOs (amd64, aarch64, rpi5) with `build-iso.sh`, and run `master-release.sh verify`, `media-layout.py`, the parity gate and QEMU installs on the exact images.
+3. Freeze, then one signing session: boot relabel, the amd64 and aarch64 feeds, the extensions. Nothing reads or moves a key; each window is run on the key host.
+4. Rebuild the three desktop ISOs and both base ISOs against the signed catalogues, repeat verify and QEMU QA, build the trace images from the final ISOs.
+5. Hardware results: 1.6.1's recorded results do not carry to new bytes unless the operator again decides the differences are covered, as on 2026-12-16 (record in `verification/1.6.2/hardware.md`). Physical runs need the operator.
+6. Fill the release record and notes, run `docs-release-sync` and `verify-release-assets.py`, then publish only with the operator's confirmation. Published 1.6.2 pre-release tags and bytes stay as they are; the final release uses a new tag.
+
+## Result: unsigned desktop candidates (2026-12-18)
+
+Built from `release/1.6.2` at `3cbbc8e` with `build-iso.sh` (`IMAGE_PROFILE=desktop`, `REQUIRE_PACKAGE_MIRROR=yes`, the 1.6.1 `packages-16-ARCH-1.6.1-r4` tag and the two `1.6.0-upstream` closure shards; the closure check accepted 1,213 packages on amd64 with pkg.FreeBSD.org disabled). These are candidates for QA: the signed 1.6.2 feeds, the relabelled boot bundle and the final images are not made yet, and nothing is published.
+
+- **Package sets.** Each builder's poudriere set was the base build plus the packages of the published 1.6.1 ISO of the same architecture (SHA-256 of both ISOs matched their published `.sha256`): 453 packages on amd64 (214 added), 435 on aarch64 (196 added). The desktop ISO now also carries the base-manifest closure (`build-iso.sh`, #614/#615); before, only the base ISO did, and a desktop install would have needed a feed that holds `bazel9`.
+- **Sets and firmware.** `base`, `kernel` and `lib32` from the 1.6.1 ISOs, checked against their `MANIFEST`; the pftf RPi4 v1.53 and rpi5-uefi v0.3 ZIPs matched their pins.
+
+| Image | Raw ISO SHA-256 | `.xz` SHA-256 | `.xz` bytes |
+| --- | --- | --- | --- |
+| `daemonarchy-1.6.2-amd64` (msibsd) | `e88a389b…93daf944` | `806ec1d3…3bbb9d0e` | 1,574,114,592 |
+| `daemonarchy-1.6.2-aarch64` (aarch64 VM) | `ee7adeb7…9df0ca28` | `ac3d1f16…d9acdb4b` | 964,774,976 |
+| `daemonarchy-rpi5-1.6.2-aarch64` (aarch64 VM) | `a7f553a7…e34bbaa2` | `cdcc1ab1…55f8db82` | 960,834,824 |
+
+- **Checks run.** `media-layout.py` found no regression against the 1.5.1 baseline for all three (the aarch64 one with `--require-pi4-esp`, the Pi 5 one with `--require-pi5-esp`). `test-qemu.sh` installed the amd64 image under QEMU/KVM on madmax (about 30 minutes) and the aarch64 image on sparky (36 minutes), each from the ISO's repository and the feeds with `[FreeBSD]` count 0; `bazel9` 9.3.3, `git` and `sudo` were installed by the desktop install. amd64 passed 30 checks; its one failure is `sddm running` (no GPU in the VM, as in 1.6.1). aarch64 passed 31; its one failure is the stale `installed-desktop` Packages-entry assertion, which also printed on amd64. That test is fixed on main and `release/1.6.2` (#616 and its cherry-pick). The Pi 5 image has no QEMU install of its own (same root as the aarch64 image).
+- **Not done:** `master-release.sh verify` and the parity gate on the final images, the closure shard check for 1.6.2 roots (the 1.6.0 shards were enough), the signed feeds, the boot bundle relabel, the extensions, the hardware trace images, the base ISOs rebuilt against the signed tags, hardware results, and publication. The key windows are written for the retired amd64 build VM; running them against msibsd and the aarch64 VM needs a worker target for the key host, which is an operator decision (the key would be placed in memory on a host that is not a disposable VM).
