@@ -142,8 +142,15 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
 - **A shared library with a symbol version map** ([daemonarchy-src #167](https://github.com/jordanhubbard/daemonarchy-src/pull/167)).
   `//lib/libutil:libutil.so.10` links from the source-built objects (`-fPIC`, `alwayslink`), takes its soname from `SHLIB_MAJOR`, and gets
   a version map generated from `Symbol.map` and `libc/Versions.def` by the recipe in `share/mk/bsd.symver.mk`. On amd64 it exports the
-  same 125 versioned symbols as the system `libutil.so.10`, with the same soname and NEEDED. Still open: PIC as a toolchain feature
-  instead of a per-target flag, installing the `.so` symlink and headers, and the aarch64 run of this target.
+  same 125 versioned symbols as the system `libutil.so.10`, with the same soname and NEEDED, and the same on the aarch64 worker. Still open: PIC as a
+  toolchain feature instead of a per-target flag, and installing the `.so` symlink and headers.
+- **Bazel emits a Nix package (first step of NIX-001 and RELENG-170)** ([daemonarchy-src #168](https://github.com/jordanhubbard/daemonarchy-src/pull/168)).
+  The `nix_package` rule in `//nix:defs.bzl` stages Bazel-built files beside a generated `default.nix` (template `nix/default.nix.tpl`, target
+  system a rule attribute). On `msibsd.local`, with the upstream Nix 2.37.0 from [the trial](nix-freebsd-trial-20261217.md), `nix-build --option
+  sandbox true` built the `echo` package in a jail: the output has the same SHA-256 as the Bazel `echo`, runs from the store, passes `nix store verify`,
+  and no jail was left. **Not hermetic yet:** the builder is the host's static `/rescue/sh`, imported as an unhashed seed, and only a static-tool
+  install step runs in the jail. Still open: dependency closures between packages (libraries, the loader), generating the rules for many
+  components, aarch64, a signed-free binary cache, and the `pkg` shim.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
