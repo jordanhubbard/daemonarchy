@@ -142,8 +142,9 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
 - **A shared library with a symbol version map** ([daemonarchy-src #167](https://github.com/jordanhubbard/daemonarchy-src/pull/167)).
   `//lib/libutil:libutil.so.10` links from the source-built objects (`-fPIC`, `alwayslink`), takes its soname from `SHLIB_MAJOR`, and gets
   a version map generated from `Symbol.map` and `libc/Versions.def` by the recipe in `share/mk/bsd.symver.mk`. On amd64 it exports the
-  same 125 versioned symbols as the system `libutil.so.10`, with the same soname and NEEDED, and the same on the aarch64 worker. Still open: PIC as a
-  toolchain feature instead of a per-target flag, and installing the `.so` symlink and headers.
+  same 125 versioned symbols as the system `libutil.so.10`, with the same soname and NEEDED, and the same on the aarch64 worker. PIC is now a toolchain feature
+  ([daemonarchy-src #169](https://github.com/jordanhubbard/daemonarchy-src/pull/169): `supports_pic` and `pic`, and `-pie` on executable links only), with the
+  same result on both architectures. Still open: installing the `.so` symlink and headers.
 - **Bazel emits a Nix package (first step of NIX-001 and RELENG-170)** ([daemonarchy-src #168](https://github.com/jordanhubbard/daemonarchy-src/pull/168)).
   The `nix_package` rule in `//nix:defs.bzl` stages Bazel-built files beside a generated `default.nix` (template `nix/default.nix.tpl`, target
   system a rule attribute). On `msibsd.local`, with the upstream Nix 2.37.0 from [the trial](nix-freebsd-trial-20261217.md), `nix-build --option
