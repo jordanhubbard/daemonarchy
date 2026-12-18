@@ -66,7 +66,14 @@ A hostile or broken peer can therefore only waste time. It cannot change what ge
   the 300,000 bytes with a matching SHA-256 from that peer; a digest not in the catalogue was refused with HTTP 404 and, with the origin also dead,
   raised `FetchError`. Both processes were stopped by their process IDs and the test files removed afterwards. Both hosts run FreeBSD 16.0-CURRENT with
   `avahi-daemon`; this was one pair on one link, with random bytes rather than a signed package set, and nothing was installed from it.
-- Phases 4 and 5 are not started. The acceptance list below is not met: no two machines have exchanged package bytes.
+- **Nix NAR over the same service (2026-12-18, by hand, phase 5 evidence).** Nix's `narHash` for a store path is the SHA-256 of its NAR, so the digest-addressed
+  scheme carries Nix content with no change to the scripts: the catalogue entry is the `narHash` from `nix path-info --json` (checked equal to the hash of
+  `nix nar pack` output, `b07a6c9a…09f8`). On `msibsd.local` `peer-serve.py` served the NAR of the Bazel-built `echo` package (8,872 bytes) under family
+  `nix-x86_64-freebsd`, advertised by `avahi-publish`. On `freebsd.local`, `discover` found the peer, `fetch` with a dead origin returned the verified bytes, an
+  unlisted digest raised `FetchError`, and `nix-store --restore` gave a `bin/echo` with the same SHA-256 as the Bazel binary (`87cab035…e5`), which ran. Both
+  processes were stopped by PID and the files removed. **Not done:** importing the path into the second host's store with registration (`nix-store --import`
+  or `nix copy`), a signed `narinfo` as the catalogue, closures with references, and any of it in the installer or a Nix substituter.
+- Phases 4 and 5 are not started as product work. The acceptance list below is not met: no two machines have exchanged package bytes.
 
 ## Acceptance
 
