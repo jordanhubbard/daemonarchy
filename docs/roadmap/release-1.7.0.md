@@ -118,6 +118,13 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   component" goal: 4,904 make files in `daemonarchy-src` still need rules, so generating them from the Makefiles' data is the
   likely route and has not been tried; (5) the local `daemonarchy-src` checkout on sparky is too slow for ordinary git commands
   (a `git branch -D` ran over six minutes), so the change was committed through the GitHub API; use a fresh shallow or sparse clone.
+- **FreeBSD C toolchain** ([daemonarchy-src #163](https://github.com/jordanhubbard/daemonarchy-src/pull/163)): `toolchain/` holds a
+  `cc_toolchain` that drives the host clang as C compiler and linker with `bsd.prog.mk`-style flags (`-O2`, stack protector, PIE,
+  relro, now) and no C++ runtime, registered in `MODULE.bazel`. With it `bin/echo`, `bin/cat` and `bin/pwd` link only `libc` and
+  `libsys` like the system binaries, are PIE with `BIND_NOW`, and matched the system programs on seven output comparisons.
+  This closes finding (1) above. Still open: it is amd64 only (aarch64 is a copy with the CPU constraint changed), the compiler is
+  still the host's, C++ components need their own toolchain, and no program with a library dependency (for example `libutil` or
+  `libcrypt`) or generated source has been tried; that is the next test of the approach.
 
 ## LITAI-152 status (planned, not applied)
 
