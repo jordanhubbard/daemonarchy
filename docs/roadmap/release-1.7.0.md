@@ -181,6 +181,11 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   binary and printed its message with exit status 0. The jail root held only `bin lib libexec`; afterwards `jls` was empty and no `nullfs` mount remained. The `tc-*` paths are
   the host-copied toolchain pieces from [the Nix trial](nix-freebsd-trial-20261217.md), so this shows how a closure maps into a jail, not a hermetic closure. Not done: deriving
   the mounts from a package's references (a closure walk), a jail manager or `jail.conf` integration, `rc` and `service` for such jails, and aarch64.
+- **One Nix package for all native `bin/` programs (NIX-003, first aggregate)** ([daemonarchy-src #173](https://github.com/jordanhubbard/daemonarchy-src/pull/173)).
+  `//bin:bin_nix` is a `nix_package` over the 20 native programs. Built with Nix 2.37.0 in the jail sandbox on `msibsd.local`, all 20 installed binaries are byte-identical
+  to the Bazel outputs, `nix store verify --no-trust` passed, `expr` and `echo` ran from the store and no jail was left. The list of programs is written by hand in one BUILD file;
+  nothing yet derives it from the targets, and nothing covers libraries, shared-library dependencies (these binaries use the host's libc through the loader) or any component
+  outside `bin/`. So "everything is a Nix package" is shown for 20 small programs on one architecture, not for the system.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
