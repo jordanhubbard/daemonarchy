@@ -7,7 +7,7 @@ catalogue. See [the build and runtime instructions](https://github.com/jordanhub
 The seed packages contain no full historical repository; users can deepen
 history explicitly with Git.
 
-## Current 1.6.1 shallow checkout packages
+## Current shallow checkout packages (1.6.2 uses the 1.6.1 feed)
 
 The checked-in [catalogue](../overlay/usr/local/share/daemonarchy-installer/checkouts.json)
 is byte-identical to the one published with the
