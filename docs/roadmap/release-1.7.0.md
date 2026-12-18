@@ -251,7 +251,7 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   for 1.7, or must the generator also avoid `make`? A make-free generator means writing a parser for the subset of bmake the tree uses,
   which is a much larger task.
 
-## LITAI-152 status (planned, not applied)
+## LITAI-152 status (daemonarchy applied; other repositories planned)
 
 literate-ai 1.5.2 (`litai 1.5.2`, the release wheel, SHA-256 `63f713c5…68e9` as recorded by GitHub) was installed in
 a scratch virtual environment and `litai project lifecycle rebind-standard` was run read-only on 2026-12-16. Nothing
@@ -260,7 +260,7 @@ rebind left that re-recording to an independent reviewer.
 
 | Repository | Plan |
 | --- | --- |
-| `daemonarchy` | Changes `lifecycle_driver` only: framework digest `ee2278f6…` (the 2b29c1e6 pin) to `f7d67c22…`. The policy identity is unchanged. |
+| `daemonarchy` | **Applied** in `aff1945a` (2026-12-16, on `main`): `lifecycle_driver` framework digest `ee2278f6…` to `f7d67c22…`, policy identity unchanged. Re-checked 2026-12-18 with litai 1.5.2: `rebind-standard` reports no change required and `litai update` is a no-op (no parent chain). Still open: `litai rebuild --from-accepted-source` (membership and test receipt are stale until then) and the operator's re-recording of the documentation-authority marker. |
 | `daemonarchy-desktop` | Changes `lifecycle_driver` and `test_receipt_policy` (the pin is older, `f9ae1b8a…`). |
 | `daemonarchy-src` | Changes `lifecycle_driver` and `test_receipt_policy`. Planned from a sparse checkout of the top-level files, so the plan is provisional: re-plan on a full checkout before applying. |
 | `daemonarchy-ports` | Changes `lifecycle_driver` and `test_receipt_policy`. Planned from a sparse checkout; provisional in the same way. |
