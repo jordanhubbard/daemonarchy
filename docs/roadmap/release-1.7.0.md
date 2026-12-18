@@ -174,6 +174,10 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   `false`, `true`, `touch`, `fold`, `expand`, `unexpand`, `rev`, `tsort`, `comm`, `join`, `env` and `cmp` (the last two use the source-built libutil). All 24 build on amd64 and aarch64 as PIE with BIND_NOW and matched the
   system binaries in 46 comparisons on each (arguments, options, standard input, exit status). `id` needed only `-DUSE_BSM_AUDIT`. Candidates that need libraries not yet built (`head`, `tail`, `wc`:
   casper and `xo`; `seq`: libm) and the C++ `users` are left. That is 44 programs in all, of several hundred in `src`.
+  Twelve more `bin/` programs followed ([daemonarchy-src #175](https://github.com/jordanhubbard/daemonarchy-src/pull/175)): `cp` (with `-D_ACL_PRIVATE`), `mv`, `dd` (source-built libutil), `test`, `ed`, `chflags`, `getfacl`,
+  `setfacl`, `pwait`, `stty`, `kenv` and `chio`. All build on amd64 and aarch64 as PIE with BIND_NOW and matched the system binaries in 18 comparisons on each (file copies, moves and `dd` conversions, `test`
+  expressions, `ed` scripts, `stty` output). One comparison was flagged on each only because my harness did not quote parentheses; run directly the two agree. `setfacl` was compared only on its error
+  path: the test filesystem has NFSv4 ACLs, so a POSIX.1e entry is refused by both. That is 56 programs in all, of several hundred in `src`.
 - **An unsigned, reproducible image from Bazel (RELENG-170 plan step 4, first small case)** ([daemonarchy-src #172](https://github.com/jordanhubbard/daemonarchy-src/pull/172)).
   The `fs_image` rule in `//nix:image.bzl` stages Bazel outputs, fixes their times, runs `makefs -T 0` and writes a manifest with the SHA-256 of each file and of the
   image. `//bin/echo:echo_image` (an FFS image holding the Bazel-built `echo` and `pwd`) built twice from clean on `msibsd.local` to identical bytes
