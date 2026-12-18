@@ -167,8 +167,9 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   `sleep`, `hostname`, `domainname`, `mkdir`, `rmdir`, `rm`, `ln`, `kill`, `sync`, `realpath`, `chmod`, `uuidgen`, `nproc` and `timeout` (one source file each) and
   `date` (two) are native `cc_binary` rules with sources taken from `make -V SRCS`. All build on amd64 in one run (85 actions), are PIE with BIND_NOW, and matched the
   system binaries in 16 comparisons (output, exit status, file operations, signals); one comparison differed only because of my test harness (a parent directory's
-  link count and a temporary path in a message). The same 15 built on the aarch64 worker (92 actions) and gave the same 16 comparisons, with the same one harness artifact. Left out: `expr` (generated from `expr.y` by yacc), which needs a generator rule. That is 19 `bin/`
-  and `lib/` components so far, of several hundred in `src` and all of `ports`.
+  link count and a temporary path in a message). The same 15 built on the aarch64 worker (92 actions) and gave the same 16 comparisons, with the same one harness artifact. `expr` followed ([daemonarchy-src #172](https://github.com/jordanhubbard/daemonarchy-src/pull/172)): its source is generated from `expr.y`, so the BUILD file has a
+  `genrule` that runs yacc as the `.y.c` suffix rule in `share/mk/sys.mk` does. It is PIE with BIND_NOW and matched `/bin/expr` on 17 arithmetic, string, comparison, overflow and
+  error cases on amd64 (not yet on aarch64). That is 20 `bin/` and `lib/` components so far, of several hundred in `src` and all of `ports`.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
