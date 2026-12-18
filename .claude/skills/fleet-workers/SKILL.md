@@ -15,6 +15,24 @@ Procedure for an agent. The profile lives in `fleet/config.json` (packages, priv
 - Stop only processes you started, by process id. A shared cache server is unauthenticated: bind it as `fleet/config.json` says and stop it when the trial ends.
 - Ask before using a host the operator has not named.
 
+## Create a worker from the Daemonarchy base image (1.7)
+
+Operator decision, 2026-12-18: 1.7 workers come from the base image, so they carry `sudo`, `git`, `bazel9` 9.3.3, `python3` and the
+other tools of `profiles/base.packages` from the start. `base_image` in `fleet/config.json` names the release and asset.
+
+1. Download `base_image.asset` (for the worker's architecture) from `base_image.release_tag`, check it against its `.sha256`, decompress it.
+2. Install it unattended with the release's own harness: `ARCH=aarch64 QA_PROFILE=base WORK=DIR SSH_PORT=N sh test-qemu.sh ISO` (omit
+   `ARCH` for amd64; do not set `INSTALL_PORTS` or `INSTALL_SRC`, the base image has no checkouts repository). The harness installs,
+   boots, runs the base checks and powers off. Its disk is `DIR/disk.img`; the test user and password are the harness's.
+3. Copy `disk.img` to the worker's own disk and boot it with `base_image.cpus` and `base_image.memory`, KVM on a matching architecture,
+   user-mode networking and a forwarded ssh port. Install the operator's public key for the test user over ssh once, then use key login only.
+4. Clone daemonarchy-src sparsely (`--depth 1 --filter=blob:none --sparse`), set the `base_image.source_sparse_paths`, and build the target.
+   Bazel names a missing package when it fails; add that directory to the sparse set and build again until it passes. `JAVA_HOME` is
+   `/usr/local/openjdk21` on the image.
+5. The first target proven this way was `//sbin/md5` (aarch64, 2026-12-18): same NEEDED libraries as on the older workers and the same output as the system tools.
+
+The test user's password is the test-VM one: use these workers on a private network only, or change it before any wider use.
+
 ## Set up a FreeBSD worker
 
 1. Over ssh, install `packages` from the config with `pkg install` (as root or `sudo -n`).
