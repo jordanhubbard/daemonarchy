@@ -178,6 +178,9 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   `setfacl`, `pwait`, `stty`, `kenv` and `chio`. All build on amd64 and aarch64 as PIE with BIND_NOW and matched the system binaries in 18 comparisons on each (file copies, moves and `dd` conversions, `test`
   expressions, `ed` scripts, `stty` output). One comparison was flagged on each only because my harness did not quote parentheses; run directly the two agree. `setfacl` was compared only on its error
   path: the test filesystem has NFSv4 ACLs, so a POSIX.1e entry is refused by both. That is 56 programs in all, of several hundred in `src`.
+  `head` and `tail` followed ([daemonarchy-src #176](https://github.com/jordanhubbard/daemonarchy-src/pull/176)) in the `MK_CASPER=no` configuration, which their Makefiles support (it is what `RESCUE` uses): no `-DWITH_CASPER`,
+  no `libcasper` or `cap_fileargs`. Those libraries have no Bazel rules yet, so these two builds **omit the Capsicum file-argument sandbox that the shipped `head` and `tail` have**; this is a
+  functional gap, not just a build difference, and the BUILD files say so. They build on amd64 and aarch64 and matched the system binaries in 17 and 16 comparisons. That is 58 programs, of several hundred in `src`.
 - **An unsigned, reproducible image from Bazel (RELENG-170 plan step 4, first small case)** ([daemonarchy-src #172](https://github.com/jordanhubbard/daemonarchy-src/pull/172)).
   The `fs_image` rule in `//nix:image.bzl` stages Bazel outputs, fixes their times, runs `makefs -T 0` and writes a manifest with the SHA-256 of each file and of the
   image. `//bin/echo:echo_image` (an FFS image holding the Bazel-built `echo` and `pwd`) built twice from clean on `msibsd.local` to identical bytes
