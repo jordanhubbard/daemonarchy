@@ -217,6 +217,8 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   `Symbol.map` and `Version.def` and exports exactly the versioned symbols of the system library (26), and `libutil` now uses the macro with the same 125 symbols; `ls`, `env`, `cmp` and `dd` still build and run.
   amd64 and aarch64. `libmd` was tried and left: its sources are generated from templates, with per-architecture assembly, a symlinked `sys/md5.h` and extra include paths into `sys/crypto`, so it needs
   generator rules and an architecture switch first. That is 4 libraries and 97 programs.
+  `libnv.so.1` followed ([daemonarchy-src #181](https://github.com/jordanhubbard/daemonarchy-src/pull/181)), with a `version_map` option for the ready-made `Version.map` its Makefile names: it builds from `lib/libnv/msgio.c` and four files in
+  `sys/contrib/libnv` and exports exactly the 245 versioned symbols of the system library on amd64 and aarch64. That is 5 libraries and 97 programs.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
