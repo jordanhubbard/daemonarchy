@@ -170,6 +170,12 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   link count and a temporary path in a message). The same 15 built on the aarch64 worker (92 actions) and gave the same 16 comparisons, with the same one harness artifact. `expr` followed ([daemonarchy-src #171](https://github.com/jordanhubbard/daemonarchy-src/pull/171)): its source is generated from `expr.y`, so the BUILD file has a
   `genrule` that runs yacc as the `.y.c` suffix rule in `share/mk/sys.mk` does. It is PIE with BIND_NOW and matched `/bin/expr` on 17 arithmetic, string, comparison, overflow and
   error cases on amd64 (not yet on aarch64). That is 20 `bin/` and `lib/` components so far, of several hundred in `src` and all of `ports`.
+- **An unsigned, reproducible image from Bazel (RELENG-170 plan step 4, first small case)** ([daemonarchy-src #172](https://github.com/jordanhubbard/daemonarchy-src/pull/172)).
+  The `fs_image` rule in `//nix:image.bzl` stages Bazel outputs, fixes their times, runs `makefs -T 0` and writes a manifest with the SHA-256 of each file and of the
+  image. `//bin/echo:echo_image` (an FFS image holding the Bazel-built `echo` and `pwd`) built twice from clean on `msibsd.local` to identical bytes
+  (`57a1651b…0b96`); the first version was not reproducible because `makefs` stamped the current time, which this fixes. Mounted read-only, the files hashed as the manifest says and ran.
+  Nothing is signed: the manifest is what a later, separate signing step would sign. Not done: a bootable image, the Nix packages as image content, the ISO and the release
+  graph as Bazel targets, aarch64, and doing this on a worker other than `msibsd.local`.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
