@@ -56,6 +56,9 @@ EXPECTED_PACKAGE_REPOSITORY_TAG=${EXPECTED_PACKAGE_REPOSITORY_TAG:-packages-16-a
 case "$EXPECTED_PACKAGE_REPOSITORY_TAG" in
     ''|*[!A-Za-z0-9._-]*) echo 'Invalid expected package repository tag' >&2; exit 1 ;;
 esac
+# QA_PROFILE=base checks a daemonarchy-base image: developer tools present, no desktop.
+QA_PROFILE=${QA_PROFILE:-desktop}
+case "$QA_PROFILE" in desktop|base) ;; *) echo 'QA_PROFILE must be desktop or base' >&2; exit 1 ;; esac
 MEM=${MEM:-4G}
 PASSWORD=daemonarchy
 VM_TIMEOUT=${VM_TIMEOUT:-7200}
@@ -323,25 +326,43 @@ done
 if [ "$SOUND_TEST" = yes ]; then
 	check "QEMU HDA sound device attaches" "as_root kldload -n snd_hda && sleep 2 && grep -q '^pcm0:' /dev/sndstat"
 fi
+if [ "$QA_PROFILE" = desktop ]; then
 check "SDDM signs in as tester" "as_root grep -qx User=tester /var/lib/sddm/state.conf"
 check "SDDM opens the Omarchy session" "as_root grep -qx Session=/usr/local/share/wayland-sessions/omarchy.desktop /var/lib/sddm/state.conf"
 check "SDDM uses the Daemonarchy theme" "grep -qx Current=daemonarchy /usr/local/etc/sddm.conf.d/20-daemonarchy-theme.conf"
 check "sddm running" "service sddm onestatus"
+fi
 check "sshd enabled, no reverse DNS" "grep -q '^sshd_enable=\"YES\"' /etc/rc.conf && grep -qx 'UseDNS no' /etc/ssh/sshd_config"
+if [ "$QA_PROFILE" = desktop ]; then
 check "avahi running" "service avahi-daemon onestatus"
 check "mdns lookups" "grep -q '^hosts: files mdns dns' /etc/nsswitch.conf"
+fi
 check "network by DHCP" "grep -q '^ifconfig_DEFAULT=\"DHCP\"' /etc/rc.conf"
+if [ "$QA_PROFILE" = desktop ]; then
 check "daemonarchy installed" "pkg info -e daemonarchy && pkg info -e omarchy"
 check "packaged files keep their owners" "test \$(stat -f %Sg /usr/local/libexec/dbus-daemon-launch-helper) = messagebus && test -u /usr/local/libexec/dbus-daemon-launch-helper"
 check "GSettings schemas compiled" "test -s /usr/local/share/glib-2.0/schemas/gschemas.compiled && test -s /usr/local/lib/gio/modules/giomodule.cache"
+fi
 check "/bin/bash runs bash" "/bin/bash -c true && test \$(readlink /bin/bash) = /usr/local/bin/bash"
 check "no broken FreeBSD repository entry" "! grep -q '^FreeBSD:' /usr/local/etc/pkg/repos/Daemonarchy.conf"
+if [ "$QA_PROFILE" = desktop ]; then
 check "updates from the signed Daemonarchy repository" "test -s /usr/local/etc/pkg/keys/daemonarchy.pub && as_root pkg update -f -r Daemonarchy && pkg rquery -r Daemonarchy %n omarchy | grep -qx omarchy"
 check "selected signed application feed" "grep -Fqx '  url: \"https://github.com/jordanhubbard/daemonarchy/releases/download/$EXPECTED_PACKAGE_REPOSITORY_TAG\",' /usr/local/etc/pkg/repos/Daemonarchy.conf"
 check "Daemonarchy defaults staged" "test -d /usr/local/share/omarchy/skel.d/daemonarchy"
+fi
+if [ "$QA_PROFILE" = base ]; then
+	check "git runs" "git --version"
+	check "bazel is the pinned version" "bazel --version | grep -qx 'bazel 9.3.3'"
+	check "python sqlite3 imports" "python3.12 -c 'import sqlite3'"
+	check "lua, tmux, jq, curl, rsync present" "lua54 -v && tmux -V && jq --version && curl --version && rsync --version"
+	for p in daemonarchy omarchy sddm hyprland quickshell seatd; do
+		check "no desktop package \$p" "! pkg info -e \$p"
+	done
+	check "no window manager or display manager running" "! pgrep -x 'sddm|Hyprland|Xorg|seatd'"
+fi
 exit \$failures
 EOF
-guest "sh -s" <"$SCRIPT_DIR/tests/installed-desktop.sh" || status=1
+[ "$QA_PROFILE" != desktop ] || guest "sh -s" <"$SCRIPT_DIR/tests/installed-desktop.sh" || status=1
 guest "sh -s -- $INSTALL_PORTS $INSTALL_SRC" <"$SCRIPT_DIR/tests/installed-checkouts.sh" || status=1
 if [ -n "${POST_INSTALL_CHECK:-}" ]; then
 	"$POST_INSTALL_CHECK" "$WORK" "$SSH_PORT" || status=1
