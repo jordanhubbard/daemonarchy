@@ -197,6 +197,11 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   to the Bazel outputs, `nix store verify --no-trust` passed, `expr` and `echo` ran from the store and no jail was left. The list of programs is written by hand in one BUILD file;
   nothing yet derives it from the targets, and nothing covers libraries, shared-library dependencies (these binaries use the host's libc through the loader) or any component
   outside `bin/`. So "everything is a Nix package" is shown for 20 small programs on one architecture, not for the system.
+- **The Bazel-built package on aarch64 (NIX-001, 2026-12-18)** ([daemonarchy-src #177](https://github.com/jordanhubbard/daemonarchy-src/pull/177)). `nix_package` now takes its Nix system from the target CPU (`aarch64-freebsd` or
+  `x86_64-freebsd`). On the aarch64 worker, the `nix` 2.32.4 package from the feed built the `echo` package: the binary is byte-identical to the Bazel one, `nix store verify --no-trust` passed
+  and it ran. **That build was not sandboxed and ran as root with an empty build-users group**, because 2.32.4 reports "sandboxing builds is not supported on this platform": the FreeBSD jail
+  sandbox used on amd64 is in the 2.37 build, which is not packaged for aarch64 here. So aarch64 shows the Bazel to Nix package path, not the jail-isolated build. Not done: building Nix 2.37 on
+  aarch64, the jail-sandboxed build there, and the aggregate `bin_nix` package and the jail run on aarch64.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
