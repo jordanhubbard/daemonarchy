@@ -13,6 +13,25 @@
   no longer registers a UEFI boot entry on a Pi, where it could only reach the installer stick's own
   firmware variables.
 
+## 1.6.2 (@@PUBLISHED_DATE@@)
+
+Base: FreeBSD 16.0-CURRENT (OSVERSION `1600032`), daemonarchy-src `6cbe1e6`, ports `233fbf92`; unchanged from 1.6.1.
+Application and checkout feeds are the published 1.6.1 feeds (`-r4`); extensions feeds `extensions-16-amd64-1.6.2` and
+`extensions-16-aarch64-1.6.2`. See the [release notes](docs/release-1.6.2.md).
+
+### Added
+
+- `daemonarchy-base-1.6.2-amd64.iso.xz` and `daemonarchy-base-1.6.2-aarch64.iso.xz`: a developer-tools image with no
+  desktop (`sudo`, `git`, `bazel9` 9.3.3, `python3`, `python312` with `sqlite3`, `lua54`, `tmux`, `jq`, `curl`,
+  `rsync`), chosen by `profiles/base.packages`. Image contents are manifest-driven: base plus desktop manifests.
+
+### Fixed
+
+- Raspberry Pi: an inserted USB stick boots before the installed system, and remote debugging resumes at boot on
+  boards without a `ttyv0` console. The remote-debug host key is kept across pairings.
+- Four tests are portable to BSD; the parity test list, the firmware-progress test and pkg 2.9.4 reverse-dependency
+  annotations in native-plan acceptance are fixed.
+
 ## 1.6.1 (December 16, 2026)
 
 Base: FreeBSD 16.0-CURRENT (OSVERSION `1600032`), daemonarchy-src `6cbe1e6`, ports `233fbf92`, installer
