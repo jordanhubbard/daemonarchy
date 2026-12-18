@@ -20,6 +20,20 @@ Procedure for an agent, from the runs recorded in [the 1.7 plan](../../../docs/r
 4. Move it to another store: `sudo nix copy --to file:///tmp/bcache <out>`, copy the directory to the other host, then there `sudo nix copy --from file:///tmp/bcache --to <store> --no-check-sigs <out>`. The second store's root path must be a real path (Nix refuses a symlinked store path; `/home` is a symlink on FreeBSD).
 5. Move it through the peer cache: the catalogue digest is the path's `narHash` (hex of the base64 from `nix path-info --json`), the file is `nix nar pack <out>`, stored as `<store>/<family>/<digest>` and served by `scripts/peer-serve.py`, advertised with `avahi-publish`, found by `scripts/peer-discover.py`, fetched by `scripts/peer-fetch.py`, and restored with `nix-store --restore`. Use a throwaway port, record each process ID you start, and stop only those.
 
+## More steps that have been run
+
+- **Several programs, one package:** list them in one `nix_package` (`//bin:bin_nix` has 20). Compare every installed file's SHA-256 with its Bazel output, not just one.
+- **Target system:** `nix_package`'s `system` is chosen from the CPU with a `select` (`@platforms//cpu:aarch64` gives `aarch64-freebsd`). Build on a worker of the target CPU.
+- **A jail rooted in store paths:** as root, make a directory, mount each needed store path read-only with `mount_nullfs -o ro` (the loader and libc paths from the trial, and the package's `bin/`), run `jail -c name=... path=... ip4=disable command=/bin/<prog>`, then unmount every mount and remove the directory. Check `jls` and `mount | grep nullfs` are empty afterwards.
+- **An unsigned image:** `//nix:image.bzl`'s `fs_image` stages Bazel outputs with fixed times and `makefs -T 0` and writes a manifest of file and image SHA-256. Check reproducibility by running `bazel clean` and building twice; the two image hashes must match. Mount it read-only (`mdconfig`, `mount -o ro`) and hash the files.
+
+## Gotchas found so far
+
+- `size` is a reserved attribute name in Bazel rules; use another name. `sha256` is `/sbin/sha256`, not `/bin/sha256`. `/rescue` has no `basename`.
+- A `glob(["*.h"])` that matches nothing is an error; leave it out where a directory has no headers.
+- On aarch64 the feed's `nix` 2.32.4 has no FreeBSD sandbox ("sandboxing builds is not supported on this platform"). An unsandboxed build there needs `--option sandbox false` and, with an empty `nixbld` group, `--option build-users-group ""`. Say so whenever you report that result.
+- Add a worker's SSH host key only after its fingerprint is checked against an independent record (for a VM you started, its first-boot console log).
+
 ## Known limits (do not claim past them)
 
 - The builder is the host's static `/rescue/sh`, imported as an unhashed seed. The package is not hermetic, and only a copy step runs in the jail.
