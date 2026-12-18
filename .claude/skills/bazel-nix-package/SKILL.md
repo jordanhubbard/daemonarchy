@@ -1,0 +1,28 @@
+---
+name: bazel-nix-package
+description: Build a native Bazel target in daemonarchy-src, turn it into a Nix package with the nix_package rule, build that in a jail with upstream Nix, and move it to another store or peer. Use when asked to show or extend the Bazel-emits-Nix path for NIX-001, RELENG-170 or CACHE-001.
+---
+
+# Bazel to Nix package to peer (1.7 prototype)
+
+Procedure for an agent, from the runs recorded in [the 1.7 plan](../../../docs/roadmap/release-1.7.0.md). Hosts, users and keys come from the operator at run time; never write them into the repository, and never read, copy or print a private key. Everything here is unsigned: signing is a separate final release step and keys never live on build hosts.
+
+## Prerequisites on the worker
+
+- A FreeBSD amd64 or aarch64 worker (see the `fleet-workers` skill) with Bazel 9.3.3 (`.bazelversion`), `JAVA_HOME=/usr/local/openjdk21`, and a `daemonarchy-src` checkout with the Bazel files. `--config=freebsd` selects the C toolchain registered for the worker's CPU.
+- For the Nix steps: an upstream Nix 2.37 install and a store, built as in [the trial](../../../docs/roadmap/nix-freebsd-trial-20261217.md). Nix runs as root (store database and jails), with `LD_LIBRARY_PATH` pointing at the install, Boost and bdwgc library directories if they are in private prefixes. Add `--extra-experimental-features nix-command` for `nix copy`, `path-info` and `store verify`.
+
+## Steps
+
+1. Build the native target: `bazel build --config=freebsd //bin/echo:echo_nix`. The `nix_package` rule (`//nix:defs.bzl`) stages the binaries and a generated `default.nix` in `bazel-bin/<pkg>/<name>/`. Its attributes (`pname`, `version`, `system`) are set in the BUILD file; change those, not the template.
+2. Build it in the jail: `sudo nix-build --option sandbox true --no-out-link bazel-bin/bin/echo/echo_nix/default.nix`. Check that `jls` is empty afterwards.
+3. Check the output: `sha256` of `<out>/bin/echo` equals that of `bazel-bin/bin/echo/echo`, it runs, and `nix store verify --no-trust <out>` passes.
+4. Move it to another store: `sudo nix copy --to file:///tmp/bcache <out>`, copy the directory to the other host, then there `sudo nix copy --from file:///tmp/bcache --to <store> --no-check-sigs <out>`. The second store's root path must be a real path (Nix refuses a symlinked store path; `/home` is a symlink on FreeBSD).
+5. Move it through the peer cache: the catalogue digest is the path's `narHash` (hex of the base64 from `nix path-info --json`), the file is `nix nar pack <out>`, stored as `<store>/<family>/<digest>` and served by `scripts/peer-serve.py`, advertised with `avahi-publish`, found by `scripts/peer-discover.py`, fetched by `scripts/peer-fetch.py`, and restored with `nix-store --restore`. Use a throwaway port, record each process ID you start, and stop only those.
+
+## Known limits (do not claim past them)
+
+- The builder is the host's static `/rescue/sh`, imported as an unhashed seed. The package is not hermetic, and only a copy step runs in the jail.
+- Only a package with no references has been moved; closures, a loader and libc in the store, and compiled-in-jail packages are open (see the trial's bootstrap section).
+- Passing unsigned copies needs `--no-check-sigs`. A signed `narinfo` catalogue is not done.
+- Record what you ran, on which worker, and the exact hashes. Never write a passing result you did not observe.
