@@ -170,6 +170,10 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   link count and a temporary path in a message). The same 15 built on the aarch64 worker (92 actions) and gave the same 16 comparisons, with the same one harness artifact. `expr` followed ([daemonarchy-src #171](https://github.com/jordanhubbard/daemonarchy-src/pull/171)): its source is generated from `expr.y`, so the BUILD file has a
   `genrule` that runs yacc as the `.y.c` suffix rule in `share/mk/sys.mk` does. It is PIE with BIND_NOW and matched `/bin/expr` on 17 arithmetic, string, comparison, overflow and
   error cases on amd64 (not yet on aarch64). That is 20 `bin/` and `lib/` components so far, of several hundred in `src` and all of `ports`.
+  `usr.bin/` followed ([daemonarchy-src #174](https://github.com/jordanhubbard/daemonarchy-src/pull/174)) with 24 more: `basename`, `dirname`, `tee`, `uniq`, `cut`, `printenv`, `id`, `xargs`, `yes`, `tty`, `logname`, `nohup`,
+  `false`, `true`, `touch`, `fold`, `expand`, `unexpand`, `rev`, `tsort`, `comm`, `join`, `env` and `cmp` (the last two use the source-built libutil). All 24 build on amd64 and aarch64 as PIE with BIND_NOW and matched the
+  system binaries in 46 comparisons on each (arguments, options, standard input, exit status). `id` needed only `-DUSE_BSM_AUDIT`. Candidates that need libraries not yet built (`head`, `tail`, `wc`:
+  casper and `xo`; `seq`: libm) and the C++ `users` are left. That is 44 programs in all, of several hundred in `src`.
 - **An unsigned, reproducible image from Bazel (RELENG-170 plan step 4, first small case)** ([daemonarchy-src #172](https://github.com/jordanhubbard/daemonarchy-src/pull/172)).
   The `fs_image` rule in `//nix:image.bzl` stages Bazel outputs, fixes their times, runs `makefs -T 0` and writes a manifest with the SHA-256 of each file and of the
   image. `//bin/echo:echo_image` (an FFS image holding the Bazel-built `echo` and `pwd`) built twice from clean on `msibsd.local` to identical bytes
