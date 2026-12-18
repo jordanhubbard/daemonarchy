@@ -239,6 +239,9 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   install paths. On `msibsd.local` the four programs are PIE with BIND_NOW and need only `libc`, like the installed port, and 18 comparisons with it matched (version, help, and real SMBIOS output as root, read-only). On
   the aarch64 worker `dmidecode` built the same way and matched the feed's package on 6 comparisons. **This is one port with no dependencies.** Not done: `pkg-plist` and install steps (staging), ports with `USES`
   (autotools, cmake, python, and so on), dependencies between ports, options (`OPTIONS_DEFINE`), patches other than build-system ones, or any other port, of tens of thousands. The distfile URL is upstream's, not a mirror.
+  It then became a Nix package ([daemonarchy-ports #165](https://github.com/jordanhubbard/daemonarchy-ports/pull/165)): `dmidecode_nix` uses the `nix_package` rule from the src module. Built with Nix 2.37.0 in the jail sandbox on `msibsd.local`, the installed
+  binary has the same SHA-256 as the Bazel output, ran (version and the machine's product name) and passed `nix store verify --no-trust`; no jail was left. Same limits as `bin_nix`: the builder is the host's `/rescue/sh`, only a copy step runs in the jail,
+  and the binary uses the host's libc. Not run on aarch64 (the Nix there has no FreeBSD sandbox). That is the first port taken from source to a Nix package without make, poudriere or `pkg`.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
