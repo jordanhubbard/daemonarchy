@@ -80,3 +80,12 @@ whose port has no headless option, so about 35 X11, font and audio libraries arr
 effect. The operator accepts this: a `-nox11` variant would conflict with X11-enabled packages
 later. `tests/installer-profile.py` checks that the base manifest names no desktop package and that
 the desktop manifests do not repeat base.
+
+## Result: the amd64 base image (2026-12-17)
+
+Published as the pre-release [daemonarchy-1.6.2](https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.6.2) (operator-approved publication), tag at `433e83ba` of `release/1.6.2`. It carries `daemonarchy-base-1.6.2-amd64.iso.xz` (SHA-256 `6845d20d…b8267b`, 820,171,352 bytes; raw ISO `5d13bdc0…c678e8`, 1,550,204,928 bytes) and its `.sha256`.
+
+- **Built** on `msibsd.local` with poudriere (jail from the 1.6.1 ISO's sets, ports `release/1.6.2`): 182 base-manifest packages, no failures, then `IMAGE_PROFILE=base build-iso.sh`. The ISO repository holds 84 packages, the closure of `base.packages`.
+- **Inputs not built here:** `ttfx` and `tzupdate` for the live root come from the published 1.6.1 feed (the Rust build was abandoned after about three hours); the Secure Boot bundle, signature and certificate, the checkout catalogue and the setup-form `omarchy` package are the published 1.6.1 files. `net/if_brcmfmac-kmod` was built in the jail with the kernel's `sys/` tree from daemonarchy-src `6cbe1e6a7156`.
+- **Checked:** `QA_PROFILE=base test-qemu.sh` on `meateater.local` (QEMU, UEFI, KVM): install in about 10 minutes, boot, and all checks passed, including sudo, git, `bazel --version` 9.3.3, python sqlite3 and no desktop package installed or running. The install log shows a WITNESS lock-order warning at shutdown from the 16.0-CURRENT kernel.
+- **Not done:** the aarch64 base image (no native aarch64 builder yet), a 1.6.2 desktop ISO, `master-release.sh verify` and the parity gates (they are written for the desktop image), and a boot test with Secure Boot enabled.
