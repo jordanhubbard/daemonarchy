@@ -213,6 +213,10 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   `libgpio.so.0` and `libbegemot.so.4` (the last from `contrib/libbegemot`): on amd64 and aarch64 each exports exactly the symbols of the system library, with the same soname and NEEDED. These three have no
   symbol maps. Not done: moving `libutil` onto the macro, libraries with dependencies (the next step: `libsbuf`, `libnv`, `libm`, `libxo`, `libcasper`), header and man installation, and generating the
   `SRCS` lists instead of copying them from `make -V`. That is 3 more libraries and 97 programs, of several hundred components in `src`.
+  `libsbuf.so.6` and the `libutil` migration followed ([daemonarchy-src #180](https://github.com/jordanhubbard/daemonarchy-src/pull/180)): the macro gained a `version_def` option, `libsbuf` builds from `sys/kern` with its own
+  `Symbol.map` and `Version.def` and exports exactly the versioned symbols of the system library (26), and `libutil` now uses the macro with the same 125 symbols; `ls`, `env`, `cmp` and `dd` still build and run.
+  amd64 and aarch64. `libmd` was tried and left: its sources are generated from templates, with per-architecture assembly, a symlinked `sys/md5.h` and extra include paths into `sys/crypto`, so it needs
+  generator rules and an architecture switch first. That is 4 libraries and 97 programs.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
