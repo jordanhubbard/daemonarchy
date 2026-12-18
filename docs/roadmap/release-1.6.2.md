@@ -89,3 +89,17 @@ Published as the pre-release [daemonarchy-1.6.2](https://github.com/jordanhubbar
 - **Inputs not built here:** `ttfx` and `tzupdate` for the live root come from the published 1.6.1 feed (the Rust build was abandoned after about three hours); the Secure Boot bundle, signature and certificate, the checkout catalogue and the setup-form `omarchy` package are the published 1.6.1 files. `net/if_brcmfmac-kmod` was built in the jail with the kernel's `sys/` tree from daemonarchy-src `6cbe1e6a7156`.
 - **Checked:** `QA_PROFILE=base test-qemu.sh` on `meateater.local` (QEMU, UEFI, KVM): install in about 10 minutes, boot, and all checks passed, including sudo, git, `bazel --version` 9.3.3, python sqlite3 and no desktop package installed or running. The install log shows a WITNESS lock-order warning at shutdown from the 16.0-CURRENT kernel.
 - **Not done:** the aarch64 base image (no native aarch64 builder yet), a 1.6.2 desktop ISO, `master-release.sh verify` and the parity gates (they are written for the desktop image), and a boot test with Secure Boot enabled.
+
+## Result: the second cut, amd64 and aarch64 (2026-12-17)
+
+Published as the pre-release [daemonarchy-1.6.2-r2](https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.6.2-r2), tag at `ca569493` of `release/1.6.2`. The first pre-release and its bytes are unchanged. This cut adds `python3` to `base.packages` and the aarch64 image.
+
+| Image | .xz SHA-256 | .xz bytes | raw ISO SHA-256 |
+| --- | --- | --- | --- |
+| `daemonarchy-base-1.6.2-amd64.iso.xz` | `5bd5e710…09dec5a5` | 820,201,324 | `f5631e13…cda934` |
+| `daemonarchy-base-1.6.2-aarch64.iso.xz` | `98f98ea0…cdadb8` | 750,378,644 | `80810b69…8846b2` |
+
+- **aarch64 builder:** a FreeBSD 16.0-CURRENT arm64 VM (16 vCPU, 32 GB, 180 GB data disk) on the aarch64 Linux KVM host, made by installing the published 1.6.1 aarch64 ISO. Jail from that ISO's `base`, `kernel` and `lib32` sets (checked against its `MANIFEST`, `__FreeBSD_version` 1600032). 237 packages built, none failed, in 1 h 44 min. `ttfx` and `tzupdate` came from the published 1.6.1 aarch64 feed, as on amd64. Firmware is the pinned pftf RPi4 v1.53 ZIP (SHA-256 matched). The steps are in `.claude/skills/iso-builder/SKILL.md`.
+- **Checked:** `QA_PROFILE=base test-qemu.sh` passed all checks for both images. amd64 under QEMU/KVM on `meateater.local`; aarch64 under QEMU/KVM on the aarch64 builder host (install in 2 minutes).
+- **Repository test suite on the installed amd64 base image:** the first worker passed 34 of 95 because only `python3.12` existed, so `python3` was added to the base manifest. On the rebuilt image 91 of 95 pass (excluding `installer_progress_py` and `qemu_worker_py`). The four failures are not base packages: `installed_boot_network_sh` needs `flock(1)`, `rescue_console_sh` hits `$!` unbound under `set -u` with this bash, `apple_firmware_offline_sh` probes real recovery disks, and `remote_worker_sh` times out. They are open for 1.7 test portability.
+- **Not done:** signed 1.6.2 package feeds, a 1.6.2 desktop ISO, `master-release.sh verify` and the parity gates for the base images, and Secure Boot boot tests.
