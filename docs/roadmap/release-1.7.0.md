@@ -219,6 +219,11 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   generator rules and an architecture switch first. That is 4 libraries and 97 programs.
   `libnv.so.1` followed ([daemonarchy-src #181](https://github.com/jordanhubbard/daemonarchy-src/pull/181)), with a `version_map` option for the ready-made `Version.map` its Makefile names: it builds from `lib/libnv/msgio.c` and four files in
   `sys/contrib/libnv` and exports exactly the 245 versioned symbols of the system library on amd64 and aarch64. That is 5 libraries and 97 programs.
+  The Casper chain followed ([daemonarchy-src #182](https://github.com/jordanhubbard/daemonarchy-src/pull/182)). `freebsd_lib` now builds the shared object with `cc_shared_library`, so a library's run-time dependencies (`dynamic_deps`)
+  appear as `NEEDED` instead of being copied in. `libcasper.so.1` (39 symbols) and `libcap_fileargs.so.1` (13) export exactly the symbols of the system libraries with the same `NEEDED`; `cap_fileargs` lists only `libnv` because
+  the system one does. `head` and `tail` now take the `MK_CASPER` knob as `//config:mk_casper`, on by default: on, they link `libutil`, `libcasper` and `libcap_fileargs` dynamically with `-DWITH_CASPER` and have the **same
+  `NEEDED` list as the shipped binaries** (the Capsicum sandbox is back); off, they are the earlier no-Casper build. 17 comparisons on amd64 and 4 on aarch64 matched the system `head` and `tail`. **Known gap:** Bazel adds a
+  `RUNPATH` into the build tree to dynamically linked outputs, which must be removed before they go in a package. The earlier note that `head` and `tail` omit the sandbox no longer applies to the default build. That is 7 libraries and 97 programs.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
