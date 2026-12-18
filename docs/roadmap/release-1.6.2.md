@@ -103,3 +103,20 @@ Published as the pre-release [daemonarchy-1.6.2-r2](https://github.com/jordanhub
 - **Checked:** `QA_PROFILE=base test-qemu.sh` passed all checks for both images. amd64 under QEMU/KVM on `meateater.local`; aarch64 under QEMU/KVM on the aarch64 builder host (install in 2 minutes).
 - **Repository test suite on the installed amd64 base image:** the first worker passed 34 of 95 because only `python3.12` existed, so `python3` was added to the base manifest. On the rebuilt image 91 of 95 pass (excluding `installer_progress_py` and `qemu_worker_py`). The four failures are not base packages: `installed_boot_network_sh` needs `flock(1)`, `rescue_console_sh` hits `$!` unbound under `set -u` with this bash, `apple_firmware_offline_sh` probes real recovery disks, and `remote_worker_sh` times out. They are open for 1.7 test portability.
 - **Not done:** signed 1.6.2 package feeds, a 1.6.2 desktop ISO, `master-release.sh verify` and the parity gates for the base images, and Secure Boot boot tests.
+
+## Decision: a full 1.6.2 release (operator, 2026-12-18)
+
+The operator asked for a full 1.6.2 release with both the base and the desktop images, meeting every release goal 1.6.1 met, plus the new base images. The 1.6.x series stays FreeBSD-based, so `make`, poudriere and `pkg` remain the 1.6.2 build path. This supersedes the earlier "closed scope" paragraph only in adding the desktop images and the signed feeds; no other 1.6.1 machinery is to change.
+
+**Inputs that did not change since 1.6.1** (checked 2026-12-18): daemonarchy-ports `release/1.6.1` and `release/1.6.2` are the same commit (`233fbf92`); `secureboot/*`, the kernel and loader inputs are unchanged on `release/1.6.2`, so the Secure Boot bundle needs one relabel signature to `1.6.2`, not a full re-sign. The desktop packages and kernel-bound modules of the 1.6.1-r4 feeds and of the published 1.6.1 ISOs are therefore the same inputs.
+
+**Deliverables** (the 1.6.1 asset set, relabelled, plus the base images): `daemonarchy-1.6.2-{amd64,aarch64}.iso.xz`, `daemonarchy-rpi5-1.6.2-aarch64.iso.xz`, `daemonarchy-base-1.6.2-{amd64,aarch64}.iso.xz`, `daemonarchy-hwtrace-1.6.2-{amd64,aarch64}.img.xz`, the signed boot bundle and certificates, each with `.sha256`; signed feeds `packages-16-ARCH-1.6.2`, `checkouts-16-ARCH-1.6.2` and `extensions-16-ARCH-1.6.2`; the release record, notes and parity record.
+
+**Order** (one signing session, per SIGN-001):
+
+1. Assemble the 1.6.2 package sets on each builder: the 1.6.1 desktop packages (from the published 1.6.1 ISO's repository and the r4 feeds) plus the base-manifest closure already built for the base images.
+2. Build unsigned desktop ISOs (amd64, aarch64, rpi5) with `build-iso.sh`, and run `master-release.sh verify`, `media-layout.py`, the parity gate and QEMU installs on the exact images.
+3. Freeze, then one signing session: boot relabel, the amd64 and aarch64 feeds, the extensions. Nothing reads or moves a key; each window is run on the key host.
+4. Rebuild the three desktop ISOs and both base ISOs against the signed catalogues, repeat verify and QEMU QA, build the trace images from the final ISOs.
+5. Hardware results: 1.6.1's recorded results do not carry to new bytes unless the operator again decides the differences are covered, as on 2026-12-16 (record in `verification/1.6.2/hardware.md`). Physical runs need the operator.
+6. Fill the release record and notes, run `docs-release-sync` and `verify-release-assets.py`, then publish only with the operator's confirmation. Published 1.6.2 pre-release tags and bytes stay as they are; the final release uses a new tag.
