@@ -120,3 +120,19 @@ The operator asked for a full 1.6.2 release with both the base and the desktop i
 4. Rebuild the three desktop ISOs and both base ISOs against the signed catalogues, repeat verify and QEMU QA, build the trace images from the final ISOs.
 5. Hardware results: 1.6.1's recorded results do not carry to new bytes unless the operator again decides the differences are covered, as on 2026-12-16 (record in `verification/1.6.2/hardware.md`). Physical runs need the operator.
 6. Fill the release record and notes, run `docs-release-sync` and `verify-release-assets.py`, then publish only with the operator's confirmation. Published 1.6.2 pre-release tags and bytes stay as they are; the final release uses a new tag.
+
+## Result: unsigned desktop candidates (2026-12-18)
+
+Built from `release/1.6.2` at `3cbbc8e` with `build-iso.sh` (`IMAGE_PROFILE=desktop`, `REQUIRE_PACKAGE_MIRROR=yes`, the 1.6.1 `packages-16-ARCH-1.6.1-r4` tag and the two `1.6.0-upstream` closure shards; the closure check accepted 1,213 packages on amd64 with pkg.FreeBSD.org disabled). These are candidates for QA: the signed 1.6.2 feeds, the relabelled boot bundle and the final images are not made yet, and nothing is published.
+
+- **Package sets.** Each builder's poudriere set was the base build plus the packages of the published 1.6.1 ISO of the same architecture (SHA-256 of both ISOs matched their published `.sha256`): 453 packages on amd64 (214 added), 435 on aarch64 (196 added). The desktop ISO now also carries the base-manifest closure (`build-iso.sh`, #614/#615); before, only the base ISO did, and a desktop install would have needed a feed that holds `bazel9`.
+- **Sets and firmware.** `base`, `kernel` and `lib32` from the 1.6.1 ISOs, checked against their `MANIFEST`; the pftf RPi4 v1.53 and rpi5-uefi v0.3 ZIPs matched their pins.
+
+| Image | Raw ISO SHA-256 | `.xz` SHA-256 | `.xz` bytes |
+| --- | --- | --- | --- |
+| `daemonarchy-1.6.2-amd64` (msibsd) | `e88a389b…93daf944` | `806ec1d3…3bbb9d0e` | 1,574,114,592 |
+| `daemonarchy-1.6.2-aarch64` (aarch64 VM) | `ee7adeb7…9df0ca28` | `ac3d1f16…d9acdb4b` | 964,774,976 |
+| `daemonarchy-rpi5-1.6.2-aarch64` (aarch64 VM) | `a7f553a7…e34bbaa2` | `cdcc1ab1…55f8db82` | 960,834,824 |
+
+- **Checks run.** `media-layout.py` found no regression against the 1.5.1 baseline for all three (the aarch64 one with `--require-pi4-esp`, the Pi 5 one with `--require-pi5-esp`). `test-qemu.sh` installed the amd64 image under QEMU/KVM on madmax (about 30 minutes) and the aarch64 image on sparky (36 minutes), each from the ISO's repository and the feeds with `[FreeBSD]` count 0; `bazel9` 9.3.3, `git` and `sudo` were installed by the desktop install. amd64 passed 30 checks; its one failure is `sddm running` (no GPU in the VM, as in 1.6.1). aarch64 passed 31; its one failure is the stale `installed-desktop` Packages-entry assertion, which also printed on amd64. That test is fixed on main and `release/1.6.2` (#616 and its cherry-pick). The Pi 5 image has no QEMU install of its own (same root as the aarch64 image).
+- **Not done:** `master-release.sh verify` and the parity gate on the final images, the closure shard check for 1.6.2 roots (the 1.6.0 shards were enough), the signed feeds, the boot bundle relabel, the extensions, the hardware trace images, the base ISOs rebuilt against the signed tags, hardware results, and publication. The key windows are written for the retired amd64 build VM; running them against msibsd and the aarch64 VM needs a worker target for the key host, which is an operator decision (the key would be placed in memory on a host that is not a disposable VM).
