@@ -254,7 +254,7 @@ class SourceOfTruth(unittest.TestCase):
         current = self.current
         self.assertEqual(current["schema"], "daemonarchy/current-release@1")
         self.assertRegex(current["version"], r"^\d+\.\d+\.\d+$")
-        self.assertEqual(current["tag"], f"daemonarchy-{current['version']}")
+        self.assertRegex(current["tag"], rf"daemonarchy-{re.escape(current['version'])}(-r\d+)?\Z")
         self.assertEqual(current["url"], f"https://github.com/jordanhubbard/daemonarchy/releases/tag/{current['tag']}")
         self.assertTrue((ROOT / current["notes"]).is_file(), current["notes"])
         self.assertTrue(current["images"], "every release publishes at least one image")

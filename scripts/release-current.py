@@ -93,9 +93,10 @@ def check_published(current):
 
 def update(current, tag, args):
     release = published(tag)
-    version = tag.removeprefix("daemonarchy-")
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise SystemExit(f"{tag} is not a daemonarchy-<version> release")
+    match = re.fullmatch(r"daemonarchy-(\d+\.\d+\.\d+)(?:-r\d+)?", tag)
+    if not match:
+        raise SystemExit(f"{tag} is not a daemonarchy-<version> or daemonarchy-<version>-rN release")
+    version = match[1]      # an -rN tag is a later publication of the same version (its tag name is taken)
     assets = asset_map(release)
     notes = f"docs/release-{version}.md"
     if not (ROOT / notes).is_file():
