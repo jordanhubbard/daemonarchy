@@ -13,7 +13,7 @@
   no longer registers a UEFI boot entry on a Pi, where it could only reach the installer stick's own
   firmware variables.
 
-## 1.6.2 (@@PUBLISHED_DATE@@)
+## 1.6.2 (December 18, 2026)
 
 Base: FreeBSD 16.0-CURRENT (OSVERSION `1600032`), daemonarchy-src `6cbe1e6`, ports `233fbf92`; unchanged from 1.6.1.
 Application and checkout feeds are the published 1.6.1 feeds (`-r4`); extensions feeds `extensions-16-amd64-1.6.2` and
