@@ -51,9 +51,10 @@ for path in (root / 'default/omarchy/omarchy-menu.jsonc', root / 'vendor/omarchy
         # Cudalab is offered with an NVIDIA GPU and installed by default there.
         assert 'cudalab' not in key or Path('/usr/local/share/applications/cudalab.desktop').exists(), key
         assert not any(word in row.get('action', '') for word in ('plymouth', 'docker', 'windows-vm', 'install-dev-env')), key
-    # 1.5.1 moved the Packages entry to daemonarchy-pkg and kept OctoPkg beside it.
+    # The Packages entry opens daemonarchy-pkg, or OctoPkg (the fallback) in the desktop layer the
+    # installed daemonarchy package pins; 1.6.1 and 1.6.2 ship the latter.
     if 'install.package' in entries:
-        assert entries['install.package']['action'] == 'uwsm-app -- daemonarchy-pkg gui', entries['install.package']
+        assert entries['install.package']['action'] in ('uwsm-app -- daemonarchy-pkg gui', 'uwsm-app -- octopkg'), entries['install.package']
     if 'install.package-octopkg' in entries:
         assert entries['install.package-octopkg']['action'] == 'uwsm-app -- octopkg', entries['install.package-octopkg']
 print('    ok    native package menu and unqualified app exclusions')
