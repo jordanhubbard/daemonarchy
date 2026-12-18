@@ -263,14 +263,15 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
 - **libmd builds natively** (203 in daemonarchy-src), on both CPUs. Fourteen of its sources are generated: `mdXhl.c` goes through the Makefile's `sed` commands (with a `#define LENGTH`) in `genrule`s, and `sys/md5.h` is copied from `sys/sys`. The rest come from `lib/libmd`, `sys/crypto` (md4c, md5c), `sys/crypto/sha2` and `sys/crypto/skein` through new `exports_files` and header targets. A `select` picks the CPU's files: amd64 md5 and sha1 assembly with their ifunc dispatchers; aarch64 md5 and sha1 assembly plus the sha256 and sha512 arm64 sources, which are separate libraries because the Makefile gives them their own `-march=armv8-a+crypto` and `-march=armv8.2-a+sha3`. `libmd.so.7` has 252 defined symbols with the same names as the system library, soname identical, NEEDED libc only, no RUNPATH. A test program hashing 17 sizes from 0 to 1 MiB (across block boundaries) with MD4, MD5, SHA, SHA1, SHA224/256/384/512, SHA512/224, SHA512/256, RIPEMD160 and SKEIN256/512/1024, plus incremental updates and file hashing, prints the same 247 lines against the system and Bazel-built libraries on amd64 and aarch64 (the aarch64 CPU has SHA2 and SHA512, so the accelerated paths ran). The build prints compiler warnings from the sources (unused variables) that were not examined. Man pages, installed headers, the tests and libcrypt's separate use of these sources are not done; symbol version tags were compared by name only. This unblocks the `sbin` programs that link libmd.
 - **`sbin/md5` builds natively** (204 in daemonarchy-src). It links the Bazel-built `libmd.so.7`, `libcasper.so.1` and `libcap_fileargs.so.1` by path (no RUNPATH), with the Makefile's `-DHAVE_CAPSICUM -DWITH_CASPER`. On amd64 its output matched the system tools for 14 command names (the 12 digests plus `md5sum` and `sha256sum`) on a 300 KB and a short file, and the same 14 matched on the aarch64 builder VM with the same NEEDED libraries. **Not done:** the hard-link names, the man page, its tests.
 - **`sbin/ddb` builds natively** (205 in daemonarchy-src), linking the Bazel-built `libkvm.so.7` by path (no RUNPATH). On amd64 `ddb capture status` and `ddb script` print the same as the system `ddb`. **Not done:** aarch64, the man page, `ddb.conf` installation, tests. `sbin/ldconfig` was tried and left: it needs the generated `rtld_paths.h` from `libexec/rtld-elf`.
-- **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
-  directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
-  came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
-  Together these are enough to generate `BUILD.bazel` files for most of the 4,904 make files without a second parser. **Open
-  question for the operator:** that uses `make` as an authoring-time evaluator, with its output (the checked-in `BUILD.bazel` files)
-  being native Bazel and no `make` in the build path. It reads `share/mk`, which is itself make code. Is that acceptable as a bridge
-  for 1.7, or must the generator also avoid `make`? A make-free generator means writing a parser for the subset of bmake the tree uses,
-  which is a much larger task.
+- **Decision (operator, 2026-12-18): no `make` in 1.7.** The earlier idea of generating `BUILD.bazel` files by evaluating the
+  Makefiles with `make -V` is **not** accepted: `make` is not used for our own machinery, release engineering or rule
+  generation. Rules are written from the sources and Makefile contents read as data, and checked by building and comparing
+  the result (symbols, NEEDED libraries, output) as the rules so far were. The existing rules were authored with `make -V`
+  as a reading aid; that tool use stops, and a make-free generator (a small parser of the Makefile subset the tree uses,
+  or hand authoring) replaces it. **Allowed, as an end-user shim only:** a very simple Makefile that wraps the traditional
+  `buildworld`, `installworld` and `world` targets of `/usr/src`, and one per `/usr/ports` directory, around the native Bazel
+  rules, until users learn the Bazel methods. Those shims only call `bazel`; nothing in the build, the tests or the
+  release depends on them. Not done: either shim.
 
 ## LITAI-152 status (daemonarchy applied; other repositories planned)
 
