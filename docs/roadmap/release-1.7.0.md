@@ -181,6 +181,12 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   `head` and `tail` followed ([daemonarchy-src #176](https://github.com/jordanhubbard/daemonarchy-src/pull/176)) in the `MK_CASPER=no` configuration, which their Makefiles support (it is what `RESCUE` uses): no `-DWITH_CASPER`,
   no `libcasper` or `cap_fileargs`. Those libraries have no Bazel rules yet, so these two builds **omit the Capsicum file-argument sandbox that the shipped `head` and `tail` have**; this is a
   functional gap, not just a build difference, and the BUILD files say so. They build on amd64 and aarch64 and matched the system binaries in 17 and 16 comparisons. That is 58 programs, of several hundred in `src`.
+  A further 39 `usr.bin/` programs followed ([daemonarchy-src #178](https://github.com/jordanhubbard/daemonarchy-src/pull/178)): `asa`, `banner`, `biff`, `col`, `colrm`, `column`, `csplit`, `diff3`, `fmt`, `from`, `fsync`,
+  `getopt`, `jot`, `lam`, `lockf`, `logins`, `look`, `lsvfs`, `mesg`, `mkfifo`, `mktemp`, `nice`, `nl`, `number`, `pathchk`, `perror`, `printf`, `random`, `renice`, `revoke`, `runat`, `soelim`, `stat`, `sed`,
+  `hexdump`, `cksum`, `morse`, `leave` and `lastcomm`. Their BUILD files were produced per directory from `make -V SRCS` and `CFLAGS` by a throwaway script on the builder (not committed); the selection
+  rule was: C sources only, no `LIBADD` or `LDADD`, no `-I` flags. All 39 build on amd64 and aarch64 (250 actions) as PIE with BIND_NOW and matched the system binaries in 52 comparisons on each
+  (two more comparisons per architecture were flagged, both my harness: `random -e` is random by design and `mkfifo` was run twice in one directory). `mesg`, `biff`, `renice`, `revoke`, `leave` and
+  `lastcomm` were built but **not run**, because they change terminal, process or accounting state. That is 97 programs, of several hundred in `src`.
 - **An unsigned, reproducible image from Bazel (RELENG-170 plan step 4, first small case)** ([daemonarchy-src #172](https://github.com/jordanhubbard/daemonarchy-src/pull/172)).
   The `fs_image` rule in `//nix:image.bzl` stages Bazel outputs, fixes their times, runs `makefs -T 0` and writes a manifest with the SHA-256 of each file and of the
   image. `//bin/echo:echo_image` (an FFS image holding the Bazel-built `echo` and `pwd`) built twice from clean on `msibsd.local` to identical bytes
