@@ -151,6 +151,12 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   and no jail was left. **Not hermetic yet:** the builder is the host's static `/rescue/sh`, imported as an unhashed seed, and only a static-tool
   install step runs in the jail. Still open: dependency closures between packages (libraries, the loader), generating the rules for many
   components, aarch64, a signed-free binary cache, and the `pkg` shim.
+- **Incremental rebuilds, first measurement (BUILD-002).** On `msibsd.local`, with the six native targets built (`echo`, `cat`, `pwd`, `ls`,
+  `libutil.so.10`, `echo_nix`), `bazel build -s` listed the actions that ran after one edit. A comment appended to `lib/libutil/pidfile.c` re-ran
+  one compile and stopped there, because the object file was identical. A new global in the same file re-ran the compile, the libutil archive
+  link, `ls` and `libutil.so.10`. A new global in `bin/cat/cat.c` re-ran the compile and link of `cat` only. `echo`, `pwd` and `echo_nix` did not
+  rebuild, and an unchanged tree ran no actions. This is the component level only: kernel, world and image targets that would show source-to-image
+  incrementality do not exist yet. No remote cache was in use for this run.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
