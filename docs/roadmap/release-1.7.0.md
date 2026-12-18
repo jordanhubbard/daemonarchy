@@ -167,7 +167,7 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   `sleep`, `hostname`, `domainname`, `mkdir`, `rmdir`, `rm`, `ln`, `kill`, `sync`, `realpath`, `chmod`, `uuidgen`, `nproc` and `timeout` (one source file each) and
   `date` (two) are native `cc_binary` rules with sources taken from `make -V SRCS`. All build on amd64 in one run (85 actions), are PIE with BIND_NOW, and matched the
   system binaries in 16 comparisons (output, exit status, file operations, signals); one comparison differed only because of my test harness (a parent directory's
-  link count and a temporary path in a message). Not run on aarch64. Left out: `expr` (generated from `expr.y` by yacc), which needs a generator rule. That is 19 `bin/`
+  link count and a temporary path in a message). The same 15 built on the aarch64 worker (92 actions) and gave the same 16 comparisons, with the same one harness artifact. Left out: `expr` (generated from `expr.y` by yacc), which needs a generator rule. That is 19 `bin/`
   and `lib/` components so far, of several hundred in `src` and all of `ports`.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
