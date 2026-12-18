@@ -176,6 +176,11 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   (`57a1651b…0b96`); the first version was not reproducible because `makefs` stamped the current time, which this fixes. Mounted read-only, the files hashed as the manifest says and ran.
   Nothing is signed: the manifest is what a later, separate signing step would sign. Not done: a bootable image, the Nix packages as image content, the ISO and the release
   graph as Bazel targets, aarch64, and doing this on a worker other than `msibsd.local`.
+- **A jail whose root is Nix store paths (NIX-002, first run, 2026-12-18, by hand).** On `msibsd.local`, as root, a jail root directory was made of three read-only `nullfs`
+  mounts, each a store path: the loader (`tc-libexec`), libc (`tc-lib`) and `bin/` of the Bazel-built `echo-1` package. `jail -c ... ip4=disable command=/bin/echo ...` ran the
+  binary and printed its message with exit status 0. The jail root held only `bin lib libexec`; afterwards `jls` was empty and no `nullfs` mount remained. The `tc-*` paths are
+  the host-copied toolchain pieces from [the Nix trial](nix-freebsd-trial-20261217.md), so this shows how a closure maps into a jail, not a hermetic closure. Not done: deriving
+  the mounts from a package's references (a closure walk), a jail manager or `jail.conf` integration, `rc` and `service` for such jails, and aarch64.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
