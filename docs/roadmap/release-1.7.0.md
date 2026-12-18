@@ -125,6 +125,23 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   This closes finding (1) above. Still open: it is amd64 only (aarch64 is a copy with the CPU constraint changed), the compiler is
   still the host's, C++ components need their own toolchain, and no program with a library dependency (for example `libutil` or
   `libcrypt`) or generated source has been tried; that is the next test of the approach.
+- **A program with a library and an option knob** ([daemonarchy-src #164](https://github.com/jordanhubbard/daemonarchy-src/pull/164),
+  [#165](https://github.com/jordanhubbard/daemonarchy-src/pull/165)): `bin/ls` (several sources, `LIBADD=util`, and the `MK_LS_COLORS`
+  option that adds `-DCOLORLS` and `termcapw`) builds natively. The option is a Bazel flag, `//config:mk_ls_colors` (`bazel_skylib`
+  `bool_flag`, default on as in `bsd.own.mk`): on, it links `libutil` and `libtinfow` exactly as the system `ls` does and matched it on
+  28 output comparisons; `--//config:mk_ls_colors=false` drops `libtinfow` and colour output. `lib/libutil` then builds from its own
+  source as a `cc_library` (34 sources, plus `pw_scan.c` from `lib/libc/gen`), and `ls` links that instead of the host `-lutil`;
+  it matched the system `ls` on 27 comparisons, and `libutil` is gone from its shared-library list. Still missing for libraries: a
+  shared build with `SHLIB_MAJOR` and the `Symbol.map` version script (generated from `lib/libc/Versions.def`), header and man-page
+  installation (`INCS`, `MAN`, `MLINKS`), and libc and the system headers themselves, which are still the host's.
+- **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
+  directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
+  came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
+  Together these are enough to generate `BUILD.bazel` files for most of the 4,904 make files without a second parser. **Open
+  question for the operator:** that uses `make` as an authoring-time evaluator, with its output (the checked-in `BUILD.bazel` files)
+  being native Bazel and no `make` in the build path. It reads `share/mk`, which is itself make code. Is that acceptable as a bridge
+  for 1.7, or must the generator also avoid `make`? A make-free generator means writing a parser for the subset of bmake the tree uses,
+  which is a much larger task.
 
 ## LITAI-152 status (planned, not applied)
 
