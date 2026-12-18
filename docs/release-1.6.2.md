@@ -4,8 +4,11 @@ Daemonarchy 1.6.2 follows 1.6.1 and is a small release over it. It adds the **`d
 FreeBSD 16-CURRENT system with the developer tools and no desktop, for x86-64 and arm64, and it carries the
 fixes made after 1.6.1. The desktop images are the 1.6.1 desktop rebuilt: the base system, the ports, the
 kernel, the desktop packages and the signed feeds are the same. Published @@PUBLISHED_DATE@@. The
-[GitHub release](https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.6.2)
+[GitHub release](https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.6.2-r3)
 is the authority for the final images, asset hashes and publication state.
+
+The tag is `daemonarchy-1.6.2-r3`. The tags `daemonarchy-1.6.2` and `daemonarchy-1.6.2-r2` are earlier base-image
+pre-releases; they stay as published and their images are superseded by this release.
 
 ## Highlights
 
@@ -49,7 +52,7 @@ Decompress an image while writing it:
 `xz -dc daemonarchy-1.6.2-amd64.iso.xz | sudo dd of=/dev/<usb-device> bs=1M conv=fsync`.
 
 The base is FreeBSD 16.0-CURRENT, OSVERSION `1600032`, built from daemonarchy-src `6cbe1e6`. The ports are
-daemonarchy-ports `233fbf92`. The installer is the `daemonarchy-1.6.2` tag. The application feeds are the
+daemonarchy-ports `233fbf92`. The installer is the `daemonarchy-1.6.2-r3` tag. The application feeds are the
 published 1.6.1 feeds, `packages-16-amd64-1.6.1-r4` and `packages-16-aarch64-1.6.1-r4`, and the optional source and ports
 checkouts are `checkouts-16-amd64-1.6.1-r4` and `checkouts-16-aarch64-1.6.1-r4`; they were not rebuilt or re-signed
 because their inputs did not change. The installer's games come from `extensions-16-amd64-1.6.2` and
