@@ -45,7 +45,7 @@ Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-1
    - `pkg` becomes a set of simple shim wrappers on top of Nix packages.
 4. **NIX-002: Nix and jails.** Nix is integrated fully with jails on Daemonarchy.
 5. **NIX-003: everything is a Nix package.** All components are Nix packages.
-6. **DOCKER-001: Docker on Daemonarchy.**
+6. **DOCKER-001: Docker on Daemonarchy** (a [survey of what exists](docker-gap-analysis.md): the Linuxulator has no cgroup support and there is no engine package).
    - Linux cgroups support is added to the Linux emulator (the Linuxulator).
    - The native `docker` command and the Docker infrastructure are ported.
    - Docker is installed by default, from its own package.
