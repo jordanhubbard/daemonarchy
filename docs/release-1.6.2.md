@@ -3,7 +3,7 @@
 Daemonarchy 1.6.2 follows 1.6.1 and is a small release over it. It adds the **`daemonarchy-base`** image, a
 FreeBSD 16-CURRENT system with the developer tools and no desktop, for x86-64 and arm64, and it carries the
 fixes made after 1.6.1. The desktop images are the 1.6.1 desktop rebuilt: the base system, the ports, the
-kernel, the desktop packages and the signed feeds are the same. Published @@PUBLISHED_DATE@@. The
+kernel, the desktop packages and the signed feeds are the same. Published December 18, 2026. The
 [GitHub release](https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.6.2-r3)
 is the authority for the final images, asset hashes and publication state.
 

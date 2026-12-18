@@ -5,7 +5,7 @@ build and release commands are in root `HACKING.md` (narrative first, then the f
 reference); the newcomer's overview is root `README.md`. This index makes the retained evidence
 reachable without changing its historical scope.
 
-The current release is **1.6.1**: start with its
+The current release is **1.6.2**: start with its
 [release notes](release-1.6.1.md) and the [getting-started guide](getting-started.md).
 Its published identity is recorded in
 [`release/current.json`](../release/current.json); documents dated or named for

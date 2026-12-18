@@ -4,7 +4,7 @@ This is the guide for people who want to change Daemonarchy, build it themselves
 
 If you already hack on FreeBSD, the good news is that you mostly keep your habits. You still edit a source tree and run `make`; you still edit a port and build it. What Daemonarchy adds is a layer of packaging and release machinery around those trees, so the question this page answers first is: *where does my change go, and what do I run to see it on a machine?* The first half of this file is a narrative for that. The second half, starting at [Reference](#reference), is the full runbook with every tool, test and pitfall the project has met; nothing from the old version of this file was dropped.
 
-Latest published release: **1.6.1** ([`release/current.json`](release/current.json)),
+Latest published release: **1.6.2** ([`release/current.json`](release/current.json)),
 daemonarchy-src `6cbe1e6a71567c05f7ec119775a60a51a9968f18` (OSVERSION `1600032`),
 daemonarchy-ports `233fbf928a35f554762676f6971c01bee3d54d4f` on `release/1.6.1`. Keep base,
 kernel, jail, drivers, optional source checkout and signed manifests on that
@@ -127,7 +127,7 @@ The installer is shell, in `overlay/usr/local/libexec/daemonarchy-installer/` (`
 4. **Install it in a VM, unattended.** Copy the ISO to any machine with QEMU and run:
 
    ```sh
-   WORK=$PWD/qemu-run ./test-qemu.sh daemonarchy-1.6.1-amd64.iso
+   WORK=$PWD/qemu-run ./test-qemu.sh daemonarchy-1.6.2-amd64.iso
    ```
 
    The harness boots the ISO with a blank 40 GB disk and a `CIDATA` drive that carries the answers, waits for the installer to power the guest off, boots the installed disk, logs in over SSH and checks what a VM without a screen can show (accounts and groups, SDDM's user and session, services, the Daemonarchy feed). It prints each check and a tally. The serial console is in `$WORK/install.log` and `$WORK/boot.log`, which is where to look first when an install stalls. On FreeBSD with bhyve use `sudo ./test-bhyve.sh <iso>` instead (`NET=nat` by default; `./test-bhyve.sh --cleanup` removes the test network afterwards).
@@ -772,7 +772,7 @@ space than a cached installer-only rebuild. Check resources before dispatching.
    ./build-iso.sh
    ```
 
-   The image is named from the repository's `VERSION` file (`scripts/version.py`): `daemonarchy-<version>-<arch>.iso`, for example `daemonarchy-1.6.1-amd64.iso` (published xz-compressed as `.iso.xz`). Set `NAME` to override. `build-iso.sh` refuses a `VERSION` that is not `X.Y.Z`.
+   The image is named from the repository's `VERSION` file (`scripts/version.py`): `daemonarchy-<version>-<arch>.iso`, for example `daemonarchy-1.6.2-amd64.iso` (published xz-compressed as `.iso.xz`). Set `NAME` to override. `build-iso.sh` refuses a `VERSION` that is not `X.Y.Z`.
 
    The image and its `.sha256` land in `/usr/local/poudriere/data/images`.
 
@@ -1322,7 +1322,7 @@ ISO supplies `/rescue`, `pciconf`, `devinfo`, `acpidump`, their libraries
 and the modules:
 
 ```sh
-sh build-hwtrace-image.sh -I daemonarchy-1.6.1-amd64.iso \
+sh build-hwtrace-image.sh -I daemonarchy-1.6.2-amd64.iso \
     -k obj/GENERIC/kernel -l loader_lua.efi -L src/stand/lua \
     -V 1.5.0-1 -o out
 # -m "msdosfs ..." picks modules (default msdosfs); -s sets the DATRACE
