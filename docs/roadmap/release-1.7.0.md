@@ -163,6 +163,12 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   --no-check-sigs` registered it; `nix store verify --no-trust` passed, `path-info` listed it, and `bin/echo` had the same SHA-256 as the Bazel binary and ran.
   This fills the registration gap noted above for one path with no references. Still open: signed `narinfo` (signing stays a final release step, keys not on
   hosts), closures with references, and an HTTP substituter. The imported path was left in the trial store `~/nixroot` on `freebsd.local`.
+- **Fifteen more `bin/` programs** ([daemonarchy-src #170](https://github.com/jordanhubbard/daemonarchy-src/pull/170); the title says 14, the change adds 15).
+  `sleep`, `hostname`, `domainname`, `mkdir`, `rmdir`, `rm`, `ln`, `kill`, `sync`, `realpath`, `chmod`, `uuidgen`, `nproc` and `timeout` (one source file each) and
+  `date` (two) are native `cc_binary` rules with sources taken from `make -V SRCS`. All build on amd64 in one run (85 actions), are PIE with BIND_NOW, and matched the
+  system binaries in 16 comparisons (output, exit status, file operations, signals); one comparison differed only because of my test harness (a parent directory's
+  link count and a temporary path in a message). Not run on aarch64. Left out: `expr` (generated from `expr.y` by yacc), which needs a generator rule. That is 19 `bin/`
+  and `lib/` components so far, of several hundred in `src` and all of `ports`.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
