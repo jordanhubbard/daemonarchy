@@ -350,6 +350,47 @@ class HardwareTraceImage(ReleaseAssetNames):
                 assets.read_record(self.path)
         self.assertEqual(assets.board_asset("1.6.1", "rpi5"), "daemonarchy-rpi5-1.6.1-aarch64.iso.xz")
 
+    def test_162_publishes_the_base_images(self):
+        # The tools name one daemonarchy-base image per architecture from 1.6.2; the verifier expects them
+        # when the record lists the profile.
+        for script in ("prepare-release.py", "fill-release.py"):
+            spec = importlib.util.spec_from_file_location("tool", SCRIPT.parent / script)
+            tool = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(tool)
+            self.assertFalse([n for n in tool.asset_names("1.6.1") if "-base-" in n], script)
+            names = tool.asset_names("1.6.2")
+            self.assertEqual(len(names), 18, script)
+            for arch in ("amd64", "aarch64"):
+                self.assertIn(f"daemonarchy-base-1.6.2-{arch}.iso.xz", names, script)
+                self.assertIn(f"daemonarchy-base-1.6.2-{arch}.iso.xz.sha256", names, script)
+        record = {
+            "schema": "daemonarchy/release-inputs@1", "version": "1.6.2", "tag": "daemonarchy-1.6.2",
+            "installer_commit": "a" * 40, "source_commit": "b" * 40, "osversion": 1600032,
+            "architectures": ["amd64", "aarch64"], "hwtrace": ["amd64", "aarch64"], "boards": ["rpi5"],
+            "profiles": ["base"],
+            "assets": {name: [1, "sha256:" + "c" * 64] for name in tool.asset_names("1.6.2")},
+            "closure_feeds": [{"tag": f"packages-16-{arch}-1.6.1-upstream", "assets": {
+                name: [1, "sha256:" + "c" * 64] for name in ("meta.conf", "data.pkg", "a.pkg")}}
+                for arch in ("amd64", "aarch64")],
+        }
+        self.path.write_text(json.dumps(record) + "\n")
+        read, _ = assets.read_record(self.path)
+        checked = assets.checked_images(read)
+        self.assertIn("daemonarchy-base-1.6.2-amd64.iso.xz", checked)
+        self.assertIn("daemonarchy-base-1.6.2-aarch64.iso.xz", checked)
+        undeclared = dict(record)
+        del undeclared["profiles"]                                                 # the pairs are then unexpected
+        self.path.write_text(json.dumps(undeclared) + "\n")
+        with self.assertRaisesRegex(ValueError, "incomplete or unexpected"):
+            assets.read_record(self.path)
+        for version, profiles, message in (("1.6.1", ["base"], "predates the base image"),
+                                           ("1.6.2", ["desktop"], "listed as"), ("1.6.2", [], "listed as")):
+            with self.subTest(version=version, profiles=profiles):
+                bad = dict(record, version=version, tag=f"daemonarchy-{version}", profiles=profiles)
+                self.path.write_text(json.dumps(bad) + "\n")
+                with self.assertRaisesRegex(ValueError, message):
+                    assets.read_record(self.path)
+
     def test_board_image_needs_161_aarch64_and_a_known_board(self):
         for version, architectures, boards, message in (
                 ("1.6.0", ["amd64", "aarch64"], ["rpi5"], "predates the rpi5 image"),

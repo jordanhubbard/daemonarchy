@@ -71,10 +71,16 @@ def board_images(version):
     return (f"daemonarchy-rpi5-{version}-aarch64.iso.xz",) if version_tuple(version) >= (1, 6, 1) else ()
 
 
+def profile_images(version):
+    """The profile images a release carries: the daemonarchy-base installer, one per architecture, from 1.6.2."""
+    return tuple(f"daemonarchy-base-{version}-{arch}.iso.xz" for arch in ("amd64", "aarch64")) \
+        if version_tuple(version) >= (1, 6, 2) else ()
+
+
 def asset_names(version):
     return [f"daemonarchy-{version}-{arch}.iso.xz{suffix}"
             for arch in ("amd64", "aarch64") for suffix in ("", ".sha256")] + [
-        f"{image}{suffix}" for image in board_images(version) for suffix in ("", ".sha256")] + [
+        f"{image}{suffix}" for image in board_images(version) + profile_images(version) for suffix in ("", ".sha256")] + [
         f"daemonarchy-hwtrace-{version}-{arch}.img.xz{suffix}"
         for arch in hwtrace_architectures(version) for suffix in ("", ".sha256")] + [
         f"daemonarchy-{version}-boot.txz", f"daemonarchy-{version}-boot.txz.sig",
@@ -129,7 +135,7 @@ def main(argv=None):
         fail("--assets must be a directory holding exactly: " + ", ".join(names))
     assets = {name: [(args.assets / name).stat().st_size, "sha256:" + digest(args.assets / name)] for name in names}
     for iso in [f"daemonarchy-{version}-{arch}.iso.xz" for arch in ("amd64", "aarch64")] + list(
-            board_images(version)) + [
+            board_images(version)) + list(profile_images(version)) + [
             f"daemonarchy-hwtrace-{version}-{arch}.img.xz" for arch in hwtrace_architectures(version)]:
         expected = f"{assets[iso][1][7:]}  {iso}\n".encode()
         if (args.assets / (iso + ".sha256")).read_bytes() != expected:
@@ -224,7 +230,8 @@ def main(argv=None):
         aarch64_application_feed=feeds["packages_aarch64"], aarch64_checkout_feed=feeds["checkouts_aarch64"],
         evidence_status="published release record", assets=assets, closure_feeds=closure,
         hwtrace=list(hwtrace_architectures(version)),
-        **({"boards": ["rpi5"]} if board_images(version) else {}))
+        **({"boards": ["rpi5"]} if board_images(version) else {}),
+        **({"profiles": ["base"]} if profile_images(version) else {}))
 
     texts = {}
     for name in [notes_path] + TOKEN_FILES:

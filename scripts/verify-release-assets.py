@@ -115,8 +115,32 @@ def board_assets(record):
     return [board_asset(record["version"], board) for board in boards]
 
 
+# Profile images: the installer image of a non-default profile (IMAGE_PROFILE in build-iso.sh), named with its
+# profile word, one per architecture of the record. The daemonarchy-base image begins with 1.6.2.
+PROFILES = {"base": (1, 6, 2)}
+
+
+def profile_asset(version, profile, arch):
+    if profile not in PROFILES:
+        raise ValueError(f"Unsupported image profile: {profile}")
+    return f"daemonarchy-{profile}-{version}-{arch}.iso.xz"
+
+
+def profile_assets(record):
+    if "profiles" not in record:
+        return []
+    profiles = record["profiles"]
+    if profiles != ["base"]:
+        raise ValueError("Profile images must be listed as [\"base\"]")
+    for profile in profiles:
+        if release_tuple(record["version"]) < PROFILES[profile]:
+            raise ValueError(f"Release {record['version']} predates the {profile} image")
+    return [profile_asset(record["version"], profile, arch)
+            for profile in profiles for arch in record_architectures(record)]
+
+
 def checked_images(record):
-    return iso_assets(record) + board_assets(record) + hwtrace_assets(record)
+    return iso_assets(record) + board_assets(record) + profile_assets(record) + hwtrace_assets(record)
 
 
 def unique_pairs(pairs):
