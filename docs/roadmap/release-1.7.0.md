@@ -134,6 +134,11 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   it matched the system `ls` on 27 comparisons, and `libutil` is gone from its shared-library list. Still missing for libraries: a
   shared build with `SHLIB_MAJOR` and the `Symbol.map` version script (generated from `lib/libc/Versions.def`), header and man-page
   installation (`INCS`, `MAN`, `MLINKS`), and libc and the system headers themselves, which are still the host's.
+- **The same rules build natively on aarch64** ([daemonarchy-src #166](https://github.com/jordanhubbard/daemonarchy-src/pull/166)).
+  The C toolchain is now registered once per CPU (x86_64 and aarch64) from one config. On a FreeBSD 16.0-CURRENT arm64 worker with
+  locally built Bazel 9.3.3, `//bin/echo //bin/cat //bin/pwd //bin/ls` (with the source-built libutil) build in 60 s, are PIE with
+  BIND_NOW, and match the system binaries on 18 comparisons with no differences. No C++ toolchain, shared-library rules or
+  header and man installation yet.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
