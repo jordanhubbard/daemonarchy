@@ -1,16 +1,32 @@
 {
   "schema": "daemonarchy-fleet-config@1",
   "note": "Worker profile for FreeBSD build and test workers. Holds no host names, addresses, users or keys; the operator supplies those at run time. The skill .claude/skills/fleet-workers/SKILL.md reads this file.",
-  "packages": ["bazel9", "lua54", "python312", "bash", "tmux"],
+  "packages": [
+    "bazel9",
+    "lua54",
+    "python312",
+    "bash",
+    "tmux"
+  ],
   "private_bin": {
     "directory": "~/bz/bin",
-    "links": {"python3": "/usr/local/bin/python3.12", "lua5.4": "/usr/local/bin/lua54", "luac": "/usr/local/bin/luac54"}
+    "links": {
+      "python3": "/usr/local/bin/python3.12",
+      "lua5.4": "/usr/local/bin/lua54",
+      "luac": "/usr/local/bin/luac54"
+    }
   },
   "bazel": {
     "config": "freebsd",
     "jobs": 8,
-    "excluded_tests": ["//tests:installer_progress_py", "//tests:qemu_worker_py"],
-    "verify_tests": ["//tests:docs_lifecycle_py", "//tests:docs_release_sync_py"]
+    "excluded_tests": [
+      "//tests:installer_progress_py",
+      "//tests:qemu_worker_py"
+    ],
+    "verify_tests": [
+      "//tests:docs_lifecycle_py",
+      "//tests:docs_release_sync_py"
+    ]
   },
   "vm": {
     "freebsd_version": "15.2",
@@ -25,5 +41,25 @@
     "server": "scripts/fleet/bazel-cache-server.py",
     "port": 18080,
     "bind": "127.0.0.1"
+  },
+  "base_image": {
+    "note": "1.7 workers are installed from the Daemonarchy base image (operator, 2026-12-18), not from a stock FreeBSD image.",
+    "release_tag": "daemonarchy-1.6.2-r3",
+    "asset": "daemonarchy-base-1.6.2-ARCH.iso.xz",
+    "install_harness": "test-qemu.sh",
+    "install_env": {
+      "QA_PROFILE": "base"
+    },
+    "cpus": 8,
+    "memory": "12G",
+    "source_sparse_paths": [
+      "/MODULE.bazel",
+      "/MODULE.bazel.lock",
+      "/.bazelrc",
+      "/.bazelversion",
+      "/build",
+      "/config",
+      "/toolchain"
+    ]
   }
 }
