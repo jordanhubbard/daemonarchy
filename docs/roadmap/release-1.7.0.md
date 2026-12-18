@@ -107,6 +107,18 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   `tmux refresh-client`, although the same `sleep`/`wait` loop works in a plain bash script on that host.
   This is a host-environment result, not a hermetic one: the tests use the host's tools.
 
+- **First native src rules** (2026-12-17/18): [daemonarchy-src #162](https://github.com/jordanhubbard/daemonarchy-src/pull/162) adds
+  `MODULE.bazel` (`rules_cc`), `.bazelversion` 9.3.3 and `BUILD.bazel` files with `cc_binary` for `bin/echo`, `bin/cat` and `bin/pwd`.
+  They build and run on msibsd.local (FreeBSD 16.0-CURRENT amd64) with no `make`, and matched the system binaries on eight
+  output comparisons (`echo -n/-e`, `cat -n/-b/-s -v -e`, `pwd`, `pwd -P`). Findings: (1) the default C++-flavoured link adds
+  `libc++` and `libcxxrt` where the base utilities link only `libc` and `libsys`; a `-default_link_libs` feature did not change it,
+  so a dedicated FreeBSD C toolchain definition (compiler, `bsd.prog.mk` flags, PIE, hardening, link line) is the next piece of
+  work, and every component rule will depend on it; (2) the build uses the host's compiler, headers and libc, so it is not hermetic;
+  (3) the components' `tests/` directories (atf, kyua) are not ported; (4) this proves one rule per program by hand, not the "every
+  component" goal: 4,904 make files in `daemonarchy-src` still need rules, so generating them from the Makefiles' data is the
+  likely route and has not been tried; (5) the local `daemonarchy-src` checkout on sparky is too slow for ordinary git commands
+  (a `git branch -D` ran over six minutes), so the change was committed through the GitHub API; use a fresh shallow or sparse clone.
+
 ## LITAI-152 status (planned, not applied)
 
 literate-ai 1.5.2 (`litai 1.5.2`, the release wheel, SHA-256 `63f713c5…68e9` as recorded by GitHub) was installed in
