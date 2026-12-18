@@ -116,8 +116,13 @@ class BuildIsoProfile(unittest.TestCase):
 class BaseIsoRepository(unittest.TestCase):
     def test_build_iso_collects_the_base_closure_not_iso_origins(self):
         text = (ROOT / "build-iso.sh").read_text()
-        self.assertIn('if [ "$IMAGE_PROFILE" = base ]; then\n\t# The base image\'s repository is the closure', text)
+        self.assertIn("copy_base_closure() {", text)
+        self.assertIn('if [ "$IMAGE_PROFILE" = base ]; then\n\tcopy_base_closure\nelse', text)
         self.assertIn("profiles/base.packages", text)
+
+    def test_desktop_image_also_carries_the_base_closure(self):
+        text = (ROOT / "build-iso.sh").read_text()
+        self.assertIn("done\ncopy_base_closure\nfi\npkg repo", text)
 
     def test_base_needs_an_omarchy_package_file_for_the_setup_form(self):
         text = (ROOT / "build-iso.sh").read_text()
