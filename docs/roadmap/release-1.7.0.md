@@ -208,6 +208,11 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   and it ran. **That build was not sandboxed and ran as root with an empty build-users group**, because 2.32.4 reports "sandboxing builds is not supported on this platform": the FreeBSD jail
   sandbox used on amd64 is in the 2.37 build, which is not packaged for aarch64 here. So aarch64 shows the Bazel to Nix package path, not the jail-isolated build. Not done: building Nix 2.37 on
   aarch64, the jail-sandboxed build there, and the aggregate `bin_nix` package and the jail run on aarch64.
+- **A library macro and three more libraries** ([daemonarchy-src #179](https://github.com/jordanhubbard/daemonarchy-src/pull/179)). `freebsd_lib` in `//build:lib.bzl` defines a static archive and a versioned shared object
+  (soname from `SHLIB_MAJOR`, optional symbol version map from `Symbol.map` and `libc/Versions.def`) as `bsd.lib.mk` does, replacing the hand-written pair in `lib/libutil`. Applied to `libjail.so.1`,
+  `libgpio.so.0` and `libbegemot.so.4` (the last from `contrib/libbegemot`): on amd64 and aarch64 each exports exactly the symbols of the system library, with the same soname and NEEDED. These three have no
+  symbol maps. Not done: moving `libutil` onto the macro, libraries with dependencies (the next step: `libsbuf`, `libnv`, `libm`, `libxo`, `libcasper`), header and man installation, and generating the
+  `SRCS` lists instead of copying them from `make -V`. That is 3 more libraries and 97 programs, of several hundred components in `src`.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
