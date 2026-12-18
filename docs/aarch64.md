@@ -14,9 +14,9 @@ first native results:
 
 ## Status in 1.6.1: Raspberry Pi 4 and Raspberry Pi 5
 
-1.6.1 publishes two arm64 installer images: `daemonarchy-1.6.1-aarch64.iso.xz` for the Raspberry Pi 4 and
-generic arm64 UEFI machines, and `daemonarchy-rpi5-1.6.1-aarch64.iso.xz` for the Raspberry Pi 5, plus the
-trace image `daemonarchy-hwtrace-1.6.1-aarch64.img.xz`. The operator installed a Pi 4 and a Pi 5 from
+1.6.2 publishes two arm64 desktop installer images: `daemonarchy-1.6.2-aarch64.iso.xz` for the Raspberry Pi 4 and
+generic arm64 UEFI machines, and `daemonarchy-rpi5-1.6.2-aarch64.iso.xz` for the Raspberry Pi 5, plus the
+trace image `daemonarchy-hwtrace-1.6.2-aarch64.img.xz`. The operator installed a Pi 4 and a Pi 5 from
 USB sticks, and both reached the Omarchy desktop from their installed disks
 ([hardware results](release-1.6.1.md#hardware-results)). This is the first physical arm64 hardware Daemonarchy supports.
 The desktop runs on the firmware's framebuffer (`efifb_drm`) with Mesa's llvmpipe on the CPU, because FreeBSD has no
