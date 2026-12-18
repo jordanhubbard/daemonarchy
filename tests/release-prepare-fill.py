@@ -185,6 +185,17 @@ class PrepareAndFill(unittest.TestCase):
         self.assertIn("@@PUBLISHED_DATE@@", (self.root / "PROJECT.md").read_text())
         self.assertNotIn("@@AMD64_ISO_SHA256@@", (self.root / "README.md").read_text())
 
+    def test_fill_can_reuse_the_feeds_of_an_earlier_release(self):
+        self.prepare()
+        older = {"--packages-amd64": "packages-16-amd64-1.4.1-r2", "--packages-aarch64": "packages-16-aarch64-1.4.1-r2",
+                 "--checkouts-amd64": "checkouts-16-amd64-1.4.1-r2", "--checkouts-aarch64": "checkouts-16-aarch64-1.4.1-r2"}
+        self.assertNotEqual(self.fill(check=False, **older).returncode, 0)          # refused unless the record says so
+        self.assertNotEqual(self.fill("--feeds-from", "1.5.1", check=False, **older).returncode, 0)   # not newer
+        self.assertNotEqual(self.fill("--feeds-from", "1.4.0", check=False, **older).returncode, 0)   # wrong release
+        accepted = self.fill("--feeds-from", "1.4.1", check=False, **older)         # the tags pass; the catalogue check is next
+        self.assertNotIn("tag of that kind", accepted.stderr)
+        self.assertIn("repository_url", accepted.stderr)
+
     def test_fill_refuses_what_does_not_match(self):
         self.prepare()
         self.assertNotEqual(self.fill(check=False, **{"--packages-amd64": "packages-16-amd64-1.4.1-r2"}).returncode, 0)

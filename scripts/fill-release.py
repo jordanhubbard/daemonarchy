@@ -101,6 +101,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", required=True, help="the release version, X.Y.Z")
     parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--feeds-from", metavar="X.Y.Z",
+                        help="the release whose published feeds this release reuses (default: --version)")
     parser.add_argument("--installer-commit", required=True)
     parser.add_argument("--ports-commit", required=True)
     for name in feed_patterns("0.0.0"):
@@ -125,11 +127,14 @@ def main(argv=None):
     for flag, value in (("installer", args.installer_commit), ("ports", args.ports_commit)):
         if not COMMIT.fullmatch(value):
             fail(f"--{flag}-commit must be 40 lowercase hex characters")
-    patterns = feed_patterns(version)
+    feeds_from = args.feeds_from or version
+    if not VERSION_PATTERN.fullmatch(feeds_from) or version_tuple(feeds_from) > version_tuple(version):
+        fail("--feeds-from must be X.Y.Z, not newer than --version")
+    patterns = feed_patterns(feeds_from)
     feeds = {name: getattr(args, name) for name in patterns}
     for name, pattern in patterns.items():
         if not pattern.fullmatch(feeds[name]):
-            fail(f"--{name.replace('_', '-')} {feeds[name]!r} is not a {version} tag of that kind")
+            fail(f"--{name.replace('_', '-')} {feeds[name]!r} is not a {feeds_from} tag of that kind")
     names = asset_names(version)
     if not args.assets.is_dir() or {p.name for p in args.assets.iterdir()} != set(names):
         fail("--assets must be a directory holding exactly: " + ", ".join(names))
