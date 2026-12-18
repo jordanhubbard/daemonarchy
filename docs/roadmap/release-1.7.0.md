@@ -139,6 +139,11 @@ scripts here, and the src and ports builds. No `make` or shell machinery is dele
   locally built Bazel 9.3.3, `//bin/echo //bin/cat //bin/pwd //bin/ls` (with the source-built libutil) build in 60 s, are PIE with
   BIND_NOW, and match the system binaries on 18 comparisons with no differences. No C++ toolchain, shared-library rules or
   header and man installation yet.
+- **A shared library with a symbol version map** ([daemonarchy-src #167](https://github.com/jordanhubbard/daemonarchy-src/pull/167)).
+  `//lib/libutil:libutil.so.10` links from the source-built objects (`-fPIC`, `alwayslink`), takes its soname from `SHLIB_MAJOR`, and gets
+  a version map generated from `Symbol.map` and `libc/Versions.def` by the recipe in `share/mk/bsd.symver.mk`. On amd64 it exports the
+  same 125 versioned symbols as the system `libutil.so.10`, with the same soname and NEEDED. Still open: PIC as a toolchain feature
+  instead of a per-target flag, installing the `.so` symlink and headers, and the aarch64 run of this target.
 - **Generating rules from the Makefiles.** `make -m share/mk SRCTOP=... -V SRCS -V CFLAGS -V SHLIB_MAJOR ...` run in a component
   directory returns the fully evaluated variables, with the `src.conf` options and `.PATH` already applied (the 34 `libutil` sources
   came from it). Every directory also has a `Makefile.depend` listing its directory dependencies (`lib/libc`, `lib/ncurses/tinfo`, ...).
