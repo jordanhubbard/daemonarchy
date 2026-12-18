@@ -177,9 +177,10 @@ if [ -n "${PACKAGE_MIRROR_URLS:-}" ]; then
     done
 fi
 
-echo "==> Collecting the Omarchy package repository"
-mkdir -p "$share/repo/All"
-if [ "$IMAGE_PROFILE" = base ]; then
+# Copy the closure of the base manifest (profiles/base.packages plus pkg, bash and sudo), found by
+# following each package file's dependencies, into the image repository. The base image carries only
+# this; the desktop image installs base.packages too, so it carries it beside its own packages.
+copy_base_closure() {
 	# The base image's repository is the closure of its manifest (profiles/base.packages plus
 	# pkg, bash and sudo), found by following each package file's dependencies. Nothing else
 	# in the bulk repository is copied.
@@ -197,6 +198,12 @@ if [ "$IMAGE_PROFILE" = base ]; then
 		done
 		want=$next
 	done
+}
+
+echo "==> Collecting the Omarchy package repository"
+mkdir -p "$share/repo/All"
+if [ "$IMAGE_PROFILE" = base ]; then
+	copy_base_closure
 else
 for pkgfile in "$packages"/All/*.pkg; do
 	origin=$(pkg query -F "$pkgfile" '%o')
@@ -211,6 +218,7 @@ for pkgfile in "$packages"/All/*.pkg; do
 		;;
 	esac
 done
+copy_base_closure
 fi
 pkg repo -q "$share/repo" >/dev/null
 # The Apple T2 BCM4364 driver is an amd64-only (Intel Mac) port.
