@@ -300,6 +300,12 @@ VM process is running. A native amd64 FreeBSD worker is needed instead, and usin
 **Decision (operator, 2026-12-18).** The LITAI-152 retained-project build wraps the Bazel and Nix build, run on the base-image workers
 (amd64 on madmax, aarch64 on sparky). The wrapper is not written yet; until it exists the rebinds stay "stale until rebuild".
 
+**Wrapper started (2026-12-18).** `tools/retained-draft/run-bazel-nix-build.sh SRCDIR OUTDIR TARGET...` builds `nix_package` targets with Bazel,
+records the staged files' SHA-256 and the Bazel build events, then builds each package with Nix (`NIX_BUILD` names the command, for example under
+`sudo -n`, because a single-user `/nix` is root-owned). On `msibsd.local` it built `//bin/echo:echo_nix`: the store path's `echo` has the staged
+file's SHA-256 and runs. Not done: a profile and plan for `litai build --retained-project-plan`, the aggregate `//bin:bin_nix` through this path, a
+closed Nix runtime for the workers (the trial Nix needs library paths set by hand), amd64 and aarch64 base-image workers, and any acceptance.
+
 **Superseded (operator, 2026-12-17).** The retained-project draft is a poudriere build of the 1.5.0 ISO with
 `pkg` feeds and a signing-key window. 1.7 uses no poudriere, `pkg` or `make`, keeps signing keys off build
 hosts, and builds on distributed parallel workers, so the draft does not carry over and no poudriere inputs were
