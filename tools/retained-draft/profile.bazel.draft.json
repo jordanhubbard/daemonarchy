@@ -3,9 +3,9 @@
   "authority_mode": "retained-project",
   "target": "freebsd",
   "worker_identity": "sha256:29d0ce36b8f96325b660670b5e4a2e99bd42e705472c2b4594f6955e04fe2171",
-  "toolchain_identity": "sha256:e424bed9f75597e14625dc314c455cb43c4b1cce76437bb12903f9325215d239",
+  "toolchain_identity": "sha256:70b7afc1724af5acba27d25f8586c8af814ee02f941d19abb56f480eac11a299",
   "dependency_identity": "sha256:5b8c257af24528b3bf9cc46317f481475a540ff4913422f09ba056fd64c05206",
-  "test_policy_identity": "sha256:0831f8303b3aafdd82d97772bcacdb6563f42f60cf6f1c05049824ced292701c",
+  "test_policy_identity": "sha256:03a2d14119d7a879ffcbce20b9bb2632315ef47b999ab2fe3ab1216ccb62041d",
   "release_policy_identity": "sha256:f119d79be15d1b4d8b78a3ffb30ccfc73d914fcdb56d0679624299a524981dac",
   "acceptance_policy_identity": "sha256:07a18dba37f17a94c018f8ddc3238f7fe2e6c7ab68952b6a4c5d39c1207884ff",
   "tools": [
@@ -48,6 +48,16 @@
       "name": "chmod",
       "path": "closure/toolchain/bin/chmod",
       "identity": "sha256:8386dceca75cdc62bc9cb38df7677db731cc1970327da72747df4e808d2fef18"
+    },
+    {
+      "name": "cksum",
+      "path": "closure/toolchain/bin/cksum",
+      "identity": "sha256:31fc3cd4ba49045a729d7d0a780357283fcc474b604e9cd8dae795f3024c2057"
+    },
+    {
+      "name": "cmp",
+      "path": "closure/toolchain/bin/cmp",
+      "identity": "sha256:816e869f3883464f8155075d7ca5a2ec7e1f9d32f95dd84e3d22b1aeb91474ce"
     },
     {
       "name": "cp",
@@ -95,6 +105,11 @@
       "identity": "sha256:4917bbf527e07017e8c37dc9b9fb9992436493b909378d34bbf238dff3f5de3e"
     },
     {
+      "name": "git",
+      "path": "closure/toolchain/bin/git",
+      "identity": "sha256:2c146f4a945e9b1f6ae7ce72f429a299d574475ce6f4408236cca3a62ed4f3a7"
+    },
+    {
       "name": "grep",
       "path": "closure/toolchain/bin/grep",
       "identity": "sha256:882a42597c2e122c34d9d495deca74867f42ba7cf07d1af1d6545c2338387736"
@@ -115,6 +130,16 @@
       "identity": "sha256:81909866fe49af456de3cfc33be926dd9a4a4ffe3318f64d00449acb9ff8dffe"
     },
     {
+      "name": "install",
+      "path": "closure/toolchain/bin/install",
+      "identity": "sha256:181661406eb4d0f5d6278cd1b7d33bcdc03bc1597b0ad2d72c023a94f92a23f9"
+    },
+    {
+      "name": "jq",
+      "path": "closure/toolchain/bin/jq",
+      "identity": "sha256:c3a76658eb2e7c13f0018f6503e91302e3c2873d818e7f399e0932abd584b9e8"
+    },
+    {
       "name": "kill",
       "path": "closure/toolchain/bin/kill",
       "identity": "sha256:6a4905cb19e01c0231d6b5129bacd13615007eb151195c4e49548aa460437af3"
@@ -130,9 +155,19 @@
       "identity": "sha256:dacaa4bc0a38aa576f63d764bcfbb8c7cd11c0b0436c83e79a5f45ca6d17fd1c"
     },
     {
+      "name": "lua5.4",
+      "path": "closure/toolchain/bin/lua5.4",
+      "identity": "sha256:b335bcc8cb6f63956eba82e132c9b0508bcf094be497256e5b684adf03b020e6"
+    },
+    {
       "name": "lua54",
       "path": "closure/toolchain/bin/lua54",
       "identity": "sha256:b335bcc8cb6f63956eba82e132c9b0508bcf094be497256e5b684adf03b020e6"
+    },
+    {
+      "name": "luac",
+      "path": "closure/toolchain/bin/luac",
+      "identity": "sha256:155287e10f25c145a5d3fc096e9723003125cd61195a1b1942969a0c5e417e1e"
     },
     {
       "name": "luac54",
@@ -158,6 +193,11 @@
       "name": "nc",
       "path": "closure/toolchain/bin/nc",
       "identity": "sha256:3bea2cfadd9af64e5eab58749a86e9b19cebcef76ebf854bf5020802e351f676"
+    },
+    {
+      "name": "od",
+      "path": "closure/toolchain/bin/od",
+      "identity": "sha256:6008c0e8c94135f330f4991bb546b583127865b9dec2364d2824aaf8e9bd9756"
     },
     {
       "name": "openssl",
@@ -205,6 +245,16 @@
       "identity": "sha256:53154f4306801588017b56b58e3dc4b56feb2b478aa2c5a21e72d268087b0cd4"
     },
     {
+      "name": "seq",
+      "path": "closure/toolchain/bin/seq",
+      "identity": "sha256:c1cd92d2fcc9c4580f6de6f98f70fa7c89b5fe088ec7ecd7556ffa5145f3924d"
+    },
+    {
+      "name": "setsid",
+      "path": "closure/toolchain/bin/setsid",
+      "identity": "sha256:b4ea1923660467d66701368d035511de47970b32eb2d3da090038a3561d22f83"
+    },
+    {
       "name": "sh",
       "path": "closure/toolchain/bin/sh",
       "identity": "sha256:2a5a31083a7e1175449d814dd2ac0b51933d11136e02b672e7b159f4481a9371"
@@ -212,6 +262,11 @@
     {
       "name": "sha256",
       "path": "closure/toolchain/bin/sha256",
+      "identity": "sha256:0af6e4fc30bf82a4653fc7efbcf5410fe0a0876dc387cc4bd52b07dd14f2200a"
+    },
+    {
+      "name": "sha256sum",
+      "path": "closure/toolchain/bin/sha256sum",
       "identity": "sha256:0af6e4fc30bf82a4653fc7efbcf5410fe0a0876dc387cc4bd52b07dd14f2200a"
     },
     {
@@ -225,9 +280,19 @@
       "identity": "sha256:f76e6cee42ba739279845216c78b48ce4e556cae71ba81d06bba57c39a346b1e"
     },
     {
+      "name": "ssh-keygen",
+      "path": "closure/toolchain/bin/ssh-keygen",
+      "identity": "sha256:1fda7a17803bbb6eb1cb7da56650fb42dc1de9ee8749e779da88623982a03cc8"
+    },
+    {
       "name": "stat",
       "path": "closure/toolchain/bin/stat",
       "identity": "sha256:3a9fdaf268bf951a9fbc4731c1bba8763e08b6af183296f03f289005d4a5e832"
+    },
+    {
+      "name": "sync",
+      "path": "closure/toolchain/bin/sync",
+      "identity": "sha256:e83963ec422fe53a6a3e67e61787d6ad24c3b4ddcbdfaf2ae7312455891f8077"
     },
     {
       "name": "tail",
@@ -248,6 +313,11 @@
       "name": "test",
       "path": "closure/toolchain/bin/test",
       "identity": "sha256:8bedad964c31b3b8b01fcc411e0e57b0efd058118b173764a01a284728336e38"
+    },
+    {
+      "name": "timeout",
+      "path": "closure/toolchain/bin/timeout",
+      "identity": "sha256:d2fe793ac099fdbc890eceb7139d64b091f18a9ead492b4526ec267689cd8a3d"
     },
     {
       "name": "tmux",
@@ -275,6 +345,16 @@
       "identity": "sha256:13297a838c59e523f2a39bca23b8f6714fd2c6adf7fc07d69f895ab7cfd0efa9"
     },
     {
+      "name": "truncate",
+      "path": "closure/toolchain/bin/truncate",
+      "identity": "sha256:c8e95bb3c016fcab22f70323e033fa4f2e2ab9199524737714a5fa5da4cc8313"
+    },
+    {
+      "name": "tty",
+      "path": "closure/toolchain/bin/tty",
+      "identity": "sha256:8c6114d750129c1f4c6b803901b18743a086f7ad5f57a5bb9f214d5eba592eb7"
+    },
+    {
       "name": "uname",
       "path": "closure/toolchain/bin/uname",
       "identity": "sha256:5724b7c1eeeb60391cfd837ec4817aa78e94b57398eb53206ae09092a237d759"
@@ -288,6 +368,11 @@
       "name": "wc",
       "path": "closure/toolchain/bin/wc",
       "identity": "sha256:e7f8d8415ff3634c035341a3bb3b7f12c30dc19b3037af8ea53f5bd5ebf9dc8a"
+    },
+    {
+      "name": "whoami",
+      "path": "closure/toolchain/bin/whoami",
+      "identity": "sha256:81909866fe49af456de3cfc33be926dd9a4a4ffe3318f64d00449acb9ff8dffe"
     },
     {
       "name": "xargs",
@@ -414,7 +499,6 @@
         "//tests:verified_artifact_cache_py",
         "//tests:version_sync_py",
         "//tests:visual_sdk_py",
-        "//tests:vt_console_colors_py",
         "//tests:windows_apps_install_sh"
       ],
       "outputs": [
@@ -622,8 +706,6 @@
         "--expect",
         "//tests:visual_sdk_py",
         "--expect",
-        "//tests:vt_console_colors_py",
-        "--expect",
         "//tests:windows_apps_install_sh"
       ],
       "requires": [
@@ -723,7 +805,6 @@
         "tests:verified_artifact_cache_py",
         "tests:version_sync_py",
         "tests:visual_sdk_py",
-        "tests:vt_console_colors_py",
         "tests:windows_apps_install_sh"
       ],
       "outputs": [
@@ -1134,8 +1215,6 @@
         "//tests:version_sync_py",
         "--expect",
         "//tests:visual_sdk_py",
-        "--expect",
-        "//tests:vt_console_colors_py",
         "--expect",
         "//tests:windows_apps_install_sh"
       ],

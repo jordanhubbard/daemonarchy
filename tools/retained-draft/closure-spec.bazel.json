@@ -380,6 +380,91 @@
    "name": "java",
    "role": "toolchain",
    "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "command": "jq",
+   "name": "jq",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "whoami",
+   "name": "whoami",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "sha256sum",
+   "name": "sha256sum",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "tty",
+   "name": "tty",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "install",
+   "name": "install",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "ssh-keygen",
+   "name": "ssh-keygen",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "sync",
+   "name": "sync",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "cmp",
+   "name": "cmp",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "seq",
+   "name": "seq",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "truncate",
+   "name": "truncate",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "timeout",
+   "name": "timeout",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "setsid",
+   "name": "setsid",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "od",
+   "name": "od",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "cksum",
+   "name": "cksum",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "git",
+   "name": "git",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "luac54",
+   "name": "luac",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "lua54",
+   "name": "lua5.4",
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
   }
  ],
  "trees": [

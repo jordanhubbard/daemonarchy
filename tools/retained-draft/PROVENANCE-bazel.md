@@ -93,3 +93,17 @@ The plan above was authorized by the operator, and the live run started on `msib
 3. `no architecture-compatible exact ELF image satisfies a required import`: the JDK libraries import `libjli`, `libjvm`, `libjava`, `libawt` and `libnet` from their own directories, which the profile did not list as library paths, and Python's `_sqlite3` imports `libsqlite3.so.0`, which was never captured because the closure inventory skipped symlinked `.so` files. Both are fixed (the profile lists `openjdk21/lib` and `openjdk21/lib/server`; the inventory scans a symlink to a regular file), which changed the manifest and profile, so the plan identity changed:
    plan `sha256:1f371460ba040a1cf925ce5874a1bec27560a97d7d762f7b7e16f5a4b0ad902a`, manifest `sha256:17bc954f0e58e66ac083823dc7a4bd37ff9c31b1efc4a4568f025a4397580bf4`,
    profile `sha256:218667795fae102d91cc7e0945f7952956b0cfc882dc3ed03d727324c3afad56`. The earlier plan identity `be50ea45…` is superseded and not reused.
+
+### First live run (2026-12-18, plan `1f371460…`, authorized by the operator): not accepted
+
+The run executed on `msibsd.local` and the `bazel-tests` action exited nonzero after 338 s (`TESTS_FAILED`). **66 of 95 tests passed, 28 failed and 1 timed out** (`remote_worker_sh`). No later
+action ran, no receipt was produced and `verification/current.json` is still missing. The same suite passed 90 of 92 targets natively (outside the sealed environment), so the failures
+come from the sealed PATH: the closure lacked tools that the tests and Bazel's `test-setup.sh` call by name. Counted in the test logs: `jq` (666 times), `whoami` (95), `sha256sum` (22),
+`git` (18), `tty`, `install`, `ssh-keygen`, `sync`, `cmp`, `seq`, `truncate`, `timeout`, `setsid`, `od`, `cksum`, `shasum`, `luac`, `lua5.4`, and `cc` (one test). The raw build events and the
+action's output are in the run directory on that host; nothing was edited to make a test pass.
+
+Changes for the next plan: the closure now carries `jq`, `whoami`, `sha256sum`, `tty`, `install`, `ssh-keygen`, `sync`, `cmp`, `seq`, `truncate`, `timeout`, `setsid`, `od`, `cksum`, `git`, and the
+names `luac` and `lua5.4`; `//tests:vt_console_colors_py` is excluded in plain view (it needs a C compiler and system headers, which the closure does not carry), beside `installer_progress_py` and
+`qemu_worker_py`. `git` runs its helpers from the host's `/usr/local/libexec/git-core` (an ambient input the closure does not pin), and `shasum` (a Perl script) is not carried, so
+`verified_artifact_cache_py` may still fail. New plan `sha256:2cb60bc67453e2f987caa30bdcd53da7b4d3062bdb7011afa897c3ce8ef8f044`, manifest `sha256:917ff60324264eabffe378e8a8fafd294784ffc72480191c569147ac732a8ba6`,
+profile `sha256:4139cac2048615691c984fd136d523317afec2364eaf7e130e349d2ec83a0c10`; it needs its own authorization.
