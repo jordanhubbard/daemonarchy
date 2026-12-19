@@ -901,6 +901,11 @@ TEST_INPUTS = {
         "//:scripts/installer-visuals-demo.py",
         ":installer-progress.py",
     ],
+    "make_pkg_shims_sh": [
+        "//:overlay-1.7/usr/bin/make",
+        "//:overlay-1.7/usr/sbin/pkg",
+        "//:scripts/gen-pkg-names.py",
+    ],
     "media_layout_py": [
         "//:release/media-baseline/daemonarchy-1.5.1-aarch64.json",
         "//:release/media-baseline/daemonarchy-1.5.1-amd64.json",
