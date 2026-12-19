@@ -118,3 +118,20 @@ Changes for the next plan: the closure carries `flock` and `shasum` (a Perl scri
 `run-bazel-tests.sh` passes `--test_tmpdir="$TMPDIR/t"`. Use a short `--obj-dir` (for example `/tmp/lo`). New plan
 `sha256:7fe0992c0aa92127e840819e20c3ce7c6f2379a1462e72f67cfcae403ae99f0e`, manifest `sha256:a72775ec4f5ceda25e73e5a215de1912305b48146294f545917f91703208f66a`,
 profile `sha256:0a737452ed9d9844b0fff342bcb07026c081b64d55054678b88526d478cb5281`; it needs its own authorization.
+
+### Live runs 3 to 10 (2026-12-18): accepted at plan `189b143a…`
+
+The operator allowed the agent to authorize each new plan identity during the make-to-Bazel conversion (2026-12-18). Each row is one live run on `msibsd.local`, run under the identity it was planned with
+(`~/bz/cycle.sh`: regenerate the inputs, plan, authorize that identity, run; `nvidia.conf` moved aside and restored by `trap`). Results are read from the raw build events and the stored action output.
+
+| Run | Plan identity | Result | Cause of the stop, and the fix |
+| --- | --- | --- | --- |
+| 3 | `7fe0992c…` | 93 of 94 | `apple_firmware_offline_sh` exited 141 (SIGPIPE): `grep -n … \| head -1` inside `$(...)` under `pipefail`. Fixed in the test (`grep -m1`). |
+| 5 | `c0fd46ae…` | 93 of 94 | `remote_debug_events_py`: `AF_UNIX path too long` (FreeBSD allows 103 bytes). |
+| 6, 7, 8 | `5086c27c…`, `138269a0…`, `a6ce2951…` | 93 of 94 | The same test; a short `TMPDIR` or `--test_tmpdir` for the wrapper did not help (Bazel resolves symlinks; the test's temporary directory was still deep). The wrapper keeps a short scratch `--test_tmpdir`. |
+| 9 | `ab491427…` | 94 of 94 tests passed, build `SUCCESS`; stopped at acceptance | The test now binds its socket in its own short directory. `bazel:report-matches-events` failed: the verifier counted event lines that only reference a test summary (no `overallStatus`), 188 entries for 94 tests. Verifier fixed and checked against these outputs. |
+| 10 | `189b143a…` | **admitted, outcome `passed`; 94 passed, 0 failed, 0 skipped** | Receipt identity `sha256:0b67431b0f15e7cc93dc725d651524ffd5bbe253c049542877ecb058f561aeb4`. |
+
+Run 10 reported `conversion_advanced: false`, `package_qualified: false`, `release_authority: original-source`, `release_authorized: false`, `verification_scope: local-runtime`. It is an accepted retained test run
+(Bazel tests, docs tree, independent acceptance), not a package or a release. The raw custody of run 10 is kept on the worker outside the repository. The test policy lists 94 cases; `installer_progress_py`, `qemu_worker_py`
+and `vt_console_colors_py` are excluded in plain view. Ambient inputs this run still depends on: the host's `/usr/local/libexec/git-core` and `/usr/local/bin/perl` (for `shasum`), and the dynamic linker and `/bin/sh`.

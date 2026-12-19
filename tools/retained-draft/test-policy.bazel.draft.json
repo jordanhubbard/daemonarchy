@@ -468,11 +468,6 @@
       "skip_reason": null
     },
     {
-      "id": "tests:vt_console_colors_py",
-      "action": "bazel-test-report",
-      "skip_reason": null
-    },
-    {
       "id": "tests:windows_apps_install_sh",
       "action": "bazel-test-report",
       "skip_reason": null

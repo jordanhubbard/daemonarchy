@@ -24,7 +24,8 @@ report=$root/tests-bazel/report.json
 [ -f "$bep" ] || { echo "no build events: $bep" >&2; exit 1; }
 # one "label status" line per test summary event
 summaries() {
-	awk '/"testSummary":\{"label"/ || /"testSummary": *\{ *"label"/ {
+	# only the summary event itself carries overallStatus; other events merely reference the label
+	awk '/"overallStatus"/ && (/"testSummary":\{"label"/ || /"testSummary": *\{ *"label"/) {
 		l = $0; sub(/.*"testSummary": *\{ *"label": *"/, "", l); sub(/".*/, "", l)
 		s = $0; sub(/.*"overallStatus": *"/, "", s); sub(/".*/, "", s)
 		print l, s }' "$bep"
