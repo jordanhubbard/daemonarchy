@@ -499,15 +499,35 @@
   },
   {
    "dest": "openjdk21",
-   "exclude": [
-    "demo",
-    "sample"
-   ],
+   "exclude": [],
+   "jlink": {
+    "jdk": "/usr/local/openjdk21",
+    "modules": [
+     "java.base",
+     "java.compiler",
+     "java.instrument",
+     "java.logging",
+     "java.management",
+     "java.naming",
+     "java.net.http",
+     "java.prefs",
+     "java.sql",
+     "java.xml",
+     "jdk.compiler",
+     "jdk.crypto.ec",
+     "jdk.httpserver",
+     "jdk.management",
+     "jdk.management.agent",
+     "jdk.net",
+     "jdk.unsupported",
+     "jdk.zipfs"
+    ]
+   },
    "name": "openjdk21",
    "role": "toolchain",
    "scan_libs": true,
-   "source": "/usr/local/openjdk21",
-   "why": "Bazel's local JDK rule needs JAVA_HOME; the profile cannot set it, so run-bazel-tests.sh points JAVA_HOME at this captured tree"
+   "source": "/var/tmp/daemonarchy-retained-jre21",
+   "why": "Bazel's local JDK rule needs JAVA_HOME; the profile cannot set it, so run-bazel-tests.sh points JAVA_HOME at this captured tree. It is a jlink runtime of the modules Bazel loads, built by closure-inventory.py: the full JDK is 235 MB and the retained run re-hashes the whole tree for every currentness check"
   }
  ]
 }
