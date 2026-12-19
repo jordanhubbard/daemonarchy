@@ -36,8 +36,10 @@ DOCKER-001 has three separable parts, in dependency order:
 The first part is kernel work in a tree the operator has said stays and is modified, so it belongs on the 1.7 kernel track (see
 [the 1.7 plan](release-1.7.0.md)). No part is started.
 
-## Open questions
+## Decisions (operator, 2026-12-18)
 
-- **Linux containers or jail containers first?** The goal text implies the Linuxulator; the existing tooling (`podman`, `ocijail`, `runj`) is jail-based.
-- **Which cgroup controllers must work for the first release?** A Docker daemon with no memory or cpu limits runs, but `docker run --memory` would silently do nothing unless the emulator says so.
-- **`kern.racct.enable`**: turning it on by default costs a little memory and some overhead on every process; the operator should accept that before it is the default.
+- **Linux containers on the Linuxulator come first.** Jail-based containers are a later alternative.
+- **First-release cgroup controllers: cpu, memory and pids.** io is reported as absent until it can be honest.
+- **`kern.racct.enable` is on by default**, since the controllers need it.
+
+Nothing is implemented yet.
