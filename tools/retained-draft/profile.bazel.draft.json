@@ -3,7 +3,7 @@
   "authority_mode": "retained-project",
   "target": "freebsd",
   "worker_identity": "sha256:29d0ce36b8f96325b660670b5e4a2e99bd42e705472c2b4594f6955e04fe2171",
-  "toolchain_identity": "sha256:5da678b9b0348d2a0ab91fbc2d4fbaaffd01ef14f94e96ec036d4a2691480b76",
+  "toolchain_identity": "sha256:e424bed9f75597e14625dc314c455cb43c4b1cce76437bb12903f9325215d239",
   "dependency_identity": "sha256:5b8c257af24528b3bf9cc46317f481475a540ff4913422f09ba056fd64c05206",
   "test_policy_identity": "sha256:0831f8303b3aafdd82d97772bcacdb6563f42f60cf6f1c05049824ced292701c",
   "release_policy_identity": "sha256:f119d79be15d1b4d8b78a3ffb30ccfc73d914fcdb56d0679624299a524981dac",
@@ -306,7 +306,9 @@
     }
   ],
   "runtime_library_paths": [
-    "closure/toolchain/lib"
+    "closure/toolchain/lib",
+    "closure/toolchain/openjdk21/lib",
+    "closure/toolchain/openjdk21/lib/server"
   ],
   "actions": [
     {

@@ -83,3 +83,13 @@ The Nix half is not a profile action: a non-root `nix-build` against a private s
 fault (exit 139) with the trial Nix 2.37, and a root-owned `/nix` needs root, which a sealed run does not have. Also open: the ambient inputs (dynamic
 linker, `/bin/sh`) have no preflight action here, `daemonarchy-src` is not a retained input (so `//bin:bin_nix` is built by the wrapper, not by this profile),
 and the two excluded tests stay excluded (`installer_progress_py` times out, `qemu_worker_py` needs QEMU).
+
+### First live-run attempt (2026-12-18): what the observers refused
+
+The plan above was authorized by the operator, and the live run started on `msibsd.local` stopped before any action ran, three times:
+
+1. `Retained snapshot must be outside source root`: the run directory comes from `--obj-dir`, which defaults to `_build` inside the tree; pass `--build-dir` and `--obj-dir` outside it.
+2. `retained.dependencies.observation-rejected: Conflicting library maps are not qualified`: the host's `/usr/local/etc/libmap.d/mesa.conf` and `nvidia.conf` map `libGLX_indirect.so.0` differently. The host's desktop graphics configuration is not part of a sealed build; for the run `nvidia.conf` was moved aside and restored afterwards by `trap`. A clean base-image worker has no such conflict.
+3. `no architecture-compatible exact ELF image satisfies a required import`: the JDK libraries import `libjli`, `libjvm`, `libjava`, `libawt` and `libnet` from their own directories, which the profile did not list as library paths, and Python's `_sqlite3` imports `libsqlite3.so.0`, which was never captured because the closure inventory skipped symlinked `.so` files. Both are fixed (the profile lists `openjdk21/lib` and `openjdk21/lib/server`; the inventory scans a symlink to a regular file), which changed the manifest and profile, so the plan identity changed:
+   plan `sha256:1f371460ba040a1cf925ce5874a1bec27560a97d7d762f7b7e16f5a4b0ad902a`, manifest `sha256:17bc954f0e58e66ac083823dc7a4bd37ff9c31b1efc4a4568f025a4397580bf4`,
+   profile `sha256:218667795fae102d91cc7e0945f7952956b0cfc882dc3ed03d727324c3afad56`. The earlier plan identity `be50ea45…` is superseded and not reused.
