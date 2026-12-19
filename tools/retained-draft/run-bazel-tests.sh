@@ -18,6 +18,12 @@ JAVA_HOME=$here/closure/toolchain/openjdk21
 export JAVA_HOME
 mkdir -p "$out"
 cd "$here"
+# FreeBSD limits a Unix socket path to 103 bytes and tests bind sockets under their TMPDIR, which
+# sits deep inside the run directory (Bazel makes TEST_TMPDIR <--test_tmpdir>/_tmp/<hash> and sets the tests' TMPDIR to it).
+# Bazel resolves symlinks, so --test_tmpdir is a short real scratch directory, created and removed here; tests keep nothing in it.
+short=/tmp/rb.$$
+mkdir -m 700 "$short"
+trap 'rm -rf "$short"' EXIT
 # The acceptance policy runs this verifier from the export (tools/retained-draft/bazel-verify.sh).
 cp "$here/tools/retained-draft/bazel-verify.sh" "$out/bazel-verify"
 chmod 755 "$out/bazel-verify"
@@ -26,6 +32,6 @@ chmod 755 "$out/bazel-verify"
 bazel --output_user_root="$TMPDIR/bazel-out" test --config=freebsd \
 	--repo_env=JAVA_HOME="$JAVA_HOME" --test_env=PATH="$PATH" \
 	--jobs="${BAZEL_JOBS:-8}" --keep_going \
-	--test_tmpdir="$TMPDIR/t" \
+	--test_tmpdir="$short" \
 	--build_event_json_file="$out/bep.json" \
 	-- //tests:all -//tests:installer_progress_py -//tests:qemu_worker_py -//tests:vt_console_colors_py
