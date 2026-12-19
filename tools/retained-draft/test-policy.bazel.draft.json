@@ -1,0 +1,487 @@
+{
+  "schema": "literate-ai/retained-project-test-policy@1",
+  "project_policy_identity": "sha256:d64aae9f5cad0b1ac47a4af5ca238e60fa09f56ecb6b14bb8176a1c1084ca13e",
+  "cases": [
+    {
+      "id": "tests:apple_firmware_offline_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:apple_firmware_offline_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:boottrace_tools_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:build_timing_record_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:checkout_feed_abi_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:checkout_kernel_identity_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:checkout_options_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:clock_floor_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:closure_feed_check_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:console_font_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:cuda_options_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:docs_lifecycle_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:docs_release_sync_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:efi_root_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:enterprise_wifi_options_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:extension_bundles_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:fleet_config_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:gpu_config_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:gpu_desktop_packages_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:gpu_report_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:graphics_startup_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:gui_package_gtk_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:gui_package_manager_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:headless_rescue_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:hwtrace_net_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:image_architecture_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:install_diagnostics_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:install_failed_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:install_integrity_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:install_trace_baseline_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:install_trace_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installed_boot_network_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installer_baseline_context_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installer_charm_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installer_firmware_download_progress_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installer_firmware_network_order_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installer_hostname_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installer_measurements_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installer_profile_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installer_progress_stats_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installer_sdk_audit_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:installer_wifi_timing_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:iso_stage_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:key_windows_design_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:linux_cuda_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:live_image_budget_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:live_media_target_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:live_power_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:loader_live_menu_lua",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:loader_usb_first_lua",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:login_trace_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:lua_extensions_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:media_layout_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:native_dirdeps_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:native_package_plan_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:native_tree_discovery_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:native_workspace_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:network_bringup_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:network_diagnostics_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:package_dag_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:package_feed_manifest_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:package_feed_stage_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:package_feed_upload_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:package_mirror_plan_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:package_repository_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:package_reuse_inventory_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:parallel_fetch_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:peer_discover_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:peer_fetch_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:peer_serve_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:platform_boot_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:plugins_and_games_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:recover_retained_package_inventory_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:release_asset_names_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:release_check_1_4_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:release_measurements_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:release_native_evidence_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:release_prepare_fill_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:remote_debug_capture_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:remote_debug_cli_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:remote_debug_events_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:remote_debug_network_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:remote_debug_progress_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:remote_worker_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:rescue_console_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:resign_boot_bundle_rebundle_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:sdk_windows_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:secureboot_options_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:signed_package_snapshot_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:test_loader_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:verified_artifact_cache_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:version_sync_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:visual_sdk_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:vt_console_colors_py",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    },
+    {
+      "id": "tests:windows_apps_install_sh",
+      "action": "bazel-test-report",
+      "skip_reason": null
+    }
+  ],
+  "reports": [
+    {
+      "action": "bazel-test-report",
+      "path": "tests-bazel/report.json"
+    }
+  ]
+}

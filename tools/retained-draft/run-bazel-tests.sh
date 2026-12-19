@@ -18,6 +18,9 @@ JAVA_HOME=$here/closure/toolchain/openjdk21
 export JAVA_HOME
 mkdir -p "$out"
 cd "$here"
+# The acceptance policy runs this verifier from the export (tools/retained-draft/bazel-verify.sh).
+cp "$here/tools/retained-draft/bazel-verify.sh" "$out/bazel-verify"
+chmod 755 "$out/bazel-verify"
 # installer_progress_py and qemu_worker_py are excluded: the first times out natively (undiagnosed)
 # and the second needs QEMU.  They are listed here, not hidden, so the exclusion is reviewable.
 bazel --output_user_root="$TMPDIR/bazel-out" test --config=freebsd \

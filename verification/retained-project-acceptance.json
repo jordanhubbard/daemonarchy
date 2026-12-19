@@ -12,156 +12,58 @@
   ],
   "cases": [
     {
-      "id": "image:present",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
+      "id": "bazel:report-matches-events",
+      "action": "accept-bazel",
+      "executable": "bazel/bazel-verify",
       "argv": [
-        "{output_root}/images",
-        "present"
+        "{output_root}",
+        "report-matches-events"
       ],
       "stdin": "",
       "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOnByZXNlbnQgT0sgZXJyb3JzPTAK",
+      "expected_stdout": "YmF6ZWwtdmVyaWZ5IGJhemVsOnJlcG9ydC1tYXRjaGVzLWV2ZW50cyBPSwo=",
       "expected_stderr": "",
       "timeout_seconds": 300
     },
     {
-      "id": "image:sidecar-iso",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
+      "id": "bazel:expected-ran",
+      "action": "accept-bazel",
+      "executable": "bazel/bazel-verify",
       "argv": [
-        "{output_root}/images",
-        "sidecar-iso"
+        "{output_root}",
+        "expected-ran"
       ],
       "stdin": "",
       "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOnNpZGVjYXItaXNvIE9LIGVycm9ycz0wCg==",
+      "expected_stdout": "YmF6ZWwtdmVyaWZ5IGJhemVsOmV4cGVjdGVkLXJhbiBPSwo=",
       "expected_stderr": "",
       "timeout_seconds": 300
     },
     {
-      "id": "image:sidecar-xz",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
+      "id": "bazel:no-extra-failures",
+      "action": "accept-bazel",
+      "executable": "bazel/bazel-verify",
       "argv": [
-        "{output_root}/images",
-        "sidecar-xz"
+        "{output_root}",
+        "no-extra-failures"
       ],
       "stdin": "",
       "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOnNpZGVjYXIteHogT0sgZXJyb3JzPTAK",
+      "expected_stdout": "YmF6ZWwtdmVyaWZ5IGJhemVsOm5vLWV4dHJhLWZhaWx1cmVzIE9LCg==",
       "expected_stderr": "",
       "timeout_seconds": 300
     },
     {
-      "id": "image:xz-roundtrip",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
+      "id": "bazel:build-succeeded",
+      "action": "accept-bazel",
+      "executable": "bazel/bazel-verify",
       "argv": [
-        "{output_root}/images",
-        "xz-roundtrip"
+        "{output_root}",
+        "build-succeeded"
       ],
       "stdin": "",
       "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOnh6LXJvdW5kdHJpcCBPSyBlcnJvcnM9MAo=",
-      "expected_stderr": "",
-      "timeout_seconds": 300
-    },
-    {
-      "id": "image:budget-raw",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
-      "argv": [
-        "{output_root}/images",
-        "budget-raw"
-      ],
-      "stdin": "",
-      "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOmJ1ZGdldC1yYXcgT0sgZXJyb3JzPTAK",
-      "expected_stderr": "",
-      "timeout_seconds": 300
-    },
-    {
-      "id": "image:budget-xz",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
-      "argv": [
-        "{output_root}/images",
-        "budget-xz"
-      ],
-      "stdin": "",
-      "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOmJ1ZGdldC14eiBPSyBlcnJvcnM9MAo=",
-      "expected_stderr": "",
-      "timeout_seconds": 300
-    },
-    {
-      "id": "image:iso9660",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
-      "argv": [
-        "{output_root}/images",
-        "iso9660"
-      ],
-      "stdin": "",
-      "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOmlzbzk2NjAgT0sgZXJyb3JzPTAK",
-      "expected_stderr": "",
-      "timeout_seconds": 300
-    },
-    {
-      "id": "image:image-version",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
-      "argv": [
-        "{output_root}/images",
-        "image-version"
-      ],
-      "stdin": "",
-      "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOmltYWdlLXZlcnNpb24gT0sgZXJyb3JzPTAK",
-      "expected_stderr": "",
-      "timeout_seconds": 300
-    },
-    {
-      "id": "image:image-abi",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
-      "argv": [
-        "{output_root}/images",
-        "image-abi"
-      ],
-      "stdin": "",
-      "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOmltYWdlLWFiaSBPSyBlcnJvcnM9MAo=",
-      "expected_stderr": "",
-      "timeout_seconds": 300
-    },
-    {
-      "id": "image:image-tag",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
-      "argv": [
-        "{output_root}/images",
-        "image-tag"
-      ],
-      "stdin": "",
-      "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOmltYWdlLXRhZyBPSyBlcnJvcnM9MAo=",
-      "expected_stderr": "",
-      "timeout_seconds": 300
-    },
-    {
-      "id": "image:live-sqlite3",
-      "action": "draft-accept-image",
-      "executable": "images/daemonarchy-verify",
-      "argv": [
-        "{output_root}/images",
-        "live-sqlite3"
-      ],
-      "stdin": "",
-      "expected_exit": 0,
-      "expected_stdout": "ZGFlbW9uYXJjaHktdmVyaWZ5IGltYWdlOmxpdmUtc3FsaXRlMyBPSyBlcnJvcnM9MAo=",
+      "expected_stdout": "YmF6ZWwtdmVyaWZ5IGJhemVsOmJ1aWxkLXN1Y2NlZWRlZCBPSwo=",
       "expected_stderr": "",
       "timeout_seconds": 300
     }
