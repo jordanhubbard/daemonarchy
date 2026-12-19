@@ -29,7 +29,7 @@ pre-release; nothing from it is reused.
     or a missing boot file.
   - `scripts/feature-parity.py` refuses publication until each of the 29 capabilities 1.5.1 shipped has
     a result for the exact 1.6.1 images or an operator decision
-    ([parity record](../release/parity-1.5.1.json), [evidence](../verification/1.6.1/parity.md)). For 1.6.1, 14 capabilities have
+    ([parity record](../release/parity-1.5.1.json), evidence (`verification/1.6.1/parity.md`)). For 1.6.1, 14 capabilities have
     recorded results and the rest are covered by named operator decisions with their evidence.
 - **Omarchy 4.6 on a newer FreeBSD.** The base system moves to FreeBSD 16.0-CURRENT
   `6cbe1e6` (OSVERSION `1600032`, from `1600029`). The desktop moves to Omarchy 4.6.0, Hyprland 0.57.2
@@ -87,7 +87,7 @@ installer's games come from `extensions-16-amd64-1.6.1` and `extensions-16-aarch
 The operator installed each machine below from a USB stick. The installed system was then checked over
 the installer's approved remote-debug connection. These were release candidates. On 2026-12-16 the operator
 decided they validate the release images without another physical run, because the release images
-differ from them only as listed ([record](../verification/1.6.1/hardware.md)).
+differ from them only as listed (record (`verification/1.6.1/hardware.md`)).
 
 | Machine | Candidate installed | Result | Since then, in the release image |
 | --- | --- | --- | --- |
