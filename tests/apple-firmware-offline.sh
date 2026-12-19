@@ -87,9 +87,9 @@ grep -q 'prepare image' "$log" && fail 'kept searching after success'
 # The configurator offers both offline paths ahead of the Ethernet download,
 # and the unattended installer tries them before downloading.
 configurator=$here/overlay/usr/local/libexec/daemonarchy-installer/configurator
-internal=$(grep -n "Read from this Mac's internal macOS Recovery" "$configurator" | head -1 | cut -d: -f1)
-usb=$(grep -n 'Read from a second USB stick' "$configurator" | head -1 | cut -d: -f1)
-download=$(grep -n "Download Apple's recovery image using Ethernet" "$configurator" | head -1 | cut -d: -f1)
+internal=$(grep -m1 -n "Read from this Mac's internal macOS Recovery" "$configurator" | cut -d: -f1)
+usb=$(grep -m1 -n 'Read from a second USB stick' "$configurator" | cut -d: -f1)
+download=$(grep -m1 -n "Download Apple's recovery image using Ethernet" "$configurator" | cut -d: -f1)
 ((internal < download && usb < download)) || fail 'offline sources are not offered first'
 grep -q 'apple_firmware_prepare_internal || apple_firmware_prepare_media ||' \
   "$here/overlay/usr/local/libexec/daemonarchy-installer/install" || fail 'installer downloads before offline sources'
