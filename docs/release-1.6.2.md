@@ -24,7 +24,7 @@ pre-releases; they stay as published and their images are superseded by this rel
   sticks, and remote debugging that resumes at boot on boards without a `ttyv0` console; a stable
   remote-debug host key; native-plan acceptance of pkg 2.9.4 reverse-dependency annotations; BSD
   portability of four tests; the parity test list and the firmware-progress test. See the
-  [CHANGELOG](../CHANGELOG.md).
+  CHANGELOG (`CHANGELOG.md`).
 - **Nothing else changes.** The signed boot bundle is the 1.6.1 bundle with its release label changed, signed
   with the same certificate. The application feeds are the published 1.6.1 feeds.
 
@@ -60,18 +60,18 @@ because their inputs did not change. The installer's games come from `extensions
 
 ## What was checked, and what was not
 
-- **QEMU installs of the final images** ([amd64](../verification/1.6.2/qemu-amd64.md),
-  [arm64](../verification/1.6.2/qemu-aarch64.md)): the amd64 desktop (30 checks passed), the arm64 desktop
+- **QEMU installs of the final images** (amd64 (`verification/1.6.2/qemu-amd64.md`),
+  arm64 (`verification/1.6.2/qemu-aarch64.md`)): the amd64 desktop (30 checks passed), the arm64 desktop
   (31 passed), and both base images (all checks passed, including `bazel --version` 9.3.3). The one
   failing check on the desktop is `sddm running`: the QEMU guest has no GPU, as in 1.6.1. The Pi 5 image has no
   install of its own.
 - **No physical hardware run.** The operator decided on 2026-12-18 that none is required, because 1.6.2 is a
-  small change over 1.6.1 ([record](../verification/1.6.2/hardware.md)). The MSI Raider 18 HX, the MacBookPro16,1
+  small change over 1.6.1 (record (`verification/1.6.2/hardware.md`)). The MSI Raider 18 HX, the MacBookPro16,1
   and the Raspberry Pi 4 and 5 results of [1.6.1](release-1.6.1.md#hardware-results) carry over; 1.6.2 was not
   installed on them.
 - **Feature parity with 1.5.1** is recorded in [the parity record](../release/parity-1.5.1.json): nine
   capabilities have results for the 1.6.2 images and the rest are covered by named operator decisions
-  ([summary](../verification/1.6.2/parity.md)).
+  (summary (`verification/1.6.2/parity.md`)).
 - **Media layout** has no regression against the 1.5.1 baselines for the three desktop images.
 
 ## Known issues

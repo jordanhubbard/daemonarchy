@@ -6,7 +6,8 @@ reference); the newcomer's overview is root `README.md`. This index makes the re
 reachable without changing its historical scope.
 
 The current release is **1.6.2**: start with its
-[release notes](release-1.6.1.md) and the [getting-started guide](getting-started.md).
+[release notes](release-1.6.2.md) and the [getting-started guide](getting-started.md).
+The [1.6.1 release notes](release-1.6.1.md) remain as a historical record.
 Its published identity is recorded in
 [`release/current.json`](../release/current.json); documents dated or named for
 another version are historical records.

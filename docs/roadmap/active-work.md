@@ -522,9 +522,9 @@ lifecycle authority.
   - [x] Raspberry Pi 4 UEFI firmware on the aarch64 ESP and copied to the installed ESP.
   - [x] Separate aarch64 Raspberry Pi 5 image (`PLATFORM_BOARD=pi5`, rpi5-uefi v0.3 under its upstream names), copied to the installed ESP on a Pi 5, required by `verify` and listed in the release tooling.
   - [x] `daemonarchy` package reporting 1.6.1, with its package and checkout feeds (`*-1.6.1-r4`).
-  - [x] Release record, notes and checkout catalogues for the exact images ([notes](../release-1.6.1.md), [`verification/1.6.1/`](../../verification/1.6.1/parity.md)).
+  - [x] Release record, notes and checkout catalogues for the exact images ([notes](../release-1.6.1.md), `verification/1.6.1/` (`verification/1.6.1/parity.md`)).
 - **Evidence:**
-  - [x] `master-release.sh verify` passes on the exact images, and `parity` passes. The MacBookPro16,1, MSI Raider 18 HX, Pi 4 and Pi 5 installed and ran release candidates; the operator accepted those for the final images on 2026-12-16 ([hardware](../../verification/1.6.1/hardware.md)).
+  - [x] `master-release.sh verify` passes on the exact images, and `parity` passes. The MacBookPro16,1, MSI Raider 18 HX, Pi 4 and Pi 5 installed and ran release candidates; the operator accepted those for the final images on 2026-12-16 (hardware (`verification/1.6.1/hardware.md`)).
 
 The [subsequent October 22 refresh](../../verification/upstream-refresh-2026-10-22-night.json)
 confirms sources remain current at `775e421dc38f`; source PR #9 still has four

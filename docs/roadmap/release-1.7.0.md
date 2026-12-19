@@ -310,7 +310,7 @@ closed Nix runtime for the workers (the trial Nix needs library paths set by han
 `pkg` feeds and a signing-key window. 1.7 uses no poudriere, `pkg` or `make`, keeps signing keys off build
 hosts, and builds on distributed parallel workers, so the draft does not carry over and no poudriere inputs were
 rebuilt on any worker. What the LITAI-152 retained-project build should wrap in 1.7 (the Bazel and Nix build) is
-open; until it exists, the rebinds stay "stale until rebuild". A first draft of the Bazel retained profile inputs (a closure spec, a read-only inventory of `msibsd.local` and a run wrapper, with no profile or plan yet) is in [the draft provenance](../../tools/retained-draft/PROVENANCE-bazel.md).
+open; until it exists, the rebinds stay "stale until rebuild". A first draft of the Bazel retained profile inputs (a closure spec, a read-only inventory of `msibsd.local` and a run wrapper, with no profile or plan yet) is in the draft provenance (`tools/retained-draft/PROVENANCE-bazel.md`).
 
 ## Carried from 1.6.1
 

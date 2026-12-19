@@ -36,7 +36,7 @@ is superseded.
 
 9. **Release engineering and development are agentically assisted.** Procedure goes into skills, not code. Where
    code is needed it is controlled by configuration. The first example is worker setup: the
-   [fleet-workers skill](../../.claude/skills/fleet-workers/SKILL.md) holds the procedure (set up, verify, create
+   fleet-workers skill (`.claude/skills/fleet-workers/SKILL.md`) holds the procedure (set up, verify, create
    FreeBSD VM workers, spread the suite over N workers) and [`fleet/config.json`](../../fleet/config.json) the profile
    (packages, links, test exclusions, VM sizing, cache settings). The only code is the shared-cache server, which
    a server has to be. The config holds no host names, addresses or keys; the operator supplies those at run time.
@@ -153,7 +153,7 @@ src and ports package builds (BAZEL-001) is not shown.
 The operator asked for proof of fanout at more than two workers. Five FreeBSD workers took part: three physical or
 bare-metal hosts on 16.0-CURRENT (24, 16 and 8 CPUs; one with JDK 25, the others JDK 21) and two new 4-vCPU, 4 GB
 virtual machines on FreeBSD 15.2-RELEASE, created from the official cloud-init image on a KVM host. Every worker was
-set up and verified by the [fleet-workers skill](../../.claude/skills/fleet-workers/SKILL.md) (two Bazel tests each).
+set up and verified by the fleet-workers skill (`.claude/skills/fleet-workers/SKILL.md`) (two Bazel tests each).
 
 Method: one source tree on every worker (the same 884 files; the only difference was `MODULE.bazel.lock`, which Bazel
 rewrote on the two VMs during verification). The 93 test targets, minus the two excluded ones, were split round-robin
