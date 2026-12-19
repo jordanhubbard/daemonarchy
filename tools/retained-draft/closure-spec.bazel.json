@@ -465,6 +465,16 @@
    "command": "lua54",
    "name": "lua5.4",
    "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "command": "flock",
+   "name": "flock",
+   "why": "called by name by tests in //tests:all under the sealed PATH (second live run 2026-12-18)"
+  },
+  {
+   "command": "shasum",
+   "name": "shasum",
+   "why": "called by name by tests in //tests:all under the sealed PATH (second live run 2026-12-18)"
   }
  ],
  "trees": [

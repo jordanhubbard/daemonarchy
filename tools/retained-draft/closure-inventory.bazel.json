@@ -38,6 +38,21 @@
    "sha256": "f223d62400429c3f394f44747ec1a1104b5574365aca0a4f94b21368eeb2429a",
    "size": 123064,
    "why": "ELF interpreter of every captured binary; its absolute path is recorded in the executable and cannot be relocated"
+  },
+  {
+   "kind": "file",
+   "mode": "0755",
+   "name": "interpreter:perl",
+   "owner": {
+    "kind": "pkg",
+    "name": "perl5-5.42.3_2",
+    "version_origin": "perl5-5.42.3_2 lang/perl5.42"
+   },
+   "path": "/usr/local/bin/perl",
+   "realpath": "/usr/local/bin/perl",
+   "sha256": "92f658d58ff14f1a94d8ca59eb677d4ee795678a258f2a724b1d9a790452a63e",
+   "size": 6624,
+   "why": "shebang of captured script shasum"
   }
  ],
  "host": {
@@ -1077,7 +1092,7 @@
  ],
  "problems": [],
  "schema": "daemonarchy/retained-closure-inventory@1",
- "spec_sha256": "c4650b5465cbdfacdfffaab36f2c0bba18e17a3a471b692b7a71450e0604ee07",
+ "spec_sha256": "d80948c976f381e77cbcb87ee73e2e613fa2a1f9f9949b87691e6dfe03b7b5ff",
  "tools": [
   {
    "libraries": [
@@ -1438,6 +1453,28 @@
    "sha256": "4917bbf527e07017e8c37dc9b9fb9992436493b909378d34bbf238dff3f5de3e",
    "size": 72464,
    "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libgcc_s.so.1",
+    "librt.so.1",
+    "libsys.so.7",
+    "libthr.so.3"
+   ],
+   "mode": "0555",
+   "name": "flock",
+   "owner": {
+    "kind": "pkg",
+    "name": "flock-2.41.6",
+    "version_origin": "flock-2.41.6 sysutils/flock"
+   },
+   "path": "/usr/local/bin/flock",
+   "realpath": "/usr/local/bin/flock",
+   "role": "toolchain",
+   "sha256": "7581a2884f81da950b88b1ade1f82be3d7a1f12cd213fdbb755763f23dd2a621",
+   "size": 31144,
+   "why": "called by name by tests in //tests:all under the sealed PATH (second live run 2026-12-18)"
   },
   {
    "libraries": [
@@ -2102,6 +2139,23 @@
    "sha256": "0af6e4fc30bf82a4653fc7efbcf5410fe0a0876dc387cc4bd52b07dd14f2200a",
    "size": 38744,
    "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "interpreter": "/usr/local/bin/perl",
+   "libraries": [],
+   "mode": "0755",
+   "name": "shasum",
+   "owner": {
+    "kind": "pkg",
+    "name": "perl5-5.42.3_2",
+    "version_origin": "perl5-5.42.3_2 lang/perl5.42"
+   },
+   "path": "/usr/local/bin/shasum",
+   "realpath": "/usr/local/bin/shasum",
+   "role": "toolchain",
+   "sha256": "5386397409212b242460bfe4f6f44471cf5be99844ec1bdced07290253268fdb",
+   "size": 9994,
+   "why": "called by name by tests in //tests:all under the sealed PATH (second live run 2026-12-18)"
   },
   {
    "libraries": [

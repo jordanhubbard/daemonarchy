@@ -3,7 +3,7 @@
   "authority_mode": "retained-project",
   "target": "freebsd",
   "worker_identity": "sha256:29d0ce36b8f96325b660670b5e4a2e99bd42e705472c2b4594f6955e04fe2171",
-  "toolchain_identity": "sha256:70b7afc1724af5acba27d25f8586c8af814ee02f941d19abb56f480eac11a299",
+  "toolchain_identity": "sha256:e1a306945e7fd5fc6f28671aace7a73514b298d5cbcb1074a2f417e380b97871",
   "dependency_identity": "sha256:5b8c257af24528b3bf9cc46317f481475a540ff4913422f09ba056fd64c05206",
   "test_policy_identity": "sha256:03a2d14119d7a879ffcbce20b9bb2632315ef47b999ab2fe3ab1216ccb62041d",
   "release_policy_identity": "sha256:f119d79be15d1b4d8b78a3ffb30ccfc73d914fcdb56d0679624299a524981dac",
@@ -103,6 +103,11 @@
       "name": "find",
       "path": "closure/toolchain/bin/find",
       "identity": "sha256:4917bbf527e07017e8c37dc9b9fb9992436493b909378d34bbf238dff3f5de3e"
+    },
+    {
+      "name": "flock",
+      "path": "closure/toolchain/bin/flock",
+      "identity": "sha256:7581a2884f81da950b88b1ade1f82be3d7a1f12cd213fdbb755763f23dd2a621"
     },
     {
       "name": "git",
