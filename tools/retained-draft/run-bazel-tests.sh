@@ -26,5 +26,6 @@ chmod 755 "$out/bazel-verify"
 bazel --output_user_root="$TMPDIR/bazel-out" test --config=freebsd \
 	--repo_env=JAVA_HOME="$JAVA_HOME" --test_env=PATH="$PATH" \
 	--jobs="${BAZEL_JOBS:-8}" --keep_going \
+	--test_tmpdir="$TMPDIR/t" \
 	--build_event_json_file="$out/bep.json" \
 	-- //tests:all -//tests:installer_progress_py -//tests:qemu_worker_py -//tests:vt_console_colors_py

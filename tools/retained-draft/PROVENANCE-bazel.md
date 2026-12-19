@@ -107,3 +107,14 @@ names `luac` and `lua5.4`; `//tests:vt_console_colors_py` is excluded in plain v
 `qemu_worker_py`. `git` runs its helpers from the host's `/usr/local/libexec/git-core` (an ambient input the closure does not pin), and `shasum` (a Perl script) is not carried, so
 `verified_artifact_cache_py` may still fail. New plan `sha256:2cb60bc67453e2f987caa30bdcd53da7b4d3062bdb7011afa897c3ce8ef8f044`, manifest `sha256:917ff60324264eabffe378e8a8fafd294784ffc72480191c569147ac732a8ba6`,
 profile `sha256:4139cac2048615691c984fd136d523317afec2364eaf7e130e349d2ec83a0c10`; it needs its own authorization.
+
+### Second live run (2026-12-18, plan `2cb60bc6…`, authorized by the operator): not accepted
+
+**90 of 94 tests passed, 4 failed** (`installed_boot_network_sh`, `remote_debug_events_py`, `sdk_windows_py`, `verified_artifact_cache_py`); `bazel-tests` exited `TESTS_FAILED`, no later action ran, no
+receipt. Causes, from the test logs: `flock` is not in the closure (`installed_boot_network_sh`); `AF_UNIX path too long` in two tests, because the run directory under the operator-chosen `--obj-dir`
+(`~/bz/live-obj`) and Bazel's per-test directories exceed FreeBSD's 104-byte socket path limit; `shasum` is not in the closure (`verified_artifact_cache_py`).
+
+Changes for the next plan: the closure carries `flock` and `shasum` (a Perl script: its `#!/usr/local/bin/perl` interpreter is recorded as an ambient input and is not pinned), and
+`run-bazel-tests.sh` passes `--test_tmpdir="$TMPDIR/t"`. Use a short `--obj-dir` (for example `/tmp/lo`). New plan
+`sha256:7fe0992c0aa92127e840819e20c3ce7c6f2379a1462e72f67cfcae403ae99f0e`, manifest `sha256:a72775ec4f5ceda25e73e5a215de1912305b48146294f545917f91703208f66a`,
+profile `sha256:0a737452ed9d9844b0fff342bcb07026c081b64d55054678b88526d478cb5281`; it needs its own authorization.
