@@ -151,3 +151,4 @@ then 500 MB of inputs, and that the capture makes about seven such checks after 
 | Run | Plan identity | Result |
 | --- | --- | --- |
 | 14 | `af98a4aa…` | admitted, `passed`, 94 of 94; promotion evidence captured inside the window. Receipt identity `sha256:fdd7f432c986108171501225516577863a2a9de3a89b1f3d3638a2d6a24fb417`. Promotion refused: runner identity mismatch. |
+| 15 | `59935d2e…` | passed the run but stopped again with `retained.promotion.capture-deadline`. Run 14 fit the window only narrowly; more reduction of per-check cost (or of the number of checks) is needed before promotion. Open. |
