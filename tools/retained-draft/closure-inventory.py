@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """DRAFT: observe the real tool, library and data closure a retained action set needs.
 
-Read-only.  It reads the files named by a closure spec, hashes them, asks ldd(1) and
+Read-only apart from rebuilding a spec tree that carries a "jlink" entry.  It reads the files named by a closure spec, hashes them, asks ldd(1) and
 pkg(8) about them, and writes a deterministic inventory (no timestamps, sorted keys).
 It executes no project code and asserts no build, test or acceptance result.  Run it on
 the FreeBSD worker the retained run will use; the inventory binds that host's bytes.
@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -135,6 +136,18 @@ def elf_candidates(members):
             yield full
 
 
+def build_jlink(tree, problems):
+    """Build the tree's source directory as a jlink runtime of the listed modules (rebuilt every run)."""
+    j = tree["jlink"]
+    shutil.rmtree(tree["source"], ignore_errors=True)
+    done = subprocess.run(
+        [j["jdk"] + "/bin/jlink", "--module-path", j["jdk"] + "/jmods", "--add-modules", ",".join(j["modules"]),
+         "--strip-debug", "--compress=zip-6", "--no-header-files", "--no-man-pages", "--output", tree["source"]],
+        capture_output=True, text=True)
+    if done.returncode:
+        problems.append("jlink failed for %s: %s" % (tree["name"], done.stderr.strip()[:200]))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--spec", required=True)
@@ -188,6 +201,8 @@ def main():
     trees = []
     for tr in spec.get("trees", []):
         role = tr.get("role", "toolchain")
+        if "jlink" in tr:
+            build_jlink(tr, problems)
         info, members = tree_digest(tr["source"], set(tr.get("exclude", [])))
         entry = {"name": tr["name"], "source": tr["source"], "dest": tr["dest"], "role": role,
                  "exclude": sorted(tr.get("exclude", [])), "why": tr.get("why", ""), **info,

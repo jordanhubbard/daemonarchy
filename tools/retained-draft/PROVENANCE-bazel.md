@@ -135,3 +135,20 @@ The operator allowed the agent to authorize each new plan identity during the ma
 Run 10 reported `conversion_advanced: false`, `package_qualified: false`, `release_authority: original-source`, `release_authorized: false`, `verification_scope: local-runtime`. It is an accepted retained test run
 (Bazel tests, docs tree, independent acceptance), not a package or a release. The raw custody of run 10 is kept on the worker outside the repository. The test policy lists 94 cases; `installer_progress_py`, `qemu_worker_py`
 and `vt_console_colors_py` are excluded in plain view. Ambient inputs this run still depends on: the host's `/usr/local/libexec/git-core` and `/usr/local/bin/perl` (for `shasum`), and the dynamic linker and `/bin/sh`.
+
+### Promotion evidence and the 300-second window (2026-12-18)
+
+Runs 11 and 13 (`--retain-promotion-evidence`) stopped with `retained.promotion.capture-deadline`. The capture window is fixed at 300 seconds (`HistoricalReadPolicy.timeout_seconds`; the CLI only accepts tighter limits).
+Profiling run 13 (a wrapper logged every `verify_retained_project_inputs` call) showed that one currentness check re-hashes the source tree three times and the snapshot four times, about 26 seconds for the
+then 500 MB of inputs, and that the capture makes about seven such checks after the run. The inputs were a 235 MB full JDK, and a 344 MB core file left in the project root by an aborted profiling run.
+
+| Change | Effect |
+| --- | --- |
+| `closure-spec.bazel.json`: the JDK tree is a `jlink` runtime of the modules Bazel loads (built by `closure-inventory.py`; Bazel starts and runs tests on it) | JDK 235 MB to 57 MB; one verification 1.9 s to 0.9 s |
+| The core file removed | no longer an input |
+| `literate.project.json`: `test_receipt_policy.runner_identity` names this run's runner (`promote-retained` refused with `retained_promotion.runner_mismatch` otherwise) | needed for promotion |
+
+| Run | Plan identity | Result |
+| --- | --- | --- |
+| 14 | `af98a4aa…` | admitted, `passed`, 94 of 94; promotion evidence captured inside the window. Receipt identity `sha256:fdd7f432c986108171501225516577863a2a9de3a89b1f3d3638a2d6a24fb417`. Promotion refused: runner identity mismatch. |
+| 15 | `59935d2e…` | passed the run but stopped again with `retained.promotion.capture-deadline`. Run 14 fit the window only narrowly; more reduction of per-check cost (or of the number of checks) is needed before promotion. Open. |
