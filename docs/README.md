@@ -19,6 +19,7 @@ another version are historical records.
 - [1.7 plan: Nix in a FreeBSD jail, a first amd64 trial (partial)](roadmap/nix-freebsd-trial-20261217.md)
 - [1.7 plan: the pkg shim contract for Nix](roadmap/pkg-shim-contract.md)
 - [1.7 plan: peer-to-peer package caches, a design](roadmap/package-cache-design.md)
+- [1.7 plan: the installer's Nix backend (package sets, layout, generations)](roadmap/nix-installer.md)
 - [1.7 plan: remote signing with keys off the build hosts, a design](roadmap/remote-signing-design.md)
 - [1.7 plan: release engineering on Bazel and Nix, and incremental builds](roadmap/releng-bazel-nix-plan.md)
 - [1.7 plan: Docker and the Linuxulator, a gap analysis](roadmap/docker-gap-analysis.md)

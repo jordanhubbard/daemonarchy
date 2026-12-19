@@ -1,0 +1,111 @@
+# The installer's Nix backend (NIX-001, 1.7)
+
+- **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals NIX-001, NIX-003 and CACHE-001
+- **Completion / archival evidence:** pending. The set reader, the layout and the generation links are implemented and tested on scratch directories; no disk was installed with it and no 1.7 image carries a set yet.
+- **Method:** read of the 1.6 installer and of `nix/install.bzl`, `nix/builder.sh` and `nix/install-world.sh` in daemonarchy-src on 2026-12-19; `tests/nix-install.sh` on Linux (aarch64 and amd64, `NO_NIX=1`) and FreeBSD amd64; `tests/nix-install-builder.sh` on a FreeBSD amd64 builder with Nix.
+
+## Scope
+
+1.6.x stays on FreeBSD pkg and does not change behaviour: `package_backend` defaults to `pkg`, and every pkg step of
+`install` runs as before. 1.7 adds `package_backend=nix`, chosen in the install configuration (never a default), which
+replaces only the package stage. The disk layout, the ZFS pool, the base and kernel release sets, the boot loader, the
+account and the network are the same code. A Nix install adds one ZFS dataset, `zroot/nix` mounted at `/nix`, outside the
+boot environments, because the store only grows and every boot environment shares it.
+
+## The package set
+
+The set is what //nix:world builds, written as a directory by `scripts/nix-set-export.sh` on a builder (a binary cache
+is a source of such a directory, see below):
+
+```
+set.conf        root <store path>   one or more roots; nix <store path>: the package that provides Nix itself
+store/<hash>-<name>/   the package as built: files at store modes (setuid and write bits off) and
+                       nix-support/install-manifest (f <store mode> <real mode> <dest> | h <dest> <target> | s <dest> <target>)
+                       nix-support/requires (the store paths it needs, from the DT_NEEDED closure)
+registration    optional: `nix-store --dump-db` of the closure (hashes and references for Nix's database)
+```
+
+`nix-install` (a POSIX `sh` script, `overlay/usr/local/libexec/daemonarchy-installer/nix-install`) has three commands.
+
+- `check --set SET`: computes the closure (roots, plus `requires` transitively), and refuses a set with a missing or
+  malformed store path or manifest. The installer runs it before any partition write, so an incomplete set never costs a disk.
+- `install --set SET --target ROOT`:
+  1. copies each store path of the closure not already in `ROOT/nix/store` (to a temporary name, then renamed, so a
+     path is whole or absent);
+  2. lays the packages out: every `f` entry is copied from its store path to its place in `/usr`, `/etc` and so on
+     and given its **real mode** (setuid, 0600 and the like); then `h` and `s` entries are made;
+  3. refuses a destination that is not relative, has `..`, or lies below a symbolic link; refuses a file installed by two
+     packages (`--allow-overwrite` lets the later one win and says so);
+  4. records the closure and the files with their modes under `/var/db/daemonarchy/nix-install`;
+  5. creates the profiles as Nix does: `/nix/var/nix/profiles/system-N-link` points at a store path
+     `<hash>-daemonarchy-system` (the set's roots and closure, in `nix-support`) and `system` at the newest link;
+     `default-N-link` points at the Nix package. A re-install of the same set changes nothing and adds no generation; a
+     different set adds one and keeps the old.
+  6. with a Nix package in the set: `/etc/nix/nix.conf`, the `nixbld` users where `pw` and a base system exist, and an
+     rc job that loads `registration` into Nix's database on the first boot, then renames it.
+- `verify --target ROOT`: every recorded file is there at its recorded mode and every store path of the closure is present.
+  The installer runs it where it ran `pkg check` before.
+
+### What the installer environment needs
+
+Nothing but POSIX `sh` and `cp ln mv rm mkdir chmod chown sed cat id md5` (and `stat` for `verify`): the static `/rescue`
+provides them, so `env -i PATH=/rescue /rescue/sh nix-install install ...` works on a live system with no Nix and no
+package, and the test does exactly that on FreeBSD. A host `nix` is needed only on the builder (the exporter) and to read a
+binary cache (below).
+
+### How a new system gets Nix
+
+Nix is a package of the set like any other (`nix` in `set.conf`). Its install manifest lays `nix`, `nix-store` and their
+libraries into `/usr/local`, its closure comes with it, and the registration job makes the store paths known to it on the
+first boot. The first thing a new system can do is `nix-store --verify` and then build and install more packages. Nothing
+of the installer environment's own Nix is copied.
+
+### Sources
+
+- A directory on the medium (`nix_set`, default `/usr/local/share/daemonarchy-installer/nix-set` on the ISO): implemented.
+- A binary cache, upstream or on the LAN (CACHE-001): **not implemented.** The plan is to materialize the closure of the
+  roots into a staging directory of this same layout (peer discovery and verified fetch are `peer-discover.py` and
+  `peer-fetch.py`, whose phase 1 exists), or on a live system that has Nix, `nix copy --from CACHE --to 'local?root=ROOT'`
+  before `install`, which then finds every path present. Signature checking of the cache (`trusted-public-keys`, keys
+  not on build hosts) belongs to that step; `nix-install` itself trusts the medium it reads, as the 1.6 installer trusts
+  the ISO's repository.
+
+## Boot
+
+The loader, `loader.conf`, the kernel and the ZFS bootfs are the 1.6 ones, laid down from the release sets before the
+packages. The generation links are what a later boot environment or `nixos-rebuild`-like tool switches. No rc job yet
+starts services from the profile: services still come from the base system.
+
+## Tests
+
+- `tests/nix-install.sh` (Bazel `//tests:nix_install_sh`): a hand-built set of four packages plus one outside the
+  closure. Checks closure completeness (a missing dependency is refused and leaves the target empty), real modes
+  (4755, 0600, 0555), links, the orphan not installed, the profiles and generations, idempotence, damage found by
+  `verify`, refusals (path traversal, absolute path, bad mode, collision, write through a symbolic link), the pkg path
+  still present in `install`, and on FreeBSD an install by `/rescue` tools alone. No Nix, no network, no root.
+- `tests/nix-install-builder.sh` (`//tests:nix_install_builder_sh`): on a FreeBSD builder with Nix, builds the packages
+  with the same derivation shape as `nix/install.bzl`, exports the set and installs it. Skips elsewhere and with `NO_NIX=1`.
+
+## What remains
+
+1. **No disk install was run.** The `install` wiring (`package_backend`, the `zroot/nix` dataset, the skipped pkg
+   steps) parses and is covered by the tests only through scratch-directory runs of `nix-install`; it needs a QEMU
+   install of a base image with a real set. Secure Boot module locking and the integrity trace are pkg-only today.
+2. **A real set.** `//nix:world` has 1083 packages; export it, time the copy, and fix whatever the full set shows
+   (the name collision policy was proven on fixtures only). Writing the set on the image needs `build-iso.sh` and
+   the docs below.
+3. **Base and kernel from the set.** The release sets are still extracted; the set should replace them (the kernel
+   keeps the FreeBSD base, [the 1.7 kernel decision](release-1.7.0.md)).
+4. **The binary cache and p2p source,** with signature checks (above).
+5. **Upgrades and removal.** A new set adds files and a generation; files of a package that left the set are not
+   removed. Needs the recorded `files` list diffed against the new one.
+6. **The desktop profile** is not a Nix set; the nix backend refuses it.
+7. **Nix's own database** is loaded on first boot from `registration`; registering during the install in the target's
+   chroot, with the target's `nix-store`, would make the first boot independent of it.
+8. **Release docs** must follow the media: when an image carries a set, the standard ISO's and the hwtrace image's release
+   notes, `docs/installer-reference.md` (the new `package_backend` and `nix_set` options) and `docs/getting-started.md`
+   change with it. Neither is changed here because no 1.6 medium changes.
+9. **Group repositories:** daemonarchy-src should call `scripts/nix-set-export.sh` from a //nix:set target (so the
+   set is a Bazel output); daemonarchy-ports, daemonarchy-desktop, omarchy and omarchy-freebsd have no set yet, and
+   nothing in this change applies to them beyond that.
