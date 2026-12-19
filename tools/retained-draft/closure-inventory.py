@@ -128,7 +128,8 @@ def tree_digest(source, exclude):
 
 def elf_candidates(members):
     for full in members:
-        if os.path.islink(full):
+        # A symlink to a regular file (the stdlib's lib-dynload/_sqlite3) is staged as that file: scan it.
+        if os.path.islink(full) and not os.path.isfile(full):
             continue
         if ".so" in os.path.basename(full):
             yield full

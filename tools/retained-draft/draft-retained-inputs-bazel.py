@@ -178,7 +178,8 @@ def main():
             (root / "verification" / "retained-project-acceptance.json").read_bytes()).hexdigest(),
         "tools": [tool(t["name"]) for t in closure["tools"] if t["role"] == "toolchain"
                   and open(root / (TC + t["name"]), "rb").read(4) == b"\x7fELF"],
-        "runtime_library_paths": ["closure/toolchain/lib"],
+        "runtime_library_paths": ["closure/toolchain/lib", "closure/toolchain/openjdk21/lib",
+                                  "closure/toolchain/openjdk21/lib/server"],
         "actions": [
             # The repository's Bazel tests with the checked-in `freebsd` config; the build events land
             # in {output_root}/bazel/bep.json.  Excluded labels are listed in EXCLUDED_TESTS.

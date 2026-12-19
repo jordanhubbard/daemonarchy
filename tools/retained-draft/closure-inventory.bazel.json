@@ -848,6 +848,20 @@
    "mode": "0755",
    "owner": {
     "kind": "pkg",
+    "name": "sqlite3-3.54.1_1,1",
+    "version_origin": "sqlite3-3.54.1_1,1 databases/sqlite3"
+   },
+   "path": "/usr/local/lib/libsqlite3.so.0",
+   "realpath": "/usr/local/lib/libsqlite3.so.3.54.1",
+   "role": "toolchain",
+   "sha256": "0e4565761d1affdc490cd862d71340879e539b5598d8ee2313ecde9cda81c9f4",
+   "size": 1984416,
+   "soname": "libsqlite3.so.0"
+  },
+  {
+   "mode": "0755",
+   "owner": {
+    "kind": "pkg",
     "name": "openssl-3.5.10_1,1",
     "version_origin": "openssl-3.5.10_1,1 security/openssl"
    },
