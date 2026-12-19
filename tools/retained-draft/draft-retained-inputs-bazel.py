@@ -44,7 +44,7 @@ TC = "closure/toolchain/bin/"
 EXCLUDED_TOP = {".git", ".literate", "retained-out", "_build", ".litai-cache-locks", "generated", "bazel-bin",
                 "bazel-out", "bazel-testlogs", "bazel-daemonarchy"}
 # Excluded by run-bazel-tests.sh, in plain view: the first times out natively (undiagnosed), the second needs QEMU.
-EXCLUDED_TESTS = ("//tests:installer_progress_py", "//tests:qemu_worker_py")
+EXCLUDED_TESTS = ("//tests:installer_progress_py", "//tests:qemu_worker_py", "//tests:vt_console_colors_py")
 DOC_INCLUDE = ("docs/**/*.md", "*.md", "components/**/*.md", "secureboot/**/*.md",
                "overlay/**/*.md", "skills/**/*.md", "workflows/**/*.md", "sdk/**/*.md",
                "tools/**/*.md")

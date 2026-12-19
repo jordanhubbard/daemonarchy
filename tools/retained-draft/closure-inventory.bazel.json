@@ -575,6 +575,20 @@
    "soname": "libjpeg.so.8"
   },
   {
+   "mode": "0755",
+   "owner": {
+    "kind": "pkg",
+    "name": "jq-1.8.2_1",
+    "version_origin": "jq-1.8.2_1 textproc/jq"
+   },
+   "path": "/usr/local/lib/libjq.so.1",
+   "realpath": "/usr/local/lib/libjq.so.1.0.4",
+   "role": "toolchain",
+   "sha256": "20530089243bccaec06ebcbc45db82ec076b5e1f79389ee7ddaea9f10923b622",
+   "size": 417248,
+   "soname": "libjq.so.1"
+  },
+  {
    "mode": "0444",
    "owner": {
     "kind": "base-system"
@@ -717,6 +731,20 @@
    "soname": "libnv.so.1"
   },
   {
+   "mode": "0755",
+   "owner": {
+    "kind": "pkg",
+    "name": "oniguruma-6.9.10_1",
+    "version_origin": "oniguruma-6.9.10_1 devel/oniguruma"
+   },
+   "path": "/usr/local/lib/libonig.so.5",
+   "realpath": "/usr/local/lib/libonig.so.5.5.0",
+   "role": "toolchain",
+   "sha256": "938f06b98c887365f435bebefe064dec9dc6a62f613d2029eab096e86da018d1",
+   "size": 650552,
+   "soname": "libonig.so.5"
+  },
+  {
    "mode": "0444",
    "owner": {
     "kind": "base-system"
@@ -755,6 +783,30 @@
    "sha256": "bc29f4a3b46ab896d9a0a9f861222bfae89876027e9abd998a8bb44873eb24bc",
    "size": 242808,
    "soname": "libpng16.so.16"
+  },
+  {
+   "mode": "0444",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/lib/libprivateldns.so.5",
+   "realpath": "/usr/lib/libprivateldns.so.5",
+   "role": "toolchain",
+   "sha256": "608a9fba53ea24d1edb6136e14363800732cf9ff41da3fdffde7577880fc28d6",
+   "size": 442488,
+   "soname": "libprivateldns.so.5"
+  },
+  {
+   "mode": "0444",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/lib/libprivatessh.so.5",
+   "realpath": "/usr/lib/libprivatessh.so.5",
+   "role": "toolchain",
+   "sha256": "11e3faca70491e7713aae5805959a1e3db24de020903305f652b254c3a3cbf1b",
+   "size": 856760,
+   "soname": "libprivatessh.so.5"
   },
   {
    "mode": "0444",
@@ -1025,7 +1077,7 @@
  ],
  "problems": [],
  "schema": "daemonarchy/retained-closure-inventory@1",
- "spec_sha256": "ee0635a10c9417cb080f709c58f67a9c1605eb967832f7714f4a3a15f2ce622d",
+ "spec_sha256": "c4650b5465cbdfacdfffaab36f2c0bba18e17a3a471b692b7a71450e0604ee07",
  "tools": [
   {
    "libraries": [
@@ -1203,6 +1255,41 @@
     "libsys.so.7"
    ],
    "mode": "0555",
+   "name": "cksum",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/bin/cksum",
+   "realpath": "/usr/bin/cksum",
+   "role": "toolchain",
+   "sha256": "31fc3cd4ba49045a729d7d0a780357283fcc474b604e9cd8dae795f3024c2057",
+   "size": 10736,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libsys.so.7",
+    "libutil.so.10"
+   ],
+   "mode": "0555",
+   "name": "cmp",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/bin/cmp",
+   "realpath": "/usr/bin/cmp",
+   "role": "toolchain",
+   "sha256": "816e869f3883464f8155075d7ca5a2ec7e1f9d32f95dd84e3d22b1aeb91474ce",
+   "size": 16088,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libsys.so.7"
+   ],
+   "mode": "0555",
    "name": "cp",
    "owner": {
     "kind": "base-system"
@@ -1355,6 +1442,30 @@
   {
    "libraries": [
     "libc.so.7",
+    "libgcc_s.so.1",
+    "libintl.so.8",
+    "libpcre2-8.so.0",
+    "libsys.so.7",
+    "libthr.so.3",
+    "libz.so.6"
+   ],
+   "mode": "0755",
+   "name": "git",
+   "owner": {
+    "kind": "pkg",
+    "name": "git-2.56.1_2",
+    "version_origin": "git-2.56.1_2 devel/git"
+   },
+   "path": "/usr/local/bin/git",
+   "realpath": "/usr/local/bin/git",
+   "role": "toolchain",
+   "sha256": "2c146f4a945e9b1f6ae7ce72f429a299d574475ce6f4408236cca3a62ed4f3a7",
+   "size": 4118328,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
     "libregex.so.1",
     "libsys.so.7"
    ],
@@ -1433,6 +1544,24 @@
    "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
   },
   {
+   "libraries": [
+    "libc.so.7",
+    "libmd.so.7",
+    "libsys.so.7"
+   ],
+   "mode": "0555",
+   "name": "install",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/bin/install",
+   "realpath": "/usr/bin/install",
+   "role": "toolchain",
+   "sha256": "181661406eb4d0f5d6278cd1b7d33bcdc03bc1597b0ad2d72c023a94f92a23f9",
+   "size": 30816,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
    "interpreter": "/bin/sh",
    "libraries": [],
    "mode": "0555",
@@ -1448,6 +1577,30 @@
    "sha256": "ad693342203367824dcbd7e21de51699f967b8a919448612fa0893535715f758",
    "size": 21018,
    "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libgcc_s.so.1",
+    "libjq.so.1",
+    "libm.so.5",
+    "libonig.so.5",
+    "libsys.so.7",
+    "libthr.so.3"
+   ],
+   "mode": "0755",
+   "name": "jq",
+   "owner": {
+    "kind": "pkg",
+    "name": "jq-1.8.2_1",
+    "version_origin": "jq-1.8.2_1 textproc/jq"
+   },
+   "path": "/usr/local/bin/jq",
+   "realpath": "/usr/local/bin/jq",
+   "role": "toolchain",
+   "sha256": "c3a76658eb2e7c13f0018f6503e91302e3c2873d818e7f399e0932abd584b9e8",
+   "size": 24696,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
   },
   {
    "libraries": [
@@ -1511,6 +1664,28 @@
     "libthr.so.3"
    ],
    "mode": "0555",
+   "name": "lua5.4",
+   "owner": {
+    "kind": "pkg",
+    "name": "lua54-5.4.8_1",
+    "version_origin": "lua54-5.4.8_1 lang/lua54"
+   },
+   "path": "/usr/local/bin/lua54",
+   "realpath": "/usr/local/bin/lua54",
+   "role": "toolchain",
+   "sha256": "b335bcc8cb6f63956eba82e132c9b0508bcf094be497256e5b684adf03b020e6",
+   "size": 279768,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libgcc_s.so.1",
+    "libm.so.5",
+    "libsys.so.7",
+    "libthr.so.3"
+   ],
+   "mode": "0555",
    "name": "lua54",
    "owner": {
     "kind": "pkg",
@@ -1523,6 +1698,28 @@
    "sha256": "b335bcc8cb6f63956eba82e132c9b0508bcf094be497256e5b684adf03b020e6",
    "size": 279768,
    "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libgcc_s.so.1",
+    "libm.so.5",
+    "libsys.so.7",
+    "libthr.so.3"
+   ],
+   "mode": "0555",
+   "name": "luac",
+   "owner": {
+    "kind": "pkg",
+    "name": "lua54-5.4.8_1",
+    "version_origin": "lua54-5.4.8_1 lang/lua54"
+   },
+   "path": "/usr/local/bin/luac54",
+   "realpath": "/usr/local/bin/luac54",
+   "role": "toolchain",
+   "sha256": "155287e10f25c145a5d3fc096e9723003125cd61195a1b1942969a0c5e417e1e",
+   "size": 204752,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
   },
   {
    "libraries": [
@@ -1616,6 +1813,23 @@
    "sha256": "3bea2cfadd9af64e5eab58749a86e9b19cebcef76ebf854bf5020802e351f676",
    "size": 32752,
    "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libsys.so.7"
+   ],
+   "mode": "0555",
+   "name": "od",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/bin/od",
+   "realpath": "/usr/bin/od",
+   "role": "toolchain",
+   "sha256": "6008c0e8c94135f330f4991bb546b583127865b9dec2364d2824aaf8e9bd9756",
+   "size": 28936,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
   },
   {
    "libraries": [
@@ -1794,6 +2008,43 @@
   {
    "libraries": [
     "libc.so.7",
+    "libm.so.5",
+    "libsys.so.7"
+   ],
+   "mode": "0555",
+   "name": "seq",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/bin/seq",
+   "realpath": "/usr/bin/seq",
+   "role": "toolchain",
+   "sha256": "c1cd92d2fcc9c4580f6de6f98f70fa7c89b5fe088ec7ecd7556ffa5145f3924d",
+   "size": 12208,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libsys.so.7"
+   ],
+   "mode": "0555",
+   "name": "setsid",
+   "owner": {
+    "kind": "pkg",
+    "name": "setsid-2.37",
+    "version_origin": "setsid-2.37 sysutils/setsid"
+   },
+   "path": "/usr/local/bin/setsid",
+   "realpath": "/usr/local/bin/setsid",
+   "role": "toolchain",
+   "sha256": "b4ea1923660467d66701368d035511de47970b32eb2d3da090038a3561d22f83",
+   "size": 8192,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
     "libedit.so.8",
     "libsys.so.7",
     "libtinfow.so.9"
@@ -1834,6 +2085,27 @@
   {
    "libraries": [
     "libc.so.7",
+    "libcap_fileargs.so.1",
+    "libcasper.so.1",
+    "libmd.so.7",
+    "libnv.so.1",
+    "libsys.so.7"
+   ],
+   "mode": "0555",
+   "name": "sha256sum",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/sbin/sha256sum",
+   "realpath": "/sbin/sha256sum",
+   "role": "toolchain",
+   "sha256": "0af6e4fc30bf82a4653fc7efbcf5410fe0a0876dc387cc4bd52b07dd14f2200a",
+   "size": 38744,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
     "libsys.so.7"
    ],
    "mode": "0555",
@@ -1869,6 +2141,32 @@
   {
    "libraries": [
     "libc.so.7",
+    "libcrypt.so.5",
+    "libcrypto.so.35",
+    "libgcc_s.so.1",
+    "libmd.so.7",
+    "libprivateldns.so.5",
+    "libprivatessh.so.5",
+    "libssl.so.35",
+    "libsys.so.7",
+    "libthr.so.3",
+    "libz.so.6"
+   ],
+   "mode": "0555",
+   "name": "ssh-keygen",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/bin/ssh-keygen",
+   "realpath": "/usr/bin/ssh-keygen",
+   "role": "toolchain",
+   "sha256": "1fda7a17803bbb6eb1cb7da56650fb42dc1de9ee8749e779da88623982a03cc8",
+   "size": 118640,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
     "libsys.so.7"
    ],
    "mode": "0555",
@@ -1882,6 +2180,23 @@
    "sha256": "3a9fdaf268bf951a9fbc4731c1bba8763e08b6af183296f03f289005d4a5e832",
    "size": 18104,
    "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libsys.so.7"
+   ],
+   "mode": "0555",
+   "name": "sync",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/bin/sync",
+   "realpath": "/bin/sync",
+   "role": "toolchain",
+   "sha256": "e83963ec422fe53a6a3e67e61787d6ad24c3b4ddcbdfaf2ae7312455891f8077",
+   "size": 4512,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
   },
   {
    "libraries": [
@@ -1964,6 +2279,23 @@
    "sha256": "8bedad964c31b3b8b01fcc411e0e57b0efd058118b173764a01a284728336e38",
    "size": 11384,
    "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libsys.so.7"
+   ],
+   "mode": "0555",
+   "name": "timeout",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/bin/timeout",
+   "realpath": "/bin/timeout",
+   "role": "toolchain",
+   "sha256": "d2fe793ac099fdbc890eceb7139d64b091f18a9ead492b4526ec267689cd8a3d",
+   "size": 13232,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
   },
   {
    "libraries": [
@@ -2064,6 +2396,41 @@
   {
    "libraries": [
     "libc.so.7",
+    "libsys.so.7",
+    "libutil.so.10"
+   ],
+   "mode": "0555",
+   "name": "truncate",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/bin/truncate",
+   "realpath": "/usr/bin/truncate",
+   "role": "toolchain",
+   "sha256": "c8e95bb3c016fcab22f70323e033fa4f2e2ab9199524737714a5fa5da4cc8313",
+   "size": 8240,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libsys.so.7"
+   ],
+   "mode": "0555",
+   "name": "tty",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/bin/tty",
+   "realpath": "/usr/bin/tty",
+   "role": "toolchain",
+   "sha256": "8c6114d750129c1f4c6b803901b18743a086f7ad5f57a5bb9f214d5eba592eb7",
+   "size": 5208,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
     "libsys.so.7"
    ],
    "mode": "0555",
@@ -2116,6 +2483,23 @@
    "sha256": "e7f8d8415ff3634c035341a3bb3b7f12c30dc19b3037af8ea53f5bd5ebf9dc8a",
    "size": 12504,
    "why": "command used by a Bazel test run (run-bazel-tests.sh, bazel's own launcher, or the test scripts), by this draft's reading of tests/run-test.sh and the test sources"
+  },
+  {
+   "libraries": [
+    "libc.so.7",
+    "libsys.so.7"
+   ],
+   "mode": "0555",
+   "name": "whoami",
+   "owner": {
+    "kind": "base-system"
+   },
+   "path": "/usr/bin/whoami",
+   "realpath": "/usr/bin/whoami",
+   "role": "toolchain",
+   "sha256": "81909866fe49af456de3cfc33be926dd9a4a4ffe3318f64d00449acb9ff8dffe",
+   "size": 12664,
+   "why": "called by name by tests in //tests:all under the sealed PATH (live run 2026-12-18)"
   },
   {
    "libraries": [
