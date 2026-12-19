@@ -63,3 +63,23 @@ FreeBSD-captured inventory, which fits because the generator only reads and hash
 dependencies for FreeBSD. This is another reason the 1.7 retained run needs a defined, reproducible worker
 runtime and not a per-host install.
 
+
+## Retained-project plan on `msibsd.local` (2026-12-18)
+
+`litai rebuild . --target freebsd --retained-project MANIFEST --retained-project-profile tools/retained-draft/profile.bazel.draft.json
+--retained-project-plan` returned `ok: true`, `admitted: false` on `msibsd.local` (FreeBSD 16.0-CURRENT amd64) with `litai` 1.5.2 in a
+virtual environment holding the exact pinned dependencies (`cryptography` 50.0.1 and `rpds-py` built from source with the `rust` package).
+Plan authorization identity `sha256:be50ea45ec32cc345576c21d171744de5c146e9115a232006d1d9e0a81a0cb0c`; manifest
+`sha256:fa7ca340f6f497251ac74a61c59d08af1b88ca91ad85bd36cec157e72483d521` (2599 members, 306 directories), profile
+`sha256:326e9f903836cb34acd7a8670cb15aeaa835e070027d2ab843b7a1e07e53d197`. A plan grants no admission and is not evidence of a build or a test.
+
+What it took, in order: the closure inventory now treats a library the JDK tree carries itself (`libjvm.so`) as resolved (no problems); the profile needs
+an independent acceptance stage; acceptance cases must run an executable the build action exports (`bazel/bazel-verify`, installed by
+`run-bazel-tests.sh`); `--target freebsd` is required, because the plan refuses a profile that names another target or worker; and the manifest must be
+generated on the worker that plans (a manifest generated on Linux differed by 83 bytes in tree contents and was refused: "Retained input inventory changed").
+
+**Not done.** No `--authorize-retained-project` (the operator's step), no live run, no receipt, so `verification/current.json` is still missing.
+The Nix half is not a profile action: a non-root `nix-build` against a private store (`--store local?root=...`, no sandbox) crashed with a segmentation
+fault (exit 139) with the trial Nix 2.37, and a root-owned `/nix` needs root, which a sealed run does not have. Also open: the ambient inputs (dynamic
+linker, `/bin/sh`) have no preflight action here, `daemonarchy-src` is not a retained input (so `//bin:bin_nix` is built by the wrapper, not by this profile),
+and the two excluded tests stay excluded (`installer_progress_py` times out, `qemu_worker_py` needs QEMU).
