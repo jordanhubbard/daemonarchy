@@ -192,11 +192,15 @@ def main():
                  "exclude": sorted(tr.get("exclude", [])), "why": tr.get("why", ""), **info,
                  "owner": owner(members[0]) if members else None}
         if tr.get("scan_libs"):
+            # A library the tree carries itself (the JDK's libjvm.so under lib/server) resolves at run
+            # time from the tree, so ldd(1) not finding it from outside is not a problem.
+            own = {os.path.basename(m) for m in members}
             for so in elf_candidates(members):
                 found = libraries(so)
                 if found:
                     inside = {k: v for k, v in found.items()
-                              if v is None or not os.path.realpath(v).startswith(tr["source"] + "/")}
+                              if (v is None and k not in own)
+                              or (v is not None and not os.path.realpath(v).startswith(tr["source"] + "/"))}
                     add_libs(os.path.relpath(so, tr["source"]), role, inside)
         trees.append(entry)
 
