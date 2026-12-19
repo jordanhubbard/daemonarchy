@@ -30,6 +30,9 @@ other tools of `profiles/base.packages` from the start. `base_image` in `fleet/c
    Bazel names a missing package when it fails; add that directory to the sparse set and build again until it passes. `JAVA_HOME` is
    `/usr/local/openjdk21` on the image.
 5. The first target proven this way was `//sbin/md5` (aarch64, 2026-12-18): same NEEDED libraries as on the older workers and the same output as the system tools.
+6. amd64 (2026-12-18): the same steps on a KVM host (QEMU q35, `-bios` OVMF, 8 CPUs, 12G, ssh forwarded on loopback) built `//sbin/md5` with the same
+   result. The tree needs `git sparse-checkout init --no-cone` and leading-slash paths (cone mode rejects top-level files); `//sbin/md5` also needed
+   `/sys/sys`, `/sys/crypto` and its `sha2` and `skein` subdirectories. Check the host key from inside the VM before trusting a loopback first contact.
 
 The test user's password is the test-VM one: use these workers on a private network only, or change it before any wider use.
 
