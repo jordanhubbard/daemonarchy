@@ -18,6 +18,11 @@
 # Omarchy ports, the GPU and Wi-Fi kernel modules, and the matching Linux NVIDIA
 # libraries come from the package repository on the ISO,
 # everything else from pkg.FreeBSD.org.
+#
+# package_backend=nix (set in the install configuration; default pkg) installs a Nix package set instead of pkg
+# packages: the store closure is copied to /nix/store, the packages are laid out by their install manifests, and
+# the system and default profiles get a generation (nix-install, docs/nix-installer.md). The base and kernel sets,
+# the boot loader and the ZFS pool are the same. The 1.6 releases use pkg.
 
 set -euo pipefail
 
@@ -69,6 +74,18 @@ source "$(dirname "$0")/secureboot-options"
 source "$(dirname "$0")/package-repository"
 source "$(dirname "$0")/apple-firmware"
 source "$(dirname "$0")/sound-setup"
+# The package backend: pkg (the default; every 1.6 image) or nix (a Nix package set, docs/nix-installer.md).
+package_backend=${package_backend:-pkg}
+nix_set=${nix_set:-$ISO_SHARE/nix-set}
+case $package_backend in
+  pkg) ;;
+  nix)
+    [[ $install_profile == base ]] || { echo 'The nix package backend installs the base profile only; the desktop is not yet a Nix package set.' >&2; exit 1; }
+    "$(dirname "$0")/nix-install" check --set "$nix_set" || { echo "The Nix package set $nix_set is incomplete; no disk was changed." >&2; exit 1; }
+    ;;
+  *) echo "Unsupported package backend: $package_backend" >&2; exit 1 ;;
+esac
+if [[ $package_backend == pkg ]]; then
 package_repository_prepare "$ISO_SHARE"
 package_cache_validate
 if [[ -n ${package_cache_url:-} && $package_repository_tag == "$package_repository_stable_tag" ]]; then
@@ -76,9 +93,10 @@ if [[ -n ${package_cache_url:-} && $package_repository_tag == "$package_reposito
   exit 1
 fi
 package_cache_check_metadata
+fi
 macbook_bcm4364=false
 # The BCM4364 driver package exists only for the amd64 (Intel Mac) image.
-if [[ $image_arch == amd64 && $(kenv smbios.system.product 2>/dev/null || true) == MacBookPro16,1 ]]; then
+if [[ $package_backend == pkg && $image_arch == amd64 && $(kenv smbios.system.product 2>/dev/null || true) == MacBookPro16,1 ]]; then
   macbook_bcm4364=true
 fi
 checkout_options_prepare "$ISO_SHARE/checkouts.json"
@@ -340,6 +358,8 @@ zfs create -o mountpoint=/tmp -o exec=on -o setuid=off "$POOL/tmp"
 zfs create -o mountpoint=/usr -o canmount=off "$POOL/usr"
 zfs create -o setuid=off "$POOL/usr/ports"
 zfs create "$POOL/usr/src"
+# The Nix store is append-only and shared by every boot environment, so it is not part of one.
+[[ $package_backend != nix ]] || zfs create -o mountpoint=/nix -o setuid=off "$POOL/nix"
 zfs create -o mountpoint=/var -o canmount=off "$POOL/var"
 for ds in audit crash log mail; do
   zfs create -o exec=off -o setuid=off "$POOL/var/$ds"
@@ -618,6 +638,13 @@ esac
 
 # ---------------------------------------------------------------- packages
 
+if [[ $package_backend == nix ]]; then
+  phase install "Installing the Nix package set"
+  mount -t devfs devfs "$TARGET/dev"
+  traced nix_install "$(dirname "$0")/nix-install" install --set "$nix_set" --target "$TARGET"
+  # The account keeps the base system's shell unless the set brought bash.
+  [[ -e $TARGET/bin/bash || ! -x $TARGET/usr/local/bin/bash ]] || ln -s /usr/local/bin/bash "$TARGET/bin/bash"
+else
 phase fetch "Downloading Daemonarchy packages from pkg.FreeBSD.org"
 # Restore the DNS servers the network check proved if a lease renewal on the
 # live system replaced them.
@@ -870,15 +897,18 @@ Daemonarchy-Checkouts: {
   enabled: yes
 }
 EOF
+fi
 
 # ---------------------------------------------------------------- users
 
 phase user "Configuring $username"
+if [[ $package_backend == pkg ]]; then
 pw -R "$TARGET" usermod "$username" -s /usr/local/bin/bash
 
 mkdir -p "$TARGET/usr/local/etc/sudoers.d"
 echo '%wheel ALL=(ALL:ALL) ALL' >"$TARGET/usr/local/etc/sudoers.d/wheel"
 chmod 0440 "$TARGET/usr/local/etc/sudoers.d/wheel"
+fi
 
 home=$TARGET/home/$username
 if [[ -n $full_name || -n $email_address ]]; then
@@ -914,6 +944,7 @@ fi
 # The working checkout belongs to the selected user. Seed packages own only
 # immutable payloads; updates and removals cannot replace local source edits.
 for checkout_kind in ports src; do
+  [[ $package_backend == pkg ]] || continue
   [[ $checkout_kind == ports && $install_ports == true || $checkout_kind == src && $install_src == true ]] || continue
   phase checkouts "Installing the $checkout_kind Git checkout"
   traced "checkout_$checkout_kind" chroot "$TARGET" /usr/local/sbin/daemonarchy-checkouts "$checkout_kind" "$username"
@@ -926,7 +957,11 @@ done
 # own, so a check made after them would report that work as corruption (and pkg
 # aborts on a path that became a directory).
 log "Checking installed package files."
+if [[ $package_backend == nix ]]; then
+  traced package_integrity "$(dirname "$0")/nix-install" verify --target "$TARGET"
+else
 traced package_integrity install_verify_package_integrity "$diagnostics_dir/package-integrity.log" pkg_target
+fi
 if [[ $install_profile == desktop ]]; then
 cuda_install_support "$TARGET" "$ISO_SHARE"
 # Launchers for Windows programs and Steam (amd64 only; nothing of Wine's or Valve's is installed).
@@ -967,9 +1002,11 @@ fi
 # ---------------------------------------------------------------- done
 
 phase finish "Finishing up"
-trace_package_inventory || true
+[[ $package_backend == nix ]] || trace_package_inventory || true
 chroot "$TARGET" pw usershow "$username" >/dev/null
-if [[ $install_profile == desktop ]]; then
+if [[ $package_backend == nix ]]; then
+  [[ -L $TARGET/nix/var/nix/profiles/system && -x $TARGET/usr/local/bin/nix ]] || { echo 'The Nix system profile or the Nix tools are missing.' >&2; exit 1; }
+elif [[ $install_profile == desktop ]]; then
 for package in daemonarchy omarchy sddm hyprland; do
   pkg_target info -e "$package" || { echo "Missing required desktop package: $package" >&2; exit 1; }
 done

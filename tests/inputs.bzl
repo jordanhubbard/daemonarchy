@@ -957,6 +957,14 @@ TEST_INPUTS = {
     "package_mirror_plan_py": [
         "//:scripts/package-mirror-plan.py",
     ],
+    "nix_install_builder_sh": [
+        "//:overlay/usr/local/libexec/daemonarchy-installer/nix-install",
+        "//:scripts/nix-set-export.sh",
+    ],
+    "nix_install_sh": [
+        "//:overlay/usr/local/libexec/daemonarchy-installer/install",
+        "//:overlay/usr/local/libexec/daemonarchy-installer/nix-install",
+    ],
     "package_repository_sh": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/install",
         "//:overlay/usr/local/libexec/daemonarchy-installer/package-repository",
