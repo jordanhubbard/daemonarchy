@@ -18,6 +18,15 @@ cherry-pick it from `main` onto that release branch (`git cherry-pick -x`).
 Never commit to a release branch alone. If a release branch was changed
 directly, merge it back into `main` straight away.
 
+## Monorepo transition (1.7+ vs 1.6.x)
+
+All ongoing development (Daemonarchy 1.7 and later) takes place in the
+monorepo **`jordanhubbard/daemonarchy`**. After their final pre-monorepo
+synchronization, the sibling repositories (`daemonarchy-src`,
+`daemonarchy-ports`, `daemonarchy-desktop`, `omarchy`, and `omarchy-freebsd`)
+direct all new changes to `jordanhubbard/daemonarchy`; only `1.6.x` releases
+remain on the pre-monorepo multi-repository layout.
+
 <!-- CODEGRAPH_START -->
 ## CodeGraph
 
