@@ -1,0 +1,10 @@
+load("//build/rules:kbi.bzl", "kernel_kbi")
+
+package(default_visibility = ["//visibility:public"])
+
+kernel_kbi(
+    name = "kbi",
+    headers = ["include/linuxdrv_kbi.h"],
+    kind = "linuxdrv",
+    symbols = "kbi.symbols",
+)

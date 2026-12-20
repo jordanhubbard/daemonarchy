@@ -1712,3 +1712,16 @@ remains open; report files do not establish a passing gate.
   - [ ] Document the user-run `litai` operations on `/usr/src` and `/usr/ports`.
 - **Evidence:**
   - [ ] `pkg install` of the package on an installed image runs `litai` successfully against the system's checkouts; the package is in the signed feed and its version is pinned to a framework release.
+
+### [ ] MONO-001 — Merge src and ports into a unified modular monorepo in daemonarchy
+
+- **Priority:** P0
+- **Owner:** whole product, every repository
+- **Direction:** Eliminate all distinction between src and ports for 1.7 by consolidating kernel, Linux ABI, Linux driver loader, drivers, core runtime, packages, desktop integration, profiles and image assembly into a single Bazel + Nix + Literate AI monorepo in daemonarchy.
+- **Conclusion:** Phase 0/1 started on 2026-12-20 after operator confirmation of the five unification decisions (unified /usr prefix with compat symlinks, folding daemonarchy-desktop and omarchy-freebsd while fetching omarchy externally, amd64 + aarch64 targets, snapshot-only import archiving legacy repos for 1.6.x maintenance, and curated-then-complete package migration).
+- **Depends on:** REL170-001
+- **Completion prerequisites:** none
+- **Implementation:**
+  - [ ] Stand up unified //build/{rules,nix,toolchain,sysroot,cache,fetch} core with PkgOutputInfo, nix_pkg and nix_system_index; import //kernel (with //kernel/linuxabi and //kernel/linuxdrv KBI contract), //drivers/{native,linux} and //boot; migrate deduplicated //pkgs/<domain>/<name> closures, //profiles and //images; unify Literate AI 1.5.2 Component ownership and archive legacy 1.6.x split repos.
+- **Evidence:**
+  - [ ] Pending: unified Bazel + Nix build/index tests and Phase 1 vertical slice on macOS/Linux/FreeBSD, followed by amd64 and aarch64 native kernel/package/ISO/Docker/driver QEMU and hardware acceptance receipts.

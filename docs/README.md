@@ -15,6 +15,8 @@ another version are historical records.
 - [Daemonarchy 1.6.1 release notes](release-1.6.1.md) and its [plan](roadmap/release-1.6.1.md)
 - [1.6.2 plan: the daemonarchy-base image and the post-1.6.1 fixes](roadmap/release-1.6.2.md) (planned, not released)
 - [1.7 plan: Bazel, Nix and Docker, and a departure from FreeBSD](roadmap/release-1.7.0.md)
+- [1.7 plan: monorepo unification — merging `src` and `ports` into `daemonarchy` (MONO-001)](roadmap/monorepo-unification-plan.md)
+- [1.7 plan: shared build caches (CACHE-001)](roadmap/shared-caches.md)
 - [1.7 plan: Nix, what upstream already has](roadmap/nix-gap-analysis.md)
 - [1.7 plan: Nix in a FreeBSD jail, a first amd64 trial (partial)](roadmap/nix-freebsd-trial-20261217.md)
 - [1.7 plan: the pkg shim contract for Nix](roadmap/pkg-shim-contract.md)

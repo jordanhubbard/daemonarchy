@@ -1,0 +1,47 @@
+{
+  "schema": "daemonarchy/upstream-path-map@1",
+  "purpose": "Maps historical daemonarchy-src and daemonarchy-ports paths to unified 1.7 monorepo paths for provenance and selective upstream security patch translation.",
+  "imports": [],
+  "prefix_rules": [
+    {
+      "from_repo": "daemonarchy-src",
+      "from_prefix": "sys/compat/linux/",
+      "to_prefix": "kernel/linuxabi/"
+    },
+    {
+      "from_repo": "daemonarchy-src",
+      "from_prefix": "sys/compat/linuxkpi/",
+      "to_prefix": "kernel/linuxdrv/"
+    },
+    {
+      "from_repo": "daemonarchy-src",
+      "from_prefix": "sys/modules/",
+      "to_prefix": "drivers/native/"
+    },
+    {
+      "from_repo": "daemonarchy-src",
+      "from_prefix": "sys/",
+      "to_prefix": "kernel/core/"
+    },
+    {
+      "from_repo": "daemonarchy-src",
+      "from_prefix": "stand/",
+      "to_prefix": "boot/"
+    },
+    {
+      "from_repo": "daemonarchy-src",
+      "from_prefix": "bin/",
+      "to_prefix": "pkgs/core/"
+    },
+    {
+      "from_repo": "daemonarchy-src",
+      "from_prefix": "lib/",
+      "to_prefix": "pkgs/core/"
+    },
+    {
+      "from_repo": "daemonarchy-ports",
+      "from_prefix": "graphics/",
+      "to_prefix": "drivers/linux/"
+    }
+  ]
+}

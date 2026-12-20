@@ -58,6 +58,7 @@ Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-1
    peer-to-peer caching of package content.
 10. **5BSD-001: evaluate 5BSD.** A thorough investigation of [5BSD](https://github.com/5BSD), its security work and its SDK.
     The result is a recommendation on integrating them into Daemonarchy 1.7.
+11. **MONO-001: unified modular monorepo.** Merge `src` and `ports` completely into `daemonarchy` as one Bazel + Nix + Literate AI package system with no base-vs-ports distinction; see [the monorepo unification plan](monorepo-unification-plan.md).
 
 ## Bazel bootstrap (BAZEL-001, started)
 

@@ -1,0 +1,8 @@
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "kbi.bzl",
+    "pkg.bzl",
+    "providers.bzl",
+    "sbom.bzl",
+])
