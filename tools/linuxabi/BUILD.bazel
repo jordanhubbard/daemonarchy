@@ -4,6 +4,7 @@ package(default_visibility = ["//visibility:public"])
 
 exports_files([
     "audit.py",
+    "run-docker-smoke.sh",
     "test_audit.py",
 ])
 
