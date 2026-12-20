@@ -1,0 +1,124 @@
+load("@rules_cc//cc:defs.bzl", "cc_toolchain")
+load(":cc_toolchain_config.bzl", "freebsd_cc_toolchain_config")
+load(":native.bzl", "native_cc_tools")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(name = "empty")
+
+# The stage-1 compiler and linker (--//sysroot:native_cc): clang and lld from this tree and the libraries they load.
+native_cc_tools(
+    name = "native_tools",
+    clang = "//pkgs/dev/clang/clang:clang",
+    lld = "//pkgs/dev/clang/lld:ld.lld",
+    libs = [
+        "//pkgs/dev/clang/libclang:libprivateclang.so.21",
+        "//pkgs/dev/clang/libllvm:libprivatellvm.so.21",
+        "//pkgs/libs/libz:libz.so.6",
+        "//pkgs/libs/libzstd:libprivatezstd.so.5",
+        "//pkgs/libs/libexecinfo:libexecinfo.so.1",
+        "//pkgs/libs/ncurses/ncurses:libncursesw.so.9",
+        "//pkgs/libs/ncurses/tinfo:libtinfow.so.9",
+    ],
+)
+
+filegroup(
+    name = "native_files",
+    srcs = select({
+        "//build/sysroot:native_on": [":native_tools", "native_cc.sh"],
+        "//conditions:default": [],
+    }),
+)
+
+# The headers a hermetic compile action reads (--//sysroot:hermetic); none otherwise.
+[
+    filegroup(
+        name = "compile_files_" + cpu,
+        srcs = select({
+            "//build/sysroot:hermetic_on": [
+                "//build/sysroot:compiler_include",
+                "//build/sysroot:include_" + ("amd64" if cpu == "x86_64" else "arm64"),
+            ],
+            "//conditions:default": [],
+        }) + select({
+            "//build/sysroot:overlay_on": ["//build/sysroot:overlay"],
+            "//conditions:default": [],
+        }) + [":native_files"],
+    )
+    for cpu in ["x86_64", "aarch64"]
+]
+
+# What a hermetic link action reads (--//sysroot:hermetic_link): the staged crt files and libraries.
+filegroup(
+    name = "link_files",
+    srcs = select({
+        "//build/sysroot:libs_on": ["//build/sysroot:libs"],
+        "//conditions:default": [],
+    }) + [":native_files"],
+)
+
+[
+    filegroup(
+        name = "all_files_" + cpu,
+        srcs = [
+            ":compile_files_" + cpu,
+            ":link_files",
+        ],
+    )
+    for cpu in ["x86_64", "aarch64"]
+]
+
+# One C toolchain per CPU. The flags follow bsd.prog.mk: -O2 -pipe, stack protector, PIE, relro and
+# now, and no C++ runtime. Bazel picks the one whose CPU matches the execution platform.
+[
+    [
+        freebsd_cc_toolchain_config(
+            name = "freebsd_c_config_" + cpu,
+            cpu = cpu,
+            copts = [
+                "-O2", "-pipe", "-fno-strict-aliasing", "-fstack-protector-strong", "-fPIE",
+                "-Wall", "-Wno-format-zero-length", "-Wsystem-headers",
+            ],
+            exe_linkopts = ["-pie"],
+            linkopts = ["-Wl,-z,relro", "-Wl,-z,now"],
+            include_dirs = ["/usr/include", "/usr/lib/clang"],
+            native_cc = select({
+                "//build/sysroot:native_on": True,
+                "//conditions:default": False,
+            }),
+            hermetic = select({
+                "//build/sysroot:hermetic_on": True,
+                "//conditions:default": False,
+            }),
+            sysroot_root = "@freebsd_sysroot//:%s/ROOT" % ("amd64" if cpu == "x86_64" else "arm64"),
+            compiler_root = "@freebsd_sysroot//:compiler/ROOT",
+            lib_sysroot = select({
+                "//build/sysroot:libs_on": "//build/sysroot:libs",
+                "//conditions:default": None,
+            }),
+            gen_include = select({
+                "//build/sysroot:overlay_on": "//build/sysroot:overlay",
+                "//conditions:default": None,
+            }),
+        ),
+        cc_toolchain(
+            name = "freebsd_c_cc_toolchain_" + cpu,
+            all_files = ":all_files_" + cpu,
+            compiler_files = ":compile_files_" + cpu,
+            dwp_files = ":empty",
+            linker_files = ":link_files",
+            objcopy_files = ":empty",
+            strip_files = ":empty",
+            toolchain_config = ":freebsd_c_config_" + cpu,
+            toolchain_identifier = "freebsd-c-" + cpu,
+        ),
+        toolchain(
+            name = "freebsd_c_toolchain_" + cpu,
+            exec_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:" + cpu],
+            target_compatible_with = ["@platforms//os:freebsd", "@platforms//cpu:" + cpu],
+            toolchain = ":freebsd_c_cc_toolchain_" + cpu,
+            toolchain_type = "@rules_cc//cc:toolchain_type",
+        ),
+    ]
+    for cpu in ["x86_64", "aarch64"]
+]
