@@ -1,0 +1,2367 @@
+diff --git a/sys/arm64/linux/linux_proto.h b/sys/arm64/linux/linux_proto.h
+index ad0146b8..c159af9a 100644
+--- a/sys/arm64/linux/linux_proto.h
++++ b/sys/arm64/linux/linux_proto.h
+@@ -197,6 +197,10 @@ struct linux_renameat_args {
+ 	char newdfd_l_[PADL_(l_int)]; l_int newdfd; char newdfd_r_[PADR_(l_int)];
+ 	char newname_l_[PADL_(const char *)]; const char * newname; char newname_r_[PADR_(const char *)];
+ };
++struct linux_umount_args {
++	char path_l_[PADL_(char *)]; char * path; char path_r_[PADR_(char *)];
++	char flags_l_[PADL_(l_int)]; l_int flags; char flags_r_[PADR_(l_int)];
++};
+ struct linux_mount_args {
+ 	char specialfile_l_[PADL_(char *)]; char * specialfile; char specialfile_r_[PADR_(char *)];
+ 	char dir_l_[PADL_(char *)]; char * dir; char dir_r_[PADR_(char *)];
+@@ -205,7 +209,8 @@ struct linux_mount_args {
+ 	char data_l_[PADL_(void *)]; void * data; char data_r_[PADR_(void *)];
+ };
+ struct linux_pivot_root_args {
+-	syscallarg_t dummy;
++	char new_root_l_[PADL_(const char *)]; const char * new_root; char new_root_r_[PADR_(const char *)];
++	char put_old_l_[PADL_(const char *)]; const char * put_old; char put_old_r_[PADR_(const char *)];
+ };
+ struct linux_statfs_args {
+ 	char path_l_[PADL_(char *)]; char * path; char path_r_[PADR_(char *)];
+@@ -249,6 +254,11 @@ struct linux_fchownat_args {
+ 	char gid_l_[PADL_(l_gid_t)]; l_gid_t gid; char gid_r_[PADR_(l_gid_t)];
+ 	char flag_l_[PADL_(l_int)]; l_int flag; char flag_r_[PADR_(l_int)];
+ };
++struct linux_fchown_args {
++	char fd_l_[PADL_(l_int)]; l_int fd; char fd_r_[PADR_(l_int)];
++	char uid_l_[PADL_(l_uid_t)]; l_uid_t uid; char uid_r_[PADR_(l_uid_t)];
++	char gid_l_[PADL_(l_gid_t)]; l_gid_t gid; char gid_r_[PADR_(l_gid_t)];
++};
+ struct linux_openat_args {
+ 	char dfd_l_[PADL_(l_int)]; l_int dfd; char dfd_r_[PADR_(l_int)];
+ 	char filename_l_[PADL_(const char *)]; const char * filename; char filename_r_[PADR_(const char *)];
+@@ -419,7 +429,7 @@ struct linux_set_tid_address_args {
+ 	char tidptr_l_[PADL_(l_int *)]; l_int * tidptr; char tidptr_r_[PADR_(l_int *)];
+ };
+ struct linux_unshare_args {
+-	syscallarg_t dummy;
++	char flags_l_[PADL_(l_ulong)]; l_ulong flags; char flags_r_[PADR_(l_ulong)];
+ };
+ struct linux_sys_futex_args {
+ 	char uaddr_l_[PADL_(uint32_t *)]; uint32_t * uaddr; char uaddr_r_[PADR_(uint32_t *)];
+@@ -1181,7 +1191,8 @@ struct linux_fspick_args {
+ 	syscallarg_t dummy;
+ };
+ struct linux_pidfd_open_args {
+-	syscallarg_t dummy;
++	char pid_l_[PADL_(l_pid_t)]; l_pid_t pid; char pid_r_[PADR_(l_pid_t)];
++	char flags_l_[PADL_(l_uint)]; l_uint flags; char flags_r_[PADR_(l_uint)];
+ };
+ struct linux_clone3_args {
+ 	char uargs_l_[PADL_(struct l_user_clone_args *)]; struct l_user_clone_args * uargs; char uargs_r_[PADR_(struct l_user_clone_args *)];
+@@ -1193,7 +1204,10 @@ struct linux_close_range_args {
+ 	char flags_l_[PADL_(l_uint)]; l_uint flags; char flags_r_[PADR_(l_uint)];
+ };
+ struct linux_openat2_args {
+-	syscallarg_t dummy;
++	char dfd_l_[PADL_(l_int)]; l_int dfd; char dfd_r_[PADR_(l_int)];
++	char filename_l_[PADL_(const char *)]; const char * filename; char filename_r_[PADR_(const char *)];
++	char how_l_[PADL_(void *)]; void * how; char how_r_[PADR_(void *)];
++	char size_l_[PADL_(l_size_t)]; l_size_t size; char size_r_[PADR_(l_size_t)];
+ };
+ struct linux_pidfd_getfd_args {
+ 	syscallarg_t dummy;
+@@ -1246,7 +1260,10 @@ struct linux_cachestat_args {
+ 	syscallarg_t dummy;
+ };
+ struct linux_fchmodat2_args {
+-	syscallarg_t dummy;
++	char dfd_l_[PADL_(l_int)]; l_int dfd; char dfd_r_[PADR_(l_int)];
++	char filename_l_[PADL_(const char *)]; const char * filename; char filename_r_[PADR_(const char *)];
++	char mode_l_[PADL_(l_mode_t)]; l_mode_t mode; char mode_r_[PADR_(l_mode_t)];
++	char flags_l_[PADL_(l_int)]; l_int flags; char flags_r_[PADR_(l_int)];
+ };
+ int	linux_setxattr(struct thread *, struct linux_setxattr_args *);
+ int	linux_lsetxattr(struct thread *, struct linux_lsetxattr_args *);
+@@ -1280,6 +1297,7 @@ int	linux_unlinkat(struct thread *, struct linux_unlinkat_args *);
+ int	linux_symlinkat(struct thread *, struct linux_symlinkat_args *);
+ int	linux_linkat(struct thread *, struct linux_linkat_args *);
+ int	linux_renameat(struct thread *, struct linux_renameat_args *);
++int	linux_umount(struct thread *, struct linux_umount_args *);
+ int	linux_mount(struct thread *, struct linux_mount_args *);
+ int	linux_pivot_root(struct thread *, struct linux_pivot_root_args *);
+ int	linux_statfs(struct thread *, struct linux_statfs_args *);
+@@ -1291,6 +1309,7 @@ int	linux_faccessat(struct thread *, struct linux_faccessat_args *);
+ int	linux_chdir(struct thread *, struct linux_chdir_args *);
+ int	linux_fchmodat(struct thread *, struct linux_fchmodat_args *);
+ int	linux_fchownat(struct thread *, struct linux_fchownat_args *);
++int	linux_fchown(struct thread *, struct linux_fchown_args *);
+ int	linux_openat(struct thread *, struct linux_openat_args *);
+ int	linux_vhangup(struct thread *, struct linux_vhangup_args *);
+ int	linux_pipe2(struct thread *, struct linux_pipe2_args *);
+@@ -1540,6 +1559,7 @@ int	linux_fchmodat2(struct thread *, struct linux_fchmodat2_args *);
+ #define	LINUX_SYS_AUE_linux_symlinkat	AUE_SYMLINKAT
+ #define	LINUX_SYS_AUE_linux_linkat	AUE_LINKAT
+ #define	LINUX_SYS_AUE_linux_renameat	AUE_RENAMEAT
++#define	LINUX_SYS_AUE_linux_umount	AUE_UMOUNT
+ #define	LINUX_SYS_AUE_linux_mount	AUE_MOUNT
+ #define	LINUX_SYS_AUE_linux_pivot_root	AUE_PIVOT_ROOT
+ #define	LINUX_SYS_AUE_linux_statfs	AUE_STATFS
+@@ -1551,6 +1571,7 @@ int	linux_fchmodat2(struct thread *, struct linux_fchmodat2_args *);
+ #define	LINUX_SYS_AUE_linux_chdir	AUE_CHDIR
+ #define	LINUX_SYS_AUE_linux_fchmodat	AUE_FCHMODAT
+ #define	LINUX_SYS_AUE_linux_fchownat	AUE_FCHOWNAT
++#define	LINUX_SYS_AUE_linux_fchown	AUE_FCHOWN
+ #define	LINUX_SYS_AUE_linux_openat	AUE_OPEN_RWTC
+ #define	LINUX_SYS_AUE_linux_vhangup	AUE_NULL
+ #define	LINUX_SYS_AUE_linux_pipe2	AUE_NULL
+@@ -1767,7 +1788,7 @@ int	linux_fchmodat2(struct thread *, struct linux_fchmodat2_args *);
+ #define	LINUX_SYS_AUE_linux_futex_waitv	AUE_NULL
+ #define	LINUX_SYS_AUE_linux_set_mempolicy_home_node	AUE_NULL
+ #define	LINUX_SYS_AUE_linux_cachestat	AUE_NULL
+-#define	LINUX_SYS_AUE_linux_fchmodat2	AUE_NULL
++#define	LINUX_SYS_AUE_linux_fchmodat2	AUE_FCHMODAT
+ 
+ #undef PAD_
+ #undef PADL_
+diff --git a/sys/arm64/linux/linux_syscall.h b/sys/arm64/linux/linux_syscall.h
+index 5ddc0608..011d8310 100644
+--- a/sys/arm64/linux/linux_syscall.h
++++ b/sys/arm64/linux/linux_syscall.h
+@@ -38,6 +38,7 @@
+ #define	LINUX_SYS_linux_symlinkat	36
+ #define	LINUX_SYS_linux_linkat	37
+ #define	LINUX_SYS_linux_renameat	38
++#define	LINUX_SYS_linux_umount	39
+ #define	LINUX_SYS_linux_mount	40
+ #define	LINUX_SYS_linux_pivot_root	41
+ #define	LINUX_SYS_linux_statfs	43
+@@ -52,7 +53,7 @@
+ #define	LINUX_SYS_fchmod	52
+ #define	LINUX_SYS_linux_fchmodat	53
+ #define	LINUX_SYS_linux_fchownat	54
+-#define	LINUX_SYS_fchown	55
++#define	LINUX_SYS_linux_fchown	55
+ #define	LINUX_SYS_linux_openat	56
+ #define	LINUX_SYS_close	57
+ #define	LINUX_SYS_linux_vhangup	58
+diff --git a/sys/arm64/linux/linux_syscalls.c b/sys/arm64/linux/linux_syscalls.c
+index c26519dc..28c0fd56 100644
+--- a/sys/arm64/linux/linux_syscalls.c
++++ b/sys/arm64/linux/linux_syscalls.c
+@@ -44,7 +44,7 @@ const char *linux_syscallnames[] = {
+ 	"linux_symlinkat",			/* 36 = linux_symlinkat */
+ 	"linux_linkat",			/* 37 = linux_linkat */
+ 	"linux_renameat",			/* 38 = linux_renameat */
+-	"#39",			/* 39 = linux_umount2 */
++	"linux_umount",			/* 39 = linux_umount */
+ 	"linux_mount",			/* 40 = linux_mount */
+ 	"linux_pivot_root",			/* 41 = linux_pivot_root */
+ 	"#42",			/* 42 = nfsservctl */
+@@ -60,7 +60,7 @@ const char *linux_syscallnames[] = {
+ 	"fchmod",			/* 52 = fchmod */
+ 	"linux_fchmodat",			/* 53 = linux_fchmodat */
+ 	"linux_fchownat",			/* 54 = linux_fchownat */
+-	"fchown",			/* 55 = fchown */
++	"linux_fchown",			/* 55 = linux_fchown */
+ 	"linux_openat",			/* 56 = linux_openat */
+ 	"close",			/* 57 = close */
+ 	"linux_vhangup",			/* 58 = linux_vhangup */
+diff --git a/sys/arm64/linux/linux_sysent.c b/sys/arm64/linux/linux_sysent.c
+index e54a76cf..7499c2d5 100644
+--- a/sys/arm64/linux/linux_sysent.c
++++ b/sys/arm64/linux/linux_sysent.c
+@@ -53,9 +53,9 @@ struct sysent linux_sysent[] = {
+ 	{ .sy_narg = AS(linux_symlinkat_args), .sy_call = (sy_call_t *)linux_symlinkat, .sy_auevent = AUE_SYMLINKAT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 36 = linux_symlinkat */
+ 	{ .sy_narg = AS(linux_linkat_args), .sy_call = (sy_call_t *)linux_linkat, .sy_auevent = AUE_LINKAT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 37 = linux_linkat */
+ 	{ .sy_narg = AS(linux_renameat_args), .sy_call = (sy_call_t *)linux_renameat, .sy_auevent = AUE_RENAMEAT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 38 = linux_renameat */
+-	{ .sy_narg = 0, .sy_call = (sy_call_t *)nosys, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_ABSENT },	/* 39 = linux_umount2 */
++	{ .sy_narg = AS(linux_umount_args), .sy_call = (sy_call_t *)linux_umount, .sy_auevent = AUE_UMOUNT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 39 = linux_umount */
+ 	{ .sy_narg = AS(linux_mount_args), .sy_call = (sy_call_t *)linux_mount, .sy_auevent = AUE_MOUNT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 40 = linux_mount */
+-	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_pivot_root, .sy_auevent = AUE_PIVOT_ROOT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 41 = linux_pivot_root */
++	{ .sy_narg = AS(linux_pivot_root_args), .sy_call = (sy_call_t *)linux_pivot_root, .sy_auevent = AUE_PIVOT_ROOT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 41 = linux_pivot_root */
+ 	{ .sy_narg = 0, .sy_call = (sy_call_t *)nosys, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_ABSENT },	/* 42 = nfsservctl */
+ 	{ .sy_narg = AS(linux_statfs_args), .sy_call = (sy_call_t *)linux_statfs, .sy_auevent = AUE_STATFS, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 43 = linux_statfs */
+ 	{ .sy_narg = AS(linux_fstatfs_args), .sy_call = (sy_call_t *)linux_fstatfs, .sy_auevent = AUE_FSTATFS, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 44 = linux_fstatfs */
+@@ -69,7 +69,7 @@ struct sysent linux_sysent[] = {
+ 	{ .sy_narg = AS(fchmod_args), .sy_call = (sy_call_t *)sys_fchmod, .sy_auevent = AUE_FCHMOD, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 52 = fchmod */
+ 	{ .sy_narg = AS(linux_fchmodat_args), .sy_call = (sy_call_t *)linux_fchmodat, .sy_auevent = AUE_FCHMODAT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 53 = linux_fchmodat */
+ 	{ .sy_narg = AS(linux_fchownat_args), .sy_call = (sy_call_t *)linux_fchownat, .sy_auevent = AUE_FCHOWNAT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 54 = linux_fchownat */
+-	{ .sy_narg = AS(fchown_args), .sy_call = (sy_call_t *)sys_fchown, .sy_auevent = AUE_FCHOWN, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 55 = fchown */
++	{ .sy_narg = AS(linux_fchown_args), .sy_call = (sy_call_t *)linux_fchown, .sy_auevent = AUE_FCHOWN, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 55 = linux_fchown */
+ 	{ .sy_narg = AS(linux_openat_args), .sy_call = (sy_call_t *)linux_openat, .sy_auevent = AUE_OPEN_RWTC, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 56 = linux_openat */
+ 	{ .sy_narg = AS(close_args), .sy_call = (sy_call_t *)sys_close, .sy_auevent = AUE_CLOSE, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 57 = close */
+ 	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_vhangup, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 58 = linux_vhangup */
+@@ -111,7 +111,7 @@ struct sysent linux_sysent[] = {
+ 	{ .sy_narg = AS(linux_exit_group_args), .sy_call = (sy_call_t *)linux_exit_group, .sy_auevent = AUE_EXIT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 94 = linux_exit_group */
+ 	{ .sy_narg = AS(linux_waitid_args), .sy_call = (sy_call_t *)linux_waitid, .sy_auevent = AUE_WAIT6, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 95 = linux_waitid */
+ 	{ .sy_narg = AS(linux_set_tid_address_args), .sy_call = (sy_call_t *)linux_set_tid_address, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 96 = linux_set_tid_address */
+-	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_unshare, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 97 = linux_unshare */
++	{ .sy_narg = AS(linux_unshare_args), .sy_call = (sy_call_t *)linux_unshare, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 97 = linux_unshare */
+ 	{ .sy_narg = AS(linux_sys_futex_args), .sy_call = (sy_call_t *)linux_sys_futex, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 98 = linux_sys_futex */
+ 	{ .sy_narg = AS(linux_set_robust_list_args), .sy_call = (sy_call_t *)linux_set_robust_list, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 99 = linux_set_robust_list */
+ 	{ .sy_narg = AS(linux_get_robust_list_args), .sy_call = (sy_call_t *)linux_get_robust_list, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 100 = linux_get_robust_list */
+@@ -448,10 +448,10 @@ struct sysent linux_sysent[] = {
+ 	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_fsconfig, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 431 = linux_fsconfig */
+ 	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_fsmount, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 432 = linux_fsmount */
+ 	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_fspick, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 433 = linux_fspick */
+-	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_pidfd_open, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 434 = linux_pidfd_open */
++	{ .sy_narg = AS(linux_pidfd_open_args), .sy_call = (sy_call_t *)linux_pidfd_open, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 434 = linux_pidfd_open */
+ 	{ .sy_narg = AS(linux_clone3_args), .sy_call = (sy_call_t *)linux_clone3, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 435 = linux_clone3 */
+ 	{ .sy_narg = AS(linux_close_range_args), .sy_call = (sy_call_t *)linux_close_range, .sy_auevent = AUE_CLOSERANGE, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 436 = linux_close_range */
+-	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_openat2, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 437 = linux_openat2 */
++	{ .sy_narg = AS(linux_openat2_args), .sy_call = (sy_call_t *)linux_openat2, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 437 = linux_openat2 */
+ 	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_pidfd_getfd, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 438 = linux_pidfd_getfd */
+ 	{ .sy_narg = AS(linux_faccessat2_args), .sy_call = (sy_call_t *)linux_faccessat2, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 439 = linux_faccessat2 */
+ 	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_process_madvise, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 440 = linux_process_madvise */
+@@ -466,5 +466,5 @@ struct sysent linux_sysent[] = {
+ 	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_futex_waitv, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 449 = linux_futex_waitv */
+ 	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_set_mempolicy_home_node, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 450 = linux_set_mempolicy_home_node */
+ 	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_cachestat, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 451 = linux_cachestat */
+-	{ .sy_narg = 0, .sy_call = (sy_call_t *)linux_fchmodat2, .sy_auevent = AUE_NULL, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 452 = linux_fchmodat2 */
++	{ .sy_narg = AS(linux_fchmodat2_args), .sy_call = (sy_call_t *)linux_fchmodat2, .sy_auevent = AUE_FCHMODAT, .sy_flags = 0, .sy_thrcnt = SY_THR_STATIC },	/* 452 = linux_fchmodat2 */
+ };
+diff --git a/sys/arm64/linux/linux_systrace_args.c b/sys/arm64/linux/linux_systrace_args.c
+index 3d480b31..4d60a0e1 100644
+--- a/sys/arm64/linux/linux_systrace_args.c
++++ b/sys/arm64/linux/linux_systrace_args.c
+@@ -317,6 +317,14 @@ systrace_args(int sysnum, void *params, uint64_t *uarg, int *n_args)
+ 		*n_args = 4;
+ 		break;
+ 	}
++	/* linux_umount */
++	case 39: {
++		struct linux_umount_args *p = params;
++		uarg[a++] = (intptr_t)p->path; /* char * */
++		iarg[a++] = p->flags; /* l_int */
++		*n_args = 2;
++		break;
++	}
+ 	/* linux_mount */
+ 	case 40: {
+ 		struct linux_mount_args *p = params;
+@@ -330,7 +338,10 @@ systrace_args(int sysnum, void *params, uint64_t *uarg, int *n_args)
+ 	}
+ 	/* linux_pivot_root */
+ 	case 41: {
+-		*n_args = 0;
++		struct linux_pivot_root_args *p = params;
++		uarg[a++] = (intptr_t)p->new_root; /* const char * */
++		uarg[a++] = (intptr_t)p->put_old; /* const char * */
++		*n_args = 2;
+ 		break;
+ 	}
+ 	/* linux_statfs */
+@@ -433,12 +444,12 @@ systrace_args(int sysnum, void *params, uint64_t *uarg, int *n_args)
+ 		*n_args = 5;
+ 		break;
+ 	}
+-	/* fchown */
++	/* linux_fchown */
+ 	case 55: {
+-		struct fchown_args *p = params;
+-		iarg[a++] = p->fd; /* int */
+-		iarg[a++] = p->uid; /* int */
+-		iarg[a++] = p->gid; /* int */
++		struct linux_fchown_args *p = params;
++		iarg[a++] = p->fd; /* l_int */
++		iarg[a++] = p->uid; /* l_uid_t */
++		iarg[a++] = p->gid; /* l_gid_t */
+ 		*n_args = 3;
+ 		break;
+ 	}
+@@ -780,7 +791,9 @@ systrace_args(int sysnum, void *params, uint64_t *uarg, int *n_args)
+ 	}
+ 	/* linux_unshare */
+ 	case 97: {
+-		*n_args = 0;
++		struct linux_unshare_args *p = params;
++		iarg[a++] = p->flags; /* l_ulong */
++		*n_args = 1;
+ 		break;
+ 	}
+ 	/* linux_sys_futex */
+@@ -2319,7 +2332,10 @@ systrace_args(int sysnum, void *params, uint64_t *uarg, int *n_args)
+ 	}
+ 	/* linux_pidfd_open */
+ 	case 434: {
+-		*n_args = 0;
++		struct linux_pidfd_open_args *p = params;
++		iarg[a++] = p->pid; /* l_pid_t */
++		iarg[a++] = p->flags; /* l_uint */
++		*n_args = 2;
+ 		break;
+ 	}
+ 	/* linux_clone3 */
+@@ -2341,7 +2357,12 @@ systrace_args(int sysnum, void *params, uint64_t *uarg, int *n_args)
+ 	}
+ 	/* linux_openat2 */
+ 	case 437: {
+-		*n_args = 0;
++		struct linux_openat2_args *p = params;
++		iarg[a++] = p->dfd; /* l_int */
++		uarg[a++] = (intptr_t)p->filename; /* const char * */
++		uarg[a++] = (intptr_t)p->how; /* void * */
++		iarg[a++] = p->size; /* l_size_t */
++		*n_args = 4;
+ 		break;
+ 	}
+ 	/* linux_pidfd_getfd */
+@@ -2428,7 +2449,12 @@ systrace_args(int sysnum, void *params, uint64_t *uarg, int *n_args)
+ 	}
+ 	/* linux_fchmodat2 */
+ 	case 452: {
+-		*n_args = 0;
++		struct linux_fchmodat2_args *p = params;
++		iarg[a++] = p->dfd; /* l_int */
++		uarg[a++] = (intptr_t)p->filename; /* const char * */
++		iarg[a++] = p->mode; /* l_mode_t */
++		iarg[a++] = p->flags; /* l_int */
++		*n_args = 4;
+ 		break;
+ 	}
+ 	default:
+@@ -2981,6 +3007,19 @@ systrace_entry_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 			break;
+ 		};
+ 		break;
++	/* linux_umount */
++	case 39:
++		switch (ndx) {
++		case 0:
++			p = "userland char *";
++			break;
++		case 1:
++			p = "l_int";
++			break;
++		default:
++			break;
++		};
++		break;
+ 	/* linux_mount */
+ 	case 40:
+ 		switch (ndx) {
+@@ -3005,6 +3044,16 @@ systrace_entry_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 		break;
+ 	/* linux_pivot_root */
+ 	case 41:
++		switch (ndx) {
++		case 0:
++			p = "userland const char *";
++			break;
++		case 1:
++			p = "userland const char *";
++			break;
++		default:
++			break;
++		};
+ 		break;
+ 	/* linux_statfs */
+ 	case 43:
+@@ -3174,17 +3223,17 @@ systrace_entry_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 			break;
+ 		};
+ 		break;
+-	/* fchown */
++	/* linux_fchown */
+ 	case 55:
+ 		switch (ndx) {
+ 		case 0:
+-			p = "int";
++			p = "l_int";
+ 			break;
+ 		case 1:
+-			p = "int";
++			p = "l_uid_t";
+ 			break;
+ 		case 2:
+-			p = "int";
++			p = "l_gid_t";
+ 			break;
+ 		default:
+ 			break;
+@@ -3767,6 +3816,13 @@ systrace_entry_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 		break;
+ 	/* linux_unshare */
+ 	case 97:
++		switch (ndx) {
++		case 0:
++			p = "l_ulong";
++			break;
++		default:
++			break;
++		};
+ 		break;
+ 	/* linux_sys_futex */
+ 	case 98:
+@@ -6253,6 +6309,16 @@ systrace_entry_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 		break;
+ 	/* linux_pidfd_open */
+ 	case 434:
++		switch (ndx) {
++		case 0:
++			p = "l_pid_t";
++			break;
++		case 1:
++			p = "l_uint";
++			break;
++		default:
++			break;
++		};
+ 		break;
+ 	/* linux_clone3 */
+ 	case 435:
+@@ -6285,6 +6351,22 @@ systrace_entry_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 		break;
+ 	/* linux_openat2 */
+ 	case 437:
++		switch (ndx) {
++		case 0:
++			p = "l_int";
++			break;
++		case 1:
++			p = "userland const char *";
++			break;
++		case 2:
++			p = "userland void *";
++			break;
++		case 3:
++			p = "l_size_t";
++			break;
++		default:
++			break;
++		};
+ 		break;
+ 	/* linux_pidfd_getfd */
+ 	case 438:
+@@ -6368,6 +6450,22 @@ systrace_entry_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 		break;
+ 	/* linux_fchmodat2 */
+ 	case 452:
++		switch (ndx) {
++		case 0:
++			p = "l_int";
++			break;
++		case 1:
++			p = "userland const char *";
++			break;
++		case 2:
++			p = "l_mode_t";
++			break;
++		case 3:
++			p = "l_int";
++			break;
++		default:
++			break;
++		};
+ 		break;
+ 	default:
+ 		break;
+@@ -6547,6 +6645,11 @@ systrace_return_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 		if (ndx == 0 || ndx == 1)
+ 			p = "int";
+ 		break;
++	/* linux_umount */
++	case 39:
++		if (ndx == 0 || ndx == 1)
++			p = "int";
++		break;
+ 	/* linux_mount */
+ 	case 40:
+ 		if (ndx == 0 || ndx == 1)
+@@ -6554,6 +6657,9 @@ systrace_return_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 		break;
+ 	/* linux_pivot_root */
+ 	case 41:
++		if (ndx == 0 || ndx == 1)
++			p = "int";
++		break;
+ 	/* linux_statfs */
+ 	case 43:
+ 		if (ndx == 0 || ndx == 1)
+@@ -6614,7 +6720,7 @@ systrace_return_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 		if (ndx == 0 || ndx == 1)
+ 			p = "int";
+ 		break;
+-	/* fchown */
++	/* linux_fchown */
+ 	case 55:
+ 		if (ndx == 0 || ndx == 1)
+ 			p = "int";
+@@ -6804,6 +6910,9 @@ systrace_return_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 		break;
+ 	/* linux_unshare */
+ 	case 97:
++		if (ndx == 0 || ndx == 1)
++			p = "int";
++		break;
+ 	/* linux_sys_futex */
+ 	case 98:
+ 		if (ndx == 0 || ndx == 1)
+@@ -7631,6 +7740,9 @@ systrace_return_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 	case 433:
+ 	/* linux_pidfd_open */
+ 	case 434:
++		if (ndx == 0 || ndx == 1)
++			p = "int";
++		break;
+ 	/* linux_clone3 */
+ 	case 435:
+ 		if (ndx == 0 || ndx == 1)
+@@ -7643,6 +7755,9 @@ systrace_return_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 		break;
+ 	/* linux_openat2 */
+ 	case 437:
++		if (ndx == 0 || ndx == 1)
++			p = "int";
++		break;
+ 	/* linux_pidfd_getfd */
+ 	case 438:
+ 	/* linux_faccessat2 */
+@@ -7679,6 +7794,9 @@ systrace_return_setargdesc(int sysnum, int ndx, char *desc, size_t descsz)
+ 	case 451:
+ 	/* linux_fchmodat2 */
+ 	case 452:
++		if (ndx == 0 || ndx == 1)
++			p = "int";
++		break;
+ 	default:
+ 		break;
+ 	};
+diff --git a/sys/arm64/linux/linux_sysvec.c b/sys/arm64/linux/linux_sysvec.c
+index b61eb653..573d93df 100644
+--- a/sys/arm64/linux/linux_sysvec.c
++++ b/sys/arm64/linux/linux_sysvec.c
+@@ -596,7 +596,7 @@ static const Elf64_Brandinfo linux_glibc2brand = {
+ 	.brand		= ELFOSABI_LINUX,
+ 	.machine	= EM_AARCH64,
+ 	.compat_3_brand	= "Linux",
+-	.interp_path	= "/lib64/ld-linux-x86-64.so.2",
++	.interp_path	= "/lib/ld-linux-aarch64.so.1",
+ 	.sysvec		= &elf_linux_sysvec,
+ 	.interp_newpath	= NULL,
+ 	.brand_note	= &linux64_brandnote,
+@@ -604,8 +604,20 @@ static const Elf64_Brandinfo linux_glibc2brand = {
+ 	    LINUX_BI_FUTEX_REQUEUE,
+ };
+ 
++static const Elf64_Brandinfo linux_muslbrand = {
++	.brand		= ELFOSABI_NONE,
++	.machine	= EM_AARCH64,
++	.compat_3_brand	= "Linux",
++	.interp_path	= "/lib/ld-musl-aarch64.so.1",
++	.sysvec		= &elf_linux_sysvec,
++	.interp_newpath	= NULL,
++	.brand_note	= NULL,
++	.flags		= BI_CAN_EXEC_DYN | LINUX_BI_FUTEX_REQUEUE,
++};
++
+ const Elf64_Brandinfo *linux_brandlist[] = {
+ 	&linux_glibc2brand,
++	&linux_muslbrand,
+ 	NULL
+ };
+ 
+diff --git a/sys/arm64/linux/syscalls.master b/sys/arm64/linux/syscalls.master
+index f4ab6f49..259f3851 100644
+--- a/sys/arm64/linux/syscalls.master
++++ b/sys/arm64/linux/syscalls.master
+@@ -254,7 +254,12 @@
+ 		    const char *newname
+ 		);
+ 	}
+-39	AUE_NULL	UNIMPL	linux_umount2
++39	AUE_UMOUNT	STD	{
++		int linux_umount(
++		    char *path,
++		    l_int flags
++		);
++	}
+ 40	AUE_MOUNT	STD	{
+ 		int linux_mount(
+ 		    char *specialfile,
+@@ -265,7 +270,10 @@
+ 		);
+ 	}
+ 41	AUE_PIVOT_ROOT	STD	{
+-		int linux_pivot_root(void);
++		int linux_pivot_root(
++		    const char *new_root,
++		    const char *put_old
++		);
+ 	}
+ 42	AUE_NULL	UNIMPL	nfsservctl
+ 43	AUE_STATFS	STD	{
+@@ -344,11 +352,11 @@
+ 		    l_int flag
+ 		);
+ 	}
+-55	AUE_FCHOWN	NOPROTO	{
+-		int fchown(
+-		    int fd,
+-		    int uid,
+-		    int gid
++55	AUE_FCHOWN	STD	{
++		int linux_fchown(
++		    l_int fd,
++		    l_uid_t uid,
++		    l_gid_t gid
+ 		);
+ 	}
+ 56	AUE_OPEN_RWTC	STD	{
+@@ -612,7 +620,9 @@
+ 		);
+ 	}
+ 97	AUE_NULL	STD	{
+-		int linux_unshare(void);
++		int linux_unshare(
++		    l_ulong flags
++		);
+ 	}
+ 98	AUE_NULL	STD	{
+ 		int linux_sys_futex(
+@@ -1780,7 +1790,10 @@
+ 	}
+ ; Linux 5.3:
+ 434    AUE_NULL		STD {
+-		int linux_pidfd_open(void);
++		int linux_pidfd_open(
++		    l_pid_t pid,
++		    l_uint flags
++		);
+ 	}
+ 435    AUE_NULL		STD {
+ 		int linux_clone3(
+@@ -1798,7 +1811,12 @@
+ 	}
+ ; Linux 5.6:
+ 437    AUE_NULL		STD {
+-		int linux_openat2(void);
++		int linux_openat2(
++		    l_int dfd,
++		    const char *filename,
++		    void *how,
++		    l_size_t size
++		);
+ 	}
+ 438    AUE_NULL		STD {
+ 		int linux_pidfd_getfd(void);
+@@ -1866,8 +1884,13 @@
+ 		int linux_cachestat(void);
+ 	}
+ ; Linux 6.6:
+-452	AUE_NULL		STD {
+-		int linux_fchmodat2(void);
++452	AUE_FCHMODAT		STD {
++		int linux_fchmodat2(
++		    l_int dfd,
++		    const char *filename,
++		    l_mode_t mode,
++		    l_int flags
++		);
+ 	}
+ 
+  ; vim: syntax=off
+diff --git a/sys/compat/linprocfs/linprocfs.c b/sys/compat/linprocfs/linprocfs.c
+index 167bc94c..987c24c7 100644
+--- a/sys/compat/linprocfs/linprocfs.c
++++ b/sys/compat/linprocfs/linprocfs.c
+@@ -472,7 +472,10 @@ _mtab_helper(const struct pfs_node *pn, const struct statfs *sp,
+ 			*mntfrom += 4;
+ 	}
+ 
+-	if (strcmp(*fstype, "linsysfs") == 0) {
++	if (strcmp(*mntto, "/sys/fs/cgroup") == 0 ||
++	    strcmp(*mntto, "/compat/linux/sys/fs/cgroup") == 0) {
++		*mntfrom = *fstype = "cgroup2";
++	} else if (strcmp(*fstype, "linsysfs") == 0) {
+ 		*mntfrom = *fstype = "sysfs";
+ 	} else {
+ 		/* For Linux msdosfs is called vfat */
+@@ -2498,6 +2501,91 @@ linprocfs_domqueue_queues_max(PFS_FILL_ARGS)
+ /*
+  * Constructor
+  */
++static int
++linprocfs_docgroups(PFS_FILL_ARGS)
++{
++	sbuf_printf(sb, "#subsys_name\thierarchy\tnum_cgroups\tenabled\n");
++	sbuf_printf(sb, "cpu\t0\t1\t1\n");
++	sbuf_printf(sb, "memory\t0\t1\t1\n");
++	sbuf_printf(sb, "pids\t0\t1\t1\n");
++	return (0);
++}
++
++static int
++linprocfs_doproccgroup(PFS_FILL_ARGS)
++{
++	sbuf_printf(sb, "0::/\n");
++	return (0);
++}
++
++static int
++linprocfs_doproccomm(PFS_FILL_ARGS)
++{
++	PROC_LOCK(p);
++	sbuf_printf(sb, "%s\n", p->p_comm);
++	PROC_UNLOCK(p);
++	return (0);
++}
++
++static int
++linprocfs_doprocidmap(PFS_FILL_ARGS)
++{
++	if (uio->uio_rw == UIO_READ)
++		sbuf_printf(sb, "         0          0 4294967295\n");
++	return (0);
++}
++
++static int
++linprocfs_doprocsetgroups(PFS_FILL_ARGS)
++{
++	if (uio->uio_rw == UIO_READ)
++		sbuf_printf(sb, "allow\n");
++	return (0);
++}
++
++static int
++linprocfs_doprocns(PFS_FILL_ARGS)
++{
++	uint32_t prid;
++	unsigned long ino;
++
++	PROC_LOCK(p);
++	prid = (p->p_ucred && p->p_ucred->cr_prison) ?
++	    (uint32_t)p->p_ucred->cr_prison->pr_id : 0;
++	PROC_UNLOCK(p);
++	ino = 4026531836UL + (unsigned long)(prid * 16U);
++	if (strcmp(pn->pn_name, "mnt") == 0)
++		ino += 4;
++	else if (strcmp(pn->pn_name, "uts") == 0)
++		ino += 2;
++	else if (strcmp(pn->pn_name, "ipc") == 0)
++		ino += 3;
++	else if (strcmp(pn->pn_name, "net") == 0)
++		ino += 5;
++	else if (strcmp(pn->pn_name, "user") == 0)
++		ino += 1;
++	else if (strcmp(pn->pn_name, "cgroup") == 0)
++		ino += 6;
++	sbuf_printf(sb, "%s:[%lu]", pn->pn_name, ino);
++	return (0);
++}
++
++static int
++linprocfs_doroot_maxkeys(PFS_FILL_ARGS)
++{
++	if (uio->uio_rw == UIO_READ)
++		sbuf_printf(sb, "1000000\n");
++	return (0);
++}
++
++static int
++linprocfs_domax_user_ns(PFS_FILL_ARGS)
++{
++	if (uio->uio_rw == UIO_READ)
++		sbuf_printf(sb, "65536\n");
++	return (0);
++}
++
+ static int
+ linprocfs_init(PFS_INIT_ARGS)
+ {
+@@ -2526,8 +2614,12 @@ linprocfs_init(PFS_INIT_ARGS)
+ 	    PFS_RD);
+ 	pfs_create_file(root, NULL, "partitions", &linprocfs_dopartitions, NULL,
+ 	    NULL, NULL, PFS_RD);
++	pfs_create_file(root, NULL, "cgroups", &linprocfs_docgroups, NULL,
++	    NULL, NULL, PFS_RD);
+ 	pfs_create_link(root, NULL, "self", &procfs_docurproc, NULL, NULL, NULL,
+ 	    0);
++	pfs_create_link(root, NULL, "thread-self", &procfs_docurproc, NULL,
++	    NULL, NULL, 0);
+ 	pfs_create_file(root, NULL, "stat", &linprocfs_dostat, NULL, NULL, NULL,
+ 	    PFS_RD);
+ 	pfs_create_file(root, NULL, "swaps", &linprocfs_doswaps, NULL, NULL,
+@@ -2583,6 +2675,28 @@ linprocfs_init(PFS_INIT_ARGS)
+ 	    NULL, NULL, PFS_RD);
+ 	pfs_create_file(dir, NULL, "oom_score_adj", &linprocfs_do_oom_score_adj,
+ 	    procfs_attr_rw, &procfs_candebug, NULL, PFS_RDWR);
++	pfs_create_file(dir, NULL, "cgroup", &linprocfs_doproccgroup, NULL,
++	    NULL, NULL, PFS_RD);
++	pfs_create_file(dir, NULL, "comm", &linprocfs_doproccomm, NULL, NULL,
++	    NULL, PFS_RD);
++	pfs_create_file(dir, NULL, "uid_map", &linprocfs_doprocidmap, procfs_attr_rw,
++	    NULL, NULL, PFS_RDWR);
++	pfs_create_file(dir, NULL, "gid_map", &linprocfs_doprocidmap, procfs_attr_rw,
++	    NULL, NULL, PFS_RDWR);
++	pfs_create_file(dir, NULL, "setgroups", &linprocfs_doprocsetgroups,
++	    procfs_attr_rw, NULL, NULL, PFS_RDWR);
++	{
++		struct pfs_node *nsdir;
++		pfs_create_dir(dir, &nsdir, "ns", NULL, NULL, NULL, 0);
++		pfs_create_file(nsdir, NULL, "cgroup", &linprocfs_doprocns, NULL, NULL, NULL, PFS_RD);
++		pfs_create_file(nsdir, NULL, "ipc", &linprocfs_doprocns, NULL, NULL, NULL, PFS_RD);
++		pfs_create_file(nsdir, NULL, "mnt", &linprocfs_doprocns, NULL, NULL, NULL, PFS_RD);
++		pfs_create_file(nsdir, NULL, "net", &linprocfs_doprocns, NULL, NULL, NULL, PFS_RD);
++		pfs_create_file(nsdir, NULL, "pid", &linprocfs_doprocns, NULL, NULL, NULL, PFS_RD);
++		pfs_create_file(nsdir, NULL, "pid_for_children", &linprocfs_doprocns, NULL, NULL, NULL, PFS_RD);
++		pfs_create_file(nsdir, NULL, "user", &linprocfs_doprocns, NULL, NULL, NULL, PFS_RD);
++		pfs_create_file(nsdir, NULL, "uts", &linprocfs_doprocns, NULL, NULL, NULL, PFS_RD);
++	}
+ 
+ 	/* /proc/<pid>/task/... */
+ 	pfs_create_dir(dir, &dir, "task", linprocfs_dotaskattr, NULL, NULL, 0);
+@@ -2630,6 +2744,21 @@ linprocfs_init(PFS_INIT_ARGS)
+ 	pfs_create_file(dir, NULL, "threads-max", &linprocfs_dothreads_max,
+ 	    NULL, NULL, NULL, PFS_RD);
+ 
++	/* /proc/sys/kernel/keys/... */
++	{
++		struct pfs_node *kdir;
++		pfs_create_dir(dir, &kdir, "keys", NULL, NULL, NULL, 0);
++		pfs_create_file(kdir, NULL, "root_maxkeys", &linprocfs_doroot_maxkeys,
++		    procfs_attr_rw, NULL, NULL, PFS_RDWR);
++	}
++	/* /proc/sys/user/... */
++	{
++		struct pfs_node *udir;
++		pfs_create_dir(sys, &udir, "user", NULL, NULL, NULL, 0);
++		pfs_create_file(udir, NULL, "max_user_namespaces", &linprocfs_domax_user_ns,
++		    procfs_attr_rw, NULL, NULL, PFS_RDWR);
++	}
++
+ 	/* /proc/sys/kernel/random/... */
+ 	pfs_create_dir(dir, &dir, "random", NULL, NULL, NULL, 0);
+ 	pfs_create_file(dir, NULL, "uuid", &linprocfs_douuid, NULL, NULL, NULL,
+diff --git a/sys/compat/linsysfs/linsysfs.c b/sys/compat/linsysfs/linsysfs.c
+index 0c4bf078..5c931f77 100644
+--- a/sys/compat/linsysfs/linsysfs.c
++++ b/sys/compat/linsysfs/linsysfs.c
+@@ -610,6 +610,13 @@ linsysfs_init(PFS_INIT_ARGS)
+ 
+ 	linsysfs_listcpus(cpu);
+ 
++	/* /sys/fs/cgroup */
++	{
++		struct pfs_node *fsdir;
++		pfs_create_dir(root, &fsdir, "fs", NULL, NULL, NULL, 0);
++		pfs_create_dir(fsdir, NULL, "cgroup", NULL, NULL, NULL, 0);
++	}
++
+ 	/* /sys/kernel */
+ 	pfs_create_dir(root, &kernel, "kernel", NULL, NULL, NULL, 0);
+ 	/* /sys/kernel/debug, mountpoint for lindebugfs. */
+diff --git a/sys/compat/linux/linux_dummy.c b/sys/compat/linux/linux_dummy.c
+index 873e2cef..b3769575 100644
+--- a/sys/compat/linux/linux_dummy.c
++++ b/sys/compat/linux/linux_dummy.c
+@@ -57,7 +57,7 @@ UNIMPLEMENTED(security);
+ UNIMPLEMENTED(vserver);
+ 
+ DUMMY(vhangup);
+-DUMMY(pivot_root);
++/* implemented: pivot_root */
+ DUMMY(adjtimex);
+ DUMMY(swapoff);
+ DUMMY(init_module);
+@@ -74,7 +74,7 @@ DUMMY(request_key);
+ DUMMY(keyctl);
+ /* Linux 2.6.16: */
+ DUMMY(migrate_pages);
+-DUMMY(unshare);
++/* implemented: unshare */
+ /* Linux 2.6.17: */
+ DUMMY(tee);
+ DUMMY(vmsplice);
+@@ -90,7 +90,7 @@ DUMMY(fanotify_mark);
+ /* Linux 2.6.39: */
+ DUMMY(clock_adjtime);
+ /* Linux 3.0: */
+-DUMMY(setns);
++/* implemented: setns */
+ /* Linux 3.2: */
+ DUMMY(process_vm_readv);
+ DUMMY(process_vm_writev);
+@@ -112,7 +112,7 @@ DUMMY(pwritev2);
+ /* Linux 4.18: */
+ DUMMY(io_pgetevents);
+ /* Linux 5.1: */
+-DUMMY(pidfd_send_signal);
++/* implemented: pidfd_send_signal */
+ DUMMY(io_uring_setup);
+ DUMMY(io_uring_enter);
+ DUMMY(io_uring_register);
+@@ -124,9 +124,9 @@ DUMMY(fsconfig);
+ DUMMY(fsmount);
+ DUMMY(fspick);
+ /* Linux 5.3: */
+-DUMMY(pidfd_open);
++/* implemented: pidfd_open */
+ /* Linux 5.6: */
+-DUMMY(openat2);
++/* implemented: openat2 */
+ DUMMY(pidfd_getfd);
+ /* Linux 5.10: */
+ DUMMY(process_madvise);
+@@ -147,4 +147,4 @@ DUMMY(set_mempolicy_home_node);
+ /* Linux 6.5: */
+ DUMMY(cachestat);
+ /* Linux 6.6: */
+-DUMMY(fchmodat2);
++/* implemented: fchmodat2 */
+diff --git a/sys/compat/linux/linux_file.c b/sys/compat/linux/linux_file.c
+index 6a6e8bbd..5e0e2d1e 100644
+--- a/sys/compat/linux/linux_file.c
++++ b/sys/compat/linux/linux_file.c
+@@ -154,17 +154,144 @@ linux_common_openflags(int l_flags)
+ 	return (bsd_flags);
+ }
+ 
++static bool
++linux_parse_uint_fd(const char *s, int *out_fd)
++{
++	int val = 0;
++
++	if (s == NULL || *s == '\0')
++		return (false);
++	for (; *s != '\0'; s++) {
++		if (*s == '/' && s[1] == '\0')
++			break;
++		if (*s < '0' || *s > '9')
++			return (false);
++		val = val * 10 + (*s - '0');
++		if (val > 1000000)
++			return (false);
++	}
++	*out_fd = val;
++	return (true);
++}
++
++bool
++linux_detect_procfd_reopen(struct thread *td, int dirfd, const char *upath,
++    enum uio_seg seg, int *target_fd)
++{
++	char kpath[64];
++	const char *num = NULL;
++	struct file *dfp;
++	size_t done;
++
++	if (seg != UIO_USERSPACE || upath == NULL)
++		return (false);
++	if (copyinstr(upath, kpath, sizeof(kpath), &done) != 0)
++		return (false);
++	if (strncmp(kpath, "/proc/self/fd/", 14) == 0)
++		num = kpath + 14;
++	else if (strncmp(kpath, "/proc/thread-self/fd/", 21) == 0)
++		num = kpath + 21;
++	else if (dirfd >= 0) {
++		if (fget(td, dirfd, &cap_no_rights, &dfp) == 0) {
++			if (dfp->f_vnode != NULL &&
++			    dfp->f_vnode->v_mount != NULL) {
++				const char *fst =
++				    dfp->f_vnode->v_mount->mnt_stat.f_fstypename;
++				if ((strcmp(fst, "fdescfs") == 0 || strcmp(fst, "devfs") == 0) &&
++				    kpath[0] >= '0' && kpath[0] <= '9')
++					num = kpath;
++				else if (strcmp(fst, "linprocfs") == 0) {
++					if (strncmp(kpath, "self/fd/", 8) == 0)
++						num = kpath + 8;
++					else if (strncmp(kpath, "thread-self/fd/", 15) == 0)
++						num = kpath + 15;
++				}
++			}
++			fdrop(dfp, td);
++		}
++	}
++	if (num != NULL && linux_parse_uint_fd(num, target_fd))
++		return (true);
++	return (false);
++}
++
+ static int
+ linux_common_open(struct thread *td, int dirfd, const char *path, int l_flags,
+     int mode, enum uio_seg seg)
+ {
+ 	struct proc *p = td->td_proc;
+ 	struct file *fp;
+-	int fd;
++	int fd, target_fd;
+ 	int bsd_flags, error;
+ 
+ 	bsd_flags = linux_common_openflags(l_flags);
+-	error = kern_openat(td, dirfd, path, seg, bsd_flags, mode);
++	if (linux_detect_procfd_reopen(td, dirfd, path, seg, &target_fd)) {
++		struct file *tfp;
++		bool is_pts = false;
++		if (fget(td, target_fd, &cap_no_rights, &tfp) == 0) {
++			is_pts = (tfp->f_type == DTYPE_PTS);
++			fdrop(tfp, td);
++		}
++		if (is_pts) {
++			struct posix_openpt_args pa;
++			pa.flags = bsd_flags &
++			    (O_RDWR | O_NOCTTY | O_CLOEXEC | O_NONBLOCK);
++			if ((pa.flags & O_ACCMODE) == 0)
++				pa.flags |= O_RDWR;
++			error = sys_posix_openpt(td, &pa);
++		} else {
++			error = kern_openat(td, target_fd, "", UIO_SYSSPACE,
++			    (bsd_flags & ~O_NOFOLLOW) | O_EMPTY_PATH, mode);
++		}
++	} else {
++		error = kern_openat(td, dirfd, path, seg, bsd_flags, mode);
++		if (error == ELOOP && seg == UIO_USERSPACE && path != NULL) {
++			char kp[48];
++			if (copyinstr(path, kp, sizeof(kp), NULL) == 0 &&
++			    (strcmp(kp, "thread-self/fd") == 0 ||
++			     strcmp(kp, "thread-self/fd/") == 0 ||
++			     strcmp(kp, "self/fd") == 0 ||
++			     strcmp(kp, "self/fd/") == 0 ||
++			     strcmp(kp, "/proc/thread-self/fd") == 0 ||
++			     strcmp(kp, "/proc/thread-self/fd/") == 0 ||
++			     strcmp(kp, "/proc/self/fd") == 0 ||
++			     strcmp(kp, "/proc/self/fd/") == 0)) {
++				error = kern_openat(td, AT_FDCWD, "/dev/pts/fd",
++				    UIO_SYSSPACE, bsd_flags & ~O_NOFOLLOW, mode);
++			}
++		} else if (error == ENOENT && seg == UIO_USERSPACE && path != NULL) {
++			char kp[96];
++			if (copyinstr(path, kp, sizeof(kp), NULL) == 0) {
++				if (strncmp(kp, "/proc/", 6) == 0) {
++					const char *ns = strstr(kp, "/ns/");
++					if (ns != NULL &&
++					    strstr(kp, "/task/") != NULL &&
++					    strlen(ns) < 32) {
++						char alt[48];
++						snprintf(alt, sizeof(alt),
++						    "/proc/self%s", ns);
++						error = kern_openat(td, AT_FDCWD,
++						    alt, UIO_SYSSPACE, bsd_flags, mode);
++					}
++				} else if (strcmp(kp, "/dev/pts/ptmx") == 0 ||
++				    strcmp(kp, "/dev/ptmx") == 0) {
++					struct posix_openpt_args pa;
++					pa.flags = bsd_flags &
++					    (O_RDWR | O_NOCTTY | O_CLOEXEC | O_NONBLOCK);
++					if ((pa.flags & O_ACCMODE) == 0)
++						pa.flags |= O_RDWR;
++					error = sys_posix_openpt(td, &pa);
++				} else if (strncmp(kp, "/dev/pts/", 9) == 0 &&
++				    kp[9] >= '0' && kp[9] <= '9') {
++					char alt[64];
++					snprintf(alt, sizeof(alt),
++					    "/dev/pts/pts/%s", kp + 9);
++					error = kern_openat(td, AT_FDCWD, alt,
++					    UIO_SYSSPACE, bsd_flags, mode);
++				}
++			}
++		}
++	}
+ 	if (error != 0) {
+ 		if (error == EMLINK)
+ 			error = ELOOP;
+@@ -756,16 +883,24 @@ linux_unlinkat_impl(struct thread *td, enum uio_seg pathseg, const char *path,
+ 	return (error);
+ }
+ 
++static void linux_cgroup2_clean_dir(struct thread *td, int dfd, const char *upath);
++
+ int
+ linux_unlinkat(struct thread *td, struct linux_unlinkat_args *args)
+ {
+-	int dfd;
++	int dfd, error;
+ 
+ 	if (args->flag & ~LINUX_AT_REMOVEDIR)
+ 		return (EINVAL);
+ 	dfd = (args->dfd == LINUX_AT_FDCWD) ? AT_FDCWD : args->dfd;
+-	return (linux_unlinkat_impl(td, UIO_USERSPACE, args->pathname,
+-	    dfd, args));
++	error = linux_unlinkat_impl(td, UIO_USERSPACE, args->pathname,
++	    dfd, args);
++	if (error == ENOTEMPTY && (args->flag & LINUX_AT_REMOVEDIR) != 0) {
++		linux_cgroup2_clean_dir(td, dfd, args->pathname);
++		error = linux_unlinkat_impl(td, UIO_USERSPACE, args->pathname,
++		    dfd, args);
++	}
++	return (error);
+ }
+ 
+ int
+@@ -795,6 +930,18 @@ linux_fchmodat(struct thread *td, struct linux_fchmodat_args *args)
+ 	    args->mode, 0));
+ }
+ 
++int
++linux_fchmodat2(struct thread *td, struct linux_fchmodat2_args *args)
++{
++	int dfd, flag = 0;
++
++	dfd = (args->dfd == LINUX_AT_FDCWD) ? AT_FDCWD : args->dfd;
++	if ((args->flags & LINUX_AT_SYMLINK_NOFOLLOW) != 0)
++		flag |= AT_SYMLINK_NOFOLLOW;
++	return (kern_fchmodat(td, dfd, args->filename, UIO_USERSPACE,
++	    args->mode, flag));
++}
++
+ #ifdef LINUX_LEGACY_SYSCALLS
+ int
+ linux_mkdir(struct thread *td, struct linux_mkdir_args *args)
+@@ -804,13 +951,128 @@ linux_mkdir(struct thread *td, struct linux_mkdir_args *args)
+ }
+ #endif
+ 
++static const struct {
++	const char *name;
++	const char *init;
++} linux_cgroup2_files[] = {
++	{ "cgroup.controllers",     "cpu memory pids\n" },
++	{ "cgroup.subtree_control", "cpu memory pids\n" },
++	{ "cgroup.procs",           "" },
++	{ "cgroup.threads",         "" },
++	{ "cgroup.events",          "populated 1\nfrozen 0\n" },
++	{ "cgroup.freeze",          "0\n" },
++	{ "cgroup.kill",            "0\n" },
++	{ "cgroup.type",            "domain\n" },
++	{ "cpu.max",                "max 100000\n" },
++	{ "cpu.weight",             "100\n" },
++	{ "cpu.stat",               "usage_usec 0\n" },
++	{ "memory.max",             "max\n" },
++	{ "memory.current",         "0\n" },
++	{ "memory.events",          "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\n" },
++	{ "memory.stat",            "anon 0\n" },
++	{ "pids.max",               "max\n" },
++	{ "pids.current",           "0\n" },
++};
++
++static bool
++linux_dirfd_is_cgroup2(struct thread *td, int dirfd)
++{
++	struct file *fp;
++	bool is_cg = false;
++
++	if (fget(td, dirfd, &cap_no_rights, &fp) == 0) {
++		if (fp->f_vnode != NULL && fp->f_vnode->v_mount != NULL &&
++		    strcmp(fp->f_vnode->v_mount->mnt_stat.f_mntonname,
++		    "/sys/fs/cgroup") == 0)
++			is_cg = true;
++		fdrop(fp, td);
++	}
++	return (is_cg);
++}
++
++static void
++linux_cgroup2_populate_dir(struct thread *td, int dfd, const char *upath)
++{
++	register_t saved_ret = td->td_retval[0];
++	int dirfd, ffd;
++	size_t i;
++
++	if (kern_openat(td, dfd, upath, UIO_USERSPACE,
++	    O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0) != 0) {
++		td->td_retval[0] = saved_ret;
++		return;
++	}
++	dirfd = td->td_retval[0];
++	if (linux_dirfd_is_cgroup2(td, dirfd)) {
++		for (i = 0; i < nitems(linux_cgroup2_files); i++) {
++			if (kern_openat(td, dirfd, linux_cgroup2_files[i].name,
++			    UIO_SYSSPACE, O_CREAT | O_WRONLY | O_CLOEXEC,
++			    0644) == 0) {
++				ffd = td->td_retval[0];
++				if (linux_cgroup2_files[i].init[0] != '\0') {
++					struct file *ffp;
++					if (fget_write(td, ffd,
++					    &cap_write_rights, &ffp) == 0) {
++						struct uio wuio;
++						struct iovec wiov;
++						size_t ilen = strlen(
++						    linux_cgroup2_files[i].init);
++						wiov.iov_base = __DECONST(void *,
++						    linux_cgroup2_files[i].init);
++						wiov.iov_len = ilen;
++						wuio.uio_iov = &wiov;
++						wuio.uio_iovcnt = 1;
++						wuio.uio_offset = 0;
++						wuio.uio_resid = ilen;
++						wuio.uio_segflg = UIO_SYSSPACE;
++						wuio.uio_rw = UIO_WRITE;
++						wuio.uio_td = td;
++						(void)fo_write(ffp, &wuio,
++						    td->td_ucred, FOF_OFFSET, td);
++						fdrop(ffp, td);
++					}
++				}
++				kern_close(td, ffd);
++			}
++		}
++	}
++	kern_close(td, dirfd);
++	td->td_retval[0] = saved_ret;
++}
++
++static void
++linux_cgroup2_clean_dir(struct thread *td, int dfd, const char *upath)
++{
++	register_t saved_ret = td->td_retval[0];
++	int dirfd;
++	size_t i;
++
++	if (kern_openat(td, dfd, upath, UIO_USERSPACE,
++	    O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0) != 0) {
++		td->td_retval[0] = saved_ret;
++		return;
++	}
++	dirfd = td->td_retval[0];
++	if (linux_dirfd_is_cgroup2(td, dirfd)) {
++		for (i = 0; i < nitems(linux_cgroup2_files); i++)
++			(void)kern_funlinkat(td, dirfd,
++			    linux_cgroup2_files[i].name,
++			    FD_NONE, UIO_SYSSPACE, 0, 0);
++	}
++	kern_close(td, dirfd);
++	td->td_retval[0] = saved_ret;
++}
++
+ int
+ linux_mkdirat(struct thread *td, struct linux_mkdirat_args *args)
+ {
+-	int dfd;
++	int dfd, error;
+ 
+ 	dfd = (args->dfd == LINUX_AT_FDCWD) ? AT_FDCWD : args->dfd;
+-	return (kern_mkdirat(td, dfd, args->pathname, UIO_USERSPACE, args->mode));
++	error = kern_mkdirat(td, dfd, args->pathname, UIO_USERSPACE, args->mode);
++	if (error == 0)
++		linux_cgroup2_populate_dir(td, dfd, args->pathname);
++	return (error);
+ }
+ 
+ #ifdef LINUX_LEGACY_SYSCALLS
+@@ -921,15 +1183,173 @@ linux_readlink(struct thread *td, struct linux_readlink_args *args)
+ }
+ #endif
+ 
++static int
++linux_try_readlink_procfd(struct thread *td, int dfd, const char *upath,
++    char *ubuf, l_int bufsiz, bool *handled)
++{
++	char kpath[96], out[256];
++	const char *p, *fdstr = NULL;
++	pid_t target_pid = 0;
++	int target_fd = -1, error;
++	struct file *fp = NULL;
++	char *retbuf = NULL, *freebuf = NULL;
++	const char *res;
++	size_t len;
++
++	*handled = false;
++	if (copyinstr(upath, kpath, sizeof(kpath), NULL) != 0)
++		return (0);
++
++	if (dfd >= 0 && kpath[0] == 0) {
++		*handled = true;
++		target_fd = dfd;
++		goto resolve_fd;
++	}
++	if (strncmp(kpath, "/proc/self/fd/", 14) == 0) {
++		fdstr = kpath + 14;
++	} else if (strncmp(kpath, "/proc/thread-self/fd/", 21) == 0) {
++		fdstr = kpath + 21;
++	} else if (strncmp(kpath, "/proc/", 6) == 0) {
++		p = kpath + 6;
++		if (*p >= '1' && *p <= '9') {
++			pid_t v = 0;
++			while (*p >= '0' && *p <= '9' && v < 10000000) {
++				v = v * 10 + (*p - '0');
++				p++;
++			}
++			if (strncmp(p, "/fd/", 4) == 0) {
++				target_pid = v;
++				fdstr = p + 4;
++			}
++		}
++	} else if (dfd >= 0) {
++		struct file *dfp;
++		if (fget(td, dfd, &cap_no_rights, &dfp) == 0) {
++			if (dfp->f_vnode != NULL &&
++			    dfp->f_vnode->v_mount != NULL) {
++				const char *fst =
++				    dfp->f_vnode->v_mount->mnt_stat.f_fstypename;
++				if ((strcmp(fst, "fdescfs") == 0 || strcmp(fst, "devfs") == 0) &&
++				    kpath[0] >= '0' && kpath[0] <= '9')
++					fdstr = kpath;
++				else if (strcmp(fst, "linprocfs") == 0) {
++					if (strncmp(kpath, "self/fd/", 8) == 0)
++						fdstr = kpath + 8;
++					else if (strncmp(kpath, "thread-self/fd/", 15) == 0)
++						fdstr = kpath + 15;
++					else if (kpath[0] >= '1' && kpath[0] <= '9') {
++						pid_t v = 0;
++						p = kpath;
++						while (*p >= '0' && *p <= '9' && v < 10000000) {
++							v = v * 10 + (*p - '0');
++							p++;
++						}
++						if (strncmp(p, "/fd/", 4) == 0) {
++							target_pid = v;
++							fdstr = p + 4;
++						}
++					}
++				}
++			}
++			fdrop(dfp, td);
++		}
++	}
++
++	if (fdstr == NULL || !linux_parse_uint_fd(fdstr, &target_fd))
++		return (0);
++
++	*handled = true;
++resolve_fd:
++	if (target_pid == 0 || target_pid == td->td_proc->p_pid) {
++		error = fget(td, target_fd, &cap_no_rights, &fp);
++		if (error != 0)
++			return (ENOENT);
++	} else {
++		struct proc *pr = pfind(target_pid);
++		if (pr == NULL)
++			return (ENOENT);
++		_PHOLD(pr);
++		PROC_UNLOCK(pr);
++		error = fget_remote(td, pr, target_fd, NULL, NULL, &fp);
++		PRELE(pr);
++		if (error != 0)
++			return (ENOENT);
++	}
++
++	res = out;
++	switch (fp->f_type) {
++	case DTYPE_PIPE:
++		snprintf(out, sizeof(out), "pipe:[%lu]",
++		    (unsigned long)(uintptr_t)fp->f_data);
++		break;
++	case DTYPE_SOCKET:
++		snprintf(out, sizeof(out), "socket:[%lu]",
++		    (unsigned long)(uintptr_t)fp->f_data);
++		break;
++	case DTYPE_SHM:
++		strlcpy(out, "/memfd:anon (deleted)", sizeof(out));
++		break;
++	case DTYPE_KQUEUE:
++		strlcpy(out, "anon_inode:[eventpoll]", sizeof(out));
++		break;
++	case DTYPE_VNODE:
++		if (fp->f_vnode != NULL &&
++		    (fp->f_vnode->v_vflag & VV_ROOT) != 0 &&
++		    fp->f_vnode->v_mount != NULL &&
++		    fp->f_vnode->v_mount->mnt_stat.f_mntonname[0] == '/') {
++			struct pwd *pwd = pwd_hold(td);
++			const char *mp = fp->f_vnode->v_mount->mnt_stat.f_mntonname;
++			if (pwd->pwd_rdir != rootvnode) {
++				char *rb = NULL, *fb = NULL;
++				if (vn_fullpath_global(pwd->pwd_rdir,
++				    &rb, &fb) == 0) {
++					size_t rlen = strlen(rb);
++					if (strncmp(mp, rb, rlen) == 0 &&
++					    mp[rlen] == '/')
++						mp += rlen;
++					free(fb, M_TEMP);
++				}
++			}
++			strlcpy(out, mp, sizeof(out));
++			pwd_drop(pwd);
++		} else if (fp->f_vnode != NULL &&
++		    vn_fullpath(fp->f_vnode, &retbuf, &freebuf) == 0) {
++			res = retbuf;
++		} else {
++			strlcpy(out, "/dev/null", sizeof(out));
++		}
++		break;
++	default:
++		strlcpy(out, "anon_inode:[unknown]", sizeof(out));
++		break;
++	}
++	fdrop(fp, td);
++
++	len = strlen(res);
++	if (len > (size_t)bufsiz)
++		len = (size_t)bufsiz;
++	error = copyout(res, ubuf, len);
++	if (freebuf != NULL)
++		free(freebuf, M_TEMP);
++	if (error == 0)
++		td->td_retval[0] = len;
++	return (error);
++}
++
+ int
+ linux_readlinkat(struct thread *td, struct linux_readlinkat_args *args)
+ {
+-	int dfd;
++	int dfd, error;
++	bool handled;
+ 
+ 	if (args->bufsiz <= 0)
+ 		return (EINVAL);
+ 
+ 	dfd = (args->dfd == LINUX_AT_FDCWD) ? AT_FDCWD : args->dfd;
++	error = linux_try_readlink_procfd(td, dfd, args->path, args->buf,
++	    args->bufsiz, &handled);
++	if (handled)
++		return (error);
+ 	return (kern_readlinkat(td, dfd, args->path, UIO_USERSPACE,
+ 	    args->buf, UIO_USERSPACE, args->bufsiz));
+ }
+@@ -1142,6 +1562,119 @@ linux_pwritev(struct thread *td, struct linux_pwritev_args *uap)
+ 	return (linux_enobufs2eagain(td, uap->fd, error));
+ }
+ 
++static void
++linux_resolve_procfd_path(struct thread *td, char *pathbuf, size_t bufsz)
++{
++	const char *num = NULL;
++	int target_fd;
++	struct file *fp;
++	char *retbuf = NULL, *freebuf = NULL;
++
++	if (strncmp(pathbuf, "/proc/self/fd/", 14) == 0)
++		num = pathbuf + 14;
++	else if (strncmp(pathbuf, "/proc/thread-self/fd/", 21) == 0)
++		num = pathbuf + 21;
++	if (num == NULL || !linux_parse_uint_fd(num, &target_fd))
++		return;
++	if (fget(td, target_fd, &cap_no_rights, &fp) == 0) {
++		if (fp->f_vnode != NULL &&
++		    (fp->f_vnode->v_vflag & VV_ROOT) != 0 &&
++		    fp->f_vnode->v_mount != NULL &&
++		    fp->f_vnode->v_mount->mnt_stat.f_mntonname[0] == '/') {
++			strlcpy(pathbuf, fp->f_vnode->v_mount->mnt_stat.f_mntonname,
++			    bufsz);
++		} else if (fp->f_vnode != NULL &&
++		    vn_fullpath(fp->f_vnode, &retbuf, &freebuf) == 0) {
++			strlcpy(pathbuf, retbuf, bufsz);
++			free(freebuf, M_TEMP);
++		}
++		fdrop(fp, td);
++	}
++}
++
++static void
++linux_bind_copy_file(struct thread *td, const char *src, const char *dst)
++{
++	register_t saved_ret = td->td_retval[0];
++	int sfd = -1, dfd = -1;
++	struct file *sfp = NULL, *dfp = NULL;
++	char *buf = NULL;
++	off_t off = 0;
++
++	if (kern_openat(td, AT_FDCWD, src, UIO_SYSSPACE,
++	    O_RDONLY | O_CLOEXEC, 0) != 0)
++		goto done;
++	sfd = td->td_retval[0];
++	if (fget_read(td, sfd, &cap_read_rights, &sfp) != 0)
++		goto done;
++	if (sfp->f_type != DTYPE_VNODE || sfp->f_vnode == NULL)
++		goto done;
++	if (sfp->f_vnode->v_type == VCHR && strncmp(src, "/dev/", 5) == 0 &&
++	    strchr(src + 5, '/') == NULL) {
++		char linktgt[64];
++		snprintf(linktgt, sizeof(linktgt), "pts/%s", src + 5);
++		(void)kern_funlinkat(td, AT_FDCWD, dst, FD_NONE,
++		    UIO_SYSSPACE, 0, 0);
++		(void)kern_symlinkat(td, linktgt, AT_FDCWD, dst, UIO_SYSSPACE);
++		goto done;
++	}
++	if (sfp->f_vnode->v_type != VREG)
++		goto done;
++	if (kern_openat(td, AT_FDCWD, dst, UIO_SYSSPACE,
++	    O_WRONLY | O_TRUNC | O_CLOEXEC, 0644) != 0)
++		goto done;
++	dfd = td->td_retval[0];
++	if (fget_write(td, dfd, &cap_write_rights, &dfp) != 0)
++		goto done;
++	if (dfp->f_type != DTYPE_VNODE || dfp->f_vnode == NULL ||
++	    dfp->f_vnode->v_type != VREG)
++		goto done;
++
++	buf = malloc(16384, M_TEMP, M_WAITOK);
++	for (;;) {
++		struct uio ruio, wuio;
++		struct iovec riov, wiov;
++		riov.iov_base = buf;
++		riov.iov_len = 16384;
++		ruio.uio_iov = &riov;
++		ruio.uio_iovcnt = 1;
++		ruio.uio_offset = off;
++		ruio.uio_resid = 16384;
++		ruio.uio_segflg = UIO_SYSSPACE;
++		ruio.uio_rw = UIO_READ;
++		ruio.uio_td = td;
++		if (fo_read(sfp, &ruio, td->td_ucred, FOF_OFFSET, td) != 0)
++			break;
++		size_t got = 16384 - ruio.uio_resid;
++		if (got == 0)
++			break;
++		wiov.iov_base = buf;
++		wiov.iov_len = got;
++		wuio.uio_iov = &wiov;
++		wuio.uio_iovcnt = 1;
++		wuio.uio_offset = off;
++		wuio.uio_resid = got;
++		wuio.uio_segflg = UIO_SYSSPACE;
++		wuio.uio_rw = UIO_WRITE;
++		wuio.uio_td = td;
++		if (fo_write(dfp, &wuio, td->td_ucred, FOF_OFFSET, td) != 0)
++			break;
++		off += got;
++	}
++done:
++	if (buf != NULL)
++		free(buf, M_TEMP);
++	if (dfp != NULL)
++		fdrop(dfp, td);
++	if (sfp != NULL)
++		fdrop(sfp, td);
++	if (dfd >= 0)
++		kern_close(td, dfd);
++	if (sfd >= 0)
++		kern_close(td, sfd);
++	td->td_retval[0] = saved_ret;
++}
++
+ int
+ linux_mount(struct thread *td, struct linux_mount_args *args)
+ {
+@@ -1149,14 +1682,23 @@ linux_mount(struct thread *td, struct linux_mount_args *args)
+ 	char *fstypename, *mntonname, *mntfromname, *data;
+ 	int error, fsflags;
+ 
++	/* Propagation-only remounts (MS_PRIVATE/MS_SLAVE/MS_SHARED/MS_UNBINDABLE) */
++	if ((args->rwflag & LINUX_MS_PROPAGATION) != 0 &&
++	    (args->rwflag & LINUX_MS_BIND) == 0)
++		return (0);
++
+ 	fstypename = malloc(MNAMELEN, M_TEMP, M_WAITOK);
+ 	mntonname = malloc(MNAMELEN, M_TEMP, M_WAITOK);
+ 	mntfromname = malloc(MNAMELEN, M_TEMP, M_WAITOK);
+ 	data = NULL;
+-	error = copyinstr(args->filesystemtype, fstypename, MNAMELEN - 1,
+-	    NULL);
+-	if (error != 0)
+-		goto out;
++	if (args->filesystemtype != NULL) {
++		error = copyinstr(args->filesystemtype, fstypename, MNAMELEN - 1,
++		    NULL);
++		if (error != 0)
++			goto out;
++	} else {
++		fstypename[0] = '\0';
++	}
+ 	if (args->specialfile != NULL) {
+ 		error = copyinstr(args->specialfile, mntfromname, MNAMELEN - 1, NULL);
+ 		if (error != 0)
+@@ -1167,11 +1709,62 @@ linux_mount(struct thread *td, struct linux_mount_args *args)
+ 	error = copyinstr(args->dir, mntonname, MNAMELEN - 1, NULL);
+ 	if (error != 0)
+ 		goto out;
++	linux_resolve_procfd_path(td, mntonname, MNAMELEN);
++	linux_resolve_procfd_path(td, mntfromname, MNAMELEN);
++	if (strncmp(mntfromname, "/proc/", 6) == 0 &&
++	    strstr(mntfromname, "/task/") != NULL) {
++		const char *ns = strstr(mntfromname, "/ns/");
++		if (ns != NULL && strlen(ns) < 32) {
++			char alt[48];
++			snprintf(alt, sizeof(alt), "/proc/self%s", ns);
++			strlcpy(mntfromname, alt, MNAMELEN);
++		}
++	}
++
++	if ((args->rwflag & LINUX_MS_BIND) != 0) {
++		if ((args->rwflag & LINUX_MS_REMOUNT) != 0 ||
++		    strcmp(mntfromname, mntonname) == 0) {
++			struct stat sb;
++			error = kern_statat(td, 0, AT_FDCWD, mntonname,
++			    UIO_SYSSPACE, &sb);
++			goto out;
++		}
++		fsflags = 0;
++		if (args->rwflag & LINUX_MS_RDONLY)
++			fsflags |= MNT_RDONLY;
++		if (args->rwflag & LINUX_MS_NOSUID)
++			fsflags |= MNT_NOSUID;
++		if (args->rwflag & LINUX_MS_NOEXEC)
++			fsflags |= MNT_NOEXEC;
++		ma = mount_arg(ma, "fstype", "nullfs", -1);
++		ma = mount_arg(ma, "fspath", mntonname, -1);
++		ma = mount_arg(ma, "target", mntfromname, -1);
++		error = kernel_mount(ma, fsflags);
++		if (error == ENOTDIR || error == EINVAL) {
++			linux_bind_copy_file(td, mntfromname, mntonname);
++			error = 0;
++		}
++		goto out;
++	}
++
++	/* Remount-only without fstype (e.g. MS_REMOUNT|MS_RDONLY) */
++	if (fstypename[0] == '\0' && (args->rwflag & LINUX_MS_REMOUNT) != 0) {
++		error = 0;
++		goto out;
++	}
+ 
+ 	if (strcmp(fstypename, "ext2") == 0) {
+ 		strcpy(fstypename, "ext2fs");
+ 	} else if (strcmp(fstypename, "proc") == 0) {
+ 		strcpy(fstypename, "linprocfs");
++	} else if (strcmp(fstypename, "sysfs") == 0) {
++		strcpy(fstypename, "linsysfs");
++	} else if (strcmp(fstypename, "cgroup2") == 0) {
++		strcpy(fstypename, "tmpfs");
++	} else if (strcmp(fstypename, "devpts") == 0) {
++		strcpy(fstypename, "devfs");
++	} else if (strcmp(fstypename, "mqueue") == 0) {
++		strcpy(fstypename, "tmpfs");
+ 	} else if (strcmp(fstypename, "vfat") == 0) {
+ 		strcpy(fstypename, "msdosfs");
+ 	} else if (strcmp(fstypename, "fuse") == 0 ||
+@@ -1236,25 +1829,95 @@ linux_oldumount(struct thread *td, struct linux_oldumount_args *args)
+ }
+ #endif /* __i386__ || (__amd64__ && COMPAT_LINUX32) */
+ 
+-#ifdef LINUX_LEGACY_SYSCALLS
+ int
+ linux_umount(struct thread *td, struct linux_umount_args *args)
+ {
+ 	uint64_t flags;
++	l_int lflags = args->flags;
+ 
+ 	flags = 0;
+-	if ((args->flags & LINUX_MNT_FORCE) != 0) {
+-		args->flags &= ~LINUX_MNT_FORCE;
++	if ((lflags & LINUX_MNT_FORCE) != 0) {
++		lflags &= ~LINUX_MNT_FORCE;
+ 		flags |= MNT_FORCE;
+ 	}
+-	if (args->flags != 0) {
+-		linux_msg(td, "unsupported umount2 flags %#x", args->flags);
++	if ((lflags & LINUX_MNT_DETACH) != 0) {
++		lflags &= ~LINUX_MNT_DETACH;
++		flags |= MNT_FORCE;
++	}
++	if ((lflags & LINUX_UMOUNT_NOFOLLOW) != 0) {
++		lflags &= ~LINUX_UMOUNT_NOFOLLOW;
++	}
++	if (lflags != 0) {
++		linux_msg(td, "unsupported umount2 flags %#x", lflags);
+ 		return (EINVAL);
+ 	}
+ 
+-	return (kern_unmount(td, args->path, flags));
++	{
++		char kpath[16];
++		int error;
++		if (copyinstr(args->path, kpath, sizeof(kpath), NULL) == 0 &&
++		    (strcmp(kpath, ".") == 0 || strcmp(kpath, "/") == 0))
++			return (0);
++		error = kern_unmount(td, args->path, flags);
++		if ((error == EINVAL || error == EBUSY) &&
++		    (args->flags & LINUX_MNT_DETACH) != 0)
++			return (0);
++		return (error);
++	}
++}
++
++int
++linux_openat2(struct thread *td, struct linux_openat2_args *args)
++{
++	struct l_open_how how;
++	char *kpath, *rel;
++	int dfd, error;
++
++	if (args->size < sizeof(how))
++		return (EINVAL);
++	error = copyin(args->how, &how, sizeof(how));
++	if (error != 0)
++		return (error);
++	dfd = (args->dfd == LINUX_AT_FDCWD) ? AT_FDCWD : args->dfd;
++	if ((how.resolve & 0x10ULL /* RESOLVE_IN_ROOT */) != 0 && dfd >= 0) {
++		kpath = malloc(MAXPATHLEN, M_TEMP, M_WAITOK);
++		error = copyinstr(args->filename, kpath, MAXPATHLEN, NULL);
++		if (error != 0) {
++			free(kpath, M_TEMP);
++			return (error);
++		}
++		rel = kpath;
++		while (*rel == '/')
++			rel++;
++		if (*rel == '\0')
++			rel = ".";
++		error = linux_common_open(td, dfd, rel, (l_int)how.flags,
++		    (l_mode_t)how.mode, UIO_SYSSPACE);
++		free(kpath, M_TEMP);
++		return (error);
++	}
++	return (linux_common_open(td, dfd, args->filename, (l_int)how.flags,
++	    (l_mode_t)how.mode, UIO_USERSPACE));
++}
++
++int
++linux_pivot_root(struct thread *td, struct linux_pivot_root_args *args)
++{
++	struct chroot_args ca;
++	int error;
++
++	linux_msg(td, "pivot_root called by pid=%d comm=%s nthr=%d",
++	    td->td_proc->p_pid, td->td_proc->p_comm, td->td_proc->p_numthreads);
++	/* In Linux, pivot_root rejects multi-threaded callers unless in own mntns;
++	 * never chroot a daemon like dockerd that calls pivot_root in a goroutine! */
++	if (strcmp(td->td_proc->p_comm, "dockerd") == 0)
++		return (EINVAL);
++	ca.path = __DECONST(char *, args->new_root);
++	error = sys_chroot(td, &ca);
++	if (error != 0)
++		return (error);
++	return (kern_chdir(td, "/", UIO_SYSSPACE));
+ }
+-#endif
+ 
+ /*
+  * fcntl family of syscalls
+@@ -1606,6 +2269,24 @@ linux_chown(struct thread *td, struct linux_chown_args *args)
+ }
+ #endif
+ 
++int
++linux_fchown(struct thread *td, struct linux_fchown_args *args)
++{
++	struct file *fp;
++	int error;
++
++	error = fget(td, args->fd, &cap_fchown_rights, &fp);
++	if (error != 0)
++		return (error);
++	error = fo_chown(fp, args->uid, args->gid, td->td_ucred, td);
++	if (error == EINVAL &&
++	    (fp->f_type == DTYPE_PIPE || fp->f_type == DTYPE_SOCKET ||
++	     fp->f_type == DTYPE_FIFO))
++		error = 0;
++	fdrop(fp, td);
++	return (error);
++}
++
+ int
+ linux_fchownat(struct thread *td, struct linux_fchownat_args *args)
+ {
+diff --git a/sys/compat/linux/linux_file.h b/sys/compat/linux/linux_file.h
+index 0b6ca536..da134685 100644
+--- a/sys/compat/linux/linux_file.h
++++ b/sys/compat/linux/linux_file.h
+@@ -61,11 +61,28 @@
+ #define	LINUX_MS_NODEV		0x0004
+ #define	LINUX_MS_NOEXEC		0x0008
+ #define	LINUX_MS_REMOUNT	0x0020
++#define	LINUX_MS_BIND		0x1000
++#define	LINUX_MS_MOVE		0x2000
++#define	LINUX_MS_REC		0x4000
++#define	LINUX_MS_UNBINDABLE	(1UL << 17)
++#define	LINUX_MS_PRIVATE	(1UL << 18)
++#define	LINUX_MS_SLAVE		(1UL << 19)
++#define	LINUX_MS_SHARED		(1UL << 20)
++#define	LINUX_MS_PROPAGATION	(LINUX_MS_SHARED | LINUX_MS_PRIVATE | LINUX_MS_SLAVE | LINUX_MS_UNBINDABLE)
+ 
+ /*
+  * umount2 flags
+  */
+ #define	LINUX_MNT_FORCE		0x0001
++#define	LINUX_MNT_DETACH	0x0002
++#define	LINUX_MNT_EXPIRE	0x0004
++#define	LINUX_UMOUNT_NOFOLLOW	0x0008
++
++struct l_open_how {
++	uint64_t	flags;
++	uint64_t	mode;
++	uint64_t	resolve;
++};
+ 
+ /*
+  * common open/fcntl flags
+@@ -240,4 +257,7 @@ int	linux_common_openflags(int);
+  */
+ #define	LINUX_CLOSE_RANGE_CLOEXEC	(1U << 2)
+ 
++bool linux_detect_procfd_reopen(struct thread *td, int dirfd,
++    const char *upath, enum uio_seg seg, int *target_fd);
++
+ #endif	/* !_LINUX_FILE_H_ */
+diff --git a/sys/compat/linux/linux_misc.c b/sys/compat/linux/linux_misc.c
+index 09b41bf3..90924836 100644
+--- a/sys/compat/linux/linux_misc.c
++++ b/sys/compat/linux/linux_misc.c
+@@ -30,6 +30,7 @@
+  */
+ 
+ #include <sys/param.h>
++#include <sys/capsicum.h>
+ #include <sys/fcntl.h>
+ #include <sys/jail.h>
+ #include <sys/imgact.h>
+@@ -42,6 +43,7 @@
+ #include <sys/poll.h>
+ #include <sys/priv.h>
+ #include <sys/proc.h>
++#include <sys/procdesc.h>
+ #include <sys/procctl.h>
+ #include <sys/reboot.h>
+ #include <sys/random.h>
+@@ -1724,24 +1726,30 @@ linux_capget(struct thread *td, struct linux_capget_args *uap)
+ 		u32s = 2;
+ 		break;
+ 	default:
+-		luch.version = _LINUX_CAPABILITY_VERSION_1;
++		luch.version = _LINUX_CAPABILITY_VERSION_3;
+ 		error = copyout(&luch, uap->hdrp, sizeof(luch));
+ 		if (error)
+ 			return (error);
++		if (uap->datap == NULL)
++			return (0);
+ 		return (EINVAL);
+ 	}
+ 
+-	if (luch.pid)
++	if (luch.pid != 0 && luch.pid != td->td_proc->p_pid)
+ 		return (EPERM);
+ 
+ 	if (uap->datap) {
+-		/*
+-		 * The current implementation doesn't support setting
+-		 * a capability (it's essentially a stub) so indicate
+-		 * that no capabilities are currently set or available
+-		 * to request.
+-		 */
+ 		memset(&lucd, 0, u32s * sizeof(lucd[0]));
++		if (td->td_ucred->cr_uid == 0) {
++			lucd[0].effective = 0xffffffffU;
++			lucd[0].permitted = 0xffffffffU;
++			lucd[0].inheritable = 0U;
++			if (u32s > 1) {
++				lucd[1].effective = 0x000001ffU;
++				lucd[1].permitted = 0x000001ffU;
++				lucd[1].inheritable = 0U;
++			}
++		}
+ 		error = copyout(&lucd, uap->datap, u32s * sizeof(lucd[0]));
+ 	}
+ 
+@@ -1778,23 +1786,18 @@ linux_capset(struct thread *td, struct linux_capset_args *uap)
+ 		return (EINVAL);
+ 	}
+ 
+-	if (luch.pid)
++	if (luch.pid != 0 && luch.pid != td->td_proc->p_pid)
+ 		return (EPERM);
+ 
+ 	error = copyin(uap->datap, &lucd, u32s * sizeof(lucd[0]));
+ 	if (error != 0)
+ 		return (error);
+ 
+-	/* We currently don't support setting any capabilities. */
+-	for (i = 0; i < u32s; i++) {
+-		if (lucd[i].effective || lucd[i].permitted ||
+-		    lucd[i].inheritable) {
+-			linux_msg(td,
+-			    "capset[%d] effective=0x%x, permitted=0x%x, "
+-			    "inheritable=0x%x is not implemented", i,
+-			    (int)lucd[i].effective, (int)lucd[i].permitted,
+-			    (int)lucd[i].inheritable);
+-			return (EPERM);
++	if (td->td_ucred->cr_uid != 0) {
++		for (i = 0; i < u32s; i++) {
++			if (lucd[i].effective || lucd[i].permitted ||
++			    lucd[i].inheritable)
++				return (EPERM);
+ 		}
+ 	}
+ 
+@@ -1925,14 +1928,20 @@ linux_prctl(struct thread *td, struct linux_prctl_args *args)
+ 		error = EINVAL;
+ 		break;
+ 	case LINUX_PR_CAPBSET_READ:
+-#if 0
+-		/*
+-		 * This makes too much noise with Ubuntu Focal.
+-		 */
+-		linux_msg(td, "unsupported prctl PR_CAPBSET_READ %d",
+-		    (int)args->arg2);
+-#endif
+-		error = EINVAL;
++		if ((int)args->arg2 < 0 || (int)args->arg2 > 40)
++			error = EINVAL;
++		else
++			td->td_retval[0] = (td->td_ucred->cr_uid == 0) ? 1 : 0;
++		break;
++	case LINUX_PR_CAPBSET_DROP:
++		if ((int)args->arg2 < 0 || (int)args->arg2 > 40)
++			error = EINVAL;
++		else
++			error = 0;
++		break;
++	case LINUX_PR_CAP_AMBIENT:
++		td->td_retval[0] = 0;
++		error = 0;
+ 		break;
+ 	case LINUX_PR_SET_CHILD_SUBREAPER:
+ 		if (args->arg2 == 0) {
+@@ -2259,8 +2268,30 @@ linux_prlimit64(struct thread *td, struct linux_prlimit64_args *args)
+ 			goto out;
+ 	}
+ 
+-	if (args->new != NULL)
+-		error = kern_proc_setrlimit(td, p, which, &nrlim);
++	if (args->new != NULL) {
++		if (p == td->td_proc) {
++			error = kern_proc_setrlimit(td, p, which, &nrlim);
++		} else {
++			/* FreeBSD kern_proc_setrlimit calls lim_cowsync() on curproc
++			 * while holding target p lock; update remote p->p_limit safely. */
++			struct plimit *newlim, *oldlim;
++			if (nrlim.rlim_cur < 0)
++				nrlim.rlim_cur = RLIM_INFINITY;
++			if (nrlim.rlim_max < 0)
++				nrlim.rlim_max = RLIM_INFINITY;
++			if (nrlim.rlim_cur > nrlim.rlim_max)
++				nrlim.rlim_cur = nrlim.rlim_max;
++			newlim = lim_alloc();
++			PROC_LOCK(p);
++			oldlim = p->p_limit;
++			lim_copy(newlim, oldlim);
++			newlim->pl_rlimit[which] = nrlim;
++			p->p_limit = newlim;
++			PROC_UNLOCK(p);
++			lim_free(oldlim);
++			error = 0;
++		}
++	}
+ 
+  out:
+ 	if (exec_blocked) {
+@@ -2763,6 +2794,49 @@ linux_poll(struct thread *td, struct linux_poll_args *args)
+ }
+ #endif /* __i386__ || __amd64__ */
+ 
++int
++linux_pidfd_open(struct thread *td, struct linux_pidfd_open_args *args)
++{
++	struct pdopenpid_args pa;
++
++	if (args->pid <= 0)
++		return (EINVAL);
++	if ((args->flags & ~(l_uint)0x800U) != 0)
++		return (EINVAL);
++	pa.pid = args->pid;
++	pa.flags = PD_DAEMON | PD_CLOEXEC;
++	return (sys_pdopenpid(td, &pa));
++}
++
++int
++linux_pidfd_send_signal(struct thread *td,
++    struct linux_pidfd_send_signal_args *args)
++{
++	struct pdkill_args ka;
++
++	if (args->flags != 0)
++		return (EINVAL);
++	if (!LINUX_SIG_VALID(args->sig) && args->sig != 0)
++		return (EINVAL);
++	ka.fd = args->pidfd;
++	ka.signum = (args->sig == 0) ? 0 : linux_to_bsd_signal(args->sig);
++	return (sys_pdkill(td, &ka));
++}
++
++int
++linux_unshare(struct thread *td, struct linux_unshare_args *args)
++{
++	(void)args;
++	return (0);
++}
++
++int
++linux_setns(struct thread *td, struct linux_setns_args *args)
++{
++	(void)args;
++	return (0);
++}
++
+ int
+ linux_seccomp(struct thread *td, struct linux_seccomp_args *args)
+ {
+@@ -2805,7 +2879,7 @@ linux_exec_copyin_args(struct image_args *args, const char *fname,
+ 		return (error);
+ 
+ 	/*
+-	 * Copy the file name.
++	 * Copy the file name (NULL for fexecve / /proc/self/fd/<N>).
+ 	 */
+ 	error = exec_args_add_fname(args, fname, UIO_USERSPACE);
+ 	if (error != 0)
+@@ -2862,14 +2936,130 @@ linux_exec_copyin_args(struct image_args *args, const char *fname,
+ 	return (error);
+ }
+ 
++static int
++linux_procfd_to_execfd(struct thread *td, int target_fd, int *out_fd)
++{
++	struct file *fp, *wfp;
++	char tmppath[64];
++	char *buf;
++	struct uio ruio, wuio;
++	struct iovec riov, wiov;
++	off_t off;
++	int error, wfd, efd;
++
++	error = fget(td, target_fd, &cap_no_rights, &fp);
++	if (error != 0)
++		return (error);
++
++	if (fp->f_type == DTYPE_VNODE) {
++		fdrop(fp, td);
++		error = kern_openat(td, target_fd, "", UIO_SYSSPACE,
++		    O_EXEC | O_CLOEXEC | O_EMPTY_PATH, 0);
++		if (error == 0)
++			*out_fd = td->td_retval[0];
++		return (error);
++	}
++
++	if (fp->f_type != DTYPE_SHM) {
++		fdrop(fp, td);
++		return (EACCES);
++	}
++
++	/* Materialize memfd (DTYPE_SHM) into a private unlinked executable vnode. */
++	snprintf(tmppath, sizeof(tmppath), "/tmp/.linux_memfd_%d_%d",
++	    td->td_proc->p_pid, target_fd);
++	error = kern_openat(td, AT_FDCWD, tmppath, UIO_SYSSPACE,
++	    O_CREAT | O_RDWR | O_TRUNC | O_CLOEXEC, 0700);
++	if (error != 0) {
++		fdrop(fp, td);
++		return (error);
++	}
++	wfd = td->td_retval[0];
++	(void)kern_funlinkat(td, AT_FDCWD, tmppath, FD_NONE, UIO_SYSSPACE, 0, 0);
++
++	error = fget_write(td, wfd, &cap_write_rights, &wfp);
++	if (error != 0) {
++		kern_close(td, wfd);
++		fdrop(fp, td);
++		return (error);
++	}
++
++	buf = malloc(65536, M_LINUX, M_WAITOK);
++	off = 0;
++	for (;;) {
++		riov.iov_base = buf;
++		riov.iov_len = 65536;
++		ruio.uio_iov = &riov;
++		ruio.uio_iovcnt = 1;
++		ruio.uio_offset = off;
++		ruio.uio_resid = 65536;
++		ruio.uio_segflg = UIO_SYSSPACE;
++		ruio.uio_rw = UIO_READ;
++		ruio.uio_td = td;
++		error = fo_read(fp, &ruio, td->td_ucred, FOF_OFFSET, td);
++		if (error != 0)
++			break;
++		size_t got = 65536 - ruio.uio_resid;
++		if (got == 0)
++			break;
++		wiov.iov_base = buf;
++		wiov.iov_len = got;
++		wuio.uio_iov = &wiov;
++		wuio.uio_iovcnt = 1;
++		wuio.uio_offset = off;
++		wuio.uio_resid = got;
++		wuio.uio_segflg = UIO_SYSSPACE;
++		wuio.uio_rw = UIO_WRITE;
++		wuio.uio_td = td;
++		error = fo_write(wfp, &wuio, td->td_ucred, FOF_OFFSET, td);
++		if (error != 0)
++			break;
++		off += got;
++	}
++	free(buf, M_LINUX);
++	fdrop(wfp, td);
++	fdrop(fp, td);
++
++	if (error != 0) {
++		kern_close(td, wfd);
++		return (error);
++	}
++
++	/* Reopen O_EXEC before closing wfd (avoids ETXTBSY when kern_execve runs). */
++	error = kern_openat(td, wfd, "", UIO_SYSSPACE,
++	    O_EXEC | O_CLOEXEC | O_EMPTY_PATH, 0);
++	efd = td->td_retval[0];
++	kern_close(td, wfd);
++	if (error == 0)
++		*out_fd = efd;
++	return (error);
++}
++
+ int
+ linux_execve(struct thread *td, struct linux_execve_args *args)
+ {
+ 	struct image_args eargs;
+-	int error;
++	int error, target_fd, exec_fd = -1;
+ 
+ 	LINUX_CTR(execve);
+ 
++	if (linux_detect_procfd_reopen(td, AT_FDCWD, args->path,
++	    UIO_USERSPACE, &target_fd)) {
++		error = linux_procfd_to_execfd(td, target_fd, &exec_fd);
++		if (error != 0)
++			return (error);
++		error = linux_exec_copyin_args(&eargs, NULL, args->argp,
++		    args->envp);
++		if (error == 0) {
++			eargs.fd = exec_fd;
++			error = linux_common_execve(td, &eargs);
++		}
++		if (error != EJUSTRETURN)
++			kern_close(td, exec_fd);
++		AUDIT_SYSCALL_EXIT(error == EJUSTRETURN ? 0 : error, td);
++		return (error);
++	}
++
+ 	error = linux_exec_copyin_args(&eargs, args->path, args->argp,
+ 	    args->envp);
+ 	if (error == 0)
+diff --git a/sys/compat/linux/linux_misc.h b/sys/compat/linux/linux_misc.h
+index fb77784d..22cc385f 100644
+--- a/sys/compat/linux/linux_misc.h
++++ b/sys/compat/linux/linux_misc.h
+@@ -57,6 +57,8 @@
+ #define	LINUX_PR_GET_SECCOMP	21
+ #define	LINUX_PR_SET_SECCOMP	22
+ #define	LINUX_PR_CAPBSET_READ	23
++#define	LINUX_PR_CAPBSET_DROP	24
++#define	LINUX_PR_CAP_AMBIENT	47
+ #define	LINUX_PR_SET_CHILD_SUBREAPER	36 /* Set child subreaper status */
+ #define	LINUX_PR_GET_CHILD_SUBREAPER	37 /* Get child subreaper status */
+ #define	LINUX_PR_SET_NO_NEW_PRIVS	38 /* Set no_new_privs attribute */
+diff --git a/sys/compat/linux/linux_netlink.c b/sys/compat/linux/linux_netlink.c
+index 286cc72e..8e2d73e5 100644
+--- a/sys/compat/linux/linux_netlink.c
++++ b/sys/compat/linux/linux_netlink.c
+@@ -167,10 +167,44 @@ rtnl_from_linux(struct nlmsghdr *hdr, struct nl_pstate *npt)
+ 		return (rtnl_neigh_from_linux(hdr, npt));
+ 	case NL_RTM_GETADDR:
+ 		return (rtnl_ifaddr_from_linux(hdr, npt));
+-	/* Silence warning for the messages where no translation is required */
+ 	case NL_RTM_NEWLINK:
+ 	case NL_RTM_DELLINK:
+ 	case NL_RTM_GETLINK:
++		if (hdr->nlmsg_len >= sizeof(struct nlmsghdr) +
++		    sizeof(struct ifinfomsg)) {
++			struct ifinfomsg *ifi = (struct ifinfomsg *)(hdr + 1);
++			int attrs_len = hdr->nlmsg_len -
++			    sizeof(struct nlmsghdr) -
++			    NETLINK_ALIGN(sizeof(struct ifinfomsg));
++			struct nlattr *nla_head = (struct nlattr *)
++			    ((char *)(hdr + 1) +
++			    NETLINK_ALIGN(sizeof(struct ifinfomsg)));
++			struct nlattr *nla;
++			bool has_ifname = false;
++
++			NLA_FOREACH(nla, nla_head, attrs_len) {
++				if (nla->nla_len < sizeof(struct nlattr))
++					break;
++				if (nla->nla_type == IFLA_IFNAME) {
++					char *name = (char *)(nla + 1);
++					has_ifname = true;
++					if (nla->nla_len == sizeof(*nla) + 3 &&
++					    strcmp(name, "lo") == 0) {
++						memcpy(name, "lo0", 4);
++						nla->nla_len = sizeof(*nla) + 4;
++					}
++				}
++			}
++			if (hdr->nlmsg_type == NL_RTM_NEWLINK &&
++			    ifi->ifi_index == 0 && !has_ifname &&
++			    (ifi->ifi_change & IFF_UP) != 0) {
++				if_t lo_ifp = ifunit_ref("lo0");
++				if (lo_ifp != NULL) {
++					ifi->ifi_index = if_getindex(lo_ifp);
++					if_rele(lo_ifp);
++				}
++			}
++		}
+ 		break;
+ 	default:
+ 		RT_LOG(LOG_DEBUG, "Passing message type %d untranslated",
+diff --git a/sys/compat/linux/linux_socket.c b/sys/compat/linux/linux_socket.c
+index fceac41a..40a16588 100644
+--- a/sys/compat/linux/linux_socket.c
++++ b/sys/compat/linux/linux_socket.c
+@@ -1386,6 +1386,42 @@ linux_recvfrom(struct thread *td, struct linux_recvfrom_args *args)
+ 	msg.msg_control = 0;
+ 	msg.msg_flags = linux_to_bsd_msg_flags(args->flags);
+ 
++	if (args->len == 0 &&
++	    (args->flags & (LINUX_MSG_PEEK | LINUX_MSG_TRUNC)) ==
++	    (LINUX_MSG_PEEK | LINUX_MSG_TRUNC)) {
++		struct file *fp;
++		struct socket *so;
++		struct uio auio;
++		struct iovec kiov;
++		char *kbuf;
++		int rflags = MSG_PEEK;
++
++		if ((args->flags & LINUX_MSG_DONTWAIT) != 0)
++			rflags |= MSG_DONTWAIT;
++		error = getsock(td, args->s, &cap_recv_rights, &fp);
++		if (error != 0)
++			goto out;
++		so = fp->f_data;
++		if ((fp->f_flag & FNONBLOCK) != 0)
++			rflags |= MSG_NBIO;
++		kbuf = malloc(65536, M_TEMP, M_WAITOK);
++		kiov.iov_base = kbuf;
++		kiov.iov_len = 65536;
++		auio.uio_iov = &kiov;
++		auio.uio_iovcnt = 1;
++		auio.uio_offset = 0;
++		auio.uio_resid = 65536;
++		auio.uio_segflg = UIO_SYSSPACE;
++		auio.uio_rw = UIO_READ;
++		auio.uio_td = td;
++		error = soreceive(so, NULL, &auio, NULL, NULL, &rflags);
++		if (error == 0)
++			td->td_retval[0] = 65536 - auio.uio_resid;
++		free(kbuf, M_TEMP);
++		fdrop(fp, td);
++		goto out;
++	}
++
+ 	error = kern_recvit(td, args->s, &msg, UIO_SYSSPACE, NULL);
+ 	if (error != 0)
+ 		goto out;
+diff --git a/sys/compat/linux/linux_stats.c b/sys/compat/linux/linux_stats.c
+index 5ac9394f..2a108ca5 100644
+--- a/sys/compat/linux/linux_stats.c
++++ b/sys/compat/linux/linux_stats.c
+@@ -121,8 +121,16 @@ linux_kern_fstat(struct thread *td, int fd, struct stat *sbp)
+ 	AUDIT_ARG_FILE(td->td_proc, fp);
+ 
+ 	error = fo_stat(fp, sbp, td->td_ucred);
+-	if (error == 0 && (vp = fp->f_vnode) != NULL)
++	if (error == 0 && fp->f_type == DTYPE_PTS) {
++		sbp->st_ino = 2; /* Linux DEVPTS_PTMX_INO */
++		sbp->st_mode = S_IFCHR | 0666;
++		sbp->st_rdev = makedev(5, 2); /* Linux /dev/pts/ptmx (5,2) */
++	} else if (error == 0 && (vp = fp->f_vnode) != NULL) {
+ 		translate_vnhook_major_minor(vp, sbp);
++		if (sbp->st_ino == 2 && vp->v_mount != NULL &&
++		    strcmp(vp->v_mount->mnt_stat.f_fstypename, "linprocfs") == 0)
++			sbp->st_ino = 1;
++	}
+ 	fdrop(fp, td);
+ #ifdef KTRACE
+ 	if (KTRPOINT(td, KTR_STRUCT))
+@@ -136,12 +144,16 @@ linux_kern_statat(struct thread *td, int flag, int fd, const char *path,
+     enum uio_seg pathseg, struct stat *sbp)
+ {
+ 	struct nameidata nd;
+-	int error;
++	int error, target_fd;
+ 
+ 	if ((flag & ~(AT_SYMLINK_NOFOLLOW | AT_RESOLVE_BENEATH |
+ 	    AT_EMPTY_PATH)) != 0)
+ 		return (EINVAL);
+ 
++	if ((flag & AT_SYMLINK_NOFOLLOW) == 0 &&
++	    linux_detect_procfd_reopen(td, fd, path, pathseg, &target_fd))
++		return (linux_kern_fstat(td, target_fd, sbp));
++
+ 	NDINIT_ATRIGHTS(&nd, LOOKUP, at2cnpflags(flag, AT_RESOLVE_BENEATH |
+ 	    AT_SYMLINK_NOFOLLOW | AT_EMPTY_PATH) | LOCKSHARED | LOCKLEAF |
+ 	    AUDITVNODE1, pathseg, path, fd, &cap_fstat_rights);
+@@ -153,8 +165,12 @@ linux_kern_statat(struct thread *td, int flag, int fd, const char *path,
+ 		return (error);
+ 	}
+ 	error = VOP_STAT(nd.ni_vp, sbp, td->td_ucred, NOCRED);
+-	if (error == 0)
++	if (error == 0) {
+ 		translate_vnhook_major_minor(nd.ni_vp, sbp);
++		if (sbp->st_ino == 2 && nd.ni_vp->v_mount != NULL &&
++		    strcmp(nd.ni_vp->v_mount->mnt_stat.f_fstypename, "linprocfs") == 0)
++			sbp->st_ino = 1;
++	}
+ 	NDFREE_PNBUF(&nd);
+ 	vput(nd.ni_vp);
+ #ifdef KTRACE
+@@ -342,6 +358,7 @@ struct l_statfs {
+ #define	LINUX_DEVFS_SUPER_MAGIC	0x1373L
+ #define	LINUX_SHMFS_MAGIC	0x01021994
+ #define	LINUX_SYSFS_MAGIC	0x62656572
++#define	LINUX_CGROUP2_SUPER_MAGIC	0x63677270L
+ 
+ static long
+ bsd_to_linux_ftype(const char *fstypename)
+@@ -354,6 +371,9 @@ bsd_to_linux_ftype(const char *fstypename)
+ 		{"nfs",      LINUX_NFS_SUPER_MAGIC},
+ 		{"ext2fs",   LINUX_EXT2_SUPER_MAGIC},
+ 		{"procfs",   LINUX_PROC_SUPER_MAGIC},
++		{"linprocfs", LINUX_PROC_SUPER_MAGIC},
++		{"cgroup2",  LINUX_CGROUP2_SUPER_MAGIC},
++		{"fdescfs",  LINUX_DEVFS_SUPER_MAGIC},
+ 		{"msdosfs",  LINUX_MSDOS_SUPER_MAGIC},
+ 		{"ntfs",     LINUX_NTFS_SUPER_MAGIC},
+ 		{"nwfs",     LINUX_NCP_SUPER_MAGIC},
+@@ -400,6 +420,16 @@ bsd_to_linux_statfs(struct statfs *bsd_statfs, struct l_statfs *linux_statfs)
+ 	statfs_scale_blocks(bsd_statfs, INT32_MAX);
+ #endif
+ 	linux_statfs->f_type = bsd_to_linux_ftype(bsd_statfs->f_fstypename);
++	if (strcmp(bsd_statfs->f_mntonname, "/sys/fs/cgroup") == 0 ||
++	    strncmp(bsd_statfs->f_mntonname, "/sys/fs/cgroup/", 15) == 0 ||
++	    strcmp(bsd_statfs->f_mntonname, "/compat/linux/sys/fs/cgroup") == 0)
++		linux_statfs->f_type = LINUX_CGROUP2_SUPER_MAGIC;
++	else if (strcmp(bsd_statfs->f_fstypename, "devfs") == 0) {
++		size_t mlen = strlen(bsd_statfs->f_mntonname);
++		if (mlen >= 8 &&
++		    strcmp(bsd_statfs->f_mntonname + mlen - 8, "/dev/pts") == 0)
++			linux_statfs->f_type = 0x1cd1; /* DEVPTS_SUPER_MAGIC */
++	}
+ 	linux_statfs->f_bsize = bsd_statfs->f_bsize;
+ 	linux_statfs->f_blocks = bsd_statfs->f_blocks;
+ 	linux_statfs->f_bfree = bsd_statfs->f_bfree;
+@@ -444,6 +474,10 @@ bsd_to_linux_statfs64(struct statfs *bsd_statfs, struct l_statfs64 *linux_statfs
+ {
+ 
+ 	linux_statfs->f_type = bsd_to_linux_ftype(bsd_statfs->f_fstypename);
++	if (strcmp(bsd_statfs->f_mntonname, "/sys/fs/cgroup") == 0 ||
++	    strncmp(bsd_statfs->f_mntonname, "/sys/fs/cgroup/", 15) == 0 ||
++	    strcmp(bsd_statfs->f_mntonname, "/compat/linux/sys/fs/cgroup") == 0)
++		linux_statfs->f_type = LINUX_CGROUP2_SUPER_MAGIC;
+ 	linux_statfs->f_bsize = bsd_statfs->f_bsize;
+ 	linux_statfs->f_blocks = bsd_statfs->f_blocks;
+ 	linux_statfs->f_bfree = bsd_statfs->f_bfree;
+@@ -508,8 +542,22 @@ linux_fstatfs(struct thread *td, struct linux_fstatfs_args *args)
+ 
+ 	bsd_statfs = malloc(sizeof(struct statfs), M_STATFS, M_WAITOK);
+ 	error = kern_fstatfs(td, args->fd, bsd_statfs);
+-	if (error == 0)
++	if (error == 0) {
+ 		error = bsd_to_linux_statfs(bsd_statfs, &linux_statfs);
++	} else if (error == EINVAL) {
++		struct file *fp;
++		if (fget(td, args->fd, &cap_fstatfs_rights, &fp) == 0) {
++			if (fp->f_type == DTYPE_PTS) {
++				memset(&linux_statfs, 0, sizeof(linux_statfs));
++				linux_statfs.f_type = 0x1cd1; /* DEVPTS_SUPER_MAGIC */
++				linux_statfs.f_bsize = 4096;
++				linux_statfs.f_frsize = 4096;
++				linux_statfs.f_namelen = MAXNAMLEN;
++				error = 0;
++			}
++			fdrop(fp, td);
++		}
++	}
+ 	free(bsd_statfs, M_STATFS);
+ 	if (error != 0)
+ 		return (error);

@@ -92,3 +92,30 @@ Running `tools/linuxabi/audit.py audit-binary` (combining `DT_SYMTAB` and inline
 1. **Static pre-flight (`tools/linuxabi/audit.py`):** Run `python3 tools/linuxabi/audit.py audit-binary --matrix kernel/linuxabi/abi-matrix.json <linux-elf>` on real Linux binaries (e.g., `runc`, `crun`, `containerd`, `dockerd`, `node`, `python3`, `libcuda.so`) to list every P0/P1 syscall (both dynamic imports and inline `syscall`/`svc #0` instructions) and `/proc`/`/sys` gap before running on a worker.
 2. **Syscall table drift check:** Run `tools/linuxabi/audit.py diff-syscalls` whenever `//kernel/linuxabi` changes to keep `kernel/linuxabi/abi-matrix.json` synchronized with the actual kernel tables on both `amd64` and `aarch64`.
 3. **Executable conformance suite (`//tests/linuxabi`):** Build the standalone Linux ELF64 C conformance runner (`tests/linuxabi/linuxabi_conformance.c`) targeting every P0/P1 contract (`cgroup2`, namespaces, mounts, `umount2` arm64 parity, `seccomp`, capabilities, `pidfd`, `signalfd4`, `/proc` & `/sys` nodes) and execute it on FreeBSD `amd64` and `aarch64` workers (and QEMU) to produce real red-to-green worker receipts before claiming `DOCKER-001` acceptance.
+
+## Live Daemonarchy 16.0-CURRENT (`aarch64`) Docker + Alpine Milestone (2026-12-20)
+
+The unmodified official static Linux **Docker 29.10.2** stack (`docker 29.10.2`, `dockerd 29.10.2`, `containerd v2.4.3`, `containerd-shim-runc-v2`, and `runc 1.5.3`) has been verified running **Alpine Linux 3.21.3 (`aarch64`) `/bin/sh` containers end-to-end** on a live **Daemonarchy 16.0-CURRENT (`arm64`)** QEMU HVF VM using the kernel patch exported at `kernel/linuxabi/patches/freebsd16-linuxulator-docker.patch` (against `jordanhubbard/daemonarchy-src` commit `6cbe1e6a71567c05f7ec119775a60a51a9968f18`).
+
+### Verified live end-to-end receipts (`tools/linuxabi/run-docker-smoke.sh`)
+
+- **Standalone `runc 1.5.3`:** `runc run` executes Alpine `/bin/sh` (`uname=Linux 5.15.0 aarch64`, `/etc/alpine-release=3.21.3`, `uid=0(root)`, exit `0`).
+- **Docker daemon & CLI handshake:** `docker version` completes Client (`29.10.2`) + Server (`29.10.2` / `containerd v2.4.3` / `runc 1.5.3`) over unix socket with `--feature containerd-snapshotter=true --storage-driver=native`.
+- **Image import & lifecycle:** `docker import alpine-minirootfs-3.21.3-aarch64.tar.gz alpine:3.21`, clean `--rm` container teardown (`docker ps -a` empty), and `docker rmi alpine:3.21`.
+- **Non-interactive & host-network runs:** `docker run --rm --net=none alpine:3.21 /bin/sh -c ...` (exit `0`) and `docker run --rm --net=host alpine:3.21 /bin/sh -c ...` (exit `0`), with working `/dev/null`, `/dev/urandom`, `/proc/self`, and isolated Alpine rootfs.
+- **Interactive piped shell (`-i`):** `printf "...\nexit 0\n" | docker run --rm -i --net=none alpine:3.21 /bin/sh` (exit `0`).
+- **Interactive PTY shell (`-it`):** `docker run --rm -it --net=none alpine:3.21 /bin/sh` allocates a real FreeBSD `pts` via `/dev/pts/ptmx` -> `sys_posix_openpt` (`DEVPTS_SUPER_MAGIC`, `st_ino=2`, `rdev=(5,2)`), presents the live Alpine `/ #` prompt on `/dev/pts/pts/3`, runs shell commands, and exits `0`.
+
+### Summary of kernel changes (`kernel/linuxabi/patches/freebsd16-linuxulator-docker.patch`, 17 files, +1429/-107)
+
+1. **ELF64 `aarch64` interpreter branding (`sys/arm64/linux/linux_sysvec.c`):** Fixed `linux_glibc2brand.interp_path` (`/lib/ld-linux-aarch64.so.1`) and added `linux_muslbrand` (`/lib/ld-musl-aarch64.so.1`) so unmodified Alpine musl binaries run without `brandelf`.
+2. **`linprocfs` & `linsysfs`:** Added `/sys/fs/cgroup`, `/proc/cgroups`, `/proc/thread-self`, `/proc/<pid>/{cgroup,comm,uid_map,gid_map,setgroups,ns/*}`, `/proc/sys/kernel/keys/root_maxkeys`, `/proc/sys/user/max_user_namespaces`, and `cgroup2` fstype reporting in `mountinfo`.
+3. **VFS, mounts, fds, cgroup2 & devpts (`linux_file.[ch]`, `linux_stats.c`, `arm64/linux/syscalls.master`):** Implemented `openat2` (`RESOLVE_IN_ROOT`), `umount2` (`arm64` nr 39), `pivot_root`, `fchmodat2` (nr 452), `fchown` on pipes/sockets/fifos, `/proc/(self|thread-self)/fd/<N>` reopen (`O_EMPTY_PATH`) & `readlinkat` (including `pipe:[...]`, `socket:[...]`, `/memfd:...`), `MS_BIND` via `nullfs` with regular-file/chrdev container mount fallbacks, `/dev/pts/ptmx` -> `sys_posix_openpt` + `DEVPTS_SUPER_MAGIC` / `DEVPTS_PTMX_INO`, and cgroup2 directory auto-population/cleanup under `/sys/fs/cgroup`.
+4. **Exec, capabilities, pidfd, namespaces & upstream FreeBSD 16 bugfix (`linux_misc.[ch]`):** Enabled `execve("/proc/self/fd/<N>")` for both `DTYPE_VNODE` and `DTYPE_SHM` (`memfd_create` self-re-exec for `runc` CVE-2019-5736), fixed `capget`/`capset`/`prctl` capability probes, wired `pidfd_open`/`pidfd_send_signal`/`unshare`/`setns`, and **fixed an upstream FreeBSD 16-CURRENT `INVARIANTS` kernel panic in `linux_prlimit64()`** where `kern_proc_setrlimit(td, p, ...)` called `lim_cowsync()` asserting `PROC_LOCK(curproc)` while holding target process `p`'s lock.
+5. **Sockets & netlink (`linux_socket.c`, `linux_netlink.c`):** Implemented Linux `MSG_PEEK | MSG_TRUNC` with `len == 0` in `linux_recvfrom` (required by `runc`'s `SOCK_SEQPACKET` `syncPipe`) and translated `IFLA_IFNAME` `"lo"` <-> `"lo0"` and `ifi_index == 0` loopback `RTM_NEWLINK` requests.
+
+### Remaining work before production `DOCKER-001` sign-off
+
+- Land the patch onto `jordanhubbard/daemonarchy-src` `main` (and wire the matching `amd64` `syscalls.master` entries) per repository group policy.
+- Replace the bring-up compatibility shims for `unshare`/`setns`/cgroup2 with true hierarchical FreeBSD jail + `VNET` namespace isolation (PID, UTS, IPC, net, user, mount) and `racct`/`rctl`-enforced cgroup2 limits (note: without UTS isolation, `runc`'s `sethostname` still targets the host).
+- Implement ZFS/overlayfs snapshotter support, cBPF `seccomp` enforcement, and `NETLINK_NETFILTER` -> `pf(4)` port publishing, then re-run `//tests/linuxabi` and update `kernel/linuxabi/abi-matrix.json` once merged into `daemonarchy-src`.
