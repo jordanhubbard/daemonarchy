@@ -164,6 +164,8 @@ TEST_INPUTS = {
         "//:docs/roadmap/build-performance.md",
         "//:docs/roadmap/docker-gap-analysis.md",
         "//:docs/roadmap/freebsd-components.md",
+        "//:docs/roadmap/linux-abi-spec.md",
+        "//:docs/roadmap/linux-driver-loader-spec.md",
         "//:docs/roadmap/monorepo-unification-plan.md",
         "//:docs/roadmap/native-workspace.md",
         "//:docs/roadmap/nix-freebsd-trial-20261217.md",

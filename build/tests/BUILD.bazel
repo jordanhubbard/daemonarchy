@@ -4,6 +4,11 @@ load("//build/rules:kbi.bzl", "kmod_linux_pkg")
 load("//build/rules:pkg.bzl", "daemonarchy_pkg", "upstream_build")
 load("//build/rules:sbom.bzl", "sbom_dep")
 
+exports_files(
+    ["run_py_test.sh"],
+    visibility = ["//visibility:public"],
+)
+
 # Transitive SBOM nodes demonstrating multi-version crate coexistence and audited in-tree kernel units.
 sbom_dep(
     name = "sbom_in_tree_linuxdrv_alloc",
