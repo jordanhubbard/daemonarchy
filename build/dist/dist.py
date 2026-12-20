@@ -36,6 +36,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -412,8 +413,31 @@ class Zstd:
         subprocess.run(["zstd", "-V"], check=True, capture_output=True)
         self.compress = lambda raw: subprocess.run(["zstd", "-q", "-c", "-%d" % self.level], input=raw,
                                                    check=True, capture_output=True).stdout
-        self.decompress = lambda blob, limit: subprocess.run(["zstd", "-q", "-d", "-c"], input=blob,
-                                                             check=True, capture_output=True).stdout
+        self.decompress = self._cli_decompress
+
+    @staticmethod
+    def _cli_decompress(blob, limit):
+        """Decompress with the command, reading at most ``limit + 1`` bytes: a bomb from a peer is cut off, not buffered."""
+        proc = subprocess.Popen(["zstd", "-q", "-d", "-c"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL)
+
+        def feed():
+            try:
+                proc.stdin.write(blob)
+                proc.stdin.close()
+            except OSError:
+                pass                                 # the reader stopped early
+
+        writer = threading.Thread(target=feed)
+        writer.start()
+        out = proc.stdout.read(limit + 1)
+        if len(out) > limit:
+            proc.kill()
+        proc.stdout.close()
+        writer.join()
+        if proc.wait() != 0 and len(out) <= limit:
+            raise DistError("zstd: damaged frame")
+        return out
 
 
 # ---------------------------------------------------------------- canonical manifests
@@ -502,18 +526,95 @@ class DirSource:
         return data
 
 
+def _peer_fetch():
+    """scripts/peer-fetch.py of this repository, the one bounded and verified HTTP reader; None when dist.py is used alone."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts", "peer-fetch.py")
+    if not os.path.isfile(path):
+        return None
+    spec = importlib.util.spec_from_file_location("peer_fetch", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_OBJECT = re.compile(r"(chunks)/[0-9a-f]{2}/([0-9a-f]{64})\.zst\Z|(paths|sets)/([0-9a-f]{64})\.json\Z")
+
+
+def route_of(rel):
+    """The peer route for an object-store name: ``chunks/ab/D.zst`` -> ``chunks/D``, ``paths/D.json`` -> ``paths/D``."""
+    m = _OBJECT.match(rel)
+    if not m:
+        raise DistError("not an object name: %r" % rel)
+    return "%s/%s" % ((m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4)))
+
+
+def _peer_fetch():
+    """scripts/peer-fetch.py of this repository, the one bounded HTTP reader; None when dist.py is used on its own."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts", "peer-fetch.py")
+    if not os.path.isfile(path):
+        return None
+    spec = importlib.util.spec_from_file_location("peer_fetch", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_OBJECT = re.compile(r"chunks/[0-9a-f]{2}/([0-9a-f]{64})\.zst\Z|(paths|sets)/([0-9a-f]{64})\.json\Z")
+
+
+def route_of(rel):
+    """The peer route of an object-store name: ``chunks/ab/D.zst`` -> ``chunks/D``, ``paths/D.json`` -> ``paths/D``."""
+    m = _OBJECT.match(rel)
+    if not m:
+        raise DistError("not an object name: %r" % rel)
+    return "chunks/" + m.group(1) if m.group(1) else "%s/%s" % (m.group(2), m.group(3))
+
+
 class HttpSource:
-    def __init__(self, base, timeout=20.0):
-        self.base, self.timeout = base.rstrip("/"), timeout
+    """An http(s) base URL, read-only GET, in two layouts: the peer routes (``/chunks/<sha256>``, ``/paths/<sha256>``,
+    ``/sets/<sha256>``, served by scripts/peer-serve.py) and the object-store names (``chunks/<aa>/<sha256>.zst``,
+    ``paths/<sha256>.json``; what S3 or a static server holds). ``layout`` is "auto" (default: ask the route, fall back to
+    the store name on a 404, and remember which one answered), "route" or "store".
+
+    The read is scripts/peer-fetch.py's ``read_url`` when that file is next to this one (bounded size, wall-clock limit);
+    otherwise a plain bounded urllib read. Either way the caller (``Sources``) verifies what comes back."""
+
+    def __init__(self, base, timeout=20.0, layout="auto"):
+        self.base, self.timeout, self.layout = base.rstrip("/"), timeout, layout
+        self.pf = _peer_fetch()
 
     def __str__(self):
         return self.base
 
-    def get(self, rel, limit):
-        with urllib.request.urlopen("%s/%s" % (self.base, rel), timeout=self.timeout) as response:
+    def _read(self, name, limit):
+        url = "%s/%s" % (self.base, name)
+        if self.pf is not None:
+            data, reason = self.pf.read_url(url, self.timeout, limit, time.monotonic() + self.timeout * 4)
+            if data is None:
+                raise DistError("%s: %s" % (name, reason))
+            return data
+        with urllib.request.urlopen(url, timeout=self.timeout) as response:
             data = response.read(limit + 1)
         if len(data) > limit:
             raise DistError("object larger than %d bytes" % limit)
+        return data
+
+    def get(self, rel, limit):
+        if self.layout == "store":
+            return self._read(rel, limit)
+        if self.layout == "route":
+            return self._read(route_of(rel), limit)
+        try:
+            data = self._read(route_of(rel), limit)
+            self.layout = "route"
+            return data
+        except DistError as error:
+            if "HTTP 404" not in str(error):
+                raise
+        data = self._read(rel, limit)           # a static server (S3): the route does not exist, the name does
+        self.layout = "store"
         return data
 
 
@@ -527,17 +628,24 @@ def make_source(spec):
 class Sources:
     """Several sources tried in order for every object; an object is accepted only when ``check`` passes."""
 
+    STRIKES = 3                                  # a source that fails this often (other than "not found") is skipped for the run
+
     def __init__(self, specs, codec=None):
         self.sources = [make_source(s) for s in specs]
-        self.codec, self.failures, self.served = codec or Zstd(), [], {}
+        self.codec, self.failures, self.served, self.strikes = codec or Zstd(), [], {}, {}
 
     def fetch(self, rel, limit, check):
         reasons = []
         for source in self.sources:
+            if self.strikes.get(str(source), 0) >= self.STRIKES:
+                continue
             try:
                 value = check(source.get(rel, limit))
             except Exception as error:               # any failure of this source: try the next one
-                reasons.append("%s: %s" % (source, type(error).__name__ + (" " + str(error) if str(error) else "")))
+                text = type(error).__name__ + (" " + str(error) if str(error) else "")
+                reasons.append("%s: %s" % (source, text))
+                if not isinstance(error, FileNotFoundError) and "HTTP 404" not in text:
+                    self.strikes[str(source)] = self.strikes.get(str(source), 0) + 1   # unreachable, slow, wrong bytes
                 continue
             self.served[str(source)] = self.served.get(str(source), 0) + 1
             self.failures.extend(reasons)
@@ -722,6 +830,18 @@ def _params(args):
     return {"min": args.min, "avg": args.avg, "max": args.max}
 
 
+def discover_peers(family):
+    """Base URLs of local-link caches that list ``family`` (scripts/peer-discover.py; none when it is absent or finds none)."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts", "peer-discover.py")
+    if not os.path.isfile(path):
+        return []
+    spec = importlib.util.spec_from_file_location("peer_discover", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return list(module.discover(family))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="dist.py", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -735,8 +855,10 @@ def main(argv=None):
         p.add_argument("--no-numpy", action="store_true", help="use the pure Python chunker (same cuts)")
 
     def from_opt(p):
-        p.add_argument("--from", dest="sources", action="append", required=True, metavar="SRC",
+        p.add_argument("--from", dest="sources", action="append", default=[], metavar="SRC",
                        help="directory or http(s) base URL; repeat to add fallbacks, tried in order")
+        p.add_argument("--discover", metavar="FAMILY",
+                       help="try the peers found on the local link for FAMILY (scripts/peer-discover.py) before the --from sources")
 
     p = sub.add_parser("pack", help="chunk store paths into a store and print the set digest")
     p.add_argument("paths", nargs="+")
@@ -771,10 +893,14 @@ def main(argv=None):
             print("chunks %(chunks)d new %(new)d reused %(reused)d compressed %(compressed)d" % {
                 k: stats.get(k, 0) for k in ("chunks", "new", "reused", "compressed")}, file=sys.stderr)
         elif args.verb in ("unpack", "verify"):
-            sources = Sources(args.sources)
+            peers = discover_peers(args.discover) if args.discover else []
+            if not peers and not args.sources:
+                ap.error("no source: give --from SRC, or --discover FAMILY that finds a peer")
+            sources = Sources(peers + args.sources)
             res = unpack(args.digest, sources, args.target if args.verb == "unpack" else None,
                          log=lambda m: print(m, file=sys.stderr))
             print("%s: %d paths, %d skipped, %d chunks, %d bytes" % (res["set"], res["paths"], res["skipped"], res["chunks"], res["bytes"]))
+            print("objects served by: " + ", ".join("%s %d" % kv for kv in sources.served.items()), file=sys.stderr)
         elif args.tree:
             r = stat_tree(args.tree, _params(args), False if args.no_numpy else None)
             print("chunks %(chunks)d bytes %(bytes)d avg %(avg)d min %(min)d max %(max)d seconds %(seconds).2f" % r)

@@ -73,6 +73,25 @@ A hostile or broken peer can therefore only waste time. It cannot change what ge
   unlisted digest raised `FetchError`, and `nix-store --restore` gave a `bin/echo` with the same SHA-256 as the Bazel binary (`87cab035…e5`), which ran. Both
   processes were stopped by PID and the files removed. **Not done:** importing the path into the second host's store with registration (`nix-store --import`
   or `nix copy`), a signed `narinfo` as the catalogue, closures with references, and any of it in the installer or a Nix substituter.
+- **DIST-001 routes (2026-12-20): implemented and tested, not wired into the installer.** `peer-serve.py` also serves the distribution objects of
+  [the distribution format](distribution-format.md) from an object store (`chunks/<aa>/<sha256>.zst`, `paths/<sha256>.json`, `sets/<sha256>.json`, what
+  `build/dist/dist.py pack` writes): `peer-serve.py STORE --dist DIR --set DIGEST [--set DIGEST ...]` answers `GET /chunks/<sha256>`, `/paths/<sha256>` and
+  `/sets/<sha256>`. The operator names the set manifests (the catalogue, which the caller must have verified); the server reads them and the path
+  manifests they list, checks each against its digest and serves only the manifests and chunks reachable from them. A chunk is sent only after it
+  decompresses to the size and SHA-256 its path manifest records, and a manifest only if it still hashes to its name; anything else, including a
+  damaged file, is a 404. Paths other than `/<family>/<digest>` with 64 lowercase hex characters, symlinks, listing, writes and a request over the client
+  limit are refused as before (404, 405, 503). Discovery is unchanged (`_daemonarchy-cache._tcp`, `v=1`, family list). The client side is
+  `build/dist/dist.py`: `unpack`, `verify` and `stat` take several `--from` sources (a directory or an http(s) base URL) tried in order for every object,
+  so peers come first and a base URL last; an http source asks the route and, on a 404, the object-store name (`chunks/<aa>/<sha256>.zst`, which S3
+  serves), and remembers which answered. The read itself is `peer-fetch.py`'s new `read_url` (bounded size, wall-clock limit); the verification is done
+  by `dist.py` against the manifests, because a chunk is named by the digest of its uncompressed bytes (`peer-fetch.fetch` also takes a `verify`
+  callback for that). A source that is unreachable, too slow or returns wrong bytes three times is skipped for the rest of the run; a source that simply
+  lacks an object (404) is not penalised, and that object is taken from the next source. `dist.py unpack --discover FAMILY` puts the peers found by
+  `peer-discover.py` ahead of the `--from` sources. Tests: `build/tests/test_dist_peer.py` (19 tests, `//build/tests:dist_peer_test`): the three routes,
+  objects outside the listed sets, path traversal and malformed requests, read-only, a damaged or misnamed chunk on the server's disk, a tampered manifest,
+  a first source that lacks chunks with the second providing them, a peer then a static base URL in the S3 layout, a corrupted chunk, a chunk under the wrong digest, a
+  manifest under the wrong digest, an oversized answer, a decompression bomb, an unreachable peer, the `verify` callback and the command line.
+  **Not done:** signing, a catalogue loader that verifies a signature, parallel or resumable fetching, bandwidth policy, and use in the installer.
 - Phases 4 and 5 are not started as product work. The acceptance list below is not met: no two machines have exchanged package bytes.
 
 ## Acceptance
