@@ -174,6 +174,8 @@ def main(argv=None):
     for g in MAKE_GLOBS:
         file_excl.append({"from_repo": SRC, "glob": g, "unless_prefix": THIRD_PARTY_ROOTS,
                           "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"})
+        file_excl.append({"from_repo": PORTS, "glob": g,
+                          "reason": "port Makefiles: the generated BUILD.bazel carries the recipe; 1.7 has no make"})
     for c in ARCH_COMPONENTS:
         file_excl.append({"from_repo": SRC, "glob": "*/%s/*" % c, "reason": "1.7 targets amd64 and aarch64 only"})
         file_excl.append({"from_repo": SRC, "glob": "%s/*" % c, "reason": "1.7 targets amd64 and aarch64 only"})

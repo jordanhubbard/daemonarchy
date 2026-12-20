@@ -202,6 +202,20 @@ class ImportTest(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/core/echo/echo.c")))
             self.assertEqual(len(self.imports(mapfile)), 1)
 
+    def test_hand_written_file_is_not_overwritten(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            self.make_src(src)
+            write(dest, "pkgs/core/echo/echo.c", "hand written\n")
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            sl = os.path.join(t, "echo.json")
+            wr(sl, json.dumps({"select": ["bin/echo"]}))
+            rc = mi.main(["import", "--repo", SRC, "--source", src, "--commit", "a" * 40, "--slice", sl, "--dest", dest, "--path-map", mapfile])
+            self.assertEqual(rc, 2)
+            with open(os.path.join(dest, "pkgs/core/echo/echo.c")) as f:
+                self.assertEqual(f.read(), "hand written\n")
+
     def test_collision_is_fatal(self):
         with tempfile.TemporaryDirectory() as t:
             src = os.path.join(t, "src")
