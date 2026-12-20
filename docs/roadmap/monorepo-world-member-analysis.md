@@ -9,6 +9,10 @@
 
 `stand/` and `rescue/` are legacy components to be replaced by tools that follow their intent, not their implementation. `stand/` is ancient and probably need not exist. `rescue/` was built when a recovery tool could not be netbooted and a system could not be booted from earlier ZFS snapshots. Consequences here: no `rescue` target is added to `//:world`; `stand` members are classified *replace by intent* (boot the kernel, boot ZFS boot environments, netboot a recovery profile), and the plan's `//boot` and `//profiles/rescue` should be read that way.
 
+## Obsolete components stay behind (operator, 2026-12-20)
+
+1.7 is an entirely new system, so obsolete components are not imported. They stay in daemonarchy-src and daemonarchy-ports on `release/1.6.x` only. In the table below, *replace by intent* (`stand`) and *drop candidate* members are left behind, not moved; a replacement is built only where the intent is still needed (booting, ZFS boot environments, netboot recovery).
+
 ## Totals
 
 | Disposition | Members |
