@@ -80,6 +80,15 @@ Target workloads: Chromium, Electron, Firefox, `util-linux 2.40+`, `glibc 2.40+`
 
 ## Static binary audit & red-to-green verification workflow
 
-1. **Static pre-flight (`tools/linuxabi/audit.py`):** Run `python3 tools/linuxabi/audit.py audit-binary --matrix kernel/linuxabi/abi-matrix.json <linux-elf>` on real Linux binaries (e.g., `runc`, `crun`, `containerd`, `dockerd`, `node`, `python3`, `libcuda.so`) to list every P0/P1 syscall and `/proc`/`/sys` gap before running on a worker.
+### Empirical audit of upstream `runc v1.6.1` and `crun 1.32` (2026-12-20)
+
+Running `tools/linuxabi/audit.py audit-binary` (combining `DT_SYMTAB` and inline x86_64 `syscall` / aarch64 `svc #0` scanning) against official static Linux release binaries for both `amd64` and `aarch64` returned `verdict: BLOCKED_P0` on all four binaries and empirically confirmed:
+
+- **`runc v1.6.1` (`amd64` & `aarch64`):** directly emits inline syscalls `unshare`, `setns`, `open_tree`, `fsopen`, `fsconfig`, `fsmount` (all currently `DUMMY` in `daemonarchy-src`), and references `/proc/cgroups`, `/proc/<pid>/cgroup`, `/proc/<pid>/ns/{cgroup,mnt,net,user}`, `/proc/<pid>/{uid_map,gid_map,setgroups}`, `/proc/<pid>/task/<tid>/ns/net`, `/proc/thread-self/{fd,mountinfo}`, and `/sys/fs/cgroup`.
+- **`crun 1.32` (`amd64` & `aarch64`):** directly emits inline syscalls `unshare`, `setns`, `signalfd4`, `execveat`, `fchmodat2`, plus **`umount2` (`nr 39`, `UNIMPL` on `arm64`)** on `crun-1.32-linux-arm64`, and references `/proc/<pid>/cgroup`, `/proc/<pid>/ns/{mnt,user}`, `/proc/<pid>/{uid_map,gid_map,setgroups}`, `/proc/<pid>/task/<tid>/comm`, `/sys/fs/cgroup`, and `/sys/fs/cgroup/init.scope/cgroup.kill`.
+
+### Verification gates
+
+1. **Static pre-flight (`tools/linuxabi/audit.py`):** Run `python3 tools/linuxabi/audit.py audit-binary --matrix kernel/linuxabi/abi-matrix.json <linux-elf>` on real Linux binaries (e.g., `runc`, `crun`, `containerd`, `dockerd`, `node`, `python3`, `libcuda.so`) to list every P0/P1 syscall (both dynamic imports and inline `syscall`/`svc #0` instructions) and `/proc`/`/sys` gap before running on a worker.
 2. **Syscall table drift check:** Run `tools/linuxabi/audit.py diff-syscalls` whenever `//kernel/linuxabi` changes to keep `kernel/linuxabi/abi-matrix.json` synchronized with the actual kernel tables on both `amd64` and `aarch64`.
-3. **Executable conformance suite (next step):** Build native Linux ELF64 test binaries targeting every P0/P1 entry and run them on FreeBSD `amd64` and `aarch64` workers (and QEMU) to produce real red-to-green worker receipts before claiming `DOCKER-001` acceptance.
+3. **Executable conformance suite (`//tests/linuxabi`):** Build the standalone Linux ELF64 C conformance runner (`tests/linuxabi/linuxabi_conformance.c`) targeting every P0/P1 contract (`cgroup2`, namespaces, mounts, `umount2` arm64 parity, `seccomp`, capabilities, `pidfd`, `signalfd4`, `/proc` & `/sys` nodes) and execute it on FreeBSD `amd64` and `aarch64` workers (and QEMU) to produce real red-to-green worker receipts before claiming `DOCKER-001` acceptance.

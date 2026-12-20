@@ -1,0 +1,10 @@
+# Daemonarchy Linux Driver KBI — kbi_net80211 exported symbols (brcmfmac/iwlwifi Linux 6.12)
+linuxdrv_netdev_alloc_skb
+linuxdrv_dev_kfree_skb_any
+linuxdrv_register_netdev
+linuxdrv_unregister_netdev
+linuxdrv_wiphy_new_nm
+linuxdrv_wiphy_register
+linuxdrv_wiphy_unregister
+linuxdrv_device_property_read_string
+linuxdrv_device_property_read_u32

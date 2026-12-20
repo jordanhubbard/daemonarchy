@@ -1,0 +1,12 @@
+# Daemonarchy Linux Driver KBI — kbi_drm exported symbols (Linux 6.12 baseline)
+linuxdrv_drm_dev_alloc
+linuxdrv_drm_dev_register
+linuxdrv_drm_dev_unregister
+linuxdrv_drm_dev_put
+linuxdrv_dma_buf_fd
+linuxdrv_dma_buf_get
+linuxdrv_dma_buf_put
+linuxdrv_dma_fence_signal
+linuxdrv_dma_fence_wait_timeout
+linuxdrv_drm_sched_init
+linuxdrv_drm_sched_fini

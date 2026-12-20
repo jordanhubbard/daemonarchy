@@ -143,6 +143,14 @@ class LinuxAbiAuditTest(unittest.TestCase):
             self.assertEqual(arm_rep["verdict"], "BLOCKED_P0")
             self.assertEqual([g["syscall"] for g in arm_rep["syscall_gaps"]], ["umount2"])
 
+    def test_inline_static_syscall_scanners_for_amd64_and_aarch64(self):
+        # x86_64: mov eax, 430 (fsopen); syscall
+        x86_code = b"\xb8" + struct.pack("<I", 430) + b"\x0f\x05"
+        self.assertEqual(audit.scan_x86_64_inline_syscalls(x86_code), {430})
+        # aarch64: mov w8, #39 (umount2); svc #0
+        arm_code = struct.pack("<II", 0x52800008 | (39 << 5), 0xD4000001)
+        self.assertEqual(audit.scan_arm64_inline_syscalls(arm_code), {39})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -165,6 +165,54 @@ def diff_syscalls(linux_tbl: dict[int, str], fbsd_tbl: dict[int, tuple[str, str]
     }
 
 
+def scan_x86_64_inline_syscalls(data: bytes) -> set[int]:
+    """Scan x86_64 machine code for `mov eax/rax, imm; syscall` sites."""
+    nums: set[int] = set()
+    i = 0
+    while True:
+        idx = data.find(b"\x0f\x05", i)
+        if idx == -1:
+            break
+        i = idx + 2
+        win = data[max(0, idx - 16) : idx]
+        found = None
+        for off in range(len(win) - 5, -1, -1):
+            if win[off] == 0xB8:
+                val = struct.unpack_from("<I", win, off + 1)[0]
+                if val < 512:
+                    found = val
+                    break
+        if found is None:
+            for off in range(len(win) - 7, -1, -1):
+                if win[off : off + 3] == b"\x48\xc7\xc0":
+                    val = struct.unpack_from("<I", win, off + 3)[0]
+                    if val < 512:
+                        found = val
+                        break
+        if found is not None:
+            nums.add(found)
+    return nums
+
+
+def scan_arm64_inline_syscalls(data: bytes) -> set[int]:
+    """Scan aarch64 machine code for `mov w8/x8, #imm; svc #0` sites."""
+    nums: set[int] = set()
+    n = len(data) - (len(data) % 4)
+    for off in range(0, n, 4):
+        insn = struct.unpack_from("<I", data, off)[0]
+        if insn == 0xD4000001:  # svc #0
+            for back in range(1, 7):
+                if off - back * 4 < 0:
+                    break
+                prev = struct.unpack_from("<I", data, off - back * 4)[0]
+                if (prev & 0x7FE0001F) == 0x52800008:  # mov w8/x8, #imm16
+                    imm = (prev >> 5) & 0xFFFF
+                    if imm < 512:
+                        nums.add(imm)
+                        break
+    return nums
+
+
 def extract_elf64_symbols_and_strings(path: Path) -> dict:
     """Pure-Python static inspection of a Linux ELF64 executable or shared library."""
     data = path.read_bytes()
@@ -179,18 +227,33 @@ def extract_elf64_symbols_and_strings(path: Path) -> dict:
     )
     arch = {62: "amd64", 183: "aarch64"}.get(e_machine, f"machine-{e_machine}")
 
-    # Extract PT_INTERP if present.
+    # Extract PT_INTERP and executable PT_LOAD segments (for inline syscall scanning).
     interp = ""
+    exec_chunks: list[bytes] = []
     if e_phoff and e_phentsize >= 56:
         for i in range(e_phnum):
             off = e_phoff + i * e_phentsize
             if off + 56 > len(data):
                 break
-            p_type, _, p_offset, _, _, p_filesz, _, _ = struct.unpack_from(endian + "IIQQQQQQ", data, off)
+            p_type, p_flags, p_offset, _, _, p_filesz, _, _ = struct.unpack_from(
+                endian + "IIQQQQQQ", data, off
+            )
             if p_type == PT_INTERP and p_offset + p_filesz <= len(data):
                 interp = data[p_offset : p_offset + p_filesz].split(b"\x00", 1)[0].decode(
                     "utf-8", errors="replace"
                 )
+            elif p_type == 1 and (p_flags & 1) and p_offset + p_filesz <= len(data):
+                exec_chunks.append(data[p_offset : p_offset + p_filesz])
+
+    inline_syscalls: set[int] = set()
+    if endian == "<":
+        scan_blobs = exec_chunks if exec_chunks else [data]
+        if arch == "amd64":
+            for blob in scan_blobs:
+                inline_syscalls.update(scan_x86_64_inline_syscalls(blob))
+        elif arch == "aarch64":
+            for blob in scan_blobs:
+                inline_syscalls.update(scan_arm64_inline_syscalls(blob))
 
     # Extract undefined/imported dynamic symbols from SHT_DYNSYM if section headers exist.
     dynsyms: set[str] = set()
@@ -227,10 +290,10 @@ def extract_elf64_symbols_and_strings(path: Path) -> dict:
         {m.group(0) for tok in ascii_tokens for m in re.finditer(r"GLIBC_\d+\.\d+(?:\.\d+)?", tok)}
     )
     proc_refs = sorted(
-        {m.group(0) for tok in ascii_tokens for m in re.finditer(r"/proc/[A-Za-z0-9_./\-]+", tok)}
+        {m.group(0) for tok in ascii_tokens for m in re.finditer(r"/proc/[A-Za-z0-9_./%\-]+", tok)}
     )
     sys_refs = sorted(
-        {m.group(0) for tok in ascii_tokens for m in re.finditer(r"/sys/[A-Za-z0-9_./\-]+", tok)}
+        {m.group(0) for tok in ascii_tokens for m in re.finditer(r"/sys/[A-Za-z0-9_./%\-]+", tok)}
     )
 
     return {
@@ -239,6 +302,7 @@ def extract_elf64_symbols_and_strings(path: Path) -> dict:
         "elf_type": e_type,
         "interp": interp,
         "dynsyms": sorted(dynsyms),
+        "inline_syscalls": sorted(inline_syscalls),
         "glibc_versions": glibc_versions,
         "proc_refs": proc_refs,
         "sys_refs": sys_refs,
@@ -246,7 +310,13 @@ def extract_elf64_symbols_and_strings(path: Path) -> dict:
 
 
 def match_virtual_path(ref: str, pattern: str) -> bool:
-    regex = "^" + re.escape(pattern).replace(re.escape("<pid>"), r"(?:self|\d+|thread-self)").replace(r"\*", r"[^/]+")
+    regex = (
+        "^"
+        + re.escape(pattern)
+        .replace(re.escape("<pid>"), r"(?:self|\d+|thread-self|%[dius])")
+        .replace(re.escape("<tid>"), r"(?:\d+|%[dius])")
+        .replace(r"\*", r"[^/]+")
+    )
     return bool(re.match(regex, ref))
 
 
@@ -254,24 +324,46 @@ def audit_binary_against_matrix(binary_info: dict, matrix: dict) -> dict:
     syscalls_by_name = {s["name"]: s for s in matrix["syscalls"]}
     arch = binary_info["arch"]
     state_key = "current_arm64" if arch == "aarch64" else "current_amd64"
+    nr_key = "arm64_nr" if arch == "aarch64" else "amd64_nr"
+    syscalls_by_nr = {s[nr_key]: s for s in matrix["syscalls"] if s.get(nr_key) is not None}
 
     syscall_findings = []
+    seen_syscalls: set[str] = set()
     for sym in binary_info["dynsyms"]:
         base_sym = sym.split("@", 1)[0]
         sc_name = SYMBOL_TO_SYSCALL.get(base_sym)
         if sc_name and sc_name in syscalls_by_name:
             sc = syscalls_by_name[sc_name]
             state = sc[state_key]
-            if state != "implemented":
+            if state != "implemented" and sc_name not in seen_syscalls:
+                seen_syscalls.add(sc_name)
                 syscall_findings.append(
                     {
+                        "source": "dynsym",
                         "symbol": sym,
                         "syscall": sc_name,
+                        "nr": sc[nr_key],
                         "state": state,
                         "priority": sc["priority"],
                         "category": sc["category"],
                     }
                 )
+
+    for nr in binary_info.get("inline_syscalls", []):
+        sc = syscalls_by_nr.get(nr)
+        if sc and sc[state_key] != "implemented" and sc["name"] not in seen_syscalls:
+            seen_syscalls.add(sc["name"])
+            syscall_findings.append(
+                {
+                    "source": "inline_insn",
+                    "symbol": f"syscall#{nr}",
+                    "syscall": sc["name"],
+                    "nr": nr,
+                    "state": sc[state_key],
+                    "priority": sc["priority"],
+                    "category": sc["category"],
+                }
+            )
 
     vfs_findings = []
     for ref in binary_info["proc_refs"] + binary_info["sys_refs"]:
