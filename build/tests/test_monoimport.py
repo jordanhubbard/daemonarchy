@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Tests of build/fetch/monoimport.py: path map, label and path rewriting, determinism, minimal re-import, stage comparison."""
+
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fetch"))
+import monoimport as mi  # noqa: E402
+
+SRC = "daemonarchy-src"
+MAP = {
+    "schema": mi.MAP_SCHEMA,
+    "imports": [],
+    "exclude": [{"from_repo": SRC, "prefix": "stand", "reason": "obsolete"}, {"from_repo": SRC, "prefix": "usr.sbin/pkg", "reason": "no pkg"}],
+    "file_excludes": [
+        {"from_repo": SRC, "glob": "Makefile", "unless_prefix": ["contrib"], "reason": "no make"},
+        {"from_repo": SRC, "glob": "*/i386/*", "reason": "arch"},
+    ],
+    "prefix_rules": [
+        {"from_repo": SRC, "from_prefix": "bin/", "to_prefix": "pkgs/core/"},
+        {"from_repo": SRC, "from_prefix": "lib/libc/", "to_prefix": "pkgs/core/libc/"},
+        {"from_repo": SRC, "from_prefix": "lib/libm/", "to_prefix": "pkgs/libs/libm/"},
+        {"from_repo": SRC, "from_prefix": "contrib/", "to_prefix": "third_party/"},
+        {"from_repo": SRC, "from_prefix": "sys/", "to_prefix": "kernel/core/"},
+        {"from_repo": SRC, "from_prefix": "build/", "to_prefix": "build/"},
+        {"from_repo": SRC, "from_prefix": "usr.bin/", "to_prefix": "pkgs/core/"},
+    ],
+}
+
+
+def wr(path, text):
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def write(root, rel, text="", mode=0o644):
+    p = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w") as f:
+        f.write(text)
+    os.chmod(p, mode)
+
+
+class PathMapTest(unittest.TestCase):
+    def setUp(self):
+        self.pm = mi.PathMap(MAP)
+
+    def test_longest_prefix_and_dir_boundary(self):
+        self.assertEqual(self.pm.map(SRC, "lib/libc/stdio/x.c"), "pkgs/core/libc/stdio/x.c")
+        self.assertEqual(self.pm.map(SRC, "lib/libm"), "pkgs/libs/libm")
+        self.assertIsNone(self.pm.map(SRC, "lib/libcrypt/x.c"))  # lib/libc/ must not match lib/libcrypt
+        self.assertEqual(self.pm.map(SRC, "bin/echo"), "pkgs/core/echo")
+
+    def test_exclusions_win(self):
+        self.assertIsNone(self.pm.map(SRC, "stand/efi/x.c"))
+        self.assertEqual(self.pm.excluded(SRC, "stand/efi/x.c"), "obsolete")
+        self.assertIsNotNone(self.pm.excluded(SRC, "usr.sbin/pkg/main.c"))
+        self.assertIsNone(self.pm.excluded(SRC, "usr.sbin/pkgconf/main.c"))  # directory boundary
+        self.assertIsNotNone(self.pm.excluded(SRC, "bin/echo/Makefile"))
+        self.assertIsNone(self.pm.excluded(SRC, "contrib/zlib/Makefile"))  # third party keeps its own files
+        self.assertIsNotNone(self.pm.excluded(SRC, "lib/libc/i386/gen/x.S"))
+        self.assertIsNone(self.pm.excluded(SRC, "lib/libc/arm64/gen/x.S"))
+
+
+class StarlarkTest(unittest.TestCase):
+    def test_string_spans_skip_comments(self):
+        t = '# "no"\nx = ["a", \'b\', """c//d"""]  # "e"\n'
+        self.assertEqual([t[a:b] for a, b in mi.string_spans(t)], ["a", "b", "c//d"])
+
+    def test_drop_calls_and_loads(self):
+        t = 'load("//nix:defs.bzl", "nix_package", "other")\nload("//nix:image.bzl", "fs_image")\n\ncc_binary(name = "x")\n\nnix_package(\n    name = "x_nix",\n    cmd = "a)b",\n)\n\nfs_image(name = "i", files = {"a": ":x"})\n\nexports_files(["a"])\n'
+        out, n = mi._drop_calls(t, ["nix_package", "fs_image"])
+        self.assertEqual(n, 2)
+        self.assertNotIn("nix_package(", out)
+        self.assertNotIn("fs_image", out)
+        self.assertIn('load("//nix:defs.bzl", "other")', out)
+        self.assertNotIn("image.bzl", out)
+        self.assertIn("cc_binary", out)
+        self.assertIn("exports_files", out)
+
+
+class RewriteTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        r = self.tmp.name
+        write(r, "lib/libc/BUILD.bazel")
+        write(r, "lib/libc/lib/x.c")  # a package-relative path that starts with a top-level name
+        write(r, "contrib/zlib/zlib.h")
+        write(r, "sys/sys/param.h")
+        write(r, "stand/x.c")
+        self.rw = mi.Rewriter(mi.PathMap(MAP), SRC, r, ["bin", "lib", "contrib", "sys", "stand"], None)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_labels(self):
+        t = 'deps = ["//lib/libc:libc.so.7", "//lib/libm", "//conditions:default", ":local", "@platforms//cpu:x86_64"]\n'
+        o = self.rw.text(t, "bin/ls/BUILD.bazel")
+        self.assertIn('"//pkgs/core/libc:libc.so.7"', o)
+        self.assertIn('"//pkgs/libs/libm"', o)
+        self.assertIn('"//conditions:default"', o)
+        self.assertIn('":local"', o)
+        self.assertIn('"@platforms//cpu:x86_64"', o)
+
+    def test_labels_inside_commands(self):
+        o = self.rw.text('cmd = "$(location //lib/libc:Versions.def) $(location //lib/libm:x) -o $@"\n', "bin/a/BUILD.bazel")
+        self.assertIn("$(location //pkgs/core/libc:Versions.def)", o)
+        self.assertIn("$(location //pkgs/libs/libm:x)", o)
+
+    def test_include_flags_and_root_relative(self):
+        o = self.rw.text('copts = ["-Icontrib/zlib", "-I", "-isystem sys/sys", "-Wall"]\n', "bin/a/BUILD.bazel")
+        self.assertIn('"-Ithird_party/zlib"', o)
+        self.assertIn('"-isystem kernel/core/sys"', o)
+        o = self.rw.text('cmd = "cp contrib/zlib/zlib.h $@ && $(GENDIR)/lib/libc/x"\n', "bin/a/BUILD.bazel")
+        self.assertIn("cp third_party/zlib/zlib.h $@", o)
+
+    def test_package_relative_path_is_kept(self):
+        o = self.rw.text('srcs = ["lib/x.c"]\n', "lib/libc/BUILD.bazel")
+        self.assertIn('"lib/x.c"', o)
+        self.assertEqual(self.rw.stats.get("path-package-relative-kept"), 1)
+
+    def test_comments_untouched_and_excluded_reported(self):
+        o = self.rw.text('# see //lib/libc:x and contrib/zlib/zlib.h\nx = "//stand/foo:bar"\n', "bin/a/BUILD.bazel")
+        self.assertIn("# see //lib/libc:x", o)
+        self.assertIn('"//stand/foo:bar"', o)
+        self.assertIn("stand/foo", self.rw.dangling)
+
+    def test_prune_excluded_dependency(self):
+        rw = mi.Rewriter(mi.PathMap(MAP), SRC, self.tmp.name, ["stand"], None, prune=True)
+        o = rw.text('deps = [\n    "//stand/foo:bar",\n    "//lib/libc:c",\n],\n', "bin/a/BUILD.bazel")
+        self.assertNotIn("stand", o)
+        self.assertIn('"//pkgs/core/libc:c"', o)
+
+
+class ImportTest(unittest.TestCase):
+    def make_src(self, root, echo_c="int main(){return 0;}\n"):
+        write(root, "bin/echo/BUILD.bazel", 'load("//nix:defs.bzl", "nix_package")\ncc_binary(name = "echo", srcs = ["echo.c"], deps = ["//lib/libc:c"])\nnix_package(name = "echo_nix")\n')
+        write(root, "bin/echo/echo.c", echo_c)
+        write(root, "bin/echo/Makefile", "PROG=echo\n")
+        write(root, "bin/echo/i386/x.S")
+        write(root, "bin/ls/BUILD.bazel", "")
+        write(root, "build/BUILD.bazel", 'exports_files(["lib.bzl"])\n')
+        write(root, "build/world_members.bzl", 'WORLD_MEMBERS = [\n    "//bin/echo:echo",\n    "//bin/ls:ls",\n    "//stand/x:x",\n]\n')
+        os.symlink("echo.c", os.path.join(root, "bin/echo/echo2.c"))
+
+    def imports(self, mapfile):
+        with open(mapfile) as f:
+            return json.load(f)["imports"]
+
+    def run_import(self, src, dest, mapfile, slice_file, commit="a" * 40):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = mi.main(["import", "--repo", SRC, "--source", src, "--commit", commit, "--slice", slice_file, "--dest", dest, "--path-map", mapfile])
+        self.assertFalse(rc)
+        return json.loads(out.getvalue())
+
+    def test_end_to_end_deterministic_and_minimal(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            self.make_src(src)
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            sl = os.path.join(t, "echo.json")
+            wr(sl, json.dumps({"select": ["bin/echo", "build/BUILD.bazel"], "drop_calls": ["nix_package"], "filter_member_lists": [{"from": "build/world_members.bzl", "to": "build/world_members.bzl"}]}))
+            s1 = self.run_import(src, dest, mapfile, sl)
+            with open(os.path.join(dest, "pkgs/core/echo/BUILD.bazel")) as f:
+                build = f.read()
+            self.assertIn('"//pkgs/core/libc:c"', build)
+            self.assertNotIn("nix_package", build)
+            self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/core/echo/Makefile")))
+            self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/core/echo/i386")))
+            self.assertTrue(os.path.islink(os.path.join(dest, "pkgs/core/echo/echo2.c")))
+            with open(os.path.join(dest, "build/world_members.bzl")) as f:
+                self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n]\n')
+            with open(os.path.join(dest, "build/fetch/provenance", SRC, "echo.tsv")) as f:
+                prov = f.read()
+            self.assertIn("pkgs/core/echo/echo.c\tbin/echo/echo.c", prov)
+            self.assertIn("commit " + "a" * 40, prov)
+            self.assertEqual(self.imports(mapfile)[0]["commit"], "a" * 40)
+            # a second run changes nothing; a changed source file changes only that file
+            s2 = self.run_import(src, dest, mapfile, sl)
+            self.assertEqual(s2["written"], 0)
+            write(src, "bin/echo/echo.c", "int main(){return 1;}\n")
+            s3 = self.run_import(src, dest, mapfile, sl, commit="b" * 40)
+            self.assertEqual(s3["written"], 1)
+            # a deleted source file is removed from the monorepo
+            os.remove(os.path.join(src, "bin/echo/echo.c"))
+            s4 = self.run_import(src, dest, mapfile, sl, commit="c" * 40)
+            self.assertEqual(s4["removed"], 1)
+            self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/core/echo/echo.c")))
+            self.assertEqual(len(self.imports(mapfile)), 1)
+
+    def test_collision_is_fatal(self):
+        with tempfile.TemporaryDirectory() as t:
+            src = os.path.join(t, "src")
+            write(src, "bin/a/x", "1")
+            write(src, "usr.bin/a/x", "2")
+            m = json.loads(json.dumps(MAP))
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(m))
+            sl = os.path.join(t, "s.json")
+            wr(sl, json.dumps({"select": ["bin", "usr.bin"]}))
+            rc = mi.main(["import", "--repo", SRC, "--source", src, "--commit", "a" * 40, "--slice", sl, "--dest", os.path.join(t, "d"), "--path-map", mapfile])
+            self.assertEqual(rc, 2)
+
+
+class StagecmpTest(unittest.TestCase):
+    def test_equal_modulo_map(self):
+        with tempfile.TemporaryDirectory() as t:
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            b, a = os.path.join(t, "b"), os.path.join(t, "a")
+            wr(b, "h1\tworld/usr/src/amd64.amd64/bin/echo/echo\n")
+            wr(a, "h1\tworld/usr/src/amd64.amd64/pkgs/core/echo/echo\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(mi.main(["stagecmp", "--map", mapfile, "--repo", SRC, b, a]), 0)
+                wr(a, "h1\tworld/usr/src/amd64.amd64/pkgs/core/echo/echo\nh2\tworld/usr/src/amd64.amd64/pkgs/core/extra/x\n")
+                self.assertEqual(mi.main(["stagecmp", "--map", mapfile, "--repo", SRC, b, a]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
