@@ -31,7 +31,11 @@
   {
    "from_repo": "daemonarchy-src",
    "prefix": "stand",
-   "reason": "replaced by intent: no i386/BIOS loaders, the daemonarchy boot path replaces the loader"
+   "reason": "replaced by intent: no i386/BIOS loaders, the daemonarchy boot path replaces the loader (BOOT-001)",
+   "except": [
+    "stand/efi/include",
+    "stand/efi/libefi"
+   ]
   },
   {
    "from_repo": "daemonarchy-src",
@@ -52,6 +56,11 @@
    "from_repo": "daemonarchy-src",
    "prefix": "targets",
    "reason": "legacy world target list"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "share/sendmail",
+   "reason": "sendmail configuration, left behind with sendmail"
   },
   {
    "from_repo": "daemonarchy-src",
@@ -6296,6 +6305,16 @@
    "from_repo": "daemonarchy-src",
    "from_prefix": "cddl/tests/",
    "to_prefix": "tests/freebsd/legacy/cddl/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "stand/efi/include/",
+   "to_prefix": "pkgs/sys/efi/include/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "stand/efi/libefi/",
+   "to_prefix": "pkgs/sys/efi/libefi/"
   },
   {
    "from_repo": "daemonarchy-src",
