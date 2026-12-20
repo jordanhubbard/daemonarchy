@@ -25,11 +25,12 @@ STRIP_TWO = [
 
 # Obsolete components stay on the 1.6.x branches only (operator, 2026-12-20; analysis findings 5 to 7).
 EXCLUDE_SRC = [
-    ("stand", "replaced by intent: no i386/BIOS loaders, the daemonarchy boot path replaces the loader"),
+    ("stand", "replaced by intent: no i386/BIOS loaders, the daemonarchy boot path replaces the loader (BOOT-001)", ["stand/efi/include", "stand/efi/libefi"]),
     ("rescue", "replaced by ZFS boot environments"),
     ("release", "1.6 release set builds; 1.7 has //release and //images"),
     ("packages", "pkg(8) package build; 1.7 has no pkg"),
     ("targets", "legacy world target list"),
+    ("share/sendmail", "sendmail configuration, left behind with sendmail"),
     ("usr.sbin/bsdinstall", "the daemonarchy installer replaces bsdinstall"),
     ("kerberos5", "Heimdal: MIT krb5 is the one Kerberos"),
     ("crypto/heimdal", "Heimdal sources"),
@@ -64,6 +65,8 @@ THIRD_PARTY_ROOTS = ["contrib", "crypto", "sys/contrib", "cddl/contrib"]
 
 # Everything a classified package does not cover (headers, helper packages, sources).  Longest prefix wins.
 SRC_DEFAULTS = [
+    ("stand/efi/include", "pkgs/sys/efi/include"),
+    ("stand/efi/libefi", "pkgs/sys/efi/libefi"),
     ("sys/compat/linux", "kernel/linuxabi"),
     ("sys/compat/linuxkpi", "kernel/linuxdrv"),
     ("sys/modules", "drivers/native"),
@@ -130,8 +133,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     rules, excl = [], []
-    for pre, why in EXCLUDE_SRC:
-        excl.append({"from_repo": SRC, "prefix": pre, "reason": why})
+    for ent in EXCLUDE_SRC:
+        e = {"from_repo": SRC, "prefix": ent[0], "reason": ent[1]}
+        if len(ent) > 2:
+            e["except"] = ent[2]
+        excl.append(e)
     for pre, why in ROOT_NOT_IMPORTED:
         excl.append({"from_repo": SRC, "prefix": pre, "reason": why})
     excl.append({"from_repo": PORTS, "prefix": "ports-mgmt", "reason": "1.7 drops pkg(8) and ports management"})

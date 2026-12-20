@@ -56,6 +56,14 @@ class PathMapTest(unittest.TestCase):
         self.assertIsNone(self.pm.map(SRC, "lib/libcrypt/x.c"))  # lib/libc/ must not match lib/libcrypt
         self.assertEqual(self.pm.map(SRC, "bin/echo"), "pkgs/core/echo")
 
+    def test_exclusion_exceptions(self):
+        m = json.loads(json.dumps(MAP))
+        m["exclude"][0]["except"] = ["stand/efi/include"]
+        m["prefix_rules"].append({"from_repo": SRC, "from_prefix": "stand/efi/include/", "to_prefix": "pkgs/sys/efi/include/"})
+        pm = mi.PathMap(m)
+        self.assertEqual(pm.map(SRC, "stand/efi/include/efi.h"), "pkgs/sys/efi/include/efi.h")
+        self.assertIsNone(pm.map(SRC, "stand/efi/loader/x.c"))
+
     def test_exclusions_win(self):
         self.assertIsNone(self.pm.map(SRC, "stand/efi/x.c"))
         self.assertEqual(self.pm.excluded(SRC, "stand/efi/x.c"), "obsolete")

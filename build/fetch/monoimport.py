@@ -52,7 +52,7 @@ class PathMap:
         for r in data.get("prefix_rules", []):
             self.rules.setdefault(r["from_repo"], []).append((_dirp(r["from_prefix"]), _dirp(r["to_prefix"])))
         for r in data.get("exclude", []):
-            self.excludes.setdefault(r["from_repo"], []).append((_dirp(r["prefix"]), r.get("reason", "")))
+            self.excludes.setdefault(r["from_repo"], []).append((_dirp(r["prefix"]), r.get("reason", ""), [_dirp(e) for e in r.get("except", [])]))
         for r in data.get("file_excludes", []):
             self.file_excludes.setdefault(r["from_repo"], []).append((r["glob"], r.get("reason", ""), [_dirp(u) for u in r.get("unless_prefix", [])]))
         for repo in self.rules:
@@ -68,8 +68,8 @@ class PathMap:
     def excluded(self, repo, path):
         """Return the reason a path is not imported, or None."""
         p = path.strip("/") + "/"
-        for pre, why in self.excludes.get(repo, []):
-            if p.startswith(pre) or p == pre:
+        for pre, why, exc in self.excludes.get(repo, []):
+            if (p.startswith(pre) or p == pre) and not any(p.startswith(e) for e in exc):
                 return why or "excluded"
         base = path.rsplit("/", 1)[-1]
         for g, why, unless in self.file_excludes.get(repo, []):
