@@ -45,7 +45,7 @@ Members with no port (libxo, libnv, mtree, bsnmp, openbsm, lib9p, blocklist, the
 
 ## What this means for the count
 
-Of the 212 members built from upstream code that a port also builds, about 130 stay in-tree and the port is not carried, and about 40 are left to the port and are removed from the world list. The rest are libraries that follow their application. Heimdal's 46 members and the legacy candidates (25) are left behind.
+Most of the upstream-built members stay in-tree and the port is not carried (LLVM and OpenZFS alone are 100 of them). About 40 members are left to the port and come off the world list; the rest are libraries that follow their application. Heimdal's 46 members, sendmail's 10 and the other legacy candidates are left behind. (Counts are by member name and approximate.)
 
 ## Order of work
 
