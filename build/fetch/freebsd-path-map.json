@@ -452,6 +452,11 @@
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
   {
+   "from_repo": "daemonarchy-ports",
+   "glob": "Makefile",
+   "reason": "port Makefiles: the generated BUILD.bazel carries the recipe; 1.7 has no make"
+  },
+  {
    "from_repo": "daemonarchy-src",
    "glob": "Makefile.*",
    "unless_prefix": [
@@ -461,6 +466,11 @@
     "cddl/contrib"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
+   "glob": "Makefile.*",
+   "reason": "port Makefiles: the generated BUILD.bazel carries the recipe; 1.7 has no make"
   },
   {
    "from_repo": "daemonarchy-src",
@@ -474,6 +484,11 @@
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
   {
+   "from_repo": "daemonarchy-ports",
+   "glob": "*.mk",
+   "reason": "port Makefiles: the generated BUILD.bazel carries the recipe; 1.7 has no make"
+  },
+  {
    "from_repo": "daemonarchy-src",
    "glob": "Makefile.depend*",
    "unless_prefix": [
@@ -485,6 +500,11 @@
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
   {
+   "from_repo": "daemonarchy-ports",
+   "glob": "Makefile.depend*",
+   "reason": "port Makefiles: the generated BUILD.bazel carries the recipe; 1.7 has no make"
+  },
+  {
    "from_repo": "daemonarchy-src",
    "glob": "Makefile.inc",
    "unless_prefix": [
@@ -494,6 +514,11 @@
     "cddl/contrib"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
+   "glob": "Makefile.inc",
+   "reason": "port Makefiles: the generated BUILD.bazel carries the recipe; 1.7 has no make"
   },
   {
    "from_repo": "daemonarchy-src",
