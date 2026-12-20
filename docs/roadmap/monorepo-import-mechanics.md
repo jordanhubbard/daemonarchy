@@ -1,6 +1,6 @@
 # How `daemonarchy-src` and `daemonarchy-ports` are imported into the monorepo (MONO-001)
 
-- **Status:** proposal; the importer, the path map and the first slice (`bin/echo` with the `//:world` staging rules) are implemented and verified on amd64 and aarch64, everything else is design
+- **Status:** active; the importer, the path map and the first slice (`bin/echo` with the `//:world` staging rules) are implemented and verified on amd64 and aarch64, the choices below are decided by the operator (2026-12-20), later slices are design
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending; slice 1 evidence is in [Slice 1](#slice-1-bin-echo-and-the-world-staging-rules)
 - **Pinned inputs:** `daemonarchy-src` main at `13cef3b59364324b34bcc7911f1516cf907898df` (after #376), `daemonarchy-ports` main at `314d4f1c0322c011fcac10b1c2966f851f479f37`
@@ -38,7 +38,7 @@ The map is an ordered set of directory-prefix rules, the **longest `from_prefix`
 
 Nested packages keep their relative layout (`lib/libc/tests` to `pkgs/core/libc/tests`, `lib/libcasper/services/cap_dns` to `pkgs/core/libcasper/services/cap_dns`), so package-relative labels and paths inside a package never change. Only references that cross a package boundary are rewritten. `genpathmap.py` stops with an error when two source packages would land on the same directory; with the classification as it is, none do (16 basenames repeat, all as `tests` or under different parents).
 
-Two choices need the operator because they are not in the plan:
+Two choices were made by the operator on 2026-12-20 (they are not in the plan):
 
 1. **`third_party/`** is a new top-level directory for the vendored upstream snapshots of `contrib/` and `crypto/` (LLVM, OpenSSL, OpenSSH, libarchive, sqlite3, libecc, krb5, ...). The plan's layout has no home for them and says they are eventually fetched by digest through `//build/fetch`. Until each one is, it has to live somewhere in the tree; `third_party/<name>` keeps the upstream's own layout so a security patch translates by path. `sys/contrib` stays under `kernel/core/contrib` with the kernel.
 2. **Tests stay with their package** (`pkgs/core/libc/tests`), not in `//tests`, which is where finding 8 of the member analysis would put them. The classification TSV already gives them their package's target, and moving a nested package would rewrite its relative references. Moving them later is a mechanical second pass.
@@ -62,7 +62,7 @@ Two choices need the operator because they are not in the plan:
 | `drivers/linux` | `graphics/*-kmod` (kernel modules are drivers, not packages) |
 | not imported | `ports-mgmt` (1.7 drops pkg and ports management) |
 
-The category defaults are a starting point for review: `textproc` and `databases` hold both libraries and applications, `emulators` holds `qemu` next to `linux_base`. Per-origin overrides are a list in `genpathmap.py` (`PORT_OVERRIDES`).
+The category defaults are the operator-accepted starting point (2026-12-20); mixed categories are refined as they are met and each refinement is recorded here. Known mixed: `textproc` and `databases` hold both libraries and applications, `emulators` holds `qemu` next to `linux_base`. Per-origin overrides are a list in `genpathmap.py` (`PORT_OVERRIDES`). Refinements so far: none.
 
 Only the **2,967 converted ports** (`bazel/ports.list`) are imported: 11,749 files, 37 MB with the `bazel/` and `nix/` directories (their Makefiles are excluded: 37,087 files in all). The other 176,000 files (588 MB) of the ports tree are the unconverted ports and their Makefiles; per decision 4 of the plan they come in on demand through the importer, one origin at a time, when the port is converted. A port directory brings `BUILD.bazel`, `distinfo`, `pkg-plist`, `pkg-descr` and `files/`; its `Makefile` is not imported (see make files below), so the generated header of the port's `BUILD.bazel` ("Do not edit; edit the Makefile") has to change to "imported from daemonarchy-ports" in the same slice; the importer does not do that yet.
 
@@ -84,7 +84,7 @@ Only the **2,967 converted ports** (`bazel/ports.list`) are imported: 11,749 fil
 | `release/`, `targets/`, `rescue/`, `usr.sbin/bsdinstall`, tcp_wrappers, telnet, `usr.bin/tftp`, `lib/libtelnet` | 361 | 1.4 |
 | **Total excluded of 118,992** | **19,693** | **144** |
 
-Two exclusions go beyond the operator's list and are marked in the generator for review: `usr.sbin/ntp`, `usr.sbin/wpa` (and `contrib/unbound`) follow their `contrib/` source because the dedupe decision makes them leaf services from ports, and `usr.bin/tftp` and the `libsm*`/`libtelnet` libraries are built from, or only used by, components that are left behind. The scan found them as the targets of 1,000-odd references from imported files; see [references to left-behind code](#references-to-left-behind-code).
+Two exclusions go beyond the operator's original list; the operator accepted them on 2026-12-20: `usr.sbin/ntp`, `usr.sbin/wpa` (and `contrib/unbound`) follow their `contrib/` source because the dedupe decision makes them leaf services from ports, and `usr.bin/tftp` and the `libsm*`/`libtelnet` libraries are built from, or only used by, components that are left behind. The scan found them as the targets of 1,000-odd references from imported files; see [references to left-behind code](#references-to-left-behind-code).
 
 The architecture rule matches a directory component. It removes `lib/libc/i386`, `sys/i386`, `sys/arm`, `sys/powerpc`, `sys/riscv`, the 32-bit device trees under `sys/contrib/device-tree/src/{arm,powerpc,riscv}` and the same in `contrib/`. It does not touch `arm64`, `aarch64`, `amd64`, `x86` or LLVM's upper-case `ARM`/`PowerPC`/`RISCV` target directories, which the in-tree LLVM keeps building for cross targets until the operator says otherwise.
 
@@ -109,7 +109,7 @@ Every import records, per file, **source repository, source commit, original pat
 - the `imports` array of the path map: `{repo, slice, commit, files}`, one entry per slice, replaced on re-import.
 - the commit message of every importer commit names the source commits (the PR bodies of the import PRs repeat them).
 
-**`.literate/repository-lineage.json` is not written by the importer.** The plan says provenance goes there, but that file's nodes are Literate AI project identities (`urn:literate-ai:schema:v1:repository-lineage-node`, exact revisions, content identities of whole projects, with a 128-node limit) that `litai reparent` computes and validates; an importer writing them by hand would produce nodes that do not verify. The src and ports repositories enter the lineage as parents of the monorepo through litai, at the cutover (phase 5); the per-file provenance above is what litai does not carry. This is a deviation from the plan and needs the operator's agreement.
+**`.literate/repository-lineage.json` is not written by the importer.** The plan says provenance goes there, but that file's nodes are Literate AI project identities (`urn:literate-ai:schema:v1:repository-lineage-node`, exact revisions, content identities of whole projects, with a 128-node limit) that `litai reparent` computes and validates; an importer writing them by hand would produce nodes that do not verify. The src and ports repositories enter the lineage as parents of the monorepo through litai, at the cutover (phase 5); the per-file provenance above is what litai does not carry. This is a deviation from the plan, **decided by the operator on 2026-12-20**: provenance lives in `build/fetch/provenance` and the path map only.
 
 ## Rewriting labels and path literals
 
@@ -237,5 +237,5 @@ The staged binaries are byte-identical on both CPUs. A file list of one file is 
 - Nothing was built with the imported hermetic sysroot or the in-tree compiler; slice 1 uses the hand-written toolchain with the host's headers.
 - Ports: the map exists, no port was imported; the `@ports_hub//:..._src` rewrite, the generated-header change and the `/usr/local` to `/usr` plist comparison are designed here and not implemented.
 - The 13 unremovable references to left-behind packages and the real consumers of `libwrap`, `tftpd`, `ipf` need per-consumer decisions.
-- The exclusions beyond the operator's list (ntp, wpa, unbound, `libsm*`, `libtelnet`, `usr.bin/tftp`) and the `third_party/` directory, the tests-with-package choice and the lineage deviation are proposals.
-- AGENTS.md says every change lands on `main` first; this work targets `release/1.7.x` at the operator's direction and AGENTS.md is not edited here.
+- The exclusions beyond the operator's original list (ntp, wpa, unbound, `libsm*`, `libtelnet`, `usr.bin/tftp`), the `third_party/` directory, tests staying with their package and the lineage deviation are decided (operator, 2026-12-20).
+- AGENTS.md: changes land on `main` first and are cherry-picked with `-x` onto `release/1.7.x`.

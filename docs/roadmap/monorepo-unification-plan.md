@@ -99,7 +99,7 @@ daemonarchy/
 - **Exit gate:** `bazel test //build/...` passes with ELF `DT_NEEDED`/`DT_SONAME`/RUNPATH validation, KBI mismatch refusal, duplicate SONAME refusal, and real-mode manifest checks; `litai project validate` and doc checks pass.
 
 ### Phase 2 — Kernel, Linux ABI, driver KBI and boot import
-- Snapshot-import `daemonarchy-src/sys` into `//kernel/` and `daemonarchy-src/stand` into `//boot/`, stripping Makefiles and non-`amd64`/`aarch64` architectures and recording path provenance in `build/fetch/freebsd-path-map.json` and `.literate/repository-lineage.json`.
+- Snapshot-import `daemonarchy-src/sys` into `//kernel/` and `daemonarchy-src/stand` into `//boot/`, stripping Makefiles and non-`amd64`/`aarch64` architectures and recording path provenance in `build/fetch/freebsd-path-map.json` and `build/fetch/provenance/` (deviation decided by the operator 2026-12-20: `.literate/repository-lineage.json` holds Literate AI project identities computed by `litai reparent`, so the importer does not write it; see [import mechanics](monorepo-import-mechanics.md)).
 - Separate `//kernel/linuxabi` and `//kernel/linuxdrv`, exporting real `kbi_headers` and `kbi.symbols`.
 - Move native kernel modules and formerly-ported `*-kmod` drivers into `//drivers/{native,linux}/`.
 - **Exit gate:** Reproducible unsigned kernel + driver + boot Nix packages build on `amd64` and `aarch64` and boot in QEMU via `bazel test`.
