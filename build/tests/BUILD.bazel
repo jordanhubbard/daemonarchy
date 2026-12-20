@@ -1,0 +1,259 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//build/nix:defs.bzl", "nix_pkg", "nix_system_index")
+load("//build/rules:kbi.bzl", "kmod_linux_pkg")
+load("//build/rules:pkg.bzl", "daemonarchy_pkg", "upstream_build")
+load("//build/rules:sbom.bzl", "sbom_dep")
+
+# Transitive SBOM nodes demonstrating multi-version crate coexistence and audited in-tree kernel units.
+sbom_dep(
+    name = "sbom_in_tree_linuxdrv_alloc",
+    dep_name = "linuxdrv-alloc",
+    ecosystem = "in-tree",
+    license = "BSD-2-Clause",
+    version = "1.7.0",
+)
+
+sbom_dep(
+    name = "sbom_cargo_serde",
+    dep_name = "serde",
+    ecosystem = "cargo",
+    license = "MIT-OR-Apache-2.0",
+    version = "1.0.215",
+)
+
+sbom_dep(
+    name = "sbom_cargo_syn_2",
+    dep_name = "syn",
+    ecosystem = "cargo",
+    license = "MIT-OR-Apache-2.0",
+    version = "2.0.90",
+    deps = [":sbom_cargo_serde"],
+)
+
+sbom_dep(
+    name = "sbom_cargo_syn_1",
+    dep_name = "syn",
+    ecosystem = "cargo",
+    license = "MIT-OR-Apache-2.0",
+    version = "1.0.109",
+    deps = [":sbom_cargo_serde"],
+)
+
+# 1. Core library package (stratum = "core", real modes, man page, hardlink & symlink).
+daemonarchy_pkg(
+    name = "sample_core_lib_pkg",
+    aliases = ["sample-lib"],
+    files = {
+        "fixtures/sample_drv.ko": "usr/lib:0444",
+    },
+    links = [
+        "usr/lib/sample_drv_hardlink.ko:usr/lib/sample_drv.ko",
+    ],
+    man = ["fixtures/sample.1"],
+    origin = "build/tests/sample_core_lib",
+    owner = "package-engine",
+    pname = "sample-core-lib",
+    renames = {},
+    stratum = "core",
+    symlinks = [
+        "usr/lib/sample_drv.so:sample_drv.ko",
+    ],
+    version = "1.7.0-test",
+)
+
+nix_pkg(
+    name = "sample_core_lib_nix",
+    pkg = ":sample_core_lib_pkg",
+)
+
+# 2. Core tool package with a setuid real mode (4755 -> store mode 0555) depending on sample-core-lib.
+daemonarchy_pkg(
+    name = "sample_core_tool_pkg",
+    files = {
+        "fixtures/upstream_src.sh": "usr/bin:4755",
+    },
+    origin = "build/tests/sample_core_tool",
+    owner = "package-engine",
+    pname = "sample-core-tool",
+    rdeps = ["sample-core-lib"],
+    renames = {"upstream_src.sh": "sample-tool"},
+    stratum = "core",
+    version = "1.7.0-test",
+)
+
+nix_pkg(
+    name = "sample_core_tool_nix",
+    pkg = ":sample_core_tool_pkg",
+)
+
+# 3. Two app-stratum upstream packages sharing cargo:serde@1.0.215 while coexisting on syn@1.x and syn@2.x.
+upstream_build(
+    name = "sample_upstream_pkg",
+    aliases = ["up-tool"],
+    build_system = "custom",
+    cmd = """
+mkdir -p "$STAGE_OUT/$PREFIX/bin"
+cp $SRCS "$STAGE_OUT/$PREFIX/bin/up-tool"
+chmod 0755 "$STAGE_OUT/$PREFIX/bin/up-tool"
+""",
+    origin = "build/tests/sample_upstream",
+    owner = "package-engine",
+    pname = "sample-upstream",
+    rdeps = ["sample-core-lib"],
+    sbom_deps = [":sbom_cargo_syn_2"],
+    srcs = ["fixtures/upstream_src.sh"],
+    stratum = "app",
+    version = "2.1.0",
+)
+
+nix_pkg(
+    name = "sample_upstream_nix",
+    pkg = ":sample_upstream_pkg",
+)
+
+upstream_build(
+    name = "sample_upstream_legacy_pkg",
+    aliases = ["up-legacy"],
+    build_system = "custom",
+    cmd = """
+mkdir -p "$STAGE_OUT/$PREFIX/bin"
+cp $SRCS "$STAGE_OUT/$PREFIX/bin/up-legacy"
+chmod 0755 "$STAGE_OUT/$PREFIX/bin/up-legacy"
+""",
+    origin = "build/tests/sample_upstream_legacy",
+    owner = "package-engine",
+    pname = "sample-upstream-legacy",
+    rdeps = ["sample-core-lib"],
+    sbom_deps = [":sbom_cargo_syn_1"],
+    srcs = ["fixtures/upstream_src.sh"],
+    stratum = "app",
+    version = "1.4.0",
+)
+
+nix_pkg(
+    name = "sample_upstream_legacy_nix",
+    pkg = ":sample_upstream_legacy_pkg",
+)
+
+# 4. Kernel package (stratum = "kernel") providing //kernel/linuxdrv:kbi and a Linux-ABI driver requiring it.
+daemonarchy_pkg(
+    name = "sample_kernel_pkg",
+    files = {
+        "fixtures/sample_drv.ko": "boot/kernel:0555",
+    },
+    kbi_provides = ["//kernel/linuxdrv:kbi"],
+    origin = "build/tests/sample_kernel",
+    owner = "compatibility",
+    pname = "sample-kernel",
+    renames = {"sample_drv.ko": "kernel"},
+    stratum = "kernel",
+    version = "1.7.0-test",
+)
+
+nix_pkg(
+    name = "sample_kernel_nix",
+    pkg = ":sample_kernel_pkg",
+)
+
+kmod_linux_pkg(
+    name = "sample_linux_drv_pkg",
+    aliases = ["sample-drv"],
+    kbi = "//kernel/linuxdrv:kbi",
+    module = "fixtures/sample_drv.ko",
+    owner = "compatibility",
+    pname = "sample-linux-drv",
+    sbom_deps = [":sbom_in_tree_linuxdrv_alloc"],
+    version = "1.7.0-test",
+)
+
+nix_pkg(
+    name = "sample_linux_drv_nix",
+    pkg = ":sample_linux_drv_pkg",
+)
+
+# 5. ONE unified index combining kernel, core, system and multi-version app packages.
+nix_system_index(
+    name = "unified_index",
+    pkgs = [
+        ":sample_core_lib_nix",
+        ":sample_core_tool_nix",
+        ":sample_upstream_nix",
+        ":sample_upstream_legacy_nix",
+        ":sample_kernel_nix",
+        ":sample_linux_drv_nix",
+        "//system/shims:shims_nix",
+    ],
+)
+
+filegroup(
+    name = "unified_report",
+    srcs = [":unified_index"],
+    output_group = "report",
+)
+
+filegroup(
+    name = "unified_nix",
+    srcs = [":unified_index"],
+    output_group = "nix",
+)
+
+filegroup(
+    name = "unified_names",
+    srcs = [":unified_index"],
+    output_group = "names",
+)
+
+filegroup(
+    name = "unified_unresolved",
+    srcs = [":unified_index"],
+    output_group = "unresolved",
+)
+
+filegroup(
+    name = "sample_core_tool_manifest",
+    srcs = [":sample_core_tool_nix"],
+    output_group = "manifest",
+)
+
+filegroup(
+    name = "linuxdrv_kbi_digest",
+    srcs = ["//kernel/linuxdrv:kbi"],
+    output_group = "digest",
+)
+
+sh_test(
+    name = "unified_pipeline_test",
+    srcs = ["run_py_test.sh"],
+    args = [
+        "build/tests/test_unified_pipeline.py",
+        "$(location :unified_report)",
+        "$(location :unified_nix)",
+        "$(location :unified_names)",
+        "$(location :unified_unresolved)",
+        "$(location :sample_core_tool_manifest)",
+        "$(location //build/sysroot:fingerprint)",
+        "$(location :linuxdrv_kbi_digest)",
+        "$(location //build/nix:stage.py)",
+        "$(location //build/nix:index.py)",
+    ],
+    data = [
+        "test_unified_pipeline.py",
+        ":linuxdrv_kbi_digest",
+        ":sample_core_tool_manifest",
+        ":unified_names",
+        ":unified_nix",
+        ":unified_report",
+        ":unified_unresolved",
+        "//build/nix:index.py",
+        "//build/nix:stage.py",
+        "//build/sysroot:fingerprint",
+        "//:components/compatibility/component.md",
+        "//:components/desktop/component.md",
+        "//:components/diagnostics/component.md",
+        "//:components/installer/component.md",
+        "//:components/package-engine/component.md",
+        "//:components/release/component.md",
+        "//:components/updates/component.md",
+        "//:components/verified-boot/component.md",
+    ],
+)

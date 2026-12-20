@@ -1,0 +1,47 @@
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
+load(":abi.bzl", "abi_fingerprint")
+
+package(default_visibility = ["//visibility:public"])
+
+# Hermetic sysroot & self-hosting switches. Default False during Phase 1 bootstrap until
+# //kernel and //pkgs/core/libc + //pkgs/dev/llvm are imported in Phases 2 and 3.
+bool_flag(
+    name = "hermetic",
+    build_setting_default = False,
+)
+
+config_setting(
+    name = "hermetic_on",
+    flag_values = {":hermetic": "true"},
+)
+
+bool_flag(
+    name = "hermetic_link",
+    build_setting_default = False,
+)
+
+config_setting(
+    name = "hermetic_link_on",
+    flag_values = {":hermetic_link": "true"},
+)
+
+bool_flag(
+    name = "native_cc",
+    build_setting_default = False,
+)
+
+config_setting(
+    name = "native_cc_on",
+    flag_values = {":native_cc": "true"},
+)
+
+abi_fingerprint(
+    name = "fingerprint",
+    cpu_label = select({
+        "@platforms//cpu:aarch64": "aarch64",
+        "//conditions:default": "amd64",
+    }),
+    kbis = [
+        "//kernel/linuxdrv:kbi",
+    ],
+)

@@ -1,4 +1,27 @@
-# Daemonarchy 1.7 build (BAZEL-001). See docs/roadmap/release-1.7.0.md.
+# Daemonarchy 1.7 unified monorepo root (BAZEL-001, MONO-001).
+# See docs/roadmap/release-1.7.0.md and docs/roadmap/monorepo-unification-plan.md.
 
-# Source files are addressed as //:path; tests/ is its own package.
-exports_files(glob(["**"], exclude = ["tests/**", "bazel-*/**", "**/BUILD.bazel", "WORKSPACE", "BUILD.bazel"]))
+# Legacy repository files are addressed as //:path; modular subsystems own their own packages.
+exports_files(glob(
+    ["**"],
+    exclude = [
+        "tests/**",
+        "build/**",
+        "kernel/**",
+        "drivers/**",
+        "boot/**",
+        "system/**",
+        "pkgs/**",
+        "profiles/**",
+        "images/**",
+        "bazel-*/**",
+        "**/BUILD.bazel",
+        "WORKSPACE",
+        "BUILD.bazel",
+    ],
+))
+
+alias(
+    name = "shims_nix",
+    actual = "//system/shims:shims_nix",
+)

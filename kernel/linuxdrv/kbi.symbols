@@ -1,0 +1,3 @@
+# Versioned exported symbol contract for //kernel/linuxdrv:kbi (Daemonarchy 1.7)
+linuxdrv_register_module
+linuxdrv_unregister_module
