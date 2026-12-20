@@ -1,0 +1,54 @@
+# Deduplicating `//:world` members against ports (MONO-001)
+
+- **Status:** proposal; the Kerberos choice below is made, the rest is a policy and a per-upstream table for review
+- **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
+- **Completion / archival evidence:** pending; see [the member analysis](monorepo-world-member-analysis.md) for the 212 members and 86 Kerberos members this works from
+- **Decision (operator, 2026-12-20):** pick one Kerberos and deduplicate against ports; obsolete components stay on the 1.6.x branches only.
+
+## Kerberos: MIT krb5 stays, Heimdal is left behind
+
+`kerberos5/` (Heimdal, 46 members) and `krb5/` (MIT, 40) build the same libraries. MIT krb5 is the one Linux userland, Docker, Samba/AD and the Linux ABI compat world expect, and src already builds it and uses it for `pam_krb5`, `gssd` and `librpcsec_gss`. Outside `kerberos5/` itself, Heimdal is referenced only by `lib/libgssapi` (headers), `usr.bin/compile_et` (MIT has `krb5/util/compile_et`), `lib/libtelnet` (Kerberos support only without MIT; telnet is a legacy candidate), the `nix/` components and `crypto/heimdal`. The `security/heimdal` port is not carried either.
+
+## Policy: the stratum decides which side stays
+
+The plan lets a package depend only on the same or a lower stratum. So:
+
+1. **Core-stratum libraries and tools stay in-tree** and the port counterpart is not carried. They are linked by core code, are often FreeBSD-patched, and a core package may not depend on an `app` package.
+2. **Leaf applications come from the port** (`upstream_build` or the converted port), and the `contrib/` copy is left behind. Nothing in core needs them.
+3. **Libraries needed only by a leaf application** follow that application.
+4. Where both sides exist, the canonical target is the only one that provides the SONAME; `duplicate-soname` refusal in `//build/nix:index.py` enforces it.
+
+## Per-upstream decision
+
+| Upstream | In-tree members | Keep | Why |
+|---|---|---|---|
+| openssl | 8 | in-tree | libcrypto/libssl are core (libfetch, ssh, many tools) |
+| openssh | 15 | in-tree | essential, FreeBSD-patched, uses libfido2/libcbor |
+| zlib, bzip2, xz, zstd | 1, 3, 4, 5 | in-tree | core compression libraries (libarchive, kernel tools) |
+| libarchive (tar, cpio, bsdcat, unzip) | 6 | in-tree | `tar` is core |
+| expat, libyaml, libucl, libxo | 1, 1, 4, n/a | in-tree | linked by core (flua, mandoc, pkgconf, base tools) |
+| ncurses, libedit, openpam, file/libmagic, less, mandoc | 7, 1, 2, 2, 2, 1 | in-tree | base userland and `man` |
+| pkgconf, bmake, byacc, flex, one-true-awk (awk) | 4, 1, 1, 1, 1 | in-tree | build tools and POSIX awk; Wave 2 self-hosts them |
+| elftoolchain | 10 | in-tree | the binutils replacement |
+| LLVM/Clang | 54 | in-tree | the hermetic toolchain (stratum 0); `devel/llvm21` is not carried |
+| OpenZFS | 46 | in-tree | coupled to the kernel, one ABI fingerprint; `filesystems/openzfs` port is not carried |
+| atf, kyua, googletest | 4, 1, 4 | in-tree | the test suite needs them at the base |
+| sqlite3 | 1 | port | only `pkg` used it, and 1.7 drops pkg |
+| ntp | 7 | port | leaf service |
+| tcpdump, libpcap | 1, 4 | port | leaf tool and its library; `ipfwpcap` and `ipf` follow |
+| unbound, ldns | 5, 2+1 | port | leaf resolver and its tools (`drill`, `host`) |
+| wpa (hostapd, wpa_supplicant) | 5 | port | leaf daemons for hardware Wi-Fi |
+| tcsh, nvi, tnftp, dma, wireguard-tools, bsddialog, smart | 1 each (dma 2, bsddialog 4) | port | leaf applications |
+| sendmail | 10 | left behind | legacy MTA; `dma` or a port covers mail |
+
+Members with no port (libxo, libnv, mtree, bsnmp, openbsm, lib9p, blocklist, the pf tools, ofed, and the rest of FreeBSD-only code) move as they are.
+
+## What this means for the count
+
+Of the 212 members built from upstream code that a port also builds, about 130 stay in-tree and the port is not carried, and about 40 are left to the port and are removed from the world list. The rest are libraries that follow their application. Heimdal's 46 members and the legacy candidates (25) are left behind.
+
+## Order of work
+
+1. Kerberos (in progress in daemonarchy-src): switch `libgssapi`, `compile_et` and `libtelnet` to the MIT variant and drop the Heimdal members.
+2. Leaf applications: remove each from `build/world_members.bzl` as its port is verified to build on both CPUs and to produce the same files; record the path in `build/fetch/freebsd-path-map.json`.
+3. Core duplicates: in the monorepo, drop the port-side build of each upstream listed as in-tree so only one provides the SONAME.
