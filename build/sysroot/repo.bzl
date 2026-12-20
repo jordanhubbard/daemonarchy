@@ -17,7 +17,7 @@ sys/sys/param.h and COPYRIGHT so that no date or host tool enters it.
 _ARCHES = ["amd64", "arm64"]
 
 def _osreldate(rctx, ws):
-    param = rctx.read(ws.get_child("sys", "sys", "param.h"))
+    param = rctx.read(ws.get_child("kernel", "core", "sys", "param.h"))
     reldate = None
     for l in param.splitlines():
         t = [x for x in l.replace("\t", " ").split(" ") if x]
@@ -27,10 +27,10 @@ def _osreldate(rctx, ws):
     if not reldate:
         fail("no __FreeBSD_version in kernel/core/sys/param.h")
     year = None
-    for l in rctx.read(ws.get_child("COPYRIGHT")).splitlines():
+    for l in rctx.read(ws.get_child("licenses", "freebsd", "COPYRIGHT")).splitlines():
         if l.startswith("Copyright ") and "The FreeBSD Project" in l:
             year = l.split("1992-")[1].split(" ")[0]
-    tmpl = rctx.read(ws.get_child("share", "examples", "etc", "bsd-style-copyright")).splitlines()
+    tmpl = rctx.read(ws.get_child("system", "share", "examples", "etc", "bsd-style-copyright")).splitlines()
     out = []
     for l in tmpl:
         if "[id for your version control system, if any]" in l:
