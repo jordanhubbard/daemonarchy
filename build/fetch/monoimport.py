@@ -253,7 +253,7 @@ class Rewriter:
         return "//%s%s" % (new, (":" + name) if name is not None else "")
 
     def string(self, body, here, pkgdir):
-        if "\\" in body or len(body) < 3:
+        if len(body) < 3:
             return body
         m = WHOLE_LABEL_RE.match(body)
         if m:

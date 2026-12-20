@@ -124,6 +124,12 @@ class RewriteTest(unittest.TestCase):
         self.assertIn('"lib/x.c"', o)
         self.assertEqual(self.rw.stats.get("path-package-relative-kept"), 1)
 
+    def test_strings_with_escapes(self):
+        o = self.rw.text('cmd = "awk \'$$1 == \\"#define\\"\' $(location //lib/libm:x) contrib/zlib/zlib.h"\n', "bin/a/BUILD.bazel")
+        self.assertIn("$(location //pkgs/libs/libm:x)", o)
+        self.assertIn("third_party/zlib/zlib.h", o)
+        self.assertIn('\\"#define\\"', o)
+
     def test_sysroot_tree_label(self):
         o = self.rw.text('srcs = ["@freebsd_sysroot//:tree/contrib/zlib/zlib.h"]\n', "sysroot/BUILD.bazel")
         self.assertIn('"@freebsd_sysroot//:tree/third_party/zlib/zlib.h"', o)
