@@ -48,6 +48,10 @@ Members with no port (libxo, libnv, mtree, bsnmp, openbsm, lib9p, blocklist, the
 
 Most of the upstream-built members stay in-tree and the port is not carried (LLVM and OpenZFS alone are 100 of them). About 40 members are left to the port and come off the world list; the rest are libraries that follow their application. Heimdal's 46 members, sendmail's 10 and the other legacy candidates are left behind. (Counts are by member name and approximate.)
 
+## The installer is replaced, not migrated (operator, 2026-12-20)
+
+`usr.sbin/bsdinstall` and its helpers are not migrated: the daemonarchy installer replaces the installer entirely. They are left behind on 1.6.x with the other obsolete components. That removes the `bsdinstall` users of `bsddialog` (`distextract`, `distfetch`, `partedit`); `usr.sbin/kbdmap` and `usr.sbin/tzsetup` still use it, so `bsddialog` stays until those two are dealt with.
+
 ## Order of work
 
 1. Kerberos (in progress in daemonarchy-src): switch `libgssapi`, `compile_et` and `libtelnet` to the MIT variant and drop the Heimdal members.
