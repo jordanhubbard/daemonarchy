@@ -222,7 +222,7 @@ class Rewriter:
         self.dangling = {}
         self.ambiguous = {}
         top_alt = "|".join(re.escape(t) for t in sorted(tops, key=len, reverse=True))
-        self.path_re = re.compile(r"(?:(?<![\w./+@%%-])|(?<=-I)|(?<=-L)|(?<=\)/))((?:%s)(?:/[\w.+@%%-]+)+/?)" % top_alt) if tops else None
+        self.path_re = re.compile(r"(?:(?<![\w./+@%%-])|(?<=-I)|(?<=-L)|(?<=\)/)|(?<=:tree/))((?:%s)(?:/[\w.+@%%-]+)+/?)" % top_alt) if tops else None
         self.exist_cache = {}
 
     def _bump(self, k):
@@ -366,6 +366,7 @@ def read_slice(path):
     s.setdefault("drop_calls", [])
     s.setdefault("filter_member_lists", [])
     s.setdefault("extra_files", {})
+    s.setdefault("tsv_paths", [])  # [{"file": src path, "columns": {"F": [2], "A": [3]}}]: tab-separated tables of source paths
     return s
 
 
@@ -375,10 +376,22 @@ def run_import(args):
     name = os.path.splitext(os.path.basename(args.slice))[0]
     rows = source_files(args.source)
     tops = top_dirs(rows)
+    present = {r[2] for r in rows}
+    extra = set()
+    tsv_specs = {}
+    for spec in sl["tsv_paths"]:
+        tsv_specs[spec["file"]] = spec
+        with open(os.path.join(args.source, spec["file"]), encoding="utf-8") as fh:
+            for line in fh:
+                f = line.rstrip("\n").split("\t")
+                for c in spec["columns"].get(f[0], []):
+                    # a table row names a file of the source tree (a path that is not there is a generated one)
+                    if f[c] in present:
+                        extra.add(f[c])
     selected = []
     skipped_excl, skipped_unmapped = {}, 0
     for mode, blob, path in rows:
-        if not any((path + "/").startswith(_dirp(s)) or path == s for s in sl["select"]):
+        if path not in extra and not any((path + "/").startswith(_dirp(s)) or path == s for s in sl["select"]):
             continue
         if any((path + "/").startswith(_dirp(s)) or path == s for s in sl.get("skip", [])):
             continue
@@ -400,6 +413,10 @@ def run_import(args):
         seen[new] = path
     # the importer never overwrites a file it does not own: hand-written files are changed by hand-written commits
     owned = owned_paths(args.dest)
+    other = owned_origin(args.dest)
+    for _, _, path, new in selected:
+        if new in other and other[new] != path:
+            raise MapError("%s is already imported from %s, and %s maps to it too" % (new, other[new], path))
     clash = sorted(new for _, _, _, new in selected if os.path.lexists(os.path.join(args.dest, new)) and new not in owned)
     clash += sorted(l["to"] for l in sl["filter_member_lists"] if os.path.lexists(os.path.join(args.dest, l["to"])) and l["to"] not in owned)
     if clash and not getattr(args, "force", False):
@@ -420,7 +437,9 @@ def run_import(args):
             with open(src, "rb") as f:
                 data = f.read()
             link = None
-            if is_bazel_file(base):
+            if path in tsv_specs:
+                data = rewrite_tsv(data.decode("utf-8"), tsv_specs[path], pm, args.repo, rw).encode("utf-8")
+            elif is_bazel_file(base):
                 text = data.decode("utf-8")
                 if sl["drop_calls"]:
                     text, _ = _drop_calls(text, sl["drop_calls"])
@@ -438,7 +457,8 @@ def run_import(args):
     old = _read_prov(prov_path)
     new_paths = {p[0] for p in prov}
     removed = 0
-    for np in sorted(set(old) - new_paths):
+    others = owned_paths_except(args.dest, prov_path)
+    for np in sorted(set(old) - new_paths - others):
         fp = os.path.join(args.dest, np)
         if os.path.lexists(fp):
             os.remove(fp)
@@ -456,6 +476,30 @@ def run_import(args):
     print(json.dumps(summary, indent=1, sort_keys=True))
 
 
+def rewrite_tsv(text, spec, pm, repo, rw):
+    """Map the source-path columns of a tab-separated table of paths (sysroot/manifest.txt).  A row whose source is
+    excluded (a non-target architecture, a left-behind component) is dropped, as its file is not imported."""
+    out = []
+    for line in text.split("\n"):
+        f = line.split("\t")
+        drop = False
+        for c in spec["columns"].get(f[0], []) if len(f) > 1 else []:
+            new = pm.map(repo, f[c])
+            if new is None:
+                if pm.excluded(repo, f[c]):
+                    drop = True
+                    break
+                rw._bump("tsv-path-unmapped")
+                continue
+            f[c] = new
+            rw._bump("tsv-path")
+        if drop:
+            rw._bump("tsv-row-dropped-excluded")
+            continue
+        out.append("\t".join(f))
+    return "\n".join(out)
+
+
 def owned_paths(dest):
     """Every path some earlier import wrote: the first column of build/fetch/provenance/*/*.tsv."""
     out = set()
@@ -464,6 +508,30 @@ def owned_paths(dest):
         for f in fn:
             if f.endswith(".tsv"):
                 out.update(_read_prov(os.path.join(dp, f)))
+    return out
+
+
+def owned_origin(dest):
+    """{new_path: old_path} over all provenance tables."""
+    out = {}
+    root = os.path.join(dest, "build/fetch/provenance")
+    for dp, _, fn in os.walk(root):
+        for f in fn:
+            if f.endswith(".tsv"):
+                for k, v in _read_prov(os.path.join(dp, f)).items():
+                    if len(v) > 1:
+                        out[k] = v[1]
+    return out
+
+
+def owned_paths_except(dest, skip):
+    out = set()
+    root = os.path.join(dest, "build/fetch/provenance")
+    for dp, _, fn in os.walk(root):
+        for f in fn:
+            q = os.path.join(dp, f)
+            if f.endswith(".tsv") and os.path.abspath(q) != os.path.abspath(skip):
+                out.update(_read_prov(q))
     return out
 
 
@@ -557,6 +625,7 @@ def run_scan(args):
     rw = Rewriter(pm, args.repo, args.source, tops, None, prune=True)
     n_files = n_excl = n_unm = 0
     unmapped_tops = {}
+    seen_dest, collisions = {}, []
     for mode, blob, path in rows:
         if pm.excluded(args.repo, path):
             n_excl += 1
@@ -567,9 +636,12 @@ def run_scan(args):
             unmapped_tops[t] = unmapped_tops.get(t, 0) + 1
             continue
         n_files += 1
+        prev = seen_dest.setdefault(pm.map(args.repo, path), path)
+        if prev != path:
+            collisions.append((pm.map(args.repo, path), prev, path))
         if is_bazel_file(os.path.basename(path)) and mode != "120000":
             rw.text(open(os.path.join(args.source, path), encoding="utf-8", errors="replace").read(), path)
-    print(json.dumps({"mapped_files": n_files, "excluded_files": n_excl, "unmapped_files": n_unm,
+    print(json.dumps({"destination_collisions": len(collisions), "collision_examples": collisions[:5], "mapped_files": n_files, "excluded_files": n_excl, "unmapped_files": n_unm,
                       "unmapped_by_top2": dict(sorted(unmapped_tops.items(), key=lambda x: -x[1])[:40]),
                       "dangling_top": dict(sorted(((k, len(v)) for k, v in rw.dangling.items()), key=lambda x: -x[1])[:25]),
                       "unmapped_path_literals": dict(sorted(((k, len(v)) for k, v in rw.ambiguous.items()), key=lambda x: -x[1])[:15]),

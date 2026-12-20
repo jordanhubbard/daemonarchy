@@ -1,0 +1,6 @@
+{
+  "description": "Slice 2c (MONO-001): the .bzl files and packages the imported sysroot packages load.",
+  "select": ["krb5/BUILD.bazel", "krb5/mit.bzl", "lib/libz"],
+  "drop_calls": ["nix_package", "fs_image"],
+  "prune_excluded_labels": true
+}

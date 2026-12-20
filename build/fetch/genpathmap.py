@@ -21,7 +21,6 @@ STRIP_FIRST = ["bin", "sbin", "usr.bin", "usr.sbin", "libexec", "lib"]
 STRIP_TWO = [
     "secure/lib", "secure/libexec", "secure/usr.bin", "secure/usr.sbin",
     "cddl/lib", "cddl/libexec", "cddl/usr.bin", "cddl/usr.sbin", "cddl/sbin",
-    "krb5/lib", "krb5/libexec", "krb5/usr.bin", "krb5/usr.sbin",
 ]
 
 # Obsolete components stay on the 1.6.x branches only (operator, 2026-12-20; analysis findings 5 to 7).
@@ -166,6 +165,10 @@ def main(argv=None):
     for pre in STRIP_TWO:
         tgt = "pkgs/security/" if pre.startswith(("secure", "krb5")) else "pkgs/storage/"
         rules.append({"from_repo": SRC, "from_prefix": pre + "/", "to_prefix": tgt})
+    # the tests/ directory of each legacy install directory holds that directory's cross-package tests; stripping the
+    # directory would make them all land on <domain>/tests, so they keep it in their name
+    for d in STRIP_FIRST + STRIP_TWO + ["secure", "cddl"]:
+        rules.append({"from_repo": SRC, "from_prefix": d + "/tests/", "to_prefix": "tests/freebsd/legacy/" + d.replace("/", "-") + "/"})
     for frm, to in SRC_DEFAULTS:
         rules.append({"from_repo": SRC, "from_prefix": frm + "/", "to_prefix": to + "/"})
     # keep the source-only generated per-package rules ahead of defaults by length: PathMap sorts by prefix length.
