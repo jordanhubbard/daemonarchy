@@ -16,38 +16,41 @@ actions on a miss. It is a shared store of results.
 
 ## ABI partitions
 
-ABI id = `<os><release>-<cpu>-<12 hex>`, for example `freebsd16.0-amd64-463e7a800b81`. The hex is a SHA-256 over the host
-`/usr/include` tree, the system libraries and start files, and the static `/rescue` tools (`build/cache/abi-id`). Native
-rules still read the host headers, so two hosts with different headers must not share entries; they get different
-partitions. The ABI is also in every Bazel action environment (`--action_env=DAEMONARCHY_ABI`), so it is part of every action key
-even if a directory were misnamed. When ag-hs makes the sysroot hermetic, the fingerprint becomes that target's digest
-(`DAEMONARCHY_SYSROOT_DIGEST`); nothing else changes.
+ABI id = `<os><release>-<cpu>-<12 hex>`, for example `freebsd16.0-amd64-1c0b27ac5e5a`. The hex is a SHA-256 over three parts
+(`build/cache/abi-id -v`): the hermetic sysroot's fingerprint (`bazel build //sysroot:fingerprint`, which `bz` builds first;
+falls back to a scan of the host `/usr/include` where there is no `//sysroot`), the host system libraries and start files
+programs still link against (dropped with `ABI_HERMETIC_LINK=1` once `--//sysroot:hermetic_link` is the default), and the
+static `/rescue` tools, which Nix derivations use as their builder and which stay in the key until //sysroot removes that.
+`DAEMONARCHY_SYSROOT_DIGEST` overrides the sysroot part. The ABI is also in every Bazel action environment
+(`--action_env=DAEMONARCHY_ABI`), so it is part of every action key even if a directory were misnamed.
 
-Shown: a copy of the headers with one line appended to `stdio.h` gets `...-a8220cc19b75` instead of `...-7f1007149316`;
-a build with that id in the cache directory of the real ABI hit 0 of 47 actions, and the same build with the real id hit
-47 of 47.
+Shown on 2026-12-19 with the sysroot fingerprint: the amd64 hardware builder and an amd64 VM on another host compute the same id
+and the VM hit 7889 of 7889 actions the builder had stored; appending a line to `include/stdio.h` in the VM's tree gave
+`...-acc3e8b8e281`, a new partition with 0 of 47 hits; reverting it gave the original id and 47 of 47 hits. Caveat: while a Bazel
+server is alive, the sysroot repository rule may not re-run after an edit and revert, so the id can lag; only the partition
+name is affected, not correctness. `bazel shutdown` refreshes it.
 
 ## Results
 
-Scope `//bin/... //usr.bin/... -//usr.bin/clang/...`, a fresh output root each time:
+Scope `//bin/... //usr.bin/... -//usr.bin/clang/...`, a fresh output root each time, ABI from the sysroot fingerprint:
 
 | Run | Seconds | Result |
 | --- | ---: | --- |
-| amd64 builder 1, empty partition | 165 | 7889 actions executed, 385 MB stored |
-| amd64 builder 1, fresh output root | 25 | 7888 of 7889 from the cache |
-| amd64 builder 2 (a different host, a fresh copy of the tree) | 28 | 7889 of 7889 from the cache |
-| aarch64 VM, empty partition of its own (771 actions, sparse tree) | 48 | 771 executed, 55 MB stored |
+| amd64 builder 1, empty partition | 203 | 7889 actions executed |
+| amd64 builder 1, fresh output root | 35 | 7889 of 7889 from the cache |
+| amd64 builder 2 (a different host, a fresh copy of the tree) | 35 | 7889 of 7889 from the cache |
+| aarch64 VM, empty partition of its own (771 actions, sparse tree, host-scan id) | 48 | 771 executed |
 | aarch64 VM, fresh output root | 25 | 771 of 771 from the cache |
 
-Nix: 354 `bin` and `usr.bin` packages built in 71 s and pushed in 9 s; deleted from the store, `NIX_CACHE=1 nix/install-world.sh`
-substituted all 354 in 14 s with no build.
+Nix (host-scan id, before the sysroot fingerprint): 354 `bin` and `usr.bin` packages built in 71 s and pushed in 9 s; deleted from the store,
+`NIX_CACHE=1 nix/install-world.sh` substituted all 354 in 14 s with no build.
 
 ## Builders and mounts (2026-12-19)
 
 | Builder | Mount |
 | --- | --- |
 | amd64 hardware builder 1 | NFSv4, read/write as the build user |
-| amd64 hardware builder 2 | NFSv4, read/write as the build user (down at the end of the run, see Open items) |
+| amd64 hardware builder 2 | NFSv4, read/write as the build user (down since about 10:30 on 2026-12-19, see Open items) |
 | two amd64 VMs on the Linux KVM host | NFSv4, read/write as `tester` |
 | three aarch64 VMs on Mac hosts | NFSv4 through a loopback relay on the Mac host, read/write as `tester` |
 | aarch64 VM on the Linux ARM host | VM not running |
@@ -74,5 +77,6 @@ permanent fix is to give the QEMU binary the Local Network permission in System 
 
 - Second-host Nix substitution (pull on a different machine of the same ABI) was not run: the second hardware builder was unreachable.
 - The share is not mounted at boot; mounts are by script, as asked. Persistence is an fstab line per builder, left to the operator.
-- aarch64 Nix builds wait for Nix on aarch64.
-- The `/rescue` directory is part of the ABI because derivations use it as their builder; a Nix package set built with a different `/rescue` lands in another partition.
+- aarch64 Nix builds wait for Nix on aarch64; the aarch64 VMs' trees still lack //sysroot, so they use the host-scan id until refreshed.
+- CXWWHGGJX0's name resolution is flaky (mDNS); its relay session died and its mount was not re-verified.
+- `/rescue` and the host libraries remain in the ABI until //sysroot removes `/rescue` as the Nix builder and hermetic linking is the default.
