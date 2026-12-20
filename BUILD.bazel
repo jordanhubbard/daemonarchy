@@ -1,3 +1,6 @@
+load("//build:world.bzl", "obj_stage")
+load("//build:world_members.bzl", "WORLD_MEMBERS", "WORLD_MEMBERS_AARCH64", "WORLD_MEMBERS_AMD64")
+
 # Daemonarchy 1.7 unified monorepo root (BAZEL-001, MONO-001).
 # See docs/roadmap/release-1.7.0.md and docs/roadmap/monorepo-unification-plan.md.
 
@@ -24,4 +27,19 @@ exports_files(glob(
 alias(
     name = "shims_nix",
     actual = "//system/shims:shims_nix",
+)
+
+# `bazel build //:world` stages every imported native program and shared library the way /usr/obj lays them out
+# (MONO-001; docs/roadmap/monorepo-import-mechanics.md). The member lists are importer output (build/world_members.bzl):
+# only packages already imported are listed. Members that exist for one CPU only are staged only on that CPU.
+obj_stage(
+    name = "world",
+    machine = select({
+        "@platforms//cpu:aarch64": "arm64.aarch64",
+        "//conditions:default": "amd64.amd64",
+    }),
+    members = WORLD_MEMBERS + select({
+        "@platforms//cpu:aarch64": WORLD_MEMBERS_AARCH64,
+        "//conditions:default": WORLD_MEMBERS_AMD64,
+    }),
 )
