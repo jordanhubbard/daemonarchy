@@ -1,6 +1,6 @@
 # Distribution format for 1.7: content-addressed chunks of Nix store paths (DIST-001)
 
-- **Status:** decision recorded; first working version implemented in `build/dist/` (PR #667): NAR writer, chunker, manifests, chunk store, reassembler and verifier with tests. The peer routes (`/chunks`, `/paths`, `/sets`) and a multi-source reader were added on 2026-12-20 (see [the cache design](package-cache-design.md#status)). Not implemented: signing, GitHub packs, an S3 server, a compiled chunker. See [Implementation status and evidence](#implementation-status-and-evidence).
+- **Status:** decision recorded; first working version implemented in `build/dist/` (PR #667): NAR writer, chunker, manifests, chunk store, reassembler and verifier with tests. The peer routes (`/chunks`, `/paths`, `/sets`) and a multi-source reader were added in PR #678, and the chunk sizes were measured on real old/new pairs (2026-12-20, below). Not implemented: signing, GitHub packs, an S3 server, a compiled chunker. See [Implementation status and evidence](#implementation-status-and-evidence).
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy), goals NIX-001 and CACHE-001
 - **Completion / archival evidence:** pending
 - **Operator direction (2026-12-20):** 1.7 is 100% Nix based with a different delivery model. Old-style BSD distributions (`base.txz`, `kernel.txz`, `MANIFEST`, distribution sets, `bsdinstall`'s fetch and extract steps, release set builds) are retired in `src` and in the installer; no compatibility with 1.6 is required. Installation bits come from local peers that already have them, from S3 cache servers, or from GitHub, which is the source of truth (SOT) for every distribution. The format must be friendly to sharding and caching. `bsddialog` stays as a UI library.
@@ -78,6 +78,10 @@ Everything here was run on 2026-12-20; "not done" items were not run.
 | FreeBSD amd64 (`msibsd`, with a Nix 2.32.4 store) | 3.12 | `zstd` command | yes | 21 tests OK, none skipped; again with `DIST_NO_NUMPY=1`: OK, 1 skipped |
 | FreeBSD aarch64 VM | 3.12 | `zstd` command | no | 21 tests, OK, 2 skipped (numpy, `nix-store`) |
 
+Peer routes (`build/tests/test_dist_peer.py`, 19 tests, and the existing `tests/peer-fetch.py`, `tests/peer-serve.py`, `tests/peer-discover.py`, run again after the change; 2026-12-20): Linux x86_64 (Python 3.15.2): 19 OK; 21 `test_dist_format` OK (2 skipped); peer-fetch 12 OK, peer-serve 12 OK, peer-discover 14 OK (1 skipped). msibsd (Python 3.12, `zstd` command): 19 OK, also with `DIST_NO_NUMPY=1`; 21 `test_dist_format` OK; peer-fetch 12, peer-serve 12, peer-discover 14 OK. **The FreeBSD aarch64 VM was not reached**: the jump host named for it does not resolve from this host or from msibsd and the local forwarded port refused the connection, so the peer tests have not run on aarch64. Not run under Bazel.
+
+Cross-host run (by hand, 2026-12-20): `peer-serve.py --dist` on msibsd (bound to its default 127.0.0.1), reached from the Linux host through an `ssh -L` forward, with a second source that was a local directory. Three real store paths from msibsd's `/nix/store` (two jq builds and zstd 1.5.7_4, 142 chunks at 8/32/128 KiB) were packed there; three chunks were removed from the served copy. `dist.py unpack DIGEST --from http://127.0.0.1:PORT --from DIR --target T` on the Linux host rebuilt all three paths (each `narHash` checked), took 143 objects (set, three path manifests, 139 chunks) from the peer and the three missing chunks from the directory. The server and the forward were stopped by process ID and the copies removed.
+
 NAR writer against Nix on real store paths (msibsd): for 12 store paths (xz, jq, ripgrep, zstd, openssl, setuptools and others, 50 KB to 5.6 MB) the SHA-256 of `b"".join(nar_stream(path))` equals that of `nix-store --dump PATH` with the same byte count, and the base32 form equals `nix hash path --type sha256 --base32 PATH`. `nix path-info --json` could not be used: the Nix database on that host is readable only by root, and no privileges were used. The base32 encoder matches `nix hash convert` on the SHA-256 of the empty string. End to end on three real paths there (jq, ripgrep, zstd; 9.9 MB): `pack` (1.0 s with the `zstd` command), `stat`, `verify`, `unpack` (0.35 s), a second `unpack` skipping all three, and `nix hash path` of each unpacked copy equals the original's.
 
 ### Measurements
@@ -132,19 +136,87 @@ The NAR writer plus SHA-256 ran at 500 to 670 MB/s when the files were cached (a
 
 The property the format relies on was checked separately on a copy held in memory (`libz3.so`, 34.7 MB, 100 bytes inserted in the middle; read-only on the store): FastCDC at 256 KiB average reused 99.0% of the bytes (120 of 121 chunks) and at the decided 1 MiB average 96.1% (27 of 28), while fixed 1 MiB blocks reused 48.4%. So content-defined cuts do what they should when bytes move without changing; whether real updates look like that is the open question.
 
+### Chunk sizes on real old/new pairs (2026-12-20)
+
+The earlier pairs were two builds of one version. These are two versions, built from sources that really differ. Every figure is per-chunk zstd level 3 (`zstd` command), chunks of the new version only counted once; "download" is the compressed bytes of the new version's distinct chunks that are not in the old version's set (what a node holding the old version must fetch); "both kept" is the compressed size of every distinct chunk of both versions stored once; "raw reuse" is the share of the new version's uncompressed bytes whose chunk is in the old version. The NAR column is the new version's NAR; the next column is whole-NAR zstd-3 and xz-6 of the new version alone. Triples are min/avg/max in KiB (M is MiB), min = avg/4 and max = avg*4, chunk counts are chunks of the new version (distinct in brackets), sizes are MB (10^6).
+
+**The pairs.**
+
+- **Kernel, kernel debug file and modules.** `daemonarchy-src` main at `a786410005ea` (2026-10-27, an upstream merge) against `13cef3b5936` (2026-12-20, `#376`). The sources differ a lot: 1777 files in `sys/` outside the build files changed (+98,689 -45,549 lines), 550 of them in `sys/amd64`, `kern`, `net`, `netinet`, `dev`, `vm` and `fs` (+32,015 -8,766); `contrib/llvm-project` differs in only 16 files and the rest of userland was not compared. Both are `//sys:kernel` for amd64 GENERIC, built on msibsd with the same host compiler, in the same `freebsd-fastbuild` configuration. The old kernel image, `kernel.debug` and the 894 `.ko` modules that both builds produce (the new tree has 902) were built from the 2026-10-27 sources.
+- **Ports at two upstream versions**, built with the Bazel ports rules on msibsd: `archivers/zstd` 1.5.6 to 1.5.7, `x11-fonts/noto-serif` 2.014 to 2.015 (fonts, data) and `graphics/spirv-tools` 2026.3 to 2026.4. The old port is the port's `Makefile`, `distinfo`, `pkg-plist` and `pkg-descr` of the commit before the update (`b594c775ed`, `06388c9cf9`, `21c46c70d1` of `daemonarchy-ports`), the BUILD file regenerated with `Tools/bazel/mk2bazel.py`, in a copy of the 2026-12-20 ports tree. The measured tree is the package root (`pkg.root`), dereferenced.
+
+| Pair | NAR | whole NAR zstd-3 / xz-6 | triple | chunks | mean KiB | new alone | download (of new alone) | raw reuse | both kept (dedupe) |
+|---|---|---|---|---|---|---|---|---|---|
+| kernel (stripped `kernel`) | 31.6 | 12.4 / 10.0 | 16/64/256 | 392 (386) | 78 | 13.2 | 12.6 (95.8%) | 10.3% | 25.7 (2.1%) |
+|  |  |  | 32/128/512 | 201 (199) | 153 | 13.0 | 12.5 (95.9%) | 9.2% | 25.4 (2.1%) |
+|  |  |  | 64/256/1M | 98 (98) | 314 | 12.8 | 12.5 (97.3%) | 6.3% | 25.2 (1.3%) |
+|  |  |  | 128/512/2M | 53 (53) | 581 | 12.7 | 12.3 (96.8%) | 3.7% | 24.9 (1.6%) |
+|  |  |  | 256/1M/4M | 25 (25) | 1232 | 12.5 | 12.5 (100.0%) | 0.0% | 25.0 (0.0%) |
+| `kernel.debug` | 119.3 | 43.4 / 29.9 | 16/64/256 | 1571 (1562) | 74 | 49.8 | 47.1 (94.6%) | 11.8% | 96.5 (2.7%) |
+|  |  |  | 32/128/512 | 780 (777) | 149 | 48.2 | 46.4 (96.2%) | 8.1% | 94.1 (1.9%) |
+|  |  |  | 64/256/1M | 390 (390) | 298 | 46.7 | 45.6 (97.7%) | 4.5% | 91.6 (1.1%) |
+|  |  |  | 128/512/2M | 197 (197) | 591 | 45.3 | 44.8 (98.8%) | 1.5% | 89.6 (0.6%) |
+|  |  |  | 256/1M/4M | 96 (96) | 1213 | 44.4 | 44.4 (100.0%) | 0.0% | 88.3 (0.0%) |
+| 894 kernel modules | 126.6 | 43.0 / 34.5 | 16/64/256 | 1575 (1522) | 78 | 48.7 | 31.9 (65.6%) | 40.3% | 80.5 (17.2%) |
+|  |  |  | 32/128/512 | 818 (795) | 151 | 48.4 | 35.6 (73.5%) | 32.3% | 83.9 (13.3%) |
+|  |  |  | 64/256/1M | 399 (389) | 309 | 47.0 | 39.1 (83.0%) | 24.2% | 86.0 (8.5%) |
+|  |  |  | 128/512/2M | 196 (195) | 630 | 45.6 | 39.3 (86.2%) | 18.3% | 84.8 (6.9%) |
+|  |  |  | 256/1M/4M | 95 (95) | 1300 | 44.3 | 40.8 (92.1%) | 9.2% | 85.0 (4.0%) |
+| archivers/zstd 1.5.6 to 1.5.7 | 7.7 | 0.9 / 0.5 | 16/64/256 | 98 (45) | 77 | 1.6 | 1.6 (98.8%) | 0.4% | 3.0 (0.6%) |
+|  |  |  | 32/128/512 | 47 (26) | 160 | 1.8 | 1.8 (100.0%) | 0.0% | 3.6 (0.0%) |
+|  |  |  | 64/256/1M | 23 (17) | 328 | 2.4 | 2.4 (100.0%) | 0.0% | 4.9 (0.0%) |
+|  |  |  | 128/512/2M | 11 (10) | 687 | 3.0 | 3.0 (100.0%) | 0.0% | 6.2 (0.0%) |
+|  |  |  | 256/1M/4M | 6 (6) | 1260 | 2.3 | 2.3 (100.0%) | 0.0% | 4.6 (0.0%) |
+| x11-fonts/noto-serif 2.014 to 2.015 | 54.0 | 21.5 / 12.7 | 16/64/256 | 704 (704) | 74 | 28.2 | 23.6 (83.5%) | 16.6% | 51.9 (8.2%) |
+|  |  |  | 32/128/512 | 378 (378) | 139 | 27.7 | 27.0 (97.6%) | 2.3% | 54.7 (1.2%) |
+|  |  |  | 64/256/1M | 188 (188) | 280 | 27.0 | 26.9 (99.6%) | 0.4% | 54.0 (0.2%) |
+|  |  |  | 128/512/2M | 92 (92) | 573 | 26.3 | 26.3 (100.0%) | 0.0% | 52.6 (0.0%) |
+|  |  |  | 256/1M/4M | 44 (44) | 1198 | 24.4 | 24.4 (100.0%) | 0.0% | 48.8 (0.0%) |
+| graphics/spirv-tools 2026.3 to 2026.4 | 53.6 | 12.1 / 5.9 | 16/64/256 | 658 (622) | 79 | 14.2 | 13.0 (91.7%) | 11.7% | 27.1 (4.2%) |
+|  |  |  | 32/128/512 | 330 (323) | 158 | 14.0 | 13.5 (96.4%) | 4.8% | 27.4 (1.8%) |
+|  |  |  | 64/256/1M | 161 (161) | 325 | 13.6 | 13.5 (99.0%) | 1.3% | 27.0 (0.5%) |
+|  |  |  | 128/512/2M | 76 (76) | 688 | 13.1 | 13.1 (100.0%) | 0.0% | 26.1 (0.0%) |
+|  |  |  | 256/1M/4M | 41 (41) | 1276 | 12.6 | 12.6 (100.0%) | 0.0% | 25.1 (0.0%) |
+
+Commands (msibsd, `python3.12`, numpy present; the trees are dereferenced copies, `OLD` and `NEW` side by side):
+
+```
+python3.12 build/dist/measure.py versions --xz-threads 12 --label NAME \
+    --params 16384,65536,262144 --params 32768,131072,524288 --params 65536,262144,1048576 \
+    --params 131072,524288,2097152 --params 262144,1048576,4194304 OLD NEW
+bz --output_user_root=ROOT build --config=freebsd //sys:kernel <the members of //:world that build in both>   # src, in each tree
+bz --output_user_root=ROOT build --config=freebsd //archivers/zstd:pkg //x11-fonts/noto-serif:pkg //graphics/spirv-tools:pkg   # ports
+```
+
+**How the old kernel was built, and what that changes.** The 2026-12-20 BUILD files do not build the 2026-10-27 sources as they are: they name source files that did not exist then. Only enough was adapted for `//sys:kernel` and the modules, and no kernel source was edited: the files added or changed between 2026-12-01 and 2026-12-20, except five arm64 and netlink sources (about 3,280 files: BUILD files, `.bzl` files and generators), were copied onto the old tree; `sys/conf/kplan_amd64.bzl` was regenerated from the old sources with `config(8)` from the new tree and `sys/conf/kplan.py`; references to files that did not exist yet were removed (`libspl` `kmem_cache.c`, with `atomic.c` added back, `libzpool` `vdev_anyraid.c`, `libucl` `ucl_cbor.c`, `libssh` `kexmlkem768ecdh.c`, `libthr` `thr_query`, `libcrypto` `compat.c`, the `chaltroot` and `fchaltroot` stubs of `libsys`); `sys/conf/kgen.sh` skips the `sched_ns.h` step when that file is absent; `contrib/lutok/config.h` was copied in. These are build-tool dependencies of the kernel (`ctfconvert`, `config`), not kernel sources. That 2217-action build and the new one are both `//sys:kernel`.
+
+**What the pairs are not.** There is no old/new pair for `//:world`, the LLVM libraries or a full closure: with the 2026-12-20 build files the old userland did not build (2177 of the 3128 requested targets, the world members plus the kernel and two LLVM libraries, failed, mostly on source files named in the lists that did not exist in October), and no attempt was made to adapt it further; the 16-file difference in LLVM would not have made a useful pair anyway. The kernel pair is two commits 54 days apart, so it is a larger change than one point release and a smaller one than a release (no userland). Only amd64 was built. The ports are three packages of 8 to 54 MB, built by one toolchain. The pairs say nothing about aarch64, about how real updates are spaced, or about S3 or peer behaviour. None of the 894 old and new modules is byte-identical, nor is any font, the kernel image or `kernel.debug` (spirv-tools has 27 of 49 files and zstd 4 of 23 identical, 0.7 MB and 10 KB), so the reuse figures are the chunker finding matching runs inside files that changed.
+
+**What the data shows.**
+
+- At 1 MiB average (256 KiB / 1 MiB / 4 MiB, the decision), reuse is 0% for the kernel image, `kernel.debug`, zstd, the fonts and spirv-tools, and 9.2% for the modules. At 64 KiB average (16 / 64 / 256) it is 10.3%, 11.8%, 0.4%, 16.6%, 11.7% and 40.3%. 256 KiB average (64 / 256 / 1M) gives 6.3%, 4.5%, 0%, 0.4%, 1.3% and 24.2%. Reuse falls monotonically as the average grows in every pair.
+- Even at 64 KiB, the download with the old version present is 66% (modules) to 99% (zstd) of the new version's chunked size, and 92 to 96% for the kernel image, `kernel.debug` and spirv-tools. **Chunk reuse alone does not make a point update cheap** for compiled code changed over 54 days.
+- Per-chunk zstd-3 costs more bytes than xz-6 of the whole NAR in every pair: 1.3 times (kernel, 13.2 against 10.0 MB at 16 / 64 / 256), 1.7 (`kernel.debug`), 1.4 (modules), 2.2 (fonts), 2.4 (spirv-tools) and 3.4 (zstd). So for five of the six pairs **downloading the whole new NAR as xz is smaller than the changed chunks**, even at 64 KiB: kernel 10.0 against 12.6 MB, `kernel.debug` 29.9 against 47.1, fonts 12.7 against 23.6, spirv-tools 5.9 against 13.0, zstd 0.5 against 1.6. Only the modules beat it (31.9 against 34.5 MB). Smaller chunks also cost a few points of compression (modules 38.5% of the NAR at 64 KiB against 35.0% at 1 MiB, fonts 52.3% against 45.1%).
+- Duplicate files inside one package are only shared when the cuts resynchronise: the zstd package holds the same 1 MB program four times (`zstd`, `unzstd`, `zstdcat`, `zstdmt`) and the same 830 KB library three times, which is 98 chunks (45 distinct) at 64 KiB, 23 (17) at 256 KiB and 6 (6, no sharing at all) at 1 MiB.
+- Chunk counts: the modules (126.6 MB) are 1575 chunks at 64 KiB, 399 at 256 KiB and 95 at 1 MiB.
+
+### Proposal (not applied): chunk parameters
+
+The numbers in the decision stay as they are until the operator accepts a change. The evidence supports this change: **average 64 KiB, minimum 16 KiB, maximum 256 KiB** (4 times the object count of the 256 KiB average and 16 times that of the decision, with a gain of 0.4 to 40 points of raw reuse that the decision's 1 MiB does not give), with 256 KiB average (64 KiB / 1 MiB) as the compromise if the object count of a full world matters more than reuse. Neither makes the download of a changed compiled path smaller than xz of the whole path, so the codec question below matters at least as much as the size. The GitHub pack size is a transport detail and absorbs the object count.
+
 ### Reading of the evidence
 
 - The 256 KiB minimum, 4 MiB maximum and the FastCDC choice hold up: chunks respect the bounds, and cuts survive insertions.
-- **1 MiB average looks too coarse for rebuilds of ordinary packages in these samples** (0 to 4% reuse at 1 MiB against 5 to 49% at 256 KiB on all four pairs), and a 256 KiB average costs only about 2 points of compression (1.7 on the 4.17 GB tree) in exchange for four times the object count (3112 against 12747 chunks for that tree). Do not change the decision on this alone: the samples are four 3 to 14 MB pairs of unknown difference and no kernel, LLVM or world closure. A candidate to measure next is 64 KiB / 256 KiB / 1 MiB, on a real old/new release pair of a world, the kernel and LLVM, which this work could not obtain.
+- **1 MiB average looks too coarse; the real pairs above confirm it** (the earlier note follows). **1 MiB average looks too coarse for rebuilds of ordinary packages in these samples** (0 to 4% reuse at 1 MiB against 5 to 49% at 256 KiB on all four pairs), and a 256 KiB average costs only about 2 points of compression (1.7 on the 4.17 GB tree) in exchange for four times the object count (3112 against 12747 chunks for that tree). Do not change the decision on this alone: the samples are four 3 to 14 MB pairs of unknown difference and no kernel, LLVM or world closure. A candidate to measure next is 64 KiB / 256 KiB / 1 MiB, on a real old/new release pair of a world, the kernel and LLVM, which this work could not obtain.
 - zstd per chunk is 1.3 to 2.5 times larger than xz of the whole NAR here (level 3), and still 1.2 to 2 times at level 19. The decision doc should say what the byte budget is; if installation size over the network matters more than CPU, a higher level does not fix it (see above); compressing a pack of chunks as one unit, a shared zstd dictionary, or a different codec per stratum would, and each trades away something the chunk design wants (independent objects). That needs deciding.
 
 ### Not done
 
-Signing and signature verification beyond the hook (SIGN-001); an S3 server (the HTTP source reads both the peer routes and the object-store layout `chunks/<aa>/<sha256>.zst`, which fits S3); GitHub OCI publication and packs; parallel or resumable chunk fetching; a `.narinfo` view; hardlink preservation (NAR has none, as in Nix); a compiled chunker; measurements on a full world, the kernel, LLVM, a real old/new version pair, and the effect of S3 or peers. The `unpack` target is a store-like directory: it does not register paths in a Nix database or create profile generations.
+Signing and signature verification beyond the hook (SIGN-001); an S3 server and the use of the peer routes by the installer; GitHub OCI publication and packs; parallel or resumable chunk fetching; a `.narinfo` view; hardlink preservation (NAR has none, as in Nix); a compiled chunker; measurements on a full world, LLVM and any closure (see "What the pairs are not"), on aarch64, and the effect of S3 or peers on a real install; the peer tests on the aarch64 VM (not reached); running the new tests under Bazel. The `unpack` target is a store-like directory: it does not register paths in a Nix database or create profile generations.
 
 ## Open questions
 
-- **Chunk parameters and pack size** are only partly measured: see the evidence section. The first samples (a few paths of 5 to 70 MB and a 4.2 GB merged ports tree) do not include a full world, the kernel or LLVM, and they suggest 1 MiB is coarse for rebuilds of small and medium paths. The figures above stay as the decision until those are measured.
+- **Chunk parameters and pack size** are measured on real old/new pairs for the kernel, its modules and three ports, not for a world or LLVM: see the evidence section, which proposes 64 KiB average. The figures above stay as the decision until the operator accepts a change.
 - **Manifest encoding.** The first implementation uses canonical JSON; a path manifest costs about 80 bytes per chunk, small against 1 MiB chunks. Revisit with the size of a full-world set manifest, which has not been measured.
 - **GitHub limits.** Rate limits and per-blob size limits on the OCI registry decide the pack size; check before the first publication.
 - **Privacy on shared networks** is the open question already in [the cache design](package-cache-design.md).
