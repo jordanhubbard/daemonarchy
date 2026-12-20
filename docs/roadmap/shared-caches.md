@@ -39,8 +39,8 @@ Scope `//bin/... //usr.bin/... -//usr.bin/clang/...`, a fresh output root each t
 | amd64 builder 1, empty partition | 203 | 7889 actions executed |
 | amd64 builder 1, fresh output root | 35 | 7889 of 7889 from the cache |
 | amd64 builder 2 (a different host, a fresh copy of the tree) | 35 | 7889 of 7889 from the cache |
-| aarch64 VM, empty partition of its own (771 actions, sparse tree, host-scan id) | 48 | 771 executed |
-| aarch64 VM, fresh output root | 25 | 771 of 771 from the cache |
+| aarch64 VM, empty partition of its own (full tree, sysroot-fingerprint id `aarch64-5db5c08e923a`) | 195 | 7952 executed |
+| aarch64 VM, fresh output root | 46 | 7952 of 7952 from the cache |
 
 Nix (host-scan id, before the sysroot fingerprint): 354 `bin` and `usr.bin` packages built in 71 s and pushed in 9 s; deleted from the store,
 `NIX_CACHE=1 nix/install-world.sh` substituted all 354 in 14 s with no build.
@@ -75,8 +75,8 @@ permanent fix is to give the QEMU binary the Local Network permission in System 
 
 ## Open items
 
-- Second-host Nix substitution (pull on a different machine of the same ABI) was not run: the second hardware builder was unreachable.
+- Second-host Nix substitution (pull on a different machine of the same ABI) was not run: the second hardware builder is unreachable. The cache was re-pushed under the sysroot-fingerprint id and read into an empty second store on the pushing host.
 - The share is not mounted at boot; mounts are by script, as asked. Persistence is an fstab line per builder, left to the operator.
-- aarch64 Nix builds wait for Nix on aarch64; the aarch64 VMs' trees still lack //sysroot, so they use the host-scan id until refreshed.
+- aarch64 Nix builds wait for Nix on aarch64. Only one aarch64 VM tree was refreshed (the others still lack //sysroot).
 - CXWWHGGJX0's name resolution is flaky (mDNS); its relay session died and its mount was not re-verified.
 - `/rescue` and the host libraries remain in the ABI until //sysroot removes `/rescue` as the Nix builder and hermetic linking is the default.
