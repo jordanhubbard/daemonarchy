@@ -15,7 +15,7 @@ The plan lets a package depend only on the same or a lower stratum. So:
 
 1. **Core-stratum libraries and tools stay in-tree** and the port counterpart is not carried. They are linked by core code, are often FreeBSD-patched, and a core package may not depend on an `app` package.
 2. **Leaf applications come from the port** (`upstream_build` or the converted port), and the `contrib/` copy is left behind. Nothing in core needs them.
-3. **Libraries needed only by a leaf application** follow that application.
+3. **Libraries needed only by a leaf application** follow that application. A library a core package links is core, whatever its upstream: libldns is core because ssh links it.
 4. Where both sides exist, the canonical target is the only one that provides the SONAME; `duplicate-soname` refusal in `//build/nix:index.py` enforces it.
 
 ## Per-upstream decision
@@ -36,7 +36,8 @@ The plan lets a package depend only on the same or a lower stratum. So:
 | sqlite3 | 1 | port | only `pkg` used it, and 1.7 drops pkg |
 | ntp | 7 | port | leaf service |
 | tcpdump, libpcap | 1, 4 | port | leaf tool and its library; `ipfwpcap` and `ipf` follow |
-| unbound, ldns | 5, 2+1 | port | leaf resolver and its tools (`drill`, `host`) |
+| ldns (libldns, `drill`, `host`) | 2+1 | in-tree | `libssh` links it (`secure/lib/libssh` with MK_LDNS, for DNSSEC-validated SSHFP lookups), so sshd, ssh and pam_ssh need it in core; the `dns/ldns` port has no `host` binary |
+| unbound (daemon, tools, libunbound) | 5 | port | leaf resolver service; nothing in core links it once ldns stays in-tree |
 | wpa (hostapd, wpa_supplicant) | 5 | port | leaf daemons for hardware Wi-Fi |
 | tcsh, nvi, tnftp, dma, wireguard-tools, bsddialog, smart | 1 each (dma 2, bsddialog 4) | port | leaf applications |
 | sendmail | 10 | left behind | legacy MTA; `dma` or a port covers mail |
