@@ -17,6 +17,7 @@ exports_files(glob(
         "pkgs/**",
         "profiles/**",
         "images/**",
+        "tools/linuxabi/**",
         "bazel-*/**",
         "**/BUILD.bazel",
         "WORKSPACE",

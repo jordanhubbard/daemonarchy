@@ -1,0 +1,23 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "audit.py",
+    "test_audit.py",
+])
+
+sh_test(
+    name = "audit_test",
+    srcs = ["//build/tests:run_py_test.sh"],
+    args = [
+        "tools/linuxabi/test_audit.py",
+        "$(location :audit.py)",
+        "$(location //kernel/linuxabi:abi-matrix.json)",
+    ],
+    data = [
+        "audit.py",
+        "test_audit.py",
+        "//kernel/linuxabi:abi-matrix.json",
+    ],
+)
