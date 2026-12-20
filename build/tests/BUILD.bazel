@@ -268,3 +268,13 @@ sh_test(
         "//build/dist:dist.py",
     ],
 )
+
+sh_test(
+    name = "monoimport_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_monoimport.py"],
+    data = [
+        "test_monoimport.py",
+        "//build/fetch:monoimport.py",
+    ],
+)

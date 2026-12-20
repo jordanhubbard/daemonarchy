@@ -3,4 +3,6 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "fetch.bzl",
     "freebsd-path-map.json",
+    "genpathmap.py",
+    "monoimport.py",
 ])

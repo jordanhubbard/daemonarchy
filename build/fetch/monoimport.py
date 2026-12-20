@@ -1,0 +1,664 @@
+#!/usr/bin/env python3
+"""Mechanical, deterministic importer of daemonarchy-src / daemonarchy-ports snapshots into the monorepo (MONO-001).
+
+Design: docs/roadmap/monorepo-import-mechanics.md.  Python 3 standard library only.
+
+    monoimport.py import   --repo daemonarchy-src --source CHECKOUT --commit SHA --slice SLICE.json --dest MONOROOT
+    monoimport.py map      --repo daemonarchy-src PATH...          # show where a source path goes
+    monoimport.py scan     --repo daemonarchy-src --source CHECKOUT  # measure what an import would rewrite
+    monoimport.py stagecmp --map MAP --repo R BEFORE.tsv AFTER.tsv   # equivalence of two staged file lists
+
+What it does, and nothing else:
+  * copies the files a slice selects, to the path the path map gives, minus the exclusions;
+  * rewrites Bazel labels and root-relative path literals in BUILD.bazel, *.bzl, MODULE.bazel with the same map;
+  * drops calls to rules the monorepo replaces (slice "drop_calls");
+  * filters the world member lists to the imported packages;
+  * records provenance: build/fetch/provenance/<repo>/<slice>.tsv and the "imports" array of the path map.
+Nothing is edited by hand; re-running on a newer commit rewrites only files whose content changed and removes the
+files of the previous run that no longer exist, so the diff of a re-import is the diff of the upstream change.
+"""
+
+import argparse
+import fnmatch
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+MAP_SCHEMA = "daemonarchy/upstream-path-map@2"
+BUILD_NAMES = ("BUILD.bazel", "BUILD")
+LABEL_RE = re.compile(r"(?<![\w@/.:~+-])//([\w./+-]*)(?::([\w./+@=%,-]*))?")
+WHOLE_LABEL_RE = re.compile(r"^//([\w./+-]*)(?::([\w./+@=%,-]*))?$")
+SKIP_PKGS = ("conditions", "visibility")
+
+
+class MapError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- path map
+
+
+class PathMap:
+    """Longest-prefix directory map with exclusions, per source repository."""
+
+    def __init__(self, data):
+        self.data = data
+        self.rules = {}
+        self.excludes = {}
+        self.file_excludes = {}
+        for r in data.get("prefix_rules", []):
+            self.rules.setdefault(r["from_repo"], []).append((_dirp(r["from_prefix"]), _dirp(r["to_prefix"])))
+        for r in data.get("exclude", []):
+            self.excludes.setdefault(r["from_repo"], []).append((_dirp(r["prefix"]), r.get("reason", "")))
+        for r in data.get("file_excludes", []):
+            self.file_excludes.setdefault(r["from_repo"], []).append((r["glob"], r.get("reason", ""), [_dirp(u) for u in r.get("unless_prefix", [])]))
+        for repo in self.rules:
+            self.rules[repo].sort(key=lambda x: (-len(x[0]), x[0]))
+        for repo in self.excludes:
+            self.excludes[repo].sort(key=lambda x: (-len(x[0]), x[0]))
+
+    @classmethod
+    def load(cls, path):
+        with open(path, encoding="utf-8") as f:
+            return cls(json.load(f))
+
+    def excluded(self, repo, path):
+        """Return the reason a path is not imported, or None."""
+        p = path.strip("/") + "/"
+        for pre, why in self.excludes.get(repo, []):
+            if p.startswith(pre) or p == pre:
+                return why or "excluded"
+        base = path.rsplit("/", 1)[-1]
+        for g, why, unless in self.file_excludes.get(repo, []):
+            if any(p.startswith(u) for u in unless):
+                continue
+            if fnmatch.fnmatchcase(path, g) or ("/" not in g and fnmatch.fnmatchcase(base, g)):
+                return why or "excluded"
+        return None
+
+    def map(self, repo, path):
+        """New path for an old path (file or directory), or None when no rule covers it.  Excluded paths map to None."""
+        if self.excluded(repo, path):
+            return None
+        p = path.strip("/")
+        q = p + "/"
+        for frm, to in self.rules.get(repo, []):
+            if q.startswith(frm):
+                rest = q[len(frm):].rstrip("/")
+                out = to + rest
+                return out.strip("/")
+        return None
+
+    def has_rule_under(self, repo, path):
+        q = path.strip("/") + "/"
+        return any(frm.startswith(q) for frm, _ in self.rules.get(repo, []))
+
+
+def _dirp(p):
+    p = p.strip("/")
+    return p + "/" if p else ""
+
+
+# ---------------------------------------------------------------- Starlark scanning
+
+
+def string_spans(text):
+    """Yield (body_start, body_end) of every string literal outside comments."""
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == "#":
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if c in "\"'":
+            q = c
+            triple = text.startswith(q * 3, i)
+            raw = i > 0 and text[i - 1] in "rR"
+            ql = 3 if triple else 1
+            j = i + ql
+            while j < n:
+                if text[j] == "\\" and not raw:
+                    j += 2
+                    continue
+                if text.startswith(q * ql, j):
+                    break
+                if not triple and text[j] == "\n":
+                    break
+                j += 1
+            yield (i + ql, min(j, n))
+            i = j + ql
+            continue
+        i += 1
+
+
+def is_bazel_file(name):
+    return name in BUILD_NAMES or name.endswith((".bzl", ".bazel")) or name == "MODULE.bazel"
+
+
+def _drop_calls(text, names):
+    """Remove top-level calls `name(...)` and the load() symbols that bound them.  Returns (text, dropped_call_count)."""
+    dropped = 0
+    out, n = [], len(text)
+    pos = 0
+    while pos < n:
+        m = re.compile(r"^(%s)\(" % "|".join(re.escape(x) for x in names), re.M).search(text, pos) if names else None
+        if not m:
+            break
+        s = m.start()
+        # find the end of the balanced call, honouring strings and comments
+        depth, j = 0, m.end() - 1
+        end = None
+        idx = j
+        while idx < n:
+            ch = text[idx]
+            if ch == "#":
+                nl = text.find("\n", idx)
+                idx = n if nl < 0 else nl
+                continue
+            if ch in "\"'":
+                q = ch
+                trip = text.startswith(q * 3, idx)
+                ql = 3 if trip else 1
+                idx += ql
+                while idx < n and not text.startswith(q * ql, idx):
+                    idx += 2 if text[idx] == "\\" else 1
+                idx += ql
+                continue
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    end = idx + 1
+                    break
+            idx += 1
+        if end is None:
+            raise MapError("unbalanced call %s" % m.group(1))
+        while end < n and text[end] == "\n":
+            end += 1
+            if text[end:end + 1] != "\n":
+                break
+        out.append(text[pos:s])
+        pos = end
+        dropped += 1
+    out.append(text[pos:])
+    text = "".join(out)
+    if dropped:
+        text = _prune_loads(text, names)
+        text = re.sub(r"\n{3,}", "\n\n", text)
+    return text, dropped
+
+
+def _prune_loads(text, names):
+    def fix(m):
+        body = m.group(0)
+        strs = [body[a:b] for a, b in string_spans(body)]
+        keep = [s for s in strs[1:] if s not in names]
+        if len(keep) == len(strs) - 1:
+            return body
+        if not keep:
+            return ""
+        return "load(%s)\n" % ", ".join('"%s"' % s for s in [strs[0]] + keep)
+
+    text = re.sub(r"^load\([^)]*\)\n?", fix, text, flags=re.M)
+    return text
+
+
+# ---------------------------------------------------------------- label and path rewriting
+
+
+class Rewriter:
+    PRUNED = "__MONO_PRUNED_LABEL__"
+
+    def __init__(self, pmap, repo, src_root, tops, imported_pkgs=None, prune=False):
+        self.pm, self.repo, self.src, self.tops = pmap, repo, src_root, tops
+        self.prune = prune
+        self.imported = imported_pkgs  # set of source package dirs that are copied, or None (all mapped)
+        self.stats = {}
+        self.dangling = {}
+        self.ambiguous = {}
+        top_alt = "|".join(re.escape(t) for t in sorted(tops, key=len, reverse=True))
+        self.path_re = re.compile(r"(?:(?<![\w./+@%%-])|(?<=-I)|(?<=-L)|(?<=\)/))((?:%s)(?:/[\w.+@%%-]+)+/?)" % top_alt) if tops else None
+        self.exist_cache = {}
+
+    def _bump(self, k):
+        self.stats[k] = self.stats.get(k, 0) + 1
+
+    def _exists(self, rel):
+        if rel not in self.exist_cache:
+            self.exist_cache[rel] = os.path.lexists(os.path.join(self.src, rel))
+        return self.exist_cache[rel]
+
+    def label(self, pkg, name, here, whole=False):
+        """Rewrite a label //pkg:name; returns the new text or None to leave it."""
+        if pkg in SKIP_PKGS:
+            return None
+        if pkg == "":
+            return None  # root package: //:x, handled by explicit root rules if any
+        new = self.pm.map(self.repo, pkg)
+        if new is None:
+            why = self.pm.excluded(self.repo, pkg)
+            self.dangling.setdefault(pkg, []).append(here)
+            self._bump("label-dangling-excluded" if why else "label-dangling-unmapped")
+            return self.PRUNED if (why and self.prune and whole) else None
+        if self.imported is not None and pkg not in self.imported:
+            self.dangling.setdefault(pkg, []).append(here)
+            self._bump("label-dangling-not-yet-imported")
+            return "//%s%s" % (new, (":" + name) if name is not None else "")
+        self._bump("label")
+        return "//%s%s" % (new, (":" + name) if name is not None else "")
+
+    def string(self, body, here, pkgdir):
+        if "\\" in body or len(body) < 3:
+            return body
+        m = WHOLE_LABEL_RE.match(body)
+        if m:
+            r = self.label(m.group(1), m.group(2), here, whole=True)
+            return body if r is None else r
+        out = body
+        if "//" in body:
+            def lab(mm):
+                r = self.label(mm.group(1), mm.group(2), here)
+                return mm.group(0) if r is None else r
+            out = LABEL_RE.sub(lab, out)
+        if self.path_re:
+            out = self.paths(out, here, pkgdir)
+        return out
+
+    def paths(self, s, here, pkgdir):
+        def one(m):
+            tok = m.group(1)
+            start = m.start(1)
+            pre = s[:start]
+            flag = re.search(r"(-I|-isystem ?|-iquote ?|-L)$|\)/$", pre) is not None
+            probe = tok.rstrip("/")
+            if not flag:
+                # a package-relative path that happens to start with a directory name is left alone
+                if pkgdir and self._exists(pkgdir + "/" + probe):
+                    self._bump("path-package-relative-kept")
+                    return tok
+                if not self._exists(probe):
+                    return tok
+            new = self.pm.map(self.repo, probe)
+            if new is None:
+                if self.pm.excluded(self.repo, probe):
+                    self._bump("path-excluded-ref")
+                else:
+                    self._bump("path-unmapped")
+                    self.ambiguous.setdefault(probe, []).append(here)
+                return tok
+            self._bump("path-include-flag" if flag else "path-rootrel")
+            return new + ("/" if tok.endswith("/") else "")
+        return self.path_re.sub(one, s)
+
+    def text(self, text, here):
+        pkgdir = os.path.dirname(here)
+        out, last = [], 0
+        for a, b in string_spans(text):
+            body = text[a:b]
+            nb = self.string(body, here, pkgdir)
+            if nb != body:
+                out.append(text[last:a])
+                out.append(nb)
+                last = b
+        out.append(text[last:])
+        res = "".join(out)
+        if self.PRUNED in res:
+            # a list element that was only a label of an excluded package is removed with its line
+            res = re.sub(r'^[ \t]*"%s",?[ \t]*(#.*)?\n' % self.PRUNED, "", res, flags=re.M)
+            left = res.count(self.PRUNED)
+            if left:
+                self._bump("prune-left-unremoved")
+                res = res.replace(self.PRUNED, "//:pruned-excluded-dependency")
+            self._bump("labels-pruned")
+        return res
+
+
+# ---------------------------------------------------------------- listing the source
+
+
+def source_files(src):
+    """[(mode, blob, path)] of the tracked files of a checkout (git ls-files -s), or of the working tree without .git."""
+    if os.path.isdir(os.path.join(src, ".git")):
+        res = subprocess.run(["git", "-C", src, "ls-files", "-s", "-z"], check=True, capture_output=True)
+        rows = []
+        for ent in res.stdout.split(b"\0"):
+            if not ent:
+                continue
+            meta, _, path = ent.partition(b"\t")
+            mode, blob, _stage = meta.split()
+            rows.append((mode.decode(), blob.decode(), path.decode("utf-8", "surrogateescape")))
+        return sorted(rows, key=lambda r: r[2])
+    rows = []
+    for dp, dn, fn in os.walk(src):
+        dn[:] = sorted(d for d in dn if d != ".git")
+        for f in sorted(fn):
+            p = os.path.join(dp, f)
+            rel = os.path.relpath(p, src)
+            if os.path.islink(p):
+                mode = "120000"
+            elif os.access(p, os.X_OK):
+                mode = "100755"
+            else:
+                mode = "100644"
+            rows.append((mode, "", rel))
+    return sorted(rows, key=lambda r: r[2])
+
+
+def top_dirs(rows):
+    return sorted({r[2].split("/", 1)[0] for r in rows if "/" in r[2]})
+
+
+# ---------------------------------------------------------------- import
+
+
+def read_slice(path):
+    with open(path, encoding="utf-8") as f:
+        s = json.load(f)
+    s.setdefault("select", [])
+    s.setdefault("drop_calls", [])
+    s.setdefault("filter_member_lists", [])
+    s.setdefault("extra_files", {})
+    return s
+
+
+def run_import(args):
+    pm = PathMap.load(args.path_map)
+    sl = read_slice(args.slice)
+    name = os.path.splitext(os.path.basename(args.slice))[0]
+    rows = source_files(args.source)
+    tops = top_dirs(rows)
+    selected = []
+    skipped_excl, skipped_unmapped = {}, 0
+    for mode, blob, path in rows:
+        if not any((path + "/").startswith(_dirp(s)) or path == s for s in sl["select"]):
+            continue
+        why = pm.excluded(args.repo, path)
+        if why:
+            skipped_excl[why] = skipped_excl.get(why, 0) + 1
+            continue
+        new = pm.map(args.repo, path)
+        if new is None:
+            skipped_unmapped += 1
+            print("unmapped, not imported: %s" % path, file=sys.stderr)
+            continue
+        selected.append((mode, blob, path, new))
+    # destination collisions are fatal
+    seen = {}
+    for mode, blob, path, new in selected:
+        if new in seen:
+            raise MapError("two source paths map to %s: %s and %s" % (new, seen[new], path))
+        seen[new] = path
+    imported_pkgs = {os.path.dirname(p) for _, _, p, _ in selected if os.path.basename(p) in BUILD_NAMES}
+    rw = Rewriter(pm, args.repo, args.source, tops, imported_pkgs, prune=sl.get("prune_excluded_labels", False))
+    prov = []
+    written = 0
+    for mode, blob, path, new in selected:
+        dst = os.path.join(args.dest, new)
+        src = os.path.join(args.source, path)
+        base = os.path.basename(path)
+        if mode == "120000":
+            target = os.readlink(src)
+            data = None
+            link = target
+        else:
+            with open(src, "rb") as f:
+                data = f.read()
+            link = None
+            if is_bazel_file(base):
+                text = data.decode("utf-8")
+                if sl["drop_calls"]:
+                    text, _ = _drop_calls(text, sl["drop_calls"])
+                text = rw.text(text, path)
+                data = text.encode("utf-8")
+        if _write(dst, data, link, mode == "100755"):
+            written += 1
+        h = hashlib.sha256(data if data is not None else link.encode()).hexdigest()
+        prov.append((new, path, blob, h, mode))
+    # member lists
+    for lst in sl["filter_member_lists"]:
+        written += _filter_member_list(args, pm, rw, imported_pkgs, lst, prov)
+    # files the slice carries verbatim from the monorepo-side description (hand-written, not importer output) are not touched
+    prov_path = os.path.join(args.dest, "build/fetch/provenance", args.repo, name + ".tsv")
+    old = _read_prov(prov_path)
+    new_paths = {p[0] for p in prov}
+    removed = 0
+    for np in sorted(set(old) - new_paths):
+        fp = os.path.join(args.dest, np)
+        if os.path.lexists(fp):
+            os.remove(fp)
+            removed += 1
+    header = "# source repo %s commit %s slice %s\n# new_path\told_path\tgit_blob\tsha256\tmode\n" % (args.repo, args.commit, name)
+    body = "".join("\t".join(p) + "\n" for p in sorted(prov))
+    _write(prov_path, (header + body).encode(), None, False)
+    _record_import(args, pm, name, len(prov), rw)
+    summary = {
+        "repo": args.repo, "commit": args.commit, "slice": name, "files": len(prov), "written": written, "removed": removed,
+        "excluded": skipped_excl, "unmapped": skipped_unmapped, "rewrites": rw.stats,
+        "dangling_packages": {k: len(v) for k, v in sorted(rw.dangling.items())},
+        "unmapped_paths": {k: len(v) for k, v in sorted(rw.ambiguous.items())},
+    }
+    print(json.dumps(summary, indent=1, sort_keys=True))
+
+
+def _read_prov(path):
+    out = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("#") or not line.strip():
+                    continue
+                f = line.rstrip("\n").split("\t")
+                out[f[0]] = f
+    return out
+
+
+def _write(dst, data, link, exe):
+    """Write only when the content differs; returns True when it wrote."""
+    if link is not None:
+        if os.path.islink(dst) and os.readlink(dst) == link:
+            return False
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if os.path.lexists(dst):
+            os.remove(dst)
+        os.symlink(link, dst)
+        return True
+    if os.path.isfile(dst) and not os.path.islink(dst):
+        with open(dst, "rb") as f:
+            same = f.read() == data
+        if same:
+            if exe != os.access(dst, os.X_OK):
+                os.chmod(dst, 0o755 if exe else 0o644)
+            return False
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if os.path.lexists(dst):
+        os.remove(dst)
+    with open(dst, "wb") as f:
+        f.write(data)
+    os.chmod(dst, 0o755 if exe else 0o644)
+    return True
+
+
+def _filter_member_list(args, pm, rw, imported_pkgs, lst, prov):
+    """Keep the elements of a members list whose package was imported, mapped to the new labels."""
+    src = os.path.join(args.source, lst["from"])
+    with open(src, encoding="utf-8") as fh:
+        text = fh.read()
+    keep_re = re.compile(r'^(\s*)"(//[^"]+)",?[ \t]*(#.*)?$')
+    out, kept, dropped = [], 0, 0
+    for line in text.split("\n"):
+        m = keep_re.match(line)
+        if not m:
+            out.append(line)
+            continue
+        label = m.group(2)
+        pkg = WHOLE_LABEL_RE.match(label).group(1)
+        if pkg in imported_pkgs:
+            new = rw.label(pkg, WHOLE_LABEL_RE.match(label).group(2), lst["from"])
+            out.append('%s"%s",%s' % (m.group(1), new, ("  " + m.group(3)) if m.group(3) else ""))
+            kept += 1
+        else:
+            dropped += 1
+    data = "\n".join(out).encode()
+    # an empty list is still a list; callers load the names unchanged
+    dst = os.path.join(args.dest, lst["to"])
+    w = _write(dst, data, None, False)
+    prov.append((lst["to"], lst["from"], "", hashlib.sha256(data).hexdigest(), "100644"))
+    rw.stats["member-list-kept"] = rw.stats.get("member-list-kept", 0) + kept
+    rw.stats["member-list-dropped"] = rw.stats.get("member-list-dropped", 0) + dropped
+    return 1 if w else 0
+
+
+def _record_import(args, pm, slice_name, files, rw):
+    path = args.path_map
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    imports = [i for i in data.get("imports", []) if not (i.get("repo") == args.repo and i.get("slice") == slice_name)]
+    imports.append({"repo": args.repo, "slice": slice_name, "commit": args.commit, "files": files})
+    data["imports"] = sorted(imports, key=lambda i: (i["repo"], i["slice"]))
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, sort_keys=False)
+        f.write("\n")
+
+
+# ---------------------------------------------------------------- scan (measure)
+
+
+def run_scan(args):
+    pm = PathMap.load(args.path_map)
+    rows = source_files(args.source)
+    tops = top_dirs(rows)
+    rw = Rewriter(pm, args.repo, args.source, tops, None, prune=True)
+    n_files = n_excl = n_unm = 0
+    unmapped_tops = {}
+    for mode, blob, path in rows:
+        if pm.excluded(args.repo, path):
+            n_excl += 1
+            continue
+        if pm.map(args.repo, path) is None:
+            n_unm += 1
+            t = "/".join(path.split("/")[:2])
+            unmapped_tops[t] = unmapped_tops.get(t, 0) + 1
+            continue
+        n_files += 1
+        if is_bazel_file(os.path.basename(path)) and mode != "120000":
+            rw.text(open(os.path.join(args.source, path), encoding="utf-8", errors="replace").read(), path)
+    print(json.dumps({"mapped_files": n_files, "excluded_files": n_excl, "unmapped_files": n_unm,
+                      "unmapped_by_top2": dict(sorted(unmapped_tops.items(), key=lambda x: -x[1])[:40]),
+                      "dangling_top": dict(sorted(((k, len(v)) for k, v in rw.dangling.items()), key=lambda x: -x[1])[:25]),
+                      "unmapped_path_literals": dict(sorted(((k, len(v)) for k, v in rw.ambiguous.items()), key=lambda x: -x[1])[:15]),
+                      "rewrites": rw.stats}, indent=1, sort_keys=True))
+
+
+# ---------------------------------------------------------------- stage comparison
+
+
+def read_listing(path):
+    """Lines 'sha256<TAB>relative/path' (or just a path) -> {path: sha256|''}."""
+    out = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if not line:
+                continue
+            if "\t" in line:
+                h, p = line.split("\t", 1)
+            else:
+                h, p = "", line
+            out[p] = h
+    return out
+
+
+def run_stagecmp(args):
+    """BEFORE is a staged tree listing of the source repository, AFTER of the monorepo.  Every path of the //:world stage is
+    <something>/usr/src/<machine>/<package>/<file>; the package is mapped, the rest is kept."""
+    pm = PathMap.load(args.path_map)
+    before, after = read_listing(args.before), read_listing(args.after)
+    pat = re.compile(r"^(.*?usr/src/[^/]+/)(.*)$")
+    mapped, unmapped = {}, []
+    for p, h in before.items():
+        m = pat.match(p)
+        if not m:
+            mapped[p] = h
+            continue
+        head, rest = m.groups()
+        parts = rest.split("/")
+        newp = None
+        for k in range(len(parts) - 1, 0, -1):  # the longest package prefix that maps
+            cand = pm.map(args.repo, "/".join(parts[:k]))
+            if cand is not None:
+                newp = head + cand + "/" + "/".join(parts[k:])
+                break
+        if newp is None:
+            unmapped.append(p)
+        else:
+            mapped[newp] = h
+    missing = sorted(set(mapped) - set(after))
+    extra = sorted(set(after) - set(mapped))
+    differ = sorted(p for p in set(mapped) & set(after) if mapped[p] and after[p] and mapped[p] != after[p])
+    print("before: %d files, after: %d files" % (len(before), len(after)))
+    print("missing after import: %d, extra after import: %d, unmapped before-paths: %d" % (len(missing), len(extra), len(unmapped)))
+    print("same path, different content hash: %d" % len(differ))
+    for tag, lst in (("MISSING", missing), ("EXTRA", extra), ("UNMAPPED", unmapped), ("DIFFERENT", differ)):
+        for p in lst[:50]:
+            print("  %s %s" % (tag, p))
+    ok = not missing and not extra and not unmapped
+    print("FILE SETS EQUAL modulo the path map" if ok else "FILE SETS DIFFER")
+    if args.require_same_content and differ:
+        return 1
+    return 0 if ok else 1
+
+
+# ---------------------------------------------------------------- map lookup
+
+
+def run_map(args):
+    pm = PathMap.load(args.path_map)
+    rc = 0
+    for p in args.paths:
+        why = pm.excluded(args.repo, p)
+        new = pm.map(args.repo, p)
+        print("%s\t%s" % (p, ("-> " + new) if new else ("EXCLUDED: " + why) if why else "UNMAPPED"))
+        rc |= new is None
+    return rc
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("import", "scan", "map", "stagecmp"):
+        p = sub.add_parser(name)
+        p.add_argument("--path-map", "--map", dest="path_map", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "freebsd-path-map.json"))
+        p.add_argument("--repo", default="daemonarchy-src")
+        if name in ("import", "scan"):
+            p.add_argument("--source", required=True)
+        if name == "import":
+            p.add_argument("--commit", required=True)
+            p.add_argument("--slice", required=True)
+            p.add_argument("--dest", required=True)
+        if name == "map":
+            p.add_argument("paths", nargs="+")
+        if name == "stagecmp":
+            p.add_argument("before")
+            p.add_argument("after")
+            p.add_argument("--require-same-content", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "import":
+            return run_import(a) or 0
+        if a.cmd == "scan":
+            return run_scan(a) or 0
+        if a.cmd == "map":
+            return run_map(a)
+        return run_stagecmp(a)
+    except MapError as e:
+        print("error: %s" % e, file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
