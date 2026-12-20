@@ -13,6 +13,10 @@ expr_file=$1 out=$2; shift 2
 NIX_ATTR=${NIX_ATTR-nix}
 NIXOPTS=${NIXOPTS-"--option sandbox false --option build-users-group ''"}
 SUDO=${SUDO-}
+# NIX_CACHE=1 substitutes from the shared build cache (daemonarchy-src build/cache/nix-pull; NIX_CACHE_PULL names the
+# script, default nix-pull on PATH). The development cache is unsigned: nix-pull sets require-sigs=false for that one
+# file:// substituter only, and requires signatures when NIX_CACHE_PUBLIC_KEY is set.
+[ -z "${NIX_CACHE:-}" ] || NIXOPTS="$NIXOPTS $(${NIX_CACHE_PULL:-nix-pull} -o)"
 mkdir -p "$out/store"
 roots= nixroot=
 for a in "$@" ${NIX_ATTR:+"$NIX_ATTR"}; do
