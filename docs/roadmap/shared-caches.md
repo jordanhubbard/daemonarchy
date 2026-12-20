@@ -50,7 +50,7 @@ Nix (host-scan id, before the sysroot fingerprint): 354 `bin` and `usr.bin` pack
 | Builder | Mount |
 | --- | --- |
 | amd64 hardware builder 1 | NFSv4, read/write as the build user |
-| amd64 hardware builder 2 | NFSv4, read/write as the build user (down since about 10:30 on 2026-12-19, see Open items) |
+| amd64 hardware builder 2 | NFSv4, read/write as the build user (rebooted; remounted and re-exported at its new address) |
 | two amd64 VMs on the Linux KVM host | NFSv4, read/write as `tester` |
 | three aarch64 VMs on Mac hosts | NFSv4 through a loopback relay on the Mac host, read/write as `tester` |
 | aarch64 VM on the Linux ARM host | VM not running |
@@ -75,7 +75,7 @@ permanent fix is to give the QEMU binary the Local Network permission in System 
 
 ## Open items
 
-- Second-host Nix substitution (pull on a different machine of the same ABI) was not run: the second hardware builder is unreachable. The cache was re-pushed under the sysroot-fingerprint id and read into an empty second store on the pushing host.
+- Second-host Nix pull is done (2026-12-19): the second hardware builder, after its reboot and re-export, fetched all 354 packages from the cache with `nix copy --from` (341 in 2 s, the rest already present) and verified them. `nix-store -r` with many substitutions segfaulted on Nix 2.32.4 there; `nix install-world.sh` on that host was not run (its tree is not refreshed).
 - The share is not mounted at boot; mounts are by script, as asked. Persistence is an fstab line per builder, left to the operator.
 - aarch64 Nix builds wait for Nix on aarch64. Only one aarch64 VM tree was refreshed (the others still lack //sysroot).
 - CXWWHGGJX0's name resolution is flaky (mDNS); its relay session died and its mount was not re-verified.
