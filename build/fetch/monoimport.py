@@ -105,8 +105,8 @@ def _dirp(p):
 # ---------------------------------------------------------------- Starlark scanning
 
 
-def string_spans(text):
-    """Yield (body_start, body_end) of every string literal outside comments."""
+def string_spans(text, with_triple=False):
+    """Yield (body_start, body_end) of every string literal outside comments; with_triple adds a third item."""
     i, n = 0, len(text)
     while i < n:
         c = text[i]
@@ -129,7 +129,7 @@ def string_spans(text):
                 if not triple and text[j] == "\n":
                     break
                 j += 1
-            yield (i + ql, min(j, n))
+            yield (i + ql, min(j, n), triple) if with_triple else (i + ql, min(j, n))
             i = j + ql
             continue
         i += 1
@@ -298,7 +298,9 @@ class Rewriter:
     def text(self, text, here):
         pkgdir = os.path.dirname(here)
         out, last = [], 0
-        for a, b in string_spans(text):
+        for a, b, triple in string_spans(text, with_triple=True):
+            if triple:
+                continue  # docstrings are prose: their path mentions are not rewritten
             body = text[a:b]
             nb = self.string(body, here, pkgdir)
             if nb != body:
@@ -360,6 +362,7 @@ def read_slice(path):
     with open(path, encoding="utf-8") as f:
         s = json.load(f)
     s.setdefault("select", [])
+    s.setdefault("skip", [])
     s.setdefault("drop_calls", [])
     s.setdefault("filter_member_lists", [])
     s.setdefault("extra_files", {})
@@ -376,6 +379,8 @@ def run_import(args):
     skipped_excl, skipped_unmapped = {}, 0
     for mode, blob, path in rows:
         if not any((path + "/").startswith(_dirp(s)) or path == s for s in sl["select"]):
+            continue
+        if any((path + "/").startswith(_dirp(s)) or path == s for s in sl.get("skip", [])):
             continue
         why = pm.excluded(args.repo, path)
         if why:
@@ -521,7 +526,7 @@ def _record_import(args, pm, slice_name, files, rw):
     imports.append({"repo": args.repo, "slice": slice_name, "commit": args.commit, "files": files})
     data["imports"] = sorted(imports, key=lambda i: (i["repo"], i["slice"]))
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, sort_keys=False)
+        json.dump(data, f, indent=1)
         f.write("\n")
 
 

@@ -124,6 +124,11 @@ class RewriteTest(unittest.TestCase):
         self.assertIn('"lib/x.c"', o)
         self.assertEqual(self.rw.stats.get("path-package-relative-kept"), 1)
 
+    def test_docstrings_untouched(self):
+        o = self.rw.text('"""Doc: contrib/zlib/zlib.h and //lib/libc:x."""\nx = "contrib/zlib/zlib.h"\n', "bin/a/x.bzl")
+        self.assertIn('"""Doc: contrib/zlib/zlib.h and //lib/libc:x."""', o)
+        self.assertIn('x = "third_party/zlib/zlib.h"', o)
+
     def test_comments_untouched_and_excluded_reported(self):
         o = self.rw.text('# see //lib/libc:x and contrib/zlib/zlib.h\nx = "//stand/foo:bar"\n', "bin/a/BUILD.bazel")
         self.assertIn("# see //lib/libc:x", o)
@@ -143,6 +148,7 @@ class ImportTest(unittest.TestCase):
         write(root, "bin/echo/echo.c", echo_c)
         write(root, "bin/echo/Makefile", "PROG=echo\n")
         write(root, "bin/echo/i386/x.S")
+        write(root, "bin/echo/tests/t.sh")
         write(root, "bin/ls/BUILD.bazel", "")
         write(root, "build/BUILD.bazel", 'exports_files(["lib.bzl"])\n')
         write(root, "build/world_members.bzl", 'WORLD_MEMBERS = [\n    "//bin/echo:echo",\n    "//bin/ls:ls",\n    "//stand/x:x",\n]\n')
@@ -166,7 +172,7 @@ class ImportTest(unittest.TestCase):
             mapfile = os.path.join(t, "map.json")
             wr(mapfile, json.dumps(MAP))
             sl = os.path.join(t, "echo.json")
-            wr(sl, json.dumps({"select": ["bin/echo", "build/BUILD.bazel"], "drop_calls": ["nix_package"], "filter_member_lists": [{"from": "build/world_members.bzl", "to": "build/world_members.bzl"}]}))
+            wr(sl, json.dumps({"select": ["bin/echo", "build/BUILD.bazel"], "skip": ["bin/echo/tests"], "drop_calls": ["nix_package"], "filter_member_lists": [{"from": "build/world_members.bzl", "to": "build/world_members.bzl"}]}))
             s1 = self.run_import(src, dest, mapfile, sl)
             with open(os.path.join(dest, "pkgs/core/echo/BUILD.bazel")) as f:
                 build = f.read()
@@ -174,6 +180,7 @@ class ImportTest(unittest.TestCase):
             self.assertNotIn("nix_package", build)
             self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/core/echo/Makefile")))
             self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/core/echo/i386")))
+            self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/core/echo/tests")))
             self.assertTrue(os.path.islink(os.path.join(dest, "pkgs/core/echo/echo2.c")))
             with open(os.path.join(dest, "build/world_members.bzl")) as f:
                 self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n]\n')
