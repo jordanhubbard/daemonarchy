@@ -1,0 +1,10 @@
+# Daemonarchy Linux Driver KBI — kbi_pci exported symbols (Linux 6.12 baseline)
+linuxdrv_pci_register_driver
+linuxdrv_pci_unregister_driver
+linuxdrv_pci_enable_device
+linuxdrv_pci_disable_device
+linuxdrv_pci_set_master
+linuxdrv_pci_alloc_irq_vectors
+linuxdrv_pci_free_irq_vectors
+linuxdrv_pci_iomap
+linuxdrv_pci_iounmap

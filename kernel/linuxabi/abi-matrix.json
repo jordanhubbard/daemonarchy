@@ -262,10 +262,10 @@
       "arm64_nr": 74,
       "current_amd64": "dummy",
       "current_arm64": "dummy",
-      "priority": "P1",
+      "priority": "P0",
       "category": "process-ipc",
       "workloads": ["crun", "wayland-compositors", "libuv", "glib", "dbus"],
-      "freebsd_backing": "kqueue EVFILT_SIGNAL-backed file descriptor emitting struct signalfd_siginfo"
+      "freebsd_backing": "kqueue EVFILT_SIGNAL-backed file descriptor emitting struct signalfd_siginfo (directly invoked by crun 1.32)"
     },
     {
       "name": "preadv2",
@@ -571,7 +571,8 @@
     {"path": "/proc/<pid>/gid_map", "fs": "linprocfs", "priority": "P0", "present": false, "workloads": ["runc", "crun", "rootless-docker", "buildah"]},
     {"path": "/proc/<pid>/setgroups", "fs": "linprocfs", "priority": "P0", "present": false, "workloads": ["runc", "crun", "rootless-docker"]},
     {"path": "/proc/<pid>/fdinfo/*", "fs": "linprocfs", "priority": "P0", "present": false, "workloads": ["runc", "crun", "drm-tools", "debuggers"]},
-    {"path": "/proc/<pid>/comm", "fs": "linprocfs", "priority": "P0", "present": false, "workloads": ["procps", "python", "rust", "go"]},
+    {"path": "/proc/<pid>/comm", "fs": "linprocfs", "priority": "P0", "present": false, "workloads": ["procps", "python", "rust", "go", "crun"]},
+    {"path": "/proc/<pid>/task/<tid>/*", "fs": "linprocfs", "priority": "P0", "present": false, "workloads": ["crun", "runc", "glibc", "debuggers"]},
     {"path": "/proc/cgroups", "fs": "linprocfs", "priority": "P0", "present": false, "workloads": ["runc", "dockerd", "jvm"]},
     {"path": "/proc/thread-self", "fs": "linprocfs", "priority": "P1", "present": false, "workloads": ["glibc", "runc", "crun"]},
     {"path": "/proc/<pid>/smaps", "fs": "linprocfs", "priority": "P1", "present": false, "workloads": ["chromium", "jvm", "python", "diagnostics"]},

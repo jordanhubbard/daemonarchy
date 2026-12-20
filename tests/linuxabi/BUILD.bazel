@@ -1,0 +1,28 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "linuxabi_conformance.c",
+    "test_conformance_contract.py",
+])
+
+cc_binary(
+    name = "linuxabi_conformance",
+    srcs = ["linuxabi_conformance.c"],
+    copts = ["-O2", "-Wall", "-Wextra"],
+    target_compatible_with = ["@platforms//os:linux"],
+)
+
+sh_test(
+    name = "conformance_contract_test",
+    size = "small",
+    srcs = ["//build/tests:run_py_test.sh"],
+    args = ["$(location test_conformance_contract.py)"],
+    data = [
+        "linuxabi_conformance.c",
+        "test_conformance_contract.py",
+        "//kernel/linuxabi:abi-matrix.json",
+    ],
+)

@@ -1,0 +1,11 @@
+# Daemonarchy Linux Driver KBI — kbi_core exported symbols (Linux 6.12 baseline)
+linuxdrv_kmalloc
+linuxdrv_kfree
+linuxdrv_devm_kmalloc
+linuxdrv_request_firmware
+linuxdrv_release_firmware
+linuxdrv_rcu_read_lock
+linuxdrv_rcu_read_unlock
+linuxdrv_synchronize_rcu
+linuxdrv_dma_alloc_coherent
+linuxdrv_dma_free_coherent
