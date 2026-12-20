@@ -257,3 +257,14 @@ sh_test(
         "//:components/verified-boot/component.md",
     ],
 )
+
+# DIST-001: NAR writer, FastCDC chunker, manifests, chunk store and reassembly (build/dist/dist.py).
+sh_test(
+    name = "dist_format_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_dist_format.py"],
+    data = [
+        "test_dist_format.py",
+        "//build/dist:dist.py",
+    ],
+)
