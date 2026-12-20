@@ -2,5 +2,6 @@ package(default_visibility = ["//visibility:public"])
 
 exports_files([
     "abi-matrix.json",
+    "enumerated-gaps.json",
     "patches/freebsd16-linuxulator-docker.patch",
 ])
