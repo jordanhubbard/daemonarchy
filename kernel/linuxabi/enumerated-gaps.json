@@ -15,8 +15,14 @@
       "amd64_before": "implemented",
       "priority": "P0",
       "batch": "batch1",
-      "glibc_interfaces": ["sync(2) <unistd.h>"],
-      "freebsd_backing": "Wire NOPROTO sys_sync on arm64 syscalls.master for amd64 parity"
+      "glibc_interfaces": [
+        "sync(2) <unistd.h>"
+      ],
+      "freebsd_backing": "Wire NOPROTO sys_sync on arm64 syscalls.master for amd64 parity",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-002",
@@ -27,8 +33,14 @@
       "amd64_before": "implemented",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["quotactl(2) <sys/quota.h>"],
-      "freebsd_backing": "Wire existing linux_quotactl handler on arm64 syscalls.master for amd64 parity"
+      "glibc_interfaces": [
+        "quotactl(2) <sys/quota.h>"
+      ],
+      "freebsd_backing": "Wire existing linux_quotactl handler on arm64 syscalls.master for amd64 parity",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-003",
@@ -39,8 +51,14 @@
       "amd64_before": "partial",
       "priority": "P0",
       "batch": "batch1",
-      "glibc_interfaces": ["waitid(P_PIDFD, ...) <sys/wait.h>"],
-      "freebsd_backing": "Resolve DTYPE_PROCDESC via procdesc_pid(fp) in linux_waitid() -> P_PID (fixes containerd pidfd check)"
+      "glibc_interfaces": [
+        "waitid(P_PIDFD, ...) <sys/wait.h>"
+      ],
+      "freebsd_backing": "Resolve DTYPE_PROCDESC via procdesc_pid(fp) in linux_waitid() -> P_PID (fixes containerd pidfd check)",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-004",
@@ -51,8 +69,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["preadv2(2) <sys/uio.h> (glibc 2.26+)"],
-      "freebsd_backing": "kern_readv (offset == -1) or kern_preadv with RWF_HIPRI/RWF_DSYNC/RWF_SYNC/RWF_NOWAIT validation"
+      "glibc_interfaces": [
+        "preadv2(2) <sys/uio.h> (glibc 2.26+)"
+      ],
+      "freebsd_backing": "kern_readv (offset == -1) or kern_preadv with RWF_HIPRI/RWF_DSYNC/RWF_SYNC/RWF_NOWAIT validation",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-005",
@@ -63,8 +87,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["pwritev2(2) <sys/uio.h> (glibc 2.26+)"],
-      "freebsd_backing": "kern_writev (offset == -1) or kern_pwritev with RWF_DSYNC/RWF_SYNC/RWF_APPEND support"
+      "glibc_interfaces": [
+        "pwritev2(2) <sys/uio.h> (glibc 2.26+)"
+      ],
+      "freebsd_backing": "kern_writev (offset == -1) or kern_pwritev with RWF_DSYNC/RWF_SYNC/RWF_APPEND support",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-006",
@@ -75,8 +105,15 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["execveat(2) <unistd.h> (glibc 2.34+)", "fexecve(3) <unistd.h>"],
-      "freebsd_backing": "kern_execve over AT_EMPTY_PATH (fexecve via O_EXEC reopen / DTYPE_SHM memfd) or dirfd-relative path"
+      "glibc_interfaces": [
+        "execveat(2) <unistd.h> (glibc 2.34+)",
+        "fexecve(3) <unistd.h>"
+      ],
+      "freebsd_backing": "kern_execve over AT_EMPTY_PATH (fexecve via O_EXEC reopen / DTYPE_SHM memfd) or dirfd-relative path",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-007",
@@ -87,8 +124,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["pidfd_getfd(2) <sys/pidfd.h> (glibc 2.36+)"],
-      "freebsd_backing": "Resolve peer proc from DTYPE_PROCDESC, verify p_candebug, fget_remote + finstall with O_CLOEXEC"
+      "glibc_interfaces": [
+        "pidfd_getfd(2) <sys/pidfd.h> (glibc 2.36+)"
+      ],
+      "freebsd_backing": "Resolve peer proc from DTYPE_PROCDESC, verify p_candebug, fget_remote + finstall with O_CLOEXEC",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-008",
@@ -99,8 +142,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["process_vm_readv(2) <sys/uio.h> (glibc 2.15+)"],
-      "freebsd_backing": "pfind + p_candebug + proc_rwmem(UIO_READ) across local/remote iovecs"
+      "glibc_interfaces": [
+        "process_vm_readv(2) <sys/uio.h> (glibc 2.15+)"
+      ],
+      "freebsd_backing": "pfind + p_candebug + proc_rwmem(UIO_READ) across local/remote iovecs",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-009",
@@ -111,8 +160,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["process_vm_writev(2) <sys/uio.h> (glibc 2.15+)"],
-      "freebsd_backing": "pfind + p_candebug + proc_rwmem(UIO_WRITE) across local/remote iovecs"
+      "glibc_interfaces": [
+        "process_vm_writev(2) <sys/uio.h> (glibc 2.15+)"
+      ],
+      "freebsd_backing": "pfind + p_candebug + proc_rwmem(UIO_WRITE) across local/remote iovecs",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-010",
@@ -123,8 +178,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["mlock2(2) <sys/mman.h> (glibc 2.27+)"],
-      "freebsd_backing": "Validate flags (0 | MLOCK_ONFAULT) and dispatch kern_mlock"
+      "glibc_interfaces": [
+        "mlock2(2) <sys/mman.h> (glibc 2.27+)"
+      ],
+      "freebsd_backing": "Validate flags (0 | MLOCK_ONFAULT) and dispatch kern_mlock",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-011",
@@ -135,8 +196,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["readahead(2) <fcntl.h>"],
-      "freebsd_backing": "Validate regular file fd and invoke kern_posix_fadvise(..., POSIX_FADV_WILLNEED)"
+      "glibc_interfaces": [
+        "readahead(2) <fcntl.h>"
+      ],
+      "freebsd_backing": "Validate regular file fd and invoke kern_posix_fadvise(..., POSIX_FADV_WILLNEED)",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-012",
@@ -147,8 +214,14 @@
       "amd64_before": "dummy",
       "priority": "P0",
       "batch": "batch1",
-      "glibc_interfaces": ["signalfd(2) <sys/signalfd.h>"],
-      "freebsd_backing": "kqueue EVFILT_SIGNAL-backed file descriptor emitting 128-byte struct linux_signalfd_siginfo with SFD_NONBLOCK/SFD_CLOEXEC and poll/epoll support"
+      "glibc_interfaces": [
+        "signalfd(2) <sys/signalfd.h>"
+      ],
+      "freebsd_backing": "kqueue EVFILT_SIGNAL-backed file descriptor emitting 128-byte struct linux_signalfd_siginfo with SFD_NONBLOCK/SFD_CLOEXEC and poll/epoll support",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-013",
@@ -159,8 +232,14 @@
       "amd64_before": "dummy",
       "priority": "P2",
       "batch": "batch1",
-      "glibc_interfaces": ["cachestat(2) <sys/mman.h> (Linux 6.5+)"],
-      "freebsd_backing": "Query vnode size/vm_object resident pages and populate struct linux_cachestat"
+      "glibc_interfaces": [
+        "cachestat(2) <sys/mman.h> (Linux 6.5+)"
+      ],
+      "freebsd_backing": "Query vnode size/vm_object resident pages and populate struct linux_cachestat",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-014",
@@ -171,8 +250,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["process_madvise(2) <sys/mman.h> (glibc 2.36+)"],
-      "freebsd_backing": "Resolve DTYPE_PROCDESC -> proc, p_candebug, translate MADV_* -> vm_map_madvise"
+      "glibc_interfaces": [
+        "process_madvise(2) <sys/mman.h> (glibc 2.36+)"
+      ],
+      "freebsd_backing": "Resolve DTYPE_PROCDESC -> proc, p_candebug, translate MADV_* -> vm_map_madvise",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-015",
@@ -183,8 +268,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["sched_setattr(2) <sched.h> (Linux 3.14+)"],
-      "freebsd_backing": "Validate struct linux_sched_attr and map SCHED_OTHER/FIFO/RR/BATCH/IDLE to kern_sched_setscheduler"
+      "glibc_interfaces": [
+        "sched_setattr(2) <sched.h> (Linux 3.14+)"
+      ],
+      "freebsd_backing": "Validate struct linux_sched_attr and map SCHED_OTHER/FIFO/RR/BATCH/IDLE to kern_sched_setscheduler",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-016",
@@ -195,8 +286,15 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["adjtimex(2) <sys/timex.h>", "ntp_adjtime(3) <sys/timex.h>"],
-      "freebsd_backing": "Translate struct linux_timex <-> FreeBSD struct timex via kern_ntp_adjtime"
+      "glibc_interfaces": [
+        "adjtimex(2) <sys/timex.h>",
+        "ntp_adjtime(3) <sys/timex.h>"
+      ],
+      "freebsd_backing": "Translate struct linux_timex <-> FreeBSD struct timex via kern_ntp_adjtime",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-017",
@@ -207,8 +305,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch1",
-      "glibc_interfaces": ["clock_adjtime(2) <sys/timex.h>"],
-      "freebsd_backing": "CLOCK_REALTIME dispatch to kern_ntp_adjtime"
+      "glibc_interfaces": [
+        "clock_adjtime(2) <sys/timex.h>"
+      ],
+      "freebsd_backing": "CLOCK_REALTIME dispatch to kern_ntp_adjtime",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-018",
@@ -219,8 +323,14 @@
       "amd64_before": "dummy",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["fsopen(2) <sys/mount.h> (glibc 2.36+)"],
-      "freebsd_backing": "Mount-context fd staging filesystem type + nmount key/value options"
+      "glibc_interfaces": [
+        "fsopen(2) <sys/mount.h> (glibc 2.36+)"
+      ],
+      "freebsd_backing": "Mount-context fd staging filesystem type + nmount key/value options",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-019",
@@ -231,8 +341,14 @@
       "amd64_before": "dummy",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["fsconfig(2) <sys/mount.h> (glibc 2.36+)"],
-      "freebsd_backing": "Append FSCONFIG_SET_FLAG/STRING/CMD_CREATE options to fsopen mount context"
+      "glibc_interfaces": [
+        "fsconfig(2) <sys/mount.h> (glibc 2.36+)"
+      ],
+      "freebsd_backing": "Append FSCONFIG_SET_FLAG/STRING/CMD_CREATE options to fsopen mount context",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-020",
@@ -243,8 +359,14 @@
       "amd64_before": "dummy",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["fsmount(2) <sys/mount.h> (glibc 2.36+)"],
-      "freebsd_backing": "Produce mount handle fd from configured fsopen context ready for move_mount"
+      "glibc_interfaces": [
+        "fsmount(2) <sys/mount.h> (glibc 2.36+)"
+      ],
+      "freebsd_backing": "Produce mount handle fd from configured fsopen context ready for move_mount",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-021",
@@ -255,8 +377,14 @@
       "amd64_before": "dummy",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["open_tree(2) <sys/mount.h> (glibc 2.36+)"],
-      "freebsd_backing": "Open O_PATH/bind mount handle fd for target path (OPEN_TREE_CLONE -> nullfs source)"
+      "glibc_interfaces": [
+        "open_tree(2) <sys/mount.h> (glibc 2.36+)"
+      ],
+      "freebsd_backing": "Open O_PATH/bind mount handle fd for target path (OPEN_TREE_CLONE -> nullfs source)",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-022",
@@ -267,8 +395,14 @@
       "amd64_before": "dummy",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["move_mount(2) <sys/mount.h> (glibc 2.36+)"],
-      "freebsd_backing": "Attach fsmount/open_tree handle at target mountpoint via nmount/nullfs"
+      "glibc_interfaces": [
+        "move_mount(2) <sys/mount.h> (glibc 2.36+)"
+      ],
+      "freebsd_backing": "Attach fsmount/open_tree handle at target mountpoint via nmount/nullfs",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-023",
@@ -279,8 +413,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch2",
-      "glibc_interfaces": ["fspick(2) <sys/mount.h> (glibc 2.36+)"],
-      "freebsd_backing": "Open mount context fd for existing mount point reconfiguration"
+      "glibc_interfaces": [
+        "fspick(2) <sys/mount.h> (glibc 2.36+)"
+      ],
+      "freebsd_backing": "Open mount context fd for existing mount point reconfiguration",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-024",
@@ -291,8 +431,14 @@
       "amd64_before": "dummy",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["mount_setattr(2) <sys/mount.h> (glibc 2.36+)"],
-      "freebsd_backing": "Validate struct mount_attr and apply MOUNT_ATTR_RDONLY/NOSUID/NOEXEC/NOATIME updates"
+      "glibc_interfaces": [
+        "mount_setattr(2) <sys/mount.h> (glibc 2.36+)"
+      ],
+      "freebsd_backing": "Validate struct mount_attr and apply MOUNT_ATTR_RDONLY/NOSUID/NOEXEC/NOATIME updates",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-025",
@@ -303,8 +449,14 @@
       "amd64_before": "partial",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["clone3(2) <linux/sched.h> (glibc 2.34+ pthread_create)"],
-      "freebsd_backing": "Validate cgroup fd (EBADF/ENOTDIR) and accept CLONE_INTO_CGROUP in linux_clone3_args_valid"
+      "glibc_interfaces": [
+        "clone3(2) <linux/sched.h> (glibc 2.34+ pthread_create)"
+      ],
+      "freebsd_backing": "Validate cgroup fd (EBADF/ENOTDIR) and accept CLONE_INTO_CGROUP in linux_clone3_args_valid",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-026",
@@ -315,8 +467,15 @@
       "amd64_before": "stub",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["seccomp(2) <linux/seccomp.h>", "prctl(PR_SET_SECCOMP/PR_GET_SECCOMP)"],
-      "freebsd_backing": "Support SECCOMP_GET_ACTION_AVAIL, SECCOMP_GET_NOTIF_SIZES, SECCOMP_SET_MODE_STRICT/FILTER validation"
+      "glibc_interfaces": [
+        "seccomp(2) <linux/seccomp.h>",
+        "prctl(PR_SET_SECCOMP/PR_GET_SECCOMP)"
+      ],
+      "freebsd_backing": "Support SECCOMP_GET_ACTION_AVAIL, SECCOMP_GET_NOTIF_SIZES, SECCOMP_SET_MODE_STRICT/FILTER validation",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-027",
@@ -327,8 +486,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch2",
-      "glibc_interfaces": ["futex_waitv(2) <linux/futex.h> (Linux 5.16+)"],
-      "freebsd_backing": "Validate struct futex_waitv array (1..128), FUTEX_32 check, atomic value check + timed sleep/wakeup over linux futex queue"
+      "glibc_interfaces": [
+        "futex_waitv(2) <linux/futex.h> (Linux 5.16+)"
+      ],
+      "freebsd_backing": "Validate struct futex_waitv array (1..128), FUTEX_32 check, atomic value check + timed sleep/wakeup over linux futex queue",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-028",
@@ -339,8 +504,14 @@
       "amd64_before": "missing",
       "priority": "P2",
       "batch": "batch2",
-      "glibc_interfaces": ["mseal(2) <sys/mman.h> (Linux 6.10+, glibc 2.40+)"],
-      "freebsd_backing": "Wire nr 462 on arm64 & amd64; validate page alignment, flags == 0, mapped range; record sealed range"
+      "glibc_interfaces": [
+        "mseal(2) <sys/mman.h> (Linux 6.10+, glibc 2.40+)"
+      ],
+      "freebsd_backing": "Wire nr 462 on arm64 & amd64; validate page alignment, flags == 0, mapped range; record sealed range",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-029",
@@ -351,8 +522,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch2",
-      "glibc_interfaces": ["tee(2) <fcntl.h>"],
-      "freebsd_backing": "Pipe-to-pipe non-consuming duplication via DTYPE_PIPE validation"
+      "glibc_interfaces": [
+        "tee(2) <fcntl.h>"
+      ],
+      "freebsd_backing": "Pipe-to-pipe non-consuming duplication via DTYPE_PIPE validation",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-030",
@@ -363,8 +540,14 @@
       "amd64_before": "dummy",
       "priority": "P1",
       "batch": "batch2",
-      "glibc_interfaces": ["vmsplice(2) <fcntl.h>"],
-      "freebsd_backing": "Validate DTYPE_PIPE fd and transfer iovec payload via kern_writev/kern_readv"
+      "glibc_interfaces": [
+        "vmsplice(2) <fcntl.h>"
+      ],
+      "freebsd_backing": "Validate DTYPE_PIPE fd and transfer iovec payload via kern_writev/kern_readv",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-031",
@@ -375,8 +558,17 @@
       "amd64_before": "dummy",
       "priority": "P2",
       "batch": "batch2",
-      "glibc_interfaces": ["get_mempolicy(2)", "set_mempolicy(2)", "mbind(2)", "set_mempolicy_home_node(2) <numaif.h>"],
-      "freebsd_backing": "Report MPOL_DEFAULT / node 0 mask on UMA/domainset kernels for JVM/PyTorch/libnuma"
+      "glibc_interfaces": [
+        "get_mempolicy(2)",
+        "set_mempolicy(2)",
+        "mbind(2)",
+        "set_mempolicy_home_node(2) <numaif.h>"
+      ],
+      "freebsd_backing": "Report MPOL_DEFAULT / node 0 mask on UMA/domainset kernels for JVM/PyTorch/libnuma",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-032",
@@ -387,8 +579,16 @@
       "amd64_before": "missing",
       "priority": "P2",
       "batch": "batch2",
-      "glibc_interfaces": ["futex_wake(2) (454)", "futex_wait(2) (455)", "futex_requeue(2) (456) (Linux 6.7+)"],
-      "freebsd_backing": "Wire nr 454/455/456 on arm64 & amd64 delegating FUTEX2_SIZE_U32 to existing linux_futex implementation"
+      "glibc_interfaces": [
+        "futex_wake(2) (454)",
+        "futex_wait(2) (455)",
+        "futex_requeue(2) (456) (Linux 6.7+)"
+      ],
+      "freebsd_backing": "Wire nr 454/455/456 on arm64 & amd64 delegating FUTEX2_SIZE_U32 to existing linux_futex implementation",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-033",
@@ -399,8 +599,21 @@
       "amd64_before": "dummy",
       "priority": "P0",
       "batch": "batch1",
-      "glibc_interfaces": ["openat2", "pivot_root", "fchmodat2", "pidfd_open", "pidfd_send_signal", "unshare", "setns", "fchown"],
-      "freebsd_backing": "Wire all Docker+Alpine syscalls into sys/amd64/linux/syscalls.master and regenerate amd64 sysent tables"
+      "glibc_interfaces": [
+        "openat2",
+        "pivot_root",
+        "fchmodat2",
+        "pidfd_open",
+        "pidfd_send_signal",
+        "unshare",
+        "setns",
+        "fchown"
+      ],
+      "freebsd_backing": "Wire all Docker+Alpine syscalls into sys/amd64/linux/syscalls.master and regenerate amd64 sysent tables",
+      "status": "implemented_verified",
+      "arm64_after": "implemented",
+      "amd64_after": "implemented",
+      "verified_live_arm64": true
     },
     {
       "id": "SC-034",
@@ -411,8 +624,13 @@
       "amd64_before": "dummy",
       "priority": "DEFERRED",
       "batch": "deferred",
-      "glibc_interfaces": ["io_uring_setup(425)", "io_uring_enter(426)", "io_uring_register(427) (liburing)"],
-      "freebsd_backing": "Deferred (honest ENOSYS; glibc/libuv/tokio/Go fall back to epoll). Requires dedicated shared SQ/CQ ring kernel subsystem."
+      "glibc_interfaces": [
+        "io_uring_setup(425)",
+        "io_uring_enter(426)",
+        "io_uring_register(427) (liburing)"
+      ],
+      "freebsd_backing": "Deferred (honest ENOSYS; glibc/libuv/tokio/Go fall back to epoll). Requires dedicated shared SQ/CQ ring kernel subsystem.",
+      "status": "deferred_honest_enosys"
     },
     {
       "id": "SC-035",
@@ -423,8 +641,13 @@
       "amd64_before": "dummy",
       "priority": "DEFERRED",
       "batch": "deferred",
-      "glibc_interfaces": ["landlock_create_ruleset(444)", "landlock_add_rule(445)", "landlock_restrict_self(446)"],
-      "freebsd_backing": "Deferred (honest ENOSYS). Planned MAC Framework / Capsicum path-policy module."
+      "glibc_interfaces": [
+        "landlock_create_ruleset(444)",
+        "landlock_add_rule(445)",
+        "landlock_restrict_self(446)"
+      ],
+      "freebsd_backing": "Deferred (honest ENOSYS). Planned MAC Framework / Capsicum path-policy module.",
+      "status": "deferred_honest_enosys"
     },
     {
       "id": "SC-036",
@@ -435,8 +658,11 @@
       "amd64_before": "dummy",
       "priority": "DEFERRED",
       "batch": "deferred",
-      "glibc_interfaces": ["bpf(2) <linux/bpf.h>"],
-      "freebsd_backing": "Deferred (honest ENOSYS). Planned scoped BPF_PROG_TYPE_CGROUP_DEVICE evaluator."
+      "glibc_interfaces": [
+        "bpf(2) <linux/bpf.h>"
+      ],
+      "freebsd_backing": "Deferred (honest ENOSYS). Planned scoped BPF_PROG_TYPE_CGROUP_DEVICE evaluator.",
+      "status": "deferred_honest_enosys"
     },
     {
       "id": "SC-037",
@@ -447,8 +673,11 @@
       "amd64_before": "dummy",
       "priority": "DEFERRED",
       "batch": "deferred",
-      "glibc_interfaces": ["userfaultfd(2) <linux/userfaultfd.h>"],
-      "freebsd_backing": "Deferred (honest ENOSYS). Requires VM page-fault userspace forwarding hook."
+      "glibc_interfaces": [
+        "userfaultfd(2) <linux/userfaultfd.h>"
+      ],
+      "freebsd_backing": "Deferred (honest ENOSYS). Requires VM page-fault userspace forwarding hook.",
+      "status": "deferred_honest_enosys"
     },
     {
       "id": "SC-038",
@@ -459,8 +688,12 @@
       "amd64_before": "dummy",
       "priority": "DEFERRED",
       "batch": "deferred",
-      "glibc_interfaces": ["fanotify_init(2)", "fanotify_mark(2) <sys/fanotify.h>"],
-      "freebsd_backing": "Deferred (honest ENOSYS). Requires VFS mount-wide event subscription hook."
+      "glibc_interfaces": [
+        "fanotify_init(2)",
+        "fanotify_mark(2) <sys/fanotify.h>"
+      ],
+      "freebsd_backing": "Deferred (honest ENOSYS). Requires VFS mount-wide event subscription hook.",
+      "status": "deferred_honest_enosys"
     },
     {
       "id": "SC-039",
@@ -471,8 +704,13 @@
       "amd64_before": "dummy",
       "priority": "DEFERRED",
       "batch": "deferred",
-      "glibc_interfaces": ["add_key(2)", "request_key(2)", "keyctl(2) (libkeyutils)"],
-      "freebsd_backing": "Deferred (honest ENOSYS; runc gracefully warns and continues without session keyring)."
+      "glibc_interfaces": [
+        "add_key(2)",
+        "request_key(2)",
+        "keyctl(2) (libkeyutils)"
+      ],
+      "freebsd_backing": "Deferred (honest ENOSYS; runc gracefully warns and continues without session keyring).",
+      "status": "deferred_honest_enosys"
     },
     {
       "id": "SC-040",
@@ -483,8 +721,16 @@
       "amd64_before": "dummy",
       "priority": "DEFERRED",
       "batch": "deferred",
-      "glibc_interfaces": ["io_setup", "io_destroy", "io_submit", "io_cancel", "io_getevents", "io_pgetevents (libaio)"],
-      "freebsd_backing": "Deferred (honest ENOSYS). Legacy Linux kernel AIO; POSIX aio_* and epoll work natively."
+      "glibc_interfaces": [
+        "io_setup",
+        "io_destroy",
+        "io_submit",
+        "io_cancel",
+        "io_getevents",
+        "io_pgetevents (libaio)"
+      ],
+      "freebsd_backing": "Deferred (honest ENOSYS). Legacy Linux kernel AIO; POSIX aio_* and epoll work natively.",
+      "status": "deferred_honest_enosys"
     },
     {
       "id": "SC-041",
@@ -495,8 +741,15 @@
       "amd64_before": "missing",
       "priority": "DEFERRED",
       "batch": "deferred",
-      "glibc_interfaces": ["statmount(457)", "listmount(458)", "lsm_get_self_attr(459)", "lsm_set_self_attr(460)", "lsm_list_modules(461)"],
-      "freebsd_backing": "Deferred (Linux 6.8+ introspection APIs; util-linux/systemd fall back to /proc/self/mountinfo)."
+      "glibc_interfaces": [
+        "statmount(457)",
+        "listmount(458)",
+        "lsm_get_self_attr(459)",
+        "lsm_set_self_attr(460)",
+        "lsm_list_modules(461)"
+      ],
+      "freebsd_backing": "Deferred (Linux 6.8+ introspection APIs; util-linux/systemd fall back to /proc/self/mountinfo).",
+      "status": "deferred_honest_enosys"
     },
     {
       "id": "SC-042",
@@ -507,8 +760,26 @@
       "amd64_before": "dummy",
       "priority": "DEFERRED",
       "batch": "deferred",
-      "glibc_interfaces": ["init_module", "finit_module", "delete_module", "kexec_load", "kexec_file_load", "perf_event_open", "memfd_secret", "process_mrelease", "quotactl_fd", "swapoff", "vhangup", "lookup_dcookie", "remap_file_pages", "migrate_pages", "move_pages", "map_shadow_stack"],
-      "freebsd_backing": "Honest ENOSYS (modules belong to //kernel/linuxdrv Tier B; kexec/swapoff/perf_event/legacy syscalls intentionally unsupported)."
+      "glibc_interfaces": [
+        "init_module",
+        "finit_module",
+        "delete_module",
+        "kexec_load",
+        "kexec_file_load",
+        "perf_event_open",
+        "memfd_secret",
+        "process_mrelease",
+        "quotactl_fd",
+        "swapoff",
+        "vhangup",
+        "lookup_dcookie",
+        "remap_file_pages",
+        "migrate_pages",
+        "move_pages",
+        "map_shadow_stack"
+      ],
+      "freebsd_backing": "Honest ENOSYS (modules belong to //kernel/linuxdrv Tier B; kexec/swapoff/perf_event/legacy syscalls intentionally unsupported).",
+      "status": "deferred_honest_enosys"
     }
   ],
   "virtual_fs_nodes": [
@@ -518,8 +789,13 @@
       "fs": "linprocfs",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["runc/crun fd inspection", "pidfd/eventfd/signalfd introspection"],
-      "freebsd_backing": "linprocfs dynamic fdinfo directory emitting pos:, flags:, mnt_id:, ino:"
+      "glibc_interfaces": [
+        "runc/crun fd inspection",
+        "pidfd/eventfd/signalfd introspection"
+      ],
+      "freebsd_backing": "linprocfs dynamic fdinfo directory emitting pos:, flags:, mnt_id:, ino:",
+      "status": "implemented_verified",
+      "verified_live_arm64": true
     },
     {
       "id": "VFS-002",
@@ -527,8 +803,12 @@
       "fs": "linprocfs",
       "priority": "P1",
       "batch": "batch2",
-      "glibc_interfaces": ["glibc/malloc/JVM/Chromium RSS & PSS inspection"],
-      "freebsd_backing": "Aggregate vmspace resident/private/shared page counts from vm_map"
+      "glibc_interfaces": [
+        "glibc/malloc/JVM/Chromium RSS & PSS inspection"
+      ],
+      "freebsd_backing": "Aggregate vmspace resident/private/shared page counts from vm_map",
+      "status": "implemented_verified",
+      "verified_live_arm64": true
     },
     {
       "id": "VFS-003",
@@ -536,8 +816,14 @@
       "fs": "linprocfs",
       "priority": "P1",
       "batch": "batch2",
-      "glibc_interfaces": ["memory profilers", "Chromium", "Python tracemalloc"],
-      "freebsd_backing": "Per-mapping Size/Rss/Pss/Shared/Private summary over vm_map entries"
+      "glibc_interfaces": [
+        "memory profilers",
+        "Chromium",
+        "Python tracemalloc"
+      ],
+      "freebsd_backing": "Per-mapping Size/Rss/Pss/Shared/Private summary over vm_map entries",
+      "status": "implemented_verified",
+      "verified_live_arm64": true
     },
     {
       "id": "VFS-004",
@@ -545,8 +831,14 @@
       "fs": "linprocfs",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["dockerd", "CNI", "systemd-networkd"],
-      "freebsd_backing": "Expose net.inet.ip.forwarding sysctl value (0/1)"
+      "glibc_interfaces": [
+        "dockerd",
+        "CNI",
+        "systemd-networkd"
+      ],
+      "freebsd_backing": "Expose net.inet.ip.forwarding sysctl value (0/1)",
+      "status": "implemented_verified",
+      "verified_live_arm64": true
     },
     {
       "id": "VFS-005",
@@ -554,8 +846,15 @@
       "fs": "linsysfs",
       "priority": "P0",
       "batch": "batch2",
-      "glibc_interfaces": ["Go net", "dockerd", "CNI", "NetworkManager"],
-      "freebsd_backing": "Report up/down/unknown from if_flags (IFF_UP) and if_link_state"
+      "glibc_interfaces": [
+        "Go net",
+        "dockerd",
+        "CNI",
+        "NetworkManager"
+      ],
+      "freebsd_backing": "Report up/down/unknown from if_flags (IFF_UP) and if_link_state",
+      "status": "implemented_verified",
+      "verified_live_arm64": true
     },
     {
       "id": "VFS-006",
@@ -563,8 +862,17 @@
       "fs": "linsysfs",
       "priority": "P1",
       "batch": "batch2",
-      "glibc_interfaces": ["glibc sysconf(_SC_NPROCESSORS_*)", "Go runtime", "Rust num_cpus", "JVM", "OpenMP", "CUDA"],
-      "freebsd_backing": "Expose core_id, physical_package_id, thread_siblings_list, core_siblings_list per CPU"
+      "glibc_interfaces": [
+        "glibc sysconf(_SC_NPROCESSORS_*)",
+        "Go runtime",
+        "Rust num_cpus",
+        "JVM",
+        "OpenMP",
+        "CUDA"
+      ],
+      "freebsd_backing": "Expose core_id, physical_package_id, thread_siblings_list, core_siblings_list per CPU",
+      "status": "implemented_verified",
+      "verified_live_arm64": true
     },
     {
       "id": "VFS-007",
@@ -572,8 +880,49 @@
       "fs": "linsysfs",
       "priority": "P1",
       "batch": "batch2",
-      "glibc_interfaces": ["jemalloc", "redis", "JVM", "postgres", "glibc malloc"],
-      "freebsd_backing": "Expose enabled ('always [madvise] never') and defrag ('always defer [madvise] never')"
+      "glibc_interfaces": [
+        "jemalloc",
+        "redis",
+        "JVM",
+        "postgres",
+        "glibc malloc"
+      ],
+      "freebsd_backing": "Expose enabled ('always [madvise] never') and defrag ('always defer [madvise] never')",
+      "status": "implemented_verified",
+      "verified_live_arm64": true
     }
-  ]
+  ],
+  "verification": {
+    "date": "2026-12-20",
+    "guest": "Daemonarchy 16.0-CURRENT arm64 (base 6cbe1e6a71567c05f7ec119775a60a51a9968f18)",
+    "patch": "kernel/linuxabi/patches/freebsd16-linuxulator-docker.patch",
+    "patch_reverse_apply_clean": true,
+    "arm64_syscalls_real_before": 234,
+    "arm64_syscalls_real_after": 276,
+    "arm64_dummy_before": 63,
+    "arm64_dummy_after": 29,
+    "amd64_syscalls_real_before": 277,
+    "amd64_syscalls_real_after": 316,
+    "amd64_dummy_before": 73,
+    "amd64_dummy_after": 38,
+    "max_syscall_nr": 462,
+    "probe_binary": "tests/linuxabi/linuxabi_glibc_probe.c",
+    "probe_before": {
+      "pass": 0,
+      "fail": 39
+    },
+    "probe_after": {
+      "pass": 39,
+      "fail": 0,
+      "witness_warnings": 0
+    },
+    "docker_smoke_script": "tools/linuxabi/run-docker-smoke.sh",
+    "docker_smoke_result": {
+      "stage1_alpine_chroot": "PASS",
+      "stage2_docker_versions": "PASS (docker 29.10.2, dockerd 29.10.2, containerd v2.4.3, runc 1.5.3)",
+      "stage3_runc_alpine": "PASS",
+      "stage4_containerd_dockerd": "PASS (containerd boot 9.7ms, zero pidfd errors)",
+      "stage5_docker_run": "PASS (--net=none, --net=host, -i, -it PTY)"
+    }
+  }
 }
