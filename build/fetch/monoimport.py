@@ -398,6 +398,12 @@ def run_import(args):
         if new in seen:
             raise MapError("two source paths map to %s: %s and %s" % (new, seen[new], path))
         seen[new] = path
+    # the importer never overwrites a file it does not own: hand-written files are changed by hand-written commits
+    owned = owned_paths(args.dest)
+    clash = sorted(new for _, _, _, new in selected if os.path.lexists(os.path.join(args.dest, new)) and new not in owned)
+    clash += sorted(l["to"] for l in sl["filter_member_lists"] if os.path.lexists(os.path.join(args.dest, l["to"])) and l["to"] not in owned)
+    if clash and not getattr(args, "force", False):
+        raise MapError("would overwrite files the importer does not own (hand-written?): %s%s" % (", ".join(clash[:8]), " ..." if len(clash) > 8 else ""))
     imported_pkgs = {os.path.dirname(p) for _, _, p, _ in selected if os.path.basename(p) in BUILD_NAMES}
     rw = Rewriter(pm, args.repo, args.source, tops, imported_pkgs, prune=sl.get("prune_excluded_labels", False))
     prov = []
@@ -448,6 +454,17 @@ def run_import(args):
         "unmapped_paths": {k: len(v) for k, v in sorted(rw.ambiguous.items())},
     }
     print(json.dumps(summary, indent=1, sort_keys=True))
+
+
+def owned_paths(dest):
+    """Every path some earlier import wrote: the first column of build/fetch/provenance/*/*.tsv."""
+    out = set()
+    root = os.path.join(dest, "build/fetch/provenance")
+    for dp, _, fn in os.walk(root):
+        for f in fn:
+            if f.endswith(".tsv"):
+                out.update(_read_prov(os.path.join(dp, f)))
+    return out
 
 
 def _read_prov(path):
@@ -645,6 +662,7 @@ def main(argv=None):
             p.add_argument("--commit", required=True)
             p.add_argument("--slice", required=True)
             p.add_argument("--dest", required=True)
+            p.add_argument("--force", action="store_true", help="overwrite files the importer does not own")
         if name == "map":
             p.add_argument("paths", nargs="+")
         if name == "stagecmp":
