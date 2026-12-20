@@ -633,7 +633,7 @@ void _start(void) {
     probe_readable("VFS-002", "/proc/self/smaps_rollup");
     probe_readable("VFS-003", "/proc/self/smaps");
     probe_readable("VFS-004", "/proc/sys/net/ipv4/ip_forward");
-    probe_readable("VFS-005", "/sys/class/net/lo0/operstate");
+    probe_readable("VFS-005", "/sys/class/net/lo/operstate");
     probe_readable("VFS-006", "/sys/devices/system/cpu/cpu0/topology/core_id");
     probe_readable("VFS-007", "/sys/kernel/mm/transparent_hugepage/enabled");
 

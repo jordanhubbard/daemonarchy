@@ -5,6 +5,7 @@ package(default_visibility = ["//visibility:public"])
 
 exports_files([
     "linuxabi_conformance.c",
+    "linuxabi_glibc_probe.c",
     "test_conformance_contract.py",
 ])
 
