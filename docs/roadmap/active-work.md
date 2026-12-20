@@ -1725,3 +1725,22 @@ remains open; report files do not establish a passing gate.
   - [ ] Stand up unified //build/{rules,nix,toolchain,sysroot,cache,fetch} core with PkgOutputInfo, nix_pkg and nix_system_index; import //kernel (with //kernel/linuxabi and //kernel/linuxdrv KBI contract), //drivers/{native,linux} and //boot; migrate deduplicated //pkgs/<domain>/<name> closures, //profiles and //images; unify Literate AI 1.5.2 Component ownership and archive legacy 1.6.x split repos.
 - **Evidence:**
   - [ ] Pending: unified Bazel + Nix build/index tests and Phase 1 vertical slice on macOS/Linux/FreeBSD, followed by amd64 and aarch64 native kernel/package/ISO/Docker/driver QEMU and hardware acceptance receipts.
+
+### [ ] BOOT-001 — Replace `stand/` with a minimal EFI loader that boots Nix generations (amd64 and arm64)
+
+- **Priority:** P0
+- **Owner:** whole product (boot, kernel, installer, release signing)
+- **Direction:** `stand/` is not imported into the monorepo. Replace it with a new minimal UEFI loader written in C with the hermetic clang (operator decision 2026-12-20: option B of [the boot path scoping](boot-path-replacement.md), in C), built by Bazel for `amd64` and `arm64`. It reads one boot entry per Nix generation from the EFI system partition, implements only the FreeBSD kernel handoff (ELF load, `modulep` metadata, kernel environment, EFI memory map, ACPI or FDT, framebuffer), and needs no ZFS reader because the generation-switching tool places each generation's kernel and modules on the partition. ZFS boot environments stay supported through `vfs.root.mountfrom`.
+- **Conclusion:** The scoping document (read, counted and reasoned from `stand/` sources; nothing built or booted yet) puts the protocol core at about 10,000 to 12,000 of `stand/`'s 145,000 lines and estimates 4,000 to 7,000 lines of C for the new loader (an estimate). Option A (vendoring a native build of the current loader) is kept only as a time-boxed fallback. Third-party loaders cannot supply the handoff and only chainload `loader.efi`. Rust is not chosen: the plan restricts external ecosystems below `//build` and allows audited `no_std` Rust only under `//kernel/linuxdrv` and `//drivers/linux`. Netboot, BIOS, i386, the Forth and Lua interpreters and UFS/ext2/cd9660/NFS/GELI readers are dropped.
+- **Depends on:** MONO-001, SIGN-001
+- **Completion prerequisites:** the operator decisions listed in the scoping document (entry size and garbage collection, ZFS built in or preloaded, GELI, the boot-manifest signature scheme and verifier, firmware Secure Boot on the T2 MacBook, licence policy, which Linux drivers are preloaded).
+- **Implementation:**
+  - [ ] P0: specification of the entry format and the handoff, and the open decisions closed.
+  - [ ] P1: amd64 loader in QEMU with a ZFS root mounted by name, as a `bazel test`.
+  - [ ] P2: arm64 loader in QEMU with both ACPI and FDT.
+  - [ ] P3: generation switch, rollback and failed-boot fallback.
+  - [ ] P4: verified boot (kernel, modules and manifest) with release-step signing and a tamper-refusal test; keys stay off build hosts (SIGN-001).
+  - [ ] P5: lab hardware (MSI Raider, MacBookPro16,1, Raspberry Pi 4 and 5); no Alt+Fn keys.
+  - [ ] P6: the hardware bring-up experiment loop and network console on the new loader; retire the 1.6 loader.
+- **Evidence:**
+  - [ ] Pending: P1 to P6 receipts. Today only the scoping document exists.
