@@ -1,0 +1,241 @@
+# How `daemonarchy-src` and `daemonarchy-ports` are imported into the monorepo (MONO-001)
+
+- **Status:** proposal; the importer, the path map and the first slice (`bin/echo` with the `//:world` staging rules) are implemented and verified on amd64 and aarch64, everything else is design
+- **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
+- **Completion / archival evidence:** pending; slice 1 evidence is in [Slice 1](#slice-1-bin-echo-and-the-world-staging-rules)
+- **Pinned inputs:** `daemonarchy-src` main at `13cef3b59364324b34bcc7911f1516cf907898df` (after #376), `daemonarchy-ports` main at `314d4f1c0322c011fcac10b1c2966f851f479f37`
+- **Method:** full scans of shallow checkouts of both repositories on an amd64 FreeBSD builder, the member classification of this directory, and a real import of one slice built on amd64 and aarch64. Numbers below were measured, not estimated, unless a line says so.
+
+This note implements the decisions of the [unification plan](monorepo-unification-plan.md) (snapshot import, no history, unified `/usr`, amd64 and aarch64 only) and honours the operator's later decision that obsolete components are not imported. It does not change them.
+
+## The shape of the import
+
+```text
+daemonarchy-src checkout ─┐                                   ┌─ build/fetch/provenance/<repo>/<slice>.tsv
+daemonarchy-ports checkout ┼─ monoimport.py ─ path map ─ slice ┼─ the monorepo tree (importer output only)
+build/fetch/freebsd-path-map.json ┘                           └─ "imports" in the path map (repo, slice, commit, files)
+```
+
+- `build/fetch/genpathmap.py` produces `build/fetch/freebsd-path-map.json` from the member classification TSV and the ports list. The table is data and its generator is the record of the policy; a policy change is a change to the generator and a regenerated table.
+- `build/fetch/monoimport.py` (Python 3, standard library only) has four commands: `import` (copy, rewrite, record), `scan` (measure what a whole-tree import would do without writing), `map` (where does this old path go) and `stagecmp` (compare two staged file lists modulo the map).
+- A **slice** (`build/fetch/slices/<name>.json`) names the source prefixes to import, source prefixes to skip, calls to drop and the world member lists to filter. A slice is how the 99,000 files of src are landed in reviewable pieces; the path map is the same for all of them.
+- The importer **never overwrites a file it does not own** (a path that no `provenance/*/*.tsv` lists). Hand-written files such as `build/sysroot/BUILD.bazel` are changed by hand-written commits; `--force` exists and is not used.
+- It is **deterministic and re-runnable**: files are processed in sorted order, nothing depends on time or host, a file is rewritten only when its content differs, and a file the previous run of the same slice wrote and the new source no longer has is removed. Re-importing a newer commit therefore produces the diff of the upstream change plus nothing else. The tests assert this (a second run writes 0 files, one changed source file writes 1, a deleted source file removes 1).
+
+## Path mapping
+
+### Rules
+
+The map is an ordered set of directory-prefix rules, the **longest `from_prefix` wins**, always at a directory boundary (`lib/libc/` never matches `lib/libcrypt/`). Exclusions are checked first and win over rules. A path no rule covers is *unmapped*: it is reported and not imported. The whole src tree currently has **0 unmapped files**.
+
+| Layer | What it holds | Count |
+|---|---|---|
+| Package rules | one per classified world package: `usr.bin/foo/` to `<target>/foo/` where `<target>` is the classification's `pkgs/<domain>` and the legacy install directory (`bin`, `sbin`, `usr.bin`, `usr.sbin`, `libexec`, `lib`, `secure/lib`, `cddl/usr.bin`...) is dropped | 1,131 src |
+| Structural defaults | what no package covers: `sys/` to `kernel/core/` (with `sys/compat/linux` to `kernel/linuxabi`, `sys/compat/linuxkpi` to `kernel/linuxdrv`, `sys/modules` to `drivers/native`), `contrib/` and `crypto/` to `third_party/`, `include/` to `pkgs/core/include/`, `share/` to `system/share/`, `etc/` to `system/overlay/etc/`, `tests/` to `tests/freebsd/`, `tools/` to `tests/freebsd-tools/`, `sysroot/`, `toolchain/`, `build/` and `config/` to `build/...`, `nix/` to `build/nix/world/`, `licenses/` to `licenses/freebsd/` | 22 defaults and 19 legacy-directory fallbacks (`bin/` to `pkgs/core/` and so on, for what no package rule covers) |
+| Port rules | one per converted port origin (`bazel/ports.list`, minus `ports-mgmt`), plus `bazel/` to `build/ports/`, `nix/` to `build/nix/ports/` and `tests/` to `tests/ports/` | 2,967 |
+| Exclusions | whole directories left behind (below) | 87 |
+| File excludes | by glob: BSD make files (src outside third-party code, and every port's `Makefile`) and the non-target architecture directories (below) | 24 |
+
+Nested packages keep their relative layout (`lib/libc/tests` to `pkgs/core/libc/tests`, `lib/libcasper/services/cap_dns` to `pkgs/core/libcasper/services/cap_dns`), so package-relative labels and paths inside a package never change. Only references that cross a package boundary are rewritten. `genpathmap.py` stops with an error when two source packages would land on the same directory; with the classification as it is, none do (16 basenames repeat, all as `tests` or under different parents).
+
+Two choices need the operator because they are not in the plan:
+
+1. **`third_party/`** is a new top-level directory for the vendored upstream snapshots of `contrib/` and `crypto/` (LLVM, OpenSSL, OpenSSH, libarchive, sqlite3, libecc, krb5, ...). The plan's layout has no home for them and says they are eventually fetched by digest through `//build/fetch`. Until each one is, it has to live somewhere in the tree; `third_party/<name>` keeps the upstream's own layout so a security patch translates by path. `sys/contrib` stays under `kernel/core/contrib` with the kernel.
+2. **Tests stay with their package** (`pkgs/core/libc/tests`), not in `//tests`, which is where finding 8 of the member analysis would put them. The classification TSV already gives them their package's target, and moving a nested package would rewrite its relative references. Moving them later is a mechanical second pass.
+
+### Ports origins
+
+`category/port` maps to `pkgs/<domain>/<port>`; a name that collides across categories gets `-<category>` appended (the generator reports it; none collide today). The domain per category:
+
+| Domain | Categories |
+|---|---|
+| `pkgs/dev` | devel, lang, java, benchmarks |
+| `pkgs/libs` | archivers, converters, math, textproc |
+| `pkgs/net` | net, net-mgmt, net-p2p, dns, mail, ftp, irc, news, comms |
+| `pkgs/storage` | databases, filesystems |
+| `pkgs/security` | security |
+| `pkgs/sys` | sysutils, shells |
+| `pkgs/desktop` | x11, x11-*, graphics, audio, multimedia, print, deskutils, accessibility |
+| `pkgs/containers` | virtualization |
+| `pkgs/linux-compat` | emulators, and any `linux-*` / `linux_base-*` origin |
+| `pkgs/apps` | everything else, including the language-specific categories (arabic, chinese, french, ...), games, www, editors, science, misc, cad, finance |
+| `drivers/linux` | `graphics/*-kmod` (kernel modules are drivers, not packages) |
+| not imported | `ports-mgmt` (1.7 drops pkg and ports management) |
+
+The category defaults are a starting point for review: `textproc` and `databases` hold both libraries and applications, `emulators` holds `qemu` next to `linux_base`. Per-origin overrides are a list in `genpathmap.py` (`PORT_OVERRIDES`).
+
+Only the **2,967 converted ports** (`bazel/ports.list`) are imported: 11,749 files, 37 MB with the `bazel/` and `nix/` directories (their Makefiles are excluded: 37,087 files in all). The other 176,000 files (588 MB) of the ports tree are the unconverted ports and their Makefiles; per decision 4 of the plan they come in on demand through the importer, one origin at a time, when the port is converted. A port directory brings `BUILD.bazel`, `distinfo`, `pkg-plist`, `pkg-descr` and `files/`; its `Makefile` is not imported (see make files below), so the generated header of the port's `BUILD.bazel` ("Do not edit; edit the Makefile") has to change to "imported from daemonarchy-ports" in the same slice; the importer does not do that yet.
+
+### What is not imported (exclusions, with measured size)
+
+| Exclusion | Files | MB |
+|---|---|---|
+| non-target architectures (`i386`, `arm`, `armv7`, `powerpc*`, `riscv` as a directory name anywhere) | 5,997 | 44.7 |
+| BSD make files outside third-party code (`Makefile`, `Makefile.*`, `*.mk`, `Makefile.depend*`) | 5,881 | 4.0 |
+| Heimdal (`kerberos5/`, `crypto/heimdal`) | 2,473 | 20.5 |
+| ntp (`contrib/ntp`, `usr.sbin/ntp`: a leaf service, from the port) | 1,547 | 27.6 |
+| wpa (`contrib/wpa`, `usr.sbin/wpa`: from the port) | 956 | 19.4 |
+| `stand/` | 777 | 4.5 |
+| sendmail (`contrib/sendmail` and `lib/libsm*`) | 634 | 6.1 |
+| unbound (`contrib/unbound`: from the port) | 373 | 11.7 |
+| `packages/` | 288 | 0.2 |
+| analysis drop candidates (`pkg`, ppp, ypldap, the ipf family, `libexec/tftpd`...) | 270 | 2.2 |
+| root files and directories the monorepo has its own copy of (`AGENTS.md`, `MODULE.bazel`, `docs/`, `.github/`...) | 136 | 1.7 |
+| `release/`, `targets/`, `rescue/`, `usr.sbin/bsdinstall`, tcp_wrappers, telnet, `usr.bin/tftp`, `lib/libtelnet` | 361 | 1.4 |
+| **Total excluded of 118,992** | **19,693** | **144** |
+
+Two exclusions go beyond the operator's list and are marked in the generator for review: `usr.sbin/ntp`, `usr.sbin/wpa` (and `contrib/unbound`) follow their `contrib/` source because the dedupe decision makes them leaf services from ports, and `usr.bin/tftp` and the `libsm*`/`libtelnet` libraries are built from, or only used by, components that are left behind. The scan found them as the targets of 1,000-odd references from imported files; see [references to left-behind code](#references-to-left-behind-code).
+
+The architecture rule matches a directory component. It removes `lib/libc/i386`, `sys/i386`, `sys/arm`, `sys/powerpc`, `sys/riscv`, the 32-bit device trees under `sys/contrib/device-tree/src/{arm,powerpc,riscv}` and the same in `contrib/`. It does not touch `arm64`, `aarch64`, `amd64`, `x86` or LLVM's upper-case `ARM`/`PowerPC`/`RISCV` target directories, which the in-tree LLVM keeps building for cross targets until the operator says otherwise.
+
+### Size of the import
+
+Measured on the checkouts (tracked files only):
+
+| | Files | Working tree |
+|---|---|---|
+| `daemonarchy-src`, all | 118,992 | 1,552 MB |
+| `daemonarchy-src`, imported by the full map | 99,299 | 1,409 MB |
+| `daemonarchy-ports`, all | 187,937 | 625 MB |
+| `daemonarchy-ports`, converted ports and its build directories | 11,749 | 37 MB |
+
+By destination, the src side is `kernel/core` 503 MB, `third_party/llvm-project` 295 MB, `system/share` 80 MB, `third_party/libecc` 74 MB, `tests/freebsd-tools` 68 MB, `third_party/openssl` 53 MB, `pkgs/core` 53 MB. (The "about 2.9 GB" and "about 2.7 GB" of the plan are the GitHub sizes of the repositories with their history; a depth-1 clone of src has a 366 MB pack, of ports 138 MB, which is the size to expect for the snapshot.)
+
+## Provenance
+
+Every import records, per file, **source repository, source commit, original path, git blob id and the SHA-256 of what was written**:
+
+- `build/fetch/provenance/<repo>/<slice>.tsv`, one row per written file: `new_path  old_path  git_blob  sha256  mode`, with the repository and commit in the header. The blob id is the id in the source repository, so a file's upstream history is `git log -- <old_path>` there, and it stays valid after the source repositories are archived.
+- the `imports` array of the path map: `{repo, slice, commit, files}`, one entry per slice, replaced on re-import.
+- the commit message of every importer commit names the source commits (the PR bodies of the import PRs repeat them).
+
+**`.literate/repository-lineage.json` is not written by the importer.** The plan says provenance goes there, but that file's nodes are Literate AI project identities (`urn:literate-ai:schema:v1:repository-lineage-node`, exact revisions, content identities of whole projects, with a 128-node limit) that `litai reparent` computes and validates; an importer writing them by hand would produce nodes that do not verify. The src and ports repositories enter the lineage as parents of the monorepo through litai, at the cutover (phase 5); the per-file provenance above is what litai does not carry. This is a deviation from the plan and needs the operator's agreement.
+
+## Rewriting labels and path literals
+
+### What the BUILD files contain
+
+Measured over every `BUILD.bazel`, `*.bzl` and `MODULE.bazel` of src (3,257 files, 2,378 `load("//...")` statements) and ports (3,150 files, 3,014 loads). Counts are string literals.
+
+| Kind | src literals (files) | ports literals (files) | Handled by |
+|---|---|---|---|
+| absolute label `//pkg:name`, `//pkg` | 26,631 (3,198) | 8,541 (3,046) | label rewrite |
+| labels inside longer strings (`$(location //x:y)`, genrule commands) | 52 (35) | 3 (2) | label rewrite, embedded form |
+| external label `@repo//...` | 1,361 (1,188) | 3,368 (3,039) | left alone, except repository names that encode a path (below) |
+| package-relative label `":x"` | 765 (197) | 101 (32) | never changes: packages move whole |
+| root-relative path (`"contrib/expat/lib/expat.h"`, `"sys/contrib/openzfs"`) | 3,416 (155) | 5,948 (3,010) | path rewrite where it is root-relative; in ports almost all are package-relative `plist` paths and stay |
+| `-I`, `-isystem`, `-iquote`, `-L` with a root-relative directory | 1,773 (511) | | include-flag rewrite, always root-relative |
+| path embedded in a longer string | 493 (89) | 7 (4) | path rewrite (mostly prose, see below) |
+
+By construct: `glob(` 750 calls in 8 files (mostly `build/` and `sys/`, package-relative: unchanged), `exports_files(` 1,238 in 4 files, `genrule(` 424 in 17 files, `$(location|execpath|rootpath)` 604 in 16 files, `includes = [` 161, `-I.` / `-I$(GENDIR)` / `-I$(BINDIR)` 247, `Label(` 5, `repository_ctx` 29 in 3 files (`sys/modules/systree.bzl`, `sys/conf/ksrc.bzl`, `sysroot/repo.bzl`), `/usr/src` or `/usr/obj` in strings 404 in 5 files (install paths in the world rules, not source paths: unchanged), `package_group` 0, `visibility` with a package label 2.
+
+### What the importer rewrites
+
+A scan of the whole src tree with the generated map (11 seconds), counting only files that would be imported:
+
+| Rewrite | Count |
+|---|---|
+| labels mapped to the new package (`//lib/libc:libc.so.7` to `//pkgs/core/libc:libc.so.7`) | 22,606 |
+| `-I`/`-isystem`/`-L` directories mapped | 1,175 |
+| other root-relative paths mapped (existence-checked, below) | 1,510 |
+| paths that look root-relative but exist relative to the package, so were kept | 760 |
+| references to left-behind packages (excluded); the prune step removed some in 22 files | 560 |
+| references to unmapped paths | 4 |
+
+The rules, all in `monoimport.py` and all mechanical:
+
+1. Only string literals outside comments and outside triple-quoted docstrings are touched.
+2. A whole-string label `//pkg:name` has its package mapped by the path map. A label inside a longer string (`$(location //x:y)`) likewise. `//conditions:*`, `//visibility:*` and `@repo//` labels are left alone.
+3. A path in an `-I`, `-isystem`, `-iquote` or `-L` flag, or after `$(GENDIR)/` or `$(BINDIR)/`, starts at the repository root by definition and is mapped.
+4. Any other string token starting with a top-level directory of the source (`contrib/...`, `sys/...`, `lib/...`) is ambiguous: `srcs = ["lib/x.c"]` inside `bin/foo` is a file of the package. The importer checks the **source tree**: if the path exists relative to the BUILD file's directory it is package-relative and kept (760 cases), else if it exists at the root it is root-relative and mapped.
+5. Calls to rules the monorepo replaces are dropped with their `load` symbols (`drop_calls` in the slice). Slice 1 drops `nix_package` and `fs_image`, because the legacy `nix/` directory is not imported yet; when it is (`build/nix/world/`), its labels are rewritten by rule 2 and nothing needs dropping.
+6. A dependency on an excluded package, when it is a list element on a line of its own, is removed with its line (`prune_excluded_labels`); one that is not is rewritten to `//:pruned-excluded-dependency`, which fails loudly, and counted. The 13 such cases in src are reported by every scan.
+7. The member lists of `build/world_members.bzl` are filtered to the packages the slice imported and mapped: slice 1 keeps 1 of 3,125 members.
+
+### What a string scan cannot see (hand-written commits)
+
+These are classes of path knowledge the importer does not guess, found by the scan:
+
+- **Repository rules that build paths from components**: `ws.get_child("sys", "sys", "param.h")` in `sysroot/repo.bzl` (and `COPYRIGHT`, `share/examples/etc/bsd-style-copyright`), plus the 3,919 source paths in `sysroot/manifest.txt`, `ksrc.bzl` and `systree.bzl`. The manifest is a data file; a `tsv-path-column` transform (map column 2 or 3 of a table) is the mechanical answer and is the first thing the hermetic-sysroot slice adds to the importer. The `.bzl` repo rules are edited by hand in that slice.
+- **Logic over package names**: `world.bzl` compares `pkg == "sys"` and `pkg.startswith("sys/modules/")`. The second is a path literal and was mapped to `drivers/native/`; the first is a bare name and was not. Slice 1 does not stage kernel members, so this is left for the kernel slice, which edits `world.bzl` by hand.
+- **Names derived from a path**: every converted port refers to its distfile as `@ports_hub//:sysutils_filemon_src` (3,016 references), a repository name built from the origin by `bazel/extensions.bzl`. The importer needs a rule that rewrites that form with the origin map and the extension needs the same change; this is part of the first ports slice.
+- **MODULE.bazel**: `use_repo_rule(...)` of `ksys`, `systree`, `freebsd_sysroot` with `//sys/conf:ksrc.bzl` etc. The root `MODULE.bazel` is hand-written and takes those lines in the slice that needs them, with the labels from `map`.
+- **Generated files** (`nix/comp_*.bzl`, ports `BUILD.bazel` generated by `mk2bazel`): imported as they are, with labels rewritten; not regenerated.
+- **Prose**: comments and docstrings still say `bin/ls`. Left; not worth a transform.
+
+### References to left-behind code
+
+Of the 560 references from imported files to excluded packages, almost all are in the legacy `nix/` component lists (which name every member) and in `build/` member lists, both filtered or regenerated per slice. The real code dependencies are few: `libwrap` used by `inetd`, `rpcbind`, `bsnmpd` and `opensm` (14), `libexec/tftpd` (3), the ipf tools and `ypldap` pointing at themselves, and `contrib/ntp`/`contrib/wpa` from the leaf packages that are themselves excluded. They need a decision per consumer (drop the optional feature, or keep tcp_wrappers); the importer reports them and does not choose.
+
+## Moving the build infrastructure
+
+| From (src or ports) | To | Notes |
+|---|---|---|
+| `build/world.bzl`, `build/lib.bzl`, `build/world_members.bzl`, `build/BUILD.bazel` | `build/` (same names) | slice 1. `BUILD.bazel` of src's root, which instantiates `//:world`, is replaced by a hand-written target in the monorepo root `BUILD.bazel` (it only differs by the member lists). |
+| `build/atf_test.bzl`, `ltest.bzl`, `snmp.bzl`, `check-world.sh`, `build/cache/*` | `build/` (same names) | with the slices that use them |
+| `sysroot/` | `build/sysroot/` | **conflicts** with the hand-written `build/sysroot/{BUILD.bazel,abi.bzl}`, a smaller port of the same idea (`hermetic` default off, an ABI fingerprint over the KBI targets). The hermetic-sysroot slice replaces it with a hand-written commit that merges `abi_fingerprint` into the imported package; the importer will refuse until then. |
+| `toolchain/` | `build/toolchain/` | same: the hand-written `cc_toolchain_config.bzl` says "ported from daemonarchy-src" and lacks `native_cc`, `gen_include` and the installed-subdirectory include paths. Replaced in the same slice. |
+| `nix/` (`defs.bzl`, `components.bzl`, `comp_*.bzl`, `install-world.sh`...) | `build/nix/world/` | per-package `nix_package` calls keep working through label rewriting until the unified `nix_pkg` generates them from the package targets. |
+| ports `bazel/` (`ports.bzl`, `fetch.bzl`, `extensions.bzl`, `driver`, `recipes`, `golock`, `toolchain.bzl`) | `build/ports/` | the `port` rule is transitional; `upstream_build` replaces it as ports convert |
+| ports `nix/` (`nix_port.bzl`, `nixindex.py`, `tables`) | `build/nix/ports/` | |
+| `.bazelrc`, `.bazelversion`, `MODULE.bazel`, root `BUILD.bazel`, `AGENTS.md`, docs | not imported | the monorepo has its own; hand-written changes |
+
+## Equivalence check
+
+The claim to prove for every slice: **the files `//:world` stages after the import are the files it staged before, modulo the path map, on amd64 and aarch64.**
+
+1. **Before**: in the source repository at the pinned commit, `bazel build //:world` (or a `//<slice>:world` `obj_stage` with the same members for a slice), and list the staged tree as `sha256<TAB>path` (`find`, `sha256 -q`).
+2. **After**: in the monorepo, `bazel build //:world`, same listing.
+3. `monoimport.py stagecmp --map build/fetch/freebsd-path-map.json --repo daemonarchy-src --require-same-content BEFORE AFTER`. It maps the package part of every `usr/src/<machine>/<package>/<file>` path of BEFORE by the longest package prefix that maps, then reports files missing after, files extra after, files whose path could not be mapped and files with the same path and a different hash. It exits 0 only when the sets are equal and, with `--require-same-content`, the hashes too.
+
+The build is configured the same on both sides: `--//sysroot:hermetic=false --//sysroot:hermetic_link=false` before (the hermetic sysroot is not imported yet), the monorepo default after.
+
+For ports and for Nix: the unit is the package's `install.list`/plist. Before, `bazel build` of the port's `nix_port` target in daemonarchy-ports yields a plist and an install list; after, the `nix_pkg` of the imported port yields `install.list`. The two file lists are compared modulo the unified `/usr` prefix mapping (`/usr/local/` to `/usr/`), with `stagecmp` run per package on listings of `sha256<TAB>path`; paths are the same, only the prefix differs. That mapping is a table in the ports slices, not part of this one.
+
+A full `//:world` comparison is run once per slice that adds members, and once for the whole import before any PR removes a component from the lists derived from 1.6. Each side builds once; the source side's cache entries cannot serve the monorepo side because labels and paths are part of the action keys.
+
+## Large files and the push
+
+**Largest files** (tracked, among the imported ones): `third_party/libecc/src/wycheproof_tests/libecc_wycheproof_tests.h` 49.4 MB, `kernel/core/contrib/openzfs/tests/.../zpool_create/draidcfg.gz` 21.7 MB, `kernel/core/dev/qlnx/qlnxe/reg_addr.h` 16.9 MB, `third_party/libecc/src/examples/sig/rsa/rsa_pkcs1_tests.h` 16.2 MB, `tests/freebsd-tools/tools/locale/etc/final-maps/map.UTF-8` 12.9 MB, `third_party/llvm-project/libc/src/__support/ryu_long_double_constants.h` 12.5 MB, `kernel/core/dev/qlxgbe/ql_fw.c` 11.0 MB, `system/share/colldef/zh_CN.GB18030.src` 10.2 MB, `third_party/sqlite3/sqlite3.c` 9.6 MB, `third_party/libsamplerate/high_qual_coeffs.h` 9.2 MB. In the ports tree the largest is `x11-themes/flat-remix-icon-themes/pkg-plist` at 23.4 MB (unconverted, not imported).
+
+**Nothing reaches GitHub's 100 MB limit; the largest file is 49.4 MB**, just under the 50 MB warning. No file needs Git LFS and none needs a digest fetch for size reasons. The libecc Wycheproof vectors (65 MB in two test headers) and the OpenZFS test data are the candidates to move to `//build/fetch` with SHA-256 digests if the operator wants the repository smaller, since they are only inputs of upstream test suites; that is a choice, not a necessity, and the importer does not do it.
+
+**Push plan.** The snapshot is about 1.4 GB of working tree in about 100,000 files; src's depth-1 pack is 366 MB, so expect a pack in the 350 to 400 MB range for src and under 20 MB for ports, below GitHub's roughly 2 GB push limit but too large and too many files for one request:
+
+- The GitHub git-data API cannot take it: one blob per request (99,000 calls), a tree of 99,000 entries per directory level, and no resume. It is only suitable for the small hand-written commits.
+- **Clone-based pushes**: the importer runs on a builder against a local clone of the monorepo, one slice per commit, and the commits are pushed with plain `git push` of a branch. The builders have no push credentials (and must not); the branch is fetched from the builder by an operator-side machine that has them (`git fetch builder:path branch`, or a `git bundle` over ssh) and pushed from there. Each push stays under about 150 MB by cutting the import into slices of one `third_party/<name>`, one `drivers/native` group, one `kernel/core` subdirectory at a time (LLVM 295 MB raw is a push of its own, `kernel/core` is five or six).
+- Each slice is its own PR to `release/1.7.x` with the importer's commit separate from the hand-written commit that wires it in. GitHub shows only the first 3,000 files of a PR diff; reviewers review the importer (tests, the map, the scan numbers) and the hand-written commit, and spot-check the output with `monoimport.py map` and the provenance table, not by reading 38,000 kernel files.
+- Order of slices (each leaves `//:world` building and the equality check green): 1 `bin/echo` and the staging rules (done); 2 the hermetic sysroot, the toolchain and `include/` with the manifest transform; 3 `lib/libc` and its dependencies, then the rest of `lib/` and `bin/`, `sbin/`; 4 `usr.bin/`, `usr.sbin/`, `libexec/`; 5 `third_party/` per upstream; 6 `kernel/core`, `drivers/native`; 7 `tests/`; 8 the converted ports by domain.
+
+## Slice 1: `bin/echo` and the `//:world` staging rules
+
+The smallest slice that exercises every mechanism: a source package with a root-relative label, a dropped call, a make file exclusion, the member list filter, provenance and a build whose output is compared. It does not bring a toolchain: the monorepo's existing hand-written C toolchain (host headers and libraries) builds it, and the baseline is built the same way (`--//sysroot:hermetic=false --//sysroot:hermetic_link=false`), so what is compared is what the import changed.
+
+Imported (importer output): `pkgs/core/echo/{BUILD.bazel,echo.c,echo.1}` (from `bin/echo`; its `tests/` is skipped by the slice, its `Makefile` excluded, `nix_package` and `fs_image` dropped), `build/{BUILD.bazel,world.bzl,lib.bzl}`, `build/world_members.bzl` filtered to `//pkgs/core/echo:echo`, and the provenance table. Hand-written: the `//:world` target in the root `BUILD.bazel`, the test target and this note.
+
+Result, amd64 (FreeBSD 16.0-CURRENT, 24 CPUs) and aarch64 (FreeBSD VM):
+
+```text
+$ monoimport.py stagecmp --map build/fetch/freebsd-path-map.json --repo daemonarchy-src --require-same-content BEFORE AFTER      # amd64
+before: 1 files, after: 1 files
+missing after import: 0, extra after import: 0, unmapped before-paths: 0
+same path, different content hash: 0
+FILE SETS EQUAL modulo the path map
+
+  87cab0352bbf08ebf427900095daa8fa587584510a9d75a649f5e52ddcbe1be5  world/usr/src/amd64.amd64/bin/echo/echo          (src)
+  87cab0352bbf08ebf427900095daa8fa587584510a9d75a649f5e52ddcbe1be5  world/usr/src/amd64.amd64/pkgs/core/echo/echo    (monorepo)
+
+  a04975ad479cff379b675f783fc4c6600b9cb40ca402be90fdbb8ae23137d14e  world/usr/src/arm64.aarch64/bin/echo/echo        (src)
+  a04975ad479cff379b675f783fc4c6600b9cb40ca402be90fdbb8ae23137d14e  world/usr/src/arm64.aarch64/pkgs/core/echo/echo  (monorepo)
+```
+
+The staged binaries are byte-identical on both CPUs. A file list of one file is a weak test of set equality; what the slice proves is that the mapping, the rewriting, the filtered member list and the `obj_stage` rule work end to end, and that the staged path is the mapped path. Set equality over thousands of files is what slices 3 and 4 add.
+
+## Not done
+
+- Only slice 1 is imported. The hermetic sysroot and toolchain, the `manifest.txt` transform, the kernel, `third_party/`, ports and Nix lists, and the full-`//:world` comparison are not.
+- Nothing was built with the imported hermetic sysroot or the in-tree compiler; slice 1 uses the hand-written toolchain with the host's headers.
+- Ports: the map exists, no port was imported; the `@ports_hub//:..._src` rewrite, the generated-header change and the `/usr/local` to `/usr` plist comparison are designed here and not implemented.
+- The 13 unremovable references to left-behind packages and the real consumers of `libwrap`, `tftpd`, `ipf` need per-consumer decisions.
+- The exclusions beyond the operator's list (ntp, wpa, unbound, `libsm*`, `libtelnet`, `usr.bin/tftp`) and the `third_party/` directory, the tests-with-package choice and the lineage deviation are proposals.
+- AGENTS.md says every change lands on `main` first; this work targets `release/1.7.x` at the operator's direction and AGENTS.md is not edited here.
