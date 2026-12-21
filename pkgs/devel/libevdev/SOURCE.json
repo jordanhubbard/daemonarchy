@@ -9,5 +9,6 @@
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
- "result_digest": "98266d93124b310b2810e4140c20b66951ebb42f2af8665351491bfb22d7e74f"
+ "result_digest": "2f54396f1a50d72df2ca71ce02fdf9733d12cda60bde5b216d0fc154f28a0277",
+ "post_unpack": "event-names.h pre-generated with libevdev/make-event-names.py (Python) and meson.build changed to use it, so the build needs no Python"
 }
