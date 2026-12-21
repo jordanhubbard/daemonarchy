@@ -5,7 +5,7 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 cc_library(
     name = "ctl_headers",
     hdrs = glob(["*.h"]),
-    strip_include_prefix = "/sys",
+    strip_include_prefix = "/kernel/core",
     visibility = ["//visibility:public"],
 )
 

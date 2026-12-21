@@ -413,6 +413,12 @@ class ImportTest(unittest.TestCase):
         self.assertNotIn("bin/ls", out)
         self.assertTrue(out.startswith("COMPONENTS = [") and out.endswith("]\n"))
 
+    def test_strip_include_prefix_root_path_is_mapped(self):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, "bin/gen/x")
+            rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
+            self.assertEqual(rw.text('cc_library(strip_include_prefix = "/bin")', "a/BUILD.bazel"), 'cc_library(strip_include_prefix = "/pkgs/core")')
+
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")

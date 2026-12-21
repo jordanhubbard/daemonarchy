@@ -33,6 +33,7 @@ LABEL_RE = re.compile(r"(?<![\w@/.:~+-])//([\w./+-]*)(?::([\w./+@=%,-]*))?")
 WHOLE_LABEL_RE = re.compile(r"^//([\w./+-]*)(?::([\w./+@=%,-]*))?$")
 # atf_tests(netbsd_dir = "lib/libc/gen") and _NB + "lib/libc/gen/x.c": relative to contrib/netbsd-tests
 KEEP_ATTR_RE = re.compile(r"(\bnetbsd_dir\s*=|\b_NB?\s*\+)\s*[\"']?$")
+STRIP_ATTR_RE = re.compile(r"\bstrip_include_prefix\s*=\s*[\"']?$")
 SKIP_PKGS = ("conditions", "visibility")
 
 
@@ -366,7 +367,11 @@ class Rewriter:
                 continue  # docstrings are prose: their path mentions are not rewritten
             body = text[a:b]
             # a value relative to a directory of its own, not to the tree root: its labels are mapped, its paths are not
-            nb = self.string(body, here, pkgdir, paths=not KEEP_ATTR_RE.search(text[max(0, a - 40):a]))
+            if STRIP_ATTR_RE.search(text[max(0, a - 40):a]) and body.startswith("/") and self._exists(body.strip("/")):
+                moved = self.pm.map(self.repo, body.strip("/"))  # cc_library(strip_include_prefix = "/sys"): a repository-root path
+                nb = "/" + moved if moved else body
+            else:
+                nb = self.string(body, here, pkgdir, paths=not KEEP_ATTR_RE.search(text[max(0, a - 40):a]))
             if nb != body:
                 out.append(text[last:a])
                 out.append(nb)
