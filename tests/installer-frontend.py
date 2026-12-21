@@ -160,7 +160,7 @@ class InterviewTests(unittest.TestCase):
 
     def test_answers_become_a_valid_configuration(self):
         # profile 1, disk 1 (only nda0 is free), erase confirmation, host, account, zone, dhcp, then the two opt-ins
-        out, p = self.run_interview(["1", "1", "nda0", "box", "alice", "Europe/Berlin", "", "n", "y"], ["pw", "pw", "pw", "pw"])
+        out, p = self.run_interview(["1", "1", "nda0", "box", "alice", "Europe/Berlin", "", "", "n", "y"], ["pw", "pw", "pw", "pw"])
         c = cfg.parse(out)
         self.assertEqual((c.disk, c.profile, c.confirm_erase, c.hostname, c.timezone), ("nda0", "base", "nda0", "box", "Europe/Berlin"))
         self.assertEqual(c.accounts[0].name, "alice")
@@ -173,25 +173,25 @@ class InterviewTests(unittest.TestCase):
         self.assertNotIn("nda1  100", p.text())           # a disk with a mounted partition is not offered
 
     def test_privacy_statement_precedes_the_crash_questions(self):
-        _o, p = self.run_interview(["1", "1", "nda0", "box", "alice", "", "", "", ""], ["pw"] * 4)
+        _o, p = self.run_interview(["1", "1", "nda0", "box", "alice", "", "", "", "", ""], ["pw"] * 4)
         text = p.text()
         self.assertIn("review queue", text)
         self.assertIn("YOUR GitHub account", text)
         self.assertLess(text.index("review queue"), text.index("Offer to file an issue"))
 
     def test_opt_ins_default_to_no(self):
-        out, _p = self.run_interview(["1", "1", "nda0", "box", "alice", "", "", "", ""], ["pw"] * 4)
+        out, _p = self.run_interview(["1", "1", "nda0", "box", "alice", "", "", "", "", ""], ["pw"] * 4)
         self.assertEqual(out["crash_reporting"], {"install_failures": False, "platform_success": False})
 
     def test_static_network(self):
-        out, _p = self.run_interview(["1", "1", "nda0", "box", "alice", "", "n", "em0", "192.0.2.10/24", "192.0.2.1", "1.1.1.1 9.9.9.9", "", ""],
+        out, _p = self.run_interview(["1", "1", "nda0", "box", "alice", "", "n", "em0", "192.0.2.10/24", "192.0.2.1", "1.1.1.1 9.9.9.9", "", "", ""],
                                      ["pw"] * 4)
         self.assertEqual(out["network"], {"mode": "static", "interface": "em0", "address": "192.0.2.10/24", "gateway": "192.0.2.1",
                                           "dns": ["1.1.1.1", "9.9.9.9"]})
         cfg.parse(out)
 
     def test_wrong_confirmation_is_caught_by_the_plan_not_hidden(self):
-        out, _p = self.run_interview(["1", "1", "nda1", "box", "alice", "", "", "", ""], ["pw"] * 4)
+        out, _p = self.run_interview(["1", "1", "nda1", "box", "alice", "", "", "", "", ""], ["pw"] * 4)
         disks, profiles = fixtures()
         with self.assertRaises(planner.PlanError) as cm:
             planner.build_plan(cfg.parse(out), disks[0], profiles, model.SetInfo("a" * 64, "base", "1", 3, GIB, "amd64", "", "verified"), "amd64", 8 * GIB)

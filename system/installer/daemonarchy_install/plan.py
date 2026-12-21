@@ -9,6 +9,7 @@ Phases and stages are those of ``progress-model.py`` (PHASES, STAGES), so the in
 from .bootentry import BootEntry, DEFAULT_FILE
 from .catalog import CatalogError, select_profile
 from .layout import ALTROOT as DEFAULT_ALTROOT, ESP_LABEL, SWAP_LABEL, ZFS_LABEL, LayoutError, part_dev, plan_layout
+from . import source as srcmod
 from .model import ARCHES, GIB, Plan, Step
 
 LOADER_NAMES = {"amd64": "EFI/BOOT/BOOTX64.EFI", "aarch64": "EFI/BOOT/BOOTAA64.EFI"}
@@ -49,7 +50,7 @@ def _zfs_create(pool, ds):
     return argv + ["%s/%s" % (pool, ds.name)]
 
 
-def build_plan(config, disk, profiles, set_info, arch, ram_bytes, altroot=DEFAULT_ALTROOT):
+def build_plan(config, disk, profiles, set_info, arch, ram_bytes, altroot=DEFAULT_ALTROOT, source_info=None):
     """Return the Plan. ``disk`` is the model.Disk named by ``config.disk``; ``altroot`` is where the target is mounted
     (tests use a scratch directory)."""
     ALTROOT, ESP_MOUNT = altroot, altroot + "/boot/efi"
@@ -62,7 +63,17 @@ def build_plan(config, disk, profiles, set_info, arch, ram_bytes, altroot=DEFAUL
     except (CatalogError, LayoutError) as e:
         raise PlanError(str(e))
     pool_room = disk.size - config.esp_mib * (1 << 20) - config.swap_mib * (1 << 20)
-    need = set_info.nar_bytes * 2 + 4 * GIB
+    if config.source == "set":
+        if source_info is None:
+            raise PlanError("source set requested but no source set was resolved (set source_set, or the profile's source_set)")
+        if source_info.signature != "verified" and not (source_info.signature == "unsigned-dev" and config.allow_unsigned_dev):
+            raise PlanError("the source set's signature was not verified (%s); install only a source set signed by a trusted key" % source_info.signature)
+        if source_info.signature == "unsigned-dev":
+            warnings.append("DEVELOPMENT INSTALL: the source set is not signed; it is accepted only because allow_unsigned_dev is set")
+    elif config.source == "git":
+        warnings.append("the monorepo is cloned from %s: git content is NOT signature-checked" % config.source_git)
+    extra = source_info.nar_bytes if (config.source == "set" and source_info) else 0
+    need = (set_info.nar_bytes + extra) * 2 + 4 * GIB
     if pool_room < need:
         raise PlanError("the set unpacks to %.1f GiB; with working space the pool needs %.1f GiB and %s leaves %.1f GiB"
                         % (set_info.nar_bytes / GIB, need / GIB, disk.name, pool_room / GIB))
@@ -119,6 +130,8 @@ def build_plan(config, disk, profiles, set_info, arch, ram_bytes, altroot=DEFAUL
         name="layout-files", params={"set": set_info.digest, "target": ALTROOT})
     add("generation", "Create the system profile and generation 1", "install", "packages", kind="action",
         name="create-generation", params={"set": set_info.digest, "target": ALTROOT, "profile": profile.id, "generation": 1})
+    if config.source != "none":
+        srcmod.source_steps(config, pool, ALTROOT, source_info, add)
     entry = BootEntry(profile.id, 1, "%s (generation 1)" % profile.title, set_info.digest, "nix/gen-1/kernel", root_ds,
                       interim=True)
     add("boot-entry", "Write the boot entry for generation 1 (format provisional until BOOT-001 P0)", "loader", "loader",
@@ -147,5 +160,7 @@ def build_plan(config, disk, profiles, set_info, arch, ram_bytes, altroot=DEFAUL
     summary = {"disk": d, "arch": arch, "profile": profile.id, "set": set_info.digest, "set_signature": set_info.signature,
                "packages": set_info.paths, "unpacked_bytes": set_info.nar_bytes, "pool": pool, "boot_environment": be,
                "destructive": [s.id for s in steps if s.destructive], "steps": len(steps),
-               "boot": "interim 1.6 loader; entry written for the BOOT-001 loader"}
+               "boot": "interim 1.6 loader; entry written for the BOOT-001 loader",
+               "source": {"none": "none", "set": "monorepo from set %s" % (source_info.digest[:12] if source_info else ""),
+                          "git": "monorepo cloned from %s" % config.source_git}[config.source]}
     return Plan(arch, profile, d, steps, warnings, summary)
