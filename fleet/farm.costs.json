@@ -1,0 +1,7 @@
+{
+  "pkgs/toolchain/clang-dev/libllvm:": 150,
+  "pkgs/toolchain/clang-dev/libclang:": 150,
+  "pkgs/toolchain/clang-dev/liblldb:": 60,
+  "pkgs/toolchain/clang-dev/libllvmextras:": 30,
+  "pkgs/toolchain/clang-dev/libclangextras:": 30
+}

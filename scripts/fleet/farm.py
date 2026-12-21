@@ -112,15 +112,26 @@ def query_targets(cfg, worker, commit):
     return labels
 
 
-def partition(targets, workers):
-    """Deterministic weighted round robin: weight is the worker's CPU count. Same input, same shares."""
+def target_cost(label, costs):
+    """Relative cost of a target: the largest cost whose key is a substring of the label, else 1."""
+    return max([c for k, c in costs.items() if k in label] or [1])
+
+
+def partition(targets, workers, costs=None):
+    """Deterministic weighted greedy: costliest first onto the worker with the least load per CPU.
+
+    With no costs every target costs 1 and this is a weighted round robin. Same input, same shares."""
+    costs = costs or {}
     ws = sorted(workers, key=lambda w: w["name"])
     weight = {w["name"]: max(1, int(w.get("cpus", 1))) for w in ws}
+    load = {w["name"]: 0 for w in ws}
     shares = {w["name"]: [] for w in ws}
-    for t in sorted(targets):
-        pick = min(ws, key=lambda w: ((len(shares[w["name"]]) + 1) / weight[w["name"]], w["name"]))
+    for t in sorted(sorted(targets), key=lambda t: -target_cost(t, costs)):
+        c = target_cost(t, costs)
+        pick = min(ws, key=lambda w: ((load[w["name"]] + c) / weight[w["name"]], w["name"]))
+        load[pick["name"]] += c
         shares[pick["name"]].append(t)
-    return shares
+    return {k: sorted(v) for k, v in shares.items()}
 
 
 def abi_targets(cfg, commit, by_abi_workers):
@@ -214,6 +225,7 @@ def main(argv=None):
     ap.add_argument("--mode", choices=["fill", "proof"], default="fill")
     ap.add_argument("--worker", action="append", help="restrict to these workers (required once for proof)")
     ap.add_argument("--report", help="write the JSON report here")
+    ap.add_argument("--costs", help="JSON {label substring: relative cost}; default fleet/farm.costs.json")
     ap.add_argument("--poll", type=int, default=30)
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
@@ -239,6 +251,8 @@ def main(argv=None):
     if a.command == "targets":
         print(json.dumps(lists, indent=1))
         return 0
+    cpath = Path(a.costs) if a.costs else ROOT / "fleet/farm.costs.json"
+    costs = json.loads(cpath.read_text()) if cpath.exists() else {}
     if a.mode == "proof":
         if len(workers) != 1:
             raise SystemExit("proof mode needs exactly one --worker")
@@ -246,7 +260,7 @@ def main(argv=None):
     else:
         shares = {}
         for abi, ws in by_abi.items():
-            shares.update(partition(lists[abi], ws))
+            shares.update(partition(lists[abi], ws, costs))
     if a.command == "plan":
         print(json.dumps({k: {"count": len(v), "first": v[:3]} for k, v in shares.items()}, indent=1))
         return 0
