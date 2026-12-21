@@ -1,6 +1,7 @@
 # Which `//:world` members go where in the monorepo (MONO-001 analysis)
 
-- **Status:** draft analysis for operator review; no member has been moved
+- **Status:** active
+- **Scope / notes:** draft analysis for operator review; initial slices have started landing per [import mechanics](monorepo-import-mechanics.md)
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending; the per-member table is `monorepo-world-member-classification.tsv`
 - **Method:** every label in `build/world_members.bzl` of daemonarchy-src main after #371 (3187 members) was classified by its source directory and by the third-party code its BUILD file takes from `contrib/` and `crypto/`, then compared with the ports tree origins. Matching is by name, not by bytes, so the overlap counts are approximate and cover only ports already in the tree. Dispositions are proposals.

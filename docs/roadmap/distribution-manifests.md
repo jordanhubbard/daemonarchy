@@ -1,6 +1,8 @@
 # Distribution manifests (DIST-002)
 
-- **Status:** schema, validator, resolver and manifest-to-set tool exist with tests; `base` and `desktop` manifests are drafts (see [the closure](monorepo-closure.md)). The installer reads them (INSTALL-001; see "What the installer does today").
+- **Status:** active
+- **Owning queue item:** [DIST-002](active-work.md#dist-002-distribution-manifests-are-first-class-and-drive-every-distribution-closure)
+- **Completion / archival evidence:** pending; schema, validator, resolver and manifest-to-set tool exist with tests (`build/tests/test_manifest.py`), and `base`/`desktop` manifests are read by the installer (INSTALL-001; see [the closure](monorepo-closure.md))
 - **Owner decision (operator, 2026-12-20):** distribution manifests are first-class citizens. A release engineer defines any manifest and its distribution set, and the installer consumes it at installation time. If the ISO has no default manifest the installer prompts for one, and manifests can be downloaded at install time. All distribution closures are manifest driven: nothing is listed by hand anywhere else.
 - **Files:** `build/closure/manifest.py` (validate, digest, resolve), `build/closure/mkdist.py` (manifest to DIST-001 set), `build/closure/manifest.schema.json` (the same schema for other tools), `profiles/*.manifest.json`, `build/tests/test_manifest.py`.
 
