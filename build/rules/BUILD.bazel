@@ -6,3 +6,6 @@ exports_files([
     "providers.bzl",
     "sbom.bzl",
 ])
+
+# Sourced by upstream_build recipes: PKG_CONFIG_PATH, CMAKE_PREFIX_PATH, -I/-L from $DEP_ROOTS (see the file header).
+exports_files(["dep_env.sh"])

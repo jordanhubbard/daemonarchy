@@ -121,3 +121,7 @@ Every agent and contributor working on `MONO-001` should align immediately with 
 4. **Repository hygiene & developer ergonomics:**
    - Never add `git submodule` entries for component sources.
    - If optional local tree folding is added later for large leaf domains (`pkgs/desktop/*`, `pkgs/toolchain/llvm-project`), implement it strictly as an opt-in helper around `git sparse-checkout` (`scripts/fold-tree.sh` or `make` shim) while keeping CI, `closure.py`, and repository authority over the single unified git tree.
+
+### Dependency environment helper for `upstream_build` recipes
+
+`build/rules/dep_env.sh` is sourced by a recipe (`. build/rules/dep_env.sh`, with `DEP_ROOTS`/`TOOL_ROOTS`/`PREFIX` as `upstream_build` sets them). It points `PKG_CONFIG_PATH`/`PKG_CONFIG_LIBDIR` at a private copy of the dependencies' `.pc` files with `prefix`, `libdir` and `includedir` rewritten to the absolute root, sets `CMAKE_PREFIX_PATH`, appends `-I`/`-L` to `CPPFLAGS`/`LDFLAGS`, puts the tool roots first on `PATH` and the dependency libraries on `LD_LIBRARY_PATH` for generators. Nothing under `/usr/local` or the host's pkg-config database is read. With empty roots it changes nothing, so existing recipes are unaffected. Tests: `build/tests/test_dep_env.py`.
