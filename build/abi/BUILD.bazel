@@ -1,0 +1,16 @@
+load(":abi.bzl", "abi_fingerprint")
+
+package(default_visibility = ["//visibility:public"])
+
+# The unified ABI partition id of shared Bazel and Nix caches (CACHE-001). It lived in build/sysroot, which now holds the
+# imported daemonarchy-src sysroot (importer output, not hand-edited); the KBI half stays here.
+abi_fingerprint(
+    name = "fingerprint",
+    cpu_label = select({
+        "@platforms//cpu:aarch64": "aarch64",
+        "//conditions:default": "amd64",
+    }),
+    kbis = [
+        "//kernel/linuxdrv:kbi",
+    ],
+)

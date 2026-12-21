@@ -1,0 +1,16 @@
+# Sources of file(1) and libmagic, named by label from lib/libmagic and usr.bin/file.
+exports_files(
+    glob(["src/*"]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "doc/file.man",
+    "doc/libmagic.man",
+    "doc/magic.man",
+])
+
+# usr.bin/file/tests installs these as they are (the *.result files are copied through awk there).
+filegroup(name = "file_tests_plain", srcs = glob(["tests/*.testfile", "tests/*.flags", "tests/*.magic"]), visibility = ["//visibility:public"])
+exports_files(glob(["tests/*.result"]), visibility = ["//visibility:public"])

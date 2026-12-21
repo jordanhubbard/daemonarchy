@@ -21,16 +21,16 @@ STRIP_FIRST = ["bin", "sbin", "usr.bin", "usr.sbin", "libexec", "lib"]
 STRIP_TWO = [
     "secure/lib", "secure/libexec", "secure/usr.bin", "secure/usr.sbin",
     "cddl/lib", "cddl/libexec", "cddl/usr.bin", "cddl/usr.sbin", "cddl/sbin",
-    "krb5/lib", "krb5/libexec", "krb5/usr.bin", "krb5/usr.sbin",
 ]
 
 # Obsolete components stay on the 1.6.x branches only (operator, 2026-12-20; analysis findings 5 to 7).
 EXCLUDE_SRC = [
-    ("stand", "replaced by intent: no i386/BIOS loaders, the daemonarchy boot path replaces the loader"),
+    ("stand", "replaced by intent: no i386/BIOS loaders, the daemonarchy boot path replaces the loader (BOOT-001)", ["stand/efi/include", "stand/efi/libefi"]),
     ("rescue", "replaced by ZFS boot environments"),
     ("release", "1.6 release set builds; 1.7 has //release and //images"),
     ("packages", "pkg(8) package build; 1.7 has no pkg"),
     ("targets", "legacy world target list"),
+    ("share/sendmail", "sendmail configuration, left behind with sendmail"),
     ("usr.sbin/bsdinstall", "the daemonarchy installer replaces bsdinstall"),
     ("kerberos5", "Heimdal: MIT krb5 is the one Kerberos"),
     ("crypto/heimdal", "Heimdal sources"),
@@ -65,6 +65,8 @@ THIRD_PARTY_ROOTS = ["contrib", "crypto", "sys/contrib", "cddl/contrib"]
 
 # Everything a classified package does not cover (headers, helper packages, sources).  Longest prefix wins.
 SRC_DEFAULTS = [
+    ("stand/efi/include", "pkgs/sys/efi/include"),
+    ("stand/efi/libefi", "pkgs/sys/efi/libefi"),
     ("sys/compat/linux", "kernel/linuxabi"),
     ("sys/compat/linuxkpi", "kernel/linuxdrv"),
     ("sys/modules", "drivers/native"),
@@ -131,8 +133,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     rules, excl = [], []
-    for pre, why in EXCLUDE_SRC:
-        excl.append({"from_repo": SRC, "prefix": pre, "reason": why})
+    for ent in EXCLUDE_SRC:
+        e = {"from_repo": SRC, "prefix": ent[0], "reason": ent[1]}
+        if len(ent) > 2:
+            e["except"] = ent[2]
+        excl.append(e)
     for pre, why in ROOT_NOT_IMPORTED:
         excl.append({"from_repo": SRC, "prefix": pre, "reason": why})
     excl.append({"from_repo": PORTS, "prefix": "ports-mgmt", "reason": "1.7 drops pkg(8) and ports management"})
@@ -166,6 +171,10 @@ def main(argv=None):
     for pre in STRIP_TWO:
         tgt = "pkgs/security/" if pre.startswith(("secure", "krb5")) else "pkgs/storage/"
         rules.append({"from_repo": SRC, "from_prefix": pre + "/", "to_prefix": tgt})
+    # the tests/ directory of each legacy install directory holds that directory's cross-package tests; stripping the
+    # directory would make them all land on <domain>/tests, so they keep it in their name
+    for d in STRIP_FIRST + STRIP_TWO + ["secure", "cddl"]:
+        rules.append({"from_repo": SRC, "from_prefix": d + "/tests/", "to_prefix": "tests/freebsd/legacy/" + d.replace("/", "-") + "/"})
     for frm, to in SRC_DEFAULTS:
         rules.append({"from_repo": SRC, "from_prefix": frm + "/", "to_prefix": to + "/"})
     # keep the source-only generated per-package rules ahead of defaults by length: PathMap sorts by prefix length.

@@ -56,6 +56,14 @@ class PathMapTest(unittest.TestCase):
         self.assertIsNone(self.pm.map(SRC, "lib/libcrypt/x.c"))  # lib/libc/ must not match lib/libcrypt
         self.assertEqual(self.pm.map(SRC, "bin/echo"), "pkgs/core/echo")
 
+    def test_exclusion_exceptions(self):
+        m = json.loads(json.dumps(MAP))
+        m["exclude"][0]["except"] = ["stand/efi/include"]
+        m["prefix_rules"].append({"from_repo": SRC, "from_prefix": "stand/efi/include/", "to_prefix": "pkgs/sys/efi/include/"})
+        pm = mi.PathMap(m)
+        self.assertEqual(pm.map(SRC, "stand/efi/include/efi.h"), "pkgs/sys/efi/include/efi.h")
+        self.assertIsNone(pm.map(SRC, "stand/efi/loader/x.c"))
+
     def test_exclusions_win(self):
         self.assertIsNone(self.pm.map(SRC, "stand/efi/x.c"))
         self.assertEqual(self.pm.excluded(SRC, "stand/efi/x.c"), "obsolete")
@@ -123,6 +131,16 @@ class RewriteTest(unittest.TestCase):
         o = self.rw.text('srcs = ["lib/x.c"]\n', "lib/libc/BUILD.bazel")
         self.assertIn('"lib/x.c"', o)
         self.assertEqual(self.rw.stats.get("path-package-relative-kept"), 1)
+
+    def test_strings_with_escapes(self):
+        o = self.rw.text('cmd = "awk \'$$1 == \\"#define\\"\' $(location //lib/libm:x) contrib/zlib/zlib.h"\n', "bin/a/BUILD.bazel")
+        self.assertIn("$(location //pkgs/libs/libm:x)", o)
+        self.assertIn("third_party/zlib/zlib.h", o)
+        self.assertIn('\\"#define\\"', o)
+
+    def test_sysroot_tree_label(self):
+        o = self.rw.text('srcs = ["@freebsd_sysroot//:tree/contrib/zlib/zlib.h"]\n', "sysroot/BUILD.bazel")
+        self.assertIn('"@freebsd_sysroot//:tree/third_party/zlib/zlib.h"', o)
 
     def test_docstrings_untouched(self):
         o = self.rw.text('"""Doc: contrib/zlib/zlib.h and //lib/libc:x."""\nx = "contrib/zlib/zlib.h"\n', "bin/a/x.bzl")
@@ -202,6 +220,27 @@ class ImportTest(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/core/echo/echo.c")))
             self.assertEqual(len(self.imports(mapfile)), 1)
 
+    def test_tsv_paths_select_and_rewrite(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            write(src, "sys/sys/param.h", "p\n")
+            write(src, "sys/sys/other.h", "o\n")
+            write(src, "contrib/x/a.h", "a\n")
+            write(src, "sysroot/manifest.txt", "F\tsys/param.h\tsys/sys/param.h\nA\tamd64\tx.h\tcontrib/x/a.h\nL\ta.h\tb.h\nF\tarm/x.h\tstand/x.h\n")
+            mapfile = os.path.join(t, "map.json")
+            m = json.loads(json.dumps(MAP))
+            m["prefix_rules"].append({"from_repo": SRC, "from_prefix": "sysroot/", "to_prefix": "build/sysroot/"})
+            wr(mapfile, json.dumps(m))
+            sl = os.path.join(t, "sysroot.json")
+            wr(sl, json.dumps({"select": ["sysroot"], "tsv_paths": [{"file": "sysroot/manifest.txt", "columns": {"F": [2], "A": [3]}}]}))
+            s = self.run_import(src, dest, mapfile, sl)
+            self.assertTrue(os.path.exists(os.path.join(dest, "kernel/core/sys/param.h")))
+            self.assertTrue(os.path.exists(os.path.join(dest, "third_party/x/a.h")))
+            self.assertFalse(os.path.exists(os.path.join(dest, "kernel/core/sys/other.h")))
+            with open(os.path.join(dest, "build/sysroot/manifest.txt")) as f:
+                self.assertEqual(f.read(), "F\tsys/param.h\tkernel/core/sys/param.h\nA\tamd64\tx.h\tthird_party/x/a.h\nL\ta.h\tb.h\n")
+            self.assertEqual(self.run_import(src, dest, mapfile, sl)["written"], 0)
+
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
@@ -215,6 +254,19 @@ class ImportTest(unittest.TestCase):
             self.assertEqual(rc, 2)
             with open(os.path.join(dest, "pkgs/core/echo/echo.c")) as f:
                 self.assertEqual(f.read(), "hand written\n")
+
+    def test_collision_with_another_slice_is_fatal(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            write(src, "bin/a/x", "1")
+            write(src, "usr.bin/a/x", "2")
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            for name, sel in (("one", "bin"), ("two", "usr.bin")):
+                sl = os.path.join(t, name + ".json")
+                wr(sl, json.dumps({"select": [sel]}))
+                rc = mi.main(["import", "--repo", SRC, "--source", src, "--commit", "a" * 40, "--slice", sl, "--dest", dest, "--path-map", mapfile])
+            self.assertEqual(rc, 2)
 
     def test_collision_is_fatal(self):
         with tempfile.TemporaryDirectory() as t:
