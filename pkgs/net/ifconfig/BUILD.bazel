@@ -1,0 +1,68 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# sbin/ifconfig/Makefile, read by hand with the default options (MK_INET_SUPPORT, MK_INET6_SUPPORT, MK_WIRELESS_SUPPORT, MK_USB, MK_PF, MK_JAIL and
+# MK_NETLINK_SUPPORT on): PROG=ifconfig, the 26 SRCS of the Makefile, CFLAGS -I lib/libifconfig -DINET6 -DINET -DJAIL (and the -W flags,
+# not needed here), LIBADD=ifconfig m util 80211 jail nv (ifconfig is the INTERNALLIB archive of //lib/libifconfig, linked in; the others
+# are linked shared by path as shipped: NEEDED libm libutil lib80211 libjail libnv).
+_LIBS = [
+    "//pkgs/core/msun:libm.so.5",
+    "//pkgs/core/libutil:libutil.so.10",
+    "//pkgs/libs/lib80211:lib80211.so.1",
+    "//pkgs/core/libjail:libjail.so.1",
+    "//pkgs/core/libnv:libnv.so.1",
+]
+
+cc_binary(
+    name = "ifconfig",
+    srcs = [
+        "af_inet.c",
+        "af_inet6.c",
+        "af_link.c",
+        "af_nd6.c",
+        "carp.c",
+        "ifbridge.c",
+        "ifclone.c",
+        "ifconfig.c",
+        "ifconfig_netlink.c",
+        "iffib.c",
+        "ifgeneve.c",
+        "ifgif.c",
+        "ifgre.c",
+        "ifgroup.c",
+        "ifieee80211.c",
+        "ifipsec.c",
+        "iflagg.c",
+        "ifmac.c",
+        "ifmedia.c",
+        "ifpfsync.c",
+        "ifstf.c",
+        "ifue.c",
+        "ifvfstatus.c",
+        "ifvlan.c",
+        "ifvxlan.c",
+        "sfp.c",
+    ] + glob(["*.h"]),
+    copts = [
+        "-Ipkgs/core/libifconfig",
+        "-Ipkgs/net/ifconfig",
+        "-DINET6",
+        "-DINET",
+        "-DJAIL",
+    ],
+    deps = [
+        "//pkgs/libs/lib80211:80211_headers",
+        "//pkgs/core/libifconfig:ifconfig",
+        "//pkgs/core/libjail:jail_headers",
+        "//pkgs/core/libnv:nv_headers",
+        "//pkgs/core/libutil:util_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ifconfig.8",
+])

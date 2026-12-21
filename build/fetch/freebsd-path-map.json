@@ -64,9 +64,15 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "s3-binsbin",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 2236
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "s3-build",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
-   "files": 17
+   "files": 18
   },
   {
    "repo": "daemonarchy-src",

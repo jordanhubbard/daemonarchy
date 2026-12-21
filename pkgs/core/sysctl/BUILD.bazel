@@ -1,0 +1,21 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# sbin/sysctl/Makefile: SRCS=sysctl.c, LIBADD=jail (MK_JAIL on, not RESCUE: -DJAIL), linked shared by path
+# as shipped (NEEDED libjail.so.1, no RUNPATH).
+_LIBS = ["//pkgs/core/libjail:libjail.so.1"]
+
+cc_binary(
+    name = "sysctl",
+    srcs = ["sysctl.c"],
+    copts = ["-DJAIL"],
+    deps = ["//pkgs/core/libjail:jail_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "sysctl.8",
+])

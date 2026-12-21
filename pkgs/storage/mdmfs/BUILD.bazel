@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# Sources from sbin/mdmfs/Makefile (make -V SRCS).
+cc_binary(
+    name = "mdmfs",
+    srcs = ["mdmfs.c"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "mdmfs.8",
+])

@@ -1,0 +1,20 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# sbin/ldconfig/Makefile: SRCS=elfhints.c ldconfig.c, CFLAGS+=-I${SRCTOP}/libexec/rtld-elf (for
+# rtld_paths.h), no LIBADD.
+cc_binary(
+    name = "ldconfig",
+    srcs = [
+        "elfhints.c",
+        "ldconfig.c",
+        "ldconfig.h",
+        "//pkgs/core/rtld-elf:rtld_paths.h",
+    ],
+    copts = ["-Ipkgs/core/rtld-elf"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ldconfig.8",
+])
