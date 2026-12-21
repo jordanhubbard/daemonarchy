@@ -374,3 +374,13 @@ sh_test(
         "//build/fetch:freebsd-path-map.json",
     ],
 )
+
+sh_test(
+    name = "genindex_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_genindex.py"],
+    data = [
+        "test_genindex.py",
+        "//build/fetch:genindex.py",
+    ],
+)
