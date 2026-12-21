@@ -1,0 +1,73 @@
+{
+  "description": "Slice nix (MONO-001): the legacy Nix component layer of daemonarchy-src (nix/ to //build/nix/world); the comp_*.bzl lists are filtered to the packages that are imported",
+  "select": [
+    "nix"
+  ],
+  "skip": [
+    "nix/comp_bin.bzl",
+    "nix/comp_cddl.bzl",
+    "nix/comp_contrib.bzl",
+    "nix/comp_hand.bzl",
+    "nix/comp_krb5.bzl",
+    "nix/comp_lib.bzl",
+    "nix/comp_libexec.bzl",
+    "nix/comp_sbin.bzl",
+    "nix/comp_secure.bzl",
+    "nix/comp_share.bzl",
+    "nix/comp_stand.bzl",
+    "nix/comp_tests.bzl",
+    "nix/comp_usr_bin.bzl",
+    "nix/comp_usr_sbin.bzl",
+    "nix/check-nix.sh",
+    "nix/gen-components.py"
+  ],
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true,
+  "filter_component_lists": [
+    {
+      "from": "nix/comp_bin.bzl"
+    },
+    {
+      "from": "nix/comp_cddl.bzl"
+    },
+    {
+      "from": "nix/comp_contrib.bzl"
+    },
+    {
+      "from": "nix/comp_hand.bzl"
+    },
+    {
+      "from": "nix/comp_krb5.bzl"
+    },
+    {
+      "from": "nix/comp_lib.bzl"
+    },
+    {
+      "from": "nix/comp_libexec.bzl"
+    },
+    {
+      "from": "nix/comp_sbin.bzl"
+    },
+    {
+      "from": "nix/comp_secure.bzl"
+    },
+    {
+      "from": "nix/comp_share.bzl"
+    },
+    {
+      "from": "nix/comp_stand.bzl"
+    },
+    {
+      "from": "nix/comp_tests.bzl"
+    },
+    {
+      "from": "nix/comp_usr_bin.bzl"
+    },
+    {
+      "from": "nix/comp_usr_sbin.bzl"
+    }
+  ]
+}
