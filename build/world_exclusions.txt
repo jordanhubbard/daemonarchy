@@ -13,7 +13,6 @@
 //pkgs/libc/libxo/encoder/csv:csv_enc_so  # lib/libxo: the csv encoder is loaded by libxo, not a world member
 //pkgs/editors/vi/catalog:dump  # usr.bin/vi: catalog generator
 //pkgs/drivers/aout/...  # sys/modules/aout: a.out support is not built for amd64 or arm64
-//third_party/pnpinfo:pnpinfo  # contrib/pnpinfo: not part of the world
 //tests/linuxabi:linuxabi_conformance  # hand-written conformance test, not a program of the system
 //pkgs/kernel/core:kernel_amd64  # kernel_build twin pinned to amd64 (manual): the cpu-selected //pkgs/kernel/core:kernel is the member
 //pkgs/kernel/core:kernel_arm64  # kernel_build twin pinned to arm64 (manual)
