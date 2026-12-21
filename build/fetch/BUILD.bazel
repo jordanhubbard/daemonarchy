@@ -5,6 +5,7 @@ exports_files([
     "freebsd-path-map.json",
     "genpathmap.py",
     "gentaxonomy.py",
+    "genindex.py",
     "monoimport.py",
     "rename_taxonomy.py",
     "source_ref.bzl",
