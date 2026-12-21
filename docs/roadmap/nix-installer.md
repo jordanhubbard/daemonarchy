@@ -177,6 +177,28 @@ What PR 3 adds (`inventory`, `frontend`, the `install` and `interactive` command
 - **Progress**: the runner emits `@@target`, `@@phase`, `@@step`, `@@plan` and `@@progress` lines, and the tests feed them to `progress-model.py`
   itself: no warnings, the phases in order, the counter reaching its total. The counters are bytes of the set as unpacked.
 
-What does not exist yet: any install on a real or virtual disk (PR 4); the `bsddialog` prompter was tested against a fake, not on a terminal. The disk commands (`gpart`, `zpool`,
-`zfs`, `newfs_msdos`) are recorded by the tests, not run, so their arguments are unproven on a real system until PR 4. The kernel and
-modules on the ESP assume the BOOT-001 decisions (preloaded ZFS modules, entry size) that are still open.
+What PR 4 adds: the first real installs, with `scripts/installer-e2e.py` (verbs `mkset`, `install`, `boot`).
+
+- `mkset` builds three store paths (`kernel`, `boot-files`, `base`) **from the running FreeBSD machine** (`mkset.py`: a content-derived store name,
+  `d`/`s`/`h`/`f` manifest lines; the `d <mode> <dest>` directory entry is an installer extension that the shell `nix-install` does not read),
+  packs them with `dist.py` and signs them with a throwaway Ed25519 key made for the run (the secret is never written; only the public key is kept).
+  This is a test set, not a distribution: it carries no packages of the 1.7 world.
+- `install` makes a sparse image, attaches it with `mdconfig`, runs `python3 -m daemonarchy_install install` against it and detaches it.
+- `boot` starts QEMU on the image (UEFI, serial console to a log) and waits for the login banner.
+
+Running it found four defects that the recorded-command tests could not, all fixed:
+
+1. `gpart destroy -F` fails on a blank disk (`Invalid argument`): the step now destroys a scheme only if `gpart show` finds one.
+2. `zfs create` mounts the dataset when it is created, so the later per-dataset mounts failed (`filesystem already mounted`) and `nix` would
+   have been mounted under the mount point before the root. Datasets are now created with `-u` and mounted one by one, the root first.
+   (`zfs mount -a`, used in the first version, is not safe on a live system: it mounts other pools' datasets too.)
+3. `pw -R` updates the password databases with `pwd_mkdb -u`, which needs them to exist: the accounts step now builds them from `master.passwd` first.
+4. The boot test looked for `FreeBSD/aarch64`; the banner says `FreeBSD/arm64`.
+
+Known gaps seen in the boot logs: `/var/at/jobs` is missing from the skeleton (`atrun` complains every five minutes); the root password is a
+placeholder hash that matches no password, so the booted systems cannot be logged into; the boot uses the **interim 1.6 loader** from the build host's
+`/boot/loader.efi`, and the kernel is the host's kernel, not a 1.7 kernel.
+
+What does not exist yet: the `bsddialog` prompter was tested against a fake, not on a terminal; removable media are not detected; the install
+was run only from a machine that already had a set built from itself, not from an installer medium; `//tests:installer_*` were not run under Bazel.
+The kernel and modules on the ESP assume the BOOT-001 decisions (preloaded ZFS modules, entry size) that are still open.

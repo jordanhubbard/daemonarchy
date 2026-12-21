@@ -224,6 +224,14 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(by["bootfs"].argv[-2:], ["bootfs=zroot/ROOT/default", "zroot"])
         self.assertEqual(by["zfs-nix"].argv[-1], "zroot/nix")
 
+    def test_datasets_are_mounted_one_by_one(self):
+        argvs = [s.argv for s in make_plan().steps]
+        self.assertNotIn(["zfs", "mount", "-a"], argvs)
+        self.assertNotIn(["zfs", "unmount", "-a"], [u for s in make_plan().steps for u in s.undo])
+        mounted = [a[2] for a in argvs if a[:2] == ["zfs", "mount"]]
+        self.assertEqual(mounted[0], "zroot/ROOT/default")
+        self.assertEqual(sorted(mounted[1:]), ["zroot/home", "zroot/nix", "zroot/tmp", "zroot/var/log", "zroot/var/tmp"])
+
     def test_undo_returns_target_to_clean(self):
         undo = [u for s in reversed(make_plan().steps) for u in s.undo]
         self.assertIn(["zpool", "destroy", "-f", "zroot"], undo)
