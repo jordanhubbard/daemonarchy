@@ -1,6 +1,9 @@
 # Build farm (1.7)
 
 - **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goal CACHE-001 and BUILD-002
+- **Completion / archival evidence:** pending; the cold `//:world` builds on amd64 and aarch64 are still to run
+- **Method:** `scripts/fleet/farm.py` over the workers in an untracked local config
 - **Skill:** `.claude/skills/fleet-workers/SKILL.md`; profile `fleet/config.json`
 - **Driver:** `scripts/fleet/farm.py`, example config `fleet/farm.example.json`
 
