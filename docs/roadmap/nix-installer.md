@@ -243,3 +243,19 @@ Manifests are first-class: a release engineer defines any manifest and its set, 
   - The manifest digest is the same on both architectures (one manifest, two sets).
 - **Not done.** Components (`when: hardware:ID`, `user`) are not offered or detected, and every set is the whole closure; the manifest does not carry its own set sources;
   the interactive flow was tested with the plain prompter, not `bsddialog`; no medium carries a catalog or manifests yet; the booted system is the base-partial test set (host kernel, interim 1.6 loader).
+
+## Source tree selection and migration to the monorepo (operator requirement, 2026-12-21)
+
+Every existing Daemonarchy machine offers, at install time, to unpack `src` and `ports` into `/usr/src` and `/usr/ports`, each on its own ZFS dataset. With one monorepo these two trees are one view, so the installer changes in two ways.
+
+1. **New installs.** The source option installs the monorepo only. The separate `ports` option is retired. The monorepo lives on a third, dedicated ZFS dataset (name and mount point: see open decisions), created with `-u` and mounted in order like the other shared datasets, and shared by all boot environments.
+2. **Existing machines (migration).** The installer (and an upgrade path for installed systems) must migrate the old `/usr/src` and `/usr/ports` trees to the single monorepo view: create the monorepo dataset, populate it, and leave the machine with one source tree.
+
+### Open decisions (TBD, operator)
+
+- What happens to the existing `/usr/src` and `/usr/ports` trees and their datasets: keep read-only, snapshot then destroy, leave untouched, or convert in place. Local modifications and untracked work in those trees must never be lost silently; the migration must detect them and report.
+- Dataset name and mount point for the monorepo (the old `/usr/src` mount point, a new path, or both via a compatibility view).
+- Source of the monorepo content at install time (ISO payload, a signed set, or git clone) and whether the dataset ships as a snapshot.
+- Whether the taxonomy view in `monorepo-taxonomy.md` is the only layout on disk, or old `/usr/src` and `/usr/ports` paths get generated compatibility symlinks.
+
+Builds still write nothing into this tree: outputs and logs go to `/usr/obj` and the Bazel output root, never to the source dataset.
