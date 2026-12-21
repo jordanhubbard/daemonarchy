@@ -127,6 +127,12 @@ class RewriteTest(unittest.TestCase):
         o = self.rw.text('cmd = "cp contrib/zlib/zlib.h $@ && $(GENDIR)/lib/libc/x"\n', "bin/a/BUILD.bazel")
         self.assertIn("cp third_party/zlib/zlib.h $@", o)
 
+    def test_bare_include_flag(self):
+        o = self.rw.text('copts = ["-Isys", "-Isys/sys", "-Isysroot", "-Ibin"]\n', "bin/a/BUILD.bazel")
+        self.assertIn('"-Ikernel/core"', o)
+        self.assertIn('"-Ikernel/core/sys"', o)
+        self.assertIn('"-Isysroot"', o)  # another name that merely starts with sys
+
     def test_package_relative_path_is_kept(self):
         o = self.rw.text('srcs = ["lib/x.c"]\n', "lib/libc/BUILD.bazel")
         self.assertIn('"lib/x.c"', o)

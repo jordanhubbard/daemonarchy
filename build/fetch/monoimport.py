@@ -250,6 +250,8 @@ class Rewriter:
         self.ambiguous = {}
         top_alt = "|".join(re.escape(t) for t in sorted(tops, key=len, reverse=True))
         self.path_re = re.compile(r"(?:(?<![\w./+@%%-])|(?<=-I)|(?<=-L)|(?<=\)/)|(?<=:tree/))((?:%s)(?:/[\w.+@%%-]+)+/?)" % top_alt) if tops else None
+        # a bare top-level directory right after an include flag: "-Isys" (the other pattern wants a path below it)
+        self.bare_re = re.compile(r"(?<=-I)((?:%s))(?![\w./+@%%-])" % top_alt) if tops else None
         self.exist_cache = {}
         # a flag naming a top-level directory alone ("-Isys"): the main expression needs a second path component
         self.flag_top_re = re.compile(r"(-I|-isystem ?|-iquote ?|-L)(%s)(?![\w./+@%%-])" % top_alt) if tops else None
@@ -327,6 +329,14 @@ class Rewriter:
             self._bump("path-include-flag" if flag else "path-rootrel")
             return new + ("/" if tok.endswith("/") else "")
         s = self.path_re.sub(one, s)
+
+        def bare(m):
+            new = self.pm.map(self.repo, m.group(1))
+            if new is None:
+                return m.group(0)
+            self._bump("path-include-flag")
+            return new
+        s = self.bare_re.sub(bare, s)
         s = self.climbing(s, here)
 
         def top(m):
