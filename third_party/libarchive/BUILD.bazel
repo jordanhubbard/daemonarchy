@@ -1,0 +1,85 @@
+# Sources and headers of libarchive, named by label from lib/libarchive and the bsdtar, bsdcpio and bsdcat programs.
+exports_files(
+    glob([
+        "libarchive/*.c",
+        "libarchive/*.h",
+        "libarchive_fe/*.c",
+        "libarchive_fe/*.h",
+        "tar/*.c",
+        "tar/*.h",
+        "cpio/*.c",
+        "cpio/*.h",
+        "cat/*.c",
+        "cat/*.h",
+        "unzip/*.c",
+        "unzip/*.h",
+        "libarchive/test/*.c",
+        "libarchive/test/*.h",
+        "test_utils/*.c",
+        "test_utils/*.h",
+    ]),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "libarchive_hdrs",
+    srcs = glob(["libarchive/*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# The test programs of lib/libarchive/tests: libarchive/test and test_utils (headers).
+filegroup(
+    name = "test_hdrs",
+    srcs = glob([
+        "libarchive/test/*.h",
+        "test_utils/*.h",
+    ]),
+    visibility = ["//visibility:public"],
+)
+# The uuencoded data files lib/libarchive/tests installs beside libarchive_test.
+exports_files(glob(["libarchive/test/*.uu", "libarchive/test/README"]))
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "cat/bsdcat.1",
+    "cpio/bsdcpio.1",
+    "libarchive/archive.h",
+    "libarchive/archive_entry.3",
+    "libarchive/archive_entry.h",
+    "libarchive/archive_entry_acl.3",
+    "libarchive/archive_entry_linkify.3",
+    "libarchive/archive_entry_misc.3",
+    "libarchive/archive_entry_paths.3",
+    "libarchive/archive_entry_perms.3",
+    "libarchive/archive_entry_stat.3",
+    "libarchive/archive_entry_time.3",
+    "libarchive/archive_read.3",
+    "libarchive/archive_read_data.3",
+    "libarchive/archive_read_disk.3",
+    "libarchive/archive_read_extract.3",
+    "libarchive/archive_read_filter.3",
+    "libarchive/archive_read_format.3",
+    "libarchive/archive_read_free.3",
+    "libarchive/archive_read_header.3",
+    "libarchive/archive_read_new.3",
+    "libarchive/archive_read_open.3",
+    "libarchive/archive_read_set_options.3",
+    "libarchive/archive_util.3",
+    "libarchive/archive_write.3",
+    "libarchive/archive_write_blocksize.3",
+    "libarchive/archive_write_data.3",
+    "libarchive/archive_write_disk.3",
+    "libarchive/archive_write_filter.3",
+    "libarchive/archive_write_finish_entry.3",
+    "libarchive/archive_write_format.3",
+    "libarchive/archive_write_free.3",
+    "libarchive/archive_write_header.3",
+    "libarchive/archive_write_new.3",
+    "libarchive/archive_write_open.3",
+    "libarchive/archive_write_set_options.3",
+    "libarchive/libarchive.3",
+    "libarchive/libarchive_changes.3",
+    "libarchive/libarchive_internals.3",
+    "tar/bsdtar.1",
+    "unzip/bsdunzip.1",
+])

@@ -1,0 +1,22 @@
+# Sources and headers of GoogleTest that lib/googletest builds (Daemonarchy 1.7 BAZEL-001). This BUILD.bazel takes precedence
+# over the upstream one that stood here (a Bazel build of GoogleTest itself, which needs rules from the Bazel Central Registry that
+# this tree does not depend on). The upstream test packages below it are listed in the top-level .bazelignore.
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "googletest/src/gtest-all.cc",
+    "googletest/src/gtest_main.cc",
+    "googlemock/src/gmock-all.cc",
+    "googlemock/src/gmock_main.cc",
+])
+
+filegroup(
+    name = "headers",
+    srcs = glob([
+        "googletest/include/**/*.h",
+        "googletest/src/*.h",
+        "googletest/src/*.cc",
+        "googlemock/include/**/*.h",
+        "googlemock/src/*.cc",
+    ]),
+)

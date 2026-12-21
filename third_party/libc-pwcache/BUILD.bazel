@@ -1,0 +1,13 @@
+# lib/libc/gen builds pwcache.c from here.
+exports_files(glob(["*.c"]))
+
+filegroup(
+    name = "headers",
+    srcs = glob(["*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "pwcache.3",
+])

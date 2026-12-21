@@ -1,0 +1,187 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# libexec/flua/Makefile, read by hand (BOOTSTRAPPING not defined): PROG=flua, SRCS=lua.c (from contrib/lua/src)
+# linit_flua.c lposix.c (modules/), LIBADD=lua m edit, CFLAGS+= -I lib/liblua -I libexec/flua/modules
+# -I contrib/lua/src -DLUA_PROGNAME="flua" -DLUA_USE_READLINE -I lib/libedit -I contrib/libedit, LDFLAGS+=-Wl,-E.
+# lua (lib/liblua) is a static archive; m and edit are linked shared by path as shipped. The flua modules (lfbsd, lfs,
+# libhash, libjail, libucl, liblyaml, libfreebsd) are SUBDIRs that build loadable shared objects, install-time and
+# not built here.
+_LIBS = [
+    "//pkgs/core/msun:libm.so.5",
+    "//pkgs/libs/libedit:libedit.so.8",
+]
+
+cc_binary(
+    name = "flua",
+    srcs = [
+        "//third_party/lua:src/lua.c",
+        "linit_flua.c",
+        "modules/lposix.c",
+        "modules/lposix.h",
+        "bootstrap.h",
+        "//third_party/libedit:headers",
+        "//pkgs/libs/libedit:readline_hdrs",
+    ],
+    copts = [
+        "-Ipkgs/core/liblua",
+        "-Ipkgs/core/flua/modules",
+        "-Ithird_party/lua/src",
+        "-DLUA_PROGNAME=\\\"flua\\\"",
+        "-DLUA_USE_READLINE",
+        "-Ipkgs/libs/libedit",
+        "-Ithird_party/libedit",
+    ],
+    deps = [
+        "//pkgs/core/liblua:lua",
+        "//pkgs/libs/libedit:edit_headers",
+    ],
+    # //lib/liblua:lua is alwayslink (whole archive), so its linit.c is linked too; flua defines luaL_openlibs itself
+    # (linit_flua.c, first on the command line), as the archive member would not have been pulled in by ld(1).
+    linkopts = ["-Wl,-E", "-Wl,--allow-multiple-definition"] + shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# The flua modules, loadable shared objects (SHLIB_NAME=<name>.so, no version; the soname is the file name; installed
+# in /usr/lib/flua). libexec/flua/Makefile.inc: CFLAGS+= -I contrib/lua/src -I lib/liblua -I libexec/flua. Each
+# Makefile.inc/Makefile of the module directories was read by hand. LIBADD libraries are linked shared by path as
+# shipped. liblyaml (yaml.so) is built below from contrib/lyaml with libprivateyaml.
+_MOD_COPTS = [
+    "-Ithird_party/lua/src",
+    "-Ipkgs/core/liblua",
+    "-Ipkgs/core/flua",
+]
+
+_MOD_HDRS = ["bootstrap.h", "//pkgs/core/liblua:luaconf.local.h"]
+
+_MOD_DEPS = ["//pkgs/core/liblua:lua_headers"]
+
+# lfbsd: SRCS=lfbsd.c
+cc_binary(
+    name = "fbsd.so",
+    srcs = ["lfbsd/lfbsd.c", "lfbsd/lfbsd.h"] + _MOD_HDRS,
+    copts = _MOD_COPTS,
+    deps = _MOD_DEPS,
+    linkshared = True,
+    linkopts = ["-Wl,-soname,fbsd.so"],
+    visibility = ["//visibility:public"],
+)
+
+# lfs: SRCS=lfs.c
+cc_binary(
+    name = "lfs.so",
+    srcs = ["lfs/lfs.c", "lfs/lfs.h"] + _MOD_HDRS,
+    copts = _MOD_COPTS,
+    deps = _MOD_DEPS,
+    linkshared = True,
+    linkopts = ["-Wl,-soname,lfs.so"],
+    visibility = ["//visibility:public"],
+)
+
+# libhash: SRCS=lhash.c, LIBADD=md
+cc_binary(
+    name = "hash.so",
+    srcs = ["libhash/lhash.c", "libhash/lhash.h"] + _MOD_HDRS,
+    copts = _MOD_COPTS,
+    deps = _MOD_DEPS + ["//pkgs/core/libmd:md_headers"],
+    linkshared = True,
+    linkopts = ["-Wl,-soname,hash.so"] + shared_link(["//pkgs/core/libmd:libmd.so.7"])[0],
+    additional_linker_inputs = ["//pkgs/core/libmd:libmd.so.7"],
+    visibility = ["//visibility:public"],
+)
+
+# libjail: SRCS=lua_jail.c, LIBADD=jail
+cc_binary(
+    name = "jail.so",
+    srcs = ["libjail/lua_jail.c"] + _MOD_HDRS,
+    copts = _MOD_COPTS,
+    deps = _MOD_DEPS + ["//pkgs/core/libjail:jail_headers"],
+    linkshared = True,
+    linkopts = ["-Wl,-soname,jail.so"] + shared_link(["//pkgs/core/libjail:libjail.so.1"])[0],
+    additional_linker_inputs = ["//pkgs/core/libjail:libjail.so.1"],
+    visibility = ["//visibility:public"],
+)
+
+# libucl: SRCS=lua_ucl.c from contrib/libucl/lua, CFLAGS+= -I contrib/libucl/include -I src -I uthash, LIBADD=ucl
+# (libprivateucl.so.1; WARNS=2).
+cc_binary(
+    name = "ucl.so",
+    srcs = [
+        "//third_party/libucl:lua/lua_ucl.c",
+        "//third_party/libucl:headers",
+    ] + _MOD_HDRS,
+    copts = _MOD_COPTS + [
+        "-Ithird_party/libucl/include",
+        "-Ithird_party/libucl/src",
+        "-Ithird_party/libucl/uthash",
+    ],
+    deps = _MOD_DEPS + ["//pkgs/libs/libucl:ucl_headers"],
+    linkshared = True,
+    linkopts = ["-Wl,-soname,ucl.so"] + shared_link(["//pkgs/libs/libucl:libprivateucl.so.1"])[0],
+    additional_linker_inputs = ["//pkgs/libs/libucl:libprivateucl.so.1"],
+    visibility = ["//visibility:public"],
+)
+
+# liblyaml: SHLIB_NAME=yaml.so, WARNS=1, SRCS=emitter.c parser.c scanner.c yaml.c from contrib/lyaml/ext/yaml, CFLAGS+= -I
+# contrib/lyaml/ext/yaml -I contrib/libyaml/include -DVERSION="6.2.8", LIBADD=yaml (libprivateyaml.so.1). The Lua files
+# explicit implicit functional init (contrib/lyaml/lib/lyaml) go to /usr/share/flua/lyaml.
+cc_binary(
+    name = "yaml.so",
+    srcs = [
+        "//third_party/lyaml:ext/yaml/emitter.c",
+        "//third_party/lyaml:ext/yaml/parser.c",
+        "//third_party/lyaml:ext/yaml/scanner.c",
+        "//third_party/lyaml:ext/yaml/yaml.c",
+        "//third_party/lyaml:ext/yaml/lyaml.h",
+    ] + _MOD_HDRS,
+    copts = _MOD_COPTS + [
+        "-Ithird_party/lyaml/ext/yaml",
+        "-Ithird_party/libyaml/include",
+        "-DVERSION=\\\"6.2.8\\\"",
+    ],
+    deps = _MOD_DEPS + ["//pkgs/libs/libyaml:yaml_headers"],
+    linkshared = True,
+    linkopts = ["-Wl,-soname,yaml.so"] + shared_link(["//pkgs/libs/libyaml:libprivateyaml.so.1"])[0],
+    additional_linker_inputs = ["//pkgs/libs/libyaml:libprivateyaml.so.1"],
+    visibility = ["//visibility:public"],
+)
+
+# libfreebsd/kenv: SRCS=kenv.c (SHLIBDIR /usr/lib/flua/freebsd)
+cc_binary(
+    name = "freebsd/kenv.so",
+    srcs = ["libfreebsd/kenv/kenv.c"] + _MOD_HDRS,
+    copts = _MOD_COPTS,
+    deps = _MOD_DEPS,
+    linkshared = True,
+    linkopts = ["-Wl,-soname,kenv.so"],
+    visibility = ["//visibility:public"],
+)
+
+# libfreebsd/sys/linker: SRCS=linker.c (SHLIBDIR /usr/lib/flua/freebsd/sys)
+cc_binary(
+    name = "freebsd/sys/linker.so",
+    srcs = ["libfreebsd/sys/linker/linker.c"] + _MOD_HDRS,
+    copts = _MOD_COPTS,
+    deps = _MOD_DEPS,
+    linkshared = True,
+    linkopts = ["-Wl,-soname,linker.so"],
+    visibility = ["//visibility:public"],
+)
+
+# --- stand/ (Daemonarchy 1.7 BAZEL-001): sources and headers the boot loaders compile ---
+exports_files(["lfs/lfs.c", "lfs/lfs.h", "libhash/lhash.c", "libhash/lhash.h"], visibility = ["//visibility:public"])
+# --- end stand/ ---
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "flua.1",
+])
+
+# nix: source files installed by the Makefiles of the module directories (nix/gen-components.py)
+exports_files([
+    "libfreebsd/kenv/freebsd.kenv.3lua",
+    "libfreebsd/sys/linker/freebsd.sys.linker.3lua",
+    "libhash/hash.3lua",
+    "libjail/jail.3lua",
+])
