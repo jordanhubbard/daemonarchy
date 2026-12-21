@@ -303,6 +303,20 @@ sh_test(
     ],
 )
 
+# Default-enabled closure table (docs/roadmap/default-closure.md).
+sh_test(
+    name = "default_closure_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_default_closure.py"],
+    data = [
+        "test_default_closure.py",
+        "//build/closure:closure.py",
+        "//build/closure:default_closure.py",
+        "//build/closure:manifest.py",
+        "//build/deps:measure_wrappers.py",
+    ],
+)
+
 # Language-ecosystem wrapper measurement (docs/roadmap/language-ecosystem-lockfiles.md).
 sh_test(
     name = "measure_wrappers_test",

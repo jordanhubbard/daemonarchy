@@ -4,6 +4,7 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "check_targets.py",
     "closure.py",
+    "default_closure.py",
     "manifest.py",
     "mkdist.py",
     "manifest.schema.json",
