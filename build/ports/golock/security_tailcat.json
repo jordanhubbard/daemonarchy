@@ -1,0 +1,5151 @@
+{
+"files": [
+{
+"file": "4d63.com/gocheckcompilerdirectives/@v/v1.2.1.mod",
+"sha256": "5681fa8e3ef822d18fb2b7e6bed7fe4dbae2f39176fb3eec8d73089c19e4474f"
+},
+{
+"file": "4d63.com/gocheckcompilerdirectives/@v/v1.2.1.zip",
+"sha256": "5345b619a528329a0be9177c6f0232230d82038db7050b1dc712521046dfc04c"
+},
+{
+"file": "4d63.com/gochecknoglobals/@v/v0.2.1.mod",
+"sha256": "25580193bbc39c3663b91682a4dfdb045da800962a97936360ccd6861a76be32"
+},
+{
+"file": "4d63.com/gochecknoglobals/@v/v0.2.1.zip",
+"sha256": "c2ef46bc1df05d593abe0f62a79aa4e4dce8caa69f4e6e7982e6ed165c80bb97"
+},
+{
+"file": "9fans.net/go/@v/v0.0.8-0.20250307142834-96bdba94b63f.mod",
+"sha256": "dec2a364cbac7b9824a2b4b6f22277b83ddea906268c1b392f6663220364d72f"
+},
+{
+"file": "9fans.net/go/@v/v0.0.8-0.20250307142834-96bdba94b63f.zip",
+"sha256": "29583b40ceab5f00a8fcc92e31539f10ad661c6b3c91a9110dbcd35de8629b6b"
+},
+{
+"file": "al.essio.dev/pkg/shellescape/@v/v1.5.1.mod",
+"sha256": "7d6de8291eede1360281770447c3e862cacb6c4a2ddfdf96a0ab38d18cde1cbc"
+},
+{
+"file": "al.essio.dev/pkg/shellescape/@v/v1.5.1.zip",
+"sha256": "9bd1a52897da18bc38686340bda65cbbb628588214e9b3a5bd464adb3e6e2295"
+},
+{
+"file": "cel.dev/expr/@v/v0.25.1.mod",
+"sha256": "67452750d57eccae2633b174e66468b72632ede744addb4de2c0b26ddd38a8e1"
+},
+{
+"file": "cel.dev/expr/@v/v0.25.1.zip",
+"sha256": "12652bea2461aa29004d23052d3a08cb5911ab0a652469ef5da6efb37c12ee87"
+},
+{
+"file": "cloud.google.com/go/@v/v0.123.0.mod",
+"sha256": "d0db7eaf5641f2724ec47b9880cf1920de0e1dd56014ddbf794845d960c53dba"
+},
+{
+"file": "cloud.google.com/go/@v/v0.123.0.zip",
+"sha256": "e9c9509cf75beb9516795eeb113d01a20e2a71496a66ed736b6ed2a516878d52"
+},
+{
+"file": "cloud.google.com/go/auth/@v/v0.20.0.mod",
+"sha256": "14eb1a5904f9b2def6d3e3f02e81fed679165140e6ca958570f36bb29a3f4755"
+},
+{
+"file": "cloud.google.com/go/auth/@v/v0.20.0.zip",
+"sha256": "06371584193bbb88a8f2c2931d85efaf45666cc52643be5b8aada6b053672f3a"
+},
+{
+"file": "cloud.google.com/go/auth/oauth2adapt/@v/v0.2.8.mod",
+"sha256": "17738c6a081204b38fee07bd815473d8d536a703ea78afa01ff63f0973c359d4"
+},
+{
+"file": "cloud.google.com/go/auth/oauth2adapt/@v/v0.2.8.zip",
+"sha256": "4cd64264bafc4dd05f645452d6e1485adf92309130bd82b4c595db10cd534963"
+},
+{
+"file": "cloud.google.com/go/compute/metadata/@v/v0.9.0.mod",
+"sha256": "80aefcb99e7ffca922974c5ebae6cc480e6be8845b9f4b28e7a1d3055525df08"
+},
+{
+"file": "cloud.google.com/go/compute/metadata/@v/v0.9.0.zip",
+"sha256": "f97e35d1c96239b8574054a77e312c95d2c82a89c21daf46ffeaea6d5fc59eca"
+},
+{
+"file": "cloud.google.com/go/iam/@v/v1.7.0.mod",
+"sha256": "09b803c972a71787c3f779dbba3faebc1aa4f615b375158b32bfed058fe2a79b"
+},
+{
+"file": "cloud.google.com/go/iam/@v/v1.7.0.zip",
+"sha256": "a3d9f0ebc3baf0cda13db7be112508b19c3b8dee58c2176997a8aadd50ecc87a"
+},
+{
+"file": "cloud.google.com/go/monitoring/@v/v1.24.3.mod",
+"sha256": "43ab60989ca4aa6dcc5bd14199c08454af9eb241b06427c6c11441330d806c9b"
+},
+{
+"file": "cloud.google.com/go/monitoring/@v/v1.24.3.zip",
+"sha256": "e28a4ca46eef2ade6df229ee71065993a56673584e5f69a2ecf7d90e0e72fa8a"
+},
+{
+"file": "cloud.google.com/go/storage/@v/v1.62.1.mod",
+"sha256": "fbf75435390c8b342db513f8a9c1c9b60e396a985fb06ed99e948d9c6bf5fede"
+},
+{
+"file": "cloud.google.com/go/storage/@v/v1.62.1.zip",
+"sha256": "2c8a2520ef58c3d2a6e9e0392ec2cea37adb17db4e00c903d48415fd809397f8"
+},
+{
+"file": "dario.cat/mergo/@v/v1.0.1.mod",
+"sha256": "e23c4b803a6c6e6e45747946e87d24704cd77756cc484bdfd17b57223bf320d6"
+},
+{
+"file": "dario.cat/mergo/@v/v1.0.1.zip",
+"sha256": "a012b53df0ebc9082b81bb1afd824e72a2b08097266cc6526119deafafa8a91e"
+},
+{
+"file": "dmitri.shuralyov.com/gpu/mtl/@v/v0.0.0-20201218220906-28db891af037.mod",
+"sha256": "fac4c5d8f682f9ec97721b2fc9fd53062ab170b2d2b7fab8ffc10ae183a1951e"
+},
+{
+"file": "dmitri.shuralyov.com/gpu/mtl/@v/v0.0.0-20201218220906-28db891af037.zip",
+"sha256": "d9992a60371571861985f191ac38954db2cc1bd36e834058ad50f989ccc8fa06"
+},
+{
+"file": "filippo.io/edwards25519/@v/v1.2.0.mod",
+"sha256": "7492c767dc361b86e96933ca1790d492c2f7c368c3ec0e00e1050eddad7baa7d"
+},
+{
+"file": "filippo.io/edwards25519/@v/v1.2.0.zip",
+"sha256": "98f2d3ca9b88daa031b0fb2fb521b7ea386af1fed61b6f445a20bef7fa381c17"
+},
+{
+"file": "filippo.io/mkcert/@v/v1.4.4.mod",
+"sha256": "4b3d2a3c5b5a228638ee9b38587d43f4ee468dd0954d3cd58284431e81a86752"
+},
+{
+"file": "filippo.io/mkcert/@v/v1.4.4.zip",
+"sha256": "abe23e76c2a9f5288a2d84a83b609b927982e85eb50ee633f03cce15a2ac12c5"
+},
+{
+"file": "fyne.io/systray/@v/v1.11.1-0.20250812065214-4856ac3adc3c.mod",
+"sha256": "8dd962645981d089a7721c7932d11439e7afda6a0dbd4821e7696277495b5b18"
+},
+{
+"file": "fyne.io/systray/@v/v1.11.1-0.20250812065214-4856ac3adc3c.zip",
+"sha256": "7782bef2e30904a5e34477f713a4c598b1ddf3b3a70deead056549ad22248311"
+},
+{
+"file": "github.com/!abirdcfly/dupword/@v/v0.0.14.mod",
+"sha256": "2d2506ef462720ebe6f3fde36b71503b46e371d0279e4030d7198278f937dd30"
+},
+{
+"file": "github.com/!abirdcfly/dupword/@v/v0.0.14.zip",
+"sha256": "5d33023629e82bc97c38319c3f78aae3945fccc1bc0a204040b190eafe6505ca"
+},
+{
+"file": "github.com/!alek!si/pointer/@v/v1.2.0.mod",
+"sha256": "1459c9b53e2cca3e162ba92125cb4c415f45e310f7abcc1738191f0ff492fbc9"
+},
+{
+"file": "github.com/!alek!si/pointer/@v/v1.2.0.zip",
+"sha256": "09d54aec25f5bb5070f76b130febbc09cd4fe15ac4285b9afcd57741d2089afa"
+},
+{
+"file": "github.com/!antonboom/errname/@v/v0.1.12.mod",
+"sha256": "619e27f6b0e8ec87b173d4d449793b1d29f25ff0155fcbc27e7e91643e85253c"
+},
+{
+"file": "github.com/!antonboom/errname/@v/v0.1.12.zip",
+"sha256": "b153fac1a78bbeb14a1e2898307bdbb683dd62bd0f3e7a2a99610b9865081438"
+},
+{
+"file": "github.com/!antonboom/nilnil/@v/v0.1.7.mod",
+"sha256": "fe58eaaa7cd3b394719ed24c8c8eccc4fec7624a836fa555dbc289d2930866ae"
+},
+{
+"file": "github.com/!antonboom/nilnil/@v/v0.1.7.zip",
+"sha256": "f82e42fd3a6601252d881b50ba52d91131a981e3835cc160c55c4735734feade"
+},
+{
+"file": "github.com/!antonboom/testifylint/@v/v1.2.0.mod",
+"sha256": "ee10d2cb723fd8d5c6b6e3a67ae4648553a7119fe78705e76bb395f068e7b7aa"
+},
+{
+"file": "github.com/!antonboom/testifylint/@v/v1.2.0.zip",
+"sha256": "349525ad129458fa4519ed71bb57638bc42b0eeb25959d6009c6f74b1585be59"
+},
+{
+"file": "github.com/!azure/go-ansiterm/@v/v0.0.0-20250102033503-faa5f7b0171c.mod",
+"sha256": "0ce13cb83d6febc5cbd2d7e715138a1e0dbb4e084539c476f0d5a38c5f2ecd80"
+},
+{
+"file": "github.com/!azure/go-ansiterm/@v/v0.0.0-20250102033503-faa5f7b0171c.zip",
+"sha256": "53babc36db77d2d8af41cf86bddcf6203747335054c26b44165a6725c5455c34"
+},
+{
+"file": "github.com/!burnt!sushi/toml/@v/v1.6.0.mod",
+"sha256": "45d78b80571999b6a258da0f21673da39e6b501349c033a4acd169437411d733"
+},
+{
+"file": "github.com/!burnt!sushi/toml/@v/v1.6.0.zip",
+"sha256": "01f03d6c3f4bfee108bda3202407b54ac0c295b8302a1315512f12ac05011fd8"
+},
+{
+"file": "github.com/!burnt!sushi/xgb/@v/v0.0.0-20160522181843-27f122750802.mod",
+"sha256": "96ebde202b092f6f4d1f3930bc07cf18a5699998ddea51b94fe858113b29a8d8"
+},
+{
+"file": "github.com/!burnt!sushi/xgb/@v/v0.0.0-20160522181843-27f122750802.zip",
+"sha256": "f52962c7fbeca81ea8a777d1f8b1f1d25803dc437fbb490f253344232884328e"
+},
+{
+"file": "github.com/!djarvur/go-err113/@v/v0.1.0.mod",
+"sha256": "45d27e3028d057a49418c4b6cf41cd48e9bf7946b23f7974b43c9d8d953a6ef9"
+},
+{
+"file": "github.com/!djarvur/go-err113/@v/v0.1.0.zip",
+"sha256": "5ca6744cea9f51134e964c4225c59d29c7cc4a6fd1a6b65cc792f4b2c26243dc"
+},
+{
+"file": "github.com/!gaijin!entertainment/go-exhaustruct/v3/@v/v3.2.0.mod",
+"sha256": "d69c3124b50033cfe8632abe79203353e198d0bc4ab07680a122f36eeb3b2125"
+},
+{
+"file": "github.com/!gaijin!entertainment/go-exhaustruct/v3/@v/v3.2.0.zip",
+"sha256": "ea73dfe7281f82b1fb955e087a865d9def560e7c149258ab251517271b1cb15f"
+},
+{
+"file": "github.com/!google!cloud!platform/opentelemetry-operations-go/detectors/gcp/@v/v1.31.0.mod",
+"sha256": "6f2f0085d34c5e437e3a3dddab30ef8a3f4ad55acb5ce150951b4eb740e7d173"
+},
+{
+"file": "github.com/!google!cloud!platform/opentelemetry-operations-go/detectors/gcp/@v/v1.31.0.zip",
+"sha256": "60558bb0633e963a442aaf8492162e7bc2a7817fa7b5a07ffe83ebd2ee8463c2"
+},
+{
+"file": "github.com/!google!cloud!platform/opentelemetry-operations-go/exporter/metric/@v/v0.55.0.mod",
+"sha256": "17b17d62c2e8c7d2da9286153c0c2f75de8d4e3d8db74d7a5bf64ceca7ab7664"
+},
+{
+"file": "github.com/!google!cloud!platform/opentelemetry-operations-go/exporter/metric/@v/v0.55.0.zip",
+"sha256": "f76ca1fa726654948a0ac1035bde302c370b07830c5c1549f66d2f11c8a88ee9"
+},
+{
+"file": "github.com/!google!cloud!platform/opentelemetry-operations-go/internal/resourcemapping/@v/v0.55.0.mod",
+"sha256": "b825cdb6a493a644326a7284ec581b8dc0ae87440b7b2a68700e9d3525e27f13"
+},
+{
+"file": "github.com/!google!cloud!platform/opentelemetry-operations-go/internal/resourcemapping/@v/v0.55.0.zip",
+"sha256": "d7f5f7dd65f511941db0dd77c37701ee2cab3540f96896399194f786f5317e5e"
+},
+{
+"file": "github.com/!kodeworks/golang-image-ico/@v/v0.0.0-20141118225523-73f0f4cfade9.mod",
+"sha256": "accf7cbd335a251c75393e1f1c8afb5a787a5c89a36f24e2e9ef1e2a780b61a2"
+},
+{
+"file": "github.com/!kodeworks/golang-image-ico/@v/v0.0.0-20141118225523-73f0f4cfade9.zip",
+"sha256": "1d677069e35c4a3e4f290e68c6e2391f6237aee9ce3f39448ed09a2ddab274b0"
+},
+{
+"file": "github.com/!make!now!just/heredoc/@v/v1.0.0.mod",
+"sha256": "dc1d84bb336e71e8696b999eeca5c0bd5cd6b40870a4cdc71ad118873e01014a"
+},
+{
+"file": "github.com/!make!now!just/heredoc/@v/v1.0.0.zip",
+"sha256": "062afe6e11aa3c3ac0035d08907b80d5e5b7563905603391ee774bda440abf16"
+},
+{
+"file": "github.com/!masterminds/goutils/@v/v1.1.1.mod",
+"sha256": "4efa82512d1b88c438c122671324c4b968b5a55af04388c7bcf100a6c4b1974d"
+},
+{
+"file": "github.com/!masterminds/goutils/@v/v1.1.1.zip",
+"sha256": "ef8778a20c37e98a92e3b1db5ab027cc201743a2f5bfb26ba228bf0515e20b48"
+},
+{
+"file": "github.com/!masterminds/semver/@v/v1.5.0.mod",
+"sha256": "605d713a315efd052466e8bd9da87300a99467ca3dd100ff1420d1b11ef9cb2e"
+},
+{
+"file": "github.com/!masterminds/semver/@v/v1.5.0.zip",
+"sha256": "15f6b54a695c15ffb205d5719e5ed50fab9ba9a739e1b4bdf3a0a319f51a7202"
+},
+{
+"file": "github.com/!masterminds/semver/v3/@v/v3.4.0.mod",
+"sha256": "7462a48cd90958d6fc79f674abb7ec89fa477a1cf4f292994ecb72a043c57d03"
+},
+{
+"file": "github.com/!masterminds/semver/v3/@v/v3.4.0.zip",
+"sha256": "20cf1a0cf1820860c47cb87a0daa1422824e39ca15f47bb59a52b33bce31a239"
+},
+{
+"file": "github.com/!masterminds/sprig/@v/v2.22.0+incompatible.mod",
+"sha256": "017f8af3e32471252c43d9b9059d7167c08359a550f167843ff26b2dc15d8df4"
+},
+{
+"file": "github.com/!masterminds/sprig/@v/v2.22.0+incompatible.zip",
+"sha256": "1b4d772334cc94e5703291b5f0fe4ac4965ac265424b1060baf18ef5ff9d845c"
+},
+{
+"file": "github.com/!masterminds/sprig/v3/@v/v3.3.0.mod",
+"sha256": "e05abb962d0f1db4f2b9f0fb28851b7fa8823339d5872d7793f718725ce3f83c"
+},
+{
+"file": "github.com/!masterminds/sprig/v3/@v/v3.3.0.zip",
+"sha256": "c731370f7601711d1df9b4b0c9bb8488fc381b32fd3e7de97a03673e8287b719"
+},
+{
+"file": "github.com/!masterminds/squirrel/@v/v1.5.4.mod",
+"sha256": "b4c6f216eafab7a1ca5209b5ddca006529666f72184aea72293395c69f7140f5"
+},
+{
+"file": "github.com/!masterminds/squirrel/@v/v1.5.4.zip",
+"sha256": "80037554049a4750a1219114eb843363c74887b3c3b2fd6700d0ae07d35674b4"
+},
+{
+"file": "github.com/!microsoft/go-winio/@v/v0.6.2.mod",
+"sha256": "47fb19990ebb31954f3aa784ff45f4c93a9e86ac3e1297d7ca87c614aeffe2cb"
+},
+{
+"file": "github.com/!microsoft/go-winio/@v/v0.6.2.zip",
+"sha256": "cd007bdb877a578efde2780bf5dd2f57dd557b5b08c3614597b820d0369ebb0f"
+},
+{
+"file": "github.com/!microsoft/hcsshim/@v/v0.13.0.mod",
+"sha256": "4fc5b711fa3e0d50f98f3b20f447124d567635113460927bb6a40db48f0e6be7"
+},
+{
+"file": "github.com/!microsoft/hcsshim/@v/v0.13.0.zip",
+"sha256": "77c127afa2d239d7163c969642fa6015f8d0236672394e3304e5ab41dd8d706c"
+},
+{
+"file": "github.com/!netflix/go-expect/@v/v0.0.0-20220104043353-73e0943537d2.mod",
+"sha256": "7e6a4e2dcf2df58a58cb81042f0d0ed99506f8c87667a89b11445116e6100b90"
+},
+{
+"file": "github.com/!netflix/go-expect/@v/v0.0.0-20220104043353-73e0943537d2.zip",
+"sha256": "040ba69510995f02859c5651f5d22f73aab87dc5b41bc0c0ae63dee08650c48c"
+},
+{
+"file": "github.com/!open!pee!dee!p/depguard/v2/@v/v2.2.0.mod",
+"sha256": "6dd405a6c57a1bbc8c4416c9bc6d5ad8ea3254587a5e13af80e5956669bd6392"
+},
+{
+"file": "github.com/!open!pee!dee!p/depguard/v2/@v/v2.2.0.zip",
+"sha256": "6a67e3856dcf09d9304fd7fc23d9f98b360aa2d85ffa4ccae14bf9a9d7e3fc28"
+},
+{
+"file": "github.com/!proton!mail/go-crypto/@v/v1.1.6.mod",
+"sha256": "8671d8d998c3704ee1750dab6dfa8df35fb17cea220afb62afc310c273508da9"
+},
+{
+"file": "github.com/!proton!mail/go-crypto/@v/v1.1.6.zip",
+"sha256": "5e461ef959fdee08b66c1b0dc5a627b1d57ca026e0efa146528e22b7b6f6355f"
+},
+{
+"file": "github.com/4meepo/tagalign/@v/v1.3.3.mod",
+"sha256": "3b7d6d1fd29f41ec70ade95890537dd6ffa091e44fc999691197483451f07183"
+},
+{
+"file": "github.com/4meepo/tagalign/@v/v1.3.3.zip",
+"sha256": "7787f1327d989f71ad57d73d86a771a4e5376268991c29e4361da0a69ddecfdf"
+},
+{
+"file": "github.com/akutz/memconn/@v/v0.1.0.mod",
+"sha256": "9a1b79fe03282a79fc3f8728ecc70cf7a930c243fe07706f3bc1e4cf93f39987"
+},
+{
+"file": "github.com/akutz/memconn/@v/v0.1.0.zip",
+"sha256": "d56211ea9afd0c85f84231fb33dfad0ab2687e0ff6b34b8a6b37e57af4f64196"
+},
+{
+"file": "github.com/alecthomas/go-check-sumtype/@v/v0.1.4.mod",
+"sha256": "f68164ca50c3ed2756bf7909b71dacbb3c024f440ab3ec8d0ce6717f0d6dec4d"
+},
+{
+"file": "github.com/alecthomas/go-check-sumtype/@v/v0.1.4.zip",
+"sha256": "efed0eaa770376e5f3b8efa4004d05cfbe564343032a5a9a1f04f5504cc084ea"
+},
+{
+"file": "github.com/alexbrainman/sspi/@v/v0.0.0-20231016080023-1a75b4708caa.mod",
+"sha256": "6ee7f15f38600c5014d87009e220752dd8497fa43fd20c5501470ac4ab1b08d2"
+},
+{
+"file": "github.com/alexbrainman/sspi/@v/v0.0.0-20231016080023-1a75b4708caa.zip",
+"sha256": "4b2381cffbceb9396c8331becd683b629f350c8eadf1feec38acfd79fdbc01b0"
+},
+{
+"file": "github.com/alexkohler/nakedret/v2/@v/v2.0.4.mod",
+"sha256": "6d154e1d8e47c1d8145d499f43f35121db829718c13385c4337b0b1505083d4f"
+},
+{
+"file": "github.com/alexkohler/nakedret/v2/@v/v2.0.4.zip",
+"sha256": "52de5925201f2c9a01fe921c15d809372002d57062ebbeb7141e7d7d182ca01b"
+},
+{
+"file": "github.com/alexkohler/prealloc/@v/v1.0.0.mod",
+"sha256": "ea80065830025cfa169b4eba3ed0b768dff0ea90dde953515f9c088813d189fb"
+},
+{
+"file": "github.com/alexkohler/prealloc/@v/v1.0.0.zip",
+"sha256": "3da3c6aebc2917ecd1322724060b6aa02f0fa83eb546e07809b94e1d687aeece"
+},
+{
+"file": "github.com/alingse/asasalint/@v/v0.0.11.mod",
+"sha256": "636c71e452b44aadcea14843d53409b844fa950273903133ef483c3ffad7e105"
+},
+{
+"file": "github.com/alingse/asasalint/@v/v0.0.11.zip",
+"sha256": "e808d5f9e1410fbb686189d9a074d0fe67763b0ff0829c7627f477f71c59783c"
+},
+{
+"file": "github.com/andybalholm/brotli/@v/v1.1.0.mod",
+"sha256": "c7ba66b75415a96047acf8b325093a9eba0976141b286bc58521f2e6efde9488"
+},
+{
+"file": "github.com/andybalholm/brotli/@v/v1.1.0.zip",
+"sha256": "61bc9b753662e2101c63bfc9562f660e9ceca9866010948f1aaccb05cf9e263a"
+},
+{
+"file": "github.com/anmitsu/go-shlex/@v/v0.0.0-20200514113438-38f4b401e2be.mod",
+"sha256": "605bf0aa0d98223540f5daf7fa97091eafbbf48989c7d17652af992ca764afb6"
+},
+{
+"file": "github.com/anmitsu/go-shlex/@v/v0.0.0-20200514113438-38f4b401e2be.zip",
+"sha256": "2a5cf7c9a2709f649fd508cbacb2be96e4fba4d534a28a122ee4d7574af40b5e"
+},
+{
+"file": "github.com/armon/go-metrics/@v/v0.4.1.mod",
+"sha256": "e90361536c8a84d4b862654d13a31544476cf05733df96103225850e51bdced9"
+},
+{
+"file": "github.com/armon/go-metrics/@v/v0.4.1.zip",
+"sha256": "f1b9155b8635eea48fb8929934b1268bf624cec2d51fcef8b62fa4aa91e05cc9"
+},
+{
+"file": "github.com/asaskevich/govalidator/@v/v0.0.0-20230301143203-a9d515a09cc2.mod",
+"sha256": "0da541b84b29a09818d3806ff85c782caca88f0d814e7ee79c7c63f35c4c43b8"
+},
+{
+"file": "github.com/asaskevich/govalidator/@v/v0.0.0-20230301143203-a9d515a09cc2.zip",
+"sha256": "0f8ec67bbc585d29ec115c0885cef6f2431a422cc1cc10008e466ebe8be5dc37"
+},
+{
+"file": "github.com/ashanbrown/forbidigo/@v/v1.6.0.mod",
+"sha256": "ab049eeb6fb64fc73310fc1847a0955d1fb316bd110684e6fa098601398c58f2"
+},
+{
+"file": "github.com/ashanbrown/forbidigo/@v/v1.6.0.zip",
+"sha256": "42476799732e399e46d47ced87090adb564f58c68097446296451cbae9e5580d"
+},
+{
+"file": "github.com/ashanbrown/makezero/@v/v1.1.1.mod",
+"sha256": "7c884cdc0bc3df646dd2af71e4623edef9227271332abc02caca066626874cb7"
+},
+{
+"file": "github.com/ashanbrown/makezero/@v/v1.1.1.zip",
+"sha256": "46c7b3da763b02a05f70272662bb247475d5c50d928b55004876ad31b40744e9"
+},
+{
+"file": "github.com/atotto/clipboard/@v/v0.1.4.mod",
+"sha256": "871822cbc7df3792f78a100886b7f499f73555938e336b918682119688ea8ad0"
+},
+{
+"file": "github.com/atotto/clipboard/@v/v0.1.4.zip",
+"sha256": "d67b2c36c662751309fd2ec351df3651584bea840bd27be9a90702c3a238b43f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/@v/v1.42.1.mod",
+"sha256": "ecdcf8a53fd20c2961d07b7db6f5f059b2e1d678db68662f5b1d3f012a8ff7ae"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/@v/v1.42.1.zip",
+"sha256": "c3e31605929531eedf5273151c0beb410b58f389d38c3357c62908a674827f9d"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream/@v/v1.7.8.mod",
+"sha256": "fe6a3844d4e24d5a02330045d9f572433c753bc260015cfd361b7fa963d55790"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream/@v/v1.7.8.zip",
+"sha256": "7a64a43ec12976b292c20179ecc1ec7318aabc2c33ccab13a3cc927969b6c8bd"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/config/@v/v1.32.17.mod",
+"sha256": "eee878810017916a6b807d70015d528a94bee302e6bc54b83bc9597a54c4d50a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/config/@v/v1.32.17.zip",
+"sha256": "a72a31ed8fce33b473dd0b684be8d709e64f6ef17981492541dd910403307004"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/credentials/@v/v1.19.16.mod",
+"sha256": "052b261c7ebcf1de56d2743844b1607e9ac38f58f72481c074cfc4e5a5b3eabb"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/credentials/@v/v1.19.16.zip",
+"sha256": "f4efe61167ef97d6c3cb5c9de373daa36aeae2a9be1668d8ffffc3d878e89a7f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/feature/ec2/imds/@v/v1.18.23.mod",
+"sha256": "072fcd6190d955b271ec9140afab47be191727cab756e0edc926e36068122e5e"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/feature/ec2/imds/@v/v1.18.23.zip",
+"sha256": "090b0395757b407c89e80296beeecc24264b0ff7fe3337249eca3a3f056688fe"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/feature/s3/manager/@v/v1.17.58.mod",
+"sha256": "5ce9b9dd67034f4dea197bdbb72d3867e05acdba04ee3fb404f557e49ccc9b5f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/feature/s3/manager/@v/v1.17.58.zip",
+"sha256": "7a54982b398642b555daf302519bed8057c295ad0b93b4f9fe99e10333ed54c6"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/configsources/@v/v1.4.30.mod",
+"sha256": "f132d0bc09131a31283e1bf37fdd0d938a58fcb7cb22ef1e718fd96cbb6a1e83"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/configsources/@v/v1.4.30.zip",
+"sha256": "e91f072c53b8258204d771b9ac674a292333c3e0b232ea1d7200177c8934ebd6"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/endpoints/v2/@v/v2.7.30.mod",
+"sha256": "002b1569b0034e39a8af325ebd2e8c5aed3550b73a7a36e1de92c416c56b511d"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/endpoints/v2/@v/v2.7.30.zip",
+"sha256": "638789184c9b7ae2238d68951bb3188d225b50e93bbbe92168498192030e7b60"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/v4a/@v/v1.4.24.mod",
+"sha256": "818e5b043bd9230c7399a510c29d98549a87fe83beb139e4430165467cc41010"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/v4a/@v/v1.4.24.zip",
+"sha256": "c7e35c4145c5d71ed4dbc45b599dee9304e9cfceb76970d65225fb4fe9771872"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ec2/@v/v1.316.1.mod",
+"sha256": "7db6ac37dd91cc8474a1c84a7af3bbda212b3d2e477d57865e68806edf1ca8e4"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ec2/@v/v1.316.1.zip",
+"sha256": "fcc5abffbe2e144c45a03148c3c6b675fda0841a81b24df9574d131dfc35be20"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding/@v/v1.13.13.mod",
+"sha256": "0c73226974c23206fb88c360fcfe64c313ed31525361c9af03da022e17b0aa0a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding/@v/v1.13.13.zip",
+"sha256": "96c2fd96a30e0ebb9388fc5ce08ae115031ca9599e982e4cd441717e95966982"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/checksum/@v/v1.9.13.mod",
+"sha256": "ee096155bfb28401a491e2fa260eba44049c6a5fac5c2ff1b8ed0edab50fddb1"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/checksum/@v/v1.9.13.zip",
+"sha256": "6090625431bf8e9e0df9f4504a7ad32ca3a600602fc49e0e63a8c4d786c0165e"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/presigned-url/@v/v1.13.30.mod",
+"sha256": "ee38b33ddedc8ef6e34a25452b203acfb9e86e1bd20f84ac226ec1ffbe368567"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/presigned-url/@v/v1.13.30.zip",
+"sha256": "893e5235ddc783537abd8d55d6c9b40b50b75c2fcda8be2b30e1d37cf19e7c70"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/s3shared/@v/v1.19.21.mod",
+"sha256": "64b3d28cc783d9f3f3b8941b823146e8d5c88c586ffd18b2f86c775bdbd743f3"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/s3shared/@v/v1.19.21.zip",
+"sha256": "2dae9c3770ae9ee204e3c875796791e5a4083bc975fb517b34fb9bc2398a9b4c"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/s3/@v/v1.97.3.mod",
+"sha256": "2c5234f29dbd312457fe08ebd56e7e406f80b62af542d71776f1cd1db97541d7"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/s3/@v/v1.97.3.zip",
+"sha256": "f76abc6b0310f47bfe986e0ed6eaa31c7ab67b2e19ef260e761fbbf4e0f8dfeb"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/signin/@v/v1.0.11.mod",
+"sha256": "1cef56a8db682f27450718cfe23b400a99234a075f1601d77e0e284dfec604a6"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/signin/@v/v1.0.11.zip",
+"sha256": "6faac46de482e397f6d0c401078046b8d84bd11213f3a76e1536f058acd12056"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ssm/@v/v1.45.0.mod",
+"sha256": "d691f0c3c3beab49b2339ac34450f7a03198bf02ffa9f4d77aa243f8beafe70a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ssm/@v/v1.45.0.zip",
+"sha256": "b488ee2053e3d245ac292df62fb399ef0e3dd6df191944bfc5434f65489fd88f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sso/@v/v1.30.17.mod",
+"sha256": "46f4d8dbe92630e36e9c63622f5550f5e9640fcb8b68e0d5af6d704d14e6d0b7"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sso/@v/v1.30.17.zip",
+"sha256": "09feabc247e03dec70f9fb8c2d1c49901d6dc6b2a064e5c4a79cf4dcdd403a1a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ssooidc/@v/v1.35.21.mod",
+"sha256": "4bad0af8acea92710063a31e9a90e1769a8607761d99c3842133caa0b577a70d"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ssooidc/@v/v1.35.21.zip",
+"sha256": "404f734866931f34bbdf3dd5b66a8807a500a7bb1073ea0bb8ff7063cd724d90"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sts/@v/v1.42.1.mod",
+"sha256": "321a9d31262716d88665dcf4076c72e63c9367de8a66333120188e78ed1883f3"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sts/@v/v1.42.1.zip",
+"sha256": "b3c95e049548d1116a0ccf034c0a0354cd30ef280223541e2cd8dd90c2e2cb11"
+},
+{
+"file": "github.com/aws/smithy-go/@v/v1.27.3.mod",
+"sha256": "77bb1f126ec520dade5c97d14a05deb9696fc29a853520b943aecd3849219e81"
+},
+{
+"file": "github.com/aws/smithy-go/@v/v1.27.3.zip",
+"sha256": "0db2c11f209d7a24589378abb0ebc73cad0d6102a4589e3095bc6fa4a368b52a"
+},
+{
+"file": "github.com/axiomhq/hyperloglog/@v/v0.0.0-20240319100328-84253e514e02.mod",
+"sha256": "7a2cf89532d8f73548d0368a80bb77566a7a1a6803b8267ddaba998534a6c343"
+},
+{
+"file": "github.com/axiomhq/hyperloglog/@v/v0.0.0-20240319100328-84253e514e02.zip",
+"sha256": "94d387d574deadfc4e719503149fafdcddaf04c06a323966781a41026d2ba493"
+},
+{
+"file": "github.com/aymanbagabas/go-osc52/v2/@v/v2.0.1.mod",
+"sha256": "4646f9f19a822aebf4296bce24d5f2b7b2700ea1c44f5cc978300263cb7b5611"
+},
+{
+"file": "github.com/aymanbagabas/go-osc52/v2/@v/v2.0.1.zip",
+"sha256": "939ebf2a5481f2172e1a5e0c318d05aef5b6d950a960556216c3da7879a927f8"
+},
+{
+"file": "github.com/beevik/ntp/@v/v0.3.0.mod",
+"sha256": "1b2b103b404bf722f66096b0a89988ea8c36dbd77f47da68d1f7031892e9ddd9"
+},
+{
+"file": "github.com/beevik/ntp/@v/v0.3.0.zip",
+"sha256": "9a8e0975bbb64f70db562d468edd8638a89b42b8071ab76b96a9df45a695f171"
+},
+{
+"file": "github.com/benbjohnson/immutable/@v/v0.4.3.mod",
+"sha256": "5fc8122aeb4b6fd3e767b7c4f49887c1e4670a6089bbcd6f705c629f1a2c1786"
+},
+{
+"file": "github.com/benbjohnson/immutable/@v/v0.4.3.zip",
+"sha256": "b2e9debf869a631d9101498b70c5dde070371c871660b7f608ceb95f9da592ef"
+},
+{
+"file": "github.com/beorn7/perks/@v/v1.0.1.mod",
+"sha256": "c870b3fe50b6944fab095b06208d9c8898763e9173cb1eed3258c3d58309ba66"
+},
+{
+"file": "github.com/beorn7/perks/@v/v1.0.1.zip",
+"sha256": "25bd9e2d94aca770e6dbc1f53725f84f6af4432f631d35dd2c46f96ef0512f1a"
+},
+{
+"file": "github.com/bkielbasa/cyclop/@v/v1.2.1.mod",
+"sha256": "89df4468cc8694bcfef25b843bef5fe364312b24bdbc2d829c0c000074e45ed6"
+},
+{
+"file": "github.com/bkielbasa/cyclop/@v/v1.2.1.zip",
+"sha256": "f5e2d2dd17ec6f79111c4773c69077950f3bb739f21aea38be2195dc6541d53a"
+},
+{
+"file": "github.com/blakesmith/ar/@v/v0.0.0-20190502131153-809d4375e1fb.mod",
+"sha256": "b4324c74993bcbda6a12412d103ba9ed31a34e34c680f38e70e138739e547d30"
+},
+{
+"file": "github.com/blakesmith/ar/@v/v0.0.0-20190502131153-809d4375e1fb.zip",
+"sha256": "015878daba57ba5ce7228f772b843fffa847d99c7afeb308089bef77f433c510"
+},
+{
+"file": "github.com/blang/semver/v4/@v/v4.0.0.mod",
+"sha256": "992dea6053fd3ec4af475364d9197c528fd94c847389deab955681397dc6bb5c"
+},
+{
+"file": "github.com/blang/semver/v4/@v/v4.0.0.zip",
+"sha256": "96a2bbe11960f3a3c16db0da822c69ce9ac4b738ee731a0476031bbb71987504"
+},
+{
+"file": "github.com/blizzy78/varnamelen/@v/v0.8.0.mod",
+"sha256": "947ca014c0ec5212221d4ee9149c3a2a8ee22c0e6bfdceb1146e440b8080d486"
+},
+{
+"file": "github.com/blizzy78/varnamelen/@v/v0.8.0.zip",
+"sha256": "2f7dd2db1e40fd541088d2bd3e0e68e430653ad644c6f1656de42d7d01d0b261"
+},
+{
+"file": "github.com/bmatcuk/doublestar/v4/@v/v4.10.0.mod",
+"sha256": "4eeea45a0d1d95576ac99c9adddecd77878b98445bf679d3f193a51669bd1450"
+},
+{
+"file": "github.com/bmatcuk/doublestar/v4/@v/v4.10.0.zip",
+"sha256": "381882762d63ad35709a6a426be336d6b714b26f13a391fde52911fadec07949"
+},
+{
+"file": "github.com/bobuhiro11/gokvm/@v/v0.0.8-0.20231003020000-f53faca69d28.mod",
+"sha256": "2f83f0a0f36482a41f0e0c28b63bd089b1f3f06e0c638457bb098a0bf73a08e0"
+},
+{
+"file": "github.com/bobuhiro11/gokvm/@v/v0.0.8-0.20231003020000-f53faca69d28.zip",
+"sha256": "ce6f127b2f23046f6d23dd46f3fabaf304d580622ffb57ad95bfa36f04ff0705"
+},
+{
+"file": "github.com/boltdb/bolt/@v/v1.3.1.mod",
+"sha256": "d1b476390f5d4952ee46abc76fd725f58d79bb9d46adf84f828476539ebd119c"
+},
+{
+"file": "github.com/boltdb/bolt/@v/v1.3.1.zip",
+"sha256": "ecaf17b0dbe7c85a017704c72667b2526b492b1a753ce7302a27dd2fb2e6ee79"
+},
+{
+"file": "github.com/bombsimon/wsl/v4/@v/v4.2.1.mod",
+"sha256": "43e5b61ac6c17ed2e29afcb567d1fc8b7e9678efaddeec121fe5bddc140a982e"
+},
+{
+"file": "github.com/bombsimon/wsl/v4/@v/v4.2.1.zip",
+"sha256": "b43bea65b820b7ca13b4b378902dbf3111965b94490a92055a5121a2c3a573b3"
+},
+{
+"file": "github.com/bradfitz/go-tool-cache/@v/v0.0.0-20260909201542-a1c7321be47b.mod",
+"sha256": "4a0da1e473669839a8d1c5d76eab2759a943a0e5222083fc42f87871cabaf99b"
+},
+{
+"file": "github.com/bradfitz/go-tool-cache/@v/v0.0.0-20260909201542-a1c7321be47b.zip",
+"sha256": "f4617f662f515baab3dbb5ff12f3dceb4a2e66c8e5edfe46593db4ab65c7688a"
+},
+{
+"file": "github.com/bradfitz/monogok/@v/v0.0.0-20260630033929-b1eef977b41f.mod",
+"sha256": "52acf847240564f9c5176d077b9d497f99382b024288c735c313cd4f3e4466f4"
+},
+{
+"file": "github.com/bradfitz/monogok/@v/v0.0.0-20260630033929-b1eef977b41f.zip",
+"sha256": "9b4a0f3eaf060d99c7409ddc8289b804119d5e75cb365ee21714f766581ac83f"
+},
+{
+"file": "github.com/bradfitz/qemu-guest-kragent/@v/v0.0.0-20240513123539-55a43ea02a03.mod",
+"sha256": "dd8c1c02b78254e945747b41853adf3923d26863730c62584a3fb6a8cf4af06d"
+},
+{
+"file": "github.com/bradfitz/qemu-guest-kragent/@v/v0.0.0-20240513123539-55a43ea02a03.zip",
+"sha256": "c3dc719bc98724431bcce5748d89c7e68e0080caa0c6531f4b554f9fad4764cd"
+},
+{
+"file": "github.com/bramvdbogaerde/go-scp/@v/v1.4.0.mod",
+"sha256": "2e934bef703e46b2acac6ec8dd67940c57ca401e81a53437506c550368718e3f"
+},
+{
+"file": "github.com/bramvdbogaerde/go-scp/@v/v1.4.0.zip",
+"sha256": "e952b50e94ec46cb3ee0359b10350581ae6dc1eda77d89a9dc1b1d25cbbe4752"
+},
+{
+"file": "github.com/breml/bidichk/@v/v0.2.7.mod",
+"sha256": "25811d1a0d811d97094b7c7d33652b6bb9825fd8d87b599da120f813f9ec2d8f"
+},
+{
+"file": "github.com/breml/bidichk/@v/v0.2.7.zip",
+"sha256": "ceab3b883c2afc022dbc17831abadf3ffb1ddea7be9bdf200d9d98b84cce46e8"
+},
+{
+"file": "github.com/breml/errchkjson/@v/v0.3.6.mod",
+"sha256": "a7c2f53dc26cf392db2dc576876a21aaac010514dfcb93dee8443a000514a906"
+},
+{
+"file": "github.com/breml/errchkjson/@v/v0.3.6.zip",
+"sha256": "ce3fa45f053a2df5c88273addb0e4abeaada62ba7225e9e6248df43ca2aa1013"
+},
+{
+"file": "github.com/butuzov/ireturn/@v/v0.3.0.mod",
+"sha256": "cb0f9829d33a179a009b6ea1753cac614c78f51c38a72302a636aad7dc8d4040"
+},
+{
+"file": "github.com/butuzov/ireturn/@v/v0.3.0.zip",
+"sha256": "50c41a3c2bc7c0caa749e941bbc6899764c4d6194e59592f786ca889f1357a96"
+},
+{
+"file": "github.com/butuzov/mirror/@v/v1.1.0.mod",
+"sha256": "b81a72a1088d4da9ecb9d9ab10b74a3c4bfb75fee0cd78c9504e76844e9f8189"
+},
+{
+"file": "github.com/butuzov/mirror/@v/v1.1.0.zip",
+"sha256": "6ac5d5075646123f8d7b0f3659087c50e6762b06606497ad05fadc3a8f196c06"
+},
+{
+"file": "github.com/catenacyber/perfsprint/@v/v0.7.1.mod",
+"sha256": "ae39d6d6ba6fb5c56b1a1e487688db921ec1deb5e2d03600161345b0915b131c"
+},
+{
+"file": "github.com/catenacyber/perfsprint/@v/v0.7.1.zip",
+"sha256": "a4f47bb9e144f8237200bf597242c8ecf5b4cc99e7b5ee94658d3a7f052dd8af"
+},
+{
+"file": "github.com/cavaliergopher/cpio/@v/v1.0.1.mod",
+"sha256": "be4912765c0ef443b7e36395b62edcd7836301ffb738aee8efa2db6dac13b64f"
+},
+{
+"file": "github.com/cavaliergopher/cpio/@v/v1.0.1.zip",
+"sha256": "aea653a3acb1331beef5acf5fa4cf3c9daeb1f59759340ee2c14afb4c0abd830"
+},
+{
+"file": "github.com/ccojocar/zxcvbn-go/@v/v1.0.2.mod",
+"sha256": "fab86ab8dcbe76bbff2824ad5d774bfd07ee2d20e8340fad3af15a29f103ccd8"
+},
+{
+"file": "github.com/ccojocar/zxcvbn-go/@v/v1.0.2.zip",
+"sha256": "5f5ed8c7bd3469315edbf5726ce0d9dc6a66a94e854a652b66b53e082cdfd399"
+},
+{
+"file": "github.com/cenkalti/backoff/@v/v2.2.1+incompatible.mod",
+"sha256": "41d7319b70378af7cb977378fae5719e9b1936c19026eb2454515d676a5a460e"
+},
+{
+"file": "github.com/cenkalti/backoff/@v/v2.2.1+incompatible.zip",
+"sha256": "f8196815a1b4d25e5b8158029d5264801fc8aa5ff128ccf30752fd169693d43b"
+},
+{
+"file": "github.com/cenkalti/backoff/v4/@v/v4.1.3.mod",
+"sha256": "f54b1c855a5145feee56fd87359baf2487fe886b10b1925e376da14640958e97"
+},
+{
+"file": "github.com/cenkalti/backoff/v4/@v/v4.1.3.zip",
+"sha256": "73ff572a901c0307aa1c16db43812da7ca2555aa403cfdd9d3a239ecbdad2274"
+},
+{
+"file": "github.com/cespare/xxhash/v2/@v/v2.3.0.mod",
+"sha256": "a090f8eaaf59cc2adf163299ebefe797e1dca3f6add2c8e88a6a3b90ba538b02"
+},
+{
+"file": "github.com/cespare/xxhash/v2/@v/v2.3.0.zip",
+"sha256": "145a26cdc7c49db566017b807c4989ee7f7ddeb569423e9cb99f995fac3621d3"
+},
+{
+"file": "github.com/chai2010/gettext-go/@v/v1.0.2.mod",
+"sha256": "2c03c56eab9debe94d9c1f67b1903371706b65daa13b8a5968b09f5e70ac25a8"
+},
+{
+"file": "github.com/chai2010/gettext-go/@v/v1.0.2.zip",
+"sha256": "7163a4e84dd152f1eff0d78bc203184bacebfede25c7dbdc639828c1ddf03dc4"
+},
+{
+"file": "github.com/charithe/durationcheck/@v/v0.0.10.mod",
+"sha256": "9b7bdf4025755ce460b3facd873f09f5860199ca88652863bae1e36d8bb51039"
+},
+{
+"file": "github.com/charithe/durationcheck/@v/v0.0.10.zip",
+"sha256": "250aebaee51d0596b00135b96c0920cbe463134494e69346da38da67cd3b0c8f"
+},
+{
+"file": "github.com/charmbracelet/bubbles/@v/v0.15.1-0.20230123181021-a6a12c4a31eb.mod",
+"sha256": "1cec2f8c2643981d09e2672d57e865ee92d4b6261571acad6612c581654de19b"
+},
+{
+"file": "github.com/charmbracelet/bubbles/@v/v0.15.1-0.20230123181021-a6a12c4a31eb.zip",
+"sha256": "72954af77ec32995cfdf218fd31e9357a0fbef96f252bb1a9e6f0b8f158d3531"
+},
+{
+"file": "github.com/charmbracelet/bubbletea/@v/v0.24.1.mod",
+"sha256": "f4248322331d36fa8af1965986641b2ba85f6bb44cef01fc3b43bae45e7e6933"
+},
+{
+"file": "github.com/charmbracelet/bubbletea/@v/v0.24.1.zip",
+"sha256": "c1ad588b24c047b7219ed8f61aea93bfaa343b93d11d3b82b483bd40f1394b07"
+},
+{
+"file": "github.com/charmbracelet/lipgloss/@v/v0.7.1.mod",
+"sha256": "6b926839b0f213075c067bea3df2568bd82b6a2afa96636c2f72c0aa212c9ca9"
+},
+{
+"file": "github.com/charmbracelet/lipgloss/@v/v0.7.1.zip",
+"sha256": "052b945633e8547073fb6390e489ed5e20003efac3f8f09016e6bb8a51472de9"
+},
+{
+"file": "github.com/chavacava/garif/@v/v0.1.0.mod",
+"sha256": "9757fe38d8e7dcbd0b79e559031db2000e8b5bdd2cc4179d02a5afb2d3b66e9a"
+},
+{
+"file": "github.com/chavacava/garif/@v/v0.1.0.zip",
+"sha256": "b1dfcd738139918fc2008bea5115fb9ddbbf2dc361d65448c47101a23072f088"
+},
+{
+"file": "github.com/chromedp/cdproto/@v/v0.0.0-20260714215040-dc233986426f.mod",
+"sha256": "e1a3b1217b257f445025d7204137ea7b5fe802bc0781eeb0bd7abc589083e19d"
+},
+{
+"file": "github.com/chromedp/cdproto/@v/v0.0.0-20260714215040-dc233986426f.zip",
+"sha256": "8cc3007e12a46381a29a6ab589f13c71283e6358129fd164eec2faf771ac9b7b"
+},
+{
+"file": "github.com/chromedp/chromedp/@v/v0.16.0.mod",
+"sha256": "88260a5eb4f40edeec18be5b80d07232f1fa592daf157d3d01b4b0bdd4558e3b"
+},
+{
+"file": "github.com/chromedp/chromedp/@v/v0.16.0.zip",
+"sha256": "756c974d60bea5e0da3396ea1d6c405a22c2ef093596b257e1b5b3bd82fba15f"
+},
+{
+"file": "github.com/chromedp/sysutil/@v/v1.1.0.mod",
+"sha256": "9f6e5df6878719961ad1e218f0ed450fd8121f258f3f91a88c7ce8e694f73a73"
+},
+{
+"file": "github.com/chromedp/sysutil/@v/v1.1.0.zip",
+"sha256": "fe7fdfc6d7b3cf7d7830daf3041f67407db50e55f66a19a7489dce617f86d359"
+},
+{
+"file": "github.com/cilium/ebpf/@v/v0.22.0.mod",
+"sha256": "2fe07824e5781842d5776c06878efbeeef8758f82af4c8e18530542c67482b57"
+},
+{
+"file": "github.com/cilium/ebpf/@v/v0.22.0.zip",
+"sha256": "6a8dcf130ef62f80312dfccd84e78e1318ba3c47599865c93fcd41787b000548"
+},
+{
+"file": "github.com/ckaznocha/intrange/@v/v0.1.0.mod",
+"sha256": "d787516f3cfe58ea3cf13057b3755c62db8d8dc5af32b3035e3ea979924756bc"
+},
+{
+"file": "github.com/ckaznocha/intrange/@v/v0.1.0.zip",
+"sha256": "3ab3110d08cd9dc041851c433ffa4f960109076b471f6825a527c6aa251f5693"
+},
+{
+"file": "github.com/cloudflare/circl/@v/v1.6.3.mod",
+"sha256": "2eeb15c166c5960d63e47e44432e12b93f1ab5ec997d6d61a0deb73d989ab5e5"
+},
+{
+"file": "github.com/cloudflare/circl/@v/v1.6.3.zip",
+"sha256": "9aed6385d52ccd66e0a3b8cc093b5f0e7744640485405dd08c8ef89ef6bbeb06"
+},
+{
+"file": "github.com/cncf/xds/go/@v/v0.0.0-20251210132809-ee656c7534f5.mod",
+"sha256": "e1310ce12712a1ff6c4a525da4c811b260dc28a3a51ea1ebd508b99bdbc444d9"
+},
+{
+"file": "github.com/cncf/xds/go/@v/v0.0.0-20251210132809-ee656c7534f5.zip",
+"sha256": "cca4463a6b46441356c204b8580aed55a0df97e8289cfc04be7986cdf3a8011c"
+},
+{
+"file": "github.com/coder/websocket/@v/v1.8.14.mod",
+"sha256": "0cab443e389cef98e63828bd7ce82224bf192732a18795581314766eb14ea275"
+},
+{
+"file": "github.com/coder/websocket/@v/v1.8.14.zip",
+"sha256": "b729277821461eb21a816c16e29a02029dd6abbb1a43b526c1e0a6b794942de0"
+},
+{
+"file": "github.com/containerd/cgroups/v3/@v/v3.0.5.mod",
+"sha256": "9b39235f7e9eb31378cf98bf19b0d9d757509402bb29724980d76a960937047a"
+},
+{
+"file": "github.com/containerd/cgroups/v3/@v/v3.0.5.zip",
+"sha256": "8ddceaca7d2b60ed153643610d7c1620a3ef09a769eb2f1c7d3b058d46c1bd83"
+},
+{
+"file": "github.com/containerd/console/@v/v1.0.4.mod",
+"sha256": "371ec2acc7c06d5f2fa41f245ce83fc49fb0f9ddc4ef613e8a62ea49008aa958"
+},
+{
+"file": "github.com/containerd/console/@v/v1.0.4.zip",
+"sha256": "80c4b1f54a9d827803e9206923b3738baab47ea82e0e2d26b303056ea69d0cf2"
+},
+{
+"file": "github.com/containerd/containerd/@v/v1.7.29.mod",
+"sha256": "0b543d7b870b7daf4d020b52dd245449d5669ff7e651442be1d636c0171dec29"
+},
+{
+"file": "github.com/containerd/containerd/@v/v1.7.29.zip",
+"sha256": "99a272125190f4297e5aa8363b57a6e082900a5d307de6fda3594e1e4f41baa5"
+},
+{
+"file": "github.com/containerd/containerd/api/@v/v1.10.0.mod",
+"sha256": "ded85ebcd1c041088fe18ee21deffdebbe159cddb00bcd5ae9bc3a35e5733e16"
+},
+{
+"file": "github.com/containerd/containerd/api/@v/v1.10.0.zip",
+"sha256": "14852596630c8aa392efa6fd619c2c7248456cd6fbab972cadee51c73b67d015"
+},
+{
+"file": "github.com/containerd/containerd/v2/@v/v2.1.5.mod",
+"sha256": "ebc8e5447ea1749e70665a7e05c551ee2d04aa35a68dd2b2f76fdfe1f620c2bd"
+},
+{
+"file": "github.com/containerd/containerd/v2/@v/v2.1.5.zip",
+"sha256": "dffe08911fcd926e4bc7dcd8b106775da61687dc1a3bfe68063721fda84e1cae"
+},
+{
+"file": "github.com/containerd/continuity/@v/v0.4.5.mod",
+"sha256": "96ea24b3db25c07d8ff4619341c296fbfdd9c658ff56166ed9ac8cafd336dbbe"
+},
+{
+"file": "github.com/containerd/continuity/@v/v0.4.5.zip",
+"sha256": "dc5749a7ddf8e6a0e1cb7b59b2bb6421d9b0cd319d9e2811bed3df5f90c77d49"
+},
+{
+"file": "github.com/containerd/errdefs/@v/v1.0.0.mod",
+"sha256": "a353bfe4f6beb16b6df0cd2245735c0ec94a92fc40e4846dd9191f9e166c9ce7"
+},
+{
+"file": "github.com/containerd/errdefs/@v/v1.0.0.zip",
+"sha256": "b4ef42c38d00f2c81cf3e69646549b7f5dc8fb72de9402d7b391963dc0ac9162"
+},
+{
+"file": "github.com/containerd/errdefs/pkg/@v/v0.3.0.mod",
+"sha256": "968b121c28414964a5156d18ea4546d92f8ff5674e8b346e7db9f3c350e849a4"
+},
+{
+"file": "github.com/containerd/errdefs/pkg/@v/v0.3.0.zip",
+"sha256": "593bf56f1991517e493510815d8fc6d344b8550fbfb3de56812f015096aab24f"
+},
+{
+"file": "github.com/containerd/fifo/@v/v1.1.0.mod",
+"sha256": "4f8f246b7e3460b25c7dc734af827eba201e97d7f03a9708319a736670b6e2d1"
+},
+{
+"file": "github.com/containerd/fifo/@v/v1.1.0.zip",
+"sha256": "b139b81b236b29613edffca908d29753b9f49a4d2e3ea472e16162b4bfdcdbc2"
+},
+{
+"file": "github.com/containerd/go-runc/@v/v1.1.0.mod",
+"sha256": "a12751698abceb08809175c2e75c0715327312189d488f6cc2a8d334e98cd593"
+},
+{
+"file": "github.com/containerd/go-runc/@v/v1.1.0.zip",
+"sha256": "2b096a08bc0a8c4fce5b57739cac528cc8fbfee993b0a4ddab82195c9aae3ef4"
+},
+{
+"file": "github.com/containerd/log/@v/v0.1.0.mod",
+"sha256": "617b32e76969b2c9a09140b866b9e19549925f2fc4b5aa8a469fea35b926f512"
+},
+{
+"file": "github.com/containerd/log/@v/v0.1.0.zip",
+"sha256": "2008faf206ec820e7fc3d40baba924936c21347dafad4a7ff122fa90e26e57d7"
+},
+{
+"file": "github.com/containerd/platforms/@v/v1.0.0-rc.2.mod",
+"sha256": "8e814877cd2ccd4f48099001421c7ab600013bdc3545edbf4cdf191bb3b8ad59"
+},
+{
+"file": "github.com/containerd/platforms/@v/v1.0.0-rc.2.zip",
+"sha256": "4eb614e47751ba1b0cf1ad6f52b4963300910dca8a54237dc12af0abd56d2776"
+},
+{
+"file": "github.com/containerd/plugin/@v/v1.0.0.mod",
+"sha256": "aa595a827b4502c50df5b8fe57ee24538de68892efd6aadeca2ed5d45f7b3c3d"
+},
+{
+"file": "github.com/containerd/plugin/@v/v1.0.0.zip",
+"sha256": "14f3b757a16b670ab7415ef2ce0e410054a1d0f7250a739a6aa881699a1aa065"
+},
+{
+"file": "github.com/containerd/stargz-snapshotter/estargz/@v/v0.18.2.mod",
+"sha256": "54c549617e669ebb74d3d33aaaa6c5671bddc527fb0d81c461be91f69783e74d"
+},
+{
+"file": "github.com/containerd/stargz-snapshotter/estargz/@v/v0.18.2.zip",
+"sha256": "3ba05758c81ad89701d66bb34a9025e688d3e6b58784c2cbb4c6adfbae574435"
+},
+{
+"file": "github.com/containerd/ttrpc/@v/v1.2.7.mod",
+"sha256": "ce44447ef296639f5abaf03e6502e53747ff2512127ea0c61e04c9681d563e1d"
+},
+{
+"file": "github.com/containerd/ttrpc/@v/v1.2.7.zip",
+"sha256": "b5bf2d0282ccdeebe0ee6df737ee46e51fa661334a45bf82b91952eff6f8fcea"
+},
+{
+"file": "github.com/containerd/typeurl/v2/@v/v2.2.3.mod",
+"sha256": "f5dd8b49dbb5cfbc53655a07b1b31c4db80d75e9c0abd25c5cf4dedc964ba8ae"
+},
+{
+"file": "github.com/containerd/typeurl/v2/@v/v2.2.3.zip",
+"sha256": "aabdf9f00f4381f4bee966af8f7e2faed502b0571f701823d1c1ac0ca9a73189"
+},
+{
+"file": "github.com/coreos/go-iptables/@v/v0.7.1-0.20240112124308-65c67c9f46e6.mod",
+"sha256": "b72bc9bc2ec923366b39a0dd6979db3533c74f6b4d680a4b1d8056a7b169e259"
+},
+{
+"file": "github.com/coreos/go-iptables/@v/v0.7.1-0.20240112124308-65c67c9f46e6.zip",
+"sha256": "6d0ae6344f1d355f72e6aaba583ce73822861511337ca92cc1c4727fc8ba66dd"
+},
+{
+"file": "github.com/coreos/go-systemd/@v/v0.0.0-20191104093116-d3cd4ed1dbcf.mod",
+"sha256": "dceb172eab082cca6a93107d9fbdde58e1d213fcab1bb81277c58da738177dcd"
+},
+{
+"file": "github.com/coreos/go-systemd/@v/v0.0.0-20191104093116-d3cd4ed1dbcf.zip",
+"sha256": "ab82b8ae5957cb572d53d1c55fdf2b3349d6049a165ecf7a9a8b34a656c8f888"
+},
+{
+"file": "github.com/coreos/go-systemd/v22/@v/v22.6.0.mod",
+"sha256": "88519529440b4fe92b9973c3f0379014573a55fd2b823fec0ae00b5a768c36ff"
+},
+{
+"file": "github.com/coreos/go-systemd/v22/@v/v22.6.0.zip",
+"sha256": "7759d251cb9c2f020d8b7b5fa075653cb11cad4861e3e194bf3484267bbabc2f"
+},
+{
+"file": "github.com/creachadair/mds/@v/v0.25.13.mod",
+"sha256": "5091e6978a47244e68aad5ed6fc7cd3676da528065ffb918ffe5b3265394f747"
+},
+{
+"file": "github.com/creachadair/mds/@v/v0.25.13.zip",
+"sha256": "c1b8b48246a5bd804b26b7506b092d94043dfd61637940ceffe6a903e8da314d"
+},
+{
+"file": "github.com/creachadair/msync/@v/v0.8.1.mod",
+"sha256": "59613b7fc2b8a2058dc138e602dfb82989f64c581b7c6e8d143507dced091543"
+},
+{
+"file": "github.com/creachadair/msync/@v/v0.8.1.zip",
+"sha256": "f4cd6b7d1cc968c65106f7affa5f836379339ba21677a6b2204f3837f4c47723"
+},
+{
+"file": "github.com/creachadair/taskgroup/@v/v0.13.2.mod",
+"sha256": "4b052346453f486e4f8f5671b6b7684f5dc00ad00ee7dd7b6f399daf5079f06a"
+},
+{
+"file": "github.com/creachadair/taskgroup/@v/v0.13.2.zip",
+"sha256": "56364bb22a0696833ea0e32d877ac1f1fbfdedc23bc2863cfd954b3858fd33ba"
+},
+{
+"file": "github.com/creack/pty/@v/v1.1.24.mod",
+"sha256": "a3979fd32c00f35d17eb3b97d0b3cc6f4efb057bf78271361fa773531e601531"
+},
+{
+"file": "github.com/creack/pty/@v/v1.1.24.zip",
+"sha256": "754e25253e76a5583b80d57d3add3afe68fc4d9f2a490968a9d1eda8c8fd8815"
+},
+{
+"file": "github.com/curioswitch/go-reassign/@v/v0.2.0.mod",
+"sha256": "360c968f66eebbdc1e9039ad9136b4541a950f192a53fdddd0eaa0518d756fea"
+},
+{
+"file": "github.com/curioswitch/go-reassign/@v/v0.2.0.zip",
+"sha256": "a64c6823d2b8b21c31b8cc32168c7fe9687a2b8b870e6f8acdcd299a865259ae"
+},
+{
+"file": "github.com/cyphar/filepath-securejoin/@v/v0.6.1.mod",
+"sha256": "efa5407879bdd81110042fce16a5d05062c76762f0aacc392900b999446b7f01"
+},
+{
+"file": "github.com/cyphar/filepath-securejoin/@v/v0.6.1.zip",
+"sha256": "bb04848c968a45eb74ca7e9236d10579c4612b40cf5cd78203ee3f604b05f9e9"
+},
+{
+"file": "github.com/daixiang0/gci/@v/v0.12.3.mod",
+"sha256": "f1d3d23435e299330f5311678af9b7d63ebf8d2ab3d19484317683a7d2af56bf"
+},
+{
+"file": "github.com/daixiang0/gci/@v/v0.12.3.zip",
+"sha256": "a52365d71b265b0951b796beeee92013a615f32955bf54a6685861a0533068e4"
+},
+{
+"file": "github.com/davecgh/go-spew/@v/v1.1.0.mod",
+"sha256": "bcb29393251237b79a17b6c19bf29134f43e8f438c3198988fcd461a1cdf05cc"
+},
+{
+"file": "github.com/davecgh/go-spew/@v/v1.1.1.mod",
+"sha256": "bcb29393251237b79a17b6c19bf29134f43e8f438c3198988fcd461a1cdf05cc"
+},
+{
+"file": "github.com/davecgh/go-spew/@v/v1.1.2-0.20180830191138-d8f796af33cc.mod",
+"sha256": "bcb29393251237b79a17b6c19bf29134f43e8f438c3198988fcd461a1cdf05cc"
+},
+{
+"file": "github.com/davecgh/go-spew/@v/v1.1.2-0.20180830191138-d8f796af33cc.zip",
+"sha256": "b4d0923b169b194f0016ec46f3df1ab0c68e27999743e43fe2de59ecb2484128"
+},
+{
+"file": "github.com/dblohm7/wingoes/@v/v0.0.0-20240119213807-a09d6be7affa.mod",
+"sha256": "f5f5a23c3dd1f9b85fcee8b70c9eb935733d6a863f5bad8e476eb01663c73451"
+},
+{
+"file": "github.com/dblohm7/wingoes/@v/v0.0.0-20240119213807-a09d6be7affa.zip",
+"sha256": "178bc9e224d5d6d647ea2983416f279477b295149e1ac954fa1a47d6fcdb1644"
+},
+{
+"file": "github.com/deckarep/golang-set/v2/@v/v2.8.0.mod",
+"sha256": "88857ee21be07f90074e798413e3f1aad8e20b9f87f9711341cc1fb149717c80"
+},
+{
+"file": "github.com/deckarep/golang-set/v2/@v/v2.8.0.zip",
+"sha256": "cd67d62f234ea34a390e4bd66886b697a3cee748248745bb75edcfb47a66b337"
+},
+{
+"file": "github.com/denis-tingaikin/go-header/@v/v0.5.0.mod",
+"sha256": "5bbcf7527c6be1d4f98dabfe51d2fd7b51c57d43beda91232d534c2cabb32f33"
+},
+{
+"file": "github.com/denis-tingaikin/go-header/@v/v0.5.0.zip",
+"sha256": "9144aa83f8b2d5666f68dbfb37a252e38fb0bef32b1de48b6db8b6f45a2d8cbb"
+},
+{
+"file": "github.com/dgryski/go-metro/@v/v0.0.0-20180109044635-280f6062b5bc.mod",
+"sha256": "f44dd57800f038c9f34d7cdcf9765df536a5e2b273498339e7dc3b7e5ebde7d8"
+},
+{
+"file": "github.com/dgryski/go-metro/@v/v0.0.0-20180109044635-280f6062b5bc.zip",
+"sha256": "3f97b3cdeaee7b4fbf4fa06b7c52e3ee6bca461a100077892e861c6c8fc03722"
+},
+{
+"file": "github.com/digitalocean/go-smbios/@v/v0.0.0-20180907143718-390a4f403a8e.mod",
+"sha256": "3a3725d7bfdca7b68f9fb95fff5fe8bf985f1de7956c43f86f415ba5974f17fd"
+},
+{
+"file": "github.com/digitalocean/go-smbios/@v/v0.0.0-20180907143718-390a4f403a8e.zip",
+"sha256": "2bc498a09aa55b3417bebacce448b2d2ab757981e59b6b016d08cf97e4a7bdde"
+},
+{
+"file": "github.com/diskfs/go-diskfs/@v/v1.9.3.mod",
+"sha256": "11af6cb2b381d497d299284022fa3c231b8156054610633dcff46a4e95d7773a"
+},
+{
+"file": "github.com/diskfs/go-diskfs/@v/v1.9.3.zip",
+"sha256": "e564a1454b9607167a7d496946e4a3b06eb60bbe09ec31a22d29e668e0e0e68f"
+},
+{
+"file": "github.com/distribution/reference/@v/v0.6.0.mod",
+"sha256": "f58a3047216ff2a4dd996e6579a8444bc4de2de08b6cdec7429b9e3e649b9a75"
+},
+{
+"file": "github.com/distribution/reference/@v/v0.6.0.zip",
+"sha256": "08232852a7a908263599777daab50e4306bd877e2467df036206367496122bcc"
+},
+{
+"file": "github.com/djherbis/times/@v/v1.6.0.mod",
+"sha256": "ecc07de30ea561b21c6bac61760f30c30da8aa8667d7902cfb1f5bb59743808a"
+},
+{
+"file": "github.com/djherbis/times/@v/v1.6.0.zip",
+"sha256": "21d69060967bc03ea3c39ff8c0b1a95511e96eccd3749a2daef1a02af1bc0a85"
+},
+{
+"file": "github.com/docker/cli/@v/v29.4.0+incompatible.mod",
+"sha256": "c43f3501c5704f110a12749dbcfb94f7c7a5b0d5fd5facb978626d31ce0cb821"
+},
+{
+"file": "github.com/docker/cli/@v/v29.4.0+incompatible.zip",
+"sha256": "81fcd878ee9c77132e27238364e4424621fda238e4211419dd03acb35605e253"
+},
+{
+"file": "github.com/docker/docker-credential-helpers/@v/v0.9.3.mod",
+"sha256": "fa52c94e6d351a9c30a16358af50f2381de1eb386069d76eddc536c4552d713b"
+},
+{
+"file": "github.com/docker/docker-credential-helpers/@v/v0.9.3.zip",
+"sha256": "d1d7e8680253fa217273bf0df542ae9183b07716a7e52582b7d51347db4db661"
+},
+{
+"file": "github.com/docker/go-connections/@v/v0.6.0.mod",
+"sha256": "14a74a38f0ba8b25e9212ecacf64841d02c5cd34c28db2bc0f41eb6ff310af7f"
+},
+{
+"file": "github.com/docker/go-connections/@v/v0.6.0.zip",
+"sha256": "c9847dae346c572e5e35cbd910ab3cb8ba7bf2bf2bb63a733e53031dd6d17127"
+},
+{
+"file": "github.com/docker/go-events/@v/v0.0.0-20250808211157-605354379745.mod",
+"sha256": "94316043ff139910080e7a888c97ea78a054ea4f68dc19b35548aa7bd6f016bf"
+},
+{
+"file": "github.com/docker/go-events/@v/v0.0.0-20250808211157-605354379745.zip",
+"sha256": "a98bc04f7042e2a3223a75685d400c659f65ef8a8ce3f9049b45f82ead11416d"
+},
+{
+"file": "github.com/docker/go-units/@v/v0.5.0.mod",
+"sha256": "ed45577dfb3562bc693dced91b172f710f1a9089c40808529f447348754e0c58"
+},
+{
+"file": "github.com/docker/go-units/@v/v0.5.0.zip",
+"sha256": "039d53ebe64af1aefa0be94ce42c621a17a3052c58ad15e5b3f357529beeaff6"
+},
+{
+"file": "github.com/dsnet/try/@v/v0.0.3.mod",
+"sha256": "b0c5d73019aad1d653686c99562a0c2a05eca3e07f84dad740a5424012861ccd"
+},
+{
+"file": "github.com/dsnet/try/@v/v0.0.3.zip",
+"sha256": "36ba1afb215485979ebfb957164c8c48c781b40bd5d42b078fc02d31148a3c70"
+},
+{
+"file": "github.com/dustin/go-humanize/@v/v1.0.1.mod",
+"sha256": "4325999d0a6841031258a2561c22879d9fbdf77abc6b32a17b1cb6edf0810fb2"
+},
+{
+"file": "github.com/dustin/go-humanize/@v/v1.0.1.zip",
+"sha256": "319404ea84c8a4e2d3d83f30988b006e7dd04976de3e1a1a90484ad94679fa46"
+},
+{
+"file": "github.com/dvyukov/go-fuzz/@v/v0.0.0-20210103155950-6a8e9d1f2415.mod",
+"sha256": "3655f32fb155e201b623e64a54630bfe295500aa4da70b52bde655e52e98af42"
+},
+{
+"file": "github.com/dvyukov/go-fuzz/@v/v0.0.0-20210103155950-6a8e9d1f2415.zip",
+"sha256": "0a4c4bc0a550c729115d74f6a636e5802894b33bc50aa8af99c4a70196d5990b"
+},
+{
+"file": "github.com/elastic/crd-ref-docs/@v/v0.0.12.mod",
+"sha256": "1023dc195fbd579cd1a3fe2ef9080d650fc2ca97c0169955dbb64a3542f579f1"
+},
+{
+"file": "github.com/elastic/crd-ref-docs/@v/v0.0.12.zip",
+"sha256": "d731572792933624167540de2a92d2f3e35da018f86f5d1840d78acab978f63a"
+},
+{
+"file": "github.com/emicklei/go-restful/v3/@v/v3.12.2.mod",
+"sha256": "de61515c41eaf0be524b2c8aa7a3f321b339f19788129ac44449af7e1278fd5e"
+},
+{
+"file": "github.com/emicklei/go-restful/v3/@v/v3.12.2.zip",
+"sha256": "30eb10de342cee08720d3ea30e2684f38511f081860be886ba6f878d71cf4fb3"
+},
+{
+"file": "github.com/emirpasic/gods/@v/v1.18.1.mod",
+"sha256": "0e157c7ef1975139b752696ba9058a5e96f51fc828e1e72a0942b1900652ce8e"
+},
+{
+"file": "github.com/emirpasic/gods/@v/v1.18.1.zip",
+"sha256": "1d75e291ac15cf9ca2fcd8bd24e2f7203abad319cd3622cd1b19db5c4fb9daa5"
+},
+{
+"file": "github.com/envoyproxy/go-control-plane/envoy/@v/v1.36.0.mod",
+"sha256": "5ae34f595c010ef1bc9cba726c275dfdcb528445098f382562bc906eb671537f"
+},
+{
+"file": "github.com/envoyproxy/go-control-plane/envoy/@v/v1.36.0.zip",
+"sha256": "dc628978da6002143e63a5bfe042c2b50e27bc3a40216f1d443548985f0f6b5a"
+},
+{
+"file": "github.com/envoyproxy/protoc-gen-validate/@v/v1.3.0.mod",
+"sha256": "b9955c013d23af9c2770ebeb67eb95fad79837f1899fc8508bd7672b092f4f72"
+},
+{
+"file": "github.com/envoyproxy/protoc-gen-validate/@v/v1.3.0.zip",
+"sha256": "d91626b3a9a6b6a3b90dd85e92d922444f0a6c225c0caf9395f0abe49fad2aee"
+},
+{
+"file": "github.com/ettle/strcase/@v/v0.2.0.mod",
+"sha256": "4bf39da01c63471ac17909937a19964f66855e9150951470969cab9fd1feaeb5"
+},
+{
+"file": "github.com/ettle/strcase/@v/v0.2.0.zip",
+"sha256": "3b133509880af45108baefb655666e426e2a32adf6a4a660dac3eb06749df47b"
+},
+{
+"file": "github.com/evanphx/json-patch/@v/v5.9.11+incompatible.mod",
+"sha256": "2d2a0f38908322f9e9d6896efbc148d615e30ec5f43a2d6d664c2be7c91cdc74"
+},
+{
+"file": "github.com/evanphx/json-patch/@v/v5.9.11+incompatible.zip",
+"sha256": "af5cea0ba018fd82ff0ec91b4f96aeabace8bea174e74af389554936fc605a4e"
+},
+{
+"file": "github.com/evanphx/json-patch/v5/@v/v5.9.11.mod",
+"sha256": "0be6ec5154abc066490c6a0ac589141648deda2e7aa028a2bf4adad7026728a3"
+},
+{
+"file": "github.com/evanphx/json-patch/v5/@v/v5.9.11.zip",
+"sha256": "3f0d0d6f000bafd2c65d2e7a10b14ea0c6cb999ed3712e30758648dacc9d1ba0"
+},
+{
+"file": "github.com/evanw/esbuild/@v/v0.19.11.mod",
+"sha256": "2d48dbed6151e653adc9ab5d8869cba012d167f13352e45880e59104e1e02b9b"
+},
+{
+"file": "github.com/evanw/esbuild/@v/v0.19.11.zip",
+"sha256": "a359174e716760cdabaa938aab70333cd708538fbbc6dc0a34921fbfd6273850"
+},
+{
+"file": "github.com/exponent-io/jsonpath/@v/v0.0.0-20210407135951-1de76d718b3f.mod",
+"sha256": "c1a10a880b70133c06626187973e9d4ff432897dc9ea81ce3da5a626a7c9d44b"
+},
+{
+"file": "github.com/exponent-io/jsonpath/@v/v0.0.0-20210407135951-1de76d718b3f.zip",
+"sha256": "f098188e5f2dba09d62f43a8c7c08f4510bdaf29d6d57fcebb155adb3e755fde"
+},
+{
+"file": "github.com/fanliao/go-promise/@v/v0.0.0-20141029170127-1890db352a72.mod",
+"sha256": "fd8ead3a7590d5893051c9237f2f7780e364462f8702dc13cffe06c935cd4136"
+},
+{
+"file": "github.com/fanliao/go-promise/@v/v0.0.0-20141029170127-1890db352a72.zip",
+"sha256": "13f0567c91c250e03d5aac86cf8c0921df7eca66ddeddcfb9fbf7b88cfcf95e2"
+},
+{
+"file": "github.com/fatih/color/@v/v1.18.0.mod",
+"sha256": "8732da74f45ec4c0ea5a7a3072c4d458aafb6102af75155d459dcb70afce6ae6"
+},
+{
+"file": "github.com/fatih/color/@v/v1.18.0.zip",
+"sha256": "4dc6907b7f6807b37c21ad527d966437d398f03472115f471eaa8fe5875363d3"
+},
+{
+"file": "github.com/fatih/structtag/@v/v1.2.0.mod",
+"sha256": "2dad92dbafa08e2723426d1e2160c7a4769b8736e8610c4cc0f1d1decfe74862"
+},
+{
+"file": "github.com/fatih/structtag/@v/v1.2.0.zip",
+"sha256": "9fe0ed2128614a3c35c4149febde484cfae8c5ecb13c128957cfcdf2776dd1eb"
+},
+{
+"file": "github.com/felixge/httpsnoop/@v/v1.0.4.mod",
+"sha256": "3d0a6d397b775e49388eb75e7903691058d7a8cb7ce4f11637a876f387115bb9"
+},
+{
+"file": "github.com/felixge/httpsnoop/@v/v1.0.4.zip",
+"sha256": "75aa471311265e9860df0e523400b4650ed0c1a33262786a421f07226792e494"
+},
+{
+"file": "github.com/firefart/nonamedreturns/@v/v1.0.4.mod",
+"sha256": "0db3c44d34ca7a056f51285940d2dd0b5588eb7e7f469f9042852e42964da72f"
+},
+{
+"file": "github.com/firefart/nonamedreturns/@v/v1.0.4.zip",
+"sha256": "293f84c4e1737d2558e1d289f9ca6f7ca851276fb204bee9a21664da4ddd9cac"
+},
+{
+"file": "github.com/fogleman/gg/@v/v1.3.0.mod",
+"sha256": "4bad40c896fc9d7d557ba4f711d8c3b7312a6c9ad57ff5bf1116a70d427b68dd"
+},
+{
+"file": "github.com/fogleman/gg/@v/v1.3.0.zip",
+"sha256": "792f7a3ea9eea31b7947dabaf9d5a307389245069078e4bf435d76cb0505439c"
+},
+{
+"file": "github.com/frankban/quicktest/@v/v1.14.6.mod",
+"sha256": "68b2ad84a2273d23bac4a5741775a3fa594a07d2a71f80e847a7d63c53a5bd9f"
+},
+{
+"file": "github.com/frankban/quicktest/@v/v1.14.6.zip",
+"sha256": "8c7377023523780b2a6508f3c06bd3bbefd3dda064533ad6ff6724986234988d"
+},
+{
+"file": "github.com/fsnotify/fsnotify/@v/v1.9.0.mod",
+"sha256": "da3713c5c57d252d25520de0e6b397b033858b3aff5dddf21164abe3297c9ff9"
+},
+{
+"file": "github.com/fsnotify/fsnotify/@v/v1.9.0.zip",
+"sha256": "94e64824b23591b7aa504e3321d5ec3f57de88f4d49882eaefbbf6820dab746e"
+},
+{
+"file": "github.com/fxamacker/cbor/v2/@v/v2.9.0.mod",
+"sha256": "d7bbc7167a38275831838773356370c370d2ce3ed28c60486f52cdd5a799c92b"
+},
+{
+"file": "github.com/fxamacker/cbor/v2/@v/v2.9.0.zip",
+"sha256": "5b0ec6424bd522aeeeab30cbdcad6f40bf976a9a2ddf125ab27b97826140d97a"
+},
+{
+"file": "github.com/fzipp/gocyclo/@v/v0.6.0.mod",
+"sha256": "69e562298779c9c603eca9af0cd8de2ab4edf3ba94226254332b6f52d0377150"
+},
+{
+"file": "github.com/fzipp/gocyclo/@v/v0.6.0.zip",
+"sha256": "91d60eb91f3a309711e46d44478293a558feb9657c6a043f0b404491c8afa8c1"
+},
+{
+"file": "github.com/gaissmai/bart/@v/v0.26.1.mod",
+"sha256": "bf5dcfa9d5bf5343e63843297e0a4d2a3a6e314eae0286a9c5c93f9a0de47433"
+},
+{
+"file": "github.com/gaissmai/bart/@v/v0.26.1.zip",
+"sha256": "7cead7fb3f4be36f3864efaf1344d72ca7ba03ab5a557338c80ca6d4bda59cca"
+},
+{
+"file": "github.com/ghostiam/protogetter/@v/v0.3.5.mod",
+"sha256": "caebd9893fe848f5e622e6ccaeec176e0cfc5debc42a49c427a95247e4ca0c35"
+},
+{
+"file": "github.com/ghostiam/protogetter/@v/v0.3.5.zip",
+"sha256": "943e161a511da743cd1a555981b33ac5e6c33fa86c74cc66dc79324c23c77830"
+},
+{
+"file": "github.com/github/fakeca/@v/v0.1.0.mod",
+"sha256": "0265d5e2e7b181257486088aec8e232666612444cf336236a2d6f2d31249815b"
+},
+{
+"file": "github.com/github/fakeca/@v/v0.1.0.zip",
+"sha256": "cc72e6e89e80754e89bd034ca2bf5c825713e5525a7b8aee823b4ef012919796"
+},
+{
+"file": "github.com/gliderlabs/ssh/@v/v0.1.2-0.20181113160402-cbabf5414432.mod",
+"sha256": "5b21e0933c3a330827d4116c8f2da26f5eac67bf1ca53da8b4333fa7368e4cd4"
+},
+{
+"file": "github.com/gliderlabs/ssh/@v/v0.1.2-0.20181113160402-cbabf5414432.zip",
+"sha256": "5a3a9638f70a78dead6427826dd4cb5b68229321da2290b51f6b5bee517cefe6"
+},
+{
+"file": "github.com/go-critic/go-critic/@v/v0.11.2.mod",
+"sha256": "aa263a2178de080174ea2dd93b696db12be6113f2a0dcdacbd871295795e9295"
+},
+{
+"file": "github.com/go-critic/go-critic/@v/v0.11.2.zip",
+"sha256": "56fa9e4568110cf091dedc417641cd2badc4e239b92092d73886d7d5310e0903"
+},
+{
+"file": "github.com/go-errors/errors/@v/v1.4.2.mod",
+"sha256": "54812529e90caecfd1b3f7cd8c90152a10b174ecb9fb56904682440f21168174"
+},
+{
+"file": "github.com/go-errors/errors/@v/v1.4.2.zip",
+"sha256": "a5c72ce072cb9532bb8652ed55508ba839e24cda1b49e1ad30187bca852272df"
+},
+{
+"file": "github.com/go-git/gcfg/@v/v1.5.1-0.20230307220236-3a3c6141e376.mod",
+"sha256": "2f4d530de5e356bc1bf1510110d9ca0406d323b6cb941978e1dd7311d418ba8f"
+},
+{
+"file": "github.com/go-git/gcfg/@v/v1.5.1-0.20230307220236-3a3c6141e376.zip",
+"sha256": "4cd67689e108cfd654591c4a7f693ac5110634a73dabc12686fb07854556c480"
+},
+{
+"file": "github.com/go-git/go-billy/v5/@v/v5.9.0.mod",
+"sha256": "4e7e593b49012a77139d9cdce08c27e6090eeb66141ece64301a17145744515f"
+},
+{
+"file": "github.com/go-git/go-billy/v5/@v/v5.9.0.zip",
+"sha256": "36f9638d2f60c2ef960881b5908cb17b215da8fff8a7c267b4b1200a3561fc60"
+},
+{
+"file": "github.com/go-git/go-git/v5/@v/v5.19.1.mod",
+"sha256": "b943ee0758906035fdd2bd99ed93eca829ad66618f1c120f1833105675e3efbe"
+},
+{
+"file": "github.com/go-git/go-git/v5/@v/v5.19.1.zip",
+"sha256": "a3c518199b2cfc3b37667ac43971ee7c3f45916b54911976abda044476d993ce"
+},
+{
+"file": "github.com/go-gl/glfw/v3.3/glfw/@v/v0.0.0-20200222043503-6f7a984d4dc4.mod",
+"sha256": "d5636e44afa30d498cbad7330102f0cec8de5db5c6a70376e69c6cfe3e1435ca"
+},
+{
+"file": "github.com/go-gl/glfw/v3.3/glfw/@v/v0.0.0-20200222043503-6f7a984d4dc4.zip",
+"sha256": "2f6a1963397cb7c3df66257a45d75fae860aa9b9eec17825d8101c1e1313da5b"
+},
+{
+"file": "github.com/go-gorp/gorp/v3/@v/v3.1.0.mod",
+"sha256": "09d7fa857da909b65b0866a746a176b718a77f7cda5204b217a2ed715ae8654b"
+},
+{
+"file": "github.com/go-gorp/gorp/v3/@v/v3.1.0.zip",
+"sha256": "0d9fd6db8c466235cc1b44c9762883c1be538506dae27189ef85b16356545d88"
+},
+{
+"file": "github.com/go-jose/go-jose/v4/@v/v4.1.4.mod",
+"sha256": "e069e6002d29495b8c2dc6cf0d3b56a075ec5be7abb6c2eb1a1c0845cb66b8b3"
+},
+{
+"file": "github.com/go-jose/go-jose/v4/@v/v4.1.4.zip",
+"sha256": "06a37b6668012a2dd109a5f71f6ae15387dc808b35d3cf73f5e406e78a17b027"
+},
+{
+"file": "github.com/go-json-experiment/json/@v/v0.0.0-20260623181947-01eb4420fa68.mod",
+"sha256": "64ddb6e13b6f1d3d6fb44c9a938b485b2c2d5c6fe6d897370a3900dff5a4b1f1"
+},
+{
+"file": "github.com/go-json-experiment/json/@v/v0.0.0-20260623181947-01eb4420fa68.zip",
+"sha256": "54e45770eb951a295e9c4613e8ab8dba929fe0e2b404a07d1f63447a895f750a"
+},
+{
+"file": "github.com/go-logr/logr/@v/v1.4.3.mod",
+"sha256": "c496f30d700f02b49a1b50bc2486a27c2f74df3dce75d9db6d2d43975b381727"
+},
+{
+"file": "github.com/go-logr/logr/@v/v1.4.3.zip",
+"sha256": "523d7a3587fe73f61ef41c8bc627f7d7f38de8104d46278154b307e60770ad70"
+},
+{
+"file": "github.com/go-logr/stdr/@v/v1.2.2.mod",
+"sha256": "0812160f77474d8dbf692b7caaee7fd5508448c705d9b54b5a3496ac44468c2c"
+},
+{
+"file": "github.com/go-logr/stdr/@v/v1.2.2.zip",
+"sha256": "9dd6893bf700198485ae699640b49bc1efbc6c73b37cb5792a0476e1fd8f7fef"
+},
+{
+"file": "github.com/go-logr/zapr/@v/v1.3.0.mod",
+"sha256": "2093ae1ca6cb2abd84cfed101d2d4fd790bfab7728accc513e9aa33b5ba1133f"
+},
+{
+"file": "github.com/go-logr/zapr/@v/v1.3.0.zip",
+"sha256": "378cb0074990c9822fdf9e5b77a41985cf614f95275662add604d09855768dbd"
+},
+{
+"file": "github.com/go-ole/go-ole/@v/v1.3.0.mod",
+"sha256": "fcf0840f2ff50fbc3b5a54b9d4cb240c64d47003ab03e420aeff0057015a8953"
+},
+{
+"file": "github.com/go-ole/go-ole/@v/v1.3.0.zip",
+"sha256": "bbf5b3bfa227a5daa06eb16ecdecccc0b20e08749bf103afb523fd72764e727a"
+},
+{
+"file": "github.com/go-openapi/jsonpointer/@v/v0.21.0.mod",
+"sha256": "41324be3e0f1c60b2408cfd4971a4938e682fd5601483396709948b565eec17f"
+},
+{
+"file": "github.com/go-openapi/jsonpointer/@v/v0.21.0.zip",
+"sha256": "8a36ba84f6f6148834875fff96da79fcc2b383ace69cc34d71756b3fa84b9952"
+},
+{
+"file": "github.com/go-openapi/jsonreference/@v/v0.20.4.mod",
+"sha256": "6a465d371c27d93e0712d583aceec9791fa9eb9b570fa596c020d49bb6726f02"
+},
+{
+"file": "github.com/go-openapi/jsonreference/@v/v0.20.4.zip",
+"sha256": "b11b8ef6e24f4b79508a8524601adc7a8b151d5969dcae094ff1a48cde18d9eb"
+},
+{
+"file": "github.com/go-openapi/swag/@v/v0.23.0.mod",
+"sha256": "600645ad65f4973a17dcee32b4c95c1d9cee6d0acc913bbaaceb5656b1fa5f03"
+},
+{
+"file": "github.com/go-openapi/swag/@v/v0.23.0.zip",
+"sha256": "a604425d0d3ff6936ffd056e86cd776c80e06874ef026e53da528208a986df94"
+},
+{
+"file": "github.com/go-toolsmith/astcast/@v/v1.1.0.mod",
+"sha256": "9ec0c160f13b0fd898264d31fb91ce7031db86ed60bf9fd748135870b9caf3a2"
+},
+{
+"file": "github.com/go-toolsmith/astcast/@v/v1.1.0.zip",
+"sha256": "c02cc24bf79fccc19edf826aff57a2f3c4db66abe9901345175abd46689b643a"
+},
+{
+"file": "github.com/go-toolsmith/astcopy/@v/v1.1.0.mod",
+"sha256": "8290f4e2e9e86c1ef638c92fdab8685faaf03e7cff50fec9fd24059bf3764a81"
+},
+{
+"file": "github.com/go-toolsmith/astcopy/@v/v1.1.0.zip",
+"sha256": "941006b1e498d59d593f74ba2bf2f58f5aafc2dc29fba4e0b803394b6098b7eb"
+},
+{
+"file": "github.com/go-toolsmith/astequal/@v/v1.2.0.mod",
+"sha256": "983f0f8405ade008765893ac409172cb83b5823ac735ab10a300b74262da7230"
+},
+{
+"file": "github.com/go-toolsmith/astequal/@v/v1.2.0.zip",
+"sha256": "9f646c10df79d73af47c98b7eca0f44ee3f49ec6da71597b2e4630114a11d59e"
+},
+{
+"file": "github.com/go-toolsmith/astfmt/@v/v1.1.0.mod",
+"sha256": "5bec24a70b6fdb1b56d7b2e2a1ae12d1822c1d29b0fe137d149968a08b81d940"
+},
+{
+"file": "github.com/go-toolsmith/astfmt/@v/v1.1.0.zip",
+"sha256": "6e21f3ed75bba0460be9448e575ac342b75b128dbd273e568252780f18608b60"
+},
+{
+"file": "github.com/go-toolsmith/astp/@v/v1.1.0.mod",
+"sha256": "a5ff4065e3ac2ff409d227ea4a7b30a6b2343e2f83e094c87e810e512145fcce"
+},
+{
+"file": "github.com/go-toolsmith/astp/@v/v1.1.0.zip",
+"sha256": "e594ad39bd1a4235cef8bfc6c7c530707c4b366cc667ed0af76e397ce89689d7"
+},
+{
+"file": "github.com/go-toolsmith/strparse/@v/v1.1.0.mod",
+"sha256": "62b1aaa5b0f9f047926fbd3d130f8e2a76273c5a6ad7f2ad6b3a3d30252cc088"
+},
+{
+"file": "github.com/go-toolsmith/strparse/@v/v1.1.0.zip",
+"sha256": "4d1b8d6b53b0595942cbd7f49f33690e7d673785d151d8aade02d9baa5e5cd6a"
+},
+{
+"file": "github.com/go-toolsmith/typep/@v/v1.1.0.mod",
+"sha256": "af49338aa7467b8c56094d01a9d050c8009e86e45c70cf5d634f7389de22278a"
+},
+{
+"file": "github.com/go-toolsmith/typep/@v/v1.1.0.zip",
+"sha256": "48a1c09f9968b29b0d62029988db0a242869df138553c5d9235f61d51d80ba48"
+},
+{
+"file": "github.com/go-viper/mapstructure/v2/@v/v2.4.0.mod",
+"sha256": "5393fe364f1a200c6a84ee2c7bf727f02c9e0b1f844ca13b188ca925f4718b08"
+},
+{
+"file": "github.com/go-viper/mapstructure/v2/@v/v2.4.0.zip",
+"sha256": "33e0398e34eca4b1b8c9d91318dd3be871811aee6e2ababc82c02280dcca296a"
+},
+{
+"file": "github.com/go-xmlfmt/xmlfmt/@v/v1.1.2.mod",
+"sha256": "1b5ae366188a2f4e600fd36744b2f0e2f1bf951cfaa86fa44340844c0119975f"
+},
+{
+"file": "github.com/go-xmlfmt/xmlfmt/@v/v1.1.2.zip",
+"sha256": "f2b5cb3c797696f8c3868628d818ce2b55ef93a0ab5d9ada4c4a5088177d7ccf"
+},
+{
+"file": "github.com/go4org/hashtriemap/@v/v0.0.0-20260824042624-45fcf11fca0e.mod",
+"sha256": "23b2cb5de53f13924f249ced386711c51a6b2d70cd0e161457a3a8d10b64a2bf"
+},
+{
+"file": "github.com/go4org/hashtriemap/@v/v0.0.0-20260824042624-45fcf11fca0e.zip",
+"sha256": "eac0662393e1430fa15a345918ccea7a6e196b22d07d6670cf5af5cb3d3b5fa7"
+},
+{
+"file": "github.com/go4org/plan9netshell/@v/v0.0.0-20250324183649-788daa080737.mod",
+"sha256": "65536772ec6ff2cfa76d17579ac36cf13a0dffba7757fecbd525d1634b4be44f"
+},
+{
+"file": "github.com/go4org/plan9netshell/@v/v0.0.0-20250324183649-788daa080737.zip",
+"sha256": "69f1a766618efd912c4ccd284cf6968dcdcfc02a10bf4d13115e08c582703727"
+},
+{
+"file": "github.com/gobuffalo/flect/@v/v1.0.3.mod",
+"sha256": "24e6a658d8bfd4b2c3b47510fdc7cf575cf56028eb0ab8d15964df7cf84646f8"
+},
+{
+"file": "github.com/gobuffalo/flect/@v/v1.0.3.zip",
+"sha256": "6bbdb0edc23d7d4868b1baa68a97e9a24bcd2284a436c96503b377e3f7aae37d"
+},
+{
+"file": "github.com/gobwas/glob/@v/v0.2.3.mod",
+"sha256": "b5c6b172adc1878cd8e690ba9123b0a65753bacb38d87e6d683aca136d435578"
+},
+{
+"file": "github.com/gobwas/glob/@v/v0.2.3.zip",
+"sha256": "0cfe486cd63d45ed4cb5863ff1cbd14b15e4b9380dcbf80ff26991b4049f4fdf"
+},
+{
+"file": "github.com/gobwas/httphead/@v/v0.1.0.mod",
+"sha256": "3d0248b03954819231ecd05dba139ad1b169bd654c3837b1c3d26bb0967928fa"
+},
+{
+"file": "github.com/gobwas/httphead/@v/v0.1.0.zip",
+"sha256": "a4646f1d12786fee639c489219e7c667b10f7dc19578a4e7222bd17c5d9bdf8a"
+},
+{
+"file": "github.com/gobwas/pool/@v/v0.2.1.mod",
+"sha256": "cd3762f5b971bce0fae059e54445ccb6efc5a5a43ef65711ed407ead049c5633"
+},
+{
+"file": "github.com/gobwas/pool/@v/v0.2.1.zip",
+"sha256": "79b505a9f42b141affca1eedd2edc87ae922482d052e16e3b6e5e3c9dcec89e1"
+},
+{
+"file": "github.com/gobwas/ws/@v/v1.4.0.mod",
+"sha256": "899c19b5606de79e3a347e5d1e1f7223960fedae32837612ccceb6c5e58256b2"
+},
+{
+"file": "github.com/gobwas/ws/@v/v1.4.0.zip",
+"sha256": "4c8a4b60d07be4c3a95d1840ff249f590503eebf2184f6c869f3a102a7ad4d0a"
+},
+{
+"file": "github.com/goccy/go-yaml/@v/v1.12.0.mod",
+"sha256": "43efa3d7582806c4525416ff208ccddb24abae9fd7b24b97ebe79bbb690563d2"
+},
+{
+"file": "github.com/goccy/go-yaml/@v/v1.12.0.zip",
+"sha256": "56119e93ed4c93fe38dc32c0d4ee45a66a1e524a865190ed864c7225bed4608e"
+},
+{
+"file": "github.com/godbus/dbus/v5/@v/v5.2.2.mod",
+"sha256": "d008ac84f404c6fbc7a1f378099dd21794843d10d6cdc129cfc403d39656f5a6"
+},
+{
+"file": "github.com/godbus/dbus/v5/@v/v5.2.2.zip",
+"sha256": "5c6f37c725a481fb0f1e7866ae273429525d8cc6a6cace87da28e53370f5596a"
+},
+{
+"file": "github.com/gofrs/flock/@v/v0.12.1.mod",
+"sha256": "4c2a961eec40c1ca35a9d1ad89d8ffdd4a855c4f4b42bc2db6f8fb5bc3a4ccc1"
+},
+{
+"file": "github.com/gofrs/flock/@v/v0.12.1.zip",
+"sha256": "fe8242a48c3109148d988433301bd8ab3cd1d0430a21af07e601f9b0671923e8"
+},
+{
+"file": "github.com/gogo/protobuf/@v/v1.3.2.mod",
+"sha256": "966ea4df61e985609676423eebcfbe5f08c86652d3aaddf6f78c28c72c81e9dc"
+},
+{
+"file": "github.com/gogo/protobuf/@v/v1.3.2.zip",
+"sha256": "dd2b73f163c8183941626360196c8f844addd95423d341a0412e1b22d0104ff7"
+},
+{
+"file": "github.com/gojuno/minimock/v3/@v/v3.0.8.mod",
+"sha256": "871016dee8182b4b40f19ab160508096a78b8b99e366a9d6a7987e316e85b9fb"
+},
+{
+"file": "github.com/gojuno/minimock/v3/@v/v3.0.8.zip",
+"sha256": "0251ddbc9917d354e9665315593098b4a57aec3978a1da344bf0e1cccdec9448"
+},
+{
+"file": "github.com/gokrazy/breakglass/@v/v0.0.0-20251229072214-9dbc0478d486.mod",
+"sha256": "b17e326d042959eeb36165610fb404244646b9cd33fc0812d005c05620d1abe8"
+},
+{
+"file": "github.com/gokrazy/breakglass/@v/v0.0.0-20251229072214-9dbc0478d486.zip",
+"sha256": "67d9fbf4795d0cb4d33affdb2bdb76093621a1a78ae29d29e6f66602bd185de8"
+},
+{
+"file": "github.com/gokrazy/firmware/@v/v0.0.0-20260522070551-527ce0ed43cf.mod",
+"sha256": "d461a130e92e534ee6ec81ba991f31ae1939df9180263a73ee28f69508be09cf"
+},
+{
+"file": "github.com/gokrazy/firmware/@v/v0.0.0-20260522070551-527ce0ed43cf.zip",
+"sha256": "4ff8a6e6c016528f3ae099945275920eedbbb63b903d37228452f1bb357cf60f"
+},
+{
+"file": "github.com/gokrazy/gokapi/@v/v0.0.0-20250222071133-506fdb322775.mod",
+"sha256": "cd9fe3c57a61fe3e4ee14a4945b5c68abbecec3a12ddf3bc0e631ef9d2aa6e6c"
+},
+{
+"file": "github.com/gokrazy/gokapi/@v/v0.0.0-20250222071133-506fdb322775.zip",
+"sha256": "d9d88d96d5468aabe9ebbafcc2973130e97719ca681be360e969d270f2260aab"
+},
+{
+"file": "github.com/gokrazy/gokrazy/@v/v0.0.0-20260418085648-c38c3134b8a7.mod",
+"sha256": "2e80d1734c86768ecf62353eb0c13b1910f18100b16f4a3f62677b7b475724b9"
+},
+{
+"file": "github.com/gokrazy/gokrazy/@v/v0.0.0-20260418085648-c38c3134b8a7.zip",
+"sha256": "b5627c35e07077013434b58057a78631a23ce7878598bd606895d38636e4366f"
+},
+{
+"file": "github.com/gokrazy/internal/@v/v0.0.0-20251208203110-3c1aa9087c82.mod",
+"sha256": "98651c28b3751e89ea898422d6d8f11e9d8890a84b9720f8c7c19fccb9c56192"
+},
+{
+"file": "github.com/gokrazy/internal/@v/v0.0.0-20251208203110-3c1aa9087c82.zip",
+"sha256": "c1e08418f110d47620f46dd03c73bc8c8f959acb19b66a63789f817cbcd0d268"
+},
+{
+"file": "github.com/gokrazy/kernel.amd64/@v/v0.0.0-20260705070735-de680abf072b.mod",
+"sha256": "cd41f7f8779e96d6e039174f19cb2ccb98540d12f4b9bd37e7c2d7f1967addfc"
+},
+{
+"file": "github.com/gokrazy/kernel.amd64/@v/v0.0.0-20260705070735-de680abf072b.zip",
+"sha256": "84a0c646269860d20be2124e05ba1e270dfacf25ed99dff9ac737aae4086c5bc"
+},
+{
+"file": "github.com/gokrazy/kernel.arm64/@v/v0.0.0-20260705071517-37841c4d6ff1.mod",
+"sha256": "25c668ccba267e1da67aa76a72201adb5a8ee7d3665676c56c578491884183c8"
+},
+{
+"file": "github.com/gokrazy/kernel.arm64/@v/v0.0.0-20260705071517-37841c4d6ff1.zip",
+"sha256": "ce89b9231e4ad2876746755c0f386d84e13bc94cf5de08dc260ecd3ec96e8b21"
+},
+{
+"file": "github.com/gokrazy/kernel.rpi/@v/v0.0.0-20251127164438-9778ec0261de.mod",
+"sha256": "93332d9fd81159caa35984a9a8e15a843bdee5437a75fb302436047fe7e7b86a"
+},
+{
+"file": "github.com/gokrazy/kernel.rpi/@v/v0.0.0-20251127164438-9778ec0261de.zip",
+"sha256": "a396d849a3b9361cefca7ecb11ed6a450f32f512393c57aed0507d1c3319c678"
+},
+{
+"file": "github.com/gokrazy/rpi-eeprom/@v/v0.0.0-20260518070910-95f7328a8228.mod",
+"sha256": "91964e6db573110bc24eaa07687e8f87f4287117faf88ddd022eaa53c4fb6773"
+},
+{
+"file": "github.com/gokrazy/rpi-eeprom/@v/v0.0.0-20260518070910-95f7328a8228.zip",
+"sha256": "c072accf998374dd28304e83da5e4ab500716fa585573dd63758f0d345181abf"
+},
+{
+"file": "github.com/gokrazy/serial-busybox/@v/v0.0.0-20250119153030-ac58ba7574e7.mod",
+"sha256": "7f98630297600ac7e1f8a1de1b1144306c594075d656b5e7a73c32d2baf95e58"
+},
+{
+"file": "github.com/gokrazy/serial-busybox/@v/v0.0.0-20250119153030-ac58ba7574e7.zip",
+"sha256": "b2a2dae43cc84b0cc3bbd3e74a1f79637ceb30788a43a06b38c48cd199d29c81"
+},
+{
+"file": "github.com/golang/freetype/@v/v0.0.0-20170609003504-e2365dfdc4a0.mod",
+"sha256": "26d471ad5950334d990718ffb46734113226ef134f19fbb87354e3d87dd34853"
+},
+{
+"file": "github.com/golang/freetype/@v/v0.0.0-20170609003504-e2365dfdc4a0.zip",
+"sha256": "cdcb9e6a14933dcbf167b44dcd5083fc6a2e52c4fae8fb79747c691efeb7d84e"
+},
+{
+"file": "github.com/golang/groupcache/@v/v0.0.0-20241129210726-2c02b8208cf8.mod",
+"sha256": "4e019acbe58a7af43d2316b6f825797636072cb48c31ea6ff7aae7d75ad51a89"
+},
+{
+"file": "github.com/golang/groupcache/@v/v0.0.0-20241129210726-2c02b8208cf8.zip",
+"sha256": "163367355442a630b12b0b452892cd98e99fcfdf7e40b68d358be73479cc1c23"
+},
+{
+"file": "github.com/golang/protobuf/@v/v1.5.4.mod",
+"sha256": "c5f873c621cfaaf563f8b66a0501a5be14390cb0859e5187ce616d0312a6c8f8"
+},
+{
+"file": "github.com/golang/protobuf/@v/v1.5.4.zip",
+"sha256": "9a2f43d3eac8ceda506ebbeb4f229254b87235ce90346692a0e233614182190b"
+},
+{
+"file": "github.com/golang/snappy/@v/v0.0.4.mod",
+"sha256": "f56debc9765b8492979fefa31209b67c9627d90e2469c6159c940daf6d249905"
+},
+{
+"file": "github.com/golang/snappy/@v/v0.0.4.zip",
+"sha256": "ea4545ca44ee990554094df6de440386a440a5bd99106e048939409d63beb423"
+},
+{
+"file": "github.com/golangci/dupl/@v/v0.0.0-20180902072040-3e9179ac440a.mod",
+"sha256": "0f1b764d5062572b3524fe5fb1cbf9e80f0de745e21c4186ec57b3612410f909"
+},
+{
+"file": "github.com/golangci/dupl/@v/v0.0.0-20180902072040-3e9179ac440a.zip",
+"sha256": "51e235bdd12ec48cb72afc3ddd4ca0f065554b53dce02fdce5c6434d84b3fc8d"
+},
+{
+"file": "github.com/golangci/gofmt/@v/v0.0.0-20231018234816-f50ced29576e.mod",
+"sha256": "267485f3f2c35ed2af162a6efa1f03d7dca1e6b33f21dc1fa8c71e213e6f2bd6"
+},
+{
+"file": "github.com/golangci/gofmt/@v/v0.0.0-20231018234816-f50ced29576e.zip",
+"sha256": "a60cb0138a40d62b71333b964a9b89af6c94a86bf3a44e707f0ddcc8bf33de29"
+},
+{
+"file": "github.com/golangci/golangci-lint/@v/v1.57.1.mod",
+"sha256": "60429de4c30efe01fcebc97ae4e3a3d002c1924aa479a39b0d2beebcfe4236bc"
+},
+{
+"file": "github.com/golangci/golangci-lint/@v/v1.57.1.zip",
+"sha256": "9e435a5e9c71d8b48512fbbd3dd3682acce3255ee831d17419789ace41d6f21c"
+},
+{
+"file": "github.com/golangci/misspell/@v/v0.4.1.mod",
+"sha256": "a7f7425a099beb843f292d02f3857b170eff84bacf2756908724d7303e14e1fb"
+},
+{
+"file": "github.com/golangci/misspell/@v/v0.4.1.zip",
+"sha256": "5792fe3dd490249e6288020ff82c72a716ebaf52a8e99fe787b908423587fba3"
+},
+{
+"file": "github.com/golangci/plugin-module-register/@v/v0.1.1.mod",
+"sha256": "21904e8a9fadf3b3833e3c8040835de4a46125c01d921779d099cb2a4b62ede9"
+},
+{
+"file": "github.com/golangci/plugin-module-register/@v/v0.1.1.zip",
+"sha256": "83c1ed7753d7fde729ece4305a8b69baec4c882dea64594572dc73e423cf5802"
+},
+{
+"file": "github.com/golangci/revgrep/@v/v0.5.2.mod",
+"sha256": "acde24ddbfe5f60261bdd511cdc4a4ae808922f16c496508ae216426e6279163"
+},
+{
+"file": "github.com/golangci/revgrep/@v/v0.5.2.zip",
+"sha256": "0806458bba9e33b3a3566e5f246ed4be0f356695606c5987974effbc9081f750"
+},
+{
+"file": "github.com/golangci/unconvert/@v/v0.0.0-20240309020433-c5143eacb3ed.mod",
+"sha256": "39860ed05355f45ae9e78a2a79c7be22152fbcb505e5af2c536125bc4d21849c"
+},
+{
+"file": "github.com/golangci/unconvert/@v/v0.0.0-20240309020433-c5143eacb3ed.zip",
+"sha256": "ec32bdd5a66e35d91c7ed9415be3993ce1af23102e47bc31e2f9104b2a95262c"
+},
+{
+"file": "github.com/google/btree/@v/v1.1.3.mod",
+"sha256": "671a2227c5628cbb94ce027ab4232858c4f0dd0cbb98aaa83d7a265d7ec194d7"
+},
+{
+"file": "github.com/google/btree/@v/v1.1.3.zip",
+"sha256": "11b736bc8252b52fecdf346d3707ccf3a2b6d458ba21b4f843616fc12eeb30b2"
+},
+{
+"file": "github.com/google/gnostic-models/@v/v0.7.0.mod",
+"sha256": "d7c113d94383eb3acf6dece22054fa47b8101ffaeca6e351d0c82ddfe3e8b953"
+},
+{
+"file": "github.com/google/gnostic-models/@v/v0.7.0.zip",
+"sha256": "797a05cd73a30624ece79633c4db4631676adc1f30f07a0a7051ab39beca96c8"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.7.0.mod",
+"sha256": "31c874a1d2a18e62b0550f823ce7a575c8dec7f8fd9d4fa1959bb12d7f7c0f14"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.7.0.zip",
+"sha256": "64a9ce046f2c320e3783fba0d1f4a15f8a18f0b009b67bf27f7630919db3f539"
+},
+{
+"file": "github.com/google/go-containerregistry/@v/v0.21.5.mod",
+"sha256": "9ea0b31f72f3adfe2040107f3057cd957cc554afdd5b9e8b99ad93045306bd51"
+},
+{
+"file": "github.com/google/go-containerregistry/@v/v0.21.5.zip",
+"sha256": "4e811eda6282d13350413f180249f07541df3a8922d7f48d1ae6f6613c4057fe"
+},
+{
+"file": "github.com/google/go-github/v66/@v/v66.0.0.mod",
+"sha256": "f442ab91f91da68efca3fb2ea83a3aa792256cf4b64b56e02d272b16da31608d"
+},
+{
+"file": "github.com/google/go-github/v66/@v/v66.0.0.zip",
+"sha256": "d0a1be17bd739ba5d4ea165c4e4c27cb16be3030364838ed161eef8ba8b484cb"
+},
+{
+"file": "github.com/google/go-github/v82/@v/v82.0.0.mod",
+"sha256": "ba28fc071f24b994f59eb26817eb8b7ad74ad454d5427772102eda717b3e2996"
+},
+{
+"file": "github.com/google/go-github/v82/@v/v82.0.0.zip",
+"sha256": "3694ca538f7328e2a0bcbf9c51605e109fa692c901d44143231d909a3d6f2431"
+},
+{
+"file": "github.com/google/go-querystring/@v/v1.2.0.mod",
+"sha256": "13dacd2a2f20dc65fbf9f795ce21fb1d09ccb68920034dd99ba6f72f9e3e77d7"
+},
+{
+"file": "github.com/google/go-querystring/@v/v1.2.0.zip",
+"sha256": "57b7ce2b82b33c68f59a224c6dd1305753e5ee3eecbefd09d43423a14f541e31"
+},
+{
+"file": "github.com/google/go-tpm-tools/@v/v0.3.13-0.20230620182252-4639ecce2aba.mod",
+"sha256": "08cfd17931b4410e1e6516ad4c9a628332a880de03405bda2dfff1d633c28951"
+},
+{
+"file": "github.com/google/go-tpm-tools/@v/v0.3.13-0.20230620182252-4639ecce2aba.zip",
+"sha256": "e0a1b5045e94a906fc0d1283943a5c161637094ed669fc45718102936090162a"
+},
+{
+"file": "github.com/google/go-tpm/@v/v0.9.4.mod",
+"sha256": "356b36889e4a391711d858bc6232b174b0dc9f6c527f7702f82dbf58a0fc5931"
+},
+{
+"file": "github.com/google/go-tpm/@v/v0.9.4.zip",
+"sha256": "a8a5e504fbd78284a50e6ab625f6248cfbb89421fafdfee71d66abc6e1dfc192"
+},
+{
+"file": "github.com/google/gofuzz/@v/v1.2.0.mod",
+"sha256": "fb009c01ee165bbaa85c85e8a3a794ea8e83f80714d4183465dc81d811b54427"
+},
+{
+"file": "github.com/google/gofuzz/@v/v1.2.0.zip",
+"sha256": "5948f40af1923d8f98dc1d4191311030e40e0057fb255df19ebc0360f2faac16"
+},
+{
+"file": "github.com/google/gopacket/@v/v1.1.19.mod",
+"sha256": "1eb2466754ad6e4901225f958aea5ff449d206093d8565d6c3ac14762b1fdb15"
+},
+{
+"file": "github.com/google/gopacket/@v/v1.1.19.zip",
+"sha256": "fc8cbe2239683199e677cb39f9303ae8d4a365f3c8cd8a2dcfa1f14c41bcff88"
+},
+{
+"file": "github.com/google/goterm/@v/v0.0.0-20200907032337-555d40f16ae2.mod",
+"sha256": "b4042b186d74778e7a619f8df609ce74ae585fe7599079eafd03aeb08153892d"
+},
+{
+"file": "github.com/google/goterm/@v/v0.0.0-20200907032337-555d40f16ae2.zip",
+"sha256": "9d605eaf30c19749eb81dfb85e840ebb61b2850db047af20f13e2e6e3177234e"
+},
+{
+"file": "github.com/google/nftables/@v/v0.2.1-0.20240414091927-5e242ec57806.mod",
+"sha256": "bfa85a94c6a0e66b2b931456ef0a1a4d808a0bb9162b0b0ee76ca7ae31151b2b"
+},
+{
+"file": "github.com/google/nftables/@v/v0.2.1-0.20240414091927-5e242ec57806.zip",
+"sha256": "ceb96b39a6f9004d8c217a6ae61b91a69c250bc30fbf3a04cd87cbbfddea73c8"
+},
+{
+"file": "github.com/google/renameio/v2/@v/v2.0.2.mod",
+"sha256": "25cd9ce5db36440be86b35725d325199cc5606329c02ae91d063d362753aa2c0"
+},
+{
+"file": "github.com/google/renameio/v2/@v/v2.0.2.zip",
+"sha256": "4ea1f7ec938cc2206827f129f40ed9a266f4df30198fcff08de07da4b72276cb"
+},
+{
+"file": "github.com/google/rpmpack/@v/v0.5.0.mod",
+"sha256": "c2678da6752cde5e2785972064f84fc8537260085f709bb93762e9c1bb13a573"
+},
+{
+"file": "github.com/google/rpmpack/@v/v0.5.0.zip",
+"sha256": "49943ad1a29644e25461d3b542db609eab1b6742c38b43cf330014f6bca57ae0"
+},
+{
+"file": "github.com/google/s2a-go/@v/v0.1.9.mod",
+"sha256": "47d4257200a74c3210f4bf07264f3a27eb39817ff01e24d92cc069dfb421325b"
+},
+{
+"file": "github.com/google/s2a-go/@v/v0.1.9.zip",
+"sha256": "bf8f4b159d3fc201477822ed2514e4f05f58c764b78ffed73ec0accce5fb7f07"
+},
+{
+"file": "github.com/google/shlex/@v/v0.0.0-20191202100458-e7afc7fbc510.mod",
+"sha256": "84c69808d21bc6848e1ad78d6b64965433b5baaba665548338b7daa39faa70be"
+},
+{
+"file": "github.com/google/shlex/@v/v0.0.0-20191202100458-e7afc7fbc510.zip",
+"sha256": "1bf70bdb4c889b47b1976370832da79060c36cad282f278f279603200623775c"
+},
+{
+"file": "github.com/google/subcommands/@v/v1.0.2-0.20190508160503-636abe8753b8.mod",
+"sha256": "fa90f535b050f4c97a05926c6dfdea66ec2cce41529bb9b1360e37314521a2b1"
+},
+{
+"file": "github.com/google/subcommands/@v/v1.0.2-0.20190508160503-636abe8753b8.zip",
+"sha256": "579d425640f38e875e155836d9b99b0265d551af34df8a17677f4e7930875fdc"
+},
+{
+"file": "github.com/google/uuid/@v/v1.6.0.mod",
+"sha256": "73da47b6338b00a082fd451aa35a3273d3adc09b8e9bba98dab01091e402af6e"
+},
+{
+"file": "github.com/google/uuid/@v/v1.6.0.zip",
+"sha256": "d0f02f377217f42702e259684e06441edbf5140dddcc34ba9bea56038b38a6ed"
+},
+{
+"file": "github.com/googleapis/enterprise-certificate-proxy/@v/v0.3.14.mod",
+"sha256": "a64a708f52a6801bc842e4ec3ab58a42c2e9761518bfb5f1740a0828d60560c9"
+},
+{
+"file": "github.com/googleapis/enterprise-certificate-proxy/@v/v0.3.14.zip",
+"sha256": "ab19ba449c062755072bf9beaa6596a48e3c5b68f916dae1b0a3ff7624f135e6"
+},
+{
+"file": "github.com/googleapis/gax-go/v2/@v/v2.21.0.mod",
+"sha256": "b50585d3101bffe7be6cdfe281414d0d4499ccb97f2103af7845ed93ae46c1a9"
+},
+{
+"file": "github.com/googleapis/gax-go/v2/@v/v2.21.0.zip",
+"sha256": "e4ff14be567241c53c6df76712016f1cb38738bdbe97c74087ba099d8bb7e894"
+},
+{
+"file": "github.com/gordonklaus/ineffassign/@v/v0.1.0.mod",
+"sha256": "c7ea739bdb99e8446d0e23b7a20117679bb8ade5d7681cdbfa42534690fac0ef"
+},
+{
+"file": "github.com/gordonklaus/ineffassign/@v/v0.1.0.zip",
+"sha256": "75704a7f180532c5b8c274da14f6e9dddd3687a526a956ad39e0da3cc36b7b3e"
+},
+{
+"file": "github.com/goreleaser/chglog/@v/v0.5.0.mod",
+"sha256": "20bdaeac3a18ce10d707cc5a9a27771a545457e045bb9061b884afbe54d73f10"
+},
+{
+"file": "github.com/goreleaser/chglog/@v/v0.5.0.zip",
+"sha256": "43fc06f8115b211c512926633e9e6f97bb2c1b789db3e340af930db6a9a5770e"
+},
+{
+"file": "github.com/goreleaser/fileglob/@v/v1.3.0.mod",
+"sha256": "6f3e7a63de1bac20fe2c5019c0e81c0dd5712d0ccadf6e01d31d448e2323f750"
+},
+{
+"file": "github.com/goreleaser/fileglob/@v/v1.3.0.zip",
+"sha256": "44d0c2eb0f85974739d2895b8ef684ff8073a750ddd45b6abcea2f4ef34928c8"
+},
+{
+"file": "github.com/goreleaser/nfpm/v2/@v/v2.33.1.mod",
+"sha256": "09e48eb90526e8131c3d9006dc6331a354a3db15f86576dc153e88b81b085baf"
+},
+{
+"file": "github.com/goreleaser/nfpm/v2/@v/v2.33.1.zip",
+"sha256": "53010253b0223f5031a849ac4ef8fe359d3bf1c037d6abfd201997cd14fc692a"
+},
+{
+"file": "github.com/gorilla/csrf/@v/v1.7.3.mod",
+"sha256": "5cdea71717185fcd374f4b5cfe1b8f05782fe9643dd57d7ee6009353d167fdc1"
+},
+{
+"file": "github.com/gorilla/csrf/@v/v1.7.3.zip",
+"sha256": "39923b0dde0b8be30d3572589a8cc2ea515ca36a3e542269645db36aff7d6842"
+},
+{
+"file": "github.com/gorilla/securecookie/@v/v1.1.2.mod",
+"sha256": "2ecbba931c4ba392aa1002b5593b176753097b457b629348d5b3ff2a25cf12f3"
+},
+{
+"file": "github.com/gorilla/securecookie/@v/v1.1.2.zip",
+"sha256": "fd7c0de7000c2e6a123d73e1249e1dce892ba29d2d03b00dc81d5fcee41d5895"
+},
+{
+"file": "github.com/gorilla/websocket/@v/v1.5.4-0.20250319132907-e064f32e3674.mod",
+"sha256": "ac9fb47d533c1e80480b5baa66ec6bd5e36e2d2a254470916a369fbb64c41cbf"
+},
+{
+"file": "github.com/gorilla/websocket/@v/v1.5.4-0.20250319132907-e064f32e3674.zip",
+"sha256": "81809e9741b37f386c8d28c9c6a23511f4a2465fd024a690a4c44a439e32e832"
+},
+{
+"file": "github.com/gostaticanalysis/analysisutil/@v/v0.7.1.mod",
+"sha256": "ad1f9eca15cfc19bb49eb498bbd1df019e1942b99ed4e107f19d58792efbf099"
+},
+{
+"file": "github.com/gostaticanalysis/analysisutil/@v/v0.7.1.zip",
+"sha256": "f372dd7390227402df610bb50bc0e278bb1fd34c893b2298c78801ea010c8849"
+},
+{
+"file": "github.com/gostaticanalysis/comment/@v/v1.4.2.mod",
+"sha256": "fde055a912dff34cf06086a599d9143b696a29c2e68bd56d8a82c328ab2cfc0b"
+},
+{
+"file": "github.com/gostaticanalysis/comment/@v/v1.4.2.zip",
+"sha256": "53242816ebfcfcf63febae65c37c94a15d0838245b11fde3ccf8e05b979d40ab"
+},
+{
+"file": "github.com/gostaticanalysis/forcetypeassert/@v/v0.1.0.mod",
+"sha256": "c18bca01af5b0c8496adeedad548a6ebb21e28b95f41d137d73ece406ff43a9d"
+},
+{
+"file": "github.com/gostaticanalysis/forcetypeassert/@v/v0.1.0.zip",
+"sha256": "69841e0bb1c695ccb942ae3f0eac805b62d8d0905a776d7f9022e4cc2de15367"
+},
+{
+"file": "github.com/gostaticanalysis/nilerr/@v/v0.1.1.mod",
+"sha256": "1d4f2e0655cee9f5577c0bb6486256c0c8a4ad6dd6fedf092c1a85988ff3532d"
+},
+{
+"file": "github.com/gostaticanalysis/nilerr/@v/v0.1.1.zip",
+"sha256": "8c02f73130b5d0a3649d2b4cc35bce7930d294a8cbd676db29023e6bc20c6316"
+},
+{
+"file": "github.com/gosuri/uitable/@v/v0.0.4.mod",
+"sha256": "4e4b66caf8192ad3ac6d5dc945078fc63d2f66204f3f6e4f357b54de7b17e8cf"
+},
+{
+"file": "github.com/gosuri/uitable/@v/v0.0.4.zip",
+"sha256": "184f29fefcf7a6e979e41c07765475297d72ff83e7f42553347edb35a104cfa0"
+},
+{
+"file": "github.com/gregjones/httpcache/@v/v0.0.0-20190611155906-901d90724c79.mod",
+"sha256": "878ae4217f2dce2c57f73d5f738beeb658f4e62ee99811647546a35c2b8e8da5"
+},
+{
+"file": "github.com/gregjones/httpcache/@v/v0.0.0-20190611155906-901d90724c79.zip",
+"sha256": "73d773791d582cad0d90942e7d92f52d82f13119dd78e849bbd77fae2acc0276"
+},
+{
+"file": "github.com/hashicorp/errwrap/@v/v1.1.0.mod",
+"sha256": "93985e11af40e6301f25d7f83cc4032d2d6d22f338aee277471a89364c700b29"
+},
+{
+"file": "github.com/hashicorp/errwrap/@v/v1.1.0.zip",
+"sha256": "209ae99bc039443e28e4d6bb66517d1756d9468b7578d31f1b63a28103d8e18c"
+},
+{
+"file": "github.com/hashicorp/go-hclog/@v/v1.6.2.mod",
+"sha256": "ad842f365a0834bf8aabb8ce10985deb7991daf45cc6c5ac0705f4b0eae4fb05"
+},
+{
+"file": "github.com/hashicorp/go-hclog/@v/v1.6.2.zip",
+"sha256": "55c5377557bab7c00dd3ab4cdfda611ac393b7955b60af2c74aafc6ad88dbf32"
+},
+{
+"file": "github.com/hashicorp/go-immutable-radix/@v/v1.3.1.mod",
+"sha256": "171a92df70eb519629fec3566c37a67ca67dcda669878e523571b7888617b487"
+},
+{
+"file": "github.com/hashicorp/go-immutable-radix/@v/v1.3.1.zip",
+"sha256": "47f3d79b57082d5db3f966547ad4de2a00544dfb362790fbf2cef1a161b4de3f"
+},
+{
+"file": "github.com/hashicorp/go-metrics/@v/v0.5.4.mod",
+"sha256": "0b5629adff6da62ba349fe187dad2405c63e04c08f5cc6eb4c86b5d24fc64b43"
+},
+{
+"file": "github.com/hashicorp/go-metrics/@v/v0.5.4.zip",
+"sha256": "e6df1555bcb6020800e0aabd2ae5443d438a4418aa35667f769b554701fba56f"
+},
+{
+"file": "github.com/hashicorp/go-msgpack/v2/@v/v2.1.2.mod",
+"sha256": "a4c38d6a2ca8aacf3cecf4d8be0186a7a57791346f2d2a1afbb933d1e1b510d8"
+},
+{
+"file": "github.com/hashicorp/go-msgpack/v2/@v/v2.1.2.zip",
+"sha256": "d6eff1902986ec8e7313df27928bc808891a76f944510ffe108c182f10ada4cd"
+},
+{
+"file": "github.com/hashicorp/go-multierror/@v/v1.1.1.mod",
+"sha256": "6b44c7b8cf8c5ec59df682c5e882d5daf4d4a2f036a98f9e5add13919bc22d0d"
+},
+{
+"file": "github.com/hashicorp/go-multierror/@v/v1.1.1.zip",
+"sha256": "972cd841ee51fdeac69c5a301e57f8ea27aebf15fddd7f621d5c240f28c3000c"
+},
+{
+"file": "github.com/hashicorp/go-version/@v/v1.6.0.mod",
+"sha256": "eaae97e899a62e9c8e02ac5d173c3ab6834385fc18ef89b6dcbdf6986bab3ed1"
+},
+{
+"file": "github.com/hashicorp/go-version/@v/v1.6.0.zip",
+"sha256": "bf1d96bda50abf5e2d111bf99d220d978314907d815fd58f4bd4770dc7959b9e"
+},
+{
+"file": "github.com/hashicorp/golang-lru/@v/v1.0.2.mod",
+"sha256": "1618fd16c29c3e3a09499a103e2e32b63c268d8206c901d48da72e281f4e3bbe"
+},
+{
+"file": "github.com/hashicorp/golang-lru/@v/v1.0.2.zip",
+"sha256": "175d78ffe7391f3f6369cf58ddb87fc51016ba61f2de25bf4ea3962a0b4a0fac"
+},
+{
+"file": "github.com/hashicorp/hcl/@v/v1.0.0.mod",
+"sha256": "fac460d825e664e7816119912140e10ec08bdc48b07cd4a00736cc8a657a1bbb"
+},
+{
+"file": "github.com/hashicorp/hcl/@v/v1.0.0.zip",
+"sha256": "54149a2e5121b3e81f961c79210e63d6798eb63de28d2599ee59ade1fa76c82b"
+},
+{
+"file": "github.com/hashicorp/raft-boltdb/v2/@v/v2.3.1.mod",
+"sha256": "8d4e17f75aef0fdb31101ca32612fcdcaed03b0a810d50e60f7d0ef19d1adaa7"
+},
+{
+"file": "github.com/hashicorp/raft-boltdb/v2/@v/v2.3.1.zip",
+"sha256": "50dbb9fad798abd0bf9f926bbec2448e370113dcb2e893ff8a8e52ec4d70a9ca"
+},
+{
+"file": "github.com/hashicorp/raft/@v/v1.7.2.mod",
+"sha256": "49841b28731c44a8947809437a793931489a24756cefbf248558424ee74dd025"
+},
+{
+"file": "github.com/hashicorp/raft/@v/v1.7.2.zip",
+"sha256": "2238463645ccb2ec0ae6ab219c300b5be70ef67ef46511b6d1a89251054b67e6"
+},
+{
+"file": "github.com/hdevalence/ed25519consensus/@v/v0.2.0.mod",
+"sha256": "be371084b2cd094b627c56090e34606cfe27d37ed694953e1496fe93d33095e1"
+},
+{
+"file": "github.com/hdevalence/ed25519consensus/@v/v0.2.0.zip",
+"sha256": "111cafade3ba9c7c3adf66b6a424386e30829c46c60b80dabe288e1837d30e33"
+},
+{
+"file": "github.com/hexops/gotextdiff/@v/v1.0.3.mod",
+"sha256": "a947dd8b78793dd398ea20adee1f7d33ccf2767dbf8ee6b3cd77b71f19e6fb9b"
+},
+{
+"file": "github.com/hexops/gotextdiff/@v/v1.0.3.zip",
+"sha256": "a10c3942f09bc5132268d22d4bb9d0c1849122d533fe8cdf65ea69da05cebbaf"
+},
+{
+"file": "github.com/huandu/xstrings/@v/v1.5.0.mod",
+"sha256": "33c7a6cfa483a6d2c3da52bf870469c716fe5948bbc3177868c726e7d73bba00"
+},
+{
+"file": "github.com/huandu/xstrings/@v/v1.5.0.zip",
+"sha256": "74bd0e897e5c35b1fd0e598cb8d9dfcebcb820b6edf3abf850d5404bfaaca6a2"
+},
+{
+"file": "github.com/hugelgupf/go-shlex/@v/v0.0.0-20200702092117-c80c9d0918fa.mod",
+"sha256": "539e7a7eb036bb4f295232130f833d822060b742f57ca9597435eb0ad757ebef"
+},
+{
+"file": "github.com/hugelgupf/go-shlex/@v/v0.0.0-20200702092117-c80c9d0918fa.zip",
+"sha256": "b4939e370caf3e95e54b62b682887e434b82899db596f99cd38c1583e8bdf867"
+},
+{
+"file": "github.com/hugelgupf/socketpair/@v/v0.0.0-20190730060125-05d35a94e714.mod",
+"sha256": "ef7e34afbbe46cd5a8c49c8c9afcfcb7e52b17e7e2dc02548e4b56e64a2d26f8"
+},
+{
+"file": "github.com/hugelgupf/socketpair/@v/v0.0.0-20190730060125-05d35a94e714.zip",
+"sha256": "1c7e5e7459e5fb47945a59be95e5d77a9bee9153a05e96f97a7ae0e05fb26e7d"
+},
+{
+"file": "github.com/hugelgupf/vmtest/@v/v0.0.0-20240216064925-0561770280a1.mod",
+"sha256": "34a71b01e19f1bfbb34df0e2dde2450ff2c07207509cdd9efe5c3837151e8d7c"
+},
+{
+"file": "github.com/hugelgupf/vmtest/@v/v0.0.0-20240216064925-0561770280a1.zip",
+"sha256": "e678dc2df29df8359aa5d2f0512261c0b65e61cfad39f6f23018565c9749bf6c"
+},
+{
+"file": "github.com/huin/goupnp/@v/v1.3.0.mod",
+"sha256": "4ba36b6a3e1561c56b53048f085eb4e85dba0de340e2bacdc86a5fadb3956b16"
+},
+{
+"file": "github.com/huin/goupnp/@v/v1.3.0.zip",
+"sha256": "df663b90b9b3bf16e1cfa810a6c3dd904993e8c1155dbf65566ce0361f163dce"
+},
+{
+"file": "github.com/illarion/gonotify/v3/@v/v3.0.2.mod",
+"sha256": "fcf7644b43d57b1210a548c69aa4f7fd84f08095b20aa6ffa30ebc1c902b6bfc"
+},
+{
+"file": "github.com/illarion/gonotify/v3/@v/v3.0.2.zip",
+"sha256": "fef3e17f676c8ce98b60f0e2180fc4e3331e6e1604eaf96ab8791e073f96a7af"
+},
+{
+"file": "github.com/imdario/mergo/@v/v0.3.16.mod",
+"sha256": "a002f9d36d613da1f750a66a37de22ab8f6ffe8865f30423913930c67428a7dc"
+},
+{
+"file": "github.com/imdario/mergo/@v/v0.3.16.zip",
+"sha256": "536b0b87ec2b9f02d759a3a01604043b538e15e62924a29e34cfc2b16a1cf580"
+},
+{
+"file": "github.com/inconshreveable/mousetrap/@v/v1.1.0.mod",
+"sha256": "1c1b15911aa8a0bd5cd0f6670ec23d1086496f3615fdf53306aff2b476ce9be1"
+},
+{
+"file": "github.com/inconshreveable/mousetrap/@v/v1.1.0.zip",
+"sha256": "526674de624d7db108cfe7653ef110ccdfd97bc85026254224815567928ed243"
+},
+{
+"file": "github.com/inetaf/tcpproxy/@v/v0.0.0-20250203165043-ded522cbd03f.mod",
+"sha256": "256d0554bdf02dcccb9d8965e3f6601d74240a210f7d2cb665e9c9903c1c0e19"
+},
+{
+"file": "github.com/inetaf/tcpproxy/@v/v0.0.0-20250203165043-ded522cbd03f.zip",
+"sha256": "9216b4056e442b8983e74861e23e62da96cec17fde89662c9b97b67139866ba8"
+},
+{
+"file": "github.com/insomniacslk/dhcp/@v/v0.0.0-20240129002554-15c9b8791914.mod",
+"sha256": "0fc88acce8b7ea2fc2e1aec9bc478bc25e350a109a7b6afc23bb80a9afc7d70d"
+},
+{
+"file": "github.com/insomniacslk/dhcp/@v/v0.0.0-20240129002554-15c9b8791914.zip",
+"sha256": "539bdec94134fed4383e1ed8d1260b9239b9cac5508718915fb354d19ec69ff2"
+},
+{
+"file": "github.com/intel-go/cpuid/@v/v0.0.0-20200819041909-2aa72927c3e2.mod",
+"sha256": "9b5b76f238dfc73d94ef7c4db21c542fd49d697d0eb861ccd75f64fdb1feba08"
+},
+{
+"file": "github.com/intel-go/cpuid/@v/v0.0.0-20200819041909-2aa72927c3e2.zip",
+"sha256": "1d4a3d445f5ed9ddb5dd3f6c56d35d1823b572fd26171b11abf1c209c65fb906"
+},
+{
+"file": "github.com/jbenet/go-context/@v/v0.0.0-20150711004518-d14ea06fba99.mod",
+"sha256": "e3ef3b37b30a0e4322bb36d30769363a0d43bf462ccdda464fa63862d1694f97"
+},
+{
+"file": "github.com/jbenet/go-context/@v/v0.0.0-20150711004518-d14ea06fba99.zip",
+"sha256": "4cd0955abeea43dc4b5a08b8769e696109e0376f2a113a9b8eff13cc90cac1c7"
+},
+{
+"file": "github.com/jellydator/ttlcache/v3/@v/v3.1.0.mod",
+"sha256": "a2b2179cc4ceccf017f131ec561050231c950ce842756e46031adedaea6619f0"
+},
+{
+"file": "github.com/jellydator/ttlcache/v3/@v/v3.1.0.zip",
+"sha256": "278dfc9b4882eaeb9b56e925b574028f3e9cc4436645b93f56ccb69de134a898"
+},
+{
+"file": "github.com/jgautheron/goconst/@v/v1.7.0.mod",
+"sha256": "0b8a0d53f60a22e49afd394be18cfbca506185a60c7f89583d49c6d622cceac6"
+},
+{
+"file": "github.com/jgautheron/goconst/@v/v1.7.0.zip",
+"sha256": "4b79cb5259fdd5a7a7288b19ca9d45133bca338d4b9edd3ca142bd17fd252b02"
+},
+{
+"file": "github.com/jingyugao/rowserrcheck/@v/v1.1.1.mod",
+"sha256": "d0a9822ee711664341b0bf6bbe0ac9abcc4923c4d66f0f725ccae0829287b8e9"
+},
+{
+"file": "github.com/jingyugao/rowserrcheck/@v/v1.1.1.zip",
+"sha256": "500e58a8a78797fd1c470f397d6c23116861bd38d7a66fdbfe7e3fee7a7f8a6c"
+},
+{
+"file": "github.com/jirfag/go-printf-func-name/@v/v0.0.0-20200119135958-7558a9eaa5af.mod",
+"sha256": "e9b29488fdb48eae00107eeb5725cd6a5695a3466977a09f2dd79e224411bf0c"
+},
+{
+"file": "github.com/jirfag/go-printf-func-name/@v/v0.0.0-20200119135958-7558a9eaa5af.zip",
+"sha256": "013b28c5c829165bd768e75784d7a8bbdfd0b0bb6ca1549539f94b9d6a6000fe"
+},
+{
+"file": "github.com/jjti/go-spancheck/@v/v0.5.3.mod",
+"sha256": "6aec73671c69c73d32f9fd22c4150dc460fc4159c36b975791b140f201844cff"
+},
+{
+"file": "github.com/jjti/go-spancheck/@v/v0.5.3.zip",
+"sha256": "d1de833aeb7fc0bf8b8761fe3cfeef42b66c8fa479cb0aababd024840da2d7d6"
+},
+{
+"file": "github.com/jmespath/go-jmespath/@v/v0.4.0.mod",
+"sha256": "4fb88edabb17564f6048fda3b494274cae04d9627e697c54d0b42cd5c3aebd9f"
+},
+{
+"file": "github.com/jmespath/go-jmespath/@v/v0.4.0.zip",
+"sha256": "d1f77b6790d7c4321a74260f3675683d3ac06b0a614b5f83e870beae0a8b2867"
+},
+{
+"file": "github.com/jmespath/go-jmespath/internal/testify/@v/v1.5.1.mod",
+"sha256": "1f752c12be8dea178927871891b0bd5dffc1ef3f3edc62702a65136475b45d99"
+},
+{
+"file": "github.com/jmespath/go-jmespath/internal/testify/@v/v1.5.1.zip",
+"sha256": "338f73832eb2a63ab0c912197e653c7b62426fc4387e0a76ab0d43c65e29b3e1"
+},
+{
+"file": "github.com/jmoiron/sqlx/@v/v1.4.0.mod",
+"sha256": "4cad583dccc4b0934674db7fc85c9c2c322ee58793366860aaea582f6591994d"
+},
+{
+"file": "github.com/jmoiron/sqlx/@v/v1.4.0.zip",
+"sha256": "992ac9b6a33b12bd8e411ce9c9699231f8ac8550812805660b7ee06676bdc3ad"
+},
+{
+"file": "github.com/josharian/intern/@v/v1.0.0.mod",
+"sha256": "b5027a67f5c127bb46b9ffac9d35a333b1df71cfc220e7196a7993e16a10a2b2"
+},
+{
+"file": "github.com/josharian/intern/@v/v1.0.0.zip",
+"sha256": "5679bfd11c14adccdb45bd1a0f9cf4b445b95caeed6fb507ba96ecced11c248d"
+},
+{
+"file": "github.com/josharian/native/@v/v1.1.0.mod",
+"sha256": "ddb36d9a8d9ea5fdf537ad11fe24abcec81131ae3eb2cbe1bc541aada0f61ac9"
+},
+{
+"file": "github.com/josharian/native/@v/v1.1.0.zip",
+"sha256": "6bf490b63ce1b724d1ab0aceb7655648b25b0ae6dc16f7fb1d89127836e71c42"
+},
+{
+"file": "github.com/jsimonetti/rtnetlink/@v/v1.4.1.mod",
+"sha256": "3ff0b5b4edb3a57111d237bd5aa7d66b6bb5d5a23bb5aa643c6c9b18ad066bb6"
+},
+{
+"file": "github.com/jsimonetti/rtnetlink/@v/v1.4.1.zip",
+"sha256": "b27130e80a69c0fab7e071bc90dd30288628ae7e1003dff727e5d49f3d99087d"
+},
+{
+"file": "github.com/json-iterator/go/@v/v1.1.12.mod",
+"sha256": "518e57c22d1781c59ab33788c9a9fc2edc43583ef7c9fc8892a3490c12d61226"
+},
+{
+"file": "github.com/json-iterator/go/@v/v1.1.12.zip",
+"sha256": "d001ea57081afd0e378467c8f4a9b6a51259996bb8bb763f78107eaf12f99501"
+},
+{
+"file": "github.com/julz/importas/@v/v0.1.0.mod",
+"sha256": "f2797cabeae60b917292c3cf1b26619461fb8c58d5368e107366e12c0c88a2b3"
+},
+{
+"file": "github.com/julz/importas/@v/v0.1.0.zip",
+"sha256": "7039982a695bc0b40961257409aae243f9bb4aac256bea606166a3f7b6852d64"
+},
+{
+"file": "github.com/kaey/framebuffer/@v/v0.0.0-20140402104929-7b385489a1ff.mod",
+"sha256": "1c7a141a8e5a65ca01dc180365ef8a5d9339f40d1ea6ac3629e0321ba0b93161"
+},
+{
+"file": "github.com/kaey/framebuffer/@v/v0.0.0-20140402104929-7b385489a1ff.zip",
+"sha256": "3d9eb43785d38d053f8bb6e240d60500188680c3f990a4836204d04214d49834"
+},
+{
+"file": "github.com/karamaru-alpha/copyloopvar/@v/v1.0.8.mod",
+"sha256": "b19f182962ddda48039fba43a9b70e704774d0022e4882decc1dfc6c3a9aec2c"
+},
+{
+"file": "github.com/karamaru-alpha/copyloopvar/@v/v1.0.8.zip",
+"sha256": "4147c7a1515145296d5cda8b8ce5665ddb10c87f0de758319882f7d7bc43c5ac"
+},
+{
+"file": "github.com/kballard/go-shellquote/@v/v0.0.0-20180428030007-95032a82bc51.mod",
+"sha256": "49a2d6c73f667dc0f46322a0d6acfcba14209bfb76ef7e622d61e1091962ff34"
+},
+{
+"file": "github.com/kballard/go-shellquote/@v/v0.0.0-20180428030007-95032a82bc51.zip",
+"sha256": "ae4cb7b097dc4eb0c248dff00ed3bbf0f36984c4162ad1d615266084e58bd6cc"
+},
+{
+"file": "github.com/kdomanski/iso9660/@v/v0.4.0.mod",
+"sha256": "24cd3adbd8f565e6e26a384ea9269c21d4604600183c36635e1482bbd3dfdb67"
+},
+{
+"file": "github.com/kdomanski/iso9660/@v/v0.4.0.zip",
+"sha256": "9620d9c8e608e9d70b7a02de6f6ab79929cda218da83884b8f0b06f4456c72ac"
+},
+{
+"file": "github.com/kenshaw/evdev/@v/v0.1.0.mod",
+"sha256": "5adb909e9b96aef48aeb4283e452c85fac27cf34b84e05712bb0c0c40b85ab1e"
+},
+{
+"file": "github.com/kenshaw/evdev/@v/v0.1.0.zip",
+"sha256": "7cd2f7396f470bf240ec9b3261117cab3573f41eb311be94224225b1b93b253a"
+},
+{
+"file": "github.com/kevinburke/ssh_config/@v/v1.2.0.mod",
+"sha256": "db24070f361d15c52201a0bbc0f4716e0cf540e49bd7fbb36844c5912f9793cf"
+},
+{
+"file": "github.com/kevinburke/ssh_config/@v/v1.2.0.zip",
+"sha256": "9ddb8038a222880f96080264a314a205deea58a0b9db9c6d314e79e085f02ec3"
+},
+{
+"file": "github.com/kisielk/errcheck/@v/v1.7.0.mod",
+"sha256": "2659aeb4e935e1ab2954de5ab4550b206018b0d25a97f5cad1391ce2058e78fc"
+},
+{
+"file": "github.com/kisielk/errcheck/@v/v1.7.0.zip",
+"sha256": "f394d1df1f2332387ce142d98734c5c44fb94e9a8a2af2a9b75aa4ec4a64b963"
+},
+{
+"file": "github.com/kk!h!a!i!k!e/contextcheck/@v/v1.1.4.mod",
+"sha256": "02a4f108e2251128a7d891362579dad197111bc5b09785f5a573a7d88f77aa3f"
+},
+{
+"file": "github.com/kk!h!a!i!k!e/contextcheck/@v/v1.1.4.zip",
+"sha256": "fe8eb6fa48a052d726deee01d2d05506a7cf653d52229b4970b3bdf7eac3aae6"
+},
+{
+"file": "github.com/klauspost/compress/@v/v1.19.1.mod",
+"sha256": "0d66d6069d9e2fb875c5b464d15b2c80232cfc8991e6f88336ce461ca810e0cf"
+},
+{
+"file": "github.com/klauspost/compress/@v/v1.19.1.zip",
+"sha256": "a77e019f60dff8bdf00ad137985c808957cc657381daa4281824843bc6b46910"
+},
+{
+"file": "github.com/klauspost/cpuid/v2/@v/v2.3.0.mod",
+"sha256": "ff61d47f254f2333bf44a8ff4187a2f2e973693807c10025033bb37143577237"
+},
+{
+"file": "github.com/klauspost/cpuid/v2/@v/v2.3.0.zip",
+"sha256": "e6766f75ecfadf12fd045e4bdd9383f2a5bd3f9bd4c88a6db72861c84cf41486"
+},
+{
+"file": "github.com/klauspost/pgzip/@v/v1.2.6.mod",
+"sha256": "78351a40af761795f66c64a77a8a069f8d1529a00bb32a381ea44814263a8910"
+},
+{
+"file": "github.com/klauspost/pgzip/@v/v1.2.6.zip",
+"sha256": "8ac508e93b22dca1a731a3a4c921b57c5ed1daea7b3629a2cf85c3b7530dda84"
+},
+{
+"file": "github.com/knz/bubbline/@v/v0.0.0-20230717192058-486954f9953f.mod",
+"sha256": "957669c17e538131546beafdbc4f8ed6edcb1631423df0ecc7041c91519d2c6a"
+},
+{
+"file": "github.com/knz/bubbline/@v/v0.0.0-20230717192058-486954f9953f.zip",
+"sha256": "88f67c9bff0d746ae6a6a70e29c736cc29ccc358be758691c5dd3269e7c26bc8"
+},
+{
+"file": "github.com/kortschak/wol/@v/v0.0.0-20200729010619-da482cc4850a.mod",
+"sha256": "a8d05c88deb6701abd56f373789782b0fd4b8fa66d643f1bd972f0c92ca45725"
+},
+{
+"file": "github.com/kortschak/wol/@v/v0.0.0-20200729010619-da482cc4850a.zip",
+"sha256": "09c15500a0ef54af0796f37282dd5377d2b866e4c36c87dcb6b2894cf3114dc5"
+},
+{
+"file": "github.com/kr/fs/@v/v0.1.0.mod",
+"sha256": "b5bced587ede9949a28f1a460313c49b08f5715b9880dbb57978327f8582efc0"
+},
+{
+"file": "github.com/kr/fs/@v/v0.1.0.zip",
+"sha256": "d376bd98e81aea34585fc3b04bab76363e9e87cde69383964e57e9779f2af81e"
+},
+{
+"file": "github.com/kr/pretty/@v/v0.3.1.mod",
+"sha256": "84f3e40803b1ebd4a802e55794b9997df0b173c4809e8572ff9042ec558ca1bc"
+},
+{
+"file": "github.com/kr/pretty/@v/v0.3.1.zip",
+"sha256": "ecf5a4af24826c3ad758ce06410ca08e2d58e4d95053be3b9dde2e14852c0cdc"
+},
+{
+"file": "github.com/kr/pty/@v/v1.1.8.mod",
+"sha256": "84fd3216760a197e72c3799224956254c50b92c21c146852f6ef4f5785e3f15d"
+},
+{
+"file": "github.com/kr/pty/@v/v1.1.8.zip",
+"sha256": "d66e6fbc65e772289a7ff8c58ab2cdfb886253053b0cea11ba3ca1738b2d6bc6"
+},
+{
+"file": "github.com/kr/text/@v/v0.2.0.mod",
+"sha256": "f63879b204f6ce895cea53594b814f5ac0af08486b33b1ca79c657384efbc726"
+},
+{
+"file": "github.com/kr/text/@v/v0.2.0.zip",
+"sha256": "368eb318f91a5b67be905c47032ab5c31a1d49a97848b1011a0d0a2122b30ba4"
+},
+{
+"file": "github.com/kulti/thelper/@v/v0.6.3.mod",
+"sha256": "68cd785a1641a261e64fae7bc1dd65d2c5f362090bcc30adcd7896ab34b5209e"
+},
+{
+"file": "github.com/kulti/thelper/@v/v0.6.3.zip",
+"sha256": "df0f6ef115c192c9949fd671f05a9660b6c3f6b1bb8de3fb4a5fc74632c92676"
+},
+{
+"file": "github.com/kunwardeep/paralleltest/@v/v1.0.10.mod",
+"sha256": "eed67092c011c559081ad667f93b2c88d4f5d0f84a7c7c6143f26f54eb1af07b"
+},
+{
+"file": "github.com/kunwardeep/paralleltest/@v/v1.0.10.zip",
+"sha256": "cb145f5287908be87835c2b1e752943c7d3eb40b3ff75601d26367eb6a922640"
+},
+{
+"file": "github.com/kylelemons/godebug/@v/v1.1.0.mod",
+"sha256": "1605871e895331a39f5952559ebbc91228d86b8100354f857b562866eca5bb13"
+},
+{
+"file": "github.com/kylelemons/godebug/@v/v1.1.0.zip",
+"sha256": "dbbd0ce8c2f4932bb03704d73026b21af12bd68d5b8f4798dbf10a487a2b6d13"
+},
+{
+"file": "github.com/kyoh86/exportloopref/@v/v0.1.11.mod",
+"sha256": "1eb5d75e5a9213ea97e9a9a42dc9f0e8225f57bedc2e0bad525763d893c3d18b"
+},
+{
+"file": "github.com/kyoh86/exportloopref/@v/v0.1.11.zip",
+"sha256": "b020464bc6aa6a0bfcb8ee69ff2a836596208d41b6a638c014e5937a3611dad0"
+},
+{
+"file": "github.com/lann/builder/@v/v0.0.0-20180802200727-47ae307949d0.mod",
+"sha256": "453010229e92a2d66b33fc150dde970e7468ad15f55a6a29492d5bef318bf6eb"
+},
+{
+"file": "github.com/lann/builder/@v/v0.0.0-20180802200727-47ae307949d0.zip",
+"sha256": "1fe7a88079ff2bbe90fb4724fb5c353ecb6af4cd7e011440354c804f678895ee"
+},
+{
+"file": "github.com/lann/ps/@v/v0.0.0-20150810152359-62de8c46ede0.mod",
+"sha256": "b48782a5a8a3eccec581b57d663ed204b01127f8db92110b9e39358018891638"
+},
+{
+"file": "github.com/lann/ps/@v/v0.0.0-20150810152359-62de8c46ede0.zip",
+"sha256": "76756d46634f44edd3facdb01e7271ddf23a1b51a8423de55d3a2bf685ff032a"
+},
+{
+"file": "github.com/ldez/gomoddirectives/@v/v0.2.3.mod",
+"sha256": "08fbb7b812fc4dfce0197c47406fbfa4fc2f7fcaf09501e70a5265772aa07744"
+},
+{
+"file": "github.com/ldez/gomoddirectives/@v/v0.2.3.zip",
+"sha256": "69ce0919a09cc6f1adb05f3fb9c22dada43d685bebabf3d03ae19f6fd752b8e1"
+},
+{
+"file": "github.com/ldez/tagliatelle/@v/v0.5.0.mod",
+"sha256": "b84eb85e66e782363883b1198dfca7843a2cbd83b4128f0a27976aca29c49364"
+},
+{
+"file": "github.com/ldez/tagliatelle/@v/v0.5.0.zip",
+"sha256": "9feaf58a15a1b93d2d93ed07fb3ec480fc01b5d75676eb0af5a0f5c6f36128c3"
+},
+{
+"file": "github.com/ledongthuc/pdf/@v/v0.0.0-20220302134840-0c2507a12d80.mod",
+"sha256": "d1d960782b9367ce766c36a24747ef5ae337bd99f725ebe71f5b2d01b6b66a54"
+},
+{
+"file": "github.com/ledongthuc/pdf/@v/v0.0.0-20220302134840-0c2507a12d80.zip",
+"sha256": "950533deec34ea57380df32bd1b3fa7952020f521df6ff8b78abe57d91fe080a"
+},
+{
+"file": "github.com/leonklingele/grouper/@v/v1.1.1.mod",
+"sha256": "165504d9e9668cf758b428c66531707664ab5dd07a45f3d849c753ccd481a53f"
+},
+{
+"file": "github.com/leonklingele/grouper/@v/v1.1.1.zip",
+"sha256": "bfc82b49e2d6a73b3df108ae164fc2b72030a16f94de4204d38d96d2bc06fb60"
+},
+{
+"file": "github.com/lib/pq/@v/v1.10.9.mod",
+"sha256": "94c1488688b2b9822a96e1375e32002a652cc1aee71520f6bfa87bec8eb79c06"
+},
+{
+"file": "github.com/lib/pq/@v/v1.10.9.zip",
+"sha256": "6791a7af67f846a86335350012c4efadd0850096ebf22350b7b20e01e216e6f2"
+},
+{
+"file": "github.com/liggitt/tabwriter/@v/v0.0.0-20181228230101-89fcab3d43de.mod",
+"sha256": "53b74b4c1c431da955913228b3bff0f709f9c3f1f34301a2f4b0275d0fd814f9"
+},
+{
+"file": "github.com/liggitt/tabwriter/@v/v0.0.0-20181228230101-89fcab3d43de.zip",
+"sha256": "41b6869255915ffdfd32575ba14d52732d62d34b47d904df4890e165489ec77d"
+},
+{
+"file": "github.com/lucasb-eyer/go-colorful/@v/v1.2.0.mod",
+"sha256": "84f9c38e9884ab013c837cb16aee139500d3d5c6ccab02439881db2ecf28f660"
+},
+{
+"file": "github.com/lucasb-eyer/go-colorful/@v/v1.2.0.zip",
+"sha256": "78d5d0e0737f0f54bbed77b6dfa847d8c871bed2668a9dc44328c7c3411ada10"
+},
+{
+"file": "github.com/lufeee/execinquery/@v/v1.2.1.mod",
+"sha256": "3bac33dc47507eef0c29d6e08bf06a2c05703533796edea30eb8464db0d693f5"
+},
+{
+"file": "github.com/lufeee/execinquery/@v/v1.2.1.zip",
+"sha256": "040a3d96d8ca1bb8240a9c8beaf914e71a1c73c2a44358e290b4969de560225f"
+},
+{
+"file": "github.com/lxn/walk/@v/v0.0.0-20210112085537-c389da54e794.mod",
+"sha256": "f5817fca2db87fa2d147e9036fc7e616fa58bbb1018420bdf44727b3b5a25df8"
+},
+{
+"file": "github.com/lxn/walk/@v/v0.0.0-20210112085537-c389da54e794.zip",
+"sha256": "c6ec2d97bbd8d0cb8988dc9634b3bd4e982298ce419d0ff47027cb2ed09410f3"
+},
+{
+"file": "github.com/lxn/win/@v/v0.0.0-20210218163916-a377121e959e.mod",
+"sha256": "cce9a9db3d3a626572a705cc1de26b325f129ea8ff3c75c5d4199036c52999b3"
+},
+{
+"file": "github.com/lxn/win/@v/v0.0.0-20210218163916-a377121e959e.zip",
+"sha256": "1a48535cd1b61b93cf8ed609d3f2a6d0f683b10fefeb3f35d86527aaa85d1501"
+},
+{
+"file": "github.com/macabu/inamedparam/@v/v0.1.3.mod",
+"sha256": "6eb7b581ce24f2362b2061c08c91f2f68c3fd676e347cd0da6bda8a81a721593"
+},
+{
+"file": "github.com/macabu/inamedparam/@v/v0.1.3.zip",
+"sha256": "7d14759754c4269cbc25cd7ef39f72369566e81e2b2dd6c5ce2e10aeff7084d9"
+},
+{
+"file": "github.com/magiconair/properties/@v/v1.8.7.mod",
+"sha256": "da3229c1eaabc0de293c14ea5bcfa80f63300c0a03005377a3e421a2f35ce632"
+},
+{
+"file": "github.com/magiconair/properties/@v/v1.8.7.zip",
+"sha256": "ae77e5969fe064035fb543004478c3a819f95bb7bc1da084435bb2134532aaa7"
+},
+{
+"file": "github.com/mailru/easyjson/@v/v0.7.7.mod",
+"sha256": "03ccdeb9f770bd5de2a0bc9f000878b08f52fa094b3f5e7e1b7390959b008f98"
+},
+{
+"file": "github.com/mailru/easyjson/@v/v0.7.7.zip",
+"sha256": "139387981a220d499c9f47cece42a2002f105e4ee3ab9c74188a7fb8a9be711e"
+},
+{
+"file": "github.com/maratori/testableexamples/@v/v1.0.0.mod",
+"sha256": "8fbe83490ca8ae349a67154ba82620b6b90c21306cdb66d057964bc9be7f8d91"
+},
+{
+"file": "github.com/maratori/testableexamples/@v/v1.0.0.zip",
+"sha256": "c4605f4f40f71448ab16bdd914a8c35903f3e6a65f7578b66e07456111f9f433"
+},
+{
+"file": "github.com/maratori/testpackage/@v/v1.1.1.mod",
+"sha256": "fae7ebc9fa8b8be450403389ce98f99f797b706737473452b6ebdb6e03a4abd7"
+},
+{
+"file": "github.com/maratori/testpackage/@v/v1.1.1.zip",
+"sha256": "72931ea874f81055da8999ab8f383967a18c705d3b93259a35fe4a9dc4feb21c"
+},
+{
+"file": "github.com/matoous/godox/@v/v0.0.0-20230222163458-006bad1f9d26.mod",
+"sha256": "b88e9dec43e77b5b38b043a4afabcef8032508649afd69fe44b55b5b3eaefe96"
+},
+{
+"file": "github.com/matoous/godox/@v/v0.0.0-20230222163458-006bad1f9d26.zip",
+"sha256": "10c2ba3fdd10df1c263c709208868cab6c8b0d07a91689708a21efe9c98e4f62"
+},
+{
+"file": "github.com/mattbaird/jsonpatch/@v/v0.0.0-20171005235357-81af80346b1a.mod",
+"sha256": "d6f3582f8837760cbe83e8351dc7f3cc90b32d29ec9421adf5aaae10b5b98b0e"
+},
+{
+"file": "github.com/mattbaird/jsonpatch/@v/v0.0.0-20171005235357-81af80346b1a.zip",
+"sha256": "55abaf4d26d8ad7f81c230f38a6e482b6b416d9b5777a6c3b1a5c140465a5235"
+},
+{
+"file": "github.com/mattn/go-colorable/@v/v0.1.15.mod",
+"sha256": "c199aee551968c8290b917524e0b232a862790a4831b0ed4cb43687e8c08aa18"
+},
+{
+"file": "github.com/mattn/go-colorable/@v/v0.1.15.zip",
+"sha256": "221144f51cc5eeda0a72bd7b5832181b94240c1d760bde0b3428895e63e63339"
+},
+{
+"file": "github.com/mattn/go-isatty/@v/v0.0.23.mod",
+"sha256": "41b885f68c2fa4dfb26a8ffa30d095a931b27699b6b2b1974af3949400dc060f"
+},
+{
+"file": "github.com/mattn/go-isatty/@v/v0.0.23.zip",
+"sha256": "670cdaa44183b9b7aac0078b1a4cba34a74a0a85e2b92d2434a6b2ccf3387fa6"
+},
+{
+"file": "github.com/mattn/go-localereader/@v/v0.0.1.mod",
+"sha256": "f7e77590fe4e1f139df43931a85df4205026ea7110d9e0428c11653030fa5f64"
+},
+{
+"file": "github.com/mattn/go-localereader/@v/v0.0.1.zip",
+"sha256": "aa67306797b071ce93188fe2834f63ffd7963faf623d49229d891ef52e595b35"
+},
+{
+"file": "github.com/mattn/go-runewidth/@v/v0.0.14.mod",
+"sha256": "216c93d19310612c81d5c741024989f83897d2333c3a9f967b58b1317587f519"
+},
+{
+"file": "github.com/mattn/go-runewidth/@v/v0.0.14.zip",
+"sha256": "364ef5ed31f6571dad56730305b5c2288a53da06d9832680ade5e21d97a748e7"
+},
+{
+"file": "github.com/mdlayher/genetlink/@v/v1.3.2.mod",
+"sha256": "6582b0520f73742b0037c58629ebfa0b03fcb3f23aca19e802b92b06670d25ff"
+},
+{
+"file": "github.com/mdlayher/genetlink/@v/v1.3.2.zip",
+"sha256": "0924e7da370fdb2e7bea20fdde519ae37377db35500cd0aaf09769eddb314e19"
+},
+{
+"file": "github.com/mdlayher/netlink/@v/v1.7.3-0.20250113171957-fbb4dce95f42.mod",
+"sha256": "05362e6cc0858d306f2af4d4368c248574da12ca61c161c00082a505b7812d71"
+},
+{
+"file": "github.com/mdlayher/netlink/@v/v1.7.3-0.20250113171957-fbb4dce95f42.zip",
+"sha256": "b427c8c746e87c2f8033678fb87cdcf5cefb21ce16f35930eff91683661395f0"
+},
+{
+"file": "github.com/mdlayher/packet/@v/v1.1.2.mod",
+"sha256": "0d837fbda56039e3876abd8200923861ac58991bd0d2e7506c0794853185a443"
+},
+{
+"file": "github.com/mdlayher/packet/@v/v1.1.2.zip",
+"sha256": "93d2e921299173288122222860c9a42710245337b69ea6c4eadd6513e2c09c6e"
+},
+{
+"file": "github.com/mdlayher/sdnotify/@v/v1.0.0.mod",
+"sha256": "5a5cccaea8b8db9a2928c93017bd1a8fdc630d3ec0d9f8a737a8c08706be00f0"
+},
+{
+"file": "github.com/mdlayher/sdnotify/@v/v1.0.0.zip",
+"sha256": "26f4efbcba73eaec323973c8ae335bad430e5d6947097976cfbe7c9547f68c90"
+},
+{
+"file": "github.com/mdlayher/socket/@v/v0.5.1.mod",
+"sha256": "51300f530fe1a249722497df38258c232a53b14d20b97dfe22e93440cb70f4a9"
+},
+{
+"file": "github.com/mdlayher/socket/@v/v0.5.1.zip",
+"sha256": "f0f07bdd9811f8571c7864cf5e0f06d85cfb3edbb254d6094a31e7f1d427e2a2"
+},
+{
+"file": "github.com/mdlayher/vsock/@v/v1.2.1.mod",
+"sha256": "813a104b95a8f7643ea4c4f0bd385ac9f6cfa4d6d356cd3271c32649e8bf6935"
+},
+{
+"file": "github.com/mdlayher/vsock/@v/v1.2.1.zip",
+"sha256": "cd25f9f33aa4fb945502351caeeed6994e1f34824cc826ca2daa1b21c45bc0d1"
+},
+{
+"file": "github.com/mdlayher/watchdog/@v/v0.0.0-20221003142519-49be0df7b3b5.mod",
+"sha256": "34efd1c1d7354c1f9619efad12106d597b3897a709f5f1e2f667964996bfcc72"
+},
+{
+"file": "github.com/mdlayher/watchdog/@v/v0.0.0-20221003142519-49be0df7b3b5.zip",
+"sha256": "e9629186eae832ec16784461c4e004792502dc87c8e9b5b8240cfb9cdc3321f7"
+},
+{
+"file": "github.com/mgechev/revive/@v/v1.3.7.mod",
+"sha256": "4255a71e61bc71c583b93dc0cb974a37390d3f9cc1afdfe73742c5413946ba47"
+},
+{
+"file": "github.com/mgechev/revive/@v/v1.3.7.zip",
+"sha256": "bebbe64597e76c9d7219de964b05d3f0659e4a31344d9dff2b5ec3fad50f7e3a"
+},
+{
+"file": "github.com/miekg/dns/@v/v1.1.58.mod",
+"sha256": "e61819f83e1b15f3a6fce89d41b4eb28001ed57a9a8c84530745aef327ed5226"
+},
+{
+"file": "github.com/miekg/dns/@v/v1.1.58.zip",
+"sha256": "179bd419d011fd90802355756f59fff70ddf9a5886a4db6336a6d05783552b16"
+},
+{
+"file": "github.com/mitchellh/copystructure/@v/v1.2.0.mod",
+"sha256": "046f6180ae4fb25811c47c3b49f1f839d7ca83839641b6407e9f39b05e0c8bc3"
+},
+{
+"file": "github.com/mitchellh/copystructure/@v/v1.2.0.zip",
+"sha256": "4a1ce1f3c66bf99883e55da50fe1b3122299b79ad1d11c5407abbd74ace12550"
+},
+{
+"file": "github.com/mitchellh/go-homedir/@v/v1.1.0.mod",
+"sha256": "ec2c40e2ac86bdd92d64a25589ddeef65227789a8f428bede86bdc42064f60f1"
+},
+{
+"file": "github.com/mitchellh/go-homedir/@v/v1.1.0.zip",
+"sha256": "fffec361fc7e776bb71433560c285ee2982d2c140b8f5bfba0db6033c0ade184"
+},
+{
+"file": "github.com/mitchellh/go-ps/@v/v1.0.0.mod",
+"sha256": "4c9cf17f3fdf28ca0f95c15e1bf976e3b5065bebec1e76a8052373f32a9846c4"
+},
+{
+"file": "github.com/mitchellh/go-ps/@v/v1.0.0.zip",
+"sha256": "f2f0400b1d5e136419daed275c27a930b0f5447ac12bb8acd3ddbe39547b2834"
+},
+{
+"file": "github.com/mitchellh/go-wordwrap/@v/v1.0.1.mod",
+"sha256": "4f2239514c1de72e2f5b0f544b61d8c404eb2f04057d6ba1441875d7ac8311f0"
+},
+{
+"file": "github.com/mitchellh/go-wordwrap/@v/v1.0.1.zip",
+"sha256": "5f96426c4b3b3e90a9b7471568cb1d61d6a306744f5d4765a30fa8a61e1c0b47"
+},
+{
+"file": "github.com/mitchellh/mapstructure/@v/v1.5.0.mod",
+"sha256": "d12bdf0950c494088fd93604ade1596974054ba165729d6ba133633c27daffe3"
+},
+{
+"file": "github.com/mitchellh/mapstructure/@v/v1.5.0.zip",
+"sha256": "118d5b2cb65c50dba967fb6d708f450a9caf93f321f8fc99080675b2ee374199"
+},
+{
+"file": "github.com/mitchellh/reflectwalk/@v/v1.0.2.mod",
+"sha256": "7a5fefd3afb6a309c9c38b51a5448e01cdc9cff07be066e29d53609f3290f2bb"
+},
+{
+"file": "github.com/mitchellh/reflectwalk/@v/v1.0.2.zip",
+"sha256": "c96eed6b50f00b1acdc79224e8e55f66ef3e98e3f7c6373afa3e3b8c6ef440d1"
+},
+{
+"file": "github.com/moby/buildkit/@v/v0.20.2.mod",
+"sha256": "3d96bf435d56ee6b4fcf77dbdd48a3d35a47f467f6a40e72740e16373dd8ad8a"
+},
+{
+"file": "github.com/moby/buildkit/@v/v0.20.2.zip",
+"sha256": "21847a9bc545f263a3fb130987aa2b7665394734725c6918b96620436d5cc77d"
+},
+{
+"file": "github.com/moby/docker-image-spec/@v/v1.3.1.mod",
+"sha256": "33e250cdb2366d22879c64b08ae956c5f78b0d0910f8865cc1e9260bad64ec4b"
+},
+{
+"file": "github.com/moby/docker-image-spec/@v/v1.3.1.zip",
+"sha256": "e3fe212be410465c0cae032baa7e2c7282b9bb878f081f00549333edc260c306"
+},
+{
+"file": "github.com/moby/moby/api/@v/v1.54.1.mod",
+"sha256": "0068c13f211659f3d0f924882f8f1c35465e686fa23809c9ce1d7780fc396d34"
+},
+{
+"file": "github.com/moby/moby/api/@v/v1.54.1.zip",
+"sha256": "5a87c7a269fbd81d8b9d7b5e1ae3532230e9daf22d9a2e0f2e0382cbaa48ce7c"
+},
+{
+"file": "github.com/moby/moby/client/@v/v0.4.0.mod",
+"sha256": "df01663073085973d4e40acdad7b483c762fd51c7a67248074a6113e3dc54a1c"
+},
+{
+"file": "github.com/moby/moby/client/@v/v0.4.0.zip",
+"sha256": "8d798eedc029c10607a94ac326eaee8a514dbec294973fe483c717e26cc7f710"
+},
+{
+"file": "github.com/moby/spdystream/@v/v0.5.1.mod",
+"sha256": "7ce61bceaeae1b3977d202a3fb43efc45a8c3cd447d7375f72386f107e44b889"
+},
+{
+"file": "github.com/moby/spdystream/@v/v0.5.1.zip",
+"sha256": "f4cdb9929a3327708b04dbbb4b6f15e1a21b7919e5c59e5b18bc049bb033d688"
+},
+{
+"file": "github.com/moby/sys/capability/@v/v0.4.0.mod",
+"sha256": "faffd8fd441ee0da85166199dcb25907215e339ba2708244a2bc50a6ec0193ea"
+},
+{
+"file": "github.com/moby/sys/capability/@v/v0.4.0.zip",
+"sha256": "3502bba106a402fd440d1d4e8eb5ca741da4d70a674e8313725838ec8e22b44c"
+},
+{
+"file": "github.com/moby/sys/mountinfo/@v/v0.7.2.mod",
+"sha256": "a2c5ccab447263f7b912af5adf3c1586c300d9169564adcaf2d911dc17d301c4"
+},
+{
+"file": "github.com/moby/sys/mountinfo/@v/v0.7.2.zip",
+"sha256": "94f79687bc3b72ca4cc60fafda851454fefc0ef04bdb4499e8c7c2b2e231b5d3"
+},
+{
+"file": "github.com/moby/sys/userns/@v/v0.1.0.mod",
+"sha256": "7466f7ad124800c57bcfdc7537542833b74aff879b8d2f6a53a6a1821862f40c"
+},
+{
+"file": "github.com/moby/sys/userns/@v/v0.1.0.zip",
+"sha256": "24c102bcc418dedc378fbcaa53b10251b35042f2e86bf088f773250064fe3080"
+},
+{
+"file": "github.com/moby/term/@v/v0.5.2.mod",
+"sha256": "69828447959873f9c825fb8d1ac4a6d068d668a2d48c8dfee673e9bec95bb22c"
+},
+{
+"file": "github.com/moby/term/@v/v0.5.2.zip",
+"sha256": "f8d6e5c53992c640512ee45a9b6147a765bebe3d8d50e3bfe1e4ec3e052cd688"
+},
+{
+"file": "github.com/modern-go/concurrent/@v/v0.0.0-20180306012644-bacd9c7ef1dd.mod",
+"sha256": "27a5e9f05c71089b6fd5e119fc1c8ce81f0c16da4ec3357157b1d85e2ba85ae2"
+},
+{
+"file": "github.com/modern-go/concurrent/@v/v0.0.0-20180306012644-bacd9c7ef1dd.zip",
+"sha256": "91ef49599bec459869d94ff3dec128871ab66bd2dfa61041f1e1169f9b4a8073"
+},
+{
+"file": "github.com/modern-go/reflect2/@v/v1.0.3-0.20250322232337-35a7c28c31ee.mod",
+"sha256": "099ee58ec210155280692f9e2360f523272e525f06272754be7a2a44dbfa0623"
+},
+{
+"file": "github.com/modern-go/reflect2/@v/v1.0.3-0.20250322232337-35a7c28c31ee.zip",
+"sha256": "49f3fb0f76b1b98b52b5e6e8eab2a48454eab33904b937625941c28138a7fea4"
+},
+{
+"file": "github.com/mohae/deepcopy/@v/v0.0.0-20170308212314-bb9b5e7adda9.mod",
+"sha256": "b9a7cf89e91f1ebda84318befcdfb7e6e53904f28d6ced256e966280a08224a5"
+},
+{
+"file": "github.com/mohae/deepcopy/@v/v0.0.0-20170308212314-bb9b5e7adda9.zip",
+"sha256": "ba787dcf6444f09d620b827c18510b23bda9bf5385d56de2cc97f0fe919fe70e"
+},
+{
+"file": "github.com/monochromegane/go-gitignore/@v/v0.0.0-20200626010858-205db1a8cc00.mod",
+"sha256": "e827c27ea8db8bacebc4513e1819a46d49b8a3ba04a7d0c493a1f9ef95d998e4"
+},
+{
+"file": "github.com/monochromegane/go-gitignore/@v/v0.0.0-20200626010858-205db1a8cc00.zip",
+"sha256": "459b98c031b259b1a73c8225a63210f0b9973456824fd1f69cf12c41e8d461f0"
+},
+{
+"file": "github.com/moricho/tparallel/@v/v0.3.1.mod",
+"sha256": "d4e8d4392142de8b9f58d90aceb74d255abb5ab511e937315ab36d967bb48c9f"
+},
+{
+"file": "github.com/moricho/tparallel/@v/v0.3.1.zip",
+"sha256": "338b0f9ea839d5b8663a45b8b094bcfc22b5347cd3771cbe872de326e4d8ea9e"
+},
+{
+"file": "github.com/muesli/ansi/@v/v0.0.0-20230316100256-276c6243b2f6.mod",
+"sha256": "2b1bf9e02f09e84b49a2a5e350911428530150f4c4fabf74da62114df33dbbc1"
+},
+{
+"file": "github.com/muesli/ansi/@v/v0.0.0-20230316100256-276c6243b2f6.zip",
+"sha256": "59c0d420908d51df3c701510337fbe42bfb4d48fcc5f490b5eb2f36fc25f91b9"
+},
+{
+"file": "github.com/muesli/cancelreader/@v/v0.2.2.mod",
+"sha256": "4343f36dcc06d4ce4e170190062b5d224ff5be831f742531ec27a3d709378fe1"
+},
+{
+"file": "github.com/muesli/cancelreader/@v/v0.2.2.zip",
+"sha256": "f0654e7f8f8a49b02ff10a75ccaa0eb08a65aaacbc45f5ba93305276e2ac7f61"
+},
+{
+"file": "github.com/muesli/reflow/@v/v0.3.0.mod",
+"sha256": "f193cfd78694efff82f6226c1252ca9d1826dd6dd2c2662422be4c4de2cdb739"
+},
+{
+"file": "github.com/muesli/reflow/@v/v0.3.0.zip",
+"sha256": "78e2cebf5a46a9b7c7c52d55d4ac4650cabd9135f180092e3f476293bb86696e"
+},
+{
+"file": "github.com/muesli/termenv/@v/v0.15.1.mod",
+"sha256": "91798583337bd3e2e926ec41a2412fbfc41a07f9387745596ecd49a80c0f7388"
+},
+{
+"file": "github.com/muesli/termenv/@v/v0.15.1.zip",
+"sha256": "c68f9c7bf0be0027d71375d58fe77615f23d3f182387ddb70e714b17c1afdd94"
+},
+{
+"file": "github.com/munnerz/goautoneg/@v/v0.0.0-20191010083416-a7dc8b61c822.mod",
+"sha256": "90d8fdca000e05d751cfafb1546f4a1440a5696ab06c8c91c365cf9bbbc8bcef"
+},
+{
+"file": "github.com/munnerz/goautoneg/@v/v0.0.0-20191010083416-a7dc8b61c822.zip",
+"sha256": "3d7ce17916779890be02ea6b3dd6345c3c30c1df502ad9d8b5b9b310e636afd9"
+},
+{
+"file": "github.com/mxk/go-flowrate/@v/v0.0.0-20140419014527-cca7078d478f.mod",
+"sha256": "cfefa730be45c0135474d10062e109e38743e488a0357257bc266310310098ea"
+},
+{
+"file": "github.com/mxk/go-flowrate/@v/v0.0.0-20140419014527-cca7078d478f.zip",
+"sha256": "bd0701ef9115469a661c07a3e9c2e572114126eb2d098b01eda34ebf62548492"
+},
+{
+"file": "github.com/nakabonne/nestif/@v/v0.3.1.mod",
+"sha256": "87e0cce893f38d20edf2f8df2274fa6460dca65416ac8771f232e8cf56b5802f"
+},
+{
+"file": "github.com/nakabonne/nestif/@v/v0.3.1.zip",
+"sha256": "7c0a39bd8577b7b158e9213f70f8d92a704d19d74900eee4f5da0e9f233fa7c7"
+},
+{
+"file": "github.com/nanmu42/limitio/@v/v1.0.0.mod",
+"sha256": "40d192bded1ff87b8b0ef9cb9994a487d97560676887c4beab4dc7c266bf2672"
+},
+{
+"file": "github.com/nanmu42/limitio/@v/v1.0.0.zip",
+"sha256": "7499233ddebdf947c4978e75c78196b38e1d5a1a1f4feca439168673e4542d9c"
+},
+{
+"file": "github.com/nfnt/resize/@v/v0.0.0-20180221191011-83c6a9932646.mod",
+"sha256": "51285ffcc1c9d3262173bc1af60eb5316cfb8437303c5a60016b63be7f4f92d2"
+},
+{
+"file": "github.com/nfnt/resize/@v/v0.0.0-20180221191011-83c6a9932646.zip",
+"sha256": "b8e97cb14e5e5ef29d762d2dff890f6279a125990ddf9cb7ae5c4d2a015b109c"
+},
+{
+"file": "github.com/nishanths/exhaustive/@v/v0.12.0.mod",
+"sha256": "b7983639a4703d1716c578b7307c318621c09d882c9aef1375fc218d419b3f36"
+},
+{
+"file": "github.com/nishanths/exhaustive/@v/v0.12.0.zip",
+"sha256": "2b60661abebe145c072c3ca54956d182999f6cca074e4b2f144f559f70c8e4bd"
+},
+{
+"file": "github.com/nishanths/predeclared/@v/v0.2.2.mod",
+"sha256": "79c7d260e517244e54230f5b493082c98ece86ebfdf379d7d9a0dbe7e39cc42c"
+},
+{
+"file": "github.com/nishanths/predeclared/@v/v0.2.2.zip",
+"sha256": "8ab7ff9f539ec50902647a9be76d7408e9f501958efd14973891ac4be87a4486"
+},
+{
+"file": "github.com/nunnatsa/ginkgolinter/@v/v0.16.1.mod",
+"sha256": "da7bf0823b08efbdf556c53eb84b0da427b49c359c56688a8537fa33998a151b"
+},
+{
+"file": "github.com/nunnatsa/ginkgolinter/@v/v0.16.1.zip",
+"sha256": "645afc3411758dd47e1f5848b044eed0680162df481259d3e08eddfd37069d10"
+},
+{
+"file": "github.com/olekukonko/tablewriter/@v/v0.0.5.mod",
+"sha256": "f5e6708d077d7be417dfaed91a9b54d5b2d974dbf1158a5a7b5d7f6080e9d56a"
+},
+{
+"file": "github.com/olekukonko/tablewriter/@v/v0.0.5.zip",
+"sha256": "ba678c0fddd0645293afc2ac50a5943730d755e31059f588f4b4a8c581b65dad"
+},
+{
+"file": "github.com/opencontainers/go-digest/@v/v1.0.0.mod",
+"sha256": "8de0250a4ba6811f7703fbb499ed889672597699f335b12f47d788d1df087b4a"
+},
+{
+"file": "github.com/opencontainers/go-digest/@v/v1.0.0.zip",
+"sha256": "615efb31ff6cd71035b8aa38c3659d8b4da46f3cd92ac807cb50449adfe37c86"
+},
+{
+"file": "github.com/opencontainers/image-spec/@v/v1.1.1.mod",
+"sha256": "1905f5f90061e422d1a23a8b3becf2b8847c4ae00704d44de2bb7f585fa0fed6"
+},
+{
+"file": "github.com/opencontainers/image-spec/@v/v1.1.1.zip",
+"sha256": "3a32eeb459719172947c20be78b5b7293c6ea84f4039184e846f6b676bc19574"
+},
+{
+"file": "github.com/opencontainers/runtime-spec/@v/v1.2.1.mod",
+"sha256": "09eae41e24a2198d6562f7051bd7267466c37de8342d9aef3eaa27185bb97168"
+},
+{
+"file": "github.com/opencontainers/runtime-spec/@v/v1.2.1.zip",
+"sha256": "847dfbbec37aef7d1e14caebacb0ea036ecd22fa84bca96a0da3dfebfc16ef31"
+},
+{
+"file": "github.com/orangecms/go-framebuffer/@v/v0.0.0-20200613202404-a0700d90c330.mod",
+"sha256": "b705172d028821b851036c2881d14735cf9e4dbd1aa7fab8eec222dfb49ce1c5"
+},
+{
+"file": "github.com/orangecms/go-framebuffer/@v/v0.0.0-20200613202404-a0700d90c330.zip",
+"sha256": "bc452d2461df282bbd01a5b23529f1199352933262600c11bf73716c13fa3550"
+},
+{
+"file": "github.com/orisano/pixelmatch/@v/v0.0.0-20220722002657-fb0b55479cde.mod",
+"sha256": "8a1a7edcac3cfa9b311c85c7d8ba1c0b9016b24075871b0c0638f049b3ade5b5"
+},
+{
+"file": "github.com/orisano/pixelmatch/@v/v0.0.0-20220722002657-fb0b55479cde.zip",
+"sha256": "878ebc59d03acda03cd2052ad348cc481bc9bee0026bed1363a38c4d82b5a2c5"
+},
+{
+"file": "github.com/palantir/policy-bot/@v/v1.41.1.mod",
+"sha256": "c46747e854abca63d15be239b07641e03c78a13097cd0691bd9255d306754d49"
+},
+{
+"file": "github.com/palantir/policy-bot/@v/v1.41.1.zip",
+"sha256": "1affcd399a9055e69a273928c8e8ef72f870daadc8b1e4f6cf382e510323792a"
+},
+{
+"file": "github.com/pborman/getopt/v2/@v/v2.1.0.mod",
+"sha256": "250a3ebc7f61d336f5f962f92ebd63b0ce679f10c2869312b6a49f733a7a95ac"
+},
+{
+"file": "github.com/pborman/getopt/v2/@v/v2.1.0.zip",
+"sha256": "f996782ef36ea87ca0acb47abe90d2642fca41a5badaffab9f60aa4942e5ed42"
+},
+{
+"file": "github.com/pelletier/go-toml/@v/v1.9.5.mod",
+"sha256": "c0ec26c7f843d368a2d5a9390359c567ebe316171bd651d31dcead1bb2e07ad9"
+},
+{
+"file": "github.com/pelletier/go-toml/@v/v1.9.5.zip",
+"sha256": "de3dcda660cc800cd86d03273a25956d67f416e8fcbe4d2001a2cb4a01e6ac60"
+},
+{
+"file": "github.com/pelletier/go-toml/v2/@v/v2.2.0.mod",
+"sha256": "4666a050b3ad092b144a3c7f2f889908eecee7058604e51f83989ac0e8c8ce09"
+},
+{
+"file": "github.com/pelletier/go-toml/v2/@v/v2.2.0.zip",
+"sha256": "09630910d93bb6f0021807aa3c655d35f54915eb2a9955e54e61f176863bfe8d"
+},
+{
+"file": "github.com/peterbourgon/diskv/@v/v2.0.1+incompatible.mod",
+"sha256": "f2c09b1b5e33a9d641a99d85e6f9fb8f3697d31c37e6a0b8d607e2a8d78bc7ab"
+},
+{
+"file": "github.com/peterbourgon/diskv/@v/v2.0.1+incompatible.zip",
+"sha256": "1eeff260bd1ad71cd1611078995db99e1c7eba28628e7d6f24c79039536ea1cb"
+},
+{
+"file": "github.com/peterbourgon/ff/v3/@v/v3.4.0.mod",
+"sha256": "bd06a8dc69a0ce68a0e844bdcce6d4c970018dbf2c83e6254fc1c6b48f4f55b8"
+},
+{
+"file": "github.com/peterbourgon/ff/v3/@v/v3.4.0.zip",
+"sha256": "b49537268ce67eb755d773fdd2a3e1c9c6dec0731993a4f742080416eb9b12a6"
+},
+{
+"file": "github.com/peterbourgon/ff/v4/@v/v4.0.0-beta.1.mod",
+"sha256": "8435b6e1fd27bfc3de44fb9736610c3c6a563960014a2aefb42d6a2d6beb06bf"
+},
+{
+"file": "github.com/peterbourgon/ff/v4/@v/v4.0.0-beta.1.zip",
+"sha256": "6581922719e4c9d277dafe4457792161730c8b3b40b980e5b82e75e517e8cc9f"
+},
+{
+"file": "github.com/pierrec/lz4/v4/@v/v4.1.26.mod",
+"sha256": "d32329505d5af04449fe6ba227a97d170e0c98a99c123bf7908ac4ff44ae0f4b"
+},
+{
+"file": "github.com/pierrec/lz4/v4/@v/v4.1.26.zip",
+"sha256": "cf67f99d8d4ed84775a51de3167b70907e5436dd2f501f37deffac46c0a51ae1"
+},
+{
+"file": "github.com/pires/go-proxyproto/@v/v0.8.1.mod",
+"sha256": "835dd458124aa077b6ea3616cca41c419295991c6946b7b668f42b3e5bac06e7"
+},
+{
+"file": "github.com/pires/go-proxyproto/@v/v0.8.1.zip",
+"sha256": "a979a2f26160bfcb6f3829dd546d5f53c8b1879e7ad84466e359cf3f6237aa4c"
+},
+{
+"file": "github.com/pjbgf/sha1cd/@v/v0.6.0.mod",
+"sha256": "2c111fe72d6a66698ed0027832c76ffc9b1c3f7543b9f3d71ccd919b4ed7db12"
+},
+{
+"file": "github.com/pjbgf/sha1cd/@v/v0.6.0.zip",
+"sha256": "d72c5f828279f5e52c5642995441676c380a827b42c09724b7540a6de688a450"
+},
+{
+"file": "github.com/pkg/diff/@v/v0.0.0-20210226163009-20ebb0f2a09e.mod",
+"sha256": "5d5b9454e2d020af0c7603568e86904b99befc4d5d67c3a8505f6121589bd11f"
+},
+{
+"file": "github.com/pkg/diff/@v/v0.0.0-20210226163009-20ebb0f2a09e.zip",
+"sha256": "f35b23fdd2b9522ddd46cc5c0161b4f0765c514475d5d4ca2a86aca31388c8bd"
+},
+{
+"file": "github.com/pkg/errors/@v/v0.9.1.mod",
+"sha256": "df28c6a823f181d76179697177c0c5943c6ffb38f3c10b2dc53be360ee7d4589"
+},
+{
+"file": "github.com/pkg/errors/@v/v0.9.1.zip",
+"sha256": "d4c36b8bcd0616290a3913215e0f53b931bd6e00670596f2960df1b44af2bd07"
+},
+{
+"file": "github.com/pkg/sftp/@v/v1.13.6.mod",
+"sha256": "8be1f7d7938c526cd17d9d0152762beaf9f9caabee318e6af9b7a00eef977d92"
+},
+{
+"file": "github.com/pkg/sftp/@v/v1.13.6.zip",
+"sha256": "0cdf6bd0edef9db8137ce398c9bbe514713e42cf2d4d415b5025f4a3c33f249d"
+},
+{
+"file": "github.com/planetscale/vtprotobuf/@v/v0.6.1-0.20240319094008-0393e58bdf10.mod",
+"sha256": "e94bb181f3ef78dec16609d3c2d276c75c5668694bdc97b72bac22c84528debb"
+},
+{
+"file": "github.com/planetscale/vtprotobuf/@v/v0.6.1-0.20240319094008-0393e58bdf10.zip",
+"sha256": "6fdbac53c6ace58d732be8ec29c1aae928639eb12960cc4c52a9f7a25395ca05"
+},
+{
+"file": "github.com/pmezard/go-difflib/@v/v1.0.0.mod",
+"sha256": "74b2e766eb215377864d587badf57e95521f692d2a7860b3c7759093f9c9bec2"
+},
+{
+"file": "github.com/pmezard/go-difflib/@v/v1.0.1-0.20181226105442-5d4384ee4fb2.mod",
+"sha256": "74b2e766eb215377864d587badf57e95521f692d2a7860b3c7759093f9c9bec2"
+},
+{
+"file": "github.com/pmezard/go-difflib/@v/v1.0.1-0.20181226105442-5d4384ee4fb2.zip",
+"sha256": "24ff45e356f638a53bd0c89fff961fbeaecfdb0dc5e482ceed0a2230e0e5f3b7"
+},
+{
+"file": "github.com/polyfloyd/go-errorlint/@v/v1.4.8.mod",
+"sha256": "9dd93089a4920a5fe1e9f4ee3507881bb52a72dfdbcb863cfe996290e790b8dc"
+},
+{
+"file": "github.com/polyfloyd/go-errorlint/@v/v1.4.8.zip",
+"sha256": "e8e25aa733cc13a4c1a4301ffc2f657043bff25bec5e907f5dbfa5c33e32733e"
+},
+{
+"file": "github.com/prometheus/client_golang/@v/v1.23.2.mod",
+"sha256": "e0edc20ce155b5baa4fc19debe292626e282ef0a1215e0381a8f8f12d710c44c"
+},
+{
+"file": "github.com/prometheus/client_golang/@v/v1.23.2.zip",
+"sha256": "dfcc6c52ad09e3d0dca2e9f41de7f8d1c0dde7baae4b867353d112918a1511de"
+},
+{
+"file": "github.com/prometheus/client_model/@v/v0.6.2.mod",
+"sha256": "8a9728c4147247a572808ef22e997265fe9a7c5464a60d4eda48dc35f9dc2626"
+},
+{
+"file": "github.com/prometheus/client_model/@v/v0.6.2.zip",
+"sha256": "67017b19f220c6ab91ecfdd10a93824e2a8b09fcb6390054dbdc49df3354a9ca"
+},
+{
+"file": "github.com/prometheus/common/@v/v0.69.0.mod",
+"sha256": "e0590a056610a67139458ba21a2b0f55b94d5b16a62d36470b616ab47d9df053"
+},
+{
+"file": "github.com/prometheus/common/@v/v0.69.0.zip",
+"sha256": "540898afde3c47b7428c2bd309fd685fc0bed81a604028da07cc0eca18ce747b"
+},
+{
+"file": "github.com/prometheus/procfs/@v/v0.20.1.mod",
+"sha256": "4a2e05691e410355192fff89b22d8673f15c212b307ac3f5d4a48b6026769193"
+},
+{
+"file": "github.com/prometheus/procfs/@v/v0.20.1.zip",
+"sha256": "776376180a30e79e2d3744a6195b19897b1561b0cade53b730a0f4cfe20ca871"
+},
+{
+"file": "github.com/prometheus/prometheus/@v/v0.49.2-0.20240125131847-c3b8ef1694ff.mod",
+"sha256": "be7ce4aaed0170ac411348c37f04a19971bec984c3d19b24c4d071f204eef109"
+},
+{
+"file": "github.com/prometheus/prometheus/@v/v0.49.2-0.20240125131847-c3b8ef1694ff.zip",
+"sha256": "1ea8bd74c2c730e1d3469ae3019a790a02c0ef9786aa9b36619beb0224900057"
+},
+{
+"file": "github.com/puzpuzpuz/xsync/@v/v1.5.2.mod",
+"sha256": "e895902f2737cefefe7ffa29430cf1ea505898056944c916a8f90b0d5e7eb6f7"
+},
+{
+"file": "github.com/puzpuzpuz/xsync/@v/v1.5.2.zip",
+"sha256": "377d390c7523a575e0048173595fb763abf5fe9f45d3a4859de33d5280ab5382"
+},
+{
+"file": "github.com/quasilyte/go-ruleguard/@v/v0.4.2.mod",
+"sha256": "fdeab7236da13f3fbf14c1ac4c3c146cfdccae25995e09bed5061df1a7c4a93a"
+},
+{
+"file": "github.com/quasilyte/go-ruleguard/@v/v0.4.2.zip",
+"sha256": "7c3bf78f38153c5142a320272407b842a85c0b3d0791bcbb3c22597f6b562ef4"
+},
+{
+"file": "github.com/quasilyte/gogrep/@v/v0.5.0.mod",
+"sha256": "c00c55e72c8b2f1300d90b46818182927032c1e17d2da2ba55fc0460f0d76c3a"
+},
+{
+"file": "github.com/quasilyte/gogrep/@v/v0.5.0.zip",
+"sha256": "1829fbd111ee3f64ac594e8bfb7e7fcf8d89a2fc2e6563ebec3e33d677240b4f"
+},
+{
+"file": "github.com/quasilyte/regex/syntax/@v/v0.0.0-20210819130434-b3f0c404a727.mod",
+"sha256": "311f77d034202c385f0064f85ff6d7be160395c2c3c90eca5a7610b34069a53a"
+},
+{
+"file": "github.com/quasilyte/regex/syntax/@v/v0.0.0-20210819130434-b3f0c404a727.zip",
+"sha256": "59e43fa28684f36048d17ac869c87b145eae14c591625a18036b51be94b11f6d"
+},
+{
+"file": "github.com/quasilyte/stdinfo/@v/v0.0.0-20220114132959-f7386bf02567.mod",
+"sha256": "e779f9b95a21a5d9c0f293c4230fea2400861de667c47b60e84e18e7f13364c1"
+},
+{
+"file": "github.com/quasilyte/stdinfo/@v/v0.0.0-20220114132959-f7386bf02567.zip",
+"sha256": "d411dd9c4a34df4cf217d9f0f05f45e3b6ef7deed6bdfbdd36aa4015646d5373"
+},
+{
+"file": "github.com/rck/unit/@v/v0.0.3.mod",
+"sha256": "4755bc4cc1540e070d9cbe0210ae0f8700d7be5fc8c639e57aa470c8e1c9bd03"
+},
+{
+"file": "github.com/rck/unit/@v/v0.0.3.zip",
+"sha256": "938752d99f6cc70a10ea1c6e6eebdaa784707a2cfb415b0411e3a3f23e9be810"
+},
+{
+"file": "github.com/rekby/gpt/@v/v0.0.0-20200219180433-a930afbc6edc.mod",
+"sha256": "11ca02b99f82f9f5a217f66cb051583f3446087202f09e902250bae5d154a7b4"
+},
+{
+"file": "github.com/rekby/gpt/@v/v0.0.0-20200219180433-a930afbc6edc.zip",
+"sha256": "805f0da56720323aa066ae193f0471db512338dcc9119adbc9bbc2e52f017e0a"
+},
+{
+"file": "github.com/rivo/uniseg/@v/v0.4.4.mod",
+"sha256": "a1e174890fc9f252450211fadeb53756f9cf5ab7b19697765f9fb255f81ea898"
+},
+{
+"file": "github.com/rivo/uniseg/@v/v0.4.4.zip",
+"sha256": "740cd5803104efadf277a0f3519f0ead97e321dbd909ceeebd7c8b6b36b44754"
+},
+{
+"file": "github.com/robert-nix/ansihtml/@v/v1.0.1.mod",
+"sha256": "a40dda314d856b069a342781f0c8ea44cdd68d05b53786f98e7c34c3c83cf4d7"
+},
+{
+"file": "github.com/robert-nix/ansihtml/@v/v1.0.1.zip",
+"sha256": "c0a3d0f15f658a88f8f05ed2a7aecce82d2505e58c60294015ddc8b089b0c3b8"
+},
+{
+"file": "github.com/rogpeppe/go-internal/@v/v1.14.1.mod",
+"sha256": "5146850223a460d7bfb5e3e4caf323337f745903e829c96083bd2c9a722caf8d"
+},
+{
+"file": "github.com/rogpeppe/go-internal/@v/v1.14.1.zip",
+"sha256": "ab3d18283cef2f46ddfd489b6b14b970eb7dbbb642786f025ee1ac5291dc4e70"
+},
+{
+"file": "github.com/rs/zerolog/@v/v1.34.0.mod",
+"sha256": "0df0f95d5ee1e1e02cf7f50085e6e5caade4ed4d6ac9ff0318abcacac443aa0a"
+},
+{
+"file": "github.com/rs/zerolog/@v/v1.34.0.zip",
+"sha256": "2edf6294b838727c208831325d8a7951e8084c7b37f125381d8254747c4987e3"
+},
+{
+"file": "github.com/rtr7/dhcp4/@v/v0.0.0-20220302171438-18c84d089b46.mod",
+"sha256": "99864b581206b68b5319f1d759d24ed37d2d41a4a7d0ed87cfaa48922f4add16"
+},
+{
+"file": "github.com/rtr7/dhcp4/@v/v0.0.0-20220302171438-18c84d089b46.zip",
+"sha256": "50e64a6a25223248500c98a22e939ceef18b040da3b91452a7aaf8793f03b5a4"
+},
+{
+"file": "github.com/rubenv/sql-migrate/@v/v1.8.0.mod",
+"sha256": "7e8f8f06e05d76f1473f486f5255662818cc78c0967414a9a578b3d6f92f1e70"
+},
+{
+"file": "github.com/rubenv/sql-migrate/@v/v1.8.0.zip",
+"sha256": "3c9922808962610d407f6a795da5cf075dfba8e9935ccbb41e54e9aab790df0c"
+},
+{
+"file": "github.com/russross/blackfriday/v2/@v/v2.1.0.mod",
+"sha256": "c39547cce6e866e8cfa395d2937bce30801cd07f0b901c2133248f1fba12f58d"
+},
+{
+"file": "github.com/russross/blackfriday/v2/@v/v2.1.0.zip",
+"sha256": "7852750d58a053ce38b01f2c203208817564f552ebf371b2b630081d7004c6ae"
+},
+{
+"file": "github.com/ryancurrah/gomodguard/@v/v1.3.1.mod",
+"sha256": "ab91084c7034b718664d947682b42ae895821cca5d2f1d38c2d4578cb0f9fbbc"
+},
+{
+"file": "github.com/ryancurrah/gomodguard/@v/v1.3.1.zip",
+"sha256": "34294558448d4a468aef35f716464a30db07c26630314d795800295c62d69cfb"
+},
+{
+"file": "github.com/ryanrolds/sqlclosecheck/@v/v0.5.1.mod",
+"sha256": "18601f5ef59ee49cd67eea1a6c49fa251ebb5abadec15fc9e3ed33f8b94ea6cf"
+},
+{
+"file": "github.com/ryanrolds/sqlclosecheck/@v/v0.5.1.zip",
+"sha256": "fdfe57b2a9d1b22c756acefaf4b9c254e1437e8d6ec7eb3400a8cb379a06a11b"
+},
+{
+"file": "github.com/safchain/ethtool/@v/v0.3.0.mod",
+"sha256": "97bf7dcec80aab57bb5dcaa846394a8701a5c2c6ff87af0486e41dfcb011fb5c"
+},
+{
+"file": "github.com/safchain/ethtool/@v/v0.3.0.zip",
+"sha256": "bfa1a3fe314a3f2ac4c4385a6c4694708e4881bfd86c34668eca92656e398590"
+},
+{
+"file": "github.com/sahilm/fuzzy/@v/v0.1.0.mod",
+"sha256": "bbdcc8e6b5c13d65f0aed0d9c029c39f117b71b8f03343edd9a9d974a2d042cf"
+},
+{
+"file": "github.com/sahilm/fuzzy/@v/v0.1.0.zip",
+"sha256": "82c8b592ff10966ec1639dea6b5f925706a4901583dc15060ac00392e6693498"
+},
+{
+"file": "github.com/sanposhiho/wastedassign/v2/@v/v2.0.7.mod",
+"sha256": "8182a087d317761b7c1a72fca83f5c41b1d22176cd329bd1523406fd83daaa61"
+},
+{
+"file": "github.com/sanposhiho/wastedassign/v2/@v/v2.0.7.zip",
+"sha256": "397cbeb6b185df9643c9de8a651bcecf621347543309c33b2c2e2e2794d872e2"
+},
+{
+"file": "github.com/santhosh-tekuri/jsonschema/v5/@v/v5.3.1.mod",
+"sha256": "15f98833a7b34b04efda1776a65970fd932ca8d067e0e1cc570e01d657a9520c"
+},
+{
+"file": "github.com/santhosh-tekuri/jsonschema/v5/@v/v5.3.1.zip",
+"sha256": "6c953c3751cca3003d0e7f6d775c7c3b2e4b1eeb1fa2e8d68786ead53b083094"
+},
+{
+"file": "github.com/santhosh-tekuri/jsonschema/v6/@v/v6.0.2.mod",
+"sha256": "48f5e138633d4d85be9f6cd447e2db32aabd00e530a00a45985695af5e0372e5"
+},
+{
+"file": "github.com/santhosh-tekuri/jsonschema/v6/@v/v6.0.2.zip",
+"sha256": "fe5eb88614e560d2072d1f95708ac217b6cb047789531ad633114ec277338635"
+},
+{
+"file": "github.com/sashamelentyev/interfacebloat/@v/v1.1.0.mod",
+"sha256": "d59bb6d472a09f08052d43a8c7de39cc8799fc7eb11fa3c7f7060fb9dfb78fd4"
+},
+{
+"file": "github.com/sashamelentyev/interfacebloat/@v/v1.1.0.zip",
+"sha256": "a1bd04f014594596e85a8d6fff2eb65a64cb9f05a83ed4766b76c3db74d7123a"
+},
+{
+"file": "github.com/sashamelentyev/usestdlibvars/@v/v1.25.0.mod",
+"sha256": "b5c8896124c7fe57898ff72131866edbecddfd9fffb135822fa29b5af30226a5"
+},
+{
+"file": "github.com/sashamelentyev/usestdlibvars/@v/v1.25.0.zip",
+"sha256": "483070c7a6bce16675617d59126190d4631b2b4207426467cc5c35c4bf0b21c9"
+},
+{
+"file": "github.com/securego/gosec/v2/@v/v2.19.0.mod",
+"sha256": "4d71a94c0b72b3337cfb4349ddfdb92cd572c533bf6b464b7c3db87a33ac5b9c"
+},
+{
+"file": "github.com/securego/gosec/v2/@v/v2.19.0.zip",
+"sha256": "29e9318db81a1a3542dc9ce10edcd3423a13f5d67482fbb2855b608ef1a2d32c"
+},
+{
+"file": "github.com/sergi/go-diff/@v/v1.4.0.mod",
+"sha256": "1eb393c3f9006362fe3044798890e578af6ae6d69270aaf3eb9bfe819ce654db"
+},
+{
+"file": "github.com/sergi/go-diff/@v/v1.4.0.zip",
+"sha256": "63aef1860b251af1421ba0a014a6bb08a60833f13f948f3d88d66754bb484f53"
+},
+{
+"file": "github.com/shazow/go-diff/@v/v0.0.0-20160112020656-b6b7b6733b8c.mod",
+"sha256": "46b725b3fbb7ba4a8241714b39695a8830b10c9c74604dda866a571122bcace3"
+},
+{
+"file": "github.com/shazow/go-diff/@v/v0.0.0-20160112020656-b6b7b6733b8c.zip",
+"sha256": "74ce56e11770c59db446af8ffe6335e7f5e513d973353558095e846eff39ca61"
+},
+{
+"file": "github.com/shopspring/decimal/@v/v1.4.0.mod",
+"sha256": "fc8a8e1fa14e49884ec9f962563a4ef51fa0a9bbfb7dbcb2ec8958e1f00988c9"
+},
+{
+"file": "github.com/shopspring/decimal/@v/v1.4.0.zip",
+"sha256": "751d4cd3460984afc72973d2a0df56ed9b10499c5cd0508d7f2207245d9e3315"
+},
+{
+"file": "github.com/shurcoo!l/githubv4/@v/v0.0.0-20260209031235-2402fdf4a9ed.mod",
+"sha256": "6fb4c16a2abdcd32551fdf28fcb8bdc1d6ea772bcf80ac19fb601186388fc645"
+},
+{
+"file": "github.com/shurcoo!l/githubv4/@v/v0.0.0-20260209031235-2402fdf4a9ed.zip",
+"sha256": "ade5ba3d96d670b2fdabfb10b848b5bbd7d49d5fed11d4a1e8d42d3b54e5f802"
+},
+{
+"file": "github.com/shurcoo!l/graphql/@v/v0.0.0-20240915155400-7ee5256398cf.mod",
+"sha256": "9b898b6f60c2b50cca2aedbc88f24585d559704e8899735150ca364e1006072d"
+},
+{
+"file": "github.com/shurcoo!l/graphql/@v/v0.0.0-20240915155400-7ee5256398cf.zip",
+"sha256": "ddab8a2d4ce71fc207664c397ed7488700a2f9f33d6f3c44920f70c75fa72d75"
+},
+{
+"file": "github.com/sirupsen/logrus/@v/v1.9.4.mod",
+"sha256": "65bd5913b818d483bd0c92041e39a4ec17766f8907318aea02df8658f46324e8"
+},
+{
+"file": "github.com/sirupsen/logrus/@v/v1.9.4.zip",
+"sha256": "3847d00c5ee6948f1ff0d0120bc343c55ce852becb7720f8f08f53eecfe9e437"
+},
+{
+"file": "github.com/sivchari/containedctx/@v/v1.0.3.mod",
+"sha256": "4f2becec3e8ac0db236c968a6db664467205aa63d931a8bf2bc198754b3c23fc"
+},
+{
+"file": "github.com/sivchari/containedctx/@v/v1.0.3.zip",
+"sha256": "d765afffc476a51173fa7622e44db9054c1467b85d024b03b5148c42b9182f60"
+},
+{
+"file": "github.com/sivchari/tenv/@v/v1.7.1.mod",
+"sha256": "f734c677a8c775baea9986e9ae3489dae7411c0f42ba5c909979efa0360c88ee"
+},
+{
+"file": "github.com/sivchari/tenv/@v/v1.7.1.zip",
+"sha256": "619d861bc16c8a9cb98fbe8f8f417847ffbc11c1f9c9eac359d43121537a166e"
+},
+{
+"file": "github.com/skeema/knownhosts/@v/v1.3.1.mod",
+"sha256": "4e2e8c8fb6480444d3a596a69ddf927b5e9a413f1a3299604358d2840b647398"
+},
+{
+"file": "github.com/skeema/knownhosts/@v/v1.3.1.zip",
+"sha256": "bbd159b7a713d141dd0a74cbd7df71505987050dcfd211d9e2dccb087bae8ba5"
+},
+{
+"file": "github.com/skip2/go-qrcode/@v/v0.0.0-20200617195104-da1b6568686e.mod",
+"sha256": "e519dc3b42ebec4eabb3da439929e811c27785026e4df25226e8fdc015f7ff0e"
+},
+{
+"file": "github.com/skip2/go-qrcode/@v/v0.0.0-20200617195104-da1b6568686e.zip",
+"sha256": "3fc1c4d11c79001d1cc2df0de87493b324b9af141cc59ae8c212612dd2c90e90"
+},
+{
+"file": "github.com/smartystreets/goconvey/@v/v1.6.4.mod",
+"sha256": "37e964c8dc1be33116055227dc75838037c5b5cbbe1b7923d6c6270d0eeafd05"
+},
+{
+"file": "github.com/smartystreets/goconvey/@v/v1.6.4.zip",
+"sha256": "a931413713a303a958a9c3ac31305498905fb91465e725552472462130396dda"
+},
+{
+"file": "github.com/sonatard/noctx/@v/v0.0.2.mod",
+"sha256": "b446c14a3ad9060678be8b17aa7e30b277e07789f1e014c0403c16cf7082d10e"
+},
+{
+"file": "github.com/sonatard/noctx/@v/v0.0.2.zip",
+"sha256": "19ac5f6cd6f1f85beed1e5ce4cb126da2c546f0a82e3ced6d4d969f50129f7bc"
+},
+{
+"file": "github.com/sourcegraph/go-diff/@v/v0.7.0.mod",
+"sha256": "7ea78bf965ac785bee8ef24899427cafef30a1f28659b8254adad861834e57bd"
+},
+{
+"file": "github.com/sourcegraph/go-diff/@v/v0.7.0.zip",
+"sha256": "893c60e8d7b38e88f029d560cb2bc5ce8402631b25e4bdd8f6d371f9a397b140"
+},
+{
+"file": "github.com/spf13/afero/@v/v1.11.0.mod",
+"sha256": "186ffd2614eadd659573db97d7c3f74204d428d61ea19d9b988543078339133a"
+},
+{
+"file": "github.com/spf13/afero/@v/v1.11.0.zip",
+"sha256": "70ae59086db6bfb64b509f597c8eff3d7ab56f8f0052f947f67b68899da3491c"
+},
+{
+"file": "github.com/spf13/cast/@v/v1.7.0.mod",
+"sha256": "7d2f6a01b576af92f8a35c582145dc94137966ee88378b4a3a611457d7104211"
+},
+{
+"file": "github.com/spf13/cast/@v/v1.7.0.zip",
+"sha256": "7b24198857474e3f3c9c368fdec153b06003d06863a182c77c0605c3e51002c1"
+},
+{
+"file": "github.com/spf13/cobra/@v/v1.10.2.mod",
+"sha256": "cc6098fd1118fb3bb349c72bcd6e9c665d3a1b2a516ea9807ee24521ad2ddf8c"
+},
+{
+"file": "github.com/spf13/cobra/@v/v1.10.2.zip",
+"sha256": "a00aae6fcd631e0fde52c98604452ff70e1b73c3b8a560d68db15aff5e26872d"
+},
+{
+"file": "github.com/spf13/jwalterweatherman/@v/v1.1.0.mod",
+"sha256": "cc494f4c678ae4534284325796c80fa7bbf715d971262903ecaff3fa8317a0e9"
+},
+{
+"file": "github.com/spf13/jwalterweatherman/@v/v1.1.0.zip",
+"sha256": "43cc5f056caf66dc8225dca36637bfc18509521b103a69ca76fbc2b6519194a3"
+},
+{
+"file": "github.com/spf13/pflag/@v/v1.0.10.mod",
+"sha256": "16c6dfc0eb58eb3c9113ce197d460c6725c647e4688ac26d31c8ed69f1ebbc68"
+},
+{
+"file": "github.com/spf13/pflag/@v/v1.0.10.zip",
+"sha256": "a246b8c9d3daa87d6c634cdfee1bdf7fa53d5817eeef4fa0c6da43edd12de4ca"
+},
+{
+"file": "github.com/spf13/viper/@v/v1.16.0.mod",
+"sha256": "dec8f4588df0126cf3c3ea9f67c5a8d1b916f79921824e3b88406b9a425ba7ae"
+},
+{
+"file": "github.com/spf13/viper/@v/v1.16.0.zip",
+"sha256": "dda4e4239c9676acb260578a89ba235af43aeb90023a2cd820bde8907782b1d2"
+},
+{
+"file": "github.com/spiffe/go-spiffe/v2/@v/v2.6.0.mod",
+"sha256": "ecf27caa6c27d87f6561869c5eecb6ec995fb1c8bd2a7d9f3800501bdd8513b3"
+},
+{
+"file": "github.com/spiffe/go-spiffe/v2/@v/v2.6.0.zip",
+"sha256": "b90f378c70e2c985f61893ca20bf3e8258bb4f66920af759276d330513d0d7d6"
+},
+{
+"file": "github.com/ssgreg/nlreturn/v2/@v/v2.2.1.mod",
+"sha256": "9ac67680fa2ea0f6fcec22897aca076c86b037add0ed2a2bba6dc499d644b26b"
+},
+{
+"file": "github.com/ssgreg/nlreturn/v2/@v/v2.2.1.zip",
+"sha256": "0a1fdd4b7568deafbd5b8a28fef8ae0145cc1bc66365b03ebba542f6d2cfdd35"
+},
+{
+"file": "github.com/stacklok/frizbee/@v/v0.1.7.mod",
+"sha256": "51d7f1cd0d3e781a580fcbf2f90a241c11e40a2adbfc74a7843449d802984745"
+},
+{
+"file": "github.com/stacklok/frizbee/@v/v0.1.7.zip",
+"sha256": "768773efbe3179c4dc6a61c3c2563682985d58557ab8d00958888e4b0d097d39"
+},
+{
+"file": "github.com/stbenjam/no-sprintf-host-port/@v/v0.1.1.mod",
+"sha256": "1b9b76aa79252f60d364950f8486d8617bd7fc10d68c06fe4fb7cf651c4bb553"
+},
+{
+"file": "github.com/stbenjam/no-sprintf-host-port/@v/v0.1.1.zip",
+"sha256": "06e7dd3f5352aece172ffbdf6ca59b5f9421bfd0779ef6852df4a0b29b7093d0"
+},
+{
+"file": "github.com/stretchr/objx/@v/v0.1.0.mod",
+"sha256": "1350354d52d2287a62336ecc0d56232d4c47699af9bba49c67c2b48254da98f1"
+},
+{
+"file": "github.com/stretchr/objx/@v/v0.4.0.mod",
+"sha256": "31b2fdcdee870f0f61bffafafb96220967e5bca08a76a920d574216fc1f91355"
+},
+{
+"file": "github.com/stretchr/objx/@v/v0.5.2.mod",
+"sha256": "58eca54d26728427806f40908828e8762d352cc3b0a0b0b60dc60ce61767fff6"
+},
+{
+"file": "github.com/stretchr/objx/@v/v0.5.2.zip",
+"sha256": "3c22c1d1c4c4024eb16a12f0187775640bf35d51b0a06649febc7797119451c0"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.11.1.mod",
+"sha256": "5846af204043f29df285026109bf32db6519c3d7e1d5c3a65fefb174f9d81d33"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.11.1.zip",
+"sha256": "b7325b561ead5304b72b9f32aebc871ff49b3823667d530a49fd6c8f3adfc96e"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.7.1.mod",
+"sha256": "fff8168d98e6a07156c454a1b6e925509f3177e96c155516d7f96b4079cca3bf"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.8.0.mod",
+"sha256": "e076074c1560ad1dda98b8b00fea6308c4b6ccd06ddd088d22db4626ed68f738"
+},
+{
+"file": "github.com/studio-b12/gowebdav/@v/v0.13.0.mod",
+"sha256": "2f5467d381bad1ee48a0559f67f64eeda2892fbfe79eac5496b13ec900cb7fab"
+},
+{
+"file": "github.com/studio-b12/gowebdav/@v/v0.13.0.zip",
+"sha256": "c68a9bb0cbaf57a51d78474c8a437b52e7e31753a993fa67004ca0a699987f4d"
+},
+{
+"file": "github.com/subosito/gotenv/@v/v1.4.2.mod",
+"sha256": "745bad22eec200773f2de003bad2fbf4f6a5e094ce7239b05a987eb555495db8"
+},
+{
+"file": "github.com/subosito/gotenv/@v/v1.4.2.zip",
+"sha256": "5baaaaa7d88a44a5795c7a8ed8e6ffffb8d7fb27fa9c1467eca544c16136b561"
+},
+{
+"file": "github.com/t-yuki/gocover-cobertura/@v/v0.0.0-20180217150009-aaee18c8195c.mod",
+"sha256": "1bac8dc1bbf218c00c6c192883ff1d7d6a6814e8000ce477b97eaced6226149f"
+},
+{
+"file": "github.com/t-yuki/gocover-cobertura/@v/v0.0.0-20180217150009-aaee18c8195c.zip",
+"sha256": "ffaddbf6d6c7d7064b450b5e6a0baf841399baa442810bc3173c28aa5a765082"
+},
+{
+"file": "github.com/tailscale/certstore/@v/v0.1.1-0.20260409135935-3638fb84b77d.mod",
+"sha256": "1f781c8aa9d260e9b57e0c5ed96e559e30c32a0baa759ff54374e8d9cc9c0b07"
+},
+{
+"file": "github.com/tailscale/certstore/@v/v0.1.1-0.20260409135935-3638fb84b77d.zip",
+"sha256": "28121a4e30fe7a4d4b566366d6923cdc69afc7f0b3485e94400581d0e1cf4826"
+},
+{
+"file": "github.com/tailscale/depaware/@v/v0.0.0-20251001183927-9c2ad255ef3f.mod",
+"sha256": "1c78638fa57c4deec9ecee6c3c5aef8522cafd2d0fe3d1049c0da9e7c2c4e156"
+},
+{
+"file": "github.com/tailscale/depaware/@v/v0.0.0-20251001183927-9c2ad255ef3f.zip",
+"sha256": "92accef7b74e8be23df01539ed21adf2949a0624808be648916f1857d0669865"
+},
+{
+"file": "github.com/tailscale/gliderssh/@v/v0.3.4-0.20260716005906-1a0f895faf28.mod",
+"sha256": "d978d6c3d640d63fd718b0767e81f085e5432ffb3a4ecf849aed10146e34fc34"
+},
+{
+"file": "github.com/tailscale/gliderssh/@v/v0.3.4-0.20260716005906-1a0f895faf28.zip",
+"sha256": "7f1a31c7982476845ba2fddc693ce8755ddf573be83f95e4136ecde59fdb6de8"
+},
+{
+"file": "github.com/tailscale/go-winio/@v/v0.0.0-20231025203758-c4f33415bf55.mod",
+"sha256": "59b8af0e2c194f529160ee1c95242811281d7e9bfe60e20a446d9d1b3061354b"
+},
+{
+"file": "github.com/tailscale/go-winio/@v/v0.0.0-20231025203758-c4f33415bf55.zip",
+"sha256": "0433037071e067ec3cc0600db97a31b2296b852ade8688b4aad990f7ecbd1a37"
+},
+{
+"file": "github.com/tailscale/goexpect/@v/v0.0.0-20210902213824-6e8c725cea41.mod",
+"sha256": "d74a5fbc7159308d825d36fb1cd25b2b69e07e08b8126fba3ff44591ace77f84"
+},
+{
+"file": "github.com/tailscale/goexpect/@v/v0.0.0-20210902213824-6e8c725cea41.zip",
+"sha256": "c79a8a679f344e2bd8eb98676407da1fffa8e6bf3cac9627ef4fe525e54f0161"
+},
+{
+"file": "github.com/tailscale/golang-x-crypto/@v/v0.0.0-20260720153645-2ba0bf7866ed.mod",
+"sha256": "fc5da24bec2572eab9058bfc1cc06f2542d5e21e6f8b80ecaf6f0125186347d3"
+},
+{
+"file": "github.com/tailscale/golang-x-crypto/@v/v0.0.0-20260720153645-2ba0bf7866ed.zip",
+"sha256": "7a16887bce680e404cb07643585b269ba28164105ca65dca9339f855415a9cd4"
+},
+{
+"file": "github.com/tailscale/hujson/@v/v0.0.0-20260302212456-ecc657c15afd.mod",
+"sha256": "300c72a8eef10aaa39678c4b61f0a3c225bd122786d37c2c3fc7773e70ff79c7"
+},
+{
+"file": "github.com/tailscale/hujson/@v/v0.0.0-20260302212456-ecc657c15afd.zip",
+"sha256": "9f9c320dd90c86880b26107b931d6c056e99642d4c4e50fafcdf7de8ea0989e6"
+},
+{
+"file": "github.com/tailscale/mkctr/@v/v0.0.0-20260107121656-ea857e3e500b.mod",
+"sha256": "4ac75426c452f3a231d4d50a248bdc7eefacebf67f8340c8e84dc32da3bb8b3b"
+},
+{
+"file": "github.com/tailscale/mkctr/@v/v0.0.0-20260107121656-ea857e3e500b.zip",
+"sha256": "8a77da373f385f9332a41e3b9056774af0c4696427dbb2ecffe1107968517af1"
+},
+{
+"file": "github.com/tailscale/netlink/@v/v1.1.1-0.20240822203006-4d49adab4de7.mod",
+"sha256": "0a6a5bdb6f9c267f00827e6ff79e84d0bf71a55ac1f880208bff9fa600d30b3d"
+},
+{
+"file": "github.com/tailscale/netlink/@v/v1.1.1-0.20240822203006-4d49adab4de7.zip",
+"sha256": "a5195ef600f8d9a0fb8501eea85e4fe0321a74bd57dec88f07b8569d0ee4f55e"
+},
+{
+"file": "github.com/tailscale/peercred/@v/v0.0.0-20250107143737-35a0c7bd7edc.mod",
+"sha256": "01f3d17cce127160210b43d5edada3fa84ac705f7ed1147f8fe4efdf765eb95b"
+},
+{
+"file": "github.com/tailscale/peercred/@v/v0.0.0-20250107143737-35a0c7bd7edc.zip",
+"sha256": "87d0f4f3b1d59ea45c9a87b775b615bebd721a5870dafedc63cc860ec4aac281"
+},
+{
+"file": "github.com/tailscale/policybottest/@v/v0.0.0-20260626205140-6863b672b210.mod",
+"sha256": "223309260e47ae7488f063557263ac7d57532b8f3e7d74b85cfcc5598218611b"
+},
+{
+"file": "github.com/tailscale/policybottest/@v/v0.0.0-20260626205140-6863b672b210.zip",
+"sha256": "f3cf4a35ad85de1b0084fa4ecad84f0ab7c359802f5006463931892677a6389d"
+},
+{
+"file": "github.com/tailscale/setec/@v/v0.0.0-20251203133219-2ab774e4129a.mod",
+"sha256": "1b93a6d6aa5ed40dac560cdfa6eb8bfecb3e524d9ae093cbde6bdf937e346330"
+},
+{
+"file": "github.com/tailscale/setec/@v/v0.0.0-20251203133219-2ab774e4129a.zip",
+"sha256": "a0d14d71f8b4d998563e37a80d0c2a3c893d6c7a7fa7295b4f8eff2697365c52"
+},
+{
+"file": "github.com/tailscale/ts-gokrazy/@v/v0.0.0-20260630224145-b83088f2e52e.mod",
+"sha256": "499274a825aa8efafba9438eeb38c209b96252a9fa257ab8464014e2a5a49d05"
+},
+{
+"file": "github.com/tailscale/ts-gokrazy/@v/v0.0.0-20260630224145-b83088f2e52e.zip",
+"sha256": "4a95e2a55304bba9ceb025db6b2884d4a6b77f7408a294788107d6f15c2448aa"
+},
+{
+"file": "github.com/tailscale/web-client-prebuilt/@v/v0.0.0-20250124233751-d4cd19a26976.mod",
+"sha256": "2e7117874ed4f3f78fc2b0a96d2419b8ee5fb9f71f7df91e4a5e87c6b7e90d9d"
+},
+{
+"file": "github.com/tailscale/web-client-prebuilt/@v/v0.0.0-20250124233751-d4cd19a26976.zip",
+"sha256": "1d02f0804bb41e0743b7d889b8e2dbd8466a89793f03997f4c1fd10f9e8974c3"
+},
+{
+"file": "github.com/tailscale/wf/@v/v0.0.0-20240214030419-6fbb0a674ee6.mod",
+"sha256": "a7060583ca0c666a2561b381d02b1550bc7ffd279a438132389489adc1127de1"
+},
+{
+"file": "github.com/tailscale/wf/@v/v0.0.0-20240214030419-6fbb0a674ee6.zip",
+"sha256": "4c3b4bd7e0866fa7004f911da3a0a57693fbf641b5f397ed55805ff604a98547"
+},
+{
+"file": "github.com/tailscale/wireguard-go/@v/v0.0.0-20260911194433-e3222a3340cd.mod",
+"sha256": "2d51353b1b7457d6a721dffd58d9b10a3e48bf68ed07c1d044b27b9be52c0079"
+},
+{
+"file": "github.com/tailscale/wireguard-go/@v/v0.0.0-20260911194433-e3222a3340cd.zip",
+"sha256": "ba33dccf53407f7fb182de935e691b633fcb37f411962eb55746206f6f7ddcf8"
+},
+{
+"file": "github.com/tailscale/xnet/@v/v0.0.0-20240729143630-8497ac4dab2e.mod",
+"sha256": "7b1e7d5fa26249f3532c4b3c172447866636c565c7366fef7c49dcb836a73fa5"
+},
+{
+"file": "github.com/tailscale/xnet/@v/v0.0.0-20240729143630-8497ac4dab2e.zip",
+"sha256": "438abf28ce5fb03adf529c2cb57a451f9b243c4a2a181d9d06cdb61bb10960e7"
+},
+{
+"file": "github.com/tc-hib/winres/@v/v0.2.1.mod",
+"sha256": "c5c7537238b5d4420bd0ac1c0357a71fd957da9ce3e8614fa3a0b58447ee24bd"
+},
+{
+"file": "github.com/tc-hib/winres/@v/v0.2.1.zip",
+"sha256": "5dc40020a56932f743cef6e8e603b091e504960defe7519cd6141c365a1732d6"
+},
+{
+"file": "github.com/tcnksm/go-httpstat/@v/v0.2.0.mod",
+"sha256": "8be7012be2c6bb508117734b6b929cbf9f62533909dfcd735e81f84f5c77ccfd"
+},
+{
+"file": "github.com/tcnksm/go-httpstat/@v/v0.2.0.zip",
+"sha256": "adc326b3d6b97a96872192132b932c2d6a91060af3dee487e9f154e6ceaf1ed4"
+},
+{
+"file": "github.com/tdakkota/asciicheck/@v/v0.2.0.mod",
+"sha256": "2a0acf68415c9870a84bd44e12a36e731dd8ee46ceb0dbe584cf1d1c5b74dd39"
+},
+{
+"file": "github.com/tdakkota/asciicheck/@v/v0.2.0.zip",
+"sha256": "b5bcd3f627a67d1e0e1303172b5accd226e2f25207a5c96bec895b0b6b0c3bd6"
+},
+{
+"file": "github.com/tetafro/godot/@v/v1.4.16.mod",
+"sha256": "e3ad4cc1473b52ca943062e9648f0dc6b615404de0c12c8a394f4fb232f61e69"
+},
+{
+"file": "github.com/tetafro/godot/@v/v1.4.16.zip",
+"sha256": "a262c88d1f320abf0f9027e90298b022469ed74103d9e4647e01c7fd90adce2f"
+},
+{
+"file": "github.com/timakin/bodyclose/@v/v0.0.0-20230421092635-574207250966.mod",
+"sha256": "6fa4abf4dd5c0b2dbce910944405583d28fc6d2ab7aa04bafc85ac5178ad7e83"
+},
+{
+"file": "github.com/timakin/bodyclose/@v/v0.0.0-20230421092635-574207250966.zip",
+"sha256": "0d3122d8d014d1d279f064b8affbaa0c4b24b196111cdd889221d57f7beda7a9"
+},
+{
+"file": "github.com/timonwong/loggercheck/@v/v0.9.4.mod",
+"sha256": "4d67a25551a58e0193e825d658eeef94424306dff78021b406511a436be3aaa3"
+},
+{
+"file": "github.com/timonwong/loggercheck/@v/v0.9.4.zip",
+"sha256": "888ee3060fe763b312ad712dc14f8584b4ea5a2cd221a03f7b35559f918c8863"
+},
+{
+"file": "github.com/tomarrell/wrapcheck/v2/@v/v2.8.3.mod",
+"sha256": "7fd7fd6c7e4a54f5b31399a89b956498f990678d7b01fa708fabc3ea102b257e"
+},
+{
+"file": "github.com/tomarrell/wrapcheck/v2/@v/v2.8.3.zip",
+"sha256": "145860943176c4d444e15f8426df550d12aab7129c6fe0fc865b3fdf8dac7670"
+},
+{
+"file": "github.com/tommy-muehle/go-mnd/v2/@v/v2.5.1.mod",
+"sha256": "50bdae1a76686826aae8519b4418c687640ae7b652ef146fd0b039ef154262a8"
+},
+{
+"file": "github.com/tommy-muehle/go-mnd/v2/@v/v2.5.1.zip",
+"sha256": "c23c7d903604381a09b9e1b1a63173bcf4c0cb179b8d0ae9975d1d0ace65172d"
+},
+{
+"file": "github.com/toqueteos/webbrowser/@v/v1.2.1.mod",
+"sha256": "499e44c9ee441e21b33273ae5f53a0470e65312f6d2b8a9b407ec920ba24f432"
+},
+{
+"file": "github.com/toqueteos/webbrowser/@v/v1.2.1.zip",
+"sha256": "b14b0082ec423852240b83a55e45d560da1ea945cd04bbf00481afd2f4647966"
+},
+{
+"file": "github.com/u-root/gobusybox/src/@v/v0.0.0-20240225013946-a274a8d5d83a.mod",
+"sha256": "83acf810dd49ea28214892850c28df5f9529145ca336c9cc868e5dbd1f7d30a3"
+},
+{
+"file": "github.com/u-root/gobusybox/src/@v/v0.0.0-20240225013946-a274a8d5d83a.zip",
+"sha256": "d07f2c21e4aee66ab394c12613010b89d28f76ea7072631d9affc25bbf3cbab8"
+},
+{
+"file": "github.com/u-root/iscsinl/@v/v0.1.1-0.20210528121423-84c32645822a.mod",
+"sha256": "c8268f278c9b7e1cc4b3f2730085d5ca0d1d0f93ab7bf7797eb897c70aac8187"
+},
+{
+"file": "github.com/u-root/iscsinl/@v/v0.1.1-0.20210528121423-84c32645822a.zip",
+"sha256": "8f7f31d8e537d21e22877fde2656d6521a9b496a57c4f9d8532d62737364bba5"
+},
+{
+"file": "github.com/u-root/mkuimage/@v/v0.0.0-20240225063926-11a3bcc79c2a.mod",
+"sha256": "e3c258ff7fbdedb9c905fe4fdc95222a899c2a570486189018453c9f00a641f7"
+},
+{
+"file": "github.com/u-root/mkuimage/@v/v0.0.0-20240225063926-11a3bcc79c2a.zip",
+"sha256": "feabdf8432dd33e127602a53d15a0534b042f82430114d8afae1503353f7bf58"
+},
+{
+"file": "github.com/u-root/u-root/@v/v0.14.0.mod",
+"sha256": "293d55552127c68184ff72c0af137e39e0b86902f5971a3ee5497a3a8f7f0f3b"
+},
+{
+"file": "github.com/u-root/u-root/@v/v0.14.0.zip",
+"sha256": "a65c0a06236b10a0cea50e603fef0ced0c7e343a66ef957a45ebcd51f304d286"
+},
+{
+"file": "github.com/u-root/uio/@v/v0.0.0-20240224005618-d2acac8f3701.mod",
+"sha256": "397f39997810b09538441accd2343d71bad78943c4f224939740580a2f45a6c3"
+},
+{
+"file": "github.com/u-root/uio/@v/v0.0.0-20240224005618-d2acac8f3701.zip",
+"sha256": "f6e8f912e968744999d508c3df54f0308aaf337052a8d0bd3edd72583adfd9cd"
+},
+{
+"file": "github.com/ulikunitz/xz/@v/v0.5.15.mod",
+"sha256": "393876046d63d90f35f21c1bb4651b0985e76d8f14a48a7279ff947b96956e7b"
+},
+{
+"file": "github.com/ulikunitz/xz/@v/v0.5.15.zip",
+"sha256": "ca1830f9abc6c99a003ad28f2b145ea0af0c99d5769ddff08d23ce055959fd12"
+},
+{
+"file": "github.com/ultraware/funlen/@v/v0.1.0.mod",
+"sha256": "109b53e4d144fb97afeb8b5b5fbe09f7f14e5f49db997c206d81cc2c95ff1e0b"
+},
+{
+"file": "github.com/ultraware/funlen/@v/v0.1.0.zip",
+"sha256": "8c7d8c936def91004546b6ae231505373ce7863540ad826a7a9cd51a5aae0c0f"
+},
+{
+"file": "github.com/ultraware/whitespace/@v/v0.1.0.mod",
+"sha256": "181060da4fc8dc23e5ceab7543e3b232f185cfbc1549da36b31153440c1ecebd"
+},
+{
+"file": "github.com/ultraware/whitespace/@v/v0.1.0.zip",
+"sha256": "43c2ee4bae63b133741fd18677473fd5ff652c673f4137f3bebd85f34e9903fa"
+},
+{
+"file": "github.com/uudashr/gocognit/@v/v1.1.2.mod",
+"sha256": "558f3d7ae665433c889880bc706e897c82d50236fd37e4aba55876f002071ed2"
+},
+{
+"file": "github.com/uudashr/gocognit/@v/v1.1.2.zip",
+"sha256": "fc0b179859880b38cf2c356abac5261852afff67b7f61c8517a7f9b18f4a7c4e"
+},
+{
+"file": "github.com/vbatts/tar-split/@v/v0.12.2.mod",
+"sha256": "fbeeabea5027d4d4bc3cef235d74e32614051573bd1e04dbd15fd1ff54ee9172"
+},
+{
+"file": "github.com/vbatts/tar-split/@v/v0.12.2.zip",
+"sha256": "1f3bcd7cebbe3b67a4e7d5d4226f7127ea11bf652ed3b41cc1a0a24cf15e0dd7"
+},
+{
+"file": "github.com/vishvananda/netlink/@v/v1.3.1.mod",
+"sha256": "7465f5b2b9852d84281d6ad9cf7c31933d109127fdca6dd4c6b2d4261fc9f007"
+},
+{
+"file": "github.com/vishvananda/netlink/@v/v1.3.1.zip",
+"sha256": "213c83dcc66cbeca2b83eca59d08649fa5ea96f463a8c014e8d6b6d5e601887e"
+},
+{
+"file": "github.com/vishvananda/netns/@v/v0.0.0-20200728191858-db3c7e526aae.mod",
+"sha256": "f4789a9fcf2e402616afc906fd239a92d46e4a6e00181cd3435f1c910aafe624"
+},
+{
+"file": "github.com/vishvananda/netns/@v/v0.0.5.mod",
+"sha256": "de8a0c0518c7841b4f04762ee7367c4ff1953381082e066793fa1c93e93883c2"
+},
+{
+"file": "github.com/vishvananda/netns/@v/v0.0.5.zip",
+"sha256": "07804b88c922c2a6780efe392ffef9d126eac584384eb3eb17bcadd34cfa9422"
+},
+{
+"file": "github.com/vtolstov/go-ioctl/@v/v0.0.0-20151206205506-6be9cced4810.mod",
+"sha256": "3d2ea309a5f5630a539f453b2e6d38a63d9d741ee6cf99cddc23cc0fa3f33ddb"
+},
+{
+"file": "github.com/vtolstov/go-ioctl/@v/v0.0.0-20151206205506-6be9cced4810.zip",
+"sha256": "26e96d5eb3389453eb54f8e510676f3dabda93deb842f679f2e967052754c4de"
+},
+{
+"file": "github.com/x448/float16/@v/v0.8.4.mod",
+"sha256": "f8a8238aa734c1d2463d48f8808e35124546bd5222b13e4c097746ded5a57e1e"
+},
+{
+"file": "github.com/x448/float16/@v/v0.8.4.zip",
+"sha256": "73b24a41037ea999ab66851e3798a0973dbb1f214925915b01f0820f7b2f1500"
+},
+{
+"file": "github.com/xanzy/ssh-agent/@v/v0.3.3.mod",
+"sha256": "1ce1cc509889b738c1f63dbfcc5ad522ceb63272d9deff6eef7499ed301aa125"
+},
+{
+"file": "github.com/xanzy/ssh-agent/@v/v0.3.3.zip",
+"sha256": "19a86c2623b20cc98687bddd89e3f023db0ca51c8bc9e38b9ad9c56e5b7d110d"
+},
+{
+"file": "github.com/xen0n/gosmopolitan/@v/v1.2.2.mod",
+"sha256": "61f4abdca7cc85532023679ab6d55b5085d7351edf0d0aefb6fcdcf8ffd8aae1"
+},
+{
+"file": "github.com/xen0n/gosmopolitan/@v/v1.2.2.zip",
+"sha256": "bd5a8adb28bbaffd2b8cb7f7000cad640cd0dd3f1ce3e396958555665c45277b"
+},
+{
+"file": "github.com/xlab/treeprint/@v/v1.2.0.mod",
+"sha256": "3d7d189d05e18e2e05fc264c60b2d9291cf62386c18fe4ef237748245c18216c"
+},
+{
+"file": "github.com/xlab/treeprint/@v/v1.2.0.zip",
+"sha256": "3270bc1e24fc2e2030f7c5214439573c12c07a7250635371a3d2b0ee14b22a0e"
+},
+{
+"file": "github.com/yagipy/maintidx/@v/v1.0.0.mod",
+"sha256": "550fad2a87b4002ad9565e1869da835f9f2e4f18c435fbabc55a8ef02efe1c0a"
+},
+{
+"file": "github.com/yagipy/maintidx/@v/v1.0.0.zip",
+"sha256": "a2b1f6b7c18ec97172872f416c18d20ad5e843c3b91c802290a27354113a653a"
+},
+{
+"file": "github.com/yeya24/promlinter/@v/v0.2.0.mod",
+"sha256": "297a7f542fd3519af9f1f5677ef8e1ae13214a830e9b1807cd7fc2f1a80cf3af"
+},
+{
+"file": "github.com/yeya24/promlinter/@v/v0.2.0.zip",
+"sha256": "4cb02c5b5875f37d89ca8a908911f6943784e5348eedd2d7096d6d2e8e263f8c"
+},
+{
+"file": "github.com/ykadowak/zerologlint/@v/v0.1.5.mod",
+"sha256": "feb992c74398ac4f239b3775c4c9b803c3c6a1d0b87ca79f315b96105b2bf775"
+},
+{
+"file": "github.com/ykadowak/zerologlint/@v/v0.1.5.zip",
+"sha256": "33e308a504d15d2e5b8bb8345ed0d4783c3a921e918691bda5c308fd3a744bcf"
+},
+{
+"file": "github.com/yuin/goldmark/@v/v1.4.13.mod",
+"sha256": "ee7fe4466203a01d3ac19adc134cdec99bc6de71992c28f3dd9a74480bff0603"
+},
+{
+"file": "github.com/yuin/goldmark/@v/v1.4.13.zip",
+"sha256": "bb41a602b174345fda392c8ad83fcc93217c285c763699677630be90feb7a5e3"
+},
+{
+"file": "gitlab.com/bosi/decorder/@v/v0.4.1.mod",
+"sha256": "d80ed709611864e654116cbe0105e0f3d63a96280d70f4b2e3ba6077af7bc534"
+},
+{
+"file": "gitlab.com/bosi/decorder/@v/v0.4.1.zip",
+"sha256": "ada0aaccd3bee67d4eabb98c83c320f00c65dca36441ed92c5638cf269c60ba6"
+},
+{
+"file": "gitlab.com/digitalxero/go-conventional-commit/@v/v1.0.7.mod",
+"sha256": "bf2ba3d53361d9f92e530810320c2f5c5498b8069eab25219389b21a75eef44c"
+},
+{
+"file": "gitlab.com/digitalxero/go-conventional-commit/@v/v1.0.7.zip",
+"sha256": "7c381317b688198dd3382b1c9948057262f1eb0842373562d5eb5d952e69c8c9"
+},
+{
+"file": "go-simpler.org/musttag/@v/v0.9.0.mod",
+"sha256": "093112912bdec0b3815241c9b93ed2cd3dde98c447d7e80f0dde3dec7b7c6a38"
+},
+{
+"file": "go-simpler.org/musttag/@v/v0.9.0.zip",
+"sha256": "7804335481f59dfda5ef1d9afad9cbfdd6342525fa82c20d6cfe60b0e7eefebb"
+},
+{
+"file": "go-simpler.org/sloglint/@v/v0.5.0.mod",
+"sha256": "cd288e617bfac2c2705de4911a1bd62dcea74e363fdf5988b4e99e129038d782"
+},
+{
+"file": "go-simpler.org/sloglint/@v/v0.5.0.zip",
+"sha256": "dcc18e96a86fec32194f0bc7fa831051ab91285ea06fd8186cef4cfa99e5f18f"
+},
+{
+"file": "go.etcd.io/bbolt/@v/v1.4.3.mod",
+"sha256": "b577328e3c40ce8dc76ae277f7bdce40d8917da258e71317fc584381ffc37a11"
+},
+{
+"file": "go.etcd.io/bbolt/@v/v1.4.3.zip",
+"sha256": "3110374ed5e6984200e6360b6488312803fb41516fff556b350d2a1abaa5ecb5"
+},
+{
+"file": "go.opencensus.io/@v/v0.24.0.mod",
+"sha256": "0dc9ccc660ad21cebaffd548f2cc6efa27891c68b4fbc1f8a3893b00f1acec96"
+},
+{
+"file": "go.opencensus.io/@v/v0.24.0.zip",
+"sha256": "203a767d7f8e7c1ebe5588220ad168d1e15b14ae70a636de7ca9a4a88a7e0d0c"
+},
+{
+"file": "go.opentelemetry.io/auto/sdk/@v/v1.2.1.mod",
+"sha256": "6c4d2df014d59fd6555897fd4e5bbc0316e8df4c737fbfdde5cd119fdefeeea9"
+},
+{
+"file": "go.opentelemetry.io/auto/sdk/@v/v1.2.1.zip",
+"sha256": "a08a16fc0a7041cdb875f47a260a56000632212c85f65a302a043c76380c8335"
+},
+{
+"file": "go.opentelemetry.io/contrib/detectors/gcp/@v/v1.39.0.mod",
+"sha256": "b47a06c6697e48f2a8d5c9f6e222596e532d5ab0fc735e2880c9b1f38d302b41"
+},
+{
+"file": "go.opentelemetry.io/contrib/detectors/gcp/@v/v1.39.0.zip",
+"sha256": "861471f5354793616a1bf86f40f6bf9e96dd85189e68c7d67cb72332a031b7bd"
+},
+{
+"file": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc/@v/v0.67.0.mod",
+"sha256": "0a86fd160ca29b779caff144c43f373072dd24ffc56b85773769968d6941453a"
+},
+{
+"file": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc/@v/v0.67.0.zip",
+"sha256": "8d28360aab471b397d81ea1e5e738fd99df97c3ba04b485e7924cd716d6c7cd1"
+},
+{
+"file": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/@v/v0.67.0.mod",
+"sha256": "9ce1f4846540916907ab416f984a6ee9d6c1e5390fc01eb513d54df5b835e5da"
+},
+{
+"file": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp/@v/v0.67.0.zip",
+"sha256": "a184e0b582e09004f01272b6f326e2a83b7a40694907fb7bbcd95080e33cc8e7"
+},
+{
+"file": "go.opentelemetry.io/otel/@v/v1.43.0.mod",
+"sha256": "84c9cb2ac7f3983f465b4335ac4a9a037b2d9b4f2253cbb74ac4548d405a01ed"
+},
+{
+"file": "go.opentelemetry.io/otel/@v/v1.43.0.zip",
+"sha256": "177d24c79e756950c431aa87c1c613bb807cc7fe435260b72c5f675b01651921"
+},
+{
+"file": "go.opentelemetry.io/otel/metric/@v/v1.43.0.mod",
+"sha256": "d18e909369700a606926eb98566ff1bc6550cff697b32cb455e53ae779532291"
+},
+{
+"file": "go.opentelemetry.io/otel/metric/@v/v1.43.0.zip",
+"sha256": "3efb5ad706fab815f4b2e8fc89c1656ec8d2403f07edd406c17c2310dd8a08a6"
+},
+{
+"file": "go.opentelemetry.io/otel/sdk/@v/v1.43.0.mod",
+"sha256": "ed94ca8f657473e2ad1307f9dbcae460eb00032b9ac11e44b1b5507d789f3c90"
+},
+{
+"file": "go.opentelemetry.io/otel/sdk/@v/v1.43.0.zip",
+"sha256": "cf46abeb516a88a0eb33117103e39fb3161f0db91cd487a84748aae16938e8f2"
+},
+{
+"file": "go.opentelemetry.io/otel/sdk/metric/@v/v1.43.0.mod",
+"sha256": "709c3201c2cd39688c2df95f640812e9ccbf3ef58be8c199fe9b45a3b2791322"
+},
+{
+"file": "go.opentelemetry.io/otel/sdk/metric/@v/v1.43.0.zip",
+"sha256": "b02c5dded25925d2becf8ea69d446f2eb786a576ab4a7dd8014f3afbd861fc49"
+},
+{
+"file": "go.opentelemetry.io/otel/trace/@v/v1.43.0.mod",
+"sha256": "e0b407a91f01ffd29f355b516c7900ba4fd842de1f2733a04c47e82496c649b9"
+},
+{
+"file": "go.opentelemetry.io/otel/trace/@v/v1.43.0.zip",
+"sha256": "34fdc70a75e90d68e36caa59b9e800a5de5266118393eaee4489dd0abe3cb62d"
+},
+{
+"file": "go.uber.org/automaxprocs/@v/v1.5.3.mod",
+"sha256": "370e17788fd038cee3dae9c15da7664cab5ad84e86a806f156225649d5c86eac"
+},
+{
+"file": "go.uber.org/automaxprocs/@v/v1.5.3.zip",
+"sha256": "5d7328fb862935d8c2f3fb8c9987798a1b70efd824521c1d5ebd819416ab207d"
+},
+{
+"file": "go.uber.org/goleak/@v/v1.2.1.mod",
+"sha256": "bbedbab696a3e68411c1346215a8dfd05357b4ccae8b0b0e05670e60ebb0d1c6"
+},
+{
+"file": "go.uber.org/goleak/@v/v1.2.1.zip",
+"sha256": "3c8abd84c8f255eabd30f12acfdb882701e3d804b7a0db66b7bffbb4f9b72b8d"
+},
+{
+"file": "go.uber.org/multierr/@v/v1.11.0.mod",
+"sha256": "58a30dde730aba57576715d90841774f6344a879fec5633a2c66b37ec30c11f0"
+},
+{
+"file": "go.uber.org/multierr/@v/v1.11.0.zip",
+"sha256": "2249b5d2fdce61f6ee661a679d8552599af084a761cbbc871da77641bddce0c3"
+},
+{
+"file": "go.uber.org/zap/@v/v1.27.0.mod",
+"sha256": "ad805944459a14360eeb0677b7c6fc4ff7a9da80fb03764afa7d91cf02e285c7"
+},
+{
+"file": "go.uber.org/zap/@v/v1.27.0.zip",
+"sha256": "b994b96ff0bb504a3d58288ab88b9f3c6604689ea1afb69d25b509769705a6c2"
+},
+{
+"file": "go.yaml.in/yaml/v2/@v/v2.4.4.mod",
+"sha256": "4bba343588a8a81f5cc4884d3d7ac7f5dd612b21af59d3f2ebea37ec476079bb"
+},
+{
+"file": "go.yaml.in/yaml/v2/@v/v2.4.4.zip",
+"sha256": "1b98a6a498cf255c5f2982d32c74633bc7969770957e98103ac1e14345aa4576"
+},
+{
+"file": "go.yaml.in/yaml/v3/@v/v3.0.4.mod",
+"sha256": "2989f8b800605890ad40cf49109b0b6a972bda79d92df236d40ddb798093127e"
+},
+{
+"file": "go.yaml.in/yaml/v3/@v/v3.0.4.zip",
+"sha256": "0317dae56eaa9e9954467c8768fd6a89ba2005f1534e2c26fce5163ad8d2ef31"
+},
+{
+"file": "go4.org/mem/@v/v0.0.0-20240501181205-ae6ca9944745.mod",
+"sha256": "4caf98eb924c6539689fe4851b2acdff647b72ed38f95faad5442ea0c6efd105"
+},
+{
+"file": "go4.org/mem/@v/v0.0.0-20240501181205-ae6ca9944745.zip",
+"sha256": "9b5037a57122457fdc5c2c0a31e3996b44cf9dfcdee5c53ed72adfd88d077795"
+},
+{
+"file": "go4.org/netipx/@v/v0.0.0-20260823151212-3075585bcbeb.mod",
+"sha256": "567ffe55c30a5346e382d4e54ef8a82a80704c9a3979e30bb66309a9a244a70b"
+},
+{
+"file": "go4.org/netipx/@v/v0.0.0-20260823151212-3075585bcbeb.zip",
+"sha256": "6d0c289f57693a2a5b7a64b4a7f79f0954ce8f7d451528fe602ea594fbcdffff"
+},
+{
+"file": "golang.org/x/arch/@v/v0.2.0.mod",
+"sha256": "1ddf48451e1b47adba0db5cc0e849e38fec78996c3f5428f6b074a5770bc872e"
+},
+{
+"file": "golang.org/x/arch/@v/v0.2.0.zip",
+"sha256": "9041f388283db3cbf508500cf1c1cbfc8737685755a3379c4392e865fd74a687"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.0.0-20190308221718-c2843e01d9a2.mod",
+"sha256": "33ed070a5a66e0960685ac5386440e1b59899e74d8a38a1180685e72a2195ded"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.0.0-20210921155107-089bfa567519.mod",
+"sha256": "cd6311612a2aa4d0d7e03c41b3aa1fbc2d5f895ab3f61089fab80bfe9f8f5485"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.1.0.mod",
+"sha256": "532329b8b21b189c1e166348831da5b6ed8cc7c9825093a6be310ceccd26e8c2"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.57.0.mod",
+"sha256": "93438fc90cca15b1b253be9df648ca54fb80838400239cc294f794ca2f242575"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.57.0.zip",
+"sha256": "856c916b92f1fc5b53983c04f6249f632f56c47ebc003bbcdfc503500dfb58b8"
+},
+{
+"file": "golang.org/x/crypto/x509roots/fallback/@v/v0.0.0-20260113154411-7d0074ccc6f1.mod",
+"sha256": "7fe1016321ca8f954230f1fa3f2327aa68498b368977e176906ed9c8a41eaf71"
+},
+{
+"file": "golang.org/x/crypto/x509roots/fallback/@v/v0.0.0-20260113154411-7d0074ccc6f1.zip",
+"sha256": "c69470c1d711ae6774200fdc20180cc76d539ee5928ec89858e006baf00c4c1a"
+},
+{
+"file": "golang.org/x/exp/@v/v0.0.0-20260410095643-746e56fc9e2f.mod",
+"sha256": "2e2539b47bf2e73f6bcbf108d277013c44100f5f2684b0bb92d219b6187e088a"
+},
+{
+"file": "golang.org/x/exp/@v/v0.0.0-20260410095643-746e56fc9e2f.zip",
+"sha256": "de285d08489fcd4d420a8561501e75b5124db0a48121dfc26e811959f518db4e"
+},
+{
+"file": "golang.org/x/exp/typeparams/@v/v0.0.0-20260209203927-2842357ff358.mod",
+"sha256": "55b580c18fa54ef821e63bf75791ca545cba87c65953510b648ac9c158c9f06c"
+},
+{
+"file": "golang.org/x/exp/typeparams/@v/v0.0.0-20260209203927-2842357ff358.zip",
+"sha256": "865b8051531a4a65fe629090d2dc999d1a10b9bb19bad34b412e7f8e0a3cda4f"
+},
+{
+"file": "golang.org/x/image/@v/v0.41.0.mod",
+"sha256": "1b5799ea0814525700112aa2fc5750aae52149fa12e205ab32df40813fd3ad98"
+},
+{
+"file": "golang.org/x/image/@v/v0.41.0.zip",
+"sha256": "dfa6f0db97442ba5f22a385e8f226334f79373cd59d2e3b91f8cdaa1d122d2be"
+},
+{
+"file": "golang.org/x/mobile/@v/v0.0.0-20210220033013-bdb1ca9a1e08.mod",
+"sha256": "cf94c8496b5bc1c0ed7c5e4f53229afa0ff407f79249e26b440cf62851461e40"
+},
+{
+"file": "golang.org/x/mobile/@v/v0.0.0-20210220033013-bdb1ca9a1e08.zip",
+"sha256": "0414acedbb987ea062ef65bdadaf53ce920560ef56946a1b11008a3228fde390"
+},
+{
+"file": "golang.org/x/mod/@v/v0.41.0.mod",
+"sha256": "fc5b64ef51fd92f4b8763ebbd6fa95a70069d299c7de0f7c66661ef24283eb0c"
+},
+{
+"file": "golang.org/x/mod/@v/v0.41.0.zip",
+"sha256": "201e678d0a35b18b246abe58d80017b75d60be21cbaf4cbb9e963b48872565a9"
+},
+{
+"file": "golang.org/x/mod/@v/v0.6.0-dev.0.20220419223038-86c51ed26bb4.mod",
+"sha256": "42d19023ff8f2eae700bc5495f371ecd998a22d19ba985d0af5f69900b254083"
+},
+{
+"file": "golang.org/x/net/@v/v0.0.0-20190620200207-3b0461eec859.mod",
+"sha256": "e6efdaf78a29503f080cf6d2615e289cfb1d9e3ab7d570f53668eca2b4ab41da"
+},
+{
+"file": "golang.org/x/net/@v/v0.0.0-20210226172049-e18ecbb05110.mod",
+"sha256": "fef5896d103a0bce5055fdb5e96e830944334792437865347718edceb633348a"
+},
+{
+"file": "golang.org/x/net/@v/v0.0.0-20220722155237-a158d28d115b.mod",
+"sha256": "b315c52647d2da2f76e5cdb9d367e1d6727784236a9bffb612192b19b10a128d"
+},
+{
+"file": "golang.org/x/net/@v/v0.1.0.mod",
+"sha256": "6cc50b8ca165411aaa91e57f309a4f4f44e43003dbdaf22202271871f74289db"
+},
+{
+"file": "golang.org/x/net/@v/v0.59.0.mod",
+"sha256": "f7034587fa012c43de66d8c276ddab161032931abf116a629daa8d66f1c80023"
+},
+{
+"file": "golang.org/x/net/@v/v0.59.0.zip",
+"sha256": "1dc3bf31fcebe80d393288ac8fe5cac7f0e82e9b3a2630021dcdf5ffbfa3f601"
+},
+{
+"file": "golang.org/x/oauth2/@v/v0.36.0.mod",
+"sha256": "90ff0f4a036bc1c24e6c006fe18d97d6d11683431f8f197b7ad48a341da72682"
+},
+{
+"file": "golang.org/x/oauth2/@v/v0.36.0.zip",
+"sha256": "15bf65ff103e5dafc809d78cd037a1d1e88ccb8451824e851156002a13304504"
+},
+{
+"file": "golang.org/x/sync/@v/v0.0.0-20190423024810-112230192c58.mod",
+"sha256": "421f6139686d5891f3dc5a563d0995780d3279f65cad4d225cea52686794161c"
+},
+{
+"file": "golang.org/x/sync/@v/v0.0.0-20210220032951-036812b2e83c.mod",
+"sha256": "421f6139686d5891f3dc5a563d0995780d3279f65cad4d225cea52686794161c"
+},
+{
+"file": "golang.org/x/sync/@v/v0.0.0-20220722155255-886fb9371eb4.mod",
+"sha256": "421f6139686d5891f3dc5a563d0995780d3279f65cad4d225cea52686794161c"
+},
+{
+"file": "golang.org/x/sync/@v/v0.23.0.mod",
+"sha256": "febf4fed5dc12c0de24528f7065bf071cc74a2424070194aaf24617b91066cda"
+},
+{
+"file": "golang.org/x/sync/@v/v0.23.0.zip",
+"sha256": "c19a11baba5c1a093cb4fd2f6d0d8d79673c97a82cb0fe2d693c9b6ad84f0f82"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20190215142949-d0b11bdaac8a.mod",
+"sha256": "8969115e4a39108848324e79a1bd8a8445230e6e3aaccbe9f8057fb50fffc8c1"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20200217220822-9197077df867.mod",
+"sha256": "181979e8bd57d2d9e064182da86c9a6111aa69755e888f08431ece4742aec343"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20200728102440-3e129f6d46b1.mod",
+"sha256": "181979e8bd57d2d9e064182da86c9a6111aa69755e888f08431ece4742aec343"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20201119102817-f84b799fce68.mod",
+"sha256": "181979e8bd57d2d9e064182da86c9a6111aa69755e888f08431ece4742aec343"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20210615035016-665e8c7367d1.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20220520151302-bc2c85ada10a.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20220615213510-4f61da869c0c.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20220722155257-8c9f86f7a55f.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.1.0.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.48.0.mod",
+"sha256": "9522f4c9806d1c26586ea80fa56292929bd295865e71981927f52996c6b1c831"
+},
+{
+"file": "golang.org/x/sys/@v/v0.48.0.zip",
+"sha256": "3a47e06431ba1e24d5b2aca3a7ce31fd13faff34df3e5d8e63f105ff9d0c1786"
+},
+{
+"file": "golang.org/x/sys/@v/v0.6.0.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/telemetry/@v/v0.0.0-20260908163034-4bcc4b2ee518.mod",
+"sha256": "b3db3a6093c95190ba4c799a41b18ed8cab5f9d5329e6d327eecd8bb54d7ff76"
+},
+{
+"file": "golang.org/x/telemetry/@v/v0.0.0-20260908163034-4bcc4b2ee518.zip",
+"sha256": "d5c314ebcb52b68971bad7ce7d98d4cb6a5a3faf6b7ac9fb8187b8107c2bf8d1"
+},
+{
+"file": "golang.org/x/term/@v/v0.0.0-20201126162022-7de9c90e9dd1.mod",
+"sha256": "4cbab14f7706771b271d995a1b3cc131fe5a246aadc7ee6d1ba6f0bd894781fa"
+},
+{
+"file": "golang.org/x/term/@v/v0.0.0-20210927222741-03fcf44c2211.mod",
+"sha256": "740794e2914f5cc87e25656c5843222b2c65665821205f45632a0477c8d3f79b"
+},
+{
+"file": "golang.org/x/term/@v/v0.1.0.mod",
+"sha256": "740794e2914f5cc87e25656c5843222b2c65665821205f45632a0477c8d3f79b"
+},
+{
+"file": "golang.org/x/term/@v/v0.46.0.mod",
+"sha256": "f94c7bd036a7d189950b7759a3f105e7bcc7164dc89d80d186c7e8a903d6c332"
+},
+{
+"file": "golang.org/x/term/@v/v0.46.0.zip",
+"sha256": "9147fdd982f1aed1392183d5b48055f4f74c85d496604766c7f0b1d3bbd61c7c"
+},
+{
+"file": "golang.org/x/text/@v/v0.3.0.mod",
+"sha256": "36879d586fd8001e84da8787190a11e4f78749e2a81dfe8b9b6931899fff31cf"
+},
+{
+"file": "golang.org/x/text/@v/v0.3.3.mod",
+"sha256": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542"
+},
+{
+"file": "golang.org/x/text/@v/v0.3.7.mod",
+"sha256": "c45d669089427bc4635d07b185f9b9680332d1c48c75b3c49cb715b81a04a5b0"
+},
+{
+"file": "golang.org/x/text/@v/v0.4.0.mod",
+"sha256": "15929e76fce04aea4c92a354426bb43370684645a4ee03f2e75d0c2eb1466304"
+},
+{
+"file": "golang.org/x/text/@v/v0.42.0.mod",
+"sha256": "4756c4b8eeeae2a20cb43c198c10701d20c53493bd90b91c6632153c9cbac240"
+},
+{
+"file": "golang.org/x/text/@v/v0.42.0.zip",
+"sha256": "a7b64e003056b6470303f408202098d8f3714a115f23091b8cac85edeb265476"
+},
+{
+"file": "golang.org/x/time/@v/v0.15.0.mod",
+"sha256": "6149b2491c92f67545fc5da0083a791e369b3f99670d30f52bde0604c48c9e69"
+},
+{
+"file": "golang.org/x/time/@v/v0.15.0.zip",
+"sha256": "8cfb20e915fa5d6c3fd264304233f8d71a3385e48a37819239c532ad9da27f84"
+},
+{
+"file": "golang.org/x/tools/@v/v0.0.0-20180917221912-90fa682c2a6e.mod",
+"sha256": "a0e02f0678fe62dc3c4b4bc77fa912c9b70de10fa9f7cf2f7aad0337392b52af"
+},
+{
+"file": "golang.org/x/tools/@v/v0.0.0-20191119224855-298f0cb1881e.mod",
+"sha256": "88d479265f886f5e598d76c003d0f257b42dbf1b895d820a12b5ab0b3501aca1"
+},
+{
+"file": "golang.org/x/tools/@v/v0.1.12.mod",
+"sha256": "2a8b9365898f0822face65ba089a1353e68a65d342f300ca317cceccde6421f3"
+},
+{
+"file": "golang.org/x/tools/@v/v0.50.0.mod",
+"sha256": "3af7ad5226f7a05b4b340e29692c9262fdd4852337ce94ca4a9c8e5de32f1cb1"
+},
+{
+"file": "golang.org/x/tools/@v/v0.50.0.zip",
+"sha256": "74da5c066c6e4e1a44eff7938cb180341a39c5136852c41660c070fd5b850a03"
+},
+{
+"file": "golang.org/x/tools/go/expect/@v/v0.1.1-deprecated.mod",
+"sha256": "0995d960f35334cd5c1caa9748e280ce531f2e06fe092466c77817ceb7a32f08"
+},
+{
+"file": "golang.org/x/tools/go/expect/@v/v0.1.1-deprecated.zip",
+"sha256": "b2389159ddd768c6bd83a0cc92bbf9be01c32ca973c366fc224b79762d90dd79"
+},
+{
+"file": "golang.org/x/tools/go/packages/packagestest/@v/v0.1.1-deprecated.mod",
+"sha256": "f61084d3a3625bc96725aaf19c6a0341ea42715254bc1e617943d2ff836383fd"
+},
+{
+"file": "golang.org/x/tools/go/packages/packagestest/@v/v0.1.1-deprecated.zip",
+"sha256": "15792a78ef9338b2c08d5010b24211f85c4d39e8c31db316f1ca4a891605ed01"
+},
+{
+"file": "golang.org/x/xerrors/@v/v0.0.0-20190717185122-a985d3407aa7.mod",
+"sha256": "aa5e3ec9bb7b9f681609efac019d9de1a7ba7719248ff1eaa27e78882db3d7f5"
+},
+{
+"file": "golang.org/x/xerrors/@v/v0.0.0-20240716161551-93cc26a95ae9.mod",
+"sha256": "097a3f1d073ed5fb8ccdeaaa7da6828ee60cbf4c49e243f73ff6ce59625dfa09"
+},
+{
+"file": "golang.org/x/xerrors/@v/v0.0.0-20240716161551-93cc26a95ae9.zip",
+"sha256": "2b72cfd061d392b43789787b99a0e0d74b3f2a127f6e975ea6f86f1401b01430"
+},
+{
+"file": "golang.zx2c4.com/wintun/@v/v0.0.0-20230126152724-0fa3db229ce2.mod",
+"sha256": "261a59cf47651c915030e1669fc1b86879c473fc5abe7222a36f637df93da00f"
+},
+{
+"file": "golang.zx2c4.com/wintun/@v/v0.0.0-20230126152724-0fa3db229ce2.zip",
+"sha256": "06599222daa6af8547045c446cefa9a2bab19d57bde1fc6436114308d79a2b4b"
+},
+{
+"file": "golang.zx2c4.com/wireguard/@v/v0.0.0-20260522210424-ecfc5a8d5446.mod",
+"sha256": "87e5574c17f1c8d3badd9195d933237c289c07b5813f4e60ceae36c7b270e288"
+},
+{
+"file": "golang.zx2c4.com/wireguard/@v/v0.0.0-20260522210424-ecfc5a8d5446.zip",
+"sha256": "b49f63b29e173e7bc960b647b787d420e425c60e478d7a2f337ef219a0f74821"
+},
+{
+"file": "golang.zx2c4.com/wireguard/windows/@v/v0.5.3.mod",
+"sha256": "f0b91585cac2c9c80fa5853aad72dd3e9f9ea926f12691ada34d0cbe9fc5e70a"
+},
+{
+"file": "golang.zx2c4.com/wireguard/windows/@v/v0.5.3.zip",
+"sha256": "e2d55170e777024f0847c625a9d90520e90e31128fa8525c67bc5daacaeb55ed"
+},
+{
+"file": "gomodules.xyz/jsonpatch/v2/@v/v2.4.0.mod",
+"sha256": "3ba18048d77aee6596e8621047c91591fcb992b85dffae78c84a16485b4abb1d"
+},
+{
+"file": "gomodules.xyz/jsonpatch/v2/@v/v2.4.0.zip",
+"sha256": "509f953d25c5552e07efaa029335c3f8d4efbeebb8f08db3630e67befda69edb"
+},
+{
+"file": "google.golang.org/api/@v/v0.274.0.mod",
+"sha256": "3711de7e311080826e942692e7dca0099318b58679b2b1947b7eaac70b99a345"
+},
+{
+"file": "google.golang.org/api/@v/v0.274.0.zip",
+"sha256": "7d6d36f933d73c87eb2183f199bd94c6325d3f1ffad16d7d9dddbeeadb4bb50b"
+},
+{
+"file": "google.golang.org/genproto/@v/v0.0.0-20260319201613-d00831a3d3e7.mod",
+"sha256": "08d401b99c60ef3745654347ee8717e154e5f7259825be9fb22c1eec0aeb0b7a"
+},
+{
+"file": "google.golang.org/genproto/@v/v0.0.0-20260319201613-d00831a3d3e7.zip",
+"sha256": "a75d9f7ea0d1bba57acec769c848764c866c88f22fe8c0e9b295134d20e5400f"
+},
+{
+"file": "google.golang.org/genproto/googleapis/api/@v/v0.0.0-20260401024825-9d38bb4040a9.mod",
+"sha256": "94e6319531b245384a8d3e145870e7c65cb9bdd927ade7fed07acf80ca884a90"
+},
+{
+"file": "google.golang.org/genproto/googleapis/api/@v/v0.0.0-20260401024825-9d38bb4040a9.zip",
+"sha256": "88b3d97eaf60fbc3a67fb3bf0e190cf9a5dc9c8d2b6e3b9cbb80bceb004967bf"
+},
+{
+"file": "google.golang.org/genproto/googleapis/rpc/@v/v0.0.0-20260401024825-9d38bb4040a9.mod",
+"sha256": "67711b6f9adde7cd2d23ba3512bf371ddc628709a4b7ff598794e638607e9987"
+},
+{
+"file": "google.golang.org/genproto/googleapis/rpc/@v/v0.0.0-20260401024825-9d38bb4040a9.zip",
+"sha256": "782f7750728f860a0224e85186cf2696f58434d6d0556459c7e236cbcd8ce7c3"
+},
+{
+"file": "google.golang.org/grpc/@v/v1.80.0.mod",
+"sha256": "c38d5562384b31054ca85cd1b6f57e2fd3615234198560c65da2b2cda1be82f8"
+},
+{
+"file": "google.golang.org/grpc/@v/v1.80.0.zip",
+"sha256": "12b91cdce1bbcd837193ef71c42a09b454bff644e0ddab389a396328c2e41779"
+},
+{
+"file": "google.golang.org/protobuf/@v/v1.36.11.mod",
+"sha256": "a75c105a852fbd8da8d8cfac09c2eab9a206cfd27ed37c973737e23f632ca96e"
+},
+{
+"file": "google.golang.org/protobuf/@v/v1.36.11.zip",
+"sha256": "14983d36c56a814ed91b6d652f2b8f895baba1b84eb43b28a0b132c8637cd274"
+},
+{
+"file": "gopkg.in/check.v1/@v/v0.0.0-20161208181325-20d25e280405.mod",
+"sha256": "5c306e0d633cd66a11b40e2e5fbbc6da42110db7d72ea3c1524ceb45ee40c33f"
+},
+{
+"file": "gopkg.in/check.v1/@v/v0.0.0-20161208181325-20d25e280405.zip",
+"sha256": "4e1817f964ca34e545b81afda0325a5e89cf58de2e413d8207c0afddd0fdc15c"
+},
+{
+"file": "gopkg.in/evanphx/json-patch.v4/@v/v4.13.0.mod",
+"sha256": "6b47b9be0c3be256798bae96456194f96ef8c286797ae901eff42da94f1efc31"
+},
+{
+"file": "gopkg.in/evanphx/json-patch.v4/@v/v4.13.0.zip",
+"sha256": "de94747c5023a2c83909845c76acc6b4bfe28b44994207394b5e057f3085625a"
+},
+{
+"file": "gopkg.in/inf.v0/@v/v0.9.1.mod",
+"sha256": "ff919638534d3e5b7df9a4283eeb633040e6d206b200a18a47f9c7ff3c4bfabe"
+},
+{
+"file": "gopkg.in/inf.v0/@v/v0.9.1.zip",
+"sha256": "08abac18c95cc43b725d4925f63309398d618beab68b4669659b61255e5374a0"
+},
+{
+"file": "gopkg.in/ini.v1/@v/v1.67.0.mod",
+"sha256": "13aedd85db8e555104108e0e613bb7e4d1242af7f27c15423dd9ab63b60b72a1"
+},
+{
+"file": "gopkg.in/ini.v1/@v/v1.67.0.zip",
+"sha256": "bd845dfc762a87a56e5a32a07770dc83e86976db7705d7f89c5dbafdc60b06c6"
+},
+{
+"file": "gopkg.in/square/go-jose.v2/@v/v2.6.0.mod",
+"sha256": "8c2d6aafd0b56ebc28875e2d6c989c9ad5fc702dd885f242b2b7c1ee59ed8fb5"
+},
+{
+"file": "gopkg.in/square/go-jose.v2/@v/v2.6.0.zip",
+"sha256": "d609fb5f6b7a904127600a01907d7f3e10bf9b7e785e9e86b18f782ee2743560"
+},
+{
+"file": "gopkg.in/warnings.v0/@v/v0.1.2.mod",
+"sha256": "cce6c236be750d350cb9126c5b4c4dfe039945fde031eaf83601923bf117bebc"
+},
+{
+"file": "gopkg.in/warnings.v0/@v/v0.1.2.zip",
+"sha256": "c412b1f704c1e8ba59b6cfdb1072f8be847c03f77d6507c692913d6d9454e51c"
+},
+{
+"file": "gopkg.in/yaml.v2/@v/v2.2.8.mod",
+"sha256": "88d979d2f093d2397f756bc86efa2ca03f73a60d668ceb391b3510029f3f7cfc"
+},
+{
+"file": "gopkg.in/yaml.v2/@v/v2.4.0.mod",
+"sha256": "c3b11ba9a0775ff9bc6f11dbb58a1e48cc1e68bac378a8cdc620becc661d4c33"
+},
+{
+"file": "gopkg.in/yaml.v2/@v/v2.4.0.zip",
+"sha256": "ede49e27c4cca6cdd2ec719aed8ea4d363710cceb3d411e7a786fbdec0d391fd"
+},
+{
+"file": "gopkg.in/yaml.v3/@v/v3.0.0-20200313102051-9f266ea9e77c.mod",
+"sha256": "21579860a20306fcf43b1bd234d1fba319499c77611b71c05f9bf3ba90dab939"
+},
+{
+"file": "gopkg.in/yaml.v3/@v/v3.0.1.mod",
+"sha256": "21579860a20306fcf43b1bd234d1fba319499c77611b71c05f9bf3ba90dab939"
+},
+{
+"file": "gopkg.in/yaml.v3/@v/v3.0.1.zip",
+"sha256": "aab8fbc4e6300ea08e6afe1caea18a21c90c79f489f52c53e2f20431f1a9a015"
+},
+{
+"file": "gvisor.dev/gvisor/@v/v0.0.0-20260915211658-a6f909f08a72.mod",
+"sha256": "2003903d9f23d5bcc09493b6e3178f3224fbdad74ba12e3adf3699637285120c"
+},
+{
+"file": "gvisor.dev/gvisor/@v/v0.0.0-20260915211658-a6f909f08a72.zip",
+"sha256": "d527abbf3e55053348550a7f0df46cd57e99b43f39355bb84aee208ed360094f"
+},
+{
+"file": "helm.sh/helm/v3/@v/v3.19.0.mod",
+"sha256": "b7911e46e951001cb367fbb8859f42db90508b33430f582b200bd158c37ab305"
+},
+{
+"file": "helm.sh/helm/v3/@v/v3.19.0.zip",
+"sha256": "f27b3090b8f4c0d5657aefa906c4556de1fc16550cfb5ca83b77ff3e4dfd839a"
+},
+{
+"file": "honnef.co/go/tools/@v/v0.8.0-rc.1.mod",
+"sha256": "2e5fc5ead85c8032baa47933294296430c6f5425b801a68d5e4943e8c13e6e3a"
+},
+{
+"file": "honnef.co/go/tools/@v/v0.8.0-rc.1.zip",
+"sha256": "1856f587d3a65e9f8ca1ed8b8b27576ed61bb4aae917fb4e65a73cbf6fd450d6"
+},
+{
+"file": "howett.net/plist/@v/v1.0.0.mod",
+"sha256": "c82cd5b5579d83db1ba908f04184b56c04fb4a9052042e832ce68f7adc739335"
+},
+{
+"file": "howett.net/plist/@v/v1.0.0.zip",
+"sha256": "95f205af947f5a511c2f69046baff56fd83572bf6fd051ba4c430ceb9cc5d214"
+},
+{
+"file": "k8s.io/api/@v/v0.35.3.mod",
+"sha256": "83bdc04bcc508360f159d521c46545d7483d333abaeec041aad0a54e22a17dc2"
+},
+{
+"file": "k8s.io/api/@v/v0.35.3.zip",
+"sha256": "acc83efef5e4469b0c89e01f62602aed4c285cae5cb4bc2ee0a3fe51baf9e16b"
+},
+{
+"file": "k8s.io/apiextensions-apiserver/@v/v0.35.0.mod",
+"sha256": "ee1e67676048ec3b581887cb7e2147c77f6c8b574a35a7f0c13383e2bfa28b92"
+},
+{
+"file": "k8s.io/apiextensions-apiserver/@v/v0.35.0.zip",
+"sha256": "8de95e2e799c8961e99702ad47a449316763eb524426eeff7efdc968d926b39d"
+},
+{
+"file": "k8s.io/apimachinery/@v/v0.35.3.mod",
+"sha256": "b4f20c7fb4d19127635fae7c87061c2b1de78738366653f188a5c4f0187f663f"
+},
+{
+"file": "k8s.io/apimachinery/@v/v0.35.3.zip",
+"sha256": "fba136ace873c2c91b81b7be38e11fa74c74dde9526d3f1e22c13c09e648da6d"
+},
+{
+"file": "k8s.io/apiserver/@v/v0.35.1.mod",
+"sha256": "a1a928f4c3cd89bd7fb54eb72043927cc06d15efa0d78414d7ae9afa9f3959a9"
+},
+{
+"file": "k8s.io/apiserver/@v/v0.35.1.zip",
+"sha256": "f1128fd499b01969f186eb273f7ac00b5b11a38a8607b6b81b520be12a108189"
+},
+{
+"file": "k8s.io/cli-runtime/@v/v0.34.0.mod",
+"sha256": "3b56d71bed72ebae5be24792ee6601206d59f4c800b3d33d42ec65214912a221"
+},
+{
+"file": "k8s.io/cli-runtime/@v/v0.34.0.zip",
+"sha256": "eeef8de6d714aaa9ef3cd3befbe44e3cc642963442872252ad207d28e0dc85f9"
+},
+{
+"file": "k8s.io/client-go/@v/v0.35.3.mod",
+"sha256": "7b598ff29cd306674a03cb7eec5645982119cc3567d121cb25ab122856a45643"
+},
+{
+"file": "k8s.io/client-go/@v/v0.35.3.zip",
+"sha256": "eda662eefedead2394dc545b00d2be3e5c5d645cdd9a7c9331b4eeab94fe823b"
+},
+{
+"file": "k8s.io/component-base/@v/v0.35.1.mod",
+"sha256": "6afeec2f618622a3c0c0d2cd5cacf958e5c271fdb135e6eb8cc3e36d1a9c532f"
+},
+{
+"file": "k8s.io/component-base/@v/v0.35.1.zip",
+"sha256": "8d23c57088c56c720cfcdb4a1430c8885faef30e45c840a2a4de73207e16b630"
+},
+{
+"file": "k8s.io/klog/v2/@v/v2.130.1.mod",
+"sha256": "65e41a00f5e285f24705eb0658b1578c4add8fba2d8da5f71a6849a96c45f647"
+},
+{
+"file": "k8s.io/klog/v2/@v/v2.130.1.zip",
+"sha256": "262b961175bbe8cf6ecf227d06303df2eb47bfb890e19d516846422f7d406cb9"
+},
+{
+"file": "k8s.io/kube-openapi/@v/v0.0.0-20250910181357-589584f1c912.mod",
+"sha256": "c3a26438aeeb795f42b889b36312e350e4327c0e48275a0c2b4dd9cc7b127a7e"
+},
+{
+"file": "k8s.io/kube-openapi/@v/v0.0.0-20250910181357-589584f1c912.zip",
+"sha256": "c8f5db9fcfdcee9ae6057c0c0a2ea1232f0cf27a07d857517c7ad1e38d9950bc"
+},
+{
+"file": "k8s.io/kubectl/@v/v0.34.0.mod",
+"sha256": "ec3b36a1b5a1a20210fb7331b2569839212a0f3c5d200ffab17e28b2493fc96c"
+},
+{
+"file": "k8s.io/kubectl/@v/v0.34.0.zip",
+"sha256": "d52b976792dd1e60e65d9d03c0d42065aa20dd1fba525722868b7363a34c8289"
+},
+{
+"file": "k8s.io/utils/@v/v0.0.0-20251002143259-bc988d571ff4.mod",
+"sha256": "f071dd79b5746ef7202f3fa2733172a06797daf1dc11ca38326c213a22e98fb1"
+},
+{
+"file": "k8s.io/utils/@v/v0.0.0-20251002143259-bc988d571ff4.zip",
+"sha256": "3caff8384915ba747aad7708cf2a4aaa2501f952780e64049abe981a57d1cb49"
+},
+{
+"file": "mvdan.cc/gofumpt/@v/v0.6.0.mod",
+"sha256": "720e2d1c64d0e9c30ad443ffa7d83f92d1779bc25fc86bb1ee57f57b7ff76ebc"
+},
+{
+"file": "mvdan.cc/gofumpt/@v/v0.6.0.zip",
+"sha256": "7a05a751cc4b8eed6ca0b3f17720f21005ae14136472fc0a358864b559f36249"
+},
+{
+"file": "mvdan.cc/sh/v3/@v/v3.7.0.mod",
+"sha256": "89801e2ea62e40b2a4ce7aec7cd4ae05daa086770801f404c3f4bd1a99677718"
+},
+{
+"file": "mvdan.cc/sh/v3/@v/v3.7.0.zip",
+"sha256": "4d3e2a84f0e5f879564da9dfc8377bbee17536ba686632adacdc682069a48daf"
+},
+{
+"file": "mvdan.cc/unparam/@v/v0.0.0-20240104100049-c549a3470d14.mod",
+"sha256": "ded3e43a4610787798dc852878db8e459cea75ad544b2326e7077a17efa5d9d6"
+},
+{
+"file": "mvdan.cc/unparam/@v/v0.0.0-20240104100049-c549a3470d14.zip",
+"sha256": "e2d0554cad489ddd9a5e06425139ddb223447007682b11fc6fe75fb98d194f38"
+},
+{
+"file": "oras.land/oras-go/v2/@v/v2.6.0.mod",
+"sha256": "22c3c74f946e58868d72c5cace31786d4e31c1e78f9245e0d55cca4e76134925"
+},
+{
+"file": "oras.land/oras-go/v2/@v/v2.6.0.zip",
+"sha256": "1c8081c314f536d84469235dd5d8f6f8bc05686df21a0346c662733dbe0f5468"
+},
+{
+"file": "pack.ag/tftp/@v/v1.0.1-0.20181129014014-07909dfbde3c.mod",
+"sha256": "54b951cbafee95d1bb293319f93bf4f4b402d6ed7fe96b17ebb1adf5ede7e8df"
+},
+{
+"file": "pack.ag/tftp/@v/v1.0.1-0.20181129014014-07909dfbde3c.zip",
+"sha256": "10a2976cbe979caeaaa8b25e3365f804fc608b97abd882448ecdebf37b86784d"
+},
+{
+"file": "sigs.k8s.io/controller-runtime/@v/v0.23.3.mod",
+"sha256": "3a8e4bda8968a9eedf17c22fb91eee4eff8a4a9c01b1495f19d6994b01f3ba1f"
+},
+{
+"file": "sigs.k8s.io/controller-runtime/@v/v0.23.3.zip",
+"sha256": "5a72f1963465578fd10b21e458695dfdaf822aa37eb2f8d7669b26ffab67d835"
+},
+{
+"file": "sigs.k8s.io/controller-tools/@v/v0.17.0.mod",
+"sha256": "b988b71e3f7d082c98de4f9bc09bdcab06c1e45de811efe5efeaa3f7cde46596"
+},
+{
+"file": "sigs.k8s.io/controller-tools/@v/v0.17.0.zip",
+"sha256": "6465f4315a3ade7ac8bbf8cb571a90da1be264004192194d2e9ff59da82d79e4"
+},
+{
+"file": "sigs.k8s.io/json/@v/v0.0.0-20250730193827-2d320260d730.mod",
+"sha256": "d584b68f8fa7ec7dbd71381e619036bbc64bfea3cc71c244e31f9ff429511620"
+},
+{
+"file": "sigs.k8s.io/json/@v/v0.0.0-20250730193827-2d320260d730.zip",
+"sha256": "7cec6eae3e4e4c9c1e0a009eef200740990fafbcb9cab081eb18ce32f6e7a7b9"
+},
+{
+"file": "sigs.k8s.io/kind/@v/v0.30.0.mod",
+"sha256": "0c4aa7c970155d6420d2fc07ad007b85549d330672ac8f00bca598957f849027"
+},
+{
+"file": "sigs.k8s.io/kind/@v/v0.30.0.zip",
+"sha256": "5bfcef79b1627b2ec46f3295dc14a70dc09f351cc43855c6d534ffcf403f1580"
+},
+{
+"file": "sigs.k8s.io/kustomize/api/@v/v0.20.1.mod",
+"sha256": "2a184fab3c605f17968942a34d305004e09044a40c2671a76729f3525ce70182"
+},
+{
+"file": "sigs.k8s.io/kustomize/api/@v/v0.20.1.zip",
+"sha256": "4323b6adc68c67fb60f042a903143696543726fb3d7265145d2b30746d3cdb0c"
+},
+{
+"file": "sigs.k8s.io/kustomize/kyaml/@v/v0.20.1.mod",
+"sha256": "80c23f5d52e34ecac97e545f1119aa9238bef05cf2b1f16b2be5bed633a4ced3"
+},
+{
+"file": "sigs.k8s.io/kustomize/kyaml/@v/v0.20.1.zip",
+"sha256": "9f42f33a93f998c79830bffb9d9d482c2db01d13f7c29c6befce9ef5f463f65e"
+},
+{
+"file": "sigs.k8s.io/randfill/@v/v1.0.0.mod",
+"sha256": "1e6a13decd1d66ad37abfe7e3f7ede5732c6ca6e81eacd2cc7739650652d0e4a"
+},
+{
+"file": "sigs.k8s.io/randfill/@v/v1.0.0.zip",
+"sha256": "31dbbfc44ce12f78f1b68d6bbeed8526aa73c53243353d44d50b2532c828f5f1"
+},
+{
+"file": "sigs.k8s.io/structured-merge-diff/v4/@v/v4.4.2.mod",
+"sha256": "3b56dd184c35818a1d421d5e1b09142f6de7060f53569accc712aa1542362892"
+},
+{
+"file": "sigs.k8s.io/structured-merge-diff/v4/@v/v4.4.2.zip",
+"sha256": "18858d969f9d0ce09a5ce65e462154f7fcbce628dcefcc718cbbadac202c459d"
+},
+{
+"file": "sigs.k8s.io/structured-merge-diff/v6/@v/v6.3.2-0.20260122202528-d9cc6641c482.mod",
+"sha256": "7a7ab164fd592cdd515af7f0e556d2a5e9277652506943ba98e3d6ee035abe2c"
+},
+{
+"file": "sigs.k8s.io/structured-merge-diff/v6/@v/v6.3.2-0.20260122202528-d9cc6641c482.zip",
+"sha256": "ed8d4bba66fb50ec1fdffeda3baee4d4e0c6aae427c462847d928cef5217a730"
+},
+{
+"file": "sigs.k8s.io/yaml/@v/v1.6.0.mod",
+"sha256": "4e3c3c1d49a6652440ff70fb475e54ae46be2cab63cc46721b3c02fd9cca985e"
+},
+{
+"file": "sigs.k8s.io/yaml/@v/v1.6.0.zip",
+"sha256": "cf88648a471581817b00a42ee8d24fd73eb0e3503998cf46d8e63787e11e5052"
+},
+{
+"file": "software.sslmate.com/src/go-pkcs12/@v/v0.4.0.mod",
+"sha256": "fbf55b69a87d5a391082fd9bae5e4c7581041fe09b8bb93b0fe16cddfe85ce95"
+},
+{
+"file": "software.sslmate.com/src/go-pkcs12/@v/v0.4.0.zip",
+"sha256": "55019a391e5302a51ba62e98909e006224b81207866da90beaf582ec0dee036f"
+},
+{
+"file": "src.elv.sh/@v/v0.16.0-rc1.0.20220116211855-fda62502ad7f.mod",
+"sha256": "22624d0957b5b40e6336af09a0cd9b2091aa46a0edba4b1d58a030a4e68d5a22"
+},
+{
+"file": "src.elv.sh/@v/v0.16.0-rc1.0.20220116211855-fda62502ad7f.zip",
+"sha256": "79d1203864ce9972972c4b75b48132d687453374bc63c872614725f26a22d53b"
+},
+{
+"file": "tailscale.com/@v/v1.103.0-pre.0.20260916030321-a2263542f260.mod",
+"sha256": "ee9795df5446da2a14eb7de69db6d3f29ec052fd12b682128cf6b125bdefb266"
+},
+{
+"file": "tailscale.com/@v/v1.103.0-pre.0.20260916030321-a2263542f260.zip",
+"sha256": "d95e43fa9513aae29526e4c56667c16a43181782eee63364be1054ebd5f37189"
+},
+{
+"file": "tailscale.com/client/tailscale/v2/@v/v2.9.0.mod",
+"sha256": "e75c24d110330891eae9d9d393e1ff401e5027c0255c13ba43f6846f88bbc3d0"
+},
+{
+"file": "tailscale.com/client/tailscale/v2/@v/v2.9.0.zip",
+"sha256": "f7c7c76cd82a628d89ba1503f65c18e3206c282d1dc51e043b66d77d294d0297"
+}
+],
+"module": "github.com/tailscale/tailcat",
+"proxy": "https://proxy.golang.org",
+"version": "v0.7.0"
+}

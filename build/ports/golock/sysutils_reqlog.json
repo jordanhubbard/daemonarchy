@@ -1,0 +1,79 @@
+{
+"files": [
+{
+"file": "github.com/tidwall/gjson/@v/v1.18.0.mod",
+"sha256": "d94eecd8050cffc957b99bed8a308efeaa669ac13854290d081a2ded5478af93"
+},
+{
+"file": "github.com/tidwall/gjson/@v/v1.18.0.zip",
+"sha256": "ab8092b3e42f83f003466757c63ec819a45d1e83caa63c6c131cebbe760f1df2"
+},
+{
+"file": "github.com/tidwall/match/@v/v1.1.1.mod",
+"sha256": "02364e515327d9988d1f6bd37af9c584f8b98d3b4f43f9e1f18e26d76aec0f44"
+},
+{
+"file": "github.com/tidwall/match/@v/v1.1.1.zip",
+"sha256": "2ba41f7f27330d49e0e432cbf96bf90720a33e4a97be58fe53f63a7e66f04d37"
+},
+{
+"file": "github.com/tidwall/pretty/@v/v1.2.0.mod",
+"sha256": "6e5c5fa493d8f18e8974b38ed63e8c71863cce59e659d98d0ef8417bf81e3ecf"
+},
+{
+"file": "github.com/tidwall/pretty/@v/v1.2.0.zip",
+"sha256": "8a7050340a6d97d00e3ae41b4be167b9ef35d4df5596ecd59106e1aaf8774b48"
+},
+{
+"file": "go.yaml.in/yaml/v4/@v/v4.0.0-rc.4.mod",
+"sha256": "d42a0149da4645f3fc9d08f5b4d4302df9234908c48e622c5aeef16c68edebd5"
+},
+{
+"file": "go.yaml.in/yaml/v4/@v/v4.0.0-rc.4.zip",
+"sha256": "9398112d7e82e7d19d01f0d5907ed232d8b1f44b0d487c9d5d0905a4d732996b"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.52.0.mod",
+"sha256": "92137c1682719fd08f1a102fffcf3f45275d1c3aab815a5e110d58c42fcb0e49"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.52.0.zip",
+"sha256": "a4dca44f467a3d8745aef41147c7bc6a90cdcfda9c42ae0585888bf046c7941e"
+},
+{
+"file": "golang.org/x/net/@v/v0.54.0.mod",
+"sha256": "59f20bf6aae4b1be4433bd4a82651520a7f00e0132ee25e7d34baf21b7df9514"
+},
+{
+"file": "golang.org/x/net/@v/v0.54.0.zip",
+"sha256": "1fef7f3ac7fc69f85b7fa47df036c75ad2136f719072a2bb4b93fc79f90bc7c7"
+},
+{
+"file": "golang.org/x/sys/@v/v0.45.0.mod",
+"sha256": "57f4393ea18d5446a12363b35c23a616d843fa1669c7121a70a2bc3a9677d665"
+},
+{
+"file": "golang.org/x/sys/@v/v0.45.0.zip",
+"sha256": "e51c1c88045b4edbe48ad810122131381ff541c89edbd97ef833ed6653b59e6a"
+},
+{
+"file": "golang.org/x/term/@v/v0.43.0.mod",
+"sha256": "d901212ab10297286b157086365fc813a4468ac9e7f91737e7c696e38f68fab7"
+},
+{
+"file": "golang.org/x/term/@v/v0.43.0.zip",
+"sha256": "0d12dd77f2c620f236e59421d604f6bcd1f9212a4083a1c0ec13425c67bc6e81"
+},
+{
+"file": "golang.org/x/text/@v/v0.37.0.mod",
+"sha256": "90d5ab4e4289e0f9d735ca4561eee22d9f9ebcd7fa04f23583c7d2140940968e"
+},
+{
+"file": "golang.org/x/text/@v/v0.37.0.zip",
+"sha256": "b8d475c17835ab602b91f1147684ceb5dbf4060e72e5dfb2e0e33efc9312a982"
+}
+],
+"module": "github.com/sagarmaheshwary/reqlog",
+"proxy": "https://proxy.golang.org",
+"version": "v0.11.0"
+}

@@ -1,0 +1,4 @@
+# Hand translation of the upstream Makefile of samurai 1.3 (targets `samu`, `.c.o`): compile every object, link samu.
+# The port's CFLAGS (-DHAVE_GETLOADAVG) reach the compiler through ${CFLAGS}; no make is run.
+@for f in build deps env graph htab log parse samu scan tool tree util os-posix; do ${CC} ${CFLAGS} -std=c99 -Wall -Wextra -Wshadow -Wmissing-prototypes -Wpedantic -Wno-unused-parameter -c -o $${f}.o $${f}.c || exit 1; done
+${CC} ${LDFLAGS} -o samu build.o deps.o env.o graph.o htab.o log.o parse.o samu.o scan.o tool.o tree.o util.o os-posix.o -lrt

@@ -1,0 +1,6 @@
+{
+"files": [],
+"module": "github.com/google/codesearch",
+"proxy": "https://proxy.golang.org",
+"version": "v1.3.0-rc.1"
+}

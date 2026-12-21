@@ -28,3 +28,7 @@ freebsd_sysroot(
         "third_party/expat/lib/expat_external.h",
     ],
 )
+
+# Distfiles of the converted ports (MONO-001): one repository per port, aliased by the hub; see build/ports/extensions.bzl.
+ports = use_extension("//build/ports:extensions.bzl", "ports")
+use_repo(ports, "ports_hub")

@@ -1,0 +1,2 @@
+# Lock lists of the dependency modules of GO_MODULE ports, written by Tools/bazel/golock.py
+exports_files(glob(["*.json"], allow_empty = True))

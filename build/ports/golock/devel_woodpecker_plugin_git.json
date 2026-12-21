@@ -1,0 +1,39 @@
+{
+"dist": "go/devel_woodpecker-plugin-git/woodpecker-ci-plugin-git-2.12.1_GH0/woodpecker-ci-plugin-git-2.12.1_GH0.tar.gz",
+"files": [
+{
+"file": "github.com/joho/godotenv/@v/v1.5.1.mod",
+"sha256": "17bf16ae5dcbf139150e383764b63c8a60434f3b0c07400ef31d24b2cfabaab5"
+},
+{
+"file": "github.com/joho/godotenv/@v/v1.5.1.zip",
+"sha256": "f42307794eb323a7f173a75dec68fb91078c23f69882c1c6b642ffd9797c034c"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.12.1.mod",
+"sha256": "a6aa921ea6dedc1cbb384d3c1b79c58b6e5d6ce26d13b786ec60a99809ae1daa"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.12.1.zip",
+"sha256": "6874ed1c4b0b7e9feb27989b16c179b36590020633436ae260cefc5f5565589f"
+},
+{
+"file": "github.com/urfave/cli/v3/@v/v3.14.0.mod",
+"sha256": "eba867754757a1c553dfeee81965d7364ab88c48788283c72cebb1747764da5d"
+},
+{
+"file": "github.com/urfave/cli/v3/@v/v3.14.0.zip",
+"sha256": "c02184a74258fa8a4a78d5e45aaf38958489fa6a780971f3f5558d9e3c96f3c8"
+},
+{
+"file": "go.yaml.in/yaml/v3/@v/v3.0.5.mod",
+"sha256": "4bf9de8891d4d71507d92568022f8241fb828d8d0a6c9204c130bf030f3e3b2f"
+},
+{
+"file": "go.yaml.in/yaml/v3/@v/v3.0.5.zip",
+"sha256": "f2d70caa35f66283aec58b889af8c5f07c374c5934be27a738c1215263e19205"
+}
+],
+"proxy": "https://proxy.golang.org",
+"source": "forge"
+}

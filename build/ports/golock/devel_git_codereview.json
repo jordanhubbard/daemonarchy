@@ -1,0 +1,6 @@
+{
+"files": [],
+"module": "golang.org/x/review",
+"proxy": "https://proxy.golang.org",
+"version": "v1.22.0"
+}

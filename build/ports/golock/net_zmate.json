@@ -1,0 +1,127 @@
+{
+"files": [
+{
+"file": "github.com/!burnt!sushi/toml/@v/v1.4.0.mod",
+"sha256": "45d78b80571999b6a258da0f21673da39e6b501349c033a4acd169437411d733"
+},
+{
+"file": "github.com/!burnt!sushi/toml/@v/v1.4.0.zip",
+"sha256": "d9274d5bffdb7ff09889055b42d9e123783565ee776d63a7315219ec15a98276"
+},
+{
+"file": "github.com/anmitsu/go-shlex/@v/v0.0.0-20200514113438-38f4b401e2be.mod",
+"sha256": "605bf0aa0d98223540f5daf7fa97091eafbbf48989c7d17652af992ca764afb6"
+},
+{
+"file": "github.com/anmitsu/go-shlex/@v/v0.0.0-20200514113438-38f4b401e2be.zip",
+"sha256": "2a5cf7c9a2709f649fd508cbacb2be96e4fba4d534a28a122ee4d7574af40b5e"
+},
+{
+"file": "github.com/cpuguy83/go-md2man/v2/@v/v2.0.5.mod",
+"sha256": "14c3afa2ef623555c1b4834d1f88b14df77549afee85e5750c19102465b78aba"
+},
+{
+"file": "github.com/cpuguy83/go-md2man/v2/@v/v2.0.5.zip",
+"sha256": "51191d1302c4863ac42143b4d30b46aa93b28b0933f34b1aa95bb7094ba3ae76"
+},
+{
+"file": "github.com/creack/pty/@v/v1.1.24.mod",
+"sha256": "a3979fd32c00f35d17eb3b97d0b3cc6f4efb057bf78271361fa773531e601531"
+},
+{
+"file": "github.com/creack/pty/@v/v1.1.24.zip",
+"sha256": "754e25253e76a5583b80d57d3add3afe68fc4d9f2a490968a9d1eda8c8fd8815"
+},
+{
+"file": "github.com/giancarlosio/gorainbow/@v/v1.0.1.mod",
+"sha256": "c4ea194dbe9bfac6a7b88943345e9243e4ebf9f6500fffd3e27a5e74e0dc73e8"
+},
+{
+"file": "github.com/giancarlosio/gorainbow/@v/v1.0.1.zip",
+"sha256": "60fdd7ed6e0d94a6755169fc4706d850366803a9c79b4c36989c1efec22588d9"
+},
+{
+"file": "github.com/gliderlabs/ssh/@v/v0.3.8.mod",
+"sha256": "344dc4650ea5bcf7ecdde32c836a00ffaaa20be80b2cf6f048f918373236ee87"
+},
+{
+"file": "github.com/gliderlabs/ssh/@v/v0.3.8.zip",
+"sha256": "3e9697b8a4c4aff1916002ed8cd2da5b9f356fadf8b230af094c9bf0c5d238f6"
+},
+{
+"file": "github.com/russross/blackfriday/v2/@v/v2.1.0.mod",
+"sha256": "c39547cce6e866e8cfa395d2937bce30801cd07f0b901c2133248f1fba12f58d"
+},
+{
+"file": "github.com/russross/blackfriday/v2/@v/v2.1.0.zip",
+"sha256": "7852750d58a053ce38b01f2c203208817564f552ebf371b2b630081d7004c6ae"
+},
+{
+"file": "github.com/urfave/cli/v2/@v/v2.27.6.mod",
+"sha256": "e232fffe048fa4e133683ce5c1a85f39479f11eb53be4791abd61e2b28331564"
+},
+{
+"file": "github.com/urfave/cli/v2/@v/v2.27.6.zip",
+"sha256": "9706939af9a6a83bf7250a0abc026c3f9bc63a5d3ca56c6ebc88ec526028c591"
+},
+{
+"file": "github.com/xrash/smetrics/@v/v0.0.0-20240521201337-686a1a2994c1.mod",
+"sha256": "db44dc9d1124d1c88cfd8bcd3322f987e7ac94d293404fd2a2ea8e8af84538aa"
+},
+{
+"file": "github.com/xrash/smetrics/@v/v0.0.0-20240521201337-686a1a2994c1.zip",
+"sha256": "6061d9a61e863c9b8a4ed3e34b00d6784dae4ca7ec64a0e6f0e5c4bb8574328d"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.38.0.mod",
+"sha256": "e9c23d3613ad3c29e18552f90d02798b7295419dd47d4f667d5843d7dc1673b3"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.38.0.zip",
+"sha256": "02824dd62fa3241946a2ac14fdadbd393514d76cebbfbd8bddcddbfc80c7f94b"
+},
+{
+"file": "golang.org/x/net/@v/v0.21.0.mod",
+"sha256": "0eef3e9fe7f668be5b4d24c8f1251c6c502d1168953c8081ac9dc3f399c64f06"
+},
+{
+"file": "golang.org/x/net/@v/v0.21.0.zip",
+"sha256": "4e9cb4bded1957e73fe709741c29879eab05047617c9b14b7237314ff9024913"
+},
+{
+"file": "golang.org/x/sys/@v/v0.33.0.mod",
+"sha256": "f67e3e18f4c08e60a7e80726ab36b691fdcea5b81ae1c696ff64caf518bcfe3d"
+},
+{
+"file": "golang.org/x/sys/@v/v0.33.0.zip",
+"sha256": "182df79c87135f6dbd0d45656b6527e9221e28899ee44cc6cc7e7a396aedaef9"
+},
+{
+"file": "golang.org/x/term/@v/v0.32.0.mod",
+"sha256": "30a064bbfa73cebc4b5294fd10ebe1a258e5fe45fc5ecee670a31f53b170402a"
+},
+{
+"file": "golang.org/x/term/@v/v0.32.0.zip",
+"sha256": "e31f47c791e37f7dd1c12ad47015cf19f4a1903ac1792dacb724c5607e44c455"
+},
+{
+"file": "golang.org/x/text/@v/v0.25.0.mod",
+"sha256": "8133f6f3b232cb388b50d1c74be92f39198cbd62e3b0991c917cdbc1322bbe14"
+},
+{
+"file": "golang.org/x/text/@v/v0.25.0.zip",
+"sha256": "3f218b1dd9a690036d1226f46f142fc7ae3cc9cd4f28610b96bb8080b7e194c9"
+},
+{
+"file": "gopkg.in/yaml.v3/@v/v3.0.1.mod",
+"sha256": "21579860a20306fcf43b1bd234d1fba319499c77611b71c05f9bf3ba90dab939"
+},
+{
+"file": "gopkg.in/yaml.v3/@v/v3.0.1.zip",
+"sha256": "aab8fbc4e6300ea08e6afe1caea18a21c90c79f489f52c53e2f20431f1a9a015"
+}
+],
+"module": "github.com/ziinaio/zmate",
+"proxy": "https://proxy.golang.org",
+"version": "v0.3.2"
+}
