@@ -1,0 +1,8 @@
+package(default_visibility = ["//visibility:public"])
+
+# DIST-002: distribution manifests. manifest.py validates and resolves them, mkdist.py makes a DIST-001 set from one.
+exports_files([
+    "manifest.py",
+    "mkdist.py",
+    "manifest.schema.json",
+])

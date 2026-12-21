@@ -275,6 +275,22 @@ sh_test(
     ],
 )
 
+# DIST-002: distribution manifests, manifest-to-set tool, and the shipped base and desktop manifests.
+sh_test(
+    name = "manifest_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_manifest.py"],
+    data = [
+        "test_manifest.py",
+        "//build/closure:manifest.py",
+        "//build/closure:manifest.schema.json",
+        "//build/closure:mkdist.py",
+        "//build/dist:dist.py",
+        "//profiles:manifests",
+        "//system/installer:daemonarchy_install",
+    ],
+)
+
 # DIST-001 peer routes: scripts/peer-serve.py serves /chunks, /paths, /sets; dist.py reads a list of sources.
 sh_test(
     name = "dist_peer_test",

@@ -713,8 +713,11 @@ def pack_path(store, path, store_dir, abi, stratum, candidates, params=None, sta
 
 
 def pack(store, paths, name, version, store_dir="/nix/store", abi="unspecified", stratum="app", params=None,
-         stats=None, fast=None):
-    """Pack store-path trees into ``store`` and return the set manifest digest."""
+         stats=None, fast=None, meta=None):
+    """Pack store-path trees into ``store`` and return the set manifest digest.
+
+    ``meta`` adds optional top-level fields to the set manifest (DIST-002 records ``"manifest"``: the name, version and
+    digest of the distribution manifest the set was made from); it may not replace a field the format defines."""
     candidates = {}
     for path in paths:
         base = os.path.basename(os.path.normpath(path))
@@ -725,8 +728,12 @@ def pack(store, paths, name, version, store_dir="/nix/store", abi="unspecified",
         _manifest, digest = pack_path(store, path, store_dir, abi, stratum, candidates, params, stats, fast)
         digests.append(digest)
     digests = sorted(set(digests))
-    return store.put_manifest("sets", {"format": FORMAT, "kind": "set", "name": name, "version": version,
-                                       "paths": digests, "signatures": []})
+    body = {"format": FORMAT, "kind": "set", "name": name, "version": version, "paths": digests, "signatures": []}
+    for key, value in (meta or {}).items():
+        if key in body:
+            raise DistError("set manifest field %s is reserved" % key)
+        body[key] = value
+    return store.put_manifest("sets", body)
 
 
 # ---------------------------------------------------------------- unpack / verify
