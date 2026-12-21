@@ -16,3 +16,15 @@ register_toolchains(
     "//build/toolchain:freebsd_c_toolchain_x86_64",
     "//build/toolchain:freebsd_c_toolchain_aarch64",
 )
+
+# The hermetic sysroot (build/sysroot/repo.bzl): base-system headers staged from this tree, and the compiler's identity.
+# The extras are tree files the header generators read that their own packages do not export.
+freebsd_sysroot = use_repo_rule("//build/sysroot:repo.bzl", "freebsd_sysroot")
+
+freebsd_sysroot(
+    name = "freebsd_sysroot",
+    extras = [
+        "third_party/expat/lib/expat.h",
+        "third_party/expat/lib/expat_external.h",
+    ],
+)
