@@ -137,6 +137,31 @@ What exists (PR 1, plan model):
   signature was not verified (an unsigned development set only with `allow_unsigned_dev`, and marked), and a pool too small for the set.
   It writes the **interim** 1.6 loader to the ESP, marked as such, with the entry for the BOOT-001 loader beside it.
 
-What does not exist yet: fetching and unpacking (PR 2), the front ends (PR 3) and any install on a real or virtual disk (PR 4).
-No signature is checked yet: the plan takes the signature status from the caller, and PR 2 will check it against public keys.
-Nothing in this library holds or reads a private key.
+What PR 2 adds (`apply`, `verify`, `ed25519`, `pkglayout`, `capacity`, `distlib`), all tested on a scratch target directory:
+
+- `Runner.run(plan)`: executes the steps. Disk commands are `exec` steps (argv lists, no shell); the rest are handlers.
+  A failed step runs the undo commands of the completed steps in reverse (destroy the pool, remove the partition table) and
+  raises `InstallFailed` naming the step; an undo command that fails is reported, not hidden. `keep_on_failure` undoes nothing and
+  keeps a state file (bound to the plan's digest) so that `run(plan, resume=True)` continues after the last good step without
+  erasing the disk again. An interrupted fetch resumes by itself: `dist.unpack` skips every path already verified into the store
+  and the half-written `.dist-*` leftovers are removed first.
+- **Signatures.** Public keys only (`trusted_keys`, `name:base64`). Every path manifest's Nix fingerprint signature must verify under
+  a trusted key before any chunk is fetched, and so must the set manifest (message `daemonarchy-dist-set/1 <digest>`; **provisional**,
+  SIGN-001 has not fixed the set-signature message). Ed25519 verification is pure Python (RFC 8032, checked against the RFC vector);
+  the installer holds no signing code and reads no key. An unsigned set installs only with `allow_unsigned_dev`, and is marked.
+- **Fetch and unpack** go through `build/dist/dist.py` (the one implementation of DIST-001): several sources in order, `discover` for
+  local peers, every chunk and every narHash checked.
+- **File layout** (`layout-files`): the `install-manifest` format of `nix-install` (real modes, links; refuses `..`, absolute names,
+  symbolic-link parents, a file installed by two packages), written atomically, with records for `verify`.
+- **Generation 1**: a `<hash>-daemonarchy-system-<profile>` store path naming the set's paths, `system-1-link` and `system`.
+  Installing the same set again adds no generation.
+- **Boot**: the kernel and the ZFS modules copied from the set's `boot/kernel` to `EFI/.../nix/gen-1` on the ESP, the entry and the
+  default file, and the 1.6 loader from the medium as the interim loader. A set without a kernel is refused.
+- **Configuration**: `etc/rc.conf.local`, `boot/loader.conf.local`, `etc/fstab`, resolver, time zone, `nix.conf` with the trusted public
+  keys; the CRASH-001 choices and a `0700` review queue directory (nothing is filed); accounts through `pw -R` with the password hash
+  passed on standard input, never on a command line, and SSH keys in `authorized_keys` at `0600`.
+- **Counterfeit-capacity check** ported from the 1.6 installer.
+
+What does not exist yet: the front ends (PR 3) and any install on a real or virtual disk (PR 4). The disk commands (`gpart`, `zpool`,
+`zfs`, `newfs_msdos`) are recorded by the tests, not run, so their arguments are unproven on a real system until PR 4. The kernel and
+modules on the ESP assume the BOOT-001 decisions (preloaded ZFS modules, entry size) that are still open.
