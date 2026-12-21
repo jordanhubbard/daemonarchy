@@ -138,7 +138,7 @@
    "repo": "daemonarchy-src",
    "slice": "s6-cddl",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
-   "files": 115
+   "files": 116
   },
   {
    "repo": "daemonarchy-src",
@@ -781,6 +781,7 @@
    "reason": "1.7 targets amd64 and aarch64 only",
    "unless_prefix": [
     "sys/i386/include",
+    "cddl/contrib/opensolaris/lib/libdtrace/i386",
     "contrib/llvm-project/compiler-rt/lib/builtins/i386"
    ]
   },

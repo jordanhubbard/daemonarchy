@@ -23,10 +23,10 @@ zfs_prog(
         "-Ipkgs/filesystems/compat/opensolaris/include",
         "-Ipkgs/kernel/core/contrib/openzfs/module/icp/include",
         "-include",
-        "sys/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+        "pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
         "-DHAVE_ISSETUGID",
         "-include",
-        "sys/modules/zfs/zfs_config.h",
+        "pkgs/drivers/zfs/zfs_config.h",
     ],
     shared_deps = [
         "//pkgs/filesystems/libgeom:libgeom.so.5",

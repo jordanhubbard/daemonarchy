@@ -111,7 +111,7 @@ zfs_lib(
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
         "-Isys",
         "-include",
-        "sys/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+        "pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
         "-DHAVE_ISSETUGID",
         "-I$(BINDIR)/pkgs/sysutils/libdtrace",
         "-Ipkgs/sysutils/libdtrace",

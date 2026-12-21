@@ -1,4 +1,4 @@
-# cddl/usr.libexec/zfs_prepare_disk/Makefile, read by hand: SCRIPTS=zfs_prepare_disk (sys/contrib/openzfs/scripts, SCRIPTSDIR=/usr/libexec/zfs),
+# cddl/usr.libexec/zfs_prepare_disk/Makefile, read by hand: SCRIPTS=zfs_prepare_disk (pkgs/kernel/core/contrib/openzfs/scripts, SCRIPTSDIR=/usr/libexec/zfs),
 # MAN=zfs_prepare_disk.8 made from man/man8/zfs_prepare_disk.8.in with `sed -e 's|@zfsexecdir@|${LIBEXECDIR}/zfs|g'` (MAN_SUB).
 # The script has no build step; the filegroup carries it.
 

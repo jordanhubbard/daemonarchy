@@ -1,3 +1,4 @@
+cddl/contrib/opensolaris/lib/libdtrace/i386/dt_isadep.c
 cddl/lib/drti/BUILD.bazel
 cddl/lib/libdtrace/BUILD.bazel
 cddl/lib/libdtrace/cam.d

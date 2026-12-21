@@ -19,7 +19,7 @@ load("//pkgs/filesystems:zfs.bzl", "CTF_HDRS")
             "CC=\"/usr/bin/cc -nostdinc -isystem $$C/include -isystem $$R/include\"",
             "$$CC -O2 -pipe -fno-strict-aliasing -fstack-protector-strong -fpic -DPIC -DIN_BASE -DSKIP_SPL_SYS_CONDVAR_H -DHAVE_ISSETUGID " +
             "-Ipkgs/kernel/core/contrib/openzfs/include -Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/ -Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd -Isys " +
-            "-include sys/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h " +
+            "-include pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h " +
             "-Ipkgs/kernel/core/cddl/compat/opensolaris -Ipkgs/filesystems/compat/opensolaris/include -Ipkgs/misc/opensolaris/opensolaris/head " +
             "-Ipkgs/misc/opensolaris/opensolaris/lib/libctf/common -Ipkgs/misc/opensolaris/opensolaris/lib/libdtrace/common -Ipkgs/kernel/core/cddl/contrib/opensolaris/uts/common " +
             "-c pkgs/misc/opensolaris/opensolaris/lib/libdtrace/common/drti.c -o $(location " + cpu + "/drti.o)",

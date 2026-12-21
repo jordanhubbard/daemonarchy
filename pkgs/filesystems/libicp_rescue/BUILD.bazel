@@ -64,14 +64,14 @@ zfs_lib(
         "-Ipkgs/kernel/core/contrib/openzfs/module/icp/include",
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libzpool/include",
         "-include",
-        "sys/contrib/openzfs/include/sys/simd_config.h",
+        "pkgs/kernel/core/contrib/openzfs/include/sys/simd_config.h",
         "-include",
-        "sys/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+        "pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
         "-DHAVE_ISSETUGID",
         "-UHAVE_AVX",
         "-DRESCUE",
         "-include",
-        "sys/modules/zfs/zfs_config.h",
+        "pkgs/drivers/zfs/zfs_config.h",
     ],
     groups = {
         "asm": {

@@ -1,4 +1,4 @@
-# cddl/share/zfs/compatibility.d/Makefile, read by hand: FILES = the 25 feature-set files of sys/contrib/openzfs/cmd/zpool/compatibility.d (.PATH),
+# cddl/share/zfs/compatibility.d/Makefile, read by hand: FILES = the 25 feature-set files of pkgs/kernel/core/contrib/openzfs/cmd/zpool/compatibility.d (.PATH),
 # FILESDIR=${SHAREDIR}/zfs/compatibility.d, and 30 LINKS (hard links, install-time: names such as 2018 -> compat-2018) that nix/comp_cddl.bzl records.
 # The files need no build step; the filegroup names them for the install.
 

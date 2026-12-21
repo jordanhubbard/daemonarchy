@@ -8,5 +8,15 @@
     "fs_image"
   ],
   "prune_excluded_labels": true,
-  "select": []
+  "select": [],
+  "replace_text": [
+    {
+      "from": "sys/contrib/openzfs/",
+      "to": "pkgs/kernel/core/contrib/openzfs/"
+    },
+    {
+      "from": "sys/modules/zfs/",
+      "to": "pkgs/drivers/zfs/"
+    }
+  ]
 }
