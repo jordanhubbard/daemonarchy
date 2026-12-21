@@ -34,7 +34,7 @@ robin by CPU count), so the same input gives the same shares, and a target goes 
 under `~/bz/farm-out/RUN/`, runs under `nohup`, and writes a log there. The JSON report has, per worker, seconds, action
 counts, remote cache hits and hit rate, tests executed and passed, failed targets and the exit code.
 
-`fill` uploads results and ignores cached ones, so every action runs. `proof` runs the whole list for one ABI on one
+`fill` uploads results and ignores cached ones, so every action runs. `topup` also reads the cache, so it builds and uploads only what is missing. `proof` runs the whole list for one ABI on one
 worker with a fresh output root and no uploads: every action must then be a `remote cache hit`.
 
 ## First run (2026-12-21, main at the INSTALL-001 dataset commit)
