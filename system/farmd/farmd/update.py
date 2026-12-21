@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """Verified, atomic, rollback-able self-update. Verification only: no key is held or read here except PUBLIC material.
 
-Off unless update.allowed_signers (an ssh-keygen allowed-signers file with the pinned public key) or
-update.pinned_digests (an operator-maintained list of "SHA256-HEX VERSION") is configured.
+Verification is applied whenever update.allowed_signers (an ssh-keygen allowed-signers file with the pinned public key)
+or update.pinned_digests (an operator-maintained list of "SHA256-HEX VERSION") is configured. Without either the farm is
+assumed to be a trusted LAN under one administrator and a plain version check suffices (never downgrade, self-test,
+atomic switch and rollback still apply). Pull needs update.url; push (POST /v1/update/push) needs an admin caller.
 """
 import hashlib, json, os, shutil, subprocess, sys, tarfile, tempfile, threading, time, urllib.parse, urllib.request
 
@@ -50,9 +52,9 @@ def load_pins(path):
 
 
 def verify_bundle(bundle, version, sig=None, allowed_signers=None, identity="farmd-release", pinned_digests=None):
-    """Raise UpdateError unless every configured check passes. At least one check must be configured."""
+    """Raise UpdateError unless every configured check passes. Returns "verified" or "unverified" (nothing configured)."""
     if not allowed_signers and not pinned_digests:
-        raise UpdateError("no verification material configured")
+        return "unverified"
     if allowed_signers:
         if not sig or not os.path.exists(sig):
             raise UpdateError("signature missing")
@@ -64,6 +66,7 @@ def verify_bundle(bundle, version, sig=None, allowed_signers=None, identity="far
     if pinned_digests:
         if sha256_file(bundle) not in load_pins(pinned_digests).get(version, ()):
             raise UpdateError("digest is not pinned for version %s" % version)
+    return "verified"
 
 
 def safe_extract(tar_path, dest):
@@ -198,10 +201,13 @@ class Updater:
         self.lock = threading.Lock()
 
     def enabled(self):
-        return bool(self.cfg["allowed_signers"] or self.cfg["pinned_digests"])
+        return bool(self.root)
+
+    def verification(self):
+        return "signature" if self.cfg["allowed_signers"] else "digest" if self.cfg["pinned_digests"] else "none"
 
     def state(self):
-        return {"enabled": self.enabled(), "mode": "drain" if self.cfg["drain"] else "idle", "version": self.version,
+        return {"enabled": self.enabled(), "pull": bool(self.cfg["url"]), "push": self.enabled(), "verification": self.verification(), "mode": "drain" if self.cfg["drain"] else "idle", "version": self.version,
                 "pending": self.pending and self.pending["version"], "last": self.last,
                 "failed_versions": read_state(self.root).get("failed", []) if self.root else []}
 
@@ -233,8 +239,8 @@ class Updater:
     def _check(self):
         res = {"checked": time.time()}
         try:
-            if not self.enabled():
-                raise UpdateError("disabled: no verification material configured")
+            if not self.cfg["url"]:
+                raise UpdateError("disabled: update.url not set")
             stage = os.path.join(self.root, "staging")
             shutil.rmtree(stage, ignore_errors=True)
             os.makedirs(stage)
@@ -255,15 +261,47 @@ class Updater:
             if self.cfg["allowed_signers"]:
                 sig = bundle + ".sig"
                 self.fetch(name + ".sig", sig)
-            verify_bundle(bundle, ver, sig, self.cfg["allowed_signers"], self.cfg["signer_identity"], self.cfg["pinned_digests"])
+            how = verify_bundle(bundle, ver, sig, self.cfg["allowed_signers"], self.cfg["signer_identity"], self.cfg["pinned_digests"])
             self.pending = {"version": ver, "bundle": bundle}
-            res.update(result="verified", latest=ver)
+            res.update(result=how, latest=ver)
             self.last = res
             return self._maybe_install(res)
         except (UpdateError, OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
             self.pending = None
             self.last = dict(res, result="error", error=str(e)[:200])
             return self.last
+
+    def push(self, data, version, sig_b64=None):
+        """Admin push: the bundle arrives in the request. Verified like a pulled one; version must be newer."""
+        import base64
+        with self.lock:
+            res = {"checked": time.time()}
+            try:
+                if not self.enabled():
+                    raise UpdateError("updates are not enabled")
+                if parse_version(version) <= parse_version(self.version):
+                    raise UpdateError("not newer than %s" % self.version)
+                stage = os.path.join(self.root, "staging")
+                shutil.rmtree(stage, ignore_errors=True)
+                os.makedirs(stage)
+                bundle = os.path.join(stage, "farmd-%s.tar" % version)
+                with open(bundle, "wb") as f:
+                    f.write(data)
+                sig = None
+                if self.cfg["allowed_signers"]:
+                    if not sig_b64:
+                        raise UpdateError("signature missing")
+                    sig = bundle + ".sig"
+                    with open(sig, "wb") as f:
+                        f.write(base64.b64decode(sig_b64))
+                how = verify_bundle(bundle, version, sig, self.cfg["allowed_signers"], self.cfg["signer_identity"],
+                                    self.cfg["pinned_digests"])
+                self.pending = {"version": version, "bundle": bundle}
+                return self._maybe_install(dict(res, result=how, latest=version))
+            except (UpdateError, OSError, ValueError) as e:
+                self.pending = None
+                self.last = dict(res, result="error", error=str(e)[:200])
+                return self.last
 
     def _maybe_install(self, res):
         if not self.pending:
@@ -298,7 +336,7 @@ class Updater:
                 self._maybe_install({"checked": time.time()})
 
     def tick(self):
-        if not self.enabled() or not self.root:
+        if not self.enabled() or not self.cfg["url"]:
             return
         if self.pending:
             self.nudge()

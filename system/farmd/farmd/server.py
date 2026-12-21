@@ -4,7 +4,7 @@ import json, os, re, socket, socketserver, ssl, stat, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import API_VERSION, __version__, auth, config
+from . import API_VERSION, __version__, auth, config, log, openapi, update
 from .service import ApiError
 
 MAX_BODY = 4 << 20
@@ -19,7 +19,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_message(self, fmt, *a):                       # no request lines with secrets; terse
         if self.server.verbose:
-            sys.stderr.write("farmd: %s %s\n" % (self.command, self.path.split("?")[0]))
+            log.event("http", method=self.command, path=self.path.split("?")[0])
 
     # ---- plumbing ----
     def _send(self, status, obj=None, raw=None, headers=None, ctype="application/json"):
@@ -27,6 +27,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Farmd-API-Version", str(API_VERSION))
         for k, v in (headers or {}).items():
             self.send_header(k, str(v))
         self.end_headers()
@@ -57,13 +58,18 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.command == "GET" and path == "/v1/health":
                 return self._send(200, {"status": "ok", "farmd_version": __version__, "api_version": API_VERSION})
+            if self.command == "GET" and path == "/v1/openapi.json":
+                return self._send(200, openapi.spec())
+            if self.command == "GET" and path == "/v1/ready":
+                ok, body = farm.ready()
+                return self._send(200 if ok else 503, body)
             client = self.server.tokens.authenticate(self.headers.get("Authorization"))
             if not client:
                 return self._send(401, {"error": "unauthorized", "message": "authentication required"},
                                   headers={"WWW-Authenticate": "Bearer"})
             m = self.command, path
             need = "read" if self.command == "GET" else "submit"
-            if path.startswith("/v1/update"):
+            if path.startswith("/v1/update") or path in ("/v1/drain", "/v1/undrain"):
                 need = "admin"
             if not auth.has_scope(client, need):
                 raise ApiError(403, "forbidden", "token lacks the %s scope" % need)
@@ -71,8 +77,27 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, farm.capabilities(client))
             if m == ("GET", "/v1/status"):
                 return self._send(200, farm.status())
+            if m == ("GET", "/v1/metrics"):
+                return self._send(200, raw=farm.metrics().encode(), ctype="text/plain; version=0.0.4; charset=utf-8")
+            if m in (("POST", "/v1/drain"), ("POST", "/v1/undrain")):
+                return self._send(200, farm.drain(path == "/v1/drain"))
             if m == ("POST", "/v1/tasks"):
-                return self._send(201, farm.submit(client, self._body()))
+                body = self._body()
+                key = self.headers.get("Idempotency-Key")
+                if key and isinstance(body, dict):
+                    body.setdefault("idempotency_key", key)
+                t = farm.submit(client, body)
+                if t.get("idempotent_replay"):
+                    return self._send(200, t, headers={"Idempotent-Replay": "true"})
+                return self._send(201, t)
+            if m == ("POST", "/v1/update/push"):
+                if not farm.updater:
+                    raise ApiError(409, "disabled", "updates need update.install_root")
+                n = int(self.headers.get("Content-Length") or 0)
+                if n > update.MAX_BUNDLE:
+                    raise ApiError(413, "too_large", "bundle too large")
+                return self._send(200, farm.updater.push(self.rfile.read(n), self.headers.get("X-Farmd-Version", ""),
+                                                          self.headers.get("X-Farmd-Signature")))
             if m == ("GET", "/v1/tasks"):
                 return self._send(200, {"tasks": farm.list(client, q.get("state"), q.get("label"), int(q.get("limit", 200)))})
             if m == ("GET", "/v1/update"):
@@ -91,11 +116,13 @@ class Handler(BaseHTTPRequestHandler):
                 if self.command == "DELETE":
                     farm.delete(client, tid)
                     return self._send(200, {"deleted": tid})
-            r = re.fullmatch(r"/v1/tasks/" + TID + r"/(?P<op>cancel|logs|artifacts)", path)
+            r = re.fullmatch(r"/v1/tasks/" + TID + r"/(?P<op>cancel|heartbeat|logs|artifacts)", path)
             if r:
                 tid, op = r.group("tid"), r.group("op")
                 if op == "cancel" and self.command == "POST":
                     return self._send(200, farm.cancel(client, tid))
+                if op == "heartbeat" and self.command == "POST":
+                    return self._send(200, farm.heartbeat(client, tid))
                 if op == "logs" and self.command == "GET":
                     data, size = farm.logs(client, tid, int(q.get("offset", 0)), int(q.get("limit", 1 << 20)))
                     return self._send(200, raw=data, ctype="text/plain; charset=utf-8", headers={"X-Farmd-Log-Size": size})
@@ -114,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
         except BrokenPipeError:
             pass
         except Exception as e:
-            sys.stderr.write("farmd: internal error: %r\n" % e)
+            log.event("internal.error", error=repr(e))
             self._send(500, {"error": "internal", "message": "internal error"})
 
     do_GET = do_POST = do_PATCH = do_DELETE = _dispatch
@@ -151,8 +178,8 @@ def make_servers(cfg, farm, tokens, verbose=False):
     if cfg["listen"]:
         host, port = config.split_listen(cfg["listen"])
         tls = cfg["tls"]
-        if not config.is_loopback(host) and not tls["cert"] and not cfg["allow_plaintext_nonloopback"]:
-            raise SystemExit("refusing to listen on a non-loopback address without TLS (see allow_plaintext_nonloopback)")
+        if cfg["require_tls"] and not tls["cert"]:
+            raise SystemExit("require_tls is set but tls.cert is not")
         srv = _TCP((host, port), Handler)
         if tls["cert"]:
             ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

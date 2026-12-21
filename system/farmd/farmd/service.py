@@ -2,10 +2,11 @@
 """The farm core: tasks, limits, process groups, GC. The HTTP layer (server.py) only translates."""
 import base64, binascii, os, platform, re, resource, signal, stat, subprocess, threading, time
 
-from . import API_VERSION, __version__, auth, resources, store
+from . import API_VERSION, __version__, auth, log, resources, runner, store
 from .scheduler import Rejection, Scheduler
 
-FEATURES = ["tasks", "priority", "backlog", "cancel", "artifacts", "logs", "request-id", "update-verify", "mtls"]
+FEATURES = ["tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics",
+            "openapi", "readiness", "update-verify", "update-push", "adopt-on-restart", "mtls"]
 
 
 class ApiError(Exception):
@@ -34,6 +35,11 @@ class Farm:
         self._seq, self._halt, self._last_gc = 0, threading.Event(), 0.0
         self.counters = {"submitted": 0, "rejected": 0}
         self.updater = None
+        self.runner = runner.make(cfg["runner"])
+        self.started_at = clock()
+        self.last_tick = clock()
+        self._cleanups = {}
+        log.configure(cfg["log_json"])
         if os.geteuid() == 0 and not (cfg["run_as"] or cfg["allow_root_tasks"]):
             self.root_blocked = True
         else:
@@ -45,16 +51,47 @@ class Farm:
         for t in self.store.load_all():
             self._seq = max(self._seq, t.get("seq", 0))
             if t["state"] == "running":
-                t.update(state="failed", error="interrupted by restart", finished=self.clock())
-                self.store.save(t)
+                self._reconcile(t)
             self.tasks[t["id"]] = t
             if t["state"] == "queued":
                 self.sched.queue.append(t)
         self.sched.queue.sort(key=lambda t: (-t["priority"], t["seq"]))
 
+    def _reconcile(self, t):
+        """A task recorded as running: re-adopt it if the very same process is alive, else settle it from its exit file."""
+        pid, started = t.get("pid"), t.get("proc_start")
+        if pid and started and resources.proc_start(pid) == started:
+            rt = {"proc": None, "pgid": pid, "reason": None, "final": None, "kill_at": None, "usage": {}, "adopted": True}
+            self.rt[t["id"]] = rt
+            self.sched.running[t["id"]] = t
+            threading.Thread(target=self._wait, args=(t, rt), daemon=True, name="task-" + t["id"]).start()
+            log.event("task.adopted", task=t["id"], pid=pid)
+            return
+        d = self.store.task_dir(t["id"])
+        code = self._read_exit(d)
+        t["finished"] = self.clock()
+        if code is None:
+            t.update(state="failed", error="lost: process gone and exit status unknown after restart")
+        else:
+            t.update(exit_code=code if code < 128 else None, state="succeeded" if code == 0 else "failed",
+                     error=None if code == 0 else "exit status %d" % code)
+        self.store.save(t)
+        log.event("task.settled", task=t["id"], state=t["state"])
+
+    @staticmethod
+    def _read_exit(d):
+        try:
+            with open(os.path.join(d, "exit")) as f:
+                return int(f.read().strip())
+        except (OSError, ValueError):
+            return None
+
     # ---- views ----
     def public(self, t):
-        d = {k: v for k, v in t.items() if k not in HIDDEN}
+        d = {k: v for k, v in t.items() if k not in HIDDEN and k != "proc_start"}
+        base = self.cfg["artifact_base_url"]
+        if base and t["state"] in store.TERMINAL:
+            d["artifacts_url"] = base.rstrip("/") + "/" + t["id"]
         return d
 
     def _owned(self, client, tid):
@@ -73,7 +110,8 @@ class Farm:
                 kinds.append({"name": name, "description": k.get("description", ""), "max_args": k.get("max_args", 64),
                               "arg_pattern": k.get("arg_pattern")})
         up = self.updater.state() if self.updater else {"enabled": False, "mode": "off"}
-        return {"farmd_version": __version__, "api_version": API_VERSION, "features": FEATURES,
+        return {"farmd_version": __version__, "api_version": API_VERSION, "api_versions": [API_VERSION], "features": FEATURES,
+                "runner": self.runner.name, "auth": "open" if getattr(self, "auth_open", True) else "token",
                 "os": platform.system(), "os_release": platform.release(), "arch": platform.machine(),
                 "node": self.cfg["node"], "kinds": kinds, "limits": self.cfg["limits"],
                 "default_limits": self.cfg["default_limits"],
@@ -134,25 +172,32 @@ class Farm:
         if not isinstance(prio, int) or isinstance(prio, bool) or not -100 <= prio <= 100:
             raise ApiError(400, "bad_request", "priority must be an integer from -100 to 100")
         labels = self._labels(body.get("labels", {}))
-        rid = body.get("request_id")
+        rid = body.get("idempotency_key", body.get("request_id"))
         if rid is not None and (not isinstance(rid, str) or not re.fullmatch(r"[\w.-]{1,64}", rid)):
             raise ApiError(400, "bad_request", "bad request_id")
         inputs = self._inputs(body.get("inputs", {}))
         res = self._limits(body.get("resources", {}))
+        lease = body.get("lease_seconds")
+        if lease is not None and (not isinstance(lease, int) or isinstance(lease, bool) or not 1 <= lease <= self.cfg["lease_max_seconds"]):
+            raise ApiError(400, "bad_request", "lease_seconds must be an integer from 1 to lease_max_seconds")
         with self.lock:
             if rid:
                 for t in self.tasks.values():
                     if t["client"] == client["name"] and t.get("request_id") == rid:
-                        return self.public(t)
+                        d = self.public(t)
+                        d["idempotent_replay"] = True
+                        return d
             self._seq += 1
             tid = store.new_id()
             t = {"id": tid, "client": client["name"], "kind": kind, "args": args, "priority": prio, "labels": labels,
                  "resources": res, "state": "queued", "created": self.clock(), "started": None, "finished": None,
-                 "exit_code": None, "signal": None, "error": None, "request_id": rid, "usage": {}, "seq": self._seq}
+                 "exit_code": None, "signal": None, "error": None, "request_id": rid, "usage": {}, "seq": self._seq,
+                 "lease_seconds": lease, "lease_expires": self.clock() + lease if lease else None}
             try:
                 self.sched.admit(t)
             except Rejection as r:
                 self.counters["rejected"] += 1
+                log.event("task.rejected", client=client["name"], code=r.code, utilization=r.util["max"])
                 raise ApiError(r.status, r.code, r.reason, **{k: v for k, v in r.body(self.cfg["thresholds"]).items()
                                                                if k not in ("error", "message")})
             try:
@@ -168,6 +213,7 @@ class Farm:
                 raise
             self.tasks[tid] = t
             self.counters["submitted"] += 1
+            log.event("task.submitted", task=tid, client=client["name"], kind=kind, priority=prio)
         self.pump()
         return self.public(t)
 
@@ -241,6 +287,60 @@ class Farm:
             self.store.save(t)
         self.pump()
         return self.public(t)
+
+    def heartbeat(self, client, tid):
+        with self.lock:
+            t = self._owned(client, tid)
+            if t["state"] in store.TERMINAL:
+                raise ApiError(409, "conflict", "task already %s" % t["state"])
+            if not t.get("lease_seconds"):
+                raise ApiError(409, "conflict", "task has no lease")
+            t["lease_expires"] = self.clock() + t["lease_seconds"]
+            self.store.save(t)
+            return self.public(t)
+
+    def _expire_leases(self):
+        now = self.clock()
+        for t in list(self.tasks.values()):
+            if t["state"] in ("queued", "running") and t.get("lease_expires") and now > t["lease_expires"]:
+                log.event("task.lease_expired", task=t["id"])
+                with self.lock:
+                    if t["state"] == "queued":
+                        self.sched.remove_queued(t["id"])
+                        t.update(state="cancelled", finished=now, error="lease expired")
+                        self.store.save(t)
+                    else:
+                        self._stop(t["id"], "lease expired", "failed")
+
+    def drain(self, on=True):
+        self.sched.draining = on
+        log.event("drain", on=on)
+        return {"draining": on, "running": len(self.sched.running)}
+
+    def ready(self):
+        """Readiness: accepting new work is possible and the loop is alive. (Liveness is /v1/health.)"""
+        stale = self.clock() - self.last_tick > max(10.0, 20 * self.cfg["tick"])
+        writable = os.access(self.store.root, os.W_OK)
+        ok = not self.sched.draining and not stale and writable
+        return ok, {"ready": ok, "draining": self.sched.draining, "loop_alive": not stale, "state_dir_writable": writable}
+
+    def metrics(self):
+        u = self.util_fn()
+        L = ["# HELP farmd_info Build information.", "# TYPE farmd_info gauge", 'farmd_info{version="%s",api="%d"} 1' % (__version__, API_VERSION),
+             "# TYPE farmd_utilization gauge"]
+        L += ['farmd_utilization{resource="%s"} %s' % (k, u[k]) for k in ("cpu", "mem", "disk", "max")]
+        L += ["# TYPE farmd_tasks gauge"]
+        counts = {s: 0 for s in ("queued", "running", "succeeded", "failed", "cancelled")}
+        for t in list(self.tasks.values()):
+            counts[t["state"]] = counts.get(t["state"], 0) + 1
+        L += ['farmd_tasks{state="%s"} %d' % kv for kv in sorted(counts.items())]
+        L += ["# TYPE farmd_backlog_length gauge", "farmd_backlog_length %d" % len(self.sched.queue),
+              "# TYPE farmd_backlog_max gauge", "farmd_backlog_max %d" % self.cfg["max_backlog"],
+              "# TYPE farmd_draining gauge", "farmd_draining %d" % int(self.sched.draining),
+              "# TYPE farmd_submitted_total counter", "farmd_submitted_total %d" % self.counters["submitted"],
+              "# TYPE farmd_rejected_total counter", "farmd_rejected_total %d" % self.counters["rejected"],
+              "# TYPE farmd_uptime_seconds gauge", "farmd_uptime_seconds %d" % (self.clock() - self.started_at)]
+        return "\n".join(L) + "\n"
 
     def cancel(self, client, tid):
         with self.lock:
@@ -340,18 +440,29 @@ class Farm:
             resource.setrlimit(resource.RLIMIT_FSIZE, (fs, fs))
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
         t["state"], t["started"] = "running", self.clock()
+        t.pop("pid", None)
         try:
-            log = open(os.path.join(d, "log"), "ab")
-            proc = subprocess.Popen(self._argv(t), cwd=os.path.join(d, "work"), env=self._env(t, d), stdin=subprocess.DEVNULL,
-                                    stdout=log, stderr=subprocess.STDOUT, start_new_session=True, preexec_fn=limits,
+            logf = open(os.path.join(d, "log"), "ab")
+            inner = self.runner.wrap(self._argv(t), ra)
+            argv = ["/bin/sh", "-c", '"$@"; rc=$?; echo $rc > "$FARMD_EXIT_FILE"; exit $rc', "farmd"] + inner
+            env = self._env(t, d)
+            env["FARMD_EXIT_FILE"] = os.path.join(d, "exit")
+            proc = subprocess.Popen(argv, cwd=os.path.join(d, "work"), env=env, stdin=subprocess.DEVNULL,
+                                    stdout=logf, stderr=subprocess.STDOUT, start_new_session=True, preexec_fn=limits,
                                     close_fds=True, **kw)
-            log.close()
+            logf.close()
         except OSError as e:
             t.update(state="failed", finished=self.clock(), error="could not start: %s" % e.strerror)
             self.store.save(t)
             self.sched.running.pop(t["id"], None)
             return
         t["_pgid"] = proc.pid
+        t["pid"] = proc.pid
+        t["proc_start"] = resources.proc_start(proc.pid)
+        cleanup = self.runner.attach(t["id"], proc.pid, lim)
+        if cleanup:
+            self._cleanups[t["id"]] = cleanup
+        log.event("task.started", task=t["id"], pid=proc.pid)
         rt = {"proc": proc, "pgid": proc.pid, "reason": None, "final": None, "kill_at": None, "usage": {}}
         self.rt[t["id"]] = rt
         self.store.save(t)
@@ -373,7 +484,7 @@ class Farm:
         try:
             self._wait_inner(t, rt)
         except Exception as e:              # a task must always reach a terminal state
-            print("farmd: waiter error for %s: %r" % (t["id"], e), flush=True)
+            log.event("waiter.error", task=t["id"], error=repr(e))
             with self.lock:
                 t.update(state="failed", error="internal error", finished=self.clock())
                 self.rt.pop(t["id"], None)
@@ -385,14 +496,23 @@ class Farm:
 
     def _wait_inner(self, t, rt):
         pid, lim, d = rt["pgid"], t["resources"], self.store.task_dir(t["id"])
-        t0 = time.monotonic()
+        t0 = time.monotonic() - (max(0.0, self.clock() - t["started"]) if rt.get("adopted") and t.get("started") else 0.0)
         last_check = 0.0
         status = ru = None
         while True:
-            try:
-                p, status, ru = os.wait4(pid, os.WNOHANG)
-            except ChildProcessError:
-                p, status = pid, 0
+            if rt.get("adopted"):          # not our child: poll for existence; the exit file gives the status
+                try:
+                    os.kill(pid, 0)
+                    p = 0
+                except ProcessLookupError:
+                    p, status = pid, None
+                except PermissionError:
+                    p = 0
+            else:
+                try:
+                    p, status, ru = os.wait4(pid, os.WNOHANG)
+                except ChildProcessError:
+                    p, status = pid, 0
             if p:
                 break
             now = time.monotonic()
@@ -420,8 +540,17 @@ class Farm:
             os.killpg(pid, signal.SIGKILL)       # stragglers of this task's group
         except OSError:
             pass
-        rt["proc"].returncode = 0
-        code = os.waitstatus_to_exitcode(status)
+        if rt["proc"] is not None:
+            rt["proc"].returncode = 0
+        if status is None:                     # adopted: take the status the wrapper recorded
+            code = self._read_exit(d)
+            if code is None:
+                code = -1000
+        else:
+            code = os.waitstatus_to_exitcode(status)
+        cl = self._cleanups.pop(t["id"], None)
+        if cl:
+            cl()
         with self.lock:
             t["finished"] = self.clock()
             t["exit_code"] = code if code >= 0 else None
@@ -432,6 +561,10 @@ class Farm:
             if rt["reason"]:
                 t["state"] = rt["final"]
                 t["error"] = rt["reason"] if rt["final"] == "failed" else "cancelled while running"
+            elif code == -1000:
+                t["state"] = "failed"
+                t["error"] = "lost: exit status unknown"
+                t["exit_code"] = t["signal"] = None
             elif code == 0:
                 t["state"] = "succeeded"
             else:
@@ -439,6 +572,7 @@ class Farm:
                 t["error"] = ("terminated by signal %d" % -code) if code < 0 else "exit status %d" % code
             t.pop("_pgid", None)
             self.store.save(t)
+            log.event("task.finished", task=t["id"], state=t["state"], exit_code=t["exit_code"], error=t["error"])
             self.rt.pop(t["id"], None)
             self.sched.finished(t["id"])
         self.pump()
@@ -458,7 +592,9 @@ class Farm:
 
     # ---- service loop ----
     def tick(self):
+        self.last_tick = self.clock()
         self.res.sample()
+        self._expire_leases()
         self.pump()
         now = self.clock()
         if now - self._last_gc >= self.cfg["gc"]["interval"]:
@@ -480,10 +616,12 @@ class Farm:
                 if self.updater:
                     self.updater.tick()
             except Exception as e:           # never let the loop die
-                print("farmd: tick error: %s" % e, flush=True)
+                log.event("tick.error", error=str(e))
 
     def shutdown(self):
         self._halt.set()
+        if self.cfg["shutdown_tasks"] == "keep":
+            return                               # running tasks keep running and are re-adopted by the next farmd
         with self.lock:
             for tid in list(self.rt):
                 self._stop(tid, "farmd stopping", "failed")

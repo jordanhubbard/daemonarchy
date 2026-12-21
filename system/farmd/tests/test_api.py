@@ -109,8 +109,11 @@ class AuthTests(ApiBase):
         self.assertEqual(e.exception.status, 404)
         self.assertEqual(self.c("admin").get(t["id"])["id"], t["id"])
 
-    def test_nonloopback_plaintext_refused(self):
+    def test_lan_plaintext_allowed_by_default_and_require_tls_enforces(self):
         cfg = make_cfg(os.path.join(self.td, "s9"), listen="0.0.0.0:0")
+        srvs = server.make_servers(cfg, self.farm, auth.Tokens(self.tf))
+        srvs[0].server_close()
+        cfg = make_cfg(os.path.join(self.td, "s9"), listen="0.0.0.0:0", require_tls=True)
         with self.assertRaises(SystemExit):
             server.make_servers(cfg, self.farm, auth.Tokens(self.tf))
 
@@ -119,6 +122,97 @@ class AuthTests(ApiBase):
         self.assertEqual(self.raw("/v1/tasks", self.tok["alice"], "POST", b"[1]")[0], 400)
         self.assertEqual(self.raw("/v1/tasks/../../etc/passwd", self.tok["alice"])[0], 404)
         self.assertEqual(self.raw("/v1/tasks/1000000000-0000000a/artifacts/..%2f..%2fx", self.tok["alice"])[0], 404)
+
+
+class OpenFarmTests(unittest.TestCase):
+    """No token configured: a trusted-LAN farm. A shared token or token file switches enforcement on."""
+
+    def setUp(self):
+        self.td = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.td, True)
+
+    def serve(self, tokens, **over):
+        cfg = make_cfg(os.path.join(self.td, "state"), **over)
+        farm = service.Farm(cfg, util_fn=testutil.Util())
+        farm.auth_open = tokens.open
+        srvs = server.make_servers(cfg, farm, tokens)
+        threading.Thread(target=srvs[0].serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        self.addCleanup(lambda: (srvs[0].shutdown(), srvs[0].server_close(), farm.shutdown()))
+        return "http://127.0.0.1:%d" % srvs[0].server_address[1]
+
+    def test_open_farm_needs_no_token(self):
+        c = client.Client(self.serve(auth.Tokens()))
+        t = c.submit("echo", ["x"])
+        self.assertEqual(c.wait(t["id"], timeout=30)["state"], "succeeded")
+        self.assertEqual(c.capabilities()["auth"], "open")
+
+    def test_shared_admin_token(self):
+        f = os.path.join(self.td, "shared")
+        tok = auth.create_shared_token(f)
+        self.assertEqual(stat.S_IMODE(os.stat(f).st_mode), 0o600)
+        url = self.serve(auth.Tokens(shared_file=f))
+        with self.assertRaises(client.FarmError) as e:
+            client.Client(url).status()
+        self.assertEqual(e.exception.status, 401)
+        with self.assertRaises(client.FarmError):
+            client.Client(url, token="wrong").status()
+        c = client.Client(url, token=tok)
+        self.assertEqual(c.capabilities()["auth"], "token")
+        c.request("POST", "/v1/drain", {})
+
+    def test_enforce_auth_refuses_open_config(self):
+        import subprocess, sys
+        cfg = os.path.join(self.td, "c.json")
+        with open(cfg, "w") as f:
+            json.dump({"state_dir": self.td + "/s2", "enforce_auth": True, "kinds": testutil.KINDS}, f)
+        main = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "farmd", "__main__.py")
+        r = subprocess.run([sys.executable, "-I", main, "serve", "--config", cfg], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("enforce_auth", r.stderr)
+
+
+class OperationsTests(ApiBase):
+    def test_health_ready_drain_metrics_openapi(self):
+        self.assertEqual(self.raw("/v1/ready")[0], 200)
+        a = self.c("admin")
+        a.request("POST", "/v1/drain", {})
+        st, body = self.raw("/v1/ready")
+        self.assertEqual((st, json.loads(body)["draining"]), (503, True))
+        self.assertEqual(self.raw("/v1/health")[0], 200)               # liveness is unaffected by draining
+        with self.assertRaises(client.BackPressure) as bp:
+            self.c("alice").submit("echo")
+        self.assertEqual(bp.exception.code, "draining")
+        with self.assertRaises(client.FarmError) as e:
+            self.c("alice").request("POST", "/v1/undrain", {})
+        self.assertEqual(e.exception.status, 403)
+        a.request("POST", "/v1/undrain", {})
+        self.assertEqual(self.raw("/v1/ready")[0], 200)
+        st, body = self.raw("/v1/metrics", self.tok["reader"])
+        self.assertEqual(st, 200)
+        self.assertIn(b"farmd_utilization", body)
+        self.assertEqual(self.raw("/v1/metrics")[0], 401)
+
+    def test_openapi_lists_every_route_and_api_version_header(self):
+        st, body = self.raw("/v1/openapi.json")
+        spec = json.loads(body)
+        self.assertEqual(spec["openapi"], "3.0.3")
+        self.assertEqual(set(spec["paths"]) >= {"/v1/tasks", "/v1/tasks/{id}/cancel", "/v1/metrics", "/v1/update/push", "/v1/ready"}, True)
+        req = urllib.request.Request(self.url + "/v1/health")
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(r.headers["X-Farmd-API-Version"], "1")
+        self.assertEqual(self.c("alice").capabilities()["api_versions"], [1])
+
+    def test_idempotency_key_header_and_lease_over_http(self):
+        def post(key):
+            req = urllib.request.Request(self.url + "/v1/tasks", method="POST", data=json.dumps({"kind": "sleep", "args": ["30"], "lease_seconds": 60}).encode(),
+                                         headers={"Authorization": "Bearer " + self.tok["alice"], "Idempotency-Key": key})
+            with urllib.request.urlopen(req) as r:
+                return r.status, r.headers.get("Idempotent-Replay"), json.loads(r.read())
+        s1, h1, b1 = post("abc")
+        s2, h2, b2 = post("abc")
+        self.assertEqual((s1, h1, s2, h2, b1["id"] == b2["id"]), (201, None, 200, "true", True))
+        self.assertGreater(self.c("alice").request("POST", "/v1/tasks/%s/heartbeat" % b1["id"], {})["lease_expires"], 0)
+        self.c("alice").cancel(b1["id"])
 
 
 class BackPressureHttp(ApiBase):

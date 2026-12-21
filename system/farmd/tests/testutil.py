@@ -13,7 +13,7 @@ KINDS = {"echo": {"argv": ["/bin/echo"], "description": "echo"},
 
 def make_cfg(state_dir, **over):
     d = {"state_dir": state_dir, "listen": "127.0.0.1:0", "kinds": KINDS, "start_settle": 0, "tick": 0.05,
-         "kill_grace": 0.5, "limit_check": 0.1, "max_running": 4, "node": "test"}
+         "kill_grace": 0.5, "limit_check": 0.1, "shutdown_tasks": "stop", "max_running": 4, "node": "test"}
     d.update(over)
     return config.load(d)
 

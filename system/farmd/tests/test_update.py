@@ -112,16 +112,43 @@ class VerifyTests(Base):
         self.assertEqual(self.updater().check_now()["result"], "error")
         self.assertIsNone(self.current())
 
-    def test_off_by_default_without_verification_material(self):
+    def test_no_url_means_no_pull_and_no_material_means_plain_version_check(self):
         self.publish("1.7.1")
         u = self.updater(signers=False)
-        self.assertFalse(u.enabled())
-        self.assertEqual(u.state()["enabled"], False)
-        self.assertIn("disabled", u.check_now()["error"])
+        self.assertEqual(u.state()["verification"], "none")
+        u.cfg["url"] = None
+        self.assertIn("update.url not set", u.check_now()["error"])
         u.tick()
         self.assertIsNone(self.current())
-        with self.assertRaises(update.UpdateError):
-            update.verify_bundle(os.path.join(self.feed, "farmd-1.7.1.tar"), "1.7.1")
+        u.cfg["url"] = self.feed                                   # LAN trust: unverified, but version-checked and self-tested
+        r = u.check_now()
+        self.assertEqual(r["result"], "installed; restarting", r)
+        self.assertEqual(self.current(), "1.7.1")
+        self.assertEqual(update.verify_bundle(os.path.join(self.feed, "farmd-1.7.1.tar"), "1.7.1"), "unverified")
+
+    def test_admin_push_verified_when_configured(self):
+        b = make_bundle(self.td, "1.7.1")
+        data = open(b, "rb").read()
+        import base64
+        def signed(key):
+            if os.path.exists(b + ".sig"):
+                os.unlink(b + ".sig")                  # ssh-keygen would prompt before overwriting
+            with open(sign(key, b), "rb") as f:
+                return base64.b64encode(f.read()).decode()
+        sig = signed(self.key)
+        u = self.updater()
+        self.assertEqual(u.push(data, "1.7.1", None)["error"], "signature missing")
+        bad = signed(self.other)
+        self.assertEqual(u.push(data, "1.7.1", bad)["error"], "signature verification failed")
+        self.assertIsNone(self.current())
+        self.assertEqual(u.push(data, "1.7.0", sig)["error"], "not newer than 1.7.0")
+        self.assertEqual(u.push(data, "1.7.1", sig)["result"], "installed; restarting")
+        self.assertEqual(self.current(), "1.7.1")
+
+    def test_admin_push_without_verification_on_lan(self):
+        b = make_bundle(self.td, "1.7.1")
+        u = self.updater(signers=False)
+        self.assertEqual(u.push(open(b, "rb").read(), "1.7.1")["result"], "installed; restarting")
 
     def test_pinned_digest_list(self):
         b = self.publish("1.7.1")

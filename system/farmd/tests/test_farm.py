@@ -54,7 +54,7 @@ class FarmTests(unittest.TestCase):
         self.assertNotIn("leak", log); self.assertNotIn("SECRET", log)
         self.assertIn("FARMD_TASK_ID=" + t["id"], log)
         keys = {l.split("=", 1)[0] for l in log.splitlines() if "=" in l}
-        self.assertEqual(keys, {"HOME", "TMPDIR", "LANG", "PATH", "PWD", "FARMD_TASK_ID", "FARMD_OUT", "FARMD_IN"})
+        self.assertEqual(keys, {"HOME", "TMPDIR", "LANG", "PATH", "PWD", "FARMD_EXIT_FILE", "FARMD_TASK_ID", "FARMD_OUT", "FARMD_IN"})
         self.assertIn("HOME=" + os.path.join(self.farm.store.task_dir(t["id"]), "work"), log)
 
     def test_unknown_kind_and_shell_off_by_default(self):
@@ -169,20 +169,118 @@ class FarmTests(unittest.TestCase):
         self.assertEqual(self.farm.counters["rejected"], 1)
         self.assertEqual(self.farm.tasks, {})          # nothing was stored
 
-    def test_restart_recovers_queue_in_order_and_fails_interrupted(self):
+    def test_restart_keeps_queue_order_and_reconciles_dead_running_task(self):
         self.util.v = 0.9
         a = self.farm.submit(CLIENT, {"kind": "echo", "args": ["a"]})
         b = self.farm.submit(CLIENT, {"kind": "echo", "args": ["b"], "priority": 3})
         self.util.v = 0
-        r = self.farm.submit(CLIENT, {"kind": "sleep", "args": ["30"]})
         self.farm.shutdown()
-        # simulate a crash record
-        t = self.farm.tasks[r["id"]]
-        t["state"] = "running"; self.farm.store.save(t)
+        ghost = dict(self.farm.tasks[a["id"]], id="1000000000-00000001", state="running", pid=999999, proc_start="never", seq=99)
+        self.farm.store.create_dirs(ghost["id"]); self.farm.store.save(ghost)
         f2 = self.mk()
-        self.assertEqual(f2.tasks[r["id"]]["state"], "failed")
-        self.assertEqual(f2.tasks[r["id"]]["error"], "interrupted by restart")
-        self.assertEqual(f2._seq, max(x["seq"] for x in f2.tasks.values()))
+        self.assertEqual([t["id"] for t in f2.sched.queue], [b["id"], a["id"]])
+        g = f2.tasks[ghost["id"]]
+        self.assertEqual((g["state"], g["error"][:5]), ("failed", "lost:"))      # gone, no exit file
+        ghost2 = dict(ghost, id="1000000000-00000002")
+        f2.store.create_dirs(ghost2["id"]); open(os.path.join(f2.store.task_dir(ghost2["id"]), "exit"), "w").write("0\n")
+        f2.store.save(ghost2)
+        f3 = self.mk()
+        self.assertEqual(f3.tasks[ghost2["id"]]["state"], "succeeded")           # finished while farmd was down
+
+    def test_running_task_is_readopted_after_restart_and_can_be_cancelled(self):
+        f = self.mk(shutdown_tasks="keep")
+        t = f.submit(CLIENT, {"kind": "sleep", "args": ["30"]})
+        wait_for(lambda: f.tasks[t["id"]]["state"] == "running" and f.tasks[t["id"]].get("proc_start"))
+        pid = f.tasks[t["id"]]["pid"]
+        f.shutdown()                                    # keep: nothing is stopped
+        os.killpg(pid, 0)
+        f2 = self.mk(shutdown_tasks="stop")
+        self.assertEqual(f2.tasks[t["id"]]["state"], "running")
+        self.assertIn(t["id"], f2.sched.running)
+        f2.cancel(CLIENT, t["id"])
+        self.assertEqual(wait_for(lambda: f2.tasks[t["id"]]["state"] == "cancelled" and 1), 1)
+        with self.assertRaises(ProcessLookupError):
+            os.killpg(pid, 0)
+
+    def test_readopted_task_that_exits_gets_its_recorded_status(self):
+        f = self.mk(shutdown_tasks="keep")
+        t = f.submit(CLIENT, {"kind": "sh", "args": ["sleep 1; exit 4"]})
+        wait_for(lambda: f.tasks[t["id"]]["state"] == "running" and f.tasks[t["id"]].get("proc_start"))
+        f.shutdown()
+        f2 = self.mk()
+        d = wait_for(lambda: f2.tasks[t["id"]]["state"] in store.TERMINAL and f2.tasks[t["id"]])
+        self.assertEqual((d["state"], d["error"]), ("failed", "exit status 4"))
+
+    def test_lease_expiry_cancels_and_heartbeat_renews(self):
+        self.util.v = 0.9
+        t = self.farm.submit(CLIENT, {"kind": "echo", "lease_seconds": 100})
+        self.farm.clock = lambda: time.time() + 50
+        self.assertGreater(self.farm.heartbeat(CLIENT, t["id"])["lease_expires"], time.time() + 140)
+        self.farm.clock = lambda: time.time() + 300
+        self.farm._expire_leases()
+        d = self.farm.tasks[t["id"]]
+        self.assertEqual((d["state"], d["error"]), ("cancelled", "lease expired"))
+        with self.assertRaises(service.ApiError):
+            self.farm.heartbeat(CLIENT, t["id"])
+        nolease = self.farm.submit(CLIENT, {"kind": "echo"})
+        with self.assertRaises(service.ApiError):
+            self.farm.heartbeat(CLIENT, nolease["id"])
+
+    def test_idempotency_key_and_replay_flag(self):
+        a = self.farm.submit(CLIENT, {"kind": "echo", "idempotency_key": "k-1"})
+        b = self.farm.submit(CLIENT, {"kind": "echo", "idempotency_key": "k-1"})
+        self.assertEqual(a["id"], b["id"])
+        self.assertTrue(b["idempotent_replay"])
+        self.assertNotIn("idempotent_replay", a)
+
+    def test_drain_and_readiness(self):
+        ok, body = self.farm.ready()
+        self.assertTrue(ok)
+        self.farm.drain(True)
+        ok, body = self.farm.ready()
+        self.assertEqual((ok, body["draining"]), (False, True))
+        with self.assertRaises(service.ApiError) as c:
+            self.farm.submit(CLIENT, {"kind": "echo"})
+        self.assertEqual((c.exception.status, c.exception.code), (503, "draining"))
+        self.farm.drain(False)
+        self.assertTrue(self.farm.ready()[0])
+
+    def test_metrics_text(self):
+        self.farm.submit(CLIENT, {"kind": "echo"})
+        m = self.farm.metrics()
+        for needle in ('farmd_utilization{resource="cpu"}', 'farmd_tasks{state="queued"}', "farmd_backlog_max 64",
+                       "farmd_submitted_total 1", "farmd_rejected_total 0", "farmd_info{version="):
+            self.assertIn(needle, m)
+
+    def test_artifacts_url_when_shared_store_configured(self):
+        f = self.mk(artifact_base_url="https://store.example/results/")
+        t = f.submit(CLIENT, {"kind": "echo"})
+        d = wait_for(lambda: f.tasks[t["id"]]["state"] in store.TERMINAL and f.tasks[t["id"]])
+        self.assertEqual(f.get(CLIENT, t["id"])["artifacts_url"], "https://store.example/results/" + t["id"])
+
+    def test_runners(self):
+        from farmd import runner
+        self.assertEqual(runner.make({"type": "process"}).wrap(["/bin/x"]), ["/bin/x"])
+        j = runner.make({"type": "jail", "jail": "build1"})
+        self.assertEqual(j.wrap(["/bin/x", "1"], "farmd-task"), ["/usr/sbin/jexec", "-U", "farmd-task", "build1", "/bin/x", "1"])
+        root = os.path.join(self.td, "cg"); os.makedirs(root)
+        c = runner.make({"type": "cgroup", "cgroup_root": root})
+        undo = c.attach("1000000000-0000000a", 4242, {"mem_bytes": 1 << 30, "cpus": 2})
+        d = os.path.join(root, "farmd-1000000000-0000000a")
+        self.assertEqual(open(os.path.join(d, "memory.max")).read(), str(1 << 30))
+        self.assertEqual(open(os.path.join(d, "cpu.max")).read(), "200000 100000")
+        self.assertEqual(open(os.path.join(d, "cgroup.procs")).read(), "4242")
+        for n in os.listdir(d):
+            os.unlink(os.path.join(d, n))
+        undo(); self.assertFalse(os.path.exists(d))
+
+    def test_config_file_and_env(self):
+        from farmd import config
+        cfg = config.load({"listen": "127.0.0.1:1"}, env={"FARMD_LISTEN": "0.0.0.0:9", "FARMD_MAX_BACKLOG": "5",
+                                                          "FARMD_THRESHOLDS": '{"run": 0.5, "reject": 0.9}', "OTHER": "x"})
+        self.assertEqual((cfg["listen"], cfg["max_backlog"], cfg["thresholds"]["run"]), ("0.0.0.0:9", 5, 0.5))
+        self.assertTrue(cfg["state_dir"])
+        self.assertFalse(cfg["require_tls"]); self.assertFalse(cfg["enforce_auth"]); self.assertIsNone(cfg["tokens_file"])
 
 
 class ResourceTests(unittest.TestCase):

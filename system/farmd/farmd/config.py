@@ -7,9 +7,16 @@ DEFAULTS = {
     "listen": "127.0.0.1:7391",
     "unix_socket": None,
     "tls": {"cert": None, "key": None, "client_ca": None},
-    "allow_plaintext_nonloopback": False,
-    "state_dir": "/var/db/farmd",
-    "tokens_file": "/usr/local/etc/farmd/tokens.json",
+    "require_tls": False,          # a LAN needs no TLS by default; one line enforces it
+    "enforce_auth": False,         # true: refuse to start unless tokens_file or shared_token_file is set
+    "state_dir": None,
+    "tokens_file": None,           # per-client tokens (scopes, kinds); optional
+    "shared_token_file": None,     # one shared admin token; optional
+    "log_json": True,
+    "shutdown_tasks": "keep",      # keep: running tasks survive a restart and are re-adopted; stop: terminate them
+    "artifact_base_url": None,     # optional shared-store URL prefix, reported with finished tasks
+    "runner": {"type": "process", "jail": None, "cgroup_root": None},
+    "mdns": {"announce": False, "service_name": None},
     "thresholds": {"run": 0.80, "reject": 0.95},
     "max_backlog": 64,
     "max_running": None,
@@ -27,6 +34,7 @@ DEFAULTS = {
     "gc": {"max_age_seconds": 3 * 86400, "max_total_bytes": 32 << 30, "interval": 300},
     "run_as": None,
     "allow_root_tasks": False,
+    "lease_max_seconds": 86400,
     "allow_shell": False,
     "env_path": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
     "kinds": {},
@@ -49,9 +57,31 @@ def _merge(base, over):
     return out
 
 
-def load(path_or_dict):
-    over = path_or_dict if isinstance(path_or_dict, dict) else _jload(path_or_dict)
+def env_overrides(env):
+    """FARMD_<KEY>=value overrides a top-level key; values are JSON when they parse, else strings."""
+    out = {}
+    for k, v in env.items():
+        if k.startswith("FARMD_") and k[6:].lower() in DEFAULTS:
+            try:
+                out[k[6:].lower()] = json.loads(v)
+            except ValueError:
+                out[k[6:].lower()] = v
+    return out
+
+
+def default_state_dir():
+    return "/var/db/farmd" if os.geteuid() == 0 else os.path.join(os.path.expanduser("~"), ".local", "state", "farmd")
+
+
+def load(path_or_dict=None, env=None):
+    over = path_or_dict if isinstance(path_or_dict, dict) else (_jload(path_or_dict) if path_or_dict else {})
+    over = dict(over)
+    over.update(env_overrides(os.environ if env is None else env))
     cfg = copy.deepcopy(_merge(DEFAULTS, copy.deepcopy(over)))
+    if not cfg["state_dir"]:
+        cfg["state_dir"] = default_state_dir()
+    if cfg["runner"]["type"] not in ("process", "jail", "cgroup") or cfg["shutdown_tasks"] not in ("keep", "stop"):
+        raise ValueError("bad runner.type or shutdown_tasks")
     t = cfg["thresholds"]
     if not (0 < t["run"] <= t["reject"] <= 1.0):
         raise ValueError("need 0 < thresholds.run <= thresholds.reject <= 1")

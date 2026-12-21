@@ -24,7 +24,7 @@ class TwoWorkers(unittest.TestCase):
     def spawn(self, name, **over):
         port = free_port()
         cfg = {"node": name, "listen": "127.0.0.1:%d" % port, "state_dir": os.path.join(self.td, name),
-               "tokens_file": self.tokfile, "kinds": KINDS, "start_settle": 0, "tick": 0.1, "kill_grace": 0.5}
+               "tokens_file": self.tokfile, "kinds": KINDS, "start_settle": 0, "tick": 0.1, "kill_grace": 0.5, "shutdown_tasks": "stop"}
         cfg.update(over)
         path = os.path.join(self.td, name + ".json")
         json.dump(cfg, open(path, "w"))
@@ -38,7 +38,7 @@ class TwoWorkers(unittest.TestCase):
         return c
 
     def alive(self, c, p):
-        self.assertIsNone(p.poll(), "farmd exited")
+        self.assertIsNone(p.poll(), "farmd exited: " + open(p.args[-1].replace(".json", ".log")).read()[-600:])
         try:
             return c.health()["status"] == "ok"
         except OSError:

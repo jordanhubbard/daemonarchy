@@ -131,3 +131,12 @@ class Resources:
 
     def utilization(self):
         return dict(self.snap)
+
+
+def proc_start(pid):
+    """Process start time string (identifies a pid across pid reuse), or None if it does not exist."""
+    try:
+        out = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out or None
