@@ -231,6 +231,9 @@ def main(argv=None):
         res, err = parallel(workers, stop)
         print(json.dumps({"results": res, "errors": err}))
         return 1 if err else 0
+    res, err = parallel(workers, lambda w: sync_one(cfg, w, commit))  # a no-op when the tree is already there
+    if err:
+        raise SystemExit("sync failed: %s" % json.dumps(err))
     by_abi = group(workers)
     lists = abi_targets(cfg, commit, by_abi)
     if a.command == "targets":
