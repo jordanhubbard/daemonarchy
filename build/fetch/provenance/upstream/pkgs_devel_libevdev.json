@@ -1,0 +1,11 @@
+{
+ "package": "//pkgs/devel/libevdev",
+ "url": "https://www.freedesktop.org/software/libevdev/libevdev-1.13.2.tar.xz",
+ "version": "1.13.2",
+ "license": "MIT",
+ "origin": "devel/libevdev",
+ "tarball_sha256": "3eca86a6ce55b81d5bce910637fc451c8bbe373b1f9698f375c7f1ad0de3ac48",
+ "imported_patches": [],
+ "result_digest": "2f54396f1a50d72df2ca71ce02fdf9733d12cda60bde5b216d0fc154f28a0277",
+ "post_unpack": "event-names.h pre-generated with libevdev/make-event-names.py (Python) and meson.build changed to use it, so the build needs no Python"
+}

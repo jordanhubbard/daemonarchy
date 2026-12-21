@@ -1,0 +1,20 @@
+{
+ "kind": "command",
+ "command": "fetch-linux-uapi-v5.8-input-headers",
+ "sha256": "b9c3c2b4af2c31c82f032fd173a87a8e3f4b0f5b690e4434b70a7c611bdba147",
+ "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/include/uapi/linux/{input.h,input-event-codes.h,joystick.h,uinput.h}?h=v5.8",
+ "upstream_sha256": {
+  "input.h": "ad701d1365dfab20f275f8a0147630e510ac9384cd82b4ff3912c99371a2ea23",
+  "input-event-codes.h": "0fd497dfd9c6d2c20546dc6a9b1a1ac8ffa67d161a43b7f7c48504c83a5b7d46",
+  "joystick.h": "2e0173c796da0d7537115afae6901e80f5aad6726921afd5a3d2fcdd6ae70a39",
+  "uinput.h": "9123b078f13047c34797332c4f835e5f1e418387e9a950024920faa5a1186974"
+ },
+ "version": "5.8",
+ "license": "GPL-2.0-only WITH Linux-syscall-note",
+ "origin": "devel/evdev-proto",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "post_fetch": "the FreeBSD port's post-patch sed -E scripts (types, ioctl macros) applied to the files; recorded in tools of the import commit",
+ "result_digest": "b9c3c2b4af2c31c82f032fd173a87a8e3f4b0f5b690e4434b70a7c611bdba147"
+}

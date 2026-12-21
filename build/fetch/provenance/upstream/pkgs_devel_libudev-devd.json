@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/devel/libudev-devd",
+ "url": "https://codeload.github.com/wulf7/libudev-devd/tar.gz/v0.7.0",
+ "version": "0.7.0",
+ "license": "BSD-2-Clause",
+ "origin": "devel/libudev-devd",
+ "tarball_sha256": "a3a64de87ea1affb2485dac625c8d47714a766717315ffe0443be1f240206815",
+ "imported_patches": [],
+ "result_digest": "718ce76c4accb33f16975cb7da5e649e8c1b5723066813ea144427e78ebe74ee"
+}

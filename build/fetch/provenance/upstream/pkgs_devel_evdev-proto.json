@@ -1,0 +1,12 @@
+{
+ "package": "//pkgs/devel/evdev-proto",
+ "url": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/plain/include/uapi/linux/{input.h,input-event-codes.h,joystick.h,uinput.h}?h=v5.8",
+ "version": "5.8",
+ "license": "GPL-2.0-only WITH Linux-syscall-note",
+ "origin": "devel/evdev-proto",
+ "tarball_sha256": "(four files, see SOURCE.json upstream_sha256)",
+ "imported_patches": [
+  "port post-patch seds"
+ ],
+ "result_digest": "b9c3c2b4af2c31c82f032fd173a87a8e3f4b0f5b690e4434b70a7c611bdba147"
+}
