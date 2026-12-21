@@ -1,0 +1,15 @@
+{
+  "note": "Copy to an untracked file and fill in. Every ssh value is a placeholder. Never commit the real file.",
+  "cache_url": "http://CACHE-HOST:9200",
+  "workdir": "~/bz/farm",
+  "out_root": "~/bz/farm-out",
+  "workers": [
+    {"name": "amd64-a", "abi": "amd64", "cpus": 24, "jobs": 24,
+     "ssh": ["ssh", "-o", "BatchMode=yes", "BUILDER-A"]},
+    {"name": "amd64-small", "abi": "amd64", "cpus": 8, "jobs": 4,
+     "ssh": ["ssh", "-o", "BatchMode=yes", "BUILDER-B"]},
+    {"name": "arm64-a", "abi": "aarch64", "cpus": 8, "jobs": 8,
+     "cache_url": "http://RELAY-ADDRESS:9200",
+     "ssh": ["ssh", "-o", "BatchMode=yes", "-J", "USER@JUMP-HOST", "-p", "PORT", "-i", "KEY-PATH", "USER@127.0.0.1"]}
+  ]
+}
