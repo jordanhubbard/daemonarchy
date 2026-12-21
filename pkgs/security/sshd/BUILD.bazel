@@ -5,12 +5,11 @@ load("//pkgs/security:ssh.bzl", "SKSRCS", "SSH_COPTS")
 # secure/usr.sbin/sshd/Makefile, read by hand: SRCS=sshd.c platform-listen.c servconf.c srclimit.c groupaccess.c auth2-methods.c dns.c
 # fatal.c compat.c utf8.c authfd.c canohost.c $(SKSRCS), CFLAGS of secure/ssh.mk (secure/ssh.bzl), LIBADD=ssh util, + gssapi_krb5
 # krb5 (MK_KERBEROS_SUPPORT, MK_MITKRB5 on; not native Bazel targets yet, so the host's libgssapi_krb5.so.122 and libkrb5.so.122),
-# + wrap (MK_TCP_WRAPPERS on), + crypto; the others linked shared by path as shipped. CONFS (moduli, sshd_config) are install matters.
+# + crypto (tcp_wrappers is not part of 1.7: no libwrap, no hosts.allow); the others linked shared by path as shipped. CONFS (moduli, sshd_config) are install matters.
 _PRE = [
     "//pkgs/security/libssh:libprivatessh.so.5",
     "//pkgs/core/libutil:libutil.so.10",
 ]
-_WRAP = ["//:pruned-excluded-dependency"]
 _POST = ["//pkgs/security/libcrypto:libcrypto.so.35"]
 
 cc_binary(
@@ -32,7 +31,7 @@ cc_binary(
     ] + SKSRCS,
     copts = SSH_COPTS,
     deps = ["//third_party/openssh:openssh_hdrs"],
-    linkopts = shared_link(_PRE)[0] + ["-lgssapi_krb5", "-lkrb5"] + shared_link(_WRAP)[0] + shared_link(_POST)[0],
-    additional_linker_inputs = _PRE + _WRAP + _POST,
+    linkopts = shared_link(_PRE)[0] + ["-lgssapi_krb5", "-lkrb5"] + shared_link(_POST)[0],
+    additional_linker_inputs = _PRE + _POST,
     visibility = ["//visibility:public"],
 )

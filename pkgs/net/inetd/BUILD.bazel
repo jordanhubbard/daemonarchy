@@ -2,7 +2,7 @@ load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("//build:lib.bzl", "shared_link")
 
 # usr.sbin/inetd/Makefile: PROG=inetd, SRCS=inetd.c builtins.c, CFLAGS+=-DLOGIN_CAP, -DINET6 (MK_INET6_SUPPORT yes), -DIPSEC,
-# MK_TCP_WRAPPERS (default yes): -DLIBWRAP and LIBADD+=wrap; LIBADD=util wrap ipsec, linked shared by path as shipped.
+# MK_TCP_WRAPPERS (default yes): tcp_wrappers is not part of 1.7 (no -DLIBWRAP, no wrap); LIBADD=util ipsec, linked shared by path as shipped.
 # CONFS (inetd.conf) is an install step.
 _LIBS = [
     "//pkgs/core/libutil:libutil.so.10",
@@ -18,7 +18,6 @@ cc_binary(
     copts = [
         "-DLOGIN_CAP",
         "-DINET6",
-        "-DLIBWRAP",
         "-DIPSEC",
     ],
     deps = [

@@ -1,7 +1,7 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("//build:lib.bzl", "shared_link")
 
-# usr.sbin/rpcbind/Makefile: SRCS=check_bound.c rpcb_stat.c rpcb_svc_4.c rpcbind.c pmap_svc.c rpcb_svc.c rpcb_svc_com.c security.c warmstart.c util.c; CFLAGS -DPORTMAP, -DINET6 with MK_INET6_SUPPORT (on), -DWARMSTART only with MK_RPCBIND_WARMSTART_SUPPORT (default no: off), -DLIBWRAP with MK_TCP_WRAPPERS (on); LIBADD=util wrap (shared by path). The tests subdirectory is not part of the program.
+# usr.sbin/rpcbind/Makefile: SRCS=check_bound.c rpcb_stat.c rpcb_svc_4.c rpcbind.c pmap_svc.c rpcb_svc.c rpcb_svc_com.c security.c warmstart.c util.c; CFLAGS -DPORTMAP, -DINET6 with MK_INET6_SUPPORT (on), -DWARMSTART only with MK_RPCBIND_WARMSTART_SUPPORT (default no: off), no -DLIBWRAP (tcp_wrappers is not part of 1.7); LIBADD=util (shared by path). The tests subdirectory is not part of the program.
 _LIBS = [
     "//pkgs/core/libutil:libutil.so.10",
 ]
@@ -24,7 +24,6 @@ cc_binary(
     copts = [
         "-DPORTMAP",
         "-DINET6",
-        "-DLIBWRAP",
     ],
     deps = [
         "//pkgs/core/libutil:util_headers",
