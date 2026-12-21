@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Validate a SOURCE.json (reference component, monorepo-supersource-architecture.md section 1b) and fetch it.
+
+    source_ref.py check SOURCE.json            exit 1 with the reasons when a required field is missing
+    source_ref.py fetch SOURCE.json DEST PKGDIR   fetch, patch and verify result_digest into DEST (no Bazel needed)
+
+Required: kind; git: url + full 40-hex commit; tarball: url + sha256; command: name + sha256 (digest of the command's output tree);
+patches (list, may be empty); result_digest (digest of the fetched-plus-patched tree, build/fetch/tree_digest.py).
+A missing commit or digest is a hard error, never a warning.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tree_digest import tree_digest  # noqa: E402
+
+HEX40 = re.compile(r"^[0-9a-f]{40}$")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def problems(d):
+    p = []
+    kind = d.get("kind")
+    if kind == "git":
+        if not d.get("url"):
+            p.append("git: url missing")
+        if not HEX40.match(d.get("commit", "")):
+            p.append("git: full 40-hex commit required")
+    elif kind == "tarball":
+        if not d.get("url"):
+            p.append("tarball: url missing")
+        if not HEX64.match(d.get("sha256", "")):
+            p.append("tarball: sha256 required")
+    elif kind == "command":
+        if not d.get("command"):
+            p.append("command: name missing")
+        if not HEX64.match(d.get("sha256", "")):
+            p.append("command: sha256 of the result tree required")
+    else:
+        p.append("kind must be git, tarball or command")
+    if not isinstance(d.get("patches", None), list):
+        p.append("patches: list required (may be empty)")
+    if not HEX64.match(d.get("result_digest", "")):
+        p.append("result_digest required (tree_digest.py of the fetched and patched tree)")
+    return p
+
+
+def fetch(d, dest, pkgdir, command_dir=None):
+    bad = problems(d)
+    if bad:
+        raise SystemExit("SOURCE.json: " + "; ".join(bad))
+    os.makedirs(dest, exist_ok=True)
+    kind = d["kind"]
+    if kind == "tarball":
+        with tempfile.NamedTemporaryFile(delete=False) as t:
+            with urllib.request.urlopen(d["url"]) as r:
+                shutil.copyfileobj(r, t)
+        got = hashlib.sha256(open(t.name, "rb").read()).hexdigest()
+        if got != d["sha256"]:
+            raise SystemExit("tarball sha256 %s != %s" % (got, d["sha256"]))
+        with tarfile.open(t.name) as tf:
+            tf.extractall(dest, filter="data")
+        os.unlink(t.name)
+        strip = d.get("strip_prefix", "")
+        if strip:
+            src = os.path.join(dest, strip)
+            for n in os.listdir(src):
+                shutil.move(os.path.join(src, n), os.path.join(dest, n))
+            os.rmdir(src)
+    elif kind == "git":
+        subprocess.run(["git", "init", "-q", dest], check=True)
+        subprocess.run(["git", "-C", dest, "fetch", "-q", "--depth", "1", d["url"], d["commit"]], check=True)
+        subprocess.run(["git", "-C", dest, "checkout", "-q", "FETCH_HEAD"], check=True)
+        head = subprocess.run(["git", "-C", dest, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        if head != d["commit"]:
+            raise SystemExit("git HEAD %s != %s" % (head, d["commit"]))
+        shutil.rmtree(os.path.join(dest, ".git"))
+    else:
+        cmd = os.path.join(command_dir or os.path.join(os.path.dirname(os.path.abspath(__file__)), "commands"), d["command"])
+        subprocess.run([cmd] + list(d.get("args", [])) + [dest], check=True)
+        if tree_digest(dest) != d["sha256"]:
+            raise SystemExit("command result digest mismatch")
+    before = {os.path.join(dp, f) for dp, _, fs in os.walk(dest) for f in fs if f.endswith(".orig")}
+    for pf in d["patches"]:
+        subprocess.run(["patch", "-s", "-p%d" % d.get("patch_strip", 1), "-i", os.path.join(pkgdir, pf)], cwd=dest, check=True)
+    for dp, _, fs in os.walk(dest):  # backups patch(1) made are not part of the tree
+        for f in fs:
+            if f.endswith(".orig") and os.path.join(dp, f) not in before:
+                os.unlink(os.path.join(dp, f))
+    got = tree_digest(dest)
+    if got != d["result_digest"]:
+        raise SystemExit("result_digest %s != %s" % (got, d["result_digest"]))
+
+
+def main(argv):
+    if len(argv) >= 3 and argv[1] == "check":
+        d = json.load(open(argv[2]))
+        bad = problems(d)
+        for b in bad:
+            print(argv[2] + ": " + b)
+        return 1 if bad else 0
+    if len(argv) == 5 and argv[1] == "fetch":
+        fetch(json.load(open(argv[2])), argv[3], argv[4])
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

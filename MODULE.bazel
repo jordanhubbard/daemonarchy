@@ -32,3 +32,7 @@ freebsd_sysroot(
 # Distfiles of the converted ports (MONO-001): one repository per port, aliased by the hub; see build/ports/extensions.bzl.
 ports = use_extension("//build/ports:extensions.bzl", "ports")
 use_repo(ports, "ports_hub")
+
+# Reference components (large or non-git sources): fetch + patch driven by each component's SOURCE.json (build/fetch/source_ref.bzl).
+source_refs = use_extension("//build/fetch:source_ref.bzl", "source_refs")
+use_repo(source_refs, "source_refs")

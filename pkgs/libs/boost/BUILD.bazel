@@ -1,0 +1,10 @@
+# Boost 1.92.0 as a reference component: SOURCE.json + patches/ here, the tree fetched by build/fetch/source_ref.bzl.
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"] + glob(["patches/*"]))
+
+# The patched source tree (fetched, patch-applied, digest-verified).
+alias(
+    name = "srcs",
+    actual = "@source_refs//:pkgs_libs_boost",
+)
