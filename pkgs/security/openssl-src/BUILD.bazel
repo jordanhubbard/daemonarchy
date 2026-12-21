@@ -169,3 +169,10 @@ exports_files([
     "providers/common/include/prov/der_slh_dsa.h",
     "providers/common/include/prov/der_wrap.h",
 ])
+
+# The public headers (include/openssl) for the //pkgs/security/openssl:root staging.
+filegroup(
+    name = "public_hdrs",
+    srcs = glob(["include/openssl/*.h"]),
+    visibility = ["//visibility:public"],
+)

@@ -83,3 +83,10 @@ exports_files([
     "tar/bsdtar.1",
     "unzip/bsdunzip.1",
 ])
+
+# The headers lib/libarchive installs (INCS), for the //pkgs/devel/libarchive:root staging.
+filegroup(
+    name = "public_hdrs",
+    srcs = ["libarchive/archive.h", "libarchive/archive_entry.h"],
+    visibility = ["//visibility:public"],
+)

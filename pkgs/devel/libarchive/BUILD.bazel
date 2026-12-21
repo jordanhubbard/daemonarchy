@@ -1,3 +1,4 @@
+load("//build/rules:pkg_root.bzl", "pkg_root")
 load("//pkgs/devel/libz:zl.bzl", "freebsd_lib_ex")
 
 # lib/libarchive/Makefile and Makefile.inc, read by hand: LIB=archive, SHLIB_MAJOR=7, the 125 SRCS of the Makefile
@@ -176,3 +177,15 @@ freebsd_lib_ex(
 )
 
 exports_files(["config_freebsd.h"], visibility = ["//visibility:public"])
+
+pkg_root(
+    name = "root",
+    pname = "libarchive-root",
+    version = "3.8.11",
+    owner = "libarchive",
+    hdrs = ["//pkgs/archivers/libarchive:public_hdrs"],
+    shared = {":libarchive.so.7": "libarchive.so.7"},
+    static = {":archive": "libarchive.a"},
+    pc = {"libarchive": "library that can create and read several streaming archive formats|-larchive|"},
+    visibility = ["//visibility:public"],
+)
