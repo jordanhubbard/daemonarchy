@@ -11,7 +11,8 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/x11/libinput/src"
-meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Ddocumentation=false -Dtests=false -Ddebug-gui=false -Dlibwacom=false -Dlua-plugins=disabled
+for r in $(echo "$DEP_ROOT_DIRS" | tr : " "); do [ -d "$r/include/libepoll-shim" ] && EPOLL="$r"; done
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Ddocumentation=false -Dtests=false -Ddebug-gui=false -Dlibwacom=false -Dlua-plugins=disabled -Depoll-dir="$EPOLL"
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
 # FreeBSD keeps .pc files in libdata/pkgconfig
