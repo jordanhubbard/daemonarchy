@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-2-Clause
+"""Build farm driver: static partitioning of the monorepo targets over workers sharing a Bazel cache.
+
+This is not remote execution. Each worker builds and tests its own share with its own Bazel server, and uploads
+unsigned results to the shared, unauthenticated, dev-only cache. Hosts, jump hosts, users and key paths come from an
+untracked local config (see fleet/farm.example.json); nothing about them is stored in the repository.
+
+  farm.py CONFIG sync    COMMIT              git archive of COMMIT to every worker
+  farm.py CONFIG targets COMMIT              print the sorted target list per ABI
+  farm.py CONFIG plan    COMMIT              print each worker's share
+  farm.py CONFIG run     COMMIT [--mode fill|proof] [--worker NAME] [--report FILE]
+  farm.py CONFIG stop    COMMIT              bazel shutdown on every worker
+
+fill:  all workers at once, each with its share, fresh output root, uploads results, ignores cached results.
+proof: one worker (--worker), the whole list for its ABI, fresh output root, no uploads; every action should be a hit.
+"""
+import argparse, json, re, shlex, subprocess, sys, threading, time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+PATH_TAIL = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+
+def load_config(path):
+    cfg = json.loads(Path(path).read_text())
+    seen = set()
+    for w in cfg["workers"]:
+        for key in ("name", "abi", "ssh"):
+            if key not in w:
+                raise SystemExit("worker lacks %r: %r" % (key, w))
+        if w["abi"] not in ("amd64", "aarch64"):
+            raise SystemExit("unknown abi %r" % w["abi"])
+        if w["name"] in seen:
+            raise SystemExit("duplicate worker %r" % w["name"])
+        seen.add(w["name"])
+    return cfg
+
+
+def profile():
+    return json.loads((ROOT / "fleet/config.json").read_text())
+
+
+def rsh(worker, script, check=True, stdin=None, timeout=None):
+    """Run a shell script on a worker over its ssh command; returns CompletedProcess."""
+    cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote(script)]
+    r = subprocess.run(cmd, stdin=stdin, capture_output=True, text=True, timeout=timeout)
+    if check and r.returncode != 0:
+        raise RuntimeError("%s: exit %d: %s" % (worker["name"], r.returncode, r.stderr.strip()[-400:]))
+    return r
+
+
+def dirs(cfg, worker, commit):
+    base = worker.get("workdir", cfg.get("workdir", "~/bz/farm"))
+    out = worker.get("out_root", cfg.get("out_root", "~/bz/farm-out"))
+    home = lambda p: "$HOME" + p[1:] if p.startswith("~") else p  # sh does not expand a tilde after "="
+    return "%s/%s" % (home(base), commit[:12]), home(out)
+
+
+def resolve_commit(ref):
+    return subprocess.run(["git", "-C", str(ROOT), "rev-parse", ref + "^{commit}"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+
+
+def sync_one(cfg, worker, commit):
+    tree, _ = dirs(cfg, worker, commit)
+    if rsh(worker, 'test -f %s/.synced' % tree, check=False).returncode == 0:
+        return "present"
+    rsh(worker, "mkdir -p %s" % tree)
+    arc = subprocess.Popen(["git", "-C", str(ROOT), "archive", commit], stdout=subprocess.PIPE)
+    cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote("tar -x -C %s && touch %s/.synced" % (tree, tree))]
+    r = subprocess.run(cmd, stdin=arc.stdout, capture_output=True, text=True)
+    arc.stdout.close()
+    if arc.wait() != 0 or r.returncode != 0:
+        raise RuntimeError("%s: sync failed: %s" % (worker["name"], r.stderr.strip()[-400:]))
+    return "synced"
+
+
+def parallel(workers, fn):
+    results, errors = {}, {}
+
+    def go(w):
+        try:
+            results[w["name"]] = fn(w)
+        except Exception as e:  # report every worker, not just the first failure
+            errors[w["name"]] = str(e)
+    threads = [threading.Thread(target=go, args=(w,)) for w in workers]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return results, errors
+
+
+def bazel_prefix(cfg, worker, commit, root):
+    return "cd %s && " % dirs(cfg, worker, commit)[0] + "bazel --output_user_root=%s" % root
+
+
+def query_targets(cfg, worker, commit):
+    """Sorted target labels for this worker's ABI: //:world members plus tests, minus excluded tests."""
+    prof = profile()
+    excluded = set(prof["bazel"]["excluded_tests"])
+    out = dirs(cfg, worker, commit)[1]
+    root = "%s/query-%s" % (out, int(time.time()))
+    q = "labels(members, //:world) + kind(test, //tests:all)"
+    script = "%s query --config=%s --keep_going --output=label '%s' 2>/dev/null; bazel --output_user_root=%s shutdown >/dev/null 2>&1; true" % (
+        bazel_prefix(cfg, worker, commit, root), prof["bazel"]["config"], q, root)
+    r = rsh(worker, script)
+    labels = sorted({l.strip() for l in r.stdout.splitlines() if l.startswith("//")} - excluded)
+    if not labels:
+        raise RuntimeError("%s: bazel query returned no targets: %s" % (worker["name"], r.stderr[-300:]))
+    return labels
+
+
+def partition(targets, workers):
+    """Deterministic weighted round robin: weight is the worker's CPU count. Same input, same shares."""
+    ws = sorted(workers, key=lambda w: w["name"])
+    weight = {w["name"]: max(1, int(w.get("cpus", 1))) for w in ws}
+    shares = {w["name"]: [] for w in ws}
+    for t in sorted(targets):
+        pick = min(ws, key=lambda w: ((len(shares[w["name"]]) + 1) / weight[w["name"]], w["name"]))
+        shares[pick["name"]].append(t)
+    return shares
+
+
+def abi_targets(cfg, commit, by_abi_workers):
+    return {abi: query_targets(cfg, ws[0], commit) for abi, ws in by_abi_workers.items()}
+
+
+def group(workers):
+    g = {}
+    for w in workers:
+        g.setdefault(w["abi"], []).append(w)
+    return g
+
+
+STAT = {
+    "processes": re.compile(r"INFO: (\d+) processes?: ([^\n]*)"),
+    "elapsed": re.compile(r"Elapsed time: ([\d.]+)s"),
+    "executed": re.compile(r"Executed (\d+) out of (\d+) tests?: (\d+) tests? pass"),
+}
+
+
+def parse_log(text):
+    """Pull action counts, cache hits and test results out of a Bazel log."""
+    res = {"actions": 0, "remote_cache_hit": 0, "local_actions": 0}
+    m = STAT["processes"].search(text)
+    if m:
+        res["actions"] = int(m.group(1))
+        for count, kind in re.findall(r"(\d+) ([a-z][\w -]*?)(?:,|\.?$)", m.group(2)):
+            if kind.strip() == "remote cache hit":
+                res["remote_cache_hit"] = int(count)
+            else:
+                res["local_actions"] += int(count)
+    m = STAT["elapsed"].search(text)
+    res["bazel_elapsed_s"] = float(m.group(1)) if m else None
+    m = STAT["executed"].search(text)
+    if m:
+        res["tests_executed"], res["tests_total"], res["tests_pass"] = (int(x) for x in m.groups())
+    res["tests_cached_hits"] = len(re.findall(r"\(cached\)", text))
+    res["failed"] = sorted(set(re.findall(r"^(//\S+)\s+.*FAILED", text, re.M)))
+    res["hit_rate"] = round(res["remote_cache_hit"] / res["actions"], 4) if res["actions"] else None
+    return res
+
+
+def run_script(cfg, worker, commit, run_id, targets, mode):
+    prof = profile()
+    tree, out = dirs(cfg, worker, commit)
+    rundir = "%s/%s" % (out, run_id)
+    cache = worker.get("cache_url", cfg["cache_url"])
+    flags = ["--config=%s" % prof["bazel"]["config"], "--remote_cache=" + cache, "--remote_timeout=60s", "--keep_going",
+             "--jobs=%d" % worker.get("jobs", prof["bazel"]["jobs"]), "--curses=no", "--color=no", "--noshow_progress",
+             "--test_env=PATH=$HOME/bz/bin:" + PATH_TAIL, "--target_pattern_file=%s/targets.txt" % rundir]
+    if mode == "fill":
+        flags += ["--remote_upload_local_results", "--noremote_accept_cached"]
+    else:
+        flags += ["--noremote_upload_local_results", "--remote_accept_cached"]
+    flags += worker.get("bazel_flags", [])
+    return rundir, """#!/bin/sh
+cd %s || exit 97
+start=$(date +%%s)
+bazel --output_user_root=%s/root test %s >%s/bazel.log 2>&1
+echo $? >%s/exit
+echo $(( $(date +%%s) - start )) >%s/seconds
+bazel --output_user_root=%s/root shutdown >/dev/null 2>&1
+touch %s/done
+""" % (tree, rundir, " ".join(flags), rundir, rundir, rundir, rundir, rundir)
+
+
+def run_one(cfg, worker, commit, run_id, targets, mode, poll):
+    rundir, script = run_script(cfg, worker, commit, run_id, targets, mode)
+    rsh(worker, "mkdir -p %s" % rundir)
+    for name, body in (("targets.txt", "\n".join(targets) + "\n"), ("run.sh", script)):
+        cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote("cat > %s/%s" % (rundir, name))]
+        subprocess.run(cmd, input=body, text=True, check=True, capture_output=True)
+    # shell expands $HOME inside run.sh's flags; nohup detaches the build from this ssh session
+    rsh(worker, "cd %s && nohup sh run.sh >/dev/null 2>&1 </dev/null & echo started" % rundir)
+    while rsh(worker, "test -f %s/done" % rundir, check=False).returncode != 0:
+        time.sleep(poll)
+    f = lambda n: rsh(worker, "cat %s/%s" % (rundir, n), check=False).stdout
+    log = rsh(worker, "cat %s/bazel.log" % rundir, check=False, timeout=300).stdout
+    res = parse_log(log)
+    res.update(name=worker["name"], abi=worker["abi"], targets=len(targets), mode=mode,
+               seconds=int(f("seconds").strip() or 0), exit_code=int(f("exit").strip() or -1),
+               passed=int(f("exit").strip() or -1) == 0, log=rundir + "/bazel.log")
+    return res
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("config")
+    ap.add_argument("command", choices=["sync", "targets", "plan", "run", "stop"])
+    ap.add_argument("commit")
+    ap.add_argument("--mode", choices=["fill", "proof"], default="fill")
+    ap.add_argument("--worker", action="append", help="restrict to these workers (required once for proof)")
+    ap.add_argument("--report", help="write the JSON report here")
+    ap.add_argument("--poll", type=int, default=30)
+    a = ap.parse_args(argv)
+    cfg = load_config(a.config)
+    commit = resolve_commit(a.commit)
+    workers = [w for w in cfg["workers"] if not a.worker or w["name"] in a.worker]
+    if not workers:
+        raise SystemExit("no matching workers")
+    if a.command == "sync":
+        res, err = parallel(workers, lambda w: sync_one(cfg, w, commit))
+        print(json.dumps({"commit": commit, "results": res, "errors": err}, indent=1))
+        return 1 if err else 0
+    if a.command == "stop":
+        def stop(w):
+            return rsh(w, "for d in %s/*/root; do bazel --output_user_root=$d shutdown >/dev/null 2>&1; done; true" % dirs(cfg, w, commit)[1]).returncode
+        res, err = parallel(workers, stop)
+        print(json.dumps({"results": res, "errors": err}))
+        return 1 if err else 0
+    res, err = parallel(workers, lambda w: sync_one(cfg, w, commit))  # a no-op when the tree is already there
+    if err:
+        raise SystemExit("sync failed: %s" % json.dumps(err))
+    by_abi = group(workers)
+    lists = abi_targets(cfg, commit, by_abi)
+    if a.command == "targets":
+        print(json.dumps(lists, indent=1))
+        return 0
+    if a.mode == "proof":
+        if len(workers) != 1:
+            raise SystemExit("proof mode needs exactly one --worker")
+        shares = {workers[0]["name"]: lists[workers[0]["abi"]]}
+    else:
+        shares = {}
+        for abi, ws in by_abi.items():
+            shares.update(partition(lists[abi], ws))
+    if a.command == "plan":
+        print(json.dumps({k: {"count": len(v), "first": v[:3]} for k, v in shares.items()}, indent=1))
+        return 0
+    run_id = time.strftime("%Y%m%d-%H%M%S")
+    t0 = time.time()
+    res, err = parallel(workers, lambda w: run_one(cfg, w, commit, run_id, shares[w["name"]], a.mode, a.poll))
+    report = {"commit": commit, "mode": a.mode, "run_id": run_id, "wall_seconds": int(time.time() - t0),
+              "workers": [res[k] for k in sorted(res)], "errors": err,
+              "all_passed": not err and all(r["passed"] for r in res.values())}
+    text = json.dumps(report, indent=1)
+    if a.report:
+        Path(a.report).write_text(text + "\n")
+    print(text)
+    return 0 if report["all_passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

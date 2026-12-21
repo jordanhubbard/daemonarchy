@@ -549,6 +549,11 @@ TEST_INPUTS = {
         "//:overlay/usr/local/lib/daemonarchy-visual/daemonarchy_visual/windows.py",
         "//:scripts/extension-bundle.py",
     ],
+    "farm_py": [
+        "//:fleet/config.json",
+        "//:fleet/farm.example.json",
+        "//:scripts/fleet/farm.py",
+    ],
     "fleet_config_py": [
         "//:.claude/skills/fleet-workers/SKILL.md",
         "//:fleet/config.json",
