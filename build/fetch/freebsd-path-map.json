@@ -781,8 +781,8 @@
    "reason": "1.7 targets amd64 and aarch64 only",
    "unless_prefix": [
     "sys/i386/include",
-    "cddl/contrib/opensolaris/lib/libdtrace/i386",
-    "contrib/llvm-project/compiler-rt/lib/builtins/i386"
+    "contrib/llvm-project/compiler-rt/lib/builtins/i386",
+    "cddl/contrib/opensolaris/lib/libdtrace/i386"
    ]
   },
   {
