@@ -43,19 +43,16 @@ dep_rt = cc.find_library('rt')
 input_h = dir_root / 'include' / 'linux' / host_machine.system() / 'input.h'
 input_event_codes_h = dir_root / 'include' / 'linux' / host_machine.system() / 'input-event-codes.h'
 
-# event-names.h
-make_event_names = find_program('libevdev/make-event-names.py')
-event_names_h = configure_file(input: 'libevdev/libevdev.h',
-			       output: 'event-names.h',
-			       command: [make_event_names, input_h, input_event_codes_h],
-			       capture: true)
+# event-names.h: generated at import time by libevdev/make-event-names.py (Python) from include/linux/freebsd/{input,input-event-codes}.h,
+# so the build needs no Python (Daemonarchy: Python is optional)
+event_names_h = files('libevdev/event-names.h')
 
 
 # libevdev.so
 install_headers('libevdev/libevdev.h',
 		'libevdev/libevdev-uinput.h',
 		subdir: 'libevdev-1.0/libevdev')
-src_libevdev = [event_names_h] + files(
+src_libevdev = event_names_h + files(
 	'libevdev/libevdev.h',
 	'libevdev/libevdev-int.h',
 	'libevdev/libevdev-util.h',
