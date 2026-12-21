@@ -38,8 +38,13 @@ def mem_info():
             return m["MemTotal"], m.get("MemAvailable", m["MemFree"])
         total = int(_sysctl("hw.physmem"))
         ps = int(_sysctl("hw.pagesize") or 4096)
-        free = sum(int(_sysctl("vm.stats.vm.v_%s_count" % n) or 0) for n in ("free", "inactive"))
-        return total, min(total, free * ps)
+        free = sum(int(_sysctl("vm.stats.vm.v_%s_count" % n) or 0) for n in ("free", "inactive", "laundry"))
+        avail = free * ps
+        # The ZFS ARC is wired memory but is given back under pressure: count what is above its floor as available.
+        arc, arc_min = _sysctl("kstat.zfs.misc.arcstats.size"), _sysctl("kstat.zfs.misc.arcstats.c_min")
+        if arc.isdigit() and arc_min.isdigit():
+            avail += max(0, int(arc) - int(arc_min))
+        return total, min(total, avail)
     except (OSError, ValueError, KeyError):
         return None
 
@@ -89,9 +94,9 @@ def group_rss(pgids):
 class Resources:
     """Cached utilization snapshot; sample() is called from the service tick."""
 
-    def __init__(self, work_root, disk_budget=None, used_fn=None):
-        self.work_root, self.disk_budget, self.used_fn = work_root, disk_budget, used_fn
-        self._prev = cpu_times()
+    def __init__(self, work_root, disk_budget=None, used_fn=None, metrics=("cpu", "mem", "disk")):
+        self.work_root, self.disk_budget, self.used_fn, self.metrics = work_root, disk_budget, used_fn, tuple(metrics)
+        self._prev, self._prev_t = cpu_times(), time.monotonic()
         self._cpu = 0.0
         self._lock = threading.Lock()
         self.snap = self.sample()
@@ -103,12 +108,15 @@ class Resources:
 
     def sample(self):
         with self._lock:
-            cur = cpu_times()
-            if cur and self._prev and cur[1] > self._prev[1]:
-                self._cpu = (cur[0] - self._prev[0]) / float(cur[1] - self._prev[1])
-            elif not cur:
+            cur, now = cpu_times(), time.monotonic()
+            if not cur:
                 self._cpu = min(1.0, os.getloadavg()[0] / (os.cpu_count() or 1))
-            self._prev = cur
+            elif self._prev and now - self._prev_t >= 1.0 and cur[1] > self._prev[1]:
+                # a window of at least a second, so a 0.1 s tick does not read noise
+                self._cpu = (cur[0] - self._prev[0]) / float(cur[1] - self._prev[1])
+                self._prev, self._prev_t = cur, now
+            elif not self._prev:
+                self._prev, self._prev_t = cur, now
             mi = mem_info()
             mem = 1.0 - mi[1] / float(mi[0]) if mi and mi[0] else 0.0
             dt, df = disk_info(self.work_root)
@@ -117,7 +125,7 @@ class Resources:
                 disk = max(disk, self.used_fn() / float(self.disk_budget))
             u = {"cpu": round(max(0.0, min(1.0, self._cpu)), 4), "mem": round(max(0.0, min(1.0, mem)), 4),
                  "disk": round(max(0.0, min(1.0, disk)), 4)}
-            u["max"] = max(u.values())
+            u["max"] = max(u[m] for m in self.metrics)     # the metrics that count toward back-pressure; all are reported
             self.snap = u
             return u
 

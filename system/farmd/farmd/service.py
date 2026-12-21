@@ -27,7 +27,7 @@ class Farm:
     def __init__(self, cfg, util_fn=None, clock=time.time):
         self.cfg, self.clock = cfg, clock
         self.store = store.Store(cfg["state_dir"])
-        self.res = resources.Resources(self.store.root, cfg["disk_budget_bytes"], self.store.total_size)
+        self.res = resources.Resources(self.store.root, cfg["disk_budget_bytes"], self.store.total_size, cfg["metrics"])
         self.util_fn = util_fn or self.res.utilization
         self.sched = Scheduler(cfg, self.util_fn, totals_fn=self.res.totals)
         self.tasks, self.rt, self.lock = {}, {}, threading.RLock()
@@ -335,7 +335,9 @@ class Farm:
 
         def limits():
             resource.setrlimit(resource.RLIMIT_CPU, (lim["cpu_seconds"], lim["cpu_seconds"]))
-            resource.setrlimit(resource.RLIMIT_FSIZE, (lim["disk_bytes"], lim["disk_bytes"]))
+            # one file may overshoot the quota by at most 1 MiB, so the monitor can see (and report) a breach
+            fs = lim["disk_bytes"] + (1 << 20)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (fs, fs))
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
         t["state"], t["started"] = "running", self.clock()
         try:
@@ -395,7 +397,7 @@ class Farm:
                     rt["usage"] = {"rss_bytes": rss, "wall_seconds": round(now - t0, 1)}
                     if rss > lim["mem_bytes"]:
                         self._stop(t["id"], "memory limit exceeded", "failed")
-                    elif resources.tree_size(d) - self._log_size(d) > lim["disk_bytes"]:
+                    elif self._task_disk(d) > lim["disk_bytes"]:
                         self._stop(t["id"], "disk quota exceeded", "failed")
                     elif self._log_size(d) > lim["log_bytes"]:
                         self._stop(t["id"], "output limit exceeded", "failed")
@@ -412,7 +414,7 @@ class Farm:
             t["signal"] = -code if code < 0 else None
             if ru:
                 t["usage"] = {"cpu_user": round(ru.ru_utime, 3), "cpu_sys": round(ru.ru_stime, 3), "maxrss_kb": ru.ru_maxrss,
-                              "wall_seconds": round(time.monotonic() - t0, 3), "disk_bytes": resources.tree_size(d)}
+                              "wall_seconds": round(time.monotonic() - t0, 3), "disk_bytes": self._task_disk(d)}
             if rt["reason"]:
                 t["state"] = rt["final"]
                 t["error"] = rt["reason"] if rt["final"] == "failed" else "cancelled while running"
@@ -428,6 +430,11 @@ class Farm:
         self.pump()
         if self.updater:
             self.updater.nudge()
+
+    @staticmethod
+    def _task_disk(d):
+        """Bytes the task itself holds: its in, out, work and tmp directories (not farmd's record or the log)."""
+        return sum(resources.tree_size(os.path.join(d, s)) for s in ("in", "out", "work", "tmp"))
 
     def _log_size(self, d):
         try:

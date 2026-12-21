@@ -60,7 +60,7 @@ class TwoWorkers(unittest.TestCase):
     def test_overloaded_worker_503_fails_over(self):
         # thresholds so low that any real utilization is at or above "reject": deterministic 503 on worker a
         a = self.spawn("a", thresholds={"run": 0.0001, "reject": 0.0001})
-        b = self.spawn("b")
+        b = self.spawn("b", thresholds={"run": 1.0, "reject": 1.0}, metrics=["disk"])
         with self.assertRaises(client.BackPressure) as bp:
             a.submit("echo", ["x"])
         self.assertEqual((bp.exception.status, bp.exception.code), (503, "overloaded"))
@@ -75,8 +75,9 @@ class TwoWorkers(unittest.TestCase):
         self.assertEqual(a.status()["counters"]["rejected"], 2)             # the direct submit and the first try of submit_any
 
     def test_full_backlog_429_fails_over_and_cli(self):
-        a = self.spawn("a", max_running=1, max_backlog=1)
-        b = self.spawn("b")
+        calm = {"run": 1.0, "reject": 1.0}                # only the bounded backlog may refuse here; a busy host's CPU must not (metrics=disk)
+        a = self.spawn("a", max_running=1, max_backlog=1, thresholds=calm, metrics=["disk"])
+        b = self.spawn("b", thresholds=calm, metrics=["disk"])
         busy = a.submit("sleep", ["30"])
         wait_for(lambda: a.get(busy["id"])["state"] == "running")
         waiting = a.submit("echo", ["queued"])                     # fills the backlog
@@ -98,7 +99,7 @@ class TwoWorkers(unittest.TestCase):
         self.assertEqual(json.loads(out.stdout)["worker"], "b")
         # explicit cancel of the queued task frees backlog on a; the running one is cancelled by its group
         self.assertEqual(a.cancel(waiting["id"])["state"], "cancelled")
-        self.assertEqual(a.status()["accepting"], "backlog")
+        self.assertEqual(a.status()["backlog"]["length"], 0)
         a.cancel(busy["id"])
         self.assertEqual(a.wait(busy["id"])["state"], "cancelled")
 
@@ -110,14 +111,14 @@ class TwoWorkers(unittest.TestCase):
             client.submit_any(client.load_workers(self.workers_file()), "echo")
 
     def test_unreachable_worker_is_skipped(self):
-        self.spawn("b")
+        self.spawn("b", thresholds={"run": 1.0, "reject": 1.0}, metrics=["disk"])
         ws = client.load_workers(self.workers_file())
         dead = client.Client("http://127.0.0.1:%d" % free_port(), token=self.token, name="dead", timeout=1)
         w, t = client.submit_any([dead] + ws, "echo", args=["ok"])
         self.assertEqual(w.name, "b")
 
     def test_sigterm_stops_running_tasks_and_restart_recovers_queue(self):
-        a = self.spawn("a", max_running=1, max_backlog=5)
+        a = self.spawn("a", max_running=1, max_backlog=5, thresholds={"run": 1.0, "reject": 1.0}, metrics=["disk"])
         run = a.submit("sleep", ["30"]); q = a.submit("echo", ["later"])
         wait_for(lambda: a.get(run["id"])["state"] == "running")
         p = self.procs[-1]

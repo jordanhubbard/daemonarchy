@@ -19,6 +19,7 @@ DEFAULTS = {
     "kill_grace": 5.0,
     "limit_check": 1.0,
     "disk_budget_bytes": None,
+    "metrics": ["cpu", "mem", "disk"],
     "limits": {"wall_seconds": 7200, "cpu_seconds": 7200, "mem_bytes": 8 << 30, "disk_bytes": 8 << 30,
                "log_bytes": 16 << 20, "max_inputs_bytes": 1 << 20},
     "default_limits": {"wall_seconds": 3600, "cpu_seconds": 3600, "mem_bytes": 2 << 30, "disk_bytes": 2 << 30,
@@ -54,6 +55,8 @@ def load(path_or_dict):
     t = cfg["thresholds"]
     if not (0 < t["run"] <= t["reject"] <= 1.0):
         raise ValueError("need 0 < thresholds.run <= thresholds.reject <= 1")
+    if not cfg["metrics"] or not set(cfg["metrics"]) <= {"cpu", "mem", "disk"}:
+        raise ValueError("metrics must be a non-empty subset of cpu, mem, disk")
     if cfg["max_backlog"] < 0:
         raise ValueError("max_backlog must be >= 0")
     if not cfg["listen"] and not cfg["unix_socket"]:

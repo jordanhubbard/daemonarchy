@@ -96,7 +96,7 @@ class FarmTests(unittest.TestCase):
         self.assertEqual(self.done(t["id"])["error"], "output limit exceeded")
         t = self.farm.submit(CLIENT, {"kind": "sh", "args": ["head -c 3000000 /dev/zero > $FARMD_OUT/big; sleep 30"],
                                       "resources": {"disk_bytes": 1000000}})
-        self.assertIn(self.done(t["id"])["error"], ("disk quota exceeded", "terminated by signal 25"))
+        self.assertEqual(self.done(t["id"])["error"], "disk quota exceeded")
 
     def test_limits_cannot_exceed_node_maximum(self):
         with self.assertRaises(service.ApiError) as c:
@@ -174,6 +174,38 @@ class FarmTests(unittest.TestCase):
         self.assertEqual(f2.tasks[r["id"]]["state"], "failed")
         self.assertEqual(f2.tasks[r["id"]]["error"], "interrupted by restart")
         self.assertEqual(f2._seq, max(x["seq"] for x in f2.tasks.values()))
+
+
+class ResourceTests(unittest.TestCase):
+    def test_sample_ranges_and_metrics_selection(self):
+        from farmd import resources
+        td = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, td, True)
+        r = resources.Resources(td)
+        u = r.sample()
+        self.assertEqual(set(u), {"cpu", "mem", "disk", "max"})
+        self.assertTrue(all(0.0 <= v <= 1.0 for v in u.values()))
+        self.assertEqual(u["max"], max(u["cpu"], u["mem"], u["disk"]))
+        d = resources.Resources(td, metrics=["disk"]).sample()
+        self.assertEqual(d["max"], d["disk"])
+        tot = r.totals()
+        self.assertGreaterEqual(tot["cpus"], 1)
+        self.assertGreater(tot["mem_total"], 0)
+        self.assertGreater(tot["disk_total"], tot["disk_free"] - 1)
+
+    def test_group_rss_sees_own_group(self):
+        from farmd import resources
+        p = __import__("subprocess").Popen(["/bin/sleep", "5"], start_new_session=True)
+        self.addCleanup(p.kill)
+        wait_for(lambda: resources.group_rss([p.pid])[p.pid] > 0)      # the child may not have called setsid yet
+
+    def test_tree_size_does_not_follow_symlinks(self):
+        from farmd import resources
+        td = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, td, True)
+        big = os.path.join(td, "big"); os.makedirs(big); open(os.path.join(big, "f"), "wb").write(b"x" * 5000)
+        d = os.path.join(td, "d"); os.makedirs(d); os.symlink(big, os.path.join(d, "l"))
+        self.assertLess(resources.tree_size(d), 5000)
 
 
 class GcTests(unittest.TestCase):

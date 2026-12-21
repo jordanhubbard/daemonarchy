@@ -123,7 +123,7 @@ Every transition is written to the task's `task.json` (write to a temp file, fsy
 ## Scheduler and back-pressure
 
 Utilization is the maximum of three measured fractions, each 0 to 1: CPU busy, memory in use, and disk (the larger of the
-work file system's used fraction and farmd's use of its optional `disk_budget_bytes`). Thresholds, both configurable:
+work file system's used fraction and farmd's use of its optional `disk_budget_bytes`). `metrics` (default all three) chooses which of them count toward back-pressure; all are still reported. Thresholds, both configurable:
 
 - `thresholds.run` (default 0.80): below it, queued work may start.
 - `thresholds.reject` (default 0.95): at or above it, new submissions are rejected (503).
