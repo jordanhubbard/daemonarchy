@@ -27,7 +27,7 @@ A component is addressed by its label `//pkgs/<category>/<name>` and by its iden
 
 ### Base set and extensions
 
-The base set is the 61 FreeBSD ports categories (`ports-mgmt` excluded: 1.7 has no pkg(8)). A category is created only when a component lands in it; the language categories (`japanese`, ...) exist only because ports import brings them. Six categories are added because the base system has things ports never had:
+The base set is the 62 FreeBSD ports categories (`ports-mgmt` excluded: 1.7 has no pkg(8)). A category is created only when a component lands in it; the language categories (`japanese`, ...) exist only because ports import brings them. Six categories are added because the base system has things ports never had:
 
 | New category | Holds | Why it is not an existing category |
 |---|---|---|
@@ -38,10 +38,10 @@ The base set is the 61 FreeBSD ports categories (`ports-mgmt` excluded: 1.7 has 
 | `toolchain` | compilers, C++ runtime, elftoolchain (ar, nm, strings...), binary inspection | ports split these between `lang` and `devel`; in the base they are one bootstrap unit |
 | `core` | POSIX and BSD user utilities (ls, cp, sort, sed, find, kill...) | ports never packaged them because the base provided them; they are the one population with no ports home |
 
-Everything else in the base is mapped into an existing ports category by what the thing does, not where it was installed: `ssh*`, `audit*`, `openssl`, `krb5` go to `security`; `ifconfig`, `route`, `ping`, `tcpdump`, NFS and NIS go to `net`; `mount*`, `newfs*`, `fsck*`, OpenZFS go to `filesystems`; `sh`, `csh` to `shells`; `tar`, `gzip`, `xz` to `archivers`; `ps`, `top`, `sysctl`, `jail`, `service`, `cron` to `sysutils`. Roughly 40 base components were reclassified out of what would have been `core`, which keeps `core` at about 100 members instead of the 560 files of `bin/` and `usr.bin/`.
+Everything else in the base is mapped into an existing ports category by what the thing does, not where it was installed: `ssh*`, `audit*`, `openssl`, `krb5` go to `security`; `ifconfig`, `route`, `ping`, `tcpdump`, NFS and NIS go to `net`; `mount*`, `newfs*`, `fsck*`, OpenZFS go to `filesystems`; `sh`, `csh` to `shells`; `tar`, `gzip`, `xz` to `archivers`; `ps`, `top`, `sysctl`, `jail`, `service`, `cron` to `sysutils`. Only about 100 components stay in `core`, against the roughly 560 entries of the old `pkgs/core`; most of that folder was never a POSIX utility.
 
 Counts from the committed map (components that exist or are scheduled to be imported; pruned wrappers excluded):
-`devel` 318, `sysutils` 277, `net` 181, `core` 104, `security` 101, `textproc` 67, `filesystems` 59, `toolchain` 53, `graphics` 49, `audio` 48, `libc` 46, `archivers` 36, `x11-fonts` 35, `math` 34, `www` 33, `misc` 25, `games` 19, `x11` 18, `mail` 16, `multimedia` 16, `boot` 15, `print` 15, `lang` 10, `databases` 10, `editors` 8, `emulators` 7, `shells` 6, `x11-toolkits` 6, `java` 6, `comms` 6, `japanese` 5, `science` 4, `dns` 4, `kernel` 3, `chinese` 3, `korean` 3, `cad` 3, `benchmarks` 3, `converters` 3, `irc` 2, `net-mgmt` 2, `drivers` 1, and singletons (`german`, `arabic`, `net-im`, `deskutils`, `x11-themes`, `ftp`). 48 categories in use: 42 ports categories and the six above. The 1,792 py-, p5- and rubygem wrapper ports slated for pruning are mapped as `pruned`.
+`devel` 318, `sysutils` 277, `net` 181, `core` 104, `security` 101, `textproc` 67, `filesystems` 59, `toolchain` 53, `graphics` 49, `audio` 48, `libc` 46, `archivers` 36, `x11-fonts` 35, `math` 34, `www` 33, `misc` 25, `games` 19, `x11` 18, `mail` 16, `multimedia` 16, `boot` 15, `print` 15, `lang` 10, `databases` 10, `editors` 8, `emulators` 7, `shells` 6, `x11-toolkits` 6, `java` 6, `comms` 6, `japanese` 5, `science` 4, `dns` 4, `kernel` 3, `chinese` 3, `korean` 3, `cad` 3, `benchmarks` 3, `converters` 3, `irc` 2, `net-mgmt` 2, `drivers` 1, and singletons (`german`, `arabic`, `net-im`, `deskutils`, `x11-themes`, `ftp`). 48 categories in use: 42 ports categories and the six above (`drivers` and `kernel` hold one and three components). The 1,792 py-, p5- and rubygem wrapper ports slated for pruning are mapped as `pruned`.
 
 This replaces the earlier coarse domains (`core`, `dev`, `libs`, `net`, `security`, `storage`, `sys`, `containers`, plus the `apps` and `desktop` domains used by `genpathmap.py` `PORT_DOMAIN`). Those domains were a lossy fold of ports categories (`dev` held `devel`, `lang`, `java`, `benchmarks`) that destroyed the information ports already encode; the ports origin `category/port` becomes the path `pkgs/category/port`, which is the identity an upstream-sync tool wants.
 
@@ -50,13 +50,13 @@ This replaces the earlier coarse domains (`core`, `dev`, `libs`, `net`, `securit
 Recommendation: no. Make `kernel`, `drivers` and `boot` categories, and dissolve `system/`.
 
 - For: one rule (every shipped component is `pkgs/<category>/<name>`), one label shape for every tool and rule, one INDEX and one `ls pkgs/*` view; `//pkgs/kernel/...` still allows a package-wide visibility and CODEOWNERS rule, so the review boundary a top-level root gave is kept by the category. The kernel also needs to be a Bazel package that other packages depend on, exactly like libraries.
-- Against: `kernel/core` is not a normal package. It is a huge tree (`sys/`) with its own subpackages and a one-time path change cost to everything that spells `//kernel/core/...` (about 20 percent of the label rewrites in the dry run). Churn in `git blame` and any out-of-tree patch that carries the old path. Mitigation: `git mv` preserves history, and `rename_taxonomy.py` rewrites patch and provenance paths.
+- Against: `kernel/core` is not a normal package. It is a huge tree (`sys/`) with its own subpackages and a one-time path change cost to everything that spells `//kernel/core/...`. Churn in `git blame` and any out-of-tree patch that carries the old path. Mitigation: `git mv` preserves history, and `rename_taxonomy.py` rewrites patch and provenance paths.
 - `system/installer` becomes `pkgs/sysutils/daemonarchy-install`; `system/share` and `system/shims` become `pkgs/core/share` and `pkgs/core/shims`. `apps/daemonarchy-pkg` becomes `pkgs/sysutils/daemonarchy-pkg`.
 - Not packages, so not moved: `build/`, `tests/`, `docs/`, `tools/`, `release/`, `images/`, `keys/`, `licenses/`, `overlay*`, `profiles/`, `secureboot/` (boot keys and policy, referenced by the `boot` category), `components/` and `native/` (component identity records and worker tooling).
 
 ### Destination path is metadata
 
-A component's install location (`/bin`, `/usr/sbin`, `/usr/libexec`, a Nix store output) is a property of the package, not of where its source lives. It is recorded as package metadata and carried by the `PkgOutputInfo` provider the rules already emit (`install_path` per output). The path map's old `from_prefix` is kept in `freebsd-path-map.json` and the map's `origin` column (`src:bin/ls`) so the historical view is still answerable: a generated alternate view lists components by install path (below). `ls` lives in `pkgs/core/ls` and installs to `/bin/ls`; nobody has to know that the second fact once decided the first.
+A component's install location (`/bin`, `/usr/sbin`, `/usr/libexec`, a Nix store output) is a property of the package, not of where its source lives. It is recorded as package metadata, to be carried by the `PkgOutputInfo` the rules already emit (the exact field is a follow-up). The path map's old `from_prefix` is kept in `freebsd-path-map.json` and the map's `origin` column (`src:bin/ls`) so the historical view is still answerable: a generated alternate view lists components by install path (below). `ls` lives in `pkgs/core/ls` and installs to `/bin/ls`; nobody has to know that the second fact once decided the first.
 
 ### Naming collisions
 
@@ -108,7 +108,7 @@ Action cache keys include the source paths of inputs and the package label of ev
 
 | | |
 |---|---|
-| components moved | 1,412 (918 base + 463 ports + others; 1,792 pruned wrappers stay where they are) |
+| directories moved | 1,127 existing component directories (1,412 reference rewrites including 285 not-yet-imported ports); 1,792 pruned wrappers stay where they are |
 | files rewritten / references rewritten | 1,723 / 62,179 |
 | time | dry run 2.2 s; `--apply` 3.8 s including `git add`; `--check` 0.2 s (static) |
 | static label check after apply | 12,359 labels: 0 introduced problems. 208 labels were already unresolved before the rename and stay so (for example `//third_party/bearssl` and `//pkgs/storage/ctfconvert`, not yet imported); 294 point at ports not yet imported; 478 at pruned wrappers |
@@ -118,7 +118,7 @@ What breaks and what does not:
 
 - Labels that already pointed at a not-yet-imported or pruned package still do not resolve; the rename neither fixes nor worsens them. The pruning work removes the pruned references.
 - Duplicates (38) get `-src` or `-<olddomain>` names. Their dependents are rewritten correctly, but the duplication itself remains until the dedupe decisions are made.
-- Starlark `load("//pkgs/storage:zfs.bzl", ...)` moves to `//pkgs/filesystems:zfs.bzl`. The stray `pkgs/storage/ssh.mk` style exports stay where they are.
+- Starlark `load("//pkgs/storage:zfs.bzl", ...)` moves to `//pkgs/filesystems:zfs.bzl`.
 - Text that spells a component by a computed string (for example a name built from `domain + "/" + name` in a script) is invisible to a text rewrite. `--check --bazel` finds those that matter.
 - Absolute install paths in package metadata and tests are untouched on purpose (destination is metadata).
 
