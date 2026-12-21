@@ -1,3 +1,5 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
 package(default_visibility = ["//visibility:public"])
 
 exports_files([
@@ -10,5 +12,14 @@ exports_files([
 filegroup(
     name = "hdrs",
     srcs = glob(["*.h", "*.inc", "linux*_syscalls.c"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+
+# The headers as <compat/linux/...>, the path the FreeBSD sources include them by.
+cc_library(
+    name = "compat_linux",
+    hdrs = glob(["*.h", "*.inc"], allow_empty = True),
+    include_prefix = "compat/linux",
+    strip_include_prefix = ".",
     visibility = ["//visibility:public"],
 )
