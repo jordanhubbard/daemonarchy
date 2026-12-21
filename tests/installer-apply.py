@@ -20,7 +20,7 @@ ROOT = pathlib.Path(__file__).absolute().parents[1]     # not resolve(): under B
 sys.path.insert(0, str(ROOT / "system" / "installer"))
 
 from daemonarchy_install import (apply as ap, bootentry, capacity, catalog, config as cfg, distlib, ed25519 as ed,  # noqa: E402
-                                 model, pkglayout, plan as planner, render, verify)
+                                 mkset, model, pkglayout, plan as planner, render, verify)
 
 dist = distlib.load()
 GIB = model.GIB
@@ -268,6 +268,63 @@ class PkgLayoutTests(Base):
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "x")))
 
 
+class MkSetTests(Base):
+    def tree(self):
+        src = os.path.join(self.tmp, "src")
+        for d in ("bin", "etc", "var/empty", "usr/share/doc", "tmp"):
+            os.makedirs(os.path.join(src, d))
+        write(os.path.join(src, "bin/sh"), b"#!shell\n" * 50)
+        os.chmod(os.path.join(src, "bin/sh"), 0o4755)
+        os.link(os.path.join(src, "bin/sh"), os.path.join(src, "bin/sh2"))
+        os.symlink("sh", os.path.join(src, "bin/csh"))
+        write(os.path.join(src, "etc/master.passwd"), b"root:*:0:0::0:0:Charlie:/root:/bin/sh\ntester:*:1001:1001::0:0:T:/home/tester:/bin/sh\n")
+        write(os.path.join(src, "etc/ssh_host_key"), b"PRIVATE")
+        write(os.path.join(src, "usr/share/doc/readme"), b"doc")
+        os.chmod(os.path.join(src, "var/empty"), 0o555)
+        os.chmod(os.path.join(src, "tmp"), 0o1777)
+        return src
+
+    def test_round_trip_through_pack_and_install(self):
+        src = self.tree()
+        specs = [{"name": "base", "version": "1", "include": ["bin", "etc", "var", "usr"], "exclude": ["etc/ssh_host_*", "usr/share/doc*"],
+                  "overrides": {"etc/master.passwd": b"root:*:0:0::0:0:Charlie:/root:/bin/sh\n"}, "dirs": [("tmp", 0o1777)]}]
+        out = os.path.join(self.tmp, "store")
+        [path] = mkset.make_packages(src, specs, out)
+        self.assertRegex(os.path.basename(path), r"^[0123456789abcdfghijklmnpqrsvwxyz]{32}-base-1$")
+        dist_out = os.path.join(self.tmp, "dist")
+        digest = dist.pack(dist.ChunkStore(dist_out, dist.Zstd()), [path], "base", "1", abi=ABI, params={"min": 64 << 10, "avg": 256 << 10, "max": 1 << 20})
+        t = os.path.join(self.tmp, "t")
+        store = os.path.join(self.tmp, "unpacked")
+        dist.unpack(digest, [dist_out], store)
+        base = os.listdir(store)[0]
+        pkglayout.lay_out(store, [base], t)
+        self.assertEqual(stat.S_IMODE(os.stat(t + "/bin/sh").st_mode), 0o4755)
+        self.assertEqual(os.stat(t + "/bin/sh").st_ino, os.stat(t + "/bin/sh2").st_ino)
+        self.assertEqual(os.readlink(t + "/bin/csh"), "sh")
+        self.assertEqual(stat.S_IMODE(os.stat(t + "/tmp").st_mode), 0o1777)
+        self.assertEqual(stat.S_IMODE(os.stat(t + "/var/empty").st_mode), 0o555)
+        self.assertEqual(read(t + "/etc/master.passwd"), "root:*:0:0::0:0:Charlie:/root:/bin/sh\n")      # the override, without tester
+        self.assertFalse(os.path.exists(t + "/etc/ssh_host_key"))
+        self.assertFalse(os.path.exists(t + "/usr/share/doc"))
+        self.assertEqual(os.listdir(os.path.dirname(path)), [os.path.basename(path)])                      # no temporary left behind
+
+    def test_same_content_same_name(self):
+        src = self.tree()
+        spec = {"name": "base", "include": ["bin"]}
+        a = mkset.make_packages(src, [spec], os.path.join(self.tmp, "o1"))[0]
+        b = mkset.make_packages(src, [spec], os.path.join(self.tmp, "o2"))[0]
+        self.assertEqual(os.path.basename(a), os.path.basename(b))
+        write(os.path.join(src, "bin/new"), b"x")
+        c = mkset.make_packages(src, [spec], os.path.join(self.tmp, "o3"))[0]
+        self.assertNotEqual(os.path.basename(a), os.path.basename(c))
+
+    def test_directory_entries(self):
+        self.assertEqual(pkglayout.parse_manifest("d 1777 tmp\nd 0755 var/empty"), [("d", "tmp", "1777"), ("d", "var/empty", "0755")])
+        for bad in ("d tmp", "d 99999 tmp"):
+            with self.assertRaises(pkglayout.LayoutError):
+                pkglayout.parse_manifest(bad)
+
+
 class CapacityTests(Base):
     def test_good_and_counterfeit(self):
         path = os.path.join(self.tmp, "disk")
@@ -319,7 +376,7 @@ class InstallTests(Base):
         w = World(self.tmp)
         w.runner().run(w.plan)
         flat = [" ".join(c) for c in w.rec.calls]
-        self.assertIn("gpart destroy -F nda0", flat)
+        self.assertTrue(any(c.endswith("gpart-destroy nda0") for c in flat))
         self.assertTrue(any(c.startswith("zpool create") for c in flat))
         self.assertTrue(any(c.startswith("pw -R") and "useradd" in c for c in flat))
         self.assertFalse(any(HASH in c for c in flat), "a password hash was passed on a command line")
@@ -342,7 +399,7 @@ class InstallTests(Base):
         self.assertEqual(cm.exception.step, "fetch-set")
         self.assertIn("no valid signature", cm.exception.reason)
         self.assertTrue(cm.exception.rolled_back)
-        undo = [" ".join(c) for c in w.rec.calls[-8:]]
+        undo = [" ".join(c) for c in w.rec.calls[-20:]]
         self.assertEqual(undo[-1], "gpart destroy -F nda0")
         self.assertLess(undo.index("umount %s/boot/efi" % w.root), undo.index("zpool destroy -f zroot"))
         self.assertFalse(os.path.exists(w.root + "/nix/store"))
@@ -384,11 +441,11 @@ class InstallTests(Base):
         with self.assertRaises(ap.InstallFailed) as cm:
             w.runner(state_path=state, keep_on_failure=True).run(w.plan)
         self.assertFalse(cm.exception.rolled_back)
-        self.assertEqual(sum(1 for c in w.rec.calls if c[:2] == ["gpart", "destroy"]), 1)
+        self.assertEqual(sum(1 for c in w.rec.calls if "gpart-destroy" in c), 1)
         self.assertTrue(os.path.exists(state))
         write(chunk, saved)                        # the source is repaired (or another peer answers)
         w.runner(state_path=state).run(w.plan, resume=True)
-        self.assertEqual(sum(1 for c in w.rec.calls if c[:2] == ["gpart", "destroy"]), 1, "the disk was erased again")
+        self.assertEqual(sum(1 for c in w.rec.calls if "gpart-destroy" in c), 1, "the disk was erased again")
         self.assertFalse(os.path.exists(state))
         self.assertTrue(os.path.exists(w.root + "/boot/efi/EFI/daemonarchy/default"))
 
@@ -397,7 +454,7 @@ class InstallTests(Base):
         state = os.path.join(self.tmp, "state.json")
         write(state, json.dumps({"plan": "0" * 64, "done": ["preflight", "capacity", "gpart-destroy"]}))
         w.runner(state_path=state).run(w.plan, resume=True)
-        self.assertEqual(sum(1 for c in w.rec.calls if c[:2] == ["gpart", "destroy"]), 1)      # ran everything: the state did not match
+        self.assertEqual(sum(1 for c in w.rec.calls if "gpart-destroy" in c), 1)      # ran everything: the state did not match
 
     def test_no_kernel_refused(self):
         w = World(self.tmp, with_kernel=False)
