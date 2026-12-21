@@ -319,6 +319,7 @@ class ImportTest(unittest.TestCase):
             self.assertEqual(rw.text('t = atf_tests("x", netbsd_dir = "bin/gen")', "a/BUILD.bazel"), 't = atf_tests("x", netbsd_dir = "bin/gen")')
             self.assertEqual(rw.text('t = f("bin/gen")', "a/BUILD.bazel"), 't = f("pkgs/core/gen")')
             self.assertEqual(rw.text('t = [_N + "bin/gen/x.c"]', "a/BUILD.bazel"), 't = [_N + "bin/gen/x.c"]')
+            self.assertEqual(rw.text('c = "$(location " + _N + "bin/gen/x) $(location //bin/echo:e)"', "a/BUILD.bazel"), 'c = "$(location " + _N + "bin/gen/x) $(location //pkgs/core/echo:e)"')
 
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:

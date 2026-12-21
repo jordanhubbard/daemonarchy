@@ -258,7 +258,7 @@ class Rewriter:
         self._bump("label")
         return "//%s%s" % (new, (":" + name) if name is not None else "")
 
-    def string(self, body, here, pkgdir):
+    def string(self, body, here, pkgdir, paths=True):
         if len(body) < 3:
             return body
         m = WHOLE_LABEL_RE.match(body)
@@ -271,7 +271,7 @@ class Rewriter:
                 r = self.label(mm.group(1), mm.group(2), here)
                 return mm.group(0) if r is None else r
             out = LABEL_RE.sub(lab, out)
-        if self.path_re:
+        if self.path_re and paths:
             out = self.paths(out, here, pkgdir)
         return out
 
@@ -308,9 +308,8 @@ class Rewriter:
             if triple:
                 continue  # docstrings are prose: their path mentions are not rewritten
             body = text[a:b]
-            if KEEP_ATTR_RE.search(text[max(0, a - 40):a]):
-                continue  # the value is relative to a directory of its own, not to the tree root
-            nb = self.string(body, here, pkgdir)
+            # a value relative to a directory of its own, not to the tree root: its labels are mapped, its paths are not
+            nb = self.string(body, here, pkgdir, paths=not KEEP_ATTR_RE.search(text[max(0, a - 40):a]))
             if nb != body:
                 out.append(text[last:a])
                 out.append(nb)
