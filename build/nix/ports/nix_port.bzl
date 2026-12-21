@@ -115,7 +115,7 @@ def pname_of(origin):
 
 def names_of(rows):
     """The labels (in this package) of the packages of the table rows."""
-    return [":" + target_of(r.split("|")[0]) for r in rows]
+    return [":" + target_of(r.split("|")[0]) for r in rows if r.split("|")[0] in ORIGIN_PKG]
 
 def nix_ports(rows):
     """One nix_port per row `origin|version|rdep-origins` (comma separated); the names of the targets, in row order."""
@@ -123,6 +123,8 @@ def nix_ports(rows):
     for row in rows:
         f = row.split("|")
         origin = f[0]
+        if origin not in ORIGIN_PKG:
+            continue  # an origin the monorepo does not carry (source wins over ports, ports-mgmt): see PORT_IN_TREE in genpathmap.py
         nix_port(
             name = target_of(origin),
             pname = pname_of(origin),

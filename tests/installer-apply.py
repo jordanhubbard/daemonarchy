@@ -93,11 +93,11 @@ def make_store(base_dir, with_kernel=True, extra=None):
     return store, paths
 
 
-def pack_set(base_dir, store, paths, signer="rel-1", sign_paths=True, sign_set=True):
+def pack_set(base_dir, store, paths, signer="rel-1", sign_paths=True, sign_set=True, meta=None):
     out = os.path.join(base_dir, "dist")
     cs = dist.ChunkStore(out, dist.Zstd())
     digest = dist.pack(cs, [os.path.join(store, p) for p in paths], "base", "1.7.0", abi=ABI,
-                       params={"min": 64 << 10, "avg": 256 << 10, "max": 1 << 20})
+                       params={"min": 64 << 10, "avg": 256 << 10, "max": 1 << 20}, **({"meta": meta} if meta else {}))
     sm_path = os.path.join(out, "sets", digest + ".json")
     sm = json.loads(read(sm_path))
     for d in sm["paths"]:

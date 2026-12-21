@@ -201,6 +201,24 @@ class ImportTest(unittest.TestCase):
         self.assertFalse(rc)
         return json.loads(out.getvalue())
 
+    def test_replace_text_per_file_and_require(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            write(src, "bin/echo/BUILD.bazel", "x = 1\n")
+            write(src, "bin/echo/b.bzl", "x = 1\n")
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            sl = os.path.join(t, "r.json")
+            wr(sl, json.dumps({"select": ["bin/echo"], "replace_text": [{"file": "bin/echo/b.bzl", "from": "x = 1", "to": "x = 2", "require": True}]}))
+            self.run_import(src, dest, mapfile, sl)
+            with open(os.path.join(dest, "pkgs/core/echo/b.bzl")) as f:
+                self.assertEqual(f.read(), "x = 2\n")
+            with open(os.path.join(dest, "pkgs/core/echo/BUILD.bazel")) as f:
+                self.assertEqual(f.read(), "x = 1\n")
+            wr(sl, json.dumps({"select": ["bin/echo"], "replace_text": [{"file": "bin/echo/b.bzl", "from": "nope", "to": "y", "require": True}]}))
+            with self.assertRaises(SystemExit):
+                self.run_import(src, dest, mapfile, sl)
+
     def test_labels_only_keeps_origin_names(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")

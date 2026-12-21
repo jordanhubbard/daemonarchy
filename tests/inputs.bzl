@@ -696,6 +696,9 @@ TEST_INPUTS = {
         "//system/installer:daemonarchy_install",
     ],
     "installer_manifests_py": [
+        "//build/closure:manifest.py",
+        "//build/closure:mkdist.py",
+        "//profiles:manifests",
         "//:scripts/peer-discover.py",
         "//:scripts/peer-fetch.py",
         "//:tests/installer-apply.py",

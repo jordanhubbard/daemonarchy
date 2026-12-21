@@ -263,6 +263,19 @@ class PlanTests(unittest.TestCase):
         self.assertTrue(any("DEVELOPMENT" in w for w in p.warnings))
         self.assertEqual(p.summary["set_signature"], "unsigned-dev")
 
+    def test_partial_set_is_called_out_and_the_manifest_must_match(self):
+        self.assertTrue(any("PARTIAL" in w for w in make_plan(info=set_info(name="base-partial")).warnings))
+        self.assertFalse(any("PARTIAL" in w for w in make_plan().warnings))
+        d = catalog_dict()
+        d["profiles"][0]["manifest"] = "cd" * 32
+        args = (cfg.parse(config_dict()), disk(), catalog.parse_catalog(d))
+        ok = planner.build_plan(*args, set_info(manifest="cd" * 32), "amd64", 8 * GIB)
+        rec = {s.id: s for s in ok.steps}["configure"].params["record"]
+        self.assertEqual((rec["manifest"], rec["set"]), ("cd" * 32, SET))
+        for bad in ("", "ee" * 32):
+            with self.assertRaisesRegex(planner.PlanError, "not made from the manifest"):
+                planner.build_plan(*args, set_info(manifest=bad), "amd64", 8 * GIB)
+
     def test_crash_choices_are_stored_not_filed(self):
         c = cfg.parse(config_dict(crash_reporting={"install_failures": True}))
         step = {s.id: s for s in make_plan(c).steps}["crash-settings"]

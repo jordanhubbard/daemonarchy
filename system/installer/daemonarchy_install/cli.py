@@ -35,8 +35,8 @@ def _disks(args):
 
 def _common(p):
     p.add_argument("--catalog", help="a profile catalog file; default: profiles.json at the first source")
-    p.add_argument("--manifest", help="the distribution manifest: a name (on the medium, else downloaded), a path or an http(s) URL; "
-                   "default: the medium's default manifest")
+    p.add_argument("--manifest", help="the distribution manifest: its digest, a name on the medium, or a path or http(s) URL of the file; "
+                   "default: the one the catalog names for the profile")
     p.add_argument("--disks", help='JSON {"disks": [...]} instead of asking the system')
     p.add_argument("--arch", choices=model.ARCHES, default=applymod.MACHINES.get(platform.machine()))
     p.add_argument("--ram-mib", type=int, help="default: this machine's physical memory")
@@ -47,11 +47,12 @@ def _common(p):
     p.add_argument("--keep-on-failure", action="store_true", help="do not undo a failed install; allow --resume")
 
 
-def _run(config, args, manifest=None):
+def _run(config, args, profiles=None, prompter=None):
     """Plan and, unless --dry-run, run. Returns the exit status."""
     disks, unknown = _disks(args)
     ram = (args.ram_mib << 20) if args.ram_mib else frontend.machine_ram()
-    plan = frontend.prepare(config, disks, args.arch, ram, args.catalog, altroot=args.altroot, manifest=manifest, medium=args.medium)
+    plan = frontend.prepare(config, disks, args.arch, ram, args.catalog, altroot=args.altroot, profiles=profiles, medium=args.medium,
+                             prompter=prompter)
     if args.dry_run:
         sys.stdout.write(render.plan_text(plan))
         return 0
@@ -117,7 +118,7 @@ def main(argv=None):
 
 def _front(args):
     from . import distlib
-    manifest = None
+    profiles = prompter = None
     try:
         if args.verb == "install":
             config = cfg.load(args.config)
@@ -129,27 +130,23 @@ def _front(args):
                 print("warning: mounted devices that match no disk: %s" % ", ".join(unknown), file=sys.stderr)
             dist = distlib.load()
             prompter = frontend.DialogPrompter() if args.bsddialog else frontend.PlainPrompter()
-            if args.catalog:                    # an explicit profile catalog file replaces the manifest selection
-                profiles = frontend.load_catalog(args.sources, dist, args.catalog)
+            media = manifests.Media(args.medium, args.trusted_keys)
+            if args.catalog or args.manifest:   # an explicit catalog file, or a named manifest, replaces the menu
+                profiles = media.profiles if media.profiles and not args.catalog else frontend.load_catalog(args.sources, dist, args.catalog)
+                chosen = None if not args.manifest else manifests.profile_for(
+                    profiles, args.arch, manifests.manifest_from_spec(args.manifest, media, args.sources, dist, args.trusted_keys))
             else:
-                media = manifests.Media(args.medium, args.trusted_keys)
-                if args.manifest:
-                    manifest = manifests.from_spec(args.manifest, media, args.sources, dist, args.trusted_keys)
-                else:
-                    manifest = manifests.choose(prompter, media, args.sources, dist, args.trusted_keys)
-                manifests.confirm(manifest, prompter)
-                profiles = manifest.profiles
-            answers = frontend.interview(prompter, disks, profiles, args.arch, args.sources, args.trusted_keys)
-            if manifest is not None:
-                answers["manifest"] = manifest.name if manifest.origin != "file" and not (args.manifest or "").startswith("http") else manifest.location
-                if manifest.needs_confirmation:
-                    answers["confirm_unverified_manifest"] = True        # the operator just confirmed it
+                chosen, profiles = manifests.choose_profile(prompter, media, args.arch, args.sources, dist, args.trusted_keys)
+            if chosen is not None and chosen.manifest:      # show what the catalog says it is, from the manifest (not yet trusted)
+                m = manifests.fetch_manifest(chosen.manifest, media, args.sources, dist, args.trusted_keys)
+                prompter.say(m.summary())
+            answers = frontend.interview(prompter, disks, profiles, args.arch, args.sources, args.trusted_keys, chosen)
             config = cfg.parse(answers)
             if args.save_config:
                 fd = os.open(args.save_config, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
                 with os.fdopen(fd, "w") as f:
                     json.dump(answers, f, indent=2, sort_keys=True)
-        return _run(config, args, manifest)
+        return _run(config, args, profiles, prompter)
     except frontend.Cancelled as e:
         print("install cancelled: %s" % e, file=sys.stderr)
         return 3

@@ -51,7 +51,7 @@ class CrashReporting:
 @dataclass
 class InstallConfig:
     disk: str                                   # device name, for example "nda0"
-    profile: str                                # a profile id from the catalog
+    profile: str                                # a profile id from the catalog ("" with a manifest: the catalog's profile for it)
     confirm_erase: str = ""                     # must equal ``disk`` for a whole-disk install
     hostname: str = "daemonarchy"
     timezone: str = "UTC"
@@ -67,7 +67,7 @@ class InstallConfig:
     sources: tuple = ()                         # DIST-001 sources, tried in order; "discover" asks local peers
     trusted_keys: tuple = ()                    # public verification keys: "name:base64"
     allow_unsigned_dev: bool = False            # development only; marks the install
-    manifest: str = ""                          # a manifest name (media, else downloaded), a path or an http(s) URL; "": the media's default
+    manifest: str = ""                          # a manifest digest, a name on the medium, or a path or http(s) URL of a manifest file
     confirm_unverified_manifest: bool = False   # the operator accepts a manifest that no trusted key signed
     crash_reporting: CrashReporting = field(default_factory=CrashReporting)
 
@@ -159,7 +159,8 @@ def parse(data):
     disk = _str(data, "disk")
     _need(re.fullmatch(r"[a-z]+[0-9]+", disk) is not None, "disk", "must be a device name such as nda0, not a path")
     profile = _str(data, "profile")
-    _need(re.fullmatch(r"[a-z0-9][a-z0-9._-]*", profile) is not None, "profile", "must be a profile id")
+    _need(re.fullmatch(r"[a-z0-9][a-z0-9._-]*", profile) is not None or (profile == "" and data.get("manifest")), "profile",
+          "must be a profile id (it may be left out only when a manifest is named)")
     hostname = _str(data, "hostname", "daemonarchy")
     _need(len(hostname) <= 253 and HOSTNAME.match(hostname) is not None, "hostname", "%r is not a valid host name" % hostname)
     tz = _str(data, "timezone", "UTC")
@@ -184,7 +185,7 @@ def parse(data):
         _need(s == "discover" or s.startswith(("http://", "https://", "/")), "sources", "%r is not a directory, URL or 'discover'" % s)
     manifest = _str(data, "manifest")
     _need(not manifest or manifest.startswith(("http://", "https://", "/", "./")) or re.fullmatch(r"[a-z0-9][a-z0-9._-]*", manifest) is not None,
-          "manifest", "must be a manifest name, a path or an http(s) URL")
+          "manifest", "must be a manifest digest or name, a path or an http(s) URL")
     keys = _strs(data, "trusted_keys")
     for k in keys:
         _need(re.fullmatch(r"[A-Za-z0-9_.@:-]+:[A-Za-z0-9+/=]+", k) is not None, "trusted_keys", "not a name:base64 public key")

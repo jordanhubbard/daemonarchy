@@ -203,27 +203,43 @@ What does not exist yet: the `bsddialog` prompter was tested against a fake, not
 was run only from a machine that already had a set built from itself, not from an installer medium; `//tests:installer_*` were not run under Bazel.
 The kernel and modules on the ESP assume the BOOT-001 decisions (preloaded ZFS modules, entry size) that are still open.
 
-### Distribution manifests (operator directive, 2026-12-21)
+### Distribution manifests (operator directive 2026-12-21; schema DIST-002)
 
-Manifests are first-class: a release engineer defines any manifest and its set(s), and the installer consumes it at install time
-(`manifests.py`). **Provisional**: today a manifest is the profile catalog (`daemonarchy-profiles/1`) plus `name`, `title` and `signatures`;
-the closure/manifest work owns the final schema and the manifest-to-set tool, and only `parse_manifest` will change.
+Manifests are first-class: a release engineer defines any manifest and its set, and the installer consumes it at install time
+(`system/installer/daemonarchy_install/manifests.py`). The schema, composition and the manifest-to-set tool are
+[distribution-manifests.md](distribution-manifests.md) (`build/closure`); this is the consumer.
 
-- **Sources**: the medium (`usr/local/share/daemonarchy-installer/manifests/*.json`, and a `default` file naming zero or one default),
-  a path or `http(s)` URL, and a download at install time from the same DIST-001 sources as the sets (`manifests/index.json`,
-  `manifests/<name>.json`; peers, S3, GitHub).
-- **Selection**: unattended, `manifest` in the configuration file (or `--manifest`) is a name (the medium first, then the sources), a path or a URL;
-  without it the medium's default is used; without that the legacy `profiles.json` at the sources still applies. Interactive: a default on the
-  medium is used unless the user asks for another; with no default the user picks from the medium's list or chooses to download one (a failed
-  download returns to the list).
-- **Verification** (provisional, pending SIGN-001): Ed25519 over `daemonarchy-manifest/1 <digest>`, the digest being that of the canonical body
-  without `signatures`. A manifest no trusted key signed is `unverified`: the list marks it `[NOT SIGNED]`, the install asks for an explicit yes
-  after a warning, and unattended it needs `confirm_unverified_manifest`; the plan carries the warning. A trusted key's signature that does not
-  match the content means the manifest was changed: refused, no confirmation offered. A bad file on the medium is reported and not offered.
-- **Tests**: `tests/installer-manifests.py` (25: parsing and tampering, the medium, default and no-default selection, download failure and
-  tampered download, confirmation, name/path/URL, the configuration path through `prepare` with a real signed set, the CLI).
-- **End to end** (amd64, FreeBSD amd64 VM, 2026-12-21): `installer-e2e.py install --manifest e2e-unsigned` was refused
-  (`install refused: manifest e2e-unsigned is not signed by a trusted key; ...`, exit 2, nothing written); `--manifest e2e` (signed, downloaded from
-  the dist directory by name) installed, and QEMU/KVM booted the result to the login banner. aarch64 was not re-run for manifests.
-- Not done: the manifest's sets are still located by the configuration's sources (a manifest does not carry its own); the interactive flow was
-  tested with the plain prompter, not `bsddialog`; no manifest is on any medium yet.
+- **Two objects.** The *choice list* (catalog, `daemonarchy-profiles/1`, written by `mkdist.py catalog`: `id` `NAME-ARCH`, `set`, `manifest`
+  digest, `default`, size hints) and the *manifest* (`daemonarchy-manifest/1`: title, description, hints). The catalog parser now reads `manifest` and
+  `default` (zero or one default per architecture; older catalogs without them still work). The set manifest's `manifest` field is read into
+  `SetInfo.manifest`.
+- **Sources.** The medium (`usr/local/share/daemonarchy-installer/manifests/`: `catalog.json` and manifest files); a download from the DIST-001 sources
+  (`catalog.json`, else `profiles.json`, and `manifests/<digest>.json`, which `mkdist.py set` writes next to the chunks); a catalog or manifest given
+  as a path or `http(s)` URL.
+- **Selection.** The spec's rule: exactly one profile for the architecture: it is used; one marked `default`: preselected, the user may change it;
+  several and none: the user picks; none, or the user asks: download the list from the sources or name one by path or URL (a failed download returns to
+  the menu). Unattended: `profile` is an id; `manifest` (a digest, a name on the medium, or a path or URL of a manifest file) may name the profile
+  instead (`profile` may be left out then); with neither, the single or default profile is used. `--manifest` overrides the config.
+- **Trust: the spec's model applies, the standalone signature is kept as an option.** The root of trust is the **signed set**. A manifest is displayed and never
+  believed: its bytes must hash to the digest the catalog names (otherwise it was changed and the install is refused), and the set must carry a trusted
+  signature **and** name the same digest (`plan._check` refuses a set that was not made from the catalog's manifest). A manifest bound that way is `bound-by-set`.
+  A manifest may also carry its own Ed25519 signature over `daemonarchy-dist-manifest/1 <digest>` (the spec's message; PROVISIONAL, SIGN-001): `signed` if a trusted key
+  made it; a trusted key's signature that does not match is a changed manifest and is refused. A manifest that is neither bound nor signed (for example
+  with an unsigned development set, or a manifest given by path) needs the operator's explicit confirmation: the interactive UI warns in words
+  and asks, and unattended needs `confirm_unverified_manifest`. The previous version's standalone-signature-over-a-catalog scheme (`daemonarchy-manifest/1 <digest>`) is gone.
+- **Record.** The installed system gets `var/db/daemonarchy/distribution.json` (profile, set digest, manifest digest, name, version). A set named `*-partial` is flagged in the plan.
+- **Tests.** `tests/installer-manifests.py` (47 tests): parsing, digests (equal to `dist.manifest_digest`), the repository's own `profiles/*.manifest.json` and a catalog made by `mkdist.catalog`
+  parse, binding, the medium, fetching by digest and a tampered download, selection (single, default, none, download, failed download, by path), unattended
+  resolution through `frontend.prepare` with a real signed set (by catalog, by digest, by path or URL, from the medium, a set naming another manifest, an unsigned
+  set, a tampered or missing download, an older catalog) and the CLI. `tests/installer-plan.py` (30) covers the manifest match, the record and partial sets.
+- **End to end, 2026-12-21, both architectures.** `scripts/installer-e2e.py mkset` builds the set of `profiles/base.manifest.json` with `build/closure/mkdist.py`:
+  three packages made from the build host (kernel, boot files, base) stand for `world:members`; the other 15 roots (Nix, the installer, the shims and the ports) are not
+  built, so the set is made with `--partial` and named `base-partial`; the throwaway key signs the paths and the set; `mkdist catalog` writes the choice list. The install
+  config names only the manifest's digest. Results:
+  - **Tampered manifest**, amd64 and aarch64 (FreeBSD VMs): other bytes served under the digest were refused before any disk was touched: `install refused: cannot download manifest
+    7e2e2afc9059: ... its digest is 7196ad430d8b, not the 7e2e2afc9059 that was asked for: it was changed` (exit 2).
+  - **amd64**: installed `base-amd64` onto a 20 GiB `mdconfig` disk on a FreeBSD amd64 VM; QEMU/KVM + OVMF on Linux booted it to `FreeBSD/amd64 (e2e-amd64) (ttyu0)` and `login:`.
+  - **aarch64**: installed `base-aarch64` on a FreeBSD arm64 VM; QEMU/hvf + edk2 on a Mac booted it to `FreeBSD/arm64 (e2e-arm64) (ttyu0)` and `login:`.
+  - The manifest digest is the same on both architectures (one manifest, two sets).
+- **Not done.** Components (`when: hardware:ID`, `user`) are not offered or detected, and every set is the whole closure; the manifest does not carry its own set sources;
+  the interactive flow was tested with the plain prompter, not `bsddialog`; no medium carries a catalog or manifests yet; the booted system is the base-partial test set (host kernel, interim 1.6 loader).
