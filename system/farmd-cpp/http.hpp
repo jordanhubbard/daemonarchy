@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// Minimal HTTP/1.1 server and client over POSIX sockets (TCP and unix). One request per connection.
+#pragma once
+#include <atomic>
+#include <functional>
+#include <map>
+#include <string>
+#include <thread>
+
+namespace farmd {
+
+struct Request {
+  std::string method, path, body;
+  std::map<std::string, std::string> query, headers;  // header names lower-case
+  std::string header(const std::string& k) const { auto it = headers.find(k); return it == headers.end() ? "" : it->second; }
+};
+
+struct Response {
+  int status = 200;
+  std::string body, ctype = "application/json";
+  std::map<std::string, std::string> headers;
+};
+
+using Handler = std::function<Response(const Request&)>;
+
+class HttpServer {
+ public:
+  explicit HttpServer(Handler h, size_t max_body = 4 << 20) : handler_(std::move(h)), max_body_(max_body) {}
+  ~HttpServer() { stop(); }
+  // spec: "HOST:PORT" (port 0 picks one) or, with unix=true, a socket path (mode 0600). Returns false and sets *err on failure.
+  bool listen_tcp(const std::string& spec, std::string* err);
+  bool listen_unix(const std::string& path, std::string* err);
+  int port() const { return port_; }
+  void start();  // accept loop in a background thread
+  void stop();
+
+ private:
+  void serve_conn(int fd);
+  Handler handler_;
+  size_t max_body_;
+  int fd_ = -1, port_ = 0;
+  std::string unix_path_;
+  std::atomic<bool> stop_{false};
+  std::atomic<int> active_{0};
+  std::thread th_;
+};
+
+// Client. endpoint: "http://host:port" or "unix:/path". Returns false with *err on a transport failure.
+bool http_request(const std::string& endpoint, const std::string& method, const std::string& path,
+                  const std::map<std::string, std::string>& headers, const std::string& body, Response* out, std::string* err,
+                  int timeout_s = 30);
+
+std::string url_decode(const std::string& s);
+std::string url_encode(const std::string& s);
+
+}  // namespace farmd

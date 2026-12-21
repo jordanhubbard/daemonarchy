@@ -1,0 +1,921 @@
+// SPDX-License-Identifier: BSD-2-Clause
+#include "farm.hpp"
+
+#include <dirent.h>
+#include <fcntl.h>
+#include <grp.h>
+#include <pwd.h>
+#include <signal.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <sys/utsname.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <fstream>
+#include <regex>
+#include <sstream>
+
+#include "version.hpp"
+
+namespace farmd {
+namespace {
+
+std::mutex g_log_mu;
+bool g_log_json = true;
+
+double wall() { using namespace std::chrono; return duration<double>(system_clock::now().time_since_epoch()).count(); }
+double mono() { using namespace std::chrono; return duration<double>(steady_clock::now().time_since_epoch()).count(); }
+
+bool is_hex(char c) { return isdigit(static_cast<unsigned char>(c)) || (c >= 'a' && c <= 'f'); }
+bool valid_id(const std::string& s) {
+  if (s.size() != 19 || s[10] != '-') return false;
+  for (int i = 0; i < 10; ++i) if (!isdigit(static_cast<unsigned char>(s[i]))) return false;
+  for (int i = 11; i < 19; ++i) if (!is_hex(s[i])) return false;
+  return true;
+}
+
+std::string new_id() {
+  unsigned char r[4] = {0};
+  FILE* f = fopen("/dev/urandom", "rb");
+  if (f) { if (fread(r, 1, 4, f) != 4) memset(r, 0, 4); fclose(f); }
+  char b[32];
+  snprintf(b, sizeof b, "%010lld-%02x%02x%02x%02x", static_cast<long long>(wall()), r[0], r[1], r[2], r[3]);
+  return b;
+}
+
+bool mkdirs(const std::string& p, mode_t mode = 0700) {
+  std::string cur;
+  std::istringstream is(p);
+  std::string part;
+  if (!p.empty() && p[0] == '/') cur = "";
+  while (std::getline(is, part, '/')) {
+    if (part.empty()) { if (cur.empty()) cur = ""; continue; }
+    cur += "/" + part;
+    if (mkdir(cur.c_str(), mode) != 0 && errno != EEXIST) return false;
+  }
+  return true;
+}
+
+bool read_file(const std::string& path, std::string* out) {
+  std::ifstream f(path, std::ios::binary);
+  if (!f) return false;
+  std::stringstream ss;
+  ss << f.rdbuf();
+  *out = ss.str();
+  return true;
+}
+
+bool write_atomic(const std::string& path, const std::string& data) {
+  std::string tmp = path + ".new";
+  int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+  if (fd < 0) return false;
+  size_t off = 0;
+  while (off < data.size()) {
+    ssize_t n = write(fd, data.data() + off, data.size() - off);
+    if (n <= 0) { close(fd); return false; }
+    off += static_cast<size_t>(n);
+  }
+  fsync(fd);
+  close(fd);
+  return rename(tmp.c_str(), path.c_str()) == 0;
+}
+
+void remove_tree(const std::string& path) {  // never follows symlinks
+  struct stat st;
+  if (lstat(path.c_str(), &st) != 0) return;
+  if (S_ISDIR(st.st_mode)) {
+    DIR* d = opendir(path.c_str());
+    if (d) {
+      std::vector<std::string> names;
+      while (struct dirent* e = readdir(d)) if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) names.push_back(e->d_name);
+      closedir(d);
+      for (const auto& n : names) remove_tree(path + "/" + n);
+    }
+    rmdir(path.c_str());
+  } else {
+    unlink(path.c_str());
+  }
+}
+
+void chown_tree(const std::string& path, uid_t u, gid_t g) {
+  lchown(path.c_str(), u, g);
+  struct stat st;
+  if (lstat(path.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) return;
+  DIR* d = opendir(path.c_str());
+  if (!d) return;
+  std::vector<std::string> names;
+  while (struct dirent* e = readdir(d)) if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) names.push_back(e->d_name);
+  closedir(d);
+  for (const auto& n : names) chown_tree(path + "/" + n, u, g);
+}
+
+bool b64decode(const std::string& in, std::string* out) {
+  static const std::string tbl = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  int val = 0, bits = -8;
+  size_t pad = 0;
+  for (unsigned char c : in) {
+    if (c == '=') { ++pad; continue; }
+    if (pad) return false;
+    size_t i = tbl.find(static_cast<char>(c));
+    if (i == std::string::npos) return false;
+    val = (val << 6) | static_cast<int>(i);
+    bits += 6;
+    if (bits >= 0) { out->push_back(static_cast<char>((val >> bits) & 0xFF)); bits -= 8; }
+  }
+  return in.size() % 4 == 0;
+}
+
+[[noreturn]] void bad(const std::string& m) { throw ApiError{400, "bad_request", m}; }
+
+bool is_pos_int(const Json& j) { return j.is_int() && j.as_int() > 0; }
+
+}  // namespace
+
+bool safe_relpath(const std::string& p) {
+  if (p.empty() || p.size() > 200 || p[0] == '/' || p.find('\0') != std::string::npos) return false;
+  size_t start = 0;
+  while (start <= p.size()) {
+    size_t e = p.find('/', start);
+    std::string part = p.substr(start, e == std::string::npos ? std::string::npos : e - start);
+    if (part.empty() || part == "." || part == "..") return false;
+    for (unsigned char c : part)
+      if (!isalnum(c) && !strchr("._+=@,-", c)) return false;
+    if (e == std::string::npos) break;
+    start = e + 1;
+  }
+  return true;
+}
+
+void log_configure(bool json) { g_log_json = json; }
+
+void log_event(const std::string& name, const Json& fields) {
+  Json rec = Json::object();
+  rec["ts"] = wall(); rec["event"] = name;
+  for (const auto& kv : fields.obj()) rec[kv.first] = kv.second;
+  std::lock_guard<std::mutex> g(g_log_mu);
+  if (g_log_json) {
+    fprintf(stderr, "%s\n", rec.dump().c_str());
+  } else {
+    std::string line = "farmd: " + name;
+    for (const auto& kv : fields.obj()) line += " " + kv.first + "=" + (kv.second.is_string() ? kv.second.as_string() : kv.second.dump());
+    fprintf(stderr, "%s\n", line.c_str());
+  }
+  fflush(stderr);
+}
+
+Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
+    : cfg_(cfg), clock_(clock ? clock : ClockFn(wall)), res_(cfg.state_dir, cfg.metrics),
+      util_(util ? util : UtilFn([this] { return res_.utilization(); })),
+      sched_(cfg.sched, [this] { return util_(); }, nullptr,
+             [this] { HostTotals t = res_.totals(); return Totals{t.mem_total, t.cpus}; }, &mu_),
+      started_at_(clock_()), last_tick_(clock_()) {
+  log_configure(cfg.log_json);
+  mkdirs(cfg_.state_dir);
+  chmod(cfg_.state_dir.c_str(), 0700);
+  char rp[4096];
+  root_ = realpath(cfg_.state_dir.c_str(), rp) ? rp : cfg_.state_dir;
+  std::string marker = root_ + "/.farmd-owned";
+  struct stat st;
+  if (stat(marker.c_str(), &st) != 0) write_atomic(marker, "created by farmd; only task directories below tasks/ are ever removed\n");
+  tasks_dir_ = root_ + "/tasks";
+  mkdirs(tasks_dir_);
+  recover();
+}
+
+Farm::~Farm() { shutdown(); }
+
+std::string Farm::task_dir(const std::string& id) const {
+  if (!valid_id(id)) throw ApiError{404, "not_found", "no such task"};
+  return tasks_dir_ + "/" + id;
+}
+
+void Farm::save(const TaskPtr& t) {
+  std::lock_guard<std::mutex> g(save_mu_);  // saves come from request, scheduler and waiter threads
+  mkdirs(task_dir(t->id));
+  write_atomic(task_dir(t->id) + "/task.json", t->to_json(true).dump());
+}
+
+int Farm::read_exit(const std::string& dir) {
+  std::string s;
+  if (!read_file(dir + "/exit", &s)) return -1000;
+  return atoi(s.c_str());
+}
+
+void Farm::recover() {
+  DIR* d = opendir(tasks_dir_.c_str());
+  if (!d) return;
+  std::vector<std::string> names;
+  while (struct dirent* e = readdir(d)) if (valid_id(e->d_name)) names.push_back(e->d_name);
+  closedir(d);
+  std::sort(names.begin(), names.end());
+  for (const auto& n : names) {
+    std::string txt;
+    Json j;
+    std::string err;
+    if (!read_file(tasks_dir_ + "/" + n + "/task.json", &txt) || !Json::parse(txt, &j, &err)) continue;
+    auto t = std::make_shared<Task>();
+    if (!Task::from_json(j, t.get()) || t->id != n) continue;
+    seq_ = std::max(seq_, t->seq);
+    tasks_[t->id] = t;
+    if (t->state == "running") reconcile(t);
+    else if (t->state == "queued") sched_.add_queued(t);
+  }
+}
+
+// A task recorded as running: re-adopt it if the very same process is alive, else settle it from its exit file.
+void Farm::reconcile(const TaskPtr& t) {
+  if (t->pid > 0 && !t->proc_start.empty() && proc_start(t->pid) == t->proc_start) {
+    auto rt = std::make_shared<Runtime>();
+    rt->pid = t->pid; rt->adopted = true;
+    rt_[t->id] = rt;
+    sched_.add_running(t);
+    spawn_waiter(t, rt);
+    log_event("task.adopted", Json(Json::Obj{{"task", t->id}, {"pid", t->pid}}));
+    return;
+  }
+  int code = read_exit(task_dir(t->id));
+  t->finished = clock_();
+  if (code == -1000) { t->state = "failed"; t->error = "lost: process gone and exit status unknown after restart"; }
+  else {
+    t->state = code == 0 ? "succeeded" : "failed";
+    if (code < 128) t->exit_code = code;
+    if (code != 0) t->error = "exit status " + std::to_string(code);
+  }
+  save(t);
+  log_event("task.settled", Json(Json::Obj{{"task", t->id}, {"state", t->state}}));
+}
+
+TaskPtr Farm::find(const std::string& id) {
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  auto it = tasks_.find(id);
+  return it == tasks_.end() ? nullptr : it->second;
+}
+
+TaskPtr Farm::owned(const Client& c, const std::string& id) {
+  auto t = valid_id(id) ? find(id) : nullptr;
+  if (!t || (t->client != c.name && !c.admin())) throw ApiError{404, "not_found", "no such task"};  // do not reveal other clients' ids
+  return t;
+}
+
+Json Farm::public_view(const TaskPtr& t) {
+  Json o = t->to_json(false);
+  if (!cfg_.artifact_base_url.empty() && t->terminal()) {
+    std::string b = cfg_.artifact_base_url;
+    while (!b.empty() && b.back() == '/') b.pop_back();
+    o["artifacts_url"] = b + "/" + t->id;
+  }
+  return o;
+}
+
+Limits Farm::limits_from(const Json& req, const Limits& base) {
+  Limits L = base;
+  struct F { const char* k; long long* v; long long mx; };
+  F fs[] = {{"wall_seconds", &L.wall_seconds, cfg_.max.wall_seconds}, {"cpu_seconds", &L.cpu_seconds, cfg_.max.cpu_seconds},
+            {"mem_bytes", &L.mem_bytes, cfg_.max.mem_bytes}, {"disk_bytes", &L.disk_bytes, cfg_.max.disk_bytes},
+            {"log_bytes", &L.log_bytes, cfg_.max.log_bytes}};
+  for (auto& f : fs) {
+    if (!req.has(f.k)) continue;
+    if (!is_pos_int(req.get(f.k))) bad(std::string("resources.") + f.k + " must be a positive integer");
+    if (req.get(f.k).as_int() > f.mx) {
+      ApiError e{422, "exceeds_capacity", std::string("resources.") + f.k + " above this node's maximum"};
+      e.extra["maximum"] = f.mx;
+      throw e;
+    }
+    *f.v = req.get(f.k).as_int();
+  }
+  if (req.has("cpus")) {
+    if (!is_pos_int(req.get("cpus"))) bad("resources.cpus must be a positive integer");
+    L.cpus = static_cast<int>(req.get("cpus").as_int());
+  }
+  HostTotals tot = res_.totals();
+  if (L.cpus > tot.cpus || (tot.mem_total && L.mem_bytes > tot.mem_total) || L.disk_bytes > tot.disk_total) {
+    ApiError e{422, "exceeds_capacity", "resource hints exceed this node's totals"};
+    Json r = Json::object();
+    r["cpus"] = tot.cpus; r["mem_total"] = tot.mem_total; r["disk_total"] = tot.disk_total; r["disk_free"] = tot.disk_free;
+    e.extra["resources"] = r;
+    throw e;
+  }
+  return L;
+}
+
+Json Farm::submit(const Client& c, const Json& body) {
+  if (!body.is_object()) bad("body must be an object");
+  if (geteuid() == 0 && cfg_.run_as.empty() && !cfg_.allow_root_tasks)
+    throw ApiError{503, "misconfigured", "running as root without run_as; tasks refused"};
+  std::string kind = body.get("kind").str();
+  auto kit = cfg_.kinds.find(kind);
+  if (kit == cfg_.kinds.end()) throw ApiError{422, "unknown_kind", "unsupported task kind"};
+  if (!c.kind_ok(kind)) throw ApiError{403, "forbidden", "this token may not run that kind"};
+  const Json& a = body.get("args");
+  std::vector<std::string> args;
+  if (body.has("args") && !a.is_array()) bad("args must be a list of strings");
+  for (const auto& x : a.arr()) {
+    if (!x.is_string() || x.as_string().size() > 4096 || x.as_string().find('\0') != std::string::npos) bad("args must be a list of strings");
+    args.push_back(x.as_string());
+  }
+  if (static_cast<int>(args.size()) > kit->second.max_args) bad("too many args for kind " + kind);
+  if (!kit->second.arg_pattern.empty()) {
+    std::regex re(kit->second.arg_pattern);
+    for (const auto& s : args) if (!std::regex_match(s, re)) bad("an argument does not match this kind's pattern");
+  }
+  long long prio = body.has("priority") ? (body.get("priority").is_int() ? body.get("priority").as_int() : 1000) : 0;
+  if (prio < -100 || prio > 100) bad("priority must be an integer from -100 to 100");
+  std::map<std::string, std::string> labels;
+  if (body.has("labels")) {
+    const Json& l = body.get("labels");
+    if (!l.is_object() || l.obj().size() > 32) bad("labels must be an object of short strings");
+    for (const auto& kv : l.obj()) {
+      if (!kv.second.is_string() || kv.first.empty() || kv.first.size() > 64 || kv.second.as_string().size() > 256) bad("labels must be an object of short strings");
+      labels[kv.first] = kv.second.as_string();
+    }
+  }
+  std::string rid = body.has("idempotency_key") ? body.get("idempotency_key").str() : body.get("request_id").str();
+  if (body.has("idempotency_key") || body.has("request_id")) {
+    static const std::regex ridre("[A-Za-z0-9_.-]{1,64}");
+    if (!std::regex_match(rid, ridre)) bad("bad request_id");
+  }
+  std::map<std::string, std::string> inputs;
+  if (body.has("inputs")) {
+    if (!body.get("inputs").is_object()) bad("inputs must be an object");
+    long long total = 0;
+    for (const auto& kv : body.get("inputs").obj()) {
+      std::string data;
+      if (!safe_relpath(kv.first) || !kv.second.is_string()) bad("bad input name");
+      if (!b64decode(kv.second.as_string(), &data)) bad("input is not base64");
+      total += static_cast<long long>(data.size());
+      if (total > cfg_.max_inputs_bytes) throw ApiError{422, "exceeds_capacity", "inputs too large"};
+      inputs[kv.first] = data;
+    }
+  }
+  long long lease = 0;
+  if (body.has("lease_seconds")) {
+    const Json& l = body.get("lease_seconds");
+    if (!l.is_int() || l.as_int() < 1 || l.as_int() > cfg_.lease_max_seconds) bad("lease_seconds must be an integer from 1 to lease_max_seconds");
+    lease = l.as_int();
+  }
+  Limits res = limits_from(body.get("resources"), cfg_.def);
+
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  if (!rid.empty()) {
+    for (const auto& kv : tasks_) {
+      if (kv.second->client == c.name && kv.second->request_id == rid) {
+        Json d = public_view(kv.second);
+        d["idempotent_replay"] = true;
+        return d;
+      }
+    }
+  }
+  auto t = std::make_shared<Task>();
+  t->id = new_id(); t->client = c.name; t->kind = kind; t->args = args; t->priority = static_cast<int>(prio); t->labels = labels;
+  t->res = res; t->created = clock_(); t->request_id = rid; t->seq = ++seq_;
+  t->lease_seconds = lease; t->lease_expires = lease ? clock_() + static_cast<double>(lease) : 0;
+  if (auto r = sched_.admit(t)) {
+    ++rejected_;
+    log_event("task.rejected", Json(Json::Obj{{"client", c.name}, {"code", r->code}, {"utilization", r->util.max}}));
+    ApiError e{r->status, r->code, r->reason};
+    e.extra["state"] = "rejected"; e.extra["reason"] = r->reason; e.extra["retry_after"] = r->retry_after;
+    e.extra["utilization"] = r->util.to_json();
+    Json th = Json::object();
+    th["run"] = cfg_.sched.run; th["reject"] = cfg_.sched.reject;
+    e.extra["thresholds"] = th;
+    Json bl = Json::object();
+    bl["length"] = r->backlog_length; bl["max"] = r->backlog_max;
+    e.extra["backlog"] = bl;
+    throw e;
+  }
+  std::string d = task_dir(t->id);
+  for (const char* sub : {"", "/in", "/out", "/work", "/tmp"}) mkdirs(d + sub);
+  for (const auto& kv : inputs) {
+    std::string p = d + "/in/" + kv.first;
+    size_t sl = p.rfind('/');
+    mkdirs(p.substr(0, sl));
+    write_atomic(p, kv.second);
+  }
+  save(t);
+  tasks_[t->id] = t;
+  ++submitted_;
+  log_event("task.submitted", Json(Json::Obj{{"task", t->id}, {"client", c.name}, {"kind", kind}, {"priority", t->priority}}));
+  pump();
+  return public_view(t);
+}
+
+Json Farm::list(const Client& c, const std::string& state, const std::string& label, int limit) {
+  std::vector<TaskPtr> ts;
+  {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    for (const auto& kv : tasks_) if (kv.second->client == c.name || c.admin()) ts.push_back(kv.second);
+  }
+  std::sort(ts.begin(), ts.end(), [](const TaskPtr& a, const TaskPtr& b) { return a->seq < b->seq; });
+  std::string lk, lv;
+  size_t colon = label.find(':');
+  if (!label.empty()) { lk = label.substr(0, colon); lv = colon == std::string::npos ? "" : label.substr(colon + 1); }
+  Json arr = Json::array();
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  for (const auto& t : ts) {
+    if (!state.empty() && t->state != state) continue;
+    if (!label.empty()) { auto it = t->labels.find(lk); if (it == t->labels.end() || it->second != lv) continue; }
+    if (static_cast<int>(arr.arr().size()) >= limit) break;
+    arr.push(public_view(t));
+  }
+  Json o = Json::object();
+  o["tasks"] = arr;
+  return o;
+}
+
+Json Farm::get(const Client& c, const std::string& id) {
+  auto t = owned(c, id);
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  Json d = public_view(t);
+  auto it = rt_.find(id);
+  if (it != rt_.end() && t->state == "running") d["usage"] = it->second->usage;
+  return d;
+}
+
+Json Farm::update(const Client& c, const std::string& id, const Json& body) {
+  if (!body.is_object()) bad("only priority, labels and resources may be updated");
+  for (const auto& kv : body.obj()) if (kv.first != "priority" && kv.first != "labels" && kv.first != "resources") bad("only priority, labels and resources may be updated");
+  Json out;
+  {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    auto t = owned(c, id);
+    Limits nr = t->res;
+    if (body.has("resources")) {
+      if (t->state != "queued") throw ApiError{409, "conflict", "resources can only change while queued"};
+      nr = limits_from(body.get("resources"), t->res);
+    }
+    if (body.has("priority")) {
+      const Json& p = body.get("priority");
+      if (!p.is_int() || p.as_int() < -100 || p.as_int() > 100) bad("priority must be an integer from -100 to 100");
+    }
+    std::map<std::string, std::string> labels;
+    if (body.has("labels")) {
+      const Json& l = body.get("labels");
+      if (!l.is_object() || l.obj().size() > 32) bad("labels must be an object of short strings");
+      for (const auto& kv : l.obj()) {
+        if (!kv.second.is_string() || kv.first.empty() || kv.first.size() > 64) bad("labels must be an object of short strings");
+        labels[kv.first] = kv.second.as_string();
+      }
+      t->labels = labels;
+    }
+    if (body.has("resources")) t->res = nr;
+    if (body.has("priority")) { t->priority = static_cast<int>(body.get("priority").as_int()); if (t->state == "queued") sched_.reprioritize(); }
+    save(t);
+    out = public_view(t);
+  }
+  pump();
+  return out;
+}
+
+Json Farm::cancel(const Client& c, const std::string& id) {
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  auto t = owned(c, id);
+  if (t->state == "queued") {
+    sched_.remove_queued(id);
+    t->state = "cancelled"; t->finished = clock_(); t->error = "cancelled while queued";
+    save(t);
+    return public_view(t);
+  }
+  if (t->state == "running") { stop_task(id, "cancel", "cancelled"); return public_view(t); }
+  throw ApiError{409, "conflict", "task already " + t->state};
+}
+
+void Farm::remove(const Client& c, const std::string& id) {
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  auto t = owned(c, id);
+  if (!t->terminal()) throw ApiError{409, "conflict", "task is " + t->state + "; cancel it first"};
+  remove_tree(task_dir(id));
+  tasks_.erase(id);
+}
+
+Json Farm::heartbeat(const Client& c, const std::string& id) {
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  auto t = owned(c, id);
+  if (t->terminal()) throw ApiError{409, "conflict", "task already " + t->state};
+  if (!t->lease_seconds) throw ApiError{409, "conflict", "task has no lease"};
+  t->lease_expires = clock_() + static_cast<double>(t->lease_seconds);
+  save(t);
+  return public_view(t);
+}
+
+void Farm::expire_leases() {
+  double n = clock_();
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  for (auto& kv : tasks_) {
+    auto& t = kv.second;
+    if ((t->state == "queued" || t->state == "running") && t->lease_expires > 0 && n > t->lease_expires) {
+      log_event("task.lease_expired", Json(Json::Obj{{"task", t->id}}));
+      if (t->state == "queued") {
+        sched_.remove_queued(t->id);
+        t->state = "cancelled"; t->finished = n; t->error = "lease expired";
+        save(t);
+      } else {
+        stop_task(t->id, "lease expired", "failed");
+      }
+    }
+  }
+}
+
+std::string Farm::logs(const Client& c, const std::string& id, long long offset, long long limit, long long* size) {
+  owned(c, id);
+  std::string p = task_dir(id) + "/log";
+  struct stat st;
+  *size = 0;
+  if (stat(p.c_str(), &st) != 0) return "";
+  *size = st.st_size;
+  limit = std::max(0LL, std::min(limit, 4LL << 20));
+  std::ifstream f(p, std::ios::binary);
+  f.seekg(std::max(0LL, offset));
+  std::string out(static_cast<size_t>(limit), '\0');
+  f.read(&out[0], limit);
+  out.resize(static_cast<size_t>(f.gcount()));
+  return out;
+}
+
+Json Farm::artifacts(const Client& c, const std::string& id) {
+  owned(c, id);
+  std::string base = task_dir(id) + "/out";
+  Json arr = Json::array();
+  std::vector<std::pair<std::string, long long>> found;
+  std::vector<std::string> stack{""};
+  while (!stack.empty()) {
+    std::string rel = stack.back();
+    stack.pop_back();
+    DIR* d = opendir((base + (rel.empty() ? "" : "/" + rel)).c_str());
+    if (!d) continue;
+    while (struct dirent* e = readdir(d)) {
+      if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+      std::string r = rel.empty() ? e->d_name : rel + "/" + e->d_name;
+      struct stat st;
+      if (lstat((base + "/" + r).c_str(), &st) != 0) continue;
+      if (S_ISDIR(st.st_mode)) stack.push_back(r);
+      else if (S_ISREG(st.st_mode)) found.emplace_back(r, st.st_size);
+    }
+    closedir(d);
+  }
+  std::sort(found.begin(), found.end());
+  for (const auto& f : found) { Json o = Json::object(); o["path"] = f.first; o["size"] = f.second; arr.push(o); }
+  Json o = Json::object();
+  o["artifacts"] = arr;
+  return o;
+}
+
+std::string Farm::artifact_path(const Client& c, const std::string& id, const std::string& rel) {
+  owned(c, id);
+  if (!safe_relpath(rel)) bad("bad artifact path");
+  std::string base = task_dir(id) + "/out", p = base + "/" + rel;
+  struct stat st;
+  char rb[4096], rp[4096];
+  if (lstat(p.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || !realpath(base.c_str(), rb) || !realpath(p.c_str(), rp) || std::string(rp) != std::string(rb) + "/" + rel)
+    throw ApiError{404, "not_found", "no such artifact"};
+  return p;
+}
+
+Json Farm::capabilities(const Client& c) {
+  Json o = Json::object();
+  o["farmd_version"] = kVersion; o["api_version"] = 1;
+  o["api_versions"] = Json(Json::Arr{Json(1)});
+  Json feat = Json::array();
+  for (const char* f : {"tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics", "openapi",
+                        "readiness", "update-verify", "update-push", "adopt-on-restart", "mtls"})
+    feat.push(f);
+  o["features"] = feat;
+  o["runner"] = "process"; o["auth"] = auth_open_ ? "open" : "token";
+  struct utsname u;
+  uname(&u);
+  o["os"] = u.sysname; o["os_release"] = u.release;
+  o["arch"] = strcmp(u.machine, "arm64") == 0 ? "aarch64" : u.machine;
+  o["node"] = cfg_.node;
+  Json kinds = Json::array();
+  for (const auto& kv : cfg_.kinds) {
+    if (!c.kind_ok(kv.first)) continue;
+    Json k = Json::object();
+    k["name"] = kv.first; k["description"] = kv.second.description; k["max_args"] = kv.second.max_args;
+    k["arg_pattern"] = kv.second.arg_pattern.empty() ? Json() : Json(kv.second.arg_pattern);
+    kinds.push(k);
+  }
+  o["kinds"] = kinds;
+  auto lim = [](const Limits& L) {
+    Json l = Json::object();
+    l["wall_seconds"] = L.wall_seconds; l["cpu_seconds"] = L.cpu_seconds; l["mem_bytes"] = L.mem_bytes; l["disk_bytes"] = L.disk_bytes; l["log_bytes"] = L.log_bytes;
+    return l;
+  };
+  o["limits"] = lim(cfg_.max); o["default_limits"] = lim(cfg_.def);
+  HostTotals t = res_.totals();
+  Json r = Json::object();
+  r["cpus"] = t.cpus; r["mem_total"] = t.mem_total; r["disk_total"] = t.disk_total; r["disk_free"] = t.disk_free;
+  o["resources"] = r;
+  o["utilization"] = util_().to_json();
+  Json th = Json::object();
+  th["run"] = cfg_.sched.run; th["reject"] = cfg_.sched.reject;
+  o["thresholds"] = th;
+  Json bl = Json::object();
+  bl["length"] = static_cast<long long>(sched_.queue().size()); bl["max"] = cfg_.sched.max_backlog;
+  o["backlog"] = bl;
+  Json up = Json::object();
+  up["enabled"] = false; up["mode"] = "off";
+  o["update"] = up;
+  return o;
+}
+
+Json Farm::status() {
+  Json o = Json::object();
+  o["accepting"] = sched_.accepting();
+  o["utilization"] = util_().to_json();
+  Json th = Json::object();
+  th["run"] = cfg_.sched.run; th["reject"] = cfg_.sched.reject;
+  o["thresholds"] = th;
+  Json bl = Json::object();
+  bl["length"] = static_cast<long long>(sched_.queue().size()); bl["max"] = cfg_.sched.max_backlog;
+  o["backlog"] = bl;
+  o["running"] = static_cast<long long>(sched_.running_count()); o["max_running"] = cfg_.sched.max_running;
+  o["draining"] = sched_.draining();
+  Json counts = Json::object();
+  {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    for (const auto& kv : tasks_) counts[kv.second->state] = counts.get(kv.second->state).as_int() + 1;
+    Json ct = Json::object();
+    ct["submitted"] = submitted_; ct["rejected"] = rejected_;
+    o["counters"] = ct;
+  }
+  o["counts"] = counts;
+  return o;
+}
+
+Json Farm::drain(bool on) {
+  sched_.set_draining(on);
+  log_event("drain", Json(Json::Obj{{"on", on}}));
+  Json o = Json::object();
+  o["draining"] = on; o["running"] = static_cast<long long>(sched_.running_count());
+  return o;
+}
+
+bool Farm::ready(Json* body) {
+  bool stale = clock_() - last_tick_ > std::max(10.0, 20 * cfg_.tick);
+  bool writable = access(root_.c_str(), W_OK) == 0;
+  bool ok = !sched_.draining() && !stale && writable;
+  Json o = Json::object();
+  o["ready"] = ok; o["draining"] = sched_.draining(); o["loop_alive"] = !stale; o["state_dir_writable"] = writable;
+  *body = o;
+  return ok;
+}
+
+std::string Farm::metrics() {
+  Util u = util_();
+  std::ostringstream m;
+  m << "# HELP farmd_info Build information.\n# TYPE farmd_info gauge\nfarmd_info{version=\"" << kVersion << "\",api=\"1\"} 1\n# TYPE farmd_utilization gauge\n";
+  m << "farmd_utilization{resource=\"cpu\"} " << u.cpu << "\nfarmd_utilization{resource=\"mem\"} " << u.mem << "\nfarmd_utilization{resource=\"disk\"} " << u.disk
+    << "\nfarmd_utilization{resource=\"max\"} " << u.max << "\n# TYPE farmd_tasks gauge\n";
+  std::map<std::string, int> counts{{"queued", 0}, {"running", 0}, {"succeeded", 0}, {"failed", 0}, {"cancelled", 0}};
+  {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    for (const auto& kv : tasks_) ++counts[kv.second->state];
+  }
+  for (const auto& kv : counts) m << "farmd_tasks{state=\"" << kv.first << "\"} " << kv.second << "\n";
+  m << "# TYPE farmd_backlog_length gauge\nfarmd_backlog_length " << sched_.queue().size() << "\n# TYPE farmd_backlog_max gauge\nfarmd_backlog_max "
+    << cfg_.sched.max_backlog << "\n# TYPE farmd_draining gauge\nfarmd_draining " << (sched_.draining() ? 1 : 0)
+    << "\n# TYPE farmd_submitted_total counter\nfarmd_submitted_total " << submitted_ << "\n# TYPE farmd_rejected_total counter\nfarmd_rejected_total "
+    << rejected_ << "\n# TYPE farmd_uptime_seconds gauge\nfarmd_uptime_seconds " << static_cast<long long>(clock_() - started_at_) << "\n";
+  return m.str();
+}
+
+// ---- running ----
+
+void Farm::pump() {
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  sched_.pump([this](const TaskPtr& t) { start_task(t); });
+}
+
+long long Farm::task_disk(const std::string& dir) {
+  long long n = 0;
+  for (const char* s : {"/in", "/out", "/work", "/tmp"}) n += tree_size(dir + s);
+  return n;
+}
+
+void Farm::start_task(const TaskPtr& t) {
+  std::string d = task_dir(t->id);
+  const Kind& k = cfg_.kinds[t->kind];
+  uid_t uid = 0; gid_t gid = 0;
+  bool drop = false;
+  if (geteuid() == 0 && !cfg_.run_as.empty()) {
+    struct passwd* pw = getpwnam(cfg_.run_as.c_str());
+    if (pw) { uid = pw->pw_uid; gid = pw->pw_gid; drop = true; chown_tree(d, uid, gid); }
+  }
+  std::vector<std::string> argv{"/bin/sh", "-c", "\"$@\"; rc=$?; echo $rc > \"$FARMD_EXIT_FILE\"; exit $rc", "farmd"};
+  for (const auto& a : k.argv) argv.push_back(a);
+  for (const auto& a : t->args) argv.push_back(a);
+  std::map<std::string, std::string> env{{"PATH", cfg_.env_path}, {"HOME", d + "/work"}, {"TMPDIR", d + "/tmp"}, {"LANG", "C"},
+                                         {"FARMD_TASK_ID", t->id}, {"FARMD_OUT", d + "/out"}, {"FARMD_IN", d + "/in"}, {"FARMD_EXIT_FILE", d + "/exit"}};
+  for (const auto& kv : k.env) env[kv.first] = kv.second;
+  std::vector<std::string> envs;
+  for (const auto& kv : env) envs.push_back(kv.first + "=" + kv.second);
+  std::vector<char*> av, ev;
+  for (auto& s : argv) av.push_back(&s[0]);
+  av.push_back(nullptr);
+  for (auto& s : envs) ev.push_back(&s[0]);
+  ev.push_back(nullptr);
+  std::string workdir = d + "/work", logpath = d + "/log";
+  t->state = "running"; t->started = clock_(); t->pid = 0;
+  long long cpu = t->res.cpu_seconds, fsz = t->res.disk_bytes + (1LL << 20);  // one file may overshoot the quota by 1 MiB so a breach is visible
+  pid_t pid = fork();
+  if (pid < 0) {
+    t->state = "failed"; t->finished = clock_(); t->error = std::string("could not start: ") + strerror(errno);
+    save(t); sched_.finished(t->id);
+    return;
+  }
+  if (pid == 0) {
+    setsid();
+    if (drop) { setgroups(0, nullptr); if (setgid(gid) != 0 || setuid(uid) != 0) _exit(126); }
+    if (chdir(workdir.c_str()) != 0) _exit(126);
+    int fd = open(logpath.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0600);
+    int nul = open("/dev/null", O_RDONLY);
+    if (fd < 0 || nul < 0) _exit(126);
+    dup2(nul, 0); dup2(fd, 1); dup2(fd, 2);
+    for (int i = 3; i < 1024; ++i) close(i);
+    struct rlimit rl;
+    rl.rlim_cur = rl.rlim_max = static_cast<rlim_t>(cpu); setrlimit(RLIMIT_CPU, &rl);
+    rl.rlim_cur = rl.rlim_max = static_cast<rlim_t>(fsz); setrlimit(RLIMIT_FSIZE, &rl);
+    rl.rlim_cur = rl.rlim_max = 0; setrlimit(RLIMIT_CORE, &rl);
+    execve(av[0], av.data(), ev.data());
+    _exit(127);
+  }
+  t->pid = pid;
+  t->proc_start = proc_start(pid);
+  save(t);
+  auto rt = std::make_shared<Runtime>();
+  rt->pid = pid;
+  rt_[t->id] = rt;
+  log_event("task.started", Json(Json::Obj{{"task", t->id}, {"pid", pid}}));
+  spawn_waiter(t, rt);
+}
+
+void Farm::spawn_waiter(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
+  ++active_waiters_;
+  std::thread([this, t, rt] { waiter(t, rt); --active_waiters_; }).detach();
+}
+
+void Farm::stop_task(const std::string& id, const std::string& reason, const std::string& final_state) {
+  auto it = rt_.find(id);
+  if (it == rt_.end() || it->second->stopping) return;
+  auto& rt = it->second;
+  rt->stopping = true; rt->reason = reason; rt->final_state = final_state;
+  rt->kill_at = mono() + cfg_.kill_grace;
+  kill(-rt->pid, SIGTERM);  // only the process group farmd created for this task
+}
+
+void Farm::waiter(TaskPtr t, std::shared_ptr<Runtime> rt) {
+  try { waiter_inner(t, rt); } catch (const std::exception& e) {
+    log_event("waiter.error", Json(Json::Obj{{"task", t->id}, {"error", std::string(e.what())}}));
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    t->state = "failed"; t->error = "internal error"; t->finished = clock_();
+    rt_.erase(t->id); sched_.finished(t->id);
+    save(t);
+  }
+}
+
+void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
+  const int pid = rt->pid;
+  const std::string d = task_dir(t->id);
+  const Limits lim = t->res;
+  double t0 = mono() - (rt->adopted && t->started > 0 ? std::max(0.0, clock_() - t->started) : 0.0);
+  double last_check = 0;
+  int status = 0;
+  bool have_status = false;
+  struct rusage ru;
+  memset(&ru, 0, sizeof ru);
+  for (;;) {
+    if (halt_ && cfg_.shutdown_tasks == "keep") return;  // leave it running; the next farmd re-adopts it
+    bool done = false;
+    if (rt->adopted) {                                   // not our child: poll for existence; the exit file gives the status
+      int ws;
+      waitpid(pid, &ws, WNOHANG);                      // reaps it if it is a child of this very process (tests)
+      if (!proc_alive(pid)) done = true;
+    } else {
+      pid_t r = wait4(pid, &status, WNOHANG, &ru);
+      if (r == pid) { done = true; have_status = true; }
+      else if (r < 0 && errno == ECHILD) { done = true; }
+    }
+    if (done) break;
+    double now = mono();
+    {
+    std::lock_guard<std::recursive_mutex> g(mu_);
+    if (rt->kill_at > 0 && now >= rt->kill_at) { kill(-pid, SIGKILL); rt->kill_at = now + 3600; }
+    if (!rt->stopping) {
+      if (now - t0 > static_cast<double>(lim.wall_seconds)) stop_task(t->id, "wall time limit exceeded", "failed");
+      else if (now - last_check >= cfg_.limit_check) {
+        last_check = now;
+        long long rss = group_rss(pid);
+        rt->usage = Json::object();
+        rt->usage["rss_bytes"] = rss; rt->usage["wall_seconds"] = static_cast<long long>(now - t0);
+        struct stat st;
+        long long logsz = stat((d + "/log").c_str(), &st) == 0 ? st.st_size : 0;
+        if (rss > lim.mem_bytes) stop_task(t->id, "memory limit exceeded", "failed");
+        else if (task_disk(d) > lim.disk_bytes) stop_task(t->id, "disk quota exceeded", "failed");
+        else if (logsz > lim.log_bytes) stop_task(t->id, "output limit exceeded", "failed");
+      }
+    }
+    }
+    usleep(50000);
+  }
+  kill(-pid, SIGKILL);  // stragglers of this task's group
+  int code;
+  if (!have_status) { code = read_exit(d); if (code == -1000) code = -1000; }
+  else if (WIFEXITED(status)) code = WEXITSTATUS(status);
+  else code = -WTERMSIG(status);
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  t->finished = clock_();
+  t->exit_code = code >= 0 ? code : -1;
+  t->signal = code < 0 && code != -1000 ? -code : 0;
+  if (have_status) {
+    Json u = Json::object();
+    u["cpu_user"] = ru.ru_utime.tv_sec + ru.ru_utime.tv_usec / 1e6; u["cpu_sys"] = ru.ru_stime.tv_sec + ru.ru_stime.tv_usec / 1e6;
+    u["maxrss_kb"] = static_cast<long long>(ru.ru_maxrss); u["wall_seconds"] = mono() - t0; u["disk_bytes"] = task_disk(d);
+    t->usage = u;
+  }
+  if (rt->stopping) {
+    t->state = rt->final_state;
+    t->error = rt->final_state == "failed" ? rt->reason : "cancelled while running";
+  } else if (code == -1000) {
+    t->state = "failed"; t->error = "lost: exit status unknown"; t->exit_code = -1;
+  } else if (code == 0) {
+    t->state = "succeeded";
+  } else {
+    t->state = "failed";
+    t->error = code < 0 ? "terminated by signal " + std::to_string(-code) : "exit status " + std::to_string(code);
+  }
+  t->pid = 0;
+  save(t);
+  log_event("task.finished", Json(Json::Obj{{"task", t->id}, {"state", t->state}, {"error", t->error}}));
+  rt_.erase(t->id);
+  sched_.finished(t->id);
+  pump();
+}
+
+// ---- service loop ----
+
+void Farm::tick() {
+  last_tick_ = clock_();
+  res_.sample();
+  expire_leases();
+  pump();
+  double n = clock_();
+  if (n - last_gc_ >= static_cast<double>(cfg_.gc_interval)) { last_gc_ = n; collect(); }
+}
+
+std::vector<std::string> Farm::collect() {
+  std::lock_guard<std::recursive_mutex> g(mu_);
+  std::vector<TaskPtr> done;
+  for (const auto& kv : tasks_) if (kv.second->terminal() && kv.second->finished > 0) done.push_back(kv.second);
+  std::sort(done.begin(), done.end(), [](const TaskPtr& a, const TaskPtr& b) { return a->finished < b->finished; });
+  std::vector<std::string> removed;
+  auto rm = [&](const TaskPtr& t) {
+    std::string d = task_dir(t->id);
+    struct stat st;
+    char rp[4096];
+    // only real directories farmd created: a task.json inside, no symlink on the way
+    if (lstat(d.c_str(), &st) != 0 || !S_ISDIR(st.st_mode) || access((d + "/task.json").c_str(), F_OK) != 0 || !realpath(d.c_str(), rp) || d != rp) return false;
+    remove_tree(d);
+    return true;
+  };
+  double n = clock_();
+  std::vector<TaskPtr> keep;
+  for (const auto& t : done) {
+    if (n - t->finished > static_cast<double>(cfg_.gc_max_age) && rm(t)) { removed.push_back(t->id); tasks_.erase(t->id); }
+    else keep.push_back(t);
+  }
+  long long total = 0;
+  std::map<std::string, long long> sizes;
+  for (const auto& t : keep) { sizes[t->id] = tree_size(task_dir(t->id)); total += sizes[t->id]; }
+  for (const auto& t : keep) {
+    if (total <= cfg_.gc_max_total) break;
+    if (rm(t)) { removed.push_back(t->id); total -= sizes[t->id]; tasks_.erase(t->id); }
+  }
+  return removed;
+}
+
+void Farm::start_loop() {
+  loop_ = std::thread([this] {
+    while (!halt_) {
+      for (int i = 0; i < 10 && !halt_; ++i) usleep(static_cast<useconds_t>(cfg_.tick * 100000));
+      if (halt_) break;
+      try { tick(); } catch (const std::exception& e) { log_event("tick.error", Json(Json::Obj{{"error", std::string(e.what())}})); }
+    }
+  });
+}
+
+void Farm::shutdown() {
+  if (halt_.exchange(true)) return;
+  if (loop_.joinable()) loop_.join();
+  if (cfg_.shutdown_tasks == "stop") {
+    {
+      std::lock_guard<std::recursive_mutex> g(mu_);
+      for (auto& kv : rt_) { auto r = kv.second; if (!r->stopping) { r->stopping = true; r->reason = "farmd stopping"; r->final_state = "failed"; r->kill_at = mono() + cfg_.kill_grace; kill(-r->pid, SIGTERM); } }
+    }
+  }
+  while (active_waiters_ > 0) usleep(20000);
+}
+
+}  // namespace farmd

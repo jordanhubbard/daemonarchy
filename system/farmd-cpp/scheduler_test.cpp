@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// Port of the Python reference tests/test_scheduler.py (13 scenarios) plus JSON tests.
+#include "json.hpp"
+#include "scheduler.hpp"
+#include "testing.hpp"
+
+using namespace farmd;
+
+namespace {
+struct Fix {
+  double v = 0, now = 0;
+  std::vector<std::string> started;
+  Scheduler s;
+  explicit Fix(SchedConfig c = SchedConfig{0.8, 0.95, 3, 2, 7, 0})
+      : s(c, [this] { Util u; u.cpu = v; u.max = v; return u; }, [this] { return now; }) {}
+  void pump() { s.pump([this](const TaskPtr& t) { started.push_back(t->id); }); }
+};
+TaskPtr task(int i, int prio = 0) {
+  auto t = std::make_shared<Task>();
+  t->id = "t" + std::to_string(i); t->seq = i; t->priority = prio;
+  return t;
+}
+std::vector<std::string> ids(const std::vector<TaskPtr>& v) { std::vector<std::string> o; for (auto& t : v) o.push_back(t->id); return o; }
+using V = std::vector<std::string>;
+}  // namespace
+
+TEST(idle_node_runs_head_immediately) { Fix f; f.s.admit(task(1)); f.pump(); CHECK_EQ(f.started, V{"t1"}); }
+
+TEST(backlog_first_fifo_when_load_drains) {
+  Fix f; f.v = 0.9;
+  for (int i : {1, 2, 3}) f.s.admit(task(i));
+  f.pump(); CHECK(f.started.empty());
+  f.v = 0.1; f.pump();
+  CHECK_EQ(f.started, (V{"t1", "t2"}));
+  f.s.admit(task(4)); f.pump();
+  CHECK_EQ(f.started, (V{"t1", "t2"}));
+  f.s.finished("t1"); f.pump();
+  CHECK_EQ(f.started, (V{"t1", "t2", "t3"}));
+  f.s.finished("t2"); f.pump();
+  CHECK_EQ(f.started, (V{"t1", "t2", "t3", "t4"}));
+}
+
+TEST(priority_then_fifo) {
+  Fix f; f.v = 0.9; f.s.config().max_backlog = 10;
+  f.s.admit(task(1, 0)); f.s.admit(task(2, 5)); f.s.admit(task(3, 5)); f.s.admit(task(4, -1));
+  CHECK_EQ(ids(f.s.queue()), (V{"t2", "t3", "t1", "t4"}));
+  f.v = 0; f.s.config().max_running = 10; f.pump();
+  CHECK_EQ(f.started, (V{"t2", "t3", "t1", "t4"}));
+}
+
+TEST(reprioritize) {
+  Fix f; f.v = 0.9;
+  auto a = task(1), b = task(2);
+  f.s.admit(a); f.s.admit(b);
+  b->priority = 9; f.s.reprioritize();
+  CHECK_EQ(f.s.queue()[0]->id, std::string("t2"));
+}
+
+TEST(cancel_queued) {
+  Fix f; f.v = 0.9;
+  f.s.admit(task(1)); f.s.admit(task(2));
+  CHECK(f.s.remove_queued("t1") != nullptr);
+  CHECK(f.s.remove_queued("t1") == nullptr);
+  f.v = 0; f.pump();
+  CHECK_EQ(f.started, V{"t2"});
+}
+
+TEST(reject_at_threshold_is_explicit) {
+  Fix f; f.v = 0.95;
+  auto r = f.s.admit(task(1));
+  CHECK(r.has_value());
+  CHECK_EQ(r->status, 503); CHECK_EQ(r->code, std::string("overloaded")); CHECK_EQ(r->retry_after, 7);
+  CHECK_EQ(r->util.max, 0.95);
+  CHECK_EQ(f.s.accepting(), std::string("reject"));
+}
+
+TEST(backlog_band_and_bound) {
+  Fix f; f.v = 0.8;
+  CHECK_EQ(f.s.accepting(), std::string("backlog"));
+  for (int i : {1, 2, 3}) CHECK(!f.s.admit(task(i)).has_value());
+  auto r = f.s.admit(task(4));
+  CHECK(r.has_value());
+  CHECK_EQ(r->status, 429); CHECK_EQ(r->code, std::string("backlog_full"));
+  CHECK_EQ(r->backlog_length, 3); CHECK_EQ(r->backlog_max, 3);
+  CHECK_EQ(f.s.accepting(), std::string("reject"));
+}
+
+TEST(accepting_levels) {
+  Fix f;
+  CHECK_EQ(f.s.accepting(), std::string("run"));
+  f.v = 0.5; CHECK_EQ(f.s.accepting(), std::string("run"));
+  f.v = 0.85; CHECK_EQ(f.s.accepting(), std::string("backlog"));
+  f.v = 0.99; CHECK_EQ(f.s.accepting(), std::string("reject"));
+}
+
+TEST(max_running_makes_new_work_wait_not_reject) {
+  Fix f;
+  for (int i : {1, 2, 3}) { f.s.admit(task(i)); f.pump(); }
+  CHECK_EQ(f.started, (V{"t1", "t2"}));
+  CHECK_EQ(f.s.queue().size(), size_t(1));
+}
+
+TEST(zero_backlog_still_runs_when_idle) {
+  Fix f; f.s.config().max_backlog = 0;
+  CHECK(!f.s.admit(task(1)).has_value()); f.pump();
+  CHECK(!f.s.admit(task(2)).has_value()); f.pump();
+  CHECK(f.s.admit(task(3)).has_value());
+}
+
+TEST(start_settle_spaces_starts) {
+  Fix f; f.s.config().start_settle = 2.0;
+  f.s.admit(task(1)); f.s.admit(task(2));
+  f.pump(); CHECK_EQ(f.started, V{"t1"});
+  f.now = 2.5; f.pump(); CHECK_EQ(f.started, (V{"t1", "t2"}));
+}
+
+TEST(draining_rejects_and_holds_backlog) {
+  Fix f; f.v = 0.9;
+  f.s.admit(task(1));
+  f.s.set_draining(true); f.v = 0; f.pump();
+  CHECK(f.started.empty());
+  auto r = f.s.admit(task(2));
+  CHECK(r.has_value()); CHECK_EQ(r->code, std::string("draining"));
+  f.s.set_draining(false); f.pump();
+  CHECK_EQ(f.started, V{"t1"});
+}
+
+TEST(strict_head_of_line_no_skipping) {
+  Fix f;
+  Scheduler s(SchedConfig{0.8, 0.95, 3, 2, 7, 0}, [] { return Util{}; }, [] { return 0.0; }, [] { return Totals{100, 8}; });
+  auto big = task(1), small = task(2), run = task(0);
+  big->res.mem_bytes = 90; small->res.mem_bytes = 5; run->res.mem_bytes = 50;
+  s.add_running(run); s.admit(big); s.admit(small);
+  std::vector<std::string> got;
+  s.pump([&](const TaskPtr& t) { got.push_back(t->id); });
+  CHECK(got.empty());
+  s.finished("t0"); s.pump([&](const TaskPtr& t) { got.push_back(t->id); });
+  CHECK_EQ(got, (V{"t1", "t2"}));
+}
+
+TEST(json_roundtrip_and_errors) {
+  Json j;
+  std::string err;
+  CHECK(Json::parse(R"({"a":[1,2.5,"x\né",true,null],"b":{"c":-3}})", &j, &err));
+  CHECK_EQ(j.get("a").arr().size(), size_t(5));
+  CHECK_EQ(j.get("a").arr()[2].str(), std::string("x\n\xc3\xa9"));
+  CHECK_EQ(j.get("b").get("c").as_int(), -3LL);
+  Json k;
+  CHECK(Json::parse(j.dump(), &k, &err));
+  CHECK_EQ(k.dump(), j.dump());
+  for (const char* bad : {"", "{", "[1,]", "{\"a\":}", "tru", "\"\x01\"", "[1] x", "{\"a\" 1}"}) {
+    Json x; CHECK(!Json::parse(bad, &x, &err));
+  }
+  std::string deep(200, '[');
+  Json x; CHECK(!Json::parse(deep, &x, &err));
+}
+
+TEST_MAIN()

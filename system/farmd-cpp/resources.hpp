@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// CPU, memory and disk accounting. Linux: procfs. FreeBSD: sysctl(3) (no ps(1)); ZFS ARC above its floor counts as available.
+#pragma once
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include "task.hpp"
+
+namespace farmd {
+
+struct HostTotals { int cpus = 1; long long mem_total = 0, disk_total = 0, disk_free = 0; };
+
+bool cpu_times(unsigned long long* busy, unsigned long long* total);
+bool mem_info(long long* total, long long* avail);
+bool disk_info(const std::string& path, long long* total, long long* avail);
+long long tree_size(const std::string& path);                 // bytes below path; symlinks are never followed
+long long group_rss(int pgid);                                // bytes resident in a process group (0 if none)
+bool proc_alive(int pid);                                     // exists and is not a zombie
+std::string proc_start(int pid);                              // identifies a process across pid reuse; empty if absent
+
+class Resources {
+ public:
+  Resources(std::string work_root, std::vector<std::string> metrics = {"cpu", "mem", "disk"});
+  Util sample();       // call about once per tick
+  Util utilization();  // last sample
+  HostTotals totals();
+
+ private:
+  std::string root_;
+  std::vector<std::string> metrics_;
+  std::mutex mu_;
+  unsigned long long prev_busy_ = 0, prev_total_ = 0;
+  double prev_t_ = 0, cpu_ = 0;
+  Util last_;
+};
+
+}  // namespace farmd

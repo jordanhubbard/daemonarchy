@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: BSD-2-Clause
+#include "api.hpp"
+
+#include <regex>
+
+#include "version.hpp"
+
+namespace farmd {
+namespace {
+
+Response json_response(int status, const Json& j, std::map<std::string, std::string> h = {}) {
+  Response r;
+  r.status = status; r.body = j.dump(); r.headers = std::move(h);
+  r.headers["X-Farmd-API-Version"] = "1";
+  return r;
+}
+
+Response error_response(const ApiError& e) {
+  std::map<std::string, std::string> h;
+  if ((e.status == 429 || e.status == 503) && e.extra.has("retry_after")) h["Retry-After"] = std::to_string(e.extra.get("retry_after").as_int());
+  return json_response(e.status, e.body(), h);
+}
+
+Json op(const char* summary, const char* tag, bool auth = true) {
+  Json o = Json::object();
+  o["summary"] = summary; o["tags"] = Json(Json::Arr{Json(tag)});
+  Json resp = Json::object();
+  resp["200"] = Json(Json::Obj{{"description", Json("OK")}});
+  resp["default"] = Json(Json::Obj{{"description", Json("Error")}});
+  o["responses"] = resp;
+  if (auth) o["security"] = Json(Json::Arr{Json(Json::Obj{{"bearer", Json::array()}}), Json::object()});
+  return o;
+}
+
+}  // namespace
+
+Json openapi_spec() {
+  Json paths = Json::object();
+  auto add = [&](const char* path, const char* method, const char* summary, const char* tag, bool auth = true) { paths[path][method] = op(summary, tag, auth); };
+  add("/v1/health", "get", "Liveness probe", "probe", false);
+  add("/v1/ready", "get", "Readiness probe (503 while draining or stalled)", "probe", false);
+  add("/v1/openapi.json", "get", "This document", "probe", false);
+  add("/v1/metrics", "get", "Prometheus text metrics", "ops");
+  add("/v1/capabilities", "get", "Versions, features, kinds, resources, utilization", "discovery");
+  add("/v1/status", "get", "Utilization, accepting level, counts", "discovery");
+  add("/v1/tasks", "get", "List tasks", "tasks");
+  add("/v1/tasks", "post", "Submit a task (idempotency_key or Idempotency-Key makes retries safe); 429/503 with Retry-After on back-pressure", "tasks");
+  add("/v1/tasks/{id}", "get", "Get a task", "tasks");
+  add("/v1/tasks/{id}", "patch", "Update priority, labels, resources", "tasks");
+  add("/v1/tasks/{id}", "delete", "Delete a finished task", "tasks");
+  add("/v1/tasks/{id}/cancel", "post", "Cancel a queued or running task", "tasks");
+  add("/v1/tasks/{id}/heartbeat", "post", "Renew the task's lease", "tasks");
+  add("/v1/tasks/{id}/logs", "get", "Combined stdout and stderr", "tasks");
+  add("/v1/tasks/{id}/artifacts", "get", "List result files", "tasks");
+  add("/v1/tasks/{id}/artifacts/{path}", "get", "Download a result file", "tasks");
+  add("/v1/drain", "post", "Stop accepting work; running tasks finish", "ops");
+  add("/v1/undrain", "post", "Resume accepting work", "ops");
+  Json spec = Json::object();
+  spec["openapi"] = "3.0.3";
+  spec["info"] = Json(Json::Obj{{"title", Json("farmd")}, {"version", Json(std::string("1 (farmd ") + kVersion + ")")}});
+  spec["paths"] = paths;
+  spec["components"] = Json(Json::Obj{{"securitySchemes", Json(Json::Obj{{"bearer", Json(Json::Obj{{"type", Json("http")}, {"scheme", Json("bearer")}})}})}});
+  return spec;
+}
+
+Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
+  try {
+    const std::string& path = rq.path;
+    const std::string& m = rq.method;
+    if (m == "GET" && path == "/v1/health") {
+      Json o = Json::object();
+      o["status"] = "ok"; o["farmd_version"] = kVersion; o["api_version"] = 1;
+      return json_response(200, o);
+    }
+    if (m == "GET" && path == "/v1/openapi.json") return json_response(200, openapi_spec());
+    if (m == "GET" && path == "/v1/ready") {
+      Json b;
+      bool ok = farm.ready(&b);
+      return json_response(ok ? 200 : 503, b);
+    }
+    auto client = auth.authenticate(rq.header("authorization"));
+    if (!client) return json_response(401, Json(Json::Obj{{"error", Json("unauthorized")}, {"message", Json("authentication required")}}), {{"WWW-Authenticate", "Bearer"}});
+    const Client& c = *client;
+    std::string need = m == "GET" ? "read" : "submit";
+    if (path.rfind("/v1/update", 0) == 0 || path == "/v1/drain" || path == "/v1/undrain") need = "admin";
+    if (!c.has_scope(need)) throw ApiError{403, "forbidden", "token lacks the " + need + " scope"};
+
+    if (m == "GET" && path == "/v1/capabilities") return json_response(200, farm.capabilities(c));
+    if (m == "GET" && path == "/v1/status") return json_response(200, farm.status());
+    if (m == "GET" && path == "/v1/metrics") { Response r; r.body = farm.metrics(); r.ctype = "text/plain; version=0.0.4; charset=utf-8"; return r; }
+    if (m == "POST" && (path == "/v1/drain" || path == "/v1/undrain")) return json_response(200, farm.drain(path == "/v1/drain"));
+    if (path == "/v1/tasks") {
+      if (m == "POST") {
+        Json body;
+        std::string err;
+        if (!Json::parse(rq.body.empty() ? "{}" : rq.body, &body, &err)) throw ApiError{400, "bad_request", "body is not JSON"};
+        std::string key = rq.header("idempotency-key");
+        if (!key.empty() && body.is_object() && !body.has("idempotency_key")) body["idempotency_key"] = key;
+        Json t = farm.submit(c, body);
+        if (t.get("idempotent_replay").as_bool()) return json_response(200, t, {{"Idempotent-Replay", "true"}});
+        return json_response(201, t);
+      }
+      if (m == "GET") {
+        auto q = [&](const char* k) { auto it = rq.query.find(k); return it == rq.query.end() ? std::string() : it->second; };
+        int limit = rq.query.count("limit") ? atoi(q("limit").c_str()) : 200;
+        return json_response(200, farm.list(c, q("state"), q("label"), limit));
+      }
+    }
+    static const std::regex id_re("/v1/tasks/([0-9]{10}-[0-9a-f]{8})(?:/(cancel|heartbeat|logs|artifacts)(?:/(.+))?)?");
+    std::smatch sm;
+    if (std::regex_match(path, sm, id_re)) {
+      std::string id = sm[1], opn = sm[2], rest = sm[3];
+      if (opn.empty()) {
+        if (m == "GET") return json_response(200, farm.get(c, id));
+        if (m == "PATCH") {
+          Json body;
+          std::string err;
+          if (!Json::parse(rq.body, &body, &err)) throw ApiError{400, "bad_request", "body is not JSON"};
+          return json_response(200, farm.update(c, id, body));
+        }
+        if (m == "DELETE") { farm.remove(c, id); return json_response(200, Json(Json::Obj{{"deleted", Json(id)}})); }
+      } else if (opn == "cancel" && m == "POST") return json_response(200, farm.cancel(c, id));
+      else if (opn == "heartbeat" && m == "POST") return json_response(200, farm.heartbeat(c, id));
+      else if (opn == "logs" && m == "GET") {
+        long long size = 0;
+        auto q = [&](const char* k, long long d) { auto it = rq.query.find(k); return it == rq.query.end() ? d : atoll(it->second.c_str()); };
+        std::string data = farm.logs(c, id, q("offset", 0), q("limit", 1 << 20), &size);
+        Response r;
+        r.body = data; r.ctype = "text/plain; charset=utf-8"; r.headers["X-Farmd-Log-Size"] = std::to_string(size);
+        return r;
+      } else if (opn == "artifacts" && m == "GET") {
+        if (rest.empty()) return json_response(200, farm.artifacts(c, id));
+        std::string p = farm.artifact_path(c, id, rest);
+        Response r;
+        FILE* f = fopen(p.c_str(), "rb");
+        if (!f) throw ApiError{404, "not_found", "no such artifact"};
+        char buf[65536];
+        size_t n;
+        while ((n = fread(buf, 1, sizeof buf, f)) > 0) r.body.append(buf, n);
+        fclose(f);
+        r.ctype = "application/octet-stream";
+        return r;
+      }
+    }
+    throw ApiError{404, "not_found", "no such endpoint"};
+  } catch (const ApiError& e) {
+    return error_response(e);
+  } catch (const std::exception& e) {
+    log_event("internal.error", Json(Json::Obj{{"error", Json(std::string(e.what()))}}));
+    return json_response(500, Json(Json::Obj{{"error", Json("internal")}, {"message", Json("internal error")}}));
+  }
+}
+
+}  // namespace farmd

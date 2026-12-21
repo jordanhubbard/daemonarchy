@@ -1,0 +1,381 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// Port of the Python reference tests/test_farm.py: tasks, limits, cancellation, recovery, leases, GC, accounting.
+#include <sys/wait.h>
+
+#include "sha256.hpp"
+#include "testutil.hpp"
+
+using namespace tu;
+
+namespace {
+Client admin() { return Client{}; }
+bool terminal(Farm& f, const std::string& id) { auto t = f.find(id); return t && t->terminal(); }
+std::string submit_id(Farm& f, const std::string& body) { return f.submit(admin(), J(body)).get("id").str(); }
+}  // namespace
+
+TEST(run_logs_artifacts_and_usage) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  Json body = J(R"({"kind":"sh","args":["echo hello; echo data > $FARMD_OUT/r.txt; cat $FARMD_IN/a.txt"],"inputs":{"a.txt":"aW5wdXQK"}})");
+  std::string id = f.submit(admin(), body).get("id").str();
+  CHECK(wait_for([&] { return terminal(f, id); }));
+  Json d = f.get(admin(), id);
+  CHECK_EQ(d.get("state").str(), std::string("succeeded"));
+  long long size;
+  CHECK_EQ(f.logs(admin(), id, 0, 1 << 20, &size), std::string("hello\ninput\n"));
+  Json arts = f.artifacts(admin(), id).get("artifacts");
+  CHECK_EQ(arts.arr().size(), size_t(1));
+  CHECK_EQ(arts.arr()[0].get("path").str(), std::string("r.txt"));
+  CHECK_EQ(slurp(f.artifact_path(admin(), id, "r.txt")), std::string("data\n"));
+  CHECK(d.get("usage").has("cpu_user"));
+}
+
+TEST(failure_exit_code) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string id = submit_id(f, R"({"kind":"sh","args":["exit 3"]})");
+  CHECK(wait_for([&] { return terminal(f, id); }));
+  Json d = f.get(admin(), id);
+  CHECK_EQ(d.get("state").str(), std::string("failed")); CHECK_EQ(d.get("exit_code").as_int(), 3LL);
+}
+
+TEST(environment_is_scrubbed) {
+  TmpDir td; UtilVar u;
+  setenv("FARMD_SECRET_TEST", "leak", 1);
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string id = submit_id(f, R"({"kind":"sh","args":["env"]})");
+  CHECK(wait_for([&] { return terminal(f, id); }));
+  long long size;
+  std::string log = f.logs(admin(), id, 0, 1 << 20, &size);
+  CHECK(log.find("leak") == std::string::npos);
+  std::set<std::string> keys, want{"HOME", "TMPDIR", "LANG", "PATH", "PWD", "FARMD_EXIT_FILE", "FARMD_TASK_ID", "FARMD_OUT", "FARMD_IN"};
+  std::istringstream is(log);
+  std::string line;
+  while (std::getline(is, line)) { size_t e = line.find('='); if (e != std::string::npos) keys.insert(line.substr(0, e)); }
+  keys.erase("OLDPWD"); keys.erase("_");
+  CHECK(keys == want);
+  CHECK(log.find("FARMD_TASK_ID=" + id) != std::string::npos);
+}
+
+TEST(unknown_kind_shell_off_and_on) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  for (const char* k : {"shell", "nope"}) CHECK_EQ(expect_error([&] { f.submit(admin(), J(std::string("{\"kind\":\"") + k + "\",\"args\":[\"id\"]}")); }).status, 422);
+  Json o = Json::object(); o["allow_shell"] = true;
+  TmpDir t2;
+  Farm g(make_cfg(t2.path + "/s", o), u.fn());
+  bool has = false;
+  for (const auto& k : g.capabilities(admin()).get("kinds").arr()) has = has || k.get("name").str() == "shell";
+  CHECK(has);
+}
+
+TEST(arg_pattern_enforced) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  CHECK_EQ(expect_error([&] { f.submit(admin(), J(R"({"kind":"sleep","args":["1; rm -rf /"]})")); }).status, 400);
+}
+
+TEST(cancel_running_kills_only_its_process_group) {
+  TmpDir td; UtilVar u;
+  pid_t by = fork();
+  if (by == 0) { execl("/bin/sleep", "sleep", "30", nullptr); _exit(1); }
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string id = submit_id(f, R"({"kind":"sh","args":["sleep 30 & sleep 30; wait"]})");
+  CHECK(wait_for([&] { auto t = f.find(id); return t && t->state == "running" && t->pid > 0; }));
+  int pgid = f.find(id)->pid;
+  usleep(300000);
+  f.cancel(admin(), id);
+  CHECK(wait_for([&] { return terminal(f, id); }));
+  CHECK_EQ(f.get(admin(), id).get("state").str(), std::string("cancelled"));
+  CHECK_EQ(kill(by, 0), 0);                                   // the bystander lives
+  CHECK(kill(-pgid, 0) != 0 && errno == ESRCH);               // the whole group, children included, is gone
+  kill(by, SIGKILL); waitpid(by, nullptr, 0);
+}
+
+TEST(cancel_queued) {
+  TmpDir td; UtilVar u; u.set(0.9);
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string id = submit_id(f, R"({"kind":"echo","args":["x"]})");
+  CHECK_EQ(f.find(id)->state, std::string("queued"));
+  CHECK_EQ(f.cancel(admin(), id).get("state").str(), std::string("cancelled"));
+  u.set(0); f.pump();
+  CHECK_EQ(f.find(id)->state, std::string("cancelled"));
+  CHECK_EQ(expect_error([&] { f.cancel(admin(), id); }).status, 409);
+}
+
+TEST(wall_output_and_disk_limits) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string a = submit_id(f, R"({"kind":"sleep","args":["30"],"resources":{"wall_seconds":1}})");
+  CHECK(wait_for([&] { return terminal(f, a); }));
+  CHECK_EQ(f.find(a)->error, std::string("wall time limit exceeded"));
+  std::string b = submit_id(f, R"({"kind":"sh","args":["yes"],"resources":{"log_bytes":5000}})");
+  CHECK(wait_for([&] { return terminal(f, b); }));
+  CHECK_EQ(f.find(b)->error, std::string("output limit exceeded"));
+  std::string c = submit_id(f, R"({"kind":"sh","args":["head -c 3000000 /dev/zero > $FARMD_OUT/big; sleep 30"],"resources":{"disk_bytes":1000000}})");
+  CHECK(wait_for([&] { return terminal(f, c); }));
+  CHECK_EQ(f.find(c)->error, std::string("disk quota exceeded"));
+}
+
+TEST(limits_cannot_exceed_node_maximum) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  auto e = expect_error([&] { f.submit(admin(), J(R"({"kind":"echo","resources":{"wall_seconds":1000000000}})")); });
+  CHECK_EQ(e.status, 422); CHECK_EQ(e.code, std::string("exceeds_capacity"));
+  CHECK_EQ(expect_error([&] { f.submit(admin(), J(R"({"kind":"echo","resources":{"cpus":1000000}})")); }).status, 422);
+}
+
+TEST(crud_update_priority_labels_resources) {
+  TmpDir td; UtilVar u; u.set(0.9);
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string a = f.submit(admin(), J(R"({"kind":"echo","args":["a"],"labels":{"x":"1"}})")).get("id").str();
+  std::string b = submit_id(f, R"({"kind":"echo","args":["b"]})");
+  f.update(admin(), b, J(R"({"priority":5,"labels":{"y":"2"},"resources":{"cpus":2}})"));
+  Json got = f.get(admin(), b);
+  CHECK_EQ(got.get("priority").as_int(), 5LL); CHECK_EQ(got.get("labels").get("y").str(), std::string("2")); CHECK_EQ(got.get("resources").get("cpus").as_int(), 2LL);
+  auto q = f.scheduler().queue();
+  CHECK_EQ(q[0]->id, b); CHECK_EQ(q[1]->id, a);
+  CHECK_EQ(f.list(admin(), "", "x:1", 10).get("tasks").arr().size(), size_t(1));
+  CHECK_EQ(expect_error([&] { f.update(admin(), b, J(R"({"kind":"sleep"})")); }).status, 400);
+  u.set(0); f.pump();
+  CHECK(wait_for([&] { return terminal(f, a) && terminal(f, b); }));
+  CHECK_EQ(expect_error([&] { f.update(admin(), b, J(R"({"resources":{"cpus":1}})")); }).status, 409);
+  f.remove(admin(), b);
+  CHECK(access(f.task_dir(b).c_str(), F_OK) != 0);
+  CHECK_EQ(expect_error([&] { f.get(admin(), b); }).status, 404);
+}
+
+TEST(delete_active_refused) {
+  TmpDir td; UtilVar u; u.set(0.9);
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string id = submit_id(f, R"({"kind":"echo"})");
+  CHECK_EQ(expect_error([&] { f.remove(admin(), id); }).status, 409);
+}
+
+TEST(idempotency_key_and_replay_flag) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  Json a = f.submit(admin(), J(R"({"kind":"echo","idempotency_key":"k-1"})"));
+  Json b = f.submit(admin(), J(R"({"kind":"echo","request_id":"k-1"})"));
+  CHECK_EQ(a.get("id").str(), b.get("id").str());
+  CHECK(b.get("idempotent_replay").as_bool()); CHECK(!a.has("idempotent_replay"));
+}
+
+TEST(clients_are_isolated) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  Client bob; bob.name = "bob"; bob.scopes = {"submit"};
+  std::string id = submit_id(f, R"({"kind":"echo"})");
+  CHECK_EQ(expect_error([&] { f.get(bob, id); }).status, 404);
+  CHECK_EQ(f.list(bob, "", "", 10).get("tasks").arr().size(), size_t(0));
+}
+
+TEST(rejection_is_explicit_and_counted) {
+  TmpDir td; UtilVar u; u.set(0.97);
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  auto e = expect_error([&] { f.submit(admin(), J(R"({"kind":"echo"})")); });
+  CHECK_EQ(e.status, 503); CHECK_EQ(e.code, std::string("overloaded"));
+  CHECK_EQ(e.extra.get("retry_after").as_int(), 30LL); CHECK_EQ(e.extra.get("utilization").get("max").as_double(), 0.97);
+  CHECK_EQ(e.extra.get("state").str(), std::string("rejected"));
+  CHECK_EQ(f.status().get("counters").get("rejected").as_int(), 1LL);
+  CHECK_EQ(f.list(admin(), "", "", 10).get("tasks").arr().size(), size_t(0));
+}
+
+TEST(restart_keeps_queue_and_reconciles_dead_running_task) {
+  TmpDir td; UtilVar u; u.set(0.9);
+  std::string a, b;
+  std::string state = td.path + "/s";
+  {
+    Farm f(make_cfg(state), u.fn());
+    a = submit_id(f, R"({"kind":"echo","args":["a"]})");
+    b = submit_id(f, R"({"kind":"echo","args":["b"],"priority":3})");
+  }
+  auto write_ghost = [&](const std::string& id, bool exit_file) {
+    std::string d = state + "/tasks/" + id;
+    mkdir(d.c_str(), 0700);
+    std::ofstream(d + "/task.json") << R"({"id":")" << id << R"(","client":"anonymous","kind":"echo","state":"running","pid":999999,"proc_start":"never","seq":99})";
+    if (exit_file) std::ofstream(d + "/exit") << "0\n";
+  };
+  write_ghost("1000000000-00000001", false);
+  write_ghost("1000000000-00000002", true);
+  Farm f2(make_cfg(state), u.fn());
+  auto q = f2.scheduler().queue();
+  CHECK_EQ(q.size(), size_t(2)); CHECK_EQ(q[0]->id, b); CHECK_EQ(q[1]->id, a);
+  CHECK_EQ(f2.find("1000000000-00000001")->state, std::string("failed"));
+  CHECK_EQ(f2.find("1000000000-00000001")->error.substr(0, 5), std::string("lost:"));
+  CHECK_EQ(f2.find("1000000000-00000002")->state, std::string("succeeded"));
+}
+
+TEST(running_task_is_readopted_after_restart_and_can_be_cancelled) {
+  TmpDir td; UtilVar u;
+  std::string state = td.path + "/s", id;
+  int pid;
+  {
+    Json o = Json::object(); o["shutdown_tasks"] = "keep";
+    Farm f(make_cfg(state, o), u.fn());
+    id = submit_id(f, R"({"kind":"sleep","args":["30"]})");
+    CHECK(wait_for([&] { auto t = f.find(id); return t && t->state == "running" && !t->proc_start.empty(); }));
+    pid = f.find(id)->pid;
+    f.shutdown();                       // keep: nothing is stopped
+    CHECK_EQ(kill(-pid, 0), 0);
+  }
+  Farm f2(make_cfg(state), u.fn());
+  CHECK_EQ(f2.find(id)->state, std::string("running"));
+  CHECK_EQ(f2.scheduler().running_count(), size_t(1));
+  f2.cancel(admin(), id);
+  CHECK(wait_for([&] { return terminal(f2, id); }));
+  CHECK_EQ(f2.find(id)->state, std::string("cancelled"));
+  CHECK(kill(-pid, 0) != 0);
+  waitpid(pid, nullptr, WNOHANG);
+}
+
+TEST(readopted_task_that_exits_gets_its_recorded_status) {
+  TmpDir td; UtilVar u;
+  std::string state = td.path + "/s", id;
+  {
+    Json o = Json::object(); o["shutdown_tasks"] = "keep";
+    Farm f(make_cfg(state, o), u.fn());
+    id = submit_id(f, R"({"kind":"sh","args":["sleep 1; exit 4"]})");
+    CHECK(wait_for([&] { auto t = f.find(id); return t && t->state == "running" && !t->proc_start.empty(); }));
+    f.shutdown();
+  }
+  Farm f2(make_cfg(state), u.fn());
+  CHECK(wait_for([&] { return terminal(f2, id); }));
+  CHECK_EQ(f2.find(id)->state, std::string("failed")); CHECK_EQ(f2.find(id)->error, std::string("exit status 4"));
+  waitpid(-1, nullptr, WNOHANG);
+}
+
+TEST(lease_expiry_cancels_and_heartbeat_renews) {
+  TmpDir td; UtilVar u; u.set(0.9);
+  auto offset = std::make_shared<double>(0);
+  Farm f(make_cfg(td.path + "/s"), u.fn(), [offset] { return static_cast<double>(time(nullptr)) + *offset; });
+  std::string id = submit_id(f, R"({"kind":"echo","lease_seconds":100})");
+  *offset = 50;
+  CHECK(f.heartbeat(admin(), id).get("lease_expires").as_double() > static_cast<double>(time(nullptr)) + 140);
+  *offset = 300;
+  f.tick();
+  CHECK_EQ(f.find(id)->state, std::string("cancelled")); CHECK_EQ(f.find(id)->error, std::string("lease expired"));
+  CHECK_EQ(expect_error([&] { f.heartbeat(admin(), id); }).status, 409);
+  std::string nl = submit_id(f, R"({"kind":"echo"})");
+  CHECK_EQ(expect_error([&] { f.heartbeat(admin(), nl); }).status, 409);
+}
+
+TEST(drain_and_readiness) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  Json body;
+  CHECK(f.ready(&body));
+  f.drain(true);
+  CHECK(!f.ready(&body)); CHECK(body.get("draining").as_bool());
+  auto e = expect_error([&] { f.submit(admin(), J(R"({"kind":"echo"})")); });
+  CHECK_EQ(e.status, 503); CHECK_EQ(e.code, std::string("draining"));
+  f.drain(false);
+  CHECK(f.ready(&body));
+}
+
+TEST(metrics_text) {
+  TmpDir td; UtilVar u; u.set(0.9);
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  submit_id(f, R"({"kind":"echo"})");
+  std::string m = f.metrics();
+  for (const char* n : {"farmd_utilization{resource=\"cpu\"}", "farmd_tasks{state=\"queued\"} 1", "farmd_backlog_max 64", "farmd_submitted_total 1",
+                        "farmd_rejected_total 0", "farmd_info{version="})
+    CHECK(m.find(n) != std::string::npos);
+}
+
+TEST(artifacts_url_when_shared_store_configured) {
+  TmpDir td; UtilVar u;
+  Json o = Json::object(); o["artifact_base_url"] = "https://store.example/results/";
+  Farm f(make_cfg(td.path + "/s", o), u.fn());
+  std::string id = submit_id(f, R"({"kind":"echo"})");
+  CHECK(wait_for([&] { return terminal(f, id); }));
+  CHECK_EQ(f.get(admin(), id).get("artifacts_url").str(), "https://store.example/results/" + id);
+}
+
+TEST(config_file_and_env) {
+  Config c; std::string err;
+  CHECK(Config::from_json(J(R"({"listen":"127.0.0.1:1"})"), {{"FARMD_LISTEN", "0.0.0.0:9"}, {"FARMD_MAX_BACKLOG", "5"}, {"FARMD_THRESHOLDS", R"({"run":0.5,"reject":0.9})"}, {"OTHER", "x"}}, &c, &err));
+  CHECK_EQ(c.listen, std::string("0.0.0.0:9")); CHECK_EQ(c.sched.max_backlog, 5); CHECK_EQ(c.sched.run, 0.5);
+  CHECK(!c.state_dir.empty()); CHECK(!c.require_tls); CHECK(!c.enforce_auth); CHECK(c.tokens_file.empty());
+  Config bad;
+  CHECK(!Config::from_json(J(R"({"thresholds":{"run":0.9,"reject":0.5}})"), {}, &bad, &err));
+  CHECK(!Config::from_json(J(R"({"kinds":{"x":{"argv":["relative"]}}})"), {}, &bad, &err));
+}
+
+TEST(many_concurrent_tasks_all_reach_a_terminal_state) {
+  TmpDir td; UtilVar u;
+  Json o = Json::object(); o["max_running"] = 8; o["max_backlog"] = 100;
+  Farm f(make_cfg(td.path + "/s", o), u.fn());
+  std::vector<std::string> ids;
+  for (int i = 0; i < 60; ++i) ids.push_back(f.submit(admin(), J("{\"kind\":\"echo\",\"args\":[\"" + std::to_string(i) + "\"]}")).get("id").str());
+  for (int i = 0; i < 60; ++i) { try { f.update(admin(), ids[i], J("{\"labels\":{\"n\":\"" + std::to_string(i) + "\"}}")); } catch (const ApiError&) {} }
+  CHECK(wait_for([&] { for (auto& id : ids) if (!terminal(f, id)) return false; return true; }, 60));
+  for (auto& id : ids) CHECK_EQ(f.find(id)->state, std::string("succeeded"));
+}
+
+TEST(gc_by_age_size_and_never_deletes_foreign) {
+  TmpDir td; UtilVar u;
+  auto now = std::make_shared<double>(1000000);
+  Json o = Json::object(); o["gc"] = J(R"({"max_age_seconds":1000,"max_total_bytes":2500,"interval":1000000})");
+  Farm f(make_cfg(td.path + "/s", o), u.fn(), [now] { return *now; });
+  std::vector<std::string> ids;
+  *now = 1000000;
+  for (int i = 0; i < 4; ++i) { ids.push_back(submit_id(f, R"({"kind":"sh","args":["head -c 1000 /dev/zero > $FARMD_OUT/f"]})")); }
+  CHECK(wait_for([&] { for (auto& id : ids) if (!terminal(f, id)) return false; return true; }));
+  for (size_t i = 0; i < ids.size(); ++i) f.find(ids[i])->finished = 1000000 - 100 + static_cast<double>(i);
+  // foreign directory (id-shaped, no task.json) and a symlink planted by a task must survive
+  std::string foreign = f.task_dir("1000000009-0000000a");
+  mkdir(foreign.c_str(), 0700);
+  std::ofstream(foreign + "/precious") << "keep";
+  std::string outside = td.path + "/outside";
+  mkdir(outside.c_str(), 0700);
+  std::ofstream(outside + "/precious") << "keep";
+  symlink(outside.c_str(), (f.task_dir(ids[0]) + "/out/link").c_str());
+  auto gone = f.collect();                 // total > 2500: oldest first until it fits
+  CHECK(gone.size() >= 1);
+  CHECK_EQ(gone[0], ids[0]);
+  CHECK(access((foreign + "/precious").c_str(), F_OK) == 0);
+  CHECK(access((outside + "/precious").c_str(), F_OK) == 0);
+  *now = 1000000 + 5000;                    // now everything is older than max_age
+  f.collect();
+  for (auto& id : ids) CHECK(f.find(id) == nullptr);
+  CHECK(access((foreign + "/precious").c_str(), F_OK) == 0);
+}
+
+TEST(traversal_ids_and_paths_rejected) {
+  CHECK(!safe_relpath("../x")); CHECK(!safe_relpath("/etc/passwd")); CHECK(!safe_relpath("a//b")); CHECK(!safe_relpath("."));
+  CHECK(!safe_relpath("a/../b")); CHECK(!safe_relpath("")); CHECK(safe_relpath("dir/file-1.txt"));
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  CHECK_EQ(expect_error([&] { f.task_dir("../etc"); }).status, 404);
+}
+
+TEST(resource_sampling_and_helpers) {
+  TmpDir td;
+  Resources r(td.path);
+  Util u = r.sample();
+  CHECK(u.cpu >= 0 && u.cpu <= 1 && u.mem >= 0 && u.mem <= 1 && u.disk >= 0 && u.disk <= 1);
+  CHECK_EQ(u.max, std::max(u.cpu, std::max(u.mem, u.disk)));
+  Resources d(td.path, {"disk"});
+  CHECK_EQ(d.sample().max, d.sample().disk);
+  HostTotals t = r.totals();
+  CHECK(t.cpus >= 1); CHECK(t.mem_total > 0); CHECK(t.disk_total > 0);
+  std::string big = td.path + "/big", dd = td.path + "/d";
+  mkdir(big.c_str(), 0700); mkdir(dd.c_str(), 0700);
+  std::ofstream(big + "/f") << std::string(5000, 'x');
+  symlink(big.c_str(), (dd + "/l").c_str());
+  CHECK(tree_size(dd) < 5000);
+  pid_t p = fork();
+  if (p == 0) { setsid(); execl("/bin/sleep", "sleep", "5", nullptr); _exit(1); }
+  CHECK(wait_for([&] { return group_rss(p) > 0 && !proc_start(p).empty(); }));
+  CHECK(proc_start(999999).empty());
+  kill(p, SIGKILL); waitpid(p, nullptr, 0);
+}
+
+TEST(sha256_known_answers) {
+  CHECK_EQ(sha256_hex(""), std::string("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"));
+  CHECK_EQ(sha256_hex("abc"), std::string("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+  CHECK_EQ(sha256_hex(std::string(1000, 'a')), std::string("41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"));
+}
+
+TEST_MAIN()
