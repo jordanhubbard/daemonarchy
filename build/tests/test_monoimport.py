@@ -492,6 +492,21 @@ class StagecmpTest(unittest.TestCase):
                 wr(a, "h1\tworld/usr/src/amd64.amd64/pkgs/core/echo/echo\nh2\tworld/usr/src/amd64.amd64/pkgs/core/extra/x\n")
                 self.assertEqual(mi.main(["stagecmp", "--map", mapfile, "--repo", SRC, b, a]), 1)
 
+    def test_kernel_stage_layout_is_not_a_package(self):
+        # sys/GENERIC (kernel) and sys/GENERIC/modules/usr/src/<package> (modules) are where make stages them in both trees
+        with tempfile.TemporaryDirectory() as t:
+            mapfile = os.path.join(t, "map.json")
+            m = dict(MAP)
+            m["prefix_rules"] = MAP["prefix_rules"] + [{"from_repo": SRC, "from_prefix": "sys/modules/", "to_prefix": "drivers/native/"}]
+            wr(mapfile, json.dumps(m))
+            b, a = os.path.join(t, "b"), os.path.join(t, "a")
+            wr(b, "h1\tw/usr/src/amd64.amd64/sys/GENERIC/kernel\nh2\tw/usr/src/amd64.amd64/sys/GENERIC/modules/usr/src/sys/modules/aac/aac.ko\n")
+            wr(a, "h1\tw/usr/src/amd64.amd64/sys/GENERIC/kernel\nh2\tw/usr/src/amd64.amd64/sys/GENERIC/modules/usr/src/drivers/native/aac/aac.ko\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(mi.main(["stagecmp", "--map", mapfile, "--repo", SRC, "--require-same-content", b, a]), 0)
+                wr(a, "h1\tw/usr/src/amd64.amd64/sys/GENERIC/kernel\nh3\tw/usr/src/amd64.amd64/sys/GENERIC/modules/usr/src/drivers/native/aac/aac.ko\n")
+                self.assertEqual(mi.main(["stagecmp", "--map", mapfile, "--repo", SRC, "--require-same-content", b, a]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
