@@ -1,9 +1,6 @@
 # Default manifest entries that have no build target yet (DIST-002). One per line: ref<TAB>reason.
 # The list only shrinks: check_targets.py fails when an entry gains a target or stops being a default entry.
 
-world-member://pkgs/mail/dma/dma-mbox-create:dma-mbox-create	local MTA built into //:world; must become optional
-world-member://pkgs/mail/dma/dmagent:dma	local MTA built into //:world; must become optional
-world-member://pkgs/mail/mailwrapper:mailwrapper	local MTA built into //:world; must become optional
 port:databases/py-sqlite3	no package in the tree yet (unresolved)
 port:devel/git	no package in the tree yet (unresolved)
 port:ftp/curl	no package in the tree yet (unresolved)

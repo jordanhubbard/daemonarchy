@@ -38,6 +38,12 @@ WRAPPERS = re.compile(r"tcp_wrappers|libwrap|\btcpd\b|hosts[._]allow|hosts_acces
 MTA = re.compile(r"sendmail|postfix|exim|opensmtpd|smtpd|msmtp|ssmtp|nullmailer|mailwrapper|(?:^|[/:_-])dma(?:$|[/:_-])", re.I)
 SHARE_MK = re.compile(r"share/mk|/mk:|bsd\.[a-z.]*\.mk")
 CONFIG_DIRS = ("overlay", "overlay-1.7", "profiles", "release")
+# Default configuration files of the base system (in the packages): no MTA service or mail-dependent job may be enabled
+# in them, and nothing may ask for tcp_wrappers.
+DEFAULT_CONFIGS = ("pkgs/sysutils/rc/rc.conf", "pkgs/sysutils/periodic/periodic.conf", "pkgs/sysutils/rc/rc.d/inetd")
+MAIL_ENABLED = re.compile(r'^\s*(sendmail_\w*enable|daily_(?:clean_hoststat|backup_aliases|status_mailq|status_mail_rejects|queuerun)_enable)="?YES', re.I)
+MAIL_OUTPUT = re.compile(r'^\s*(?:daily|weekly|monthly)(?:_status_security)?_output="?(?!/)\w', re.I)
+INETD_WRAP = re.compile(r'^\s*inetd_flags="[^"]*-\w*[wW]')
 SKIP_SUFFIX = (".md", ".png", ".jpg", ".gz", ".xz", ".iso")
 
 
@@ -130,6 +136,30 @@ def wrapper_problems(tree, manifest_dir):
     return problems
 
 
+def default_config_problems(tree):
+    """Default rc.conf and periodic.conf must not start or call an MTA, mail reports, or ask for libwrap."""
+    problems = []
+    for rel in DEFAULT_CONFIGS:
+        try:
+            with open(os.path.join(tree, rel), encoding="utf-8") as f:
+                lines = list(f)
+        except OSError:
+            continue  # not a full checkout
+        for i, line in enumerate(lines, 1):
+            what = None
+            if MAIL_ENABLED.search(line):
+                what = "enables a sendmail or mail-queue job by default (no MTA in 1.7 base)"
+            elif MAIL_OUTPUT.search(line):
+                what = "mails periodic output by default (use a /var/log file)"
+            elif INETD_WRAP.search(line):
+                what = "passes -w/-W (tcp_wrappers) to inetd (not part of 1.7)"
+            elif WRAPPERS.search(line) and not line.lstrip().startswith("#"):
+                what = "expects tcp_wrappers (not part of 1.7)"
+            if what:
+                problems.append("%s:%d %s: %s" % (rel, i, what, line.strip()[:80]))
+    return problems
+
+
 def check(tree, manifest_dir, pending_path):
     """Return (problems, states) where states maps each default ref to (state, detail, pending reason or None)."""
     inp = cl.Inputs(tree)
@@ -154,6 +184,7 @@ def check(tree, manifest_dir, pending_path):
     for ref in sorted(set(pending) - set(entries) - set(members)):
         problems.append("%s is in %s but is not a default entry of base or desktop: remove it" % (ref, os.path.basename(pending_path)))
     problems.extend(wrapper_problems(tree, manifest_dir))
+    problems.extend(default_config_problems(tree))
     return problems, states
 
 
