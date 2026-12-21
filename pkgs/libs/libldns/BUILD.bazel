@@ -1,0 +1,56 @@
+load("//pkgs/libs/libz:zl.bzl", "freebsd_lib_ex")
+
+# lib/libldns/Makefile, read by hand: LIB=ldns, PRIVATELIB (libprivateldns.so.5), the 30 sources of contrib/ldns
+# plus b64_ntop.c and b64_pton.c from contrib/ldns/compat (.PATH); LIBADD=ssl crypto (linked shared by path as
+# shipped); CFLAGS -I contrib/ldns -DOPENSSL_API_COMPAT=0x10100000L. No symbol map. The OpenSSL headers are the build
+# host's /usr/include, as in the Makefile.
+freebsd_lib_ex(
+    name = "ldns",
+    shlib_major = 5,
+    private = True,
+    srcs = [
+        "//third_party/ldns:buffer.c",
+        "//third_party/ldns:dane.c",
+        "//third_party/ldns:dname.c",
+        "//third_party/ldns:dnssec.c",
+        "//third_party/ldns:dnssec_sign.c",
+        "//third_party/ldns:dnssec_verify.c",
+        "//third_party/ldns:dnssec_zone.c",
+        "//third_party/ldns:duration.c",
+        "//third_party/ldns:edns.c",
+        "//third_party/ldns:error.c",
+        "//third_party/ldns:higher.c",
+        "//third_party/ldns:host2str.c",
+        "//third_party/ldns:host2wire.c",
+        "//third_party/ldns:keys.c",
+        "//third_party/ldns:net.c",
+        "//third_party/ldns:packet.c",
+        "//third_party/ldns:parse.c",
+        "//third_party/ldns:radix.c",
+        "//third_party/ldns:rbtree.c",
+        "//third_party/ldns:rdata.c",
+        "//third_party/ldns:resolver.c",
+        "//third_party/ldns:rr.c",
+        "//third_party/ldns:rr_functions.c",
+        "//third_party/ldns:sha1.c",
+        "//third_party/ldns:sha2.c",
+        "//third_party/ldns:str2host.c",
+        "//third_party/ldns:tsig.c",
+        "//third_party/ldns:update.c",
+        "//third_party/ldns:util.c",
+        "//third_party/ldns:wire2host.c",
+        "//third_party/ldns:zone.c",
+        "//third_party/ldns:compat/b64_ntop.c",
+        "//third_party/ldns:compat/b64_pton.c",
+    ],
+    hdrs = ["//third_party/ldns:hdrs"],
+    copts = [
+        "-Ithird_party/ldns",
+        "-DOPENSSL_API_COMPAT=0x10100000L",
+    ],
+    includes = ["../../contrib/ldns"],
+    shared_deps = [
+        "//pkgs/security/libssl:libssl.so.35",
+        "//pkgs/security/libcrypto:libcrypto.so.35",
+    ],
+)

@@ -1,0 +1,99 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("//build:lib.bzl", "shared_link")
+
+# lib/libomp/Makefile, read by hand: SHLIB_NAME=libomp.so (no version; soname libomp.so), SRCS the 32 files below of contrib/llvm-project/openmp/runtime/src
+# and its thirdparty/ittnotify (.PATH), CFLAGS -D__STDC_CONSTANT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_LIMIT_MACROS -I lib/libomp (kmp_config.h,
+# kmp_i18n_*.inc, omp.h) -I runtime/src -I ittnotify -ffunction-sections -fdata-sections, CXXFLAGS -fvisibility-inlines-hidden -fno-exceptions
+# -fno-rtti, c++17, -Wno-vla-cxx-extension. LDFLAGS -Wl,--warn-shared-textrel --gc-sections -z noexecstack -fini=__kmp_internal_end_fini
+# -soname,libomp.so, VERSION_MAP=exports_so.txt, LIBADD=pthread m (libthr and libm, linked by path; NEEDED libm.so.5 libthr.so.3 libc.so.7 as installed).
+# omp.h goes to /usr/include and libgomp.so is a symlink to libomp.so; neither is built here.
+#   :libomp.so   the shared object
+cc_library(
+    name = "omp",
+    srcs = [
+        "//third_party/llvm-project/openmp:runtime/src/thirdparty/ittnotify/ittnotify_static.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_affinity.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_alloc.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_atomic.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_barrier.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_cancel.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_csupport.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_debug.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_dispatch.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_environment.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_error.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_ftn_cdecl.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_ftn_extra.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_global.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_gsupport.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_i18n.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_io.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_itt.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_lock.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_runtime.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_sched.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_settings.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_str.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_taskdeps.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_tasking.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_threadprivate.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_utility.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_version.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/kmp_wait_release.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/ompt-general.cpp",
+        "//third_party/llvm-project/openmp:runtime/src/z_Linux_asm.S",
+        "//third_party/llvm-project/openmp:runtime/src/z_Linux_util.cpp",
+    ],
+    textual_hdrs = [
+        "kmp_config.h",
+        "kmp_i18n_default.inc",
+        "kmp_i18n_id.inc",
+        "omp.h",
+        "omp-tools.h",
+        "//third_party/llvm-project/openmp:headers",
+    ],
+    copts = [
+        "-w",
+        "-D__STDC_CONSTANT_MACROS",
+        "-D__STDC_FORMAT_MACROS",
+        "-D__STDC_LIMIT_MACROS",
+        "-Ipkgs/libs/libomp",
+        "-Ithird_party/llvm-project/openmp/runtime/src",
+        "-Ithird_party/llvm-project/openmp/runtime/src/thirdparty/ittnotify",
+        "-ffunction-sections",
+        "-fdata-sections",
+    ],
+    cxxopts = [
+        "-fvisibility-inlines-hidden",
+        "-fno-exceptions",
+        "-fno-rtti",
+        "-std=c++17",
+    ],
+    alwayslink = True,
+)
+
+_SHARED = [
+    "//pkgs/core/msun:libm.so.5",
+    "//pkgs/core/libthr:libthr.so.3",
+]
+
+cc_binary(
+    name = "libomp.so",
+    linkshared = True,
+    linkopts = [
+        "-Wl,-soname,libomp.so",
+        "-Wl,--warn-shared-textrel",
+        "-Wl,--gc-sections",
+        "-Wl,-z,noexecstack",
+        "-Wl,-fini=__kmp_internal_end_fini",
+        "-Wl,--version-script=$(location //third_party/llvm-project/openmp:runtime/src/exports_so.txt)",
+    ] + shared_link(_SHARED)[0],
+    additional_linker_inputs = ["//third_party/llvm-project/openmp:runtime/src/exports_so.txt"] + _SHARED,
+    deps = [":omp"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "omp.h",
+])

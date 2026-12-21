@@ -1,0 +1,13 @@
+load("//build:ltest.bzl", "atf_tests", "tests_tree")
+
+# lib/libproc/tests/Makefile, read by hand: ATF_TESTS_C=proc_test, PROGS=target_prog (SRCS_target_prog=target_prog.c, BINDIR_target_prog=${TESTSDIR}),
+# STRIP= (not stripped), CFLAGS.target_prog.c+=-O0, LIBADD=elf proc rtld_db util pthread (shared, by path; pthread is libthr).
+T = atf_tests(
+    "",
+    c = ["proc_test"],
+    progs = ["target_prog"],
+    per_copts = {"target_prog": ["-O0"]},
+    libadd = {"*": ["elf", "proc", "rtld_db", "util", "pthread"]},
+)
+
+tests_tree(name = "tree", srcs = T)

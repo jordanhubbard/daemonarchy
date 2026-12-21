@@ -1,0 +1,89 @@
+# Native startup objects (Daemonarchy 1.7 BAZEL-001), by hand from lib/csu/Makefile.inc and lib/csu/<arch>/Makefile.
+# No make is run. One genrule per CPU writes the ten objects the way Makefile.inc's rules do:
+#   crt1.o   = ld -r crt1_s.o crtbrand.o feature_note.o ignore_init_note.o crt1_c.o
+#   gcrt1.o  = the same with crt1_s.S compiled -DGCRT; Scrt1.o = crt1_s.S compiled -fPIC -DPIC
+#   crtbegin.o crtbeginT.o crtend.o from crtbegin.c / crtend.c; crtbeginS.o crtendS.o with -DSHARED -fPIC
+#   crti.o   = ld -r crti_s.o (crti.S, -DLOCORE) crtbrand.o ; crtn.o from crtn.S
+# CFLAGS: -DSTRIP_FBSDID -fno-omit-frame-pointer -I common -I lib/libc/include -I lib/libsys -I <arch>, no SSP.
+# Targets: //lib/csu:crt1.o, gcrt1.o, Scrt1.o, crtbegin.o, crtbeginS.o, crtbeginT.o, crtend.o, crtendS.o, crti.o, crtn.o
+# (each an alias that picks the CPU's genrule output).
+
+config_setting(name = "amd64", constraint_values = ["@platforms//cpu:x86_64"])
+
+config_setting(name = "aarch64", constraint_values = ["@platforms//cpu:aarch64"])
+
+OBJS = ["crt1.o", "gcrt1.o", "Scrt1.o", "crtbegin.o", "crtbeginS.o", "crtbeginT.o", "crtend.o", "crtendS.o", "crti.o", "crtn.o"]
+
+filegroup(
+    name = "headers",
+    srcs = glob(["common/*.h", "amd64/*.h", "aarch64/*.h"]) + ["//pkgs/core/libc:include_hdrs", "//pkgs/core/libsys:headers"],
+)
+
+[
+    genrule(
+        name = "objs_" + cpu,
+        srcs = [
+            "common/crtbegin.c",
+            "common/crtend.c",
+            "common/crtbrand.S",
+            "common/feature_note.S",
+            "common/ignore_init_note.S",
+            cpu + "/crt1_c.c",
+            cpu + "/crt1_s.S",
+            cpu + "/crti.S",
+            cpu + "/crtn.S",
+            ":headers",
+            "//build/sysroot:include_" + ("amd64" if cpu == "amd64" else "arm64"),
+            "@freebsd_sysroot//:%s/ROOT" % ("amd64" if cpu == "amd64" else "arm64"),
+            "//build/sysroot:compiler_root",
+        ],
+        outs = [cpu + "/" + o for o in OBJS],
+        cmd = " && ".join([
+            "R=$$(dirname $(location @freebsd_sysroot//:%s/ROOT)); C=$$(dirname $(location //build/sysroot:compiler_root))" % ("amd64" if cpu == "amd64" else "arm64"),
+            "O=$(@D)/" + cpu,
+            "CF='-O2 -pipe -fno-strict-aliasing -fPIE -fno-stack-protector -DSTRIP_FBSDID -fno-omit-frame-pointer -Ipkgs/core/csu/common -Ipkgs/core/libc/include -Ipkgs/core/libsys -Ipkgs/core/csu/" + cpu + "'",
+            "CC=\"/usr/bin/cc -nostdinc -isystem $$C/include -isystem $$R/include\"",
+            "AF='-DLOCORE'",
+            "$$CC $$CF $$AF -c pkgs/core/csu/common/crtbrand.S -o $$O/crtbrand_o.o",
+            "$$CC $$CF $$AF -c pkgs/core/csu/common/feature_note.S -o $$O/feature_note_o.o",
+            "$$CC $$CF $$AF -c pkgs/core/csu/common/ignore_init_note.S -o $$O/ignore_init_note_o.o",
+            "$$CC $$CF -c pkgs/core/csu/" + cpu + "/crt1_c.c -o $$O/crt1_c_o.o",
+            "$$CC $$CF $$AF -c pkgs/core/csu/" + cpu + "/crt1_s.S -o $$O/crt1_s_o.o",
+            "$$CC $$CF $$AF -DGCRT -c pkgs/core/csu/" + cpu + "/crt1_s.S -o $$O/gcrt1_s_o.o",
+            "$$CC $$CF $$AF -fPIC -DPIC -c pkgs/core/csu/" + cpu + "/crt1_s.S -o $$O/Scrt1_s_o.o",
+            "NOTES=\"$$O/crtbrand_o.o $$O/feature_note_o.o $$O/ignore_init_note_o.o $$O/crt1_c_o.o\"",
+            "/usr/bin/ld -r -o $$O/crt1.o $$O/crt1_s_o.o $$NOTES",
+            "/usr/bin/ld -r -o $$O/gcrt1.o $$O/gcrt1_s_o.o $$NOTES",
+            "/usr/bin/ld -r -o $$O/Scrt1.o $$O/Scrt1_s_o.o $$NOTES",
+            "$$CC $$CF -fno-pie -Ipkgs/core/csu -c pkgs/core/csu/common/crtbegin.c -o $$O/crtbegin.o",
+            "$$CC $$CF -fno-pie -Ipkgs/core/csu -c pkgs/core/csu/common/crtbegin.c -o $$O/crtbeginT.o",
+            "$$CC $$CF -Ipkgs/core/csu -DSHARED -fPIC -c pkgs/core/csu/common/crtbegin.c -o $$O/crtbeginS.o",
+            "$$CC $$CF -fno-pie -Ipkgs/core/csu -c pkgs/core/csu/common/crtend.c -o $$O/crtend.o",
+            "$$CC $$CF -Ipkgs/core/csu -DSHARED -fPIC -c pkgs/core/csu/common/crtend.c -o $$O/crtendS.o",
+            "$$CC $$CF $$AF -c pkgs/core/csu/" + cpu + "/crti.S -o $$O/crti_s_o.o",
+            "/usr/bin/ld -r -o $$O/crti.o $$O/crti_s_o.o $$O/crtbrand_o.o",
+            "$$CC $$CF $$AF -c pkgs/core/csu/" + cpu + "/crtn.S -o $$O/crtn.o",
+            "rm -f $$O/*_o.o",
+        ]),
+    )
+    for cpu in ["amd64", "aarch64"]
+]
+
+[
+    alias(
+        name = o,
+        actual = select({
+            ":amd64": ":amd64/" + o,
+            ":aarch64": ":aarch64/" + o,
+        }),
+        visibility = ["//visibility:public"],
+    )
+    for o in OBJS
+]
+
+# The <arch>/crt.h headers lib/csu/tests compile against (-I lib/csu/<arch>).
+filegroup(
+    name = "test_headers",
+    srcs = glob(["amd64/*.h", "aarch64/*.h"]),
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,37 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libblacklist/Makefile: the compatibility library for the old blacklist API. LIB=blacklist, SHLIB_MAJOR=0,
+# SRCS=old_bl.c blacklist.c vsyslog_r.c (.PATH contrib/blocklist/{lib,include,port}), LIBADD=pthread (libthr.so.3 by
+# path), clang -Wno-thread-safety-analysis; the CFLAGS are those of lib/libblocklist. No symbol map.
+freebsd_lib(
+    name = "blacklist",
+    shlib_major = 0,
+    srcs = [
+        "//third_party/blocklist:lib/old_bl.c",
+        "//third_party/blocklist:lib/blacklist.c",
+        "//third_party/blocklist:port/vsyslog_r.c",
+        "//third_party/blocklist:include/bl.h",
+        "//third_party/blocklist:include/old_bl.h",
+        "//third_party/blocklist:include/blacklist.h",
+        "//third_party/blocklist:include/blocklist.h",
+        "//third_party/blocklist:port/config.h",
+        "//third_party/blocklist:port/port.h",
+    ],
+    copts = [
+        "-D_REENTRANT",
+        "-DHAVE_CONFIG_H",
+        "-DHAVE_DB_H",
+        "-DHAVE_LIBUTIL_H",
+        "-DHAVE_CLOCK_GETTIME",
+        "-DHAVE_FGETLN",
+        "-DHAVE_GETPROGNAME",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-DHAVE_STRUCT_SOCKADDR_SA_LEN",
+        "-DHAVE_SYS_CDEFS_H",
+        "-Wno-thread-safety-analysis",
+    ],
+    includes = [],
+    deps = ["//third_party/blocklist:headers"],
+    shared_deps = ["//pkgs/core/libthr:libthr.so.3"],
+)

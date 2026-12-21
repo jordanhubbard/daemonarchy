@@ -1,0 +1,75 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//pkgs/libs/libz:zl.bzl", "freebsd_lib_ex")
+
+# lib/libzstd/Makefile, read by hand: LIB=zstd, PRIVATELIB=yes (the shared object is libprivatezstd.so.5),
+# 30 sources (pool.c on its own) from the .PATH directories of sys/contrib/zstd/lib; CFLAGS -I lib -I lib/common -DXXH_NAMESPACE=ZSTD_
+# -DZSTD_MULTITHREAD=1 -fvisibility=hidden -DZSTD_DISABLE_ASM, and -fvisibility=default for pool.c; LIBADD pthread.
+# No symbol map. (The riscv-only zstd_kfreebsd.c and the gcc-only flag are not needed.)
+# CFLAGS.pool.c+= -fvisibility=default (needed by the dll-linked zstd program): its own copts.
+cc_library(
+    name = "pool",
+    srcs = [
+        "//kernel/core/contrib/zstd:lib/common/pool.c",
+        "//kernel/core/contrib/zstd:lib_hdrs",
+    ],
+    copts = [
+        "-Ikernel/core/contrib/zstd/lib",
+        "-Ikernel/core/contrib/zstd/lib/common",
+        "-DXXH_NAMESPACE=ZSTD_",
+        "-DZSTD_MULTITHREAD=1",
+        "-DZSTD_DISABLE_ASM",
+        "-fvisibility=default",
+    ],
+    alwayslink = True,
+)
+
+freebsd_lib_ex(
+    name = "zstd",
+    shlib_major = 5,
+    private = True,
+    srcs = [
+        "//kernel/core/contrib/zstd:lib/common/entropy_common.c",
+        "//kernel/core/contrib/zstd:lib/common/error_private.c",
+        "//kernel/core/contrib/zstd:lib/common/fse_decompress.c",
+        "//kernel/core/contrib/zstd:lib/common/threading.c",
+        "//kernel/core/contrib/zstd:lib/common/xxhash.c",
+        "//kernel/core/contrib/zstd:lib/common/zstd_common.c",
+        "//kernel/core/contrib/zstd:lib/compress/fse_compress.c",
+        "//kernel/core/contrib/zstd:lib/compress/huf_compress.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstd_compress.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstd_compress_literals.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstd_compress_sequences.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstd_compress_superblock.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstd_preSplit.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstdmt_compress.c",
+        "//kernel/core/contrib/zstd:lib/decompress/huf_decompress.c",
+        "//kernel/core/contrib/zstd:lib/decompress/zstd_ddict.c",
+        "//kernel/core/contrib/zstd:lib/decompress/zstd_decompress.c",
+        "//kernel/core/contrib/zstd:lib/decompress/zstd_decompress_block.c",
+        "//kernel/core/contrib/zstd:lib/dictBuilder/cover.c",
+        "//kernel/core/contrib/zstd:lib/dictBuilder/divsufsort.c",
+        "//kernel/core/contrib/zstd:lib/dictBuilder/zdict.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstd_fast.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstd_lazy.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstd_ldm.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstd_opt.c",
+        "//kernel/core/contrib/zstd:lib/compress/zstd_double_fast.c",
+        "//kernel/core/contrib/zstd:lib/common/debug.c",
+        "//kernel/core/contrib/zstd:lib/compress/hist.c",
+        "//kernel/core/contrib/zstd:lib/dictBuilder/fastcover.c",
+    ],
+    hdrs = [
+        "//kernel/core/contrib/zstd:lib_hdrs",
+    ],
+    copts = [
+        "-Ikernel/core/contrib/zstd/lib",
+        "-Ikernel/core/contrib/zstd/lib/common",
+        "-DXXH_NAMESPACE=ZSTD_",
+        "-DZSTD_MULTITHREAD=1",
+        "-fvisibility=hidden",
+        "-DZSTD_DISABLE_ASM",
+    ],
+    obj_deps = [":pool"],
+    extra_linkopts = ["-lpthread"],
+    includes = ["../../sys/contrib/zstd/lib"],
+)

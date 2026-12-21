@@ -1,0 +1,49 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libcbor/Makefile, read by hand: LIB=cbor, PRIVATELIB (libprivatecbor), SHLIB_MAJOR=5 (lib/Makefile.inc default), SRCS
+# the 20 files of contrib/libcbor/src (.PATH), CFLAGS+=-I contrib/libcbor/src -I lib/libcbor (which holds the generated
+# cbor/configuration.h and cbor/cbor_export.h), no LIBADD, no version map, WARNS=2 (warning level only).
+freebsd_lib(
+    name = "cbor",
+    shlib_major = 5,
+    so_stem = "privatecbor",
+    srcs = [
+        "//third_party/libcbor:src/allocators.c",
+        "//third_party/libcbor:src/cbor.c",
+        "//third_party/libcbor:src/cbor/arrays.c",
+        "//third_party/libcbor:src/cbor/bytestrings.c",
+        "//third_party/libcbor:src/cbor/callbacks.c",
+        "//third_party/libcbor:src/cbor/common.c",
+        "//third_party/libcbor:src/cbor/encoding.c",
+        "//third_party/libcbor:src/cbor/floats_ctrls.c",
+        "//third_party/libcbor:src/cbor/ints.c",
+        "//third_party/libcbor:src/cbor/maps.c",
+        "//third_party/libcbor:src/cbor/serialization.c",
+        "//third_party/libcbor:src/cbor/streaming.c",
+        "//third_party/libcbor:src/cbor/strings.c",
+        "//third_party/libcbor:src/cbor/tags.c",
+        "//third_party/libcbor:src/cbor/internal/builder_callbacks.c",
+        "//third_party/libcbor:src/cbor/internal/encoders.c",
+        "//third_party/libcbor:src/cbor/internal/loaders.c",
+        "//third_party/libcbor:src/cbor/internal/memory_utils.c",
+        "//third_party/libcbor:src/cbor/internal/stack.c",
+        "//third_party/libcbor:src/cbor/internal/unicode.c",
+    ],
+    hdrs = [
+        "cbor/cbor_export.h",
+        "cbor/configuration.h",
+    ],
+    textual_hdrs = ["//third_party/libcbor:headers"],
+    copts = ["-Ithird_party/libcbor/src"],
+    includes = ["."],
+)
+
+# The generated configuration headers, for lib/libfido2 (-I lib/libcbor).
+filegroup(
+    name = "config_headers",
+    srcs = [
+        "cbor/cbor_export.h",
+        "cbor/configuration.h",
+    ],
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,115 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libpam/libpam/Makefile (SHLIB=pam, so no static library here; static_libpam builds libpam.a) with ../Makefile.inc:
+# SHLIB_MAJOR=6, CFLAGS+= -DOPENPAM_DEBUG. SRCS are files of contrib/openpam/lib/libpam; the headers are
+# HEADERS (contrib/openpam/include/security) and ADD_HEADERS (security/pam_mod_misc.h). LOCALBASE is /usr/local.
+exports_files(["security/pam_mod_misc.h"])
+
+_SRCS = [
+    "//third_party/openpam:lib/libpam/openpam_asprintf.c",
+    "//third_party/openpam:lib/libpam/openpam_borrow_cred.c",
+    "//third_party/openpam:lib/libpam/openpam_check_owner_perms.c",
+    "//third_party/openpam:lib/libpam/openpam_configure.c",
+    "//third_party/openpam:lib/libpam/openpam_constants.c",
+    "//third_party/openpam:lib/libpam/openpam_dispatch.c",
+    "//third_party/openpam:lib/libpam/openpam_dynamic.c",
+    "//third_party/openpam:lib/libpam/openpam_features.c",
+    "//third_party/openpam:lib/libpam/openpam_findenv.c",
+    "//third_party/openpam:lib/libpam/openpam_free_data.c",
+    "//third_party/openpam:lib/libpam/openpam_free_envlist.c",
+    "//third_party/openpam:lib/libpam/openpam_get_feature.c",
+    "//third_party/openpam:lib/libpam/openpam_get_option.c",
+    "//third_party/openpam:lib/libpam/openpam_load.c",
+    "//third_party/openpam:lib/libpam/openpam_log.c",
+    "//third_party/openpam:lib/libpam/openpam_nullconv.c",
+    "//third_party/openpam:lib/libpam/openpam_readline.c",
+    "//third_party/openpam:lib/libpam/openpam_readlinev.c",
+    "//third_party/openpam:lib/libpam/openpam_readword.c",
+    "//third_party/openpam:lib/libpam/openpam_restore_cred.c",
+    "//third_party/openpam:lib/libpam/openpam_set_feature.c",
+    "//third_party/openpam:lib/libpam/openpam_set_option.c",
+    "//third_party/openpam:lib/libpam/openpam_straddch.c",
+    "//third_party/openpam:lib/libpam/openpam_strlcat.c",
+    "//third_party/openpam:lib/libpam/openpam_strlcpy.c",
+    "//third_party/openpam:lib/libpam/openpam_strlset.c",
+    "//third_party/openpam:lib/libpam/openpam_subst.c",
+    "//third_party/openpam:lib/libpam/openpam_ttyconv.c",
+    "//third_party/openpam:lib/libpam/openpam_vasprintf.c",
+    "//third_party/openpam:lib/libpam/pam_acct_mgmt.c",
+    "//third_party/openpam:lib/libpam/pam_authenticate.c",
+    "//third_party/openpam:lib/libpam/pam_chauthtok.c",
+    "//third_party/openpam:lib/libpam/pam_close_session.c",
+    "//third_party/openpam:lib/libpam/pam_end.c",
+    "//third_party/openpam:lib/libpam/pam_error.c",
+    "//third_party/openpam:lib/libpam/pam_get_authtok.c",
+    "//third_party/openpam:lib/libpam/pam_get_data.c",
+    "//third_party/openpam:lib/libpam/pam_get_item.c",
+    "//third_party/openpam:lib/libpam/pam_get_user.c",
+    "//third_party/openpam:lib/libpam/pam_getenv.c",
+    "//third_party/openpam:lib/libpam/pam_getenvlist.c",
+    "//third_party/openpam:lib/libpam/pam_info.c",
+    "//third_party/openpam:lib/libpam/pam_open_session.c",
+    "//third_party/openpam:lib/libpam/pam_prompt.c",
+    "//third_party/openpam:lib/libpam/pam_putenv.c",
+    "//third_party/openpam:lib/libpam/pam_set_data.c",
+    "//third_party/openpam:lib/libpam/pam_set_item.c",
+    "//third_party/openpam:lib/libpam/pam_setcred.c",
+    "//third_party/openpam:lib/libpam/pam_setenv.c",
+    "//third_party/openpam:lib/libpam/pam_start.c",
+    "//third_party/openpam:lib/libpam/pam_strerror.c",
+    "//third_party/openpam:lib/libpam/pam_verror.c",
+    "//third_party/openpam:lib/libpam/pam_vinfo.c",
+    "//third_party/openpam:lib/libpam/pam_vprompt.c",
+    "//third_party/openpam:private_headers",
+]
+
+_HDRS = [
+    "//third_party/openpam:public_headers",
+    "security/pam_mod_misc.h",
+]
+
+_COPTS = [
+    "-DOPENPAM_DEBUG",
+    "-DLOCALBASE=\\\"/usr/local\\\"",
+    "-Ithird_party/openpam/include",
+    "-DLIB_MAJ=6",
+    "-DHAVE_DLFUNC=1",
+    "-DHAVE_FDLOPEN=1",
+    "-DHAVE_FPURGE=1",
+    "-DHAVE_STRLCAT=1",
+    "-DHAVE_STRLCPY=1",
+]
+
+_INCLUDES = [".", "../../../contrib/openpam/include"]
+
+freebsd_lib(
+    name = "pam",
+    shlib_major = 6,
+    srcs = _SRCS,
+    hdrs = _HDRS,
+    copts = _COPTS,
+    includes = _INCLUDES,
+)
+
+# The objects of libpam.a (lib/libpam/static_libpam/Makefile: NO_PIC, libpam.a only) are compiled with STATIC_CFLAGS+=-DOPENPAM_STATIC_MODULES
+# (lib/libpam/Makefile.inc); openpam_static.c is the one extra source, which static_libpam links, with the static modules, into
+# openpam_static_modules.o.
+cc_library(
+    name = "pam_static",
+    srcs = _SRCS + _HDRS,
+    hdrs = _HDRS,
+    copts = _COPTS + ["-DOPENPAM_STATIC_MODULES", "-fno-pic", "-fno-PIE"],
+    includes = _INCLUDES,
+    alwayslink = True,
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "openpam_static",
+    srcs = ["//third_party/openpam:lib/libpam/openpam_static.c"] + _SRCS[-1:] + _HDRS,
+    copts = _COPTS + ["-DOPENPAM_STATIC_MODULES", "-fno-pic", "-fno-PIE"],
+    includes = _INCLUDES,
+    alwayslink = True,
+    visibility = ["//visibility:public"],
+)

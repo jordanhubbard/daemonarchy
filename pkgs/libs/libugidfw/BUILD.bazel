@@ -1,0 +1,19 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libugidfw/Makefile: SHLIB_MAJOR=5, SRCS=ugidfw.c, INCS=ugidfw.h, no LIBADD and no Symbol.map.
+freebsd_lib(
+    name = "ugidfw",
+    shlib_major = 5,
+    srcs = ["ugidfw.c"],
+    hdrs = glob(["*.h"]),
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "bsde_get_rule.3",
+    "bsde_get_rule_count.3",
+    "bsde_parse_rule.3",
+    "bsde_rule_to_string.3",
+    "libugidfw.3",
+    "ugidfw.h",
+])

@@ -1,0 +1,51 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libproc/Makefile, read by hand: LIB=proc, SHLIB_MAJOR=5, SRCS=proc_bkpt.c proc_create.c proc_regs.c proc_sym.c proc_rtld.c proc_util.c,
+# INCS=libproc.h, CFLAGS+=-I., LIBADD+=cxxrt elf procstat rtld_db util z. MK_CTF is off (it has no default in src.opts.mk other than
+# being forced off, and the installed libproc.so.5 has no libctf reference), so the Makefile's .else branch applies: -DNO_CTF and no libctf.
+# libcxxrt is lib/libcxxrt (shared, by path: NEEDED libcxxrt.so.1, as in the installed library).
+# No Symbol.map. The tests directory is not built.
+freebsd_lib(
+    name = "proc",
+    shlib_major = 5,
+    srcs = [
+        "proc_bkpt.c",
+        "proc_create.c",
+        "proc_regs.c",
+        "proc_sym.c",
+        "proc_rtld.c",
+        "proc_util.c",
+        "_libproc.h",
+    ],
+    hdrs = ["libproc.h"],
+    copts = ["-DNO_CTF"],
+    deps = [
+        "//pkgs/core/libelf:elf_headers",
+        "//pkgs/core/libprocstat:procstat_headers",
+        "//pkgs/libs/librtld_db:rtld_db_headers",
+        "//pkgs/core/libutil:util_headers",
+        "//pkgs/libs/libz:z_headers",
+    ],
+    shared_deps = [
+        "//pkgs/core/libelf:libelf.so.2",
+        "//pkgs/core/libprocstat:libprocstat.so.1",
+        "//pkgs/libs/librtld_db:librtld_db.so.2",
+        "//pkgs/core/libutil:libutil.so.10",
+        "//pkgs/libs/libz:libz.so.6",
+        "//pkgs/core/libcxxrt:libcxxrt.so.1",
+    ],
+)
+
+# The private header _libproc.h, for librtld_db (its Makefile adds -I lib/libproc).
+cc_library(
+    name = "proc_private_headers",
+    textual_hdrs = ["_libproc.h", "libproc.h"],
+    includes = ["."],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "libproc.h",
+])
