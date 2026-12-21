@@ -1,0 +1,13 @@
+# usr.sbin/crashinfo/Makefile, read by hand: SCRIPTS=crashinfo.sh, MAN=crashinfo.8. A script has no build step; each filegroup is named for the install name.
+
+filegroup(
+    name = "crashinfo",
+    srcs = ["crashinfo.sh"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "crashinfo.8",
+    "crashinfo.sh",
+])

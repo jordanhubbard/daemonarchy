@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/nfsrevoke/Makefile: PROG=nfsrevoke, no SRCS (nfsrevoke.c), no LIBADD.
+cc_binary(
+    name = "nfsrevoke",
+    srcs = ["nfsrevoke.c"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "nfsrevoke.8",
+])

@@ -38,7 +38,8 @@ def _check(config, profile, set_info, arch, ram):
 
 
 def _zfs_create(pool, ds):
-    argv = ["zfs", "create", "-o", "mountpoint=%s" % ds.mountpoint, "-o", "canmount=%s" % ds.canmount]
+    # -u: do not mount on creation; the mount steps below mount in order (the root first)
+    argv = ["zfs", "create", "-u", "-o", "mountpoint=%s" % ds.mountpoint, "-o", "canmount=%s" % ds.canmount]
     for o in ds.options:
         argv += ["-o", o]
     return argv + ["%s/%s" % (pool, ds.name)]
@@ -73,7 +74,7 @@ def build_plan(config, disk, profiles, set_info, arch, ram_bytes, altroot=DEFAUL
         params={"arch": arch, "disk": d, "profile": profile.id, "set": set_info.digest})
     add("capacity", "Check that the disk really has its stated size", "disk", "partition", kind="action",
         name="capacity-check", params={"disk": d, "size": disk.size}, destructive=True)
-    add("gpart-destroy", "Erase the partition table of %s" % d, "disk", "partition", argv=["gpart", "destroy", "-F", d],
+    add("gpart-destroy", "Erase the partition table of %s" % d, "disk", "partition", argv=["sh", "-c", 'if gpart show "$1" >/dev/null 2>&1; then gpart destroy -F "$1"; fi', "gpart-destroy", d],
         destructive=True)
     add("gpart-create", "Create a GPT on %s" % d, "disk", "partition", argv=["gpart", "create", "-s", "gpt", d],
         undo=[["gpart", "destroy", "-F", d]])
@@ -95,8 +96,11 @@ def build_plan(config, disk, profiles, set_info, arch, ram_bytes, altroot=DEFAUL
     add("bootfs", "Make %s the boot environment" % root_ds, "disk", "pool", argv=["zpool", "set", "bootfs=" + root_ds, pool])
     add("mount-root", "Mount the boot environment", "disk", "pool", argv=["zfs", "mount", root_ds],
         undo=[["zfs", "unmount", "-f", root_ds]])
-    add("mount-datasets", "Mount the shared datasets", "disk", "pool", argv=["zfs", "mount", "-a"],
-        undo=[["zfs", "unmount", "-a"]])
+    for ds in layout.datasets:       # one by one: never `zfs mount -a`, which would also mount other pools' datasets on a live system
+        if ds.canmount == "on":
+            full = "%s/%s" % (pool, ds.name)
+            add("mount-" + ds.name.replace("/", "-").lower(), "Mount %s" % full, "disk", "pool", argv=["zfs", "mount", full],
+                undo=[["zfs", "unmount", "-f", full]])
     add("esp-mountpoint", "Make the ESP mount point", "disk", "pool", argv=["mkdir", "-p", ESP_MOUNT])
     add("esp-mount", "Mount the EFI system partition", "disk", "pool",
         argv=["mount", "-t", "msdosfs", part_dev(d, 1), ESP_MOUNT], undo=[["umount", ESP_MOUNT]])

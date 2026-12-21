@@ -312,6 +312,8 @@ def _uid(target, name):
 
 def h_accounts(ctx, p):
     cfg, t = ctx.config, p["target"]
+    # pw(8) updates the databases with `pwd_mkdb -u`, which needs them to exist: build them from master.passwd first
+    ctx.run(["pwd_mkdb", "-d", t + "/etc", "-p", t + "/etc/master.passwd"])
     if cfg.root_password_hash:
         ctx.run(["pw", "-R", t, "usermod", "root", "-H", "0"], input=cfg.root_password_hash.encode())
     for a in cfg.accounts:

@@ -1,0 +1,15 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/mtest/Makefile: PROG=mtest, SRCS=mtest.c; CFLAGS+=-DINET, and -DINET6 with MK_INET6_SUPPORT (on by
+# default).
+cc_binary(
+    name = "mtest",
+    srcs = ["mtest.c"],
+    copts = ["-DINET", "-DINET6"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "mtest.8",
+])

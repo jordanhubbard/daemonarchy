@@ -1,0 +1,30 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/lzmainfo/Makefile, read by hand: PROG=lzmainfo, SRCS=lzmainfo.c (contrib/xz/src/lzmainfo) and
+# tuklib_progname.c tuklib_exit.c tuklib_mbstr_nonprint.c tuklib_mbstr_width.c tuklib_mbstr_wrap.c
+# (contrib/xz/src/common); CFLAGS -DHAVE_CONFIG_H -I lib/liblzma -I contrib/xz/src/common; LIBADD=lzma (linked shared
+# by path, as shipped). The man page is not part of the target.
+_LIBS = ["//pkgs/libs/liblzma:liblzma.so.5"]
+
+cc_binary(
+    name = "lzmainfo",
+    srcs = [
+        "//third_party/xz:src/lzmainfo/lzmainfo.c",
+        "//third_party/xz:src/common/tuklib_progname.c",
+        "//third_party/xz:src/common/tuklib_exit.c",
+        "//third_party/xz:src/common/tuklib_mbstr_nonprint.c",
+        "//third_party/xz:src/common/tuklib_mbstr_width.c",
+        "//third_party/xz:src/common/tuklib_mbstr_wrap.c",
+        "//third_party/xz:liblzma_hdrs",
+    ],
+    copts = [
+        "-DHAVE_CONFIG_H",
+        "-Ipkgs/libs/liblzma",
+        "-Ithird_party/xz/src/common",
+    ],
+    deps = ["//pkgs/libs/liblzma:lzma_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

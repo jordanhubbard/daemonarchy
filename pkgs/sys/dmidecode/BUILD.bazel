@@ -1,0 +1,87 @@
+# sysutils/dmidecode 3.7. The programs and their sources are those of the upstream Makefile (PROGRAMS); the
+# port's only source change, patch-Makefile, concerns compilers and install paths, which Bazel does not use.
+# Hand-written (native cc rules): the programs come from dmidecode.BUILD.bazel, the package around them
+# (man pages, completions, docs, the periodic script) is staged here and checked against pkg-plist.
+load("//build/ports:ports.bzl", "port")
+
+exports_files([
+    "dmidecode.BUILD.bazel",
+    "distinfo",
+    "pkg-plist",
+])
+
+alias(name = "dmidecode", actual = "@ports_hub//:sysutils_dmidecode_dmidecode")
+
+alias(name = "biosdecode", actual = "@ports_hub//:sysutils_dmidecode_biosdecode")
+
+alias(name = "ownership", actual = "@ports_hub//:sysutils_dmidecode_ownership")
+
+alias(name = "vpddecode", actual = "@ports_hub//:sysutils_dmidecode_vpddecode")
+
+load("@daemonarchy_src//nix:defs.bzl", "nix_package")
+
+# The Nix package for this port (NIX-003): the Bazel-built programs, installed under bin/.
+nix_package(
+    name = "dmidecode_nix",
+    bins = [":dmidecode"],
+    pname = "dmidecode",
+    version = "3.7",
+    system = select({
+        "@platforms//cpu:aarch64": "aarch64-freebsd",
+        "//conditions:default": "x86_64-freebsd",
+    }),
+)
+
+_ALL_BINS = {
+    ":dmidecode": "dmidecode",
+    ":biosdecode": "biosdecode",
+    ":ownership": "ownership",
+    ":vpddecode": "vpddecode",
+}
+
+_X86_INSTALL = [
+    "${INSTALL_PROGRAM} ${IN_biosdecode} ${STAGEDIR}${PREFIX}/sbin/biosdecode",
+    "${INSTALL_PROGRAM} ${IN_ownership} ${STAGEDIR}${PREFIX}/sbin/ownership",
+    "${INSTALL_PROGRAM} ${IN_vpddecode} ${STAGEDIR}${PREFIX}/sbin/vpddecode",
+    "${INSTALL_MAN} man/biosdecode.8 man/ownership.8 man/vpddecode.8 ${STAGEDIR}${PREFIX}/share/man/man8",
+    "${INSTALL_DATA} completion/biosdecode.bash ${STAGEDIR}${PREFIX}/share/bash-completion/completions/biosdecode",
+    "${INSTALL_DATA} completion/ownership.bash ${STAGEDIR}${PREFIX}/share/bash-completion/completions/ownership",
+    "${INSTALL_DATA} completion/vpddecode.bash ${STAGEDIR}${PREFIX}/share/bash-completion/completions/vpddecode",
+]
+
+# The port itself (BAZEL-PORTS-001): staged from the Bazel-built programs, checked against pkg-plist.
+port(
+    name = "pkg",
+    portname = "dmidecode",
+    system = "stage",
+    src = "@ports_hub//:sysutils_dmidecode_src",
+    files = glob(["files/dmidecode.in"]),
+    native_inputs = select({
+        "@platforms//cpu:aarch64": {":dmidecode": "dmidecode"},
+        "//conditions:default": _ALL_BINS,
+    }),
+    sub_files = ["dmidecode"],
+    post_install = select({
+        "@platforms//cpu:aarch64": [
+            "${MKDIR} ${STAGEDIR}${PREFIX}/sbin ${STAGEDIR}${PREFIX}/share/man/man8 ${STAGEDIR}${PREFIX}/share/bash-completion/completions ${STAGEDIR}${DOCSDIR} ${STAGEDIR}${PREFIX}/etc/periodic/daily",
+            "${INSTALL_PROGRAM} ${IN_dmidecode} ${STAGEDIR}${PREFIX}/sbin/dmidecode",
+            "${INSTALL_MAN} man/dmidecode.8 ${STAGEDIR}${PREFIX}/share/man/man8",
+            "${INSTALL_DATA} completion/dmidecode.bash ${STAGEDIR}${PREFIX}/share/bash-completion/completions/dmidecode",
+            "${INSTALL_DATA} AUTHORS NEWS README ${STAGEDIR}${DOCSDIR}",
+            "${INSTALL_SCRIPT} ${WRKDIR}/dmidecode ${STAGEDIR}${PREFIX}/etc/periodic/daily/",
+        ],
+        "//conditions:default": [
+            "${MKDIR} ${STAGEDIR}${PREFIX}/sbin ${STAGEDIR}${PREFIX}/share/man/man8 ${STAGEDIR}${PREFIX}/share/bash-completion/completions ${STAGEDIR}${DOCSDIR} ${STAGEDIR}${PREFIX}/etc/periodic/daily",
+            "${INSTALL_PROGRAM} ${IN_dmidecode} ${STAGEDIR}${PREFIX}/sbin/dmidecode",
+            "${INSTALL_MAN} man/dmidecode.8 ${STAGEDIR}${PREFIX}/share/man/man8",
+            "${INSTALL_DATA} completion/dmidecode.bash ${STAGEDIR}${PREFIX}/share/bash-completion/completions/dmidecode",
+            "${INSTALL_DATA} AUTHORS NEWS README ${STAGEDIR}${DOCSDIR}",
+            "${INSTALL_SCRIPT} ${WRKDIR}/dmidecode ${STAGEDIR}${PREFIX}/etc/periodic/daily/",
+        ] + _X86_INSTALL,
+    }),
+    plist = "pkg-plist",
+    plist_sub = select({
+        "@platforms//cpu:aarch64": {"X86": "@comment ", "PORTDOCS": "", "DOCSDIR": "share/doc/dmidecode", "PORTVERSION": "3.7"},
+        "//conditions:default": {"X86": "", "PORTDOCS": "", "DOCSDIR": "share/doc/dmidecode", "PORTVERSION": "3.7"},
+    }),
+)

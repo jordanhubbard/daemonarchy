@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jordanhubbard/daemonarchy/build/closure/manifest.schema.json",
+  "title": "Daemonarchy distribution manifest (daemonarchy-manifest/1)",
+  "description": "Documentation form of the schema. The authority is build/closure/manifest.py, which reports every defect; a test keeps the two in step. See docs/roadmap/distribution-manifests.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "name",
+    "version",
+    "title",
+    "arches"
+  ],
+  "properties": {
+    "format": {
+      "const": "daemonarchy-manifest/1"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)*([-+._a-z0-9]*)$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "default": {
+      "type": "boolean"
+    },
+    "arches": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "amd64",
+          "aarch64"
+        ]
+      }
+    },
+    "includes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      }
+    },
+    "installer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_disk_gib": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "min_ram_mib": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "size_mib": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "desktop": {
+          "type": "boolean"
+        }
+      }
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "^(?:bazel:(?://[A-Za-z0-9_./+-]*(?::[A-Za-z0-9_./+=,@-]+)?)|port:[A-Za-z0-9_+.-]+/[A-Za-z0-9_+.@-]+|world:members)$"
+          },
+          "arch": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "amd64",
+                "aarch64"
+              ]
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "default": {
+            "type": "boolean"
+          },
+          "when": {
+            "type": "string",
+            "pattern": "^(?:user|always|hardware:[a-z0-9][a-z0-9._-]*)$"
+          },
+          "arch": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "amd64",
+                "aarch64"
+              ]
+            }
+          },
+          "roots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ref"
+              ],
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "pattern": "^(?:bazel:(?://[A-Za-z0-9_./+-]*(?::[A-Za-z0-9_./+=,@-]+)?)|port:[A-Za-z0-9_+.-]+/[A-Za-z0-9_+.@-]+|world:members)$"
+                },
+                "arch": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "amd64",
+                      "aarch64"
+                    ]
+                  }
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "size_mib": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "exclude": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?:bazel:(?://[A-Za-z0-9_./+-]*(?::[A-Za-z0-9_./+=,@-]+)?)|port:[A-Za-z0-9_+.-]+/[A-Za-z0-9_+.@-]+|world:members)$"
+      }
+    },
+    "build_dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "^(?:bazel:(?://[A-Za-z0-9_./+-]*(?::[A-Za-z0-9_./+=,@-]+)?)|port:[A-Za-z0-9_+.-]+/[A-Za-z0-9_+.@-]+|world:members)$"
+          },
+          "arch": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "amd64",
+                "aarch64"
+              ]
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "signatures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._-]+:[A-Za-z0-9+/=]+$"
+      }
+    }
+  }
+}

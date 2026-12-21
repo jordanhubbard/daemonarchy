@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/usbhidaction/Makefile: PROG=usbhidaction (usbhidaction.c), LIBADD=usbhid (shared by path).
+_LIBS = ["//pkgs/libs/libusbhid:libusbhid.so.4"]
+
+cc_binary(
+    name = "usbhidaction",
+    srcs = ["usbhidaction.c"],
+    deps = ["//pkgs/libs/libusbhid:usbhid_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "usbhidaction.1",
+])

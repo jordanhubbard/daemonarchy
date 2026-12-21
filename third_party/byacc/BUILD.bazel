@@ -1,0 +1,27 @@
+exports_files([
+        "closure.c",
+        "error.c",
+        "graph.c",
+        "lalr.c",
+        "lr0.c",
+        "main.c",
+        "mkpar.c",
+        "mstring.c",
+        "output.c",
+        "reader.c",
+        "yaccpar.c",
+        "symtab.c",
+        "verbose.c",
+        "warshall.c",
+        "defs.h",
+    ])
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "yacc.1",
+])
+
+# usr.bin/yacc/tests installs these (FILEStest and FILEStest_yacc of its Makefile).
+exports_files(glob(["test/*.y"]) + ["test/run_test.sh"], visibility = ["//visibility:public"])
+
+filegroup(name = "yacc_test_outputs", srcs = glob(["test/yacc/*"]), visibility = ["//visibility:public"])

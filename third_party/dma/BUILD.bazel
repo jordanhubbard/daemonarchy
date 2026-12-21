@@ -1,0 +1,12 @@
+# Sources and headers libexec/dma/* take from here through .PATH (DMA_SOURCES) and -I.
+exports_files(glob([
+    "*.c",
+    "*.h",
+    "*.l",
+    "*.y",
+]))
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "dma.8",
+])

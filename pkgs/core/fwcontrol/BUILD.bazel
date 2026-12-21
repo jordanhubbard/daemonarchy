@@ -1,0 +1,21 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/fwcontrol/Makefile: PROG=fwcontrol, SRCS=fwcontrol.c fwcrom.c fwdv.c fwmpegts.c (.PATH sys/dev/firewire: fwdv.c is
+# found in this directory first, fwcrom.c only in sys/dev/firewire), CFLAGS+=-I. -I sys, no LIBADD.
+cc_binary(
+    name = "fwcontrol",
+    srcs = [
+        "fwcontrol.c",
+        "fwdv.c",
+        "fwmpegts.c",
+        "//kernel/core/dev/firewire:fwcrom.c",
+    ] + glob(["*.h"]),
+    copts = ["-Ipkgs/core/fwcontrol"],
+    deps = ["//kernel/core/dev/firewire:fw_headers"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "fwcontrol.8",
+])

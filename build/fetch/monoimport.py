@@ -462,9 +462,7 @@ def run_import(args):
                 if line and not line.startswith("#"):
                     if line in present:
                         extra.add(line)
-    own_prov = os.path.join(args.dest, "build/fetch/provenance", args.repo,
-                            os.path.splitext(os.path.basename(args.slice))[0] + ".tsv")
-    already = owned_origin(args.dest, skip=own_prov)  # the slice's own earlier table does not count: a re-run rewrites it
+    already = owned_origin(args.dest, skip=os.path.join(args.dest, "build/fetch/provenance", args.repo, name + ".tsv"))  # not this slice's own earlier run
     selected = []
     skipped_excl, skipped_unmapped = {}, 0
     for mode, blob, path in rows:
@@ -649,7 +647,7 @@ def owned_paths(dest):
 
 
 def owned_origin(dest, skip=None):
-    """{new_path: old_path} over all provenance tables (except the table `skip`)."""
+    """{new_path: old_path} over all provenance tables (except the one at path skip)."""
     out = {}
     root = os.path.join(dest, "build/fetch/provenance")
     for dp, _, fn in os.walk(root):

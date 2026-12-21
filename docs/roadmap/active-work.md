@@ -1783,10 +1783,30 @@ remains open; report files do not establish a passing gate.
 - **Depends on:** DIST-001, MONO-001 (for the final package set), BOOT-001 (for the loader)
 - **Implementation:**
   - [x] Plan model: configuration, catalog, disk layout, boot entry format (provisional) and dry-run output, a pure library in `system/installer` (`tests/installer-plan.py`).
-  - [x] Package installation on a scratch target: fetch and verify a set with `dist.py`, signature check against public keys, unpack, file layout, generation 1, boot entry, configuration files, accounts, resume and rollback of a failed install (`system/installer`, `tests/installer-apply.py`). The disk commands are recorded, not run: nothing was installed on a disk yet.
+  - [x] Package installation on a scratch target: fetch and verify a set with `dist.py`, signature check against public keys, unpack, file layout, generation 1, boot entry, configuration files, accounts, resume and rollback of a failed install (`system/installer`, `tests/installer-apply.py`). The disk commands were recorded by these tests; PR 4 ran them on virtual disks (next item).
   - [x] Front ends: unattended (configuration file) and interactive console (plain or `bsddialog`), with the progress events `progress-model.py` reads (`tests/installer-frontend.py`). The `bsddialog` path was tested against a fake only.
-  - [ ] End-to-end installs of a small set onto a blank virtual disk in QEMU, amd64 and aarch64, and a boot of the result.
+  - [x] End-to-end installs of a small test set (built from the build host: kernel, boot files, base; signed with a throwaway key) onto a blank 12 GiB virtual disk, amd64 and aarch64, and a QEMU boot of each result to the login banner with the **interim 1.6 loader** (`scripts/installer-e2e.py`). Not done: a 1.7 package set, the BOOT-001 loader, a working login (the root password is a placeholder), installing from a medium.
+  - [x] Distribution manifests as first-class citizens (medium default and list, download at install time, selection, verification with explicit confirmation for unsigned ones; provisional schema, to be adapted to the closure/manifest schema) (`manifests.py`, `tests/installer-manifests.py`; see `nix-installer.md`).
   - [ ] Switch the installer medium and release documents to it (`docs/installer-reference.md`, getting started) when an image carries a set.
 - **Evidence:**
-  - [x] `python3 tests/installer-plan.py` (28 tests) and `python3 tests/installer-apply.py` (20 tests, with a real signed DIST-001 set) and `python3 tests/installer-frontend.py` (20 tests) pass on Linux (Python 3.15.2), FreeBSD amd64 and FreeBSD arm64 (Python 3.12.16). Not yet run under Bazel (`//tests:installer_plan_py`, `installer_apply_py` and `installer_frontend_py` are registered).
-  - [ ] Pending: install receipts in QEMU on both architectures.
+  - [x] `python3 tests/installer-plan.py` (29 tests) and `python3 tests/installer-apply.py` (23 tests, with a real signed DIST-001 set) and `python3 tests/installer-frontend.py` (20 tests) pass on Linux (Python 3.15.2), FreeBSD amd64 and FreeBSD arm64 (Python 3.12.16). Not yet run under Bazel (`//tests:installer_plan_py`, `installer_apply_py` and `installer_frontend_py` are registered).
+  - [x] Real receipts, 2026-12-20: amd64 install on a FreeBSD 16.0-CURRENT amd64 VM (`mdconfig` vnode disk, pool `dtest`) then QEMU/KVM with OVMF on Linux: kernel `Trying to mount root from zfs:dtest/ROOT/default`, then `FreeBSD/amd64 (e2e-amd64) (ttyu0)` and `login:`. arm64 install on a FreeBSD arm64 VM then QEMU/hvf with edk2 on a Mac: the same, `FreeBSD/arm64 (e2e-arm64) (ttyu0)`. The first attempts failed on four defects (see `nix-installer.md`), fixed in PR 4.
+  - [ ] Not evidenced: a Bazel run of the installer tests; the interactive front end with a real `bsddialog`; an install onto real hardware.
+
+### [ ] DIST-002 — Distribution manifests are first class and drive every distribution closure
+
+- **Priority:** P0
+- **Owner:** release engineering, installer
+- **Direction:** A release engineer defines any distribution as a manifest and gets its DIST-001 set from it with one command; the installer consumes manifests at installation time, prompts for one if the medium has no default, and can download manifests and sets at install time (operator, 2026-12-20). The required 1.7 closure is the union of the `base` and `desktop` manifests. Spec: [distribution manifests](distribution-manifests.md).
+- **Conclusion:** The schema, validator, composition, manifest-to-set tool and the draft `base` and `desktop` manifests exist with 30 tests. The signature messages for manifests and sets are provisional until SIGN-001.
+- **Depends on:** DIST-001, INSTALL-001
+- **Implementation:**
+  - [x] Manifest schema, validator, composition (`includes`, `exclude`, components, per-arch roots, build dependencies kept apart), digest identity.
+  - [x] `mkdist.py`: manifest to resolved closure to DIST-001 set; the set records the manifest digest; the installer's `daemonarchy-profiles/1` catalog is written from manifests.
+  - [ ] Closure tool that produces the package index from Bazel and Nix outputs ([closure](monorepo-closure.md)).
+  - [ ] Installer: read the choice list, prompt when there is no default, components by hardware, manifest and set download, manifest digest check, record the installed manifest.
+  - [ ] Manifest signing and the final signature messages (SIGN-001).
+  - [ ] A Bazel rule that builds a set from a manifest.
+- **Evidence:**
+  - [x] `build/tests/test_manifest.py`, 30 tests pass on Linux (Python 3.15.2). FreeBSD runs: pending.
+  - [ ] Pending: an installer run that installs from a manifest-derived set on amd64 and aarch64.

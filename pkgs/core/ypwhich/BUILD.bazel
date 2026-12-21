@@ -1,0 +1,15 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.bin/ypwhich/Makefile: SRCS=yplib_host.c ypwhich.c; yplib_host.c is found on .PATH usr.sbin/ypserv/common, CFLAGS -I the same directory and -I. (yplib_host.h is exported with it).
+
+cc_binary(
+    name = "ypwhich",
+    srcs = ["//pkgs/net/ypserv:common/yplib_host.c", "//pkgs/net/ypserv:common/yplib_host.h", "ypwhich.c"],
+    copts = ["-Ipkgs/net/ypserv/common"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ypwhich.1",
+])

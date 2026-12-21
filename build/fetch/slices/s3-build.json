@@ -4,7 +4,6 @@
     "build/ltest.bzl",
     "build/atf_test.bzl",
     "cddl/zfs.bzl",
-    "secure/ssh.bzl",
     "secure/lib/libcrypto/libcrypto.bzl",
     "secure/lib/libcrypto/libcrypto_srcs.bzl",
     "sys/conf/kernel.bzl",

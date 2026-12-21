@@ -1,0 +1,6 @@
+{
+ "description": "Ports batch (MONO-001): the tool ports port builds need (gmake for GNU configure and make systems, automake, pkgconf, ninja)",
+ "select": ["devel/gmake", "devel/automake", "devel/pkgconf", "devel/ninja"],
+ "replace_text": [{"from": "Do not edit; edit the Makefile.", "to": "Imported from daemonarchy-ports."}],
+ "prune_excluded_labels": true
+}

@@ -177,6 +177,53 @@ What PR 3 adds (`inventory`, `frontend`, the `install` and `interactive` command
 - **Progress**: the runner emits `@@target`, `@@phase`, `@@step`, `@@plan` and `@@progress` lines, and the tests feed them to `progress-model.py`
   itself: no warnings, the phases in order, the counter reaching its total. The counters are bytes of the set as unpacked.
 
-What does not exist yet: any install on a real or virtual disk (PR 4); the `bsddialog` prompter was tested against a fake, not on a terminal. The disk commands (`gpart`, `zpool`,
-`zfs`, `newfs_msdos`) are recorded by the tests, not run, so their arguments are unproven on a real system until PR 4. The kernel and
-modules on the ESP assume the BOOT-001 decisions (preloaded ZFS modules, entry size) that are still open.
+What PR 4 adds: the first real installs, with `scripts/installer-e2e.py` (verbs `mkset`, `install`, `boot`).
+
+- `mkset` builds three store paths (`kernel`, `boot-files`, `base`) **from the running FreeBSD machine** (`mkset.py`: a content-derived store name,
+  `d`/`s`/`h`/`f` manifest lines; the `d <mode> <dest>` directory entry is an installer extension that the shell `nix-install` does not read),
+  packs them with `dist.py` and signs them with a throwaway Ed25519 key made for the run (the secret is never written; only the public key is kept).
+  This is a test set, not a distribution: it carries no packages of the 1.7 world.
+- `install` makes a sparse image, attaches it with `mdconfig`, runs `python3 -m daemonarchy_install install` against it and detaches it.
+- `boot` starts QEMU on the image (UEFI, serial console to a log) and waits for the login banner.
+
+Running it found four defects that the recorded-command tests could not, all fixed:
+
+1. `gpart destroy -F` fails on a blank disk (`Invalid argument`): the step now destroys a scheme only if `gpart show` finds one.
+2. `zfs create` mounts the dataset when it is created, so the later per-dataset mounts failed (`filesystem already mounted`) and `nix` would
+   have been mounted under the mount point before the root. Datasets are now created with `-u` and mounted one by one, the root first.
+   (`zfs mount -a`, used in the first version, is not safe on a live system: it mounts other pools' datasets too.)
+3. `pw -R` updates the password databases with `pwd_mkdb -u`, which needs them to exist: the accounts step now builds them from `master.passwd` first.
+4. The boot test looked for `FreeBSD/aarch64`; the banner says `FreeBSD/arm64`.
+
+Known gaps seen in the boot logs: `/var/at/jobs` is missing from the skeleton (`atrun` complains every five minutes); the root password is a
+placeholder hash that matches no password, so the booted systems cannot be logged into; the boot uses the **interim 1.6 loader** from the build host's
+`/boot/loader.efi`, and the kernel is the host's kernel, not a 1.7 kernel.
+
+What does not exist yet: the `bsddialog` prompter was tested against a fake, not on a terminal; removable media are not detected; the install
+was run only from a machine that already had a set built from itself, not from an installer medium; `//tests:installer_*` were not run under Bazel.
+The kernel and modules on the ESP assume the BOOT-001 decisions (preloaded ZFS modules, entry size) that are still open.
+
+### Distribution manifests (operator directive, 2026-12-21)
+
+Manifests are first-class: a release engineer defines any manifest and its set(s), and the installer consumes it at install time
+(`manifests.py`). **Provisional**: today a manifest is the profile catalog (`daemonarchy-profiles/1`) plus `name`, `title` and `signatures`;
+the closure/manifest work owns the final schema and the manifest-to-set tool, and only `parse_manifest` will change.
+
+- **Sources**: the medium (`usr/local/share/daemonarchy-installer/manifests/*.json`, and a `default` file naming zero or one default),
+  a path or `http(s)` URL, and a download at install time from the same DIST-001 sources as the sets (`manifests/index.json`,
+  `manifests/<name>.json`; peers, S3, GitHub).
+- **Selection**: unattended, `manifest` in the configuration file (or `--manifest`) is a name (the medium first, then the sources), a path or a URL;
+  without it the medium's default is used; without that the legacy `profiles.json` at the sources still applies. Interactive: a default on the
+  medium is used unless the user asks for another; with no default the user picks from the medium's list or chooses to download one (a failed
+  download returns to the list).
+- **Verification** (provisional, pending SIGN-001): Ed25519 over `daemonarchy-manifest/1 <digest>`, the digest being that of the canonical body
+  without `signatures`. A manifest no trusted key signed is `unverified`: the list marks it `[NOT SIGNED]`, the install asks for an explicit yes
+  after a warning, and unattended it needs `confirm_unverified_manifest`; the plan carries the warning. A trusted key's signature that does not
+  match the content means the manifest was changed: refused, no confirmation offered. A bad file on the medium is reported and not offered.
+- **Tests**: `tests/installer-manifests.py` (25: parsing and tampering, the medium, default and no-default selection, download failure and
+  tampered download, confirmation, name/path/URL, the configuration path through `prepare` with a real signed set, the CLI).
+- **End to end** (amd64, FreeBSD amd64 VM, 2026-12-21): `installer-e2e.py install --manifest e2e-unsigned` was refused
+  (`install refused: manifest e2e-unsigned is not signed by a trusted key; ...`, exit 2, nothing written); `--manifest e2e` (signed, downloaded from
+  the dist directory by name) installed, and QEMU/KVM booted the result to the login banner. aarch64 was not re-run for manifests.
+- Not done: the manifest's sets are still located by the configuration's sources (a manifest does not carry its own); the interactive flow was
+  tested with the plain prompter, not `bsddialog`; no manifest is on any medium yet.

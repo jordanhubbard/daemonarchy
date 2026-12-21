@@ -1,0 +1,45 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# Upstream: CFLAGS += -D_FILE_OFFSET_BITS=64
+_COPTS = ["-D_FILE_OFFSET_BITS=64"]
+
+cc_library(
+    name = "util",
+    srcs = ["util.c"],
+    hdrs = ["util.h", "types.h", "config.h"],
+    copts = _COPTS,
+)
+
+cc_binary(
+    name = "dmidecode",
+    srcs = ["dmidecode.c", "dmiopt.c", "dmioem.c", "dmioutput.c", "dmidecode.h", "dmiopt.h", "dmioem.h", "dmioutput.h", "version.h"],
+    copts = _COPTS,
+    deps = [":util"],
+)
+
+# PROGRAMS-i386 and PROGRAMS-x86_64 in the Makefile: the x86-only tools.
+cc_binary(
+    name = "biosdecode",
+    srcs = ["biosdecode.c", "version.h"],
+    copts = _COPTS,
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    deps = [":util"],
+)
+
+cc_binary(
+    name = "ownership",
+    srcs = ["ownership.c", "version.h"],
+    copts = _COPTS,
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    deps = [":util"],
+)
+
+cc_binary(
+    name = "vpddecode",
+    srcs = ["vpddecode.c", "vpdopt.c", "vpdopt.h", "version.h"],
+    copts = _COPTS,
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    deps = [":util"],
+)

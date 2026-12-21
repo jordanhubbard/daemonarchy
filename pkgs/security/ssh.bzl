@@ -2,7 +2,7 @@
 
 ssh.mk: -I${SSHDIR} -I${SSHDIR}/openbsd-compat/include -include ssh_namespace.h; MK_KERBEROS_SUPPORT (on) -include
 krb5_config.h (MK_MITKRB5 is on, so no -DHEIMDAL=1); -DXAUTH_PATH with LOCALBASE /usr/local; MK_LDNS (on) -DHAVE_LDNS=1;
-MK_TCP_WRAPPERS (on) -DLIBWRAP=1; MK_USB (on) -include sk_config.h; -DOPENSSL_API_COMPAT=0x10100000L. WARNS?=0 is "-w".
+tcp_wrappers is not part of 1.7, so no -DLIBWRAP; MK_USB (on) -include sk_config.h; -DOPENSSL_API_COMPAT=0x10100000L. WARNS?=0 is "-w".
 """
 
 SSH_COPTS = [
@@ -15,7 +15,6 @@ SSH_COPTS = [
     "krb5_config.h",
     "-DXAUTH_PATH=\\\"/usr/local/bin/xauth\\\"",
     "-DHAVE_LDNS=1",
-    "-DLIBWRAP=1",
     "-include",
     "sk_config.h",
     "-DOPENSSL_API_COMPAT=0x10100000L",
