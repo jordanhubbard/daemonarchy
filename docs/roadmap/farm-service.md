@@ -265,7 +265,7 @@ specification only**: nothing Python ships. Plan:
    base-system dependencies only, native Bazel `cc_binary`, `cc_library` and `cc_test` rules, no make. The daemon core stays
    C++; Lua 5.4 may carry the configuration, the fleet registry and task-kind definitions.
 2. Keep API v1, back-pressure, scheduling and the update protocol exactly as specified above. The Python test scenarios
-   (78 at merge, 91 on the reference branch) are the behavioral spec and are ported to C++ tests or shell/Lua drivers.
+   (78 at merge, 95 on the reference branch) are the behavioral spec and are ported to C++ tests or shell/Lua drivers.
 3. Revised posture (trusted LAN under one administrator, never public-facing): authentication optional and off by default
    (a single shared admin token or per-client tokens by configuration; `enforce_auth` and `require_tls` are one line each);
    plaintext non-loopback binds allowed. Updates: pull and admin push, verified whenever verification material is configured,
