@@ -169,7 +169,7 @@ def _kernel_objs_impl(ctx):
     outs.append(hack)
     ctx.actions.run(
         executable = cc,
-        arguments = ["-shared", "@" + base_rsp.path, "-nostdlib", force_c.path, "-o", hack.path],
+        arguments = ["-shared", "-Wl,-soname,force-dynamic-hack.pico", "@" + base_rsp.path, "-nostdlib", force_c.path, "-o", hack.path],
         inputs = depset([base_rsp, force_c, gen, ctx.file._tools] + ctx.files._sysroot, transitive = [hdrs, cc_toolchain.all_files]),
         outputs = [hack],
         env = {"PATH": _PATH},

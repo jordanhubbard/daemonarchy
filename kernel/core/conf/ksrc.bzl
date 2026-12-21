@@ -20,9 +20,27 @@ _TOOLS = [
 
 # Source files that other kernel files #include as text.
 
+# sys/compat/linux and sys/compat/linuxkpi live in kernel/linuxabi and kernel/linuxdrv in the monorepo; the kernel
+# sources see them where the kernel includes them from (compat/linux, compat/linuxkpi).
+_OVERLAYS = [("kernel/linuxabi", "compat/linux"), ("kernel/linuxdrv", "compat/linuxkpi")]
+
+def _overlay(rctx, ws):
+    for src, dst in _OVERLAYS:
+        work = [(ws.get_child(*src.split("/")), dst)]
+        for _ in range(1000000):
+            if not work:
+                break
+            d, rel = work.pop()
+            for e in d.readdir():
+                r = rel + "/" + e.basename
+                if e.is_dir:
+                    work.append((e, r))
+                elif e.basename not in ("BUILD.bazel", "BUILD") and not e.basename.endswith(".bzl"):
+                    rctx.symlink(e, r)
+
 def _ksys_impl(rctx):
     ws = rctx.path(Label("//:MODULE.bazel")).dirname
-    sysdir = ws.get_child("sys")
+    sysdir = ws.get_child("kernel", "core")
     rctx.watch_tree(sysdir)
     r = rctx.execute(["/usr/bin/find", str(sysdir), "-name", "BUILD.bazel", "-not", "-path", str(sysdir) + "/modules/*"])
     if r.return_code != 0:
@@ -51,10 +69,11 @@ def _ksys_impl(rctx):
                     rctx.symlink(e, rel)
             elif e.basename not in ("BUILD.bazel", "BUILD") and not e.basename.endswith(".bzl"):
                 rctx.symlink(e, rel)
+    _overlay(rctx, ws)
     # The .c/.S files that other kernel files #include as text count as headers: found by scanning, so a new one
     # needs no list.  (Bazel sandboxes only declared files.)
     g = rctx.execute(["/usr/bin/grep", "-rhoE", "--include=*.c", "--include=*.h", "--include=*.S", "--include=*.inc", "--exclude-dir=modules",
-                      "#[[:space:]]*include[[:space:]]+[\"<][^\">]*\\.(c|S)[\">]", str(sysdir)])
+                      "#[[:space:]]*include[[:space:]]+[\"<][^\">]*\\.(c|S)[\">]", str(sysdir), str(ws.get_child("kernel", "linuxabi")), str(ws.get_child("kernel", "linuxdrv"))])
     text_includes = {}
     for line in g.stdout.splitlines():
         n = (line.split('"')[1] if '"' in line else line.split("<")[1].rstrip(">")).split("/")[-1]

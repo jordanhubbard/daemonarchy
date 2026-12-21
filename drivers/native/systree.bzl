@@ -8,8 +8,28 @@ them), so this repository rule makes a symlink forest of sys/ without its BUILD 
   :SYSROOT  a marker file at the top, for the rule to find the directory.
 """
 
+# sys/compat/linux and sys/compat/linuxkpi live in kernel/linuxabi and kernel/linuxdrv in the monorepo; the kernel
+# sources see them where the kernel includes them from (compat/linux, compat/linuxkpi).
+_OVERLAYS = [("kernel/linuxabi", "compat/linux"), ("kernel/linuxdrv", "compat/linuxkpi"), ("drivers/native", "modules")]  # sys/modules is drivers/native
+
+def _overlay(rctx, ws):
+    for src, dst in _OVERLAYS:
+        work = [(ws.get_child(*src.split("/")), dst)]
+        for _ in range(1000000):
+            if not work:
+                break
+            d, rel = work.pop()
+            for e in d.readdir():
+                r = rel + "/" + e.basename
+                if e.is_dir:
+                    work.append((e, r))
+                    if dst == "modules":
+                        rctx.file(r + "/.keep", "")  # the directory must exist: sources are named ../../dev/x.c from it
+                elif e.basename not in ("BUILD.bazel", "BUILD") and not e.basename.endswith(".bzl"):
+                    rctx.symlink(e, r)
+
 def _impl(rctx):
-    top = rctx.path(Label("//:BUILD.bazel")).dirname.get_child("sys")
+    top = rctx.path(Label("//:BUILD.bazel")).dirname.get_child("kernel", "core")
     work = [(top, "")]
     n = 0
     for _ in range(1000000):
@@ -24,6 +44,7 @@ def _impl(rctx):
             elif name not in ("BUILD.bazel", "BUILD") and not name.endswith(".bzl"):
                 rctx.symlink(e, r)
                 n += 1
+    _overlay(rctx, rctx.path(Label("//:BUILD.bazel")).dirname)
     rctx.file("SYSROOT", "")
     rctx.file("BUILD.bazel", 'filegroup(name = "all", srcs = glob(["**"], exclude = ["BUILD.bazel"]), visibility = ["//visibility:public"])\nexports_files(["SYSROOT"], visibility = ["//visibility:public"])\n')
 

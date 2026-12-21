@@ -17,6 +17,20 @@ register_toolchains(
     "//build/toolchain:freebsd_c_toolchain_aarch64",
 )
 
+# The kernel sources as one package, and the identity of the host tools the kernel actions run (kernel/core/conf/ksrc.bzl),
+# and the sources the kernel modules read (drivers/native/systree.bzl).
+ksys = use_repo_rule("//kernel/core/conf:ksrc.bzl", "ksys")
+
+ksys(name = "ksys")
+
+ksys_tools = use_repo_rule("//kernel/core/conf:ksrc.bzl", "ksys_tools")
+
+ksys_tools(name = "ksys_tools")
+
+systree = use_repo_rule("//drivers/native:systree.bzl", "systree")
+
+systree(name = "systree")
+
 # The hermetic sysroot (build/sysroot/repo.bzl): base-system headers staged from this tree, and the compiler's identity.
 # The extras are tree files the header generators read that their own packages do not export.
 freebsd_sysroot = use_repo_rule("//build/sysroot:repo.bzl", "freebsd_sysroot")
