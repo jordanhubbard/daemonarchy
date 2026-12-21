@@ -681,6 +681,9 @@ TEST_INPUTS = {
     "installer_measurements_py": [
         "//:scripts/installer-measurements.py",
     ],
+    "installer_plan_py": [
+        "//system/installer:daemonarchy_install",
+    ],
     "installer_profile_py": [
         "//:build-iso.sh",
         "//:overlay/usr/local/libexec/daemonarchy-installer/install",
