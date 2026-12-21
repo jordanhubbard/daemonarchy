@@ -1,0 +1,316 @@
+.TS
+tab(|) expand allbox;
+lb lb lb
+l l l.
+T{
+a
+T}|T{
+b
+T}|T{
+c
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+T{
+9
+T}|T{
+.UR http://www.foo.com
+.UE
+T}|T{
+.UR https://foo.com
+foo
+.UE
+T}
+T{
+10
+T}|T{
+.UR http://www.bar.com
+.UE
+T}|T{
+.UR https://baz.com
+.UE
+T}
+.TE
