@@ -81,8 +81,22 @@ def specs(src):
     ]
 
 
+def _load_mkdist():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mkdist", os.path.join(ROOT, "build", "closure", "mkdist.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def cmd_mkset(a):
+    """Build the set of ``profiles/base.manifest.json`` with the manifest-to-set tool (build/closure/mkdist.py).
+
+    Only ``world:members`` can be filled here: three packages made from this machine (kernel, boot files, base) stand for the
+    world's members. Every other root of the manifest (Nix, the installer, ports) is not built, so the set is made with
+    ``--partial``: mkdist names it ``base-partial`` and reports what is missing. The installer calls it out as PARTIAL."""
     dist = distlib.load()
+    mk = _load_mkdist()
     out = os.path.abspath(a.out)
     store_dir = os.path.join(out, "store")
     dist_dir = os.path.join(out, "dist")
@@ -91,8 +105,15 @@ def cmd_mkset(a):
     t0 = time.time()
     paths = mkset.make_packages(a.src, specs(a.src), store_dir)
     print("packages: %s (%.0fs)" % (", ".join(os.path.basename(p) for p in paths), time.time() - t0), file=sys.stderr)
+    arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "aarch64", "arm64": "aarch64"}[os.uname().machine]
     abi = "freebsd-%s-%s" % (os.uname().release.split("-")[0], ABI_TAG)
-    digest = dist.pack(dist.ChunkStore(dist_dir, dist.Zstd()), paths, "daemonarchy-e2e", "1.7.0-test", abi=abi, stratum="base")
+    refs = {p: "bazel://e2e/%s" % os.path.basename(p).split("-", 1)[1] for p in paths}
+    index = {"format": mk.INDEX_FORMAT, "world": sorted(refs.values()),
+             "packages": {ref: {"store": p, "requires": []} for p, ref in refs.items()}}
+    finder = mk.mf.Finder([os.path.join(ROOT, "profiles")])
+    res = mk.make_set(finder, "base", arch, index, dist_dir, abi, partial=True)
+    digest = res["set"]
+    print("mkdist: set %s manifest %s packages %d missing %d" % (digest, res["manifest"], res["packages"], len(res["missing"])), file=sys.stderr)
     seed = os.urandom(32)                      # throwaway; never written
     pk, _ = sign(seed, b"")
     keyname = "e2e-throwaway-1"
@@ -110,32 +131,18 @@ def cmd_mkset(a):
     sm["signatures"] = ["%s:%s" % (keyname, base64.b64encode(sign(seed, (verify.SET_MESSAGE % digest).encode())[1]).decode())]
     with open(sm_path, "wb") as f:
         f.write(dist.canonical(sm))
-    arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "aarch64", "arm64": "aarch64"}[os.uname().machine]
-    with open(os.path.join(dist_dir, "profiles.json"), "w") as f:
-        json.dump({"format": "daemonarchy-profiles/1", "profiles": [{"id": "e2e", "title": "End-to-end test system", "arch": arch,
-                                                                     "set": digest, "abi": abi, "min_disk_gib": 4,
-                                                                     "min_ram_mib": 512}]}, f)
-    # the same profiles as distribution manifests a release engineer could define: one signed, one not (the installer must refuse
-    # the second unless the operator confirms it), and the index the installer reads to offer a download
-    mdir = os.path.join(dist_dir, "manifests")
-    os.makedirs(mdir)
-    prof = json.load(open(os.path.join(dist_dir, "profiles.json")))["profiles"]
-    for name in ("e2e", "e2e-unsigned"):
-        m = {"format": "daemonarchy-profiles/1", "name": name, "title": "End-to-end test system (%s)" % name, "profiles": prof}
-        if name == "e2e":
-            from daemonarchy_install import manifests as mf
-            m["signatures"] = ["%s:%s" % (keyname, base64.b64encode(sign(seed, (mf.MESSAGE % mf.digest_of(m)).encode())[1]).decode())]
-        with open(os.path.join(mdir, name + ".json"), "w") as f:
-            json.dump(m, f)
-    with open(os.path.join(mdir, "index.json"), "w") as f:
-        json.dump({"format": "daemonarchy-manifest-index/1", "manifests": [{"name": "e2e", "title": "signed"}, {"name": "e2e-unsigned", "title": "unsigned"}]}, f)
+    # the choice list, written by mkdist as the spec says; the manifest itself is already at dist/manifests/<digest>.json.
+    # Nothing signs the manifest: the signed set that names its digest is what makes it trusted.
+    with open(os.path.join(dist_dir, "catalog.json"), "w") as f:
+        json.dump(mk.catalog(["base:%s:%s:%s" % (arch, digest, res["manifest"])], finder), f, indent=2, sort_keys=True)
     with open(os.path.join(out, "public-key"), "w") as f:
         f.write("%s:%s\n" % (keyname, base64.b64encode(pk).decode()))
     shutil.rmtree(store_dir)
     st = dist.stat_set(digest, [dist_dir])
     print("set %s: %d paths, %d bytes, %d chunks" % (digest, st["paths"], st["narBytes"], st["uniqueChunks"]))
-    with open(os.path.join(out, "set-digest"), "w") as f:
-        f.write(digest + "\n")
+    for name, value in (("set-digest", digest), ("manifest-digest", res["manifest"])):
+        with open(os.path.join(out, name), "w") as f:
+            f.write(value + "\n")
 
 
 def run(argv, **kw):
@@ -148,12 +155,18 @@ def cmd_install(a):
         sys.exit("install needs root (mdconfig, gpart, zpool)")
     with open(os.path.join(a.dist, "..", "public-key")) as f:
         key = f.read().strip()
-    cfgd = {"disk": None, "profile": "e2e", "confirm_erase": None, "hostname": a.hostname, "timezone": "UTC",
+    with open(os.path.join(a.dist, "..", "manifest-digest")) as f:
+        mdigest = f.read().strip()
+    # no profile id: the installer finds the catalog's profile for the manifest (by digest) and fetches the manifest from the source
+    cfgd = {"disk": None, "profile": "", "manifest": mdigest, "confirm_erase": None, "hostname": a.hostname, "timezone": "UTC",
             "pool": a.pool, "esp_mib": 512, "swap_mib": 0, "root_password_hash": _unusable_hash(),
             "sources": [os.path.abspath(a.dist)], "trusted_keys": [key], "crash_reporting": {"install_failures": True}}
-    if a.manifest:                      # install from a manifest downloaded from the source, not the legacy profiles.json
-        cfgd["manifest"] = a.manifest
-        cfgd["confirm_unverified_manifest"] = a.confirm_unverified
+    mpath = os.path.join(os.path.abspath(a.dist), "manifests", mdigest + ".json")
+    with open(mpath, "rb") as f:
+        original = f.read()
+    if a.tamper:                        # other bytes under the manifest's digest name: the installer must refuse
+        with open(mpath, "wb") as f:
+            f.write(original.replace(b'"title":"Daemonarchy Base"', b'"title":"Daemonarchy Evil"'))
     image = os.path.abspath(a.image)
     with open(image, "wb") as f:
         f.truncate(a.size_gib << 30)
@@ -174,6 +187,8 @@ def cmd_install(a):
                             "--altroot", a.altroot, "--events", os.path.join(work, "events.log")] + (["--keep-on-failure"] if a.keep else []), env=env)
         status = r.returncode
     finally:
+        with open(mpath, "wb") as f:
+            f.write(original)
         if status and a.keep:
             print("kept: %s is attached as %s; the target is mounted under %s" % (image, md, a.altroot))
         else:
@@ -245,8 +260,7 @@ def main(argv=None):
     i.add_argument("--altroot", default="/mnt/e2e")
     i.add_argument("--arch", required=True, choices=["amd64", "aarch64"])
     i.add_argument("--ram-mib", type=int, default=4096)
-    i.add_argument("--manifest", default="e2e", help="the manifest to install from, downloaded from the dist directory ('': profiles.json)")
-    i.add_argument("--confirm-unverified", action="store_true", help="accept an unsigned manifest (e2e-unsigned)")
+    i.add_argument("--tamper", action="store_true", help="change the manifest served under its digest: the install must be refused")
     i.add_argument("--keep", action="store_true", help="keep the target mounted and the state on failure, to look at it")
     b = sub.add_parser("boot")
     b.add_argument("--image", required=True)

@@ -29,10 +29,14 @@ def _check(config, profile, set_info, arch, ram):
         raise PlanError("the set is for %s, this machine is %s" % (set_info.arch, arch))
     if profile.abi and set_info.abi and profile.abi != set_info.abi:
         raise PlanError("the set's ABI %s is not the profile's %s" % (set_info.abi, profile.abi))
+    if profile.manifest and set_info.manifest != profile.manifest:
+        raise PlanError("the set was not made from the manifest the catalog names for %s (%s): the set says %s" % (
+            profile.id, profile.manifest[:12], set_info.manifest[:12] or "none"))
+    notes = ["the set %s is PARTIAL (a development set that lacks packages of its manifest)" % set_info.name] if set_info.name.endswith("-partial") else []
     if set_info.signature == "verified":
-        return []
+        return notes
     if set_info.signature == "unsigned-dev" and config.allow_unsigned_dev:
-        return ["DEVELOPMENT INSTALL: the set is not signed; it is accepted only because allow_unsigned_dev is set"]
+        return notes + ["DEVELOPMENT INSTALL: the set is not signed; it is accepted only because allow_unsigned_dev is set"]
     raise PlanError("the set's signature was not verified (%s); install only a set signed by a trusted key%s" % (
         set_info.signature, "; allow_unsigned_dev permits an unsigned development set" if not config.allow_unsigned_dev else ""))
 
@@ -127,7 +131,9 @@ def build_plan(config, disk, profiles, set_info, arch, ram_bytes, altroot=DEFAUL
     add("configure", "Configure the system", "config", "config", kind="action", name="write-config",
         params={"target": ALTROOT, "hostname": config.hostname, "timezone": config.timezone, "locale": config.locale,
                 "network": config.network.mode, "interface": config.network.interface,
-                "swap": SWAP_LABEL if config.swap_mib else "", "esp": ESP_LABEL, "pool": pool})
+                "swap": SWAP_LABEL if config.swap_mib else "", "esp": ESP_LABEL, "pool": pool,
+                "record": {"format": "daemonarchy-distribution/1", "profile": profile.id, "set": set_info.digest,
+                           "manifest": set_info.manifest, "name": set_info.name, "version": set_info.version}})
     add("crash-settings", "Record the crash-report choices (CRASH-001; nothing is filed)", "config", "config", kind="action",
         name="write-crash-settings",
         params={"target": ALTROOT, "install_failures": config.crash_reporting.install_failures,
