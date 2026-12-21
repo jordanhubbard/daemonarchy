@@ -41,7 +41,7 @@ zfs_prog(
         "-DHAVE_EXECVPE",
         "-include",
         "pkgs/drivers/zfs/zfs_config.h",
-        "-Idrivers/native/zfs",
+        "-Ipkgs/drivers/zfs",
         "-std=gnu++17",
     ],
     shared_deps = [

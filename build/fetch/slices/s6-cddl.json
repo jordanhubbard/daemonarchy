@@ -21,6 +21,10 @@
     {
       "from": "\"-Isys\"",
       "to": "\"-Ipkgs/kernel/core\""
+    },
+    {
+      "from": "\"-Idrivers/native/zfs\"",
+      "to": "\"-Ipkgs/drivers/zfs\""
     }
   ]
 }

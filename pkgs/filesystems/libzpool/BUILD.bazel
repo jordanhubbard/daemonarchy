@@ -236,7 +236,7 @@ zfs_lib(
         "-DHAVE_ISSETUGID",
         "-include",
         "pkgs/drivers/zfs/zfs_config.h",
-        "-Idrivers/native/zfs",
+        "-Ipkgs/drivers/zfs",
         "-Ipkgs/kernel/core/contrib/openzfs/include/os/freebsd/zfs",
         "-DLIB_ZPOOL_BUILD",
         "-DZFS_DEBUG",
