@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# Sources from usr.bin/hexdump/Makefile (make -V SRCS).
+cc_binary(
+    name = "hexdump",
+    srcs = ["conv.c", "display.c", "hexdump.c", "hexsyntax.c", "odsyntax.c", "parse.c"] + glob(["*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "hexdump.1",
+    "od.1",
+])

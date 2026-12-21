@@ -1,0 +1,20 @@
+{
+  "description": "Slice 4 (MONO-001): vendored sources, headers and kernel sources the usr.bin, usr.sbin and libexec members read, not already imported by slice 3; plus the packages the imported BUILD files name that no member pulls in (libxo xohtml and xolint, secure/ssh.bzl, caroot) and the build/atf_test.bzl and build/snmp.bzl rule files they load",
+  "select_list": [
+    "s4-support.files"
+  ],
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true,
+  "select": [
+    "contrib/libxo/xohtml",
+    "contrib/libxo/xolint",
+    "secure/BUILD.bazel",
+    "secure/ssh.bzl",
+    "secure/caroot",
+    "build/atf_test.bzl",
+    "build/snmp.bzl"
+  ]
+}

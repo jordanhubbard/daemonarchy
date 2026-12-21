@@ -1,0 +1,66 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/sysconf/Makefile, read by hand: PROG=sysconf, the 22 SRCS of the Makefile, CFLAGS -I lib/libbsdconf -I. -I contrib/libucl/include,
+# LIBADD=bsdconf jail ucl (shared by path as shipped: libbsdconf, libjail, libprivateucl). The tests subdirectory is not built.
+_LIBS = [
+    "//pkgs/libs/libbsdconf:libbsdconf.so.1",
+    "//pkgs/core/libjail:libjail.so.1",
+    "//pkgs/libs/libucl:libprivateucl.so.1",
+]
+
+cc_binary(
+    name = "sysconf",
+    srcs = [
+        "sysconf.c",
+        "sysconf-targets.c",
+        "sysconf_edit_assign.c",
+        "sysconf_edit_make.c",
+        "sysconf_edit_write.c",
+        "sysconf_pkg.c",
+        "sysconf_poudriere.c",
+        "sysconf_print.c",
+        "sysconf_query_desc.c",
+        "sysconf_query_sysctl.c",
+        "sysconf_query_value.c",
+        "sysconf_resolve.c",
+        "sysconf_scan.c",
+        "sysconf_ucl.c",
+        "sysconf_ucl_array.c",
+        "sysconf_ucl_file.c",
+        "sysconf_ucl_index.c",
+        "sysconf_ucl_lex.c",
+        "sysconf_ucl_list.c",
+        "sysconf_ucl_style.c",
+        "sysconf_ucl_text.c",
+        "sysconf_ucl_write.c",
+    ] + glob(["*.h"]),
+    copts = [
+        "-Ipkgs/libs/libbsdconf",
+        "-Ipkgs/core/sysconf",
+        "-Ithird_party/libucl/include",
+    ],
+    deps = [
+        "//pkgs/libs/libbsdconf:bsdconf_headers",
+        "//pkgs/core/libjail:jail_headers",
+        "//pkgs/libs/libucl:ucl_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "sysconf-generic.8",
+    "sysconf-loader.8",
+    "sysconf-make.8",
+    "sysconf-pkg.8",
+    "sysconf-poudriere.8",
+    "sysconf-rc.8",
+    "sysconf-src.8",
+    "sysconf-sysctl.8",
+    "sysconf-targets.8",
+    "sysconf-ucl.8",
+    "sysconf.8",
+])

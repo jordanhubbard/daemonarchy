@@ -1,0 +1,31 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/addr2line/Makefile, read by hand: PROG=addr2line (addr2line.c from contrib/elftoolchain/addr2line, .PATH), LIBADD=elftc dwarf elf
+# (elftc is the INTERNALLIB archive, linked in; dwarf and elf shared, by path), CFLAGS+=-I contrib/elftoolchain/libelftc -I contrib/elftoolchain/common.
+# This is the elftoolchain program, which this tree builds; the installed /usr/bin/addr2line is LLVM's (MK_LLVM_BINUTILS) and so is no reference for
+# an identical output.
+_LIBS = [
+    "//pkgs/dev/libdwarf:libdwarf.so.4",
+    "//pkgs/core/libelf:libelf.so.2",
+]
+
+cc_binary(
+    name = "addr2line",
+    srcs = [
+        "//third_party/elftoolchain/addr2line:addr2line.c",
+        "//third_party/elftoolchain:libelf_inputs",
+    ],
+    copts = [
+        "-Ithird_party/elftoolchain/libelftc",
+        "-Ithird_party/elftoolchain/common",
+    ],
+    deps = [
+        "//pkgs/core/libelftc:elftc",
+        "//pkgs/dev/libdwarf:dwarf_headers",
+        "//pkgs/core/libelf:elf_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

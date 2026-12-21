@@ -1,0 +1,41 @@
+package(default_visibility = ["//visibility:public"])
+
+# contrib/kyua: the sources and headers usr.bin/kyua builds from (Daemonarchy 1.7 BAZEL-001).
+exports_files(glob(["**/*.cpp"]) + ["config.h"])
+
+filegroup(
+    name = "headers",
+    srcs = glob([
+        "**/*.hpp",
+        "**/*.ipp",
+        "**/*.h",
+    ]),
+)
+
+# Data files usr.bin/kyua installs (misc, store, examples, docs).
+exports_files(glob([
+    "misc/*",
+    "store/*.sql",
+    "examples/*",
+    "AUTHORS",
+    "CONTRIBUTORS",
+    "LICENSE",
+]))
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "doc/kyua-about.1",
+    "doc/kyua-config.1",
+    "doc/kyua-db-exec.1",
+    "doc/kyua-db-migrate.1",
+    "doc/kyua-debug.1",
+    "doc/kyua-help.1",
+    "doc/kyua-list.1",
+    "doc/kyua-report-html.1",
+    "doc/kyua-report-junit.1",
+    "doc/kyua-report.1",
+    "doc/kyua-test.1",
+    "doc/kyua.1",
+    "doc/kyua.conf.5",
+    "doc/kyuafile.5",
+])

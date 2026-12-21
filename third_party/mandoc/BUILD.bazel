@@ -1,0 +1,26 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+# Sources and headers of mandoc, named by label from usr.bin/mandoc (.PATH ${MANDOCDIR}).
+exports_files(
+    glob(["*.c", "*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# The headers and the *.in tables the sources include as text.
+cc_library(
+    name = "textual",
+    textual_hdrs = glob(["*.h", "*.in"]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "eqn.7",
+    "man.7",
+    "mandoc.1",
+    "mandoc.db.5",
+    "mandoc_char.7",
+    "mdoc.7",
+    "roff.7",
+    "tbl.7",
+])

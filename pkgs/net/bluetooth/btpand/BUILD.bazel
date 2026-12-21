@@ -1,0 +1,38 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/bluetooth/btpand/Makefile: SRCS=btpand.c bnep.c channel.c client.c event.c packet.c server.c sdp.c tap.c,
+# LIBADD=bluetooth sdp util. Libraries linked shared, by path, as shipped.
+_LIBS = [
+    "//pkgs/libs/libbluetooth:libbluetooth.so.4",
+    "//pkgs/libs/libsdp:libsdp.so.4",
+    "//pkgs/core/libutil:libutil.so.10",
+]
+
+cc_binary(
+    name = "btpand",
+    srcs = [
+        "bnep.c",
+        "btpand.c",
+        "channel.c",
+        "client.c",
+        "event.c",
+        "packet.c",
+        "sdp.c",
+        "server.c",
+        "tap.c",
+    ] + glob(["*.h"]),
+    deps = [
+        "//pkgs/libs/libbluetooth:bluetooth_headers",
+        "//pkgs/libs/libsdp:sdp_headers",
+        "//pkgs/core/libutil:util_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "btpand.8",
+])

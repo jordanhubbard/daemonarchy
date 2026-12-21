@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.bin/c99/Makefile, read by hand: PROG=c99, no SRCS (c99.c), no LIBADD.
+cc_binary(
+    name = "c99",
+    srcs = ["c99.c"],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "man",
+    srcs = ["c99.1"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "c99.1",
+])

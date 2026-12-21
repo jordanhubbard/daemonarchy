@@ -1,0 +1,22 @@
+# usr.sbin/adduser/Makefile, read by hand: SCRIPTS=adduser.sh rmuser.sh, MAN=adduser.conf.5 adduser.8 rmuser.8. A script has no build step; each filegroup is named for the install name.
+
+filegroup(
+    name = "adduser",
+    srcs = ["adduser.sh"],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "rmuser",
+    srcs = ["rmuser.sh"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "adduser.8",
+    "adduser.conf.5",
+    "adduser.sh",
+    "rmuser.8",
+    "rmuser.sh",
+])

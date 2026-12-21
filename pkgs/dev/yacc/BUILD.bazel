@@ -1,0 +1,30 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.bin/yacc/Makefile: .PATH contrib/byacc, SRCS=closure.c error.c graph.c lalr.c lr0.c main.c mkpar.c mstring.c output.c
+# reader.c yaccpar.c symtab.c verbose.c warshall.c, CFLAGS -DHAVE_CONFIG_H -I${.CURDIR} (usr.bin/yacc/config.h),
+# -DMAXTABLE=INT_MAX, -DYYPATCH=`cat contrib/byacc/VERSION` (20240109). LINKS (byacc -> yacc) is an install step.
+
+cc_binary(
+    name = "yacc",
+    srcs = [
+        "//third_party/byacc:closure.c",
+        "//third_party/byacc:error.c",
+        "//third_party/byacc:graph.c",
+        "//third_party/byacc:lalr.c",
+        "//third_party/byacc:lr0.c",
+        "//third_party/byacc:main.c",
+        "//third_party/byacc:mkpar.c",
+        "//third_party/byacc:mstring.c",
+        "//third_party/byacc:output.c",
+        "//third_party/byacc:reader.c",
+        "//third_party/byacc:yaccpar.c",
+        "//third_party/byacc:symtab.c",
+        "//third_party/byacc:verbose.c",
+        "//third_party/byacc:warshall.c",
+        "//third_party/byacc:defs.h",
+        "config.h",
+    ],
+    copts = ["-DHAVE_CONFIG_H", "-DMAXTABLE=INT_MAX", "-DYYPATCH=20240109"],
+    includes = ["."],
+    visibility = ["//visibility:public"],
+)
