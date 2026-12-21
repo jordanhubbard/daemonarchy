@@ -12,7 +12,7 @@ port(
     src = "@ports_hub//:net_py_blobfile_src",
     patches = glob(["files/patch-*"]),
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/sys/py-filelock:pkg",
         "//pkgs/security/py-pycryptodomex:pkg",

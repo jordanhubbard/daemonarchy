@@ -1,0 +1,27 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/efibootmgr/Makefile: PROG=efibootmgr, SRCS=efichar.c efibootmgr.c (efichar.c from stand/efi/libefi on .PATH),
+# CFLAGS+=-I stand/efi/include, LIBADD=efivar geom (linked shared by path, as shipped).
+_LIBS = [
+    "//pkgs/boot/libefivar:libefivar.so.1",
+    "//pkgs/filesystems/libgeom:libgeom.so.5",
+]
+
+cc_binary(
+    name = "efibootmgr",
+    srcs = ["efibootmgr.c", "//pkgs/boot/efi/libefi:efichar.c"],
+    deps = [
+        "//pkgs/boot/libefivar:efivar_headers",
+        "//pkgs/filesystems/libgeom:geom_headers",
+        "//pkgs/boot/efi/include:efi_include",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "efibootmgr.8",
+])

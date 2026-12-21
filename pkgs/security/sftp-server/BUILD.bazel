@@ -10,13 +10,13 @@ _LIBS = [
 cc_binary(
     name = "sftp-server",
     srcs = [
-        "//third_party/openssh:sftp-common.c",
-        "//third_party/openssh:sftp-server.c",
-        "//third_party/openssh:sftp-server-main.c",
-        "//third_party/openssh:ssherr-nolibcrypto.c",
+        "//pkgs/security/openssh:sftp-common.c",
+        "//pkgs/security/openssh:sftp-server.c",
+        "//pkgs/security/openssh:sftp-server-main.c",
+        "//pkgs/security/openssh:ssherr-nolibcrypto.c",
     ] + SKSRCS,
     copts = SSH_COPTS,
-    deps = ["//third_party/openssh:openssh_hdrs"],
+    deps = ["//pkgs/security/openssh:openssh_hdrs"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

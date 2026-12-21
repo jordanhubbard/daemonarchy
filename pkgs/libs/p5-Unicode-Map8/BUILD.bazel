@@ -9,7 +9,7 @@ port(
     portname = "Unicode-Map8",
     system = "perl_mm",
     src = "@ports_hub//:converters_p5_Unicode_Map8_src",
-    deps = ["//pkgs/libs/p5-Unicode-String:pkg"],
+    deps = ["//pkgs/converters/p5-Unicode-String:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "makemaker",

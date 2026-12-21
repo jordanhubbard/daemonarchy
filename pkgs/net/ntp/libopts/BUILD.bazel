@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+# usr.sbin/ntp/libopts/Makefile: INTERNALLIB (a static archive linked by ntpd, ntpdc, ntpq, ntp-keygen and sntp), SRCS=libopts.c from
+# contrib/ntp/sntp/libopts, NO_WFORMAT, CFLAGS+=-I contrib/ntp/include -I contrib/ntp/sntp/libopts -I usr.sbin/ntp.
+cc_library(
+    name = "opts",
+    srcs = ["//pkgs/net/ntp-src:sntp/libopts/libopts.c"],
+    deps = ["//pkgs/net/ntp-src:hdrs", "//pkgs/net/ntp:config"],
+    copts = [
+        "-DSYS_FREEBSD",
+        "-DPARSE",
+        "-DHAVE_CONFIG_H",
+        "-DOPENSSL",
+        "-DAUTOKEY",
+        "-DUSE_OPENSSL_CRYPTO_RAND",
+        "-Ipkgs/net/ntp-src/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/unix/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/pthreads/include",
+        "-Ipkgs/net/ntp",
+        "-Ipkgs/net/ntp-src/sntp/libopts",
+        "-Wno-format",
+    ],
+    visibility = ["//visibility:public"],
+)

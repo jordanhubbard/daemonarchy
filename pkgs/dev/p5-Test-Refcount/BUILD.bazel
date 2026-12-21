@@ -9,7 +9,7 @@ port(
     portname = "Test-Refcount",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Test_Refcount_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-Devel-MAT:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-Devel-MAT:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

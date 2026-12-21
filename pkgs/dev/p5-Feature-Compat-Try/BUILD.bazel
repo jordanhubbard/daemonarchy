@@ -9,7 +9,7 @@ port(
     portname = "Feature-Compat-Try",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Feature_Compat_Try_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-Syntax-Keyword-Try:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-Syntax-Keyword-Try:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

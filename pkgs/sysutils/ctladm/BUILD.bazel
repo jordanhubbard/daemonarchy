@@ -1,0 +1,41 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/ctladm/Makefile: PROG=ctladm, SRCS=ctladm.c util.c ctl_util.c ctl_nvme_all.c ctl_scsi_all.c (the last three
+# on .PATH sys/cam/ctl), CFLAGS+=-I sys, -DWANT_ISCSI (MK_ISCSI defaults to yes), LIBADD=cam sbuf bsdxml util nv.
+# The tests subdirectory is not converted here.
+_LIBS = [
+    "//pkgs/devel/libcam:libcam.so.7",
+    "//pkgs/libc/libsbuf:libsbuf.so.6",
+    "//pkgs/devel/libexpat:libbsdxml.so.4",
+    "//pkgs/libc/libutil:libutil.so.10",
+    "//pkgs/libc/libnv:libnv.so.1",
+]
+
+cc_binary(
+    name = "ctladm",
+    srcs = [
+        "ctladm.c",
+        "ctladm.h",
+        "util.c",
+        "//pkgs/kernel/core/cam/ctl:ctl_util.c",
+        "//pkgs/kernel/core/cam/ctl:ctl_nvme_all.c",
+        "//pkgs/kernel/core/cam/ctl:ctl_scsi_all.c",
+    ],
+    copts = ["-Isys", "-DWANT_ISCSI"],
+    deps = [
+        "//pkgs/devel/libcam:cam_headers",
+        "//pkgs/devel/libexpat:bsdxml_headers",
+        "//pkgs/libc/libnv:nv_headers",
+        "//pkgs/libc/libsbuf:sbuf_headers",
+        "//pkgs/kernel/core/cam/ctl:ctl_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ctladm.8",
+])

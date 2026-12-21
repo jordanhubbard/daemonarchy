@@ -10,7 +10,7 @@ port(
     system = "python_distutils",
     src = "@ports_hub//:devel_py_flake8_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-mccabe:pkg",
         "//pkgs/dev/py-pycodestyle:pkg",
         "//pkgs/dev/py-pyflakes:pkg",

@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+# The CAM target layer headers, as <cam/ctl/ctl.h> from the sys/ include root (usr.bin/ctlstat has
+# CFLAGS+=-I SRCTOP/sys). Header-only; the system include directory has no cam/ctl.
+cc_library(
+    name = "ctl_headers",
+    hdrs = glob(["*.h"]),
+    strip_include_prefix = "/pkgs/kernel/core",
+    visibility = ["//visibility:public"],
+)
+
+# usr.sbin/ctladm builds these from here (its Makefile .PATH).
+exports_files(["ctl_util.c", "ctl_nvme_all.c", "ctl_scsi_all.c"])

@@ -1,0 +1,31 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/pkgconf/Makefile, read by hand: PROG=pkgconf, SRCS=main.c core.c getopt_long.c renderer-msvc.c (from
+# contrib/pkgconf/cli, .PATH), LIBADD=pkgconf (libprivatepkgconf, linked shared by path as shipped); CFLAGS
+# -DSYSTEM_INCLUDEDIR="/usr/include" -DSYSTEM_LIBDIR="/usr/lib" -I lib/libpkgconf -I contrib/pkgconf.
+# pkg-config is a symlink to it.
+_LIBS = ["//pkgs/devel/libpkgconf:libprivatepkgconf.so.5"]
+
+cc_binary(
+    name = "pkgconf",
+    srcs = [
+        "//pkgs/devel/pkgconf-src:cli/core.c",
+        "//pkgs/devel/pkgconf-src:cli/core.h",
+        "//pkgs/devel/pkgconf-src:cli/getopt_long.c",
+        "//pkgs/devel/pkgconf-src:cli/getopt_long.h",
+        "//pkgs/devel/pkgconf-src:cli/main.c",
+        "//pkgs/devel/pkgconf-src:cli/renderer-msvc.c",
+        "//pkgs/devel/pkgconf-src:cli/renderer-msvc.h",
+    ],
+    copts = [
+        "-DSYSTEM_INCLUDEDIR=\\\"/usr/include\\\"",
+        "-DSYSTEM_LIBDIR=\\\"/usr/lib\\\"",
+        "-Ipkgs/devel/libpkgconf",
+        "-Ipkgs/devel/pkgconf-src",
+    ],
+    deps = ["//pkgs/devel/libpkgconf:pkgconf_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

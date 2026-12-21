@@ -11,11 +11,11 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:math_py_modin_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/storage/py-fsspec:pkg",
         "//pkgs/dev/py-packaging:pkg",
-        "//pkgs/sys/py-psutil:pkg",
+        "//pkgs/sysutils/py-psutil:pkg",
         "//pkgs/dev/py-typing-extensions:pkg",
     ],
     autoplist = True,

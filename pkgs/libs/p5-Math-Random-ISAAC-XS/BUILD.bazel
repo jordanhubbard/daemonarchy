@@ -9,7 +9,7 @@ port(
     portname = "Math-Random-ISAAC-XS",
     system = "perl_build",
     src = "@ports_hub//:math_p5_Math_Random_ISAAC_XS_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

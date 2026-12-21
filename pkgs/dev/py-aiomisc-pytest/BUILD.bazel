@@ -10,7 +10,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_aiomisc_pytest_src",
     deps = [
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-pytest:pkg",
         "//pkgs/dev/py-aiomisc:pkg",
     ],

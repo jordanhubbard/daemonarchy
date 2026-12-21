@@ -1,0 +1,38 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/ntp/ntptime/Makefile: PROG=ntptime, ntptime.c from contrib/ntp/util, LIBADD=m ntp pthread.
+
+_LIBS = [
+    "//pkgs/libc/msun:libm.so.5",
+    "//pkgs/libc/libthr:libthr.so.3",
+]
+
+cc_binary(
+    name = "ntptime",
+    srcs = [
+        "//pkgs/net/ntp-src:util/ntptime.c",
+    ],
+    copts = [
+        "-DSYS_FREEBSD",
+        "-DPARSE",
+        "-DHAVE_CONFIG_H",
+        "-DOPENSSL",
+        "-DAUTOKEY",
+        "-DUSE_OPENSSL_CRYPTO_RAND",
+        "-Ipkgs/net/ntp-src/include",
+        "-Ipkgs/net/ntp-src/sntp/libopts",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/unix/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/pthreads/include",
+        "-Ipkgs/net/ntp",
+    ],
+    deps = [
+        "//pkgs/net/ntp-src:hdrs",
+        "//pkgs/net/ntp:config",
+        "//pkgs/net/ntp/libntp:ntp",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

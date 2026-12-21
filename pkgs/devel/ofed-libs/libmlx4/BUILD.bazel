@@ -1,0 +1,22 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/ofed/libmlx4/Makefile, read by hand: LIB=mlx4, SHLIB_MAJOR=1, SRCS=buf.c cq.c dbrec.c mlx4.c qp.c srq.c verbs.c (contrib/ofed/libmlx4, .PATH), no version map, LIBADD=ibverbs pthread; CFLAGS -Icontrib/ofed/libmlx4. The infiniband and rdma
+# headers are the build host's (/usr/include), as the Makefile's -I of the installed include directory.
+freebsd_lib(
+    name = "mlx4",
+    shlib_major = 1,
+    srcs = [
+        "//pkgs/devel/ofed-src/libmlx4:buf.c",
+        "//pkgs/devel/ofed-src/libmlx4:cq.c",
+        "//pkgs/devel/ofed-src/libmlx4:dbrec.c",
+        "//pkgs/devel/ofed-src/libmlx4:mlx4.c",
+        "//pkgs/devel/ofed-src/libmlx4:qp.c",
+        "//pkgs/devel/ofed-src/libmlx4:srq.c",
+        "//pkgs/devel/ofed-src/libmlx4:verbs.c",
+    ],
+    copts = [
+        "-Ipkgs/devel/ofed-src/libmlx4",
+    ],
+    deps = ["//pkgs/devel/ofed-src/libmlx4:headers", "//pkgs/devel/ofed-libs/libibverbs:ibverbs_headers"],
+    shared_deps = ["//pkgs/devel/ofed-libs/libibverbs:libibverbs.so.1", "//pkgs/libc/libthr:libthr.so.3"],
+)

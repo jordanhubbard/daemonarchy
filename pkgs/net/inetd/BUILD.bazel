@@ -5,8 +5,8 @@ load("//build:lib.bzl", "shared_link")
 # MK_TCP_WRAPPERS (default yes): tcp_wrappers is not part of 1.7 (no -DLIBWRAP, no wrap); LIBADD=util ipsec, linked shared by path as shipped.
 # CONFS (inetd.conf) is an install step.
 _LIBS = [
-    "//pkgs/core/libutil:libutil.so.10",
-    "//pkgs/libs/libipsec:libipsec.so.4",
+    "//pkgs/libc/libutil:libutil.so.10",
+    "//pkgs/security/libipsec:libipsec.so.4",
 ]
 
 cc_binary(
@@ -21,7 +21,7 @@ cc_binary(
         "-DIPSEC",
     ],
     deps = [
-        "//pkgs/libs/libipsec:ipsec_headers",
+        "//pkgs/security/libipsec:ipsec_headers",
     ],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],

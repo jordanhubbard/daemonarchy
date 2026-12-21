@@ -11,7 +11,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_numpydoc_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/dev/py-tabulate:pkg",
     ],

@@ -10,7 +10,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:math_py_narwhals_src",
     patches = glob(["files/patch-*"]),
-    deps = ["//pkgs/dev/py-hatchling:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/narwhals",

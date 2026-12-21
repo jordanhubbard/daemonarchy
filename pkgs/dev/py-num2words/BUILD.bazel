@@ -10,7 +10,7 @@ port(
     portname = "num2words",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_num2words_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

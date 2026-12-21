@@ -17,7 +17,7 @@ for last; do :; done
 case "$last" in
   attr*x86_64*) echo //pkgs/core/ipt:libipt.so.0 ;;
   attr*aarch64*) echo //drivers/native/aw_mmc:aw_mmc ;;
-  *) printf '%s\\n' //pkgs/core/echo:echo //pkgs/core/ipt:libipt.so.0 //drivers/native/aw_mmc:aw_mmc //pkgs/core/sh:mknodes //system/share/syscons:mkscrfil_a //drivers/native/aout/x:x ;;
+  *) printf '%s\\n' //pkgs/core/echo:echo //pkgs/core/ipt:libipt.so.0 //drivers/native/aw_mmc:aw_mmc //pkgs/shells/sh:mknodes //pkgs/core/share/syscons:mkscrfil_a //drivers/native/aout/x:x ;;
 esac
 """
 
@@ -33,7 +33,7 @@ class GenTest(unittest.TestCase):
         self.members = os.path.join(d, "world_members.bzl")
         self.excl = os.path.join(d, "excl.txt")
         with open(self.excl, "w") as f:
-            f.write("//pkgs/core/sh:mknodes  # generator\n//system/share/syscons:mkscrfil_*  # generators\n//drivers/native/aout/...  # no\n")
+            f.write("//pkgs/shells/sh:mknodes  # generator\n//pkgs/core/share/syscons:mkscrfil_*  # generators\n//drivers/native/aout/...  # no\n")
         g.PARTIAL.clear()
         g.MEMBERS, g.EXCLUSIONS = self.members, self.excl
         self.addCleanup(self.t.cleanup)
@@ -82,8 +82,8 @@ class GenTest(unittest.TestCase):
 
     def test_exclusion_forms(self):
         exact, trees, globs = g.read_exclusions(self.excl)
-        self.assertTrue(g.excluded("//pkgs/core/sh:mknodes", exact, trees, globs))
-        self.assertTrue(g.excluded("//system/share/syscons:mkscrfil_b", exact, trees, globs))
+        self.assertTrue(g.excluded("//pkgs/shells/sh:mknodes", exact, trees, globs))
+        self.assertTrue(g.excluded("//pkgs/core/share/syscons:mkscrfil_b", exact, trees, globs))
         self.assertTrue(g.excluded("//drivers/native/aout/y:z", exact, trees, globs))
         self.assertFalse(g.excluded("//drivers/native/aoutx:z", exact, trees, globs))
 

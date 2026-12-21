@@ -9,7 +9,7 @@ port(
     portname = "Data-Serializer",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Data_Serializer_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

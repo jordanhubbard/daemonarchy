@@ -9,7 +9,7 @@ port(
     portname = "Net-IDN-Encode",
     system = "perl_build",
     src = "@ports_hub//:textproc_p5_Net_IDN_Encode_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-Test-NoWarnings:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-Test-NoWarnings:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

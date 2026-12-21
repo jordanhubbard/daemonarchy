@@ -5,22 +5,22 @@ load("//build:lib.bzl", "shared_link")
 # -I lib/libpfctl, LIBADD=m util pfctl (m and util linked shared by path, as shipped; pfctl is an INTERNALLIB archive linked in from
 # source, whose LIBADD=nv is linked shared too). LINKS authpf-noip and the setgid mode 6555 are install steps.
 _LIBS = [
-    "//pkgs/core/msun:libm.so.5",
-    "//pkgs/core/libutil:libutil.so.10",
-    "//pkgs/core/libnv:libnv.so.1",
+    "//pkgs/libc/msun:libm.so.5",
+    "//pkgs/libc/libutil:libutil.so.10",
+    "//pkgs/libc/libnv:libnv.so.1",
 ]
 
 cc_binary(
     name = "authpf",
     srcs = [
-        "//third_party/pf/authpf:authpf.c",
-        "//third_party/pf/authpf:pathnames.h",
+        "//pkgs/net/pf/authpf:authpf.c",
+        "//pkgs/net/pf/authpf:pathnames.h",
     ],
     copts = ["-DENABLE_ALTQ"],
     deps = [
-        "//pkgs/core/libnv:nv_headers",
-        "//pkgs/core/libpfctl:pfctl",
-        "//pkgs/core/libutil:util_headers",
+        "//pkgs/libc/libnv:nv_headers",
+        "//pkgs/devel/libpfctl:pfctl",
+        "//pkgs/libc/libutil:util_headers",
     ],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],

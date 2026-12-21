@@ -9,7 +9,7 @@ port(
     portname = "uc-micro-py",
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_uc_micro_py_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/uc-micro-py",

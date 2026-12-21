@@ -1,0 +1,28 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+# lib/libdiff/Makefile, read by hand: LIB=diff, INTERNALLIB (a static archive only, no shared object), SRCS=
+# diff_atomize_text.c diff_main.c diff_myers.c diff_patience.c diff_output.c diff_output_plain.c diff_output_unidiff.c
+# diff_output_edscript.c, all found on .PATH in contrib/libdiff/lib (none is in lib/libdiff), no LIBADD,
+# CFLAGS+=-I contrib/libdiff/compat/include -I contrib/libdiff/include. usr.bin/diff links it statically.
+cc_library(
+    name = "diff",
+    srcs = [
+        "//pkgs/textproc/libdiff:compat_hdrs",
+        "//pkgs/textproc/libdiff:lib/diff_atomize_text.c",
+        "//pkgs/textproc/libdiff:lib/diff_main.c",
+        "//pkgs/textproc/libdiff:lib/diff_myers.c",
+        "//pkgs/textproc/libdiff:lib/diff_output.c",
+        "//pkgs/textproc/libdiff:lib/diff_output_edscript.c",
+        "//pkgs/textproc/libdiff:lib/diff_output_plain.c",
+        "//pkgs/textproc/libdiff:lib/diff_output_unidiff.c",
+        "//pkgs/textproc/libdiff:lib/diff_patience.c",
+        "//pkgs/textproc/libdiff:lib_hdrs",
+    ],
+    hdrs = ["//pkgs/textproc/libdiff:include_hdrs"],
+    copts = [
+        "-Ipkgs/textproc/libdiff/compat/include",
+        "-Ipkgs/textproc/libdiff/include",
+    ],
+    includes = ["../../textproc/libdiff/include"],
+    visibility = ["//visibility:public"],
+)

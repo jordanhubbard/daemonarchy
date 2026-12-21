@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:archivers_py_pyzstd_src",
     deps = [
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-typing-extensions:pkg",
     ],
     autoplist = True,

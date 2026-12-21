@@ -10,7 +10,7 @@ port(
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Devel_MAT_src",
     deps = [
-        "//pkgs/dev/p5-Module-Build:pkg",
+        "//pkgs/devel/p5-Module-Build:pkg",
         "//pkgs/dev/p5-Commandable:pkg",
         "//pkgs/dev/p5-Devel-MAT-Dumper:pkg",
         "//pkgs/dev/p5-Feature-Compat-Try:pkg",

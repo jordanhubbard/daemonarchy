@@ -9,7 +9,7 @@ port(
     portname = "sphinxcontrib-jsmath",
     system = "python_distutils",
     src = "@ports_hub//:textproc_py_sphinxcontrib_jsmath_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

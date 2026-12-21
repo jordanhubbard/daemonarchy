@@ -9,7 +9,7 @@ port(
     portname = "netaddr",
     system = "python_pep517",
     src = "@ports_hub//:net_py_netaddr_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
     post_install = [
         "mkdir -p ${STAGEDIR}/usr/local/share/doc/netaddr",
         "install -m 0644 ${WRKSRC}/AUTHORS.rst ${WRKSRC}/CHANGELOG.rst ${WRKSRC}/README.rst ${STAGEDIR}/usr/local/share/doc/netaddr",

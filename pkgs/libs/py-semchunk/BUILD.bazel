@@ -9,7 +9,7 @@ port(
     portname = "semchunk",
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_semchunk_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg", "//pkgs/apps/py-tqdm:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg", "//pkgs/apps/py-tqdm:pkg"],
     post_extract = [
         "sed -i '' -e 's/^license = \"\\([^\"]*\\)\"/license = {text = \"\\1\"}/' -e '/^license-files/d' ${WRKSRC}/pyproject.toml",
     ],

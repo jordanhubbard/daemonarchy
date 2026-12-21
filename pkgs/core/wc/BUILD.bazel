@@ -3,11 +3,11 @@ load("//build:lib.bzl", "shared_link")
 
 # usr.bin/wc/Makefile: SRCS=wc.c, LIBADD=xo, and with MK_CASPER != no also casper and cap_fileargs and
 # -DWITH_CASPER (//config:mk_casper, on by default). Libraries linked shared, by path, as shipped.
-_LIBS = ["//pkgs/libs/libxo/libxo:libxo.so.0"]
+_LIBS = ["//pkgs/devel/libxo/libxo:libxo.so.0"]
 
 _CASPER_LIBS = [
-    "//pkgs/core/libcasper/libcasper:libcasper.so.1",
-    "//pkgs/core/libcasper/services/cap_fileargs:libcap_fileargs.so.1",
+    "//pkgs/devel/libcasper/libcasper:libcasper.so.1",
+    "//pkgs/devel/libcasper/services/cap_fileargs:libcap_fileargs.so.1",
 ]
 
 cc_binary(
@@ -17,10 +17,10 @@ cc_binary(
         "//build/config:casper_on": ["-DWITH_CASPER"],
         "//conditions:default": [],
     }),
-    deps = ["//pkgs/libs/libxo/libxo:xo_headers"] + select({
+    deps = ["//pkgs/devel/libxo/libxo:xo_headers"] + select({
         "//build/config:casper_on": [
-            "//pkgs/core/libcasper/libcasper:casper_headers",
-            "//pkgs/core/libcasper/services/cap_fileargs:cap_fileargs_headers",
+            "//pkgs/devel/libcasper/libcasper:casper_headers",
+            "//pkgs/devel/libcasper/services/cap_fileargs:cap_fileargs_headers",
         ],
         "//conditions:default": [],
     }),

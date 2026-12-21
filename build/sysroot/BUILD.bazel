@@ -3,7 +3,7 @@
 # build cache. --//sysroot:hermetic (the default; =false restores the host's /usr/include) makes the C toolchain use it.
 load("@bazel_skylib//lib:selects.bzl", "selects")
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
-load("//pkgs/core/libc:libc.bzl", "static_archive")
+load("//pkgs/libc/libc:libc.bzl", "static_archive")
 load(":libs.bzl", "sysroot_libs")
 load(":overlay.bzl", "sysroot_overlay")
 
@@ -172,12 +172,12 @@ _RPCSVC = [
     genrule(
         name = "rpcsvc_" + n,
         srcs = [
-            "//pkgs/core/include/rpcsvc:%s.x" % n,
-            "//pkgs/core/include/rpcsvc:nis_object.x",
+            "//pkgs/sysutils/include/rpcsvc:%s.x" % n,
+            "//pkgs/sysutils/include/rpcsvc:nis_object.x",
         ],
         outs = ["gen/rpcsvc/%s.h" % n],
-        cmd = "RPCGEN_CPP=/usr/bin/cpp $(location //pkgs/core/rpcgen:rpcgen) -C -h -DWANT_NFS3 $(location //pkgs/core/include/rpcsvc:%s.x) -o $@" % n,
-        tools = ["//pkgs/core/rpcgen:rpcgen"],
+        cmd = "RPCGEN_CPP=/usr/bin/cpp $(location //pkgs/toolchain/rpcgen:rpcgen) -C -h -DWANT_NFS3 $(location //pkgs/sysutils/include/rpcsvc:%s.x) -o $@" % n,
+        tools = ["//pkgs/toolchain/rpcgen:rpcgen"],
     )
     for n in _RPCSVC
 ]
@@ -186,20 +186,20 @@ genrule(
     name = "rpc_rpcb_prot",
     srcs = ["@freebsd_sysroot//:amd64/include/rpc/rpcb_prot.x"],
     outs = ["gen/rpc/rpcb_prot.h"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp $(location //pkgs/core/rpcgen:rpcgen) -C -h -DWANT_NFS3 $< -o $@",
-    tools = ["//pkgs/core/rpcgen:rpcgen"],
+    cmd = "RPCGEN_CPP=/usr/bin/cpp $(location //pkgs/toolchain/rpcgen:rpcgen) -C -h -DWANT_NFS3 $< -o $@",
+    tools = ["//pkgs/toolchain/rpcgen:rpcgen"],
 )
 
 genrule(
     name = "bsdxml_h",
-    srcs = ["@freebsd_sysroot//:tree/third_party/expat/lib/expat.h"],
+    srcs = ["@freebsd_sysroot//:tree/pkgs/textproc/expat/lib/expat.h"],
     outs = ["gen/bsdxml.h"],
     cmd = "sed -e 's/XmlParse_INCLUDED/_BSD_XML_H_/' -e 's/COPYING/src\\/contrib\\/expat\\/COPYING/' -e 's/expat_external/bsdxml_external/' $< > $@",
 )
 
 genrule(
     name = "bsdxml_external_h",
-    srcs = ["@freebsd_sysroot//:tree/third_party/expat/lib/expat_external.h"],
+    srcs = ["@freebsd_sysroot//:tree/pkgs/textproc/expat/lib/expat_external.h"],
     outs = ["gen/bsdxml_external.h"],
     cmd = "cp $< $@",
 )
@@ -207,22 +207,22 @@ genrule(
 genrule(
     name = "magic_h",
     srcs = [
-        "//third_party/file:src/magic.h.in",
-        "//pkgs/libs/libmagic:config.h",
+        "//pkgs/devel/file:src/magic.h.in",
+        "//pkgs/devel/libmagic:config.h",
     ],
     outs = ["gen/magic.h"],
-    cmd = "v=$$(awk '$$1 == \"#define\" && $$2 == \"VERSION\" { print $$3; exit }' $(location //pkgs/libs/libmagic:config.h) | sed -e 's/[^0-9]//g'); " +
-          "sed -e \"s,X.YY,$$v,g\" $(location //third_party/file:src/magic.h.in) > $@",
+    cmd = "v=$$(awk '$$1 == \"#define\" && $$2 == \"VERSION\" { print $$3; exit }' $(location //pkgs/devel/libmagic:config.h) | sed -e 's/[^0-9]//g'); " +
+          "sed -e \"s,X.YY,$$v,g\" $(location //pkgs/devel/file:src/magic.h.in) > $@",
 )
 
 # (generated file, installed as)
 _OVERLAY = [
-    ("//pkgs/libs/ncurses/tinfo:curses.h", "curses.h"),
-    ("//pkgs/libs/ncurses/tinfo:curses.h", "ncurses.h"),
-    ("//pkgs/libs/ncurses/tinfo:term.h", "term.h"),
-    ("//pkgs/libs/ncurses/tinfo:termcap.h", "termcap.h"),
-    ("//pkgs/libs/ncurses/tinfo:unctrl.h", "unctrl.h"),
-    ("//pkgs/libs/ncurses/tinfo:ncurses_dll.h", "ncurses_dll.h"),
+    ("//pkgs/devel/ncurses-libs/tinfo:curses.h", "curses.h"),
+    ("//pkgs/devel/ncurses-libs/tinfo:curses.h", "ncurses.h"),
+    ("//pkgs/devel/ncurses-libs/tinfo:term.h", "term.h"),
+    ("//pkgs/devel/ncurses-libs/tinfo:termcap.h", "termcap.h"),
+    ("//pkgs/devel/ncurses-libs/tinfo:unctrl.h", "unctrl.h"),
+    ("//pkgs/devel/ncurses-libs/tinfo:ncurses_dll.h", "ncurses_dll.h"),
     (":gen/bsdxml.h", "bsdxml.h"),
     (":gen/bsdxml_external.h", "bsdxml_external.h"),
     (":gen/magic.h", "magic.h"),
@@ -251,52 +251,52 @@ sysroot_overlay(
 static_archive(
     name = "libssp_nonshared_a",
     out = "libssp_nonshared.a",
-    deps = ["//pkgs/core/libssp_nonshared:ssp_nonshared"],
+    deps = ["//pkgs/libc/libssp_nonshared:ssp_nonshared"],
 )
 
 sysroot_libs(
     name = "libs",
     files = {
-        "//pkgs/core/csu:crt1.o": "usr/lib/crt1.o",
-        "//pkgs/core/csu:gcrt1.o": "usr/lib/gcrt1.o",
-        "//pkgs/core/csu:Scrt1.o": "usr/lib/Scrt1.o",
-        "//pkgs/core/csu:crti.o": "usr/lib/crti.o",
-        "//pkgs/core/csu:crtn.o": "usr/lib/crtn.o",
-        "//pkgs/core/csu:crtbegin.o": "usr/lib/crtbegin.o",
-        "//pkgs/core/csu:crtbeginS.o": "usr/lib/crtbeginS.o",
-        "//pkgs/core/csu:crtbeginT.o": "usr/lib/crtbeginT.o",
-        "//pkgs/core/csu:crtend.o": "usr/lib/crtend.o",
-        "//pkgs/core/csu:crtendS.o": "usr/lib/crtendS.o",
-        "//pkgs/core/libc:libc.so.7": "lib/libc.so.7",
-        "//pkgs/core/libc:libc_nonshared_a": "usr/lib/libc_nonshared.a",
-        "//pkgs/core/libcompiler_rt:libcompiler_rt_a": "usr/lib/libcompiler_rt.a",
-        "//pkgs/libs/libgcc_s:libgcc_s.so.1": "lib/libgcc_s.so.1",
-        "//pkgs/libs/libgcc_s:libgcc_s.so": "usr/lib/libgcc_s.so",
-        "//pkgs/core/libsys:libsys.so.7": "lib/libsys.so.7",
-        "//pkgs/core/libthr:libthr.so.3": "lib/libthr.so.3",
-        "//pkgs/core/msun:libm.so.5": "lib/libm.so.5",
+        "//pkgs/libc/csu:crt1.o": "usr/lib/crt1.o",
+        "//pkgs/libc/csu:gcrt1.o": "usr/lib/gcrt1.o",
+        "//pkgs/libc/csu:Scrt1.o": "usr/lib/Scrt1.o",
+        "//pkgs/libc/csu:crti.o": "usr/lib/crti.o",
+        "//pkgs/libc/csu:crtn.o": "usr/lib/crtn.o",
+        "//pkgs/libc/csu:crtbegin.o": "usr/lib/crtbegin.o",
+        "//pkgs/libc/csu:crtbeginS.o": "usr/lib/crtbeginS.o",
+        "//pkgs/libc/csu:crtbeginT.o": "usr/lib/crtbeginT.o",
+        "//pkgs/libc/csu:crtend.o": "usr/lib/crtend.o",
+        "//pkgs/libc/csu:crtendS.o": "usr/lib/crtendS.o",
+        "//pkgs/libc/libc:libc.so.7": "lib/libc.so.7",
+        "//pkgs/libc/libc:libc_nonshared_a": "usr/lib/libc_nonshared.a",
+        "//pkgs/toolchain/libcompiler_rt:libcompiler_rt_a": "usr/lib/libcompiler_rt.a",
+        "//pkgs/toolchain/libgcc_s:libgcc_s.so.1": "lib/libgcc_s.so.1",
+        "//pkgs/toolchain/libgcc_s:libgcc_s.so": "usr/lib/libgcc_s.so",
+        "//pkgs/libc/libsys:libsys.so.7": "lib/libsys.so.7",
+        "//pkgs/libc/libthr:libthr.so.3": "lib/libthr.so.3",
+        "//pkgs/libc/msun:libm.so.5": "lib/libm.so.5",
         ":libssp_nonshared_a": "usr/lib/libssp_nonshared.a",
         "//pkgs/security/krb5/lib/gssapi:libgssapi_krb5.so.122": "lib/libgssapi_krb5.so.122",
         "//pkgs/security/krb5/lib/krb5:libkrb5.so.122": "lib/libkrb5.so.122",
         "//pkgs/security/krb5/lib/crypto:libk5crypto.so.122": "lib/libk5crypto.so.122",
         "//pkgs/security/krb5/util/et:libcom_err.so.122": "lib/libcom_err.so.122",
         "//pkgs/security/krb5/util/support:libkrb5support.so.122": "lib/libkrb5support.so.122",
-        "//pkgs/core/libcasper/libcasper:libcasper.so.1": "lib/libcasper.so.1",
-        "//pkgs/core/libcasper/services/cap_dns:libcap_dns.so.2": "lib/libcap_dns.so.2",
-        "//pkgs/core/libnv:libnv.so.1": "lib/libnv.so.1",
-        "//pkgs/libs/ofed/libibverbs:libibverbs.so.1": "lib/libibverbs.so.1",
-        "//pkgs/libs/ofed/libmlx5:libmlx5.so.1": "lib/libmlx5.so.1",
-        "//pkgs/libs/ofed/libbnxtre:libbnxtre.so.1": "lib/libbnxtre.so.1",
-        "//pkgs/core/libc++:libc++.so.1": "lib/libc++.so.1",
-        "//pkgs/core/libcxxrt:libcxxrt.so.1": "lib/libcxxrt.so.1",
-        "//pkgs/libs/ncurses/tinfo:libtinfow.so.9": "lib/libtinfow.so.9",
-        "//pkgs/core/libc:libc_a": "usr/lib/libc.a",
-        "//pkgs/core/libc++:libc++_a": "usr/lib/libc++.a",
-        "//pkgs/core/libcxxrt:libcxxrt_a": "usr/lib/libcxxrt.a",
+        "//pkgs/devel/libcasper/libcasper:libcasper.so.1": "lib/libcasper.so.1",
+        "//pkgs/devel/libcasper/services/cap_dns:libcap_dns.so.2": "lib/libcap_dns.so.2",
+        "//pkgs/libc/libnv:libnv.so.1": "lib/libnv.so.1",
+        "//pkgs/devel/ofed-libs/libibverbs:libibverbs.so.1": "lib/libibverbs.so.1",
+        "//pkgs/devel/ofed-libs/libmlx5:libmlx5.so.1": "lib/libmlx5.so.1",
+        "//pkgs/devel/ofed-libs/libbnxtre:libbnxtre.so.1": "lib/libbnxtre.so.1",
+        "//pkgs/toolchain/libc++:libc++.so.1": "lib/libc++.so.1",
+        "//pkgs/toolchain/libcxxrt:libcxxrt.so.1": "lib/libcxxrt.so.1",
+        "//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9": "lib/libtinfow.so.9",
+        "//pkgs/libc/libc:libc_a": "usr/lib/libc.a",
+        "//pkgs/toolchain/libc++:libc++_a": "usr/lib/libc++.a",
+        "//pkgs/toolchain/libcxxrt:libcxxrt_a": "usr/lib/libcxxrt.a",
         "//pkgs/security/libcrypto:libcrypto.so.35": "lib/libcrypto.so.35",
-        "//pkgs/core/libgcc_eh:libgcc_eh_a": "usr/lib/libgcc_eh.a",
-        "//pkgs/core/libthr:libthr_a": "usr/lib/libthr.a",
-        "//pkgs/core/msun:libm_a": "usr/lib/libm.a",
+        "//pkgs/libc/libgcc_eh:libgcc_eh_a": "usr/lib/libgcc_eh.a",
+        "//pkgs/libc/libthr:libthr_a": "usr/lib/libthr.a",
+        "//pkgs/libc/msun:libm_a": "usr/lib/libm.a",
     },
     links = {
         "usr/lib/libgcc.a": "libcompiler_rt.a",

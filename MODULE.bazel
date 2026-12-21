@@ -24,8 +24,8 @@ freebsd_sysroot = use_repo_rule("//build/sysroot:repo.bzl", "freebsd_sysroot")
 freebsd_sysroot(
     name = "freebsd_sysroot",
     extras = [
-        "third_party/expat/lib/expat.h",
-        "third_party/expat/lib/expat_external.h",
+        "pkgs/textproc/expat/lib/expat.h",
+        "pkgs/textproc/expat/lib/expat_external.h",
     ],
 )
 

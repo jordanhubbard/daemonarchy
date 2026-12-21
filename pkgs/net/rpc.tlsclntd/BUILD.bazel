@@ -8,28 +8,28 @@ load("//build:lib.bzl", "shared_link")
 _LIBS = [
     "//pkgs/security/libssl:libssl.so.35",
     "//pkgs/security/libcrypto:libcrypto.so.35",
-    "//pkgs/core/libutil:libutil.so.10",
+    "//pkgs/libc/libutil:libutil.so.10",
 ]
 
 genrule(
     name = "rpctlscd_h",
-    srcs = ["//kernel/core/rpc/rpcsec_tls:rpctlscd.x"],
+    srcs = ["//pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x"],
     outs = ["rpctlscd.h"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -h -o $@ $(location //kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -h -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
 )
 
 genrule(
     name = "rpctlscd_svc_c",
-    srcs = ["//kernel/core/rpc/rpcsec_tls:rpctlscd.x"],
+    srcs = ["//pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x"],
     outs = ["rpctlscd_svc.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -m -o $@ $(location //kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -m -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
 )
 
 genrule(
     name = "rpctlscd_xdr_c",
-    srcs = ["//kernel/core/rpc/rpcsec_tls:rpctlscd.x"],
+    srcs = ["//pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x"],
     outs = ["rpctlscd_xdr.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -c -o $@ $(location //kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -c -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlscd.x)",
 )
 
 cc_binary(

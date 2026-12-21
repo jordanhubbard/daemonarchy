@@ -11,13 +11,13 @@ port(
     src = "@ports_hub//:devel_py_scikit_build_core_src",
     patches = glob(["files/patch-*"]),
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-hatch-fancy-pypi-readme:pkg",
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-setuptools-scm:pkg",
         "//pkgs/dev/py-packaging:pkg",
-        "//pkgs/dev/py-pathspec:pkg",
+        "//pkgs/devel/py-pathspec:pkg",
     ],
     autoplist = True,
     plist_sub = {

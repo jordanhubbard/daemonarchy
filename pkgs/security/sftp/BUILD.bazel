@@ -5,18 +5,18 @@ load("//pkgs/security:ssh.bzl", "SSH_COPTS", "SKSRCS", "SFTP_CLIENT_SRCS")
 # secure/usr.bin/sftp/Makefile, read by hand: SRCS=sftp.c sftp-usergroup.c progressmeter.c $(SFTP_CLIENT_SRCS) $(SKSRCS), CFLAGS of secure/ssh.mk (secure/ssh.bzl), LIBADD=ssh edit, linked shared by path as shipped.
 _LIBS = [
     "//pkgs/security/libssh:libprivatessh.so.5",
-    "//pkgs/libs/libedit:libedit.so.8",
+    "//pkgs/devel/libedit:libedit.so.8",
 ]
 
 cc_binary(
     name = "sftp",
     srcs = [
-        "//third_party/openssh:sftp.c",
-        "//third_party/openssh:sftp-usergroup.c",
-        "//third_party/openssh:progressmeter.c",
+        "//pkgs/security/openssh:sftp.c",
+        "//pkgs/security/openssh:sftp-usergroup.c",
+        "//pkgs/security/openssh:progressmeter.c",
     ] + SKSRCS + SFTP_CLIENT_SRCS,
     copts = SSH_COPTS,
-    deps = ["//third_party/openssh:openssh_hdrs"],
+    deps = ["//pkgs/security/openssh:openssh_hdrs"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

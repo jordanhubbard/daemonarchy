@@ -7,8 +7,8 @@ tcp_wrappers is not part of 1.7, so no -DLIBWRAP; MK_USB (on) -include sk_config
 
 SSH_COPTS = [
     "-w",
-    "-Ithird_party/openssh",
-    "-Ithird_party/openssh/openbsd-compat/include",
+    "-Ipkgs/security/openssh",
+    "-Ipkgs/security/openssh/openbsd-compat/include",
     "-include",
     "ssh_namespace.h",
     "-include",
@@ -21,10 +21,10 @@ SSH_COPTS = [
 ]
 
 # SKSRCS and SFTP_CLIENT_SRCS of ssh.mk, as labels.
-SKSRCS = ["//third_party/openssh:ssh-sk-client.c"]
+SKSRCS = ["//pkgs/security/openssh:ssh-sk-client.c"]
 SFTP_CLIENT_SRCS = [
-    "//third_party/openssh:sftp-common.c",
-    "//third_party/openssh:sftp-client.c",
-    "//third_party/openssh:sftp-glob.c",
-    "//third_party/openssh:ssherr-nolibcrypto.c",
+    "//pkgs/security/openssh:sftp-common.c",
+    "//pkgs/security/openssh:sftp-client.c",
+    "//pkgs/security/openssh:sftp-glob.c",
+    "//pkgs/security/openssh:ssherr-nolibcrypto.c",
 ]

@@ -9,7 +9,7 @@ port(
     portname = "libxml-ruby",
     system = "gem",
     src = "@ports_hub//:textproc_rubygem_libxml_ruby_src",
-    deps = ["//pkgs/libs/libxml2:pkg"],
+    deps = ["//pkgs/textproc/libxml2:pkg"],
     configure_args = [],
     gem_docs = False,
     gem_name = "libxml-ruby-6.0.0",

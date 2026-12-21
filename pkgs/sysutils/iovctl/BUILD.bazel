@@ -1,0 +1,34 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/iovctl/Makefile, read by hand: PROG=iovctl, SRCS=iovctl.c parse.c validate.c, CFLAGS -I contrib/libucl/include,
+# LIBADD=nv ucl m (linked shared by path, as shipped: libprivateucl).
+_LIBS = [
+    "//pkgs/libc/libnv:libnv.so.1",
+    "//pkgs/devel/libucl:libprivateucl.so.1",
+    "//pkgs/libc/msun:libm.so.5",
+]
+
+cc_binary(
+    name = "iovctl",
+    srcs = [
+        "iovctl.c",
+        "iovctl.h",
+        "parse.c",
+        "validate.c",
+    ],
+    copts = ["-Ipkgs/textproc/libucl/include"],
+    deps = [
+        "//pkgs/libc/libnv:nv_headers",
+        "//pkgs/devel/libucl:ucl_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "iovctl.8",
+    "iovctl.conf.5",
+])

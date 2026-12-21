@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:devel_py_jupyter_builder_src",
     deps = [
         "//pkgs/dev/py-hatch-nodejs-version:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-jupyter-core:pkg",
         "//pkgs/dev/py-traitlets:pkg",
     ],

@@ -1,0 +1,41 @@
+load("//pkgs/filesystems:zfs.bzl", "zfs_lib")
+
+# cddl/lib/libzutil/Makefile, read by hand: LIB=zutil, SHLIB_MAJOR=2, LIBADD=avl geom m, SRCS from openzfs lib/libzutil
+# (+ os/freebsd), CSTD=c99.
+zfs_lib(
+    name = "zutil",
+    shlib_major = 2,
+    srcs = [
+        "//pkgs/kernel/core/contrib/openzfs:lib/libzutil/zutil_device_path.c",
+        "//pkgs/kernel/core/contrib/openzfs:lib/libzutil/zutil_import.c",
+        "//pkgs/kernel/core/contrib/openzfs:lib/libzutil/zutil_nicenum.c",
+        "//pkgs/kernel/core/contrib/openzfs:lib/libzutil/zutil_pool.c",
+        "//pkgs/kernel/core/contrib/openzfs:lib/libzutil/os/freebsd/zutil_device_path_os.c",
+        "//pkgs/kernel/core/contrib/openzfs:lib/libzutil/os/freebsd/zutil_import_os.c",
+    ],
+    copts = [
+        "-DNEED_SOLARIS_BOOLEAN",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-std=iso9899:1999",
+        "-Ipkgs/kernel/core/contrib/openzfs/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libzpool/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/include/os/freebsd/zfs",
+        "-Ipkgs/kernel/core",
+        "-Ipkgs/filesystems/compat/opensolaris/include",
+        "-include",
+        "pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libzutil",
+        "-DHAVE_ISSETUGID",
+        "-DIN_BASE",
+        "-include",
+        "pkgs/drivers/zfs/zfs_config.h",
+    ],
+    shared_deps = [
+        "//pkgs/filesystems/libavl:libavl.so.2",
+        "//pkgs/filesystems/libgeom:libgeom.so.5",
+        "//pkgs/libc/msun:libm.so.5",
+    ],
+)

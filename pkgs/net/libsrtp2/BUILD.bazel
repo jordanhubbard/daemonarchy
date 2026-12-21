@@ -10,7 +10,7 @@ port(
     system = "meson",
     src = "@ports_hub//:net_libsrtp2_src",
     patches = glob(["files/patch-*"]),
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     meson_args = [
         "-Dcrypto-library=openssl",
         "-Dcrypto-library-kdf=disabled",

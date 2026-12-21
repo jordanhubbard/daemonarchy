@@ -1,0 +1,89 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# sbin/hastctl/Makefile: .PATH sbin/hastd (only hastctl.c is local), SRCS=activemap.c ebuf.c hast_checksum.c
+# hast_compression.c hast_proto.c hastctl.c lzf.c metadata.c nv.c parse.y pjdlog.c proto.c proto_common.c
+# proto_uds.c token.l subr.c y.tab.h, CFLAGS+=-I../hastd -DHAVE_CAPSICUM -DINET -DINET6 -DYY_NO_UNPUT
+# -DYY_NO_INPUT, LIBADD=md util z (shared by path as shipped), YFLAGS+=-v.
+_LIBS = [
+    "//pkgs/libc/libmd:libmd.so.7",
+    "//pkgs/libc/libutil:libutil.so.10",
+    "//pkgs/devel/libz:libz.so.6",
+]
+
+genrule(
+    name = "parse",
+    srcs = ["//pkgs/sysutils/hastd:parse.y"],
+    outs = [
+        "y.tab.c",
+        "y.tab.h",
+    ],
+    cmd = "/usr/bin/yacc -d -o $(location y.tab.c) $(location //pkgs/sysutils/hastd:parse.y)",
+)
+
+genrule(
+    name = "token",
+    srcs = ["//pkgs/sysutils/hastd:token.l"],
+    outs = ["token.c"],
+    cmd = "/usr/bin/lex -t $(location //pkgs/sysutils/hastd:token.l) > $@",
+)
+
+cc_binary(
+    name = "hastctl",
+    srcs = [
+        "hastctl.c",
+        ":parse",
+        ":token",
+        "//pkgs/sysutils/hastd:activemap.c",
+        "//pkgs/sysutils/hastd:ebuf.c",
+        "//pkgs/sysutils/hastd:hast_checksum.c",
+        "//pkgs/sysutils/hastd:hast_compression.c",
+        "//pkgs/sysutils/hastd:hast_proto.c",
+        "//pkgs/sysutils/hastd:lzf.c",
+        "//pkgs/sysutils/hastd:metadata.c",
+        "//pkgs/sysutils/hastd:nv.c",
+        "//pkgs/sysutils/hastd:pjdlog.c",
+        "//pkgs/sysutils/hastd:proto.c",
+        "//pkgs/sysutils/hastd:proto_common.c",
+        "//pkgs/sysutils/hastd:proto_uds.c",
+        "//pkgs/sysutils/hastd:subr.c",
+        "//pkgs/sysutils/hastd:activemap.h",
+        "//pkgs/sysutils/hastd:ebuf.h",
+        "//pkgs/sysutils/hastd:hast.h",
+        "//pkgs/sysutils/hastd:hast_checksum.h",
+        "//pkgs/sysutils/hastd:hast_compression.h",
+        "//pkgs/sysutils/hastd:hast_proto.h",
+        "//pkgs/sysutils/hastd:lzf.h",
+        "//pkgs/sysutils/hastd:metadata.h",
+        "//pkgs/sysutils/hastd:nv.h",
+        "//pkgs/sysutils/hastd:pjdlog.h",
+        "//pkgs/sysutils/hastd:proto.h",
+        "//pkgs/sysutils/hastd:proto_impl.h",
+        "//pkgs/sysutils/hastd:subr.h",
+        "//pkgs/sysutils/hastd:synch.h",
+    ],
+    copts = [
+        "-Ipkgs/sysutils/hastd",
+        "-DHAVE_CAPSICUM",
+        "-DINET",
+        "-DINET6",
+        "-DYY_NO_UNPUT",
+        "-DYY_NO_INPUT",
+        "-Wno-format",
+        "-Wno-cast-align",
+    ],
+    includes = ["."],
+    deps = [
+        "//pkgs/libc/libmd:md_headers",
+        "//pkgs/libc/libutil:util_headers",
+        "//pkgs/devel/libz:z_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "hastctl.8",
+])

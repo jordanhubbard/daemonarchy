@@ -1,0 +1,39 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+# lib/libpe/Makefile, read by hand: LIB=pe, INTERNALLIB (a static archive only), the 17 sources of
+# contrib/elftoolchain/libpe (.PATH); CFLAGS -I contrib/elftoolchain/libpe -I contrib/elftoolchain/common.
+cc_library(
+    name = "pe",
+    srcs = [
+        "//pkgs/toolchain/elftoolchain/libpe:libpe_buffer.c",
+        "//pkgs/toolchain/elftoolchain/libpe:libpe_coff.c",
+        "//pkgs/toolchain/elftoolchain/libpe:libpe_dos.c",
+        "//pkgs/toolchain/elftoolchain/libpe:libpe_init.c",
+        "//pkgs/toolchain/elftoolchain/libpe:libpe_rich.c",
+        "//pkgs/toolchain/elftoolchain/libpe:libpe_section.c",
+        "//pkgs/toolchain/elftoolchain/libpe:libpe_utils.c",
+        "//pkgs/toolchain/elftoolchain/libpe:pe_buffer.c",
+        "//pkgs/toolchain/elftoolchain/libpe:pe_cntl.c",
+        "//pkgs/toolchain/elftoolchain/libpe:pe_coff.c",
+        "//pkgs/toolchain/elftoolchain/libpe:pe_dos.c",
+        "//pkgs/toolchain/elftoolchain/libpe:pe_flag.c",
+        "//pkgs/toolchain/elftoolchain/libpe:pe_init.c",
+        "//pkgs/toolchain/elftoolchain/libpe:pe_rich.c",
+        "//pkgs/toolchain/elftoolchain/libpe:pe_section.c",
+        "//pkgs/toolchain/elftoolchain/libpe:pe_symtab.c",
+        "//pkgs/toolchain/elftoolchain/libpe:pe_update.c",
+    ],
+    hdrs = [
+        "//pkgs/toolchain/elftoolchain:libelf_inputs",
+        "//pkgs/toolchain/elftoolchain/libpe:hdrs",
+    ],
+    copts = [
+        "-Ipkgs/toolchain/elftoolchain/libpe",
+        "-Ipkgs/toolchain/elftoolchain/common",
+    ],
+    includes = [
+        "../../toolchain/elftoolchain/common",
+        "../../toolchain/elftoolchain/libpe",
+    ],
+    visibility = ["//visibility:public"],
+)

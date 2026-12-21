@@ -9,7 +9,7 @@ port(
     portname = "Pod-Strip",
     system = "perl_build",
     src = "@ports_hub//:textproc_p5_Pod_Strip_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

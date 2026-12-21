@@ -6,7 +6,7 @@
     rename_taxonomy.py --check [--bazel]    verify a renamed tree: every new path exists, no old path remains, every label in
                                             the tree resolves (statically, and with --bazel through `bazel query`)
 
-References rewritten: Bazel labels (//pkgs/core/ls:ls, @//kernel/core:x), repo relative paths (provenance TSVs, genpathmap output, the
+References rewritten: Bazel labels (//pkgs/core/ls:ls, @//pkgs/kernel/core:x), repo relative paths (provenance TSVs, genpathmap output, the
 path map, ports_index, manifests), world_members and nix lists.  Only text files with a known extension are touched.  A component is
 the directory pkgs/<domain>/<name>, kernel/<name>, drivers/<group>/<name>, system|apps|third_party/<name>; everything below moves with it.
 Standard library only.  Do not run --apply on main until the operator approves the map.
@@ -67,7 +67,7 @@ def file_label_pairs(files):
 
 
 def moved(path, comp):
-    """The new location of a repository path: the longest component prefix of the map (kernel/core, pkgs/<domain>/<name>) replaced."""
+    """The new location of a repository path: the longest component prefix of the map (pkgs/kernel/core, pkgs/<domain>/<name>) replaced."""
     parts = path.split("/")
     for k in (3, 2):
         c = "/".join(parts[:k])

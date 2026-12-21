@@ -9,7 +9,7 @@ port(
     portname = "objgraph",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_objgraph_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/desktop/py-graphviz:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/desktop/py-graphviz:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

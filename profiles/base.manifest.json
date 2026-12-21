@@ -23,11 +23,11 @@
       "note": "Nix package manager 2.37 or later (NIX-001), from the sysutils/nix port (operator decision 2026-12-20); not converted yet"
     },
     {
-      "ref": "bazel://system/installer:daemonarchy_install",
+      "ref": "bazel://pkgs/sysutils/daemonarchy-install:daemonarchy_install",
       "note": "the installer (INSTALL-001); not yet a nix_pkg"
     },
     {
-      "ref": "bazel://system/shims:shims_nix",
+      "ref": "bazel://pkgs/core/shims:shims_nix",
       "note": "thin make and pkg shims over Bazel and Nix"
     },
     {

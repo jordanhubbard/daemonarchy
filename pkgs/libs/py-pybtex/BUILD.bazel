@@ -10,7 +10,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_pybtex_src",
     deps = [
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/libs/py-latexcodec:pkg",
         "//pkgs/dev/py-pyyaml:pkg",
     ],

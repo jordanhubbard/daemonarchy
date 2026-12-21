@@ -11,9 +11,9 @@ port(
     src = "@ports_hub//:sysutils_py_croniter_src",
     patches = glob(["files/patch-*"]),
     deps = [
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-packaging:pkg",
-        "//pkgs/dev/py-pathspec:pkg",
+        "//pkgs/devel/py-pathspec:pkg",
         "//pkgs/dev/py-pluggy:pkg",
         "//pkgs/dev/py-trove-classifiers:pkg",
         "//pkgs/dev/py-python-dateutil:pkg",

@@ -10,7 +10,7 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "apps/daemonarchy-pkg"))
+sys.path.insert(0, str(ROOT / "pkgs/sysutils/daemonarchy-pkg"))
 
 from daemonarchy_pkg import plan, repos, theme, transaction, viewmodel  # noqa: E402
 
@@ -273,7 +273,7 @@ class Launch(unittest.TestCase):
 
 
 class Packaging(unittest.TestCase):
-    DESKTOP = ROOT / "apps/daemonarchy-pkg/share/applications/daemonarchy-pkg.desktop"
+    DESKTOP = ROOT / "pkgs/sysutils/daemonarchy-pkg/share/applications/daemonarchy-pkg.desktop"
 
     def entry(self):
         fields = {}
@@ -288,13 +288,13 @@ class Packaging(unittest.TestCase):
         self.assertEqual(self.DESKTOP.read_text().splitlines()[0], "[Desktop Entry]")
         self.assertEqual((entry["Type"], entry["Terminal"], entry["Name"]), ("Application", "false", "Packages"))
         self.assertEqual(entry["Exec"], "daemonarchy-pkg gui")
-        self.assertTrue((ROOT / "apps/daemonarchy-pkg/bin" / entry["Exec"].split()[0]).is_file())
+        self.assertTrue((ROOT / "pkgs/sysutils/daemonarchy-pkg/bin" / entry["Exec"].split()[0]).is_file())
         self.assertIn("PackageManager", entry["Categories"])
         self.assertTrue(entry["Categories"].endswith(";"))
         self.assertEqual(entry["StartupWMClass"], "org.daemonarchy.Pkg")        # the GTK application id
 
     def test_the_application_id_matches_the_window_source(self):
-        self.assertIn("application_id='org.daemonarchy.Pkg'", (ROOT / "apps/daemonarchy-pkg/daemonarchy_pkg/window.py").read_text())
+        self.assertIn("application_id='org.daemonarchy.Pkg'", (ROOT / "pkgs/sysutils/daemonarchy-pkg/daemonarchy_pkg/window.py").read_text())
 
     def test_the_helper_is_found_by_path_not_by_search(self):
         helper = Path(transaction.helper_path())
@@ -304,7 +304,7 @@ class Packaging(unittest.TestCase):
 
     def test_the_launchers_are_executable_and_start_with_a_shebang(self):
         for name in ("daemonarchy-pkg", "daemonarchy-pkg-helper"):
-            path = ROOT / "apps/daemonarchy-pkg/bin" / name
+            path = ROOT / "pkgs/sysutils/daemonarchy-pkg/bin" / name
             self.assertTrue(path.stat().st_mode & 0o111, name)
             self.assertTrue(path.read_text().startswith("#!/usr/bin/env python3"), name)
 

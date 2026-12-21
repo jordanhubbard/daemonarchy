@@ -10,7 +10,7 @@ port(
     system = "cmake",
     src = "@ports_hub//:net_bctoolbox_src",
     patches = glob(["files/patch-*"]),
-    deps = ["//pkgs/dev/bcunit:pkg"],
+    deps = ["//pkgs/devel/bcunit:pkg"],
     cflags = ["-DHAVE_ARC4RANDOM"],
     cmake_args = [
         "-DENABLE_STATIC=NO",

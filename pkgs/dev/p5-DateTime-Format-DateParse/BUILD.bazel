@@ -10,7 +10,7 @@ port(
     system = "perl_build",
     src = "@ports_hub//:devel_p5_DateTime_Format_DateParse_src",
     deps = [
-        "//pkgs/dev/p5-Module-Build:pkg",
+        "//pkgs/devel/p5-Module-Build:pkg",
         "//pkgs/dev/p5-DateTime:pkg",
         "//pkgs/dev/p5-TimeDate:pkg",
     ],

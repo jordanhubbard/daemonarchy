@@ -4,10 +4,10 @@ COMPONENTS = [
     {
         "dir": "krb5/include",
         "files": {
-            "//third_party/krb5:src/include/gssapi.h": "usr/include:444",
-            "//third_party/krb5:src/include/kdb.h": "usr/include:444",
-            "//third_party/krb5:src/include/krad.h": "usr/include:444",
-            "//third_party/krb5:src/include/krb5.h": "usr/include:444",
+            "//pkgs/security/krb5-src:src/include/gssapi.h": "usr/include:444",
+            "//pkgs/security/krb5-src:src/include/kdb.h": "usr/include:444",
+            "//pkgs/security/krb5-src:src/include/krad.h": "usr/include:444",
+            "//pkgs/security/krb5-src:src/include/krb5.h": "usr/include:444",
         },
     },
     {
@@ -33,7 +33,7 @@ COMPONENTS = [
     {
         "dir": "krb5/lib/kadm5clnt",
         "files": {
-            "//third_party/krb5:src/lib/kadm5/admin.h": "usr/include/kadm5:444",
+            "//pkgs/security/krb5-src:src/lib/kadm5/admin.h": "usr/include/kadm5:444",
             "//pkgs/security/krb5/lib/kadm5clnt:libkadm5clnt_mit.so.122": "usr/lib:444",
         },
         "symlinks": [
@@ -53,17 +53,17 @@ COMPONENTS = [
     {
         "dir": "krb5/util/compile_et",
         "man": [
-            "//third_party/krb5:src/util/et/compile_et.1",
+            "//pkgs/security/krb5-src:src/util/et/compile_et.1",
         ],
     },
     {
         "dir": "krb5/util/et",
         "files": {
-            "//third_party/krb5:src/util/et/com_err.h": "usr/include:444",
+            "//pkgs/security/krb5-src:src/util/et/com_err.h": "usr/include:444",
             "//pkgs/security/krb5/util/et:libcom_err.so.122": "usr/lib:444",
         },
         "man": [
-            "//third_party/krb5:src/util/et/com_err.3",
+            "//pkgs/security/krb5-src:src/util/et/com_err.3",
         ],
         "symlinks": [
             "usr/lib/libcom_err.so:libcom_err.so.122",

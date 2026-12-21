@@ -11,12 +11,12 @@ _LIBS = [
 cc_binary(
     name = "ssh-keysign",
     srcs = [
-        "//third_party/openssh:ssh-keysign.c",
-        "//third_party/openssh:readconf.c",
-        "//third_party/openssh:uidswap.c",
+        "//pkgs/security/openssh:ssh-keysign.c",
+        "//pkgs/security/openssh:readconf.c",
+        "//pkgs/security/openssh:uidswap.c",
     ] + SKSRCS,
     copts = SSH_COPTS,
-    deps = ["//third_party/openssh:openssh_hdrs"],
+    deps = ["//pkgs/security/openssh:openssh_hdrs"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

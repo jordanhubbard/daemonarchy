@@ -11,7 +11,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:security_py_google_auth_oauthlib_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/apps/py-requests-oauthlib:pkg",
         "//pkgs/dev/py-click:pkg",

@@ -12,39 +12,39 @@ load("//build:lib.bzl", "shared_link")
 exports_files(["yppasswd_private.x"])
 
 _LIBS = [
-    "//pkgs/libs/librpcsvc:librpcsvc.so.5",
-    "//pkgs/core/libcrypt:libcrypt.so.5",
-    "//pkgs/core/libutil:libutil.so.10",
+    "//pkgs/net/librpcsvc:librpcsvc.so.5",
+    "//pkgs/libc/libcrypt:libcrypt.so.5",
+    "//pkgs/libc/libutil:libutil.so.10",
 ]
 
 _RPCGEN = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -I -C "
 
 genrule(
     name = "yp_h",
-    srcs = ["//pkgs/core/include/rpcsvc:yp.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yp.h"],
-    cmd = _RPCGEN + "-h -o $@ $(location //pkgs/core/include/rpcsvc:yp.x)",
+    cmd = _RPCGEN + "-h -o $@ $(location //pkgs/sysutils/include/rpcsvc:yp.x)",
 )
 
 genrule(
     name = "yp_clnt_c",
-    srcs = ["//pkgs/core/include/rpcsvc:yp.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yp_clnt.c"],
-    cmd = _RPCGEN + "-DYPSERV_ONLY -l -o $@ $(location //pkgs/core/include/rpcsvc:yp.x)",
+    cmd = _RPCGEN + "-DYPSERV_ONLY -l -o $@ $(location //pkgs/sysutils/include/rpcsvc:yp.x)",
 )
 
 genrule(
     name = "yppasswd_h",
-    srcs = ["//pkgs/core/include/rpcsvc:yppasswd.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yppasswd.x"],
     outs = ["yppasswd.h"],
-    cmd = _RPCGEN + "-h -o $@ $(location //pkgs/core/include/rpcsvc:yppasswd.x)",
+    cmd = _RPCGEN + "-h -o $@ $(location //pkgs/sysutils/include/rpcsvc:yppasswd.x)",
 )
 
 genrule(
     name = "yppasswd_svc_c",
-    srcs = ["//pkgs/core/include/rpcsvc:yppasswd.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yppasswd.x"],
     outs = ["yppasswd_svc.c"],
-    cmd = _RPCGEN + "-m $(location //pkgs/core/include/rpcsvc:yppasswd.x) | sed 's/static int _rpcsvcstate/int _rpcsvcstate/g' > $@",
+    cmd = _RPCGEN + "-m $(location //pkgs/sysutils/include/rpcsvc:yppasswd.x) | sed 's/static int _rpcsvcstate/int _rpcsvcstate/g' > $@",
 )
 
 genrule(
@@ -81,11 +81,11 @@ cc_binary(
         ":yppasswd_private_svc_c",
         ":yppasswd_private_xdr_c",
         ":yppasswd_svc_c",
-        "//pkgs/core/ypxfr:yp_dbwrite.c",
-        "//pkgs/core/ypxfr:ypxfr_extern.h",
-        "//pkgs/core/ypxfr:ypxfr_misc.c",
-        "//pkgs/core/chpass:chpass.h",
-        "//pkgs/core/chpass:util.c",
+        "//pkgs/net/ypxfr:yp_dbwrite.c",
+        "//pkgs/net/ypxfr:ypxfr_extern.h",
+        "//pkgs/net/ypxfr:ypxfr_misc.c",
+        "//pkgs/security/chpass:chpass.h",
+        "//pkgs/security/chpass:util.c",
         "//pkgs/net/ypserv:yp_access.c",
         "//pkgs/net/ypserv:yp_dblookup.c",
         "//pkgs/net/ypserv:yp_error.c",
@@ -93,17 +93,17 @@ cc_binary(
     ],
     copts = [
         "-fno-strict-aliasing",
-        "-Ipkgs/core/vipw",
+        "-Ipkgs/sysutils/vipw",
         "-Ipkgs/net/ypserv",
-        "-Ipkgs/core/ypxfr",
-        "-Ipkgs/core/chpass",
+        "-Ipkgs/net/ypxfr",
+        "-Ipkgs/security/chpass",
         "-Ipkgs/net/rpc.yppasswdd",
         "-I$(BINDIR)/pkgs/net/rpc.yppasswdd",
     ],
     deps = [
-        "//pkgs/libs/librpcsvc:rpcsvc_headers",
-        "//pkgs/core/libcrypt:crypt_headers",
-        "//pkgs/core/libutil:util_headers",
+        "//pkgs/net/librpcsvc:rpcsvc_headers",
+        "//pkgs/libc/libcrypt:crypt_headers",
+        "//pkgs/libc/libutil:util_headers",
     ],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],

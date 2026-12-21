@@ -10,7 +10,7 @@ port(
     portname = "widgetsnbextension",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_widgetsnbextension_src",
-    deps = ["//pkgs/dev/py-jupyter-packaging:pkg", "//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/dev/py-jupyter-packaging:pkg", "//pkgs/devel/py-setuptools:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/widgetsnbextension",

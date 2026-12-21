@@ -9,7 +9,7 @@ port(
     portname = "fastavro",
     system = "python_distutils",
     src = "@ports_hub//:textproc_py_fastavro_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg"],
     configure_args = [],
     make_args = [],
     post_install = [

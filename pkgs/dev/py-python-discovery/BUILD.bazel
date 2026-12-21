@@ -12,8 +12,8 @@ port(
     deps = [
         "//pkgs/dev/py-hatch-fancy-pypi-readme:pkg",
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
-        "//pkgs/dev/py-python-sbom:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
+        "//pkgs/devel/py-python-sbom:pkg",
         "//pkgs/sys/py-filelock:pkg",
         "//pkgs/dev/py-platformdirs:pkg",
     ],

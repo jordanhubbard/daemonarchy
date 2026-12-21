@@ -1,0 +1,69 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/less/Makefile and Makefile.common, read by hand: SRCS as below, all on .PATH in contrib/less;
+# CFLAGS+=-I usr.bin/less -I contrib/less; LIBADD=tinfow, linked shared by path as shipped. The scripts
+# (lesspipe.sh, zless.sh, less-osc8-open.sh), the LINKS (more, zless ...) and the manuals are install-time and not
+# built here. defines.h is also used by usr.bin/lessecho.
+exports_files(["defines.h"], visibility = ["//visibility:public"])
+
+_LIBS = ["//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9"]
+
+cc_binary(
+    name = "less",
+    srcs = [
+        "//pkgs/textproc/less:hdrs",
+        "defines.h",
+        "//pkgs/textproc/less:main.c",
+        "//pkgs/textproc/less:screen.c",
+        "//pkgs/textproc/less:brac.c",
+        "//pkgs/textproc/less:ch.c",
+        "//pkgs/textproc/less:charset.c",
+        "//pkgs/textproc/less:cmdbuf.c",
+        "//pkgs/textproc/less:command.c",
+        "//pkgs/textproc/less:cvt.c",
+        "//pkgs/textproc/less:decode.c",
+        "//pkgs/textproc/less:evar.c",
+        "//pkgs/textproc/less:edit.c",
+        "//pkgs/textproc/less:filename.c",
+        "//pkgs/textproc/less:forwback.c",
+        "//pkgs/textproc/less:help.c",
+        "//pkgs/textproc/less:ifile.c",
+        "//pkgs/textproc/less:input.c",
+        "//pkgs/textproc/less:jump.c",
+        "//pkgs/textproc/less:lesskey_parse.c",
+        "//pkgs/textproc/less:line.c",
+        "//pkgs/textproc/less:linenum.c",
+        "//pkgs/textproc/less:lmsg.c",
+        "//pkgs/textproc/less:lsystem.c",
+        "//pkgs/textproc/less:mark.c",
+        "//pkgs/textproc/less:optfunc.c",
+        "//pkgs/textproc/less:option.c",
+        "//pkgs/textproc/less:opttbl.c",
+        "//pkgs/textproc/less:os.c",
+        "//pkgs/textproc/less:output.c",
+        "//pkgs/textproc/less:pattern.c",
+        "//pkgs/textproc/less:position.c",
+        "//pkgs/textproc/less:prompt.c",
+        "//pkgs/textproc/less:search.c",
+        "//pkgs/textproc/less:signal.c",
+        "//pkgs/textproc/less:tags.c",
+        "//pkgs/textproc/less:ttyin.c",
+        "//pkgs/textproc/less:version.c",
+        "//pkgs/textproc/less:xbuf.c",
+    ],
+    copts = ["-Ipkgs/sysutils/less", "-Ipkgs/textproc/less"],
+    deps = [
+        "//pkgs/textproc/less:uni",
+        "//pkgs/devel/ncurses-libs/tinfo:tinfow_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "lesspipe.sh",
+    "zless.sh",
+])

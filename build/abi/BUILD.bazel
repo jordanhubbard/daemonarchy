@@ -11,6 +11,6 @@ abi_fingerprint(
         "//conditions:default": "amd64",
     }),
     kbis = [
-        "//kernel/linuxdrv:kbi",
+        "//pkgs/kernel/linuxdrv:kbi",
     ],
 )

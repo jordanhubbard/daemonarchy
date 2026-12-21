@@ -3,21 +3,21 @@ load("//build:lib.bzl", "shared_link")
 
 # usr.sbin/rpc.lockd/Makefile: SRCS=kern.c nlm_prot_svc.c lockd.c lock_proc.c lockd_lock.c, LIBADD=rpcsvc (shared by path); CFLAGS -I. -I/usr/include/rpcsvc. nlm_prot_svc.c is `RPCGEN_CPP=cpp rpcgen -L -C -m nlm_prot.x` and nlm_prot.h is `-L -C -h`, both from include/rpcsvc/nlm_prot.x; the test target is a developer program and is not built.
 _LIBS = [
-    "//pkgs/libs/librpcsvc:librpcsvc.so.5",
+    "//pkgs/net/librpcsvc:librpcsvc.so.5",
 ]
 
 genrule(
     name = "nlm_prot_svc_c",
-    srcs = ["//pkgs/core/include/rpcsvc:nlm_prot.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:nlm_prot.x"],
     outs = ["nlm_prot_svc.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -m $(location //pkgs/core/include/rpcsvc:nlm_prot.x) -o $@",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -m $(location //pkgs/sysutils/include/rpcsvc:nlm_prot.x) -o $@",
 )
 
 genrule(
     name = "nlm_prot_h",
-    srcs = ["//pkgs/core/include/rpcsvc:nlm_prot.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:nlm_prot.x"],
     outs = ["nlm_prot.h"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -h $(location //pkgs/core/include/rpcsvc:nlm_prot.x) -o $@",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -h $(location //pkgs/sysutils/include/rpcsvc:nlm_prot.x) -o $@",
 )
 
 cc_binary(
@@ -36,7 +36,7 @@ cc_binary(
     ],
     includes = ["."],
     deps = [
-        "//pkgs/libs/librpcsvc:rpcsvc_headers",
+        "//pkgs/net/librpcsvc:rpcsvc_headers",
     ],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],

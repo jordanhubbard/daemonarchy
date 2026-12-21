@@ -14,11 +14,11 @@ sh_test(
     args = [
         "tools/linuxabi/test_audit.py",
         "$(location :audit.py)",
-        "$(location //kernel/linuxabi:abi-matrix.json)",
+        "$(location //pkgs/kernel/linuxabi:abi-matrix.json)",
     ],
     data = [
         "audit.py",
         "test_audit.py",
-        "//kernel/linuxabi:abi-matrix.json",
+        "//pkgs/kernel/linuxabi:abi-matrix.json",
     ],
 )

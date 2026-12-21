@@ -1,0 +1,22 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libregex/Makefile and lib/libc/regex/Makefile.inc, read by hand: LIB=regex, SHLIB_MAJOR=1, SRCS=regcomp.c
+# regerror.c regexec.c regfree.c (from lib/libc/regex, on .PATH), CFLAGS+=-DLIBREGEX -DPOSIX_MISTAKE, no LIBADD,
+# SYMBOL_MAPS and VERSION_DEF of this directory (its Symbol.map and Versions.def define LIBREGEX_1.0, not the libc one).
+freebsd_lib(
+    name = "regex",
+    shlib_major = 1,
+    srcs = [
+        "//pkgs/libc/libc:regex/regcomp.c",
+        "//pkgs/libc/libc:regex/regerror.c",
+        "//pkgs/libc/libc:regex/regexec.c",
+        "//pkgs/libc/libc:regex/regfree.c",
+    ],
+    textual_hdrs = ["//pkgs/libc/libc:regex_private"],
+    copts = [
+        "-DLIBREGEX",
+        "-DPOSIX_MISTAKE",
+    ],
+    symbol_map = "Symbol.map",
+    version_def = "Versions.def",
+)

@@ -1,0 +1,35 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libyaml/Makefile: PRIVATELIB (libprivateyaml), SHLIB_MAJOR=1, the eight sources of contrib/libyaml/src,
+# CFLAGS+=-I contrib/libyaml/include and src, -DYAML_VERSION_STRING="0.2.5" and MAJOR/MINOR/PATCH 0/2/5. No LIBADD.
+freebsd_lib(
+    name = "yaml",
+    shlib_major = 1,
+    srcs = [
+        "//pkgs/textproc/libyaml:src/api.c",
+        "//pkgs/textproc/libyaml:src/dumper.c",
+        "//pkgs/textproc/libyaml:src/emitter.c",
+        "//pkgs/textproc/libyaml:src/loader.c",
+        "//pkgs/textproc/libyaml:src/parser.c",
+        "//pkgs/textproc/libyaml:src/reader.c",
+        "//pkgs/textproc/libyaml:src/scanner.c",
+        "//pkgs/textproc/libyaml:src/writer.c",
+    ],
+    hdrs = [
+        "//pkgs/textproc/libyaml:src/yaml_private.h",
+        "//pkgs/textproc/libyaml:include/yaml.h",
+    ],
+    copts = [
+        "-Ipkgs/textproc/libyaml/include",
+        "-Ipkgs/textproc/libyaml/src",
+        "-DYAML_VERSION_STRING=\\\"0.2.5\\\"",
+        "-DYAML_VERSION_MAJOR=0",
+        "-DYAML_VERSION_MINOR=2",
+        "-DYAML_VERSION_PATCH=5",
+    ],
+    includes = [
+        "../../textproc/libyaml/include",
+        "../../textproc/libyaml/src",
+    ],
+    so_stem = "privateyaml",
+)

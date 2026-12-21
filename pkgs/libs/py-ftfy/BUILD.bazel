@@ -9,7 +9,7 @@ port(
     portname = "ftfy",
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_ftfy_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg", "//pkgs/dev/py-wcwidth:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg", "//pkgs/dev/py-wcwidth:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/ftfy",

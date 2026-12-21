@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/mt/Makefile: PROG=mt (mt.c), LIBADD=mt (lib/libmt, shared by path).
+_LIBS = ["//pkgs/devel/libmt:libmt.so.5"]
+
+cc_binary(
+    name = "mt",
+    srcs = ["mt.c"],
+    deps = ["//pkgs/devel/libmt:mt_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "mt.1",
+])

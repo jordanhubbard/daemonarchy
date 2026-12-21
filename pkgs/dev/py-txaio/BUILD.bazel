@@ -10,9 +10,9 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_txaio_src",
     deps = [
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-twisted:pkg",
-        "//pkgs/dev/py-zope.interface:pkg",
+        "//pkgs/devel/py-zope.interface:pkg",
     ],
     post_patch = [
         "sed -i '' 's|^license = \"MIT\"|license = { text = \"MIT\" }|' \t\t${WRKSRC}/pyproject.toml",

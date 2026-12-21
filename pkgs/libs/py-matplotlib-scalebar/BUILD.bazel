@@ -12,7 +12,7 @@ port(
     src = "@ports_hub//:math_py_matplotlib_scalebar_src",
     deps = [
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-ruff:pkg",
     ],
     autoplist = True,

@@ -10,7 +10,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_rq_src",
     deps = [
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-click:pkg",
         "//pkgs/sys/py-croniter:pkg",
         "//pkgs/storage/py-redis:pkg",

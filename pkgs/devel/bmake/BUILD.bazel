@@ -1,0 +1,74 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+# usr.bin/bmake/Makefile, Makefile.inc and Makefile.config, read by hand: PROG=make (the tests directory exists), SRCS=arch.c buf.c compat.c cond.c dir.c
+# for.c hash.c job.c lst.c main.c make.c make_malloc.c meta.c metachar.c parse.c str.c suff.c targ.c trace.c util.c var.c plus stresep.c (LIBOBJS) from
+# contrib/bmake (.PATH ${srcdir}) and, with USE_FILEMON=dev, filemon_dev.c from contrib/bmake/filemon. CFLAGS -DNO_PWD_OVERRIDE -DUSE_META
+# -D_PATH_DEFSYSPATH=".../share/mk:/usr/share/mk" -I. -I contrib/bmake -DMAKE_NATIVE -DHAVE_CONFIG_H -DBMAKE_PATH_MAX=1024; main.c adds
+# -DMAKE_VERSION="20260704" (contrib/bmake/VERSION) and -DMAKE_SAVE_DOLLARS_DEFAULT="no" (defined here for the whole program, no other file uses them);
+# meta.c and job.c add -DUSE_FILEMON -DUSE_FILEMON_DEV; filemon_dev.c adds -DHAVE_FILEMON_H and -I of the host's dev/filemon (FILEMON_H exists on the
+# build host). No LIBADD. The bmake link is install-time.
+_COPTS = [
+        "-DNO_PWD_OVERRIDE",
+        "-DUSE_META",
+        "-D_PATH_DEFSYSPATH=\\\".../share/mk:/usr/share/mk\\\"",
+        "-Ipkgs/devel/bmake",
+        "-Ipkgs/toolchain/bmake",
+        "-DMAKE_NATIVE",
+        "-DHAVE_CONFIG_H",
+        "-DBMAKE_PATH_MAX=1024",
+]
+
+cc_library(
+    name = "meta_job",
+    srcs = ["//pkgs/toolchain/bmake:meta.c", "//pkgs/toolchain/bmake:job.c"],
+    copts = _COPTS + ["-DUSE_FILEMON", "-DUSE_FILEMON_DEV"],
+    deps = ["//pkgs/toolchain/bmake:headers"],
+    hdrs = ["config.h"],
+    alwayslink = True,
+)
+
+cc_library(
+    name = "filemon_dev",
+    srcs = ["//pkgs/toolchain/bmake:filemon/filemon_dev.c"],
+    copts = _COPTS + ["-DHAVE_FILEMON_H"],
+    deps = ["//pkgs/toolchain/bmake:headers"],
+    hdrs = ["config.h"],
+    alwayslink = True,
+)
+
+cc_binary(
+    name = "make",
+    srcs = [
+        "config.h",
+        "//pkgs/toolchain/bmake:arch.c",
+        "//pkgs/toolchain/bmake:buf.c",
+        "//pkgs/toolchain/bmake:compat.c",
+        "//pkgs/toolchain/bmake:cond.c",
+        "//pkgs/toolchain/bmake:dir.c",
+        "//pkgs/toolchain/bmake:for.c",
+        "//pkgs/toolchain/bmake:hash.c",
+        "//pkgs/toolchain/bmake:lst.c",
+        "//pkgs/toolchain/bmake:main.c",
+        "//pkgs/toolchain/bmake:make.c",
+        "//pkgs/toolchain/bmake:make_malloc.c",
+        "//pkgs/toolchain/bmake:metachar.c",
+        "//pkgs/toolchain/bmake:parse.c",
+        "//pkgs/toolchain/bmake:str.c",
+        "//pkgs/toolchain/bmake:suff.c",
+        "//pkgs/toolchain/bmake:targ.c",
+        "//pkgs/toolchain/bmake:trace.c",
+        "//pkgs/toolchain/bmake:util.c",
+        "//pkgs/toolchain/bmake:var.c",
+        "//pkgs/toolchain/bmake:stresep.c",
+    ],
+    copts = _COPTS + [
+        "-DMAKE_VERSION=\\\"20260704\\\"",
+        "-DMAKE_SAVE_DOLLARS_DEFAULT=\\\"no\\\"",
+    ],
+    deps = [
+        ":filemon_dev",
+        ":meta_job",
+        "//pkgs/toolchain/bmake:headers",
+    ],
+    visibility = ["//visibility:public"],
+)

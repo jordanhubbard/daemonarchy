@@ -83,31 +83,31 @@ Conflict table. "Imported" means the src counterpart is in the monorepo now. Mat
 | Port origin | src counterpart | Status |
 |---|---|---|
 | archivers/libarchive, archivers/zstd, archivers/liblz4, archivers/zlib-ng, devel/googletest, dns/ldns | in-tree libs and test framework | excluded (earlier decision) |
-| net/libpcap | `third_party/libpcap`, `pkgs/libs/libpcap` | excluded; imported port package removed |
+| net/libpcap | `pkgs/net/libpcap-src`, `pkgs/net/libpcap` | excluded; imported port package removed |
 | net/hostapd | `pkgs/net/wpa` | excluded; imported port package removed |
-| archivers/gzip | `pkgs/core/gzip` | excluded |
-| devel/patch | `pkgs/core/patch` | excluded |
-| devel/libcbor | `third_party/libcbor` | excluded |
-| textproc/libyaml | `third_party/libyaml` | excluded |
-| converters/libiconv | `pkgs/core/iconv` | excluded |
-| devel/libevent, textproc/expat2 | `third_party/libevent`, `third_party/expat` | kept for now: `dns/unbound` depends on them; they go with unbound |
+| archivers/gzip | `pkgs/archivers/gzip` | excluded |
+| devel/patch | `pkgs/devel/patch` | excluded |
+| devel/libcbor | `pkgs/security/libcbor` | excluded |
+| textproc/libyaml | `pkgs/textproc/libyaml` | excluded |
+| converters/libiconv | `pkgs/textproc/iconv` | excluded |
+| devel/libevent, textproc/expat2 | `pkgs/net/libevent`, `pkgs/textproc/expat` | kept for now: `dns/unbound` depends on them; they go with unbound |
 | dns/unbound | not imported yet (`contrib/unbound` was left out for the port) | kept until the src copy is restored |
 | ftp/tnftp, net/wireguard-tools, sysutils/smart, sysutils/smartmontools | not imported yet | kept until the src copies are imported |
-| devel/pkgconf | `pkgs/core/pkgconf` and `third_party/pkgconf` exist | **recorded exception** to source wins: kept because port builds use it as their tool; ends when the ports toolchain points at the src pkgconf (through the provider below) |
+| devel/pkgconf | `pkgs/devel/pkgconf` and `pkgs/devel/pkgconf-src` exist | **recorded exception** to source wins: kept because port builds use it as their tool; ends when the ports toolchain points at the src pkgconf (through the provider below) |
 | net/tcpdump, net/ntp, databases/sqlite3, mail/dma, security/wpa_supplicant | `third_party` and `pkgs/core` copies | not converted; src stays |
 
 A port package that remains and depends on an excluded port keeps a `//:pruned-excluded-dependency` label until its dependency is rewired: a `port` rule's `deps` need a port provider, which a src package does not give, so an adapter or a host-provided dependency is needed (open question for the Nix and lib agents).
 
 ### A port provider for src packages (superseded 2026-12-20 by super-source `PkgOutputInfo` unification)
 
-> **Superseded (operator, 2026-12-20):** Do **not** implement `src_port.bzl` or wrap `src` packages in `/usr/local` `PortInfo` trees. Per [monorepo-supersource-architecture.md](monorepo-supersource-architecture.md), `port_build` / `PortInfo` / `/usr/local` are retired: third-party C/C++/system/desktop packages unpack pre-patched source in-tree under `pkgs/<domain>/<name>` and emit `PkgOutputInfo` (and `CcInfo`) under unified `/usr`, linking directly against in-tree `//pkgs/core/zstd`, `//third_party/expat`, `//third_party/libevent`, `//third_party/openssl`, and `//pkgs/core/pkgconf`. That eliminates `//:pruned-excluded-dependency` and lets `devel/libevent`, `textproc/expat2`, and `devel/pkgconf` drop cleanly as soon as `unbound` and remaining native packages migrate to `PkgOutputInfo`. The earlier draft below is retained only as historical context for why `PortInfo` failed.
+> **Superseded (operator, 2026-12-20):** Do **not** implement `src_port.bzl` or wrap `src` packages in `/usr/local` `PortInfo` trees. Per [monorepo-supersource-architecture.md](monorepo-supersource-architecture.md), `port_build` / `PortInfo` / `/usr/local` are retired: third-party C/C++/system/desktop packages unpack pre-patched source in-tree under `pkgs/<domain>/<name>` and emit `PkgOutputInfo` (and `CcInfo`) under unified `/usr`, linking directly against in-tree `//pkgs/archivers/zstd`, `//pkgs/textproc/expat`, `//pkgs/net/libevent`, `//pkgs/security/openssl-src`, and `//pkgs/devel/pkgconf`. That eliminates `//:pruned-excluded-dependency` and lets `devel/libevent`, `textproc/expat2`, and `devel/pkgconf` drop cleanly as soon as `unbound` and remaining native packages migrate to `PkgOutputInfo`. The earlier draft below is retained only as historical context for why `PortInfo` failed.
 
 Problem (historical): a `port` rule takes `deps` and `tools` that must carry `PortInfo` (`root`: a tree with `usr/local/...`, `plist`, `closure`). A src package does not, so a port that depends on an origin that source wins (zstd, libevent, expat, pkgconf as a tool, ...) cannot name it: the importer prunes the label to `//:pruned-excluded-dependency` (17 today).
 
 Proposal, three small pieces:
 
 1. `src_port(name, src, prefix_map)` in `build/ports/src_port.bzl`: a rule that takes the staged output of a src package (the `install.list` tree of its `nix_pkg`, or the `//:world` staging tree filtered to the package) and returns `PortInfo` whose `root` is a tree with `usr/local/{include,lib,libdata/pkgconfig,bin,share}` built from the src files (`prefix_map` default `usr/` to `usr/local/`; symlinks, never copies, so the hash of the port that links it does not change with a rename), a `plist` listing those paths and `closure = depset([root])`. Ports then link the src copy exactly as they linked the port, with the same SONAMEs: the src ABI fingerprint, not the port version, decides compatibility.
-2. A table in `genpathmap.py`: `PORT_IN_TREE[origin]` gains a second element, the label of the provider (`"//pkgs/core/zstd:port"`). The map carries `redirect` entries `{from_repo, prefix, to_label}` and the importer's label rewrite resolves a dependency on an excluded origin to that label instead of pruning it (`prune_excluded_labels` stays for origins with no provider).
+2. A table in `genpathmap.py`: `PORT_IN_TREE[origin]` gains a second element, the label of the provider (`"//pkgs/archivers/zstd:port"`). The map carries `redirect` entries `{from_repo, prefix, to_label}` and the importer's label rewrite resolves a dependency on an excluded origin to that label instead of pruning it (`prune_excluded_labels` stays for origins with no provider).
 3. Each src package that must serve ports declares one `src_port` target next to its `nix_pkg` (hand-written, in the lib agent's package; the importer does not guess).
 
 Why not host-provided dependencies: the staged closure keeps the ports hermetic and comparable; a host dependency hides the src copy that the product ships. Open points for the lib and Nix agents: whether ports keep the `/usr/local` prefix in 1.7 (the plan unifies `/usr`; with a unified prefix `prefix_map` becomes the identity and the symlink tree is the package root itself), and the staging output the lib agent exposes for a package (`install.list` or a tree).

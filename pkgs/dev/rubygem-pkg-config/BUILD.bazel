@@ -9,7 +9,7 @@ port(
     portname = "pkg-config",
     system = "gem",
     src = "@ports_hub//:devel_rubygem_pkg_config_src",
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     configure_args = [],
     gem_docs = False,
     gem_name = "pkg-config-1.6.8",

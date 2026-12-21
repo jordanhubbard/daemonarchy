@@ -4,7 +4,7 @@ load("//pkgs/security/krb5:mit.bzl", "mit_lib")
 # LDFLAGS+=-Wl,--no-undefined, VERSION_MAP=version.map, SRCS (src/lib/rpc), CFLAGS -DGSSAPI_KRB5 -DDEBUG_GSSAPI=0 -DGSSRPC__IMPL.
 package(default_visibility = ["//visibility:public"])
 
-_S = "//third_party/krb5:src/"
+_S = "//pkgs/security/krb5-src:src/"
 
 mit_lib(
     name = "gssrpc",
@@ -58,7 +58,7 @@ mit_lib(
         "xdr_stdio.c",
     ]],
     copts = [
-        "-Ithird_party/krb5/src/lib/rpc",
+        "-Ipkgs/security/krb5-src/src/lib/rpc",
         "-DGSSAPI_KRB5",
         "-DDEBUG_GSSAPI=0",
         "-DGSSRPC__IMPL",

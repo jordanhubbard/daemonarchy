@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host-runnable contract test tying tests/linuxabi/linuxabi_conformance.c to kernel/linuxabi/abi-matrix.json."""
+"""Host-runnable contract test tying tests/linuxabi/linuxabi_conformance.c to pkgs/kernel/linuxabi/abi-matrix.json."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFORMANCE_C = ROOT / "tests/linuxabi/linuxabi_conformance.c"
-MATRIX_JSON = ROOT / "kernel/linuxabi/abi-matrix.json"
+MATRIX_JSON = ROOT / "pkgs/kernel/linuxabi/abi-matrix.json"
 
 
 class LinuxAbiConformanceContractTest(unittest.TestCase):

@@ -5,12 +5,12 @@ atf_tests(
     testsdir = "/usr/tests/usr.bin/sort",
     sh = {
         "sort_monthsort_test": "sort_monthsort_test.sh",
-        "sort_test": "//third_party/netbsd-tests:usr.bin/sort/t_sort.sh",
+        "sort_test": "//pkgs/devel/netbsd-tests:usr.bin/sort/t_sort.sh",
     },
     files = [
-        "//third_party/netbsd-tests:usr.bin/sort/d_any_char_dflag_out.txt",
-        "//third_party/netbsd-tests:usr.bin/sort/d_any_char_fflag_out.txt",
-        "//third_party/netbsd-tests:usr.bin/sort/d_any_char_iflag_out.txt",
-        "//third_party/netbsd-tests:usr.bin/sort/d_any_char_in.txt",
+        "//pkgs/devel/netbsd-tests:usr.bin/sort/d_any_char_dflag_out.txt",
+        "//pkgs/devel/netbsd-tests:usr.bin/sort/d_any_char_fflag_out.txt",
+        "//pkgs/devel/netbsd-tests:usr.bin/sort/d_any_char_iflag_out.txt",
+        "//pkgs/devel/netbsd-tests:usr.bin/sort/d_any_char_in.txt",
     ],
 )

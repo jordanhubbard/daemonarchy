@@ -10,7 +10,7 @@ port(
     portname = "requests-kerberos",
     system = "python_distutils",
     src = "@ports_hub//:security_py_requests_kerberos_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/security/py-pyspnego:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/security/py-pyspnego:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

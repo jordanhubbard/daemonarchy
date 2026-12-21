@@ -3,7 +3,7 @@
 Status: **in progress; not shipped in a published release.** On main the toolkit-free layers (repositories,
 catalogue, plan, shared engine, text commands), the transaction helper (`daemonarchy-pkg-helper`), the
 window's progress model, the GTK 4 window with its theme and desktop entry, and an offer to remove unused
-dependencies are in `apps/daemonarchy-pkg/`, with tests in `tests/gui-package-manager.py`. The package
+dependencies are in `pkgs/sysutils/daemonarchy-pkg/`, with tests in `tests/gui-package-manager.py`. The package
 `ports-mgmt/daemonarchy-pkg` is in daemonarchy-ports and `origins.sh` lists it for the application feed (no feed with it is published).
 The menu entries still open OctoPkg (the change to open `daemonarchy-pkg` is an open pull request in
 daemonarchy-desktop, not merged), and there is no evidence yet from a real desktop install, update and remove. It is the plan for the
@@ -88,7 +88,7 @@ post results back to the main loop).
 
 ## Where it ships
 
-- `daemonarchy-pkg` and its tests: this repository (`apps/daemonarchy-pkg/`), next to the
+- `daemonarchy-pkg` and its tests: this repository (`pkgs/sysutils/daemonarchy-pkg/`), next to the
   SDK and the engine it shares; CI runs the headless tests here.
 - Apps menu: `daemonarchy-pkg.desktop` (so the application launcher lists it) and the
   Omarchy menu entries **Install > Packages** and **Remove > Packages**
@@ -120,10 +120,10 @@ installed result is a physical check.
 ## Using the text commands
 
 ```
-apps/daemonarchy-pkg/bin/daemonarchy-pkg repos                  # signed / unsigned / broken, with key fingerprints
-apps/daemonarchy-pkg/bin/daemonarchy-pkg search editor
-apps/daemonarchy-pkg/bin/daemonarchy-pkg plan install cowsay    # the dry run as a plan, with its identity
-apps/daemonarchy-pkg/bin/daemonarchy-pkg --json plan remove cowsay
+pkgs/sysutils/daemonarchy-pkg/bin/daemonarchy-pkg repos                  # signed / unsigned / broken, with key fingerprints
+pkgs/sysutils/daemonarchy-pkg/bin/daemonarchy-pkg search editor
+pkgs/sysutils/daemonarchy-pkg/bin/daemonarchy-pkg plan install cowsay    # the dry run as a plan, with its identity
+pkgs/sysutils/daemonarchy-pkg/bin/daemonarchy-pkg --json plan remove cowsay
 ```
 
 The window will call exactly these layers, so what the text commands print is what it shows.

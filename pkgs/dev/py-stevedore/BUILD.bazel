@@ -9,7 +9,7 @@ port(
     portname = "stevedore",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_stevedore_src",
-    deps = ["//pkgs/dev/py-pbr:pkg"],
+    deps = ["//pkgs/devel/py-pbr:pkg"],
     post_patch = [
         "sed -i '' -E \t\t-e 's/^(license = )\"([^\"]+)\"/\\1{ text = \"\\2\" }/1' \t\t-e '/^license-files/d' \t\t${WRKSRC}/pyproject.toml",
     ],

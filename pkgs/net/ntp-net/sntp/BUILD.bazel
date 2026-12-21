@@ -1,0 +1,53 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/ntp/sntp/Makefile: PROG=sntp, the eight sources of contrib/ntp/sntp, CFLAGS adds -I contrib/ntp/sntp, sntp/libopts,
+# sntp/libevent/include and usr.sbin/ntp/libntpevent, LIBADD=m opts md ntp ntpevent pthread crypto.
+
+_LIBS = [
+    "//pkgs/libc/msun:libm.so.5",
+    "//pkgs/libc/libmd:libmd.so.7",
+    "//pkgs/security/libcrypto:libcrypto.so.35",
+    "//pkgs/libc/libthr:libthr.so.3",
+]
+
+cc_binary(
+    name = "sntp",
+    srcs = [
+        "//pkgs/net/ntp-src:sntp/crypto.c",
+        "//pkgs/net/ntp-src:sntp/kod_management.c",
+        "//pkgs/net/ntp-src:sntp/log.c",
+        "//pkgs/net/ntp-src:sntp/main.c",
+        "//pkgs/net/ntp-src:sntp/networking.c",
+        "//pkgs/net/ntp-src:sntp/sntp-opts.c",
+        "//pkgs/net/ntp-src:sntp/sntp.c",
+        "//pkgs/net/ntp-src:sntp/utilities.c",
+    ],
+    copts = [
+        "-DSYS_FREEBSD",
+        "-DPARSE",
+        "-DHAVE_CONFIG_H",
+        "-DOPENSSL",
+        "-DAUTOKEY",
+        "-DUSE_OPENSSL_CRYPTO_RAND",
+        "-Ipkgs/net/ntp-src/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/unix/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/pthreads/include",
+        "-Ipkgs/net/ntp",
+        "-Ipkgs/net/ntp-src/sntp",
+        "-Ipkgs/net/ntp-src/sntp/libopts",
+        "-Ipkgs/net/ntp-src/sntp/libevent/include",
+        "-Ipkgs/net/ntp/libntpevent",
+    ],
+    deps = [
+        "//pkgs/net/ntp-src:hdrs",
+        "//pkgs/net/ntp:config",
+        "//pkgs/net/ntp/libntp:ntp",
+        "//pkgs/net/ntp/libntpevent:ntpevent",
+        "//pkgs/net/ntp/libopts:opts",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

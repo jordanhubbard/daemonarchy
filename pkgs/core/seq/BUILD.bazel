@@ -3,7 +3,7 @@ load("//build:lib.bzl", "shared_link")
 
 # usr.bin/seq/Makefile: LIBADD=m. libm is the source-built lib/msun, linked shared by path
 # (NEEDED libm.so.5, no RUNPATH).
-_LIBS = ["//pkgs/core/msun:libm.so.5"]
+_LIBS = ["//pkgs/libc/msun:libm.so.5"]
 
 cc_binary(
     name = "seq",

@@ -9,7 +9,7 @@ port(
     portname = "xlsxwriter",
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_xlsxwriter_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/xlsxwriter",

@@ -9,7 +9,7 @@ port(
     portname = "feedparser",
     system = "python_distutils",
     src = "@ports_hub//:textproc_py_feedparser_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-sgmllib3k:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-sgmllib3k:pkg"],
     configure_args = [],
     make_args = [],
     post_install = [

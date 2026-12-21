@@ -9,7 +9,7 @@ port(
     portname = "base58",
     system = "python_distutils",
     src = "@ports_hub//:security_py_base58_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

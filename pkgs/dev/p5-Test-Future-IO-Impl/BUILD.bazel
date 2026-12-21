@@ -9,7 +9,7 @@ port(
     portname = "Test-Future-IO-Impl",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Test_Future_IO_Impl_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-Test-Simple:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-Test-Simple:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

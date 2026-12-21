@@ -2,12 +2,12 @@ load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("//build:lib.bzl", "shared_link")
 
 # usr.bin/ncal/Makefile, read by hand: PROG=ncal (ncal.c), LIBADD=calendar tinfow (shared by path). The cal link is install-time.
-_LIBS = ["//pkgs/core/libcalendar:libcalendar.so.5", "//pkgs/libs/ncurses/tinfo:libtinfow.so.9"]
+_LIBS = ["//pkgs/devel/libcalendar:libcalendar.so.5", "//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9"]
 
 cc_binary(
     name = "ncal",
     srcs = ["ncal.c"],
-    deps = ["//pkgs/core/libcalendar:calendar_headers", "//pkgs/libs/ncurses/tinfo:tinfow_headers"],
+    deps = ["//pkgs/devel/libcalendar:calendar_headers", "//pkgs/devel/ncurses-libs/tinfo:tinfow_headers"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

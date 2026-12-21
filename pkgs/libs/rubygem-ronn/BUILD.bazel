@@ -10,7 +10,7 @@ port(
     system = "gem",
     src = "@ports_hub//:textproc_rubygem_ronn_src",
     deps = [
-        "//pkgs/apps/rubygem-hpricot:pkg",
+        "//pkgs/www/rubygem-hpricot:pkg",
         "//pkgs/dev/rubygem-mustache:pkg",
         "//pkgs/libs/rubygem-rdiscount:pkg",
     ],

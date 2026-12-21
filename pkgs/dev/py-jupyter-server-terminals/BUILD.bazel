@@ -9,7 +9,7 @@ port(
     portname = "jupyter-server-terminals",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_jupyter_server_terminals_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg", "//pkgs/net/py-terminado:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg", "//pkgs/net/py-terminado:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/jupyter-server-terminals",

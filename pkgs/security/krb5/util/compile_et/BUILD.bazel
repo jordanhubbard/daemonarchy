@@ -7,10 +7,10 @@ package(default_visibility = ["//visibility:public"])
 genrule(
     name = "gen_compile_et",
     srcs = [
-        "//third_party/krb5:src/util/et/compile_et.sh",
-        "//third_party/krb5:src/util/et/config_script",
+        "//pkgs/security/krb5-src:src/util/et/compile_et.sh",
+        "//pkgs/security/krb5-src:src/util/et/config_script",
     ],
     outs = ["compile_et"],
-    cmd = "sh $(location //third_party/krb5:src/util/et/config_script) $(location //third_party/krb5:src/util/et/compile_et.sh) /usr/share/et /usr/bin/awk /usr/bin/sed > $@ && chmod 0755 $@",
+    cmd = "sh $(location //pkgs/security/krb5-src:src/util/et/config_script) $(location //pkgs/security/krb5-src:src/util/et/compile_et.sh) /usr/share/et /usr/bin/awk /usr/bin/sed > $@ && chmod 0755 $@",
     executable = True,
 )

@@ -4,6 +4,6 @@ load("//build:atf_test.bzl", "atf_tests")
 atf_tests(
     testsdir = "/usr/tests/usr.bin/basename",
     sh = {
-        "basename_test": "//third_party/netbsd-tests:usr.bin/basename/t_basename.sh",
+        "basename_test": "//pkgs/devel/netbsd-tests:usr.bin/basename/t_basename.sh",
     },
 )

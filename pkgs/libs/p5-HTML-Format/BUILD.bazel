@@ -10,7 +10,7 @@ port(
     portname = "HTML-Format",
     system = "perl_build",
     src = "@ports_hub//:textproc_p5_HTML_Format_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/desktop/p5-Font-AFM:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/desktop/p5-Font-AFM:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

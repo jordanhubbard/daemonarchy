@@ -9,7 +9,7 @@ port(
     portname = "aws-c-cal",
     system = "cmake",
     src = "@ports_hub//:security_aws_c_cal_src",
-    deps = ["//pkgs/dev/aws-c-common:pkg"],
+    deps = ["//pkgs/devel/aws-c-common:pkg"],
     cmake_args = ["-DBUILD_SHARED_LIBS:BOOL=ON", "-DBUILD_TESTING:BOOL=OFF"],
     plist = "pkg-plist",
     plist_sub = {

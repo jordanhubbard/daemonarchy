@@ -11,7 +11,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_versioningit_src",
     deps = [
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-importlib-metadata:pkg",
         "//pkgs/dev/py-packaging:pkg",
     ],

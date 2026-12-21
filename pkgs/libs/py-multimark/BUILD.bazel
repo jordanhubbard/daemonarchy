@@ -12,7 +12,7 @@ port(
     patches = glob(["files/patch-*"]),
     deps = [
         "//pkgs/dev/py-cffi:pkg",
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-setuptools-scm:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/dev/py-click:pkg",

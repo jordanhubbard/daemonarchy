@@ -1,0 +1,20 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/ofed/librdmacm/mckey/Makefile and ../Makefile.inc, read by hand: PROG=mckey, SRCS=mckey.c (contrib/ofed/librdmacm/examples, .PATH), CFLAGS+=-I contrib/ofed,
+# LIBADD=ibverbs rdmacm irdma mlx4 mlx5 bnxtre cxgb4 pthread (shared by path).
+_LIBS = ["//pkgs/devel/ofed-libs/libibverbs:libibverbs.so.1", "//pkgs/devel/ofed-libs/librdmacm:librdmacm.so.1", "//pkgs/devel/ofed-libs/libirdma:libirdma.so.1", "//pkgs/devel/ofed-libs/libmlx4:libmlx4.so.1", "//pkgs/devel/ofed-libs/libmlx5:libmlx5.so.1", "//pkgs/devel/ofed-libs/libbnxtre:libbnxtre.so.1", "//pkgs/devel/ofed-libs/libcxgb4:libcxgb4.so.1", "//pkgs/libc/libthr:libthr.so.3"]
+
+cc_binary(
+    name = "mckey",
+    srcs = [
+        "//pkgs/devel/ofed-src/librdmacm:examples/mckey.c",
+    ],
+    copts = [
+        "-Ipkgs/devel/ofed-src",
+    ],
+    deps = ["//pkgs/devel/ofed-src/librdmacm:headers", "//pkgs/devel/ofed-libs/libibverbs:ibverbs_headers", "//pkgs/devel/ofed-libs/librdmacm:rdmacm_headers", "//pkgs/devel/ofed-libs/libirdma:irdma_headers", "//pkgs/devel/ofed-libs/libmlx4:mlx4_headers", "//pkgs/devel/ofed-libs/libmlx5:mlx5_headers", "//pkgs/devel/ofed-libs/libbnxtre:bnxtre_headers", "//pkgs/devel/ofed-libs/libcxgb4:cxgb4_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

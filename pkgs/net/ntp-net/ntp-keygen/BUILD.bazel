@@ -1,0 +1,42 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/ntp/ntp-keygen/Makefile: PROG=ntp-keygen, SRCS=ntp-keygen.c and ntp-keygen-opts.c (both found on .PATH in contrib/ntp/util),
+# LIBADD=m ntp opts pthread crypto.
+
+_LIBS = [
+    "//pkgs/libc/msun:libm.so.5",
+    "//pkgs/security/libcrypto:libcrypto.so.35",
+    "//pkgs/libc/libthr:libthr.so.3",
+]
+
+cc_binary(
+    name = "ntp-keygen",
+    srcs = [
+        "//pkgs/net/ntp-src:util/ntp-keygen.c",
+        "//pkgs/net/ntp-src:util/ntp-keygen-opts.c",
+    ],
+    copts = [
+        "-DSYS_FREEBSD",
+        "-DPARSE",
+        "-DHAVE_CONFIG_H",
+        "-DOPENSSL",
+        "-DAUTOKEY",
+        "-DUSE_OPENSSL_CRYPTO_RAND",
+        "-Ipkgs/net/ntp-src/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/unix/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/pthreads/include",
+        "-Ipkgs/net/ntp",
+        "-Ipkgs/net/ntp-src/sntp/libopts",
+    ],
+    deps = [
+        "//pkgs/net/ntp-src:hdrs",
+        "//pkgs/net/ntp:config",
+        "//pkgs/net/ntp/libntp:ntp",
+        "//pkgs/net/ntp/libopts:opts",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

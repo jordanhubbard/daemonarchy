@@ -9,7 +9,7 @@ port(
     portname = "matplotlib-inline",
     system = "python_distutils",
     src = "@ports_hub//:math_py_matplotlib_inline_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-traitlets:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-traitlets:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

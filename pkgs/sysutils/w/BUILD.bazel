@@ -1,0 +1,39 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/w/Makefile: SRCS=fmt.c pr_time.c proc_compare.c w.c; fmt.c is found along .PATH in bin/ps (exported there with its ps.h and extern.h, which fmt.c includes from its own directory), the others are local.
+# LIBADD=kvm sbuf xo util (shared by path). LINKS (uptime -> w) is an install step.
+_LIBS = [
+        "//pkgs/libc/libkvm:libkvm.so.7",
+        "//pkgs/libc/libsbuf:libsbuf.so.6",
+        "//pkgs/devel/libxo/libxo:libxo.so.0",
+        "//pkgs/libc/libutil:libutil.so.10",
+    ]
+
+cc_binary(
+    name = "w",
+    srcs = [
+        "//pkgs/sysutils/ps:fmt.c",
+        "//pkgs/sysutils/ps:ps.h",
+        "//pkgs/sysutils/ps:extern.h",
+        "extern.h",
+        "pr_time.c",
+        "proc_compare.c",
+        "w.c",
+    ],
+    deps = [
+        "//pkgs/libc/libkvm:kvm_headers",
+        "//pkgs/libc/libsbuf:sbuf_headers",
+        "//pkgs/devel/libxo/libxo:xo_headers",
+        "//pkgs/libc/libutil:util_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "uptime.1",
+    "w.1",
+])

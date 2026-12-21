@@ -50,8 +50,8 @@ This replaces the earlier coarse domains (`core`, `dev`, `libs`, `net`, `securit
 Recommendation: no. Make `kernel`, `drivers` and `boot` categories, and dissolve `system/`.
 
 - For: one rule (every shipped component is `pkgs/<category>/<name>`), one label shape for every tool and rule, one INDEX and one `ls pkgs/*` view; `//pkgs/kernel/...` still allows a package-wide visibility and CODEOWNERS rule, so the review boundary a top-level root gave is kept by the category. The kernel also needs to be a Bazel package that other packages depend on, exactly like libraries.
-- Against: `kernel/core` is not a normal package. It is a huge tree (`sys/`) with its own subpackages and a one-time path change cost to everything that spells `//kernel/core/...`. Churn in `git blame` and any out-of-tree patch that carries the old path. Mitigation: `git mv` preserves history, and `rename_taxonomy.py` rewrites patch and provenance paths.
-- `system/installer` becomes `pkgs/sysutils/daemonarchy-install`; `system/share` and `system/shims` become `pkgs/core/share` and `pkgs/core/shims`. `apps/daemonarchy-pkg` becomes `pkgs/sysutils/daemonarchy-pkg`.
+- Against: `pkgs/kernel/core` is not a normal package. It is a huge tree (`sys/`) with its own subpackages and a one-time path change cost to everything that spells `//pkgs/kernel/core/...`. Churn in `git blame` and any out-of-tree patch that carries the old path. Mitigation: `git mv` preserves history, and `rename_taxonomy.py` rewrites patch and provenance paths.
+- `pkgs/sysutils/daemonarchy-install` becomes `pkgs/sysutils/daemonarchy-install`; `pkgs/core/share` and `pkgs/core/shims` become `pkgs/core/share` and `pkgs/core/shims`. `pkgs/sysutils/daemonarchy-pkg` becomes `pkgs/sysutils/daemonarchy-pkg`.
 - Not packages, so not moved: `build/`, `tests/`, `docs/`, `tools/`, `release/`, `images/`, `keys/`, `licenses/`, `overlay*`, `profiles/`, `secureboot/` (boot keys and policy, referenced by the `boot` category), `components/` and `native/` (component identity records and worker tooling).
 
 ### Destination path is metadata
@@ -63,7 +63,7 @@ A component's install location (`/bin`, `/usr/sbin`, `/usr/libexec`, a Nix store
 `pkgs/<category>/<name>`: `<name>` is the port name for a port, the directory name for a base component. Collision rules, applied in this order by `gentaxonomy.py`:
 
 1. Source wins over ports (operator, 2026-12-20): the base component keeps the plain name; the port gets `<name>-<category>` (and is usually not carried at all, see `PORT_IN_TREE` in `genpathmap.py`).
-2. Two base components with the same name in the same category (for example `pkgs/core/libutil`, `pkgs/libs/libutil` and `third_party/openssl` against `pkgs/security/openssl`) are duplicate imports of one thing. `pkgs/` wins over `third_party/`, then path order. The loser is renamed `<name>-src` (from `third_party`) or `<name>-<olddomain>` and its map row says `DUPLICATE of <winner> (dedupe candidate)`. The tool never merges: merging two BUILD packages is a decision. 38 rows are in this state today; they are the list for [monorepo-dedupe-decisions.md](monorepo-dedupe-decisions.md).
+2. Two base components with the same name in the same category (for example `pkgs/libc/libutil`, `pkgs/libc/libutil-libs` and `pkgs/security/openssl-src` against `pkgs/security/openssl`) are duplicate imports of one thing. `pkgs/` wins over `third_party/`, then path order. The loser is renamed `<name>-src` (from `third_party`) or `<name>-<olddomain>` and its map row says `DUPLICATE of <winner> (dedupe candidate)`. The tool never merges: merging two BUILD packages is a decision. 38 rows are in this state today; they are the list for [monorepo-dedupe-decisions.md](monorepo-dedupe-decisions.md).
 3. Two ports with the same name in different ports categories already exist in ports (`genpathmap.py` appends the category); the same rule is used.
 
 ### Labels and the component-identity namespace
@@ -118,7 +118,7 @@ What breaks and what does not:
 
 - Labels that already pointed at a not-yet-imported or pruned package still do not resolve; the rename neither fixes nor worsens them. The pruning work removes the pruned references.
 - Duplicates (38) get `-src` or `-<olddomain>` names. Their dependents are rewritten correctly, but the duplication itself remains until the dedupe decisions are made.
-- Starlark `load("//pkgs/storage:zfs.bzl", ...)` moves to `//pkgs/filesystems:zfs.bzl`.
+- Starlark `load("//pkgs/filesystems:zfs.bzl", ...)` moves to `//pkgs/filesystems:zfs.bzl`.
 - Text that spells a component by a computed string (for example a name built from `domain + "/" + name` in a script) is invisible to a text rewrite. `--check --bazel` finds those that matter.
 - Absolute install paths in package metadata and tests are untouched on purpose (destination is metadata).
 

@@ -12,7 +12,7 @@ port(
     src = "@ports_hub//:devel_py_hatch_src",
     deps = [
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-click:pkg",
         "//pkgs/apps/py-hyperlink:pkg",
         "//pkgs/dev/py-packaging:pkg",

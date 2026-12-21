@@ -9,7 +9,7 @@ port(
     portname = "graphql-core",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_graphql_core32_src",
-    deps = ["//pkgs/dev/py-poetry-core:pkg", "//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/dev/py-poetry-core:pkg", "//pkgs/devel/py-setuptools:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/graphql-core",

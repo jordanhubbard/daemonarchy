@@ -10,10 +10,10 @@ _LIBS = [
 cc_binary(
     name = "ssh-add",
     srcs = [
-        "//third_party/openssh:ssh-add.c",
+        "//pkgs/security/openssh:ssh-add.c",
     ] + SKSRCS,
     copts = SSH_COPTS,
-    deps = ["//third_party/openssh:openssh_hdrs"],
+    deps = ["//pkgs/security/openssh:openssh_hdrs"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

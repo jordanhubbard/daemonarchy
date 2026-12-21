@@ -9,7 +9,7 @@ port(
     portname = "AnyEvent-AIO",
     system = "perl_mm",
     src = "@ports_hub//:devel_p5_AnyEvent_AIO_src",
-    deps = ["//pkgs/dev/p5-AnyEvent:pkg", "//pkgs/dev/p5-IO-AIO:pkg"],
+    deps = ["//pkgs/dev/p5-AnyEvent:pkg", "//pkgs/devel/p5-IO-AIO:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "makemaker",

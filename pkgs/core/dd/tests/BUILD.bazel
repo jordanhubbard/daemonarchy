@@ -5,6 +5,6 @@ atf_tests(
     testsdir = "/usr/tests/bin/dd",
     sh = {
         "dd2_test": "dd2_test.sh",
-        "dd_test": "//third_party/netbsd-tests:bin/dd/t_dd.sh",
+        "dd_test": "//pkgs/devel/netbsd-tests:bin/dd/t_dd.sh",
     },
 )

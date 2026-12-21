@@ -19,7 +19,7 @@ filegroup(
 # krb5.h: `echo` of the guard, krb5.hin and the error table headers (krb5.h: krb5.hin ${GENI_ET} in krb5/Makefile), the closing #endif.
 genrule(
     name = "staged_krb5_h",
-    srcs = ["//third_party/krb5:src/include/krb5/krb5.hin"] + ["//pkgs/security/krb5/lib/krb5:%s.h" % e for e in ['krb5_err', 'k5e1_err', 'kdb5_err', 'kv5m_err', 'krb524_err', 'asn1_err']],
+    srcs = ["//pkgs/security/krb5-src:src/include/krb5/krb5.hin"] + ["//pkgs/security/krb5/lib/krb5:%s.h" % e for e in ['krb5_err', 'k5e1_err', 'kdb5_err', 'kv5m_err', 'krb524_err', 'asn1_err']],
     outs = ["staged/krb5/krb5.h"],
     cmd = "(echo '/* This file is generated, please don'\\''t edit it directly.  */'; echo '#ifndef KRB5_KRB5_H_INCLUDED'; " +
           "echo '#define KRB5_KRB5_H_INCLUDED'; cat $(SRCS); echo '#endif /* KRB5_KRB5_H_INCLUDED */') > $@",
@@ -31,11 +31,11 @@ _STAGED = [
     ("krb5/gssapi_err_generic.h", "//pkgs/security/krb5/lib/gssapi:gssapi_err_generic.h"),
     ("krb5/gssapi_err_krb5.h", "//pkgs/security/krb5/lib/gssapi:gssapi_err_krb5.h"),
     ("gssapi/gssapi.h", "//pkgs/security/krb5/lib/gssapi:gssapi.h"),
-    ("gssapi/gssapi_alloc.h", "//third_party/krb5:src/lib/gssapi/generic/gssapi_alloc.h"),
-    ("gssapi/gssapi_ext.h", "//third_party/krb5:src/lib/gssapi/generic/gssapi_ext.h"),
-    ("gssapi/gssapi_generic.h", "//third_party/krb5:src/lib/gssapi/generic/gssapi_generic.h"),
-    ("gssapi/gssapi_krb5.h", "//third_party/krb5:src/lib/gssapi/krb5/gssapi_krb5.h"),
-    ("gssapi/mechglue.h", "//third_party/krb5:src/lib/gssapi/mechglue/mechglue.h"),
+    ("gssapi/gssapi_alloc.h", "//pkgs/security/krb5-src:src/lib/gssapi/generic/gssapi_alloc.h"),
+    ("gssapi/gssapi_ext.h", "//pkgs/security/krb5-src:src/lib/gssapi/generic/gssapi_ext.h"),
+    ("gssapi/gssapi_generic.h", "//pkgs/security/krb5-src:src/lib/gssapi/generic/gssapi_generic.h"),
+    ("gssapi/gssapi_krb5.h", "//pkgs/security/krb5-src:src/lib/gssapi/krb5/gssapi_krb5.h"),
+    ("gssapi/mechglue.h", "//pkgs/security/krb5-src:src/lib/gssapi/mechglue/mechglue.h"),
     ("gssrpc/types.h", "gssrpc/types.h"),
 ]
 
@@ -52,7 +52,7 @@ _STAGED = [
 # The vendored OpenSSL headers (-I crypto/openssl/include), as compile inputs only.
 cc_library(
     name = "openssl_headers",
-    hdrs = ["//third_party/openssl:headers"],
+    hdrs = ["//pkgs/security/openssl-src:headers"],
 )
 
 cc_library(

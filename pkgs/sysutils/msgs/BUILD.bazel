@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/msgs/Makefile: PROG=msgs (msgs.c), LIBADD=tinfow (shared by path).
+_LIBS = ["//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9"]
+
+cc_binary(
+    name = "msgs",
+    srcs = ["msgs.c", "pathnames.h"],
+    deps = ["//pkgs/devel/ncurses-libs/tinfo:tinfow_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "msgs.1",
+])

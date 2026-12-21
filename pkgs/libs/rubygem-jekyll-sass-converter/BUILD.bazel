@@ -9,7 +9,7 @@ port(
     portname = "jekyll-sass-converter",
     system = "gem",
     src = "@ports_hub//:textproc_rubygem_jekyll_sass_converter_src",
-    deps = ["//pkgs/libs/rubygem-sassc:pkg"],
+    deps = ["//pkgs/textproc/rubygem-sassc:pkg"],
     configure_args = [],
     gem_docs = False,
     gem_name = "jekyll-sass-converter-2.2.0",

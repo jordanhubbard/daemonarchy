@@ -9,7 +9,7 @@ port(
     portname = "texttable",
     system = "python_distutils",
     src = "@ports_hub//:textproc_py_texttable_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

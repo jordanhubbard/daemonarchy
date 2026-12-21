@@ -7,9 +7,9 @@ load("//build:lib.bzl", "shared_link")
 # libpfctl is an INTERNALLIB (static), compiled in from source; as the system binary shows, libm and
 # libmd are shared and so is libnv, which libpfctl needs. The pf.os file (CONFS) is not part of the rule.
 _LIBS = [
-    "//pkgs/core/msun:libm.so.5",
-    "//pkgs/core/libmd:libmd.so.7",
-    "//pkgs/core/libnv:libnv.so.1",
+    "//pkgs/libc/msun:libm.so.5",
+    "//pkgs/libc/libmd:libmd.so.7",
+    "//pkgs/libc/libnv:libnv.so.1",
 ]
 
 genrule(
@@ -45,9 +45,9 @@ cc_binary(
     ],
     includes = ["."],
     deps = [
-        "//pkgs/core/libmd:md_headers",
-        "//pkgs/core/libnv:nv_headers",
-        "//pkgs/core/libpfctl:pfctl",
+        "//pkgs/libc/libmd:md_headers",
+        "//pkgs/libc/libnv:nv_headers",
+        "//pkgs/devel/libpfctl:pfctl",
     ],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],

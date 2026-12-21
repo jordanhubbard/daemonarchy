@@ -10,11 +10,11 @@ _LIBS = [
 cc_binary(
     name = "scp",
     srcs = [
-        "//third_party/openssh:scp.c",
-        "//third_party/openssh:progressmeter.c",
+        "//pkgs/security/openssh:scp.c",
+        "//pkgs/security/openssh:progressmeter.c",
     ] + SKSRCS + SFTP_CLIENT_SRCS,
     copts = SSH_COPTS,
-    deps = ["//third_party/openssh:openssh_hdrs"],
+    deps = ["//pkgs/security/openssh:openssh_hdrs"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

@@ -7,13 +7,13 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 # Written out rather than with freebsd_lib: libthr has no native rule and is linked from the system (-lthr, giving
 # NEEDED libthr.so.3 as shipped), which freebsd_lib cannot express.
 _SRCS = [
-    "//third_party/blocklist:lib/bl.c",
-    "//third_party/blocklist:lib/blocklist.c",
-    "//third_party/blocklist:port/vsyslog_r.c",
-    "//third_party/blocklist:include/bl.h",
-    "//third_party/blocklist:include/blocklist.h",
-    "//third_party/blocklist:port/config.h",
-    "//third_party/blocklist:port/port.h",
+    "//pkgs/security/blocklist:lib/bl.c",
+    "//pkgs/security/blocklist:lib/blocklist.c",
+    "//pkgs/security/blocklist:port/vsyslog_r.c",
+    "//pkgs/security/blocklist:include/bl.h",
+    "//pkgs/security/blocklist:include/blocklist.h",
+    "//pkgs/security/blocklist:port/config.h",
+    "//pkgs/security/blocklist:port/port.h",
 ]
 
 cc_library(
@@ -33,14 +33,14 @@ cc_library(
         "-DHAVE_SYS_CDEFS_H",
         "-Wno-thread-safety-analysis",
     ],
-    deps = ["//third_party/blocklist:headers"],
+    deps = ["//pkgs/security/blocklist:headers"],
     alwayslink = True,
     visibility = ["//visibility:public"],
 )
 
 cc_library(
     name = "blocklist_headers",
-    deps = ["//third_party/blocklist:headers"],
+    deps = ["//pkgs/security/blocklist:headers"],
     visibility = ["//visibility:public"],
 )
 

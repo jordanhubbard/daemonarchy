@@ -3,17 +3,17 @@ load("//build:lib.bzl", "shared_link")
 
 # usr.sbin/syslogd/Makefile: SRCS=syslogd.c ttymsg.c (.PATH usr.bin/wall, ttymsg.c exported by //usr.bin/wall), plus with MK_CASPER != no (default on) syslogd_cap.c syslogd_cap_config.c syslogd_cap_log.c, -DWITH_CASPER and LIBADD += cap_net casper nv; -DINET -DINET6 with MK_INET_SUPPORT and MK_INET6_SUPPORT (on); CFLAGS -I usr.bin/wall; LIBADD=util. The MK_LPR/MK_PPP syslog.d CONFS and the tests subdirectory are not part of the program.
 _LIBS = [
-    "//pkgs/core/libutil:libutil.so.10",
-    "//pkgs/core/libcasper/services/cap_net:libcap_net.so.1",
-    "//pkgs/core/libcasper/libcasper:libcasper.so.1",
-    "//pkgs/core/libnv:libnv.so.1",
+    "//pkgs/libc/libutil:libutil.so.10",
+    "//pkgs/devel/libcasper/services/cap_net:libcap_net.so.1",
+    "//pkgs/devel/libcasper/libcasper:libcasper.so.1",
+    "//pkgs/libc/libnv:libnv.so.1",
 ]
 
 cc_binary(
     name = "syslogd",
-    srcs = ["syslogd.c", "syslogd_cap.c", "syslogd_cap_config.c", "syslogd_cap_log.c", "//pkgs/core/wall:ttymsg.c", "//pkgs/core/wall:ttymsg.h"] + glob(["*.h"]),
-    copts = ["-DWITH_CASPER", "-DINET", "-DINET6", "-Ipkgs/core/wall"],
-    deps = ["//pkgs/core/libutil:util_headers", "//pkgs/core/libcasper/services/cap_net:cap_net_headers", "//pkgs/core/libcasper/libcasper:casper_headers", "//pkgs/core/libnv:nv_headers"],
+    srcs = ["syslogd.c", "syslogd_cap.c", "syslogd_cap_config.c", "syslogd_cap_log.c", "//pkgs/sysutils/wall:ttymsg.c", "//pkgs/sysutils/wall:ttymsg.h"] + glob(["*.h"]),
+    copts = ["-DWITH_CASPER", "-DINET", "-DINET6", "-Ipkgs/sysutils/wall"],
+    deps = ["//pkgs/libc/libutil:util_headers", "//pkgs/devel/libcasper/services/cap_net:cap_net_headers", "//pkgs/devel/libcasper/libcasper:casper_headers", "//pkgs/libc/libnv:nv_headers"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:devel_py_cyclopts_src",
     deps = [
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-attrs:pkg",
         "//pkgs/libs/py-docstring_parser:pkg",
         "//pkgs/libs/py-rich:pkg",

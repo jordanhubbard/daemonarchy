@@ -1,0 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/nc/Makefile, read by hand: PROG=nc, SRCS=netcat.c atomicio.c socks.c (contrib/netcat on .PATH), CFLAGS+=-DIPSEC
+# and, with MK_STATS (default yes) -DWITH_STATS; LIBADD=ipsec sbuf stats (shared by path).
+_LIBS = [
+    "//pkgs/security/libipsec:libipsec.so.4",
+    "//pkgs/libc/libsbuf:libsbuf.so.6",
+    "//pkgs/devel/libstats:libstats.so.0",
+]
+
+cc_binary(
+    name = "nc",
+    srcs = ["//pkgs/net/netcat:netcat.c", "//pkgs/net/netcat:atomicio.c", "//pkgs/net/netcat:socks.c", "//pkgs/net/netcat:atomicio.h"],
+    copts = ["-DIPSEC", "-DWITH_STATS"],
+    deps = [
+        "//pkgs/security/libipsec:ipsec_headers",
+        "//pkgs/libc/libsbuf:sbuf_headers",
+        "//pkgs/devel/libstats:stats_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,40 @@
+load("//pkgs/devel/libz:zl.bzl", "freebsd_lib_ex")
+
+# lib/libbsddialog/Makefile, read by hand: LIB=bsddialog, PRIVATELIB (libprivatebsddialog.so.0), SHLIB_MAJOR=0, the 11
+# sources of contrib/bsddialog/lib (.PATH, plus lib_util.h); CFLAGS -D_XOPEN_SOURCE_EXTENDED; LIBADD=ncursesw tinfow.
+# ncursesw and tinfow are the native //lib/ncurses libraries, linked by path (NEEDED as in the installed one, no RUNPATH), and
+# <curses.h> is the generated one of lib/ncurses/tinfo.
+freebsd_lib_ex(
+    name = "bsddialog",
+    shlib_major = 0,
+    private = True,
+    srcs = [
+        "//pkgs/devel/bsddialog:lib/barbox.c",
+        "//pkgs/devel/bsddialog:lib/datebox.c",
+        "//pkgs/devel/bsddialog:lib/formbox.c",
+        "//pkgs/devel/bsddialog:lib/lib_util.c",
+        "//pkgs/devel/bsddialog:lib/libbsddialog.c",
+        "//pkgs/devel/bsddialog:lib/menubox.c",
+        "//pkgs/devel/bsddialog:lib/messagebox.c",
+        "//pkgs/devel/bsddialog:lib/slider.c",
+        "//pkgs/devel/bsddialog:lib/textbox.c",
+        "//pkgs/devel/bsddialog:lib/theme.c",
+        "//pkgs/devel/bsddialog:lib/timebox.c",
+    ],
+    hdrs = [
+        "//pkgs/devel/bsddialog:lib/bsddialog.h",
+        "//pkgs/devel/bsddialog:lib/bsddialog_progressview.h",
+        "//pkgs/devel/bsddialog:lib/bsddialog_theme.h",
+        "//pkgs/devel/bsddialog:lib/lib_util.h",
+    ],
+    copts = ["-D_XOPEN_SOURCE_EXTENDED"],
+    shared_deps = [
+        "//pkgs/devel/ncurses-libs/ncurses:libncursesw.so.9",
+        "//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9",
+    ],
+    deps = [
+        "//pkgs/devel/ncurses-libs/ncurses:ncursesw_headers",
+        "//pkgs/devel/ncurses-libs/tinfo:tinfow_headers",
+    ],
+    includes = ["../bsddialog/lib"],
+)

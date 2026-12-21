@@ -33,7 +33,7 @@ sys.path.insert(0, HERE)
 import manifest as mf  # noqa: E402
 
 INDEX_FORMAT = "daemonarchy-index/1"
-CATALOG_FORMAT = "daemonarchy-profiles/1"      # the installer's existing catalog format (system/installer catalog.py)
+CATALOG_FORMAT = "daemonarchy-profiles/1"      # the installer's existing catalog format (pkgs/sysutils/daemonarchy-install catalog.py)
 
 
 def load_dist():

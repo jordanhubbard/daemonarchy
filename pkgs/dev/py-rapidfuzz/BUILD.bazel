@@ -11,9 +11,9 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_rapidfuzz_src",
     deps = [
-        "//pkgs/dev/ninja:pkg",
-        "//pkgs/dev/rapidfuzz-cpp:pkg",
-        "//pkgs/dev/taskflow:pkg",
+        "//pkgs/devel/ninja:pkg",
+        "//pkgs/devel/rapidfuzz-cpp:pkg",
+        "//pkgs/devel/taskflow:pkg",
         "//pkgs/dev/py-rapidfuzz-capi:pkg",
         "//pkgs/dev/py-scikit-build-core:pkg",
         "//pkgs/dev/py-scikit-build:pkg",

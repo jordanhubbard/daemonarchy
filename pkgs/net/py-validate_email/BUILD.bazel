@@ -9,7 +9,7 @@ port(
     portname = "validate_email",
     system = "python_distutils",
     src = "@ports_hub//:mail_py_validate_email_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/net/py-py3dns:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/net/py-py3dns:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

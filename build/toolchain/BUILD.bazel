@@ -9,16 +9,16 @@ filegroup(name = "empty")
 # The stage-1 compiler and linker (--//sysroot:native_cc): clang and lld from this tree and the libraries they load.
 native_cc_tools(
     name = "native_tools",
-    clang = "//pkgs/dev/clang/clang:clang",
-    lld = "//pkgs/dev/clang/lld:ld.lld",
+    clang = "//pkgs/toolchain/clang-dev/clang:clang",
+    lld = "//pkgs/toolchain/clang-dev/lld:ld.lld",
     libs = [
-        "//pkgs/dev/clang/libclang:libprivateclang.so.21",
-        "//pkgs/dev/clang/libllvm:libprivatellvm.so.21",
-        "//pkgs/libs/libz:libz.so.6",
-        "//pkgs/libs/libzstd:libprivatezstd.so.5",
-        "//pkgs/libs/libexecinfo:libexecinfo.so.1",
-        "//pkgs/libs/ncurses/ncurses:libncursesw.so.9",
-        "//pkgs/libs/ncurses/tinfo:libtinfow.so.9",
+        "//pkgs/toolchain/clang-dev/libclang:libprivateclang.so.21",
+        "//pkgs/toolchain/clang-dev/libllvm:libprivatellvm.so.21",
+        "//pkgs/devel/libz:libz.so.6",
+        "//pkgs/devel/libzstd:libprivatezstd.so.5",
+        "//pkgs/devel/libexecinfo:libexecinfo.so.1",
+        "//pkgs/devel/ncurses-libs/ncurses:libncursesw.so.9",
+        "//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9",
     ],
 )
 

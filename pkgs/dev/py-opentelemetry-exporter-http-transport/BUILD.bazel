@@ -10,7 +10,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_opentelemetry_exporter_http_transport_src",
     deps = [
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-opentelemetry-api:pkg",
         "//pkgs/net/py-urllib3:pkg",
     ],

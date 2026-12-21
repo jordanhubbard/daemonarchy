@@ -1,0 +1,30 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/cron/crontab/Makefile: PROG=crontab, SRCS=crontab.c, CFLAGS+=-I../cron, LIBADD=cron md util (cron is
+# the internal static library in ../lib; md and util are linked shared, by path, as shipped). The setuid install
+# mode is an install step.
+_LIBS = [
+    "//pkgs/libc/libmd:libmd.so.7",
+    "//pkgs/libc/libutil:libutil.so.10",
+]
+
+cc_binary(
+    name = "crontab",
+    srcs = ["crontab.c"],
+    deps = [
+        "//pkgs/libc/libmd:md_headers",
+        "//pkgs/libc/libutil:util_headers",
+        "//pkgs/sysutils/cron/cron:cron_headers",
+        "//pkgs/sysutils/cron/lib:cron",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "crontab.1",
+    "crontab.5",
+])

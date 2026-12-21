@@ -10,7 +10,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_pytest_codspeed_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/dev/py-pytest:pkg",
         "//pkgs/libs/py-rich:pkg",

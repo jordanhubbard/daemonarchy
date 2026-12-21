@@ -9,7 +9,7 @@ port(
     portname = "latexcodec",
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_latexcodec_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
     dos2unix = ["all"],
     autoplist = True,
     plist_sub = {

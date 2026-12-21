@@ -8,7 +8,7 @@ cc_binary(
     visibility = ["//visibility:public"],
 )
 
-# rip6query includes route6d.h (its Makefile has -I../route6d).
+# rip6query includes route6d.h (its Makefile has -I.).
 exports_files(["route6d.h"])
 
 # nix: source files installed by the Makefile (nix/gen-components.py)

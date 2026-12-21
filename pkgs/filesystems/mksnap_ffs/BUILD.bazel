@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# sbin/mksnap_ffs/Makefile: SRCS=mksnap_ffs.c, LIBADD=util.
+cc_binary(
+    name = "mksnap_ffs",
+    srcs = ["mksnap_ffs.c"],
+    deps = ["//pkgs/libc/libutil:util"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "mksnap_ffs.8",
+])

@@ -7,9 +7,9 @@
 REQUIRED CLOSURE = union of manifests base + desktop, for amd64, aarch64
 
 Manifest roots (51)
-  imported          installer-base bazel://system/installer:daemonarchy_install system/installer/BUILD.bazel defines daemonarchy_install
-  imported          installer-base bazel://system/shims:shims_nix     system/shims/BUILD.bazel defines shims_nix
-  imported          installer-base port:textproc/jq                   pkgs/libs/jq
+  imported          installer-base bazel://pkgs/sysutils/daemonarchy-install:daemonarchy_install pkgs/sysutils/daemonarchy-install/BUILD.bazel defines daemonarchy_install
+  imported          installer-base bazel://pkgs/core/shims:shims_nix     pkgs/core/shims/BUILD.bazel defines shims_nix
+  imported          installer-base port:textproc/jq                   pkgs/textproc/jq
   unconverted       desktop   port:archivers/7-zip               port exists in the ports tree, not in the converted index
   unconverted       desktop   port:audio/cliamp                  port exists in the ports tree, not in the converted index
   unconverted       installer-base port:databases/py-sqlite3          port exists in the ports tree, not in the converted index

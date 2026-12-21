@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:devel_py_behave_src",
     patches = glob(["files/patch-*"]),
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/dev/py-colorama:pkg",
         "//pkgs/dev/py-cucumber-expressions:pkg",

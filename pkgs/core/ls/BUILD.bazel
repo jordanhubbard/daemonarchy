@@ -15,7 +15,7 @@ cc_binary(
         "//build/config:ls_colors_on": ["-DCOLORLS"],
         "//conditions:default": [],
     }),
-    deps = ["//pkgs/core/libutil:util"],
+    deps = ["//pkgs/libc/libutil:util"],
     linkopts = select({
         "//build/config:ls_colors_on": ["-ltermcapw"],
         "//conditions:default": [],

@@ -9,7 +9,7 @@ port(
     portname = "Params-Classify",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Params_Classify_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-Devel-CallChecker:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-Devel-CallChecker:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

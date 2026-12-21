@@ -10,7 +10,7 @@ port(
     system = "gnu_configure",
     src = "@ports_hub//:net_openpgm_src",
     patches = glob(["files/patch-*"]),
-    extra_tools = ["//pkgs/dev/automake:pkg"],
+    extra_tools = ["//pkgs/devel/automake:pkg"],
     autoreconf = "2.73",
     configure_args = [],
     install_target = "install-strip",

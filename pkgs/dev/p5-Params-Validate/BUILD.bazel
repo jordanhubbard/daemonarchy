@@ -9,7 +9,7 @@ port(
     portname = "Params-Validate",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Params_Validate_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-Module-Implementation:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-Module-Implementation:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

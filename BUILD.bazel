@@ -28,7 +28,7 @@ exports_files(glob(
 
 alias(
     name = "shims_nix",
-    actual = "//system/shims:shims_nix",
+    actual = "//pkgs/core/shims:shims_nix",
 )
 
 # `bazel build //:world` stages every imported native program and shared library the way /usr/obj lays them out

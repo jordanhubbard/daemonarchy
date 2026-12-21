@@ -9,7 +9,7 @@ port(
     portname = "Encode-Detect",
     system = "perl_build",
     src = "@ports_hub//:converters_p5_Encode_Detect_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

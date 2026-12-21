@@ -16,7 +16,7 @@ port(
         "//pkgs/dev/rubygem-concurrent-ruby:pkg",
         "//pkgs/net/rubygem-connection_pool:pkg",
         "//pkgs/dev/rubygem-drb:pkg",
-        "//pkgs/dev/rubygem-i18n:pkg",
+        "//pkgs/devel/rubygem-i18n:pkg",
         "//pkgs/dev/rubygem-logger:pkg",
         "//pkgs/dev/rubygem-minitest:pkg",
         "//pkgs/security/rubygem-securerandom:pkg",

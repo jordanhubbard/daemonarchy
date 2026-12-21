@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:textproc_p5_XML_LibXML_src",
     patches = glob(["files/patch-*"]),
     deps = [
-        "//pkgs/libs/libxml2:pkg",
+        "//pkgs/textproc/libxml2:pkg",
         "//pkgs/libs/p5-XML-NamespaceSupport:pkg",
         "//pkgs/libs/p5-XML-SAX:pkg",
     ],

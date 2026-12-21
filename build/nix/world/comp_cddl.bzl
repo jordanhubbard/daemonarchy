@@ -3,7 +3,7 @@ COMPONENTS = [
     {
         "dir": "cddl/lib/libavl",
         "files": {
-            "//pkgs/storage/libavl:libavl.so.2": "lib:444",
+            "//pkgs/filesystems/libavl:libavl.so.2": "lib:444",
         },
         "symlinks": [
             "usr/lib/libavl.so:../../lib/libavl.so.2",
@@ -13,7 +13,7 @@ COMPONENTS = [
     {
         "dir": "cddl/lib/libnvpair",
         "files": {
-            "//pkgs/storage/libnvpair:libnvpair.so.2": "lib:444",
+            "//pkgs/filesystems/libnvpair:libnvpair.so.2": "lib:444",
         },
         "symlinks": [
             "usr/lib/libnvpair.so:../../lib/libnvpair.so.2",
@@ -22,7 +22,7 @@ COMPONENTS = [
     {
         "dir": "cddl/lib/libspl",
         "files": {
-            "//pkgs/storage/libspl:libspl.so.2": "lib:444",
+            "//pkgs/filesystems/libspl:libspl.so.2": "lib:444",
         },
         "symlinks": [
             "usr/lib/libspl.so:../../lib/libspl.so.2",
@@ -31,7 +31,7 @@ COMPONENTS = [
     {
         "dir": "cddl/lib/libumem",
         "files": {
-            "//pkgs/storage/libumem:libumem.so.2": "lib:444",
+            "//pkgs/filesystems/libumem:libumem.so.2": "lib:444",
         },
         "symlinks": [
             "usr/lib/libumem.so:../../lib/libumem.so.2",
@@ -41,7 +41,7 @@ COMPONENTS = [
     {
         "dir": "cddl/lib/libzfs",
         "files": {
-            "//pkgs/storage/libzfs:libzfs.so.4": "lib:444",
+            "//pkgs/filesystems/libzfs:libzfs.so.4": "lib:444",
         },
         "symlinks": [
             "usr/lib/libzfs.so:../../lib/libzfs.so.4",
@@ -51,7 +51,7 @@ COMPONENTS = [
     {
         "dir": "cddl/lib/libzfs_core",
         "files": {
-            "//pkgs/storage/libzfs_core:libzfs_core.so.2": "lib:444",
+            "//pkgs/filesystems/libzfs_core:libzfs_core.so.2": "lib:444",
         },
         "symlinks": [
             "usr/lib/libzfs_core.so:../../lib/libzfs_core.so.2",
@@ -61,7 +61,7 @@ COMPONENTS = [
     {
         "dir": "cddl/lib/libzfsbootenv",
         "files": {
-            "//pkgs/storage/libzfsbootenv:libzfsbootenv.so.1": "lib:444",
+            "//pkgs/filesystems/libzfsbootenv:libzfsbootenv.so.1": "lib:444",
         },
         "symlinks": [
             "usr/lib/libzfsbootenv.so:../../lib/libzfsbootenv.so.1",
@@ -71,7 +71,7 @@ COMPONENTS = [
     {
         "dir": "cddl/lib/libzutil",
         "files": {
-            "//pkgs/storage/libzutil:libzutil.so.2": "lib:444",
+            "//pkgs/filesystems/libzutil:libzutil.so.2": "lib:444",
         },
         "symlinks": [
             "usr/lib/libzutil.so:../../lib/libzutil.so.2",
@@ -80,31 +80,31 @@ COMPONENTS = [
     {
         "dir": "cddl/share/zfs/compatibility.d",
         "files": {
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/compat-2018": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/compat-2019": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/compat-2020": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/compat-2021": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/freebsd-11.0": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/freebsd-11.2": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/freebsd-11.3": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/freenas-9.10.2": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/grub2-2.06": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/grub2-2.12": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfsonosx-1.7.0": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfsonosx-1.8.1": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfsonosx-1.9.3": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.0-freebsd": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.0-linux": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.1-freebsd": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.1-linux": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.2": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.3": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.4": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/zol-0.6.1": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/zol-0.6.4": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/zol-0.6.5": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/zol-0.7": "usr/share/zfs/compatibility.d:444",
-            "//kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/zol-0.8": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/compat-2018": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/compat-2019": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/compat-2020": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/compat-2021": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/freebsd-11.0": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/freebsd-11.2": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/freebsd-11.3": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/freenas-9.10.2": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/grub2-2.06": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/grub2-2.12": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfsonosx-1.7.0": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfsonosx-1.8.1": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfsonosx-1.9.3": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.0-freebsd": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.0-linux": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.1-freebsd": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.1-linux": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.2": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.3": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/openzfs-2.4": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/zol-0.6.1": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/zol-0.6.4": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/zol-0.6.5": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/zol-0.7": "usr/share/zfs/compatibility.d:444",
+            "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/compatibility.d/zol-0.8": "usr/share/zfs/compatibility.d:444",
         },
         "links": [
             "usr/share/zfs/compatibility.d/2018:usr/share/zfs/compatibility.d/compat-2018",

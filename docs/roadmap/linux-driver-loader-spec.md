@@ -1,4 +1,4 @@
-# Linux device driver loader and KBI specification (`//kernel/linuxdrv`, MONO-001)
+# Linux device driver loader and KBI specification (`//pkgs/kernel/linuxdrv`, MONO-001)
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
@@ -7,12 +7,12 @@
 
 ## Goal and architectural boundary
 
-Daemonarchy 1.7 keeps a heavily modified FreeBSD kernel (`//kernel/core`) while enabling Linux device drivers to load cleanly for hardware where Linux is the primary driver ecosystem—notably **Raspberry Pi 4/5 VideoCore (`vc4`/`v3d`/RP1)**, **DRM/KMS GPUs (`amdgpu`, `i915`/`xe`, `virtio-gpu`, NVIDIA open-gpu-kernel-modules)**, and **wireless NICs (`brcmfmac`, `iwlwifi`)**.
+Daemonarchy 1.7 keeps a heavily modified FreeBSD kernel (`//pkgs/kernel/core`) while enabling Linux device drivers to load cleanly for hardware where Linux is the primary driver ecosystem—notably **Raspberry Pi 4/5 VideoCore (`vc4`/`v3d`/RP1)**, **DRM/KMS GPUs (`amdgpu`, `i915`/`xe`, `virtio-gpu`, NVIDIA open-gpu-kernel-modules)**, and **wireless NICs (`brcmfmac`, `iwlwifi`)**.
 
-To avoid the fragility of unversioned out-of-tree driver shims, `//kernel/linuxdrv` separates driver loading into two explicit tiers:
+To avoid the fragility of unversioned out-of-tree driver shims, `//pkgs/kernel/linuxdrv` separates driver loading into two explicit tiers:
 
 ### Tier A (Primary 1.7 target) — Source-compiled Linux drivers (`kmod_linux_pkg`)
-- Linux driver sources (either in-tree under `//drivers/linux/<name>` or fetched hermetically by SHA-256 via `//build/fetch`) compile inside the Daemonarchy monorepo using Bazel's `kmod_linux_pkg` rule (`build/rules/kbi.bzl`) against `//kernel/linuxdrv:kbi`.
+- Linux driver sources (either in-tree under `//drivers/linux/<name>` or fetched hermetically by SHA-256 via `//build/fetch`) compile inside the Daemonarchy monorepo using Bazel's `kmod_linux_pkg` rule (`build/rules/kbi.bzl`) against `//pkgs/kernel/linuxdrv:kbi`.
 - Every compiled driver `.ko` stamps the exact SHA-256 `linuxdrv:<kbi.digest>` into its Nix package metadata (`nix-support/meta.json` and `requires`). `//build/nix:nix_system_index` and `nix-install` refuse any kernel/driver combination whose KBI digest does not match.
 - **Why Tier A comes first:**
   - Full compiler type-checking across both `amd64` and `aarch64` with zero silent `struct` layout corruption.
@@ -23,14 +23,14 @@ To avoid the fragility of unversioned out-of-tree driver shims, `//kernel/linuxd
 Loading unmodified, pre-compiled binary Linux `.ko` modules is far more constrained than source-compiled drivers because Linux has no stable internal kernel ABI (`struct` layouts, inline helpers, and `CONFIG_*` flags vary per kernel build). If Tier B is enabled for specific vendor-only binary modules:
 
 1. **Pinned Linux ABI profile:** Declare one fixed target Linux LTS profile (e.g., `6.12.x`, fixed `CONFIG_*` layout, `amd64` and `aarch64` separately) with generated `modversions` CRC tables.
-2. **In-kernel ELF64 relocator (`//kernel/linuxdrv/loader`):** Parse relocatable Linux `.ko` ELF objects, resolve `EXPORT_SYMBOL` / `EXPORT_SYMBOL_GPL` against an explicit trampoline table (wrapping opaque Linux structs like `struct device`, `struct pci_dev`, `struct net_device`, `struct sk_buff`, `struct file`), and wire `linux_init_module` / `linux_finit_module` / `linux_delete_module` to it.
+2. **In-kernel ELF64 relocator (`//pkgs/kernel/linuxdrv/loader`):** Parse relocatable Linux `.ko` ELF objects, resolve `EXPORT_SYMBOL` / `EXPORT_SYMBOL_GPL` against an explicit trampoline table (wrapping opaque Linux structs like `struct device`, `struct pci_dev`, `struct net_device`, `struct sk_buff`, `struct file`), and wire `linux_init_module` / `linux_finit_module` / `linux_delete_module` to it.
 3. **Mandatory trust gate:** Binary `.ko` loading is **disabled unless signed** under the system's verified-boot trust anchor (or explicitly enabled in a developer-mode boot profile); unsigned arbitrary kernel code loading is never enabled by default.
 
 ## Current `linuxkpi` baseline vs. target Linux 6.12 drivers
 
 `daemonarchy-src/sys/compat/linuxkpi/` already provides 52 implementation files and 251 headers covering PCI (`linux_pci.c`), USB (`linux_usb.c`), 802.11 (`linux_80211.c`, `linux_80211_macops.c`), I2C (`linux_i2c.c`), RCU (`linux_rcu.c`), folios/pages (`linux_folio.c`, `linux_page.c`, `linuxkpi_page_pool.c`), workqueues/kthreads/hrtimers, `sk_buff`/`netdev`, `kobject`/`devres`, firmware loading, HDMI, and DRM aperture helpers.
 
-Auditing target Linux 6.12 LTS drivers against those 251 headers reveals four concrete gap areas that `//kernel/linuxdrv` must close:
+Auditing target Linux 6.12 LTS drivers against those 251 headers reveals four concrete gap areas that `//pkgs/kernel/linuxdrv` must close:
 
 1. **ARM SoC / Device Tree / Platform Driver Facet (`kbi_platform_of`) — required for Pi 4/5 VideoCore (`vc4`, `v3d`, `rp1`):**
    - Immediate missing headers observed in Linux 6.12 `vc4_drv.c` and `v3d_drv.c`: `linux/clk.h`, `linux/reset.h`, `linux/component.h`, `linux/of_device.h`, `linux/of_platform.h`.
@@ -48,15 +48,15 @@ Auditing target Linux 6.12 LTS drivers against those 251 headers reveals four co
 4. **Core Driver Runtime Facet (`kbi_core`):**
    - Formalize exported symbols from `linuxkpi` (`kmalloc`/`kvalloc`, `devm_*`, `rcu_*`, `workqueue`, `xarray`, `idr`, `firmware`, `dma_alloc_coherent`, `iommu`/`swiotlb`, `seq_file`, `debugfs`) into versioned symbol manifests.
 
-## Modular `//kernel/linuxdrv` KBI layout
+## Modular `//pkgs/kernel/linuxdrv` KBI layout
 
-Expand the initial `//kernel/linuxdrv:kbi` target (landed in Phase 1) into composable facets as Phase 2 imports `//kernel/`:
+Expand the initial `//pkgs/kernel/linuxdrv:kbi` target (landed in Phase 1) into composable facets as Phase 2 imports `//kernel/`:
 
-- `//kernel/linuxdrv:kbi_core` — memory, locking, RCU, workqueues, kobject, devres, firmware, DMA.
-- `//kernel/linuxdrv:kbi_pci` — PCI/MSI-X/aperture/ACPI helpers (extends `kbi_core`).
-- `//kernel/linuxdrv:kbi_platform_of` — `platform_driver`, Device Tree (`of_*`), `clk`, `reset`, `regulator`, `mbox`, `component`, `pm_runtime` (extends `kbi_core`).
-- `//kernel/linuxdrv:kbi_drm` — DRM/KMS/GEM/TTM/`drm_sched`/`dma_buf`/`dma_fence` core.
-- `//kernel/linuxdrv:kbi_net80211` — `sk_buff`, `netdev`, `cfg80211`/`mac80211`, SDIO/PCIe Wi-Fi helpers.
+- `//pkgs/kernel/linuxdrv:kbi_core` — memory, locking, RCU, workqueues, kobject, devres, firmware, DMA.
+- `//pkgs/kernel/linuxdrv:kbi_pci` — PCI/MSI-X/aperture/ACPI helpers (extends `kbi_core`).
+- `//pkgs/kernel/linuxdrv:kbi_platform_of` — `platform_driver`, Device Tree (`of_*`), `clk`, `reset`, `regulator`, `mbox`, `component`, `pm_runtime` (extends `kbi_core`).
+- `//pkgs/kernel/linuxdrv:kbi_drm` — DRM/KMS/GEM/TTM/`drm_sched`/`dma_buf`/`dma_fence` core.
+- `//pkgs/kernel/linuxdrv:kbi_net80211` — `sk_buff`, `netdev`, `cfg80211`/`mac80211`, SDIO/PCIe Wi-Fi helpers.
 
 Each facet exposes a `KernelKbiInfo` target with explicit headers and a checked-in `*.symbols` file. Any kernel change that alters an exported header or symbol changes `kbi.digest`, automatically invalidates dependent driver targets in Bazel, and bumps `//build/sysroot:fingerprint`.
 

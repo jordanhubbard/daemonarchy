@@ -6,16 +6,16 @@ load("//build:lib.bzl", "freebsd_lib")
 freebsd_lib(
     name = "auditd",
     shlib_major = 5,
-    srcs = ["//third_party/openbsm:libauditd/auditd_lib.c"],
-    hdrs = ["//third_party/openbsm:libbsm_hdrs"],
+    srcs = ["//pkgs/security/openbsm:libauditd/auditd_lib.c"],
+    hdrs = ["//pkgs/security/openbsm:libbsm_hdrs"],
     copts = [
-        "-Ithird_party/openbsm",
-        "-Ithird_party/openbsm/libbsm",
+        "-Ipkgs/security/openbsm",
+        "-Ipkgs/security/openbsm/libbsm",
         "-Wno-cast-align",
     ],
     includes = [
-        "../../../third_party/openbsm",
-        "../../../third_party/openbsm/libbsm",
+        "../openbsm",
+        "../openbsm/libbsm",
     ],
     so_stem = "privateauditd",
 )

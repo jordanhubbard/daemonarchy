@@ -29,8 +29,8 @@ package(default_visibility = ["//visibility:public"])
 pam_module(
     name = "pam_nologin",
     srcs = ["pam_nologin/pam_nologin.c"],
-    shared_deps = ["//pkgs/core/libutil:libutil.so.10"],
-    deps = ["//pkgs/core/libutil:util_headers"],
+    shared_deps = ["//pkgs/libc/libutil:libutil.so.10"],
+    deps = ["//pkgs/libc/libutil:util_headers"],
 )
 
 # pam_login_access: SRCS=pam_login_access.c login_access.c (pam_login_access.h is next to them).
@@ -47,23 +47,23 @@ pam_module(
 pam_module(
     name = "pam_passwdqc",
     srcs = [
-        "//third_party/pam_modules:pam_passwdqc/pam_passwdqc.c",
-        "//third_party/pam_modules:pam_passwdqc/passwdqc_check.c",
-        "//third_party/pam_modules:pam_passwdqc/passwdqc_random.c",
-        "//third_party/pam_modules:pam_passwdqc/wordset_4k.c",
+        "//pkgs/security/pam_modules:pam_passwdqc/pam_passwdqc.c",
+        "//pkgs/security/pam_modules:pam_passwdqc/passwdqc_check.c",
+        "//pkgs/security/pam_modules:pam_passwdqc/passwdqc_random.c",
+        "//pkgs/security/pam_modules:pam_passwdqc/wordset_4k.c",
     ],
-    textual_hdrs = ["//third_party/pam_modules:headers"],
-    copts = ["-Ithird_party/pam_modules/pam_passwdqc"],
-    shared_deps = ["//pkgs/core/libcrypt:libcrypt.so.5"],
-    deps = ["//pkgs/core/libcrypt:crypt_headers"],
+    textual_hdrs = ["//pkgs/security/pam_modules:headers"],
+    copts = ["-Ipkgs/security/pam_modules/pam_passwdqc"],
+    shared_deps = ["//pkgs/libc/libcrypt:libcrypt.so.5"],
+    deps = ["//pkgs/libc/libcrypt:crypt_headers"],
 )
 
 # pam_radius: LIBADD+=radius.
 pam_module(
     name = "pam_radius",
     srcs = ["pam_radius/pam_radius.c"],
-    shared_deps = ["//pkgs/libs/libradius:libradius.so.4"],
-    deps = ["//pkgs/libs/libradius:radius_headers"],
+    shared_deps = ["//pkgs/security/libradius:libradius.so.4"],
+    deps = ["//pkgs/security/libradius:radius_headers"],
 )
 
 # pam_ssh: SSHDIR=crypto/openssh, CFLAGS+=-I${SSHDIR} -include ssh_namespace.h, LIBADD=ssh (libprivatessh).
@@ -71,20 +71,20 @@ pam_module(
     name = "pam_ssh",
     srcs = ["pam_ssh/pam_ssh.c"],
     copts = [
-        "-Ithird_party/openssh",
+        "-Ipkgs/security/openssh",
         "-include",
         "ssh_namespace.h",
     ],
     shared_deps = ["//pkgs/security/libssh:libprivatessh.so.5"],
-    deps = ["//third_party/openssh:openssh_hdrs"],
+    deps = ["//pkgs/security/openssh:openssh_hdrs"],
 )
 
 # pam_tacplus: LIBADD+=tacplus.
 pam_module(
     name = "pam_tacplus",
     srcs = ["pam_tacplus/pam_tacplus.c"],
-    shared_deps = ["//pkgs/libs/libtacplus:libtacplus.so.5"],
-    deps = ["//pkgs/libs/libtacplus:tacplus_headers"],
+    shared_deps = ["//pkgs/security/libtacplus:libtacplus.so.5"],
+    deps = ["//pkgs/security/libtacplus:tacplus_headers"],
 )
 
 # pam_unix: LIBADD+=util crypt, and with MK_NIS not "no" (the option has no entry in src.opts.mk, so it is not "no") CFLAGS+=-DYP, LIBADD+=ypclnt.
@@ -93,14 +93,14 @@ pam_module(
     srcs = ["pam_unix/pam_unix.c"],
     copts = ["-DYP"],
     shared_deps = [
-        "//pkgs/core/libutil:libutil.so.10",
-        "//pkgs/core/libcrypt:libcrypt.so.5",
-        "//pkgs/libs/libypclnt:libypclnt.so.4",
+        "//pkgs/libc/libutil:libutil.so.10",
+        "//pkgs/libc/libcrypt:libcrypt.so.5",
+        "//pkgs/net/libypclnt:libypclnt.so.4",
     ],
     deps = [
-        "//pkgs/core/libutil:util_headers",
-        "//pkgs/core/libcrypt:crypt_headers",
-        "//pkgs/libs/libypclnt:ypclnt_headers",
+        "//pkgs/libc/libutil:util_headers",
+        "//pkgs/libc/libcrypt:crypt_headers",
+        "//pkgs/net/libypclnt:ypclnt_headers",
     ],
 )
 
@@ -111,33 +111,33 @@ pam_module(
 pam_module(
     name = "pam_krb5",
     srcs = [
-        "//third_party/pam-krb5:module/account.c",
-        "//third_party/pam-krb5:module/alt-auth.c",
-        "//third_party/pam-krb5:pam-util/args.c",
-        "//third_party/pam-krb5:module/auth.c",
-        "//third_party/pam-krb5:module/cache.c",
-        "//third_party/pam-krb5:module/context.c",
-        "//third_party/pam-krb5:portable/dummy.c",
-        "//third_party/pam-krb5:module/fast.c",
-        "//third_party/pam-krb5:portable/krb5-extra.c",
-        "//third_party/pam-krb5:pam-util/logging.c",
-        "//third_party/pam-krb5:pam-util/options.c",
-        "//third_party/pam-krb5:module/options.c",
-        "//third_party/pam-krb5:portable/pam_syslog.c",
-        "//third_party/pam-krb5:portable/pam_vsyslog.c",
-        "//third_party/pam-krb5:module/password.c",
-        "//third_party/pam-krb5:module/prompting.c",
-        "//third_party/pam-krb5:module/public.c",
-        "//third_party/pam-krb5:module/setcred.c",
-        "//third_party/pam-krb5:module/support.c",
-        "//third_party/pam-krb5:pam-util/vector.c",
+        "//pkgs/security/pam-krb5:module/account.c",
+        "//pkgs/security/pam-krb5:module/alt-auth.c",
+        "//pkgs/security/pam-krb5:pam-util/args.c",
+        "//pkgs/security/pam-krb5:module/auth.c",
+        "//pkgs/security/pam-krb5:module/cache.c",
+        "//pkgs/security/pam-krb5:module/context.c",
+        "//pkgs/security/pam-krb5:portable/dummy.c",
+        "//pkgs/security/pam-krb5:module/fast.c",
+        "//pkgs/security/pam-krb5:portable/krb5-extra.c",
+        "//pkgs/security/pam-krb5:pam-util/logging.c",
+        "//pkgs/security/pam-krb5:pam-util/options.c",
+        "//pkgs/security/pam-krb5:module/options.c",
+        "//pkgs/security/pam-krb5:portable/pam_syslog.c",
+        "//pkgs/security/pam-krb5:portable/pam_vsyslog.c",
+        "//pkgs/security/pam-krb5:module/password.c",
+        "//pkgs/security/pam-krb5:module/prompting.c",
+        "//pkgs/security/pam-krb5:module/public.c",
+        "//pkgs/security/pam-krb5:module/setcred.c",
+        "//pkgs/security/pam-krb5:module/support.c",
+        "//pkgs/security/pam-krb5:pam-util/vector.c",
         "pam_krb5/config.h",
     ],
-    textual_hdrs = ["//third_party/pam-krb5:headers", "//third_party/krb5:headers", "//pkgs/security/krb5/include:static_headers"],
+    textual_hdrs = ["//pkgs/security/pam-krb5:headers", "//pkgs/security/krb5-src:headers", "//pkgs/security/krb5/include:static_headers"],
     copts = [
-        "-Ithird_party/pam-krb5",
+        "-Ipkgs/security/pam-krb5",
         "-Ipkgs/security/libpam/modules/pam_krb5",
-        "-Ithird_party/krb5/src/include",
+        "-Ipkgs/security/krb5-src/src/include",
         "-Ipkgs/security/krb5/include",
         "-fno-strict-aliasing",
         "-DHAVE_CONFIG_H",
@@ -158,12 +158,12 @@ pam_module(
 pam_module(
     name = "pam_ksu",
     srcs = ["pam_ksu/pam_ksu.c"],
-    textual_hdrs = ["//third_party/krb5:headers", "//pkgs/security/krb5/include:static_headers"],
+    textual_hdrs = ["//pkgs/security/krb5-src:headers", "//pkgs/security/krb5/include:static_headers"],
     copts = [
-        "-Ithird_party/krb5/src/include",
+        "-Ipkgs/security/krb5-src/src/include",
         "-Ipkgs/security/krb5/include",
         "-include",
-        "third_party/krb5/src/include/k5-int.h",
+        "pkgs/security/krb5-src/src/include/k5-int.h",
         "-DMK_MITKRB5=yes",
     ],
     shared_deps = ["//pkgs/security/krb5/lib/krb5:libkrb5.so.122"],

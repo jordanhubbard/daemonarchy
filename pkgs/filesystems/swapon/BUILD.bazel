@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# Sources from sbin/swapon/Makefile (make -V SRCS); LIBADD=util.
+cc_binary(
+    name = "swapon",
+    srcs = ["swapon.c"],
+    deps = ["//pkgs/libc/libutil:util"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "swapon.8",
+])

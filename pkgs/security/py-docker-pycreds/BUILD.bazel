@@ -9,7 +9,7 @@ port(
     portname = "docker-pycreds",
     system = "python_distutils",
     src = "@ports_hub//:security_py_docker_pycreds_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-six:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-six:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

@@ -67,17 +67,17 @@ THIRD_PARTY_ROOTS = ["contrib", "crypto", "sys/contrib", "cddl/contrib"]
 
 # Everything a classified package does not cover (headers, helper packages, sources).  Longest prefix wins.
 SRC_DEFAULTS = [
-    ("stand/efi/include", "pkgs/sys/efi/include"),
-    ("stand/efi/libefi", "pkgs/sys/efi/libefi"),
-    ("sys/compat/linux", "kernel/linuxabi"),
-    ("sys/compat/linuxkpi", "kernel/linuxdrv"),
+    ("stand/efi/include", "pkgs/boot/efi/include"),
+    ("stand/efi/libefi", "pkgs/boot/efi/libefi"),
+    ("sys/compat/linux", "pkgs/kernel/linuxabi"),
+    ("sys/compat/linuxkpi", "pkgs/kernel/linuxdrv"),
     ("sys/modules", "drivers/native"),
-    ("sys", "kernel/core"),
+    ("sys", "pkgs/kernel/core"),
     ("contrib", "third_party"),
     ("crypto", "third_party"),
-    ("cddl/contrib", "third_party/opensolaris"),
-    ("include", "pkgs/core/include"),
-    ("share", "system/share"),
+    ("cddl/contrib", "pkgs/misc/opensolaris"),
+    ("include", "pkgs/sysutils/include"),
+    ("share", "pkgs/core/share"),
     ("etc", "system/overlay/etc"),
     ("tests", "tests/freebsd"),
     ("tools", "tests/freebsd-tools"),
@@ -116,13 +116,13 @@ PORT_IN_TREE = {
     "devel/googletest": "in-tree googletest (test framework)",
     "dns/ldns": "in-tree libldns (libssh links it)",
     # operator 2026-12-20: source wins over ports on conflict (initial 1.7 pass). Ports with a src counterpart already in the monorepo:
-    "net/libpcap": "src third_party/libpcap and pkgs/libs/libpcap",
+    "net/libpcap": "src pkgs/net/libpcap-src and pkgs/net/libpcap",
     "net/hostapd": "src pkgs/net/wpa (hostapd, wpa_supplicant)",
-    "archivers/gzip": "src pkgs/core/gzip",
-    "devel/patch": "src pkgs/core/patch",
-    "devel/libcbor": "src third_party/libcbor",
-    "textproc/libyaml": "src third_party/libyaml",
-    "converters/libiconv": "src pkgs/core/iconv",
+    "archivers/gzip": "src pkgs/archivers/gzip",
+    "devel/patch": "src pkgs/devel/patch",
+    "devel/libcbor": "src pkgs/security/libcbor",
+    "textproc/libyaml": "src pkgs/textproc/libyaml",
+    "converters/libiconv": "src pkgs/textproc/iconv",
 }
 # Nix table rows (nix/tables) that name an origin with no port in ports.list: explicit, so the Nix glue can fail on any other missing origin.
 PORT_NOT_IN_LIST = {"sysutils/bhyve-firmware": "table row without a port in ports.list", "x11-fonts/noto-basic": "table row without a port in ports.list"}

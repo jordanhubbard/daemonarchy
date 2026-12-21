@@ -9,7 +9,7 @@ port(
     portname = "Syntax-Keyword-Match",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Syntax_Keyword_Match_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-XS-Parse-Keyword:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-XS-Parse-Keyword:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

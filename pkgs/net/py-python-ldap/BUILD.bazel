@@ -12,7 +12,7 @@ port(
     patches = glob(["files/patch-*"]),
     deps = [
         "//pkgs/dev/py-build:pkg",
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/dev/py-pyasn1:pkg",
         "//pkgs/dev/py-pyasn1-modules:pkg",

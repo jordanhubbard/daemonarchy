@@ -25,7 +25,7 @@ def _osreldate(rctx, ws):
             reldate = t[2]
             break
     if not reldate:
-        fail("no __FreeBSD_version in kernel/core/sys/param.h")
+        fail("no __FreeBSD_version in pkgs/kernel/core/sys/param.h")
     year = None
     for l in rctx.read(ws.get_child("licenses", "freebsd", "COPYRIGHT")).splitlines():
         if l.startswith("Copyright ") and "The FreeBSD Project" in l:

@@ -1,0 +1,31 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/kbdcontrol/Makefile: SRCS=kbdcontrol.c lex.l, CFLAGS+=-I${.CURDIR} -DCOMPAT_FREEBSD13 (BOOTSTRAPPING
+# is not defined). bsd.dep.mk runs `lex -o lex.c lex.l` for the .l file, so the generated source is a genrule here.
+genrule(
+    name = "lex_c",
+    srcs = ["lex.l"],
+    outs = ["lex.c"],
+    cmd = "/usr/bin/lex -o $@ $(location lex.l)",
+)
+
+cc_binary(
+    name = "kbdcontrol",
+    srcs = [
+        "kbdcontrol.c",
+        "lex.h",
+        ":lex_c",
+        "path.h",
+    ],
+    copts = [
+        "-Ipkgs/sysutils/kbdcontrol",
+        "-DCOMPAT_FREEBSD13",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "kbdcontrol.1",
+    "kbdmap.5",
+])

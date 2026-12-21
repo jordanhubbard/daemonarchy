@@ -4,7 +4,7 @@ load("//build:lib.bzl", "shared_link")
 # usr.bin/diff/Makefile, read by hand: SRCS=diff.c diffdir.c diffreg.c xmalloc.c pr.c diffreg_new.c, LIBADD=m diff:
 # libm linked shared by path as shipped, libdiff (internal) from source as a static archive.
 # CFLAGS+=-I.CURDIR -I contrib/libdiff/lib -I contrib/libdiff/include.
-_LIBS = ["//pkgs/core/msun:libm.so.5"]
+_LIBS = ["//pkgs/libc/msun:libm.so.5"]
 
 cc_binary(
     name = "diff",
@@ -19,7 +19,7 @@ cc_binary(
         "xmalloc.c",
         "xmalloc.h",
     ],
-    deps = ["//pkgs/core/libdiff:diff"],
+    deps = ["//pkgs/toolchain/libdiff:diff"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

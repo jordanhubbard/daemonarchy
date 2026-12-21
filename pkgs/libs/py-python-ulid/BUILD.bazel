@@ -12,7 +12,7 @@ port(
     deps = [
         "//pkgs/dev/py-hatch-fancy-pypi-readme:pkg",
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-typing-extensions:pkg",
     ],
     autoplist = True,

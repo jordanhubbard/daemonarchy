@@ -9,7 +9,7 @@ port(
     portname = "Authen-Simple-Passwd",
     system = "perl_build",
     src = "@ports_hub//:security_p5_Authen_Simple_Passwd_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/security/p5-Authen-Simple:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/security/p5-Authen-Simple:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

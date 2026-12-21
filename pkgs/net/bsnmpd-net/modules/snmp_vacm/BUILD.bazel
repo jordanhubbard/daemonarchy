@@ -1,0 +1,28 @@
+load("//build:snmp.bzl", "snmp_module")
+
+# usr.sbin/bsnmpd/modules/snmp_vacm/Makefile, read by hand (see snmp_bridge): SRCS=vacm_snmp.c from contrib/bsnmp/snmp_vacm,
+# GENSNMPTREEFLAGS+=-I contrib/bsnmp/lib, CFLAGS as for snmp_mibII. No LIBADD.
+snmp_module(
+    mod = "vacm",
+    srcs = [
+        "//pkgs/net/bsnmp:snmp_vacm/vacm_snmp.c",
+    ],
+    hdrs = [
+        "//pkgs/net/bsnmp:lib_headers",
+        "//pkgs/net/bsnmp:snmpd_headers",
+    ],
+    xsym = "snmpVacmMIB",
+    tree_def = "//pkgs/net/bsnmp:snmp_vacm/vacm_tree.def",
+    copts = [
+        "-Ipkgs/net/bsnmp/lib",
+        "-Ipkgs/net/bsnmp/snmpd",
+        "-DHAVE_ERR_H",
+        "-DHAVE_GETADDRINFO",
+        "-DHAVE_SYS_TREE_H",
+    ],
+    deps = [
+    ],
+    shared_deps = [
+    ],
+    gensnmptree_flags = "-I pkgs/net/bsnmp/lib",
+)

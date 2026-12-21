@@ -1,0 +1,58 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/pw/Makefile: PROG=pw, SRCS=pw.c pw_conf.c pw_user.c pw_group.c pw_log.c pw_nis.c pw_vpw.c grupd.c pwupd.c
+# psdate.c bitmap.c cpdir.c rm_r.c strtounum.c pw_utils.c, LIBADD=crypt util, linked shared by path as shipped.
+# The tests subdirectory is not built.
+_LIBS = [
+    "//pkgs/libc/libcrypt:libcrypt.so.5",
+    "//pkgs/libc/libutil:libutil.so.10",
+]
+
+cc_binary(
+    name = "pw",
+    srcs = [
+        "bitmap.c",
+        "bitmap.h",
+        "cpdir.c",
+        "grupd.c",
+        "psdate.c",
+        "psdate.h",
+        "pw.c",
+        "pw.h",
+        "pw_conf.c",
+        "pw_group.c",
+        "pw_log.c",
+        "pw_nis.c",
+        "pw_user.c",
+        "pw_utils.c",
+        "pw_vpw.c",
+        "pwupd.c",
+        "pwupd.h",
+        "rm_r.c",
+        "strtounum.c",
+    ],
+    deps = [
+        "//pkgs/libc/libcrypt:crypt_headers",
+        "//pkgs/libc/libutil:util_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# ag-t2 pw
+cc_library(
+    name = "pw_headers",
+    hdrs = ["bitmap.h", "psdate.h", "pw.h", "pwupd.h"],
+    includes = ["."],
+    visibility = ["//visibility:public"],
+)
+
+exports_files(["pw_utils.c", "strtounum.c"])
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "pw.8",
+    "pw.conf.5",
+])

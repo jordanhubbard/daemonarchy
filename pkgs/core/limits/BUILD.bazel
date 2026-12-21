@@ -5,9 +5,9 @@ load("//build:lib.bzl", "shared_link")
 cc_binary(
     name = "limits",
     srcs = ["limits.c"],
-    deps = ["//pkgs/core/libutil:util_headers"],
-    linkopts = shared_link(["//pkgs/core/libutil:libutil.so.10"])[0],
-    additional_linker_inputs = shared_link(["//pkgs/core/libutil:libutil.so.10"])[1],
+    deps = ["//pkgs/libc/libutil:util_headers"],
+    linkopts = shared_link(["//pkgs/libc/libutil:libutil.so.10"])[0],
+    additional_linker_inputs = shared_link(["//pkgs/libc/libutil:libutil.so.10"])[1],
     visibility = ["//visibility:public"],
 )
 

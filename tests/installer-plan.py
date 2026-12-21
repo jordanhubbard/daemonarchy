@@ -326,7 +326,7 @@ class RenderAndCliTests(unittest.TestCase):
 
     def test_package_does_not_touch_the_system(self):
         pure = ("model", "config", "catalog", "layout", "bootentry", "plan", "render", "cli")     # not apply, which runs a plan
-        src = "".join((ROOT / "system/installer/daemonarchy_install" / ("%s.py" % n)).read_text() for n in pure)
+        src = "".join((ROOT / "pkgs/sysutils/daemonarchy-install/daemonarchy_install" / ("%s.py" % n)).read_text() for n in pure)
         for word in ("import subprocess", "import socket", "urllib", "os.system", "shutil.rmtree"):
             self.assertNotIn(word, src)
 

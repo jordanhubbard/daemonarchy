@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:math_py_kiwisolver_src",
     deps = [
         "//pkgs/dev/py-cppy:pkg",
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-setuptools-scm:pkg",
         "//pkgs/dev/py-wheel:pkg",
     ],

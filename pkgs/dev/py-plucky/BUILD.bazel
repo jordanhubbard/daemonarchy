@@ -9,7 +9,7 @@ port(
     portname = "plucky",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_plucky_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

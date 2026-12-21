@@ -11,7 +11,7 @@ port(
     system = "perl_build",
     src = "@ports_hub//:devel_p5_SVN_Notify_src",
     deps = [
-        "//pkgs/dev/p5-Module-Build:pkg",
+        "//pkgs/devel/p5-Module-Build:pkg",
         "//pkgs/net/p5-Email-Address-XS:pkg",
         "//pkgs/net/p5-Net-SMTP-TLS:pkg",
         "//pkgs/libs/p5-Text-Trac:pkg",

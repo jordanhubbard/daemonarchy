@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/devinfo/Makefile, read by hand: PROG=devinfo, SRCS=devinfo.c, LIBADD=devinfo (linked shared by path, as shipped).
+_LIBS = ["//pkgs/net/libdevinfo:libdevinfo.so.7"]
+
+cc_binary(
+    name = "devinfo",
+    srcs = ["devinfo.c"],
+    deps = ["//pkgs/net/libdevinfo:devinfo_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "devinfo.8",
+])

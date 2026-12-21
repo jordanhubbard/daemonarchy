@@ -1,0 +1,53 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/ntp/ntpdc/Makefile: PROG=ntpdc, SRCS=ntpdc.c ntpdc_ops.c ntpdc-opts.c from contrib/ntp/ntpdc and version.c (scripts/mkver ntpdc),
+# LIBADD=edit ntp m md opts pthread crypto.
+
+_LIBS = [
+    "//pkgs/devel/libedit:libedit.so.8",
+    "//pkgs/libc/msun:libm.so.5",
+    "//pkgs/libc/libmd:libmd.so.7",
+    "//pkgs/security/libcrypto:libcrypto.so.35",
+    "//pkgs/libc/libthr:libthr.so.3",
+]
+
+genrule(
+    name = "version_c",
+    srcs = ["//pkgs/net/ntp:scripts/mkver"],
+    outs = ["version.c"],
+    cmd = "d=$$(mktemp -d) && (cd $$d && sh -e $$OLDPWD/$(location //pkgs/net/ntp:scripts/mkver) ntpdc >/dev/null) && cp $$d/version.c $@ && rm -rf $$d",
+)
+
+cc_binary(
+    name = "ntpdc",
+    srcs = [
+        "//pkgs/net/ntp-src:ntpdc/ntpdc.c",
+        "//pkgs/net/ntp-src:ntpdc/ntpdc_ops.c",
+        "//pkgs/net/ntp-src:ntpdc/ntpdc-opts.c",
+        ":version_c",
+    ],
+    copts = [
+        "-DSYS_FREEBSD",
+        "-DPARSE",
+        "-DHAVE_CONFIG_H",
+        "-DOPENSSL",
+        "-DAUTOKEY",
+        "-DUSE_OPENSSL_CRYPTO_RAND",
+        "-Ipkgs/net/ntp-src/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/unix/include",
+        "-Ipkgs/net/ntp-src/libntp/lib/isc/pthreads/include",
+        "-Ipkgs/net/ntp",
+        "-Ipkgs/net/ntp-src/sntp/libopts",
+    ],
+    deps = [
+        "//pkgs/net/ntp-src:hdrs",
+        "//pkgs/net/ntp:config",
+        "//pkgs/net/ntp/libntp:ntp",
+        "//pkgs/net/ntp/libopts:opts",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

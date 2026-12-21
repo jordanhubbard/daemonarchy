@@ -1,0 +1,21 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# sbin/growfs/Makefile: SRCS=growfs.c (debug.c only with GFSDBG, off); LIBADD=ufs util.
+_LIBS = ["//pkgs/filesystems/libufs:libufs.so.8"]
+
+cc_binary(
+    name = "growfs",
+    srcs = ["growfs.c", "debug.h"],
+    deps = ["//pkgs/filesystems/libufs:ufs_headers", "//pkgs/libc/libutil:util"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+exports_files(["debug.c", "debug.h"])
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "growfs.8",
+])

@@ -1,26 +1,26 @@
 origin	monorepo_pkg	ecosystem	patch_status	patch_count	extra_files_count	disposition	patches
-arabic/kacst_fonts	pkgs/apps/kacst_fonts	native	unpatched	0	1	unpack_super_source	
-archivers/arqiver	pkgs/libs/arqiver	native	unpatched	0	0	unpack_super_source	
-archivers/c-blosc	pkgs/libs/c-blosc	native	unpatched	0	0	unpack_super_source	
-archivers/c-blosc2	pkgs/libs/c-blosc2	native	code_or_os_patch	1	0	unpack_super_source	patch-powerpc64
-archivers/cabextract	pkgs/libs/cabextract	native	unpatched	0	0	unpack_super_source	
-archivers/draco	pkgs/libs/draco	native	unpatched	0	0	unpack_super_source	
-archivers/extract-xiso	pkgs/libs/extract-xiso	native	code_or_os_patch	1	0	unpack_super_source	patch-extract-xiso.c
-archivers/kf6-karchive	pkgs/libs/kf6-karchive	native	unpatched	0	0	unpack_super_source	
-archivers/laszip	pkgs/libs/laszip	native	unpatched	0	0	unpack_super_source	
-archivers/lazperf	pkgs/libs/lazperf	native	unpatched	0	0	unpack_super_source	
-archivers/libdeflate	pkgs/libs/libdeflate	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-archivers/libmspack	pkgs/libs/libmspack	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
-archivers/libzip	pkgs/libs/libzip	native	unpatched	0	0	unpack_super_source	
-archivers/lzfse	pkgs/libs/lzfse	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt
-archivers/lzop	pkgs/libs/lzop	native	unpatched	0	0	unpack_super_source	
-archivers/nfpm	pkgs/libs/nfpm	gomod	unpatched	0	0	leaf_app_lockfile	
+arabic/kacst_fonts	pkgs/arabic/kacst_fonts	native	unpatched	0	1	unpack_super_source	
+archivers/arqiver	pkgs/archivers/arqiver	native	unpatched	0	0	unpack_super_source	
+archivers/c-blosc	pkgs/archivers/c-blosc	native	unpatched	0	0	unpack_super_source	
+archivers/c-blosc2	pkgs/archivers/c-blosc2	native	code_or_os_patch	1	0	unpack_super_source	patch-powerpc64
+archivers/cabextract	pkgs/archivers/cabextract	native	unpatched	0	0	unpack_super_source	
+archivers/draco	pkgs/archivers/draco	native	unpatched	0	0	unpack_super_source	
+archivers/extract-xiso	pkgs/archivers/extract-xiso	native	code_or_os_patch	1	0	unpack_super_source	patch-extract-xiso.c
+archivers/kf6-karchive	pkgs/archivers/kf6-karchive	native	unpatched	0	0	unpack_super_source	
+archivers/laszip	pkgs/archivers/laszip	native	unpatched	0	0	unpack_super_source	
+archivers/lazperf	pkgs/archivers/lazperf	native	unpatched	0	0	unpack_super_source	
+archivers/libdeflate	pkgs/archivers/libdeflate	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+archivers/libmspack	pkgs/archivers/libmspack	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
+archivers/libzip	pkgs/archivers/libzip	native	unpatched	0	0	unpack_super_source	
+archivers/lzfse	pkgs/archivers/lzfse	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt
+archivers/lzop	pkgs/archivers/lzop	native	unpatched	0	0	unpack_super_source	
+archivers/nfpm	pkgs/archivers/nfpm	gomod	unpatched	0	0	leaf_app_lockfile	
 archivers/p5-Archive-Any-Lite	pkgs/libs/p5-Archive-Any-Lite	cpan	unpatched	0	0	prune_to_lockfile	
 archivers/p5-Archive-Extract	pkgs/libs/p5-Archive-Extract	cpan	unpatched	0	0	prune_to_lockfile	
 archivers/p5-Archive-Zip	pkgs/libs/p5-Archive-Zip	cpan	unpatched	0	0	prune_to_lockfile	
 archivers/p5-Compress-Bzip2	pkgs/libs/p5-Compress-Bzip2	cpan	unpatched	0	0	prune_to_lockfile	
 archivers/p5-Compress-Raw-Bzip2	pkgs/libs/p5-Compress-Raw-Bzip2	cpan	unpatched	0	0	prune_to_lockfile	
-archivers/p5-Compress-Raw-Zlib	pkgs/libs/p5-Compress-Raw-Zlib	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-config.in
+archivers/p5-Compress-Raw-Zlib	pkgs/archivers/p5-Compress-Raw-Zlib	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-config.in
 archivers/p5-IO-Compress	pkgs/libs/p5-IO-Compress	cpan	build_meta_only	1	0	prune_to_lockfile	patch-Makefile.PL
 archivers/p5-PerlIO-gzip	pkgs/libs/p5-PerlIO-gzip	cpan	unpatched	0	0	prune_to_lockfile	
 archivers/py-bz2file	pkgs/libs/py-bz2file	pypi	unpatched	0	0	prune_to_lockfile	
@@ -29,90 +29,90 @@ archivers/py-pyzstd	pkgs/libs/py-pyzstd	pypi	unpatched	0	0	prune_to_lockfile
 archivers/py-rarfile	pkgs/libs/py-rarfile	pypi	unpatched	0	0	prune_to_lockfile	
 archivers/py-zstandard	pkgs/libs/py-zstandard	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 archivers/py-zstd	pkgs/libs/py-zstd	pypi	unpatched	0	0	prune_to_lockfile	
-archivers/quazip	pkgs/libs/quazip	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+archivers/quazip	pkgs/archivers/quazip	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
 archivers/rubygem-minitar	pkgs/libs/rubygem-minitar	rubygems	unpatched	0	0	prune_to_lockfile	
 archivers/rubygem-rubyzip	pkgs/libs/rubygem-rubyzip	rubygems	unpatched	0	0	prune_to_lockfile	
-archivers/snappy	pkgs/libs/snappy	native	code_or_os_patch	2	1	unpack_super_source	patch-CMakeLists.txt,patch-snappy-internal.h
-archivers/unlzx	pkgs/libs/unlzx	native	unpatched	0	0	unpack_super_source	
-archivers/zopfli	pkgs/libs/zopfli	native	unpatched	0	0	unpack_super_source	
+archivers/snappy	pkgs/archivers/snappy	native	code_or_os_patch	2	1	unpack_super_source	patch-CMakeLists.txt,patch-snappy-internal.h
+archivers/unlzx	pkgs/archivers/unlzx	native	unpatched	0	0	unpack_super_source	
+archivers/zopfli	pkgs/archivers/zopfli	native	unpatched	0	0	unpack_super_source	
 astro/py-astropy-iers-data	pkgs/apps/py-astropy-iers-data	pypi	unpatched	0	0	prune_to_lockfile	
 astro/py-extension-helpers	pkgs/apps/py-extension-helpers	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 astro/py-jplephem	pkgs/apps/py-jplephem	pypi	unpatched	0	0	prune_to_lockfile	
 astro/py-pyerfa	pkgs/apps/py-pyerfa	pypi	unpatched	0	0	prune_to_lockfile	
 astro/py-sgp4	pkgs/apps/py-sgp4	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
-audio/alac	pkgs/desktop/alac	native	unpatched	0	1	unpack_super_source	
-audio/chromaprint	pkgs/desktop/chromaprint	native	unpatched	0	0	unpack_super_source	
-audio/codec2	pkgs/desktop/codec2	native	code_or_os_patch	2	0	unpack_super_source	patch-codec2.pc.in,patch-unittest_CMakeLists.txt
-audio/faad	pkgs/desktop/faad	native	unpatched	0	0	unpack_super_source	
-audio/fdk-aac	pkgs/desktop/fdk-aac	native	unpatched	0	0	unpack_super_source	
-audio/flac	pkgs/desktop/flac	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
-audio/fluidsynth	pkgs/desktop/fluidsynth	native	unpatched	0	0	unpack_super_source	
-audio/id3lib	pkgs/desktop/id3lib	native	unpatched	0	0	unpack_super_source	
-audio/lame	pkgs/desktop/lame	native	unpatched	0	0	unpack_super_source	
-audio/liba52	pkgs/desktop/liba52	native	code_or_os_patch	1	0	unpack_super_source	patch-configure.ac
-audio/libcanberra	pkgs/desktop/libcanberra	native	code_or_os_patch	4	0	unpack_super_source	patch-dont-assume-x11,patch-libcanberra-gtk.pc.in,patch-libcanberra-gtk3.pc.in,patch-src_oss.c
-audio/libdiscid	pkgs/desktop/libdiscid	native	code_or_os_patch	1	0	unpack_super_source	
-audio/libgme	pkgs/desktop/libgme	native	unpatched	0	0	unpack_super_source	
-audio/libid3tag	pkgs/desktop/libid3tag	native	unpatched	0	0	unpack_super_source	
-audio/libmikmod	pkgs/desktop/libmikmod	native	unpatched	0	0	unpack_super_source	
-audio/libmodplug	pkgs/desktop/libmodplug	native	unpatched	0	0	unpack_super_source	
-audio/libmpdclient	pkgs/desktop/libmpdclient	native	unpatched	0	0	unpack_super_source	
-audio/libogg	pkgs/desktop/libogg	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
-audio/libopenmpt	pkgs/desktop/libopenmpt	native	unpatched	0	0	unpack_super_source	
-audio/libresidfp	pkgs/desktop/libresidfp	native	unpatched	0	0	unpack_super_source	
-audio/libshout	pkgs/desktop/libshout	native	code_or_os_patch	4	0	unpack_super_source	patch-Makefile.in,patch-configure,patch-examples-Makefile.in,patch-src-common-net-sock.c
-audio/libsndfile	pkgs/desktop/libsndfile	native	code_or_os_patch	1	0	unpack_super_source	
-audio/libsoxr	pkgs/desktop/libsoxr	native	code_or_os_patch	1	1	unpack_super_source	patch-CMakeLists.txt
-audio/libvorbis	pkgs/desktop/libvorbis	native	code_or_os_patch	2	0	unpack_super_source	patch-configure,patch-lib_Makefile.in
-audio/libxmp	pkgs/desktop/libxmp	native	unpatched	0	0	unpack_super_source	
-audio/minimp3	pkgs/desktop/minimp3	native	unpatched	0	0	unpack_super_source	
-audio/mpg123	pkgs/desktop/mpg123	native	unpatched	0	0	unpack_super_source	
-audio/murmur-cli	pkgs/desktop/murmur-cli	native	unpatched	0	0	unpack_super_source	
-audio/opencore-amr	pkgs/desktop/opencore-amr	native	unpatched	0	0	unpack_super_source	
-audio/opus	pkgs/desktop/opus	native	unpatched	0	0	unpack_super_source	
+audio/alac	pkgs/audio/alac	native	unpatched	0	1	unpack_super_source	
+audio/chromaprint	pkgs/audio/chromaprint	native	unpatched	0	0	unpack_super_source	
+audio/codec2	pkgs/audio/codec2	native	code_or_os_patch	2	0	unpack_super_source	patch-codec2.pc.in,patch-unittest_CMakeLists.txt
+audio/faad	pkgs/audio/faad	native	unpatched	0	0	unpack_super_source	
+audio/fdk-aac	pkgs/audio/fdk-aac	native	unpatched	0	0	unpack_super_source	
+audio/flac	pkgs/audio/flac	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
+audio/fluidsynth	pkgs/audio/fluidsynth	native	unpatched	0	0	unpack_super_source	
+audio/id3lib	pkgs/audio/id3lib	native	unpatched	0	0	unpack_super_source	
+audio/lame	pkgs/audio/lame	native	unpatched	0	0	unpack_super_source	
+audio/liba52	pkgs/audio/liba52	native	code_or_os_patch	1	0	unpack_super_source	patch-configure.ac
+audio/libcanberra	pkgs/audio/libcanberra	native	code_or_os_patch	4	0	unpack_super_source	patch-dont-assume-x11,patch-libcanberra-gtk.pc.in,patch-libcanberra-gtk3.pc.in,patch-src_oss.c
+audio/libdiscid	pkgs/audio/libdiscid	native	code_or_os_patch	1	0	unpack_super_source	
+audio/libgme	pkgs/audio/libgme	native	unpatched	0	0	unpack_super_source	
+audio/libid3tag	pkgs/audio/libid3tag	native	unpatched	0	0	unpack_super_source	
+audio/libmikmod	pkgs/audio/libmikmod	native	unpatched	0	0	unpack_super_source	
+audio/libmodplug	pkgs/audio/libmodplug	native	unpatched	0	0	unpack_super_source	
+audio/libmpdclient	pkgs/audio/libmpdclient	native	unpatched	0	0	unpack_super_source	
+audio/libogg	pkgs/audio/libogg	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
+audio/libopenmpt	pkgs/audio/libopenmpt	native	unpatched	0	0	unpack_super_source	
+audio/libresidfp	pkgs/audio/libresidfp	native	unpatched	0	0	unpack_super_source	
+audio/libshout	pkgs/audio/libshout	native	code_or_os_patch	4	0	unpack_super_source	patch-Makefile.in,patch-configure,patch-examples-Makefile.in,patch-src-common-net-sock.c
+audio/libsndfile	pkgs/audio/libsndfile	native	code_or_os_patch	1	0	unpack_super_source	
+audio/libsoxr	pkgs/audio/libsoxr	native	code_or_os_patch	1	1	unpack_super_source	patch-CMakeLists.txt
+audio/libvorbis	pkgs/audio/libvorbis	native	code_or_os_patch	2	0	unpack_super_source	patch-configure,patch-lib_Makefile.in
+audio/libxmp	pkgs/audio/libxmp	native	unpatched	0	0	unpack_super_source	
+audio/minimp3	pkgs/audio/minimp3	native	unpatched	0	0	unpack_super_source	
+audio/mpg123	pkgs/audio/mpg123	native	unpatched	0	0	unpack_super_source	
+audio/murmur-cli	pkgs/audio/murmur-cli	native	unpatched	0	0	unpack_super_source	
+audio/opencore-amr	pkgs/audio/opencore-amr	native	unpatched	0	0	unpack_super_source	
+audio/opus	pkgs/audio/opus	native	unpatched	0	0	unpack_super_source	
 audio/p5-MP3-Info	pkgs/desktop/p5-MP3-Info	cpan	unpatched	0	0	prune_to_lockfile	
-audio/pcaudiolib	pkgs/desktop/pcaudiolib	native	unpatched	0	0	unpack_super_source	
-audio/portmidi	pkgs/desktop/portmidi	native	code_or_os_patch	1	0	unpack_super_source	patch-porttime_ptlinux.c
+audio/pcaudiolib	pkgs/audio/pcaudiolib	native	unpatched	0	0	unpack_super_source	
+audio/portmidi	pkgs/audio/portmidi	native	code_or_os_patch	1	0	unpack_super_source	patch-porttime_ptlinux.c
 audio/py-SoundFile	pkgs/desktop/py-SoundFile	pypi	unpatched	0	0	prune_to_lockfile	
-audio/py-mpd	pkgs/desktop/py-mpd	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-2to3
+audio/py-mpd	pkgs/audio/py-mpd	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-2to3
 audio/py-mutagen	pkgs/desktop/py-mutagen	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 audio/py-resampy	pkgs/desktop/py-resampy	pypi	unpatched	0	0	prune_to_lockfile	
 audio/py-tinytag	pkgs/desktop/py-tinytag	pypi	unpatched	0	0	prune_to_lockfile	
-audio/qaudiosonar	pkgs/desktop/qaudiosonar	native	code_or_os_patch	1	0	unpack_super_source	patch-src_qaudiosonar__spectrum.cpp
-audio/rnnoise	pkgs/desktop/rnnoise	native	code_or_os_patch	1	0	unpack_super_source	
-audio/rtmidi	pkgs/desktop/rtmidi	native	unpatched	0	0	unpack_super_source	
-audio/sag	pkgs/desktop/sag	gomod	unpatched	0	0	leaf_app_lockfile	
-audio/soundtouch	pkgs/desktop/soundtouch	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-audio/speex	pkgs/desktop/speex	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
-audio/speexdsp	pkgs/desktop/speexdsp	native	unpatched	0	0	unpack_super_source	
-audio/taglib	pkgs/desktop/taglib	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-audio/twolame	pkgs/desktop/twolame	native	unpatched	0	0	unpack_super_source	
-audio/unflac	pkgs/desktop/unflac	gomod	unpatched	0	0	leaf_app_lockfile	
-audio/wavpack	pkgs/desktop/wavpack	native	unpatched	0	0	unpack_super_source	
-audio/yell	pkgs/desktop/yell	native	code_or_os_patch	1	0	unpack_super_source	patch-yell.c
-audio/ympd	pkgs/desktop/ympd	native	code_or_os_patch	2	1	unpack_super_source	patch-src_mpd__client.c,patch-src_mpd__client.h
-audio/zita-convolver	pkgs/desktop/zita-convolver	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
-audio/zita-resampler	pkgs/desktop/zita-resampler	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-benchmarks/nuttcp	pkgs/dev/nuttcp	native	unpatched	0	0	unpack_super_source	
+audio/qaudiosonar	pkgs/audio/qaudiosonar	native	code_or_os_patch	1	0	unpack_super_source	patch-src_qaudiosonar__spectrum.cpp
+audio/rnnoise	pkgs/audio/rnnoise	native	code_or_os_patch	1	0	unpack_super_source	
+audio/rtmidi	pkgs/audio/rtmidi	native	unpatched	0	0	unpack_super_source	
+audio/sag	pkgs/audio/sag	gomod	unpatched	0	0	leaf_app_lockfile	
+audio/soundtouch	pkgs/audio/soundtouch	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+audio/speex	pkgs/audio/speex	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
+audio/speexdsp	pkgs/audio/speexdsp	native	unpatched	0	0	unpack_super_source	
+audio/taglib	pkgs/audio/taglib	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+audio/twolame	pkgs/audio/twolame	native	unpatched	0	0	unpack_super_source	
+audio/unflac	pkgs/audio/unflac	gomod	unpatched	0	0	leaf_app_lockfile	
+audio/wavpack	pkgs/audio/wavpack	native	unpatched	0	0	unpack_super_source	
+audio/yell	pkgs/audio/yell	native	code_or_os_patch	1	0	unpack_super_source	patch-yell.c
+audio/ympd	pkgs/audio/ympd	native	code_or_os_patch	2	1	unpack_super_source	patch-src_mpd__client.c,patch-src_mpd__client.h
+audio/zita-convolver	pkgs/audio/zita-convolver	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
+audio/zita-resampler	pkgs/audio/zita-resampler	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+benchmarks/nuttcp	pkgs/benchmarks/nuttcp	native	unpatched	0	0	unpack_super_source	
 benchmarks/rubygem-benchmark	pkgs/dev/rubygem-benchmark	rubygems	unpatched	0	0	prune_to_lockfile	
-benchmarks/vegeta	pkgs/dev/vegeta	native	unpatched	0	0	unpack_super_source	
+benchmarks/vegeta	pkgs/benchmarks/vegeta	native	unpatched	0	0	unpack_super_source	
 biology/p5-BioPerl	pkgs/apps/p5-BioPerl	cpan	unpatched	0	0	prune_to_lockfile	
-cad/iverilog	pkgs/apps/iverilog	native	unpatched	0	0	unpack_super_source	
-cad/kicad-library-templates-devel	pkgs/apps/kicad-library-templates-devel	native	unpatched	0	1	unpack_super_source	
-cad/veroroute	pkgs/apps/veroroute	native	unpatched	0	0	unpack_super_source	
-chinese/auto-tw-l10n	pkgs/apps/auto-tw-l10n	native	unpatched	0	1	unpack_super_source	
-chinese/rime-essay	pkgs/apps/rime-essay	native	unpatched	0	0	unpack_super_source	
-chinese/rime-prelude	pkgs/apps/rime-prelude	native	unpatched	0	0	unpack_super_source	
-comms/libimobiledevice	pkgs/net/libimobiledevice	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
-comms/libimobiledevice-glue	pkgs/net/libimobiledevice-glue	native	unpatched	0	0	unpack_super_source	
-comms/libusbmuxd	pkgs/net/libusbmuxd	native	unpatched	0	0	unpack_super_source	
+cad/iverilog	pkgs/cad/iverilog	native	unpatched	0	0	unpack_super_source	
+cad/kicad-library-templates-devel	pkgs/cad/kicad-library-templates-devel	native	unpatched	0	1	unpack_super_source	
+cad/veroroute	pkgs/cad/veroroute	native	unpatched	0	0	unpack_super_source	
+chinese/auto-tw-l10n	pkgs/chinese/auto-tw-l10n	native	unpatched	0	1	unpack_super_source	
+chinese/rime-essay	pkgs/chinese/rime-essay	native	unpatched	0	0	unpack_super_source	
+chinese/rime-prelude	pkgs/chinese/rime-prelude	native	unpatched	0	0	unpack_super_source	
+comms/libimobiledevice	pkgs/comms/libimobiledevice	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
+comms/libimobiledevice-glue	pkgs/comms/libimobiledevice-glue	native	unpatched	0	0	unpack_super_source	
+comms/libusbmuxd	pkgs/comms/libusbmuxd	native	unpatched	0	0	unpack_super_source	
 comms/p5-SMS-Send	pkgs/net/p5-SMS-Send	cpan	unpatched	0	0	prune_to_lockfile	
-comms/py-pyserial	pkgs/net/py-pyserial	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-serial-list_ports
-comms/rtl-sdr	pkgs/net/rtl-sdr	native	code_or_os_patch	1	1	unpack_super_source	patch-configure.ac
+comms/py-pyserial	pkgs/comms/py-pyserial	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-serial-list_ports
+comms/rtl-sdr	pkgs/comms/rtl-sdr	native	code_or_os_patch	1	1	unpack_super_source	patch-configure.ac
 comms/rubygem-ruby-termios	pkgs/net/rubygem-ruby-termios	rubygems	unpatched	0	0	prune_to_lockfile	
-comms/spandsp	pkgs/net/spandsp	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.am
-converters/base64	pkgs/libs/base64	native	code_or_os_patch	1	0	unpack_super_source	patch-base64.c
-converters/fribidi	pkgs/libs/fribidi	native	unpatched	0	0	unpack_super_source	
+comms/spandsp	pkgs/comms/spandsp	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.am
+converters/base64	pkgs/converters/base64	native	code_or_os_patch	1	0	unpack_super_source	patch-base64.c
+converters/fribidi	pkgs/converters/fribidi	native	unpatched	0	0	unpack_super_source	
 converters/p5-Bencode	pkgs/libs/p5-Bencode	cpan	unpatched	0	0	prune_to_lockfile	
 converters/p5-Convert-ASN1	pkgs/libs/p5-Convert-ASN1	cpan	unpatched	0	0	prune_to_lockfile	
 converters/p5-Convert-Bencode	pkgs/libs/p5-Convert-Bencode	cpan	unpatched	0	0	prune_to_lockfile	
@@ -133,19 +133,19 @@ converters/p5-Sereal-Decoder	pkgs/libs/p5-Sereal-Decoder	cpan	unpatched	0	0	prun
 converters/p5-Sereal-Encoder	pkgs/libs/p5-Sereal-Encoder	cpan	unpatched	0	0	prune_to_lockfile	
 converters/p5-Text-Unidecode	pkgs/libs/p5-Text-Unidecode	cpan	unpatched	0	0	prune_to_lockfile	
 converters/p5-Unicode-Map8	pkgs/libs/p5-Unicode-Map8	cpan	unpatched	0	0	prune_to_lockfile	
-converters/p5-Unicode-String	pkgs/libs/p5-Unicode-String	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-String.pm
+converters/p5-Unicode-String	pkgs/converters/p5-Unicode-String	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-String.pm
 converters/py-text-unidecode	pkgs/libs/py-text-unidecode	pypi	unpatched	0	0	prune_to_lockfile	
 converters/py-unidecode	pkgs/libs/py-unidecode	pypi	unpatched	0	0	prune_to_lockfile	
 converters/py-webencodings	pkgs/libs/py-webencodings	pypi	unpatched	0	0	prune_to_lockfile	
 converters/rubygem-base64	pkgs/libs/rubygem-base64	rubygems	unpatched	0	0	prune_to_lockfile	
 converters/rubygem-base6402	pkgs/libs/rubygem-base6402	rubygems	unpatched	0	0	prune_to_lockfile	
 converters/rubygem-po_to_json	pkgs/libs/rubygem-po_to_json	rubygems	unpatched	0	0	prune_to_lockfile	
-databases/adodb5	pkgs/storage/adodb5	native	unpatched	0	1	unpack_super_source	
-databases/gdbm	pkgs/storage/gdbm	native	code_or_os_patch	1	0	unpack_super_source	patch-src_gdbmopen.c
-databases/hiredis	pkgs/storage/hiredis	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-hiredis.h
-databases/libdbi	pkgs/storage/libdbi	native	code_or_os_patch	2	0	unpack_super_source	patch-Makefile.in,patch-src__dbi_result.c
-databases/libiodbc	pkgs/storage/libiodbc	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
-databases/libvalkey	pkgs/storage/libvalkey	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
+databases/adodb5	pkgs/databases/adodb5	native	unpatched	0	1	unpack_super_source	
+databases/gdbm	pkgs/databases/gdbm	native	code_or_os_patch	1	0	unpack_super_source	patch-src_gdbmopen.c
+databases/hiredis	pkgs/databases/hiredis	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-hiredis.h
+databases/libdbi	pkgs/databases/libdbi	native	code_or_os_patch	2	0	unpack_super_source	patch-Makefile.in,patch-src__dbi_result.c
+databases/libiodbc	pkgs/databases/libiodbc	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
+databases/libvalkey	pkgs/databases/libvalkey	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
 databases/p5-Cache-Memcached	pkgs/storage/p5-Cache-Memcached	cpan	unpatched	0	0	prune_to_lockfile	
 databases/p5-Class-DBI	pkgs/storage/p5-Class-DBI	cpan	unpatched	0	0	prune_to_lockfile	
 databases/p5-Class-DBI-Plugin	pkgs/storage/p5-Class-DBI-Plugin	cpan	unpatched	0	0	prune_to_lockfile	
@@ -170,7 +170,7 @@ databases/py-aiosqlite	pkgs/storage/py-aiosqlite	pypi	unpatched	0	0	prune_to_loc
 databases/py-db-dtypes	pkgs/storage/py-db-dtypes	pypi	unpatched	0	0	prune_to_lockfile	
 databases/py-fakeredis	pkgs/storage/py-fakeredis	pypi	unpatched	0	0	prune_to_lockfile	
 databases/py-mongoengine	pkgs/storage/py-mongoengine	pypi	unpatched	0	0	prune_to_lockfile	
-databases/py-mongomock	pkgs/storage/py-mongomock	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-mongomock_collection.py,patch-tests_test____collection__api.py
+databases/py-mongomock	pkgs/databases/py-mongomock	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-mongomock_collection.py,patch-tests_test____collection__api.py
 databases/py-mysqlclient	pkgs/storage/py-mysqlclient	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 databases/py-partd	pkgs/storage/py-partd	pypi	unpatched	0	0	prune_to_lockfile	
 databases/py-psycopg	pkgs/storage/py-psycopg	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
@@ -220,125 +220,125 @@ databases/rubygem-redis-client	pkgs/storage/rubygem-redis-client	rubygems	unpatc
 databases/rubygem-solid_cable	pkgs/storage/rubygem-solid_cable	rubygems	unpatched	0	0	prune_to_lockfile	
 databases/rubygem-solid_cache	pkgs/storage/rubygem-solid_cache	rubygems	unpatched	0	0	prune_to_lockfile	
 databases/rubygem-solid_queue	pkgs/storage/rubygem-solid_queue	rubygems	unpatched	0	0	prune_to_lockfile	
-databases/sqlcipher	pkgs/storage/sqlcipher	native	code_or_os_patch	4	0	unpack_super_source	patch-autosetup_sqlite-config.tcl,patch-main.mk,patch-sqlite3.pc.in,patch-src_shell.c.in
-databases/tokyocabinet	pkgs/storage/tokyocabinet	native	unpatched	0	0	unpack_super_source	
-databases/xapian-core14	pkgs/storage/xapian-core14	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
-deskutils/pueue	pkgs/desktop/pueue	cargo	unpatched	0	1	leaf_app_lockfile	
+databases/sqlcipher	pkgs/databases/sqlcipher	native	code_or_os_patch	4	0	unpack_super_source	patch-autosetup_sqlite-config.tcl,patch-main.mk,patch-sqlite3.pc.in,patch-src_shell.c.in
+databases/tokyocabinet	pkgs/databases/tokyocabinet	native	unpatched	0	0	unpack_super_source	
+databases/xapian-core14	pkgs/databases/xapian-core14	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
+deskutils/pueue	pkgs/deskutils/pueue	cargo	unpatched	0	1	leaf_app_lockfile	
 deskutils/py-send2trash	pkgs/desktop/py-send2trash	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 deskutils/py-vobject	pkgs/desktop/py-vobject	pypi	unpatched	0	0	prune_to_lockfile	
-devel/apache-commons-io	pkgs/dev/apache-commons-io	native	unpatched	0	0	unpack_super_source	
-devel/argp-standalone	pkgs/dev/argp-standalone	native	unpatched	0	0	unpack_super_source	
-devel/autoconf-archive	pkgs/dev/autoconf-archive	native	unpatched	0	0	unpack_super_source	
-devel/automake	pkgs/dev/automake	native	unpatched	0	0	unpack_super_source	
-devel/aws-c-common	pkgs/dev/aws-c-common	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-source_posix_clock.c
-devel/aws-c-compression	pkgs/dev/aws-c-compression	native	unpatched	0	0	unpack_super_source	
-devel/aws-c-sdkutils	pkgs/dev/aws-c-sdkutils	native	unpatched	0	0	unpack_super_source	
-devel/aws-checksums	pkgs/dev/aws-checksums	native	unpatched	0	0	unpack_super_source	
-devel/base64	pkgs/dev/base64	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/bats-core	pkgs/dev/bats-core	native	unpatched	0	0	unpack_super_source	
-devel/bcunit	pkgs/dev/bcunit	native	unpatched	0	0	unpack_super_source	
-devel/blueprint-compiler	pkgs/dev/blueprint-compiler	native	code_or_os_patch	1	0	unpack_super_source	patch-meson.build
-devel/boehm-gc	pkgs/dev/boehm-gc	native	code_or_os_patch	2	0	unpack_super_source	patch-doc_gc.man,patch-include_private_gcconfig.h
-devel/boehm-gc-threaded	pkgs/dev/boehm-gc-threaded	native	unpatched	0	0	unpack_super_source	
-devel/c4core	pkgs/dev/c4core	native	code_or_os_patch	3	0	unpack_super_source	patch-CMakeLists.txt,patch-src_c4_std_string__fwd.hpp,patch-src_c4_std_vector__fwd.hpp
-devel/camp	pkgs/dev/camp	native	unpatched	0	0	unpack_super_source	
-devel/capnproto	pkgs/dev/capnproto	native	code_or_os_patch	1	0	unpack_super_source	patch-src__kj__async-io-unix.c++
-devel/capslock	pkgs/dev/capslock	gomod	unpatched	0	0	leaf_app_lockfile	
-devel/capstone	pkgs/dev/capstone	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
-devel/catch	pkgs/dev/catch	native	code_or_os_patch	2	0	unpack_super_source	patch-clang19,patch-clang21
-devel/catch2	pkgs/dev/catch2	native	unpatched	0	0	unpack_super_source	
-devel/cctz	pkgs/dev/cctz	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/cli11	pkgs/dev/cli11	native	unpatched	0	0	unpack_super_source	
-devel/corrosion	pkgs/dev/corrosion	native	unpatched	0	0	unpack_super_source	
-devel/cppunit	pkgs/dev/cppunit	native	code_or_os_patch	1	1	unpack_super_source	patch-doc_Makefile.in
-devel/cpu_features	pkgs/dev/cpu_features	native	code_or_os_patch	1	0	unpack_super_source	patch-src_impl__ppc__freebsd.c
-devel/crc32c	pkgs/dev/crc32c	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/cunit	pkgs/dev/cunit	native	unpatched	0	0	unpack_super_source	
-devel/cvs-syncmail	pkgs/dev/cvs-syncmail	native	unpatched	0	0	unpack_super_source	
-devel/cvs2cl	pkgs/dev/cvs2cl	native	unpatched	0	0	unpack_super_source	
-devel/cvs2html	pkgs/dev/cvs2html	native	unpatched	0	0	unpack_super_source	
-devel/cxxopts	pkgs/dev/cxxopts	native	unpatched	0	0	unpack_super_source	
-devel/date	pkgs/dev/date	native	code_or_os_patch	1	1	unpack_super_source	
-devel/desktop-file-utils	pkgs/dev/desktop-file-utils	native	code_or_os_patch	2	3	unpack_super_source	patch-src_validate.c,patch-tests_meson.build
-devel/dorst	pkgs/dev/dorst	cargo	unpatched	0	0	leaf_app_lockfile	
-devel/dotconf	pkgs/dev/dotconf	native	unpatched	0	0	unpack_super_source	
-devel/double-conversion	pkgs/dev/double-conversion	native	unpatched	0	0	unpack_super_source	
-devel/esbuild	pkgs/dev/esbuild	gomod	unpatched	0	0	leaf_app_lockfile	
-devel/flatbuffers	pkgs/dev/flatbuffers	native	unpatched	0	0	unpack_super_source	
-devel/flexjson	pkgs/dev/flexjson	native	unpatched	0	0	unpack_super_source	
-devel/fstrm	pkgs/dev/fstrm	native	unpatched	0	0	unpack_super_source	
-devel/ftxui	pkgs/dev/ftxui	native	code_or_os_patch	1	0	unpack_super_source	patch-doc_CMakeLists.txt
-devel/gcem	pkgs/dev/gcem	native	unpatched	0	0	unpack_super_source	
-devel/gettext-runtime	pkgs/dev/gettext-runtime	native	code_or_os_patch	3	0	unpack_super_source	patch-intl_Makefile.in,patch-intl_dcigettext.c,patch-intl_osdep.c
-devel/gettext-tools	pkgs/dev/gettext-tools	native	code_or_os_patch	2	0	unpack_super_source	patch-configure,patch-gnulib-tests_test-file-has-acl.sh
-devel/gflags	pkgs/dev/gflags	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/glog	pkgs/dev/glog	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-src-stacktrace_powerpc-inl.h
-devel/gmake	pkgs/dev/gmake	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
-devel/gnome-common	pkgs/dev/gnome-common	native	unpatched	0	0	unpack_super_source	
-devel/gobject-introspection	pkgs/dev/gobject-introspection	native	code_or_os_patch	1	0	unpack_super_source	patch-tools_meson.build
-devel/golint	pkgs/dev/golint	native	unpatched	0	0	unpack_super_source	
-devel/google-perftools	pkgs/dev/google-perftools	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.am
-devel/gperf	pkgs/dev/gperf	native	unpatched	0	0	unpack_super_source	
-devel/gumbo	pkgs/dev/gumbo	native	unpatched	0	0	unpack_super_source	
-devel/hyperscan	pkgs/dev/hyperscan	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/hyprlang	pkgs/dev/hyprlang	native	unpatched	0	0	unpack_super_source	
-devel/hyprutils	pkgs/dev/hyprutils	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/inih	pkgs/dev/inih	native	unpatched	0	2	unpack_super_source	
-devel/ipython	pkgs/dev/ipython	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-pyproject.toml,patch-setupbase.py
-devel/isa-l	pkgs/dev/isa-l	native	code_or_os_patch	1	0	unpack_super_source	patch-aarch64
-devel/isl	pkgs/dev/isl	native	unpatched	0	0	unpack_super_source	
-devel/jackson-annotations	pkgs/dev/jackson-annotations	native	unpatched	0	0	unpack_super_source	
-devel/jackson-core	pkgs/dev/jackson-core	native	unpatched	0	0	unpack_super_source	
-devel/jakarta-annotation-api	pkgs/dev/jakarta-annotation-api	native	unpatched	0	1	unpack_super_source	
-devel/jansson	pkgs/dev/jansson	native	code_or_os_patch	2	0	unpack_super_source	
-devel/json-c	pkgs/dev/json-c	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/jsoncpp	pkgs/dev/jsoncpp	native	code_or_os_patch	1	0	unpack_super_source	patch-jsoncpp-namespaced-targets.cmake
-devel/kdsingleapplication	pkgs/dev/kdsingleapplication	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/kf6-kitemmodels	pkgs/dev/kf6-kitemmodels	native	unpatched	0	0	unpack_super_source	
-devel/kf6-threadweaver	pkgs/dev/kf6-threadweaver	native	unpatched	0	0	unpack_super_source	
-devel/lcov	pkgs/dev/lcov	native	unpatched	0	0	unpack_super_source	
-devel/level-zero	pkgs/dev/level-zero	native	unpatched	0	0	unpack_super_source	
-devel/lfcbase	pkgs/dev/lfcbase	native	unpatched	0	0	unpack_super_source	
-devel/libada	pkgs/dev/libada	native	unpatched	0	0	unpack_super_source	
-devel/libatomic_ops	pkgs/dev/libatomic_ops	native	unpatched	0	0	unpack_super_source	
-devel/libbacktrace	pkgs/dev/libbacktrace	native	unpatched	0	0	unpack_super_source	
-devel/libcdb	pkgs/dev/libcdb	native	unpatched	0	0	unpack_super_source	
-devel/libcjson	pkgs/dev/libcjson	native	unpatched	0	0	unpack_super_source	
-devel/libconfuse	pkgs/dev/libconfuse	native	unpatched	0	0	unpack_super_source	
-devel/libev	pkgs/dev/libev	native	code_or_os_patch	3	1	unpack_super_source	patch-Makefile.in,patch-configure,patch-ev.c
-devel/libevdev	pkgs/dev/libevdev	native	unpatched	0	0	unpack_super_source	
-devel/libevent	pkgs/dev/libevent	native	code_or_os_patch	2	0	unpack_super_source	patch-openssl-compat.h,patch-test_test.sh
-devel/libffi	pkgs/dev/libffi	native	unpatched	0	0	unpack_super_source	
-devel/libfmt	pkgs/dev/libfmt	native	unpatched	0	0	unpack_super_source	
-devel/libfwnt	pkgs/dev/libfwnt	native	unpatched	0	0	unpack_super_source	
-devel/libgta	pkgs/dev/libgta	native	unpatched	0	0	unpack_super_source	
-devel/libinotify	pkgs/dev/libinotify	native	unpatched	0	2	unpack_super_source	
-devel/libjitterentropy	pkgs/dev/libjitterentropy	native	unpatched	0	0	unpack_super_source	
-devel/liblpm	pkgs/dev/liblpm	native	unpatched	0	0	unpack_super_source	
-devel/libltdl	pkgs/dev/libltdl	native	unpatched	0	0	unpack_super_source	
-devel/libpciaccess	pkgs/dev/libpciaccess	native	unpatched	0	0	unpack_super_source	
-devel/libplist	pkgs/dev/libplist	native	code_or_os_patch	2	0	unpack_super_source	patch-configure.ac,patch-cython
-devel/libsigc++20	pkgs/dev/libsigc++20	native	code_or_os_patch	1	0	unpack_super_source	patch-meson.build
-devel/libstatgrab	pkgs/dev/libstatgrab	native	unpatched	0	0	unpack_super_source	
-devel/libthai	pkgs/dev/libthai	native	unpatched	0	0	unpack_super_source	
-devel/libthreadar	pkgs/dev/libthreadar	native	unpatched	0	0	unpack_super_source	
-devel/libudev-devd	pkgs/dev/libudev-devd	native	unpatched	0	0	unpack_super_source	
-devel/libunistring	pkgs/dev/libunistring	native	unpatched	0	0	unpack_super_source	
-devel/libuv	pkgs/dev/libuv	native	code_or_os_patch	2	0	unpack_super_source	patch-src_unix_poll.c
-devel/libvterm	pkgs/dev/libvterm	native	unpatched	0	0	unpack_super_source	
-devel/loguru	pkgs/dev/loguru	native	unpatched	0	0	unpack_super_source	
-devel/m17n-db	pkgs/dev/m17n-db	native	code_or_os_patch	2	0	unpack_super_source	patch-configure,patch-tbl2mim.awk
-devel/makedepend	pkgs/dev/makedepend	native	unpatched	0	0	unpack_super_source	
+devel/apache-commons-io	pkgs/devel/apache-commons-io	native	unpatched	0	0	unpack_super_source	
+devel/argp-standalone	pkgs/devel/argp-standalone	native	unpatched	0	0	unpack_super_source	
+devel/autoconf-archive	pkgs/devel/autoconf-archive	native	unpatched	0	0	unpack_super_source	
+devel/automake	pkgs/devel/automake	native	unpatched	0	0	unpack_super_source	
+devel/aws-c-common	pkgs/devel/aws-c-common	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-source_posix_clock.c
+devel/aws-c-compression	pkgs/devel/aws-c-compression	native	unpatched	0	0	unpack_super_source	
+devel/aws-c-sdkutils	pkgs/devel/aws-c-sdkutils	native	unpatched	0	0	unpack_super_source	
+devel/aws-checksums	pkgs/devel/aws-checksums	native	unpatched	0	0	unpack_super_source	
+devel/base64	pkgs/devel/base64	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/bats-core	pkgs/devel/bats-core	native	unpatched	0	0	unpack_super_source	
+devel/bcunit	pkgs/devel/bcunit	native	unpatched	0	0	unpack_super_source	
+devel/blueprint-compiler	pkgs/devel/blueprint-compiler	native	code_or_os_patch	1	0	unpack_super_source	patch-meson.build
+devel/boehm-gc	pkgs/devel/boehm-gc	native	code_or_os_patch	2	0	unpack_super_source	patch-doc_gc.man,patch-include_private_gcconfig.h
+devel/boehm-gc-threaded	pkgs/devel/boehm-gc-threaded	native	unpatched	0	0	unpack_super_source	
+devel/c4core	pkgs/devel/c4core	native	code_or_os_patch	3	0	unpack_super_source	patch-CMakeLists.txt,patch-src_c4_std_string__fwd.hpp,patch-src_c4_std_vector__fwd.hpp
+devel/camp	pkgs/devel/camp	native	unpatched	0	0	unpack_super_source	
+devel/capnproto	pkgs/devel/capnproto	native	code_or_os_patch	1	0	unpack_super_source	patch-src__kj__async-io-unix.c++
+devel/capslock	pkgs/devel/capslock	gomod	unpatched	0	0	leaf_app_lockfile	
+devel/capstone	pkgs/devel/capstone	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
+devel/catch	pkgs/devel/catch	native	code_or_os_patch	2	0	unpack_super_source	patch-clang19,patch-clang21
+devel/catch2	pkgs/devel/catch2	native	unpatched	0	0	unpack_super_source	
+devel/cctz	pkgs/devel/cctz	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/cli11	pkgs/devel/cli11	native	unpatched	0	0	unpack_super_source	
+devel/corrosion	pkgs/devel/corrosion	native	unpatched	0	0	unpack_super_source	
+devel/cppunit	pkgs/devel/cppunit	native	code_or_os_patch	1	1	unpack_super_source	patch-doc_Makefile.in
+devel/cpu_features	pkgs/devel/cpu_features	native	code_or_os_patch	1	0	unpack_super_source	patch-src_impl__ppc__freebsd.c
+devel/crc32c	pkgs/devel/crc32c	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/cunit	pkgs/devel/cunit	native	unpatched	0	0	unpack_super_source	
+devel/cvs-syncmail	pkgs/devel/cvs-syncmail	native	unpatched	0	0	unpack_super_source	
+devel/cvs2cl	pkgs/devel/cvs2cl	native	unpatched	0	0	unpack_super_source	
+devel/cvs2html	pkgs/devel/cvs2html	native	unpatched	0	0	unpack_super_source	
+devel/cxxopts	pkgs/devel/cxxopts	native	unpatched	0	0	unpack_super_source	
+devel/date	pkgs/devel/date	native	code_or_os_patch	1	1	unpack_super_source	
+devel/desktop-file-utils	pkgs/devel/desktop-file-utils	native	code_or_os_patch	2	3	unpack_super_source	patch-src_validate.c,patch-tests_meson.build
+devel/dorst	pkgs/devel/dorst	cargo	unpatched	0	0	leaf_app_lockfile	
+devel/dotconf	pkgs/devel/dotconf	native	unpatched	0	0	unpack_super_source	
+devel/double-conversion	pkgs/devel/double-conversion	native	unpatched	0	0	unpack_super_source	
+devel/esbuild	pkgs/devel/esbuild	gomod	unpatched	0	0	leaf_app_lockfile	
+devel/flatbuffers	pkgs/devel/flatbuffers	native	unpatched	0	0	unpack_super_source	
+devel/flexjson	pkgs/devel/flexjson	native	unpatched	0	0	unpack_super_source	
+devel/fstrm	pkgs/devel/fstrm	native	unpatched	0	0	unpack_super_source	
+devel/ftxui	pkgs/devel/ftxui	native	code_or_os_patch	1	0	unpack_super_source	patch-doc_CMakeLists.txt
+devel/gcem	pkgs/devel/gcem	native	unpatched	0	0	unpack_super_source	
+devel/gettext-runtime	pkgs/devel/gettext-runtime	native	code_or_os_patch	3	0	unpack_super_source	patch-intl_Makefile.in,patch-intl_dcigettext.c,patch-intl_osdep.c
+devel/gettext-tools	pkgs/devel/gettext-tools	native	code_or_os_patch	2	0	unpack_super_source	patch-configure,patch-gnulib-tests_test-file-has-acl.sh
+devel/gflags	pkgs/devel/gflags	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/glog	pkgs/devel/glog	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-src-stacktrace_powerpc-inl.h
+devel/gmake	pkgs/devel/gmake	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
+devel/gnome-common	pkgs/devel/gnome-common	native	unpatched	0	0	unpack_super_source	
+devel/gobject-introspection	pkgs/devel/gobject-introspection	native	code_or_os_patch	1	0	unpack_super_source	patch-tools_meson.build
+devel/golint	pkgs/devel/golint	native	unpatched	0	0	unpack_super_source	
+devel/google-perftools	pkgs/devel/google-perftools	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.am
+devel/gperf	pkgs/devel/gperf	native	unpatched	0	0	unpack_super_source	
+devel/gumbo	pkgs/devel/gumbo	native	unpatched	0	0	unpack_super_source	
+devel/hyperscan	pkgs/devel/hyperscan	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/hyprlang	pkgs/devel/hyprlang	native	unpatched	0	0	unpack_super_source	
+devel/hyprutils	pkgs/devel/hyprutils	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/inih	pkgs/devel/inih	native	unpatched	0	2	unpack_super_source	
+devel/ipython	pkgs/devel/ipython	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-pyproject.toml,patch-setupbase.py
+devel/isa-l	pkgs/devel/isa-l	native	code_or_os_patch	1	0	unpack_super_source	patch-aarch64
+devel/isl	pkgs/devel/isl	native	unpatched	0	0	unpack_super_source	
+devel/jackson-annotations	pkgs/devel/jackson-annotations	native	unpatched	0	0	unpack_super_source	
+devel/jackson-core	pkgs/devel/jackson-core	native	unpatched	0	0	unpack_super_source	
+devel/jakarta-annotation-api	pkgs/devel/jakarta-annotation-api	native	unpatched	0	1	unpack_super_source	
+devel/jansson	pkgs/devel/jansson	native	code_or_os_patch	2	0	unpack_super_source	
+devel/json-c	pkgs/devel/json-c	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/jsoncpp	pkgs/devel/jsoncpp	native	code_or_os_patch	1	0	unpack_super_source	patch-jsoncpp-namespaced-targets.cmake
+devel/kdsingleapplication	pkgs/devel/kdsingleapplication	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/kf6-kitemmodels	pkgs/devel/kf6-kitemmodels	native	unpatched	0	0	unpack_super_source	
+devel/kf6-threadweaver	pkgs/devel/kf6-threadweaver	native	unpatched	0	0	unpack_super_source	
+devel/lcov	pkgs/devel/lcov	native	unpatched	0	0	unpack_super_source	
+devel/level-zero	pkgs/devel/level-zero	native	unpatched	0	0	unpack_super_source	
+devel/lfcbase	pkgs/devel/lfcbase	native	unpatched	0	0	unpack_super_source	
+devel/libada	pkgs/devel/libada	native	unpatched	0	0	unpack_super_source	
+devel/libatomic_ops	pkgs/devel/libatomic_ops	native	unpatched	0	0	unpack_super_source	
+devel/libbacktrace	pkgs/devel/libbacktrace	native	unpatched	0	0	unpack_super_source	
+devel/libcdb	pkgs/devel/libcdb	native	unpatched	0	0	unpack_super_source	
+devel/libcjson	pkgs/devel/libcjson	native	unpatched	0	0	unpack_super_source	
+devel/libconfuse	pkgs/devel/libconfuse	native	unpatched	0	0	unpack_super_source	
+devel/libev	pkgs/devel/libev	native	code_or_os_patch	3	1	unpack_super_source	patch-Makefile.in,patch-configure,patch-ev.c
+devel/libevdev	pkgs/devel/libevdev	native	unpatched	0	0	unpack_super_source	
+devel/libevent	pkgs/devel/libevent	native	code_or_os_patch	2	0	unpack_super_source	patch-openssl-compat.h,patch-test_test.sh
+devel/libffi	pkgs/devel/libffi	native	unpatched	0	0	unpack_super_source	
+devel/libfmt	pkgs/devel/libfmt	native	unpatched	0	0	unpack_super_source	
+devel/libfwnt	pkgs/devel/libfwnt	native	unpatched	0	0	unpack_super_source	
+devel/libgta	pkgs/devel/libgta	native	unpatched	0	0	unpack_super_source	
+devel/libinotify	pkgs/devel/libinotify	native	unpatched	0	2	unpack_super_source	
+devel/libjitterentropy	pkgs/devel/libjitterentropy	native	unpatched	0	0	unpack_super_source	
+devel/liblpm	pkgs/devel/liblpm	native	unpatched	0	0	unpack_super_source	
+devel/libltdl	pkgs/devel/libltdl	native	unpatched	0	0	unpack_super_source	
+devel/libpciaccess	pkgs/devel/libpciaccess	native	unpatched	0	0	unpack_super_source	
+devel/libplist	pkgs/devel/libplist	native	code_or_os_patch	2	0	unpack_super_source	patch-configure.ac,patch-cython
+devel/libsigc++20	pkgs/devel/libsigc++20	native	code_or_os_patch	1	0	unpack_super_source	patch-meson.build
+devel/libstatgrab	pkgs/devel/libstatgrab	native	unpatched	0	0	unpack_super_source	
+devel/libthai	pkgs/devel/libthai	native	unpatched	0	0	unpack_super_source	
+devel/libthreadar	pkgs/devel/libthreadar	native	unpatched	0	0	unpack_super_source	
+devel/libudev-devd	pkgs/devel/libudev-devd	native	unpatched	0	0	unpack_super_source	
+devel/libunistring	pkgs/devel/libunistring	native	unpatched	0	0	unpack_super_source	
+devel/libuv	pkgs/devel/libuv	native	code_or_os_patch	2	0	unpack_super_source	patch-src_unix_poll.c
+devel/libvterm	pkgs/devel/libvterm	native	unpatched	0	0	unpack_super_source	
+devel/loguru	pkgs/devel/loguru	native	unpatched	0	0	unpack_super_source	
+devel/m17n-db	pkgs/devel/m17n-db	native	code_or_os_patch	2	0	unpack_super_source	patch-configure,patch-tbl2mim.awk
+devel/makedepend	pkgs/devel/makedepend	native	unpatched	0	0	unpack_super_source	
 devel/meson-python	pkgs/dev/meson-python	pypi	unpatched	0	0	prune_to_lockfile	
-devel/microsoft-gsl	pkgs/dev/microsoft-gsl	native	unpatched	0	0	unpack_super_source	
-devel/msgpack-cxx	pkgs/dev/msgpack-cxx	native	unpatched	0	0	unpack_super_source	
-devel/nasm	pkgs/dev/nasm	native	code_or_os_patch	1	0	unpack_super_source	patch-output_outelf.c
-devel/ninja	pkgs/dev/ninja	native	unpatched	0	0	unpack_super_source	
-devel/nspr	pkgs/dev/nspr	native	code_or_os_patch	3	0	unpack_super_source	patch-config_nspr.pc.in,patch-libtests,patch-warnings
-devel/nss_wrapper	pkgs/dev/nss_wrapper	native	unpatched	0	0	unpack_super_source	
-devel/ocaml-camomile-examples	pkgs/dev/ocaml-camomile-examples	native	unpatched	0	0	unpack_super_source	
-devel/ode	pkgs/dev/ode	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-config.h.cmake.in
-devel/oniguruma	pkgs/dev/oniguruma	native	unpatched	0	0	unpack_super_source	
+devel/microsoft-gsl	pkgs/devel/microsoft-gsl	native	unpatched	0	0	unpack_super_source	
+devel/msgpack-cxx	pkgs/devel/msgpack-cxx	native	unpatched	0	0	unpack_super_source	
+devel/nasm	pkgs/devel/nasm	native	code_or_os_patch	1	0	unpack_super_source	patch-output_outelf.c
+devel/ninja	pkgs/devel/ninja	native	unpatched	0	0	unpack_super_source	
+devel/nspr	pkgs/devel/nspr	native	code_or_os_patch	3	0	unpack_super_source	patch-config_nspr.pc.in,patch-libtests,patch-warnings
+devel/nss_wrapper	pkgs/devel/nss_wrapper	native	unpatched	0	0	unpack_super_source	
+devel/ocaml-camomile-examples	pkgs/devel/ocaml-camomile-examples	native	unpatched	0	0	unpack_super_source	
+devel/ode	pkgs/devel/ode	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-config.h.cmake.in
+devel/oniguruma	pkgs/devel/oniguruma	native	unpatched	0	0	unpack_super_source	
 devel/p5-Algorithm-C3	pkgs/dev/p5-Algorithm-C3	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Algorithm-Diff	pkgs/dev/p5-Algorithm-Diff	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Alien-Build	pkgs/dev/p5-Alien-Build	cpan	unpatched	0	0	prune_to_lockfile	
@@ -521,7 +521,7 @@ devel/p5-File-ShareDir-Install	pkgs/dev/p5-File-ShareDir-Install	cpan	unpatched	
 devel/p5-File-Slurp	pkgs/dev/p5-File-Slurp	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-File-Slurp-Tiny	pkgs/dev/p5-File-Slurp-Tiny	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-File-Slurper	pkgs/dev/p5-File-Slurper	cpan	unpatched	0	0	prune_to_lockfile	
-devel/p5-File-Tail	pkgs/dev/p5-File-Tail	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-tail.pm
+devel/p5-File-Tail	pkgs/devel/p5-File-Tail	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-tail.pm
 devel/p5-File-Type	pkgs/dev/p5-File-Type	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-File-chdir	pkgs/dev/p5-File-chdir	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-File-pushd	pkgs/dev/p5-File-pushd	cpan	unpatched	0	0	prune_to_lockfile	
@@ -547,7 +547,7 @@ devel/p5-Hash-Ordered	pkgs/dev/p5-Hash-Ordered	cpan	unpatched	0	0	prune_to_lockf
 devel/p5-Hash-Util-FieldHash-Compat	pkgs/dev/p5-Hash-Util-FieldHash-Compat	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Heap	pkgs/dev/p5-Heap	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Hook-LexWrap	pkgs/dev/p5-Hook-LexWrap	cpan	unpatched	0	0	prune_to_lockfile	
-devel/p5-IO-AIO	pkgs/dev/p5-IO-AIO	cpan	code_or_os_patch	2	0	lockfile_with_override	patch-AIO.xs,patch-Makefile.PL
+devel/p5-IO-AIO	pkgs/devel/p5-IO-AIO	cpan	code_or_os_patch	2	0	lockfile_with_override	patch-AIO.xs,patch-Makefile.PL
 devel/p5-IO-All	pkgs/dev/p5-IO-All	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-IO-Async	pkgs/dev/p5-IO-Async	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-IO-Capture	pkgs/dev/p5-IO-Capture	cpan	unpatched	0	0	prune_to_lockfile	
@@ -562,7 +562,7 @@ devel/p5-IO-SessionData	pkgs/dev/p5-IO-SessionData	cpan	unpatched	0	0	prune_to_l
 devel/p5-IO-String	pkgs/dev/p5-IO-String	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-IO-Stringy	pkgs/dev/p5-IO-Stringy	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-IO-TieCombine	pkgs/dev/p5-IO-TieCombine	cpan	unpatched	0	0	prune_to_lockfile	
-devel/p5-IO-Tty	pkgs/dev/p5-IO-Tty	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-Tty.xs
+devel/p5-IO-Tty	pkgs/devel/p5-IO-Tty	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-Tty.xs
 devel/p5-IPC-Cmd	pkgs/dev/p5-IPC-Cmd	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-IPC-Locker	pkgs/dev/p5-IPC-Locker	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-IPC-Run	pkgs/dev/p5-IPC-Run	cpan	unpatched	0	0	prune_to_lockfile	
@@ -593,7 +593,7 @@ devel/p5-Memoize-ExpireLRU	pkgs/dev/p5-Memoize-ExpireLRU	cpan	unpatched	0	0	prun
 devel/p5-MetaCPAN-Client	pkgs/dev/p5-MetaCPAN-Client	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Metrics-Any	pkgs/dev/p5-Metrics-Any	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Mixin-Linewise	pkgs/dev/p5-Mixin-Linewise	cpan	unpatched	0	0	prune_to_lockfile	
-devel/p5-Module-Build	pkgs/dev/p5-Module-Build	cpan	code_or_os_patch	2	0	lockfile_with_override	patch-Build.PL,patch-MANIFEST
+devel/p5-Module-Build	pkgs/devel/p5-Module-Build	cpan	code_or_os_patch	2	0	lockfile_with_override	patch-Build.PL,patch-MANIFEST
 devel/p5-Module-Build-Tiny	pkgs/dev/p5-Module-Build-Tiny	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Module-Build-XSUtil	pkgs/dev/p5-Module-Build-XSUtil	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Module-CPANTS-Analyse	pkgs/dev/p5-Module-CPANTS-Analyse	cpan	unpatched	0	0	prune_to_lockfile	
@@ -699,7 +699,7 @@ devel/p5-Safe-Isa	pkgs/dev/p5-Safe-Isa	cpan	unpatched	0	0	prune_to_lockfile
 devel/p5-Scope-Guard	pkgs/dev/p5-Scope-Guard	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Scope-Upper	pkgs/dev/p5-Scope-Upper	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Set-Infinite	pkgs/dev/p5-Set-Infinite	cpan	unpatched	0	0	prune_to_lockfile	
-devel/p5-Set-Object	pkgs/dev/p5-Set-Object	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-Object.xs
+devel/p5-Set-Object	pkgs/devel/p5-Set-Object	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-Object.xs
 devel/p5-Set-Scalar	pkgs/dev/p5-Set-Scalar	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Sort-Key	pkgs/dev/p5-Sort-Key	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Sort-Versions	pkgs/dev/p5-Sort-Versions	cpan	unpatched	0	0	prune_to_lockfile	
@@ -818,7 +818,7 @@ devel/p5-Types-Serialiser	pkgs/dev/p5-Types-Serialiser	cpan	unpatched	0	0	prune_
 devel/p5-UNIVERSAL-can	pkgs/dev/p5-UNIVERSAL-can	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-UNIVERSAL-isa	pkgs/dev/p5-UNIVERSAL-isa	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-UNIVERSAL-moniker	pkgs/dev/p5-UNIVERSAL-moniker	cpan	unpatched	0	0	prune_to_lockfile	
-devel/p5-UNIVERSAL-ref	pkgs/dev/p5-UNIVERSAL-ref	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-ref.xs
+devel/p5-UNIVERSAL-ref	pkgs/devel/p5-UNIVERSAL-ref	cpan	code_or_os_patch	1	0	lockfile_with_override	patch-ref.xs
 devel/p5-UNIVERSAL-require	pkgs/dev/p5-UNIVERSAL-require	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Validation-Class	pkgs/dev/p5-Validation-Class	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-Variable-Magic	pkgs/dev/p5-Variable-Magic	cpan	unpatched	0	0	prune_to_lockfile	
@@ -843,17 +843,17 @@ devel/p5-namespace-autoclean	pkgs/dev/p5-namespace-autoclean	cpan	unpatched	0	0	
 devel/p5-namespace-clean	pkgs/dev/p5-namespace-clean	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-routines	pkgs/dev/p5-routines	cpan	unpatched	0	0	prune_to_lockfile	
 devel/p5-strictures	pkgs/dev/p5-strictures	cpan	unpatched	0	0	prune_to_lockfile	
-devel/p8-platform	pkgs/dev/p8-platform	native	code_or_os_patch	1	0	unpack_super_source	
-devel/pcre2	pkgs/dev/pcre2	native	unpatched	0	0	unpack_super_source	
-devel/php-laminas-stdlib	pkgs/dev/php-laminas-stdlib	native	unpatched	0	0	unpack_super_source	
-devel/physfs	pkgs/dev/physfs	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/pkgconf	pkgs/dev/pkgconf	native	unpatched	0	0	unpack_super_source	
-devel/popt	pkgs/dev/popt	native	code_or_os_patch	1	0	unpack_super_source	patch-popt.3
-devel/priv_wrapper	pkgs/dev/priv_wrapper	native	unpatched	0	0	unpack_super_source	
-devel/protobuf	pkgs/dev/protobuf	native	unpatched	0	0	unpack_super_source	
+devel/p8-platform	pkgs/devel/p8-platform	native	code_or_os_patch	1	0	unpack_super_source	
+devel/pcre2	pkgs/devel/pcre2	native	unpatched	0	0	unpack_super_source	
+devel/php-laminas-stdlib	pkgs/devel/php-laminas-stdlib	native	unpatched	0	0	unpack_super_source	
+devel/physfs	pkgs/devel/physfs	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/pkgconf	pkgs/devel/pkgconf-devel	native	unpatched	0	0	unpack_super_source	
+devel/popt	pkgs/devel/popt	native	code_or_os_patch	1	0	unpack_super_source	patch-popt.3
+devel/priv_wrapper	pkgs/devel/priv_wrapper	native	unpatched	0	0	unpack_super_source	
+devel/protobuf	pkgs/devel/protobuf	native	unpatched	0	0	unpack_super_source	
 devel/py-Automat	pkgs/dev/py-Automat	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-Faker	pkgs/dev/py-Faker	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-Js2Py	pkgs/dev/py-Js2Py	pypi	code_or_os_patch	1	0	lockfile_with_override	
+devel/py-Js2Py	pkgs/devel/py-Js2Py	pypi	code_or_os_patch	1	0	lockfile_with_override	
 devel/py-QtPy	pkgs/dev/py-QtPy	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-absl-py	pkgs/dev/py-absl-py	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-addict	pkgs/dev/py-addict	pypi	unpatched	0	0	prune_to_lockfile	
@@ -889,7 +889,7 @@ devel/py-atpublic	pkgs/dev/py-atpublic	pypi	unpatched	0	0	prune_to_lockfile
 devel/py-attrs	pkgs/dev/py-attrs	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-autopage	pkgs/dev/py-autopage	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-aws-xray-sdk	pkgs/dev/py-aws-xray-sdk	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-awscli	pkgs/dev/py-awscli	pypi	code_or_os_patch	1	1	lockfile_with_override	patch-awscli_help.py
+devel/py-awscli	pkgs/devel/py-awscli	pypi	code_or_os_patch	1	1	lockfile_with_override	patch-awscli_help.py
 devel/py-azure-identity	pkgs/dev/py-azure-identity	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 devel/py-azure-storage-blob	pkgs/dev/py-azure-storage-blob	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-backoff	pkgs/dev/py-backoff	pypi	unpatched	0	0	prune_to_lockfile	
@@ -904,15 +904,15 @@ devel/py-buildbot-pkg	pkgs/dev/py-buildbot-pkg	pypi	unpatched	0	0	prune_to_lockf
 devel/py-cachetools	pkgs/dev/py-cachetools	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 devel/py-caio	pkgs/dev/py-caio	pypi	build_meta_only	2	0	prune_to_lockfile	patch-pyproject.toml,patch-tests_test__asyncio__adapter.py
 devel/py-calver	pkgs/dev/py-calver	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
-devel/py-capstone	pkgs/dev/py-capstone	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-capstone_____init____.py
+devel/py-capstone	pkgs/devel/py-capstone	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-capstone_____init____.py
 devel/py-catalogue	pkgs/dev/py-catalogue	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-cattrs	pkgs/dev/py-cattrs	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-celery	pkgs/dev/py-celery	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-cffi	pkgs/dev/py-cffi	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 devel/py-cfgv	pkgs/dev/py-cfgv	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-cfn-lint	pkgs/dev/py-cfn-lint	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-pyproject.toml,patch-src_cfnlint_maintenance.py
+devel/py-cfn-lint	pkgs/devel/py-cfn-lint	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-pyproject.toml,patch-src_cfnlint_maintenance.py
 devel/py-check-manifest	pkgs/dev/py-check-manifest	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-cheetah3	pkgs/dev/py-cheetah3	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-SetupConfig.py
+devel/py-cheetah3	pkgs/devel/py-cheetah3	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-SetupConfig.py
 devel/py-circuitbreaker	pkgs/dev/py-circuitbreaker	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-clang	pkgs/dev/py-clang	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-cleo	pkgs/dev/py-cleo	pypi	unpatched	0	0	prune_to_lockfile	
@@ -929,7 +929,7 @@ devel/py-cmd2	pkgs/dev/py-cmd2	pypi	build_meta_only	1	0	prune_to_lockfile	patch-
 devel/py-colorama	pkgs/dev/py-colorama	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-colorlog	pkgs/dev/py-colorlog	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-comm	pkgs/dev/py-comm	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-commoncode	pkgs/dev/py-commoncode	pypi	code_or_os_patch	3	0	lockfile_with_override	patch-PKG-INFO,patch-requirements.txt,patch-setup.cfg
+devel/py-commoncode	pkgs/devel/py-commoncode	pypi	code_or_os_patch	3	0	lockfile_with_override	patch-PKG-INFO,patch-requirements.txt,patch-setup.cfg
 devel/py-confection	pkgs/dev/py-confection	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-configargparse	pkgs/dev/py-configargparse	pypi	build_meta_only	1	0	prune_to_lockfile	patch-setup.py
 devel/py-constantly	pkgs/dev/py-constantly	pypi	unpatched	0	0	prune_to_lockfile	
@@ -943,7 +943,7 @@ devel/py-cron-converter	pkgs/dev/py-cron-converter	pypi	unpatched	0	0	prune_to_l
 devel/py-cronsim	pkgs/dev/py-cronsim	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-cucumber-expressions	pkgs/dev/py-cucumber-expressions	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 devel/py-cucumber-tag-expressions	pkgs/dev/py-cucumber-tag-expressions	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
-devel/py-curio	pkgs/dev/py-curio	pypi	code_or_os_patch	3	0	lockfile_with_override	patch-curio_channel.py,patch-curio_monitor.py,patch-curio_ssl.py
+devel/py-curio	pkgs/devel/py-curio	pypi	code_or_os_patch	3	0	lockfile_with_override	patch-curio_channel.py,patch-curio_monitor.py,patch-curio_ssl.py
 devel/py-cycler	pkgs/dev/py-cycler	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-cyclopts	pkgs/dev/py-cyclopts	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-dask	pkgs/dev/py-dask	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
@@ -958,7 +958,7 @@ devel/py-deprecation	pkgs/dev/py-deprecation	pypi	unpatched	0	0	prune_to_lockfil
 devel/py-diff-cover	pkgs/dev/py-diff-cover	pypi	build_meta_only	1	0	prune_to_lockfile	patch-tests_test__integration.py
 devel/py-dill	pkgs/dev/py-dill	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-dirty-equals	pkgs/dev/py-dirty-equals	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-diskcache	pkgs/dev/py-diskcache	pypi	code_or_os_patch	1	0	lockfile_with_override	
+devel/py-diskcache	pkgs/devel/py-diskcache	pypi	code_or_os_patch	1	0	lockfile_with_override	
 devel/py-diskcache-community	pkgs/dev/py-diskcache-community	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 devel/py-distlib	pkgs/dev/py-distlib	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 devel/py-dogpile.cache	pkgs/dev/py-dogpile.cache	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
@@ -1016,7 +1016,7 @@ devel/py-hatch-jupyter-builder	pkgs/dev/py-hatch-jupyter-builder	pypi	unpatched	
 devel/py-hatch-nodejs-version	pkgs/dev/py-hatch-nodejs-version	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-hatch-requirements-txt	pkgs/dev/py-hatch-requirements-txt	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-hatch-vcs	pkgs/dev/py-hatch-vcs	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-hatchling	pkgs/dev/py-hatchling	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-upstream_vcs_ignore_boundaries
+devel/py-hatchling	pkgs/devel/py-hatchling	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-upstream_vcs_ignore_boundaries
 devel/py-homebase	pkgs/dev/py-homebase	pypi	build_meta_only	2	0	prune_to_lockfile	patch-setup.py,patch-test_test__homebase.py
 devel/py-humanize	pkgs/dev/py-humanize	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-hvac	pkgs/dev/py-hvac	pypi	unpatched	0	0	prune_to_lockfile	
@@ -1035,7 +1035,7 @@ devel/py-installer	pkgs/dev/py-installer	pypi	unpatched	0	0	prune_to_lockfile
 devel/py-interface-meta	pkgs/dev/py-interface-meta	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-intervals	pkgs/dev/py-intervals	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-intervaltree	pkgs/dev/py-intervaltree	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-invoke	pkgs/dev/py-invoke	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-bash,patch-pyproject.toml
+devel/py-invoke	pkgs/devel/py-invoke	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-bash,patch-pyproject.toml
 devel/py-ipython-pygments-lexers	pkgs/dev/py-ipython-pygments-lexers	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-ipython_genutils	pkgs/dev/py-ipython_genutils	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-isal	pkgs/dev/py-isal	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
@@ -1098,7 +1098,7 @@ devel/py-nbval	pkgs/dev/py-nbval	pypi	unpatched	0	0	prune_to_lockfile
 devel/py-nest-asyncio	pkgs/dev/py-nest-asyncio	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-nest-asyncio2	pkgs/dev/py-nest-asyncio2	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-nodeenv	pkgs/dev/py-nodeenv	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-nose	pkgs/dev/py-nose	pypi	code_or_os_patch	7	0	lockfile_with_override	patch-2to3,patch-nose_importer.py,patch-python312-compat,patch-python312-results,patch-python312-zcompat...
+devel/py-nose	pkgs/devel/py-nose	pypi	code_or_os_patch	7	0	lockfile_with_override	patch-2to3,patch-nose_importer.py,patch-python312-compat,patch-python312-results,patch-python312-zcompat...
 devel/py-num2words	pkgs/dev/py-num2words	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-nvidia-ml-py	pkgs/dev/py-nvidia-ml-py	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-objgraph	pkgs/dev/py-objgraph	pypi	unpatched	0	0	prune_to_lockfile	
@@ -1132,8 +1132,8 @@ devel/py-parameterized	pkgs/dev/py-parameterized	pypi	unpatched	0	0	prune_to_loc
 devel/py-parsedatetime	pkgs/dev/py-parsedatetime	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pathable	pkgs/dev/py-pathable	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pathlib-abc	pkgs/dev/py-pathlib-abc	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-pathspec	pkgs/dev/py-pathspec	pypi	code_or_os_patch	1	0	lockfile_with_override	
-devel/py-pbr	pkgs/dev/py-pbr	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-importlib-metadata,patch-pyproject.toml
+devel/py-pathspec	pkgs/devel/py-pathspec	pypi	code_or_os_patch	1	0	lockfile_with_override	
+devel/py-pbr	pkgs/devel/py-pbr	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-importlib-metadata,patch-pyproject.toml
 devel/py-pbs-installer	pkgs/dev/py-pbs-installer	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pdm-backend	pkgs/dev/py-pdm-backend	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pdm-pep517	pkgs/dev/py-pdm-pep517	pypi	unpatched	0	0	prune_to_lockfile	
@@ -1165,10 +1165,10 @@ devel/py-py-serializable	pkgs/dev/py-py-serializable	pypi	unpatched	0	0	prune_to
 devel/py-py3nvml	pkgs/dev/py-py3nvml	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pyasn1	pkgs/dev/py-pyasn1	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pyasn1-modules	pkgs/dev/py-pyasn1-modules	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-pybind11	pkgs/dev/py-pybind11	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-CMakeLists.txt
+devel/py-pybind11	pkgs/devel/py-pybind11	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-CMakeLists.txt
 devel/py-pybreaker	pkgs/dev/py-pybreaker	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pycodestyle	pkgs/dev/py-pycodestyle	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-pycparser	pkgs/dev/py-pycparser	pypi	code_or_os_patch	3	0	lockfile_with_override	patch-examples_using__gcc__E__libc.py,patch-pyproject.toml,patch-tests_test__util.py
+devel/py-pycparser	pkgs/devel/py-pycparser	pypi	code_or_os_patch	3	0	lockfile_with_override	patch-examples_using__gcc__E__libc.py,patch-pyproject.toml,patch-tests_test__util.py
 devel/py-pydantic	pkgs/dev/py-pydantic	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pydata-google-auth	pkgs/dev/py-pydata-google-auth	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pydispatcher	pkgs/dev/py-pydispatcher	pypi	unpatched	0	0	prune_to_lockfile	
@@ -1202,7 +1202,7 @@ devel/py-pytest-django	pkgs/dev/py-pytest-django	pypi	unpatched	0	0	prune_to_loc
 devel/py-pytest-doctestplus	pkgs/dev/py-pytest-doctestplus	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pytest-dotenv	pkgs/dev/py-pytest-dotenv	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pytest-env	pkgs/dev/py-pytest-env	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-pytest-flake8	pkgs/dev/py-pytest-flake8	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-pytest
+devel/py-pytest-flake8	pkgs/devel/py-pytest-flake8	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-pytest
 devel/py-pytest-flakes	pkgs/dev/py-pytest-flakes	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pytest-forked	pkgs/dev/py-pytest-forked	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pytest-freezer	pkgs/dev/py-pytest-freezer	pypi	unpatched	0	0	prune_to_lockfile	
@@ -1236,13 +1236,13 @@ devel/py-python-distutils-extra	pkgs/dev/py-python-distutils-extra	pypi	unpatche
 devel/py-python-json-logger	pkgs/dev/py-python-json-logger	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 devel/py-python-magic	pkgs/dev/py-python-magic	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-python-mimeparse	pkgs/dev/py-python-mimeparse	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-python-sbom	pkgs/dev/py-python-sbom	pypi	code_or_os_patch	11	0	lockfile_with_override	patch-docs_examples_setuptools_pyproject.toml,patch-pyproject.toml,patch-src_python__sbom_setuptools.py,patch-tests___cli_test__main.py,patch-tests_examples_conftest.py...
+devel/py-python-sbom	pkgs/devel/py-python-sbom	pypi	code_or_os_patch	11	0	lockfile_with_override	patch-docs_examples_setuptools_pyproject.toml,patch-pyproject.toml,patch-src_python__sbom_setuptools.py,patch-tests___cli_test__main.py,patch-tests_examples_conftest.py...
 devel/py-pytimeparse	pkgs/dev/py-pytimeparse	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pytrie	pkgs/dev/py-pytrie	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pytz	pkgs/dev/py-pytz	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pyudev	pkgs/dev/py-pyudev	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-pyusb	pkgs/dev/py-pyusb	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-pyxdg	pkgs/dev/py-pyxdg	pypi	code_or_os_patch	4	0	lockfile_with_override	patch-xdg_BaseDirectory.py
+devel/py-pyxdg	pkgs/devel/py-pyxdg	pypi	code_or_os_patch	4	0	lockfile_with_override	patch-xdg_BaseDirectory.py
 devel/py-pyyaml	pkgs/dev/py-pyyaml	pypi	build_meta_only	1	0	prune_to_lockfile	patch-setup.py
 devel/py-questionary	pkgs/dev/py-questionary	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-rapidfuzz	pkgs/dev/py-rapidfuzz	pypi	unpatched	0	0	prune_to_lockfile	
@@ -1272,7 +1272,7 @@ devel/py-semver	pkgs/dev/py-semver	pypi	build_meta_only	1	0	prune_to_lockfile	pa
 devel/py-sentinels	pkgs/dev/py-sentinels	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 devel/py-sentry-sdk	pkgs/dev/py-sentry-sdk	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-setproctitle	pkgs/dev/py-setproctitle	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-setuptools	pkgs/dev/py-setuptools	pypi	code_or_os_patch	5	0	lockfile_with_override	patch-setuptools_package__index.py,patch-setuptools_tests_test__download__containment.py,patch-setuptools_tests_test__package__index__security.py,patch-setuptools_tests_test__packageindex.py
+devel/py-setuptools	pkgs/devel/py-setuptools	pypi	code_or_os_patch	5	0	lockfile_with_override	patch-setuptools_package__index.py,patch-setuptools_tests_test__download__containment.py,patch-setuptools_tests_test__package__index__security.py,patch-setuptools_tests_test__packageindex.py
 devel/py-setuptools-git	pkgs/dev/py-setuptools-git	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-setuptools-git-versioning	pkgs/dev/py-setuptools-git-versioning	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-setuptools-rust	pkgs/dev/py-setuptools-rust	pypi	unpatched	0	0	prune_to_lockfile	
@@ -1294,7 +1294,7 @@ devel/py-stevedore	pkgs/dev/py-stevedore	pypi	unpatched	0	0	prune_to_lockfile
 devel/py-strict-rfc3339	pkgs/dev/py-strict-rfc3339	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-strictyaml	pkgs/dev/py-strictyaml	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-structlog	pkgs/dev/py-structlog	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-swig	pkgs/dev/py-swig	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-pyproject.toml,patch-src_swig_____init____.py
+devel/py-swig	pkgs/devel/py-swig	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-pyproject.toml,patch-src_swig_____init____.py
 devel/py-syrupy	pkgs/dev/py-syrupy	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-sysctl	pkgs/dev/py-sysctl	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-tabulate	pkgs/dev/py-tabulate	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
@@ -1356,7 +1356,7 @@ devel/py-watermark	pkgs/dev/py-watermark	pypi	unpatched	0	0	prune_to_lockfile
 devel/py-wcwidth	pkgs/dev/py-wcwidth	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-websockets	pkgs/dev/py-websockets	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 devel/py-wheel	pkgs/dev/py-wheel	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-wheel044	pkgs/dev/py-wheel044	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-src_wheel___bdist__wheel.py
+devel/py-wheel044	pkgs/devel/py-wheel044	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-src_wheel___bdist__wheel.py
 devel/py-widgetsnbextension	pkgs/dev/py-widgetsnbextension	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-wrapt	pkgs/dev/py-wrapt	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 devel/py-xarray	pkgs/dev/py-xarray	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
@@ -1367,19 +1367,19 @@ devel/py-zc.lockfile	pkgs/dev/py-zc.lockfile	pypi	build_meta_only	1	0	prune_to_l
 devel/py-zipp	pkgs/dev/py-zipp	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-zipremove	pkgs/dev/py-zipremove	pypi	unpatched	0	0	prune_to_lockfile	
 devel/py-zope.event	pkgs/dev/py-zope.event	pypi	unpatched	0	0	prune_to_lockfile	
-devel/py-zope.interface	pkgs/dev/py-zope.interface	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-src_zope_interface_interface.py
-devel/py3c	pkgs/dev/py3c	native	unpatched	0	0	unpack_super_source	
-devel/pybind11	pkgs/dev/pybind11	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-pybind11_commands.py
-devel/qbe	pkgs/dev/qbe	native	unpatched	0	0	unpack_super_source	
-devel/qca	pkgs/dev/qca	native	code_or_os_patch	2	0	unpack_super_source	patch-plugins_qca-botan_CMakeLists.txt,patch-plugins_qca-ossl_qca-ossl.cpp
-devel/qcoro	pkgs/dev/qcoro	native	unpatched	0	0	unpack_super_source	
-devel/ragel	pkgs/dev/ragel	native	unpatched	0	0	unpack_super_source	
-devel/range-v3	pkgs/dev/range-v3	native	code_or_os_patch	1	0	unpack_super_source	patch-cmake_ranges__env.cmake
-devel/rapidfuzz-cpp	pkgs/dev/rapidfuzz-cpp	native	unpatched	0	0	unpack_super_source	
-devel/re2c	pkgs/dev/re2c	native	unpatched	0	0	unpack_super_source	
-devel/readline	pkgs/dev/readline	native	code_or_os_patch	12	0	unpack_super_source	patch-doc-readline.3,patch-doc-readline.info,patch-doc-rluserman.info,patch-readline.pc.in,patch-rlconf.h...
-devel/recycle	pkgs/dev/recycle	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/robin-map	pkgs/dev/robin-map	native	unpatched	0	0	unpack_super_source	
+devel/py-zope.interface	pkgs/devel/py-zope.interface	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-src_zope_interface_interface.py
+devel/py3c	pkgs/devel/py3c	native	unpatched	0	0	unpack_super_source	
+devel/pybind11	pkgs/devel/pybind11	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-pybind11_commands.py
+devel/qbe	pkgs/devel/qbe	native	unpatched	0	0	unpack_super_source	
+devel/qca	pkgs/devel/qca	native	code_or_os_patch	2	0	unpack_super_source	patch-plugins_qca-botan_CMakeLists.txt,patch-plugins_qca-ossl_qca-ossl.cpp
+devel/qcoro	pkgs/devel/qcoro	native	unpatched	0	0	unpack_super_source	
+devel/ragel	pkgs/devel/ragel	native	unpatched	0	0	unpack_super_source	
+devel/range-v3	pkgs/devel/range-v3	native	code_or_os_patch	1	0	unpack_super_source	patch-cmake_ranges__env.cmake
+devel/rapidfuzz-cpp	pkgs/devel/rapidfuzz-cpp	native	unpatched	0	0	unpack_super_source	
+devel/re2c	pkgs/devel/re2c	native	unpatched	0	0	unpack_super_source	
+devel/readline	pkgs/devel/readline	native	code_or_os_patch	12	0	unpack_super_source	patch-doc-readline.3,patch-doc-readline.info,patch-doc-rluserman.info,patch-readline.pc.in,patch-rlconf.h...
+devel/recycle	pkgs/devel/recycle	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/robin-map	pkgs/devel/robin-map	native	unpatched	0	0	unpack_super_source	
 devel/rubygem-actionview-gitlab	pkgs/dev/rubygem-actionview-gitlab	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-actionview4	pkgs/dev/rubygem-actionview4	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-actionview5	pkgs/dev/rubygem-actionview5	rubygems	unpatched	0	0	prune_to_lockfile	
@@ -1441,7 +1441,7 @@ devel/rubygem-dry-types-gitlab	pkgs/dev/rubygem-dry-types-gitlab	rubygems	unpatc
 devel/rubygem-erb	pkgs/dev/rubygem-erb	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-erb-gitlab	pkgs/dev/rubygem-erb-gitlab	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-et-orbi	pkgs/dev/rubygem-et-orbi	rubygems	unpatched	0	0	prune_to_lockfile	
-devel/rubygem-eventmachine	pkgs/dev/rubygem-eventmachine	rubygems	code_or_os_patch	1	0	lockfile_with_override	patch-ext_em.cpp
+devel/rubygem-eventmachine	pkgs/devel/rubygem-eventmachine	rubygems	code_or_os_patch	1	0	lockfile_with_override	patch-ext_em.cpp
 devel/rubygem-excon	pkgs/dev/rubygem-excon	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-excon-gitlab	pkgs/dev/rubygem-excon-gitlab	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-faraday-excon1	pkgs/dev/rubygem-faraday-excon1	rubygems	unpatched	0	0	prune_to_lockfile	
@@ -1468,7 +1468,7 @@ devel/rubygem-hashie	pkgs/dev/rubygem-hashie	rubygems	unpatched	0	0	prune_to_loc
 devel/rubygem-hashie-gitlab	pkgs/dev/rubygem-hashie-gitlab	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-hashie5	pkgs/dev/rubygem-hashie5	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-highline	pkgs/dev/rubygem-highline	rubygems	unpatched	0	0	prune_to_lockfile	
-devel/rubygem-i18n	pkgs/dev/rubygem-i18n	rubygems	code_or_os_patch	1	0	lockfile_with_override	patch-bug-271420
+devel/rubygem-i18n	pkgs/devel/rubygem-i18n	rubygems	code_or_os_patch	1	0	lockfile_with_override	patch-bug-271420
 devel/rubygem-io-console	pkgs/dev/rubygem-io-console	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-irb	pkgs/dev/rubygem-irb	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-irb-gitlab	pkgs/dev/rubygem-irb-gitlab	rubygems	unpatched	0	0	prune_to_lockfile	
@@ -1610,41 +1610,41 @@ devel/rubygem-xpath	pkgs/dev/rubygem-xpath	rubygems	unpatched	0	0	prune_to_lockf
 devel/rubygem-yajl-ruby	pkgs/dev/rubygem-yajl-ruby	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-zeitwerk	pkgs/dev/rubygem-zeitwerk	rubygems	unpatched	0	0	prune_to_lockfile	
 devel/rubygem-zeitwerk-gitlab	pkgs/dev/rubygem-zeitwerk-gitlab	rubygems	unpatched	0	0	prune_to_lockfile	
-devel/samurai	pkgs/dev/samurai	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
-devel/shapelib	pkgs/dev/shapelib	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
-devel/shtool	pkgs/dev/shtool	native	unpatched	0	0	unpack_super_source	
-devel/simde	pkgs/dev/simde	native	code_or_os_patch	1	0	unpack_super_source	patch-simde_simde-math.h
-devel/simdjson	pkgs/dev/simdjson	native	unpatched	0	0	unpack_super_source	
-devel/skalibs	pkgs/dev/skalibs	native	unpatched	0	0	unpack_super_source	
-devel/spatialindex	pkgs/dev/spatialindex	native	unpatched	0	0	unpack_super_source	
-devel/spdlog	pkgs/dev/spdlog	native	unpatched	0	0	unpack_super_source	
-devel/spice-protocol	pkgs/dev/spice-protocol	native	unpatched	0	0	unpack_super_source	
-devel/sse2neon	pkgs/dev/sse2neon	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
-devel/statcvs	pkgs/dev/statcvs	native	code_or_os_patch	1	1	unpack_super_source	patch-build.xml
-devel/subversion	pkgs/dev/subversion	native	code_or_os_patch	3	3	unpack_super_source	patch-Makefile.in,patch-build.conf,patch-configure
-devel/svn_load_dirs	pkgs/dev/svn_load_dirs	native	unpatched	0	0	unpack_super_source	
-devel/taskflow	pkgs/dev/taskflow	native	unpatched	0	0	unpack_super_source	
-devel/tclap12	pkgs/dev/tclap12	native	unpatched	0	0	unpack_super_source	
-devel/tllist	pkgs/dev/tllist	native	unpatched	0	0	unpack_super_source	
-devel/tnt	pkgs/dev/tnt	native	unpatched	0	0	unpack_super_source	
-devel/tomlplusplus	pkgs/dev/tomlplusplus	native	unpatched	0	0	unpack_super_source	
-devel/tradcpp	pkgs/dev/tradcpp	native	unpatched	0	0	unpack_super_source	
-devel/utf8cpp	pkgs/dev/utf8cpp	native	unpatched	0	0	unpack_super_source	
-devel/uthash	pkgs/dev/uthash	native	unpatched	0	0	unpack_super_source	
-devel/vc	pkgs/dev/vc	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-cmake_OptimizeForArchitecture.cmake
-devel/woodpecker-plugin-git	pkgs/dev/woodpecker-plugin-git	gomod	unpatched	0	0	leaf_app_lockfile	
-devel/xorg-macros	pkgs/dev/xorg-macros	native	unpatched	0	0	unpack_super_source	
-devel/xtl	pkgs/dev/xtl	native	unpatched	0	0	unpack_super_source	
-devel/xtl-quant-stack	pkgs/dev/xtl-quant-stack	native	unpatched	0	0	unpack_super_source	
-devel/xxhash	pkgs/dev/xxhash	native	unpatched	0	0	unpack_super_source	
-devel/yaegi	pkgs/dev/yaegi	native	unpatched	0	0	unpack_super_source	
-devel/yajl	pkgs/dev/yajl	native	code_or_os_patch	1	0	unpack_super_source	patch-cmake4
-devel/yaml-cpp	pkgs/dev/yaml-cpp	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-devel/yyjson	pkgs/dev/yyjson	native	unpatched	0	0	unpack_super_source	
-devel/zfp	pkgs/dev/zfp	native	unpatched	0	0	unpack_super_source	
-devel/zix	pkgs/dev/zix	native	unpatched	0	0	unpack_super_source	
-devel/zziplib	pkgs/dev/zziplib	native	code_or_os_patch	2	0	unpack_super_source	patch-zzip-CMakeLists.txt,patch-zzipwrap-CMakeLists.txt
-dns/c-ares	pkgs/net/c-ares	native	build_meta_only	1	0	unpack_super_source	patch-test-Makefile.inc
+devel/samurai	pkgs/devel/samurai	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
+devel/shapelib	pkgs/devel/shapelib	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
+devel/shtool	pkgs/devel/shtool	native	unpatched	0	0	unpack_super_source	
+devel/simde	pkgs/devel/simde	native	code_or_os_patch	1	0	unpack_super_source	patch-simde_simde-math.h
+devel/simdjson	pkgs/devel/simdjson	native	unpatched	0	0	unpack_super_source	
+devel/skalibs	pkgs/devel/skalibs	native	unpatched	0	0	unpack_super_source	
+devel/spatialindex	pkgs/devel/spatialindex	native	unpatched	0	0	unpack_super_source	
+devel/spdlog	pkgs/devel/spdlog	native	unpatched	0	0	unpack_super_source	
+devel/spice-protocol	pkgs/devel/spice-protocol	native	unpatched	0	0	unpack_super_source	
+devel/sse2neon	pkgs/devel/sse2neon	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
+devel/statcvs	pkgs/devel/statcvs	native	code_or_os_patch	1	1	unpack_super_source	patch-build.xml
+devel/subversion	pkgs/devel/subversion	native	code_or_os_patch	3	3	unpack_super_source	patch-Makefile.in,patch-build.conf,patch-configure
+devel/svn_load_dirs	pkgs/devel/svn_load_dirs	native	unpatched	0	0	unpack_super_source	
+devel/taskflow	pkgs/devel/taskflow	native	unpatched	0	0	unpack_super_source	
+devel/tclap12	pkgs/devel/tclap12	native	unpatched	0	0	unpack_super_source	
+devel/tllist	pkgs/devel/tllist	native	unpatched	0	0	unpack_super_source	
+devel/tnt	pkgs/devel/tnt	native	unpatched	0	0	unpack_super_source	
+devel/tomlplusplus	pkgs/devel/tomlplusplus	native	unpatched	0	0	unpack_super_source	
+devel/tradcpp	pkgs/devel/tradcpp	native	unpatched	0	0	unpack_super_source	
+devel/utf8cpp	pkgs/devel/utf8cpp	native	unpatched	0	0	unpack_super_source	
+devel/uthash	pkgs/devel/uthash	native	unpatched	0	0	unpack_super_source	
+devel/vc	pkgs/devel/vc	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-cmake_OptimizeForArchitecture.cmake
+devel/woodpecker-plugin-git	pkgs/devel/woodpecker-plugin-git	gomod	unpatched	0	0	leaf_app_lockfile	
+devel/xorg-macros	pkgs/devel/xorg-macros	native	unpatched	0	0	unpack_super_source	
+devel/xtl	pkgs/devel/xtl	native	unpatched	0	0	unpack_super_source	
+devel/xtl-quant-stack	pkgs/devel/xtl-quant-stack	native	unpatched	0	0	unpack_super_source	
+devel/xxhash	pkgs/devel/xxhash	native	unpatched	0	0	unpack_super_source	
+devel/yaegi	pkgs/devel/yaegi	native	unpatched	0	0	unpack_super_source	
+devel/yajl	pkgs/devel/yajl	native	code_or_os_patch	1	0	unpack_super_source	patch-cmake4
+devel/yaml-cpp	pkgs/devel/yaml-cpp	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+devel/yyjson	pkgs/devel/yyjson	native	unpatched	0	0	unpack_super_source	
+devel/zfp	pkgs/devel/zfp	native	unpatched	0	0	unpack_super_source	
+devel/zix	pkgs/devel/zix	native	unpatched	0	0	unpack_super_source	
+devel/zziplib	pkgs/devel/zziplib	native	code_or_os_patch	2	0	unpack_super_source	patch-zzip-CMakeLists.txt,patch-zzipwrap-CMakeLists.txt
+dns/c-ares	pkgs/dns/c-ares	native	build_meta_only	1	0	unpack_super_source	patch-test-Makefile.inc
 dns/p5-Net-DNS	pkgs/net/p5-Net-DNS	cpan	unpatched	0	0	prune_to_lockfile	
 dns/p5-Net-DNS-Resolver-Mock	pkgs/net/p5-Net-DNS-Resolver-Mock	cpan	unpatched	0	0	prune_to_lockfile	
 dns/p5-Net-DNS-Resolver-Programmable	pkgs/net/p5-Net-DNS-Resolver-Programmable	cpan	unpatched	0	0	prune_to_lockfile	
@@ -1652,75 +1652,75 @@ dns/p5-Net-Domain-TLD	pkgs/net/p5-Net-Domain-TLD	cpan	unpatched	0	0	prune_to_loc
 dns/p5-Net-LibIDN	pkgs/net/p5-Net-LibIDN	cpan	unpatched	0	0	prune_to_lockfile	
 dns/p5-POE-Component-Client-DNS	pkgs/net/p5-POE-Component-Client-DNS	cpan	unpatched	0	0	prune_to_lockfile	
 dns/p5-POE-Component-Resolver	pkgs/net/p5-POE-Component-Resolver	cpan	unpatched	0	0	prune_to_lockfile	
-dns/public_suffix_list	pkgs/net/public_suffix_list	native	unpatched	0	0	unpack_super_source	
+dns/public_suffix_list	pkgs/dns/public_suffix_list	native	unpatched	0	0	unpack_super_source	
 dns/py-dnslib	pkgs/net/py-dnslib	pypi	unpatched	0	0	prune_to_lockfile	
 dns/py-idna	pkgs/net/py-idna	pypi	unpatched	0	0	prune_to_lockfile	
 dns/py-py3dns	pkgs/net/py-py3dns	pypi	unpatched	0	0	prune_to_lockfile	
 dns/py-tldextract	pkgs/net/py-tldextract	pypi	unpatched	0	0	prune_to_lockfile	
-dns/rdap	pkgs/net/rdap	native	unpatched	0	0	unpack_super_source	
+dns/rdap	pkgs/dns/rdap	native	unpatched	0	0	unpack_super_source	
 dns/rubygem-simpleidn02	pkgs/net/rubygem-simpleidn02	rubygems	unpatched	0	0	prune_to_lockfile	
-dns/unbound	pkgs/net/unbound	native	unpatched	0	2	unpack_super_source	
-editors/joe	pkgs/apps/joe	native	unpatched	0	1	unpack_super_source	
-editors/treeform	pkgs/apps/treeform	native	unpatched	0	1	unpack_super_source	
-editors/yudit	pkgs/apps/yudit	native	unpatched	0	0	unpack_super_source	
+dns/unbound	pkgs/dns/unbound	native	unpatched	0	2	unpack_super_source	
+editors/joe	pkgs/editors/joe	native	unpatched	0	1	unpack_super_source	
+editors/treeform	pkgs/editors/treeform	native	unpatched	0	1	unpack_super_source	
+editors/yudit	pkgs/editors/yudit	native	unpatched	0	0	unpack_super_source	
 filesystems/py-fsspec	pkgs/storage/py-fsspec	pypi	unpatched	0	0	prune_to_lockfile	
 filesystems/py-kerchunk	pkgs/storage/py-kerchunk	pypi	unpatched	0	0	prune_to_lockfile	
 filesystems/py-pyfakefs	pkgs/storage/py-pyfakefs	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 filesystems/py-s3fs	pkgs/storage/py-s3fs	pypi	unpatched	0	0	prune_to_lockfile	
 filesystems/py-universal-pathlib	pkgs/storage/py-universal-pathlib	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
-filesystems/scan_ffs	pkgs/storage/scan_ffs	native	unpatched	0	0	unpack_super_source	
-filesystems/ufs_copy	pkgs/storage/ufs_copy	native	code_or_os_patch	1	0	unpack_super_source	patch-ufs_copy.c
-filesystems/zfs-stats	pkgs/storage/zfs-stats	native	unpatched	0	0	unpack_super_source	
+filesystems/scan_ffs	pkgs/filesystems/scan_ffs	native	unpatched	0	0	unpack_super_source	
+filesystems/ufs_copy	pkgs/filesystems/ufs_copy	native	code_or_os_patch	1	0	unpack_super_source	patch-ufs_copy.c
+filesystems/zfs-stats	pkgs/filesystems/zfs-stats	native	unpatched	0	0	unpack_super_source	
 finance/p5-Business-CreditCard	pkgs/apps/p5-Business-CreditCard	cpan	unpatched	0	0	prune_to_lockfile	
 finance/py-openbb-core	pkgs/apps/py-openbb-core	pypi	unpatched	0	0	prune_to_lockfile	
 ftp/py-pycurl	pkgs/net/py-pycurl	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 ftp/rubygem-net-ftp	pkgs/net/rubygem-net-ftp	rubygems	unpatched	0	0	prune_to_lockfile	
-ftp/tnftp	pkgs/net/tnftp	native	unpatched	0	0	unpack_super_source	
-games/cowsay	pkgs/apps/cowsay	native	code_or_os_patch	2	3	unpack_super_source	patch-cowsay,patch-install.sh
-games/exhaust-doc	pkgs/apps/exhaust-doc	native	unpatched	0	0	unpack_super_source	
-games/gottet	pkgs/apps/gottet	native	unpatched	0	0	unpack_super_source	
-games/iqpuzzle	pkgs/apps/iqpuzzle	native	unpatched	0	0	unpack_super_source	
-games/openmsx	pkgs/apps/openmsx	native	unpatched	0	0	unpack_super_source	
-games/peg-e	pkgs/apps/peg-e	native	unpatched	0	0	unpack_super_source	
-games/sex	pkgs/apps/sex	native	unpatched	0	0	unpack_super_source	
-games/simsu	pkgs/apps/simsu	native	unpatched	0	0	unpack_super_source	
-games/wordsearch	pkgs/apps/wordsearch	native	unpatched	0	0	unpack_super_source	
-german/hyphen	pkgs/apps/hyphen	native	unpatched	0	0	unpack_super_source	
-graphics/alembic	pkgs/desktop/alembic	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-graphics/blend2d	pkgs/desktop/blend2d	native	unpatched	0	0	unpack_super_source	
-graphics/chafa	pkgs/desktop/chafa	native	unpatched	0	0	unpack_super_source	
-graphics/charls	pkgs/desktop/charls	native	unpatched	0	0	unpack_super_source	
-graphics/frei0r	pkgs/desktop/frei0r	native	code_or_os_patch	3	0	unpack_super_source	patch-CMakeLists.txt,patch-src_filter_CMakeLists.txt,patch-src_mixer2_CMakeLists.txt
-graphics/geos	pkgs/desktop/geos	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-tools-CMakeLists.txt
-graphics/glslang	pkgs/desktop/glslang	native	unpatched	0	0	unpack_super_source	
-graphics/icoutils	pkgs/desktop/icoutils	native	unpatched	0	0	unpack_super_source	
-graphics/jalbum	pkgs/desktop/jalbum	native	unpatched	0	1	unpack_super_source	
-graphics/jasper	pkgs/desktop/jasper	native	unpatched	0	0	unpack_super_source	
-graphics/jpeg-turbo	pkgs/desktop/jpeg-turbo	native	unpatched	0	0	unpack_super_source	
-graphics/kcolorpicker	pkgs/desktop/kcolorpicker	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-graphics/kdiagram-qt6	pkgs/desktop/kdiagram-qt6	native	unpatched	0	0	unpack_super_source	
-graphics/lcms2	pkgs/desktop/lcms2	native	unpatched	0	0	unpack_super_source	
-graphics/lensfun	pkgs/desktop/lensfun	native	code_or_os_patch	7	0	unpack_super_source	patch-CMakeLists.txt,patch-apps_CMakeLists.txt,patch-libs_lensfun_CMakeLists.txt,patch-libs_lensfun_lens.cpp,patch-libs_lensfun_mount.cpp...
-graphics/leptonica	pkgs/desktop/leptonica	native	code_or_os_patch	1	0	unpack_super_source	patch-cmake-findlib
-graphics/lerc	pkgs/desktop/lerc	native	unpatched	0	0	unpack_super_source	
-graphics/libcdr01	pkgs/desktop/libcdr01	native	unpatched	0	0	unpack_super_source	
-graphics/libepoxy	pkgs/desktop/libepoxy	native	unpatched	0	0	unpack_super_source	
-graphics/libexif	pkgs/desktop/libexif	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
-graphics/libgeotiff	pkgs/desktop/libgeotiff	native	unpatched	0	0	unpack_super_source	
-graphics/libglvnd	pkgs/desktop/libglvnd	native	unpatched	0	0	unpack_super_source	
-graphics/libgphoto2	pkgs/desktop/libgphoto2	native	unpatched	0	0	unpack_super_source	
-graphics/libliftoff	pkgs/desktop/libliftoff	native	code_or_os_patch	1	0	unpack_super_source	patch-layer.c
-graphics/libpotrace	pkgs/desktop/libpotrace	native	code_or_os_patch	2	0	unpack_super_source	patch-Makefile.in,patch-src-Makefile.in
-graphics/libqrencode	pkgs/desktop/libqrencode	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-graphics/libraw	pkgs/desktop/libraw	native	code_or_os_patch	2	0	unpack_super_source	patch-Makefile.in,patch-configure
-graphics/libsixel	pkgs/desktop/libsixel	native	unpatched	0	0	unpack_super_source	
-graphics/libspiro	pkgs/desktop/libspiro	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
-graphics/libultrahdr	pkgs/desktop/libultrahdr	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-graphics/libwpg03	pkgs/desktop/libwpg03	native	unpatched	0	0	unpack_super_source	
-graphics/libzmf	pkgs/desktop/libzmf	native	unpatched	0	0	unpack_super_source	
-graphics/nvidia-texture-tools	pkgs/desktop/nvidia-texture-tools	native	code_or_os_patch	9	0	unpack_super_source	patch-CMakeLists.txt,patch-cmake_OptimalOptions.cmake,patch-extern_CMP__Core_source_cmp__math__vec4.h,patch-extern_CMakeLists.txt,patch-src_nvcore_Debug.cpp...
-graphics/openjpeg	pkgs/desktop/openjpeg	native	code_or_os_patch	2	0	unpack_super_source	
-graphics/openjph	pkgs/desktop/openjph	native	unpatched	0	0	unpack_super_source	
+ftp/tnftp	pkgs/ftp/tnftp	native	unpatched	0	0	unpack_super_source	
+games/cowsay	pkgs/games/cowsay	native	code_or_os_patch	2	3	unpack_super_source	patch-cowsay,patch-install.sh
+games/exhaust-doc	pkgs/games/exhaust-doc	native	unpatched	0	0	unpack_super_source	
+games/gottet	pkgs/games/gottet	native	unpatched	0	0	unpack_super_source	
+games/iqpuzzle	pkgs/games/iqpuzzle	native	unpatched	0	0	unpack_super_source	
+games/openmsx	pkgs/games/openmsx	native	unpatched	0	0	unpack_super_source	
+games/peg-e	pkgs/games/peg-e	native	unpatched	0	0	unpack_super_source	
+games/sex	pkgs/games/sex	native	unpatched	0	0	unpack_super_source	
+games/simsu	pkgs/games/simsu	native	unpatched	0	0	unpack_super_source	
+games/wordsearch	pkgs/games/wordsearch	native	unpatched	0	0	unpack_super_source	
+german/hyphen	pkgs/german/hyphen	native	unpatched	0	0	unpack_super_source	
+graphics/alembic	pkgs/graphics/alembic	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+graphics/blend2d	pkgs/graphics/blend2d	native	unpatched	0	0	unpack_super_source	
+graphics/chafa	pkgs/graphics/chafa	native	unpatched	0	0	unpack_super_source	
+graphics/charls	pkgs/graphics/charls	native	unpatched	0	0	unpack_super_source	
+graphics/frei0r	pkgs/graphics/frei0r	native	code_or_os_patch	3	0	unpack_super_source	patch-CMakeLists.txt,patch-src_filter_CMakeLists.txt,patch-src_mixer2_CMakeLists.txt
+graphics/geos	pkgs/graphics/geos	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-tools-CMakeLists.txt
+graphics/glslang	pkgs/graphics/glslang	native	unpatched	0	0	unpack_super_source	
+graphics/icoutils	pkgs/graphics/icoutils	native	unpatched	0	0	unpack_super_source	
+graphics/jalbum	pkgs/graphics/jalbum	native	unpatched	0	1	unpack_super_source	
+graphics/jasper	pkgs/graphics/jasper	native	unpatched	0	0	unpack_super_source	
+graphics/jpeg-turbo	pkgs/graphics/jpeg-turbo	native	unpatched	0	0	unpack_super_source	
+graphics/kcolorpicker	pkgs/graphics/kcolorpicker	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+graphics/kdiagram-qt6	pkgs/graphics/kdiagram-qt6	native	unpatched	0	0	unpack_super_source	
+graphics/lcms2	pkgs/graphics/lcms2	native	unpatched	0	0	unpack_super_source	
+graphics/lensfun	pkgs/graphics/lensfun	native	code_or_os_patch	7	0	unpack_super_source	patch-CMakeLists.txt,patch-apps_CMakeLists.txt,patch-libs_lensfun_CMakeLists.txt,patch-libs_lensfun_lens.cpp,patch-libs_lensfun_mount.cpp...
+graphics/leptonica	pkgs/graphics/leptonica	native	code_or_os_patch	1	0	unpack_super_source	patch-cmake-findlib
+graphics/lerc	pkgs/graphics/lerc	native	unpatched	0	0	unpack_super_source	
+graphics/libcdr01	pkgs/graphics/libcdr01	native	unpatched	0	0	unpack_super_source	
+graphics/libepoxy	pkgs/graphics/libepoxy	native	unpatched	0	0	unpack_super_source	
+graphics/libexif	pkgs/graphics/libexif	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
+graphics/libgeotiff	pkgs/graphics/libgeotiff	native	unpatched	0	0	unpack_super_source	
+graphics/libglvnd	pkgs/graphics/libglvnd	native	unpatched	0	0	unpack_super_source	
+graphics/libgphoto2	pkgs/graphics/libgphoto2	native	unpatched	0	0	unpack_super_source	
+graphics/libliftoff	pkgs/graphics/libliftoff	native	code_or_os_patch	1	0	unpack_super_source	patch-layer.c
+graphics/libpotrace	pkgs/graphics/libpotrace	native	code_or_os_patch	2	0	unpack_super_source	patch-Makefile.in,patch-src-Makefile.in
+graphics/libqrencode	pkgs/graphics/libqrencode	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+graphics/libraw	pkgs/graphics/libraw	native	code_or_os_patch	2	0	unpack_super_source	patch-Makefile.in,patch-configure
+graphics/libsixel	pkgs/graphics/libsixel	native	unpatched	0	0	unpack_super_source	
+graphics/libspiro	pkgs/graphics/libspiro	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
+graphics/libultrahdr	pkgs/graphics/libultrahdr	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+graphics/libwpg03	pkgs/graphics/libwpg03	native	unpatched	0	0	unpack_super_source	
+graphics/libzmf	pkgs/graphics/libzmf	native	unpatched	0	0	unpack_super_source	
+graphics/nvidia-texture-tools	pkgs/graphics/nvidia-texture-tools	native	code_or_os_patch	9	0	unpack_super_source	patch-CMakeLists.txt,patch-cmake_OptimalOptions.cmake,patch-extern_CMP__Core_source_cmp__math__vec4.h,patch-extern_CMakeLists.txt,patch-src_nvcore_Debug.cpp...
+graphics/openjpeg	pkgs/graphics/openjpeg	native	code_or_os_patch	2	0	unpack_super_source	
+graphics/openjph	pkgs/graphics/openjph	native	unpatched	0	0	unpack_super_source	
 graphics/p5-Cairo	pkgs/desktop/p5-Cairo	cpan	build_meta_only	1	0	prune_to_lockfile	patch-Makefile.PL
 graphics/p5-Convert-Color	pkgs/desktop/p5-Convert-Color	cpan	unpatched	0	0	prune_to_lockfile	
 graphics/p5-Convert-Color-XTerm	pkgs/desktop/p5-Convert-Color-XTerm	cpan	unpatched	0	0	prune_to_lockfile	
@@ -1728,10 +1728,10 @@ graphics/p5-GD	pkgs/desktop/p5-GD	cpan	unpatched	0	0	prune_to_lockfile
 graphics/p5-GD-Graph	pkgs/desktop/p5-GD-Graph	cpan	unpatched	0	0	prune_to_lockfile	
 graphics/p5-GD-TextUtil	pkgs/desktop/p5-GD-TextUtil	cpan	unpatched	0	0	prune_to_lockfile	
 graphics/p5-Image-Size	pkgs/desktop/p5-Image-Size	cpan	unpatched	0	0	prune_to_lockfile	
-graphics/phototonic	pkgs/desktop/phototonic	native	code_or_os_patch	1	0	unpack_super_source	patch-phototonic.pro
-graphics/phplot	pkgs/desktop/phplot	native	unpatched	0	0	unpack_super_source	
-graphics/png	pkgs/desktop/png	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt
-graphics/podofo	pkgs/desktop/podofo	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-libc++20
+graphics/phototonic	pkgs/graphics/phototonic	native	code_or_os_patch	1	0	unpack_super_source	patch-phototonic.pro
+graphics/phplot	pkgs/graphics/phplot	native	unpatched	0	0	unpack_super_source	
+graphics/png	pkgs/graphics/png	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt
+graphics/podofo	pkgs/graphics/podofo	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-libc++20
 graphics/py-OWSLib	pkgs/desktop/py-OWSLib	pypi	unpatched	0	0	prune_to_lockfile	
 graphics/py-PyOpenGL	pkgs/desktop/py-PyOpenGL	pypi	unpatched	0	0	prune_to_lockfile	
 graphics/py-altair	pkgs/desktop/py-altair	pypi	unpatched	0	0	prune_to_lockfile	
@@ -1748,70 +1748,70 @@ graphics/py-mapclassify	pkgs/desktop/py-mapclassify	pypi	unpatched	0	0	prune_to_
 graphics/py-nokap	pkgs/desktop/py-nokap	pypi	unpatched	0	0	prune_to_lockfile	
 graphics/py-pillow-heif	pkgs/desktop/py-pillow-heif	pypi	build_meta_only	2	0	prune_to_lockfile	patch-pyproject.toml,patch-setup.py
 graphics/py-plotly	pkgs/desktop/py-plotly	pypi	unpatched	0	0	prune_to_lockfile	
-graphics/py-png	pkgs/desktop/py-png	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-code-png.py,patch-setup.py
+graphics/py-png	pkgs/graphics/py-png	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-code-png.py,patch-setup.py
 graphics/py-pydot	pkgs/desktop/py-pydot	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 graphics/py-pyglet1	pkgs/desktop/py-pyglet1	pypi	unpatched	0	0	prune_to_lockfile	
-graphics/py-pypdfium2	pkgs/desktop/py-pypdfium2	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-autorelease_bindings.py,patch-setupsrc_base.py
+graphics/py-pypdfium2	pkgs/graphics/py-pypdfium2	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-autorelease_bindings.py,patch-setupsrc_base.py
 graphics/py-railroad-diagrams	pkgs/desktop/py-railroad-diagrams	pypi	unpatched	0	0	prune_to_lockfile	
 graphics/py-svgwrite	pkgs/desktop/py-svgwrite	pypi	unpatched	0	0	prune_to_lockfile	
 graphics/py-tifffile	pkgs/desktop/py-tifffile	pypi	unpatched	0	0	prune_to_lockfile	
 graphics/py-wand	pkgs/desktop/py-wand	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 graphics/py-webcolors	pkgs/desktop/py-webcolors	pypi	unpatched	0	0	prune_to_lockfile	
 graphics/py-willow	pkgs/desktop/py-willow	pypi	unpatched	0	0	prune_to_lockfile	
-graphics/qr-code-generator	pkgs/desktop/qr-code-generator	native	code_or_os_patch	2	1	unpack_super_source	patch-c_Makefile,patch-cpp_Makefile
+graphics/qr-code-generator	pkgs/graphics/qr-code-generator	native	code_or_os_patch	2	1	unpack_super_source	patch-c_Makefile,patch-cpp_Makefile
 graphics/rubygem-image_processing	pkgs/desktop/rubygem-image_processing	rubygems	unpatched	0	0	prune_to_lockfile	
 graphics/rubygem-mini_magick	pkgs/desktop/rubygem-mini_magick	rubygems	unpatched	0	0	prune_to_lockfile	
 graphics/rubygem-red-colors	pkgs/desktop/rubygem-red-colors	rubygems	unpatched	0	0	prune_to_lockfile	
 graphics/rubygem-ruby-vips	pkgs/desktop/rubygem-ruby-vips	rubygems	unpatched	0	0	prune_to_lockfile	
-graphics/sane-backends	pkgs/desktop/sane-backends	native	code_or_os_patch	4	2	unpack_super_source	patch-backend_Makefile.in,patch-configure,patch-sanei_sanei__pa4s2.c,patch-tools_sane-config.in
-graphics/spirv-tools	pkgs/desktop/spirv-tools	native	code_or_os_patch	2	0	unpack_super_source	patch-source_binary.cpp,patch-tools_objdump_extract__source.cpp
-graphics/svgalib	pkgs/desktop/svgalib	native	code_or_os_patch	41	0	unpack_super_source	patch-Makefile,patch-Makefile.cfg,patch-debian-029_binutils-2.16.patch,patch-debian-030_manpages_typos.patch,patch-demos-Makefile...
-graphics/tiff	pkgs/desktop/tiff	native	unpatched	0	0	unpack_super_source	
-graphics/vulkan-headers	pkgs/desktop/vulkan-headers	native	unpatched	0	0	unpack_super_source	
-graphics/wallust	pkgs/desktop/wallust	cargo	unpatched	0	0	leaf_app_lockfile	
-graphics/webp	pkgs/desktop/webp	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
-irc/icbirc	pkgs/net/icbirc	native	code_or_os_patch	3	1	unpack_super_source	patch-icb.c,patch-icbirc.c,patch-irc.c
-irc/irssi	pkgs/net/irssi	native	unpatched	0	0	unpack_super_source	
+graphics/sane-backends	pkgs/graphics/sane-backends	native	code_or_os_patch	4	2	unpack_super_source	patch-backend_Makefile.in,patch-configure,patch-sanei_sanei__pa4s2.c,patch-tools_sane-config.in
+graphics/spirv-tools	pkgs/graphics/spirv-tools	native	code_or_os_patch	2	0	unpack_super_source	patch-source_binary.cpp,patch-tools_objdump_extract__source.cpp
+graphics/svgalib	pkgs/graphics/svgalib	native	code_or_os_patch	41	0	unpack_super_source	patch-Makefile,patch-Makefile.cfg,patch-debian-029_binutils-2.16.patch,patch-debian-030_manpages_typos.patch,patch-demos-Makefile...
+graphics/tiff	pkgs/graphics/tiff	native	unpatched	0	0	unpack_super_source	
+graphics/vulkan-headers	pkgs/graphics/vulkan-headers	native	unpatched	0	0	unpack_super_source	
+graphics/wallust	pkgs/graphics/wallust	cargo	unpatched	0	0	leaf_app_lockfile	
+graphics/webp	pkgs/graphics/webp	native	code_or_os_patch	1	0	unpack_super_source	patch-configure
+irc/icbirc	pkgs/irc/icbirc	native	code_or_os_patch	3	1	unpack_super_source	patch-icb.c,patch-icbirc.c,patch-irc.c
+irc/irssi	pkgs/irc/irssi	native	unpatched	0	0	unpack_super_source	
 irc/p5-IRC-Utils	pkgs/net/p5-IRC-Utils	cpan	unpatched	0	0	prune_to_lockfile	
 irc/p5-POE-Component-IRC	pkgs/net/p5-POE-Component-IRC	cpan	unpatched	0	0	prune_to_lockfile	
 irc/p5-POE-Filter-IRCD	pkgs/net/p5-POE-Filter-IRCD	cpan	unpatched	0	0	prune_to_lockfile	
-japanese/anthy-unicode	pkgs/apps/anthy-unicode	native	code_or_os_patch	1	0	unpack_super_source	patch-doc_ELISP
-japanese/font-ipa	pkgs/apps/font-ipa	native	unpatched	0	3	unpack_super_source	
-japanese/font-vlgothic	pkgs/apps/font-vlgothic	native	unpatched	0	3	unpack_super_source	
+japanese/anthy-unicode	pkgs/japanese/anthy-unicode	native	code_or_os_patch	1	0	unpack_super_source	patch-doc_ELISP
+japanese/font-ipa	pkgs/japanese/font-ipa	native	unpatched	0	3	unpack_super_source	
+japanese/font-vlgothic	pkgs/japanese/font-vlgothic	native	unpatched	0	3	unpack_super_source	
 japanese/p5-Jcode	pkgs/apps/p5-Jcode	cpan	unpatched	0	0	prune_to_lockfile	
-japanese/skk-jisyo	pkgs/apps/skk-jisyo	native	unpatched	0	0	unpack_super_source	
-japanese/unidic-to-mozc	pkgs/apps/unidic-to-mozc	native	unpatched	0	1	unpack_super_source	
-java/hamcrest	pkgs/dev/hamcrest	native	unpatched	0	0	unpack_super_source	
-java/intellij-fsnotifier	pkgs/dev/intellij-fsnotifier	native	unpatched	0	1	unpack_super_source	
-java/jcalendar	pkgs/dev/jcalendar	native	code_or_os_patch	1	0	unpack_super_source	patch-build.xml
-java/jgraphx	pkgs/dev/jgraphx	native	code_or_os_patch	1	0	unpack_super_source	patch-build.xml
-java/junit	pkgs/dev/junit	native	unpatched	0	0	unpack_super_source	
-java/visualvm	pkgs/dev/visualvm	native	code_or_os_patch	1	1	unpack_super_source	patch-visualvm
-korean/hanyangfonts	pkgs/apps/hanyangfonts	native	unpatched	0	1	unpack_super_source	
-korean/hmconv	pkgs/apps/hmconv	native	code_or_os_patch	1	0	unpack_super_source	patch-hmconv1.0pl3.c
-korean/libhangul	pkgs/apps/libhangul	native	code_or_os_patch	1	0	unpack_super_source	patch-hangul_Makefile.am
+japanese/skk-jisyo	pkgs/japanese/skk-jisyo	native	unpatched	0	0	unpack_super_source	
+japanese/unidic-to-mozc	pkgs/japanese/unidic-to-mozc	native	unpatched	0	1	unpack_super_source	
+java/hamcrest	pkgs/java/hamcrest	native	unpatched	0	0	unpack_super_source	
+java/intellij-fsnotifier	pkgs/java/intellij-fsnotifier	native	unpatched	0	1	unpack_super_source	
+java/jcalendar	pkgs/java/jcalendar	native	code_or_os_patch	1	0	unpack_super_source	patch-build.xml
+java/jgraphx	pkgs/java/jgraphx	native	code_or_os_patch	1	0	unpack_super_source	patch-build.xml
+java/junit	pkgs/java/junit	native	unpatched	0	0	unpack_super_source	
+java/visualvm	pkgs/java/visualvm	native	code_or_os_patch	1	1	unpack_super_source	patch-visualvm
+korean/hanyangfonts	pkgs/korean/hanyangfonts	native	unpatched	0	1	unpack_super_source	
+korean/hmconv	pkgs/korean/hmconv	native	code_or_os_patch	1	0	unpack_super_source	patch-hmconv1.0pl3.c
+korean/libhangul	pkgs/korean/libhangul	native	code_or_os_patch	1	0	unpack_super_source	patch-hangul_Makefile.am
 lang/cython	pkgs/dev/cython	pypi	build_meta_only	1	0	prune_to_lockfile	patch-setup.py
-lang/fasm	pkgs/dev/fasm	native	unpatched	0	0	unpack_super_source	
-lang/libstdc++_stldoc_4.2.2	pkgs/dev/libstdc++_stldoc_4.2.2	native	unpatched	0	0	unpack_super_source	
-lang/luajit-openresty	pkgs/dev/luajit-openresty	native	code_or_os_patch	5	0	unpack_super_source	patch-Makefile,patch-etc_luajit.pc,patch-src_Makefile,patch-src_lj__ccallback.c,patch-src_lj__prng.c
-lang/mujs	pkgs/dev/mujs	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
+lang/fasm	pkgs/lang/fasm	native	unpatched	0	0	unpack_super_source	
+lang/libstdc++_stldoc_4.2.2	pkgs/lang/libstdc++_stldoc_4.2.2	native	unpatched	0	0	unpack_super_source	
+lang/luajit-openresty	pkgs/lang/luajit-openresty	native	code_or_os_patch	5	0	unpack_super_source	patch-Makefile,patch-etc_luajit.pc,patch-src_Makefile,patch-src_lj__ccallback.c,patch-src_lj__prng.c
+lang/mujs	pkgs/lang/mujs	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
 lang/p5-Error	pkgs/dev/p5-Error	cpan	unpatched	0	0	prune_to_lockfile	
 lang/p5-Expect	pkgs/dev/p5-Expect	cpan	unpatched	0	0	prune_to_lockfile	
 lang/p5-List-MoreUtils	pkgs/dev/p5-List-MoreUtils	cpan	unpatched	0	0	prune_to_lockfile	
 lang/p5-List-MoreUtils-XS	pkgs/dev/p5-List-MoreUtils-XS	cpan	unpatched	0	0	prune_to_lockfile	
 lang/p5-Scalar-List-Utils	pkgs/dev/p5-Scalar-List-Utils	cpan	unpatched	0	0	prune_to_lockfile	
 lang/p5-Try-Tiny	pkgs/dev/p5-Try-Tiny	cpan	unpatched	0	0	prune_to_lockfile	
-lang/pkl	pkgs/dev/pkl	native	unpatched	0	0	unpack_super_source	
-lang/python-mode.el	pkgs/dev/python-mode.el	native	unpatched	0	0	unpack_super_source	
-lang/quickjs	pkgs/dev/quickjs	native	code_or_os_patch	2	0	unpack_super_source	patch-Makefile,patch-qjsc.c
+lang/pkl	pkgs/lang/pkl	native	unpatched	0	0	unpack_super_source	
+lang/python-mode.el	pkgs/lang/python-mode.el	native	unpatched	0	0	unpack_super_source	
+lang/quickjs	pkgs/lang/quickjs	native	code_or_os_patch	2	0	unpack_super_source	patch-Makefile,patch-qjsc.c
 lang/rubygem-rb_sys	pkgs/dev/rubygem-rb_sys	rubygems	unpatched	0	0	prune_to_lockfile	
-mail/bsd-vacation	pkgs/net/bsd-vacation	native	unpatched	0	0	unpack_super_source	
-mail/dovecot	pkgs/net/dovecot	native	code_or_os_patch	9	2	unpack_super_source	patch-configure,patch-plugins_fts-lucene_Makefile.in,patch-src-lib-ioloop.c,patch-src_lib-fts_Makefile.in,patch-src_lib-fts_fts-filter-stemmer-snowball.c...
-mail/imaptools	pkgs/net/imaptools	native	unpatched	0	0	unpack_super_source	
-mail/libspf2	pkgs/net/libspf2	native	code_or_os_patch	4	0	unpack_super_source	patch-src_libspf2_spf__request.c,patch-src_libspf2_spf__response.c,patch-src_libspf2_spf__server.c,patch-src_spf__example_spf__example.c
-mail/mailutils	pkgs/net/mailutils	native	unpatched	0	3	unpack_super_source	
-mail/mbox2imap	pkgs/net/mbox2imap	native	unpatched	0	0	unpack_super_source	
-mail/mbox2mdir	pkgs/net/mbox2mdir	native	code_or_os_patch	1	0	unpack_super_source	patch-mbox2mdir.cpp
+mail/bsd-vacation	pkgs/mail/bsd-vacation	native	unpatched	0	0	unpack_super_source	
+mail/dovecot	pkgs/mail/dovecot	native	code_or_os_patch	9	2	unpack_super_source	patch-configure,patch-plugins_fts-lucene_Makefile.in,patch-src-lib-ioloop.c,patch-src_lib-fts_Makefile.in,patch-src_lib-fts_fts-filter-stemmer-snowball.c...
+mail/imaptools	pkgs/mail/imaptools	native	unpatched	0	0	unpack_super_source	
+mail/libspf2	pkgs/mail/libspf2	native	code_or_os_patch	4	0	unpack_super_source	patch-src_libspf2_spf__request.c,patch-src_libspf2_spf__response.c,patch-src_libspf2_spf__server.c,patch-src_spf__example_spf__example.c
+mail/mailutils	pkgs/mail/mailutils	native	unpatched	0	3	unpack_super_source	
+mail/mbox2imap	pkgs/mail/mbox2imap	native	unpatched	0	0	unpack_super_source	
+mail/mbox2mdir	pkgs/mail/mbox2mdir	native	code_or_os_patch	1	0	unpack_super_source	patch-mbox2mdir.cpp
 mail/p5-Email-Abstract	pkgs/net/p5-Email-Abstract	cpan	unpatched	0	0	prune_to_lockfile	
 mail/p5-Email-Address	pkgs/net/p5-Email-Address	cpan	unpatched	0	0	prune_to_lockfile	
 mail/p5-Email-Address-XS	pkgs/net/p5-Email-Address-XS	cpan	unpatched	0	0	prune_to_lockfile	
@@ -1837,13 +1837,13 @@ mail/p5-Mail-Sendmail	pkgs/net/p5-Mail-Sendmail	cpan	unpatched	0	0	prune_to_lock
 mail/p5-Mail-Tools	pkgs/net/p5-Mail-Tools	cpan	unpatched	0	0	prune_to_lockfile	
 mail/p5-Net-IMAP-Simple	pkgs/net/p5-Net-IMAP-Simple	cpan	unpatched	0	0	prune_to_lockfile	
 mail/p5-Net-SMTP-TLS	pkgs/net/p5-Net-SMTP-TLS	cpan	unpatched	0	0	prune_to_lockfile	
-mail/phpmailer7	pkgs/net/phpmailer7	native	unpatched	0	1	unpack_super_source	
-mail/postfix-logwatch	pkgs/net/postfix-logwatch	native	unpatched	0	0	unpack_super_source	
+mail/phpmailer7	pkgs/mail/phpmailer7	native	unpatched	0	1	unpack_super_source	
+mail/postfix-logwatch	pkgs/mail/postfix-logwatch	native	unpatched	0	0	unpack_super_source	
 mail/py-authres	pkgs/net/py-authres	pypi	unpatched	0	0	prune_to_lockfile	
 mail/py-mail-parser	pkgs/net/py-mail-parser	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 mail/py-python-oxmsg	pkgs/net/py-python-oxmsg	pypi	unpatched	0	0	prune_to_lockfile	
 mail/py-validate_email	pkgs/net/py-validate_email	pypi	unpatched	0	0	prune_to_lockfile	
-mail/roundcube-larry	pkgs/net/roundcube-larry	native	unpatched	0	0	unpack_super_source	
+mail/roundcube-larry	pkgs/mail/roundcube-larry	native	unpatched	0	0	unpack_super_source	
 mail/rubygem-actionmailer81	pkgs/net/rubygem-actionmailer81	rubygems	unpatched	0	0	prune_to_lockfile	
 mail/rubygem-mail	pkgs/net/rubygem-mail	rubygems	unpatched	0	0	prune_to_lockfile	
 mail/rubygem-mail-gitlab	pkgs/net/rubygem-mail-gitlab	rubygems	unpatched	0	0	prune_to_lockfile	
@@ -1852,35 +1852,35 @@ mail/rubygem-net-imap	pkgs/net/rubygem-net-imap	rubygems	unpatched	0	0	prune_to_
 mail/rubygem-net-imap-gitlab	pkgs/net/rubygem-net-imap-gitlab	rubygems	unpatched	0	0	prune_to_lockfile	
 mail/rubygem-net-pop	pkgs/net/rubygem-net-pop	rubygems	unpatched	0	0	prune_to_lockfile	
 mail/rubygem-net-smtp	pkgs/net/rubygem-net-smtp	rubygems	unpatched	0	0	prune_to_lockfile	
-math/Imath	pkgs/libs/Imath	native	unpatched	0	0	unpack_super_source	
-math/coin-or-data-netlib	pkgs/libs/coin-or-data-netlib	native	unpatched	0	0	unpack_super_source	
-math/coin-or-data-sample	pkgs/libs/coin-or-data-sample	native	unpatched	0	0	unpack_super_source	
-math/cryptominisat	pkgs/libs/cryptominisat	native	unpatched	0	0	unpack_super_source	
-math/dune-common	pkgs/libs/dune-common	native	code_or_os_patch	5	0	unpack_super_source	patch-cmake_modules_DuneDoxygen.cmake,patch-cmake_modules_DunePythonVirtualenv.cmake,patch-doc_CMakeLists.txt,patch-doc_comm_CMakeLists.txt,patch-doc_doxygen_CMakeLists.txt
-math/dune-geometry	pkgs/libs/dune-geometry	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-math/eigen3	pkgs/libs/eigen3	native	code_or_os_patch	4	0	unpack_super_source	patch-Eigen_Core,patch-Eigen_src_Core_arch_AltiVec_Complex.h,patch-Eigen_src_Core_arch_AltiVec_MathFunctions.h,patch-Eigen_src_Core_arch_AltiVec_PacketMath.h
-math/faiss	pkgs/libs/faiss	native	code_or_os_patch	2	0	unpack_super_source	patch-perf__tests_CMakeLists.txt,patch-tests_CMakeLists.txt
-math/fast_float	pkgs/libs/fast_float	native	unpatched	0	0	unpack_super_source	
-math/fftw3	pkgs/libs/fftw3	native	code_or_os_patch	2	1	unpack_super_source	patch-api_fftw3.h
-math/fftw3-float	pkgs/libs/fftw3-float	native	code_or_os_patch	1	0	unpack_super_source	
-math/flann	pkgs/libs/flann	native	code_or_os_patch	3	0	unpack_super_source	patch-CMakeLists.txt,patch-examples_CMakeLists.txt,patch-src_cpp_CMakeLists.txt
-math/glm	pkgs/libs/glm	native	build_meta_only	1	0	unpack_super_source	patch-test_CMakeLists.txt
-math/glucose	pkgs/libs/glucose	native	code_or_os_patch	2	0	unpack_super_source	patch-mtl_template.mk,patch-utils_System.cc
-math/gsl	pkgs/libs/gsl	native	code_or_os_patch	1	0	unpack_super_source	patch-ieee-utils__fp.c
-math/hexowl	pkgs/libs/hexowl	gomod	unpatched	0	0	leaf_app_lockfile	
-math/jlatexmath	pkgs/libs/jlatexmath	native	unpatched	0	0	unpack_super_source	
-math/jtransforms	pkgs/libs/jtransforms	native	code_or_os_patch	1	0	unpack_super_source	patch-build.xml
-math/libccd	pkgs/libs/libccd	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-math/libqalculate	pkgs/libs/libqalculate	native	unpatched	0	0	unpack_super_source	
-math/libtommath	pkgs/libs/libtommath	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-math/lingeling	pkgs/libs/lingeling	native	code_or_os_patch	2	0	unpack_super_source	patch-configure.sh,patch-lglib.h
-math/lp_solve	pkgs/libs/lp_solve	native	code_or_os_patch	2	0	unpack_super_source	patch-respect-TMPDIR,patch-shared+commonlib.c
-math/lrcalc	pkgs/libs/lrcalc	native	unpatched	0	0	unpack_super_source	
-math/m4ri	pkgs/libs/m4ri	native	unpatched	0	0	unpack_super_source	
-math/matio	pkgs/libs/matio	native	unpatched	0	0	unpack_super_source	
-math/mpdecimal	pkgs/libs/mpdecimal	native	unpatched	0	0	unpack_super_source	
-math/mppp	pkgs/libs/mppp	native	unpatched	0	0	unpack_super_source	
-math/muparser	pkgs/libs/muparser	native	code_or_os_patch	1	0	unpack_super_source	patch-docs_Doxyfile
+math/Imath	pkgs/math/Imath	native	unpatched	0	0	unpack_super_source	
+math/coin-or-data-netlib	pkgs/math/coin-or-data-netlib	native	unpatched	0	0	unpack_super_source	
+math/coin-or-data-sample	pkgs/math/coin-or-data-sample	native	unpatched	0	0	unpack_super_source	
+math/cryptominisat	pkgs/math/cryptominisat	native	unpatched	0	0	unpack_super_source	
+math/dune-common	pkgs/math/dune-common	native	code_or_os_patch	5	0	unpack_super_source	patch-cmake_modules_DuneDoxygen.cmake,patch-cmake_modules_DunePythonVirtualenv.cmake,patch-doc_CMakeLists.txt,patch-doc_comm_CMakeLists.txt,patch-doc_doxygen_CMakeLists.txt
+math/dune-geometry	pkgs/math/dune-geometry	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+math/eigen3	pkgs/math/eigen3	native	code_or_os_patch	4	0	unpack_super_source	patch-Eigen_Core,patch-Eigen_src_Core_arch_AltiVec_Complex.h,patch-Eigen_src_Core_arch_AltiVec_MathFunctions.h,patch-Eigen_src_Core_arch_AltiVec_PacketMath.h
+math/faiss	pkgs/math/faiss	native	code_or_os_patch	2	0	unpack_super_source	patch-perf__tests_CMakeLists.txt,patch-tests_CMakeLists.txt
+math/fast_float	pkgs/math/fast_float	native	unpatched	0	0	unpack_super_source	
+math/fftw3	pkgs/math/fftw3	native	code_or_os_patch	2	1	unpack_super_source	patch-api_fftw3.h
+math/fftw3-float	pkgs/math/fftw3-float	native	code_or_os_patch	1	0	unpack_super_source	
+math/flann	pkgs/math/flann	native	code_or_os_patch	3	0	unpack_super_source	patch-CMakeLists.txt,patch-examples_CMakeLists.txt,patch-src_cpp_CMakeLists.txt
+math/glm	pkgs/math/glm	native	build_meta_only	1	0	unpack_super_source	patch-test_CMakeLists.txt
+math/glucose	pkgs/math/glucose	native	code_or_os_patch	2	0	unpack_super_source	patch-mtl_template.mk,patch-utils_System.cc
+math/gsl	pkgs/math/gsl	native	code_or_os_patch	1	0	unpack_super_source	patch-ieee-utils__fp.c
+math/hexowl	pkgs/math/hexowl	gomod	unpatched	0	0	leaf_app_lockfile	
+math/jlatexmath	pkgs/math/jlatexmath	native	unpatched	0	0	unpack_super_source	
+math/jtransforms	pkgs/math/jtransforms	native	code_or_os_patch	1	0	unpack_super_source	patch-build.xml
+math/libccd	pkgs/math/libccd	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+math/libqalculate	pkgs/math/libqalculate	native	unpatched	0	0	unpack_super_source	
+math/libtommath	pkgs/math/libtommath	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+math/lingeling	pkgs/math/lingeling	native	code_or_os_patch	2	0	unpack_super_source	patch-configure.sh,patch-lglib.h
+math/lp_solve	pkgs/math/lp_solve	native	code_or_os_patch	2	0	unpack_super_source	patch-respect-TMPDIR,patch-shared+commonlib.c
+math/lrcalc	pkgs/math/lrcalc	native	unpatched	0	0	unpack_super_source	
+math/m4ri	pkgs/math/m4ri	native	unpatched	0	0	unpack_super_source	
+math/matio	pkgs/math/matio	native	unpatched	0	0	unpack_super_source	
+math/mpdecimal	pkgs/math/mpdecimal	native	unpatched	0	0	unpack_super_source	
+math/mppp	pkgs/math/mppp	native	unpatched	0	0	unpack_super_source	
+math/muparser	pkgs/math/muparser	native	code_or_os_patch	1	0	unpack_super_source	patch-docs_Doxyfile
 math/p5-Bit-Vector	pkgs/libs/p5-Bit-Vector	cpan	unpatched	0	0	prune_to_lockfile	
 math/p5-Graph	pkgs/libs/p5-Graph	cpan	unpatched	0	0	prune_to_lockfile	
 math/p5-Math-Base36	pkgs/libs/p5-Math-Base36	cpan	unpatched	0	0	prune_to_lockfile	
@@ -1893,8 +1893,8 @@ math/p5-Math-Symbolic	pkgs/libs/p5-Math-Symbolic	cpan	unpatched	0	0	prune_to_loc
 math/p5-Math-VectorReal	pkgs/libs/p5-Math-VectorReal	cpan	unpatched	0	0	prune_to_lockfile	
 math/p5-Number-Compare	pkgs/libs/p5-Number-Compare	cpan	unpatched	0	0	prune_to_lockfile	
 math/p5-Statistics-Regression	pkgs/libs/p5-Statistics-Regression	cpan	unpatched	0	0	prune_to_lockfile	
-math/pdal	pkgs/libs/pdal	native	code_or_os_patch	4	0	unpack_super_source	patch-pdal_private_gdal_Raster.cpp,patch-vendor_eigen_Eigen_Core,patch-vendor_eigen_Eigen_src_Core_arch_AltiVec_MathFunctions.h,patch-vendor_eigen_Eigen_src_Core_arch_AltiVec_PacketMath.h
-math/polyclipper	pkgs/libs/polyclipper	native	unpatched	0	0	unpack_super_source	
+math/pdal	pkgs/math/pdal	native	code_or_os_patch	4	0	unpack_super_source	patch-pdal_private_gdal_Raster.cpp,patch-vendor_eigen_Eigen_Core,patch-vendor_eigen_Eigen_src_Core_arch_AltiVec_MathFunctions.h,patch-vendor_eigen_Eigen_src_Core_arch_AltiVec_PacketMath.h
+math/polyclipper	pkgs/math/polyclipper	native	unpatched	0	0	unpack_super_source	
 math/py-affine	pkgs/libs/py-affine	pypi	unpatched	0	0	prune_to_lockfile	
 math/py-bottleneck	pkgs/libs/py-bottleneck	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 math/py-cmaes	pkgs/libs/py-cmaes	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
@@ -1924,20 +1924,20 @@ math/rubygem-cmath	pkgs/libs/rubygem-cmath	rubygems	unpatched	0	0	prune_to_lockf
 math/rubygem-matrix	pkgs/libs/rubygem-matrix	rubygems	unpatched	0	0	prune_to_lockfile	
 math/rubygem-narray	pkgs/libs/rubygem-narray	rubygems	unpatched	0	0	prune_to_lockfile	
 math/rubygem-prime	pkgs/libs/rubygem-prime	rubygems	unpatched	0	0	prune_to_lockfile	
-math/secp256k1	pkgs/libs/secp256k1	native	unpatched	0	0	unpack_super_source	
-math/xtensor	pkgs/libs/xtensor	native	build_meta_only	1	0	unpack_super_source	patch-test_CMakeLists.txt
-math/z3	pkgs/libs/z3	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-misc/asr-manpages	pkgs/apps/asr-manpages	native	unpatched	0	0	unpack_super_source	
-misc/clpbar	pkgs/apps/clpbar	native	unpatched	0	0	unpack_super_source	
-misc/compat14x	pkgs/apps/compat14x	native	unpatched	0	0	unpack_super_source	
-misc/compat15x	pkgs/apps/compat15x	native	unpatched	0	0	unpack_super_source	
-misc/compat5x	pkgs/apps/compat5x	native	unpatched	0	0	unpack_super_source	
-misc/ftdi-eeprom	pkgs/apps/ftdi-eeprom	native	code_or_os_patch	1	0	unpack_super_source	patch-ftdi-eeprom.c
-misc/hicolor-icon-theme	pkgs/apps/hicolor-icon-theme	native	code_or_os_patch	1	0	unpack_super_source	patch-meson.build
-misc/hulgalugha	pkgs/apps/hulgalugha	native	unpatched	0	0	unpack_super_source	
-misc/hwdata	pkgs/apps/hwdata	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
-misc/localedata	pkgs/apps/localedata	native	unpatched	0	0	unpack_super_source	
-misc/mtx	pkgs/apps/mtx	native	code_or_os_patch	2	0	unpack_super_source	patch-mtx.h,patch-mtx1.c
+math/secp256k1	pkgs/math/secp256k1	native	unpatched	0	0	unpack_super_source	
+math/xtensor	pkgs/math/xtensor	native	build_meta_only	1	0	unpack_super_source	patch-test_CMakeLists.txt
+math/z3	pkgs/math/z3	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+misc/asr-manpages	pkgs/misc/asr-manpages	native	unpatched	0	0	unpack_super_source	
+misc/clpbar	pkgs/misc/clpbar	native	unpatched	0	0	unpack_super_source	
+misc/compat14x	pkgs/misc/compat14x	native	unpatched	0	0	unpack_super_source	
+misc/compat15x	pkgs/misc/compat15x	native	unpatched	0	0	unpack_super_source	
+misc/compat5x	pkgs/misc/compat5x	native	unpatched	0	0	unpack_super_source	
+misc/ftdi-eeprom	pkgs/misc/ftdi-eeprom	native	code_or_os_patch	1	0	unpack_super_source	patch-ftdi-eeprom.c
+misc/hicolor-icon-theme	pkgs/misc/hicolor-icon-theme	native	code_or_os_patch	1	0	unpack_super_source	patch-meson.build
+misc/hulgalugha	pkgs/misc/hulgalugha	native	unpatched	0	0	unpack_super_source	
+misc/hwdata	pkgs/misc/hwdata	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
+misc/localedata	pkgs/misc/localedata	native	unpatched	0	0	unpack_super_source	
+misc/mtx	pkgs/misc/mtx	native	code_or_os_patch	2	0	unpack_super_source	patch-mtx.h,patch-mtx1.c
 misc/p5-Array-Diff	pkgs/apps/p5-Array-Diff	cpan	unpatched	0	0	prune_to_lockfile	
 misc/p5-Geography-Countries	pkgs/apps/p5-Geography-Countries	cpan	unpatched	0	0	prune_to_lockfile	
 misc/p5-Locale-Codes	pkgs/apps/p5-Locale-Codes	cpan	unpatched	0	0	prune_to_lockfile	
@@ -1952,7 +1952,7 @@ misc/py-langchain-protocol	pkgs/apps/py-langchain-protocol	pypi	build_meta_only	
 misc/py-lion-pytorch	pkgs/apps/py-lion-pytorch	pypi	unpatched	0	0	prune_to_lockfile	
 misc/py-mcp-types	pkgs/apps/py-mcp-types	pypi	unpatched	0	0	prune_to_lockfile	
 misc/py-openai	pkgs/apps/py-openai	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
-misc/py-optuna	pkgs/apps/py-optuna	pypi	code_or_os_patch	3	0	lockfile_with_override	patch-optuna_testing_storages.py,patch-tests_storages__tests_journal__tests_test__journal.py,patch-tests_visualization__tests_____init____.py
+misc/py-optuna	pkgs/misc/py-optuna	pypi	code_or_os_patch	3	0	lockfile_with_override	patch-optuna_testing_storages.py,patch-tests_storages__tests_journal__tests_test__journal.py,patch-tests_visualization__tests_____init____.py
 misc/py-palettable	pkgs/apps/py-palettable	pypi	unpatched	0	0	prune_to_lockfile	
 misc/py-pexpect	pkgs/apps/py-pexpect	pypi	build_meta_only	1	0	prune_to_lockfile	patch-tests_test__socket.py
 misc/py-polars	pkgs/apps/py-polars	pypi	unpatched	0	1	prune_to_lockfile	
@@ -1964,32 +1964,32 @@ misc/rubygem-dotenv	pkgs/apps/rubygem-dotenv	rubygems	unpatched	0	0	prune_to_loc
 misc/rubygem-mime-types	pkgs/apps/rubygem-mime-types	rubygems	unpatched	0	0	prune_to_lockfile	
 misc/rubygem-mime-types-data	pkgs/apps/rubygem-mime-types-data	rubygems	unpatched	0	0	prune_to_lockfile	
 misc/rubygem-mime-types-gitlab	pkgs/apps/rubygem-mime-types-gitlab	rubygems	unpatched	0	0	prune_to_lockfile	
-misc/shared-mime-info	pkgs/apps/shared-mime-info	native	code_or_os_patch	2	1	unpack_super_source	patch-data_freedesktop.org.xml.in,patch-meson.build
-misc/shuffle	pkgs/apps/shuffle	native	code_or_os_patch	2	0	unpack_super_source	patch-shuffle.c_1,patch-shuffle.c_2
-misc/soapysdr	pkgs/apps/soapysdr	native	code_or_os_patch	1	0	unpack_super_source	patch-swig_CMakeLists.txt
-misc/sssnips	pkgs/apps/sssnips	native	code_or_os_patch	3	0	unpack_super_source	patch-Makefile,patch-vcr.1,patch-vcr.sh
-misc/team	pkgs/apps/team	native	code_or_os_patch	3	0	unpack_super_source	patch-a,patch-b,patch-c
-misc/usbids	pkgs/apps/usbids	native	unpatched	0	0	unpack_super_source	
-misc/vxl	pkgs/apps/vxl	native	unpatched	0	0	unpack_super_source	
-multimedia/assimp	pkgs/desktop/assimp	native	code_or_os_patch	2	0	unpack_super_source	patch-code_AssetLib_IFC_IFCLoader.cpp,patch-code_Common_ZipArchiveIOSystem.cpp
-multimedia/bitstream	pkgs/desktop/bitstream	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
-multimedia/dav1d	pkgs/desktop/dav1d	native	unpatched	0	0	unpack_super_source	
-multimedia/ffmpegthumbnailer	pkgs/desktop/ffmpegthumbnailer	native	unpatched	0	0	unpack_super_source	
-multimedia/ffnvcodec-headers	pkgs/desktop/ffnvcodec-headers	native	unpatched	0	0	unpack_super_source	
-multimedia/libass	pkgs/desktop/libass	native	unpatched	0	0	unpack_super_source	
-multimedia/libdc1394	pkgs/desktop/libdc1394	native	unpatched	0	0	unpack_super_source	
-multimedia/libdca	pkgs/desktop/libdca	native	code_or_os_patch	2	0	unpack_super_source	patch-libdca_Makefile.am,patch-src_Makefile.am
-multimedia/libdv	pkgs/desktop/libdv	native	code_or_os_patch	1	0	unpack_super_source	patch-meson.build
-multimedia/librist	pkgs/desktop/librist	native	code_or_os_patch	3	0	unpack_super_source	patch-meson.build,patch-src_tun__cidr.c,patch-src_tun__freebsd.c
-multimedia/libudfread	pkgs/desktop/libudfread	native	unpatched	0	0	unpack_super_source	
-multimedia/libvdpau	pkgs/desktop/libvdpau	native	unpatched	0	0	unpack_super_source	
-multimedia/svt-av1	pkgs/desktop/svt-av1	native	unpatched	0	0	unpack_super_source	
-multimedia/totem-pl-parser	pkgs/desktop/totem-pl-parser	native	code_or_os_patch	1	0	unpack_super_source	patch-plparse_plparser.map
-multimedia/xporthdmv	pkgs/desktop/xporthdmv	native	unpatched	0	0	unpack_super_source	
-multimedia/yamdi	pkgs/desktop/yamdi	native	unpatched	0	0	unpack_super_source	
-net-im/libnice	pkgs/apps/libnice	native	code_or_os_patch	1	0	unpack_super_source	patch-docs_reference_libnice_meson.build
-net-mgmt/icinga-php-library	pkgs/net/icinga-php-library	native	unpatched	0	0	unpack_super_source	
-net-mgmt/ipcalc	pkgs/net/ipcalc	native	unpatched	0	0	unpack_super_source	
+misc/shared-mime-info	pkgs/misc/shared-mime-info	native	code_or_os_patch	2	1	unpack_super_source	patch-data_freedesktop.org.xml.in,patch-meson.build
+misc/shuffle	pkgs/misc/shuffle	native	code_or_os_patch	2	0	unpack_super_source	patch-shuffle.c_1,patch-shuffle.c_2
+misc/soapysdr	pkgs/misc/soapysdr	native	code_or_os_patch	1	0	unpack_super_source	patch-swig_CMakeLists.txt
+misc/sssnips	pkgs/misc/sssnips	native	code_or_os_patch	3	0	unpack_super_source	patch-Makefile,patch-vcr.1,patch-vcr.sh
+misc/team	pkgs/misc/team	native	code_or_os_patch	3	0	unpack_super_source	patch-a,patch-b,patch-c
+misc/usbids	pkgs/misc/usbids	native	unpatched	0	0	unpack_super_source	
+misc/vxl	pkgs/misc/vxl	native	unpatched	0	0	unpack_super_source	
+multimedia/assimp	pkgs/multimedia/assimp	native	code_or_os_patch	2	0	unpack_super_source	patch-code_AssetLib_IFC_IFCLoader.cpp,patch-code_Common_ZipArchiveIOSystem.cpp
+multimedia/bitstream	pkgs/multimedia/bitstream	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
+multimedia/dav1d	pkgs/multimedia/dav1d	native	unpatched	0	0	unpack_super_source	
+multimedia/ffmpegthumbnailer	pkgs/multimedia/ffmpegthumbnailer	native	unpatched	0	0	unpack_super_source	
+multimedia/ffnvcodec-headers	pkgs/multimedia/ffnvcodec-headers	native	unpatched	0	0	unpack_super_source	
+multimedia/libass	pkgs/multimedia/libass	native	unpatched	0	0	unpack_super_source	
+multimedia/libdc1394	pkgs/multimedia/libdc1394	native	unpatched	0	0	unpack_super_source	
+multimedia/libdca	pkgs/multimedia/libdca	native	code_or_os_patch	2	0	unpack_super_source	patch-libdca_Makefile.am,patch-src_Makefile.am
+multimedia/libdv	pkgs/multimedia/libdv	native	code_or_os_patch	1	0	unpack_super_source	patch-meson.build
+multimedia/librist	pkgs/multimedia/librist	native	code_or_os_patch	3	0	unpack_super_source	patch-meson.build,patch-src_tun__cidr.c,patch-src_tun__freebsd.c
+multimedia/libudfread	pkgs/multimedia/libudfread	native	unpatched	0	0	unpack_super_source	
+multimedia/libvdpau	pkgs/multimedia/libvdpau	native	unpatched	0	0	unpack_super_source	
+multimedia/svt-av1	pkgs/multimedia/svt-av1	native	unpatched	0	0	unpack_super_source	
+multimedia/totem-pl-parser	pkgs/multimedia/totem-pl-parser	native	code_or_os_patch	1	0	unpack_super_source	patch-plparse_plparser.map
+multimedia/xporthdmv	pkgs/multimedia/xporthdmv	native	unpatched	0	0	unpack_super_source	
+multimedia/yamdi	pkgs/multimedia/yamdi	native	unpatched	0	0	unpack_super_source	
+net-im/libnice	pkgs/net-im/libnice	native	code_or_os_patch	1	0	unpack_super_source	patch-docs_reference_libnice_meson.build
+net-mgmt/icinga-php-library	pkgs/net-mgmt/icinga-php-library	native	unpatched	0	0	unpack_super_source	
+net-mgmt/ipcalc	pkgs/net-mgmt/ipcalc	native	unpatched	0	0	unpack_super_source	
 net-mgmt/p5-Net-CIDR	pkgs/net/p5-Net-CIDR	cpan	unpatched	0	0	prune_to_lockfile	
 net-mgmt/p5-Net-IP	pkgs/net/p5-Net-IP	cpan	unpatched	0	0	prune_to_lockfile	
 net-mgmt/p5-Net-Netmask	pkgs/net/p5-Net-Netmask	cpan	unpatched	0	0	prune_to_lockfile	
@@ -2099,23 +2099,23 @@ net/toxiproxy-server	pkgs/net/toxiproxy-server	gomod	unpatched	0	1	leaf_app_lock
 net/usbredir	pkgs/net/usbredir	native	code_or_os_patch	1	0	unpack_super_source	patch-tools_usbredirect.c
 net/wireguard-tools	pkgs/net/wireguard-tools	native	code_or_os_patch	2	2	unpack_super_source	patch-wg-quick_freebsd.bash
 net/wmwifi	pkgs/net/wmwifi	native	code_or_os_patch	2	0	unpack_super_source	patch-wireless.c,patch-wmwifi.c
-print/abcm2ps	pkgs/desktop/abcm2ps	native	unpatched	0	0	unpack_super_source	
-print/adobe-cmaps	pkgs/desktop/adobe-cmaps	native	unpatched	0	0	unpack_super_source	
-print/dvips2ascii	pkgs/desktop/dvips2ascii	native	unpatched	0	0	unpack_super_source	
-print/enscript-a4	pkgs/desktop/enscript-a4	native	unpatched	0	0	unpack_super_source	
-print/fig2dev	pkgs/desktop/fig2dev	native	unpatched	0	1	unpack_super_source	
-print/freetype2	pkgs/desktop/freetype2	native	unpatched	0	1	unpack_super_source	
-print/latexdiff	pkgs/desktop/latexdiff	native	unpatched	0	0	unpack_super_source	
-print/libharu	pkgs/desktop/libharu	native	code_or_os_patch	1	0	unpack_super_source	patch-demo_CMakeLists.txt
-print/libmspub01	pkgs/desktop/libmspub01	native	code_or_os_patch	2	0	unpack_super_source	patch-configure,patch-src_lib_MSPUBMetaData.h
-print/libotf	pkgs/desktop/libotf	native	code_or_os_patch	1	0	unpack_super_source	patch-configure.ac
-print/libpagemaker	pkgs/desktop/libpagemaker	native	unpatched	0	0	unpack_super_source	
-print/libspectre	pkgs/desktop/libspectre	native	unpatched	0	0	unpack_super_source	
+print/abcm2ps	pkgs/print/abcm2ps	native	unpatched	0	0	unpack_super_source	
+print/adobe-cmaps	pkgs/print/adobe-cmaps	native	unpatched	0	0	unpack_super_source	
+print/dvips2ascii	pkgs/print/dvips2ascii	native	unpatched	0	0	unpack_super_source	
+print/enscript-a4	pkgs/print/enscript-a4	native	unpatched	0	0	unpack_super_source	
+print/fig2dev	pkgs/print/fig2dev	native	unpatched	0	1	unpack_super_source	
+print/freetype2	pkgs/print/freetype2	native	unpatched	0	1	unpack_super_source	
+print/latexdiff	pkgs/print/latexdiff	native	unpatched	0	0	unpack_super_source	
+print/libharu	pkgs/print/libharu	native	code_or_os_patch	1	0	unpack_super_source	patch-demo_CMakeLists.txt
+print/libmspub01	pkgs/print/libmspub01	native	code_or_os_patch	2	0	unpack_super_source	patch-configure,patch-src_lib_MSPUBMetaData.h
+print/libotf	pkgs/print/libotf	native	code_or_os_patch	1	0	unpack_super_source	patch-configure.ac
+print/libpagemaker	pkgs/print/libpagemaker	native	unpatched	0	0	unpack_super_source	
+print/libspectre	pkgs/print/libspectre	native	unpatched	0	0	unpack_super_source	
 print/py-pypdf	pkgs/desktop/py-pypdf	pypi	unpatched	0	0	prune_to_lockfile	
-print/qpdf	pkgs/desktop/qpdf	native	unpatched	0	0	unpack_super_source	
+print/qpdf	pkgs/print/qpdf	native	unpatched	0	0	unpack_super_source	
 print/rubygem-pdf-core	pkgs/desktop/rubygem-pdf-core	rubygems	unpatched	0	0	prune_to_lockfile	
-science/coordgenlibs	pkgs/apps/coordgenlibs	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-science/maeparser	pkgs/apps/maeparser	native	unpatched	0	0	unpack_super_source	
+science/coordgenlibs	pkgs/science/coordgenlibs	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+science/maeparser	pkgs/science/maeparser	native	unpatched	0	0	unpack_super_source	
 science/p5-Chemistry-Bond-Find	pkgs/apps/p5-Chemistry-Bond-Find	cpan	unpatched	0	0	prune_to_lockfile	
 science/p5-Chemistry-Canonicalize	pkgs/apps/p5-Chemistry-Canonicalize	cpan	unpatched	0	0	prune_to_lockfile	
 science/p5-Chemistry-Elements	pkgs/apps/p5-Chemistry-Elements	cpan	unpatched	0	0	prune_to_lockfile	
@@ -2132,8 +2132,8 @@ science/py-jarvis-tools	pkgs/apps/py-jarvis-tools	pypi	build_meta_only	1	0	prune
 science/py-libpysal	pkgs/apps/py-libpysal	pypi	unpatched	0	0	prune_to_lockfile	
 science/py-pydicom	pkgs/apps/py-pydicom	pypi	unpatched	0	0	prune_to_lockfile	
 science/py-pyzeo	pkgs/apps/py-pyzeo	pypi	unpatched	0	0	prune_to_lockfile	
-science/sz3	pkgs/apps/sz3	native	unpatched	0	0	unpack_super_source	
-science/udunits	pkgs/apps/udunits	native	code_or_os_patch	1	0	unpack_super_source	patch-lib-xml.c
+science/sz3	pkgs/science/sz3	native	unpatched	0	0	unpack_super_source	
+science/udunits	pkgs/science/udunits	native	code_or_os_patch	1	0	unpack_super_source	patch-lib-xml.c
 security/aws-c-cal	pkgs/security/aws-c-cal	native	unpatched	0	0	unpack_super_source	
 security/diffcode	pkgs/security/diffcode	native	unpatched	0	0	unpack_super_source	
 security/doas	pkgs/security/doas	native	code_or_os_patch	1	1	unpack_super_source	patch-doasedit
@@ -2252,102 +2252,102 @@ security/stunnel	pkgs/security/stunnel	native	unpatched	0	2	unpack_super_source
 security/tpm2-tss	pkgs/security/tpm2-tss	native	code_or_os_patch	5	0	unpack_super_source	patch-src_tss2-esys_esys__context.c,patch-src_tss2-tcti_tcti-device.c,patch-src_tss2-tcti_tctildr-dl.c,patch-src_tss2-tcti_tctildr-nodl.c,patch-test_unit_tctildr-nodl.c
 security/tthsum	pkgs/security/tthsum	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile
 security/ykpers	pkgs/security/ykpers	native	code_or_os_patch	2	0	unpack_super_source	patch-09ea16d9.c,patch-ykpers-json.c
-shells/antibody	pkgs/sys/antibody	native	unpatched	0	0	unpack_super_source	
-shells/bash-completion-zfs	pkgs/sys/bash-completion-zfs	native	unpatched	0	0	unpack_super_source	
-shells/rc	pkgs/sys/rc	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.am
-sysutils/aird	pkgs/sys/aird	native	unpatched	0	1	unpack_super_source	
-sysutils/and	pkgs/sys/and	native	code_or_os_patch	3	0	unpack_super_source	patch-Makefile,patch-and-OpenBSD.c,patch-and.c
-sysutils/bsdfan	pkgs/sys/bsdfan	native	code_or_os_patch	1	1	unpack_super_source	patch-system.c
-sysutils/checkrestart	pkgs/sys/checkrestart	native	unpatched	0	1	unpack_super_source	
-sysutils/cmocka	pkgs/sys/cmocka	native	unpatched	0	0	unpack_super_source	
-sysutils/cmospwd	pkgs/sys/cmospwd	native	unpatched	0	0	unpack_super_source	
-sysutils/cni-epair	pkgs/sys/cni-epair	native	unpatched	0	1	unpack_super_source	
-sysutils/dmidecode	pkgs/sys/dmidecode	native	code_or_os_patch	1	1	unpack_super_source	patch-Makefile
-sysutils/dtc	pkgs/sys/dtc	native	code_or_os_patch	1	0	unpack_super_source	
-sysutils/duf	pkgs/sys/duf	gomod	unpatched	0	0	leaf_app_lockfile	
-sysutils/ebsnvme-id	pkgs/sys/ebsnvme-id	native	unpatched	0	0	unpack_super_source	
-sysutils/edid-decode	pkgs/sys/edid-decode	native	unpatched	0	0	unpack_super_source	
-sysutils/egress-monitor	pkgs/sys/egress-monitor	native	unpatched	0	2	unpack_super_source	
-sysutils/eppctl	pkgs/sys/eppctl	native	unpatched	0	0	unpack_super_source	
-sysutils/extrace-freebsd	pkgs/sys/extrace-freebsd	native	unpatched	0	0	unpack_super_source	
-sysutils/f-upgrade	pkgs/sys/f-upgrade	native	unpatched	0	0	unpack_super_source	
-sysutils/filemon	pkgs/sys/filemon	native	unpatched	0	0	unpack_super_source	
-sysutils/flog	pkgs/sys/flog	native	unpatched	0	0	unpack_super_source	
-sysutils/gkrellm2	pkgs/sys/gkrellm2	native	code_or_os_patch	4	1	unpack_super_source	patch-docs__gkrellm.1,patch-docs__gkrellmd.1,patch-src__Makefile,patch-src__configure
-sysutils/goreman	pkgs/sys/goreman	gomod	unpatched	0	0	leaf_app_lockfile	
-sysutils/gotop	pkgs/sys/gotop	gomod	code_or_os_patch	2	0	leaf_app_lockfile	patch-devices_temp__freebsd.go,patch-widgets_proc__freebsd.go
-sysutils/helm-docs	pkgs/sys/helm-docs	gomod	unpatched	0	0	leaf_app_lockfile	
-sysutils/jail_exporter	pkgs/sys/jail_exporter	cargo	unpatched	0	1	leaf_app_lockfile	
-sysutils/jruls	pkgs/sys/jruls	native	unpatched	0	0	unpack_super_source	
-sysutils/libdisplay-info	pkgs/sys/libdisplay-info	native	unpatched	0	0	unpack_super_source	
-sysutils/liburcu	pkgs/sys/liburcu	native	unpatched	0	0	unpack_super_source	
-sysutils/lsblk	pkgs/sys/lsblk	native	unpatched	0	0	unpack_super_source	
-sysutils/mfid	pkgs/sys/mfid	native	code_or_os_patch	1	1	unpack_super_source	patch-Makefile
-sysutils/michaelo-periodic	pkgs/sys/michaelo-periodic	native	unpatched	0	0	unpack_super_source	
-sysutils/minimunin	pkgs/sys/minimunin	native	unpatched	0	1	unpack_super_source	
-sysutils/mping	pkgs/sys/mping	native	unpatched	0	0	unpack_super_source	
-sysutils/ngbuddy	pkgs/sys/ngbuddy	native	unpatched	0	1	unpack_super_source	
-sysutils/obliterate	pkgs/sys/obliterate	native	unpatched	0	0	unpack_super_source	
+shells/antibody	pkgs/shells/antibody	native	unpatched	0	0	unpack_super_source	
+shells/bash-completion-zfs	pkgs/shells/bash-completion-zfs	native	unpatched	0	0	unpack_super_source	
+shells/rc	pkgs/shells/rc	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.am
+sysutils/aird	pkgs/sysutils/aird	native	unpatched	0	1	unpack_super_source	
+sysutils/and	pkgs/sysutils/and	native	code_or_os_patch	3	0	unpack_super_source	patch-Makefile,patch-and-OpenBSD.c,patch-and.c
+sysutils/bsdfan	pkgs/sysutils/bsdfan	native	code_or_os_patch	1	1	unpack_super_source	patch-system.c
+sysutils/checkrestart	pkgs/sysutils/checkrestart	native	unpatched	0	1	unpack_super_source	
+sysutils/cmocka	pkgs/sysutils/cmocka	native	unpatched	0	0	unpack_super_source	
+sysutils/cmospwd	pkgs/sysutils/cmospwd	native	unpatched	0	0	unpack_super_source	
+sysutils/cni-epair	pkgs/sysutils/cni-epair	native	unpatched	0	1	unpack_super_source	
+sysutils/dmidecode	pkgs/sysutils/dmidecode	native	code_or_os_patch	1	1	unpack_super_source	patch-Makefile
+sysutils/dtc	pkgs/sysutils/dtc	native	code_or_os_patch	1	0	unpack_super_source	
+sysutils/duf	pkgs/sysutils/duf	gomod	unpatched	0	0	leaf_app_lockfile	
+sysutils/ebsnvme-id	pkgs/sysutils/ebsnvme-id	native	unpatched	0	0	unpack_super_source	
+sysutils/edid-decode	pkgs/sysutils/edid-decode	native	unpatched	0	0	unpack_super_source	
+sysutils/egress-monitor	pkgs/sysutils/egress-monitor	native	unpatched	0	2	unpack_super_source	
+sysutils/eppctl	pkgs/sysutils/eppctl	native	unpatched	0	0	unpack_super_source	
+sysutils/extrace-freebsd	pkgs/sysutils/extrace-freebsd	native	unpatched	0	0	unpack_super_source	
+sysutils/f-upgrade	pkgs/sysutils/f-upgrade	native	unpatched	0	0	unpack_super_source	
+sysutils/filemon	pkgs/sysutils/filemon	native	unpatched	0	0	unpack_super_source	
+sysutils/flog	pkgs/sysutils/flog	native	unpatched	0	0	unpack_super_source	
+sysutils/gkrellm2	pkgs/sysutils/gkrellm2	native	code_or_os_patch	4	1	unpack_super_source	patch-docs__gkrellm.1,patch-docs__gkrellmd.1,patch-src__Makefile,patch-src__configure
+sysutils/goreman	pkgs/sysutils/goreman	gomod	unpatched	0	0	leaf_app_lockfile	
+sysutils/gotop	pkgs/sysutils/gotop	gomod	code_or_os_patch	2	0	leaf_app_lockfile	patch-devices_temp__freebsd.go,patch-widgets_proc__freebsd.go
+sysutils/helm-docs	pkgs/sysutils/helm-docs	gomod	unpatched	0	0	leaf_app_lockfile	
+sysutils/jail_exporter	pkgs/sysutils/jail_exporter	cargo	unpatched	0	1	leaf_app_lockfile	
+sysutils/jruls	pkgs/sysutils/jruls	native	unpatched	0	0	unpack_super_source	
+sysutils/libdisplay-info	pkgs/sysutils/libdisplay-info	native	unpatched	0	0	unpack_super_source	
+sysutils/liburcu	pkgs/sysutils/liburcu	native	unpatched	0	0	unpack_super_source	
+sysutils/lsblk	pkgs/sysutils/lsblk	native	unpatched	0	0	unpack_super_source	
+sysutils/mfid	pkgs/sysutils/mfid	native	code_or_os_patch	1	1	unpack_super_source	patch-Makefile
+sysutils/michaelo-periodic	pkgs/sysutils/michaelo-periodic	native	unpatched	0	0	unpack_super_source	
+sysutils/minimunin	pkgs/sysutils/minimunin	native	unpatched	0	1	unpack_super_source	
+sysutils/mping	pkgs/sysutils/mping	native	unpatched	0	0	unpack_super_source	
+sysutils/ngbuddy	pkgs/sysutils/ngbuddy	native	unpatched	0	1	unpack_super_source	
+sysutils/obliterate	pkgs/sysutils/obliterate	native	unpatched	0	0	unpack_super_source	
 sysutils/p5-File-Listing	pkgs/sys/p5-File-Listing	cpan	unpatched	0	0	prune_to_lockfile	
 sysutils/p5-File-Which	pkgs/sys/p5-File-Which	cpan	unpatched	0	0	prune_to_lockfile	
 sysutils/p5-Probe-Perl	pkgs/sys/p5-Probe-Perl	cpan	unpatched	0	0	prune_to_lockfile	
 sysutils/p5-Sys-Hostname-Long	pkgs/sys/p5-Sys-Hostname-Long	cpan	unpatched	0	0	prune_to_lockfile	
 sysutils/p5-SyslogScan	pkgs/sys/p5-SyslogScan	cpan	unpatched	0	0	prune_to_lockfile	
-sysutils/parallel	pkgs/sys/parallel	native	code_or_os_patch	1	0	unpack_super_source	patch-src-parallel
-sysutils/patchelf	pkgs/sys/patchelf	native	unpatched	0	0	unpack_super_source	
-sysutils/polkit-qt-1	pkgs/sys/polkit-qt-1	native	unpatched	0	0	unpack_super_source	
-sysutils/pstack	pkgs/sys/pstack	native	code_or_os_patch	1	0	unpack_super_source	patch-elf.c
-sysutils/pwgen	pkgs/sys/pwgen	native	unpatched	0	0	unpack_super_source	
+sysutils/parallel	pkgs/sysutils/parallel	native	code_or_os_patch	1	0	unpack_super_source	patch-src-parallel
+sysutils/patchelf	pkgs/sysutils/patchelf	native	unpatched	0	0	unpack_super_source	
+sysutils/polkit-qt-1	pkgs/sysutils/polkit-qt-1	native	unpatched	0	0	unpack_super_source	
+sysutils/pstack	pkgs/sysutils/pstack	native	code_or_os_patch	1	0	unpack_super_source	patch-elf.c
+sysutils/pwgen	pkgs/sysutils/pwgen	native	unpatched	0	0	unpack_super_source	
 sysutils/py-croniter	pkgs/sys/py-croniter	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 sysutils/py-distro	pkgs/sys/py-distro	pypi	unpatched	0	0	prune_to_lockfile	
 sysutils/py-docker	pkgs/sys/py-docker	pypi	unpatched	0	0	prune_to_lockfile	
 sysutils/py-execnet	pkgs/sys/py-execnet	pypi	unpatched	0	0	prune_to_lockfile	
 sysutils/py-filelock	pkgs/sys/py-filelock	pypi	unpatched	0	0	prune_to_lockfile	
 sysutils/py-pkginfo	pkgs/sys/py-pkginfo	pypi	unpatched	0	0	prune_to_lockfile	
-sysutils/py-psutil	pkgs/sys/py-psutil	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-psutil_arch_freebsd_cpu.c,patch-psutil_arch_posix_sysctl.c
+sysutils/py-psutil	pkgs/sysutils/py-psutil	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-psutil_arch_freebsd_cpu.c,patch-psutil_arch_posix_sysctl.c
 sysutils/py-ptyprocess	pkgs/sys/py-ptyprocess	pypi	unpatched	0	0	prune_to_lockfile	
 sysutils/py-puremagic	pkgs/sys/py-puremagic	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 sysutils/py-py-cpuinfo2	pkgs/sys/py-py-cpuinfo2	pypi	unpatched	0	0	prune_to_lockfile	
-sysutils/qtpass	pkgs/sys/qtpass	native	unpatched	0	0	unpack_super_source	
-sysutils/rdate	pkgs/sys/rdate	native	unpatched	0	1	unpack_super_source	
+sysutils/qtpass	pkgs/sysutils/qtpass	native	unpatched	0	0	unpack_super_source	
+sysutils/rdate	pkgs/sysutils/rdate	native	unpatched	0	1	unpack_super_source	
 sysutils/rubygem-bundler	pkgs/sys/rubygem-bundler	rubygems	unpatched	0	0	prune_to_lockfile	
 sysutils/rubygem-chef-utils	pkgs/sys/rubygem-chef-utils	rubygems	unpatched	0	0	prune_to_lockfile	
 sysutils/rubygem-log4r	pkgs/sys/rubygem-log4r	rubygems	unpatched	0	0	prune_to_lockfile	
 sysutils/rubygem-parallel	pkgs/sys/rubygem-parallel	rubygems	unpatched	0	0	prune_to_lockfile	
 sysutils/rubygem-winrm	pkgs/sys/rubygem-winrm	rubygems	unpatched	0	0	prune_to_lockfile	
-sysutils/sec	pkgs/sys/sec	native	unpatched	0	1	unpack_super_source	
-sysutils/signond	pkgs/sys/signond	native	code_or_os_patch	2	0	unpack_super_source	patch-signon.pro,patch-tests_signond-tests_mock-ac-plugin_access-control-manager.h
-sysutils/smart	pkgs/sys/smart	native	unpatched	0	0	unpack_super_source	
-sysutils/smartmontools	pkgs/sys/smartmontools	native	code_or_os_patch	2	3	unpack_super_source	patch-os__freebsd.cpp,patch-smartd.cpp
-sysutils/ssd_report	pkgs/sys/ssd_report	native	unpatched	0	0	unpack_super_source	
-sysutils/tw_cli	pkgs/sys/tw_cli	native	unpatched	0	1	unpack_super_source	
-sysutils/vm-bhyve-devel	pkgs/sys/vm-bhyve-devel	native	unpatched	0	0	unpack_super_source	
-textproc/aspell-ispell	pkgs/libs/aspell-ispell	native	unpatched	0	0	unpack_super_source	
-textproc/clucene	pkgs/libs/clucene	native	code_or_os_patch	33	0	unpack_super_source	patch-CMakeLists.txt,patch-fix-binary-function,patch-src__contribs-lib__CLucene__analysis__cjk__CJKAnalyzer.h,patch-src__contribs-lib__CLucene__analysis__de__GermanStemmer.cpp,patch-src__contribs-lib__CLucene__highlighter__Highlighter.cpp...
-textproc/cmark	pkgs/libs/cmark	native	unpatched	0	0	unpack_super_source	
-textproc/cy-hunspell	pkgs/libs/cy-hunspell	native	unpatched	0	0	unpack_super_source	
-textproc/diffutils	pkgs/libs/diffutils	native	unpatched	0	0	unpack_super_source	
-textproc/docbook-xsd	pkgs/libs/docbook-xsd	native	unpatched	0	0	unpack_super_source	
-textproc/el-hyphen	pkgs/libs/el-hyphen	native	unpatched	0	0	unpack_super_source	
-textproc/expat2	pkgs/libs/expat2	native	unpatched	0	0	unpack_super_source	
-textproc/fop	pkgs/libs/fop	native	code_or_os_patch	1	0	unpack_super_source	patch-build.xml
-textproc/gnugrep	pkgs/libs/gnugrep	native	unpatched	0	0	unpack_super_source	
-textproc/hexcode	pkgs/libs/hexcode	native	unpatched	0	0	unpack_super_source	
-textproc/intltool	pkgs/libs/intltool	native	code_or_os_patch	2	0	unpack_super_source	patch-intltool-update.in,patch-intltoolize.in
-textproc/is-hyphen	pkgs/libs/is-hyphen	native	unpatched	0	0	unpack_super_source	
-textproc/jq	pkgs/libs/jq	native	unpatched	0	0	unpack_super_source	
-textproc/kf6-kcodecs	pkgs/libs/kf6-kcodecs	native	unpatched	0	0	unpack_super_source	
-textproc/libexttextcat	pkgs/libs/libexttextcat	native	code_or_os_patch	1	0	unpack_super_source	patch-src__Makefile.in
-textproc/liblrdf	pkgs/libs/liblrdf	native	code_or_os_patch	1	0	unpack_super_source	patch-configure.ac
-textproc/libqxp	pkgs/libs/libqxp	native	code_or_os_patch	2	0	unpack_super_source	patch-configure.ac,patch-src_lib_QXPBlockParser.cpp
-textproc/librevenge	pkgs/libs/librevenge	native	unpatched	0	0	unpack_super_source	
-textproc/libsass	pkgs/libs/libsass	native	code_or_os_patch	1	0	unpack_super_source	patch-GNUmakefile.am
-textproc/libunibreak	pkgs/libs/libunibreak	native	unpatched	0	0	unpack_super_source	
-textproc/libwpd010	pkgs/libs/libwpd010	native	unpatched	0	0	unpack_super_source	
-textproc/libxml2	pkgs/libs/libxml2	native	unpatched	0	0	unpack_super_source	
-textproc/libxslt	pkgs/libs/libxslt	native	build_meta_only	6	1	unpack_super_source	patch-tests_docbook_Makefile.am,patch-tests_docbook_Makefile.in,patch-tests_docbook_result_fo_gdp-handbook.fo,patch-tests_docbook_result_html_gdp-handbook.html,patch-tests_docbook_result_xhtml_gdp-handbook.xhtml...
-textproc/lv-hunspell	pkgs/libs/lv-hunspell	native	unpatched	0	0	unpack_super_source	
-textproc/mp_doccer	pkgs/libs/mp_doccer	native	unpatched	0	0	unpack_super_source	
+sysutils/sec	pkgs/sysutils/sec	native	unpatched	0	1	unpack_super_source	
+sysutils/signond	pkgs/sysutils/signond	native	code_or_os_patch	2	0	unpack_super_source	patch-signon.pro,patch-tests_signond-tests_mock-ac-plugin_access-control-manager.h
+sysutils/smart	pkgs/sysutils/smart	native	unpatched	0	0	unpack_super_source	
+sysutils/smartmontools	pkgs/sysutils/smartmontools	native	code_or_os_patch	2	3	unpack_super_source	patch-os__freebsd.cpp,patch-smartd.cpp
+sysutils/ssd_report	pkgs/sysutils/ssd_report	native	unpatched	0	0	unpack_super_source	
+sysutils/tw_cli	pkgs/sysutils/tw_cli	native	unpatched	0	1	unpack_super_source	
+sysutils/vm-bhyve-devel	pkgs/sysutils/vm-bhyve-devel	native	unpatched	0	0	unpack_super_source	
+textproc/aspell-ispell	pkgs/textproc/aspell-ispell	native	unpatched	0	0	unpack_super_source	
+textproc/clucene	pkgs/textproc/clucene	native	code_or_os_patch	33	0	unpack_super_source	patch-CMakeLists.txt,patch-fix-binary-function,patch-src__contribs-lib__CLucene__analysis__cjk__CJKAnalyzer.h,patch-src__contribs-lib__CLucene__analysis__de__GermanStemmer.cpp,patch-src__contribs-lib__CLucene__highlighter__Highlighter.cpp...
+textproc/cmark	pkgs/textproc/cmark	native	unpatched	0	0	unpack_super_source	
+textproc/cy-hunspell	pkgs/textproc/cy-hunspell	native	unpatched	0	0	unpack_super_source	
+textproc/diffutils	pkgs/textproc/diffutils	native	unpatched	0	0	unpack_super_source	
+textproc/docbook-xsd	pkgs/textproc/docbook-xsd	native	unpatched	0	0	unpack_super_source	
+textproc/el-hyphen	pkgs/textproc/el-hyphen	native	unpatched	0	0	unpack_super_source	
+textproc/expat2	pkgs/textproc/expat2	native	unpatched	0	0	unpack_super_source	
+textproc/fop	pkgs/textproc/fop	native	code_or_os_patch	1	0	unpack_super_source	patch-build.xml
+textproc/gnugrep	pkgs/textproc/gnugrep	native	unpatched	0	0	unpack_super_source	
+textproc/hexcode	pkgs/textproc/hexcode	native	unpatched	0	0	unpack_super_source	
+textproc/intltool	pkgs/textproc/intltool	native	code_or_os_patch	2	0	unpack_super_source	patch-intltool-update.in,patch-intltoolize.in
+textproc/is-hyphen	pkgs/textproc/is-hyphen	native	unpatched	0	0	unpack_super_source	
+textproc/jq	pkgs/textproc/jq	native	unpatched	0	0	unpack_super_source	
+textproc/kf6-kcodecs	pkgs/textproc/kf6-kcodecs	native	unpatched	0	0	unpack_super_source	
+textproc/libexttextcat	pkgs/textproc/libexttextcat	native	code_or_os_patch	1	0	unpack_super_source	patch-src__Makefile.in
+textproc/liblrdf	pkgs/textproc/liblrdf	native	code_or_os_patch	1	0	unpack_super_source	patch-configure.ac
+textproc/libqxp	pkgs/textproc/libqxp	native	code_or_os_patch	2	0	unpack_super_source	patch-configure.ac,patch-src_lib_QXPBlockParser.cpp
+textproc/librevenge	pkgs/textproc/librevenge	native	unpatched	0	0	unpack_super_source	
+textproc/libsass	pkgs/textproc/libsass	native	code_or_os_patch	1	0	unpack_super_source	patch-GNUmakefile.am
+textproc/libunibreak	pkgs/textproc/libunibreak	native	unpatched	0	0	unpack_super_source	
+textproc/libwpd010	pkgs/textproc/libwpd010	native	unpatched	0	0	unpack_super_source	
+textproc/libxml2	pkgs/textproc/libxml2	native	unpatched	0	0	unpack_super_source	
+textproc/libxslt	pkgs/textproc/libxslt	native	build_meta_only	6	1	unpack_super_source	patch-tests_docbook_Makefile.am,patch-tests_docbook_Makefile.in,patch-tests_docbook_result_fo_gdp-handbook.fo,patch-tests_docbook_result_html_gdp-handbook.html,patch-tests_docbook_result_xhtml_gdp-handbook.xhtml...
+textproc/lv-hunspell	pkgs/textproc/lv-hunspell	native	unpatched	0	0	unpack_super_source	
+textproc/mp_doccer	pkgs/textproc/mp_doccer	native	unpatched	0	0	unpack_super_source	
 textproc/p5-CSS	pkgs/libs/p5-CSS	cpan	unpatched	0	0	prune_to_lockfile	
 textproc/p5-Data-FormValidator	pkgs/libs/p5-Data-FormValidator	cpan	unpatched	0	0	prune_to_lockfile	
 textproc/p5-HTML-Entities-Numbered	pkgs/libs/p5-HTML-Entities-Numbered	cpan	unpatched	0	0	prune_to_lockfile	
@@ -2443,7 +2443,7 @@ textproc/p5-YAML	pkgs/libs/p5-YAML	cpan	unpatched	0	0	prune_to_lockfile
 textproc/p5-YAML-PP	pkgs/libs/p5-YAML-PP	cpan	unpatched	0	0	prune_to_lockfile	
 textproc/p5-YAML-Syck	pkgs/libs/p5-YAML-Syck	cpan	unpatched	0	0	prune_to_lockfile	
 textproc/p5-YAML-Tiny	pkgs/libs/p5-YAML-Tiny	cpan	unpatched	0	0	prune_to_lockfile	
-textproc/pugixml	pkgs/libs/pugixml	native	unpatched	0	0	unpack_super_source	
+textproc/pugixml	pkgs/textproc/pugixml	native	unpatched	0	0	unpack_super_source	
 textproc/py-CommonMark	pkgs/libs/py-CommonMark	pypi	build_meta_only	1	0	prune_to_lockfile	patch-setup.py
 textproc/py-accessible-pygments	pkgs/libs/py-accessible-pygments	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-agate	pkgs/libs/py-agate	pypi	unpatched	0	0	prune_to_lockfile	
@@ -2464,7 +2464,7 @@ textproc/py-et_xmlfile	pkgs/libs/py-et_xmlfile	pypi	unpatched	0	0	prune_to_lockf
 textproc/py-fastavro	pkgs/libs/py-fastavro	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-feedparser	pkgs/libs/py-feedparser	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-ftfy	pkgs/libs/py-ftfy	pypi	unpatched	0	0	prune_to_lockfile	
-textproc/py-gi-docgen	pkgs/libs/py-gi-docgen	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-gidocgen_utils.py,patch-setup.cfg
+textproc/py-gi-docgen	pkgs/textproc/py-gi-docgen	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-gidocgen_utils.py,patch-setup.cfg
 textproc/py-griffelib	pkgs/libs/py-griffelib	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-html2text	pkgs/libs/py-html2text	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-htmlmin2	pkgs/libs/py-htmlmin2	pypi	unpatched	0	0	prune_to_lockfile	
@@ -2527,7 +2527,7 @@ textproc/py-spacy-loggers	pkgs/libs/py-spacy-loggers	pypi	unpatched	0	0	prune_to
 textproc/py-sphinx-design	pkgs/libs/py-sphinx-design	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-sphinx-markdown-tables	pkgs/libs/py-sphinx-markdown-tables	pypi	build_meta_only	1	0	prune_to_lockfile	patch-setup.py
 textproc/py-sphinx-tabs	pkgs/libs/py-sphinx-tabs	pypi	unpatched	0	0	prune_to_lockfile	
-textproc/py-sphinx_press_theme	pkgs/libs/py-sphinx_press_theme	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-sphinx__press__theme_layout.html
+textproc/py-sphinx_press_theme	pkgs/textproc/py-sphinx_press_theme	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-sphinx__press__theme_layout.html
 textproc/py-sphinxcontrib-applehelp	pkgs/libs/py-sphinxcontrib-applehelp	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-sphinxcontrib-devhelp	pkgs/libs/py-sphinxcontrib-devhelp	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-sphinxcontrib-htmlhelp	pkgs/libs/py-sphinxcontrib-htmlhelp	pypi	unpatched	0	0	prune_to_lockfile	
@@ -2537,12 +2537,12 @@ textproc/py-sphinxcontrib-serializinghtml	pkgs/libs/py-sphinxcontrib-serializing
 textproc/py-texttable	pkgs/libs/py-texttable	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-textual	pkgs/libs/py-textual	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-tinycss2	pkgs/libs/py-tinycss2	pypi	unpatched	0	0	prune_to_lockfile	
-textproc/py-toml	pkgs/libs/py-toml	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-tests_test__api.py,patch-toml_decoder.py
+textproc/py-toml	pkgs/textproc/py-toml	pypi	code_or_os_patch	2	0	lockfile_with_override	patch-tests_test__api.py,patch-toml_decoder.py
 textproc/py-tomli	pkgs/libs/py-tomli	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-tomli-w	pkgs/libs/py-tomli-w	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-tomlkit	pkgs/libs/py-tomlkit	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-towncrier	pkgs/libs/py-towncrier	pypi	unpatched	0	0	prune_to_lockfile	
-textproc/py-typogrify	pkgs/libs/py-typogrify	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-typogrify_templatetags_jinja__filters.py
+textproc/py-typogrify	pkgs/textproc/py-typogrify	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-typogrify_templatetags_jinja__filters.py
 textproc/py-uc-micro-py	pkgs/libs/py-uc-micro-py	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-wasabi	pkgs/libs/py-wasabi	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-wavedrom	pkgs/libs/py-wavedrom	pypi	unpatched	0	0	prune_to_lockfile	
@@ -2550,9 +2550,9 @@ textproc/py-xlrd	pkgs/libs/py-xlrd	pypi	unpatched	0	0	prune_to_lockfile
 textproc/py-xlsxwriter	pkgs/libs/py-xlsxwriter	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-xlwt	pkgs/libs/py-xlwt	pypi	unpatched	0	0	prune_to_lockfile	
 textproc/py-xmldiff	pkgs/libs/py-xmldiff	pypi	unpatched	0	0	prune_to_lockfile	
-textproc/py-yapf	pkgs/libs/py-yapf	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-third__party_yapf__third__party___ylib2to3_pgen2_conv.py
-textproc/raptor2	pkgs/libs/raptor2	native	code_or_os_patch	2	0	unpack_super_source	patch-src_sort__r.h
-textproc/ripgrep	pkgs/libs/ripgrep	cargo	unpatched	0	0	leaf_app_lockfile	
+textproc/py-yapf	pkgs/textproc/py-yapf	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-third__party_yapf__third__party___ylib2to3_pgen2_conv.py
+textproc/raptor2	pkgs/textproc/raptor2	native	code_or_os_patch	2	0	unpack_super_source	patch-src_sort__r.h
+textproc/ripgrep	pkgs/textproc/ripgrep	cargo	unpatched	0	0	leaf_app_lockfile	
 textproc/rubygem-action_text-trix	pkgs/libs/rubygem-action_text-trix	rubygems	unpatched	0	0	prune_to_lockfile	
 textproc/rubygem-asciidoctor	pkgs/libs/rubygem-asciidoctor	rubygems	unpatched	0	0	prune_to_lockfile	
 textproc/rubygem-charlock_holmes	pkgs/libs/rubygem-charlock_holmes	rubygems	unpatched	0	0	prune_to_lockfile	
@@ -2597,51 +2597,51 @@ textproc/rubygem-rouge3	pkgs/libs/rubygem-rouge3	rubygems	unpatched	0	0	prune_to
 textproc/rubygem-rouge4	pkgs/libs/rubygem-rouge4	rubygems	unpatched	0	0	prune_to_lockfile	
 textproc/rubygem-sass	pkgs/libs/rubygem-sass	rubygems	unpatched	0	0	prune_to_lockfile	
 textproc/rubygem-sass-listen	pkgs/libs/rubygem-sass-listen	rubygems	unpatched	0	0	prune_to_lockfile	
-textproc/rubygem-sassc	pkgs/libs/rubygem-sassc	rubygems	code_or_os_patch	1	0	lockfile_with_override	patch-ext-extconf.rb
+textproc/rubygem-sassc	pkgs/textproc/rubygem-sassc	rubygems	code_or_os_patch	1	0	lockfile_with_override	patch-ext-extconf.rb
 textproc/rubygem-terminal-table	pkgs/libs/rubygem-terminal-table	rubygems	unpatched	0	0	prune_to_lockfile	
 textproc/rubygem-terminal-table3	pkgs/libs/rubygem-terminal-table3	rubygems	unpatched	0	0	prune_to_lockfile	
 textproc/rubygem-text	pkgs/libs/rubygem-text	rubygems	unpatched	0	0	prune_to_lockfile	
 textproc/rubygem-tomlrb	pkgs/libs/rubygem-tomlrb	rubygems	unpatched	0	0	prune_to_lockfile	
 textproc/rubygem-xml-simple	pkgs/libs/rubygem-xml-simple	rubygems	unpatched	0	0	prune_to_lockfile	
 textproc/rubygem-yard	pkgs/libs/rubygem-yard	rubygems	unpatched	0	0	prune_to_lockfile	
-textproc/sassc	pkgs/libs/sassc	native	unpatched	0	0	unpack_super_source	
-textproc/scdoc	pkgs/libs/scdoc	native	unpatched	0	0	unpack_super_source	
-textproc/sk-hunspell	pkgs/libs/sk-hunspell	native	unpatched	0	0	unpack_super_source	
-textproc/snowballstemmer	pkgs/libs/snowballstemmer	native	code_or_os_patch	2	0	unpack_super_source	patch-GNUmakefile,patch-libstemmer_symbol.map
-textproc/sv-mythes	pkgs/libs/sv-mythes	native	unpatched	0	0	unpack_super_source	
-textproc/ti-hunspell	pkgs/libs/ti-hunspell	native	unpatched	0	0	unpack_super_source	
-textproc/tinyxml2	pkgs/libs/tinyxml2	native	unpatched	0	0	unpack_super_source	
-textproc/uchardet	pkgs/libs/uchardet	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-textproc/utf8proc	pkgs/libs/utf8proc	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
-textproc/xerces-c3	pkgs/libs/xerces-c3	native	unpatched	0	0	unpack_super_source	
-textproc/xerces-j	pkgs/libs/xerces-j	native	unpatched	0	0	unpack_super_source	
-textproc/xhtml1-xsd	pkgs/libs/xhtml1-xsd	native	unpatched	0	0	unpack_super_source	
-textproc/xml-commons	pkgs/libs/xml-commons	native	unpatched	0	0	unpack_super_source	
-textproc/xmlcatmgr	pkgs/libs/xmlcatmgr	native	code_or_os_patch	3	4	unpack_super_source	patch-src_xml.c,patch-src_xmldoc.c,patch-src_xmlnode.c
-www/aria2	pkgs/apps/aria2	native	unpatched	0	1	unpack_super_source	
-www/ckeditor	pkgs/apps/ckeditor	native	unpatched	0	0	unpack_super_source	
-www/csstidy	pkgs/apps/csstidy	native	unpatched	0	0	unpack_super_source	
-www/ddgr	pkgs/apps/ddgr	native	unpatched	0	0	unpack_super_source	
-www/fcgi	pkgs/apps/fcgi	native	unpatched	0	0	unpack_super_source	
-www/kdsoap	pkgs/apps/kdsoap	native	unpatched	0	0	unpack_super_source	
-www/libdatachannel	pkgs/apps/libdatachannel	native	code_or_os_patch	1	0	unpack_super_source	patch-deps_usrsctp_usrsctplib_user__recv__thread.c
-www/libnghttp2	pkgs/apps/libnghttp2	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
-www/libnghttp3	pkgs/apps/libnghttp3	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
-www/llhttp	pkgs/apps/llhttp	native	unpatched	0	0	unpack_super_source	
-www/neon	pkgs/apps/neon	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
-www/nginx-module-echo	pkgs/apps/nginx-module-echo	native	unpatched	0	1	unpack_super_source	
-www/nginx-module-footer	pkgs/apps/nginx-module-footer	native	unpatched	0	1	unpack_super_source	
-www/nginx-module-form-input	pkgs/apps/nginx-module-form-input	native	unpatched	0	1	unpack_super_source	
-www/nginx-module-headers-more	pkgs/apps/nginx-module-headers-more	native	unpatched	0	1	unpack_super_source	
-www/nginx-module-link	pkgs/apps/nginx-module-link	native	unpatched	0	1	unpack_super_source	
-www/nginx-module-memc	pkgs/apps/nginx-module-memc	native	unpatched	0	1	unpack_super_source	
-www/nginx-module-otel	pkgs/apps/nginx-module-otel	native	code_or_os_patch	2	1	unpack_super_source	patch-src_http__module.cpp,patch-src_ngx.hpp
-www/nginx-module-rds-json	pkgs/apps/nginx-module-rds-json	native	unpatched	0	1	unpack_super_source	
-www/nginx-module-redis2	pkgs/apps/nginx-module-redis2	native	unpatched	0	1	unpack_super_source	
-www/nginx-module-slowfs-cache	pkgs/apps/nginx-module-slowfs-cache	native	unpatched	0	1	unpack_super_source	
-www/nginx-module-subs-filter	pkgs/apps/nginx-module-subs-filter	native	unpatched	0	1	unpack_super_source	
-www/nginx-module-xss	pkgs/apps/nginx-module-xss	native	unpatched	0	1	unpack_super_source	
-www/oauth2-proxy	pkgs/apps/oauth2-proxy	gomod	unpatched	0	1	leaf_app_lockfile	
+textproc/sassc	pkgs/textproc/sassc	native	unpatched	0	0	unpack_super_source	
+textproc/scdoc	pkgs/textproc/scdoc	native	unpatched	0	0	unpack_super_source	
+textproc/sk-hunspell	pkgs/textproc/sk-hunspell	native	unpatched	0	0	unpack_super_source	
+textproc/snowballstemmer	pkgs/textproc/snowballstemmer	native	code_or_os_patch	2	0	unpack_super_source	patch-GNUmakefile,patch-libstemmer_symbol.map
+textproc/sv-mythes	pkgs/textproc/sv-mythes	native	unpatched	0	0	unpack_super_source	
+textproc/ti-hunspell	pkgs/textproc/ti-hunspell	native	unpatched	0	0	unpack_super_source	
+textproc/tinyxml2	pkgs/textproc/tinyxml2	native	unpatched	0	0	unpack_super_source	
+textproc/uchardet	pkgs/textproc/uchardet	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+textproc/utf8proc	pkgs/textproc/utf8proc	native	code_or_os_patch	1	0	unpack_super_source	patch-CMakeLists.txt
+textproc/xerces-c3	pkgs/textproc/xerces-c3	native	unpatched	0	0	unpack_super_source	
+textproc/xerces-j	pkgs/textproc/xerces-j	native	unpatched	0	0	unpack_super_source	
+textproc/xhtml1-xsd	pkgs/textproc/xhtml1-xsd	native	unpatched	0	0	unpack_super_source	
+textproc/xml-commons	pkgs/textproc/xml-commons	native	unpatched	0	0	unpack_super_source	
+textproc/xmlcatmgr	pkgs/textproc/xmlcatmgr	native	code_or_os_patch	3	4	unpack_super_source	patch-src_xml.c,patch-src_xmldoc.c,patch-src_xmlnode.c
+www/aria2	pkgs/www/aria2	native	unpatched	0	1	unpack_super_source	
+www/ckeditor	pkgs/www/ckeditor	native	unpatched	0	0	unpack_super_source	
+www/csstidy	pkgs/www/csstidy	native	unpatched	0	0	unpack_super_source	
+www/ddgr	pkgs/www/ddgr	native	unpatched	0	0	unpack_super_source	
+www/fcgi	pkgs/www/fcgi	native	unpatched	0	0	unpack_super_source	
+www/kdsoap	pkgs/www/kdsoap	native	unpatched	0	0	unpack_super_source	
+www/libdatachannel	pkgs/www/libdatachannel	native	code_or_os_patch	1	0	unpack_super_source	patch-deps_usrsctp_usrsctplib_user__recv__thread.c
+www/libnghttp2	pkgs/www/libnghttp2	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
+www/libnghttp3	pkgs/www/libnghttp3	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
+www/llhttp	pkgs/www/llhttp	native	unpatched	0	0	unpack_super_source	
+www/neon	pkgs/www/neon	native	code_or_os_patch	1	0	unpack_super_source	patch-Makefile.in
+www/nginx-module-echo	pkgs/www/nginx-module-echo	native	unpatched	0	1	unpack_super_source	
+www/nginx-module-footer	pkgs/www/nginx-module-footer	native	unpatched	0	1	unpack_super_source	
+www/nginx-module-form-input	pkgs/www/nginx-module-form-input	native	unpatched	0	1	unpack_super_source	
+www/nginx-module-headers-more	pkgs/www/nginx-module-headers-more	native	unpatched	0	1	unpack_super_source	
+www/nginx-module-link	pkgs/www/nginx-module-link	native	unpatched	0	1	unpack_super_source	
+www/nginx-module-memc	pkgs/www/nginx-module-memc	native	unpatched	0	1	unpack_super_source	
+www/nginx-module-otel	pkgs/www/nginx-module-otel	native	code_or_os_patch	2	1	unpack_super_source	patch-src_http__module.cpp,patch-src_ngx.hpp
+www/nginx-module-rds-json	pkgs/www/nginx-module-rds-json	native	unpatched	0	1	unpack_super_source	
+www/nginx-module-redis2	pkgs/www/nginx-module-redis2	native	unpatched	0	1	unpack_super_source	
+www/nginx-module-slowfs-cache	pkgs/www/nginx-module-slowfs-cache	native	unpatched	0	1	unpack_super_source	
+www/nginx-module-subs-filter	pkgs/www/nginx-module-subs-filter	native	unpatched	0	1	unpack_super_source	
+www/nginx-module-xss	pkgs/www/nginx-module-xss	native	unpatched	0	1	unpack_super_source	
+www/oauth2-proxy	pkgs/www/oauth2-proxy	gomod	unpatched	0	1	leaf_app_lockfile	
 www/p5-Amon2	pkgs/apps/p5-Amon2	cpan	unpatched	0	0	prune_to_lockfile	
 www/p5-AnyEvent-HTTP	pkgs/apps/p5-AnyEvent-HTTP	cpan	unpatched	0	0	prune_to_lockfile	
 www/p5-Apache-LogFormat-Compiler	pkgs/apps/p5-Apache-LogFormat-Compiler	cpan	unpatched	0	0	prune_to_lockfile	
@@ -2746,7 +2746,7 @@ www/py-google-resumable-media	pkgs/apps/py-google-resumable-media	pypi	unpatched
 www/py-gunicorn	pkgs/apps/py-gunicorn	pypi	unpatched	0	1	prune_to_lockfile	
 www/py-h2	pkgs/apps/py-h2	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 www/py-hpack	pkgs/apps/py-hpack	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
-www/py-html5lib	pkgs/apps/py-html5lib	pypi	code_or_os_patch	2	0	lockfile_with_override	
+www/py-html5lib	pkgs/www/py-html5lib	pypi	code_or_os_patch	2	0	lockfile_with_override	
 www/py-html5rdf	pkgs/apps/py-html5rdf	pypi	build_meta_only	1	0	prune_to_lockfile	patch-setup.py
 www/py-htmltools	pkgs/apps/py-htmltools	pypi	unpatched	0	0	prune_to_lockfile	
 www/py-http-sf	pkgs/apps/py-http-sf	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
@@ -2785,7 +2785,7 @@ www/py-swapper	pkgs/apps/py-swapper	pypi	unpatched	0	0	prune_to_lockfile
 www/py-tornado	pkgs/apps/py-tornado	pypi	unpatched	0	0	prune_to_lockfile	
 www/py-uvicorn	pkgs/apps/py-uvicorn	pypi	unpatched	0	0	prune_to_lockfile	
 www/py-waitress	pkgs/apps/py-waitress	pypi	unpatched	0	0	prune_to_lockfile	
-www/py-websocket-client	pkgs/apps/py-websocket-client	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-websocket_tests_test__websocket.py
+www/py-websocket-client	pkgs/www/py-websocket-client	pypi	code_or_os_patch	1	0	lockfile_with_override	patch-websocket_tests_test__websocket.py
 www/py-werkzeug	pkgs/apps/py-werkzeug	pypi	build_meta_only	1	0	prune_to_lockfile	patch-pyproject.toml
 www/py-xyzservices	pkgs/apps/py-xyzservices	pypi	unpatched	0	0	prune_to_lockfile	
 www/rubygem-actioncable81	pkgs/apps/rubygem-actioncable81	rubygems	unpatched	0	0	prune_to_lockfile	
@@ -2826,7 +2826,7 @@ www/rubygem-faraday0	pkgs/apps/rubygem-faraday0	rubygems	unpatched	0	0	prune_to_
 www/rubygem-faraday1	pkgs/apps/rubygem-faraday1	rubygems	unpatched	0	0	prune_to_lockfile	
 www/rubygem-faraday_middleware0	pkgs/apps/rubygem-faraday_middleware0	rubygems	unpatched	0	0	prune_to_lockfile	
 www/rubygem-haml	pkgs/apps/rubygem-haml	rubygems	unpatched	0	0	prune_to_lockfile	
-www/rubygem-hpricot	pkgs/apps/rubygem-hpricot	rubygems	code_or_os_patch	1	0	lockfile_with_override	patch-clang16
+www/rubygem-hpricot	pkgs/www/rubygem-hpricot	rubygems	code_or_os_patch	1	0	lockfile_with_override	patch-clang16
 www/rubygem-http-accept	pkgs/apps/rubygem-http-accept	rubygems	unpatched	0	0	prune_to_lockfile	
 www/rubygem-httparty	pkgs/apps/rubygem-httparty	rubygems	unpatched	0	0	prune_to_lockfile	
 www/rubygem-httpclient	pkgs/apps/rubygem-httpclient	rubygems	unpatched	0	0	prune_to_lockfile	
@@ -2878,73 +2878,73 @@ www/rubygem-webrick	pkgs/apps/rubygem-webrick	rubygems	unpatched	0	0	prune_to_lo
 www/rubygem-websocket	pkgs/apps/rubygem-websocket	rubygems	unpatched	0	0	prune_to_lockfile	
 www/rubygem-websocket-driver	pkgs/apps/rubygem-websocket-driver	rubygems	unpatched	0	0	prune_to_lockfile	
 www/rubygem-websocket-extensions	pkgs/apps/rubygem-websocket-extensions	rubygems	unpatched	0	0	prune_to_lockfile	
-www/srt	pkgs/apps/srt	native	unpatched	0	0	unpack_super_source	
-www/tidy-html5	pkgs/apps/tidy-html5	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-tidy.pc.cmake.in
-www/tinyproxy	pkgs/apps/tinyproxy	native	code_or_os_patch	6	1	unpack_super_source	patch-Makefile.in,patch-configure,patch-etc-Makefile.in,patch-src-Makefile.in,patch-src-conf.c...
-www/websocketd	pkgs/apps/websocketd	native	unpatched	0	0	unpack_super_source	
-www/wslay	pkgs/apps/wslay	native	code_or_os_patch	1	1	unpack_super_source	patch-CMakeLists.txt
-www/xh	pkgs/apps/xh	cargo	unpatched	0	0	leaf_app_lockfile	
-x11-fonts/amigafonts	pkgs/desktop/amigafonts	native	unpatched	0	0	unpack_super_source	
-x11-fonts/artwiz-aleczapka-se	pkgs/desktop/artwiz-aleczapka-se	native	unpatched	0	1	unpack_super_source	
-x11-fonts/bdftopcf	pkgs/desktop/bdftopcf	native	unpatched	0	0	unpack_super_source	
-x11-fonts/bpmf-special	pkgs/desktop/bpmf-special	native	unpatched	0	0	unpack_super_source	
-x11-fonts/c64bdf	pkgs/desktop/c64bdf	native	unpatched	0	0	unpack_super_source	
-x11-fonts/commit-mono	pkgs/desktop/commit-mono	native	unpatched	0	0	unpack_super_source	
-x11-fonts/dejavu	pkgs/desktop/dejavu	native	code_or_os_patch	7	0	unpack_super_source	patch-fontconfig-20-unhint-small-dejavu-sans-mono.conf,patch-fontconfig-20-unhint-small-dejavu-sans.conf,patch-fontconfig-20-unhint-small-dejavu-serif.conf,patch-fontconfig-57-dejavu-sans-mono.conf,patch-fontconfig-57-dejavu-sans.conf...
-x11-fonts/encodings	pkgs/desktop/encodings	native	unpatched	0	0	unpack_super_source	
-x11-fonts/firacode	pkgs/desktop/firacode	native	unpatched	0	0	unpack_super_source	
-x11-fonts/font-tex-gyre-bonum-math	pkgs/desktop/font-tex-gyre-bonum-math	native	unpatched	0	0	unpack_super_source	
-x11-fonts/freefont-ttf	pkgs/desktop/freefont-ttf	native	unpatched	0	0	unpack_super_source	
-x11-fonts/geist-sans	pkgs/desktop/geist-sans	native	unpatched	0	0	unpack_super_source	
-x11-fonts/gnu-unifont	pkgs/desktop/gnu-unifont	native	unpatched	0	0	unpack_super_source	
-x11-fonts/gohufont	pkgs/desktop/gohufont	native	unpatched	0	0	unpack_super_source	
-x11-fonts/league-gothic	pkgs/desktop/league-gothic	native	unpatched	0	0	unpack_super_source	
-x11-fonts/league-spartan	pkgs/desktop/league-spartan	native	unpatched	0	0	unpack_super_source	
-x11-fonts/liberation-fonts-ttf	pkgs/desktop/liberation-fonts-ttf	native	unpatched	0	1	unpack_super_source	
-x11-fonts/materialdesign-ttf	pkgs/desktop/materialdesign-ttf	native	unpatched	0	1	unpack_super_source	
-x11-fonts/mkfontscale	pkgs/desktop/mkfontscale	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-emoji	pkgs/desktop/noto-emoji	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-sans	pkgs/desktop/noto-sans	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-sans-arabic-ui	pkgs/desktop/noto-sans-arabic-ui	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-sans-devanagari	pkgs/desktop/noto-sans-devanagari	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-sans-math	pkgs/desktop/noto-sans-math	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-sans-mono	pkgs/desktop/noto-sans-mono	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-sans-myanmar	pkgs/desktop/noto-sans-myanmar	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-sans-symbols	pkgs/desktop/noto-sans-symbols	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-sans-symbols2	pkgs/desktop/noto-sans-symbols2	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-serif	pkgs/desktop/noto-serif	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-serif-khmer	pkgs/desktop/noto-serif-khmer	native	unpatched	0	0	unpack_super_source	
-x11-fonts/noto-serif-telugu	pkgs/desktop/noto-serif-telugu	native	unpatched	0	0	unpack_super_source	
+www/srt	pkgs/www/srt	native	unpatched	0	0	unpack_super_source	
+www/tidy-html5	pkgs/www/tidy-html5	native	code_or_os_patch	2	0	unpack_super_source	patch-CMakeLists.txt,patch-tidy.pc.cmake.in
+www/tinyproxy	pkgs/www/tinyproxy	native	code_or_os_patch	6	1	unpack_super_source	patch-Makefile.in,patch-configure,patch-etc-Makefile.in,patch-src-Makefile.in,patch-src-conf.c...
+www/websocketd	pkgs/www/websocketd	native	unpatched	0	0	unpack_super_source	
+www/wslay	pkgs/www/wslay	native	code_or_os_patch	1	1	unpack_super_source	patch-CMakeLists.txt
+www/xh	pkgs/www/xh	cargo	unpatched	0	0	leaf_app_lockfile	
+x11-fonts/amigafonts	pkgs/x11-fonts/amigafonts	native	unpatched	0	0	unpack_super_source	
+x11-fonts/artwiz-aleczapka-se	pkgs/x11-fonts/artwiz-aleczapka-se	native	unpatched	0	1	unpack_super_source	
+x11-fonts/bdftopcf	pkgs/x11-fonts/bdftopcf	native	unpatched	0	0	unpack_super_source	
+x11-fonts/bpmf-special	pkgs/x11-fonts/bpmf-special	native	unpatched	0	0	unpack_super_source	
+x11-fonts/c64bdf	pkgs/x11-fonts/c64bdf	native	unpatched	0	0	unpack_super_source	
+x11-fonts/commit-mono	pkgs/x11-fonts/commit-mono	native	unpatched	0	0	unpack_super_source	
+x11-fonts/dejavu	pkgs/x11-fonts/dejavu	native	code_or_os_patch	7	0	unpack_super_source	patch-fontconfig-20-unhint-small-dejavu-sans-mono.conf,patch-fontconfig-20-unhint-small-dejavu-sans.conf,patch-fontconfig-20-unhint-small-dejavu-serif.conf,patch-fontconfig-57-dejavu-sans-mono.conf,patch-fontconfig-57-dejavu-sans.conf...
+x11-fonts/encodings	pkgs/x11-fonts/encodings	native	unpatched	0	0	unpack_super_source	
+x11-fonts/firacode	pkgs/x11-fonts/firacode	native	unpatched	0	0	unpack_super_source	
+x11-fonts/font-tex-gyre-bonum-math	pkgs/x11-fonts/font-tex-gyre-bonum-math	native	unpatched	0	0	unpack_super_source	
+x11-fonts/freefont-ttf	pkgs/x11-fonts/freefont-ttf	native	unpatched	0	0	unpack_super_source	
+x11-fonts/geist-sans	pkgs/x11-fonts/geist-sans	native	unpatched	0	0	unpack_super_source	
+x11-fonts/gnu-unifont	pkgs/x11-fonts/gnu-unifont	native	unpatched	0	0	unpack_super_source	
+x11-fonts/gohufont	pkgs/x11-fonts/gohufont	native	unpatched	0	0	unpack_super_source	
+x11-fonts/league-gothic	pkgs/x11-fonts/league-gothic	native	unpatched	0	0	unpack_super_source	
+x11-fonts/league-spartan	pkgs/x11-fonts/league-spartan	native	unpatched	0	0	unpack_super_source	
+x11-fonts/liberation-fonts-ttf	pkgs/x11-fonts/liberation-fonts-ttf	native	unpatched	0	1	unpack_super_source	
+x11-fonts/materialdesign-ttf	pkgs/x11-fonts/materialdesign-ttf	native	unpatched	0	1	unpack_super_source	
+x11-fonts/mkfontscale	pkgs/x11-fonts/mkfontscale	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-emoji	pkgs/x11-fonts/noto-emoji	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-sans	pkgs/x11-fonts/noto-sans	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-sans-arabic-ui	pkgs/x11-fonts/noto-sans-arabic-ui	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-sans-devanagari	pkgs/x11-fonts/noto-sans-devanagari	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-sans-math	pkgs/x11-fonts/noto-sans-math	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-sans-mono	pkgs/x11-fonts/noto-sans-mono	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-sans-myanmar	pkgs/x11-fonts/noto-sans-myanmar	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-sans-symbols	pkgs/x11-fonts/noto-sans-symbols	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-sans-symbols2	pkgs/x11-fonts/noto-sans-symbols2	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-serif	pkgs/x11-fonts/noto-serif	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-serif-khmer	pkgs/x11-fonts/noto-serif-khmer	native	unpatched	0	0	unpack_super_source	
+x11-fonts/noto-serif-telugu	pkgs/x11-fonts/noto-serif-telugu	native	unpatched	0	0	unpack_super_source	
 x11-fonts/p5-Font-AFM	pkgs/desktop/p5-Font-AFM	cpan	unpatched	0	0	prune_to_lockfile	
 x11-fonts/p5-Font-TTF	pkgs/desktop/p5-Font-TTF	cpan	unpatched	0	0	prune_to_lockfile	
 x11-fonts/py-defcon	pkgs/desktop/py-defcon	pypi	unpatched	0	0	prune_to_lockfile	
-x11-fonts/raleway	pkgs/desktop/raleway	native	unpatched	0	0	unpack_super_source	
-x11-fonts/tamzen	pkgs/desktop/tamzen	native	unpatched	0	1	unpack_super_source	
-x11-fonts/tmu	pkgs/desktop/tmu	native	unpatched	0	0	unpack_super_source	
-x11-fonts/urw-base35-fonts	pkgs/desktop/urw-base35-fonts	native	unpatched	0	0	unpack_super_source	
-x11-themes/xapp-symbolic-icons	pkgs/desktop/xapp-symbolic-icons	native	unpatched	0	0	unpack_super_source	
-x11-toolkits/bwidget	pkgs/desktop/bwidget	native	unpatched	0	0	unpack_super_source	
-x11-toolkits/girara	pkgs/desktop/girara	native	unpatched	0	0	unpack_super_source	
-x11-toolkits/kf6-kwidgetsaddons	pkgs/desktop/kf6-kwidgetsaddons	native	unpatched	0	0	unpack_super_source	
+x11-fonts/raleway	pkgs/x11-fonts/raleway	native	unpatched	0	0	unpack_super_source	
+x11-fonts/tamzen	pkgs/x11-fonts/tamzen	native	unpatched	0	1	unpack_super_source	
+x11-fonts/tmu	pkgs/x11-fonts/tmu	native	unpatched	0	0	unpack_super_source	
+x11-fonts/urw-base35-fonts	pkgs/x11-fonts/urw-base35-fonts	native	unpatched	0	0	unpack_super_source	
+x11-themes/xapp-symbolic-icons	pkgs/x11-themes/xapp-symbolic-icons	native	unpatched	0	0	unpack_super_source	
+x11-toolkits/bwidget	pkgs/x11-toolkits/bwidget	native	unpatched	0	0	unpack_super_source	
+x11-toolkits/girara	pkgs/x11-toolkits/girara	native	unpatched	0	0	unpack_super_source	
+x11-toolkits/kf6-kwidgetsaddons	pkgs/x11-toolkits/kf6-kwidgetsaddons	native	unpatched	0	0	unpack_super_source	
 x11-toolkits/py-python-xlib	pkgs/desktop/py-python-xlib	pypi	unpatched	0	0	prune_to_lockfile	
-x11-toolkits/qhotkey	pkgs/desktop/qhotkey	native	unpatched	0	0	unpack_super_source	
-x11-toolkits/qt6pas	pkgs/desktop/qt6pas	native	unpatched	0	0	unpack_super_source	
-x11-toolkits/qwt6	pkgs/desktop/qwt6	native	code_or_os_patch	2	0	unpack_super_source	patch-designer_designer.pro,patch-qwtconfig.pri
-x11/grim	pkgs/desktop/grim	native	unpatched	0	0	unpack_super_source	
-x11/libXau	pkgs/desktop/libXau	native	unpatched	0	0	unpack_super_source	
-x11/libXdmcp	pkgs/desktop/libXdmcp	native	unpatched	0	0	unpack_super_source	
-x11/libfm-extra	pkgs/desktop/libfm-extra	native	unpatched	0	0	unpack_super_source	
-x11/libxcvt	pkgs/desktop/libxcvt	native	unpatched	0	0	unpack_super_source	
-x11/libxshmfence	pkgs/desktop/libxshmfence	native	unpatched	0	0	unpack_super_source	
-x11/menu-cache	pkgs/desktop/menu-cache	native	code_or_os_patch	1	0	unpack_super_source	patch-menu-cache-gen_menu-tags.h
-x11/plasma-wayland-protocols	pkgs/desktop/plasma-wayland-protocols	native	unpatched	0	0	unpack_super_source	
-x11/setxkbmap	pkgs/desktop/setxkbmap	native	unpatched	0	0	unpack_super_source	
-x11/wl-clipboard	pkgs/desktop/wl-clipboard	native	unpatched	0	0	unpack_super_source	
-x11/xcalc	pkgs/desktop/xcalc	native	unpatched	0	0	unpack_super_source	
-x11/xcb-proto	pkgs/desktop/xcb-proto	native	unpatched	0	0	unpack_super_source	
-x11/xcb-util-cursor	pkgs/desktop/xcb-util-cursor	native	unpatched	0	0	unpack_super_source	
-x11/xhost	pkgs/desktop/xhost	native	unpatched	0	0	unpack_super_source	
-x11/xidle	pkgs/desktop/xidle	native	code_or_os_patch	2	0	unpack_super_source	patch-Makefile,patch-xidle.c
-x11/xkbcomp	pkgs/desktop/xkbcomp	native	unpatched	0	0	unpack_super_source	
-x11/xprop	pkgs/desktop/xprop	native	unpatched	0	0	unpack_super_source	
-x11/xset	pkgs/desktop/xset	native	unpatched	0	0	unpack_super_source	
+x11-toolkits/qhotkey	pkgs/x11-toolkits/qhotkey	native	unpatched	0	0	unpack_super_source	
+x11-toolkits/qt6pas	pkgs/x11-toolkits/qt6pas	native	unpatched	0	0	unpack_super_source	
+x11-toolkits/qwt6	pkgs/x11-toolkits/qwt6	native	code_or_os_patch	2	0	unpack_super_source	patch-designer_designer.pro,patch-qwtconfig.pri
+x11/grim	pkgs/x11/grim	native	unpatched	0	0	unpack_super_source	
+x11/libXau	pkgs/x11/libXau	native	unpatched	0	0	unpack_super_source	
+x11/libXdmcp	pkgs/x11/libXdmcp	native	unpatched	0	0	unpack_super_source	
+x11/libfm-extra	pkgs/x11/libfm-extra	native	unpatched	0	0	unpack_super_source	
+x11/libxcvt	pkgs/x11/libxcvt	native	unpatched	0	0	unpack_super_source	
+x11/libxshmfence	pkgs/x11/libxshmfence	native	unpatched	0	0	unpack_super_source	
+x11/menu-cache	pkgs/x11/menu-cache	native	code_or_os_patch	1	0	unpack_super_source	patch-menu-cache-gen_menu-tags.h
+x11/plasma-wayland-protocols	pkgs/x11/plasma-wayland-protocols	native	unpatched	0	0	unpack_super_source	
+x11/setxkbmap	pkgs/x11/setxkbmap	native	unpatched	0	0	unpack_super_source	
+x11/wl-clipboard	pkgs/x11/wl-clipboard	native	unpatched	0	0	unpack_super_source	
+x11/xcalc	pkgs/x11/xcalc	native	unpatched	0	0	unpack_super_source	
+x11/xcb-proto	pkgs/x11/xcb-proto	native	unpatched	0	0	unpack_super_source	
+x11/xcb-util-cursor	pkgs/x11/xcb-util-cursor	native	unpatched	0	0	unpack_super_source	
+x11/xhost	pkgs/x11/xhost	native	unpatched	0	0	unpack_super_source	
+x11/xidle	pkgs/x11/xidle	native	code_or_os_patch	2	0	unpack_super_source	patch-Makefile,patch-xidle.c
+x11/xkbcomp	pkgs/x11/xkbcomp	native	unpatched	0	0	unpack_super_source	
+x11/xprop	pkgs/x11/xprop	native	unpatched	0	0	unpack_super_source	
+x11/xset	pkgs/x11/xset	native	unpatched	0	0	unpack_super_source	
