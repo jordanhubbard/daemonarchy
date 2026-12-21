@@ -4,6 +4,22 @@ subdirectory, or by the directory shared by several programs), read by hand. Not
 _EFI = "boot"
 
 COMPONENTS = [
+    # usr.bin/gh-bc/Makefile: PROG=gh-bc, PROGNAME=bc, LINKS=${BINDIR}/bc ${BINDIR}/dc (the man pages are copies of
+    # contrib/bc/manuals chosen by NLS and are not packaged).
+    {
+        "dir": "usr.bin/gh-bc",
+        "files": {"//pkgs/devel/gh-bc:bc": "usr/bin:555"},
+        "links": ["usr/bin/dc:usr/bin/bc"],
+    },
+    # usr.bin/bmake/Makefile.inc: PROG=make, LINKS=${BINDIR}/make ${BINDIR}/bmake, MLINKS=${MAN} b${MAN}; MK_GEN_MAN is off, so make.1 is
+    # contrib/bmake/make.1 as it stands.
+    {
+        "dir": "usr.bin/bmake",
+        "files": {"//pkgs/devel/bmake:make": "usr/bin:555"},
+        "man": ["//pkgs/toolchain/bmake:make.1"],
+        "mlinks": ["make.1 bmake.1"],
+        "links": ["usr/bin/bmake:usr/bin/make"],
+    },
     # usr.sbin/virtual_oss: SUBDIR=virtual_oss_cmd virtual_oss virtual_bt_speaker, one PROG and MAN=${PROG}.8 in each.
     {
         "dir": "usr.sbin/virtual_oss",

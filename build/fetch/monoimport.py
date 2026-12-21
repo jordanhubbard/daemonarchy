@@ -773,7 +773,7 @@ COMP_END_RE = re.compile(r"^    \},?$")
 COMP_LABEL_RE = re.compile(r'"(//[\w./+-]*(?::[\w./+@=%,-]*)?)"')
 
 
-def filter_component_text(text, pm, repo, imported_pkgs, rw, here):
+def filter_component_text(text, pm, repo, imported_pkgs, rw, here, translate=None):
     """Filter a list of component dicts (nix/comp_*.bzl): an entry stays only when every label it names is a package that
     is imported; the labels are mapped. The `dir` string is the component's identity (pname bin-cat) and is kept as written.
     Returns (text, kept, dropped) with dropped = {reason: count}."""
@@ -802,7 +802,8 @@ def filter_component_text(text, pm, repo, imported_pkgs, rw, here):
                 pkg = lm.group(1)
                 if pkg in imported_pkgs:
                     r = rw.label(pkg, lm.group(2), here)
-                    return '"%s"' % (r if r else m.group(1))
+                    r = r if r else m.group(1)
+                    return '"%s"' % (translate(r) if translate else r)
                 if reason is None:
                     reason = "excluded" if pm.excluded(repo, pkg) else "not-yet-imported"
                 return m.group(0)
@@ -821,7 +822,13 @@ def filter_component_text(text, pm, repo, imported_pkgs, rw, here):
 def _filter_component_list(args, pm, rw, imported_pkgs, lst, prov):
     with open(os.path.join(args.source, lst["from"]), encoding="utf-8") as fh:
         text = fh.read()
-    text, kept, dropped = filter_component_text(text, pm, args.repo, imported_pkgs, rw, lst["from"])
+    translate = None
+    if lst.get("taxonomy_map"):
+        # the tree has been renamed to pkgs/<category>/<name> (rename_taxonomy.py): the path map still gives the pre-rename component
+        import rename_taxonomy as rt
+        rows = rt.load_map(os.path.join(args.dest, lst["taxonomy_map"]))
+        translate = lambda lab: rt.translate_label(lab, rows)
+    text, kept, dropped = filter_component_text(text, pm, args.repo, imported_pkgs, rw, lst["from"], translate)
     new = pm.map(args.repo, lst["from"])
     if new is None:
         raise MapError("component list %s has no destination in the path map" % lst["from"])

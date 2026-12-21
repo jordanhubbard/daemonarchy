@@ -28,46 +28,60 @@
   "prune_excluded_labels": true,
   "filter_component_lists": [
     {
-      "from": "nix/comp_bin.bzl"
+      "from": "nix/comp_bin.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_cddl.bzl"
+      "from": "nix/comp_cddl.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_contrib.bzl"
+      "from": "nix/comp_contrib.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_hand.bzl"
+      "from": "nix/comp_hand.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_krb5.bzl"
+      "from": "nix/comp_krb5.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_lib.bzl"
+      "from": "nix/comp_lib.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_libexec.bzl"
+      "from": "nix/comp_libexec.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_sbin.bzl"
+      "from": "nix/comp_sbin.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_secure.bzl"
+      "from": "nix/comp_secure.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_share.bzl"
+      "from": "nix/comp_share.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_stand.bzl"
+      "from": "nix/comp_stand.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_tests.bzl"
+      "from": "nix/comp_tests.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_usr_bin.bzl"
+      "from": "nix/comp_usr_bin.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     },
     {
-      "from": "nix/comp_usr_sbin.bzl"
+      "from": "nix/comp_usr_sbin.bzl",
+      "taxonomy_map": "build/fetch/taxonomy-map.tsv"
     }
   ]
 }
