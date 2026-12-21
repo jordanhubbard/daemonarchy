@@ -255,6 +255,35 @@ neighbours' style; the code is Python 3 standard library and runs from source (`
 directory (the TLS test skips without `openssl`). The integration test starts two farmd processes on loopback and checks that
 503 and 429 back-pressure on the first makes the client library and CLI fail over to the second.
 
+## Language decision and revised direction (2026-12-21)
+
+Operator policy: daemonarchy's built-in software is written in C or C++ (Lua 5.4 where dynamic behavior is needed, and as the
+configuration language). The Python `system/farmd/` merged first is therefore a **reference implementation and behavioral
+specification only**: nothing Python ships. Plan:
+
+1. Re-implement the farmd server, the client library and `farmctl` (`farmc` kept as an alias) in C++17 with in-tree or
+   base-system dependencies only, native Bazel `cc_binary`, `cc_library` and `cc_test` rules, no make. The daemon core stays
+   C++; Lua 5.4 may carry the configuration, the fleet registry and task-kind definitions.
+2. Keep API v1, back-pressure, scheduling and the update protocol exactly as specified above. The Python test scenarios
+   (78 at merge, 95 on the reference branch) are the behavioral spec and are ported to C++ tests or shell/Lua drivers.
+3. Revised posture (trusted LAN under one administrator, never public-facing): authentication optional and off by default
+   (a single shared admin token or per-client tokens by configuration; `enforce_auth` and `require_tls` are one line each);
+   plaintext non-loopback binds allowed. Updates: pull and admin push, verified whenever verification material is configured,
+   otherwise a plain version check with the same self-test, atomic switch and rollback.
+4. Operational best practice: OpenAPI description at `/v1/openapi.json`, `Idempotency-Key`, task leases with heartbeats,
+   graceful drain, structured JSON logs, Prometheus `/metrics`, `/v1/health` (liveness) versus `/v1/ready`, additive-only
+   changes within v1 (a breaking change ships as /v2 beside it), configuration from a file plus `FARMD_*` environment.
+5. Restart: running tasks are re-adopted by recorded pid and start time and reconciled (an exit-status file written by the
+   task wrapper settles tasks that finished while farmd was down). Runners are pluggable: process group with rlimits (default),
+   FreeBSD jail, Linux cgroup v2. Results: artifacts through the API plus an optional shared-store URL. Discovery: static list,
+   optional mDNS announce and browse.
+6. `farmctl`: `task`, `fleet` and `worker` verbs, `--json` everywhere, distinct exit codes (back-pressure, unreachable,
+   not found), a fleet registry file (no inline secrets; tokens by file or environment; import from `fleet/farm.example.json`),
+   cordon and drain, rolling updates one node at a time, bulk cancel by label.
+7. The Python tree is removed in the same PR series once the C++ implementation passes the same scenarios.
+
+The Python reference with the revised behavior is on branch `farmd-lan` (not for merge).
+
 ## Open design questions
 
 - Process isolation beyond rlimits (jail per task on FreeBSD, cgroups or a user namespace on Linux)?
