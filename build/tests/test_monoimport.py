@@ -175,7 +175,8 @@ class PortsIndexTest(unittest.TestCase):
 
 class OriginsBzlTest(unittest.TestCase):
     def test_table(self):
-        self.assertIn('"net/foo": "//pkgs/net/foo",', mi.origins_bzl(json.dumps({"net/foo": {"pkg": "pkgs/net/foo"}})))
+        self.assertIn('"net/foo": "//pkgs/net/foo",', mi.origins_bzl(json.dumps({"net/foo": {"pkg": "pkgs/net/foo"}}), {"ports-mgmt": "no pkg"}))
+        self.assertIn('EXCLUDED_ORIGIN_PREFIXES = {\n    "ports-mgmt": "no pkg",', mi.origins_bzl("{}", {"ports-mgmt": "no pkg"}))
 
 
 class ImportTest(unittest.TestCase):

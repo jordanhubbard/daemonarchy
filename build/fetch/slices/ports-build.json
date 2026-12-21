@@ -25,7 +25,7 @@
    "file": "nix/nix_port.bzl",
    "require": true,
    "from": "load(\"//build/ports:ports.bzl\", \"PortInfo\")",
-   "to": "load(\"//build/ports:origins.bzl\", \"ORIGIN_PKG\")\nload(\"//build/ports:ports.bzl\", \"PortInfo\")"
+   "to": "load(\"//build/ports:origins.bzl\", \"EXCLUDED_ORIGIN_PREFIXES\", \"ORIGIN_PKG\")\nload(\"//build/ports:ports.bzl\", \"PortInfo\")"
   },
   {
    "file": "nix/nix_port.bzl",
@@ -37,13 +37,19 @@
    "file": "nix/nix_port.bzl",
    "require": true,
    "from": "        origin = f[0]\n        nix_port(",
-   "to": "        origin = f[0]\n        if origin not in ORIGIN_PKG:\n            continue  # an origin the monorepo does not carry (source wins over ports, ports-mgmt): see PORT_IN_TREE in genpathmap.py\n        nix_port("
+   "to": "        origin = f[0]\n        if origin not in ORIGIN_PKG:\n            if not _excluded(origin):\n                fail(\"%s has no package: not in ORIGIN_PKG and not in EXCLUDED_ORIGIN_PREFIXES (build/ports/origins.bzl)\" % origin)\n            continue\n        nix_port("
   },
   {
    "file": "nix/nix_port.bzl",
    "require": true,
    "from": "for r in rows]",
-   "to": "for r in rows if r.split(\"|\")[0] in ORIGIN_PKG]"
+   "to": "for r in rows if r.split(\"|\")[0] in ORIGIN_PKG or not _check_excluded(r.split(\"|\")[0])]"
+  },
+  {
+   "file": "nix/nix_port.bzl",
+   "require": true,
+   "from": "def target_of(origin):",
+   "to": "def _excluded(origin):\n    for pre in EXCLUDED_ORIGIN_PREFIXES:\n        if origin == pre or origin.startswith(pre + \"/\"):\n            return True\n    return False\n\ndef _check_excluded(origin):\n    if not _excluded(origin):\n        fail(\"%s has no package: not in ORIGIN_PKG and not in EXCLUDED_ORIGIN_PREFIXES (build/ports/origins.bzl)\" % origin)\n    return True\n\ndef target_of(origin):"
   }
  ],
  "labels_only": [

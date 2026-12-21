@@ -432,6 +432,16 @@
   },
   {
    "from_repo": "daemonarchy-ports",
+   "prefix": "sysutils/bhyve-firmware",
+   "reason": "table row without a port in ports.list"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
+   "prefix": "x11-fonts/noto-basic",
+   "reason": "table row without a port in ports.list"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
    "prefix": "ports-mgmt",
    "reason": "1.7 drops pkg(8) and ports management"
   },
