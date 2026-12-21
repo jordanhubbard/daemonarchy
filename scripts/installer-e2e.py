@@ -138,16 +138,19 @@ def cmd_mkset(a):
     _sign_set(dist, dist_dir, digest, seed, keyname)
     # a small monorepo as its own signed set: the real taxonomy map (the installer generates the compatibility links from it) and a README
     tree = os.path.join(out, "monotree")
-    for rel in ("build/fetch/taxonomy-map.tsv",):
-        os.makedirs(os.path.dirname(os.path.join(tree, "usr", "src", rel)), exist_ok=True)
-        shutil.copy(os.path.join(ROOT, rel), os.path.join(tree, "usr", "src", rel))
-    with open(os.path.join(tree, "usr", "src", "README"), "w") as f:
-        f.write("end-to-end test monorepo\n")
+    if a.monorepo:      # the real repository (checkout and .git) as the source set: a real-size set instead of the two small files
+        shutil.copytree(a.monorepo, os.path.join(tree, "usr", "src"), symlinks=True)
+    else:
+        for rel in ("build/fetch/taxonomy-map.tsv",):
+            os.makedirs(os.path.dirname(os.path.join(tree, "usr", "src", rel)), exist_ok=True)
+            shutil.copy(os.path.join(ROOT, rel), os.path.join(tree, "usr", "src", rel))
+        with open(os.path.join(tree, "usr", "src", "README"), "w") as f:
+            f.write("end-to-end test monorepo\n")
     # the set carries a real .git with README and the map committed, so the installed tree is a checkout and `git status` can be checked
     gitenv = dict(os.environ, GIT_AUTHOR_NAME="e2e", GIT_AUTHOR_EMAIL="e2e@example.invalid", GIT_COMMITTER_NAME="e2e", GIT_COMMITTER_EMAIL="e2e@example.invalid",
                   GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
     srcdir = os.path.join(tree, "usr", "src")
-    for argv in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "e2e monorepo"]):
+    for argv in (() if a.monorepo else (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "e2e monorepo"])):
         subprocess.run(["git", "-C", srcdir] + argv, env=gitenv, check=True)
     mono = mkset.make_package(tree, {"name": "monorepo-src", "version": "1", "include": ["usr"], "dirs": []}, store_dir)
     sdigest = dist.pack(dist.ChunkStore(dist_dir, dist.Zstd()), [mono], "monorepo-src", "1.7.0-test", abi=abi, stratum="source")
@@ -185,6 +188,8 @@ def cmd_install(a):
     if a.source == "set":              # the monorepo on its own dataset, from the signed source set made by mkset
         with open(os.path.join(a.dist, "..", "source-set-digest")) as f:
             cfgd["source"], cfgd["source_set"] = "set", f.read().strip()
+    elif a.source == "git":            # a shallow clone over https; not signature-checked
+        cfgd["source"], cfgd["source_git"] = "git", a.git_url
     mpath = os.path.join(os.path.abspath(a.dist), "manifests", mdigest + ".json")
     with open(mpath, "rb") as f:
         original = f.read()
@@ -268,12 +273,12 @@ def check_install(a, md):
     problems = []
     import_pool(a)
     try:
-        if a.source == "set":
+        if a.source != "none":
             sh(["zfs", "mount", "%s/monorepo" % a.pool])
         print(sh(["zfs", "list", "-o", "name,mountpoint,canmount,mounted", "-r", a.pool]))
         want = []
-        if a.source == "set":
-            want = ["usr/src/README", "usr/src/build/fetch/taxonomy-map.tsv"]
+        if a.source != "none":
+            want = ["usr/src/build/fetch/taxonomy-map.tsv"] + (["usr/src/README"] if a.source == "set" and not a.real else ["usr/src/README.md"])
             for link in ("usr/ports/security/opendoas", "usr/src/usr.bin/apply"):
                 p = os.path.join(a.altroot, link)
                 print("%s -> %s" % (link, os.readlink(p) if os.path.islink(p) else "MISSING"))
@@ -288,7 +293,7 @@ def check_install(a, md):
             if not ok:
                 problems.append(rel)
         has = "%s/monorepo" % a.pool in sh(["zfs", "list", "-H", "-o", "name", "-r", a.pool]).split()
-        if has != (a.source == "set"):
+        if has != (a.source != "none"):
             problems.append("monorepo dataset presence is %s" % has)
     finally:
         export_pool(a)
@@ -425,6 +430,7 @@ def main(argv=None):
     m = sub.add_parser("mkset")
     m.add_argument("--src", default="/")
     m.add_argument("--out", required=True)
+    m.add_argument("--monorepo", help="a checkout of the repository (with its .git) to pack as the source set, instead of two small files")
     i = sub.add_parser("install")
     i.add_argument("--dist", required=True, help="the dist directory made by mkset")
     i.add_argument("--image", required=True)
@@ -434,7 +440,9 @@ def main(argv=None):
     i.add_argument("--altroot", default="/mnt/e2e")
     i.add_argument("--arch", required=True, choices=["amd64", "aarch64"])
     i.add_argument("--ram-mib", type=int, default=4096)
-    i.add_argument("--source", choices=["none", "set"], default="none", help="also install the monorepo from the signed source set")
+    i.add_argument("--source", choices=["none", "set", "git"], default="none", help="also install the monorepo: from the signed source set, or a git clone")
+    i.add_argument("--git-url", default="https://github.com/jordanhubbard/daemonarchy.git", help="with --source git")
+    i.add_argument("--real", action="store_true", help="the source set was made with mkset --monorepo (a real repository: README.md, not the two-file tree)")
     i.add_argument("--check", action="store_true", help="after installing, import the pool and look inside (the monorepo dataset, its content, the links)")
     i.add_argument("--tamper", action="store_true", help="change the manifest served under its digest: the install must be refused")
     i.add_argument("--keep", action="store_true", help="keep the target mounted and the state on failure, to look at it")

@@ -670,5 +670,49 @@ class InterviewTests(unittest.TestCase):
         self.assertEqual(out["source_set"], "ef" * 32)
 
 
+class MigrateFrontEndTests(MigrateBase):
+    """The interactive migration: survey, questions, the plan, a confirmation before anything changes."""
+
+    def prompter(self, text):
+        return frontend.PlainPrompter(io.StringIO(text), io.StringIO())
+
+    def test_interview_set_and_git(self):
+        d = frontend.migrate_interview(self.prompter("1\n" + "cd" * 32 + "\n"), ["/srv/dist"], [TRUSTED])
+        self.assertEqual(d, {"source": "set", "sources": ["/srv/dist"], "trusted_keys": [TRUSTED], "source_set": "cd" * 32})
+        d = frontend.migrate_interview(self.prompter("2\nhttps://example.invalid/r.git\n"))
+        self.assertEqual((d["source"], d["source_git"]), ("git", "https://example.invalid/r.git"))
+        migrate.migrate_config(dict(d, pool="zroot"))                       # the answers are a valid migration configuration
+
+    def run_cli(self, answers, extra=()):
+        sv = migrate.survey(self.root, "zroot", run=FakeRun(git={self.root + "/usr/src": (0, "")}))
+        out, err = io.StringIO(), io.StringIO()
+        orig_in, orig_survey = sys.stdin, migrate.survey
+        sys.stdin = io.StringIO(answers)
+        migrate.survey = lambda root="/", pool="", run=None: sv
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = cli.main(["migrate-source", "--interactive", "--root", self.root, "--arch", "amd64", "--state", self.root + "/state.json"] + list(extra))
+        finally:
+            sys.stdin, migrate.survey = orig_in, orig_survey
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_needs_exactly_one_of_config_and_interactive(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(cli.main(["migrate-source", "--root", self.root]), 2)
+        self.assertIn("either --config or --interactive", err.getvalue())
+
+    def test_declining_changes_nothing(self):
+        rc, out, err = self.run_cli("2\nhttps://example.invalid/r.git\nn\n")
+        self.assertEqual(rc, 3)
+        self.assertIn("nothing was changed", err)
+        self.assertIn("pre-mono", out)                                       # the survey and the plan were shown first
+
+    def test_end_of_input_cancels(self):
+        rc, _out, err = self.run_cli("")
+        self.assertEqual(rc, 3)
+        self.assertIn("cancelled", err)
+
+
 if __name__ == "__main__":
     unittest.main()
