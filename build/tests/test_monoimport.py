@@ -196,6 +196,21 @@ class ImportTest(unittest.TestCase):
         self.assertFalse(rc)
         return json.loads(out.getvalue())
 
+    def test_labels_only_keeps_origin_names(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            write(src, "bin/echo/BUILD.bazel", "")
+            write(src, "bin/x.bzl", 'ROWS = ["bin/echo|1"]\nL = "//bin/echo:echo"\n')
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            sl = os.path.join(t, "lo.json")
+            wr(sl, json.dumps({"select": ["bin/echo", "bin/x.bzl"], "labels_only": ["bin/x.bzl"]}))
+            self.run_import(src, dest, mapfile, sl)
+            with open(os.path.join(dest, "pkgs/core/x.bzl")) as f:
+                body = f.read()
+            self.assertIn('"bin/echo|1"', body)
+            self.assertIn('"//pkgs/core/echo:echo"', body)
+
     def test_replace_text_header(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")

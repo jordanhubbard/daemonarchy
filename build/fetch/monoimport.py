@@ -459,7 +459,12 @@ def run_import(args):
                 text = data.decode("utf-8")
                 if sl["drop_calls"]:
                     text, _ = _drop_calls(text, sl["drop_calls"])
+                keep = any(fnmatch.fnmatchcase(path, g) for g in sl.get("labels_only", []))
+                saved = rw.path_re
+                if keep:
+                    rw.path_re = None  # origin names in data tables (nix/tables.bzl) are not paths: only labels are rewritten
                 text = rw.text(text, path)
+                rw.path_re = saved
                 for rep in sl.get("replace_text", []):
                     text = text.replace(rep["from"], rep["to"])
                 data = text.encode("utf-8")

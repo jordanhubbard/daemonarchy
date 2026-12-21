@@ -3,5 +3,6 @@
   "select": ["bazel", "nix"],
   "json_index": [{"file": "bazel/ports_index.json"}],
   "replace_text": [{"from": "Do not edit; edit the Makefile.", "to": "Imported from daemonarchy-ports."}],
+  "labels_only": ["nix/tables.bzl", "nix/tables/*.bzl"],
   "prune_excluded_labels": true
 }
