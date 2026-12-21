@@ -312,6 +312,18 @@ sh_test(
     ],
 )
 
+# Language-ecosystem wrapper measurement (docs/roadmap/language-ecosystem-lockfiles.md).
+sh_test(
+    name = "measure_wrappers_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_measure_wrappers.py"],
+    data = [
+        "test_measure_wrappers.py",
+        "//build/closure:manifest.py",
+        "//build/deps:measure_wrappers.py",
+    ],
+)
+
 sh_test(
     name = "monoimport_test",
     srcs = ["run_py_test.sh"],
