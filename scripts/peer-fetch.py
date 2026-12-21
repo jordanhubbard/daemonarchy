@@ -34,14 +34,16 @@ class Result:
         self.data, self.source, self.dropped = data, source, dropped   # dropped: [(base, reason)]
 
 
-def _get(base, family, digest, timeout, limit, deadline):
-    """Read one URL to the end, never past ``limit`` bytes or the wall-clock ``deadline``; return (bytes, reason)."""
-    url = f"{base.rstrip('/')}/{family}/{digest}"
+def read_url(url, timeout, limit, deadline):
+    """Read one URL to the end, never past ``limit`` bytes or the wall-clock ``deadline``; return (bytes, reason).
+
+    Nothing is checked about the content: the caller verifies it (``_get`` against a SHA-256, the DIST-001 reader against
+    its manifests and the digest of what a chunk decompresses to)."""
     try:
         with urllib.request.urlopen(url, timeout=timeout) as response:
             if response.status != 200:
                 return None, f"HTTP {response.status}"
-            hasher, out = hashlib.sha256(), bytearray()
+            out = bytearray()
             while True:
                 if time.monotonic() > deadline:
                     return None, "too slow"
@@ -49,24 +51,36 @@ def _get(base, family, digest, timeout, limit, deadline):
                 if not block:
                     break
                 out += block
-                hasher.update(block)
                 if len(out) > limit:
                     return None, f"more than {limit} bytes"
     except urllib.error.HTTPError as error:
         return None, f"HTTP {error.code}"
     except (OSError, ValueError) as error:       # refused, unreachable, timed out, reset, bad URL
         return None, type(error).__name__
-    if hasher.hexdigest() != digest:
-        return None, "digest mismatch"
     return bytes(out), None
 
 
+def _get(base, family, digest, timeout, limit, deadline, verify=None):
+    """``read_url`` of ``base/family/digest``; the bytes must hash to ``digest`` unless ``verify`` is given.
+
+    ``verify(bytes)`` returns true or raises; it is for objects named by the digest of what they decompress to."""
+    data, reason = read_url(f"{base.rstrip('/')}/{family}/{digest}", timeout, limit, deadline)
+    if data is None:
+        return None, reason
+    try:
+        good = verify(data) if verify is not None else hashlib.sha256(data).hexdigest() == digest
+    except Exception:                                # a damaged or hostile body: any failure is a mismatch
+        good = False
+    return (data, None) if good else (None, "digest mismatch")
+
+
 def fetch(family, digest, peers, origin, *, timeout=3.0, peer_budget=6.0, origin_timeout=60.0,
-          limit=1 << 31, skip=None):
+          limit=1 << 31, skip=None, verify=None):
     """Return a Result with bytes whose SHA-256 is ``digest``; raise FetchError when nothing matches.
 
     ``timeout`` is the socket timeout per peer request; ``peer_budget`` bounds all peer attempts together.
     ``skip`` is a set of peers already dropped in this run; it is updated, so callers can share it across fetches.
+    ``verify`` replaces the SHA-256 check of the received bytes (see ``_get``); the digest is still validated.
     """
     if not FAMILY.match(family or ""):
         raise ValueError(f"bad family {family!r}")
@@ -81,12 +95,12 @@ def fetch(family, digest, peers, origin, *, timeout=3.0, peer_budget=6.0, origin
         if left <= 0:
             dropped.append((peer, "peer time budget used up"))
             break
-        data, reason = _get(peer, family, digest, min(timeout, left), limit, started + peer_budget)
+        data, reason = _get(peer, family, digest, min(timeout, left), limit, started + peer_budget, verify)
         if data is not None:
             return Result(data, peer, dropped)
         skip.add(peer)
         dropped.append((peer, reason))
-    data, reason = _get(origin, family, digest, origin_timeout, limit, time.monotonic() + origin_timeout)
+    data, reason = _get(origin, family, digest, origin_timeout, limit, time.monotonic() + origin_timeout, verify)
     if data is None:
         dropped.append((origin, reason))
         raise FetchError(f"no source returned {family}/{digest}", dropped)

@@ -4,6 +4,13 @@ chunker throughput, and dedupe between two versions of a path. Read-only on the 
 
     measure.py single [--params MIN,AVG,MAX ...] [--xz-threads N] PATH...
     measure.py pair   [--params MIN,AVG,MAX ...] OLD NEW
+    measure.py versions [--params MIN,AVG,MAX ...] [--xz-threads N] [--label TEXT] OLD NEW
+
+``versions`` is for a real old/new pair (two versions of one thing, not two builds of the same version): for each
+parameter set it prints the chunk count and mean size of NEW, the zstd size of NEW alone as chunks, the bytes of that
+which must be downloaded when OLD is already present (chunks not in OLD's set), and the store size when both are kept
+(every distinct chunk of both once), next to whole-NAR zstd and xz of NEW alone and of OLD plus NEW. OLD and NEW are
+trees of real files (dereference symlinks first: a NAR stores a symlink as a link).
 
 ``single`` prints one line per path and parameter set; ``pair`` prints how many bytes of NEW are already held as chunks
 of OLD (shared) and what NEW costs to ship as chunks (zstd of the unshared chunks) against shipping the whole NEW NAR."""
@@ -130,10 +137,50 @@ def pair(args):
                  100.0 * new_comp / max(1, whole)))
 
 
+def versions(args):
+    codec = dist.Zstd(args.level)
+    whole = {}
+    for tag, path in (("old", args.old), ("new", args.new)):
+        zs, _ = pipe_size(["zstd", "-%d" % args.level, "-q", "-c"], dist.nar_stream(path))
+        xz, _ = pipe_size(["xz", "-6", "-T%d" % args.xz_threads, "-c"], dist.nar_stream(path))
+        nar = sum(len(b) for b in dist.nar_stream(path))
+        whole[tag] = (nar, zs, xz)
+    print("%s whole NAR: old %d bytes (zstd-%d %d, xz-6 %d); new %d bytes (zstd-%d %d, xz-6 %d); old+new kept as whole NARs: "
+          "zstd %d, xz %d" % (args.label, whole["old"][0], args.level, whole["old"][1], whole["old"][2], whole["new"][0],
+                              args.level, whole["new"][1], whole["new"][2], whole["old"][1] + whole["new"][1],
+                              whole["old"][2] + whole["new"][2]))
+    for params in args.params:
+        csize = {}                                   # digest -> (raw, compressed), each distinct chunk compressed once
+
+        def run(path):
+            order = []
+            for d, raw in chunks_of(path, params):
+                if d not in csize:
+                    csize[d] = (len(raw), len(codec.compress(raw)))
+                order.append(d)
+            return order
+        old, new = run(args.old), run(args.new)
+        old_set, new_set = set(old), set(new)
+        new_alone = sum(csize[d][1] for d in new_set)
+        old_alone = sum(csize[d][1] for d in old_set)
+        fetch = sum(csize[d][1] for d in new_set - old_set)
+        fetch_raw = sum(csize[d][0] for d in new_set - old_set)
+        new_raw = sum(csize[d][0] for d in new)
+        shared_raw = sum(csize[d][0] for d in new if d in old_set)
+        both = sum(csize[d][1] for d in old_set | new_set)
+        print("%s params %d/%d/%d: new %d chunks (%d distinct), mean %d; new alone %d bytes (%.1f%% of NAR); "
+              "to download with old present %d bytes (%.1f%% of new alone; %.1f%% of new's raw bytes are in old); "
+              "both kept: %d bytes (old alone %d, sum of separate %d, dedupe saves %.1f%%)"
+              % (args.label, params["min"], params["avg"], params["max"], len(new), len(new_set), new_raw // max(1, len(new)),
+                 new_alone, 100.0 * new_alone / whole["new"][0], fetch, 100.0 * fetch / max(1, new_alone),
+                 100.0 * shared_raw / max(1, new_raw), both, old_alone, old_alone + new_alone,
+                 100.0 * (1 - both / max(1, old_alone + new_alone))))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="verb", required=True)
-    for name in ("single", "pair"):
+    for name in ("single", "pair", "versions"):
         p = sub.add_parser(name)
         p.add_argument("--params", action="append", type=parse_params, default=None)
         p.add_argument("--level", type=int, default=3, help="zstd level for chunks and for the whole-NAR comparison")
@@ -145,9 +192,12 @@ def main():
         else:
             p.add_argument("old")
             p.add_argument("new")
+            if name == "versions":
+                p.add_argument("--xz-threads", type=int, default=1)
+                p.add_argument("--label", default="")
     args = ap.parse_args()
     args.params = args.params or [dist.DEFAULT_PARAMS]
-    {"single": single, "pair": pair}[args.verb](args)
+    {"single": single, "pair": pair, "versions": versions}[args.verb](args)
 
 
 if __name__ == "__main__":
