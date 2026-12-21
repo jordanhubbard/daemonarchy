@@ -19,7 +19,7 @@ _GEN = {
     name = "gen_" + out.replace(".", "_"),
     srcs = ["sfp.lua", tpl, "//tests/freebsd-tools/lua:template.lua"],
     outs = [out],
-    cmd = "SRCTOP=$$PWD $(location //pkgs/core/flua:flua) $(location sfp.lua) $(location %s) > $@" % tpl,
+    cmd = "T=$$(mktemp -d) && mkdir -p $$T/tools/lua && cp $(location //tests/freebsd-tools/lua:template.lua) $$T/tools/lua/ && SRCTOP=$$T $(location //pkgs/core/flua:flua) $(location sfp.lua) $(location %s) > $@" % tpl,
     tools = ["//pkgs/core/flua:flua"],
 ) for out, tpl in _GEN.items()]
 
