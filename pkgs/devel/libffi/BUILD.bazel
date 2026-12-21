@@ -47,8 +47,8 @@ export TMPDIR="$(mktemp -d)"
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/devel/libffi/src"
 mkdir -p "$TMPDIR/b" && cd "$TMPDIR/b" && "$S/configure" --prefix=/usr --disable-multi-os-directory --disable-docs LDFLAGS="$LDFLAGS -Wl,--undefined-version"
-gmake -j "${JOBS:-8}"
-gmake install-strip DESTDIR="$STAGE_OUT"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install-strip DESTDIR="$STAGE_OUT"
 # FreeBSD keeps .pc files in libdata/pkgconfig
 if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
     mkdir -p "$STAGE_OUT/usr/libdata"
