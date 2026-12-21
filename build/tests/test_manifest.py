@@ -337,7 +337,7 @@ class MkDist(Dirs):
 
     def test_catalog_is_readable_by_the_installer(self):
         """The installer's own parser accepts the catalog this tool writes."""
-        inst = str(ROOT / "system" / "installer")
+        inst = str(ROOT / "pkgs" / "sysutils" / "daemonarchy-install")
         if not os.path.isdir(inst):
             self.skipTest("installer not in this checkout")
         sys.path.insert(0, inst)

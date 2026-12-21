@@ -16,7 +16,7 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).absolute().parents[1]     # not resolve(): under Bazel the runfiles tree holds the files
-sys.path.insert(0, str(ROOT / "system" / "installer"))
+sys.path.insert(0, str(ROOT / "pkgs" / "sysutils" / "daemonarchy-install"))
 
 
 def load(name, *parts):

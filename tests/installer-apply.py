@@ -17,7 +17,7 @@ import unittest
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).absolute().parents[1]     # not resolve(): under Bazel the runfiles tree holds the files
-sys.path.insert(0, str(ROOT / "system" / "installer"))
+sys.path.insert(0, str(ROOT / "pkgs" / "sysutils" / "daemonarchy-install"))
 
 from daemonarchy_install import (apply as ap, bootentry, capacity, catalog, config as cfg, distlib, ed25519 as ed,  # noqa: E402
                                  mkset, model, pkglayout, plan as planner, render, verify)
