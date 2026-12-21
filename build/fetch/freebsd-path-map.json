@@ -583,6 +583,7 @@
    "glob": "*/i386/*",
    "reason": "1.7 targets amd64 and aarch64 only",
    "unless_prefix": [
+    "sys/i386/include",
     "contrib/llvm-project/compiler-rt/lib/builtins/i386"
    ]
   },
@@ -594,7 +595,10 @@
   {
    "from_repo": "daemonarchy-src",
    "glob": "*/arm/*",
-   "reason": "1.7 targets amd64 and aarch64 only"
+   "reason": "1.7 targets amd64 and aarch64 only",
+   "unless_prefix": [
+    "sys/arm/include"
+   ]
   },
   {
    "from_repo": "daemonarchy-src",
@@ -604,7 +608,10 @@
   {
    "from_repo": "daemonarchy-src",
    "glob": "*/armv7/*",
-   "reason": "1.7 targets amd64 and aarch64 only"
+   "reason": "1.7 targets amd64 and aarch64 only",
+   "unless_prefix": [
+    "sys/armv7/include"
+   ]
   },
   {
    "from_repo": "daemonarchy-src",
@@ -614,7 +621,10 @@
   {
    "from_repo": "daemonarchy-src",
    "glob": "*/powerpc/*",
-   "reason": "1.7 targets amd64 and aarch64 only"
+   "reason": "1.7 targets amd64 and aarch64 only",
+   "unless_prefix": [
+    "sys/powerpc/include"
+   ]
   },
   {
    "from_repo": "daemonarchy-src",
@@ -624,7 +634,10 @@
   {
    "from_repo": "daemonarchy-src",
    "glob": "*/powerpc64/*",
-   "reason": "1.7 targets amd64 and aarch64 only"
+   "reason": "1.7 targets amd64 and aarch64 only",
+   "unless_prefix": [
+    "sys/powerpc64/include"
+   ]
   },
   {
    "from_repo": "daemonarchy-src",
@@ -634,7 +647,10 @@
   {
    "from_repo": "daemonarchy-src",
    "glob": "*/powerpc64le/*",
-   "reason": "1.7 targets amd64 and aarch64 only"
+   "reason": "1.7 targets amd64 and aarch64 only",
+   "unless_prefix": [
+    "sys/powerpc64le/include"
+   ]
   },
   {
    "from_repo": "daemonarchy-src",
@@ -644,7 +660,10 @@
   {
    "from_repo": "daemonarchy-src",
    "glob": "*/riscv/*",
-   "reason": "1.7 targets amd64 and aarch64 only"
+   "reason": "1.7 targets amd64 and aarch64 only",
+   "unless_prefix": [
+    "sys/riscv/include"
+   ]
   },
   {
    "from_repo": "daemonarchy-src",

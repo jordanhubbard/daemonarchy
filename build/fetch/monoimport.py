@@ -137,6 +137,7 @@ def string_spans(text, with_triple=False):
         i += 1
 
 
+CLIMB_RE = re.compile(r"(?<![\w./+@%-])((?:\.\./)+[\w.+@%-]+(?:/[\w.+@%-]+)*/?)")
 C_EXTS = (".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".S", ".inc")
 INCLUDE_UP_RE = re.compile(rb'^([ \t]*#[ \t]*include[ \t]+")((?:\.\./)+[^"\n]+)(")', re.M)
 
@@ -325,6 +326,7 @@ class Rewriter:
             self._bump("path-include-flag" if flag else "path-rootrel")
             return new + ("/" if tok.endswith("/") else "")
         s = self.path_re.sub(one, s)
+        s = self.climbing(s, here)
 
         def top(m):
             new = self.pm.map(self.repo, m.group(2))
@@ -334,8 +336,30 @@ class Rewriter:
             return m.group(1) + new
         return self.flag_top_re.sub(top, s)
 
-    def text(self, text, here):
+    def climbing(self, s, here):
+        """A package-relative path that climbs out of the package ("../../../contrib/libxo/libxo") names a place of the source
+        tree; when that place has moved, the path is rewritten to reach it from the package's new directory."""
+        if getattr(self, "new_dir", None) is None or "../" not in s:
+            return s
         pkgdir = os.path.dirname(here)
+
+        def one(m):
+            target = os.path.normpath(os.path.join(pkgdir, m.group(1)))
+            if target.startswith("..") or not self._exists(target):
+                return m.group(0)
+            moved = self.pm.map(self.repo, target)
+            if moved is None:
+                return m.group(0)
+            new_rel = os.path.relpath(moved, self.new_dir)
+            if new_rel == m.group(1):
+                return m.group(0)
+            self._bump("path-climbing-rewritten")
+            return new_rel
+        return CLIMB_RE.sub(one, s)
+
+    def text(self, text, here, new_here=None):
+        pkgdir = os.path.dirname(here)
+        self.new_dir = os.path.dirname(new_here) if new_here else None
         out, last = [], 0
         for a, b, triple in string_spans(text, with_triple=True):
             if triple:
@@ -500,7 +524,7 @@ def run_import(args):
                 text = data.decode("utf-8")
                 if sl["drop_calls"]:
                     text, _ = _drop_calls(text, sl["drop_calls"])
-                text = rw.text(text, path)
+                text = rw.text(text, path, new)
                 data = text.encode("utf-8")
         if _write(dst, data, link, mode == "100755"):
             written += 1

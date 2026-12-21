@@ -336,6 +336,14 @@ class ImportTest(unittest.TestCase):
             rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
             self.assertEqual(rw.text('c = ["-Ibin", "-I", "-Ibin/gen", "-Ibinx"]', "a/BUILD.bazel"), 'c = ["-Ipkgs/core", "-I", "-Ipkgs/core/gen", "-Ibinx"]')
 
+    def test_climbing_package_relative_path_is_rewritten(self):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, "bin/a/BUILD.bazel")
+            write(t, "lib/libm/m.h")
+            rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
+            out = rw.text('x = cc_library(includes = [".", "../../lib/libm"])', "bin/a/BUILD.bazel", "pkgs/core/a/BUILD.bazel")
+            self.assertEqual(out, 'x = cc_library(includes = [".", "../../libs/libm"])')
+
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
