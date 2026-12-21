@@ -14,3 +14,4 @@
 //pkgs/core/vi/catalog:dump  # usr.bin/vi: catalog generator
 //drivers/native/aout/...  # sys/modules/aout: a.out support is not built for amd64 or arm64
 //third_party/pnpinfo:pnpinfo  # contrib/pnpinfo: not part of the world
+//tests/linuxabi:linuxabi_conformance  # hand-written conformance test, not a program of the system
