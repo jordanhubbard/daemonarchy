@@ -10,7 +10,7 @@ port(
     system = "cmake",
     src = "@ports_hub//:archivers_c_blosc2_src",
     patches = glob(["files/patch-*"]),
-    deps = ["//:pruned-excluded-dependency", "//:pruned-excluded-dependency"],
+    deps = ["//:pruned-excluded-dependency"],
     cmake_args = [
         "-DBUILD_BENCHMARKS:BOOL=ON",
         "-DBUILD_EXAMPLES:BOOL=ON",

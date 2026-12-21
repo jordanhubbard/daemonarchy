@@ -18,19 +18,8 @@ alias(name = "ownership", actual = "@ports_hub//:sysutils_dmidecode_ownership")
 
 alias(name = "vpddecode", actual = "@ports_hub//:sysutils_dmidecode_vpddecode")
 
-load("@daemonarchy_src//nix:defs.bzl", "nix_package")
-
-# The Nix package for this port (NIX-003): the Bazel-built programs, installed under bin/.
-nix_package(
-    name = "dmidecode_nix",
-    bins = [":dmidecode"],
-    pname = "dmidecode",
-    version = "3.7",
-    system = select({
-        "@platforms//cpu:aarch64": "aarch64-freebsd",
-        "//conditions:default": "x86_64-freebsd",
-    }),
-)
+# The standalone dmidecode_nix target (nix_package rule of the old src module) is gone: that rule no longer exists in the monorepo,
+# whose Nix packages come from nix_pkg over PkgOutputInfo (//build/nix:defs.bzl).
 
 _ALL_BINS = {
     ":dmidecode": "dmidecode",
