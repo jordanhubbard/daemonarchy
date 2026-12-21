@@ -9,7 +9,7 @@ port(
     portname = "Graph",
     system = "perl_mm",
     src = "@ports_hub//:math_p5_Graph_src",
-    deps = ["//pkgs/dev/p5-Heap:pkg", "//pkgs/dev/p5-Set-Object:pkg"],
+    deps = ["//pkgs/dev/p5-Heap:pkg", "//pkgs/devel/p5-Set-Object:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "makemaker",

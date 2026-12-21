@@ -10,7 +10,7 @@ port(
     system = "perl_mm",
     src = "@ports_hub//:devel_p5_ExtUtils_PkgConfig_src",
     files = glob(["files/*"], exclude = ["files/patch-*"]),
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "makemaker",

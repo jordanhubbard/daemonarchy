@@ -10,7 +10,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_pkgconfig_src",
     deps = ["//pkgs/dev/py-poetry-core:pkg"],
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/pkgconfig",

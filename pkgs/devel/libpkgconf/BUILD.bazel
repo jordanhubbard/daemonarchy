@@ -1,0 +1,47 @@
+load("//pkgs/devel/libz:zl.bzl", "freebsd_lib_ex")
+
+# lib/libpkgconf/Makefile, read by hand: LIB=pkgconf, PRIVATELIB=yes (libprivatepkgconf.so.5), the 21 sources of
+# contrib/pkgconf/libpkgconf (.PATH), no LIBADD, no symbol map; CFLAGS -DSYSTEM_INCLUDEDIR="/usr/include"
+# -DSYSTEM_LIBDIR="/usr/lib" -I lib/libpkgconf -I contrib/pkgconf. config.h is lib/libpkgconf/libpkgconf/config.h.
+freebsd_lib_ex(
+    name = "pkgconf",
+    shlib_major = 5,
+    private = True,
+    srcs = [
+        "//pkgs/devel/pkgconf-src:libpkgconf/argvsplit.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/audit.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/buffer.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/bufferset.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/bytecode.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/bsdstubs.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/cache.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/client.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/dependency.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/fileio.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/fragment.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/license.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/output.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/parser.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/path.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/personality.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/pkg.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/queue.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/tuple.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/variable.c",
+        "//pkgs/devel/pkgconf-src:libpkgconf/version.c",
+    ],
+    hdrs = [
+        "libpkgconf/config.h",
+        "//pkgs/devel/pkgconf-src:libpkgconf_hdrs",
+    ],
+    copts = [
+        "-DSYSTEM_INCLUDEDIR=\\\"/usr/include\\\"",
+        "-DSYSTEM_LIBDIR=\\\"/usr/lib\\\"",
+        "-Ipkgs/devel/libpkgconf",
+        "-Ipkgs/devel/pkgconf-src",
+    ],
+    includes = [
+        ".",
+        "../pkgconf-src",
+    ],
+)

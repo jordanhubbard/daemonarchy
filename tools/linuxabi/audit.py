@@ -2,7 +2,7 @@
 """Linux ABI gap analyzer and Linux ELF binary auditor for Daemonarchy 1.7 (DOCKER-001, MONO-001).
 
 Subcommands:
-  check-matrix   Validate kernel/linuxabi/abi-matrix.json schema and coverage invariants.
+  check-matrix   Validate pkgs/kernel/linuxabi/abi-matrix.json schema and coverage invariants.
   diff-syscalls  Diff FreeBSD Linuxulator syscalls.master + linux_dummy*.c against Linux 6.12 tables.
   audit-binary   Statically inspect a Linux ELF64 binary (symbols, GLIBC versions, /proc & /sys strings)
                  and report exact P0/P1/P2/DEFERRED compatibility gaps against abi-matrix.json.

@@ -9,7 +9,7 @@ port(
     portname = "ldap3",
     system = "python_distutils",
     src = "@ports_hub//:net_py_ldap3_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-pyasn1:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-pyasn1:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

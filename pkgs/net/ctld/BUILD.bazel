@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary")
-load("//pkgs/core/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 
 # usr.sbin/ctld/Makefile, read by hand: PROG_CXX=ctld, MAN=ctld.8 ctl.conf.5, SRCS=ctld.cc conf.cc discovery.cc iscsi.cc isns.cc kernel.cc login.cc nvmf.cc
 # nvmf_discovery.cc parse.y token.l y.tab.h uclparse.cc, CFLAGS -I contrib/libucl/include, -I. -I sys -I sys/cam/ctl -I sys/dev/iscsi
@@ -26,13 +26,13 @@ genrule(
 )
 
 _LIBS = [
-    "//pkgs/libs/libexpat:libbsdxml.so.4",
-    "//pkgs/core/libmd:libmd.so.7",
-    "//pkgs/core/libnv:libnv.so.1",
-    "//pkgs/core/libsbuf:libsbuf.so.6",
-    "//pkgs/core/libutil:libutil.so.10",
-    "//pkgs/libs/libucl:libprivateucl.so.1",
-    "//pkgs/core/msun:libm.so.5",
+    "//pkgs/devel/libexpat:libbsdxml.so.4",
+    "//pkgs/libc/libmd:libmd.so.7",
+    "//pkgs/libc/libnv:libnv.so.1",
+    "//pkgs/libc/libsbuf:libsbuf.so.6",
+    "//pkgs/libc/libutil:libutil.so.10",
+    "//pkgs/devel/libucl:libprivateucl.so.1",
+    "//pkgs/libc/msun:libm.so.5",
 ]
 
 cc_binary(
@@ -50,32 +50,32 @@ cc_binary(
         "uclparse.cc",
         ":parse_c",
         ":token_c",
-        "//third_party/libucl:headers",
+        "//pkgs/textproc/libucl:headers",
     ] + glob(["*.h", "*.hh"]),
     copts = [
         "-Ipkgs/net/ctld",
         "-I$(BINDIR)/pkgs/net/ctld",
-        "-Ithird_party/libucl/include",
+        "-Ipkgs/textproc/libucl/include",
         "-Isys",
-        "-Ikernel/core/cam/ctl",
-        "-Ikernel/core/dev/iscsi",
-        "-Ipkgs/core/libiscsiutil",
-        "-Ipkgs/core/libutil++",
-        "-Ipkgs/core/libnvmf",
+        "-Ipkgs/kernel/core/cam/ctl",
+        "-Ipkgs/kernel/core/dev/iscsi",
+        "-Ipkgs/devel/libiscsiutil",
+        "-Ipkgs/libc/libutil++",
+        "-Ipkgs/devel/libnvmf",
         "-Wno-missing-variable-declarations",
     ],
     cxxopts = ["-std=gnu++17"],
     deps = [
-        "//pkgs/core/libiscsiutil:iscsiutil",
-        "//pkgs/core/libutil++:util++",
-        "//pkgs/core/libnvmf:nvmf",
-        "//kernel/core/cam/ctl:ctl_headers",
-        "//pkgs/libs/libexpat:bsdxml_headers",
-        "//pkgs/core/libmd:md_headers",
-        "//pkgs/core/libnv:nv_headers",
-        "//pkgs/core/libsbuf:sbuf_headers",
-        "//pkgs/core/libutil:util_headers",
-        "//pkgs/libs/libucl:ucl_headers",
+        "//pkgs/devel/libiscsiutil:iscsiutil",
+        "//pkgs/libc/libutil++:util++",
+        "//pkgs/devel/libnvmf:nvmf",
+        "//pkgs/kernel/core/cam/ctl:ctl_headers",
+        "//pkgs/devel/libexpat:bsdxml_headers",
+        "//pkgs/libc/libmd:md_headers",
+        "//pkgs/libc/libnv:nv_headers",
+        "//pkgs/libc/libsbuf:sbuf_headers",
+        "//pkgs/libc/libutil:util_headers",
+        "//pkgs/devel/libucl:ucl_headers",
     ],
     linkopts = cxx_link(_LIBS)[0],
     additional_linker_inputs = cxx_link(_LIBS)[1],

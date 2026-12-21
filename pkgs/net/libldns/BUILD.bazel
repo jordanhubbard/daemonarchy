@@ -1,0 +1,56 @@
+load("//pkgs/devel/libz:zl.bzl", "freebsd_lib_ex")
+
+# lib/libldns/Makefile, read by hand: LIB=ldns, PRIVATELIB (libprivateldns.so.5), the 30 sources of contrib/ldns
+# plus b64_ntop.c and b64_pton.c from contrib/ldns/compat (.PATH); LIBADD=ssl crypto (linked shared by path as
+# shipped); CFLAGS -I contrib/ldns -DOPENSSL_API_COMPAT=0x10100000L. No symbol map. The OpenSSL headers are the build
+# host's /usr/include, as in the Makefile.
+freebsd_lib_ex(
+    name = "ldns",
+    shlib_major = 5,
+    private = True,
+    srcs = [
+        "//pkgs/net/ldns:buffer.c",
+        "//pkgs/net/ldns:dane.c",
+        "//pkgs/net/ldns:dname.c",
+        "//pkgs/net/ldns:dnssec.c",
+        "//pkgs/net/ldns:dnssec_sign.c",
+        "//pkgs/net/ldns:dnssec_verify.c",
+        "//pkgs/net/ldns:dnssec_zone.c",
+        "//pkgs/net/ldns:duration.c",
+        "//pkgs/net/ldns:edns.c",
+        "//pkgs/net/ldns:error.c",
+        "//pkgs/net/ldns:higher.c",
+        "//pkgs/net/ldns:host2str.c",
+        "//pkgs/net/ldns:host2wire.c",
+        "//pkgs/net/ldns:keys.c",
+        "//pkgs/net/ldns:net.c",
+        "//pkgs/net/ldns:packet.c",
+        "//pkgs/net/ldns:parse.c",
+        "//pkgs/net/ldns:radix.c",
+        "//pkgs/net/ldns:rbtree.c",
+        "//pkgs/net/ldns:rdata.c",
+        "//pkgs/net/ldns:resolver.c",
+        "//pkgs/net/ldns:rr.c",
+        "//pkgs/net/ldns:rr_functions.c",
+        "//pkgs/net/ldns:sha1.c",
+        "//pkgs/net/ldns:sha2.c",
+        "//pkgs/net/ldns:str2host.c",
+        "//pkgs/net/ldns:tsig.c",
+        "//pkgs/net/ldns:update.c",
+        "//pkgs/net/ldns:util.c",
+        "//pkgs/net/ldns:wire2host.c",
+        "//pkgs/net/ldns:zone.c",
+        "//pkgs/net/ldns:compat/b64_ntop.c",
+        "//pkgs/net/ldns:compat/b64_pton.c",
+    ],
+    hdrs = ["//pkgs/net/ldns:hdrs"],
+    copts = [
+        "-Ipkgs/net/ldns",
+        "-DOPENSSL_API_COMPAT=0x10100000L",
+    ],
+    includes = ["../ldns"],
+    shared_deps = [
+        "//pkgs/security/libssl:libssl.so.35",
+        "//pkgs/security/libcrypto:libcrypto.so.35",
+    ],
+)

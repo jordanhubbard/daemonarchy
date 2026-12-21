@@ -1,0 +1,42 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libcam/Makefile: SHLIB_MAJOR=7, SRCS=camlib.c scsi_cmdparse.c scsi_all.c scsi_da.c scsi_sa.c cam.c ata_all.c
+# nvme_all.c nvme_util.c smp_all.c scsi_wrap.c, LIBADD=sbuf, CFLAGS -I. -I sys. .PATH is sys/cam, sys/cam/ata,
+# sys/cam/nvme, sys/cam/mmc, sys/cam/scsi, sys/dev/nvme: the first match for each file is in sys/cam (cam.c),
+# sys/cam/scsi (scsi_all.c scsi_da.c scsi_sa.c smp_all.c), sys/cam/ata, sys/cam/nvme and sys/dev/nvme (nvme_util.c);
+# the others are in lib/libcam. The kernel headers they include come from the :hdrs filegroups of those packages.
+freebsd_lib(
+    name = "cam",
+    shlib_major = 7,
+    srcs = [
+        "camlib.c",
+        "scsi_cmdparse.c",
+        "scsi_wrap.c",
+        "//pkgs/kernel/core/cam:cam.c",
+        "//pkgs/kernel/core/cam:hdrs",
+        "//pkgs/kernel/core/cam/ata:ata_all.c",
+        "//pkgs/kernel/core/cam/ata:hdrs",
+        "//pkgs/kernel/core/cam/mmc:hdrs",
+        "//pkgs/kernel/core/cam/nvme:nvme_all.c",
+        "//pkgs/kernel/core/cam/nvme:hdrs",
+        "//pkgs/kernel/core/cam/scsi:scsi_all.c",
+        "//pkgs/kernel/core/cam/scsi:scsi_da.c",
+        "//pkgs/kernel/core/cam/scsi:scsi_sa.c",
+        "//pkgs/kernel/core/cam/scsi:smp_all.c",
+        "//pkgs/kernel/core/cam/scsi:hdrs",
+        "//pkgs/kernel/core/dev/nvme:nvme_util.c",
+        "//pkgs/kernel/core/dev/nvme:hdrs",
+    ],
+    hdrs = glob(["*.h"]),
+    copts = ["-Ipkgs/kernel/core"],
+    deps = ["//pkgs/libc/libsbuf:sbuf_headers"],
+    shared_deps = ["//pkgs/libc/libsbuf:libsbuf.so.6"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "cam.3",
+    "cam_cdbparse.3",
+    "camlib.h",
+    "scsi_wrap.h",
+])

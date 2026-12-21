@@ -10,23 +10,23 @@ _RPCGEN = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -I -C "
 
 genrule(
     name = "yp_svc_c",
-    srcs = ["//pkgs/core/include/rpcsvc:yp.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yp_svc.c"],
-    cmd = _RPCGEN + "-DYPSERV_ONLY -m $(location //pkgs/core/include/rpcsvc:yp.x) | sed 's/static int _rpcsvcstate/int _rpcsvcstate/g' > $@",
+    cmd = _RPCGEN + "-DYPSERV_ONLY -m $(location //pkgs/sysutils/include/rpcsvc:yp.x) | sed 's/static int _rpcsvcstate/int _rpcsvcstate/g' > $@",
 )
 
 genrule(
     name = "ypxfr_clnt_c",
-    srcs = ["//pkgs/core/include/rpcsvc:yp.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["ypxfr_clnt.c"],
-    cmd = _RPCGEN + "-DYPPUSH_ONLY -l -o $@ $(location //pkgs/core/include/rpcsvc:yp.x)",
+    cmd = _RPCGEN + "-DYPPUSH_ONLY -l -o $@ $(location //pkgs/sysutils/include/rpcsvc:yp.x)",
 )
 
 genrule(
     name = "yp_h",
-    srcs = ["//pkgs/core/include/rpcsvc:yp.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yp.h"],
-    cmd = _RPCGEN + "-h -o $@ $(location //pkgs/core/include/rpcsvc:yp.x)",
+    cmd = _RPCGEN + "-h -o $@ $(location //pkgs/sysutils/include/rpcsvc:yp.x)",
 )
 
 cc_binary(

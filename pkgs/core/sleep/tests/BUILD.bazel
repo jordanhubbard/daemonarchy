@@ -4,6 +4,6 @@ load("//build:atf_test.bzl", "atf_tests")
 atf_tests(
     testsdir = "/usr/tests/bin/sleep",
     sh = {
-        "sleep_test": "//third_party/netbsd-tests:bin/sleep/t_sleep.sh",
+        "sleep_test": "//pkgs/devel/netbsd-tests:bin/sleep/t_sleep.sh",
     },
 )

@@ -9,7 +9,7 @@ port(
     portname = "hatch-fancy-pypi-readme",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_hatch_fancy_pypi_readme_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/hatch-fancy-pypi-readme",

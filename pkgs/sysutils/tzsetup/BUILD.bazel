@@ -1,0 +1,28 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/tzsetup/Makefile, read by hand: PROG=tzsetup, SRCS defaults to tzsetup.c; CFLAGS -I. -I
+# contrib/bsddialog/lib -DHAVE_BSDDIALOG (not BOOTSTRAPPING); LIBADD=bsddialog (libprivatebsddialog, linked shared
+# by path as shipped).
+_LIBS = ["//pkgs/devel/libbsddialog:libprivatebsddialog.so.0"]
+
+cc_binary(
+    name = "tzsetup",
+    srcs = [
+        "tzsetup.c",
+    ],
+    copts = [
+        "-Ipkgs/sysutils/tzsetup",
+        "-Ipkgs/devel/bsddialog/lib",
+        "-DHAVE_BSDDIALOG",
+    ],
+    deps = ["//pkgs/devel/libbsddialog:bsddialog_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "tzsetup.8",
+])

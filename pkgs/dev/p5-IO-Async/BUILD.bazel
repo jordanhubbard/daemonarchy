@@ -10,7 +10,7 @@ port(
     system = "perl_build",
     src = "@ports_hub//:devel_p5_IO_Async_src",
     deps = [
-        "//pkgs/dev/p5-Module-Build:pkg",
+        "//pkgs/devel/p5-Module-Build:pkg",
         "//pkgs/dev/p5-Future:pkg",
         "//pkgs/dev/p5-Struct-Dumb:pkg",
     ],

@@ -4,7 +4,7 @@ load("@rules_cc//cc:defs.bzl", "cc_binary")
 cc_binary(
     name = "dd",
     srcs = ["args.c", "conv.c", "conv_tab.c", "dd.c", "misc.c", "position.c"] + glob(["*.h"]),
-    deps = ["//pkgs/core/libutil:util"],
+    deps = ["//pkgs/libc/libutil:util"],
     visibility = ["//visibility:public"],
 )
 

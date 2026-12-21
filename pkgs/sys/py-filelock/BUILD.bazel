@@ -10,10 +10,10 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:sysutils_py_filelock_src",
     deps = [
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-hatch-fancy-pypi-readme:pkg",
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-python-sbom:pkg",
+        "//pkgs/devel/py-python-sbom:pkg",
     ],
     env = {
         "SETUPTOOLS_SCM_PRETEND_VERSION": "4.2.12",

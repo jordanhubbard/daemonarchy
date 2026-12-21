@@ -7,16 +7,16 @@ load("//pkgs/security/krb5:mit.bzl", "mit_lib", "mit_et")
 # (so <gssapi/gssapi.h> is found): the header target gssapi_krb5_headers has both directories.
 package(default_visibility = ["//visibility:public"])
 
-_S = "//third_party/krb5:src/"
+_S = "//pkgs/security/krb5-src:src/"
 
-mit_et("//third_party/krb5:src/lib/gssapi/generic/gssapi_err_generic.et")
+mit_et("//pkgs/security/krb5-src:src/lib/gssapi/generic/gssapi_err_generic.et")
 
-mit_et("//third_party/krb5:src/lib/gssapi/krb5/gssapi_err_krb5.et")
+mit_et("//pkgs/security/krb5-src:src/lib/gssapi/krb5/gssapi_err_krb5.et")
 
 # gssapi.h: the prologue of generic/Makefile.inc (INCLUDE_XOM prints "no xom.h") and gssapi.hin.
 genrule(
     name = "gssapi_h",
-    srcs = ["//third_party/krb5:src/lib/gssapi/generic/gssapi.hin"],
+    srcs = ["//pkgs/security/krb5-src:src/lib/gssapi/generic/gssapi.hin"],
     outs = ["gssapi.h"],
     cmd = "(echo '/* This is the gssapi.h prologue. */'; echo '/* no xom.h */'; echo '/* End of gssapi.h prologue. */'; cat $<) > $@",
 )
@@ -165,14 +165,14 @@ mit_lib(
         "error_map.h",
     ],
     copts = [
-        "-Ithird_party/krb5/src/lib/krb5",
+        "-Ipkgs/security/krb5-src/src/lib/krb5",
         "-D_GSS_STATIC_LINK=1",
-        "-Ithird_party/krb5/src/lib/gssapi/generic",
-        "-Ithird_party/krb5/src/lib/gssapi/krb5",
-        "-Ithird_party/krb5/src/lib/gssapi/spnego",
-        "-Ithird_party/krb5/src/lib/gssapi/mechglue",
-        "-Ithird_party/krb5/src/lib/gssapi",
-        "-Ithird_party/krb5/src/lib",
+        "-Ipkgs/security/krb5-src/src/lib/gssapi/generic",
+        "-Ipkgs/security/krb5-src/src/lib/gssapi/krb5",
+        "-Ipkgs/security/krb5-src/src/lib/gssapi/spnego",
+        "-Ipkgs/security/krb5-src/src/lib/gssapi/mechglue",
+        "-Ipkgs/security/krb5-src/src/lib/gssapi",
+        "-Ipkgs/security/krb5-src/src/lib",
         "-Ipkgs/security/krb5/lib/gssapi",
         "-Ipkgs/security/krb5/lib",
     ],

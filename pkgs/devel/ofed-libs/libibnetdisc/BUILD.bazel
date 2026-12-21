@@ -1,0 +1,34 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/ofed/libibnetdisc/Makefile, read by hand: LIB_CXX=ibnetdisc, SHLIB_MAJOR=5, SRCS=chassis.c g_hash_table.cpp ibnetdisc.c ibnetdisc_cache.c query_smp.c
+# (contrib/ofed/libibnetdisc, .PATH), VERSION_MAP=libibnetdisc.map, LIBADD=osmcomp ibmad ibumad (shared by path); CFLAGS -DHAVE_CONFIG_H=1
+# -I contrib/ofed/libibnetdisc and the infiniband headers of the build host. LIB_CXX links with the C++ compiler, so the shared object also needs the
+# C++ runtime: -lc++ -lm (NEEDED libc++, libcxxrt, libgcc_s, libm as installed).
+freebsd_lib(
+    name = "ibnetdisc",
+    shlib_major = 5,
+    srcs = [
+        "//pkgs/devel/ofed-src/libibnetdisc:chassis.c",
+        "//pkgs/devel/ofed-src/libibnetdisc:g_hash_table.cpp",
+        "//pkgs/devel/ofed-src/libibnetdisc:ibnetdisc.c",
+        "//pkgs/devel/ofed-src/libibnetdisc:ibnetdisc_cache.c",
+        "//pkgs/devel/ofed-src/libibnetdisc:query_smp.c",
+    ],
+    copts = [
+        "-DHAVE_CONFIG_H=1",
+        "-Ipkgs/devel/ofed-src/libibnetdisc",
+    ],
+    deps = [
+        "//pkgs/devel/ofed-src/libibnetdisc:headers",
+        "//pkgs/devel/ofed-libs/complib:osmcomp_headers",
+        "//pkgs/devel/ofed-libs/libibmad:ibmad_headers",
+        "//pkgs/devel/ofed-libs/libibumad:ibumad_headers",
+    ],
+    shared_deps = [
+        "//pkgs/devel/ofed-libs/complib:libosmcomp.so.3",
+        "//pkgs/devel/ofed-libs/libibmad:libibmad.so.5",
+        "//pkgs/devel/ofed-libs/libibumad:libibumad.so.1",
+    ],
+    extra_linkopts = ["-lc++", "-lm"],
+    version_map = "//pkgs/devel/ofed-src/libibnetdisc:libibnetdisc.map",
+)

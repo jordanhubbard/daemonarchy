@@ -10,7 +10,7 @@ port(
     system = "python_distutils",
     src = "@ports_hub//:net_py_terminado_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/sys/py-ptyprocess:pkg",
         "//pkgs/apps/py-tornado:pkg",
     ],

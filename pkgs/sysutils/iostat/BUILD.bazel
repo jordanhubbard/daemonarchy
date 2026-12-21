@@ -1,0 +1,27 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/iostat/Makefile: PROG=iostat, SRCS=iostat.c, LIBADD=devstat kvm m. Libraries linked shared, by path, as
+# shipped.
+_LIBS = [
+    "//pkgs/devel/libdevstat:libdevstat.so.7",
+    "//pkgs/libc/libkvm:libkvm.so.7",
+    "//pkgs/libc/msun:libm.so.5",
+]
+
+cc_binary(
+    name = "iostat",
+    srcs = ["iostat.c"],
+    deps = [
+        "//pkgs/devel/libdevstat:devstat_headers",
+        "//pkgs/libc/libkvm:kvm_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "iostat.8",
+])

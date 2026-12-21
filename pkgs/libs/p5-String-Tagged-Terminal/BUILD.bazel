@@ -10,7 +10,7 @@ port(
     system = "perl_build",
     src = "@ports_hub//:textproc_p5_String_Tagged_Terminal_src",
     deps = [
-        "//pkgs/dev/p5-Module-Build:pkg",
+        "//pkgs/devel/p5-Module-Build:pkg",
         "//pkgs/desktop/p5-Convert-Color:pkg",
         "//pkgs/desktop/p5-Convert-Color-XTerm:pkg",
         "//pkgs/libs/p5-String-Tagged:pkg",

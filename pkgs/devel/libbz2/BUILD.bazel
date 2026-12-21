@@ -1,0 +1,24 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libbz2/Makefile, read by hand: LIB=bz2, SHLIB_MAJOR=4, SRCS=bzlib.c blocksort.c compress.c crctable.c
+# decompress.c huffman.c randtable.c, found on .PATH in contrib/bzip2 (none of them is in lib/libbz2);
+# CFLAGS+=-I contrib/bzip2. No symbol map, no LIBADD. The bzip2.pc file is not built here.
+freebsd_lib(
+    name = "bz2",
+    shlib_major = 4,
+    srcs = [
+        "//pkgs/archivers/bzip2-src:blocksort.c",
+        "//pkgs/archivers/bzip2-src:bzlib.c",
+        "//pkgs/archivers/bzip2-src:compress.c",
+        "//pkgs/archivers/bzip2-src:crctable.c",
+        "//pkgs/archivers/bzip2-src:decompress.c",
+        "//pkgs/archivers/bzip2-src:huffman.c",
+        "//pkgs/archivers/bzip2-src:randtable.c",
+    ],
+    hdrs = [
+        "//pkgs/archivers/bzip2-src:bzlib.h",
+        "//pkgs/archivers/bzip2-src:bzlib_private.h",
+    ],
+    copts = ["-Ipkgs/archivers/bzip2-src"],
+    includes = ["../../archivers/bzip2-src"],
+)

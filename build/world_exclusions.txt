@@ -2,27 +2,27 @@
 # `//pkg/...` excludes a package tree. Read by build/gen_world_members.py; labels follow the monorepo layout (the old
 # daemonarchy-src labels are in build/fetch/freebsd-path-map.json order: `monoimport.py map <old path>` gives the new one).
 # Build-time generator programs are private to their packages and are not part of the world.
-//pkgs/core/init:reroot_seed_static  # sbin/init: static helper of the reroot test seed
-//pkgs/core/awk:maketab  # usr.bin/awk: generator of proctab.c
-//pkgs/core/csh:gethost  # bin/csh: generator of host.defs
-//pkgs/core/sh:mknodes  # bin/sh: generator of nodes.c
-//pkgs/core/sh:mksyntax  # bin/sh: generator of syntax.c
-//system/share/syscons:mkscrfil_*  # share/syscons: generators of the screen map tables
-//pkgs/dev/libpmc/pmu-events:jevents  # lib/libpmc: generator of the event tables
-//pkgs/core/libsecureboot/tests:tvo  # lib/libsecureboot: test vector generator
-//pkgs/core/libxo/encoder/csv:csv_enc_so  # lib/libxo: the csv encoder is loaded by libxo, not a world member
-//pkgs/core/vi/catalog:dump  # usr.bin/vi: catalog generator
+//pkgs/sysutils/init:reroot_seed_static  # sbin/init: static helper of the reroot test seed
+//pkgs/textproc/awk:maketab  # usr.bin/awk: generator of proctab.c
+//pkgs/shells/csh:gethost  # bin/csh: generator of host.defs
+//pkgs/shells/sh:mknodes  # bin/sh: generator of nodes.c
+//pkgs/shells/sh:mksyntax  # bin/sh: generator of syntax.c
+//pkgs/core/share/syscons:mkscrfil_*  # share/syscons: generators of the screen map tables
+//pkgs/devel/libpmc/pmu-events:jevents  # lib/libpmc: generator of the event tables
+//pkgs/boot/libsecureboot/tests:tvo  # lib/libsecureboot: test vector generator
+//pkgs/libc/libxo/encoder/csv:csv_enc_so  # lib/libxo: the csv encoder is loaded by libxo, not a world member
+//pkgs/editors/vi/catalog:dump  # usr.bin/vi: catalog generator
 //drivers/native/aout/...  # sys/modules/aout: a.out support is not built for amd64 or arm64
 //third_party/pnpinfo:pnpinfo  # contrib/pnpinfo: not part of the world
 //tests/linuxabi:linuxabi_conformance  # hand-written conformance test, not a program of the system
 
 # Slice 4 programs that do not build yet; each needs a follow-up in its own slice (the PR description names the cause).
-//pkgs/containers/bhyve:bhyve  # usr.sbin/bhyve: compile errors against the imported headers
-//pkgs/containers/bhyveload:bhyveload  # usr.sbin/bhyveload: compile error against the imported headers
-//pkgs/core/kdump:kdump  # usr.bin/kdump: <amd64/linux/linux.h> needs the compat_linux include of kernel/linuxabi
-//pkgs/core/ofed/opensm:opensm  # contrib/ofed/opensm: compile error
-//pkgs/core/wlanstat:wlanstat  # tools/tools/net80211/wlanstat: "../../sys/net80211/ieee80211_ioctl.h" climbs out of its package
-//pkgs/net/bsnmpd/bsnmpd:bsnmpd  # usr.sbin/bsnmpd: tcpd.h (tcp_wrappers is not part of 1.7)
-//pkgs/storage/fstyp:fstyp  # sbin/fstyp: geli.c needs sys/crypto/sha2 headers
-//kernel/core/crypto:test00  # sys/crypto/rijndael: the test program's sources are not in the closure
+//pkgs/emulators/bhyve:bhyve  # usr.sbin/bhyve: compile errors against the imported headers
+//pkgs/emulators/bhyveload:bhyveload  # usr.sbin/bhyveload: compile error against the imported headers
+//pkgs/devel/kdump:kdump  # usr.bin/kdump: <amd64/linux/linux.h> needs the compat_linux include of pkgs/kernel/linuxabi
+//pkgs/devel/ofed/opensm:opensm  # contrib/ofed/opensm: compile error
+//pkgs/sysutils/wlanstat:wlanstat  # tools/tools/net80211/wlanstat: "../../sys/net80211/ieee80211_ioctl.h" climbs out of its package
+//pkgs/net/bsnmpd-net/bsnmpd:bsnmpd  # usr.sbin/bsnmpd: tcpd.h (tcp_wrappers is not part of 1.7)
+//pkgs/sysutils/fstyp:fstyp  # sbin/fstyp: geli.c needs sys/crypto/sha2 headers
+//pkgs/kernel/core/crypto:test00  # sys/crypto/rijndael: the test program's sources are not in the closure
 //tests/freebsd-tools/diag/prtblknos:prtblknos  # tools/diag/prtblknos: main.c is not in the closure

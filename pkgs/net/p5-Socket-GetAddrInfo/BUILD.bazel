@@ -9,7 +9,7 @@ port(
     portname = "Socket-GetAddrInfo",
     system = "perl_build",
     src = "@ports_hub//:net_p5_Socket_GetAddrInfo_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-ExtUtils-CChecker:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-ExtUtils-CChecker:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

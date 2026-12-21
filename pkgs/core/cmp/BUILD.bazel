@@ -4,7 +4,7 @@ load("@rules_cc//cc:defs.bzl", "cc_binary")
 cc_binary(
     name = "cmp",
     srcs = ["cmp.c", "link.c", "misc.c", "regular.c", "special.c", "extern.h"],
-    deps = ["//pkgs/core/libutil:util"],
+    deps = ["//pkgs/libc/libutil:util"],
     visibility = ["//visibility:public"],
 )
 

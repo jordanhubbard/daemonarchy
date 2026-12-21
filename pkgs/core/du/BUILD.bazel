@@ -5,9 +5,9 @@ load("//build:lib.bzl", "shared_link")
 cc_binary(
     name = "du",
     srcs = ["du.c"],
-    deps = ["//pkgs/libs/libxo/libxo:xo_headers", "//pkgs/core/libutil:util_headers"],
-    linkopts = shared_link(["//pkgs/libs/libxo/libxo:libxo.so.0", "//pkgs/core/libutil:libutil.so.10"])[0],
-    additional_linker_inputs = shared_link(["//pkgs/libs/libxo/libxo:libxo.so.0", "//pkgs/core/libutil:libutil.so.10"])[1],
+    deps = ["//pkgs/devel/libxo/libxo:xo_headers", "//pkgs/libc/libutil:util_headers"],
+    linkopts = shared_link(["//pkgs/devel/libxo/libxo:libxo.so.0", "//pkgs/libc/libutil:libutil.so.10"])[0],
+    additional_linker_inputs = shared_link(["//pkgs/devel/libxo/libxo:libxo.so.0", "//pkgs/libc/libutil:libutil.so.10"])[1],
     visibility = ["//visibility:public"],
 )
 

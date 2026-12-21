@@ -30,64 +30,64 @@ Returns the list of target names it defined.
 
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//build:lib.bzl", "shared_link")
-load("//pkgs/core/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 
-_ATF_C = "//pkgs/libs/atf/libatf-c:libprivateatf-c.so.1"
-_ATF_CXX = "//pkgs/libs/atf/libatf-c++:libprivateatf-c++.so.2"
-_ATF_HDR = ["//pkgs/libs/atf/libatf-c:atf-c_headers"]
-_ATF_CXX_HDR = ["//pkgs/libs/atf/libatf-c++:atf-c++_headers"]
+_ATF_C = "//pkgs/devel/atf-libs/libatf-c:libprivateatf-c.so.1"
+_ATF_CXX = "//pkgs/devel/atf-libs/libatf-c++:libprivateatf-c++.so.2"
+_ATF_HDR = ["//pkgs/devel/atf-libs/libatf-c:atf-c_headers"]
+_ATF_CXX_HDR = ["//pkgs/devel/atf-libs/libatf-c++:atf-c++_headers"]
 
 # LIBADD name -> shared object; hdrs: header-only targets of the libraries that ship headers outside the base include set.
 _SO = {
-    "m": "//pkgs/core/msun:libm.so.5",
-    "pthread": "//pkgs/core/libthr:libthr.so.3",
-    "util": "//pkgs/core/libutil:libutil.so.10",
-    "md": "//pkgs/core/libmd:libmd.so.7",
-    "rt": "//pkgs/core/librt:librt.so.1",
-    "sys": "//pkgs/core/libsys:libsys.so.7",
+    "m": "//pkgs/libc/msun:libm.so.5",
+    "pthread": "//pkgs/libc/libthr:libthr.so.3",
+    "util": "//pkgs/libc/libutil:libutil.so.10",
+    "md": "//pkgs/libc/libmd:libmd.so.7",
+    "rt": "//pkgs/libc/librt:librt.so.1",
+    "sys": "//pkgs/libc/libsys:libsys.so.7",
     "crypto": "//pkgs/security/libcrypto:libcrypto.so.35",
     "ssl": "//pkgs/security/libssl:libssl.so.35",
-    "crypt": "//pkgs/core/libcrypt:libcrypt.so.5",
-    "cam": "//pkgs/core/libcam:libcam.so.7",
-    "kvm": "//pkgs/core/libkvm:libkvm.so.7",
-    "execinfo": "//pkgs/libs/libexecinfo:libexecinfo.so.1",
-    "sbuf": "//pkgs/core/libsbuf:libsbuf.so.6",
-    "nv": "//pkgs/core/libnv:libnv.so.1",
-    "regex": "//pkgs/core/libregex:libregex.so.1",
-    "sysdecode": "//pkgs/core/libsysdecode:libsysdecode.so.5",
-    "elf": "//pkgs/core/libelf:libelf.so.2",
-    "geom": "//pkgs/core/libgeom:libgeom.so.5",
-    "rpcsvc": "//pkgs/libs/librpcsvc:librpcsvc.so.5",
-    "dl": "//pkgs/core/libdl:libdl.so.1",
-    "BlocksRuntime": "//pkgs/libs/libblocksruntime:libBlocksRuntime.so.0",
-    "casper": "//pkgs/core/libcasper/libcasper:libcasper.so.1",
-    "cap_dns": "//pkgs/core/libcasper/services/cap_dns:libcap_dns.so.2",
-    "cap_fileargs": "//pkgs/core/libcasper/services/cap_fileargs:libcap_fileargs.so.1",
-    "cap_grp": "//pkgs/core/libcasper/services/cap_grp:libcap_grp.so.1",
-    "cap_net": "//pkgs/core/libcasper/services/cap_net:libcap_net.so.1",
-    "cap_netdb": "//pkgs/core/libcasper/services/cap_netdb:libcap_netdb.so.1",
-    "cap_pwd": "//pkgs/core/libcasper/services/cap_pwd:libcap_pwd.so.1",
-    "cap_sysctl": "//pkgs/core/libcasper/services/cap_sysctl:libcap_sysctl.so.2",
-    "archive": "//pkgs/libs/libarchive:libarchive.so.7",
-    "xo": "//pkgs/libs/libxo/libxo:libxo.so.0",
-    "proc": "//pkgs/libs/libproc:libproc.so.5",
-    "rtld_db": "//pkgs/libs/librtld_db:librtld_db.so.2",
-    "be": "//pkgs/libs/libbe:libbe.so.1",
-    "bsnmp": "//pkgs/libs/libbsnmp/libbsnmp:libbsnmp.so.7",
-    "z": "//pkgs/libs/libz:libz.so.6",
-    "gtest": "//pkgs/dev/googletest/gtest:libprivategtest.so.0",
-    "gtest_main": "//pkgs/dev/googletest/gtest_main:libprivategtest_main.so.0",
+    "crypt": "//pkgs/libc/libcrypt:libcrypt.so.5",
+    "cam": "//pkgs/devel/libcam:libcam.so.7",
+    "kvm": "//pkgs/libc/libkvm:libkvm.so.7",
+    "execinfo": "//pkgs/devel/libexecinfo:libexecinfo.so.1",
+    "sbuf": "//pkgs/libc/libsbuf:libsbuf.so.6",
+    "nv": "//pkgs/libc/libnv:libnv.so.1",
+    "regex": "//pkgs/libc/libregex:libregex.so.1",
+    "sysdecode": "//pkgs/libc/libsysdecode:libsysdecode.so.5",
+    "elf": "//pkgs/toolchain/libelf:libelf.so.2",
+    "geom": "//pkgs/filesystems/libgeom:libgeom.so.5",
+    "rpcsvc": "//pkgs/net/librpcsvc:librpcsvc.so.5",
+    "dl": "//pkgs/libc/libdl:libdl.so.1",
+    "BlocksRuntime": "//pkgs/toolchain/libblocksruntime:libBlocksRuntime.so.0",
+    "casper": "//pkgs/devel/libcasper/libcasper:libcasper.so.1",
+    "cap_dns": "//pkgs/devel/libcasper/services/cap_dns:libcap_dns.so.2",
+    "cap_fileargs": "//pkgs/devel/libcasper/services/cap_fileargs:libcap_fileargs.so.1",
+    "cap_grp": "//pkgs/devel/libcasper/services/cap_grp:libcap_grp.so.1",
+    "cap_net": "//pkgs/devel/libcasper/services/cap_net:libcap_net.so.1",
+    "cap_netdb": "//pkgs/devel/libcasper/services/cap_netdb:libcap_netdb.so.1",
+    "cap_pwd": "//pkgs/devel/libcasper/services/cap_pwd:libcap_pwd.so.1",
+    "cap_sysctl": "//pkgs/devel/libcasper/services/cap_sysctl:libcap_sysctl.so.2",
+    "archive": "//pkgs/devel/libarchive:libarchive.so.7",
+    "xo": "//pkgs/devel/libxo/libxo:libxo.so.0",
+    "proc": "//pkgs/devel/libproc:libproc.so.5",
+    "rtld_db": "//pkgs/devel/librtld_db:librtld_db.so.2",
+    "be": "//pkgs/devel/libbe:libbe.so.1",
+    "bsnmp": "//pkgs/net/libbsnmp/libbsnmp:libbsnmp.so.7",
+    "z": "//pkgs/devel/libz:libz.so.6",
+    "gtest": "//pkgs/devel/googletest/gtest:libprivategtest.so.0",
+    "gtest_main": "//pkgs/devel/googletest/gtest_main:libprivategtest_main.so.0",
 }
 _HDR = {
-    "util": "//pkgs/core/libutil:util_headers",
-    "md": "//pkgs/core/libmd:md_headers",
-    "nv": "//pkgs/core/libnv:nv_headers",
-    "xo": "//pkgs/libs/libxo/libxo:xo_headers",
-    "crypt": "//pkgs/core/libcrypt:crypt_headers",
-    "kvm": "//pkgs/core/libkvm:kvm_headers",
-    "casper": "//pkgs/core/libcasper/libcasper:casper_headers",
-    "cap_grp": "//pkgs/core/libcasper/services/cap_grp:cap_grp_headers",
-    "cap_pwd": "//pkgs/core/libcasper/services/cap_pwd:cap_pwd_headers",
+    "util": "//pkgs/libc/libutil:util_headers",
+    "md": "//pkgs/libc/libmd:md_headers",
+    "nv": "//pkgs/libc/libnv:nv_headers",
+    "xo": "//pkgs/devel/libxo/libxo:xo_headers",
+    "crypt": "//pkgs/libc/libcrypt:crypt_headers",
+    "kvm": "//pkgs/libc/libkvm:kvm_headers",
+    "casper": "//pkgs/devel/libcasper/libcasper:casper_headers",
+    "cap_grp": "//pkgs/devel/libcasper/services/cap_grp:cap_grp_headers",
+    "cap_pwd": "//pkgs/devel/libcasper/services/cap_pwd:cap_pwd_headers",
 }
 
 def test_prog(name, srcs, copts = [], shared = [], deps = [], linkopts = [], features = []):
@@ -226,7 +226,7 @@ def test_text(name, text):
 def _q(s):
     return "'" + s.replace("'", "'\\''") + "'"
 
-_NB = "//third_party/netbsd-tests:"
+_NB = "//pkgs/devel/netbsd-tests:"
 
 def atf_tests(
         dir,
@@ -299,9 +299,9 @@ def atf_tests(
         d = list(deps) + hd + ([] if kind in ("tap", "plain", "helper") else (_ATF_HDR + (_ATF_CXX_HDR if is_cxx else [])))
         if is_nb:
             if kind != "helper":
-                o = o + ["-Ipkgs/core/libnetbsd", "-Ithird_party/netbsd-tests"]
-                if "//pkgs/core/libnetbsd:netbsd" not in d:
-                    d.append("//pkgs/core/libnetbsd:netbsd")
+                o = o + ["-Ipkgs/libc/libnetbsd", "-Ipkgs/devel/netbsd-tests"]
+                if "//pkgs/libc/libnetbsd:netbsd" not in d:
+                    d.append("//pkgs/libc/libnetbsd:netbsd")
             d.append(_NB + "textual")
             sfiles += nbhdr
         sfiles += extra_srcs

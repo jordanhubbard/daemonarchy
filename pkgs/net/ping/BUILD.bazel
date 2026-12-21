@@ -6,11 +6,11 @@ load("//build:lib.bzl", "shared_link")
 # LIBADD=m md casper cap_dns ipsec, all linked shared by path as shipped. The ping6 link (LINKS) and
 # the setuid mode are install-time and are not part of the rule.
 _LIBS = [
-    "//pkgs/core/msun:libm.so.5",
-    "//pkgs/core/libmd:libmd.so.7",
-    "//pkgs/core/libcasper/libcasper:libcasper.so.1",
-    "//pkgs/core/libcasper/services/cap_dns:libcap_dns.so.2",
-    "//pkgs/libs/libipsec:libipsec.so.4",
+    "//pkgs/libc/msun:libm.so.5",
+    "//pkgs/libc/libmd:libmd.so.7",
+    "//pkgs/devel/libcasper/libcasper:libcasper.so.1",
+    "//pkgs/devel/libcasper/services/cap_dns:libcap_dns.so.2",
+    "//pkgs/security/libipsec:libipsec.so.4",
 ]
 
 cc_binary(
@@ -33,10 +33,10 @@ cc_binary(
         "-DIPSEC",
     ],
     deps = [
-        "//pkgs/core/libcasper/libcasper:casper_headers",
-        "//pkgs/core/libcasper/services/cap_dns:cap_dns_headers",
-        "//pkgs/libs/libipsec:ipsec_headers",
-        "//pkgs/core/libmd:md_headers",
+        "//pkgs/devel/libcasper/libcasper:casper_headers",
+        "//pkgs/devel/libcasper/services/cap_dns:cap_dns_headers",
+        "//pkgs/security/libipsec:ipsec_headers",
+        "//pkgs/libc/libmd:md_headers",
     ],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],

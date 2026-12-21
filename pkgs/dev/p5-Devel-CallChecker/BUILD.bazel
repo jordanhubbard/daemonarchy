@@ -9,7 +9,7 @@ port(
     portname = "Devel-CallChecker",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Devel_CallChecker_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-DynaLoader-Functions:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-DynaLoader-Functions:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

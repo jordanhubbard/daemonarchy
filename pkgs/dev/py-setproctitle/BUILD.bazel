@@ -9,7 +9,7 @@ port(
     portname = "setproctitle",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_setproctitle_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
     post_install = [
         "strip ${STAGEDIR}/usr/local/lib/python3.12/site-packages/setproctitle/*setproctitle*.so",
         "mkdir -p ${STAGEDIR}/usr/local/share/doc/setproctitle",

@@ -9,7 +9,7 @@ port(
     portname = "multiprocess",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_multiprocess_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-dill:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-dill:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

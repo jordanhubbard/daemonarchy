@@ -1,0 +1,34 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# sbin/ggate/ggatel/Makefile: SRCS=ggatel.c ggate.c (ggate.c from ../shared), CFLAGS+=-DLIBGEOM -I../shared,
+# LIBADD=geom util (shared by path as shipped).
+_LIBS = [
+    "//pkgs/filesystems/libgeom:libgeom.so.5",
+    "//pkgs/libc/libutil:libutil.so.10",
+]
+
+cc_binary(
+    name = "ggatel",
+    srcs = [
+        "ggatel.c",
+        "//pkgs/filesystems/ggate/shared:ggate.c",
+        "//pkgs/filesystems/ggate/shared:ggate.h",
+    ],
+    copts = [
+        "-DLIBGEOM",
+        "-Ipkgs/filesystems/ggate/shared",
+    ],
+    deps = [
+        "//pkgs/filesystems/libgeom:geom_headers",
+        "//pkgs/libc/libutil:util_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ggatel.8",
+])

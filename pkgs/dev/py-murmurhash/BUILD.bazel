@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:devel_py_murmurhash_src",
     deps = [
         "//pkgs/dev/cython:pkg",
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
     ],
     post_install = [

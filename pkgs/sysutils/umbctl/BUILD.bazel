@@ -1,0 +1,18 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# sbin/umbctl/Makefile: PROG=umbctl, CFLAGS+=-I${SRCTOP}/sys/dev/usb/net (mbim.h, if_umbreg.h), no LIBADD.
+cc_binary(
+    name = "umbctl",
+    srcs = [
+        "umbctl.c",
+        "//pkgs/kernel/core/dev/usb/net:if_umbreg.h",
+        "//pkgs/kernel/core/dev/usb/net:mbim.h",
+    ],
+    copts = ["-Ipkgs/kernel/core/dev/usb/net"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "umbctl.8",
+])

@@ -5,7 +5,7 @@ load("//build:lib.bzl", "shared_link")
 # (//config:mk_casper, on by default). Libraries linked shared, by path, as shipped.
 _LIBS = []
 
-_CASPER_LIBS = ["//pkgs/core/libcasper/libcasper:libcasper.so.1", "//pkgs/core/libcasper/services/cap_fileargs:libcap_fileargs.so.1"]
+_CASPER_LIBS = ["//pkgs/devel/libcasper/libcasper:libcasper.so.1", "//pkgs/devel/libcasper/services/cap_fileargs:libcap_fileargs.so.1"]
 
 cc_binary(
     name = "paste",
@@ -16,8 +16,8 @@ cc_binary(
     }),
     deps = [] + select({
         "//build/config:casper_on": [
-            "//pkgs/core/libcasper/libcasper:casper_headers",
-            "//pkgs/core/libcasper/services/cap_fileargs:cap_fileargs_headers",
+            "//pkgs/devel/libcasper/libcasper:casper_headers",
+            "//pkgs/devel/libcasper/services/cap_fileargs:cap_fileargs_headers",
         ],
         "//conditions:default": [],
     }),

@@ -4,7 +4,7 @@ load("//build:lib.bzl", "shared_link")
 # sbin/route/Makefile: SRCS=route.c keywords.h route_netlink.c, CFLAGS+=-DNS -DINET -DINET6 -DJAIL -I.,
 # LIBADD=jail (shared by path as shipped). keywords.h is made from the keywords file with the awk program in
 # the Makefile.
-_LIBS = ["//pkgs/core/libjail:libjail.so.1"]
+_LIBS = ["//pkgs/devel/libjail:libjail.so.1"]
 
 genrule(
     name = "keywords_h",
@@ -28,7 +28,7 @@ cc_binary(
         "-I.",
     ],
     includes = ["."],
-    deps = ["//pkgs/core/libjail:jail_headers"],
+    deps = ["//pkgs/devel/libjail:jail_headers"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

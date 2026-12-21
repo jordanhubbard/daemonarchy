@@ -10,7 +10,7 @@ port(
     portname = "doclang",
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_doclang_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
     post_extract = [
         "sed -i '' -e 's/^license = \"\\([^\"]*\\)\"/license = {text = \"\\1\"}/' \t\t-e '/^license-files/d' \t\t-e 's/setuptools>=80/setuptools>=0/' \t\t${WRKSRC}/pyproject.toml",
     ],

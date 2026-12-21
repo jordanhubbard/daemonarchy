@@ -1,0 +1,34 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# sbin/fsck_msdosfs/Makefile: SRCS=main.c check.c boot.c fat.c dir.c fsutil.c, CFLAGS+=-I${FSCK}
+# -DHAVE_LIBUTIL_H, LIBADD=util (shared by path as shipped). fsutil.c is on .PATH in sbin/fsck (no copy here).
+_LIBS = ["//pkgs/libc/libutil:libutil.so.10"]
+
+cc_binary(
+    name = "fsck_msdosfs",
+    srcs = [
+        "boot.c",
+        "check.c",
+        "dir.c",
+        "dosfs.h",
+        "ext.h",
+        "fat.c",
+        "main.c",
+        "//pkgs/filesystems/fsck:fsutil.c",
+        "//pkgs/filesystems/fsck:fsutil.h",
+    ],
+    copts = [
+        "-Ipkgs/filesystems/fsck",
+        "-DHAVE_LIBUTIL_H",
+    ],
+    deps = ["//pkgs/libc/libutil:util_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "fsck_msdosfs.8",
+])

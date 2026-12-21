@@ -4,7 +4,7 @@ load("//build:atf_test.bzl", "atf_tests")
 atf_tests(
     testsdir = "/usr/tests/bin/expr",
     sh = {
-        "expr_test": "//third_party/netbsd-tests:bin/expr/t_expr.sh",
+        "expr_test": "//pkgs/devel/netbsd-tests:bin/expr/t_expr.sh",
     },
     sed = {
         "expr_test": "-e 's/eval expr/eval expr --/g' -e 's/\"expr: integer overflow or underflow occurred for operation.*\"/\"expr: overflow\"/g'",

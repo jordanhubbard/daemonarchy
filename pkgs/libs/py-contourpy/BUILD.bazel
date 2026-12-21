@@ -10,8 +10,8 @@ port(
     portname = "contourpy",
     system = "python_pep517",
     src = "@ports_hub//:math_py_contourpy_src",
-    deps = ["//pkgs/dev/py-pybind11:pkg", "//pkgs/dev/meson-python:pkg"],
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    deps = ["//pkgs/devel/py-pybind11:pkg", "//pkgs/dev/meson-python:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/contourpy",

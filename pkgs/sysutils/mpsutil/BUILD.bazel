@@ -1,0 +1,31 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/mpsutil/Makefile: PROG=mpsutil, SRCS=mps_cmd.c mps_debug.c mps_flash.c mps_set.c mps_show.c mps_slot.c mpsutil.c,
+# CFLAGS+=-I sys -I. -DUSE_MPT_IOCTLS, no LIBADD, WARNS?=3. LINKS (mprutil -> mpsutil) is an install step.
+cc_binary(
+    name = "mpsutil",
+    srcs = [
+        "mps_cmd.c",
+        "mps_debug.c",
+        "mps_flash.c",
+        "mps_set.c",
+        "mps_show.c",
+        "mps_slot.c",
+        "mpsutil.c",
+        "mpsutil.h",
+    ],
+    copts = [
+        "-Ipkgs/sysutils/mpsutil",
+        "-DUSE_MPT_IOCTLS",
+    ],
+    deps = [
+        "//pkgs/kernel/core/dev/mpr:mpr_headers",
+        "//pkgs/kernel/core/dev/mps:mps_headers",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "mpsutil.8",
+])

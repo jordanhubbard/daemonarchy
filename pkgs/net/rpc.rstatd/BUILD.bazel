@@ -1,0 +1,34 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# libexec/rpc.rstatd/Makefile: SRCS=rstatd.c rstat_proc.c, LIBADD=rpcsvc devstat (linked shared by path, as shipped).
+_LIBS = [
+    "//pkgs/net/librpcsvc:librpcsvc.so.5",
+    "//pkgs/devel/libdevstat:libdevstat.so.7",
+]
+
+cc_binary(
+    name = "rpc.rstatd",
+    srcs = [
+        "rstat_proc.c",
+        "rstatd.c",
+    ],
+    deps = [
+        "//pkgs/devel/libdevstat:devstat_headers",
+        "//pkgs/net/librpcsvc:rpcsvc_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "man",
+    srcs = ["rpc.rstatd.8"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "rpc.rstatd.8",
+])

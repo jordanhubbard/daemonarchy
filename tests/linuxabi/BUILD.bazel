@@ -24,6 +24,6 @@ sh_test(
     data = [
         "linuxabi_conformance.c",
         "test_conformance_contract.py",
-        "//kernel/linuxabi:abi-matrix.json",
+        "//pkgs/kernel/linuxabi:abi-matrix.json",
     ],
 )

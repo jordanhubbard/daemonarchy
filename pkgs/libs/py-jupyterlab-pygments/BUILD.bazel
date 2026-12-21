@@ -14,7 +14,7 @@ port(
     deps = [
         "//pkgs/dev/py-hatch-jupyter-builder:pkg",
         "//pkgs/dev/py-hatch-nodejs-version:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
     ],
     autoplist = True,
     plist_sub = {

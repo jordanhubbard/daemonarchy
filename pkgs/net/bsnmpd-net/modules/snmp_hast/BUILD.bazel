@@ -1,0 +1,81 @@
+load("//build:snmp.bzl", "snmp_module")
+
+# usr.sbin/bsnmpd/modules/snmp_hast/Makefile, read by hand (see snmp_bridge; MOD=hast, XSYM=begemotHast, DEFS=hast_tree.def, BMIBS=BEGEMOT-HAST-MIB.txt):
+# .PATH sbin/hastd; SRCS=ebuf.c hast_compression.c hast_proto.c hast_snmp.c lzf.c nv.c parse.y pjdlog.c proto.c proto_common.c proto_uds.c token.l y.tab.h
+# (yacc -d and lex -t, as in sbin/hastctl); CFLAGS+=-I sbin/hastd -DHAVE_CAPSICUM -DINET -DINET6 (MK_INET6_SUPPORT) -DYY_NO_UNPUT -DYY_NO_INPUT;
+# LIBADD=util (shared, by path).
+exports_files(["BEGEMOT-HAST-MIB.txt", "hast_tree.def"])
+
+genrule(
+    name = "parse",
+    srcs = ["//pkgs/sysutils/hastd:parse.y"],
+    outs = [
+        "y.tab.c",
+        "y.tab.h",
+    ],
+    cmd = "/usr/bin/yacc -d -o $(location y.tab.c) $(location //pkgs/sysutils/hastd:parse.y)",
+)
+
+genrule(
+    name = "token",
+    srcs = ["//pkgs/sysutils/hastd:token.l"],
+    outs = ["token.c"],
+    cmd = "/usr/bin/lex -t $(location //pkgs/sysutils/hastd:token.l) > $@",
+)
+
+snmp_module(
+    mod = "hast",
+    srcs = [
+        "hast_snmp.c",
+        ":parse",
+        ":token",
+        "//pkgs/sysutils/hastd:ebuf.c",
+        "//pkgs/sysutils/hastd:hast_compression.c",
+        "//pkgs/sysutils/hastd:hast_proto.c",
+        "//pkgs/sysutils/hastd:lzf.c",
+        "//pkgs/sysutils/hastd:nv.c",
+        "//pkgs/sysutils/hastd:pjdlog.c",
+        "//pkgs/sysutils/hastd:proto.c",
+        "//pkgs/sysutils/hastd:proto_common.c",
+        "//pkgs/sysutils/hastd:proto_uds.c",
+    ],
+    hdrs = [
+        "//pkgs/net/bsnmp:lib_headers",
+        "//pkgs/net/bsnmp:snmpd_headers",
+        "//pkgs/sysutils/hastd:activemap.h",
+        "//pkgs/sysutils/hastd:ebuf.h",
+        "//pkgs/sysutils/hastd:hast.h",
+        "//pkgs/sysutils/hastd:hast_checksum.h",
+        "//pkgs/sysutils/hastd:hast_compression.h",
+        "//pkgs/sysutils/hastd:hast_proto.h",
+        "//pkgs/sysutils/hastd:lzf.h",
+        "//pkgs/sysutils/hastd:metadata.h",
+        "//pkgs/sysutils/hastd:nv.h",
+        "//pkgs/sysutils/hastd:pjdlog.h",
+        "//pkgs/sysutils/hastd:proto.h",
+        "//pkgs/sysutils/hastd:proto_impl.h",
+        "//pkgs/sysutils/hastd:subr.h",
+        "//pkgs/sysutils/hastd:synch.h",
+    ],
+    xsym = "begemotHast",
+    tree_def = "hast_tree.def",
+    copts = [
+        "-Ipkgs/net/bsnmp/lib",
+        "-Ipkgs/net/bsnmp/snmpd",
+        "-Ipkgs/sysutils/hastd",
+        "-DHAVE_CAPSICUM",
+        "-DINET",
+        "-DINET6",
+        "-DYY_NO_UNPUT",
+        "-DYY_NO_INPUT",
+        "-Wno-format",
+        "-Wno-cast-align",
+    ],
+    deps = ["//pkgs/libc/libutil:util_headers"],
+    shared_deps = ["//pkgs/libc/libutil:libutil.so.10"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "snmp_hast.3",
+])

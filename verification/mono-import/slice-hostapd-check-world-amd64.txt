@@ -1,1 +1,1 @@
-world: the members listed match the packages that load, but 18 packages do not load (build/nix/ports, kernel/core/contrib/openzfs, kernel/core/netpfil/ipfilter/netinet, third_party/atf, third_party/bc, third_party/blocklist ...): complete only when the tree loads
+world: the members listed match the packages that load, but 18 packages do not load (build/nix/ports, pkgs/kernel/core/contrib/openzfs, pkgs/kernel/core/netpfil/ipfilter/netinet, pkgs/devel/atf-src, pkgs/devel/bc, pkgs/security/blocklist ...): complete only when the tree loads

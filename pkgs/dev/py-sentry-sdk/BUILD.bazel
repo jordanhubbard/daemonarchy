@@ -10,7 +10,7 @@ port(
     system = "python_distutils",
     src = "@ports_hub//:devel_py_sentry_sdk_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/security/py-certifi:pkg",
         "//pkgs/net/py-urllib3:pkg",
     ],

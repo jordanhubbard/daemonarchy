@@ -1,0 +1,25 @@
+load("//build:snmp.bzl", "snmp_module")
+
+# usr.sbin/bsnmpd/modules/snmp_wlan/Makefile, read by hand (see snmp_bridge): SRCS=wlan_snmp.c wlan_sys.c, XSYM=begemotWlan. No LIBADD.
+snmp_module(
+    mod = "wlan",
+    srcs = [
+        "wlan_snmp.c",
+        "wlan_sys.c",
+    ],
+    hdrs = [
+        "wlan_snmp.h",
+        "//pkgs/net/bsnmp:lib_headers",
+        "//pkgs/net/bsnmp:snmpd_headers",
+    ],
+    xsym = "begemotWlan",
+    tree_def = "wlan_tree.def",
+    copts = [
+        "-Ipkgs/net/bsnmp/lib",
+        "-Ipkgs/net/bsnmp/snmpd",
+    ],
+    deps = [
+    ],
+    shared_deps = [
+    ],
+)

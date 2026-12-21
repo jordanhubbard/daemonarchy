@@ -12,7 +12,7 @@ port(
     src = "@ports_hub//:devel_py_zarr_src",
     deps = [
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-donfig:pkg",
         "//pkgs/dev/py-google-crc32c:pkg",
         "//pkgs/dev/py-packaging:pkg",

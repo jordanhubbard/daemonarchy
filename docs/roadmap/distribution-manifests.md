@@ -75,7 +75,7 @@ A component is an optional part of a manifest: `id`, `title`, `description`, `de
 
 - **Identity.** A manifest is identified by its digest: SHA-256 of its canonical JSON without `signatures` (`manifest.py digest`, the same rule as `dist.manifest_digest`). Two manifests with equal bodies are the same manifest whatever their file names or key order, and signing one never changes who it is.
 - **Reference by a set.** `mkdist.py set` records the manifest in the set manifest as `"manifest": {"name", "version", "digest"}` and stores the manifest file in the chunk store as `manifests/<digest>.json`, served next to `chunks/`, `paths/` and `sets/` (so local peers, S3 and GitHub serve it the same way, and `dist.py` sources can fetch it). Because the set digest covers that field, a signed set binds the manifest it was made from: the installer can show the title and description it got from the manifest, knowing the set really contains what that manifest says.
-- **Trust.** The root of trust is the signed set. A manifest that arrives alone (downloaded to choose from) is **untrusted data**: the installer may display it and use it to find a set, but it installs only a set whose signature verifies against a trusted key, and refuses a set whose `manifest.digest` differs from the manifest it showed the user. A manifest may also carry its own signature (`daemonarchy-dist-manifest/1 <digest>`, Ed25519, ASCII message). The installer shows signed and unsigned manifests differently and asks the user to confirm an unsigned one. **PROVISIONAL:** the manifest and set signature messages are proposals until SIGN-001 fixes them, and a change touches only the signer and `system/installer/daemonarchy_install/verify.py`. Builders make unsigned manifests and sets; keys stay with the key holder.
+- **Trust.** The root of trust is the signed set. A manifest that arrives alone (downloaded to choose from) is **untrusted data**: the installer may display it and use it to find a set, but it installs only a set whose signature verifies against a trusted key, and refuses a set whose `manifest.digest` differs from the manifest it showed the user. A manifest may also carry its own signature (`daemonarchy-dist-manifest/1 <digest>`, Ed25519, ASCII message). The installer shows signed and unsigned manifests differently and asks the user to confirm an unsigned one. **PROVISIONAL:** the manifest and set signature messages are proposals until SIGN-001 fixes them, and a change touches only the signer and `pkgs/sysutils/daemonarchy-install/daemonarchy_install/verify.py`. Builders make unsigned manifests and sets; keys stay with the key holder.
 
 ## Making a distribution from a manifest
 
@@ -93,7 +93,7 @@ python3 build/closure/mkdist.py catalog --out catalog.json mine:amd64:SETDIGEST:
 
 ## The installer's contract
 
-The installer ([nix-installer.md](nix-installer.md), `system/installer`) is the consumer. It works from a **choice list** and a **source** and never from a hand-written package list.
+The installer ([nix-installer.md](nix-installer.md), `pkgs/sysutils/daemonarchy-install`) is the consumer. It works from a **choice list** and a **source** and never from a hand-written package list.
 
 1. **Medium.** An ISO or boot image ships a `manifests/` directory with zero or more manifest files, a set store (or a pointer to one), and a choice list `catalog.json` in the existing `daemonarchy-profiles/1` format, written by `mkdist.py catalog`. Each profile entry has `id`, `title`, `description`, `arch`, `set` (the set digest), `manifest` (the manifest digest), `default`, `min_disk_gib`, `min_ram_mib` and `desktop`. Extra keys are ignored by older readers.
 2. **Zero or one default.** The installer chooses by this rule for the machine's architecture: exactly one profile and no choice to make: install it; one profile marked `default`: preselect it (the user may change it); several profiles and no default: prompt with `title`, `description` and the size hints; none: prompt for a source (step 4).
@@ -104,7 +104,7 @@ The installer ([nix-installer.md](nix-installer.md), `system/installer`) is the 
 
 ## What the installer does today
 
-Implemented in `system/installer/daemonarchy_install/manifests.py` and `frontend.prepare`, with receipts in [nix-installer.md](nix-installer.md):
+Implemented in `pkgs/sysutils/daemonarchy-install/daemonarchy_install/manifests.py` and `frontend.prepare`, with receipts in [nix-installer.md](nix-installer.md):
 steps 1, 2, 4, 5 and 6 above (medium catalog and manifests; the default rule; download of a catalog and of `manifests/<digest>.json` from the sources, or a catalog or
 manifest by path or URL; the set check and the check that the set's `manifest.digest` equals the catalog's; the install record `var/db/daemonarchy/distribution.json`).
 **Trust applies as written**: the signed set is the root; a manifest is fetched by digest and must hash to it; the standalone `daemonarchy-dist-manifest/1` signature is optional;

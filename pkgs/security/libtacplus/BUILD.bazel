@@ -1,0 +1,22 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libtacplus/Makefile: LIB=tacplus, SHLIB_MAJOR=5, SRCS=taclib.c, INCS=taclib.h, CFLAGS+=-Wall, WARNS?=2, LIBADD=md pam
+# (shared, by path as shipped). taclib_private.h is the library's own header. No Symbol.map.
+freebsd_lib(
+    name = "tacplus",
+    shlib_major = 5,
+    srcs = ["taclib.c", "taclib_private.h"],
+    hdrs = ["taclib.h"],
+    copts = ["-Wall"],
+    deps = ["//pkgs/libc/libmd:md_headers", "//pkgs/security/libpam/libpam:pam_headers"],
+    shared_deps = [
+        "//pkgs/libc/libmd:libmd.so.7",
+        "//pkgs/security/libpam/libpam:libpam.so.6",
+    ],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "libtacplus.3",
+    "taclib.h",
+])

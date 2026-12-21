@@ -13,15 +13,15 @@ python_pep517, cargo) the action still sees the --action_env PATH and the driver
 # build system (the `system` attribute of port_build) -> tool ports
 TOOLCHAIN = {
     "stage": [],
-    "make": ["//pkgs/dev/gmake:pkg"],
-    "gnu_configure": ["//pkgs/dev/gmake:pkg"],
+    "make": ["//pkgs/devel/gmake:pkg"],
+    "gnu_configure": ["//pkgs/devel/gmake:pkg"],
     "cmake": [],
     "meson": [],
     "python_pep517": [],
     "python_distutils": [],
     "go": [],
-    "qmake": ["//pkgs/dev/gmake:pkg"],
-    "perl_mm": ["//pkgs/dev/gmake:pkg"],
+    "qmake": ["//pkgs/devel/gmake:pkg"],
+    "perl_mm": ["//pkgs/devel/gmake:pkg"],
     "cargo": [],
 }
 

@@ -9,7 +9,7 @@ port(
     portname = "Test-Metrics-Any",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Test_Metrics_Any_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-Metrics-Any:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-Metrics-Any:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

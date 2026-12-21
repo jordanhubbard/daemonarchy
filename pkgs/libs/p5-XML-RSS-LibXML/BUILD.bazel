@@ -10,7 +10,7 @@ port(
     system = "perl_build",
     src = "@ports_hub//:textproc_p5_XML_RSS_LibXML_src",
     deps = [
-        "//pkgs/dev/p5-Module-Build:pkg",
+        "//pkgs/devel/p5-Module-Build:pkg",
         "//pkgs/dev/p5-Class-Accessor:pkg",
         "//pkgs/dev/p5-DateTime-Format-Mail:pkg",
         "//pkgs/dev/p5-DateTime-Format-W3CDTF:pkg",

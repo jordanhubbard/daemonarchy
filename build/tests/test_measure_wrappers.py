@@ -45,8 +45,8 @@ class Measure(unittest.TestCase):
             "sysutils/gotool": {"dists": [], "golock": "x", "pkg": "pkgs/sys/gotool"}}))
         write(r, "pkgs/dev/py-six/BUILD.bazel", port("python_pep517"))
         write(r, "pkgs/dev/py-six/files/patch-pyproject.toml", PYPROJECT)
-        write(r, "pkgs/net/py-pyserial/BUILD.bazel", port("python_distutils"))
-        write(r, "pkgs/net/py-pyserial/files/patch-serial_tools_list__ports__posix.py", OSPATCH)
+        write(r, "pkgs/comms/py-pyserial/BUILD.bazel", port("python_distutils"))
+        write(r, "pkgs/comms/py-pyserial/files/patch-serial_tools_list__ports__posix.py", OSPATCH)
         write(r, "pkgs/dev/py-t/BUILD.bazel", port("python_pep517"))
         write(r, "pkgs/dev/py-t/files/patch-tests_test__x.py", TESTPATCH)
         write(r, "pkgs/dev/p5-Foo/BUILD.bazel", port("perl_mm"))
@@ -67,7 +67,7 @@ class Measure(unittest.TestCase):
         self.assertEqual(m["wrappers_with_patches"], 3)  # the cmake port is not a wrapper
         cls = {p["pkg"]: (p["class"], p["os_marker"]) for p in m["patched"]}
         self.assertEqual(cls["pkgs/dev/py-six"], ("build-compat", False))
-        self.assertEqual(cls["pkgs/net/py-pyserial"], ("source", True))
+        self.assertEqual(cls["pkgs/comms/py-pyserial"], ("source", True))
         self.assertEqual(cls["pkgs/dev/py-t"][0], "tests-only")
 
     def test_makefile_deps(self):

@@ -1,0 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/ofed/infiniband-diags/ibportstate/Makefile and ../Makefile.inc, read by hand: PROG=ibportstate, SRCS=ibportstate.c plus ibdiag_common.c ibdiag_sa.c (contrib/ofed/infiniband-diags/src, .PATH),
+# CFLAGS -DHAVE_CONFIG_H=1 -I contrib/ofed/infiniband-diags -I contrib/ofed/infiniband-diags/src and the infiniband headers of the build host, LIBADD=osmcomp ibmad ibumad (shared by path).
+_LIBS = ["//pkgs/devel/ofed-libs/complib:libosmcomp.so.3", "//pkgs/devel/ofed-libs/libibmad:libibmad.so.5", "//pkgs/devel/ofed-libs/libibumad:libibumad.so.1"]
+
+cc_binary(
+    name = "ibportstate",
+    srcs = [
+        "//pkgs/devel/ofed-src/infiniband-diags:src/ibportstate.c",
+        "//pkgs/devel/ofed-src/infiniband-diags:src/ibdiag_common.c",
+        "//pkgs/devel/ofed-src/infiniband-diags:src/ibdiag_sa.c",
+    ],
+    copts = [
+        "-DHAVE_CONFIG_H=1",
+        "-Ipkgs/devel/ofed-src/infiniband-diags",
+        "-Ipkgs/devel/ofed-src/infiniband-diags/src",
+    ],
+    deps = ["//pkgs/devel/ofed-src/infiniband-diags:headers", "//pkgs/devel/ofed-libs/complib:osmcomp_headers", "//pkgs/devel/ofed-libs/libibmad:ibmad_headers", "//pkgs/devel/ofed-libs/libibumad:ibumad_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

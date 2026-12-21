@@ -9,7 +9,7 @@ port(
     portname = "coverage_enable_subprocess",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_coverage_enable_subprocess_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-coverage:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-coverage:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

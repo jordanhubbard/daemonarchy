@@ -9,7 +9,7 @@ port(
     portname = "locket",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_locket_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/locket",

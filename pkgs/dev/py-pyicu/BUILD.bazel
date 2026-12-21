@@ -10,8 +10,8 @@ port(
     portname = "pyicu",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_pyicu_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     post_install = [
         "find ${STAGEDIR}/usr/local/lib/python3.12/site-packages -name '*.so' -exec strip {} +",
     ],

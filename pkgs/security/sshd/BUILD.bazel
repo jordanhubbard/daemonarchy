@@ -8,29 +8,29 @@ load("//pkgs/security:ssh.bzl", "SKSRCS", "SSH_COPTS")
 # + crypto (tcp_wrappers is not part of 1.7: no libwrap, no hosts.allow); the others linked shared by path as shipped. CONFS (moduli, sshd_config) are install matters.
 _PRE = [
     "//pkgs/security/libssh:libprivatessh.so.5",
-    "//pkgs/core/libutil:libutil.so.10",
+    "//pkgs/libc/libutil:libutil.so.10",
 ]
 _POST = ["//pkgs/security/libcrypto:libcrypto.so.35"]
 
 cc_binary(
     name = "sshd",
     srcs = [
-        "//third_party/openssh:sshd.c",
-        "//third_party/openssh:platform-listen.c",
-        "//third_party/openssh:servconf.c",
-        "//third_party/openssh:srclimit.c",
-        "//third_party/openssh:groupaccess.c",
-        "//third_party/openssh:auth2-methods.c",
-        "//third_party/openssh:dns.c",
-        "//third_party/openssh:fatal.c",
-        "//third_party/openssh:compat.c",
-        "//third_party/openssh:utf8.c",
-        "//third_party/openssh:authfd.c",
-        "//third_party/openssh:canohost.c",
+        "//pkgs/security/openssh:sshd.c",
+        "//pkgs/security/openssh:platform-listen.c",
+        "//pkgs/security/openssh:servconf.c",
+        "//pkgs/security/openssh:srclimit.c",
+        "//pkgs/security/openssh:groupaccess.c",
+        "//pkgs/security/openssh:auth2-methods.c",
+        "//pkgs/security/openssh:dns.c",
+        "//pkgs/security/openssh:fatal.c",
+        "//pkgs/security/openssh:compat.c",
+        "//pkgs/security/openssh:utf8.c",
+        "//pkgs/security/openssh:authfd.c",
+        "//pkgs/security/openssh:canohost.c",
 
     ] + SKSRCS,
     copts = SSH_COPTS,
-    deps = ["//third_party/openssh:openssh_hdrs"],
+    deps = ["//pkgs/security/openssh:openssh_hdrs"],
     linkopts = shared_link(_PRE)[0] + ["-lgssapi_krb5", "-lkrb5"] + shared_link(_POST)[0],
     additional_linker_inputs = _PRE + _POST,
     visibility = ["//visibility:public"],

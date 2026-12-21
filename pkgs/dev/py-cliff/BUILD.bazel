@@ -11,8 +11,8 @@ port(
     src = "@ports_hub//:devel_py_cliff_src",
     patches = glob(["files/patch-*"]),
     deps = [
-        "//pkgs/dev/py-pbr:pkg",
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-pbr:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/dev/py-autopage:pkg",
         "//pkgs/dev/py-cmd2:pkg",

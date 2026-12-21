@@ -1,0 +1,24 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/ofed/libibverbs/Makefile, read by hand: LIB=ibverbs, SHLIB_MAJOR=1, SRCS=cmd.c compat-1_0.c device.c enum_strs.c init.c marshall.c memory.c sysfs.c verbs.c (contrib/ofed/libibverbs, .PATH), VERSION_MAP=libibverbs.map, no LIBADD; CFLAGS -Icontrib/ofed/libibverbs. The infiniband and rdma
+# headers are the build host's (/usr/include), as the Makefile's -I of the installed include directory.
+freebsd_lib(
+    name = "ibverbs",
+    shlib_major = 1,
+    srcs = [
+        "//pkgs/devel/ofed-src/libibverbs:cmd.c",
+        "//pkgs/devel/ofed-src/libibverbs:compat-1_0.c",
+        "//pkgs/devel/ofed-src/libibverbs:device.c",
+        "//pkgs/devel/ofed-src/libibverbs:enum_strs.c",
+        "//pkgs/devel/ofed-src/libibverbs:init.c",
+        "//pkgs/devel/ofed-src/libibverbs:marshall.c",
+        "//pkgs/devel/ofed-src/libibverbs:memory.c",
+        "//pkgs/devel/ofed-src/libibverbs:sysfs.c",
+        "//pkgs/devel/ofed-src/libibverbs:verbs.c",
+    ],
+    copts = [
+        "-Ipkgs/devel/ofed-src/libibverbs",
+    ],
+    deps = ["//pkgs/devel/ofed-src/libibverbs:headers"],
+    version_map = "//pkgs/devel/ofed-src/libibverbs:libibverbs.map",
+)

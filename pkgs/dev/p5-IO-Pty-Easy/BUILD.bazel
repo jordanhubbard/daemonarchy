@@ -9,7 +9,7 @@ port(
     portname = "IO-Pty-Easy",
     system = "perl_mm",
     src = "@ports_hub//:devel_p5_IO_Pty_Easy_src",
-    deps = ["//pkgs/dev/p5-IO-Tty:pkg"],
+    deps = ["//pkgs/devel/p5-IO-Tty:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "makemaker",

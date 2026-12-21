@@ -6,11 +6,11 @@ load("//pkgs/security/krb5:mit.bzl", "mit_lib", "mit_et")
 # header target kadm5clnt_mit_headers). The libkadm5clnt.so link is not made.
 package(default_visibility = ["//visibility:public"])
 
-_S = "//third_party/krb5:src/"
+_S = "//pkgs/security/krb5-src:src/"
 
-mit_et("//third_party/krb5:src/lib/kadm5/kadm_err.et")
+mit_et("//pkgs/security/krb5-src:src/lib/kadm5/kadm_err.et")
 
-mit_et("//third_party/krb5:src/lib/kadm5/chpass_util_strings.et")
+mit_et("//pkgs/security/krb5-src:src/lib/kadm5/chpass_util_strings.et")
 
 # INCSDIR=${INCLUDEDIR}/kadm5: admin.h and the two generated headers, as <kadm5/...> (the other kadm5 headers are found with -I src/lib).
 [
@@ -21,7 +21,7 @@ mit_et("//third_party/krb5:src/lib/kadm5/chpass_util_strings.et")
         cmd = "cp $< $@",
     )
     for h, s in [
-        ("admin.h", "//third_party/krb5:src/lib/kadm5/admin.h"),
+        ("admin.h", "//pkgs/security/krb5-src:src/lib/kadm5/admin.h"),
         ("kadm_err.h", "kadm_err.h"),
         ("chpass_util_strings.h", "chpass_util_strings.h"),
     ]
@@ -48,8 +48,8 @@ mit_lib(
         "clnt_privs.c",
     ]],
     copts = [
-        "-Ithird_party/krb5/src/lib",
-        "-Ithird_party/krb5/src/lib/kadm5",
+        "-Ipkgs/security/krb5-src/src/lib",
+        "-Ipkgs/security/krb5-src/src/lib/kadm5",
     ],
     hdrs = [
         "kadm_err.h",

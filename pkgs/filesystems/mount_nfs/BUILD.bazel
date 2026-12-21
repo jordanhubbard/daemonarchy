@@ -1,0 +1,28 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# sbin/mount_nfs/Makefile: SRCS=mount_nfs.c mounttab.c, CFLAGS+=-DNFS -I${UMNTALL} with .PATH
+# usr.sbin/rpc.umntall (mounttab.c is not local), LIBADD=util (shared by path as shipped).
+_LIBS = ["//pkgs/libc/libutil:libutil.so.10"]
+
+cc_binary(
+    name = "mount_nfs",
+    srcs = [
+        "mount_nfs.c",
+        "//pkgs/net/rpc.umntall:mounttab.c",
+        "//pkgs/net/rpc.umntall:mounttab.h",
+    ],
+    copts = [
+        "-DNFS",
+        "-Ipkgs/net/rpc.umntall",
+    ],
+    deps = ["//pkgs/libc/libutil:util_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "mount_nfs.8",
+])

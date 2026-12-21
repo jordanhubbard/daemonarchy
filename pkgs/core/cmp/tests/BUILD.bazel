@@ -4,7 +4,7 @@ load("//build:atf_test.bzl", "atf_tests")
 atf_tests(
     testsdir = "/usr/tests/usr.bin/cmp",
     sh = {
-        "cmp_test": "//third_party/netbsd-tests:usr.bin/cmp/t_cmp.sh",
+        "cmp_test": "//pkgs/devel/netbsd-tests:usr.bin/cmp/t_cmp.sh",
         "cmp_test2": "cmp_test2.sh",
     },
     files = ["b_flag.out", "bl_flag.out"],

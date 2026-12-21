@@ -3,7 +3,7 @@ load("//build:lib.bzl", "shared_link")
 
 # sbin/routed/Makefile: SRCS=if.c input.c main.c output.c parms.c radix.c rdisc.c table.c trace.c,
 # LIBADD=md (shared by path as shipped). rtquery is the SUBDIR, in rtquery/.
-_LIBS = ["//pkgs/core/libmd:libmd.so.7"]
+_LIBS = ["//pkgs/libc/libmd:libmd.so.7"]
 
 cc_binary(
     name = "routed",
@@ -21,7 +21,7 @@ cc_binary(
         "table.c",
         "trace.c",
     ],
-    deps = ["//pkgs/core/libmd:md_headers"],
+    deps = ["//pkgs/libc/libmd:md_headers"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

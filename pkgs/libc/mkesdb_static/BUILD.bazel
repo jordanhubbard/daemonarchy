@@ -1,0 +1,21 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.bin/mkesdb_static/Makefile, read by hand: PROG=mkesdb_static, SRCS=citrus_bcs.c citrus_db_factory.c citrus_db_hash.c citrus_lookup_factory.c (lib/libc/iconv, .PATH) plus lex.l and yacc.y of usr.bin/mkesdb
+# (Makefile.inc), NO_SHARED=yes so it links static, CFLAGS -I usr.bin/mkesdb -I lib/libc/iconv. It is a build tool and is not installed.
+
+cc_binary(
+    name = "mkesdb_static",
+    srcs = [
+        "//pkgs/libc/libc:iconv/citrus_bcs.c",
+        "//pkgs/libc/libc:iconv/citrus_db_factory.c",
+        "//pkgs/libc/libc:iconv/citrus_db_hash.c",
+        "//pkgs/libc/libc:iconv/citrus_lookup_factory.c",
+        "//pkgs/libc/mkesdb:ldef.h",
+        "//pkgs/libc/libc:iconv_headers",
+        "//pkgs/libc/mkesdb:lex_c",
+        "//pkgs/libc/mkesdb:yacc_c",
+    ],
+    copts = ["-Ipkgs/libc/mkesdb", "-Ipkgs/libc/libc/iconv"],
+    linkopts = ["-static", "-Wl,--no-pie"],
+    visibility = ["//visibility:public"],
+)

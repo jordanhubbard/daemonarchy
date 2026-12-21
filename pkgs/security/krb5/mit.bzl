@@ -15,12 +15,12 @@ ends up in the generated files.
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//build:lib.bzl", "freebsd_lib", "shared_link")
 
-_S = "//third_party/krb5:src/"
-_COMMON_SRCS = ["//third_party/krb5:headers", "//pkgs/security/krb5/include:static_headers"]
+_S = "//pkgs/security/krb5-src:src/"
+_COMMON_SRCS = ["//pkgs/security/krb5-src:headers", "//pkgs/security/krb5/include:static_headers"]
 _COPTS = [
     "-Wno-deprecated-non-prototype",
     "-Wno-unused-parameter",
-    "-Ithird_party/krb5/src/include",
+    "-Ipkgs/security/krb5-src/src/include",
     "-Ipkgs/security/krb5/include",
 ]
 
@@ -70,7 +70,7 @@ def mit_lib(name, srcs, shlib_major = 122, so = None, shared_deps = [], static_d
         if version_map:
             link.append("-Wl,--no-undefined-version")
     allsrcs = srcs + extra_srcs + _COMMON_SRCS
-    allcopts = (_COPTS if base_copts else []) + (["-Ithird_party/openssl/include"] if openssl else []) + copts
+    allcopts = (_COPTS if base_copts else []) + (["-Ipkgs/security/openssl-src/include"] if openssl else []) + copts
     deps = _uniq(hdr_deps + ["//pkgs/security/krb5/include:headers"] + (["//pkgs/security/krb5/util/et:com_err_headers"] if com_err else []) + (["//pkgs/security/krb5/include:openssl_headers"] if openssl else []))
     freebsd_lib(name = name, shlib_major = None, srcs = allsrcs, hdrs = hdrs, textual_hdrs = textual_hdrs, copts = allcopts, includes = includes, deps = deps)
     if not (shlib_major or so):
@@ -102,7 +102,7 @@ def mit_prog(name, srcs, shared_deps = [], static_deps = [], hdr_deps = [], copt
     cc_binary(
         name = name,
         srcs = srcs + extra_srcs + _COMMON_SRCS,
-        copts = _COPTS + (["-Ithird_party/openssl/include"] if openssl else []) + copts,
+        copts = _COPTS + (["-Ipkgs/security/openssl-src/include"] if openssl else []) + copts,
         deps = _uniq(hdr_deps + ["//pkgs/security/krb5/include:headers", "//pkgs/security/krb5/util/et:com_err_headers"] + static_deps),
         linkopts = linkopts + extra_linkopts,
         additional_linker_inputs = extra,

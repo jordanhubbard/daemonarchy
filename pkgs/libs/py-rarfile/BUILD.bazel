@@ -10,7 +10,7 @@ port(
     portname = "rarfile",
     system = "python_distutils",
     src = "@ports_hub//:archivers_py_rarfile_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

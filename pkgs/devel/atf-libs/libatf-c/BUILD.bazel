@@ -1,0 +1,45 @@
+load("//pkgs/libc/libc:libc.bzl", "static_archive")
+load("//pkgs/devel/libz:zl.bzl", "freebsd_lib_ex")
+
+# lib/atf/libatf-c/Makefile, read by hand: LIB=atf-c, PRIVATELIB (libprivateatf-c.so.1), SHLIB_MAJOR=1, SRCS the 15 files of
+# contrib/atf/atf-c and atf-c/detail (.PATH), CFLAGS+=-DHAVE_CONFIG_H -I contrib/atf and, from Makefile.inc, -DATF_BUILD_CC/CFLAGS/CPP/CPPFLAGS/CXX/CXXFLAGS ("cc", "-Wall", "cpp", "", "c++", "-Wall"), WARNS=3 (warning level only), no LIBADD.
+# INCS (atf-c/*.h, atf-c.h) go to /usr/include. The tests subdirectory is not built here.
+#   :libprivateatf-c.so.1   the shared object
+#   :libprivateatf-c_a      libprivateatf-c.a
+freebsd_lib_ex(
+    name = "atf-c",
+    shlib_major = 1,
+    private = True,
+    srcs = [
+        "//pkgs/devel/atf-src:atf-c/build.c",
+        "//pkgs/devel/atf-src:atf-c/check.c",
+        "//pkgs/devel/atf-src:atf-c/detail/dynstr.c",
+        "//pkgs/devel/atf-src:atf-c/detail/env.c",
+        "//pkgs/devel/atf-src:atf-c/error.c",
+        "//pkgs/devel/atf-src:atf-c/detail/fs.c",
+        "//pkgs/devel/atf-src:atf-c/detail/list.c",
+        "//pkgs/devel/atf-src:atf-c/detail/map.c",
+        "//pkgs/devel/atf-src:atf-c/detail/process.c",
+        "//pkgs/devel/atf-src:atf-c/detail/sanity.c",
+        "//pkgs/devel/atf-src:atf-c/detail/text.c",
+        "//pkgs/devel/atf-src:atf-c/detail/user.c",
+        "//pkgs/devel/atf-src:atf-c/utils.c",
+        "//pkgs/devel/atf-src:atf-c/tc.c",
+        "//pkgs/devel/atf-src:atf-c/tp.c",
+        "//pkgs/devel/atf-src:atf-c/detail/tp_main.c",
+    ],
+    textual_hdrs = ["//pkgs/devel/atf-src:headers"],
+    copts = [
+        "-DHAVE_CONFIG_H",
+        "-Ipkgs/devel/atf-src",
+        "-DATF_BUILD_CC=\\\"cc\\\"",
+        "-DATF_BUILD_CFLAGS=\\\"-Wall\\\"",
+        "-DATF_BUILD_CPP=\\\"cpp\\\"",
+        "-DATF_BUILD_CPPFLAGS=\\\"\\\"",
+        "-DATF_BUILD_CXX=\\\"c++\\\"",
+        "-DATF_BUILD_CXXFLAGS=\\\"-Wall\\\"",
+    ],
+    includes = ["../../atf-src"],
+)
+
+static_archive(name = "libprivateatf-c_a", out = "libprivateatf-c.a", deps = [":atf-c"], visibility = ["//visibility:public"])

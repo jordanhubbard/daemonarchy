@@ -10,7 +10,7 @@ port(
     system = "gnu_configure",
     src = "@ports_hub//:security_libretls_src",
     patches = glob(["files/patch-*"]),
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     configure_args = [],
     install_target = "install-strip",
     libtool = True,

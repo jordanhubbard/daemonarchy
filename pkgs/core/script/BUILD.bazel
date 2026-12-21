@@ -2,12 +2,12 @@ load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("//build:lib.bzl", "shared_link")
 
 # usr.bin/script/Makefile: PROG=script (script.c), LIBADD=util (shared by path).
-_LIBS = ["//pkgs/core/libutil:libutil.so.10"]
+_LIBS = ["//pkgs/libc/libutil:libutil.so.10"]
 
 cc_binary(
     name = "script",
     srcs = ["script.c"],
-    deps = ["//pkgs/core/libutil:util_headers"],
+    deps = ["//pkgs/libc/libutil:util_headers"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

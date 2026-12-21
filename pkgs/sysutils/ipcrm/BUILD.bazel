@@ -1,0 +1,27 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/ipcrm/Makefile, read by hand: SRCS=ipcrm.c ipc.c, LIBADD=kvm (linked shared by path), CFLAGS+=-I SRCTOP/usr.bin/ipcs
+# and .PATH of usr.bin/ipcs: ipc.c is not in this directory (checked), so it comes from usr.bin/ipcs.
+_LIBS = ["//pkgs/libc/libkvm:libkvm.so.7"]
+
+cc_binary(
+    name = "ipcrm",
+    srcs = ["ipcrm.c", "//pkgs/sysutils/ipcs:ipc.c", "//pkgs/sysutils/ipcs:ipc.h"],
+    copts = ["-Ipkgs/sysutils/ipcs"],
+    deps = ["//pkgs/libc/libkvm:kvm_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "man",
+    srcs = ["ipcrm.1"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ipcrm.1",
+])

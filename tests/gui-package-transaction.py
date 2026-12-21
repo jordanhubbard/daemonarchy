@@ -14,7 +14,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "apps/daemonarchy-pkg"))
+sys.path.insert(0, str(ROOT / "pkgs/sysutils/daemonarchy-pkg"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from daemonarchy_pkg import catalogue, engine, plan, repos, transaction, txview  # noqa: E402

@@ -1,0 +1,40 @@
+load("//build:snmp.bzl", "snmp_module")
+
+# usr.sbin/bsnmpd/modules/snmp_mibII/Makefile, read by hand (see snmp_bridge): SRCS=the twelve mibII*.c files of contrib/bsnmp/snmp_mibII (.PATH),
+# CFLAGS+=-I contrib/bsnmp/lib -I contrib/bsnmp/snmpd -DHAVE_ERR_H -DHAVE_GETADDRINFO -DHAVE_STRLCPY -DHAVE_SYS_TREE_H. No LIBADD.
+snmp_module(
+    mod = "mibII",
+    srcs = [
+        "//pkgs/net/bsnmp:snmp_mibII/mibII.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_begemot.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_ifmib.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_ifstack.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_interfaces.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_ip.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_ipaddr.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_nettomedia.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_rcvaddr.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_route.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_tcp.c",
+        "//pkgs/net/bsnmp:snmp_mibII/mibII_udp.c",
+    ],
+    hdrs = [
+        "//pkgs/net/bsnmp:snmp_mibII/mibII.h",
+        "//pkgs/net/bsnmp:snmp_mibII/snmp_mibII.h",
+        "//pkgs/net/bsnmp:lib_headers",
+        "//pkgs/net/bsnmp:snmpd_headers",
+    ],
+    xsym = "ipAddrTable ifTable ifRcvAddressEntry ifMIB ipMIB tcpMIB udpMIB ipForward ifIndex linkDown linkUp",
+    tree_def = "//pkgs/net/bsnmp:snmp_mibII/mibII_tree.def",
+    copts = [
+        "-Ipkgs/net/bsnmp/lib",
+        "-Ipkgs/net/bsnmp/snmpd",
+        "-DHAVE_ERR_H",
+        "-DHAVE_GETADDRINFO",
+        "-DHAVE_SYS_TREE_H",
+    ],
+    deps = [
+    ],
+    shared_deps = [
+    ],
+)

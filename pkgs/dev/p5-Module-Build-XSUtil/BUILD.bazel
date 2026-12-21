@@ -9,7 +9,7 @@ port(
     portname = "Module-Build-XSUtil",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Module_Build_XSUtil_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-Devel-CheckCompiler:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-Devel-CheckCompiler:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

@@ -11,11 +11,11 @@ _LIBS = [
 cc_binary(
     name = "ssh-pkcs11-helper",
     srcs = [
-        "//third_party/openssh:ssh-pkcs11-helper.c",
-        "//third_party/openssh:ssh-pkcs11.c",
+        "//pkgs/security/openssh:ssh-pkcs11-helper.c",
+        "//pkgs/security/openssh:ssh-pkcs11.c",
     ] + SKSRCS,
     copts = SSH_COPTS,
-    deps = ["//third_party/openssh:openssh_hdrs"],
+    deps = ["//pkgs/security/openssh:openssh_hdrs"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

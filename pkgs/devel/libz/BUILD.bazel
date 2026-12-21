@@ -1,0 +1,59 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libz/Makefile, read by hand: LIB=z, SHLIB_MAJOR=6; SRCS are the 15 zlib files on .PATH
+# sys/contrib/zlib plus zopen.c (lib/libz); CFLAGS -D_LARGEFILE64_SOURCE=1 -DHAVE_HIDDEN, -DUNALIGNED_OK on
+# amd64; Symbol.map with the library's Versions.def. No LIBADD. The zlib.pc file is not built here.
+freebsd_lib(
+    name = "z",
+    shlib_major = 6,
+    srcs = [
+        "//pkgs/kernel/core/contrib/zlib:adler32.c",
+        "//pkgs/kernel/core/contrib/zlib:compress.c",
+        "//pkgs/kernel/core/contrib/zlib:crc32.c",
+        "//pkgs/kernel/core/contrib/zlib:deflate.c",
+        "//pkgs/kernel/core/contrib/zlib:gzclose.c",
+        "//pkgs/kernel/core/contrib/zlib:gzlib.c",
+        "//pkgs/kernel/core/contrib/zlib:gzread.c",
+        "//pkgs/kernel/core/contrib/zlib:gzwrite.c",
+        "//pkgs/kernel/core/contrib/zlib:infback.c",
+        "//pkgs/kernel/core/contrib/zlib:inffast.c",
+        "//pkgs/kernel/core/contrib/zlib:inflate.c",
+        "//pkgs/kernel/core/contrib/zlib:inftrees.c",
+        "//pkgs/kernel/core/contrib/zlib:trees.c",
+        "//pkgs/kernel/core/contrib/zlib:uncompr.c",
+        "//pkgs/kernel/core/contrib/zlib:zutil.c",
+        "zopen.c",
+    ],
+    hdrs = [
+        "//pkgs/kernel/core/contrib/zlib:crc32.h",
+        "//pkgs/kernel/core/contrib/zlib:deflate.h",
+        "//pkgs/kernel/core/contrib/zlib:gzguts.h",
+        "//pkgs/kernel/core/contrib/zlib:inffast.h",
+        "//pkgs/kernel/core/contrib/zlib:inffixed.h",
+        "//pkgs/kernel/core/contrib/zlib:inflate.h",
+        "//pkgs/kernel/core/contrib/zlib:inftrees.h",
+        "//pkgs/kernel/core/contrib/zlib:trees.h",
+        "//pkgs/kernel/core/contrib/zlib:zconf.h",
+        "//pkgs/kernel/core/contrib/zlib:zlib.h",
+        "//pkgs/kernel/core/contrib/zlib:zutil.h",
+    ],
+    copts = [
+        "-D_LARGEFILE64_SOURCE=1",
+        "-DHAVE_HIDDEN",
+        "-I.",
+        "-Ipkgs/kernel/core/contrib/zlib",
+    ] + select({
+        "@platforms//cpu:x86_64": ["-DUNALIGNED_OK"],
+        "//conditions:default": [],
+    }),
+    includes = ["../../kernel/core/contrib/zlib"],
+    symbol_map = "Symbol.map",
+    version_def = "Versions.def",
+)
+
+exports_files(["zl.bzl", "Versions.def"], visibility = ["//visibility:public"])
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "zopen.3",
+])

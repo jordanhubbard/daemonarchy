@@ -140,13 +140,13 @@ nix_pkg(
     pkg = ":sample_upstream_legacy_pkg",
 )
 
-# 4. Kernel package (stratum = "kernel") providing //kernel/linuxdrv:kbi and a Linux-ABI driver requiring it.
+# 4. Kernel package (stratum = "kernel") providing //pkgs/kernel/linuxdrv:kbi and a Linux-ABI driver requiring it.
 daemonarchy_pkg(
     name = "sample_kernel_pkg",
     files = {
         "fixtures/sample_drv.ko": "boot/kernel:0555",
     },
-    kbi_provides = ["//kernel/linuxdrv:kbi"],
+    kbi_provides = ["//pkgs/kernel/linuxdrv:kbi"],
     origin = "build/tests/sample_kernel",
     owner = "compatibility",
     pname = "sample-kernel",
@@ -163,7 +163,7 @@ nix_pkg(
 kmod_linux_pkg(
     name = "sample_linux_drv_pkg",
     aliases = ["sample-drv"],
-    kbi = "//kernel/linuxdrv:kbi",
+    kbi = "//pkgs/kernel/linuxdrv:kbi",
     module = "fixtures/sample_drv.ko",
     owner = "compatibility",
     pname = "sample-linux-drv",
@@ -186,7 +186,7 @@ nix_system_index(
         ":sample_upstream_legacy_nix",
         ":sample_kernel_nix",
         ":sample_linux_drv_nix",
-        "//system/shims:shims_nix",
+        "//pkgs/core/shims:shims_nix",
     ],
 )
 
@@ -222,7 +222,7 @@ filegroup(
 
 filegroup(
     name = "linuxdrv_kbi_digest",
-    srcs = ["//kernel/linuxdrv:kbi"],
+    srcs = ["//pkgs/kernel/linuxdrv:kbi"],
     output_group = "digest",
 )
 
@@ -287,7 +287,7 @@ sh_test(
         "//build/closure:mkdist.py",
         "//build/dist:dist.py",
         "//profiles:manifests",
-        "//system/installer:daemonarchy_install",
+        "//pkgs/sysutils/daemonarchy-install:daemonarchy_install",
     ],
 )
 
@@ -359,6 +359,18 @@ sh_test(
         "//build/fetch:rename_taxonomy.py",
         "//build/fetch:taxonomy-base.tsv",
         "//build/fetch:taxonomy-map.tsv",
+        "//build/fetch:freebsd-path-map.json",
+    ],
+)
+
+sh_test(
+    name = "genpathmap_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_genpathmap.py"],
+    data = [
+        "test_genpathmap.py",
+        "//build/fetch:genpathmap.py",
+        "//build/fetch:gentaxonomy.py",
         "//build/fetch:freebsd-path-map.json",
     ],
 )

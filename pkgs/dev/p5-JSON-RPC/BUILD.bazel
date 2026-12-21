@@ -11,7 +11,7 @@ port(
     system = "perl_build",
     src = "@ports_hub//:devel_p5_JSON_RPC_src",
     deps = [
-        "//pkgs/dev/p5-Module-Build:pkg",
+        "//pkgs/devel/p5-Module-Build:pkg",
         "//pkgs/dev/p5-Class-Accessor-Lite:pkg",
         "//pkgs/libs/p5-JSON:pkg",
         "//pkgs/libs/p5-JSON-XS:pkg",

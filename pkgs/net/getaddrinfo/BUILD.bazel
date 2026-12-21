@@ -1,0 +1,29 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/getaddrinfo/Makefile, read by hand: PROG=getaddrinfo, SRCS=getaddrinfo.c tables.h, CFLAGS+=-I lib/libnetbsd -I. ,
+# LIBADD=netbsd util (netbsd is the INTERNALLIB static archive, linked in; util shared by path). tables.h is
+# `LC_ALL=C awk -f tables.awk sys/sys/socket.h`.
+_LIBS = ["//pkgs/libc/libutil:libutil.so.10"]
+
+genrule(
+    name = "tables_h",
+    srcs = ["tables.awk", "//pkgs/kernel/core/sys:socket.h"],
+    outs = ["tables.h"],
+    cmd = "LC_ALL=C awk -f $(location tables.awk) $(location //pkgs/kernel/core/sys:socket.h) > $@",
+)
+
+cc_binary(
+    name = "getaddrinfo",
+    srcs = ["getaddrinfo.c", ":tables_h"],
+    copts = ["-Ipkgs/libc/libnetbsd", "-Ipkgs/net/getaddrinfo", "-I$(BINDIR)/pkgs/net/getaddrinfo"],
+    deps = ["//pkgs/libc/libnetbsd:netbsd", "//pkgs/libc/libutil:util_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "getaddrinfo.1",
+])

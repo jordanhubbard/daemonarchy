@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+# libexec/atf/atf-check/Makefile, read by hand: PROG_CXX=atf-check (installed in /usr/libexec), SRCS=atf-check.cpp from contrib/atf/atf-sh (.PATH),
+# CFLAGS+=-I contrib/atf -DATF_SHELL='"/bin/sh"', CXXSTD=gnu++20, LIBADD=atf_cxx (libprivateatf-c++, which pulls libprivateatf-c). Linked with the C++
+# driver: the two ATF libraries, then libc++, libcxxrt, libm and libgcc_s by path (//lib/libc++:cxx.bzl), as installed.
+_LIBS = [
+    "//pkgs/devel/atf-libs/libatf-c++:libprivateatf-c++.so.2",
+    "//pkgs/devel/atf-libs/libatf-c:libprivateatf-c.so.1",
+]
+
+cc_binary(
+    name = "atf-check",
+    srcs = ["//pkgs/devel/atf-src:atf-sh/atf-check.cpp", "//pkgs/devel/atf-src:headers"],
+    copts = ["-DHAVE_CONFIG_H", "-Ipkgs/devel/atf-src", "-DATF_SHELL=\\\"/bin/sh\\\"", "-std=gnu++20"],
+    linkopts = cxx_link(_LIBS)[0],
+    additional_linker_inputs = cxx_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

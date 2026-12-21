@@ -7,7 +7,7 @@ load("//build:lib.bzl", "shared_link")
 # install step. The tests subdirectory is not converted here. as.c and as.h are also used by usr.sbin/traceroute6.
 exports_files(["as.c", "as.h"])
 
-_LIBS = ["//pkgs/libs/libipsec:libipsec.so.4"]
+_LIBS = ["//pkgs/security/libipsec:libipsec.so.4"]
 
 cc_binary(
     name = "traceroute",
@@ -21,7 +21,7 @@ cc_binary(
         "//build/config:casper_on": ["-DWITH_CASPER"],
         "//conditions:default": [],
     }),
-    deps = ["//pkgs/libs/libipsec:ipsec_headers"],
+    deps = ["//pkgs/security/libipsec:ipsec_headers"],
     linkopts = shared_link(_LIBS)[0] + select({
         "//build/config:casper_on": ["-lcasper", "-lcap_dns"],
         "//conditions:default": [],

@@ -10,7 +10,7 @@ port(
     portname = "traits",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_traits_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

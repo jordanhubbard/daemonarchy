@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:archivers_py_lz4_src",
     deps = [
         "//pkgs/dev/py-pkgconfig:pkg",
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-setuptools-scm:pkg",
         "//pkgs/dev/py-wheel:pkg",
     ],

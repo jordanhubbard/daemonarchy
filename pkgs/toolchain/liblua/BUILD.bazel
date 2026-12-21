@@ -1,0 +1,53 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/liblua/Makefile: INTERNALLIB (a static archive only, so no shared object), LIBADD=m. SRCS are the core and
+# library files of contrib/lua/src, CFLAGS+= -I${.CURDIR} -I${.CURDIR}/modules -I${LUASRC} and
+# -DLUA_PROGNAME="${PROG}" (empty for a library). BOOTSTRAPPING is not defined.
+exports_files(["luaconf.local.h"])
+
+freebsd_lib(
+    name = "lua",
+    shlib_major = None,
+    srcs = [
+        "//pkgs/lang/lua:src/lapi.c",
+        "//pkgs/lang/lua:src/lcode.c",
+        "//pkgs/lang/lua:src/lctype.c",
+        "//pkgs/lang/lua:src/ldebug.c",
+        "//pkgs/lang/lua:src/ldo.c",
+        "//pkgs/lang/lua:src/ldump.c",
+        "//pkgs/lang/lua:src/lfunc.c",
+        "//pkgs/lang/lua:src/lgc.c",
+        "//pkgs/lang/lua:src/linit.c",
+        "//pkgs/lang/lua:src/llex.c",
+        "//pkgs/lang/lua:src/lmem.c",
+        "//pkgs/lang/lua:src/lobject.c",
+        "//pkgs/lang/lua:src/lopcodes.c",
+        "//pkgs/lang/lua:src/lparser.c",
+        "//pkgs/lang/lua:src/lstate.c",
+        "//pkgs/lang/lua:src/lstring.c",
+        "//pkgs/lang/lua:src/ltable.c",
+        "//pkgs/lang/lua:src/ltm.c",
+        "//pkgs/lang/lua:src/lundump.c",
+        "//pkgs/lang/lua:src/lvm.c",
+        "//pkgs/lang/lua:src/lzio.c",
+        "//pkgs/lang/lua:src/lauxlib.c",
+        "//pkgs/lang/lua:src/lbaselib.c",
+        "//pkgs/lang/lua:src/lcorolib.c",
+        "//pkgs/lang/lua:src/ldblib.c",
+        "//pkgs/lang/lua:src/liolib.c",
+        "//pkgs/lang/lua:src/lmathlib.c",
+        "//pkgs/lang/lua:src/loslib.c",
+        "//pkgs/lang/lua:src/lstrlib.c",
+        "//pkgs/lang/lua:src/ltablib.c",
+        "//pkgs/lang/lua:src/lutf8lib.c",
+        "//pkgs/lang/lua:src/loadlib.c",
+        "luaconf.local.h",
+    ],
+    hdrs = ["//pkgs/lang/lua:headers"],
+    copts = [
+        "-Ipkgs/toolchain/liblua",
+        "-Ipkgs/lang/lua/src",
+        "-DLUA_PROGNAME=\\\"\\\"",
+    ],
+    includes = [".", "../../lang/lua/src"],
+)

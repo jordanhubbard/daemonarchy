@@ -9,7 +9,7 @@ port(
     portname = "opentelemetry-api",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_opentelemetry_api_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg", "//pkgs/dev/py-typing-extensions:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg", "//pkgs/dev/py-typing-extensions:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/opentelemetry-api",

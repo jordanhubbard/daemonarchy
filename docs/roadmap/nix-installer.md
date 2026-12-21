@@ -113,7 +113,7 @@ starts services from the profile: services still come from the base system.
 ## The 1.7 installer (INSTALL-001)
 
 The shell backend above was the first step (a set directory, `nix-install`, the 1.6 installer around it). INSTALL-001 replaces
-the 1.6 installer entirely with a Nix-only installer written in Python (standard library only) in `system/installer`
+the 1.6 installer entirely with a Nix-only installer written in Python (standard library only) in `pkgs/sysutils/daemonarchy-install`
 (`daemonarchy_install`). `bsdinstall`, the distribution sets and `package_backend=pkg` are not carried over; the sources of a
 set are local peers, S3 and GitHub in the [DIST-001](distribution-format.md) format.
 
@@ -206,7 +206,7 @@ The kernel and modules on the ESP assume the BOOT-001 decisions (preloaded ZFS m
 ### Distribution manifests (operator directive 2026-12-21; schema DIST-002)
 
 Manifests are first-class: a release engineer defines any manifest and its set, and the installer consumes it at install time
-(`system/installer/daemonarchy_install/manifests.py`). The schema, composition and the manifest-to-set tool are
+(`pkgs/sysutils/daemonarchy-install/daemonarchy_install/manifests.py`). The schema, composition and the manifest-to-set tool are
 [distribution-manifests.md](distribution-manifests.md) (`build/closure`); this is the consumer.
 
 - **Two objects.** The *choice list* (catalog, `daemonarchy-profiles/1`, written by `mkdist.py catalog`: `id` `NAME-ARCH`, `set`, `manifest`

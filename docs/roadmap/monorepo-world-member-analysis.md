@@ -31,7 +31,7 @@
 | Target | Members |
 |---|---|
 | //pkgs/core | 1082 |
-| //kernel/core | 654 |
+| //pkgs/kernel/core | 654 |
 | //tests | 498 |
 | //drivers/native | 286 |
 | //pkgs/libs | 201 |
@@ -43,14 +43,14 @@
 | //pkgs/containers (virtualization) | 11 |
 | //drivers/linux | 5 |
 | //pkgs/sys | 4 |
-| //kernel/linuxabi | 4 |
-| //kernel/linuxdrv | 3 |
+| //pkgs/kernel/linuxabi | 4 |
+| //pkgs/kernel/linuxdrv | 3 |
 
 ## Findings
 
 1. **Two Kerberos stacks (86 members).** `kerberos5/` (Heimdal, 46) and `krb5/` (MIT, 40) both build the GSSAPI, krb5 and kadm5 libraries and servers. One should go. Both also exist as ports (`security/heimdal`, `security/krb5`).
 2. **Vendored upstream also in ports (212 members).** The same upstream is built once from `contrib/` or `crypto/` and once as a port, which splits SONAME ownership. Largest: LLVM (54, `devel/llvm21`), OpenZFS (46), OpenSSH (15), OpenSSL, NTP, ncurses, libarchive, zstd, unbound and wpa (table below). The plan wants one canonical target per upstream. The in-tree tools (`tar`, `cpio`, `unzip`, `pkgconf`, `ssh`, ...) keep their own targets and depend on the canonical library target.
-3. **Kernel (654 members): `//sys:kernel` and its modules.** 286 go to `//drivers/native`; 5 Linux-ABI drivers (iwlwifi, rtw88, rtw89, ath10k, linuxkpi_wlan) belong under `//drivers/linux` or the linuxdrv KBI; 4 to `//kernel/linuxabi`; the rest (filesystems, netgraph, ipfw, geom, crypto framework) stay under `//kernel/core`. `ports/*-kmod` drivers such as drm-kmod are not world members and belong in `//drivers/linux` as well.
+3. **Kernel (654 members): `//sys:kernel` and its modules.** 286 go to `//drivers/native`; 5 Linux-ABI drivers (iwlwifi, rtw88, rtw89, ath10k, linuxkpi_wlan) belong under `//drivers/linux` or the linuxdrv KBI; 4 to `//pkgs/kernel/linuxabi`; the rest (filesystems, netgraph, ipfw, geom, crypto framework) stay under `//pkgs/kernel/core`. `ports/*-kmod` drivers such as drm-kmod are not world members and belong in `//drivers/linux` as well.
 4. **Tests and build tools (498).** `tests/` programs (280) and the `tools/` build-verification set (218) are not packages. They belong under `//tests`.
 5. **`stand/` (27 members, replace by intent).** The i386 BIOS loaders (`boot0`, `boot2`, `btx`, `cdboot`, `pxeldr`, `gptzfsboot` and the rest, 17 members), `userboot` (3) and `kboot` (1) have no place in an amd64/aarch64 EFI system. The EFI loaders and `boot1` (6) are what boot the kernel today; the replacement must cover the same intent: boot the kernel and the already supported ZFS boot environments. Netboot is hypothetical.
 6. **`rescue/` is not a world member and should not become one.** Booting from ZFS boot environments (already supported) replaces the static crunch. If the plan's `//profiles/rescue` is kept at all, it should be a profile built from ordinary packages, not a crunched binary; a netboot recovery tool is hypothetical.

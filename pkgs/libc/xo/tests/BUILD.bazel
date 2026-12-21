@@ -1,0 +1,33 @@
+load("//build:atf_test.bzl", "atf_tests")
+
+# usr.bin/xo/tests/Makefile, read by hand: ATF_TESTS_SH (1); 16 data files (testsFILES) installed in /usr/tests/usr.bin/xo with the Kyuafile bsd.test.mk generates.
+atf_tests(
+    testsdir = "/usr/tests/usr.bin/xo",
+    sh = {
+        "functional_test": "functional_test.sh",
+    },
+    scripts = {
+        "xo_01": "//pkgs/textproc/libxo/tests:xo/xo_01.sh",
+    },
+    files = [
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.H.err",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.H.out",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.HIPx.err",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.HIPx.out",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.HP.err",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.HP.out",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.J.err",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.J.out",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.JP.err",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.JP.out",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.T.err",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.T.out",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.X.err",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.X.out",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.XP.err",
+        "//pkgs/textproc/libxo/tests:xo/saved/xo_01.XP.out",
+    ],
+    defaults = {
+        "shared": ["//pkgs/devel/libxo/libxo:libxo.so.0"],
+    },
+)

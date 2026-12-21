@@ -11,7 +11,7 @@ PkgOutputInfo = provider(
     fields = {
         "pname": "Canonical unique Nix package name (e.g. 'system-shims', 'core-echo').",
         "version": "Package version string.",
-        "origin": "Canonical monorepo package path (e.g. 'system/shims', 'pkgs/core/echo').",
+        "origin": "Canonical monorepo package path (e.g. 'pkgs/core/shims', 'pkgs/core/echo').",
         "owner": "Owning Literate AI Component ID under components/.",
         "stratum": "Dependency stratum: bootstrap | kernel | core | system | app.",
         "root": "Optional tree artifact directory containing DESTDIR-relative files (e.g. from upstream_build).",

@@ -9,7 +9,7 @@ port(
     portname = "annotated-types",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_annotated_types_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/annotated-types",

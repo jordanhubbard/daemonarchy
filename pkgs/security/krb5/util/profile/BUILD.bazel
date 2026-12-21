@@ -5,14 +5,14 @@ load("//pkgs/security/krb5:mit.bzl", "mit_et", "mit_archive")
 # CFLAGS -fPIC (the toolchain's PIC feature) -I src/util/profile -I src/util/et -I krb5/include -I src/include.
 package(default_visibility = ["//visibility:public"])
 
-_S = "//third_party/krb5:src/"
+_S = "//pkgs/security/krb5-src:src/"
 
-mit_et("//third_party/krb5:src/util/profile/prof_err.et")
+mit_et("//pkgs/security/krb5-src:src/util/profile/prof_err.et")
 
 # profile.h: `cat profile.hin prof_err.h > profile.h` (Makefile.profile).
 genrule(
     name = "profile_h",
-    srcs = ["//third_party/krb5:src/util/profile/profile.hin", "prof_err.h"],
+    srcs = ["//pkgs/security/krb5-src:src/util/profile/profile.hin", "prof_err.h"],
     outs = ["profile.h"],
     cmd = "cat $(SRCS) > $@",
 )
@@ -32,8 +32,8 @@ mit_archive(
     copts = [
         "-DHAS_STDARG",
         "-DLIBDIR=\\\"/usr/lib\\\"",
-        "-Ithird_party/krb5/src/util/profile",
-        "-Ithird_party/krb5/src/util/et",
+        "-Ipkgs/security/krb5-src/src/util/profile",
+        "-Ipkgs/security/krb5-src/src/util/et",
     ],
     hdrs = [
         "profile.h",

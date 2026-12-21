@@ -10,7 +10,7 @@ port(
     portname = "langid",
     system = "python_distutils",
     src = "@ports_hub//:textproc_py_langid_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg"],
     configure_args = [],
     make_args = [],
     post_extract = [

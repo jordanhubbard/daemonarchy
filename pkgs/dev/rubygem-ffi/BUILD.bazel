@@ -9,7 +9,7 @@ port(
     portname = "ffi",
     system = "gem",
     src = "@ports_hub//:devel_rubygem_ffi_src",
-    deps = ["//pkgs/dev/libffi:pkg"],
+    deps = ["//pkgs/devel/libffi:pkg"],
     configure_args = [],
     gem_docs = False,
     gem_name = "ffi-1.17.4",

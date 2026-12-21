@@ -1,0 +1,49 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libcbor/Makefile, read by hand: LIB=cbor, PRIVATELIB (libprivatecbor), SHLIB_MAJOR=5 (lib/Makefile.inc default), SRCS
+# the 20 files of contrib/libcbor/src (.PATH), CFLAGS+=-I contrib/libcbor/src -I lib/libcbor (which holds the generated
+# cbor/configuration.h and cbor/cbor_export.h), no LIBADD, no version map, WARNS=2 (warning level only).
+freebsd_lib(
+    name = "cbor",
+    shlib_major = 5,
+    so_stem = "privatecbor",
+    srcs = [
+        "//pkgs/security/libcbor:src/allocators.c",
+        "//pkgs/security/libcbor:src/cbor.c",
+        "//pkgs/security/libcbor:src/cbor/arrays.c",
+        "//pkgs/security/libcbor:src/cbor/bytestrings.c",
+        "//pkgs/security/libcbor:src/cbor/callbacks.c",
+        "//pkgs/security/libcbor:src/cbor/common.c",
+        "//pkgs/security/libcbor:src/cbor/encoding.c",
+        "//pkgs/security/libcbor:src/cbor/floats_ctrls.c",
+        "//pkgs/security/libcbor:src/cbor/ints.c",
+        "//pkgs/security/libcbor:src/cbor/maps.c",
+        "//pkgs/security/libcbor:src/cbor/serialization.c",
+        "//pkgs/security/libcbor:src/cbor/streaming.c",
+        "//pkgs/security/libcbor:src/cbor/strings.c",
+        "//pkgs/security/libcbor:src/cbor/tags.c",
+        "//pkgs/security/libcbor:src/cbor/internal/builder_callbacks.c",
+        "//pkgs/security/libcbor:src/cbor/internal/encoders.c",
+        "//pkgs/security/libcbor:src/cbor/internal/loaders.c",
+        "//pkgs/security/libcbor:src/cbor/internal/memory_utils.c",
+        "//pkgs/security/libcbor:src/cbor/internal/stack.c",
+        "//pkgs/security/libcbor:src/cbor/internal/unicode.c",
+    ],
+    hdrs = [
+        "cbor/cbor_export.h",
+        "cbor/configuration.h",
+    ],
+    textual_hdrs = ["//pkgs/security/libcbor:headers"],
+    copts = ["-Ipkgs/security/libcbor/src"],
+    includes = ["."],
+)
+
+# The generated configuration headers, for lib/libfido2 (-I lib/libcbor).
+filegroup(
+    name = "config_headers",
+    srcs = [
+        "cbor/cbor_export.h",
+        "cbor/configuration.h",
+    ],
+    visibility = ["//visibility:public"],
+)

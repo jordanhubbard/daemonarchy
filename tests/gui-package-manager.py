@@ -14,7 +14,7 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "apps/daemonarchy-pkg"))
+sys.path.insert(0, str(ROOT / "pkgs/sysutils/daemonarchy-pkg"))
 
 from daemonarchy_pkg import catalogue, cli, engine, plan, repos  # noqa: E402
 

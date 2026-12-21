@@ -23,10 +23,10 @@ MAP = {
     ],
     "prefix_rules": [
         {"from_repo": SRC, "from_prefix": "bin/", "to_prefix": "pkgs/core/"},
-        {"from_repo": SRC, "from_prefix": "lib/libc/", "to_prefix": "pkgs/core/libc/"},
+        {"from_repo": SRC, "from_prefix": "lib/libc/", "to_prefix": "pkgs/libc/libc/"},
         {"from_repo": SRC, "from_prefix": "lib/libm/", "to_prefix": "pkgs/libs/libm/"},
         {"from_repo": SRC, "from_prefix": "contrib/", "to_prefix": "third_party/"},
-        {"from_repo": SRC, "from_prefix": "sys/", "to_prefix": "kernel/core/"},
+        {"from_repo": SRC, "from_prefix": "sys/", "to_prefix": "pkgs/kernel/core/"},
         {"from_repo": SRC, "from_prefix": "build/", "to_prefix": "build/"},
         {"from_repo": SRC, "from_prefix": "usr.bin/", "to_prefix": "pkgs/core/"},
     ],
@@ -51,7 +51,7 @@ class PathMapTest(unittest.TestCase):
         self.pm = mi.PathMap(MAP)
 
     def test_longest_prefix_and_dir_boundary(self):
-        self.assertEqual(self.pm.map(SRC, "lib/libc/stdio/x.c"), "pkgs/core/libc/stdio/x.c")
+        self.assertEqual(self.pm.map(SRC, "lib/libc/stdio/x.c"), "pkgs/libc/libc/stdio/x.c")
         self.assertEqual(self.pm.map(SRC, "lib/libm"), "pkgs/libs/libm")
         self.assertIsNone(self.pm.map(SRC, "lib/libcrypt/x.c"))  # lib/libc/ must not match lib/libcrypt
         self.assertEqual(self.pm.map(SRC, "bin/echo"), "pkgs/core/echo")
@@ -59,9 +59,9 @@ class PathMapTest(unittest.TestCase):
     def test_exclusion_exceptions(self):
         m = json.loads(json.dumps(MAP))
         m["exclude"][0]["except"] = ["stand/efi/include"]
-        m["prefix_rules"].append({"from_repo": SRC, "from_prefix": "stand/efi/include/", "to_prefix": "pkgs/sys/efi/include/"})
+        m["prefix_rules"].append({"from_repo": SRC, "from_prefix": "stand/efi/include/", "to_prefix": "pkgs/boot/efi/include/"})
         pm = mi.PathMap(m)
-        self.assertEqual(pm.map(SRC, "stand/efi/include/efi.h"), "pkgs/sys/efi/include/efi.h")
+        self.assertEqual(pm.map(SRC, "stand/efi/include/efi.h"), "pkgs/boot/efi/include/efi.h")
         self.assertIsNone(pm.map(SRC, "stand/efi/loader/x.c"))
 
     def test_exclusions_win(self):
@@ -109,7 +109,7 @@ class RewriteTest(unittest.TestCase):
     def test_labels(self):
         t = 'deps = ["//lib/libc:libc.so.7", "//lib/libm", "//conditions:default", ":local", "@platforms//cpu:x86_64"]\n'
         o = self.rw.text(t, "bin/ls/BUILD.bazel")
-        self.assertIn('"//pkgs/core/libc:libc.so.7"', o)
+        self.assertIn('"//pkgs/libc/libc:libc.so.7"', o)
         self.assertIn('"//pkgs/libs/libm"', o)
         self.assertIn('"//conditions:default"', o)
         self.assertIn('":local"', o)
@@ -117,13 +117,13 @@ class RewriteTest(unittest.TestCase):
 
     def test_labels_inside_commands(self):
         o = self.rw.text('cmd = "$(location //lib/libc:Versions.def) $(location //lib/libm:x) -o $@"\n', "bin/a/BUILD.bazel")
-        self.assertIn("$(location //pkgs/core/libc:Versions.def)", o)
+        self.assertIn("$(location //pkgs/libc/libc:Versions.def)", o)
         self.assertIn("$(location //pkgs/libs/libm:x)", o)
 
     def test_include_flags_and_root_relative(self):
         o = self.rw.text('copts = ["-Icontrib/zlib", "-I", "-isystem sys/sys", "-Wall"]\n', "bin/a/BUILD.bazel")
         self.assertIn('"-Ithird_party/zlib"', o)
-        self.assertIn('"-isystem kernel/core/sys"', o)
+        self.assertIn('"-isystem pkgs/kernel/core/sys"', o)
         o = self.rw.text('cmd = "cp contrib/zlib/zlib.h $@ && $(GENDIR)/lib/libc/x"\n', "bin/a/BUILD.bazel")
         self.assertIn("cp third_party/zlib/zlib.h $@", o)
 
@@ -157,7 +157,7 @@ class RewriteTest(unittest.TestCase):
         rw = mi.Rewriter(mi.PathMap(MAP), SRC, self.tmp.name, ["stand"], None, prune=True)
         o = rw.text('deps = [\n    "//stand/foo:bar",\n    "//lib/libc:c",\n],\n', "bin/a/BUILD.bazel")
         self.assertNotIn("stand", o)
-        self.assertIn('"//pkgs/core/libc:c"', o)
+        self.assertIn('"//pkgs/libc/libc:c"', o)
 
 
 class PortsIndexTest(unittest.TestCase):
@@ -258,7 +258,7 @@ class ImportTest(unittest.TestCase):
             s1 = self.run_import(src, dest, mapfile, sl)
             with open(os.path.join(dest, "pkgs/core/echo/BUILD.bazel")) as f:
                 build = f.read()
-            self.assertIn('"//pkgs/core/libc:c"', build)
+            self.assertIn('"//pkgs/libc/libc:c"', build)
             self.assertNotIn("nix_package", build)
             self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/core/echo/Makefile")))
             self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/core/echo/i386")))
@@ -298,11 +298,11 @@ class ImportTest(unittest.TestCase):
             sl = os.path.join(t, "sysroot.json")
             wr(sl, json.dumps({"select": ["sysroot"], "tsv_paths": [{"file": "sysroot/manifest.txt", "columns": {"F": [2], "A": [3]}}]}))
             s = self.run_import(src, dest, mapfile, sl)
-            self.assertTrue(os.path.exists(os.path.join(dest, "kernel/core/sys/param.h")))
+            self.assertTrue(os.path.exists(os.path.join(dest, "pkgs/kernel/core/sys/param.h")))
             self.assertTrue(os.path.exists(os.path.join(dest, "third_party/x/a.h")))
-            self.assertFalse(os.path.exists(os.path.join(dest, "kernel/core/sys/other.h")))
+            self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/kernel/core/sys/other.h")))
             with open(os.path.join(dest, "build/sysroot/manifest.txt")) as f:
-                self.assertEqual(f.read(), "F\tsys/param.h\tkernel/core/sys/param.h\nA\tamd64\tx.h\tthird_party/x/a.h\nL\ta.h\tb.h\n")
+                self.assertEqual(f.read(), "F\tsys/param.h\tpkgs/kernel/core/sys/param.h\nA\tamd64\tx.h\tthird_party/x/a.h\nL\ta.h\tb.h\n")
             self.assertEqual(self.run_import(src, dest, mapfile, sl)["written"], 0)
 
     def test_select_list_skips_files_of_other_slices(self):

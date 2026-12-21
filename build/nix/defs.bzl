@@ -180,7 +180,7 @@ nix_system_index = rule(
     attrs = {
         "pkgs": attr.label_list(mandatory = True, providers = [NixPkgInfo]),
         "ignore_sonames": attr.string_list(
-            doc = "Transitional bootstrap SONAMEs allowed outside the index until //pkgs/core/libc is imported.",
+            doc = "Transitional bootstrap SONAMEs allowed outside the index until //pkgs/libc/libc is imported.",
         ),
         "allow_unresolved": attr.bool(
             default = False,

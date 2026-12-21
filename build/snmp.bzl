@@ -7,7 +7,7 @@ in shared_deps are linked by path; deps are header-only or static libraries."""
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//build:lib.bzl", "shared_link")
 
-_GEN = "//pkgs/net/bsnmpd/gensnmptree"
+_GEN = "//pkgs/net/bsnmpd-net/gensnmptree"
 
 def snmp_module(mod, srcs, xsym, tree_def, hdrs = [], copts = [], deps = [], shared_deps = [], extra_defs = [], gensnmptree_flags = "", gen_inputs = []):
     defs = [tree_def] + extra_defs

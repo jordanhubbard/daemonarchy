@@ -6,31 +6,31 @@
 INDEX: 2949 origins; wrappers 2275; by ecosystem {"go": 16, "native/other": 674, "perl": 850, "python": 916, "ruby": 486, "rust": 7}
 IMPORTED: 2256 port packages; by system {"cargo": 4, "cmake": 118, "gem": 357, "gnu_configure": 123, "go": 18, "make": 20, "meson": 25, "perl_build": 90, "perl_mm": 651, "python_distutils": 146, "python_pep517": 592, "qmake": 3, "recipe": 108, "stage": 1}
   language wrappers 1858 {"go": 18, "perl": 741, "python": 738, "ruby": 357, "rust": 4}; with patch files 222; classes {"build-compat": 78, "metadata-other": 85, "metadata-other+os-marker": 12, "source": 29, "source+os-marker": 10, "tests-only": 5, "tests-only+os-marker": 3}
-  candidate OS patch: pkgs/dev/ipython                         metadata-other patch-pyproject.toml,patch-setupbase.py
+  candidate OS patch: pkgs/devel/ipython                         metadata-other patch-pyproject.toml,patch-setupbase.py
   candidate OS patch: pkgs/dev/p5-Locale-gettext               metadata-other patch-Makefile.PL
   candidate OS patch: pkgs/dev/py-caio                         tests-only patch-pyproject.toml,patch-tests_test__asyncio__adapter.py
-  candidate OS patch: pkgs/dev/py-capstone                     source   patch-capstone_____init____.py
-  candidate OS patch: pkgs/dev/py-curio                        source   patch-curio_channel.py,patch-curio_monitor.py,patch-curio_ssl.py
+  candidate OS patch: pkgs/devel/py-capstone                     source   patch-capstone_____init____.py
+  candidate OS patch: pkgs/devel/py-curio                        source   patch-curio_channel.py,patch-curio_monitor.py,patch-curio_ssl.py
   candidate OS patch: pkgs/dev/py-homebase                     tests-only patch-setup.py,patch-test_test__homebase.py
   candidate OS patch: pkgs/dev/py-librt                        metadata-other patch-pyproject.toml,patch-setup.py
-  candidate OS patch: pkgs/dev/py-pycparser                    source   patch-examples_using__gcc__E__libc.py,patch-pyproject.toml,patch-tests_test__util.py
+  candidate OS patch: pkgs/devel/py-pycparser                    source   patch-examples_using__gcc__E__libc.py,patch-pyproject.toml,patch-tests_test__util.py
   candidate OS patch: pkgs/dev/py-pytest-recording             tests-only patch-tests_test__blocking__network.py
   candidate OS patch: pkgs/dev/py-pytest-subprocess            metadata-other patch-pyproject.toml
-  candidate OS patch: pkgs/dev/py-python-sbom                  source   patch-docs_examples_setuptools_pyproject.toml,patch-pyproject.toml,patch-src_python__sbom_setuptools.py,patch-tests___cli_test__main.py,patch-tests_examples_conftest.py,patch-tests_examples_maturin_test__maturin.py,patch-tests_examples_maturin_test__maturin__build.py,patch-tests_hatch_conftest.py,patch-tests_test__backend.py,patch-tests_test__pdm.py,patch-tests_test__setuptools.py
-  candidate OS patch: pkgs/dev/py-pyxdg                        source   patch-xdg_BaseDirectory.py
+  candidate OS patch: pkgs/devel/py-python-sbom                  source   patch-docs_examples_setuptools_pyproject.toml,patch-pyproject.toml,patch-src_python__sbom_setuptools.py,patch-tests___cli_test__main.py,patch-tests_examples_conftest.py,patch-tests_examples_maturin_test__maturin.py,patch-tests_examples_maturin_test__maturin__build.py,patch-tests_hatch_conftest.py,patch-tests_test__backend.py,patch-tests_test__pdm.py,patch-tests_test__setuptools.py
+  candidate OS patch: pkgs/devel/py-pyxdg                        source   patch-xdg_BaseDirectory.py
   candidate OS patch: pkgs/dev/py-toolz                        metadata-other patch-pyproject.toml
   candidate OS patch: pkgs/dev/py-types-decorator              metadata-other patch-pyproject.toml
   candidate OS patch: pkgs/dev/py-types-python-dateutil        metadata-other patch-pyproject.toml
   candidate OS patch: pkgs/libs/p5-XML-LibXML                  metadata-other patch-Makefile.PL
   candidate OS patch: pkgs/libs/py-bibtexparser                metadata-other patch-pyproject.toml
-  candidate OS patch: pkgs/libs/py-gi-docgen                   source   patch-gidocgen_utils.py,patch-setup.cfg
+  candidate OS patch: pkgs/textproc/py-gi-docgen                   source   patch-gidocgen_utils.py,patch-setup.cfg
   candidate OS patch: pkgs/libs/py-multimark                   metadata-other patch-pyproject.toml
   candidate OS patch: pkgs/net/p5-IO-Interface                 metadata-other patch-Build.PL
   candidate OS patch: pkgs/net/p5-Net-Pcap                     source   patch-Makefile.PL,patch-stubs.inc,patch-t__Utils.pm
-  candidate OS patch: pkgs/net/py-pyserial                     source   patch-serial-list_ports
+  candidate OS patch: pkgs/comms/py-pyserial                     source   patch-serial-list_ports
   candidate OS patch: pkgs/net/py-python-ldap                  metadata-other patch-setup.py
   candidate OS patch: pkgs/security/p5-Crypt-SSLeay            source   patch-SSLeay.xs
-  candidate OS patch: pkgs/sys/gotop                           source   patch-devices_temp__freebsd.go,patch-widgets_proc__freebsd.go
+  candidate OS patch: pkgs/sysutils/gotop                           source   patch-devices_temp__freebsd.go,patch-widgets_proc__freebsd.go
 
 CLOSURE/UNCONDITIONAL base: 13 port roots; runtime closure 55 origins; wrappers {"python": 1}; build-only closure 24, wrappers {"perl": 1, "python": 5}; unread 1
   runtime python: databases/py-sqlite3

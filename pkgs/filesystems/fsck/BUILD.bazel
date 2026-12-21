@@ -1,0 +1,16 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# Sources from sbin/fsck/Makefile (make -V SRCS); LIBADD=util.
+cc_binary(
+    name = "fsck",
+    srcs = ["fsck.c", "fsutil.c", "preen.c", "fsutil.h"],
+    deps = ["//pkgs/libc/libutil:util"],
+    visibility = ["//visibility:public"],
+)
+
+exports_files(["fsutil.c", "fsutil.h"])
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "fsck.8",
+])

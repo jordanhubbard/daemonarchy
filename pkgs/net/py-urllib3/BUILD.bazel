@@ -12,7 +12,7 @@ port(
     files = glob(["files/*"], exclude = ["files/patch-*"]),
     deps = [
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-setuptools-scm:pkg",
         "//pkgs/net/py-pysocks:pkg",
     ],

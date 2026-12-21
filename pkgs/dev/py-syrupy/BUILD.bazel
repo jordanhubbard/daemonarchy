@@ -9,7 +9,7 @@ port(
     portname = "syrupy",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_syrupy_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg", "//pkgs/dev/py-pytest:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg", "//pkgs/dev/py-pytest:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/syrupy",

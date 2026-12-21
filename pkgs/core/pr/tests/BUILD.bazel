@@ -4,13 +4,13 @@ load("//build:atf_test.bzl", "atf_tests")
 atf_tests(
     testsdir = "/usr/tests/usr.bin/pr",
     sh = {
-        "basic": "//third_party/netbsd-tests:usr.bin/pr/t_basic.sh",
+        "basic": "//pkgs/devel/netbsd-tests:usr.bin/pr/t_basic.sh",
         "basic2_test": "basic2_test.sh",
     },
     files = [
         "across.out",
-        "//third_party/netbsd-tests:usr.bin/pr/d_basic.in",
-        "//third_party/netbsd-tests:usr.bin/pr/d_basic.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/pr/d_basic.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/pr/d_basic.out",
         "merge.out",
         "other.in",
         "threecol.out",

@@ -11,11 +11,11 @@ _LIBS = [
 cc_binary(
     name = "ssh-keygen",
     srcs = [
-        "//third_party/openssh:ssh-keygen.c",
-        "//third_party/openssh:sshsig.c",
+        "//pkgs/security/openssh:ssh-keygen.c",
+        "//pkgs/security/openssh:sshsig.c",
     ] + SKSRCS,
     copts = SSH_COPTS,
-    deps = ["//third_party/openssh:openssh_hdrs"],
+    deps = ["//pkgs/security/openssh:openssh_hdrs"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

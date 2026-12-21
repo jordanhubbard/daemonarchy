@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/watch/Makefile: PROG=watch (watch.c), LIBADD=tinfow, linked shared by path as shipped.
+_LIBS = ["//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9"]
+
+cc_binary(
+    name = "watch",
+    srcs = ["watch.c"],
+    deps = ["//pkgs/devel/ncurses-libs/tinfo:tinfow_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "watch.8",
+])

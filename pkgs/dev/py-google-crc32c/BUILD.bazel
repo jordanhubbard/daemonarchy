@@ -10,9 +10,9 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_google_crc32c_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
-        "//pkgs/dev/crc32c:pkg",
+        "//pkgs/devel/crc32c:pkg",
     ],
     post_install = [
         "find ${STAGEDIR}/usr/local/lib/python3.12/site-packages -name '*.so' -exec strip {} +",

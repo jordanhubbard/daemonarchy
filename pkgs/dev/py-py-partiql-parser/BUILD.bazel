@@ -9,7 +9,7 @@ port(
     portname = "py-partiql-parser",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_py_partiql_parser_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/py-partiql-parser",

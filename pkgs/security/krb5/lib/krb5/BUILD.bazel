@@ -6,19 +6,19 @@ load("//pkgs/security/krb5:mit.bzl", "mit_lib", "mit_et")
 # the four install directories. krb5profile is the INTERNALLIB archive, linked in. The man pages, .pc files and docs are not built.
 package(default_visibility = ["//visibility:public"])
 
-_S = "//third_party/krb5:src/"
+_S = "//pkgs/security/krb5-src:src/"
 
-mit_et("//third_party/krb5:src/lib/krb5/error_tables/krb5_err.et")
+mit_et("//pkgs/security/krb5-src:src/lib/krb5/error_tables/krb5_err.et")
 
-mit_et("//third_party/krb5:src/lib/krb5/error_tables/k5e1_err.et")
+mit_et("//pkgs/security/krb5-src:src/lib/krb5/error_tables/k5e1_err.et")
 
-mit_et("//third_party/krb5:src/lib/krb5/error_tables/kdb5_err.et")
+mit_et("//pkgs/security/krb5-src:src/lib/krb5/error_tables/kdb5_err.et")
 
-mit_et("//third_party/krb5:src/lib/krb5/error_tables/kv5m_err.et")
+mit_et("//pkgs/security/krb5-src:src/lib/krb5/error_tables/kv5m_err.et")
 
-mit_et("//third_party/krb5:src/lib/krb5/error_tables/krb524_err.et")
+mit_et("//pkgs/security/krb5-src:src/lib/krb5/error_tables/krb524_err.et")
 
-mit_et("//third_party/krb5:src/lib/krb5/error_tables/asn1_err.et")
+mit_et("//pkgs/security/krb5-src:src/lib/krb5/error_tables/asn1_err.et")
 
 mit_lib(
     name = "krb5",
@@ -242,17 +242,17 @@ mit_lib(
         "-DBINDIR=\\\"/usr/bin\\\"",
         "-DSBINDIR=\\\"/usr/sbin\\\"",
         "-DLOCALEDIR=\\\"/usr/share/locale\\\"",
-        "-Ithird_party/krb5/src/lib/krb5/error_tables",
-        "-Ithird_party/krb5/src/lib/krb5/ccache",
-        "-Ithird_party/krb5/src/lib/krb5/keytab",
-        "-Ithird_party/krb5/src/lib/krb5/krb",
-        "-Ithird_party/krb5/src/lib/krb5/os",
-        "-Ithird_party/krb5/src/lib/krb5/rcache",
-        "-Ithird_party/krb5/src/lib/krb5/unicode",
-        "-Ithird_party/krb5/src/lib/krb5/unicode/ucdata",
-        "-Ithird_party/krb5/src/lib/krb5",
-        "-Ithird_party/krb5/src/util/profile",
-        "-Ithird_party/krb5/src",
+        "-Ipkgs/security/krb5-src/src/lib/krb5/error_tables",
+        "-Ipkgs/security/krb5-src/src/lib/krb5/ccache",
+        "-Ipkgs/security/krb5-src/src/lib/krb5/keytab",
+        "-Ipkgs/security/krb5-src/src/lib/krb5/krb",
+        "-Ipkgs/security/krb5-src/src/lib/krb5/os",
+        "-Ipkgs/security/krb5-src/src/lib/krb5/rcache",
+        "-Ipkgs/security/krb5-src/src/lib/krb5/unicode",
+        "-Ipkgs/security/krb5-src/src/lib/krb5/unicode/ucdata",
+        "-Ipkgs/security/krb5-src/src/lib/krb5",
+        "-Ipkgs/security/krb5-src/src/util/profile",
+        "-Ipkgs/security/krb5-src/src",
     ],
     hdrs = [
         "krb5_err.h",
@@ -278,7 +278,7 @@ mit_lib(
     ],
     version_map = "version.map",
     textual_hdrs = [
-        "//third_party/krb5:src/lib/krb5/krb/brand.c",
-        "//third_party/krb5:src/lib/krb5/krb/strptime.c",
+        "//pkgs/security/krb5-src:src/lib/krb5/krb/brand.c",
+        "//pkgs/security/krb5-src:src/lib/krb5/krb/strptime.c",
     ],
 )

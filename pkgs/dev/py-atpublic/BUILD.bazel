@@ -9,7 +9,7 @@ port(
     portname = "atpublic",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_atpublic_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg"],
     env = {
         "ATPUBLIC_BUILD_EXTENSION": "1",
     },

@@ -14,7 +14,7 @@ port(
         "//pkgs/dev/py-build:pkg",
         "//pkgs/dev/py-installer:pkg",
         "//pkgs/dev/py-hatch-vcs:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-interface-meta:pkg",
         "//pkgs/libs/py-narwhals:pkg",
         "//pkgs/dev/py-typing-extensions:pkg",

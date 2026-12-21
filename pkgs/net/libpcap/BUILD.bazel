@@ -1,0 +1,99 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libpcap/Makefile, read by hand: LIB=pcap, SHLIBDIR=/lib, SHLIB_MAJOR=8, SRCS=bpf_dump.c bpf_filter.c bpf_image.c
+# etherent.c fad-getad.c fmtutils.c gencode.c grammar.y nametoaddr.c optimize.c pcap-bpf.c pcap-common.c pcap-netmap.c
+# pcap-util.c pcap.c savefile.c scanner.l sf-pcap.c sf-pcapng.c tokdefs.h from contrib/libpcap (PCAP_DISTDIR), plus
+# pcap-rdmasniff.c with LIBADD+=ibverbs bnxtre mlx5 and -DPCAP_SUPPORT_RDMASNIFF (MK_OFED defaults to yes; those libraries have
+# no native rule and are linked with -l, NEEDED as in the installed libpcap). CFLAGS: -DHAVE_CONFIG_H -I lib/libpcap
+# -I contrib/libpcap -D_U_="__attribute__((unused))" -DBUILDING_PCAP -DINET6 (MK_INET6_SUPPORT) -DHAVE_NET_PFVAR_H (MK_PF)
+# -DPCAP_SUPPORT_NETMAP. No Symbol.map. Generated, as the Makefile does: grammar.y is grammar.y.in with @REENTRANT_PARSER@
+# replaced by %pure-parser, then `yacc -d -p pcap_` (YFLAGS=-d from sys.mk plus -p pcap_) gives grammar.c and grammar.h;
+# tokdefs.h is a copy of grammar.h; scanner.c comes from `lex -Ppcap_ --header-file=scanner.h --nounput`. The man pages are
+# not built here.
+genrule(
+    name = "grammar_y",
+    srcs = ["//pkgs/net/libpcap-src:grammar.y.in"],
+    outs = ["grammar.y"],
+    cmd = "sed -e 's/@REENTRANT_PARSER@/%pure-parser/' < $< > $@",
+)
+
+genrule(
+    name = "grammar_c",
+    srcs = [":grammar_y"],
+    outs = [
+        "grammar.c",
+        "grammar.h",
+        "tokdefs.h",
+    ],
+    cmd = "/usr/bin/yacc -d -p pcap_ -o $(location grammar.c) $(location :grammar_y) && cp $(location grammar.h) $(location tokdefs.h)",
+)
+
+genrule(
+    name = "scanner_c",
+    srcs = ["//pkgs/net/libpcap-src:scanner.l"],
+    outs = [
+        "scanner.c",
+        "scanner.h",
+    ],
+    cmd = "/usr/bin/lex -Ppcap_ --header-file=$(location scanner.h) --nounput -o $(location scanner.c) $(location //pkgs/net/libpcap-src:scanner.l)",
+)
+
+freebsd_lib(
+    name = "pcap",
+    shlib_major = 8,
+    srcs = [
+        "//pkgs/net/libpcap-src:bpf_dump.c",
+        "//pkgs/net/libpcap-src:bpf_filter.c",
+        "//pkgs/net/libpcap-src:bpf_image.c",
+        "//pkgs/net/libpcap-src:etherent.c",
+        "//pkgs/net/libpcap-src:fad-getad.c",
+        "//pkgs/net/libpcap-src:fmtutils.c",
+        "//pkgs/net/libpcap-src:gencode.c",
+        "//pkgs/net/libpcap-src:nametoaddr.c",
+        "//pkgs/net/libpcap-src:optimize.c",
+        "//pkgs/net/libpcap-src:pcap-bpf.c",
+        "//pkgs/net/libpcap-src:pcap-common.c",
+        "//pkgs/net/libpcap-src:pcap-netmap.c",
+        "//pkgs/net/libpcap-src:pcap-rdmasniff.c",
+        "//pkgs/net/libpcap-src:pcap-util.c",
+        "//pkgs/net/libpcap-src:pcap.c",
+        "//pkgs/net/libpcap-src:private_hdrs",
+        "//pkgs/net/libpcap-src:savefile.c",
+        "//pkgs/net/libpcap-src:sf-pcap.c",
+        "//pkgs/net/libpcap-src:sf-pcapng.c",
+        "config.h",
+        ":grammar_c",
+        ":scanner_c",
+    ],
+    copts = [
+        "-DHAVE_CONFIG_H",
+        "-Ipkgs/net/libpcap",
+        "-I$(BINDIR)/pkgs/net/libpcap",
+        "-Ipkgs/net/libpcap-src",
+        "-D_U_=\\\"__attribute__((unused))\\\"",
+        "-DBUILDING_PCAP",
+        "-DINET6",
+        "-DHAVE_NET_PFVAR_H",
+        "-DPCAP_SUPPORT_NETMAP",
+        "-DPCAP_SUPPORT_RDMASNIFF",
+        "-w",
+    ],
+    includes = [],
+    deps = [
+        ":ofed",
+        "//pkgs/net/libpcap-src:headers",
+    ],
+)
+
+cc_library(
+    name = "ofed",
+    linkopts = [
+        "-libverbs",
+        "-lbnxtre",
+        "-lmlx5",
+    ],
+)
+
+# config.h is included by sbin/pflogd (CFLAGS+=-include lib/libpcap/config.h).
+exports_files(["config.h"])

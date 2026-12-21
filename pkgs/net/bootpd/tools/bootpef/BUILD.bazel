@@ -1,0 +1,32 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# libexec/bootpd/tools/bootpef/Makefile: SRCS=bootpef.c dovend.c readfile.c hash.c dumptab.c lookup.c hwaddr.c
+# report.c tzone.c rtmsg.c; sources from libexec/bootpd via .PATH, -I there. No CFLAGS of its own.
+cc_binary(
+    name = "bootpef",
+    srcs = [
+        "bootpef.c",
+        "//pkgs/net/bootpd:dovend.c",
+        "//pkgs/net/bootpd:dumptab.c",
+        "//pkgs/net/bootpd:hash.c",
+        "//pkgs/net/bootpd:hwaddr.c",
+        "//pkgs/net/bootpd:lookup.c",
+        "//pkgs/net/bootpd:readfile.c",
+        "//pkgs/net/bootpd:report.c",
+        "//pkgs/net/bootpd:rtmsg.c",
+        "//pkgs/net/bootpd:tzone.c",
+    ],
+    deps = ["//pkgs/net/bootpd:bootp_headers"],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "man",
+    srcs = ["bootpef.8"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "bootpef.8",
+])

@@ -15,7 +15,7 @@ port(
         "d4e43c7b69d10b6cfaaa53787addfd4beac7a3ce.patch": "-p1",
         "256d04b60d80bf1190e96b0ad1e91b2174d744b1.patch": "-p1",
     },
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     cmake_args = [
         "-DCRYPTO_BACKEND=OpenSSL",
         "-DBUILD_STATIC_LIBS:BOOL=false",

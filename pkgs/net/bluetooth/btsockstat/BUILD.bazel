@@ -1,0 +1,32 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/bluetooth/btsockstat/Makefile, read by hand: PROG=btsockstat (btsockstat.c), LIBADD=bluetooth kvm (linked
+# shared by path). The kmem group and 2555 mode are install matters.
+_LIBS = [
+    "//pkgs/net/libbluetooth:libbluetooth.so.4",
+    "//pkgs/libc/libkvm:libkvm.so.7",
+]
+
+cc_binary(
+    name = "btsockstat",
+    srcs = ["btsockstat.c"],
+    deps = [
+        "//pkgs/net/libbluetooth:bluetooth_headers",
+        "//pkgs/libc/libkvm:kvm_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "man",
+    srcs = ["btsockstat.1"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "btsockstat.1",
+])

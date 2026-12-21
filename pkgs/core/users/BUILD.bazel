@@ -1,5 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary")
-load("//pkgs/core/libc++:cxx.bzl", "cxx_link")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 
 # usr.bin/users/Makefile: PROG_CXX=users (users.cc), CXXFLAGS -fno-rtti.
 

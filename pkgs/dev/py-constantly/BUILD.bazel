@@ -9,7 +9,7 @@ port(
     portname = "constantly",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_constantly_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-versioneer:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-versioneer:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

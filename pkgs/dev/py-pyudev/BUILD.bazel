@@ -10,8 +10,8 @@ port(
     system = "python_distutils",
     src = "@ports_hub//:devel_py_pyudev_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
-        "//pkgs/dev/libudev-devd:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
+        "//pkgs/devel/libudev-devd:pkg",
         "//pkgs/dev/py-six:pkg",
     ],
     configure_args = [],

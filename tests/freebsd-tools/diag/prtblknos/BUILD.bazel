@@ -3,7 +3,7 @@ load("//build:lib.bzl", "shared_link")
 
 # tools/diag/prtblknos/Makefile: PROG=prtblknos, SRCS=main.c prtblknos.c, LIBADD=ufs, CFLAGS -DPRTBLKNOS, MAN= (BINDIR=/usr/bin by default;
 # the Makefile is not reached from tools/Makefile, so it is not part of the default install). prtblknos.c is also on .PATH of sbin/fsdb.
-_LIBS = ["//pkgs/core/libufs:libufs.so.8"]
+_LIBS = ["//pkgs/filesystems/libufs:libufs.so.8"]
 
 cc_binary(
     name = "prtblknos",
@@ -12,7 +12,7 @@ cc_binary(
         "prtblknos.c",
     ],
     copts = ["-DPRTBLKNOS"],
-    deps = ["//pkgs/core/libufs:ufs_headers"],
+    deps = ["//pkgs/filesystems/libufs:ufs_headers"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

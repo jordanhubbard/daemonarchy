@@ -1,0 +1,6 @@
+# The files of the package manager. They were //:apps/daemonarchy-pkg/... files of the root package; the root package does not
+# export pkgs/**, so the package exports its own.
+exports_files(
+    glob(["**"], exclude = ["BUILD.bazel"]),
+    visibility = ["//visibility:public"],
+)

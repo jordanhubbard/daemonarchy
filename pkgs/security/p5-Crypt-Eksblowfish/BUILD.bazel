@@ -9,7 +9,7 @@ port(
     portname = "Crypt-Eksblowfish",
     system = "perl_build",
     src = "@ports_hub//:security_p5_Crypt_Eksblowfish_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-Class-Mix:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-Class-Mix:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

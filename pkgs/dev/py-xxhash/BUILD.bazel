@@ -10,9 +10,9 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_xxhash_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
-        "//pkgs/dev/xxhash:pkg",
+        "//pkgs/devel/xxhash:pkg",
     ],
     env = {
         "XXHASH_LINK_SO": "yes",

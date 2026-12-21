@@ -7,23 +7,23 @@ _LIBS = [
 
 genrule(
     name = "yppush_svc_c",
-    srcs = ["//pkgs/core/include/rpcsvc:yp.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yppush_svc.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -C -DYPPUSH_ONLY -m $(location //pkgs/core/include/rpcsvc:yp.x) -o $@",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -C -DYPPUSH_ONLY -m $(location //pkgs/sysutils/include/rpcsvc:yp.x) -o $@",
 )
 
 genrule(
     name = "yp_clnt_c",
-    srcs = ["//pkgs/core/include/rpcsvc:yp.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yp_clnt.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -C -DYPSERV_ONLY -l $(location //pkgs/core/include/rpcsvc:yp.x) -o $@",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -C -DYPSERV_ONLY -l $(location //pkgs/sysutils/include/rpcsvc:yp.x) -o $@",
 )
 
 genrule(
     name = "yp_h",
-    srcs = ["//pkgs/core/include/rpcsvc:yp.x"],
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
     outs = ["yp.h"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -C -h $(location //pkgs/core/include/rpcsvc:yp.x) -o $@",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -C -h $(location //pkgs/sysutils/include/rpcsvc:yp.x) -o $@",
 )
 
 cc_binary(
@@ -34,15 +34,15 @@ cc_binary(
         "//pkgs/net/ypserv:yp_dblookup.c",
         "//pkgs/net/ypserv:yp_error.c",
         "//pkgs/net/ypserv:yp_extern.h",
-        "//pkgs/core/ypxfr:ypxfr_extern.h",
-        "//pkgs/core/ypxfr:ypxfr_getmap.c",
-        "//pkgs/core/ypxfr:ypxfr_misc.c",
+        "//pkgs/net/ypxfr:ypxfr_extern.h",
+        "//pkgs/net/ypxfr:ypxfr_getmap.c",
+        "//pkgs/net/ypxfr:ypxfr_misc.c",
         ":yp_clnt_c",
         ":yp_h",
         ":yppush_svc_c",
     ],
     copts = [
-        "-Ipkgs/core/ypxfr",
+        "-Ipkgs/net/ypxfr",
     ],
     includes = ["."],
     deps = [

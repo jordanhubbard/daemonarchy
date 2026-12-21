@@ -7,31 +7,31 @@ load("//build:lib.bzl", "shared_link")
 _LIBS = [
     "//pkgs/security/libssl:libssl.so.35",
     "//pkgs/security/libcrypto:libcrypto.so.35",
-    "//pkgs/core/libutil:libutil.so.10",
-    "//pkgs/core/libthr:libthr.so.3",
+    "//pkgs/libc/libutil:libutil.so.10",
+    "//pkgs/libc/libthr:libthr.so.3",
 ]
 
 exports_files(["rpc.tlscommon.c", "rpc.tlscommon.h"])
 
 genrule(
     name = "rpctlssd_h",
-    srcs = ["//kernel/core/rpc/rpcsec_tls:rpctlssd.x"],
+    srcs = ["//pkgs/kernel/core/rpc/rpcsec_tls:rpctlssd.x"],
     outs = ["rpctlssd.h"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -h -o $@ $(location //kernel/core/rpc/rpcsec_tls:rpctlssd.x)",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -h -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlssd.x)",
 )
 
 genrule(
     name = "rpctlssd_svc_c",
-    srcs = ["//kernel/core/rpc/rpcsec_tls:rpctlssd.x"],
+    srcs = ["//pkgs/kernel/core/rpc/rpcsec_tls:rpctlssd.x"],
     outs = ["rpctlssd_svc.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -m -o $@ $(location //kernel/core/rpc/rpcsec_tls:rpctlssd.x)",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -m -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlssd.x)",
 )
 
 genrule(
     name = "rpctlssd_xdr_c",
-    srcs = ["//kernel/core/rpc/rpcsec_tls:rpctlssd.x"],
+    srcs = ["//pkgs/kernel/core/rpc/rpcsec_tls:rpctlssd.x"],
     outs = ["rpctlssd_xdr.c"],
-    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -c -o $@ $(location //kernel/core/rpc/rpcsec_tls:rpctlssd.x)",
+    cmd = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -L -C -M -c -o $@ $(location //pkgs/kernel/core/rpc/rpcsec_tls:rpctlssd.x)",
 )
 
 cc_binary(

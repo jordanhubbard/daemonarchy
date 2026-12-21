@@ -9,7 +9,7 @@ port(
     portname = "rb-inotify",
     system = "gem",
     src = "@ports_hub//:devel_rubygem_rb_inotify_src",
-    deps = ["//pkgs/dev/libinotify:pkg", "//pkgs/dev/rubygem-ffi:pkg"],
+    deps = ["//pkgs/devel/libinotify:pkg", "//pkgs/dev/rubygem-ffi:pkg"],
     configure_args = [],
     gem_docs = False,
     gem_name = "rb-inotify-0.11.1",

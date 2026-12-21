@@ -36,9 +36,9 @@ class Tree(unittest.TestCase):
               "# source\n# new\told\n"
               "pkgs/core/cat/BUILD.bazel\tbin/cat/BUILD.bazel\tb\ts\t100644\n"
               "pkgs/core/gone/BUILD.bazel\tbin/gone/BUILD.bazel\tb\ts\t100644\n")
-        write(r, "pkgs/libs/jq/BUILD.bazel", "# jq\n")
+        write(r, "pkgs/textproc/jq/BUILD.bazel", "# jq\n")
         write(r, "build/ports/ports_index.json", json.dumps({
-            "textproc/jq": {"pkg": "pkgs/libs/jq"}, "devel/later": {"pkg": "pkgs/dev/later"}}))
+            "textproc/jq": {"pkg": "pkgs/textproc/jq"}, "devel/later": {"pkg": "pkgs/dev/later"}}))
         write(r, "build/fetch/freebsd-path-map.json", json.dumps({
             "exclude": [{"from_repo": "daemonarchy-src", "prefix": "stand", "reason": "replaced by BOOT-001"}],
             "prefix_rules": [{"from_repo": "daemonarchy-src", "from_prefix": "bin/", "to_prefix": "pkgs/core/"}]}))

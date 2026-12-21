@@ -10,7 +10,7 @@ port(
     system = "perl_build",
     src = "@ports_hub//:devel_p5_MooseX_Attribute_Chained_src",
     deps = [
-        "//pkgs/dev/p5-Module-Build:pkg",
+        "//pkgs/devel/p5-Module-Build:pkg",
         "//pkgs/dev/p5-Moose:pkg",
         "//pkgs/dev/p5-Try-Tiny:pkg",
     ],

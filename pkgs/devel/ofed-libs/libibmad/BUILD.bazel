@@ -1,0 +1,31 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/ofed/libibmad/Makefile, read by hand: LIB=ibmad, SHLIB_MAJOR=5, SRCS=bm.c cc.c dump.c fields.c gs.c mad.c portid.c register.c resolve.c rpc.c sa.c serv.c smp.c vendor.c (contrib/ofed/libibmad, .PATH), VERSION_MAP=libibmad.map, LIBADD=ibumad; CFLAGS -DHAVE_CONFIG_H=1 -Icontrib/ofed/libibmad. The infiniband and rdma
+# headers are the build host's (/usr/include), as the Makefile's -I of the installed include directory.
+freebsd_lib(
+    name = "ibmad",
+    shlib_major = 5,
+    srcs = [
+        "//pkgs/devel/ofed-src/libibmad:bm.c",
+        "//pkgs/devel/ofed-src/libibmad:cc.c",
+        "//pkgs/devel/ofed-src/libibmad:dump.c",
+        "//pkgs/devel/ofed-src/libibmad:fields.c",
+        "//pkgs/devel/ofed-src/libibmad:gs.c",
+        "//pkgs/devel/ofed-src/libibmad:mad.c",
+        "//pkgs/devel/ofed-src/libibmad:portid.c",
+        "//pkgs/devel/ofed-src/libibmad:register.c",
+        "//pkgs/devel/ofed-src/libibmad:resolve.c",
+        "//pkgs/devel/ofed-src/libibmad:rpc.c",
+        "//pkgs/devel/ofed-src/libibmad:sa.c",
+        "//pkgs/devel/ofed-src/libibmad:serv.c",
+        "//pkgs/devel/ofed-src/libibmad:smp.c",
+        "//pkgs/devel/ofed-src/libibmad:vendor.c",
+    ],
+    copts = [
+        "-DHAVE_CONFIG_H=1",
+        "-Ipkgs/devel/ofed-src/libibmad",
+    ],
+    deps = ["//pkgs/devel/ofed-src/libibmad:headers", "//pkgs/devel/ofed-libs/libibumad:ibumad_headers"],
+    shared_deps = ["//pkgs/devel/ofed-libs/libibumad:libibumad.so.1"],
+    version_map = "//pkgs/devel/ofed-src/libibmad:libibmad.map",
+)

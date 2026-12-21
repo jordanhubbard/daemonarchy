@@ -13,7 +13,7 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).absolute().parents[1]     # not resolve(): under Bazel the runfiles tree holds the files
-sys.path.insert(0, str(ROOT / "system" / "installer"))
+sys.path.insert(0, str(ROOT / "pkgs" / "sysutils" / "daemonarchy-install"))
 
 from daemonarchy_install import bootentry, catalog, cli, config as cfg, layout, model, plan as planner, render  # noqa: E402
 
@@ -326,7 +326,7 @@ class RenderAndCliTests(unittest.TestCase):
 
     def test_package_does_not_touch_the_system(self):
         pure = ("model", "config", "catalog", "layout", "bootentry", "plan", "render", "cli")     # not apply, which runs a plan
-        src = "".join((ROOT / "system/installer/daemonarchy_install" / ("%s.py" % n)).read_text() for n in pure)
+        src = "".join((ROOT / "pkgs/sysutils/daemonarchy-install/daemonarchy_install" / ("%s.py" % n)).read_text() for n in pure)
         for word in ("import subprocess", "import socket", "urllib", "os.system", "shutil.rmtree"):
             self.assertNotIn(word, src)
 

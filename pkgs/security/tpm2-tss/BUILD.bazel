@@ -11,8 +11,8 @@ port(
     system = "gnu_configure",
     src = "@ports_hub//:security_tpm2_tss_src",
     patches = glob(["files/patch-*"]),
-    deps = ["//pkgs/dev/json-c:pkg"],
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    deps = ["//pkgs/devel/json-c:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     configure_args = [
         "--disable-doxygen-doc",
         "--disable-dependency-tracking",

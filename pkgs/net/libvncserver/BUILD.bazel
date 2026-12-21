@@ -11,8 +11,8 @@ port(
     system = "cmake",
     src = "@ports_hub//:net_libvncserver_src",
     patches = glob(["files/patch-*"]),
-    deps = ["//pkgs/desktop/png:pkg"],
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    deps = ["//pkgs/graphics/png:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     cmake_args = [
         "-DWITH_GCRYPT:BOOL=true",
         "-DWITH_GNUTLS:BOOL=false",

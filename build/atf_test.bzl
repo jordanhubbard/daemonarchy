@@ -42,9 +42,9 @@ def test_prog(name, srcs, copts = [], shared = [], deps = [], linkopts = [], cpu
         visibility = ["//visibility:public"],
     )
 
-ATF_C = "//pkgs/libs/atf/libatf-c:libprivateatf-c.so.1"
-ATF_CXX = "//pkgs/libs/atf/libatf-c++:libprivateatf-c++.so.2"
-ATF_HDRS = "//third_party/atf:atf_headers"
+ATF_C = "//pkgs/devel/atf-libs/libatf-c:libprivateatf-c.so.1"
+ATF_CXX = "//pkgs/devel/atf-libs/libatf-c++:libprivateatf-c++.so.2"
+ATF_HDRS = "//pkgs/devel/atf-src:atf_headers"
 
 _RUN = """#!/bin/sh
 # {kind} test {name}: run through the program's own interface; a case passes when it passes or is skipped.

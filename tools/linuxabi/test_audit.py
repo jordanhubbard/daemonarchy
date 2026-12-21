@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for tools/linuxabi/audit.py and kernel/linuxabi/abi-matrix.json."""
+"""Unit tests for tools/linuxabi/audit.py and pkgs/kernel/linuxabi/abi-matrix.json."""
 
 from __future__ import annotations
 

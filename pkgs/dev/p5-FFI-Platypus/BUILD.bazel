@@ -12,9 +12,9 @@ port(
     deps = [
         "//pkgs/dev/p5-Capture-Tiny:pkg",
         "//pkgs/dev/p5-FFI-CheckLib:pkg",
-        "//pkgs/dev/libffi:pkg",
+        "//pkgs/devel/libffi:pkg",
     ],
-    extra_tools = ["//pkgs/dev/pkgconf:pkg"],
+    extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "makemaker",

@@ -11,7 +11,7 @@ port(
     system = "perl_build",
     src = "@ports_hub//:textproc_p5_Perl_Critic_src",
     deps = [
-        "//pkgs/dev/p5-Module-Build:pkg",
+        "//pkgs/devel/p5-Module-Build:pkg",
         "//pkgs/dev/p5-B-Keywords:pkg",
         "//pkgs/dev/p5-Exception-Class:pkg",
         "//pkgs/sys/p5-File-Which:pkg",

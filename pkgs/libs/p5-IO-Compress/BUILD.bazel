@@ -10,7 +10,7 @@ port(
     system = "perl_mm",
     src = "@ports_hub//:archivers_p5_IO_Compress_src",
     patches = glob(["files/patch-*"]),
-    deps = ["//pkgs/libs/p5-Compress-Raw-Bzip2:pkg", "//pkgs/libs/p5-Compress-Raw-Zlib:pkg"],
+    deps = ["//pkgs/libs/p5-Compress-Raw-Bzip2:pkg", "//pkgs/archivers/p5-Compress-Raw-Zlib:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "makemaker",

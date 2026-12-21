@@ -1,0 +1,23 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/ofed/libmlx5/Makefile, read by hand: LIB=mlx5, SHLIB_MAJOR=1, SRCS=buf.c cq.c dbrec.c mlx5.c qp.c srq.c verbs.c (contrib/ofed/libmlx5, .PATH), VERSION_MAP=libmlx5.map, LIBADD=ibverbs pthread; CFLAGS -Icontrib/ofed/libmlx5. The infiniband and rdma
+# headers are the build host's (/usr/include), as the Makefile's -I of the installed include directory.
+freebsd_lib(
+    name = "mlx5",
+    shlib_major = 1,
+    srcs = [
+        "//pkgs/devel/ofed-src/libmlx5:buf.c",
+        "//pkgs/devel/ofed-src/libmlx5:cq.c",
+        "//pkgs/devel/ofed-src/libmlx5:dbrec.c",
+        "//pkgs/devel/ofed-src/libmlx5:mlx5.c",
+        "//pkgs/devel/ofed-src/libmlx5:qp.c",
+        "//pkgs/devel/ofed-src/libmlx5:srq.c",
+        "//pkgs/devel/ofed-src/libmlx5:verbs.c",
+    ],
+    copts = [
+        "-Ipkgs/devel/ofed-src/libmlx5",
+    ],
+    deps = ["//pkgs/devel/ofed-src/libmlx5:headers", "//pkgs/devel/ofed-libs/libibverbs:ibverbs_headers"],
+    shared_deps = ["//pkgs/devel/ofed-libs/libibverbs:libibverbs.so.1", "//pkgs/libc/libthr:libthr.so.3"],
+    version_map = "//pkgs/devel/ofed-src/libmlx5:libmlx5.map",
+)

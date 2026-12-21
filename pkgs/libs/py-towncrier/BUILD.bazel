@@ -11,7 +11,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_towncrier_src",
     deps = [
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-click-default-group:pkg",
         "//pkgs/dev/py-click:pkg",
         "//pkgs/dev/py-incremental:pkg",

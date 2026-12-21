@@ -1,0 +1,58 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/bluetooth/bthidcontrol/Makefile: PROG=bthidcontrol, SRCS=bthidcontrol.c hid.c lexer.l parser.y sdp.c (.PATH
+# ../bthidd: lexer.l and parser.y from there; hid.c is this directory's own, found first), CFLAGS+=-DBTHIDCONTROL=1
+# -I ../bthidd -I lib/libsdp -I lib/libbluetooth, LIBADD=bluetooth sdp usbhid (linked shared by path, as shipped).
+# The generated sources are made as in bthidd (yacc -d -o, lex -o).
+genrule(
+    name = "parser_c",
+    srcs = ["//pkgs/net/bluetooth-net/bthidd:parser.y"],
+    outs = [
+        "parser.c",
+        "parser.h",
+    ],
+    cmd = "/usr/bin/yacc -d -o $(location parser.c) $(location //pkgs/net/bluetooth-net/bthidd:parser.y)",
+)
+
+genrule(
+    name = "lexer_c",
+    srcs = ["//pkgs/net/bluetooth-net/bthidd:lexer.l"],
+    outs = ["lexer.c"],
+    cmd = "/usr/bin/lex -o$@ $(location //pkgs/net/bluetooth-net/bthidd:lexer.l)",
+)
+
+_LIBS = [
+    "//pkgs/net/libbluetooth:libbluetooth.so.4",
+    "//pkgs/net/libsdp:libsdp.so.4",
+    "//pkgs/devel/libusbhid:libusbhid.so.4",
+]
+
+cc_binary(
+    name = "bthidcontrol",
+    srcs = [
+        "bthidcontrol.c",
+        "hid.c",
+        "sdp.c",
+        ":lexer_c",
+        ":parser_c",
+    ] + glob(["*.h"]) + ["//pkgs/net/bluetooth-net/bthidd:hdrs"],
+    copts = [
+        "-DBTHIDCONTROL=1",
+        "-Ipkgs/net/bluetooth-net/bthidd",
+        "-I$(BINDIR)/pkgs/net/bluetooth-net/bthidcontrol",
+    ],
+    deps = [
+        "//pkgs/net/libbluetooth:bluetooth_headers",
+        "//pkgs/net/libsdp:sdp_headers",
+        "//pkgs/devel/libusbhid:usbhid_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "bthidcontrol.8",
+])

@@ -12,7 +12,7 @@ port(
     src = "@ports_hub//:devel_py_nbdime_src",
     deps = [
         "//pkgs/dev/py-hatch-jupyter-builder:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-colorama:pkg",
         "//pkgs/dev/py-gitpython:pkg",
         "//pkgs/apps/py-tornado:pkg",

@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:devel_py_pytest_cov_src",
     deps = [
         "//pkgs/dev/py-hatch-fancy-pypi-readme:pkg",
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-coverage:pkg",
         "//pkgs/dev/py-pluggy:pkg",
         "//pkgs/dev/py-pytest:pkg",

@@ -10,7 +10,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_elastic_transport_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/security/py-certifi:pkg",
         "//pkgs/dev/py-sniffio:pkg",

@@ -1,0 +1,20 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/efitable/Makefile: PROG=efitable, SRCS=efitable.c, LIBADD=xo. Libraries linked shared, by path, as
+# shipped.
+_LIBS = ["//pkgs/devel/libxo/libxo:libxo.so.0"]
+
+cc_binary(
+    name = "efitable",
+    srcs = ["efitable.c"],
+    deps = ["//pkgs/devel/libxo/libxo:xo_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "efitable.8",
+])

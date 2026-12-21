@@ -5,21 +5,21 @@ load("//build:lib.bzl", "shared_link")
 # CFLAGS -I contrib/pf/libevent -I lib/libpfctl, LIBADD=event1 pfctl (event1 linked shared by path, as shipped:
 # libprivateevent1; pfctl is an INTERNALLIB archive linked in from source, and its LIBADD=nv is linked shared too).
 _LIBS = [
-    "//pkgs/libs/libevent1:libprivateevent1.so.1",
-    "//pkgs/core/libnv:libnv.so.1",
+    "//pkgs/devel/libevent1:libprivateevent1.so.1",
+    "//pkgs/libc/libnv:libnv.so.1",
 ]
 
 cc_binary(
     name = "ftp-proxy",
     srcs = [
-        "//third_party/pf/ftp-proxy:filter.c",
-        "//third_party/pf/ftp-proxy:filter.h",
-        "//third_party/pf/ftp-proxy:ftp-proxy.c",
+        "//pkgs/net/pf/ftp-proxy:filter.c",
+        "//pkgs/net/pf/ftp-proxy:filter.h",
+        "//pkgs/net/pf/ftp-proxy:ftp-proxy.c",
     ],
     deps = [
-        "//third_party/pf/libevent:headers",
-        "//pkgs/core/libnv:nv_headers",
-        "//pkgs/core/libpfctl:pfctl",
+        "//pkgs/net/pf/libevent:headers",
+        "//pkgs/libc/libnv:nv_headers",
+        "//pkgs/devel/libpfctl:pfctl",
     ],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],

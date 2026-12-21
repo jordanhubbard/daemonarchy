@@ -8,23 +8,23 @@ load("//pkgs/security:ssh.bzl", "SSH_COPTS")
 _LIBS = [
     "//pkgs/security/libssh:libprivatessh.so.5",
     "//pkgs/security/libcrypto:libcrypto.so.35",
-    "//pkgs/libs/libz:libz.so.6",
-    "//pkgs/libs/libfido2:libprivatefido2.so.5",
-    "//pkgs/core/libcbor:libprivatecbor.so.5",
+    "//pkgs/devel/libz:libz.so.6",
+    "//pkgs/devel/libfido2:libprivatefido2.so.5",
+    "//pkgs/devel/libcbor:libprivatecbor.so.5",
 ]
 
 cc_binary(
     name = "ssh-sk-helper",
     srcs = [
-        "//third_party/openssh:ssh-sk-helper.c",
-        "//third_party/openssh:ssh-sk.c",
-        "//third_party/openssh:sk-usbhid.c",
-        "//third_party/openssh:ssherr-nolibcrypto.c",
+        "//pkgs/security/openssh:ssh-sk-helper.c",
+        "//pkgs/security/openssh:ssh-sk.c",
+        "//pkgs/security/openssh:sk-usbhid.c",
+        "//pkgs/security/openssh:ssherr-nolibcrypto.c",
     ],
-    copts = SSH_COPTS + ["-Ithird_party/libfido2/src"],
+    copts = SSH_COPTS + ["-Ipkgs/security/libfido2/src"],
     deps = [
-        "//third_party/openssh:openssh_hdrs",
-        "//pkgs/libs/libfido2:fido2_headers",
+        "//pkgs/security/openssh:openssh_hdrs",
+        "//pkgs/devel/libfido2:fido2_headers",
     ],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],

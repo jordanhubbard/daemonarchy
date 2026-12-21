@@ -3,24 +3,24 @@ load("//build:lib.bzl", "shared_link")
 
 # sbin/pflogd/Makefile, read by hand: PROG=pflogd, SRCS=pflogd.c pidfile.c privsep.c privsep_fdpass.c (contrib/pf/pflogd on .PATH),
 # CFLAGS -include lib/libpcap/config.h -I contrib/libpcap, LIBADD=pcap (linked shared by path, as shipped).
-_LIBS = ["//pkgs/libs/libpcap:libpcap.so.8"]
+_LIBS = ["//pkgs/net/libpcap:libpcap.so.8"]
 
 cc_binary(
     name = "pflogd",
     srcs = [
-        "//third_party/pf/pflogd:pflogd.c",
-        "//third_party/pf/pflogd:pflogd.h",
-        "//third_party/pf/pflogd:pidfile.c",
-        "//third_party/pf/pflogd:pidfile.h",
-        "//third_party/pf/pflogd:privsep.c",
-        "//third_party/pf/pflogd:privsep_fdpass.c",
-        "//pkgs/libs/libpcap:config.h",
+        "//pkgs/net/pf/pflogd:pflogd.c",
+        "//pkgs/net/pf/pflogd:pflogd.h",
+        "//pkgs/net/pf/pflogd:pidfile.c",
+        "//pkgs/net/pf/pflogd:pidfile.h",
+        "//pkgs/net/pf/pflogd:privsep.c",
+        "//pkgs/net/pf/pflogd:privsep_fdpass.c",
+        "//pkgs/net/libpcap:config.h",
     ],
     copts = [
         "-include",
-        "pkgs/libs/libpcap/config.h",
+        "pkgs/net/libpcap/config.h",
     ],
-    deps = ["//third_party/libpcap:headers"],
+    deps = ["//pkgs/net/libpcap-src:headers"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

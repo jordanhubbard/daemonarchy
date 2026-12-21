@@ -11,12 +11,12 @@ port(
     system = "perl_mm",
     src = "@ports_hub//:devel_p5_Glib_Object_Introspection_src",
     deps = [
-        "//pkgs/dev/gobject-introspection:pkg",
-        "//pkgs/dev/gettext-runtime:pkg",
+        "//pkgs/devel/gobject-introspection:pkg",
+        "//pkgs/devel/gettext-runtime:pkg",
         "//pkgs/dev/p5-ExtUtils-Depends:pkg",
         "//pkgs/dev/p5-ExtUtils-PkgConfig:pkg",
         "//pkgs/dev/p5-Glib:pkg",
-        "//pkgs/dev/libffi:pkg",
+        "//pkgs/devel/libffi:pkg",
     ],
     configure_args = [],
     env = {

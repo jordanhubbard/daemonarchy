@@ -9,7 +9,7 @@ port(
     portname = "validate-pyproject-schema-store",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_validate_pyproject_schema_store_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/validate-pyproject-schema-store",

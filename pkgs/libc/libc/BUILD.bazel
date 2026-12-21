@@ -1,0 +1,825 @@
+# Only what libutil reaches into lib/libc/gen for (pw_scan.c, its header). libc itself is the host libc.
+filegroup(
+    name = "gen_pw_scan.c",
+    srcs = ["gen/pw_scan.c", "gen/pw_scan.h"],
+    visibility = ["//visibility:public"],
+)
+
+exports_files(["Versions.def", "amd64/string/amd64_archlevel.c", "amd64/amd64_archlevel.h"])
+
+# Headers lib/msun reaches into lib/libc for (-I lib/libc/include, -I lib/libc/amd64).
+filegroup(
+    name = "msun_headers_amd64",
+    srcs = glob(["include/*.h", "amd64/*.h"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "msun_headers_aarch64",
+    srcs = glob(["include/*.h", "aarch64/*.h"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+
+# --- native libc (Daemonarchy 1.7 BAZEL-001): see the design comment in libc.bzl and BUILD below ---
+
+filegroup(
+    name = "include_hdrs",
+    srcs = glob(["include/*.h", "include/isc/*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+exports_files(["string/memcpy.c", "string/memset.c", "string/strlcpy.c", "string/bcopy.c"])
+
+# ======================================================================================================
+# Native libc (Daemonarchy 1.7 BAZEL-001). Written by hand from lib/libc/Makefile and the Makefile.inc
+# files it includes; no make, no `make -V`. Targets (new; nothing existing is repointed):
+#   //lib/libc:libc.so.7      libc.so.7 (soname libc.so.7, AUXILIARY and NEEDED libsys.so.7)
+#   //lib/libc:libc_a         libc.a
+#   //lib/libc:libc_nonshared_a  libc_nonshared.a (the iconv wrappers, lib/libc_nonshared)
+#   //lib/libsys:libsys.so.7, //lib/libsys:libsys_a   (lib/libsys, see its BUILD)
+#
+# Design.
+#  * Source lists live in libc_srcs.bzl: the SRCS/MISRCS/MDSRCS names of each Makefile.inc, resolved along the
+#    .PATH list that Makefile declares (arch directory first, then the generic one, then other trees). Machine
+#    dependent lists differ per CPU and are chosen with select() on the CPU; MDSRCS replace the machine
+#    independent file of the same stem, as the end of lib/libc/Makefile does.
+#  * make's CFLAGS is global, so every -D/-I any Makefile.inc adds applies to every file: COPTS below is that
+#    union for the default MK_* options (ICONV, INET6, NIS, NS_CACHING, NLS, MACHDEP_OPTIMIZATIONS, SSP,
+#    jemalloc with LG_VADDR_WIDE yes; HESIOD, DETECT_TZ_CHANGES, MALLOC_PRODUCTION no).
+#  * Per-file flags (CFLAGS.<file>) become small separate cc_library groups: tzcode, gdtoa (-w), jemalloc,
+#    sem*.c (-fexceptions, the cancel points), libc_stack_protector.c (no SSP), fts.c/glob.c (-fblocks),
+#    arc4random.c, sysconf.c, dlfcn.c and tls.c (extra -I), nslexer.c.
+#  * Generated sources are native genrules: lex/yacc for nslexer/nsparser, rpcgen for crypt and yp, and the
+#    libsys system call stubs written from sys/sys/syscall.mk names (lib/libsys/libsys.bzl).
+#  * The static libc.a compiles the stubs with real bodies and adds auxv.c, interposing_table.c and the iconv
+#    wrappers (STATICOBJS). The shared libc.so.7 compiles the same stubs with -D_SYSCALL_BODY(name)= (empty,
+#    the real ones are in libsys.so.7, which libc names as AUXILIARY) and adds libc_stubs.c (SOBJS).
+#  * Each group is a cc_library; the toolchain compiles PIC objects for the .so and PIE objects for the .a.
+#    The version script is the cpp-ed concatenation of every Symbol.map, run through share/mk/version_gen.awk
+#    with Versions.def (symver_map in libc.bzl).
+#  * Headers: the build uses the host's installed /usr/include for sys/ and machine/ headers (not hermetic yet,
+#    same as the toolchain); libc's own and the contrib headers are declared as inputs.
+#  * Not built here: HESIOD, other CPUs, libc's tests, man pages, NLS catalogs, installed configuration files.
+# ======================================================================================================
+
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//pkgs/libc/libc:libc.bzl", "COPTS", "flatten", "grp", "not_special", "shared_object", "static_archive", "symver_map")
+load("//pkgs/libc/libc:libc_srcs.bzl", "AARCH64", "AMD64", "COMMON")
+
+config_setting(name = "amd64", constraint_values = ["@platforms//cpu:x86_64"])
+
+config_setting(name = "aarch64", constraint_values = ["@platforms//cpu:aarch64"])
+
+filegroup(
+    name = "hdrs",
+    srcs = glob(["**/*.h"], exclude = ["tests/**"]) + glob(["string/*.c", "stdlib/*.c", "gen/*.c", "regex/*.c", "csu/*/*.c", "**/*.S"], exclude = ["tests/**"]) + [
+        "//pkgs/libc/msun:libc_includes",
+        "//pkgs/toolchain/arm-optimized-routines:string",
+        "//pkgs/toolchain/gdtoa:headers",
+        "//pkgs/devel/jemalloc:headers",
+        "//pkgs/toolchain/libc-vis:headers",
+        "//pkgs/toolchain/libc-pwcache:headers",
+        "//pkgs/toolchain/tzcode:tzcode_headers",
+        "//pkgs/libc/libsys:headers",
+    ],
+)
+
+# aarch64/string/Makefile.inc: AARCH64_STRING_FUNCS are Arm Optimized Routines files wrapped in a generated
+# <func>.S (when libc/aarch64/string has no <func>.S of its own: memmove, strchr and strrchr have), and the
+# *-mops.S ifunc files are generated the same way. They replace the machine independent <func>.c.
+_A64_FUNCS = ["memcmp", "memmove", "memrchr", "stpcpy", "strchr", "strchrnul", "strcpy", "strnlen", "strrchr"]
+_A64_GENERATED = ["memcmp", "memrchr", "stpcpy", "strchrnul", "strcpy", "strnlen"]
+_A64_MOPS = ["memcpy-mops", "memmove-mops", "memset-mops"]
+
+genrule(
+    name = "gen_aarch64_string",
+    outs = ["gen_aarch64_string/" + n + ".S" for n in _A64_GENERATED + _A64_MOPS],
+    cmd = "for f in " + " ".join(_A64_GENERATED) + "; do printf '/* %sgenerated by libc/aarch64/string/Makefile.inc */\\n' @ > $(@D)/gen_aarch64_string/$$f.S; printf '#define\\t__%s_aarch64 %s\\n' $$f $$f >> $(@D)/gen_aarch64_string/$$f.S; printf '#include \"aarch64/%s.S\"\\n' $$f >> $(@D)/gen_aarch64_string/$$f.S; done; " +
+          "for f in " + " ".join(_A64_MOPS) + "; do printf '/* %sgenerated by libc/aarch64/string/Makefile.inc */\\n' @ > $(@D)/gen_aarch64_string/$$f.S; printf '#include \"aarch64/%s.S\"\\n' $$f >> $(@D)/gen_aarch64_string/$$f.S; done",
+)
+
+_A64_STRING = [s for s in AARCH64["string_mi"] if s.split("/")[-1].rsplit(".", 1)[0] not in _A64_FUNCS] + [
+    "aarch64/string/memmove.S", "aarch64/string/strchr.S", "aarch64/string/strrchr.S",
+] + [":gen_aarch64_string/" + n + ".S" for n in _A64_GENERATED + _A64_MOPS]
+
+_MAIN_COMMON = ["csu", "db", "compat43", "gdtoa", "gmon", "iconv", "inet", "isc", "locale", "nameser", "net", "nls", "posix1e", "regex", "resolv", "stdbit", "stdio", "secure", "uuid", "rpc", "xdr", "yp", "capability", "sys_c", "stdlib_c99exit", "malloc", "stdtime"]
+_MAIN_MD = ["gen", "libsys", "md", "stdlib", "string_mi"]
+
+# Generated sources.
+genrule(
+    name = "gen_net_parser",
+    srcs = ["net/nsparser.y"],
+    outs = ["gen_net/nsparser.c", "gen_net/nsparser.h"],
+    cmd = "/usr/bin/yacc -d -p_nsyy -o $(@D)/gen_net/nsparser.c $(location net/nsparser.y)",
+)
+
+genrule(
+    name = "gen_net_lexer",
+    srcs = ["net/nslexer.l", ":gen_net/nsparser.h"],
+    outs = ["gen_net/nslexer.c"],
+    cmd = "/usr/bin/lex -P_nsyy -o $@ $(location net/nslexer.l)",
+)
+
+genrule(
+    name = "gen_rpc_crypt",
+    srcs = ["//pkgs/sysutils/include/rpcsvc:crypt.x"],
+    outs = ["gen_rpc/crypt.h", "gen_rpc/crypt_clnt.c", "gen_rpc/crypt_xdr.c"],
+    cmd = "export RPCGEN_CPP=/usr/bin/cpp; /usr/bin/rpcgen -C -h -o $(@D)/gen_rpc/crypt.h $< && /usr/bin/rpcgen -C -l -o $(@D)/gen_rpc/crypt_clnt.c $< && /usr/bin/rpcgen -C -c -o $(@D)/gen_rpc/crypt_xdr.c $<",
+)
+
+genrule(
+    name = "gen_yp",
+    srcs = ["//pkgs/sysutils/include/rpcsvc:yp.x"],
+    outs = ["gen_yp/yp.h", "gen_yp/yp_xdr.c"],
+    cmd = "export RPCGEN_CPP=/usr/bin/cpp; /usr/bin/rpcgen -C -h -o $(@D)/gen_yp/yp.h $< && /usr/bin/rpcgen -C -c -o $(@D)/gen_yp/yp_xdr.c $<",
+)
+
+grp("c_main", not_special(flatten([COMMON[k] for k in _MAIN_COMMON])) + [
+    ":gen_net/nsparser.c",
+    ":gen_rpc/crypt_clnt.c",
+    ":gen_rpc/crypt_xdr.c",
+    ":gen_yp/yp_xdr.c",
+] + select({
+    ":amd64": not_special(flatten([AMD64[k] for k in _MAIN_MD])) + ["gdtoa/machdep_ldisx.c"],
+    ":aarch64": not_special(flatten([AARCH64[k] for k in _MAIN_MD if k != "string_mi"])) + _A64_STRING + ["gdtoa/machdep_ldisQ.c"],
+}), extra_hdrs = [":gen_net/nsparser.h", ":gen_rpc/crypt.h", ":gen_yp/yp.h"],
+     copts = ["-I$(BINDIR)/pkgs/libc/libc/gen_net", "-I$(BINDIR)/pkgs/libc/libc/gen_rpc", "-I$(BINDIR)/pkgs/libc/libc/gen_yp"])
+
+grp("c_nslexer", [":gen_net/nslexer.c"], copts = ["-DYY_BUF_SIZE=1024", "-I$(BINDIR)/pkgs/libc/libc/gen_net"], extra_hdrs = [":gen_net/nsparser.h"])
+
+# lib/libc/stdtime/Makefile.inc: asctime.c difftime.c localtime.c (contrib/tzcode) and strftime.c strptime.c timelocal.c.
+grp("c_tz", [
+    "//pkgs/toolchain/tzcode:asctime.c", "//pkgs/toolchain/tzcode:difftime.c", "//pkgs/toolchain/tzcode:localtime.c",
+    "stdtime/strftime.c", "stdtime/strptime.c", "stdtime/timelocal.c",
+], copts = ["-Ipkgs/toolchain/tzcode", "-include", "tzconfig.h", "-Ipkgs/libc/libc/stdtime", "-DALL_STATE", "-DTHREAD_SAFE"])
+
+# lib/libc/gdtoa/Makefile.inc: GDTOASRCS from contrib/gdtoa, plus the per-CPU strtorx.c / strtorQ.c.
+grp("c_gdtoa", select({":amd64": AMD64["gdtoa_contrib"], ":aarch64": AARCH64["gdtoa_contrib"]}), copts = ["-fno-strict-aliasing"])
+
+grp("c_jemalloc", COMMON["jemalloc"])
+
+# CANCELPOINTS_SRCS=sem.c sem_new.c, built with -fexceptions.
+grp("c_cancel", COMMON["cancel"], copts = ["-fexceptions"])
+
+# SSP_CFLAGS is dropped for libc_stack_protector.c.
+grp("c_nossp", ["secure/libc_stack_protector.c"], copts = ["-fno-stack-protector"])
+
+grp("c_blocks", ["gen/fts.c", "gen/glob.c"], copts = ["-fblocks"])
+
+grp("c_arc4random", ["gen/arc4random.c"], copts = ["-Ipkgs/kernel/core", "-Ipkgs/kernel/core/crypto/chacha20"], extra_hdrs = ["//pkgs/kernel/core/crypto/chacha20"])
+
+grp("c_sysconf", ["gen/sysconf.c"], copts = ["-Ipkgs/toolchain/tzcode"])
+
+grp("c_rtld", ["gen/dlfcn.c", "gen/tls.c"], copts = select({
+    ":amd64": ["-Ipkgs/libc/rtld-elf/amd64", "-Ipkgs/libc/rtld-elf"],
+    ":aarch64": ["-Ipkgs/libc/rtld-elf/aarch64", "-Ipkgs/libc/rtld-elf"],
+}), extra_hdrs = ["//pkgs/libc/rtld-elf:rtld_headers"])
+
+# System call stubs: lib/libsys/Makefile.sys compiled with libc's flags. Static: real bodies.
+_STUBS = select({":amd64": ["//pkgs/libc/libsys:stubs_amd64"], ":aarch64": ["//pkgs/libc/libsys:stubs_aarch64"]})
+
+grp("c_stubs", _STUBS, shared = False)
+
+# Shared: libc/sys/Makefile.inc SHARED_CFLAGS+= -D'_SYSCALL_BODY(name)='.
+cc_library(
+    name = "c_stubs_so",
+    srcs = _STUBS,
+    textual_hdrs = [":hdrs"],
+    copts = COPTS + ["-fPIC", "-DPIC", "-D_SYSCALL_BODY(name)="],
+    alwayslink = True,
+)
+
+# Static only (STATICOBJS): auxv.c, interposing_table.c and the iconv wrappers of lib/libc_nonshared/Makefile.iconv.
+_ICONV_NONSHARED = ["iconv/" + n for n in ["__iconv.c", "__iconv_free_list.c", "__iconv_get_list.c", "iconv.c", "iconv_canonicalize.c", "iconv_close.c", "iconv_open.c", "iconv_open_into.c", "iconv_set_relocation_prefix.c", "iconvctl.c", "iconvlist.c"]]
+
+grp("c_static_only", shared = False, srcs = ["//pkgs/libc/libsys:auxv.c", "//pkgs/libc/libsys:interposing_table.c"] + _ICONV_NONSHARED, copts = ["-Ipkgs/libc/libc/iconv"])
+
+# Shared only (SOBJS): libc_stubs.c, the trapping stubs libsys filters.
+grp("c_shared_only", ["//pkgs/libc/libsys:libc_stubs.c"], shared = False)
+
+# libc_nonshared.a: PIC, -fvisibility=hidden, the same iconv files (lib/libc_nonshared/Makefile).
+cc_library(
+    name = "c_nonshared",
+    srcs = _ICONV_NONSHARED,
+    textual_hdrs = [":hdrs"],
+    copts = COPTS + ["-fPIC", "-DPIC", "-fvisibility=hidden", "-Ipkgs/libc/libc/iconv"],
+    alwayslink = True,
+)
+
+_COMMON_NAMES = ["c_main", "c_nslexer", "c_tz", "c_gdtoa", "c_jemalloc", "c_cancel", "c_nossp", "c_blocks", "c_arc4random", "c_sysconf", "c_rtld"]
+
+cc_library(name = "c_static", deps = [":" + n for n in _COMMON_NAMES] + [":c_stubs", ":c_static_only"], alwayslink = True)
+
+cc_library(name = "c_shared", deps = [":" + n + "_so" for n in _COMMON_NAMES] + [":c_stubs_so", ":c_shared_only"], alwayslink = True)
+
+# SYM_MAPS in the order the Makefile.inc files append them (hesiod is off; softfloat, quad, other CPUs not built).
+symver_map(
+    name = "c_version_map",
+    maps = select({
+        ":amd64": ["amd64/Symbol.map"],
+        ":aarch64": ["aarch64/Symbol.map"],
+    }) + select({
+        ":amd64": ["//pkgs/libc/libsys:amd64/Symbol.sys.map"],
+        ":aarch64": [],
+    }) + [
+        # lib/libsys/Makefile.sys, included by sys/Makefile.inc:
+        "//pkgs/libc/libsys:syscalls.map", "//pkgs/libc/libsys:Symbol.sys.map",
+        "csu/Symbol.map", "db/Symbol.map", "compat-43/Symbol.map", "gdtoa/Symbol.map", "gen/Symbol.map",
+        "gmon/Symbol.map", "iconv/Symbol.map", "inet/Symbol.map", "locale/Symbol.map", "nameser/Symbol.map",
+        "net/Symbol.map", "nls/Symbol.map", "posix1e/Symbol.map", "regex/Symbol.map", "resolv/Symbol.map",
+        "stdbit/Symbol.map", "stdio/Symbol.map", "stdlib/Symbol.map", "stdlib/malloc/Symbol.map",
+        "stdtime/Symbol.map", "string/Symbol.map", "sys/Symbol.map", "secure/Symbol.map", "rpc/Symbol.map",
+        "uuid/Symbol.map", "xdr/Symbol.map", "yp/Symbol.map", "capability/Symbol.map",
+    ],
+    cppopts = ["-DNLS", "-DINET6", "-DYP", "-DNS_CACHING"],
+)
+
+shared_object(
+    name = "libc.so.7",
+    soname = "libc.so.7",
+    deps = [":c_shared"],
+    version_map = ":c_version_map",
+    shared_deps = ["//pkgs/libc/libsys:libsys.so.7"],
+    extra_inputs = ["//pkgs/toolchain/libcompiler_rt:libcompiler_rt_a"],
+    linkopts = ["-Wl,--auxiliary,libsys.so.7", "$(location //pkgs/toolchain/libcompiler_rt:libcompiler_rt_a)"],
+)
+
+static_archive(name = "libc_a", out = "libc.a", deps = [":c_static"], visibility = ["//visibility:public"])
+
+static_archive(name = "libc_nonshared_a", out = "libc_nonshared.a", deps = [":c_nonshared"], visibility = ["//visibility:public"])
+
+# Headers of the citrus iconv code, which usr.bin/mkesdb and usr.bin/mkcsmapper compile with (-I lib/libc/iconv).
+filegroup(
+    name = "iconv_headers",
+    srcs = glob(["iconv/*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# exterr_cat_filenames.h is included by usr.bin/kdump (-I lib/libc/gen).
+exports_files(["gen/exterr_cat_filenames.h"], visibility = ["//visibility:public"])
+
+# The regex sources lib/libregex builds from the libc tree (lib/libc/regex/Makefile.inc). regex is not a sub-package: a BUILD file
+# there removes its files from this package's globs and labels. regexec.c includes engine.c as text.
+exports_files(
+    [
+        "regex/regcomp.c",
+        "regex/regerror.c",
+        "regex/regexec.c",
+        "regex/regfree.c",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "regex_private",
+    srcs = [
+        "regex/cname.h",
+        "regex/engine.c",
+        "regex/regex2.h",
+        "regex/utils.h",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Headers of the locale code that usr.bin/localedef compiles with (-I lib/libc/locale, -I lib/libc/stdtime).
+filegroup(
+    name = "locale_headers",
+    srcs = glob([
+        "locale/*.h",
+        "stdtime/*.h",
+    ]),
+    visibility = ["//visibility:public"],
+)
+
+# --- stand/ (Daemonarchy 1.7 BAZEL-001): sources and headers the boot loaders compile ---
+filegroup(
+    name = "stand_hdrs",
+    srcs = glob(["string/*.c", "stdlib/*.c"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+exports_files(
+    glob(["string/*.c", "stdlib/*.c", "net/ntoh.c", "uuid/*.c", "aarch64/gen/_setjmp.S"]),
+    visibility = ["//visibility:public"],
+)
+# --- end stand/ ---
+
+# lib/libdl compiles the dlfcn.c stubs of libc.
+exports_files(["gen/dlfcn.c"], visibility = ["//visibility:public"])
+
+# The private libc headers lib/libdl/dlfcn.c includes (namespace.h and friends).
+filegroup(
+    name = "libdl_headers",
+    srcs = glob(["include/*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# The citrus iconv sources that usr.bin/mkcsmapper_static and usr.bin/mkesdb_static compile in (lib/libc/iconv on .PATH).
+exports_files(
+    [
+        "iconv/citrus_bcs.c",
+        "iconv/citrus_db_factory.c",
+        "iconv/citrus_db_hash.c",
+        "iconv/citrus_lookup_factory.c",
+        "iconv/citrus_pivot_factory.c",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# CPU headers of lib/libc (_fpmath.h, _limits.h, ...) that lib/libgcc_s compiles against (-I lib/libc/<cpu>).
+filegroup(
+    name = "cpu_hdrs",
+    srcs = glob(["amd64/*.h", "aarch64/*.h"]),
+    visibility = ["//visibility:public"],
+)
+# Headers the libc tests (lib/libc/tests) compile against: -I lib/libc/db/btree, -I lib/libc/db/hash, -I lib/libc/regex.
+filegroup(
+    name = "db_headers",
+    srcs = glob(["db/btree/*.h", "db/hash/*.h", "db/mpool/*.h", "db/include/*.h"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "regex_headers",
+    srcs = glob(["regex/*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# Sources that rescue/librescue builds (rescue/librescue/Makefile: .PATH lib/libc/gen, net, stdlib).
+exports_files(
+    [
+        "gen/exec.c",
+        "gen/getusershell.c",
+        "gen/popen.c",
+        "gen/sysctl.c",
+        "net/rcmdsh.c",
+        "stdlib/system.c",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "capability/cap_rights_init.3",
+    "compat-43/gethostid.3",
+    "compat-43/killpg.2",
+    "compat-43/setruid.3",
+    "compat-43/sigpause.2",
+    "compat-43/sigsetmask.2",
+    "compat-43/sigvec.2",
+    "db/man/btree.3",
+    "db/man/dbm.3",
+    "db/man/dbopen.3",
+    "db/man/hash.3",
+    "db/man/mpool.3",
+    "db/man/recno.3",
+    "gen/alarm.3",
+    "gen/arc4random.3",
+    "gen/basename.3",
+    "gen/cap_rights_get.3",
+    "gen/cap_sandboxed.3",
+    "gen/check_utility_compat.3",
+    "gen/clock.3",
+    "gen/clock_getcpuclockid.3",
+    "gen/confstr.3",
+    "gen/ctermid.3",
+    "gen/daemon.3",
+    "gen/devname.3",
+    "gen/directory.3",
+    "gen/dirname.3",
+    "gen/dl_iterate_phdr.3",
+    "gen/dladdr.3",
+    "gen/dlinfo.3",
+    "gen/dllockinit.3",
+    "gen/dlopen.3",
+    "gen/dup3.3",
+    "gen/err.3",
+    "gen/exec.3",
+    "gen/feature_present.3",
+    "gen/fmtcheck.3",
+    "gen/fmtmsg.3",
+    "gen/fnmatch.3",
+    "gen/fpclassify.3",
+    "gen/frexp.3",
+    "gen/ftok.3",
+    "gen/fts.3",
+    "gen/ftw.3",
+    "gen/getbootfile.3",
+    "gen/getbsize.3",
+    "gen/getcap.3",
+    "gen/getcontext.3",
+    "gen/getcwd.3",
+    "gen/getdiskbyname.3",
+    "gen/getdomainname.3",
+    "gen/getentropy.3",
+    "gen/getfsent.3",
+    "gen/getgrent.3",
+    "gen/getgrouplist.3",
+    "gen/gethostname.3",
+    "gen/getloadavg.3",
+    "gen/getmntinfo.3",
+    "gen/getnetgrent.3",
+    "gen/getosreldate.3",
+    "gen/getpass.3",
+    "gen/getpeereid.3",
+    "gen/getprogname.3",
+    "gen/getpwent.3",
+    "gen/getttyent.3",
+    "gen/getusershell.3",
+    "gen/getutxent.3",
+    "gen/getvfsbyname.3",
+    "gen/glob.3",
+    "gen/initgroups.3",
+    "gen/isgreater.3",
+    "gen/ldexp.3",
+    "gen/makecontext.3",
+    "gen/modf.3",
+    "gen/nice.3",
+    "gen/nlist.3",
+    "gen/pause.3",
+    "gen/popen.3",
+    "gen/posix_spawn.3",
+    "gen/posix_spawn_file_actions_addopen.3",
+    "gen/posix_spawn_file_actions_init.3",
+    "gen/posix_spawnattr_getexecfd_np.3",
+    "gen/posix_spawnattr_getflags.3",
+    "gen/posix_spawnattr_getpgroup.3",
+    "gen/posix_spawnattr_getprocdescp_np.3",
+    "gen/posix_spawnattr_getschedparam.3",
+    "gen/posix_spawnattr_getschedpolicy.3",
+    "gen/posix_spawnattr_getsigdefault.3",
+    "gen/posix_spawnattr_getsigmask.3",
+    "gen/posix_spawnattr_init.3",
+    "gen/psignal.3",
+    "gen/raise.3",
+    "gen/rand48.3",
+    "gen/readpassphrase.3",
+    "gen/rtld_get_var.3",
+    "gen/scandir.3",
+    "gen/sem_destroy.3",
+    "gen/sem_getvalue.3",
+    "gen/sem_init.3",
+    "gen/sem_open.3",
+    "gen/sem_post.3",
+    "gen/sem_timedwait.3",
+    "gen/sem_wait.3",
+    "gen/setjmp.3",
+    "gen/setmode.3",
+    "gen/setproctitle.3",
+    "gen/siginterrupt.3",
+    "gen/signal.3",
+    "gen/sigsetops.3",
+    "gen/statvfs.3",
+    "gen/stringlist.3",
+    "gen/strtofflags.3",
+    "gen/sysconf.3",
+    "gen/sysctl.3",
+    "gen/syslog.3",
+    "gen/tcgetpgrp.3",
+    "gen/tcgetsid.3",
+    "gen/tcgetwinsize.3",
+    "gen/tcsendbreak.3",
+    "gen/tcsetattr.3",
+    "gen/tcsetpgrp.3",
+    "gen/tcsetsid.3",
+    "gen/time.3",
+    "gen/times.3",
+    "gen/timespec_get.3",
+    "gen/timespec_getres.3",
+    "gen/ttyname.3",
+    "gen/ualarm.3",
+    "gen/ucontext.3",
+    "gen/uexterr_gettext.3",
+    "gen/uexterror.3",
+    "gen/ulimit.3",
+    "gen/uname.3",
+    "gen/utime.3",
+    "gen/valloc.3",
+    "gen/wordexp.3",
+    "gmon/moncontrol.3",
+    "iconv/__iconv_get_list.3",
+    "iconv/iconv.3",
+    "iconv/iconv_canonicalize.3",
+    "iconv/iconvctl.3",
+    "iconv/iconvlist.3",
+    "locale/btowc.3",
+    "locale/ctype.3",
+    "locale/ctype_l.3",
+    "locale/digittoint.3",
+    "locale/duplocale.3",
+    "locale/freelocale.3",
+    "locale/isalnum.3",
+    "locale/isalpha.3",
+    "locale/isascii.3",
+    "locale/isblank.3",
+    "locale/iscntrl.3",
+    "locale/isdigit.3",
+    "locale/isgraph.3",
+    "locale/isideogram.3",
+    "locale/islower.3",
+    "locale/isphonogram.3",
+    "locale/isprint.3",
+    "locale/ispunct.3",
+    "locale/isrune.3",
+    "locale/isspace.3",
+    "locale/isspecial.3",
+    "locale/isupper.3",
+    "locale/iswalnum.3",
+    "locale/iswalnum_l.3",
+    "locale/isxdigit.3",
+    "locale/localeconv.3",
+    "locale/mblen.3",
+    "locale/mbrlen.3",
+    "locale/mbrtowc.3",
+    "locale/mbsinit.3",
+    "locale/mbsrtowcs.3",
+    "locale/mbstowcs.3",
+    "locale/mbtowc.3",
+    "locale/multibyte.3",
+    "locale/newlocale.3",
+    "locale/nextwctype.3",
+    "locale/nl_langinfo.3",
+    "locale/querylocale.3",
+    "locale/rpmatch.3",
+    "locale/setlocale.3",
+    "locale/toascii.3",
+    "locale/tolower.3",
+    "locale/toupper.3",
+    "locale/towlower.3",
+    "locale/towupper.3",
+    "locale/uselocale.3",
+    "locale/wcrtomb.3",
+    "locale/wcsftime.3",
+    "locale/wcsrtombs.3",
+    "locale/wcstod.3",
+    "locale/wcstol.3",
+    "locale/wcstombs.3",
+    "locale/wctomb.3",
+    "locale/wctrans.3",
+    "locale/wctype.3",
+    "locale/wcwidth.3",
+    "locale/xlocale.3",
+    "net/byteorder.3",
+    "net/ethers.3",
+    "net/eui64.3",
+    "net/gai_strerror.3",
+    "net/getaddrinfo.3",
+    "net/gethostbyname.3",
+    "net/getifaddrs.3",
+    "net/getifmaddrs.3",
+    "net/getipnodebyname.3",
+    "net/getnameinfo.3",
+    "net/getnetent.3",
+    "net/getprotoent.3",
+    "net/getservent.3",
+    "net/if_indextoname.3",
+    "net/inet.3",
+    "net/inet6_opt_init.3",
+    "net/inet6_option_space.3",
+    "net/inet6_rth_space.3",
+    "net/inet6_rthdr_space.3",
+    "net/inet_net.3",
+    "net/linkaddr.3",
+    "net/nsdispatch.3",
+    "net/rcmd.3",
+    "net/rcmdsh.3",
+    "net/resolver.3",
+    "net/sctp_bindx.3",
+    "net/sctp_connectx.3",
+    "net/sctp_freepaddrs.3",
+    "net/sctp_getaddrlen.3",
+    "net/sctp_getassocid.3",
+    "net/sctp_getpaddrs.3",
+    "net/sctp_opt_info.3",
+    "net/sctp_recvmsg.3",
+    "net/sctp_send.3",
+    "net/sctp_sendmsg.3",
+    "net/sockatmark.3",
+    "net/sourcefilter.3",
+    "nls/catclose.3",
+    "nls/catgets.3",
+    "nls/catopen.3",
+    "posix1e/acl.3",
+    "posix1e/acl_add_flag_np.3",
+    "posix1e/acl_add_perm.3",
+    "posix1e/acl_calc_mask.3",
+    "posix1e/acl_clear_flags_np.3",
+    "posix1e/acl_clear_perms.3",
+    "posix1e/acl_cmp_np.3",
+    "posix1e/acl_copy_entry.3",
+    "posix1e/acl_create_entry.3",
+    "posix1e/acl_delete.3",
+    "posix1e/acl_delete_entry.3",
+    "posix1e/acl_delete_flag_np.3",
+    "posix1e/acl_delete_perm.3",
+    "posix1e/acl_dup.3",
+    "posix1e/acl_equiv_mode_np.3",
+    "posix1e/acl_extended_file_np.3",
+    "posix1e/acl_free.3",
+    "posix1e/acl_from_mode_np.3",
+    "posix1e/acl_from_text.3",
+    "posix1e/acl_get.3",
+    "posix1e/acl_get_brand_np.3",
+    "posix1e/acl_get_entry.3",
+    "posix1e/acl_get_entry_type_np.3",
+    "posix1e/acl_get_flag_np.3",
+    "posix1e/acl_get_flagset_np.3",
+    "posix1e/acl_get_perm_np.3",
+    "posix1e/acl_get_permset.3",
+    "posix1e/acl_get_qualifier.3",
+    "posix1e/acl_get_tag_type.3",
+    "posix1e/acl_init.3",
+    "posix1e/acl_is_trivial_np.3",
+    "posix1e/acl_set.3",
+    "posix1e/acl_set_entry_type_np.3",
+    "posix1e/acl_set_flagset_np.3",
+    "posix1e/acl_set_permset.3",
+    "posix1e/acl_set_qualifier.3",
+    "posix1e/acl_set_tag_type.3",
+    "posix1e/acl_strip_np.3",
+    "posix1e/acl_to_text.3",
+    "posix1e/acl_valid.3",
+    "posix1e/extattr.3",
+    "posix1e/mac.3",
+    "posix1e/mac_free.3",
+    "posix1e/mac_get.3",
+    "posix1e/mac_is_present.3",
+    "posix1e/mac_prepare.3",
+    "posix1e/mac_set.3",
+    "posix1e/mac_text.3",
+    "posix1e/posix1e.3",
+    "rpc/bindresvport.3",
+    "rpc/des_crypt.3",
+    "rpc/getnetconfig.3",
+    "rpc/getnetpath.3",
+    "rpc/getrpcent.3",
+    "rpc/getrpcport.3",
+    "rpc/publickey.3",
+    "rpc/rpc.3",
+    "rpc/rpc_clnt_auth.3",
+    "rpc/rpc_clnt_calls.3",
+    "rpc/rpc_clnt_create.3",
+    "rpc/rpc_secure.3",
+    "rpc/rpc_soc.3",
+    "rpc/rpc_svc_calls.3",
+    "rpc/rpc_svc_create.3",
+    "rpc/rpc_svc_err.3",
+    "rpc/rpc_svc_reg.3",
+    "rpc/rpc_xdr.3",
+    "rpc/rpcbind.3",
+    "rpc/rtime.3",
+    "stdbit/stdc_bit_ceil.3",
+    "stdbit/stdc_bit_floor.3",
+    "stdbit/stdc_bit_width.3",
+    "stdbit/stdc_count_ones.3",
+    "stdbit/stdc_count_zeros.3",
+    "stdbit/stdc_first_leading_one.3",
+    "stdbit/stdc_first_leading_zero.3",
+    "stdbit/stdc_first_trailing_one.3",
+    "stdbit/stdc_first_trailing_zero.3",
+    "stdbit/stdc_has_single_bit.3",
+    "stdbit/stdc_leading_ones.3",
+    "stdbit/stdc_leading_zeros.3",
+    "stdbit/stdc_trailing_ones.3",
+    "stdbit/stdc_trailing_zeros.3",
+    "stdio/fclose.3",
+    "stdio/ferror.3",
+    "stdio/fflush.3",
+    "stdio/fgetln.3",
+    "stdio/fgets.3",
+    "stdio/fgetwln.3",
+    "stdio/fgetws.3",
+    "stdio/flockfile.3",
+    "stdio/fopen.3",
+    "stdio/fopencookie.3",
+    "stdio/fputs.3",
+    "stdio/fputws.3",
+    "stdio/fread.3",
+    "stdio/fseek.3",
+    "stdio/funopen.3",
+    "stdio/fwide.3",
+    "stdio/getc.3",
+    "stdio/getline.3",
+    "stdio/getwc.3",
+    "stdio/mktemp.3",
+    "stdio/open_memstream.3",
+    "stdio/printf.3",
+    "stdio/printf_l.3",
+    "stdio/putc.3",
+    "stdio/putwc.3",
+    "stdio/remove.3",
+    "stdio/scanf.3",
+    "stdio/scanf_l.3",
+    "stdio/setbuf.3",
+    "stdio/stdio.3",
+    "stdio/tmpnam.3",
+    "stdio/ungetc.3",
+    "stdio/ungetwc.3",
+    "stdio/wprintf.3",
+    "stdio/wscanf.3",
+    "stdlib/a64l.3",
+    "stdlib/abort.3",
+    "stdlib/abs.3",
+    "stdlib/at_quick_exit.3",
+    "stdlib/atexit.3",
+    "stdlib/atof.3",
+    "stdlib/atoi.3",
+    "stdlib/atol.3",
+    "stdlib/bsearch.3",
+    "stdlib/div.3",
+    "stdlib/exit.3",
+    "stdlib/getenv.3",
+    "stdlib/getopt.3",
+    "stdlib/getopt_long.3",
+    "stdlib/getsubopt.3",
+    "stdlib/hcreate.3",
+    "stdlib/insque.3",
+    "stdlib/lsearch.3",
+    "stdlib/malloc/free_sized.3",
+    "stdlib/memalignment.3",
+    "stdlib/memory.3",
+    "stdlib/ptsname.3",
+    "stdlib/qsort.3",
+    "stdlib/quick_exit.3",
+    "stdlib/radixsort.3",
+    "stdlib/rand.3",
+    "stdlib/random.3",
+    "stdlib/reallocarray.3",
+    "stdlib/reallocf.3",
+    "stdlib/realpath.3",
+    "stdlib/set_constraint_handler_s.3",
+    "stdlib/strfmon.3",
+    "stdlib/strfromd.3",
+    "stdlib/strtod.3",
+    "stdlib/strtol.3",
+    "stdlib/strtonum.3",
+    "stdlib/strtoul.3",
+    "stdlib/system.3",
+    "stdlib/tsearch.3",
+    "stdtime/ctime.3",
+    "stdtime/strftime.3",
+    "stdtime/strptime.3",
+    "stdtime/tzset.3",
+    "string/bcmp.3",
+    "string/bcopy.3",
+    "string/bstring.3",
+    "string/bzero.3",
+    "string/ffs.3",
+    "string/index.3",
+    "string/memccpy.3",
+    "string/memchr.3",
+    "string/memcmp.3",
+    "string/memcpy.3",
+    "string/memmem.3",
+    "string/memmove.3",
+    "string/memset.3",
+    "string/strcasecmp.3",
+    "string/strcat.3",
+    "string/strchr.3",
+    "string/strcmp.3",
+    "string/strcoll.3",
+    "string/strcpy.3",
+    "string/strdup.3",
+    "string/strerror.3",
+    "string/string.3",
+    "string/strlcpy.3",
+    "string/strlen.3",
+    "string/strmode.3",
+    "string/strpbrk.3",
+    "string/strsep.3",
+    "string/strspn.3",
+    "string/strstr.3",
+    "string/strtok.3",
+    "string/strverscmp.3",
+    "string/strxfrm.3",
+    "string/swab.3",
+    "string/timingsafe_bcmp.3",
+    "string/wcscoll.3",
+    "string/wcstok.3",
+    "string/wcswidth.3",
+    "string/wcsxfrm.3",
+    "string/wmemchr.3",
+    "uuid/uuid.3",
+    "xdr/xdr.3",
+])
+
+# The fortify sources lib/libssp builds from the libc tree (lib/libssp/Makefile: .PATH lib/libc/secure). secure is not a sub-package.
+exports_files(
+    [
+        "secure/fgets_chk.c",
+        "secure/libc_stack_protector.c",
+        "secure/memcpy_chk.c",
+        "secure/memmove_chk.c",
+        "secure/memset_chk.c",
+        "secure/snprintf_chk.c",
+        "secure/sprintf_chk.c",
+        "secure/stpcpy_chk.c",
+        "secure/stpncpy_chk.c",
+        "secure/strcat_chk.c",
+        "secure/strcpy_chk.c",
+        "secure/strncat_chk.c",
+        "secure/strncpy_chk.c",
+        "secure/vsnprintf_chk.c",
+        "secure/vsprintf_chk.c",
+    ],
+    visibility = ["//visibility:public"],
+)

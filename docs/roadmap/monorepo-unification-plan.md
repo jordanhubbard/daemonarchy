@@ -35,9 +35,9 @@ Packages differ only along two orthogonal axes:
 2. **Dependency strata (bootstrap and ABI layering):**
    - *Stratum 0 — Bootstrap & Hermetic Toolchains (`//build/toolchain`, `//build/sysroot`, `//bootstrap`):* pinned Stage-0 seed -> self-hosted `clang`/`lld`, hermetic sysroot headers, and static store-path Nix builder shell (removing host `/rescue/sh` and `PLIST_PYTHON`).
    - *Stratum 1 — Kernel, Linux ABI, Driver KBI & Boot (`//kernel`, `//drivers`, `//boot`):*
-     - `//kernel/core`: FreeBSD-derived core kernel (`kern.racct.enable=1` by default, jails, ZFS, MAC Framework).
-     - `//kernel/linuxabi`: full Linux ABI (`cgroup2` with `cpu`/`memory`/`pids` first, `linprocfs`/`linsysfs`, `clone3` cgroup flags, container syscalls).
-     - `//kernel/linuxdrv`: versioned Linux kernel driver loader & KBI contract (`//kernel/linuxdrv:kbi`, exporting `KernelKbiInfo` with headers, symbol list and deterministic `kbi.digest`).
+     - `//pkgs/kernel/core`: FreeBSD-derived core kernel (`kern.racct.enable=1` by default, jails, ZFS, MAC Framework).
+     - `//pkgs/kernel/linuxabi`: full Linux ABI (`cgroup2` with `cpu`/`memory`/`pids` first, `linprocfs`/`linsysfs`, `clone3` cgroup flags, container syscalls).
+     - `//pkgs/kernel/linuxdrv`: versioned Linux kernel driver loader & KBI contract (`//pkgs/kernel/linuxdrv:kbi`, exporting `KernelKbiInfo` with headers, symbol list and deterministic `kbi.digest`).
      - `//drivers/{native,linux}`: all native and Linux-ABI kernel drivers built against the exact `//kernel` KBI targets of the same commit, stamping `kbi_requires` into their Nix packages so incompatible kernel/driver pairs are rejected at install and upgrade time.
      - `//boot`: the new minimal UEFI loader for `amd64` and `arm64` (no BIOS) and unsigned Secure Boot bundle assembly (keys strictly off build hosts per `SIGN-001`).
    - *Stratum 2 — Core Runtime & OS Services (`//pkgs/core`, `//pkgs/linux-compat`, `//system`):* `libc`, `rtld`, core libraries, Linux compat libraries, Nix 2.37+ (`amd64` + `aarch64`), jail integration (`NIX-002`), native Docker (`DOCKER-001`), mDNS P2P cache service (`CACHE-001`), installer, init/service supervisor, and user-facing `make`/`pkg` shims.
@@ -52,7 +52,7 @@ In traditional UNIX distributions, admitting Rust or modern scripting/compiled l
 - **Multi-version coexistence where safe, single-version C ABI where required:** Bazel compiles multiple crate/module versions in the same graph (`syn@1.x` alongside `syn@2.x`) and Nix isolates runtime closures under `/nix/store/<hash>-<name>-<version>`. Core C ABI shared libraries (`libc`, `openssl`, `zlib`, `sqlite3`, `mesa`) remain single-version canonical targets enforced by `duplicate-soname` refusal in `//build/nix:index.py`; FFI bridges (`*-sys`, `cgo`, `cffi`) link directly against those canonical `cc_library` targets instead of bundling duplicate C code.
 - **Enforced dependency strata (`stratum` policy in `//build/nix:index.py`):** Every package declares one ordered stratum (`bootstrap` < `kernel` < `core` < `system` < `app`):
   - *Upward dependency refusal:* a package at stratum `S` may only depend on packages at stratum `<= S` (for example, `kernel` and `core` cannot pull in `system` or `app` packages).
-  - *External ecosystem boundary:* external ecosystem dependencies (`cargo`, `gomod`, `pypi`, `npm`, `swift`) are refused in `bootstrap`, `kernel` and `core` strata; kernel/driver Rust (if used under `//kernel/linuxdrv` or `//drivers/linux`) is restricted to audited in-tree `no_std`/`core`/`alloc` units. `system` packages use unified workspace lockfiles reviewed under Literate AI Components; `app` packages get full multi-version Bazel + Nix graph solving.
+  - *External ecosystem boundary:* external ecosystem dependencies (`cargo`, `gomod`, `pypi`, `npm`, `swift`) are refused in `bootstrap`, `kernel` and `core` strata; kernel/driver Rust (if used under `//pkgs/kernel/linuxdrv` or `//drivers/linux`) is restricted to audited in-tree `no_std`/`core`/`alloc` units. `system` packages use unified workspace lockfiles reviewed under Literate AI Components; `app` packages get full multi-version Bazel + Nix graph solving.
 - **Static-link SBOM provenance for Literate AI:** Because ELF `DT_NEEDED` scanning cannot see statically linked crates or Go modules, `PkgOutputInfo` and `meta.json` record transitive `compiled_deps` (`<ecosystem>:<name>@<version>[:<license>[:<sha256>]]`), and `//build/nix:index.py` emits a reverse-dependency SBOM graph (`compiled_deps_index`) and `multi_version_deps` audit in `packages.report.json`.
 - **Compiler bootstrapping:** Languages with stage-N self-hosting chains (`rustc`, Go, Swift 6.2) use pinned, SHA-256-verified Stage-0 seeds under `//bootstrap/toolchains/<lang>` for `amd64` and `aarch64`, keeping source-bootstrap rebuilds cached in the shared store rather than on every developer edit.
 
@@ -96,12 +96,12 @@ daemonarchy/
 ### Phase 1 — Monorepo build and packaging core (`//build/...`, in progress)
 - Consolidate `MODULE.bazel` with `rules_cc`, `platforms`, `bazel_skylib`, `rules_shell` and FreeBSD `x86_64`/`aarch64` C toolchains.
 - Implement unified `PkgOutputInfo` + `KernelKbiInfo` providers (`//build/rules`), unified `nix_pkg` + `nix_system_index` (`//build/nix`), unified `upstream_build`, `kmod`/`kmod_linux`, `//build/fetch`, and `//build/cache` ABI helpers.
-- Prove a working vertical slice in `//build/tests/` and `//system/shims/` covering in-tree C binary + shared library + upstream build + Linux driver KBI contract + unified `packages.nix` & `pkg-names.tsv` generation, while keeping all existing `//tests/...` targets green.
+- Prove a working vertical slice in `//build/tests/` and `//pkgs/core/shims/` covering in-tree C binary + shared library + upstream build + Linux driver KBI contract + unified `packages.nix` & `pkg-names.tsv` generation, while keeping all existing `//tests/...` targets green.
 - **Exit gate:** `bazel test //build/...` passes with ELF `DT_NEEDED`/`DT_SONAME`/RUNPATH validation, KBI mismatch refusal, duplicate SONAME refusal, and real-mode manifest checks; `litai project validate` and doc checks pass.
 
 ### Phase 2 — Kernel, Linux ABI, driver KBI and boot import
 - Snapshot-import `daemonarchy-src/sys` into `//kernel/`, stripping Makefiles and non-`amd64`/`aarch64` architectures and recording path provenance in `build/fetch/freebsd-path-map.json` and `build/fetch/provenance/` (deviation decided by the operator 2026-12-20: `.literate/repository-lineage.json` holds Literate AI project identities computed by `litai reparent`, so the importer does not write it; see [import mechanics](monorepo-import-mechanics.md)). `stand/` is not imported (operator, 2026-12-20): `//boot` is a new minimal EFI loader written in C, see [BOOT-001](active-work.md#boot-001-replace-stand-with-a-minimal-efi-loader-that-boots-nix-generations-amd64-and-arm64) and [the boot path scoping](boot-path-replacement.md).
-- Separate `//kernel/linuxabi` and `//kernel/linuxdrv`, exporting real `kbi_headers` and `kbi.symbols`.
+- Separate `//pkgs/kernel/linuxabi` and `//pkgs/kernel/linuxdrv`, exporting real `kbi_headers` and `kbi.symbols`.
 - Move native kernel modules and formerly-ported `*-kmod` drivers into `//drivers/{native,linux}/`.
 - **Exit gate:** Reproducible unsigned kernel + driver + boot Nix packages build on `amd64` and `aarch64` and boot in QEMU via `bazel test`.
 
@@ -113,7 +113,7 @@ daemonarchy/
 
 ### Phase 4 — Profiles, unsigned images, installer and runtime integration
 - Build declarative `//profiles/` and reproducible unsigned `//images/` targets in Bazel, replacing legacy release sets.
-- Wire `//system/installer` (Nix backend only for 1.7), `//system/jails` (`NIX-002`), `//system/containers` (`DOCKER-001`), `//system/cache` (`CACHE-001`), and `//system/shims`.
+- Wire `//pkgs/sysutils/daemonarchy-install` (Nix backend only for 1.7), `//system/jails` (`NIX-002`), `//system/containers` (`DOCKER-001`), `//system/cache` (`CACHE-001`), and `//pkgs/core/shims`.
 - **Exit gate:** End-to-end QEMU install on `amd64` and `aarch64` from a Bazel-built ISO with P2P cache substitution, `nix-store --verify`, native `docker run` enforcing `cgroup2` limits, and loading a `//drivers/linux` module.
 
 ### Phase 5 — Literate AI unification and legacy repository archival

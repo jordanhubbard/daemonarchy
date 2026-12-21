@@ -1,0 +1,34 @@
+load("//build:atf_test.bzl", "atf_tests")
+
+# usr.bin/awk/tests/netbsd/Makefile, read by hand: ATF_TESTS_SH (1); 23 data files (testsFILES) installed in /usr/tests/usr.bin/awk/netbsd with the Kyuafile bsd.test.mk generates.
+atf_tests(
+    testsdir = "/usr/tests/usr.bin/awk/netbsd",
+    sh = {
+        "awk_test": "//pkgs/devel/netbsd-tests:usr.bin/awk/t_awk.sh",
+    },
+    files = [
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_assign_NF.awk",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_assign_NF.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_assign_NF.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_big_regexp.awk",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_big_regexp.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_big_regexp.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_end1.awk",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_end1.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_end1.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_end2.awk",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_end2.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_end2.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_period.awk",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_period.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_period.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_string1.awk",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_string1.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_tolower.awk",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_tolower.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_tolower.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_toupper.awk",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_toupper.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/awk/d_toupper.out",
+    ],
+)

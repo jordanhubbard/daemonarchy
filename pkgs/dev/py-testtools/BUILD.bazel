@@ -9,7 +9,7 @@ port(
     portname = "testtools",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_testtools_src",
-    deps = ["//pkgs/dev/py-hatch-vcs:pkg", "//pkgs/dev/py-hatchling:pkg"],
+    deps = ["//pkgs/dev/py-hatch-vcs:pkg", "//pkgs/devel/py-hatchling:pkg"],
     post_install = [
         "mkdir -p ${STAGEDIR}/usr/local/share/doc/testtools",
         "install -m 0644 ${WRKSRC}/doc/*.rst ${STAGEDIR}/usr/local/share/doc/testtools",

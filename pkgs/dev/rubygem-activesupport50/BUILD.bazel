@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:devel_rubygem_activesupport50_src",
     deps = [
         "//pkgs/dev/rubygem-concurrent-ruby:pkg",
-        "//pkgs/dev/rubygem-i18n:pkg",
+        "//pkgs/devel/rubygem-i18n:pkg",
         "//pkgs/dev/rubygem-minitest:pkg",
         "//pkgs/dev/rubygem-tzinfo1:pkg",
     ],

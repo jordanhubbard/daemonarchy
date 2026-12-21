@@ -3,7 +3,7 @@ load("//build:lib.bzl", "shared_link")
 
 # usr.bin/sort/Makefile: SRCS=bwstring.c coll.c file.c mem.c radixsort.c sort.c vsort.c, LIBADD=md (shared by path).
 # MK_SORT_THREADS is off by default (src.opts.mk __DEFAULT_NO_OPTIONS), so there is no -DSORT_THREADS and no pthread in LIBADD.
-_LIBS = ["//pkgs/core/libmd:libmd.so.7"]
+_LIBS = ["//pkgs/libc/libmd:libmd.so.7"]
 
 cc_binary(
     name = "sort",
@@ -23,7 +23,7 @@ cc_binary(
         "vsort.c",
         "vsort.h",
     ],
-    deps = ["//pkgs/core/libmd:md_headers"],
+    deps = ["//pkgs/libc/libmd:md_headers"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
     visibility = ["//visibility:public"],

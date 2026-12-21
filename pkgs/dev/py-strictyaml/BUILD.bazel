@@ -9,7 +9,7 @@ port(
     portname = "strictyaml",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_strictyaml_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-python-dateutil:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-python-dateutil:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

@@ -9,7 +9,7 @@ port(
     portname = "trustme",
     system = "python_pep517",
     src = "@ports_hub//:security_py_trustme_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg", "//pkgs/net/py-idna:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg", "//pkgs/net/py-idna:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/trustme",

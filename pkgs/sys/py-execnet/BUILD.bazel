@@ -9,7 +9,7 @@ port(
     portname = "execnet",
     system = "python_pep517",
     src = "@ports_hub//:sysutils_py_execnet_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg", "//pkgs/dev/py-hatch-vcs:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg", "//pkgs/dev/py-hatch-vcs:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/execnet",

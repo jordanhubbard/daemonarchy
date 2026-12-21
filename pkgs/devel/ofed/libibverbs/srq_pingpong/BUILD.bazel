@@ -1,0 +1,21 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/ofed/libibverbs/srq_pingpong/Makefile and ../Makefile.inc, read by hand: PROG=ibv_srq_pingpong, SRCS=srq_pingpong.c pingpong.c (contrib/ofed/libibverbs/examples, .PATH), CFLAGS+=-I contrib/ofed/libibverbs,
+# LIBADD=ibverbs mlx4 mlx5 bnxtre cxgb4 irdma pthread (shared by path).
+_LIBS = ["//pkgs/devel/ofed-libs/libibverbs:libibverbs.so.1", "//pkgs/devel/ofed-libs/libmlx4:libmlx4.so.1", "//pkgs/devel/ofed-libs/libmlx5:libmlx5.so.1", "//pkgs/devel/ofed-libs/libbnxtre:libbnxtre.so.1", "//pkgs/devel/ofed-libs/libcxgb4:libcxgb4.so.1", "//pkgs/devel/ofed-libs/libirdma:libirdma.so.1", "//pkgs/libc/libthr:libthr.so.3"]
+
+cc_binary(
+    name = "ibv_srq_pingpong",
+    srcs = [
+        "//pkgs/devel/ofed-src/libibverbs:examples/srq_pingpong.c",
+        "//pkgs/devel/ofed-src/libibverbs:examples/pingpong.c",
+    ],
+    copts = [
+        "-Ipkgs/devel/ofed-src/libibverbs",
+    ],
+    deps = ["//pkgs/devel/ofed-src/libibverbs:headers", "//pkgs/devel/ofed-libs/libibverbs:ibverbs_headers", "//pkgs/devel/ofed-libs/libmlx4:mlx4_headers", "//pkgs/devel/ofed-libs/libmlx5:mlx5_headers", "//pkgs/devel/ofed-libs/libbnxtre:bnxtre_headers", "//pkgs/devel/ofed-libs/libcxgb4:cxgb4_headers", "//pkgs/devel/ofed-libs/libirdma:irdma_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

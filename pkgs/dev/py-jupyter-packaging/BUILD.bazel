@@ -10,10 +10,10 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:devel_py_jupyter_packaging_src",
     deps = [
-        "//pkgs/dev/py-hatchling:pkg",
+        "//pkgs/devel/py-hatchling:pkg",
         "//pkgs/dev/py-deprecation:pkg",
         "//pkgs/dev/py-packaging:pkg",
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/libs/py-tomlkit:pkg",
         "//pkgs/dev/py-wheel:pkg",
     ],

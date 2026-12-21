@@ -1,0 +1,49 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/top/Makefile: SRCS=commands.c display.c machine.c screen.c top.c username.c utils.c, LIBADD=tinfow m kvm jail util sbuf (shared by path).
+_LIBS = [
+        "//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9",
+        "//pkgs/libc/msun:libm.so.5",
+        "//pkgs/libc/libkvm:libkvm.so.7",
+        "//pkgs/devel/libjail:libjail.so.1",
+        "//pkgs/libc/libutil:libutil.so.10",
+        "//pkgs/libc/libsbuf:libsbuf.so.6",
+    ]
+
+cc_binary(
+    name = "top",
+    srcs = [
+        "commands.c",
+        "commands.h",
+        "display.c",
+        "display.h",
+        "layout.h",
+        "loadavg.h",
+        "machine.c",
+        "machine.h",
+        "screen.c",
+        "screen.h",
+        "top.c",
+        "top.h",
+        "username.c",
+        "username.h",
+        "utils.c",
+        "utils.h",
+    ],
+    deps = [
+        "//pkgs/devel/ncurses-libs/tinfo:tinfow_headers",
+        "//pkgs/libc/libkvm:kvm_headers",
+        "//pkgs/devel/libjail:jail_headers",
+        "//pkgs/libc/libutil:util_headers",
+        "//pkgs/libc/libsbuf:sbuf_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "top.1",
+])

@@ -23,7 +23,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "system", "installer"))
+sys.path.insert(0, os.path.join(ROOT, "pkgs", "sysutils", "daemonarchy-install"))
 
 from daemonarchy_install import distlib, ed25519 as ed, mkset, verify  # noqa: E402
 
@@ -205,7 +205,7 @@ def cmd_install(a):
         with open(os.path.join(work, "disks.json"), "w") as f:
             json.dump({"disks": [{"name": md, "size": a.size_gib << 30}]}, f)
         os.makedirs(a.altroot, exist_ok=True)
-        env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "system", "installer"))
+        env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "pkgs", "sysutils", "daemonarchy-install"))
         r = subprocess.run([sys.executable, "-m", "daemonarchy_install", "install", "--config", os.path.join(work, "config.json"),
                             "--disks", os.path.join(work, "disks.json"), "--arch", a.arch, "--ram-mib", str(a.ram_mib),
                             "--altroot", a.altroot, "--events", os.path.join(work, "events.log")] + (["--keep-on-failure"] if a.keep else []), env=env)
@@ -330,7 +330,7 @@ def cmd_migrate(a):
         cfgp = os.path.join(work, "migrate.json")
         with open(cfgp, "w") as f:
             json.dump({"pool": pool, "source": "set", "source_set": sdigest, "sources": [os.path.abspath(a.dist)], "trusted_keys": [key]}, f)
-        env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "system", "installer"))
+        env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "pkgs", "sysutils", "daemonarchy-install"))
         base = [sys.executable, "-m", "daemonarchy_install", "migrate-source", "--config", cfgp, "--root", a.altroot, "--arch", a.arch,
                 "--events", os.path.join(work, "migrate-events.log")]
         print("---- dry run")

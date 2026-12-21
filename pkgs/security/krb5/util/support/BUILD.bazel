@@ -5,7 +5,7 @@ load("//pkgs/security/krb5:mit.bzl", "mit_lib")
 # -Wno-deprecated-non-prototype -Wno-unused-parameter, which mit_lib gives).
 package(default_visibility = ["//visibility:public"])
 
-_S = "//third_party/krb5:src/"
+_S = "//pkgs/security/krb5-src:src/"
 
 mit_lib(
     name = "krb5support",
@@ -30,7 +30,7 @@ mit_lib(
         "zap.c",
     ]],
     copts = [
-        "-Ithird_party/krb5/src/util/support",
+        "-Ipkgs/security/krb5-src/src/util/support",
     ],
     version_map = "version.map",
     com_err = False,

@@ -1,0 +1,18 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libdevstat/Makefile: SHLIB_MAJOR=7, SRCS=devstat.c, INCS=devstat.h, LIBADD=kvm, CFLAGS+=-I${.CURDIR}.
+# libkvm is shared by path (NEEDED, no RUNPATH). No symbol map.
+freebsd_lib(
+    name = "devstat",
+    shlib_major = 7,
+    srcs = ["devstat.c"],
+    hdrs = ["devstat.h"],
+    shared_deps = ["//pkgs/libc/libkvm:libkvm.so.7"],
+    deps = ["//pkgs/libc/libkvm:kvm_headers"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "devstat.3",
+    "devstat.h",
+])

@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/ckdist/Makefile: SRCS=ckdist.c crc.c, LIBADD=md, .PATH ${SRCTOP}/usr.bin/cksum. crc.c is not in this
+# directory, so the first match on .PATH is usr.bin/cksum/crc.c (with its extern.h). Library linked shared, by
+# path, as shipped.
+_LIBS = ["//pkgs/libc/libmd:libmd.so.7"]
+
+cc_binary(
+    name = "ckdist",
+    srcs = [
+        "ckdist.c",
+        "//pkgs/core/cksum:crc.c",
+        "//pkgs/core/cksum:extern.h",
+    ],
+    deps = ["//pkgs/libc/libmd:md_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ckdist.1",
+])

@@ -6,9 +6,9 @@ cc_binary(
     name = "calendar",
     srcs = ["calendar.c", "locale.c", "events.c", "dates.c", "parsedata.c", "io.c", "day.c", "ostern.c", "paskha.c", "pom.c", "sunpos.c"] + glob(["*.h"]),
     copts = ["-DWITH_ICONV"],
-    deps = ["//pkgs/core/libutil:util_headers"],
-    linkopts = shared_link(["//pkgs/core/msun:libm.so.5", "//pkgs/core/libutil:libutil.so.10"])[0],
-    additional_linker_inputs = shared_link(["//pkgs/core/msun:libm.so.5", "//pkgs/core/libutil:libutil.so.10"])[1],
+    deps = ["//pkgs/libc/libutil:util_headers"],
+    linkopts = shared_link(["//pkgs/libc/msun:libm.so.5", "//pkgs/libc/libutil:libutil.so.10"])[0],
+    additional_linker_inputs = shared_link(["//pkgs/libc/msun:libm.so.5", "//pkgs/libc/libutil:libutil.so.10"])[1],
     visibility = ["//visibility:public"],
 )
 

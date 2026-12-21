@@ -5,7 +5,7 @@ COMPONENTS = [
     {
         "dir": "libexec/rtld-elf",
         "man": [
-            "//pkgs/core/rtld-elf:rtld.1",
+            "//pkgs/libc/rtld-elf:rtld.1",
         ],
         "mlinks": [
             "rtld.1 ld-elf.so.1.1",

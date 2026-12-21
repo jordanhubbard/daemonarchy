@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/grdc/Makefile: PROG=grdc (grdc.c), LIBADD=tinfow ncursesw, linked shared by path as shipped.
+_LIBS = [
+    "//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9",
+    "//pkgs/devel/ncurses-libs/ncurses:libncursesw.so.9",
+]
+
+cc_binary(
+    name = "grdc",
+    srcs = ["grdc.c"],
+    deps = [
+        "//pkgs/devel/ncurses-libs/tinfo:tinfow_headers",
+        "//pkgs/devel/ncurses-libs/ncurses:ncursesw_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "grdc.6",
+])

@@ -1,0 +1,32 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/gstat/Makefile: PROG=gstat (gstat.c), LIBADD=devstat geom edit tinfow ncursesw, linked shared by path
+# as shipped.
+_LIBS = [
+    "//pkgs/devel/libdevstat:libdevstat.so.7",
+    "//pkgs/filesystems/libgeom:libgeom.so.5",
+    "//pkgs/devel/libedit:libedit.so.8",
+    "//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9",
+    "//pkgs/devel/ncurses-libs/ncurses:libncursesw.so.9",
+]
+
+cc_binary(
+    name = "gstat",
+    srcs = ["gstat.c"],
+    deps = [
+        "//pkgs/devel/libdevstat:devstat_headers",
+        "//pkgs/filesystems/libgeom:geom_headers",
+        "//pkgs/devel/libedit:edit_headers",
+        "//pkgs/devel/ncurses-libs/tinfo:tinfow_headers",
+        "//pkgs/devel/ncurses-libs/ncurses:ncursesw_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "gstat.8",
+])

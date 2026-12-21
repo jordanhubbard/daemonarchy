@@ -1,0 +1,53 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+# usr.sbin/pmc/Makefile, read by hand: PROG_CXX=pmc, no man page, CFLAGS+=-I lib/libpmcstat, CXXFLAGS -std=gnu++17 (CXXSTD of bsd.sys.mk), SRCS=pmc.c
+# pmc_util.c cmd_pmc_stat.c cmd_pmc_list.c cmd_pmc_filter.cc cmd_pmc_summary.cc cmd_pmc_frontend.cc cmd_pmc_record.cc cmd_pmc_info.cc display.cc
+# util.cc view.cc, LIBADD=pmc m util ncursesw pmcstat elf dwarf (pmcstat is the INTERNALLIB archive, linked in; the others shared, by path as
+# shipped). It is linked with the C++ driver: libc++, libcxxrt, libm and libgcc_s are the tree's own (cxx_link, by path).
+_LIBS = [
+    "//pkgs/devel/libpmc:libpmc.so.5",
+    "//pkgs/libc/libutil:libutil.so.10",
+    "//pkgs/devel/ncurses-libs/ncurses:libncursesw.so.9",
+    "//pkgs/devel/ncurses-libs/tinfo:libtinfow.so.9",
+    "//pkgs/toolchain/libelf:libelf.so.2",
+    "//pkgs/devel/libdwarf:libdwarf.so.4",
+]
+
+cc_binary(
+    name = "pmc",
+    srcs = [
+        "pmc.c",
+        "pmc_util.c",
+        "cmd_pmc_stat.c",
+        "cmd_pmc_list.c",
+        "cmd_pmc_filter.cc",
+        "cmd_pmc_summary.cc",
+        "cmd_pmc_frontend.cc",
+        "cmd_pmc_record.cc",
+        "cmd_pmc_info.cc",
+        "display.cc",
+        "util.cc",
+        "view.cc",
+        "cmd_pmc.h",
+        "cpuid.hh",
+        "display.hh",
+        "headers.hh",
+        "util.hh",
+        "view.hh",
+    ],
+    copts = ["-Ipkgs/devel/libpmcstat"],
+    cxxopts = ["-std=gnu++17"],
+    deps = [
+        "//pkgs/devel/libpmcstat:pmcstat",
+        "//pkgs/devel/libpmc:pmc_headers",
+        "//pkgs/libc/libutil:util_headers",
+        "//pkgs/toolchain/libelf:elf_headers",
+        "//pkgs/devel/libdwarf:dwarf_headers",
+        "//pkgs/devel/ncurses-libs/ncurses:ncursesw_headers",
+        "//pkgs/devel/ncurses-libs/tinfo:tinfow_headers",
+    ],
+    linkopts = cxx_link(_LIBS)[0],
+    additional_linker_inputs = cxx_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

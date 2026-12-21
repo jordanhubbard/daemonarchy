@@ -11,7 +11,7 @@ port(
     system = "python_distutils",
     src = "@ports_hub//:textproc_py_recommonmark_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/libs/py-CommonMark:pkg",
         "//pkgs/libs/py-docutils:pkg",
     ],

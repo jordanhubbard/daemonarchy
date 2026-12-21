@@ -1,0 +1,19 @@
+load("//pkgs/devel/libarchive:prog.bzl", "archive_prog")
+
+# usr.bin/bsdcat/Makefile, read by hand: PROG=bsdcat, SRCS=bsdcat.c cmdline.c (contrib/libarchive/cat) and lafe_err.c
+# (libarchive_fe), LIBADD=archive (linked shared by path as shipped), CFLAGS from lib/libarchive/Makefile.inc,
+# -DBSDCAT_VERSION_STRING, -I contrib/libarchive/cat.
+archive_prog(
+    name = "bsdcat",
+    version_macro = "BSDCAT_VERSION_STRING",
+    srcs = [
+        "//pkgs/archivers/libarchive:cat/bsdcat.c",
+        "//pkgs/archivers/libarchive:cat/bsdcat.h",
+        "//pkgs/archivers/libarchive:cat/bsdcat_platform.h",
+        "//pkgs/archivers/libarchive:cat/cmdline.c",
+        "//pkgs/archivers/libarchive:libarchive_fe/lafe_err.c",
+        "//pkgs/archivers/libarchive:libarchive_fe/lafe_err.h",
+        "//pkgs/archivers/libarchive:libarchive_fe/lafe_platform.h",
+    ],
+    extra_copts = ["-Ipkgs/archivers/libarchive/cat"],
+)

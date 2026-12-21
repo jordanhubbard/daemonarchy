@@ -6,32 +6,32 @@ load("//pkgs/security/krb5:mit.bzl", "mit_lib")
 # and openssl_des3.c; the genrules do the same. CFLAGS -I of every crypto subdirectory and -I crypto/openssl/include.
 package(default_visibility = ["//visibility:public"])
 
-_S = "//third_party/krb5:src/"
+_S = "//pkgs/security/krb5-src:src/"
 
 genrule(
     name = "builtin_rc4_c",
-    srcs = ["//third_party/krb5:src/lib/crypto/builtin/enc_provider/rc4.c"],
+    srcs = ["//pkgs/security/krb5-src:src/lib/crypto/builtin/enc_provider/rc4.c"],
     outs = ["builtin_rc4.c"],
     cmd = "cp $< $@",
 )
 
 genrule(
     name = "openssl_aes_c",
-    srcs = ["//third_party/krb5:src/lib/crypto/openssl/enc_provider/aes.c"],
+    srcs = ["//pkgs/security/krb5-src:src/lib/crypto/openssl/enc_provider/aes.c"],
     outs = ["openssl_aes.c"],
     cmd = "cp $< $@",
 )
 
 genrule(
     name = "openssl_camellia_c",
-    srcs = ["//third_party/krb5:src/lib/crypto/openssl/enc_provider/camellia.c"],
+    srcs = ["//pkgs/security/krb5-src:src/lib/crypto/openssl/enc_provider/camellia.c"],
     outs = ["openssl_camellia.c"],
     cmd = "cp $< $@",
 )
 
 genrule(
     name = "openssl_des3_c",
-    srcs = ["//third_party/krb5:src/lib/crypto/openssl/enc_provider/des3.c"],
+    srcs = ["//pkgs/security/krb5-src:src/lib/crypto/openssl/enc_provider/des3.c"],
     outs = ["openssl_des3.c"],
     cmd = "cp $< $@",
 )
@@ -131,15 +131,15 @@ mit_lib(
         "hash_evp.c",
     ]],
     copts = [
-        "-Ithird_party/krb5/src/lib/crypto",
-        "-Ithird_party/krb5/src/lib/crypto/krb",
-        "-Ithird_party/krb5/src/lib/crypto/builtin/aes",
-        "-Ithird_party/krb5/src/lib/crypto/builtin/camellia",
-        "-Ithird_party/krb5/src/lib/crypto/builtin/des",
-        "-Ithird_party/krb5/src/lib/crypto/builtin/md4",
-        "-Ithird_party/krb5/src/lib/crypto/builtin/md5",
-        "-Ithird_party/krb5/src/lib/crypto/builtin/sha1",
-        "-Ithird_party/krb5/src/lib/crypto/builtin/sha2",
+        "-Ipkgs/security/krb5-src/src/lib/crypto",
+        "-Ipkgs/security/krb5-src/src/lib/crypto/krb",
+        "-Ipkgs/security/krb5-src/src/lib/crypto/builtin/aes",
+        "-Ipkgs/security/krb5-src/src/lib/crypto/builtin/camellia",
+        "-Ipkgs/security/krb5-src/src/lib/crypto/builtin/des",
+        "-Ipkgs/security/krb5-src/src/lib/crypto/builtin/md4",
+        "-Ipkgs/security/krb5-src/src/lib/crypto/builtin/md5",
+        "-Ipkgs/security/krb5-src/src/lib/crypto/builtin/sha1",
+        "-Ipkgs/security/krb5-src/src/lib/crypto/builtin/sha2",
     ],
     shared_deps = [
         "//pkgs/security/krb5/util/et:libcom_err.so.122",

@@ -9,7 +9,7 @@ port(
     portname = "docstring_parser",
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_docstring_parser_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/docstring_parser",

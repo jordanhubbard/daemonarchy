@@ -10,7 +10,7 @@ port(
     system = "perl_build",
     src = "@ports_hub//:devel_p5_Cache_src",
     deps = [
-        "//pkgs/dev/p5-Module-Build:pkg",
+        "//pkgs/devel/p5-Module-Build:pkg",
         "//pkgs/dev/p5-File-NFSLock:pkg",
         "//pkgs/dev/p5-Heap:pkg",
         "//pkgs/dev/p5-IO-String:pkg",

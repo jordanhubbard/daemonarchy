@@ -9,7 +9,7 @@ port(
     portname = "testresources",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_testresources_src",
-    deps = ["//pkgs/dev/py-hatch-vcs:pkg", "//pkgs/dev/py-hatchling:pkg"],
+    deps = ["//pkgs/dev/py-hatch-vcs:pkg", "//pkgs/devel/py-hatchling:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/testresources",

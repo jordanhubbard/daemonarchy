@@ -9,7 +9,7 @@ port(
     portname = "sortedcontainers",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_sortedcontainers_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

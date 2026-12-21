@@ -1,0 +1,28 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/bluetooth/sdpcontrol/Makefile: SRCS=sdpcontrol.c search.c, LIBADD=bluetooth sdp. Libraries linked shared, by path, as shipped.
+_LIBS = [
+    "//pkgs/net/libbluetooth:libbluetooth.so.4",
+    "//pkgs/net/libsdp:libsdp.so.4",
+]
+
+cc_binary(
+    name = "sdpcontrol",
+    srcs = [
+        "sdpcontrol.c",
+        "search.c",
+    ] + glob(["*.h"]),
+    deps = [
+        "//pkgs/net/libbluetooth:bluetooth_headers",
+        "//pkgs/net/libsdp:sdp_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "sdpcontrol.8",
+])

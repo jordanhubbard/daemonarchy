@@ -9,7 +9,7 @@ port(
     portname = "wcwidth",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_wcwidth_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-wheel:pkg"],
     env = {
         "WCWIDTH_NO_EXTENSION": "",
     },

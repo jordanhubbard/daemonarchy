@@ -9,7 +9,7 @@ port(
     portname = "libnfs",
     system = "gnu_configure",
     src = "@ports_hub//:net_libnfs_src",
-    extra_tools = ["//pkgs/dev/automake:pkg", "//pkgs/dev/pkgconf:pkg"],
+    extra_tools = ["//pkgs/devel/automake:pkg", "//pkgs/devel/pkgconf-devel:pkg"],
     autoreconf = "2.73",
     configure_args = ["--disable-werror"],
     libtool = True,

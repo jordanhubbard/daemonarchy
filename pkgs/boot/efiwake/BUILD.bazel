@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/efiwake/Makefile, read by hand: PROG=efiwake, SRCS=efiwake.c, CFLAGS -I stand/efi/include, no LIBADD.
+cc_binary(
+    name = "efiwake",
+    srcs = ["efiwake.c"],
+    copts = ["-Ipkgs/boot/efi/include"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "efiwake.8",
+])

@@ -12,7 +12,7 @@ port(
     src = "@ports_hub//:net_py_zeep_src",
     deps = [
         "//pkgs/dev/py-wheel:pkg",
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-attrs:pkg",
         "//pkgs/dev/py-isodate:pkg",
         "//pkgs/dev/py-platformdirs:pkg",

@@ -3,11 +3,11 @@
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
 - **Completion / archival evidence:** pending. This specification is derived from direct primary-source inspection of `daemonarchy-src` and Linux `v6.12` LTS on 2026-12-20; kernel implementation and native Linux ELF conformance runs on FreeBSD `amd64` and `aarch64` workers remain open.
-- **Method:** automated diff of `daemonarchy-src` (`sys/amd64/linux/syscalls.master`, `sys/arm64/linux/syscalls.master`, `sys/compat/linux/linux_dummy.c`, `linux_fork.c`, `linux_file.c`, `linux_misc.c`, `linux_netlink.c`, `linprocfs.c`, `linsysfs.c`) against upstream Linux `v6.12` LTS (`arch/x86/entry/syscalls/syscall_64.tbl`, `include/uapi/asm-generic/unistd.h`), paired with container/runtime ABI workload analysis and codified in `kernel/linuxabi/abi-matrix.json` and `tools/linuxabi/audit.py`.
+- **Method:** automated diff of `daemonarchy-src` (`sys/amd64/linux/syscalls.master`, `sys/arm64/linux/syscalls.master`, `sys/compat/linux/linux_dummy.c`, `linux_fork.c`, `linux_file.c`, `linux_misc.c`, `linux_netlink.c`, `linprocfs.c`, `linsysfs.c`) against upstream Linux `v6.12` LTS (`arch/x86/entry/syscalls/syscall_64.tbl`, `include/uapi/asm-generic/unistd.h`), paired with container/runtime ABI workload analysis and codified in `pkgs/kernel/linuxabi/abi-matrix.json` and `tools/linuxabi/audit.py`.
 
 ## Target ABI baseline
 
-Daemonarchy 1.7 targets **Linux 6.12 LTS ABI parity** on **`amd64`** and **`aarch64`** (`compat.linux.osrelease` bumped from `5.15.0` to `6.12.0` once P0 + P1 gates pass). The canonical machine-readable contract lives in `kernel/linuxabi/abi-matrix.json`, validated by `//tools/linuxabi:audit_test`.
+Daemonarchy 1.7 targets **Linux 6.12 LTS ABI parity** on **`amd64`** and **`aarch64`** (`compat.linux.osrelease` bumped from `5.15.0` to `6.12.0` once P0 + P1 gates pass). The canonical machine-readable contract lives in `pkgs/kernel/linuxabi/abi-matrix.json`, validated by `//tools/linuxabi:audit_test`.
 
 ### Measured `daemonarchy-src` baseline vs. Linux 6.12 LTS (2026-12-20)
 
@@ -89,13 +89,13 @@ Running `tools/linuxabi/audit.py audit-binary` (combining `DT_SYMTAB` and inline
 
 ### Verification gates
 
-1. **Static pre-flight (`tools/linuxabi/audit.py`):** Run `python3 tools/linuxabi/audit.py audit-binary --matrix kernel/linuxabi/abi-matrix.json <linux-elf>` on real Linux binaries (e.g., `runc`, `crun`, `containerd`, `dockerd`, `node`, `python3`, `libcuda.so`) to list every P0/P1 syscall (both dynamic imports and inline `syscall`/`svc #0` instructions) and `/proc`/`/sys` gap before running on a worker.
-2. **Syscall table drift check:** Run `tools/linuxabi/audit.py diff-syscalls` whenever `//kernel/linuxabi` changes to keep `kernel/linuxabi/abi-matrix.json` synchronized with the actual kernel tables on both `amd64` and `aarch64`.
+1. **Static pre-flight (`tools/linuxabi/audit.py`):** Run `python3 tools/linuxabi/audit.py audit-binary --matrix pkgs/kernel/linuxabi/abi-matrix.json <linux-elf>` on real Linux binaries (e.g., `runc`, `crun`, `containerd`, `dockerd`, `node`, `python3`, `libcuda.so`) to list every P0/P1 syscall (both dynamic imports and inline `syscall`/`svc #0` instructions) and `/proc`/`/sys` gap before running on a worker.
+2. **Syscall table drift check:** Run `tools/linuxabi/audit.py diff-syscalls` whenever `//pkgs/kernel/linuxabi` changes to keep `pkgs/kernel/linuxabi/abi-matrix.json` synchronized with the actual kernel tables on both `amd64` and `aarch64`.
 3. **Executable conformance suite (`//tests/linuxabi`):** Build the standalone Linux ELF64 C conformance runner (`tests/linuxabi/linuxabi_conformance.c`) targeting every P0/P1 contract (`cgroup2`, namespaces, mounts, `umount2` arm64 parity, `seccomp`, capabilities, `pidfd`, `signalfd4`, `/proc` & `/sys` nodes) and execute it on FreeBSD `amd64` and `aarch64` workers (and QEMU) to produce real red-to-green worker receipts before claiming `DOCKER-001` acceptance.
 
 ## Live Daemonarchy 16.0-CURRENT (`aarch64`) Docker + Alpine Milestone (2026-12-20)
 
-The unmodified official static Linux **Docker 29.10.2** stack (`docker 29.10.2`, `dockerd 29.10.2`, `containerd v2.4.3`, `containerd-shim-runc-v2`, and `runc 1.5.3`) has been verified running **Alpine Linux 3.21.3 (`aarch64`) `/bin/sh` containers end-to-end** on a live **Daemonarchy 16.0-CURRENT (`arm64`)** QEMU HVF VM using the kernel patch exported at `kernel/linuxabi/patches/freebsd16-linuxulator-docker.patch` (against `jordanhubbard/daemonarchy-src` commit `6cbe1e6a71567c05f7ec119775a60a51a9968f18`).
+The unmodified official static Linux **Docker 29.10.2** stack (`docker 29.10.2`, `dockerd 29.10.2`, `containerd v2.4.3`, `containerd-shim-runc-v2`, and `runc 1.5.3`) has been verified running **Alpine Linux 3.21.3 (`aarch64`) `/bin/sh` containers end-to-end** on a live **Daemonarchy 16.0-CURRENT (`arm64`)** QEMU HVF VM using the kernel patch exported at `pkgs/kernel/linuxabi/patches/freebsd16-linuxulator-docker.patch` (against `jordanhubbard/daemonarchy-src` commit `6cbe1e6a71567c05f7ec119775a60a51a9968f18`).
 
 ### Verified live end-to-end receipts (`tools/linuxabi/run-docker-smoke.sh`)
 
@@ -106,7 +106,7 @@ The unmodified official static Linux **Docker 29.10.2** stack (`docker 29.10.2`,
 - **Interactive piped shell (`-i`):** `printf "...\nexit 0\n" | docker run --rm -i --net=none alpine:3.21 /bin/sh` (exit `0`).
 - **Interactive PTY shell (`-it`):** `docker run --rm -it --net=none alpine:3.21 /bin/sh` allocates a real FreeBSD `pts` via `/dev/pts/ptmx` -> `sys_posix_openpt` (`DEVPTS_SUPER_MAGIC`, `st_ino=2`, `rdev=(5,2)`), presents the live Alpine `/ #` prompt on `/dev/pts/pts/3`, runs shell commands, and exits `0`.
 
-### Summary of kernel changes (`kernel/linuxabi/patches/freebsd16-linuxulator-docker.patch`, 29 files, +5691/-388)
+### Summary of kernel changes (`pkgs/kernel/linuxabi/patches/freebsd16-linuxulator-docker.patch`, 29 files, +5691/-388)
 
 1. **ELF64 `aarch64` interpreter branding (`sys/arm64/linux/linux_sysvec.c`):** Fixed `linux_glibc2brand.interp_path` (`/lib/ld-linux-aarch64.so.1`) and added `linux_muslbrand` (`/lib/ld-musl-aarch64.so.1`) so unmodified Alpine musl binaries run without `brandelf`.
 2. **`linprocfs` & `linsysfs`:** Added `/sys/fs/cgroup`, `/proc/cgroups`, `/proc/thread-self`, `/proc/<pid>/{cgroup,comm,uid_map,gid_map,setgroups,ns/*,fdinfo/*,smaps,smaps_rollup}`, `/proc/sys/kernel/keys/root_maxkeys`, `/proc/sys/user/max_user_namespaces`, `/proc/sys/net/ipv4/ip_forward`, `/sys/class/net/*/operstate`, `/sys/devices/system/cpu/cpu*/topology/*`, `/sys/kernel/mm/transparent_hugepage/*`, and `cgroup2` fstype reporting in `mountinfo`.
@@ -116,7 +116,7 @@ The unmodified official static Linux **Docker 29.10.2** stack (`docker 29.10.2`,
 
 ## Enumerated Linux 6.12 Syscall & Modern glibc (2.26–2.41) Interface Expansion (2026-12-20)
 
-Working from the authoritative enumerated gap inventory in `kernel/linuxabi/enumerated-gaps.json`, Batch 1 and Batch 2 implemented 32 Linux 6.12 syscall families and 7 `/proc`/`/sys` nodes with full **`arm64` + `amd64` `syscalls.master` and regenerated `sysent` parity**:
+Working from the authoritative enumerated gap inventory in `pkgs/kernel/linuxabi/enumerated-gaps.json`, Batch 1 and Batch 2 implemented 32 Linux 6.12 syscall families and 7 `/proc`/`/sys` nodes with full **`arm64` + `amd64` `syscalls.master` and regenerated `sysent` parity**:
 
 - **Measured syscall table delta (`daemonarchy-src` `6cbe1e6a` -> patched):**
   - **`arm64`:** real `STD` + `NOPROTO` **234 -> 276** (+42 syscalls), `DUMMY` **63 -> 29**, max syscall number **462**, **0 remaining `amd64`-vs-`arm64` parity gaps** (`umount2`, `sync`, `quotactl` all wired).
@@ -132,4 +132,4 @@ Working from the authoritative enumerated gap inventory in `kernel/linuxabi/enum
 
 - Land the patch onto `jordanhubbard/daemonarchy-src` `main` per repository group policy (both `arm64` and `amd64` `syscalls.master` and regenerated `sysent` files are already included in the patch).
 - Replace the bring-up compatibility shims for `unshare`/`setns`/cgroup2 with true hierarchical FreeBSD jail + `VNET` namespace isolation (PID, UTS, IPC, net, user, mount) and `racct`/`rctl`-enforced cgroup2 limits (note: without UTS isolation, `runc`'s `sethostname` still targets the host).
-- Implement ZFS/overlayfs snapshotter support, full cBPF `seccomp` filter execution, `io_uring`, `landlock`, and `NETLINK_NETFILTER` -> `pf(4)` port publishing, then re-run `//tests/linuxabi` and update `kernel/linuxabi/abi-matrix.json` once merged into `daemonarchy-src`.
+- Implement ZFS/overlayfs snapshotter support, full cBPF `seccomp` filter execution, `io_uring`, `landlock`, and `NETLINK_NETFILTER` -> `pf(4)` port publishing, then re-run `//tests/linuxabi` and update `pkgs/kernel/linuxabi/abi-matrix.json` once merged into `daemonarchy-src`.

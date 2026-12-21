@@ -8,14 +8,14 @@ COMPONENTS = [
     {
         "dir": "usr.sbin/virtual_oss",
         "files": {
-            "//pkgs/containers/virtual_oss:virtual_oss": "usr/sbin:555",
-            "//pkgs/containers/virtual_oss:virtual_oss_cmd": "usr/sbin:555",
-            "//pkgs/containers/virtual_oss:virtual_bt_speaker": "usr/sbin:555",
+            "//pkgs/emulators/virtual_oss:virtual_oss": "usr/sbin:555",
+            "//pkgs/emulators/virtual_oss:virtual_oss_cmd": "usr/sbin:555",
+            "//pkgs/emulators/virtual_oss:virtual_bt_speaker": "usr/sbin:555",
         },
         "man": [
-            "//pkgs/containers/virtual_oss:virtual_oss/virtual_oss.8",
-            "//pkgs/containers/virtual_oss:virtual_oss_cmd/virtual_oss_cmd.8",
-            "//pkgs/containers/virtual_oss:virtual_bt_speaker/virtual_bt_speaker.8",
+            "//pkgs/emulators/virtual_oss:virtual_oss/virtual_oss.8",
+            "//pkgs/emulators/virtual_oss:virtual_oss_cmd/virtual_oss_cmd.8",
+            "//pkgs/emulators/virtual_oss:virtual_bt_speaker/virtual_bt_speaker.8",
         ],
     },
 ]

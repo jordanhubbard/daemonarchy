@@ -111,7 +111,7 @@ class RepoTests(unittest.TestCase):
         self.assertEqual(gt.main(["--root", ROOT, "--check"]), 0)
 
     def test_every_component_mapped(self):
-        mapped = {r["current"] for r in self.rows}
+        mapped = {r["current"] for r in self.rows} | {r["new"] for r in self.rows}  # the tree is either before or after the rename
         for _, _, path in gt.current_components(ROOT):
             self.assertIn(path, mapped)
 
@@ -171,6 +171,34 @@ class RenameTests(unittest.TestCase):
             self.assertEqual(rt.cmd_plan(d, rows, True), 0)
             self.assertIn("//pkgs/devel/jq", open(os.path.join(d, "pkgs/core/ls/BUILD.bazel")).read())
             self.assertEqual(rt.cmd_check(d, rows, False), 0)
+
+    def test_map_is_a_record_after_apply(self):
+        """Swapped duplicates: the map must still be the old -> new record after apply, and gentaxonomy must not regenerate it."""
+        with tempfile.TemporaryDirectory() as d:
+            for p in ["pkgs/core/ntp", "pkgs/net/ntp"]:
+                write(os.path.join(d, p, "BUILD.bazel"), "# %s\n" % p)
+            write(os.path.join(d, "build/fetch/taxonomy-map.tsv"), "")
+            subprocess.run(["git", "init", "-q", d], check=True)
+            subprocess.run(["git", "-C", d, "add", "-A"], check=True)
+            rows = [dict(zip(gt.COLS, r)) for r in [("pkgs/core/ntp", "pkgs/net/ntp", "net", "base", "", "x"),
+                                                      ("pkgs/net/ntp", "pkgs/net/ntp-net", "net", "base", "", "DUPLICATE of pkgs/net/ntp (dedupe candidate)")]]
+            mapfile = os.path.join(d, "build/fetch/taxonomy-map.tsv")
+            gt.write([tuple(r[c] for c in gt.COLS) for r in rows], mapfile)
+            self.assertFalse(gt.applied(d, mapfile))
+            self.assertEqual(rt.cmd_plan(d, rows, True), 0)
+            self.assertTrue(gt.applied(d, mapfile))
+            self.assertEqual(open(mapfile).read().count("pkgs/core/ntp"), 1)  # not rewritten
+            self.assertEqual(rt.cmd_check(d, rows, False), 0)
+            self.assertEqual(gt.main(["--root", d, "--check"]), 0)
+            self.assertEqual(gt.main(["--root", d]), 1)  # refuses to regenerate
+
+    def test_translate_label(self):
+        rows = [{"current": "pkgs/dev/jq", "new": "pkgs/devel/jq"}, {"current": "pkgs/core/ntp", "new": "pkgs/net/ntp"}]
+        self.assertEqual(rt.translate_label("//pkgs/dev/jq:jq", rows), "//pkgs/devel/jq:jq")
+        self.assertEqual(rt.translate_label("//pkgs/core/ntp/libntp:x", rows), "//pkgs/net/ntp/libntp:x")
+        self.assertEqual(rt.translate_label("//build/sysroot:y", rows), "//build/sysroot:y")
+        self.assertTrue(rt.LABEL_OK.match("//pkgs/devel/atf-src:atf-c++/detail/env.cpp"))
+        self.assertFalse(rt.LABEL_OK.match("//pkgs/"))
 
 
 if __name__ == "__main__":

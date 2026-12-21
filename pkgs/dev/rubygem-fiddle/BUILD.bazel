@@ -9,7 +9,7 @@ port(
     portname = "fiddle",
     system = "gem",
     src = "@ports_hub//:devel_rubygem_fiddle_src",
-    deps = ["//pkgs/dev/libffi:pkg"],
+    deps = ["//pkgs/devel/libffi:pkg"],
     configure_args = [],
     gem_docs = False,
     gem_name = "fiddle-1.1.8",

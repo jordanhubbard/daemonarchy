@@ -5,15 +5,15 @@ atf_tests(
     testsdir = "/usr/tests/usr.bin/cut",
     sh = {
         "cut2_test": "cut2_test.sh",
-        "cut_test": "//third_party/netbsd-tests:usr.bin/cut/t_cut.sh",
+        "cut_test": "//pkgs/devel/netbsd-tests:usr.bin/cut/t_cut.sh",
     },
     files = [
-        "//third_party/netbsd-tests:usr.bin/cut/d_basic.out",
-        "//third_party/netbsd-tests:usr.bin/cut/d_cut.in",
-        "//third_party/netbsd-tests:usr.bin/cut/d_dflag.out",
-        "//third_party/netbsd-tests:usr.bin/cut/d_dsflag.out",
-        "//third_party/netbsd-tests:usr.bin/cut/d_latin1.in",
-        "//third_party/netbsd-tests:usr.bin/cut/d_sflag.out",
-        "//third_party/netbsd-tests:usr.bin/cut/d_utf8.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/cut/d_basic.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/cut/d_cut.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/cut/d_dflag.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/cut/d_dsflag.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/cut/d_latin1.in",
+        "//pkgs/devel/netbsd-tests:usr.bin/cut/d_sflag.out",
+        "//pkgs/devel/netbsd-tests:usr.bin/cut/d_utf8.in",
     ],
 )

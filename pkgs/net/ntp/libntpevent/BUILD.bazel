@@ -1,0 +1,47 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+# usr.sbin/ntp/libntpevent/Makefile: INTERNALLIB (a static archive linked by sntp), the 26 sources of contrib/libevent (.PATH; with
+# MK_OPENSSL on, bufferevent_openssl.c too), CFLAGS+=-I contrib/ntp/include -I contrib/libevent/include -I usr.sbin/ntp/libntpevent
+# (event2/event-config.h), -DHAVE_BSD_NICE -DHAVE_STDINT_H. NTP_ATOMIC is only used by programs that name it in an include path.
+cc_library(
+    name = "ntpevent",
+    srcs = [
+        "//pkgs/net/libevent:buffer.c",
+        "//pkgs/net/libevent:bufferevent.c",
+        "//pkgs/net/libevent:bufferevent_filter.c",
+        "//pkgs/net/libevent:bufferevent_pair.c",
+        "//pkgs/net/libevent:epoll.c",
+        "//pkgs/net/libevent:evdns.c",
+        "//pkgs/net/libevent:event.c",
+        "//pkgs/net/libevent:event_tagging.c",
+        "//pkgs/net/libevent:evmap.c",
+        "//pkgs/net/libevent:evport.c",
+        "//pkgs/net/libevent:evrpc.c",
+        "//pkgs/net/libevent:evthread.c",
+        "//pkgs/net/libevent:evthread_pthread.c",
+        "//pkgs/net/libevent:evutil.c",
+        "//pkgs/net/libevent:evutil_rand.c",
+        "//pkgs/net/libevent:evutil_time.c",
+        "//pkgs/net/libevent:http.c",
+        "//pkgs/net/libevent:kqueue.c",
+        "//pkgs/net/libevent:listener.c",
+        "//pkgs/net/libevent:log.c",
+        "//pkgs/net/libevent:poll.c",
+        "//pkgs/net/libevent:select.c",
+        "//pkgs/net/libevent:signal.c",
+        "//pkgs/net/libevent:strlcpy.c",
+        "//pkgs/net/libevent:bufferevent_openssl.c",
+    ],
+    textual_hdrs = glob(["event2/*.h"]) + ["//pkgs/net/libevent:headers"],
+    deps = ["//pkgs/net/ntp-src:hdrs", "//pkgs/net/ntp:config"],
+    copts = [
+        "-Ipkgs/net/ntp-src/include",
+        "-Ipkgs/net/ntp-src/sntp/libopts",
+        "-Ipkgs/net/libevent/include",
+        "-Ipkgs/net/libevent",
+        "-Ipkgs/net/ntp/libntpevent",
+        "-DHAVE_BSD_NICE",
+        "-DHAVE_STDINT_H",
+    ],
+    visibility = ["//visibility:public"],
+)

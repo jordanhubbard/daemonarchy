@@ -1,0 +1,90 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.bin/lex/Makefile, read by hand: SRCS=buf.c ccl.c dfa.c ecs.c filter.c gen.c main.c misc.c nfa.c options.c parse.y
+# regex.c scan.c scanflags.c scanopt.c skel.c sym.c tables.c tables_shared.c tblcmp.c yylex.c, all from contrib/flex/src
+# (.PATH) except the generated ones; no LIBADD; CFLAGS+=-I. -I.CURDIR -I contrib/flex/src -DHAVE_CONFIG_H; LFLAGS=-is.
+# Generated, as the Makefile and the suffix rules do: parse.c and parse.h from parse.y with yacc -d (default YFLAGS), scan.c
+# from scan.l with lex -is (the host lex, as the Makefile's .l.c rule does), skel.c from flex.skl with mkskel.sh and the host m4 (it m4_includes flexint.h and tables_shared.c from the source directory)
+# and the version the Makefile gets from version.awk and config.h. The Makefile's bootstrap and check targets are not run.
+genrule(
+    name = "parse",
+    srcs = ["//pkgs/lang/flex:src/parse.y"],
+    outs = [
+        "parse.c",
+        "parse.h",
+    ],
+    cmd = "/usr/bin/yacc -d -o $(location parse.c) $<",
+)
+
+genrule(
+    name = "scan",
+    srcs = [
+        "parse.h",
+        "//pkgs/lang/flex:src/scan.l",
+        "//pkgs/lang/flex:hdrs",
+    ],
+    outs = ["scan.c"],
+    cmd = "/usr/bin/lex -is -o $@ $(location //pkgs/lang/flex:src/scan.l)",
+)
+
+genrule(
+    name = "skel",
+    srcs = [
+        "config.h",
+        "version.awk",
+        "//pkgs/lang/flex:skel_inputs",
+        "//pkgs/lang/flex:src/flex.skl",
+        "//pkgs/lang/flex:src/mkskel.sh",
+    ],
+    outs = ["skel.c"],
+    cmd = "V=$$(awk -f $(location version.awk) $(location config.h)) && " +
+          "sh $(location //pkgs/lang/flex:src/mkskel.sh) $$(dirname $(location //pkgs/lang/flex:src/flex.skl)) /usr/bin/m4 $$V > $@",
+)
+
+cc_binary(
+    name = "lex",
+    srcs = [
+        "config.h",
+        "parse.c",
+        "parse.h",
+        "scan.c",
+        "skel.c",
+        "//pkgs/lang/flex:hdrs",
+        "//pkgs/lang/flex:src/buf.c",
+        "//pkgs/lang/flex:src/ccl.c",
+        "//pkgs/lang/flex:src/dfa.c",
+        "//pkgs/lang/flex:src/ecs.c",
+        "//pkgs/lang/flex:src/filter.c",
+        "//pkgs/lang/flex:src/gen.c",
+        "//pkgs/lang/flex:src/main.c",
+        "//pkgs/lang/flex:src/misc.c",
+        "//pkgs/lang/flex:src/nfa.c",
+        "//pkgs/lang/flex:src/options.c",
+        "//pkgs/lang/flex:src/regex.c",
+        "//pkgs/lang/flex:src/scanflags.c",
+        "//pkgs/lang/flex:src/scanopt.c",
+        "//pkgs/lang/flex:src/sym.c",
+        "//pkgs/lang/flex:src/tables.c",
+        "//pkgs/lang/flex:src/tables_shared.c",
+        "//pkgs/lang/flex:src/tblcmp.c",
+        "//pkgs/lang/flex:src/yylex.c",
+    ],
+    copts = [
+        "-DHAVE_CONFIG_H",
+        "-Ipkgs/devel/lex",
+        "-Ipkgs/lang/flex/src",
+        "-I$(BINDIR)/pkgs/devel/lex",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "man",
+    srcs = ["lex.1"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "lex.1",
+])

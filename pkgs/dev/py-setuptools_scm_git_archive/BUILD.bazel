@@ -9,7 +9,7 @@ port(
     portname = "setuptools_scm_git_archive",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_setuptools_scm_git_archive_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-setuptools-scm:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-setuptools-scm:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

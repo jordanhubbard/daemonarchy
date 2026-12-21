@@ -4,11 +4,11 @@ load("//build:lib.bzl", "shared_link")
 # usr.bin/head/Makefile: LIBADD=util, and with MK_CASPER != no (and not RESCUE) also casper and cap_fileargs
 # and -DWITH_CASPER. //config:mk_casper is that knob, on by default. The libraries are linked shared, by path,
 # as shipped (NEEDED, no RUNPATH).
-_LIBS = ["//pkgs/core/libutil:libutil.so.10"]
+_LIBS = ["//pkgs/libc/libutil:libutil.so.10"]
 
 _CASPER_LIBS = [
-    "//pkgs/core/libcasper/libcasper:libcasper.so.1",
-    "//pkgs/core/libcasper/services/cap_fileargs:libcap_fileargs.so.1",
+    "//pkgs/devel/libcasper/libcasper:libcasper.so.1",
+    "//pkgs/devel/libcasper/services/cap_fileargs:libcap_fileargs.so.1",
 ]
 
 cc_binary(
@@ -18,10 +18,10 @@ cc_binary(
         "//build/config:casper_on": ["-DWITH_CASPER"],
         "//conditions:default": [],
     }),
-    deps = ["//pkgs/core/libutil:util_headers"] + select({
+    deps = ["//pkgs/libc/libutil:util_headers"] + select({
         "//build/config:casper_on": [
-            "//pkgs/core/libcasper/libcasper:casper_headers",
-            "//pkgs/core/libcasper/services/cap_fileargs:cap_fileargs_headers",
+            "//pkgs/devel/libcasper/libcasper:casper_headers",
+            "//pkgs/devel/libcasper/services/cap_fileargs:cap_fileargs_headers",
         ],
         "//conditions:default": [],
     }),

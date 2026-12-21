@@ -10,7 +10,7 @@ port(
     system = "python_pep517",
     src = "@ports_hub//:net_mgmt_py_prometheus_client_src",
     deps = [
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/dev/py-twisted:pkg",
     ],

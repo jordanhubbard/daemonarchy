@@ -9,7 +9,7 @@ port(
     portname = "pyusb",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_pyusb_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-setuptools-scm:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-setuptools-scm:pkg"],
     configure_args = [],
     do_install = [
         "mkdir -p ${STAGEDIR}/usr/local/share/doc/pyusb",

@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:textproc_py_pylatexenc_src",
     deps = [
         "//pkgs/dev/py-poetry-core:pkg",
-        "//pkgs/dev/py-setuptools:pkg",
+        "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
     ],
     autoplist = True,

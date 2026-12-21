@@ -1,7 +1,7 @@
 """Kernel Binary Interface (KBI) and driver packaging rules (MONO-001).
 
 Both FreeBSD-native kernel modules (kmod_pkg) and Linux-ABI loadable device drivers (kmod_linux_pkg)
-depend on an explicit KernelKbiInfo target (//kernel/core:kbi or //kernel/linuxdrv:kbi). Every driver
+depend on an explicit KernelKbiInfo target (//pkgs/kernel/core:kbi or //pkgs/kernel/linuxdrv:kbi). Every driver
 package stamps the exact KBI digest into its Nix metadata so kernel/driver ABI mismatches fail closed.
 """
 

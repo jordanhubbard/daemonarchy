@@ -9,7 +9,7 @@ port(
     portname = "hatch-vcs",
     system = "python_pep517",
     src = "@ports_hub//:devel_py_hatch_vcs_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg", "//pkgs/dev/py-setuptools-scm:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg", "//pkgs/dev/py-setuptools-scm:pkg"],
     autoplist = True,
     plist_sub = {
         "DATADIR": "share/hatch-vcs",

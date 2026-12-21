@@ -9,7 +9,7 @@ port(
     portname = "String-Random",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_String_Random_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",

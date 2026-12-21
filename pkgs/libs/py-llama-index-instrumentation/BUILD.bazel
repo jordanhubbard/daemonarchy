@@ -10,7 +10,7 @@ port(
     portname = "llama-index-instrumentation",
     system = "python_pep517",
     src = "@ports_hub//:textproc_py_llama_index_instrumentation_src",
-    deps = ["//pkgs/dev/py-hatchling:pkg", "//pkgs/dev/py-deprecated:pkg"],
+    deps = ["//pkgs/devel/py-hatchling:pkg", "//pkgs/dev/py-deprecated:pkg"],
     post_extract = [
         "sed -i '' -e 's/^license = \"\\([^\"]*\\)\"/license = {text = \"\\1\"}/' -e '/^license-files/d' ${WRKSRC}/pyproject.toml",
     ],

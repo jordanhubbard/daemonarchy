@@ -9,7 +9,7 @@ port(
     portname = "pytest-dependency",
     system = "python_distutils",
     src = "@ports_hub//:devel_py_pytest_dependency_src",
-    deps = ["//pkgs/dev/py-setuptools:pkg", "//pkgs/dev/py-pytest:pkg"],
+    deps = ["//pkgs/devel/py-setuptools:pkg", "//pkgs/dev/py-pytest:pkg"],
     configure_args = [],
     make_args = [],
     autoplist = True,

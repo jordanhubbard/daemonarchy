@@ -9,7 +9,7 @@ port(
     portname = "SUPER",
     system = "perl_build",
     src = "@ports_hub//:devel_p5_SUPER_src",
-    deps = ["//pkgs/dev/p5-Module-Build:pkg", "//pkgs/dev/p5-Sub-Identify:pkg"],
+    deps = ["//pkgs/devel/p5-Module-Build:pkg", "//pkgs/dev/p5-Sub-Identify:pkg"],
     configure_args = [],
     make_args = [],
     perl_flavor = "modbuild",
