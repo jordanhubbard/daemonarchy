@@ -14,8 +14,8 @@ def self_test(state_dir):
     f = service.Farm(cfg, util_fn=lambda: {"cpu": 0.0, "mem": 0.0, "disk": 0.0, "max": 0.0})
     client = {"name": "selftest", "scopes": ["admin"], "kinds": ["*"]}
     t = f.submit(client, {"kind": "echo", "args": ["ok"]})
-    if t["state"] not in ("queued", "running"):
-        raise RuntimeError("unexpected state")
+    if t["state"] not in ("queued", "running", "succeeded"):   # echo may already have finished
+        raise RuntimeError("unexpected state %s" % t["state"])
     try:
         f.cancel(client, t["id"])
     except service.ApiError:
