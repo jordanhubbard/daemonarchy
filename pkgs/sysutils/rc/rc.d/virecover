@@ -51,7 +51,12 @@ virecover_start()
 				# Else send mail to the user.
 				recfile=`awk '/^X-vi-recover-path:/{print $2}' < "${i}"`
 				if [ -n "${recfile}" -a -s "${recfile}" ]; then
-					sendmail -t < "${i}"
+					if [ -x /usr/sbin/sendmail ]; then
+						sendmail -t < "${i}"
+					else
+						# No MTA installed: keep the file and say so
+						logger -t virecover "no MTA; kept ${i}"
+					fi
 				else
 					rm -f "${i}"
 				fi

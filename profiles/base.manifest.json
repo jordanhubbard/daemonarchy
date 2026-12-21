@@ -39,18 +39,6 @@
       "default": true
     },
     {
-      "ref": "port:lang/python3",
-      "default": true
-    },
-    {
-      "ref": "port:lang/python312",
-      "default": true
-    },
-    {
-      "ref": "port:databases/py-sqlite3",
-      "default": true
-    },
-    {
       "ref": "port:lang/lua54",
       "default": true
     },
@@ -80,6 +68,21 @@
     }
   ],
   "optional": [
+    {
+      "ref": "port:lang/python3",
+      "note": "Python is optional (operator, 2026-12-21): nothing in the default set may need it at install or run time",
+      "default": false
+    },
+    {
+      "ref": "port:lang/python312",
+      "note": "optional with python3",
+      "default": false
+    },
+    {
+      "ref": "port:databases/py-sqlite3",
+      "note": "optional with python3",
+      "default": false
+    },
     {
       "ref": "port:net/rsync",
       "note": "convenience for copying systems; nothing in the base system or installer needs it",

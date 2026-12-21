@@ -130,6 +130,26 @@ class Tree(unittest.TestCase):
         write(self.r, "overlay-1.7/etc/hosts.allow", "ALL : ALL\n")
         self.assertTrue(any("tcp_wrappers" in p for p in self.run_check()))
 
+    def test_default_config_must_not_start_an_mta_or_use_libwrap(self):
+        self.pending()
+        write(self.r, "pkgs/sysutils/rc/rc.conf", 'sendmail_enable="NONE"\nsendmail_submit_enable="NO"\ninetd_flags="-C 60"\n')
+        write(self.r, "pkgs/sysutils/periodic/periodic.conf", 'daily_output="/var/log/daily.log"\ndaily_queuerun_enable="NO"\n')
+        self.assertEqual(self.run_check(), [])
+        write(self.r, "pkgs/sysutils/rc/rc.conf", 'sendmail_msp_queue_enable="YES"\ninetd_flags="-wW -C 60"\n')
+        write(self.r, "pkgs/sysutils/periodic/periodic.conf", 'daily_output="root"\ndaily_status_mailq_enable="YES"\n')
+        self.assertEqual(len(self.run_check()), 4)
+
+    def test_kerberos_and_python_are_never_default(self):
+        self.pending()
+        write(self.r, "build/world_members.bzl", 'W = [\n    "//pkgs/core/cat:cat",\n    "//pkgs/security/krb5/lib/krb5:libkrb5.so.122",\n]\n')
+        self.assertTrue(any("Kerberos" in p for p in self.run_check()))
+        write(self.r, "build/world_members.bzl", 'W = [\n    "//pkgs/core/cat:cat",\n]\n')
+        write(self.r, "pkgs/sysutils/rc/rc.conf", 'kdc_enable="YES"\n')
+        self.assertTrue(any("Kerberos" in p for p in self.run_check()))
+        write(self.r, "pkgs/sysutils/rc/rc.conf", 'kdc_enable="NO"\n')
+        self.put(self.base + [{"ref": "port:lang/python3"}])
+        self.assertTrue(any("Python" in p for p in self.run_check()))
+
 
 class Schema(unittest.TestCase):
     def test_default_flag_must_match_the_list(self):

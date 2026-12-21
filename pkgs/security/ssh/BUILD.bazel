@@ -1,6 +1,6 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("//build:lib.bzl", "shared_link")
-load("//pkgs/security:ssh.bzl", "SKSRCS", "SSH_COPTS")
+load("//pkgs/security:ssh.bzl", "SKSRCS", "SSH_COPTS", "SSH_KRB5_LIBS")
 
 # secure/usr.bin/ssh/Makefile, read by hand: SRCS=ssh.c readconf.c clientloop.c sshtty.c sshconnect.c sshconnect2.c mux.c
 # $(SKSRCS) and gss-genr.c (compiled into the program, not into libssh), CFLAGS of secure/ssh.mk (secure/ssh.bzl), and
@@ -24,7 +24,7 @@ cc_binary(
     ] + SKSRCS,
     copts = SSH_COPTS,
     deps = ["//pkgs/security/openssh:openssh_hdrs"],
-    linkopts = shared_link(_SSH)[0] + ["-lgssapi_krb5"] + shared_link(_CRYPTO)[0],
+    linkopts = shared_link(_SSH)[0] + SSH_KRB5_LIBS + shared_link(_CRYPTO)[0],
     additional_linker_inputs = _SSH + _CRYPTO,
     visibility = ["//visibility:public"],
 )

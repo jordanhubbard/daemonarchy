@@ -352,6 +352,23 @@ run_file(const char *filename, uid_t uid, gid_t gid)
     unlink(filename);
     if ((buf.st_size != size) || send_mail)
     {    
+#ifdef __FreeBSD__
+	/* No MTA installed (none is in the default system): log the job
+	 * output instead of losing it.  Mail is unchanged when an MTA
+	 * provides the program.
+	 */
+	if (access(_PATH_SENDMAIL, X_OK) != 0) {
+	    char oline[1024];
+	    FILE *in = fdopen(STDIN_FILENO, "r");
+
+	    while (in != NULL && fgets(oline, sizeof(oline), in) != NULL) {
+		oline[strcspn(oline, "\n")] = '\0';
+		if (oline[0] != '\0')
+		    syslog(LOG_NOTICE, "at job %s output: %s", filename, oline);
+	    }
+	    exit(EXIT_SUCCESS);
+	}
+#endif
 	PRIV_START
 
 #ifdef LOGIN_CAP

@@ -646,6 +646,36 @@ child_process(entry *e, user *u)
 			if (mailto && *mailto == '\0')
 				mailto = NULL;
 
+			/* no mail submission program installed (no MTA is
+			 * part of the default system): log the output
+			 * instead of losing it.  Behaviour is unchanged once
+			 * an MTA provides the program.
+			 */
+			if (mailto && access(MAILARG, X_OK) != 0) {
+				char	line[MAX_COMMAND];
+				size_t	n = 0;
+
+				mailto = NULL;
+				line[n++] = (char)ch;
+				while (EOF != (ch = getc(in))) {
+					bytes++;
+					if (ch == '\n' || n >= sizeof(line) - 1) {
+						line[n] = '\0';
+						if (n > 0)
+							log_it(usernm, getpid(), "OUTPUT", line);
+						n = 0;
+						if (ch == '\n')
+							continue;
+					}
+					line[n++] = (char)ch;
+				}
+				if (n > 0 && line[0] != '\n') {
+					line[n] = '\0';
+					log_it(usernm, getpid(), "OUTPUT", line);
+				}
+				goto output_done;
+			}
+
 			/* if we are supposed to be mailing, MAILTO will
 			 * be non-NULL.  only in this case should we set
 			 * up the mail command and subjects and stuff...
@@ -706,6 +736,7 @@ child_process(entry *e, user *u)
 			}
 		}
 		/*if data from grandchild*/
+output_done:
 
 		Debug(DPROC, ("[%d] got EOF from grandchild\n", getpid()))
 
