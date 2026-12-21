@@ -117,6 +117,14 @@ PORT_IN_TREE = {
     "archivers/zlib-ng": "in-tree zlib (core compression library)",
     "devel/googletest": "in-tree googletest (test framework)",
     "dns/ldns": "in-tree libldns (libssh links it)",
+    # operator 2026-12-20: source wins over ports on conflict (initial 1.7 pass). Ports with a src counterpart already in the monorepo:
+    "net/libpcap": "src third_party/libpcap and pkgs/libs/libpcap",
+    "net/hostapd": "src pkgs/net/wpa (hostapd, wpa_supplicant)",
+    "archivers/gzip": "src pkgs/core/gzip",
+    "devel/patch": "src pkgs/core/patch",
+    "devel/libcbor": "src third_party/libcbor",
+    "textproc/libyaml": "src third_party/libyaml",
+    "converters/libiconv": "src pkgs/core/iconv",
 }
 PORT_OVERRIDES = [("graphics/*-kmod", "drivers/linux"), ("*/linux_base-*", "pkgs/linux-compat"), ("*/linux-*", "pkgs/linux-compat")]
 
