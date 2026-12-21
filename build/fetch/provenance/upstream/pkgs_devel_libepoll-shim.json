@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/devel/libepoll-shim",
+ "url": "https://codeload.github.com/jiixyj/epoll-shim/tar.gz/v0.0.20240608",
+ "version": "0.0.20240608",
+ "license": "MIT",
+ "origin": "devel/libepoll-shim",
+ "tarball_sha256": "8f5125217e4a0eeb96ab01f9dfd56c38f85ac3e8f26ef2578e538e72e87862cb",
+ "imported_patches": [],
+ "result_digest": "a454e2abc99428208cac0cb0bf62a4ee87306e00932754ba707fc02f2009b475"
+}
