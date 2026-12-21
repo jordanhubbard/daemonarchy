@@ -92,7 +92,33 @@ Conflict table. "Imported" means the src counterpart is in the monorepo now. Mat
 | devel/libevent, textproc/expat2 | `third_party/libevent`, `third_party/expat` | kept for now: `dns/unbound` depends on them; they go with unbound |
 | dns/unbound | not imported yet (`contrib/unbound` was left out for the port) | kept until the src copy is restored |
 | ftp/tnftp, net/wireguard-tools, sysutils/smart, sysutils/smartmontools | not imported yet | kept until the src copies are imported |
-| devel/pkgconf | `pkgs/core/pkgconf` and `third_party/pkgconf` exist | kept: port builds use it as their tool; operator to confirm |
+| devel/pkgconf | `pkgs/core/pkgconf` and `third_party/pkgconf` exist | **recorded exception** to source wins: kept because port builds use it as their tool; ends when the ports toolchain points at the src pkgconf (through the provider below) |
 | net/tcpdump, net/ntp, databases/sqlite3, mail/dma, security/wpa_supplicant | `third_party` and `pkgs/core` copies | not converted; src stays |
 
 A port package that remains and depends on an excluded port keeps a `//:pruned-excluded-dependency` label until its dependency is rewired: a `port` rule's `deps` need a port provider, which a src package does not give, so an adapter or a host-provided dependency is needed (open question for the Nix and lib agents).
+
+### A port provider for src packages (design, proposed)
+
+Problem: a `port` rule takes `deps` and `tools` that must carry `PortInfo` (`root`: a tree with `usr/local/...`, `plist`, `closure`). A src package does not, so a port that depends on an origin that source wins (zstd, libevent, expat, pkgconf as a tool, ...) cannot name it: the importer prunes the label to `//:pruned-excluded-dependency` (17 today).
+
+Proposal, three small pieces:
+
+1. `src_port(name, src, prefix_map)` in `build/ports/src_port.bzl`: a rule that takes the staged output of a src package (the `install.list` tree of its `nix_pkg`, or the `//:world` staging tree filtered to the package) and returns `PortInfo` whose `root` is a tree with `usr/local/{include,lib,libdata/pkgconfig,bin,share}` built from the src files (`prefix_map` default `usr/` to `usr/local/`; symlinks, never copies, so the hash of the port that links it does not change with a rename), a `plist` listing those paths and `closure = depset([root])`. Ports then link the src copy exactly as they linked the port, with the same SONAMEs: the src ABI fingerprint, not the port version, decides compatibility.
+2. A table in `genpathmap.py`: `PORT_IN_TREE[origin]` gains a second element, the label of the provider (`"//pkgs/core/zstd:port"`). The map carries `redirect` entries `{from_repo, prefix, to_label}` and the importer's label rewrite resolves a dependency on an excluded origin to that label instead of pruning it (`prune_excluded_labels` stays for origins with no provider).
+3. Each src package that must serve ports declares one `src_port` target next to its `nix_pkg` (hand-written, in the lib agent's package; the importer does not guess).
+
+Why not host-provided dependencies: the staged closure keeps the ports hermetic and comparable; a host dependency hides the src copy that the product ships. Open points for the lib and Nix agents: whether ports keep the `/usr/local` prefix in 1.7 (the plan unifies `/usr`; with a unified prefix `prefix_map` becomes the identity and the symlink tree is the package root itself), and the staging output the lib agent exposes for a package (`install.list` or a tree).
+
+## Ports left out of the import, with reasons
+
+Only the 2,949 converted ports of daemonarchy-ports are imported (`bazel/ports.list` minus the source-wins exclusions and ports-mgmt). Everything else stays out because its Makefile reader or build system is not modelled yet, not because it is judged unwanted; they come in through the importer as they are converted.
+
+| Group | Why it stays out |
+|---|---|
+| `ports-mgmt` | 1.7 drops pkg and ports management |
+| The 176,000 files (588 MB) of unconverted ports | no `BUILD.bazel` yet; their Makefiles are not imported (no make) |
+| cran, php extensions, tex, qt-dist, ocaml, imake, ruby (non-gem), nodejs, linux emulation (`linux_base`, `linux-*` USES=linux), kmod USES, waf, scons, mono, dotnet, erlang, elixir, lazarus, cabal, zig, apache, gnustep, mate, xfce, pyqt | `UNSUPPORTED_USES` of `mk2bazel.py`: the framework's effect on the build is not modelled and a wrong BUILD file would be worse than none |
+| GOPATH-style go, java maven and gradle | no module lock or offline dependency pinning (golock covers GO_MODULE only) |
+| BSD-make ports with no gmake (HAS_CONFIGURE for BSD make, `do-build` absent, `.if` forms the reader does not model, e.g. dma, wpa_supplicant, sqlite3) | no make in 1.7; they need a hand rule, and source wins over ports for those that have a src copy |
+| electron, chromium and its forks, brave, cef, qt6-webengine, virtualbox, samba, freecad, swift, llvm port, vscode | very large or need dependency closures not yet converted; llvm is in-tree |
+| ports of the source-wins table | the src copy stays (see above) |
