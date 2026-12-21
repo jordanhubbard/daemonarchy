@@ -1,0 +1,34 @@
+# Default manifest entries that have no build target yet (DIST-002). One per line: ref<TAB>reason.
+# The list only shrinks: check_targets.py fails when an entry gains a target or stops being a default entry.
+
+port:databases/py-sqlite3	no package in the tree yet (unresolved)
+port:devel/git	no package in the tree yet (unresolved)
+port:ftp/curl	no package in the tree yet (unresolved)
+port:graphics/gpu-firmware-kmod	no package in the tree yet (unresolved); belongs under //drivers
+port:graphics/nvidia-drm-612-kmod	no package in the tree yet (unresolved); belongs under //drivers
+port:lang/lua54	no package in the tree yet (unresolved)
+port:lang/python3	no package in the tree yet (unresolved)
+port:lang/python312	no package in the tree yet (unresolved)
+port:net/if_brcmfmac-kmod	no package in the tree yet (unresolved); belongs under //drivers
+port:net/wifi-firmware-kmod	no package in the tree yet (unresolved); belongs under //drivers
+port:security/ca_root_nss	no package in the tree yet (unresolved)
+port:security/sudo	no package in the tree yet (unresolved)
+port:shells/bash	no package in the tree yet (unresolved)
+port:sysutils/nix	no package in the tree yet (unresolved)
+port:sysutils/tmux	no package in the tree yet (unresolved)
+port:sysutils/udiskie	no package in the tree yet (unresolved)
+port:www/chromium	no package in the tree yet (unresolved)
+port:www/epiphany	no package in the tree yet (unresolved)
+port:x11-fonts/ia-writer-fonts	no package in the tree yet (unresolved)
+port:x11-themes/aether	no package in the tree yet (unresolved)
+port:x11-toolkits/aquamarine	no package in the tree yet (unresolved)
+port:x11-wm/daemonarchy	no package in the tree yet (unresolved)
+port:x11-wm/hyprland	no package in the tree yet (unresolved)
+port:x11-wm/omarchy	no package in the tree yet (unresolved)
+port:x11/hyprland-preview-share-picker	no package in the tree yet (unresolved)
+port:x11/linux-nvidia-libs	no package in the tree yet (unresolved)
+port:x11/nvidia-driver	no package in the tree yet (unresolved)
+port:x11/nvidia-kmod	no package in the tree yet (unresolved); belongs under //drivers
+port:x11/owe	no package in the tree yet (unresolved)
+port:x11/owe-lockfeed	no package in the tree yet (unresolved)
+port:x11/quickshell	no package in the tree yet (unresolved)

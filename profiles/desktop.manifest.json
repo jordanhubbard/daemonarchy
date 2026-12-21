@@ -19,107 +19,156 @@
   },
   "roots": [
     {
-      "ref": "port:x11-wm/hyprland"
+      "ref": "port:x11-wm/hyprland",
+      "default": true
     },
     {
-      "ref": "port:x11-toolkits/aquamarine"
+      "ref": "port:x11-toolkits/aquamarine",
+      "default": true
     },
     {
-      "ref": "port:x11-wm/omarchy"
+      "ref": "port:x11-wm/omarchy",
+      "default": true
     },
     {
-      "ref": "port:x11-wm/daemonarchy"
+      "ref": "port:x11-wm/daemonarchy",
+      "default": true
     },
     {
-      "ref": "port:x11/quickshell"
+      "ref": "port:x11/quickshell",
+      "default": true
     },
     {
-      "ref": "port:x11/hyprland-preview-share-picker"
+      "ref": "port:x11/hyprland-preview-share-picker",
+      "default": true
     },
     {
-      "ref": "port:x11/owe"
+      "ref": "port:x11/owe",
+      "default": true
     },
     {
-      "ref": "port:x11/owe-lockfeed"
+      "ref": "port:x11/owe-lockfeed",
+      "default": true
     },
     {
-      "ref": "port:x11-themes/aether"
+      "ref": "port:x11-themes/aether",
+      "default": true
     },
     {
-      "ref": "port:x11-fonts/ia-writer-fonts"
+      "ref": "port:x11-fonts/ia-writer-fonts",
+      "default": true
     },
     {
-      "ref": "port:audio/cliamp"
-    },
-    {
-      "ref": "port:devel/tobi-try"
-    },
-    {
-      "ref": "port:devel/usage"
-    },
-    {
-      "ref": "port:editors/omarchy-nvim"
-    },
-    {
-      "ref": "port:editors/omawrite"
-    },
-    {
-      "ref": "port:graphics/omasnap"
-    },
-    {
-      "ref": "port:graphics/tensaku"
-    },
-    {
-      "ref": "port:math/omacalc"
-    },
-    {
-      "ref": "port:misc/ttfx"
-    },
-    {
-      "ref": "port:multimedia/omacut"
-    },
-    {
-      "ref": "port:sysutils/herdr"
-    },
-    {
-      "ref": "port:sysutils/lazydocker"
-    },
-    {
-      "ref": "port:sysutils/tzupdate"
-    },
-    {
-      "ref": "port:sysutils/udiskie"
-    },
-    {
-      "ref": "port:net/tigervnc-viewer"
-    },
-    {
-      "ref": "port:x11-toolkits/fltk"
-    },
-    {
-      "ref": "port:archivers/7-zip"
+      "ref": "port:sysutils/udiskie",
+      "default": true
     },
     {
       "ref": "port:www/chromium",
       "arch": [
         "amd64"
       ],
-      "note": "no aarch64 package"
+      "note": "no aarch64 package",
+      "default": true
     },
     {
       "ref": "port:www/epiphany",
       "arch": [
         "aarch64"
       ],
-      "note": "default browser on aarch64"
+      "note": "default browser on aarch64",
+      "default": true
     },
     {
       "ref": "port:net/wifi-firmware-kmod",
-      "note": "proposal: becomes a //drivers/linux package"
+      "note": "proposal: becomes a //drivers/linux package",
+      "default": true
     },
     {
       "ref": "port:graphics/gpu-firmware-kmod",
-      "note": "proposal: becomes a //drivers/linux package"
+      "note": "proposal: becomes a //drivers/linux package",
+      "default": true
+    }
+  ],
+  "optional": [
+    {
+      "ref": "port:audio/cliamp",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:devel/tobi-try",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:devel/usage",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:editors/omarchy-nvim",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:editors/omawrite",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:graphics/omasnap",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:graphics/tensaku",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:math/omacalc",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:misc/ttfx",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:multimedia/omacut",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:sysutils/herdr",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:sysutils/lazydocker",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:sysutils/tzupdate",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:net/tigervnc-viewer",
+      "note": "remote desktop client; installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
+    },
+    {
+      "ref": "port:x11-toolkits/fltk",
+      "note": "toolkit of tigervnc-viewer only; installed with it",
+      "default": false
+    },
+    {
+      "ref": "port:archivers/7-zip",
+      "note": "installed later from the app installation workflow (CLI or desktop); not needed by the desktop session",
+      "default": false
     }
   ],
   "components": [

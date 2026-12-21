@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Every default entry of the base and desktop manifests must have a build target (DIST-002).
+
+    check_targets.py --tree DIR [--manifests DIR] [--pending FILE] [--write-pending]
+
+The default set of a distribution is what its manifest lists in ``roots`` (required and enabled by default) plus the roots
+of components that are ``default: true``, for each architecture, for ``base`` and ``desktop``. Optional entries (``optional``,
+components that are not default) are installed later by the app installation workflow and are not checked here.
+
+A default ref has a target when the closure tool says ``imported`` (the BUILD file with the target is in the tree) or
+``src-wins`` (a source component provides it). ``world:members`` needs build/world_members.bzl to list members.
+Gaps that exist today are listed, with a reason, in ``pending-targets.txt``; the check fails when
+
+  * a default ref has no target and is not in that list (a new default entry needs its target first),
+  * a ref in that list now has a target, or is no longer a default entry (delete the line: the list only shrinks).
+
+It also fails when any manifest ref, or any default configuration under overlay*, profiles or release, expects tcp_wrappers
+(libwrap, tcpd, hosts.allow): tcp_wrappers is not part of 1.7.  Standard library only.
+"""
+import argparse
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import closure as cl  # noqa: E402
+import manifest as mf  # noqa: E402
+
+DISTRIBUTIONS = ("base", "desktop")
+HAS_TARGET = (cl.IMPORTED, cl.SRC_WINS)
+WRAPPERS = re.compile(r"tcp_wrappers|libwrap|\btcpd\b|hosts[._]allow|hosts_access", re.I)
+CONFIG_DIRS = ("overlay", "overlay-1.7", "profiles", "release")
+SKIP_SUFFIX = (".md", ".png", ".jpg", ".gz", ".xz", ".iso")
+
+
+def default_entries(manifest_dir):
+    """{ref: sorted list of 'dist/arch'} for every default ref of the required distributions."""
+    finder = mf.Finder([manifest_dir])
+    out = {}
+    for name in DISTRIBUTIONS:
+        for arch in mf.ARCHES:
+            res = mf.resolve(finder, name, arch)
+            for root in res["roots"]:
+                out.setdefault(root["ref"], set()).add("%s/%s" % (name, arch))
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def all_manifest_refs(manifest_dir):
+    """Every ref a manifest names anywhere, including optional, components, exclude and build dependencies."""
+    refs = set()
+    for fn in sorted(os.listdir(manifest_dir)):
+        if not fn.endswith(mf.SUFFIX):
+            continue
+        m = mf.load(os.path.join(manifest_dir, fn))
+        for key in ("roots", "optional", "build_dependencies"):
+            refs.update(r["ref"] for r in m.get(key, []))
+        for c in m.get("components", []):
+            refs.update(r["ref"] for r in c.get("roots", []))
+        refs.update(m.get("exclude", []))
+    return refs
+
+
+def target_state(inp, ref):
+    if ref == "world:members":
+        path = os.path.join(inp.tree, "build/world_members.bzl")
+        try:
+            with open(path, encoding="utf-8") as f:
+                n = len(re.findall(r'^\s*"//', f.read(), re.M))
+        except OSError:
+            return cl.MISSING, "build/world_members.bzl is not in the tree"
+        return (cl.IMPORTED, "%d members" % n) if n else (cl.MISSING, "build/world_members.bzl lists no member")
+    return cl.eval_ref(inp, ref)
+
+
+def read_pending(path):
+    out = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for n, line in enumerate(f, 1):
+                line = line.rstrip("\n")
+                if not line.strip() or line.startswith("#"):
+                    continue
+                ref, _, why = line.partition("\t")
+                if not why.strip():
+                    raise SystemExit("%s:%d: a pending entry needs a reason" % (path, n))
+                out[ref.strip()] = why.strip()
+    return out
+
+
+def wrapper_problems(tree, manifest_dir):
+    problems = []
+    for ref in sorted(all_manifest_refs(manifest_dir)):
+        if WRAPPERS.search(ref):
+            problems.append("manifest ref %s: tcp_wrappers is not part of 1.7" % ref)
+    for d in CONFIG_DIRS:
+        for base, _, files in os.walk(os.path.join(tree, d)):
+            for fn in files:
+                if fn.endswith(SKIP_SUFFIX):
+                    continue
+                p = os.path.join(base, fn)
+                if WRAPPERS.search(fn):
+                    problems.append("%s is a tcp_wrappers file (not part of 1.7)" % os.path.relpath(p, tree))
+                    continue
+                try:
+                    with open(p, encoding="utf-8") as f:
+                        for i, line in enumerate(f, 1):
+                            if WRAPPERS.search(line):
+                                problems.append("%s:%d expects tcp_wrappers (not part of 1.7): %s" % (os.path.relpath(p, tree), i, line.strip()[:80]))
+                                break
+                except (UnicodeDecodeError, OSError):
+                    continue
+    return problems
+
+
+def check(tree, manifest_dir, pending_path):
+    """Return (problems, states) where states maps each default ref to (state, detail, pending reason or None)."""
+    inp = cl.Inputs(tree)
+    entries = default_entries(manifest_dir)
+    pending = read_pending(pending_path)
+    problems, states = [], {}
+    for ref, where in sorted(entries.items()):
+        st, detail = target_state(inp, ref)
+        has = st in HAS_TARGET
+        states[ref] = (st, detail, pending.get(ref))
+        if has and ref in pending:
+            problems.append("%s now has a target (%s): remove it from %s" % (ref, detail, os.path.basename(pending_path)))
+        elif not has and ref not in pending:
+            problems.append("default entry %s (%s) has no target: %s - %s" % (ref, ", ".join(where), st, detail))
+    for ref in sorted(set(pending) - set(entries)):
+        problems.append("%s is in %s but is not a default entry of base or desktop: remove it" % (ref, os.path.basename(pending_path)))
+    problems.extend(wrapper_problems(tree, manifest_dir))
+    return problems, states
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tree", default=".")
+    ap.add_argument("--manifests", default=None)
+    ap.add_argument("--pending", default=None)
+    ap.add_argument("--write-pending", action="store_true", help="rewrite the pending list from the current state (review the diff)")
+    a = ap.parse_args(argv)
+    mdir = a.manifests or os.path.join(a.tree, "profiles")
+    pend = a.pending or os.path.join(a.tree, "build/closure/pending-targets.txt")
+    if a.write_pending:
+        inp = cl.Inputs(a.tree)
+        old = read_pending(pend)
+        lines = ["# Default manifest entries that have no build target yet (DIST-002). One per line: ref<TAB>reason.",
+                 "# The list only shrinks: check_targets.py fails when an entry gains a target or stops being a default entry.", ""]
+        for ref in sorted(default_entries(mdir)):
+            st, detail = target_state(inp, ref)
+            if st not in HAS_TARGET:
+                lines.append("%s\t%s" % (ref, old.get(ref) or "no package in the tree yet (%s)%s" % (st, "; belongs under //drivers" if ref.startswith("port:") and cl.is_kmod(ref[5:]) else "")))
+        with open(pend, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        print("wrote %s" % pend)
+        return 0
+    problems, states = check(a.tree, mdir, pend)
+    have = sum(1 for s in states.values() if s[0] in HAS_TARGET)
+    print("%d default entries: %d with a target, %d pending (listed), %d problems" % (
+        len(states), have, sum(1 for s in states.values() if s[2]), len(problems)))
+    for p in problems:
+        print("  " + p)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

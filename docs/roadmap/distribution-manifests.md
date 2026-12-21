@@ -45,7 +45,8 @@ A manifest is one JSON file named `NAME.manifest.json`, format `daemonarchy-mani
 | `arches` | `amd64` and/or `aarch64`. A set is built per architecture. |
 | `includes` | Names of other manifests this one is composed from (see below). |
 | `installer` | Hints for the installer: `min_disk_gib`, `min_ram_mib`, `size_mib` (an estimate, shown to the user), `desktop`. |
-| `roots` | The runtime roots: what to install. Each is a `ref`, optionally restricted by `arch`, with a free-text `note`. |
+| `roots` | The default set: what this distribution requires and enables by default. Each is a `ref` with `"default": true`, optionally restricted by `arch`, with a free-text `note`. |
+| `optional` | What can be installed later by the app installation workflow; never part of the set. Each is a `ref` with `"default": false` and a `note`. |
 | `components` | Optional parts the installer can offer or choose by hardware (see below). |
 | `exclude` | Refs to remove from the composition, including ones an included manifest contributes. |
 | `build_dependencies` | What a build worker needs to *make* this distribution: Bazel, the JDK, toolchains. Never part of the runtime closure and never installed by the installer unless a worker manifest asks for them as roots. |
@@ -112,6 +113,27 @@ an unbound, unsigned manifest needs explicit confirmation (`confirm_unverified_m
 `--from`/`--discover` spellings (the sources are the installer's `sources` list). Receipts, 2026-12-21: the set of `profiles/base` made by `mkdist.py set --partial` (the three
 packages standing for `world:members` were made from the build host; 15 roots not built) was installed from its manifest digest onto virtual disks and booted to the login banner on
 amd64 (QEMU/KVM) and aarch64 (QEMU/hvf); a manifest changed under its digest was refused.
+
+## Default and optional (operator, 2026-12-21)
+
+The default set of a distribution is only what the distribution **requires and enables by default**. Everything that can be installed later is an *optional* component and is handled by the existing app installation workflow (CLI or desktop), not by the distribution set.
+
+- `roots` is the default set. Every entry carries `"default": true`, so the audit is visible in the file; `"default": false` in `roots` is a validation error. A ref listed in both `roots` and `optional` is an error.
+- `optional` lists what a user may add later, each with `"default": false` and a `note` saying why it is not default. Optional entries are not in the resolved roots, the closure, the set or the catalog; `resolve` reports them separately (`optional`) so the app installation workflow can offer them. An including manifest may promote an optional entry of the manifest it includes by listing it in its own `roots`.
+- A component is default when `"default": true` (for example the hardware components, included when the hardware is detected); its roots are default entries and need targets. A component with `"default": false` is optional.
+- Build dependencies are separate (see above) and are neither default nor optional.
+
+Audit of the shipped manifests (judgment; operator to confirm): `base` keeps the Bazel `world:members`, Nix, the installer, the shims, git, python3, python312, py-sqlite3, lua54, jq, curl, ca_root_nss, bash, sudo and tmux, each used by the installer, `daemonarchy-visual` or the checkout tools (`overlay/`). `net/rsync` is optional: only the 1.6 package list names it. `desktop` keeps the Hyprland/Omarchy session (hyprland, aquamarine, omarchy, daemonarchy, quickshell, the share picker, owe, owe-lockfeed, aether, the fonts, udiskie), the browser (chromium on amd64, epiphany on aarch64) and the firmware modules; the editors, utilities and viewers (cliamp, tobi-try, usage, omarchy-nvim, omawrite, omasnap, tensaku, omacalc, ttfx, omacut, herdr, lazydocker, tzupdate, tigervnc-viewer with fltk, 7-zip) are optional.
+
+### The target check
+
+`build/closure/check_targets.py` (test: `build/tests/test_dist_targets.py`) resolves `base` and `desktop` for both architectures, takes the default roots and the roots of default components, and requires each to have a target: `world:members` needs `build/world_members.bzl` to list members; a `bazel:` ref needs its BUILD file and target; a `port:` ref must be converted and its package present in the tree (state `imported` or `src-wins` of [the closure tool](monorepo-closure.md), which owns the status table; this check only reads its states). The check **fails** on any default entry with no target.
+
+Gaps that exist today are listed with a reason in `build/closure/pending-targets.txt`, so the gate is on from the start. That list only shrinks: the check also fails when a listed entry gains a target, or is no longer a default entry, so a line is deleted in the same change that lands the package. `check_targets.py --write-pending` regenerates it for review. Run on a checkout: `python3 build/closure/check_targets.py --tree .`; in the Bazel sandbox `pkgs/` is not test data, so the checkout-wide test skips itself there and the synthetic cases still run.
+
+### tcp_wrappers
+
+tcp_wrappers is not part of 1.7 (no libwrap, no `hosts.allow`; the access controls are `sshd_config` and the packet filter). The same check fails if any manifest ref (default, optional, component, exclude or build dependency) names tcp_wrappers, libwrap or tcpd, or if a default configuration under `overlay*`, `profiles` or `release` contains a file or a line that expects `hosts.allow`/`hosts_access`/libwrap. None does today.
 
 ## What exists and what does not
 
