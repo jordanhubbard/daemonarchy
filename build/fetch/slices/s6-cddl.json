@@ -1,0 +1,12 @@
+{
+  "description": "Slice 6 (MONO-001): the rest of cddl/: OpenZFS userland (zfs, zpool, zdb, zinject, zstream, ztest, zfsd, libzpool, libicp, libzdb, pam_zfs_key) and the DTrace tooling (dtrace, dwatch, lockstat, plockstat, libdtrace, drti). The CTF tools, libspl and cddl/contrib/opensolaris belong to the kernel import (kernel-ctf); the list is what neither slice 3, 4 nor kernel-* carries",
+  "select_list": [
+    "s6-cddl.files"
+  ],
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true,
+  "select": []
+}

@@ -1,0 +1,71 @@
+load("//pkgs/filesystems:zfs.bzl", "zfs_prog")
+load("//pkgs/toolchain/libc++:cxx.bzl", "CXX_SHARED", "GCC_S")
+
+# cddl/usr.sbin/zfsd/Makefile and Makefile.common, read by hand: PROG_CXX=zfsd, MAN=zfsd.8, SRCS=callout.cc case_file.cc zfsd_event.cc vdev.cc
+# vdev_iterator.cc zfsd.cc zfsd_exception.cc zpool_list.cc zfsd_main.cc, WARNS=2, CFLAGS as cddl/sbin/zfs (-DIN_BASE, the OpenZFS include
+# trees, -include ccompile.h, -I cddl/usr.sbin, -DHAVE_ISSETUGID -DHAVE_EXECVPE), LIBADD=devdctl zfs util geom bsdxml sbuf nvpair avl zutil spl
+# pthread, all linked shared by path as shipped (devdctl is lib/libdevdctl, PRIVATELIB), and the C++ driver's libc++, libcxxrt, libm and
+# libgcc_s (//lib/libc++:cxx.bzl). <devdctl/*.h> come from //lib/libdevdctl:devdctl_prefixed. The tests are not built.
+
+zfs_prog(
+    name = "zfsd",
+    srcs = [
+        "callout.cc",
+        "case_file.cc",
+        "zfsd_event.cc",
+        "vdev.cc",
+        "vdev_iterator.cc",
+        "zfsd.cc",
+        "zfsd_exception.cc",
+        "zpool_list.cc",
+        "zfsd_main.cc",
+    ] + glob(["*.h"]),
+    copts = [
+        "-DNEED_SOLARIS_BOOLEAN",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-DIN_BASE",
+        "-Ipkgs/kernel/core/contrib/openzfs/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/include/os/freebsd",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libzpool/include",
+        "-Isys",
+        "-Ipkgs/filesystems",
+        "-Ipkgs/sysutils/zfsd",
+        "-Ipkgs/filesystems/compat/opensolaris/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/module/icp/include",
+        "-include",
+        "sys/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+        "-DHAVE_ISSETUGID",
+        "-DHAVE_EXECVPE",
+        "-include",
+        "sys/modules/zfs/zfs_config.h",
+        "-Idrivers/native/zfs",
+        "-std=gnu++17",
+    ],
+    shared_deps = [
+        "//pkgs/net/libdevdctl:libprivatedevdctl.so.0",
+        "//pkgs/filesystems/libzfs:libzfs.so.4",
+        "//pkgs/libc/libutil:libutil.so.10",
+        "//pkgs/filesystems/libgeom:libgeom.so.5",
+        "//pkgs/devel/libexpat:libbsdxml.so.4",
+        "//pkgs/libc/libsbuf:libsbuf.so.6",
+        "//pkgs/filesystems/libnvpair:libnvpair.so.2",
+        "//pkgs/filesystems/libavl:libavl.so.2",
+        "//pkgs/filesystems/libzutil:libzutil.so.2",
+        "//pkgs/filesystems/libspl:libspl.so.2",
+        "//pkgs/libc/libthr:libthr.so.3",
+    ] + CXX_SHARED + [GCC_S],
+    deps = [
+        "//pkgs/net/libdevdctl:devdctl_prefixed",
+        "//pkgs/libc/libutil:util_headers",
+        "//pkgs/filesystems/libgeom:geom_headers",
+        "//pkgs/libc/libsbuf:sbuf_headers",
+    ],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "zfsd.8",
+])
