@@ -9,7 +9,7 @@ _N = "//third_party/netbsd-tests:"
 
 test_prog(
     "h_regex",
-    [_N + "pkgs/core/libc/regex/" + f for f in ["main.c", "split.c", "debug.c"]] + [_N + "headers", "//pkgs/core/libc:regex_headers"],
+    [_N + "lib/libc/regex/" + f for f in ["main.c", "split.c", "debug.c"]] + [_N + "headers", "//pkgs/core/libc:regex_headers"],
     copts = ["-Ithird_party/netbsd-tests/lib/libc/regex", "-Ipkgs/core/libc/regex", "-DREGEX_SPENCER", "-DSKIP_LEFTASSOC"],
     shared = ["//pkgs/core/libregex:libregex.so.1"],
 )

@@ -49,7 +49,7 @@ T += atf_tests(
     extra_srcs = ["//pkgs/core/libc:db_headers"],
     srcs = {"db_hash_seq_test": ["t_db_hash_seq.c"]},
 )
-F += test_files("db", [_N + "pkgs/core/libc/db/README"])
+F += test_files("db", [_N + "lib/libc/db/README"])
 
 # --- gen --------------------------------------------------------------------------------------------------------------------------------
 T += atf_tests(
@@ -152,7 +152,7 @@ genrule(
     name = "net/aton_ether_subr.c_gen",
     srcs = [_N + "lib/libc/net/gen_ether_subr", "//kernel/core:net/if_ethersubr.c"],
     outs = ["net/aton_ether_subr.c"],
-    cmd = "/bin/sh $(location " + _N + "lib/libc/net/gen_ether_subr) $(location //kernel/core:net/if_ethersubr.c) $@",
+    cmd = "/bin/sh $(location " + _N + "lib/libc/net/gen_ether_subr) $(location //sys:net/if_ethersubr.c) $@",
 )
 T += atf_tests(
     "net",
@@ -170,7 +170,7 @@ T += atf_tests(
     sed = {"servent_test": ["-e", "s,services.cdb,services.db,g"]},
     subdirs = ["getaddrinfo"],
 )
-F += test_files("net", [_N + "pkgs/core/libc/net/hosts", _N + "lib/libc/net/resolv.conf"])
+F += test_files("net", [_N + "lib/libc/net/hosts", _N + "lib/libc/net/resolv.conf"])
 T += atf_tests(
     "net/getaddrinfo",
     c = ["getaddrinfo"],
@@ -194,7 +194,7 @@ F += test_files("nss", ["resolv/mach"])
 # --- regex ------------------------------------------------------------------------------------------------------------------------------
 test_prog(
     "regex/h_regex",
-    [_N + "pkgs/core/libc/regex/" + f for f in ["main.c", "split.c", "debug.c"]] + [_N + "headers", "//pkgs/core/libc:regex_headers"],
+    [_N + "lib/libc/regex/" + f for f in ["main.c", "split.c", "debug.c"]] + [_N + "headers", "//pkgs/core/libc:regex_headers"],
     copts = ["-Ithird_party/netbsd-tests/lib/libc/regex", "-Ipkgs/core/libc/regex", "-DREGEX_SPENCER", "-DSKIP_LEFTASSOC"],
 )
 T += atf_tests(
