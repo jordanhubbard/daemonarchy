@@ -1,0 +1,32 @@
+# hwdata: PCI, USB, PNP and OUI id databases (vcrhonek/hwdata).  Data only, so no configure or make: the five IDFILES of the upstream
+# Makefile go to share/hwdata and hwdata.pc (hwdata.pc.in with the /usr prefix) to libdata/pkgconfig, as the port's patch-Makefile did.
+# The Linux modprobe blacklist is not installed.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "hwdata",
+    build_system = "custom",
+    cmd = """
+S=pkgs/misc/hwdata/src
+d="$STAGE_OUT/$PREFIX/share/hwdata"
+mkdir -p "$d" "$STAGE_OUT/$PREFIX/libdata/pkgconfig"
+for f in pci.ids usb.ids oui.txt iab.txt pnp.ids; do install -m 0644 "$S/$f" "$d/$f"; done
+sed -e 's|@prefix@|/usr|' -e 's|@datadir@|/usr/share|' -e 's|@pkgdatadir@|/usr/share/hwdata|' -e 's|@NAME@|hwdata|' -e 's|@VERSION@|0.412|' \
+    "$S/hwdata.pc.in" > "$STAGE_OUT/$PREFIX/libdata/pkgconfig/hwdata.pc"
+""",
+    origin = "misc/hwdata",
+    owner = "desktop",
+    pname = "hwdata",
+    srcs = [
+        "src/hwdata.pc.in",
+        "src/iab.txt",
+        "src/oui.txt",
+        "src/pci.ids",
+        "src/pnp.ids",
+        "src/usb.ids",
+    ],
+    stratum = "app",
+    version = "0.412",
+)
