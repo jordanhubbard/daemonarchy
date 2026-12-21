@@ -1,0 +1,147 @@
+# Output of build/closure/closure.py, recorded 2026-12-20 on msibsd (FreeBSD amd64, Python 3.12.16).
+# Tree: main at ebe9f8f5 (provenance, ports index, path map, classification, profiles).
+# Open pull requests read through --pending: #696 (kernel core, contrib, dev), #719 (hostapd), #726 (CTF tools).
+# Ports tree: /usr/ports on msibsd. No --graph: Bazel dependencies between targets are not in this table.
+# Command: closure.py --tree . --ports-tree /usr/ports --pending pend/726 --pending pend/719 --pending pend/696
+
+REQUIRED CLOSURE = union of manifests base + desktop, for amd64, aarch64
+
+Manifest roots (51)
+  imported          installer-base bazel://system/installer:daemonarchy_install system/installer/BUILD.bazel defines daemonarchy_install
+  imported          installer-base bazel://system/shims:shims_nix     system/shims/BUILD.bazel defines shims_nix
+  imported          installer-base port:textproc/jq                   pkgs/libs/jq
+  unconverted       desktop   port:archivers/7-zip               port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:audio/cliamp                  port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:databases/py-sqlite3          port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:devel/git                     port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:devel/tobi-try                port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:devel/usage                   port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:editors/omarchy-nvim          port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:editors/omawrite              port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:ftp/curl                      port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:graphics/gpu-firmware-kmod    port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:graphics/nvidia-drm-612-kmod  port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:graphics/omasnap              port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:graphics/tensaku              port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:lang/lua54                    port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:lang/python3                  port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:lang/python312                port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:math/omacalc                  port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:misc/ttfx                     port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:multimedia/omacut             port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:net/if_brcmfmac-kmod          port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:net/rsync                     port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:net/tigervnc-viewer           port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:net/wifi-firmware-kmod        port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:security/ca_root_nss          port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:security/sudo                 port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:shells/bash                   port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:sysutils/herdr                port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:sysutils/lazydocker           port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:sysutils/tmux                 port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:sysutils/tzupdate             port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:sysutils/udiskie              port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:www/chromium                  port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:www/epiphany                  port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11-fonts/ia-writer-fonts     port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11-themes/aether             port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11-toolkits/aquamarine       port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11-toolkits/fltk             port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11-wm/daemonarchy            port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11-wm/hyprland               port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11-wm/omarchy                port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11/hyprland-preview-share-picker port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11/linux-nvidia-libs         port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11/nvidia-driver             port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11/nvidia-kmod               port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11/owe                       port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11/owe-lockfeed              port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11/quickshell                port exists in the ports tree, not in the converted index
+  missing           installer-base bazel://pkgs/core/nix:nix          no BUILD file in pkgs/core/nix
+
+Build dependencies (separate; not part of the shipped closure)
+  unconverted       port:devel/bazel9                  port exists in the ports tree, not in the converted index
+  unconverted       port:java/openjdk21                port exists in the ports tree, not in the converted index
+
+world:members (3187 classified)
+  world       imported=632, in-open-pr=954, left-behind=58, slice-not-landed=404
+  validation  imported=9, in-open-pr=2, left-behind=2, slice-not-landed=1075
+  decision    left-behind=51
+
+Summary: roots imported=3, missing=1, unconverted=47
+
+Priorities (proposal)
+  1. first world build: world-tier members not on main, grouped by source directory
+       sys/modules            missing=0 in-open-pr=944 unresolved=0
+       lib                    missing=181 in-open-pr=0 unresolved=0
+       sbin                   missing=89 in-open-pr=0 unresolved=0
+       usr.bin                missing=41 in-open-pr=0 unresolved=0
+       bin                    missing=37 in-open-pr=0 unresolved=0
+       krb5                   missing=33 in-open-pr=0 unresolved=0
+       cddl                   missing=18 in-open-pr=4 unresolved=0
+       secure                 missing=5 in-open-pr=0 unresolved=0
+       sys                    missing=0 in-open-pr=4 unresolved=0
+       usr.sbin               missing=0 in-open-pr=2 unresolved=0
+  2. first installer closure (base): base roots not imported
+       bazel://pkgs/core/nix:nix
+       port:devel/git
+       port:lang/python3
+       port:lang/python312
+       port:databases/py-sqlite3
+       port:lang/lua54
+       port:sysutils/tmux
+       port:ftp/curl
+       port:net/rsync
+       port:security/ca_root_nss
+       port:security/sudo
+       port:shells/bash
+  3. build tooling for the builders: build dependencies not imported
+       port:devel/bazel9
+       port:java/openjdk21
+  4. first desktop closure: desktop roots not imported
+       port:x11-wm/hyprland
+       port:x11-toolkits/aquamarine
+       port:x11-wm/omarchy
+       port:x11-wm/daemonarchy
+       port:x11/quickshell
+       port:x11/hyprland-preview-share-picker
+       port:x11/owe
+       port:x11/owe-lockfeed
+       port:x11-themes/aether
+       port:x11-fonts/ia-writer-fonts
+       port:audio/cliamp
+       port:devel/tobi-try
+       port:devel/usage
+       port:editors/omarchy-nvim
+       port:editors/omawrite
+       port:graphics/omasnap
+       port:graphics/tensaku
+       port:math/omacalc
+       port:misc/ttfx
+       port:multimedia/omacut
+       port:sysutils/herdr
+       port:sysutils/lazydocker
+       port:sysutils/tzupdate
+       port:sysutils/udiskie
+       port:net/tigervnc-viewer
+       port:x11-toolkits/fltk
+       port:archivers/7-zip
+       port:www/epiphany
+       port:net/wifi-firmware-kmod
+       port:graphics/gpu-firmware-kmod
+       port:www/chromium
+       port:net/if_brcmfmac-kmod
+       port:x11/nvidia-driver
+       port:x11/nvidia-kmod
+       port:graphics/nvidia-drm-612-kmod
+       port:x11/linux-nvidia-libs
+  5. validation only: test-only members not on main
+       1077 members
+  6. operator decision: drop-candidate and replace-by-intent members
+
+Not visible to this tool
+  - Bazel dependencies between targets: without --graph (a bazel query dump) only the manifest roots and world members are evaluated, not what they depend on.
+  - Whether an imported package builds or its outputs match the old tree (that is the stagecmp check, not this tool).
+  - Open pull requests unless their provenance TSVs are given with --pending.
+  - Ports not in the converted index unless --ports-tree is given; a port in neither is reported unresolved, not guessed.
+  - Runtime dependencies of ports roots (their pkg-plist and run depends); the closure here is the roots the manifests name.

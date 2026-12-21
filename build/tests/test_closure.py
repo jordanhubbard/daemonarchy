@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Tests for build/closure/closure.py on a small synthetic monorepo tree."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CLOSURE = os.path.join(HERE, "..", "closure", "closure.py")
+sys.path.insert(0, os.path.join(HERE, "..", "closure"))
+import closure as cl  # noqa: E402
+
+
+def write(root, rel, text):
+    p = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def manifest(name, roots, includes=(), default=False):
+    m = {"format": "daemonarchy-manifest/1", "name": name, "version": "1.7.0", "includes": list(includes),
+         "roots": roots, "description": name, "title": name, "arches": ["amd64", "aarch64"]}
+    return json.dumps(m)
+
+
+class Tree(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.TemporaryDirectory()
+        r = self.d.name
+        self.addCleanup(self.d.cleanup)
+        write(r, "pkgs/core/cat/BUILD.bazel", 'cc_binary(name = "cat")\n')
+        write(r, "build/fetch/provenance/daemonarchy-src/a.tsv",
+              "# source\n# new\told\n"
+              "pkgs/core/cat/BUILD.bazel\tbin/cat/BUILD.bazel\tb\ts\t100644\n"
+              "pkgs/core/gone/BUILD.bazel\tbin/gone/BUILD.bazel\tb\ts\t100644\n")
+        write(r, "pkgs/libs/jq/BUILD.bazel", "# jq\n")
+        write(r, "build/ports/ports_index.json", json.dumps({
+            "textproc/jq": {"pkg": "pkgs/libs/jq"}, "devel/later": {"pkg": "pkgs/dev/later"}}))
+        write(r, "build/fetch/freebsd-path-map.json", json.dumps({
+            "exclude": [{"from_repo": "daemonarchy-src", "prefix": "stand", "reason": "replaced by BOOT-001"}],
+            "prefix_rules": [{"from_repo": "daemonarchy-src", "from_prefix": "bin/", "to_prefix": "pkgs/core/"}]}))
+        head = "label\tlist\ttarget\tstratum\tdisposition\tport_or_note\tupstream_in_tree\tnote\n"
+        rows = [("//bin/cat:cat", "WORLD_MEMBERS", "move", ""), ("//bin/gone:gone", "WORLD_MEMBERS", "move", ""),
+                ("//bin/later:later", "WORLD_MEMBERS", "move", ""), ("//stand/x:x", "WORLD_MEMBERS", "move", ""),
+                ("//bin/cat/tests:t", "WORLD_MEMBERS", "move", ""), ("//lib/zz:zz", "WORLD_MEMBERS_AMD64", "move", ""),
+                ("//bin/csh:csh", "WORLD_MEMBERS", "dedupe-with-port", "shells/tcsh")]
+        write(r, "docs/roadmap/monorepo-world-member-classification.tsv", head + "".join(
+            "%s\t%s\tpkgs/core\tcore\t%s\t%s\t\t\n" % (a, b, c, d) for a, b, c, d in rows))
+        write(r, "profiles/base.manifest.json", manifest("base", [
+            {"ref": "world:members"}, {"ref": "port:textproc/jq"}, {"ref": "port:devel/later"}, {"ref": "port:shells/tcsh"},
+            {"ref": "port:devel/nowhere"}, {"ref": "bazel://pkgs/core/cat:cat"}, {"ref": "bazel://pkgs/core/cat:nope"}]))
+        write(r, "profiles/desktop.manifest.json", manifest("desktop", [{"ref": "port:x11/foo"}], includes=["base"]))
+        self.tree = r
+
+    def run_closure(self, *extra):
+        return cl.main(["--tree", self.tree, "--format", "json", "--out", os.path.join(self.tree, "out.json")] + list(extra))
+
+    def result(self, *extra):
+        self.assertEqual(self.run_closure(*extra), 0)
+        with open(os.path.join(self.tree, "out.json")) as f:
+            return json.load(f)
+
+    def test_root_states(self):
+        res = self.result()
+        st = {r["ref"]: r["state"] for r in res["roots"]}
+        self.assertEqual(st["port:textproc/jq"], "imported")
+        self.assertEqual(st["port:devel/later"], "slice-not-landed")
+        self.assertEqual(st["port:shells/tcsh"], "src-wins")
+        self.assertEqual(st["port:devel/nowhere"], "unresolved")
+        self.assertEqual(st["bazel://pkgs/core/cat:cat"], "imported")
+        self.assertEqual(st["bazel://pkgs/core/cat:nope"], "missing")
+        self.assertEqual(st["port:x11/foo"], "unresolved")
+
+    def test_desktop_roots_are_marked_desktop(self):
+        res = self.result()
+        t = {r["ref"]: r["tier"] for r in res["roots"]}
+        self.assertEqual(t["port:x11/foo"], "desktop")
+        self.assertEqual(t["port:textproc/jq"], "installer-base")
+
+    def test_member_states(self):
+        res = self.result()
+        m = {x["label"]: x for x in res["members"]}
+        self.assertEqual(m["//bin/cat:cat"]["state"], "imported")
+        self.assertEqual(m["//bin/gone:gone"]["state"], "missing")  # provenance says imported, file absent
+        self.assertEqual(m["//bin/later:later"]["state"], "slice-not-landed")
+        self.assertEqual(m["//stand/x:x"]["state"], "left-behind")
+        self.assertEqual(m["//bin/cat/tests:t"]["tier"], "validation")
+        self.assertEqual(m["//lib/zz:zz"]["state"], "unresolved")
+        self.assertEqual(m["//lib/zz:zz"]["arches"], ["amd64"])
+
+    def test_pending_provenance(self):
+        write(self.tree, "pend/p.tsv", "pkgs/core/later/BUILD.bazel\tbin/later/BUILD.bazel\tb\ts\t100644\n")
+        res = self.result("--pending", os.path.join(self.tree, "pend"))
+        m = {x["label"]: x["state"] for x in res["members"]}
+        self.assertEqual(m["//bin/later:later"], "in-open-pr")
+
+    def test_ports_tree_distinguishes_unconverted(self):
+        write(self.tree, "ports/devel/nowhere/Makefile", "")
+        res = self.result("--ports-tree", os.path.join(self.tree, "ports"))
+        st = {r["ref"]: r["state"] for r in res["roots"]}
+        self.assertEqual(st["port:devel/nowhere"], "unconverted")
+        self.assertEqual(st["port:x11/foo"], "unresolved")
+
+    def test_graph_adds_transitive(self):
+        write(self.tree, "g.json", json.dumps({"//pkgs/core/cat:cat": ["//pkgs/core/cat:missing_dep"]}))
+        res = self.result("--graph", os.path.join(self.tree, "g.json"))
+        labels = {t["label"]: t["state"] for t in res["transitive"]}
+        self.assertEqual(labels["//pkgs/core/cat:missing_dep"], "missing")
+
+    def test_cannot_see_and_priorities_listed(self):
+        res = self.result()
+        self.assertTrue(res["cannot_see"])
+        self.assertEqual([p["step"] for p in res["priorities"]], [1, 2, 3, 4, 5, 6])
+
+    def test_text_and_tsv_run(self):
+        for fmt in ("text", "tsv"):
+            p = subprocess.run([sys.executable, CLOSURE, "--tree", self.tree, "--format", fmt], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertIn("port:textproc/jq", p.stdout)
+
+    def test_bad_input_is_an_error(self):
+        os.remove(os.path.join(self.tree, "build/ports/ports_index.json"))
+        self.assertEqual(cl.main(["--tree", self.tree]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
