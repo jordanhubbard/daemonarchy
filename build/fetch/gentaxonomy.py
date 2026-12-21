@@ -189,6 +189,17 @@ def write(rows, out):
         w.writerows(rows)
 
 
+def applied(root, mapfile):
+    """True when the tree already has the renamed layout (rename_taxonomy.py --apply ran): every component the committed map
+    places exists at its new path and no old path that is not somebody's new path remains.  The map is then the record of the
+    rename and cannot be regenerated: its scopes are the old domains."""
+    with open(mapfile, encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f, delimiter="\t") if r["kind"] in ("base", "port")]
+    news = {r["new"] for r in rows}
+    return bool(rows) and all(os.path.isdir(os.path.join(root, n)) for n in news) and not any(
+        r["current"] not in news and os.path.exists(os.path.join(root, r["current"])) for r in rows)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
@@ -197,6 +208,12 @@ def main(argv=None):
     ap.add_argument("--list-unresolved", action="store_true")
     a = ap.parse_args(argv)
     out = a.out or os.path.join(a.root, "build/fetch/taxonomy-map.tsv")
+    if os.path.exists(out) and applied(a.root, out):
+        if a.check:
+            print("tree already renamed: taxonomy-map.tsv is the record of the rename (old path -> new path), not regenerated", file=sys.stderr)
+            return 0
+        print("tree already renamed: refusing to regenerate the record of the rename", file=sys.stderr)
+        return 1
     rows, unresolved = build(a.root)
     if unresolved:
         print("unresolved (%d):" % len(unresolved), file=sys.stderr)

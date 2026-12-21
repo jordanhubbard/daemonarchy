@@ -289,7 +289,7 @@ def bazel_failures(root, labels=None):
             if m:
                 fails.add((m.group(1), m.group(2)))
             elif "ERROR" in line:
-                other.append(re.sub(re.escape(root.rstrip("/")) + "/", "", line.strip())[:200])
+                other.append(re.sub(re.escape(os.path.abspath(root)) + "/", "", line.strip())[:200])
     return fails, sorted(set(other)), len(lst)
 
 

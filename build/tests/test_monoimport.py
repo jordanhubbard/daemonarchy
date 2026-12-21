@@ -302,7 +302,7 @@ class ImportTest(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(dest, "third_party/x/a.h")))
             self.assertFalse(os.path.exists(os.path.join(dest, "pkgs/kernel/core/sys/other.h")))
             with open(os.path.join(dest, "build/sysroot/manifest.txt")) as f:
-                self.assertEqual(f.read(), "F\tsys/param.h\tkernel/core/sys/param.h\nA\tamd64\tx.h\tthird_party/x/a.h\nL\ta.h\tb.h\n")
+                self.assertEqual(f.read(), "F\tsys/param.h\tpkgs/kernel/core/sys/param.h\nA\tamd64\tx.h\tthird_party/x/a.h\nL\ta.h\tb.h\n")
             self.assertEqual(self.run_import(src, dest, mapfile, sl)["written"], 0)
 
     def test_select_list_skips_files_of_other_slices(self):
