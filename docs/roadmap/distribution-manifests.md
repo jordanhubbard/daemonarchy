@@ -1,6 +1,6 @@
 # Distribution manifests (DIST-002)
 
-- **Status:** schema, validator, resolver and manifest-to-set tool exist with tests; `base` and `desktop` manifests are drafts (see [the closure](monorepo-closure.md)). The installer does not read manifests yet.
+- **Status:** schema, validator, resolver and manifest-to-set tool exist with tests; `base` and `desktop` manifests are drafts (see [the closure](monorepo-closure.md)). The installer reads them (INSTALL-001; see "What the installer does today").
 - **Owner decision (operator, 2026-12-20):** distribution manifests are first-class citizens. A release engineer defines any manifest and its distribution set, and the installer consumes it at installation time. If the ISO has no default manifest the installer prompts for one, and manifests can be downloaded at install time. All distribution closures are manifest driven: nothing is listed by hand anywhere else.
 - **Files:** `build/closure/manifest.py` (validate, digest, resolve), `build/closure/mkdist.py` (manifest to DIST-001 set), `build/closure/manifest.schema.json` (the same schema for other tools), `profiles/*.manifest.json`, `build/tests/test_manifest.py`.
 
@@ -100,8 +100,19 @@ The installer ([nix-installer.md](nix-installer.md), `system/installer`) is the 
 5. **Verify.** Set signature, path signatures and `narHash` as today (INSTALL-001); then the check that the set's `manifest.digest` equals the digest of the manifest shown.
 6. **Record.** The installed system records the manifest digest and set digest, so an upgrade or a support report knows which distribution is installed.
 
+## What the installer does today
+
+Implemented in `system/installer/daemonarchy_install/manifests.py` and `frontend.prepare`, with receipts in [nix-installer.md](nix-installer.md):
+steps 1, 2, 4, 5 and 6 above (medium catalog and manifests; the default rule; download of a catalog and of `manifests/<digest>.json` from the sources, or a catalog or
+manifest by path or URL; the set check and the check that the set's `manifest.digest` equals the catalog's; the install record `var/db/daemonarchy/distribution.json`).
+**Trust applies as written**: the signed set is the root; a manifest is fetched by digest and must hash to it; the standalone `daemonarchy-dist-manifest/1` signature is optional;
+an unbound, unsigned manifest needs explicit confirmation (`confirm_unverified_manifest` unattended). Not implemented: step 3's components (`when` and `user` parts), and
+`--from`/`--discover` spellings (the sources are the installer's `sources` list). Receipts, 2026-12-21: the set of `profiles/base` made by `mkdist.py set --partial` (the three
+packages standing for `world:members` were made from the build host; 15 roots not built) was installed from its manifest digest onto virtual disks and booted to the login banner on
+amd64 (QEMU/KVM) and aarch64 (QEMU/hvf); a manifest changed under its digest was refused.
+
 ## What exists and what does not
 
 - Exists and tested (30 tests): the schema and validator, digests, composition, components, arch filtering, build-dependency separation, the closure over an index, set creation with the manifest recorded (and a real unpack of the result), the catalog (checked against the installer's own parser) and the two shipped manifests.
-- Not done: the closure tool that builds `index.json` from Bazel and Nix outputs ([closure doc](monorepo-closure.md)); installer support for manifests, components and download; manifest signing; a signature scheme beyond the provisional message; a Bazel rule that builds a set from a manifest.
+- Not done: the closure tool that builds `index.json` from Bazel and Nix outputs ([closure doc](monorepo-closure.md)); installer support for components; manifest signing; a signature scheme beyond the provisional message; a Bazel rule that builds a set from a manifest.
 - The 1.6 files `overlay/usr/local/share/daemonarchy-installer/profiles/*.packages` are the ancestors of these manifests; they stay for 1.6.x.
