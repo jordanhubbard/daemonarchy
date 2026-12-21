@@ -29,8 +29,12 @@ def manifest(path):
 class BaseProfileList(unittest.TestCase):
     def test_has_the_developer_tools(self):
         pkgs = base_packages()
-        for tool in ("git", "bazel9", "python312", "py312-sqlite3", "lua54", "tmux"):
+        for tool in ("git", "bazel9", "lua54", "tmux"):
             self.assertIn(tool, pkgs)
+
+    def test_base_carries_no_python(self):
+        # Operator rule 2026-12-21: FreeBSD base and the base image do not depend on Python.
+        self.assertEqual([p for p in base_packages() if p.startswith(("python", "py3", "py-"))], [])
 
     def test_no_desktop_packages_and_no_duplicates(self):
         pkgs = base_packages()
