@@ -1,6 +1,7 @@
 {
  "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
  "dangling_packages": {
+  "build": 2,
   "contrib/atf": 1,
   "crypto/openssh": 5,
   "lib/atf/libatf-c": 1,
@@ -9,17 +10,17 @@
  "excluded": {
   "BSD make files: 1.7 has no make; Bazel BUILD files are the build": 4
  },
- "files": 2235,
+ "files": 3475,
  "removed": 0,
  "repo": "daemonarchy-src",
  "rewrites": {
-  "label": 3,
-  "label-dangling-not-yet-imported": 8,
+  "label": 1,
+  "label-dangling-not-yet-imported": 10,
   "path-include-flag": 2,
-  "path-package-relative-kept": 14
+  "path-package-relative-kept": 15
  },
  "slice": "s4-support",
  "unmapped": 0,
  "unmapped_paths": {},
- "written": 2235
+ "written": 3475
 }
