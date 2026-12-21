@@ -17,8 +17,7 @@ _PRE = [
     "//pkgs/security/libblocklist:libblocklist.so.0",
 ]
 _POST = ["//pkgs/security/libcrypto:libcrypto.so.35"]
-# MK_TCP_WRAPPERS (on): LIBADD+=wrap, after krb5 and before crypto.
-_WRAP = ["//:pruned-excluded-dependency"]
+# tcp_wrappers is not part of 1.7: no libwrap, no hosts.allow.
 
 cc_binary(
     name = "sshd-session",
@@ -73,7 +72,7 @@ cc_binary(
         "-Ithird_party/blocklist/include",
     ],
     deps = ["//third_party/openssh:openssh_hdrs"],
-    linkopts = shared_link(_PRE)[0] + ["-lgssapi_krb5", "-lkrb5"] + shared_link(_WRAP)[0] + shared_link(_POST)[0],
-    additional_linker_inputs = _PRE + _WRAP + _POST,
+    linkopts = shared_link(_PRE)[0] + ["-lgssapi_krb5", "-lkrb5"] + shared_link(_POST)[0],
+    additional_linker_inputs = _PRE + _POST,
     visibility = ["//visibility:public"],
 )
