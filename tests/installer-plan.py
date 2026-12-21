@@ -193,7 +193,7 @@ class PlanTests(unittest.TestCase):
         ids = [s.id for s in p.steps]
         for a, b in [("preflight", "capacity"), ("capacity", "gpart-destroy"), ("gpart-create", "pool"), ("pool", "mount-root"),
                      ("mount-root", "esp-mount"), ("esp-mount", "fetch-set"), ("fetch-set", "unpack-set"),
-                     ("unpack-set", "generation"), ("generation", "boot-entry"), ("boot-entry", "configure"),
+                     ("unpack-set", "layout-files"), ("layout-files", "generation"), ("generation", "boot-entry"), ("boot-entry", "configure"),
                      ("accounts", "verify"), ("verify", "esp-unmount"), ("esp-unmount", "pool-export")]:
             self.assertLess(ids.index(a), ids.index(b), (a, b))
         self.assertEqual(len(ids), len(set(ids)))
@@ -304,7 +304,8 @@ class RenderAndCliTests(unittest.TestCase):
         self.assertIn("hostname", err)
 
     def test_package_does_not_touch_the_system(self):
-        src = "".join(p.read_text() for p in (ROOT / "system/installer/daemonarchy_install").glob("*.py"))
+        pure = ("model", "config", "catalog", "layout", "bootentry", "plan", "render", "cli")     # not apply, which runs a plan
+        src = "".join((ROOT / "system/installer/daemonarchy_install" / ("%s.py" % n)).read_text() for n in pure)
         for word in ("import subprocess", "import socket", "urllib", "os.system", "shutil.rmtree"):
             self.assertNotIn(word, src)
 

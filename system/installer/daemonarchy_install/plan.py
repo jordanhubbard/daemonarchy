@@ -8,12 +8,11 @@ Phases and stages are those of ``progress-model.py`` (PHASES, STAGES), so the in
 """
 from .bootentry import BootEntry, DEFAULT_FILE
 from .catalog import CatalogError, select_profile
-from .layout import ALTROOT, ESP_LABEL, SWAP_LABEL, ZFS_LABEL, LayoutError, part_dev, plan_layout
+from .layout import ALTROOT as DEFAULT_ALTROOT, ESP_LABEL, SWAP_LABEL, ZFS_LABEL, LayoutError, part_dev, plan_layout
 from .model import ARCHES, GIB, Plan, Step
 
 LOADER_NAMES = {"amd64": "EFI/BOOT/BOOTX64.EFI", "aarch64": "EFI/BOOT/BOOTAA64.EFI"}
 INTERIM_LOADER_SOURCE = "medium:/boot/loader.efi"   # the 1.6 loader on the install medium (INTERIM, until BOOT-001)
-ESP_MOUNT = ALTROOT + "/boot/efi"
 
 
 class PlanError(ValueError):
@@ -45,8 +44,10 @@ def _zfs_create(pool, ds):
     return argv + ["%s/%s" % (pool, ds.name)]
 
 
-def build_plan(config, disk, profiles, set_info, arch, ram_bytes):
-    """Return the Plan. ``disk`` is the model.Disk named by ``config.disk``."""
+def build_plan(config, disk, profiles, set_info, arch, ram_bytes, altroot=DEFAULT_ALTROOT):
+    """Return the Plan. ``disk`` is the model.Disk named by ``config.disk``; ``altroot`` is where the target is mounted
+    (tests use a scratch directory)."""
+    ALTROOT, ESP_MOUNT = altroot, altroot + "/boot/efi"
     if arch not in ARCHES:
         raise PlanError("unsupported architecture %r; 1.7 supports %s" % (arch, " and ".join(ARCHES)))
     try:
@@ -71,7 +72,7 @@ def build_plan(config, disk, profiles, set_info, arch, ram_bytes):
     add("preflight", "Check the machine, the disk and the set", "start", "partition", kind="action", name="preflight",
         params={"arch": arch, "disk": d, "profile": profile.id, "set": set_info.digest})
     add("capacity", "Check that the disk really has its stated size", "disk", "partition", kind="action",
-        name="capacity-check", params={"disk": d}, destructive=True)
+        name="capacity-check", params={"disk": d, "size": disk.size}, destructive=True)
     add("gpart-destroy", "Erase the partition table of %s" % d, "disk", "partition", argv=["gpart", "destroy", "-F", d],
         destructive=True)
     add("gpart-create", "Create a GPT on %s" % d, "disk", "partition", argv=["gpart", "create", "-s", "gpt", d],
@@ -99,11 +100,15 @@ def build_plan(config, disk, profiles, set_info, arch, ram_bytes):
     add("esp-mountpoint", "Make the ESP mount point", "disk", "pool", argv=["mkdir", "-p", ESP_MOUNT])
     add("esp-mount", "Mount the EFI system partition", "disk", "pool",
         argv=["mount", "-t", "msdosfs", part_dev(d, 1), ESP_MOUNT], undo=[["umount", ESP_MOUNT]])
-    add("fetch-set", "Fetch and verify the set %s %s" % (set_info.name, set_info.version), "fetch", "fetch", kind="action",
+    add("fetch-set", "Fetch the manifests of %s %s and verify its signatures" % (set_info.name, set_info.version), "fetch", "fetch",
+        kind="action",
         name="fetch-set", params={"set": set_info.digest, "sources": list(config.sources), "trusted_keys": list(config.trusted_keys),
                                   "allow_unsigned_dev": config.allow_unsigned_dev, "target": ALTROOT})
-    add("unpack-set", "Unpack %d packages into /nix/store" % set_info.paths, "install", "packages", kind="action",
-        name="unpack-set", params={"set": set_info.digest, "target": ALTROOT, "paths": set_info.paths})
+    add("unpack-set", "Download and unpack %d packages into /nix/store" % set_info.paths, "install", "packages", kind="action",
+        name="unpack-set", params={"set": set_info.digest, "sources": list(config.sources), "target": ALTROOT,
+                                   "paths": set_info.paths})
+    add("layout-files", "Lay the packages out in the file system", "install", "packages", kind="action",
+        name="layout-files", params={"set": set_info.digest, "target": ALTROOT})
     add("generation", "Create the system profile and generation 1", "install", "packages", kind="action",
         name="create-generation", params={"set": set_info.digest, "target": ALTROOT, "profile": profile.id, "generation": 1})
     entry = BootEntry(profile.id, 1, "%s (generation 1)" % profile.title, set_info.digest, "nix/gen-1/kernel", root_ds,
@@ -111,7 +116,7 @@ def build_plan(config, disk, profiles, set_info, arch, ram_bytes):
     add("boot-entry", "Write the boot entry for generation 1 (format provisional until BOOT-001 P0)", "loader", "loader",
         kind="action", name="write-boot-entry",
         params={"esp": ESP_MOUNT, "entry_path": entry.path, "entry": entry.render(), "default_file": DEFAULT_FILE,
-                "default": entry.name})
+                "default": entry.name, "target": ALTROOT, "kernel_required": True})
     add("interim-loader", "Install the 1.6 loader on the ESP (INTERIM until the BOOT-001 loader exists)", "loader", "loader",
         kind="action", name="install-interim-loader",
         params={"source": INTERIM_LOADER_SOURCE, "dest": ESP_MOUNT + "/" + LOADER_NAMES[arch], "bootfs": root_ds})
