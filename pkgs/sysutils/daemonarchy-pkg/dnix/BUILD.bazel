@@ -1,0 +1,64 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+# On FreeBSD the C++ runtime is linked by path, as the tree's other C++ programs do (cxx_link); elsewhere the host toolchain does it.
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+
+# The zstd decoder of the vendored zstd source (pkgs/kernel/core/contrib/zstd), compiled on its own: dnix reads chunks and never
+# compresses. No assembly, no threads.
+cc_library(
+    name = "zstd_decode",
+    srcs = [
+        "//pkgs/kernel/core/contrib/zstd:lib/common/debug.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/common/entropy_common.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/common/error_private.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/common/fse_decompress.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/common/xxhash.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/common/zstd_common.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/decompress/huf_decompress.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/decompress/zstd_ddict.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/decompress/zstd_decompress.c",
+        "//pkgs/kernel/core/contrib/zstd:lib/decompress/zstd_decompress_block.c",
+    ],
+    hdrs = ["//pkgs/kernel/core/contrib/zstd:lib_hdrs"],
+    copts = [
+        "-Ipkgs/kernel/core/contrib/zstd/lib",
+        "-Ipkgs/kernel/core/contrib/zstd/lib/common",
+        "-DXXH_NAMESPACE=ZSTD_",
+        "-DZSTD_DISABLE_ASM",
+        "-DZSTD_LEGACY_SUPPORT=0",
+        "-DZSTD_STRIP_ERROR_STRINGS=0",
+        "-w",
+    ],
+    includes = ["../../../kernel/core/contrib/zstd/lib"],
+)
+
+cc_library(
+    name = "dnix",
+    srcs = ["hash.cc", "ed25519.cc", "json.cc", "dist.cc", "layout.cc"],
+    hdrs = ["hash.h", "ed25519.h", "json.h", "dist.h", "layout.h"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":zstd_decode"],
+    visibility = ["//visibility:public"],
+)
+
+cc_binary(
+    name = "dnix_cli",
+    srcs = ["main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":dnix"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    visibility = ["//visibility:public"],
+)
+
+cc_test(
+    name = "dnix_test",
+    srcs = ["dnix_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    data = glob(["testdata/dist/**"]) + ["testdata/SET", "testdata/KEY", "testdata/BADKEY"],
+    deps = [":dnix"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
