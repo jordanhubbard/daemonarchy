@@ -6,6 +6,8 @@ says where each file goes and with which real mode::
     f <store mode> <real mode> <dest>     copy <store path>/<dest> to <target>/<dest> and give it the real mode
     h <dest> <link target>                hard link (the target is another <dest> of this install)
     s <dest> <link target>                symbolic link
+    d <mode> <dest>                       directory with this mode (an installer extension: an empty directory such as
+                                          /var/empty or /tmp cannot be a file; ``nix-install`` does not know ``d``)
 
 Same format and rules as ``nix-install`` (nix-installer.md): destinations are relative, without ``..`` and never below a
 symbolic link; a file installed by two packages is refused; the closure and the files with their modes are recorded
@@ -39,6 +41,10 @@ def parse_manifest(text, where="manifest"):
                 if not (MODE.match(store_mode) and MODE.match(real_mode)):
                     raise ValueError("bad mode")
                 entries.append(("f", dest, real_mode))
+            elif kind == "d":
+                if len(parts) != 3 or not MODE.match(parts[1]):
+                    raise ValueError("needs a mode and a destination")
+                entries.append(("d", parts[2], parts[1]))
             elif kind in ("h", "s"):
                 if len(parts) != 3:
                     raise ValueError("needs a destination and a target")
@@ -76,6 +82,11 @@ def lay_out(store_dir, store_paths, target, allow_overwrite=False):
         for kind, a, b in entries:
             where = "%s: %s" % (base, a)
             _check_dest(a, where)
+            if kind == "d":
+                _no_symlink_parent(target, a + "/x", where)
+                os.makedirs(os.path.join(target, a), exist_ok=True)
+                os.chmod(os.path.join(target, a), int(b, 8))
+                continue
             if a in owner and not allow_overwrite:
                 raise LayoutError("%s is installed by both %s and %s" % (a, owner[a], base))
             owner[a] = base
