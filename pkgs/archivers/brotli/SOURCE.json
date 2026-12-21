@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/google/brotli/tar.gz/v1.2.1",
+ "sha256": "98d35d11a78dc453aebb7d10c3748f3f73ff78c8267c0dc697b8631f67bf7e8f",
+ "strip_prefix": "brotli-1.2.1",
+ "version": "1.2.1",
+ "license": "MIT",
+ "origin": "archivers/brotli",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "1d4feb23145240428d2ddcf4da8a5b8632ffec97c0f645faa6533ce3af2eb55e"
+}
