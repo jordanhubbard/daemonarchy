@@ -1,0 +1,13 @@
+# Source and manual of usr.bin/cxxfilt (its Makefile has .PATH of contrib/elftoolchain/cxxfilt).
+exports_files(
+    [
+        "c++filt.1",
+        "cxxfilt.c",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "c++filt.1",
+])

@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# Sources from usr.bin/getopt/Makefile (make -V SRCS).
+cc_binary(
+    name = "getopt",
+    srcs = ["getopt.c"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "getopt.1",
+])

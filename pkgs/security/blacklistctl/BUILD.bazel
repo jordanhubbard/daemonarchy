@@ -1,0 +1,53 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/blacklistctl/Makefile (SRCS and CFLAGS as in the Makefile; sources from contrib/blocklist/{bin,port} through .PATH),
+# LIBADD=blocklist util, both linked shared by path. The CONFS file is an install step.
+_LIBS = [
+    "//pkgs/security/libblocklist:libblocklist.so.0",
+    "//pkgs/core/libutil:libutil.so.10",
+]
+
+cc_binary(
+    name = "blacklistctl",
+    srcs = [
+        "//third_party/blocklist/bin:blacklistctl.c",
+        "//third_party/blocklist/bin:conf.c",
+        "//third_party/blocklist/bin:state.c",
+        "//third_party/blocklist/bin:support.c",
+        "//third_party/blocklist/bin:old_internal.c",
+        "//third_party/blocklist:port/sockaddr_snprintf.c",
+        "//third_party/blocklist:port/pidfile.c",
+        "//third_party/blocklist:port/strtoi.c",
+        "//third_party/blocklist:port/popenve.c",
+        "//third_party/blocklist/bin:hdrs",
+        "//third_party/blocklist:port/_strtoi.h",
+        "//third_party/blocklist:port/config.h",
+        "//third_party/blocklist:port/port.h",
+        "//third_party/blocklist:include/bl.h",
+        "//third_party/blocklist:include/blocklist.h",
+        "//third_party/blocklist:include/blacklist.h",
+        "//third_party/blocklist:include/old_bl.h",
+    ],
+    copts = [
+        "-Ithird_party/blocklist/include",
+        "-Ithird_party/blocklist/port",
+        "-D_PATH_BLCONF=\\\"/etc/blacklistd.conf\\\"",
+        "-D_PATH_BLCONTROL=\\\"/usr/libexec/blacklistd-helper\\\"",
+        "-DHAVE_CONFIG_H",
+        "-DHAVE_DB_H",
+        "-DHAVE_LIBUTIL_H",
+        "-DHAVE_CLOCK_GETTIME",
+        "-DHAVE_FGETLN",
+        "-DHAVE_FPARSELN",
+        "-DHAVE_GETPROGNAME",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-DHAVE_STRUCT_SOCKADDR_SA_LEN",
+        "-DHAVE_SYS_CDEFS_H",
+    ],
+    deps = ["//pkgs/security/libblocklist:blocklist_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/smbmsg/Makefile: PROG=smbmsg, no SRCS (smbmsg.c), no LIBADD.
+cc_binary(
+    name = "smbmsg",
+    srcs = ["smbmsg.c"] + glob(["*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "smbmsg.8",
+])

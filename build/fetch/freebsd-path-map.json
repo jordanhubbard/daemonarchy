@@ -40,6 +40,18 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "s4-support",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 3475
+  },
+  {
+   "repo": "daemonarchy-src",
+   "slice": "s4-usr",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 5377
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "sysroot",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 7157

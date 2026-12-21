@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//pkgs/core/libc++:cxx.bzl", "cxx_link")
+
+# usr.bin/users/Makefile: PROG_CXX=users (users.cc), CXXFLAGS -fno-rtti.
+
+cc_binary(
+    name = "users",
+    srcs = ["users.cc"],
+    copts = ["-fno-rtti"],
+    linkopts = cxx_link()[0],
+    additional_linker_inputs = cxx_link()[1],
+    visibility = ["//visibility:public"],
+)

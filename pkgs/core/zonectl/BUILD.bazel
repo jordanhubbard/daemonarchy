@@ -1,0 +1,23 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/zonectl/Makefile: SRCS=zonectl.c, LIBADD=cam sbuf util (linked shared by path as shipped). SDIR is not used for compiling; the tests subdirectory is not part of the program.
+_LIBS = [
+    "//pkgs/core/libcam:libcam.so.7",
+    "//pkgs/core/libsbuf:libsbuf.so.6",
+    "//pkgs/core/libutil:libutil.so.10",
+]
+
+cc_binary(
+    name = "zonectl",
+    srcs = ["zonectl.c"],
+    deps = ["//pkgs/core/libcam:cam_headers", "//pkgs/core/libsbuf:sbuf_headers", "//pkgs/core/libutil:util_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "zonectl.8",
+])
