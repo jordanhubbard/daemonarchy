@@ -1783,9 +1783,9 @@ remains open; report files do not establish a passing gate.
 - **Implementation:**
   - [x] Plan model: configuration, catalog, disk layout, boot entry format (provisional) and dry-run output, a pure library in `system/installer` (`tests/installer-plan.py`).
   - [x] Package installation on a scratch target: fetch and verify a set with `dist.py`, signature check against public keys, unpack, file layout, generation 1, boot entry, configuration files, accounts, resume and rollback of a failed install (`system/installer`, `tests/installer-apply.py`). The disk commands are recorded, not run: nothing was installed on a disk yet.
-  - [ ] Front ends: unattended (configuration file) and interactive console, with the progress events `progress-model.py` reads.
+  - [x] Front ends: unattended (configuration file) and interactive console (plain or `bsddialog`), with the progress events `progress-model.py` reads (`tests/installer-frontend.py`). The `bsddialog` path was tested against a fake only.
   - [ ] End-to-end installs of a small set onto a blank virtual disk in QEMU, amd64 and aarch64, and a boot of the result.
   - [ ] Switch the installer medium and release documents to it (`docs/installer-reference.md`, getting started) when an image carries a set.
 - **Evidence:**
-  - [x] `python3 tests/installer-plan.py` (28 tests) and `python3 tests/installer-apply.py` (20 tests, with a real signed DIST-001 set) pass on Linux (Python 3.15.2), FreeBSD amd64 and FreeBSD arm64 (Python 3.12.16). Not yet run under Bazel (`//tests:installer_plan_py` and `//tests:installer_apply_py` are registered).
+  - [x] `python3 tests/installer-plan.py` (28 tests) and `python3 tests/installer-apply.py` (20 tests, with a real signed DIST-001 set) and `python3 tests/installer-frontend.py` (20 tests) pass on Linux (Python 3.15.2), FreeBSD amd64 and FreeBSD arm64 (Python 3.12.16). Not yet run under Bazel (`//tests:installer_plan_py`, `installer_apply_py` and `installer_frontend_py` are registered).
   - [ ] Pending: install receipts in QEMU on both architectures.
