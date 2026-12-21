@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libpciaccess-0.19.tar.xz",
+ "sha256": "3c55aa86c82e54a4e3109786f0463530d53b36b6d1cfd14616454f985dd2aa43",
+ "strip_prefix": "libpciaccess-0.19",
+ "version": "0.19",
+ "license": "MIT",
+ "origin": "devel/libpciaccess",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "fd80ea64ccd7be5511246dd3bf6cbf27cce14b4dadffa1269f6eaf8c39fe4d0f"
+}

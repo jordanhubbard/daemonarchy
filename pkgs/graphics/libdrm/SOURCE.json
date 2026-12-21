@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz",
+ "sha256": "ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95",
+ "strip_prefix": "libdrm-2.4.134",
+ "version": "2.4.134",
+ "license": "MIT",
+ "origin": "graphics/libdrm",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-libsync.h",
+  "patches/patch-symbols-check.py"
+ ],
+ "result_digest": "9bce7e553c01b0f3132ccf46b82325c1e648c65f52213ba7d1e7c162ff37a61f"
+}
