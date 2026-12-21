@@ -10,6 +10,10 @@
     "sys/conf/kernel.bzl",
     "sys/conf/kplan_amd64.bzl",
     "sys/conf/kplan_arm64.bzl",
-    "sys/conf/ksrc.bzl"
+    "sys/conf/ksrc.bzl",
+    "cddl/BUILD.bazel",
+    "secure/BUILD.bazel",
+    "sys/conf/BUILD.bazel",
+    "stand/efi/libefi/libefi.bzl"
   ]
 }

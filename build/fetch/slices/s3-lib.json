@@ -8,7 +8,10 @@
   "filter_member_lists": [
     {
       "from": "build/world_members.bzl",
-      "to": "build/world_members.bzl"
+      "to": "build/world_members.bzl",
+      "roots": [
+        "lib"
+      ]
     }
   ],
   "select": [

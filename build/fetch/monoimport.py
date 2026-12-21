@@ -600,6 +600,12 @@ def _filter_member_list(args, pm, rw, imported_pkgs, lst, prov):
         text = fh.read()
     keep_re = re.compile(r'^(\s*)"(//[^"]+)",?[ \t]*(#.*)?$')
     out, kept, dropped = [], 0, 0
+    roots = lst.get("roots")  # source directories whose members this slice adds; members kept by earlier slices stay
+    before = set()
+    dstp = os.path.join(args.dest, lst["to"])
+    if roots is not None and os.path.exists(dstp):
+        with open(dstp, encoding="utf-8") as fh:
+            before = set(re.findall(r'"(//[^"]+)"', fh.read()))
     for line in text.split("\n"):
         m = keep_re.match(line)
         if not m:
@@ -607,7 +613,8 @@ def _filter_member_list(args, pm, rw, imported_pkgs, lst, prov):
             continue
         label = m.group(2)
         pkg = WHOLE_LABEL_RE.match(label).group(1)
-        if pkg in imported_pkgs:
+        in_roots = roots is None or any(pkg == r or pkg.startswith(r.rstrip("/") + "/") for r in roots)
+        if pkg in imported_pkgs and (in_roots or rw.label(pkg, WHOLE_LABEL_RE.match(label).group(2), lst["from"]) in before):
             new = rw.label(pkg, WHOLE_LABEL_RE.match(label).group(2), lst["from"])
             out.append('%s"%s",%s' % (m.group(1), new, ("  " + m.group(3)) if m.group(3) else ""))
             kept += 1

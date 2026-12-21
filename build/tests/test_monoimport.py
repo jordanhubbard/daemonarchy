@@ -289,6 +289,25 @@ class ImportTest(unittest.TestCase):
             with open(os.path.join(dest, "build/world_members.bzl")) as f:
                 self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n    "//pkgs/core/ls:ls",\n]\n')
 
+    def test_member_roots_limit_the_members_a_slice_adds(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            self.make_src(src)
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            def flt(*roots):
+                return [{"from": "build/world_members.bzl", "to": "build/world_members.bzl", "roots": list(roots)}]
+            one = os.path.join(t, "one.json")
+            wr(one, json.dumps({"select": ["bin/echo", "bin/ls"], "skip": ["bin/echo/tests"], "filter_member_lists": flt("bin/echo")}))
+            two = os.path.join(t, "two.json")
+            wr(two, json.dumps({"select": ["bin/ls"], "filter_member_lists": flt("bin/ls")}))
+            self.run_import(src, dest, mapfile, one)
+            with open(os.path.join(dest, "build/world_members.bzl")) as f:
+                self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n]\n')
+            self.run_import(src, dest, mapfile, two)
+            with open(os.path.join(dest, "build/world_members.bzl")) as f:
+                self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n    "//pkgs/core/ls:ls",\n]\n')
+
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
