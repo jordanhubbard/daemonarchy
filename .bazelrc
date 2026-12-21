@@ -15,9 +15,9 @@ test:freebsd --test_timeout=300,600,900,1200
 build:fleet --noremote_upload_local_results
 build:fleet --remote_timeout=30s
 
-# The imported sysroot (build/sysroot, MONO-001) defaults to hermetic headers and hermetic linking. Linking against the
-# staged libc needs lib/libc, which is not imported yet: keep the host's libraries until it is.
-build --//build/sysroot:hermetic_link=false
+# The imported sysroot (build/sysroot, MONO-001) defaults to hermetic headers and hermetic linking: programs link against the
+# staged libc and crt files of build/sysroot:libs (lib/libc is imported and built here), not the host's /usr/lib and /lib.
+# --//build/sysroot:hermetic_link=false restores the host link.
 
 # Imported packages (MONO-001) carry glob() patterns over source files that arrive with later slices (usr.bin, usr.sbin, libexec);
 # until those land a pattern may match nothing.
