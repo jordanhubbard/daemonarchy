@@ -1,0 +1,123 @@
+{
+"files": [
+{
+"file": "github.com/richardlehane/characterize/@v/v1.0.0.mod",
+"sha256": "9fb03a14e35d982e6bfd5b43ccc415bd42c6b96efbc4e0c144dd8aa6ceff9867"
+},
+{
+"file": "github.com/richardlehane/characterize/@v/v1.0.0.zip",
+"sha256": "b78f59d6bf8541eeb33b1ce1179e245b4bb65c59653b33604a212a471cacf602"
+},
+{
+"file": "github.com/richardlehane/match/@v/v1.0.5.mod",
+"sha256": "cc0ab9f8e7d82504b8ded0af903b165e2c12bf79007b19a63e727af03ef00b8e"
+},
+{
+"file": "github.com/richardlehane/match/@v/v1.0.5.zip",
+"sha256": "212067553b41393900da088c35df12ddea135c80b4b2969bac106e85c4acfa39"
+},
+{
+"file": "github.com/richardlehane/mscfb/@v/v1.0.9.mod",
+"sha256": "e08ed9b2b785ed5f7a6a966c4bde99bd0e3ba1138ccea4594a0f40ea2099dbf2"
+},
+{
+"file": "github.com/richardlehane/mscfb/@v/v1.0.9.zip",
+"sha256": "6321cd55be9a810d856839e4d58320566c2c3bc874a338ed1c373fa3a726f570"
+},
+{
+"file": "github.com/richardlehane/msoleps/@v/v1.0.6.mod",
+"sha256": "3c6df63ba50083e18851c383d20cd850ace0ae9f1c2fb564e9ba762a9bffcc0c"
+},
+{
+"file": "github.com/richardlehane/msoleps/@v/v1.0.6.zip",
+"sha256": "bbeb3d3bc3c3cdfa456beca4dc432006d604dbb5aa3d770de5634663a5e6ddd8"
+},
+{
+"file": "github.com/richardlehane/webarchive/@v/v1.0.3.mod",
+"sha256": "33227d81687b25008d9879dbb85b7f283898d200f25dd9a32dda3e716272fdf4"
+},
+{
+"file": "github.com/richardlehane/webarchive/@v/v1.0.3.zip",
+"sha256": "42f37832f246826451a0756549151421f8a7e1bcd15e4229cb6871acd8948497"
+},
+{
+"file": "github.com/richardlehane/xmldetect/@v/v1.0.2.mod",
+"sha256": "9bf553b41c21de7dfbe49f333f2a61ff3017136f9b30231935e751033994ce38"
+},
+{
+"file": "github.com/richardlehane/xmldetect/@v/v1.0.2.zip",
+"sha256": "2dd3d83033f37d2f73cec75bf59ffa4eb99e8eb211fb0a22ad1ed490dd6bed96"
+},
+{
+"file": "github.com/ross-spencer/spargo/@v/v0.4.1.mod",
+"sha256": "cfe9c401e1d5169938593a5cbbafac587ea4e33b20b85ca71d4e75955307897e"
+},
+{
+"file": "github.com/ross-spencer/spargo/@v/v0.4.1.zip",
+"sha256": "ceae75f1f65dc294166fb307c3db3571d654122ad58880db44a816e97818271b"
+},
+{
+"file": "github.com/ross-spencer/wikiprov/@v/v1.0.0.mod",
+"sha256": "fa63cf0151d9909e9b6fc5d4671133a810fc6cff2211f1765ea1eb193aa25727"
+},
+{
+"file": "github.com/ross-spencer/wikiprov/@v/v1.0.0.zip",
+"sha256": "dae02056c9c1ded9b62690703ca2512262417e50e242a4773e821269633228d7"
+},
+{
+"file": "golang.org/x/image/@v/v0.46.0.mod",
+"sha256": "ef449fc2ce81261b7b416f8e3547bdddcb7be42daab2b9702e167ffe376587ce"
+},
+{
+"file": "golang.org/x/image/@v/v0.46.0.zip",
+"sha256": "10459a17c3533cc9ca4d1ac7a86674bf0c0514b7bac721531b3c1178cfcda82e"
+},
+{
+"file": "golang.org/x/mod/@v/v0.41.0.mod",
+"sha256": "fc5b64ef51fd92f4b8763ebbd6fa95a70069d299c7de0f7c66661ef24283eb0c"
+},
+{
+"file": "golang.org/x/mod/@v/v0.41.0.zip",
+"sha256": "201e678d0a35b18b246abe58d80017b75d60be21cbaf4cbb9e963b48872565a9"
+},
+{
+"file": "golang.org/x/sync/@v/v0.23.0.mod",
+"sha256": "febf4fed5dc12c0de24528f7065bf071cc74a2424070194aaf24617b91066cda"
+},
+{
+"file": "golang.org/x/sync/@v/v0.23.0.zip",
+"sha256": "c19a11baba5c1a093cb4fd2f6d0d8d79673c97a82cb0fe2d693c9b6ad84f0f82"
+},
+{
+"file": "golang.org/x/sys/@v/v0.48.0.mod",
+"sha256": "9522f4c9806d1c26586ea80fa56292929bd295865e71981927f52996c6b1c831"
+},
+{
+"file": "golang.org/x/sys/@v/v0.48.0.zip",
+"sha256": "3a47e06431ba1e24d5b2aca3a7ce31fd13faff34df3e5d8e63f105ff9d0c1786"
+},
+{
+"file": "golang.org/x/text/@v/v0.3.0.mod",
+"sha256": "36879d586fd8001e84da8787190a11e4f78749e2a81dfe8b9b6931899fff31cf"
+},
+{
+"file": "golang.org/x/text/@v/v0.42.0.mod",
+"sha256": "4756c4b8eeeae2a20cb43c198c10701d20c53493bd90b91c6632153c9cbac240"
+},
+{
+"file": "golang.org/x/text/@v/v0.42.0.zip",
+"sha256": "a7b64e003056b6470303f408202098d8f3714a115f23091b8cac85edeb265476"
+},
+{
+"file": "golang.org/x/tools/@v/v0.49.0.mod",
+"sha256": "86e34efea35b8aa52aabff0ea18c0ef217f074dff67ef7b4c700ae833968cf62"
+},
+{
+"file": "golang.org/x/tools/@v/v0.49.0.zip",
+"sha256": "babd2d5a0ccf4eac49b6c9785be2b9e39b261097ad8b8a6b92578b9f248703d5"
+}
+],
+"module": "github.com/richardlehane/siegfried",
+"proxy": "https://proxy.golang.org",
+"version": "v1.11.9"
+}

@@ -1,0 +1,8 @@
+{
+  "description": "Ports slice 0 (MONO-001): the ports build machinery of daemonarchy-ports (bazel/ and nix/), imported to build/ports and build/nix/ports",
+  "select": ["bazel", "nix"],
+  "json_index": [{"file": "bazel/ports_index.json", "origins_bzl": "build/ports/origins.bzl"}],
+  "replace_text": [{"from": "Do not edit; edit the Makefile.", "to": "Imported from daemonarchy-ports."}],
+  "labels_only": ["nix/tables.bzl", "nix/tables/*.bzl"],
+  "prune_excluded_labels": true
+}

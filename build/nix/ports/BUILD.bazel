@@ -1,0 +1,28 @@
+load("//build/nix/ports:nix_port.bzl", "names_of", "nix_ports", "nix_ports_index")
+load("//build/nix/ports:tables.bzl", "ROWS", "VERIFIED_AARCH64", "VERIFIED_AMD64")
+
+exports_files([
+    "builder.sh",
+    "default.nix.tpl",
+    "nixindex.py",
+    "nixport.py",
+    "install-ports.sh",
+    "check-nix.sh",
+])
+
+# One Nix package per converted port (//nix:devel_libevent), and ports.nix wiring them to each other.
+_NAMES = nix_ports(ROWS)
+
+# The ports of nix/verified.txt only: what has been built on the workers of the CPU.
+nix_ports_index(
+    name = "ports_verified",
+    pkgs = select({
+        "@platforms//cpu:aarch64": names_of(VERIFIED_AARCH64),
+        "//conditions:default": names_of(VERIFIED_AMD64),
+    }),
+)
+
+nix_ports_index(
+    name = "ports",
+    pkgs = [":" + n for n in _NAMES],
+)

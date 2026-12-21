@@ -1,0 +1,15 @@
+{
+"files": [
+{
+"file": "github.com/atotto/clipboard/@v/v0.1.2.mod",
+"sha256": "871822cbc7df3792f78a100886b7f499f73555938e336b918682119688ea8ad0"
+},
+{
+"file": "github.com/atotto/clipboard/@v/v0.1.2.zip",
+"sha256": "872c24372b7be6314c6979fcb8aa7c468d16fee7a7ad1d36b145738085830b65"
+}
+],
+"module": "rsc.io/2fa",
+"proxy": "https://proxy.golang.org",
+"version": "v1.2.0"
+}
