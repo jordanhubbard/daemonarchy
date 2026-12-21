@@ -6,6 +6,7 @@
  "package": "//pkgs/devel/basu",
  "tarball_sha256": "43b327073d1ac7bc6cbc0d3dfff729348fc970dfff0551ad40e366332e990204",
  "imported_patches": [],
- "result_digest": "fdfa135f5dc2c76eb13f2f78b3c98f2b5d44a7706a5ea7473ac20c271d033f3c",
- "dropped_build_files": []
+ "result_digest": "ce3622c497b2dcd5760ed79b600b22e41245c65709ee85ff9ce0e952676dea22",
+ "dropped_build_files": [],
+ "post_unpack": "src/basic/generate-gperfs.py replaced by an equivalent POSIX sh script generate-gperfs.sh (meson.build updated): no Python at build time"
 }

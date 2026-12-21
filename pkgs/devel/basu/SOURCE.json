@@ -10,5 +10,6 @@
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "fdfa135f5dc2c76eb13f2f78b3c98f2b5d44a7706a5ea7473ac20c271d033f3c"
+ "result_digest": "ce3622c497b2dcd5760ed79b600b22e41245c65709ee85ff9ce0e952676dea22",
+ "post_unpack": "src/basic/generate-gperfs.py replaced by an equivalent POSIX sh script generate-gperfs.sh (meson.build updated): no Python at build time"
 }

@@ -94,7 +94,7 @@ endif
 
 missing_h = files('missing.h')
 
-generate_gperfs = find_program('generate-gperfs.py')
+generate_gperfs = find_program('generate-gperfs.sh')
 
 if have_libcap
         generate_cap_list = find_program('generate-cap-list.sh')
