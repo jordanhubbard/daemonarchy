@@ -139,6 +139,17 @@ class Tree(unittest.TestCase):
         write(self.r, "pkgs/sysutils/periodic/periodic.conf", 'daily_output="root"\ndaily_status_mailq_enable="YES"\n')
         self.assertEqual(len(self.run_check()), 4)
 
+    def test_kerberos_and_python_are_never_default(self):
+        self.pending()
+        write(self.r, "build/world_members.bzl", 'W = [\n    "//pkgs/core/cat:cat",\n    "//pkgs/security/krb5/lib/krb5:libkrb5.so.122",\n]\n')
+        self.assertTrue(any("Kerberos" in p for p in self.run_check()))
+        write(self.r, "build/world_members.bzl", 'W = [\n    "//pkgs/core/cat:cat",\n]\n')
+        write(self.r, "pkgs/sysutils/rc/rc.conf", 'kdc_enable="YES"\n')
+        self.assertTrue(any("Kerberos" in p for p in self.run_check()))
+        write(self.r, "pkgs/sysutils/rc/rc.conf", 'kdc_enable="NO"\n')
+        self.put(self.base + [{"ref": "port:lang/python3"}])
+        self.assertTrue(any("Python" in p for p in self.run_check()))
+
 
 class Schema(unittest.TestCase):
     def test_default_flag_must_match_the_list(self):
