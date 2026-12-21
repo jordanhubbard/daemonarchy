@@ -173,6 +173,11 @@ class PortsIndexTest(unittest.TestCase):
         self.assertEqual(out["net/foo"]["golock"], "//build/ports/golock:net_foo.json")
 
 
+class OriginsBzlTest(unittest.TestCase):
+    def test_table(self):
+        self.assertIn('"net/foo": "//pkgs/net/foo",', mi.origins_bzl(json.dumps({"net/foo": {"pkg": "pkgs/net/foo"}})))
+
+
 class ImportTest(unittest.TestCase):
     def make_src(self, root, echo_c="int main(){return 0;}\n"):
         write(root, "bin/echo/BUILD.bazel", 'load("//nix:defs.bzl", "nix_package")\ncc_binary(name = "echo", srcs = ["echo.c"], deps = ["//lib/libc:c"])\nnix_package(name = "echo_nix")\n')
