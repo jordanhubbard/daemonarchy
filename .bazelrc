@@ -22,3 +22,8 @@ build --//build/sysroot:hermetic_link=false
 # Imported packages (MONO-001) carry glob() patterns over source files that arrive with later slices (usr.bin, usr.sbin, libexec);
 # until those land a pattern may match nothing.
 common --noincompatible_disallow_empty_glob
+
+# The source tree is never polluted by a build (monorepo-taxonomy.md, build-product segregation): no bazel-bin, bazel-out, bazel-testlogs
+# or bazel-<workspace> symlinks in the checkout; outputs stay under the output base. A developer who wants the shortcuts sets
+# --symlink_prefix=_build/ in user.bazelrc (an ignored directory).
+common --symlink_prefix=/

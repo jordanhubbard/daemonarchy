@@ -104,6 +104,15 @@ Action cache keys include the source paths of inputs and the package label of ev
 - `--check` verifies that every new path exists and no old path remains, resolves every Bazel label found in BUILD and bzl files statically, and with `--bazel` also resolves labels with `bazel query set(...)` in batches.
 - References rewritten are Bazel labels, repo-relative paths (provenance TSVs, the path map, ports_index, manifests, world_members, Nix component lists, scripts, docs) and the two domain-level Starlark file labels. A path preceded by another path character, such as `/usr/src/kernel/core`, is left alone.
 
+### Applied (2026-12-21)
+
+Applied on a FreeBSD amd64 builder (Bazel 9.3.3) in a fresh clone of main, after `--check --bazel --baseline` passed:
+
+- `--check --bazel --baseline <unrenamed checkout>`: 12,258 labels queried on both sides, 3,327 unresolved labels before and after (the 208 static findings, ports not yet imported, pruned wrappers), 0 introduced, 0 fixed. `build/check-world.sh --check`, `build/nix/check_nix.py` and the importer tests give the same result as before the rename.
+- Compile comparison, before and after: 2,221 `cc_binary`/`cc_library` targets of `//pkgs/...`, 27,500 of 30,188 actions run (the rest are clang C++ files) with the same 41 failing packages on both sides; `//build/tests:all //tests:all` fail only where they failed before.
+- What the text rewrite alone missed, found by those builds and now handled by the tool or fixed by hand: relative `../../../third_party/x` paths and `#include "../../../kernel/core/..."` lines (rewritten against the file's old and new directory), `-I`, `$(BINDIR)/` and `strip_include_prefix` spellings of a component, `@freebsd_sysroot//:tree/<path>` labels, paths built from adjacent string literals (`ws.get_child("kernel", "core", ...)`, `ROOT / "system" / "installer"`), `parents[2]` and `".."` counts in files whose depth changed (daemonarchy-install, daemonarchy-pkg), and `//:apps/...` root-package file labels (the root package does not export `pkgs/**`; daemonarchy-pkg now has its own package). `--check` lists the literal-path and `//:pkgs/` cases.
+- `common --symlink_prefix=/` is in `.bazelrc`: build and test work and the checkout stays clean.
+
 ### Dry run measured on current main
 
 | | |
