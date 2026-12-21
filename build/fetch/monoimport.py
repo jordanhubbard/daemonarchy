@@ -137,6 +137,29 @@ def string_spans(text, with_triple=False):
         i += 1
 
 
+C_EXTS = (".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".S", ".inc")
+INCLUDE_UP_RE = re.compile(rb'^([ \t]*#[ \t]*include[ \t]+")((?:\.\./)+[^"\n]+)(")', re.M)
+
+
+def rewrite_includes(data, path, new, pm, repo, src_root, rw):
+    """A quoted #include that climbs out of its directory ("../../sys/amd64/include/minidump.h") names a file of the source
+    tree by its place there.  When the file has moved, the path is rewritten to reach it from the new place."""
+    def one(m):
+        rel = m.group(2).decode("utf-8", "replace")
+        target = os.path.normpath(os.path.join(os.path.dirname(path), rel))
+        if target.startswith("..") or not os.path.lexists(os.path.join(src_root, target)):
+            return m.group(0)
+        moved = pm.map(repo, target)
+        if moved is None:
+            return m.group(0)
+        new_rel = os.path.relpath(moved, os.path.dirname(new))
+        if new_rel == rel:
+            return m.group(0)
+        rw._bump("include-up-rewritten")
+        return m.group(1) + new_rel.encode() + m.group(3)
+    return INCLUDE_UP_RE.sub(one, data)
+
+
 def is_bazel_file(name):
     return name in BUILD_NAMES or name.endswith((".bzl", ".bazel")) or name == "MODULE.bazel"
 
@@ -226,6 +249,8 @@ class Rewriter:
         top_alt = "|".join(re.escape(t) for t in sorted(tops, key=len, reverse=True))
         self.path_re = re.compile(r"(?:(?<![\w./+@%%-])|(?<=-I)|(?<=-L)|(?<=\)/)|(?<=:tree/))((?:%s)(?:/[\w.+@%%-]+)+/?)" % top_alt) if tops else None
         self.exist_cache = {}
+        # a flag naming a top-level directory alone ("-Isys"): the main expression needs a second path component
+        self.flag_top_re = re.compile(r"(-I|-isystem ?|-iquote ?|-L)(%s)(?![\w./+@%%-])" % top_alt) if tops else None
 
     def _bump(self, k):
         self.stats[k] = self.stats.get(k, 0) + 1
@@ -299,7 +324,15 @@ class Rewriter:
                 return tok
             self._bump("path-include-flag" if flag else "path-rootrel")
             return new + ("/" if tok.endswith("/") else "")
-        return self.path_re.sub(one, s)
+        s = self.path_re.sub(one, s)
+
+        def top(m):
+            new = self.pm.map(self.repo, m.group(2))
+            if new is None or not self._exists(m.group(2)):
+                return m.group(0)
+            self._bump("path-include-flag")
+            return m.group(1) + new
+        return self.flag_top_re.sub(top, s)
 
     def text(self, text, here):
         pkgdir = os.path.dirname(here)
@@ -461,6 +494,8 @@ def run_import(args):
             link = None
             if path in tsv_specs:
                 data = rewrite_tsv(data.decode("utf-8"), tsv_specs[path], pm, args.repo, rw).encode("utf-8")
+            elif base.endswith(C_EXTS) and b"include" in data and b'"../' in data:
+                data = rewrite_includes(data, path, new, pm, args.repo, args.source, rw)
             elif is_bazel_file(base):
                 text = data.decode("utf-8")
                 if sl["drop_calls"]:

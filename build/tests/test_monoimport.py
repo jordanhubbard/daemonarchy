@@ -321,6 +321,21 @@ class ImportTest(unittest.TestCase):
             self.assertEqual(rw.text('t = [_N + "bin/gen/x.c"]', "a/BUILD.bazel"), 't = [_N + "bin/gen/x.c"]')
             self.assertEqual(rw.text('c = "$(location " + _N + "bin/gen/x) $(location //bin/echo:e)"', "a/BUILD.bazel"), 'c = "$(location " + _N + "bin/gen/x) $(location //pkgs/core/echo:e)"')
 
+    def test_include_that_climbs_to_a_moved_file_is_rewritten(self):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, "bin/a/x.c", '#include "../../lib/libm/m.h"\n#include "../b/y.h"\n')
+            write(t, "lib/libm/m.h")
+            write(t, "bin/b/y.h")
+            rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
+            out = mi.rewrite_includes(open(os.path.join(t, "bin/a/x.c"), "rb").read(), "bin/a/x.c", "pkgs/core/a/x.c", mi.PathMap(MAP), SRC, t, rw)
+            self.assertEqual(out, b'#include "../../libs/libm/m.h"\n#include "../b/y.h"\n')
+
+    def test_flag_naming_a_top_directory_alone_is_mapped(self):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, "bin/gen/x")
+            rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
+            self.assertEqual(rw.text('c = ["-Ibin", "-I", "-Ibin/gen", "-Ibinx"]', "a/BUILD.bazel"), 'c = ["-Ipkgs/core", "-I", "-Ipkgs/core/gen", "-Ibinx"]')
+
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
