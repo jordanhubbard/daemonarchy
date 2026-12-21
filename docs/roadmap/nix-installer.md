@@ -162,6 +162,21 @@ What PR 2 adds (`apply`, `verify`, `ed25519`, `pkglayout`, `capacity`, `distlib`
   passed on standard input, never on a command line, and SSH keys in `authorized_keys` at `0600`.
 - **Counterfeit-capacity check** ported from the 1.6 installer.
 
-What does not exist yet: the front ends (PR 3) and any install on a real or virtual disk (PR 4). The disk commands (`gpart`, `zpool`,
+What PR 3 adds (`inventory`, `frontend`, the `install` and `interactive` commands, `python3 -m daemonarchy_install`):
+
+- **Unattended**: `install --config FILE` resolves the catalog (`--catalog FILE`, or `profiles.json` at the first source), summarises the set
+  from the sources (manifests only) with its signature **checked**, builds the plan and runs it; `--dry-run` prints it. Exit status 0 installed,
+  1 failed (after rollback, or with the target kept under `--keep-on-failure`, resumable with `--resume`), 2 refused before anything was
+  written, 3 cancelled. The catalog is not signed itself: it can only point to a set, and a set is installed only if a trusted key signed it.
+- **Interactive**: `interactive` asks for profile, disk (only a disk that is not mounted, not in a pool and not the medium is offered, and the
+  erase is confirmed by typing its name), host name, account, passwords (no echo; hashed with `openssl passwd -6` on standard input; only
+  the hash is kept), time zone, network, and the two CRASH-001 opt-ins after the privacy statement (both default to no, and nothing is
+  filed). Plain prompts, or `--bsddialog` (the optional UI library). `--save-config` writes the answers to a `0600` file.
+- **Disks** (`inventory`): parsers for `geom disk list`, `geom label status`, `mount` and `zpool status`; labels are mapped to disks. A mounted
+  device that maps to no disk is reported. Removable media are not detected yet.
+- **Progress**: the runner emits `@@target`, `@@phase`, `@@step`, `@@plan` and `@@progress` lines, and the tests feed them to `progress-model.py`
+  itself: no warnings, the phases in order, the counter reaching its total. The counters are bytes of the set as unpacked.
+
+What does not exist yet: any install on a real or virtual disk (PR 4); the `bsddialog` prompter was tested against a fake, not on a terminal. The disk commands (`gpart`, `zpool`,
 `zfs`, `newfs_msdos`) are recorded by the tests, not run, so their arguments are unproven on a real system until PR 4. The kernel and
 modules on the ESP assume the BOOT-001 decisions (preloaded ZFS modules, entry size) that are still open.
