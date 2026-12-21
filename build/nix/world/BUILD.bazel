@@ -12,6 +12,7 @@ load("//build/nix/world:comp_share.bzl", COMP_SHARE = "COMPONENTS")
 load("//build/nix/world:comp_tests.bzl", COMP_TESTS = "COMPONENTS")
 load("//build/nix/world:comp_contrib.bzl", COMP_CONTRIB = "COMPONENTS")
 load("//build/nix/world:comp_hand.bzl", COMP_HAND = "COMPONENTS")
+load("//build/nix/world:comp_generated.bzl", COMP_GENERATED = "COMPONENTS")
 load("//build/nix/world:components.bzl", "nix_components")
 load("//build/nix/world:install.bzl", "nix_world_index")
 
@@ -38,7 +39,8 @@ _NAMES = nix_components(
     COMP_SHARE +
     COMP_TESTS +
     COMP_CONTRIB +
-    COMP_HAND,
+    COMP_HAND +
+    COMP_GENERATED,
 )
 
 nix_world_index(

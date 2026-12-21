@@ -19,7 +19,8 @@
     "nix/comp_usr_bin.bzl",
     "nix/comp_usr_sbin.bzl",
     "nix/check-nix.sh",
-    "nix/gen-components.py"
+    "nix/gen-components.py",
+    "nix/BUILD.bazel"
   ],
   "drop_calls": [
     "nix_package",

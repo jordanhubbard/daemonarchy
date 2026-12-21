@@ -3,6 +3,7 @@ package(default_visibility = ["//visibility:public"])
 exports_files([
     "builder.sh",
     "check_nix.py",
+    "gen_nix_components.py",
     "defs.bzl",
     "index.py",
     "pkg.nix.tpl",
