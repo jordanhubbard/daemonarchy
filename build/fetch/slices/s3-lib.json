@@ -1,0 +1,17 @@
+{
+  "description": "Slice 3 (MONO-001): lib/: all of lib/",
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true,
+  "filter_member_lists": [
+    {
+      "from": "build/world_members.bzl",
+      "to": "build/world_members.bzl"
+    }
+  ],
+  "select": [
+    "lib"
+  ]
+}
