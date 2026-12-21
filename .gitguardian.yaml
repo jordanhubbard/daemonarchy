@@ -12,6 +12,19 @@ secret:
     # Worker bring-up records list /etc file names (for example
     # master.passwd) that etcupdate merged; they contain no credentials.
     - "verification/aarch64-worker-*-development.json"
+    # Imported FreeBSD and upstream source (MONO-001). These are programs that
+    # handle passwords and keys (login, passwd, ssh, kerberos, crypto): names
+    # such as "password" in C code and upstream test vectors and sample keys
+    # in vendored trees trip the "Generic Password" and key detectors, and
+    # were reviewed as false positives (operator decision 2026-12-20). The
+    # entries cover only C sources and headers under pkgs/ and kernel/, and
+    # the vendored third_party/ tree. Hand-written files such as BUILD.bazel,
+    # scripts, installer code and JSON are still scanned.
+    - "pkgs/**/*.c"
+    - "pkgs/**/*.h"
+    - "kernel/**/*.c"
+    - "kernel/**/*.h"
+    - "third_party/**"
 
   # The illustrative fixture password from the live installer tests,
   # identified by its SHA-256 so the literal is not repeated here.
