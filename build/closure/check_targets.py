@@ -44,7 +44,16 @@ KRB5_ENABLED = re.compile(r'^\s*(?:kdc|kadmind|kpasswdd|kfd|ipropd_master|ipropd
 PAM_KRB5 = re.compile(r"^\s*[^#\s].*pam_krb5")
 # Python is optional (operator decision 2026-12-21): no default entry is a Python port or needs one at run time.
 PYTHON_ORIGIN = re.compile(r"^(?:lang/python\d*|[a-z0-9-]+/py-[^/]+)$")
-PYTHON_USES = re.compile(r"^USES[+:]?=.*\bpython(?::(?![^\s]*build)[^\s]*)?(?:\s|$)", re.M)
+PYTHON_USES = re.compile(r"^USES[+:]?=.*?\bpython(?::([^\s]*))?(?=\s|$)", re.M)
+
+
+def uses_python_at_run_time(text):
+    """USES=python without an argument, or with run or both, or a version only; python:build, :test and :env do not count."""
+    for m in PYTHON_USES.finditer(text):
+        kinds = set(m.group(1).split(",")) if m.group(1) else set()
+        if not kinds & {"build", "test", "env"} or kinds & {"run", "both"}:
+            return True
+    return False
 SHARE_MK = re.compile(r"share/mk|/mk:|bsd\.[a-z.]*\.mk")
 CONFIG_DIRS = ("overlay", "overlay-1.7", "profiles", "release")
 # Default configuration files of the base system (in the packages): no MTA service or mail-dependent job may be enabled
@@ -172,7 +181,7 @@ def python_runtime(ports_tree, origin, memo):
             continue
         try:
             with open(mk, encoding="utf-8", errors="replace") as f:
-                if PYTHON_USES.search(f.read()):
+                if uses_python_at_run_time(f.read()):
                     return o + " (USES=python)"
         except OSError:
             pass
