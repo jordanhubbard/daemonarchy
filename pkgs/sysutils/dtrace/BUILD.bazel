@@ -1,0 +1,41 @@
+load("//pkgs/filesystems:zfs.bzl", "CTF_HDRS", "zfs_lib", "zfs_prog")
+
+# cddl/usr.sbin/dtrace/Makefile, read by hand: PROG=dtrace, SRCS=dtrace.c (OpenSolaris cmd/dtrace), CFLAGS as listed there, LIBADD=dtrace ctf elf proc spl xo pthread.
+# libproc is linked by path (//lib/libproc:libproc.so.5). DTRACE_ASAN and the tests subdirectory are not built here.
+
+zfs_prog(
+    name = "dtrace",
+    srcs = [
+        "//pkgs/misc/opensolaris/opensolaris:cmd/dtrace/dtrace.c",
+    ],
+    copts = [
+        "-DNEED_SOLARIS_BOOLEAN",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-DIN_BASE",
+        "-DSKIP_SPL_SYS_CONDVAR_H",
+        "-Ipkgs/kernel/core/contrib/openzfs/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+        "-Ipkgs/kernel/core",
+        "-Ipkgs/filesystems/compat/opensolaris/include",
+        "-Ipkgs/kernel/core/cddl/compat/opensolaris",
+        "-Ipkgs/filesystems/compat/opensolaris/include",
+        "-Ipkgs/misc/opensolaris/opensolaris/head",
+        "-Ipkgs/misc/opensolaris/opensolaris/lib/libdtrace/common",
+        "-Ipkgs/misc/opensolaris/opensolaris/lib/libproc/common",
+        "-Ipkgs/kernel/core/cddl/contrib/opensolaris/uts/common",
+        "-Ipkgs/kernel/core/cddl/contrib/opensolaris/compat",
+        "-DHAVE_ISSETUGID",
+    ],
+    shared_deps = [
+        "//pkgs/sysutils/libdtrace:libdtrace.so.2",
+        "//pkgs/sysutils/libctf:libctf.so.2",
+        "//pkgs/toolchain/libelf:libelf.so.2",
+        "//pkgs/filesystems/libspl:libspl.so.2",
+        "//pkgs/devel/libxo/libxo:libxo.so.0",
+        "//pkgs/libc/libthr:libthr.so.3",
+        "//pkgs/devel/libproc:libproc.so.5",
+    ],
+    hdrs = CTF_HDRS + ["//pkgs/kernel/core/cddl/dev:hdrs"],
+)

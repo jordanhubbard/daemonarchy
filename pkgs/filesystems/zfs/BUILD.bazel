@@ -1,0 +1,51 @@
+load("//pkgs/filesystems:zfs.bzl", "zfs_prog")
+
+# cddl/sbin/zfs/Makefile, read by hand: PROG=zfs, SRCS zfs_iter.c zfs_main.c zfs_project.c (headers beside them), CFLAGS as listed there
+# and cddl/Makefile.inc, LIBADD=jail avl nvpair geom zfs_core spl zutil zfs m crypto (+ LDADD=-pthread, libthr), all linked shared.
+
+zfs_prog(
+    name = "zfs",
+    srcs = [
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zfs/zfs_iter.c",
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zfs/zfs_main.c",
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zfs/zfs_project.c",
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zfs/zfs_iter.h",
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zfs/zfs_util.h",
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zfs/zfs_projectutil.h",
+    ],
+    copts = [
+        "-DNEED_SOLARIS_BOOLEAN",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-DIN_BASE",
+        "-Ipkgs/kernel/core/contrib/openzfs/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/include/os/freebsd",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+        "-Ipkgs/kernel/core",
+        "-Ipkgs/filesystems/compat/opensolaris/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/module/icp/include",
+        "-include",
+        "pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+        "-DHAVE_ISSETUGID",
+        "-include",
+        "pkgs/drivers/zfs/zfs_config.h",
+        "-Ipkgs/drivers/zfs",
+    ],
+    shared_deps = [
+        "//pkgs/devel/libjail:libjail.so.1",
+        "//pkgs/filesystems/libavl:libavl.so.2",
+        "//pkgs/filesystems/libnvpair:libnvpair.so.2",
+        "//pkgs/filesystems/libgeom:libgeom.so.5",
+        "//pkgs/filesystems/libzfs_core:libzfs_core.so.2",
+        "//pkgs/filesystems/libspl:libspl.so.2",
+        "//pkgs/filesystems/libzutil:libzutil.so.2",
+        "//pkgs/filesystems/libzfs:libzfs.so.4",
+        "//pkgs/libc/msun:libm.so.5",
+        "//pkgs/security/libcrypto:libcrypto.so.35",
+        "//pkgs/libc/libthr:libthr.so.3",
+    ],
+    deps = [
+        "//pkgs/devel/libjail:jail_headers",
+    ],
+)

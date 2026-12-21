@@ -1,0 +1,42 @@
+load("//pkgs/filesystems:zfs.bzl", "CTF_HDRS", "zfs_lib", "zfs_prog")
+
+# cddl/usr.sbin/lockstat/Makefile, read by hand: PROG=lockstat, SRCS=lockstat.c sym.c (OpenSolaris cmd/lockstat), CFLAGS as listed there (-DNEED_ERRLOC -g),
+# LIBADD=elf dtrace rt (librt is linked by path, //lib/librt:librt.so.1).
+
+zfs_prog(
+    name = "lockstat",
+    srcs = [
+        "//pkgs/misc/opensolaris/opensolaris:cmd/lockstat/lockstat.c",
+        "//pkgs/misc/opensolaris/opensolaris:cmd/lockstat/sym.c",
+    ],
+    copts = [
+        "-DNEED_SOLARIS_BOOLEAN",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-DIN_BASE",
+        "-DSKIP_SPL_SYS_CONDVAR_H",
+        "-Ipkgs/kernel/core/contrib/openzfs/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+        "-Ipkgs/kernel/core",
+        "-Ipkgs/filesystems/compat/opensolaris/include",
+        "-Ipkgs/kernel/core/cddl/compat/opensolaris",
+        "-Ipkgs/kernel/core/cddl/compat/opensolaris",
+        "-Ipkgs/filesystems/compat/opensolaris/include",
+        "-Ipkgs/misc/opensolaris/opensolaris/head",
+        "-Ipkgs/misc/opensolaris/opensolaris/lib/libdtrace/common",
+        "-Ipkgs/misc/opensolaris/opensolaris/lib/libproc/common",
+        "-Ipkgs/kernel/core/cddl/contrib/opensolaris/uts/common",
+        "-Ipkgs/kernel/core/cddl/contrib/opensolaris/compat",
+        "-Ipkgs/kernel/core",
+        "-DHAVE_ISSETUGID",
+        "-DNEED_ERRLOC",
+        "-g",
+    ],
+    shared_deps = [
+        "//pkgs/toolchain/libelf:libelf.so.2",
+        "//pkgs/sysutils/libdtrace:libdtrace.so.2",
+        "//pkgs/libc/librt:librt.so.1",
+    ],
+    hdrs = CTF_HDRS + ["//pkgs/kernel/core/cddl/dev:hdrs"],
+)

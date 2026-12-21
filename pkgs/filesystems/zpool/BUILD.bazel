@@ -1,0 +1,47 @@
+load("//pkgs/filesystems:zfs.bzl", "zfs_prog")
+
+# cddl/sbin/zpool/Makefile, read by hand: PROG=zpool, SRCS zpool_iter.c zpool_main.c zpool_util.c zpool_vdev.c zpool_vdev_os.c (+ headers),
+# LIBADD=geom nvpair zfs zutil avl spl zfs_core m (+ LDADD=-pthread, libthr), all linked shared.
+
+zfs_prog(
+    name = "zpool",
+    srcs = [
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/zpool_iter.c",
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/zpool_main.c",
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/zpool_util.c",
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/zpool_vdev.c",
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/os/freebsd/zpool_vdev_os.c",
+        "//pkgs/kernel/core/contrib/openzfs:cmd/zpool/zpool_util.h",
+    ],
+    copts = [
+        "-DNEED_SOLARIS_BOOLEAN",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-DIN_BASE",
+        "-Ipkgs/kernel/core/contrib/openzfs/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libzpool/include",
+        "-Ipkgs/kernel/core",
+        "-Ipkgs/filesystems/compat/opensolaris/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/cmd/zpool",
+        "-include",
+        "pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+        "-DHAVE_ISSETUGID",
+        "-include",
+        "pkgs/drivers/zfs/zfs_config.h",
+        "-DSYSCONFDIR=\\\"/etc\\\"",
+        "-DPKGDATADIR=\\\"/usr/share/zfs\\\"",
+    ],
+    shared_deps = [
+        "//pkgs/filesystems/libgeom:libgeom.so.5",
+        "//pkgs/filesystems/libnvpair:libnvpair.so.2",
+        "//pkgs/filesystems/libzfs:libzfs.so.4",
+        "//pkgs/filesystems/libzutil:libzutil.so.2",
+        "//pkgs/filesystems/libavl:libavl.so.2",
+        "//pkgs/filesystems/libspl:libspl.so.2",
+        "//pkgs/filesystems/libzfs_core:libzfs_core.so.2",
+        "//pkgs/libc/msun:libm.so.5",
+        "//pkgs/libc/libthr:libthr.so.3",
+    ],
+)
