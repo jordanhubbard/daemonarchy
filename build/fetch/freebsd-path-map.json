@@ -123,28 +123,48 @@
   },
   {
    "from_repo": "daemonarchy-src",
-   "prefix": "contrib/ntp",
-   "reason": "ntp is a leaf service: it comes from the port"
-  },
-  {
-   "from_repo": "daemonarchy-src",
-   "prefix": "usr.sbin/ntp",
-   "reason": "ntp is a leaf service: it comes from the port"
-  },
-  {
-   "from_repo": "daemonarchy-src",
    "prefix": "contrib/unbound",
    "reason": "unbound is a leaf service: it comes from the port"
   },
   {
    "from_repo": "daemonarchy-src",
-   "prefix": "contrib/wpa",
-   "reason": "wpa is a leaf service: it comes from the port"
+   "prefix": "usr.sbin/unbound",
+   "reason": "unbound is a leaf service: it comes from the port"
   },
   {
    "from_repo": "daemonarchy-src",
-   "prefix": "usr.sbin/wpa",
-   "reason": "wpa is a leaf service: it comes from the port"
+   "prefix": "usr.sbin/wpa/hostapd",
+   "reason": "hostapd comes from the port"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "usr.sbin/wpa/hostapd_cli",
+   "reason": "hostapd comes from the port"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "usr.bin/ftp",
+   "reason": "tnftp comes from the port"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "contrib/tnftp",
+   "reason": "tnftp comes from the port"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "usr.bin/wg",
+   "reason": "wireguard-tools comes from the port"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "usr.sbin/smart",
+   "reason": "smartmontools comes from the port"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "contrib/smart",
+   "reason": "smartmontools comes from the port"
   },
   {
    "from_repo": "daemonarchy-src",
