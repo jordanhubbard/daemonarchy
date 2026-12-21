@@ -91,7 +91,11 @@ def main(argv=None):
     i.add_argument("--resume", action="store_true")
     _common(i)
     m = sub.add_parser("migrate-source", help="move an installed machine from the old /usr/src and /usr/ports to the monorepo (never destroys)")
-    m.add_argument("--config", required=True)
+    m.add_argument("--config", help="the migration configuration (JSON); without it, use --interactive")
+    m.add_argument("--interactive", action="store_true", help="survey the machine, ask the questions on the console, show the plan, ask before changing anything")
+    m.add_argument("--source", action="append", default=[], dest="sources", help="interactive: a DIST-001 source; repeat")
+    m.add_argument("--trusted-key", action="append", default=[], dest="trusted_keys", help="interactive: name:base64 public key")
+    m.add_argument("--bsddialog", action="store_true", help="interactive: use bsddialog instead of plain prompts")
     m.add_argument("--root", default="/", help="the system's root (default /)")
     m.add_argument("--arch", choices=model.ARCHES, default=applymod.MACHINES.get(platform.machine()))
     m.add_argument("--dry-run", action="store_true", help="survey the old trees and print the plan; change nothing")
@@ -158,8 +162,18 @@ def _links(args):
 
 def _migrate(args):
     from . import distlib
+    prompter = None
     try:
-        data = _load(args.config)
+        if args.interactive == bool(args.config):
+            raise cfg.ConfigError("give either --config or --interactive")
+        if args.interactive:
+            prompter = frontend.DialogPrompter() if args.bsddialog else frontend.PlainPrompter()
+            sv0 = migmod.survey(args.root, "")
+            prompter.say(migmod.report_text(sv0))
+            data = frontend.migrate_interview(prompter, args.sources, args.trusted_keys)
+            data["pool"] = sv0.pool
+        else:
+            data = _load(args.config)
         config = migmod.migrate_config(data)
         sv = migmod.survey(args.root, data.get("pool", ""))
         config.pool = sv.pool
@@ -169,6 +183,9 @@ def _migrate(args):
                 source_set, id = "", "migrate-source"
             info = frontend.source_info_for(config, _P, distlib.load(), args.arch)
         plan = migmod.build_plan(config, sv, info, args.arch, args.root)
+    except frontend.Cancelled as e:
+        print("migration cancelled: %s" % e, file=sys.stderr)
+        return 3
     except (cfg.ConfigError, catalog.CatalogError, migmod.MigrateError, KeyError, ValueError, OSError, ImportError) as e:
         print("migration refused: %s" % e, file=sys.stderr)
         return 2
@@ -180,6 +197,16 @@ def _migrate(args):
     if args.dry_run:
         sys.stdout.write(migmod.plan_text(plan, sv))
         return 0
+    if prompter is not None:
+        prompter.say(migmod.plan_text(plan, sv))
+        try:
+            go = prompter.yesno("Rename the old trees aside (nothing is destroyed) and put the monorepo at /usr/src", False)
+        except frontend.Cancelled as e:
+            print("migration cancelled: %s" % e, file=sys.stderr)
+            return 3
+        if not go:
+            print("migration cancelled: not confirmed; nothing was changed", file=sys.stderr)
+            return 3
     events = sys.stdout if args.events == "-" else open(args.events, "a", encoding="utf-8")
     ctx = applymod.Context(config, events=events, state_path=args.state, keep_on_failure=args.keep_on_failure,
                            log=lambda m: print(m, file=sys.stderr))

@@ -200,6 +200,19 @@ def interview(p, disks, profiles, arch, sources=(), trusted_keys=(), chosen=None
     return out
 
 
+def migrate_interview(p, sources=(), trusted_keys=()):
+    """Ask where the new /usr/src comes from for a machine that has the old /usr/src and /usr/ports. Returns the migration
+    configuration dict (``migrate.migrate_config`` validates it). Nothing is changed by asking."""
+    how = p.choose("Where does the monorepo come from", [("set", "a signed set from the sources (recommended)"),
+                                                         ("git", "a git clone over the network (not signature-checked)")])
+    out = {"source": how, "sources": list(sources), "trusted_keys": list(trusted_keys)}
+    if how == "git":
+        out["source_git"] = p.ask("Repository URL (https)")
+    else:
+        out["source_set"] = p.ask("Digest of the source set")
+    return out
+
+
 # ------------------------------------------------------------------ the installs
 
 def run_plan(plan, config, ctx_kwargs, events):
