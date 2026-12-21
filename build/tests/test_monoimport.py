@@ -259,6 +259,20 @@ class ImportTest(unittest.TestCase):
             with open(os.path.join(dest, "build/fetch/provenance", SRC, "two.tsv")) as f:
                 self.assertNotIn("bin/a/x", f.read())
 
+    def test_select_list_rerun_keeps_own_files(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            write(src, "bin/a/x", "1")
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            two = os.path.join(t, "two.json")
+            wr(two, json.dumps({"select_list": ["two.files"]}))
+            wr(os.path.join(t, "two.files"), "bin/a/x\n")
+            self.run_import(src, dest, mapfile, two)
+            s = self.run_import(src, dest, mapfile, two)
+            self.assertEqual(s["files"], 1)
+            self.assertEqual(s["removed"], 0)
+
     def test_member_lists_accumulate_over_slices(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
