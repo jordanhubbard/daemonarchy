@@ -152,7 +152,7 @@ genrule(
     name = "net/aton_ether_subr.c_gen",
     srcs = [_N + "lib/libc/net/gen_ether_subr", "//kernel/core:net/if_ethersubr.c"],
     outs = ["net/aton_ether_subr.c"],
-    cmd = "/bin/sh $(location " + _N + "lib/libc/net/gen_ether_subr) $(location //sys:net/if_ethersubr.c) $@",
+    cmd = "/bin/sh $(location " + _N + "lib/libc/net/gen_ether_subr) $(location //kernel/core:net/if_ethersubr.c) $@",
 )
 T += atf_tests(
     "net",
