@@ -5,3 +5,10 @@ exports_files([
     "enumerated-gaps.json",
     "patches/freebsd16-linuxulator-docker.patch",
 ])
+
+# Headers and generated-syscall tables that lib/libsysdecode includes (the Linux emulation ABI); from sys/compat/linux/BUILD.bazel.
+filegroup(
+    name = "hdrs",
+    srcs = glob(["*.h", "*.inc", "linux*_syscalls.c"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
