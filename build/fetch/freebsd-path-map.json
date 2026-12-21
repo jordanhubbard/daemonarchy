@@ -52,6 +52,12 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "kernel-ctf",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 1846
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "libc",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 1733
