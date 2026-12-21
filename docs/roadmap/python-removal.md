@@ -1,0 +1,54 @@
+# Python removal from the default image and installer
+
+- **Status:** active
+- **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
+- **Completion / archival evidence:** pending; complete when every `ours` row reads `ported` and no `base` row remains, verified by `check_targets.py --ports-tree` and a base-image install with no Python installed
+- **Related:** [default closure](default-closure.md), [farm service](farm-service.md), [native workspace](native-workspace.md)
+
+## Rule (operator, 2026-12-21)
+
+Daemonarchy-authored software is C, C++ or Lua (Lua for dynamic runtime behaviour and omarchy configuration). FreeBSD base and the base image must not depend on Python. Python may be installed at install time only when really necessary, and avoided wherever an option exists. Desktop images may carry Python when a third-party desktop component genuinely needs it; that is not worked around.
+
+Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or plain sh), `desktop-3p` (third party, desktop only, kept with a justification), `build-time` (runs only on builders; not rewritten, operator has not decided). Source of this table: origin/main `5153caf7c`. Port-level dependency rows come from the run-time table in default-closure.md and are not re-verified against a ports tree.
+
+## Shipped items
+
+| Item | Class | Owner | Replacement | Status |
+|---|---|---|---|---|
+| `progress-dashboard.py`, `progress-model.py`, `sound.py`, `charm.py`, `platform-boot.py`, `debug-events.py` and their callers (`install-screen`, `sound-setup`, `configurator`, `debug-observe`, `rescue-setup`, `dashboard`, `launch`) | ours | port-dashboard agent | C++ | pending |
+| `daemonarchy-visual` (`overlay/usr/local/lib/daemonarchy-visual`), `daemonarchy-gpu-report` | ours | port-visual agent | C++ / Lua | pending |
+| `pkgs/sysutils/daemonarchy-install`, `daemonarchy-pkg` and its `bin/` shebangs, installer engine | ours | dnix agent a4e82c52 | C++ (dnix) | pending |
+| `parallel-fetch` (477 lines; drives `pkg fetch`) | ours | port-helpers | C++; superseded by dnix fetch in 1.7 (no `pkg`), ported only for 1.6.x if wanted | pending |
+| `pkg-events` (193; reads pkg's event pipe) | ours | port-helpers | C++; same caveat as `parallel-fetch` | pending |
+| `install-trace-sampler` (227) | ours | port-helpers | C++ | pending |
+| `installer-evidence.py` (named by `install-trace`; no such file is in the tree, so the call silently does nothing) | ours | port-helpers | drop the call or write a small C helper | pending |
+| `install-trace`, `install` (`trace_python`, `fetch_python`, `platform_boot_python`), `install-screen` python selection | ours | port-helpers (callers) | sh calling the C++ tools | pending |
+| `login-trace` (186; rc service) | ours | port-helpers | C++ | pending |
+| `install-views` (186) | ours | port-helpers | C++ after the visual port | blocked on port-visual |
+| `daemonarchy-extensions` (478) and `extensions/games/{hordeshot,rockdrift,shatter,wyrm}/game.py` | ours | port-helpers | C++ menu and verifier (reuse dnix `ed25519`, `hash`, `json`); Lua for game logic | blocked on port-visual |
+| `secureboot-options` -> `secureboot/maintenance.py` (353; hard-wired `/usr/local/bin/python3.12`) | ours | port-helpers | C++ (reuse dnix hash/json); `secureboot-options` stays sh | pending |
+| `apple-firmware` -> `scripts/import-apple-bcm4364-firmware.py` (397; in the ISO share) | ours | port-helpers | C++ | pending |
+| `overlay/.../profiles/base.packages`: `python3`, `python312`, `py312-sqlite3` | base | port-helpers | delete the lines when the callers above no longer need them (the manifest already marks Python optional) | pending, last |
+| `system/farmd` (python daemon, `farmd-run`, `rc.d/farmd`, `farmd.service`) | ours | farmd-cpp agent | C++ (`system/farmd-cpp`) | pending |
+| `pyzfs` (`zfs allow`, `holds`, `userspace`), `pkgs/misc/opensolaris` | base | port-helpers | keep out of `//:world` and every default root; no port | pending |
+| gdb Python scripting | base | port-helpers | build without it; gdb is in no default root | n/a today |
+| rc.d and periodic scripts | base | - | none use Python | done |
+
+## Default ports
+
+| Component | Class | Python use (UNVERIFIED, no ports tree) | Fix |
+|---|---|---|---|
+| `devel/git` (base roots) | base | optional contrib (`git-p4`) only | build without the Python option; core-ports agent |
+| `sysutils/udiskie` (desktop) | desktop-3p | Python application (py-docopt, py-pygobject, py-yaml) | keep on desktop; it is the only automounter listed, so the justification is hardware convenience; revisit with a devd-based Lua automounter |
+| `x11-wm/daemonarchy`, `x11-wm/omarchy` metaports | desktop-3p | 226 missing dependencies incl. py-pygobject | keep where a component needs it; drop py-* from the metaport list when none does |
+| epiphany, aquamarine, hyprland, quickshell, aether, owe | desktop-3p | mostly build-time Python (meson helpers, gobject-introspection) | no run-time Python on the base image; no work to remove it from desktop |
+
+## Build-time tooling (not rewritten)
+
+`build/**`, `scripts/*.py` (release, package feed, farm, key windows), `secureboot/{build,bundle,sign-boot-tree,module-inventory}.py`, `tools/{boottrace,linuxabi,retained-draft}`, `native/*.py`, `tests/*.py`, `pkgs/**/gen_*.py` (`drivers/gen_kmod.py`, `toolchain/clang/gen_bazel.py`) and vendored upstream test or doc scripts. Whether these may stay Python on builders is a separate operator decision.
+
+## Order of work
+
+1. Port the pkg-independent helpers (`install-trace-sampler`, `login-trace`, `secureboot` maintenance, apple firmware importer) with their existing tests, keep the Python until each passes the same tests, then remove it in the same series.
+2. Port `parallel-fetch` and `pkg-events` only for 1.6.x; in 1.7 dnix replaces them.
+3. After every `ours` row is ported, delete the `python3` lines from `base.packages`.

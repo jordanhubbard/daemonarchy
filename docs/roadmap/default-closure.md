@@ -3,7 +3,7 @@
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending; this is the first table, from main at `713aed8ab` on 2026-12-21. It is complete when every row reads `in monorepo`, `unpacked`, `fetch-pin` or `wrapper` with owner `main`, and regenerating it shows no entry in section D of [default-closure-unmet.txt](default-closure-unmet.txt)
-- **Related:** [required closure](monorepo-closure.md), [distribution manifests](distribution-manifests.md), [import status](monorepo-import-status.md), [language-ecosystem lockfiles](language-ecosystem-lockfiles.md), [recorded lists](default-closure-unmet.txt)
+- **Related:** [required closure](monorepo-closure.md), [distribution manifests](distribution-manifests.md), [import status](monorepo-import-status.md), [language-ecosystem lockfiles](language-ecosystem-lockfiles.md), [recorded lists](default-closure-unmet.txt), [Python removal](python-removal.md)
 
 ## Scope
 
