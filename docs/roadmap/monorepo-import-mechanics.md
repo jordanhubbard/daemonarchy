@@ -281,6 +281,30 @@ Measured on amd64 (FreeBSD builder, Bazel 9.3.3, fresh output root), main at `04
 
 The component identity that makes cache and Nix keys independent of the layout is proposed, not implemented, in [component-identity-namespace.md](component-identity-namespace.md).
 
+## Slice 3: third-party, support and `lib/`
+
+Part A (#688, #689) imported the `third_party/` closure (16,244 files) and the support closure (`sys`, `include`, `tools`, `krb5`, `secure`). Part B imports all of `lib/` (4,680 selected files, 2,846 written beyond earlier slices), the helper rules the imported packages load (`s3-build`: `build/ltest.bzl`, `build/atf_test.bzl`, `cddl/zfs.bzl`, `secure/ssh.bzl`, libcrypto and kernel `.bzl` files) and the package files for them. World members are no longer filtered by the importer: `build/gen_world_members.py` generates `build/world_members.bzl` from `bazel query` (run with `--allow-partial` while later slices are landing) and `build/world_exclusions.txt` names the members whose slices have not landed.
+
+### Importer fixes found by building the 749 members
+
+Every one has a test in `build/tests/test_monoimport.py`.
+
+- A re-run of a closure-list slice treated its own provenance as another slice's and skipped its files.
+- A label cut by a format directive (`"//sys/%s/include:x"`) lost the slash after its package prefix.
+- A flag naming a top directory alone (`-Isys`) was not mapped (needed two path components).
+- `netbsd_dir = "..."` and `_NB + "..."` values are relative to `contrib/netbsd-tests`: paths are kept, labels inside are mapped.
+- A quoted C `#include "../../sys/<arch>/include/minidump.h"` that climbs to a moved file is rewritten (provenance records the hash of the rewritten file and the blob of the original).
+- A package-relative path that climbs out of the package (`includes = ["../../../contrib/libxo/libxo"]`) is rewritten to reach the moved place.
+- The arch exclusion no longer drops `sys/<arch>/include` (`lib/libkvm` reads every minidump format), compiler-rt's `builtins/i386` (shared by amd64) or `lib/libpmc/pmu-events/arch/arm64/arm` (a vendor directory, not the 32-bit arm port).
+
+### Hand-written changes the importer cannot make
+
+`pkgs/core/libc/libc.bzl` tested the owner of a linker input by the old tree names (`//lib/`, `//secure/`, `//crypto/`); it tests `//pkgs/` and `//third_party/`. `kernel/linuxabi/BUILD.bazel` gained the `hdrs` filegroup and a `compat_linux` library that presents the Linux ABI headers as `<compat/linux/...>`, and `pkgs/core/libsysdecode/BUILD.bazel` uses it and stages the same layout for `mklinuxtables`. `pkgs/sys/efi/libefi` exports only `efichar.c` (the loader library stays behind with `stand/`). `.bazelrc` allows empty globs until the later slices land.
+
+### Equivalence
+
+Built with `//:world` in the monorepo and `//echo_world:world` (same members, old labels) in the source tree, `--//sysroot:hermetic_link=false`, on both CPUs. File sets are equal modulo the path map (amd64 753, aarch64 750). The binaries embed source paths (`__FILE__` in `assert`, `bazel-out/.../bin/<package>/<generated file>`), which are longer in the new layout, so strings and absolute addresses move and byte-identical hashes are not possible for most ELF files. `verification/mono-import/` has the listings, and the check `stagecmp` makes is extended for the remainder: for every pair whose hash differs, the section table (name, type, flags), the dynamic section, the dynamic symbols, the path-like strings after mapping and the disassembly of `.text` (with addresses, branch targets and rip-relative displacements neutralised) must be equal. The residual pairs are listed in the evidence.
+
 ## Not done
 
 - Slices 1 and 2 are imported. `usr.bin`, `usr.sbin`, `libexec`, the rest of `lib/`, `bin/` and `sbin/`, `third_party/`, the kernel, ports and Nix lists, and the full-`//:world` comparison are not.
