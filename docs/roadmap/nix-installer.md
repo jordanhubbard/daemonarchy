@@ -202,3 +202,28 @@ placeholder hash that matches no password, so the booted systems cannot be logge
 What does not exist yet: the `bsddialog` prompter was tested against a fake, not on a terminal; removable media are not detected; the install
 was run only from a machine that already had a set built from itself, not from an installer medium; `//tests:installer_*` were not run under Bazel.
 The kernel and modules on the ESP assume the BOOT-001 decisions (preloaded ZFS modules, entry size) that are still open.
+
+### Distribution manifests (operator directive, 2026-12-21)
+
+Manifests are first-class: a release engineer defines any manifest and its set(s), and the installer consumes it at install time
+(`manifests.py`). **Provisional**: today a manifest is the profile catalog (`daemonarchy-profiles/1`) plus `name`, `title` and `signatures`;
+the closure/manifest work owns the final schema and the manifest-to-set tool, and only `parse_manifest` will change.
+
+- **Sources**: the medium (`usr/local/share/daemonarchy-installer/manifests/*.json`, and a `default` file naming zero or one default),
+  a path or `http(s)` URL, and a download at install time from the same DIST-001 sources as the sets (`manifests/index.json`,
+  `manifests/<name>.json`; peers, S3, GitHub).
+- **Selection**: unattended, `manifest` in the configuration file (or `--manifest`) is a name (the medium first, then the sources), a path or a URL;
+  without it the medium's default is used; without that the legacy `profiles.json` at the sources still applies. Interactive: a default on the
+  medium is used unless the user asks for another; with no default the user picks from the medium's list or chooses to download one (a failed
+  download returns to the list).
+- **Verification** (provisional, pending SIGN-001): Ed25519 over `daemonarchy-manifest/1 <digest>`, the digest being that of the canonical body
+  without `signatures`. A manifest no trusted key signed is `unverified`: the list marks it `[NOT SIGNED]`, the install asks for an explicit yes
+  after a warning, and unattended it needs `confirm_unverified_manifest`; the plan carries the warning. A trusted key's signature that does not
+  match the content means the manifest was changed: refused, no confirmation offered. A bad file on the medium is reported and not offered.
+- **Tests**: `tests/installer-manifests.py` (25: parsing and tampering, the medium, default and no-default selection, download failure and
+  tampered download, confirmation, name/path/URL, the configuration path through `prepare` with a real signed set, the CLI).
+- **End to end** (amd64, FreeBSD amd64 VM, 2026-12-21): `installer-e2e.py install --manifest e2e-unsigned` was refused
+  (`install refused: manifest e2e-unsigned is not signed by a trusted key; ...`, exit 2, nothing written); `--manifest e2e` (signed, downloaded from
+  the dist directory by name) installed, and QEMU/KVM booted the result to the login banner. aarch64 was not re-run for manifests.
+- Not done: the manifest's sets are still located by the configuration's sources (a manifest does not carry its own); the interactive flow was
+  tested with the plain prompter, not `bsddialog`; no manifest is on any medium yet.

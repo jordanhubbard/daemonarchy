@@ -11,7 +11,7 @@ import re
 import subprocess
 import sys
 
-from . import apply as applymod, catalog, config as cfg, distlib, inventory, plan as planner, verify
+from . import apply as applymod, catalog, config as cfg, distlib, inventory, manifests, plan as planner, verify
 from .model import GIB, SetInfo
 
 PRIVACY = """\
@@ -189,14 +189,35 @@ def run_plan(plan, config, ctx_kwargs, events):
     return applymod.Runner(ctx).run(plan)
 
 
-def prepare(config, disks, arch, ram, catalog_path=None, dist=None, altroot=None):
-    """Everything an install needs, resolved and checked: the Plan. Raises PlanError, CatalogError, DistError."""
+def resolve_manifest(config, medium, dist, manifest=None, get=manifests.http_get):
+    """The manifest an unattended install uses: the one given (interactive selection), else the configuration's ``manifest``
+    (name, path or URL), else the medium's default. None if there is none (the legacy ``profiles.json`` at the sources applies).
+    An unverified manifest must be confirmed by the configuration; this raises ManifestError otherwise."""
+    media = manifests.Media(medium, config.trusted_keys)
+    if manifest is None:
+        if config.manifest:
+            manifest = manifests.from_spec(config.manifest, media, config.sources, dist, config.trusted_keys, get)
+        elif media.default is not None:
+            manifest = media.default
+    if manifest is not None:
+        manifests.confirm(manifest, None, config.confirm_unverified_manifest)
+    return manifest
+
+
+def prepare(config, disks, arch, ram, catalog_path=None, dist=None, altroot=None, manifest=None, medium="/", get=manifests.http_get):
+    """Everything an install needs, resolved and checked: the Plan. Raises PlanError, CatalogError, ManifestError, DistError."""
     dist = dist or distlib.load()
-    profiles = load_catalog(config.sources, dist, catalog_path)
+    m = None if catalog_path else resolve_manifest(config, medium, dist, manifest, get)
+    profiles = m.profiles if m else load_catalog(config.sources, dist, catalog_path)
     profile = catalog.select_profile(profiles, config.profile, arch)
     info = set_info_for(profile, config, dist, arch)
     by_name = {d.name: d for d in disks}
     if config.disk not in by_name:
         raise planner.PlanError("no disk %s; found: %s" % (config.disk, ", ".join(sorted(by_name)) or "none"))
     kw = {"altroot": altroot} if altroot else {}
-    return planner.build_plan(config, by_name[config.disk], profiles, info, arch, ram, **kw)
+    plan = planner.build_plan(config, by_name[config.disk], profiles, info, arch, ram, **kw)
+    if m is not None:
+        plan.summary["manifest"] = "%s (%s, %s)" % (m.name, m.origin, m.status)
+        if m.needs_confirmation:
+            plan.warnings.append(m.warning())
+    return plan
