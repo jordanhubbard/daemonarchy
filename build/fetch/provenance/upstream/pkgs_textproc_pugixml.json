@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/textproc/pugixml",
+ "url": "https://github.com/zeux/pugixml/releases/download/v1.16/pugixml-1.16.tar.gz",
+ "version": "1.16",
+ "license": "MIT",
+ "origin": "textproc/pugixml",
+ "tarball_sha256": "4cee1ca4aad395170f4c7a07824f3bdd41f28316c6e1e1090a1425b278ec0b4b",
+ "imported_patches": [],
+ "result_digest": "974ec405dca92e02e6ebf90cdd89afd034fa8b98532f1b36571d32c0950f087e"
+}

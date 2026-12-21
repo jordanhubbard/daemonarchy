@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/hyprwm/hyprlang/tar.gz/v0.6.8",
+ "sha256": "d10a0778b646e04d83e8b90cc0f764fb96958c01a15c3c0678d95a40fc647ed5",
+ "strip_prefix": "hyprlang-0.6.8",
+ "version": "0.6.8",
+ "license": "LGPL-3.0-only",
+ "origin": "devel/hyprlang",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "005cb2c2d390958afbe4c3b24340daa146865e8f34ebeeb87ba65d6792acf336"
+}

@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://cairographics.org/releases/pixman-0.46.4.tar.xz",
+ "sha256": "a098c33924754ad43f981b740f6d576c70f9ed1006e12221b1845431ebce1239",
+ "strip_prefix": "pixman-0.46.4",
+ "version": "0.46.4",
+ "license": "MIT",
+ "origin": "x11/pixman",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-meson.build",
+  "patches/patch-test_meson.build"
+ ],
+ "result_digest": "4c186e407f9962d3697820963a69e31ea95ca87124775dde97e7fdf2fc47ffc7"
+}

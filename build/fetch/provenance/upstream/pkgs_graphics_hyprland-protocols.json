@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/graphics/hyprland-protocols",
+ "url": "https://codeload.github.com/hyprwm/hyprland-protocols/tar.gz/v0.8.0",
+ "version": "0.8.0",
+ "license": "BSD-3-Clause",
+ "origin": "graphics/hyprland-protocols",
+ "tarball_sha256": "e41ab206d89259fdf2059fdc523c39133e23ed9efa8b0ef0de9aeed61be96e72",
+ "imported_patches": [],
+ "result_digest": "53c5674c79c1855428494575b7cffe80caa3196d5185ea34100df4b596d80e49"
+}
