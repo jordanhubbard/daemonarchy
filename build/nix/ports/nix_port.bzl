@@ -17,7 +17,7 @@ its run-time closure: the declared dependencies plus the packages that provide t
 nix_ports() makes the packages and the index from the generated tables (nix/tables/*.bzl): see Tools/bazel/nixports.py.
 """
 
-load("//build/ports:origins.bzl", "ORIGIN_PKG")
+load("//build/ports:origins.bzl", "EXCLUDED_ORIGIN_PREFIXES", "ORIGIN_PKG")
 load("//build/ports:ports.bzl", "PortInfo")
 load("//build/ports:toolchain.bzl", "PLIST_PYTHON")
 
@@ -107,6 +107,17 @@ nix_ports_index = rule(
     },
 )
 
+def _excluded(origin):
+    for pre in EXCLUDED_ORIGIN_PREFIXES:
+        if origin == pre or origin.startswith(pre + "/"):
+            return True
+    return False
+
+def _check_excluded(origin):
+    if not _excluded(origin):
+        fail("%s has no package: not in ORIGIN_PKG and not in EXCLUDED_ORIGIN_PREFIXES (build/ports/origins.bzl)" % origin)
+    return True
+
 def target_of(origin):
     return origin.replace("/", "_")
 
@@ -115,7 +126,7 @@ def pname_of(origin):
 
 def names_of(rows):
     """The labels (in this package) of the packages of the table rows."""
-    return [":" + target_of(r.split("|")[0]) for r in rows if r.split("|")[0] in ORIGIN_PKG]
+    return [":" + target_of(r.split("|")[0]) for r in rows if r.split("|")[0] in ORIGIN_PKG or not _check_excluded(r.split("|")[0])]
 
 def nix_ports(rows):
     """One nix_port per row `origin|version|rdep-origins` (comma separated); the names of the targets, in row order."""
@@ -124,7 +135,9 @@ def nix_ports(rows):
         f = row.split("|")
         origin = f[0]
         if origin not in ORIGIN_PKG:
-            continue  # an origin the monorepo does not carry (source wins over ports, ports-mgmt): see PORT_IN_TREE in genpathmap.py
+            if not _excluded(origin):
+                fail("%s has no package: not in ORIGIN_PKG and not in EXCLUDED_ORIGIN_PREFIXES (build/ports/origins.bzl)" % origin)
+            continue
         nix_port(
             name = target_of(origin),
             pname = pname_of(origin),
