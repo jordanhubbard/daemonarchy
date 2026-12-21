@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/BLAKE3-team/BLAKE3/tar.gz/1.8.6",
+ "sha256": "da7b5b0b6cf7106fe54b7d718d1ea371cce434cd15ebe5e56ca011b645cbef0e",
+ "strip_prefix": "BLAKE3-1.8.6",
+ "version": "1.8.6",
+ "license": "CC0-1.0 OR Apache-2.0",
+ "origin": "devel/libblake3",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "68c36fae1619de501ec36ee4501b985207ebf7d3efc19b370c640a67eb3954f6"
+}
