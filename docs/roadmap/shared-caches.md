@@ -1,5 +1,10 @@
 # Shared build caches (CACHE-001, 1.7)
 
+> **Update 2026-12-20:** the NFS export is retired. The cache runs over a Bazel HTTP remote cache (bazel-remote) and an
+> S3 endpoint (MinIO) with atomic uploads; builders read `DAEMONARCHY_CACHE_HOST` and the S3 credentials from a local env
+> file (see `build/cache/README.md` in daemonarchy-src, "Object-store mode"). The NFS and relay text below describes the
+> earlier design and is kept as history.
+
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goal CACHE-001 and BUILD-002
 - **Completion / archival evidence:** pending. Bazel disk-cache sharing is proved on amd64 and aarch64; the Nix binary cache is proved by substitution on the builder that pushed it, not yet on a second host (see Open items).
