@@ -59,6 +59,12 @@ class Context:
     def log(self, msg):
         self.log_fn(msg)
 
+    def event(self, line):
+        """One progress line (``@@...``) for the install screen."""
+        if self.events:
+            self.events.write(line + "\n")
+            self.events.flush()
+
 
 def _host(path, *parts):
     """A path inside the target root: ``path`` is the root, ``parts`` are relative."""
@@ -126,6 +132,9 @@ def h_fetch(ctx, p):
             manifests[d] = m
     except (dist.DistError, verify.KeyError_) as e:
         raise StepError(str(e))
+    total = sum(int(m["narSize"]) for m in manifests.values())
+    ctx.event("@@plan " + json.dumps({"schema": "daemonarchy/install-plan@1", "packages": len(manifests), "archives": len(manifests),
+                                      "download_bytes": total, "installed_bytes": total}, sort_keys=True))
     out = _set_dir(p["target"], p["set"])
     _atomic_write(os.path.join(out, "set.json"), json.dumps(sm, sort_keys=True))
     _atomic_write(os.path.join(out, "paths.json"), json.dumps(manifests, sort_keys=True))
@@ -142,8 +151,19 @@ def h_unpack(ctx, p):
             dist.force_remove(os.path.join(store, leftover))
     hook = None if ctx.facts.get("signature") == "unsigned-dev" else verify.path_signature_hook(
         list(ctx.config.trusted_keys) if ctx.config else [])
+    sizes = {os.path.basename(m["storePath"]): int(m["narSize"]) for m in json.loads(_read(
+        os.path.join(_set_dir(p["target"], p["set"]), "paths.json"))).values()}
+    total, done = sum(sizes.values()), [0]
+
+    def log(text):
+        ctx.log(text)
+        words = text.split()
+        if len(words) >= 2 and words[0] in ("unpack", "skip") and words[1] in sizes:    # a path finished: a measured counter
+            done[0] += sizes[words[1]]
+            ctx.event("@@progress " + json.dumps({"schema": "daemonarchy/installer-progress@1", "phase": "install",
+                                                  "label": "Unpacking", "current": done[0], "total": total, "unit": "B"}, sort_keys=True))
     try:
-        res = dist.unpack(p["set"], sources, store, signature_hook=hook, log=ctx.log)
+        res = dist.unpack(p["set"], sources, store, signature_hook=hook, log=log)
     except (dist.DistError, OSError) as e:
         raise StepError(str(e))
     ctx.log("unpacked %d paths, %d already present" % (res["paths"], res["skipped"]))
@@ -372,6 +392,8 @@ class Runner:
         ctx, digest = self.ctx, plan_digest(plan)
         done = self._load(digest) if resume and ctx.state_path else []
         phase = stage = None
+        self._emit("@@target disk %s" % plan.disk)
+        self._emit("@@target pool %s" % plan.summary["pool"])
         for step in plan.steps:
             if step.id in done:
                 continue

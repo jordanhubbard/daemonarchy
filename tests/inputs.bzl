@@ -685,6 +685,14 @@ TEST_INPUTS = {
         "//build/dist:dist.py",
         "//system/installer:daemonarchy_install",
     ],
+    "installer_frontend_py": [
+        "//:overlay/usr/local/libexec/daemonarchy-installer/progress-model.py",
+        "//:scripts/peer-discover.py",
+        "//:scripts/peer-fetch.py",
+        "//:tests/installer-apply.py",
+        "//build/dist:dist.py",
+        "//system/installer:daemonarchy_install",
+    ],
     "installer_plan_py": [
         "//system/installer:daemonarchy_install",
     ],
