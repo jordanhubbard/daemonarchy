@@ -245,7 +245,7 @@ rm -f "$debug_command.live" "$debug_command.calls"
 (
   id() { echo 0; }
   sleep() { rm -f "$debug_state/active"; }
-  monitor_desktop() { wait "$!"; grep -qx resume "$debug_command.calls"; }
+  monitor_desktop() { wait ${!-}; grep -qx resume "$debug_command.calls"; }
   rescue_wait_boot_output() { :; }
   rescue_record() { :; }
   rescue_menu() { :; }

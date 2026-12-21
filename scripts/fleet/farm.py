@@ -179,7 +179,7 @@ def run_script(cfg, worker, commit, run_id, targets, mode):
     tree, out = dirs(cfg, worker, commit)
     rundir = "%s/%s" % (out, run_id)
     cache = worker.get("cache_url", cfg["cache_url"])
-    flags = ["--config=%s" % prof["bazel"]["config"], "--remote_cache=" + cache, "--remote_timeout=60s", "--keep_going",
+    flags = ["--config=%s" % prof["bazel"]["config"], "--remote_cache=" + cache, "--remote_timeout=60s", "--keep_going", "--skip_incompatible_explicit_targets",
              "--jobs=%d" % worker.get("jobs", prof["bazel"]["jobs"]), "--curses=no", "--color=no", "--noshow_progress",
              "--test_env=PATH=$HOME/bz/bin:" + PATH_TAIL, "--target_pattern_file=%s/targets.txt" % rundir]
     if mode == "fill":

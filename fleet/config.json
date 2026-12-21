@@ -6,7 +6,8 @@
     "lua54",
     "python312",
     "bash",
-    "tmux"
+    "tmux",
+    "flock"
   ],
   "private_bin": {
     "directory": "~/bz/bin",
