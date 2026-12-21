@@ -380,6 +380,7 @@ def run_import(args):
     present = {r[2] for r in rows}
     extra = set()
     tsv_specs = {}
+    index_specs = {spec["file"]: spec for spec in sl.get("json_index", [])}
     for spec in sl["tsv_paths"]:
         tsv_specs[spec["file"]] = spec
         with open(os.path.join(args.source, spec["file"]), encoding="utf-8") as fh:
@@ -450,13 +451,17 @@ def run_import(args):
             with open(src, "rb") as f:
                 data = f.read()
             link = None
-            if path in tsv_specs:
+            if path in index_specs:
+                data = rewrite_ports_index(data.decode("utf-8"), pm, args.repo, rw).encode("utf-8")
+            elif path in tsv_specs:
                 data = rewrite_tsv(data.decode("utf-8"), tsv_specs[path], pm, args.repo, rw).encode("utf-8")
             elif is_bazel_file(base):
                 text = data.decode("utf-8")
                 if sl["drop_calls"]:
                     text, _ = _drop_calls(text, sl["drop_calls"])
                 text = rw.text(text, path)
+                for rep in sl.get("replace_text", []):
+                    text = text.replace(rep["from"], rep["to"])
                 data = text.encode("utf-8")
         if _write(dst, data, link, mode == "100755"):
             written += 1
@@ -492,6 +497,30 @@ def run_import(args):
 def sl_prefix_selected(sl, path):
     """{path} when a prefix of the slice's own select covers the path, else the empty set."""
     return {path} if any((path + "/").startswith(_dirp(s)) or path == s for s in sl["select"]) else set()
+
+
+def rewrite_ports_index(text, pm, repo, rw):
+    """Rewrite the ports index (bazel/ports_index.json): every origin entry gains "pkg", the monorepo package of the port
+    (the hub keys stay origin-derived, so @ports_hub//:<cat>_<port>_src references need no rewrite), and its label
+    fields (distinfo, build_file, golock) are mapped.  An entry whose origin is not mapped (ports-mgmt) is dropped."""
+    data = json.loads(text)
+    out = {}
+    for origin, e in data.items():
+        pkg = pm.map(repo, origin)
+        if pkg is None:
+            rw._bump("index-entry-dropped")
+            continue
+        e = dict(e)
+        e["pkg"] = pkg
+        for k in ("distinfo", "build_file", "golock"):
+            m = WHOLE_LABEL_RE.match(e[k]) if k in e else None
+            if m:
+                new = rw.label(m.group(1), m.group(2), "ports_index.json:" + origin)
+                if new:
+                    e[k] = new
+        out[origin] = e
+        rw._bump("index-entry")
+    return "{\n" + ",\n".join("%s: %s" % (json.dumps(k), json.dumps(v)) for k, v in out.items()) + "\n}\n"
 
 
 def rewrite_tsv(text, spec, pm, repo, rw):
