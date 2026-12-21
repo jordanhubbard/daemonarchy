@@ -1,0 +1,45 @@
+# libdrm 2.4.134 (meson).  Replaces the port graphics/libdrm.  Options as the port Makefile sets them: no valgrind, no cairo tests,
+# no omap, exynos, freedreno, vc4, etnaviv or nouveau; intel and vmwgfx on amd64 only.  Differences: man pages are off (they need
+# rst2man from py-docutils, a Python tool; the pages are not part of the default closure).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "libdrm",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/graphics/libdrm/src"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload \
+    -Dvalgrind=disabled -Dcairo-tests=disabled -Dman-pages=disabled \
+    -Domap=disabled -Dexynos=disabled -Dfreedreno=disabled -Dfreedreno-kgsl=false -Dvc4=disabled -Detnaviv=disabled -Dnouveau=disabled \
+    $ARCH_ARGS
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = select({
+        "@platforms//cpu:x86_64": {
+            "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+            "ARCH_ARGS": "-Dvmwgfx=enabled -Dintel=enabled",
+        },
+        "//conditions:default": {
+            "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+            "ARCH_ARGS": "-Dvmwgfx=disabled -Dintel=disabled",
+        },
+    }),
+    origin = "graphics/libdrm",
+    owner = "desktop",
+    pname = "libdrm",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2.4.134",
+    deps = ["//pkgs/devel/libpciaccess"],
+)
