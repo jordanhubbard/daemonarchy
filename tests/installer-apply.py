@@ -392,6 +392,38 @@ class InstallTests(Base):
         w.runner().run(w.plan)
         self.assertEqual(sorted(n for n in os.listdir(w.root + "/nix/var/nix/profiles") if n.endswith("-link")), ["system-1-link"])
 
+    def test_a_non_default_package_can_be_added_after_the_install(self):
+        """Packages added later (the app installation path) use the same verified fetch, unpack and layout on the installed system:
+        the new path is added, what is installed stays and is skipped, no generation is made, and the files are recorded."""
+        w = World(self.tmp)
+        w.runner().run(w.plan)
+        before = sorted(os.listdir(w.root + "/nix/store"))
+        tmp2 = os.path.join(self.tmp, "later")
+        os.makedirs(tmp2)
+        extra = h32("d") + "-extra-1"
+        store2, paths2 = make_store(tmp2, with_kernel=False, extra={extra: (["f 0555 0555 usr/bin/extra"], {"usr/bin/extra": (0o555, b"#!/bin/sh\necho extra\n")})})
+        dist2, digest2 = pack_set(tmp2, store2, paths2)
+        ctx = ap.Context(w.config, exec_fn=w.rec, events=io.StringIO(), dev_root=w.dev, medium_root=w.medium, machine="amd64", log=w.logs.append)
+        params = {"set": digest2, "sources": [dist2], "trusted_keys": [keytext("rel-1")], "allow_unsigned_dev": False, "target": w.root}
+        ap.h_fetch(ctx, params)
+        ap.h_unpack(ctx, params)
+        ap.h_layout(ctx, params)
+        after = sorted(os.listdir(w.root + "/nix/store"))
+        self.assertEqual(sorted(set(after) - set(before)), [extra])
+        self.assertEqual(read(w.root + "/usr/bin/extra"), "#!/bin/sh\necho extra\n")
+        self.assertIn("2 already present", " ".join(w.logs))                  # foo and etc were installed by the first install
+        self.assertEqual(sorted(n for n in os.listdir(w.root + "/nix/var/nix/profiles") if n.endswith("-link")), ["system-1-link"])
+        self.assertEqual(pkglayout.verify_records(w.root, w.root + "/nix/store"), [])
+        # the same set, signed by a key nobody trusts, adds nothing
+        tmp3 = os.path.join(self.tmp, "untrusted")
+        os.makedirs(tmp3)
+        store3, paths3 = make_store(tmp3, with_kernel=False, extra={h32("f") + "-evil-1": (["f 0555 0555 usr/bin/evil"], {"usr/bin/evil": (0o555, b"x")})})
+        dist3, digest3 = pack_set(tmp3, store3, paths3, signer="other-1")
+        bad = dict(params, set=digest3, sources=[dist3])
+        with self.assertRaises(ap.StepError):
+            ap.h_fetch(ctx, bad)
+        self.assertFalse(os.path.exists(w.root + "/usr/bin/evil"))
+
     def test_unsigned_set_refused_and_rolled_back(self):
         w = World(self.tmp, sign_set=False)
         with self.assertRaises(ap.InstallFailed) as cm:
