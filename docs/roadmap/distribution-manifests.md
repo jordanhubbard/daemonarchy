@@ -144,3 +144,6 @@ tcp_wrappers is not part of 1.7 (no libwrap, no `hosts.allow`; the access contro
 - Exists and tested (30 tests): the schema and validator, digests, composition, components, arch filtering, build-dependency separation, the closure over an index, set creation with the manifest recorded (and a real unpack of the result), the catalog (checked against the installer's own parser) and the two shipped manifests.
 - Not done: the closure tool that builds `index.json` from Bazel and Nix outputs ([closure doc](monorepo-closure.md)); installer support for components; manifest signing; a signature scheme beyond the provisional message; a Bazel rule that builds a set from a manifest.
 - The 1.6 files `overlay/usr/local/share/daemonarchy-installer/profiles/*.packages` are the ancestors of these manifests; they stay for 1.6.x.
+
+
+Python (operator, 2026-12-21): the base manifest has no Python root and the check fails on one; the desktop manifest lists `port:lang/python3` as a root only while `build/closure/python-allowlist.txt` (default desktop components that need Python at run time, each with a reason) is not empty. Python is optional otherwise.

@@ -137,20 +137,17 @@ Answer: **no default-closure component needs it, and the installer does not use 
 
 **No-MTA leftovers, decided by default (operator may reverse):** `mail(1)` (`//pkgs/mail/mail`, with its test) and `comsat` are excluded from //:world as MTA-side components; `biff` and `from` stay (they read local mail only). `periodic` no longer pipes to `mail` by default (outputs are files). `at`/`atrun`, `pw` welcome mail and `lpd` error mail: see the source changes in this PR; each keeps its mail path when an MTA is installed and logs to syslog otherwise.
 
-**Python is optional.** `lang/python3`, `lang/python312` and `databases/py-sqlite3` moved from the base roots to `optional` (`default: false`). `check_targets.py` fails on a default port entry that is a Python or `py-*` origin, and, given `--ports-tree /usr/ports`, on a default port whose run or library dependencies, or `USES=python`, reach one (it reads the same Makefiles as `default_closure.py`). Default components that need Python at run time today (static reading; the owning agent replaces or drops each):
+**Python: none in base, allowlisted in desktop (operator refinement 2026-12-21).** FreeBSD base does not depend on Python, so the base set has no Python entry and no default base port may need it at run time. Python may be installed when really necessary, but it brings a large, version-dependent ecosystem, so avoid it wherever there is an option. The desktop set lists `lang/python3` as a root only while `build/closure/python-allowlist.txt` is not empty; that file names each default desktop component that needs Python and why. `check_targets.py` fails on any Python or `py-*` ref in base, on a desktop one with an empty allowlist, on a default port whose run or library dependencies (or unconditional `USES=python`, not `build`, `test` or `env`) reach Python and is not allowlisted (with `--ports-tree /usr/ports`), and on stale allowlist entries. Current allowlist, found on msibsd: udiskie, x11-wm/daemonarchy, x11-wm/omarchy, hyprland, aquamarine, hyprland-preview-share-picker (through libinput `python:run`), chromium and aether (through libsecret), epiphany (through graphene); each is a candidate to remove by building the dependency without Python. `devel/git` and `sysutils/nix` no longer match (the git Python is an option; libcpuid's is `python:test`). Python scripts in the default tree itself, for the owning agent to replace or drop:
 
 | Component | Where |
 |---|---|
-| `sysutils/udiskie` (desktop) | Python application; its dependencies include py-docopt, py-pygobject, py-pyyaml |
-| `x11-wm/daemonarchy`, `x11-wm/omarchy` ports | 226 missing dependencies including py-pygobject |
 | `sysutils/daemonarchy-pkg` | `bin/daemonarchy-pkg` and `bin/daemonarchy-pkg-helper` use a python shebang |
 | `daemonarchy-gpu-report` | `overlay/usr/local/bin/`, python |
 | installer | `progress-dashboard.py`, `progress-model.py`, `platform-boot.py`, `sound.py`, `charm.py`, `debug-events.py`, and the python scripts `login-trace`, `parallel-fetch`, `install-views`, `daemonarchy-extensions`, `pkg-events`, `install-trace-sampler` under `overlay/usr/local/libexec/daemonarchy-installer/`; `secureboot-options`, `install-trace`, `dashboard`, `debug-observe`, `charm` and `sound` mention python |
 | `daemonarchy-visual` | `overlay/usr/local/lib/daemonarchy-visual/` (`plugin_child.py`, `window_view.py`) |
-| installer package lists | `overlay/usr/local/share/daemonarchy-installer/profiles/base.packages` lists python3 and python312 |
+| installer package lists | `overlay/usr/local/share/daemonarchy-installer/profiles/base.packages` lists python3 and python312, which the base set may not |
 | `farmd` | `system/farmd/etc/farmd.service` mentions python |
-| `pyzfs` (`zfs allow`, `holds`, `userspace`) | `pkgs/misc/opensolaris/.../pyzfs`, python; ships only if the //:world or a default root includes it |
-| `gdb` | not in a default root today (no `gdb` root found); its Python scripting is an option |
+| `pyzfs` (`zfs allow`, `holds`, `userspace`) | `pkgs/misc/opensolaris/.../pyzfs`, python; ships only if //:world or a default root includes it |
 | rc and periodic scripts | none use Python (shell only) |
 
 ## Items not scheduled to any agent

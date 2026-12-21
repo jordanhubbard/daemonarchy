@@ -70,7 +70,7 @@
   "optional": [
     {
       "ref": "port:lang/python3",
-      "note": "Python is optional (operator, 2026-12-21): nothing in the default set may need it at install or run time",
+      "note": "Python is not in the base set (operator, 2026-12-21); the desktop lists python3 as a root only for the components in build/closure/python-allowlist.txt",
       "default": false
     },
     {
