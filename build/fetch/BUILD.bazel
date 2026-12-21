@@ -5,4 +5,8 @@ exports_files([
     "freebsd-path-map.json",
     "genpathmap.py",
     "monoimport.py",
+    "source_ref.bzl",
+    "source_ref.py",
+    "source_refs.json",
+    "tree_digest.py",
 ])
