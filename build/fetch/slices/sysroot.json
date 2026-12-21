@@ -1,0 +1,13 @@
+{
+  "description": "Slice 2 (MONO-001): the hermetic sysroot, the C toolchain and what the sysroot's generated headers need (rpcgen, compile_et, libmagic, ncurses and krb5 header generators), plus the header sources the sysroot manifest names.",
+  "select": [
+    "sysroot", "toolchain", "include",
+    "contrib/file", "contrib/ncurses", "crypto/krb5", "krb5/include", "krb5/lib/gssapi", "krb5/lib/kadm5clnt",
+    "krb5/lib/krb5", "krb5/util/compile_et", "krb5/util/profile", "lib/libmagic", "lib/ncurses/tinfo", "usr.bin/rpcgen",
+    "contrib/expat/lib/expat.h", "contrib/expat/lib/expat_external.h", "COPYRIGHT",
+    "share/examples/etc/bsd-style-copyright", "sys/sys/param.h"
+  ],
+  "tsv_paths": [{"file": "sysroot/manifest.txt", "columns": {"F": [2], "A": [3]}}],
+  "drop_calls": ["nix_package", "fs_image"],
+  "prune_excluded_labels": true
+}

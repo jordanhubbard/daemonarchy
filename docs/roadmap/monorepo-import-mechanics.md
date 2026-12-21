@@ -231,10 +231,45 @@ FILE SETS EQUAL modulo the path map
 
 The staged binaries are byte-identical on both CPUs. A file list of one file is a weak test of set equality; what the slice proves is that the mapping, the rewriting, the filtered member list and the `obj_stage` rule work end to end, and that the staged path is the mapped path. Set equality over thousands of files is what slices 3 and 4 add.
 
+## Slice 2: the hermetic sysroot, the toolchain and what they load
+
+Imported (importer output, slices `sysroot`, `libc`, `sysroot-deps`): `sysroot/` and `toolchain/` to `build/sysroot` and `build/toolchain`; `include/`; the packages whose generators make the sysroot's generated headers (`usr.bin/rpcgen`, `lib/libmagic`, `lib/ncurses/tinfo`, `contrib/file`, `contrib/ncurses`, `crypto/krb5`, `krb5/{include,lib/*,util/*}`); the **3,848 header sources named by `sysroot/manifest.txt`**, selected from the table itself (`tsv_paths` in the slice) and the table's source column rewritten (`rewrite_tsv`); `lib/libc` (the sysroot BUILD file loads `lib/libc/libc.bzl`, so the package has to exist; it is the whole package without its tests, which load `build/ltest.bzl` and `lib/libc++`); the `.bzl` files the sysroot packages load (`krb5/mit.bzl`, `lib/libz`). 8,900 files in all.
+
+Hand-written, in separate commits: the hand-written `build/sysroot/BUILD.bazel` and `build/toolchain/*` (smaller ports of the same files) are removed in favour of the originals; the ABI fingerprint moves to `//build/abi` (its two uses in `build/tests` follow); `build/sysroot/repo.bzl` builds three paths from components (`ws.get_child("sys", "sys", "param.h")`, `COPYRIGHT`, the copyright template) that no string scan sees, edited to the mapped paths; `MODULE.bazel` declares `freebsd_sysroot` with the mapped `extras`; `.bazelrc` sets `--//build/sysroot:hermetic_link=false` until `lib/libc` is built hermetically (the imported default is on).
+
+Findings that changed the importer while doing this slice (each has a test):
+
+1. **Collisions across slices.** Stripping legacy install directories made `bin/tests`, `lib/tests`, ... all land on `pkgs/core/tests`, and `krb5/BUILD.bazel` landed on the same file as `krb5/lib/krb5/BUILD.bazel`; the second import silently overwrote the first. The importer now refuses a destination another source path already owns, `scan` reports destination collisions over the whole tree (none left), `krb5` keeps its layout and the per-directory `tests` directories go to `tests/freebsd/legacy/<dir>`.
+2. **Strings with escapes.** A genrule command containing `\"` was skipped whole, leaving `$(location //lib/libmagic:config.h)` pointing at the old label while `srcs` was mapped. Labels and paths are now rewritten in such strings; the match characters cannot contain a backslash.
+3. **The manifest names headers of non-target architectures and of left-behind components** (`sys/arm/include`, `sys/i386/include`, `lib/msun/arm`, sendmail's `libmilter`, `tcpd.h`: 57 rows). The rows are dropped; the sysroot stages 16 headers fewer on amd64 and 44 fewer on arm64.
+4. **`@freebsd_sysroot//:tree/<path>`** labels embed a source path; they are mapped.
+5. Slices that import part of what a later slice imports share files: removal of a file no longer produced is skipped when another slice's provenance lists it.
+
+Result, `bazel build //:world` with hermetic headers on in both trees (`-nostdinc` in the compile action of both; the sysroot's generators, `rpcgen` among them, were built by the imported toolchain, 74 actions on amd64, 71 on aarch64):
+
+```text
+amd64:   87cab0352bbf08ebf427900095daa8fa587584510a9d75a649f5e52ddcbe1be5  bin/echo/echo (src) == pkgs/core/echo/echo (monorepo)
+aarch64: a04975ad479cff379b675f783fc4c6600b9cb40ca402be90fdbb8ae23137d14e  bin/echo/echo (src) == pkgs/core/echo/echo (monorepo)
+stagecmp: FILE SETS EQUAL modulo the path map (both CPUs)
+```
+
+The stronger check for this slice is the staged include tree. Comparing the `freebsd_sysroot` repository of the source tree and of the monorepo, file by file with SHA-256: amd64 3,742 files in the source, 3,726 in the monorepo; arm64 3,750 and 3,706; **no file of the monorepo's tree differs from or is missing in the source's, and the only files missing are the dropped rows** (finding 3). The listings of both CPUs are in `verification/mono-import/sysroot-*`.
+
+Not exercised: `--//build/sysroot:hermetic_link` (needs `lib/libc` and `lib/csu` built here, slice 3), `--//build/sysroot:native_cc` (needs the in-tree clang and lld, which are in the `usr.bin/clang` and `lib/clang` slice): both labels exist and dangle until then.
+
+### The 13 references to left-behind packages, decided per consumer
+
+| Consumer | References | Decision |
+|---|---|---|
+| `nix/comp_{bin,hand,lib,libexec,sbin,stand,usr_bin,usr_sbin}.bzl` (legacy Nix component lists, nine files) | rmail, boot1/loader, libmilter and libwrap, sendmail tools and tcpd and tftpd, ipf, stand, telnet and vacation, bsdinstall and ntp and wpa and pkg and ppp and sendmail | Not edited by hand. They are lists of labels like the world members; the `nix/` slice filters them with the member-list filter (`filter_member_lists`, extended to the `comp_*.bzl` lists), so labels of excluded packages disappear. |
+| `secure/usr.sbin/sshd`, `secure/libexec/sshd-session`, `usr.sbin/ypserv` | `lib/libwrap` (tcp_wrappers) | The dependency and its `-DLIBWRAP` define are removed in the hand-written commit of the slice that imports them. `hosts.allow` is no longer honoured by sshd and ypserv; `sshd_config` `AllowUsers`/`Match` and the packet filter are the access controls. (`inetd`, `rpcbind`, `bsnmpd` and `opensm` list it as a plain dependency and are pruned by the importer.) |
+| `share/sendmail` | `contrib/sendmail` | Excluded with sendmail. |
+| `usr.sbin/efibootmgr`, `lib/libefivar`, `usr.sbin/efivar` | `stand/efi/include`, `stand/efi/libefi` | These userland EFI variable tools stay. The two directories they compile from are the exception to the `stand/` exclusion (the map's `except` list) and go to `pkgs/sys/efi/{include,libefi}`; the loader itself is not imported (BOOT-001). |
+
 ## Not done
 
-- Only slice 1 is imported. The hermetic sysroot and toolchain, the `manifest.txt` transform, the kernel, `third_party/`, ports and Nix lists, and the full-`//:world` comparison are not.
-- Nothing was built with the imported hermetic sysroot or the in-tree compiler; slice 1 uses the hand-written toolchain with the host's headers.
+- Slices 1 and 2 are imported. `usr.bin`, `usr.sbin`, `libexec`, the rest of `lib/`, `bin/` and `sbin/`, `third_party/`, the kernel, ports and Nix lists, and the full-`//:world` comparison are not.
+- Nothing was linked against the staged libc, and nothing was built with the in-tree compiler (`hermetic_link` and `native_cc` stay off).
 - Ports: the map exists, no port was imported; the `@ports_hub//:..._src` rewrite, the generated-header change and the `/usr/local` to `/usr` plist comparison are designed here and not implemented.
 - The 13 unremovable references to left-behind packages and the real consumers of `libwrap`, `tftpd`, `ipf` need per-consumer decisions.
 - The exclusions beyond the operator's original list (ntp, wpa, unbound, `libsm*`, `libtelnet`, `usr.bin/tftp`), the `third_party/` directory, tests staying with their package and the lineage deviation are decided (operator, 2026-12-20).

@@ -7,13 +7,35 @@
    "slice": "echo",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 7
+  },
+  {
+   "repo": "daemonarchy-src",
+   "slice": "libc",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 1733
+  },
+  {
+   "repo": "daemonarchy-src",
+   "slice": "sysroot",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 7157
+  },
+  {
+   "repo": "daemonarchy-src",
+   "slice": "sysroot-deps",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 9
   }
  ],
  "exclude": [
   {
    "from_repo": "daemonarchy-src",
    "prefix": "stand",
-   "reason": "replaced by intent: no i386/BIOS loaders, the daemonarchy boot path replaces the loader"
+   "reason": "replaced by intent: no i386/BIOS loaders, the daemonarchy boot path replaces the loader (BOOT-001)",
+   "except": [
+    "stand/efi/include",
+    "stand/efi/libefi"
+   ]
   },
   {
    "from_repo": "daemonarchy-src",
@@ -34,6 +56,11 @@
    "from_repo": "daemonarchy-src",
    "prefix": "targets",
    "reason": "legacy world target list"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "share/sendmail",
+   "reason": "sendmail configuration, left behind with sendmail"
   },
   {
    "from_repo": "daemonarchy-src",
@@ -1192,67 +1219,67 @@
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/lib/crypto/",
-   "to_prefix": "pkgs/security/crypto/"
+   "to_prefix": "pkgs/security/krb5/lib/crypto/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/lib/gssapi/",
-   "to_prefix": "pkgs/security/gssapi/"
+   "to_prefix": "pkgs/security/krb5/lib/gssapi/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/lib/kadm5clnt/",
-   "to_prefix": "pkgs/security/kadm5clnt/"
+   "to_prefix": "pkgs/security/krb5/lib/kadm5clnt/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/lib/kadm5srv/",
-   "to_prefix": "pkgs/security/kadm5srv/"
+   "to_prefix": "pkgs/security/krb5/lib/kadm5srv/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/lib/kdb/",
-   "to_prefix": "pkgs/security/kdb/"
+   "to_prefix": "pkgs/security/krb5/lib/kdb/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/lib/krad/",
-   "to_prefix": "pkgs/security/krad/"
+   "to_prefix": "pkgs/security/krb5/lib/krad/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/lib/krb5/",
-   "to_prefix": "pkgs/security/krb5/"
+   "to_prefix": "pkgs/security/krb5/lib/krb5/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/lib/rpc/",
-   "to_prefix": "pkgs/security/rpc/"
+   "to_prefix": "pkgs/security/krb5/lib/rpc/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/libexec/kadmind/",
-   "to_prefix": "pkgs/security/kadmind/"
+   "to_prefix": "pkgs/security/krb5/libexec/kadmind/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/libexec/kdc/",
-   "to_prefix": "pkgs/security/kdc/"
+   "to_prefix": "pkgs/security/krb5/libexec/kdc/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/libexec/kprop/",
-   "to_prefix": "pkgs/security/kprop/"
+   "to_prefix": "pkgs/security/krb5/libexec/kprop/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/libexec/kpropd/",
-   "to_prefix": "pkgs/security/kpropd/"
+   "to_prefix": "pkgs/security/krb5/libexec/kpropd/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/libexec/kproplog/",
-   "to_prefix": "pkgs/security/kproplog/"
+   "to_prefix": "pkgs/security/krb5/libexec/kproplog/"
   },
   {
    "from_repo": "daemonarchy-src",
@@ -1292,87 +1319,87 @@
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/gss-client/",
-   "to_prefix": "pkgs/security/gss-client/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/gss-client/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/kadmin/",
-   "to_prefix": "pkgs/security/kadmin/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/kadmin/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/kdestroy/",
-   "to_prefix": "pkgs/security/kdestroy/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/kdestroy/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/kinit/",
-   "to_prefix": "pkgs/security/kinit/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/kinit/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/klist/",
-   "to_prefix": "pkgs/security/klist/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/klist/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/kpasswd/",
-   "to_prefix": "pkgs/security/kpasswd/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/kpasswd/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/ksu/",
-   "to_prefix": "pkgs/security/ksu/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/ksu/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/kswitch/",
-   "to_prefix": "pkgs/security/kswitch/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/kswitch/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/ktutil/",
-   "to_prefix": "pkgs/security/ktutil/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/ktutil/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/kvno/",
-   "to_prefix": "pkgs/security/kvno/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/kvno/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/sclient/",
-   "to_prefix": "pkgs/security/sclient/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/sclient/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.bin/sim_client/",
-   "to_prefix": "pkgs/security/sim_client/"
+   "to_prefix": "pkgs/security/krb5/usr.bin/sim_client/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.sbin/gss-server/",
-   "to_prefix": "pkgs/security/gss-server/"
+   "to_prefix": "pkgs/security/krb5/usr.sbin/gss-server/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.sbin/kadmin.local/",
-   "to_prefix": "pkgs/security/kadmin.local/"
+   "to_prefix": "pkgs/security/krb5/usr.sbin/kadmin.local/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.sbin/kdb5_util/",
-   "to_prefix": "pkgs/security/kdb5_util/"
+   "to_prefix": "pkgs/security/krb5/usr.sbin/kdb5_util/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.sbin/sim_server/",
-   "to_prefix": "pkgs/security/sim_server/"
+   "to_prefix": "pkgs/security/krb5/usr.sbin/sim_server/"
   },
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "krb5/usr.sbin/sserver/",
-   "to_prefix": "pkgs/security/sserver/"
+   "to_prefix": "pkgs/security/krb5/usr.sbin/sserver/"
   },
   {
    "from_repo": "daemonarchy-src",
@@ -6196,23 +6223,98 @@
   },
   {
    "from_repo": "daemonarchy-src",
-   "from_prefix": "krb5/lib/",
-   "to_prefix": "pkgs/security/"
+   "from_prefix": "bin/tests/",
+   "to_prefix": "tests/freebsd/legacy/bin/"
   },
   {
    "from_repo": "daemonarchy-src",
-   "from_prefix": "krb5/libexec/",
-   "to_prefix": "pkgs/security/"
+   "from_prefix": "sbin/tests/",
+   "to_prefix": "tests/freebsd/legacy/sbin/"
   },
   {
    "from_repo": "daemonarchy-src",
-   "from_prefix": "krb5/usr.bin/",
-   "to_prefix": "pkgs/security/"
+   "from_prefix": "usr.bin/tests/",
+   "to_prefix": "tests/freebsd/legacy/usr.bin/"
   },
   {
    "from_repo": "daemonarchy-src",
-   "from_prefix": "krb5/usr.sbin/",
-   "to_prefix": "pkgs/security/"
+   "from_prefix": "usr.sbin/tests/",
+   "to_prefix": "tests/freebsd/legacy/usr.sbin/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "libexec/tests/",
+   "to_prefix": "tests/freebsd/legacy/libexec/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "lib/tests/",
+   "to_prefix": "tests/freebsd/legacy/lib/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "secure/lib/tests/",
+   "to_prefix": "tests/freebsd/legacy/secure-lib/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "secure/libexec/tests/",
+   "to_prefix": "tests/freebsd/legacy/secure-libexec/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "secure/usr.bin/tests/",
+   "to_prefix": "tests/freebsd/legacy/secure-usr.bin/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "secure/usr.sbin/tests/",
+   "to_prefix": "tests/freebsd/legacy/secure-usr.sbin/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "cddl/lib/tests/",
+   "to_prefix": "tests/freebsd/legacy/cddl-lib/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "cddl/libexec/tests/",
+   "to_prefix": "tests/freebsd/legacy/cddl-libexec/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "cddl/usr.bin/tests/",
+   "to_prefix": "tests/freebsd/legacy/cddl-usr.bin/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "cddl/usr.sbin/tests/",
+   "to_prefix": "tests/freebsd/legacy/cddl-usr.sbin/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "cddl/sbin/tests/",
+   "to_prefix": "tests/freebsd/legacy/cddl-sbin/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "secure/tests/",
+   "to_prefix": "tests/freebsd/legacy/secure/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "cddl/tests/",
+   "to_prefix": "tests/freebsd/legacy/cddl/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "stand/efi/include/",
+   "to_prefix": "pkgs/sys/efi/include/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "stand/efi/libefi/",
+   "to_prefix": "pkgs/sys/efi/libefi/"
   },
   {
    "from_repo": "daemonarchy-src",
