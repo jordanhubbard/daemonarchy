@@ -15,3 +15,47 @@
 //drivers/native/aout/...  # sys/modules/aout: a.out support is not built for amd64 or arm64
 //third_party/pnpinfo:pnpinfo  # contrib/pnpinfo: not part of the world
 //tests/linuxabi:linuxabi_conformance  # hand-written conformance test, not a program of the system
+
+# Members of packages that only their dependencies' closure brought in (slice 3 imports lib/, bin/ and sbin/ whole; the rest of the
+# tree follows). Each is a member again when its own slice lands: delete its line there and run build/gen_world_members.py.
+//kernel/core/crypto:test00  # sys/crypto: its slice has not landed
+//pkgs/containers/virtual_oss:virtual_bt_speaker  # usr.sbin/virtual_oss: its slice has not landed
+//pkgs/containers/virtual_oss:virtual_oss  # usr.sbin/virtual_oss: its slice has not landed
+//pkgs/containers/virtual_oss:virtual_oss_cmd  # usr.sbin/virtual_oss: its slice has not landed
+//pkgs/core/flua:fbsd.so  # libexec/flua: its slice has not landed
+//pkgs/core/flua:flua  # libexec/flua: its slice has not landed
+//pkgs/core/flua:freebsd/kenv.so  # libexec/flua: its slice has not landed
+//pkgs/core/flua:freebsd/sys/linker.so  # libexec/flua: its slice has not landed
+//pkgs/core/flua:hash.so  # libexec/flua: its slice has not landed
+//pkgs/core/flua:jail.so  # libexec/flua: its slice has not landed
+//pkgs/core/flua:lfs.so  # libexec/flua: its slice has not landed
+//pkgs/core/flua:ucl.so  # libexec/flua: its slice has not landed
+//pkgs/core/flua:yaml.so  # libexec/flua: its slice has not landed
+//pkgs/core/printf:printf  # usr.bin/printf: its slice has not landed
+//pkgs/core/rpcgen:rpcgen  # usr.bin/rpcgen: its slice has not landed
+//pkgs/dev/clang/clang-tblgen:clang-tblgen  # usr.bin/clang/clang-tblgen: its slice has not landed
+//pkgs/dev/clang/lldb-tblgen:lldb-tblgen  # usr.bin/clang/lldb-tblgen: its slice has not landed
+//pkgs/dev/clang/llvm-min-tblgen:llvm-min-tblgen  # usr.bin/clang/llvm-min-tblgen: its slice has not landed
+//pkgs/dev/clang/llvm-tblgen:llvm-tblgen  # usr.bin/clang/llvm-tblgen: its slice has not landed
+//pkgs/net/bsnmpd/gensnmptree:gensnmptree  # usr.sbin/bsnmpd/gensnmptree: its slice has not landed
+//pkgs/net/rpc.umntall:rpc.umntall  # usr.sbin/rpc.umntall: its slice has not landed
+//pkgs/net/rpc.yppasswdd:rpc.yppasswdd  # usr.sbin/rpc.yppasswdd: its slice has not landed
+//pkgs/net/rtsold:rtsold  # usr.sbin/rtsold: its slice has not landed
+//pkgs/security/krb5/lib/crypto:libk5crypto.so.122  # krb5/lib/crypto: its slice has not landed
+//pkgs/security/krb5/lib/gssapi:libgssapi_krb5.so.122  # krb5/lib/gssapi: its slice has not landed
+//pkgs/security/krb5/lib/kadm5clnt:libkadm5clnt_mit.so.122  # krb5/lib/kadm5clnt: its slice has not landed
+//pkgs/security/krb5/lib/krb5:libkrb5.so.122  # krb5/lib/krb5: its slice has not landed
+//pkgs/security/krb5/util/et:libcom_err.so.122  # krb5/util/et: its slice has not landed
+//pkgs/security/krb5/util/support:libkrb5support.so.122  # krb5/util/support: its slice has not landed
+//pkgs/security/libcrypto:libcrypto.so.35  # secure/lib/libcrypto: its slice has not landed
+//pkgs/security/libssh:libprivatessh.so.5  # secure/lib/libssh: its slice has not landed
+//pkgs/security/libssl:libssl.so.35  # secure/lib/libssl: its slice has not landed
+//pkgs/storage/libavl:libavl.so.2  # cddl/lib/libavl: its slice has not landed
+//pkgs/storage/libnvpair:libnvpair.so.2  # cddl/lib/libnvpair: its slice has not landed
+//pkgs/storage/libspl:libspl.so.2  # cddl/lib/libspl: its slice has not landed
+//pkgs/storage/libumem:libumem.so.2  # cddl/lib/libumem: its slice has not landed
+//pkgs/storage/libzfs:libzfs.so.4  # cddl/lib/libzfs: its slice has not landed
+//pkgs/storage/libzfs_core:libzfs_core.so.2  # cddl/lib/libzfs_core: its slice has not landed
+//pkgs/storage/libzfsbootenv:libzfsbootenv.so.1  # cddl/lib/libzfsbootenv: its slice has not landed
+//pkgs/storage/libzutil:libzutil.so.2  # cddl/lib/libzutil: its slice has not landed
+//tests/freebsd-tools/diag/prtblknos:prtblknos  # tools/diag/prtblknos: its slice has not landed
