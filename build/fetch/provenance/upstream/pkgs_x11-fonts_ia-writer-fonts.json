@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/x11-fonts/ia-writer-fonts",
+ "url": "https://codeload.github.com/iaolo/iA-Fonts/tar.gz/f32c04c3058a75d7ce28919ce70fe8800817491b",
+ "version": "20230616",
+ "license": "OFL-1.1",
+ "origin": "x11-fonts/ia-writer-fonts",
+ "tarball_sha256": "826767eaea4ce43ccb7ca71327a5c63ac31206b99df400699e6744df6104e1b5",
+ "imported_patches": [],
+ "result_digest": "d7fc76511435537ebea5381a8a9efad0bc50dddff39a3cee4995a8d514364160"
+}

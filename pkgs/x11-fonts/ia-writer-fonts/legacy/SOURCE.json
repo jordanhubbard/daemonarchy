@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/iaolo/iA-Fonts/tar.gz/b337fe1a4c93026268f70e4b2678371f3e89e2ce",
+ "sha256": "ac34b1494e58e28aadce1220a342757a29225dc84d2ee83748dca047927e5792",
+ "strip_prefix": "iA-Fonts-b337fe1a4c93026268f70e4b2678371f3e89e2ce",
+ "version": "b337fe1",
+ "license": "OFL-1.1",
+ "origin": "x11-fonts/ia-writer-fonts",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "be38038d965c9ebe24042cdb09dc5f1209d9b94e954d1748e598fcf2aa9f19c2"
+}
