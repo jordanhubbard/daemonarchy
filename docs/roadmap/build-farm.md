@@ -32,6 +32,30 @@ counts, remote cache hits and hit rate, tests executed and passed, failed target
 `fill` uploads results and ignores cached ones, so every action runs. `proof` runs the whole list for one ABI on one
 worker with a fresh output root and no uploads: every action must then be a `remote cache hit`.
 
+## First run (2026-12-21, main at the INSTALL-001 dataset commit)
+
+Three amd64 workers (24, 16 and 8 CPUs) and two aarch64 VMs (8 and 10 CPUs), 1615 targets per ABI, all five at once, shared
+cache, cache ignored on read (`fill`). Wall time 4118 s; the slowest worker (16 CPUs) set it because the static shares are
+equal in target count, not in cost: one worker drew `libllvm` and `libclang`, which take about an hour on 16 CPUs. Split
+by measured cost (the report's per-worker seconds) rather than by count when that matters.
+
+| Worker | Targets | Seconds | Actions | Tests passed |
+|---|---|---|---|---|
+| amd64, 24 CPU | 807 | 1671 | 20868 | 49 of 51 |
+| amd64, 16 CPU | 538 | 4085 | 16382 | 33 of 33 |
+| amd64, 8 CPU | 269 | 1166 | 9270 | 16 of 16 |
+| aarch64, 8 CPU | 717 | 1271 | 18330 | 41 of 43 |
+| aarch64, 10 CPU | 897 | 1501 | 21788 | 54 of 57 |
+
+Proof run (`proof`, one amd64 worker, whole list, fresh output root, no uploads): 27546 actions, 18887 remote cache hits
+(68.6%), 6780 internal (no cache applies), 1980 run locally; 98 of 101 tests came from the cache. Compile and link actions
+of sampled programs and libraries were hits except one local action per package set, so the proof is not yet "every
+action is a hit": the remaining local actions are not identified.
+
+Failures seen on main, not caused by the farm: `//tests:installer_apply_py` inputs name `//:tests/installer-apply.py`, which
+the root package does not export (loading errors); `docs_lifecycle_py` and `docs_release_sync_py` fail on a `git archive`
+tree and on some workers; `//pkgs/core/libc/tests:gen/timespec_getres_test` fails to link on one amd64 worker.
+
 ## Not covered
 
 Cold `//:world` builds with the cache off are separate and are started by the operator once the import is complete.
