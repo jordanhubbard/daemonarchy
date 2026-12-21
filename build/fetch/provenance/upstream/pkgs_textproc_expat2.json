@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/textproc/expat2",
+ "url": "https://github.com/libexpat/libexpat/releases/download/R_2_9_0/expat-2.9.0.tar.xz",
+ "version": "2.9.0",
+ "license": "MIT",
+ "origin": "textproc/expat2",
+ "tarball_sha256": "1e6371862cc31999b368c3b89b49994f0677e1bab5f1b2b85ae3741f5d803051",
+ "imported_patches": [],
+ "result_digest": "6d0caba6ba1c70f2bb106fd911d58ec4850ac4aee3740eb182b6532dd898a6c5"
+}
