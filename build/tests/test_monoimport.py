@@ -308,6 +308,10 @@ class ImportTest(unittest.TestCase):
             with open(os.path.join(dest, "build/world_members.bzl")) as f:
                 self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n    "//pkgs/core/ls:ls",\n]\n')
 
+    def test_label_cut_by_a_format_directive_keeps_its_slash(self):
+        rw = mi.Rewriter(mi.PathMap(MAP), SRC, "/nonexistent", [], None)
+        self.assertEqual(rw.text('x = ["//bin/%s/include:h" % a]', "a/BUILD.bazel"), 'x = ["//pkgs/core/%s/include:h" % a]')
+
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")

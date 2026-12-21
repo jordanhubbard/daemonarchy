@@ -239,6 +239,10 @@ class Rewriter:
             return None
         if pkg == "":
             return None  # root package: //:x, handled by explicit root rules if any
+        if pkg.endswith("/") and name is None:
+            # a label cut by a format directive ("//sys/%s/include:x"): the package is only a prefix, so its slash stays
+            r = self.label(pkg.rstrip("/"), None, here)
+            return None if r is None else r + "/"
         new = self.pm.map(self.repo, pkg)
         if new is None:
             why = self.pm.excluded(self.repo, pkg)
