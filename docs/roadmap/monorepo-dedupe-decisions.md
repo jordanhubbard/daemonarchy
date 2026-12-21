@@ -1,6 +1,7 @@
 # Deduplicating `//:world` members against ports (MONO-001)
 
-- **Status:** proposal; the Kerberos choice below is made, the rest is a policy and a per-upstream table for review
+- **Status:** active
+- **Scope / notes:** Kerberos, source-wins-over-ports, and the 2026-12-20 super-source + lockfile decision ([monorepo-supersource-architecture.md](monorepo-supersource-architecture.md)) are confirmed; `src_port.bzl` below is superseded
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending; see [the member analysis](monorepo-world-member-analysis.md) for the 212 members and 86 Kerberos members this works from
 - **Decision (operator, 2026-12-20):** pick one Kerberos and deduplicate against ports; obsolete components stay on the 1.6.x branches only.
@@ -97,9 +98,11 @@ Conflict table. "Imported" means the src counterpart is in the monorepo now. Mat
 
 A port package that remains and depends on an excluded port keeps a `//:pruned-excluded-dependency` label until its dependency is rewired: a `port` rule's `deps` need a port provider, which a src package does not give, so an adapter or a host-provided dependency is needed (open question for the Nix and lib agents).
 
-### A port provider for src packages (design, proposed)
+### A port provider for src packages (superseded 2026-12-20 by super-source `PkgOutputInfo` unification)
 
-Problem: a `port` rule takes `deps` and `tools` that must carry `PortInfo` (`root`: a tree with `usr/local/...`, `plist`, `closure`). A src package does not, so a port that depends on an origin that source wins (zstd, libevent, expat, pkgconf as a tool, ...) cannot name it: the importer prunes the label to `//:pruned-excluded-dependency` (17 today).
+> **Superseded (operator, 2026-12-20):** Do **not** implement `src_port.bzl` or wrap `src` packages in `/usr/local` `PortInfo` trees. Per [monorepo-supersource-architecture.md](monorepo-supersource-architecture.md), `port_build` / `PortInfo` / `/usr/local` are retired: third-party C/C++/system/desktop packages unpack pre-patched source in-tree under `pkgs/<domain>/<name>` and emit `PkgOutputInfo` (and `CcInfo`) under unified `/usr`, linking directly against in-tree `//pkgs/core/zstd`, `//third_party/expat`, `//third_party/libevent`, `//third_party/openssl`, and `//pkgs/core/pkgconf`. That eliminates `//:pruned-excluded-dependency` and lets `devel/libevent`, `textproc/expat2`, and `devel/pkgconf` drop cleanly as soon as `unbound` and remaining native packages migrate to `PkgOutputInfo`. The earlier draft below is retained only as historical context for why `PortInfo` failed.
+
+Problem (historical): a `port` rule takes `deps` and `tools` that must carry `PortInfo` (`root`: a tree with `usr/local/...`, `plist`, `closure`). A src package does not, so a port that depends on an origin that source wins (zstd, libevent, expat, pkgconf as a tool, ...) cannot name it: the importer prunes the label to `//:pruned-excluded-dependency` (17 today).
 
 Proposal, three small pieces:
 

@@ -1,7 +1,8 @@
 # Distribution format for 1.7: content-addressed chunks of Nix store paths (DIST-001)
 
-- **Status:** decision recorded; first working version implemented in `build/dist/` (PR #667): NAR writer, chunker, manifests, chunk store, reassembler and verifier with tests. The peer routes (`/chunks`, `/paths`, `/sets`) and a multi-source reader were added in PR #678, and the chunk sizes were measured on real old/new pairs (2026-12-20, below). Not implemented: signing, GitHub packs, an S3 server, a compiled chunker. See [Implementation status and evidence](#implementation-status-and-evidence).
-- **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy), goals NIX-001 and CACHE-001
+- **Status:** partial
+- **Scope / notes:** decision recorded; first working version implemented in `build/dist/` (PR #667): NAR writer, chunker, manifests, chunk store, reassembler and verifier with tests. The peer routes (`/chunks`, `/paths`, `/sets`) and a multi-source reader were added in PR #678, and the chunk sizes were measured on real old/new pairs (2026-12-20, below). Not implemented: signing, GitHub packs, an S3 server, a compiled chunker. See [Implementation status and evidence](#implementation-status-and-evidence).
+- **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending
 - **Operator direction (2026-12-20):** 1.7 is 100% Nix based with a different delivery model. Old-style BSD distributions (`base.txz`, `kernel.txz`, `MANIFEST`, distribution sets, `bsdinstall`'s fetch and extract steps, release set builds) are retired in `src` and in the installer; no compatibility with 1.6 is required. Installation bits come from local peers that already have them, from S3 cache servers, or from GitHub, which is the source of truth (SOT) for every distribution. The format must be friendly to sharding and caching. `bsddialog` stays as a UI library.
 

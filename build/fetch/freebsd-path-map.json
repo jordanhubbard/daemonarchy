@@ -106,6 +106,12 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "s5-hostapd",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 53
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "sysroot",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 7157
@@ -190,47 +196,37 @@
   {
    "from_repo": "daemonarchy-src",
    "prefix": "contrib/unbound",
-   "reason": "unbound is a leaf service: it comes from the port"
+   "reason": "no native Bazel build in src, the port is the only build (unbound)"
   },
   {
    "from_repo": "daemonarchy-src",
    "prefix": "usr.sbin/unbound",
-   "reason": "unbound is a leaf service: it comes from the port"
-  },
-  {
-   "from_repo": "daemonarchy-src",
-   "prefix": "usr.sbin/wpa/hostapd",
-   "reason": "hostapd comes from the port"
-  },
-  {
-   "from_repo": "daemonarchy-src",
-   "prefix": "usr.sbin/wpa/hostapd_cli",
-   "reason": "hostapd comes from the port"
+   "reason": "no native Bazel build in src, the port is the only build (unbound)"
   },
   {
    "from_repo": "daemonarchy-src",
    "prefix": "usr.bin/ftp",
-   "reason": "tnftp comes from the port"
+   "reason": "no native Bazel build in src, the port is the only build (tnftp)"
   },
   {
    "from_repo": "daemonarchy-src",
    "prefix": "contrib/tnftp",
-   "reason": "tnftp comes from the port"
+   "reason": "no native Bazel build in src, the port is the only build (tnftp)"
   },
   {
    "from_repo": "daemonarchy-src",
    "prefix": "usr.bin/wg",
-   "reason": "wireguard-tools comes from the port"
+   "reason": "no native Bazel build in src, the port is the only build (wireguard-tools)"
   },
   {
    "from_repo": "daemonarchy-src",
    "prefix": "usr.sbin/smart",
-   "reason": "smartmontools comes from the port"
+   "reason": "no native Bazel build in src, the port is the only build (smartmontools)"
   },
   {
    "from_repo": "daemonarchy-src",
    "prefix": "contrib/smart",
-   "reason": "smartmontools comes from the port"
+   "reason": "no native Bazel build in src, the port is the only build (smartmontools)"
   },
   {
    "from_repo": "daemonarchy-src",

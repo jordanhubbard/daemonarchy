@@ -1,0 +1,106 @@
+# Super-source tree and NixOS-style lockfiles: retiring the `src` vs. `ports` pipeline split (MONO-001)
+
+- **Status:** active
+- **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
+- **Completion / archival evidence:** pending. Primary-source audit tool ([`build/fetch/audit_supersource.py`](../../build/fetch/audit_supersource.py)) and the full 2,949-port classification table ([`monorepo-supersource-manifest.tsv`](monorepo-supersource-manifest.tsv)) are committed; pruning of language-module port wrappers, lockfile generation under `build/deps/`, and unpacked super-source migration under unified `/usr` are in progress.
+- **Method:** direct inspection of `daemonarchy` (`main` at `f8005a7ff`), `build/ports/ports_index.json` (2,949 converted ports), `build/fetch/freebsd-path-map.json`, `build/rules/defs.bzl`, `build/ports/{ports.bzl,driver/port_build.py,extensions.bzl}`, `build/nix/{defs.bzl,index.py}`, `daemonarchy-ports` (`eaf559d3b5` full git tree of `files/patch-*` and port metadata), and Nixpkgs' lockfile builders (`importCargoLock`, `buildGoModule`, `bundlerEnv`, `uv2nix`/`pyproject.nix`) on 2026-12-20.
+
+## Operator decisions (confirmed 2026-12-20)
+
+1. **Eliminate the `src` vs. `ports` build, provider and prefix split completely:** Every component shipped by Daemonarchy 1.7 is a first-class monorepo package emitting `PkgOutputInfo` (and `CcInfo` where headers/shared libraries are exported), installing under unified `/usr` inside `/nix/store`, and indexing into one unified `packages.nix` graph via `nix_pkg` + `nix_system_index`. The legacy ports compatibility layer (`port_build` / `PortInfo` / `nix_port` -> `ports.nix` with hardcoded `PREFIX=/usr/local`, runtime `tar -xf` + `patch` + `REINPLACE`, and proposed `src_port.bzl` shims) is retired rather than bridged.
+2. **Unpacked, pre-patched in-tree super-source (no opaque tarball+patch wrappers, no GitHub submodules):** Real C/C++/system/desktop/data third-party components (`671` in the current converted set, plus unconverted manifest roots as they land) live unpacked with FreeBSD/Daemonarchy patches pre-applied directly in the repository (`pkgs/<domain>/<name>` or `third_party/<name>`). Component source is **not** hidden behind `git submodule` indirection: `rg`, IDE navigation, security auditing, kernel/userland co-evolution, and agentic refactoring operate across one uniform tree. Contributors who want a smaller local working copy may use optional local `git sparse-checkout` ("fold") without changing repository authority.
+3. **NixOS-style lockfile resolution for language ecosystems (pruning 76.5% of converted ports):** Following Nixpkgs' evolution away from FreeBSD-style per-module wrapper directories (`python-packages.nix`, `perl-packages.nix`) toward lockfile-driven graph builders (`importCargoLock`, `buildGoModule`, `bundlerEnv`, `uv2nix`/`pyproject.nix`), Daemonarchy does **not** carry individual `pkgs/<domain>/py-*`, `p5-*`, `rubygem-*`, `rust-*`, or Go library wrapper packages. Transitive language libraries resolve directly from digest-pinned lockfiles under `build/deps/{python,perl,ruby,rust,go}/`, while the tiny minority requiring C/XS/FFI bindings or OS patches (`54` of `2,255`, or `2.4%`) declare minimal overrides under `build/deps/overrides/<ecosystem>/<name>/`.
+
+---
+
+## Why the transitional `port_build` / `PortInfo` layer fails `MONO-001`
+
+Importing `daemonarchy-ports` `BUILD.bazel` wrappers verbatim into `pkgs/<domain>/<name>` preserved the FreeBSD `src` vs. `ports` wall under new directory names and created four concrete defects already visible on `main`:
+
+1. **Three parallel packaging and Nix pipelines:**
+   - `build/nix/world/` (`nix_install` -> `world.nix`) for legacy `src` components;
+   - `build/ports/` + `build/nix/ports/` (`port` -> `PortInfo` -> `nix_port` -> `ports.nix`) for legacy ports; and
+   - `build/rules/` + `build/nix/` (`daemonarchy_pkg` / `cc_pkg` / `upstream_build` -> `PkgOutputInfo` -> `nix_pkg` -> `packages.nix`) for native 1.7 packages.
+2. **The `PortInfo` vs. `CcInfo` / `PkgOutputInfo` provider wall:** A `port(...)` target requires every dependency in `deps` and `tools` to return `PortInfo` (`usr/local/...` staging tree). When "source wins over ports" excluded duplicate ports (`archivers/zstd`, `archivers/liblz4`, `archivers/libarchive`, `textproc/libyaml`, `converters/libiconv`), remaining `port(...)` consumers broke with `//:pruned-excluded-dependency` (for example `pkgs/net/dovecot/BUILD.bazel`), while `devel/libevent`, `textproc/expat2`, and `devel/pkgconf` had to be kept duplicated in `ports` solely because `dns/unbound` and port builds could not consume `third_party/libevent`, `third_party/expat`, or `pkgs/core/pkgconf`. Wrapping `src` targets in fake `/usr/local` `PortInfo` trees (`src_port.bzl`) moves the symptom instead of removing the boundary.
+3. **Hardcoded `/usr/local` drift against `MONO-001` Decision 1:** `build/ports/driver/port_build.py` hardcodes `PREFIX=/usr/local`, `-DCMAKE_INSTALL_PREFIX=/usr/local`, `--prefix=/usr/local`, `-I/usr/local/include`, and `-L/usr/local/lib`, contradicting the 1.7 unified `/usr` layout.
+4. **Opaque compressed tarballs + runtime `patch`/`sed` + language-wrapper bloat:** Keeping `@ports_hub//:..._src` tarballs plus `files/patch-*` hides third-party C/C++ code from `rg`, static analysis, and cross-tree refactoring, while `76.5%` of the converted ports tree consists of mechanical `py-*`, `p5-*`, and `rubygem-*` wrappers around upstream tarballs that already belong in ecosystem lockfiles.
+
+---
+
+## Measured classification of all 2,949 converted ports
+
+Running `python3 build/fetch/audit_supersource.py` against `build/ports/ports_index.json` (2,949 entries on `main`), `build/fetch/freebsd-path-map.json`, and the `daemonarchy-ports` git tree (`eaf559d3b5`) classifies every port along two axes — **language ecosystem** and **actual `files/patch-*` / extra-file content** — writing [`monorepo-supersource-manifest.tsv`](monorepo-supersource-manifest.tsv):
+
+| Disposition | Count | Share | Breakdown by ecosystem & patch class | Action in `daemonarchy` |
+|---|---:|---:|---|---|
+| `prune_to_lockfile` | **2,201** | 74.6% | `879` PyPI (`py-*`), `840` CPAN (`p5-*`), `482` RubyGems (`rubygem-*`): `1,958` completely unpatched + `243` patching only `pyproject.toml` / `setup.py` / `Makefile.PL` / `*.gemspec` version bounds or test configs | **Do not import into `pkgs/`.** Resolve directly from digest-pinned lockfiles under `build/deps/{python,perl,ruby}/` (with automatic version-pin relaxation equivalent to Nixpkgs' `pythonRelaxDepsHook`). |
+| `lockfile_with_override` | **54** | 1.8% | `40` PyPI, `10` CPAN, `4` RubyGems carrying real C/C++/XS/FFI or FreeBSD OS patches (e.g. `py-cryptography`, `py-psutil`, `py-numpy`, `p5-Compress-Raw-Zlib`, `rubygem-ffi`) | **Do not keep `pkgs/<domain>/{py,p5,rubygem}-*` wrappers.** Resolve version/digest via `build/deps/{python,perl,ruby}/` and place the small patch + canonical `cc_library` FFI link in `build/deps/overrides/{pypi,cpan,rubygems}/<name>/`. |
+| `leaf_app_lockfile` | **23** | 0.8% | `7` Cargo apps (`bat`, `fd`, `git-delta`, `hyperfine`, `ripgrep`, `stylua`, `zoxide`) + `16` Go apps (`fzf`, `gh`, `git-lfs`, `glow`, `gojq`, `gum`, `lazygit`, `nfpm`, `rclone`, `scc`, `shfmt`, `yq`, ...) | **Keep `//pkgs/<domain>/<app>`** emitting `PkgOutputInfo` under `/usr` (plus `compiled_deps` SBOM metadata); resolve all transitive crates and Go modules from `Cargo.lock` / `go.sum` with **zero** per-crate or per-module wrapper directories. |
+| `unpack_super_source` | **671** | 22.8% | `430` unpatched + `241` patched native C/C++/CMake/Meson/Autotools/desktop/font/data components | **Unpack and pre-patch directly in-tree** under `pkgs/<domain>/<name>` (or `third_party/<name>` when shared with core), building via native Bazel rules (`cc_library`/`cc_binary`/`cc_pkg`) or in-tree `upstream_build` targeting `/usr` and emitting `PkgOutputInfo`. |
+| **Total** | **2,949** | **100.0%** | | **2,255 wrapper directories eliminated; 694 real OS/app/library packages retained** |
+
+---
+
+## Architecture: two uniform mechanisms instead of a `ports` subsystem
+
+### 1. In-tree super-source for native C/C++, system, driver, and desktop components
+
+Every component in `unpack_super_source` (and every newly onboarded C/C++/desktop/driver root from `profiles/{base,desktop}.manifest.json`, such as `nix`, `curl`, `git`, `tmux`, `sudo`, `bash`, `hyprland`, `aquamarine`, `quickshell`, `wayland`, `mesa`, and `//drivers/{native,linux}/*`) follows the same rules as `pkgs/core/*` and `third_party/*`:
+
+- **Visible, pre-patched source tree:** Upstream source is unpacked into `pkgs/<domain>/<name>/` (or `third_party/<name>/` for core-linked libraries) with FreeBSD/Daemonarchy patches already applied to the working files. No `files/patch-*` queue or `REINPLACE_CMD` shell script runs at build time.
+- **Provenance and clean upstream upgrades:** `build/fetch/provenance/upstream/<domain>_<name>.json` records `{upstream_url, version, tarball_sha256, license, imported_patches}` alongside a pristine upstream base ref or vendor manifest so upgrading to a new upstream release is a standard three-way merge (`git merge-file` / `supersource_sync.py`) rather than regenerating patch offsets by hand.
+- **One build/staging contract (`PkgOutputInfo` under `/usr`):**
+  - Core and performance-critical C/C++ libraries and binaries use fine-grained `cc_library` / `cc_binary` + `cc_pkg` rules so headers and shared libraries export native `CcInfo` directly to every dependent in the monorepo.
+  - Complex upstream CMake, Meson, or Autotools components that have not yet been decomposed into `cc_library` units use `upstream_build` (`//build/rules:defs.bzl`) directly over their **in-tree unpacked `srcs`**, configured with `--prefix=/usr` / `-DCMAKE_INSTALL_PREFIX=/usr` and consuming dependencies via `PkgOutputInfo` + `CcInfo` — never `/usr/local` and never `PortInfo`.
+- **Single-SONAME enforcement:** Every shared library SONAME exists once in the monorepo (`//build/nix:index.py` `duplicate-soname` refusal). Former port packages link directly against `//pkgs/core/zstd`, `//third_party/openssl`, `//third_party/expat`, `//third_party/libevent`, `//pkgs/libs/sqlite3`, and `//pkgs/core/pkgconf`.
+
+### 2. NixOS-style lockfiles + declarative overrides for language ecosystems
+
+Language libraries are dependency-graph nodes, not OS packages:
+
+```text
+build/deps/
+├── python/
+│   ├── uv.lock                      # Digest-pinned PyPI closure for system/tooling/app environments
+│   └── BUILD.bazel                  # Fine-grained wheel/sdist targets + relax-deps normalization
+├── perl/
+│   ├── cpanfile.snapshot            # Digest-pinned CPAN closure (build tools & system scripts)
+│   └── BUILD.bazel
+├── ruby/
+│   ├── Gemfile.lock                 # Digest-pinned RubyGems closure
+│   └── BUILD.bazel
+├── rust/
+│   ├── Cargo.lock                   # Shared workspace Cargo lock (or per-leaf-app Cargo.lock)
+│   └── BUILD.bazel
+├── go/
+│   ├── go.sum                       # Digest-pinned Go module graph
+│   └── BUILD.bazel
+└── overrides/
+    ├── pypi/<pkg>/                  # Only the ~40 PyPI packages needing C/FFI links or OS patches
+    ├── cpan/<pkg>/                  # Only the ~10 CPAN XS packages needing C links or OS patches
+    ├── rubygems/<pkg>/              # Only the ~4 native RubyGems needing C links or OS patches
+    └── crates/<crate>/              # *-sys crates wired to canonical in-tree cc_library targets
+```
+
+- **Zero wrapper churn:** Adding or updating a pure Python, Perl, Ruby, Rust, or Go library edits a lockfile and regenerates digest-pinned Bazel repository targets — zero `pkgs/<domain>/py-*` directories, zero `pkg-plist` files, and zero `Makefile` conversions.
+- **Canonical C ABI linkage for native extensions:** Overrides in `build/deps/overrides/` wire C/XS/FFI extensions (`cryptography` -> `//third_party/openssl`, `py-zstandard` -> `//pkgs/core/zstd`, `py-sqlite3` -> `//third_party/sqlite3`, `p5-Compress-Raw-Zlib` -> `//pkgs/core/libz`, `*-sys` crates -> in-tree `cc_library` targets) so native extensions never vendor duplicate C libraries or look in `/usr/local`.
+- **Stratum enforcement preserved:** As defined in [`monorepo-unification-plan.md`](monorepo-unification-plan.md), `bootstrap`, `kernel`, and `core` strata refuse external language ecosystems (`pypi`, `cpan`, `rubygems`, `cargo`, `gomod`); `system` and `app` strata consume governed lockfile closures and stamp `compiled_deps` into `PkgOutputInfo` for static-link SBOM traceability.
+
+---
+
+## Alignment checklist for all active `MONO-001` workstreams
+
+Every agent and contributor working on `MONO-001` should align immediately with these rules:
+
+1. **Ports / package import workstream (`monoimport.py`, `genpathmap.py`, `pkgs/*`):**
+   - **Stop importing `prune_to_lockfile` and `lockfile_with_override` origins (`py-*`, `p5-*`, `rubygem-*` — 2,255 origins in `monorepo-supersource-manifest.tsv`) into `pkgs/`.** Exclude them in `genpathmap.py` in favour of `build/deps/` + `build/deps/overrides/`.
+   - **Remove already-imported wrapper directories** in `pkgs/` once any consumer is wired to `build/deps/` (or immediately if unreferenced by `profiles/{base,desktop}.manifest.json` and `//:world`).
+   - **Unpack `unpack_super_source` components in-tree under `/usr`:** When bringing in a native component (either from the 671 converted native origins or the 48 unconverted manifest roots in [`monorepo-closure.md`](monorepo-closure.md)), unpack and pre-patch its upstream source in-tree, record SHA-256 provenance in `build/fetch/provenance/`, and emit `PkgOutputInfo` under `/usr` (via `cc_pkg` or in-tree `upstream_build`). Do **not** add new `port(...)` / `PortInfo` / `@ports_hub` tarball targets.
+2. **Core libraries & dedupe workstream (`pkgs/core`, `pkgs/libs`, `third_party`):**
+   - **Do not build `src_port.bzl` (`PortInfo` `/usr/local` wrappers around `src` targets).** Expose clean `CcInfo` + `PkgOutputInfo` targets from `pkgs/core/*`, `pkgs/libs/*`, and `third_party/*` under `/usr`. Consumers such as `dovecot` and `unbound` migrate off `port(...)` to consume `CcInfo` / `PkgOutputInfo` directly, deleting `//:pruned-excluded-dependency` and retiring the duplicate `devel/libevent`, `textproc/expat2`, and `devel/pkgconf` port copies.
+3. **Nix & distribution-closure workstream (`build/nix`, `build/closure`, `profiles/*.manifest.json`):**
+   - **Converge on one Nix index (`//build/nix:nix_pkg` + `nix_system_index` -> `packages.nix`):** `build/nix/ports/` (`ports.nix`) is retired as the remaining imported `port(...)` targets convert to `PkgOutputInfo`; `build/nix/world/` (`world.nix`) converges into `nix_pkg` once `//:world` slices finish landing.
+   - **Treat `port:<origin>` in `profiles/*.manifest.json` and `build/closure/closure.py` as a logical origin alias:** A manifest root like `port:sysutils/nix`, `port:ftp/curl`, or `port:devel/git` identifies the required software unit and resolves to its canonical `//pkgs/<domain>/<name>` (or `//drivers/{native,linux}/<name>`) `PkgOutputInfo` target under `/usr` — **never** a requirement to use `port_build` or `/usr/local`.
+4. **Repository hygiene & developer ergonomics:**
+   - Never add `git submodule` entries for component sources.
+   - If optional local tree folding is added later for large leaf domains (`pkgs/desktop/*`, `third_party/llvm-project`), implement it strictly as an opt-in helper around `git sparse-checkout` (`scripts/fold-tree.sh` or `make` shim) while keeping CI, `closure.py`, and repository authority over the single unified git tree.

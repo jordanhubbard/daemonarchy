@@ -1,6 +1,7 @@
 # How `daemonarchy-src` and `daemonarchy-ports` are imported into the monorepo (MONO-001)
 
-- **Status:** active; the importer, the path map and the first slice (`bin/echo` with the `//:world` staging rules) are implemented and verified on amd64 and aarch64, the choices below are decided by the operator (2026-12-20), later slices are design
+- **Status:** active
+- **Scope / notes:** the importer, the path map and the first slices (`bin/echo`, `sysroot`, `nix`, `s4-usr`) are implemented; choices below are decided by the operator (2026-12-20), including the super-source + lockfile update in [monorepo-supersource-architecture.md](monorepo-supersource-architecture.md)
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending; slice 1 evidence is in [Slice 1](#slice-1-bin-echo-and-the-world-staging-rules)
 - **Pinned inputs:** `daemonarchy-src` main at `13cef3b59364324b34bcc7911f1516cf907898df` (after #376), `daemonarchy-ports` main at `314d4f1c0322c011fcac10b1c2966f851f479f37`
@@ -65,6 +66,8 @@ Two choices were made by the operator on 2026-12-20 (they are not in the plan):
 The category defaults are the operator-accepted starting point (2026-12-20); mixed categories are refined as they are met and each refinement is recorded here. Known mixed: `textproc` and `databases` hold both libraries and applications, `emulators` holds `qemu` next to `linux_base`. Per-origin overrides are a list in `genpathmap.py` (`PORT_OVERRIDES`). Refinements so far: none.
 
 Only the **2,967 converted ports** (`bazel/ports.list`) are imported: 11,749 files, 37 MB with the `bazel/` and `nix/` directories (their Makefiles are excluded: 37,087 files in all). The other 176,000 files (588 MB) of the ports tree are the unconverted ports and their Makefiles; per decision 4 of the plan they come in on demand through the importer, one origin at a time, when the port is converted. A port directory brings `BUILD.bazel`, `distinfo`, `pkg-plist`, `pkg-descr` and `files/`; its `Makefile` is not imported (see make files below), so the generated header of the port's `BUILD.bazel` ("Do not edit; edit the Makefile") has to change to "imported from daemonarchy-ports" in the same slice; the importer does not do that yet.
+
+> **Super-source & lockfile update (operator, 2026-12-20 — authoritative):** Per [monorepo-supersource-architecture.md](monorepo-supersource-architecture.md) and [`monorepo-supersource-manifest.tsv`](monorepo-supersource-manifest.tsv), **stop importing language-module port wrappers (`py-*`, `p5-*`, `rubygem-*` — 2,255 of the 2,949 current entries in `ports_index.json`) into `pkgs/`**; those resolve via digest-pinned lockfiles under `build/deps/{python,perl,ruby}/` and overrides under `build/deps/overrides/`. The **671 native C/C++/system/desktop/data origins** (`unpack_super_source`) unpack their pre-patched upstream source directly in-tree under `pkgs/<domain>/<name>` (no `git submodule` indirection, no `@ports_hub` tarball + `files/patch-*` queue) and emit `PkgOutputInfo` under unified `/usr`. The **23 Cargo/Go leaf applications** (`leaf_app_lockfile`) keep `pkgs/<domain>/<app>` and resolve transitive crates/modules via `Cargo.lock` / `go.sum`. `build/ports/` (`PortInfo`, `/usr/local`) and `build/nix/ports/` (`ports.nix`) are transitional scaffolding scheduled for removal once the already-landed port slices convert.
 
 ### What is not imported (exclusions, with measured size)
 

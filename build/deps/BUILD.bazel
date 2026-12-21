@@ -1,0 +1,4 @@
+package(default_visibility = ["//visibility:public"])
+
+# Language-ecosystem wrappers: measurement script for docs/roadmap/language-ecosystem-lockfiles.md (design only).
+exports_files(["measure_wrappers.py"])

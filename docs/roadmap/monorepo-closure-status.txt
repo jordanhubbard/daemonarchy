@@ -1,5 +1,5 @@
 # Output of build/closure/closure.py, recorded 2026-12-20 on msibsd (FreeBSD amd64, Python 3.12.16).
-# Tree: main at ebe9f8f5 (provenance, ports index, path map, classification, profiles).
+# Tree: main at ebe9f8f5 (provenance, ports index, path map, classification), with profiles/base.manifest.json and closure.py from the decisions PR.
 # Open pull requests read through --pending: #696 (kernel core, contrib, dev), #719 (hostapd), #726 (CTF tools).
 # Ports tree: /usr/ports on msibsd. No --graph: Bazel dependencies between targets are not in this table.
 # Command: closure.py --tree . --ports-tree /usr/ports --pending pend/726 --pending pend/719 --pending pend/696
@@ -19,8 +19,8 @@ Manifest roots (51)
   unconverted       desktop   port:editors/omarchy-nvim          port exists in the ports tree, not in the converted index
   unconverted       desktop   port:editors/omawrite              port exists in the ports tree, not in the converted index
   unconverted       installer-base port:ftp/curl                      port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:graphics/gpu-firmware-kmod    port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:graphics/nvidia-drm-612-kmod  port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:graphics/gpu-firmware-kmod    port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
+  unconverted       desktop   port:graphics/nvidia-drm-612-kmod  port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
   unconverted       desktop   port:graphics/omasnap              port exists in the ports tree, not in the converted index
   unconverted       desktop   port:graphics/tensaku              port exists in the ports tree, not in the converted index
   unconverted       installer-base port:lang/lua54                    port exists in the ports tree, not in the converted index
@@ -29,15 +29,16 @@ Manifest roots (51)
   unconverted       desktop   port:math/omacalc                  port exists in the ports tree, not in the converted index
   unconverted       desktop   port:misc/ttfx                     port exists in the ports tree, not in the converted index
   unconverted       desktop   port:multimedia/omacut             port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:net/if_brcmfmac-kmod          port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:net/if_brcmfmac-kmod          port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
   unconverted       installer-base port:net/rsync                     port exists in the ports tree, not in the converted index
   unconverted       desktop   port:net/tigervnc-viewer           port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:net/wifi-firmware-kmod        port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:net/wifi-firmware-kmod        port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
   unconverted       installer-base port:security/ca_root_nss          port exists in the ports tree, not in the converted index
   unconverted       installer-base port:security/sudo                 port exists in the ports tree, not in the converted index
   unconverted       installer-base port:shells/bash                   port exists in the ports tree, not in the converted index
   unconverted       desktop   port:sysutils/herdr                port exists in the ports tree, not in the converted index
   unconverted       desktop   port:sysutils/lazydocker           port exists in the ports tree, not in the converted index
+  unconverted       installer-base port:sysutils/nix                  port exists in the ports tree, not in the converted index
   unconverted       installer-base port:sysutils/tmux                 port exists in the ports tree, not in the converted index
   unconverted       desktop   port:sysutils/tzupdate             port exists in the ports tree, not in the converted index
   unconverted       desktop   port:sysutils/udiskie              port exists in the ports tree, not in the converted index
@@ -53,11 +54,10 @@ Manifest roots (51)
   unconverted       desktop   port:x11/hyprland-preview-share-picker port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/linux-nvidia-libs         port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/nvidia-driver             port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11/nvidia-kmod               port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11/nvidia-kmod               port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
   unconverted       desktop   port:x11/owe                       port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/owe-lockfeed              port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/quickshell                port exists in the ports tree, not in the converted index
-  missing           installer-base bazel://pkgs/core/nix:nix          no BUILD file in pkgs/core/nix
 
 Build dependencies (separate; not part of the shipped closure)
   unconverted       port:devel/bazel9                  port exists in the ports tree, not in the converted index
@@ -68,9 +68,9 @@ world:members (3187 classified)
   validation  imported=9, in-open-pr=2, left-behind=2, slice-not-landed=1075
   decision    left-behind=51
 
-Summary: roots imported=3, missing=1, unconverted=47
+Summary: roots imported=3, unconverted=48
 
-Priorities (proposal)
+Priorities (order confirmed by the operator, 2026-12-20)
   1. first world build: world-tier members not on main, grouped by source directory
        sys/modules            missing=0 in-open-pr=944 unresolved=0
        lib                    missing=181 in-open-pr=0 unresolved=0
@@ -83,7 +83,7 @@ Priorities (proposal)
        sys                    missing=0 in-open-pr=4 unresolved=0
        usr.sbin               missing=0 in-open-pr=2 unresolved=0
   2. first installer closure (base): base roots not imported
-       bazel://pkgs/core/nix:nix
+       port:sysutils/nix
        port:devel/git
        port:lang/python3
        port:lang/python312
