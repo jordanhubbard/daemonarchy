@@ -12,7 +12,7 @@ freebsd_lib(
         "kvm_powerpc64.c", "kvm_minidump_riscv.c", "kvm_minidump_powerpc64.c",
         "kvm_minidump_powerpc64_hpt.c", "kvm_minidump_powerpc64_radix.c",
     ],
-    hdrs = glob(["*.h"]) + ["//kernel/core/%s/include:minidump.h" % a for a in ["arm64", "amd64", "arm", "i386", "powerpc", "riscv"]],
+    hdrs = glob(["*.h"]) + ["//kernel/core/%s/include:minidump.h" % a for a in ["arm64", "amd64"]],
     copts = ["-DNO__SCCSID", "-I."],
     shared_deps = ["//pkgs/core/libelf:libelf.so.2"],
 )
