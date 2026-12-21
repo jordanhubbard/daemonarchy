@@ -34,7 +34,10 @@ cc_library(
         "version.hpp",
     ],
     copts = COPTS,
-    linkopts = ["-lpthread"],
+    linkopts = ["-lpthread"] + select({
+        "@platforms//os:freebsd": ["-lc++", "-lm"],
+        "//conditions:default": [],
+    }),
 )
 
 cc_binary(

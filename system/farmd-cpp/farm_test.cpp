@@ -65,7 +65,8 @@ TEST(unknown_kind_shell_off_and_on) {
   TmpDir t2;
   Farm g(make_cfg(t2.path + "/s", o), u.fn());
   bool has = false;
-  for (const auto& k : g.capabilities(admin()).get("kinds").arr()) has = has || k.get("name").str() == "shell";
+  Json caps = g.capabilities(admin());
+  for (const auto& k : caps.get("kinds").arr()) has = has || k.get("name").str() == "shell";
   CHECK(has);
 }
 
