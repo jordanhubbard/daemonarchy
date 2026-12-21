@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate build/world_members.bzl from the tree, wherever the packages live (MONO-001).
 
-A world member is a native program, shared library, kernel or kernel module: the targets of the kinds below, found by
+A world member is a native program, shared library, kernel, kernel module or data package (data_install: the installed files of share/ and etc/, build/data.bzl): the targets of the kinds below, found by
 `bazel query //...`, minus the build-time generators and other private programs listed in build/world_exclusions.txt.
 Targets that are target_compatible_with one CPU only go to WORLD_MEMBERS_AMD64 or WORLD_MEMBERS_AARCH64. No package path
 is written down here, so a package that moves (or a slice that lands) is picked up by running this script again.

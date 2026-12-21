@@ -1,0 +1,68 @@
+{
+  "description": "Slice 6 (MONO-001): share/ and etc/ as data packages (the BUILD files of the source tree: filegroups, zic, cap_mkdb, localedef, mkesdb, mkcsmapper, vtfontcvt genrules), plus the inputs they read: contrib/tzdata, contrib/spleen, contrib/smbfs examples, the iwm firmware, and the locale charmaps of tools/tools/locale/etc. share/sendmail and etc/sendmail stay left behind; share/mk (Bazel replaces the bsd.*.mk files; its BUILD file and version_gen.awk came with slice 3) and etc/mail (no MTA by default) are optional components and not in the default set; tests wait; labels inside multi-line command strings are rewritten by replace_text (the importer rewrites labels in single-line strings)",
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true,
+  "skip": [
+    "share/tests",
+    "share/examples/tests",
+    "share/zoneinfo/tests",
+    "share/mk",
+    "etc/mail"
+  ],
+  "select": [
+    "share",
+    "etc",
+    "contrib/tzdata",
+    "contrib/spleen",
+    "contrib/smbfs",
+    "sys/contrib/dev/iwm",
+    "tools/tools/locale/etc"
+  ],
+  "replace_text": [
+    {
+      "file": "etc/BUILD.bazel",
+      "require": true,
+      "from": "filegroup(\n    name = \"mail\",\n    srcs = glob(\n        [\"mail/*\"],\n        exclude = [\"mail/Makefile*\"],\n    ) + [\"mail/Makefile\"],\n    visibility = [\"//visibility:public\"],\n)\n\n",
+      "to": ""
+    },
+    {
+      "file": "etc/BUILD.bazel",
+      "require": true,
+      "from": "\nfilegroup(\n    name = \"sendmail\",\n    srcs = glob(\n        [\"sendmail/*.mc\"],\n    ),\n    visibility = [\"//visibility:public\"],\n)\n",
+      "to": ""
+    },
+    {
+      "file": "etc/BUILD.bazel",
+      "require": true,
+      "from": "# etc/ has nothing to generate:",
+      "to": "# Single files the data package (//pkgs/core/data) installs: the BSD.*.dist files of mtree/Makefile, gss-krb5/mech and root/dot.k5login.\nexports_files(\n    glob([\"mtree/*.dist\"]) + [\"gss-krb5/mech\", \"root/dot.k5login\"],\n    visibility = [\"//visibility:public\"],\n)\n\n# etc/ has nothing to generate:"
+    },
+    {
+      "file": "share/i18n/csmapper/BUILD.bazel",
+      "require": true,
+      "from": "//usr.bin/mkcsmapper:mkcsmapper",
+      "to": "//pkgs/libc/mkcsmapper:mkcsmapper"
+    },
+    {
+      "file": "share/i18n/esdb/BUILD.bazel",
+      "require": true,
+      "from": "//usr.bin/mkesdb:mkesdb",
+      "to": "//pkgs/libc/mkesdb:mkesdb"
+    },
+    {
+      "file": "share/zoneinfo/BUILD.bazel",
+      "require": true,
+      "from": "//usr.sbin/zic:zic",
+      "to": "//pkgs/sysutils/zic:zic"
+    },
+    {
+      "file": "share/zoneinfo/BUILD.bazel",
+      "require": true,
+      "from": "//contrib/tzdata:",
+      "to": "//pkgs/misc/tzdata:"
+    }
+  ]
+}

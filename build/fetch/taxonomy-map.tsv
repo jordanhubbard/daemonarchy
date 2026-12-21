@@ -3380,6 +3380,11 @@ pkgs/sys/tw_cli	pkgs/sysutils/tw_cli	sysutils	port	sysutils/tw_cli
 pkgs/sys/vm-bhyve-devel	pkgs/sysutils/vm-bhyve-devel	sysutils	port	sysutils/vm-bhyve-devel	
 system/installer	pkgs/sysutils/daemonarchy-install	sysutils	base		the Daemonarchy installer is an admin tool
 system/share	pkgs/core/share	core	base	src:share	base data (mk, examples) and compatibility shims belong with the base utilities
+system/overlay/etc	pkgs/core/etc	core	base	src:etc	base /etc data (group, master.passwd, shells, mtree, mail, gss, root) is a data package with the base utilities; operator approved 2026-12-21
+tools/tools/locale/etc	pkgs/core/locale-maps	core	base	src:tools/tools/locale/etc	charmaps and widths that localedef reads for share/colldef and ctypedef; build inputs, imported although tools/ waits
+third_party/tzdata	pkgs/misc/tzdata	misc	base	src:contrib/tzdata	time zone source data, input of share/zoneinfo
+third_party/spleen	pkgs/misc/spleen	misc	base	src:contrib/spleen	console bitmap fonts, input of share/vt
+third_party/smbfs	pkgs/net/smbfs	net	base	src:contrib/smbfs	smbfs examples installed by share/examples
 system/shims	pkgs/core/shims	core	base		base data (mk, examples) and compatibility shims belong with the base utilities
 third_party/arm-optimized-routines	pkgs/toolchain/arm-optimized-routines	toolchain	base		toolchain, C runtime pieces and their data
 third_party/atf	pkgs/devel/atf-src	devel	base		DUPLICATE of pkgs/core/atf (dedupe candidate); developer libraries and tools

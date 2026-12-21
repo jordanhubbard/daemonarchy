@@ -4,7 +4,7 @@
 kernel	kernel	core linuxabi linuxdrv	the FreeBSD kernel and its Linux ABI and LinuxKPI layers: no ports category exists for an operating system kernel
 drivers	drivers	zfs	loadable kernel modules and out-of-tree kmods (ports graphics/*-kmod also land here)
 system	sysutils	installer->daemonarchy-install	the Daemonarchy installer is an admin tool
-system	core	share shims	base data (mk, examples) and compatibility shims belong with the base utilities
+system	core	share shims etc	base data (mk, examples) and compatibility shims belong with the base utilities
 apps	sysutils	daemonarchy-pkg	the Daemonarchy package manager front end
 # --- core: POSIX and BSD user utilities, the one place ports has no category for
 core	core	basename cat chgrp chmod chown cksum cmp col colrm column comm cp cut date dd df diff diff3 dirname du echo env expand expr false find fmt fold head hostname id join kill ln logname ls mkdir mkfifo mknod mv nice nl nohup nproc paste pathchk pr printenv printf pwd realpath rm rmdir sdiff sed seq sleep sort split stat stdbuf stty sync tail tee test time timeout touch tr true truncate tsort tty uname unexpand uniq wc who whereis which write yes xargs users uuidgen getopt getconf hexdump od lam jot rs script look tabs what limits renice rev units command mesg cal ncal calendar	POSIX 2024 utilities and their BSD siblings: no ports equivalent

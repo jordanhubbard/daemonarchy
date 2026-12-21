@@ -142,6 +142,12 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "s6-share-etc",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 3618
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "sysroot",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 7157
@@ -187,6 +193,16 @@
    "from_repo": "daemonarchy-src",
    "prefix": "share/sendmail",
    "reason": "sendmail configuration, left behind with sendmail"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "etc/sendmail",
+   "reason": "sendmail configuration, left behind with sendmail"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "share/examples/ipfilter",
+   "reason": "ipf family left behind"
   },
   {
    "from_repo": "daemonarchy-src",
@@ -694,7 +710,8 @@
     "sys/contrib",
     "cddl/contrib",
     "sys/conf/Makefile.amd64",
-    "sys/conf/Makefile.arm64"
+    "sys/conf/Makefile.arm64",
+    "share/examples"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -712,7 +729,8 @@
     "sys/contrib",
     "cddl/contrib",
     "sys/conf/Makefile.amd64",
-    "sys/conf/Makefile.arm64"
+    "sys/conf/Makefile.arm64",
+    "share/examples"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -730,7 +748,8 @@
     "sys/contrib",
     "cddl/contrib",
     "sys/conf/Makefile.amd64",
-    "sys/conf/Makefile.arm64"
+    "sys/conf/Makefile.arm64",
+    "share/examples"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -748,7 +767,8 @@
     "sys/contrib",
     "cddl/contrib",
     "sys/conf/Makefile.amd64",
-    "sys/conf/Makefile.arm64"
+    "sys/conf/Makefile.arm64",
+    "share/examples"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -766,7 +786,8 @@
     "sys/contrib",
     "cddl/contrib",
     "sys/conf/Makefile.amd64",
-    "sys/conf/Makefile.arm64"
+    "sys/conf/Makefile.arm64",
+    "share/examples"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -6614,7 +6635,7 @@
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "etc/",
-   "to_prefix": "system/overlay/etc/"
+   "to_prefix": "pkgs/core/etc/"
   },
   {
    "from_repo": "daemonarchy-src",
@@ -22230,6 +22251,21 @@
    "from_repo": "daemonarchy-ports",
    "from_prefix": "tests/",
    "to_prefix": "tests/ports/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "tools/tools/locale/etc/",
+   "to_prefix": "pkgs/core/locale-maps/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/tzdata/",
+   "to_prefix": "pkgs/misc/tzdata/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/spleen/",
+   "to_prefix": "pkgs/misc/spleen/"
   }
  ]
 }

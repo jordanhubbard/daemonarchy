@@ -1,0 +1,30 @@
+# The installed files of the data packages of share/ and etc/ (MONO-001; docs/roadmap/monorepo-data-packages.md).
+# One data_install per component of build/nix/world/comp_share.bzl (importer output: the install layouts of the source tree,
+# read from the Makefiles of share/), plus etc/, whose layout is read by hand from etc/Makefile (target distribution),
+# etc/mtree/Makefile and etc/gss-krb5/Makefile with the default options of src.opts.mk (no sendmail, no MTA, kerberos on).
+# Each target is a world member: `bazel build //:world` stages <name> as a DESTDIR tree under this package.
+load("//build:data.bzl", "data_components", "data_install")
+load("//build/nix/world:comp_share.bzl", COMP_SHARE = "COMPONENTS")
+
+# share/misc/usbdevs is built from sys/dev/usb/usbdevs, which the kernel import (#755) brings; it is installed with that import.
+data_components(COMP_SHARE, skip_labels = ["//pkgs/kernel/core:dev/usb/usbdevs"])
+
+# etc/Makefile distribution: etc/mtree/Makefile FILES in /etc/mtree (BSD.lib32.dist needs MK_LIB32, which 1.7 does not have;
+# BSD.sendmail.dist needs MK_SENDMAIL; BSD.release.dist is not in FILES), etc/gss-krb5/Makefile FILES=mech in /etc/gss
+# (MIT krb5), etc/root/dot.k5login as /root/.k5login (MK_KERBEROS), and the /etc/os-release link into /var/run.
+# group, master.passwd and shells are not installed by any Makefile of etc/ (the installer's overlay owns them).
+data_install(
+    name = "etc",
+    files = {
+        "//pkgs/core/etc:mtree/BSD.debug.dist": "etc/mtree:444",
+        "//pkgs/core/etc:mtree/BSD.include.dist": "etc/mtree:444",
+        "//pkgs/core/etc:mtree/BSD.root.dist": "etc/mtree:444",
+        "//pkgs/core/etc:mtree/BSD.tests.dist": "etc/mtree:444",
+        "//pkgs/core/etc:mtree/BSD.usr.dist": "etc/mtree:444",
+        "//pkgs/core/etc:mtree/BSD.var.dist": "etc/mtree:444",
+        "//pkgs/core/etc:gss-krb5/mech": "etc/gss:444",
+        "//pkgs/core/etc:root/dot.k5login": "root:644",
+    },
+    renames = {"dot.k5login": ".k5login"},
+    symlinks = ["etc/os-release:../var/run/os-release"],
+)

@@ -1,0 +1,17 @@
+# share/skel/Makefile: FILES installed as they are in /usr/share/skel (mode 0644, dot.mail_aliases 0600).
+filegroup(
+    name = "skel",
+    srcs = glob(["dot.*"]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "dot.cshrc",
+    "dot.login",
+    "dot.login_conf",
+    "dot.mail_aliases",
+    "dot.mailrc",
+    "dot.profile",
+    "dot.shrc",
+])

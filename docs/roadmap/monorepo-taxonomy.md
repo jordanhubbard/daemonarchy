@@ -140,3 +140,8 @@ What breaks and what does not:
 3. Review `taxonomy-base.tsv`; 388 base components are placed by scope default (rationale begins `DEFAULT`), mostly `core -> sysutils` (217) and `libs -> devel` (47). Judgment calls are listed in the PR description.
 4. Decide the duplicate policy: rename the loser (as generated) or block the rename on the dedupe decisions.
 5. Choose when to apply: before the two cold `//:world` builds (recommended), on a branch where `--check --bazel` has passed on a builder.
+
+## Data packages and optional components (operator, 2026-12-21)
+
+- `etc/` is the data package `pkgs/core/etc` (not `system/overlay/etc`), and every `share/<dir>` is a data package `pkgs/core/share/<dir>`; the inputs they read go to `pkgs/misc/tzdata`, `pkgs/misc/spleen`, `pkgs/net/smbfs` and `pkgs/core/locale-maps` ([data packages](monorepo-data-packages.md)).
+- `share/mk` is an optional component, not in the default set (Bazel rules replace the `bsd.*.mk` files). The MTA (sendmail, `share/sendmail`, `etc/sendmail`, `etc/mail`, `mailwrapper`, `mail.local`, `smrsh`) is an optional component too: no MTA is installed by default.
