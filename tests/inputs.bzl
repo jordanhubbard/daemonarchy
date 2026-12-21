@@ -679,6 +679,12 @@ TEST_INPUTS = {
     "installer_measurements_py": [
         "//:scripts/installer-measurements.py",
     ],
+    "installer_apply_py": [
+        "//:scripts/peer-discover.py",
+        "//:scripts/peer-fetch.py",
+        "//build/dist:dist.py",
+        "//system/installer:daemonarchy_install",
+    ],
     "installer_plan_py": [
         "//system/installer:daemonarchy_install",
     ],
