@@ -15,5 +15,16 @@ Equivalence (real runs on the amd64 builder, FreeBSD, Bazel 9.3.3; `bazel build 
 | ftp/tnftp | 3 | identical |
 | security/libsodium | 86 | identical |
 
-Not built: dns/unbound (needs textproc/expat2, domain pkgs/libs, not imported yet). aarch64: NOT RUN, the arm64 VM was not reachable
-from this session (no known address); this PR is not complete until it is.
+Not built on amd64: dns/unbound (needs textproc/expat2, domain pkgs/libs, not imported yet).
+
+aarch64 (FreeBSD arm64 VM, same Bazel, same ports commit; tools from ~/ptools unpacked there: gmake, cmake, ninja; no bison, autoconf):
+
+| Port | pkg.root entries | Result |
+|---|---|---|
+| net/wireguard-tools | 8 | identical |
+| net/hostapd | 5 | identical |
+| ftp/tnftp | 3 | identical |
+| security/libsodium | - | build failed in BOTH trees (its dependency port devel/pkgconf failed, exit 2); cause not diagnosed |
+| net/libpcap | - | build failed in BOTH trees (exit 2, no bison on the VM); cause not diagnosed |
+
+A port that fails identically on the baseline and the monorepo is recorded, not counted as a pass.
