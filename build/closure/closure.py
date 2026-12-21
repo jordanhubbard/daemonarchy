@@ -42,6 +42,18 @@ UNRESOLVED = "unresolved"
 MISSING = "missing"
 STATES = (IMPORTED, SRC_WINS, PENDING, NOT_LANDED, UNCONVERTED, MISSING, LEFT, UNRESOLVED)
 
+# Operator decisions, 2026-12-20: kernel-module ports live under //drivers, and the package-manager ports are replaced
+# by the make and pkg shims instead of being imported.
+REPLACED_BY_SHIM = {"ports-mgmt/daemonarchy-pkg", "ports-mgmt/octopkg"}
+REPLACED = "replaced-by-shim"
+STATES = STATES + (REPLACED,)
+
+
+def is_kmod(origin):
+    """Kernel-module ports (name contains kmod) are homed under //drivers, not //pkgs."""
+    return "kmod" in origin.rsplit("/", 1)[-1]
+
+
 # Classification dispositions (docs/roadmap/monorepo-world-member-classification.tsv). Proposals, not operator decisions.
 VALIDATION_ONLY = ("test-only",)
 NEEDS_DECISION = ("drop-candidate", "replace-by-intent")
@@ -170,6 +182,15 @@ def bazel_ref(inp, label):
 
 
 def port_ref(inp, origin):
+    if origin in REPLACED_BY_SHIM:
+        return REPLACED, "replaced by the make and pkg shims; not imported (operator decision)"
+    st, detail = port_state(inp, origin)
+    if is_kmod(origin) and st not in (IMPORTED, SRC_WINS):
+        detail += "; belongs under //drivers (operator decision)"
+    return st, detail
+
+
+def port_state(inp, origin):
     ent = inp.ports.get(origin)
     if ent:
         pkg = ent.get("pkg")
@@ -233,7 +254,8 @@ def compute(inp, manifest_dir):
                 st, detail = eval_ref(inp, ref)
                 kind = "port" if ref.startswith("port:") else "bazel"
                 seen[key] = {"ref": ref, "kind": kind, "state": st, "detail": detail, "from": root["from"],
-                             "manifests": set(), "arches": set(), "tier": "installer-base" if root["from"] == "base" else "desktop"}
+                             "manifests": set(), "arches": set(), "tier": "installer-base" if root["from"] == "base" else "desktop",
+                             "home": "//drivers" if ref.startswith("port:") and is_kmod(ref[5:]) else "//pkgs"}
             seen[key]["manifests"].add(name)
             seen[key]["arches"].add(arch)
     roots = []
@@ -302,7 +324,7 @@ def summarize(roots, builddeps, members):
 
 def priorities(roots, builddeps, members):
     """Ordered work list. First world build = world-tier members; first installer closure = base roots + world;
-    desktop = desktop roots; validation = test-only and decision items. Proposals."""
+    desktop = desktop roots; validation = test-only and decision items."""
     todo_states = (NOT_LANDED, PENDING, MISSING, UNCONVERTED, UNRESOLVED)
     p = []
     groups = {}
@@ -313,11 +335,11 @@ def priorities(roots, builddeps, members):
     world = sorted(groups.values(), key=lambda g: -(g["missing"] + g["pending"] + g["unresolved"]))
     p.append({"step": 1, "for": "first world build", "what": "world-tier members not on main, grouped by source directory", "groups": world})
     p.append({"step": 2, "for": "first installer closure (base)", "what": "base roots not imported",
-              "items": [r["ref"] for r in roots if r["tier"] == "installer-base" and r["state"] not in (IMPORTED, SRC_WINS)]})
+              "items": [r["ref"] for r in roots if r["tier"] == "installer-base" and r["state"] not in (IMPORTED, SRC_WINS, REPLACED)]})
     p.append({"step": 3, "for": "build tooling for the builders", "what": "build dependencies not imported",
               "items": [b["ref"] for b in builddeps if b["state"] not in (IMPORTED, SRC_WINS)]})
     p.append({"step": 4, "for": "first desktop closure", "what": "desktop roots not imported",
-              "items": [r["ref"] for r in roots if r["tier"] == "desktop" and r["state"] not in (IMPORTED, SRC_WINS)]})
+              "items": [r["ref"] for r in roots if r["tier"] == "desktop" and r["state"] not in (IMPORTED, SRC_WINS, REPLACED)]})
     p.append({"step": 5, "for": "validation only", "what": "test-only members not on main",
               "count": sum(1 for m in members if m["tier"] == "validation" and m["state"] not in (IMPORTED, LEFT))})
     p.append({"step": 6, "for": "operator decision", "what": "drop-candidate and replace-by-intent members",
@@ -359,7 +381,7 @@ def render_text(roots, builddeps, members, summary, prios, trans):
             c[t["state"]] = c.get(t["state"], 0) + 1
         w.append("Transitive Bazel closure (%d labels): %s" % (len(trans), ", ".join("%s=%d" % kv for kv in sorted(c.items()))))
     w.append("")
-    w.append("Priorities (proposal)")
+    w.append("Priorities (order confirmed by the operator, 2026-12-20)")
     for s in prios:
         w.append("  %d. %s: %s" % (s["step"], s["for"], s["what"]))
         for g in s.get("groups", [])[:40]:

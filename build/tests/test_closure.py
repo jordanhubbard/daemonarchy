@@ -121,6 +121,18 @@ class Tree(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stderr)
             self.assertIn("port:textproc/jq", p.stdout)
 
+    def test_decisions_shim_and_drivers(self):
+        write(self.tree, "profiles/desktop.manifest.json", manifest("desktop", [
+            {"ref": "port:ports-mgmt/octopkg"}, {"ref": "port:x11/nvidia-kmod"}], includes=["base"]))
+        res = self.result()
+        r = {x["ref"]: x for x in res["roots"]}
+        self.assertEqual(r["port:ports-mgmt/octopkg"]["state"], "replaced-by-shim")
+        self.assertEqual(r["port:x11/nvidia-kmod"]["home"], "//drivers")
+        self.assertIn("//drivers", r["port:x11/nvidia-kmod"]["detail"])
+        self.assertEqual(r["port:textproc/jq"]["home"], "//pkgs")
+        todo = [i for p in res["priorities"] for i in p.get("items", [])]
+        self.assertNotIn("port:ports-mgmt/octopkg", todo)
+
     def test_bad_input_is_an_error(self):
         os.remove(os.path.join(self.tree, "build/ports/ports_index.json"))
         self.assertEqual(cl.main(["--tree", self.tree]), 2)
