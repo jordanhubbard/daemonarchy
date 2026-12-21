@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/stephenberry/glaze/tar.gz/v8.4.0",
+ "sha256": "4ee6f2ec68e8c763553d6a16e0d79cd51fac7c58cbd98783760f418ce82c9a91",
+ "strip_prefix": "glaze-8.4.0",
+ "version": "8.4.0",
+ "license": "MIT",
+ "origin": "devel/glaze",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d3c528edad15fa164593fb5c3de6d9a021867a7f0ce5a1d1a3a98153d64f7886"
+}
