@@ -1,0 +1,181 @@
+{
+  "format": "daemonarchy-manifest/1",
+  "name": "desktop",
+  "version": "1.7.0",
+  "title": "Daemonarchy Desktop",
+  "description": "The base system plus the Hyprland-based Omarchy desktop, a browser and the GPU and wireless support of the desktop images.",
+  "default": true,
+  "arches": [
+    "amd64",
+    "aarch64"
+  ],
+  "includes": [
+    "base"
+  ],
+  "installer": {
+    "min_disk_gib": 32,
+    "min_ram_mib": 4096,
+    "desktop": true
+  },
+  "roots": [
+    {
+      "ref": "port:x11-wm/hyprland"
+    },
+    {
+      "ref": "port:x11-toolkits/aquamarine"
+    },
+    {
+      "ref": "port:x11-wm/omarchy"
+    },
+    {
+      "ref": "port:x11-wm/daemonarchy"
+    },
+    {
+      "ref": "port:x11/quickshell"
+    },
+    {
+      "ref": "port:x11/hyprland-preview-share-picker"
+    },
+    {
+      "ref": "port:x11/owe"
+    },
+    {
+      "ref": "port:x11/owe-lockfeed"
+    },
+    {
+      "ref": "port:x11-themes/aether"
+    },
+    {
+      "ref": "port:x11-fonts/ia-writer-fonts"
+    },
+    {
+      "ref": "port:audio/cliamp"
+    },
+    {
+      "ref": "port:devel/tobi-try"
+    },
+    {
+      "ref": "port:devel/usage"
+    },
+    {
+      "ref": "port:editors/omarchy-nvim"
+    },
+    {
+      "ref": "port:editors/omawrite"
+    },
+    {
+      "ref": "port:graphics/omasnap"
+    },
+    {
+      "ref": "port:graphics/tensaku"
+    },
+    {
+      "ref": "port:math/omacalc"
+    },
+    {
+      "ref": "port:misc/ttfx"
+    },
+    {
+      "ref": "port:multimedia/omacut"
+    },
+    {
+      "ref": "port:sysutils/herdr"
+    },
+    {
+      "ref": "port:sysutils/lazydocker"
+    },
+    {
+      "ref": "port:sysutils/tzupdate"
+    },
+    {
+      "ref": "port:sysutils/udiskie"
+    },
+    {
+      "ref": "port:net/tigervnc-viewer"
+    },
+    {
+      "ref": "port:x11-toolkits/fltk"
+    },
+    {
+      "ref": "port:archivers/7-zip"
+    },
+    {
+      "ref": "port:www/chromium",
+      "arch": [
+        "amd64"
+      ],
+      "note": "no aarch64 package"
+    },
+    {
+      "ref": "port:www/epiphany",
+      "arch": [
+        "aarch64"
+      ],
+      "note": "default browser on aarch64"
+    },
+    {
+      "ref": "port:net/wifi-firmware-kmod",
+      "note": "proposal: becomes a //drivers/linux package"
+    },
+    {
+      "ref": "port:graphics/gpu-firmware-kmod",
+      "note": "proposal: becomes a //drivers/linux package"
+    }
+  ],
+  "components": [
+    {
+      "id": "cuda",
+      "title": "CUDA lab",
+      "description": "Xwayland for the CUDA lab, which draws through X11.",
+      "default": false,
+      "when": "user",
+      "arch": [
+        "amd64"
+      ],
+      "roots": [
+        {
+          "ref": "port:x11-servers/xwayland"
+        }
+      ]
+    },
+    {
+      "id": "macbook-bcm4364",
+      "title": "Apple BCM4364 wireless",
+      "description": "Wireless driver for MacBooks with the BCM4364 radio.",
+      "default": true,
+      "when": "hardware:macbook-bcm4364",
+      "arch": [
+        "amd64"
+      ],
+      "roots": [
+        {
+          "ref": "port:net/if_brcmfmac-kmod"
+        }
+      ]
+    },
+    {
+      "id": "nvidia",
+      "title": "NVIDIA graphics",
+      "description": "NVIDIA driver, kernel module, DRM and Linux libraries.",
+      "default": true,
+      "when": "hardware:nvidia",
+      "arch": [
+        "amd64"
+      ],
+      "roots": [
+        {
+          "ref": "port:x11/nvidia-driver"
+        },
+        {
+          "ref": "port:x11/nvidia-kmod"
+        },
+        {
+          "ref": "port:graphics/nvidia-drm-612-kmod"
+        },
+        {
+          "ref": "port:x11/linux-nvidia-libs"
+        }
+      ]
+    }
+  ]
+}
