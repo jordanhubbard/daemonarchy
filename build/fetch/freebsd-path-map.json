@@ -597,7 +597,8 @@
    "glob": "*/arm/*",
    "reason": "1.7 targets amd64 and aarch64 only",
    "unless_prefix": [
-    "sys/arm/include"
+    "sys/arm/include",
+    "lib/libpmc/pmu-events/arch/arm64/arm"
    ]
   },
   {
