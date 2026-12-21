@@ -1,0 +1,16 @@
+# Native targets (cc_binary, kmod_rule, kernel_build) that are not members of //:world, one label per line with the reason.
+# `//pkg/...` excludes a package tree. Read by build/gen_world_members.py; labels follow the monorepo layout (the old
+# daemonarchy-src labels are in build/fetch/freebsd-path-map.json order: `monoimport.py map <old path>` gives the new one).
+# Build-time generator programs are private to their packages and are not part of the world.
+//pkgs/core/init:reroot_seed_static  # sbin/init: static helper of the reroot test seed
+//pkgs/core/awk:maketab  # usr.bin/awk: generator of proctab.c
+//pkgs/core/csh:gethost  # bin/csh: generator of host.defs
+//pkgs/core/sh:mknodes  # bin/sh: generator of nodes.c
+//pkgs/core/sh:mksyntax  # bin/sh: generator of syntax.c
+//system/share/syscons:mkscrfil_*  # share/syscons: generators of the screen map tables
+//pkgs/dev/libpmc/pmu-events:jevents  # lib/libpmc: generator of the event tables
+//pkgs/core/libsecureboot/tests:tvo  # lib/libsecureboot: test vector generator
+//pkgs/core/libxo/encoder/csv:csv_enc_so  # lib/libxo: the csv encoder is loaded by libxo, not a world member
+//pkgs/core/vi/catalog:dump  # usr.bin/vi: catalog generator
+//drivers/native/aout/...  # sys/modules/aout: a.out support is not built for amd64 or arm64
+//third_party/pnpinfo:pnpinfo  # contrib/pnpinfo: not part of the world
