@@ -1,0 +1,20 @@
+# lib/libefivar and usr.sbin/{efibootmgr,efivar} build efichar.c from here (their Makefiles' .PATH).
+exports_files(["efichar.c"])
+
+# stand/efi/libefi/Makefile (LIB=efi), read by hand: the boot loaders' EFI support library, linked into loader.efi and
+# boot1.efi. Flags: stand/defs.mk (via //stand:stand.bzl), stand/efi/Makefile.inc and this Makefile's own.
+load(":libefi.bzl", "libefi")
+
+package(default_visibility = ["//visibility:public"])
+
+# stand/defs.mk: teken.c: teken_state.h; teken_state.h: awk -f sys/teken/gensequences sys/teken/sequences
+genrule(
+    name = "teken_state",
+    srcs = ["//kernel/core:teken/sequences", "//kernel/core:teken/gensequences"],
+    outs = ["teken_state.h"],
+    cmd = "/usr/bin/awk -f $(location //kernel/core:teken/gensequences) $(location //kernel/core:teken/sequences) > $@",
+)
+
+libefi("")
+
+libefi("32efi")

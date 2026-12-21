@@ -241,6 +241,40 @@ class ImportTest(unittest.TestCase):
                 self.assertEqual(f.read(), "F\tsys/param.h\tkernel/core/sys/param.h\nA\tamd64\tx.h\tthird_party/x/a.h\nL\ta.h\tb.h\n")
             self.assertEqual(self.run_import(src, dest, mapfile, sl)["written"], 0)
 
+    def test_select_list_skips_files_of_other_slices(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            write(src, "bin/a/x", "1")
+            write(src, "bin/b/y", "2")
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            one = os.path.join(t, "one.json")
+            wr(one, json.dumps({"select": ["bin/a"]}))
+            two = os.path.join(t, "two.json")
+            wr(two, json.dumps({"select_list": ["two.files"]}))
+            wr(os.path.join(t, "two.files"), "bin/a/x\nbin/b/y\nbin/missing\n")
+            self.run_import(src, dest, mapfile, one)
+            s = self.run_import(src, dest, mapfile, two)
+            self.assertEqual(s["files"], 1)
+            with open(os.path.join(dest, "build/fetch/provenance", SRC, "two.tsv")) as f:
+                self.assertNotIn("bin/a/x", f.read())
+
+    def test_member_lists_accumulate_over_slices(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            self.make_src(src)
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            flt = [{"from": "build/world_members.bzl", "to": "build/world_members.bzl"}]
+            one = os.path.join(t, "one.json")
+            wr(one, json.dumps({"select": ["bin/echo"], "skip": ["bin/echo/tests"], "filter_member_lists": flt}))
+            two = os.path.join(t, "two.json")
+            wr(two, json.dumps({"select": ["bin/ls"], "filter_member_lists": flt}))
+            self.run_import(src, dest, mapfile, one)
+            self.run_import(src, dest, mapfile, two)
+            with open(os.path.join(dest, "build/world_members.bzl")) as f:
+                self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n    "//pkgs/core/ls:ls",\n]\n')
+
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")

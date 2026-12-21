@@ -1,0 +1,28 @@
+package(default_visibility = ["//visibility:public"])
+
+# contrib/libedit: sources, makelist and headers that lib/libedit builds from.
+exports_files(
+    glob([
+        "*.c",
+        "*.h",
+        "readline/*.h",
+    ]) + ["makelist"],
+)
+
+# Headers the library sources include (-I contrib/libedit, -I contrib/libedit/readline), as compile inputs.
+filegroup(
+    name = "headers",
+    srcs = glob([
+        "*.h",
+        "readline/*.h",
+    ]),
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "editline.3",
+    "editline.7",
+    "editrc.5",
+    "filecomplete.h",
+    "histedit.h",
+])
