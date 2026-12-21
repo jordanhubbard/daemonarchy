@@ -31,6 +31,7 @@ MAP_SCHEMA = "daemonarchy/upstream-path-map@2"
 BUILD_NAMES = ("BUILD.bazel", "BUILD")
 LABEL_RE = re.compile(r"(?<![\w@/.:~+-])//([\w./+-]*)(?::([\w./+@=%,-]*))?")
 WHOLE_LABEL_RE = re.compile(r"^//([\w./+-]*)(?::([\w./+@=%,-]*))?$")
+KEEP_ATTR_RE = re.compile(r"\bnetbsd_dir\s*=\s*[\"']?$")  # atf_tests(netbsd_dir = "lib/libc/gen"): relative to contrib/netbsd-tests
 SKIP_PKGS = ("conditions", "visibility")
 
 
@@ -306,6 +307,8 @@ class Rewriter:
             if triple:
                 continue  # docstrings are prose: their path mentions are not rewritten
             body = text[a:b]
+            if KEEP_ATTR_RE.search(text[max(0, a - 40):a]):
+                continue  # the value is relative to a directory of its own, not to the tree root
             nb = self.string(body, here, pkgdir)
             if nb != body:
                 out.append(text[last:a])
