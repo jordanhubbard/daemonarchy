@@ -433,6 +433,8 @@ class ImportTest(unittest.TestCase):
         self.assertIn('"//pkgs/core/echo:echo": "bin:555"', out)
         self.assertIn('"//pkgs/core/echo:echo.1"', out)
         self.assertIn('"dir": "bin/echo"', out)  # the identity of the component does not move with the layout
+        out2, _, _ = mi.filter_component_text(text, pm, SRC, {"bin/echo"}, rw, "nix/comp_bin.bzl", lambda l: l.replace("//pkgs/core/", "//pkgs/sysutils/"))
+        self.assertIn('"//pkgs/sysutils/echo:echo": "bin:555"', out2)
         self.assertIn("# echo", out)
         self.assertNotIn("# boot", out)
         self.assertNotIn("bin/ls", out)

@@ -49,6 +49,15 @@ COMPONENTS = [
             "usr/lib/libkrb5.so:libkrb5.so.122",
         ],
     },
+    {
+        "dir": "krb5/lib/rpc",
+        "files": {
+            "//pkgs/security/krb5/lib/rpc:libgssrpc.so.122": "usr/lib:444",
+        },
+        "symlinks": [
+            "usr/lib/libgssrpc.so:libgssrpc.so.122",
+        ],
+    },
     # review: script compile_et not found
     {
         "dir": "krb5/util/compile_et",

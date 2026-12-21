@@ -9,6 +9,18 @@ COMPONENTS = [
             "usr/lib/libavl.so:../../lib/libavl.so.2",
         ],
     },
+    {
+        "dir": "cddl/lib/libctf",
+        "files": {
+            "//pkgs/sysutils/libctf:libctf.so.2": "lib:444",
+        },
+        "man": [
+            "//pkgs/misc/opensolaris/opensolaris:lib/libctf/common/ctf.5",
+        ],
+        "symlinks": [
+            "usr/lib/libctf.so:../../lib/libctf.so.2",
+        ],
+    },
     # review: INCS libnvpair.h not found (generated?)
     {
         "dir": "cddl/lib/libnvpair",
@@ -75,6 +87,33 @@ COMPONENTS = [
         },
         "symlinks": [
             "usr/lib/libzutil.so:../../lib/libzutil.so.2",
+        ],
+    },
+    {
+        "dir": "cddl/usr.bin/ctfconvert",
+        "files": {
+            "//pkgs/sysutils/ctfconvert:ctfconvert": "usr/bin:555",
+        },
+        "man": [
+            "//pkgs/sysutils/ctfconvert:ctfconvert.1",
+        ],
+    },
+    {
+        "dir": "cddl/usr.bin/ctfdump",
+        "files": {
+            "//pkgs/sysutils/ctfdump:ctfdump": "usr/bin:555",
+        },
+        "man": [
+            "//pkgs/sysutils/ctfdump:ctfdump.1",
+        ],
+    },
+    {
+        "dir": "cddl/usr.bin/ctfmerge",
+        "files": {
+            "//pkgs/sysutils/ctfmerge:ctfmerge": "usr/bin:555",
+        },
+        "man": [
+            "//pkgs/sysutils/ctfmerge:ctfmerge.1",
         ],
     },
     {
