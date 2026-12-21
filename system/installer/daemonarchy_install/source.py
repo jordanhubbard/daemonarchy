@@ -7,20 +7,30 @@ boot environment. The old separate ports tree is retired: new installs have no `
 The compatibility view is **generated from the taxonomy map** (``build/fetch/taxonomy-map.tsv`` inside the installed tree), never from a layout
 written into the installer:
 
-* ``/usr/ports/<category>/<name>`` -> ``/usr/src/<new>``      for every ``port`` row;
-* ``/usr/compat/src/<old path>``    -> ``/usr/src/<new>``      for every row whose origin is ``src:<old path>``.
+* ``/usr/ports/<category>/<name>`` -> ``/usr/src/<new>``   for every ``port`` row (in the boot environment, outside the dataset);
+* ``/usr/src/<old path>``           -> ``/usr/src/<new>``   for every row whose origin is ``src:<old path>`` (inside the checkout).
 
-The links live in the boot environment's file system, not in the monorepo dataset, so ``git status`` in ``/usr/src`` stays clean and nothing is
-written into the source tree. (The operator's example, ``/usr/src/bin/ls``, would put generated files inside the dataset; the view is at
-``/usr/compat/src`` instead.) A link below another link of the view (``sys/compat/linux`` under ``sys``) is not made: it would resolve into the
-tree and could be written through. Rows with no destination (``pruned``, ``port-pending``) get no link.
+The old-path links inside ``/usr/src`` must not disturb the checkout. Rules: a link is never created over an existing path (tracked or not, file,
+directory or foreign link) or over a path git tracks, even a deleted one; such links are skipped and reported as conflicts. When the tree has a
+``.git``, every link (and nothing else) is listed in ``.git/info/exclude`` inside an installer-managed block, so ``git status`` stays clean and no
+tracked file is touched; a tree from a signed set has no ``.git`` and needs nothing. A link below another link (``sys/compat/linux`` under ``sys``)
+is not made: it would resolve into the tree and could be written through. Rows with no destination (``pruned``, ``port-pending``) get none.
+
+Regenerating (when the map changes, for example after the taxonomy rename lands): ``python3 -m daemonarchy_install compat-links --root R`` removes the
+links the last run made (only symbolic links listed in ``var/db/daemonarchy/compat-links.json``, never anything else), makes the new ones, rewrites the exclude
+block and the record. ``--dry-run`` lists what would be made and the conflicts. The installer runs the same code at the end of an install or migration.
 """
+import hashlib
+import json
 import os
+import subprocess
 
 from .layout import ALTROOT, SOURCE_DATASET, SOURCE_MOUNT
 
 MAP_PATH = "build/fetch/taxonomy-map.tsv"
-PORTS_ROOT, COMPAT_SRC_ROOT = "/usr/ports", "/usr/compat/src"
+PORTS_ROOT = "/usr/ports"
+RECORD = "var/db/daemonarchy/compat-links.json"
+BEGIN, END = "# BEGIN daemonarchy compat links (installer-managed)", "# END daemonarchy compat links"
 KINDS = ("port", "src", "base")
 
 
@@ -72,7 +82,7 @@ def compat_links(rows):
             continue
         if origin.startswith("src:"):
             old = origin[4:]
-            link = "%s/%s" % (COMPAT_SRC_ROOT, old)
+            link = "%s/%s" % (SOURCE_MOUNT, old)
         elif kind == "port":
             old = origin
             link = "%s/%s" % (PORTS_ROOT, old)
@@ -83,6 +93,9 @@ def compat_links(rows):
             skip("unsafe origin")
             continue
         target = "%s/%s" % (SOURCE_MOUNT, new)
+        if target == link:
+            skip("already at the old path")
+            continue
         if link in out:
             skip("duplicate" if out[link] == target else "conflict")
             continue
@@ -99,19 +112,131 @@ def compat_links(rows):
     return kept, skipped
 
 
-def apply_links(root, links):
-    """Create the links under ``root`` (the target root). Existing links are replaced; a real file or directory is never touched."""
-    made = 0
+def git_tracked(checkout):
+    """The set of tracked paths and of every directory above one, relative to ``checkout``; None if there is no ``.git``."""
+    if not os.path.exists(os.path.join(checkout, ".git")):
+        return None
+    r = subprocess.run(["git", "-C", checkout, "ls-files", "-z"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if r.returncode:
+        raise MapError("git ls-files failed in %s: %s" % (checkout, r.stderr.decode(errors="replace").strip()))
+    out = set()
+    for f in r.stdout.decode(errors="surrogateescape").split("\0"):
+        while f and f not in out:
+            out.add(f)
+            f = f.rpartition("/")[0]
+    return out
+
+
+def read_record(root):
+    try:
+        with open(root.rstrip("/") + "/" + RECORD, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def plan_links(root, links, tracked=None, previous=()):
+    """Split ``links`` into ``(make, conflicts)``. ``conflicts`` is ``[(link, why)]``. ``previous`` are links this tool made before (they may be replaced).
+    A link under /usr/src is checked against the checkout: an existing path, a tracked path, a tracked directory in its way."""
+    make, conflicts, prev = [], [], set(previous)
+    base = root.rstrip("/")
     for link, target in links:
+        path = base + link
+        if link.startswith(SOURCE_MOUNT + "/"):
+            rel = link[len(SOURCE_MOUNT) + 1:]
+            if tracked is not None and rel in tracked:
+                conflicts.append((link, "tracked by git"))
+                continue
+            parent = rel.rpartition("/")[0]
+            blocked = None
+            while parent:                           # a file (tracked or not) where a directory is needed
+                if (tracked is not None and parent in tracked and not os.path.isdir(base + SOURCE_MOUNT + "/" + parent)) or (
+                        os.path.lexists(base + SOURCE_MOUNT + "/" + parent) and not os.path.isdir(base + SOURCE_MOUNT + "/" + parent)):
+                    blocked = parent
+                parent = parent.rpartition("/")[0]
+            if blocked:
+                conflicts.append((link, "%s is not a directory" % blocked))
+                continue
+        if os.path.lexists(path) and not (os.path.islink(path) and link in prev):
+            conflicts.append((link, "exists"))
+            continue
+        make.append((link, target))
+    return make, conflicts
+
+
+def _glob_escape(path):
+    """A path as a literal gitignore pattern."""
+    out = "".join("\\" + c if c in "\\*?[" else c for c in path)
+    return out.replace(" ", "\\ ") if out.endswith(" ") else out
+
+
+def _write_exclude(checkout, rels):
+    """Rewrite the installer-managed block of ``.git/info/exclude`` (not a tracked file); other lines are kept."""
+    path = os.path.join(checkout, ".git", "info", "exclude")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        lines = []
+    keep, skip = [], False
+    for ln in lines:
+        if ln == BEGIN:
+            skip = True
+        elif ln == END:
+            skip = False
+        elif not skip:
+            keep.append(ln)
+    if rels:
+        keep += [BEGIN] + ["/" + _glob_escape(r) for r in sorted(rels)] + [END]
+    with open(path + ".new", "w", encoding="utf-8") as f:
+        f.write("\n".join(keep) + ("\n" if keep else ""))
+    os.replace(path + ".new", path)
+
+
+def _remove_previous(root, previous):
+    base = root.rstrip("/")
+    for link in previous:
+        path = base + link
+        if os.path.islink(path):                   # only what this tool made, and only if it still is a link
+            os.unlink(path)
+            parent = os.path.dirname(path)
+            stop = base + SOURCE_MOUNT if link.startswith(SOURCE_MOUNT + "/") else base + PORTS_ROOT
+            while parent.startswith(stop + "/"):
+                try:
+                    os.rmdir(parent)               # an empty directory we made for it; a directory with anything in it stays
+                except OSError:
+                    break
+                parent = os.path.dirname(parent)
+
+
+def regenerate(root, rows, dry_run=False, tracked=None):
+    """Make the compatibility view from ``rows``. Returns a report dict ``{made, conflicts, skipped, exclude}``. With ``dry_run`` nothing is changed."""
+    links, skipped = compat_links(rows)
+    checkout = root.rstrip("/") + SOURCE_MOUNT
+    if tracked is None:
+        tracked = git_tracked(checkout)
+    prev = read_record(root).get("links", [])
+    make, conflicts = plan_links(root, links, tracked, prev)
+    report = {"made": [l for l, _t in make], "conflicts": [{"link": l, "why": w} for l, w in conflicts], "skipped": skipped,
+              "exclude": tracked is not None}
+    if dry_run:
+        return report
+    _remove_previous(root, prev)
+    make, conflicts = plan_links(root, links, tracked, ())          # again, now that the old links are gone
+    report["made"], report["conflicts"] = [l for l, _t in make], [{"link": l, "why": w} for l, w in conflicts]
+    for link, target in make:
         path = root.rstrip("/") + link
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        if os.path.islink(path):
-            os.unlink(path)
-        elif os.path.lexists(path):
-            raise MapError("%s exists and is not a link; not replaced" % link)
         os.symlink(target, path)
-        made += 1
-    return made
+    if tracked is not None:
+        _write_exclude(checkout, [l[len(SOURCE_MOUNT) + 1:] for l, _t in make if l.startswith(SOURCE_MOUNT + "/")])
+    rec = root.rstrip("/") + "/" + RECORD
+    os.makedirs(os.path.dirname(rec), exist_ok=True)
+    with open(rec + ".new", "w", encoding="utf-8") as f:
+        json.dump({"format": "daemonarchy-compat-links/1", "links": [l for l, _t in make], "conflicts": report["conflicts"]}, f, indent=1, sort_keys=True)
+    os.replace(rec + ".new", rec)
+    return report
 
 
 def source_steps(config, pool, altroot, source_info, add):
@@ -129,5 +254,5 @@ def source_steps(config, pool, altroot, source_info, add):
     else:
         add("clone-source", "Clone the monorepo into /usr/src (NOT signature-checked: it is only as trusted as %s)" % config.source_git,
             "install", "packages", argv=["git", "clone", "--depth", "1", "--", config.source_git, mount])
-    add("compat-links", "Generate the old /usr/ports and /usr/src path view from the taxonomy map", "install", "packages", kind="action",
+    add("compat-links", "Generate the old /usr/ports and /usr/src path links from the taxonomy map (conflicts are skipped and reported)", "install", "packages", kind="action",
         name="compat-links", params={"target": altroot, "map": MAP_PATH})

@@ -143,6 +143,12 @@ def cmd_mkset(a):
         shutil.copy(os.path.join(ROOT, rel), os.path.join(tree, "usr", "src", rel))
     with open(os.path.join(tree, "usr", "src", "README"), "w") as f:
         f.write("end-to-end test monorepo\n")
+    # the set carries a real .git with README and the map committed, so the installed tree is a checkout and `git status` can be checked
+    gitenv = dict(os.environ, GIT_AUTHOR_NAME="e2e", GIT_AUTHOR_EMAIL="e2e@example.invalid", GIT_COMMITTER_NAME="e2e", GIT_COMMITTER_EMAIL="e2e@example.invalid",
+                  GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
+    srcdir = os.path.join(tree, "usr", "src")
+    for argv in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "e2e monorepo"]):
+        subprocess.run(["git", "-C", srcdir] + argv, env=gitenv, check=True)
     mono = mkset.make_package(tree, {"name": "monorepo-src", "version": "1", "include": ["usr"], "dirs": []}, store_dir)
     sdigest = dist.pack(dist.ChunkStore(dist_dir, dist.Zstd()), [mono], "monorepo-src", "1.7.0-test", abi=abi, stratum="source")
     _sign_set(dist, dist_dir, sdigest, seed, keyname)
@@ -239,6 +245,24 @@ def export_pool(a):
     sh(["zpool", "export", a.pool])
 
 
+def git_clean(altroot):
+    """The installed /usr/src is a checkout with old-path links inside it: `git status` must show nothing, and the exclude block must list them."""
+    src = os.path.join(altroot, "usr/src")
+    if not os.path.isdir(os.path.join(src, ".git")):
+        print("MISSING usr/src/.git")
+        return ["no .git in the installed tree"]
+    st = subprocess.run(["git", "-c", "safe.directory=*", "-C", src, "status", "--porcelain", "--untracked-files=all"], stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT, text=True)
+    ex = open(os.path.join(src, ".git/info/exclude")).read()
+    print("git status --porcelain: %r (rc %d); exclude block %s" % (st.stdout, st.returncode, "present" if "BEGIN daemonarchy compat links" in ex else "MISSING"))
+    bad = []
+    if st.returncode or st.stdout.strip():
+        bad.append("git status not clean")
+    if "BEGIN daemonarchy compat links" not in ex:
+        bad.append("exclude block missing")
+    return bad
+
+
 def check_install(a, md):
     """Look inside the installed pool: the monorepo dataset, its content, the generated links, the record. Prints what it saw; fails on a miss."""
     problems = []
@@ -250,13 +274,14 @@ def check_install(a, md):
         want = []
         if a.source == "set":
             want = ["usr/src/README", "usr/src/build/fetch/taxonomy-map.tsv"]
-            for link in ("usr/ports/security/opendoas", "usr/compat/src/usr.bin/apply"):
+            for link in ("usr/ports/security/opendoas", "usr/src/usr.bin/apply"):
                 p = os.path.join(a.altroot, link)
                 print("%s -> %s" % (link, os.readlink(p) if os.path.islink(p) else "MISSING"))
                 if not os.path.islink(p):
                     problems.append(link)
             n = sum(len(f) for _r, _d, f in os.walk(os.path.join(a.altroot, "usr/ports")))
             print("links under usr/ports: %d" % n)
+            problems += git_clean(a.altroot)
         for rel in want + ["var/db/daemonarchy/distribution.json"]:
             ok = os.path.isfile(os.path.join(a.altroot, rel))
             print("%s %s" % ("present" if ok else "MISSING", rel))
@@ -334,6 +359,9 @@ def cmd_migrate(a):
             problems.append("old src not read-only")
         if os.readlink(os.path.join(a.altroot, "usr/ports/security/opendoas")) != "/usr/src/pkgs/security/opendoas":
             problems.append("compat link")
+        if not os.path.islink(os.path.join(a.altroot, "usr/src/usr.bin/apply")):
+            problems.append("in-tree compat link")
+        problems += git_clean(a.altroot)
         print("MIGRATION CHECK FAILED: %s" % problems if problems else "MIGRATION CHECK OK")
         status = 1 if problems else 0
     finally:

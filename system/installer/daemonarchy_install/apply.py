@@ -370,12 +370,15 @@ def h_compat_links(ctx, p):
         return
     except source.MapError as e:
         raise StepError(str(e))
-    links, skipped = source.compat_links(rows)
     try:
-        n = source.apply_links(p["target"], links)
+        rep = source.regenerate(p["target"], rows)
     except (source.MapError, OSError) as e:
         raise StepError(str(e))
-    ctx.log("%d compatibility links (skipped: %s)" % (n, ", ".join("%s %d" % kv for kv in sorted(skipped.items())) or "none"))
+    ctx.log("%d compatibility links (skipped: %s)" % (len(rep["made"]), ", ".join("%s %d" % kv for kv in sorted(rep["skipped"].items())) or "none"))
+    for c in rep["conflicts"]:
+        ctx.log("compatibility link NOT made, %s: %s" % (c["why"], c["link"]))
+    if rep["exclude"]:
+        ctx.log("the links are listed in .git/info/exclude")
 
 
 def h_migration_report(ctx, p):

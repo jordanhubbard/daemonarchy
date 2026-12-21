@@ -99,6 +99,9 @@ def main(argv=None):
     m.add_argument("--state", default="/tmp/daemonarchy-migrate-state.json")
     m.add_argument("--keep-on-failure", action="store_true")
     m.add_argument("--resume", action="store_true")
+    k = sub.add_parser("compat-links", help="(re)generate the old /usr/ports and /usr/src path links from the taxonomy map of the installed tree")
+    k.add_argument("--root", default="/")
+    k.add_argument("--dry-run", action="store_true", help="list the links and the conflicts; change nothing")
     p = sub.add_parser("plan", help="print what an install would do; changes nothing")
     p.add_argument("--config", required=True)
     p.add_argument("--disks", required=True, help='JSON {"disks": [...]} as the installer environment reports them')
@@ -112,6 +115,8 @@ def main(argv=None):
         return _front(args)
     if args.verb == "migrate-source":
         return _migrate(args)
+    if args.verb == "compat-links":
+        return _links(args)
     try:
         config = cfg.load(args.config)
         disks = {d["name"]: disk_from_json(d) for d in _load(args.disks)["disks"]}
@@ -124,6 +129,30 @@ def main(argv=None):
         print("install refused: %s" % e, file=sys.stderr)
         return 2
     sys.stdout.write(render.plan_json(plan) if args.json else render.plan_text(plan))
+    return 0
+
+
+def _links(args):
+    from . import source
+    path = os.path.join(args.root, "usr/src", source.MAP_PATH)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            rows = source.parse_map(f.read())
+        rep = source.regenerate(args.root, rows, args.dry_run)
+    except (source.MapError, OSError) as e:
+        print("compat-links refused: %s" % e, file=sys.stderr)
+        return 2
+    print("%s %d links; %d conflicts (not made); skipped rows: %s; git exclude %s" % (
+        "would make" if args.dry_run else "made", len(rep["made"]), len(rep["conflicts"]),
+        ", ".join("%s %d" % kv for kv in sorted(rep["skipped"].items())) or "none", "updated" if rep["exclude"] and not args.dry_run else (
+            "would be updated" if rep["exclude"] else "not needed (no .git)")))
+    for c in rep["conflicts"]:
+        print("  conflict (%s): %s" % (c["why"], c["link"]))
+    if args.dry_run:
+        for l in rep["made"][:50]:
+            print("  link %s" % l)
+        if len(rep["made"]) > 50:
+            print("  ... and %d more" % (len(rep["made"]) - 50))
     return 0
 
 
