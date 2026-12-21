@@ -57,3 +57,16 @@ Most of the upstream-built members stay in-tree and the port is not carried (LLV
 1. Kerberos (in progress in daemonarchy-src): switch `libgssapi`, `compile_et` and `libtelnet` to the MIT variant and drop the Heimdal members.
 2. Leaf applications: remove each from `build/world_members.bzl` as its port is verified to build on both CPUs and to produce the same files; record the path in `build/fetch/freebsd-path-map.json`.
 3. Core duplicates: in the monorepo, drop the port-side build of each upstream listed as in-tree so only one provides the SONAME.
+
+## Ports dedupe decisions recorded during the ports import (operator, 2026-12-20)
+
+- Ports whose in-tree counterpart wins are not carried: `archivers/libarchive`, `archivers/zstd`, `archivers/liblz4`, `archivers/zlib-ng`, `devel/googletest`, `dns/ldns`, `devel/gmake` (`PORT_IN_TREE` in `genpathmap.py`; the path map excludes them).
+- `devel/automake`, `devel/pkgconf` and `devel/ninja` stay as ports: port builds need them and src does not have them.
+- Carried as converted leaf ports: unbound, tnftp, hostapd, libpcap, wireguard-tools, smart, smartmontools.
+- **Keep the in-tree copies of tcpdump, ntp, wpa_supplicant, sqlite3, tcsh, nvi and dma until their ports are converted** (the usr.bin/usr.sbin slice keeps them). Converting them is the next ports priority after `pkgs/net` and `pkgs/security`. State of the ports tree (daemonarchy-ports main, 2026-12-20), none of them has a `BUILD.bazel`:
+  - `net/tcpdump` 4.99.7: GNU configure with `gmake`, depends on libpcap (converted); feasible.
+  - `net/ntp` 4.2.8p18: configure with `autoreconf` and libtool; feasible where autoconf, automake and libtool are on the builder (not on the arm64 VMs without unpacking tools).
+  - `databases/sqlite3` 3.54.1: its own configure, ncurses; feasible.
+  - `mail/dma` 0.14: BSD make, `ssl`, bison and flex; needs a hand rule (no make in 1.7).
+  - `security/wpa_supplicant` (not `net/`): BSD-make ports with the wpa configuration file; needs a hand rule with the src `usr.sbin/wpa` options.
+  - `shells/tcsh` and `editors/nvi` are absent from the ports tree (only `shells/tcshrc`, `editors/nvi2` and `nvi-m17n` exist); they need a new port or stay in-tree.
