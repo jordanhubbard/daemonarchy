@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.49/downloads/wayland-protocols-1.49.tar.xz",
+ "sha256": "ec4c8f74942d6dff7ace8b4ce4764f0ef9ff618a935d974ea77edee2ad240b14",
+ "strip_prefix": "wayland-protocols-1.49",
+ "version": "1.49",
+ "license": "MIT",
+ "origin": "graphics/wayland-protocols",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "22bd446ab5193f0416b055d463fa1370b028f77a94d165a9239d6b5d086cb90b"
+}

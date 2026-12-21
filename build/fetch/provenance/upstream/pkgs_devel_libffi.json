@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/devel/libffi",
+ "url": "https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz",
+ "version": "3.8.0",
+ "license": "MIT",
+ "origin": "devel/libffi",
+ "tarball_sha256": "7da3e2d9a171eb0a038f592ecad3ff2bb2550f3496d87b3b29ad0cf4430c0db4",
+ "imported_patches": [],
+ "result_digest": "28e8fe744d29a9b47b99dd7813690f10a8425ba25032c17aa22b625fe5031d5d"
+}
