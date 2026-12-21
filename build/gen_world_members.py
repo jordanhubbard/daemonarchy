@@ -9,6 +9,8 @@ is written down here, so a package that moves (or a slice that lands) is picked 
 usage: build/gen_world_members.py [--check] [--bazel 'bazel --output_user_root=DIR'] [--query-arg ARG ...]
 
   (no flag)  rewrite build/world_members.bzl
+             Refuses (exit 2) while packages of the tree do not load, as slices still landing leave them, because the
+             result would drop their members; --allow-partial writes it anyway.
   --check    write nothing; exit 1 when the file differs from the tree: lists a package that is gone, or leaves out a
              native target that is neither a member nor named in build/world_exclusions.txt (a slice landed one).
 """
@@ -30,6 +32,7 @@ Keep sorted; build/check-world.sh fails when this file and the tree differ.
 WORLD_MEMBERS build on both CPUs; WORLD_MEMBERS_AMD64 and WORLD_MEMBERS_AARCH64 are target_compatible_with one CPU and are staged only there.
 """
 '''
+PARTIAL = set()  # packages bazel could not load: their targets are missing from the query, so the lists would lose members
 CPUS = (("AMD64", "x86_64"), ("AARCH64", "aarch64"))
 
 
@@ -40,6 +43,9 @@ def query(bazel, extra, expr):
     if p.returncode not in (0, 3):
         sys.stderr.write(p.stderr)
         raise SystemExit("bazel query failed (%d): %s" % (p.returncode, expr))
+    if p.returncode == 3:
+        PARTIAL.update(re.findall(r"package contains errors: (\S+?):?$", p.stderr, re.M))
+        PARTIAL.add("")  # at least one package did not load, even when its name was not recognised
     return {l.strip() for l in p.stdout.splitlines() if l.startswith("//")}
 
 
@@ -100,10 +106,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--bazel", default=os.environ.get("BAZEL", "bazel"))
+    ap.add_argument("--allow-partial", action="store_true")
     ap.add_argument("--query-arg", action="append", default=[])
     a = ap.parse_args(argv)
     common, amd, arm = collect(shlex.split(a.bazel), a.query_arg)
     text = render(common, amd, arm)
+    partial = sorted(PARTIAL - {""})
+    if PARTIAL and not a.check and not a.allow_partial:
+        print("world: %d packages do not load (%s); not writing a list that would drop their members" % (len(partial), ", ".join(partial[:6]) + (" ..." if len(partial) > 6 else "")), file=sys.stderr)
+        return 2
     if not a.check:
         with open(MEMBERS, "w", encoding="utf-8") as f:
             f.write(text)
@@ -118,11 +129,16 @@ def main(argv=None):
             print("%s: native target %s is in the tree but not in %s and not in build/world_exclusions.txt" % (k, l, k))
             bad += 1
         for l in sorted(have[k] - want[k]):
+            if PARTIAL and (not partial or l[2:].split(":")[0] in partial):
+                continue  # its package does not load: cannot tell whether the target is still there
             print("%s: %s is listed but is not a native target of the tree" % (k, l))
             bad += 1
     if bad:
         print("world: members differ from the tree (%d); run build/gen_world_members.py, or add the target to build/world_exclusions.txt with a reason" % bad)
         return 1
+    if PARTIAL:
+        print("world: the members listed match the packages that load, but %d packages do not load (%s): complete only when the tree loads" % (len(partial), ", ".join(partial[:6]) + (" ..." if len(partial) > 6 else "")))
+        return 2
     print("world: %d members, complete" % sum(len(v) for v in want.values()))
     return 0
 
