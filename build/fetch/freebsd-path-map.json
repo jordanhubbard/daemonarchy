@@ -10,15 +10,33 @@
   },
   {
    "repo": "daemonarchy-ports",
+   "slice": "ports-dev",
+   "commit": "eaf559d3b573a0936f66a261b264234de4fb0b22",
+   "files": 5281
+  },
+  {
+   "repo": "daemonarchy-ports",
+   "slice": "ports-libs",
+   "commit": "eaf559d3b573a0936f66a261b264234de4fb0b22",
+   "files": 1660
+  },
+  {
+   "repo": "daemonarchy-ports",
    "slice": "ports-net",
    "commit": "eaf559d3b573a0936f66a261b264234de4fb0b22",
-   "files": 775
+   "files": 759
   },
   {
    "repo": "daemonarchy-ports",
    "slice": "ports-security",
    "commit": "eaf559d3b573a0936f66a261b264234de4fb0b22",
    "files": 450
+  },
+  {
+   "repo": "daemonarchy-ports",
+   "slice": "ports-sys",
+   "commit": "eaf559d3b573a0936f66a261b264234de4fb0b22",
+   "files": 284
   },
   {
    "repo": "daemonarchy-ports",
