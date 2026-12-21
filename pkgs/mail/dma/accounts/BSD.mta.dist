@@ -1,0 +1,16 @@
+# Directories the optional MTA component (dma, sendmail) adds to the default tree; they are not in the default BSD.root.dist and BSD.var.dist.
+/set type=dir
+.
+    etc
+        mail
+        ..
+        dma
+        ..
+    ..
+    var
+        spool
+            dma uname=root gname=mail mode=0770
+            ..
+        ..
+    ..
+..

@@ -62,6 +62,10 @@ DEFAULT_CONFIGS = ("pkgs/sysutils/rc/rc.conf", "pkgs/sysutils/periodic/periodic.
 MAIL_ENABLED = re.compile(r'^\s*(sendmail_\w*enable|daily_(?:clean_hoststat|backup_aliases|status_mailq|status_mail_rejects|queuerun)_enable)="?YES', re.I)
 MAIL_OUTPUT = re.compile(r'^\s*(?:daily|weekly|monthly)(?:_status_security)?_output="?(?!/)\w', re.I)
 INETD_WRAP = re.compile(r'^\s*inetd_flags="[^"]*-\w*[wW]')
+# Default accounts and mtree specs must not create MTA users or directories (the optional MTA component adds them).
+ACCOUNT_FILES = ("pkgs/core/etc/master.passwd", "pkgs/core/etc/group")
+MTREE_FILES = ("pkgs/core/etc/mtree/BSD.root.dist", "pkgs/core/etc/mtree/BSD.var.dist")
+MTA_ACCOUNT = re.compile(r"^\s*(?:smmsp|mailnull)[:\s]")
 SKIP_SUFFIX = (".md", ".png", ".jpg", ".gz", ".xz", ".iso")
 
 
@@ -228,6 +232,17 @@ def default_config_problems(tree):
                 what = "expects tcp_wrappers (not part of 1.7)"
             if what:
                 problems.append("%s:%d %s: %s" % (rel, i, what, line.strip()[:80]))
+    for rel in ACCOUNT_FILES + MTREE_FILES:
+        try:
+            with open(os.path.join(tree, rel), encoding="utf-8") as f:
+                for i, line in enumerate(f, 1):
+                    first = line.split()[0] if line.split() else ""
+                    if MTA_ACCOUNT.search(line):
+                        problems.append("%s:%d defines an MTA account by default (smmsp, mailnull are optional): %s" % (rel, i, line.strip()[:60]))
+                    elif rel in MTREE_FILES and (first == "dma" or (first == "mail" and rel.endswith("BSD.root.dist"))):
+                        problems.append("%s:%d creates an MTA directory by default (/etc/mail, /etc/dma, /var/spool/dma are optional): %s" % (rel, i, line.strip()[:60]))
+        except OSError:
+            continue
     pamd = os.path.join(tree, "pkgs/devel/libpam/pam.d")
     for fn in sorted(os.listdir(pamd)) if os.path.isdir(pamd) else []:
         try:

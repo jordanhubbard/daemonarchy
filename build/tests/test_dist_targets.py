@@ -150,6 +150,15 @@ class Tree(unittest.TestCase):
         self.put(self.base + [{"ref": "port:lang/python3"}])
         self.assertTrue(any("Python" in p for p in self.run_check()))
 
+    def test_default_accounts_and_mtree_have_no_mta(self):
+        self.pending()
+        write(self.r, "pkgs/core/etc/master.passwd", "root:*:0:0::0:0:Charlie &:/root:/bin/sh\n")
+        write(self.r, "pkgs/core/etc/mtree/BSD.root.dist", "    etc\n        dma             tags=package=dma\n")
+        self.assertEqual(len(self.run_check()), 1)
+        write(self.r, "pkgs/core/etc/mtree/BSD.root.dist", "    etc\n")
+        write(self.r, "pkgs/core/etc/group", "smmsp:*:25:\n")
+        self.assertEqual(len(self.run_check()), 1)
+
 
 class Schema(unittest.TestCase):
     def test_default_flag_must_match_the_list(self):

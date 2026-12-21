@@ -417,3 +417,21 @@ sh_test(
         "//profiles:manifests",
     ],
 )
+
+# No Kerberos/GSSAPI/libwrap NEEDED entry in the default ssh programs (Kerberos and tcp_wrappers are optional or absent in 1.7).
+sh_test(
+    name = "no_optional_needed_test",
+    srcs = ["no_optional_needed_test.sh"],
+    args = [
+        "$(rootpath //pkgs/security/ssh:ssh)",
+        "$(rootpath //pkgs/security/sshd:sshd)",
+        "$(rootpath //pkgs/security/sshd-session:sshd-session)",
+        "$(rootpath //pkgs/security/sshd-auth:sshd-auth)",
+    ],
+    data = [
+        "//pkgs/security/ssh:ssh",
+        "//pkgs/security/sshd:sshd",
+        "//pkgs/security/sshd-session:sshd-session",
+        "//pkgs/security/sshd-auth:sshd-auth",
+    ],
+)
