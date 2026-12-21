@@ -298,3 +298,13 @@ sh_test(
         "//build/fetch:monoimport.py",
     ],
 )
+
+sh_test(
+    name = "gen_world_members_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_gen_world_members.py"],
+    data = [
+        "test_gen_world_members.py",
+        "//build:gen_world_members.py",
+    ],
+)

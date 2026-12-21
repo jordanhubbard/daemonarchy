@@ -21,11 +21,11 @@ def _obj_stage_impl(ctx):
             inputs.append(f)
             pkg = member.label.package
             kind = ""
-            if pkg == "sys" and f.is_directory and f.basename == "kernel":
+            if pkg in ctx.attr.kernel_packages and f.is_directory and f.basename == "kernel":
                 # make puts the kernel's files in sys/GENERIC; the rule's output directory is copied there, not under its own name.
                 dst = "%s/usr/src/%s/sys/GENERIC" % (out.path, ctx.attr.machine)
                 kind = "D"
-            elif pkg.startswith("drivers/native/"):
+            elif any([pkg.startswith(p) for p in ctx.attr.module_prefixes]):
                 # make builds modules under the kernel's directory, at the path of the module's source.
                 dst = "%s/usr/src/%s/sys/GENERIC/modules/usr/src/%s/%s" % (out.path, ctx.attr.machine, pkg, f.basename)
             else:
@@ -63,6 +63,8 @@ obj_stage = rule(
     attrs = {
         "members": attr.label_list(doc = "Targets whose outputs go into the object tree."),
         "machine": attr.string(mandatory = True, doc = "MACHINE.MACHINE_ARCH directory, e.g. amd64.amd64."),
+        "kernel_packages": attr.string_list(default = ["kernel/core"], doc = "Packages whose `kernel` directory output is the kernel: staged as sys/GENERIC, where make puts it."),
+        "module_prefixes": attr.string_list(default = ["drivers/native/", "drivers/linux/"], doc = "Package prefixes of kernel modules: staged under sys/GENERIC/modules, as make does. The layout of the monorepo is data here, not code: the staged package path is the member's own."),
     },
     doc = "Collects the outputs of native rules in a tree laid out like /usr/obj.",
 )

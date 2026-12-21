@@ -320,6 +320,28 @@ class ImportTest(unittest.TestCase):
             with open(os.path.join(dest, "build/world_members.bzl")) as f:
                 self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n    "//pkgs/core/ls:ls",\n]\n')
 
+    def test_component_lists_keep_only_imported_entries(self):
+        m = json.loads(json.dumps(MAP))
+        m["prefix_rules"].append({"from_repo": SRC, "from_prefix": "nix/", "to_prefix": "build/nix/world/"})
+        pm = mi.PathMap(m)
+        text = (
+            'COMPONENTS = [\n    # echo\n    {\n        "dir": "bin/echo",\n        "files": {\n            "//bin/echo:echo": "bin:555",\n        },\n'
+            '        "man": [\n            "//bin/echo:echo.1",\n        ],\n    },\n'
+            '    {\n        "dir": "bin/ls",\n        "files": {"//bin/ls:ls": "bin:555"},\n    },\n'
+            '    # boot\n    {\n        "dir": "stand/x",\n        "files": {"//stand/x:x": "boot:555"},\n    },\n]\n'
+        )
+        rw = mi.Rewriter(pm, SRC, "/nonexistent", [], {"bin/echo"})
+        out, kept, dropped = mi.filter_component_text(text, pm, SRC, {"bin/echo"}, rw, "nix/comp_bin.bzl")
+        self.assertEqual(kept, 1)
+        self.assertEqual(dropped, {"not-yet-imported": 1, "excluded": 1})
+        self.assertIn('"//pkgs/core/echo:echo": "bin:555"', out)
+        self.assertIn('"//pkgs/core/echo:echo.1"', out)
+        self.assertIn('"dir": "bin/echo"', out)  # the identity of the component does not move with the layout
+        self.assertIn("# echo", out)
+        self.assertNotIn("# boot", out)
+        self.assertNotIn("bin/ls", out)
+        self.assertTrue(out.startswith("COMPONENTS = [") and out.endswith("]\n"))
+
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")

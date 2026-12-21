@@ -1,0 +1,168 @@
+load("//build/nix/world:comp_bin.bzl", COMP_BIN = "COMPONENTS")
+load("//build/nix/world:comp_sbin.bzl", COMP_SBIN = "COMPONENTS")
+load("//build/nix/world:comp_usr_bin.bzl", COMP_USR_BIN = "COMPONENTS")
+load("//build/nix/world:comp_usr_sbin.bzl", COMP_USR_SBIN = "COMPONENTS")
+load("//build/nix/world:comp_lib.bzl", COMP_LIB = "COMPONENTS")
+load("//build/nix/world:comp_libexec.bzl", COMP_LIBEXEC = "COMPONENTS")
+load("//build/nix/world:comp_secure.bzl", COMP_SECURE = "COMPONENTS")
+load("//build/nix/world:comp_cddl.bzl", COMP_CDDL = "COMPONENTS")
+load("//build/nix/world:comp_krb5.bzl", COMP_KRB5 = "COMPONENTS")
+load("//build/nix/world:comp_stand.bzl", COMP_STAND = "COMPONENTS")
+load("//build/nix/world:comp_share.bzl", COMP_SHARE = "COMPONENTS")
+load("//build/nix/world:comp_tests.bzl", COMP_TESTS = "COMPONENTS")
+load("//build/nix/world:comp_contrib.bzl", COMP_CONTRIB = "COMPONENTS")
+load("//build/nix/world:comp_hand.bzl", COMP_HAND = "COMPONENTS")
+load("//build/nix/world:components.bzl", "nix_components")
+load("//build/nix/world:install.bzl", "nix_world_index")
+
+exports_files([
+    "builder.sh",
+    "defs.bzl",
+    "default.nix.tpl",
+    "image.bzl",
+    "install.nix.tpl",
+])
+
+# One Nix package per component, and world.nix wiring them to each other by the shared objects they need.
+_NAMES = nix_components(
+    COMP_BIN +
+    COMP_SBIN +
+    COMP_USR_BIN +
+    COMP_USR_SBIN +
+    COMP_LIB +
+    COMP_LIBEXEC +
+    COMP_SECURE +
+    COMP_CDDL +
+    COMP_KRB5 +
+    COMP_STAND +
+    COMP_SHARE +
+    COMP_TESTS +
+    COMP_CONTRIB +
+    COMP_HAND,
+)
+
+nix_world_index(
+    name = "world",
+    pkgs = [":" + n for n in _NAMES],
+)
+
+# Man pages that the Makefiles make with cat or sed (bin/csh, usr.bin/host, usr.bin/file, lib/libmagic, lib/libmd, usr.bin/less*).
+genrule(name = "man_csh", srcs = ["//third_party/tcsh:tcsh.man"], outs = ["csh.1"], cmd = "cat $< > $@")
+
+genrule(name = "man_host", srcs = ["//third_party/ldns-host:ldns-host.1"], outs = ["host.1"], cmd = "sed -e 's/ldns-//gI' < $< > $@")
+
+[
+    genrule(
+        name = "man_" + out,
+        srcs = ["//third_party/file:doc/" + src, "//pkgs/libs/libmagic:config.h"],
+        outs = [out],
+        cmd = "V=$$(awk '$$1 == \"#define\" && $$2 == \"VERSION\" { gsub(/\"/, \"\", $$3); print $$3; exit }' $(location //pkgs/libs/libmagic:config.h)); " +
+              "sed -e 's/__FSECTION__/5/g' -e 's/__CSECTION__/1/g' -e \"s/__VERSION__/$$V/g\" -e 's,__MAGIC__,/usr/share/misc/magic,g' $(location //third_party/file:doc/" + src + ") > $@",
+    )
+    for out, src in [("file.1", "file.man"), ("magic.5", "magic.man"), ("libmagic.3", "libmagic.man")]
+]
+
+[
+    genrule(
+        name = "man_" + out,
+        srcs = ["//pkgs/core/libmd:mdX.3", "//pkgs/core/libmd:" + n + ".copyright"],
+        outs = [out],
+        cmd = "sed -e 's/mdX/" + n + "/g' -e 's/MDX/" + n.upper() + "/g' $(location //pkgs/core/libmd:mdX.3) > $@ && cat $(location //pkgs/core/libmd:" + n + ".copyright) >> $@",
+    )
+    for out, n in [("md4.3", "md4"), ("md5.3", "md5")]
+]
+
+[
+    genrule(name = "man_" + out, srcs = ["//third_party/less:" + src], outs = [out], cmd = "cat $< > $@")
+    for out, src in [("less.1", "less.nro"), ("lesskey.5", "lesskey.nro"), ("lessecho.1", "lessecho.nro")]
+]
+
+# lib/libpcap/Makefile: every page is the 3pcap/manfile/manmisc source through sed.
+[
+    genrule(
+        name = "man_pcap_" + out,
+        srcs = ["//third_party/libpcap:" + src],
+        outs = [out],
+        cmd = "sed -e 's/3PCAP/3/g' -e 's/@MAN_FILE_FORMATS@/5/g' -e 's/@MAN_MISC_INFO@/7/g' -e 's/@MAN_ADMIN_COMMANDS@/8/g' $< > $@",
+    )
+    for out, src in [
+    ("pcap-filter.7", "pcap-filter.manmisc.in"),
+    ("pcap-linktype.7", "pcap-linktype.manmisc.in"),
+    ("pcap-savefile.5", "pcap-savefile.manfile.in"),
+    ("pcap-tstamp.7", "pcap-tstamp.manmisc.in"),
+    ("pcap.3", "pcap.3pcap.in"),
+    ("pcap_activate.3", "pcap_activate.3pcap"),
+    ("pcap_breakloop.3", "pcap_breakloop.3pcap"),
+    ("pcap_can_set_rfmon.3", "pcap_can_set_rfmon.3pcap"),
+    ("pcap_close.3", "pcap_close.3pcap"),
+    ("pcap_compile.3", "pcap_compile.3pcap.in"),
+    ("pcap_create.3", "pcap_create.3pcap"),
+    ("pcap_datalink.3", "pcap_datalink.3pcap.in"),
+    ("pcap_datalink_name_to_val.3", "pcap_datalink_name_to_val.3pcap"),
+    ("pcap_datalink_val_to_name.3", "pcap_datalink_val_to_name.3pcap"),
+    ("pcap_dump.3", "pcap_dump.3pcap"),
+    ("pcap_dump_close.3", "pcap_dump_close.3pcap"),
+    ("pcap_dump_file.3", "pcap_dump_file.3pcap"),
+    ("pcap_dump_flush.3", "pcap_dump_flush.3pcap"),
+    ("pcap_dump_ftell.3", "pcap_dump_ftell.3pcap"),
+    ("pcap_dump_open.3", "pcap_dump_open.3pcap.in"),
+    ("pcap_file.3", "pcap_file.3pcap"),
+    ("pcap_fileno.3", "pcap_fileno.3pcap"),
+    ("pcap_findalldevs.3", "pcap_findalldevs.3pcap"),
+    ("pcap_freecode.3", "pcap_freecode.3pcap"),
+    ("pcap_get_required_select_timeout.3", "pcap_get_required_select_timeout.3pcap"),
+    ("pcap_get_selectable_fd.3", "pcap_get_selectable_fd.3pcap"),
+    ("pcap_get_tstamp_precision.3", "pcap_get_tstamp_precision.3pcap.in"),
+    ("pcap_geterr.3", "pcap_geterr.3pcap"),
+    ("pcap_init.3", "pcap_init.3pcap"),
+    ("pcap_inject.3", "pcap_inject.3pcap"),
+    ("pcap_is_swapped.3", "pcap_is_swapped.3pcap"),
+    ("pcap_lib_version.3", "pcap_lib_version.3pcap"),
+    ("pcap_list_datalinks.3", "pcap_list_datalinks.3pcap.in"),
+    ("pcap_list_tstamp_types.3", "pcap_list_tstamp_types.3pcap.in"),
+    ("pcap_lookupdev.3", "pcap_lookupdev.3pcap"),
+    ("pcap_lookupnet.3", "pcap_lookupnet.3pcap"),
+    ("pcap_loop.3", "pcap_loop.3pcap"),
+    ("pcap_major_version.3", "pcap_major_version.3pcap"),
+    ("pcap_next_ex.3", "pcap_next_ex.3pcap"),
+    ("pcap_offline_filter.3", "pcap_offline_filter.3pcap"),
+    ("pcap_open_dead.3", "pcap_open_dead.3pcap.in"),
+    ("pcap_open_live.3", "pcap_open_live.3pcap"),
+    ("pcap_open_offline.3", "pcap_open_offline.3pcap.in"),
+    ("pcap_set_buffer_size.3", "pcap_set_buffer_size.3pcap"),
+    ("pcap_set_datalink.3", "pcap_set_datalink.3pcap"),
+    ("pcap_set_immediate_mode.3", "pcap_set_immediate_mode.3pcap.in"),
+    ("pcap_set_promisc.3", "pcap_set_promisc.3pcap"),
+    ("pcap_set_protocol_linux.3", "pcap_set_protocol_linux.3pcap"),
+    ("pcap_set_rfmon.3", "pcap_set_rfmon.3pcap"),
+    ("pcap_set_snaplen.3", "pcap_set_snaplen.3pcap"),
+    ("pcap_set_timeout.3", "pcap_set_timeout.3pcap"),
+    ("pcap_set_tstamp_precision.3", "pcap_set_tstamp_precision.3pcap.in"),
+    ("pcap_set_tstamp_type.3", "pcap_set_tstamp_type.3pcap.in"),
+    ("pcap_setdirection.3", "pcap_setdirection.3pcap"),
+    ("pcap_setfilter.3", "pcap_setfilter.3pcap"),
+    ("pcap_setnonblock.3", "pcap_setnonblock.3pcap"),
+    ("pcap_snapshot.3", "pcap_snapshot.3pcap"),
+    ("pcap_stats.3", "pcap_stats.3pcap"),
+    ("pcap_statustostr.3", "pcap_statustostr.3pcap"),
+    ("pcap_strerror.3", "pcap_strerror.3pcap"),
+    ("pcap_tstamp_type_name_to_val.3", "pcap_tstamp_type_name_to_val.3pcap"),
+    ("pcap_tstamp_type_val_to_name.3", "pcap_tstamp_type_val_to_name.3pcap"),
+    ]
+]
+
+# libexec/atrun, usr.sbin/tcpdump/tcpdump: sed recipes of their Makefiles (values of usr.bin/at/Makefile.inc).
+genrule(
+    name = "man_atrun",
+    srcs = ["//pkgs/core/atrun:atrun.man"],
+    outs = ["atrun.8"],
+    cmd = "sed -e 's@_ATSPOOL_DIR@/var/at/spool@g; s@_ATJOB_DIR@/var/at/jobs@g; s@_ATLIB_DIR@/usr/libexec@g; s@_LOADAVG_MX@1.5@g;' < $< > $@",
+)
+
+genrule(
+    name = "man_tcpdump",
+    srcs = ["//third_party/tcpdump:tcpdump.1.in"],
+    outs = ["tcpdump.1"],
+    cmd = "sed -e 's/@MAN_MISC_INFO@/7/g' -e 's/@MAN_FILE_FORMATS@/5/g' $< > $@",
+)
+
