@@ -31,8 +31,8 @@ classification rows (native targets), not files.
 | `contrib` | 20,310 | see the table below | 77 of the vendored upstreams imported; the rest below | see below |
 | `crypto` | 4,119 | n/a | imported except `libecc` (Heimdal left behind) | krb5/secure/crypto agent |
 | `include` | 195 | n/a | imported (headers, consumed by the sysroot) | done |
-| `share` | 3 | 0 of 3 test programs | **not imported**: 3,341 files in the source tree, no `BUILD.bazel` or `.bzl` anywhere under `share/` (BSD make data only) | unowned: needs design (see below) |
-| `etc` | 0 | n/a | **not imported**: 36 files, no `BUILD.bazel`; the path map sends it to `system/overlay/etc/` | unowned: needs design |
+| `share` | 3,600 | 21 `data_install` members | imported (slice `s6-share-etc`) as data packages under `pkgs/core/share/<dir>`; the source tree already had Bazel for it (the earlier audit looked at the monorepo). `share/mk` (optional, Bazel replaces the mk files), `share/sendmail` (no MTA by default), `share/examples/ipfilter` and the tests are not imported; man, doc, examples, syscons, vt, tabset, snmp, zoneinfo are imported but have no install target yet, see [data packages](monorepo-data-packages.md) | share/etc agent |
+| `etc` | 30 | 1 `data_install` member | imported (slice `s6-share-etc`) to `pkgs/core/etc`; `etc/sendmail` and `etc/mail` are optional (no MTA by default) | share/etc agent |
 | `tools` | 4 | 0 of 218 | **not imported**: 4,016 files, no `BUILD.bazel`; all 218 classified targets are `test-only`; `tools/diag/prtblknos` is in `world_exclusions.txt` | unowned: test-only tier |
 | `tests` | 2 | 0 of 280 | **not imported**: 250 files, no `BUILD.bazel`; all 280 classified targets are `test-only`; tests of imported packages travel with their package (`pkgs/*/tests`) | unowned: test-only tier |
 | `release` | 0 | n/a | left behind: the 1.6 release set builds; 1.7 has `//release` and `//images` | none (decision) |
@@ -70,3 +70,16 @@ importer copies and rewrites files; it cannot produce packages from BSD make dat
    selected suites under `tests/freebsd*` when the package they test is wired, as the `tests` rows of the provenance already do.
 3. `contrib/pjdfstest`, `spleen`, `terminus`, `pnglite`, `bionic-x86_64-string`: no consumer in the monorepo; import with the first
    consumer (fonts with the console font package, `pjdfstest` with the file system tests).
+
+## Optional components (operator, 2026-12-21)
+
+- **`share/mk`** (the `bsd.*.mk` files) is optional and not in the default set: Bazel rules replace them. No default package or rule loads a `.mk` file from it; the one default consumer of the package is `version_gen.awk`. It can be installed later through the app installation workflow.
+- **MTA (sendmail)**: no MTA is installed by default. `share/sendmail`, `etc/sendmail`, `etc/mail`, `mailwrapper`, `mail.local` and `smrsh` are optional components.
+
+### Default content that assumes an MTA
+
+Found by reading the imported trees; not changed here (the files are imported byte for byte), for the closure work to decide:
+
+- `pkgs/sysutils/rc/rc.conf` carries the `sendmail_*` defaults and `rc.d/sendmail` is in the rc package; `rc.d/virecover` calls sendmail.
+- `pkgs/sysutils/periodic` (`daily/500.queuerun`) and periodic's output mailing to root assume a local mail delivery.
+- `pkgs/core/etc/master.passwd` and `group` define `smmsp` and `mailnull`; `etc/mtree/BSD.root.dist` and `BSD.var.dist` create `/etc/mail` and the mail spool directories; `BSD.sendmail.dist` is imported but not installed.

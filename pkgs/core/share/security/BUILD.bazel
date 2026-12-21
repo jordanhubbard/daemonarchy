@@ -1,0 +1,11 @@
+# share/security/Makefile: lomac-policy.contexts installed as it is in /usr/share/security.
+filegroup(
+    name = "security",
+    srcs = ["lomac-policy.contexts"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "lomac-policy.contexts",
+])

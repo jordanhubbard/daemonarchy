@@ -35,6 +35,8 @@ EXCLUDE_SRC = [
     ("packages", "pkg(8) package build; 1.7 has no pkg"),
     ("targets", "legacy world target list"),
     ("share/sendmail", "sendmail configuration, left behind with sendmail"),
+    ("etc/sendmail", "sendmail configuration, left behind with sendmail"),
+    ("share/examples/ipfilter", "ipf family left behind"),
     ("usr.sbin/bsdinstall", "the daemonarchy installer replaces bsdinstall"),
     ("kerberos5", "Heimdal: MIT krb5 is the one Kerberos"),
     ("crypto/heimdal", "Heimdal sources"),
@@ -69,6 +71,9 @@ ARCH_COMPONENTS = ["i386", "arm", "armv7", "powerpc", "powerpc64", "powerpc64le"
 MAKE_GLOBS = ["Makefile", "Makefile.*", "*.mk", "Makefile.depend*", "Makefile.inc"]
 LEGACY_FALLBACK_MOVED = ["lib/libcompiler_rt"]
 THIRD_PARTY_ROOTS = ["contrib", "crypto", "sys/contrib", "cddl/contrib"]
+# BSD make files that are installed data, not build files: share/examples installs its Makefiles as examples (its BUILD filegroup globs them);
+# share/mk and etc/mail are optional components, not default (operator, 2026-12-21: Bazel replaces the bsd.*.mk files; no MTA by default).
+MAKE_DATA_ROOTS = ["share/examples"]
 # config(8) reads the architecture's Makefile template to make the kernel build directory: the one make file the kernel still needs
 KERNEL_CONFIG_TEMPLATES = ["sys/conf/Makefile.amd64", "sys/conf/Makefile.arm64"]
 # the arm64 kernel and its modules build the SoC drivers and the interrupt controller of sys/arm, scmi, mailbox and the arm bindings
@@ -87,7 +92,8 @@ SRC_DEFAULTS = [
     ("cddl/contrib", "pkgs/misc/opensolaris"),
     ("include", "pkgs/sysutils/include"),
     ("share", "pkgs/core/share"),
-    ("etc", "system/overlay/etc"),
+    ("etc", "pkgs/core/etc"),
+    ("tools/tools/locale/etc", "pkgs/core/locale-maps"),  # charmaps and widths: build inputs of share/colldef and ctypedef, not tests
     ("tests", "tests/freebsd"),
     ("tools", "tests/freebsd-tools"),
     ("build", "build"),
@@ -257,7 +263,7 @@ def main(argv=None):
 
     file_excl = []
     for g in MAKE_GLOBS:
-        file_excl.append({"from_repo": SRC, "glob": g, "unless_prefix": THIRD_PARTY_ROOTS + KERNEL_CONFIG_TEMPLATES,
+        file_excl.append({"from_repo": SRC, "glob": g, "unless_prefix": THIRD_PARTY_ROOTS + KERNEL_CONFIG_TEMPLATES + MAKE_DATA_ROOTS,
                           "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"})
         file_excl.append({"from_repo": PORTS, "glob": g,
                           "reason": "port Makefiles: the generated BUILD.bazel carries the recipe; 1.7 has no make"})
