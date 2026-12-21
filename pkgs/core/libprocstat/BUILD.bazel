@@ -29,7 +29,7 @@ cc_library(
         "-Ikernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
         "-Ikernel/core/contrib/openzfs/include/os/freebsd/zfs",
         "-Ikernel/core/contrib/openzfs/module/icp/include",
-        "-Isys",
+        "-Ikernel/core",
         "-Idrivers/native/zfs",
         "-include",
         "kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",

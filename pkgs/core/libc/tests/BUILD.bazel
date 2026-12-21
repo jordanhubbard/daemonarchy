@@ -71,7 +71,7 @@ T += atf_tests(
     netbsd_dir = "lib/libc/gen",
     copts = ["-Ipkgs/core/libc/tests/gen", "-DTEST_LONG_DOUBLE", "-D__HAVE_LONG_DOUBLE"],
     per_copts = {
-        "getentropy_test": ["-Iinclude"],
+        "getentropy_test": ["-Ipkgs/core/include"],
         "fts_blocks_test": ["-fblocks"],
         "glob_blocks_test": ["-fblocks"],
         "scandir_blocks_test": ["-fblocks"],
@@ -185,7 +185,7 @@ F += test_files("net/getaddrinfo/data", glob(["net/getaddrinfo/data/*.exp"]))
 T += atf_tests(
     "nss",
     c = ["getaddrinfo_test", "getgr_test", "gethostby_test", "getpw_test", "getproto_test", "getrpc_test", "getserv_test", "getusershell_test"],
-    copts = ["-Itests", "-Ipkgs/core/libc/tests/nss"],
+    copts = ["-Itests/freebsd", "-Ipkgs/core/libc/tests/nss"],
     extra_srcs = ["//tests/freebsd:freebsd_test_suite/macros.h"],
     metadata = {"gethostby_test": ['timeout="1200"']},
 )

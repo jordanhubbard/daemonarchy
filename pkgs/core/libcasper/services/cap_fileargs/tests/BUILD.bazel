@@ -4,7 +4,7 @@ load("//build:ltest.bzl", "atf_tests", "tests_tree")
 T = atf_tests(
     "",
     c = ["fileargs_test"],
-    copts = ["-DWITH_CASPER", "-Itests"],
+    copts = ["-DWITH_CASPER", "-Itests/freebsd"],
     libadd = {"*": ["casper", "cap_fileargs", "nv"]},
     extra_srcs = ["//tests/freebsd:freebsd_test_suite/macros.h"],
 )

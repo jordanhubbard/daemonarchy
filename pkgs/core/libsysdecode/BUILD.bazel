@@ -76,7 +76,7 @@ freebsd_lib_ex(
         "@platforms//cpu:aarch64": ["//kernel/core/arm64/linux:hdrs"],
     }),
     copts = [
-        "-Isys",
+        "-Ikernel/core",
         "-Ipkgs/core/rtld-elf",
         "-Ipkgs/core/libsysdecode",
         "-DPF",

@@ -24,7 +24,7 @@ genrule(
 cc_library(
     name = "pmc_json",
     srcs = ["libpmc_json.cc", "libpmcinternal.h"],
-    copts = ["-Ipkgs/dev/libpmc", "-Ipkgs/core/libpmcstat", "-Isys"],
+    copts = ["-Ipkgs/dev/libpmc", "-Ipkgs/core/libpmcstat", "-Ikernel/core"],
     deps = ["//pkgs/dev/libpmc/pmu-events:pmu_events_hdrs", "//pkgs/core/libpmcstat:pmcstat_headers"],
     alwayslink = True,
 )
@@ -47,7 +47,7 @@ freebsd_lib_ex(
     copts = [
         "-Ipkgs/dev/libpmc",
         "-Ipkgs/core/libpmcstat",
-        "-Isys",
+        "-Ikernel/core",
     ],
     deps = ["//pkgs/dev/libpmc/pmu-events:pmu_events_hdrs", "//pkgs/core/libpmcstat:pmcstat_headers"],
     obj_deps = [":pmc_json"],

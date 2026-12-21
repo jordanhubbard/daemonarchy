@@ -39,7 +39,7 @@
 #include <vm/vm.h>
 #include <kvm.h>
 
-#include "../../sys/amd64/include/minidump.h"
+#include "../../../kernel/core/amd64/include/minidump.h"
 
 #include <limits.h>
 

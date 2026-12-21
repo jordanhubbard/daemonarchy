@@ -38,7 +38,7 @@
 #include <vm/vm.h>
 #include <kvm.h>
 
-#include "../../sys/arm64/include/minidump.h"
+#include "../../../kernel/core/arm64/include/minidump.h"
 
 #include <limits.h>
 

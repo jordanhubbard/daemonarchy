@@ -25,7 +25,7 @@ cc_binary(
         "rijndael/test00.c",
     ],
     copts = [
-        "-Isys",
+        "-Ikernel/core",
         "-g",
     ],
     linkopts = ["-static", "-Wl,--no-pie"],

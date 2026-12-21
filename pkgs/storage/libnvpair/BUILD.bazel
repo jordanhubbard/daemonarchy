@@ -22,7 +22,7 @@ zfs_lib(
         "-Ikernel/core/contrib/openzfs/include",
         "-Ikernel/core/contrib/openzfs/lib/libspl/include/",
         "-Ikernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
-        "-Isys",
+        "-Ikernel/core",
         "-Ipkgs/storage/compat/opensolaris/include",
         "-include",
         "kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",

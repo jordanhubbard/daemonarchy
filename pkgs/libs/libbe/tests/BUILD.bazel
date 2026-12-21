@@ -17,7 +17,7 @@ T = atf_tests(
         "-Ikernel/core/contrib/openzfs/lib/libspl/include",
         "-Ikernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
         "-Ikernel/core/contrib/openzfs/include/os/freebsd",
-        "-Isys",
+        "-Ikernel/core",
         "-Ipkgs/storage/compat/opensolaris/include",
         "-include",
         "kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",

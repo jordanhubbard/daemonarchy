@@ -73,7 +73,7 @@ zfs_lib(
         "-Ikernel/core/contrib/openzfs/lib/libshare",
         "-Ikernel/core/contrib/openzfs/lib/libzpool/include",
         "-Ikernel/core/contrib/ck/include",
-        "-Isys",
+        "-Ikernel/core",
         "-Ipkgs/storage/compat/opensolaris/include",
         "-Ikernel/core/contrib/openzfs/module/icp/include",
         "-include",

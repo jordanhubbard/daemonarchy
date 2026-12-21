@@ -28,7 +28,7 @@ freebsd_lib(
         "//kernel/core/dev/nvme:hdrs",
     ],
     hdrs = glob(["*.h"]),
-    copts = ["-Isys"],
+    copts = ["-Ikernel/core"],
     deps = ["//pkgs/core/libsbuf:sbuf_headers"],
     shared_deps = ["//pkgs/core/libsbuf:libsbuf.so.6"],
 )
