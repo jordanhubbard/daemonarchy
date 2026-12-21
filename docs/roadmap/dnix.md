@@ -25,7 +25,7 @@ CLI: `dnix verify|unpack|install SET --from DIR... --key NAME:B64... [--store DI
 
 `//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_test`: 68 checks: hash vectors, RFC 8032 vectors and refusals (another message, another key, flipped bit, `s >= q`, a non-point), canonical JSON against the Python output and its refusals (floats, duplicate keys, lone surrogates, depth), and the whole client against a set made and signed by the Python reference packer (`testdata/gen_fixture.py` regenerates it with the throwaway test key): verify, unpack, unpack again (all skipped), layout (setuid mode, hard link, symlink, directory mode, store modes), `verify` of the records, two packages claiming one file, a destination through a symlink, an untrusted key, a damaged chunk (nothing half-written, the next source still delivers), a missing chunk, a tampered path manifest. Cross-check on a 78 MB tree (231 chunks): the C++ client rebuilt it identically to the source in 1.9 s.
 
-Linux aarch64 (Bazel 9.3.3 on sparky): pass. FreeBSD amd64 (`--config=freebsd`): see the pull request.
+Linux aarch64 (Bazel 9.3.3 on sparky), FreeBSD amd64 (`--config=freebsd`, msibsd) and FreeBSD aarch64 (the arm VM, under its shared lock): all pass. The FreeBSD build needs `cxx_link` (the C++ runtime by path) and no `-Werror` (the hermetic libc++ headers trip it); the BUILD file selects `cxx_link` on FreeBSD only.
 
 ## Not yet
 
