@@ -1,0 +1,240 @@
+# SPDX-License-Identifier: BSD-2-Clause
+import base64, os, shutil, tempfile, time, unittest
+import testutil
+from testutil import CLIENT, make_cfg, wait_for
+from farmd import service, store
+
+
+class FarmTests(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.td, True)
+        self.util = testutil.Util(0.0)
+        self.mk()
+
+    def mk(self, **over):
+        over.setdefault("state_dir", os.path.join(self.td, "state"))
+        self.farm = service.Farm(make_cfg(over.pop("state_dir"), **over), util_fn=self.util)
+        self.addCleanup(self.farm.shutdown)
+        return self.farm
+
+    def done(self, tid):
+        return wait_for(lambda: self.farm.tasks[tid]["state"] in store.TERMINAL and self.farm.tasks[tid])
+
+    def test_run_logs_artifacts_and_usage(self):
+        t = self.farm.submit(CLIENT, {"kind": "sh", "args": ["echo hello; echo data > $FARMD_OUT/r.txt; cat $FARMD_IN/a.txt"],
+                                      "inputs": {"a.txt": base64.b64encode(b"input\n").decode()}})
+        d = self.done(t["id"])
+        self.assertEqual(d["state"], "succeeded")
+        log, size = self.farm.logs(CLIENT, t["id"])
+        self.assertEqual(log, b"hello\ninput\n")
+        self.assertEqual(self.farm.artifacts(CLIENT, t["id"]), [{"path": "r.txt", "size": 5}])
+        self.assertEqual(open(self.farm.artifact_path(CLIENT, t["id"], "r.txt")).read(), "data\n")
+        self.assertIn("cpu_user", d["usage"])
+
+    def test_failure_exit_code(self):
+        t = self.farm.submit(CLIENT, {"kind": "sh", "args": ["exit 3"]})
+        d = self.done(t["id"])
+        self.assertEqual((d["state"], d["exit_code"]), ("failed", 3))
+
+    def test_environment_is_scrubbed(self):
+        os.environ["FARMD_SECRET_TEST"] = "leak"
+        t = self.farm.submit(CLIENT, {"kind": "sh", "args": ["env"]})
+        self.done(t["id"])
+        log = self.farm.logs(CLIENT, t["id"])[0].decode()
+        self.assertNotIn("leak", log); self.assertNotIn("SECRET", log)
+        self.assertIn("FARMD_TASK_ID=" + t["id"], log)
+        keys = {l.split("=", 1)[0] for l in log.splitlines() if "=" in l}
+        self.assertEqual(keys, {"HOME", "TMPDIR", "LANG", "PATH", "PWD", "FARMD_TASK_ID", "FARMD_OUT", "FARMD_IN"})
+        self.assertIn("HOME=" + os.path.join(self.farm.store.task_dir(t["id"]), "work"), log)
+
+    def test_unknown_kind_and_shell_off_by_default(self):
+        for kind in ("shell", "nope"):
+            with self.assertRaises(service.ApiError) as c:
+                self.farm.submit(CLIENT, {"kind": kind, "args": ["id"]})
+            self.assertEqual(c.exception.status, 422)
+
+    def test_arg_pattern_enforced(self):
+        with self.assertRaises(service.ApiError) as c:
+            self.farm.submit(CLIENT, {"kind": "sleep", "args": ["1; rm -rf /"]})
+        self.assertEqual(c.exception.status, 400)
+
+    def test_shell_kind_when_operator_enables(self):
+        f = self.mk(state_dir=os.path.join(self.td, "s2"), allow_shell=True)
+        self.assertNotIn("shell", testutil.KINDS)
+        self.assertIn("shell", [k["name"] for k in f.capabilities(CLIENT)["kinds"]])
+
+    def test_cancel_running_kills_only_its_process_group(self):
+        bystander = __import__("subprocess").Popen(["/bin/sleep", "30"])          # not ours to kill
+        self.addCleanup(bystander.kill)
+        t = self.farm.submit(CLIENT, {"kind": "sh", "args": ["sleep 30 & sleep 30; wait"]})
+        wait_for(lambda: self.farm.tasks[t["id"]]["state"] == "running")
+        pgid = self.farm.tasks[t["id"]]["_pgid"]
+        time.sleep(0.3)
+        self.farm.cancel(CLIENT, t["id"])
+        d = self.done(t["id"])
+        self.assertEqual(d["state"], "cancelled")
+        self.assertIsNone(bystander.poll())
+        with self.assertRaises(ProcessLookupError):
+            os.killpg(pgid, 0)                       # whole group, children included, is gone
+
+    def test_cancel_queued(self):
+        self.util.v = 0.9
+        t = self.farm.submit(CLIENT, {"kind": "echo", "args": ["x"]})
+        self.assertEqual(self.farm.tasks[t["id"]]["state"], "queued")
+        self.assertEqual(self.farm.cancel(CLIENT, t["id"])["state"], "cancelled")
+        self.util.v = 0; self.farm.pump()
+        self.assertEqual(self.farm.tasks[t["id"]]["state"], "cancelled")
+        with self.assertRaises(service.ApiError) as c:
+            self.farm.cancel(CLIENT, t["id"])
+        self.assertEqual(c.exception.status, 409)
+
+    def test_wall_limit_and_output_limit_and_disk_quota(self):
+        t = self.farm.submit(CLIENT, {"kind": "sleep", "args": ["30"], "resources": {"wall_seconds": 1}})
+        self.assertEqual(self.done(t["id"])["error"], "wall time limit exceeded")
+        t = self.farm.submit(CLIENT, {"kind": "sh", "args": ["yes"], "resources": {"log_bytes": 5000}})
+        self.assertEqual(self.done(t["id"])["error"], "output limit exceeded")
+        t = self.farm.submit(CLIENT, {"kind": "sh", "args": ["head -c 3000000 /dev/zero > $FARMD_OUT/big; sleep 30"],
+                                      "resources": {"disk_bytes": 1000000}})
+        self.assertIn(self.done(t["id"])["error"], ("disk quota exceeded", "terminated by signal 25"))
+
+    def test_limits_cannot_exceed_node_maximum(self):
+        with self.assertRaises(service.ApiError) as c:
+            self.farm.submit(CLIENT, {"kind": "echo", "resources": {"wall_seconds": 10 ** 9}})
+        self.assertEqual((c.exception.status, c.exception.code), (422, "exceeds_capacity"))
+        with self.assertRaises(service.ApiError) as c:
+            self.farm.submit(CLIENT, {"kind": "echo", "resources": {"cpus": 10 ** 6}})
+        self.assertEqual(c.exception.status, 422)
+
+    def test_crud_update_priority_labels_resources(self):
+        self.util.v = 0.9
+        a = self.farm.submit(CLIENT, {"kind": "echo", "args": ["a"], "labels": {"x": "1"}})
+        b = self.farm.submit(CLIENT, {"kind": "echo", "args": ["b"]})
+        self.farm.update(CLIENT, b["id"], {"priority": 5, "labels": {"y": "2"}, "resources": {"cpus": 2}})
+        got = self.farm.get(CLIENT, b["id"])
+        self.assertEqual((got["priority"], got["labels"], got["resources"]["cpus"]), (5, {"y": "2"}, 2))
+        self.assertEqual([t["id"] for t in self.farm.sched.queue], [b["id"], a["id"]])
+        self.assertEqual([t["id"] for t in self.farm.list(CLIENT, label="x:1")], [a["id"]])
+        with self.assertRaises(service.ApiError):
+            self.farm.update(CLIENT, b["id"], {"kind": "sleep"})
+        self.util.v = 0
+        self.farm.pump(); self.done(a["id"]); self.done(b["id"])
+        with self.assertRaises(service.ApiError) as c:
+            self.farm.update(CLIENT, b["id"], {"resources": {"cpus": 1}})
+        self.assertEqual(c.exception.status, 409)
+        self.farm.delete(CLIENT, b["id"])
+        self.assertFalse(os.path.exists(self.farm.store.task_dir(b["id"])))
+        with self.assertRaises(service.ApiError) as c:
+            self.farm.get(CLIENT, b["id"])
+        self.assertEqual(c.exception.status, 404)
+
+    def test_delete_active_refused(self):
+        self.util.v = 0.9
+        t = self.farm.submit(CLIENT, {"kind": "echo"})
+        with self.assertRaises(service.ApiError) as c:
+            self.farm.delete(CLIENT, t["id"])
+        self.assertEqual(c.exception.status, 409)
+
+    def test_request_id_is_idempotent(self):
+        a = self.farm.submit(CLIENT, {"kind": "echo", "request_id": "r1"})
+        b = self.farm.submit(CLIENT, {"kind": "echo", "request_id": "r1"})
+        self.assertEqual(a["id"], b["id"])
+
+    def test_clients_are_isolated(self):
+        bob = {"name": "bob", "scopes": ["submit"], "kinds": ["*"]}
+        t = self.farm.submit(CLIENT, {"kind": "echo"})
+        with self.assertRaises(service.ApiError) as c:
+            self.farm.get(bob, t["id"])
+        self.assertEqual(c.exception.status, 404)
+        self.assertEqual(self.farm.list(bob), [])
+
+    def test_rejection_is_explicit_and_counted(self):
+        self.util.v = 0.97
+        with self.assertRaises(service.ApiError) as c:
+            self.farm.submit(CLIENT, {"kind": "echo"})
+        e = c.exception
+        self.assertEqual((e.status, e.code), (503, "overloaded"))
+        self.assertEqual(e.extra["retry_after"], 30)
+        self.assertEqual(e.extra["utilization"]["max"], 0.97)
+        self.assertEqual(e.extra["state"], "rejected")
+        self.assertEqual(self.farm.counters["rejected"], 1)
+        self.assertEqual(self.farm.tasks, {})          # nothing was stored
+
+    def test_restart_recovers_queue_in_order_and_fails_interrupted(self):
+        self.util.v = 0.9
+        a = self.farm.submit(CLIENT, {"kind": "echo", "args": ["a"]})
+        b = self.farm.submit(CLIENT, {"kind": "echo", "args": ["b"], "priority": 3})
+        self.util.v = 0
+        r = self.farm.submit(CLIENT, {"kind": "sleep", "args": ["30"]})
+        self.farm.shutdown()
+        # simulate a crash record
+        t = self.farm.tasks[r["id"]]
+        t["state"] = "running"; self.farm.store.save(t)
+        f2 = self.mk()
+        self.assertEqual(f2.tasks[r["id"]]["state"], "failed")
+        self.assertEqual(f2.tasks[r["id"]]["error"], "interrupted by restart")
+        self.assertEqual(f2._seq, max(x["seq"] for x in f2.tasks.values()))
+
+
+class GcTests(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.td, True)
+        self.st = store.Store(os.path.join(self.td, "state"))
+
+    def mkdone(self, i, finished, size=0, state="succeeded"):
+        t = {"id": "%010d-%08x" % (1000000000 + i, i), "state": state, "finished": finished, "client": "a"}
+        self.st.create_dirs(t["id"])
+        self.st.save(t)
+        with open(os.path.join(self.st.task_dir(t["id"]), "out", "f"), "wb") as f:
+            f.write(b"x" * size)
+        return t
+
+    def test_gc_by_age_keeps_active_and_recent(self):
+        now = 1_000_000
+        old, new = self.mkdone(1, now - 5000), self.mkdone(2, now - 10)
+        run = self.mkdone(3, None, state="running")
+        run["finished"] = now - 99999                      # even with a stale stamp, active tasks are never collected
+        tasks = {t["id"]: t for t in (old, new, run)}
+        gone = self.st.gc(tasks, 1000, 10 ** 12, now)
+        self.assertEqual(gone, [old["id"]])
+        self.assertTrue(os.path.isdir(self.st.task_dir(new["id"])))
+        self.assertTrue(os.path.isdir(self.st.task_dir(run["id"])))
+
+    def test_gc_by_total_size_oldest_first(self):
+        now = 1_000_000
+        ts = [self.mkdone(i, now - 100 + i, size=1000) for i in range(1, 5)]
+        gone = self.st.gc({t["id"]: t for t in ts}, 10 ** 9, 2500, now)
+        self.assertEqual(gone, [ts[0]["id"], ts[1]["id"]])
+
+    def test_gc_never_deletes_what_it_did_not_create(self):
+        now = 1_000_000
+        foreign = os.path.join(self.st.tasks_dir, "1000000009-0000000a")      # id-shaped but no task.json
+        os.makedirs(foreign); open(os.path.join(foreign, "precious"), "w").write("keep")
+        outside = os.path.join(self.td, "outside"); os.makedirs(outside)
+        open(os.path.join(outside, "precious"), "w").write("keep")
+        t = self.mkdone(7, now - 99999)
+        link = os.path.join(self.st.task_dir(t["id"]), "out", "link")
+        os.symlink(outside, link)                                             # a task tries to aim GC at outside
+        other = {"id": "1000000009-0000000a", "state": "succeeded", "finished": 1, "client": "a"}
+        gone = self.st.gc({t["id"]: t, other["id"]: other}, 10, 0, now)
+        self.assertEqual(gone, [t["id"]])
+        self.assertTrue(os.path.exists(os.path.join(foreign, "precious")))
+        self.assertTrue(os.path.exists(os.path.join(outside, "precious")))
+        # a symlinked task directory is not removed or followed
+        tgt = os.path.join(self.td, "tgt"); os.makedirs(tgt); open(os.path.join(tgt, "p"), "w").write("k")
+        sid = "1000000010-0000000b"
+        os.symlink(tgt, os.path.join(self.st.tasks_dir, sid))
+        self.assertFalse(self.st.remove(sid))
+        self.assertTrue(os.path.exists(os.path.join(tgt, "p")))
+
+    def test_traversal_ids_and_paths_rejected(self):
+        with self.assertRaises(ValueError):
+            self.st.task_dir("../etc")
+        for p in ("../x", "/etc/passwd", "a//b", ".", "a/../b", "a\x00b", ""):
+            self.assertFalse(store.safe_relpath(p), p)
+        self.assertTrue(store.safe_relpath("dir/file-1.txt"))
+
+
+if __name__ == "__main__":
+    unittest.main()

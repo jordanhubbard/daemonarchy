@@ -93,10 +93,10 @@ Scopes on a token: `read`, `submit`, `admin` (admin implies the rest and sees al
     {"kind": "bazel-test", "args": ["//tests:all"], "priority": 0,
      "labels": {"commit": "abc123"},
      "resources": {"cpus": 4, "mem_bytes": 4294967296, "disk_bytes": 2147483648, "wall_seconds": 3600},
-     "inputs": {"in/manifest.json": "BASE64"}, "request_id": "optional idempotency key"}
+     "inputs": {"manifest.json": "BASE64"}, "request_id": "optional idempotency key"}
 
 `request_id` makes a retried submission return the existing task instead of creating a second one. Inputs are small files
-(bounded by `limits.max_inputs_bytes`) written under the task's `in/` directory; a task writes results under the `out/`
+(bounded by `limits.max_inputs_bytes`) written under the task's `in/` directory (`FARMD_IN`; keys are names relative to it); a task writes results under the `out/`
 directory named by `FARMD_OUT`. A rejected submission is never silent:
 
     HTTP/1.1 503 Service Unavailable
@@ -248,8 +248,12 @@ conversion is a separate change, not made here, and `farm.py` is unchanged.
 
 ## Build and test
 
-No make. `system/farmd/BUILD.bazel` defines `py_library`-free `sh_test` targets in the neighbours' style (Python 3 stdlib).
-`bazel test //system/farmd:all` (Linux) and `bazel test --config=freebsd //system/farmd:all`.
+No make. `system/farmd/BUILD.bazel` defines one `sh_test` per test module (scheduler, farm, api, update, integration, tls) in the
+neighbours' style; the code is Python 3 standard library and runs from source (`python3 -I system/farmd/farmd/__main__.py serve
+--config FILE`), so there is no py_binary to build. `bazel test //system/farmd:all` (Linux) and
+`bazel test --config=freebsd //system/farmd:all`. The tests use `ssh-keygen` and `openssl` with throwaway keys made in a temp
+directory (the TLS test skips without `openssl`). The integration test starts two farmd processes on loopback and checks that
+503 and 429 back-pressure on the first makes the client library and CLI fail over to the second.
 
 ## Open design questions
 
