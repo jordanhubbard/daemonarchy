@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://kristaps.bsd.lv/lowdown/snapshots/lowdown-3.2.1.tar.gz",
+ "sha256": "664afc7c00aadbaf16cdcf7dc464e64b529f432eba9dffc950acb0d55d1be90d",
+ "strip_prefix": "lowdown-3.2.1",
+ "version": "3.2.1",
+ "license": "ISC",
+ "origin": "textproc/lowdown",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "4efa23d0354073198497d9e315411f52a473c6840e791bb83f8b819ba6320b00"
+}
