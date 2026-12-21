@@ -10,6 +10,12 @@
   },
   {
    "repo": "daemonarchy-ports",
+   "slice": "ports-net",
+   "commit": "eaf559d3b573a0936f66a261b264234de4fb0b22",
+   "files": 775
+  },
+  {
+   "repo": "daemonarchy-ports",
    "slice": "ports-toolchain",
    "commit": "eaf559d3b573a0936f66a261b264234de4fb0b22",
    "files": 16
