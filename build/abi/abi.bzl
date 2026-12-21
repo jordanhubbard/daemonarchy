@@ -23,6 +23,7 @@ def _abi_fingerprint_impl(ctx):
         inputs = inputs,
         outputs = [out],
         mnemonic = "AbiFingerprint",
+        use_default_shell_env = True,
         progress_message = "Computing unified ABI fingerprint %s" % ctx.label,
         command = """python3 - "$@" <<'PY'
 import hashlib, sys
