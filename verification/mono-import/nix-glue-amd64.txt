@@ -1,0 +1,14 @@
+slice nix + world wiring, amd64 FreeBSD builder, Bazel 9.3.3, fresh output roots (real run 2026-12-20)
+main 0427336e + branch mono-nix-glue; old tree daemonarchy-src 13cef3b59364
+
+//:world (new): world/usr/src/amd64.amd64/pkgs/core/echo/echo  87cab0352bbf08ebf427900095daa8fa587584510a9d75a649f5e52ddcbe1be5 (same as slice 1)
+
+Nix component bin_echo, old //nix:bin_echo vs new //build/nix/world:bin_echo (sha256):
+ files.tar    f970786cc17f5c14988f279e08c6e761b89e341445bbe3659e3a361986df809c  == 
+ install.list a2096a975ebb10927abf0b97faf0f28f4f695e899e508e358e9215cb75c76713  ==
+ needs.txt    931ba8e6be26f814891edf4e9604b62673678f5f4a9fb2dcc3d8469367154d92  ==
+ provides.txt e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ==
+ files tree   7d8fa9a86ed16bc7a619d0c84503ff6829decd03f19517b72f328494fcfeaa34  ==
+
+build/check-world.sh: 33 native targets of loading packages not in //:world; 17 packages do not load (exit 2 by design)
+aarch64 (VM 2381): not run.
