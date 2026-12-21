@@ -22,10 +22,12 @@ directly, merge it back into `main` straight away.
 
 All ongoing development (Daemonarchy 1.7 and later) takes place in the
 monorepo **`jordanhubbard/daemonarchy`**. After their final pre-monorepo
-synchronization, the sibling repositories (`daemonarchy-src`,
-`daemonarchy-ports`, `daemonarchy-desktop`, `omarchy`, and `omarchy-freebsd`)
-direct all new changes to `jordanhubbard/daemonarchy`; only `1.6.x` releases
-remain on the pre-monorepo multi-repository layout.
+synchronization, the sibling Daemonarchy repositories (`daemonarchy-src`,
+`daemonarchy-ports`, `daemonarchy-desktop`, and `omarchy-freebsd`) direct all
+new changes to `jordanhubbard/daemonarchy`; only `1.6.x` releases remain on
+the pre-monorepo multi-repository layout. (`jordanhubbard/omarchy` is an
+upstream Omarchy mirror with customizations and is outside the scope of
+Daemonarchy.)
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph
