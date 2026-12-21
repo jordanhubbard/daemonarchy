@@ -1,0 +1,15 @@
+{
+ "url": "https://codeload.github.com/CLIUtils/CLI11/tar.gz/v2.7.2",
+ "version": "2.7.2",
+ "license": "BSD-3-Clause",
+ "origin": "devel/cli11",
+ "package": "//pkgs/devel/cli11",
+ "tarball_sha256": "46eef3101da70852ec7af026e09d485ccee81813331c8c6052d39344443b83da",
+ "imported_patches": [],
+ "result_digest": "1116ee756cc5c75c540f2f8b1720603317b6cf372420ac465c9dd6778b8eaae3",
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "tests/BUILD.bazel"
+ ]
+}
