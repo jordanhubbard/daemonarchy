@@ -1,3 +1,4 @@
+load("//build/rules:pkg_root.bzl", "pkg_root")
 load("//build:lib.bzl", "freebsd_lib")
 
 # lib/libz/Makefile, read by hand: LIB=z, SHLIB_MAJOR=6; SRCS are the 15 zlib files on .PATH
@@ -57,3 +58,15 @@ exports_files(["zl.bzl", "Versions.def"], visibility = ["//visibility:public"])
 exports_files([
     "zopen.3",
 ])
+
+pkg_root(
+    name = "root",
+    pname = "libz-root",
+    version = "1.4",
+    owner = "libz",
+    hdrs = ["//pkgs/kernel/core/contrib/zlib:zlib.h", "//pkgs/kernel/core/contrib/zlib:zconf.h"],
+    shared = {":libz.so.6": "libz.so.6"},
+    static = {":z": "libz.a"},
+    pc = {"zlib": "zlib compression library|-lz|"},
+    visibility = ["//visibility:public"],
+)

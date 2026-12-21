@@ -21,3 +21,10 @@ exports_files([
     "lib/zstd.h",
     "programs/zstd.1",
 ])
+
+# The headers lib/libzstd installs (INCS), for the //pkgs/devel/libzstd:root staging.
+filegroup(
+    name = "public_hdrs",
+    srcs = ["lib/zstd.h", "lib/zdict.h", "lib/zstd_errors.h"],
+    visibility = ["//visibility:public"],
+)

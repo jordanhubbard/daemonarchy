@@ -1,3 +1,4 @@
+load("//build/rules:pkg_root.bzl", "pkg_root")
 load("//build:lib.bzl", "freebsd_lib")
 
 # lib/libexpat/Makefile: LIB=bsdxml, SHLIB_MAJOR=4, SRCS from make -V SRCS, found on .PATH in
@@ -22,3 +23,15 @@ freebsd_lib(
 exports_files([
     "libbsdxml.3",
 ])
+
+pkg_root(
+    name = "root",
+    pname = "libexpat-root",
+    version = "2.11.0",
+    owner = "libexpat",
+    hdrs = ["//pkgs/textproc/expat:public_hdrs"],
+    shared = {":libbsdxml.so.4": "libbsdxml.so.4"},
+    static = {":bsdxml": "libbsdxml.a"},
+    pc = {"expat": "expat XML parser|-lbsdxml|"},
+    visibility = ["//visibility:public"],
+)

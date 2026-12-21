@@ -1,3 +1,4 @@
+load("//build/rules:pkg_root.bzl", "pkg_root")
 load("@rules_cc//cc:defs.bzl", "cc_library")
 load("//pkgs/devel/libz:zl.bzl", "freebsd_lib_ex")
 
@@ -72,4 +73,17 @@ freebsd_lib_ex(
     obj_deps = [":pool"],
     extra_linkopts = ["-lpthread"],
     includes = ["../../kernel/core/contrib/zstd/lib"],
+)
+
+# The private shared object (libprivatezstd) is what the tree builds; the module keeps the name zstd for consumers.
+pkg_root(
+    name = "root",
+    pname = "libzstd-root",
+    version = "1.6.0",
+    owner = "libzstd",
+    hdrs = ["//pkgs/kernel/core/contrib/zstd:public_hdrs"],
+    shared = {":libprivatezstd.so.5": "libprivatezstd.so.5"},
+    static = {":zstd": "libprivatezstd.a"},
+    pc = {"libzstd": "zstd compression library|-lprivatezstd|"},
+    visibility = ["//visibility:public"],
 )

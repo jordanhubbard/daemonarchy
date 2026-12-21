@@ -1,3 +1,4 @@
+load("//build/rules:pkg_root.bzl", "pkg_root")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//build:lib.bzl", "shared_link")
 load("//pkgs/security/libcrypto:libcrypto.bzl", "COPTS")
@@ -101,5 +102,29 @@ cc_binary(
     deps = [":openssl_headers"],
     linkopts = shared_link(_LIBS)[0],
     additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+pkg_root(
+    name = "root",
+    pname = "openssl-root",
+    version = "3.5.9",
+    owner = "openssl",
+    hdrs = ["//pkgs/security/openssl-src:public_hdrs"],
+    hdr_strip = "include/",
+    shared = {
+        "//pkgs/security/libssl:libssl.so.35": "libssl.so.35",
+        "//pkgs/security/libcrypto:libcrypto.so.35": "libcrypto.so.35",
+    },
+    static = {
+        "//pkgs/security/libssl:libssl_a": "libssl.a",
+        "//pkgs/security/libcrypto:libcrypto_a": "libcrypto.a",
+    },
+    bins = {":openssl": "openssl"},
+    pc = {
+        "libcrypto": "OpenSSL cryptography library|-lcrypto|",
+        "libssl": "Secure Sockets Layer and cryptography libraries|-lssl||libcrypto",
+        "openssl": "Secure Sockets Layer and cryptography libraries and tools|-lssl -lcrypto|",
+    },
     visibility = ["//visibility:public"],
 )

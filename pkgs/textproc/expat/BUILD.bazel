@@ -12,3 +12,10 @@ filegroup(
     srcs = glob(["lib/*.c", "lib/*.h"]),
     visibility = ["//visibility:public"],
 )
+
+# The public headers of expat, for the //pkgs/devel/libexpat:root staging.
+filegroup(
+    name = "public_hdrs",
+    srcs = ["lib/expat.h", "lib/expat_external.h"],
+    visibility = ["//visibility:public"],
+)

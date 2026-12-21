@@ -1,3 +1,4 @@
+load("//build/rules:pkg_root.bzl", "pkg_root")
 load("//build:lib.bzl", "freebsd_lib")
 
 # lib/libsqlite3/Makefile, read by hand: LIB=sqlite3, PRIVATELIB (libprivatesqlite3.so.0, SHLIB_MAJOR?=0), LIBADD=pthread
@@ -38,5 +39,17 @@ freebsd_lib(
     ],
     includes = ["../../misc/sqlite3"],
     extra_linkopts = ["-lthr"],
+    visibility = ["//visibility:public"],
+)
+
+pkg_root(
+    name = "root",
+    pname = "libsqlite3-root",
+    version = "3.54.1",
+    owner = "libsqlite3",
+    hdrs = ["//pkgs/misc/sqlite3:headers"],
+    shared = {":libprivatesqlite3.so.0": "libprivatesqlite3.so.0"},
+    static = {":sqlite3": "libprivatesqlite3.a"},
+    pc = {"sqlite3": "SQL database engine|-lprivatesqlite3|||-lthr"},
     visibility = ["//visibility:public"],
 )
