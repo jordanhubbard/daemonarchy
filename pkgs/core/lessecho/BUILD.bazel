@@ -1,0 +1,16 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.bin/lessecho/Makefile and usr.bin/less/Makefile.common, read by hand: SRCS=lessecho.c version.c, both found on
+# .PATH in contrib/less (none is in usr.bin/lessecho); CFLAGS+=-I SRCTOP/usr.bin/less -I contrib/less. No LIBADD.
+# The manual (lessecho.1) is made from contrib/less/lessecho.nro with cat and is not built here.
+cc_binary(
+    name = "lessecho",
+    srcs = [
+        "//third_party/less:hdrs",
+        "//third_party/less:lessecho.c",
+        "//third_party/less:version.c",
+        "//pkgs/core/less:defines.h",
+    ],
+    copts = ["-Ipkgs/core/less", "-Ithird_party/less"],
+    visibility = ["//visibility:public"],
+)

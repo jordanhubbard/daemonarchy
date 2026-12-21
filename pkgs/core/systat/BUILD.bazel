@@ -1,0 +1,69 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/systat/Makefile: SRCS=cmds.c cmdtab.c devs.c fetch.c iolat.c iostat.c keyboard.c main.c sysput.c netcmds.c netstat.c pigs.c proc.c swap.c icmp.c
+# mode.c ip.c sctp.c tcp.c zarc.c vmstat.c convtbl.c ifcmds.c ifstat.c, with MK_INET6_SUPPORT (on by default) icmp6.c ip6.c and -DINET6,
+# CFLAGS -Wno-cast-align -Wno-cast-qual, LIBADD=tinfow ncursesw m devstat kvm util procstat (shared by path).
+_LIBS = [
+        "//pkgs/libs/ncurses/tinfo:libtinfow.so.9",
+        "//pkgs/libs/ncurses/ncurses:libncursesw.so.9",
+        "//pkgs/core/msun:libm.so.5",
+        "//pkgs/libs/libdevstat:libdevstat.so.7",
+        "//pkgs/core/libkvm:libkvm.so.7",
+        "//pkgs/core/libutil:libutil.so.10",
+        "//pkgs/core/libprocstat:libprocstat.so.1",
+    ]
+
+cc_binary(
+    name = "systat",
+    srcs = [
+        "cmds.c",
+        "cmdtab.c",
+        "devs.c",
+        "fetch.c",
+        "iolat.c",
+        "iostat.c",
+        "keyboard.c",
+        "main.c",
+        "sysput.c",
+        "netcmds.c",
+        "netstat.c",
+        "pigs.c",
+        "proc.c",
+        "swap.c",
+        "icmp.c",
+        "mode.c",
+        "ip.c",
+        "sctp.c",
+        "tcp.c",
+        "zarc.c",
+        "vmstat.c",
+        "convtbl.c",
+        "ifcmds.c",
+        "ifstat.c",
+        "icmp6.c",
+        "ip6.c",
+        "convtbl.h",
+        "devs.h",
+        "extern.h",
+        "mode.h",
+        "systat.h",
+    ],
+    copts = ["-DINET6", "-Wno-cast-align", "-Wno-cast-qual"],
+    deps = [
+        "//pkgs/libs/ncurses/tinfo:tinfow_headers",
+        "//pkgs/libs/ncurses/ncurses:ncursesw_headers",
+        "//pkgs/libs/libdevstat:devstat_headers",
+        "//pkgs/core/libkvm:kvm_headers",
+        "//pkgs/core/libutil:util_headers",
+        "//pkgs/core/libprocstat:procstat_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "systat.1",
+])

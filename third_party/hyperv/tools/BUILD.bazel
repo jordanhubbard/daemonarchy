@@ -1,0 +1,16 @@
+# The Hyper-V daemons' sources usr.sbin/hyperv/tools/{kvp,vss} build from here (HV_*_DAEMON_DISTDIR on .PATH).
+exports_files([
+    "hv_kvp_daemon.c",
+    "hv_vss_daemon.c",
+    "scripts/hv_get_dhcp_info",
+    "scripts/hv_get_dns_info",
+    "scripts/hv_set_ifconfig",
+    "scripts/hyperv_vfattach",
+    "scripts/hyperv_vfup",
+])
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "hv_kvp_daemon.8",
+    "hv_vss_daemon.8",
+])

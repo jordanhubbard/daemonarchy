@@ -1,0 +1,51 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/kdump/Makefile, read by hand: PROG=kdump, SRCS=kdump.c subr.c (subr.c from usr.bin/ktrace on .PATH) and
+# linux.c on amd64 and aarch64; CFLAGS -I usr.bin/ktrace -I lib/libc/gen, -DWITH_CASPER (MK_CASPER on by default),
+# CFLAGS.linux.c -I sys; LIBADD sysdecode casper cap_grp cap_pwd, linked shared by path as shipped.
+_LIBS = [
+    "//pkgs/core/libsysdecode:libsysdecode.so.5",
+    "//pkgs/core/libcasper/libcasper:libcasper.so.1",
+    "//pkgs/core/libcasper/services/cap_grp:libcap_grp.so.1",
+    "//pkgs/core/libcasper/services/cap_pwd:libcap_pwd.so.1",
+]
+
+cc_binary(
+    name = "kdump",
+    srcs = [
+        "kdump.c",
+        "kdump.h",
+        "linux.c",
+        "//pkgs/core/libc:gen/exterr_cat_filenames.h",
+        "//pkgs/core/ktrace:ktrace.h",
+        "//pkgs/core/ktrace:subr.c",
+        "//kernel/linuxabi:hdrs",
+    ] + select({
+        "@platforms//cpu:x86_64": [
+            "//kernel/core/amd64/linux:hdrs",
+            "//kernel/core/amd64/linux32:hdrs",
+        ],
+        "@platforms//cpu:aarch64": ["//kernel/core/arm64/linux:hdrs"],
+    }),
+    copts = [
+        "-DWITH_CASPER",
+        "-Ipkgs/core/ktrace",
+        "-Ipkgs/core/libc/gen",
+        "-Isys",
+    ],
+    deps = [
+        "//pkgs/core/libcasper/libcasper:casper_headers",
+        "//pkgs/core/libcasper/services/cap_grp:cap_grp_headers",
+        "//pkgs/core/libcasper/services/cap_pwd:cap_pwd_headers",
+        "//pkgs/core/libsysdecode:sysdecode_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "kdump.1",
+])

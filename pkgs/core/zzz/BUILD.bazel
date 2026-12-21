@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/zzz/Makefile: PROG=zzz, no SRCS (zzz.c), no LIBADD.
+cc_binary(
+    name = "zzz",
+    srcs = ["zzz.c"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "zzz.8",
+])

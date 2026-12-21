@@ -1,0 +1,36 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/nmtree/Makefile: PROG=mtree, SRCS=compare.c crc.c create.c excludes.c getid.c misc.c mtree.c only.c spec.c
+# specspec.c verify.c from contrib/mtree and pack_dev.c from contrib/mknod (.PATH), CFLAGS -I contrib/mknod
+# -I lib/libnetbsd, LIBADD=netbsd md util: libnetbsd is internal and linked in from source, md and util shared by path
+# as shipped. The nmtree link is an install-time LINKS entry; the tests subdirectory is not part of the program.
+_LIBS = [
+    "//pkgs/core/libmd:libmd.so.7",
+    "//pkgs/core/libutil:libutil.so.10",
+]
+
+cc_binary(
+    name = "mtree",
+    srcs = [
+        "//third_party/mknod:mknod_srcs",
+        "//third_party/mtree:mtree_srcs",
+    ],
+    copts = [
+        "-Ithird_party/mknod",
+        "-Ipkgs/core/libnetbsd",
+    ],
+    deps = [
+        "//pkgs/core/libmd:md_headers",
+        "//pkgs/core/libnetbsd:netbsd",
+        "//pkgs/core/libutil:util_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "mtree.5",
+])

@@ -1,0 +1,17 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/wlandebug/Makefile, read by hand: PROG=wlandebug (wlandebug.c), WARNS?=2, CFLAGS+=-I lib/libifconfig, LIBADD+=ifconfig (INTERNALLIB, so the
+# static archive of //lib/libifconfig is linked in). The installed program needs libm.so.5 and libc.so.7.
+cc_binary(
+    name = "wlandebug",
+    srcs = ["wlandebug.c"],
+    copts = ["-Ipkgs/core/libifconfig"],
+    linkopts = ["-lm"],
+    deps = ["//pkgs/core/libifconfig:ifconfig"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "wlandebug.8",
+])

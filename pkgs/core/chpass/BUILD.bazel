@@ -1,0 +1,43 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/chpass/Makefile, read by hand: PROG=chpass, SRCS=chpass.c edit.c field.c pw_scan.c table.c util.c (pw_scan.c from lib/libc/gen on
+# .PATH), CFLAGS+=-DYP (MK_NIS) -I lib/libc/gen -I. , LIBADD=crypt util ypclnt (shared by path). BINMODE=4555 and the chfn, chsh and yp* links
+# are install-time. Files that usr.sbin/rpc.yppasswdd takes from here through .PATH and -I are exported.
+exports_files([
+    "chpass.h",
+    "util.c",
+])
+
+_LIBS = [
+    "//pkgs/core/libcrypt:libcrypt.so.5",
+    "//pkgs/core/libutil:libutil.so.10",
+    "//pkgs/libs/libypclnt:libypclnt.so.4",
+]
+
+cc_binary(
+    name = "chpass",
+    srcs = [
+        "chpass.c",
+        "chpass.h",
+        "edit.c",
+        "field.c",
+        "table.c",
+        "util.c",
+        "//pkgs/core/libc:gen_pw_scan.c",
+    ],
+    copts = ["-DYP", "-Ipkgs/core/libc/gen", "-Ipkgs/core/chpass"],
+    deps = [
+        "//pkgs/core/libcrypt:crypt_headers",
+        "//pkgs/core/libutil:util_headers",
+        "//pkgs/libs/libypclnt:ypclnt_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "chpass.1",
+])

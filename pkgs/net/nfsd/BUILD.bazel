@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/nfsd/Makefile: PROG=nfsd, LIBADD=util (linked shared by path as shipped).
+_LIBS = [
+    "//pkgs/core/libutil:libutil.so.10",
+]
+
+cc_binary(
+    name = "nfsd",
+    srcs = ["nfsd.c"],
+    deps = ["//pkgs/core/libutil:util_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "nfsd.8",
+    "nfsv4.4",
+    "pnfs.4",
+    "pnfsserver.4",
+    "stablerestart.5",
+])

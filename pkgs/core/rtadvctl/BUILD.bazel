@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/rtadvctl/Makefile: SRCS=rtadvctl.c control.c control_client.c if.c timer_subr.c, with .PATH ../rtadvd (only rtadvctl.c is in rtadvctl itself; the rest come from //usr.sbin/rtadvd); CFLAGS -I. -I../rtadvd; no LIBADD.
+cc_binary(
+    name = "rtadvctl",
+    srcs = ["rtadvctl.c", "//pkgs/net/rtadvd:control.c", "//pkgs/net/rtadvd:control_client.c", "//pkgs/net/rtadvd:if.c", "//pkgs/net/rtadvd:timer_subr.c", "//pkgs/net/rtadvd:rtadvd_headers"],
+    copts = ["-Ipkgs/net/rtadvd"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "rtadvctl.8",
+])

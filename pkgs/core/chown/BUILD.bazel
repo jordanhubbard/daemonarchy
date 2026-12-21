@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/chown/Makefile: PROG=chown, SRCS=chown.c; chgrp is LINKS (an install-time link to chown).
+cc_binary(
+    name = "chown",
+    srcs = ["chown.c"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "chgrp.1",
+    "chown.8",
+])

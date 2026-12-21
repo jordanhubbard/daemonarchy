@@ -1,0 +1,64 @@
+load("//pkgs/storage:zfs.bzl", "zfs_prog")
+
+# usr.sbin/fstyp/Makefile, read by hand (MK_ZFS and MK_ICONV are on by default): SRCS apfs.c befs.c cd9660.c exfat.c ext2fs.c fstyp.c geli.c hammer.c
+# hammer2.c hfsplus.c msdosfs.c ntfs.c ufs.c zfs.c; CFLAGS -DWITH_ICONV -DHAVE_ZFS; every source but zfs.c gets -I sys, zfs.c gets the OpenZFS
+# CFLAGS.zfs.c of the Makefile (IGNORE_PRAGMA is not modelled); LIBADD=geom md ufs nvpair zfs spl pthread, all linked shared.
+zfs_prog(
+    name = "fstyp",
+    srcs = [
+        "apfs.c",
+        "befs.c",
+        "cd9660.c",
+        "exfat.c",
+        "ext2fs.c",
+        "fstyp.c",
+        "geli.c",
+        "hammer.c",
+        "hammer2.c",
+        "hfsplus.c",
+        "msdosfs.c",
+        "ntfs.c",
+        "ufs.c",
+    ] + ["fstyp.h", "hammer2_disk.h", "hammer_disk.h", "msdosfs.h", "//kernel/core:opencrypto_hdrs"],
+    copts = [
+        "-DWITH_ICONV",
+        "-DHAVE_ZFS",
+        "-Isys",
+    ],
+    shared_deps = [
+        "//pkgs/core/libgeom:libgeom.so.5",
+        "//pkgs/core/libmd:libmd.so.7",
+        "//pkgs/core/libufs:libufs.so.8",
+        "//pkgs/storage/libnvpair:libnvpair.so.2",
+        "//pkgs/storage/libzfs:libzfs.so.4",
+        "//pkgs/storage/libspl:libspl.so.2",
+        "//pkgs/core/libthr:libthr.so.3",
+    ],
+    deps = ["//kernel/core/crypto/sha2:sha2_headers"],
+    groups = {
+        "zfs": {
+            "srcs": ["zfs.c", "fstyp.h"],
+            "own_copts": [
+            "-DWITH_ICONV",
+            "-DHAVE_ZFS",
+            "-DIN_BASE",
+            "-Ikernel/core/contrib/openzfs/include",
+            "-Ikernel/core/contrib/openzfs/lib/libspl/include/",
+            "-Ikernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+            "-Ikernel/core/contrib/openzfs/lib/libzpool/include",
+            "-Ikernel/core/contrib/openzfs/module/icp/include",
+            "-include",
+            "kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+            "-DHAVE_ISSETUGID",
+            "-include",
+            "drivers/native/zfs/zfs_config.h",
+            "-Wno-cast-qual",
+        ],
+        },
+    },
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "fstyp.8",
+])

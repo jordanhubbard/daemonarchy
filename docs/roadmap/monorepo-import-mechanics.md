@@ -289,3 +289,15 @@ The component identity that makes cache and Nix keys independent of the layout i
 - The 13 unremovable references to left-behind packages and the real consumers of `libwrap`, `tftpd`, `ipf` need per-consumer decisions.
 - The exclusions beyond the operator's original list (ntp, wpa, unbound, `libsm*`, `libtelnet`, `usr.bin/tftp`), the `third_party/` directory, tests staying with their package and the lineage deviation are decided (operator, 2026-12-20).
 - AGENTS.md: changes land on `main` first and are cherry-picked with `-x` onto `release/1.7.x`.
+
+## Slice 4: `usr.bin`, `usr.sbin`, `libexec` and `secure/{usr.bin,usr.sbin,libexec}`
+
+Imported (importer output, slices `s4-usr` and `s4-support`, daemonarchy-src 13cef3b59364): 5,320 files of the packages (to `pkgs/<domain>/`), and 3,475 files of vendored contrib, crypto, kernel headers and the rule files the packages load (to `third_party/`, `kernel/core/`, `build/`). `usr.bin/clang` is skipped (LLVM is a later slice), `contrib/llvm-project` is dropped from the closure. The support closure is `bazel query kind("source file", deps(...))` over the 600 members of these directories on the pinned commit (`build/fetch/slices/s4-support.files`), minus what slice 3 already imported, plus the BUILD file of every package in the closure, plus the packages the imported BUILD files name that no member pulls in (`contrib/libxo/{xohtml,xolint}`, `secure/ssh.bzl`, `secure/caroot`).
+
+Path map (`genpathmap.py`, regenerated): in-tree copies are kept where no port is converted yet, so `tcpdump`, `ntp` and `wpa` (wpa_supplicant) stay, as do `contrib/{sqlite3,nvi,dma,tcsh}` and their packages; the ntp and wpa exclusions of the first slices are removed. Where a port is converted and wins, the in-tree copy is excluded: `usr.sbin/unbound`, `usr.sbin/wpa/hostapd{,_cli}`, `usr.bin/ftp` and `contrib/tnftp`, `usr.bin/wg`, `usr.sbin/smart` and `contrib/smart`.
+
+Hand-written: `sshd`, `sshd-session`, `ypserv` lose `libwrap` and `-DLIBWRAP` / `-DTCP_WRAPPER` as decided. `inetd` and `rpcbind` carried `-DLIBWRAP` as well and would no longer link without `libwrap`, so the macro is removed there too (same decision, found by reading the pruned dependency).
+
+**`//:world` is not extended in this PR.** The members of these directories link against `lib/` packages (`pkgs/libs/*`, `pkgs/core/lib*`) that slice 3B/3C import; until then `build/world_members.bzl` is left alone (`s4-usr.json` has no `filter_member_lists`), and a follow-up re-run adds the members. `//:world` and `//build/tests:monoimport_test` pass unchanged on amd64 (the test needs a `python3` on the test PATH on the build host: without it the known `exec: python3: not found` failure appears, an environment matter, not a regression).
+
+Not done: the stagecmp equivalence for these packages on amd64 and aarch64 (nothing of the slice is staged yet), and any build of the imported packages. Missing `load` targets that later slices bring: `kernel/core/conf:kernel.bzl`, `pkgs/core/libc++:cxx.bzl`, `pkgs/libs/libarchive:prog.bzl`, `pkgs/security/libcrypto:libcrypto.bzl`, `pkgs/storage:zfs.bzl`.

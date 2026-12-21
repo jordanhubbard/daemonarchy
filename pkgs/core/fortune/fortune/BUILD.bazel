@@ -1,0 +1,28 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.bin/fortune/fortune/Makefile and ../Makefile.inc, read by hand: PROG=fortune (fortune.c), no LIBADD,
+# CFLAGS+=-DDEBUG -I ../strfile (strfile.h). The Makefile's `test` target is not run.
+cc_binary(
+    name = "fortune",
+    srcs = [
+        "fortune.c",
+        "pathnames.h",
+        "//pkgs/core/fortune/strfile:strfile.h",
+    ],
+    copts = [
+        "-DDEBUG",
+        "-Ipkgs/core/fortune/strfile",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "man",
+    srcs = ["fortune.6"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "fortune.6",
+])

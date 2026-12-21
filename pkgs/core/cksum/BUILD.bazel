@@ -1,0 +1,22 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# Sources from usr.bin/cksum/Makefile (make -V SRCS).
+cc_binary(
+    name = "cksum",
+    srcs = ["cksum.c", "crc.c", "print.c", "sum1.c", "sum2.c", "crc32.c"] + glob(["*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# crc.c and extern.h are also used by usr.sbin/ckdist (its .PATH lists usr.bin/cksum).
+exports_files(
+    [
+        "crc.c",
+        "extern.h",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "cksum.1",
+])

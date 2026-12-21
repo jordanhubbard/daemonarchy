@@ -1,0 +1,16 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# Sources from usr.bin/id/Makefile (make -V SRCS).
+cc_binary(
+    name = "id",
+    srcs = ["id.c"],
+    copts = ["-DUSE_BSM_AUDIT"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "groups.1",
+    "id.1",
+    "whoami.1",
+])

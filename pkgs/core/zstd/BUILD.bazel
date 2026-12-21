@@ -1,0 +1,52 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.bin/zstd/Makefile, read by hand: PROG=zstd, SRCS=benchfn.c benchzstd.c datagen.c dibio.c fileio.c fileio_asyncio.c lorem.c timefn.c
+# util.c zstdcli.c zstdcli_trace.c (sys/contrib/zstd/programs on .PATH), CFLAGS -I sys/contrib/zstd/programs -I lib/common -I lib/compress
+# -I lib/dictBuilder -I lib -DXXH_NAMESPACE=ZSTD_ -DZSTD_MULTITHREAD=1, LIBADD=zstd (libprivatezstd, shared by path). The links
+# (unzstd, zstdcat, zstdmt) are install-time.
+_LIBS = ["//pkgs/libs/libzstd:libprivatezstd.so.5"]
+
+cc_binary(
+    name = "zstd",
+    srcs = [
+        "//kernel/core/contrib/zstd:programs/benchfn.c",
+        "//kernel/core/contrib/zstd:programs/benchzstd.c",
+        "//kernel/core/contrib/zstd:programs/datagen.c",
+        "//kernel/core/contrib/zstd:programs/dibio.c",
+        "//kernel/core/contrib/zstd:programs/fileio.c",
+        "//kernel/core/contrib/zstd:programs/fileio_asyncio.c",
+        "//kernel/core/contrib/zstd:programs/lorem.c",
+        "//kernel/core/contrib/zstd:programs/timefn.c",
+        "//kernel/core/contrib/zstd:programs/util.c",
+        "//kernel/core/contrib/zstd:programs/zstdcli.c",
+        "//kernel/core/contrib/zstd:programs/zstdcli_trace.c",
+        "//kernel/core/contrib/zstd:programs/benchfn.h",
+        "//kernel/core/contrib/zstd:programs/benchzstd.h",
+        "//kernel/core/contrib/zstd:programs/datagen.h",
+        "//kernel/core/contrib/zstd:programs/dibio.h",
+        "//kernel/core/contrib/zstd:programs/fileio.h",
+        "//kernel/core/contrib/zstd:programs/fileio_asyncio.h",
+        "//kernel/core/contrib/zstd:programs/fileio_common.h",
+        "//kernel/core/contrib/zstd:programs/fileio_types.h",
+        "//kernel/core/contrib/zstd:programs/lorem.h",
+        "//kernel/core/contrib/zstd:programs/platform.h",
+        "//kernel/core/contrib/zstd:programs/timefn.h",
+        "//kernel/core/contrib/zstd:programs/util.h",
+        "//kernel/core/contrib/zstd:programs/zstdcli_trace.h",
+        "//kernel/core/contrib/zstd:lib_hdrs",
+    ],
+    copts = [
+        "-Ikernel/core/contrib/zstd/programs",
+        "-Ikernel/core/contrib/zstd/lib/common",
+        "-Ikernel/core/contrib/zstd/lib/compress",
+        "-Ikernel/core/contrib/zstd/lib/dictBuilder",
+        "-Ikernel/core/contrib/zstd/lib",
+        "-DXXH_NAMESPACE=ZSTD_",
+        "-DZSTD_MULTITHREAD=1",
+    ],
+    deps = ["//pkgs/libs/libzstd:zstd_headers"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)

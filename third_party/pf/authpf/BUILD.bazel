@@ -1,0 +1,10 @@
+# The authpf sources usr.sbin/authpf builds from here through .PATH.
+exports_files(
+    glob(["*.c", "*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "authpf.8",
+])

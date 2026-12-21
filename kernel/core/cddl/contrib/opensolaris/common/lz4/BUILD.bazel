@@ -1,0 +1,19 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+exports_files(["lz4.c"])
+
+# Header of the lz4 sources usr.bin/vtfontcvt compiles with (-I on this directory).
+cc_library(
+    name = "lz4_headers",
+    hdrs = ["lz4.h"],
+    includes = ["."],
+    visibility = ["//visibility:public"],
+)
+
+# --- stand/ (Daemonarchy 1.7 BAZEL-001): sources and headers the boot loaders compile ---
+filegroup(
+    name = "stand_hdrs",
+    srcs = glob(["*.h"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+# --- end stand/ ---
