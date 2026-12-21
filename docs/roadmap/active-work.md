@@ -1753,12 +1753,12 @@ remains open; report files do not establish a passing gate.
   - **Installation:** the installer asks once whether it may file an issue if the installation crashes or fails, or hits a hardware defect. A second, separate opt-in files a report when a specific hardware platform installs successfully, so that success is measured as well as failure. Both are off by default and can be changed later.
   - **Runtime:** a Daemonarchy crash manager watches only software the Daemonarchy project provides. Software that comes from external sources is not covered. When a covered program crashes, a desktop pop-up asks the user to confirm filing an issue for that crash. Without the confirmation nothing leaves the machine.
   - **Anonymity:** every report is scrubbed of personally identifiable information and anonymised before filing. The user can see exactly what will be sent before confirming.
-- **Conclusion:** Request recorded; no design or code exists yet. The points below are proposals for decision, not decisions.
+- **Conclusion:** Request recorded; no design or code exists yet. Operator decisions of 2026-12-20: reports are filed with the user's own GitHub account, so each report waits in a local review queue until the user has set up and authenticated that account; de-duplication and the privacy disclosure are part of the feature; the other proposals below are accepted. The channel is therefore decided; no relay and no credential ship with the system.
 - **Depends on:** MONO-001, the Daemonarchy installer (replaces `bsdinstall`)
-- **Completion prerequisites:** operator decisions on the open points below.
-- **Open decisions (proposed answers):**
+- **Completion prerequisites:** none beyond the dependencies.
+- **Decisions:**
   - Scrubbing method: build each report from an allowlist of fields (hardware and platform identifiers such as PCI and USB ids, DMI product and board names, firmware version, kernel and package versions, symbolised stack trace, error and exit codes) instead of removing sensitive text from free-form logs. Never attach core dumps, memory, environment, command lines, home paths, hostnames, user names, network addresses, serial numbers, MAC addresses or disk labels. Log excerpts, if any, pass the same allowlist and a redaction filter, and the redacted text is shown to the user.
-  - Filing channel: the installed system must not ship a GitHub credential. Propose a small relay that accepts a scrubbed report and files it, or a prefilled issue the user submits with their own account. This needs a decision, and a relay raises rate limiting, spam and abuse handling.
+  - Filing channel (decided): the user submits each report with their own GitHub account. Authenticating is an extra step, so every confirmed report is stored in a local queue for review, already scrubbed, and nothing is sent. When the user later signs in to GitHub, the queue is shown for a final review and each report is filed only after the user approves it. The user can edit or delete a queued report at any time, and the queue has a size and age limit. No GitHub credential and no relay are shipped.
   - Duplicate handling: file one issue per crash signature (program, version, build id, top stack frames) and add a count or a comment to an existing issue instead of opening a new one.
   - Success reports: one per hardware platform and release, not per boot, labelled so they can be counted and filtered apart from defects.
   - Crash scope: the crash manager is part of the Daemonarchy base system and covers only packages from the Daemonarchy namespace.
@@ -1768,7 +1768,7 @@ remains open; report files do not establish a passing gate.
   - [ ] Scrubber library with tests that seed reports with PII (user and host names, paths, addresses, serial numbers, MACs, tokens) and fail if any survives.
   - [ ] Installer: the two opt-ins and the failure and success report flows, with a preview before sending.
   - [ ] Crash manager and desktop confirmation pop-up for Daemonarchy-provided programs only.
-  - [ ] Filing channel and duplicate handling, with rate limits.
+  - [ ] Local review queue, the later GitHub sign-in step and filing with the user's own account; duplicate handling (search for an existing issue with the same signature before filing).
   - [ ] Settings to review and revoke each opt-in.
 - **Evidence:**
   - [ ] Pending: scrubber test results, installer and pop-up receipts on amd64 and aarch64, and a filed test issue. Today only this entry exists.
