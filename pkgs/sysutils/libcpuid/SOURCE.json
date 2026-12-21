@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/anrieff/libcpuid/releases/download/v0.8.2/libcpuid-0.8.2.tar.gz",
+ "sha256": "be05cbafa086850a15b7d6f6cee3e72ae73a2b2ac75c0b2c6fc77611dede73b8",
+ "strip_prefix": "libcpuid-0.8.2",
+ "version": "0.8.2",
+ "license": "BSD-2-Clause",
+ "origin": "sysutils/libcpuid",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "05db6182e8bd7e045115e494c70b5ef634a3f9e23968794b75e81bc4115df689"
+}
