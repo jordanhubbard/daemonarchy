@@ -115,6 +115,20 @@ def cmd_mkset(a):
         json.dump({"format": "daemonarchy-profiles/1", "profiles": [{"id": "e2e", "title": "End-to-end test system", "arch": arch,
                                                                      "set": digest, "abi": abi, "min_disk_gib": 4,
                                                                      "min_ram_mib": 512}]}, f)
+    # the same profiles as distribution manifests a release engineer could define: one signed, one not (the installer must refuse
+    # the second unless the operator confirms it), and the index the installer reads to offer a download
+    mdir = os.path.join(dist_dir, "manifests")
+    os.makedirs(mdir)
+    prof = json.load(open(os.path.join(dist_dir, "profiles.json")))["profiles"]
+    for name in ("e2e", "e2e-unsigned"):
+        m = {"format": "daemonarchy-profiles/1", "name": name, "title": "End-to-end test system (%s)" % name, "profiles": prof}
+        if name == "e2e":
+            from daemonarchy_install import manifests as mf
+            m["signatures"] = ["%s:%s" % (keyname, base64.b64encode(sign(seed, (mf.MESSAGE % mf.digest_of(m)).encode())[1]).decode())]
+        with open(os.path.join(mdir, name + ".json"), "w") as f:
+            json.dump(m, f)
+    with open(os.path.join(mdir, "index.json"), "w") as f:
+        json.dump({"format": "daemonarchy-manifest-index/1", "manifests": [{"name": "e2e", "title": "signed"}, {"name": "e2e-unsigned", "title": "unsigned"}]}, f)
     with open(os.path.join(out, "public-key"), "w") as f:
         f.write("%s:%s\n" % (keyname, base64.b64encode(pk).decode()))
     shutil.rmtree(store_dir)
@@ -137,6 +151,9 @@ def cmd_install(a):
     cfgd = {"disk": None, "profile": "e2e", "confirm_erase": None, "hostname": a.hostname, "timezone": "UTC",
             "pool": a.pool, "esp_mib": 512, "swap_mib": 0, "root_password_hash": _unusable_hash(),
             "sources": [os.path.abspath(a.dist)], "trusted_keys": [key], "crash_reporting": {"install_failures": True}}
+    if a.manifest:                      # install from a manifest downloaded from the source, not the legacy profiles.json
+        cfgd["manifest"] = a.manifest
+        cfgd["confirm_unverified_manifest"] = a.confirm_unverified
     image = os.path.abspath(a.image)
     with open(image, "wb") as f:
         f.truncate(a.size_gib << 30)
@@ -228,6 +245,8 @@ def main(argv=None):
     i.add_argument("--altroot", default="/mnt/e2e")
     i.add_argument("--arch", required=True, choices=["amd64", "aarch64"])
     i.add_argument("--ram-mib", type=int, default=4096)
+    i.add_argument("--manifest", default="e2e", help="the manifest to install from, downloaded from the dist directory ('': profiles.json)")
+    i.add_argument("--confirm-unverified", action="store_true", help="accept an unsigned manifest (e2e-unsigned)")
     i.add_argument("--keep", action="store_true", help="keep the target mounted and the state on failure, to look at it")
     b = sub.add_parser("boot")
     b.add_argument("--image", required=True)
