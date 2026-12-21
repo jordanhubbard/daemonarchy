@@ -186,7 +186,7 @@ kernel_objs = rule(
         "_cc_toolchain": attr.label(default = Label("@bazel_tools//tools/cpp:current_cc_toolchain")),
         "arch": attr.string(mandatory = True, values = ["amd64", "arm64"]),
         "gen": attr.label(mandatory = True),
-        "_ctfconvert": attr.label(default = "//pkgs/storage/ctfconvert:ctfconvert", executable = True, cfg = "exec"),
+        "_ctfconvert": attr.label(default = "//pkgs/sysutils/ctfconvert:ctfconvert", executable = True, cfg = "exec"),
     }),
 )
 
@@ -243,7 +243,7 @@ kernel_link = rule(
         "arch": attr.string(mandatory = True, values = ["amd64", "arm64"]),
         "gen": attr.label(mandatory = True),
         "objs": attr.label(mandatory = True),
-        "_ctfmerge": attr.label(default = "//pkgs/storage/ctfmerge:ctfmerge", executable = True, cfg = "exec"),
+        "_ctfmerge": attr.label(default = "//pkgs/sysutils/ctfmerge:ctfmerge", executable = True, cfg = "exec"),
     }),
 )
 

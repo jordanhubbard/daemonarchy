@@ -1,4 +1,4 @@
-# net80211 headers that usr.sbin/wlanstat reaches by relative path (../../../../kernel/sys/net80211/ieee80211_ioctl.h).
+# net80211 headers that usr.sbin/wlanstat reaches by relative path (../../sys/net80211/ieee80211_ioctl.h).
 filegroup(
     name = "hdrs",
     srcs = glob(["*.h"]),

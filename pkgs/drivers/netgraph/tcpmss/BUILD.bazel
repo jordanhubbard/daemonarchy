@@ -1,0 +1,7 @@
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+kmod(
+    name = "tcpmss",
+    kmod = "ng_tcpmss",
+    srcs = ["s:netgraph/ng_tcpmss.c", "g:opt_netgraph.h"],
+)
