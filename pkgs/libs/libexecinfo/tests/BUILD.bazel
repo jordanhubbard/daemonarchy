@@ -6,7 +6,7 @@ T = atf_tests(
     "",
     c = ["sigtramp_test"],
     netbsd_c = ["backtrace_test"],
-    netbsd_dir = "pkgs/libs/libexecinfo",
+    netbsd_dir = "lib/libexecinfo",
     libadd = {"*": ["execinfo"]},
 )
 

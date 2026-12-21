@@ -6,7 +6,7 @@ T = atf_tests(
     "",
     c = ["crypt_tests"],
     netbsd_c = ["crypt_test"],
-    netbsd_dir = "pkgs/core/libcrypt",
+    netbsd_dir = "lib/libcrypt",
     copts = ["-Ipkgs/core/libcrypt"],
     libadd = {"*": ["crypt"]},
     extra_srcs = ["//pkgs/core/libcrypt:crypt.h"],

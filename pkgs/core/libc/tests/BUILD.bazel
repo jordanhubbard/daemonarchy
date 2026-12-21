@@ -43,7 +43,7 @@ T += atf_tests(
     c = ["dbm_open_test", "dbm_perm_test", "dbm_nextkey_test", "db_hash_tamper_test"],
     netbsd_c = ["db_hash_seq_test"],
     netbsd_sh = ["db_test"],
-    netbsd_dir = "pkgs/core/libc/db",
+    netbsd_dir = "lib/libc/db",
     copts = ["-Ipkgs/core/libc/db/btree", "-Ipkgs/core/libc/db/hash"],
     sed = {"db_test": ["-e", "s,/bin/csh,/bin/cat,g"]},
     extra_srcs = ["//pkgs/core/libc:db_headers"],
@@ -68,7 +68,7 @@ T += atf_tests(
         "realpath_test", "setdomainname_test", "sethostname_test", "sleep_test", "syslog_test", "time_test", "ttyname_test",
         "vis_test",
     ],
-    netbsd_dir = "pkgs/core/libc/gen",
+    netbsd_dir = "lib/libc/gen",
     copts = ["-Ipkgs/core/libc/tests/gen", "-DTEST_LONG_DOUBLE", "-D__HAVE_LONG_DOUBLE"],
     per_copts = {
         "getentropy_test": ["-Iinclude"],
@@ -123,7 +123,7 @@ F += test_files("hash/data", [_N + "lib/libc/hash/data/" + f for f in ["md5test-
 T += atf_tests("iconv", c = ["iconvctl_test"])
 
 # --- inet -------------------------------------------------------------------------------------------------------------------------------
-T += atf_tests("inet", netbsd_c = ["inet_addr_test", "inet_network_test"], netbsd_dir = "pkgs/core/libc/inet")
+T += atf_tests("inet", netbsd_c = ["inet_addr_test", "inet_network_test"], netbsd_dir = "lib/libc/inet")
 
 # --- locale -----------------------------------------------------------------------------------------------------------------------------
 T += atf_tests(
@@ -137,7 +137,7 @@ T += atf_tests(
         "iconv_test", "mbrtowc_test", "mbstowcs_test", "mbsnrtowcs_test", "mbtowc_test", "wcscspn_test", "wcspbrk_test", "wcsspn_test",
         "wcstod_test", "wctomb_test",
     ],
-    netbsd_dir = "pkgs/core/libc/locale",
+    netbsd_dir = "lib/libc/locale",
     srcs = {
         "mbrtowc_2_test": ["mbrtowc_test.c"],
         "mbsnrtowcs_2_test": ["mbsnrtowcs_test.c"],
@@ -162,7 +162,7 @@ T += atf_tests(
     netbsd_sh = ["nsdispatch_test", "protoent_test", "servent_test"],
     progs = ["h_nsd_recurse", "h_protoent", "h_servent", "h_dns_server"],
     progs_nb = True,
-    netbsd_dir = "pkgs/core/libc/net",
+    netbsd_dir = "lib/libc/net",
     copts = ["-Ipkgs/core/libc/tests/net"],
     cxxstd = {"link_addr_test": "c++20", "inet_net_test": "c++20"},
     libadd = {"h_nsd_recurse": ["pthread"]},
@@ -202,7 +202,7 @@ T += atf_tests(
     sh = ["multibyte"],
     netbsd_c = ["exhaust_test", "regex_att_test"],
     netbsd_sh = ["regex_test"],
-    netbsd_dir = "pkgs/core/libc/regex",
+    netbsd_dir = "lib/libc/regex",
     copts = ["-Ithird_party/netbsd-tests/lib/libc/regex", "-DREGEX_SPENCER", "-DSKIP_LEFTASSOC"],
     libadd = {"regex_att_test": ["util"]},
     extra_srcs = ["//pkgs/core/libc:regex_headers"],
@@ -240,7 +240,7 @@ cc_library(name = "rpc_gen", hdrs = [":rpc/h_testbits.h"], includes = ["rpc"])
 T += atf_tests(
     "rpc",
     netbsd_c = ["rpc_test", "xdr_test"],
-    netbsd_dir = "pkgs/core/libc/rpc",
+    netbsd_dir = "lib/libc/rpc",
     libadd = {"*": ["rpcsvc", "util"]},
     srcs = {"xdr_test": [":rpc/h_testbits_xdr.c", "t_xdr.c"]},
     deps = [":rpc_gen"],
@@ -288,7 +288,7 @@ T += atf_tests(
         "clearerr_test", "fflush_test", "fmemopen_test", "fopen_test", "fputc_test", "mktemp_test", "open_memstream_test", "popen_test",
         "printf_test", "scanf_test",
     ],
-    netbsd_dir = "pkgs/core/libc/stdio",
+    netbsd_dir = "lib/libc/stdio",
     srcs = {"fopen2_test": ["fopen_test.c"]},
     libadd = {"eintr_test": ["md"], "printfloat_test": ["m"], "scanfloat_test": ["m"]},
     per_copts = {
@@ -315,7 +315,7 @@ T += atf_tests(
     netbsd_sh = ["getopt_test"],
     progs = ["h_getopt", "h_getopt_long"],
     progs_nb = True,
-    netbsd_dir = "pkgs/core/libc/stdlib",
+    netbsd_dir = "lib/libc/stdlib",
     copts = ["-D__HAVE_FENV", "-D__HAVE_LONG_DOUBLE", "-Ipkgs/core/libc/tests/stdlib"],
     per_copts = {
         "bsearch_b_test": ["-fblocks"],
@@ -359,7 +359,7 @@ T += atf_tests(
         "memchr_test", "memcpy_test", "memmem_test", "memset_test", "strcat_test", "strchr_test", "strchrnul_test", "strcmp_test",
         "strcpy_test", "strerror_test", "strlen_test", "strpbrk_test", "strrchr_test", "swab_test",
     ],
-    netbsd_dir = "pkgs/core/libc/string",
+    netbsd_dir = "lib/libc/string",
     copts = ["-fno-builtin"],
     srcs = {
         "memset2_test": ["memset_test.c"],
@@ -408,7 +408,7 @@ T += atf_tests(
         "sigqueue_test", "sigtimedwait_test", "socketpair_test", "stat_test", "timer_create_test", "truncate_test", "ucontext_test",
         "umask_test", "unlink_test", "wait_test", "wait_noproc_test", "wait_noproc_wnohang_test", "write_test",
     ],
-    netbsd_dir = "pkgs/core/libc/sys",
+    netbsd_dir = "lib/libc/sys",
     libadd = {"getpid_test": ["pthread"], "timer_create_test": ["rt"]},
     metadata = {
         "msgctl_test": ['is_exclusive="true"'],

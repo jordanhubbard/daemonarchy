@@ -18,7 +18,7 @@
    "repo": "daemonarchy-src",
    "slice": "s3-build",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
-   "files": 14
+   "files": 17
   },
   {
    "repo": "daemonarchy-src",
@@ -30,7 +30,7 @@
    "repo": "daemonarchy-src",
    "slice": "s3-support",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
-   "files": 1269
+   "files": 1268
   },
   {
    "repo": "daemonarchy-src",
