@@ -1,6 +1,8 @@
 # The 1.7 required closure
 
-- **Status:** defined; `build/closure/closure.py` computes where it stands; the first status table and the proposed import order are below.
+- **Status:** active
+- **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
+- **Completion / archival evidence:** pending; `build/closure/closure.py` computes where the closure stands ([monorepo-closure-status.txt](monorepo-closure-status.txt))
 - **Decision (operator, 2026-12-20):** the required closure for 1.7 is the union of the `base` and `desktop` manifests (`profiles/base.manifest.json`, `profiles/desktop.manifest.json`); `desktop` includes `base`. All distribution closures are manifest driven ([distribution manifests](distribution-manifests.md)). The `worker`, `docker-host`, `rescue` and hardware-overlay profiles are optional manifests and add nothing to the required closure or to the priorities. Anything a build worker needs (Bazel, the JDK, toolchains) is a build dependency, listed apart from the runtime closure.
 - **Decided (operator, 2026-12-20):**
   1. The first desktop closure ships chromium (amd64) and epiphany (aarch64).
@@ -8,6 +10,7 @@
   3. `ports-mgmt/daemonarchy-pkg` and `ports-mgmt/octopkg` are replaced by the make and pkg shims and are not imported. Neither is in a manifest; if one is added, the tool reports it as `replaced-by-shim`.
   4. The Nix package manager comes from the `sysutils/nix` port. The base manifest names it as `port:sysutils/nix` (it named `bazel://pkgs/core/nix:nix`).
   5. The import order below is confirmed.
+  6. **Super-source & lockfile conversion rule ([monorepo-supersource-architecture.md](monorepo-supersource-architecture.md)):** Converting the 48 manifest roots (`sysutils/nix`, `ca_root_nss`, `curl`, `git`, `python312`, `tmux`, `sudo`, `bash`, desktop stack, drivers) unpacks and pre-patches native component source directly in-tree under `//pkgs/<domain>/<name>` or `//drivers/{native,linux}/<name>`, emitting `PkgOutputInfo` under unified `/usr` (not `port_build` / `PortInfo` `/usr/local` tarball wrappers), while Python/Perl/Ruby/Cargo/Go library dependencies resolve via lockfiles under `build/deps/`. In `profiles/*.manifest.json`, `port:<origin>` is a logical origin identifier that resolves to that canonical `PkgOutputInfo` target.
 - Open and still a proposal: whether the 51 `drop-candidate` and `replace-by-intent` members stay left behind, and the heuristic that counts `tests/` members as validation.
 
 ## Definition
@@ -65,7 +68,7 @@ The 51 manifest roots: three are on main (the installer, the shims, `textproc/jq
 ## Import order (confirmed, decision 5)
 
 1. **First world build** (needed before either cold build can run): finish the open PRs (kernel #696 with CTF #726, hostapd #719), then `lib` (181; includes libpam, libcasper, libalias, ofed), `sbin` (89), `usr.bin` (41), `bin` (37), `krb5` (33), `cddl` (18), `secure` (5), `usr.sbin` (2). That is 404 members plus the 954 in open pull requests. Hermetic libc and the LLVM slice stay on the existing lists.
-2. **First installer closure, base** (needed to install and rebuild on a new system): `port:sysutils/nix`, then the 11 base ports: git, python3, python312, py-sqlite3, lua54, tmux, curl, rsync, ca_root_nss, sudo, bash. Convert them with the same ports pipeline, in that order of dependency, starting with ca_root_nss and curl (git and python need them).
+2. **First installer closure, base** (needed to install and rebuild on a new system): `port:sysutils/nix`, then the 11 base ports: git, python3, python312, py-sqlite3, lua54, tmux, curl, rsync, ca_root_nss, sudo, bash. Convert them under the [super-source and lockfile architecture](monorepo-supersource-architecture.md) (unpacked pre-patched source emitting `PkgOutputInfo` under `/usr`, plus `build/deps/` lockfiles), in that order of dependency, starting with ca_root_nss and curl (git and python need them).
 3. **Build tooling for the builders:** `devel/bazel9` and `java/openjdk21`. Workers already have them from the base images, so this is not on the path to the first ISO; it is on the path to a worker that is built from the monorepo.
 4. **First desktop closure:** 36 desktop roots. Order: omarchy ports and quickshell first (small, ours), then hyprland, aquamarine and their libraries, then fonts and utilities, then chromium (amd64) and epiphany (aarch64), then firmware and kernel-module ports. The five kernel-module ports go under `//drivers` (decision 2). chromium (amd64) and epiphany (aarch64) are in (decision 1).
 5. **Validation only:** 1,075 test members. They validate the import and the world build; neither the first world build nor the first installer needs them. Run them once the world builds.
