@@ -22,7 +22,8 @@ fi
 rm -rf "$TMPDIR"
 """,
     env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "LDFLAGS": "-Wl,--undefined-version"
     },
     origin = "devel/basu",
     owner = "desktop",
