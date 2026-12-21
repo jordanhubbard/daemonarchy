@@ -133,9 +133,9 @@ PLAIN = ("RUN_DEPENDS", "BUILD_DEPENDS", "LIB_DEPENDS", "TEST_DEPENDS", "FETCH_D
 ORIGIN = re.compile(r":(?:\$\{PORTSDIR\}/)?([a-z0-9][a-z0-9-]*/[A-Za-z0-9][A-Za-z0-9._+-]*)(?:@[^\s\\]*)?")
 
 
-def makefile_deps(path, unconditional=False):
+def makefile_deps(path, unconditional=False, with_test=True):
     """({runtime origins}, {build origins}) named in *_DEPENDS lines of a Makefile; variables are not expanded.
-    With ``unconditional`` only the plain variables outside .if/.for blocks count (options and OS tests add the rest)."""
+    With ``with_test`` False, TEST_DEPENDS lines are ignored. With ``unconditional`` only the plain variables outside .if/.for blocks count (options and OS tests add the rest)."""
     run, build = set(), set()
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
@@ -150,7 +150,7 @@ def makefile_deps(path, unconditional=False):
         elif re.match(r"^\.\s*(endif|endfor)\b", ln):
             depth = max(0, depth - 1)
         m = DEP_LINE.match(ln)
-        if not m or (unconditional and (depth or m.group("var") not in PLAIN)):
+        if not m or (unconditional and (depth or m.group("var") not in PLAIN)) or (not with_test and m.group("var").endswith("TEST_DEPENDS")):
             i += 1
             continue
         val = m.group("val")
