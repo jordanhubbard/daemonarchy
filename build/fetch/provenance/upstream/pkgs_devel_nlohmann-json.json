@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/devel/nlohmann-json",
+ "url": "https://codeload.github.com/nlohmann/json/tar.gz/v3.12.0",
+ "version": "3.12.0",
+ "license": "MIT",
+ "origin": "devel/nlohmann-json",
+ "tarball_sha256": "4b92eb0c06d10683f7447ce9406cb97cd4b453be18d7279320f7b2f025c10187",
+ "imported_patches": [],
+ "result_digest": "539f6cb4b03300640112802f1aa87a19cf728625cc64a9822bbee66227253a44"
+}
