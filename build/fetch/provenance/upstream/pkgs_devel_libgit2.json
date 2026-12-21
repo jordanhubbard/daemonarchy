@@ -6,5 +6,6 @@
  "origin": "devel/libgit2",
  "tarball_sha256": "1a4fbe7589e814777ae76b64734ad80f4ecad22cd33a22682a2aaea4ae5375e7",
  "imported_patches": [],
- "result_digest": "34272e6196463b73fe19f0fa96288e0a39a49ad0b79eaa0b320658684754dd13"
+ "result_digest": "34272e6196463b73fe19f0fa96288e0a39a49ad0b79eaa0b320658684754dd13",
+ "dropped_build_files": []
 }
