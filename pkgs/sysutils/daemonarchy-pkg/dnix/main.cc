@@ -1,11 +1,12 @@
-// dnix: the Nix/DIST-001 package client of Daemonarchy 1.7. This first slice reads and verifies sets from directory
-// sources and installs them (unpack into the store, lay out into a root, verify the records). No Python.
+// dnix: the Nix/DIST-001 package client of Daemonarchy 1.7 (no Python). Reads signed sets from directory sources, installs,
+// removes and upgrades them as generations in the installer's system-N-link model, rolls back, and collects garbage.
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
 
 #include "dist.h"
+#include "generation.h"
 #include "layout.h"
 
 using namespace dnix;
@@ -14,84 +15,146 @@ namespace {
 
 const char *kUsage =
     "usage: dnix VERB [options]\n"
-    "  verify  SET --from SRC... --key NAME:B64... [--allow-unsigned-dev]   fetch and check everything, write nothing\n"
-    "  unpack  SET --from SRC... --store DIR --key ...                      rebuild the paths of SET that DIR lacks\n"
-    "  install SET --from SRC... --root DIR --key ...                       unpack into ROOT/nix/store and lay out into ROOT\n"
-    "  check   --root DIR                                                   verify the install records of ROOT\n"
-    "A SRC is a directory. Keys are public (Nix form name:base64); the set must carry a valid trusted signature.\n";
+    "  verify   SET --from SRC... --key K...                      fetch and check everything, write nothing\n"
+    "  unpack   SET --from SRC... --store DIR --key K...          rebuild the paths of SET that DIR lacks\n"
+    "  install  SET --root R --from SRC... --key K... [--profile P] [--allow-boot]\n"
+    "                                                             add a set: new generation = current + SET\n"
+    "  remove   SET --root R [--allow-boot]                       new generation without SET\n"
+    "  upgrade  OLD NEW --root R --from SRC... --key K...         replace OLD by NEW in one new generation\n"
+    "  rollback [--to N] --root R                                 make generation N (default: the previous one) current\n"
+    "  list     --root R                                          generations and their sets\n"
+    "  info     --root R [--gen N]                                the packages of a generation (default: the current one)\n"
+    "  gc       --root R [--keep N]                               drop old generations (default keep 3) and unreferenced store paths\n"
+    "  check    --root R                                          verify the install records of R\n"
+    "A SRC is a directory. Keys are public (Nix form name:base64); a set must carry a valid trusted signature\n"
+    "(--allow-unsigned-dev accepts an unsigned development set). SET is the 64-hex digest of the set manifest.\n";
 
 struct Args {
-  std::string verb, set, store, root;
-  std::vector<std::string> from, keys;
-  bool dev = false;
+  std::string verb, store, root, profile = "dnix";
+  std::vector<std::string> pos, from, keys;
+  bool dev = false, boot = false;
+  int to = 0, gen = 0, keep = 3;
 };
 
 bool parse(int argc, char **argv, Args *a) {
   if (argc < 2) return false;
   a->verb = argv[1];
   for (int i = 2; i < argc; i++) {
-    std::string s = argv[i];
-    auto val = [&](std::string *out) {
+    std::string s = argv[i], v;
+    auto val = [&]() {
       if (i + 1 >= argc) return false;
-      *out = argv[++i];
+      v = argv[++i];
       return true;
     };
-    std::string v;
-    if (s == "--from") { if (!val(&v)) return false; a->from.push_back(v); }
-    else if (s == "--key") { if (!val(&v)) return false; a->keys.push_back(v); }
-    else if (s == "--store") { if (!val(&a->store)) return false; }
-    else if (s == "--root") { if (!val(&a->root)) return false; }
+    auto num = [&](int *out) {
+      if (!val() || v.empty() || v.find_first_not_of("0123456789") != std::string::npos) return false;
+      *out = std::stoi(v);
+      return true;
+    };
+    if (s == "--from") { if (!val()) return false; a->from.push_back(v); }
+    else if (s == "--key") { if (!val()) return false; a->keys.push_back(v); }
+    else if (s == "--store") { if (!val()) return false; a->store = v; }
+    else if (s == "--root") { if (!val()) return false; a->root = v; }
+    else if (s == "--profile") { if (!val()) return false; a->profile = v; }
+    else if (s == "--to") { if (!num(&a->to)) return false; }
+    else if (s == "--gen") { if (!num(&a->gen)) return false; }
+    else if (s == "--keep") { if (!num(&a->keep)) return false; }
     else if (s == "--allow-unsigned-dev") a->dev = true;
-    else if (s.rfind("--", 0) != 0 && a->set.empty()) a->set = s;
+    else if (s == "--allow-boot") a->boot = true;
+    else if (s.rfind("--", 0) != 0) a->pos.push_back(s);
     else return false;
   }
   return true;
 }
 
-std::vector<std::string> store_bases(const Json &set, Sources &src) {
-  std::vector<std::string> out;
-  for (const auto &d : set.at("paths").a) {
-    std::string sp = src.manifest("paths", d.s).at("storePath").s;
-    out.push_back(sp.substr(sp.find_last_of('/') + 1));
-  }
-  return out;
-}
+int usage() { return fputs(kUsage, stderr), 2; }
 
 int run(const Args &a) {
-  if (a.verb == "check") {
-    if (a.root.empty()) return fputs(kUsage, stderr), 2;
+  auto log = [](const std::string &m) { printf("%s\n", m.c_str()); };
+  const std::string &v = a.verb;
+  if (v == "check") {
+    if (a.root.empty()) return usage();
     auto problems = verify_records(a.root, a.root + "/nix/store");
     for (auto &p : problems) printf("%s\n", p.c_str());
     if (problems.empty()) puts("ok: the install is whole");
     return problems.empty() ? 0 : 1;
   }
-  bool unpack_verb = a.verb == "unpack", install = a.verb == "install", verify = a.verb == "verify";
-  if (!(unpack_verb || install || verify) || a.set.empty() || a.from.empty() || (unpack_verb && a.store.empty()) || (install && a.root.empty()))
-    return fputs(kUsage, stderr), 2;
-  Keys keys = Keys::parse(a.keys);
-  Sources src(a.from);
-  Json set = src.manifest("sets", a.set);
-  std::string status = set_signature_status(set, a.set, keys, a.dev);
-  if (status == "unverified") throw Error("the set manifest carries no valid signature from a trusted key");
-  const Keys *path_keys = status == "unsigned-dev" ? nullptr : &keys;
-  std::string store = install ? a.root + "/nix/store" : a.store;
-  auto log = [](const std::string &m) { printf("%s\n", m.c_str()); };
-  UnpackResult r = unpack(a.set, src, verify ? "" : store, path_keys, log);
-  printf("set %s: %d paths unpacked, %d already present, %ld chunks, signature %s\n", r.set_name.c_str(), r.paths, r.skipped, r.chunks, status.c_str());
-  if (install) {
-    auto bases = store_bases(set, src);
-    auto records = lay_out(store, bases, a.root, false);
-    write_records(a.root, a.set, bases, records);
-    printf("laid out %zu files\n", records.size());
+  if (v == "list" || v == "info") {
+    if (a.root.empty()) return usage();
+    int cur = current_generation(a.root);
+    if (v == "list") {
+      auto nums = generation_numbers(a.root);
+      if (nums.empty()) puts("no generations");
+      for (int n : nums) {
+        Generation g = read_generation(a.root, n);
+        printf("%d%s  profile %s  %zu packages  sets:", n, n == cur ? " (current)" : "", g.profile.c_str(), g.paths().size());
+        for (auto &s : g.sets) printf(" %s", s.digest.substr(0, 12).c_str());
+        puts("");
+      }
+      return 0;
+    }
+    int n = a.gen ? a.gen : cur;
+    if (!n) throw Error("nothing is installed");
+    Generation g = read_generation(a.root, n);
+    printf("generation %d%s  profile %s  %s\n", n, n == cur ? " (current)" : "", g.profile.c_str(), g.target.c_str());
+    for (auto &s : g.sets) {
+      printf("set %s\n", s.digest.c_str());
+      for (auto &b : s.bases) printf("  %s\n", b.c_str());
+    }
+    return 0;
   }
-  return 0;
+  PackageOptions o;
+  o.root = a.root;
+  o.profile = a.profile;
+  o.allow_boot = a.boot;
+  o.allow_unsigned_dev = a.dev;
+  o.log = log;
+  if (v == "rollback") {
+    if (a.root.empty()) return usage();
+    printf("generation %d is current\n", rollback(o, a.to));
+    return 0;
+  }
+  if (v == "gc") {
+    if (a.root.empty()) return usage();
+    collect_garbage(o, a.keep);
+    return 0;
+  }
+  if (v == "remove") {
+    if (a.root.empty() || a.pos.size() != 1) return usage();
+    printf("generation %d is current\n", remove_set(o, a.pos[0]));
+    return 0;
+  }
+  // the rest read sets from sources
+  if (a.from.empty()) return usage();
+  o.keys = Keys::parse(a.keys);
+  Sources src(a.from);
+  if (v == "verify" || v == "unpack") {
+    if (a.pos.size() != 1 || (v == "unpack" && a.store.empty())) return usage();
+    Json set = src.manifest("sets", a.pos[0]);
+    std::string status = set_signature_status(set, a.pos[0], o.keys, a.dev);
+    if (status == "unverified") throw Error("the set manifest carries no valid signature from a trusted key");
+    UnpackResult r = unpack(a.pos[0], src, v == "verify" ? "" : a.store, status == "unsigned-dev" ? nullptr : &o.keys, log);
+    printf("set %s: %d paths unpacked, %d already present, %ld chunks, signature %s\n", r.set_name.c_str(), r.paths, r.skipped, r.chunks, status.c_str());
+    return 0;
+  }
+  if (v == "install") {
+    if (a.root.empty() || a.pos.size() != 1) return usage();
+    printf("generation %d is current\n", install_set(o, a.pos[0], src));
+    return 0;
+  }
+  if (v == "upgrade") {
+    if (a.root.empty() || a.pos.size() != 2) return usage();
+    printf("generation %d is current\n", upgrade_set(o, a.pos[0], a.pos[1], src));
+    return 0;
+  }
+  return usage();
 }
 
 }  // namespace
 
 int main(int argc, char **argv) {
   Args a;
-  if (!parse(argc, argv, &a)) return fputs(kUsage, stderr), 2;
+  if (!parse(argc, argv, &a)) return usage();
   try {
     return run(a);
   } catch (const std::exception &e) {

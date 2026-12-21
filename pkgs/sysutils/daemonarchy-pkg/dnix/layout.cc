@@ -135,9 +135,11 @@ std::vector<LayoutEntry> parse_install_manifest(const std::string &text, const s
   return out;
 }
 
-std::vector<Record> lay_out(const std::string &store_dir, std::vector<std::string> bases, const std::string &target, bool allow_overwrite) {
+std::vector<Record> lay_out(const std::string &store_dir, std::vector<std::string> bases, const std::string &target, bool allow_overwrite,
+                            const std::map<std::string, std::string> *owners, Placed *placed) {
   std::sort(bases.begin(), bases.end());
   std::map<std::string, std::string> owner;
+  if (owners) owner = *owners;
   std::vector<Record> records;
   struct Link { char kind; std::string a, b, base; };
   std::vector<Link> links;
@@ -164,6 +166,7 @@ std::vector<Record> lay_out(const std::string &store_dir, std::vector<std::strin
         make_dirs(fs::path(dst).parent_path().string());
         copy_file_mode(src, dst, (mode_t)std::stoi(e.arg, nullptr, 8));
         records.push_back({e.arg, e.dest, base});
+        if (placed) placed->files.push_back(records.back());
       } else {
         if (e.kind == 'h') check_dest(e.arg, where);
         links.push_back({e.kind, e.dest, e.arg, base});
@@ -178,21 +181,53 @@ std::vector<Record> lay_out(const std::string &store_dir, std::vector<std::strin
     if (lstat(dst.c_str(), &ls) == 0) unlink(dst.c_str());
     int rc = l.kind == 's' ? symlink(l.b.c_str(), dst.c_str()) : link((target + "/" + l.b).c_str(), dst.c_str());
     if (rc != 0) throw Error(dst + ": " + strerror(errno));
+    if (placed) placed->links.push_back(l.a);
   }
   return records;
 }
 
-void write_records(const std::string &target, const std::string &set_digest, std::vector<std::string> bases, std::vector<Record> records) {
+void write_records(const std::string &target, const std::string &set_digest, std::vector<std::string> bases, std::vector<Record> records,
+                   const std::vector<std::string> &more_sets) {
   std::string d = target + "/" + kRecordDir;
   make_dirs(d);
   std::sort(bases.begin(), bases.end());
   std::ofstream c(d + "/closure");
   c << "# set " << set_digest << "\n";
+  for (auto &s : more_sets) c << "# set " << s << "\n";
   for (auto &b : bases) c << b << "\n";
   std::sort(records.begin(), records.end(), [](const Record &a, const Record &b) { return a.dest < b.dest; });
   std::ofstream f(d + "/files");
   for (auto &r : records) f << r.mode << " " << r.dest << " " << r.base << "\n";
   if (!c || !f) throw Error(d + ": cannot write the install records");
+}
+
+std::vector<LayoutEntry> package_entries(const std::string &store_dir, const std::string &base) {
+  std::string mpath = store_dir + "/" + base + "/nix-support/install-manifest";
+  struct stat st;
+  if (stat(mpath.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return {};
+  std::vector<LayoutEntry> out;
+  for (auto &e : parse_install_manifest(slurp(mpath), base + "/nix-support/install-manifest")) {
+    check_dest(e.dest, base + ": " + e.dest);
+    out.push_back(e);
+  }
+  return out;
+}
+
+Records read_records(const std::string &target) {
+  Records r;
+  std::string d = target + "/" + kRecordDir;
+  std::ifstream c(d + "/closure"), f(d + "/files");
+  std::string line;
+  while (std::getline(c, line)) {
+    line = trim(line);
+    if (line.rfind("# set ", 0) == 0) r.sets.push_back(trim(line.substr(6)));
+    else if (!line.empty() && line[0] != '#') r.closure.push_back(line);
+  }
+  while (std::getline(f, line)) {
+    auto p = split(line, -1);
+    if (p.size() == 3) r.files.push_back({p[0], p[1], p[2]});
+  }
+  return r;
 }
 
 std::vector<std::string> verify_records(const std::string &target, const std::string &store_dir) {
