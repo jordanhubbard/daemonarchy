@@ -109,3 +109,34 @@ starts services from the profile: services still come from the base system.
 9. **Group repositories:** daemonarchy-src should call `scripts/nix-set-export.sh` from a //nix:set target (so the
    set is a Bazel output); daemonarchy-ports, daemonarchy-desktop, omarchy and omarchy-freebsd have no set yet, and
    nothing in this change applies to them beyond that.
+
+## The 1.7 installer (INSTALL-001)
+
+The shell backend above was the first step (a set directory, `nix-install`, the 1.6 installer around it). INSTALL-001 replaces
+the 1.6 installer entirely with a Nix-only installer written in Python (standard library only) in `system/installer`
+(`daemonarchy_install`). `bsdinstall`, the distribution sets and `package_backend=pkg` are not carried over; the sources of a
+set are local peers, S3 and GitHub in the [DIST-001](distribution-format.md) format.
+
+**Plan first.** A plan is data: an ordered list of steps (`exec` with an argv list, or `action` performed by the library),
+each with the install phase and stage the install screen already knows (`progress-model.py`), a `destructive` mark and the
+commands that undo it. `python3 -m daemonarchy_install plan ...` prints it as text or JSON without touching a disk or the network.
+
+What exists (PR 1, plan model):
+
+- `config`: one JSON configuration, validated. Password hashes only (a plain password is refused), public SSH keys only, no
+  unknown fields. The dry run shows hashes as `<set>`. The two CRASH-001 opt-ins are fields, off by default.
+- `catalog`: profile catalog (`daemonarchy-profiles/1`: id, architecture, the set digest, ABI, minimum disk and memory) and the
+  summary of a set manifest. A set that mixes ABIs is refused.
+- `layout`: whole-disk GPT with stable numbers (1 ESP, 2 swap, 3 ZFS), no BIOS boot partition, a 1 GiB ESP by default (the
+  entries, kernels and modules of every generation live there: the size and garbage collection are an open BOOT-001
+  decision), a pool with `ROOT/<be>` and the datasets that every boot environment shares (`nix`, `home`, `tmp`, `var/*`). It refuses the install
+  medium, a disk with mounted partitions, a disk below the profile's minimum, and a whole-disk erase that was not confirmed by name.
+- `bootentry`: one entry per generation, `daemonarchy-boot-entry/1`, a line-oriented format a freestanding loader can read.
+  **Provisional**: the BOOT-001 specification (P0) does not exist yet and may change it.
+- `plan`: refuses a wrong architecture, too little memory or disk, a set that is not the one the catalog names, a set whose
+  signature was not verified (an unsigned development set only with `allow_unsigned_dev`, and marked), and a pool too small for the set.
+  It writes the **interim** 1.6 loader to the ESP, marked as such, with the entry for the BOOT-001 loader beside it.
+
+What does not exist yet: fetching and unpacking (PR 2), the front ends (PR 3) and any install on a real or virtual disk (PR 4).
+No signature is checked yet: the plan takes the signature status from the caller, and PR 2 will check it against public keys.
+Nothing in this library holds or reads a private key.

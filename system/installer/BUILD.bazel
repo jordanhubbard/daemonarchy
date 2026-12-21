@@ -1,0 +1,7 @@
+package(default_visibility = ["//visibility:public"])
+
+# The 1.7 installer's library (INSTALL-001). Standard library Python only.
+filegroup(
+    name = "daemonarchy_install",
+    srcs = glob(["daemonarchy_install/*.py"]),
+)

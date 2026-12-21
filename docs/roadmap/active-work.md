@@ -1772,3 +1772,20 @@ remains open; report files do not establish a passing gate.
   - [ ] Settings to review and revoke each opt-in.
 - **Evidence:**
   - [ ] Pending: scrubber test results, installer and pop-up receipts on amd64 and aarch64, and a filed test issue. Today only this entry exists.
+
+### [ ] INSTALL-001 — The Daemonarchy 1.7 installer: install Nix package sets onto a new system
+
+- **Priority:** P0
+- **Owner:** installer
+- **Direction:** Replace `bsdinstall` and the 1.6 distribution-set and `pkg` install path with a Nix-only installer (operator decisions, 2026-12-20). The installer fetches a signed set in the [DIST-001](distribution-format.md) format from local peers, S3 or GitHub, verifies it, unpacks it into `/nix/store` on a ZFS pool with boot environments, creates generation 1, and writes a boot entry per generation for the BOOT-001 loader. Until that loader exists it installs the 1.6 loader as a marked interim. amd64 and aarch64 only; `bsddialog` stays as an optional UI library; the CRASH-001 opt-ins are stored but nothing is filed.
+- **Design and status:** [The installer's Nix backend](nix-installer.md), section "The 1.7 installer (INSTALL-001)".
+- **Depends on:** DIST-001, MONO-001 (for the final package set), BOOT-001 (for the loader)
+- **Implementation:**
+  - [x] Plan model: configuration, catalog, disk layout, boot entry format (provisional) and dry-run output, a pure library in `system/installer` (`tests/installer-plan.py`).
+  - [ ] Package installation: fetch and verify a set with `dist.py`, signature check against public keys, unpack, generation 1, boot entry, configuration files, resume and rollback of a failed install.
+  - [ ] Front ends: unattended (configuration file) and interactive console, with the progress events `progress-model.py` reads.
+  - [ ] End-to-end installs of a small set onto a blank virtual disk in QEMU, amd64 and aarch64, and a boot of the result.
+  - [ ] Switch the installer medium and release documents to it (`docs/installer-reference.md`, getting started) when an image carries a set.
+- **Evidence:**
+  - [x] `python3 tests/installer-plan.py`: 28 tests pass on Linux (Python 3.15.2), FreeBSD amd64 and FreeBSD arm64 (Python 3.12.16). Not yet run under Bazel (`//tests:installer_plan_py` is registered).
+  - [ ] Pending: install receipts in QEMU on both architectures.
