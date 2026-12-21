@@ -53,8 +53,8 @@ of sampled programs and libraries were hits except one local action per package 
 action is a hit": the remaining local actions are not identified.
 
 Failures seen on main, not caused by the farm: `//tests:installer_apply_py` inputs name `//:tests/installer-apply.py`, which
-the root package does not export (loading errors); `docs_lifecycle_py` and `docs_release_sync_py` fail on a `git archive`
-tree and on some workers; `//pkgs/core/libc/tests:gen/timespec_getres_test` fails to link on one amd64 worker.
+the root package does not export (loading errors); `docs_lifecycle_py` fails on a roadmap document without a
+"Completion / archival evidence" field, and `docs_release_sync_py` also fails; `//pkgs/core/libc/tests:gen/timespec_getres_test` fails to link on one amd64 worker.
 
 ## Not covered
 
