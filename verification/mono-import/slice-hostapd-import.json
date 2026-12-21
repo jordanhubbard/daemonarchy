@@ -1,0 +1,23 @@
+{
+ "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+ "dangling_packages": {
+  "build": 2,
+  "lib/libpcap": 1,
+  "lib/libutil": 2
+ },
+ "excluded": {
+  "BSD make files: 1.7 has no make; Bazel BUILD files are the build": 4
+ },
+ "files": 53,
+ "removed": 0,
+ "repo": "daemonarchy-src",
+ "rewrites": {
+  "label": 27,
+  "label-dangling-not-yet-imported": 5,
+  "path-include-flag": 36
+ },
+ "slice": "s5-hostapd",
+ "unmapped": 0,
+ "unmapped_paths": {},
+ "written": 53
+}

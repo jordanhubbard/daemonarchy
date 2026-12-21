@@ -624,3 +624,5 @@
 //pkgs/storage/repquota:repquota  # slice 4: member once lib/ is imported
 //pkgs/storage/rmt:rmt  # slice 4: member once lib/ is imported
 //tests/freebsd-tools/diag/prtblknos:prtblknos  # slice 4: member once lib/ is imported
+//pkgs/net/wpa/hostapd:hostapd  # slice 4: member once lib/ is imported (hostapd from src, source wins over the port)
+//pkgs/net/wpa/hostapd_cli:hostapd_cli  # slice 4: member once lib/ is imported (hostapd from src, source wins over the port)

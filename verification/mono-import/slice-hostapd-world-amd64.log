@@ -1,0 +1,20 @@
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //:world (1 packages loaded, 0 targets configured)
+Analyzing: target //:world (1 packages loaded, 0 targets configured)
+
+INFO: Analyzed target //:world (11 packages loaded, 4598 targets configured).
+[1 / 1] no actions running
+INFO: From Executing genrule //pkgs/libs/ncurses/tinfo:term_h:
+** edit: HAVE_TCGETATTR 1
+** edit: HAVE_TERMIOS_H 1
+** edit: HAVE_TERMIO_H 0
+** edit: BROKEN_LINKER 0
+[71 / 74] [Scann] Compiling pkgs/core/echo/echo.c
+INFO: Found 1 target...
+Target //:world up-to-date:
+  bazel-bin/world
+INFO: Elapsed time: 2.604s, Critical Path: 0.99s
+INFO: 74 processes: 6 internal, 68 processwrapper-sandbox.
+INFO: Build completed successfully, 74 total actions
