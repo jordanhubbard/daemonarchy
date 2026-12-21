@@ -348,3 +348,17 @@ sh_test(
         "//build:gen_world_members.py",
     ],
 )
+
+sh_test(
+    name = "taxonomy_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_taxonomy.py"],
+    data = [
+        "test_taxonomy.py",
+        "//build/fetch:gentaxonomy.py",
+        "//build/fetch:rename_taxonomy.py",
+        "//build/fetch:taxonomy-base.tsv",
+        "//build/fetch:taxonomy-map.tsv",
+        "//build/fetch:freebsd-path-map.json",
+    ],
+)
