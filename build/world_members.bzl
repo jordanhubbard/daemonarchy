@@ -2252,7 +2252,6 @@ WORLD_MEMBERS_AMD64 = [
     "//pkgs/drivers/amdsmn:amdsmn",
     "//pkgs/drivers/amdsmu:amdsmu",
     "//pkgs/drivers/amdtemp:amdtemp",
-    "//pkgs/drivers/aout:aout",
     "//pkgs/drivers/apple_bce:apple_bce",
     "//pkgs/drivers/arcmsr:arcmsr",
     "//pkgs/drivers/asmc:asmc",
