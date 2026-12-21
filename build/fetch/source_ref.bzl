@@ -9,7 +9,11 @@ in source_ref.py, so a malformed SOURCE.json never builds.
 
 def _ref_impl(rctx):
     src_json = rctx.path(rctx.attr.source)
-    py = rctx.which("python3")
+    py = None
+    for name in ["python3", "python3.12", "python3.13", "python3.11", "python"]:
+        py = rctx.which(name)
+        if py:
+            break
     if not py:
         fail("source_ref %s needs python3 on PATH" % rctx.name)
     script = rctx.path(rctx.attr._script)
