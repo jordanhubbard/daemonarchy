@@ -29,3 +29,4 @@ port:x11/nvidia-kmod	no package in the tree yet (unresolved); belongs under //dr
 port:x11/owe	no package in the tree yet (unresolved)
 port:x11/owe-lockfeed	no package in the tree yet (unresolved)
 port:x11/quickshell	no package in the tree yet (unresolved)
+port:lang/python3	no package in the tree yet (unresolved); desktop-only, see python-allowlist.txt

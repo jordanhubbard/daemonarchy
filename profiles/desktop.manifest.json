@@ -19,6 +19,11 @@
   },
   "roots": [
     {
+      "ref": "port:lang/python3",
+      "note": "only because the default desktop components in build/closure/python-allowlist.txt need Python at run time; the base set has none",
+      "default": true
+    },
+    {
       "ref": "port:x11-wm/hyprland",
       "default": true
     },

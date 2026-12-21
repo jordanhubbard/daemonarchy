@@ -1,0 +1,14 @@
+# Default desktop components that need Python at run time: reviewable exceptions (operator 2026-12-21). The base set has no
+# Python at all. One line per component: ref<TAB>why. Found by `check_targets.py --ports-tree /usr/ports` (RUN/LIB dependency
+# chain or an unconditional USES=python without build/test/env). Each is a candidate to remove by building the dependency
+# without Python or replacing it; python3 is a desktop root only while this list is not empty. Python deps of a component
+# are the ones its ports Makefiles name, nothing extra.
+port:sysutils/udiskie	is a Python application (py-docopt, py-pygobject, py-pyyaml)
+port:x11-wm/daemonarchy	USES=python in its own port (helper scripts)
+port:x11-wm/omarchy	USES=python in its own port (helper scripts)
+port:x11-wm/hyprland	run-time chain through x11/libinput (USES=python:run, py-libevdev tools)
+port:x11-toolkits/aquamarine	run-time chain through x11/libinput (USES=python:run)
+port:x11/hyprland-preview-share-picker	run-time chain through x11/libinput (USES=python:run)
+port:www/chromium	run-time chain through security/libsecret (USES=python)
+port:x11-themes/aether	run-time chain through security/libsecret (USES=python)
+port:www/epiphany	run-time chain through graphics/graphene (USES=python)

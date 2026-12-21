@@ -159,6 +159,16 @@ class Tree(unittest.TestCase):
         write(self.r, "pkgs/core/etc/group", "smmsp:*:25:\n")
         self.assertEqual(len(self.run_check()), 1)
 
+    def test_desktop_python_needs_an_allowlist(self):
+        self.pending()
+        self.put(self.base, desktop_roots=[{"ref": "port:lang/python3"}])
+        self.assertTrue(any("allowlist is empty" in p for p in self.run_check()))
+        write(self.r, "build/closure/python-allowlist.txt", "port:textproc/jq\tneeds it\n")
+        self.assertTrue(any("not in the base" not in p and "base set" in p for p in self.run_check()))  # jq is a base entry
+        write(self.r, "build/closure/python-allowlist.txt", "port:devel/later\tdesktop only\n")
+        self.put(self.base, desktop_roots=[{"ref": "port:lang/python3"}, {"ref": "port:devel/later"}])
+        self.assertFalse(any("Python" in p for p in self.run_check()))
+
 
 class Schema(unittest.TestCase):
     def test_default_flag_must_match_the_list(self):

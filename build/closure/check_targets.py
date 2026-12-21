@@ -48,11 +48,20 @@ PYTHON_USES = re.compile(r"^USES[+:]?=.*?\bpython(?::([^\s]*))?(?=\s|$)", re.M)
 
 
 def uses_python_at_run_time(text):
-    """USES=python without an argument, or with run or both, or a version only; python:build, :test and :env do not count."""
-    for m in PYTHON_USES.finditer(text):
-        kinds = set(m.group(1).split(",")) if m.group(1) else set()
-        if not kinds & {"build", "test", "env"} or kinds & {"run", "both"}:
-            return True
+    """Unconditional USES=python (outside .if blocks, as the dependency scan does) without an argument, or with run or both;
+    python:build, :test and :env do not count."""
+    depth = 0
+    for line in text.split("\n"):
+        if re.match(r"^\.\s*(if|for|ifdef|ifndef|ifmake)\b", line):
+            depth += 1
+        elif re.match(r"^\.\s*(endif|endfor)\b", line):
+            depth = max(0, depth - 1)
+        elif not depth:
+            m = PYTHON_USES.match(line)
+            if m:
+                kinds = set(m.group(1).split(",")) if m.group(1) else set()
+                if not kinds & {"build", "test", "env"} or kinds & {"run", "both"}:
+                    return True
     return False
 SHARE_MK = re.compile(r"share/mk|/mk:|bsd\.[a-z.]*\.mk")
 CONFIG_DIRS = ("overlay", "overlay-1.7", "profiles", "release")
@@ -196,16 +205,48 @@ def python_runtime(ports_tree, origin, memo):
     return None
 
 
-def python_problems(entries, ports_tree):
-    problems, memo = [], {}
+def read_python_allowlist(path):
+    """ref -> reason. One `ref<TAB>why` per line: a default desktop component that needs Python, as a reviewable exception."""
+    out = {}
+    if path and os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for n, line in enumerate(f, 1):
+                if not line.strip() or line.startswith("#"):
+                    continue
+                ref, _, why = line.partition("\t")
+                if not why.strip():
+                    raise SystemExit("%s:%d: an allowlist entry needs a reason" % (path, n))
+                out[ref.strip()] = why.strip()
+    return out
+
+
+def python_problems(entries, ports_tree, allow):
+    """Base (and anything in it) may have no Python. A desktop-only default may need Python only through the allowlist, and
+    Python itself (python3, py-*) is a desktop root only while the allowlist is not empty."""
+    problems, memo, uses = [], {}, set()
     for ref in sorted(entries):
         name = ref.split(":", 1)[-1]
+        in_base = any(w.startswith("base/") for w in entries[ref])
         if ref.startswith("port:") and PYTHON_ORIGIN.match(name):
-            problems.append("default entry %s is Python: optional only (operator decision)" % ref)
+            if in_base:
+                problems.append("default entry %s is Python in the base set: base has no Python (operator decision)" % ref)
+            elif not allow:
+                problems.append("default entry %s is Python but the desktop Python allowlist is empty: remove it or allow a component" % ref)
         elif ref.startswith("port:") and ports_tree:
             hit = python_runtime(ports_tree, name, memo)
-            if hit:
-                problems.append("default entry %s needs Python at run time through %s (operator decision: Python is optional)" % (ref, hit))
+            if hit and in_base:
+                problems.append("default base entry %s needs Python at run time through %s (base has no Python)" % (ref, hit))
+            elif hit and ref not in allow:
+                problems.append("default desktop entry %s needs Python at run time through %s: add it to the Python allowlist with a reason, or drop the need" % (ref, hit))
+            elif hit:
+                uses.add(ref)
+    for ref in sorted(set(allow) - set(entries)):
+        problems.append("%s is in the Python allowlist but is not a default entry: remove it" % ref)
+    for ref in sorted(set(allow) & {r for r in entries if any(w.startswith("base/") for w in entries[r])}):
+        problems.append("%s is in the Python allowlist but is in the base set (no Python allowed there)" % ref)
+    if ports_tree:
+        for ref in sorted(set(allow) & set(entries) - uses):
+            problems.append("%s is in the Python allowlist but no run-time Python need was found: remove it" % ref)
     return problems
 
 
@@ -255,7 +296,7 @@ def default_config_problems(tree):
     return problems
 
 
-def check(tree, manifest_dir, pending_path, ports_tree=None):
+def check(tree, manifest_dir, pending_path, ports_tree=None, allow_path=None):
     """Return (problems, states) where states maps each default ref to (state, detail, pending reason or None)."""
     inp = cl.Inputs(tree)
     entries = default_entries(manifest_dir)
@@ -284,7 +325,7 @@ def check(tree, manifest_dir, pending_path, ports_tree=None):
         problems.append("%s is in %s but is not a default entry of base or desktop: remove it" % (ref, os.path.basename(pending_path)))
     problems.extend(wrapper_problems(tree, manifest_dir))
     problems.extend(default_config_problems(tree))
-    problems.extend(python_problems(entries, ports_tree))
+    problems.extend(python_problems(entries, ports_tree, read_python_allowlist(allow_path or os.path.join(tree, "build/closure/python-allowlist.txt"))))
     return problems, states
 
 
