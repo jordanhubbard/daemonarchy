@@ -31,7 +31,8 @@ MAP_SCHEMA = "daemonarchy/upstream-path-map@2"
 BUILD_NAMES = ("BUILD.bazel", "BUILD")
 LABEL_RE = re.compile(r"(?<![\w@/.:~+-])//([\w./+-]*)(?::([\w./+@=%,-]*))?")
 WHOLE_LABEL_RE = re.compile(r"^//([\w./+-]*)(?::([\w./+@=%,-]*))?$")
-KEEP_ATTR_RE = re.compile(r"\bnetbsd_dir\s*=\s*[\"']?$")  # atf_tests(netbsd_dir = "lib/libc/gen"): relative to contrib/netbsd-tests
+# atf_tests(netbsd_dir = "lib/libc/gen") and _NB + "lib/libc/gen/x.c": relative to contrib/netbsd-tests
+KEEP_ATTR_RE = re.compile(r"(\bnetbsd_dir\s*=|\b_NB?\s*\+)\s*[\"']?$")
 SKIP_PKGS = ("conditions", "visibility")
 
 

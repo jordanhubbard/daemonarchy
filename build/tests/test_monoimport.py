@@ -318,6 +318,7 @@ class ImportTest(unittest.TestCase):
             rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
             self.assertEqual(rw.text('t = atf_tests("x", netbsd_dir = "bin/gen")', "a/BUILD.bazel"), 't = atf_tests("x", netbsd_dir = "bin/gen")')
             self.assertEqual(rw.text('t = f("bin/gen")', "a/BUILD.bazel"), 't = f("pkgs/core/gen")')
+            self.assertEqual(rw.text('t = [_N + "bin/gen/x.c"]', "a/BUILD.bazel"), 't = [_N + "bin/gen/x.c"]')
 
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:

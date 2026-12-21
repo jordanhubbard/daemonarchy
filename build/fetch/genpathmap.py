@@ -186,7 +186,12 @@ def main(argv=None):
         file_excl.append({"from_repo": PORTS, "glob": g,
                           "reason": "port Makefiles: the generated BUILD.bazel carries the recipe; 1.7 has no make"})
     for c in ARCH_COMPONENTS:
-        file_excl.append({"from_repo": SRC, "glob": "*/%s/*" % c, "reason": "1.7 targets amd64 and aarch64 only"})
+        # compiler-rt keeps its x86 sources (shared by amd64) in lib/builtins/i386
+        keep = ["contrib/llvm-project/compiler-rt/lib/builtins/i386"] if c == "i386" else None
+        e = {"from_repo": SRC, "glob": "*/%s/*" % c, "reason": "1.7 targets amd64 and aarch64 only"}
+        if keep:
+            e["unless_prefix"] = keep
+        file_excl.append(e)
         file_excl.append({"from_repo": SRC, "glob": "%s/*" % c, "reason": "1.7 targets amd64 and aarch64 only"})
 
     # ports: origin category/port -> pkgs/<domain>/<port>; names that collide across categories get the category appended
