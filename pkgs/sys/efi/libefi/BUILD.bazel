@@ -1,0 +1,3 @@
+# lib/libefivar and usr.sbin/{efibootmgr,efivar} build efichar.c from here (their Makefiles' .PATH).
+# The boot loaders' EFI library (stand/efi/libefi) stays behind with stand/: 1.7 has no loader.efi.
+exports_files(["efichar.c"])
