@@ -1,56 +1,20 @@
-Starting local Bazel server (9.3.3) and connecting to it...
-Computing main repo mapping: 
-Computing main repo mapping: 
 Computing main repo mapping: 
 Loading: 
-Loading: 1 packages loaded
-Loading: 2 packages loaded
-    currently loading: build/tests
-Analyzing: 2 targets (7 packages loaded, 6 targets configured)
-Analyzing: 2 targets (7 packages loaded, 7 targets configured)
+Loading: 0 packages loaded
+Analyzing: target //:world (1 packages loaded, 0 targets configured)
+Analyzing: target //:world (1 packages loaded, 0 targets configured)
 
-DEBUG: /home/jkh/bz/ag-usr-s4-out/0603bb03c030bebc3cbfe6483c0a0d90/external/rules_python+/python/private/repo_utils.bzl:83:16: 
-rules_python:python WARNING: No host compatible runtime found compatible with version 3.11
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (64 packages loaded, 11 targets configured)
-
-Analyzing: 2 targets (108 packages loaded, 1395 targets configured)
+INFO: Analyzed target //:world (25 packages loaded, 4598 targets configured).
 [1 / 1] no actions running
-Analyzing: 2 targets (108 packages loaded, 1395 targets configured)
-[6 / 6] no actions running
-INFO: Analyzed 2 targets (109 packages loaded, 5435 targets configured).
-[19 / 79] Executing genrule //pkgs/libs/ncurses/tinfo:curses_h; 0s processwrapper-sandbox ... (6 actions running)
-[41 / 79] Executing genrule //pkgs/libs/ncurses/tinfo:term_h; 0s processwrapper-sandbox ... (6 actions running)
 INFO: From Executing genrule //pkgs/libs/ncurses/tinfo:term_h:
 ** edit: HAVE_TCGETATTR 1
 ** edit: HAVE_TERMIOS_H 1
 ** edit: HAVE_TERMIO_H 0
 ** edit: BROKEN_LINKER 0
-[59 / 79] Executing genrule //build/sysroot:rpcsvc_klm_prot; 0s processwrapper-sandbox ... (6 actions running)
-[75 / 79] SysrootOverlay build/sysroot/overlay; 1s processwrapper-sandbox
-INFO: Found 2 targets...
-INFO: Elapsed time: 34.426s, Critical Path: 3.84s
-INFO: 79 processes: 11 internal, 68 processwrapper-sandbox.
-INFO: Build completed successfully, 79 total actions
-rc=0
+[71 / 74] [Scann] Compiling pkgs/core/echo/echo.c
+INFO: Found 1 target...
+Target //:world up-to-date:
+  bazel-bin/world
+INFO: Elapsed time: 3.015s, Critical Path: 1.27s
+INFO: 74 processes: 6 internal, 68 processwrapper-sandbox.
+INFO: Build completed successfully, 74 total actions
