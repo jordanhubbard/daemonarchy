@@ -1,0 +1,20 @@
+# Sources and headers of zlib, named by label from lib/libz.
+exports_files(
+    glob(["*.c", "*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# --- stand/ (Daemonarchy 1.7 BAZEL-001): sources and headers the boot loaders compile ---
+filegroup(
+    name = "stand_hdrs",
+    srcs = glob(["*.h"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+# --- end stand/ ---
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "zconf.h",
+    "zlib.3",
+    "zlib.h",
+])

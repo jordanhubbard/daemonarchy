@@ -1,0 +1,28 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+exports_files(["sha256c.c", "sha512c.c", "sha256c_arm64.c", "sha512c_arm64.c"])
+
+# Headers (public and the textually included implementation) that lib/libmd compiles against with -I sys/crypto/sha2.
+cc_library(
+    name = "sha2_headers",
+    hdrs = glob(["*.h"]),
+    includes = ["."],
+    visibility = ["//visibility:public"],
+)
+
+# --- stand/ (Daemonarchy 1.7 BAZEL-001): sources and headers the boot loaders compile ---
+filegroup(
+    name = "stand_hdrs",
+    srcs = glob(["*.h"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+# --- end stand/ ---
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "sha224.h",
+    "sha256.h",
+    "sha384.h",
+    "sha512.h",
+    "sha512t.h",
+])

@@ -1,0 +1,76 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# contrib/atf: the sources and headers lib/atf and libexec/atf build from (Daemonarchy 1.7 BAZEL-001).
+exports_files(glob([
+    "atf-c/*.c",
+    "atf-c/detail/*.c",
+    "atf-c++/*.cpp",
+    "atf-c++/detail/*.cpp",
+    "atf-sh/*.cpp",
+    "atf-sh/*.subr",
+    "config.h",
+]))
+
+filegroup(
+    name = "headers",
+    srcs = glob([
+        "*.h",
+        "*.hpp",
+        "atf-c/*.h",
+        "atf-c/detail/*.h",
+        "atf-c++/*.hpp",
+        "atf-c++/detail/*.hpp",
+    ]),
+)
+
+# ag-t2 exports: files the tests directories (build/atf_test.bzl) install or build from.
+exports_files(["atf-sh/atf-check_test.sh", "atf-sh/atf_check_test.sh", "atf-sh/config_test.sh", "atf-sh/integration_test.sh", "atf-sh/kmod_test.sh", "atf-sh/misc_helpers.sh", "atf-sh/normalize_test.sh", "atf-sh/tc_test.sh", "atf-sh/tp_test.sh"])
+
+# The headers atf test programs include (<atf-c.h>, <atf-c++.hpp>), as installed under /usr/include.
+cc_library(
+    name = "atf_headers",
+    hdrs = glob([
+        "*.h",
+        "*.hpp",
+        "atf-c/*.h",
+        "atf-c/detail/*.h",
+        "atf-c++/*.hpp",
+        "atf-c++/detail/*.hpp",
+    ]),
+    includes = ["."],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "atf-c++.hpp",
+    "atf-c++/atf-c++.3",
+    "atf-c++/build.hpp",
+    "atf-c++/check.hpp",
+    "atf-c++/macros.hpp",
+    "atf-c++/tests.hpp",
+    "atf-c++/utils.hpp",
+    "atf-c.h",
+    "atf-c/atf-c.3",
+    "atf-c/build.h",
+    "atf-c/check.h",
+    "atf-c/defs.h",
+    "atf-c/error.h",
+    "atf-c/error_fwd.h",
+    "atf-c/macros.h",
+    "atf-c/tc.h",
+    "atf-c/tp.h",
+    "atf-c/utils.h",
+    "atf-sh/atf-check.1",
+    "atf-sh/atf-sh.1",
+    "atf-sh/atf-sh.3",
+])

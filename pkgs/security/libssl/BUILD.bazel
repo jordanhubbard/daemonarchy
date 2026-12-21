@@ -1,0 +1,31 @@
+load("//pkgs/core/libc:libc.bzl", "shared_object", "static_archive")
+load("//pkgs/security/libcrypto:libcrypto.bzl", "ossl_groups")
+load(":libssl_srcs.bzl", "COMMON")
+
+# Native libssl (Daemonarchy 1.7 BAZEL-001), by hand from secure/lib/libssl/Makefile (SRCS of the default options,
+# resolved along its .PATH list, in libssl_srcs.bzl) and the flags of ../libcrypto/Makefile.inc/Makefile.common
+# (libcrypto.bzl) plus -I ssl. Targets (new):
+#   //secure/lib/libssl:libssl.so.35   soname libssl.so.35, NEEDED libcrypto.so.35 libthr.so.3 libc.so.7
+#   //secure/lib/libssl:libssl_a       libssl.a
+# Symbol versioning is upstream's ready-made Version.map (VERSION_MAP). KTLS is on (MK_OPENSSL_KTLS default).
+
+exports_files(["Version.map"])
+
+ossl_groups(
+    "ssl",
+    COMMON,
+    ["//third_party/openssl:headers", "//kernel/core/crypto/openssl:headers", "//pkgs/security/libcrypto:buildinf"],
+    copts = ["-Ithird_party/openssl/ssl"],
+)
+
+shared_object(
+    name = "libssl.so.35",
+    soname = "libssl.so.35",
+    deps = [":ssl_so"],
+    version_map = "Version.map",
+    shared_deps = ["//pkgs/security/libcrypto:libcrypto.so.35", "//pkgs/core/libthr:libthr.so.3", "//pkgs/core/libc:libc.so.7"],
+    extra_inputs = ["//pkgs/core/libcompiler_rt:libcompiler_rt_a"],
+    linkopts = ["$(location //pkgs/core/libcompiler_rt:libcompiler_rt_a)"],
+)
+
+static_archive(name = "libssl_a", out = "libssl.a", deps = [":ssl"])

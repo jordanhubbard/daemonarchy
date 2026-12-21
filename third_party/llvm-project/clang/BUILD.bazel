@@ -1,0 +1,30 @@
+# Sources and headers of Clang under contrib/llvm-project used by lib/clang and usr.bin/clang (BAZEL-001).
+exports_files(
+    glob(["lib/**/*.cpp", "lib/**/*.c", "utils/TableGen/**/*.cpp", "tools/**/*.cpp"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+
+# Every non-source file a compile may read: public headers, tablegen definitions and the private headers beside the sources.
+filegroup(
+    name = "headers",
+    srcs = glob(["include/**", "lib/**/*.h", "lib/**/*.def", "lib/**/*.inc", "lib/**/*.td", "utils/TableGen/**/*.h", "utils/TableGen/**/*.inc", "tools/**/*.h", "tools/**/*.def", "tools/**/*.inc"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+
+# The tablegen definitions the generators read.
+filegroup(
+    name = "td_files",
+    srcs = glob(["include/**/*.td", "lib/**/*.td", "tools/**/*.td"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+
+# The resource headers that lib/clang/headers installs in /usr/lib/clang/21/include (lib/Headers/*.h and the files without an extension in the
+# wrapper directories, module.modulemap).
+exports_files(
+    glob(
+        ["lib/Headers/**"],
+        exclude = ["lib/Headers/**/*.cpp", "lib/Headers/**/*.c"],
+        allow_empty = True,
+    ),
+    visibility = ["//visibility:public"],
+)

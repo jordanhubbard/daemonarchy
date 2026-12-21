@@ -1,0 +1,14 @@
+# lib/libc/gen builds unvis.c and vis.c from here (-I contrib/libc-vis).
+exports_files(glob(["*.c"]))
+
+filegroup(
+    name = "headers",
+    srcs = glob(["*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "unvis.3",
+    "vis.3",
+])

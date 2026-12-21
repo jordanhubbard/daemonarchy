@@ -187,7 +187,6 @@ sys/cam/scsi/smp_all.c
 sys/cam/scsi/smp_all.h
 sys/compat/freebsd32/BUILD.bazel
 sys/compat/freebsd32/freebsd32_syscalls.c
-sys/compat/linux/BUILD.bazel
 sys/compat/linux/linux.h
 sys/compat/linux/linux_common.h
 sys/compat/linux/linux_dtrace.h
