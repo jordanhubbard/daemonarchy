@@ -12,6 +12,7 @@ import json
 import os
 import pathlib
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -53,6 +54,7 @@ MAP = HEAD + "".join([
     row("../evil", "port", "devel/y"),                                     # unsafe destination
     row("pkgs/security/opendoas2", "port", "security/opendoas"),           # conflicting duplicate
     row("pkgs/www/chromium", "port", "www/chromium"),                      # identical duplicate
+    row("usr.sbin/same", "base", "src:usr.sbin/same"),                     # already at its old path: nothing to link
 ])
 
 
@@ -62,11 +64,11 @@ class CompatTests(unittest.TestCase):
         d = dict(links)
         self.assertEqual(d["/usr/ports/security/opendoas"], "/usr/src/pkgs/security/opendoas")
         self.assertEqual(d["/usr/ports/www/chromium"], "/usr/src/pkgs/www/chromium")
-        self.assertEqual(d["/usr/compat/src/usr.bin/apply"], "/usr/src/pkgs/sysutils/apply")
-        self.assertEqual(d["/usr/compat/src/sys"], "/usr/src/pkgs/kernel/core")
-        self.assertNotIn("/usr/compat/src/sys/compat/linux", d)              # would resolve into the tree
+        self.assertEqual(d["/usr/src/usr.bin/apply"], "/usr/src/pkgs/sysutils/apply")
+        self.assertEqual(d["/usr/src/sys"], "/usr/src/pkgs/kernel/core")
+        self.assertNotIn("/usr/src/sys/compat/linux", d)              # would resolve into the tree
         self.assertEqual(len(links), 4)
-        for why in ("below another link", "no destination", "kind port-pending", "unsafe origin", "unsafe destination", "conflict", "duplicate"):
+        for why in ("already at the old path", "below another link", "no destination", "kind port-pending", "unsafe origin", "unsafe destination", "conflict", "duplicate"):
             self.assertIn(why, skipped, why)
 
     def test_bad_maps(self):
@@ -89,17 +91,148 @@ class CompatTests(unittest.TestCase):
                 self.assertNotIn(parent, s, l)
                 parent = parent.rsplit("/", 1)[0]
 
-    def test_apply_links(self):
-        tmp = tempfile.mkdtemp(prefix="installer-source-")
-        self.addCleanup(shutil.rmtree, tmp, True)
-        links, _ = source.compat_links(source.parse_map(MAP))
-        self.assertEqual(source.apply_links(tmp, links), 4)
-        self.assertEqual(os.readlink(tmp + "/usr/ports/www/chromium"), "/usr/src/pkgs/www/chromium")
-        self.assertEqual(source.apply_links(tmp, links), 4)                  # again: links are replaced
-        os.unlink(tmp + "/usr/ports/www/chromium")
-        os.makedirs(tmp + "/usr/ports/www/chromium")
-        with self.assertRaisesRegex(source.MapError, "not a link"):
-            source.apply_links(tmp, links)                                   # a real directory is never replaced
+
+def have_git():
+    return shutil.which("git") is not None
+
+
+def git(cwd, *args):
+    r = subprocess.run(["git", "-C", cwd] + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                       env=dict(os.environ, GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e",
+                                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@e"))
+    assert r.returncode == 0, r.stdout
+    return r.stdout
+
+
+class LinkTests(unittest.TestCase):
+    """The old-path links inside /usr/src: conflicts, the git exclude block, regeneration."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="installer-source-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.src = self.tmp + "/usr/src"
+        os.makedirs(self.src)
+        self.rows = source.parse_map(MAP)
+
+    def put(self, rel, data="x\n"):
+        p = self.src + "/" + rel
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        applytest.write(p, data)
+
+    def test_links_inside_the_tree_and_ports_outside_without_git(self):
+        rep = source.regenerate(self.tmp, self.rows)
+        self.assertEqual(len(rep["made"]), 4)
+        self.assertFalse(rep["exclude"])                                       # no .git: nothing to exclude
+        self.assertEqual(os.readlink(self.src + "/usr.bin/apply"), "/usr/src/pkgs/sysutils/apply")
+        self.assertEqual(os.readlink(self.src + "/sys"), "/usr/src/pkgs/kernel/core")
+        self.assertEqual(os.readlink(self.tmp + "/usr/ports/www/chromium"), "/usr/src/pkgs/www/chromium")
+        self.assertFalse(os.path.exists(self.tmp + "/usr/compat"))
+        rec = json.loads(applytest.read(self.tmp + "/" + source.RECORD))
+        self.assertEqual(len(rec["links"]), 4)
+
+    def test_existing_paths_are_conflicts_never_replaced(self):
+        self.put("usr.bin/apply/Makefile", "real\n")                           # a directory is in the way
+        self.put("sys", "a file\n")                                           # a file is in the way
+        os.symlink("/elsewhere", self.src + "/foreign") if False else None
+        rep = source.regenerate(self.tmp, self.rows)
+        why = {c["link"]: c["why"] for c in rep["conflicts"]}
+        self.assertEqual(why["/usr/src/usr.bin/apply"], "exists")
+        self.assertEqual(why["/usr/src/sys"], "exists")
+        self.assertEqual(applytest.read(self.src + "/sys"), "a file\n")
+        self.assertEqual(applytest.read(self.src + "/usr.bin/apply/Makefile"), "real\n")
+        self.assertEqual(len(rep["made"]), 2)                                  # the two ports links
+
+    def test_a_file_where_a_directory_is_needed(self):
+        self.put("usr.bin", "a file\n")
+        rep = source.regenerate(self.tmp, self.rows)
+        self.assertEqual({c["link"]: c["why"] for c in rep["conflicts"]}["/usr/src/usr.bin/apply"], "usr.bin is not a directory")
+        self.assertEqual(applytest.read(self.src + "/usr.bin"), "a file\n")
+
+    def test_dry_run_changes_nothing(self):
+        rep = source.regenerate(self.tmp, self.rows, dry_run=True)
+        self.assertEqual(len(rep["made"]), 4)
+        self.assertEqual(os.listdir(self.src), [])
+        self.assertFalse(os.path.exists(self.tmp + "/usr/ports"))
+
+    @unittest.skipUnless(have_git(), "git is not installed")
+    def test_git_status_stays_clean_and_tracked_paths_are_never_touched(self):
+        self.put("README", "r\n")
+        self.put("usr.bin/ls/ls.c", "tracked\n")
+        self.put("sys", "tracked file named sys\n")
+        self.put("usr.bin/apply", "tracked file at a link path\n")
+        git(self.src, "init", "-q")
+        git(self.src, "add", "-A")
+        git(self.src, "commit", "-q", "-m", "x")
+        os.unlink(self.src + "/usr.bin/apply")                                   # tracked, but deleted from the work tree: still a conflict
+        git(self.src, "checkout", "-q", "--", ".") if False else None
+        applytest.write(self.src + "/.git/info/exclude", applytest.read(self.src + "/.git/info/exclude") + "my-own-pattern\n")
+        rep = source.regenerate(self.tmp, self.rows)
+        why = {c["link"]: c["why"] for c in rep["conflicts"]}
+        self.assertEqual(why["/usr/src/sys"], "tracked by git")
+        self.assertEqual(why["/usr/src/usr.bin/apply"], "tracked by git")
+        self.assertEqual(len(rep["made"]), 2)                                  # ports only: both src links conflict
+        self.assertEqual(applytest.read(self.src + "/sys"), "tracked file named sys\n")
+
+    @unittest.skipUnless(have_git(), "git is not installed")
+    def test_exclude_block_keeps_git_status_clean_and_survives_regeneration(self):
+        self.put("README", "r\n")
+        git(self.src, "init", "-q")
+        git(self.src, "add", "-A")
+        git(self.src, "commit", "-q", "-m", "x")
+        ex = self.src + "/.git/info/exclude"
+        applytest.write(ex, applytest.read(ex) + "my-own-pattern\n")
+        rep = source.regenerate(self.tmp, self.rows)
+        self.assertTrue(rep["exclude"])
+        self.assertEqual(git(self.src, "status", "--porcelain", "--untracked-files=all"), "")
+        text = applytest.read(ex)
+        self.assertIn("my-own-pattern", text)
+        self.assertIn("/usr.bin/apply\n", text)
+        self.assertIn("/sys\n", text)
+        self.assertNotIn("opendoas", text)                                     # ports links are outside the tree
+        self.assertEqual(git(self.src, "ls-files"), "README\n")                 # the index and tracked files are untouched
+        # the map changes: one link goes, one appears; the old one is removed, the exclude block follows, status stays clean
+        rows = source.parse_map(MAP.replace("src:usr.bin/apply", "src:usr.bin/apply2"))
+        rep = source.regenerate(self.tmp, rows)
+        self.assertFalse(os.path.lexists(self.src + "/usr.bin/apply"))
+        self.assertTrue(os.path.islink(self.src + "/usr.bin/apply2"))
+        text = applytest.read(ex)
+        self.assertIn("/usr.bin/apply2\n", text)
+        self.assertNotIn("/usr.bin/apply\n", text)
+        self.assertEqual(text.count("BEGIN daemonarchy"), 1)
+        self.assertEqual(text.count("my-own-pattern"), 1)
+        self.assertEqual(git(self.src, "status", "--porcelain", "--untracked-files=all"), "")
+        source.regenerate(self.tmp, rows)                                      # again: identical
+        self.assertEqual(git(self.src, "status", "--porcelain", "--untracked-files=all"), "")
+
+    def test_regeneration_removes_only_links_it_made(self):
+        source.regenerate(self.tmp, self.rows)
+        os.unlink(self.src + "/usr.bin/apply")
+        self.put("usr.bin/apply/mine.c", "my work now lives here\n")              # the user replaced our link by a real directory
+        rows = source.parse_map(MAP.replace("src:usr.bin/apply", "src:usr.bin/apply2"))
+        rep = source.regenerate(self.tmp, rows)
+        self.assertEqual(applytest.read(self.src + "/usr.bin/apply/mine.c"), "my work now lives here\n")
+        self.assertTrue(os.path.islink(self.src + "/usr.bin/apply2"))
+        self.assertEqual(rep["conflicts"], [])
+
+    def test_special_characters_are_escaped_in_the_exclude(self):
+        self.assertEqual(source._glob_escape("a[1]*?"), "a\\[1]\\*\\?")
+        self.assertEqual(source._glob_escape("x"), "x")
+
+    def test_cli_verb_dry_run_and_real(self):
+        self.put("build/fetch/taxonomy-map.tsv", MAP)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cli.main(["compat-links", "--root", self.tmp, "--dry-run"]), 0)
+        self.assertIn("would make 4 links", out.getvalue())
+        self.assertFalse(os.path.lexists(self.src + "/sys"))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cli.main(["compat-links", "--root", self.tmp]), 0)
+        self.assertIn("made 4 links", out.getvalue())
+        self.assertTrue(os.path.islink(self.src + "/sys"))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(cli.main(["compat-links", "--root", self.tmp + "/nowhere"]), 2)
 
 
 def source_set(tmp, signed_set=True, with_map=True):
@@ -216,7 +349,7 @@ class InstallRunTests(applytest.Base):
         w = self.run_install()
         self.assertEqual(applytest.read(w.root + "/usr/src/README"), "the monorepo\n")
         self.assertEqual(os.readlink(w.root + "/usr/ports/www/chromium"), "/usr/src/pkgs/www/chromium")
-        self.assertEqual(os.readlink(w.root + "/usr/compat/src/usr.bin/apply"), "/usr/src/pkgs/sysutils/apply")
+        self.assertEqual(os.readlink(w.root + "/usr/src/usr.bin/apply"), "/usr/src/pkgs/sysutils/apply")
         self.assertTrue(any("compatibility links" in m for m in w.logs))
         zfs_creates = [c for c in w.rec.calls if c[:2] == ["zfs", "create"]]
         self.assertTrue(any(c[-1].endswith("/monorepo") for c in zfs_creates))
