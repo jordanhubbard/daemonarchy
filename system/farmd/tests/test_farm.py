@@ -32,6 +32,15 @@ class FarmTests(unittest.TestCase):
         self.assertEqual(open(self.farm.artifact_path(CLIENT, t["id"], "r.txt")).read(), "data\n")
         self.assertIn("cpu_user", d["usage"])
 
+    def test_many_concurrent_tasks_all_reach_a_terminal_state(self):
+        f = self.mk(state_dir=os.path.join(self.td, "many"), max_running=8, max_backlog=100)
+        ids = [f.submit(CLIENT, {"kind": "echo", "args": [str(i)]})["id"] for i in range(60)]
+        for i in range(60):                          # concurrent record writes from request, scheduler and waiter threads
+            f.update(CLIENT, ids[i], {"labels": {"n": str(i)}}) if f.tasks[ids[i]]["state"] == "queued" else None
+        wait_for(lambda: all(f.tasks[i]["state"] in store.TERMINAL for i in ids), 60)
+        self.assertEqual({f.tasks[i]["state"] for i in ids}, {"succeeded"})
+        self.assertEqual(len(f.store.load_all()), 60)
+
     def test_failure_exit_code(self):
         t = self.farm.submit(CLIENT, {"kind": "sh", "args": ["exit 3"]})
         d = self.done(t["id"])

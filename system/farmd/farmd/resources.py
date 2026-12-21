@@ -81,7 +81,7 @@ def group_rss(pgids):
     if not out:
         return out
     try:
-        txt = subprocess.run(["ps", "-axo", "pgid=,rss="], capture_output=True, text=True, timeout=10).stdout
+        txt = subprocess.run(["ps", "-ax", "-o", "pgid=", "-o", "rss="], capture_output=True, text=True, timeout=10).stdout
     except (OSError, subprocess.SubprocessError):
         return out
     for line in txt.splitlines():

@@ -70,7 +70,7 @@ class TwoWorkers(unittest.TestCase):
         self.assertEqual(picked[0].name, "b")
         w, t = client.submit_any(client.load_workers(self.workers_file()), "sh", args=["echo from-b"])
         self.assertEqual(w.name, "b")
-        self.assertEqual(b.wait(t["id"])["state"], "succeeded")
+        self.assertEqual(b.wait(t["id"], timeout=60)["state"], "succeeded")
         self.assertEqual(b.logs(t["id"])[0], b"from-b\n")
         self.assertEqual(a.status()["counters"]["rejected"], 2)             # the direct submit and the first try of submit_any
 
@@ -101,7 +101,7 @@ class TwoWorkers(unittest.TestCase):
         self.assertEqual(a.cancel(waiting["id"])["state"], "cancelled")
         self.assertEqual(a.status()["backlog"]["length"], 0)
         a.cancel(busy["id"])
-        self.assertEqual(a.wait(busy["id"])["state"], "cancelled")
+        self.assertEqual(a.wait(busy["id"], timeout=60)["state"], "cancelled")
 
     def test_all_workers_refusing_reports_back_pressure(self):
         self.spawn("a", thresholds={"run": 0.0001, "reject": 0.0001})
@@ -131,7 +131,7 @@ class TwoWorkers(unittest.TestCase):
         self.procs.append(p2); self.addCleanup(self.reap, p2)
         a2 = client.Client("http://127.0.0.1:%s" % port, token_file=self.tokpath, timeout=5)
         wait_for(lambda: self.alive(a2, p2), 20)
-        self.assertEqual(a2.wait(q["id"])["state"], "succeeded")      # the backlog survived the restart
+        self.assertEqual(a2.wait(q["id"], timeout=60)["state"], "succeeded")      # the backlog survived the restart
 
 
 if __name__ == "__main__":

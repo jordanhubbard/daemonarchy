@@ -370,6 +370,20 @@ class Farm:
             pass
 
     def _wait(self, t, rt):
+        try:
+            self._wait_inner(t, rt)
+        except Exception as e:              # a task must always reach a terminal state
+            print("farmd: waiter error for %s: %r" % (t["id"], e), flush=True)
+            with self.lock:
+                t.update(state="failed", error="internal error", finished=self.clock())
+                self.rt.pop(t["id"], None)
+                self.sched.finished(t["id"])
+                try:
+                    self.store.save(t)
+                except OSError:
+                    pass
+
+    def _wait_inner(self, t, rt):
         pid, lim, d = rt["pgid"], t["resources"], self.store.task_dir(t["id"])
         t0 = time.monotonic()
         last_check = 0.0

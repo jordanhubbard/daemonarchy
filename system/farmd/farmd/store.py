@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """Task persistence and garbage collection. farmd only ever deletes directories it created."""
-import json, os, re, secrets, shutil, stat, time
+import json, os, re, secrets, shutil, stat, threading, time
 
 from . import resources
 
@@ -31,6 +31,7 @@ class Store:
         if not os.path.exists(m):
             with open(m, "w") as f:
                 f.write(MARKER_TEXT)
+        self._save_lock = threading.Lock()
         self.tasks_dir = os.path.join(self.root, "tasks")
         os.makedirs(self.tasks_dir, mode=0o700, exist_ok=True)
 
@@ -48,12 +49,13 @@ class Store:
     def save(self, task):
         d = self.task_dir(task["id"])
         os.makedirs(d, mode=0o700, exist_ok=True)
-        tmp = os.path.join(d, ".task.json.%d" % os.getpid())
-        with open(tmp, "w") as f:
-            json.dump(task, f, sort_keys=True)
-            f.flush()
-            os.fsync(f.fileno())
-        os.rename(tmp, os.path.join(d, "task.json"))
+        with self._save_lock:        # saves come from the request, scheduler and waiter threads
+            tmp = os.path.join(d, ".task.json.new")
+            with open(tmp, "w") as f:
+                json.dump(dict(task), f, sort_keys=True)
+                f.flush()
+                os.fsync(f.fileno())
+            os.rename(tmp, os.path.join(d, "task.json"))
 
     def load_all(self):
         out = []

@@ -132,7 +132,7 @@ class Client:
     def fetch(self, tid, path):
         return self.request("GET", "/v1/tasks/%s/artifacts/%s" % (tid, urllib.parse.quote(path)), raw=True)[0]
 
-    def wait(self, tid, timeout=600, poll=0.5):
+    def wait(self, tid, timeout=600, poll=0.2):
         import time
         end = time.time() + timeout
         while time.time() < end:
