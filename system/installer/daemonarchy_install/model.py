@@ -41,6 +41,7 @@ class SetInfo:
     arch: str
     abi: str = ""
     signature: str = "unverified"   # "verified" (a trusted key signed it), "unsigned-dev" or "unverified"
+    manifest: str = ""          # digest of the manifest the set was made from (the set manifest's "manifest" field), "" if none
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,8 @@ class Profile:
     min_ram: int = 2048 * MIB
     desktop: bool = False
     description: str = ""
+    manifest: str = ""          # digest of the distribution manifest this profile was made from ("" in a catalog that has none)
+    default: bool = False       # the manifest's ``default``: preselected when it is the only default for the architecture
 
 
 @dataclass

@@ -6,6 +6,7 @@ The interview asks through a ``Prompter``: ``PlainPrompter`` (standard input and
 input, never to an argument) and only the hash is kept. Nothing is filed anywhere: the two CRASH-001 questions only set options.
 """
 import getpass
+import dataclasses
 import json
 import re
 import subprocess
@@ -29,17 +30,11 @@ class Cancelled(Exception):
 # ------------------------------------------------------------------ gathering what a plan needs
 
 def load_catalog(sources, dist, path=None):
-    """The profile catalog: from ``path``, or ``profiles.json`` at the root of the first source that has it."""
-    import os
+    """The choice list: from ``path``, or ``catalog.json`` (else ``profiles.json``) at the first source that has it."""
     if path:
         with open(path, "r", encoding="utf-8") as f:
             return catalog.parse_catalog(json.load(f))
-    src = applymod._sources(None, dist, sources)
-    try:
-        data = src.fetch("profiles.json", 1 << 20, json.loads)
-    except dist.DistError as e:
-        raise catalog.CatalogError("no profile catalog (profiles.json): %s" % e)
-    return catalog.parse_catalog(data)
+    return manifests.fetch_catalog(sources, dist)
 
 
 def set_info_for(profile, config, dist, arch):
@@ -154,13 +149,13 @@ def _confirmed_password(p, who):
     raise Cancelled("no password was set")
 
 
-def interview(p, disks, profiles, arch, sources=(), trusted_keys=()):
+def interview(p, disks, profiles, arch, sources=(), trusted_keys=(), chosen=None):
     """Ask what the install needs and return a configuration dict (validated by ``config.parse``). Asks for the disk to be
     erased by name, as the configuration requires."""
     mine = [pr for pr in profiles if pr.arch == arch]
     if not mine:
         raise Cancelled("the catalog has no profile for %s" % arch)
-    pid = p.choose("Profile", [(pr.id, "%s: %s" % (pr.title, pr.description or pr.id)) for pr in mine])
+    pid = chosen.id if chosen else p.choose("Profile", [(pr.id, "%s: %s" % (pr.title, pr.description or pr.id)) for pr in mine])
     free = [d for d in disks if not d.in_use and not d.is_install_medium]
     if not free:
         raise Cancelled("no disk is free to install on (every disk is mounted, in a pool, or the install medium)")
@@ -189,35 +184,47 @@ def run_plan(plan, config, ctx_kwargs, events):
     return applymod.Runner(ctx).run(plan)
 
 
-def resolve_manifest(config, medium, dist, manifest=None, get=manifests.http_get):
-    """The manifest an unattended install uses: the one given (interactive selection), else the configuration's ``manifest``
-    (name, path or URL), else the medium's default. None if there is none (the legacy ``profiles.json`` at the sources applies).
-    An unverified manifest must be confirmed by the configuration; this raises ManifestError otherwise."""
-    media = manifests.Media(medium, config.trusted_keys)
-    if manifest is None:
-        if config.manifest:
-            manifest = manifests.from_spec(config.manifest, media, config.sources, dist, config.trusted_keys, get)
-        elif media.default is not None:
-            manifest = media.default
-    if manifest is not None:
-        manifests.confirm(manifest, None, config.confirm_unverified_manifest)
-    return manifest
+def prepare(config, disks, arch, ram, catalog_path=None, dist=None, altroot=None, manifest=None, profiles=None, medium="/",
+            get=manifests.http_get, prompter=None):
+    """Everything an install needs, resolved and checked: the Plan. Raises PlanError, CatalogError, ManifestError, DistError.
 
-
-def prepare(config, disks, arch, ram, catalog_path=None, dist=None, altroot=None, manifest=None, medium="/", get=manifests.http_get):
-    """Everything an install needs, resolved and checked: the Plan. Raises PlanError, CatalogError, ManifestError, DistError."""
+    The choice list is ``profiles`` (the interactive choice), else ``catalog_path``, else the medium's ``catalog.json``, else the
+    sources'. The manifest is ``manifest`` (an object), else the configuration's ``manifest`` (digest, name, path or URL), else the one the
+    profile's catalog entry names (fetched by digest). A manifest is trusted through the verified set that names its digest; an
+    unverified one needs ``config.confirm_unverified_manifest`` (or ``prompter``'s yes)."""
     dist = dist or distlib.load()
-    m = None if catalog_path else resolve_manifest(config, medium, dist, manifest, get)
-    profiles = m.profiles if m else load_catalog(config.sources, dist, catalog_path)
+    media = manifests.Media(medium, config.trusted_keys)
+    if profiles is None:
+        profiles = load_catalog(config.sources, dist, catalog_path) if catalog_path or not media.profiles else media.profiles
+    m = manifest
+    if m is None and config.manifest:
+        m = manifests.manifest_from_spec(config.manifest, media, config.sources, dist, config.trusted_keys, get)
+    if not config.profile:
+        if m is not None:
+            pid = manifests.profile_for(profiles, arch, m).id
+        else:
+            d = manifests.default_profile(profiles, arch)
+            if d is None:
+                raise catalog.CatalogError("the configuration names no profile and the catalog has no single or default one for %s" % arch)
+            pid = d.id
+        config = dataclasses.replace(config, profile=pid)
     profile = catalog.select_profile(profiles, config.profile, arch)
+    if m is None and profile.manifest:
+        m = manifests.fetch_manifest(profile.manifest, media, config.sources, dist, config.trusted_keys)
+    if m is not None and m.digest != profile.manifest:
+        raise manifests.ManifestError("the manifest %s is not the one the catalog names for %s (%s)" % (
+            m.digest[:12], profile.id, profile.manifest[:12] or "none"))
     info = set_info_for(profile, config, dist, arch)
+    if m is not None:
+        manifests.bind(m, info)
+        manifests.confirm(m, prompter, config.confirm_unverified_manifest)
     by_name = {d.name: d for d in disks}
     if config.disk not in by_name:
         raise planner.PlanError("no disk %s; found: %s" % (config.disk, ", ".join(sorted(by_name)) or "none"))
     kw = {"altroot": altroot} if altroot else {}
     plan = planner.build_plan(config, by_name[config.disk], profiles, info, arch, ram, **kw)
     if m is not None:
-        plan.summary["manifest"] = "%s (%s, %s)" % (m.name, m.origin, m.status)
+        plan.summary["manifest"] = "%s %s (%s, %s)" % (m.name, m.digest[:12], m.origin, m.trust)
         if m.needs_confirmation:
             plan.warnings.append(m.warning())
     return plan

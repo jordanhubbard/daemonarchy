@@ -280,6 +280,8 @@ def h_config(ctx, p):
         shutil.copyfile(zone, _host(t, "etc/localtime"))
     else:
         ctx.log("zone %s is not in the set; /etc/localtime left unset" % p["timezone"])
+    if p.get("record"):      # which distribution is installed: a support report or an upgrade starts from this
+        _atomic_write(_host(t, "var/db/daemonarchy/distribution.json"), json.dumps(p["record"], sort_keys=True) + "\n")
     if cfg.trusted_keys:
         _atomic_write(_host(t, "etc/nix/nix.conf"), "trusted-public-keys = %s\n" % " ".join(cfg.trusted_keys))
 

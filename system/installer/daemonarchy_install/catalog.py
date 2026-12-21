@@ -34,8 +34,14 @@ def parse_catalog(data):
         _need(DIGEST.match(str(p.get("set", ""))) is not None, "catalog: %s: set must be a SHA-256 hex digest" % pid)
         gib, ram = p.get("min_disk_gib", 16), p.get("min_ram_mib", 2048)
         _need(isinstance(gib, int) and gib > 0 and isinstance(ram, int) and ram > 0, "catalog: %s: bad minimums" % pid)
+        man = p.get("manifest", "")
+        _need(man == "" or (isinstance(man, str) and DIGEST.match(man) is not None), "catalog: %s: manifest must be a SHA-256 hex digest" % pid)
+        _need(isinstance(p.get("default", False), bool), "catalog: %s: default must be true or false" % pid)
         out.append(Profile(pid, str(p.get("title", pid)), p["arch"], p["set"], str(p.get("abi", "")), gib * GIB,
-                           ram * MIB, bool(p.get("desktop", False)), str(p.get("description", ""))))
+                           ram * MIB, bool(p.get("desktop", False)), str(p.get("description", "")), man, bool(p.get("default", False))))
+    for arch in ARCHES:                  # zero or one default per architecture
+        d = [p.id for p in out if p.default and p.arch == arch]
+        _need(len(d) <= 1, "catalog: two default profiles for %s: %s" % (arch, " and ".join(d)))
     return out
 
 
@@ -62,5 +68,8 @@ def set_info(digest, set_manifest, path_manifests, arch, signature="unverified")
         total += int(m["narSize"])
     _need(len(abis) <= 1, "the set mixes ABIs: %s" % ", ".join(sorted(abis)))
     _need(signature in ("verified", "unsigned-dev", "unverified"), "bad signature status %r" % signature)
+    ref = set_manifest.get("manifest")
+    mdig = ref.get("digest", "") if isinstance(ref, dict) else ""
+    _need(mdig == "" or DIGEST.match(str(mdig)) is not None, "the set names a bad manifest digest")
     return SetInfo(digest, set_manifest["name"], set_manifest["version"], len(set_manifest["paths"]), total, arch,
-                   abis.pop() if abis else "", signature)
+                   abis.pop() if abis else "", signature, mdig)
