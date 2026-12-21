@@ -1,0 +1,21 @@
+image: freebsd/latest
+packages:
+  - gperf
+  - meson
+  - python3
+  # for tests
+  - dbus
+sources:
+  - https://github.com/emersion/basu
+tasks:
+  - setup: |
+      cd basu
+      meson build/
+  - build: |
+      cd basu
+      ninja -C build/
+  - test: |
+      cd basu
+      sudo mount -t linprocfs linprocfs /proc # for cred test
+      sudo dbus-uuidgen --ensure # for machine id test
+      dbus-run-session -- ninja -C build/ test

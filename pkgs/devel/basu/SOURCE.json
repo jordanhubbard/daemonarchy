@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://git.sr.ht/~emersion/basu/archive/v0.2.1.tar.gz",
+ "sha256": "43b327073d1ac7bc6cbc0d3dfff729348fc970dfff0551ad40e366332e990204",
+ "strip_prefix": "basu-v0.2.1",
+ "version": "0.2.1",
+ "license": "LGPL-2.1-or-later",
+ "origin": "devel/basu",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ce3622c497b2dcd5760ed79b600b22e41245c65709ee85ff9ce0e952676dea22",
+ "post_unpack": "src/basic/generate-gperfs.py replaced by an equivalent POSIX sh script generate-gperfs.sh (meson.build updated): no Python at build time"
+}
