@@ -300,6 +300,18 @@ sh_test(
     ],
 )
 
+# DIST-002: required-closure status tool (synthetic tree).
+sh_test(
+    name = "closure_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_closure.py"],
+    data = [
+        "test_closure.py",
+        "//build/closure:closure.py",
+        "//build/closure:manifest.py",
+    ],
+)
+
 sh_test(
     name = "monoimport_test",
     srcs = ["run_py_test.sh"],
