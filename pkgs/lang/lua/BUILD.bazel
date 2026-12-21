@@ -1,3 +1,7 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("//build:lib.bzl", "shared_link")
+load("//build/rules:pkg_root.bzl", "pkg_root")
+
 package(default_visibility = ["//visibility:public"])
 
 # contrib/lua: the sources and headers lib/liblua builds from.
@@ -10,4 +14,105 @@ exports_files(glob([
 filegroup(
     name = "headers",
     srcs = glob(["src/*.h", "src/*.hpp"]),
+)
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# lua54: the Lua 5.4.8 compiler (luac54), shared and static library the default closure needs (port lang/lua54), built natively
+# from the sources above (FreeBSD contrib/lua plus luac.c from the pristine lua-5.4.8 tarball, sha256 4f18ddae...530629ae; the
+# FreeBSD patches in lcode.c, lvm.c, lstrlib.c and luaconf.h only add #ifdef hooks that stay off here).  Port Makefile read
+# statically: ALL_TARGET=bsd (SYSCFLAGS -DLUA_USE_POSIX -DLUA_USE_DLOPEN, link -Wl,-E), CFLAGS -DLUA_COMPAT_5_3 -fPIC, LIBS -pthread,
+# binaries lua54 and luac54, liblua-5.4.so (soname liblua-5.4.so) and liblua-5.4.a, headers in include/lua54, lua-5.4.pc.
+# Differences: no interpreter binary yet (lua54 needs libedit; a later slice); no /usr/local; no documentation HTML.
+# no /usr/local; no documentation HTML.
+# ---------------------------------------------------------------------------------------------------------------------------
+_LUA_CORE = [
+    "lapi", "lcode", "lctype", "ldebug", "ldo", "ldump", "lfunc", "lgc", "llex", "lmem", "lobject", "lopcodes", "lparser",
+    "lstate", "lstring", "ltable", "ltm", "lundump", "lvm", "lzio",
+]
+
+_LUA_LIBS = [
+    "lauxlib", "lbaselib", "lcorolib", "ldblib", "liolib", "lmathlib", "loslib", "lstrlib", "ltablib", "lutf8lib", "loadlib", "linit",
+]
+
+_LUA54_SRCS = ["src/%s.c" % n for n in _LUA_CORE + _LUA_LIBS]
+
+_LUA54_HDRS = glob(["src/*.h", "src/*.hpp"]) + ["lua54/luaconf.local.h"]
+
+_LUA54_COPTS = [
+    "-Ipkgs/lang/lua/src",
+    "-Ipkgs/lang/lua/lua54",
+    "-DLUA_COMPAT_5_3",
+    "-DLUA_USE_POSIX",
+    "-DLUA_USE_DLOPEN",
+    "-fPIC",
+]
+
+# The shared library: core and standard libraries, no lua.c or luac.c.  NEEDED: libm, libc (as the port's).
+cc_binary(
+    name = "liblua-5.4.so",
+    srcs = _LUA54_SRCS + _LUA54_HDRS,
+    copts = _LUA54_COPTS,
+    linkopts = ["-Wl,-soname,liblua-5.4.so", "-lm"],
+    linkshared = True,
+)
+
+cc_library(
+    name = "lua54_a",
+    srcs = _LUA54_SRCS + _LUA54_HDRS,
+    copts = _LUA54_COPTS,
+    alwayslink = True,
+)
+
+_LUA54_LIBS = [
+    "//pkgs/libc/msun:libm.so.5",
+]
+
+# luac54 carries the compiler itself and exports symbols (-Wl,-E).  The lua54 interpreter (libedit) is a later slice.
+cc_binary(
+    name = "luac54",
+    srcs = ["src/luac.c"],
+    copts = _LUA54_COPTS,
+    linkopts = ["-Wl,-E", "-pthread"] + shared_link(_LUA54_LIBS)[0],
+    additional_linker_inputs = shared_link(_LUA54_LIBS)[1],
+    deps = [":lua54_a"],
+)
+
+# Headers staged as include/lua54/ (the port's LUA_INCDIR); luaconf.local.h is installed too, luaconf.h includes it.
+genrule(
+    name = "lua54_include",
+    srcs = [
+        "src/lauxlib.h",
+        "src/lua.h",
+        "src/lua.hpp",
+        "src/luaconf.h",
+        "src/lualib.h",
+        "lua54/luaconf.local.h",
+    ],
+    outs = [
+        "lua54inc/lua54/lauxlib.h",
+        "lua54inc/lua54/lua.h",
+        "lua54inc/lua54/lua.hpp",
+        "lua54inc/lua54/luaconf.h",
+        "lua54inc/lua54/lualib.h",
+        "lua54inc/lua54/luaconf.local.h",
+    ],
+    cmd = "for f in $(SRCS); do cp $$f $(RULEDIR)/lua54inc/lua54/$$(basename $$f); done",
+)
+
+pkg_root(
+    name = "lua54_root",
+    pname = "lua54",
+    version = "5.4.8",
+    owner = "lua",
+    hdrs = [":lua54_include"],
+    hdr_strip = "lua54inc/",
+    shared = {":liblua-5.4.so": "liblua-5.4.so"},
+    static = {":lua54_a": "liblua-5.4.a"},
+    bins = {
+        ":luac54": "luac54",
+    },
+    pc = {
+        "lua-5.4": "Powerful, efficient, lightweight, embeddable scripting language.|-llua-5.4 -lm|-I${includedir}/lua54",
+    },
+    visibility = ["//visibility:public"],
 )
