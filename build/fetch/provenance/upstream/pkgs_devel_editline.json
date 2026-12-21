@@ -9,5 +9,6 @@
   "patches/patch-Makefile.in",
   "patches/patch-man-Makefile.in"
  ],
- "result_digest": "f0eb4b54896efc35d900419fe4d640ccf321e9b71ca2842818360563fa759454"
+ "result_digest": "f0eb4b54896efc35d900419fe4d640ccf321e9b71ca2842818360563fa759454",
+ "dropped_build_files": []
 }

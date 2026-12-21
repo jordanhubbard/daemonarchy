@@ -9,5 +9,6 @@
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
- "result_digest": "68c36fae1619de501ec36ee4501b985207ebf7d3efc19b370c640a67eb3954f6"
+ "result_digest": "68c36fae1619de501ec36ee4501b985207ebf7d3efc19b370c640a67eb3954f6",
+ "dropped_build_files": []
 }

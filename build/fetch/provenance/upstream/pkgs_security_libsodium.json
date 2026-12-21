@@ -6,5 +6,6 @@
  "origin": "security/libsodium",
  "tarball_sha256": "51b93737bf62e8549b0e94dce0fba92169e31c8ecc160883460a9bdaa6d2c298",
  "imported_patches": [],
- "result_digest": "f1a6819c727bb2e330cc29d8351dccb88a11b1875a4364df0d2cb67360b51e39"
+ "result_digest": "f1a6819c727bb2e330cc29d8351dccb88a11b1875a4364df0d2cb67360b51e39",
+ "dropped_build_files": []
 }

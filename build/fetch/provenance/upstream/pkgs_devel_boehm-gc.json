@@ -9,5 +9,6 @@
   "patches/patch-doc_gc.man",
   "patches/patch-include_private_gcconfig.h"
  ],
- "result_digest": "2cac3bd2e1c7e531eda4f5af31da7c68090e01d4f8144216160260c4b89efabb"
+ "result_digest": "2cac3bd2e1c7e531eda4f5af31da7c68090e01d4f8144216160260c4b89efabb",
+ "dropped_build_files": []
 }

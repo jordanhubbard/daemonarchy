@@ -11,5 +11,14 @@
  "patches": [
   "patches/patch-CMakeLists.txt"
  ],
- "result_digest": "1d4feb23145240428d2ddcf4da8a5b8632ffec97c0f645faa6533ce3af2eb55e"
+ "result_digest": "9157c684c2d2122b060d230a933d4f67b496beb6715686cb011256dde7f4a07d",
+ "dropped_build_files": [
+  ".bazelignore",
+  "BUILD.bazel",
+  "go/BUILD.bazel",
+  "go/MODULE.bazel",
+  "go/MODULE.bazel.lock",
+  "go/brotli/BUILD.bazel",
+  "go/cbrotli/BUILD.bazel"
+ ]
 }
