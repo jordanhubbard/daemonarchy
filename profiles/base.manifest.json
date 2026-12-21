@@ -19,8 +19,8 @@
       "note": "the base system, kernel and modules: every member of //:world for the architecture"
     },
     {
-      "ref": "bazel://pkgs/core/nix:nix",
-      "note": "Nix package manager 2.37 or later (NIX-001); not imported yet"
+      "ref": "port:sysutils/nix",
+      "note": "Nix package manager 2.37 or later (NIX-001), from the sysutils/nix port (operator decision 2026-12-20); not converted yet"
     },
     {
       "ref": "bazel://system/installer:daemonarchy_install",
