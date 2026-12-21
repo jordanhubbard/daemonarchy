@@ -30,4 +30,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.1.7",
+    deps = ["//pkgs/devel/evdev-proto"],
 )
