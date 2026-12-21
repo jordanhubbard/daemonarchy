@@ -113,7 +113,6 @@ PORT_IN_TREE = {
     "archivers/zlib-ng": "in-tree zlib (core compression library)",
     "devel/googletest": "in-tree googletest (test framework)",
     "dns/ldns": "in-tree libldns (libssh links it)",
-    "devel/gmake": "1.7 has no make",
 }
 PORT_OVERRIDES = [("graphics/*-kmod", "drivers/linux"), ("*/linux_base-*", "pkgs/linux-compat"), ("*/linux-*", "pkgs/linux-compat")]
 
