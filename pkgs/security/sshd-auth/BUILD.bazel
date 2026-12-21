@@ -1,6 +1,6 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("//build:lib.bzl", "shared_link")
-load("//pkgs/security:ssh.bzl", "SKSRCS", "SSH_COPTS")
+load("//pkgs/security:ssh.bzl", "SKSRCS", "SSH_COPTS", "SSH_KRB5_LIBS")
 
 # secure/libexec/sshd-auth/Makefile, read by hand (SRCS as listed there, MAN= empty); CFLAGS of secure/ssh.mk (secure/ssh.bzl).
 # LIBADD=pam ssh util, + bsm (MK_AUDIT on: -DUSE_BSM_AUDIT=1 -DHAVE_GETAUDIT_ADDR=1), + blocklist (MK_BLOCKLIST_SUPPORT on:
@@ -75,7 +75,7 @@ cc_binary(
         "-Ipkgs/security/blocklist/include",
     ],
     deps = ["//pkgs/security/openssh:openssh_hdrs"],
-    linkopts = shared_link(_PRE)[0] + ["-lgssapi_krb5", "-lkrb5"] + shared_link(_POST)[0],
+    linkopts = shared_link(_PRE)[0] + SSH_KRB5_LIBS + shared_link(_POST)[0],
     additional_linker_inputs = _PRE + _POST,
     visibility = ["//visibility:public"],
 )

@@ -1558,6 +1558,13 @@ sendmail(struct printer *pp, char *userid, int bombed)
 	const char *cp;
 	int i, p[2], s;
 
+	if (access(_PATH_SENDMAIL, X_OK) != 0) {
+		/* no MTA installed: log instead of mailing the user */
+		syslog(LOG_NOTICE, "%s: job \"%s\" for %s %s", pp->printer,
+		    *jobname ? jobname : "<unknown>", userid,
+		    bombed == OK ? "printed" : "failed");
+		return;
+	}
 	pipe(p);
 	if ((s = dofork(pp, DORETURN)) == 0) {		/* child */
 		dup2(p[0], STDIN_FILENO);

@@ -2,7 +2,7 @@ load(":static.bzl", "static_libpam")
 
 # lib/libpam/static_libpam/Makefile: LIB=pam, NO_PIC (libpam.a only, no shared object, no man pages or headers), and the rule that links
 # openpam_static.o with the static modules of ../modules/modules.inc into openpam_static_modules.o (see static.bzl). The module list
-# is modules.inc with MK_KERBEROS, MK_RADIUS_SUPPORT and MK_OPENSSH on (pam_krb5, pam_ksu, pam_radius, pam_ssh included). The libpam
+# is modules.inc with MK_KERBEROS, MK_RADIUS_SUPPORT and MK_OPENSSH on (pam_radius and pam_ssh included; pam_krb5 and pam_ksu left out: Kerberos is optional). The libpam
 # objects and the modules are compiled with -DOPENPAM_STATIC_MODULES (STATIC_CFLAGS in ../Makefile.inc).
 static_libpam(
     name = "libpam_a",
@@ -17,8 +17,6 @@ static_libpam(
         "//pkgs/security/libpam/modules:pam_ftpusers_static",
         "//pkgs/security/libpam/modules:pam_group_static",
         "//pkgs/security/libpam/modules:pam_guest_static",
-        "//pkgs/security/libpam/modules:pam_krb5_static",
-        "//pkgs/security/libpam/modules:pam_ksu_static",
         "//pkgs/security/libpam/modules:pam_lastlog_static",
         "//pkgs/security/libpam/modules:pam_login_access_static",
         "//pkgs/security/libpam/modules:pam_nologin_static",

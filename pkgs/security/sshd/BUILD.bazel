@@ -1,6 +1,6 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("//build:lib.bzl", "shared_link")
-load("//pkgs/security:ssh.bzl", "SKSRCS", "SSH_COPTS")
+load("//pkgs/security:ssh.bzl", "SKSRCS", "SSH_COPTS", "SSH_KRB5_LIBS")
 
 # secure/usr.sbin/sshd/Makefile, read by hand: SRCS=sshd.c platform-listen.c servconf.c srclimit.c groupaccess.c auth2-methods.c dns.c
 # fatal.c compat.c utf8.c authfd.c canohost.c $(SKSRCS), CFLAGS of secure/ssh.mk (secure/ssh.bzl), LIBADD=ssh util, + gssapi_krb5
@@ -31,7 +31,7 @@ cc_binary(
     ] + SKSRCS,
     copts = SSH_COPTS,
     deps = ["//pkgs/security/openssh:openssh_hdrs"],
-    linkopts = shared_link(_PRE)[0] + ["-lgssapi_krb5", "-lkrb5"] + shared_link(_POST)[0],
+    linkopts = shared_link(_PRE)[0] + SSH_KRB5_LIBS + shared_link(_POST)[0],
     additional_linker_inputs = _PRE + _POST,
     visibility = ["//visibility:public"],
 )

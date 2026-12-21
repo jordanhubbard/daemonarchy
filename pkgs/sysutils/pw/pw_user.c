@@ -1487,6 +1487,7 @@ pw_user_add(int argc, char **argv, char *arg1)
 		    cmdcnf->homemode, false);
 
 	if (!PWALTDIR() && cmdcnf->newmail && *cmdcnf->newmail &&
+	    access(_PATH_SENDMAIL, X_OK) == 0 &&	/* no MTA: skip the welcome mail */
 	    (fp = fopen(cnf->newmail, "r")) != NULL) {
 		if ((pfp = popen(_PATH_SENDMAIL " -t", "w")) == NULL)
 			warn("sendmail");

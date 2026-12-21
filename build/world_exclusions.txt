@@ -23,3 +23,8 @@
 //pkgs/security/libpam/modules:pam_krb5.so.6  # optional component: Kerberos
 //pkgs/drivers/kgssapi_krb5:kgssapi_krb5  # optional component: Kerberos kernel GSS mechanism
 //pkgs/drivers/kgssapi:kgssapi  # optional component: kernel GSS-API framework, needed only by Kerberos NFS security
+//pkgs/net/gssd:gssd  # optional component: NFS GSS daemon, Kerberos only
+//pkgs/net/librpcsec_gss:librpcsec_gss.so.1  # optional component: RPCSEC_GSS, Kerberos only
+//pkgs/security/libpam/modules:pam_ksu.so.6  # optional component: Kerberos su
+//pkgs/mail/mail/...  # optional component: mail(1) goes with the MTA (it runs sendmail); no default component needs it
+//pkgs/mail/comsat:comsat  # optional component: local mail arrival notifier, goes with the MTA

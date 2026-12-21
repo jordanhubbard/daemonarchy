@@ -39,7 +39,7 @@ HAS_TARGET = (cl.IMPORTED, cl.SRC_WINS)
 WRAPPERS = re.compile(r"tcp_wrappers|libwrap|\btcpd\b|hosts[._]allow|hosts_access", re.I)
 MTA = re.compile(r"sendmail|postfix|exim|opensmtpd|smtpd|msmtp|ssmtp|nullmailer|mailwrapper|(?:^|[/:_-])dma(?:$|[/:_-])", re.I)
 # Kerberos (MIT krb5, Heimdal, GSSAPI, pam_krb5, kgssapi) is optional, not default (operator decision 2026-12-21).
-KRB5 = re.compile(r"krb5|kerberos|heimdal|gssapi|kgss|libcom_err|libkadm5|libk5crypto|libgssrpc|kdc\b|kadmin", re.I)
+KRB5 = re.compile(r"krb5|kerberos|heimdal|gssapi|kgss|gssd|rpcsec_gss|pam_ksu|libcom_err|libkadm5|libk5crypto|libgssrpc|kdc\b|kadmin", re.I)
 KRB5_ENABLED = re.compile(r'^\s*(?:kdc|kadmind|kpasswdd|kfd|ipropd_master|ipropd_slave|gssd)_enable="?YES', re.I)
 PAM_KRB5 = re.compile(r"^\s*[^#\s].*pam_krb5")
 # Python is optional (operator decision 2026-12-21): no default entry is a Python port or needs one at run time.
