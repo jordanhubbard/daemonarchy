@@ -385,7 +385,9 @@ sh_test(
         "test_genpathmap.py",
         "//build/fetch:genpathmap.py",
         "//build/fetch:gentaxonomy.py",
+        "//build/fetch:monoimport.py",
         "//build/fetch:freebsd-path-map.json",
+        "//build/fetch:provenance",
     ],
 )
 
