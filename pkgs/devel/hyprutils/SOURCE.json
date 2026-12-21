@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/hyprwm/hyprutils/tar.gz/v0.14.2",
+ "sha256": "2061b7b08c8104fb02a609553b28f6c8580e5ec38633015845f1c4553980175b",
+ "strip_prefix": "hyprutils-0.14.2",
+ "version": "0.14.2",
+ "license": "BSD-3-Clause",
+ "origin": "devel/hyprutils",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "6f3178e449d2c6eb9da6d52fc2cfda2ee6a32955e72c840d73074ec443136d20"
+}
