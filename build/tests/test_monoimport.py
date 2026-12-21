@@ -160,6 +160,24 @@ class RewriteTest(unittest.TestCase):
         self.assertIn('"//pkgs/core/libc:c"', o)
 
 
+class PortsIndexTest(unittest.TestCase):
+    def test_pkg_added_labels_mapped_unmapped_dropped(self):
+        pm = mi.PathMap({"prefix_rules": [
+            {"from_repo": "daemonarchy-ports", "from_prefix": "net/foo/", "to_prefix": "pkgs/net/foo/"},
+            {"from_repo": "daemonarchy-ports", "from_prefix": "bazel/", "to_prefix": "build/ports/"}]})
+        rw = mi.Rewriter(pm, "daemonarchy-ports", "/nonexistent", set())
+        idx = {"net/foo": {"dists": [], "golock": "//bazel/golock:net_foo.json"}, "ports-mgmt/pkg": {"dists": []}}
+        out = json.loads(mi.rewrite_ports_index(json.dumps(idx), pm, "daemonarchy-ports", rw))
+        self.assertEqual(list(out), ["net/foo"])
+        self.assertEqual(out["net/foo"]["pkg"], "pkgs/net/foo")
+        self.assertEqual(out["net/foo"]["golock"], "//build/ports/golock:net_foo.json")
+
+
+class OriginsBzlTest(unittest.TestCase):
+    def test_table(self):
+        self.assertIn('"net/foo": "//pkgs/net/foo",', mi.origins_bzl(json.dumps({"net/foo": {"pkg": "pkgs/net/foo"}})))
+
+
 class ImportTest(unittest.TestCase):
     def make_src(self, root, echo_c="int main(){return 0;}\n"):
         write(root, "bin/echo/BUILD.bazel", 'load("//nix:defs.bzl", "nix_package")\ncc_binary(name = "echo", srcs = ["echo.c"], deps = ["//lib/libc:c"])\nnix_package(name = "echo_nix")\n')
@@ -182,6 +200,33 @@ class ImportTest(unittest.TestCase):
             rc = mi.main(["import", "--repo", SRC, "--source", src, "--commit", commit, "--slice", slice_file, "--dest", dest, "--path-map", mapfile])
         self.assertFalse(rc)
         return json.loads(out.getvalue())
+
+    def test_labels_only_keeps_origin_names(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            write(src, "bin/echo/BUILD.bazel", "")
+            write(src, "bin/x.bzl", 'ROWS = ["bin/echo|1"]\nL = "//bin/echo:echo"\n')
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            sl = os.path.join(t, "lo.json")
+            wr(sl, json.dumps({"select": ["bin/echo", "bin/x.bzl"], "labels_only": ["bin/x.bzl"]}))
+            self.run_import(src, dest, mapfile, sl)
+            with open(os.path.join(dest, "pkgs/core/x.bzl")) as f:
+                body = f.read()
+            self.assertIn('"bin/echo|1"', body)
+            self.assertIn('"//pkgs/core/echo:echo"', body)
+
+    def test_replace_text_header(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            write(src, "bin/echo/BUILD.bazel", "# Generated. Do not edit; edit the Makefile.\n")
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            sl = os.path.join(t, "hdr.json")
+            wr(sl, json.dumps({"select": ["bin/echo"], "replace_text": [{"from": "Do not edit; edit the Makefile.", "to": "Imported from daemonarchy-ports."}]}))
+            self.run_import(src, dest, mapfile, sl)
+            with open(os.path.join(dest, "pkgs/core/echo/BUILD.bazel")) as f:
+                self.assertEqual(f.read(), "# Generated. Imported from daemonarchy-ports.\n")
 
     def test_end_to_end_deterministic_and_minimal(self):
         with tempfile.TemporaryDirectory() as t:

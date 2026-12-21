@@ -1,0 +1,55 @@
+{
+"files": [
+{
+"file": "github.com/yuin/goldmark/@v/v1.4.13.mod",
+"sha256": "ee7fe4466203a01d3ac19adc134cdec99bc6de71992c28f3dd9a74480bff0603"
+},
+{
+"file": "github.com/yuin/goldmark/@v/v1.4.13.zip",
+"sha256": "bb41a602b174345fda392c8ad83fcc93217c285c763699677630be90feb7a5e3"
+},
+{
+"file": "golang.org/x/mod/@v/v0.9.0.mod",
+"sha256": "624567459c6e9947ac4abde0b7034ee61dcbb6a9373f5970094c0bb3e8121964"
+},
+{
+"file": "golang.org/x/mod/@v/v0.9.0.zip",
+"sha256": "ad0b72a29c07f57d92612fdbc2da6891b3988dd98b31d2fdcbe8ddb9c8cc2d52"
+},
+{
+"file": "golang.org/x/net/@v/v0.8.0.mod",
+"sha256": "eb6ef9bd6405ace3d99e4381d0256ce41f83c66d1a20b4e2830a4c776245f71a"
+},
+{
+"file": "golang.org/x/net/@v/v0.8.0.zip",
+"sha256": "c28918deb668906821c4e3b5da3643c262ff4ccc48b1b2e021ce188694af9dba"
+},
+{
+"file": "golang.org/x/sync/@v/v0.1.0.mod",
+"sha256": "421f6139686d5891f3dc5a563d0995780d3279f65cad4d225cea52686794161c"
+},
+{
+"file": "golang.org/x/sync/@v/v0.1.0.zip",
+"sha256": "f510bec6009e19882d19953e7273137d34df86c65949345d72f123a255c2ecd2"
+},
+{
+"file": "golang.org/x/sys/@v/v0.6.0.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.6.0.zip",
+"sha256": "8c15860e3850e3cea5a7186bb79b8cf98f513d9ac5498099d3bddfd49c6dfc3f"
+},
+{
+"file": "golang.org/x/tools/@v/v0.7.0.mod",
+"sha256": "1819b7fc0e1a633cb975b2f74f3e11a649b2dad15d53c18073eb49b687635485"
+},
+{
+"file": "golang.org/x/tools/@v/v0.7.0.zip",
+"sha256": "e43c6cc63a85dc30cd1794846ae96a44e81e458e88e436474c3bbbdbef80941a"
+}
+],
+"module": "codeberg.org/tobik/bugzilla2atom",
+"proxy": "https://proxy.golang.org",
+"version": "v0.0.0-20230318132821-2ccd379511f3"
+}

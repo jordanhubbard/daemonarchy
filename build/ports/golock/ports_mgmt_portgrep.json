@@ -1,0 +1,31 @@
+{
+"files": [
+{
+"file": "github.com/dmgk/getopt/@v/v0.0.0-20220602135849-0df81d2e6333.mod",
+"sha256": "0145d51a48496ba4fc675ebb23a155d395b254a0bb802e35be92971d7b253422"
+},
+{
+"file": "github.com/dmgk/getopt/@v/v0.0.0-20220602135849-0df81d2e6333.zip",
+"sha256": "49de41f2c9c342a463471f7474441333085e7e6b999436ad0bb5f7a870bb1734"
+},
+{
+"file": "github.com/mattn/go-isatty/@v/v0.0.22.mod",
+"sha256": "012b03b3a2eeb9ff7a8d8098c715835baedc7824cb96cb10becbf25563f72aea"
+},
+{
+"file": "github.com/mattn/go-isatty/@v/v0.0.22.zip",
+"sha256": "aee31e550fcdffd1fc4b8e7e7fa8bb59aa4311f9c0b51893f8c6837f8c3f7f37"
+},
+{
+"file": "golang.org/x/sys/@v/v0.45.0.mod",
+"sha256": "57f4393ea18d5446a12363b35c23a616d843fa1669c7121a70a2bc3a9677d665"
+},
+{
+"file": "golang.org/x/sys/@v/v0.45.0.zip",
+"sha256": "e51c1c88045b4edbe48ad810122131381ff541c89edbd97ef833ed6653b59e6a"
+}
+],
+"module": "github.com/alexdupre/portgrep",
+"proxy": "https://proxy.golang.org",
+"version": "v1.4.2"
+}

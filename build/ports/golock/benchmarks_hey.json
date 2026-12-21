@@ -1,0 +1,71 @@
+{
+"files": [
+{
+"file": "golang.org/x/crypto/@v/v0.46.0.mod",
+"sha256": "89305830a1cd4c1c42601b8d22b7f37b5166a092823fd195e9d41e79ac56d11e"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.46.0.zip",
+"sha256": "5f2921ccdf7252ffbe26046948c6044ab0917e500a34710e0ba6664260d6a460"
+},
+{
+"file": "golang.org/x/mod/@v/v0.31.0.mod",
+"sha256": "1ec2b9183f0adf8dc4d6d5dffb6eaece5457f5fb88fa3e8843941389e72f2977"
+},
+{
+"file": "golang.org/x/mod/@v/v0.31.0.zip",
+"sha256": "9b43daca51525bd50289c742999fe66336a653c90a23d2c55561b6fffd656e46"
+},
+{
+"file": "golang.org/x/net/@v/v0.48.0.mod",
+"sha256": "6c73f852a18bfd280a960e8dae1fa9192c3d3c55f199371faedff56b666747d5"
+},
+{
+"file": "golang.org/x/net/@v/v0.48.0.zip",
+"sha256": "cf5206797e66bbe72fc13542d53a57d069a563cebb6d045c07a870eb4fd888c9"
+},
+{
+"file": "golang.org/x/sync/@v/v0.19.0.mod",
+"sha256": "d333c54b74af8a0b8ec748d37c5972d27b9d088b9e45c8bf5c3ab520d2113090"
+},
+{
+"file": "golang.org/x/sync/@v/v0.19.0.zip",
+"sha256": "25211fe2cffd8020bb405b9adb7a90f5e06760f2818b8fb2e74aaaa21a66ed9e"
+},
+{
+"file": "golang.org/x/sys/@v/v0.39.0.mod",
+"sha256": "f411814d83a96e86781b1dee41c125b9504da5422dba37cc1d63b016ae39cfe2"
+},
+{
+"file": "golang.org/x/sys/@v/v0.39.0.zip",
+"sha256": "65444efd299ce78bc457588bc2061e69fb5ceadec70220eeda39657402ad4b1b"
+},
+{
+"file": "golang.org/x/term/@v/v0.38.0.mod",
+"sha256": "cbd467d0bff5b8681473eea51abcae91727adce37618d9ad9760babf97ad9a6c"
+},
+{
+"file": "golang.org/x/term/@v/v0.38.0.zip",
+"sha256": "00cec8beae98bb5a15c9ee9e8e705b7cab9c50269e7858bff98df0533b317363"
+},
+{
+"file": "golang.org/x/text/@v/v0.33.0.mod",
+"sha256": "11fed221e27f03547319a7e5ae7042e8234a85a3e4e59cc51b1f7ce222c99e40"
+},
+{
+"file": "golang.org/x/text/@v/v0.33.0.zip",
+"sha256": "f01cdf85f6a597aa4526d68b5c2e5a3470a6f162b96bb9867af37f059b96db5a"
+},
+{
+"file": "golang.org/x/tools/@v/v0.40.0.mod",
+"sha256": "c75122d17c58778ae79480a393bbe3281820a0fb9cca327fee767108f43e2de2"
+},
+{
+"file": "golang.org/x/tools/@v/v0.40.0.zip",
+"sha256": "5b8ea096f9184a9df7a4852818ea35d9f9a8f50b68a5558f5078f23a39459780"
+}
+],
+"module": "github.com/rakyll/hey",
+"proxy": "https://proxy.golang.org",
+"version": "v0.1.5"
+}

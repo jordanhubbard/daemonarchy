@@ -1,0 +1,15 @@
+{
+"files": [
+{
+"file": "github.com/russross/blackfriday/v2/@v/v2.1.0.mod",
+"sha256": "c39547cce6e866e8cfa395d2937bce30801cd07f0b901c2133248f1fba12f58d"
+},
+{
+"file": "github.com/russross/blackfriday/v2/@v/v2.1.0.zip",
+"sha256": "7852750d58a053ce38b01f2c203208817564f552ebf371b2b630081d7004c6ae"
+}
+],
+"module": "github.com/cpuguy83/go-md2man/v2",
+"proxy": "https://proxy.golang.org",
+"version": "v2.0.7"
+}

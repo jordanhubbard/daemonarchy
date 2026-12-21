@@ -1,0 +1,79 @@
+{
+"files": [
+{
+"file": "github.com/google/go-cmp/@v/v0.6.0.mod",
+"sha256": "e7c7669d4a1dd589ba3e024ba27f43f293db611fe075ce20d7b884370d63febd"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.6.0.zip",
+"sha256": "4b4e9bf6c48211080651b491dfb48d68b736c66a305bcf94605606e1ba2eaa4a"
+},
+{
+"file": "github.com/rogpeppe/go-internal/@v/v1.13.2-0.20241226121412-a5dc8ff20d0a.mod",
+"sha256": "d6fe19e008c87b7fb12c392b7f0d8f5e24abeb760d6fa038f9dd2b44913dc69b"
+},
+{
+"file": "github.com/rogpeppe/go-internal/@v/v1.13.2-0.20241226121412-a5dc8ff20d0a.zip",
+"sha256": "a2889d0397bf98acfd18302e099381ea917f1c0cf3b5bc26cc6d2a80575dd835"
+},
+{
+"file": "github.com/yuin/goldmark/@v/v1.4.13.mod",
+"sha256": "ee7fe4466203a01d3ac19adc134cdec99bc6de71992c28f3dd9a74480bff0603"
+},
+{
+"file": "github.com/yuin/goldmark/@v/v1.4.13.zip",
+"sha256": "bb41a602b174345fda392c8ad83fcc93217c285c763699677630be90feb7a5e3"
+},
+{
+"file": "golang.org/x/mod/@v/v0.22.0.mod",
+"sha256": "ebe81917441154299f732b8aa09f299529752df29855ca4d7026946d1bbecd82"
+},
+{
+"file": "golang.org/x/mod/@v/v0.22.0.zip",
+"sha256": "0d0a96054b32dfa40cec2a2868bf87cdda31e3bb2dac0a5e2218efe3ef3ef3cc"
+},
+{
+"file": "golang.org/x/net/@v/v0.32.0.mod",
+"sha256": "230bd58215496b0beb5ba5e13dff6a30d17d4bdb912dcd10fd03a4c083865240"
+},
+{
+"file": "golang.org/x/net/@v/v0.32.0.zip",
+"sha256": "ced2b8369a529613741b5bfe1f0df0dc98545d9203341cfcef5f824cdd961016"
+},
+{
+"file": "golang.org/x/sync/@v/v0.10.0.mod",
+"sha256": "700e5db00dd26aa19a17dce5fc552436d60f68c5606c85b821f24c3d6072a151"
+},
+{
+"file": "golang.org/x/sync/@v/v0.10.0.zip",
+"sha256": "94ea75ea625ecb8d81ab473a2d7e03433e63083768cd27d48a03f8c1c9da3d8d"
+},
+{
+"file": "golang.org/x/sys/@v/v0.28.0.mod",
+"sha256": "d227b325f621f4ebe28d39ba773ea99b870f393b7c09c34592c365b16dd560de"
+},
+{
+"file": "golang.org/x/sys/@v/v0.28.0.zip",
+"sha256": "0ed47a83fe7d7a7e743e815172bc10c1ac0ed0d31ebb095e75717428e09aa895"
+},
+{
+"file": "golang.org/x/telemetry/@v/v0.0.0-20240521205824-bda55230c457.mod",
+"sha256": "b71288c1d03a434f8ea16eda80e4ddb0733cbdd4ed996f4ab6616fd5dbf76ab3"
+},
+{
+"file": "golang.org/x/telemetry/@v/v0.0.0-20240521205824-bda55230c457.zip",
+"sha256": "8e8649337973d064cc44fa858787db7d0eb90f0806807349766d180ed6889f5c"
+},
+{
+"file": "golang.org/x/tools/@v/v0.28.0.mod",
+"sha256": "213a43730423ea5377848091f7b95d90d89d756b848d3fce487eaf30e59ef90f"
+},
+{
+"file": "golang.org/x/tools/@v/v0.28.0.zip",
+"sha256": "3ac1c5530724296b8ed1f5b3df6c2aa1f6312371ab20812ad5fcb35ceaf2a177"
+}
+],
+"module": "mvdan.cc/xurls/v2",
+"proxy": "https://proxy.golang.org",
+"version": "v2.6.0"
+}

@@ -1,0 +1,6 @@
+{
+"files": [],
+"module": "github.com/netmute/ctags-lsp",
+"proxy": "https://proxy.golang.org",
+"version": "v0.11.0"
+}
