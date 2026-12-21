@@ -1792,3 +1792,21 @@ remains open; report files do not establish a passing gate.
   - [x] `python3 tests/installer-plan.py` (29 tests) and `python3 tests/installer-apply.py` (23 tests, with a real signed DIST-001 set) and `python3 tests/installer-frontend.py` (20 tests) pass on Linux (Python 3.15.2), FreeBSD amd64 and FreeBSD arm64 (Python 3.12.16). Not yet run under Bazel (`//tests:installer_plan_py`, `installer_apply_py` and `installer_frontend_py` are registered).
   - [x] Real receipts, 2026-12-20: amd64 install on a FreeBSD 16.0-CURRENT amd64 VM (`mdconfig` vnode disk, pool `dtest`) then QEMU/KVM with OVMF on Linux: kernel `Trying to mount root from zfs:dtest/ROOT/default`, then `FreeBSD/amd64 (e2e-amd64) (ttyu0)` and `login:`. arm64 install on a FreeBSD arm64 VM then QEMU/hvf with edk2 on a Mac: the same, `FreeBSD/arm64 (e2e-arm64) (ttyu0)`. The first attempts failed on four defects (see `nix-installer.md`), fixed in PR 4.
   - [ ] Not evidenced: a Bazel run of the installer tests; the interactive front end with a real `bsddialog`; an install onto real hardware.
+
+### [ ] DIST-002 — Distribution manifests are first class and drive every distribution closure
+
+- **Priority:** P0
+- **Owner:** release engineering, installer
+- **Direction:** A release engineer defines any distribution as a manifest and gets its DIST-001 set from it with one command; the installer consumes manifests at installation time, prompts for one if the medium has no default, and can download manifests and sets at install time (operator, 2026-12-20). The required 1.7 closure is the union of the `base` and `desktop` manifests. Spec: [distribution manifests](distribution-manifests.md).
+- **Conclusion:** The schema, validator, composition, manifest-to-set tool and the draft `base` and `desktop` manifests exist with 30 tests. The signature messages for manifests and sets are provisional until SIGN-001.
+- **Depends on:** DIST-001, INSTALL-001
+- **Implementation:**
+  - [x] Manifest schema, validator, composition (`includes`, `exclude`, components, per-arch roots, build dependencies kept apart), digest identity.
+  - [x] `mkdist.py`: manifest to resolved closure to DIST-001 set; the set records the manifest digest; the installer's `daemonarchy-profiles/1` catalog is written from manifests.
+  - [ ] Closure tool that produces the package index from Bazel and Nix outputs ([closure](monorepo-closure.md)).
+  - [ ] Installer: read the choice list, prompt when there is no default, components by hardware, manifest and set download, manifest digest check, record the installed manifest.
+  - [ ] Manifest signing and the final signature messages (SIGN-001).
+  - [ ] A Bazel rule that builds a set from a manifest.
+- **Evidence:**
+  - [x] `build/tests/test_manifest.py`, 30 tests pass on Linux (Python 3.15.2). FreeBSD runs: pending.
+  - [ ] Pending: an installer run that installs from a manifest-derived set on amd64 and aarch64.

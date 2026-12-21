@@ -1,0 +1,9 @@
+package(default_visibility = ["//visibility:public"])
+
+# One manifest per distribution (DIST-002). base and desktop are the manifests that define the required 1.7 closure.
+exports_files(glob(["*.manifest.json"]))
+
+filegroup(
+    name = "manifests",
+    srcs = glob(["*.manifest.json"]),
+)
