@@ -901,6 +901,19 @@ def run_stagecmp(args):
             mapped[p] = h
             continue
         head, rest = m.groups()
+        # The kernel is staged as sys/GENERIC and its modules as sys/GENERIC/modules/usr/src/<package>/<file>, where make
+        # puts them: that directory is a stage layout, not a package; only the module's package path is mapped.
+        stage = ""
+        if rest.startswith("sys/GENERIC/"):
+            rest = rest[len("sys/GENERIC/"):]
+            stage = "sys/GENERIC/"
+            if rest.startswith("modules/usr/src/"):
+                stage += "modules/usr/src/"
+                rest = rest[len("modules/usr/src/"):]
+            else:
+                mapped[head + stage + rest] = h
+                continue
+        head += stage
         parts = rest.split("/")
         newp = None
         for k in range(len(parts) - 1, 0, -1):  # the longest package prefix that maps
