@@ -1,0 +1,8 @@
+{
+  "description": "MONO-001 kernel slice kernel-dev: sys/dev (device drivers). sys/boot does not exist; stand/ is not imported (BOOT-001). The hand-written kernel/linuxabi and kernel/core BUILD files are skipped and wired by hand; world member lists are edited by hand after the build check.",
+  "drop_calls": ["nix_package", "fs_image"],
+  "prune_excluded_labels": true,
+  "filter_member_lists": [],
+  "skip": [],
+  "select": ["sys/dev"]
+}

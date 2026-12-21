@@ -1,0 +1,14 @@
+== kernel
+sections: 67 vs 67, names equal: True
+  DIFF .gnu_debuglink               (20, '2d0705692d06') (20, '2fb0a2ff3adc')
+  DIFF .note.gnu.build-id           (36, '089f9783bffd') (36, '44618d90407d')
+== kernel.debug
+sections: 74 vs 74, names equal: True
+  DIFF .debug_info                  (59887354, '57ae652264b1') (59887354, '80730526c0a5')
+  DIFF .debug_str                   (4054931, 'd4d4aa1c8f46') (4054931, '1c653ec09cc0')
+  DIFF .note.gnu.build-id           (36, '089f9783bffd') (36, '44618d90407d')
+== kernel.full
+sections: 74 vs 74, names equal: True
+  DIFF .debug_info                  (59887354, '57ae652264b1') (59887354, '80730526c0a5')
+  DIFF .debug_str                   (4054931, 'd4d4aa1c8f46') (4054931, '1c653ec09cc0')
+  DIFF .note.gnu.build-id           (36, '089f9783bffd') (36, '44618d90407d')

@@ -1,0 +1,23 @@
+{
+  "description": "MONO-001 kernel tools: the CTF toolchain the kernel link needs (ctfconvert, ctfmerge, ctfdump, libctf) with its closure (cddl/BUILD.bazel, cddl/zfs.bzl, cddl/contrib/opensolaris, libspl). The rest of cddl/ (dtrace, zfs userland) is not in this slice. cddl/BUILD.bazel and cddl/zfs.bzl are already on main (pkgs/filesystems).",
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true,
+  "filter_member_lists": [],
+  "select": [
+    "cddl/BUILD.bazel",
+    "cddl/zfs.bzl",
+    "cddl/usr.bin/ctfconvert",
+    "cddl/usr.bin/ctfmerge",
+    "cddl/usr.bin/ctfdump",
+    "cddl/lib/libctf",
+    "cddl/lib/libspl",
+    "cddl/contrib/opensolaris"
+  ],
+  "skip": [
+    "cddl/BUILD.bazel",
+    "cddl/zfs.bzl"
+  ]
+}

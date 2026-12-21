@@ -52,6 +52,30 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "kernel-contrib",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 20997
+  },
+  {
+   "repo": "daemonarchy-src",
+   "slice": "kernel-core",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 6339
+  },
+  {
+   "repo": "daemonarchy-src",
+   "slice": "kernel-ctf",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 1844
+  },
+  {
+   "repo": "daemonarchy-src",
+   "slice": "kernel-dev",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 5369
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "libc",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 1733
@@ -662,7 +686,9 @@
     "contrib",
     "crypto",
     "sys/contrib",
-    "cddl/contrib"
+    "cddl/contrib",
+    "sys/conf/Makefile.amd64",
+    "sys/conf/Makefile.arm64"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -678,7 +704,9 @@
     "contrib",
     "crypto",
     "sys/contrib",
-    "cddl/contrib"
+    "cddl/contrib",
+    "sys/conf/Makefile.amd64",
+    "sys/conf/Makefile.arm64"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -694,7 +722,9 @@
     "contrib",
     "crypto",
     "sys/contrib",
-    "cddl/contrib"
+    "cddl/contrib",
+    "sys/conf/Makefile.amd64",
+    "sys/conf/Makefile.arm64"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -710,7 +740,9 @@
     "contrib",
     "crypto",
     "sys/contrib",
-    "cddl/contrib"
+    "cddl/contrib",
+    "sys/conf/Makefile.amd64",
+    "sys/conf/Makefile.arm64"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -726,7 +758,9 @@
     "contrib",
     "crypto",
     "sys/contrib",
-    "cddl/contrib"
+    "cddl/contrib",
+    "sys/conf/Makefile.amd64",
+    "sys/conf/Makefile.arm64"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -755,7 +789,12 @@
    "reason": "1.7 targets amd64 and aarch64 only",
    "unless_prefix": [
     "sys/arm/include",
-    "lib/libpmc/pmu-events/arch/arm64/arm"
+    "lib/libpmc/pmu-events/arch/arm64/arm",
+    "sys/arm",
+    "sys/dev/firmware/arm",
+    "sys/dev/mailbox/arm",
+    "sys/contrib/device-tree/Bindings/arm",
+    "sys/contrib/device-tree/include/dt-bindings/arm"
    ]
   },
   {
@@ -6533,7 +6572,7 @@
   {
    "from_repo": "daemonarchy-src",
    "from_prefix": "sys/modules/",
-   "to_prefix": "drivers/native/"
+   "to_prefix": "pkgs/drivers/"
   },
   {
    "from_repo": "daemonarchy-src",

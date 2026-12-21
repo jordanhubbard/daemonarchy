@@ -1,0 +1,7 @@
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+kmod(
+    name = "dummy",
+    kmod = "alias_dummy",
+    srcs = ["s:netinet/libalias/alias_dummy.c"],
+)
