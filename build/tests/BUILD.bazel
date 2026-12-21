@@ -362,3 +362,15 @@ sh_test(
         "//build/fetch:freebsd-path-map.json",
     ],
 )
+
+sh_test(
+    name = "genpathmap_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_genpathmap.py"],
+    data = [
+        "test_genpathmap.py",
+        "//build/fetch:genpathmap.py",
+        "//build/fetch:gentaxonomy.py",
+        "//build/fetch:freebsd-path-map.json",
+    ],
+)

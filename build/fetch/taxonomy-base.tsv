@@ -26,7 +26,7 @@ core	benchmarks	ministat	benchmarking
 core	misc	bsdconfig bsddialog bc dc	misc
 core	sysutils	default	base utilities not otherwise placed (services, hardware, accounting, init): ports sysutils is the closest category
 # --- storage domain (src cddl and sbin disk tools)
-storage	filesystems	mount* newfs* fsck* tunefs growfs fsdb fsirand ffsinfo clri dumpfs libavl libnvpair libspl libumem libzfs* libzutil zfsbootcfg compat devfs mdconfig mdmfs swapon umount quotaon repquota edquota savecore	filesystems: mount, mkfs, fsck and OpenZFS
+storage	filesystems	mount* newfs* fsck* tunefs growfs fsdb fsirand ffsinfo clri dumpfs libavl libnvpair libspl libumem libzfs* libzutil zfsbootcfg zfs zpool zdb zinject zstream ztest libzpool libzdb libicp libicp_rescue pam_zfs_key zpool_influxdb compat devfs mdconfig mdmfs swapon umount quotaon repquota edquota savecore	filesystems: mount, mkfs, fsck and OpenZFS
 storage	sysutils	default	disk and system administration tools
 # --- security domain from src
 security	security	default	security tools keep the ports category

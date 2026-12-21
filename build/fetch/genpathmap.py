@@ -10,9 +10,13 @@ Design: docs/roadmap/monorepo-import-mechanics.md.  Python 3 standard library on
 
 import argparse
 import csv
+import fnmatch
 import json
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gentaxonomy  # noqa: E402
 
 SRC, PORTS = "daemonarchy-src", "daemonarchy-ports"
 
@@ -87,25 +91,12 @@ SRC_DEFAULTS = [
     ("nix", "build/nix/world"),
     ("krb5", "pkgs/security/krb5"),
     ("secure", "pkgs/security"),
-    ("cddl", "pkgs/storage"),
+    ("cddl", "pkgs/filesystems"),
     ("config", "build/config"),
     ("licenses", "licenses/freebsd"),
     ("COPYRIGHT", "licenses/freebsd/COPYRIGHT"),
 ]
 
-PORT_DOMAIN = {
-    "accessibility": "desktop", "archivers": "libs", "astro": "apps", "audio": "desktop", "benchmarks": "dev",
-    "biology": "apps", "cad": "apps", "comms": "net", "converters": "libs", "databases": "storage", "deskutils": "desktop",
-    "devel": "dev", "dns": "net", "docs": "apps", "editors": "apps", "emulators": "linux-compat", "filesystems": "storage",
-    "finance": "apps", "ftp": "net", "games": "apps", "graphics": "desktop", "irc": "net", "java": "dev", "lang": "dev",
-    "mail": "net", "math": "libs", "misc": "apps", "multimedia": "desktop", "net": "net", "net-im": "apps",
-    "net-mgmt": "net", "net-p2p": "net", "news": "net", "print": "desktop", "science": "apps", "security": "security",
-    "shells": "sys", "sysutils": "sys", "textproc": "libs", "www": "apps", "x11": "desktop", "x11-clocks": "desktop",
-    "x11-drivers": "desktop", "x11-fm": "desktop", "x11-fonts": "desktop", "x11-servers": "desktop", "x11-themes": "desktop",
-    "x11-toolkits": "desktop", "x11-wm": "desktop", "virtualization": "containers",
-    "arabic": "apps", "chinese": "apps", "french": "apps", "german": "apps", "hebrew": "apps", "hungarian": "apps",
-    "japanese": "apps", "korean": "apps", "polish": "apps", "portuguese": "apps", "russian": "apps", "ukrainian": "apps",
-}
 # Per-origin overrides: out-of-tree kernel modules are drivers, not packages; Linux base images are Linux compat.
 # Ports whose in-tree (src) counterpart wins (monorepo-dedupe-decisions.md): core libraries and tools that core code links.
 PORT_IN_TREE = {
@@ -126,7 +117,54 @@ PORT_IN_TREE = {
 }
 # Nix table rows (nix/tables) that name an origin with no port in ports.list: explicit, so the Nix glue can fail on any other missing origin.
 PORT_NOT_IN_LIST = {"sysutils/bhyve-firmware": "table row without a port in ports.list", "x11-fonts/noto-basic": "table row without a port in ports.list"}
-PORT_OVERRIDES = [("graphics/*-kmod", "drivers/linux"), ("*/linux_base-*", "pkgs/linux-compat"), ("*/linux-*", "pkgs/linux-compat")]
+# Out-of-tree kernel modules are drivers (taxonomy category) when the taxonomy map has no row for them.
+PORT_OVERRIDES = [("graphics/*-kmod", "pkgs/drivers")]
+TAXONOMY_MAP = "build/fetch/taxonomy-map.tsv"
+
+
+class Taxonomy:
+    """build/fetch/taxonomy-map.tsv (monorepo-taxonomy.md): where a component of the old layout, and a port, lives as pkgs/<category>/<name>."""
+
+    def __init__(self, path):
+        self.comp, self.port, self.base_new = {}, {}, set()
+        base = os.path.join(os.path.dirname(os.path.abspath(path)), "taxonomy-base.tsv")
+        self.exact, self.globs, self.defaults = gentaxonomy.load_overrides(base) if os.path.exists(base) else ({}, [], {})
+        with open(path, encoding="utf-8") as f:
+            for r in csv.DictReader(f, delimiter="\t"):
+                if not r["new"] or r["kind"] in ("file",):
+                    continue
+                self.comp[r["current"]] = r["new"]
+                if r["kind"] == "base":
+                    self.base_new.add(r["new"])
+                if r["kind"] in ("port", "port-pending") and r["origin"]:
+                    self.port[r["origin"]] = r["new"]
+
+    def place(self, path):
+        """A path of the old pkgs/<domain>/<name>[/...] layout at its taxonomy path; any other path unchanged."""
+        parts = path.split("/")
+        if parts[0] == "pkgs" and len(parts) >= 3 and "/".join(parts[:3]) in self.comp:
+            return "/".join([self.comp["/".join(parts[:3])]] + parts[3:])
+        if parts[0] == "pkgs" and len(parts) >= 3:  # not in the map (a component not imported yet): the same rules gentaxonomy.py applies
+            dom, name = parts[1], parts[2]
+            ov = self.exact.get((dom, name)) or self.exact.get(("*", name))
+            if ov is None:
+                ov = next(((c, w, nn) for sc, g, c, w, nn in self.globs if sc in (dom, "*") and fnmatch.fnmatchcase(name, g)), None)
+            if ov is None and dom in self.defaults:
+                ov = (self.defaults[dom][0], "", None)
+            if ov:
+                return "/".join(["pkgs", ov[0], ov[2] or name] + parts[3:])
+        return path
+
+    def port_path(self, origin):
+        """pkgs/<category>/<port> for a ports origin; a base component that owns the name wins and the port is qualified <port>-<category>."""
+        if origin in self.port:
+            return self.port[origin]
+        cat, _, port = origin.partition("/")
+        new = "pkgs/%s/%s" % (cat, port)
+        for g, d in PORT_OVERRIDES:
+            if fnmatch.fnmatchcase(origin, g):
+                new = "%s/%s" % (d, port)
+        return "%s-%s" % (new, cat) if new in self.base_new else new
 
 
 def package_rule(pkg, target):
@@ -151,8 +189,10 @@ def main(argv=None):
     ap.add_argument("--classification", required=True)
     ap.add_argument("--ports-list", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--taxonomy", default=None, help="taxonomy map (default: build/fetch/taxonomy-map.tsv next to this script's repository root)")
     a = ap.parse_args(argv)
 
+    tax = Taxonomy(a.taxonomy or os.path.join(os.path.dirname(os.path.abspath(__file__)), "taxonomy-map.tsv"))
     rules, excl = [], []
     for ent in EXCLUDE_SRC:
         e = {"from_repo": SRC, "prefix": ent[0], "reason": ent[1]}
@@ -183,6 +223,7 @@ def main(argv=None):
         new = package_rule(pkg, target)
         if new is None:
             continue
+        new = tax.place(new)  # package_rule spells the old layout (pkgs/<domain>/<name>); the map says where it lives now
         if new in newpaths and newpaths[new] != pkg:
             sys.exit("collision: %s and %s both map to %s" % (newpaths[new], pkg, new))
         newpaths[new] = pkg
@@ -192,7 +233,7 @@ def main(argv=None):
     for top in STRIP_FIRST:
         rules.append({"from_repo": SRC, "from_prefix": top + "/", "to_prefix": "pkgs/core/"})
     for pre in STRIP_TWO:
-        tgt = "pkgs/security/" if pre.startswith(("secure", "krb5")) else "pkgs/storage/"
+        tgt = "pkgs/security/" if pre.startswith(("secure", "krb5")) else "pkgs/filesystems/"
         rules.append({"from_repo": SRC, "from_prefix": pre + "/", "to_prefix": tgt})
     # the tests/ directory of each legacy install directory holds that directory's cross-package tests; stripping the
     # directory would make them all land on <domain>/tests, so they keep it in their name
@@ -218,7 +259,7 @@ def main(argv=None):
         file_excl.append(e)
         file_excl.append({"from_repo": SRC, "glob": "%s/*" % c, "reason": "1.7 targets amd64 and aarch64 only"})
 
-    # ports: origin category/port -> pkgs/<domain>/<port>; names that collide across categories get the category appended
+    # ports: origin category/port -> pkgs/<category>/<port> (the taxonomy map decides); names that collide get the category appended
     origins = []
     with open(a.ports_list, encoding="utf-8") as f:
         for line in f:
@@ -226,7 +267,6 @@ def main(argv=None):
             if not line or line.startswith("#"):
                 continue
             origins.append(line.split()[0])
-    import fnmatch
     taken, prules = {}, []
     for o in sorted(set(origins)):
         cat, _, port = o.partition("/")
@@ -235,17 +275,9 @@ def main(argv=None):
         if o in PORT_IN_TREE:
             excl.append({"from_repo": PORTS, "prefix": o, "reason": "port not carried: " + PORT_IN_TREE[o]})
             continue
-        dom = None
-        for g, d in PORT_OVERRIDES:
-            if fnmatch.fnmatchcase(o, g):
-                dom = d if "/" in d else "pkgs/" + d
-        if dom is None:
-            if cat not in PORT_DOMAIN:
-                sys.exit("no domain for category %s" % cat)
-            dom = "pkgs/" + PORT_DOMAIN[cat]
-        new = "%s/%s" % (dom, port)
+        new = tax.port_path(o)
         if new in taken:
-            new = "%s/%s-%s" % (dom, port, cat)
+            new = "%s-%s" % (new, cat)
         taken[new] = o
         prules.append({"from_repo": PORTS, "from_prefix": o + "/", "to_prefix": new + "/"})
     prules.append({"from_repo": PORTS, "from_prefix": "bazel/", "to_prefix": "build/ports/"})
