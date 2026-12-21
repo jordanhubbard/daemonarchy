@@ -18,7 +18,7 @@ zfs_prog(
         "-Ipkgs/kernel/core/contrib/openzfs/include",
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/",
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
-        "-Isys",
+        "-Ipkgs/kernel/core",
         "-Ipkgs/filesystems/compat/opensolaris/include",
         "-Ipkgs/kernel/core/cddl/compat/opensolaris",
         "-Ipkgs/filesystems/compat/opensolaris/include",
@@ -28,7 +28,7 @@ zfs_prog(
         "-Ipkgs/kernel/core/cddl/contrib/opensolaris/uts/common",
         "-Ipkgs/kernel/core/cddl/contrib/opensolaris/compat",
         "-Ipkgs/sysutils/libdtrace",
-        "-Isys",
+        "-Ipkgs/kernel/core",
         "-DHAVE_ISSETUGID",
     ],
     shared_deps = [

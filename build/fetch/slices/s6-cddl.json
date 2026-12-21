@@ -15,8 +15,12 @@
       "to": "pkgs/kernel/core/contrib/openzfs/"
     },
     {
-      "from": "sys/modules/zfs/",
-      "to": "pkgs/drivers/zfs/"
+      "from": "sys/modules/zfs",
+      "to": "pkgs/drivers/zfs"
+    },
+    {
+      "from": "\"-Isys\"",
+      "to": "\"-Ipkgs/kernel/core\""
     }
   ]
 }

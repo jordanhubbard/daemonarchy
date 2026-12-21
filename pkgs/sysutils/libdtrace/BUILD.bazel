@@ -109,7 +109,7 @@ zfs_lib(
         "-Ipkgs/kernel/core/contrib/openzfs/include",
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/",
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
-        "-Isys",
+        "-Ipkgs/kernel/core",
         "-include",
         "pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
         "-DHAVE_ISSETUGID",

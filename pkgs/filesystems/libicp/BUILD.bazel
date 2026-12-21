@@ -62,7 +62,7 @@ zfs_lib(
         "-Ipkgs/kernel/core/contrib/openzfs/include",
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/",
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
-        "-Isys",
+        "-Ipkgs/kernel/core",
         "-Ipkgs/filesystems/compat/opensolaris/include",
         "-Ipkgs/kernel/core/contrib/openzfs/module/icp/include",
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libzpool/include",

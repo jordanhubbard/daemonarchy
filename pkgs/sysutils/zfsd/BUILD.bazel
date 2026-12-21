@@ -30,7 +30,7 @@ zfs_prog(
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include",
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
         "-Ipkgs/kernel/core/contrib/openzfs/lib/libzpool/include",
-        "-Isys",
+        "-Ipkgs/kernel/core",
         "-Ipkgs/filesystems",
         "-Ipkgs/sysutils/zfsd",
         "-Ipkgs/filesystems/compat/opensolaris/include",
