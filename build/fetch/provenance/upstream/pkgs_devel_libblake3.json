@@ -6,5 +6,6 @@
  "origin": "devel/libblake3",
  "tarball_sha256": "da7b5b0b6cf7106fe54b7d718d1ea371cce434cd15ebe5e56ca011b645cbef0e",
  "imported_patches": [],
- "result_digest": "68c36fae1619de501ec36ee4501b985207ebf7d3efc19b370c640a67eb3954f6"
+ "result_digest": "68c36fae1619de501ec36ee4501b985207ebf7d3efc19b370c640a67eb3954f6",
+ "dropped_build_files": []
 }

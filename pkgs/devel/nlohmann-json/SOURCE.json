@@ -9,5 +9,11 @@
  "vendored": "src",
  "patch_strip": 0,
  "patches": [],
- "result_digest": "539f6cb4b03300640112802f1aa87a19cf728625cc64a9822bbee66227253a44"
+ "result_digest": "16b85d2c2c4508ce1375f12a93625780b3eca5837cda4ff4e3066da13aa993c1",
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "docs/mkdocs/docs/integration/bazel/BUILD",
+  "docs/mkdocs/docs/integration/bazel/MODULE.bazel"
+ ]
 }

@@ -6,5 +6,6 @@
  "origin": "devel/toml11",
  "tarball_sha256": "815bfe6792aa11a13a133b86e7f0f45edc5d71eb78f5fb6686c49c7f792b9049",
  "imported_patches": [],
- "result_digest": "3b42d27c5f265a216a66a0787f6c712e9d3b7908b3bf5fc7c70173164d9f708a"
+ "result_digest": "3b42d27c5f265a216a66a0787f6c712e9d3b7908b3bf5fc7c70173164d9f708a",
+ "dropped_build_files": []
 }

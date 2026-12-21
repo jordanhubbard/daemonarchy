@@ -23,11 +23,51 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tree_digest import tree_digest  # noqa: E402
 
 
+BUILD_FILES = {"BUILD", "BUILD.bazel", "WORKSPACE", "WORKSPACE.bazel", "WORKSPACE.bzlmod", "MODULE.bazel", "MODULE.bazel.lock", ".bazelignore", ".bazelrc", ".bazelversion"}
+
+
+def drop_build_files(src):
+    """Upstream's own Bazel files would put its subtrees into this repository's package graph; drop them and return their paths."""
+    dropped = []
+    for dp, _, fs in os.walk(src):
+        for f in fs:
+            if f in BUILD_FILES:
+                full = os.path.join(dp, f)
+                dropped.append(os.path.relpath(full, src))
+                os.unlink(full)
+    return sorted(dropped)
+
+
+def write_meta(dest, meta, extra):
+    with open(os.path.join(dest, "SOURCE.json"), "w") as f:
+        json.dump(meta, f, indent=1)
+        f.write("\n")
+    prov = os.path.join(os.path.dirname(os.path.abspath(__file__)), "provenance", "upstream", dest.replace("/", "_") + ".json")
+    os.makedirs(os.path.dirname(prov), exist_ok=True)
+    old = json.load(open(prov)) if os.path.exists(prov) else {}
+    old.update(extra)
+    old["result_digest"] = meta["result_digest"]
+    old["dropped_build_files"] = meta.get("dropped_build_files", [])
+    with open(prov, "w") as f:
+        json.dump(old, f, indent=1)
+        f.write("\n")
+
+
+def normalize(dest):
+    meta = json.load(open(os.path.join(dest, "SOURCE.json")))
+    src = os.path.join(dest, meta.get("vendored", "src"))
+    meta["dropped_build_files"] = sorted(set(meta.get("dropped_build_files", [])) | set(drop_build_files(src)))
+    meta["result_digest"] = tree_digest(src)
+    write_meta(dest, meta, {})
+    print(dest, meta["result_digest"], len(meta["dropped_build_files"]))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dest", required=True)
-    ap.add_argument("--url", required=True)
-    ap.add_argument("--sha256", required=True)
+    ap.add_argument("--normalize", metavar="DEST", help="drop upstream Bazel files from an already unpacked DEST and refresh its digest")
+    ap.add_argument("--dest")
+    ap.add_argument("--url")
+    ap.add_argument("--sha256")
     ap.add_argument("--strip-prefix", default=None)
     ap.add_argument("--patch", action="append", default=[])
     ap.add_argument("--patch-strip", type=int, default=0)
@@ -35,6 +75,10 @@ def main():
     ap.add_argument("--license", default="")
     ap.add_argument("--origin", default="")
     a = ap.parse_args()
+    if a.normalize:
+        return normalize(a.normalize)
+    if not (a.dest and a.url and a.sha256):
+        ap.error("--dest, --url and --sha256 are required")
     src = os.path.join(a.dest, "src")
     if os.path.exists(src):
         sys.exit("%s exists" % src)
@@ -61,17 +105,10 @@ def main():
         for f in fs:
             if f.endswith(".orig"):
                 os.unlink(os.path.join(dp, f))
+    dropped = drop_build_files(src)
     meta = {"kind": "tarball", "url": a.url, "sha256": a.sha256, "strip_prefix": top, "version": a.version, "license": a.license,
-            "origin": a.origin, "vendored": "src", "patch_strip": a.patch_strip, "patches": names, "result_digest": tree_digest(src)}
-    with open(os.path.join(a.dest, "SOURCE.json"), "w") as f:
-        json.dump(meta, f, indent=1)
-        f.write("\n")
-    prov = os.path.join(os.path.dirname(os.path.abspath(__file__)), "provenance", "upstream", a.dest.replace("/", "_") + ".json")
-    os.makedirs(os.path.dirname(prov), exist_ok=True)
-    with open(prov, "w") as f:
-        json.dump({"package": "//" + a.dest, **{k: meta[k] for k in ("url", "version", "license", "origin")}, "tarball_sha256": a.sha256,
-                   "imported_patches": names, "result_digest": meta["result_digest"]}, f, indent=1)
-        f.write("\n")
+            "origin": a.origin, "vendored": "src", "patch_strip": a.patch_strip, "patches": names, "dropped_build_files": dropped, "result_digest": tree_digest(src)}
+    write_meta(a.dest, meta, {**{k: meta[k] for k in ("url", "version", "license", "origin")}, "package": "//" + a.dest, "tarball_sha256": a.sha256, "imported_patches": names})
     print(a.dest, meta["result_digest"])
 
 
