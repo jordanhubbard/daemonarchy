@@ -18,17 +18,17 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 | `progress-dashboard.py`, `progress-model.py`, `sound.py`, `charm.py`, `platform-boot.py`, `debug-events.py` and their callers (`install-screen`, `sound-setup`, `configurator`, `debug-observe`, `rescue-setup`, `dashboard`, `launch`) | ours | port-dashboard agent | C++ | pending |
 | `daemonarchy-visual` (`overlay/usr/local/lib/daemonarchy-visual`), `daemonarchy-gpu-report` | ours | port-visual agent | C++ / Lua | pending |
 | `pkgs/sysutils/daemonarchy-install`, `daemonarchy-pkg` and its `bin/` shebangs, installer engine | ours | dnix agent a4e82c52 | C++ (dnix) | pending |
-| `parallel-fetch` (477 lines; drives `pkg fetch`) | ours | port-helpers | C++; superseded by dnix fetch in 1.7 (no `pkg`), ported only for 1.6.x if wanted | pending |
-| `pkg-events` (193; reads pkg's event pipe) | ours | port-helpers | C++; same caveat as `parallel-fetch` | pending |
+| `parallel-fetch` (477 lines; drives `pkg fetch`) | ours | port-helpers | none: superseded by dnix fetch (1.7 has no `pkg`); the engine port (a4e82c52) removes the call sites | superseded |
+| `pkg-events` (193; reads pkg's event pipe) | ours | port-helpers | none: superseded by dnix; call site removed in the engine port | superseded |
 | `install-trace-sampler` (227) | ours | port-helpers | C++ | pending |
-| `installer-evidence.py` (named by `install-trace`; no such file is in the tree, so the call silently does nothing) | ours | port-helpers | drop the call or write a small C helper | pending |
+| `installer-evidence.py` (named by `install-trace`; no such file is in the tree, so the call silently does nothing) | ours | port-helpers | decided: drop the call from `install-trace` and report `evidence: unavailable` explicitly (no boottrace helper is wanted) | pending |
 | `install-trace`, `install` (`trace_python`, `fetch_python`, `platform_boot_python`), `install-screen` python selection | ours | port-helpers (callers) | sh calling the C++ tools | pending |
 | `login-trace` (186; rc service) | ours | port-helpers | C++ | pending |
 | `install-views` (186) | ours | port-helpers | C++ after the visual port | blocked on port-visual |
 | `daemonarchy-extensions` (478) and `extensions/games/{hordeshot,rockdrift,shatter,wyrm}/game.py` | ours | port-helpers | C++ menu and verifier (reuse dnix `ed25519`, `hash`, `json`); Lua for game logic | blocked on port-visual |
 | `secureboot-options` -> `secureboot/maintenance.py` (353; hard-wired `/usr/local/bin/python3.12`) | ours | port-helpers | C++ (reuse dnix hash/json); `secureboot-options` stays sh | pending |
 | `apple-firmware` -> `scripts/import-apple-bcm4364-firmware.py` (397; in the ISO share) | ours | port-helpers | C++ | pending |
-| `overlay/.../profiles/base.packages`: `python3`, `python312`, `py312-sqlite3` | base | port-helpers | delete the lines when the callers above no longer need them (the manifest already marks Python optional) | pending, last |
+| `overlay/.../profiles/base.packages`: `python3`, `python312`, `py312-sqlite3` | base | port-helpers | deleted (manifest already marks Python optional); `tests/installer-profile.py` guards it | done in the base-packages PR |
 | `system/farmd` (python daemon, `farmd-run`, `rc.d/farmd`, `farmd.service`) | ours | farmd-cpp agent | C++ (`system/farmd-cpp`) | pending |
 | `pyzfs` (`zfs allow`, `holds`, `userspace`), `pkgs/misc/opensolaris` | base | port-helpers | keep out of `//:world` and every default root; no port | pending |
 | gdb Python scripting | base | port-helpers | build without it; gdb is in no default root | n/a today |
@@ -50,5 +50,5 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 ## Order of work
 
 1. Port the pkg-independent helpers (`install-trace-sampler`, `login-trace`, `secureboot` maintenance, apple firmware importer) with their existing tests, keep the Python until each passes the same tests, then remove it in the same series.
-2. Port `parallel-fetch` and `pkg-events` only for 1.6.x; in 1.7 dnix replaces them.
-3. After every `ours` row is ported, delete the `python3` lines from `base.packages`.
+2. `parallel-fetch` and `pkg-events` are not ported; dnix replaces them.
+3. `base.packages` Python lines are already gone.
