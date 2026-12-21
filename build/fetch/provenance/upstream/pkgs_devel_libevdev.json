@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/devel/libevdev",
+ "url": "https://www.freedesktop.org/software/libevdev/libevdev-1.13.2.tar.xz",
+ "version": "1.13.2",
+ "license": "MIT",
+ "origin": "devel/libevdev",
+ "tarball_sha256": "3eca86a6ce55b81d5bce910637fc451c8bbe373b1f9698f375c7f1ad0de3ac48",
+ "imported_patches": [],
+ "result_digest": "98266d93124b310b2810e4140c20b66951ebb42f2af8665351491bfb22d7e74f"
+}

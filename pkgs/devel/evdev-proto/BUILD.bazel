@@ -1,0 +1,22 @@
+# evdev-proto: the Linux 5.8 input headers adapted for FreeBSD (port devel/evdev-proto), pre-patched in src/ (the port's post-patch
+# seds are applied to the tree, so nothing runs at build time).  Installed as usr/include/linux/*.h for libudev-devd, libevdev,
+# libinput, aquamarine and hyprland.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "evdev-proto",
+    build_system = "custom",
+    cmd = """
+d="$STAGE_OUT/$PREFIX/include/linux"
+mkdir -p "$d"
+for f in input.h input-event-codes.h joystick.h uinput.h; do install -m 0644 pkgs/devel/evdev-proto/src/$f "$d/$f"; done
+""",
+    origin = "devel/evdev-proto",
+    owner = "desktop",
+    pname = "evdev-proto",
+    srcs = glob(["src/*.h"]),
+    stratum = "app",
+    version = "5.8",
+)
