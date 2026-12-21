@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// The farm core: tasks, limits, process groups, re-adoption, GC, leases. The HTTP layer (api.cpp) only translates.
+#pragma once
+#include <atomic>
+#include <condition_variable>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <set>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "config.hpp"
+#include "resources.hpp"
+#include "scheduler.hpp"
+#include "task.hpp"
+
+namespace farmd {
+
+struct ApiError {
+  int status;
+  std::string code, message;
+  Json extra = Json::object();
+  Json body() const {
+    Json o = Json::object();
+    o["error"] = code; o["message"] = message;
+    for (const auto& kv : extra.obj()) o[kv.first] = kv.second;
+    return o;
+  }
+};
+
+struct Client {
+  std::string name = "anonymous";
+  std::set<std::string> scopes{"admin"};
+  std::set<std::string> kinds{"*"};
+  bool admin() const { return scopes.count("admin") != 0; }
+  bool has_scope(const std::string& s) const { return admin() || scopes.count(s) || (s == "read" && scopes.count("submit")); }
+  bool kind_ok(const std::string& k) const { return kinds.count("*") || kinds.count(k); }
+};
+
+void log_event(const std::string& name, const Json& fields = Json::object());
+void log_configure(bool json);
+
+class Farm {
+ public:
+  using UtilFn = std::function<Util()>;
+  using ClockFn = std::function<double()>;
+  explicit Farm(const Config& cfg, UtilFn util = nullptr, ClockFn clock = nullptr);
+  ~Farm();
+
+  // ---- API operations (throw ApiError) ----
+  Json submit(const Client& c, const Json& body);
+  Json list(const Client& c, const std::string& state, const std::string& label, int limit);
+  Json get(const Client& c, const std::string& id);
+  Json update(const Client& c, const std::string& id, const Json& body);
+  Json cancel(const Client& c, const std::string& id);
+  void remove(const Client& c, const std::string& id);
+  Json heartbeat(const Client& c, const std::string& id);
+  std::string logs(const Client& c, const std::string& id, long long offset, long long limit, long long* size);
+  Json artifacts(const Client& c, const std::string& id);
+  std::string artifact_path(const Client& c, const std::string& id, const std::string& rel);
+  Json capabilities(const Client& c);
+  Json status();
+  Json drain(bool on);
+  bool ready(Json* body);
+  std::string metrics();
+
+  // ---- service loop ----
+  void start_loop();                 // background tick thread
+  void tick();
+  void shutdown();                   // stops the loop; with shutdown_tasks=stop also terminates running tasks
+  std::vector<std::string> collect();  // garbage-collect finished task directories
+  void pump();
+  void set_auth_open(bool v) { auth_open_ = v; }
+  Scheduler& scheduler() { return sched_; }
+  const Config& config() const { return cfg_; }
+  TaskPtr find(const std::string& id);
+  std::string task_dir(const std::string& id) const;
+  double now() const { return clock_(); }
+
+ private:
+  struct Runtime {
+    int pid = 0;
+    bool adopted = false, stopping = false;
+    std::string reason, final_state;
+    double kill_at = 0;
+    Json usage = Json::object();
+  };
+  void recover();
+  void reconcile(const TaskPtr& t);
+  TaskPtr owned(const Client& c, const std::string& id);
+  void save(const TaskPtr& t);
+  Limits limits_from(const Json& req, const Limits& base);
+  void start_task(const TaskPtr& t);
+  void spawn_waiter(const TaskPtr& t, const std::shared_ptr<Runtime>& rt);
+  void waiter(TaskPtr t, std::shared_ptr<Runtime> rt);
+  void waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt);
+  void stop_task(const std::string& id, const std::string& reason, const std::string& final_state);
+  void expire_leases();
+  Json public_view(const TaskPtr& t);
+  long long task_disk(const std::string& dir);
+  static int read_exit(const std::string& dir);
+
+  Config cfg_;
+  ClockFn clock_;
+  std::recursive_mutex mu_;
+  Resources res_;
+  UtilFn util_;
+  Scheduler sched_;
+  std::map<std::string, TaskPtr> tasks_;
+  std::map<std::string, std::shared_ptr<Runtime>> rt_;
+  std::string root_, tasks_dir_;
+  long long seq_ = 0;
+  bool auth_open_ = true;
+  double started_at_, last_tick_, last_gc_ = 0;
+  long long submitted_ = 0, rejected_ = 0;
+  std::atomic<bool> halt_{false};
+  std::thread loop_;
+  std::mutex save_mu_;
+  std::atomic<int> active_waiters_{0};
+};
+
+// Validates an input or artifact name: relative, no traversal, safe characters.
+bool safe_relpath(const std::string& p);
+
+}  // namespace farmd

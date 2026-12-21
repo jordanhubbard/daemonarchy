@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: BSD-2-Clause
+#include "resources.hpp"
+
+#include <dirent.h>
+#include <errno.h>
+#include <signal.h>
+#include <sys/stat.h>
+#include <sys/statvfs.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+
+#ifdef __FreeBSD__
+#include <sys/param.h>
+#include <sys/socket.h>
+#include <sys/sysctl.h>
+#include <sys/types.h>
+#include <sys/user.h>
+#endif
+
+namespace farmd {
+namespace {
+double mono() { using namespace std::chrono; return duration<double>(steady_clock::now().time_since_epoch()).count(); }
+
+#ifdef __FreeBSD__
+template <typename T> bool sysctl_get(const char* name, T* v) {
+  size_t len = sizeof(T);
+  return sysctlbyname(name, v, &len, nullptr, 0) == 0 && len == sizeof(T);
+}
+#endif
+}  // namespace
+
+bool cpu_times(unsigned long long* busy, unsigned long long* total) {
+#ifdef __linux__
+  std::ifstream f("/proc/stat");
+  std::string cpu;
+  unsigned long long v[8] = {0};
+  unsigned long long idle2 = 0;
+  if (!(f >> cpu)) return false;
+  for (int i = 0; i < 8; ++i) f >> v[i];
+  idle2 = v[3] + v[4];
+  unsigned long long sum = 0;
+  for (int i = 0; i < 8; ++i) sum += v[i];
+  *total = sum; *busy = sum - idle2;
+  return true;
+#elif defined(__FreeBSD__)
+  long cp[5];
+  size_t len = sizeof cp;
+  if (sysctlbyname("kern.cp_time", cp, &len, nullptr, 0) != 0) return false;
+  unsigned long long sum = 0;
+  for (long x : cp) sum += static_cast<unsigned long long>(x);
+  *total = sum; *busy = sum - static_cast<unsigned long long>(cp[4]);  // user nice sys intr idle
+  return true;
+#else
+  (void)busy; (void)total;
+  return false;
+#endif
+}
+
+bool mem_info(long long* total, long long* avail) {
+#ifdef __linux__
+  std::ifstream f("/proc/meminfo");
+  std::string k, unit;
+  long long v, mt = 0, ma = -1, mf = 0;
+  while (f >> k >> v) {
+    f >> unit;
+    if (k == "MemTotal:") mt = v * 1024;
+    else if (k == "MemAvailable:") ma = v * 1024;
+    else if (k == "MemFree:") mf = v * 1024;
+  }
+  if (!mt) return false;
+  *total = mt; *avail = ma >= 0 ? ma : mf;
+  return true;
+#elif defined(__FreeBSD__)
+  unsigned long phys = 0;
+  unsigned int page = 4096, fr = 0, inact = 0, laundry = 0;
+  if (!sysctl_get("hw.physmem", &phys)) return false;
+  sysctl_get("hw.pagesize", &page);
+  sysctl_get("vm.stats.vm.v_free_count", &fr);
+  sysctl_get("vm.stats.vm.v_inactive_count", &inact);
+  sysctl_get("vm.stats.vm.v_laundry_count", &laundry);
+  long long a = static_cast<long long>(fr + inact + laundry) * page;
+  unsigned long long arc = 0, arc_min = 0;  // wired, but given back under pressure: count what is above its floor
+  if (sysctl_get("kstat.zfs.misc.arcstats.size", &arc) && sysctl_get("kstat.zfs.misc.arcstats.c_min", &arc_min) && arc > arc_min)
+    a += static_cast<long long>(arc - arc_min);
+  *total = static_cast<long long>(phys); *avail = std::min<long long>(a, *total);
+  return true;
+#else
+  (void)total; (void)avail;
+  return false;
+#endif
+}
+
+bool disk_info(const std::string& path, long long* total, long long* avail) {
+  struct statvfs s;
+  if (statvfs(path.c_str(), &s) != 0) return false;
+  *total = static_cast<long long>(s.f_blocks) * s.f_frsize;
+  *avail = static_cast<long long>(s.f_bavail) * s.f_frsize;
+  return true;
+}
+
+long long tree_size(const std::string& path) {
+  long long total = 0;
+  std::vector<std::string> stack{path};
+  while (!stack.empty()) {
+    std::string p = stack.back();
+    stack.pop_back();
+    DIR* d = opendir(p.c_str());
+    if (!d) continue;
+    while (struct dirent* e = readdir(d)) {
+      if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+      std::string c = p + "/" + e->d_name;
+      struct stat st;
+      if (lstat(c.c_str(), &st) != 0) continue;
+      if (S_ISDIR(st.st_mode)) stack.push_back(c);
+      else total += st.st_size;
+    }
+    closedir(d);
+  }
+  return total;
+}
+
+long long group_rss(int pgid) {
+  long long bytes = 0;
+#ifdef __linux__
+  long page = sysconf(_SC_PAGESIZE);
+  DIR* d = opendir("/proc");
+  if (!d) return 0;
+  while (struct dirent* e = readdir(d)) {
+    if (!isdigit(static_cast<unsigned char>(e->d_name[0]))) continue;
+    std::ifstream f(std::string("/proc/") + e->d_name + "/stat");
+    std::string line;
+    if (!std::getline(f, line)) continue;
+    size_t rp = line.rfind(')');  // comm may contain spaces and parentheses
+    if (rp == std::string::npos) continue;
+    std::istringstream is(line.substr(rp + 2));
+    std::string state;
+    long ppid, pgrp, session, tty, tpgid;
+    unsigned long flags, minflt, cminflt, majflt, cmajflt, utime, stime, cutime, cstime, prio, nice, nthr, itreal, start, vsize;
+    long rss;
+    is >> state >> ppid >> pgrp >> session >> tty >> tpgid >> flags >> minflt >> cminflt >> majflt >> cmajflt >> utime >> stime >> cutime >>
+        cstime >> prio >> nice >> nthr >> itreal >> start >> vsize >> rss;
+    if (pgrp == pgid) bytes += rss * page;
+  }
+  closedir(d);
+#elif defined(__FreeBSD__)
+  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PGRP, pgid};
+  size_t len = 0;
+  if (sysctl(mib, 4, nullptr, &len, nullptr, 0) != 0 || !len) return 0;
+  std::vector<char> buf(len * 2);
+  len = buf.size();
+  if (sysctl(mib, 4, buf.data(), &len, nullptr, 0) != 0) return 0;
+  for (size_t off = 0; off + sizeof(struct kinfo_proc) <= len; off += sizeof(struct kinfo_proc)) {
+    auto* kp = reinterpret_cast<struct kinfo_proc*>(buf.data() + off);
+    bytes += static_cast<long long>(kp->ki_rssize) * getpagesize();
+  }
+#else
+  (void)pgid;
+#endif
+  return bytes;
+}
+
+bool proc_alive(int pid) {
+  if (kill(pid, 0) != 0 && errno != EPERM) return false;
+#ifdef __linux__
+  std::ifstream f("/proc/" + std::to_string(pid) + "/stat");
+  std::string line;
+  if (!std::getline(f, line)) return false;
+  size_t rp = line.rfind(')');
+  return rp != std::string::npos && rp + 2 < line.size() && line[rp + 2] != 'Z';
+#elif defined(__FreeBSD__)
+  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid};
+  struct kinfo_proc kp;
+  size_t len = sizeof kp;
+  if (sysctl(mib, 4, &kp, &len, nullptr, 0) != 0 || len != sizeof kp) return false;
+  return kp.ki_stat != SZOMB;
+#else
+  return true;
+#endif
+}
+
+std::string proc_start(int pid) {
+#ifdef __linux__
+  std::ifstream f("/proc/" + std::to_string(pid) + "/stat");
+  std::string line;
+  if (!std::getline(f, line)) return "";
+  size_t rp = line.rfind(')');
+  if (rp == std::string::npos) return "";
+  std::istringstream is(line.substr(rp + 2));
+  std::string tok;
+  for (int i = 0; i < 20; ++i) is >> tok;  // fields 3..22; field 22 is starttime
+  return tok;
+#elif defined(__FreeBSD__)
+  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid};
+  struct kinfo_proc kp;
+  size_t len = sizeof kp;
+  if (sysctl(mib, 4, &kp, &len, nullptr, 0) != 0 || len != sizeof kp || kp.ki_pid != pid) return "";
+  return std::to_string(kp.ki_start.tv_sec) + "." + std::to_string(kp.ki_start.tv_usec);
+#else
+  (void)pid;
+  return "";
+#endif
+}
+
+Resources::Resources(std::string work_root, std::vector<std::string> metrics) : root_(std::move(work_root)), metrics_(std::move(metrics)) {
+  cpu_times(&prev_busy_, &prev_total_);
+  prev_t_ = mono();
+  sample();
+}
+
+HostTotals Resources::totals() {
+  HostTotals t;
+  long long a;
+  t.cpus = std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN));
+  mem_info(&t.mem_total, &a);
+  disk_info(root_, &t.disk_total, &t.disk_free);
+  return t;
+}
+
+Util Resources::sample() {
+  std::lock_guard<std::mutex> g(mu_);
+  unsigned long long busy, total;
+  double now = mono();
+  if (!cpu_times(&busy, &total)) {
+    double la[1];
+    cpu_ = getloadavg(la, 1) == 1 ? std::min(1.0, la[0] / std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN))) : 0;
+  } else if (now - prev_t_ >= 1.0 && total > prev_total_) {  // a window of at least a second, so a short tick does not read noise
+    cpu_ = static_cast<double>(busy - prev_busy_) / static_cast<double>(total - prev_total_);
+    prev_busy_ = busy; prev_total_ = total; prev_t_ = now;
+  }
+  Util u;
+  long long mt = 0, ma = 0, dt = 0, df = 0;
+  u.cpu = std::clamp(cpu_, 0.0, 1.0);
+  if (mem_info(&mt, &ma) && mt) u.mem = std::clamp(1.0 - static_cast<double>(ma) / static_cast<double>(mt), 0.0, 1.0);
+  if (disk_info(root_, &dt, &df) && dt) u.disk = std::clamp(1.0 - static_cast<double>(df) / static_cast<double>(dt), 0.0, 1.0);
+  u.max = 0;
+  for (const auto& m : metrics_) u.max = std::max(u.max, m == "cpu" ? u.cpu : m == "mem" ? u.mem : u.disk);
+  last_ = u;
+  return u;
+}
+
+Util Resources::utilization() { std::lock_guard<std::mutex> g(mu_); return last_; }
+
+}  // namespace farmd

@@ -1,0 +1,82 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# farmd in C++17 (docs/roadmap/farm-service.md, language decision). No third-party code; POSIX only. The Python tree in
+# system/farmd/ is the behavioral reference until this one passes the same scenarios.
+COPTS = ["-std=c++17", "-Wall", "-Wextra"]
+
+cc_library(
+    name = "farmd_core",
+    srcs = [
+        "api.cpp",
+        "auth.cpp",
+        "config.cpp",
+        "farm.cpp",
+        "http.cpp",
+        "json.cpp",
+        "resources.cpp",
+        "scheduler.cpp",
+        "sha256.cpp",
+        "task.cpp",
+    ],
+    hdrs = [
+        "api.hpp",
+        "auth.hpp",
+        "config.hpp",
+        "farm.hpp",
+        "http.hpp",
+        "json.hpp",
+        "resources.hpp",
+        "scheduler.hpp",
+        "sha256.hpp",
+        "task.hpp",
+        "version.hpp",
+    ],
+    copts = COPTS,
+    linkopts = ["-lpthread"] + select({
+        "@platforms//os:freebsd": ["-lc++", "-lm"],
+        "//conditions:default": [],
+    }),
+)
+
+cc_binary(
+    name = "farmd",
+    srcs = ["main.cpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "scheduler_test",
+    srcs = ["scheduler_test.cpp", "testing.hpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "farm_test",
+    srcs = ["farm_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "api_test",
+    srcs = ["api_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "integration_test",
+    srcs = ["integration_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = [":farmd"],
+    size = "medium",
+    # Real processes and loopback sockets.
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)

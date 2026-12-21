@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: BSD-2-Clause
+#include "config.hpp"
+
+#include <unistd.h>
+
+#include <cstdlib>
+
+extern char** environ;
+
+namespace farmd {
+
+std::map<std::string, std::string> Config::environment() {
+  std::map<std::string, std::string> m;
+  for (char** e = environ; e && *e; ++e) {
+    std::string kv = *e;
+    size_t eq = kv.find('=');
+    if (eq != std::string::npos) m[kv.substr(0, eq)] = kv.substr(eq + 1);
+  }
+  return m;
+}
+
+bool Config::from_json(const Json& in, const std::map<std::string, std::string>& env, Config* c, std::string* err) {
+  Json j = in.is_object() ? in : Json::object();
+  for (const auto& kv : env) {  // FARMD_LISTEN=..., FARMD_THRESHOLDS='{"run":0.5,"reject":0.9}'
+    if (kv.first.rfind("FARMD_", 0) != 0) continue;
+    std::string key = kv.first.substr(6);
+    for (auto& ch : key) ch = static_cast<char>(tolower(ch));
+    static const char* known[] = {"node", "listen", "unix_socket", "state_dir", "tokens_file", "shared_token_file", "enforce_auth", "require_tls",
+                                  "max_backlog", "max_running", "retry_after", "start_settle", "thresholds", "metrics", "shutdown_tasks",
+                                  "artifact_base_url", "tick", "log_json", "run_as"};
+    bool ok = false;
+    for (const char* k : known) ok = ok || key == k;
+    if (!ok) continue;
+    Json v;
+    std::string e;
+    if (!Json::parse(kv.second, &v, &e)) v = Json(kv.second);
+    j[key] = v;
+  }
+  Config d;
+  *c = d;
+  auto str = [&](const char* k, std::string* o) { if (j.get(k).is_string()) *o = j.get(k).as_string(); };
+  auto boolean = [&](const char* k, bool* o) { if (j.get(k).is_bool()) *o = j.get(k).as_bool(); };
+  str("node", &c->node); str("listen", &c->listen); str("unix_socket", &c->unix_socket); str("state_dir", &c->state_dir);
+  str("tokens_file", &c->tokens_file); str("shared_token_file", &c->shared_token_file); str("run_as", &c->run_as);
+  str("env_path", &c->env_path); str("shutdown_tasks", &c->shutdown_tasks); str("artifact_base_url", &c->artifact_base_url);
+  boolean("enforce_auth", &c->enforce_auth); boolean("require_tls", &c->require_tls); boolean("allow_root_tasks", &c->allow_root_tasks);
+  boolean("allow_shell", &c->allow_shell); boolean("log_json", &c->log_json);
+  const Json& tls = j.get("tls");
+  if (tls.is_object()) { c->tls_cert = tls.get("cert").str(); c->tls_key = tls.get("key").str(); c->tls_client_ca = tls.get("client_ca").str(); }
+  const Json& th = j.get("thresholds");
+  if (th.is_object()) { c->sched.run = th.get("run").as_double(c->sched.run); c->sched.reject = th.get("reject").as_double(c->sched.reject); }
+  if (j.has("max_backlog")) c->sched.max_backlog = static_cast<int>(j.get("max_backlog").as_int());
+  c->sched.max_running = j.has("max_running") ? static_cast<int>(j.get("max_running").as_int()) : std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN));
+  if (j.has("retry_after")) c->sched.retry_after = static_cast<int>(j.get("retry_after").as_int());
+  if (j.has("start_settle")) c->sched.start_settle = j.get("start_settle").as_double();
+  if (j.has("tick")) c->tick = j.get("tick").as_double();
+  if (j.has("kill_grace")) c->kill_grace = j.get("kill_grace").as_double();
+  if (j.has("limit_check")) c->limit_check = j.get("limit_check").as_double();
+  if (j.has("lease_max_seconds")) c->lease_max_seconds = j.get("lease_max_seconds").as_int();
+  if (j.get("metrics").is_array()) { c->metrics.clear(); for (const auto& m : j.get("metrics").arr()) c->metrics.push_back(m.str()); }
+  c->max.wall_seconds = 7200; c->max.cpu_seconds = 7200; c->max.mem_bytes = 8LL << 30; c->max.disk_bytes = 8LL << 30; c->max.log_bytes = 16LL << 20;
+  const Json& lim = j.get("limits");
+  auto limits = [&](const Json& o, Limits* L) {
+    L->wall_seconds = o.get("wall_seconds").as_int(L->wall_seconds); L->cpu_seconds = o.get("cpu_seconds").as_int(L->cpu_seconds);
+    L->mem_bytes = o.get("mem_bytes").as_int(L->mem_bytes); L->disk_bytes = o.get("disk_bytes").as_int(L->disk_bytes);
+    L->log_bytes = o.get("log_bytes").as_int(L->log_bytes);
+  };
+  limits(lim, &c->max);
+  c->max_inputs_bytes = lim.get("max_inputs_bytes").as_int(c->max_inputs_bytes);
+  limits(j.get("default_limits"), &c->def);
+  const Json& gc = j.get("gc");
+  c->gc_max_age = gc.get("max_age_seconds").as_int(c->gc_max_age); c->gc_max_total = gc.get("max_total_bytes").as_int(c->gc_max_total);
+  c->gc_interval = gc.get("interval").as_int(c->gc_interval);
+  for (const auto& kv : j.get("kinds").obj()) {
+    Kind k;
+    for (const auto& a : kv.second.get("argv").arr()) k.argv.push_back(a.str());
+    if (k.argv.empty() || k.argv[0].empty() || k.argv[0][0] != '/') { if (err) *err = "kind " + kv.first + " needs an absolute argv[0]"; return false; }
+    for (char ch : kv.first) if (!isalnum(static_cast<unsigned char>(ch)) && ch != '-' && ch != '_' && ch != '.') { if (err) *err = "bad kind name"; return false; }
+    k.arg_pattern = kv.second.get("arg_pattern").str(); k.description = kv.second.get("description").str();
+    k.max_args = static_cast<int>(kv.second.get("max_args").as_int(64));
+    for (const auto& e : kv.second.get("env").obj()) k.env[e.first] = e.second.str();
+    c->kinds[kv.first] = k;
+  }
+  if (c->allow_shell && !c->kinds.count("shell")) {
+    Kind k; k.argv = {"/bin/sh", "-c"}; k.max_args = 1; k.description = "arbitrary shell (operator enabled)";
+    c->kinds["shell"] = k;
+  }
+  if (c->state_dir.empty()) {
+    const char* home = getenv("HOME");
+    c->state_dir = geteuid() == 0 ? "/var/db/farmd" : std::string(home ? home : "/tmp") + "/.local/state/farmd";
+  }
+  if (!(c->sched.run > 0 && c->sched.run <= c->sched.reject && c->sched.reject <= 1.0)) { if (err) *err = "need 0 < thresholds.run <= thresholds.reject <= 1"; return false; }
+  if (c->shutdown_tasks != "keep" && c->shutdown_tasks != "stop") { if (err) *err = "bad shutdown_tasks"; return false; }
+  if (c->metrics.empty()) { if (err) *err = "metrics must not be empty"; return false; }
+  for (const auto& m : c->metrics) if (m != "cpu" && m != "mem" && m != "disk") { if (err) *err = "bad metric"; return false; }
+  if (c->sched.max_backlog < 0) { if (err) *err = "max_backlog must be >= 0"; return false; }
+  return true;
+}
+
+}  // namespace farmd
