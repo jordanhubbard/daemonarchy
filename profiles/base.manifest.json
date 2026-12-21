@@ -1,0 +1,80 @@
+{
+  "format": "daemonarchy-manifest/1",
+  "name": "base",
+  "version": "1.7.0",
+  "title": "Daemonarchy Base",
+  "description": "A console system with the tools to operate and rebuild it: the //:world base system and kernel, Nix, the installer and the make and pkg shims, ssh, ZFS boot environments and developer tools. No desktop.",
+  "default": false,
+  "arches": [
+    "amd64",
+    "aarch64"
+  ],
+  "installer": {
+    "min_disk_gib": 16,
+    "min_ram_mib": 2048
+  },
+  "roots": [
+    {
+      "ref": "world:members",
+      "note": "the base system, kernel and modules: every member of //:world for the architecture"
+    },
+    {
+      "ref": "bazel://pkgs/core/nix:nix",
+      "note": "Nix package manager 2.37 or later (NIX-001); not imported yet"
+    },
+    {
+      "ref": "bazel://system/installer:daemonarchy_install",
+      "note": "the installer (INSTALL-001); not yet a nix_pkg"
+    },
+    {
+      "ref": "bazel://system/shims:shims_nix",
+      "note": "thin make and pkg shims over Bazel and Nix"
+    },
+    {
+      "ref": "port:devel/git"
+    },
+    {
+      "ref": "port:lang/python3"
+    },
+    {
+      "ref": "port:lang/python312"
+    },
+    {
+      "ref": "port:databases/py-sqlite3"
+    },
+    {
+      "ref": "port:lang/lua54"
+    },
+    {
+      "ref": "port:sysutils/tmux"
+    },
+    {
+      "ref": "port:textproc/jq"
+    },
+    {
+      "ref": "port:ftp/curl"
+    },
+    {
+      "ref": "port:net/rsync"
+    },
+    {
+      "ref": "port:security/ca_root_nss"
+    },
+    {
+      "ref": "port:security/sudo"
+    },
+    {
+      "ref": "port:shells/bash"
+    }
+  ],
+  "build_dependencies": [
+    {
+      "ref": "port:devel/bazel9",
+      "note": "must match .bazelrc's pinned Bazel; a build worker needs it, the runtime system does not"
+    },
+    {
+      "ref": "port:java/openjdk21",
+      "note": "Bazel's JDK on FreeBSD"
+    }
+  ]
+}
