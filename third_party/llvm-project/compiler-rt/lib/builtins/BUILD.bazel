@@ -1,0 +1,23 @@
+
+
+# --- stand/ (Daemonarchy 1.7 BAZEL-001): sources and headers the boot loaders compile ---
+exports_files(glob(["*.c"]), visibility = ["//visibility:public"])
+filegroup(
+    name = "stand_hdrs",
+    srcs = glob(["*.h", "*.inc"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+# --- end stand/ ---
+
+# --- lib/libcompiler_rt, lib/libgcc_s, lib/libgcc_eh (Daemonarchy 1.7 BAZEL-001): all builtins sources and headers ---
+exports_files(
+    glob(["*/*.c", "*/*.S"]),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "rt_hdrs",
+    srcs = glob(["**/*.h", "**/*.inc"]),
+    visibility = ["//visibility:public"],
+)
+# --- end lib/libcompiler_rt ---

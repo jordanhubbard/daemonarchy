@@ -1,0 +1,19 @@
+# Sources and headers of smbfs, named by label from lib/libsmb.
+exports_files(
+    glob([
+        "lib/smb/*.c",
+        "lib/smb/*.h",
+        "include/*.h",
+        "include/netsmb/*.h",
+        "mount_smbfs/*.c",
+        "smbutil/*.c",
+        "smbutil/*.h",
+    ]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "mount_smbfs/mount_smbfs.8",
+    "smbutil/smbutil.1",
+])

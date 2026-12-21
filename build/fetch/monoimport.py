@@ -363,6 +363,7 @@ def read_slice(path):
         s = json.load(f)
     s.setdefault("select", [])
     s.setdefault("skip", [])
+    s.setdefault("select_list", [])  # text files (relative to the slice file) with one source path per line
     s.setdefault("drop_calls", [])
     s.setdefault("filter_member_lists", [])
     s.setdefault("extra_files", {})
@@ -388,6 +389,14 @@ def run_import(args):
                     # a table row names a file of the source tree (a path that is not there is a generated one)
                     if f[c] in present:
                         extra.add(f[c])
+    for lst in sl["select_list"]:
+        with open(os.path.join(os.path.dirname(os.path.abspath(args.slice)), lst), encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    if line in present:
+                        extra.add(line)
+    already = owned_origin(args.dest)
     selected = []
     skipped_excl, skipped_unmapped = {}, 0
     for mode, blob, path in rows:
@@ -400,6 +409,8 @@ def run_import(args):
             skipped_excl[why] = skipped_excl.get(why, 0) + 1
             continue
         new = pm.map(args.repo, path)
+        if new is not None and already.get(new) == path and path in extra and path not in sl_prefix_selected(sl, path):
+            continue  # another slice already imported this file (listed by a closure list)
         if new is None:
             skipped_unmapped += 1
             print("unmapped, not imported: %s" % path, file=sys.stderr)
@@ -422,6 +433,8 @@ def run_import(args):
     if clash and not getattr(args, "force", False):
         raise MapError("would overwrite files the importer does not own (hand-written?): %s%s" % (", ".join(clash[:8]), " ..." if len(clash) > 8 else ""))
     imported_pkgs = {os.path.dirname(p) for _, _, p, _ in selected if os.path.basename(p) in BUILD_NAMES}
+    # packages of earlier slices count as imported too (the member lists accumulate over slices)
+    imported_pkgs |= {os.path.dirname(old) for old in other.values() if os.path.basename(old) in BUILD_NAMES}
     rw = Rewriter(pm, args.repo, args.source, tops, imported_pkgs, prune=sl.get("prune_excluded_labels", False))
     prov = []
     written = 0
@@ -474,6 +487,11 @@ def run_import(args):
         "unmapped_paths": {k: len(v) for k, v in sorted(rw.ambiguous.items())},
     }
     print(json.dumps(summary, indent=1, sort_keys=True))
+
+
+def sl_prefix_selected(sl, path):
+    """{path} when a prefix of the slice's own select covers the path, else the empty set."""
+    return {path} if any((path + "/").startswith(_dirp(s)) or path == s for s in sl["select"]) else set()
 
 
 def rewrite_tsv(text, spec, pm, repo, rw):

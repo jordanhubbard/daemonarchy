@@ -1,0 +1,39 @@
+load("//pkgs/storage:zfs.bzl", "zfs_lib")
+
+# cddl/lib/libzfs_core/Makefile, read by hand: LIB=zfs_core, SHLIB_MAJOR=2, LIBADD=nvpair spl zutil, SRCS libzfs_core.c
+# os/freebsd/libzfs_core_ioctl.c along .PATH lib/libzfs_core, include, include/os/freebsd/zfs, module/os/freebsd/zfs.
+zfs_lib(
+    name = "zfs_core",
+    shlib_major = 2,
+    srcs = [
+        "//kernel/core/contrib/openzfs:lib/libzfs_core/libzfs_core.c",
+        "//kernel/core/contrib/openzfs:lib/libzfs_core/os/freebsd/libzfs_core_ioctl.c",
+    ],
+    copts = [
+        "-DNEED_SOLARIS_BOOLEAN",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-std=iso9899:1999",
+        "-DIN_BASE",
+        "-Ikernel/core/contrib/openzfs/include",
+        "-Ikernel/core/contrib/openzfs/lib/libzfs_core",
+        "-Ikernel/core/contrib/openzfs/lib/libzfs_core/common",
+        "-Ikernel/core/contrib/openzfs/lib/libspl/include/",
+        "-Ikernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+        "-Ikernel/core/contrib/openzfs/lib/libzpool/include",
+        "-Ikernel/core/contrib/openzfs/include/os/freebsd/zfs",
+        "-Isys",
+        "-Ipkgs/storage/compat/opensolaris/include",
+        "-Ikernel/core/contrib/openzfs/module/icp/include",
+        "-include",
+        "kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+        "-DHAVE_ISSETUGID",
+        "-include",
+        "drivers/native/zfs/zfs_config.h",
+    ],
+    shared_deps = [
+        "//pkgs/storage/libnvpair:libnvpair.so.2",
+        "//pkgs/storage/libspl:libspl.so.2",
+        "//pkgs/storage/libzutil:libzutil.so.2",
+    ],
+)

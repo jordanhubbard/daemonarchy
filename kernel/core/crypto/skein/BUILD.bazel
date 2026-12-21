@@ -1,0 +1,26 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+exports_files(["skein.c", "skein_block.c"])
+
+cc_library(
+    name = "skein_headers",
+    hdrs = glob(["*.h"]),
+    includes = ["."],
+    visibility = ["//visibility:public"],
+)
+
+# --- stand/ (Daemonarchy 1.7 BAZEL-001): sources and headers the boot loaders compile ---
+filegroup(
+    name = "stand_hdrs",
+    srcs = glob(["*.h"], allow_empty = True),
+    visibility = ["//visibility:public"],
+)
+# --- end stand/ ---
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "skein.h",
+    "skein_freebsd.h",
+    "skein_iv.h",
+    "skein_port.h",
+])

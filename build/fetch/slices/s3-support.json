@@ -1,0 +1,11 @@
+{
+  "description": "Slice 3 (MONO-001): headers, kernel and other source files the lib/, bin/ and sbin/ members read (sys, include, tools, krb5, secure ...)",
+  "select_list": [
+    "s3-support.files"
+  ],
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true
+}

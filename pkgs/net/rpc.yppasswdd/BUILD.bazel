@@ -1,0 +1,117 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/rpc.yppasswdd/Makefile: PROG=rpc.yppasswdd, SRCS=util.c yp_access.c yp_dblookup.c yp_dbwrite.c yp_error.c
+# yppasswdd_main.c yppasswdd_server.c ypxfr_misc.c + GENSRCS=yp.h yp_clnt.c yppasswd.h yppasswd_private.h
+# yppasswd_private_svc.c yppasswd_private_xdr.c yppasswd_svc.c; .PATH usr.sbin/ypserv usr.bin/chpass libexec/ypxfr and
+# include/rpcsvc; CFLAGS+= -fno-strict-aliasing -I usr.sbin/vipw -I usr.sbin/ypserv -I libexec/ypxfr -I. ;
+# LIBADD=rpcsvc crypt util, linked shared by path as shipped. RPCGEN=RPCGEN_CPP=cpp rpcgen -I -C, with the Makefile's
+# options per file (yppasswd_svc.c and yppasswd_private_svc.c through sed on _rpcsvcstate). The yppwupdate script is
+# install-time.
+# lib/libypclnt/Makefile generates its yppasswd_private code from this file too.
+exports_files(["yppasswd_private.x"])
+
+_LIBS = [
+    "//pkgs/libs/librpcsvc:librpcsvc.so.5",
+    "//pkgs/core/libcrypt:libcrypt.so.5",
+    "//pkgs/core/libutil:libutil.so.10",
+]
+
+_RPCGEN = "RPCGEN_CPP=/usr/bin/cpp /usr/bin/rpcgen -I -C "
+
+genrule(
+    name = "yp_h",
+    srcs = ["//pkgs/core/include/rpcsvc:yp.x"],
+    outs = ["yp.h"],
+    cmd = _RPCGEN + "-h -o $@ $(location //pkgs/core/include/rpcsvc:yp.x)",
+)
+
+genrule(
+    name = "yp_clnt_c",
+    srcs = ["//pkgs/core/include/rpcsvc:yp.x"],
+    outs = ["yp_clnt.c"],
+    cmd = _RPCGEN + "-DYPSERV_ONLY -l -o $@ $(location //pkgs/core/include/rpcsvc:yp.x)",
+)
+
+genrule(
+    name = "yppasswd_h",
+    srcs = ["//pkgs/core/include/rpcsvc:yppasswd.x"],
+    outs = ["yppasswd.h"],
+    cmd = _RPCGEN + "-h -o $@ $(location //pkgs/core/include/rpcsvc:yppasswd.x)",
+)
+
+genrule(
+    name = "yppasswd_svc_c",
+    srcs = ["//pkgs/core/include/rpcsvc:yppasswd.x"],
+    outs = ["yppasswd_svc.c"],
+    cmd = _RPCGEN + "-m $(location //pkgs/core/include/rpcsvc:yppasswd.x) | sed 's/static int _rpcsvcstate/int _rpcsvcstate/g' > $@",
+)
+
+genrule(
+    name = "yppasswd_private_h",
+    srcs = ["yppasswd_private.x"],
+    outs = ["yppasswd_private.h"],
+    cmd = _RPCGEN + "-h -o $@ $(location yppasswd_private.x)",
+)
+
+genrule(
+    name = "yppasswd_private_xdr_c",
+    srcs = ["yppasswd_private.x"],
+    outs = ["yppasswd_private_xdr.c"],
+    cmd = _RPCGEN + "-c -o $@ $(location yppasswd_private.x)",
+)
+
+genrule(
+    name = "yppasswd_private_svc_c",
+    srcs = ["yppasswd_private.x"],
+    outs = ["yppasswd_private_svc.c"],
+    cmd = _RPCGEN + "-m $(location yppasswd_private.x) | sed 's/static int _rpcsvcstate = _IDLE/extern int _rpcsvcstate/g' > $@",
+)
+
+cc_binary(
+    name = "rpc.yppasswdd",
+    srcs = [
+        "yppasswdd_extern.h",
+        "yppasswdd_main.c",
+        "yppasswdd_server.c",
+        ":yp_clnt_c",
+        ":yp_h",
+        ":yppasswd_h",
+        ":yppasswd_private_h",
+        ":yppasswd_private_svc_c",
+        ":yppasswd_private_xdr_c",
+        ":yppasswd_svc_c",
+        "//pkgs/core/ypxfr:yp_dbwrite.c",
+        "//pkgs/core/ypxfr:ypxfr_extern.h",
+        "//pkgs/core/ypxfr:ypxfr_misc.c",
+        "//pkgs/core/chpass:chpass.h",
+        "//pkgs/core/chpass:util.c",
+        "//pkgs/net/ypserv:yp_access.c",
+        "//pkgs/net/ypserv:yp_dblookup.c",
+        "//pkgs/net/ypserv:yp_error.c",
+        "//pkgs/net/ypserv:yp_extern.h",
+    ],
+    copts = [
+        "-fno-strict-aliasing",
+        "-Ipkgs/core/vipw",
+        "-Ipkgs/net/ypserv",
+        "-Ipkgs/core/ypxfr",
+        "-Ipkgs/core/chpass",
+        "-Ipkgs/net/rpc.yppasswdd",
+        "-I$(BINDIR)/pkgs/net/rpc.yppasswdd",
+    ],
+    deps = [
+        "//pkgs/libs/librpcsvc:rpcsvc_headers",
+        "//pkgs/core/libcrypt:crypt_headers",
+        "//pkgs/core/libutil:util_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "rpc.yppasswdd.8",
+    "yppwupdate",
+])
