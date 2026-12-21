@@ -5,7 +5,6 @@ WORLD_MEMBERS build on both CPUs; WORLD_MEMBERS_AMD64 and WORLD_MEMBERS_AARCH64 
 """
 
 WORLD_MEMBERS = [
-    "//kernel/core/crypto:test00",
     "//pkgs/containers/bhyve/slirp:bhyve-slirp-helper",
     "//pkgs/containers/bhyvectl:bhyvectl",
     "//pkgs/containers/hyperv/tools/kvp:hv_kvp_daemon",
@@ -217,7 +216,6 @@ WORLD_MEMBERS = [
     "//pkgs/core/jot:jot",
     "//pkgs/core/kbdcontrol:kbdcontrol",
     "//pkgs/core/kbdmap:kbdmap",
-    "//pkgs/core/kdump:kdump",
     "//pkgs/core/kenv:kenv",
     "//pkgs/core/kill:kill",
     "//pkgs/core/killall:killall",
@@ -863,7 +861,6 @@ WORLD_MEMBERS = [
     "//pkgs/core/ofed/librdmacm/rping:rping",
     "//pkgs/core/ofed/librdmacm/ucmatose:ucmatose",
     "//pkgs/core/ofed/librdmacm/udaddy:udaddy",
-    "//pkgs/core/ofed/opensm:opensm",
     "//pkgs/core/ofwdump:ofwdump",
     "//pkgs/core/pamtest:pamtest",
     "//pkgs/core/passwd:passwd",
@@ -1043,7 +1040,6 @@ WORLD_MEMBERS = [
     "//pkgs/core/who:who",
     "//pkgs/core/whois:whois",
     "//pkgs/core/wlandebug:wlandebug",
-    "//pkgs/core/wlanstat:wlanstat",
     "//pkgs/core/write:write",
     "//pkgs/core/xinstall:install",
     "//pkgs/core/xo:xo",
@@ -1306,7 +1302,6 @@ WORLD_MEMBERS = [
     "//pkgs/net/bluetooth/rtlbtfw:rtlbtfw",
     "//pkgs/net/bluetooth/sdpcontrol:sdpcontrol",
     "//pkgs/net/bluetooth/sdpd:sdpd",
-    "//pkgs/net/bsnmpd/bsnmpd:bsnmpd",
     "//pkgs/net/bsnmpd/gensnmptree:gensnmptree",
     "//pkgs/net/bsnmpd/modules/snmp_bridge:snmp_bridge.so.6",
     "//pkgs/net/bsnmpd/modules/snmp_hast:snmp_hast.so.6",
@@ -1460,7 +1455,6 @@ WORLD_MEMBERS = [
     "//pkgs/storage/fsck_msdosfs:fsck_msdosfs",
     "//pkgs/storage/fsdb:fsdb",
     "//pkgs/storage/fsirand:fsirand",
-    "//pkgs/storage/fstyp:fstyp",
     "//pkgs/storage/geom:geom",
     "//pkgs/storage/ggate/ggatec:ggatec",
     "//pkgs/storage/ggate/ggated:ggated",
@@ -1510,12 +1504,9 @@ WORLD_MEMBERS = [
     "//pkgs/storage/tunefs:tunefs",
     "//pkgs/storage/umount:umount",
     "//pkgs/storage/zfsbootcfg:zfsbootcfg",
-    "//tests/freebsd-tools/diag/prtblknos:prtblknos",
 ]
 
 WORLD_MEMBERS_AMD64 = [
-    "//pkgs/containers/bhyve:bhyve",
-    "//pkgs/containers/bhyveload:bhyveload",
     "//pkgs/core/apm:apm",
     "//pkgs/core/boot0cfg:boot0cfg",
     "//pkgs/core/btxld:btxld",
