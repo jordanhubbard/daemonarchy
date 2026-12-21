@@ -695,6 +695,14 @@ TEST_INPUTS = {
         "//build/dist:dist.py",
         "//system/installer:daemonarchy_install",
     ],
+    "installer_source_py": [
+        "//build/fetch:taxonomy-map.tsv",
+        "//:scripts/peer-discover.py",
+        "//:scripts/peer-fetch.py",
+        "//:tests/installer-apply.py",
+        "//build/dist:dist.py",
+        "//system/installer:daemonarchy_install",
+    ],
     "installer_manifests_py": [
         "//build/closure:manifest.py",
         "//build/closure:mkdist.py",

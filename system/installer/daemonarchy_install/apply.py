@@ -359,10 +359,48 @@ def h_verify(ctx, p):
         raise StepError("; ".join(problems[:10]) + (" (and %d more)" % (len(problems) - 10) if len(problems) > 10 else ""))
 
 
+def h_compat_links(ctx, p):
+    """The old ports and src path view, generated from the installed monorepo's taxonomy map (never from a layout written here)."""
+    from . import source
+    path = _host(p["target"], "usr/src", p["map"])
+    try:
+        rows = source.parse_map(_read(path))
+    except OSError:
+        ctx.log("no taxonomy map at /usr/src/%s: no compatibility links" % p["map"])
+        return
+    except source.MapError as e:
+        raise StepError(str(e))
+    links, skipped = source.compat_links(rows)
+    try:
+        n = source.apply_links(p["target"], links)
+    except (source.MapError, OSError) as e:
+        raise StepError(str(e))
+    ctx.log("%d compatibility links (skipped: %s)" % (n, ", ".join("%s %d" % kv for kv in sorted(skipped.items())) or "none"))
+
+
+def h_migration_report(ctx, p):
+    d = _host(p["target"], "var/db/daemonarchy/migration")
+    _atomic_write(os.path.join(d, "source-report.txt"), p["text"])
+    _atomic_write(os.path.join(d, "source-report.json"), json.dumps(p["survey"], sort_keys=True, indent=1) + "\n")
+    ctx.log("survey written to %s" % d)
+
+
+def h_verify_migration(ctx, p):
+    t, problems = p["target"], []
+    if not os.path.isfile(_host(t, "usr/src", p["map"])):
+        problems.append("the new /usr/src has no %s" % p["map"])
+    for old in p["kept"]:
+        if not os.path.isdir(_host(t, old.lstrip("/"))) or not os.listdir(_host(t, old.lstrip("/"))):
+            problems.append("the kept tree %s is missing or empty" % old)
+    if problems:
+        raise StepError("; ".join(problems))
+
+
 HANDLERS = {"preflight": h_preflight, "capacity-check": h_capacity, "fetch-set": h_fetch, "unpack-set": h_unpack,
             "layout-files": h_layout, "create-generation": h_generation, "write-boot-entry": h_boot_entry,
             "install-interim-loader": h_interim_loader, "write-config": h_config, "write-crash-settings": h_crash,
-            "create-accounts": h_accounts, "verify-install": h_verify}
+            "create-accounts": h_accounts, "verify-install": h_verify, "compat-links": h_compat_links,
+            "write-migration-report": h_migration_report, "verify-migration": h_verify_migration}
 
 
 # ------------------------------------------------------------------ runner

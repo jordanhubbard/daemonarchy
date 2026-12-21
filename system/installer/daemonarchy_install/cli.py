@@ -7,7 +7,7 @@ import os
 import platform
 import sys
 
-from . import apply as applymod, catalog, config as cfg, frontend, inventory, manifests, model, plan as planner, render
+from . import apply as applymod, catalog, config as cfg, frontend, inventory, manifests, migrate as migmod, model, plan as planner, render
 
 
 def _load(path):
@@ -90,6 +90,15 @@ def main(argv=None):
     i.add_argument("--dry-run", action="store_true")
     i.add_argument("--resume", action="store_true")
     _common(i)
+    m = sub.add_parser("migrate-source", help="move an installed machine from the old /usr/src and /usr/ports to the monorepo (never destroys)")
+    m.add_argument("--config", required=True)
+    m.add_argument("--root", default="/", help="the system's root (default /)")
+    m.add_argument("--arch", choices=model.ARCHES, default=applymod.MACHINES.get(platform.machine()))
+    m.add_argument("--dry-run", action="store_true", help="survey the old trees and print the plan; change nothing")
+    m.add_argument("--events", default="-")
+    m.add_argument("--state", default="/tmp/daemonarchy-migrate-state.json")
+    m.add_argument("--keep-on-failure", action="store_true")
+    m.add_argument("--resume", action="store_true")
     p = sub.add_parser("plan", help="print what an install would do; changes nothing")
     p.add_argument("--config", required=True)
     p.add_argument("--disks", required=True, help='JSON {"disks": [...]} as the installer environment reports them')
@@ -101,6 +110,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.verb in ("install", "interactive"):
         return _front(args)
+    if args.verb == "migrate-source":
+        return _migrate(args)
     try:
         config = cfg.load(args.config)
         disks = {d["name"]: disk_from_json(d) for d in _load(args.disks)["disks"]}
@@ -113,6 +124,47 @@ def main(argv=None):
         print("install refused: %s" % e, file=sys.stderr)
         return 2
     sys.stdout.write(render.plan_json(plan) if args.json else render.plan_text(plan))
+    return 0
+
+
+def _migrate(args):
+    from . import distlib
+    try:
+        data = _load(args.config)
+        config = migmod.migrate_config(data)
+        sv = migmod.survey(args.root, data.get("pool", ""))
+        config.pool = sv.pool
+        info = None
+        if config.source == "set":
+            class _P:                                   # frontend.source_info_for reads the profile only for its source_set
+                source_set, id = "", "migrate-source"
+            info = frontend.source_info_for(config, _P, distlib.load(), args.arch)
+        plan = migmod.build_plan(config, sv, info, args.arch, args.root)
+    except (cfg.ConfigError, catalog.CatalogError, migmod.MigrateError, KeyError, ValueError, OSError, ImportError) as e:
+        print("migration refused: %s" % e, file=sys.stderr)
+        return 2
+    except Exception as e:
+        if type(e).__name__ == "DistError":
+            print("migration refused: %s" % e, file=sys.stderr)
+            return 2
+        raise
+    if args.dry_run:
+        sys.stdout.write(migmod.plan_text(plan, sv))
+        return 0
+    events = sys.stdout if args.events == "-" else open(args.events, "a", encoding="utf-8")
+    ctx = applymod.Context(config, events=events, state_path=args.state, keep_on_failure=args.keep_on_failure,
+                           log=lambda m: print(m, file=sys.stderr))
+    try:
+        applymod.Runner(ctx).run(plan, resume=args.resume)
+    except applymod.InstallFailed as e:
+        print("migration failed: %s" % e, file=sys.stderr)
+        if e.undo_errors:
+            print("could not be undone: %s" % "; ".join(e.undo_errors), file=sys.stderr)
+        return 1
+    finally:
+        if events is not sys.stdout:
+            events.close()
+    print("migrated: the old trees are kept at %s" % ", ".join(sorted(plan.summary["kept"].values())) or "nowhere", file=sys.stderr)
     return 0
 
 

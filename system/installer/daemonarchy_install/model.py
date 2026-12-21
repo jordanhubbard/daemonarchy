@@ -58,6 +58,7 @@ class Profile:
     description: str = ""
     manifest: str = ""          # digest of the distribution manifest this profile was made from ("" in a catalog that has none)
     default: bool = False       # the manifest's ``default``: preselected when it is the only default for the architecture
+    source_set: str = ""        # optional: digest of the set that carries the monorepo source tree for this profile
 
 
 @dataclass

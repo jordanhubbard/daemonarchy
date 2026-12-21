@@ -69,6 +69,9 @@ class InstallConfig:
     allow_unsigned_dev: bool = False            # development only; marks the install
     manifest: str = ""                          # a manifest digest, a name on the medium, or a path or http(s) URL of a manifest file
     confirm_unverified_manifest: bool = False   # the operator accepts a manifest that no trusted key signed
+    source: str = "none"                        # the monorepo in /usr/src: "none", "set" (a signed DIST-001 set) or "git" (a clone)
+    source_set: str = ""                        # digest of the set that carries the monorepo; "" with source "set": the profile's
+    source_git: str = ""                        # the repository to clone with source "git" (https URL); not signature-checked
     crash_reporting: CrashReporting = field(default_factory=CrashReporting)
 
     def redacted(self):
@@ -153,7 +156,7 @@ def parse(data):
     _need(data.get("format", FORMAT) == FORMAT, "format", "unsupported; expected %s" % FORMAT)
     known = {"format", "disk", "profile", "confirm_erase", "hostname", "timezone", "locale", "pool", "boot_environment",
              "esp_mib", "swap_mib", "compression", "accounts", "root_password_hash", "network", "sources", "trusted_keys",
-             "allow_unsigned_dev", "crash_reporting", "manifest", "confirm_unverified_manifest"}
+             "allow_unsigned_dev", "crash_reporting", "manifest", "confirm_unverified_manifest", "source", "source_set", "source_git"}
     extra = sorted(set(data) - known)
     _need(not extra, extra[0] if extra else "config", "unknown field")
     disk = _str(data, "disk")
@@ -186,6 +189,13 @@ def parse(data):
     manifest = _str(data, "manifest")
     _need(not manifest or manifest.startswith(("http://", "https://", "/", "./")) or re.fullmatch(r"[a-z0-9][a-z0-9._-]*", manifest) is not None,
           "manifest", "must be a manifest digest or name, a path or an http(s) URL")
+    source = _str(data, "source", "none")
+    _need(source in ("none", "set", "git"), "source", "must be none, set or git")
+    source_set, source_git = _str(data, "source_set"), _str(data, "source_git")
+    _need(not source_set or re.fullmatch(r"[0-9a-f]{64}", source_set) is not None, "source_set", "must be a SHA-256 hex digest")
+    _need(source == "git" or not source_git, "source_git", "is only for source git")
+    _need(source != "git" or source_git.startswith("https://"), "source_git", "source git needs an https URL")
+    _need(source == "set" or not source_set, "source_set", "is only for source set")
     keys = _strs(data, "trusted_keys")
     for k in keys:
         _need(re.fullmatch(r"[A-Za-z0-9_.@:-]+:[A-Za-z0-9+/=]+", k) is not None, "trusted_keys", "not a name:base64 public key")
@@ -195,6 +205,7 @@ def parse(data):
         compression=comp, accounts=accounts, root_password_hash=rh, network=parse_network(data.get("network", {})),
         sources=sources, trusted_keys=keys, allow_unsigned_dev=_bool(data, "allow_unsigned_dev"),
         manifest=manifest, confirm_unverified_manifest=_bool(data, "confirm_unverified_manifest"),
+        source=source, source_set=source_set, source_git=source_git,
         crash_reporting=CrashReporting(_bool(cr, "install_failures"), _bool(cr, "platform_success")))
 
 

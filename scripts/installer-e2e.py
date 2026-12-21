@@ -89,6 +89,24 @@ def _load_mkdist():
     return mod
 
 
+def _sign_set(dist, dist_dir, digest, seed, keyname):
+    """Sign every path of the set and the set itself with the throwaway key (what a release step would do with a real one)."""
+    sm_path = os.path.join(dist_dir, "sets", digest + ".json")
+    with open(sm_path) as f:
+        sm = json.load(f)
+    for d in sm["paths"]:
+        mp = os.path.join(dist_dir, "paths", d + ".json")
+        with open(mp) as f:
+            m = json.load(f)
+        fp = dist.fingerprint(m["storePath"], m["narHash"], m["narSize"], m["references"])
+        m["signatures"] = ["%s:%s" % (keyname, base64.b64encode(sign(seed, fp.encode())[1]).decode())]
+        with open(mp, "wb") as f:
+            f.write(dist.canonical(m))
+    sm["signatures"] = ["%s:%s" % (keyname, base64.b64encode(sign(seed, (verify.SET_MESSAGE % digest).encode())[1]).decode())]
+    with open(sm_path, "wb") as f:
+        f.write(dist.canonical(sm))
+
+
 def cmd_mkset(a):
     """Build the set of ``profiles/base.manifest.json`` with the manifest-to-set tool (build/closure/mkdist.py).
 
@@ -117,20 +135,17 @@ def cmd_mkset(a):
     seed = os.urandom(32)                      # throwaway; never written
     pk, _ = sign(seed, b"")
     keyname = "e2e-throwaway-1"
-    sm_path = os.path.join(dist_dir, "sets", digest + ".json")
-    with open(sm_path) as f:
-        sm = json.load(f)
-    for d in sm["paths"]:
-        mp = os.path.join(dist_dir, "paths", d + ".json")
-        with open(mp) as f:
-            m = json.load(f)
-        fp = dist.fingerprint(m["storePath"], m["narHash"], m["narSize"], m["references"])
-        m["signatures"] = ["%s:%s" % (keyname, base64.b64encode(sign(seed, fp.encode())[1]).decode())]
-        with open(mp, "wb") as f:
-            f.write(dist.canonical(m))
-    sm["signatures"] = ["%s:%s" % (keyname, base64.b64encode(sign(seed, (verify.SET_MESSAGE % digest).encode())[1]).decode())]
-    with open(sm_path, "wb") as f:
-        f.write(dist.canonical(sm))
+    _sign_set(dist, dist_dir, digest, seed, keyname)
+    # a small monorepo as its own signed set: the real taxonomy map (the installer generates the compatibility links from it) and a README
+    tree = os.path.join(out, "monotree")
+    for rel in ("build/fetch/taxonomy-map.tsv",):
+        os.makedirs(os.path.dirname(os.path.join(tree, "usr", "src", rel)), exist_ok=True)
+        shutil.copy(os.path.join(ROOT, rel), os.path.join(tree, "usr", "src", rel))
+    with open(os.path.join(tree, "usr", "src", "README"), "w") as f:
+        f.write("end-to-end test monorepo\n")
+    mono = mkset.make_package(tree, {"name": "monorepo-src", "version": "1", "include": ["usr"], "dirs": []}, store_dir)
+    sdigest = dist.pack(dist.ChunkStore(dist_dir, dist.Zstd()), [mono], "monorepo-src", "1.7.0-test", abi=abi, stratum="source")
+    _sign_set(dist, dist_dir, sdigest, seed, keyname)
     # the choice list, written by mkdist as the spec says; the manifest itself is already at dist/manifests/<digest>.json.
     # Nothing signs the manifest: the signed set that names its digest is what makes it trusted.
     with open(os.path.join(dist_dir, "catalog.json"), "w") as f:
@@ -140,7 +155,7 @@ def cmd_mkset(a):
     shutil.rmtree(store_dir)
     st = dist.stat_set(digest, [dist_dir])
     print("set %s: %d paths, %d bytes, %d chunks" % (digest, st["paths"], st["narBytes"], st["uniqueChunks"]))
-    for name, value in (("set-digest", digest), ("manifest-digest", res["manifest"])):
+    for name, value in (("set-digest", digest), ("manifest-digest", res["manifest"]), ("source-set-digest", sdigest)):
         with open(os.path.join(out, name), "w") as f:
             f.write(value + "\n")
 
@@ -161,6 +176,9 @@ def cmd_install(a):
     cfgd = {"disk": None, "profile": "", "manifest": mdigest, "confirm_erase": None, "hostname": a.hostname, "timezone": "UTC",
             "pool": a.pool, "esp_mib": 512, "swap_mib": 0, "root_password_hash": _unusable_hash(),
             "sources": [os.path.abspath(a.dist)], "trusted_keys": [key], "crash_reporting": {"install_failures": True}}
+    if a.source == "set":              # the monorepo on its own dataset, from the signed source set made by mkset
+        with open(os.path.join(a.dist, "..", "source-set-digest")) as f:
+            cfgd["source"], cfgd["source_set"] = "set", f.read().strip()
     mpath = os.path.join(os.path.abspath(a.dist), "manifests", mdigest + ".json")
     with open(mpath, "rb") as f:
         original = f.read()
@@ -186,6 +204,8 @@ def cmd_install(a):
                             "--disks", os.path.join(work, "disks.json"), "--arch", a.arch, "--ram-mib", str(a.ram_mib),
                             "--altroot", a.altroot, "--events", os.path.join(work, "events.log")] + (["--keep-on-failure"] if a.keep else []), env=env)
         status = r.returncode
+        if status == 0 and a.check:
+            status = check_install(a, md)
     finally:
         with open(mpath, "wb") as f:
             f.write(original)
@@ -196,6 +216,132 @@ def cmd_install(a):
                 subprocess.run(["zpool", "export", "-f", a.pool], stderr=subprocess.DEVNULL)
             run(["mdconfig", "-d", "-u", md.replace("md", "")])
     print("install exit status %d; image %s" % (status, image))
+    return status
+
+
+def sh(argv, check=True):
+    print("+ " + " ".join(argv), file=sys.stderr)
+    r = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if check and r.returncode:
+        raise RuntimeError("%s: %s" % (" ".join(argv), r.stdout.strip()))
+    return r.stdout
+
+
+def import_pool(a):
+    """Import the installed pool under the altroot without mounting anything, then mount the boot environment (never ``zfs mount -a``)."""
+    sh(["zpool", "import", "-f", "-N", "-R", a.altroot, a.pool])
+    sh(["zfs", "mount", "%s/ROOT/default" % a.pool])
+
+
+def export_pool(a):
+    for ds in sh(["zfs", "list", "-H", "-o", "name", "-r", a.pool]).split()[::-1]:
+        sh(["zfs", "unmount", ds], check=False)
+    sh(["zpool", "export", a.pool])
+
+
+def check_install(a, md):
+    """Look inside the installed pool: the monorepo dataset, its content, the generated links, the record. Prints what it saw; fails on a miss."""
+    problems = []
+    import_pool(a)
+    try:
+        if a.source == "set":
+            sh(["zfs", "mount", "%s/monorepo" % a.pool])
+        print(sh(["zfs", "list", "-o", "name,mountpoint,canmount,mounted", "-r", a.pool]))
+        want = []
+        if a.source == "set":
+            want = ["usr/src/README", "usr/src/build/fetch/taxonomy-map.tsv"]
+            for link in ("usr/ports/security/opendoas", "usr/compat/src/usr.bin/apply"):
+                p = os.path.join(a.altroot, link)
+                print("%s -> %s" % (link, os.readlink(p) if os.path.islink(p) else "MISSING"))
+                if not os.path.islink(p):
+                    problems.append(link)
+            n = sum(len(f) for _r, _d, f in os.walk(os.path.join(a.altroot, "usr/ports")))
+            print("links under usr/ports: %d" % n)
+        for rel in want + ["var/db/daemonarchy/distribution.json"]:
+            ok = os.path.isfile(os.path.join(a.altroot, rel))
+            print("%s %s" % ("present" if ok else "MISSING", rel))
+            if not ok:
+                problems.append(rel)
+        has = "%s/monorepo" % a.pool in sh(["zfs", "list", "-H", "-o", "name", "-r", a.pool]).split()
+        if has != (a.source == "set"):
+            problems.append("monorepo dataset presence is %s" % has)
+    finally:
+        export_pool(a)
+    if problems:
+        print("CHECK FAILED: %s" % ", ".join(problems), file=sys.stderr)
+        return 1
+    print("CHECK OK")
+    return 0
+
+
+def cmd_migrate(a):
+    """Take an installed image (installed WITHOUT a source), give it the old layout (datasets usr/src and usr/ports with files), then migrate."""
+    if os.geteuid() != 0:
+        sys.exit("migrate-test needs root")
+    with open(os.path.join(a.dist, "..", "public-key")) as f:
+        key = f.read().strip()
+    with open(os.path.join(a.dist, "..", "source-set-digest")) as f:
+        sdigest = f.read().strip()
+    md = sh(["mdconfig", "-a", "-t", "vnode", "-f", os.path.abspath(a.image)]).strip()
+    status = 1
+    try:
+        import_pool(a)
+        pool = a.pool
+        def make(ds, *opts):                    # idempotent: an earlier run may have left the old layout in the image
+            if subprocess.run(["zfs", "list", ds], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+                sh(["zfs", "create", "-u"] + list(opts) + [ds])
+        make(pool + "/usr", "-o", "mountpoint=none", "-o", "canmount=off")
+        for name, files in (("src", {"Makefile": "all:\n", "sys/kern.c": "int main;\n", "LOCAL-NOTES": "my own work\n"}),
+                            ("ports", {"INDEX": "idx\n", "www/chromium/Makefile": "port\n"})):
+            make("%s/usr/%s" % (pool, name), "-o", "mountpoint=/usr/" + name)
+            sh(["zfs", "mount", "%s/usr/%s" % (pool, name)], check=False)
+            for rel, data in files.items():
+                p = os.path.join(a.altroot, "usr", name, rel)
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                with open(p, "w") as f:
+                    f.write(data)
+        work = os.path.join(os.path.dirname(os.path.abspath(a.image)), "e2e-work")
+        os.makedirs(work, exist_ok=True)
+        cfgp = os.path.join(work, "migrate.json")
+        with open(cfgp, "w") as f:
+            json.dump({"pool": pool, "source": "set", "source_set": sdigest, "sources": [os.path.abspath(a.dist)], "trusted_keys": [key]}, f)
+        env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "system", "installer"))
+        base = [sys.executable, "-m", "daemonarchy_install", "migrate-source", "--config", cfgp, "--root", a.altroot, "--arch", a.arch,
+                "--events", os.path.join(work, "migrate-events.log")]
+        print("---- dry run")
+        subprocess.run(base + ["--dry-run"], env=env, check=True)
+        print("---- migration")
+        r = subprocess.run(base, env=env)
+        if r.returncode:
+            return r.returncode
+        print("---- after")
+        print(sh(["zfs", "list", "-o", "name,mountpoint,canmount,mounted,readonly", "-r", pool]))
+        print(sh(["zfs", "list", "-t", "snapshot", "-H", "-o", "name", "-r", pool]))
+        problems = []
+        for rel, want in (("usr/old/src/LOCAL-NOTES", "my own work\n"), ("usr/old/src/sys/kern.c", "int main;\n"), ("usr/old/ports/www/chromium/Makefile", "port\n"),
+                          ("usr/src/README", "end-to-end test monorepo\n")):
+            try:
+                got = open(os.path.join(a.altroot, rel)).read()
+            except OSError as e:
+                got = "MISSING %s" % e
+            print("%s %s" % ("ok     " if got == want else "BAD    ", rel))
+            if got != want:
+                problems.append(rel)
+        if os.path.exists(os.path.join(a.altroot, "usr/src/LOCAL-NOTES")):
+            problems.append("old content visible in the new /usr/src")
+        ro = sh(["zfs", "get", "-H", "-o", "value", "readonly", pool + "/usr-src.pre-mono"]).strip()
+        if ro != "on":
+            problems.append("old src not read-only")
+        if os.readlink(os.path.join(a.altroot, "usr/ports/security/opendoas")) != "/usr/src/pkgs/security/opendoas":
+            problems.append("compat link")
+        print("MIGRATION CHECK FAILED: %s" % problems if problems else "MIGRATION CHECK OK")
+        status = 1 if problems else 0
+    finally:
+        try:
+            export_pool(a)
+        except Exception as e:                  # the pool may not be imported: report and go on to detach
+            print("export: %s" % e, file=sys.stderr)
+        sh(["mdconfig", "-d", "-u", md.replace("md", "")], check=False)
     return status
 
 
@@ -260,8 +406,16 @@ def main(argv=None):
     i.add_argument("--altroot", default="/mnt/e2e")
     i.add_argument("--arch", required=True, choices=["amd64", "aarch64"])
     i.add_argument("--ram-mib", type=int, default=4096)
+    i.add_argument("--source", choices=["none", "set"], default="none", help="also install the monorepo from the signed source set")
+    i.add_argument("--check", action="store_true", help="after installing, import the pool and look inside (the monorepo dataset, its content, the links)")
     i.add_argument("--tamper", action="store_true", help="change the manifest served under its digest: the install must be refused")
     i.add_argument("--keep", action="store_true", help="keep the target mounted and the state on failure, to look at it")
+    g = sub.add_parser("migrate-test")
+    g.add_argument("--dist", required=True)
+    g.add_argument("--image", required=True)
+    g.add_argument("--pool", default="e2epool")
+    g.add_argument("--altroot", default="/mnt/e2e")
+    g.add_argument("--arch", required=True, choices=["amd64", "aarch64"])
     b = sub.add_parser("boot")
     b.add_argument("--image", required=True)
     b.add_argument("--arch", required=True, choices=["amd64", "aarch64"])
@@ -275,7 +429,7 @@ def main(argv=None):
     b.add_argument("--cpu", default="max")
     b.add_argument("--mem", type=int, default=2048)
     a = ap.parse_args(argv)
-    return {"mkset": lambda x: cmd_mkset(x) or 0, "install": cmd_install, "boot": cmd_boot}[a.verb](a)
+    return {"mkset": lambda x: cmd_mkset(x) or 0, "install": cmd_install, "boot": cmd_boot, "migrate-test": cmd_migrate}[a.verb](a)
 
 
 if __name__ == "__main__":

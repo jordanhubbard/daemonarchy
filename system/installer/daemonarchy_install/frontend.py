@@ -46,6 +46,21 @@ def set_info_for(profile, config, dist, arch):
     return catalog.set_info(profile.set_digest, sm, pms, arch, status)
 
 
+def source_info_for(config, profile, dist, arch):
+    """The monorepo source set (``config.source == "set"``): its digest from the configuration or the profile, summarised like a set
+    with its signature checked. None for other source choices."""
+    if config.source != "set":
+        return None
+    digest = config.source_set or profile.source_set
+    if not digest:
+        raise catalog.CatalogError("source set requested: set source_set in the configuration (the profile %s names none)" % profile.id)
+    src = applymod._sources(None, dist, config.sources)
+    sm = src.manifest("sets", digest)
+    pms = {d: src.manifest("paths", d) for d in sm["paths"]}
+    status = verify.set_signature_status(sm, digest, config.trusted_keys, config.allow_unsigned_dev)
+    return catalog.set_info(digest, sm, pms, arch, status)
+
+
 def machine_ram():
     """Physical memory in bytes (FreeBSD ``hw.physmem``)."""
     out = subprocess.run(["sysctl", "-n", "hw.physmem"], stdout=subprocess.PIPE, text=True).stdout.strip()
@@ -171,6 +186,14 @@ def interview(p, disks, profiles, arch, sources=(), trusted_keys=(), chosen=None
     if p.yesno("Use DHCP for the network", True) is False:
         out["network"] = {"mode": "static", "interface": p.ask("Interface"), "address": p.ask("Address (e.g. 192.0.2.10/24)"),
                           "gateway": p.ask("Gateway"), "dns": [x for x in p.ask("DNS servers (space separated)").split() if x]}
+    if p.yesno("Install the Daemonarchy source tree (the monorepo) in /usr/src", False):
+        how = p.choose("Where does the source come from", [("set", "a signed set from the install sources (recommended)"),
+                                                            ("git", "a git clone over the network (not signature-checked)")])
+        out["source"] = how
+        if how == "git":
+            out["source_git"] = p.ask("Repository URL (https)")
+        elif not (chosen and chosen.source_set):
+            out["source_set"] = p.ask("Digest of the source set")
     p.say(PRIVACY)
     out["crash_reporting"] = {"install_failures": p.yesno("Offer to file an issue if the installation fails"),
                               "platform_success": p.yesno("Also offer to file an issue when this hardware installs successfully")}
@@ -222,7 +245,8 @@ def prepare(config, disks, arch, ram, catalog_path=None, dist=None, altroot=None
     if config.disk not in by_name:
         raise planner.PlanError("no disk %s; found: %s" % (config.disk, ", ".join(sorted(by_name)) or "none"))
     kw = {"altroot": altroot} if altroot else {}
-    plan = planner.build_plan(config, by_name[config.disk], profiles, info, arch, ram, **kw)
+    plan = planner.build_plan(config, by_name[config.disk], profiles, info, arch, ram,
+                              source_info=source_info_for(config, profile, dist, arch), **kw)
     if m is not None:
         plan.summary["manifest"] = "%s %s (%s, %s)" % (m.name, m.digest[:12], m.origin, m.trust)
         if m.needs_confirmation:

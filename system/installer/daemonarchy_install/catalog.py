@@ -36,9 +36,10 @@ def parse_catalog(data):
         _need(isinstance(gib, int) and gib > 0 and isinstance(ram, int) and ram > 0, "catalog: %s: bad minimums" % pid)
         man = p.get("manifest", "")
         _need(man == "" or (isinstance(man, str) and DIGEST.match(man) is not None), "catalog: %s: manifest must be a SHA-256 hex digest" % pid)
+        _need(p.get("source_set", "") == "" or DIGEST.match(str(p["source_set"])) is not None, "catalog: %s: source_set must be a SHA-256 hex digest" % pid)
         _need(isinstance(p.get("default", False), bool), "catalog: %s: default must be true or false" % pid)
         out.append(Profile(pid, str(p.get("title", pid)), p["arch"], p["set"], str(p.get("abi", "")), gib * GIB,
-                           ram * MIB, bool(p.get("desktop", False)), str(p.get("description", "")), man, bool(p.get("default", False))))
+                           ram * MIB, bool(p.get("desktop", False)), str(p.get("description", "")), man, bool(p.get("default", False)), str(p.get("source_set", ""))))
     for arch in ARCHES:                  # zero or one default per architecture
         d = [p.id for p in out if p.default and p.arch == arch]
         _need(len(d) <= 1, "catalog: two default profiles for %s: %s" % (arch, " and ".join(d)))

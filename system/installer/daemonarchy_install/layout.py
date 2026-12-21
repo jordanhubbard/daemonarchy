@@ -11,6 +11,7 @@ from .model import GIB, MIB
 ZFS_FLOOR = 8 * GIB       # the pool needs at least this much after the ESP and swap
 ESP_LABEL, SWAP_LABEL, ZFS_LABEL = "daemonarchy-efi", "daemonarchy-swap", "daemonarchy-zfs"
 ALTROOT = "/mnt"
+SOURCE_DATASET, SOURCE_MOUNT = "monorepo", "/usr/src"
 
 
 class LayoutError(ValueError):
@@ -51,8 +52,8 @@ def partitions(esp_mib, swap_mib):
     return parts
 
 
-def datasets(be):
-    return [
+def datasets(be, source=False):
+    out = [
         Dataset("ROOT", "none", "off", in_boot_environment=False),
         Dataset("ROOT/%s" % be, "/", "noauto"),
         # The store only grows and every boot environment shares it, so it lives outside them.
@@ -63,6 +64,11 @@ def datasets(be):
         Dataset("var/log", "/var/log", options=("exec=off", "setuid=off"), in_boot_environment=False),
         Dataset("var/tmp", "/var/tmp", options=("setuid=off",), in_boot_environment=False),
     ]
+    if source:
+        # The monorepo is the single source view (the old src and ports datasets are one tree now). Shared by every boot environment,
+        # created with -u and mounted in order like the others. Builds never write here: outputs go to /usr/obj and the Bazel output root.
+        out.append(Dataset(SOURCE_DATASET, SOURCE_MOUNT, options=("setuid=off",), in_boot_environment=False))
+    return out
 
 
 def plan_layout(config, disk, min_disk):
@@ -90,7 +96,7 @@ def plan_layout(config, disk, min_disk):
         warnings.append("swap is more than a quarter of the disk")
     if disk.removable:
         warnings.append("%s is removable: the system will not boot if it is unplugged" % disk.name)
-    return Layout(disk.name, partitions(config.esp_mib, config.swap_mib), config.pool, datasets(config.boot_environment), warnings)
+    return Layout(disk.name, partitions(config.esp_mib, config.swap_mib), config.pool, datasets(config.boot_environment, config.source != "none"), warnings)
 
 
 def part_dev(disk, index):
