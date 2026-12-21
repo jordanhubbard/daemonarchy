@@ -3,7 +3,7 @@ load("//build:lib.bzl", "shared_link")
 
 # usr.bin/ofed/opensm/Makefile, read by hand: PROG=opensm, SRCS= the 84 osm_*.c, main.c and st.c files of contrib/ofed/opensm/opensm (.PATH) and
 # osm_qos_parser_l.l and osm_qos_parser_y.y (bsd.dep.mk: `lex -o` and `yacc -d -o`, which writes osm_qos_parser_y.h for the lexer to include);
-# CFLAGS -I contrib/ofed/opensm -DHAVE_CONFIG_H=1 and the infiniband headers of the build host; LIBADD=opensm osmvendor osmcomp wrap pthread
+# CFLAGS -I contrib/ofed/opensm -DHAVE_CONFIG_H=1 and the infiniband headers of the build host; LIBADD=opensm osmvendor osmcomp pthread (wrap is dropped: tcp_wrappers is not part of 1.7, so HAVE_LIBWRAP is off in config.h)
 # (shared by path). The build host's system does not install it, so there is no installed binary to compare with.
 _LIBS = [
     "//pkgs/devel/ofed-libs/libopensm:libopensm.so.5",

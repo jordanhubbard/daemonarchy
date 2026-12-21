@@ -23,7 +23,7 @@ zfs_prog(
     copts = [
         "-DWITH_ICONV",
         "-DHAVE_ZFS",
-        "-Isys",
+        "-Ipkgs/kernel/core",
     ],
     shared_deps = [
         "//pkgs/filesystems/libgeom:libgeom.so.5",

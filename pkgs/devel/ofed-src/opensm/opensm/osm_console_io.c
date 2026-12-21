@@ -48,7 +48,9 @@
 
 #define _WITH_GETLINE		/* for getline */
 #ifdef ENABLE_OSM_CONSOLE_LOOPBACK
+#ifdef HAVE_LIBWRAP
 #include <tcpd.h>
+#endif
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -166,9 +168,14 @@ int cio_open(osm_console_t * p_oct, int new_fd, osm_log_t * p_log)
 int is_authorized(osm_console_t * p_oct)
 {
 	/* allowed to use the console? */
+#ifdef HAVE_LIBWRAP
 	p_oct->authorized = !is_remote(p_oct->client_type) ||
 	    hosts_ctl((char *)OSM_DAEMON_NAME, p_oct->client_hn, p_oct->client_ip,
 		      (char *)STRING_UNKNOWN);
+#else
+	/* Daemonarchy 1.7 has no tcp_wrappers: only local consoles are authorized. */
+	p_oct->authorized = !is_remote(p_oct->client_type);
+#endif
 	return p_oct->authorized;
 }
 #endif

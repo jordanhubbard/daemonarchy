@@ -15,14 +15,3 @@
 //drivers/native/aout/...  # sys/modules/aout: a.out support is not built for amd64 or arm64
 //third_party/pnpinfo:pnpinfo  # contrib/pnpinfo: not part of the world
 //tests/linuxabi:linuxabi_conformance  # hand-written conformance test, not a program of the system
-
-# Slice 4 programs that do not build yet; each needs a follow-up in its own slice (the PR description names the cause).
-//pkgs/emulators/bhyve:bhyve  # usr.sbin/bhyve: compile errors against the imported headers
-//pkgs/emulators/bhyveload:bhyveload  # usr.sbin/bhyveload: compile error against the imported headers
-//pkgs/devel/kdump:kdump  # usr.bin/kdump: <amd64/linux/linux.h> needs the compat_linux include of pkgs/kernel/linuxabi
-//pkgs/devel/ofed/opensm:opensm  # contrib/ofed/opensm: compile error
-//pkgs/sysutils/wlanstat:wlanstat  # tools/tools/net80211/wlanstat: "../../sys/net80211/ieee80211_ioctl.h" climbs out of its package
-//pkgs/net/bsnmpd-net/bsnmpd:bsnmpd  # usr.sbin/bsnmpd: tcpd.h (tcp_wrappers is not part of 1.7)
-//pkgs/sysutils/fstyp:fstyp  # sbin/fstyp: geli.c needs sys/crypto/sha2 headers
-//pkgs/kernel/core/crypto:test00  # sys/crypto/rijndael: the test program's sources are not in the closure
-//tests/freebsd-tools/diag/prtblknos:prtblknos  # tools/diag/prtblknos: main.c is not in the closure

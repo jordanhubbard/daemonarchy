@@ -55,7 +55,7 @@
 /* #undef HAVE_LIBVAPI */
 
 /* Define to 1 if you have the `wrap' library (-lwrap). */
-#define HAVE_LIBWRAP 1
+/* #undef HAVE_LIBWRAP */ /* tcp_wrappers is not part of Daemonarchy 1.7 */
 
 /* Define to 1 if you have the <memory.h> header file. */
 #define HAVE_MEMORY_H 1
