@@ -17,6 +17,7 @@ its run-time closure: the declared dependencies plus the packages that provide t
 nix_ports() makes the packages and the index from the generated tables (nix/tables/*.bzl): see Tools/bazel/nixports.py.
 """
 
+load("//build/ports:origins.bzl", "ORIGIN_PKG")
 load("//build/ports:ports.bzl", "PortInfo")
 load("//build/ports:toolchain.bzl", "PLIST_PYTHON")
 
@@ -127,7 +128,7 @@ def nix_ports(rows):
             pname = pname_of(origin),
             version = f[1],
             origin = origin,
-            pkg = "//" + origin + ":pkg",
+            pkg = ORIGIN_PKG[origin] + ":pkg",
             rdeps = [pname_of(o) for o in f[2].split(",") if o],
             system = select({
                 "@platforms//cpu:aarch64": "aarch64-freebsd",
