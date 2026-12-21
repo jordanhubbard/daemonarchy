@@ -662,7 +662,9 @@
     "contrib",
     "crypto",
     "sys/contrib",
-    "cddl/contrib"
+    "cddl/contrib",
+    "sys/conf/Makefile.amd64",
+    "sys/conf/Makefile.arm64"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -678,7 +680,9 @@
     "contrib",
     "crypto",
     "sys/contrib",
-    "cddl/contrib"
+    "cddl/contrib",
+    "sys/conf/Makefile.amd64",
+    "sys/conf/Makefile.arm64"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -694,7 +698,9 @@
     "contrib",
     "crypto",
     "sys/contrib",
-    "cddl/contrib"
+    "cddl/contrib",
+    "sys/conf/Makefile.amd64",
+    "sys/conf/Makefile.arm64"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -710,7 +716,9 @@
     "contrib",
     "crypto",
     "sys/contrib",
-    "cddl/contrib"
+    "cddl/contrib",
+    "sys/conf/Makefile.amd64",
+    "sys/conf/Makefile.arm64"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -726,7 +734,9 @@
     "contrib",
     "crypto",
     "sys/contrib",
-    "cddl/contrib"
+    "cddl/contrib",
+    "sys/conf/Makefile.amd64",
+    "sys/conf/Makefile.arm64"
    ],
    "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"
   },
@@ -755,7 +765,12 @@
    "reason": "1.7 targets amd64 and aarch64 only",
    "unless_prefix": [
     "sys/arm/include",
-    "lib/libpmc/pmu-events/arch/arm64/arm"
+    "lib/libpmc/pmu-events/arch/arm64/arm",
+    "sys/arm",
+    "sys/dev/firmware/arm",
+    "sys/dev/mailbox/arm",
+    "sys/contrib/device-tree/Bindings/arm",
+    "sys/contrib/device-tree/include/dt-bindings/arm"
    ]
   },
   {

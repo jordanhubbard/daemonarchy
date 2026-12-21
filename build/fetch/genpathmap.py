@@ -64,6 +64,10 @@ ROOT_NOT_IMPORTED = [(p, _OWN) for p in [
 ARCH_COMPONENTS = ["i386", "arm", "armv7", "powerpc", "powerpc64", "powerpc64le", "riscv"]
 MAKE_GLOBS = ["Makefile", "Makefile.*", "*.mk", "Makefile.depend*", "Makefile.inc"]
 THIRD_PARTY_ROOTS = ["contrib", "crypto", "sys/contrib", "cddl/contrib"]
+# config(8) reads the architecture's Makefile template to make the kernel build directory: the one make file the kernel still needs
+KERNEL_CONFIG_TEMPLATES = ["sys/conf/Makefile.amd64", "sys/conf/Makefile.arm64"]
+# the arm64 kernel and its modules build the SoC drivers and the interrupt controller of sys/arm, scmi, mailbox and the arm bindings
+ARM64_SHARED = ["sys/arm", "sys/dev/firmware/arm", "sys/dev/mailbox/arm", "sys/contrib/device-tree/Bindings/arm", "sys/contrib/device-tree/include/dt-bindings/arm"]
 
 # Everything a classified package does not cover (headers, helper packages, sources).  Longest prefix wins.
 SRC_DEFAULTS = [
@@ -204,14 +208,14 @@ def main(argv=None):
 
     file_excl = []
     for g in MAKE_GLOBS:
-        file_excl.append({"from_repo": SRC, "glob": g, "unless_prefix": THIRD_PARTY_ROOTS,
+        file_excl.append({"from_repo": SRC, "glob": g, "unless_prefix": THIRD_PARTY_ROOTS + KERNEL_CONFIG_TEMPLATES,
                           "reason": "BSD make files: 1.7 has no make; Bazel BUILD files are the build"})
         file_excl.append({"from_repo": PORTS, "glob": g,
                           "reason": "port Makefiles: the generated BUILD.bazel carries the recipe; 1.7 has no make"})
     for c in ARCH_COMPONENTS:
         # compiler-rt keeps its x86 sources (shared by amd64) in lib/builtins/i386
         # lib/libkvm reads every architecture's minidump format: sys/<arch>/include stays importable for all of them
-        keep = ["sys/%s/include" % c] + (["contrib/llvm-project/compiler-rt/lib/builtins/i386"] if c == "i386" else []) + (["lib/libpmc/pmu-events/arch/arm64/arm"] if c == "arm" else [])  # arm64/arm is a vendor directory
+        keep = ["sys/%s/include" % c] + (["contrib/llvm-project/compiler-rt/lib/builtins/i386"] if c == "i386" else []) + (["lib/libpmc/pmu-events/arch/arm64/arm"] + ARM64_SHARED if c == "arm" else [])  # arm64/arm is a vendor directory
         e = {"from_repo": SRC, "glob": "*/%s/*" % c, "reason": "1.7 targets amd64 and aarch64 only"}
         if keep:
             e["unless_prefix"] = keep
