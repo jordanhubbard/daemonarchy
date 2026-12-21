@@ -1,0 +1,4 @@
+# source repo daemonarchy-src commit 13cef3b59364324b34bcc7911f1516cf907898df slice s3-build
+# new_path	old_path	git_blob	sha256	mode
+build/atf_test.bzl	build/atf_test.bzl	3ff442e081ecaea836b7f2ceef9e18ce8b66534d	7596e687e48d6cbaa6be9388364a0b49a5c34804e0acfd8cd2ef220162ffd2b6	100644
+build/ltest.bzl	build/ltest.bzl	6f6579cf05b5cc6d52e10f656340a5babe445225	be109d0c6c60e10cb4a0ecb4309bd27da24a27aa831403fe019616dc37f298e7	100644

@@ -1,7 +1,15 @@
 {
-  "description": "Slice 3 (MONO-001): the build helper rules the lib/ tests load (ltest.bzl, atf_test.bzl)",
+  "description": "Slice 3 (MONO-001): the .bzl helper rules that the imported lib/ and support packages load",
   "select": [
     "build/ltest.bzl",
-    "build/atf_test.bzl"
+    "build/atf_test.bzl",
+    "cddl/zfs.bzl",
+    "secure/ssh.bzl",
+    "secure/lib/libcrypto/libcrypto.bzl",
+    "secure/lib/libcrypto/libcrypto_srcs.bzl",
+    "sys/conf/kernel.bzl",
+    "sys/conf/kplan_amd64.bzl",
+    "sys/conf/kplan_arm64.bzl",
+    "sys/conf/ksrc.bzl"
   ]
 }
