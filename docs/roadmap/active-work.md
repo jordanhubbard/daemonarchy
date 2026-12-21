@@ -1723,6 +1723,7 @@ remains open; report files do not establish a passing gate.
 - **Completion prerequisites:** none
 - **Implementation:**
   - [ ] Stand up unified //build/{rules,nix,toolchain,sysroot,cache,fetch} core with PkgOutputInfo, nix_pkg and nix_system_index; import //kernel (with //kernel/linuxabi and //kernel/linuxdrv KBI contract), //drivers/{native,linux} and //boot; migrate deduplicated //pkgs/<domain>/<name> closures, //profiles and //images; unify Literate AI 1.5.2 Component ownership and archive legacy 1.6.x split repos.
+  - [x] Nix layer and world wiring of the import (slice `nix`, `build/gen_world_members.py`, `build/check-world.sh`, `build/nix/check_nix.py`; see [import mechanics](monorepo-import-mechanics.md#slice-nix-and-the-world-wiring-glue-for-every-slice)); proposal for layout-independent Nix and cache keys: [component identity](component-identity-namespace.md) (design only, awaiting operator decision)
 - **Evidence:**
   - [ ] Pending: unified Bazel + Nix build/index tests and Phase 1 vertical slice on macOS/Linux/FreeBSD, followed by amd64 and aarch64 native kernel/package/ISO/Docker/driver QEMU and hardware acceptance receipts.
 
