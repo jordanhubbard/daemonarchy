@@ -366,6 +366,7 @@ def read_slice(path):
     s.setdefault("select_list", [])  # text files (relative to the slice file) with one source path per line
     s.setdefault("drop_calls", [])
     s.setdefault("filter_member_lists", [])
+    s.setdefault("filter_component_lists", [])  # nix/comp_*.bzl style lists of component dicts: [{"from": src path}], written to the mapped path
     s.setdefault("extra_files", {})
     s.setdefault("tsv_paths", [])  # [{"file": src path, "columns": {"F": [2], "A": [3]}}]: tab-separated tables of source paths
     return s
@@ -431,6 +432,8 @@ def run_import(args):
             raise MapError("%s is already imported from %s, and %s maps to it too" % (new, other[new], path))
     clash = sorted(new for _, _, _, new in selected if os.path.lexists(os.path.join(args.dest, new)) and new not in owned)
     clash += sorted(l["to"] for l in sl["filter_member_lists"] if os.path.lexists(os.path.join(args.dest, l["to"])) and l["to"] not in owned)
+    comp_dests = [pm.map(args.repo, l["from"]) for l in sl["filter_component_lists"]]
+    clash += sorted(d for d in comp_dests if d and os.path.lexists(os.path.join(args.dest, d)) and d not in owned)
     if clash and not getattr(args, "force", False):
         raise MapError("would overwrite files the importer does not own (hand-written?): %s%s" % (", ".join(clash[:8]), " ..." if len(clash) > 8 else ""))
     imported_pkgs = {os.path.dirname(p) for _, _, p, _ in selected if os.path.basename(p) in BUILD_NAMES}
@@ -480,6 +483,8 @@ def run_import(args):
     # member lists
     for lst in sl["filter_member_lists"]:
         written += _filter_member_list(args, pm, rw, imported_pkgs, lst, prov)
+    for lst in sl["filter_component_lists"]:
+        written += _filter_component_list(args, pm, rw, imported_pkgs, lst, prov)
     # files the slice carries verbatim from the monorepo-side description (hand-written, not importer output) are not touched
     prov_path = os.path.join(args.dest, "build/fetch/provenance", args.repo, name + ".tsv")
     old = _read_prov(prov_path)
@@ -664,6 +669,72 @@ def _filter_member_list(args, pm, rw, imported_pkgs, lst, prov):
     prov.append((lst["to"], lst["from"], "", hashlib.sha256(data).hexdigest(), "100644"))
     rw.stats["member-list-kept"] = rw.stats.get("member-list-kept", 0) + kept
     rw.stats["member-list-dropped"] = rw.stats.get("member-list-dropped", 0) + dropped
+    return 1 if w else 0
+
+
+COMP_START_RE = re.compile(r"^    \{$")
+COMP_END_RE = re.compile(r"^    \},?$")
+COMP_LABEL_RE = re.compile(r'"(//[\w./+-]*(?::[\w./+@=%,-]*)?)"')
+
+
+def filter_component_text(text, pm, repo, imported_pkgs, rw, here):
+    """Filter a list of component dicts (nix/comp_*.bzl): an entry stays only when every label it names is a package that
+    is imported; the labels are mapped. The `dir` string is the component's identity (pname bin-cat) and is kept as written.
+    Returns (text, kept, dropped) with dropped = {reason: count}."""
+    out, entry, pending = [], None, []
+    kept, dropped = 0, {}
+    for line in text.split("\n"):
+        if entry is None:
+            if COMP_START_RE.match(line):
+                entry = [line]
+            elif line.startswith("    #"):
+                pending.append(line)
+            else:
+                out.extend(pending)
+                pending = []
+                out.append(line)
+            continue
+        entry.append(line)
+        if not COMP_END_RE.match(line):
+            continue
+        reason = None
+        new_entry = []
+        for el in entry:
+            def sub(m):
+                nonlocal reason
+                lm = WHOLE_LABEL_RE.match(m.group(1))
+                pkg = lm.group(1)
+                if pkg in imported_pkgs:
+                    r = rw.label(pkg, lm.group(2), here)
+                    return '"%s"' % (r if r else m.group(1))
+                if reason is None:
+                    reason = "excluded" if pm.excluded(repo, pkg) else "not-yet-imported"
+                return m.group(0)
+            new_entry.append(COMP_LABEL_RE.sub(sub, el))
+        if reason is None:
+            out.extend(pending)
+            out.extend(new_entry)
+            kept += 1
+        else:
+            dropped[reason] = dropped.get(reason, 0) + 1
+        entry, pending = None, []
+    out.extend(pending)
+    return "\n".join(out), kept, dropped
+
+
+def _filter_component_list(args, pm, rw, imported_pkgs, lst, prov):
+    with open(os.path.join(args.source, lst["from"]), encoding="utf-8") as fh:
+        text = fh.read()
+    text, kept, dropped = filter_component_text(text, pm, args.repo, imported_pkgs, rw, lst["from"])
+    new = pm.map(args.repo, lst["from"])
+    if new is None:
+        raise MapError("component list %s has no destination in the path map" % lst["from"])
+    data = text.encode()
+    w = _write(os.path.join(args.dest, new), data, None, False)
+    prov.append((new, lst["from"], "", hashlib.sha256(data).hexdigest(), "100644"))
+    rw.stats["component-list-kept"] = rw.stats.get("component-list-kept", 0) + kept
+    for k, v in dropped.items():
+        rw.stats["component-list-dropped-" + k] = rw.stats.get("component-list-dropped-" + k, 0) + v
     return 1 if w else 0
 
 
