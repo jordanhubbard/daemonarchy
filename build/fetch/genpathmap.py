@@ -124,6 +124,8 @@ PORT_IN_TREE = {
     "textproc/libyaml": "src third_party/libyaml",
     "converters/libiconv": "src pkgs/core/iconv",
 }
+# Nix table rows (nix/tables) that name an origin with no port in ports.list: explicit, so the Nix glue can fail on any other missing origin.
+PORT_NOT_IN_LIST = {"sysutils/bhyve-firmware": "table row without a port in ports.list", "x11-fonts/noto-basic": "table row without a port in ports.list"}
 PORT_OVERRIDES = [("graphics/*-kmod", "drivers/linux"), ("*/linux_base-*", "pkgs/linux-compat"), ("*/linux-*", "pkgs/linux-compat")]
 
 
@@ -159,6 +161,8 @@ def main(argv=None):
         excl.append(e)
     for pre, why in ROOT_NOT_IMPORTED:
         excl.append({"from_repo": SRC, "prefix": pre, "reason": why})
+    for o, why in sorted(PORT_NOT_IN_LIST.items()):
+        excl.append({"from_repo": PORTS, "prefix": o, "reason": why})
     excl.append({"from_repo": PORTS, "prefix": "ports-mgmt", "reason": "1.7 drops pkg(8) and ports management"})
 
     with open(a.classification, encoding="utf-8") as f:
