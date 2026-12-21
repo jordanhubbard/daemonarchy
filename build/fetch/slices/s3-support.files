@@ -109,7 +109,6 @@ stand/efi/include/efipciio.h
 stand/efi/include/efizfs.h
 stand/efi/include/i386/pe.h
 stand/efi/include/ipxe_download.h
-stand/efi/libefi/BUILD.bazel
 stand/efi/libefi/efichar.c
 sys/BUILD.bazel
 sys/amd64/include/BUILD.bazel
