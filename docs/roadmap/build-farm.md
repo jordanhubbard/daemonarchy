@@ -6,6 +6,7 @@
 - **Method:** `scripts/fleet/farm.py` over the workers in an untracked local config
 - **Skill:** `.claude/skills/fleet-workers/SKILL.md`; profile `fleet/config.json`
 - **Driver:** `scripts/fleet/farm.py`, example config `fleet/farm.example.json`
+- **Successor design:** [the farm service (farmd)](farm-service.md), a per-node task service that generalizes this driver
 
 The farm builds and tests the monorepo on several workers at once. It is static partitioning over a shared Bazel
 cache. It is not remote execution: each worker runs its own Bazel server on its own share of the targets and uploads

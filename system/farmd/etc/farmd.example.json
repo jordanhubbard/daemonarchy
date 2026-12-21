@@ -1,0 +1,16 @@
+{
+  "node": "NODE-NAME",
+  "listen": "127.0.0.1:7391",
+  "state_dir": "/var/db/farmd",
+  "tokens_file": "/usr/local/etc/farmd/tokens.json",
+  "run_as": "farmd-task",
+  "thresholds": {"run": 0.80, "reject": 0.95},
+  "max_backlog": 64,
+  "kinds": {
+    "bazel-test": {"argv": ["/usr/local/bin/bazel", "test"], "arg_pattern": "[-A-Za-z0-9_=:/.@+,]+", "max_args": 32,
+                   "description": "bazel test with allow-listed argument characters"},
+    "echo": {"argv": ["/bin/echo"], "description": "smoke test"}
+  },
+  "update": {"url": "https://RELEASE-HOST/farmd", "allowed_signers": "/usr/local/etc/farmd/allowed_signers",
+             "signer_identity": "farmd-release", "drain": false}
+}

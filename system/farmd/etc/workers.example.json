@@ -1,0 +1,6 @@
+{
+  "workers": [
+    {"name": "amd64-a", "url": "https://WORKER-A:7391", "token_file": "~/.config/farmc/amd64-a.token", "ca_file": "/etc/ssl/farmd-ca.pem"},
+    {"name": "local", "unix_socket": "/var/run/farmd.sock", "token_file": "~/.config/farmc/local.token"}
+  ]
+}

@@ -1,0 +1,263 @@
+# Farm service (farmd)
+
+- **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals CACHE-001 and BUILD-002
+- **Completion / archival evidence:** pending. The design and a first implementation are in `system/farmd/`; test counts are recorded in the pull request that introduced it. Nothing is deployed on the build workers.
+- **Method:** reading of `scripts/fleet/farm.py`, [the build farm page](build-farm.md) and `tests/farm.py`; Python standard library only; developed and tested on Linux and on FreeBSD amd64.
+- **Code:** `system/farmd/` (library `farmd`, service `farmd`, client `farmc`), service files in `system/farmd/etc/`
+
+`farmd` is a small service that runs on any Daemonarchy node and does work for requesting agents and services. It
+generalizes the static driver in [the build farm page](build-farm.md): `farm.py` pushes a fixed partition of Bazel targets
+to workers over ssh; `farmd` lets each worker decide for itself whether it can take a task, tells the requester plainly
+when it cannot, and lets the requester move on to another worker. It is remote code execution infrastructure and is
+designed as such: every endpoint except a health probe needs authentication, tasks run from an allowlist, and an update is
+installed only after a signature or pinned digest check.
+
+## Requirements as built
+
+| # | Requirement | Where |
+|---|---|---|
+| 1 | Runs on any node, works remotely | stdlib Python 3.9+; HTTP/JSON over TCP (TLS optional, mutual TLS supported) or a unix socket |
+| 2 | Task create, read/list/status, update, delete/cancel, logs, artifacts | [API](#api) |
+| 3 | Disk allocation per task, GC, CPU and memory tracking and limits | [Resources](#resource-accounting-and-limits) |
+| 4 | Back-pressure with a bounded backlog; explicit rejection | [Scheduler](#scheduler-and-back-pressure) |
+| 5 | Backlog first as load drains, FIFO within priority | same |
+| 6 | Cancel queued and running tasks (own process group only) | [State machine](#task-state-machine) |
+| 7 | Capability discovery | [Capabilities](#capability-schema) |
+| 8 | Verified, atomic, rollback-able, off-by-default auto-update | [Update protocol](#update-protocol) |
+
+## Transport: why HTTP/JSON on the standard library
+
+Options weighed: ssh-per-call (what `farm.py` does: no state, no queue, every call pays a login and needs a shell
+account); gRPC or a message queue (not in a stock node, needs packages the product build must not require); a custom
+framing. The simplest robust choice is HTTP/1.1 with JSON bodies using `http.server` and `ssl` from the standard library:
+`python3` is on every node, `curl` can drive it for debugging, and status codes carry the back-pressure signal (429, 503
+and `Retry-After`) that agents already understand. The server is threaded; load is tens of requests a second, not
+thousands. Two listeners are supported, both optional and at least one required:
+
+- `listen`: `HOST:PORT` over TCP. Default `127.0.0.1:7391`. A non-loopback address requires TLS; the service refuses to
+  start with a plaintext non-loopback listener unless `allow_plaintext_nonloopback` is set, which is meant for a trusted
+  overlay such as a WireGuard interface and is named so that it is noticed in review.
+- `unix_socket`: a path, mode 0600. Tokens are still required; the socket is a convenience for local agents.
+
+TLS: `tls.cert` and `tls.key` give server authentication. If `tls.client_ca` is set, clients must present a certificate
+signed by that CA (mutual TLS) in addition to the bearer token.
+
+## Threat model
+
+Assets: the node (anything a task can do runs on it), the task inputs and results, the update channel.
+
+| Threat | Control |
+|---|---|
+| Unauthenticated caller runs code | every endpoint except `GET /v1/health` requires `Authorization: Bearer TOKEN`; 401 gives no detail |
+| Token theft from disk | tokens are 256 random bits, shown once by `farmd token create`, stored only as SHA-256 in a file that must be mode 0600 and owned by the service user (the service refuses a looser file); the client reads its token from a 0600 file or the environment, never argv |
+| Token sniffing | non-loopback needs TLS; mutual TLS is available; tokens never appear in logs, API responses or task environments |
+| One client reads or kills another's tasks | tasks record their owning client; non-admin tokens see and change only their own |
+| Arbitrary command execution | tasks name a `kind` from a config allowlist; a kind fixes the executable and constrains arguments (count, regular expression). No shell unless the operator sets `allow_shell`. Which kinds each token may use is also configurable |
+| Privilege | if started as root the service drops each task to `run_as` (a dedicated unprivileged user) and refuses to run tasks as root unless `allow_root_tasks` is set |
+| Environment leakage | tasks get a fixed minimal environment (`PATH`, `HOME`=work dir, `TMPDIR`, `LANG`, `FARMD_*`) plus the kind's explicit `env` entries; nothing is inherited, and the client cannot add variables |
+| Resource exhaustion | thresholds and backlog bound, per-task wall/CPU/memory/disk/log limits, request body cap, GC |
+| Path traversal | task ids are generated and validated; artifact and input names are validated and never follow symlinks; GC deletes only directories it created |
+| Killing the wrong process | cancel signals only the process group farmd created for that task (`start_new_session`), identified by the pid it recorded, and only while the task is `running` in this farmd's memory |
+| Malicious update | verified before install ([Update protocol](#update-protocol)); off unless verification material is configured; no signing key is ever on a node or builder |
+| Brute force | tokens are not guessable (256 bits); each failure is counted and logged without the secret |
+
+Out of scope and stated plainly: a task is not a sandbox. It runs as the unprivileged user with rlimits and a scrubbed
+environment, not in a jail; do not allow a kind whose arguments let a caller reach other users' data. A hostile kernel
+exploit in a task is not defended against. The shared build cache on the LAN (see [the build farm page](build-farm.md)) is
+unauthenticated and dev-only; farmd does not copy that posture and must not be used to carry secrets through it.
+
+## API
+
+Version 1, prefix `/v1`, JSON bodies, UTF-8. Errors are `{"error": CODE, "message": TEXT, ...}`.
+
+| Method and path | Auth | Purpose |
+|---|---|---|
+| `GET /v1/health` | none | `{"status":"ok","farmd_version","api_version"}` and nothing else |
+| `GET /v1/capabilities` | token | see [Capabilities](#capability-schema) |
+| `GET /v1/status` | token | utilization, counts, `accepting` (`run`, `backlog` or `reject`), thresholds |
+| `POST /v1/tasks` | submit | create; 201 with the task, or a rejection |
+| `GET /v1/tasks` | read | list; filters `state`, `label=K:V`, `limit` |
+| `GET /v1/tasks/ID` | read | one task, with measured usage |
+| `PATCH /v1/tasks/ID` | submit | change `priority`, `labels`, and while queued `resources` |
+| `POST /v1/tasks/ID/cancel` | submit | cancel a queued or running task |
+| `DELETE /v1/tasks/ID` | submit | remove a finished task and its files; 409 while active |
+| `GET /v1/tasks/ID/logs` | read | combined stdout and stderr; `offset`, `limit` give ranges, `X-Farmd-Log-Size` header |
+| `GET /v1/tasks/ID/artifacts` | read | list of result files and sizes |
+| `GET /v1/tasks/ID/artifacts/PATH` | read | download one file |
+| `GET /v1/update` | admin | update state |
+| `POST /v1/update/check` | admin | check, verify and (if idle) install now |
+
+Scopes on a token: `read`, `submit`, `admin` (admin implies the rest and sees all clients' tasks). Submission body:
+
+    {"kind": "bazel-test", "args": ["//tests:all"], "priority": 0,
+     "labels": {"commit": "abc123"},
+     "resources": {"cpus": 4, "mem_bytes": 4294967296, "disk_bytes": 2147483648, "wall_seconds": 3600},
+     "inputs": {"manifest.json": "BASE64"}, "request_id": "optional idempotency key"}
+
+`request_id` makes a retried submission return the existing task instead of creating a second one. Inputs are small files
+(bounded by `limits.max_inputs_bytes`) written under the task's `in/` directory (`FARMD_IN`; keys are names relative to it); a task writes results under the `out/`
+directory named by `FARMD_OUT`. A rejected submission is never silent:
+
+    HTTP/1.1 503 Service Unavailable
+    Retry-After: 30
+    {"error": "overloaded", "state": "rejected", "retry_after": 30, "reason": "utilization >= reject threshold",
+     "utilization": {"cpu": 0.97, "mem": 0.41, "disk": 0.12, "max": 0.97}, "thresholds": {"run": 0.8, "reject": 0.95},
+     "backlog": {"length": 3, "max": 64}}
+
+`overloaded` (503) means utilization is at or above the reject threshold, `backlog_full` (429) means the bounded backlog is
+full, `draining` (503) means the node is preparing an update. All carry `Retry-After` and the utilization object. 401 and
+403 are authentication and authorization; 400 a bad request; 422 a request the node can never satisfy (unknown kind,
+hints above the node's totals).
+
+## Task state machine
+
+    submit ──► queued ──► running ──► succeeded
+                 │           ├──────► failed      (non-zero exit, signal, limit exceeded, farmd stopping)
+                 └─cancel──► cancelled ◄─cancel─┘ (running: SIGTERM to the task's process group, SIGKILL after grace)
+    submit ──► rejected  (refused by back-pressure or policy; returned to the caller, not stored as a task)
+
+`succeeded`, `failed`, `cancelled` are terminal; terminal tasks keep logs and artifacts until deleted or collected.
+Every transition is written to the task's `task.json` (write to a temp file, fsync, rename) before it is visible.
+
+## Scheduler and back-pressure
+
+Utilization is the maximum of three measured fractions, each 0 to 1: CPU busy, memory in use, and disk (the larger of the
+work file system's used fraction and farmd's use of its optional `disk_budget_bytes`). `metrics` (default all three) chooses which of them count toward back-pressure; all are still reported. Thresholds, both configurable:
+
+- `thresholds.run` (default 0.80): below it, queued work may start.
+- `thresholds.reject` (default 0.95): at or above it, new submissions are rejected (503).
+
+On submit: if utilization is at or above `reject`, or the node is draining, reject. Otherwise append to the backlog; if the
+backlog already holds `max_backlog` tasks, reject (429). A task is never started directly by `submit`: it is enqueued and
+the scheduler pass then starts whatever is first, so a new submission can never overtake the backlog.
+
+Scheduler pass (on every submit, finish, cancel, priority change and every second): while the head of the queue exists and
+utilization is below `run` and running tasks are fewer than `max_running` and the head's resource hints fit in what
+remains, start the head, then wait `start_settle` seconds before the next start so the measurement can catch up. The queue
+is ordered by priority (higher first), then submission order (FIFO). Strict backlog-first: if the head does not fit, no
+later task is started in its place (no skipping); hints above the node's totals are rejected at submit so the head cannot
+wait forever. Cancelled queued tasks leave the queue at once; priority changes re-sort it.
+
+The requester's side: on 429 or 503 it reads `Retry-After` and the utilization, and the client library's `pick-worker`
+walks its worker list, skipping nodes that reject or do not answer. A node in the `backlog` band is chosen only if no
+node is in the `run` band.
+
+## Resource accounting and limits
+
+| Quantity | Linux | FreeBSD | Fallback |
+|---|---|---|---|
+| CPU busy | `/proc/stat` deltas | `sysctl kern.cp_time` deltas | load average / CPU count |
+| Memory in use | `/proc/meminfo` MemAvailable | `sysctl hw.physmem` with `vm.stats.vm.v_free_count`, `v_inactive_count`, `v_page_size` | none (reported unknown, counted 0) |
+| Disk | `os.statvfs` on the work root | same | |
+| Per-task RSS and CPU | `ps -o rss` per process group; `wait4` rusage at exit | same | |
+
+Per-task limits (defaults and maximums in config; a request may only lower them): `wall_seconds` (killed on expiry),
+`cpu_seconds` (`RLIMIT_CPU`), `mem_bytes` (the group's RSS is polled; exceeding it kills the group; no `RLIMIT_AS`, which
+breaks JVM and mmap-heavy builds), `disk_bytes` (the work directory is measured by walking it without following links, and
+`RLIMIT_FSIZE` caps a single file), `log_bytes` (output is redirected to a file; exceeding it kills the task). `rctl` on
+FreeBSD (`jail`-less per-user limits) and cgroups on Linux are stronger and are a later option for the `run_as` user.
+
+Garbage collection (every `gc.interval` seconds and at start): farmd removes finished task directories older than
+`gc.max_age_seconds`, then oldest-first until the finished tasks' total size is below `gc.max_total_bytes`. It deletes only
+what it created: the state directory carries a `.farmd-owned` marker, only direct children of `tasks/` that contain
+`task.json` written by farmd are candidates, symbolic links are removed as links and never followed, and a directory
+that is not a real directory under the real state path is skipped. Running and queued tasks are never collected.
+
+## Persistence
+
+State directory (`state_dir`, owned by the service user, mode 0700): `.farmd-owned`, `tasks/ID/{task.json,log,in/,out/,work/}`,
+`update/`. On start farmd reloads every `task.json`: queued tasks stay queued in their original order; a task recorded as
+`running` is marked `failed` with `error: "interrupted by restart"` (farmd does not guess whether a pid is still ours, so
+it signals nothing it did not start in this run). On SIGTERM it stops the process groups it started, marks them failed
+with `error: "farmd stopping"`, and exits. The service files use control-group kill (systemd) or `daemon -P` so orphans are
+reaped.
+
+## Auth
+
+Tokens file (JSON, mode 0600): `{"tokens": [{"name": "agent-a", "sha256": "HEX", "scopes": ["read","submit"], "kinds": ["*"]}]}`.
+`farmd token create NAME --scopes read,submit` appends a record and prints the token once; the file is re-read when it
+changes, so revocation is a file edit. Comparison is constant-time.
+
+## Update protocol
+
+Auto-update is off unless the node has verification material: either `update.allowed_signers` (an `ssh-keygen -Y`
+allowed-signers file holding the pinned PUBLIC key; verification uses the base system's `ssh-keygen -Y verify` with
+namespace `farmd-update@daemonarchy`) or `update.pinned_digests` (an operator-maintained list of `SHA256-HEX VERSION`).
+Neither configured: `farmd` reports `update: disabled` and never fetches. Nodes, builders and farmd hold no private key;
+bundles are signed elsewhere (release or remote signing) and only verified here.
+
+1. Check: fetch `update.url`/`latest.json` (`{"version","file"}`; https required unless a local directory is used), compare
+   versions, never downgrade, never act on equal.
+2. Download the bundle (`farmd-VERSION.tar`) and, for signatures, `farmd-VERSION.tar.sig`, to `update/staging/`. Verify
+   signature (and, if both are configured, the digest too). A failure leaves staging cleaned and the running version untouched.
+3. Idle gate: install only when no task is running. With `update.drain: true` farmd instead enters draining (rejecting new
+   submissions with 503, running tasks finish, the backlog stays queued) and installs when the last running task ends.
+   Default `drain: false` means "wait for idle, check again later".
+4. Extract with a hardened extractor (regular files and directories only, no absolute or `..` paths, size cap) into
+   `releases/VERSION.new`, run the bundle's `selftest` in a clean state directory (imports, a scheduler round trip, a
+   capability document); on failure delete it and report.
+5. Atomic switch: rename `releases/VERSION.new` to `releases/VERSION`, write `update-state.json` (`pending`, `previous`,
+   `attempts`), replace the `current` symlink by renaming a temporary link over it. Then exit with status 75 so the
+   supervisor restarts into the new tree.
+6. Rollback: the supervisor runs a fixed launcher (`farmd-run`, never replaced by an update) that counts attempts when
+   `pending` is set; the new version clears `pending` only after it is serving and its boot self-test passes. If it fails
+   to do so within `update.max_attempts` launches (default 2), the launcher points `current` back at `previous`, records
+   the failed version so it is not retried, and starts the old tree. The last `update.keep` releases are kept.
+
+## Capability schema
+
+`GET /v1/capabilities` returns:
+
+    {"farmd_version": "1.7.0", "api_version": 1,
+     "features": ["tasks", "priority", "backlog", "cancel", "artifacts", "logs", "update-verify", "mtls", "request-id"],
+     "os": "FreeBSD", "os_release": "16.0-CURRENT", "arch": "amd64", "node": "NODE-NAME",
+     "kinds": [{"name": "bazel-test", "description": "...", "max_args": 32, "limits": {...}}],
+     "limits": {"wall_seconds": 7200, "...": 0},
+     "resources": {"cpus": 8, "mem_total": 0, "disk_total": 0, "disk_free": 0},
+     "utilization": {"cpu": 0.1, "mem": 0.3, "disk": 0.2, "max": 0.3},
+     "thresholds": {"run": 0.8, "reject": 0.95}, "backlog": {"length": 0, "max": 64},
+     "update": {"enabled": false, "mode": "off"}}
+
+`kinds` lists only what the calling token may use. The `node` value is a name the operator configures, not a discovered
+hostname, and no address or credential appears.
+
+## Client library and CLI
+
+`farmd.client.Client(url, token_file=..., ca_file=..., unix_socket=...)` has `submit`, `list`, `get`, `update`, `cancel`,
+`delete`, `capabilities`, `status`, `logs`, `artifacts`, `fetch`; HTTP 429 and 503 raise `BackPressure` carrying
+`retry_after` and `utilization`. `pick_worker(workers)` returns the best accepting worker; `submit_any(workers, spec)`
+walks the list and fails over on back-pressure or an unreachable node. The CLI `farmc` (`python3 -m farmd.client` or the
+Bazel target) wraps these: `submit`, `list`, `get`, `update`, `cancel`, `delete`, `capabilities`, `logs`, `fetch`,
+`pick-worker`. A client config file (untracked, mode 0600 for any token file it names) lists workers by name; nothing
+about hosts or tokens is committed. See `system/farmd/etc/workers.example.json`.
+
+## How farm.py becomes a client
+
+`farm.py` today shells out over ssh and splits targets statically. Its later form keeps `targets` and `plan` (they only
+read the repository) and replaces `sync` and `run` with `farmc submit` of a `bazel-build` kind, one task per share, over the
+worker list, using `submit_any` so a busy worker does not stall the run and the report is assembled from task results
+(`GET /v1/tasks/ID`, `fetch`). Cost-weighted shares can then be pulled by workers from a queue instead of pre-split. That
+conversion is a separate change, not made here, and `farm.py` is unchanged.
+
+## Service files
+
+- FreeBSD: `system/farmd/etc/rc.d/farmd` (rc.conf: `farmd_enable`, `farmd_config`), runs `farmd-run` under `daemon(8)` as the
+  `farmd` user.
+- Linux: `system/farmd/etc/farmd.service`, `User=farmd`, `Restart=always`, `KillMode=control-group`, hardening options.
+
+## Build and test
+
+No make. `system/farmd/BUILD.bazel` defines one `sh_test` per test module (scheduler, farm, api, update, integration, tls) in the
+neighbours' style; the code is Python 3 standard library and runs from source (`python3 -I system/farmd/farmd/__main__.py serve
+--config FILE`), so there is no py_binary to build. `bazel test //system/farmd:all` (Linux) and
+`bazel test --config=freebsd //system/farmd:all`. The tests use `ssh-keygen` and `openssl` with throwaway keys made in a temp
+directory (the TLS test skips without `openssl`). The integration test starts two farmd processes on loopback and checks that
+503 and 429 back-pressure on the first makes the client library and CLI fail over to the second.
+
+## Open design questions
+
+- Process isolation beyond rlimits (jail per task on FreeBSD, cgroups or a user namespace on Linux)?
+- Should the update channel be pull only as designed, or may an admin push a bundle through the API (still verified)?
+- Discovery: a static worker list now; mDNS later, in step with the package cache design?
+- Result transport to a shared store rather than through the API for large artifacts?
