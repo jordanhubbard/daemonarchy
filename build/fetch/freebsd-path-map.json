@@ -518,11 +518,6 @@
   },
   {
    "from_repo": "daemonarchy-ports",
-   "prefix": "devel/gmake",
-   "reason": "port not carried: 1.7 has no make"
-  },
-  {
-   "from_repo": "daemonarchy-ports",
    "prefix": "devel/googletest",
    "reason": "port not carried: in-tree googletest (test framework)"
   },
@@ -7864,6 +7859,11 @@
    "from_repo": "daemonarchy-ports",
    "from_prefix": "devel/glog/",
    "to_prefix": "pkgs/dev/glog/"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
+   "from_prefix": "devel/gmake/",
+   "to_prefix": "pkgs/dev/gmake/"
   },
   {
    "from_repo": "daemonarchy-ports",

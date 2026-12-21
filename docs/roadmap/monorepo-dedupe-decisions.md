@@ -60,7 +60,7 @@ Most of the upstream-built members stay in-tree and the port is not carried (LLV
 
 ## Ports dedupe decisions recorded during the ports import (operator, 2026-12-20)
 
-- Ports whose in-tree counterpart wins are not carried: `archivers/libarchive`, `archivers/zstd`, `archivers/liblz4`, `archivers/zlib-ng`, `devel/googletest`, `dns/ldns`, `devel/gmake` (`PORT_IN_TREE` in `genpathmap.py`; the path map excludes them).
+- Ports whose in-tree counterpart wins are not carried: `archivers/libarchive`, `archivers/zstd`, `archivers/liblz4`, `archivers/zlib-ng`, `devel/googletest`, `dns/ldns` (`PORT_IN_TREE` in `genpathmap.py`; the path map excludes them).
 - `devel/automake`, `devel/pkgconf` and `devel/ninja` stay as ports: port builds need them and src does not have them.
 - Carried as converted leaf ports: unbound, tnftp, hostapd, libpcap, wireguard-tools, smart, smartmontools.
 - **Keep the in-tree copies of tcpdump, ntp, wpa_supplicant, sqlite3, tcsh, nvi and dma until their ports are converted** (the usr.bin/usr.sbin slice keeps them). Converting them is the next ports priority after `pkgs/net` and `pkgs/security`. State of the ports tree (daemonarchy-ports main, 2026-12-20), none of them has a `BUILD.bazel`:
@@ -70,3 +70,5 @@ Most of the upstream-built members stay in-tree and the port is not carried (LLV
   - `mail/dma` 0.14: BSD make, `ssl`, bison and flex; needs a hand rule (no make in 1.7).
   - `security/wpa_supplicant` (not `net/`): BSD-make ports with the wpa configuration file; needs a hand rule with the src `usr.sbin/wpa` options.
   - `shells/tcsh` and `editors/nvi` are absent from the ports tree (only `shells/tcshrc`, `editors/nvi2` and `nvi-m17n` exist); they need a new port or stay in-tree.
+- Correction: `devel/gmake` is **not** excluded. `build/ports/toolchain.bzl` makes it the tool of every `gnu_configure` and `make` port (the software's own generated Makefiles need it; 1.7 itself does not use make). It is carried with automake, pkgconf and ninja in the `ports-toolchain` slice.
+- `tcsh` and `nvi` stay in-tree for now because no port exists. This is a deferral, not a reversal of the rule that leaf applications come from ports: they move to ports when a port is written.
