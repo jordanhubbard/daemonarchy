@@ -87,6 +87,11 @@ class GenTest(unittest.TestCase):
         self.assertTrue(g.excluded("//drivers/native/aout/y:z", exact, trees, globs))
         self.assertFalse(g.excluded("//drivers/native/aoutx:z", exact, trees, globs))
 
+    def test_kernel_is_queried_by_its_rule_kind(self):
+        # kernel_build is a macro; the kernel target it creates has the rule kind kernel_link, which `kind()` must match
+        self.assertIn("kernel_link", g.KINDS.split("|"))
+        self.assertNotIn("kernel_build", g.KINDS.split("|"))
+
 
 if __name__ == "__main__":
     unittest.main()
