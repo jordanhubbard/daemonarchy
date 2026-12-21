@@ -1744,3 +1744,31 @@ remains open; report files do not establish a passing gate.
   - [ ] P6: the hardware bring-up experiment loop and network console on the new loader; retire the 1.6 loader.
 - **Evidence:**
   - [ ] Pending: P1 to P6 receipts. Today only the scoping document exists.
+
+### [ ] CRASH-001 — Opt-in anonymous issue filing for installation and runtime defects in Daemonarchy software
+
+- **Priority:** P1
+- **Owner:** installer, desktop, core runtime
+- **Direction:** Offer two opt-ins, one at install time and one at run time, that file a GitHub issue against the `daemonarchy` monorepo when a hardware or software defect is met. Nothing is ever filed without the user's explicit confirmation of the specific report. Operator request, 2026-12-20.
+  - **Installation:** the installer asks once whether it may file an issue if the installation crashes or fails, or hits a hardware defect. A second, separate opt-in files a report when a specific hardware platform installs successfully, so that success is measured as well as failure. Both are off by default and can be changed later.
+  - **Runtime:** a Daemonarchy crash manager watches only software the Daemonarchy project provides. Software that comes from external sources is not covered. When a covered program crashes, a desktop pop-up asks the user to confirm filing an issue for that crash. Without the confirmation nothing leaves the machine.
+  - **Anonymity:** every report is scrubbed of personally identifiable information and anonymised before filing. The user can see exactly what will be sent before confirming.
+- **Conclusion:** Request recorded; no design or code exists yet. The points below are proposals for decision, not decisions.
+- **Depends on:** MONO-001, the Daemonarchy installer (replaces `bsdinstall`)
+- **Completion prerequisites:** operator decisions on the open points below.
+- **Open decisions (proposed answers):**
+  - Scrubbing method: build each report from an allowlist of fields (hardware and platform identifiers such as PCI and USB ids, DMI product and board names, firmware version, kernel and package versions, symbolised stack trace, error and exit codes) instead of removing sensitive text from free-form logs. Never attach core dumps, memory, environment, command lines, home paths, hostnames, user names, network addresses, serial numbers, MAC addresses or disk labels. Log excerpts, if any, pass the same allowlist and a redaction filter, and the redacted text is shown to the user.
+  - Filing channel: the installed system must not ship a GitHub credential. Propose a small relay that accepts a scrubbed report and files it, or a prefilled issue the user submits with their own account. This needs a decision, and a relay raises rate limiting, spam and abuse handling.
+  - Duplicate handling: file one issue per crash signature (program, version, build id, top stack frames) and add a count or a comment to an existing issue instead of opening a new one.
+  - Success reports: one per hardware platform and release, not per boot, labelled so they can be counted and filtered apart from defects.
+  - Crash scope: the crash manager is part of the Daemonarchy base system and covers only packages from the Daemonarchy namespace.
+  - Privacy statement: a plain description of what is collected, shown at the opt-in and linked from the pop-up, is part of the feature.
+- **Implementation:**
+  - [ ] Specification: report schema, the field allowlist, the scrubber and the privacy statement, with the open decisions closed.
+  - [ ] Scrubber library with tests that seed reports with PII (user and host names, paths, addresses, serial numbers, MACs, tokens) and fail if any survives.
+  - [ ] Installer: the two opt-ins and the failure and success report flows, with a preview before sending.
+  - [ ] Crash manager and desktop confirmation pop-up for Daemonarchy-provided programs only.
+  - [ ] Filing channel and duplicate handling, with rate limits.
+  - [ ] Settings to review and revoke each opt-in.
+- **Evidence:**
+  - [ ] Pending: scrubber test results, installer and pop-up receipts on amd64 and aarch64, and a filed test issue. Today only this entry exists.
