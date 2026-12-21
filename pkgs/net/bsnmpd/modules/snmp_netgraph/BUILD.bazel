@@ -1,0 +1,31 @@
+load("//build:snmp.bzl", "snmp_module")
+
+# usr.sbin/bsnmpd/modules/snmp_netgraph/Makefile, read by hand (see snmp_bridge): SRCS=snmp_netgraph.c, XSYM=begemotNg, LIBADD=netgraph (by path).
+snmp_module(
+    mod = "netgraph",
+    srcs = [
+        "snmp_netgraph.c",
+    ],
+    hdrs = [
+        "snmp_netgraph.h",
+        "//third_party/bsnmp:lib_headers",
+        "//third_party/bsnmp:snmpd_headers",
+    ],
+    xsym = "begemotNg",
+    tree_def = "netgraph_tree.def",
+    copts = [
+        "-Ithird_party/bsnmp/lib",
+        "-Ithird_party/bsnmp/snmpd",
+    ],
+    deps = [
+        "//pkgs/libs/libnetgraph:netgraph_headers",
+    ],
+    shared_deps = [
+        "//pkgs/libs/libnetgraph:libnetgraph.so.4",
+    ],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "snmp_netgraph.3",
+])

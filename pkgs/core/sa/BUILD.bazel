@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/sa/Makefile: SRCS=main.c db.c pdb.c usrdb.c readrec.c, with .PATH usr.bin/lastcomm (readrec.c, exported by //usr.bin/lastcomm); no LIBADD.
+cc_binary(
+    name = "sa",
+    srcs = ["main.c", "db.c", "pdb.c", "usrdb.c", "//pkgs/core/lastcomm:readrec.c", "//pkgs/core/lastcomm:pathnames.h"] + glob(["*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "sa.8",
+])

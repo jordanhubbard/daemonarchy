@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.sbin/tcpsso/Makefile: PROG=tcpsso, no SRCS (tcpsso.c), no LIBADD.
+cc_binary(
+    name = "tcpsso",
+    srcs = ["tcpsso.c"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "tcpsso.8",
+])

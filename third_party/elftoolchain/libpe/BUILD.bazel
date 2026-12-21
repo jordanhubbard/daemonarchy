@@ -1,0 +1,17 @@
+# libpe sources and headers for lib/libpe.
+exports_files(
+    glob(["*.c"]),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "hdrs",
+    srcs = glob(["*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "libpe.h",
+    "pe.h",
+])

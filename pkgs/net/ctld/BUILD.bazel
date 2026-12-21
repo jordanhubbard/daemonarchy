@@ -1,0 +1,89 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//pkgs/core/libc++:cxx.bzl", "cxx_link")
+
+# usr.sbin/ctld/Makefile, read by hand: PROG_CXX=ctld, MAN=ctld.8 ctl.conf.5, SRCS=ctld.cc conf.cc discovery.cc iscsi.cc isns.cc kernel.cc login.cc nvmf.cc
+# nvmf_discovery.cc parse.y token.l y.tab.h uclparse.cc, CFLAGS -I contrib/libucl/include, -I. -I sys -I sys/cam/ctl -I sys/dev/iscsi
+# -I lib/libiscsiutil -I lib/libutil++ -I lib/libnvmf (ICL_KERNEL_PROXY is off), LIBADD=bsdxml iscsiutil nvmf sbuf util ucl m nv util++.
+# iscsiutil, nvmf and util++ are INTERNALLIBs, linked in as static archives; the others are shared, by path as shipped
+# (NEEDED libbsdxml libmd libnv libsbuf libutil libprivateucl libm), then the C++ driver's libc++, libcxxrt and libgcc_s. As bsd.dep.mk does with
+# y.tab.h in SRCS: `yacc -d parse.y` (y.tab.c becomes parse.c) and `lex -t token.l > token.c`; YFLAGS -v only writes y.output.
+
+genrule(
+    name = "parse_c",
+    srcs = ["parse.y"],
+    outs = [
+        "parse.c",
+        "y.tab.h",
+    ],
+    cmd = "cd $(@D) && /usr/bin/yacc -d $$OLDPWD/$(location parse.y) && sed -e \"s|$$OLDPWD/||g\" y.tab.c > parse.c.tmp && mv parse.c.tmp parse.c",
+)
+
+genrule(
+    name = "token_c",
+    srcs = ["token.l"],
+    outs = ["token.c"],
+    cmd = "/usr/bin/lex -t $(location token.l) > $@",
+)
+
+_LIBS = [
+    "//pkgs/libs/libexpat:libbsdxml.so.4",
+    "//pkgs/core/libmd:libmd.so.7",
+    "//pkgs/core/libnv:libnv.so.1",
+    "//pkgs/core/libsbuf:libsbuf.so.6",
+    "//pkgs/core/libutil:libutil.so.10",
+    "//pkgs/libs/libucl:libprivateucl.so.1",
+    "//pkgs/core/msun:libm.so.5",
+]
+
+cc_binary(
+    name = "ctld",
+    srcs = [
+        "ctld.cc",
+        "conf.cc",
+        "discovery.cc",
+        "iscsi.cc",
+        "isns.cc",
+        "kernel.cc",
+        "login.cc",
+        "nvmf.cc",
+        "nvmf_discovery.cc",
+        "uclparse.cc",
+        ":parse_c",
+        ":token_c",
+        "//third_party/libucl:headers",
+    ] + glob(["*.h", "*.hh"]),
+    copts = [
+        "-Ipkgs/net/ctld",
+        "-I$(BINDIR)/pkgs/net/ctld",
+        "-Ithird_party/libucl/include",
+        "-Isys",
+        "-Ikernel/core/cam/ctl",
+        "-Ikernel/core/dev/iscsi",
+        "-Ipkgs/core/libiscsiutil",
+        "-Ipkgs/core/libutil++",
+        "-Ipkgs/core/libnvmf",
+        "-Wno-missing-variable-declarations",
+    ],
+    cxxopts = ["-std=gnu++17"],
+    deps = [
+        "//pkgs/core/libiscsiutil:iscsiutil",
+        "//pkgs/core/libutil++:util++",
+        "//pkgs/core/libnvmf:nvmf",
+        "//kernel/core/cam/ctl:ctl_headers",
+        "//pkgs/libs/libexpat:bsdxml_headers",
+        "//pkgs/core/libmd:md_headers",
+        "//pkgs/core/libnv:nv_headers",
+        "//pkgs/core/libsbuf:sbuf_headers",
+        "//pkgs/core/libutil:util_headers",
+        "//pkgs/libs/libucl:ucl_headers",
+    ],
+    linkopts = cxx_link(_LIBS)[0],
+    additional_linker_inputs = cxx_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ctl.conf.5",
+    "ctld.8",
+])

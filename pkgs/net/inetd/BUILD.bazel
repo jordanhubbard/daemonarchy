@@ -1,0 +1,35 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# usr.sbin/inetd/Makefile: PROG=inetd, SRCS=inetd.c builtins.c, CFLAGS+=-DLOGIN_CAP, -DINET6 (MK_INET6_SUPPORT yes), -DIPSEC,
+# MK_TCP_WRAPPERS (default yes): -DLIBWRAP and LIBADD+=wrap; LIBADD=util wrap ipsec, linked shared by path as shipped.
+# CONFS (inetd.conf) is an install step.
+_LIBS = [
+    "//pkgs/core/libutil:libutil.so.10",
+    "//pkgs/libs/libipsec:libipsec.so.4",
+]
+
+cc_binary(
+    name = "inetd",
+    srcs = [
+        "builtins.c",
+        "inetd.c",
+    ] + glob(["*.h"]),
+    copts = [
+        "-DLOGIN_CAP",
+        "-DINET6",
+        "-DLIBWRAP",
+        "-DIPSEC",
+    ],
+    deps = [
+        "//pkgs/libs/libipsec:ipsec_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "inetd.8",
+])

@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# usr.bin/ktrace/Makefile, read by hand: SRCS=ktrace.c subr.c, no LIBADD. kdump shares subr.c and ktrace.h from here.
+cc_binary(
+    name = "ktrace",
+    srcs = ["ktrace.c", "subr.c"] + glob(["*.h"]),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "man",
+    srcs = ["ktrace.1"],
+    visibility = ["//visibility:public"],
+)
+
+# subr.c and ktrace.h are shared with usr.bin/kdump.
+exports_files(
+    ["subr.c", "ktrace.h"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ktrace.1",
+])

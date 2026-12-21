@@ -1,0 +1,13 @@
+# usr.sbin/lpr/lp/Makefile, read by hand: SCRIPTS=lp.sh, BINDIR=/usr/bin, MAN=lp.1. A script has no build step; each filegroup is named for the install name.
+
+filegroup(
+    name = "lp",
+    srcs = ["lp.sh"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "lp.1",
+    "lp.sh",
+])

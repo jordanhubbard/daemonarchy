@@ -1,0 +1,11 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+# The ISO 9660 on-disk format headers (iso.h, iso_rrip.h), which usr.sbin/makefs and usr.bin/etdump compile with (-I sys/fs/cd9660).
+cc_library(
+    name = "headers",
+    textual_hdrs = ["iso.h", "iso_rrip.h"],
+    visibility = ["//visibility:public"],
+)
+
+# stand/ reads these through //sys:stand_hdrs: sys/fs/cd9660 is a package, so the fs/**/*.h glob there no longer reaches them.
+exports_files(["cd9660_mount.h", "cd9660_node.h", "cd9660_rrip.h", "iso.h", "iso_rrip.h"], visibility = ["//visibility:public"])

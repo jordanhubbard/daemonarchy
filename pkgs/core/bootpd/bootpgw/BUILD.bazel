@@ -1,0 +1,16 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# libexec/bootpd/bootpgw/Makefile: SRCS=bootpgw.c getif.c hwaddr.c report.c rtmsg.c, .PATH and -I to ..
+# (libexec/bootpd). The Makefile has no CFLAGS of its own (the -D flags of bootpd/Makefile do not reach it).
+cc_binary(
+    name = "bootpgw",
+    srcs = [
+        "bootpgw.c",
+        "//pkgs/core/bootpd:getif.c",
+        "//pkgs/core/bootpd:hwaddr.c",
+        "//pkgs/core/bootpd:report.c",
+        "//pkgs/core/bootpd:rtmsg.c",
+    ],
+    deps = ["//pkgs/core/bootpd:bootp_headers"],
+    visibility = ["//visibility:public"],
+)

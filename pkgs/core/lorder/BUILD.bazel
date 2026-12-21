@@ -1,0 +1,18 @@
+# usr.bin/lorder/Makefile: SCRIPTS=lorder.sh, MAN=lorder.1. A script has no build step.
+filegroup(
+    name = "lorder",
+    srcs = ["lorder.sh"],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "man",
+    srcs = ["lorder.1"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "lorder.1",
+    "lorder.sh",
+])
