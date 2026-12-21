@@ -1,0 +1,7 @@
+{
+  "description": "Slice 3 (MONO-001): the build helper rules the lib/ tests load (ltest.bzl, atf_test.bzl)",
+  "select": [
+    "build/ltest.bzl",
+    "build/atf_test.bzl"
+  ]
+}
