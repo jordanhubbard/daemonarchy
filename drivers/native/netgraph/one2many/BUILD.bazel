@@ -1,0 +1,7 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "one2many",
+    kmod = "ng_one2many",
+    srcs = ["s:netgraph/ng_one2many.c", "g:opt_netgraph.h"],
+)

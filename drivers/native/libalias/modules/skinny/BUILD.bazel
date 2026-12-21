@@ -1,0 +1,7 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "skinny",
+    kmod = "alias_skinny",
+    srcs = ["s:netinet/libalias/alias_skinny.c"],
+)

@@ -1,0 +1,7 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "nlsysevent",
+    srcs = ["s:netlink//netlink_sysevent.c"],
+    export_syms_kind = "yes",
+)

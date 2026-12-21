@@ -1,0 +1,6 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "mac_do",
+    srcs = ["s:security/mac_do/mac_do.c", "g:vnode_if.h"],
+)

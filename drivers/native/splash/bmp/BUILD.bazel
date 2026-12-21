@@ -1,0 +1,8 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "bmp",
+    kmod = "splash_bmp",
+    srcs = ["s:dev/fb/splash_bmp.c"],
+    archs = ["amd64"],
+)

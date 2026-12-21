@@ -1,0 +1,37 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# sys/teken/libteken/Makefile, read by hand: LIB=teken, SHLIB_MAJOR=0, SRCS=teken.c teken_state.h (teken.c is on .PATH
+# sys/teken), CFLAGS+=-I., INCS=teken.h, Symbol.map with the libc Versions.def (VERSION_DEF). teken_state.h is made
+# by awk -f gensequences sequences. The sources and headers come from the //sys package (sys/teken has no BUILD file).
+genrule(
+    name = "teken_state_h",
+    srcs = ["//kernel/core:teken/sequences", "//kernel/core:teken/gensequences"],
+    outs = ["teken_state.h"],
+    cmd = "/usr/bin/awk -f $(location //kernel/core:teken/gensequences) $(location //kernel/core:teken/sequences) > $@",
+)
+
+freebsd_lib(
+    name = "teken",
+    shlib_major = 0,
+    srcs = ["//kernel/core:teken/teken.c"],
+    hdrs = [
+        ":teken_state_h",
+        "//kernel/core:teken/teken.h",
+        "//kernel/core:teken/teken_scs.h",
+        "//kernel/core:teken/teken_subr.h",
+        "//kernel/core:teken/teken_subr_compat.h",
+        "//kernel/core:teken/teken_wcwidth.h",
+    ],
+    includes = [
+        ".",
+        "..",
+    ],
+    symbol_map = "Symbol.map",
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "man",
+    srcs = ["teken.3"],
+    visibility = ["//visibility:public"],
+)

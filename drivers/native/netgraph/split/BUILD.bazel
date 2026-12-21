@@ -1,0 +1,7 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "split",
+    kmod = "ng_split",
+    srcs = ["s:netgraph/ng_split.c", "g:opt_netgraph.h"],
+)

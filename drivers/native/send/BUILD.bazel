@@ -1,0 +1,6 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "send",
+    srcs = ["s:netinet6/send.c"],
+)

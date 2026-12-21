@@ -1,0 +1,7 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "nbt",
+    kmod = "alias_nbt",
+    srcs = ["s:netinet/libalias/alias_nbt.c"],
+)

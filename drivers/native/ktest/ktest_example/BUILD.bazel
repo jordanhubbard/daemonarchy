@@ -1,0 +1,6 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "ktest_example",
+    srcs = ["s:tests/ktest_example.c"],
+)

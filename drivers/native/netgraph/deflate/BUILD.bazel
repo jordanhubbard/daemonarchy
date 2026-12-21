@@ -1,0 +1,7 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "deflate",
+    kmod = "ng_deflate",
+    srcs = ["s:netgraph/ng_deflate.c", "g:opt_netgraph.h"],
+)

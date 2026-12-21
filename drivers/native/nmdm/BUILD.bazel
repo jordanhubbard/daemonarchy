@@ -1,0 +1,6 @@
+load("//drivers/native:kmod.bzl", "kmod")
+
+kmod(
+    name = "nmdm",
+    srcs = ["s:dev/nmdm/nmdm.c"],
+)
