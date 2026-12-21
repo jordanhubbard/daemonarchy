@@ -1,0 +1,67 @@
+# scope	category	names (exact or glob; name->new renames)	rationale
+# Hand-written base assignments. Order does not matter: exact beats glob beats the scope default.
+# --- fixed roots
+kernel	kernel	core linuxabi linuxdrv	the FreeBSD kernel and its Linux ABI and LinuxKPI layers: no ports category exists for an operating system kernel
+drivers	drivers	zfs	loadable kernel modules and out-of-tree kmods (ports graphics/*-kmod also land here)
+system	sysutils	installer->daemonarchy-install	the Daemonarchy installer is an admin tool
+system	core	share shims	base data (mk, examples) and compatibility shims belong with the base utilities
+apps	sysutils	daemonarchy-pkg	the Daemonarchy package manager front end
+# --- core: POSIX and BSD user utilities, the one place ports has no category for
+core	core	basename cat chgrp chmod chown cksum cmp col colrm column comm cp cut date dd df diff diff3 dirname du echo env expand expr false find fmt fold head hostname id join kill ln logname ls mkdir mkfifo mknod mv nice nl nohup nproc paste pathchk pr printenv printf pwd realpath rm rmdir sdiff sed seq sleep sort split stat stdbuf stty sync tail tee test time timeout touch tr true truncate tsort tty uname unexpand uniq wc who whereis which write yes xargs users uuidgen getopt getconf hexdump od lam jot rs script look tabs what limits renice rev units command mesg cal ncal calendar	POSIX 2024 utilities and their BSD siblings: no ports equivalent
+core	archivers	bsdcat bzip2 bzip2recover compress cpio gzip pax tar unzip xz xzdec zstd lzmainfo	archiving and compression tools follow ports archivers
+core	shells	csh sh tcsh	shells
+core	editors	ed ee vi	editors
+core	textproc	awk grep mandoc man makewhatis.local soelim ul iconv gencat	text processing and manual tooling
+core	games	banner caesar enigma factor fortune grdc morse number pom primes	games
+core	mail	mail mailwrapper dma biff from comsat	mail tools
+core	net	bluetooth bootparamd bootpd bsnmpd fetch finger fingerd getaddrinfo host drill ifmcstat ip6addrctl ipf ipfwpcap mld6query natd nc netstat ngctl nghook nos-tun pppoed rbootd rip6query rpcinfo rrenumd rtadvctl rup ruptime rusers rwall rwho showmount spray talk talkd tcpdrop tcpsso tftp-proxy whois wake ypcat ypmatch ypwhich ypxfr gssd rpc.* nfsiod nfsstat nfsdtop pnfsds* nscd mknetid revnetgroup hesinfo phttpget resolvconf ntp ssh-copy-id	network clients, daemons and RPC/NIS/NFS helpers
+core	security	certctl setkey ugidfw setaudit getfmac getpmac setfmac setpmac veriexec su passwd newgrp login chpass decryptcore	authentication, MAC and audit controls
+core	boot	boot0cfg btxld efibootmgr efidp efisign efitable efivar efiwake libsecureboot libpe libbearssl boottrace kenv	boot, EFI and secure boot tooling (new category: ports has none)
+core	libc	libc libsys csu msun libthr librt libdl libcompat libc_nonshared libcrypt libthread_db libregex libmd libnv libsbuf libutil libutil++ rtld-elf ldconfig libssp_nonshared libgcc_eh libiconv_modules locale localedef mkcsmapper mkcsmapper_static mkesdb mkesdb_static libxo xo xohtml xolint xopo libopenbsd libnetbsd libsysdecode libkvm	the C runtime closure: libc, dynamic linker, locale, and the libraries every program links (new category)
+core	toolchain	clang c89 c99 cxxfilt lorder mkdep gprof ldd libc++ libcxxrt libc++experimental libclang_rt libcompiler_rt libelf libelftc elfdump elfctl brandelf file2c xstr mkstr rpcgen dtc libdiff liblua liblutok libfdt libgcc_s libuvmem	compilers, linkers helpers, C++ runtime and binary inspection (new category)
+core	devel	ktrace kdump truss ktrdump kyua atf flua lutok libcbor liby gh-bc unifdef procstat proccontrol ident bomtool spdxtool libpmcstat pmc pmcannotate pmccontrol pmcstat pmcstudy libprocstat	developer, tracing and test tooling
+core	filesystems	lsvfs makefs mkuzip mksnap_ffs quota quotacheck quot extattr extattrctl getfacl setfacl restore dump libufs mkimg ggate geom libgeom	filesystem and disk-image tools
+core	print	lpr lptcontrol	printing
+core	benchmarks	ministat	benchmarking
+core	misc	bsdconfig bsddialog bc dc	misc
+core	sysutils	default	base utilities not otherwise placed (services, hardware, accounting, init): ports sysutils is the closest category
+# --- storage domain (src cddl and sbin disk tools)
+storage	filesystems	mount* newfs* fsck* tunefs growfs fsdb fsirand ffsinfo clri dumpfs libavl libnvpair libspl libumem libzfs* libzutil zfsbootcfg compat devfs mdconfig mdmfs swapon umount quotaon repquota edquota savecore	filesystems: mount, mkfs, fsck and OpenZFS
+storage	sysutils	default	disk and system administration tools
+# --- security domain from src
+security	security	default	security tools keep the ports category
+# --- libs from src
+libs	libc	csu libmd libnv libsbuf libutil libutil++ librt libregex libkiconv	C runtime closure
+libs	toolchain	libgcc_s libgcc_s_asneeded libssp libomp libkldelf libblocksruntime libstdthreads libstdbuf	compiler runtime
+libs	security	libbsm libradius libtacplus nss_tacplus libgssapi libveriexec libugidfw libipsec	auth libraries
+libs	net	libalias libbluetooth libnetgraph libnetmap libfetch libpcap libsmb libypclnt libsdp libldns libunbound librpcsec_gss librpcsvc libbsnmp libdevdctl libdevctl libdevinfo	network libraries
+libs	boot	libefivar	EFI variables
+libs	devel	default	libraries are developer-facing: ports keeps them under devel
+# --- net from src
+net	net	default	network daemons and tools
+net	sysutils	devd autofs rcorder dump dumpfs	system daemons that sit with sysutils
+net	mail	bsd-vacation	mail
+# --- sys and containers
+sys	boot	efi	EFI headers and libraries for boot code
+sys	sysutils	default	system administration
+containers	emulators	bhyve bhyvectl bhyveload hyperv lib9p libvmmapi virtual_oss	hypervisor userland belongs with emulators, as bhyve does in ports (hyperv guest tools included)
+# --- dev from src
+dev	toolchain	addr2line ar elfcopy nm readelf size strings clang ldd	binutils-compatible tools from elftoolchain and LLVM
+dev	devel	default	developer tools
+# --- third_party: everything is pkgs/<category>/<name> (decision 2026-12-21)
+third_party	toolchain	llvm-project elftoolchain libcxxrt gdtoa bmake libc-pwcache libc-vis arm-optimized-routines tzcode ts	toolchain, C runtime pieces and their data
+third_party	libc		imported C library components
+third_party	security	openssl openssh krb5 pam-krb5 openpam pam_modules libfido2 libcbor openbsm blocklist	crypto, authentication and audit
+third_party	net	libpcap tcpdump ldns ldns-host netcat ntp wpa bsnmp dma libevent smbfs pf	networking
+third_party	archivers	bzip2 xz libarchive	compression
+third_party	textproc	expat mandoc libxo libyaml lyaml libucl one-true-awk less libdiff	text and data parsing
+third_party	shells	tcsh	shells
+third_party	editors	ee nvi	editors
+third_party	lang	lua flex byacc	language tools
+third_party	devel	atf kyua lutok googletest file unifdef libedit ncurses jemalloc libbegemot libdivsufsort libsamplerate mknod mtree ofed processor-trace opencsd lib9p libelftc netbsd-tests bc libgcc libvis unvis vis pkgconf	developer libraries and tools
+third_party	filesystems		OpenZFS sources
+third_party	databases		databases
+third_party	emulators		hypervisor guest support
+third_party	misc	default	unclassified third party
+core	devel	patch ncurses pkgconf ofed lib*	developer tools and libraries outside the C runtime closure
+third_party	devel	bsddialog	dialog library

@@ -4,9 +4,13 @@ exports_files([
     "fetch.bzl",
     "freebsd-path-map.json",
     "genpathmap.py",
+    "gentaxonomy.py",
     "monoimport.py",
+    "rename_taxonomy.py",
     "source_ref.bzl",
     "source_ref.py",
     "source_refs.json",
+    "taxonomy-base.tsv",
+    "taxonomy-map.tsv",
     "tree_digest.py",
 ])
