@@ -1,0 +1,59 @@
+load("//pkgs/filesystems:zfs.bzl", "CTF_HDRS", "zfs_lib", "zfs_prog")
+
+# cddl/usr.bin/ctfconvert/Makefile, read by hand: PROG=ctfconvert, SRCS alist.c ctf.c ctfconvert.c dwarf.c ... util.c along .PATH tools/ctf/common and
+# tools/ctf/cvt, CFLAGS as listed there and in cddl/Makefile.inc, LIBADD=spl dwarf elf z pthread. libdwarf is linked by path as //lib/libdwarf:libdwarf.so.4.
+
+zfs_prog(
+    name = "ctfconvert",
+    srcs = [
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/alist.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/ctf.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/ctfconvert.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/dwarf.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/fixup_tdescs.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/hash.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/iidesc.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/input.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/common/list.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/common/memory.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/merge.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/output.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/stack.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/strtab.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/common/symbol.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/tdata.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/traverse.c",
+        "//pkgs/misc/opensolaris/opensolaris:tools/ctf/cvt/util.c",
+    ],
+    copts = [
+        "-DNEED_SOLARIS_BOOLEAN",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-DIN_BASE",
+        "-Ipkgs/kernel/core/contrib/openzfs/include",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/",
+        "-Ipkgs/kernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+        "-Ipkgs/kernel/core/cddl/compat/opensolaris",
+        "-Ipkgs/filesystems/compat/opensolaris/include",
+        "-Ipkgs/misc/opensolaris/opensolaris",
+        "-Ipkgs/kernel/core/cddl/contrib/opensolaris",
+        "-Ipkgs/misc/opensolaris/opensolaris/head",
+        "-Ipkgs/misc/opensolaris/opensolaris/tools/ctf/common",
+        "-Ipkgs/misc/opensolaris/opensolaris/tools/ctf/cvt",
+        "-Ipkgs/kernel/core/cddl/contrib/opensolaris/uts/common",
+        "-DHAVE_ISSETUGID",
+    ],
+    shared_deps = [
+        "//pkgs/filesystems/libspl:libspl.so.2",
+        "//pkgs/toolchain/libelf:libelf.so.2",
+        "//pkgs/devel/libz:libz.so.6",
+        "//pkgs/libc/libthr:libthr.so.3",
+        "//pkgs/devel/libdwarf:libdwarf.so.4",
+    ],
+    hdrs = CTF_HDRS,
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ctfconvert.1",
+])
