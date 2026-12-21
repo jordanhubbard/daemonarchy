@@ -29,13 +29,22 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "deps"))
 import closure as cl  # noqa: E402
 import manifest as mf  # noqa: E402
+import measure_wrappers as mw  # noqa: E402
 
 DISTRIBUTIONS = ("base", "desktop")
 HAS_TARGET = (cl.IMPORTED, cl.SRC_WINS)
 WRAPPERS = re.compile(r"tcp_wrappers|libwrap|\btcpd\b|hosts[._]allow|hosts_access", re.I)
 MTA = re.compile(r"sendmail|postfix|exim|opensmtpd|smtpd|msmtp|ssmtp|nullmailer|mailwrapper|(?:^|[/:_-])dma(?:$|[/:_-])", re.I)
+# Kerberos (MIT krb5, Heimdal, GSSAPI, pam_krb5, kgssapi) is optional, not default (operator decision 2026-12-21).
+KRB5 = re.compile(r"krb5|kerberos|heimdal|gssapi|kgss|libcom_err|libkadm5|libk5crypto|libgssrpc|kdc\b|kadmin", re.I)
+KRB5_ENABLED = re.compile(r'^\s*(?:kdc|kadmind|kpasswdd|kfd|ipropd_master|ipropd_slave|gssd)_enable="?YES', re.I)
+PAM_KRB5 = re.compile(r"^\s*[^#\s].*pam_krb5")
+# Python is optional (operator decision 2026-12-21): no default entry is a Python port or needs one at run time.
+PYTHON_ORIGIN = re.compile(r"^(?:lang/python\d*|[a-z0-9-]+/py-[^/]+)$")
+PYTHON_USES = re.compile(r"^USES[+:]?=.*\bpython(?::(?![^\s]*build)[^\s]*)?(?:\s|$)", re.M)
 SHARE_MK = re.compile(r"share/mk|/mk:|bsd\.[a-z.]*\.mk")
 CONFIG_DIRS = ("overlay", "overlay-1.7", "profiles", "release")
 # Default configuration files of the base system (in the packages): no MTA service or mail-dependent job may be enabled
@@ -96,6 +105,16 @@ def world_mta_members(tree):
     return sorted({l for l in labels if MTA.search(l) and "/tests" not in l})
 
 
+def world_krb5_members(tree):
+    """//:world labels that are Kerberos or GSSAPI (the krb5 tree, pam_krb5, kgssapi)."""
+    try:
+        with open(os.path.join(tree, "build/world_members.bzl"), encoding="utf-8") as f:
+            labels = re.findall(r'^\s*"(//[^"]+)"', f.read(), re.M)
+    except OSError:
+        return []
+    return sorted({l for l in labels if KRB5.search(l) and "/tests" not in l})
+
+
 def read_pending(path):
     out = {}
     if os.path.exists(path):
@@ -136,6 +155,47 @@ def wrapper_problems(tree, manifest_dir):
     return problems
 
 
+def python_runtime(ports_tree, origin, memo):
+    """The Python origin that `origin` needs at run time (RUN_DEPENDS, LIB_DEPENDS or USES=python), through its run dependencies, or None."""
+    seen, todo = {origin}, [origin]
+    while todo:
+        o = todo.pop()
+        if PYTHON_ORIGIN.match(o):
+            return o
+        if o in memo:
+            if memo[o]:
+                return memo[o]
+            continue
+        mk = os.path.join(ports_tree, o, "Makefile")
+        d = mw.makefile_deps(mk, True, False)
+        if not d:
+            continue
+        try:
+            with open(mk, encoding="utf-8", errors="replace") as f:
+                if PYTHON_USES.search(f.read()):
+                    return o + " (USES=python)"
+        except OSError:
+            pass
+        for dep in sorted(d[0] - seen):
+            seen.add(dep)
+            todo.append(dep)
+    memo[origin] = None
+    return None
+
+
+def python_problems(entries, ports_tree):
+    problems, memo = [], {}
+    for ref in sorted(entries):
+        name = ref.split(":", 1)[-1]
+        if ref.startswith("port:") and PYTHON_ORIGIN.match(name):
+            problems.append("default entry %s is Python: optional only (operator decision)" % ref)
+        elif ref.startswith("port:") and ports_tree:
+            hit = python_runtime(ports_tree, name, memo)
+            if hit:
+                problems.append("default entry %s needs Python at run time through %s (operator decision: Python is optional)" % (ref, hit))
+    return problems
+
+
 def default_config_problems(tree):
     """Default rc.conf and periodic.conf must not start or call an MTA, mail reports, or ask for libwrap."""
     problems = []
@@ -151,16 +211,27 @@ def default_config_problems(tree):
                 what = "enables a sendmail or mail-queue job by default (no MTA in 1.7 base)"
             elif MAIL_OUTPUT.search(line):
                 what = "mails periodic output by default (use a /var/log file)"
+            elif KRB5_ENABLED.search(line):
+                what = "starts a Kerberos or GSSAPI daemon by default (Kerberos is optional)"
             elif INETD_WRAP.search(line):
                 what = "passes -w/-W (tcp_wrappers) to inetd (not part of 1.7)"
             elif WRAPPERS.search(line) and not line.lstrip().startswith("#"):
                 what = "expects tcp_wrappers (not part of 1.7)"
             if what:
                 problems.append("%s:%d %s: %s" % (rel, i, what, line.strip()[:80]))
+    pamd = os.path.join(tree, "pkgs/devel/libpam/pam.d")
+    for fn in sorted(os.listdir(pamd)) if os.path.isdir(pamd) else []:
+        try:
+            with open(os.path.join(pamd, fn), encoding="utf-8") as f:
+                for i, line in enumerate(f, 1):
+                    if PAM_KRB5.search(line):
+                        problems.append("pkgs/devel/libpam/pam.d/%s:%d enables pam_krb5 by default (Kerberos is optional)" % (fn, i))
+        except (UnicodeDecodeError, OSError):
+            continue
     return problems
 
 
-def check(tree, manifest_dir, pending_path):
+def check(tree, manifest_dir, pending_path, ports_tree=None):
     """Return (problems, states) where states maps each default ref to (state, detail, pending reason or None)."""
     inp = cl.Inputs(tree)
     entries = default_entries(manifest_dir)
@@ -169,6 +240,8 @@ def check(tree, manifest_dir, pending_path):
     for ref, where in sorted(entries.items()):
         st, detail = target_state(inp, ref)
         has = st in HAS_TARGET
+        if KRB5.search(ref.split(":", 1)[-1]):
+            problems.append("default entry %s is Kerberos or GSSAPI: optional only (operator decision)" % ref)
         if MTA.search(ref.split(":", 1)[-1]) or SHARE_MK.search(ref):
             problems.append("default entry %s is a local MTA or share/mk: optional only (operator decision)" % ref)
         states[ref] = (st, detail, pending.get(ref))
@@ -181,10 +254,13 @@ def check(tree, manifest_dir, pending_path):
         states[key] = ("local-mta", label, pending.get(key))
         if key not in pending:
             problems.append("//:world member %s is a local MTA in the default set (operator decision: optional)" % label)
+    for label in world_krb5_members(tree):
+        problems.append("//:world member %s is Kerberos or GSSAPI in the default set (operator decision: optional); add it to build/world_exclusions.txt" % label)
     for ref in sorted(set(pending) - set(entries) - set(members)):
         problems.append("%s is in %s but is not a default entry of base or desktop: remove it" % (ref, os.path.basename(pending_path)))
     problems.extend(wrapper_problems(tree, manifest_dir))
     problems.extend(default_config_problems(tree))
+    problems.extend(python_problems(entries, ports_tree))
     return problems, states
 
 
@@ -193,6 +269,7 @@ def main(argv=None):
     ap.add_argument("--tree", default=".")
     ap.add_argument("--manifests", default=None)
     ap.add_argument("--pending", default=None)
+    ap.add_argument("--ports-tree", default=None, help="a ports tree (/usr/ports): also check run-time Python dependencies of port entries")
     ap.add_argument("--write-pending", action="store_true", help="rewrite the pending list from the current state (review the diff)")
     a = ap.parse_args(argv)
     mdir = a.manifests or os.path.join(a.tree, "profiles")
@@ -212,7 +289,7 @@ def main(argv=None):
             f.write("\n".join(lines) + "\n")
         print("wrote %s" % pend)
         return 0
-    problems, states = check(a.tree, mdir, pend)
+    problems, states = check(a.tree, mdir, pend, a.ports_tree)
     have = sum(1 for s in states.values() if s[0] in HAS_TARGET)
     states = {k: v for k, v in states.items() if not k.startswith("world-member:")}
     print("%d default entries: %d with a target, %d pending (listed), %d problems" % (

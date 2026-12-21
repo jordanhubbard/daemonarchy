@@ -19,3 +19,7 @@
 //pkgs/mail/dma/dmagent:dma  # optional component: a local MTA is not in the default image (operator 2026-12-21); installed by the app installation workflow
 //pkgs/mail/dma/dma-mbox-create:dma-mbox-create  # optional component: dma helper, see dma
 //pkgs/mail/mailwrapper:mailwrapper  # optional component: maps /usr/sbin/sendmail to an installed MTA; no MTA by default
+//pkgs/security/krb5/...  # optional component: Kerberos (MIT krb5 libraries, servers, clients, plugins) is not in the default image (operator 2026-12-21)
+//pkgs/security/libpam/modules:pam_krb5.so.6  # optional component: Kerberos
+//pkgs/drivers/kgssapi_krb5:kgssapi_krb5  # optional component: Kerberos kernel GSS mechanism
+//pkgs/drivers/kgssapi:kgssapi  # optional component: kernel GSS-API framework, needed only by Kerberos NFS security

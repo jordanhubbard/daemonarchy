@@ -127,6 +127,28 @@ Answer: **no default-closure component needs it, and the installer does not use 
 - **Ports in the default closure.** Of 845 origins in the unconditional dependency closure of the roots, none mentions `TCP_WRAPPERS`, `libwrap` or `tcp_wrappers` in `Makefile`, `Makefile.options` or `Makefile.common`. Counting option-added dependencies (2,220 origins) there are two: `net-mgmt/net-snmp` (configured `--without-libwrap`) and `security/openssh-portable` (`TCP_WRAPPERS` is in `OPTIONS_DEFAULT`, but it appears only through an option-added dependency; the default sshd is the in-tree one, built without libwrap).
 - **References that are not default.** `pkgs/mail/dovecot/BUILD.bazel:29` passes `--with-libwrap`; dovecot is in no default closure, and with no libwrap in 1.7 it would fail to build, so change it to `--without-libwrap` when it is built. `pkgs/security/stunnel` passes `--disable-libwrap` (fine). `pkgs/net/ypserv` only carries a comment. `sysutils/minimunin`'s install message mentions `tcpd` (text only).
 
+## Optional by later decisions (2026-12-21): Kerberos and Python
+
+**No MTA, no tcp_wrappers: done.** `dma`, `dma-mbox-create` and `mailwrapper` are in `build/world_exclusions.txt` (packages stay in the tree), `rc.conf` ships `sendmail_*_enable` NO and `inetd_flags="-C 60"`, `periodic.conf` writes reports to `/var/log` and has the mailq, queuerun, hoststat, aliases and mail-rejects jobs off, cron logs job output through syslog when `/usr/lib/sendmail` is not executable, `rc.d/virecover` keeps recovery files when there is no `sendmail`. `check_targets.py` fails if a default config says otherwise. Left as is, for the operator to decide: `at`/`atrun` (job output is mailed, lost without an MTA), `pw` welcome mail (only with a welcome file), `lpd` error mail, `mail(1)` (cannot send; reading mbox works), `newsyslog.conf.d/sendmail.conf` (harmless).
+
+**Kerberos is optional.** `//pkgs/security/krb5/...` (every member, now and as the servers, clients and plugins land), `pam_krb5.so.6` and the `kgssapi` and `kgssapi_krb5` kernel modules are in `build/world_exclusions.txt`. Defaults checked: `kdc`, `kadmind`, `kpasswdd`, `kfd`, `ipropd_*`, `gssd` are `NO` in `rc.conf`; every `pam_krb5` line in `pkgs/devel/libpam/pam.d` is commented out. `check_targets.py` fails on a default manifest ref or //:world member that is Kerberos or GSSAPI, and on an enabled Kerberos rc default or `pam_krb5` line. **Default components that still link libgssapi or krb5 (decision needed):** `sshd`, `sshd-session`, `sshd-auth` and `ssh` (`-lgssapi_krb5 -lkrb5`, host libraries today; GSSAPI key exchange and authentication, `MK_KERBEROS_SUPPORT`), `gssd` and `librpcsec_gss` (NFS with Kerberos), the static libpam (`pam_krb5_static` in `modules.inc`), and the kernel NFS modules through `opt_kgssapi.h`. With the krb5 libraries out of //:world, the default sshd and ssh would have unresolved `NEEDED` entries at run time. Recommended: build them without GSSAPI (`WITHOUT_KERBEROS_SUPPORT`) and drop `gssd`, `librpcsec_gss` and `pam_krb5_static` from the default set; until then these defaults are broken by the exclusion.
+
+**Python is optional.** `lang/python3`, `lang/python312` and `databases/py-sqlite3` moved from the base roots to `optional` (`default: false`). `check_targets.py` fails on a default port entry that is a Python or `py-*` origin, and, given `--ports-tree /usr/ports`, on a default port whose run or library dependencies, or `USES=python`, reach one (it reads the same Makefiles as `default_closure.py`). Default components that need Python at run time today (static reading; the owning agent replaces or drops each):
+
+| Component | Where |
+|---|---|
+| `sysutils/udiskie` (desktop) | Python application; its dependencies include py-docopt, py-pygobject, py-pyyaml |
+| `x11-wm/daemonarchy`, `x11-wm/omarchy` ports | 226 missing dependencies including py-pygobject |
+| `sysutils/daemonarchy-pkg` | `bin/daemonarchy-pkg` and `bin/daemonarchy-pkg-helper` use a python shebang |
+| `daemonarchy-gpu-report` | `overlay/usr/local/bin/`, python |
+| installer | `progress-dashboard.py`, `progress-model.py`, `platform-boot.py`, `sound.py`, `charm.py`, `debug-events.py`, and the python scripts `login-trace`, `parallel-fetch`, `install-views`, `daemonarchy-extensions`, `pkg-events`, `install-trace-sampler` under `overlay/usr/local/libexec/daemonarchy-installer/`; `secureboot-options`, `install-trace`, `dashboard`, `debug-observe`, `charm` and `sound` mention python |
+| `daemonarchy-visual` | `overlay/usr/local/lib/daemonarchy-visual/` (`plugin_child.py`, `window_view.py`) |
+| installer package lists | `overlay/usr/local/share/daemonarchy-installer/profiles/base.packages` lists python3 and python312 |
+| `farmd` | `system/farmd/etc/farmd.service` mentions python |
+| `pyzfs` (`zfs allow`, `holds`, `userspace`) | `pkgs/misc/opensolaris/.../pyzfs`, python; ships only if the //:world or a default root includes it |
+| `gdb` | not in a default root today (no `gdb` root found); its Python scripting is an option |
+| rc and periodic scripts | none use Python (shell only) |
+
 ## Items not scheduled to any agent
 
 "None visible" means no open pull request touches the package and no ports slice file lists it; I cannot see assignments that exist only in an agent's queue. Section A of [default-closure-unmet.txt](default-closure-unmet.txt) is the list.

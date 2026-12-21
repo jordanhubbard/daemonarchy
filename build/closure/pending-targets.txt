@@ -1,14 +1,11 @@
 # Default manifest entries that have no build target yet (DIST-002). One per line: ref<TAB>reason.
 # The list only shrinks: check_targets.py fails when an entry gains a target or stops being a default entry.
 
-port:databases/py-sqlite3	no package in the tree yet (unresolved)
 port:devel/git	no package in the tree yet (unresolved)
 port:ftp/curl	no package in the tree yet (unresolved)
 port:graphics/gpu-firmware-kmod	no package in the tree yet (unresolved); belongs under //drivers
 port:graphics/nvidia-drm-612-kmod	no package in the tree yet (unresolved); belongs under //drivers
 port:lang/lua54	no package in the tree yet (unresolved)
-port:lang/python3	no package in the tree yet (unresolved)
-port:lang/python312	no package in the tree yet (unresolved)
 port:net/if_brcmfmac-kmod	no package in the tree yet (unresolved); belongs under //drivers
 port:net/wifi-firmware-kmod	no package in the tree yet (unresolved); belongs under //drivers
 port:security/ca_root_nss	no package in the tree yet (unresolved)
