@@ -24,7 +24,7 @@ freebsd_lib_ex(
         "-Wno-deprecated-copy",
         "-std=gnu++17",
     ],
-    includes = ["../../../contrib/googletest/googletest/include"],
+    includes = ["../../../../third_party/googletest/googletest/include"],
     shared_deps = ["//pkgs/dev/googletest/gtest:libprivategtest.so.0"] + CXX_SHARED,
 )
 

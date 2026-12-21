@@ -48,7 +48,7 @@ freebsd_lib_ex(
         "-Ithird_party/ldns",
         "-DOPENSSL_API_COMPAT=0x10100000L",
     ],
-    includes = ["../../contrib/ldns"],
+    includes = ["../../../third_party/ldns"],
     shared_deps = [
         "//pkgs/security/libssl:libssl.so.35",
         "//pkgs/security/libcrypto:libcrypto.so.35",

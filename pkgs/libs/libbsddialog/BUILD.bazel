@@ -36,5 +36,5 @@ freebsd_lib_ex(
         "//pkgs/libs/ncurses/ncurses:ncursesw_headers",
         "//pkgs/libs/ncurses/tinfo:tinfow_headers",
     ],
-    includes = ["../../contrib/bsddialog/lib"],
+    includes = ["../../../third_party/bsddialog/lib"],
 )

@@ -40,7 +40,7 @@ freebsd_lib(
         "-DHAVE_CONFIG_H",
         "-Ithird_party/ncurses/panel",
     ],
-    includes = ["../../../contrib/ncurses/panel"],
+    includes = ["../../../../third_party/ncurses/panel"],
     deps = [
         "//third_party/ncurses:headers",
         "//pkgs/libs/ncurses/ncurses:ncursesw_headers",

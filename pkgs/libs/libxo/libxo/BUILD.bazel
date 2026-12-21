@@ -8,7 +8,7 @@ freebsd_lib(
     srcs = ["//third_party/libxo/libxo:srcs"],
     hdrs = ["xo_config.h", "//third_party/libxo/libxo:hdrs"],
     copts = ["-Ithird_party/libxo/libxo", "-Ipkgs/libs/libxo/libxo", "-DXO_ENCODERDIR=\\\"/usr/lib/libxo/encoder\\\""],
-    includes = [".", "../../../contrib/libxo/libxo"],
+    includes = [".", "../../../../third_party/libxo/libxo"],
     deps = ["//pkgs/core/libutil:util_headers"],
     shared_deps = ["//pkgs/core/libutil:libutil.so.10"],
 )

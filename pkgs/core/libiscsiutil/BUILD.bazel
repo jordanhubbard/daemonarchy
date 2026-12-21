@@ -20,7 +20,7 @@ freebsd_lib(
     ],
     includes = [
         ".",
-        "../../sys/dev/iscsi",
+        "../../../kernel/core/dev/iscsi",
     ],
     deps = ["//pkgs/core/libmd:md_headers"],
 )

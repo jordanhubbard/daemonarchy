@@ -15,6 +15,6 @@ freebsd_lib(
         "//third_party/libexecinfo:execinfo.h",
         "//third_party/libexecinfo:symtab.h",
     ],
-    includes = ["../../contrib/libexecinfo"],
+    includes = ["../../../third_party/libexecinfo"],
     shared_deps = ["//pkgs/core/libelf:libelf.so.2"],
 )

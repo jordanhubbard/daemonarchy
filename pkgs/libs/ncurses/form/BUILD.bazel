@@ -65,7 +65,7 @@ freebsd_lib(
         "-Ithird_party/ncurses/form",
         "-Ithird_party/ncurses/menu",
     ],
-    includes = ["../../../contrib/ncurses/form"],
+    includes = ["../../../../third_party/ncurses/form"],
     deps = [
         "//third_party/ncurses:headers",
         "//pkgs/libs/ncurses/ncurses:ncursesw_headers",

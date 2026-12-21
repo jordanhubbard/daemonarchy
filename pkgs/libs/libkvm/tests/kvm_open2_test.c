@@ -39,7 +39,7 @@
 
 #include <atf-c.h>
 
-#include "../../../sys/powerpc/include/minidump.h"
+#include "../../../../kernel/core/powerpc/include/minidump.h"
 #include "kvm_test_common.h"
 
 #define	PPC64_DMAP_BASE		0xc000000000000000ULL

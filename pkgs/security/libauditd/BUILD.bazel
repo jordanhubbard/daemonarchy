@@ -14,8 +14,8 @@ freebsd_lib(
         "-Wno-cast-align",
     ],
     includes = [
-        "../../contrib/openbsm",
-        "../../contrib/openbsm/libbsm",
+        "../../../third_party/openbsm",
+        "../../../third_party/openbsm/libbsm",
     ],
     so_stem = "privateauditd",
 )

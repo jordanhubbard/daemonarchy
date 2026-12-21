@@ -26,6 +26,6 @@ freebsd_lib(
         "-Ithird_party/libucl/uthash",
         "-Ithird_party/libucl/klib",
     ],
-    includes = [".", "../../contrib/libucl/include"],
+    includes = [".", "../../../third_party/libucl/include"],
     shared_deps = ["//pkgs/core/msun:libm.so.5"],
 )

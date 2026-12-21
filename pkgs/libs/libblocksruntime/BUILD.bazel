@@ -16,6 +16,6 @@ freebsd_lib(
     ],
     includes = [
         ".",
-        "../../contrib/llvm-project/compiler-rt/lib/BlocksRuntime",
+        "../../../third_party/llvm-project/compiler-rt/lib/BlocksRuntime",
     ],
 )

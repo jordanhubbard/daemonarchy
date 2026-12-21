@@ -92,9 +92,9 @@ freebsd_lib(
         "-DPT_VERSION_PATCH=0",
     ],
     includes = [
-        "../../contrib/processor-trace/libipt/internal/include/posix",
-        "../../contrib/processor-trace/libipt/internal/include",
-        "../../contrib/processor-trace/libipt/include",
-        "../../contrib/processor-trace/include",
+        "../../../third_party/processor-trace/libipt/internal/include/posix",
+        "../../../third_party/processor-trace/libipt/internal/include",
+        "../../../third_party/processor-trace/libipt/include",
+        "../../../third_party/processor-trace/include",
     ],
 )

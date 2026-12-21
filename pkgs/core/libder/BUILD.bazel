@@ -16,5 +16,5 @@ freebsd_lib(
         "//third_party/libder:libder/libder.h",
         "//third_party/libder:libder/libder_private.h",
     ],
-    includes = ["../../contrib/libder/libder"],
+    includes = ["../../../third_party/libder/libder"],
 )

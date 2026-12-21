@@ -109,7 +109,7 @@ freebsd_lib_ex(
     extra_linkopts = ["-lpthread"],
     includes = [
         ".",
-        "../../contrib/xz/src/liblzma/api",
+        "../../../third_party/xz/src/liblzma/api",
     ],
     shared_deps = ["//pkgs/core/libmd:libmd.so.7"],
     symbol_map = "Symbol.map",

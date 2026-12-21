@@ -23,5 +23,5 @@ freebsd_lib(
         "//kernel/core:contrib/libfdt/libfdt_internal.h",
     ],
     copts = ["-Ikernel/core/contrib/libfdt"],
-    includes = ["../../sys/contrib/libfdt"],
+    includes = ["../../../kernel/core/contrib/libfdt"],
 )

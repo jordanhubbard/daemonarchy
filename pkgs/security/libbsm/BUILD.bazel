@@ -29,7 +29,7 @@ freebsd_lib(
         "-Ithird_party/openbsm/libbsm",
     ],
     includes = [
-        "../../contrib/openbsm",
-        "../../contrib/openbsm/libbsm",
+        "../../../third_party/openbsm",
+        "../../../third_party/openbsm/libbsm",
     ],
 )

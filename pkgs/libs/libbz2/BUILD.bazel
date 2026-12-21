@@ -20,5 +20,5 @@ freebsd_lib(
         "//third_party/bzip2:bzlib_private.h",
     ],
     copts = ["-Ithird_party/bzip2"],
-    includes = ["../../contrib/bzip2"],
+    includes = ["../../../third_party/bzip2"],
 )

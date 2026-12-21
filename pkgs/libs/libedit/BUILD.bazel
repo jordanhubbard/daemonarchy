@@ -87,7 +87,7 @@ freebsd_lib(
         "-Ithird_party/libedit",
         "-Ithird_party/libedit/readline",
     ],
-    includes = [".", "../../contrib/libedit"],
+    includes = [".", "../../../third_party/libedit"],
     deps = ["//pkgs/libs/ncurses/tinfo:tinfow_headers"],
     shared_deps = ["//pkgs/libs/ncurses/tinfo:libtinfow.so.9"],
 )

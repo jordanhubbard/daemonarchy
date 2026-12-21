@@ -25,6 +25,6 @@ freebsd_lib(
         "-DENABLE_SINC_FAST_CONVERTER",
         "-Ithird_party/libsamplerate",
     ],
-    includes = ["../../contrib/libsamplerate"],
+    includes = ["../../../third_party/libsamplerate"],
     so_stem = "privatesamplerate",
 )

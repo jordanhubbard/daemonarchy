@@ -81,7 +81,7 @@ _COPTS = [
     "-DHAVE_STRLCPY=1",
 ]
 
-_INCLUDES = [".", "../../../contrib/openpam/include"]
+_INCLUDES = [".", "../../../../third_party/openpam/include"]
 
 freebsd_lib(
     name = "pam",

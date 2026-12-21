@@ -49,5 +49,5 @@ freebsd_lib(
         "-Ithird_party/lua/src",
         "-DLUA_PROGNAME=\\\"\\\"",
     ],
-    includes = [".", "../../contrib/lua/src"],
+    includes = [".", "../../../third_party/lua/src"],
 )

@@ -7,5 +7,5 @@ freebsd_lib(
     srcs = ["//third_party/libbegemot:rpoll.c"],
     hdrs = ["//third_party/libbegemot:rpoll.h"],
     copts = ["-DUSE_SELECT", "-DQUADFMT=\"ll\""],
-    includes = ["../../contrib/libbegemot"],
+    includes = ["../../../third_party/libbegemot"],
 )

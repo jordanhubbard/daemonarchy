@@ -36,7 +36,7 @@ freebsd_lib(
         "-D_REENTRANT=1",
         "-DSQLITE_THREADSAFE=1",
     ],
-    includes = ["../../contrib/sqlite3"],
+    includes = ["../../../third_party/sqlite3"],
     extra_linkopts = ["-lthr"],
     visibility = ["//visibility:public"],
 )

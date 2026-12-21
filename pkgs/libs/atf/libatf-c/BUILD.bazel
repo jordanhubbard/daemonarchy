@@ -39,7 +39,7 @@ freebsd_lib_ex(
         "-DATF_BUILD_CXX=\\\"c++\\\"",
         "-DATF_BUILD_CXXFLAGS=\\\"-Wall\\\"",
     ],
-    includes = ["../../../contrib/atf"],
+    includes = ["../../../../third_party/atf"],
 )
 
 static_archive(name = "libprivateatf-c_a", out = "libprivateatf-c.a", deps = [":atf-c"], visibility = ["//visibility:public"])

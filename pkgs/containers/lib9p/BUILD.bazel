@@ -40,8 +40,8 @@ freebsd_lib(
         "-DWITH_CASPER",
     ],
     includes = [
-        "../../contrib/lib9p",
-        "../../contrib/lib9p/backend",
+        "../../../third_party/lib9p",
+        "../../../third_party/lib9p/backend",
     ],
     shared_deps = [
         "//pkgs/core/libcasper/libcasper:libcasper.so.1",

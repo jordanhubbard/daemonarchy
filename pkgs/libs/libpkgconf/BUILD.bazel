@@ -42,6 +42,6 @@ freebsd_lib_ex(
     ],
     includes = [
         ".",
-        "../../contrib/pkgconf",
+        "../../../third_party/pkgconf",
     ],
 )

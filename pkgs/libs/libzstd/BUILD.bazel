@@ -71,5 +71,5 @@ freebsd_lib_ex(
     ],
     obj_deps = [":pool"],
     extra_linkopts = ["-lpthread"],
-    includes = ["../../sys/contrib/zstd/lib"],
+    includes = ["../../../kernel/core/contrib/zstd/lib"],
 )

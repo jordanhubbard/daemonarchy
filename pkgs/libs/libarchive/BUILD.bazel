@@ -156,7 +156,7 @@ freebsd_lib_ex(
     ],
     includes = [
         ".",
-        "../../contrib/libarchive/libarchive",
+        "../../../third_party/libarchive/libarchive",
     ],
     deps = [
         "//pkgs/libs/libbz2:bz2_headers",

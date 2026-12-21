@@ -57,6 +57,6 @@ freebsd_lib_ex(
     ],
     textual_hdrs = ["//third_party/opencsd:headers"],
     copts = ["-w", "-Ithird_party/opencsd/decoder/include/"],
-    includes = ["../../contrib/opencsd/decoder/include"],
+    includes = ["../../../third_party/opencsd/decoder/include"],
     shared_deps = ["//pkgs/core/libcxxrt:libcxxrt.so.1"],
 )

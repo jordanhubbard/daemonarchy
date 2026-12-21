@@ -38,8 +38,8 @@ freebsd_lib(
         "-DHAVE_ICONV=1",
     ],
     includes = [
-        "../../contrib/smbfs/include",
-        "../../contrib/smbfs/lib/smb",
+        "../../../third_party/smbfs/include",
+        "../../../third_party/smbfs/lib/smb",
     ],
     shared_deps = ["//pkgs/libs/libkiconv:libkiconv.so.4"],
 )

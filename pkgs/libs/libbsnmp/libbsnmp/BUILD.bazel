@@ -42,6 +42,6 @@ freebsd_lib(
         "-DBOGUS_CVE_2019_5610_FIX",
         "-DHAVE_LIBCRYPTO",
     ],
-    includes = ["../../../contrib/bsnmp/lib"],
+    includes = ["../../../../third_party/bsnmp/lib"],
     shared_deps = ["//pkgs/security/libcrypto:libcrypto.so.35"],
 )

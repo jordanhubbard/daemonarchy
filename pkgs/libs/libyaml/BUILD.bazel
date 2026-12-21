@@ -28,8 +28,8 @@ freebsd_lib(
         "-DYAML_VERSION_PATCH=5",
     ],
     includes = [
-        "../../contrib/libyaml/include",
-        "../../contrib/libyaml/src",
+        "../../../third_party/libyaml/include",
+        "../../../third_party/libyaml/src",
     ],
     so_stem = "privateyaml",
 )

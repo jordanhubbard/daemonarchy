@@ -22,6 +22,6 @@ freebsd_lib(
         "-Ithird_party/lua/src",
         "-std=gnu++20",
     ],
-    includes = ["../../contrib/lutok/include"],
+    includes = ["../../../third_party/lutok/include"],
     deps = ["//pkgs/core/liblua:lua"],
 )

@@ -31,8 +31,8 @@ cc_library(
         "-Ithird_party/elftoolchain/common",
     ],
     includes = [
-        "../../contrib/elftoolchain/common",
-        "../../contrib/elftoolchain/libelftc",
+        "../../../third_party/elftoolchain/common",
+        "../../../third_party/elftoolchain/libelftc",
     ],
     visibility = ["//visibility:public"],
 )

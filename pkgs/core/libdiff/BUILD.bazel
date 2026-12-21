@@ -23,6 +23,6 @@ cc_library(
         "-Ithird_party/libdiff/compat/include",
         "-Ithird_party/libdiff/include",
     ],
-    includes = ["../../contrib/libdiff/include"],
+    includes = ["../../../third_party/libdiff/include"],
     visibility = ["//visibility:public"],
 )
