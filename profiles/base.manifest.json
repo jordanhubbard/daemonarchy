@@ -84,6 +84,16 @@
       "ref": "port:net/rsync",
       "note": "convenience for copying systems; nothing in the base system or installer needs it",
       "default": false
+    },
+    {
+      "ref": "bazel://pkgs/mail/dma/dmagent:dma",
+      "note": "local MTA: optional, installed later by the app installation workflow (operator, 2026-12-21); //:world still builds it into the default image until the world drops it (see pending-targets.txt)",
+      "default": false
+    },
+    {
+      "ref": "bazel://pkgs/mail/mailwrapper:mailwrapper",
+      "note": "dispatches to the local MTA; optional with it",
+      "default": false
     }
   ],
   "build_dependencies": [

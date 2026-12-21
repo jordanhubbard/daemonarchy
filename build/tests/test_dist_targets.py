@@ -107,6 +107,24 @@ class Tree(unittest.TestCase):
             self.pending()
             self.assertTrue(any("tcp_wrappers" in p for p in self.run_check()), ref)
 
+    def test_mta_and_share_mk_are_never_default(self):
+        for ref in ("port:mail/postfix", "bazel://pkgs/mail/dma/dmagent:dma", "bazel://pkgs/mail/mailwrapper:mailwrapper",
+                    "bazel://pkgs/core/share/mk:mk"):
+            self.put(self.base + [{"ref": ref}])
+            self.pending()
+            self.assertTrue(any("local MTA or share/mk" in p for p in self.run_check()), ref)
+        self.put(self.base, optional=[{"ref": "bazel://pkgs/mail/dma/dmagent:dma"}])
+        self.assertEqual(self.run_check(), [])
+
+    def test_mta_in_world_must_be_listed(self):
+        write(self.r, "build/world_members.bzl", 'W = [\n    "//pkgs/core/cat:cat",\n    "//pkgs/mail/dma/dmagent:dma",\n]\n')
+        self.pending()
+        self.assertIn("local MTA in the default set", self.run_check()[0])
+        write(self.r, "build/closure/pending-targets.txt", "world-member://pkgs/mail/dma/dmagent:dma\tbuilt into world\n")
+        self.assertEqual(self.run_check(), [])
+        write(self.r, "build/world_members.bzl", 'W = [\n    "//pkgs/core/cat:cat",\n]\n')
+        self.assertIn("not a default entry", self.run_check()[0])
+
     def test_hosts_allow_in_default_config_fails(self):
         self.pending()
         write(self.r, "overlay-1.7/etc/hosts.allow", "ALL : ALL\n")

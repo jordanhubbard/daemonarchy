@@ -7,6 +7,11 @@ The default set of a distribution is what its manifest lists in ``roots`` (requi
 of components that are ``default: true``, for each architecture, for ``base`` and ``desktop``. Optional entries (``optional``,
 components that are not default) are installed later by the app installation workflow and are not checked here.
 
+Two operator decisions (2026-12-21) are checked the same way: no local MTA (sendmail, dma, mailwrapper, postfix and the like) is in
+a default set, and share/mk (bsd.*.mk) is optional, not default. A default ref that names one fails; so does a //:world member that
+is one (the base manifest's ``world:members`` is a default root). Such members are listed in ``pending-targets.txt`` as
+``world-member:LABEL`` until the world stops building them into the default image.
+
 A default ref has a target when the closure tool says ``imported`` (the BUILD file with the target is in the tree) or
 ``src-wins`` (a source component provides it). ``world:members`` needs build/world_members.bzl to list members.
 Gaps that exist today are listed, with a reason, in ``pending-targets.txt``; the check fails when
@@ -30,6 +35,8 @@ import manifest as mf  # noqa: E402
 DISTRIBUTIONS = ("base", "desktop")
 HAS_TARGET = (cl.IMPORTED, cl.SRC_WINS)
 WRAPPERS = re.compile(r"tcp_wrappers|libwrap|\btcpd\b|hosts[._]allow|hosts_access", re.I)
+MTA = re.compile(r"sendmail|postfix|exim|opensmtpd|smtpd|msmtp|ssmtp|nullmailer|mailwrapper|(?:^|[/:_-])dma(?:$|[/:_-])", re.I)
+SHARE_MK = re.compile(r"share/mk|/mk:|bsd\.[a-z.]*\.mk")
 CONFIG_DIRS = ("overlay", "overlay-1.7", "profiles", "release")
 SKIP_SUFFIX = (".md", ".png", ".jpg", ".gz", ".xz", ".iso")
 
@@ -71,6 +78,16 @@ def target_state(inp, ref):
             return cl.MISSING, "build/world_members.bzl is not in the tree"
         return (cl.IMPORTED, "%d members" % n) if n else (cl.MISSING, "build/world_members.bzl lists no member")
     return cl.eval_ref(inp, ref)
+
+
+def world_mta_members(tree):
+    """//:world labels that are a local MTA (mailwrapper dispatches to one, so it counts)."""
+    try:
+        with open(os.path.join(tree, "build/world_members.bzl"), encoding="utf-8") as f:
+            labels = re.findall(r'^\s*"(//[^"]+)"', f.read(), re.M)
+    except OSError:
+        return []
+    return sorted({l for l in labels if MTA.search(l) and "/tests" not in l})
 
 
 def read_pending(path):
@@ -122,12 +139,19 @@ def check(tree, manifest_dir, pending_path):
     for ref, where in sorted(entries.items()):
         st, detail = target_state(inp, ref)
         has = st in HAS_TARGET
+        if MTA.search(ref.split(":", 1)[-1]) or SHARE_MK.search(ref):
+            problems.append("default entry %s is a local MTA or share/mk: optional only (operator decision)" % ref)
         states[ref] = (st, detail, pending.get(ref))
         if has and ref in pending:
             problems.append("%s now has a target (%s): remove it from %s" % (ref, detail, os.path.basename(pending_path)))
         elif not has and ref not in pending:
             problems.append("default entry %s (%s) has no target: %s - %s" % (ref, ", ".join(where), st, detail))
-    for ref in sorted(set(pending) - set(entries)):
+    members = {"world-member:" + l: l for l in world_mta_members(tree)} if "world:members" in entries else {}
+    for key, label in sorted(members.items()):
+        states[key] = ("local-mta", label, pending.get(key))
+        if key not in pending:
+            problems.append("//:world member %s is a local MTA in the default set (operator decision: optional)" % label)
+    for ref in sorted(set(pending) - set(entries) - set(members)):
         problems.append("%s is in %s but is not a default entry of base or desktop: remove it" % (ref, os.path.basename(pending_path)))
     problems.extend(wrapper_problems(tree, manifest_dir))
     return problems, states
@@ -147,6 +171,8 @@ def main(argv=None):
         old = read_pending(pend)
         lines = ["# Default manifest entries that have no build target yet (DIST-002). One per line: ref<TAB>reason.",
                  "# The list only shrinks: check_targets.py fails when an entry gains a target or stops being a default entry.", ""]
+        for label in world_mta_members(a.tree):
+            lines.append("world-member:%s\t%s" % (label, old.get("world-member:" + label) or "local MTA built into //:world; must become optional"))
         for ref in sorted(default_entries(mdir)):
             st, detail = target_state(inp, ref)
             if st not in HAS_TARGET:
@@ -157,6 +183,7 @@ def main(argv=None):
         return 0
     problems, states = check(a.tree, mdir, pend)
     have = sum(1 for s in states.values() if s[0] in HAS_TARGET)
+    states = {k: v for k, v in states.items() if not k.startswith("world-member:")}
     print("%d default entries: %d with a target, %d pending (listed), %d problems" % (
         len(states), have, sum(1 for s in states.values() if s[2]), len(problems)))
     for p in problems:

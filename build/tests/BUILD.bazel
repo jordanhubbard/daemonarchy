@@ -382,6 +382,8 @@ sh_test(
     data = [
         "test_genindex.py",
         "//build/fetch:genindex.py",
+    ],
+)
 
 # DIST-002: default manifest entries need a target. The checkout-wide part (every default entry has a package) skips itself
 # in the sandbox, where pkgs/ is not data; CI runs it on the checkout: python3 build/closure/check_targets.py --tree .
