@@ -67,6 +67,8 @@ class InstallConfig:
     sources: tuple = ()                         # DIST-001 sources, tried in order; "discover" asks local peers
     trusted_keys: tuple = ()                    # public verification keys: "name:base64"
     allow_unsigned_dev: bool = False            # development only; marks the install
+    manifest: str = ""                          # a manifest name (media, else downloaded), a path or an http(s) URL; "": the media's default
+    confirm_unverified_manifest: bool = False   # the operator accepts a manifest that no trusted key signed
     crash_reporting: CrashReporting = field(default_factory=CrashReporting)
 
     def redacted(self):
@@ -151,7 +153,7 @@ def parse(data):
     _need(data.get("format", FORMAT) == FORMAT, "format", "unsupported; expected %s" % FORMAT)
     known = {"format", "disk", "profile", "confirm_erase", "hostname", "timezone", "locale", "pool", "boot_environment",
              "esp_mib", "swap_mib", "compression", "accounts", "root_password_hash", "network", "sources", "trusted_keys",
-             "allow_unsigned_dev", "crash_reporting"}
+             "allow_unsigned_dev", "crash_reporting", "manifest", "confirm_unverified_manifest"}
     extra = sorted(set(data) - known)
     _need(not extra, extra[0] if extra else "config", "unknown field")
     disk = _str(data, "disk")
@@ -180,6 +182,9 @@ def parse(data):
     sources = _strs(data, "sources")
     for s in sources:
         _need(s == "discover" or s.startswith(("http://", "https://", "/")), "sources", "%r is not a directory, URL or 'discover'" % s)
+    manifest = _str(data, "manifest")
+    _need(not manifest or manifest.startswith(("http://", "https://", "/", "./")) or re.fullmatch(r"[a-z0-9][a-z0-9._-]*", manifest) is not None,
+          "manifest", "must be a manifest name, a path or an http(s) URL")
     keys = _strs(data, "trusted_keys")
     for k in keys:
         _need(re.fullmatch(r"[A-Za-z0-9_.@:-]+:[A-Za-z0-9+/=]+", k) is not None, "trusted_keys", "not a name:base64 public key")
@@ -188,6 +193,7 @@ def parse(data):
         locale=_str(data, "locale", "en_US.UTF-8"), pool=pool, boot_environment=be, esp_mib=esp, swap_mib=swap,
         compression=comp, accounts=accounts, root_password_hash=rh, network=parse_network(data.get("network", {})),
         sources=sources, trusted_keys=keys, allow_unsigned_dev=_bool(data, "allow_unsigned_dev"),
+        manifest=manifest, confirm_unverified_manifest=_bool(data, "confirm_unverified_manifest"),
         crash_reporting=CrashReporting(_bool(cr, "install_failures"), _bool(cr, "platform_success")))
 
 

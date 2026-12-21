@@ -1,12 +1,13 @@
 """Command line: ``python3 -m daemonarchy_install plan ...`` prints a dry run. It reads description files and
 touches no disk and no network, so it can be run anywhere, including on a development host."""
 import argparse
+import dataclasses
 import json
 import os
 import platform
 import sys
 
-from . import apply as applymod, catalog, config as cfg, frontend, inventory, model, plan as planner, render
+from . import apply as applymod, catalog, config as cfg, frontend, inventory, manifests, model, plan as planner, render
 
 
 def _load(path):
@@ -34,6 +35,8 @@ def _disks(args):
 
 def _common(p):
     p.add_argument("--catalog", help="a profile catalog file; default: profiles.json at the first source")
+    p.add_argument("--manifest", help="the distribution manifest: a name (on the medium, else downloaded), a path or an http(s) URL; "
+                   "default: the medium's default manifest")
     p.add_argument("--disks", help='JSON {"disks": [...]} instead of asking the system')
     p.add_argument("--arch", choices=model.ARCHES, default=applymod.MACHINES.get(platform.machine()))
     p.add_argument("--ram-mib", type=int, help="default: this machine's physical memory")
@@ -44,11 +47,11 @@ def _common(p):
     p.add_argument("--keep-on-failure", action="store_true", help="do not undo a failed install; allow --resume")
 
 
-def _run(config, args):
+def _run(config, args, manifest=None):
     """Plan and, unless --dry-run, run. Returns the exit status."""
     disks, unknown = _disks(args)
     ram = (args.ram_mib << 20) if args.ram_mib else frontend.machine_ram()
-    plan = frontend.prepare(config, disks, args.arch, ram, args.catalog, altroot=args.altroot)
+    plan = frontend.prepare(config, disks, args.arch, ram, args.catalog, altroot=args.altroot, manifest=manifest, medium=args.medium)
     if args.dry_run:
         sys.stdout.write(render.plan_text(plan))
         return 0
@@ -114,23 +117,39 @@ def main(argv=None):
 
 def _front(args):
     from . import distlib
+    manifest = None
     try:
         if args.verb == "install":
             config = cfg.load(args.config)
+            if args.manifest:
+                config = dataclasses.replace(config, manifest=args.manifest)
         else:
             disks, unknown = _disks(args)
             if unknown:
                 print("warning: mounted devices that match no disk: %s" % ", ".join(unknown), file=sys.stderr)
             dist = distlib.load()
-            profiles = frontend.load_catalog(args.sources, dist, args.catalog)
             prompter = frontend.DialogPrompter() if args.bsddialog else frontend.PlainPrompter()
+            if args.catalog:                    # an explicit profile catalog file replaces the manifest selection
+                profiles = frontend.load_catalog(args.sources, dist, args.catalog)
+            else:
+                media = manifests.Media(args.medium, args.trusted_keys)
+                if args.manifest:
+                    manifest = manifests.from_spec(args.manifest, media, args.sources, dist, args.trusted_keys)
+                else:
+                    manifest = manifests.choose(prompter, media, args.sources, dist, args.trusted_keys)
+                manifests.confirm(manifest, prompter)
+                profiles = manifest.profiles
             answers = frontend.interview(prompter, disks, profiles, args.arch, args.sources, args.trusted_keys)
+            if manifest is not None:
+                answers["manifest"] = manifest.name if manifest.origin != "file" and not (args.manifest or "").startswith("http") else manifest.location
+                if manifest.needs_confirmation:
+                    answers["confirm_unverified_manifest"] = True        # the operator just confirmed it
             config = cfg.parse(answers)
             if args.save_config:
                 fd = os.open(args.save_config, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
                 with os.fdopen(fd, "w") as f:
                     json.dump(answers, f, indent=2, sort_keys=True)
-        return _run(config, args)
+        return _run(config, args, manifest)
     except frontend.Cancelled as e:
         print("install cancelled: %s" % e, file=sys.stderr)
         return 3
