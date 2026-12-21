@@ -1368,6 +1368,8 @@ WORLD_MEMBERS = [
     "//pkgs/net/tcpdump/tcpdump:tcpdump",
     "//pkgs/net/traceroute6:traceroute6",
     "//pkgs/net/traceroute:traceroute",
+    "//pkgs/net/wpa/hostapd:hostapd",
+    "//pkgs/net/wpa/hostapd_cli:hostapd_cli",
     "//pkgs/net/wpa/wpa_cli:wpa_cli",
     "//pkgs/net/wpa/wpa_passphrase:wpa_passphrase",
     "//pkgs/net/wpa/wpa_supplicant:wpa_supplicant",
