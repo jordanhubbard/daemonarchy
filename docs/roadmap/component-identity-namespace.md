@@ -1,6 +1,7 @@
 # Component identity: artifact keys that do not depend on repository layout (MONO-001 design note)
 
-- **Status:** design proposal for operator review; nothing in this note is implemented and no existing decision is changed
+- **Status:** active
+- **Scope / notes:** design proposal for operator review; nothing in this note is implemented and no existing decision is changed
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending operator decision; the evidence that motivates it is measured below
 - **Method:** reading `build/nix/defs.bzl`, `build/nix/world` (the imported legacy Nix layer), `build/world.bzl`, [package-cache-design](package-cache-design.md), [distribution-format](distribution-format.md) and [shared-caches](shared-caches.md), and what the importer did to the layout. Nothing here was measured on a cache server.
