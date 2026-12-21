@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://www.freedesktop.org/software/libevdev/libevdev-1.13.2.tar.xz",
+ "sha256": "3eca86a6ce55b81d5bce910637fc451c8bbe373b1f9698f375c7f1ad0de3ac48",
+ "strip_prefix": "libevdev-1.13.2",
+ "version": "1.13.2",
+ "license": "MIT",
+ "origin": "devel/libevdev",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "98266d93124b310b2810e4140c20b66951ebb42f2af8665351491bfb22d7e74f"
+}
