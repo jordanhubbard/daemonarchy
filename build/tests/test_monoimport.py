@@ -129,8 +129,8 @@ class RewriteTest(unittest.TestCase):
 
     def test_bare_include_flag(self):
         o = self.rw.text('copts = ["-Isys", "-Isys/sys", "-Isysroot", "-Ibin"]\n', "bin/a/BUILD.bazel")
-        self.assertIn('"-Ikernel/core"', o)
-        self.assertIn('"-Ikernel/core/sys"', o)
+        self.assertIn('"-Ipkgs/kernel/core"', o)
+        self.assertIn('"-Ipkgs/kernel/core/sys"', o)
         self.assertIn('"-Isysroot"', o)  # another name that merely starts with sys
 
     def test_package_relative_path_is_kept(self):
