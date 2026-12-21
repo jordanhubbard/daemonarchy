@@ -22,6 +22,7 @@ def _kernel_kbi_impl(ctx):
         inputs = inputs,
         outputs = [digest_file],
         mnemonic = "KernelKbiDigest",
+        use_default_shell_env = True,
         progress_message = "Computing %s KBI digest for %s" % (ctx.attr.kind, ctx.label),
         command = """python3 - "$@" <<'PY'
 import hashlib, sys
