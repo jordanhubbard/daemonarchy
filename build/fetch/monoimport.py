@@ -474,6 +474,10 @@ def run_import(args):
                 text = rw.text(text, path)
                 rw.path_re = saved
                 for rep in sl.get("replace_text", []):
+                    if "file" in rep and not fnmatch.fnmatchcase(path, rep["file"]):
+                        continue
+                    if rep.get("require") and rep["from"] not in text and ("file" in rep):
+                        raise SystemExit("replace_text: %r not found in %s" % (rep["from"], path))
                     text = text.replace(rep["from"], rep["to"])
                 data = text.encode("utf-8")
         if _write(dst, data, link, mode == "100755"):
