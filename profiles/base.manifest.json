@@ -16,55 +16,84 @@
   "roots": [
     {
       "ref": "world:members",
-      "note": "the base system, kernel and modules: every member of //:world for the architecture"
+      "note": "the base system, kernel and modules: every member of //:world for the architecture",
+      "default": true
     },
     {
       "ref": "port:sysutils/nix",
-      "note": "Nix package manager 2.37 or later (NIX-001), from the sysutils/nix port (operator decision 2026-12-20); not converted yet"
+      "note": "Nix package manager 2.37 or later (NIX-001), from the sysutils/nix port (operator decision 2026-12-20); not converted yet",
+      "default": true
     },
     {
       "ref": "bazel://pkgs/sysutils/daemonarchy-install:daemonarchy_install",
-      "note": "the installer (INSTALL-001); not yet a nix_pkg"
+      "note": "the installer (INSTALL-001); not yet a nix_pkg",
+      "default": true
     },
     {
       "ref": "bazel://pkgs/core/shims:shims_nix",
-      "note": "thin make and pkg shims over Bazel and Nix"
+      "note": "thin make and pkg shims over Bazel and Nix",
+      "default": true
     },
     {
-      "ref": "port:devel/git"
+      "ref": "port:devel/git",
+      "default": true
     },
     {
-      "ref": "port:lang/python3"
+      "ref": "port:lang/python3",
+      "default": true
     },
     {
-      "ref": "port:lang/python312"
+      "ref": "port:lang/python312",
+      "default": true
     },
     {
-      "ref": "port:databases/py-sqlite3"
+      "ref": "port:databases/py-sqlite3",
+      "default": true
     },
     {
-      "ref": "port:lang/lua54"
+      "ref": "port:lang/lua54",
+      "default": true
     },
     {
-      "ref": "port:sysutils/tmux"
+      "ref": "port:sysutils/tmux",
+      "default": true
     },
     {
-      "ref": "port:textproc/jq"
+      "ref": "port:textproc/jq",
+      "default": true
     },
     {
-      "ref": "port:ftp/curl"
+      "ref": "port:ftp/curl",
+      "default": true
     },
     {
-      "ref": "port:net/rsync"
+      "ref": "port:security/ca_root_nss",
+      "default": true
     },
     {
-      "ref": "port:security/ca_root_nss"
+      "ref": "port:security/sudo",
+      "default": true
     },
     {
-      "ref": "port:security/sudo"
+      "ref": "port:shells/bash",
+      "default": true
+    }
+  ],
+  "optional": [
+    {
+      "ref": "port:net/rsync",
+      "note": "convenience for copying systems; nothing in the base system or installer needs it",
+      "default": false
     },
     {
-      "ref": "port:shells/bash"
+      "ref": "bazel://pkgs/mail/dma/dmagent:dma",
+      "note": "local MTA: optional, installed later by the app installation workflow (operator, 2026-12-21); //:world still builds it into the default image until the world drops it (see pending-targets.txt)",
+      "default": false
+    },
+    {
+      "ref": "bazel://pkgs/mail/mailwrapper:mailwrapper",
+      "note": "dispatches to the local MTA; optional with it",
+      "default": false
     }
   ],
   "build_dependencies": [

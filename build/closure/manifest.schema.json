@@ -100,9 +100,13 @@
           },
           "note": {
             "type": "string"
+          },
+          "default": {
+            "type": "boolean"
           }
         }
-      }
+      },
+      "description": "The default set: required by this distribution and enabled by default. Each entry has default true when it says so."
     },
     "components": {
       "type": "array",
@@ -223,6 +227,40 @@
         "type": "string",
         "pattern": "^[A-Za-z0-9._-]+:[A-Za-z0-9+/=]+$"
       }
+    },
+    "optional": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "^(?:bazel:(?://[A-Za-z0-9_./+-]*(?::[A-Za-z0-9_./+=,@-]+)?)|port:[A-Za-z0-9_+.-]+/[A-Za-z0-9_+.@-]+|world:members)$"
+          },
+          "arch": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "amd64",
+                "aarch64"
+              ]
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "default": {
+            "type": "boolean"
+          }
+        }
+      },
+      "description": "Components that are not installed by default: installed later by the app installation workflow. Each entry has default false when it says so."
     }
   }
 }

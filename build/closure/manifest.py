@@ -33,8 +33,8 @@ REF = re.compile(r"^(?:bazel:(?://[A-Za-z0-9_./+-]*(?::[A-Za-z0-9_./+=,@-]+)?)|p
 SIGNATURE = re.compile(r"^[A-Za-z0-9._-]+:[A-Za-z0-9+/=]+$")
 WHEN = re.compile(r"^(?:user|always|hardware:[a-z0-9][a-z0-9._-]*)$")
 TOP_KEYS = {"format", "name", "version", "title", "description", "default", "arches", "includes", "installer",
-            "roots", "components", "exclude", "build_dependencies", "signatures"}
-ROOT_KEYS = {"ref", "arch", "note"}
+            "roots", "optional", "components", "exclude", "build_dependencies", "signatures"}
+ROOT_KEYS = {"ref", "arch", "note", "default"}
 COMPONENT_KEYS = {"id", "title", "description", "default", "when", "arch", "roots", "size_mib"}
 INSTALLER_KEYS = {"min_disk_gib", "min_ram_mib", "size_mib", "desktop"}
 SUFFIX = ".manifest.json"
@@ -63,7 +63,7 @@ def _is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
 
-def _roots(items, where, problems):
+def _roots(items, where, problems, want_default=None):
     seen = set()
     if not isinstance(items, list):
         problems.append("%s: must be a list" % where)
@@ -87,6 +87,12 @@ def _roots(items, where, problems):
         _arch(r.get("arch"), w, problems)
         if "note" in r and not isinstance(r["note"], str):
             problems.append("%s: note must be a string" % w)
+        if "default" in r:
+            if not isinstance(r["default"], bool):
+                problems.append("%s: default must be true or false" % w)
+            elif want_default is not None and r["default"] != want_default:
+                problems.append("%s: default is %s, but %s holds %s entries" % (
+                    w, str(r["default"]).lower(), where, "default" if want_default else "optional"))
 
 
 def _arch(v, where, problems):
@@ -135,7 +141,11 @@ def problems_of(m):
                 p.append("installer.%s must be a positive integer" % k)
         if "desktop" in ins and not isinstance(ins["desktop"], bool):
             p.append("installer.desktop must be true or false")
-    _roots(m.get("roots", []), "roots", p)
+    _roots(m.get("roots", []), "roots", p, want_default=True)
+    _roots(m.get("optional", []), "optional", p, want_default=False)
+    both = {r.get("ref") for r in m.get("roots", []) if isinstance(r, dict)} & {r.get("ref") for r in m.get("optional", []) if isinstance(r, dict)}
+    for ref in sorted(x for x in both if x):
+        p.append("%s is both a default root and optional" % ref)
     _roots(m.get("build_dependencies", []), "build_dependencies", p)
     ex = m.get("exclude", [])
     if not (isinstance(ex, list) and all(isinstance(e, str) and REF.match(e) for e in ex)):
@@ -262,8 +272,11 @@ def resolve(finder, name, arch, components=None, manifest=None):
     top = manifest if manifest is not None else finder.get(name)
     validate(top, top.get("name", "manifest") if isinstance(top, dict) else "manifest")
     visit(top, [])
-    roots, origin, build, comp_defs = [], {}, [], {}
+    roots, origin, build, comp_defs, optional = [], {}, [], {}, []
     for m in order:
+        for r in m.get("optional", []):
+            if _wants(r.get("arch"), arch) and r["ref"] not in [o["ref"] for o in optional]:
+                optional.append({"ref": r["ref"], "from": m["name"], "note": r.get("note", "")})
         for r in m.get("roots", []):
             if _wants(r.get("arch"), arch) and r["ref"] not in origin:
                 origin[r["ref"]] = m["name"]
@@ -297,7 +310,9 @@ def resolve(finder, name, arch, components=None, manifest=None):
                     roots.append(r["ref"])
     final_exclude = set(top.get("exclude", []))
     roots = [x for x in roots if x not in final_exclude]
-    return {"format": RESOLVED_FORMAT, "name": top["name"], "version": top["version"], "arch": arch,
+    in_roots = set(roots)
+    optional = [o for o in optional if o["ref"] not in in_roots]  # an including manifest may promote an optional to default
+    return {"format": RESOLVED_FORMAT, "name": top["name"], "version": top["version"], "arch": arch, "optional": optional,
             "manifest": digest(top),
             "includes": [{"name": m["name"], "version": m["version"], "digest": digest(m)} for m in order[:-1]],
             "roots": [{"ref": r, "from": origin[r]} for r in roots], "components": comp_out,

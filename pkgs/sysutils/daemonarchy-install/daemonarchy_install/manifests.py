@@ -34,7 +34,7 @@ MESSAGE = "daemonarchy-dist-manifest/1 %s"
 LIMIT = 1 << 20
 NAME = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 DIGEST = re.compile(r"^[0-9a-f]{64}$")
-TOP_KEYS = {"format", "name", "version", "title", "description", "default", "arches", "includes", "installer", "roots",
+TOP_KEYS = {"format", "name", "version", "title", "description", "default", "arches", "includes", "installer", "roots", "optional",
             "components", "exclude", "build_dependencies", "signatures"}       # build/closure/manifest.schema.json
 CATALOG_FILES = ("catalog.json", "profiles.json")
 SIGNED, UNSIGNED, BOUND = "signed", "unsigned", "bound-by-set"

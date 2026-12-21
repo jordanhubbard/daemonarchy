@@ -2,8 +2,10 @@ package(default_visibility = ["//visibility:public"])
 
 # DIST-002: distribution manifests. manifest.py validates and resolves them, mkdist.py makes a DIST-001 set from one, closure.py reports where the base+desktop closure stands.
 exports_files([
+    "check_targets.py",
     "closure.py",
     "manifest.py",
     "mkdist.py",
     "manifest.schema.json",
+    "pending-targets.txt",
 ])
