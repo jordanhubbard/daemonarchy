@@ -1,0 +1,11 @@
+{
+  "description": "Slice 6 (MONO-001): the LLVM, clang, lld and lldb toolchain programs (usr.bin/clang), the lib/clang and lib/libclang_rt packages and the contrib/llvm-project sources their closure reads, not already imported by slice 3",
+  "select_list": [
+    "s6-llvm.files"
+  ],
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true
+}

@@ -142,6 +142,12 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "s6-llvm",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 452
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "s6-share-etc",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 3618
