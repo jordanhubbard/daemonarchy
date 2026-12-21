@@ -1,0 +1,43 @@
+load("//pkgs/storage:zfs.bzl", "CTF_HDRS", "zfs_lib", "zfs_prog")
+
+# cddl/usr.bin/ctfdump/Makefile, read by hand: PROG=ctfdump, SRCS dump.c symbol.c utils.c along .PATH tools/ctf/common and tools/ctf/dump,
+# CFLAGS as listed there and in cddl/Makefile.inc, LIBADD=elf z.
+
+zfs_prog(
+    name = "ctfdump",
+    srcs = [
+        "//third_party/opensolaris/opensolaris:tools/ctf/dump/dump.c",
+        "//third_party/opensolaris/opensolaris:tools/ctf/common/symbol.c",
+        "//third_party/opensolaris/opensolaris:tools/ctf/common/utils.c",
+    ],
+    copts = [
+        "-DNEED_SOLARIS_BOOLEAN",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-DIN_BASE",
+        "-Ikernel/core/contrib/openzfs/include",
+        "-Ikernel/core/contrib/openzfs/lib/libspl/include/",
+        "-Ikernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+        "-Ikernel/core",
+        "-Ipkgs/storage/compat/opensolaris/include",
+        "-Ithird_party/opensolaris/opensolaris",
+        "-Ikernel/core/cddl/contrib/opensolaris",
+        "-Ithird_party/opensolaris/opensolaris/head",
+        "-Ithird_party/opensolaris/opensolaris/cmd/mdb/tools/common",
+        "-Ikernel/core/cddl/compat/opensolaris",
+        "-Ipkgs/storage/compat/opensolaris/include",
+        "-Ithird_party/opensolaris/opensolaris/tools/ctf/common",
+        "-Ikernel/core/cddl/contrib/opensolaris/uts/common",
+        "-DHAVE_ISSETUGID",
+    ],
+    shared_deps = [
+        "//pkgs/core/libelf:libelf.so.2",
+        "//pkgs/libs/libz:libz.so.6",
+    ],
+    hdrs = CTF_HDRS,
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ctfdump.1",
+])
