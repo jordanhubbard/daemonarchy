@@ -141,5 +141,50 @@ class CommittedMapTests(unittest.TestCase):
                 self.assertNotIn(r["to_prefix"].split("/")[1], RETIRED_DOMAINS, r)
 
 
+class ReimportTests(unittest.TestCase):
+    """contrib/ and crypto/ follow the taxonomy, not third_party/: a re-import leaves already-imported files where they are."""
+
+    def test_vendored_rules_follow_the_taxonomy(self):
+        path = os.path.join(ROOT, "build/fetch/freebsd-path-map.json")
+        prov = os.path.join(ROOT, "build/fetch/provenance/daemonarchy-src")
+        if not (os.path.exists(path) and os.path.isdir(prov)):
+            self.skipTest("not run from a full checkout")
+        import glob
+        import monoimport
+        pm = monoimport.PathMap.load(path)
+        checked = 0
+        for tsv in sorted(glob.glob(os.path.join(prov, "*.tsv"))):
+            with open(tsv, encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("#"):
+                        continue
+                    cols = line.split("\t")
+                    new, old = cols[0], cols[1]
+                    if old.startswith(("contrib/", "crypto/", "lib/libcompiler_rt/")):
+                        self.assertEqual(pm.map("daemonarchy-src", old), new, old)
+                        checked += 1
+        self.assertGreater(checked, 0)
+        self.assertEqual(pm.map("daemonarchy-src", "crypto/krb5/src/include/krb5.h"), "pkgs/security/krb5-src/src/include/krb5.h")
+        self.assertEqual(pm.map("daemonarchy-src", "contrib/libedit/readline/readline.h"), "pkgs/devel/libedit-src/readline/readline.h")
+
+    def test_generated_vendored_rules(self):
+        t = gp.Taxonomy.__new__(gp.Taxonomy)
+        d = tempfile.TemporaryDirectory()
+        write_tsv(os.path.join(d.name, "taxonomy-map.tsv"), [
+            ("third_party/krb5", "pkgs/security/krb5-src", "security", "base", "", "x"),
+            ("third_party/libedit", "pkgs/devel/libedit-src", "devel", "base", "", "x"),
+        ], COLS)
+        write_tsv(os.path.join(d.name, "class.tsv"), [], ["label", "list", "target", "stratum", "disposition", "port_or_note", "upstream_in_tree", "note"])
+        with open(os.path.join(d.name, "ports.list"), "w", encoding="utf-8") as f:
+            f.write("")
+        gp.main(["--classification", os.path.join(d.name, "class.tsv"), "--ports-list", os.path.join(d.name, "ports.list"),
+                 "--taxonomy", os.path.join(d.name, "taxonomy-map.tsv"), "--out", os.path.join(d.name, "map.json")])
+        with open(os.path.join(d.name, "map.json"), encoding="utf-8") as f:
+            rules = {(r["from_repo"], r["from_prefix"]): r["to_prefix"] for r in json.load(f)["prefix_rules"]}
+        self.assertEqual(rules[("daemonarchy-src", "crypto/krb5/")], "pkgs/security/krb5-src/")
+        self.assertEqual(rules[("daemonarchy-src", "contrib/libedit/")], "pkgs/devel/libedit-src/")
+        self.assertEqual(rules[("daemonarchy-src", "lib/libcompiler_rt/")], "pkgs/core/libcompiler_rt/")  # no taxonomy row: unchanged
+
+
 if __name__ == "__main__":
     unittest.main()

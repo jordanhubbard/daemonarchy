@@ -6670,6 +6670,791 @@
    "to_prefix": "licenses/freebsd/COPYRIGHT/"
   },
   {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "lib/libcompiler_rt/",
+   "to_prefix": "pkgs/toolchain/libcompiler_rt/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/arm-optimized-routines/",
+   "to_prefix": "pkgs/toolchain/arm-optimized-routines/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/arm-optimized-routines/",
+   "to_prefix": "pkgs/toolchain/arm-optimized-routines/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/atf/",
+   "to_prefix": "pkgs/devel/atf-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/atf/",
+   "to_prefix": "pkgs/devel/atf-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/bc/",
+   "to_prefix": "pkgs/devel/bc/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/bc/",
+   "to_prefix": "pkgs/devel/bc/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/blocklist/",
+   "to_prefix": "pkgs/security/blocklist/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/blocklist/",
+   "to_prefix": "pkgs/security/blocklist/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/bmake/",
+   "to_prefix": "pkgs/toolchain/bmake/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/bmake/",
+   "to_prefix": "pkgs/toolchain/bmake/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/bsddialog/",
+   "to_prefix": "pkgs/devel/bsddialog/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/bsddialog/",
+   "to_prefix": "pkgs/devel/bsddialog/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/bsnmp/",
+   "to_prefix": "pkgs/net/bsnmp/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/bsnmp/",
+   "to_prefix": "pkgs/net/bsnmp/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/byacc/",
+   "to_prefix": "pkgs/lang/byacc/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/byacc/",
+   "to_prefix": "pkgs/lang/byacc/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/bzip2/",
+   "to_prefix": "pkgs/archivers/bzip2-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/bzip2/",
+   "to_prefix": "pkgs/archivers/bzip2-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/dma/",
+   "to_prefix": "pkgs/net/dma/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/dma/",
+   "to_prefix": "pkgs/net/dma/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/ee/",
+   "to_prefix": "pkgs/editors/ee-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/ee/",
+   "to_prefix": "pkgs/editors/ee-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/elftoolchain/",
+   "to_prefix": "pkgs/toolchain/elftoolchain/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/elftoolchain/",
+   "to_prefix": "pkgs/toolchain/elftoolchain/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/expat/",
+   "to_prefix": "pkgs/textproc/expat/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/expat/",
+   "to_prefix": "pkgs/textproc/expat/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/file/",
+   "to_prefix": "pkgs/devel/file/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/file/",
+   "to_prefix": "pkgs/devel/file/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/flex/",
+   "to_prefix": "pkgs/lang/flex/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/flex/",
+   "to_prefix": "pkgs/lang/flex/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/gdtoa/",
+   "to_prefix": "pkgs/toolchain/gdtoa/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/gdtoa/",
+   "to_prefix": "pkgs/toolchain/gdtoa/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/googletest/",
+   "to_prefix": "pkgs/devel/googletest-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/googletest/",
+   "to_prefix": "pkgs/devel/googletest-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/hyperv/",
+   "to_prefix": "pkgs/misc/hyperv/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/hyperv/",
+   "to_prefix": "pkgs/misc/hyperv/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/jemalloc/",
+   "to_prefix": "pkgs/devel/jemalloc/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/jemalloc/",
+   "to_prefix": "pkgs/devel/jemalloc/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/krb5/",
+   "to_prefix": "pkgs/security/krb5-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/krb5/",
+   "to_prefix": "pkgs/security/krb5-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/kyua/",
+   "to_prefix": "pkgs/devel/kyua-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/kyua/",
+   "to_prefix": "pkgs/devel/kyua-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/ldns/",
+   "to_prefix": "pkgs/net/ldns/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/ldns/",
+   "to_prefix": "pkgs/net/ldns/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/ldns-host/",
+   "to_prefix": "pkgs/net/ldns-host/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/ldns-host/",
+   "to_prefix": "pkgs/net/ldns-host/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/less/",
+   "to_prefix": "pkgs/textproc/less/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/less/",
+   "to_prefix": "pkgs/textproc/less/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/lib9p/",
+   "to_prefix": "pkgs/devel/lib9p/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/lib9p/",
+   "to_prefix": "pkgs/devel/lib9p/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libarchive/",
+   "to_prefix": "pkgs/archivers/libarchive/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libarchive/",
+   "to_prefix": "pkgs/archivers/libarchive/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libbegemot/",
+   "to_prefix": "pkgs/devel/libbegemot-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libbegemot/",
+   "to_prefix": "pkgs/devel/libbegemot-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libc-pwcache/",
+   "to_prefix": "pkgs/toolchain/libc-pwcache/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libc-pwcache/",
+   "to_prefix": "pkgs/toolchain/libc-pwcache/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libc-vis/",
+   "to_prefix": "pkgs/toolchain/libc-vis/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libc-vis/",
+   "to_prefix": "pkgs/toolchain/libc-vis/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libcbor/",
+   "to_prefix": "pkgs/security/libcbor/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libcbor/",
+   "to_prefix": "pkgs/security/libcbor/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libcxxrt/",
+   "to_prefix": "pkgs/toolchain/libcxxrt-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libcxxrt/",
+   "to_prefix": "pkgs/toolchain/libcxxrt-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libdiff/",
+   "to_prefix": "pkgs/textproc/libdiff/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libdiff/",
+   "to_prefix": "pkgs/textproc/libdiff/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libdivsufsort/",
+   "to_prefix": "pkgs/devel/libdivsufsort/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libdivsufsort/",
+   "to_prefix": "pkgs/devel/libdivsufsort/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libedit/",
+   "to_prefix": "pkgs/devel/libedit-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libedit/",
+   "to_prefix": "pkgs/devel/libedit-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libevent/",
+   "to_prefix": "pkgs/net/libevent/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libevent/",
+   "to_prefix": "pkgs/net/libevent/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libexecinfo/",
+   "to_prefix": "pkgs/misc/libexecinfo/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libexecinfo/",
+   "to_prefix": "pkgs/misc/libexecinfo/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libfido2/",
+   "to_prefix": "pkgs/security/libfido2/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libfido2/",
+   "to_prefix": "pkgs/security/libfido2/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libpcap/",
+   "to_prefix": "pkgs/net/libpcap-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libpcap/",
+   "to_prefix": "pkgs/net/libpcap-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libsamplerate/",
+   "to_prefix": "pkgs/devel/libsamplerate-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libsamplerate/",
+   "to_prefix": "pkgs/devel/libsamplerate-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libucl/",
+   "to_prefix": "pkgs/textproc/libucl/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libucl/",
+   "to_prefix": "pkgs/textproc/libucl/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libxo/",
+   "to_prefix": "pkgs/textproc/libxo/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libxo/",
+   "to_prefix": "pkgs/textproc/libxo/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/libyaml/",
+   "to_prefix": "pkgs/textproc/libyaml/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/libyaml/",
+   "to_prefix": "pkgs/textproc/libyaml/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/llvm-project/",
+   "to_prefix": "pkgs/toolchain/llvm-project/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/llvm-project/",
+   "to_prefix": "pkgs/toolchain/llvm-project/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/lua/",
+   "to_prefix": "pkgs/lang/lua/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/lua/",
+   "to_prefix": "pkgs/lang/lua/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/lutok/",
+   "to_prefix": "pkgs/devel/lutok/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/lutok/",
+   "to_prefix": "pkgs/devel/lutok/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/lyaml/",
+   "to_prefix": "pkgs/textproc/lyaml/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/lyaml/",
+   "to_prefix": "pkgs/textproc/lyaml/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/mandoc/",
+   "to_prefix": "pkgs/textproc/mandoc-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/mandoc/",
+   "to_prefix": "pkgs/textproc/mandoc-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/mknod/",
+   "to_prefix": "pkgs/devel/mknod/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/mknod/",
+   "to_prefix": "pkgs/devel/mknod/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/mtree/",
+   "to_prefix": "pkgs/devel/mtree/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/mtree/",
+   "to_prefix": "pkgs/devel/mtree/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/ncurses/",
+   "to_prefix": "pkgs/devel/ncurses-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/ncurses/",
+   "to_prefix": "pkgs/devel/ncurses-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/netbsd-tests/",
+   "to_prefix": "pkgs/devel/netbsd-tests/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/netbsd-tests/",
+   "to_prefix": "pkgs/devel/netbsd-tests/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/netcat/",
+   "to_prefix": "pkgs/net/netcat/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/netcat/",
+   "to_prefix": "pkgs/net/netcat/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/ntp/",
+   "to_prefix": "pkgs/net/ntp-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/ntp/",
+   "to_prefix": "pkgs/net/ntp-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/nvi/",
+   "to_prefix": "pkgs/editors/nvi/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/nvi/",
+   "to_prefix": "pkgs/editors/nvi/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/ofed/",
+   "to_prefix": "pkgs/devel/ofed-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/ofed/",
+   "to_prefix": "pkgs/devel/ofed-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/one-true-awk/",
+   "to_prefix": "pkgs/textproc/one-true-awk/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/one-true-awk/",
+   "to_prefix": "pkgs/textproc/one-true-awk/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/openbsm/",
+   "to_prefix": "pkgs/security/openbsm/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/openbsm/",
+   "to_prefix": "pkgs/security/openbsm/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/opencsd/",
+   "to_prefix": "pkgs/devel/opencsd/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/opencsd/",
+   "to_prefix": "pkgs/devel/opencsd/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/openpam/",
+   "to_prefix": "pkgs/security/openpam/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/openpam/",
+   "to_prefix": "pkgs/security/openpam/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/opensolaris/",
+   "to_prefix": "pkgs/misc/opensolaris/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/opensolaris/",
+   "to_prefix": "pkgs/misc/opensolaris/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/openssh/",
+   "to_prefix": "pkgs/security/openssh/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/openssh/",
+   "to_prefix": "pkgs/security/openssh/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/openssl/",
+   "to_prefix": "pkgs/security/openssl-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/openssl/",
+   "to_prefix": "pkgs/security/openssl-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/pam-krb5/",
+   "to_prefix": "pkgs/security/pam-krb5/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/pam-krb5/",
+   "to_prefix": "pkgs/security/pam-krb5/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/pam_modules/",
+   "to_prefix": "pkgs/security/pam_modules/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/pam_modules/",
+   "to_prefix": "pkgs/security/pam_modules/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/pf/",
+   "to_prefix": "pkgs/net/pf/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/pf/",
+   "to_prefix": "pkgs/net/pf/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/pkgconf/",
+   "to_prefix": "pkgs/devel/pkgconf-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/pkgconf/",
+   "to_prefix": "pkgs/devel/pkgconf-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/processor-trace/",
+   "to_prefix": "pkgs/devel/processor-trace/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/processor-trace/",
+   "to_prefix": "pkgs/devel/processor-trace/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/smbfs/",
+   "to_prefix": "pkgs/net/smbfs/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/smbfs/",
+   "to_prefix": "pkgs/net/smbfs/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/sqlite3/",
+   "to_prefix": "pkgs/misc/sqlite3/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/sqlite3/",
+   "to_prefix": "pkgs/misc/sqlite3/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/tcpdump/",
+   "to_prefix": "pkgs/net/tcpdump-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/tcpdump/",
+   "to_prefix": "pkgs/net/tcpdump-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/tcsh/",
+   "to_prefix": "pkgs/shells/tcsh/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/tcsh/",
+   "to_prefix": "pkgs/shells/tcsh/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/ts/",
+   "to_prefix": "pkgs/toolchain/ts/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/ts/",
+   "to_prefix": "pkgs/toolchain/ts/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/tzcode/",
+   "to_prefix": "pkgs/toolchain/tzcode/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/tzcode/",
+   "to_prefix": "pkgs/toolchain/tzcode/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/unifdef/",
+   "to_prefix": "pkgs/devel/unifdef-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/unifdef/",
+   "to_prefix": "pkgs/devel/unifdef-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/unvis/",
+   "to_prefix": "pkgs/devel/unvis/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/unvis/",
+   "to_prefix": "pkgs/devel/unvis/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/vis/",
+   "to_prefix": "pkgs/devel/vis/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/vis/",
+   "to_prefix": "pkgs/devel/vis/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/wpa/",
+   "to_prefix": "pkgs/net/wpa-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/wpa/",
+   "to_prefix": "pkgs/net/wpa-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "contrib/xz/",
+   "to_prefix": "pkgs/archivers/xz-src/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "crypto/xz/",
+   "to_prefix": "pkgs/archivers/xz-src/"
+  },
+  {
    "from_repo": "daemonarchy-ports",
    "from_prefix": "arabic/kacst_fonts/",
    "to_prefix": "pkgs/arabic/kacst_fonts/"

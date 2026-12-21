@@ -15,3 +15,8 @@ exports_files([
     "taxonomy-map.tsv",
     "tree_digest.py",
 ])
+
+filegroup(
+    name = "provenance",
+    srcs = glob(["provenance/**"]),
+)

@@ -67,6 +67,7 @@ ROOT_NOT_IMPORTED = [(p, _OWN) for p in [
 # Members classified drop-candidate / replace-by-intent by the analysis become exclusions per package.
 ARCH_COMPONENTS = ["i386", "arm", "armv7", "powerpc", "powerpc64", "powerpc64le", "riscv"]
 MAKE_GLOBS = ["Makefile", "Makefile.*", "*.mk", "Makefile.depend*", "Makefile.inc"]
+LEGACY_FALLBACK_MOVED = ["lib/libcompiler_rt"]
 THIRD_PARTY_ROOTS = ["contrib", "crypto", "sys/contrib", "cddl/contrib"]
 # config(8) reads the architecture's Makefile template to make the kernel build directory: the one make file the kernel still needs
 KERNEL_CONFIG_TEMPLATES = ["sys/conf/Makefile.amd64", "sys/conf/Makefile.arm64"]
@@ -245,7 +246,14 @@ def main(argv=None):
         rules.append({"from_repo": SRC, "from_prefix": d + "/tests/", "to_prefix": "tests/freebsd/legacy/" + d.replace("/", "-") + "/"})
     for frm, to in SRC_DEFAULTS:
         rules.append({"from_repo": SRC, "from_prefix": frm + "/", "to_prefix": to + "/"})
-    # keep the source-only generated per-package rules ahead of defaults by length: PathMap sorts by prefix length.
+    # lib/ packages the member classification does not list keep the legacy default (pkgs/core/); the taxonomy moved some of them
+    for old in LEGACY_FALLBACK_MOVED:
+        rules.append({"from_repo": SRC, "from_prefix": old + "/", "to_prefix": tax.place("pkgs/core/" + old.split("/")[-1]) + "/"})
+    # contrib/<name> and crypto/<name> land where the taxonomy put the vendored snapshot (third_party/<name> before the rename)
+    for cur, new in sorted(tax.comp.items()):
+        if cur.startswith("third_party/"):
+            for root in ("contrib", "crypto"):
+                rules.append({"from_repo": SRC, "from_prefix": "%s/%s/" % (root, cur[len("third_party/"):]), "to_prefix": new + "/"})
 
     file_excl = []
     for g in MAKE_GLOBS:
