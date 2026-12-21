@@ -77,6 +77,7 @@ def _nix_pkg_impl(ctx):
         mnemonic = "NixPkgStage",
         progress_message = "Staging unified Nix package %s" % info.pname,
         command = 'exec python3 "$@"',
+        use_default_shell_env = True,
         arguments = [args],
     )
 
@@ -163,6 +164,7 @@ def _nix_system_index_impl(ctx):
         mnemonic = "NixSystemIndex",
         progress_message = "Resolving unified Daemonarchy package index %s" % ctx.label.name,
         command = 'exec python3 "$@"',
+        use_default_shell_env = True,
         arguments = [args],
     )
     return [

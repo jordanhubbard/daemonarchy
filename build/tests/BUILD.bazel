@@ -360,6 +360,7 @@ sh_test(
     data = [
         "test_gen_world_members.py",
         "//build:gen_world_members.py",
+        "//build:world_exclusions.txt",
     ],
 )
 
