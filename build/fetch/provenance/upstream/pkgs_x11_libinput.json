@@ -1,0 +1,16 @@
+{
+ "package": "//pkgs/x11/libinput",
+ "url": "https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.31.1/libinput-1.31.1.tar.bz2",
+ "version": "1.31.1",
+ "license": "MIT",
+ "origin": "x11/libinput",
+ "tarball_sha256": "e0bb6537de892ce7c63fc5be9ad373eae894b7655c92220ef00316cc33097356",
+ "imported_patches": [
+  "patches/patch-src_evdev.c",
+  "patches/patch-test_litest.c",
+  "patches/patch-test_litest-main.c",
+  "patches/patch-test_litest-runner.c",
+  "patches/patch-test_litest-runner.h"
+ ],
+ "result_digest": "df2ae3a332fb1f677770728eecfc9ff5ad861d7aa01e3170273a0a3227bb977f"
+}
