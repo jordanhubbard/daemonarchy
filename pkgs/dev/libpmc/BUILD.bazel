@@ -1,0 +1,103 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+load("//pkgs/core/libc++:cxx.bzl", "CXX_SHARED", "GCC_S")
+load("//pkgs/libs/libz:zl.bzl", "freebsd_lib_ex")
+
+# lib/libpmc/Makefile, read by hand: LIB_CXX=pmc, SHLIB_MAJOR=5 (lib/libpmc/Makefile.inc only sets WARNS?=3), SRCS=libpmc.c pmclog.c libpmc_pmu_util.c
+# libpmc_json.cc and the generated libpmc_events.c, INCS=pmc.h pmclog.h pmcformat.h, CFLAGS+=-I lib/libpmcstat -I. -I sys. libpmc_events.c is
+# `jevents <EVENT_ARCH> pmu-events/arch libpmc_events.c` with EVENT_ARCH "x86" on amd64 and "arm64" on aarch64 (jevents is lib/libpmc/pmu-events).
+# libpmc_json.cc is C++, linked as the Makefile does through the C++ driver: libc++, libcxxrt, libm and libgcc_s are the tree's own, linked by path (//lib/libc++:cxx.bzl).
+# <sys/pmc.h> and the other system headers are the host's (-I sys has no
+# declared inputs, as in lib/libprocstat). No Symbol.map, no VERSION_MAP. The tests are not built.
+exports_files(["libpmcinternal.h"])
+
+genrule(
+    name = "libpmc_events_c",
+    srcs = ["//pkgs/dev/libpmc/pmu-events:arch"],
+    outs = ["libpmc_events.c"],
+    cmd = select({
+        "@platforms//cpu:x86_64": "$(location //pkgs/dev/libpmc/pmu-events:jevents) x86 pkgs/dev/libpmc/pmu-events/arch $@",
+        "@platforms//cpu:aarch64": "$(location //pkgs/dev/libpmc/pmu-events:jevents) arm64 pkgs/dev/libpmc/pmu-events/arch $@",
+    }),
+    tools = ["//pkgs/dev/libpmc/pmu-events:jevents"],
+)
+
+cc_library(
+    name = "pmc_json",
+    srcs = ["libpmc_json.cc", "libpmcinternal.h"],
+    copts = ["-Ipkgs/dev/libpmc", "-Ipkgs/core/libpmcstat", "-Ikernel/core"],
+    deps = ["//pkgs/dev/libpmc/pmu-events:pmu_events_hdrs", "//pkgs/core/libpmcstat:pmcstat_headers"],
+    alwayslink = True,
+)
+
+freebsd_lib_ex(
+    name = "pmc",
+    shlib_major = 5,
+    srcs = [
+        "libpmc.c",
+        "pmclog.c",
+        "libpmc_pmu_util.c",
+        "libpmc_events.c",
+        "libpmcinternal.h",
+    ],
+    hdrs = [
+        "pmc.h",
+        "pmclog.h",
+        "pmcformat.h",
+    ],
+    copts = [
+        "-Ipkgs/dev/libpmc",
+        "-Ipkgs/core/libpmcstat",
+        "-Ikernel/core",
+    ],
+    deps = ["//pkgs/dev/libpmc/pmu-events:pmu_events_hdrs", "//pkgs/core/libpmcstat:pmcstat_headers"],
+    obj_deps = [":pmc_json"],
+    shared_deps = CXX_SHARED + [GCC_S],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "pmc.3",
+    "pmc.amd.3",
+    "pmc.atom.3",
+    "pmc.atomsilvermont.3",
+    "pmc.cmn-600.3",
+    "pmc.core.3",
+    "pmc.core2.3",
+    "pmc.corei7.3",
+    "pmc.corei7uc.3",
+    "pmc.dmc-620.3",
+    "pmc.h",
+    "pmc.haswell.3",
+    "pmc.haswelluc.3",
+    "pmc.haswellxeon.3",
+    "pmc.iaf.3",
+    "pmc.ibs.3",
+    "pmc.ivybridge.3",
+    "pmc.ivybridgexeon.3",
+    "pmc.perf.3",
+    "pmc.rapl.3",
+    "pmc.sandybridge.3",
+    "pmc.sandybridgeuc.3",
+    "pmc.sandybridgexeon.3",
+    "pmc.soft.3",
+    "pmc.tsc.3",
+    "pmc.ucf.3",
+    "pmc.westmere.3",
+    "pmc.westmereuc.3",
+    "pmc_allocate.3",
+    "pmc_attach.3",
+    "pmc_capabilities.3",
+    "pmc_configure_logfile.3",
+    "pmc_disable.3",
+    "pmc_event_names_of_class.3",
+    "pmc_get_driver_stats.3",
+    "pmc_get_msr.3",
+    "pmc_init.3",
+    "pmc_name_of_capability.3",
+    "pmc_read.3",
+    "pmc_set.3",
+    "pmc_start.3",
+    "pmcformat.h",
+    "pmclog.3",
+    "pmclog.h",
+])

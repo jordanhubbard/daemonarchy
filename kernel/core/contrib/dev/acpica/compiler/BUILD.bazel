@@ -14,6 +14,6 @@ cc_library(
     name = "headers",
     hdrs = glob(["*.h"]),
     textual_hdrs = glob(["*.l"]),
-    strip_include_prefix = "/sys",
+    strip_include_prefix = "/kernel/core",
     visibility = ["//visibility:public"],
 )

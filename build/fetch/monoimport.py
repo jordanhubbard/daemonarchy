@@ -31,6 +31,9 @@ MAP_SCHEMA = "daemonarchy/upstream-path-map@2"
 BUILD_NAMES = ("BUILD.bazel", "BUILD")
 LABEL_RE = re.compile(r"(?<![\w@/.:~+-])//([\w./+-]*)(?::([\w./+@=%,-]*))?")
 WHOLE_LABEL_RE = re.compile(r"^//([\w./+-]*)(?::([\w./+@=%,-]*))?$")
+# atf_tests(netbsd_dir = "lib/libc/gen") and _NB + "lib/libc/gen/x.c": relative to contrib/netbsd-tests
+KEEP_ATTR_RE = re.compile(r"(\bnetbsd_dir\s*=|\b_NB?\s*\+)\s*[\"']?$")
+STRIP_ATTR_RE = re.compile(r"\bstrip_include_prefix\s*=\s*[\"']?$")
 SKIP_PKGS = ("conditions", "visibility")
 
 
@@ -135,6 +138,30 @@ def string_spans(text, with_triple=False):
         i += 1
 
 
+CLIMB_RE = re.compile(r"(?<![\w./+@%-])((?:\.\./)+[\w.+@%-]+(?:/[\w.+@%-]+)*/?)")
+C_EXTS = (".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".S", ".inc")
+INCLUDE_UP_RE = re.compile(rb'^([ \t]*#[ \t]*include[ \t]+")((?:\.\./)+[^"\n]+)(")', re.M)
+
+
+def rewrite_includes(data, path, new, pm, repo, src_root, rw):
+    """A quoted #include that climbs out of its directory ("../../sys/amd64/include/minidump.h") names a file of the source
+    tree by its place there.  When the file has moved, the path is rewritten to reach it from the new place."""
+    def one(m):
+        rel = m.group(2).decode("utf-8", "replace")
+        target = os.path.normpath(os.path.join(os.path.dirname(path), rel))
+        if target.startswith("..") or not os.path.lexists(os.path.join(src_root, target)):
+            return m.group(0)
+        moved = pm.map(repo, target)
+        if moved is None:
+            return m.group(0)
+        new_rel = os.path.relpath(moved, os.path.dirname(new))
+        if new_rel == rel:
+            return m.group(0)
+        rw._bump("include-up-rewritten")
+        return m.group(1) + new_rel.encode() + m.group(3)
+    return INCLUDE_UP_RE.sub(one, data)
+
+
 def is_bazel_file(name):
     return name in BUILD_NAMES or name.endswith((".bzl", ".bazel")) or name == "MODULE.bazel"
 
@@ -224,6 +251,8 @@ class Rewriter:
         top_alt = "|".join(re.escape(t) for t in sorted(tops, key=len, reverse=True))
         self.path_re = re.compile(r"(?:(?<![\w./+@%%-])|(?<=-I)|(?<=-L)|(?<=\)/)|(?<=:tree/))((?:%s)(?:/[\w.+@%%-]+)+/?)" % top_alt) if tops else None
         self.exist_cache = {}
+        # a flag naming a top-level directory alone ("-Isys"): the main expression needs a second path component
+        self.flag_top_re = re.compile(r"(-I|-isystem ?|-iquote ?|-L)(%s)(?![\w./+@%%-])" % top_alt) if tops else None
 
     def _bump(self, k):
         self.stats[k] = self.stats.get(k, 0) + 1
@@ -239,6 +268,10 @@ class Rewriter:
             return None
         if pkg == "":
             return None  # root package: //:x, handled by explicit root rules if any
+        if pkg.endswith("/") and name is None:
+            # a label cut by a format directive ("//sys/%s/include:x"): the package is only a prefix, so its slash stays
+            r = self.label(pkg.rstrip("/"), None, here)
+            return None if r is None else r + "/"
         new = self.pm.map(self.repo, pkg)
         if new is None:
             why = self.pm.excluded(self.repo, pkg)
@@ -252,7 +285,7 @@ class Rewriter:
         self._bump("label")
         return "//%s%s" % (new, (":" + name) if name is not None else "")
 
-    def string(self, body, here, pkgdir):
+    def string(self, body, here, pkgdir, paths=True):
         if len(body) < 3:
             return body
         m = WHOLE_LABEL_RE.match(body)
@@ -265,7 +298,7 @@ class Rewriter:
                 r = self.label(mm.group(1), mm.group(2), here)
                 return mm.group(0) if r is None else r
             out = LABEL_RE.sub(lab, out)
-        if self.path_re:
+        if self.path_re and paths:
             out = self.paths(out, here, pkgdir)
         return out
 
@@ -293,16 +326,52 @@ class Rewriter:
                 return tok
             self._bump("path-include-flag" if flag else "path-rootrel")
             return new + ("/" if tok.endswith("/") else "")
-        return self.path_re.sub(one, s)
+        s = self.path_re.sub(one, s)
+        s = self.climbing(s, here)
 
-    def text(self, text, here):
+        def top(m):
+            new = self.pm.map(self.repo, m.group(2))
+            if new is None or not self._exists(m.group(2)):
+                return m.group(0)
+            self._bump("path-include-flag")
+            return m.group(1) + new
+        return self.flag_top_re.sub(top, s)
+
+    def climbing(self, s, here):
+        """A package-relative path that climbs out of the package ("../../../contrib/libxo/libxo") names a place of the source
+        tree; when that place has moved, the path is rewritten to reach it from the package's new directory."""
+        if getattr(self, "new_dir", None) is None or "../" not in s:
+            return s
         pkgdir = os.path.dirname(here)
+
+        def one(m):
+            target = os.path.normpath(os.path.join(pkgdir, m.group(1)))
+            if target.startswith("..") or not self._exists(target):
+                return m.group(0)
+            moved = self.pm.map(self.repo, target)
+            if moved is None:
+                return m.group(0)
+            new_rel = os.path.relpath(moved, self.new_dir)
+            if new_rel == m.group(1):
+                return m.group(0)
+            self._bump("path-climbing-rewritten")
+            return new_rel
+        return CLIMB_RE.sub(one, s)
+
+    def text(self, text, here, new_here=None):
+        pkgdir = os.path.dirname(here)
+        self.new_dir = os.path.dirname(new_here) if new_here else None
         out, last = [], 0
         for a, b, triple in string_spans(text, with_triple=True):
             if triple:
                 continue  # docstrings are prose: their path mentions are not rewritten
             body = text[a:b]
-            nb = self.string(body, here, pkgdir)
+            # a value relative to a directory of its own, not to the tree root: its labels are mapped, its paths are not
+            if STRIP_ATTR_RE.search(text[max(0, a - 40):a]) and body.startswith("/") and self._exists(body.strip("/")):
+                moved = self.pm.map(self.repo, body.strip("/"))  # cc_library(strip_include_prefix = "/sys"): a repository-root path
+                nb = "/" + moved if moved else body
+            else:
+                nb = self.string(body, here, pkgdir, paths=not KEEP_ATTR_RE.search(text[max(0, a - 40):a]))
             if nb != body:
                 out.append(text[last:a])
                 out.append(nb)
@@ -463,6 +532,8 @@ def run_import(args):
                     prov.append((index_specs[path]["origins_bzl"], path, "", hashlib.sha256(ob).hexdigest(), "100644"))
             elif path in tsv_specs:
                 data = rewrite_tsv(data.decode("utf-8"), tsv_specs[path], pm, args.repo, rw).encode("utf-8")
+            elif base.endswith(C_EXTS) and b"include" in data and b'"../' in data:
+                data = rewrite_includes(data, path, new, pm, args.repo, args.source, rw)
             elif is_bazel_file(base):
                 text = data.decode("utf-8")
                 if sl["drop_calls"]:
@@ -471,7 +542,7 @@ def run_import(args):
                 saved = rw.path_re
                 if keep:
                     rw.path_re = None  # origin names in data tables (nix/tables.bzl) are not paths: only labels are rewritten
-                text = rw.text(text, path)
+                text = rw.text(text, path, new)
                 rw.path_re = saved
                 for rep in sl.get("replace_text", []):
                     if "file" in rep and not fnmatch.fnmatchcase(path, rep["file"]):
@@ -657,6 +728,12 @@ def _filter_member_list(args, pm, rw, imported_pkgs, lst, prov):
         text = fh.read()
     keep_re = re.compile(r'^(\s*)"(//[^"]+)",?[ \t]*(#.*)?$')
     out, kept, dropped = [], 0, 0
+    roots = lst.get("roots")  # source directories whose members this slice adds; members kept by earlier slices stay
+    before = set()
+    dstp = os.path.join(args.dest, lst["to"])
+    if roots is not None and os.path.exists(dstp):
+        with open(dstp, encoding="utf-8") as fh:
+            before = set(re.findall(r'"(//[^"]+)"', fh.read()))
     for line in text.split("\n"):
         m = keep_re.match(line)
         if not m:
@@ -664,7 +741,8 @@ def _filter_member_list(args, pm, rw, imported_pkgs, lst, prov):
             continue
         label = m.group(2)
         pkg = WHOLE_LABEL_RE.match(label).group(1)
-        if pkg in imported_pkgs:
+        in_roots = roots is None or any(pkg == r or pkg.startswith(r.rstrip("/") + "/") for r in roots)
+        if pkg in imported_pkgs and (in_roots or rw.label(pkg, WHOLE_LABEL_RE.match(label).group(2), lst["from"]) in before):
             new = rw.label(pkg, WHOLE_LABEL_RE.match(label).group(2), lst["from"])
             out.append('%s"%s",%s' % (m.group(1), new, ("  " + m.group(3)) if m.group(3) else ""))
             kept += 1

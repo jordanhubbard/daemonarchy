@@ -1,0 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# sbin/quotacheck/Makefile: LIBADD=util ufs; preen.c is local, fsutil.c is on .PATH in sbin/fsck and
+# utilities.c in sbin/fsck_ffs.
+_LIBS = ["//pkgs/core/libufs:libufs.so.8"]
+
+cc_binary(
+    name = "quotacheck",
+    srcs = [
+        "quotacheck.c", "quotacheck.h", "preen.c",
+        "//pkgs/storage/fsck:fsutil.c", "//pkgs/storage/fsck:fsutil.h",
+        "//pkgs/storage/fsck_ffs:utilities.c", "//pkgs/storage/fsck_ffs:fsck.h",
+    ],
+    deps = ["//pkgs/core/libufs:ufs_headers", "//pkgs/core/libutil:util"],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "quotacheck.8",
+])

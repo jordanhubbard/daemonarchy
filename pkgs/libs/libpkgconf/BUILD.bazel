@@ -1,0 +1,47 @@
+load("//pkgs/libs/libz:zl.bzl", "freebsd_lib_ex")
+
+# lib/libpkgconf/Makefile, read by hand: LIB=pkgconf, PRIVATELIB=yes (libprivatepkgconf.so.5), the 21 sources of
+# contrib/pkgconf/libpkgconf (.PATH), no LIBADD, no symbol map; CFLAGS -DSYSTEM_INCLUDEDIR="/usr/include"
+# -DSYSTEM_LIBDIR="/usr/lib" -I lib/libpkgconf -I contrib/pkgconf. config.h is lib/libpkgconf/libpkgconf/config.h.
+freebsd_lib_ex(
+    name = "pkgconf",
+    shlib_major = 5,
+    private = True,
+    srcs = [
+        "//third_party/pkgconf:libpkgconf/argvsplit.c",
+        "//third_party/pkgconf:libpkgconf/audit.c",
+        "//third_party/pkgconf:libpkgconf/buffer.c",
+        "//third_party/pkgconf:libpkgconf/bufferset.c",
+        "//third_party/pkgconf:libpkgconf/bytecode.c",
+        "//third_party/pkgconf:libpkgconf/bsdstubs.c",
+        "//third_party/pkgconf:libpkgconf/cache.c",
+        "//third_party/pkgconf:libpkgconf/client.c",
+        "//third_party/pkgconf:libpkgconf/dependency.c",
+        "//third_party/pkgconf:libpkgconf/fileio.c",
+        "//third_party/pkgconf:libpkgconf/fragment.c",
+        "//third_party/pkgconf:libpkgconf/license.c",
+        "//third_party/pkgconf:libpkgconf/output.c",
+        "//third_party/pkgconf:libpkgconf/parser.c",
+        "//third_party/pkgconf:libpkgconf/path.c",
+        "//third_party/pkgconf:libpkgconf/personality.c",
+        "//third_party/pkgconf:libpkgconf/pkg.c",
+        "//third_party/pkgconf:libpkgconf/queue.c",
+        "//third_party/pkgconf:libpkgconf/tuple.c",
+        "//third_party/pkgconf:libpkgconf/variable.c",
+        "//third_party/pkgconf:libpkgconf/version.c",
+    ],
+    hdrs = [
+        "libpkgconf/config.h",
+        "//third_party/pkgconf:libpkgconf_hdrs",
+    ],
+    copts = [
+        "-DSYSTEM_INCLUDEDIR=\\\"/usr/include\\\"",
+        "-DSYSTEM_LIBDIR=\\\"/usr/lib\\\"",
+        "-Ipkgs/libs/libpkgconf",
+        "-Ithird_party/pkgconf",
+    ],
+    includes = [
+        ".",
+        "../../../third_party/pkgconf",
+    ],
+)

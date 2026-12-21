@@ -1,0 +1,22 @@
+{
+  "description": "Slice 3 (MONO-001): the .bzl helper rules that the imported lib/ and support packages load",
+  "select": [
+    "build/ltest.bzl",
+    "build/atf_test.bzl",
+    "cddl/zfs.bzl",
+    "secure/lib/libcrypto/libcrypto.bzl",
+    "secure/lib/libcrypto/libcrypto_srcs.bzl",
+    "sys/conf/kernel.bzl",
+    "sys/conf/kplan_amd64.bzl",
+    "sys/conf/kplan_arm64.bzl",
+    "sys/conf/ksrc.bzl",
+    "cddl/BUILD.bazel",
+    "secure/BUILD.bazel",
+    "sys/conf/BUILD.bazel",
+    "build/snmp.bzl",
+    "contrib/googletest/fake_fuchsia_sdk.bzl",
+    "contrib/googletest/googletest_deps.bzl",
+    "secure/lib/libssl/libssl_srcs.bzl",
+    "krb5/lib/rpc"
+  ]
+}

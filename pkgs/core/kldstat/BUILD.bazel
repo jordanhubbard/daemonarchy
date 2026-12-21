@@ -1,0 +1,14 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# Sources from sbin/kldstat/Makefile (make -V SRCS); LIBADD=util.
+cc_binary(
+    name = "kldstat",
+    srcs = ["kldstat.c"],
+    deps = ["//pkgs/core/libutil:util"],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "kldstat.8",
+])

@@ -1,0 +1,36 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//pkgs/core/clang:llvm.bzl", "CLANG_COPTS", "LLVM_COPTS", "llvm_lib")
+load("//pkgs/core/libc++:cxx.bzl", "cxx_link")
+
+# The part of lib/clang/libclang that MK_CLANG_EXTRAS or MK_CLANG_FORMAT adds: SRCS_EXT of lib/clang/libclang/Makefile (Format/MatchFilePath.cpp), which
+# clang-format needs. Neither option is on by default, so the world's libprivateclang.so.21 (//lib/clang/libclang) does not have it; here it is a second
+# shared object, libprivateclang_extras.so.21, linked against libprivateclang.so.21 and libprivatellvm.so.21. Compiled with the settings of //lib/clang/libclang.
+
+COPTS = LLVM_COPTS + CLANG_COPTS + [
+    "-I", "third_party/llvm-project/clang/lib/Basic",
+    "-I", "third_party/llvm-project/clang/lib/Driver",
+    "-I", "third_party/llvm-project/clang/lib/CodeGen",
+]
+
+llvm_lib(
+    name = "clang_ext",
+    srcs = ["//third_party/llvm-project/clang:lib/Format/MatchFilePath.cpp"],
+    copts = COPTS,
+    deps = [
+        "//pkgs/dev/clang/libclang:gen_hdrs",
+        "//pkgs/dev/clang/libclang:gen_opts_hdrs",
+        "//pkgs/core/clang:clang_hdrs",
+        "//pkgs/dev/clang/libllvm:gen_hdrs",
+        "//pkgs/dev/clang/libllvm:llvm_CodeGen_GenVT_inc_hdrs",
+    ],
+)
+
+cc_binary(
+    name = "libprivateclang_extras.so.21",
+    linkshared = True,
+    features = ["-freebsd_link_flags"],
+    linkopts = ["-Wl,-z,relro", "-Wl,-soname,libprivateclang_extras.so.21"] + cxx_link(extra = ["//pkgs/dev/clang/libclang:libprivateclang.so.21", "//pkgs/dev/clang/libllvm:libprivatellvm.so.21"], gcc_s = False)[0],
+    additional_linker_inputs = cxx_link(extra = ["//pkgs/dev/clang/libclang:libprivateclang.so.21", "//pkgs/dev/clang/libllvm:libprivatellvm.so.21"], gcc_s = False)[1],
+    deps = [":clang_ext"],
+    visibility = ["//visibility:public"],
+)

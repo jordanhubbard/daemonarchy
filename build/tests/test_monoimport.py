@@ -356,6 +356,60 @@ class ImportTest(unittest.TestCase):
             with open(os.path.join(dest, "build/world_members.bzl")) as f:
                 self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n    "//pkgs/core/ls:ls",\n]\n')
 
+    def test_member_roots_limit_the_members_a_slice_adds(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            self.make_src(src)
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            def flt(*roots):
+                return [{"from": "build/world_members.bzl", "to": "build/world_members.bzl", "roots": list(roots)}]
+            one = os.path.join(t, "one.json")
+            wr(one, json.dumps({"select": ["bin/echo", "bin/ls"], "skip": ["bin/echo/tests"], "filter_member_lists": flt("bin/echo")}))
+            two = os.path.join(t, "two.json")
+            wr(two, json.dumps({"select": ["bin/ls"], "filter_member_lists": flt("bin/ls")}))
+            self.run_import(src, dest, mapfile, one)
+            with open(os.path.join(dest, "build/world_members.bzl")) as f:
+                self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n]\n')
+            self.run_import(src, dest, mapfile, two)
+            with open(os.path.join(dest, "build/world_members.bzl")) as f:
+                self.assertEqual(f.read(), 'WORLD_MEMBERS = [\n    "//pkgs/core/echo:echo",\n    "//pkgs/core/ls:ls",\n]\n')
+
+    def test_label_cut_by_a_format_directive_keeps_its_slash(self):
+        rw = mi.Rewriter(mi.PathMap(MAP), SRC, "/nonexistent", [], None)
+        self.assertEqual(rw.text('x = ["//bin/%s/include:h" % a]', "a/BUILD.bazel"), 'x = ["//pkgs/core/%s/include:h" % a]')
+
+    def test_netbsd_dir_value_is_not_rewritten(self):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, "bin/gen/x")
+            rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
+            self.assertEqual(rw.text('t = atf_tests("x", netbsd_dir = "bin/gen")', "a/BUILD.bazel"), 't = atf_tests("x", netbsd_dir = "bin/gen")')
+            self.assertEqual(rw.text('t = f("bin/gen")', "a/BUILD.bazel"), 't = f("pkgs/core/gen")')
+            self.assertEqual(rw.text('t = [_N + "bin/gen/x.c"]', "a/BUILD.bazel"), 't = [_N + "bin/gen/x.c"]')
+            self.assertEqual(rw.text('c = "$(location " + _N + "bin/gen/x) $(location //bin/echo:e)"', "a/BUILD.bazel"), 'c = "$(location " + _N + "bin/gen/x) $(location //pkgs/core/echo:e)"')
+
+    def test_include_that_climbs_to_a_moved_file_is_rewritten(self):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, "bin/a/x.c", '#include "../../lib/libm/m.h"\n#include "../b/y.h"\n')
+            write(t, "lib/libm/m.h")
+            write(t, "bin/b/y.h")
+            rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
+            out = mi.rewrite_includes(open(os.path.join(t, "bin/a/x.c"), "rb").read(), "bin/a/x.c", "pkgs/core/a/x.c", mi.PathMap(MAP), SRC, t, rw)
+            self.assertEqual(out, b'#include "../../libs/libm/m.h"\n#include "../b/y.h"\n')
+
+    def test_flag_naming_a_top_directory_alone_is_mapped(self):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, "bin/gen/x")
+            rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
+            self.assertEqual(rw.text('c = ["-Ibin", "-I", "-Ibin/gen", "-Ibinx"]', "a/BUILD.bazel"), 'c = ["-Ipkgs/core", "-I", "-Ipkgs/core/gen", "-Ibinx"]')
+
+    def test_climbing_package_relative_path_is_rewritten(self):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, "bin/a/BUILD.bazel")
+            write(t, "lib/libm/m.h")
+            rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
+            out = rw.text('x = cc_library(includes = [".", "../../lib/libm"])', "bin/a/BUILD.bazel", "pkgs/core/a/BUILD.bazel")
+            self.assertEqual(out, 'x = cc_library(includes = [".", "../../libs/libm"])')
     def test_component_lists_keep_only_imported_entries(self):
         m = json.loads(json.dumps(MAP))
         m["prefix_rules"].append({"from_repo": SRC, "from_prefix": "nix/", "to_prefix": "build/nix/world/"})
@@ -377,6 +431,12 @@ class ImportTest(unittest.TestCase):
         self.assertNotIn("# boot", out)
         self.assertNotIn("bin/ls", out)
         self.assertTrue(out.startswith("COMPONENTS = [") and out.endswith("]\n"))
+
+    def test_strip_include_prefix_root_path_is_mapped(self):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, "bin/gen/x")
+            rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
+            self.assertEqual(rw.text('cc_library(strip_include_prefix = "/bin")', "a/BUILD.bazel"), 'cc_library(strip_include_prefix = "/pkgs/core")')
 
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:

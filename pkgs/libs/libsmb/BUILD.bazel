@@ -1,0 +1,45 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+exports_files(["nsmb.conf"])
+
+# lib/libsmb/Makefile: SHLIB_MAJOR=4, the 18 sources of contrib/smbfs/lib/smb (.PATH), WARNS?=1,
+# CFLAGS+=-DSMB_CFG_FILE=\"/etc/nsmb.conf\" -I contrib/smbfs/include and, since MK_ICONV is not "no", -DHAVE_ICONV=1,
+# LIBADD=kiconv (shared by path). CONFS=nsmb.conf is exported for the etc installation.
+freebsd_lib(
+    name = "smb",
+    shlib_major = 4,
+    srcs = ["//third_party/smbfs:lib/smb/" + f + ".c" for f in [
+        "rcfile",
+        "ctx",
+        "cfopt",
+        "subr",
+        "nls",
+        "rap",
+        "mbuf",
+        "rq",
+        "file",
+        "print",
+        "kiconv",
+        "nb",
+        "nb_name",
+        "nb_net",
+        "nbns_rq",
+    ]],
+    hdrs = [
+        "//third_party/smbfs:lib/smb/rcfile_priv.h",
+        "//third_party/smbfs:include/cflib.h",
+        "//third_party/smbfs:include/netsmb/nb_lib.h",
+        "//third_party/smbfs:include/netsmb/smb_lib.h",
+        "//third_party/smbfs:include/netsmb/smb_rap.h",
+    ],
+    copts = [
+        "-DSMB_CFG_FILE=\\\"/etc/nsmb.conf\\\"",
+        "-Ithird_party/smbfs/include",
+        "-DHAVE_ICONV=1",
+    ],
+    includes = [
+        "../../../third_party/smbfs/include",
+        "../../../third_party/smbfs/lib/smb",
+    ],
+    shared_deps = ["//pkgs/libs/libkiconv:libkiconv.so.4"],
+)

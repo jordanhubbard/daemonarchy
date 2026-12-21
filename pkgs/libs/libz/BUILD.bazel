@@ -46,7 +46,7 @@ freebsd_lib(
         "@platforms//cpu:x86_64": ["-DUNALIGNED_OK"],
         "//conditions:default": [],
     }),
-    includes = ["../../sys/contrib/zlib"],
+    includes = ["../../../kernel/core/contrib/zlib"],
     symbol_map = "Symbol.map",
     version_def = "Versions.def",
 )

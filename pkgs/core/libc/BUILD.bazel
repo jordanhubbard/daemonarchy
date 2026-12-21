@@ -166,7 +166,7 @@ grp("c_nossp", ["secure/libc_stack_protector.c"], copts = ["-fno-stack-protector
 
 grp("c_blocks", ["gen/fts.c", "gen/glob.c"], copts = ["-fblocks"])
 
-grp("c_arc4random", ["gen/arc4random.c"], copts = ["-Isys", "-Ikernel/core/crypto/chacha20"], extra_hdrs = ["//kernel/core/crypto/chacha20"])
+grp("c_arc4random", ["gen/arc4random.c"], copts = ["-Ikernel/core", "-Ikernel/core/crypto/chacha20"], extra_hdrs = ["//kernel/core/crypto/chacha20"])
 
 grp("c_sysconf", ["gen/sysconf.c"], copts = ["-Ithird_party/tzcode"])
 

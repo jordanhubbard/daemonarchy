@@ -49,7 +49,7 @@ def _static_archive_impl(ctx):
     archives = []
     for dep in ctx.attr.deps:
         for li in dep[CcInfo].linking_context.linker_inputs.to_list():
-            if str(li.owner).startswith("@@//lib/") or str(li.owner).startswith("//pkgs/core") or str(li.owner).startswith("@@//secure/") or str(li.owner).startswith("@@//crypto/"):
+            if str(li.owner).startswith("@@//pkgs/") or str(li.owner).startswith("//pkgs/") or str(li.owner).startswith("@@//third_party/"):
                 for l in li.libraries:
                     if l.static_library:
                         archives.append(l.static_library)

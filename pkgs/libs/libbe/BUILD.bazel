@@ -1,0 +1,45 @@
+load("//pkgs/storage:zfs.bzl", "zfs_lib")
+
+# lib/libbe/Makefile, read by hand: LIB=be, SHLIB_MAJOR=1 (SHLIBDIR=/lib), LIBADD=zfs nvpair spl zfsbootenv, SRCS be.c be_access.c
+# be_error.c be_info.c, INCS=be.h; CFLAGS.<each>.c = -Wno-cast-qual.
+zfs_lib(
+    name = "be",
+    shlib_major = 1,
+    srcs = [
+        "be.c",
+        "be_access.c",
+        "be_error.c",
+        "be_info.c",
+    ] + ["be.h", "be_impl.h"],
+    copts = [
+        "-DIN_BASE",
+        "-DHAVE_RPC_TYPES",
+        "-Ikernel/core/contrib/openzfs/include",
+        "-Ikernel/core/contrib/openzfs/include/os/freebsd",
+        "-Ikernel/core/contrib/openzfs/lib/libspl/include",
+        "-Ikernel/core/contrib/openzfs/lib/libspl/include/os/freebsd",
+        "-Ikernel/core/contrib/openzfs/lib/libzfs",
+        "-Ikernel/core/contrib/openzfs/lib/libzpool/include",
+        "-Ikernel/core",
+        "-Ipkgs/storage/compat/opensolaris/include",
+        "-include",
+        "kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
+        "-DHAVE_ISSETUGID",
+        "-DHAVE_STRLCAT",
+        "-DHAVE_STRLCPY",
+        "-Wno-cast-qual",
+    ],
+    shared_deps = [
+        "//pkgs/storage/libzfs:libzfs.so.4",
+        "//pkgs/storage/libnvpair:libnvpair.so.2",
+        "//pkgs/storage/libspl:libspl.so.2",
+        "//pkgs/storage/libzfsbootenv:libzfsbootenv.so.1",
+    ],
+)
+
+exports_files(["be.h"])
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "libbe.3",
+])

@@ -1,0 +1,121 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libdwarf/Makefile, read by hand: LIB=dwarf, SHLIB_MAJOR=4, LIBADD=elf z, SRCS (the .c files of contrib/elftoolchain/libdwarf, .PATH
+# ${SRCDIR}) of which GENSRCS are made with m4 (.m4.c: m4 -D SRCDIR=<dir> <x>.m4; each includes the nametbl .m4 beside it), and
+# sys/elf32.h sys/elf64.h sys/elf_common.h linked in from sys/sys. CFLAGS+=-I. -I libdwarf -I common -I libelf. No VERSION_MAP:
+# the installed library has no version nodes of its own (objdump -T shows only references to libc and libelf), so none is applied.
+_GEN = [
+    "dwarf_pubnames",
+    "dwarf_pubtypes",
+    "dwarf_weaks",
+    "dwarf_funcs",
+    "dwarf_vars",
+    "dwarf_types",
+    "dwarf_pro_pubnames",
+    "dwarf_pro_weaks",
+    "dwarf_pro_funcs",
+    "dwarf_pro_types",
+    "dwarf_pro_vars",
+]
+
+[
+    genrule(
+        name = "gen_" + n,
+        srcs = ["//third_party/elftoolchain:libdwarf_inputs"],
+        outs = [n + ".c"],
+        cmd = "m4 -D SRCDIR=third_party/elftoolchain/libdwarf third_party/elftoolchain/libdwarf/" + n + ".m4 > $@",
+    )
+    for n in _GEN
+]
+
+[
+    genrule(
+        name = "sys_" + h,
+        srcs = ["//kernel/core/sys:" + h + ".h"],
+        outs = ["sys/" + h + ".h"],
+        cmd = "cp $< $@",
+    )
+    for h in ["elf32", "elf64", "elf_common"]
+]
+
+freebsd_lib(
+    name = "dwarf",
+    shlib_major = 4,
+    srcs = [
+        "//third_party/elftoolchain:libdwarf/dwarf_abbrev.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_arange.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_attr.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_attrval.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_cu.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_dealloc.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_die.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_dump.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_errmsg.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_finish.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_form.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_frame.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_init.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_lineno.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_loclist.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_macinfo.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_arange.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_attr.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_die.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_expr.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_finish.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_frame.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_init.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_lineno.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_macinfo.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_reloc.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_pro_sections.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_ranges.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_reloc.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_sections.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_seterror.c",
+        "//third_party/elftoolchain:libdwarf/dwarf_str.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_abbrev.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_arange.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_attr.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_die.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_error.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_elf_access.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_elf_init.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_frame.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_info.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_init.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_lineno.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_loc.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_loclist.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_macinfo.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_nametbl.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_ranges.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_reloc.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_rw.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_sections.c",
+        "//third_party/elftoolchain:libdwarf/libdwarf_str.c",
+        "//third_party/elftoolchain:libdwarf/zlib_stub.c",
+    ] + [":" + n + ".c" for n in _GEN] + [
+        "sys/elf32.h",
+        "sys/elf64.h",
+        "sys/elf_common.h",
+        "//third_party/elftoolchain:libdwarf_inputs",
+    ],
+    hdrs = [
+        "//third_party/elftoolchain:libdwarf/dwarf.h",
+        "//third_party/elftoolchain:libdwarf/libdwarf.h",
+    ],
+    copts = [
+        "-I.",
+        "-Ithird_party/elftoolchain/libdwarf",
+        "-Ithird_party/elftoolchain/common",
+        "-Ithird_party/elftoolchain/libelf",
+    ],
+    includes = [],
+    deps = ["//pkgs/core/libelf:elf_headers", "//pkgs/libs/libz:z_headers"],
+    shared_deps = [
+        "//pkgs/core/libelf:libelf.so.2",
+        "//pkgs/libs/libz:libz.so.6",
+    ],
+)

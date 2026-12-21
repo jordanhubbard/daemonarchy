@@ -1,0 +1,13 @@
+load("//build:ltest.bzl", "atf_tests", "tests_tree")
+
+# lib/libutil/tests/Makefile, read by hand: TAP_TESTS_C=flopen_test grp_test humanize_number_test pidfile_test trimdomain_test trimdomain-nodomain_test,
+# ATF_TESTS_C=cpuset_test expand_number_test forkpty_test getlocalbase_test openpty_test (one program per file, installed in /usr/tests/lib/libutil),
+# LIBADD=util (shared, by path), openpty_test also links pthread (libthr).
+T = atf_tests(
+    "",
+    tap = ["flopen_test", "grp_test", "humanize_number_test", "pidfile_test", "trimdomain_test", "trimdomain-nodomain_test"],
+    c = ["cpuset_test", "expand_number_test", "forkpty_test", "getlocalbase_test", "openpty_test"],
+    libadd = {"*": ["util"], "openpty_test": ["pthread"]},
+)
+
+tests_tree(name = "tree", srcs = T)

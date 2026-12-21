@@ -1,0 +1,25 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# sbin/tunefs/Makefile: SRCS=tunefs.c, LIBADD=ufs util, linked shared by path as shipped.
+_LIBS = [
+    "//pkgs/core/libufs:libufs.so.8",
+    "//pkgs/core/libutil:libutil.so.10",
+]
+
+cc_binary(
+    name = "tunefs",
+    srcs = ["tunefs.c"],
+    deps = [
+        "//pkgs/core/libufs:ufs_headers",
+        "//pkgs/core/libutil:util_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "tunefs.8",
+])

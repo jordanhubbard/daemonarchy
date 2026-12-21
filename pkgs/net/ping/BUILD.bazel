@@ -1,0 +1,52 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# sbin/ping/Makefile: SRCS=main.c ping.c utils.c ping6.c (MK_INET_SUPPORT and MK_INET6_SUPPORT on),
+# CFLAGS+=-DINET -DINET6 -DKAME_SCOPEID -DWITH_CASPER (MK_CASPER on) -DIPSEC,
+# LIBADD=m md casper cap_dns ipsec, all linked shared by path as shipped. The ping6 link (LINKS) and
+# the setuid mode are install-time and are not part of the rule.
+_LIBS = [
+    "//pkgs/core/msun:libm.so.5",
+    "//pkgs/core/libmd:libmd.so.7",
+    "//pkgs/core/libcasper/libcasper:libcasper.so.1",
+    "//pkgs/core/libcasper/services/cap_dns:libcap_dns.so.2",
+    "//pkgs/libs/libipsec:libipsec.so.4",
+]
+
+cc_binary(
+    name = "ping",
+    srcs = [
+        "main.c",
+        "main.h",
+        "ping.c",
+        "ping.h",
+        "ping6.c",
+        "ping6.h",
+        "utils.c",
+        "utils.h",
+    ],
+    copts = [
+        "-DINET",
+        "-DINET6",
+        "-DKAME_SCOPEID",
+        "-DWITH_CASPER",
+        "-DIPSEC",
+    ],
+    deps = [
+        "//pkgs/core/libcasper/libcasper:casper_headers",
+        "//pkgs/core/libcasper/services/cap_dns:cap_dns_headers",
+        "//pkgs/libs/libipsec:ipsec_headers",
+        "//pkgs/core/libmd:md_headers",
+    ],
+    linkopts = shared_link(_LIBS)[0],
+    additional_linker_inputs = shared_link(_LIBS)[1],
+    visibility = ["//visibility:public"],
+)
+
+# ag-t2 exports: files the tests directories (build/atf_test.bzl) install or build from.
+exports_files(["main.h", "ping.h", "ping6.h", "utils.c", "utils.h"])
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "ping.8",
+])

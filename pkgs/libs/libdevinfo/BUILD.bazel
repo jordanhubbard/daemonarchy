@@ -1,0 +1,15 @@
+load("//build:lib.bzl", "freebsd_lib")
+
+# lib/libdevinfo/Makefile: LIB=devinfo, SHLIB_MAJOR=7, SRCS=devinfo.c, INCS=devinfo.h, WARNS?=3, no LIBADD, no Symbol.map.
+freebsd_lib(
+    name = "devinfo",
+    shlib_major = 7,
+    srcs = ["devinfo.c"],
+    hdrs = glob(["*.h"]),
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "devinfo.3",
+    "devinfo.h",
+])
