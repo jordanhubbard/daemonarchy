@@ -344,6 +344,9 @@ def cmd_check(root, rows, use_bazel, baseline=None):
             with open(os.path.join(root, p), encoding="utf-8", errors="replace") as f:
                 labels.update(LABEL.findall(f.read()))
     for lab in sorted(labels):
+        if lab.startswith("//:pkgs/"):  # the root package does not export pkgs/**: a file of a moved legacy directory needs its own package
+            bad.append("label %s: root package file under pkgs/ (not exported)" % lab)
+            continue
         pkg = lab[2:].split(":")[0]
         if not pkg or pkg.split("/")[0] not in ROOTS or pkg.count("/") < 1:
             continue
@@ -373,7 +376,9 @@ def cmd_check(root, rows, use_bazel, baseline=None):
             print("bazel: %d unresolved before the rename (translated), %d introduced, %d fixed" % (len(old), len(introduced), len(old - fails)))
             bad = [b for b in bad if not b.startswith("label ")]  # static findings are judged by the bazel comparison
             bad.extend("bazel: %s %s" % (l, k) for l, k in introduced)
-            bad.extend("bazel: " + o for o in other if o not in baseline_other(baseline))
+            old_other = {re.sub(r"^ERROR: ([\w./+-]+?)/(BUILD)", lambda m: "ERROR: %s/%s" % (translate_label("//" + m.group(1), rows)[2:], m.group(2)), o)
+                         for o in baseline_other(baseline)}
+            bad.extend("bazel: " + o for o in other if o not in old_other)
         else:
             bad.extend("bazel: %s %s" % (l, k) for l, k in sorted(fails))
             bad.extend("bazel: " + o for o in other)

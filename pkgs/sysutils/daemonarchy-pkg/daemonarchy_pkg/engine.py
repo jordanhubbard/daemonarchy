@@ -21,7 +21,7 @@ def search_path():
         HERE.parent / 'engine',
         Path('/usr/local/libexec/daemonarchy-pkg'),
         Path('/usr/local/libexec/daemonarchy-installer'),
-        HERE.parents[2] / 'overlay/usr/local/libexec/daemonarchy-installer',   # a checkout
+        HERE.parents[3] / 'overlay/usr/local/libexec/daemonarchy-installer',   # a checkout
     ]
     return candidates
 

@@ -11,7 +11,7 @@ _cached = None
 
 def candidates():
     here = os.path.dirname(os.path.abspath(__file__))
-    repo = os.path.abspath(os.path.join(here, "..", "..", ".."))
+    repo = os.path.abspath(os.path.join(here, "..", "..", "..", ".."))
     return [p for p in (os.environ.get("DAEMONARCHY_DIST"), os.path.join(repo, "build", "dist", "dist.py"), _MEDIUM) if p]
 
 

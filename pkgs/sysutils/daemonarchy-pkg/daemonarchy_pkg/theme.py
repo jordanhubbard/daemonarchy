@@ -14,7 +14,7 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
-SDK_DIRS = ('/usr/local/lib/daemonarchy-visual', str(HERE.parents[2] / 'overlay/usr/local/lib/daemonarchy-visual'))
+SDK_DIRS = ('/usr/local/lib/daemonarchy-visual', str(HERE.parents[3] / 'overlay/usr/local/lib/daemonarchy-visual'))
 
 FALLBACK = dict(LOGO=((255, 70, 70), (230, 50, 140), (132, 93, 249)), WINAMP=((0, 210, 70), (180, 230, 0), (255, 220, 0),
                 (255, 120, 0), (255, 40, 40)), WHITE=(240, 240, 240), GRAY=(150, 150, 150), DIM=(90, 90, 100),
