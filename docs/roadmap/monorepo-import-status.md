@@ -1,0 +1,72 @@
+# Monorepo import status: FreeBSD base directories and //:world
+
+- **Status:** active
+- **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
+- **Completion / archival evidence:** pending; this is an audit of 2026-12-21 and is refreshed by re-running the method below until every row reads `imported` or `left behind`
+- **Related:** [import mechanics](monorepo-import-mechanics.md), [taxonomy](monorepo-taxonomy.md), [required closure](monorepo-closure.md), [world member classification](monorepo-world-member-classification.tsv)
+
+## Method
+
+Static reading only (no `make`). A top-level directory of the pinned `daemonarchy-src` commit is *imported* when its files are
+listed in `build/fetch/provenance/daemonarchy-src/*.tsv` (old path column). It is *wired* when the native targets the member
+classification lists for it appear in `//:world` (`build/world_members.bzl`) after mapping the old label through
+`build/fetch/freebsd-path-map.json` (`PathMap.map`). A label that maps to nothing is *left behind* (an exclusion of the path map)
+and a label that maps but is in neither `world_members.bzl` nor `build/world_exclusions.txt` is *not wired*. Counts are
+classification rows (native targets), not files.
+
+## Result by top-level directory
+
+| Directory | Imported files | World members / classified | Status | Owner |
+|---|---|---|---|---|
+| `bin` | 1,087 | 41 of 42 | imported and wired; `rmail` left behind (sendmail) | done |
+| `sbin` | 1,152 | 91 of 96 | imported and wired; the five `ipf` tools left behind; `fstyp` is in `world_exclusions.txt` | sbin/bin/usr.sbin agent (`fstyp`) |
+| `libexec` | 474 | 38 of 43 | imported (slice `s4-usr`) and wired; `mail.local`, `smrsh`, `tcpd`, `tftpd` and `tftpd/tests` left behind on purpose (sendmail, tcp_wrappers). Nothing to import: audited, no change needed | done (this audit) |
+| `lib` | 6,651 | 753 of 758 | imported and wired; `libmilter`, `libwrap` left behind; `libgssapi`, `libunbound` dedupe-with-port; `libcom_err` (`pkgs/devel/libcom_err`) has no package directory yet | krb5/secure/crypto agent (`libcom_err`), ports libs agent |
+| `usr.bin` | 2,722 | 299 of 347 | imported and wired except `clang/*` (about 40 targets), `compile_et`;  `kdump` is in `world_exclusions.txt`; `ftp`, `wg`, `telnet`, `vacation`, `tftp` left behind or from ports | LLVM/clang agent, usr.bin follow-ups agent, krb5 agent (`compile_et`) |
+| `usr.sbin` | 2,168 | 257 of 281 | imported and wired; `bsdinstall/*`, sendmail family, `ppp*`, `pkg`, `ypldap`, `tcpdchk`, `tcpdmatch`, `unbound/*` left behind; `bhyve`, `bhyveload` and `bsnmpd` are in `world_exclusions.txt` | the nine excluded programs agent; cddl + sbin/bin/usr.sbin agent |
+| `secure` | 270 | 18 of 23 | imported; the openssl engines and `legacy` module (5 targets) are not wired | krb5/secure/crypto agent |
+| `cddl` | 32 | 8 of 30 | partly wired; 8 `move` and 14 `dedupe-with-port` targets not wired | cddl + sbin/bin/usr.sbin agent |
+| `krb5`, `kerberos5` | 24 | 7 of 40 (`krb5`); 46 (`kerberos5`) | MIT krb5 partly wired; Heimdal `kerberos5` and `crypto/heimdal` left behind by decision | krb5/secure/crypto agent |
+| `sys` | 3,154 | 0 of 952 | kernel and modules are not in the `//:world` member lists yet | kernel agent (#755) |
+| `contrib` | 20,310 | see the table below | 77 of the vendored upstreams imported; the rest below | see below |
+| `crypto` | 4,119 | n/a | imported except `libecc` (Heimdal left behind) | krb5/secure/crypto agent |
+| `include` | 195 | n/a | imported (headers, consumed by the sysroot) | done |
+| `share` | 3 | 0 of 3 test programs | **not imported**: 3,341 files in the source tree, no `BUILD.bazel` or `.bzl` anywhere under `share/` (BSD make data only) | unowned: needs design (see below) |
+| `etc` | 0 | n/a | **not imported**: 36 files, no `BUILD.bazel`; the path map sends it to `system/overlay/etc/` | unowned: needs design |
+| `tools` | 4 | 0 of 218 | **not imported**: 4,016 files, no `BUILD.bazel`; all 218 classified targets are `test-only`; `tools/diag/prtblknos` is in `world_exclusions.txt` | unowned: test-only tier |
+| `tests` | 2 | 0 of 280 | **not imported**: 250 files, no `BUILD.bazel`; all 280 classified targets are `test-only`; tests of imported packages travel with their package (`pkgs/*/tests`) | unowned: test-only tier |
+| `release` | 0 | n/a | left behind: the 1.6 release set builds; 1.7 has `//release` and `//images` | none (decision) |
+| `stand`, `rescue`, `packages`, `targets` | 14 (stand) | 27 (`stand`) | left behind: no i386/BIOS loaders, ZFS boot environments replace `rescue`, no pkg(8), no legacy target list | none (decision) |
+| `toolchain`, `sysroot`, `build`, `config`, `nix` | 63 | n/a | imported (slices `sysroot`, `s3-build`, `nix`) | done |
+
+## contrib items not imported
+
+The ones that look unimported by old path but have their own package under a different path map rule (`bearssl` to
+`pkgs/boot/libbearssl`, `libder` to `pkgs/devel/libder`, `openresolv` to `pkgs/net/resolvconf`, `wireguard-tools` to
+`pkgs/net/wireguard-tools`, `com_err` to `pkgs/devel/libcom_err`) are not listed.
+
+| Directory | Status | Owner |
+|---|---|---|
+| `contrib/llvm-project` | imported only as far as the LLVM slice lands | LLVM/clang agent |
+| `contrib/bionic-x86_64-string` | not imported; no package in the tree references it | unowned |
+| `contrib/pjdfstest` | not imported; test-only (file system conformance suite) | unowned, test-only tier |
+| `contrib/pnglite`, `contrib/spleen`, `contrib/terminus` | not imported; no package in the tree references them (console and boot fonts) | unowned, with `share` |
+| `contrib/pnpinfo` | not imported; `//third_party/pnpinfo:pnpinfo` is named in `world_exclusions.txt` | none |
+| `contrib/tzdata` | not imported; consumed by `share/zoneinfo`, which is not imported | unowned, with `share` |
+| `contrib/sendmail`, `contrib/tcp_wrappers`, `contrib/telnet`, `contrib/ipfilter`, `contrib/tnftp`, `contrib/unbound`, `contrib/smart`, `crypto/heimdal` | left behind on purpose | none (decision) |
+
+## What is left, and why it is not a mechanical slice
+
+`libexec` needed no import: slice `s4-usr` selected it with `usr.bin` and `usr.sbin`, and every program the classification lists
+is either a world member or left behind on purpose. The remaining directories that are not owned by another agent
+(`share`, `etc`, `tools`, `tests`, and the small `contrib` items above) have **no Bazel build in the source tree**. The
+importer copies and rewrites files; it cannot produce packages from BSD make data. Each needs a decision before an import:
+
+1. `share/{man,misc,i18n,zoneinfo,termcap,skel,dict,snmp,syscons,vt,...}` and `etc/`: system data. Proposal: a data package per
+   directory (`pkg_files` into the world staging tree, no compile except `localedef` for `share/i18n` and `zic` for
+   `share/zoneinfo`, which are already imported programs). Needs the operator's decision on whether the man pages are
+   shipped in the base image and on which `etc` files the installer owns (the `system/` tree is the installer's).
+2. `tools` and `tests`: the classification marks all 497 targets `test-only`. Proposal: do not import them into `//pkgs`; import
+   selected suites under `tests/freebsd*` when the package they test is wired, as the `tests` rows of the provenance already do.
+3. `contrib/pjdfstest`, `spleen`, `terminus`, `pnglite`, `bionic-x86_64-string`: no consumer in the monorepo; import with the first
+   consumer (fonts with the console font package, `pjdfstest` with the file system tests).
