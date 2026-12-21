@@ -15,6 +15,8 @@ for r in $(echo "$DEP_ROOT_DIRS" | tr : " "); do [ -d "$r/include/libepoll-shim"
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Ddocumentation=false -Dtests=false -Ddebug-gui=false -Dlibwacom=false -Dlua-plugins=disabled -Depoll-dir="$EPOLL"
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# the Python helper tools (libinput record/replay/analyze/measure scripts) are not installed: Python is optional
+for f in "$STAGE_OUT"/usr/libexec/libinput/*; do head -c 64 "$f" | grep -q "^#!.*python" && rm -f "$f"; done
 # FreeBSD keeps .pc files in libdata/pkgconfig
 if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
     mkdir -p "$STAGE_OUT/usr/libdata"
