@@ -16,6 +16,7 @@
     "build/snmp.bzl",
     "contrib/googletest/fake_fuchsia_sdk.bzl",
     "contrib/googletest/googletest_deps.bzl",
-    "secure/lib/libssl/libssl_srcs.bzl"
+    "secure/lib/libssl/libssl_srcs.bzl",
+    "krb5/lib/rpc"
   ]
 }
