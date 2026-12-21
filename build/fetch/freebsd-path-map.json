@@ -88,6 +88,12 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "s5-hostapd",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 53
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "sysroot",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 7157
