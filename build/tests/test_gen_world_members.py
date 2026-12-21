@@ -34,6 +34,7 @@ class GenTest(unittest.TestCase):
         self.excl = os.path.join(d, "excl.txt")
         with open(self.excl, "w") as f:
             f.write("//pkgs/core/sh:mknodes  # generator\n//system/share/syscons:mkscrfil_*  # generators\n//drivers/native/aout/...  # no\n")
+        g.PARTIAL.clear()
         g.MEMBERS, g.EXCLUSIONS = self.members, self.excl
         self.addCleanup(self.t.cleanup)
 
@@ -66,6 +67,18 @@ class GenTest(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("//pkgs/core/echo:echo is in the tree but not in WORLD_MEMBERS", out)
         self.assertIn("//pkgs/core/gone:gone is listed but is not a native target", out)
+
+    def test_partial_tree_refuses_to_write(self):
+        with open(self.stub, "w") as f:
+            f.write("#!/bin/sh\necho 'ERROR: package contains errors: pkgs/core/x' >&2\necho //pkgs/core/echo:echo\nexit 3\n")
+        g.PARTIAL.clear()
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            rc, _ = self.run_main()
+        self.assertEqual(rc, 2)
+        self.assertIn("pkgs/core/x", err.getvalue())
+        self.assertFalse(os.path.exists(self.members))
+        self.assertEqual(self.run_main("--allow-partial")[0], 0)
 
     def test_exclusion_forms(self):
         exact, trees, globs = g.read_exclusions(self.excl)
