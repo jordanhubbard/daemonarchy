@@ -72,3 +72,27 @@ Most of the upstream-built members stay in-tree and the port is not carried (LLV
   - `shells/tcsh` and `editors/nvi` are absent from the ports tree (only `shells/tcshrc`, `editors/nvi2` and `nvi-m17n` exist); they need a new port or stay in-tree.
 - Correction: `devel/gmake` is **not** excluded. `build/ports/toolchain.bzl` makes it the tool of every `gnu_configure` and `make` port (the software's own generated Makefiles need it; 1.7 itself does not use make). It is carried with automake, pkgconf and ninja in the `ports-toolchain` slice.
 - `tcsh` and `nvi` stay in-tree for now because no port exists. This is a deferral, not a reversal of the rule that leaf applications come from ports: they move to ports when a port is written.
+
+## Source wins over ports on conflict (operator, 2026-12-20, initial 1.7 pass)
+
+This supersedes "leaf applications come from the port" for the initial 1.7 pass: where a port and a src component are the same program or library (same name and upstream; installed paths where both lists exist), the src copy stays and the port is not carried (`PORT_IN_TREE` in `genpathmap.py`, applied by the importer). The leaf-port conversion work (tcpdump, ntp, wpa_supplicant, sqlite3, dma) is dropped because the src copies stay; tcsh and nvi stay in-tree for the same reason. `devel/gmake`, `devel/automake` and `devel/ninja` stay as ports (no src counterpart).
+
+Conflict table. "Imported" means the src counterpart is in the monorepo now. Matching was by name and upstream against `pkgs/core` and `third_party`; install lists were not compared (the src packages have no staged install list yet), so each row is a name-and-upstream decision.
+
+| Port origin | src counterpart | Status |
+|---|---|---|
+| archivers/libarchive, archivers/zstd, archivers/liblz4, archivers/zlib-ng, devel/googletest, dns/ldns | in-tree libs and test framework | excluded (earlier decision) |
+| net/libpcap | `third_party/libpcap`, `pkgs/libs/libpcap` | excluded; imported port package removed |
+| net/hostapd | `pkgs/net/wpa` | excluded; imported port package removed |
+| archivers/gzip | `pkgs/core/gzip` | excluded |
+| devel/patch | `pkgs/core/patch` | excluded |
+| devel/libcbor | `third_party/libcbor` | excluded |
+| textproc/libyaml | `third_party/libyaml` | excluded |
+| converters/libiconv | `pkgs/core/iconv` | excluded |
+| devel/libevent, textproc/expat2 | `third_party/libevent`, `third_party/expat` | kept for now: `dns/unbound` depends on them; they go with unbound |
+| dns/unbound | not imported yet (`contrib/unbound` was left out for the port) | kept until the src copy is restored |
+| ftp/tnftp, net/wireguard-tools, sysutils/smart, sysutils/smartmontools | not imported yet | kept until the src copies are imported |
+| devel/pkgconf | `pkgs/core/pkgconf` and `third_party/pkgconf` exist | kept: port builds use it as their tool; operator to confirm |
+| net/tcpdump, net/ntp, databases/sqlite3, mail/dma, security/wpa_supplicant | `third_party` and `pkgs/core` copies | not converted; src stays |
+
+A port package that remains and depends on an excluded port keeps a `//:pruned-excluded-dependency` label until its dependency is rewired: a `port` rule's `deps` need a port provider, which a src package does not give, so an adapter or a host-provided dependency is needed (open question for the Nix and lib agents).

@@ -548,6 +548,11 @@
   },
   {
    "from_repo": "daemonarchy-ports",
+   "prefix": "archivers/gzip",
+   "reason": "port not carried: src pkgs/core/gzip"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
    "prefix": "archivers/libarchive",
    "reason": "port not carried: in-tree libarchive (core)"
   },
@@ -568,13 +573,43 @@
   },
   {
    "from_repo": "daemonarchy-ports",
+   "prefix": "converters/libiconv",
+   "reason": "port not carried: src pkgs/core/iconv"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
    "prefix": "devel/googletest",
    "reason": "port not carried: in-tree googletest (test framework)"
   },
   {
    "from_repo": "daemonarchy-ports",
+   "prefix": "devel/libcbor",
+   "reason": "port not carried: src third_party/libcbor"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
+   "prefix": "devel/patch",
+   "reason": "port not carried: src pkgs/core/patch"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
    "prefix": "dns/ldns",
    "reason": "port not carried: in-tree libldns (libssh links it)"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
+   "prefix": "net/hostapd",
+   "reason": "port not carried: src pkgs/net/wpa (hostapd, wpa_supplicant)"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
+   "prefix": "net/libpcap",
+   "reason": "port not carried: src third_party/libpcap and pkgs/libs/libpcap"
+  },
+  {
+   "from_repo": "daemonarchy-ports",
+   "prefix": "textproc/libyaml",
+   "reason": "port not carried: src third_party/libyaml"
   }
  ],
  "file_excludes": [
@@ -6567,11 +6602,6 @@
   },
   {
    "from_repo": "daemonarchy-ports",
-   "from_prefix": "archivers/gzip/",
-   "to_prefix": "pkgs/libs/gzip/"
-  },
-  {
-   "from_repo": "daemonarchy-ports",
    "from_prefix": "archivers/kf6-karchive/",
    "to_prefix": "pkgs/libs/kf6-karchive/"
   },
@@ -7104,11 +7134,6 @@
    "from_repo": "daemonarchy-ports",
    "from_prefix": "converters/fribidi/",
    "to_prefix": "pkgs/libs/fribidi/"
-  },
-  {
-   "from_repo": "daemonarchy-ports",
-   "from_prefix": "converters/libiconv/",
-   "to_prefix": "pkgs/libs/libiconv/"
   },
   {
    "from_repo": "daemonarchy-ports",
@@ -8054,11 +8079,6 @@
    "from_repo": "daemonarchy-ports",
    "from_prefix": "devel/libbacktrace/",
    "to_prefix": "pkgs/dev/libbacktrace/"
-  },
-  {
-   "from_repo": "daemonarchy-ports",
-   "from_prefix": "devel/libcbor/",
-   "to_prefix": "pkgs/dev/libcbor/"
   },
   {
    "from_repo": "daemonarchy-ports",
@@ -10769,11 +10789,6 @@
    "from_repo": "daemonarchy-ports",
    "from_prefix": "devel/p8-platform/",
    "to_prefix": "pkgs/dev/p8-platform/"
-  },
-  {
-   "from_repo": "daemonarchy-ports",
-   "from_prefix": "devel/patch/",
-   "to_prefix": "pkgs/dev/patch/"
   },
   {
    "from_repo": "daemonarchy-ports",
@@ -16592,11 +16607,6 @@
   },
   {
    "from_repo": "daemonarchy-ports",
-   "from_prefix": "net/hostapd/",
-   "to_prefix": "pkgs/net/hostapd/"
-  },
-  {
-   "from_repo": "daemonarchy-ports",
    "from_prefix": "net/libdnet/",
    "to_prefix": "pkgs/net/libdnet/"
   },
@@ -16624,11 +16634,6 @@
    "from_repo": "daemonarchy-ports",
    "from_prefix": "net/libpaho-mqtt3/",
    "to_prefix": "pkgs/net/libpaho-mqtt3/"
-  },
-  {
-   "from_repo": "daemonarchy-ports",
-   "from_prefix": "net/libpcap/",
-   "to_prefix": "pkgs/net/libpcap/"
   },
   {
    "from_repo": "daemonarchy-ports",
@@ -18299,11 +18304,6 @@
    "from_repo": "daemonarchy-ports",
    "from_prefix": "textproc/libxslt/",
    "to_prefix": "pkgs/libs/libxslt/"
-  },
-  {
-   "from_repo": "daemonarchy-ports",
-   "from_prefix": "textproc/libyaml/",
-   "to_prefix": "pkgs/libs/libyaml/"
   },
   {
    "from_repo": "daemonarchy-ports",
