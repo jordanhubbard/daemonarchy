@@ -1,0 +1,33 @@
+# hyprland-protocols 0.8.0: Hyprland protocol XML files (data, cmake). Replaces the port graphics/hyprland-protocols.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "hyprland-protocols",
+    build_system = "cmake",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/graphics/hyprland-protocols/src"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF 
+cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "graphics/hyprland-protocols",
+    owner = "desktop",
+    pname = "hyprland-protocols",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "0.8.0",
+)

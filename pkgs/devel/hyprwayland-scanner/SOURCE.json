@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/hyprwm/hyprwayland-scanner/tar.gz/v0.4.6",
+ "sha256": "05f55fd1a20d8ca81b5030980fdb7c87147749230145bdb3745af2741d617f5c",
+ "strip_prefix": "hyprwayland-scanner-0.4.6",
+ "version": "0.4.6",
+ "license": "BSD-3-Clause",
+ "origin": "devel/hyprwayland-scanner",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "edd3cddfcfb401b3b15db5564e865d6bfa518423150f306b86195ffdeeac4df3"
+}

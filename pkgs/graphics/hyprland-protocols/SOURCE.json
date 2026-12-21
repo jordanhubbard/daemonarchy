@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/hyprwm/hyprland-protocols/tar.gz/v0.8.0",
+ "sha256": "e41ab206d89259fdf2059fdc523c39133e23ed9efa8b0ef0de9aeed61be96e72",
+ "strip_prefix": "hyprland-protocols-0.8.0",
+ "version": "0.8.0",
+ "license": "BSD-3-Clause",
+ "origin": "graphics/hyprland-protocols",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "53c5674c79c1855428494575b7cffe80caa3196d5185ea34100df4b596d80e49"
+}
