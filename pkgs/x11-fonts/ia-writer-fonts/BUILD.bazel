@@ -1,0 +1,28 @@
+# iA Writer Mono, Duo, Quattro and Duospace (OFL-1.1).  Native replacement of the port x11-fonts/ia-writer-fonts
+# (do-install of the port Makefile): three families from src/, Duospace from legacy/src/ (second pinned tree), all into share/fonts.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "ia-writer-fonts",
+    build_system = "custom",
+    cmd = """
+P=pkgs/x11-fonts/ia-writer-fonts
+d="$STAGE_OUT/$PREFIX/share/fonts/ia-writer-fonts"
+mkdir -p "$d"
+for f in Duo Mono Quattro; do
+    for t in "$P"/src/"iA Writer $f"/Static/*.ttf; do install -m 0644 "$t" "$d/"; done
+done
+for t in "$P"/legacy/src/"iA Writer Duospace"/"TTF (PC)"/*.ttf; do install -m 0644 "$t" "$d/"; done
+""",
+    origin = "x11-fonts/ia-writer-fonts",
+    owner = "desktop",
+    pname = "ia-writer-fonts",
+    srcs = glob([
+        "src/iA Writer */Static/*.ttf",
+        "legacy/src/iA Writer Duospace/TTF (PC)/*.ttf",
+    ]),
+    stratum = "app",
+    version = "20230616",
+)
