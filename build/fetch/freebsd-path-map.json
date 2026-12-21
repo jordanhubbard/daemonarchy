@@ -6704,6 +6704,31 @@
   },
   {
    "from_repo": "daemonarchy-src",
+   "from_prefix": "lib/clang/",
+   "to_prefix": "pkgs/toolchain/clang/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "lib/libclang_rt/",
+   "to_prefix": "pkgs/toolchain/libclang_rt/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "lib/liblua/",
+   "to_prefix": "pkgs/toolchain/liblua/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "libexec/rtld-elf/",
+   "to_prefix": "pkgs/libc/rtld-elf/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "usr.bin/clang/",
+   "to_prefix": "pkgs/toolchain/clang-dev/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
    "from_prefix": "contrib/arm-optimized-routines/",
    "to_prefix": "pkgs/toolchain/arm-optimized-routines/"
   },
