@@ -1,4 +1,5 @@
 # closure of the lib/, bin/ and sbin/ world members: source files (bazel query kind("source file", deps(...))) on daemonarchy-src 13cef3b59364324b34bcc7911f1516cf907898df
+contrib/arm-optimized-routines/BUILD.bazel
 contrib/arm-optimized-routines/math/aarch64/advsimd/acos.c
 contrib/arm-optimized-routines/math/aarch64/advsimd/acosf.c
 contrib/arm-optimized-routines/math/aarch64/advsimd/acosh.c
@@ -354,6 +355,7 @@ contrib/arm-optimized-routines/string/include/stringlib.h
 contrib/arm-optimized-routines/string/test/mte.h
 contrib/arm-optimized-routines/string/test/stringtest.h
 contrib/arm-optimized-routines/string/x86_64/check-arch.S
+contrib/atf/BUILD.bazel
 contrib/atf/atf-c++.hpp
 contrib/atf/atf-c++/build.cpp
 contrib/atf/atf-c++/build.hpp
@@ -416,6 +418,7 @@ contrib/atf/atf-c/tp.h
 contrib/atf/atf-c/utils.c
 contrib/atf/atf-c/utils.h
 contrib/atf/config.h
+contrib/blocklist/BUILD.bazel
 contrib/blocklist/include/bl.h
 contrib/blocklist/include/blacklist.h
 contrib/blocklist/include/blocklist.h
@@ -427,6 +430,7 @@ contrib/blocklist/lib/old_bl.c
 contrib/blocklist/port/config.h
 contrib/blocklist/port/port.h
 contrib/blocklist/port/vsyslog_r.c
+contrib/bsddialog/BUILD.bazel
 contrib/bsddialog/lib/barbox.c
 contrib/bsddialog/lib/bsddialog.h
 contrib/bsddialog/lib/bsddialog_progressview.h
@@ -442,6 +446,7 @@ contrib/bsddialog/lib/slider.c
 contrib/bsddialog/lib/textbox.c
 contrib/bsddialog/lib/theme.c
 contrib/bsddialog/lib/timebox.c
+contrib/bsnmp/BUILD.bazel
 contrib/bsnmp/gensnmptree/gensnmptree.c
 contrib/bsnmp/lib/asn1.c
 contrib/bsnmp/lib/asn1.h
@@ -456,6 +461,7 @@ contrib/bsnmp/lib/snmppriv.h
 contrib/bsnmp/lib/support.c
 contrib/bsnmp/lib/support.h
 contrib/bsnmp/lib/tc.def
+contrib/bzip2/BUILD.bazel
 contrib/bzip2/blocksort.c
 contrib/bzip2/bzlib.c
 contrib/bzip2/bzlib.h
@@ -465,6 +471,7 @@ contrib/bzip2/crctable.c
 contrib/bzip2/decompress.c
 contrib/bzip2/huffman.c
 contrib/bzip2/randtable.c
+contrib/elftoolchain/BUILD.bazel
 contrib/elftoolchain/common/_elftc.h
 contrib/elftoolchain/common/elfdefinitions.h
 contrib/elftoolchain/common/utarray.h
@@ -608,6 +615,7 @@ contrib/elftoolchain/libelf/libelf_open.c
 contrib/elftoolchain/libelf/libelf_phdr.c
 contrib/elftoolchain/libelf/libelf_shdr.c
 contrib/elftoolchain/libelf/libelf_xlate.c
+contrib/expat/BUILD.bazel
 contrib/expat/lib/ascii.h
 contrib/expat/lib/asciitab.h
 contrib/expat/lib/entities.h
@@ -644,6 +652,7 @@ contrib/expat/lib/xmltok.h
 contrib/expat/lib/xmltok_impl.c
 contrib/expat/lib/xmltok_impl.h
 contrib/expat/lib/xmltok_ns.c
+contrib/file/BUILD.bazel
 contrib/file/src/apprentice.c
 contrib/file/src/apptype.c
 contrib/file/src/ascmagic.c
@@ -676,6 +685,7 @@ contrib/file/src/softmagic.c
 contrib/file/src/swap.c
 contrib/file/src/swap.h
 contrib/file/src/tar.h
+contrib/gdtoa/BUILD.bazel
 contrib/gdtoa/dmisc.c
 contrib/gdtoa/dtoa.c
 contrib/gdtoa/gdtoa.c
@@ -697,6 +707,7 @@ contrib/gdtoa/strtord.c
 contrib/gdtoa/strtorx.c
 contrib/gdtoa/sum.c
 contrib/gdtoa/ulp.c
+contrib/googletest/BUILD.bazel
 contrib/googletest/googlemock/include/gmock/gmock-actions.h
 contrib/googletest/googlemock/include/gmock/gmock-cardinalities.h
 contrib/googletest/googlemock/include/gmock/gmock-function-mocker.h
@@ -754,6 +765,7 @@ contrib/googletest/googletest/src/gtest-test-part.cc
 contrib/googletest/googletest/src/gtest-typed-test.cc
 contrib/googletest/googletest/src/gtest.cc
 contrib/googletest/googletest/src/gtest_main.cc
+contrib/jemalloc/BUILD.bazel
 contrib/jemalloc/include/jemalloc/internal/activity_callback.h
 contrib/jemalloc/include/jemalloc/internal/arena_externs.h
 contrib/jemalloc/include/jemalloc/internal/arena_inlines_a.h
@@ -939,6 +951,7 @@ contrib/jemalloc/src/thread_event.c
 contrib/jemalloc/src/ticker.c
 contrib/jemalloc/src/tsd.c
 contrib/jemalloc/src/witness.c
+contrib/ldns/BUILD.bazel
 contrib/ldns/buffer.c
 contrib/ldns/compat/b64_ntop.c
 contrib/ldns/compat/b64_pton.c
@@ -1008,6 +1021,7 @@ contrib/ldns/update.c
 contrib/ldns/util.c
 contrib/ldns/wire2host.c
 contrib/ldns/zone.c
+contrib/lib9p/BUILD.bazel
 contrib/lib9p/apple_endian.h
 contrib/lib9p/backend/backend.h
 contrib/lib9p/backend/fs.c
@@ -1033,6 +1047,7 @@ contrib/lib9p/threadpool.h
 contrib/lib9p/transport/socket.c
 contrib/lib9p/transport/socket.h
 contrib/lib9p/utils.c
+contrib/libarchive/BUILD.bazel
 contrib/libarchive/libarchive/archive.h
 contrib/libarchive/libarchive/archive_acl.c
 contrib/libarchive/libarchive/archive_acl_private.h
@@ -1600,13 +1615,17 @@ contrib/libarchive/test_utils/test_common.h
 contrib/libarchive/test_utils/test_main.c
 contrib/libarchive/test_utils/test_utils.c
 contrib/libarchive/test_utils/test_utils.h
+contrib/libbegemot/BUILD.bazel
 contrib/libbegemot/rpoll.c
 contrib/libbegemot/rpoll.h
+contrib/libc-pwcache/BUILD.bazel
 contrib/libc-pwcache/pwcache.c
 contrib/libc-pwcache/pwcache.h
+contrib/libc-vis/BUILD.bazel
 contrib/libc-vis/unvis.c
 contrib/libc-vis/vis.c
 contrib/libc-vis/vis.h
+contrib/libcbor/BUILD.bazel
 contrib/libcbor/src/allocators.c
 contrib/libcbor/src/cbor.c
 contrib/libcbor/src/cbor.h
@@ -1647,6 +1666,7 @@ contrib/libcbor/src/cbor/strings.c
 contrib/libcbor/src/cbor/strings.h
 contrib/libcbor/src/cbor/tags.c
 contrib/libcbor/src/cbor/tags.h
+contrib/libcxxrt/BUILD.bazel
 contrib/libcxxrt/abi_namespace.h
 contrib/libcxxrt/atomic.h
 contrib/libcxxrt/auxhelper.cc
@@ -1665,6 +1685,7 @@ contrib/libcxxrt/typeinfo.h
 contrib/libcxxrt/unwind-arm.h
 contrib/libcxxrt/unwind-itanium.h
 contrib/libcxxrt/unwind.h
+contrib/libdiff/BUILD.bazel
 contrib/libdiff/compat/include/stdlib.h
 contrib/libdiff/compat/include/string.h
 contrib/libdiff/compat/include/sys/types.h
@@ -1681,6 +1702,7 @@ contrib/libdiff/lib/diff_output_edscript.c
 contrib/libdiff/lib/diff_output_plain.c
 contrib/libdiff/lib/diff_output_unidiff.c
 contrib/libdiff/lib/diff_patience.c
+contrib/libedit/BUILD.bazel
 contrib/libedit/chared.c
 contrib/libedit/chared.h
 contrib/libedit/chartype.c
@@ -1727,11 +1749,13 @@ contrib/libedit/tokenizern.c
 contrib/libedit/tty.c
 contrib/libedit/tty.h
 contrib/libedit/vi.c
+contrib/libexecinfo/BUILD.bazel
 contrib/libexecinfo/backtrace.c
 contrib/libexecinfo/execinfo.h
 contrib/libexecinfo/symtab.c
 contrib/libexecinfo/symtab.h
 contrib/libexecinfo/unwind.c
+contrib/libfido2/BUILD.bazel
 contrib/libfido2/openbsd-compat/err.h
 contrib/libfido2/openbsd-compat/freezero.c
 contrib/libfido2/openbsd-compat/getopt.h
@@ -1794,6 +1818,7 @@ contrib/libfido2/src/types.c
 contrib/libfido2/src/u2f.c
 contrib/libfido2/src/util.c
 contrib/libfido2/src/webauthn.h
+contrib/libpcap/BUILD.bazel
 contrib/libpcap/arcnet.h
 contrib/libpcap/atmuni31.h
 contrib/libpcap/bpf_dump.c
@@ -1879,6 +1904,7 @@ contrib/libpcap/sslutils.h
 contrib/libpcap/sunatmpos.h
 contrib/libpcap/thread-local.h
 contrib/libpcap/varattrs.h
+contrib/libsamplerate/BUILD.bazel
 contrib/libsamplerate/common.h
 contrib/libsamplerate/fastest_coeffs.h
 contrib/libsamplerate/high_qual_coeffs.h
@@ -1888,6 +1914,7 @@ contrib/libsamplerate/samplerate.h
 contrib/libsamplerate/src_linear.c
 contrib/libsamplerate/src_sinc.c
 contrib/libsamplerate/src_zoh.c
+contrib/libucl/BUILD.bazel
 contrib/libucl/include/lua_ucl.h
 contrib/libucl/include/ucl++.h
 contrib/libucl/include/ucl.h
@@ -1911,7 +1938,9 @@ contrib/libucl/src/ucl_util.c
 contrib/libucl/uthash/uthash.h
 contrib/libucl/uthash/utlist.h
 contrib/libucl/uthash/utstring.h
+contrib/libxo/encoder/BUILD.bazel
 contrib/libxo/encoder/test/enc_test.c
+contrib/libxo/libxo/BUILD.bazel
 contrib/libxo/libxo/libxo.c
 contrib/libxo/libxo/xo.h
 contrib/libxo/libxo/xo_buf.h
@@ -1921,6 +1950,7 @@ contrib/libxo/libxo/xo_explicit.h
 contrib/libxo/libxo/xo_humanize.h
 contrib/libxo/libxo/xo_syslog.c
 contrib/libxo/libxo/xo_wcwidth.h
+contrib/libxo/tests/BUILD.bazel
 contrib/libxo/tests/core/test_01.c
 contrib/libxo/tests/core/test_02.c
 contrib/libxo/tests/core/test_03.c
@@ -1932,6 +1962,7 @@ contrib/libxo/tests/core/test_08.c
 contrib/libxo/tests/core/test_09.c
 contrib/libxo/tests/core/test_10.c
 contrib/libxo/tests/core/test_11.c
+contrib/libyaml/BUILD.bazel
 contrib/libyaml/include/yaml.h
 contrib/libyaml/src/api.c
 contrib/libyaml/src/dumper.c
@@ -1942,6 +1973,7 @@ contrib/libyaml/src/reader.c
 contrib/libyaml/src/scanner.c
 contrib/libyaml/src/writer.c
 contrib/libyaml/src/yaml_private.h
+contrib/llvm-project/clang/BUILD.bazel
 contrib/llvm-project/clang/include/clang-c/BuildSystem.h
 contrib/llvm-project/clang/include/clang-c/CXCompilationDatabase.h
 contrib/llvm-project/clang/include/clang-c/CXDiagnostic.h
@@ -4171,6 +4203,7 @@ contrib/llvm-project/clang/utils/TableGen/RISCVVEmitter.cpp
 contrib/llvm-project/clang/utils/TableGen/SveEmitter.cpp
 contrib/llvm-project/clang/utils/TableGen/TableGen.cpp
 contrib/llvm-project/clang/utils/TableGen/TableGenBackends.h
+contrib/llvm-project/compiler-rt/BUILD.bazel
 contrib/llvm-project/compiler-rt/include/fuzzer/FuzzedDataProvider.h
 contrib/llvm-project/compiler-rt/include/orc_rt/c_api.h
 contrib/llvm-project/compiler-rt/include/profile/InstrProfData.inc
@@ -4197,6 +4230,7 @@ contrib/llvm-project/compiler-rt/include/sanitizer/ubsan_interface.h
 contrib/llvm-project/compiler-rt/include/xray/xray_interface.h
 contrib/llvm-project/compiler-rt/include/xray/xray_log_interface.h
 contrib/llvm-project/compiler-rt/include/xray/xray_records.h
+contrib/llvm-project/compiler-rt/lib/BlocksRuntime/BUILD.bazel
 contrib/llvm-project/compiler-rt/lib/BlocksRuntime/Block.h
 contrib/llvm-project/compiler-rt/lib/BlocksRuntime/Block_private.h
 contrib/llvm-project/compiler-rt/lib/BlocksRuntime/data.c
@@ -4250,6 +4284,7 @@ contrib/llvm-project/compiler-rt/lib/asan/asan_thread.cpp
 contrib/llvm-project/compiler-rt/lib/asan/asan_thread.h
 contrib/llvm-project/compiler-rt/lib/asan/asan_win_common_runtime_thunk.h
 contrib/llvm-project/compiler-rt/lib/asan_abi/asan_abi.h
+contrib/llvm-project/compiler-rt/lib/builtins/BUILD.bazel
 contrib/llvm-project/compiler-rt/lib/builtins/aarch64/fp_mode.c
 contrib/llvm-project/compiler-rt/lib/builtins/aarch64/lse.S
 contrib/llvm-project/compiler-rt/lib/builtins/absvdi2.c
@@ -4915,6 +4950,7 @@ contrib/llvm-project/compiler-rt/lib/xray/xray_segmented_array.h
 contrib/llvm-project/compiler-rt/lib/xray/xray_tsc.h
 contrib/llvm-project/compiler-rt/lib/xray/xray_utils.h
 contrib/llvm-project/compiler-rt/lib/xray/xray_x86_64.inc
+contrib/llvm-project/libc/BUILD.bazel
 contrib/llvm-project/libc/hdr/errno_macros.h
 contrib/llvm-project/libc/hdr/fcntl_macros.h
 contrib/llvm-project/libc/hdr/fcntl_overlay.h
@@ -5501,6 +5537,7 @@ contrib/llvm-project/libc/src/__support/wchar/string_converter.h
 contrib/llvm-project/libc/src/__support/wchar/wcrtomb.h
 contrib/llvm-project/libc/src/__support/wcs_to_integer.h
 contrib/llvm-project/libc/src/__support/wctype_utils.h
+contrib/llvm-project/libcxx/BUILD.bazel
 contrib/llvm-project/libcxx/include/__algorithm/adjacent_find.h
 contrib/llvm-project/libcxx/include/__algorithm/all_of.h
 contrib/llvm-project/libcxx/include/__algorithm/any_of.h
@@ -7267,6 +7304,7 @@ contrib/llvm-project/libcxx/src/valarray.cpp
 contrib/llvm-project/libcxx/src/variant.cpp
 contrib/llvm-project/libcxx/src/vector.cpp
 contrib/llvm-project/libcxx/src/verbose_abort.cpp
+contrib/llvm-project/libunwind/BUILD.bazel
 contrib/llvm-project/libunwind/include/__libunwind_config.h
 contrib/llvm-project/libunwind/include/libunwind.h
 contrib/llvm-project/libunwind/include/mach-o/compact_unwind_encoding.h
@@ -7295,6 +7333,7 @@ contrib/llvm-project/libunwind/src/dwarf2.h
 contrib/llvm-project/libunwind/src/libunwind.cpp
 contrib/llvm-project/libunwind/src/libunwind_ext.h
 contrib/llvm-project/libunwind/src/shadow_stack_unwind.h
+contrib/llvm-project/lldb/BUILD.bazel
 contrib/llvm-project/lldb/bindings/headers.swig
 contrib/llvm-project/lldb/bindings/interfaces.swig
 contrib/llvm-project/lldb/bindings/lua/lua-swigsafecast.swig
@@ -9097,6 +9136,7 @@ contrib/llvm-project/lldb/utils/TableGen/LLDBTableGen.cpp
 contrib/llvm-project/lldb/utils/TableGen/LLDBTableGenBackends.h
 contrib/llvm-project/lldb/utils/TableGen/LLDBTableGenUtils.cpp
 contrib/llvm-project/lldb/utils/TableGen/LLDBTableGenUtils.h
+contrib/llvm-project/llvm/BUILD.bazel
 contrib/llvm-project/llvm/include/llvm-c/Analysis.h
 contrib/llvm-project/llvm/include/llvm-c/BitReader.h
 contrib/llvm-project/llvm/include/llvm-c/BitWriter.h
@@ -14990,6 +15030,7 @@ contrib/llvm-project/llvm/utils/TableGen/X86RecognizableInstr.cpp
 contrib/llvm-project/llvm/utils/TableGen/X86RecognizableInstr.h
 contrib/llvm-project/llvm/utils/TableGen/llvm-min-tblgen.cpp
 contrib/llvm-project/llvm/utils/TableGen/llvm-tblgen.cpp
+contrib/llvm-project/openmp/BUILD.bazel
 contrib/llvm-project/openmp/runtime/src/exports_so.txt
 contrib/llvm-project/openmp/runtime/src/kmp.h
 contrib/llvm-project/openmp/runtime/src/kmp_affinity.cpp
@@ -15067,7 +15108,9 @@ contrib/llvm-project/openmp/runtime/src/thirdparty/ittnotify/ittnotify_types.h
 contrib/llvm-project/openmp/runtime/src/thirdparty/ittnotify/legacy/ittnotify.h
 contrib/llvm-project/openmp/runtime/src/z_Linux_asm.S
 contrib/llvm-project/openmp/runtime/src/z_Linux_util.cpp
+contrib/llvm-project/third-party/BUILD.bazel
 contrib/llvm-project/third-party/siphash/include/siphash/SipHash.h
+contrib/lua/BUILD.bazel
 contrib/lua/src/lapi.c
 contrib/lua/src/lapi.h
 contrib/lua/src/lauxlib.c
@@ -15130,6 +15173,7 @@ contrib/lua/src/lvm.c
 contrib/lua/src/lvm.h
 contrib/lua/src/lzio.c
 contrib/lua/src/lzio.h
+contrib/ncurses/BUILD.bazel
 contrib/ncurses/form/f_trace.c
 contrib/ncurses/form/fld_arg.c
 contrib/ncurses/form/fld_attr.c
@@ -15445,6 +15489,7 @@ contrib/ncurses/panel/p_win.c
 contrib/ncurses/panel/panel.c
 contrib/ncurses/panel/panel.h
 contrib/ncurses/panel/panel.priv.h
+contrib/netbsd-tests/BUILD.bazel
 contrib/netbsd-tests/dev/scsipi/libscsitest/scsitest.h
 contrib/netbsd-tests/fs/common/h_fsmacros.h
 contrib/netbsd-tests/fs/nfs/nfsservice/pathnames.h
@@ -15818,6 +15863,7 @@ contrib/netbsd-tests/lib/semaphore/sem.c
 contrib/netbsd-tests/net/bpf/h_bpf.h
 contrib/netbsd-tests/net/in_cksum/assym.h
 contrib/netbsd-tests/rump/kernspace/kernspace.h
+contrib/ofed/libbnxtre/BUILD.bazel
 contrib/ofed/libbnxtre/abi.h
 contrib/ofed/libbnxtre/db.c
 contrib/ofed/libbnxtre/list.h
@@ -15828,6 +15874,7 @@ contrib/ofed/libbnxtre/memory.h
 contrib/ofed/libbnxtre/verbs.c
 contrib/ofed/libbnxtre/verbs.h
 contrib/ofed/libbnxtre/version.h
+contrib/ofed/libcxgb4/BUILD.bazel
 contrib/ofed/libcxgb4/config.h
 contrib/ofed/libcxgb4/cq.c
 contrib/ofed/libcxgb4/cxgb4-abi.h
@@ -15839,11 +15886,13 @@ contrib/ofed/libcxgb4/t4_chip_type.h
 contrib/ofed/libcxgb4/t4_pci_id_tbl.h
 contrib/ofed/libcxgb4/t4_regs.h
 contrib/ofed/libcxgb4/verbs.c
+contrib/ofed/libibcm/BUILD.bazel
 contrib/ofed/libibcm/cm.c
 contrib/ofed/libibcm/cm.h
 contrib/ofed/libibcm/cm_abi.h
 contrib/ofed/libibcm/config.h
 contrib/ofed/libibcm/libibcm.map
+contrib/ofed/libibmad/BUILD.bazel
 contrib/ofed/libibmad/bm.c
 contrib/ofed/libibmad/cc.c
 contrib/ofed/libibmad/config.h
@@ -15863,6 +15912,7 @@ contrib/ofed/libibmad/sa.c
 contrib/ofed/libibmad/serv.c
 contrib/ofed/libibmad/smp.c
 contrib/ofed/libibmad/vendor.c
+contrib/ofed/libibnetdisc/BUILD.bazel
 contrib/ofed/libibnetdisc/chassis.c
 contrib/ofed/libibnetdisc/chassis.h
 contrib/ofed/libibnetdisc/config.h
@@ -15874,6 +15924,7 @@ contrib/ofed/libibnetdisc/ibnetdisc_osd.h
 contrib/ofed/libibnetdisc/internal.h
 contrib/ofed/libibnetdisc/libibnetdisc.map
 contrib/ofed/libibnetdisc/query_smp.c
+contrib/ofed/libibumad/BUILD.bazel
 contrib/ofed/libibumad/config.h
 contrib/ofed/libibumad/libibumad.map
 contrib/ofed/libibumad/sysfs.c
@@ -15886,6 +15937,7 @@ contrib/ofed/libibumad/umad_sm.h
 contrib/ofed/libibumad/umad_str.c
 contrib/ofed/libibumad/umad_str.h
 contrib/ofed/libibumad/umad_types.h
+contrib/ofed/libibverbs/BUILD.bazel
 contrib/ofed/libibverbs/arch.h
 contrib/ofed/libibverbs/cmd.c
 contrib/ofed/libibverbs/compat-1_0.c
@@ -15909,6 +15961,7 @@ contrib/ofed/libibverbs/sa.h
 contrib/ofed/libibverbs/sysfs.c
 contrib/ofed/libibverbs/verbs.c
 contrib/ofed/libibverbs/verbs.h
+contrib/ofed/libirdma/BUILD.bazel
 contrib/ofed/libirdma/abi.h
 contrib/ofed/libirdma/i40e_devids.h
 contrib/ofed/libirdma/i40iw_hw.h
@@ -15924,6 +15977,7 @@ contrib/ofed/libirdma/irdma_user.h
 contrib/ofed/libirdma/irdma_uverbs.c
 contrib/ofed/libirdma/libirdma.map
 contrib/ofed/libirdma/osdep.h
+contrib/ofed/libmlx4/BUILD.bazel
 contrib/ofed/libmlx4/buf.c
 contrib/ofed/libmlx4/config.h
 contrib/ofed/libmlx4/cq.c
@@ -15937,6 +15991,7 @@ contrib/ofed/libmlx4/qp.c
 contrib/ofed/libmlx4/srq.c
 contrib/ofed/libmlx4/verbs.c
 contrib/ofed/libmlx4/wqe.h
+contrib/ofed/libmlx5/BUILD.bazel
 contrib/ofed/libmlx5/bitmap.h
 contrib/ofed/libmlx5/buf.c
 contrib/ofed/libmlx5/config.h
@@ -15952,6 +16007,7 @@ contrib/ofed/libmlx5/qp.c
 contrib/ofed/libmlx5/srq.c
 contrib/ofed/libmlx5/verbs.c
 contrib/ofed/libmlx5/wqe.h
+contrib/ofed/librdmacm/BUILD.bazel
 contrib/ofed/librdmacm/acm.c
 contrib/ofed/librdmacm/addrinfo.c
 contrib/ofed/librdmacm/cma.c
@@ -15966,6 +16022,7 @@ contrib/ofed/librdmacm/rdma_cma.h
 contrib/ofed/librdmacm/rdma_cma_abi.h
 contrib/ofed/librdmacm/rdma_verbs.h
 contrib/ofed/librdmacm/rsocket.h
+contrib/ofed/opensm/BUILD.bazel
 contrib/ofed/opensm/complib/cl_complib.c
 contrib/ofed/opensm/complib/cl_dispatcher.c
 contrib/ofed/opensm/complib/cl_event.c
@@ -16109,6 +16166,7 @@ contrib/ofed/opensm/opensm/libopensm.map
 contrib/ofed/opensm/opensm/osm_helper.c
 contrib/ofed/opensm/opensm/osm_log.c
 contrib/ofed/opensm/opensm/osm_mad_pool.c
+contrib/openbsm/BUILD.bazel
 contrib/openbsm/bsm/audit_filter.h
 contrib/openbsm/bsm/audit_uevents.h
 contrib/openbsm/bsm/auditd_lib.h
@@ -16144,6 +16202,7 @@ contrib/openbsm/libbsm/bsm_socket_type.c
 contrib/openbsm/libbsm/bsm_token.c
 contrib/openbsm/libbsm/bsm_user.c
 contrib/openbsm/libbsm/bsm_wrappers.c
+contrib/opencsd/BUILD.bazel
 contrib/opencsd/decoder/include/common/comp_attach_notifier_i.h
 contrib/opencsd/decoder/include/common/comp_attach_pt_t.h
 contrib/opencsd/decoder/include/common/ocsd_code_follower.h
@@ -16290,6 +16349,7 @@ contrib/opencsd/decoder/source/trc_frame_deformatter_impl.h
 contrib/opencsd/decoder/source/trc_gen_elem.cpp
 contrib/opencsd/decoder/source/trc_printable_elem.cpp
 contrib/opencsd/decoder/source/trc_ret_stack.cpp
+contrib/openpam/BUILD.bazel
 contrib/openpam/include/security/openpam.h
 contrib/openpam/include/security/openpam_attr.h
 contrib/openpam/include/security/openpam_version.h
@@ -16364,6 +16424,7 @@ contrib/openpam/lib/libpam/pam_strerror.c
 contrib/openpam/lib/libpam/pam_verror.c
 contrib/openpam/lib/libpam/pam_vinfo.c
 contrib/openpam/lib/libpam/pam_vprompt.c
+contrib/pam-krb5/BUILD.bazel
 contrib/pam-krb5/module/account.c
 contrib/pam-krb5/module/alt-auth.c
 contrib/pam-krb5/module/auth.c
@@ -16395,12 +16456,14 @@ contrib/pam-krb5/portable/pam_syslog.c
 contrib/pam-krb5/portable/pam_vsyslog.c
 contrib/pam-krb5/portable/stdbool.h
 contrib/pam-krb5/portable/system.h
+contrib/pam_modules/BUILD.bazel
 contrib/pam_modules/pam_passwdqc/pam_macros.h
 contrib/pam_modules/pam_passwdqc/pam_passwdqc.c
 contrib/pam_modules/pam_passwdqc/passwdqc.h
 contrib/pam_modules/pam_passwdqc/passwdqc_check.c
 contrib/pam_modules/pam_passwdqc/passwdqc_random.c
 contrib/pam_modules/pam_passwdqc/wordset_4k.c
+contrib/pf/libevent/BUILD.bazel
 contrib/pf/libevent/buffer.c
 contrib/pf/libevent/evbuffer.c
 contrib/pf/libevent/event-internal.h
@@ -16413,12 +16476,14 @@ contrib/pf/libevent/log.h
 contrib/pf/libevent/poll.c
 contrib/pf/libevent/select.c
 contrib/pf/libevent/signal.c
+contrib/pf/pflogd/BUILD.bazel
 contrib/pf/pflogd/pflogd.c
 contrib/pf/pflogd/pflogd.h
 contrib/pf/pflogd/pidfile.c
 contrib/pf/pflogd/pidfile.h
 contrib/pf/pflogd/privsep.c
 contrib/pf/pflogd/privsep_fdpass.c
+contrib/pkgconf/BUILD.bazel
 contrib/pkgconf/libpkgconf/argvsplit.c
 contrib/pkgconf/libpkgconf/audit.c
 contrib/pkgconf/libpkgconf/bsdstubs.c
@@ -16447,6 +16512,7 @@ contrib/pkgconf/libpkgconf/tuple.c
 contrib/pkgconf/libpkgconf/variable.c
 contrib/pkgconf/libpkgconf/version.c
 contrib/pkgconf/libpkgconf/win-dirent.h
+contrib/processor-trace/BUILD.bazel
 contrib/processor-trace/include/pt_compiler.h
 contrib/processor-trace/include/pt_version.h
 contrib/processor-trace/libipt/include/intel-pt.h
@@ -16514,6 +16580,8 @@ contrib/processor-trace/libipt/src/pt_sync.c
 contrib/processor-trace/libipt/src/pt_time.c
 contrib/processor-trace/libipt/src/pt_tnt_cache.c
 contrib/processor-trace/libipt/src/pt_version.c
+contrib/sendmail/BUILD.bazel
+contrib/sendmail/include/BUILD.bazel
 contrib/sendmail/include/libmilter/mfapi.h
 contrib/sendmail/include/libmilter/mfdef.h
 contrib/sendmail/include/libmilter/milter.h
@@ -16586,6 +16654,7 @@ contrib/sendmail/libmilter/signal.c
 contrib/sendmail/libmilter/sm_gethost.c
 contrib/sendmail/libmilter/smfi.c
 contrib/sendmail/libmilter/worker.c
+contrib/sendmail/libsm/BUILD.bazel
 contrib/sendmail/libsm/assert.c
 contrib/sendmail/libsm/cf.c
 contrib/sendmail/libsm/clock.c
@@ -16666,7 +16735,9 @@ contrib/sendmail/libsm/wbuf.c
 contrib/sendmail/libsm/wsetup.c
 contrib/sendmail/libsm/xleni.c
 contrib/sendmail/libsm/xtrap.c
+contrib/sendmail/rmail/BUILD.bazel
 contrib/sendmail/rmail/rmail.c
+contrib/sendmail/src/BUILD.bazel
 contrib/sendmail/src/bf.h
 contrib/sendmail/src/conf.h
 contrib/sendmail/src/daemon.h
@@ -16678,6 +16749,7 @@ contrib/sendmail/src/sm_resolve.h
 contrib/sendmail/src/statusd_shm.h
 contrib/sendmail/src/timers.h
 contrib/sendmail/src/tls.h
+contrib/smbfs/BUILD.bazel
 contrib/smbfs/include/cflib.h
 contrib/smbfs/include/netsmb/nb_lib.h
 contrib/smbfs/include/netsmb/smb_lib.h
@@ -16698,9 +16770,11 @@ contrib/smbfs/lib/smb/rcfile.c
 contrib/smbfs/lib/smb/rcfile_priv.h
 contrib/smbfs/lib/smb/rq.c
 contrib/smbfs/lib/smb/subr.c
+contrib/sqlite3/BUILD.bazel
 contrib/sqlite3/sqlite3.c
 contrib/sqlite3/sqlite3.h
 contrib/sqlite3/sqlite3ext.h
+contrib/tcp_wrappers/BUILD.bazel
 contrib/tcp_wrappers/clean_exit.c
 contrib/tcp_wrappers/diag.c
 contrib/tcp_wrappers/eval.c
@@ -16723,6 +16797,7 @@ contrib/tcp_wrappers/tcpd.h
 contrib/tcp_wrappers/tli.c
 contrib/tcp_wrappers/update.c
 contrib/tcp_wrappers/workarounds.c
+contrib/tcsh/BUILD.bazel
 contrib/tcsh/config_f.h
 contrib/tcsh/dotlock.c
 contrib/tcsh/dotlock.h
@@ -16801,6 +16876,7 @@ contrib/tcsh/tw.help.c
 contrib/tcsh/tw.init.c
 contrib/tcsh/tw.parse.c
 contrib/tcsh/tw.spell.c
+contrib/tzcode/BUILD.bazel
 contrib/tzcode/asctime.c
 contrib/tzcode/difftime.c
 contrib/tzcode/localtime.c
@@ -16809,6 +16885,7 @@ contrib/tzcode/tzconfig.h
 contrib/tzcode/tzdir.h
 contrib/tzcode/tzfile.h
 contrib/tzcode/version.h
+contrib/xz/BUILD.bazel
 contrib/xz/src/common/my_landlock.h
 contrib/xz/src/common/mythread.h
 contrib/xz/src/common/sysdefs.h
@@ -16966,6 +17043,7 @@ contrib/xz/src/liblzma/simple/simple_encoder.h
 contrib/xz/src/liblzma/simple/simple_private.h
 contrib/xz/src/liblzma/simple/sparc.c
 contrib/xz/src/liblzma/simple/x86.c
+crypto/krb5/BUILD.bazel
 crypto/krb5/src/appl/gss-sample/gss-misc.h
 crypto/krb5/src/appl/sample/sample.h
 crypto/krb5/src/appl/simple/simple.h
@@ -17644,6 +17722,7 @@ crypto/krb5/src/util/verto/ev_wrap.h
 crypto/krb5/src/util/verto/module.h
 crypto/krb5/src/util/verto/verto-module.h
 crypto/krb5/src/util/verto/verto.h
+crypto/openssh/BUILD.bazel
 crypto/openssh/addr.c
 crypto/openssh/addr.h
 crypto/openssh/addrmatch.c
@@ -17867,6 +17946,7 @@ crypto/openssh/utf8.h
 crypto/openssh/version.h
 crypto/openssh/xmalloc.c
 crypto/openssh/xmalloc.h
+crypto/openssl/BUILD.bazel
 crypto/openssl/apps/include/app_libctx.h
 crypto/openssl/apps/include/app_params.h
 crypto/openssl/apps/include/apps.h
