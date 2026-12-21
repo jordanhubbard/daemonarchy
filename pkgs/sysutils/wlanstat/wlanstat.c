@@ -50,7 +50,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "../../sys/net80211/ieee80211_ioctl.h"
+#include <net80211/ieee80211_ioctl.h>
 
 #include "wlanstat.h"
 

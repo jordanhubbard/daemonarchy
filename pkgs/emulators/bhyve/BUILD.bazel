@@ -120,8 +120,8 @@ cc_binary(
     ] + glob(["*.h", "amd64/*.h"]) + ["//pkgs/kernel/core:bhyve_hdrs", "//pkgs/kernel/core/x86/include:stand_hdrs"],
     copts = [
         "-Ipkgs/emulators/bhyve",
-        "-Ipkgs/devel/lib9p",
-        "-Isys",
+        "-Ipkgs/emulators/lib9p",
+        "-Ipkgs/kernel/core",
         "-Ipkgs/kernel/core/amd64",
         "-Ipkgs/kernel/core/dev/e1000",
         "-Ipkgs/kernel/core/dev/mii",

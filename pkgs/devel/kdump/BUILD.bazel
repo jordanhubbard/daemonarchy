@@ -32,7 +32,7 @@ cc_binary(
         "-DWITH_CASPER",
         "-Ipkgs/devel/ktrace",
         "-Ipkgs/libc/libc/gen",
-        "-Isys",
+        "-Ipkgs/kernel/core",
     ],
     deps = [
         "//pkgs/devel/libcasper/libcasper:casper_headers",
