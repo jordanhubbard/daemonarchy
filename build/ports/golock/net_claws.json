@@ -1,0 +1,1103 @@
+{
+"files": [
+{
+"file": "charm.land/bubbles/v2/@v/v2.1.0.mod",
+"sha256": "992257bd916ac3c6ce795ef87cb31d827c711abc7c6120cc46ee1defb75cf561"
+},
+{
+"file": "charm.land/bubbles/v2/@v/v2.1.0.zip",
+"sha256": "5c0b178f8b74c118de07be7d8cd71d5bc1afa684905f1801d063e85c5409b040"
+},
+{
+"file": "charm.land/bubbletea/v2/@v/v2.0.6.mod",
+"sha256": "e01b01b785218ab225cfd6eff35636341a21256d73c34f6bc0393bb89fb0efed"
+},
+{
+"file": "charm.land/bubbletea/v2/@v/v2.0.6.zip",
+"sha256": "93ec8847ac76c6ce7a2e811cdaf8cc477a873b9e98ed998044fbe6b5f8a70a43"
+},
+{
+"file": "charm.land/lipgloss/v2/@v/v2.0.3.mod",
+"sha256": "ff2029f1691a5a707875b999bc9f0f1832176c13eea17e7d434df7f32acb86a4"
+},
+{
+"file": "charm.land/lipgloss/v2/@v/v2.0.3.zip",
+"sha256": "8b466f6e1e256b1b952a6beccae1b4649aeee8a60001311b7a19c4a36a839d67"
+},
+{
+"file": "github.com/!make!now!just/heredoc/@v/v1.0.0.mod",
+"sha256": "dc1d84bb336e71e8696b999eeca5c0bd5cd6b40870a4cdc71ad118873e01014a"
+},
+{
+"file": "github.com/!make!now!just/heredoc/@v/v1.0.0.zip",
+"sha256": "062afe6e11aa3c3ac0035d08907b80d5e5b7563905603391ee774bda440abf16"
+},
+{
+"file": "github.com/atotto/clipboard/@v/v0.1.4.mod",
+"sha256": "871822cbc7df3792f78a100886b7f499f73555938e336b918682119688ea8ad0"
+},
+{
+"file": "github.com/atotto/clipboard/@v/v0.1.4.zip",
+"sha256": "d67b2c36c662751309fd2ec351df3651584bea840bd27be9a90702c3a238b43f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/@v/v1.41.7.mod",
+"sha256": "8a1d3e3e6b485a503218de15e6d7adf22bf209d54c49791b2693464a54f905fc"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/@v/v1.41.7.zip",
+"sha256": "f9e69a0704a2d97fdd0bb8f6b97b8b41c42a1572fae8c673d32fc80beecc8d9d"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream/@v/v1.7.10.mod",
+"sha256": "96de390b91cdcdc372c69842ef36c3b9fea3afcef6731efce7e5a3f25427899f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream/@v/v1.7.10.zip",
+"sha256": "92ff491db61b3c7b9d031e65ee84fc38804e07ec1b9acb1a5db040f393065831"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/config/@v/v1.32.17.mod",
+"sha256": "eee878810017916a6b807d70015d528a94bee302e6bc54b83bc9597a54c4d50a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/config/@v/v1.32.17.zip",
+"sha256": "a72a31ed8fce33b473dd0b684be8d709e64f6ef17981492541dd910403307004"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/credentials/@v/v1.19.16.mod",
+"sha256": "052b261c7ebcf1de56d2743844b1607e9ac38f58f72481c074cfc4e5a5b3eabb"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/credentials/@v/v1.19.16.zip",
+"sha256": "f4efe61167ef97d6c3cb5c9de373daa36aeae2a9be1668d8ffffc3d878e89a7f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/feature/ec2/imds/@v/v1.18.23.mod",
+"sha256": "072fcd6190d955b271ec9140afab47be191727cab756e0edc926e36068122e5e"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/feature/ec2/imds/@v/v1.18.23.zip",
+"sha256": "090b0395757b407c89e80296beeecc24264b0ff7fe3337249eca3a3f056688fe"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/configsources/@v/v1.4.23.mod",
+"sha256": "1a7c2b35efd5daf9b15b51b5cde4ab8355e1bbf6a151e3060a2ac2a5496cbef0"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/configsources/@v/v1.4.23.zip",
+"sha256": "51982e61e8d403c4a397402090f72df7e4af0e635f2589077a12635a235a08e7"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/endpoints/v2/@v/v2.7.23.mod",
+"sha256": "cf99794333be161f1a9bd6280108078a5c62b13298130e172eb8e4bab8f1a889"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/endpoints/v2/@v/v2.7.23.zip",
+"sha256": "951917a92e725a8734202df0a8aab13c7a03efac7c26d96ddd7819f14d22a63e"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/v4a/@v/v1.4.24.mod",
+"sha256": "818e5b043bd9230c7399a510c29d98549a87fe83beb139e4430165467cc41010"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/internal/v4a/@v/v1.4.24.zip",
+"sha256": "c7e35c4145c5d71ed4dbc45b599dee9304e9cfceb76970d65225fb4fe9771872"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/accessanalyzer/@v/v1.48.0.mod",
+"sha256": "41fea8a2d8d1ec5de0d622765679c51f0f22c15cdf4e87566c8bfd76c5a5af35"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/accessanalyzer/@v/v1.48.0.zip",
+"sha256": "d14661f6b318df51f27917a2dce2ca3882dae78d4eae64b1a47e9f76f7f4aa35"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/acm/@v/v1.38.3.mod",
+"sha256": "396551afaed5de596ea01458d32e34b99e01cb83b4ed86da5e53dbd4807342ff"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/acm/@v/v1.38.3.zip",
+"sha256": "ef01891321e1b6eaee4240632e1e5c06144fa11ce40ac5997f9a71d2d97249b7"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/apigateway/@v/v1.39.4.mod",
+"sha256": "d8ae5511ae52aa88295884d4b65ba2277f8538640770630f4842cdbc1dc13124"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/apigateway/@v/v1.39.4.zip",
+"sha256": "3705f171f269b8e0b6bda3f5faafee59dc20907921c8aa7fb8c3e7864ca36d4c"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/apigatewayv2/@v/v1.34.4.mod",
+"sha256": "2891ec943ad925b623ee7ca3a12e7218b7a4e85ffcdb674b001778472dea5f9c"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/apigatewayv2/@v/v1.34.4.zip",
+"sha256": "8e9fc42f9d462dfffd9605c961305cf077f5dd0516d02c062d7c568f57789e70"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/apprunner/@v/v1.39.16.mod",
+"sha256": "5118db9aa2d5352222d582b1c83286ce60fffc6abc307d7b35487528280b787b"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/apprunner/@v/v1.39.16.zip",
+"sha256": "e4085d810989bdfb782b2cf9c40df63ce0c18b987fa8efd142d2ff86369771b1"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/appsync/@v/v1.53.7.mod",
+"sha256": "27c3c6436955ed0e211a0eafa3fe210410531928c716c42891c9b09787cb84aa"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/appsync/@v/v1.53.7.zip",
+"sha256": "e70c76cb811248dd39ac729cbdece36cdc2f79368ed679dc2be0079c0e1eedbb"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/athena/@v/v1.57.6.mod",
+"sha256": "d297bbeadbec148a8d8317a784bd7b9ddfad0e0806cdcada4e631c451b9d7c6b"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/athena/@v/v1.57.6.zip",
+"sha256": "5674adf1178cbba67b6d0347ec99e2aafe2c30699b224815e7333efbfef6b64a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/autoscaling/@v/v1.66.2.mod",
+"sha256": "ff10fe55622b249b411bce612b40b71251b5e8e7696b82e5fd612ddf5a6ca9b7"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/autoscaling/@v/v1.66.2.zip",
+"sha256": "71d4f97bba6134faabb9b597e8c9dd06c435244ef70171ce1467a823597d1551"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/backup/@v/v1.55.2.mod",
+"sha256": "fb77c965f8172dbdbbc7c36337a1e766af3edd925477279f73b51c510235ce93"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/backup/@v/v1.55.2.zip",
+"sha256": "d22556b18b3253dd9408e6d74630781f87ad5e17956779c8f25c92893262668d"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/batch/@v/v1.64.2.mod",
+"sha256": "d4d4433d43f3fb4fca6de4d52107ecea5ed18d2975f43e869968265ea3b2f520"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/batch/@v/v1.64.2.zip",
+"sha256": "555235298b0f0f66176241a09897ffa9066ad6d3f495067025e21b82d56878fe"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/bedrock/@v/v1.60.0.mod",
+"sha256": "0c7526c74e8da3053aeae182bb17dab9f2ebde6899504e82eb95b320092b9dd3"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/bedrock/@v/v1.60.0.zip",
+"sha256": "17dd3971ab282cde62a7d00f2c1373e0acf9043098c8d11de98eb13391aa107f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/bedrockagent/@v/v1.53.2.mod",
+"sha256": "d4726ff2a7956755e79fb6942aced9d46372a22e1f7120c8d296a1b79b2d0a61"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/bedrockagent/@v/v1.53.2.zip",
+"sha256": "51cd606e10c3010fa2f6bc55bf8e5a5ac69da81147f6537ec7754809c53fa354"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol/@v/v1.38.0.mod",
+"sha256": "b0003c3184926a8f2898ba1b0cb608acacdb0af4bc32d6e24280cb598f421a5a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/bedrockagentcorecontrol/@v/v1.38.0.zip",
+"sha256": "5f14a222c18f44c7f14bdfba141c1e1a972bc757f2e316db74745900bab9b4de"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/bedrockruntime/@v/v1.50.6.mod",
+"sha256": "b163f15a8c6eabd69b5a3a0a00d67995c50c323f52bb5d3aa781526efdcf2425"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/bedrockruntime/@v/v1.50.6.zip",
+"sha256": "d6289ed65ef035405060248a512a1430ee378875162885bfef8e7a9b0b6d5ed9"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/budgets/@v/v1.43.6.mod",
+"sha256": "fab8f80cdcc7aee3c95b1a83bc2a61e1678e3f84a1b12f37a9a7f9f7673a583e"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/budgets/@v/v1.43.6.zip",
+"sha256": "9fe3bdae631511f9f004871eea96fc398be28bb486b51d0be39ce066b5925f53"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cloudformation/@v/v1.71.11.mod",
+"sha256": "b9779208dca9129965693762fe29e37f8834e7d29958fa6497a62e06679c4743"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cloudformation/@v/v1.71.11.zip",
+"sha256": "0936cbc6f60422792476b9e32624359dc75af4f295c0e05dc35c20c3c4a21a25"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cloudfront/@v/v1.64.0.mod",
+"sha256": "b74e9b6873b612a04ba4d34a3082ae8a24d2d14efc4762e73c0b2a9c5c140397"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cloudfront/@v/v1.64.0.zip",
+"sha256": "fb8025f716ca5b334efdef54b185817ec5cf1b9db0b857328bfa7a7b1c7d87cd"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cloudtrail/@v/v1.55.11.mod",
+"sha256": "bd4fb3c0bdd5991cf4af4345addb995f7f26d3ee33121049054883a8f6b224e8"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cloudtrail/@v/v1.55.11.zip",
+"sha256": "9a78cd929c9c5a28e95bab3ba471c4aec52f1bde957860f2b7d1dd740f6ea415"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cloudwatch/@v/v1.57.0.mod",
+"sha256": "85833369c876acb8b9dbc1e342579e38374f7f5bdea2561b0d77edfff29ad431"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cloudwatch/@v/v1.57.0.zip",
+"sha256": "1e517d7102916afbdcc6022f4abd7624ab4461acc71542a071bf8cf210526104"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/@v/v1.74.0.mod",
+"sha256": "39507fd2485394ff07fe5955e24b3eb4d15ffc573788e711e9397c650bca6528"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs/@v/v1.74.0.zip",
+"sha256": "fa5859997f98bc0fede059cbc9e75dc8f089d7760e407068bce8aac438139d0f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/codebuild/@v/v1.68.15.mod",
+"sha256": "33b60a4149382074a633ffdea5221ff382dcb2f26cc7f6f3dc8d1ceda6e7ec22"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/codebuild/@v/v1.68.15.zip",
+"sha256": "562ff8e4c65b06ccf69e2fbc9548cb1a6256394e368416c527ce398ec354d3bb"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/codepipeline/@v/v1.46.23.mod",
+"sha256": "0e2811f790c320e2f415b5bd5dd45a266a8cc8655d5005fa67a829464bc85d40"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/codepipeline/@v/v1.46.23.zip",
+"sha256": "44ce8d73bb3c79e8c2f32e5343a00d6b3d71e42db195c45e496537a14a3a7e7a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/@v/v1.60.2.mod",
+"sha256": "634c1179b03add88b0a5448bc3b1488e1d953eb81afdb5910c6ceb1903681987"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/@v/v1.60.2.zip",
+"sha256": "fde804fe6144c23d05b7f55d46ccf315f5be2644fa90dba0dbd06955da7f04a2"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/computeoptimizer/@v/v1.50.1.mod",
+"sha256": "58c2a11c17e700631e8d8963a7728fb7f9d961fe4daa5563318503f2cffb55ee"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/computeoptimizer/@v/v1.50.1.zip",
+"sha256": "f8071030843e548eb6cdcd83e77902cc1fc62cf7360cb48fce67f786d75310e0"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/configservice/@v/v1.62.3.mod",
+"sha256": "624d3ce01cf0a685c00f15cf85cbbaa1ee9abe8dbfa7e24ba629759f489a0910"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/configservice/@v/v1.62.3.zip",
+"sha256": "eb29332b5b91a966f48e1a0fb5c08a6e7d2eeab02fdef90b41d3b7987b354e41"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/costexplorer/@v/v1.63.8.mod",
+"sha256": "180985849303bdf7683b940aeed3298f4fa02149cf54b261d005c8b3f2cc99f7"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/costexplorer/@v/v1.63.8.zip",
+"sha256": "4ff4a842231a106d2868a985d15c09fa14f2eede0b0b4abc870d627862440807"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/datasync/@v/v1.58.4.mod",
+"sha256": "65b2f73f04a4132daf9ce5b36d4acc908e201faa54fa164ab4b2941587047892"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/datasync/@v/v1.58.4.zip",
+"sha256": "1a79e4ec2eb1761da6fd55898d7dbbca8e619d7781bf6c3d190bafaf2e08cf02"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/detective/@v/v1.38.15.mod",
+"sha256": "95d5668cf28932157ed41239496fd1cabfc83ad21482f59a258d6ebce4788893"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/detective/@v/v1.38.15.zip",
+"sha256": "b5d12e1fb7b7d6d8bea3d7601999056fa0d70bd366d671b60a2d94b96307e3b5"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/directconnect/@v/v1.38.17.mod",
+"sha256": "fcc67348f8c9a388592003f438f0249a06e50d9c5636f8251b899382cf540df8"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/directconnect/@v/v1.38.17.zip",
+"sha256": "e53240f8a865d2565cb10cb3bdf55e5402f98dfe1d5d980f3cb34ca532802939"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/dynamodb/@v/v1.57.3.mod",
+"sha256": "6e7a327e08ee789ce800ae6bdbadba8e935fbda6297d52fc6d3ab01310269047"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/dynamodb/@v/v1.57.3.zip",
+"sha256": "b0c2711ca58bf39ffc5884b3df901bf164a795a0941f5ca724e0d98f6b860fe6"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ec2/@v/v1.303.0.mod",
+"sha256": "7f07930123b3818d4e5e176315f2f1febe1f577336483f5d1cdcac6ac41c8489"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ec2/@v/v1.303.0.zip",
+"sha256": "2f4aa1715562b2db9d02adef23d000603311b557706dad67ee5620f136d57ec5"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ecr/@v/v1.57.2.mod",
+"sha256": "68df964434e502132989ed4d747efe177ecb0d73602a7199255fe66b11a8b8bb"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ecr/@v/v1.57.2.zip",
+"sha256": "b6cd22224300e7afd044156d67afeae38cd95972870bc3df40f5307ab0ff9434"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ecs/@v/v1.80.0.mod",
+"sha256": "bc7006cb2237d3969bfb6eda58b09193e35ffc919366013171f563b6261a7ceb"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ecs/@v/v1.80.0.zip",
+"sha256": "37a81048b458e6d27c64ee06cd2d8b86daa0736e5eef0eff25ea2e4b45cbcd60"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/eks/@v/v1.83.0.mod",
+"sha256": "fb99d86ccb056d78a0b9d84bd3d698474d436d750981c2e562ca33f0f5e1a145"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/eks/@v/v1.83.0.zip",
+"sha256": "4b123f6aba1e5f65feea8311bc6a73e8d2771917e40ca00672adbadf548ef7c6"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/elasticache/@v/v1.52.2.mod",
+"sha256": "cb02a22a54ec2d9967bc918ac4baddfa3e2b4760dc5427e295bd4b5a3e034cd6"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/elasticache/@v/v1.52.2.zip",
+"sha256": "78d2200e682a7fdf142698ef5ab5ca3e81c8a8105a74f7ae7b26c78add71bb9a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2/@v/v1.54.12.mod",
+"sha256": "90cded8eeda05576c8cf71259682612beb4b57b5721ed2f61df106daac3f6f17"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2/@v/v1.54.12.zip",
+"sha256": "c89072afebfcd3c84a498da3449dccbb9ca72a6cf06793fe7becbfa6cbf1ef75"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/emr/@v/v1.59.2.mod",
+"sha256": "2b7294c63fb7ed3c3da6c036d2ff03fe270b5ab0d6ef4d5b3166040067b2b2d0"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/emr/@v/v1.59.2.zip",
+"sha256": "56bcc08b49f4047c50f285243b282f1f2251753a0d63db7483885f28bc4a6a2f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/eventbridge/@v/v1.45.25.mod",
+"sha256": "23d99b0f1087add31723ab5d91b2847cfd58a3264b42f9a43d58823ebbab6125"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/eventbridge/@v/v1.45.25.zip",
+"sha256": "fa9cc9645a85af1345c2b4a65c4adefd7aa996b388a0f636b721dbad67328575"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/fms/@v/v1.44.24.mod",
+"sha256": "a91573b22ccae4bba7a746a80c82e7f5eaddc939cd1d24599115f39c0ba4c4a3"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/fms/@v/v1.44.24.zip",
+"sha256": "307aeac6297978f929b8cf48282bf3f3b005ddae7185f40ec44aedf65f50f20b"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/gamelift/@v/v1.54.0.mod",
+"sha256": "e744c28ccc49db290fdb58d06b8578f5299e3a060ef6a81f28d3a0a06ba8a3ae"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/gamelift/@v/v1.54.0.zip",
+"sha256": "a897d1fdebc824e16fb82f0a750875b68fb66be9d21d5984540e13f008d3d57b"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/glue/@v/v1.142.0.mod",
+"sha256": "2b4a1029efbd5727700f171d6cfef72acaac6e3336395b197fa1920ddb334f25"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/glue/@v/v1.142.0.zip",
+"sha256": "93ad02964bc83382c6ca5a522ca6931c739b8a09a9d0846577f54fa538e9bf38"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/guardduty/@v/v1.76.0.mod",
+"sha256": "437e2677eda7e613cffad68fa9810973be85ebf9d18c3eb6416fb10600412ed8"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/guardduty/@v/v1.76.0.zip",
+"sha256": "99d58d1de5a8a9c89cc1ecad8aac15bd930a10fa87b044a5c48aa2cf90ef1057"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/health/@v/v1.37.6.mod",
+"sha256": "86b23b1be3a920df6c0ea3af8fc2b0233f0a354a4383cb13565a70f75211f4fb"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/health/@v/v1.37.6.zip",
+"sha256": "5f47ed57ff0486f51eb58d04b67e59d39bc1ff9456c9a246f163b0380289ee18"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/iam/@v/v1.53.10.mod",
+"sha256": "ca7f52c75f4d87295879585a86f11946a9d25df910df972d97d4067331e124f2"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/iam/@v/v1.53.10.zip",
+"sha256": "d5490fc36ffec6547b19867a90378dddfe88011279f883e18b7412e827a2f7f4"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/inspector2/@v/v1.47.7.mod",
+"sha256": "f22aa42e591eed68ddd1dc5a7d92121a296b3a6ce2b479d3e4e7f0c3529e351f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/inspector2/@v/v1.47.7.zip",
+"sha256": "592f778dfcfc078acdefd4108f36ffb52d8afee58dfa7c8178783b97abd85680"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding/@v/v1.13.9.mod",
+"sha256": "d6de17f42ff40c93c5ca4e5ef2282375d9f00377f111d3d5e61c975e6597f655"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding/@v/v1.13.9.zip",
+"sha256": "a5aa5c6d401e96238993cdfe7d2bc10bae979ae467a219afd9f2a769239fd796"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/checksum/@v/v1.9.15.mod",
+"sha256": "b6c100ac3b9ff5b603cc17d9babe606eee7fb76d9713f40c3eed5c1ad9b7e804"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/checksum/@v/v1.9.15.zip",
+"sha256": "85912f31db31ef730dd39365ec3d28faf30ea852b6c68f4e95b0b102870eb029"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/endpoint-discovery/@v/v1.11.23.mod",
+"sha256": "91660b396955cdd707719085ddc7757f274cefc21b1c1215d2c0cec40cc92c6e"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/endpoint-discovery/@v/v1.11.23.zip",
+"sha256": "b7e720e2bc9fb8d670db03ad1399eb32b08eaf9bf8e633573a1b74786e408685"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/presigned-url/@v/v1.13.23.mod",
+"sha256": "bb8706f4b087af2d141e96c1d1fb04a15cc243e1f1bb82c0626878d10475bca6"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/presigned-url/@v/v1.13.23.zip",
+"sha256": "9ea8387c36fb48ef7ed3c5b8c9db1b0c2a61c456feb7f0276346997743369828"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/s3shared/@v/v1.19.23.mod",
+"sha256": "915120714e22e2c49c7f70b1e82ee5967c47c5f24c13d11b555fc93bb62cace3"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/internal/s3shared/@v/v1.19.23.zip",
+"sha256": "e3d2cdae6961f0d90b02667c28f02b9709fb7764b057d7b895fa20434a4acae4"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/kinesis/@v/v1.43.7.mod",
+"sha256": "59852322c043060224e97c9a7238ebd3c5095c27d128588e15a5c484d6d6de44"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/kinesis/@v/v1.43.7.zip",
+"sha256": "da8f334a8d710a8c6c7dd2ea78dbc798e301b848974e1cd02193f6a1c62635f9"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/kms/@v/v1.51.1.mod",
+"sha256": "de3ab830dc644b01ae50c7a794f5bea5c2dab8ade7755e9a2d45b9952ec46295"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/kms/@v/v1.51.1.zip",
+"sha256": "bca7eca30430e5fb6876ca2434821e8b61c59f360ea2f5bbbddc1f3b1a8a4fd2"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/lambda/@v/v1.90.1.mod",
+"sha256": "8349863509652814a3a36801fecf467cf495d338c5363b8a49e63dcf7f3d0730"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/lambda/@v/v1.90.1.zip",
+"sha256": "5dfbc8bfee8bec9974f4e5aa5203fa37fbe5d2be29fc1924bb54e08f1d14b3a8"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/licensemanager/@v/v1.37.12.mod",
+"sha256": "d33834f4246a82aa74413a0dba2f9a3c95e9be0c91c9192845c33e6585af48dc"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/licensemanager/@v/v1.37.12.zip",
+"sha256": "21e1731240c354514c99aec48613fe8ac1035381bd5385e5f31ad6bdb2dace3c"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/macie2/@v/v1.51.2.mod",
+"sha256": "86be09f3cf658f82a45d5d9b0fcda22eca92b14afd4480cc0d7111ab6d93a099"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/macie2/@v/v1.51.2.zip",
+"sha256": "ea5636b176933cc0b8ee68426ea793aa1330baf5c941886e1efdf96be12920e2"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/networkfirewall/@v/v1.60.1.mod",
+"sha256": "e59e1ee907856753ffdbfe26384b0211fdf13140cb8271ec0a7b0467249c89b5"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/networkfirewall/@v/v1.60.1.zip",
+"sha256": "055e558f84e250e49e61686b2d23891e927b177b3396bb1488b454218924c578"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/opensearch/@v/v1.69.0.mod",
+"sha256": "d69378ffa8571c48a0b55bc7387c61c398dd5cf80f58b083c107558bbb842829"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/opensearch/@v/v1.69.0.zip",
+"sha256": "97a2bf3150162ba7c26cf72ec910cc4ba523258a1fec95419da6c0ddedb31efb"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/organizations/@v/v1.51.3.mod",
+"sha256": "fb71e9d0cc4581cd20f1df13d1bd542ecf02ae6970d5b90886d5d81d02831681"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/organizations/@v/v1.51.3.zip",
+"sha256": "e70045d4af7d697aacbdef0e6dd9fb74954d97af4f64766e097029f54528d7db"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/rds/@v/v1.118.2.mod",
+"sha256": "62c6ea29fb95846a6a463ceb38b29d0480ee074d43ddc2f85a0ba165164d58be"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/rds/@v/v1.118.2.zip",
+"sha256": "5adf0b5a785f5f809f303073ab692ec2fbd174ad9407e2652e1346ea10f61743"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/redshift/@v/v1.62.8.mod",
+"sha256": "f24585ccd3139e566bcdc9e768cecb97177d9f3947e87ee403c35208bbde1426"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/redshift/@v/v1.62.8.zip",
+"sha256": "398304f3177979f51f0ac67220484558b2e1d3708f1d4d0a1e8f61db889b079c"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/resourcegroupstaggingapi/@v/v1.31.12.mod",
+"sha256": "2a9681d0eb45b8f39bbb400e2d8916df34e61517c1fe7d15de0e1c54c5957082"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/resourcegroupstaggingapi/@v/v1.31.12.zip",
+"sha256": "79ac87e994d7998262ef412744d5cc92eb7d1ff98097d7dce31ce050407995c9"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/route53/@v/v1.62.7.mod",
+"sha256": "311fcccfe7861c65a39cede24c99f413c619922abb099a6c022f06949140c94c"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/route53/@v/v1.62.7.zip",
+"sha256": "f020ba9e75be5f192c61738e3e2e392b45ffb5641917089aa4e71e41415a168a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/s3/@v/v1.101.0.mod",
+"sha256": "43a9f9a3566ab12196ef04600caadd7fc6b7933681dac823328eebb7b83e3989"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/s3/@v/v1.101.0.zip",
+"sha256": "785104a46476be1772aec4e4ab91ffd48b5282f1541484fb5adb1d239e08a350"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/s3vectors/@v/v1.6.8.mod",
+"sha256": "8bcec60842424272cda0a9da7e6eb6292ce222f3b434a5284d94048dbbf7cf1b"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/s3vectors/@v/v1.6.8.zip",
+"sha256": "48270c9656d4cc4f766f356b70bb4ada3a05e3a2d5b1b630d0658dc95ab0344b"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sagemaker/@v/v1.248.0.mod",
+"sha256": "0462205f4ea1d46c87bd1978d383df57edfb04ce7e023d915ef324149d62c325"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sagemaker/@v/v1.248.0.zip",
+"sha256": "bd748c1df6ced88df8e4e86e90a9d1651f88a7d15cab24a1f22beadf9cfa66c6"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/savingsplans/@v/v1.32.4.mod",
+"sha256": "2df39959ba4a3bfdda0a8b75ca6310758674cfb1c89f39c3709e3ecdb7f61e52"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/savingsplans/@v/v1.32.4.zip",
+"sha256": "950fab56f7b10783af38a89fc0c76a4756bf69a027252677cc784e87002dfd69"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/secretsmanager/@v/v1.41.7.mod",
+"sha256": "f05b21708b4f492bfb2b5fd7d67a2d1130edc80ec6444e64f5d67cfc003de414"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/secretsmanager/@v/v1.41.7.zip",
+"sha256": "c2b6392b9074802a0f2faadbc781fb38fccb76b86ea70df8e4505c6e69ae6e35"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/securityhub/@v/v1.70.0.mod",
+"sha256": "f96839bdd0c31dfe0e03669900dc1d0c5375baf9d14ed1602a866bc1d6037074"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/securityhub/@v/v1.70.0.zip",
+"sha256": "b17aad9479f26a779909d11c237ddee593bb94179dcb772d07abf4d989686d66"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/servicequotas/@v/v1.34.7.mod",
+"sha256": "b2e67cab2726b7018170bc175f0264aa377614bb895e23af0c7c8e86c3b32e4e"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/servicequotas/@v/v1.34.7.zip",
+"sha256": "9f1b6bbe0ae35b25ad429182e2287fd80eb6d30c0b32915f591eb04b9bc22167"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sfn/@v/v1.41.0.mod",
+"sha256": "7e1a52efdeadbfb752c734de523840ef2a3411ef81c67bf79dd79d2019f40d78"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sfn/@v/v1.41.0.zip",
+"sha256": "9c5910649d600ebed56a946ac0579bb83597d49bc1a367d37df3b28d9801ad12"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/signin/@v/v1.0.11.mod",
+"sha256": "1cef56a8db682f27450718cfe23b400a99234a075f1601d77e0e284dfec604a6"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/signin/@v/v1.0.11.zip",
+"sha256": "6faac46de482e397f6d0c401078046b8d84bd11213f3a76e1536f058acd12056"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sns/@v/v1.39.17.mod",
+"sha256": "57409e1822efccc9cde9cc098cfdebd964002da8020de873d2a178e8fe6a0f69"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sns/@v/v1.39.17.zip",
+"sha256": "d5af946a30b0293e3e52923894bb7e18154d425ca9c132ba1019a10a558c3bd3"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sqs/@v/v1.42.27.mod",
+"sha256": "eb7690e6e2df918909a75c6e750e39f5487f76fe07cafb7472c94784f2ec135d"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sqs/@v/v1.42.27.zip",
+"sha256": "6e1c080306be12f10b72bfbcc24f592bfb598ac6ae4f1c5d34bf044ec3f1cc22"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ssm/@v/v1.68.6.mod",
+"sha256": "b947e7fe18b79b0a466f0a901554cc86c5478afdd3d133126d15a7e595fb8265"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ssm/@v/v1.68.6.zip",
+"sha256": "669de30993407329f56a468ad2313b66a7b2ed8106b33282eaa2d68b3500caee"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sso/@v/v1.30.17.mod",
+"sha256": "46f4d8dbe92630e36e9c63622f5550f5e9640fcb8b68e0d5af6d704d14e6d0b7"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sso/@v/v1.30.17.zip",
+"sha256": "09feabc247e03dec70f9fb8c2d1c49901d6dc6b2a064e5c4a79cf4dcdd403a1a"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ssooidc/@v/v1.35.21.mod",
+"sha256": "4bad0af8acea92710063a31e9a90e1769a8607761d99c3842133caa0b577a70d"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/ssooidc/@v/v1.35.21.zip",
+"sha256": "404f734866931f34bbdf3dd5b66a8807a500a7bb1073ea0bb8ff7063cd724d90"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sts/@v/v1.42.1.mod",
+"sha256": "321a9d31262716d88665dcf4076c72e63c9367de8a66333120188e78ed1883f3"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/sts/@v/v1.42.1.zip",
+"sha256": "b3c95e049548d1116a0ccf034c0a0354cd30ef280223541e2cd8dd90c2e2cb11"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/transcribe/@v/v1.54.6.mod",
+"sha256": "4d04f04be318cfe3c8ed529385eab928ac636272ac1f188ef36beaef9ac07bb1"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/transcribe/@v/v1.54.6.zip",
+"sha256": "ae099098bf4609d81c4a60e6be28ecfb6e4101eec9bd3c346bb9fcae205aca07"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/transfer/@v/v1.72.0.mod",
+"sha256": "30c0267f3181226dd3a40b5881fba7ad7dbf4ef874d94da5487de9c3b7bc7523"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/transfer/@v/v1.72.0.zip",
+"sha256": "5dbc2b0236c447fe485cdfab1e8c127a771c593626749551d29a64c96b64f1af"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/trustedadvisor/@v/v1.14.6.mod",
+"sha256": "01cc64583e07bc9c2a5d610bb056b83de575d7351b3ae1698340ac459a5f04f3"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/trustedadvisor/@v/v1.14.6.zip",
+"sha256": "8dca9eeb8881b92ea7800973af17253384bc522f66b0e20614485050172f0703"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/wafv2/@v/v1.71.5.mod",
+"sha256": "bb173f8c9248df58da64a094d5300f088bf989aec4b121a4f6d3d2ca4984a239"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/wafv2/@v/v1.71.5.zip",
+"sha256": "d3e8ecb3937f280bd76adabce7568e686d9f6d3c3f1fad153c63f85499e5347f"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/xray/@v/v1.36.23.mod",
+"sha256": "4094b407bc60b086f80b9c3fecc2f88424f40bf3a4815cdd025c2a26537d5dad"
+},
+{
+"file": "github.com/aws/aws-sdk-go-v2/service/xray/@v/v1.36.23.zip",
+"sha256": "e97df63a5d5d4759d41d152033eb5dc4a057b57c2cd9c74adc9ebeba473fad1c"
+},
+{
+"file": "github.com/aws/smithy-go/@v/v1.25.1.mod",
+"sha256": "77bb1f126ec520dade5c97d14a05deb9696fc29a853520b943aecd3849219e81"
+},
+{
+"file": "github.com/aws/smithy-go/@v/v1.25.1.zip",
+"sha256": "089758d35d4384f5b69d876e7cd0b1a05eaa0634cbd47f4990a9f4a2f4a7484a"
+},
+{
+"file": "github.com/aymanbagabas/go-udiff/@v/v0.4.1.mod",
+"sha256": "c03ad1d34f81476b00ebc5b3b31ab7535b64631e3b24331ad33945182e77492d"
+},
+{
+"file": "github.com/aymanbagabas/go-udiff/@v/v0.4.1.zip",
+"sha256": "3782bb9735dc4c1e4c98ff7d7713af27f276e1a0ff493e4b237ff51ebd92efbd"
+},
+{
+"file": "github.com/bits-and-blooms/bitset/@v/v1.24.4.mod",
+"sha256": "e1d76f51cb52ad77a366c14e391f29ff1adba192135a9a4cbeca5e87ad7e41fd"
+},
+{
+"file": "github.com/bits-and-blooms/bitset/@v/v1.24.4.zip",
+"sha256": "f0677752f880ed313a2c9c055e4d2bd2408f228e12ac7c69ecdb396a00fe0827"
+},
+{
+"file": "github.com/charmbracelet/colorprofile/@v/v0.4.3.mod",
+"sha256": "4da50dc5179ea48dc7c55db78f05b4911047341ef749027b3969130edf1fd43b"
+},
+{
+"file": "github.com/charmbracelet/colorprofile/@v/v0.4.3.zip",
+"sha256": "656472ff48f01a098418a31667f3253cf34e04d4e1cb6c1a0a80f76ad370b689"
+},
+{
+"file": "github.com/charmbracelet/harmonica/@v/v0.2.0.mod",
+"sha256": "febcf2a805f63ad7d34b707ead4839a517b13075dbc912e66632ac586ae8a383"
+},
+{
+"file": "github.com/charmbracelet/harmonica/@v/v0.2.0.zip",
+"sha256": "8494d728916551f0fc9a065fa854dfae2d75c7191ce839bae07de1a6290db40a"
+},
+{
+"file": "github.com/charmbracelet/ultraviolet/@v/v0.0.0-20260428153724-66037269d7be.mod",
+"sha256": "0e18db7afa1f07459a608da1847c855e7bf3cb4738758ef8faa06ec0e211c887"
+},
+{
+"file": "github.com/charmbracelet/ultraviolet/@v/v0.0.0-20260428153724-66037269d7be.zip",
+"sha256": "6cecf4f62c188974af364a57e14127248c77612788ec7986b53d444b6348df53"
+},
+{
+"file": "github.com/charmbracelet/x/ansi/@v/v0.11.7.mod",
+"sha256": "aaef80208dfa0cab40a81411c7c4f0884e0af69be60ddd24e5d62cb40f05db6d"
+},
+{
+"file": "github.com/charmbracelet/x/ansi/@v/v0.11.7.zip",
+"sha256": "1d52a11e3ddfeabe350df8b1a5ee7a8660ac6903ae3a9f1031d9668384d59f6a"
+},
+{
+"file": "github.com/charmbracelet/x/exp/golden/@v/v0.0.0-20250806222409-83e3a29d542f.mod",
+"sha256": "1b93bb4e83fb71d5869a8dc7f65ef716291b28af5407d69309c6cf95ac978805"
+},
+{
+"file": "github.com/charmbracelet/x/exp/golden/@v/v0.0.0-20250806222409-83e3a29d542f.zip",
+"sha256": "68636b6cdec0e4fc0bbe0b50c4efc52c82f2e175d118a9033631abdd9594b527"
+},
+{
+"file": "github.com/charmbracelet/x/term/@v/v0.2.2.mod",
+"sha256": "6df18166815b45f523a79580acfa95f12990a1568e6325f9d60b5825df952962"
+},
+{
+"file": "github.com/charmbracelet/x/term/@v/v0.2.2.zip",
+"sha256": "0452a430f7e6882393f81ba19a70a63709960acb9743e1199a7b04d908e6b506"
+},
+{
+"file": "github.com/charmbracelet/x/termios/@v/v0.1.1.mod",
+"sha256": "4094a8d0a57055f0bfb8a1191e69ee282e2de40d3ab7724cc134ca26fc02b9d1"
+},
+{
+"file": "github.com/charmbracelet/x/termios/@v/v0.1.1.zip",
+"sha256": "3dd9823ed5db08d398c276e216e4150560d3a6894814c4404251b4210b22abed"
+},
+{
+"file": "github.com/charmbracelet/x/windows/@v/v0.2.2.mod",
+"sha256": "2256def13bee56024d8300ad8474563bb2b0d5f769ac9ca9f89868cab014b6e3"
+},
+{
+"file": "github.com/charmbracelet/x/windows/@v/v0.2.2.zip",
+"sha256": "fb3f82357ad9a8a25a42dfa1880434149dd6fcc43e0b32a03664f72082ce5c2f"
+},
+{
+"file": "github.com/clipperhouse/displaywidth/@v/v0.11.0.mod",
+"sha256": "643bf909351d7bc8ff29a8a7bb44cca11efe181ed66e5efe57d695bb023effb3"
+},
+{
+"file": "github.com/clipperhouse/displaywidth/@v/v0.11.0.zip",
+"sha256": "27830c91cdfb2a648748db21f7a2734dcb50d21c620edde51d488ba4e7967e3d"
+},
+{
+"file": "github.com/clipperhouse/stringish/@v/v0.1.1.mod",
+"sha256": "1f6bf9cd22f45b59bf4c7987d69df990d83611c0fe5bf7bdf7d20886eb1b9b81"
+},
+{
+"file": "github.com/clipperhouse/stringish/@v/v0.1.1.zip",
+"sha256": "b64486091fd9c743a51a025c0c171b0d6f43e5a8fbba799e6d3029f79315621f"
+},
+{
+"file": "github.com/clipperhouse/uax29/v2/@v/v2.7.0.mod",
+"sha256": "f3c5f4e4f9e7fb16aea5fd9dc5f24c3ff9c157b1a67576c0f2140117589507a0"
+},
+{
+"file": "github.com/clipperhouse/uax29/v2/@v/v2.7.0.zip",
+"sha256": "67b1278f1ffb4e4d783a390e48fe7396864650138e785d4b4bfca5914333f761"
+},
+{
+"file": "github.com/creack/pty/@v/v1.1.24.mod",
+"sha256": "a3979fd32c00f35d17eb3b97d0b3cc6f4efb057bf78271361fa773531e601531"
+},
+{
+"file": "github.com/creack/pty/@v/v1.1.24.zip",
+"sha256": "754e25253e76a5583b80d57d3add3afe68fc4d9f2a490968a9d1eda8c8fd8815"
+},
+{
+"file": "github.com/davecgh/go-spew/@v/v1.1.0.mod",
+"sha256": "bcb29393251237b79a17b6c19bf29134f43e8f438c3198988fcd461a1cdf05cc"
+},
+{
+"file": "github.com/davecgh/go-spew/@v/v1.1.1.mod",
+"sha256": "bcb29393251237b79a17b6c19bf29134f43e8f438c3198988fcd461a1cdf05cc"
+},
+{
+"file": "github.com/davecgh/go-spew/@v/v1.1.1.zip",
+"sha256": "6b44a843951f371b7010c754ecc3cabefe815d5ced1c5b9409fb2d697e8a890d"
+},
+{
+"file": "github.com/dustin/go-humanize/@v/v1.0.1.mod",
+"sha256": "4325999d0a6841031258a2561c22879d9fbdf77abc6b32a17b1cb6edf0810fb2"
+},
+{
+"file": "github.com/dustin/go-humanize/@v/v1.0.1.zip",
+"sha256": "319404ea84c8a4e2d3d83f30988b006e7dd04976de3e1a1a90484ad94679fa46"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.6.0.mod",
+"sha256": "e7c7669d4a1dd589ba3e024ba27f43f293db611fe075ce20d7b884370d63febd"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.6.0.zip",
+"sha256": "4b4e9bf6c48211080651b491dfb48d68b736c66a305bcf94605606e1ba2eaa4a"
+},
+{
+"file": "github.com/google/uuid/@v/v1.6.0.mod",
+"sha256": "73da47b6338b00a082fd451aa35a3273d3adc09b8e9bba98dab01091e402af6e"
+},
+{
+"file": "github.com/google/uuid/@v/v1.6.0.zip",
+"sha256": "d0f02f377217f42702e259684e06441edbf5140dddcc34ba9bea56038b38a6ed"
+},
+{
+"file": "github.com/kylelemons/godebug/@v/v1.1.0.mod",
+"sha256": "1605871e895331a39f5952559ebbc91228d86b8100354f857b562866eca5bb13"
+},
+{
+"file": "github.com/kylelemons/godebug/@v/v1.1.0.zip",
+"sha256": "dbbd0ce8c2f4932bb03704d73026b21af12bd68d5b8f4798dbf10a487a2b6d13"
+},
+{
+"file": "github.com/lucasb-eyer/go-colorful/@v/v1.4.0.mod",
+"sha256": "84f9c38e9884ab013c837cb16aee139500d3d5c6ccab02439881db2ecf28f660"
+},
+{
+"file": "github.com/lucasb-eyer/go-colorful/@v/v1.4.0.zip",
+"sha256": "f2c9689fc5ca32b6ed1436bcce879b44e7b9d14f670681ab41974213f2acb217"
+},
+{
+"file": "github.com/mattn/go-runewidth/@v/v0.0.23.mod",
+"sha256": "f18f3c73f59d138fd565f9e019b4187136381589e88507704f4618e42d5af58e"
+},
+{
+"file": "github.com/mattn/go-runewidth/@v/v0.0.23.zip",
+"sha256": "587ac0cc4bb87a6bbabfa48e4a4f646c3b6b08deac7c99dd43e8835dd8156b67"
+},
+{
+"file": "github.com/muesli/cancelreader/@v/v0.2.2.mod",
+"sha256": "4343f36dcc06d4ce4e170190062b5d224ff5be831f742531ec27a3d709378fe1"
+},
+{
+"file": "github.com/muesli/cancelreader/@v/v0.2.2.zip",
+"sha256": "f0654e7f8f8a49b02ff10a75ccaa0eb08a65aaacbc45f5ba93305276e2ac7f61"
+},
+{
+"file": "github.com/pmezard/go-difflib/@v/v1.0.0.mod",
+"sha256": "74b2e766eb215377864d587badf57e95521f692d2a7860b3c7759093f9c9bec2"
+},
+{
+"file": "github.com/pmezard/go-difflib/@v/v1.0.0.zip",
+"sha256": "de04cecc1a4b8d53e4357051026794bcbc54f2e6a260cfac508ce69d5d6457a0"
+},
+{
+"file": "github.com/rivo/uniseg/@v/v0.4.7.mod",
+"sha256": "a1e174890fc9f252450211fadeb53756f9cf5ab7b19697765f9fb255f81ea898"
+},
+{
+"file": "github.com/rivo/uniseg/@v/v0.4.7.zip",
+"sha256": "b995e4aa0cc1e5779cc61138ac925cb8c1e963e40c80e4b93ee8553812ebb792"
+},
+{
+"file": "github.com/sahilm/fuzzy/@v/v0.1.1.mod",
+"sha256": "bbdcc8e6b5c13d65f0aed0d9c029c39f117b71b8f03343edd9a9d974a2d042cf"
+},
+{
+"file": "github.com/sahilm/fuzzy/@v/v0.1.1.zip",
+"sha256": "ea29d62ead95ddb604f29ea9f26805ce20d451440fa511d7aaa7356bcebdaa1f"
+},
+{
+"file": "github.com/stretchr/objx/@v/v0.1.0.mod",
+"sha256": "1350354d52d2287a62336ecc0d56232d4c47699af9bba49c67c2b48254da98f1"
+},
+{
+"file": "github.com/stretchr/objx/@v/v0.4.0.mod",
+"sha256": "31b2fdcdee870f0f61bffafafb96220967e5bca08a76a920d574216fc1f91355"
+},
+{
+"file": "github.com/stretchr/objx/@v/v0.5.0.mod",
+"sha256": "cb326540efcb1274a6e4e970d7fc9de2e8062f08a058fc296d859025e62e807a"
+},
+{
+"file": "github.com/stretchr/objx/@v/v0.5.2.mod",
+"sha256": "58eca54d26728427806f40908828e8762d352cc3b0a0b0b60dc60ce61767fff6"
+},
+{
+"file": "github.com/stretchr/objx/@v/v0.5.2.zip",
+"sha256": "3c22c1d1c4c4024eb16a12f0187775640bf35d51b0a06649febc7797119451c0"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.11.1.mod",
+"sha256": "5846af204043f29df285026109bf32db6519c3d7e1d5c3a65fefb174f9d81d33"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.11.1.zip",
+"sha256": "b7325b561ead5304b72b9f32aebc871ff49b3823667d530a49fd6c8f3adfc96e"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.7.1.mod",
+"sha256": "fff8168d98e6a07156c454a1b6e925509f3177e96c155516d7f96b4079cca3bf"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.8.0.mod",
+"sha256": "e076074c1560ad1dda98b8b00fea6308c4b6ccd06ddd088d22db4626ed68f738"
+},
+{
+"file": "github.com/stretchr/testify/@v/v1.8.4.mod",
+"sha256": "05e26cd069285a33cf2af46fdacdef569d5ae185e7963a76c0178328f68e97f9"
+},
+{
+"file": "github.com/xo/terminfo/@v/v0.0.0-20220910002029-abceb7e1c41e.mod",
+"sha256": "719d53397f5ee7a2a8a47b06acd9ddae063cbe3d6caf38edeca477c2d1fe2cce"
+},
+{
+"file": "github.com/xo/terminfo/@v/v0.0.0-20220910002029-abceb7e1c41e.zip",
+"sha256": "b8f4270191e08e135e932dfe168769046a4268ec7f3892593b1d773b2c5fa4cf"
+},
+{
+"file": "golang.org/x/exp/@v/v0.0.0-20250305212735-054e65f0b394.mod",
+"sha256": "fc99586a1cc7f04966607a05bdbea14c2bca85761474f985f37cb39621b9536a"
+},
+{
+"file": "golang.org/x/exp/@v/v0.0.0-20250305212735-054e65f0b394.zip",
+"sha256": "18d5e88d3389cbfb181eb9cc36235349129620bfb6df15b1bfd1d936638cd73b"
+},
+{
+"file": "golang.org/x/mod/@v/v0.24.0.mod",
+"sha256": "1fb8ad2f7201cd79bf178578b35aaead1720cab2b8cfea35b99b25b60839f1ef"
+},
+{
+"file": "golang.org/x/mod/@v/v0.24.0.zip",
+"sha256": "1a8ef77bb4d41c1a7d3fa5d0caf2fe599f14eac10f473629e31546f12759b89f"
+},
+{
+"file": "golang.org/x/sync/@v/v0.20.0.mod",
+"sha256": "a3e29e76060bd561060454b1fa2bdcd66674f60c9ca93833b8106355e34c603c"
+},
+{
+"file": "golang.org/x/sync/@v/v0.20.0.zip",
+"sha256": "7179d4d68800f6fdcadb9d4bbf11cbb5df9b40360c89305c203fe20723cbd375"
+},
+{
+"file": "golang.org/x/sys/@v/v0.44.0.mod",
+"sha256": "57f4393ea18d5446a12363b35c23a616d843fa1669c7121a70a2bc3a9677d665"
+},
+{
+"file": "golang.org/x/sys/@v/v0.44.0.zip",
+"sha256": "f1fa1052808e6bd6eb9c5372c053b2370a582532fac5d6a4600e7a6fab190ff3"
+},
+{
+"file": "golang.org/x/term/@v/v0.43.0.mod",
+"sha256": "d901212ab10297286b157086365fc813a4468ac9e7f91737e7c696e38f68fab7"
+},
+{
+"file": "golang.org/x/term/@v/v0.43.0.zip",
+"sha256": "0d12dd77f2c620f236e59421d604f6bcd1f9212a4083a1c0ec13425c67bc6e81"
+},
+{
+"file": "golang.org/x/tools/@v/v0.31.0.mod",
+"sha256": "566ce8b5cec1b511973882565e3da9f60fa14d8bce5837318fb843bb9969e0c7"
+},
+{
+"file": "golang.org/x/tools/@v/v0.31.0.zip",
+"sha256": "5fbbb3a08f85fb7a3d0990d98bc1cd19f921d0df0afbae6c119a0edda752366c"
+},
+{
+"file": "gopkg.in/check.v1/@v/v0.0.0-20161208181325-20d25e280405.mod",
+"sha256": "5c306e0d633cd66a11b40e2e5fbbc6da42110db7d72ea3c1524ceb45ee40c33f"
+},
+{
+"file": "gopkg.in/check.v1/@v/v0.0.0-20161208181325-20d25e280405.zip",
+"sha256": "4e1817f964ca34e545b81afda0325a5e89cf58de2e413d8207c0afddd0fdc15c"
+},
+{
+"file": "gopkg.in/ini.v1/@v/v1.67.2.mod",
+"sha256": "bbaaff022cbbee98f0c099e7217d0bde01261a518980d118423ed656406a5abf"
+},
+{
+"file": "gopkg.in/ini.v1/@v/v1.67.2.zip",
+"sha256": "f54bf21fc1388cd0fff3ccb034b9c681de31966fdcfced7c6c093248c988952b"
+},
+{
+"file": "gopkg.in/yaml.v3/@v/v3.0.0-20200313102051-9f266ea9e77c.mod",
+"sha256": "21579860a20306fcf43b1bd234d1fba319499c77611b71c05f9bf3ba90dab939"
+},
+{
+"file": "gopkg.in/yaml.v3/@v/v3.0.1.mod",
+"sha256": "21579860a20306fcf43b1bd234d1fba319499c77611b71c05f9bf3ba90dab939"
+},
+{
+"file": "gopkg.in/yaml.v3/@v/v3.0.1.zip",
+"sha256": "aab8fbc4e6300ea08e6afe1caea18a21c90c79f489f52c53e2f20431f1a9a015"
+}
+],
+"module": "github.com/clawscli/claws",
+"proxy": "https://proxy.golang.org",
+"version": "v0.18.1"
+}

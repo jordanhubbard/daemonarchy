@@ -1,0 +1,39 @@
+{
+"files": [
+{
+"file": "github.com/golang/protobuf/@v/v1.5.0.mod",
+"sha256": "738cbb1de96b67a6238ac3b8081cd8b1bfb0daebcf6c9bbe8cbdb6d73baecd19"
+},
+{
+"file": "github.com/golang/protobuf/@v/v1.5.0.zip",
+"sha256": "deb3b2ac476a7f74685091fa60c59d50110c7e1d333ea78281422d8441f2411d"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.5.5.mod",
+"sha256": "4036ab5636aa42bd313296cd3bfcb4c88912760c56a9e6655ae422d8767c80da"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.7.0.mod",
+"sha256": "31c874a1d2a18e62b0550f823ce7a575c8dec7f8fd9d4fa1959bb12d7f7c0f14"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.7.0.zip",
+"sha256": "64a9ce046f2c320e3783fba0d1f4a15f8a18f0b009b67bf27f7630919db3f539"
+},
+{
+"file": "golang.org/x/xerrors/@v/v0.0.0-20191204190536-9bdfabe68543.mod",
+"sha256": "aa5e3ec9bb7b9f681609efac019d9de1a7ba7719248ff1eaa27e78882db3d7f5"
+},
+{
+"file": "golang.org/x/xerrors/@v/v0.0.0-20191204190536-9bdfabe68543.zip",
+"sha256": "a93010abd3c4f483710c37fb87511a776942f709b4c1820a28d099d448680390"
+},
+{
+"file": "google.golang.org/protobuf/@v/v1.26.0-rc.1.mod",
+"sha256": "b2c4fe1a66ff5be6eb7c0c5388f080d08821c327ac5cf975dee51d8b0fb49e9f"
+}
+],
+"module": "google.golang.org/protobuf",
+"proxy": "https://proxy.golang.org",
+"version": "v1.36.12"
+}

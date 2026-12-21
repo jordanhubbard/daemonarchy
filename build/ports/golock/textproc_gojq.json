@@ -1,0 +1,75 @@
+{
+"files": [
+{
+"file": "github.com/clipperhouse/stringish/@v/v0.1.1.mod",
+"sha256": "1f6bf9cd22f45b59bf4c7987d69df990d83611c0fe5bf7bdf7d20886eb1b9b81"
+},
+{
+"file": "github.com/clipperhouse/stringish/@v/v0.1.1.zip",
+"sha256": "b64486091fd9c743a51a025c0c171b0d6f43e5a8fbba799e6d3029f79315621f"
+},
+{
+"file": "github.com/clipperhouse/uax29/v2/@v/v2.3.0.mod",
+"sha256": "212b055f6217a66d28656237dbb7f452a133540b5821389c8cd62a56e841be59"
+},
+{
+"file": "github.com/clipperhouse/uax29/v2/@v/v2.3.0.zip",
+"sha256": "511135f99f7f21d94de17848d1fc763be2ba36544ad5a0c1eb24b71f7078e649"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.7.0.mod",
+"sha256": "31c874a1d2a18e62b0550f823ce7a575c8dec7f8fd9d4fa1959bb12d7f7c0f14"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.7.0.zip",
+"sha256": "64a9ce046f2c320e3783fba0d1f4a15f8a18f0b009b67bf27f7630919db3f539"
+},
+{
+"file": "github.com/itchyny/go-yaml/@v/v0.0.0-20251001235044-fca9a0999f15.mod",
+"sha256": "dbd78d5cac235cf27a9c90c39a5f460409c76fde9aeac55d0cbf883234bc8e87"
+},
+{
+"file": "github.com/itchyny/go-yaml/@v/v0.0.0-20251001235044-fca9a0999f15.zip",
+"sha256": "4c9766586642d7feabc425c7fe2d24df5f455368484b4465a2be134e88a25bf6"
+},
+{
+"file": "github.com/itchyny/timefmt-go/@v/v0.1.8.mod",
+"sha256": "b8087605b92c03c9ccf3e73e7d21fa9b039c46beb4b866b41fee784055e31c96"
+},
+{
+"file": "github.com/itchyny/timefmt-go/@v/v0.1.8.zip",
+"sha256": "d3c06a79ebe97f6940f419893873d27c6e139e6882682e710b21da17a12adece"
+},
+{
+"file": "github.com/mattn/go-isatty/@v/v0.0.20.mod",
+"sha256": "1eeabef1b4d98db73c6c2073289163649bc9a044552aca86b9d592fe84eaa1c8"
+},
+{
+"file": "github.com/mattn/go-isatty/@v/v0.0.20.zip",
+"sha256": "f2d5f89ca451577e17464b9bb596dc0d0ecececb5eaa63622c41b57cd0b7b8cc"
+},
+{
+"file": "github.com/mattn/go-runewidth/@v/v0.0.19.mod",
+"sha256": "f18f3c73f59d138fd565f9e019b4187136381589e88507704f4618e42d5af58e"
+},
+{
+"file": "github.com/mattn/go-runewidth/@v/v0.0.19.zip",
+"sha256": "4a99857860b6c26557e6d275d737df8bc29a542cc28fb041d47a417515906876"
+},
+{
+"file": "golang.org/x/sys/@v/v0.38.0.mod",
+"sha256": "f411814d83a96e86781b1dee41c125b9504da5422dba37cc1d63b016ae39cfe2"
+},
+{
+"file": "golang.org/x/sys/@v/v0.38.0.zip",
+"sha256": "dacd7c9aa2b298f966822da214c6d601da08f14d41b29032bcac4bc503887a49"
+},
+{
+"file": "golang.org/x/sys/@v/v0.6.0.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+}
+],
+"module": "github.com/itchyny/gojq",
+"proxy": "https://proxy.golang.org",
+"version": "v0.12.19"
+}

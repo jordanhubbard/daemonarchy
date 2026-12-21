@@ -1,1 +1,1 @@
-exports_files(["lib.bzl"])
+exports_files(["lib.bzl", "gen_world_members.py", "world_exclusions.txt"])

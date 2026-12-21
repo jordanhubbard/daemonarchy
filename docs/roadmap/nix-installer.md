@@ -109,3 +109,74 @@ starts services from the profile: services still come from the base system.
 9. **Group repositories:** daemonarchy-src should call `scripts/nix-set-export.sh` from a //nix:set target (so the
    set is a Bazel output); daemonarchy-ports, daemonarchy-desktop, omarchy and omarchy-freebsd have no set yet, and
    nothing in this change applies to them beyond that.
+
+## The 1.7 installer (INSTALL-001)
+
+The shell backend above was the first step (a set directory, `nix-install`, the 1.6 installer around it). INSTALL-001 replaces
+the 1.6 installer entirely with a Nix-only installer written in Python (standard library only) in `system/installer`
+(`daemonarchy_install`). `bsdinstall`, the distribution sets and `package_backend=pkg` are not carried over; the sources of a
+set are local peers, S3 and GitHub in the [DIST-001](distribution-format.md) format.
+
+**Plan first.** A plan is data: an ordered list of steps (`exec` with an argv list, or `action` performed by the library),
+each with the install phase and stage the install screen already knows (`progress-model.py`), a `destructive` mark and the
+commands that undo it. `python3 -m daemonarchy_install plan ...` prints it as text or JSON without touching a disk or the network.
+
+What exists (PR 1, plan model):
+
+- `config`: one JSON configuration, validated. Password hashes only (a plain password is refused), public SSH keys only, no
+  unknown fields. The dry run shows hashes as `<set>`. The two CRASH-001 opt-ins are fields, off by default.
+- `catalog`: profile catalog (`daemonarchy-profiles/1`: id, architecture, the set digest, ABI, minimum disk and memory) and the
+  summary of a set manifest. A set that mixes ABIs is refused.
+- `layout`: whole-disk GPT with stable numbers (1 ESP, 2 swap, 3 ZFS), no BIOS boot partition, a 1 GiB ESP by default (the
+  entries, kernels and modules of every generation live there: the size and garbage collection are an open BOOT-001
+  decision), a pool with `ROOT/<be>` and the datasets that every boot environment shares (`nix`, `home`, `tmp`, `var/*`). It refuses the install
+  medium, a disk with mounted partitions, a disk below the profile's minimum, and a whole-disk erase that was not confirmed by name.
+- `bootentry`: one entry per generation, `daemonarchy-boot-entry/1`, a line-oriented format a freestanding loader can read.
+  **Provisional**: the BOOT-001 specification (P0) does not exist yet and may change it.
+- `plan`: refuses a wrong architecture, too little memory or disk, a set that is not the one the catalog names, a set whose
+  signature was not verified (an unsigned development set only with `allow_unsigned_dev`, and marked), and a pool too small for the set.
+  It writes the **interim** 1.6 loader to the ESP, marked as such, with the entry for the BOOT-001 loader beside it.
+
+What PR 2 adds (`apply`, `verify`, `ed25519`, `pkglayout`, `capacity`, `distlib`), all tested on a scratch target directory:
+
+- `Runner.run(plan)`: executes the steps. Disk commands are `exec` steps (argv lists, no shell); the rest are handlers.
+  A failed step runs the undo commands of the completed steps in reverse (destroy the pool, remove the partition table) and
+  raises `InstallFailed` naming the step; an undo command that fails is reported, not hidden. `keep_on_failure` undoes nothing and
+  keeps a state file (bound to the plan's digest) so that `run(plan, resume=True)` continues after the last good step without
+  erasing the disk again. An interrupted fetch resumes by itself: `dist.unpack` skips every path already verified into the store
+  and the half-written `.dist-*` leftovers are removed first.
+- **Signatures.** Public keys only (`trusted_keys`, `name:base64`). Every path manifest's Nix fingerprint signature must verify under
+  a trusted key before any chunk is fetched, and so must the set manifest (message `daemonarchy-dist-set/1 <digest>`; **provisional**,
+  SIGN-001 has not fixed the set-signature message). Ed25519 verification is pure Python (RFC 8032, checked against the RFC vector);
+  the installer holds no signing code and reads no key. An unsigned set installs only with `allow_unsigned_dev`, and is marked.
+- **Fetch and unpack** go through `build/dist/dist.py` (the one implementation of DIST-001): several sources in order, `discover` for
+  local peers, every chunk and every narHash checked.
+- **File layout** (`layout-files`): the `install-manifest` format of `nix-install` (real modes, links; refuses `..`, absolute names,
+  symbolic-link parents, a file installed by two packages), written atomically, with records for `verify`.
+- **Generation 1**: a `<hash>-daemonarchy-system-<profile>` store path naming the set's paths, `system-1-link` and `system`.
+  Installing the same set again adds no generation.
+- **Boot**: the kernel and the ZFS modules copied from the set's `boot/kernel` to `EFI/.../nix/gen-1` on the ESP, the entry and the
+  default file, and the 1.6 loader from the medium as the interim loader. A set without a kernel is refused.
+- **Configuration**: `etc/rc.conf.local`, `boot/loader.conf.local`, `etc/fstab`, resolver, time zone, `nix.conf` with the trusted public
+  keys; the CRASH-001 choices and a `0700` review queue directory (nothing is filed); accounts through `pw -R` with the password hash
+  passed on standard input, never on a command line, and SSH keys in `authorized_keys` at `0600`.
+- **Counterfeit-capacity check** ported from the 1.6 installer.
+
+What PR 3 adds (`inventory`, `frontend`, the `install` and `interactive` commands, `python3 -m daemonarchy_install`):
+
+- **Unattended**: `install --config FILE` resolves the catalog (`--catalog FILE`, or `profiles.json` at the first source), summarises the set
+  from the sources (manifests only) with its signature **checked**, builds the plan and runs it; `--dry-run` prints it. Exit status 0 installed,
+  1 failed (after rollback, or with the target kept under `--keep-on-failure`, resumable with `--resume`), 2 refused before anything was
+  written, 3 cancelled. The catalog is not signed itself: it can only point to a set, and a set is installed only if a trusted key signed it.
+- **Interactive**: `interactive` asks for profile, disk (only a disk that is not mounted, not in a pool and not the medium is offered, and the
+  erase is confirmed by typing its name), host name, account, passwords (no echo; hashed with `openssl passwd -6` on standard input; only
+  the hash is kept), time zone, network, and the two CRASH-001 opt-ins after the privacy statement (both default to no, and nothing is
+  filed). Plain prompts, or `--bsddialog` (the optional UI library). `--save-config` writes the answers to a `0600` file.
+- **Disks** (`inventory`): parsers for `geom disk list`, `geom label status`, `mount` and `zpool status`; labels are mapped to disks. A mounted
+  device that maps to no disk is reported. Removable media are not detected yet.
+- **Progress**: the runner emits `@@target`, `@@phase`, `@@step`, `@@plan` and `@@progress` lines, and the tests feed them to `progress-model.py`
+  itself: no warnings, the phases in order, the counter reaching its total. The counters are bytes of the set as unpacked.
+
+What does not exist yet: any install on a real or virtual disk (PR 4); the `bsddialog` prompter was tested against a fake, not on a terminal. The disk commands (`gpart`, `zpool`,
+`zfs`, `newfs_msdos`) are recorded by the tests, not run, so their arguments are unproven on a real system until PR 4. The kernel and
+modules on the ESP assume the BOOT-001 decisions (preloaded ZFS modules, entry size) that are still open.

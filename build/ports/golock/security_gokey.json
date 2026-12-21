@@ -1,0 +1,47 @@
+{
+"files": [
+{
+"file": "golang.org/x/crypto/@v/v0.45.0.mod",
+"sha256": "6eee774fe69c286329ac0ae96c550a53f62dc1ad320b34d2b72e89e7f72c28a9"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.45.0.zip",
+"sha256": "416335b9102df16747b29fe58d034d6d9fb70af314740136fb0a37ae8c568705"
+},
+{
+"file": "golang.org/x/net/@v/v0.47.0.mod",
+"sha256": "da7ab98f71cb7ee5dd3766ed0f29d7088c9d62bc137b8fd286ebdb3d236c67c4"
+},
+{
+"file": "golang.org/x/net/@v/v0.47.0.zip",
+"sha256": "3444c04eff1dc7a41a6386cb6a0b0b1facebfc7e222bae523043ed4b14039f76"
+},
+{
+"file": "golang.org/x/sys/@v/v0.38.0.mod",
+"sha256": "f411814d83a96e86781b1dee41c125b9504da5422dba37cc1d63b016ae39cfe2"
+},
+{
+"file": "golang.org/x/sys/@v/v0.38.0.zip",
+"sha256": "dacd7c9aa2b298f966822da214c6d601da08f14d41b29032bcac4bc503887a49"
+},
+{
+"file": "golang.org/x/term/@v/v0.37.0.mod",
+"sha256": "82fa6b9d3e006d323ac291b2bbd828a78699c4cdd4d81607771d1b91d8b9d28e"
+},
+{
+"file": "golang.org/x/term/@v/v0.37.0.zip",
+"sha256": "ffd8a74e9a9fd13e1080fa4e8f807693e438fda98f336992cb2a2420d2e95e61"
+},
+{
+"file": "golang.org/x/text/@v/v0.31.0.mod",
+"sha256": "e8cbf2786e3b3608e10dabd2c5e3fa9cc8d12451178f0c6008251d038d5e4e37"
+},
+{
+"file": "golang.org/x/text/@v/v0.31.0.zip",
+"sha256": "10d76a358ae35fae9523ffef7b378ec30f2e73bc3f99ba40e46a6cb722ad888a"
+}
+],
+"module": "github.com/cloudflare/gokey",
+"proxy": "https://proxy.golang.org",
+"version": "v0.2.1"
+}

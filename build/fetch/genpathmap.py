@@ -105,6 +105,16 @@ PORT_DOMAIN = {
     "japanese": "apps", "korean": "apps", "polish": "apps", "portuguese": "apps", "russian": "apps", "ukrainian": "apps",
 }
 # Per-origin overrides: out-of-tree kernel modules are drivers, not packages; Linux base images are Linux compat.
+# Ports whose in-tree (src) counterpart wins (monorepo-dedupe-decisions.md): core libraries and tools that core code links.
+PORT_IN_TREE = {
+    "archivers/libarchive": "in-tree libarchive (core)",
+    "archivers/zstd": "in-tree zstd (core compression library)",
+    "archivers/liblz4": "in-tree lz4 (core compression library)",
+    "archivers/zlib-ng": "in-tree zlib (core compression library)",
+    "devel/googletest": "in-tree googletest (test framework)",
+    "dns/ldns": "in-tree libldns (libssh links it)",
+    "devel/gmake": "1.7 has no make",
+}
 PORT_OVERRIDES = [("graphics/*-kmod", "drivers/linux"), ("*/linux_base-*", "pkgs/linux-compat"), ("*/linux-*", "pkgs/linux-compat")]
 
 
@@ -208,6 +218,9 @@ def main(argv=None):
     for o in sorted(set(origins)):
         cat, _, port = o.partition("/")
         if cat == "ports-mgmt":
+            continue
+        if o in PORT_IN_TREE:
+            excl.append({"from_repo": PORTS, "prefix": o, "reason": "port not carried: " + PORT_IN_TREE[o]})
             continue
         dom = None
         for g, d in PORT_OVERRIDES:

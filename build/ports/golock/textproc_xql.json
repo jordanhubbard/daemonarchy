@@ -1,0 +1,155 @@
+{
+"files": [
+{
+"file": "github.com/!azure!a!d/microsoft-authentication-library-for-go/@v/v1.10.1.mod",
+"sha256": "1e649668e3f2fca9fcd26cb8bba22ff301c0f2431150da6670f902c83e9458a8"
+},
+{
+"file": "github.com/!azure!a!d/microsoft-authentication-library-for-go/@v/v1.10.1.zip",
+"sha256": "adc8dd050c3f5b194f49b40ff9c9138da3e67b112f76c1fb77d8ce650def4e41"
+},
+{
+"file": "github.com/clipperhouse/uax29/v2/@v/v2.7.0.mod",
+"sha256": "f3c5f4e4f9e7fb16aea5fd9dc5f24c3ff9c157b1a67576c0f2140117589507a0"
+},
+{
+"file": "github.com/clipperhouse/uax29/v2/@v/v2.7.0.zip",
+"sha256": "67b1278f1ffb4e4d783a390e48fe7396864650138e785d4b4bfca5914333f761"
+},
+{
+"file": "github.com/excelano/atrest/@v/v0.3.0.mod",
+"sha256": "9c6e64fd0d99a10ef9ee711410b8caef8d1040d867d65aacc246a7e2ef0675d4"
+},
+{
+"file": "github.com/excelano/atrest/@v/v0.3.0.zip",
+"sha256": "6e97233a9244fd9351667bc6083ffb4095b6a84c1f99edd4222b4dfadbdbbfe2"
+},
+{
+"file": "github.com/excelano/encsniff-go/@v/v0.2.0.mod",
+"sha256": "8668488b9c64c137c7cd39b56f571fcdc8f59d0da5b805da8c563bc782ab43f6"
+},
+{
+"file": "github.com/excelano/encsniff-go/@v/v0.2.0.zip",
+"sha256": "b6ea1229a1ac1286a2817305341b6659144d4f02255ba62081b0dc26e470c7d9"
+},
+{
+"file": "github.com/excelano/graphauth/@v/v0.2.0.mod",
+"sha256": "695677d9507d0da7397ab31f5c471c1b7e9bfabe4b891794ab3d0688c2420396"
+},
+{
+"file": "github.com/excelano/graphauth/@v/v0.2.0.zip",
+"sha256": "54e789a2a96025dcf331df894aa10029d45aa12b2f2b02ae07cbc883fde9cc8d"
+},
+{
+"file": "github.com/godbus/dbus/v5/@v/v5.2.4.mod",
+"sha256": "d008ac84f404c6fbc7a1f378099dd21794843d10d6cdc129cfc403d39656f5a6"
+},
+{
+"file": "github.com/godbus/dbus/v5/@v/v5.2.4.zip",
+"sha256": "2a3a2996c274cbb735aa7f634dbcc0b292c0dff154447896d3a95955d078fb83"
+},
+{
+"file": "github.com/golang-jwt/jwt/v5/@v/v5.3.1.mod",
+"sha256": "ce98fa479154259db056ded8254a6ae9c66f2b42e613e76ba0f026699b5e542f"
+},
+{
+"file": "github.com/golang-jwt/jwt/v5/@v/v5.3.1.zip",
+"sha256": "5c9a74494e2bc746cee56558b5473252af5767f7ea4044caa9ea0fa2a056fec7"
+},
+{
+"file": "github.com/google/uuid/@v/v1.6.0.mod",
+"sha256": "73da47b6338b00a082fd451aa35a3273d3adc09b8e9bba98dab01091e402af6e"
+},
+{
+"file": "github.com/google/uuid/@v/v1.6.0.zip",
+"sha256": "d0f02f377217f42702e259684e06441edbf5140dddcc34ba9bea56038b38a6ed"
+},
+{
+"file": "github.com/kylelemons/godebug/@v/v1.1.0.mod",
+"sha256": "1605871e895331a39f5952559ebbc91228d86b8100354f857b562866eca5bb13"
+},
+{
+"file": "github.com/kylelemons/godebug/@v/v1.1.0.zip",
+"sha256": "dbbd0ce8c2f4932bb03704d73026b21af12bd68d5b8f4798dbf10a487a2b6d13"
+},
+{
+"file": "github.com/mattn/go-runewidth/@v/v0.0.31.mod",
+"sha256": "9091c793e255036ba8ced617fa3225972a745eaee5cad4cf264c1576e5c1347e"
+},
+{
+"file": "github.com/mattn/go-runewidth/@v/v0.0.31.zip",
+"sha256": "96e004d61b6755f0190ae250c3ce8aa2d2e73968d0b31236f4dc54477d65bc00"
+},
+{
+"file": "github.com/montanaflynn/stats/@v/v0.7.0.mod",
+"sha256": "8d3ddfb92635e5fbc36f2c33e8e3d0d30633733c8071e7982754f96a7affa858"
+},
+{
+"file": "github.com/montanaflynn/stats/@v/v0.7.0.zip",
+"sha256": "661546beb7c49f92a2c798709323f5cb175251bc359c061e5933071679f9b2ef"
+},
+{
+"file": "github.com/peterh/liner/@v/v1.2.3.mod",
+"sha256": "3ecdd93c94844c65bda15ffbde922aa734f6a021820ed472d45ff7f5b0dfa4c2"
+},
+{
+"file": "github.com/peterh/liner/@v/v1.2.3.zip",
+"sha256": "16f1031cd5816dcc2c310c6a05f042adde9e98ad75c0ef775ff0682c84e94522"
+},
+{
+"file": "github.com/pkg/browser/@v/v0.0.0-20240102092130-5ac0b6a4141c.mod",
+"sha256": "6600c2386895b44c985cb3cfcabe72f09b259674995cf4b51628ca461575a1b2"
+},
+{
+"file": "github.com/pkg/browser/@v/v0.0.0-20240102092130-5ac0b6a4141c.zip",
+"sha256": "8524ae36d809564d1f218978593b5c565cf3ee8dccd035d66b336ad0c56e60d1"
+},
+{
+"file": "golang.org/x/net/@v/v0.34.0.mod",
+"sha256": "857ae8cc11c0bbdd6ee7369f205402aa354a7493801fb3e837285c403d8b1019"
+},
+{
+"file": "golang.org/x/net/@v/v0.34.0.zip",
+"sha256": "49c43b74811dc9864fe35dcfcc8b1c64917d2cce30882adde4f86a981465b594"
+},
+{
+"file": "golang.org/x/sync/@v/v0.24.0.mod",
+"sha256": "febf4fed5dc12c0de24528f7065bf071cc74a2424070194aaf24617b91066cda"
+},
+{
+"file": "golang.org/x/sync/@v/v0.24.0.zip",
+"sha256": "ca3fcf3ea8259e75891f7947e1a816a5b89402c542d45d8bbbd9e061b0c58019"
+},
+{
+"file": "golang.org/x/sys/@v/v0.1.0.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.49.0.mod",
+"sha256": "9522f4c9806d1c26586ea80fa56292929bd295865e71981927f52996c6b1c831"
+},
+{
+"file": "golang.org/x/sys/@v/v0.49.0.zip",
+"sha256": "e73a06591ca0d7016ce3ccb45c36a8ed7128468aecc1a357f94d815c760c6b31"
+},
+{
+"file": "golang.org/x/term/@v/v0.47.0.mod",
+"sha256": "cfc437810b8822bf57ca3ea4e39ebd418dd5671d72f2b110ce5a3164fa541b0b"
+},
+{
+"file": "golang.org/x/term/@v/v0.47.0.zip",
+"sha256": "d990d5ab94dfa41ba980645b721bba7490064337a01bb03e6cacace70e8df0bf"
+},
+{
+"file": "golang.org/x/text/@v/v0.21.0.mod",
+"sha256": "c015af74697b915ad4190be27cf6f5bbe02a158accef0dbcd4a42a10002df496"
+},
+{
+"file": "golang.org/x/text/@v/v0.21.0.zip",
+"sha256": "be3db791651af6f2cb0225aa5d5578c23149b2017246ba8e59586080baadd612"
+}
+],
+"module": "github.com/excelano/xql",
+"proxy": "https://proxy.golang.org",
+"version": "v1.13.2"
+}

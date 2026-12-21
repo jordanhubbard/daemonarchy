@@ -1,0 +1,63 @@
+{
+"files": [
+{
+"file": "github.com/alecthomas/assert/v2/@v/v2.11.0.mod",
+"sha256": "affdd4e877804b0c227bfac5db50af91ef501e7b6d4befad53f90978d8635e1c"
+},
+{
+"file": "github.com/alecthomas/assert/v2/@v/v2.11.0.zip",
+"sha256": "87ddcb6a9c42228ba1b3b61c581bf2ff358f014078bd274b8ff5b47f7a4759eb"
+},
+{
+"file": "github.com/alecthomas/kong/@v/v1.15.0.mod",
+"sha256": "29b0d692b7ac157c1bf58ab8f9e0439956d9148df86dbd52114514d3595c4046"
+},
+{
+"file": "github.com/alecthomas/kong/@v/v1.15.0.zip",
+"sha256": "40af0f7342da8b195cfa4b95abec2120201fca16c1563e08dbf60efb8583f9e0"
+},
+{
+"file": "github.com/alecthomas/repr/@v/v0.5.2.mod",
+"sha256": "2bf2cbe500e28f4ba81107985bf0f311221c5889aefb926d52306068894432b4"
+},
+{
+"file": "github.com/alecthomas/repr/@v/v0.5.2.zip",
+"sha256": "2320e5c47df0fa1fe52583c8574dc0947381ea6bb293d67de572346e47d0cea3"
+},
+{
+"file": "github.com/hajimehoshi/go-mp3/@v/v0.3.4.mod",
+"sha256": "eddf0f67660098aa6879ce8c04b7c3aa76a87d096e780e36994e50b28fdfca27"
+},
+{
+"file": "github.com/hajimehoshi/go-mp3/@v/v0.3.4.zip",
+"sha256": "c14676f9e3fdafe7bbb107e1dd65953a558cbef2346e4955d993f7bf2998e311"
+},
+{
+"file": "github.com/hajimehoshi/oto/v2/@v/v2.3.1.mod",
+"sha256": "ccfeb6428006548d310826021aa479a016b29d2232e0362c9cc6eb3a4a9aaa30"
+},
+{
+"file": "github.com/hajimehoshi/oto/v2/@v/v2.3.1.zip",
+"sha256": "e272de92dd45999067e6c0899137d2fe429fc18db79dca1b107bae68bd1ee45b"
+},
+{
+"file": "github.com/hexops/gotextdiff/@v/v1.0.3.mod",
+"sha256": "a947dd8b78793dd398ea20adee1f7d33ccf2767dbf8ee6b3cd77b71f19e6fb9b"
+},
+{
+"file": "github.com/hexops/gotextdiff/@v/v1.0.3.zip",
+"sha256": "a10c3942f09bc5132268d22d4bb9d0c1849122d533fe8cdf65ea69da05cebbaf"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20220712014510-0a85c31ab51e.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20220712014510-0a85c31ab51e.zip",
+"sha256": "55eee4574c09b9156ce7d517b14533007eb63fdba0046a67b06e5a6ec7a1e7ad"
+}
+],
+"module": "github.com/steipete/songsee",
+"proxy": "https://proxy.golang.org",
+"version": "v0.1.1"
+}

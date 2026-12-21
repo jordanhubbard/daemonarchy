@@ -1723,6 +1723,7 @@ remains open; report files do not establish a passing gate.
 - **Completion prerequisites:** none
 - **Implementation:**
   - [ ] Stand up unified //build/{rules,nix,toolchain,sysroot,cache,fetch} core with PkgOutputInfo, nix_pkg and nix_system_index; import //kernel (with //kernel/linuxabi and //kernel/linuxdrv KBI contract), //drivers/{native,linux} and //boot; migrate deduplicated //pkgs/<domain>/<name> closures, //profiles and //images; unify Literate AI 1.5.2 Component ownership and archive legacy 1.6.x split repos.
+  - [x] Nix layer and world wiring of the import (slice `nix`, `build/gen_world_members.py`, `build/check-world.sh`, `build/nix/check_nix.py`; see [import mechanics](monorepo-import-mechanics.md#slice-nix-and-the-world-wiring-glue-for-every-slice)); proposal for layout-independent Nix and cache keys: [component identity](component-identity-namespace.md) (design only, awaiting operator decision)
 - **Evidence:**
   - [ ] Pending: unified Bazel + Nix build/index tests and Phase 1 vertical slice on macOS/Linux/FreeBSD, followed by amd64 and aarch64 native kernel/package/ISO/Docker/driver QEMU and hardware acceptance receipts.
 
@@ -1744,3 +1745,48 @@ remains open; report files do not establish a passing gate.
   - [ ] P6: the hardware bring-up experiment loop and network console on the new loader; retire the 1.6 loader.
 - **Evidence:**
   - [ ] Pending: P1 to P6 receipts. Today only the scoping document exists.
+
+### [ ] CRASH-001 — Opt-in anonymous issue filing for installation and runtime defects in Daemonarchy software
+
+- **Priority:** P1
+- **Owner:** installer, desktop, core runtime
+- **Direction:** Offer two opt-ins, one at install time and one at run time, that file a GitHub issue against the `daemonarchy` monorepo when a hardware or software defect is met. Nothing is ever filed without the user's explicit confirmation of the specific report. Operator request, 2026-12-20.
+  - **Installation:** the installer asks once whether it may file an issue if the installation crashes or fails, or hits a hardware defect. A second, separate opt-in files a report when a specific hardware platform installs successfully, so that success is measured as well as failure. Both are off by default and can be changed later.
+  - **Runtime:** a Daemonarchy crash manager watches only software the Daemonarchy project provides. Software that comes from external sources is not covered. When a covered program crashes, a desktop pop-up asks the user to confirm filing an issue for that crash. Without the confirmation nothing leaves the machine.
+  - **Anonymity:** every report is scrubbed of personally identifiable information and anonymised before filing. The user can see exactly what will be sent before confirming.
+- **Conclusion:** Request recorded; no design or code exists yet. Operator decisions of 2026-12-20: reports are filed with the user's own GitHub account, so each report waits in a local review queue until the user has set up and authenticated that account; de-duplication and the privacy disclosure are part of the feature; the other proposals below are accepted. The channel is therefore decided; no relay and no credential ship with the system.
+- **Depends on:** MONO-001, the Daemonarchy installer (replaces `bsdinstall`)
+- **Completion prerequisites:** none beyond the dependencies.
+- **Decisions:**
+  - Scrubbing method: build each report from an allowlist of fields (hardware and platform identifiers such as PCI and USB ids, DMI product and board names, firmware version, kernel and package versions, symbolised stack trace, error and exit codes) instead of removing sensitive text from free-form logs. Never attach core dumps, memory, environment, command lines, home paths, hostnames, user names, network addresses, serial numbers, MAC addresses or disk labels. Log excerpts, if any, pass the same allowlist and a redaction filter, and the redacted text is shown to the user.
+  - Filing channel (decided): the user submits each report with their own GitHub account. Authenticating is an extra step, so every confirmed report is stored in a local queue for review, already scrubbed, and nothing is sent. When the user later signs in to GitHub, the queue is shown for a final review and each report is filed only after the user approves it. The user can edit or delete a queued report at any time, and the queue has a size and age limit. No GitHub credential and no relay are shipped.
+  - Duplicate handling: file one issue per crash signature (program, version, build id, top stack frames) and add a count or a comment to an existing issue instead of opening a new one.
+  - Success reports: one per hardware platform and release, not per boot, labelled so they can be counted and filtered apart from defects.
+  - Crash scope: the crash manager is part of the Daemonarchy base system and covers only packages from the Daemonarchy namespace.
+  - Privacy statement: a plain description of what is collected, shown at the opt-in and linked from the pop-up, is part of the feature.
+- **Implementation:**
+  - [ ] Specification: report schema, the field allowlist, the scrubber and the privacy statement, with the open decisions closed.
+  - [ ] Scrubber library with tests that seed reports with PII (user and host names, paths, addresses, serial numbers, MACs, tokens) and fail if any survives.
+  - [ ] Installer: the two opt-ins and the failure and success report flows, with a preview before sending.
+  - [ ] Crash manager and desktop confirmation pop-up for Daemonarchy-provided programs only.
+  - [ ] Local review queue, the later GitHub sign-in step and filing with the user's own account; duplicate handling (search for an existing issue with the same signature before filing).
+  - [ ] Settings to review and revoke each opt-in.
+- **Evidence:**
+  - [ ] Pending: scrubber test results, installer and pop-up receipts on amd64 and aarch64, and a filed test issue. Today only this entry exists.
+
+### [ ] INSTALL-001 — The Daemonarchy 1.7 installer: install Nix package sets onto a new system
+
+- **Priority:** P0
+- **Owner:** installer
+- **Direction:** Replace `bsdinstall` and the 1.6 distribution-set and `pkg` install path with a Nix-only installer (operator decisions, 2026-12-20). The installer fetches a signed set in the [DIST-001](distribution-format.md) format from local peers, S3 or GitHub, verifies it, unpacks it into `/nix/store` on a ZFS pool with boot environments, creates generation 1, and writes a boot entry per generation for the BOOT-001 loader. Until that loader exists it installs the 1.6 loader as a marked interim. amd64 and aarch64 only; `bsddialog` stays as an optional UI library; the CRASH-001 opt-ins are stored but nothing is filed.
+- **Design and status:** [The installer's Nix backend](nix-installer.md), section "The 1.7 installer (INSTALL-001)".
+- **Depends on:** DIST-001, MONO-001 (for the final package set), BOOT-001 (for the loader)
+- **Implementation:**
+  - [x] Plan model: configuration, catalog, disk layout, boot entry format (provisional) and dry-run output, a pure library in `system/installer` (`tests/installer-plan.py`).
+  - [x] Package installation on a scratch target: fetch and verify a set with `dist.py`, signature check against public keys, unpack, file layout, generation 1, boot entry, configuration files, accounts, resume and rollback of a failed install (`system/installer`, `tests/installer-apply.py`). The disk commands are recorded, not run: nothing was installed on a disk yet.
+  - [x] Front ends: unattended (configuration file) and interactive console (plain or `bsddialog`), with the progress events `progress-model.py` reads (`tests/installer-frontend.py`). The `bsddialog` path was tested against a fake only.
+  - [ ] End-to-end installs of a small set onto a blank virtual disk in QEMU, amd64 and aarch64, and a boot of the result.
+  - [ ] Switch the installer medium and release documents to it (`docs/installer-reference.md`, getting started) when an image carries a set.
+- **Evidence:**
+  - [x] `python3 tests/installer-plan.py` (28 tests) and `python3 tests/installer-apply.py` (20 tests, with a real signed DIST-001 set) and `python3 tests/installer-frontend.py` (20 tests) pass on Linux (Python 3.15.2), FreeBSD amd64 and FreeBSD arm64 (Python 3.12.16). Not yet run under Bazel (`//tests:installer_plan_py`, `installer_apply_py` and `installer_frontend_py` are registered).
+  - [ ] Pending: install receipts in QEMU on both architectures.

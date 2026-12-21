@@ -5,15 +5,6 @@
     "fs_image"
   ],
   "prune_excluded_labels": true,
-  "filter_member_lists": [
-    {
-      "from": "build/world_members.bzl",
-      "to": "build/world_members.bzl",
-      "roots": [
-        "lib"
-      ]
-    }
-  ],
   "select": [
     "lib"
   ]

@@ -1,0 +1,87 @@
+{
+"files": [
+{
+"file": "git.sr.ht/~ft/cue/@v/v0.0.0-20230531155034-e71fe25ac6a1.mod",
+"sha256": "4defdea15ee343e3ab8ed534f4f4f38b91df58f22e7b8189a70e89dc85f27913"
+},
+{
+"file": "git.sr.ht/~ft/cue/@v/v0.0.0-20230531155034-e71fe25ac6a1.zip",
+"sha256": "5e24d2905683d81310f11410c3779c03e92a04c37a58b45ab35a823df976df28"
+},
+{
+"file": "github.com/asdfsx/gochardet/@v/v0.0.0-20170222172924-16496b196583.mod",
+"sha256": "283c046f8b88b3132ec4db71825548ee82269e2f7cd0c4f4867d85d85693dd73"
+},
+{
+"file": "github.com/asdfsx/gochardet/@v/v0.0.0-20170222172924-16496b196583.zip",
+"sha256": "c0beb075ea767d620182c2bb50de1d134809a12f419535e199a5a92f70f7f7db"
+},
+{
+"file": "github.com/gammazero/deque/@v/v0.2.1.mod",
+"sha256": "1ecf4871d24581bcf78c0fbe0060db7796a7cb529e64f0e173b45f03f980db09"
+},
+{
+"file": "github.com/gammazero/deque/@v/v0.2.1.zip",
+"sha256": "58c78bddae934ce0ecd52b15d5ca3ed664c68aa2e8f02fee422586bb89a5a0ad"
+},
+{
+"file": "github.com/gammazero/workerpool/@v/v1.1.3.mod",
+"sha256": "cb9cfcae3a05bad49dda9a16450a67973472c32840531f3db6abdd7629cff74a"
+},
+{
+"file": "github.com/gammazero/workerpool/@v/v1.1.3.zip",
+"sha256": "86f1586772fbef82eb10c1000b6b97f5e680478341422726481c3f78707e39ce"
+},
+{
+"file": "github.com/saintfish/chardet/@v/v0.0.0-20120816061221-3af4cd4741ca.mod",
+"sha256": "79d8ef5a1ae5741117dd85991889288d56e947355275a45bbbc23b8e160da092"
+},
+{
+"file": "github.com/saintfish/chardet/@v/v0.0.0-20120816061221-3af4cd4741ca.zip",
+"sha256": "d9cb0e35c88fbf91a409db0626f2e8ae9db305cf95dc3469dc7d089a8432c9c3"
+},
+{
+"file": "go.uber.org/goleak/@v/v1.1.12.mod",
+"sha256": "55cb0bd834f73dfae0e9b738c7456a145c6e3a3300732136d55a5805756f7e03"
+},
+{
+"file": "go.uber.org/goleak/@v/v1.1.12.zip",
+"sha256": "f5fc7bbea7c833657e91cad392ba524d25d95bb1e32a1f63e8d4b8cbc69fc9c9"
+},
+{
+"file": "golang.org/x/mod/@v/v0.8.0.mod",
+"sha256": "624567459c6e9947ac4abde0b7034ee61dcbb6a9373f5970094c0bb3e8121964"
+},
+{
+"file": "golang.org/x/mod/@v/v0.8.0.zip",
+"sha256": "4ae8176799d8cda819e70731ba6855735003e7e4930436e34584c75c96c496e0"
+},
+{
+"file": "golang.org/x/sys/@v/v0.5.0.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.5.0.zip",
+"sha256": "cf47336ac1bf675fa6d6dd5ac5399b0143c513404c449fa3f3380a58123c7908"
+},
+{
+"file": "golang.org/x/text/@v/v0.14.0.mod",
+"sha256": "971579f17e9abc5926ab76214f533bd517cf4925c885243ac4755a1a0a7c69ef"
+},
+{
+"file": "golang.org/x/text/@v/v0.14.0.zip",
+"sha256": "b9814897e0e09cd576a7a013f066c7db537a3d538d2e0f60f0caee9bc1b3f4af"
+},
+{
+"file": "golang.org/x/tools/@v/v0.6.0.mod",
+"sha256": "830ed78dcd3e9927c412e2641230308447749d513d31024d276e2443b2016609"
+},
+{
+"file": "golang.org/x/tools/@v/v0.6.0.zip",
+"sha256": "9a29c8904c2acd4b65825e916cbdaf417086f35bb68c54af9a6283a0e1341e85"
+}
+],
+"module": "git.sr.ht/~ft/unflac",
+"proxy": "https://proxy.golang.org",
+"version": "v0.0.0-20240408174655-b5026a6dfc5a"
+}

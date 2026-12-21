@@ -160,6 +160,24 @@ class RewriteTest(unittest.TestCase):
         self.assertIn('"//pkgs/core/libc:c"', o)
 
 
+class PortsIndexTest(unittest.TestCase):
+    def test_pkg_added_labels_mapped_unmapped_dropped(self):
+        pm = mi.PathMap({"prefix_rules": [
+            {"from_repo": "daemonarchy-ports", "from_prefix": "net/foo/", "to_prefix": "pkgs/net/foo/"},
+            {"from_repo": "daemonarchy-ports", "from_prefix": "bazel/", "to_prefix": "build/ports/"}]})
+        rw = mi.Rewriter(pm, "daemonarchy-ports", "/nonexistent", set())
+        idx = {"net/foo": {"dists": [], "golock": "//bazel/golock:net_foo.json"}, "ports-mgmt/pkg": {"dists": []}}
+        out = json.loads(mi.rewrite_ports_index(json.dumps(idx), pm, "daemonarchy-ports", rw))
+        self.assertEqual(list(out), ["net/foo"])
+        self.assertEqual(out["net/foo"]["pkg"], "pkgs/net/foo")
+        self.assertEqual(out["net/foo"]["golock"], "//build/ports/golock:net_foo.json")
+
+
+class OriginsBzlTest(unittest.TestCase):
+    def test_table(self):
+        self.assertIn('"net/foo": "//pkgs/net/foo",', mi.origins_bzl(json.dumps({"net/foo": {"pkg": "pkgs/net/foo"}})))
+
+
 class ImportTest(unittest.TestCase):
     def make_src(self, root, echo_c="int main(){return 0;}\n"):
         write(root, "bin/echo/BUILD.bazel", 'load("//nix:defs.bzl", "nix_package")\ncc_binary(name = "echo", srcs = ["echo.c"], deps = ["//lib/libc:c"])\nnix_package(name = "echo_nix")\n')
@@ -182,6 +200,33 @@ class ImportTest(unittest.TestCase):
             rc = mi.main(["import", "--repo", SRC, "--source", src, "--commit", commit, "--slice", slice_file, "--dest", dest, "--path-map", mapfile])
         self.assertFalse(rc)
         return json.loads(out.getvalue())
+
+    def test_labels_only_keeps_origin_names(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            write(src, "bin/echo/BUILD.bazel", "")
+            write(src, "bin/x.bzl", 'ROWS = ["bin/echo|1"]\nL = "//bin/echo:echo"\n')
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            sl = os.path.join(t, "lo.json")
+            wr(sl, json.dumps({"select": ["bin/echo", "bin/x.bzl"], "labels_only": ["bin/x.bzl"]}))
+            self.run_import(src, dest, mapfile, sl)
+            with open(os.path.join(dest, "pkgs/core/x.bzl")) as f:
+                body = f.read()
+            self.assertIn('"bin/echo|1"', body)
+            self.assertIn('"//pkgs/core/echo:echo"', body)
+
+    def test_replace_text_header(self):
+        with tempfile.TemporaryDirectory() as t:
+            src, dest = os.path.join(t, "src"), os.path.join(t, "mono")
+            write(src, "bin/echo/BUILD.bazel", "# Generated. Do not edit; edit the Makefile.\n")
+            mapfile = os.path.join(t, "map.json")
+            wr(mapfile, json.dumps(MAP))
+            sl = os.path.join(t, "hdr.json")
+            wr(sl, json.dumps({"select": ["bin/echo"], "replace_text": [{"from": "Do not edit; edit the Makefile.", "to": "Imported from daemonarchy-ports."}]}))
+            self.run_import(src, dest, mapfile, sl)
+            with open(os.path.join(dest, "pkgs/core/echo/BUILD.bazel")) as f:
+                self.assertEqual(f.read(), "# Generated. Imported from daemonarchy-ports.\n")
 
     def test_end_to_end_deterministic_and_minimal(self):
         with tempfile.TemporaryDirectory() as t:
@@ -343,6 +388,27 @@ class ImportTest(unittest.TestCase):
             rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
             out = rw.text('x = cc_library(includes = [".", "../../lib/libm"])', "bin/a/BUILD.bazel", "pkgs/core/a/BUILD.bazel")
             self.assertEqual(out, 'x = cc_library(includes = [".", "../../libs/libm"])')
+    def test_component_lists_keep_only_imported_entries(self):
+        m = json.loads(json.dumps(MAP))
+        m["prefix_rules"].append({"from_repo": SRC, "from_prefix": "nix/", "to_prefix": "build/nix/world/"})
+        pm = mi.PathMap(m)
+        text = (
+            'COMPONENTS = [\n    # echo\n    {\n        "dir": "bin/echo",\n        "files": {\n            "//bin/echo:echo": "bin:555",\n        },\n'
+            '        "man": [\n            "//bin/echo:echo.1",\n        ],\n    },\n'
+            '    {\n        "dir": "bin/ls",\n        "files": {"//bin/ls:ls": "bin:555"},\n    },\n'
+            '    # boot\n    {\n        "dir": "stand/x",\n        "files": {"//stand/x:x": "boot:555"},\n    },\n]\n'
+        )
+        rw = mi.Rewriter(pm, SRC, "/nonexistent", [], {"bin/echo"})
+        out, kept, dropped = mi.filter_component_text(text, pm, SRC, {"bin/echo"}, rw, "nix/comp_bin.bzl")
+        self.assertEqual(kept, 1)
+        self.assertEqual(dropped, {"not-yet-imported": 1, "excluded": 1})
+        self.assertIn('"//pkgs/core/echo:echo": "bin:555"', out)
+        self.assertIn('"//pkgs/core/echo:echo.1"', out)
+        self.assertIn('"dir": "bin/echo"', out)  # the identity of the component does not move with the layout
+        self.assertIn("# echo", out)
+        self.assertNotIn("# boot", out)
+        self.assertNotIn("bin/ls", out)
+        self.assertTrue(out.startswith("COMPONENTS = [") and out.endswith("]\n"))
 
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:

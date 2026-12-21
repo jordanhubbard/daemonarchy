@@ -1,0 +1,67 @@
+{
+"files": [
+{
+"file": "github.com/!burnt!sushi/toml/@v/v1.5.0.mod",
+"sha256": "45d78b80571999b6a258da0f21673da39e6b501349c033a4acd169437411d733"
+},
+{
+"file": "github.com/!burnt!sushi/toml/@v/v1.5.0.zip",
+"sha256": "a10c8d3d6c4a9b73dc885464245eec6b27d64f430d6979389cd9c58adde15855"
+},
+{
+"file": "github.com/fatih/color/@v/v1.18.0.mod",
+"sha256": "8732da74f45ec4c0ea5a7a3072c4d458aafb6102af75155d459dcb70afce6ae6"
+},
+{
+"file": "github.com/fatih/color/@v/v1.18.0.zip",
+"sha256": "4dc6907b7f6807b37c21ad527d966437d398f03472115f471eaa8fe5875363d3"
+},
+{
+"file": "github.com/k0kubun/go-ansi/@v/v0.0.0-20180517002512-3bf9e2903213.mod",
+"sha256": "d2c7cd663ac4e8535903e95a3b7df506619a549f2085e674d9cb0c780d7ac9d2"
+},
+{
+"file": "github.com/k0kubun/go-ansi/@v/v0.0.0-20180517002512-3bf9e2903213.zip",
+"sha256": "28366085f1787eaf9d6589f050455855f01caf559f2c6d1c4f4e590cd0abbdef"
+},
+{
+"file": "github.com/mattn/go-colorable/@v/v0.1.14.mod",
+"sha256": "c199aee551968c8290b917524e0b232a862790a4831b0ed4cb43687e8c08aa18"
+},
+{
+"file": "github.com/mattn/go-colorable/@v/v0.1.14.zip",
+"sha256": "5e0e7925a070bb5bd11b4097e1a7b608167f0217ee83901b44c135f6e5e85c78"
+},
+{
+"file": "github.com/mattn/go-isatty/@v/v0.0.20.mod",
+"sha256": "1eeabef1b4d98db73c6c2073289163649bc9a044552aca86b9d592fe84eaa1c8"
+},
+{
+"file": "github.com/mattn/go-isatty/@v/v0.0.20.zip",
+"sha256": "f2d5f89ca451577e17464b9bb596dc0d0ecececb5eaa63622c41b57cd0b7b8cc"
+},
+{
+"file": "golang.org/x/sys/@v/v0.34.0.mod",
+"sha256": "f67e3e18f4c08e60a7e80726ab36b691fdcea5b81ae1c696ff64caf518bcfe3d"
+},
+{
+"file": "golang.org/x/sys/@v/v0.34.0.zip",
+"sha256": "27d5489227865ffffc3fbbbaf6100952ca2925eba19cfdff01e6e76b986b4bb4"
+},
+{
+"file": "golang.org/x/sys/@v/v0.6.0.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/term/@v/v0.33.0.mod",
+"sha256": "9b00c89d2f9f48d10efdd8a7ae8f83e572adf06ca1cf9c69e97e666fc4c5bb17"
+},
+{
+"file": "golang.org/x/term/@v/v0.33.0.zip",
+"sha256": "6165d56707f7b1aef699f762a05eed017502c60ebd486e6a735265fc586d0f07"
+}
+],
+"module": "github.com/ashish0kumar/stormy",
+"proxy": "https://proxy.golang.org",
+"version": "v0.3.3"
+}

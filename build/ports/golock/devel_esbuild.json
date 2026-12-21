@@ -1,0 +1,15 @@
+{
+"files": [
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20220715151400-c0bba94af5f8.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20220715151400-c0bba94af5f8.zip",
+"sha256": "3b180937216e93559f16b6076d09baf54a5707378f11b867b6eb914c56b09b91"
+}
+],
+"module": "github.com/evanw/esbuild",
+"proxy": "https://proxy.golang.org",
+"version": "v0.28.2"
+}

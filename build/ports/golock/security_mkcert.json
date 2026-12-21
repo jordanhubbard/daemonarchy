@@ -1,0 +1,119 @@
+{
+"dist": "go/security_mkcert/FiloSottile-mkcert-v1.4.4_GH0/FiloSottile-mkcert-v1.4.4_GH0.tar.gz",
+"files": [
+{
+"file": "github.com/jessevdk/go-flags/@v/v1.4.0.mod",
+"sha256": "9fff48f350dbc6bb066594e94496defa195e8b55206d261ca5b2f989f6782a2d"
+},
+{
+"file": "github.com/jessevdk/go-flags/@v/v1.4.0.zip",
+"sha256": "a26e72c3f4c220df8b65ac6eb3d358a8ad2efc300b212318582893ea882726f9"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.0.0-20220331220935-ae2d96664a29.mod",
+"sha256": "af2c88eebff03e3a2afecb1b03669fc54e9d122c88f7b2ecfed051ec5dbc8bbb"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.0.0-20220331220935-ae2d96664a29.zip",
+"sha256": "bcfc6eb1521d5827281bb344d11ae1fe8d459f4afda10472c0f06a0be168f864"
+},
+{
+"file": "golang.org/x/net/@v/v0.0.0-20211112202133-69e39bad7dc2.mod",
+"sha256": "fa915f5d022cfb0cb865aa2ee37d3a7741b406f84eb4a837862e29cc69ab4ef4"
+},
+{
+"file": "golang.org/x/net/@v/v0.0.0-20220421235706-1d1ef9303861.mod",
+"sha256": "ab9f210e04d1ff7ed7bc31d5ea09f4c577cd5edcfd81840ab8a578a082434b74"
+},
+{
+"file": "golang.org/x/net/@v/v0.0.0-20220421235706-1d1ef9303861.zip",
+"sha256": "f5f7dc4a598dc997feb78996f2b224ccac588af7109b082439094a59690982c3"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20201119102817-f84b799fce68.mod",
+"sha256": "181979e8bd57d2d9e064182da86c9a6111aa69755e888f08431ece4742aec343"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20210423082822-04245dca01da.mod",
+"sha256": "181979e8bd57d2d9e064182da86c9a6111aa69755e888f08431ece4742aec343"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20210615035016-665e8c7367d1.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20211216021012-1d35b9e2eb4e.mod",
+"sha256": "f033333096fe198f3151deed93f2deba74e50bbfe7739134045bc3b7ce4a5024"
+},
+{
+"file": "golang.org/x/sys/@v/v0.0.0-20211216021012-1d35b9e2eb4e.zip",
+"sha256": "8147411a8a85b5b444586e9ab4036e6693e48a9b8e08012eec3dab45f39b1494"
+},
+{
+"file": "golang.org/x/term/@v/v0.0.0-20201126162022-7de9c90e9dd1.mod",
+"sha256": "4cbab14f7706771b271d995a1b3cc131fe5a246aadc7ee6d1ba6f0bd894781fa"
+},
+{
+"file": "golang.org/x/term/@v/v0.0.0-20210927222741-03fcf44c2211.mod",
+"sha256": "740794e2914f5cc87e25656c5843222b2c65665821205f45632a0477c8d3f79b"
+},
+{
+"file": "golang.org/x/term/@v/v0.0.0-20210927222741-03fcf44c2211.zip",
+"sha256": "3adf713afa49fe26580ffe4adb1f4fb2f4921c945301aa5a9fb6d34031fa30cd"
+},
+{
+"file": "golang.org/x/text/@v/v0.3.6.mod",
+"sha256": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542"
+},
+{
+"file": "golang.org/x/text/@v/v0.3.7.mod",
+"sha256": "c45d669089427bc4635d07b185f9b9680332d1c48c75b3c49cb715b81a04a5b0"
+},
+{
+"file": "golang.org/x/text/@v/v0.3.7.zip",
+"sha256": "e1a9115e61a38da8bdc893d0ba83b65f89cc1114f152a98eb572c5ea6551e8d4"
+},
+{
+"file": "golang.org/x/tools/@v/v0.0.0-20180917221912-90fa682c2a6e.mod",
+"sha256": "a0e02f0678fe62dc3c4b4bc77fa912c9b70de10fa9f7cf2f7aad0337392b52af"
+},
+{
+"file": "golang.org/x/tools/@v/v0.0.0-20180917221912-90fa682c2a6e.zip",
+"sha256": "6673fe06662fcbee5f246f12af8ed860328bf08fd016fd490987cd76acb1b4fe"
+},
+{
+"file": "gopkg.in/check.v1/@v/v0.0.0-20161208181325-20d25e280405.mod",
+"sha256": "5c306e0d633cd66a11b40e2e5fbbc6da42110db7d72ea3c1524ceb45ee40c33f"
+},
+{
+"file": "gopkg.in/check.v1/@v/v0.0.0-20161208181325-20d25e280405.zip",
+"sha256": "4e1817f964ca34e545b81afda0325a5e89cf58de2e413d8207c0afddd0fdc15c"
+},
+{
+"file": "gopkg.in/yaml.v1/@v/v1.0.0-20140924161607-9f9df34309c0.mod",
+"sha256": "17b76a6ecf3c4d0aff62a58bfe7e401a5f58fe9bc38f9c4b6fd8da660bca4135"
+},
+{
+"file": "gopkg.in/yaml.v1/@v/v1.0.0-20140924161607-9f9df34309c0.zip",
+"sha256": "7abff7973fdab7386de5a1e9e197d8dc50d41ded9d24ff914685900caa0eb742"
+},
+{
+"file": "howett.net/plist/@v/v1.0.0.mod",
+"sha256": "c82cd5b5579d83db1ba908f04184b56c04fb4a9052042e832ce68f7adc739335"
+},
+{
+"file": "howett.net/plist/@v/v1.0.0.zip",
+"sha256": "95f205af947f5a511c2f69046baff56fd83572bf6fd051ba4c430ceb9cc5d214"
+},
+{
+"file": "software.sslmate.com/src/go-pkcs12/@v/v0.2.0.mod",
+"sha256": "c9cc47359e79f9cd8e34e4deca99dc279b74ce29d25b46b54fce909b0e703a6f"
+},
+{
+"file": "software.sslmate.com/src/go-pkcs12/@v/v0.2.0.zip",
+"sha256": "aac7ba935c4153a3b47bc39b36f2e8ad3243f03349c11cb7dcc96dd9f3169fa6"
+}
+],
+"proxy": "https://proxy.golang.org",
+"source": "forge"
+}
