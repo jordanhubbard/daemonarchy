@@ -1,4 +1,4 @@
-# The 1.7 `make` and `pkg` shims
+# The planned 1.7 `make` and `pkg` shims
 
 Daemonarchy 1.7 has no `make` and no FreeBSD `pkg` internally: the build is Bazel and packages are Nix packages.
 Two small shell scripts keep muscle memory working. They are for users at a terminal; nothing in the product,
@@ -9,7 +9,7 @@ its tests or its release process calls them.
 - `/usr/sbin/pkg` ([`overlay-1.7/usr/sbin/pkg`](../overlay-1.7/usr/sbin/pkg)) turns a `pkg` verb into one Nix
   command on the system profile.
 
-They live in `overlay-1.7/`, which only 1.7 images use. The 1.6 series keeps FreeBSD's `make` and `pkg` and is
+They live in `overlay-1.7/`, which only the planned 1.7 images use. The 1.6 series keeps FreeBSD's `make` and `pkg` and is
 untouched. Both shims are tested without network or root by `tests/make-pkg-shims.sh`, which puts recording mocks
 of `bazel` and the Nix commands on `PATH` and asserts the exact command each line below produces.
 
@@ -117,4 +117,4 @@ catalogue to force). Any other option, such as `-r rootdir`, is refused.
 - `autoremove` is a garbage collection of every store path no profile or generation uses, not a dependency walk, and
   `clean` drops old profile generations; run `autoremove` after it to free the space.
 - `pkg update` refreshes Nix channels; the package set itself is a file shipped with the image.
-- The 1.6 series keeps its own `pkg`; these shims exist only in 1.7 images.
+- The 1.6 series keeps its own `pkg`; these shims exist only in the planned 1.7 images.

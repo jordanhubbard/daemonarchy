@@ -9,10 +9,11 @@ untracked local config (see fleet/farm.example.json); nothing about them is stor
   farm.py CONFIG sync    COMMIT              git archive of COMMIT to every worker
   farm.py CONFIG targets COMMIT              print the sorted target list per ABI
   farm.py CONFIG plan    COMMIT              print each worker's share
-  farm.py CONFIG run     COMMIT [--mode fill|proof] [--worker NAME] [--report FILE]
+  farm.py CONFIG run     COMMIT [--mode fill|topup|proof] [--worker NAME] [--report FILE]
   farm.py CONFIG stop    COMMIT              bazel shutdown on every worker
 
 fill:  all workers at once, each with its share, fresh output root, uploads results, ignores cached results.
+topup: like fill but reads the cache too, so it builds and uploads only what is missing.
 proof: one worker (--worker), the whole list for its ABI, fresh output root, no uploads; every action should be a hit.
 """
 import argparse, json, re, shlex, subprocess, sys, threading, time
@@ -112,15 +113,26 @@ def query_targets(cfg, worker, commit):
     return labels
 
 
-def partition(targets, workers):
-    """Deterministic weighted round robin: weight is the worker's CPU count. Same input, same shares."""
+def target_cost(label, costs):
+    """Relative cost of a target: the largest cost whose key is a substring of the label, else 1."""
+    return max([c for k, c in costs.items() if k in label] or [1])
+
+
+def partition(targets, workers, costs=None):
+    """Deterministic weighted greedy: costliest first onto the worker with the least load per CPU.
+
+    With no costs every target costs 1 and this is a weighted round robin. Same input, same shares."""
+    costs = costs or {}
     ws = sorted(workers, key=lambda w: w["name"])
     weight = {w["name"]: max(1, int(w.get("cpus", 1))) for w in ws}
+    load = {w["name"]: 0 for w in ws}
     shares = {w["name"]: [] for w in ws}
-    for t in sorted(targets):
-        pick = min(ws, key=lambda w: ((len(shares[w["name"]]) + 1) / weight[w["name"]], w["name"]))
+    for t in sorted(sorted(targets), key=lambda t: -target_cost(t, costs)):
+        c = target_cost(t, costs)
+        pick = min(ws, key=lambda w: ((load[w["name"]] + c) / weight[w["name"]], w["name"]))
+        load[pick["name"]] += c
         shares[pick["name"]].append(t)
-    return shares
+    return {k: sorted(v) for k, v in shares.items()}
 
 
 def abi_targets(cfg, commit, by_abi_workers):
@@ -168,11 +180,13 @@ def run_script(cfg, worker, commit, run_id, targets, mode):
     tree, out = dirs(cfg, worker, commit)
     rundir = "%s/%s" % (out, run_id)
     cache = worker.get("cache_url", cfg["cache_url"])
-    flags = ["--config=%s" % prof["bazel"]["config"], "--remote_cache=" + cache, "--remote_timeout=60s", "--keep_going",
+    flags = ["--config=%s" % prof["bazel"]["config"], "--remote_cache=" + cache, "--remote_timeout=60s", "--keep_going", "--skip_incompatible_explicit_targets",
              "--jobs=%d" % worker.get("jobs", prof["bazel"]["jobs"]), "--curses=no", "--color=no", "--noshow_progress",
              "--test_env=PATH=$HOME/bz/bin:" + PATH_TAIL, "--target_pattern_file=%s/targets.txt" % rundir]
     if mode == "fill":
         flags += ["--remote_upload_local_results", "--noremote_accept_cached"]
+    elif mode == "topup":
+        flags += ["--remote_upload_local_results", "--remote_accept_cached"]
     else:
         flags += ["--noremote_upload_local_results", "--remote_accept_cached"]
     flags += worker.get("bazel_flags", [])
@@ -211,9 +225,10 @@ def main(argv=None):
     ap.add_argument("config")
     ap.add_argument("command", choices=["sync", "targets", "plan", "run", "stop"])
     ap.add_argument("commit")
-    ap.add_argument("--mode", choices=["fill", "proof"], default="fill")
+    ap.add_argument("--mode", choices=["fill", "topup", "proof"], default="fill")
     ap.add_argument("--worker", action="append", help="restrict to these workers (required once for proof)")
     ap.add_argument("--report", help="write the JSON report here")
+    ap.add_argument("--costs", help="JSON {label substring: relative cost}; default fleet/farm.costs.json")
     ap.add_argument("--poll", type=int, default=30)
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
@@ -239,14 +254,16 @@ def main(argv=None):
     if a.command == "targets":
         print(json.dumps(lists, indent=1))
         return 0
-    if a.mode == "proof":
+    cpath = Path(a.costs) if a.costs else ROOT / "fleet/farm.costs.json"
+    costs = json.loads(cpath.read_text()) if cpath.exists() else {}
+    if a.mode == "proof" or (a.mode == "topup" and len(workers) == 1):
         if len(workers) != 1:
             raise SystemExit("proof mode needs exactly one --worker")
         shares = {workers[0]["name"]: lists[workers[0]["abi"]]}
     else:
         shares = {}
         for abi, ws in by_abi.items():
-            shares.update(partition(lists[abi], ws))
+            shares.update(partition(lists[abi], ws, costs))
     if a.command == "plan":
         print(json.dumps({k: {"count": len(v), "first": v[:3]} for k, v in shares.items()}, indent=1))
         return 0

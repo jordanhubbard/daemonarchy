@@ -28,37 +28,50 @@ an `ssh` command list that ends at the worker (jump hosts and keys are options i
     farm.py LOCAL.json stop COMMIT                       # shut down the Bazel servers it started
 
 The target list is `labels(members, //:world)` plus `kind(test, //tests:all)` from `bazel query` on a worker of each ABI,
-minus `bazel.excluded_tests`. Targets are sorted and dealt out by weighted round robin (weight = CPU count), so the same
-input gives the same shares, and a target goes only to workers of its own ABI. Each run uses a fresh `--output_user_root`
+minus `bazel.excluded_tests`. Targets are sorted and dealt out by cost, costliest first, onto the worker with the least load
+per CPU (`fleet/farm.costs.json` gives a relative cost by label substring; the default is 1, which is a weighted round
+robin by CPU count), so the same input gives the same shares, and a target goes only to workers of its own ABI. Each run uses a fresh `--output_user_root`
 under `~/bz/farm-out/RUN/`, runs under `nohup`, and writes a log there. The JSON report has, per worker, seconds, action
 counts, remote cache hits and hit rate, tests executed and passed, failed targets and the exit code.
 
-`fill` uploads results and ignores cached ones, so every action runs. `proof` runs the whole list for one ABI on one
+`fill` uploads results and ignores cached ones, so every action runs. `topup` also reads the cache, so it builds and uploads only what is missing. `proof` runs the whole list for one ABI on one
 worker with a fresh output root and no uploads: every action must then be a `remote cache hit`.
 
-## First run (2026-12-21, main at the INSTALL-001 dataset commit)
+## Runs (2026-12-21)
 
-Three amd64 workers (24, 16 and 8 CPUs) and two aarch64 VMs (8 and 10 CPUs), 1615 targets per ABI, all five at once, shared
-cache, cache ignored on read (`fill`). Wall time 4118 s; the slowest worker (16 CPUs) set it because the static shares are
-equal in target count, not in cost: one worker drew `libllvm` and `libclang`, which take about an hour on 16 CPUs. Split
-by measured cost (the report's per-worker seconds) rather than by count when that matters.
+Three amd64 workers (24, 16 and 8 CPUs) and two aarch64 VMs (8 and 10 CPUs), 1615 targets per ABI, all at once, cache
+ignored on read (`fill`).
 
-| Worker | Targets | Seconds | Actions | Tests passed |
+| Worker | Layout before rename | | Final layout | |
 |---|---|---|---|---|
-| amd64, 24 CPU | 807 | 1671 | 20868 | 49 of 51 |
-| amd64, 16 CPU | 538 | 4085 | 16382 | 33 of 33 |
-| amd64, 8 CPU | 269 | 1166 | 9270 | 16 of 16 |
-| aarch64, 8 CPU | 717 | 1271 | 18330 | 41 of 43 |
-| aarch64, 10 CPU | 897 | 1501 | 21788 | 54 of 57 |
+| | seconds | tests passed | seconds | tests passed |
+| amd64, 24 CPU | 1671 | 49 of 51 | 1055 | 51 of 52 |
+| amd64, 16 CPU | 4085 | 33 of 33 | 2762 | 35 of 35 |
+| amd64, 8 CPU (4 jobs) | 1166 | 16 of 16 | stopped at 11106 | 17 of 17 |
+| aarch64, 8 CPU | 1271 | 41 of 43 | 1341 | 46 of 47 |
+| aarch64, 10 CPU | 1501 | 54 of 57 | 1804 | 55 of 57 |
 
-Proof run (`proof`, one amd64 worker, whole list, fresh output root, no uploads): 27546 actions, 18887 remote cache hits
-(68.6%), 6780 internal (no cache applies), 1980 run locally; 98 of 101 tests came from the cache. Compile and link actions
-of sampled programs and libraries were hits except one local action per package set, so the proof is not yet "every
-action is a hit": the remaining local actions are not identified.
+The slowest worker sets the wall time. Every worker rebuilds the dependencies of its own share when the cache is
+ignored, so `libllvm` and `libclang` were compiled on several workers at once, and the 8-CPU worker at 4 jobs needed
+over three hours and was stopped. Costs in `fleet/farm.costs.json` steer the top-level LLVM targets to the largest
+worker but do not remove that duplication. Better: let `fill` read the cache (`topup`) once the first worker has
+uploaded the shared libraries, or give small workers only leaf targets.
 
-Failures seen on main, not caused by the farm: `//tests:installer_apply_py` inputs name `//:tests/installer-apply.py`, which
-the root package does not export (loading errors); `docs_lifecycle_py` fails on a roadmap document without a
-"Completion / archival evidence" field, and `docs_release_sync_py` also fails; `//pkgs/core/libc/tests:gen/timespec_getres_test` fails to link on one amd64 worker.
+Proof (one worker, whole list, fresh output root, no uploads, after a `topup`):
+
+| ABI | Actions | Remote cache hits | Internal | Run locally | Tests | Seconds |
+|---|---|---|---|---|---|---|
+| amd64 | 27564 | 20873 | 6795 | 0 | 104 pass, 0 executed (all cached) | 97 |
+| aarch64 | 27614 | 20955 | 6759 | 4 (the failing `rescue_console_sh`, run twice) | 102 pass, 2 fail | 334 |
+
+Every cacheable action is a `remote cache hit`; "internal" actions are Bazel-only (manifests, symlink trees) and have
+no cache. After a plain `fill` the earlier proof still ran 1980 actions locally; `topup`, which reads the cache and
+uploads what is missing, brought that to zero.
+
+Failures that remain on main: `rescue_console_sh` on aarch64 (timing-dependent, `$!` is unset under `set -u` and the
+resume check then races), `gui_package_manager_py` on one amd64 worker, and
+`//pkgs/core/libc/tests:gen/timespec_getres_test` on a worker whose host libc is older than the tree (hermetic linking
+is off until libc is imported). `installed_boot_network_sh` needs `flock`, now in the worker package list.
 
 ## Not covered
 

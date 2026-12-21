@@ -1,6 +1,9 @@
 # Language-ecosystem wrappers: lockfiles instead of per-library ports
 
-- **Status:** design only. Nothing here is implemented, nothing is deleted and no importer changes. Section 5 lists what the operator must decide; everything in sections 3 to 5 is a proposal.
+- **Status:** deferred
+- **State note:** Design only. Nothing here is implemented, nothing is deleted and no importer changes. Section 5 lists what the operator must decide; everything in sections 3 to 5 is a proposal.
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goal MONO-001
+- **Completion / archival evidence:** none yet; design only.
 - **Origin:** a design proposal pasted into the session and approved for write-up by the operator. Its numbers are checked in section 1.
 - **Measurement script:** `build/deps/measure_wrappers.py` (tests: `build/tests/test_measure_wrappers.py`); recorded output: [language-ecosystem-lockfiles-measurements.txt](language-ecosystem-lockfiles-measurements.txt).
 - **Related:** [monorepo-unification-plan.md](monorepo-unification-plan.md) (already says lockfiles live under `build/deps/` and external ecosystems are refused below the `system` stratum), [monorepo-closure.md](monorepo-closure.md), [component-identity-namespace.md](component-identity-namespace.md), [monorepo-import-mechanics.md](monorepo-import-mechanics.md).

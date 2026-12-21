@@ -18,7 +18,7 @@ cherry-pick it from `main` onto that release branch (`git cherry-pick -x`).
 Never commit to a release branch alone. If a release branch was changed
 directly, merge it back into `main` straight away.
 
-## Monorepo transition (1.7+ vs 1.6.x)
+## Monorepo transition (planned 1.7 and later vs 1.6.x)
 
 All ongoing development (Daemonarchy 1.7 and later) takes place in the
 monorepo **`jordanhubbard/daemonarchy`**. After their final pre-monorepo

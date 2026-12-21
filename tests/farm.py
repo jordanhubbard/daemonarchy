@@ -29,6 +29,14 @@ class FarmTests(unittest.TestCase):
         one = farm.partition(["//x:t%d" % i for i in range(400)], WORKERS[:2])
         self.assertEqual((len(one["a"]), len(one["b"])), (300, 100))
 
+    def test_costly_targets_go_to_the_big_worker_and_stay_deterministic(self):
+        targets = ["//big:%d" % i for i in range(2)] + ["//small:%d" % i for i in range(60)]
+        costs = {"//big:": 100}
+        one = farm.partition(targets, WORKERS[:2], costs)
+        self.assertEqual(one, farm.partition(list(reversed(targets)), WORKERS[:2], costs))
+        self.assertEqual(sorted(sum(one.values(), [])), sorted(targets))
+        self.assertEqual(len([t for t in one["a"] if t.startswith("//big")]), 2)
+
     def test_abi_grouping(self):
         g = farm.group(WORKERS)
         self.assertEqual({k: [w["name"] for w in v] for k, v in g.items()}, {"amd64": ["a", "b"], "aarch64": ["c"]})
