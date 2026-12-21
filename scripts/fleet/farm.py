@@ -9,10 +9,11 @@ untracked local config (see fleet/farm.example.json); nothing about them is stor
   farm.py CONFIG sync    COMMIT              git archive of COMMIT to every worker
   farm.py CONFIG targets COMMIT              print the sorted target list per ABI
   farm.py CONFIG plan    COMMIT              print each worker's share
-  farm.py CONFIG run     COMMIT [--mode fill|proof] [--worker NAME] [--report FILE]
+  farm.py CONFIG run     COMMIT [--mode fill|topup|proof] [--worker NAME] [--report FILE]
   farm.py CONFIG stop    COMMIT              bazel shutdown on every worker
 
 fill:  all workers at once, each with its share, fresh output root, uploads results, ignores cached results.
+topup: like fill but reads the cache too, so it builds and uploads only what is missing.
 proof: one worker (--worker), the whole list for its ABI, fresh output root, no uploads; every action should be a hit.
 """
 import argparse, json, re, shlex, subprocess, sys, threading, time
@@ -184,6 +185,8 @@ def run_script(cfg, worker, commit, run_id, targets, mode):
              "--test_env=PATH=$HOME/bz/bin:" + PATH_TAIL, "--target_pattern_file=%s/targets.txt" % rundir]
     if mode == "fill":
         flags += ["--remote_upload_local_results", "--noremote_accept_cached"]
+    elif mode == "topup":
+        flags += ["--remote_upload_local_results", "--remote_accept_cached"]
     else:
         flags += ["--noremote_upload_local_results", "--remote_accept_cached"]
     flags += worker.get("bazel_flags", [])
@@ -222,7 +225,7 @@ def main(argv=None):
     ap.add_argument("config")
     ap.add_argument("command", choices=["sync", "targets", "plan", "run", "stop"])
     ap.add_argument("commit")
-    ap.add_argument("--mode", choices=["fill", "proof"], default="fill")
+    ap.add_argument("--mode", choices=["fill", "topup", "proof"], default="fill")
     ap.add_argument("--worker", action="append", help="restrict to these workers (required once for proof)")
     ap.add_argument("--report", help="write the JSON report here")
     ap.add_argument("--costs", help="JSON {label substring: relative cost}; default fleet/farm.costs.json")
@@ -253,7 +256,7 @@ def main(argv=None):
         return 0
     cpath = Path(a.costs) if a.costs else ROOT / "fleet/farm.costs.json"
     costs = json.loads(cpath.read_text()) if cpath.exists() else {}
-    if a.mode == "proof":
+    if a.mode == "proof" or (a.mode == "topup" and len(workers) == 1):
         if len(workers) != 1:
             raise SystemExit("proof mode needs exactly one --worker")
         shares = {workers[0]["name"]: lists[workers[0]["abi"]]}

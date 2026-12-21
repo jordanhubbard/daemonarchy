@@ -28,8 +28,9 @@ an `ssh` command list that ends at the worker (jump hosts and keys are options i
     farm.py LOCAL.json stop COMMIT                       # shut down the Bazel servers it started
 
 The target list is `labels(members, //:world)` plus `kind(test, //tests:all)` from `bazel query` on a worker of each ABI,
-minus `bazel.excluded_tests`. Targets are sorted and dealt out by weighted round robin (weight = CPU count), so the same
-input gives the same shares, and a target goes only to workers of its own ABI. Each run uses a fresh `--output_user_root`
+minus `bazel.excluded_tests`. Targets are sorted and dealt out by cost, costliest first, onto the worker with the least load
+per CPU (`fleet/farm.costs.json` gives a relative cost by label substring; the default is 1, which is a weighted round
+robin by CPU count), so the same input gives the same shares, and a target goes only to workers of its own ABI. Each run uses a fresh `--output_user_root`
 under `~/bz/farm-out/RUN/`, runs under `nohup`, and writes a log there. The JSON report has, per worker, seconds, action
 counts, remote cache hits and hit rate, tests executed and passed, failed targets and the exit code.
 
