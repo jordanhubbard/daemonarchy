@@ -1,0 +1,143 @@
+{
+"files": [
+{
+"file": "github.com/andrew-d/go-termutil/@v/v0.0.0-20150726205930-009166a695a2.mod",
+"sha256": "cea4e3e64e59d40b7fb47cc5ea655bd6037bceaaae2cd99c3c3c53938ae63c95"
+},
+{
+"file": "github.com/andrew-d/go-termutil/@v/v0.0.0-20150726205930-009166a695a2.zip",
+"sha256": "e49c878ff42cdcfa6992dda5cb23a7ebf931c8ff8aff2a5e5da0166167d24737"
+},
+{
+"file": "github.com/armon/go-socks5/@v/v0.0.0-20160902184237-e75332964ef5.mod",
+"sha256": "787f5f98ab21174f71164cab8eea65125e60aa72f5d7517e12e08e7b8eecccd2"
+},
+{
+"file": "github.com/armon/go-socks5/@v/v0.0.0-20160902184237-e75332964ef5.zip",
+"sha256": "f473e6dce826a0552639833cf72cfaa8bc7141daa7b537622d7f78eacfd9dfb3"
+},
+{
+"file": "github.com/fsnotify/fsnotify/@v/v1.9.0.mod",
+"sha256": "da3713c5c57d252d25520de0e6b397b033858b3aff5dddf21164abe3297c9ff9"
+},
+{
+"file": "github.com/fsnotify/fsnotify/@v/v1.9.0.zip",
+"sha256": "94e64824b23591b7aa504e3321d5ec3f57de88f4d49882eaefbbf6820dab746e"
+},
+{
+"file": "github.com/gorilla/websocket/@v/v1.5.3.mod",
+"sha256": "09dc8a9227a54c1069ea065d610a5f2ca195f1f5fba6e7dbb2d7eb0fd6e01df6"
+},
+{
+"file": "github.com/gorilla/websocket/@v/v1.5.3.zip",
+"sha256": "dbbd31dd0f08548c5dc43e4c2f12bbba66abff5252b224b1cd06afbb72783a76"
+},
+{
+"file": "github.com/jpillora/ansi/@v/v1.0.3.mod",
+"sha256": "04ee5a7c3ba626edba737171c0b2cab66386472ddc44eb2fb522161622270c22"
+},
+{
+"file": "github.com/jpillora/ansi/@v/v1.0.3.zip",
+"sha256": "75d01f98af7b61300ebd259e4171cdfd7743e4b2e06a4b90d891353f7eb56bce"
+},
+{
+"file": "github.com/jpillora/backoff/@v/v1.0.0.mod",
+"sha256": "bd54c7ac2f7e662161201749d6283a23465cae73baa38fa5a7ce96277103c67b"
+},
+{
+"file": "github.com/jpillora/backoff/@v/v1.0.0.zip",
+"sha256": "f856692c725143c49b9cceabfbca8bc93d3dbde84a0aaa53fb26ed3774c220cc"
+},
+{
+"file": "github.com/jpillora/requestlog/@v/v1.0.0.mod",
+"sha256": "ee8944ddcbb55f684d8816c2fa5d1585633fc79195ebfdde48e0f234855a9bd3"
+},
+{
+"file": "github.com/jpillora/requestlog/@v/v1.0.0.zip",
+"sha256": "ae7e8c6bd08c80db54ce4843074bbbd253a097a0c73de6d171a564cbcd884ce6"
+},
+{
+"file": "github.com/jpillora/sizestr/@v/v1.0.0.mod",
+"sha256": "ae0efa62a5d78a0e12885c2cefb12f25240d7d627cb187b17aa58dd1e6e6c503"
+},
+{
+"file": "github.com/jpillora/sizestr/@v/v1.0.0.zip",
+"sha256": "9f80b30834f2ca3a544b44322f8d8ada60bbb4cf24e2e6e8dedbfeda5f746a18"
+},
+{
+"file": "github.com/tomasen/realip/@v/v0.0.0-20180522021738-f0c99a92ddce.mod",
+"sha256": "c194e3e48f76669657dc72758e5c902e8d80db06ee9fe263af5f84d732fdf466"
+},
+{
+"file": "github.com/tomasen/realip/@v/v0.0.0-20180522021738-f0c99a92ddce.zip",
+"sha256": "cfb071871db31d0262d51bef042aa16f516a12325cd8985bf9d849d8e307320e"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.41.0.mod",
+"sha256": "e4fd109052ee9be5365272aa1744f592f57c031179e887d1b56ff07509c1ac77"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.41.0.zip",
+"sha256": "7da981b09d79d021f79ea2953637a85e3c72e43fc88b6a3230e7976fbbeec2de"
+},
+{
+"file": "golang.org/x/mod/@v/v0.26.0.mod",
+"sha256": "429c65117eb26ef4ab1d411eb11882d9df35d477cdaefe72939af90761aabe25"
+},
+{
+"file": "golang.org/x/mod/@v/v0.26.0.zip",
+"sha256": "559ae04b112e304086df0300cf0bee7ce21497c36c088c461d68891b55905605"
+},
+{
+"file": "golang.org/x/net/@v/v0.43.0.mod",
+"sha256": "4a24c4398df8c261eae7ba52cdb4b01691725cdc46e4ad497811aad357c25832"
+},
+{
+"file": "golang.org/x/net/@v/v0.43.0.zip",
+"sha256": "24d4f49b7e781763942533d5a5acc49ebd054e05c50bf4402b264695ef8d10c5"
+},
+{
+"file": "golang.org/x/sync/@v/v0.16.0.mod",
+"sha256": "720b98f1bf033d6b64a454ca8c29cdca6e9265ab7d70db3b834dff49560f1587"
+},
+{
+"file": "golang.org/x/sync/@v/v0.16.0.zip",
+"sha256": "ca43984183eb14f7f50d33da350312fed1c42e106dceac2437bfd5084b497dcd"
+},
+{
+"file": "golang.org/x/sys/@v/v0.35.0.mod",
+"sha256": "f67e3e18f4c08e60a7e80726ab36b691fdcea5b81ae1c696ff64caf518bcfe3d"
+},
+{
+"file": "golang.org/x/sys/@v/v0.35.0.zip",
+"sha256": "dc3c20611168aaa8fda0d71999be1a5222a0ba57bc767c978a590e41ff2ede35"
+},
+{
+"file": "golang.org/x/term/@v/v0.34.0.mod",
+"sha256": "a5ff80baa7f2639db9ed9df46ef6ce29fd1ab1b4275e9b8a6856aa9b8ecde27a"
+},
+{
+"file": "golang.org/x/term/@v/v0.34.0.zip",
+"sha256": "22281cbf30560433d57de8d72c1151f9cac2917795dc6e9f694f7a525bb5309c"
+},
+{
+"file": "golang.org/x/text/@v/v0.28.0.mod",
+"sha256": "5114acdbfab7e7a097808d0bd4cdf06e3a3043e4bc5e4e4974715d664502698a"
+},
+{
+"file": "golang.org/x/text/@v/v0.28.0.zip",
+"sha256": "46259e1416ae7ec6adf1867c5f9fab32af0476a148e3c95f1dfbb134f4acf48d"
+},
+{
+"file": "golang.org/x/tools/@v/v0.35.0.mod",
+"sha256": "3104836d5c92f046e64149ddd1c42df237855f8a6520abd9ca5374e554ed99d9"
+},
+{
+"file": "golang.org/x/tools/@v/v0.35.0.zip",
+"sha256": "6d2391d8a9a89e54c79cdeaf5e776dfc079838c90c3ac49e97fd91cf20606e9a"
+}
+],
+"module": "github.com/jpillora/chisel",
+"proxy": "https://proxy.golang.org",
+"version": "v1.11.3"
+}

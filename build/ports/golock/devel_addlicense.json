@@ -1,0 +1,23 @@
+{
+"files": [
+{
+"file": "github.com/bmatcuk/doublestar/v4/@v/v4.0.2.mod",
+"sha256": "4eeea45a0d1d95576ac99c9adddecd77878b98445bf679d3f193a51669bd1450"
+},
+{
+"file": "github.com/bmatcuk/doublestar/v4/@v/v4.0.2.zip",
+"sha256": "0c6aac58fd94a3a74f1c4c6f75341b4eb123af28e45df909a7bcbd750a327fcc"
+},
+{
+"file": "golang.org/x/sync/@v/v0.0.0-20190911185100-cd5d95a43a6e.mod",
+"sha256": "421f6139686d5891f3dc5a563d0995780d3279f65cad4d225cea52686794161c"
+},
+{
+"file": "golang.org/x/sync/@v/v0.0.0-20190911185100-cd5d95a43a6e.zip",
+"sha256": "9c63fe51b0c533b258d3acc30d9319fe78679ce1a051109c9dea3105b93e2eef"
+}
+],
+"module": "github.com/google/addlicense",
+"proxy": "https://proxy.golang.org",
+"version": "v1.2.0"
+}

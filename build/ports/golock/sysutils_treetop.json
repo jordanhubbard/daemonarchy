@@ -1,0 +1,15 @@
+{
+"files": [
+{
+"file": "github.com/atomicgo/cursor/@v/v0.0.1.mod",
+"sha256": "4b1234337883759b5e3a87c35bba34d332848deacf828ed7ba4ca44957dbdcee"
+},
+{
+"file": "github.com/atomicgo/cursor/@v/v0.0.1.zip",
+"sha256": "b77665289a1a6dc750cf3752537e5b5e67abdeb3e98547ce59d2eef210bf36cf"
+}
+],
+"module": "github.com/eigenhombre/treetop",
+"proxy": "https://proxy.golang.org",
+"version": "v0.0.0-20220201023028-ea3c2d67e9d1"
+}

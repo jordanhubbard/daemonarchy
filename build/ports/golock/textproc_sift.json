@@ -1,0 +1,63 @@
+{
+"files": [
+{
+"file": "github.com/svent/go-flags/@v/v0.0.0-20141123140740-4bcbad344f03.mod",
+"sha256": "8d933a86498a530f06a88f645c20fff36d0ff9a814b03964b2c18b09a7b6e05e"
+},
+{
+"file": "github.com/svent/go-flags/@v/v0.0.0-20141123140740-4bcbad344f03.zip",
+"sha256": "07b9315c119798d79c1b4b19d3e4186afdfa0cf855a15e2e54a4f9c5e9e6ab37"
+},
+{
+"file": "github.com/svent/go-nbreader/@v/v0.0.0-20150201200112-7cef48da76dc.mod",
+"sha256": "233538afbfa7814921ea6e2866576e15f4d6c29152e40df4516cc2a57a33fe3e"
+},
+{
+"file": "github.com/svent/go-nbreader/@v/v0.0.0-20150201200112-7cef48da76dc.zip",
+"sha256": "2563c35c5123a808c620c87ac72cff6ea1eaa351a3e881f6ad6467ad11d17210"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.38.0.mod",
+"sha256": "e9c23d3613ad3c29e18552f90d02798b7295419dd47d4f667d5843d7dc1673b3"
+},
+{
+"file": "golang.org/x/crypto/@v/v0.38.0.zip",
+"sha256": "02824dd62fa3241946a2ac14fdadbd393514d76cebbfbd8bddcddbfc80c7f94b"
+},
+{
+"file": "golang.org/x/net/@v/v0.21.0.mod",
+"sha256": "0eef3e9fe7f668be5b4d24c8f1251c6c502d1168953c8081ac9dc3f399c64f06"
+},
+{
+"file": "golang.org/x/net/@v/v0.21.0.zip",
+"sha256": "4e9cb4bded1957e73fe709741c29879eab05047617c9b14b7237314ff9024913"
+},
+{
+"file": "golang.org/x/sys/@v/v0.33.0.mod",
+"sha256": "f67e3e18f4c08e60a7e80726ab36b691fdcea5b81ae1c696ff64caf518bcfe3d"
+},
+{
+"file": "golang.org/x/sys/@v/v0.33.0.zip",
+"sha256": "182df79c87135f6dbd0d45656b6527e9221e28899ee44cc6cc7e7a396aedaef9"
+},
+{
+"file": "golang.org/x/term/@v/v0.32.0.mod",
+"sha256": "30a064bbfa73cebc4b5294fd10ebe1a258e5fe45fc5ecee670a31f53b170402a"
+},
+{
+"file": "golang.org/x/term/@v/v0.32.0.zip",
+"sha256": "e31f47c791e37f7dd1c12ad47015cf19f4a1903ac1792dacb724c5607e44c455"
+},
+{
+"file": "golang.org/x/text/@v/v0.25.0.mod",
+"sha256": "8133f6f3b232cb388b50d1c74be92f39198cbd62e3b0991c917cdbc1322bbe14"
+},
+{
+"file": "golang.org/x/text/@v/v0.25.0.zip",
+"sha256": "3f218b1dd9a690036d1226f46f142fc7ae3cc9cd4f28610b96bb8080b7e194c9"
+}
+],
+"module": "github.com/svent/sift",
+"proxy": "https://proxy.golang.org",
+"version": "v0.9.2"
+}

@@ -1,0 +1,55 @@
+{
+"files": [
+{
+"file": "github.com/creachadair/mds/@v/v0.21.3.mod",
+"sha256": "53bb8d4d1469208aa3509a7e37a7891db12515819e27f2a94519d00024895182"
+},
+{
+"file": "github.com/creachadair/mds/@v/v0.21.3.zip",
+"sha256": "372917e7d3acc1be8a666a33f017f88ec5716b74538f139628c23a93d4461c87"
+},
+{
+"file": "github.com/creachadair/otp/@v/v0.5.0.mod",
+"sha256": "1d44a2e95a1a00ed6368b97f6d9c8e158f2f218a523ac12f3a91f65579aa6874"
+},
+{
+"file": "github.com/creachadair/otp/@v/v0.5.0.zip",
+"sha256": "e30167fc9c76354269fb8cba892cd32129aacaa73080288327364b86d285fcbe"
+},
+{
+"file": "github.com/creachadair/wirepb/@v/v0.0.0-20241211162510-f7f2e8a40ddc.mod",
+"sha256": "3c55d249fa10afae002ea98455a9f47372081e26abe86ae4eac02422023ddb88"
+},
+{
+"file": "github.com/creachadair/wirepb/@v/v0.0.0-20241211162510-f7f2e8a40ddc.zip",
+"sha256": "10b55eb739a95f53bb36a6b3fc888360a80c76f8dd46d11f9118b266ce82befc"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.6.0.mod",
+"sha256": "e7c7669d4a1dd589ba3e024ba27f43f293db611fe075ce20d7b884370d63febd"
+},
+{
+"file": "github.com/google/go-cmp/@v/v0.6.0.zip",
+"sha256": "4b4e9bf6c48211080651b491dfb48d68b736c66a305bcf94605606e1ba2eaa4a"
+},
+{
+"file": "golang.org/x/sys/@v/v0.30.0.mod",
+"sha256": "d227b325f621f4ebe28d39ba773ea99b870f393b7c09c34592c365b16dd560de"
+},
+{
+"file": "golang.org/x/sys/@v/v0.30.0.zip",
+"sha256": "f5214bfec98f00e5432da68bbece03e98600fa41594ed026556cbde8fcb6f7c9"
+},
+{
+"file": "golang.org/x/term/@v/v0.29.0.mod",
+"sha256": "d9fe2c313121a1a0f1ea8028e6c4bfbd8afbd8f34e67eacfd2d1d37964a4c89d"
+},
+{
+"file": "golang.org/x/term/@v/v0.29.0.zip",
+"sha256": "9d92c583d222113ac653848b3319ff559d2dba92f8232baff03d08fc9c0b8619"
+}
+],
+"module": "github.com/pcarrier/gauth",
+"proxy": "https://proxy.golang.org",
+"version": "v1.5.0"
+}
