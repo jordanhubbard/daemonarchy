@@ -12,5 +12,8 @@
   "patches/patch-configure.cmake",
   "patches/patch-src_qdoc_cmake_QDocConfiguration.cmake"
  ],
- "result_digest": "b9218b2b951de18501f208287d5375af688ccf901de983897abfd0c2ad874558"
+ "result_digest": "4236cef500b6a7932be2a79d69b93c9d39a40572ebddfb7d3d797cfa0a8d3036",
+ "delete": [
+  "tests/auto/linguist/lupdate/testdata/good/parseqrc/caf\u00e9.js"
+ ]
 }
