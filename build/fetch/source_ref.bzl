@@ -73,6 +73,12 @@ def _ref_impl(rctx):
         if res.return_code != 0:
             fail("source_ref %s: go_modcache failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
         members.append("modcache")
+    if meta.get("extra_archives"):
+        # "extra_archives": [{url, sha256, dir}]: release assets pinned by sha256 and unpacked into assets/<dir> (for example a frontend npm cache
+        # that cannot be derived from the tree).
+        for z in meta["extra_archives"]:
+            rctx.download_and_extract(url = z["url"], sha256 = z["sha256"], output = "assets/" + z["dir"])
+        members.append("assets")
     if meta.get("bazel_archive"):
         tar = rctx.which("tar")
         res = rctx.execute([tar, "-czf", "archive.tar.gz"] + ["--exclude=tree/" + e for e in excl] + members, timeout = 3600)

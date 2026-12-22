@@ -1,0 +1,15 @@
+{
+ "url": "https://github.com/omacom/aether/archive/refs/tags/v4.30.0.tar.gz",
+ "version": "4.30.0",
+ "license": "MIT",
+ "origin": "x11-themes/aether",
+ "package": "//pkgs/x11-themes/aether",
+ "tarball_sha256": "f67c8d2c6f27f67a755bc279ece5ddb194f1bb165648280b9a7be86904d36ff5",
+ "imported_patches": [
+  "patches/patch-internal_omarchy_native.go",
+  "patches/patch-internal_platform_protocol.go",
+  "patches/patch-internal_theme_legacy__gtk.go"
+ ],
+ "result_digest": "5ae3cd319f6586489057072f17591cda0631bc55ea8899ded344c3707c6421c2",
+ "dropped_build_files": []
+}
