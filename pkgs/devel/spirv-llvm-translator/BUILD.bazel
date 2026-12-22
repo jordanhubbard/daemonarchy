@@ -11,7 +11,7 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/devel/spirv-llvm-translator/src"
-cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=ON -DLLVM_BUILD_TOOLS=ON -DLLVM_INCLUDE_TESTS=OFF -DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR="$S/projects/SPIRV-Headers"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=ON -DLLVM_BUILD_TOOLS=ON -DLLVM_INCLUDE_TESTS=OFF -DLLVM_TOOL_SPIRV_HEADERS_BUILD=ON
 cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
 # FreeBSD keeps .pc files in libdata/pkgconfig
