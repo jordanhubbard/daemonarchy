@@ -33,3 +33,4 @@
 //pkgs/lang/lua:luac54  # optional component: lua54 bytecode compiler, ships with lua54_root
 //pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg-gui  # the GTK 4 window: incompatible until GTK 4 is a root in the tree (build/world exclusion ends with that root; gui/build-host.sh builds it on a host with GTK 4)
 //pkgs/sysutils/daemonarchy-install:daemonarchy-install  # the installer engine in C++ (INSTALL-001 stage F): only the plan verb so far; joins //:world with the install verb
+//system/farmd-cpp:farmctl  # not yet a //:world member: farm client, ships with farmd once the install layout lands

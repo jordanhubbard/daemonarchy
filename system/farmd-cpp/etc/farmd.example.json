@@ -1,0 +1,11 @@
+{
+  "node": "worker1",
+  "listen": "0.0.0.0:7391",
+  "state_dir": "/var/db/farmd",
+  "max_running": 4,
+  "max_backlog": 64,
+  "thresholds": {"run": 0.80, "reject": 0.95},
+  "kinds": {
+    "bazel": {"argv": ["/usr/bin/bazel"], "description": "bazel build or test", "max_args": 32}
+  }
+}
