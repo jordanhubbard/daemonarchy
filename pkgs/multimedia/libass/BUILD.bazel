@@ -35,5 +35,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "0.17.5",
-    deps = ["//pkgs/print/freetype2", "//pkgs/print/harfbuzz", "//pkgs/converters/fribidi", "//pkgs/x11-fonts/fontconfig", "//pkgs/textproc/expat2", "//pkgs/graphics/png"],
+    deps = ["//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/archivers/brotli", "//pkgs/print/freetype2", "//pkgs/print/harfbuzz", "//pkgs/converters/fribidi", "//pkgs/x11-fonts/fontconfig", "//pkgs/textproc/expat2", "//pkgs/graphics/png"],
 )
