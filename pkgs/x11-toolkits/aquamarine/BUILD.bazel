@@ -1,0 +1,36 @@
+# aquamarine 0.15.1 (cmake; pugixml in deps only so hyprwayland-scanner finds libpugixml at run time), three FreeBSD patches applied. Replaces the port x11-toolkits/aquamarine. Needs Mesa (EGL, GBM, GLESv2) and libdisplay-info, seatd, libinput, hyprutils; hyprwayland-scanner and hwdata at build time. The armv7-only Headless patch is not needed.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "aquamarine",
+    build_system = "cmake",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/x11-toolkits/aquamarine/src"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DCMAKE_C_FLAGS="${CPPFLAGS:-}" -DCMAKE_CXX_FLAGS="${CPPFLAGS:-}"
+cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "LDFLAGS": "-pthread"
+    },
+    origin = "x11-toolkits/aquamarine",
+    owner = "desktop",
+    pname = "aquamarine",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "0.15.1",
+    deps = ["//pkgs/devel/hyprutils", "//pkgs/devel/libudev-devd", "//pkgs/graphics/libdrm", "//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/sysutils/libdisplay-info", "//pkgs/sysutils/seatd", "//pkgs/x11/libinput", "//pkgs/devel/evdev-proto", "//pkgs/x11/pixman", "//pkgs/graphics/mesa", "//pkgs/graphics/libglvnd", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2", "//pkgs/devel/libepoll-shim", "//pkgs/devel/libevdev", "//pkgs/devel/libmtdev", "//pkgs/misc/hwdata", "//pkgs/devel/basu", "//pkgs/textproc/pugixml"],
+    tools = ["//pkgs/devel/hyprwayland-scanner"],
+)
