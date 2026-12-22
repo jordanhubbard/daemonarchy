@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/omacom/owe/tar.gz/v0.2.12",
+ "sha256": "006332ab4a83ec3285b88eba7e9ce2c395919f24ca17971ec09bb4eb71258e44",
+ "strip_prefix": "owe-0.2.12",
+ "version": "0.2.12",
+ "license": "MIT",
+ "origin": "x11/owe",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-meson.build",
+  "patches/patch-src_daemon_main.c",
+  "patches/patch-src_daemon_power.c",
+  "patches/patch-src_daemon_supervisor.c",
+  "patches/patch-test_ipc__clients.c",
+  "patches/patch-test_power.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "72838e7a624916ad6926b008e263f1e5d10ce08d36f5c48a39b91ac7a66f7e27"
+}
