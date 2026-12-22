@@ -90,7 +90,7 @@
    "repo": "daemonarchy-src",
    "slice": "nix-docs",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
-   "files": 1710
+   "files": 1711
   },
   {
    "repo": "daemonarchy-src",
@@ -148,6 +148,12 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "s6-krb5-secure",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 970
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "s6-llvm",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 452
@@ -169,12 +175,6 @@
    "slice": "sysroot-deps",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 9
-  },
-  {
-   "repo": "daemonarchy-src",
-   "slice": "s6-krb5-secure",
-   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
-   "files": 970
   }
  ],
  "exclude": [
@@ -752,6 +752,7 @@
    "from_repo": "daemonarchy-src",
    "glob": "Makefile.*",
    "unless_prefix": [
+    "usr.sbin/ypserv/Makefile.yp",
     "contrib",
     "crypto",
     "sys/contrib",
