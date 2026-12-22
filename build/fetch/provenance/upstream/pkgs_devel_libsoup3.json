@@ -1,0 +1,11 @@
+{
+ "url": "https://download.gnome.org/sources/libsoup/3.7/libsoup-3.7.3.tar.xz",
+ "version": "3.7.3",
+ "license": "LGPL-2.0-or-later",
+ "origin": "devel/libsoup3",
+ "package": "//pkgs/devel/libsoup3",
+ "tarball_sha256": "4e6a67fb8ff1376577afc24a26c842a347b0034eabf71ef13d0382b1c5bc05e7",
+ "imported_patches": [],
+ "result_digest": "3f99f082d8e0da5738d8948acac1353481ddf480eb97ee26a33d7714c503269f",
+ "dropped_build_files": []
+}
