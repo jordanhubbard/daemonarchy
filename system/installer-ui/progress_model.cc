@@ -846,6 +846,7 @@ std::optional<int> Monitor::poll() {
     finished_ = true;
     state.timeline.finish(*result != 0 || state.failed);
   }
+  if (on_poll) on_poll(state.target_disk, state.target_pool);
   events.update(state, result, idle_seconds());
   return result;
 }
@@ -858,8 +859,10 @@ std::string Monitor::snapshot_json() const {
   auto packages = st.packages_view();
   std::ostringstream o;
   // Keys are written in sorted order, as the Python model's json.dumps(sort_keys=True) does.
-  o << "{\"activity\":{\"available\":false,\"current\":{},\"error\":\"Activity counters unavailable on this system\","
-       "\"history\":{},\"peaks\":{},\"samples\":0}";
+  o << "{\"activity\":";
+  if (activity_json) o << activity_json();
+  else o << "{\"available\":false,\"current\":{},\"error\":\"Activity counters unavailable on this system\","
+            "\"history\":{},\"peaks\":{},\"samples\":0}";
   o << ",\"done\":" << (result ? "true" : "false");
   o << ",\"elapsed\":" << jnum(state.timeline.total());
   o << ",\"events\":[";

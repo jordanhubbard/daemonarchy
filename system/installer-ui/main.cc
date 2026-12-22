@@ -7,6 +7,7 @@
 #include <iostream>
 
 #include "progress_model.h"
+#include "activity.h"
 
 int main(int argc, char **argv) {
   bool once = false;
@@ -19,6 +20,8 @@ int main(int argc, char **argv) {
   }
   if (pos.size() != 2) { fprintf(stderr, "usage: progress-model LOG STATUS [--interval S] [--once]\n"); return 2; }
   dainstall::Monitor monitor(pos[0], pos[1]);
+  if (!getenv("DAEMONARCHY_ACTIVITY") || strcmp(getenv("DAEMONARCHY_ACTIVITY"), "off"))
+    dainstall::attach_activity(monitor, std::make_shared<dainstall::Activity>(std::shared_ptr<dainstall::CounterSource>(dainstall::counters())));
   for (;;) {
     try { monitor.poll(); } catch (const std::exception &e) { fprintf(stderr, "progress-model: %s\n", e.what()); return 1; }
     std::cout << monitor.snapshot_json() << std::endl;

@@ -10,6 +10,7 @@
 #include <iostream>
 
 #include "dashboard.h"
+#include "activity.h"
 
 using namespace dainstall;
 
@@ -63,6 +64,8 @@ int main(int argc, char **argv) {
   }
   signal(SIGINT, on_signal); signal(SIGTERM, on_signal); signal(SIGHUP, on_signal);
   Monitor monitor(pos[0], pos[1], events, pins, monotonic_now, wall_now, expect);
+  if (!getenv("DAEMONARCHY_ACTIVITY") || strcmp(getenv("DAEMONARCHY_ACTIVITY"), "off"))
+    attach_activity(monitor, std::make_shared<Activity>(std::shared_ptr<CounterSource>(counters())));
   std::string plain_style = style == "plain" ? "bars" : style;
   std::string previous;
   int code = 1;
