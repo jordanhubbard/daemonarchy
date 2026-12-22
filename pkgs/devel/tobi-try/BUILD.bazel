@@ -1,0 +1,27 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# tobi-try 1.10.1 (the `try` Ruby script), unpacked in src/ (SOURCE.json); nothing to build: the script and its two library files are installed under
+# /usr/share/try with /usr/bin/try linked to it, as the port does.  The script's `#!/usr/bin/env ruby` is kept (Ruby is a run-time dependency; no Ruby
+# component is in the tree yet).  Replaces the port devel/tobi-try.
+upstream_build(
+    name = "tobi-try",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+S=pkgs/devel/tobi-try/src
+install -d "$OUT/usr/share/try/lib" "$OUT/usr/bin" "$OUT/usr/share/doc/tobi-try"
+install -m 0555 "$S/try.rb" "$OUT/usr/share/try/try.rb"
+install -m 0444 "$S/lib/fuzzy.rb" "$S/lib/tui.rb" "$OUT/usr/share/try/lib/"
+ln -s ../share/try/try.rb "$OUT/usr/bin/try"
+install -m 0444 "$S/LICENSE" "$OUT/usr/share/doc/tobi-try/LICENSE"
+""",
+    origin = "devel/tobi-try",
+    owner = "tobi-try",
+    pname = "tobi-try",
+    rdeps = ["ruby"],
+    srcs = glob(["src/**"]),
+    stratum = "app",
+    visibility = ["//visibility:public"],
+    version = "1.10.1",
+)
