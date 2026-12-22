@@ -79,6 +79,7 @@ contrib/byacc/test/quote_calc2.y
 contrib/byacc/test/quote_calc3.y
 contrib/byacc/test/quote_calc4.y
 contrib/byacc/test/quote_calc.y
+contrib/byacc/test/run_test.sh
 contrib/byacc/test/varsyntax_calc1.y
 contrib/byacc/yacc.1
 contrib/bzip2/bzip2.1

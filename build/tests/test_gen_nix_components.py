@@ -27,6 +27,13 @@ class RenderTest(unittest.TestCase):
         self.assertIn('"tests_tree": "//pkgs/core/data:share_doc"', text)
         self.assertEqual(skipped, [])
 
+    def test_kernel_link_is_a_tree_into_boot_kernel(self):
+        labels = ["//pkgs/kernel/core:kernel"]
+        text, skipped = g.render(labels, {labels[0]: "kernel_link"}, set())
+        self.assertIn('"dir": "pkgs/kernel/core/kernel"', text)
+        self.assertIn('"tests_dir": "boot/kernel"', text)
+        self.assertEqual(skipped, [])
+
     def test_hand_entry_wins(self):
         labels = ["//pkgs/core/foo:foo"]
         text, _ = g.render(labels, {labels[0]: "cc_binary"}, {"pkgs/core/foo"})
