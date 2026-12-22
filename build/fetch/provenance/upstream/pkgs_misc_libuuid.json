@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/util-linux/util-linux/tar.gz/v2.42.4",
+ "version": "2.42.4",
+ "license": "BSD-3-Clause",
+ "origin": "misc/libuuid",
+ "package": "//pkgs/misc/libuuid",
+ "tarball_sha256": "e1d38037dab761a2d39114d88a6744ffd5a4576efa29fe41e1dfbd8453891fe7",
+ "imported_patches": [
+  "patches/patch-libuuid_meson.build"
+ ],
+ "result_digest": "94d638e1019979362d61ed9f6ab8dc05915ce6d2f7c4644c86107630779e4215",
+ "dropped_build_files": []
+}
