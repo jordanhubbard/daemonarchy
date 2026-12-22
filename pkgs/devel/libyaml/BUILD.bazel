@@ -1,4 +1,5 @@
 load("//build:lib.bzl", "freebsd_lib")
+load("//build/rules:pkg_root.bzl", "pkg_root")
 
 # lib/libyaml/Makefile: PRIVATELIB (libprivateyaml), SHLIB_MAJOR=1, the eight sources of contrib/libyaml/src,
 # CFLAGS+=-I contrib/libyaml/include and src, -DYAML_VERSION_STRING="0.2.5" and MAJOR/MINOR/PATCH 0/2/5. No LIBADD.
@@ -32,4 +33,16 @@ freebsd_lib(
         "../../textproc/libyaml/src",
     ],
     so_stem = "privateyaml",
+)
+
+pkg_root(
+    name = "root",
+    pname = "libyaml-root",
+    version = "0.2.5",
+    owner = "libyaml",
+    hdrs = ["//pkgs/textproc/libyaml:include/yaml.h"],
+    shared = {":libprivateyaml.so.1": "libprivateyaml.so.1"},
+    static = {":yaml": "libprivateyaml.a"},
+    pc = {"yaml-0.1": "LibYAML is a YAML parser and emitter written in C|-lprivateyaml|"},
+    visibility = ["//visibility:public"],
 )
