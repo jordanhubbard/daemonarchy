@@ -242,6 +242,20 @@ class PkgLayoutTests(Base):
         os.unlink(t + "/usr/bin/p")
         self.assertTrue(any("file missing" in p for p in pkglayout.verify_records(t, store)))
 
+    def test_ownership_rows(self):
+        store, t = self.mk({h32("b") + "-sudo-1": (["f 0555 4111 usr/bin/sudo", "o root wheel usr/bin/sudo"], {"usr/bin/sudo": (0o555, b"x")})})
+        pkglayout.lay_out(store, os.listdir(store), t)
+        self.assertEqual(stat.S_IMODE(os.stat(t + "/usr/bin/sudo").st_mode), 0o4111)    # as an unprivileged user the owner stays
+        if os.geteuid() == 0:
+            self.assertEqual(os.stat(t + "/usr/bin/sudo").st_uid, 0)
+        with self.assertRaises(pkglayout.LayoutError):
+            pkglayout.parse_manifest("o roo;t wheel usr/bin/x\n")
+
+    def test_ownership_without_file(self):
+        store, t = self.mk({h32("c") + "-x-1": (["o root wheel usr/bin/none"], {})})
+        with self.assertRaises(pkglayout.LayoutError):
+            pkglayout.lay_out(store, os.listdir(store), t)
+
     def test_refusals(self):
         a, b = h32("a") + "-a-1", h32("b") + "-b-1"
         cases = [({a: (["f 0555 0755 ../etc/x"], {"../etc/x": (0o555, b"")})}, "destination"),

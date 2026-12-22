@@ -96,6 +96,7 @@ upstream_build(
     name = "sample_upstream_pkg",
     aliases = ["up-tool"],
     build_system = "custom",
+    modes = ["usr/bin/up-tool:4111:root:wheel"],
     cmd = """
 mkdir -p "$STAGE_OUT/$PREFIX/bin"
 cp $SRCS "$STAGE_OUT/$PREFIX/bin/up-tool"
@@ -221,6 +222,12 @@ filegroup(
 )
 
 filegroup(
+    name = "sample_upstream_manifest",
+    srcs = [":sample_upstream_nix"],
+    output_group = "manifest",
+)
+
+filegroup(
     name = "linuxdrv_kbi_digest",
     srcs = ["//pkgs/kernel/linuxdrv:kbi"],
     output_group = "digest",
@@ -240,9 +247,11 @@ sh_test(
         "$(location :linuxdrv_kbi_digest)",
         "$(location //build/nix:stage.py)",
         "$(location //build/nix:index.py)",
+        "$(location :sample_upstream_manifest)",
     ],
     data = [
         "test_unified_pipeline.py",
+        ":sample_upstream_manifest",
         ":linuxdrv_kbi_digest",
         ":sample_core_tool_manifest",
         ":unified_names",

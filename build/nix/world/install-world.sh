@@ -39,6 +39,10 @@ for o in $outs; do
     case $k in
     h) mkdir -p "$D/${a%/*}"; ln -f "$D/$b" "$D/$a" ;;
     s) mkdir -p "$D/${a%/*}"; rm -f "$D/$a"; ln -s "$b" "$D/$a" ;;
+    o) # o <owner> <group> <dest>: owner at install time (the store keeps none); chown clears setuid, so restore the mode
+       if [ "$(id -u)" = 0 ]; then
+         mo=$(stat -f '%Lp' "$D/$c" 2>/dev/null || stat -c '%a' "$D/$c"); chown "$a:$b" "$D/$c" && chmod "$mo" "$D/$c"
+       fi ;;
     esac
   done < "$m"
 done

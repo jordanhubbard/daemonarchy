@@ -23,6 +23,7 @@ ABI_FINGERPRINT = Path(sys.argv[6])
 KBI_HINT = sys.argv[7]
 STAGE_PY = Path(sys.argv[8])
 INDEX_PY = Path(sys.argv[9])
+UPSTREAM_MANIFEST = Path(sys.argv[10])
 
 # Strip Bazel args before unittest parses argv.
 sys.argv = [sys.argv[0]]
@@ -202,6 +203,11 @@ class UnifiedMonorepoPipelineTest(unittest.TestCase):
         manifest_path = Path(TOOL_MANIFEST_HINT)
         text = manifest_path.read_text(encoding="utf-8")
         self.assertIn("f 0555 4755 usr/bin/sample-tool", text)
+
+    def test_upstream_modes_and_owner_reach_the_manifest(self):
+        rows = UPSTREAM_MANIFEST.read_text(encoding="utf-8").splitlines()
+        self.assertIn("f 0555 4111 usr/bin/up-tool", rows)
+        self.assertIn("o root wheel usr/bin/up-tool", rows)
 
     def test_kbi_digest_matches_driver_requirement(self):
         expected_digest = Path(KBI_HINT).read_text(encoding="utf-8").strip()

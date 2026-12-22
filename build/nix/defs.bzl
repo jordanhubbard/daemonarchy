@@ -52,6 +52,7 @@ def _nix_pkg_impl(ctx):
 
     args.add("--links", "\n".join(info.links))
     args.add("--symlinks", "\n".join(info.symlinks))
+    args.add("--modes", "\n".join(info.modes or []))
     args.add("--rdeps", "\n".join(info.rdeps))
     args.add("--compiled-deps", "\n".join(sorted(info.compiled_deps.to_list())))
     args.add("--aliases", "\n".join(info.aliases))

@@ -108,6 +108,7 @@ done < %s""" % (out.path, spec.path),
             compiled_deps = depset([]),
             kbi_requires = [],
             kbi_provides = [],
+            modes = [],
             aliases = [],
         ),
     ]
