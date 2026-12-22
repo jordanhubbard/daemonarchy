@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/sass/libsass/tar.gz/3.6.6",
+ "version": "3.6.6",
+ "license": "MIT",
+ "origin": "textproc/libsass",
+ "package": "//pkgs/textproc/libsass",
+ "tarball_sha256": "11f0bb3709a4f20285507419d7618f3877a425c0131ea8df40fe6196129df15d",
+ "imported_patches": [
+  "patches/patch-GNUmakefile.am"
+ ],
+ "result_digest": "cb80def03b9a462ceb05ecbc85fb03e2fe442df0d68dafba2736ef7edef3073e",
+ "dropped_build_files": []
+}

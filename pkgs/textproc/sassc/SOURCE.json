@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/sass/sassc/tar.gz/3.6.2",
+ "sha256": "608dc9002b45a91d11ed59e352469ecc05e4f58fc1259fc9a9f5b8f0f8348a03",
+ "strip_prefix": "sassc-3.6.2",
+ "version": "3.6.2",
+ "license": "MIT",
+ "origin": "textproc/sassc",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ffe25e2261772b3ca223be937ee787070f3df46f2dda0ed473f2c623f3be9a1a"
+}
