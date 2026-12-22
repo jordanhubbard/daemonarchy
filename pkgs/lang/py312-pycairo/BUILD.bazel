@@ -30,9 +30,10 @@ if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
     mkdir -p "$STAGE_OUT/usr/libdata"
     mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
 fi
-if [ -d "$STAGE_OUT/usr/share/libdata/pkgconfig" ]; then   # the port patch installs py3cairo.pc under {datadir}/libdata
+if [ -d "$STAGE_OUT/usr/{datadir}/libdata/pkgconfig" ]; then   # the port patch's install_dir is not expanded by meson
     mkdir -p "$STAGE_OUT/usr/libdata"
-    mv "$STAGE_OUT/usr/share/libdata/pkgconfig" "$STAGE_OUT/usr/libdata/" && rmdir "$STAGE_OUT/usr/share/libdata" 2>/dev/null || true
+    mv "$STAGE_OUT/usr/{datadir}/libdata/pkgconfig" "$STAGE_OUT/usr/libdata/"
+    rm -rf "$STAGE_OUT/usr/{datadir}"
 fi
 find "$STAGE_OUT" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
 rm -rf "$TMPDIR"
