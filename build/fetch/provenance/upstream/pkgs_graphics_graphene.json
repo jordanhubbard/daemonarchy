@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/ebassi/graphene/tar.gz/1.10.8",
+ "version": "1.10.8",
+ "license": "MIT",
+ "origin": "graphics/graphene",
+ "package": "//pkgs/graphics/graphene",
+ "tarball_sha256": "922dc109d2dc5dc56617a29bd716c79dd84db31721a8493a13a5f79109a4a4ed",
+ "imported_patches": [],
+ "result_digest": "8fbcdea2653e0632457647986f69b05ddd0c7017c925601456d9ee498ad8df88",
+ "dropped_build_files": []
+}

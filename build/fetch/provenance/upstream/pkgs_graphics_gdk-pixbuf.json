@@ -1,0 +1,11 @@
+{
+ "url": "https://download.gnome.org/sources/gdk-pixbuf/2.44/gdk-pixbuf-2.44.1.tar.xz",
+ "version": "2.44.1",
+ "license": "LGPL-2.1-or-later",
+ "origin": "graphics/gdk-pixbuf2",
+ "package": "//pkgs/graphics/gdk-pixbuf",
+ "tarball_sha256": "4eec84cfc55979045b3e0fca72c3cc081d556952ad33b30c7d29c0474db48a28",
+ "imported_patches": [],
+ "result_digest": "229b874843b7a1737b3fbe743e422717df230478bb1d19d7f6e5ea094bde0952",
+ "dropped_build_files": []
+}
