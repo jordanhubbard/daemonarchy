@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/tmux/tmux/releases/download/3.8/tmux-3.8.tar.gz",
+ "sha256": "e79c699c7e949dccd0a4a125e17b8d1261e311b16979dbc8eb34542f3966d82e",
+ "strip_prefix": "tmux-3.8",
+ "version": "3.8",
+ "license": "ISC",
+ "origin": "sysutils/tmux",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "b47d4071fac0f6211162c0804005479b09a696288a0118d1566517ae64bee52c"
+}
