@@ -1,0 +1,12 @@
+{
+ "package": "//pkgs/net/rsync",
+ "url": "https://download.samba.org/pub/rsync/src/rsync-3.5.2.tar.gz",
+ "version": "3.5.2",
+ "license": "GPL-3.0-or-later",
+ "origin": "net/rsync",
+ "tarball_sha256": "a10d591825251e070f74c98df3daad195def4ed81b4a2de16169026aea33f6c8",
+ "imported_patches": [
+  "patches/patch-file-flags.diff"
+ ],
+ "result_digest": "71b5dafe910374aae3fca4485fc60732c7d00a8e0fd75f13c112b37b2288ba62"
+}
