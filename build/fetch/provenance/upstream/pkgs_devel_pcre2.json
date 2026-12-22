@@ -1,0 +1,14 @@
+{
+ "url": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2",
+ "version": "10.49",
+ "license": "BSD-3-Clause",
+ "origin": "devel/pcre2",
+ "package": "//pkgs/devel/pcre2",
+ "tarball_sha256": "53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384",
+ "imported_patches": [],
+ "result_digest": "6aa55c1aa325b6f047f6298e350546f5e0df34318704566a269d4da6bbdc9646",
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "MODULE.bazel"
+ ]
+}
