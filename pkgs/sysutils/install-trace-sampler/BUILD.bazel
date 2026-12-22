@@ -5,6 +5,11 @@ load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 _LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
 _LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
 
+# The probe speaks TLS through OpenSSL: the tree's libssl and libcrypto on FreeBSD (linked by path), the host's elsewhere.
+_SSL = ["//pkgs/security/libssl:libssl.so.35", "//pkgs/security/libcrypto:libcrypto.so.35"]
+_SSL_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_SSL)[0], "//conditions:default": ["-lssl", "-lcrypto", "-lpthread"]})
+_SSL_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_SSL)[1], "//conditions:default": []})
+
 cc_library(
     name = "sampler",
     srcs = ["sampler.cc"],
@@ -12,14 +17,13 @@ cc_library(
     copts = ["-std=c++20", "-Wall"],
 )
 
-# Installed as /usr/local/libexec/daemonarchy-installer/install-trace-sampler. libssl and libcrypto are the host's (base on FreeBSD),
-# as in pkgs/net/libfetch.
+# Installed as /usr/local/libexec/daemonarchy-installer/install-trace-sampler.
 cc_binary(
     name = "install-trace-sampler",
     srcs = ["main.cc"],
     copts = ["-std=c++20", "-Wall"],
-    linkopts = ["-lssl", "-lcrypto", "-lpthread"] + _LINKOPTS,
-    additional_linker_inputs = _LINK_INPUTS,
+    linkopts = _SSL_LINKOPTS,
+    additional_linker_inputs = _SSL_LINK_INPUTS,
     deps = [":sampler"],
     visibility = ["//visibility:public"],
 )
