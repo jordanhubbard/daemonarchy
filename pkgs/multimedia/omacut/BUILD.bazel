@@ -1,0 +1,37 @@
+# omacut 0.7.2: Qt Quick video length trimmer (qmake; Qt 6 base, declarative, multimedia).  Runtime: ffmpeg and xdg-desktop-portal.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "omacut",
+    build_system = "custom",
+    cmd = """
+set -eu
+export TMPDIR="$(mktemp -d)"
+trap 'rm -rf "$TMPDIR"' EXIT
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+cp -RL pkgs/multimedia/omacut/src "$TMPDIR/s"; chmod -R u+w "$TMPDIR/s"
+Q=""
+for d in $(echo "$DEP_ROOTS" | tr ':' ' '); do [ -x "$d/usr/bin/qmake6" ] && Q="$d/usr/bin/qmake6"; done
+[ -n "$Q" ] || { echo "qmake6 not found in the dependency roots" >&2; exit 1; }
+cd "$TMPDIR/s"
+"$Q" omacut.pro >"$TMPDIR/qmake.log" 2>&1 || { tail -40 "$TMPDIR/qmake.log"; exit 1; }
+gmake -j "${JOBS:-8}" >"$TMPDIR/build.log" 2>&1 || { tail -60 "$TMPDIR/build.log"; exit 1; }
+install -d "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/share/applications" "$STAGE_OUT/usr/share/icons/hicolor/scalable/apps"
+install -m 0555 omacut "$STAGE_OUT/usr/bin/omacut"
+install -m 0444 pkgbuild/omacut.desktop "$STAGE_OUT/usr/share/applications/omacut.desktop"
+install -m 0444 pkgbuild/omacut.svg "$STAGE_OUT/usr/share/icons/hicolor/scalable/apps/omacut.svg"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "multimedia/omacut",
+    owner = "desktop",
+    pname = "omacut",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "0.7.2",
+    deps = ["//pkgs/devel/qt6-base:qt6-base", "//pkgs/security/openssl:root", "//pkgs/print/freetype2:freetype2", "//pkgs/print/harfbuzz:harfbuzz", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/graphics/png:png", "//pkgs/graphics/jpeg-turbo:jpeg-turbo", "//pkgs/x11/libxkbcommon:libxkbcommon", "//pkgs/devel/dbus:dbus", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/x11-toolkits/qt6-shadertools:qt6-shadertools", "//pkgs/devel/qt6-tools:qt6-tools", "//pkgs/x11-toolkits/qt6-declarative:qt6-declarative", "//pkgs/multimedia/qt6-multimedia:qt6-multimedia", "//pkgs/multimedia/ffmpeg:ffmpeg", "//pkgs/graphics/mesa:mesa"],
+)

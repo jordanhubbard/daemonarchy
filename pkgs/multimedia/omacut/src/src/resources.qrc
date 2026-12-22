@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file alias="EditBar.qml">EditBar.qml</file>
+        <file alias="Format.js">Format.js</file>
+    </qresource>
+</RCC>
