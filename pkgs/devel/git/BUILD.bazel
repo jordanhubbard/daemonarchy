@@ -1,0 +1,58 @@
+# git 2.56.1, unpacked in src/ (SOURCE.json; the port's Makefile patch pre-applied, with its %%SITE_PERL%% placeholder replaced by git's
+# own default), built by upstream's own Makefile, staged under /usr.  Native replacement of the port devel/git.
+# Port Makefile read statically: MAKE_ARGS DEVELOPER= NO_RUST=yes NO_TCLTK=yes; options default CONTRIB CURL GITWEB ICONV PCRE2 PERL
+# SEND_EMAIL SUBTREE.  Base default here, on purpose: NO_PERL=1 (so no gitweb, git-send-email, git add -p, git-svn, cvs and p4 helpers:
+# Perl is not in the default closure), no Python (--without-python as the port without CONTRIB; no contrib scripts needing it), no
+# Tcl/Tk, no gettext/NLS (the port's default), no PCRE2 yet (the port wrapper has no in-tree root; git grep -P is off), no rust.  Kept:
+# HTTPS/HTTP transport through libcurl (//pkgs/ftp/curl, OpenSSL) and expat (http push), OpenSSL, zlib, iconv from libc.  The port's
+# Makefile patch (install directories, the install guard for an empty BINDIR_PROGRAMS_NO_X, OPENSSLBASE) is applied; the configure
+# config.mak.uname loses its FreeBSD -I/usr/local/include and -L/usr/local/lib (patches/patch-daemonarchy-config.mak.uname); the configure
+# script is not used (the Makefile settings below replace it; no autoconf), nor the port's configure.ac and Documentation patches.
+# NEEDS_LIBICONV is cleared (iconv is in libc) and CC_LD_DYNPATH is set to -L, so the Makefile emits no RUNPATH into the build tree for curl, expat and OpenSSL.
+# The port also installs prebuilt man pages from a separate tarball; not carried in this slice.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "git",
+    aliases = ["git"],
+    build_system = "make",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/git-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+cp -R pkgs/devel/git/src "$W/src"
+cd "$W/src"
+GM=gmake
+command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
+# dependency roots in DEP_ROOT_DIRS (curl, expat, zlib, OpenSSL): CPPFLAGS and LDFLAGS from dep_env.sh already carry -I and -L
+CURLDIR=/nonexistent; EXPATDIR=/nonexistent; SSLBASE=/nonexistent
+for d in $(echo "$DEP_ROOT_DIRS" | tr ':' ' '); do
+    [ ! -e "$d/include/curl/curl.h" ] || CURLDIR="$d"
+    [ ! -e "$d/include/expat.h" ] || EXPATDIR="$d"
+    [ ! -e "$d/include/openssl/ssl.h" ] || SSLBASE="$d"
+done
+MK="prefix=/usr sysconfdir=/etc gitexecdir=libexec/git-core DEVELOPER= NO_RUST=1 NO_TCLTK=1 NO_PERL=1 NO_PYTHON=1 NO_GETTEXT=1 NO_GITWEB=1 \\
+    NEEDS_LIBICONV= CC_LD_DYNPATH=-L NO_INSTALL_HARDLINKS=1 PERL_PATH=/nonexistent SHELL_PATH=/bin/sh CURLDIR=$CURLDIR CURL_CONFIG=$CURLDIR/bin/curl-config EXPATDIR=$EXPATDIR OPENSSLBASE=$SSLBASE V=1"
+"$GM" -j"${JOBS:-4}" $MK CURL_LDFLAGS="-L$CURLDIR/lib -lcurl" EXPAT_LIBEXPAT="-L$EXPATDIR/lib -lbsdxml" CC=cc >make.log 2>&1 || { tail -40 make.log; exit 1; }
+"$GM" $MK CURL_LDFLAGS="-L$CURLDIR/lib -lcurl" EXPAT_LIBEXPAT="-L$EXPATDIR/lib -lbsdxml" install DESTDIR="$OUT" >install.log 2>&1 || { tail -40 install.log; exit 1; }
+find "$OUT" -type f \\( -perm -u+x \\) | while read f; do strip "$f" 2>/dev/null || true; done
+""",
+    deps = [
+        "//pkgs/devel/libexpat:root",
+        "//pkgs/devel/libz:root",
+        "//pkgs/ftp/curl:curl",
+        "//pkgs/security/openssl:root",
+    ],
+    origin = "devel/git",
+    owner = "git",
+    pname = "git",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "system",
+    version = "2.56.1",
+)
