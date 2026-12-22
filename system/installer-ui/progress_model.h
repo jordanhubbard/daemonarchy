@@ -187,6 +187,9 @@ class Monitor {
   bool drained = false;
   Events events;
   double idle_seconds() const { return clock_() - changed_at_; }
+  // Optional activity hooks (see activity.h): sampled on each poll, and the snapshot's activity object.
+  std::function<void(const std::string &, const std::string &)> on_poll;
+  std::function<std::string()> activity_json;
 
  private:
   Clock clock_;

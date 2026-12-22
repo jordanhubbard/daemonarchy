@@ -14,6 +14,15 @@ cc_library(
 )
 
 cc_library(
+    name = "activity",
+    srcs = ["activity.cc"],
+    hdrs = ["activity.h"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":progress_model"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
     name = "dashboard",
     srcs = ["dashboard.cc"],
     hdrs = ["dashboard.h"],
@@ -26,7 +35,7 @@ cc_binary(
     name = "progress_dashboard",
     srcs = ["dashboard_main.cc"],
     copts = ["-std=c++20", "-Wall"],
-    deps = [":dashboard"],
+    deps = [":dashboard", ":activity"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
     visibility = ["//visibility:public"],
@@ -36,7 +45,7 @@ cc_binary(
     name = "progress_model_cli",
     srcs = ["main.cc"],
     copts = ["-std=c++20", "-Wall"],
-    deps = [":progress_model"],
+    deps = [":progress_model", ":activity"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
     visibility = ["//visibility:public"],
@@ -62,6 +71,15 @@ cc_test(
     copts = ["-std=c++20", "-Wall"],
     data = [":progress_dashboard"],
     deps = [":dashboard"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "activity_test",
+    srcs = ["activity_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":activity"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
 )
