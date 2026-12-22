@@ -80,7 +80,7 @@ _LUA54_LIBS = [
 _LUA54_EDIT = ["//pkgs/devel/libedit:libedit.so.8"]
 
 cc_binary(
-    name = "lua54",
+    name = "lua54_interp",
     srcs = ["src/lua.c", "//pkgs/devel/libedit-src:headers", "//pkgs/devel/libedit:readline_hdrs"],
     copts = _LUA54_COPTS + [
         "-DLUA_USE_READLINE",
@@ -133,7 +133,7 @@ pkg_root(
     shared = {":liblua-5.4.so": "liblua-5.4.so"},
     static = {":lua54_a": "liblua-5.4.a"},
     bins = {
-        ":lua54": "lua54",
+        ":lua54_interp": "lua54",
         ":luac54": "luac54",
     },
     pc = {
