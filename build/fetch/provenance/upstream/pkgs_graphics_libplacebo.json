@@ -1,0 +1,11 @@
+{
+ "url": "https://code.videolan.org/videolan/libplacebo/-/archive/v7.360.1/libplacebo-v7.360.1.tar.bz2",
+ "version": "7.360.1",
+ "license": "LGPL-2.1-or-later",
+ "origin": "graphics/libplacebo",
+ "package": "//pkgs/graphics/libplacebo",
+ "tarball_sha256": "937aa5eeea596798b3274d362de2e3bd32bc537a66d149dd85043349c74dffb6",
+ "imported_patches": [],
+ "result_digest": "6bcfceac8c6b77ca50cf879fb428c14df4f6fdc584dd85bc6ce5538e26def297",
+ "dropped_build_files": []
+}
