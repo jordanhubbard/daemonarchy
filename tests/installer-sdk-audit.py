@@ -19,7 +19,7 @@ LOGO = ROOT / "overlay/usr/local/share/daemonarchy-installer/logo.txt"
 ESCAPE = re.compile(r"\\033\[|\\e\[|\\x1b\[|\\033\]|\\x1b\]|\\0337|\\0338")
 
 # Every hand-written escape that is allowed to remain, by file, with why. Anything else is a failure:
-# draw it with the SDK (daemonarchy_visual: Screen, Canvas, inline, ansi) instead.
+# draw it with the SDK (the C++ visual SDK, //system/visual: Screen, Canvas, inline, ansi) instead.
 ALLOWED = {
     "install": [
         (re.compile(r"^log\(\) \{ printf '\\033\[32m==>\\033\[0m"),

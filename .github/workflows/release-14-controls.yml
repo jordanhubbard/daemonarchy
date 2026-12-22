@@ -42,7 +42,6 @@ on:
       - 'scripts/build-timing-record.py'
       - 'tests/build-timing-record.py'
       - 'tests/login-trace.py'
-      - 'tests/visual-sdk.py'
       - 'tests/installer-extensions.py'
       - 'tests/installer-sdk-audit.py'
       - 'pkgs/sysutils/daemonarchy-pkg/**'
@@ -55,7 +54,6 @@ on:
       - 'scripts/seal-games.py'
       - 'scripts/extension_tooling.py'
       - 'sdk/**'
-      - 'overlay/usr/local/lib/daemonarchy-visual/**'
       - 'scripts/install-trace-summary.py'
       - 'overlay/usr/local/libexec/daemonarchy-installer/install-trace'
       - 'overlay/usr/local/libexec/daemonarchy-installer/parallel-fetch'
@@ -139,7 +137,6 @@ on:
       - 'scripts/build-timing-record.py'
       - 'tests/build-timing-record.py'
       - 'tests/login-trace.py'
-      - 'tests/visual-sdk.py'
       - 'tests/installer-extensions.py'
       - 'tests/installer-sdk-audit.py'
       - 'pkgs/sysutils/daemonarchy-pkg/**'
@@ -152,7 +149,6 @@ on:
       - 'scripts/seal-games.py'
       - 'scripts/extension_tooling.py'
       - 'sdk/**'
-      - 'overlay/usr/local/lib/daemonarchy-visual/**'
       - 'scripts/install-trace-summary.py'
       - 'overlay/usr/local/libexec/daemonarchy-installer/install-trace'
       - 'overlay/usr/local/libexec/daemonarchy-installer/parallel-fetch'
@@ -250,10 +246,6 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: python3 tests/login-trace.py -v
-      - name: Visual SDK
-        env:
-          PYTHONDONTWRITEBYTECODE: '1'
-        run: python3 -I tests/visual-sdk.py -v
       - name: Extension hooks in the installer screens
         env:
           PYTHONDONTWRITEBYTECODE: '1'
