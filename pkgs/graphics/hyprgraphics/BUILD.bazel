@@ -1,0 +1,35 @@
+# hyprgraphics 0.5.1 (cmake): image decoding for Hyprland (libheif, libjxl, libpng, libwebp, libjpeg, librsvg via cairo). Replaces the port graphics/hyprgraphics.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "hyprgraphics",
+    build_system = "cmake",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/graphics/hyprgraphics/src"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DBUILD_TESTING=OFF
+cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "LDFLAGS": "-pthread"
+    },
+    origin = "graphics/hyprgraphics",
+    owner = "desktop",
+    pname = "hyprgraphics",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "0.5.1",
+    deps = ["//pkgs/devel/hyprutils", "//pkgs/graphics/libdrm", "//pkgs/graphics/libheif", "//pkgs/graphics/libjxl", "//pkgs/graphics/png", "//pkgs/graphics/webp", "//pkgs/graphics/jpeg-turbo", "//pkgs/graphics/cairo", "//pkgs/x11-toolkits/pango", "//pkgs/graphics/librsvg2", "//pkgs/x11/pixman", "//pkgs/graphics/mesa", "//pkgs/graphics/libglvnd", "//pkgs/multimedia/libde265", "//pkgs/multimedia/dav1d", "//pkgs/devel/highway", "//pkgs/archivers/brotli", "//pkgs/graphics/lcms2"],
+)
