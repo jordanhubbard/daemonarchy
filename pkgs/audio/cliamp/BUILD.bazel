@@ -42,7 +42,7 @@ for f in cmd/protocol mediactl/service; do
 done
 export GOROOT GOCACHE="$W/gocache" GOPATH="$W/gopath" GOMODCACHE="$W/gomod" GOTOOLCHAIN=local GOTELEMETRY=off CGO_ENABLED=1 CGO_CFLAGS="${CPPFLAGS:-}" CGO_LDFLAGS="${LDFLAGS:-}" \\
   GOPROXY="file://$W/modcache" GOSUMDB=off GOFLAGS="-mod=mod -modcacherw"
-"$GOROOT/bin/go" build -trimpath -ldflags "-s -w -X main.version=2.3.0" -o "$W/cliamp" . >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
+"$GOROOT/bin/go" build -trimpath -ldflags "-s -w -X main.version=2.3.0 -extldflags=-fuse-ld=lld" -o "$W/cliamp" . >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
 install -d "$OUT/usr/bin" "$OUT/usr/share/applications" "$OUT/usr/share/icons/hicolor/512x512/apps" "$OUT/usr/share/pixmaps" "$OUT/usr/share/doc/cliamp"
 install -m 0555 "$W/cliamp" "$OUT/usr/bin/cliamp"
 install -m 0444 cliamp.desktop "$OUT/usr/share/applications/cliamp.desktop"
