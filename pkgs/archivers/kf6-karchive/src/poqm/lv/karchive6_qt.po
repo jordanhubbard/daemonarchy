@@ -1,0 +1,544 @@
+# SPDX-FileCopyrightText: 2024-2026 Toms Trasuns <toms.trasuns@posteo.net>
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"PO-Revision-Date: 2026-10-15 12:18+0300\n"
+"Last-Translator: Toms Trasūns <toms.trasuns@posteo.net>\n"
+"Language-Team: Latvian <kde-i18n-doc@kde.org>\n"
+"Language: lv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Qt-Contexts: true\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n != 0 ? 1 : "
+"2);\n"
+"X-Generator: Lokalize 26.08.1\n"
+
+#: k7zip.cpp:2658
+msgctxt "K7Zip|"
+msgid "Could not get underlying device"
+msgstr "Neizdevās iegūt pamata ierīci"
+
+#: k7zip.cpp:2666
+msgctxt "K7Zip|"
+msgid "Read header failed"
+msgstr "Neizdevās nolasīt galveni"
+
+#: k7zip.cpp:2672
+msgctxt "K7Zip|"
+msgid "Check signature failed"
+msgstr "Neizdevās pārbaudīt parakstu"
+
+#: k7zip.cpp:2695
+msgctxt "K7Zip|"
+msgid "Bad CRC"
+msgstr "Nederīgs CRC"
+
+#: k7zip.cpp:2704
+msgctxt "K7Zip|"
+msgid "Next header size is too big"
+msgstr "Nākamais galvenes izmērs ir par lielu"
+
+#: k7zip.cpp:2709
+msgctxt "K7Zip|"
+msgid "Next header size is less than zero"
+msgstr "Nākamais galvenes izmērs ir mazāks par nulli"
+
+#: k7zip.cpp:2720
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Failed read next header size; should read %1, read %2"
+msgstr "Neizdevās nolasīt nākamo galvenes izmēru. Jābūt %1, nolasīja %2"
+
+#: k7zip.cpp:2733
+msgctxt "K7Zip|"
+msgid "Bad next header CRC"
+msgstr "Slikts nākamais galvenes CRC"
+
+#: k7zip.cpp:2741
+msgctxt "K7Zip|"
+msgid "Error in header"
+msgstr "Kļūda galvenē"
+
+#: k7zip.cpp:2759 k7zip.cpp:2792
+msgctxt "K7Zip|"
+msgid "Password needed for this archive"
+msgstr "Arhīvs pieprasa paroli"
+
+#: k7zip.cpp:2765
+msgctxt "K7Zip|"
+msgid "Wrong header type"
+msgstr "Nepareizs galvenes tips"
+
+#: k7zip.cpp:2775 k7zip.cpp:2781
+msgctxt "K7Zip|"
+msgid "Not implemented"
+msgstr "Nav ieviests"
+
+#: k7zip.cpp:2787
+msgctxt "K7Zip|"
+msgid "Error while reading main streams information"
+msgstr "Kļūda, lasot pamata straumju informāciju"
+
+#: k7zip.cpp:2810
+msgctxt "K7Zip|"
+msgid "Error while reading header"
+msgstr "Kļūda, nolasot galveni"
+
+#: k7zip.cpp:2818 k7zip.cpp:2826
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Archive has %1 files which is more than the supported amount (%2)"
+msgstr "Arhīvā ir %1 datnes, kas pārsniedz maksimālo atbalstīto daudzumu (%2)"
+
+#: k7zip.cpp:2884
+msgctxt "K7Zip|"
+msgid "Error reading modification time"
+msgstr "Kļūda, nolasot izmaiņu laiku"
+
+#: k7zip.cpp:2930
+msgctxt "K7Zip|"
+msgid "Error reading MTime"
+msgstr "Kļūda, lasot „MTime“"
+
+#: k7zip.cpp:2937
+msgctxt "K7Zip|"
+msgid "Invalid"
+msgstr "Nederīgs"
+
+#: k7zip.cpp:2961
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Read size failed (checkRecordsSize: %1, d->pos - ppp: %2, size: %3)"
+msgstr ""
+"Kļūda, lasot izmēru (checkRecordsSize: %1, d->pos - ppp: %2, izmērs: %3)"
+
+#: k7zip.cpp:3007
+msgctxt "K7Zip|"
+msgid "contents"
+msgstr "saturs"
+
+#: k7zip.cpp:3205
+msgctxt "K7Zip|"
+msgid "Write error"
+msgstr "Rakstīšanas kļūda"
+
+#: k7zip.cpp:3235
+msgctxt "K7Zip|"
+msgid "Failed while encoding header"
+msgstr "Neizdevās šifrēt galveni"
+
+#: k7zip.cpp:3279
+msgctxt "K7Zip|"
+msgid "No file currently selected"
+msgstr "Nav atlasīta datne"
+
+#: k7zip.cpp:3303 k7zip.cpp:3355 k7zip.cpp:3395
+msgctxt "K7Zip|"
+msgid "Application error: 7-Zip file must be open before being written into"
+msgstr ""
+"Programmas kļūda: „7-Zip“ datnei ir jābūt atvērtai, lai tajā varētu rakstīt"
+
+#: k7zip.cpp:3309 k7zip.cpp:3401
+msgctxt "K7Zip|"
+msgid "Application error: attempted to write into non-writable 7-Zip file"
+msgstr "Programmas kļūda: mēģinājums rakstīt nerakstāmā „7-zip“ datnē"
+
+#: kar.cpp:50 kar.cpp:57 kar.cpp:64 kar.cpp:71
+msgctxt "KAr|"
+msgid "Cannot write to AR file"
+msgstr "Neizdevās rakstīt AR datnē"
+
+#: kar.cpp:84
+#, qt-format
+msgctxt "KAr|"
+msgid "Unsupported mode %1"
+msgstr "Neatbalstīts režīms „%1“"
+
+#: kar.cpp:95
+msgctxt "KAr|"
+msgid "Invalid main magic"
+msgstr "Nederīgs pamata maģiskais skaitlis"
+
+#: kar.cpp:112
+msgctxt "KAr|"
+msgid "Invalid magic"
+msgstr "Nederīgs maģiskais skaitlis"
+
+#: kar.cpp:123
+msgctxt "KAr|"
+msgid "Invalid size"
+msgstr "Nederīgs izmērs"
+
+#: kar.cpp:143
+msgctxt "KAr|"
+msgid "Invalid longfilename reference"
+msgstr "Nederīga datnes garā nosaukuma atsauce"
+
+#: kar.cpp:147
+msgctxt "KAr|"
+msgid "Invalid longfilename position reference"
+msgstr "Nederīga datnes garā nosaukuma vietas atsauce"
+
+#: karchive.cpp:178
+msgctxt "KArchive|"
+msgid "No filename or device was specified"
+msgstr "Nav precizēts datnes nosaukums vai ierīce"
+
+#: karchive.cpp:183
+#, qt-format
+msgctxt "KArchive|"
+msgid "Could not open device in mode %1"
+msgstr "Nevarēja atvērt ierīci režīmā „%1“"
+
+#: karchive.cpp:210
+#, qt-format
+msgctxt "KArchive|"
+msgid "QSaveFile creation for %1 failed: %2"
+msgstr "Neizdevās „QSaveFile“ izveide attiecība uz „%1“: %2"
+
+#: karchive.cpp:229
+#, qt-format
+msgctxt "KArchive|"
+msgid "Unsupported mode %1"
+msgstr "Neatbalstīts režīms „%1“"
+
+#: karchive.cpp:238
+msgctxt "KArchive|"
+msgid "Archive already closed"
+msgstr "Arhīvs jau ir aizvērts"
+
+#: karchive.cpp:286
+#, qt-format
+msgctxt "KArchive|"
+msgid "%1 doesn't exist or is not a regular file."
+msgstr "%1 nepastāv vai nav parasta datne."
+
+#: karchive.cpp:292
+#, qt-format
+msgctxt "KArchive|"
+msgid ""
+"Failed accessing the file %1 for adding to the archive. The error was: %2"
+msgstr "Neizdevās piekļūt datnei „%1“, lai to pievienotu arhīvam. Kļūda ir: %2"
+
+#: karchive.cpp:338
+#, qt-format
+msgctxt "KArchive|"
+msgid "Couldn't open file %1: %2"
+msgstr " Neizdevās atvērts datni „%1“: %2"
+
+#: karchive.cpp:372
+#, qt-format
+msgctxt "KArchive|"
+msgid "Directory %1 does not exist"
+msgstr "Mape „%1“ nepastāv"
+
+#: karchive.cpp:446
+#, qt-format
+msgctxt "KArchive|"
+msgid "Writing failed: %1"
+msgstr "Rakstīšanas kļūda: %1"
+
+#: karchive_p.h:59
+msgctxt "QIODevice|"
+msgid "Unknown error"
+msgstr "Nezināma kļūda"
+
+#: kcompressiondevice.cpp:514
+msgctxt "KCompressionDevice|"
+msgid "Could not write. Partition full?"
+msgstr "Neizdevās rakstīt. Varbūt diska nodalījumā trūkst vietas?"
+
+#: krcc.cpp:82 krcc.cpp:89 krcc.cpp:96 krcc.cpp:103
+msgctxt "KRcc|"
+msgid "Cannot write to RCC file"
+msgstr "Neizdevās rakstīt RCC datnē"
+
+#: krcc.cpp:116
+#, qt-format
+msgctxt "KRcc|"
+msgid "Unsupported mode %1"
+msgstr "Neatbalstīts režīms „%1“"
+
+#: krcc.cpp:123
+#, qt-format
+msgctxt "KRcc|"
+msgid "Failed to register resource %1 under prefix %2"
+msgstr "Neizdevās reģistrēt resursu „%1“ ar prefiksu %2"
+
+#: ktar.cpp:354
+#, qt-format
+msgctxt "KTar|"
+msgid "File %1 does not exist"
+msgstr "Datne „%1“ nepastāv"
+
+#: ktar.cpp:361
+#, qt-format
+msgctxt "KTar|"
+msgid "Archive %1 is corrupt"
+msgstr "Arhīvs „%1“ ir bojāts"
+
+#: ktar.cpp:365
+msgctxt "KTar|"
+msgid "Disk full"
+msgstr "Disks ir pilns"
+
+#: ktar.cpp:399
+msgctxt "KTar|"
+msgid "Could not get underlying device"
+msgstr "Neizdevās iegūt pamata ierīci"
+
+#: ktar.cpp:415
+msgctxt "KTar|"
+msgid "Could not read tar header"
+msgstr "Neizdevās nolasīt „tar“ galveni"
+
+#: ktar.cpp:601 ktar.cpp:616
+#, qt-format
+msgctxt "KTar|"
+msgid "Failed to write back temp file: %1"
+msgstr "Neizdevās pārrakstīt pagaidu datni: %1"
+
+#: ktar.cpp:632 ktar.cpp:637
+#, fuzzy, qt-format
+#| msgctxt "KTar|"
+#| msgid "Couldn't write alignment: %1"
+msgctxt "KTar|"
+msgid "Couldn't write end of archive: %1"
+msgstr "Neizdevās rakstīt līdzinājumu: %1"
+
+#: ktar.cpp:684
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write alignment: %1"
+msgstr "Neizdevās rakstīt līdzinājumu: %1"
+
+#: ktar.cpp:786 ktar.cpp:796
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write long link: %1"
+msgstr "Neizdevās rakstīt garo saiti: %1"
+
+#: ktar.cpp:817 ktar.cpp:900 ktar.cpp:969
+msgctxt "KTar|"
+msgid "Application error: TAR file must be open before being written into"
+msgstr "Programmas kļūda: TAR datnei ir jābūt atvērtai, lai tajā rakstītu"
+
+#: ktar.cpp:823
+msgctxt "KTar|"
+msgid "Application error: attempted to write into non-writable 7-Zip file"
+msgstr "Programmas kļūda: mēģinājums rakstīt nerakstāmā „7-zip“ datnē"
+
+#: ktar.cpp:830
+#, qt-format
+msgctxt "KTar|"
+msgid "Application limitation: Can not add file larger than %1 bytes"
+msgstr ""
+"Programmas ierobežojums: nevar pievienot datnes, kuru izmērs pārsniedz %1 "
+"baitus"
+
+#: ktar.cpp:884
+#, qt-format
+msgctxt "KTar|"
+msgid "Failed to write header: %1"
+msgstr "Neizdevās rakstīt galveni: %1"
+
+#: ktar.cpp:906 ktar.cpp:975
+msgctxt "KTar|"
+msgid "Application error: attempted to write into non-writable TAR file"
+msgstr "Programmas kļūda: mēģinājums rakstīt nerakstāmā TAR datnē"
+
+#: kzip.cpp:698 kzip.cpp:723
+#, qt-format
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (Error code: %1)"
+msgstr "Nederīga ZIP datne. Negaidītas datnes beigas. (Kļūdas kods: %1)"
+
+#: kzip.cpp:749
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Negative name length"
+msgstr "Nederīga ZIP datne. Negatīvs nosaukuma garums"
+
+#: kzip.cpp:754
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Name not completely read (#2)"
+msgstr "Nederīga ZIP datne. Nosaukums nav pilnībā nolasīts (#2)"
+
+#: kzip.cpp:772
+msgctxt "KZip|"
+msgid "Invalid ZIP File. Broken ExtraField."
+msgstr "Nederīga ZIP datne. Kļūdains papildu lauks („ExtraField“)."
+
+#: kzip.cpp:793 kzip.cpp:816
+msgctxt "KZip|"
+msgid "Could not seek to next header token"
+msgstr "Neizdevās atrast nākamo galvenes marķējumu"
+
+#: kzip.cpp:808
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (#5)"
+msgstr "Nederīga ZIP datne. Negaidītas datnes beigas. (#5)"
+
+#: kzip.cpp:823
+msgctxt "KZip|"
+msgid "Could not seek to file compressed size"
+msgstr "Neizdevās atrast saspiesto datnes izmēru"
+
+#: kzip.cpp:839
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (#1)"
+msgstr "Nederīga ZIP datne. Nederīgas datnes beigas. (#1)"
+
+#: kzip.cpp:876
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, central entry too short (not long enough for valid entry)"
+msgstr ""
+"Nederīga ZIP datne, centrālais ieraksts ir par īsu (nav pietiekams derīgam "
+"ierakstam)"
+
+#: kzip.cpp:890
+msgctxt "KZip|"
+msgid "Invalid ZIP file, file path name length is zero"
+msgstr "Nederīga ZIP datne, datnes ceļa nosaukuma garums ir nulle"
+
+#: kzip.cpp:896
+#, qt-format
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, unable to read %1 + %2 bytes for filename and extra data "
+"at offset %3"
+msgstr ""
+"Nederīga ZIP datne. Neizdodas nolasīt %1 + %2 baitus datnes nosaukumam un "
+"papildu datnes pie nobīdes %3"
+
+#: kzip.cpp:952
+#, qt-format
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, inconsistent Local Header Offset in Central Directory at %1"
+msgstr ""
+"Nederīga ZIP datne, nekonsekventa lokālās galvenes nobīde centrālajā mapē "
+"pie %1"
+
+#: kzip.cpp:987
+msgctxt "KZip|"
+msgid "Invalid ZIP file, found empty entry name"
+msgstr "Nederīga ZIP datne, atrasts tukšs ieraksta nosaukums"
+
+#: kzip.cpp:1034
+#, qt-format
+msgctxt "KZip|"
+msgid "File %1 is in folder %2, but %3 is actually a file."
+msgstr "Datne „%1“ atrodas mapē „%2“, bet „%3“ patiesībā ir arhīvs."
+
+#: kzip.cpp:1045
+msgctxt "KZip|"
+msgid "Could not seek to next entry"
+msgstr "Neizdevās atrast nākamo ierakstu"
+
+#: kzip.cpp:1074
+msgctxt "KZip|"
+msgid "Not a ZIP file, no Local File Header found."
+msgstr "Nav ZIP datne, nav atrasta datnes lokālā galvene."
+
+#: kzip.cpp:1078
+#, qt-format
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unrecognized header at offset %1"
+msgstr "Nederīga ZIP datne. Neatpazīta galvene ar nobīdi %1"
+
+#: kzip.cpp:1105
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not seek to next file header: %1"
+msgstr "Neizdevās atrast nākamās datnes galveni: %1"
+
+#: kzip.cpp:1132 kzip.cpp:1142 kzip.cpp:1324
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write file header: %1"
+msgstr "Neizdevās ierakstīt datnes galveni: %1"
+
+#: kzip.cpp:1154
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not seek to Zip64 extra field: %1"
+msgstr "Neizdevās atrast ZIP64 papildu lauku: %1"
+
+#: kzip.cpp:1162
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write Zip64 compressed size: %1"
+msgstr "Neizdevās ierakstīt ZIP64 saspiesto izmēru: %1"
+
+#: kzip.cpp:1367
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write Zip64 EOCD record: %1"
+msgstr "Neizdevās ierakstīt ZIP64 EOCD ierakstu: %1"
+
+#: kzip.cpp:1386
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write Zip64 EOCD locator: %1"
+msgstr "Neizdevās ierakstīt ZIP64 EOCD lokatoru: %1"
+
+#: kzip.cpp:1448
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write central dir record: %1"
+msgstr "Neizdevās rakstīt centrālo „dir“ ierakstu: %1"
+
+#: kzip.cpp:1484
+msgctxt "KZip|"
+msgid "Application error: ZIP file must be open before being written into"
+msgstr ""
+"Programmas kļūda: ZIP datnei ir jābūt atvērtai, lai tajā varētu rakstīt"
+
+#: kzip.cpp:1490
+msgctxt "KZip|"
+msgid "Application error: attempted to write into non-writable ZIP file"
+msgstr "Programmas kļūda: mēģinājums rakstīt nerakstāmā ZIP datnē"
+
+#: kzip.cpp:1496
+msgctxt "KZip|"
+msgid "Cannot create a device. Disk full?"
+msgstr "Neizdodas izveidot ierīci. Vai diskā trūkst vietas?"
+
+#: kzip.cpp:1502
+msgctxt "KZip|"
+msgid "Cannot seek in ZIP file. Disk full?"
+msgstr "Neizdodas atrast ZIP datnē. Vai diskā trūkst vietas?"
+
+#: kzip.cpp:1658
+msgctxt "KZip|"
+msgid "Could not write to the archive. Disk full?"
+msgstr "Neizdodas rakstīt arhīvā. Vai diskā trūkst vietas?"
+
+#: kzip.cpp:1677
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not open compression device: %1"
+msgstr "Neizdevās atvērt saspiešanas ierīci: %1"
+
+#: kzip.cpp:1760
+msgctxt "KZip|"
+msgid "No file or device"
+msgstr "Nav datnes vai ierīces"
+
+#: kzip.cpp:1777
+#, qt-format
+msgctxt "KZip|"
+msgid "Error writing data chunk: %1"
+msgstr "Kļūda, ierakstot datgrupu: %1"
+
+#: kzip.cpp:1790
+#, qt-format
+msgctxt "KZip|"
+msgid "Error writing data: %1"
+msgstr "Kļūda ierakstot datus: %1"
+
+#~ msgctxt "KZip|"
+#~ msgid "Invalid ZIP file. Unexpected end of file."
+#~ msgstr "Nederīga ZIP datne. Negaidītas datnes beigas."

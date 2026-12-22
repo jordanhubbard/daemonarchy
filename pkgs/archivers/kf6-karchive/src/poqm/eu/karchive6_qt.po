@@ -1,0 +1,565 @@
+# Translation for karchive6_qt.po to Euskara/Basque (eu).
+# Copyright (C) 2023-2026 This file is copyright:
+# This file is distributed under the same license as the original file.
+# SPDX-FileCopyrightText: 2025-2026 KDE euskaratzeko proiektuko arduraduna <xalba@ni.eus>
+#
+# Translators:
+# Iñigo Salvador Azurmendi <xalba@ni.eus>, 2023, 2025, 2026.
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"PO-Revision-Date: 2026-09-27 21:11+0200\n"
+"Last-Translator: Iñigo Salvador Azurmendi <xalba@ni.eus>\n"
+"Language-Team: Basque <kde-i18n-eu@kde.org>\n"
+"Language: eu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Qt-Contexts: true\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Lokalize 26.08.1\n"
+
+#: k7zip.cpp:2658
+msgctxt "K7Zip|"
+msgid "Could not get underlying device"
+msgstr "Ezin izan da azpian dagoen gailua lortu"
+
+#: k7zip.cpp:2666
+msgctxt "K7Zip|"
+msgid "Read header failed"
+msgstr "Goiburua irakurtzea huts egin du"
+
+#: k7zip.cpp:2672
+msgctxt "K7Zip|"
+msgid "Check signature failed"
+msgstr "Sinadura egiaztatzea huts egin du"
+
+#: k7zip.cpp:2695
+msgctxt "K7Zip|"
+msgid "Bad CRC"
+msgstr "CRC okerra"
+
+#: k7zip.cpp:2704
+msgctxt "K7Zip|"
+msgid "Next header size is too big"
+msgstr "Hurrengo goiburuaren neurria handiegia da"
+
+#: k7zip.cpp:2709
+msgctxt "K7Zip|"
+msgid "Next header size is less than zero"
+msgstr "Hurrengo goiburuaren neurria zero baino txikiagoa da"
+
+#: k7zip.cpp:2720
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Failed read next header size; should read %1, read %2"
+msgstr ""
+"Hurrengo goiburuaren neurria irakurtzea huts egin du; %1 irakurri ordez %2 "
+"irakurri du"
+
+#: k7zip.cpp:2733
+msgctxt "K7Zip|"
+msgid "Bad next header CRC"
+msgstr "Hurrengo goiburuaren CRC okerra"
+
+#: k7zip.cpp:2741
+msgctxt "K7Zip|"
+msgid "Error in header"
+msgstr "Errorea goiburuan"
+
+#: k7zip.cpp:2759 k7zip.cpp:2792
+msgctxt "K7Zip|"
+msgid "Password needed for this archive"
+msgstr "Artxibo honetarako pasahitza behar da"
+
+#: k7zip.cpp:2765
+msgctxt "K7Zip|"
+msgid "Wrong header type"
+msgstr "Goiburu-mota okerra"
+
+#: k7zip.cpp:2775 k7zip.cpp:2781
+msgctxt "K7Zip|"
+msgid "Not implemented"
+msgstr "Inplementatu gabe"
+
+#: k7zip.cpp:2787
+msgctxt "K7Zip|"
+msgid "Error while reading main streams information"
+msgstr "Errorea korronte nagusien informazioa irakurtzean"
+
+#: k7zip.cpp:2810
+msgctxt "K7Zip|"
+msgid "Error while reading header"
+msgstr "Errorea goiburua irakurtzean"
+
+#: k7zip.cpp:2818 k7zip.cpp:2826
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Archive has %1 files which is more than the supported amount (%2)"
+msgstr "Artxiboak %1 fitxategi ditu, onartutako kopurua baino gehiago (%2)"
+
+#: k7zip.cpp:2884
+msgctxt "K7Zip|"
+msgid "Error reading modification time"
+msgstr "Aldaketa ordua irakurtzeko errorea"
+
+#: k7zip.cpp:2930
+msgctxt "K7Zip|"
+msgid "Error reading MTime"
+msgstr "«MTime» irakurtzeko errorea"
+
+#: k7zip.cpp:2937
+msgctxt "K7Zip|"
+msgid "Invalid"
+msgstr "Baliogabea"
+
+#: k7zip.cpp:2961
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Read size failed (checkRecordsSize: %1, d->pos - ppp: %2, size: %3)"
+msgstr ""
+"Neurria irakurtzea huts egin du (checkRecordsSize: %1, d->pos - ppp: %2, "
+"neurria: %3)"
+
+#: k7zip.cpp:3007
+msgctxt "K7Zip|"
+msgid "contents"
+msgstr "edukia"
+
+#: k7zip.cpp:3205
+msgctxt "K7Zip|"
+msgid "Write error"
+msgstr "Idazketa errorea"
+
+#: k7zip.cpp:3235
+msgctxt "K7Zip|"
+msgid "Failed while encoding header"
+msgstr "Goiburua kodetzean huts egin du"
+
+#: k7zip.cpp:3279
+msgctxt "K7Zip|"
+msgid "No file currently selected"
+msgstr "Une honetan ez dago fitxategirik hautatuta"
+
+#: k7zip.cpp:3303 k7zip.cpp:3355 k7zip.cpp:3395
+msgctxt "K7Zip|"
+msgid "Application error: 7-Zip file must be open before being written into"
+msgstr ""
+"Aplikazioaren errorea: 7-Zip fitxategia irekita egon behar da hartan idatzi "
+"aurretik"
+
+#: k7zip.cpp:3309 k7zip.cpp:3401
+msgctxt "K7Zip|"
+msgid "Application error: attempted to write into non-writable 7-Zip file"
+msgstr ""
+"Aplikazioaren errorea: idazgarria ez den 7-Zip fitxategi batean idazteko "
+"saiakera"
+
+#: kar.cpp:50 kar.cpp:57 kar.cpp:64 kar.cpp:71
+msgctxt "KAr|"
+msgid "Cannot write to AR file"
+msgstr "Ezin du idatzi AR fitxategian"
+
+#: kar.cpp:84
+#, qt-format
+msgctxt "KAr|"
+msgid "Unsupported mode %1"
+msgstr "Euskarririk gabeko %1 modua"
+
+#: kar.cpp:95
+msgctxt "KAr|"
+msgid "Invalid main magic"
+msgstr "Zenbaki magiko nagusi baliogabea"
+
+#: kar.cpp:112
+msgctxt "KAr|"
+msgid "Invalid magic"
+msgstr "Zenbaki magiko baliogabea"
+
+#: kar.cpp:123
+msgctxt "KAr|"
+msgid "Invalid size"
+msgstr "Neurri baliogabea"
+
+#: kar.cpp:143
+msgctxt "KAr|"
+msgid "Invalid longfilename reference"
+msgstr "Fitxategi-izen luzearen erreferentzia baliogabea"
+
+#: kar.cpp:147
+msgctxt "KAr|"
+msgid "Invalid longfilename position reference"
+msgstr "Fitxategi-izen luzearen kokapenaren erreferentzia baliogabea"
+
+#: karchive.cpp:178
+msgctxt "KArchive|"
+msgid "No filename or device was specified"
+msgstr "Ez da fitxategi-izen edo gailurik zehaztu"
+
+#: karchive.cpp:183
+#, qt-format
+msgctxt "KArchive|"
+msgid "Could not open device in mode %1"
+msgstr "Ezin izan du gailua %1 moduan ireki"
+
+#: karchive.cpp:210
+#, qt-format
+msgctxt "KArchive|"
+msgid "QSaveFile creation for %1 failed: %2"
+msgstr "%1(e)rako «QSaveFile» sortzeak huts egin du: %2"
+
+#: karchive.cpp:229
+#, qt-format
+msgctxt "KArchive|"
+msgid "Unsupported mode %1"
+msgstr "Euskarririk gabeko %1 modua"
+
+#: karchive.cpp:238
+msgctxt "KArchive|"
+msgid "Archive already closed"
+msgstr "Artxiboa dagoeneko itxita"
+
+#: karchive.cpp:286
+#, qt-format
+msgctxt "KArchive|"
+msgid "%1 doesn't exist or is not a regular file."
+msgstr "%1 ez dago edo ez da fitxategi arrunta."
+
+#: karchive.cpp:292
+#, qt-format
+msgctxt "KArchive|"
+msgid ""
+"Failed accessing the file %1 for adding to the archive. The error was: %2"
+msgstr ""
+"Artxibora gehitzeko %1 fitxategira sartzea huts egin du. Errorea izan da: %2"
+
+#: karchive.cpp:338
+#, qt-format
+msgctxt "KArchive|"
+msgid "Couldn't open file %1: %2"
+msgstr "Ezin izan du %1 fitxategia ireki: %2"
+
+#: karchive.cpp:372
+#, qt-format
+msgctxt "KArchive|"
+msgid "Directory %1 does not exist"
+msgstr "%1 direktorioa ez da existitzen"
+
+#: karchive.cpp:446
+#, qt-format
+msgctxt "KArchive|"
+msgid "Writing failed: %1"
+msgstr "Idaztea huts egin du: %1"
+
+#: karchive_p.h:59
+msgctxt "QIODevice|"
+msgid "Unknown error"
+msgstr "Errore ezezaguna"
+
+#: kcompressiondevice.cpp:514
+msgctxt "KCompressionDevice|"
+msgid "Could not write. Partition full?"
+msgstr "Ezin izan du idatzi. Partizioa beteta?"
+
+#: krcc.cpp:82 krcc.cpp:89 krcc.cpp:96 krcc.cpp:103
+msgctxt "KRcc|"
+msgid "Cannot write to RCC file"
+msgstr "Ezin du RCC fitxategian idatzi"
+
+#: krcc.cpp:116
+#, qt-format
+msgctxt "KRcc|"
+msgid "Unsupported mode %1"
+msgstr "Euskarririk gabeko %1 modua"
+
+#: krcc.cpp:123
+#, qt-format
+msgctxt "KRcc|"
+msgid "Failed to register resource %1 under prefix %2"
+msgstr "%1 baliabidea %2 aurrizki pean erregistratzea huts egin du"
+
+#: ktar.cpp:354
+#, qt-format
+msgctxt "KTar|"
+msgid "File %1 does not exist"
+msgstr "%1 fitxategia ez dago"
+
+#: ktar.cpp:361
+#, qt-format
+msgctxt "KTar|"
+msgid "Archive %1 is corrupt"
+msgstr "%1 artxiboa hondatuta dago"
+
+#: ktar.cpp:365
+msgctxt "KTar|"
+msgid "Disk full"
+msgstr "Diskoa beteta"
+
+#: ktar.cpp:399
+msgctxt "KTar|"
+msgid "Could not get underlying device"
+msgstr "Ezin izan da azpian dagoen gailua lortu"
+
+#: ktar.cpp:415
+msgctxt "KTar|"
+msgid "Could not read tar header"
+msgstr "Ezin izan du «tar» goiburua irakurri"
+
+#: ktar.cpp:601 ktar.cpp:616
+#, qt-format
+msgctxt "KTar|"
+msgid "Failed to write back temp file: %1"
+msgstr "Aldi baterako fitxategian atzera idaztea huts egin du: %1"
+
+#: ktar.cpp:632 ktar.cpp:637
+#, fuzzy, qt-format
+#| msgctxt "KTar|"
+#| msgid "Couldn't write alignment: %1"
+msgctxt "KTar|"
+msgid "Couldn't write end of archive: %1"
+msgstr "Ezin izan du lerrokadura idatzi: %1"
+
+#: ktar.cpp:684
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write alignment: %1"
+msgstr "Ezin izan du lerrokadura idatzi: %1"
+
+#: ktar.cpp:786 ktar.cpp:796
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write long link: %1"
+msgstr "Ezin izan du esteka luzea idatzi: %1"
+
+#: ktar.cpp:817 ktar.cpp:900 ktar.cpp:969
+msgctxt "KTar|"
+msgid "Application error: TAR file must be open before being written into"
+msgstr ""
+"Aplikazioaren errorea: TAR fitxategia irekita egon behar da hartan idatzi "
+"aurretik"
+
+#: ktar.cpp:823
+msgctxt "KTar|"
+msgid "Application error: attempted to write into non-writable 7-Zip file"
+msgstr ""
+"Aplikazioaren errorea: idazgarria ez den 7-Zip fitxategi batean idazteko "
+"saiakera"
+
+#: ktar.cpp:830
+#, qt-format
+msgctxt "KTar|"
+msgid "Application limitation: Can not add file larger than %1 bytes"
+msgstr ""
+"Aplikazioaren muga: Ezin da gehitu %1 byte baino handiagoa den fitxategia"
+
+#: ktar.cpp:884
+#, qt-format
+msgctxt "KTar|"
+msgid "Failed to write header: %1"
+msgstr "Goiburua idaztea huts egin du: %1"
+
+#: ktar.cpp:906 ktar.cpp:975
+msgctxt "KTar|"
+msgid "Application error: attempted to write into non-writable TAR file"
+msgstr ""
+"Aplikazioaren errorea: idazgarria ez den TAR fitxategi batean idazteko "
+"saiakera"
+
+#: kzip.cpp:698 kzip.cpp:723
+#, qt-format
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (Error code: %1)"
+msgstr ""
+"ZIP fitxategi baliogabea. Ustekabeko fitxategi amaiera. (Errore kodea: %1)"
+
+#: kzip.cpp:749
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Negative name length"
+msgstr "ZIP fitxategi baliogabea. Izenaren luzera negatiboa"
+
+#: kzip.cpp:754
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Name not completely read (#2)"
+msgstr "ZIP fitxategi baliogabea. Izenaren osotasuna ez da irakurri (2 zk.)"
+
+#: kzip.cpp:772
+msgctxt "KZip|"
+msgid "Invalid ZIP File. Broken ExtraField."
+msgstr "ZIP fitxategi baliogabea. «ExtraField» hautsia."
+
+#: kzip.cpp:793 kzip.cpp:816
+msgctxt "KZip|"
+msgid "Could not seek to next header token"
+msgstr "Ezin izan du goiburuko hurrengo tokena bilatu"
+
+#: kzip.cpp:808
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (#5)"
+msgstr "ZIP fitxategi baliogabea. Ezusteko fitxategi amaiera. (5 zk.)"
+
+#: kzip.cpp:823
+msgctxt "KZip|"
+msgid "Could not seek to file compressed size"
+msgstr "Ezin izan du fitxategiaren neurri konprimatua bilatu"
+
+#: kzip.cpp:839
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (#1)"
+msgstr "ZIP fitxategi baliogabea. Ezusteko fitxategi amaiera. (1 zk.)"
+
+#: kzip.cpp:876
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, central entry too short (not long enough for valid entry)"
+msgstr ""
+"ZIP fitxategi baliogabea, sarrera nagusia laburregia (ez da baliozkoa "
+"izateko behar bezain luzea)"
+
+#: kzip.cpp:890
+msgctxt "KZip|"
+msgid "Invalid ZIP file, file path name length is zero"
+msgstr "ZIP fitxategi baliogabea, fitxategi bide-izenaren luzera zero da"
+
+#: kzip.cpp:896
+#, qt-format
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, unable to read %1 + %2 bytes for filename and extra data "
+"at offset %3"
+msgstr ""
+"ZIP fitxategi baliogabea, ezin ditu irakurri %1 + %2 byte, fitxategi-"
+"izenerako eta datu gehigarrietarako, %3 posizioan"
+
+#: kzip.cpp:952
+#, qt-format
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, inconsistent Local Header Offset in Central Directory at %1"
+msgstr ""
+"ZIP fitxategi baliogabea, direktorio nagusian %1(e)an goiburu lokaleko "
+"jatorri aldaketa inkoherentea"
+
+#: kzip.cpp:987
+msgctxt "KZip|"
+msgid "Invalid ZIP file, found empty entry name"
+msgstr "ZIP fitxategi baliogabea, sarrera-izen hutsa aurkitu da"
+
+#: kzip.cpp:1034
+#, qt-format
+msgctxt "KZip|"
+msgid "File %1 is in folder %2, but %3 is actually a file."
+msgstr "%1 fitxategia %2 karpetan dago, baina %3 fitxategi bat da."
+
+#: kzip.cpp:1045
+msgctxt "KZip|"
+msgid "Could not seek to next entry"
+msgstr "Ezin du hurrengo sarrera bilatu"
+
+#: kzip.cpp:1074
+msgctxt "KZip|"
+msgid "Not a ZIP file, no Local File Header found."
+msgstr "Ez da ZIP fitxategi bat, ez da fitxategi lokalaren goibururik aurkitu."
+
+#: kzip.cpp:1078
+#, qt-format
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unrecognized header at offset %1"
+msgstr "ZIP fitxategi baliogabea. Goiburu ezezaguna %1 jatorri-aldaketan"
+
+#: kzip.cpp:1105
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not seek to next file header: %1"
+msgstr "Ezin izan du hurrengo fitxategiaren goiburua bilatu: %1"
+
+#: kzip.cpp:1132 kzip.cpp:1142 kzip.cpp:1324
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write file header: %1"
+msgstr "Ezin izan du fitxategiaren goiburua idatzi: %1"
+
+#: kzip.cpp:1154
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not seek to Zip64 extra field: %1"
+msgstr "Ezin izan da Zip64 eremu gehigarrian kokatu: %1"
+
+#: kzip.cpp:1162
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write Zip64 compressed size: %1"
+msgstr "Ezin izan da Zip64 neurri konprimatua idatzi: %1"
+
+#: kzip.cpp:1367
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write Zip64 EOCD record: %1"
+msgstr "Ezin izan da Zip64 EOCD erregistroa idatzi: %1"
+
+#: kzip.cpp:1386
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write Zip64 EOCD locator: %1"
+msgstr "Ezin izan da Zip64 EOCD kokatzailea idatzi: %1"
+
+#: kzip.cpp:1448
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write central dir record: %1"
+msgstr "Ezin izan du direktorio nagusiaren erregistroa idatzi: %1"
+
+#: kzip.cpp:1484
+msgctxt "KZip|"
+msgid "Application error: ZIP file must be open before being written into"
+msgstr ""
+"Aplikazioaren errorea: ZIP fitxategia irekita egon behar da hartan idatzi "
+"aurretik"
+
+#: kzip.cpp:1490
+msgctxt "KZip|"
+msgid "Application error: attempted to write into non-writable ZIP file"
+msgstr ""
+"Aplikazioaren errorea: idazgarria ez den ZIP fitxategi batean idazteko "
+"saiakera"
+
+#: kzip.cpp:1496
+msgctxt "KZip|"
+msgid "Cannot create a device. Disk full?"
+msgstr "Ezin du gailu bat sortu. Diskoa beteta?"
+
+#: kzip.cpp:1502
+msgctxt "KZip|"
+msgid "Cannot seek in ZIP file. Disk full?"
+msgstr "Ezin du ZIP fitxategi batean bilatu. Diskoa beteta?"
+
+#: kzip.cpp:1658
+msgctxt "KZip|"
+msgid "Could not write to the archive. Disk full?"
+msgstr "Ezin du artxiboan idatzi. Diskoa beteta?"
+
+#: kzip.cpp:1677
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not open compression device: %1"
+msgstr "Ezin izan du konpresio gailua ireki: %1"
+
+#: kzip.cpp:1760
+msgctxt "KZip|"
+msgid "No file or device"
+msgstr "Fitxategirik edo gailurik ez"
+
+#: kzip.cpp:1777
+#, qt-format
+msgctxt "KZip|"
+msgid "Error writing data chunk: %1"
+msgstr "Errorea datu zatia idaztean: %1"
+
+#: kzip.cpp:1790
+#, qt-format
+msgctxt "KZip|"
+msgid "Error writing data: %1"
+msgstr "Errorea datuak idaztean: %1"
+
+#~ msgctxt "KZip|"
+#~ msgid "Invalid ZIP file. Unexpected end of file."
+#~ msgstr "ZIP fitxategi baliogabea. Ezusteko fitxategi amaiera."

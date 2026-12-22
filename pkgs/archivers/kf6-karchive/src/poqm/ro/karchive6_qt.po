@@ -1,0 +1,554 @@
+# SPDX-FileCopyrightText: 2024, 2026 Sergiu Bivol <sergiu@cip.md>
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"PO-Revision-Date: 2026-02-05 10:48+0000\n"
+"Last-Translator: Sergiu Bivol <sergiu@cip.md>\n"
+"Language-Team: Romanian <kde-i18n-ro@kde.org>\n"
+"Language: ro\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < "
+"20)) ? 1 : 2;\n"
+"X-Generator: Lokalize 25.08.1\n"
+"X-Qt-Contexts: true\n"
+
+#: k7zip.cpp:2658
+msgctxt "K7Zip|"
+msgid "Could not get underlying device"
+msgstr "Dispozitivul subiacent nu a putut fi obținut"
+
+#: k7zip.cpp:2666
+msgctxt "K7Zip|"
+msgid "Read header failed"
+msgstr "Citirea antetului a eșuat"
+
+#: k7zip.cpp:2672
+msgctxt "K7Zip|"
+msgid "Check signature failed"
+msgstr "Verificarea semnăturii a eșuat"
+
+#: k7zip.cpp:2695
+msgctxt "K7Zip|"
+msgid "Bad CRC"
+msgstr "CRC rău"
+
+#: k7zip.cpp:2704
+msgctxt "K7Zip|"
+msgid "Next header size is too big"
+msgstr "Dimensiunea antetului următor e prea mare"
+
+#: k7zip.cpp:2709
+msgctxt "K7Zip|"
+msgid "Next header size is less than zero"
+msgstr "Dimensiunea antetului următor e mai mică de zero"
+
+#: k7zip.cpp:2720
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Failed read next header size; should read %1, read %2"
+msgstr ""
+"Citirea dimensiunii antetului următor a eșuat; trebuia citit %1, s-a citit %2"
+
+#: k7zip.cpp:2733
+msgctxt "K7Zip|"
+msgid "Bad next header CRC"
+msgstr "CRC rău pentru antetul următor"
+
+#: k7zip.cpp:2741
+msgctxt "K7Zip|"
+msgid "Error in header"
+msgstr "Eroare în antet"
+
+#: k7zip.cpp:2759 k7zip.cpp:2792
+msgctxt "K7Zip|"
+msgid "Password needed for this archive"
+msgstr "E nevoie de parolă pentru această arhivă"
+
+#: k7zip.cpp:2765
+msgctxt "K7Zip|"
+msgid "Wrong header type"
+msgstr "Tip greșit de antet"
+
+#: k7zip.cpp:2775 k7zip.cpp:2781
+msgctxt "K7Zip|"
+msgid "Not implemented"
+msgstr "Neimplementat"
+
+#: k7zip.cpp:2787
+msgctxt "K7Zip|"
+msgid "Error while reading main streams information"
+msgstr "Eroare la citirea informației despre fluxuri principale"
+
+#: k7zip.cpp:2810
+msgctxt "K7Zip|"
+msgid "Error while reading header"
+msgstr "Eroare la citirea antetului"
+
+#: k7zip.cpp:2818 k7zip.cpp:2826
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Archive has %1 files which is more than the supported amount (%2)"
+msgstr "Arhiva conține %1 de fișiere, ceea ce e peste limita susținută (%2)"
+
+#: k7zip.cpp:2884
+msgctxt "K7Zip|"
+msgid "Error reading modification time"
+msgstr "Eroare la citirea timpului de modificare"
+
+#: k7zip.cpp:2930
+msgctxt "K7Zip|"
+msgid "Error reading MTime"
+msgstr "Eroare la citirea MTime"
+
+#: k7zip.cpp:2937
+msgctxt "K7Zip|"
+msgid "Invalid"
+msgstr "Eronat"
+
+#: k7zip.cpp:2961
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Read size failed (checkRecordsSize: %1, d->pos - ppp: %2, size: %3)"
+msgstr ""
+"Citirea dimensiunii a eșuat (checkRecordsSize: %1, d->pos - ppp: %2, "
+"dimensiune: %3)"
+
+#: k7zip.cpp:3007
+msgctxt "K7Zip|"
+msgid "contents"
+msgstr "conținut"
+
+#: k7zip.cpp:3205
+msgctxt "K7Zip|"
+msgid "Write error"
+msgstr "Eroare de scriere"
+
+#: k7zip.cpp:3235
+msgctxt "K7Zip|"
+msgid "Failed while encoding header"
+msgstr "Codificarea antetului a eșuat"
+
+#: k7zip.cpp:3279
+msgctxt "K7Zip|"
+msgid "No file currently selected"
+msgstr "Niciun fișier ales acum"
+
+#: k7zip.cpp:3303 k7zip.cpp:3355 k7zip.cpp:3395
+msgctxt "K7Zip|"
+msgid "Application error: 7-Zip file must be open before being written into"
+msgstr ""
+"Eroare aplicație: fișierul 7-Zip trebuie deschis înainte de a se scrie în el"
+
+#: k7zip.cpp:3309 k7zip.cpp:3401
+msgctxt "K7Zip|"
+msgid "Application error: attempted to write into non-writable 7-Zip file"
+msgstr "Eroare în aplicație: s-a încercat scrierea în fișier 7-Zip nescriibil"
+
+#: kar.cpp:50 kar.cpp:57 kar.cpp:64 kar.cpp:71
+msgctxt "KAr|"
+msgid "Cannot write to AR file"
+msgstr "Nu se poate scrie în fișierul AR"
+
+#: kar.cpp:84
+#, qt-format
+msgctxt "KAr|"
+msgid "Unsupported mode %1"
+msgstr "Regim nesusținut %1"
+
+#: kar.cpp:95
+msgctxt "KAr|"
+msgid "Invalid main magic"
+msgstr "Număr magic principal eronat"
+
+#: kar.cpp:112
+msgctxt "KAr|"
+msgid "Invalid magic"
+msgstr "Număr magic eronat"
+
+#: kar.cpp:123
+msgctxt "KAr|"
+msgid "Invalid size"
+msgstr "Dimensiune eronată"
+
+#: kar.cpp:143
+msgctxt "KAr|"
+msgid "Invalid longfilename reference"
+msgstr "Referință „longfilename” eronată"
+
+#: kar.cpp:147
+msgctxt "KAr|"
+msgid "Invalid longfilename position reference"
+msgstr "Referință de poziție „longfilename” eronată"
+
+#: karchive.cpp:178
+msgctxt "KArchive|"
+msgid "No filename or device was specified"
+msgstr "Nicio denumire de fișier și niciun dispozitiv nu au fost specificate"
+
+#: karchive.cpp:183
+#, qt-format
+msgctxt "KArchive|"
+msgid "Could not open device in mode %1"
+msgstr "Dispozitivul nu a putut fi deschis în regim %1"
+
+#: karchive.cpp:210
+#, qt-format
+msgctxt "KArchive|"
+msgid "QSaveFile creation for %1 failed: %2"
+msgstr "Crearea QSaveFile pentru %1 a eșuat: %2"
+
+#: karchive.cpp:229
+#, qt-format
+msgctxt "KArchive|"
+msgid "Unsupported mode %1"
+msgstr "Regim nesusținut %1"
+
+#: karchive.cpp:238
+msgctxt "KArchive|"
+msgid "Archive already closed"
+msgstr "Arhiva era închisă deja"
+
+#: karchive.cpp:286
+#, qt-format
+msgctxt "KArchive|"
+msgid "%1 doesn't exist or is not a regular file."
+msgstr "%1 nu există sau nu e un fișier obișnuit."
+
+#: karchive.cpp:292
+#, qt-format
+msgctxt "KArchive|"
+msgid ""
+"Failed accessing the file %1 for adding to the archive. The error was: %2"
+msgstr ""
+"Fișierul %1 nu a putut fi accesat pentru adăugare la arhivă. Eroarea a fost: "
+"%2"
+
+#: karchive.cpp:338
+#, qt-format
+msgctxt "KArchive|"
+msgid "Couldn't open file %1: %2"
+msgstr "Fișierul %1 nu a putut fi deschis: %2"
+
+#: karchive.cpp:372
+#, qt-format
+msgctxt "KArchive|"
+msgid "Directory %1 does not exist"
+msgstr "Directorul %1 nu există"
+
+#: karchive.cpp:446
+#, qt-format
+msgctxt "KArchive|"
+msgid "Writing failed: %1"
+msgstr "Scrierea a eșuat: %1"
+
+#: karchive_p.h:59
+msgctxt "QIODevice|"
+msgid "Unknown error"
+msgstr "Eroare necunoscută"
+
+#: kcompressiondevice.cpp:514
+msgctxt "KCompressionDevice|"
+msgid "Could not write. Partition full?"
+msgstr "Nu s-a putut scrie. Partiție plină?"
+
+#: krcc.cpp:82 krcc.cpp:89 krcc.cpp:96 krcc.cpp:103
+msgctxt "KRcc|"
+msgid "Cannot write to RCC file"
+msgstr "Nu se poate scrie în fișierul RCC"
+
+#: krcc.cpp:116
+#, qt-format
+msgctxt "KRcc|"
+msgid "Unsupported mode %1"
+msgstr "Regim nesusținut %1"
+
+#: krcc.cpp:123
+#, qt-format
+msgctxt "KRcc|"
+msgid "Failed to register resource %1 under prefix %2"
+msgstr "Înregistrarea resursei %1 sub prefixul %2 a eșuat"
+
+#: ktar.cpp:354
+#, qt-format
+msgctxt "KTar|"
+msgid "File %1 does not exist"
+msgstr "Fișierul %1 nu există"
+
+#: ktar.cpp:361
+#, qt-format
+msgctxt "KTar|"
+msgid "Archive %1 is corrupt"
+msgstr "Arhiva %1 e coruptă"
+
+#: ktar.cpp:365
+msgctxt "KTar|"
+msgid "Disk full"
+msgstr "Disc plin"
+
+#: ktar.cpp:399
+msgctxt "KTar|"
+msgid "Could not get underlying device"
+msgstr "Dispozitivul subiacent nu a putut fi obținut"
+
+#: ktar.cpp:415
+msgctxt "KTar|"
+msgid "Could not read tar header"
+msgstr "Antetul TAR nu a putut fi citit"
+
+#: ktar.cpp:601 ktar.cpp:616
+#, qt-format
+msgctxt "KTar|"
+msgid "Failed to write back temp file: %1"
+msgstr "Fișierul temporar nu a putut fi scris pe suport: %1"
+
+#: ktar.cpp:632 ktar.cpp:637
+#, fuzzy, qt-format
+#| msgctxt "KTar|"
+#| msgid "Couldn't write alignment: %1"
+msgctxt "KTar|"
+msgid "Couldn't write end of archive: %1"
+msgstr "Alinierea nu a putut fi scrisă: %1"
+
+#: ktar.cpp:684
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write alignment: %1"
+msgstr "Alinierea nu a putut fi scrisă: %1"
+
+#: ktar.cpp:786 ktar.cpp:796
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write long link: %1"
+msgstr "Legătura lungă nu a putut fi scrisă: %1"
+
+#: ktar.cpp:817 ktar.cpp:900 ktar.cpp:969
+msgctxt "KTar|"
+msgid "Application error: TAR file must be open before being written into"
+msgstr ""
+"Eroare în aplicație: fișierul TAR trebuie deschis înainte de a se scrie în el"
+
+#: ktar.cpp:823
+msgctxt "KTar|"
+msgid "Application error: attempted to write into non-writable 7-Zip file"
+msgstr "Eroare în aplicație: s-a încercat scrierea în fișier 7-Zip nescriibil"
+
+#: ktar.cpp:830
+#, qt-format
+msgctxt "KTar|"
+msgid "Application limitation: Can not add file larger than %1 bytes"
+msgstr ""
+"Limită a aplicației: Nu se poate adăuga un fișier mai mare de %1 octeți"
+
+#: ktar.cpp:884
+#, qt-format
+msgctxt "KTar|"
+msgid "Failed to write header: %1"
+msgstr "Scrierea antetului a eșuat: %1"
+
+#: ktar.cpp:906 ktar.cpp:975
+msgctxt "KTar|"
+msgid "Application error: attempted to write into non-writable TAR file"
+msgstr "Eroare în aplicație: s-a încercat scrierea în fișier TAR nescriibil"
+
+#: kzip.cpp:698 kzip.cpp:723
+#, qt-format
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (Error code: %1)"
+msgstr "Fișier ZIP eronat. Sfârșit de fișier neașteptat. (Codul erorii: %1)"
+
+#: kzip.cpp:749
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Negative name length"
+msgstr "Fișier ZIP eronat. Lungime de denumire negativă"
+
+#: kzip.cpp:754
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Name not completely read (#2)"
+msgstr "Fișier ZIP eronat. Denumire citită incomplet (#2)"
+
+#: kzip.cpp:772
+msgctxt "KZip|"
+msgid "Invalid ZIP File. Broken ExtraField."
+msgstr "Fișier ZIP eronat. ExtraField deteriorat."
+
+#: kzip.cpp:793 kzip.cpp:816
+msgctxt "KZip|"
+msgid "Could not seek to next header token"
+msgstr "Nu s-a putut derula până la următorul jeton de antet de fișier"
+
+#: kzip.cpp:808
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (#5)"
+msgstr "Fișier ZIP eronat. Sfârșit de fișier neașteptat. (#5)"
+
+#: kzip.cpp:823
+msgctxt "KZip|"
+msgid "Could not seek to file compressed size"
+msgstr "Nu s-a putut derula până la dimensiunea comprimată a fișierului"
+
+#: kzip.cpp:839
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (#1)"
+msgstr "Fișier ZIP eronat. Sfârșit de fișier neașteptat. (#1)"
+
+#: kzip.cpp:876
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, central entry too short (not long enough for valid entry)"
+msgstr ""
+"Fișier ZIP eronat, înregistrarea centrală e prea scurtă (nu e suficient de "
+"lungă pentru a fi înregistrare validă)"
+
+#: kzip.cpp:890
+msgctxt "KZip|"
+msgid "Invalid ZIP file, file path name length is zero"
+msgstr "Fișier ZIP eronat, lungimea căii fișierului e zero"
+
+#: kzip.cpp:896
+#, qt-format
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, unable to read %1 + %2 bytes for filename and extra data "
+"at offset %3"
+msgstr ""
+"Fișier ZIP eronat, nu s-au putut citi %1 + %2 octeți pentru denumirea "
+"fișierului și datele suplimentare la decalajul %3"
+
+#: kzip.cpp:952
+#, qt-format
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, inconsistent Local Header Offset in Central Directory at %1"
+msgstr ""
+"Fișier ZIP eronat, decalaj de antet local inconsistent în directorul central "
+"la %1"
+
+#: kzip.cpp:987
+msgctxt "KZip|"
+msgid "Invalid ZIP file, found empty entry name"
+msgstr "Fișier ZIP eronat, a fost găsită o denumire goală de înregistrare"
+
+#: kzip.cpp:1034
+#, qt-format
+msgctxt "KZip|"
+msgid "File %1 is in folder %2, but %3 is actually a file."
+msgstr "Fișierul %1 e în dosarul %2, dar %3 e, de fapt, un fișier."
+
+#: kzip.cpp:1045
+msgctxt "KZip|"
+msgid "Could not seek to next entry"
+msgstr "Nu s-a putut derula până la următoarea înregistrare"
+
+#: kzip.cpp:1074
+msgctxt "KZip|"
+msgid "Not a ZIP file, no Local File Header found."
+msgstr "Nu e un fișier ZIP, nu a fost găsit antetul local de fișier."
+
+#: kzip.cpp:1078
+#, qt-format
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unrecognized header at offset %1"
+msgstr "Fișier ZIP eronat. Antet nerecunoscut la decalajul %1"
+
+#: kzip.cpp:1105
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not seek to next file header: %1"
+msgstr "Nu s-a putut derula până la următorul antet de fișier: %1"
+
+#: kzip.cpp:1132 kzip.cpp:1142 kzip.cpp:1324
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write file header: %1"
+msgstr "Nu s-a putut scrie antetul fișierului: %1"
+
+#: kzip.cpp:1154
+#, fuzzy, qt-format
+#| msgctxt "KZip|"
+#| msgid "Could not seek to next file header: %1"
+msgctxt "KZip|"
+msgid "Could not seek to Zip64 extra field: %1"
+msgstr "Nu s-a putut derula până la următorul antet de fișier: %1"
+
+#: kzip.cpp:1162
+#, fuzzy, qt-format
+#| msgctxt "KZip|"
+#| msgid "Could not seek to file compressed size"
+msgctxt "KZip|"
+msgid "Could not write Zip64 compressed size: %1"
+msgstr "Nu s-a putut derula până la dimensiunea comprimată a fișierului"
+
+#: kzip.cpp:1367
+#, fuzzy, qt-format
+#| msgctxt "KZip|"
+#| msgid "Could not write central dir record: %1"
+msgctxt "KZip|"
+msgid "Could not write Zip64 EOCD record: %1"
+msgstr "Nu am putut scrie înregistrarea centrală de directoare: %1"
+
+#: kzip.cpp:1386
+#, fuzzy, qt-format
+#| msgctxt "KZip|"
+#| msgid "Could not write file header: %1"
+msgctxt "KZip|"
+msgid "Could not write Zip64 EOCD locator: %1"
+msgstr "Nu s-a putut scrie antetul fișierului: %1"
+
+#: kzip.cpp:1448
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write central dir record: %1"
+msgstr "Nu am putut scrie înregistrarea centrală de directoare: %1"
+
+#: kzip.cpp:1484
+msgctxt "KZip|"
+msgid "Application error: ZIP file must be open before being written into"
+msgstr ""
+"Eroare în aplicație: fișierul ZIP trebuie deschis înainte de a se scrie în el"
+
+#: kzip.cpp:1490
+msgctxt "KZip|"
+msgid "Application error: attempted to write into non-writable ZIP file"
+msgstr "Eroare în aplicație: s-a încercat scrierea în fișier ZIP nescriibil"
+
+#: kzip.cpp:1496
+msgctxt "KZip|"
+msgid "Cannot create a device. Disk full?"
+msgstr "Nu se poate crea un dispozitiv. Disc plin?"
+
+#: kzip.cpp:1502
+msgctxt "KZip|"
+msgid "Cannot seek in ZIP file. Disk full?"
+msgstr "Nu se poate derula în fișierul ZIP. Disc plin?"
+
+#: kzip.cpp:1658
+msgctxt "KZip|"
+msgid "Could not write to the archive. Disk full?"
+msgstr "Nu s-a putut scrie în arhivă. Disc plin?"
+
+#: kzip.cpp:1677
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not open compression device: %1"
+msgstr "Nu poate fi deschis dispozitivul de compresie: %1"
+
+#: kzip.cpp:1760
+msgctxt "KZip|"
+msgid "No file or device"
+msgstr "Niciun fișier sau dispozitiv"
+
+#: kzip.cpp:1777
+#, fuzzy, qt-format
+#| msgctxt "KZip|"
+#| msgid "Error writing data: %1"
+msgctxt "KZip|"
+msgid "Error writing data chunk: %1"
+msgstr "Eroare la scrierea datelor: %1"
+
+#: kzip.cpp:1790
+#, qt-format
+msgctxt "KZip|"
+msgid "Error writing data: %1"
+msgstr "Eroare la scrierea datelor: %1"

@@ -1,0 +1,559 @@
+# Translation of karchive6_qt.po to Catalan (Valencian)
+# Copyright (C) 2022-2026 This_file_is_part_of_KDE
+# This file is distributed under the license LGPL version 2.1 or
+# version 3 or later versions approved by the membership of KDE e.V.
+#
+# SPDX-FileCopyrightText: 2022-2023, 2025-2026 Josep M. Ferrer <txemaq@gmail.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: karchive\n"
+"PO-Revision-Date: 2026-11-03 09:53+0100\n"
+"Last-Translator: Josep M. Ferrer <txemaq@gmail.com>\n"
+"Language-Team: Catalan <kde-i18n-ca@kde.org>\n"
+"Language: ca@valencia\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Qt-Contexts: true\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Lokalize 25.04.0\n"
+
+#: k7zip.cpp:2658
+msgctxt "K7Zip|"
+msgid "Could not get underlying device"
+msgstr "No s'ha pogut obtindre el dispositiu subjacent"
+
+#: k7zip.cpp:2666
+msgctxt "K7Zip|"
+msgid "Read header failed"
+msgstr "Ha fallat mentre es llegia la capçalera"
+
+#: k7zip.cpp:2672
+msgctxt "K7Zip|"
+msgid "Check signature failed"
+msgstr "Ha fallat la comprovació de la signatura"
+
+#: k7zip.cpp:2695
+msgctxt "K7Zip|"
+msgid "Bad CRC"
+msgstr "CRC incorrecte"
+
+#: k7zip.cpp:2704
+msgctxt "K7Zip|"
+msgid "Next header size is too big"
+msgstr "La mida de la capçalera següent és massa gran"
+
+#: k7zip.cpp:2709
+msgctxt "K7Zip|"
+msgid "Next header size is less than zero"
+msgstr "La mida de la capçalera següent és inferior a zero"
+
+#: k7zip.cpp:2720
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Failed read next header size; should read %1, read %2"
+msgstr ""
+"Ha fallat mentre es llegia la mida de la capçalera següent; s'hauria de "
+"llegir %1, s'ha llegit %2"
+
+#: k7zip.cpp:2733
+msgctxt "K7Zip|"
+msgid "Bad next header CRC"
+msgstr "CRC incorrecte de la capçalera següent"
+
+#: k7zip.cpp:2741
+msgctxt "K7Zip|"
+msgid "Error in header"
+msgstr "S'ha produït un error en la capçalera"
+
+#: k7zip.cpp:2759 k7zip.cpp:2792
+msgctxt "K7Zip|"
+msgid "Password needed for this archive"
+msgstr "Cal contrasenya per a este arxiu"
+
+#: k7zip.cpp:2765
+msgctxt "K7Zip|"
+msgid "Wrong header type"
+msgstr "Tipus de capçalera incorrecta"
+
+#: k7zip.cpp:2775 k7zip.cpp:2781
+msgctxt "K7Zip|"
+msgid "Not implemented"
+msgstr "Sense implementar"
+
+#: k7zip.cpp:2787
+msgctxt "K7Zip|"
+msgid "Error while reading main streams information"
+msgstr ""
+"S'ha produït un error mentre es llegia la informació dels fluxos principals"
+
+#: k7zip.cpp:2810
+msgctxt "K7Zip|"
+msgid "Error while reading header"
+msgstr "S'ha produït un error mentre es llegia la capçalera"
+
+#: k7zip.cpp:2818 k7zip.cpp:2826
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Archive has %1 files which is more than the supported amount (%2)"
+msgstr "L'arxiu té %1 fitxers, que és més que la quantitat permesa (%2)"
+
+#: k7zip.cpp:2884
+msgctxt "K7Zip|"
+msgid "Error reading modification time"
+msgstr "S'ha produït un error mentre es llegia l'hora de modificació"
+
+#: k7zip.cpp:2930
+msgctxt "K7Zip|"
+msgid "Error reading MTime"
+msgstr "S'ha produït un error mentre es llegia MTime"
+
+#: k7zip.cpp:2937
+msgctxt "K7Zip|"
+msgid "Invalid"
+msgstr "No vàlid"
+
+#: k7zip.cpp:2961
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Read size failed (checkRecordsSize: %1, d->pos - ppp: %2, size: %3)"
+msgstr ""
+"Ha fallat la lectura de la mida (checkRecordsSize: %1, d->pos – ppp: %2, "
+"mida: %3)"
+
+#: k7zip.cpp:3007
+msgctxt "K7Zip|"
+msgid "contents"
+msgstr "contingut"
+
+#: k7zip.cpp:3205
+msgctxt "K7Zip|"
+msgid "Write error"
+msgstr "S'ha produït un error mentre s'escrivia"
+
+#: k7zip.cpp:3235
+msgctxt "K7Zip|"
+msgid "Failed while encoding header"
+msgstr "Ha fallat mentre s'estava codificant la capçalera"
+
+#: k7zip.cpp:3279
+msgctxt "K7Zip|"
+msgid "No file currently selected"
+msgstr "No hi ha cap fitxer seleccionat actualment"
+
+#: k7zip.cpp:3303 k7zip.cpp:3355 k7zip.cpp:3395
+msgctxt "K7Zip|"
+msgid "Application error: 7-Zip file must be open before being written into"
+msgstr ""
+"S'ha produït un error de l'aplicació: el fitxer 7-Zip cal que estiga obert "
+"abans que s'hi puga escriure"
+
+#: k7zip.cpp:3309 k7zip.cpp:3401
+msgctxt "K7Zip|"
+msgid "Application error: attempted to write into non-writable 7-Zip file"
+msgstr ""
+"S'ha produït un error de l'aplicació: s'ha intentat escriure en un fitxer 7-"
+"Zip no escrivible"
+
+#: kar.cpp:50 kar.cpp:57 kar.cpp:64 kar.cpp:71
+msgctxt "KAr|"
+msgid "Cannot write to AR file"
+msgstr "No es pot escriure el fitxer AR"
+
+#: kar.cpp:84
+#, qt-format
+msgctxt "KAr|"
+msgid "Unsupported mode %1"
+msgstr "Mode %1 no implementat"
+
+#: kar.cpp:95
+msgctxt "KAr|"
+msgid "Invalid main magic"
+msgstr "Número màgic principal no vàlid"
+
+#: kar.cpp:112
+msgctxt "KAr|"
+msgid "Invalid magic"
+msgstr "Número màgic no vàlid"
+
+#: kar.cpp:123
+msgctxt "KAr|"
+msgid "Invalid size"
+msgstr "Mida no vàlida"
+
+#: kar.cpp:143
+msgctxt "KAr|"
+msgid "Invalid longfilename reference"
+msgstr "La referència del nom llarg de fitxer no és vàlida"
+
+#: kar.cpp:147
+msgctxt "KAr|"
+msgid "Invalid longfilename position reference"
+msgstr "La referència de la posició del nom llarg de fitxer no és vàlida"
+
+#: karchive.cpp:178
+msgctxt "KArchive|"
+msgid "No filename or device was specified"
+msgstr "No s'ha especificat cap nom de fitxer o dispositiu"
+
+#: karchive.cpp:183
+#, qt-format
+msgctxt "KArchive|"
+msgid "Could not open device in mode %1"
+msgstr "No s'ha pogut obrir el dispositiu en mode %1"
+
+#: karchive.cpp:210
+#, qt-format
+msgctxt "KArchive|"
+msgid "QSaveFile creation for %1 failed: %2"
+msgstr "No s'ha pogut crear QSaveFile de %1: %2"
+
+#: karchive.cpp:229
+#, qt-format
+msgctxt "KArchive|"
+msgid "Unsupported mode %1"
+msgstr "Mode %1 no implementat"
+
+#: karchive.cpp:238
+msgctxt "KArchive|"
+msgid "Archive already closed"
+msgstr "L'arxiu ja està tancat"
+
+#: karchive.cpp:286
+#, qt-format
+msgctxt "KArchive|"
+msgid "%1 doesn't exist or is not a regular file."
+msgstr "%1 no existix o no és un fitxer normal."
+
+#: karchive.cpp:292
+#, qt-format
+msgctxt "KArchive|"
+msgid ""
+"Failed accessing the file %1 for adding to the archive. The error was: %2"
+msgstr ""
+"Ha fallat mentre s'accedia al fitxer %1 per a afegir-lo a l'arxiu. L'error "
+"ha sigut: %2"
+
+#: karchive.cpp:338
+#, qt-format
+msgctxt "KArchive|"
+msgid "Couldn't open file %1: %2"
+msgstr "No s'ha pogut obrir el fitxer %1: %2"
+
+#: karchive.cpp:372
+#, qt-format
+msgctxt "KArchive|"
+msgid "Directory %1 does not exist"
+msgstr "La carpeta %1 no existix"
+
+#: karchive.cpp:446
+#, qt-format
+msgctxt "KArchive|"
+msgid "Writing failed: %1"
+msgstr "No s'ha pogut fer l'escriptura: %1"
+
+#: karchive_p.h:59
+msgctxt "QIODevice|"
+msgid "Unknown error"
+msgstr "S'ha produït un error desconegut"
+
+#: kcompressiondevice.cpp:514
+msgctxt "KCompressionDevice|"
+msgid "Could not write. Partition full?"
+msgstr "No s'ha pogut escriure. La partició està plena?"
+
+#: krcc.cpp:82 krcc.cpp:89 krcc.cpp:96 krcc.cpp:103
+msgctxt "KRcc|"
+msgid "Cannot write to RCC file"
+msgstr "No es pot escriure en el fitxer RCC"
+
+#: krcc.cpp:116
+#, qt-format
+msgctxt "KRcc|"
+msgid "Unsupported mode %1"
+msgstr "Mode %1 no implementat"
+
+#: krcc.cpp:123
+#, qt-format
+msgctxt "KRcc|"
+msgid "Failed to register resource %1 under prefix %2"
+msgstr "No s'ha pogut registrar el recurs %1 davall el prefix %2"
+
+#: ktar.cpp:354
+#, qt-format
+msgctxt "KTar|"
+msgid "File %1 does not exist"
+msgstr "El fitxer %1 no existix"
+
+#: ktar.cpp:361
+#, qt-format
+msgctxt "KTar|"
+msgid "Archive %1 is corrupt"
+msgstr "L'arxiu %1 està malmés"
+
+#: ktar.cpp:365
+msgctxt "KTar|"
+msgid "Disk full"
+msgstr "Disc ple"
+
+#: ktar.cpp:399
+msgctxt "KTar|"
+msgid "Could not get underlying device"
+msgstr "No s'ha pogut obtindre el dispositiu subjacent"
+
+#: ktar.cpp:415
+msgctxt "KTar|"
+msgid "Could not read tar header"
+msgstr "No s'ha pogut llegir la capçalera de «tar»"
+
+#: ktar.cpp:601 ktar.cpp:616
+#, qt-format
+msgctxt "KTar|"
+msgid "Failed to write back temp file: %1"
+msgstr "Ha fallat mentre s'escrivia en el fitxer temporal: %1"
+
+#: ktar.cpp:632 ktar.cpp:637
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write end of archive: %1"
+msgstr "No s'ha pogut escriure el final de l'arxiu: %1"
+
+#: ktar.cpp:684
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write alignment: %1"
+msgstr "No s'ha pogut escriure l'alineació: %1"
+
+#: ktar.cpp:786 ktar.cpp:796
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write long link: %1"
+msgstr "No s'ha pogut escriure l'enllaç llarg: %1"
+
+#: ktar.cpp:817 ktar.cpp:900 ktar.cpp:969
+msgctxt "KTar|"
+msgid "Application error: TAR file must be open before being written into"
+msgstr ""
+"S'ha produït un error de l'aplicació: el fitxer TAR cal que estiga obert "
+"abans que s'hi puga escriure"
+
+#: ktar.cpp:823
+msgctxt "KTar|"
+msgid "Application error: attempted to write into non-writable 7-Zip file"
+msgstr ""
+"S'ha produït un error de l'aplicació: s'ha intentat escriure en un fitxer 7-"
+"Zip no escrivible"
+
+#: ktar.cpp:830
+#, qt-format
+msgctxt "KTar|"
+msgid "Application limitation: Can not add file larger than %1 bytes"
+msgstr ""
+"Limitació de l'aplicació: No es pot afegir un fitxer més gran que %1 bytes"
+
+#: ktar.cpp:884
+#, qt-format
+msgctxt "KTar|"
+msgid "Failed to write header: %1"
+msgstr "Ha fallat mentre s'escrivia la capçalera: %1"
+
+#: ktar.cpp:906 ktar.cpp:975
+msgctxt "KTar|"
+msgid "Application error: attempted to write into non-writable TAR file"
+msgstr ""
+"S'ha produït un error de l'aplicació: s'ha intentat escriure en un fitxer "
+"TAR no escrivible"
+
+#: kzip.cpp:698 kzip.cpp:723
+#, qt-format
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (Error code: %1)"
+msgstr "Fitxer ZIP no vàlid. Final inesperat del fitxer. (Codi d'error: %1)"
+
+#: kzip.cpp:749
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Negative name length"
+msgstr "Fitxer ZIP no vàlid. Llargària negativa del nom"
+
+#: kzip.cpp:754
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Name not completely read (#2)"
+msgstr "Fitxer ZIP no vàlid. El nom no s'ha llegit completament (núm. 2)"
+
+#: kzip.cpp:772
+msgctxt "KZip|"
+msgid "Invalid ZIP File. Broken ExtraField."
+msgstr "Fitxer ZIP no vàlid. «ExtraField» està trencat."
+
+#: kzip.cpp:793 kzip.cpp:816
+msgctxt "KZip|"
+msgid "Could not seek to next header token"
+msgstr "No s'ha pogut buscar fins al testimoni de la capçalera següent"
+
+#: kzip.cpp:808
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (#5)"
+msgstr "Fitxer ZIP no vàlid. Final inesperat del fitxer. (núm. 5)"
+
+#: kzip.cpp:823
+msgctxt "KZip|"
+msgid "Could not seek to file compressed size"
+msgstr "No s'ha pogut buscar fins al fitxer de mida comprimida"
+
+#: kzip.cpp:839
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (#1)"
+msgstr "Fitxer ZIP no vàlid. Final inesperat del fitxer. (núm. 1)"
+
+#: kzip.cpp:876
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, central entry too short (not long enough for valid entry)"
+msgstr ""
+"Fitxer ZIP no vàlid. Entrada central massa curta (no té la llargària "
+"suficient perquè siga vàlida)"
+
+#: kzip.cpp:890
+msgctxt "KZip|"
+msgid "Invalid ZIP file, file path name length is zero"
+msgstr "Fitxer ZIP no vàlid. La llargària del nom del camí és zero"
+
+#: kzip.cpp:896
+#, qt-format
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, unable to read %1 + %2 bytes for filename and extra data "
+"at offset %3"
+msgstr ""
+"Fitxer ZIP no vàlid, no s'han pogut llegir %1 + %2 bytes del nom de fitxer i "
+"les dades extres a la posició %3"
+
+#: kzip.cpp:952
+#, qt-format
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, inconsistent Local Header Offset in Central Directory at %1"
+msgstr ""
+"El fitxer ZIP no és vàlid, el desplaçament de capçalera local és incoherent "
+"en el directori central a %1"
+
+#: kzip.cpp:987
+msgctxt "KZip|"
+msgid "Invalid ZIP file, found empty entry name"
+msgstr "Fitxer ZIP no vàlid. S'ha trobat un nom d'entrada buit"
+
+#: kzip.cpp:1034
+#, qt-format
+msgctxt "KZip|"
+msgid "File %1 is in folder %2, but %3 is actually a file."
+msgstr "El fitxer %1 es troba en la carpeta %2, però %3 és realment un fitxer."
+
+#: kzip.cpp:1045
+msgctxt "KZip|"
+msgid "Could not seek to next entry"
+msgstr "No s'ha pogut buscar fins a l'entrada següent"
+
+#: kzip.cpp:1074
+msgctxt "KZip|"
+msgid "Not a ZIP file, no Local File Header found."
+msgstr "No és un fitxer ZIP, no s'ha trobat la capçalera del fitxer local."
+
+#: kzip.cpp:1078
+#, qt-format
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unrecognized header at offset %1"
+msgstr "Fitxer ZIP no vàlid. Capçalera no reconeguda en el desplaçament %1"
+
+#: kzip.cpp:1105
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not seek to next file header: %1"
+msgstr "No s'ha pogut buscar fins a la capçalera del fitxer següent: %1"
+
+#: kzip.cpp:1132 kzip.cpp:1142 kzip.cpp:1324
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write file header: %1"
+msgstr "No s'ha pogut escriure la capçalera del fitxer: %1"
+
+#: kzip.cpp:1154
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not seek to Zip64 extra field: %1"
+msgstr "No s'ha pogut buscar fins al camp extra de Zip64: %1"
+
+#: kzip.cpp:1162
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write Zip64 compressed size: %1"
+msgstr "No s'ha pogut escriure la mida comprimida de Zip64: %1"
+
+#: kzip.cpp:1367
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write Zip64 EOCD record: %1"
+msgstr "No s'ha pogut escriure el registre EOCD de Zip64: %1"
+
+#: kzip.cpp:1386
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write Zip64 EOCD locator: %1"
+msgstr "No s'ha pogut escriure el localitzador EOCD de Zip64: %1"
+
+#: kzip.cpp:1448
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write central dir record: %1"
+msgstr "No s'ha pogut escriure el registre central del directori: %1"
+
+#: kzip.cpp:1484
+msgctxt "KZip|"
+msgid "Application error: ZIP file must be open before being written into"
+msgstr ""
+"S'ha produït un error de l'aplicació: el fitxer ZIP cal que estiga obert "
+"abans que s'hi puga escriure"
+
+#: kzip.cpp:1490
+msgctxt "KZip|"
+msgid "Application error: attempted to write into non-writable ZIP file"
+msgstr ""
+"S'ha produït un error de l'aplicació: s'ha intentat escriure en un fitxer "
+"ZIP no escrivible"
+
+#: kzip.cpp:1496
+msgctxt "KZip|"
+msgid "Cannot create a device. Disk full?"
+msgstr "No s'ha pogut crear un dispositiu. El disc està ple?"
+
+#: kzip.cpp:1502
+msgctxt "KZip|"
+msgid "Cannot seek in ZIP file. Disk full?"
+msgstr "No s'ha pogut buscar en el fitxer ZIP. El disc està ple?"
+
+#: kzip.cpp:1658
+msgctxt "KZip|"
+msgid "Could not write to the archive. Disk full?"
+msgstr "No s'ha pogut escriure a l'arxiu. El disc està ple?"
+
+#: kzip.cpp:1677
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not open compression device: %1"
+msgstr "No s'ha pogut obrir el dispositiu de compressió: %1"
+
+#: kzip.cpp:1760
+msgctxt "KZip|"
+msgid "No file or device"
+msgstr "No hi ha cap fitxer ni dispositiu"
+
+#: kzip.cpp:1777
+#, qt-format
+msgctxt "KZip|"
+msgid "Error writing data chunk: %1"
+msgstr "S'ha produït un error mentre s'escrivia un fragment de dades: %1"
+
+#: kzip.cpp:1790
+#, qt-format
+msgctxt "KZip|"
+msgid "Error writing data: %1"
+msgstr "S'ha produït un error mentre s'escrivien les dades: %1"
