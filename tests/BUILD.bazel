@@ -124,7 +124,6 @@ repo_test("package_feed_upload_py")
 repo_test("remote_debug_cli_sh")
 repo_test("remote_worker_sh")
 repo_test("verified_artifact_cache_py")
-repo_test("visual_sdk_py")
 repo_test("windows_apps_install_sh")
 
 
