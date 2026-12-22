@@ -35,8 +35,10 @@ def lines(path):
         return [l.rstrip("\n") for l in f if l.strip()]
 
 
-def copy_tree(src, dst):
-    """Copy ``src`` to ``dst`` keeping modes and symbolic links; the content hash is returned."""
+def copy_tree(src, dst, links=frozenset()):
+    """Copy ``src`` to ``dst`` keeping modes; the content hash is returned. Bazel shows a directory artifact to an action as
+    symbolic links to its files, so a link is a link of the package only when ``links`` (the ``s`` rows of install.list) names it;
+    any other link is followed and its file copied."""
     h = hashlib.sha256()
     for root, dirs, files in os.walk(src, followlinks=False):
         dirs.sort()
@@ -45,7 +47,7 @@ def copy_tree(src, dst):
         for name in sorted(files):
             s, d = os.path.join(root, name), os.path.join(dst, rel, name)
             r = os.path.normpath(os.path.join(rel, name))
-            if os.path.islink(s):
+            if os.path.islink(s) and r in links:
                 os.symlink(os.readlink(s), d)
                 h.update(b"l" + r.encode() + b"\0" + os.readlink(s).encode() + b"\0")
                 continue
@@ -71,10 +73,11 @@ def build(rows, store, world=None):
         if ref in pkgs:
             raise SystemExit("mkindex: %s is listed twice" % ref)
         tmp = os.path.join(store, ".mkindex-%d-%s" % (os.getpid(), pname))
-        h = copy_tree(tree, tmp)
-        os.makedirs(os.path.join(tmp, "nix-support"), exist_ok=True)
         with open(manifest, "rb") as f:
             text = f.read()
+        links = {l.split()[1] for l in text.decode().splitlines() if l.startswith("s ")}
+        h = copy_tree(tree, tmp, links)
+        os.makedirs(os.path.join(tmp, "nix-support"), exist_ok=True)
         with open(os.path.join(tmp, "nix-support", "install-manifest"), "wb") as f:
             f.write(text)
         h.update(text)

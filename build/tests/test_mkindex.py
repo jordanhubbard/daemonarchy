@@ -52,6 +52,22 @@ class MkIndexTest(unittest.TestCase):
         with open(os.path.join(idx["packages"]["bazel://p:app"]["store"], "nix-support/install-manifest")) as f:
             self.assertEqual(f.read(), "f 0555 4755 usr/bin/foo\n")        # the real mode stays in the manifest
 
+    def test_artifact_links_are_followed(self):
+        """Bazel hands a directory artifact over as links to its files: those are copied, only install.list's `s` rows stay links."""
+        d = self.t.name
+        real = os.path.join(d, "real")
+        w(real, "payload")
+        os.chmod(real, 0o555)
+        os.symlink(real, os.path.join(d, "app/usr/bin/linked"))
+        with open(os.path.join(d, "app.list"), "a") as f:
+            f.write("f 0555 555 usr/bin/linked\n")
+        idx = mkindex.build(self.rows, self.store)
+        p = os.path.join(idx["packages"]["bazel://p:app"]["store"], "usr/bin/linked")
+        self.assertFalse(os.path.islink(p))
+        with open(p) as f:
+            self.assertEqual(f.read(), "payload")
+        self.assertEqual(stat.S_IMODE(os.stat(p).st_mode), 0o555)
+
     def test_deterministic_names(self):
         a = mkindex.build(self.rows, self.store)
         b = mkindex.build(self.rows, self.store + "2")
