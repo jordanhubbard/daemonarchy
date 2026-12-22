@@ -26,6 +26,6 @@
   "patches/patch-r290345.diff",
   "patches/patch-r292321.diff"
  ],
- "result_digest": "ac56f82971330d9706e1b868967c8c3ec6fece49f0386091e2269200a89c2705",
+ "result_digest": "8804970afed3ed10ed40fc740b4c0c1dd716b6afc321f91b23fdcf23aaffc507",
  "bazel_archive": true
 }
