@@ -100,8 +100,10 @@ rm -rf "$TMPDIR"
     visibility = ["//visibility:public"],
     version = "1.86.0",
     deps = [
+        "//pkgs/devel/gettext-runtime:gettext-runtime",
         "//pkgs/devel/glib20:glib20_bootstrap",
         "//pkgs/devel/libffi:libffi",
+        "//pkgs/devel/pcre2",
         "//pkgs/lang/python312:python312",
         "//pkgs/lang/py312-setuptools:py312-setuptools",
     ],
