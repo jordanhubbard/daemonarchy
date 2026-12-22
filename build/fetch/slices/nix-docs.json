@@ -1,0 +1,8 @@
+{
+  "description": "Slice nix-docs (MONO-001): the man pages and other documentation files that the Nix component lists (build/nix/world/comp_*.bzl) install and that no earlier slice imported (the closure lists took only what the build reads)",
+  "select_list": [
+    "nix-docs.files"
+  ],
+  "drop_calls": [],
+  "prune_excluded_labels": true
+}

@@ -14,7 +14,7 @@ build/nix/world/comp_secure.bzl	nix/comp_secure.bzl		dbe83b9fed38b8149d2776261db
 build/nix/world/comp_share.bzl	nix/comp_share.bzl		52cefdc2f8850f8d6ae18d160bf5f06ffe066364cbd5319d79b1c67d6eb2a407	100644
 build/nix/world/comp_stand.bzl	nix/comp_stand.bzl		0f99164e7eeda6cea99f04d476e0fd748e51d897af778ef02674f7e0b627f9bf	100644
 build/nix/world/comp_tests.bzl	nix/comp_tests.bzl		c2e91054e7b48746bd1a0289ac5a5a7752f80c8e31e0d8584e6afc7c04b13ca6	100644
-build/nix/world/comp_usr_bin.bzl	nix/comp_usr_bin.bzl		24b06fe4a816893571a658002326205b210029317ef6378ab1f517f7b7026759	100644
+build/nix/world/comp_usr_bin.bzl	nix/comp_usr_bin.bzl		0e2f7aa9cc2fec45449d85aedbb98aa4feabd123d806d463390b1c593efb5c79	100644
 build/nix/world/comp_usr_sbin.bzl	nix/comp_usr_sbin.bzl		2bc5b35cba7eaf5972b169b916160d854ccb1a9507313918710ee2f39485f72d	100644
 build/nix/world/components.bzl	nix/components.bzl	1fddfd6caf954b06359c12ff6e8fc4754b4f56e7	6662dc7c967bc871b8008d54022d0254ed3b9374adade28ab8cedf0c89ef8f90	100644
 build/nix/world/default.nix.tpl	nix/default.nix.tpl	a747d323a1fe5a0993e254a037ca385e046255fb	b6f0b58b5af40457de5dc36f94823332d52ee4127fa722ef89312eeaee7bccc6	100644
