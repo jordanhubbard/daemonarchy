@@ -5,7 +5,10 @@
 # REQUIRE: NETWORKING
 # KEYWORD: shutdown
 #
-# rc.conf: farmd_enable="YES"  farmd_config="/etc/farmd/farmd.json"  farmd_user="farmd"
+# rc.conf (set by scripts/fleet/farmd-rc-install.sh):
+#   farmd_enable="YES"   farmd_user="jkh"   farmd_dir="/home/jkh/farmd"   farmd_config="/home/jkh/farmd/etc/farmd.json"
+# farmd_dir holds bin/farmd and bin/farmd-run; the config and state are the user's, so a task survives a restart of the
+# service (farmd re-adopts running tasks by pid and start time).
 
 . /etc/rc.subr
 
@@ -14,12 +17,14 @@ rcvar=farmd_enable
 load_rc_config $name
 
 : ${farmd_enable:=NO}
-: ${farmd_config:=/etc/farmd/farmd.json}
 : ${farmd_user:=farmd}
+: ${farmd_dir:=/usr/local/farmd}
+: ${farmd_config:=${farmd_dir}/etc/farmd.json}
 
-pidfile=/var/run/farmd.pid
+# rc.subr runs the command as farmd_user (su), so the pid file lives in the user-owned farmd_dir.
+pidfile=${farmd_dir}/farmd.pid
 command=/usr/sbin/daemon
 # -r restarts the child when it exits (an update exits 75 to restart into the new binary); -P is the supervisor's pid file.
-command_args="-r -R 2 -P ${pidfile} -u ${farmd_user} /usr/bin/farmd-run /usr/bin/farmd ${farmd_config}"
+command_args="-r -R 2 -P ${pidfile} -o ${farmd_dir}/farmd.log ${farmd_dir}/bin/farmd-run ${farmd_dir}/bin/farmd ${farmd_config}"
 
 run_rc_command "$1"
