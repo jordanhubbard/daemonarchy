@@ -8,7 +8,7 @@
 # FARMCTL is the farmctl binary to run (copied to ~/.local/farmd-fleet/bin so the service does not depend on a build tree);
 # FARM-CONFIG is the farm.py-style config with the workers' ssh commands (read in place, never copied or printed). The service
 # is `farmctl fleet monitor --supervise`: every worker is listed, an ssh tunnel to each farmd is kept up, the page is READ-ONLY
-# and listens on the LAN (default 0.0.0.0:8099), and it is announced over mDNS as _farmd-fleet._tcp. Extra FARMCTL-ARGS go to
+# and listens on the LAN (default 0.0.0.0:8099; give the LAN address, e.g. --listen 10.0.0.5:8099 --mdns-address 10.0.0.5 in the extra args, to keep other interfaces out), and it is announced over mDNS as _farmd-fleet._tcp. Extra FARMCTL-ARGS go to
 # farmctl as they are (for example: --note arm64-lyf="farmd not deployed yet" --title "home farm").
 # Stop it: systemctl --user stop farmd-fleet   (disable: systemctl --user disable --now farmd-fleet; remove: this script uninstall)
 set -eu
@@ -83,9 +83,14 @@ UNITEOF
     sleep 3
     systemctl --user is-active "$UNIT" >/dev/null || { systemctl --user --no-pager status "$UNIT" >&2 || true; die "the service did not start"; }
     echo "$UNIT is active (read-only fleet page)."
-    echo "  on this host:  http://127.0.0.1:$port/"
+    case "${listen%:*}" in 0.0.0.0|"") echo "  on this host:  http://127.0.0.1:$port/" ;; esac
     echo "  on the LAN:    http://$name:$port/   http://$name.local:$port/"
-    for ip in $(hostname -I 2>/dev/null || true); do case "$ip" in *:*) ;; *) echo "                 http://$ip:$port/" ;; esac; done
+    host=${listen%:*}
+    case "$host" in
+      0.0.0.0|"") for ip in $(hostname -I 2>/dev/null || true); do case "$ip" in *:*) ;; *) echo "                 http://$ip:$port/" ;; esac; done
+                  echo "  warning: listening on every interface (tailscale, docker and libvirt bridges too); prefer --listen LAN-ADDRESS:$port and --mdns-address LAN-ADDRESS" >&2 ;;
+      *) echo "  listening only on $host (127.0.0.1 and other interfaces are refused)" ;;
+    esac
     echo "  stop:          systemctl --user stop $UNIT      (remove: $0 uninstall)"
     ;;
   *) die "unknown command $cmd" ;;
