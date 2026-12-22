@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://download.sourceforge.net/libpng/libpng-1.6.59.tar.xz",
+ "sha256": "d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389",
+ "strip_prefix": "libpng-1.6.59",
+ "version": "1.6.59",
+ "license": "Libpng",
+ "origin": "graphics/png",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "c4323de9610d04639f3a94b7cf86714183328d9776ed023c82b2de019c95b1b5"
+}
