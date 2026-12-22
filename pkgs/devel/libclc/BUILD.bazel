@@ -22,7 +22,7 @@ for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
 [ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
 LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
 L=""
-for d in $DEP_ROOTS; do [ -x "$d/usr/bin/llvm-config" ] && L="$(cd "$d/usr" && pwd)"; done
+for d in $(echo "$DEP_ROOTS" | tr ':' ' '); do [ -x "$d/usr/bin/llvm-config" ] && L="$(cd "$d/usr" && pwd)"; done
 [ -n "$L" ] || { echo "no LLVM dependency root" >&2; exit 1; }
 cmake -S "$W/tree/libclc" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_DATADIR=share \\
   -DLLVM_DIR="$L/lib/cmake/llvm" -DLIBCLC_TARGETS_TO_BUILD="spirv-mesa3d-;spirv64-mesa3d-" \\
