@@ -1,0 +1,58 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+# cargo-c 0.10.26 (cargo-cbuild, cargo-cinstall, cargo-capi, cargo-ctest) as a reference component: SOURCE.json here, the tree and the
+# crates of its Cargo.lock (fetched by checksum) from build/fetch/source_ref.bzl.  Built with the in-tree Rust (//pkgs/lang/rust)
+# against the base OpenSSL; needed by librsvg (meson runs cargo-cbuild).  Staged as /usr/bin/cargo-c*.
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_devel_cargo_c_archive",
+)
+
+upstream_build(
+    name = "cargo-c",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/cargo-c-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+R=""
+for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+  [ -x "$d/usr/bin/cargo" ] && R="$(cd "$d/usr" && pwd)"
+done
+[ -n "$R" ] || { echo "no Rust tool root" >&2; exit 1; }
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+mkdir -p "$W/tree/.cargo"
+cat >"$W/tree/.cargo/config.toml" <<CFG
+[source.crates-io]
+replace-with = "vendored-sources"
+[source.vendored-sources]
+directory = "$W/vendor"
+[net]
+offline = true
+CFG
+export CARGO_HOME="$W/cargo" LD_LIBRARY_PATH="$R/lib" PATH="$R/bin:$PATH" OPENSSL_DIR=/usr
+cd "$W/tree"
+cargo build --release --offline --locked -j"${JOBS:-4}" >"$W/build.log" 2>&1 || { tail -60 "$W/build.log"; exit 1; }
+install -d "$OUT/usr/bin" "$OUT/usr/share/doc/cargo-c"
+for b in cargo-capi cargo-cbuild cargo-cinstall cargo-ctest; do install -m 0555 target/release/$b "$OUT/usr/bin/$b"; done
+install -m 0444 LICENSE "$OUT/usr/share/doc/cargo-c/"
+""",
+    origin = "devel/cargo-c",
+    owner = "desktop",
+    pname = "cargo-c",
+    srcs = [":archive"],
+    stratum = "app",
+    tools = ["//pkgs/lang/rust:rust"],
+    version = "0.10.26",
+)

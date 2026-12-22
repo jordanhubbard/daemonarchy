@@ -1,0 +1,11 @@
+{
+ "url": "https://static.crates.io/crates/cargo-c/cargo-c-0.10.26%2Bcargo-0.100.0.crate",
+ "version": "0.10.26",
+ "license": "MIT",
+ "origin": "devel/cargo-c",
+ "package": "//pkgs/devel/cargo-c",
+ "tarball_sha256": "5ff6e05531e58286d3c02ec0adb7f254e5d532a8d4b667f30b9942d802e1db25",
+ "imported_patches": [],
+ "result_digest": "3954f4aa8d4f97deabe06b374f14b16ade3161d999d14af2ee8e468f746ed214",
+ "dropped_build_files": []
+}
