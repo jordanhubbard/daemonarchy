@@ -3,6 +3,8 @@
 # read from the Makefiles of share/), plus etc/, whose layout is read by hand from etc/Makefile (target distribution),
 # etc/mtree/Makefile and etc/gss-krb5/Makefile with the default options of src.opts.mk (no sendmail, no MTA, kerberos on).
 # Each target is a world member: `bazel build //:world` stages <name> as a DESTDIR tree under this package.
+package(default_visibility = ["//visibility:public"])  # build/nix/world installs each tree as a Nix component
+
 load("//build:data.bzl", "data_components", "data_install", "man_db")
 load(":man_layout.bzl", "MAN_AARCH64", "MAN_AMD64", "MAN_COMMON", "MLINKS_AARCH64", "MLINKS_AMD64", "MLINKS_COMMON")
 load("//build/nix/world:comp_share.bzl", COMP_SHARE = "COMPONENTS")

@@ -3,6 +3,156 @@ A package with a hand-kept entry in another comp_*.bzl is not repeated here."""
 
 COMPONENTS = [
     {
+        "dir": "pkgs/core/data/etc",
+        "tests_tree": "//pkgs/core/data:etc",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_colldef",
+        "tests_tree": "//pkgs/core/data:share_colldef",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_colldef_unicode",
+        "tests_tree": "//pkgs/core/data:share_colldef_unicode",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_ctypedef",
+        "tests_tree": "//pkgs/core/data:share_ctypedef",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_dict",
+        "tests_tree": "//pkgs/core/data:share_dict",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_doc",
+        "tests_tree": "//pkgs/core/data:share_doc",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_dtrace",
+        "tests_tree": "//pkgs/core/data:share_dtrace",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_examples",
+        "tests_tree": "//pkgs/core/data:share_examples",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_examples_smbfs",
+        "tests_tree": "//pkgs/core/data:share_examples_smbfs",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_firmwares_iwm",
+        "tests_tree": "//pkgs/core/data:share_firmwares_iwm",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_i18n_csmapper",
+        "tests_tree": "//pkgs/core/data:share_i18n_csmapper",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_i18n_esdb",
+        "tests_tree": "//pkgs/core/data:share_i18n_esdb",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_keys",
+        "tests_tree": "//pkgs/core/data:share_keys",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_man",
+        "tests_tree": "//pkgs/core/data:share_man",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_misc",
+        "tests_tree": "//pkgs/core/data:share_misc",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_monetdef",
+        "tests_tree": "//pkgs/core/data:share_monetdef",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_monetdef_unicode",
+        "tests_tree": "//pkgs/core/data:share_monetdef_unicode",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_msgdef",
+        "tests_tree": "//pkgs/core/data:share_msgdef",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_msgdef_unicode",
+        "tests_tree": "//pkgs/core/data:share_msgdef_unicode",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_numericdef",
+        "tests_tree": "//pkgs/core/data:share_numericdef",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_numericdef_unicode",
+        "tests_tree": "//pkgs/core/data:share_numericdef_unicode",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_security",
+        "tests_tree": "//pkgs/core/data:share_security",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_skel",
+        "tests_tree": "//pkgs/core/data:share_skel",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_snmp",
+        "tests_tree": "//pkgs/core/data:share_snmp",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_syscons",
+        "tests_tree": "//pkgs/core/data:share_syscons",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_tabset",
+        "tests_tree": "//pkgs/core/data:share_tabset",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_termcap",
+        "tests_tree": "//pkgs/core/data:share_termcap",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_timedef",
+        "tests_tree": "//pkgs/core/data:share_timedef",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_vt",
+        "tests_tree": "//pkgs/core/data:share_vt",
+        "tests_dir": ".",
+    },
+    {
+        "dir": "pkgs/core/data/share_zoneinfo",
+        "tests_tree": "//pkgs/core/data:share_zoneinfo",
+        "tests_dir": ".",
+    },
+    {
         "dir": "pkgs/drivers/3dfx",
         "files": {
             "//pkgs/drivers/3dfx:3dfx": "boot/modules:555",

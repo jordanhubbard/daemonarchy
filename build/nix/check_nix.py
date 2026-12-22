@@ -61,7 +61,11 @@ def main(argv):
         with open(p, encoding="utf-8") as f:
             comps |= set(re.findall(r'^\s*"dir": "([^"]*)"', f.read(), re.M))
     src = source_dirs(root)
-    missing = [m for m in members if src.get(m, m) not in comps and m not in comps]
+    def covered(m):
+        # a component of the package, or of one of its targets (data packages: <package>/<target>)
+        return src.get(m, m) in comps or m in comps or any(c.startswith(m + "/") for c in comps)
+
+    missing = [m for m in members if not covered(m)]
     print("member directories: %d  with a Nix component: %d  components in all: %d" % (len(members), len(members) - len(missing), len(comps)))
     for m in missing:
         print(m)
