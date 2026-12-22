@@ -1,0 +1,37 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+# On FreeBSD the C++ runtime is linked by path (cxx_link); elsewhere the host toolchain does it.
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+
+cc_library(
+    name = "applefw",
+    srcs = ["applefw.cc"],
+    hdrs = ["applefw.h"],
+    copts = ["-std=c++20", "-Wall"],
+    # hash.h (SHA-256) and json.h (strict JSON for the provenance record) come from the dnix library.
+    deps = ["//pkgs/sysutils/daemonarchy-pkg/dnix:dnix"],
+    visibility = ["//visibility:public"],
+)
+
+# Installed as import-apple-bcm4364-firmware in the installer's share directory (the installer's apple-firmware script
+# calls it as APPLE_FIRMWARE_IMPORTER). 7-Zip (7z) is looked up on PATH for the recovery image and the internal APFS disk.
+cc_binary(
+    name = "import-apple-bcm4364-firmware",
+    srcs = ["main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":applefw"],
+    visibility = ["//visibility:public"],
+)
+
+cc_test(
+    name = "applefw_test",
+    srcs = ["applefw_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":applefw", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix"],
+)

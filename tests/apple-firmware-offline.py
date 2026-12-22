@@ -54,6 +54,21 @@ sys.exit(7)
 '''
 
 
+class PinsMatchTheShippedImporter(unittest.TestCase):
+    """The installer ships the C++ importer (pkgs/sysutils/apple-firmware); this Python copy remains a signing-window tool.
+    Both carry the same pins, so a change to one without the other fails here."""
+
+    def test_cpp_pins_equal_the_python_pins(self):
+        text = (ROOT / "pkgs/sysutils/apple-firmware/applefw.cc").read_text()
+        self.assertIn(importer.IMAGE_SHA256, text)
+        self.assertIn(str(importer.IMAGE_BYTES), text)
+        self.assertIn(importer.FIRMWARE_ROOT, text)
+        self.assertIn(importer.FIRMWARE_SUFFIX, text)
+        for name, (source, size, expected) in importer.FILES.items():
+            self.assertIn('{"%s", "%s", %d,' % (name, source, size), text)
+            self.assertIn(expected, text)
+
+
 class OfflineFirmwareTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

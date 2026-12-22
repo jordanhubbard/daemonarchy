@@ -311,14 +311,18 @@ jq -e '[.["setupForm.keyboardHeader"], .["setupForm.timezoneHeader"], .["setupFo
 mkdir -p "$share/compat"
 cp "$extract/usr/local/libexec/omarchy/compat/timedatectl" "$share/compat/"
 cp "$extract/usr/local/bin/omarchy-wifi-enterprise" "$share/omarchy-wifi-enterprise"
-cp "$here/scripts/import-apple-bcm4364-firmware.py" "$share/import-apple-bcm4364-firmware.py"
-# Use the helper's actual interpreter dependency, rather than a moving Python
-# default that could disagree with its package's rewritten shebang.
+# The importer is the C++ binary //pkgs/sysutils/apple-firmware:import-apple-bcm4364-firmware (no Python on the media).
+apple_importer=${APPLE_FIRMWARE_IMPORTER_BIN:-$here/bazel-bin/pkgs/sysutils/apple-firmware/import-apple-bcm4364-firmware}
+[[ -x $apple_importer ]] || {
+    echo "Build the Apple firmware importer first (bazel build //pkgs/sysutils/apple-firmware:import-apple-bcm4364-firmware) or set APPLE_FIRMWARE_IMPORTER_BIN" >&2
+    exit 1
+}
+cp "$apple_importer" "$share/import-apple-bcm4364-firmware"
+# omarchy-wifi-enterprise (third party) keeps its own interpreter dependency.
 live_python=$(pkg query -F "$omarchy_pkg" '%dn' | awk '/^python3[0-9]+$/ { print }')
 case "$live_python" in python3[0-9][0-9]) ;; *) echo 'Need one Python interpreter dependency for enterprise Wi-Fi' >&2; exit 1 ;; esac
 live_python_exe=$(printf '%s' "$live_python" | sed -E 's/^python3([0-9][0-9])$/python3.\1/')
-sed -i '' "1s@^.*\$@#!/usr/local/bin/$live_python_exe@" "$share/import-apple-bcm4364-firmware.py"
-chmod 0755 "$share/omarchy-wifi-enterprise" "$share/import-apple-bcm4364-firmware.py"
+chmod 0755 "$share/omarchy-wifi-enterprise" "$share/import-apple-bcm4364-firmware"
 rm -rf "$extract"
 
 if [ -n "${TEST_LOADER_BUNDLE:-}" ]; then
