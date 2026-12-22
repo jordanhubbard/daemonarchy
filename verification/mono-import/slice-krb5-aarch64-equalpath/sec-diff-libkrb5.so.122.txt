@@ -1,0 +1,8 @@
+32c32
+< .symtab SYMTAB 01b3a8
+---
+> .symtab SYMTAB 01b240
+34c34
+< .strtab STRTAB 01504d
+---
+> .strtab STRTAB 015020

@@ -1,0 +1,15 @@
+# tool: strip --strip-all on a copy, then sha256
+src a45a3cdd50c90878ec023c94ce462a6f029f549f033b7910ce1fa7c24b83fb53 krb5/lib/gssapi/libgssapi_krb5.so.122
+mono a45a3cdd50c90878ec023c94ce462a6f029f549f033b7910ce1fa7c24b83fb53 pkgs/security/krb5/lib/gssapi/libgssapi_krb5.so.122
+src 675ca70070827225d462f9ff9f6bf6c1fd84807ba67df3d76e8729a2396ac19e krb5/lib/krb5/libkrb5.so.122
+mono 675ca70070827225d462f9ff9f6bf6c1fd84807ba67df3d76e8729a2396ac19e pkgs/security/krb5/lib/krb5/libkrb5.so.122
+src e5e735443375971b549f19370937f1cfab8e7530a26256d6c5dec82fd0fe5e35 krb5/util/et/libcom_err.so.122
+mono e5e735443375971b549f19370937f1cfab8e7530a26256d6c5dec82fd0fe5e35 pkgs/security/krb5/util/et/libcom_err.so.122
+src d841c9c5441f679602ef4bd2922717d0d02e449e3dabdd98a4c4660082a0abfb secure/lib/libcrypto/libcrypto.so.35
+mono d841c9c5441f679602ef4bd2922717d0d02e449e3dabdd98a4c4660082a0abfb pkgs/security/libcrypto/libcrypto.so.35
+src 77d8d405d3567e3dfbb3b9c6b85f4f60d6098bdda73cd5b10d717e36124e9763 krb5/libexec/kdc/krb5kdc
+mono 77d8d405d3567e3dfbb3b9c6b85f4f60d6098bdda73cd5b10d717e36124e9763 pkgs/security/krb5/libexec/kdc/krb5kdc
+src f81a2fd92a6d9d676e2c5c1def842048c65e9353879534c80f76e8693f82a5c7 krb5/usr.sbin/kdb5_util/kdb5_util
+mono f81a2fd92a6d9d676e2c5c1def842048c65e9353879534c80f76e8693f82a5c7 pkgs/security/krb5/usr.sbin/kdb5_util/kdb5_util
+src fec4e84f836ab03fabbe332e3f980a672e201b19baf00d7c0859ab98f0a4e91e krb5/plugins/kdb/db2/db2.so.122
+mono fec4e84f836ab03fabbe332e3f980a672e201b19baf00d7c0859ab98f0a4e91e pkgs/security/krb5/plugins/kdb/db2/db2.so.122

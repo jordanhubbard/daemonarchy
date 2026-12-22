@@ -1,0 +1,8 @@
+# tool: readelf -sW | grep -c '$d' (all local mapping symbols); src=host-libs link, mono=hermetic sysroot link
+krb5/lib/gssapi/libgssapi_krb5.so.122 src=363 mono=348
+krb5/lib/krb5/libkrb5.so.122 src=659 mono=644
+krb5/util/et/libcom_err.so.122 src=34 mono=19
+secure/lib/libcrypto/libcrypto.so.35 src=3319 mono=3304
+krb5/libexec/kdc/krb5kdc src=133 mono=107
+krb5/usr.sbin/kdb5_util/kdb5_util src=97 mono=71
+krb5/plugins/kdb/db2/db2.so.122 src=139 mono=124

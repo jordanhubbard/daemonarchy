@@ -1,0 +1,8 @@
+[5,807 / 6,000] Compiling lib/libsys/stubs_aarch64/__specialfd.S; 0s processwrapper-sandbox ... (2 actions, 1 running)
+[5,845 / 6,000] Compiling crypto/openssl/crypto/whrlpool/wp_block.c; 0s processwrapper-sandbox ... (3 actions, 2 running)
+[5,891 / 6,000] Compiling lib/libsys/stubs_aarch64/_gettimeofday.S; 0s processwrapper-sandbox ... (3 actions, 2 running)
+[5,959 / 6,000] Linking krb5/lib/krad/libkrad.so.122; 0s processwrapper-sandbox ... (3 actions, 2 running)
+INFO: Found 163 targets...
+INFO: Elapsed time: 207.896s, Critical Path: 3.22s
+INFO: 6000 processes: 191 internal, 5809 processwrapper-sandbox.
+INFO: Build completed successfully, 6000 total actions

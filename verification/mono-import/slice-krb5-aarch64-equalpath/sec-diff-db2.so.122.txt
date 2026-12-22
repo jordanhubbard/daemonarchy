@@ -1,0 +1,8 @@
+32c32
+< .symtab SYMTAB 003a98
+---
+> .symtab SYMTAB 003930
+34c34
+< .strtab STRTAB 001d0d
+---
+> .strtab STRTAB 001ce0

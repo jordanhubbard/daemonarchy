@@ -1,0 +1,11 @@
+rc=0 /tmp/rl-sysroot.so d=19
+rc=0 /tmp/rl-host.so d=34
+/usr/bin/cc
+-r-xr-xr-x  6 root wheel 120272 Dec  2 12:01 /usr/bin/cc
+FreeBSD clang version 21.1.8 (https://github.com/llvm/llvm-project.git llvmorg-21.1.8-0-g2078da43e25a)
+total 2
+dr-xr-xr-x  2 tester tester 22 Dec 21 21:50 lib
+dr-xr-xr-x  3 tester tester  3 Dec 21 21:50 usr
+/tmp/rl-sysroot.so 67ed3465939120265635f6429501694e18e5921d840f60274124cad960a879e4
+/tmp/rl-host.so 391ec9037ac62da3c70670129d8dcb2096f96823ee1378c76f82ccd2f5206cd4
+libcom_err: src 391ec9037ac62da3c70670129d8dcb2096f96823ee1378c76f82ccd2f5206cd4 mono 67ed3465939120265635f6429501694e18e5921d840f60274124cad960a879e4
