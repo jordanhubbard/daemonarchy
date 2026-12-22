@@ -1,0 +1,2665 @@
+commit f3ba7e87e1c7fa901030199c88bb519ce8f56151
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-21
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-21
+
+    Update manual pages
+
+commit d7333a7bbd87121d2dffe1c7e3b38c07489af96c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-21
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-21
+
+    Bump package and library versions
+
+commit 943ab545331362e3ba578c883dc8462442b9c3eb
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-21
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-21
+
+    Update AUTHORS
+
+commit 6a31f6910e193f8e5e31776325b75ed05dfa2681
+Merge: 936db342 647d6fd1
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-20
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-20
+
+    Merge pull request #3053 from nghttp2/bump-ngtcp2
+    
+    Bump ngtcp2
+
+commit 647d6fd1d50126112ffb9c1a68785023a3f571ab
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-20
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-20
+
+    Use the latest ngtcp2 and nghttp3 features
+
+commit e08cb6401b803bd93aec8200161e80e13559e0a5
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-20
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-20
+
+    Bump ngtcp2 and its dependencies
+
+commit 936db34209da4137d2fd590aa6d82768755ff04d
+Merge: 87e6ae41 94957026
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-20
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-20
+
+    Merge pull request #3052 from nghttp2/src-range-checks
+    
+    src: Adopt std::in_range
+
+commit 94957026b9fffb2cdf5ac88c112f39c6c13350e3
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-20
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-20
+
+    src: Adopt std::in_range
+    
+    Also add missing range checks for command-line arguments.
+
+commit 87e6ae415d9ade1e008a0fa35edbc970021459e4
+Merge: 349a82f0 e36c672f
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-20
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-20
+
+    Merge pull request #3051 from nghttp2/mruby-update
+    
+    Mruby update
+
+commit e36c672f7ade7cbf49e5e300158055fef7c8e4a6
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-20
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-20
+
+    Remove unnecessary mruby prism files from archive
+
+commit cc9f8f6f5162fbcb698b9cbb22a7915753677d7c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-20
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-20
+
+    Add recursive to git submodule command
+
+commit 349a82f0ccd9d8e069839c9c926266eb83ae2e5c
+Merge: 3fc381bc d12cbf0e
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-20
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-20
+
+    Merge pull request #3050 from nghttp2/method-token-guard
+    
+    src: Add another guard for invalid method tokens
+
+commit d12cbf0e019cca85a89181f2ecedc17f9e19bb19
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-19
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-20
+
+    src: Add another guard for invalid method tokens
+
+commit 3fc381bc42790f27cc45225b089a4ab6a94e21d4
+Merge: bca99fb5 87a16b31
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-19
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-19
+
+    Merge pull request #3048 from nghttp2/bump-mruby
+    
+    Bump mruby to 4.1.1
+
+commit 87a16b31f02f48a23afba0b538ca7fdea25b6e3f
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-19
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-19
+
+    Bump mruby to 4.1.1
+
+commit bca99fb5f2170426390fb6b1cb85a8d6988f65a9
+Merge: 3242cb12 b2ba6eb5
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-19
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-19
+
+    Merge pull request #3047 from nghttp2/bump-llhttp
+    
+    Bump llhttp to v9.5.0
+
+commit b2ba6eb50661f1cb1bb5220f06bf9ba3f304ebf1
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-19
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-19
+
+    Bump llhttp to v9.5.0
+
+commit 3242cb120285ba89ba3d39cd59b6432707902d38
+Merge: d937aa8b 28ccc518
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-19
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-19
+
+    Merge pull request #3046 from nghttp2/pq-update
+    
+    Update nghttp2_pq
+
+commit 28ccc518e3b52a1a3a3aa9e453d34bb040321438
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-19
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-19
+
+    Update nghttp2_pq
+
+commit d937aa8b542d70ed1eba2f38cd6cf0e8c6781fcc
+Merge: 1046aeec df65963e
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-19
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-19
+
+    Merge pull request #3045 from nghttp2/map-load-factor
+    
+    map: Load factor 13/16
+
+commit df65963e87882d923d3b1fee13bf8131c8af0a59
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-19
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-19
+
+    map: Load factor 13/16
+
+commit 1046aeec1b34cddf9cfb2685856c4fb524a7979a
+Merge: 3adaf57e 75e70560
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-18
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-18
+
+    Merge pull request #3038 from nghttp2/dependabot/go_modules/golang.org/x/net-0.65.0
+    
+    build(deps): bump golang.org/x/net from 0.63.0 to 0.65.0
+
+commit 3adaf57e1f7ef3beeaeada177202595edaf88e9e
+Merge: c72536e5 a414ac0a
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-18
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-18
+
+    Merge pull request #3044 from nghttp2/ignore-priority-update-against-idle-stream
+    
+    Ignore PRIORITY_UPDATE for the idle streams
+
+commit a414ac0a87ceca034c459da91a1da4b4c80b3854
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-18
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-18
+
+    Ignore PRIORITY_UPDATE for the idle streams
+    
+    The idle stream was introduced to create the anchor streams that only
+    have priority attached for RFC 7540 http2 priority scheme that has
+    been deprecated.  RFC 9218 allows to prioritize idle streams, but that
+    is not necessary for HTTP/2.  HTTP/3 requires it because the control
+    stream and the request stream are transferred asynchronously.  On the
+    other hand, HTTP/2 makes everything ordered.  No need to create idle
+    stream which just creates another state commitment and source of DoS
+    vector.
+
+commit c72536e5a71a999d77b943489eafe27872904f98
+Merge: e167f9a4 368b6bdd
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-18
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-18
+
+    Merge pull request #3043 from nghttp2/fix-window-credit-loss
+    
+    Fix window credit loss
+
+commit 368b6bdd3c668d32aecc5d324eee1b026039d1b3
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-18
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-18
+
+    Fix window credit loss
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-FJLR64FK
+
+commit 75e7056006216284893ee5a77698f0fab146b3db
+Author:     dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>
+AuthorDate: 2026-12-14
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-14
+
+    build(deps): bump golang.org/x/net from 0.63.0 to 0.65.0
+    
+    Bumps [golang.org/x/net](https://github.com/golang/net) from 0.63.0 to 0.65.0.
+    - [Commits](https://github.com/golang/net/compare/v0.63.0...v0.65.0)
+    
+    ---
+    updated-dependencies:
+    - dependency-name: golang.org/x/net
+      dependency-version: 0.65.0
+      dependency-type: direct:production
+      update-type: version-update:semver-minor
+    ...
+    
+    Signed-off-by: dependabot[bot] <support@github.com>
+
+commit e167f9a492de647417c69f4f36d9dc288864b6af
+Merge: d792eeb9 e993c7e1
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-13
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-13
+
+    Merge pull request #3037 from nghttp2/gha-xcode-27
+    
+    GHA: Use xcode-27
+
+commit e993c7e173a625a7826c165b05ea53fb50d1dcfa
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-13
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-13
+
+    GHA: Use xcode-27
+
+commit d792eeb9f69a33fdec1f72e61ea1dc68b5a9ab7b
+Merge: 6922bb8a 4353ec52
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-13
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-13
+
+    Merge pull request #3036 from nghttp2/fix-priority-field-parser
+    
+    Use the default priority value if u or i is invalid
+
+commit 4353ec52a563759eb9275441ee591feec947bbd9
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-13
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-13
+
+    Use the default priority value if u or i is invalid
+
+commit 6922bb8a896f82ec6d87a087ef92e006882c80a5
+Merge: fd17d89c d8d003f6
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-13
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-13
+
+    Merge pull request #3035 from nghttp2/ignore-host-in-request-trailers
+    
+    Ignore host field in the request trailers
+
+commit d8d003f62d117051b655835544758cae7e161ccc
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-13
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-13
+
+    Ignore host field in the request trailers
+
+commit fd17d89cddeca2afb2a81b796c930d1e30dd555f
+Merge: fb933248 863af192
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-08
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-08
+
+    Merge pull request #3027 from nghttp2/cache-http-field-validate-state
+    
+    Cache HTTP field validation results
+
+commit 863af1922fae84c33a44a96a47257fbfbe4a4654
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-08
+
+    Cache HTTP field validation results
+
+commit fb933248fa221b26e2a8a2de4a19d18c0b486f8f
+Merge: 121e84e0 f147c1f5
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-07
+
+    Merge pull request #3025 from nghttp2/app-fixes
+    
+    App fixes
+
+commit f147c1f5c1459cee6a3a32a675b5c031cae7ea63
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-07
+
+    nghttpx: Return 502 when reset before forwarding request
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-6PH1ITRU
+
+commit 568182505df99a5a5a812516e5754558569bc84b
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-07
+
+    nghttpx: Erase all TE fields in mruby response_return
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-MNT1IAV5
+
+commit 991a519afc513b15ee9058da00bb1d8c0989511e
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-07
+
+    nghttpx: Do not use NO_ERROR on backend reset
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-CTGL3E2R
+
+commit 43d3f3ecf3fac48a9159d202c9d4c7a99b6c53d9
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-07
+
+    nghttpx: Fix backend selection with SNI containing ':'
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-ZCQPPO77
+
+commit 1b2c5b6f4330b1362183ebe752391d9a79068e41
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-07
+
+    nghttpx: Fix request stall while waiting for request body
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-HG9G00GK
+
+commit 4da005e82b477efb6344bd1e342ba494f658ed4d
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-07
+
+    nghttpx: Do not reset stream read timer on h2c upgrade
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-56PJKZUA
+
+commit a4abf8f4a7a914184d8262c4601b521503e1da3e
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-07
+
+    nghttpx: Rate limit all terminal packets
+
+commit 121e84e09030b4f4f3f15e3b80a6644be1ab9c8c
+Merge: 03589b99 48b2f1b4
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-06
+
+    Merge pull request #3024 from nghttp2/app-fixes
+    
+    App fixes
+
+commit 48b2f1b41599579d6bbdd9d3ac2c4c4d2a17f713
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Do not extend WorkeProcess termination deadline
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-F49XD27N
+
+commit 29e85560206afe9e86a13591e6d1440bf2ef7ebf
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Fix case-sensitive backend-connections-per-host
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-M7JK3J1T
+
+commit 7b011434c2a5fb507fae78b1ad0a8bb95eb0bf07
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Ignore mruby backend parameter if mruby is disabled
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-3C1K4TRQ
+
+commit 368a4350506411bff187f02b745ecfeba3d26473
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Fix QUIC Retry followed by CONNECTION_CLOSE
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-Z1P2T1P9
+
+commit 3b64945e8b19c0b577d0ce3b7a8aeea8a7095da9
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Fix h3 stream not extended
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-3NBFPFK0
+
+commit 03589b99e22259e387784ace0738386c9a5440ae
+Merge: 1ede1766 10f58cb5
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-06
+
+    Merge pull request #3022 from nghttp2/app-fixes
+    
+    App fixes
+
+commit 10f58cb57e2d1ab131b720d92ad54e076537a181
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Do not extend h2 backend TLS handshake timeout
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-KY4I96H4
+
+commit 82dd8794ad143697ba1a4694c9ba7d23d223b124
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Fail if configuration file is set and not found
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-4L28TX3V
+
+commit 2b85b316a5465e99515eebd1e0222b2d723bb130
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Do not forward h1 backend status codes below 100 and unsolicited 101
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-8X0VAYYM
+
+commit 9dc7224147aace658344010edeee97badf51c672
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Fix Content-Length in 2xx to CONNECT truncates tunnel data
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-87GF1HBL
+
+commit ed799b80dce602fe69157fc310a44016d0b46d99
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttp: Check anchor attribute
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-R4QPDDR6
+
+commit 20bc4109154d32d482aff6816f7804117d31e534
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttp: Deal with early response with expect continue dance
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-LAMP55BT
+
+commit 988c929ecbdbbc78031ae05d04e3219534c58e91
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    h2load: Fix out-of-bounds read when timing script wraps around with -D
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-DMNECAZX
+
+commit 246619d7431f2223dcfc067c00ab165cb9f37d5d
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    h2load: Fix --h1 --rps stalls after reconnecting on Connection: close
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-1DF8X76E
+
+commit 6e7fcc85ff849fc37412af654ba4b44afe200053
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Fix hang when send_ready_event fails
+
+commit 728a84cc4bd4ea2211c9351b986f3723b24e797c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    nghttpx: Start worker thread after dropping privileges
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-Q03862KV
+
+commit 1ede176629bc1c2cd33e54c4f753a185c6f40248
+Merge: e3cd6d90 ed90755a
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-06
+
+    Merge pull request #3021 from nghttp2/connect-204
+    
+    HTTP status 204 is a valid response to CONNECT method
+
+commit ed90755a1085b5a9cd12b4193c39024b171c5cdd
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-06
+
+    HTTP status 204 is a valid response to CONNECT method
+    
+    HTTP status 204 is a valid response to CONNECT method and establishes
+    the tunnel.
+
+commit e3cd6d90d798f1ca21ea80e9034833fc039b46a3
+Merge: 1c993b06 127db49e
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-05
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-05
+
+    Merge pull request #3020 from nghttp2/app-fixes
+    
+    App fixes
+
+commit 127db49e85dd5a2ee556f9cd6f829d20a3075940
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-05
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-05
+
+    nghttpx: No fallback to CommonName (RFC 9525) and no tail dot stripping
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-3A3NUP6M
+
+commit b3ced8a45b6f26f2bba4850fa2ab2761f735df52
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-05
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-05
+
+    nghttpx: Write access log for requests that do not complete initiate_downstream
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-2D3PNS16
+
+commit 9a3487b66b3dfbe8c032343cbfeea944208f51a6
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Normalize path when selecting backend in proxy mode
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-RWHMO80A
+
+commit e35bbd0bb63e05cbdf65f399d2283354555aa1df
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Reject the upgrade which lacks upgrade token in Connection field
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-82Q10SGP
+
+commit 1c993b06ab4cb0fd75583b42802a6637df605fc2
+Merge: aa35e412 db6cf3fd
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-04
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-04
+
+    Merge pull request #3019 from nghttp2/app-fixes
+    
+    App fixes
+
+commit db6cf3fdb097cd3a4ba4548e61d540596cba9097
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Keep handling existing QUIC packets after conn limit reached
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-ZDH40OMO
+
+commit d16bee550f3eb646cf93a6ea61f7b80fc41bfd05
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Do not drop the frontend connection on backend stream read timeout
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-CGG68NM4
+
+commit 3604b9bcfe9b419ce1f09e80e4d93ea3ac1523b0
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Do not extend TLS handshake timeout on read
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-3Q5UGYLT
+
+commit 4663f66eb275d962c7b05b7cb736c2bf7fa0dd93
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    src: Lower certificate compression brotli quality
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-1Q2JJWJ1
+
+commit 421f5e82b2b972da0eadaba39a521d5ea851626d
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    src: Escape the contents received from the remote endpoint
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-H20GF6EK
+
+commit aa35e41229dd95647a6e8f7b92483df9cef14062
+Merge: 1bf6ceac 2943bec3
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-04
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-04
+
+    Merge pull request #3018 from nghttp2/app-fixes
+    
+    App fixes
+
+commit 2943bec3182f55fd0003bfe4eac8bc5af93f5246
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Do not set SO_REUSEADDR to QUIC UDP socket
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-1D46N66F
+
+commit cc512d914662371fbbaaa62c2dd36ad53e581df0
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Only lookup server issued DCID for connections
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-WND497TU
+
+commit fc4c7f3ad9815fc4c7e01b316e93962abe5aeed1
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Disallow changing method from or to HEAD in mruby
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-J5FSOVYK
+
+commit b057a21e766cf80d49adc89286ff3a6469c85759
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Rework field limits enforcement
+    
+    Charge 32 bytes overhead per field.  Keep counting the cumulative
+    field count when non-final response header fields are received.
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-SZY18MRI
+
+commit 9e2865b6d54b0b84a533e5c8fc9c056ba80a2e8e
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Backend PSK should be applied to backend host only
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-4PVKTYUV
+
+commit a8a009f6990f377e5c3af9d288e670958d8b6428
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Fix client certificate issues
+    
+    Change session ID context depending on client certificate options.
+    Verify client certificate expiry on resumption.
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-L7WE255V
+
+commit b02cf5fbdef00c95b6276062a4cc9793dbb5e472
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-04
+
+    nghttpx: Percent-encode the stray %
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-XI6QZBIP
+
+commit 1bf6ceac12758536ddd6ff7c1e81b76dd7861791
+Merge: 00f23288 1a5a0344
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-02
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-02
+
+    Merge pull request #3015 from nghttp2/app-fixes
+    
+    App fixes
+
+commit 1a5a0344e2536dac8442b48871682e266fc79c63
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Fix unbounded buffering without backend connection
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-096RU749
+
+commit 0c592fc5391485de58ded495d102802108326f3a
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Call do_write wrapper so that write_void is used
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-SH7DBM2J
+
+commit 2b2bcf1963b302ddea1288400cdd193337b716b2
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Do not feed event when no input data is available
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-X2SIIJAN
+
+commit 3229664e7a3d9d7d5d48ffdfe76302aee8a74512
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Use 16KiB buffer for LiveCheck
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-QAK399XM
+
+commit 601668212edda30b7fc0d331e819a182eba9268e
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Fix mruby symbol leak
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-FUNHME4F
+
+commit b0b2c84ec66828e73c3cd7d4455b374aed709e45
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Fix flow control accounting on mruby response
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-K26AOSNF
+
+commit 3c4743c80d4bf1a4905dbd93825309be26a700e1
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Limit early data read per event loop
+
+commit 8e3769f095310f77955295c68edc3c77de0a5d38
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx, nghttpd: Clear SSL_MODE_AUTO_RETRY flag
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-CG3E9S3P
+
+commit 756e79541f19bd9c9bc2187dc28c250a67324251
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Do not rewrite Location on 1xx response
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-4I19SZ42
+
+commit 04338c0fff43f2778e4fd6bdef4fc2daa24159e5
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Fix SETTINGS_ENABLE_CONNECT_PROTOCOL handling
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-APYOBTKT
+
+commit 8511556e0234acf692a491be63926c5b6cbb9172
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Drop backend connection on data before sending headers
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-C1UNKZC6
+
+commit a4630de617f2c7bda378ed561546a697d43df0b8
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Limit the worker event queue for QUIC packets
+    
+    Limit the worker event queue for QUIC packets.  Process all events at
+    once now because we do not handle the deleted NEW_CONNECTION event.
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-TH8JAY3S
+
+commit b8435c435d959ebb604d4848fa94f38d22246551
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Send SETTINGS_MAX_HEADER_LIST_SIZE
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-9HY978KV
+
+commit 7326444a55ec5866c63e6a5ca8cc0caffa6e8ed0
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Do not crumble cookie if it exceeds the header limits
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-4KJOGIL6
+
+commit c7b1c6ee921d124f3f9cb65e8d0f9b9f6c58b65f
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-02
+
+    nghttpx: Trim trailing white spaces when crumbling cookies
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-Y36IN8ZN
+
+commit 00f2328847648589c0c140df93c35102f2c9238f
+Merge: 94a450c1 0e0f362a
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-01
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-01
+
+    Merge pull request #3014 from nghttp2/apply-local-settings-on-h2c-upgrade
+    
+    Apply the local settings on h2c upgrade 101 response
+
+commit 0e0f362a17902240691fcf71463155e52bb3072d
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-01
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-01
+
+    Apply the local settings on h2c upgrade 101 response
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-BQKNHUZM
+
+commit 94a450c18343a15b611fafb3ddd4f5b279d0e348
+Merge: ac519aa4 f88ff63f
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-01
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-01
+
+    Merge pull request #3013 from nghttp2/no-padding-only-data
+    
+    Do not send padding only DATA frame with NGHTTP2_DATA_FLAG_NO_END_STREAM
+
+commit f88ff63fff4b34105f6b16283846201cca3f25fd
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-01
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-01
+
+    Do not send padding only DATA frame with NGHTTP2_DATA_FLAG_NO_END_STREAM
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-CI11KYKI
+
+commit ac519aa4e60a47fd46b67eb3185f802cf4826111
+Merge: f3f0a79c 3208be2a
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-01
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-01
+
+    Merge pull request #3012 from nghttp2/fix-reset-stream-count
+    
+    Do not count stream that is reset as active stream
+
+commit 3208be2ab2eb5b27ac65196658d0b23ac8077d6c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-01
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-01
+
+    Do not count stream that is reset as active stream
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-OF527RO3
+
+commit f3f0a79c8ed8768d641a4deaefab63e9b6b96168
+Merge: 2cca7d2f 09aac78a
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-01
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-01
+
+    Merge pull request #3011 from nghttp2/fix-want-read
+    
+    Make sure that we stop reading once want_read returns 0
+
+commit 09aac78a74671c39af2e89e27fe263d498c554ee
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-01
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-01
+
+    Make sure that we stop reading once want_read returns 0
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-696VOXB5
+
+commit 2cca7d2fbee2cb0a8307c3227a51d5fc44cb4cd5
+Merge: 6a109f85 777d94ea
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-01
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-01
+
+    Merge pull request #3010 from nghttp2/fix-client-side-schedule
+    
+    Schedule new incremental stream to the back of all stream
+
+commit 777d94ea93484f8d47030c2ef3691a66f58faec7
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-12-01
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-12-01
+
+    Schedule new incremental stream to the back of all stream
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-QPKMJ5Q0
+
+commit 6a109f85ea04c5e1464307ac3be207b4372669f4
+Merge: 2d38203e 5fe1058c
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-12-01
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-12-01
+
+    Merge pull request #3007 from nghttp2/dependabot/go_modules/github.com/quic-go/quic-go-0.66.0
+    
+    build(deps): bump github.com/quic-go/quic-go from 0.65.0 to 0.66.0
+
+commit 5fe1058c95c7c6ef522257e1aa60aa619f3e3441
+Author:     dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>
+AuthorDate: 2026-11-30
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-30
+
+    build(deps): bump github.com/quic-go/quic-go from 0.65.0 to 0.66.0
+    
+    Bumps [github.com/quic-go/quic-go](https://github.com/quic-go/quic-go) from 0.65.0 to 0.66.0.
+    - [Release notes](https://github.com/quic-go/quic-go/releases)
+    - [Commits](https://github.com/quic-go/quic-go/compare/v0.65.0...v0.66.0)
+    
+    ---
+    updated-dependencies:
+    - dependency-name: github.com/quic-go/quic-go
+      dependency-version: 0.66.0
+      dependency-type: direct:production
+      update-type: version-update:semver-minor
+    ...
+    
+    Signed-off-by: dependabot[bot] <support@github.com>
+
+commit 2d38203efffbf275a9741f37423de6b52f5c9261
+Merge: 03fe9f52 2efa46d4
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-30
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-30
+
+    Merge pull request #3003 from nghttp2/dependabot/go_modules/golang.org/x/net-0.63.0
+    
+    build(deps): bump golang.org/x/net from 0.62.0 to 0.63.0
+
+commit 2efa46d4b877d705a7e00b97bad5fe2e037ee277
+Author:     dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>
+AuthorDate: 2026-11-23
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-23
+
+    build(deps): bump golang.org/x/net from 0.62.0 to 0.63.0
+    
+    Bumps [golang.org/x/net](https://github.com/golang/net) from 0.62.0 to 0.63.0.
+    - [Commits](https://github.com/golang/net/compare/v0.62.0...v0.63.0)
+    
+    ---
+    updated-dependencies:
+    - dependency-name: golang.org/x/net
+      dependency-version: 0.63.0
+      dependency-type: direct:production
+      update-type: version-update:semver-minor
+    ...
+    
+    Signed-off-by: dependabot[bot] <support@github.com>
+
+commit 03fe9f52bfddb89b758d5e7ed0f4103b8c60a937
+Merge: 39c470d8 4bb238a5
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-22
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-22
+
+    Merge pull request #2998 from UOS-liang/fix/issue-2952
+    
+    allocator: use size_t for the std::align space argument
+
+commit 39c470d8ae8cbac025586d8fc791709fa1bd823a
+Merge: 00fa1bf6 6555e958
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-22
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-22
+
+    Merge pull request #3002 from nghttp2/examples-rand-callback
+    
+    examples: Specify rand_callback
+
+commit 6555e95863b3f9970bf421282395d55895497fd6
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-22
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-22
+
+    examples: Specify rand_callback
+
+commit 00fa1bf6210be56606b287912b562284774f4e59
+Merge: 72627740 d77fa75b
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-22
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-22
+
+    Merge pull request #3001 from nghttp2/fix-pointer-arithmetic
+    
+    Fix pointer arithmetic issues
+
+commit d77fa75be7b04db322573a8efd881fa6dca2515c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-22
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-22
+
+    Fix pointer arithmetic issues
+
+commit 7262774042b8f2cebfa2c80784e87f9d2d66e02a
+Merge: 9633d1d9 a807040b
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-20
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-20
+
+    Merge pull request #3000 from nghttp2/seed-fallback
+    
+    Fallback to weak seed if rand_callback is missing
+
+commit a807040bfc913734a9d3852b3c23fcafd4f28bd9
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-19
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-19
+
+    Fallback to weak seed if rand_callback is missing
+
+commit 9633d1d960c147578183760232fe32e55a6ee3f5
+Merge: 652e4c65 24fd944f
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-19
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-19
+
+    Merge pull request #2999 from nghttp2/check-limits
+    
+    Check limits
+
+commit 24fd944f5a0c345545421b42722be3ec2cb3b9ad
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-19
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-19
+
+    Check limits
+
+commit 4bb238a5b9919b55d25109f8d6a3d80bb517c458
+Author:     mahailiang <mahailiang@uniontech.com>
+AuthorDate: 2026-11-19
+Commit:     mahailiang <mahailiang@uniontech.com>
+CommitDate: 2026-11-19
+
+    allocator: use size_t for the std::align space argument
+    
+    as_unsigned() returns make_unsigned_t<ptrdiff_t>, which is not size_t on
+    platforms where the two types have different widths. std::align() takes a
+    size_t reference, so the call fails to compile there.
+    
+    Fixes: https://github.com/nghttp2/nghttp2/issues/2952
+    Signed-off-by: mahailiang <mahailiang@uniontech.com>
+
+commit 652e4c65d11cd09a130ea1d9a02cf40909f33ae4
+Merge: c785bf23 7b181be8
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-18
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-18
+
+    Merge pull request #2997 from nghttp2/enforce-max-header-list-size
+    
+    Enforce the local SETTINGS_MAX_HEADER_LIST_SIZE
+
+commit 7b181be8e0f6953268a6554cd52a520d19cc0cff
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-18
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-18
+
+    Enforce the local SETTINGS_MAX_HEADER_LIST_SIZE
+
+commit c785bf23f9d77966085ae1b32717f3e8c8d12090
+Merge: 8bfcdb17 3caff60b
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-18
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-18
+
+    Merge pull request #2996 from nghttp2/app-fixes
+    
+    App fixes
+
+commit 3caff60bf84e19e3156953a749df1a99ef71b533
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-17
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-17
+
+    nghttpx: Apply frontend-stream-read-timeout to HTTP/1 frontend
+
+commit 79cea61af6dfb2650610cda0a453c4a5f76753c0
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-17
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-17
+
+    nghttpx: Decode %3A and %40 when normalizing URL path component
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-L6PX8O57
+
+commit 0f8758db6f3ef5fe7aea84415c626e81cc77a80d
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-17
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-17
+
+    nghttpx: Fix wrong PROXY protocol v2 fallback
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-KMS5AZD8
+
+commit 4b596d41cc95b8a63c8b320674f3fb8dbdf82cae
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-17
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-17
+
+    nghttpx: Honor max_requests in HTTP/3 frontend
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-5D4BKZ15
+
+commit 514ad876b092819f3a456749431db4e9a9ef1bb9
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-17
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-17
+
+    nghttpx: Write access log for request that is closed prematurely
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-5PQAPQS1
+
+commit 4c3c15d85277a160a539ab603dbab1ccd47a44d3
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-17
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-17
+
+    nghttpx: Fix memcached ticket key retry back-off
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-DBZYDR9H
+
+commit 8bfcdb173dd8e34bcc09d9cff7df804a4b5aad36
+Merge: b0f54cdc f533bf1b
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-15
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-15
+
+    Merge pull request #2993 from nghttp2/app-fixes
+    
+    App fixes
+
+commit f533bf1bb18de0b4f9c6c6ae1967fc8d6cdd50c2
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpx: Fix QUIC packet forwarding to the old workers
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-IISJ90JQ
+
+commit 169f0fcef7baa0d2d16317ef7012f3a07ebf0bd2
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpx: Fix HTTP/2 client preface comparison
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-GDQTRFIM
+
+commit 0a2a46f3f1810f2cafdb4fb01def4fae440e9aad
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpx: Start write timer on signal_write
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-P4H5YOKU
+
+commit f28891c814994c19ec8bd3910c055c7a412841b5
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpx: Fix extended CONNECT access log
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-JB0HIT80
+
+commit 6dd93e6a3773fefc505fcdeac2aa37c0b3d3b9ee
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpx: Fix min write timer with empty data
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-BJ8I388K
+
+commit b0362d30f5a12e7ac85dbfe57d667f45cb5bf058
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpx: Reject HTTP/1 request that contains multiple hosts
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-VGGTTEGZ
+
+commit 7e746023de3a3ddfe848d086eb45945535888791
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpx: Disallow just "*" in host pattern
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-GEUFIALD
+
+commit b0f54cdc8b372e1554c86e85f79c4d2cf83ce1c0
+Merge: 13c89c33 bfe4f21f
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-15
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-15
+
+    Merge pull request #2992 from nghttp2/app-fixes
+    
+    App fixes
+
+commit bfe4f21f8faa4e456ccd18ead7e8e1f0005b82dc
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpx: Fix alt mode blocked request data
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-FWXBXGVL
+
+commit be3ecb369acd29e1ad91cef2bd106845f70e7182
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpx: Fix min write rate
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-QVU9XZVB
+
+commit e35444d4b43c07b42ab4051215409db9339f0924
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpd: Fix fd cache deletion
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-PR3WZZLT
+
+commit dc056ad6af2e90cbc1a7e120614ef042afacf970
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    nghttpd, nghttp: Count trailers to the field limits
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-QRSEW4AV
+
+commit 13c89c337fac3d25867ad1c7e85f656f04e058a9
+Merge: 28d4846d e49a7d01
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-15
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-15
+
+    Merge pull request #2990 from nghttp2/app-fixes
+    
+    App fixes
+
+commit e49a7d018adc7ad0cc1a4d45123061e80607eef6
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    src: Fix transfer-encoding parser
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-RGIELG6K
+
+commit 3a1e284e0144ec57846dc590fafd0e3c299e64ed
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    h2load: Initialize ngtcp2_pkt_info
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-G3V378LN
+
+commit 552252d563d6ffee89596221ab5618876557b778
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-10-18
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    h2load: Fix request counter bug
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-1CB72D4I
+
+commit bc1b16a46b8e2c00f586aafc7919e0c163971f42
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-15
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-15
+
+    bpf: Fix integer overflow
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-YGAUIVK8
+
+commit 28d4846d201f0444f208cf6373b8563258feaafb
+Merge: d4f22e4b 3bd74d77
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-11
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-11
+
+    Merge pull request #2988 from nghttp2/app-fixes
+    
+    App fixes
+
+commit 3bd74d77bb2e00df6567117cc48bab8f1c725ea5
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-11
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-11
+
+    nghttpx: Fix validation based on backend address
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-8MB780G0
+
+commit 9662e2cce8c0ec31745be8c9cd594c04a936ddcd
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-11
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-11
+
+    nghttpx: Close log files after new files are opened
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-N7KIPPO8
+
+commit 84b748ecb8e3ee82f83dbaecc917a244e665b4ff
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-11
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-11
+
+    nghttpx: Reject unrecognized upgrade
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-79IFLS31
+
+commit 5af0505aff91b5f42b99ad605a232bfe99397e9e
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-11
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-11
+
+    nghttpx: Fix graceful shutdown in single-thread mode
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-XLVYS9SI
+
+commit b83f8d7c1c34e069e659aa22544f21e60cbecdee
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-11
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-11
+
+    nghttpx: Fix truncated log termination
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-OICFY85R
+
+commit cb663121831ed294d91b73c9d4219ef03ac492dd
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-10
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-10
+
+    nghttpx: Charge extra field buffer against non-final response
+
+commit d4f22e4bbc168b0aec60e948bb8690e6036ddbb2
+Merge: 57068c86 f96e38b1
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-10
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-10
+
+    Merge pull request #2987 from nghttp2/app-fixes
+    
+    App fixes
+
+commit f96e38b10b403b6b4041d5a673dd5a14d56c32e1
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-10
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-10
+
+    nghttpx: Dispatch through do_write to avoid loop
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-1M5GMMOU
+
+commit 3b6b4f76da5a066bb6d197a3ab00c238af6b78f9
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-10
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-10
+
+    nghttpx: Keep matching path if hostport is invalid
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-449PZ8KM
+
+commit eb93d3adc45d52ddb037bbd174324fb7faac7ffc
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-10
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-10
+
+    nghttpx: Limit the number of backend read per event loop
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-M0SSRGPS
+
+commit 82c58e2f5d5caa140974b179c8464f5061f2dd6d
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-10
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-10
+
+    nghttpx: Make h2c upgrade validation stricter
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-1EYC2S56
+
+commit e4378d27ba579a5e1484250f9bd41bc8098dd12b
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-10
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-10
+
+    nghttpx: Check SSL is not nullptr
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-TOH2BOF6
+
+commit 2833099cfea5bd317d4fb4b5f912c4a1097762b4
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-10
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-10
+
+    nghttpx: Keep bad pct encoding as is and then keep decoding the rest
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-56FSO04B
+
+commit 57068c86ec964895b9b56d79e9d77c708ea6d8dd
+Merge: 7ac4557d 0188117c
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-10
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-10
+
+    Merge pull request #2986 from nghttp2/dependabot/go_modules/github.com/quic-go/quic-go-0.65.0
+    
+    build(deps): bump github.com/quic-go/quic-go from 0.64.1 to 0.65.0
+
+commit 0188117cf27a949c42e498f0fff77a2fb80259ac
+Author:     dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>
+AuthorDate: 2026-11-09
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-09
+
+    build(deps): bump github.com/quic-go/quic-go from 0.64.1 to 0.65.0
+    
+    Bumps [github.com/quic-go/quic-go](https://github.com/quic-go/quic-go) from 0.64.1 to 0.65.0.
+    - [Release notes](https://github.com/quic-go/quic-go/releases)
+    - [Commits](https://github.com/quic-go/quic-go/compare/v0.64.1...v0.65.0)
+    
+    ---
+    updated-dependencies:
+    - dependency-name: github.com/quic-go/quic-go
+      dependency-version: 0.65.0
+      dependency-type: direct:production
+      update-type: version-update:semver-minor
+    ...
+    
+    Signed-off-by: dependabot[bot] <support@github.com>
+
+commit 2105ab5a1d483f293c786c5cbc1d44b2eb0de04c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-09
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-09
+
+    nghttpx: Disallow setting content-length and transfer-encoding in mruby
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-3KJGUOAS
+
+commit fb557662631d8c6fd48d3d73466767d58157bd4a
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-09
+
+    nghttpx: Fix incorrect mruby env.ctx deletion
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-0FK70F16
+
+commit c92803ce96e98fbf546288e30b4e1fefc99be579
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-09
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-09
+
+    nghttpx: Do not allow changing CONNECT method in mruby
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-Z5T054NY
+
+commit b721739e1a2e817a819a7a51a255c279f04fa9ed
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-09
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-09
+
+    nghttpx: Check fields set by mruby script
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-5JKCU6SH
+
+commit 87ed1f17168b0a6a98b070525c96a8b82994c9c4
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-09
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-09
+
+    nghttpx: No CN fallback if SAN is present
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-NZBLS317
+
+commit f61a4c206782c38315f3c02725ae3ba4c8384e8e
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-09
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-09
+
+    nghttpx: Reset stream ID when attaching Http2DownstreamConnection
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-ECH7FERU
+
+commit cb96602ecfa174d73f1d129518b900c98b7a0951
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-09
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-09
+
+    nghttpx: Fix join_path
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-Y1Q9PL0V
+
+commit d67e788b801449459fa755cf56c2391e59fcea2f
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-09
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-09
+
+    nghttpx: Remove wrong assertion in memcached code
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-S3WXIMGM
+
+commit ac5ecb7013d638a9980a1ec5acecb84951f8d8aa
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-09
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-09
+
+    nghttpx: Check path for non-http and https URI
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-LNKWNY2R
+
+commit 7ac4557d7da987c837b3c4d47a41dd71baacdba9
+Merge: b02fd1f1 7895b61f
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-08
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-08
+
+    Merge pull request #2985 from nghttp2/app-fixes
+    
+    App fixes
+
+commit 7895b61f8da9a708c4a0f48bc60314f8a794907c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Make HttpDownstreamConnection not reusable by default
+
+commit 17a03bbdf5f00a972df2927242b960a7f8966713
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Drop downstream connection when mruby returns response
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-OJHNUAAW
+
+commit 8b01b7642d79c26172bbb1cefdc5b2e469eb8349
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Fix affinity cookie search
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-L5PH43YI
+
+commit 8bf293459c4b1f93c396a7426d00eebed5c9deb1
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Do not gc running DNS lookup entry
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-UOFTTJ1I
+
+commit 3f76b6f713c9e842fb3987dd5c8a4dd49bbfbbb5
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Fix address selection with affinity
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-JOT2OPNO
+
+commit 1a2a4d068643b84d7adaae58c700b1b118365c0a
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Fix upgrade loop break on HTTP downstream connection
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-DB0PG33Q
+
+commit 9fb3400c125a4986d17830a6f4b3874c2befef66
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Stop forwarding packets to the exited workers
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-H8VMAD6X
+
+commit 51db4f7b871a170f0a4e5613aa7c334d2201de6d
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Add missing rst_stream submission
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-MV6VHK0R
+
+commit b214e8e7153e2613f8bd1f51010ffcde82a5dfa4
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Fix uninitialized variables without body argument
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-8YRQ6L7I
+
+commit f1452a180892d76356f89cd5bcb0779f6a397cb6
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Fix upload data accounting
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-JZRN6UCB
+
+commit 287cfa228ba8b6ca168dfdb94c8e612a7d48000b
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Stop buffering in alt-mode
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-MR3LIRGV
+
+commit fd4ef6671c2152b5c293edbd2030f4b534018eee
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Use the correct address to log with DNS enabled
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-SZBRAT33
+
+commit dd2a19acf22b2c7bb41f7fd24a8e19b1aedef300
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Fix backend connection failure with proxy mode
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-Q9OXB37A
+
+commit eb674b0afbd89224f9818f401441d060a993c421
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Drop dconn once response message completes
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-SHXRMWRV
+
+commit b5eb3a1153073c7d57935aa4e16971ec48bc9b03
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Use realloc version for authority as well
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-WJI3PMX9
+
+commit fd74291240d8fb4f13188c6b2831353f09f08a47
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpx: Reject bad authority
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-9JK3RBUS
+
+commit b02fd1f13fa549db608b66d069c6687c60e845c7
+Merge: 9e1531b2 f0090023
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-08
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-08
+
+    Merge pull request #2984 from nghttp2/remove-ocsp-stapling
+    
+    Remove remnants of the removed OCSP stapling
+
+commit f00900234ae2e7c550eb75f890600f13871a1480
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    Remove remnants of the removed OCSP stapling
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-UNEOZXVF
+
+commit 9e1531b2aaefaa988792526d73c641641cb53701
+Merge: 617342b7 38180c14
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-08
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-08
+
+    Merge pull request #2983 from nghttp2/nghttpd-fix-truncated-file-read
+    
+    nghttpd: Deal with truncated file
+
+commit 38180c14089e1b0fe739f89e192caa3841b70d87
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpd: Deal with truncated file
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-UTWT5E8P
+
+commit 617342b702d43b25a3ae2d8f37c99f0825fe0e25
+Merge: e68df8d5 60b8df1a
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-08
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-08
+
+    Merge pull request #2982 from nghttp2/nghttpd-fix-mem-leak
+    
+    nghttpd: Fix memory leak
+
+commit 60b8df1ade423f02da2bb81c7f258841522f8a62
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    nghttpd: Fix memory leak
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-E9JL2A4A
+
+commit e68df8d5a259df9ba08e43014aafb36ee734f0f1
+Merge: 3b06511a 3a109481
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-08
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-08
+
+    Merge pull request #2981 from nghttp2/fix-headerindex-type
+    
+    src: Use proper type for HeaderIndex
+
+commit 3a109481a23f189580f703a4821f3fe3fe95aaa8
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-08
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-08
+
+    src: Use proper type for HeaderIndex
+
+commit 3b06511afdf55076272994eb8c9d77acf75e5225
+Merge: d2dc9548 d9f33990
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2980 from nghttp2/rst-stream-error-code
+    
+    Deliver queued RST_STREAM error code to stream close cb
+
+commit d9f33990bf94d2daebd4cc994ebd1eef906b291a
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Deliver queued RST_STREAM error code to stream close cb
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-CPBTUNLT
+
+commit d2dc954835195a62b6fb3ce0056702ffdcce0e5e
+Merge: c2a55103 ebe22498
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2979 from nghttp2/avoid-calling-frame-recv-cb-for-rst-stream
+    
+    Do not call on_frame_recv callback for RST_STREAM if stream has closed
+
+commit ebe224982a88b490c4d1b5156b19fbd346874486
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Do not call on_frame_recv callback for RST_STREAM if stream has closed
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-OTV7LKDB
+
+commit c2a5510309b886cc8e3fe6c62bf4e8a41dcd936b
+Merge: 76c8afb6 6d98f4f1
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2978 from nghttp2/fix-incoming-data-stall
+    
+    Fix incoming data stall
+
+commit 6d98f4f13a130f694ef913a385e92a6d4bfe2c83
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Fix incoming data stall
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-6OQ8D3VE
+
+commit 76c8afb6e6cd0454ebd0217a1781ff0624552f23
+Merge: 77218b37 34dc97fd
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2977 from nghttp2/stop-calling-header-cb-after-session-termination
+    
+    Stop calling header cb after session termination begins
+
+commit 34dc97fd272c9ef4d1487246bda239afcc4b0f10
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Stop calling header cb after session termination begins
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-3YJW4EYN
+
+commit 77218b3775f79d4ed18033f962a142ecdf8677d8
+Merge: ba2ff337 c0b2ebfa
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2976 from nghttp2/fix-field-name-check
+    
+    Fix header name check
+
+commit c0b2ebfa6b0963f3ea8b227eb325b1398d52d732
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Fix header name check
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-EL7J8V5L
+
+commit ba2ff33763c5f4a5ccafe9f163e9f96383250868
+Merge: 5a924fca 54b3f68d
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2975 from nghttp2/fix-spurious-fc-error
+    
+    Fix spurious flow control error
+
+commit 54b3f68d771bf1bd4a74002f12f4644d3ccb09dc
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Fix spurious flow control error
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-CLNM5QUV
+
+commit 5a924fca82eb42ba01006130dd6e6844f571a0b8
+Merge: bf404667 d069726d
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2974 from nghttp2/fix-winow-overflow
+    
+    Fix overflow in window computation
+
+commit d069726d1ebf8de8ae58ec3cd4ea5cf934f09d21
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Fix overflow in window computation
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-2ULJE2DA
+
+commit bf404667c52be5e5c4e3c13df08c8710fdafb5d9
+Merge: 2aa79bf7 8d0165d8
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2973 from nghttp2/ignore-cl-connect
+    
+    Ignore content-length for CONNECT with :protocol
+
+commit 8d0165d88f50d5da2c797c323d936344e2d557c3
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Ignore content-length for CONNECT with :protocol
+
+commit 2aa79bf7a1062ee033fc0d30260851f9a1088e4c
+Merge: 0106132d b0c2b6b1
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2972 from nghttp2/no-cb-after-pp-stream-close
+    
+    Do not call callback after PUSH_PROMISE stream is closed
+
+commit b0c2b6b1679ea352032061c9fdfd023340b68f62
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Do not call callback after PUSH_PROMISE stream is closed
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-TS3MMOSF
+
+commit 0106132dbd93e4f414b2e48093721ec3e0fa78a5
+Merge: db52d03f 8b3ef3e9
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2971 from nghttp2/on-data-chunk-error
+    
+    Treat error from on_data_chunk other than PAUSE as a fatal error
+
+commit 8b3ef3e9e547cf5f4e768673178b45b8986249ce
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Treat error from on_data_chunk other than PAUSE as a fatal error
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-14LBF4S2
+
+commit db52d03f80317f1dad22ba8b28335b02de5d1d56
+Merge: 64384023 42d0961e
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2970 from nghttp2/fix-credit-consumption
+    
+    Fix credit consumption when window size is lowered
+
+commit 42d0961e992bf9f9c1690851295f1e224595f11f
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-07
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Fix credit consumption when window size is lowered
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-05YSM8YJ
+
+commit 643840233c99ccf668081b3941be2daf3101a42a
+Merge: 3d8de5c9 413eac78
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2969 from nghttp2/count-invalid-altsvc-origin-glitch
+    
+    Count invalid ALTSVC and ORIGIN frames to glitch counter
+
+commit 413eac784f66f90d61bd50d33f872fe593f492e6
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Count invalid ALTSVC and ORIGIN frames to glitch counter
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-BIDXCI4S
+
+commit 3d8de5c983a998e88636c03769261f7b615d6602
+Merge: 99b21294 4344725f
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-07
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-07
+
+    Merge pull request #2968 from nghttp2/fix-last-stream-id
+    
+    Do not increase last_stream_id in GOAWAY
+
+commit 4344725f753dc9c683f01289ecb0ea5c27a141c2
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-07
+
+    Do not increase last_stream_id in GOAWAY
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-2LGR1MKW
+
+commit 99b21294dcad5b50744ab9d004c75730e25f71d3
+Merge: 7d410684 1ad68ab3
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-06
+
+    Merge pull request #2967 from nghttp2/avoid-data-recv-cb-after-reset
+    
+    Do not call data recv callback after resetting stream
+
+commit 1ad68ab329d0d5f8b2fd19a8bae8760c563c792f
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-06
+
+    Do not call data recv callback after resetting stream
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-SQTOVFJK
+
+commit 7d4106849f4705adc6ab0d544c51c3acb204ec3d
+Merge: 7de1ae1b 3d6e0ce2
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-06
+
+    Merge pull request #2966 from nghttp2/closed-empty-data-glitch
+    
+    Count empty DATA in closed stream to glitch counter
+
+commit 3d6e0ce2315ee8bf4a7d339bc1ed592dd6c9009f
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-06
+
+    Count empty DATA in closed stream to glitch counter
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-A8P8SIUZ
+
+commit 7de1ae1ba7235c4d7b639bad6204c5e549a6a486
+Merge: 7015533a c0ca8057
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-06
+
+    Merge pull request #2965 from nghttp2/empty-data-glitch
+    
+    Count padding-only DATA as glitch
+
+commit c0ca8057753797a869152b51ce6d5e544cc81ef7
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-06
+
+    Count padding-only DATA as glitch
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-V1L91L2N
+
+commit 7015533ad6eb798d5e52c59daca831737b98ae96
+Merge: edc02a11 3e62ed01
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-06
+
+    Merge pull request #2964 from nghttp2/fix-wrap-size
+    
+    Fix wrap size
+
+commit 3e62ed01cf678f126867c54ba44566baa7f6113c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-06
+
+    Fix wrap size
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-6NXL9MXR
+
+commit edc02a11615d1fb7c04cde10f25c158f72d2b0a0
+Merge: a9431f14 835c74b4
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-06
+
+    Merge pull request #2963 from nghttp2/limit-priority-field-length
+    
+    Limit the length of priority field to parse
+
+commit 835c74b4d87435030b0c0c6fd40048dd47b803e0
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-06
+
+    Limit the length of priority field to parse
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-NGC07F85
+
+commit a9431f14cba69b0aec86aca6ad225613d7ad63b8
+Merge: f29307f5 e8a6465e
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-06
+
+    Merge pull request #2962 from nghttp2/client-inc-data
+    
+    Make client send data incrementally
+
+commit e8a6465e13e081a00aa5dea74ea1f2b0aa5352e7
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-06
+
+    Make client send data incrementally
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-K937DLYH
+
+commit f29307f5866ba7f89b015d22a73c926c01bf7f9d
+Merge: f4c8edff 8a0a6650
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-06
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-06
+
+    Merge pull request #2961 from nghttp2/count-ignored-header-to-glitch
+    
+    Count ignored header to glitch counter
+
+commit 8a0a6650fbb08bfc68aa64facd6454b40f9dadfa
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-06
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-06
+
+    Count ignored header to glitch counter
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-UO4I8YX3
+
+commit f4c8edff3aa9f3e24f4906495313f783752b3492
+Merge: baf7b850 54fa184b
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-05
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-05
+
+    Merge pull request #2960 from nghttp2/apply-glitch-against-refused-headers
+    
+    Apply glitch counter against refused HEADERS
+
+commit 54fa184b2fe9db7708a2f3c74f216d9919bd2277
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-05
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-05
+
+    Apply glitch counter against refused HEADERS
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-XTGYWCLC
+
+commit baf7b8508867ffb26889551c4f82c1180668e7dd
+Merge: edc5d1a1 de565571
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-05
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-05
+
+    Merge pull request #2959 from nghttp2/reset-hpack-dyn-table-on-cancel
+    
+    Reset HPACK dynamic table when HEADERS or PUSH_PROMISE is cancelled
+
+commit de56557195119cedb5b067f4973912bd5410bda1
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-05
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-05
+
+    Reset HPACK dynamic table when HEADERS or PUSH_PROMISE is cancelled
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-OUQKHACJ
+
+commit edc5d1a19e736a1576ed8253ed8d61edcbf62d25
+Merge: 32b44fcb 6ee77732
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-05
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-05
+
+    Merge pull request #2958 from nghttp2/verify-cl-connect
+    
+    Verify content-length for non-2xx CONNECT response
+
+commit 6ee7773210ce8d7e9a44ae206a6adab2f1fcc72c
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-05
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-05
+
+    Verify content-length for non-2xx CONNECT response
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-HJ66KLKX
+
+commit 32b44fcb7d42fbcf3aeabeaa1a65cfe00e792948
+Merge: b13ebb36 99f3ef55
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-04
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-04
+
+    Merge pull request #2957 from nghttp2/hpack-copy-mem
+    
+    Copy mem in constructor as per documentation contract
+
+commit 99f3ef55b17cf8390301ae97705e599d33668129
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-04
+
+    Copy mem in constructor as per documentation contract
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-P3N27VZS
+
+commit b13ebb36d004470b0e2d1e81c544f13bffe5f3ae
+Merge: db073277 94626544
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-04
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-04
+
+    Merge pull request #2956 from nghttp2/keep-ratelim
+    
+    Keep rate limit enabled until it fires
+
+commit 94626544cacac34e4fed0af744bc938a164d5472
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-04
+
+    Keep rate limit enabled until it fires
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-7OJQP8CP
+
+commit db07327729a80fd74364f409bad75734f390d1db
+Merge: 9b09b845 a467bb58
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-04
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-04
+
+    Merge pull request #2955 from nghttp2/skip-empty-vec
+    
+    Skip empty vector
+
+commit a467bb5890df8c13aa59c373c32336d2548e2958
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-04
+
+    Skip empty vector
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-NOVS6CCG
+
+commit 9b09b84551153f1883e3f324b107156dc5705885
+Merge: cd7dd60b 08d061b1
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-04
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-04
+
+    Merge pull request #2954 from nghttp2/exclude-racing-headers-from-glitch
+    
+    Do not count HEADERS racing RST_STREAM toward glitch
+
+commit 08d061b11e0542fe6a0919234673ab6a0512064a
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-04
+
+    Do not count HEADERS racing RST_STREAM toward glitch
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-FZZQJQW5
+
+commit cd7dd60b01a3b370fb4f2e634afd7f56a16fc9ee
+Merge: 550bc53b a9dcbf46
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-04
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-04
+
+    Merge pull request #2953 from nghttp2/fix-headers-glitch
+    
+    Move cancelled HEADERS to ob_reg to remove it
+
+commit a9dcbf4675a131ac7174a7be29535fae969af9b2
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-04
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-04
+
+    Move cancelled HEADERS to ob_reg to remove it
+    
+    Discovered by Anthropic's OSS Scanner: ANT-2026-Q0SSKVM6
+
+commit 550bc53bf5e0f4fb499c47b747504826ac68cb8f
+Merge: fdaa7fa8 56da23a7
+Author:     Tatsuhiro Tsujikawa <404610+tatsuhiro-t@users.noreply.github.com>
+AuthorDate: 2026-11-03
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-03
+
+    Merge pull request #2951 from nghttp2/dependabot/go_modules/golang.org/x/net-0.62.0
+    
+    build(deps): bump golang.org/x/net from 0.61.0 to 0.62.0
+
+commit 56da23a7dfcb74d3a26db96ffb691f6ea084952a
+Author:     dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>
+AuthorDate: 2026-11-02
+Commit:     GitHub <noreply@github.com>
+CommitDate: 2026-11-02
+
+    build(deps): bump golang.org/x/net from 0.61.0 to 0.62.0
+    
+    Bumps [golang.org/x/net](https://github.com/golang/net) from 0.61.0 to 0.62.0.
+    - [Commits](https://github.com/golang/net/compare/v0.61.0...v0.62.0)
+    
+    ---
+    updated-dependencies:
+    - dependency-name: golang.org/x/net
+      dependency-version: 0.62.0
+      dependency-type: direct:production
+      update-type: version-update:semver-minor
+    ...
+    
+    Signed-off-by: dependabot[bot] <support@github.com>
+
+commit fdaa7fa8aba3d5e82a9568b1f6f66f9cb40c575b
+Author:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+AuthorDate: 2026-11-02
+Commit:     Tatsuhiro Tsujikawa <tatsuhiro.t@gmail.com>
+CommitDate: 2026-11-02
+
+    Bump package version

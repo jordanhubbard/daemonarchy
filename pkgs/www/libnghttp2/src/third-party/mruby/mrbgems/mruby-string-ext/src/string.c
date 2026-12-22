@@ -1,0 +1,2743 @@
+#include <string.h>
+#include <mruby.h>
+#include <mruby/array.h>
+#include <mruby/class.h>
+#include <mruby/string.h>
+#include <mruby/range.h>
+#include <mruby/numeric.h>
+#include <mruby/internal.h>
+
+#define ENC_ASCII_8BIT "ASCII-8BIT"
+#define ENC_BINARY     "BINARY"
+#define ENC_UTF8       "UTF-8"
+
+static mrb_value
+int_chr_binary(mrb_state *mrb, mrb_value num)
+{
+  mrb_int cp = mrb_as_int(mrb, num);
+
+  if (cp < 0 || 0xff < cp) {
+    mrb_raisef(mrb, E_RANGE_ERROR, "%v out of char range", num);
+  }
+  char c = (char)cp;
+  mrb_value str = mrb_str_new(mrb, &c, 1);
+  /* A byte below 0x80 is a character of its own and the string is ASCII. Above
+     it the byte spells no UTF-8 character at all, so the string is not one
+     character per byte and saying that it is left every reader of the flag
+     handing the byte back as a character. What it is instead is a string read
+     by bytes, which is what MRB_STR_ENCODING_BINARY names. */
+  if (cp < 0x80) {
+    RSTR_CODERANGE_SET(mrb_str_ptr(str), MRB_STR_CODERANGE_7BIT);
+  }
+  else {
+    RSTR_ENCODING_SET(mrb_str_ptr(str), MRB_STR_ENCODING_BINARY);
+  }
+  return str;
+}
+
+#ifdef MRB_UTF8_STRING
+static mrb_value
+int_chr_utf8(mrb_state *mrb, mrb_value num)
+{
+  mrb_int cp = mrb_int(mrb, num);
+  char utf8[4];
+  mrb_int len;
+  mrb_value str;
+
+  /* A value outside the Unicode range spells no character and comes back as a
+     zero length. A surrogate does spell one to the encoder, because CRuby's
+     sprintf("%c") and pack("U") spell one; Integer#chr is where CRuby refuses
+     it, so the refusal belongs here rather than in the encoder. */
+  len = mrb_utf8_to_buf(utf8, cp);
+  if (len == 0 || (0xD800 <= cp && cp <= 0xDFFF)) {
+    mrb_raisef(mrb, E_RANGE_ERROR, "%v out of char range", num);
+  }
+  str = mrb_str_new(mrb, utf8, len);
+  if (len == 1) {
+    RSTR_CODERANGE_SET(mrb_str_ptr(str), MRB_STR_CODERANGE_7BIT);
+  }
+  return str;
+}
+#endif
+
+/*
+ *  call-seq:
+ *     str.swapcase!   -> str or nil
+ *
+ *  Equivalent to `String#swapcase`, but modifies the receiver in
+ *  place, returning *str*, or `nil` if no changes were made.
+ */
+static mrb_value
+str_swapcase_bang(mrb_state *mrb, mrb_value str)
+{
+  int uc = mrb_str_case_convert_unicode(mrb, str, MRB_CASE_SWAP);
+  if (uc >= 0) return uc ? str : mrb_nil_value();
+
+  int modify = 0;
+  struct RString *s = mrb_str_ptr(str);
+
+  /* The loop below swaps ASCII letters and passes every other byte through, so
+     it puts ASCII where ASCII stood and leaves what the bytes read as standing.
+     That holds both where the walk above declined the string and where the
+     build carries no tables for it to walk with. */
+  mrb_str_modify_keep_cr(mrb, s);
+  char *p = RSTRING_PTR(str);
+  char *pend = p + RSTRING_LEN(str);
+  while (p < pend) {
+    if (ISUPPER(*p)) {
+      *p = TOLOWER(*p);
+      modify = 1;
+    }
+    else if (ISLOWER(*p)) {
+      *p = TOUPPER(*p);
+      modify = 1;
+    }
+    p++;
+  }
+
+  if (modify) return str;
+  return mrb_nil_value();
+}
+
+/*
+ *  call-seq:
+ *     str.swapcase   -> new_str
+ *
+ *  Returns a copy of *str* with uppercase alphabetic characters converted
+ *  to lowercase and lowercase characters converted to uppercase. A build that
+ *  reads a string as characters swaps every character Unicode gives a case,
+ *  which can spell more characters than it was handed ("ß" to "SS"); one that
+ *  reads it as bytes swaps ASCII letters alone.
+ *
+ *     "Hello".swapcase          #=> "hELLO"
+ *     "cYbEr_PuNk11".swapcase   #=> "CyBeR_pUnK11"
+ */
+static mrb_value
+str_swapcase(mrb_state *mrb, mrb_value self)
+{
+  mrb_value str = mrb_str_dup(mrb, self);
+  str_swapcase_bang(mrb, str);
+  return str;
+}
+
+/* Bytes that were read as bytes and go above ASCII spell no character in the
+   string they are spliced into, so they hand it the byte reading along with
+   themselves, the same as an append through mrb_str_cat_str(). ASCII bytes
+   read the same under any reading and move nothing. */
+static void
+str_mark_spliced_bytes(mrb_value recv, mrb_value src)
+{
+  struct RString *r = mrb_str_ptr(recv);
+  struct RString *s = mrb_str_ptr(src);
+
+  if (RSTR_BINARY_P(r) || !RSTR_BINARY_P(s)) return;
+  const char *p = RSTR_PTR(s);
+  const char *e = p + RSTR_LEN(s);
+  while (p < e && !(*p & 0x80)) p++;
+  if (p < e) RSTR_ENCODING_SET(r, MRB_STR_ENCODING_BINARY);
+}
+
+static void
+str_concat(mrb_state *mrb, mrb_value self, mrb_value str, mrb_bool binary)
+{
+  if (mrb_integer_p(str) || mrb_float_p(str)) {
+#ifdef MRB_UTF8_STRING
+    if (binary) {
+      str = int_chr_binary(mrb, str);
+    }
+    else {
+      str = int_chr_utf8(mrb, str);
+    }
+#else
+    str = int_chr_binary(mrb, str);
+#endif
+  }
+  else
+    mrb_ensure_string_type(mrb, str);
+  if (binary) {
+    /* append_as_bytes takes only the bytes of its argument, and a byte-read
+       receiver already reads everything as bytes, so neither lets the
+       argument's own reading move the receiver's. */
+    mrb_str_cat(mrb, self, RSTRING_PTR(str), RSTRING_LEN(str));
+  }
+  else {
+    mrb_str_cat_str(mrb, self, str);
+  }
+}
+
+static mrb_value
+str_concat0(mrb_state *mrb, mrb_value self, mrb_bool binary)
+{
+  if (mrb_get_argc(mrb) == 1) {
+    str_concat(mrb, self, mrb_get_arg1(mrb), binary);
+    return self;
+  }
+
+  mrb_value *args;
+  mrb_int alen;
+
+  mrb_get_args(mrb, "*", &args, &alen);
+  for (mrb_int i=0; i<alen; i++) {
+    str_concat(mrb, self, args[i], binary);
+  }
+  return self;
+}
+
+/*
+ *  call-seq:
+ *     str << obj           -> str
+ *     str.concat(*obj)     -> str
+ *
+ *    s = 'foo'
+ *    s.concat('bar', 'baz') # => "foobarbaz"
+ *    s                      # => "foobarbaz"
+ *
+ *  For each given object `object` that is an \Integer,
+ *  the value is considered a codepoint and converted to a character before concatenation:
+ *
+ *    s = 'foo'
+ *    s.concat(32, 'bar', 32, 'baz') # => "foo bar baz"
+ *
+ */
+static mrb_value
+str_concat_m(mrb_state *mrb, mrb_value self)
+{
+  mrb_bool binary = RSTR_BINARY_P(mrb_str_ptr(self));
+  return str_concat0(mrb, self, binary);
+}
+
+/*
+ *  call-seq:
+ *     str.append_as_bytes(*obj)     -> str
+ *
+ *  Works like `concat` but consider arguments as binary strings.
+ *
+ */
+static mrb_value
+str_append_as_bytes(mrb_state *mrb, mrb_value self)
+{
+  return str_concat0(mrb, self, TRUE);
+}
+
+/*
+ *  call-seq:
+ *     str.start_with?([prefixes]+)   -> true or false
+ *
+ *  Returns true if `str` starts with one of the `prefixes` given.
+ *
+ *    "hello".start_with?("hell")               #=> true
+ *
+ *    # returns true if one of the prefixes matches.
+ *    "hello".start_with?("heaven", "hell")     #=> true
+ *    "hello".start_with?("heaven", "paradise") #=> false
+ *    "h".start_with?("heaven", "hell")         #=> false
+ */
+static mrb_value
+str_start_with(mrb_state *mrb, mrb_value self)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+  mrb_get_args(mrb, "*", &argv, &argc);
+
+  for (mrb_int i = 0; i < argc; i++) {
+    int ai = mrb_gc_arena_save(mrb);
+    mrb_value sub = argv[i];
+    mrb_ensure_string_type(mrb, sub);
+    mrb_gc_arena_restore(mrb, ai);
+    size_t len_l = RSTRING_LEN(self);
+    size_t len_r = RSTRING_LEN(sub);
+    if (len_l >= len_r) {
+      if (memcmp(RSTRING_PTR(self), RSTRING_PTR(sub), len_r) == 0) {
+        return mrb_true_value();
+      }
+    }
+  }
+  return mrb_false_value();
+}
+
+/*
+ *  call-seq:
+ *     str.end_with?([suffixes]+)   -> true or false
+ *
+ *  Returns true if `str` ends with one of the `suffixes` given.
+ */
+static mrb_value
+str_end_with(mrb_state *mrb, mrb_value self)
+{
+  const mrb_value *argv;
+  mrb_int argc;
+  mrb_get_args(mrb, "*", &argv, &argc);
+
+  for (mrb_int i = 0; i < argc; i++) {
+    int ai = mrb_gc_arena_save(mrb);
+    mrb_value sub = argv[i];
+    mrb_ensure_string_type(mrb, sub);
+    mrb_gc_arena_restore(mrb, ai);
+    /* A suffix whose bytes are not the encoding it is taken to be in ends
+       nothing, the way one is found nowhere by String#index. */
+    if (!mrb_str_valid_encoding_p(mrb, sub)) continue;
+    size_t len_l = RSTRING_LEN(self);
+    size_t len_r = RSTRING_LEN(sub);
+    if (len_l >= len_r) {
+      if (memcmp(RSTRING_PTR(self) + (len_l - len_r),
+                 RSTRING_PTR(sub),
+                 len_r) == 0) {
+        return mrb_true_value();
+      }
+    }
+  }
+  return mrb_false_value();
+}
+
+enum tr_pattern_type {
+  TR_UNINITIALIZED = 0,
+  TR_IN_ORDER  = 1,
+  TR_RANGE = 2,
+};
+
+/*
+  #tr Pattern syntax
+
+  <syntax> ::= (<pattern>)* | '^' (<pattern>)*
+  <pattern> ::= <in order> | <range>
+  <in order> ::= (<ch>)+
+  <range> ::= <ch> '-' <ch>
+*/
+struct tr_pattern {
+  uint8_t type;                 // 1:in-order, 2:range
+  mrb_bool flag_reverse : 1;
+  mrb_bool flag_on_heap : 1;
+  uint16_t n;
+  union {
+    uint16_t start_pos;
+    char ch[2];
+  } val;
+  struct tr_pattern *next;
+};
+
+#define STATIC_TR_PATTERN { 0 }
+
+static inline void
+tr_free_pattern(mrb_state *mrb, struct tr_pattern *pat)
+{
+  while (pat) {
+    struct tr_pattern *p = pat->next;
+    if (pat->flag_on_heap) {
+      mrb_free(mrb, pat);
+    }
+    pat = p;
+  }
+}
+
+static struct tr_pattern*
+tr_parse_pattern(mrb_state *mrb, struct tr_pattern *ret, const mrb_value v_pattern, mrb_bool flag_reverse_enable, struct tr_pattern *pat0)
+{
+  const char *pattern = RSTRING_PTR(v_pattern);
+  mrb_int pattern_length = RSTRING_LEN(v_pattern);
+  mrb_bool flag_reverse = FALSE;
+  mrb_int i = 0;
+
+  if (flag_reverse_enable && pattern_length >= 2 && pattern[0] == '^') {
+    flag_reverse = TRUE;
+    i++;
+  }
+
+  while (i < pattern_length) {
+    /* is range pattern ? */
+    mrb_bool const ret_uninit = (ret->type == TR_UNINITIALIZED);
+    struct tr_pattern *pat1 = ret_uninit ? ret
+                              : (struct tr_pattern*)mrb_malloc_simple(mrb, sizeof(struct tr_pattern));
+    if (pat1 == NULL) {
+      if (pat0) tr_free_pattern(mrb, pat0);
+      tr_free_pattern(mrb, ret);
+      mrb_exc_raise(mrb, mrb_obj_value(mrb->nomem_err));
+      return NULL;            /* not reached */
+    }
+    if ((i+2) < pattern_length && pattern[i] != '\\' && pattern[i+1] == '-') {
+      pat1->type = TR_RANGE;
+      pat1->flag_reverse = flag_reverse;
+      pat1->flag_on_heap = !ret_uninit;
+      pat1->n = pattern[i+2] - pattern[i] + 1;
+      pat1->next = NULL;
+      pat1->val.ch[0] = pattern[i];
+      pat1->val.ch[1] = pattern[i+2];
+      i += 3;
+    }
+    else {
+      /* in order pattern. */
+      mrb_int start_pos = i++;
+
+      while (i < pattern_length) {
+        if ((i+2) < pattern_length && pattern[i] != '\\' && pattern[i+1] == '-')
+          break;
+        i++;
+      }
+
+      mrb_int len = i - start_pos;
+      if (len > UINT16_MAX) {
+        if (pat0) tr_free_pattern(mrb, pat0);
+        tr_free_pattern(mrb, ret);
+        if (ret != pat1) mrb_free(mrb, pat1);
+        mrb_raise(mrb, E_ARGUMENT_ERROR, "tr pattern too long (max 65535)");
+      }
+      pat1->type = TR_IN_ORDER;
+      pat1->flag_reverse = flag_reverse;
+      pat1->flag_on_heap = !ret_uninit;
+      pat1->n = (uint16_t)len;
+      pat1->next = NULL;
+      pat1->val.start_pos = (uint16_t)start_pos;
+    }
+
+    if (!ret_uninit) {
+      struct tr_pattern *p = ret;
+      while (p->next != NULL) {
+        p = p->next;
+      }
+      p->next = pat1;
+    }
+  }
+
+  return ret;
+}
+
+static inline mrb_int
+tr_find_character(const struct tr_pattern *pat, const char *pat_str, int ch)
+{
+  mrb_int ret = -1;
+  mrb_int n_sum = 0;
+  mrb_int flag_reverse = pat ? pat->flag_reverse : 0;
+
+  while (pat != NULL) {
+    if (pat->type == TR_IN_ORDER) {
+      for (int i = 0; i < pat->n; i++) {
+        if (pat_str[pat->val.start_pos + i] == ch) ret = n_sum + i;
+      }
+    }
+    else if (pat->type == TR_RANGE) {
+      if (pat->val.ch[0] <= ch && ch <= pat->val.ch[1])
+        ret = n_sum + ch - pat->val.ch[0];
+    }
+    else {
+      mrb_assert(pat->type == TR_UNINITIALIZED);
+    }
+    n_sum += pat->n;
+    pat = pat->next;
+  }
+
+  if (flag_reverse) {
+    return (ret < 0) ? MRB_INT_MAX : -1;
+  }
+  return ret;
+}
+
+static inline mrb_int
+tr_get_character(const struct tr_pattern *pat, const char *pat_str, mrb_int n_th)
+{
+  mrb_int n_sum = 0;
+
+  while (pat != NULL) {
+    if (n_th < (n_sum + pat->n)) {
+      mrb_int i = (n_th - n_sum);
+
+      switch (pat->type) {
+      case TR_IN_ORDER:
+        return pat_str[pat->val.start_pos + i];
+      case TR_RANGE:
+        return pat->val.ch[0]+i;
+      case TR_UNINITIALIZED:
+        return -1;
+      }
+    }
+    if (pat->next == NULL) {
+      switch (pat->type) {
+      case TR_IN_ORDER:
+        return pat_str[pat->val.start_pos + pat->n - 1];
+      case TR_RANGE:
+        return pat->val.ch[1];
+      case TR_UNINITIALIZED:
+        return -1;
+      }
+    }
+    n_sum += pat->n;
+    pat = pat->next;
+  }
+
+  return -1;
+}
+
+static inline void
+tr_bitmap_set(uint8_t bitmap[32], uint8_t ch)
+{
+  uint8_t idx1 = ch / 8;
+  uint8_t idx2 = ch % 8;
+  bitmap[idx1] |= (1<<idx2);
+}
+
+static inline mrb_bool
+tr_bitmap_detect(uint8_t bitmap[32], uint8_t ch)
+{
+  uint8_t idx1 = ch / 8;
+  uint8_t idx2 = ch % 8;
+  if (bitmap[idx1] & (1<<idx2))
+    return TRUE;
+  return FALSE;
+}
+
+/* compile pattern to bitmap */
+static void
+tr_compile_pattern(const struct tr_pattern *pat, mrb_value pstr, uint8_t bitmap[32])
+{
+  const char *pattern = RSTRING_PTR(pstr);
+  mrb_int flag_reverse = pat ? pat->flag_reverse : 0;
+  int i;
+
+  for (int i=0; i<32; i++) {
+    bitmap[i] = 0;
+  }
+  while (pat != NULL) {
+    if (pat->type == TR_IN_ORDER) {
+      for (i = 0; i < pat->n; i++) {
+        tr_bitmap_set(bitmap, pattern[pat->val.start_pos + i]);
+      }
+    }
+    else if (pat->type == TR_RANGE) {
+      for (i = pat->val.ch[0]; i < pat->val.ch[1]; i++) {
+        tr_bitmap_set(bitmap, i);
+      }
+    }
+    else {
+      mrb_assert(pat->type == TR_UNINITIALIZED);
+    }
+    pat = pat->next;
+  }
+
+  if (flag_reverse) {
+    for (i=0; i<32; i++) {
+      bitmap[i] ^= 0xff;
+    }
+  }
+}
+
+static mrb_bool
+str_tr(mrb_state *mrb, mrb_value str, mrb_value p1, mrb_value p2, mrb_bool squeeze)
+{
+  struct tr_pattern pat = STATIC_TR_PATTERN;
+  struct tr_pattern rep = STATIC_TR_PATTERN;
+  mrb_bool flag_changed = FALSE;
+  mrb_int lastch = -1;
+
+  mrb_str_modify(mrb, mrb_str_ptr(str));
+  tr_parse_pattern(mrb, &pat, p1, TRUE, NULL);
+  tr_parse_pattern(mrb, &rep, p2, FALSE, &pat);
+  char *s = RSTRING_PTR(str);
+  mrb_int len = RSTRING_LEN(str);
+
+  /* Hoist pointer retrieval outside loop to avoid repeated conditionals */
+  const char *p1_ptr = RSTRING_PTR(p1);
+  const char *p2_ptr = RSTRING_PTR(p2);
+  mrb_int i, j;
+  for (i=j=0; i<len; i++,j++) {
+    mrb_int n = tr_find_character(&pat, p1_ptr, s[i]);
+
+    if (i>j) s[j] = s[i];
+    if (n >= 0) {
+      flag_changed = TRUE;
+      mrb_int c = tr_get_character(&rep, p2_ptr, n);
+
+      if (c < 0 || (squeeze && c == lastch)) {
+        j--;
+        continue;
+      }
+      if (c > 0x80) {
+        tr_free_pattern(mrb, &pat);
+        tr_free_pattern(mrb, &rep);
+        mrb_raisef(mrb, E_ARGUMENT_ERROR, "character (%i) out of range", c);
+      }
+      lastch = c;
+      s[i] = (char)c;
+    }
+  }
+
+  tr_free_pattern(mrb, &pat);
+  tr_free_pattern(mrb, &rep);
+
+  if (flag_changed) {
+    RSTR_SET_LEN(RSTRING(str), j);
+    RSTRING_PTR(str)[j] = 0;
+  }
+  return flag_changed;
+}
+
+/*
+ * call-seq:
+ *   str.tr(from_str, to_str)   => new_str
+ *
+ * Returns a copy of str with the characters in from_str replaced by the
+ * corresponding characters in to_str.  If to_str is shorter than from_str,
+ * it is padded with its last character in order to maintain the
+ * correspondence.
+ *
+ *  "hello".tr('el', 'ip')      #=> "hippo"
+ *  "hello".tr('aeiou', '*')    #=> "h*ll*"
+ *  "hello".tr('aeiou', 'AA*')  #=> "hAll*"
+ *
+ * Both strings may use the c1-c2 notation to denote ranges of characters,
+ * and from_str may start with a ^, which denotes all characters except
+ * those listed.
+ *
+ *  "hello".tr('a-y', 'b-z')    #=> "ifmmp"
+ *  "hello".tr('^aeiou', '*')   #=> "*e**o"
+ *
+ * The backslash character \ can be used to escape ^ or - and is otherwise
+ * ignored unless it appears at the end of a range or the end of the
+ * from_str or to_str:
+ *
+ *
+ *  "hello^world".tr("\\^aeiou", "*") #=> "h*ll**w*rld"
+ *  "hello-world".tr("a\\-eo", "*")   #=> "h*ll**w*rld"
+ *
+ *  "hello\r\nworld".tr("\r", "")   #=> "hello\nworld"
+ *  "hello\r\nworld".tr("\\r", "")  #=> "hello\r\nwold"
+ *  "hello\r\nworld".tr("\\\r", "") #=> "hello\nworld"
+ *
+ *  "X['\\b']".tr("X\\", "")   #=> "['b']"
+ *  "X['\\b']".tr("X-\\]", "") #=> "'b'"
+ *
+ *  Note: conversion is effective only in ASCII region.
+ */
+static mrb_value
+str_tr_m(mrb_state *mrb, mrb_value str)
+{
+  mrb_value p1, p2;
+
+  mrb_get_args(mrb, "SS", &p1, &p2);
+  mrb_value dup = mrb_str_dup(mrb, str);
+  str_tr(mrb, dup, p1, p2, FALSE);
+  return dup;
+}
+
+/*
+ * call-seq:
+ *   str.tr!(from_str, to_str)   -> str or nil
+ *
+ * Translates str in place, using the same rules as String#tr.
+ * Returns str, or nil if no changes were made.
+ */
+static mrb_value
+str_tr_bang(mrb_state *mrb, mrb_value str)
+{
+  mrb_value p1, p2;
+
+  mrb_get_args(mrb, "SS", &p1, &p2);
+  if (str_tr(mrb, str, p1, p2, FALSE)) {
+    return str;
+  }
+  return mrb_nil_value();
+}
+
+/*
+ * call-seq:
+ *   str.tr_s(from_str, to_str)   -> new_str
+ *
+ * Processes a copy of str as described under String#tr, then removes
+ * duplicate characters in regions that were affected by the translation.
+ *
+ *  "hello".tr_s('l', 'r')     #=> "hero"
+ *  "hello".tr_s('el', '*')    #=> "h*o"
+ *  "hello".tr_s('el', 'hx')   #=> "hhxo"
+ */
+static mrb_value
+str_tr_s(mrb_state *mrb, mrb_value str)
+{
+  mrb_value p1, p2;
+
+  mrb_get_args(mrb, "SS", &p1, &p2);
+  mrb_value dup = mrb_str_dup(mrb, str);
+  str_tr(mrb, dup, p1, p2, TRUE);
+  return dup;
+}
+
+/*
+ * call-seq:
+ *   str.tr_s!(from_str, to_str)   -> str or nil
+ *
+ * Performs String#tr_s processing on str in place, returning
+ * str, or nil if no changes were made.
+ */
+static mrb_value
+str_tr_s_bang(mrb_state *mrb, mrb_value str)
+{
+  mrb_value p1, p2;
+
+  mrb_get_args(mrb, "SS", &p1, &p2);
+  if (str_tr(mrb, str, p1, p2, TRUE)) {
+    return str;
+  }
+  return mrb_nil_value();
+}
+
+static mrb_bool
+str_squeeze(mrb_state *mrb, mrb_value str, mrb_value v_pat)
+{
+  struct tr_pattern pat_storage = STATIC_TR_PATTERN;
+  struct tr_pattern *pat = NULL;
+  mrb_int i, j;
+  mrb_bool flag_changed = FALSE;
+  mrb_int lastch = -1;
+  uint8_t bitmap[32];
+
+  mrb_str_modify(mrb, mrb_str_ptr(str));
+  if (!mrb_nil_p(v_pat)) {
+    pat = tr_parse_pattern(mrb, &pat_storage, v_pat, TRUE, NULL);
+    tr_compile_pattern(pat, v_pat, bitmap);
+    tr_free_pattern(mrb, pat);
+  }
+  char *s = RSTRING_PTR(str);
+  mrb_int len = RSTRING_LEN(str);
+
+  if (pat) {
+    for (i=j=0; i<len; i++,j++) {
+      if (i>j) s[j] = s[i];
+      if (tr_bitmap_detect(bitmap, s[i]) && s[i] == lastch) {
+        flag_changed = TRUE;
+        j--;
+      }
+      lastch = s[i];
+    }
+  }
+  else {
+    for (i=j=0; i<len; i++,j++) {
+      if (i>j) s[j] = s[i];
+      if (s[i] >= 0 && s[i] == lastch) {
+        flag_changed = TRUE;
+        j--;
+      }
+      lastch = s[i];
+    }
+  }
+
+  if (flag_changed) {
+    RSTR_SET_LEN(RSTRING(str), j);
+    RSTRING_PTR(str)[j] = 0;
+  }
+  return flag_changed;
+}
+
+/*
+ * call-seq:
+ *   str.squeeze([other_str])    -> new_str
+ *
+ * Builds a set of characters from the other_str
+ * parameter(s) using the procedure described for String#count. Returns a
+ * new string where runs of the same character that occur in this set are
+ * replaced by a single character. If no arguments are given, all runs of
+ * identical characters are replaced by a single character.
+ *
+ *  "yellow moon".squeeze                  #=> "yelow mon"
+ *  "  now   is  the".squeeze(" ")         #=> " now is the"
+ *  "putters shoot balls".squeeze("m-z")   #=> "puters shot balls"
+ */
+static mrb_value
+str_squeeze_m(mrb_state *mrb, mrb_value str)
+{
+  mrb_value pat = mrb_nil_value();
+
+  mrb_get_args(mrb, "|S", &pat);
+  mrb_value dup = mrb_str_dup(mrb, str);
+  str_squeeze(mrb, dup, pat);
+  return dup;
+}
+
+/*
+ * call-seq:
+ *   str.squeeze!([other_str])   -> str or nil
+ *
+ * Squeezes str in place, returning either str, or nil if no
+ * changes were made.
+ */
+static mrb_value
+str_squeeze_bang(mrb_state *mrb, mrb_value str)
+{
+  mrb_value pat = mrb_nil_value();
+
+  mrb_get_args(mrb, "|S", &pat);
+  if (str_squeeze(mrb, str, pat)) {
+    return str;
+  }
+  return mrb_nil_value();
+}
+
+static mrb_bool
+str_delete(mrb_state *mrb, mrb_value str, mrb_value v_pat)
+{
+  struct tr_pattern pat = STATIC_TR_PATTERN;
+  mrb_bool flag_changed = FALSE;
+  uint8_t bitmap[32];
+
+  mrb_str_modify(mrb, mrb_str_ptr(str));
+  tr_parse_pattern(mrb, &pat, v_pat, TRUE, NULL);
+  tr_compile_pattern(&pat, v_pat, bitmap);
+  tr_free_pattern(mrb, &pat);
+
+  char *s = RSTRING_PTR(str);
+  mrb_int len = RSTRING_LEN(str);
+  mrb_int i, j;
+
+  for (i=j=0; i<len; i++,j++) {
+    if (i>j) s[j] = s[i];
+    if (tr_bitmap_detect(bitmap, s[i])) {
+      flag_changed = TRUE;
+      j--;
+    }
+  }
+  if (flag_changed) {
+    RSTR_SET_LEN(RSTRING(str), j);
+    RSTRING_PTR(str)[j] = 0;
+  }
+  return flag_changed;
+}
+
+/* Internal helper for String#delete - returns new string with pattern characters removed */
+static mrb_value
+str_delete_m(mrb_state *mrb, mrb_value str)
+{
+  mrb_value pat;
+
+  mrb_get_args(mrb, "S", &pat);
+  mrb_value dup = mrb_str_dup(mrb, str);
+  str_delete(mrb, dup, pat);
+  return dup;
+}
+
+/* Internal helper for String#delete! - removes pattern characters in place */
+static mrb_value
+str_delete_bang(mrb_state *mrb, mrb_value str)
+{
+  mrb_value pat;
+
+  mrb_get_args(mrb, "S", &pat);
+  if (str_delete(mrb, str, pat)) {
+    return str;
+  }
+  return mrb_nil_value();
+}
+
+/*
+ * call_seq:
+ *   str.count([other_str])   -> integer
+ *
+ * Each other_str parameter defines a set of characters to count.  The
+ * intersection of these sets defines the characters to count in str.  Any
+ * other_str that starts with a caret ^ is negated.  The sequence c1-c2
+ * means all characters between c1 and c2.  The backslash character \ can
+ * be used to escape ^ or - and is otherwise ignored unless it appears at
+ * the end of a sequence or the end of a other_str.
+ */
+static mrb_value
+str_count(mrb_state *mrb, mrb_value str)
+{
+  mrb_value v_pat = mrb_nil_value();
+  struct tr_pattern pat = STATIC_TR_PATTERN;
+  uint8_t bitmap[32];
+
+  mrb_get_args(mrb, "S", &v_pat);
+  tr_parse_pattern(mrb, &pat, v_pat, TRUE, NULL);
+  tr_compile_pattern(&pat, v_pat, bitmap);
+  tr_free_pattern(mrb, &pat);
+
+  char *s = RSTRING_PTR(str);
+  mrb_int len = RSTRING_LEN(str);
+  mrb_int count = 0;
+  for (mrb_int i = 0; i < len; i++) {
+    if (tr_bitmap_detect(bitmap, s[i])) count++;
+  }
+  return mrb_fixnum_value(count);
+}
+
+/* Internal helper for String#hex - converts hex string to integer */
+static mrb_value
+str_hex(mrb_state *mrb, mrb_value self)
+{
+  return mrb_str_to_integer(mrb, self, 16, FALSE);
+}
+
+/* Internal helper for String#oct - converts octal string to integer */
+static mrb_value
+str_oct(mrb_state *mrb, mrb_value self)
+{
+  return mrb_str_to_integer(mrb, self, 8, FALSE);
+}
+
+/*
+ *  call-seq:
+ *     string.chr    ->  string
+ *
+ *  Returns a one-character string at the beginning of the string.
+ *
+ *     a = "abcde"
+ *     a.chr    #=> "a"
+ */
+static mrb_value
+str_chr(mrb_state *mrb, mrb_value self)
+{
+  return mrb_str_substr(mrb, self, 0, 1);
+}
+
+/*
+ *  call-seq:
+ *     int.chr([encoding])  ->  string
+ *
+ *  Returns a string containing the character represented by the `int`'s value
+ *  according to `encoding`. +"ASCII-8BIT"+ (+"BINARY"+) and +"UTF-8"+ (only
+ *  with `MRB_UTF8_STRING`) can be specified as `encoding` (default is
+ *  +"ASCII-8BIT"+).
+ *
+ *     65.chr                  #=> "A"
+ *     230.chr                 #=> "\xE6"
+ *     230.chr("ASCII-8BIT")   #=> "\xE6"
+ *     230.chr("UTF-8")        #=> "\u00E6"
+ */
+static mrb_value
+int_chr(mrb_state *mrb, mrb_value num)
+{
+  mrb_value enc;
+  mrb_bool enc_given;
+
+  mrb_get_args(mrb, "|S?", &enc, &enc_given);
+  if (!enc_given ||
+      MRB_STR_CASECMP_P(enc, ENC_ASCII_8BIT) ||
+      MRB_STR_CASECMP_P(enc, ENC_BINARY)) {
+    return int_chr_binary(mrb, num);
+  }
+#ifdef MRB_UTF8_STRING
+  else if (MRB_STR_CASECMP_P(enc, ENC_UTF8)) {
+    return int_chr_utf8(mrb, num);
+  }
+#endif
+  else {
+    mrb_raisef(mrb, E_ARGUMENT_ERROR, "unknown encoding name - %v", enc);
+  }
+  /* not reached */
+  return mrb_nil_value();
+}
+
+/* String#succ steps the last character of a string, and it steps a run of
+   ASCII letters or digits the way an odometer does: the rightmost one that
+   can go up goes up, and one that cannot ('9', 'z', 'Z') wraps to the start of
+   its run and carries into the one before it. What a step did to a character
+   is one of these three, which is what CRuby's `enc_succ_char()` and
+   `enc_succ_alnum_char()` answer. */
+enum succ_step {
+  SUCC_NOT_CHAR,   /* not one this walk steps; left as it is, walk moves on */
+  SUCC_FOUND,      /* stepped in place; the walk is done */
+  SUCC_WRAPPED     /* wrapped to the start of its run; the walk carries on */
+};
+
+/* Where the character before `p` starts, and how many bytes the character at
+   `p` covers, in the reading the string has. A string read as bytes has a
+   character per byte, and so has every string of a build without
+   MRB_UTF8_STRING; a UTF-8 string steps by character, and a run of bytes in
+   it that spells no character has length 0 here, which is what the walks
+   below step over without touching. */
+static char*
+succ_prev_char(char *sbeg, char *p, char *e, mrb_bool chars)
+{
+#ifdef MRB_UTF8_STRING
+  if (chars) return (char*)mrb_utf8_char_head(sbeg, p - 1, e);
+#else
+  (void)sbeg; (void)e; (void)chars;
+#endif
+  return p - 1;
+}
+
+static mrb_int
+succ_char_len(char *p, char *e, mrb_bool chars)
+{
+#ifdef MRB_UTF8_STRING
+  if (chars) {
+    mrb_int len = mrb_utf8len(p, e);
+    return (len == 1 && (unsigned char)*p >= 0x80) ? 0 : len;
+  }
+#else
+  (void)p; (void)e; (void)chars;
+#endif
+  return 1;
+}
+
+#ifdef MRB_UTF8_STRING
+/* Whether `cp` is the code point that spells a character of `len` bytes after
+   the one at `p`: it is written there when it is. A surrogate spells no
+   character, and neither does the byte length growing, since a wider
+   character would move every character behind it. */
+static mrb_bool
+succ_utf8_write(char *p, mrb_int len, mrb_int cp)
+{
+  char buf[4];
+
+  if (0xD800 <= cp && cp <= 0xDFFF) return FALSE;
+  if (mrb_utf8_to_buf(buf, cp) != len) return FALSE;
+  memcpy(p, buf, len);
+  return TRUE;
+}
+
+/* The first character of each byte length, which is where a wrap of that
+   length goes back to when nothing before it is left to wrap to. */
+static const mrb_int succ_first_of_len[] = { 0, 0, 0x80, 0x800, 0x10000 };
+
+/* The code point after `cp`, over the surrogates, which spell no character. */
+static mrb_int
+succ_next_cp(mrb_int cp)
+{
+  return cp + 1 == 0xD800 ? 0xE000 : cp + 1;
+}
+#endif
+
+#if defined(MRB_UTF8_STRING) && !defined(MRB_USE_ASCII_CTYPE)
+/* Which letters and digits there are above ASCII, and where each run of them
+   starts, out of the Unicode character database. A build that reads its
+   strings as bytes has nothing above ASCII to ask about, and one narrowed by
+   MRB_USE_ASCII_CTYPE answers that nothing above ASCII is a letter or a
+   digit, which is the trade it already makes for case: the table is compiled
+   into neither. */
+#include "str_alnum.h"
+
+/* Which of the two the character `cp` is, or 0 for neither, and where the run
+   holding it starts. Nothing is both, so a run is as long as its kind goes,
+   and its start is what a wrap goes back to. */
+static uint32_t
+succ_alnum_run(mrb_int cp, mrb_int *start)
+{
+  size_t lo = 0, hi = STR_ALNUM_RUN_COUNT;
+
+  if (cp < STR_ALNUM_MIN) return 0;
+  while (hi - lo > 1) {
+    size_t mid = (lo + hi) / 2;
+    if ((mrb_int)(str_alnum_runs[mid] >> STR_ALNUM_MASK_BITS) <= cp) lo = mid;
+    else hi = mid;
+  }
+  *start = (mrb_int)(str_alnum_runs[lo] >> STR_ALNUM_MASK_BITS);
+  return str_alnum_runs[lo] & ((1u << STR_ALNUM_MASK_BITS) - 1);
+}
+#endif
+
+/* Step the character at `p` as an alphanumeric, which is what String#succ
+   looks for first. A letter or a digit steps within its own run: to the next
+   one of its kind where there is one, and where there is not, back to the
+   first of the run, leaving the run's carry (its first member, or the digit
+   after it) in `carry` for the character before it. Anything else, and every
+   byte of a string read as bytes, is not one.
+
+   Which characters those are above ASCII is str_alnum.h's to say, and it says
+   what CRuby's `enc_succ_alnum_char()` asks its encoding, so "ת" steps to
+   "אא" and "ｚ" to "ａ" with a carry. The step over one code point that is
+   not of the kind is CRuby's too: it is what takes "Ρ" to "Σ" over the
+   unassigned U+03A2. A build with no table above ASCII finds nothing there to
+   step, and the walk moves on to the character before it. */
+static enum succ_step
+succ_alnum(char *p, mrb_int len, char *carry, mrb_int *carry_len)
+{
+  unsigned char c = (unsigned char)*p;
+
+  if (len == 1) {
+    if (!ISALNUM(c)) return SUCC_NOT_CHAR;
+    *carry_len = 1;
+    if (c == '9') { *p = '0'; *carry = '1'; return SUCC_WRAPPED; }
+    if (c == 'z') { *p = 'a'; *carry = 'a'; return SUCC_WRAPPED; }
+    if (c == 'Z') { *p = 'A'; *carry = 'A'; return SUCC_WRAPPED; }
+    *p = (char)(c + 1);
+    return SUCC_FOUND;
+  }
+#if defined(MRB_UTF8_STRING) && !defined(MRB_USE_ASCII_CTYPE)
+  {
+    mrb_int l, start, first, next, cp = (mrb_int)mrb_utf8_decode(p, p + len, &l);
+    uint32_t kind = succ_alnum_run(cp, &start);
+    int step;
+
+    if (kind == 0) return SUCC_NOT_CHAR;
+
+    for (step = 0, next = cp; step < 2; step++) {
+      mrb_int at;
+      next = succ_next_cp(next);
+      if (succ_alnum_run(next, &at) == kind && succ_utf8_write(p, len, next)) {
+        return SUCC_FOUND;
+      }
+    }
+
+    /* Nothing of the kind is left at this byte length, so the run wraps. A
+       character alone in its run has nowhere to wrap to and is not one this
+       walk steps. */
+    first = start > succ_first_of_len[len] ? start : succ_first_of_len[len];
+    if (first == cp) return SUCC_NOT_CHAR;
+    succ_utf8_write(p, len, first);
+    *carry_len = mrb_utf8_to_buf(carry, kind == STR_ALNUM_DIGIT ? first + 1 : first);
+    return SUCC_WRAPPED;
+  }
+#else
+  return SUCC_NOT_CHAR;
+#endif
+}
+
+/* Step the character at `p` as a character, which is what String#succ falls
+   back to when the string holds no alphanumeric: the next one that spells a
+   character of the same byte length. A byte steps to the next byte and 0xFF
+   wraps to 0x00; a UTF-8 character steps to the next code point, over the
+   surrogates, and wraps to the first character of its byte length ("\u{7FF}"
+   to "\u{80}") where the next would take one more. */
+static enum succ_step
+succ_char(char *p, mrb_int len, mrb_bool chars)
+{
+#ifdef MRB_UTF8_STRING
+  if (chars) {
+    mrb_int l;
+    mrb_int cp = (mrb_int)mrb_utf8_decode(p, p + len, &l);
+    if (succ_utf8_write(p, len, succ_next_cp(cp))) return SUCC_FOUND;
+    succ_utf8_write(p, len, succ_first_of_len[len]);
+    return SUCC_WRAPPED;
+  }
+#else
+  (void)len; (void)chars;
+#endif
+  if ((unsigned char)*p == 0xFF) {
+    *p = 0;
+    return SUCC_WRAPPED;
+  }
+  (*p)++;
+  return SUCC_FOUND;
+}
+
+/*
+ *  call-seq:
+ *     string.succ    ->  string
+ *
+ *  Returns next sequence of the string;
+ *
+ *     a = "bed"
+ *     a.succ    #=> "bee"
+ */
+static mrb_value
+str_succ_bang(mrb_state *mrb, mrb_value self)
+{
+  struct RString *s = mrb_str_ptr(self);
+  mrb_int slen = RSTR_LEN(s);
+  char *sbeg, *e, *p, *last_alnum = NULL;
+  mrb_bool chars = FALSE, found_alnum = FALSE;
+  char carry[4] = { '\1' };
+  mrb_int carry_len = 1, carry_pos = 0;
+  enum succ_step step = SUCC_FOUND;
+
+  mrb_str_modify(mrb, s);
+  if (slen == 0) return self;
+#ifdef MRB_UTF8_STRING
+  chars = !RSTR_BINARY_P(s);
+#endif
+  sbeg = RSTR_PTR(s);
+  e = sbeg + slen;
+
+  /* The rightmost alphanumeric steps; one that wraps carries into the
+     alphanumeric before it, across whatever is not one, but a letter does not
+     carry into a digit nor a digit into a letter across such a gap: "1.9" is
+     "2.0" and "a-z" is "b-a", while "1-z" is "1-aa". */
+  p = e;
+  while (p > sbeg) {
+    mrb_int len;
+    p = succ_prev_char(sbeg, p, e, chars);
+    if (step == SUCC_NOT_CHAR && last_alnum &&
+        (ISALPHA(*last_alnum) ? ISDIGIT(*p) :
+         ISDIGIT(*last_alnum) ? ISALPHA(*p) : FALSE)) {
+      break;
+    }
+    len = succ_char_len(p, e, chars);
+    if (len == 0) continue;
+    step = succ_alnum(p, len, carry, &carry_len);
+    if (step == SUCC_NOT_CHAR) continue;
+    if (step == SUCC_FOUND) return self;
+    last_alnum = p;
+    found_alnum = TRUE;
+    carry_pos = p - sbeg;
+  }
+
+  /* No alphanumeric: the last character steps instead, and one that wraps
+     carries into the character before it. */
+  if (!found_alnum) {
+    p = e;
+    while (p > sbeg) {
+      mrb_int len;
+      p = succ_prev_char(sbeg, p, e, chars);
+      len = succ_char_len(p, e, chars);
+      if (len == 0) continue;
+      if (succ_char(p, len, chars) == SUCC_FOUND) return self;
+      carry_pos = p - sbeg;
+    }
+  }
+
+  /* Everything that could carry has wrapped, so the carry goes in before the
+     leftmost character that did: "zz" to "aaa", "\xff\xff".b to
+     "\x01\x00\x00", and "\xff" read as UTF-8, which spells nothing to step,
+     to "\x01\xff". The carry of a wrap above ASCII is a character of that
+     run, so what goes in is as wide as it is: "ת" to "אא". */
+  mrb_str_resize(mrb, self, slen + carry_len);
+  sbeg = RSTR_PTR(s);
+  memmove(sbeg + carry_pos + carry_len, sbeg + carry_pos, slen - carry_pos);
+  memcpy(sbeg + carry_pos, carry, carry_len);
+  return self;
+}
+
+static mrb_value
+str_succ(mrb_state *mrb, mrb_value self)
+{
+  mrb_value str = mrb_str_dup(mrb, self);
+  str_succ_bang(mrb, str);
+  return str;
+}
+
+#ifdef MRB_UTF8_STRING
+/* Decodes the UTF-8 character starting at p, storing its byte length through
+   lenp when that is not NULL. mrb_utf8_decode() hands back a rejected
+   sequence as its lead byte over one byte; String treats that as an error. */
+MRB_INLINE mrb_int
+utf8code(mrb_state* mrb, const unsigned char* p, const unsigned char *e, mrb_int *lenp)
+{
+  mrb_int len;
+  uint32_t cp = mrb_utf8_decode((const char*)p, (const char*)e, &len);
+  if (lenp) *lenp = len;
+  if (len == 1 && p[0] >= 0x80) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "invalid UTF-8 byte sequence");
+  }
+  return (mrb_int)cp;
+}
+
+static mrb_value
+str_ord(mrb_state* mrb, mrb_value str)
+{
+  struct RString *s = mrb_str_ptr(str);
+  const unsigned char *p = (unsigned char*)RSTR_PTR(s);
+  const unsigned char *e = p + RSTR_LEN(s);
+  mrb_int c;
+
+  if (p == e) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "empty string");
+  }
+  if (RSTR_SINGLE_BYTE_P(s)) {
+    c = p[0];
+  }
+  else {
+    c = utf8code(mrb, p, e, NULL);
+  }
+  return mrb_fixnum_value(c);
+}
+
+/* Returns the byte length of a valid UTF-8 char starting at p, or -1 for
+   any invalid sequence (illegal lead byte, truncated tail, invalid
+   continuation byte, overlong encoding, UTF-16 surrogate, or codepoint
+   above U+10FFFF). Like utf8code() but reports rather than raises. */
+static mrb_int
+str_scrub_char_len(const unsigned char *p, const unsigned char *e)
+{
+  mrb_int len = mrb_utf8len((const char*)p, (const char*)e);
+  if (len == 1 && p[0] >= 0x80) return -1;
+  return len;
+}
+
+/* The byte length of the maximal subpart at p, which is the longest prefix
+   that could still have grown into a well-formed sequence. Unicode 3.9 gives
+   one U+FFFD to each of those rather than one to a whole run of bad bytes, so
+   "\xE0\x80\xAF" is three replacements and a truncated "\xE3\x81" is one.
+   Only called where the sequence at p is known to be ill-formed. */
+static mrb_int
+str_scrub_subpart_len(const unsigned char *p, const unsigned char *e)
+{
+  unsigned char c = p[0], lo = 0x80, hi = 0xBF;
+  mrb_int want;
+
+  /* a byte that leads nothing stands alone, continuation bytes included */
+  if (c < 0xC2 || 0xF4 < c) return 1;
+  if (c < 0xE0)      want = 2;
+  else if (c < 0xF0) want = 3;
+  else               want = 4;
+  /* the second byte is the one whose range depends on the lead */
+  switch (c) {
+  case 0xE0: lo = 0xA0; break;
+  case 0xED: hi = 0x9F; break;
+  case 0xF0: lo = 0x90; break;
+  case 0xF4: hi = 0x8F; break;
+  }
+
+  mrb_int n = 1;
+  while (n < want && p + n < e) {
+    unsigned char b = p[n];
+    if (n == 1 ? (b < lo || hi < b) : (b < 0x80 || 0xBF < b)) break;
+    n++;
+  }
+  return n;
+}
+
+static void
+str_scrub_validate_replacement(mrb_state *mrb, mrb_value repl)
+{
+  const unsigned char *p = (const unsigned char*)RSTRING_PTR(repl);
+  const unsigned char *e = p + RSTRING_LEN(repl);
+  while (p < e) {
+    mrb_int len = str_scrub_char_len(p, e);
+    if (len < 0) {
+      mrb_raise(mrb, E_ARGUMENT_ERROR, "replacement must be valid UTF-8");
+    }
+    p += len;
+  }
+}
+
+/* Core of String#scrub for the no-block case. Returns a new string with
+   each maximal run of invalid UTF-8 bytes replaced by `repl` (or U+FFFD
+   if `repl` is nil). Already-valid strings are returned via mrb_str_dup. */
+static mrb_value
+str_scrub_core(mrb_state *mrb, mrb_value self)
+{
+  mrb_value repl = mrb_nil_value();
+  mrb_get_args(mrb, "|S!", &repl);
+
+  const char *replace;
+  mrb_int replace_len;
+  if (mrb_nil_p(repl)) {
+    replace = "\xEF\xBF\xBD";  /* U+FFFD REPLACEMENT CHARACTER */
+    replace_len = 3;
+  }
+  else {
+    str_scrub_validate_replacement(mrb, repl);
+    replace = RSTRING_PTR(repl);
+    replace_len = RSTRING_LEN(repl);
+  }
+
+  struct RString *s = mrb_str_ptr(self);
+  if (RSTR_SINGLE_BYTE_P(s)) {
+    return mrb_str_dup(mrb, self);
+  }
+
+  const unsigned char *p = (const unsigned char*)RSTR_PTR(s);
+  const unsigned char *e = p + RSTR_LEN(s);
+  const unsigned char *valid_start = p;
+  const unsigned char *q = p;
+  mrb_value result = mrb_nil_value();  /* lazily allocated on first invalid byte */
+
+  while (q < e) {
+    mrb_int len = str_scrub_char_len(q, e);
+    if (len < 0) {
+      if (mrb_nil_p(result)) {
+        result = mrb_str_new(mrb, NULL, 0);
+      }
+      mrb_str_cat(mrb, result, (const char*)valid_start, q - valid_start);
+      mrb_str_cat(mrb, result, replace, replace_len);
+      q += str_scrub_subpart_len(q, e);
+      valid_start = q;
+    }
+    else {
+      q += len;
+    }
+  }
+
+  if (mrb_nil_p(result)) {
+    return mrb_str_dup(mrb, self);  /* already valid */
+  }
+  mrb_str_cat(mrb, result, (const char*)valid_start, q - valid_start);
+  return result;
+}
+
+/* Splits self into alternating valid/invalid byte runs and returns them
+   as an Array of strings ([valid, invalid, valid, ...], odd length).
+   Used by the block form of String#scrub in mrblib; the block can then
+   map each invalid run to a replacement of its choosing without the C
+   side having to call back into the VM. */
+static mrb_value
+str_scrub_chunks(mrb_state *mrb, mrb_value self)
+{
+  mrb_value ary = mrb_ary_new(mrb);
+  struct RString *s = mrb_str_ptr(self);
+  if (RSTR_SINGLE_BYTE_P(s)) {
+    mrb_ary_push(mrb, ary, mrb_str_dup(mrb, self));
+    return ary;
+  }
+  const unsigned char *p = (const unsigned char*)RSTR_PTR(s);
+  const unsigned char *e = p + RSTR_LEN(s);
+  const unsigned char *valid_start = p;
+  const unsigned char *q = p;
+  while (q < e) {
+    mrb_int len = str_scrub_char_len(q, e);
+    if (len < 0) {
+      mrb_ary_push(mrb, ary, mrb_str_new(mrb, (const char*)valid_start, q - valid_start));
+      const unsigned char *invalid_start = q;
+      q += str_scrub_subpart_len(q, e);
+      mrb_ary_push(mrb, ary, mrb_str_new(mrb, (const char*)invalid_start, q - invalid_start));
+      valid_start = q;
+    }
+    else {
+      q += len;
+    }
+  }
+  mrb_ary_push(mrb, ary, mrb_str_new(mrb, (const char*)valid_start, q - valid_start));
+  return ary;
+}
+
+/* Internal helper for String#codepoints - returns array of character codepoints */
+static mrb_value
+str_codepoints(mrb_state *mrb, mrb_value str)
+{
+  struct RString *s = mrb_str_ptr(str);
+  const unsigned char *p = (unsigned char*)RSTR_PTR(s);
+  const unsigned char *e = p + RSTR_LEN(s);
+
+  mrb->c->ci->mid = 0;
+  mrb_value result = mrb_ary_new(mrb);
+  if (RSTR_SINGLE_BYTE_P(s)) {
+    while (p < e) {
+      mrb_ary_push(mrb, result, mrb_int_value(mrb, (mrb_int)*p));
+      p++;
+    }
+  }
+  else {
+    while (p < e) {
+      mrb_int len;
+      mrb_int c = utf8code(mrb, p, e, &len);
+      mrb_ary_push(mrb, result, mrb_int_value(mrb, c));
+      p += len;
+    }
+  }
+  return result;
+}
+#else
+static mrb_value
+str_ord(mrb_state* mrb, mrb_value str)
+{
+  if (RSTRING_LEN(str) == 0)
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "empty string");
+  return mrb_fixnum_value((unsigned char)RSTRING_PTR(str)[0]);
+}
+
+static mrb_value
+str_codepoints(mrb_state *mrb, mrb_value self)
+{
+  char *p = RSTRING_PTR(self);
+  char *e = p + RSTRING_LEN(self);
+
+  mrb->c->ci->mid = 0;
+  mrb_value result = mrb_ary_new(mrb);
+  while (p < e) {
+    mrb_ary_push(mrb, result, mrb_int_value(mrb, (mrb_int)*p));
+    p++;
+  }
+  return result;
+}
+
+/* Non-UTF-8 builds: scrub is a no-op. The replacement arg is accepted
+   (and validated only as a String) for API parity with the UTF-8 build. */
+static mrb_value
+str_scrub_core(mrb_state *mrb, mrb_value self)
+{
+  mrb_value repl = mrb_nil_value();
+  mrb_get_args(mrb, "|S!", &repl);
+  return mrb_str_dup(mrb, self);
+}
+
+static mrb_value
+str_scrub_chunks(mrb_state *mrb, mrb_value self)
+{
+  mrb_value ary = mrb_ary_new(mrb);
+  mrb_ary_push(mrb, ary, mrb_str_dup(mrb, self));
+  return ary;
+}
+#endif
+
+/* Whether cutting the `cutlen` bytes at `cut` off an end of `s` leaves what
+   the rest of it is read as standing. A byte below 0x80 stands for a character
+   of its own and is never part of one that began earlier, so a cut of nothing
+   but ASCII lands exactly where a character ends; and it cannot have taken the
+   last non-ASCII byte with it either, so a string that was read as UTF-8 with
+   characters in it still is. Cutting a byte at or above 0x80 can do both, and
+   what is left has to be asked about again. This is the question `chomp!` in
+   src/string.c asks of the bytes it cuts.
+
+   Asked before the cut, of a string that has an answer to keep: one carrying
+   nothing has none, and one holding a character per byte is cutting ASCII
+   whatever it cuts, so neither is worth reading a byte for. */
+static mrb_bool
+str_cut_keeps_cr(struct RString *s, const char *cut, mrb_int cutlen)
+{
+#ifdef MRB_UTF8_STRING
+  if (RSTR_CODERANGE(s) == MRB_STR_CODERANGE_UNKNOWN) return FALSE;
+  if (RSTR_CODERANGE(s) == MRB_STR_CODERANGE_7BIT) return TRUE;
+  for (mrb_int i = 0; i < cutlen; i++) {
+    if ((uint8_t)cut[i] & 0x80) return FALSE;
+  }
+  return TRUE;
+#else
+  (void)s; (void)cut; (void)cutlen;
+  return FALSE;
+#endif
+}
+
+/* mrb_str_modify_keep_cr()'s rule without the unsharing, which a cut that
+   writes no byte has no use for. A build that records nothing has nothing to
+   say here, down to the arguments. */
+static void
+str_cut_coderange(struct RString *s, mrb_bool keep_cr)
+{
+#ifdef MRB_UTF8_STRING
+  if (!keep_cr || RSTR_CODERANGE(s) == MRB_STR_CODERANGE_BROKEN) {
+    RSTR_CODERANGE_SET(s, MRB_STR_CODERANGE_UNKNOWN);
+  }
+#else
+  (void)s; (void)keep_cr;
+#endif
+}
+
+static mrb_bool
+str_prefix_p(mrb_state *mrb, mrb_value str, const char *prefix_ptr, mrb_int prefix_len)
+{
+  mrb_int str_len = RSTRING_LEN(str);
+  if (prefix_len > str_len) return FALSE;
+  return memcmp(RSTRING_PTR(str), prefix_ptr, prefix_len) == 0;
+}
+
+/*
+ *  call-seq:
+ *     str.delete_prefix!(prefix) -> self or nil
+ *
+ *  Deletes leading `prefix` from *str*, returning
+ *  `nil` if no change was made.
+ *
+ *     "hello".delete_prefix!("hel") #=> "lo"
+ *     "hello".delete_prefix!("llo") #=> nil
+ */
+static mrb_value
+str_del_prefix_bang(mrb_state *mrb, mrb_value self)
+{
+  mrb_int plen;
+  const char *ptr;
+
+  mrb_get_args(mrb, "s", &ptr, &plen);
+  struct RString *str = RSTRING(self);
+  mrb_int slen = RSTR_LEN(str);
+  if (plen > slen) return mrb_nil_value();
+  char *s = RSTR_PTR(str);
+  if (!str_prefix_p(mrb, self, ptr, plen)) return mrb_nil_value();
+  /* The prefix matched, so its bytes are the ones being cut. */
+  mrb_bool keep_cr = str_cut_keeps_cr(str, ptr, plen);
+  if (!mrb_frozen_p(str) && (RSTR_SHARED_P(str) || RSTR_FSHARED_P(str))) {
+    /* Sliding the start of a shared buffer writes no byte, so there is nothing
+       to unshare, and nothing here drops the answer the string was carrying,
+       which is what the branch below gets from its modify. */
+    str->as.heap.ptr += plen;
+  }
+  else {
+    mrb_str_modify_keep_cr(mrb, str);
+    s = RSTR_PTR(str);
+    memmove(s, s+plen, slen-plen);
+  }
+  RSTR_SET_LEN(str, slen-plen);
+  str_cut_coderange(str, keep_cr);
+  return self;
+}
+
+/*
+ *  call-seq:
+ *     str.delete_prefix(prefix) -> new_str
+ *
+ *  Returns a copy of *str* with leading `prefix` deleted.
+ *
+ *     "hello".delete_prefix("hel") #=> "lo"
+ *     "hello".delete_prefix("llo") #=> "hello"
+ */
+static mrb_value
+str_del_prefix(mrb_state *mrb, mrb_value self)
+{
+  mrb_int plen;
+  const char *ptr;
+
+  mrb_get_args(mrb, "s", &ptr, &plen);
+  mrb_int slen = RSTRING_LEN(self);
+  if (plen > slen) return mrb_str_dup(mrb, self);
+  if (!str_prefix_p(mrb, self, ptr, plen))
+    return mrb_str_dup(mrb, self);
+  return mrb_str_substr(mrb, self, plen, slen-plen);
+}
+
+static mrb_bool
+str_suffix_p(mrb_state *mrb, mrb_value str, const char *suffix_ptr, mrb_int suffix_len)
+{
+  mrb_int str_len = RSTRING_LEN(str);
+  if (suffix_len > str_len) return FALSE;
+  return memcmp(RSTRING_PTR(str) + (str_len - suffix_len), suffix_ptr, suffix_len) == 0;
+}
+
+/*
+ *  call-seq:
+ *     str.delete_suffix!(suffix) -> self or nil
+ *
+ *  Deletes trailing `suffix` from *str*, returning
+ *  `nil` if no change was made.
+ *
+ *     "hello".delete_suffix!("llo") #=> "he"
+ *     "hello".delete_suffix!("hel") #=> nil
+ */
+static mrb_value
+str_del_suffix_bang(mrb_state *mrb, mrb_value self)
+{
+  mrb_int plen;
+  const char *ptr;
+
+  mrb_get_args(mrb, "s", &ptr, &plen);
+  struct RString *str = RSTRING(self);
+  mrb_check_frozen(mrb, str);
+  mrb_int slen = RSTR_LEN(str);
+  if (plen > slen) return mrb_nil_value();
+  if (!str_suffix_p(mrb, self, ptr, plen)) return mrb_nil_value();
+  /* Cutting the end back writes no byte, so there is nothing to unshare. The
+     suffix matched, so its bytes are the ones being cut. */
+  mrb_bool keep_cr = str_cut_keeps_cr(str, ptr, plen);
+  RSTR_SET_LEN(str, slen-plen);
+  str_cut_coderange(str, keep_cr);
+  return self;
+}
+
+/*
+ *  call-seq:
+ *     str.delete_suffix(suffix) -> new_str
+ *
+ *  Returns a copy of *str* with leading `suffix` deleted.
+ *
+ *     "hello".delete_suffix("hel") #=> "lo"
+ *     "hello".delete_suffix("llo") #=> "hello"
+ */
+static mrb_value
+str_del_suffix(mrb_state *mrb, mrb_value self)
+{
+  mrb_int plen;
+  const char *ptr;
+
+  mrb_get_args(mrb, "s", &ptr, &plen);
+  mrb_int slen = RSTRING_LEN(self);
+  if (plen > slen) return mrb_str_dup(mrb, self);
+  if (!str_suffix_p(mrb, self, ptr, plen))
+    return mrb_str_dup(mrb, self);
+  return mrb_str_substr(mrb, self, 0, slen-plen);
+}
+
+#define lesser(a,b) (((a)>(b))?(b):(a))
+
+/*
+ * call-seq:
+ *   str.casecmp(other_str)   -> -1, 0, +1 or nil
+ *
+ * Case-insensitive version of `String#<=>`.
+ *
+ *   "abcdef".casecmp("abcde")     #=> 1
+ *   "aBcDeF".casecmp("abcdef")    #=> 0
+ *   "abcdef".casecmp("abcdefg")   #=> -1
+ *   "abcdef".casecmp("ABCDEF")    #=> 0
+ */
+static mrb_value
+str_casecmp(mrb_state *mrb, mrb_value self)
+{
+  mrb_value str = mrb_get_arg1(mrb);
+
+  if (!mrb_string_p(str)) return mrb_nil_value();
+
+  struct RString *s1 = mrb_str_ptr(self);
+  struct RString *s2 = mrb_str_ptr(str);
+
+  mrb_int len1 = RSTR_LEN(s1);
+  mrb_int len2 = RSTR_LEN(s2);
+  mrb_int len = lesser(len1, len2);
+  char *p1 = RSTR_PTR(s1);
+  char *p2 = RSTR_PTR(s2);
+  if (p1 == p2) return mrb_fixnum_value(0);
+
+  for (mrb_int i=0; i<len; i++) {
+    /* Read as unsigned, as `String#<=>` reads the same bytes: a plain `char`
+       is signed on most targets, which would order a byte of 0x80 or above
+       below every ASCII one. */
+    int c1 = (unsigned char)p1[i], c2 = (unsigned char)p2[i];
+    if (ISASCII(c1) && ISUPPER(c1)) c1 = TOLOWER(c1);
+    if (ISASCII(c2) && ISUPPER(c2)) c2 = TOLOWER(c2);
+    if (c1 > c2) return mrb_fixnum_value(1);
+    if (c1 < c2) return mrb_fixnum_value(-1);
+  }
+  if (len1 == len2) return mrb_fixnum_value(0);
+  if (len1 > len2)  return mrb_fixnum_value(1);
+  return mrb_fixnum_value(-1);
+}
+#undef lesser
+
+#ifdef MRB_UTF8_STRING
+/* Whether a string holds anything the fold table could speak about. A string
+   of nothing but ASCII does not, and one read as bytes spells no characters
+   at all, so neither needs the walk: those are the two a single-byte string is
+   arrived at from.
+
+   The reading is asked for rather than taken off the flags, so that a string
+   nobody has read through yet is read through here. The answer is left on the
+   string, so the next comparison of it is a flag away; sending it down the
+   folding path instead would copy it, read the copy, and throw the answer away
+   with the copy, which is a cost that never stops being paid. */
+static mrb_bool
+str_folds_beyond_ascii(mrb_state *mrb, mrb_value str)
+{
+  return !mrb_str_single_byte_p(mrb, str);
+}
+
+/* Fold the one side the tables have nothing to say about. Only one of the two
+   has to hold a character above ASCII for both to be folded, and folding is
+   ASCII's lower case where it is nothing more: "SS" has to reach "ss" for
+   `"ß".casecmp?("SS")` to be true, and the walk in core hands such a string
+   back untouched. */
+static void
+str_fold_ascii(mrb_state *mrb, mrb_value str)
+{
+  struct RString *s = mrb_str_ptr(str);
+  mrb_str_modify(mrb, s);
+  char *p = RSTR_PTR(s);
+  for (char *pend = p + RSTR_LEN(s); p < pend; p++) {
+    if (ISUPPER(*p)) *p = TOLOWER(*p);
+  }
+}
+#endif
+
+/*
+ * call-seq:
+ *   str.casecmp?(other)  -> true, false, or nil
+ *
+ * Returns true if str and other_str are equal after case folding,
+ * false if they are not equal, and nil if other is not a string.
+ *
+ * Folding is what makes this wider than `casecmp`, which orders strings by
+ * ASCII case alone: a build that reads a string as characters folds every
+ * character Unicode gives a folding, and one folding spells a character as
+ * several ("ß" as "ss").
+ *
+ *   "ä".casecmp("Ä")    #=> 1
+ *   "ä".casecmp?("Ä")   #=> true
+ *   "ß".casecmp?("ss")  #=> true
+ */
+static mrb_value
+str_casecmp_p(mrb_state *mrb, mrb_value self)
+{
+#ifdef MRB_UTF8_STRING
+  mrb_value other = mrb_get_arg1(mrb);
+  if (!mrb_string_p(other)) return mrb_nil_value();
+
+  /* Nothing above ASCII on either side leaves nothing for the tables to fold,
+     and the two strings order by their bytes as they always have. */
+  if (str_folds_beyond_ascii(mrb, self) || str_folds_beyond_ascii(mrb, other)) {
+    mrb_value a = mrb_str_dup(mrb, self);
+    mrb_value b = mrb_str_dup(mrb, other);
+    if (mrb_str_case_convert_unicode(mrb, a, MRB_CASE_FOLD) < 0) str_fold_ascii(mrb, a);
+    if (mrb_str_case_convert_unicode(mrb, b, MRB_CASE_FOLD) < 0) str_fold_ascii(mrb, b);
+    return mrb_bool_value(mrb_str_equal(mrb, a, b));
+  }
+#endif
+  mrb_value c = str_casecmp(mrb, self);
+  if (mrb_nil_p(c)) return c;
+  return mrb_bool_value(mrb_fixnum(c) == 0);
+}
+
+/* Internal helper for String#lines - splits string into array of lines */
+static mrb_value
+str_lines(mrb_state *mrb, mrb_value self)
+{
+  char *b = RSTRING_PTR(self);
+  char *p = b, *t;
+  char *e = b + RSTRING_LEN(self);
+
+  mrb->c->ci->mid = 0;
+  mrb_value result = mrb_ary_new(mrb);
+  int ai = mrb_gc_arena_save(mrb);
+  while (p < e) {
+    t = p;
+    while (p < e && *p != '\n') p++;
+    if (*p == '\n') p++;
+    mrb_int len = (mrb_int) (p - t);
+    /* a line of a byte-read string is a subrange of its bytes, read the
+       same way */
+    mrb_value line = mrb_str_new(mrb, t, len);
+    RSTR_ENC_COPY(mrb_str_ptr(line), mrb_str_ptr(self));
+    mrb_ary_push(mrb, result, line);
+    mrb_gc_arena_restore(mrb, ai);
+  }
+  return result;
+}
+
+/*
+ * call-seq:
+ *   +string -> new_string or self
+ *
+ * Returns `self` if `self` is not frozen.
+ *
+ * Otherwise returns `self.dup`, which is not frozen.
+ */
+static mrb_value
+str_uplus(mrb_state *mrb, mrb_value str)
+{
+  if (mrb_frozen_p(mrb_obj_ptr(str))) {
+    return mrb_str_dup(mrb, str);
+  }
+  else {
+    return str;
+  }
+}
+
+/*
+ * call-seq:
+ *   -string -> frozen_string
+ *
+ * Returns a frozen, possibly pre-existing copy of the string.
+ *
+ */
+static mrb_value
+str_uminus(mrb_state *mrb, mrb_value str)
+{
+  if (mrb_frozen_p(mrb_obj_ptr(str))) {
+    return str;
+  }
+  return mrb_obj_freeze(mrb, mrb_str_dup(mrb, str));
+}
+
+/* Internal helper for String#ascii_only? - checks if string contains only ASCII characters */
+static mrb_value
+str_ascii_only_p(mrb_state *mrb, mrb_value str)
+{
+  struct RString *s = mrb_str_ptr(str);
+  const char *p = RSTR_PTR(s);
+  const char *e = p + RSTR_LEN(s);
+
+  while (p < e) {
+    if (*p & 0x80) return mrb_false_value();
+    p++;
+  }
+  RSTR_CODERANGE_SET(s, MRB_STR_CODERANGE_7BIT);
+  return mrb_true_value();
+}
+
+/* Internal helper for String#b - returns binary encoded copy of string */
+static mrb_value
+str_b(mrb_state *mrb, mrb_value self)
+{
+  mrb_value str = mrb_str_dup(mrb, self);
+  RSTR_ENCODING_SET(mrb_str_ptr(str), MRB_STR_ENCODING_BINARY);
+  return str;
+}
+
+/*
+ * Check if character is whitespace for the strip family: space, tab, newline,
+ * carriage return, form feed, vertical tab, and NUL.  CRuby's `strip`,
+ * `lstrip` and `rstrip` all treat NUL as whitespace on both ends.
+ */
+static inline mrb_bool
+is_whitespace(char c)
+{
+  return (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v' || c == '\0');
+}
+
+/*
+ *  call-seq:
+ *     str.lstrip   -> new_str
+ *
+ *  Returns a copy of str with leading whitespace removed.
+ *
+ *     "  hello  ".lstrip   #=> "hello  "
+ *     "hello".lstrip       #=> "hello"
+ */
+static mrb_value
+str_lstrip(mrb_state *mrb, mrb_value self)
+{
+  struct RString *s = mrb_str_ptr(self);
+  const char *ptr = RSTR_PTR(s);
+  mrb_int len = RSTR_LEN(s);
+  mrb_int start = 0;
+
+  /* Find first non-whitespace character */
+  while (start < len && is_whitespace(ptr[start])) {
+    start++;
+  }
+
+  /* Return empty string if all whitespace */
+  if (start >= len) {
+    return mrb_str_new_lit(mrb, "");
+  }
+
+  /* Return substring from first non-whitespace to end */
+  return mrb_str_substr(mrb, self, start, len - start);
+}
+
+/*
+ *  call-seq:
+ *     str.rstrip   -> new_str
+ *
+ *  Returns a copy of str with trailing whitespace removed.
+ *
+ *     "  hello  ".rstrip   #=> "  hello"
+ *     "hello".rstrip       #=> "hello"
+ */
+static mrb_value
+str_rstrip(mrb_state *mrb, mrb_value self)
+{
+  struct RString *s = mrb_str_ptr(self);
+  const char *ptr = RSTR_PTR(s);
+  mrb_int len = RSTR_LEN(s);
+  mrb_int end = len;
+
+  /* Find last non-whitespace character */
+  while (end > 0 && is_whitespace(ptr[end - 1])) {
+    end--;
+  }
+
+  /* Return empty string if all whitespace */
+  if (end <= 0) {
+    return mrb_str_new_lit(mrb, "");
+  }
+
+  /* Return substring from start to last non-whitespace */
+  return mrb_str_substr(mrb, self, 0, end);
+}
+
+/*
+ *  call-seq:
+ *     str.strip   -> new_str
+ *
+ *  Returns a copy of str with leading and trailing whitespace removed.
+ *
+ *     "    hello    ".strip   #=> "hello"
+ *     "\tgoodbye\r\n".strip   #=> "goodbye"
+ */
+static mrb_value
+str_strip(mrb_state *mrb, mrb_value self)
+{
+  struct RString *s = mrb_str_ptr(self);
+  const char *ptr = RSTR_PTR(s);
+  mrb_int len = RSTR_LEN(s);
+  mrb_int start = 0;
+  mrb_int end = len;
+
+  /* Find first non-whitespace character */
+  while (start < len && is_whitespace(ptr[start])) {
+    start++;
+  }
+
+  /* Find last non-whitespace character */
+  while (end > start && is_whitespace(ptr[end - 1])) {
+    end--;
+  }
+
+  /* Return empty string if all whitespace */
+  if (start >= end) {
+    return mrb_str_new_lit(mrb, "");
+  }
+
+  /* Return substring from first to last non-whitespace */
+  return mrb_str_substr(mrb, self, start, end - start);
+}
+
+/*
+ *  call-seq:
+ *     str.lstrip!   -> self or nil
+ *
+ *  Removes leading whitespace from str, returning nil if no change was made.
+ *
+ *     "  hello  ".lstrip!   #=> "hello  "
+ *     "hello".lstrip!       #=> nil
+ */
+static mrb_value
+str_lstrip_bang(mrb_state *mrb, mrb_value self)
+{
+  struct RString *s = mrb_str_ptr(self);
+  mrb_int len = RSTR_LEN(s);
+  mrb_int start = 0;
+
+  mrb_check_frozen(mrb, mrb_obj_ptr(self));
+  /* Whitespace is ASCII, so the cut below lands where a character ends and
+     what the rest is read as stands. */
+  mrb_str_modify_keep_cr(mrb, s);
+  char *ptr = RSTR_PTR(s);
+
+  /* Find first non-whitespace character */
+  while (start < len && is_whitespace(ptr[start])) {
+    start++;
+  }
+
+  /* No change needed */
+  if (start == 0) {
+    return mrb_nil_value();
+  }
+
+  /* Move remaining characters to beginning */
+  if (start < len) {
+    memmove(ptr, ptr + start, len - start);
+    RSTR_SET_LEN(s, len - start);
+    ptr[len - start] = '\0';
+  }
+  else {
+    /* All whitespace - make empty */
+    RSTR_SET_LEN(s, 0);
+    ptr[0] = '\0';
+  }
+
+  return self;
+}
+
+/*
+ *  call-seq:
+ *     str.rstrip!   -> self or nil
+ *
+ *  Removes trailing whitespace from str, returning nil if no change was made.
+ *
+ *     "  hello  ".rstrip!   #=> "  hello"
+ *     "hello".rstrip!       #=> nil
+ */
+static mrb_value
+str_rstrip_bang(mrb_state *mrb, mrb_value self)
+{
+  struct RString *s = mrb_str_ptr(self);
+  mrb_int len = RSTR_LEN(s);
+  mrb_int end = len;
+
+  mrb_check_frozen(mrb, mrb_obj_ptr(self));
+  /* Whitespace is ASCII, so the cut below lands where a character ends and
+     what the rest is read as stands. */
+  mrb_str_modify_keep_cr(mrb, s);
+  char *ptr = RSTR_PTR(s);
+
+  /* Find last non-whitespace character */
+  while (end > 0 && is_whitespace(ptr[end - 1])) {
+    end--;
+  }
+
+  /* No change needed */
+  if (end == len) {
+    return mrb_nil_value();
+  }
+
+  /* Truncate string */
+  RSTR_SET_LEN(s, end);
+  ptr[end] = '\0';
+
+  return self;
+}
+
+/*
+ *  call-seq:
+ *     str.strip!   -> self or nil
+ *
+ *  Removes leading and trailing whitespace from str, returning nil if no change was made.
+ *
+ *     "    hello    ".strip!   #=> "hello"
+ *     "hello".strip!           #=> nil
+ */
+static mrb_value
+str_strip_bang(mrb_state *mrb, mrb_value self)
+{
+  struct RString *s = mrb_str_ptr(self);
+  mrb_int len = RSTR_LEN(s);
+  mrb_int start = 0;
+  mrb_int end = len;
+  mrb_bool changed = FALSE;
+
+  mrb_check_frozen(mrb, mrb_obj_ptr(self));
+  /* Whitespace is ASCII, so the cuts below land where a character ends and
+     what the rest is read as stands. */
+  mrb_str_modify_keep_cr(mrb, s);
+  char *ptr = RSTR_PTR(s);
+
+  /* Find first non-whitespace character */
+  while (start < len && is_whitespace(ptr[start])) {
+    start++;
+  }
+
+  /* Find last non-whitespace character */
+  while (end > start && is_whitespace(ptr[end - 1])) {
+    end--;
+  }
+
+  /* Check if any changes needed */
+  if (start > 0) {
+    changed = TRUE;
+    if (start < end) {
+      memmove(ptr, ptr + start, end - start);
+    }
+  }
+
+  if (end != len) {
+    changed = TRUE;
+  }
+
+  if (!changed) {
+    return mrb_nil_value();
+  }
+
+  /* Set new length */
+  RSTR_SET_LEN(s, end - start);
+  ptr[end - start] = '\0';
+
+  return self;
+}
+
+/* Internal fast path for String#chars - returns array of individual characters */
+static mrb_value
+str_chars_ary(mrb_state *mrb, mrb_value self)
+{
+  struct RString *s = mrb_str_ptr(self);
+  const char *p = RSTR_PTR(s);
+  const char *e = p + RSTR_LEN(s);
+  /* the count comes first: it is the exact capacity, and where every byte is
+     ASCII it also settles at 7BIT the answer the walk reads */
+  mrb_value result = mrb_ary_new_capa(mrb, mrb_str_char_len(mrb, self));
+  /* Saved after `result`, so restoring keeps it. Each piece is unreachable
+     from anything but the arena until it is pushed, and reachable from
+     `result` after, so the arena has no more to say about it: without the
+     restore a string of more than MRB_GC_ARENA_SIZE characters leaves that
+     many pieces in an arena sized for 100, which is what `str_lines()` below
+     avoids the same way. */
+  int ai = mrb_gc_arena_save(mrb);
+
+#ifdef MRB_UTF8_STRING
+  if (!RSTR_SINGLE_BYTE_P(s)) {
+    while (p < e) {
+      mrb_int char_len = mrb_utf8len(p, e);
+      mrb_ary_push(mrb, result, mrb_str_new(mrb, p, char_len));
+      p += char_len;
+      mrb_gc_arena_restore(mrb, ai);
+    }
+    return result;
+  }
+#endif
+
+  /* one character per byte; a piece of a byte-read string is read the same
+     way, so the marking goes with each one */
+  while (p < e) {
+    mrb_value piece = mrb_str_new(mrb, p, 1);
+    RSTR_ENC_COPY(mrb_str_ptr(piece), s);
+    mrb_ary_push(mrb, result, piece);
+    p++;
+    mrb_gc_arena_restore(mrb, ai);
+  }
+  return result;
+}
+
+/*
+ *  call-seq:
+ *     str.ljust(integer, padstr=' ')   -> new_str
+ *
+ *  If integer is greater than the length of str, returns a new
+ *  String of length integer with str left justified and padded with padstr;
+ *  otherwise, returns str.
+ */
+static mrb_value
+str_ljust_core(mrb_state *mrb, mrb_value self)
+{
+  mrb_int width;
+  mrb_value padstr = mrb_str_new_lit(mrb, " ");
+
+  mrb_get_args(mrb, "i|S", &width, &padstr);
+
+  if (RSTRING_LEN(padstr) == 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "zero width padding");
+  }
+
+  mrb_int char_len = mrb_str_char_len(mrb, self);
+  if (width <= char_len) {
+    return mrb_str_dup(mrb, self);
+  }
+
+  mrb_int padsize = width - char_len;
+  mrb_int pad_char_len = mrb_str_char_len(mrb, padstr);
+  if (pad_char_len == 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "zero width padding");
+  }
+
+  /* Build padding string by repeating padstr */
+  mrb_value padding = mrb_str_new_lit(mrb, "");
+  mrb_int chars_needed = padsize;
+  while (chars_needed > 0) {
+    if (chars_needed >= pad_char_len) {
+      mrb_str_cat_str(mrb, padding, padstr);
+      chars_needed -= pad_char_len;
+    }
+    else {
+      /* Need partial padding - use substr to get exact characters */
+      mrb_value partial = mrb_str_substr(mrb, padstr, 0, chars_needed);
+      mrb_str_cat_str(mrb, padding, partial);
+      chars_needed = 0;
+    }
+  }
+
+  return mrb_str_cat_str(mrb, mrb_str_dup(mrb, self), padding);
+}
+
+/*
+ *  call-seq:
+ *     str.rjust(integer, padstr=' ')   -> new_str
+ *
+ *  If integer is greater than the length of str, returns a new
+ *  String of length integer with str right justified and padded with padstr;
+ *  otherwise, returns str.
+ */
+static mrb_value
+str_rjust_core(mrb_state *mrb, mrb_value self)
+{
+  mrb_int width;
+  mrb_value padstr = mrb_str_new_lit(mrb, " ");
+
+  mrb_get_args(mrb, "i|S", &width, &padstr);
+
+  if (RSTRING_LEN(padstr) == 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "zero width padding");
+  }
+
+  mrb_int char_len = mrb_str_char_len(mrb, self);
+  if (width <= char_len) {
+    return mrb_str_dup(mrb, self);
+  }
+
+  mrb_int padsize = width - char_len;
+  mrb_int pad_char_len = mrb_str_char_len(mrb, padstr);
+  if (pad_char_len == 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "zero width padding");
+  }
+
+  /* Build padding string by repeating padstr */
+  mrb_value padding = mrb_str_new_lit(mrb, "");
+  mrb_int chars_needed = padsize;
+  while (chars_needed > 0) {
+    if (chars_needed >= pad_char_len) {
+      mrb_str_cat_str(mrb, padding, padstr);
+      chars_needed -= pad_char_len;
+    }
+    else {
+      /* Need partial padding - use substr to get exact characters */
+      mrb_value partial = mrb_str_substr(mrb, padstr, 0, chars_needed);
+      mrb_str_cat_str(mrb, padding, partial);
+      chars_needed = 0;
+    }
+  }
+
+  mrb_value result = mrb_str_cat_str(mrb, padding, self);
+  /* the padded string is the receiver's bytes in wider clothes, so it is
+     read the way the receiver was, ASCII bytes and all */
+  if (RSTR_BINARY_P(mrb_str_ptr(self))) {
+    RSTR_ENCODING_SET(mrb_str_ptr(result), MRB_STR_ENCODING_BINARY);
+  }
+  return result;
+}
+
+/*
+ *  call-seq:
+ *     str.center(width, padstr=' ')   -> new_str
+ *
+ *  Centers str in width. If width is greater than the length of str,
+ *  returns a new String of length width with str centered and padded with
+ *  padstr; otherwise, returns str.
+ */
+static mrb_value
+str_center_core(mrb_state *mrb, mrb_value self)
+{
+  mrb_int width;
+  mrb_value padstr = mrb_str_new_lit(mrb, " ");
+
+  mrb_get_args(mrb, "i|S", &width, &padstr);
+
+  if (RSTRING_LEN(padstr) == 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "zero width padding");
+  }
+
+  mrb_int char_len = mrb_str_char_len(mrb, self);
+  if (width <= char_len) {
+    return mrb_str_dup(mrb, self);
+  }
+
+  mrb_int total_pad = width - char_len;
+  mrb_int left_pad = total_pad / 2;
+  mrb_int right_pad = total_pad - left_pad;
+
+  mrb_int pad_char_len = mrb_str_char_len(mrb, padstr);
+  if (pad_char_len == 0) {
+    mrb_raise(mrb, E_ARGUMENT_ERROR, "zero width padding");
+  }
+
+  /* Build left padding */
+  mrb_value left_padding = mrb_str_new_lit(mrb, "");
+  mrb_int chars_needed = left_pad;
+  while (chars_needed > 0) {
+    if (chars_needed >= pad_char_len) {
+      mrb_str_cat_str(mrb, left_padding, padstr);
+      chars_needed -= pad_char_len;
+    }
+    else {
+      mrb_value partial = mrb_str_substr(mrb, padstr, 0, chars_needed);
+      mrb_str_cat_str(mrb, left_padding, partial);
+      chars_needed = 0;
+    }
+  }
+
+  /* Build right padding */
+  mrb_value right_padding = mrb_str_new_lit(mrb, "");
+  chars_needed = right_pad;
+  while (chars_needed > 0) {
+    if (chars_needed >= pad_char_len) {
+      mrb_str_cat_str(mrb, right_padding, padstr);
+      chars_needed -= pad_char_len;
+    }
+    else {
+      mrb_value partial = mrb_str_substr(mrb, padstr, 0, chars_needed);
+      mrb_str_cat_str(mrb, right_padding, partial);
+      chars_needed = 0;
+    }
+  }
+
+  mrb_value result = mrb_str_cat_str(mrb, left_padding, self);
+  result = mrb_str_cat_str(mrb, result, right_padding);
+  /* the padded string is the receiver's bytes in wider clothes, so it is
+     read the way the receiver was, ASCII bytes and all */
+  if (RSTR_BINARY_P(mrb_str_ptr(self))) {
+    RSTR_ENCODING_SET(mrb_str_ptr(result), MRB_STR_ENCODING_BINARY);
+  }
+  return result;
+}
+
+static mrb_value
+mrb_str_slice_bang(mrb_state *mrb, mrb_value self)
+{
+  mrb_check_frozen(mrb, mrb_obj_ptr(self));
+
+  mrb_value arg1, arg2;
+  mrb_int argc = mrb_get_args(mrb, "o|o", &arg1, &arg2);
+
+  struct RString *str = mrb_str_ptr(self);
+  const char *ptr = RSTRING_PTR(self);
+
+  mrb_int str_len = mrb_str_char_len(mrb, self);
+
+  mrb_int beg, len;
+
+  if (argc == 1) {
+    if (mrb_string_p(arg1)) {
+      /* see String#index: a needle that spells no character is found nowhere */
+      if (!mrb_str_valid_encoding_p(mrb, arg1)) return mrb_nil_value();
+      mrb_int pos = mrb_str_index(mrb, self, RSTRING_PTR(arg1), RSTRING_LEN(arg1), 0);
+      if (pos == -1) return mrb_nil_value();
+      /* The search runs over bytes, so a match may start inside a character;
+         mrb_str_byte_to_char() answers -1 there, and a match no character
+         index reaches is no match. */
+      beg = mrb_str_byte_to_char(mrb, self, pos);
+      if (beg < 0) return mrb_nil_value();
+      len = mrb_str_char_len(mrb, arg1);
+    }
+    else if (mrb_range_p(arg1)) {
+      if (mrb_range_beg_len(mrb, arg1, &beg, &len, str_len, TRUE) != MRB_RANGE_OK) {
+        return mrb_nil_value();
+      }
+    }
+    else {
+      beg = mrb_as_int(mrb, arg1);
+      if (beg < 0) beg += str_len;
+      if (beg < 0 || beg >= str_len) return mrb_nil_value();
+      len = 1;
+    }
+  }
+  else { // argc == 2
+    beg = mrb_as_int(mrb, arg1);
+    len = mrb_as_int(mrb, arg2);
+    if (beg < 0) beg += str_len;
+    if (len < 0) return mrb_nil_value();
+    if (beg < 0 || beg > str_len) return mrb_nil_value();
+  }
+
+  if (beg > str_len) return mrb_nil_value();
+  mrb_int end;
+  if (mrb_int_add_overflow(beg, len, &end) || end > str_len) {
+    len = str_len - beg;
+  }
+  if (len < 0) len = 0;
+
+  mrb_int byte_beg = mrb_str_char_to_byte(mrb, self, 0, beg);
+  mrb_int byte_len = mrb_str_char_to_byte(mrb, self, byte_beg, len);
+
+  mrb_int byte_end;
+  if (byte_beg < 0 || byte_beg > RSTRING_LEN(self) ||
+      mrb_int_add_overflow(byte_beg, byte_len, &byte_end) || byte_end > RSTRING_LEN(self)) {
+    return mrb_nil_value();
+  }
+
+  mrb_value result = mrb_str_new(mrb, RSTRING_PTR(self) + byte_beg, byte_len);
+  /* the piece cut out is a subrange of the receiver's bytes, read the same
+     way; copied rather than shared, since the memmove below would slide the
+     receiver's remaining bytes through a shared buffer */
+  RSTR_ENC_COPY(mrb_str_ptr(result), str);
+
+  mrb_str_modify(mrb, str);
+  ptr = RSTRING_PTR(self);
+  memmove((char*)ptr + byte_beg, ptr + byte_beg + byte_len, RSTRING_LEN(self) - byte_beg - byte_len);
+  RSTR_SET_LEN(str, RSTRING_LEN(self) - byte_len);
+
+  return result;
+}
+
+/*
+ *  call-seq:
+ *     string.clear    ->  string
+ *
+ *  Makes string empty.
+ *
+ *     a = "abcde"
+ *     a.clear    #=> ""
+ */
+static mrb_value
+str_clear(mrb_state *mrb, mrb_value self)
+{
+  struct RString *s = mrb_str_ptr(self);
+  mrb_str_modify(mrb, s);
+  RSTR_SET_LEN(s, 0);
+  return self;
+}
+
+/* A piece cut out of a string holds nothing but bytes of it, so it is read the
+   way the string is. An empty piece stands for a place in the string and is
+   read the same way, having no bytes to say otherwise. */
+static mrb_value
+str_cut_piece(mrb_state *mrb, mrb_value str, const char *p, mrb_int len)
+{
+  mrb_value piece = mrb_str_new(mrb, p, len);
+  RSTR_ENC_COPY(mrb_str_ptr(piece), mrb_str_ptr(str));
+  return piece;
+}
+
+/*
+ *  call-seq:
+ *     str.partition(sep) -> [head, sep, tail]
+ *
+ *  Searches for the first occurrence of `sep` in `str`. If `sep` is found,
+ *  returns a 3-element array containing the part of `str` before `sep`,
+ *  `sep` itself, and the part of `str` after `sep`.
+ *
+ *  If `sep` is not found, returns a 3-element array containing `str`,
+ *  an empty string, and an empty string.
+ *
+ *     "hello world".partition(" ")   #=> ["hello", " ", "world"]
+ *     "hello world".partition("o")   #=> ["hell", "o", " world"]
+ *     "hello world".partition("x")   #=> ["hello world", "", ""]
+ */
+static mrb_value
+str_partition(mrb_state *mrb, mrb_value self)
+{
+  mrb_value sep;
+  mrb_get_args(mrb, "S", &sep);
+
+  mrb_int self_len = RSTRING_LEN(self);
+  mrb_int sep_len = RSTRING_LEN(sep);
+  const char *self_ptr = RSTRING_PTR(self);
+  const char *sep_ptr = RSTRING_PTR(sep);
+
+  mrb_value result_ary = mrb_ary_new_capa(mrb, 3);
+
+  if (sep_len == 0) {
+    mrb_ary_push(mrb, result_ary, str_cut_piece(mrb, self, self_ptr, 0));
+    mrb_ary_push(mrb, result_ary, mrb_str_dup(mrb, sep));
+    mrb_ary_push(mrb, result_ary, mrb_str_dup(mrb, self));
+    return result_ary;
+  }
+
+  const char *found_ptr = NULL;
+  /* A separator whose bytes are not the encoding it is taken to be in
+     splits nothing, the way one is found nowhere by String#index. */
+  if (mrb_str_valid_encoding_p(mrb, sep)) {
+    for (mrb_int i = 0; i <= self_len - sep_len; ++i) {
+      if (memcmp(self_ptr + i, sep_ptr, sep_len) == 0) {
+        found_ptr = self_ptr + i;
+        break;
+      }
+    }
+  }
+
+  if (found_ptr) {
+    mrb_int pre_len = found_ptr - self_ptr;
+    mrb_int post_len = self_len - pre_len - sep_len;
+
+    mrb_ary_push(mrb, result_ary, str_cut_piece(mrb, self, self_ptr, pre_len));
+    mrb_ary_push(mrb, result_ary, mrb_str_dup(mrb, sep));
+    mrb_ary_push(mrb, result_ary, str_cut_piece(mrb, self, found_ptr + sep_len, post_len));
+  }
+  else {
+    mrb_ary_push(mrb, result_ary, mrb_str_dup(mrb, self));
+    mrb_ary_push(mrb, result_ary, str_cut_piece(mrb, self, self_ptr, 0));
+    mrb_ary_push(mrb, result_ary, str_cut_piece(mrb, self, self_ptr, 0));
+  }
+
+  return result_ary;
+}
+
+/*
+ *  call-seq:
+ *     str.rpartition(sep) -> [head, sep, tail]
+ *
+ *  Searches for the last occurrence of `sep` in `str`. If `sep` is found,
+ *  returns a 3-element array containing the part of `str` before `sep`,
+ *  `sep` itself, and the part of `str` after `sep`.
+ *
+ *  If `sep` is not found, returns a 3-element array containing an empty string,
+ *  an empty string, and `str`.
+ *
+ *     "hello world".rpartition(" ")   #=> ["hello", " ", "world"]
+ *     "hello world".rpartition("o")   #=> ["hello w", "o", "rld"]
+ *     "hello world".rpartition("x")   #=> ["", "", "hello world"]
+ */
+static mrb_value
+str_rpartition(mrb_state *mrb, mrb_value self)
+{
+  mrb_value sep;
+  mrb_get_args(mrb, "S", &sep);
+
+  mrb_int self_len = RSTRING_LEN(self);
+  mrb_int sep_len = RSTRING_LEN(sep);
+  const char *self_ptr = RSTRING_PTR(self);
+  const char *sep_ptr = RSTRING_PTR(sep);
+
+  mrb_value result_ary = mrb_ary_new_capa(mrb, 3);
+
+  if (sep_len == 0) {
+    mrb_ary_push(mrb, result_ary, mrb_str_dup(mrb, self));
+    mrb_ary_push(mrb, result_ary, mrb_str_dup(mrb, sep));
+    mrb_ary_push(mrb, result_ary, str_cut_piece(mrb, self, self_ptr, 0));
+    return result_ary;
+  }
+
+  const char *found_ptr = NULL;
+  /* A separator whose bytes are not the encoding it is taken to be in
+     splits nothing, the way one is found nowhere by String#index. */
+  if (mrb_str_valid_encoding_p(mrb, sep)) {
+    for (mrb_int i = self_len - sep_len; i >= 0; --i) {
+      if (memcmp(self_ptr + i, sep_ptr, sep_len) == 0) {
+        found_ptr = self_ptr + i;
+        break;
+      }
+    }
+  }
+
+  if (found_ptr) {
+    mrb_int pre_len = found_ptr - self_ptr;
+    mrb_int post_len = self_len - pre_len - sep_len;
+
+    mrb_ary_push(mrb, result_ary, str_cut_piece(mrb, self, self_ptr, pre_len));
+    mrb_ary_push(mrb, result_ary, mrb_str_dup(mrb, sep));
+    mrb_ary_push(mrb, result_ary, str_cut_piece(mrb, self, found_ptr + sep_len, post_len));
+  }
+  else {
+    mrb_ary_push(mrb, result_ary, str_cut_piece(mrb, self, self_ptr, 0));
+    mrb_ary_push(mrb, result_ary, str_cut_piece(mrb, self, self_ptr, 0));
+    mrb_ary_push(mrb, result_ary, mrb_str_dup(mrb, self));
+  }
+
+  return result_ary;
+}
+
+/*
+ *  call-seq:
+ *     str.insert(index, other_str)   -> str
+ *
+ *  Inserts *other_str* before the character at the given
+ *  *index*, modifying *str*. Negative indices count from the
+ *  end of the string, and insert <em>after</em> the given character.
+ *  The intent is insert *aString* so that it starts at the given
+ *  *index*.
+ *
+ *     "abcd".insert(0, 'X')    #=> "Xabcd"
+ *     "abcd".insert(3, 'X')    #=> "abcXd"
+ *     "abcd".insert(4, 'X')    #=> "abcdX"
+ *     "abcd".insert(-3, 'X')   #=> "abXcd"
+ *     "abcd".insert(-1, 'X')   #=> "abcdX"
+ */
+static mrb_value
+str_insert(mrb_state *mrb, mrb_value self)
+{
+  mrb_int idx;
+  mrb_value str_to_insert;
+  mrb_get_args(mrb, "iS", &idx, &str_to_insert);
+
+  struct RString *s = mrb_str_ptr(self);
+  mrb_int self_len = RSTR_LEN(s);
+  mrb_int insert_len = RSTRING_LEN(str_to_insert);
+
+  mrb_check_frozen(mrb, s);
+
+  if (idx < 0) {
+    idx = self_len + idx + 1;
+  }
+
+  if (idx < 0 || idx > self_len) {
+    mrb_raisef(mrb, E_INDEX_ERROR, "index %S out of string", mrb_int_value(mrb, idx));
+  }
+
+  /* Inserting at the end is an append: it writes nothing any sharer of the
+     buffer can see, so mrb_str_cat() may grow the string inside that buffer
+     where mrb_str_modify() below would copy the whole of it first. */
+  if (idx == self_len) {
+    mrb_str_cat(mrb, self, RSTRING_PTR(str_to_insert), (size_t)insert_len);
+    str_mark_spliced_bytes(self, str_to_insert);
+    return self;
+  }
+
+  mrb_str_modify(mrb, s);
+  mrb_str_resize(mrb, self, self_len + insert_len);
+
+  char *p = RSTRING_PTR(self);
+  memmove(p + idx + insert_len, p + idx, self_len - idx);
+  /* The receiver inserted into itself is read from the same buffer, and the
+     bytes it is copied over are its own, so the two ranges overlap. */
+  memmove(p + idx, RSTRING_PTR(str_to_insert), insert_len);
+  str_mark_spliced_bytes(self, str_to_insert);
+
+  return self;
+}
+
+/*
+ *  call-seq:
+ *     str.prepend(*other_str)   -> str
+ *
+ *  Prepend---Prepend the given strings to *str*.
+ *
+ *     a = "world"
+ *     a.prepend("hello ") #=> "hello world"
+ *     a                   #=> "hello world"
+ *
+ *  Multiple arguments are prepended in order:
+ *
+ *     a = "world"
+ *     a.prepend("hello ", "beautiful ") #=> "hello beautiful world"
+ */
+static mrb_value
+str_prepend(mrb_state *mrb, mrb_value self)
+{
+  mrb_value *argv;
+  mrb_int argc;
+  mrb_get_args(mrb, "*", &argv, &argc);
+
+  struct RString *s = mrb_str_ptr(self);
+  /* Ahead of the return for no arguments below: prepending nothing is still
+     a prepend, and a frozen receiver answers FrozenError either way. */
+  mrb_check_frozen(mrb, s);
+
+  if (argc == 0) {
+    return self;
+  }
+
+  /* Calculate total length needed for all prepended strings */
+  mrb_int total_prepend_len = 0;
+  for (mrb_int i = 0; i < argc; i++) {
+    mrb_ensure_string_type(mrb, argv[i]);
+    total_prepend_len += RSTRING_LEN(argv[i]);
+  }
+
+  if (total_prepend_len == 0) {
+    return self;
+  }
+
+  mrb_int self_len = RSTRING_LEN(self);
+  mrb_str_modify(mrb, s);
+  mrb_str_resize(mrb, self, self_len + total_prepend_len);
+
+  char *p = RSTRING_PTR(self);
+
+  /* Move original content to the end. The original self data now lives
+     at p + total_prepend_len, which we use as the source for any
+     self-referencing arguments (e.g., s.prepend(s, s)) to avoid reading
+     data that has already been overwritten by earlier copies. */
+  memmove(p + total_prepend_len, p, self_len);
+
+  /* Copy prepended strings in order */
+  mrb_int offset = 0;
+  for (mrb_int i = 0; i < argc; i++) {
+    const char *src;
+    mrb_int arg_len;
+    if (mrb_obj_eq(mrb, self, argv[i])) {
+      src = p + total_prepend_len;
+      arg_len = self_len;
+    }
+    else {
+      src = RSTRING_PTR(argv[i]);
+      arg_len = RSTRING_LEN(argv[i]);
+    }
+    if (arg_len > 0) {
+      memcpy(p + offset, src, arg_len);
+      offset += arg_len;
+    }
+    str_mark_spliced_bytes(self, argv[i]);
+  }
+
+  return self;
+}
+
+/* ---------------------------*/
+static const mrb_mt_entry string_ext_rom_entries[] = {
+  MRB_MT_ENTRY(mrb_str_dump,        MRB_SYM(dump),            MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_swapcase_bang,   MRB_SYM_B(swapcase),      MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(mrb_str_slice_bang,  MRB_SYM_B(slice),         MRB_ARGS_ARG(1,1)),
+  MRB_MT_ENTRY(str_swapcase,        MRB_SYM(swapcase),        MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_clear,           MRB_SYM(clear),           MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_concat_m,        MRB_OPSYM(lshift),        MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_concat_m,        MRB_SYM(concat),          MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_append_as_bytes, MRB_SYM(append_as_bytes), MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_count,           MRB_SYM(count),           MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_tr_m,            MRB_SYM(tr),              MRB_ARGS_REQ(2)),
+  MRB_MT_ENTRY(str_partition,       MRB_SYM(partition),       MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_rpartition,      MRB_SYM(rpartition),      MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_insert,          MRB_SYM(insert),          MRB_ARGS_REQ(2)),
+  MRB_MT_ENTRY(str_prepend,         MRB_SYM(prepend),         MRB_ARGS_REST()),
+  MRB_MT_ENTRY(str_tr_bang,         MRB_SYM_B(tr),            MRB_ARGS_REQ(2)),
+  MRB_MT_ENTRY(str_tr_s,            MRB_SYM(tr_s),            MRB_ARGS_REQ(2)),
+  MRB_MT_ENTRY(str_tr_s_bang,       MRB_SYM_B(tr_s),          MRB_ARGS_REQ(2)),
+  MRB_MT_ENTRY(str_squeeze_m,       MRB_SYM(squeeze),         MRB_ARGS_OPT(1)),
+  MRB_MT_ENTRY(str_squeeze_bang,    MRB_SYM_B(squeeze),       MRB_ARGS_OPT(1)),
+  MRB_MT_ENTRY(str_delete_m,        MRB_SYM(delete),          MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_delete_bang,     MRB_SYM_B(delete),        MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_start_with,      MRB_SYM_Q(start_with),    MRB_ARGS_REST()),
+  MRB_MT_ENTRY(str_end_with,        MRB_SYM_Q(end_with),      MRB_ARGS_REST()),
+  MRB_MT_ENTRY(str_hex,             MRB_SYM(hex),             MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_oct,             MRB_SYM(oct),             MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_chr,             MRB_SYM(chr),             MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_succ,            MRB_SYM(succ),            MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_succ_bang,       MRB_SYM_B(succ),          MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_succ,            MRB_SYM(next),            MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_succ_bang,       MRB_SYM_B(next),          MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_ord,             MRB_SYM(ord),             MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_del_prefix_bang, MRB_SYM_B(delete_prefix), MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_del_prefix,      MRB_SYM(delete_prefix),   MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_del_suffix_bang, MRB_SYM_B(delete_suffix), MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_del_suffix,      MRB_SYM(delete_suffix),   MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_casecmp,         MRB_SYM(casecmp),         MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_casecmp_p,       MRB_SYM_Q(casecmp),       MRB_ARGS_REQ(1)),
+  MRB_MT_ENTRY(str_uplus,           MRB_OPSYM(plus),          MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_uminus,          MRB_OPSYM(minus),         MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_ascii_only_p,    MRB_SYM_Q(ascii_only),    MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_b,               MRB_SYM(b),               MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_lines,           MRB_SYM(__lines),         MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_codepoints,      MRB_SYM(__codepoints),    MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_scrub_core,      MRB_SYM(__scrub),         MRB_ARGS_OPT(1)),
+  MRB_MT_ENTRY(str_scrub_chunks,    MRB_SYM(__scrub_chunks),  MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_lstrip,          MRB_SYM(lstrip),          MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_rstrip,          MRB_SYM(rstrip),          MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_strip,           MRB_SYM(strip),           MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_lstrip_bang,     MRB_SYM_B(lstrip),        MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_rstrip_bang,     MRB_SYM_B(rstrip),        MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_strip_bang,      MRB_SYM_B(strip),         MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_chars_ary,       MRB_SYM(__chars),         MRB_ARGS_NONE()),
+  MRB_MT_ENTRY(str_ljust_core,      MRB_SYM(ljust),           MRB_ARGS_ARG(1,1)),
+  MRB_MT_ENTRY(str_rjust_core,      MRB_SYM(rjust),           MRB_ARGS_ARG(1,1)),
+  MRB_MT_ENTRY(str_center_core,     MRB_SYM(center),          MRB_ARGS_ARG(1,1)),
+};
+
+void
+mrb_mruby_string_ext_gem_init(mrb_state* mrb)
+{
+  struct RClass *s = mrb->string_class;
+
+  MRB_MT_INIT_ROM(mrb, s, string_ext_rom_entries);
+  mrb_define_method_id(mrb, mrb->integer_class, MRB_SYM(chr), int_chr, MRB_ARGS_NONE()|MRB_ARGS_OPT(1));
+}
+
+void
+mrb_mruby_string_ext_gem_final(mrb_state* mrb)
+{
+}
