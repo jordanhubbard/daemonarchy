@@ -1,0 +1,24 @@
+{
+ "kind": "tarball",
+ "url": "https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/qtmultimedia-everywhere-src-6.11.3.tar.xz",
+ "sha256": "3d172de9bdd137686c3871762a4adff988a1ec0faec15df0c4560cfc417288e6",
+ "strip_prefix": "qtmultimedia-everywhere-src-6.11.3",
+ "version": "6.11.3",
+ "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+ "origin": "multimedia/qt6-multimedia (daemonarchy-ports eaf559d3b573a0936f66a261b264234de4fb0b22)",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-cmake_FindFFmpeg.cmake",
+  "patches/patch-src_CMakeLists.txt",
+  "patches/patch-src_multimedia_CMakeLists.txt",
+  "patches/patch-src_multimedia_configure.cmake",
+  "patches/patch-src_multimedia_pipewire_qpipewire__instance.cpp",
+  "patches/patch-src_multimedia_pipewire_qpipewire__propertydict.cpp",
+  "patches/patch-src_multimedia_pipewire_qpipewire__support.cpp",
+  "patches/patch-src_multimedia_pipewire_qpipewire__symbolloader.cpp",
+  "patches/patch-src_plugins_multimedia_ffmpeg_CMakeLists.txt",
+  "patches/patch-src_plugins_multimedia_ffmpeg_cmake_QtAddFFmpegStubs.cmake",
+  "patches/patch-src_plugins_multimedia_ffmpeg_qv4l2camera__p.h"
+ ],
+ "result_digest": "3cc67d86ba8c30dbca0ac839951c7723721c0c2b1991cc6009ddd9c38764ab84"
+}
