@@ -315,6 +315,33 @@ The web pages are in [Using the farm](#using-the-farm-agent-quick-start).
 when that worker has a `"farmd"` endpoint in the untracked config, and falls back to the ssh path on `farmctl` exit 3 or 4;
 `sync` still goes over ssh. Pulling cost-weighted shares from a queue instead of pre-splitting them is a later change.
 
+## Fleet web UI as a LAN service
+
+`farmctl fleet monitor --supervise` (and `fleet serve` over a registry) serve one page for the whole farm, static HTML and JS in
+the binary, no external resources: `/` lists every worker (version, os, cpu, memory and disk bars, running over **max simultaneous
+jobs**, backlog, accepting or draining, back-pressure state) and every running and queued job; `/worker/NAME` is one worker in
+detail (load, running, queued and recently finished tasks with states, kinds, limits, runner, features); both refresh on their
+own (3 to 4 s). `/api/fleet`, `/api/fleet/worker/NAME` and `/.well-known/farmd-fleet` (service, title, URL from the Host header,
+read-only flag) are the JSON behind them. A worker that is down or not on farmd yet stays in the list as unreachable with its
+registry `note` (`--note NAME=TEXT`, or `farmd_note` in the farm config) and never fails the page. `--supervise` registers every
+worker of the farm.py-style config, keeps its ssh tunnel up (a dead tunnel is restarted after 10 s, with ssh keepalives), and
+`--tunnel-base N` picks local ports that do not collide with other tunnels.
+
+`scripts/fleet/farmd-fleet-service-install.sh install FARMCTL FARM-CONFIG [--listen 0.0.0.0:8099] [-- FARMCTL-ARGS]` installs it as
+a systemd **user** service (`farmd-fleet.service`, `Restart=always`, lingering enabled so it survives logout) with `--mdns`, which
+announces `_farmd-fleet._tcp.local` (TXT `path=/`, `readonly`, `title`); `farmctl` browsers and any DNS-SD client find it, and the
+page itself shows its own URL. Stop it with `systemctl --user stop farmd-fleet`; the script's `uninstall` removes it.
+
+**Exposure, plainly.** On the LAN the page is an unauthenticated, read-only view: anyone who can reach the port sees worker
+names, load, versions and the job list (task kind, redacted arguments, client name, labels). It shows no endpoint, no ssh
+command or key path, no token file path, and nothing of a task's environment or inputs. Task arguments and label values are
+passed through `redact_arg` first: a value after a flag that names a secret (`--token X`), `KEY=VALUE` with a secret-looking key,
+`Authorization`/`Bearer`, credentials in a URL, well-known token prefixes and long opaque letter-and-digit strings become `***`
+(a heuristic, not a guarantee: do not put secrets in task arguments). There are no submit, drain or cancel controls unless
+`--controls` is given, and that is refused unless the listener is loopback and `--controls-token-file FILE` (mode 0600) holds a
+token that the page sends as a bearer. For more than a trusted LAN, bind to one interface, put it behind an ssh tunnel, or serve
+it from a farmd-style TLS listener (#913) in front; the page does not terminate TLS itself.
+
 ## Runners
 
 `runner` in the configuration selects how a task's process tree is confined (`runner.cpp`); `/v1/capabilities` reports it and lists
@@ -355,7 +382,7 @@ port forwards are reached through the registry and ssh tunnels instead.
 ## Build and test
 
 No make. `system/farmd-cpp/BUILD.bazel` has `farmd_core`, `farmd`, `farmctl` and one `cc_test` per area: `scheduler_test`,
-`farm_test`, `api_test`, `config_file_test`, `tls_test`, `runner_test`, `mdns_test`, `farmctl_test`, `ui_test`, `monitor_test`, `update_test`, `integration_test` and
+`farm_test`, `api_test`, `config_file_test`, `tls_test`, `runner_test`, `mdns_test`, `fleet_ui_test`, `farmctl_test`, `ui_test`, `monitor_test`, `update_test`, `integration_test` and
 `rollout_test` (the last four start real processes on loopback and are tagged `no-sandbox`). `bazel test //system/farmd-cpp:all`
 on Linux and `bazel test --config=freebsd //system/farmd-cpp:all` on FreeBSD. Lua comes from `//pkgs/lang/lua:lua54_a`.
 

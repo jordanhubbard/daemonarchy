@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // farmctl: command line client for farmd (also installed as farmc). Minimal verb set: submit, wait, logs, cancel, status.
 #include <signal.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #include <cstdio>
 #include <cstdlib>
 #include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <map>
+#include <thread>
+#include <vector>
 #include <csignal>
 #include <cstring>
 #include <fcntl.h>
@@ -46,6 +52,9 @@ const char* kUsageText =
     "  fleet update --bundle FILE --version V [--sig FILE]   push to every registry worker, one at a time, waiting for each to come back\n"
     "  fleet discover [--seconds S] [--json]   find farmd nodes that announce themselves over mDNS (--json prints a registry for --registry)\n"
     "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a farm.py config, then serve the fleet page\n"
+    "                         [--supervise] list every worker and keep its tunnel up (a service); [--tunnel-base PORT] [--note NAME=TEXT]...\n"
+    "                         serve and monitor: [--listen HOST:PORT] (0.0.0.0:8099 for the LAN) [--mdns [--name N]] announce _farmd-fleet._tcp\n"
+    "                         [--controls --controls-token-file FILE] drain/cancel buttons; only with a loopback --listen\n"
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
     "  fleet status|serve     all workers of a registry: table, or a web page (serve --listen HOST:PORT [--controls])\n"
     "                         --discover adds the nodes found over mDNS (--seconds S, default 2) to, or stands in for, the registry\n"
@@ -173,71 +182,162 @@ int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::
 volatile sig_atomic_t g_stop = 0;
 void on_term(int) { g_stop = 1; }
 
-int fleet_monitor(const std::string& cfgpath, const std::string& listen, bool controls) {
+struct ServeOpts {
+  std::string listen = "127.0.0.1:8099", token_file, name, title;
+  bool controls = false, mdns = false;
+  std::vector<std::string> mdns_addresses;
+  MdnsOptions mdns_opt;
+  std::map<std::string, std::string> notes;   // worker name -> note
+  int tunnel_base = 0;                        // monitor: local ports from here (0: the farm config's)
+  bool supervise = false;                     // monitor: register every worker, keep its tunnel up
+};
+
+bool loopback_host(const std::string& listen) {
+  std::string h = listen.substr(0, listen.rfind(':'));
+  return h.rfind("127.", 0) == 0 || h == "localhost" || h == "[::1]" || h == "::1";
+}
+
+// Controls are for the operator at this host only: a token file and a loopback listener, or they stay off.
+bool check_controls(const ServeOpts& o, Fleet* fleet, std::string* err) {
+  fleet->controls = o.controls;
+  if (!o.controls) return true;
+  if (!loopback_host(o.listen)) { *err = "--controls needs a loopback --listen (the LAN view is read-only)"; return false; }
+  if (o.token_file.empty()) { *err = "--controls needs --controls-token-file FILE (mode 0600)"; return false; }
+  struct stat st;
+  if (stat(o.token_file.c_str(), &st) != 0) { *err = "cannot read " + o.token_file; return false; }
+  if (st.st_mode & 077) { *err = o.token_file + " must not be readable by others (chmod 600)"; return false; }
+  fleet->controls_token = read_token(o.token_file);
+  if (fleet->controls_token.empty()) { *err = o.token_file + " is empty"; return false; }
+  return true;
+}
+
+// Serves the fleet page until a signal; announces it over mDNS when asked. 0 when stopped by a signal.
+int serve_fleet(Fleet& fleet, const ServeOpts& o, const char* tail) {
+  std::string err;
+  if (!o.title.empty()) fleet.title = o.title;
+  HttpServer srv([&fleet](const Request& rq) { return fleet.handle(rq); });
+  if (!srv.listen_tcp(o.listen, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kError; }
+  srv.start();
+  std::string host = o.listen.substr(0, o.listen.rfind(':'));
+  if (host.empty() || host == "0.0.0.0") host = "127.0.0.1";
+  printf("fleet page at http://%s:%d/ (%zu workers, %s)%s\n", host.c_str(), srv.port(), fleet.workers().size(), o.controls ? "controls on" : "read-only", tail);
+  fflush(stdout);
+  MdnsAnnouncer ann;
+  if (o.mdns) {
+    MdnsService svc;
+    svc.type = kMdnsFleetService;
+    char hn[256] = "fleet";
+    gethostname(hn, sizeof hn);
+    std::string inst = o.name.empty() ? std::string(hn).substr(0, std::string(hn).find('.')) : o.name;
+    for (auto& ch : inst) if (!isalnum(static_cast<unsigned char>(ch)) && ch != '-' && ch != '_') ch = '-';
+    svc.instance = inst; svc.host = inst + ".local"; svc.port = srv.port();
+    svc.addresses = o.mdns_addresses.empty() ? mdns_local_addresses() : o.mdns_addresses;
+    svc.txt = {{"path", "/"}, {"readonly", o.controls ? "0" : "1"}, {"title", fleet.title}};
+    if (svc.addresses.empty() || !ann.start(o.mdns_opt, svc, &err)) fprintf(stderr, "farmctl: warning: mDNS announce off: %s\n", svc.addresses.empty() ? "no IPv4 address" : err.c_str());
+  }
+  signal(SIGPIPE, SIG_IGN);
+  while (!g_stop) usleep(100000);
+  ann.stop();
+  srv.stop();
+  return kOk;
+}
+
+struct Tunnel {
+  std::string name;
+  std::vector<std::string> av;
+  int port = 0;
+  pid_t pid = 0;
+  double retry_at = 0;
+};
+
+pid_t spawn_tunnel(const std::vector<std::string>& av) {
+  std::vector<char*> argv;
+  for (auto& a : av) argv.push_back(const_cast<char*>(a.c_str()));
+  argv.push_back(nullptr);
+  pid_t pid = fork();
+  if (pid == 0) {
+    int nul = open("/dev/null", O_RDWR);
+    dup2(nul, 0); dup2(nul, 1); dup2(nul, 2);
+    setsid();
+    execvp(argv[0], argv.data());
+    _exit(127);
+  }
+  return pid;
+}
+
+double mono_now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+
+int fleet_monitor(const std::string& cfgpath, const ServeOpts& o) {
   Json cfg;
   std::string err;
   if (!load_config_file(cfgpath, &cfg, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
   Fleet fleet;
-  fleet.controls = controls;
-  std::vector<pid_t> pids;
-  int next_port = 17391;
+  if (!check_controls(o, &fleet, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
+  std::vector<Tunnel> tunnels;
+  int idx = 0;
   for (const auto& w : cfg.get("workers").arr()) {
     std::string name = w.get("name").str();
     std::vector<std::string> ssh;
     for (const auto& a : w.get("ssh").arr()) ssh.push_back(a.str());
     if (name.empty() || ssh.empty()) continue;
-    int port = next_port++;
+    int port = (o.tunnel_base ? o.tunnel_base : 17391) + idx++;
     std::string ep = w.get("farmd").str();
     size_t colon = ep.rfind(':');
-    if (colon != std::string::npos && atoi(ep.c_str() + colon + 1) > 0) port = atoi(ep.c_str() + colon + 1);
-    std::vector<std::string> av = {ssh[0], "-N", "-o", "ExitOnForwardFailure=yes", "-o", "BatchMode=yes", "-L", std::to_string(port) + ":127.0.0.1:7391"};
-    av.insert(av.end(), ssh.begin() + 1, ssh.end());
-    std::vector<char*> argv;
-    for (auto& a : av) argv.push_back(const_cast<char*>(a.c_str()));
-    argv.push_back(nullptr);
-    pid_t pid = fork();
-    if (pid == 0) {
-      int nul = open("/dev/null", O_RDWR);
-      dup2(nul, 0); dup2(nul, 1); dup2(nul, 2);
-      execvp(argv[0], argv.data());
-      _exit(127);
-    }
-    if (pid < 0) { fprintf(stderr, "farmctl: warning: cannot start a tunnel for %s\n", name.c_str()); continue; }
+    if (!o.tunnel_base && colon != std::string::npos && atoi(ep.c_str() + colon + 1) > 0) port = atoi(ep.c_str() + colon + 1);
+    Tunnel t;
+    t.name = name; t.port = port;
+    t.av = {ssh[0], "-N", "-o", "ExitOnForwardFailure=yes", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3", "-L", std::to_string(port) + ":127.0.0.1:7391"};
+    t.av.insert(t.av.end(), ssh.begin() + 1, ssh.end());
     std::string url = "http://127.0.0.1:" + std::to_string(port);
+    std::string note = o.notes.count(name) ? o.notes.at(name) : w.get("farmd_note").str();
+    t.pid = spawn_tunnel(t.av);
+    if (t.pid < 0) { fprintf(stderr, "farmctl: warning: cannot start a tunnel for %s\n", name.c_str()); if (!o.supervise) continue; t.pid = 0; }
+    if (o.supervise) {   // every worker is listed; an unreachable one shows as such and its tunnel is retried
+      WorkerEntry we; we.name = name; we.endpoint = url; we.note = note;
+      fleet.add(we);
+      tunnels.push_back(t);
+      continue;
+    }
     bool up = false;
     for (int i = 0; i < 40 && !up; i++) {
       int st;
-      if (waitpid(pid, &st, WNOHANG) == pid) break;  // the tunnel exited: ssh failed
+      if (waitpid(t.pid, &st, WNOHANG) == t.pid) break;  // the tunnel exited: ssh failed
       Response r; std::string e;
       up = http_request(url, "GET", "/v1/health", {}, "", &r, &e, 2) && r.status == 200;
       if (!up) usleep(250000);
     }
     if (!up) {
       fprintf(stderr, "farmctl: warning: skipping %s: no farmd answered through its tunnel\n", name.c_str());
-      kill(pid, SIGTERM);
+      kill(t.pid, SIGTERM);
       int st;
-      waitpid(pid, &st, 0);
+      waitpid(t.pid, &st, 0);
       continue;
     }
-    pids.push_back(pid);
-    fleet.add({name, url, ""});
+    tunnels.push_back(t);
+    WorkerEntry we; we.name = name; we.endpoint = url; we.note = note;
+    fleet.add(we);
   }
   if (fleet.workers().empty()) { fprintf(stderr, "farmctl: no worker is reachable\n"); return kUnreachable; }
   struct sigaction sa;
   sa.sa_handler = on_term; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
   sigaction(SIGINT, &sa, nullptr); sigaction(SIGTERM, &sa, nullptr);
-  signal(SIGPIPE, SIG_IGN);
-  HttpServer srv([&fleet](const Request& rq) { return fleet.handle(rq); });
-  int rc = kOk;
-  if (!srv.listen_tcp(listen, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); rc = kError; }
-  else {
-    srv.start();
-    printf("fleet page at http://127.0.0.1:%d/ (%zu workers, %s); Ctrl-C stops it and its tunnels\n", srv.port(), fleet.workers().size(), controls ? "controls on" : "read-only");
-    fflush(stdout);
-    while (!g_stop) usleep(100000);
-    srv.stop();
-  }
-  for (pid_t p : pids) { kill(p, SIGTERM); int st; waitpid(p, &st, 0); }
+  // the supervisor: a tunnel that died is started again after a pause (the farm host or the jump host may be down for a while)
+  std::atomic<bool> sup_stop{false};
+  std::thread sup([&] {
+    while (!sup_stop) {
+      usleep(500000);
+      if (!o.supervise) continue;
+      for (auto& t : tunnels) {
+        int st;
+        if (t.pid > 0 && waitpid(t.pid, &st, WNOHANG) == t.pid) { t.pid = 0; t.retry_at = mono_now() + 10; }
+        if (t.pid <= 0 && mono_now() >= t.retry_at) { t.pid = spawn_tunnel(t.av); if (t.pid < 0) { t.pid = 0; t.retry_at = mono_now() + 10; } }
+      }
+    }
+  });
+  int rc = serve_fleet(fleet, o, "; Ctrl-C stops it and its tunnels");
+  sup_stop = true;
+  sup.join();
+  for (auto& t : tunnels) if (t.pid > 0) { kill(t.pid, SIGTERM); int st; waitpid(t.pid, &st, 0); }
   return rc;
 }
 
@@ -275,6 +375,7 @@ int main(int argc, char** argv) {
   bool wait = false, follow = false, controls = false, discover = false;
   MdnsOptions mdns_opt;
   double discover_secs = 2;
+  ServeOpts so;
   bool opts_done = false, tls_set = false;
   TlsClientOptions tlso = TlsClientOptions::from_env();
   for (int i = 1; i < argc; i++) {
@@ -301,6 +402,20 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--listen") val(&listen);
     else if (!opts_done && a == "--controls") controls = true;
     else if (!opts_done && a == "--discover") discover = true;
+    else if (!opts_done && a == "--controls-token-file") val(&so.token_file);
+    else if (!opts_done && a == "--mdns") so.mdns = true;
+    else if (!opts_done && a == "--name") val(&so.name);
+    else if (!opts_done && a == "--title") val(&so.title);
+    else if (!opts_done && a == "--mdns-address") { std::string t; val(&t); so.mdns_addresses.push_back(t); }
+    else if (!opts_done && a == "--tunnel-base") { std::string t; val(&t); so.tunnel_base = atoi(t.c_str()); }
+    else if (!opts_done && a == "--supervise") so.supervise = true;
+    else if (!opts_done && a == "--note") {
+      std::string kv;
+      val(&kv);
+      size_t eq = kv.find('=');
+      if (eq == std::string::npos) { fprintf(stderr, "farmctl: --note wants NAME=TEXT\n"); return kUsage; }
+      so.notes[kv.substr(0, eq)] = kv.substr(eq + 1);
+    }
     else if (!opts_done && a == "--seconds") { std::string t; val(&t); discover_secs = atof(t.c_str()); }
     else if (!opts_done && a == "--mdns-group") val(&mdns_opt.group);
     else if (!opts_done && a == "--mdns-port") { std::string t; val(&t); mdns_opt.port = atoi(t.c_str()); }
@@ -343,7 +458,8 @@ int main(int argc, char** argv) {
   }
   if (pos[0] == "fleet" && pos.size() == 2 && pos[1] == "monitor") {
     if (farm_config.empty()) { fprintf(stderr, "farmctl: fleet monitor needs --farm-config FILE (the farm.py config)\n"); return kUsage; }
-    return fleet_monitor(farm_config, listen, controls);
+    so.listen = listen; so.controls = controls; so.mdns_opt = mdns_opt;
+    return fleet_monitor(farm_config, so);
   }
   if (pos[0] == "fleet" && pos.size() == 2 && pos[1] == "discover") {
     std::vector<WorkerEntry> ws;
@@ -381,7 +497,7 @@ int main(int argc, char** argv) {
         if (!known) fleet.add(w);
       }
     }
-    fleet.controls = controls;
+    { std::string cerr_; so.listen = listen; so.controls = controls; if (pos[1] == "serve" && !check_controls(so, &fleet, &cerr_)) { fprintf(stderr, "farmctl: %s\n", cerr_.c_str()); return kUsage; } }
     if (pos[1] == "update") return fleet_update(fleet, bundle_file, version_arg, sig_file);
     if (pos[1] == "status") {
       Json snap = fleet.snapshot();
@@ -399,13 +515,12 @@ int main(int argc, char** argv) {
       for (const auto& w : snap.get("workers").arr()) if (!w.get("reachable").as_bool()) return kUnreachable;
       return kOk;
     }
-    HttpServer srv([&fleet](const Request& rq) { return fleet.handle(rq); });
-    if (!srv.listen_tcp(listen, &ferr)) { fprintf(stderr, "farmctl: %s\n", ferr.c_str()); return kError; }
-    srv.start();
-    printf("fleet page at http://127.0.0.1:%d/ (%s)\n", srv.port(), controls ? "controls on" : "read-only");
-    fflush(stdout);
-    signal(SIGPIPE, SIG_IGN);
-    for (;;) pause();
+    so.listen = listen; so.controls = controls; so.mdns_opt = mdns_opt;
+    for (auto& w : const_cast<std::vector<WorkerEntry>&>(fleet.workers())) if (so.notes.count(w.name)) w.note = so.notes[w.name];
+    struct sigaction sa;
+    sa.sa_handler = on_term; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
+    sigaction(SIGINT, &sa, nullptr); sigaction(SIGTERM, &sa, nullptr);
+    return serve_fleet(fleet, so, "");
   }
   if (pos[0] == "update" && pos.size() >= 2) {
     if (pos[1] == "status" || pos[1] == "check") {

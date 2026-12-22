@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "fleet.hpp"
 
+#include <sys/utsname.h>
+
+#include <algorithm>
+#include <cstring>
 #include <ctime>
 #include <fstream>
 #include <thread>
@@ -8,6 +12,7 @@
 #include "client.hpp"
 #include "config_file.hpp"
 #include "ui.hpp"
+#include "version.hpp"
 
 namespace farmd {
 namespace {
@@ -29,9 +34,74 @@ Response json_resp(int status, const Json& j) {
   return r;
 }
 
-Json query_worker(const WorkerEntry& w, int timeout_s) {
+std::string lower(std::string s) { for (auto& ch : s) ch = static_cast<char>(tolower(static_cast<unsigned char>(ch))); return s; }
+
+bool secret_word(const std::string& k) {
+  std::string l = lower(k);
+  for (const char* w : {"token", "secret", "passw", "key", "auth", "credential", "bearer", "cookie", "session"})
+    if (l.find(w) != std::string::npos) return true;
+  return false;
+}
+
+}  // namespace
+
+std::string redact_arg(const std::string& arg, const std::string& previous) {
+  std::string a = arg;
+  // the value of a flag that names a secret: `--token VALUE`
+  if (previous.size() > 1 && previous[0] == '-' && secret_word(previous)) return "***";
+  // KEY=VALUE where the key names a secret
+  size_t eq = a.find('=');
+  if (eq != std::string::npos && eq > 0 && secret_word(a.substr(0, eq))) return a.substr(0, eq + 1) + "***";
+  std::string l = lower(a);
+  if (l.find("bearer ") != std::string::npos || l.find("authorization:") != std::string::npos || l.find("authorization=") != std::string::npos) return "***";
+  // credentials inside a URL
+  size_t sch = a.find("://");
+  if (sch != std::string::npos) {
+    size_t at = a.find('@', sch + 3), slash = a.find('/', sch + 3);
+    if (at != std::string::npos && (slash == std::string::npos || at < slash)) a = a.substr(0, sch + 3) + "***" + a.substr(at);
+  }
+  // well-known token prefixes, and long opaque strings (letters and digits, no path or dot)
+  for (const char* p : {"ghp_", "gho_", "github_pat_", "glpat-", "xox", "akia", "sk-", "eyj", "pat_"})
+    if (l.rfind(p, 0) == 0 && a.size() >= 16) return "***";
+  if (a.size() >= 24) {
+    bool letter = false, digit = false, plain = true;
+    for (unsigned char ch : a) {
+      if (isalpha(ch)) letter = true; else if (isdigit(ch)) digit = true;
+      else if (!strchr("+_=-", ch)) plain = false;
+    }
+    if (plain && letter && digit) return "***";
+  }
+  if (a.size() > 120) a = a.substr(0, 120) + "...";
+  return a;
+}
+
+namespace {
+
+// The few task fields the pages need. Nothing else of the task (environment, inputs, internals) leaves the worker's API.
+Json safe_task(const Json& t) {
+  Json o = Json::object();
+  for (const char* k : {"id", "kind", "state", "client", "priority", "created", "started", "finished", "exit_code", "signal"}) if (t.has(k)) o[k] = t.get(k);
+  Json args = Json::array();
+  std::string prev;
+  size_t n = 0;
+  for (const auto& a : t.get("args").arr()) {
+    if (++n > 16) { args.push("..."); break; }
+    args.push(redact_arg(a.str(), prev));
+    prev = a.str();
+  }
+  o["args"] = args;
+  Json labels = Json::object();
+  for (const auto& kv : t.get("labels").obj()) labels[kv.first] = secret_word(kv.first) ? Json("***") : Json(redact_arg(kv.second.str(), ""));
+  o["labels"] = labels;
+  std::string e = t.get("error").str();
+  if (!e.empty()) o["error"] = redact_arg(e.substr(0, 200), "");
+  return o;
+}
+
+Json query_worker(const WorkerEntry& w, int timeout_s, bool detail = false) {
   Json o = Json::object();
   o["name"] = w.name;
+  if (!w.note.empty()) o["note"] = w.note;
   FarmClient c(w.endpoint, read_first_line(w.token_file), timeout_s);
   Reply st = c.status();
   if (!st.ok()) {
@@ -45,13 +115,28 @@ Json query_worker(const WorkerEntry& w, int timeout_s) {
   if (caps.ok()) {
     o["os"] = caps.body.get("os"); o["arch"] = caps.body.get("arch"); o["node"] = caps.body.get("node");
     o["version"] = caps.body.get("farmd_version");
+    if (detail) {
+      Json cj = Json::object();
+      cj["kinds"] = Json::array();
+      for (const auto& k : caps.body.get("kinds").arr()) cj["kinds"].push(k.get("name"));
+      cj["features"] = caps.body.get("features"); cj["limits"] = caps.body.get("limits"); cj["runner"] = caps.body.get("runner"); cj["auth"] = caps.body.get("auth");
+      o["capabilities"] = cj;
+    }
   }
   Json tasks = Json::array();
   for (const char* state : {"running", "queued"}) {
     Reply l = c.list(state, "", 200);
-    if (l.ok()) for (const auto& t : l.body.get("tasks").arr()) tasks.push(t);
+    if (l.ok()) for (const auto& t : l.body.get("tasks").arr()) tasks.push(safe_task(t));
   }
   o["tasks"] = tasks;
+  if (detail) {
+    Json recent = Json::array();
+    for (const char* state : {"failed", "succeeded", "cancelled"}) {
+      Reply l = c.list(state, "", 15);
+      if (l.ok()) for (const auto& t : l.body.get("tasks").arr()) recent.push(safe_task(t));
+    }
+    o["recent"] = recent;
+  }
   return o;
 }
 
@@ -63,7 +148,7 @@ bool Fleet::load(const std::string& path, std::string* err) {
   workers_.clear();
   for (const auto& w : j.get("workers").arr()) {
     WorkerEntry e;
-    e.name = w.get("name").str(); e.endpoint = w.get("endpoint").str(); e.token_file = w.get("token_file").str();
+    e.name = w.get("name").str(); e.endpoint = w.get("endpoint").str(); e.token_file = w.get("token_file").str(); e.note = w.get("note").str();
     if (e.name.empty() || e.endpoint.empty()) { *err = "every worker needs a name and an endpoint"; return false; }
     workers_.push_back(e);
   }
@@ -83,6 +168,11 @@ Json Fleet::snapshot(int timeout_s) const {
   o["controls"] = controls;
   o["time"] = static_cast<long long>(time(nullptr));
   return o;
+}
+
+Json Fleet::worker_detail(const std::string& name, int timeout_s) const {
+  for (const auto& w : workers_) if (w.name == name) { Json o = query_worker(w, timeout_s, true); o["controls"] = controls; return o; }
+  return Json(Json::Obj{{"error", Json("no such worker")}});
 }
 
 Json Fleet::action(const std::string& worker, const std::string& op, const std::string& id) const {
@@ -112,8 +202,29 @@ Response Fleet::handle(const Request& rq) const {
     return r;
   }
   if (rq.method == "GET" && rq.path == "/api/fleet") return json_resp(200, snapshot());
+  if (rq.method == "GET" && rq.path == "/.well-known/farmd-fleet") {
+    Json o = Json::object();
+    std::string host = rq.header("host");
+    o["service"] = "farmd-fleet"; o["title"] = title; o["version"] = kVersion; o["read_only"] = !controls; o["workers"] = static_cast<long long>(workers_.size());
+    if (!host.empty()) o["url"] = "http://" + host + "/";
+    o["api"] = "/api/fleet";
+    return json_resp(200, o);
+  }
+  if (rq.method == "GET" && rq.path.rfind("/worker/", 0) == 0) {
+    Response r;
+    r.ctype = "text/html; charset=utf-8";
+    r.body = ui_worker_page();
+    r.headers["Cache-Control"] = "no-store";
+    return r;
+  }
+  if (rq.method == "GET" && rq.path.rfind("/api/fleet/worker/", 0) == 0) {
+    Json d = worker_detail(rq.path.substr(18));
+    return json_resp(d.has("reachable") ? 200 : 404, d);
+  }
   if (rq.method == "POST" && rq.path == "/api/fleet/action") {
     if (!controls) return json_resp(403, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("controls are off; start with --controls")}}));
+    if (!controls_token.empty() && rq.header("authorization") != "Bearer " + controls_token)
+      return json_resp(401, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("controls need the controls token")}}));
     Json b;
     std::string err;
     if (!Json::parse(rq.body, &b, &err)) return json_resp(400, Json(Json::Obj{{"ok", Json(false)}, {"error", Json("bad JSON")}}));

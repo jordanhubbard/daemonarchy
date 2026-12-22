@@ -76,7 +76,7 @@ refresh();setInterval(refresh,3000);
 </script></body></html>)HTML";
 
 const char kFleetBody[] = R"HTML(</style></head><body>
-<header><h1>farm fleet</h1><small id="sum"></small><small id="age"></small></header>
+<header><h1>farm fleet</h1><small id="sum"></small><small id="age"></small><span style="flex:1"></span><small class="dim">read-only view; <span id="url"></span></small><span id="tokbox" hidden><input id="tok" type="password" placeholder="controls token" size="16"></span></header>
 <main>
 <table id="workers"></table>
 <h3>Running and queued jobs</h3><table id="jobs"></table>
@@ -89,30 +89,83 @@ function bar(v){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";ret
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function age(t){if(!t)return"";const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+"s":s<5400?Math.round(s/60)+"m":(s/3600).toFixed(1)+"h"}
 function bp(w){const s=w.status;if(s.draining)return'<span class="warn">draining</span>';if(s.backlog.length>=s.backlog.max)return'<span class="bad">full (429)</span>';if(s.utilization.max>=s.thresholds.reject)return'<span class="bad">overloaded (503)</span>';return'<span class="ok">accepting</span>'}
-async function act(worker,op,id){await fetch("/api/fleet/action",{method:"POST",body:JSON.stringify({worker:worker,op:op,id:id})});refresh()}
+let token=sessionStorage.getItem("fleet-token")||"";
+async function act(worker,op,id){const h={};if(token)h.Authorization="Bearer "+token;const r=await fetch("/api/fleet/action",{method:"POST",headers:h,body:JSON.stringify({worker:worker,op:op,id:id})});if(r.status===401){$("tokbox").hidden=false}refresh()}
 async function refresh(){
   try{
     const f=await (await fetch("/api/fleet")).json();controls=!!f.controls;
-    let up=0,run=0,que=0,slots=0,h="<tr><th>worker</th><th>os</th><th>cpu</th><th>memory</th><th>disk</th><th>jobs</th><th>backlog</th><th>state</th>"+(controls?"<th></th>":"")+"</tr>",j="<tr><th>worker</th><th>id</th><th>state</th><th>command</th><th>client</th><th>age</th>"+(controls?"<th></th>":"")+"</tr>";
+    let up=0,run=0,que=0,slots=0,h="<tr><th>worker</th><th>version</th><th>os</th><th>cpu</th><th>memory</th><th>disk</th><th>jobs</th><th>backlog</th><th>state</th>"+(controls?"<th></th>":"")+"</tr>",j="<tr><th>worker</th><th>id</th><th>state</th><th>command</th><th>client</th><th>age</th>"+(controls?"<th></th>":"")+"</tr>";
     for(const w of f.workers){
-      if(!w.reachable){h+="<tr><td>"+esc(w.name)+"</td><td colspan='"+(controls?7:6)+"' class='bad'>unreachable: "+esc(w.error||"")+"</td><td></td></tr>";continue}
+      if(!w.reachable){h+="<tr><td><b>"+esc(w.name)+"</b></td><td colspan='"+(controls?8:7)+"'><span class='bad'>unreachable</span> <span class='dim'>"+esc(w.note?w.note+" - ":"")+esc(w.error||"")+"</span></td></tr>";continue}
       up++;const s=w.status,u=s.utilization;run+=s.running;que+=s.backlog.length;slots+=s.max_running;
-      h+="<tr><td><b>"+esc(w.name)+"</b></td><td class='dim'>"+esc(w.os||"")+" "+esc(w.arch||"")+"</td><td>"+bar(u.cpu)+"</td><td>"+bar(u.mem)+"</td><td>"+bar(u.disk)+"</td><td>"+s.running+" / "+s.max_running+"</td><td>"+s.backlog.length+" / "+s.backlog.max+"</td><td>"+bp(w)+"</td>"+(controls?'<td><button data-w="'+esc(w.name)+'" data-op="'+(s.draining?"undrain":"drain")+'">'+(s.draining?"undrain":"drain")+"</button></td>":"")+"</tr>";
+      h+="<tr><td><a href='/worker/"+encodeURIComponent(w.name)+"'><b>"+esc(w.name)+"</b></a></td><td>"+esc(w.version||"")+"</td><td class='dim'>"+esc(w.os||"")+" "+esc(w.arch||"")+"</td><td>"+bar(u.cpu)+"</td><td>"+bar(u.mem)+"</td><td>"+bar(u.disk)+"</td><td>"+s.running+" / "+s.max_running+"</td><td>"+s.backlog.length+" / "+s.backlog.max+"</td><td>"+bp(w)+"</td>"+(controls?'<td><button data-w="'+esc(w.name)+'" data-op="'+(s.draining?"undrain":"drain")+'">'+(s.draining?"undrain":"drain")+"</button></td>":"")+"</tr>";
       for(const t of (w.tasks||[]))j+="<tr><td>"+esc(w.name)+"</td><td><code>"+esc(t.id)+"</code></td><td>"+esc(t.state)+"</td><td>"+esc(t.kind+" "+(t.args||[]).join(" "))+"</td><td>"+esc(t.client)+"</td><td>"+age(t.state==="running"?t.started:t.created)+"</td>"+(controls?'<td><button data-w="'+esc(w.name)+'" data-op="cancel" data-id="'+esc(t.id)+'">cancel</button></td>':"")+"</tr>";
     }
     $("workers").innerHTML=h;$("jobs").innerHTML=j;
     $("sum").textContent=up+"/"+f.workers.length+" workers up, "+run+" of "+slots+" job slots busy, "+que+" queued";
     $("age").textContent="updated "+new Date().toLocaleTimeString();
+    if(controls)$("tokbox").hidden=false;
   }catch(e){$("age").textContent="error: "+e.message}
 }
 document.addEventListener("click",e=>{const d=e.target.dataset;if(d&&d.op)act(d.w,d.op,d.id||"")});
+$("url").textContent=location.origin+"/";$("tok").value=token;$("tok").onchange=e=>{token=e.target.value;sessionStorage.setItem("fleet-token",token)};
 refresh();setInterval(refresh,4000);
 </script></body></html>)HTML";
 
-std::string* build(bool fleet) {
+
+const char kWorkerBody[] = R"HTML(</style></head><body>
+<header><h1><a href="/">farm fleet</a> / <span id="name"></span></h1><span id="state" class="pill"></span><small id="ver"></small><small id="age"></small></header>
+<main>
+<div id="down" class="bad" hidden></div>
+<table id="load"><tr><th>cpu</th><th>memory</th><th>disk</th><th>jobs (running / max simultaneous)</th><th>backlog</th><th>back-pressure</th></tr><tr id="loadrow"></tr></table>
+<h3>Running</h3><table id="running"></table>
+<h3>Queued</h3><table id="queued"></table>
+<h3>Recent</h3><table id="recent"></table>
+<h3>Node</h3><pre id="caps" class="dim"></pre>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const name=decodeURIComponent(location.pathname.replace(/^\/worker\//,""));$("name").textContent=name;document.title=name+" - farm fleet";
+function bar(v){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";return '<span class="bar"><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i></span>'+Math.round(v*100)+"%"}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function age(t){if(!t)return"";const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+"s":s<5400?Math.round(s/60)+"m":s<172800?(s/3600).toFixed(1)+"h":Math.round(s/86400)+"d"}
+function rows(ts,col){
+  if(!ts.length)return'<tr><td class="dim">none</td></tr>';
+  let h="<tr><th>id</th><th>state</th><th>command</th><th>client</th><th>prio</th><th>labels</th><th>"+col+"</th></tr>";
+  for(const t of ts){const lb=Object.entries(t.labels||{}).map(([k,v])=>esc(k+"="+v)).join(" ");
+    const when=t.state==="running"?age(t.started):t.state==="queued"?age(t.created):age(t.finished)+" ago";
+    const cls=t.state==="succeeded"?"ok":t.state==="failed"?"bad":"dim";
+    h+="<tr><td><code>"+esc(t.id)+"</code></td><td class='"+cls+"'>"+esc(t.state)+(t.error?" <span class='dim'>"+esc(t.error)+"</span>":"")+"</td><td>"+esc(t.kind+" "+(t.args||[]).join(" "))+"</td><td>"+esc(t.client)+"</td><td>"+t.priority+"</td><td class='dim'>"+lb+"</td><td>"+when+"</td></tr>"}
+  return h;
+}
+async function refresh(){
+  try{
+    const r=await fetch("/api/fleet/worker/"+encodeURIComponent(name));const w=await r.json();
+    if(r.status===404){$("down").hidden=false;$("down").textContent="no such worker";return}
+    if(!w.reachable){$("down").hidden=false;$("down").textContent="unreachable: "+(w.note?w.note+" - ":"")+(w.error||"");$("state").textContent="down";$("state").className="pill bad";return}
+    $("down").hidden=true;
+    const s=w.status,u=s.utilization||{};
+    $("ver").textContent="v"+(w.version||"")+" "+(w.os||"")+" "+(w.arch||"");
+    $("state").textContent=s.draining?"draining":"accepting";$("state").className="pill "+(s.draining?"warn":"ok");
+    const bp=s.draining?"draining":s.backlog.length>=s.backlog.max?"full (429)":u.max>=s.thresholds.reject?"overloaded (503)":"accepting";
+    $("loadrow").innerHTML="<td>"+bar(u.cpu)+"</td><td>"+bar(u.mem)+"</td><td>"+bar(u.disk)+"</td><td>"+s.running+" / "+s.max_running+"</td><td>"+s.backlog.length+" / "+s.backlog.max+"</td><td>"+bp+"</td>";
+    const run=(w.tasks||[]).filter(t=>t.state==="running"),que=(w.tasks||[]).filter(t=>t.state==="queued");
+    $("running").innerHTML=rows(run,"running");$("queued").innerHTML=rows(que,"waiting");
+    const rec=(w.recent||[]).sort((a,b)=>(b.finished||0)-(a.finished||0)).slice(0,30);$("recent").innerHTML=rows(rec,"finished");
+    const c=w.capabilities||{};
+    $("caps").textContent="node: "+(w.node||"")+"\nkinds: "+(c.kinds||[]).join(", ")+"\nmax per task: "+JSON.stringify(c.limits||{})+"\nrunner: "+(c.runner||"")+"  auth: "+(c.auth||"")+"\nfeatures: "+(c.features||[]).join(", ");
+    $("age").textContent="updated "+new Date().toLocaleTimeString();
+  }catch(e){$("age").textContent="error: "+e.message}
+}
+refresh();setInterval(refresh,4000);
+</script></body></html>)HTML";
+
+std::string* build(int page) {
+  bool fleet = page == 1;
   auto* s = new std::string(kNodeHead);
   *s += kStyle;
-  *s += fleet ? kFleetBody : kNodeBody;
+  *s += page == 2 ? kWorkerBody : fleet ? kFleetBody : kNodeBody;
   if (fleet) {  // the fleet page shares the node head but has its own title
     size_t i = s->find("<title>farmd</title>");
     s->replace(i, 20, "<title>farm fleet</title>");
@@ -122,7 +175,8 @@ std::string* build(bool fleet) {
 
 }  // namespace
 
-const char* ui_node_page() { static const std::string* p = build(false); return p->c_str(); }
-const char* ui_fleet_page() { static const std::string* p = build(true); return p->c_str(); }
+const char* ui_node_page() { static const std::string* p = build(0); return p->c_str(); }
+const char* ui_fleet_page() { static const std::string* p = build(1); return p->c_str(); }
+const char* ui_worker_page() { static const std::string* p = build(2); return p->c_str(); }
 
 }  // namespace farmd

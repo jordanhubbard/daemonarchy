@@ -11,6 +11,7 @@
 namespace farmd {
 
 constexpr const char* kMdnsService = "_farmd._tcp.local";
+constexpr const char* kMdnsFleetService = "_farmd-fleet._tcp.local";   // the fleet web page of `farmctl fleet serve --mdns`
 
 struct MdnsOptions {
   std::string group = "224.0.0.251";   // a multicast group; any other address makes this a unicast exchange (tests, odd networks)
@@ -18,6 +19,7 @@ struct MdnsOptions {
 };
 
 struct MdnsService {
+  std::string type = kMdnsService;     // the service type announced
   std::string instance;                // the instance label, e.g. the node name
   std::string host;                    // e.g. "node.local"
   int port = 0;
@@ -40,7 +42,7 @@ struct MdnsMessage {
   std::vector<std::pair<std::string, int>> questions;    // lower-case name, qtype
   std::vector<MdnsFound> found;                          // _farmd._tcp instances with the records that came with them
 };
-bool mdns_parse(const std::string& packet, MdnsMessage* out);   // false on a malformed packet
+bool mdns_parse(const std::string& packet, MdnsMessage* out, const std::string& service_type = kMdnsService);   // false on a malformed packet
 
 // Usable addresses of this host's up, non-loopback IPv4 interfaces.
 std::vector<std::string> mdns_local_addresses();
@@ -63,6 +65,6 @@ class MdnsAnnouncer {
 };
 
 // Sends the query, collects answers for `seconds`, returns each instance once.
-std::vector<MdnsFound> mdns_browse(const MdnsOptions& o, double seconds, std::string* err);
+std::vector<MdnsFound> mdns_browse(const MdnsOptions& o, double seconds, std::string* err, const std::string& service_type = kMdnsService);
 
 }  // namespace farmd
