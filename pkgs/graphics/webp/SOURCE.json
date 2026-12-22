@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz",
+ "sha256": "e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564",
+ "strip_prefix": "libwebp-1.6.0",
+ "version": "1.6.0",
+ "license": "BSD-3-Clause",
+ "origin": "graphics/webp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "ec14f99cb8e365d8ff41cde88b0a330c017e52decc76ab11b6e4d265fbeb15d7"
+}
