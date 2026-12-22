@@ -1,6 +1,6 @@
 # The graphical package manager (design)
 
-> **Status (1.7):** this document describes the 1.5 design. The window is now C++ over GTK 4 and the Nix/DIST-001 client:
+> **Status (1.7 development, unreleased):** this document describes the 1.5 design. The window is now C++ over GTK 4 and the Nix/DIST-001 client:
 > `pkgs/sysutils/daemonarchy-pkg/dnix/` (`pkgui.{h,cc}` is the toolkit-free model, tested by `pkgui_test`, including a real run of
 > `daemonarchy-pkg-helper`; `gui/window.cc` draws it). The Python implementation, its launchers and `tests/gui-package-*.py` are
 > removed. The window starts the helper with `sudo -A` when `SUDO_ASKPASS` is set, else `sudo -n`. `gui/build-host.sh` builds it
