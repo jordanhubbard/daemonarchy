@@ -99,6 +99,7 @@ def _kmod_pkg_impl(ctx):
             compiled_deps = compiled,
             kbi_requires = [(kbi.kind, kbi.digest_file)],
             kbi_provides = [],
+            modes = [],
             aliases = ctx.attr.aliases,
         ),
     ]
