@@ -1,0 +1,33 @@
+# dav1d 1.5.4 (meson): AV1 decoder for libheif. nasm (amd64) comes from the builder's host tools until devel/nasm is native.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "dav1d",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/multimedia/dav1d/src"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Denable_tests=false -Denable_tools=false -Denable_examples=false
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "multimedia/dav1d",
+    owner = "desktop",
+    pname = "dav1d",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "1.5.4",
+)
