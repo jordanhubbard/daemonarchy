@@ -1,12 +1,8 @@
 # Packages the "base" image profile installs, one per line, after pkg, bash and sudo.
 # '#' starts a comment. Change this file to change what the base image carries.
-# python3 provides the plain python3 command that scripts and Bazel tests run; python312 pins the interpreter.
 # bazel9 must match the repository's .bazelversion; a mismatched Bazel breaks shared caches.
 git
 bazel9
-python3
-python312
-py312-sqlite3
 lua54
 tmux
 jq
