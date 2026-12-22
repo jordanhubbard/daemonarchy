@@ -13,7 +13,7 @@ alias(
 
 # Built with the in-tree Rust toolchain (//pkgs/lang/rust): cargo build --release --offline --locked against the vendored crates; its build.rs drives
 # `zig build` (in-tree //pkgs/lang/zig, packages from zigdeps/) for libghostty-vt.  The port's seven patches are applied by the source fetch.
-# Staged as /usr/bin/ttfx with the bash and zsh completions the port generates.  Replaces the port sysutils/herdr.
+# Staged as /usr/bin/herdr with the bash, fish and zsh completions.  Replaces the port sysutils/herdr.
 upstream_build(
     name = "herdr",
     build_system = "custom",
