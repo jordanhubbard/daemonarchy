@@ -1,5 +1,6 @@
 [
  "pkgs/devel/boost",
+ "pkgs/devel/cargo-c",
  "pkgs/devel/qt6-base",
  "pkgs/devel/qt6-tools",
  "pkgs/devel/usage",
