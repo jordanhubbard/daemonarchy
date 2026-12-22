@@ -1,61 +1,45 @@
-# Output of build/closure/closure.py, recorded 2026-12-20 on msibsd (FreeBSD amd64, Python 3.12.16).
-# Tree: main at ebe9f8f5 (provenance, ports index, path map, classification), with profiles/base.manifest.json and closure.py from the decisions PR.
-# Open pull requests read through --pending: #696 (kernel core, contrib, dev), #719 (hostapd), #726 (CTF tools).
-# Ports tree: /usr/ports on msibsd. No --graph: Bazel dependencies between targets are not in this table.
-# Command: closure.py --tree . --ports-tree /usr/ports --pending pend/726 --pending pend/719 --pending pend/696
+# Output of build/closure/closure.py, re-recorded 2026-12-22 (Linux x86_64, Python 3.15.3).
+# Tree: main at 91da83602. Ports tree: a daemonarchy-ports checkout (only used to tell "unconverted" from "unresolved"). No --graph, no --pending.
+# Command: closure.py --tree . --ports-tree <daemonarchy-ports checkout>
+# Mapping rule for port:<origin> roots (closure.py native_dir): a root is "imported" when a BUILD file exists at, first hit wins, the
+# converted-index package; pkgs/<origin>; an explicit version alias (lang/lua54 -> pkgs/lang/lua, lang/python3 -> pkgs/lang/python312);
+# drivers/<name> for kernel-module origins; or the one pkgs/<category>/<name> directory with that name (a port that changed category).
+# A name present in several categories is not guessed. Before this rule native imports that are not in the converted index showed as
+# "unconverted" (19 of 32 imported; now 21).
 
 REQUIRED CLOSURE = union of manifests base + desktop, for amd64, aarch64
 
-Manifest roots (51)
+Manifest roots (32)
+  imported          installer-base bazel://pkgs/core/shims:shims_nix  pkgs/core/shims/BUILD.bazel defines shims_nix
   imported          installer-base bazel://pkgs/sysutils/daemonarchy-install:daemonarchy_install pkgs/sysutils/daemonarchy-install/BUILD.bazel defines daemonarchy_install
-  imported          installer-base bazel://pkgs/core/shims:shims_nix     pkgs/core/shims/BUILD.bazel defines shims_nix
+  imported          installer-base port:devel/git                     pkgs/devel/git (native import)
+  imported          installer-base port:ftp/curl                      pkgs/ftp/curl (native import)
+  imported          installer-base port:lang/lua54                    pkgs/lang/lua (native import)
+  imported          desktop   port:lang/python3                  pkgs/lang/python312 (native import)
+  imported          installer-base port:security/ca_root_nss          pkgs/security/ca_root_nss (native import)
+  imported          installer-base port:security/sudo                 pkgs/security/sudo (native import)
+  imported          installer-base port:shells/bash                   pkgs/shells/bash (native import)
+  imported          installer-base port:sysutils/nix                  pkgs/sysutils/nix (native import)
+  imported          installer-base port:sysutils/tmux                 pkgs/sysutils/tmux (native import)
+  imported          desktop   port:sysutils/udiskie              pkgs/sysutils/udiskie (native import)
   imported          installer-base port:textproc/jq                   pkgs/textproc/jq
-  unconverted       desktop   port:archivers/7-zip               port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:audio/cliamp                  port exists in the ports tree, not in the converted index
-  unconverted       installer-base port:databases/py-sqlite3          port exists in the ports tree, not in the converted index
-  unconverted       installer-base port:devel/git                     port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:devel/tobi-try                port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:devel/usage                   port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:editors/omarchy-nvim          port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:editors/omawrite              port exists in the ports tree, not in the converted index
-  unconverted       installer-base port:ftp/curl                      port exists in the ports tree, not in the converted index
+  imported          desktop   port:x11-fonts/ia-writer-fonts     pkgs/x11-fonts/ia-writer-fonts (native import)
+  imported          desktop   port:x11-themes/aether             pkgs/x11-themes/aether (native import)
+  imported          desktop   port:x11-toolkits/aquamarine       pkgs/x11-toolkits/aquamarine (native import)
+  imported          desktop   port:x11-wm/daemonarchy            pkgs/x11-wm/daemonarchy (native import)
+  imported          desktop   port:x11-wm/hyprland               pkgs/x11-wm/hyprland (native import)
+  imported          desktop   port:x11-wm/omarchy                pkgs/x11-wm/omarchy (native import)
+  imported          desktop   port:x11/hyprland-preview-share-picker pkgs/x11-wm/hyprland-preview-share-picker (native import)
+  imported          desktop   port:x11/owe                       pkgs/x11/owe (native import)
   unconverted       desktop   port:graphics/gpu-firmware-kmod    port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
   unconverted       desktop   port:graphics/nvidia-drm-612-kmod  port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
-  unconverted       desktop   port:graphics/omasnap              port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:graphics/tensaku              port exists in the ports tree, not in the converted index
-  unconverted       installer-base port:lang/lua54                    port exists in the ports tree, not in the converted index
-  unconverted       installer-base port:lang/python3                  port exists in the ports tree, not in the converted index
-  unconverted       installer-base port:lang/python312                port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:math/omacalc                  port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:misc/ttfx                     port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:multimedia/omacut             port exists in the ports tree, not in the converted index
   unconverted       desktop   port:net/if_brcmfmac-kmod          port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
-  unconverted       installer-base port:net/rsync                     port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:net/tigervnc-viewer           port exists in the ports tree, not in the converted index
   unconverted       desktop   port:net/wifi-firmware-kmod        port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
-  unconverted       installer-base port:security/ca_root_nss          port exists in the ports tree, not in the converted index
-  unconverted       installer-base port:security/sudo                 port exists in the ports tree, not in the converted index
-  unconverted       installer-base port:shells/bash                   port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:sysutils/herdr                port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:sysutils/lazydocker           port exists in the ports tree, not in the converted index
-  unconverted       installer-base port:sysutils/nix                  port exists in the ports tree, not in the converted index
-  unconverted       installer-base port:sysutils/tmux                 port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:sysutils/tzupdate             port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:sysutils/udiskie              port exists in the ports tree, not in the converted index
   unconverted       desktop   port:www/chromium                  port exists in the ports tree, not in the converted index
   unconverted       desktop   port:www/epiphany                  port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11-fonts/ia-writer-fonts     port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11-themes/aether             port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11-toolkits/aquamarine       port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11-toolkits/fltk             port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11-wm/daemonarchy            port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11-wm/hyprland               port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11-wm/omarchy                port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11/hyprland-preview-share-picker port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/linux-nvidia-libs         port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/nvidia-driver             port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/nvidia-kmod               port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
-  unconverted       desktop   port:x11/owe                       port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/owe-lockfeed              port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/quickshell                port exists in the ports tree, not in the converted index
 
@@ -64,68 +48,23 @@ Build dependencies (separate; not part of the shipped closure)
   unconverted       port:java/openjdk21                port exists in the ports tree, not in the converted index
 
 world:members (3187 classified)
-  world       imported=632, in-open-pr=954, left-behind=58, slice-not-landed=404
-  validation  imported=9, in-open-pr=2, left-behind=2, slice-not-landed=1075
+  world       imported=1985, left-behind=58, slice-not-landed=5
+  validation  imported=586, left-behind=2, slice-not-landed=500
   decision    left-behind=51
 
-Summary: roots imported=3, unconverted=48
+Summary: roots imported=21, unconverted=11
 
 Priorities (order confirmed by the operator, 2026-12-20)
   1. first world build: world-tier members not on main, grouped by source directory
-       sys/modules            missing=0 in-open-pr=944 unresolved=0
-       lib                    missing=181 in-open-pr=0 unresolved=0
-       sbin                   missing=89 in-open-pr=0 unresolved=0
-       usr.bin                missing=41 in-open-pr=0 unresolved=0
-       bin                    missing=37 in-open-pr=0 unresolved=0
-       krb5                   missing=33 in-open-pr=0 unresolved=0
-       cddl                   missing=18 in-open-pr=4 unresolved=0
-       secure                 missing=5 in-open-pr=0 unresolved=0
-       sys                    missing=0 in-open-pr=4 unresolved=0
-       usr.sbin               missing=0 in-open-pr=2 unresolved=0
+       lib                    missing=3 in-open-pr=0 unresolved=0
+       usr.bin                missing=2 in-open-pr=0 unresolved=0
   2. first installer closure (base): base roots not imported
-       port:sysutils/nix
-       port:devel/git
-       port:lang/python3
-       port:lang/python312
-       port:databases/py-sqlite3
-       port:lang/lua54
-       port:sysutils/tmux
-       port:ftp/curl
-       port:net/rsync
-       port:security/ca_root_nss
-       port:security/sudo
-       port:shells/bash
   3. build tooling for the builders: build dependencies not imported
        port:devel/bazel9
        port:java/openjdk21
   4. first desktop closure: desktop roots not imported
-       port:x11-wm/hyprland
-       port:x11-toolkits/aquamarine
-       port:x11-wm/omarchy
-       port:x11-wm/daemonarchy
        port:x11/quickshell
-       port:x11/hyprland-preview-share-picker
-       port:x11/owe
        port:x11/owe-lockfeed
-       port:x11-themes/aether
-       port:x11-fonts/ia-writer-fonts
-       port:audio/cliamp
-       port:devel/tobi-try
-       port:devel/usage
-       port:editors/omarchy-nvim
-       port:editors/omawrite
-       port:graphics/omasnap
-       port:graphics/tensaku
-       port:math/omacalc
-       port:misc/ttfx
-       port:multimedia/omacut
-       port:sysutils/herdr
-       port:sysutils/lazydocker
-       port:sysutils/tzupdate
-       port:sysutils/udiskie
-       port:net/tigervnc-viewer
-       port:x11-toolkits/fltk
-       port:archivers/7-zip
        port:www/epiphany
        port:net/wifi-firmware-kmod
        port:graphics/gpu-firmware-kmod
@@ -136,7 +75,7 @@ Priorities (order confirmed by the operator, 2026-12-20)
        port:graphics/nvidia-drm-612-kmod
        port:x11/linux-nvidia-libs
   5. validation only: test-only members not on main
-       1077 members
+       500 members
   6. operator decision: drop-candidate and replace-by-intent members
 
 Not visible to this tool
