@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -97,6 +98,29 @@ def specs(src):
     ]
 
 
+def extra_packages(dirs):
+    """The store directories of dist_set outputs (``//build/nix/world:cxx_set`` ``store/``): Bazel-built 1.7 packages laid over the host-made base."""
+    out = []
+    for d in dirs or []:
+        for name in sorted(os.listdir(d)):
+            p = os.path.join(d, name)
+            if os.path.isfile(os.path.join(p, "nix-support", "install-manifest")):
+                out.append(os.path.abspath(p))
+    return out
+
+
+def expected_files(extra):
+    """[(dest, real mode)] of the regular files the extra packages install, from their install manifests."""
+    rows = []
+    for p in extra:
+        with open(os.path.join(p, "nix-support", "install-manifest")) as f:
+            for line in f:
+                t = line.split()
+                if len(t) == 4 and t[0] == "f":
+                    rows.append((t[3], int(t[2], 8)))
+    return sorted(rows)
+
+
 def _load_mkdist():
     import importlib.util
     spec = importlib.util.spec_from_file_location("mkdist", os.path.join(ROOT, "build", "closure", "mkdist.py"))
@@ -138,10 +162,12 @@ def cmd_mkset(a):
     os.makedirs(out)
     t0 = time.time()
     paths = mkset.make_packages(a.src, specs(a.src), store_dir)
+    extra = extra_packages(a.extra_store)
     print("packages: %s (%.0fs)" % (", ".join(os.path.basename(p) for p in paths), time.time() - t0), file=sys.stderr)
     arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "aarch64", "arm64": "aarch64"}[os.uname().machine]
     abi = "freebsd-%s-%s" % (os.uname().release.split("-")[0], ABI_TAG)
     refs = {p: "bazel://e2e/%s" % os.path.basename(p).split("-", 1)[1] for p in paths}
+    refs.update({p: "bazel://extra/%s" % os.path.basename(p).split("-", 1)[1] for p in extra})     # packages built by Bazel (dist_set's store)
     index = {"format": mk.INDEX_FORMAT, "world": sorted(refs.values()),
              "packages": {ref: {"store": p, "requires": []} for p, ref in refs.items()}}
     finder = mk.mf.Finder([os.path.join(ROOT, "profiles")])
@@ -180,6 +206,8 @@ def cmd_mkset(a):
     shutil.rmtree(store_dir)
     st = dist.stat_set(digest, [dist_dir])
     print("set %s: %d paths, %d bytes, %d chunks" % (digest, st["paths"], st["narBytes"], st["uniqueChunks"]))
+    with open(os.path.join(out, "extra-files.json"), "w") as f:       # what the Bazel-built packages must put on the target (checked by install --check)
+        json.dump(expected_files(extra), f)
     for name, value in (("set-digest", digest), ("manifest-digest", res["manifest"]), ("source-set-digest", sdigest)):
         with open(os.path.join(out, name), "w") as f:
             f.write(value + "\n")
@@ -302,6 +330,7 @@ def check_install(a, md):
             n = sum(len(f) for _r, _d, f in os.walk(os.path.join(a.altroot, "usr/ports")))
             print("links under usr/ports: %d" % n)
             problems += git_clean(a.altroot)
+        problems += check_extra(a)
         for rel in want + ["var/db/daemonarchy/distribution.json"]:
             ok = os.path.isfile(os.path.join(a.altroot, rel))
             print("%s %s" % ("present" if ok else "MISSING", rel))
@@ -317,6 +346,33 @@ def check_install(a, md):
         return 1
     print("CHECK OK")
     return 0
+
+
+def check_extra(a):
+    """The files of the Bazel-built packages (mkset --extra-store) are on the target with their real modes, and the installed dnix, run
+    against the target, finds the install whole. The installed programs are of the host's architecture only when the host is the target's."""
+    path = os.path.join(a.dist, "..", "extra-files.json")
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        rows = json.load(f)
+    problems, seen = [], 0
+    for dest, mode in rows:
+        p = os.path.join(a.altroot, dest)
+        if not os.path.isfile(p) or stat.S_IMODE(os.stat(p).st_mode) != mode:
+            problems.append("%s (want %04o)" % (dest, mode))
+        else:
+            seen += 1
+    print("bazel-built files: %d of %d present with their modes" % (seen, len(rows)))
+    dnix = os.path.join(a.altroot, "usr/bin/dnix_cli")
+    host = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "aarch64", "arm64": "aarch64"}.get(os.uname().machine)
+    if os.path.isfile(dnix) and host == a.arch:
+        sh(["zfs", "mount", "%s/nix" % a.pool], check=False)             # the store is a dataset of its own and is not mounted by the import
+        r = subprocess.run([dnix, "check", "--root", a.altroot], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        print("installed dnix check: %s" % r.stdout.decode().strip())
+        if r.returncode:
+            problems.append("dnix check")
+    return problems
 
 
 def cmd_migrate(a):
@@ -444,6 +500,7 @@ def main(argv=None):
     m = sub.add_parser("mkset")
     m.add_argument("--src", default="/")
     m.add_argument("--out", required=True)
+    m.add_argument("--extra-store", action="append", default=[], help="a dist_set store directory whose packages join the set (repeatable)")
     m.add_argument("--monorepo", help="a checkout of the repository (with its .git) to pack as the source set, instead of two small files")
     i = sub.add_parser("install")
     i.add_argument("--dist", required=True, help="the dist directory made by mkset")

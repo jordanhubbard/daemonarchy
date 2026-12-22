@@ -10,6 +10,7 @@ load("//build/nix/world:install.bzl", "NixPkgInfo")
 
 def _dist_set_impl(ctx):
     dist = ctx.actions.declare_directory(ctx.label.name + "/dist")
+    store = ctx.actions.declare_directory(ctx.label.name + "/store")
     report = ctx.actions.declare_file(ctx.label.name + ".report")
     rows, inputs = [], []
     for p in ctx.attr.pkgs:
@@ -22,12 +23,12 @@ def _dist_set_impl(ctx):
     tools = [ctx.file._mkindex, ctx.file._dist, ctx.file._mkdist, ctx.file._manifest] + ctx.files.manifests
     ctx.actions.run_shell(
         inputs = inputs + [list_file] + tools,
-        outputs = [dist, report],
+        outputs = [dist, store, report],
         mnemonic = "DistSet",
         progress_message = "Packing the %s set %s" % (ctx.attr.manifest, ctx.label.name),
         command = """set -e
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-python3 {mkindex} --list {lst} --store "$W/store" --index "$W/index.json"
+python3 {mkindex} --list {lst} --store {store} --index "$W/index.json"
 python3 {mkdist} set {name} --arch {arch} --index "$W/index.json" --out {out} --abi {abi} --dir {profiles} --partial > {report}
 """.format(
             mkindex = ctx.file._mkindex.path,
@@ -36,13 +37,14 @@ python3 {mkdist} set {name} --arch {arch} --index "$W/index.json" --out {out} --
             name = ctx.attr.manifest,
             arch = ctx.attr.arch,
             abi = ctx.attr.abi,
+            store = store.path,
             out = dist.path,
             report = report.path,
             profiles = ctx.files.manifests[0].dirname,
         ),
         use_default_shell_env = True,
     )
-    return [DefaultInfo(files = depset([dist, report]))]
+    return [DefaultInfo(files = depset([dist, store, report]))]
 
 dist_set = rule(
     implementation = _dist_set_impl,
