@@ -380,3 +380,10 @@ aarch64 (same targets, built on an aarch64 VM, no remote cache; `verification/mo
 - **Base zlib has no `zlib.pc`.** `freetype2.pc` and `libpng.pc` require it, so pkg-config based detection quietly turns features off; write a stub `zlib.pc` in the recipe before configuring.
 - **Remove libtool `.la` files** from staged roots; their absolute `libdir=/usr/lib` breaks dependents.
 - **Nested `.gitignore` files** inside an unpacked source tree hide files from git; use `git add -f` and check `git status --short --ignored pkgs`.
+
+### Jail builds are hermetic
+
+Every jail `nix-build` of a component passes `--option substituters ""` (with `--option sandbox true --option build-users-group nixbld`).
+The build then asks no binary cache for anything. In the 2026-12-21 amd64 run three components failed only because a
+cache.nixos.org lookup timed out; the same derivations built with the substituters off. The `nix-build` kind of farmd
+(`system/farmd-cpp/etc/kind.nix-build.example.json`) and the bazel-nix-package skill carry the option.
