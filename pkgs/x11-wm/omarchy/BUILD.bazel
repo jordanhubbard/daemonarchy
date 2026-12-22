@@ -57,6 +57,8 @@ for f in seed-user audio-default profile-omarchy.sh env-freebsd; do
   sed -e "s|%%DATADIR%%|$DATADIR|g; s|%%PREFIX%%|$P|g; s|%%LOCALBASE%%|$LB|g" "$FB/$f" > "$W/misc/$f"
 done
 O="$OUT"
+# Links to commands of other packages would dangle in this stage, so they are one-line exec wrappers.
+mkwrap() { printf '#!/bin/sh\nexec %s "$@"\n' "$1" > "$2"; chmod 555 "$2"; }
 copytree() { # dir dest: copy a tree, files 0444, directories 0755
   mkdir -p "$2"; (cd "$1" && tar -cf - .) | (cd "$2" && tar -xf -)
   find "$2" -type d -exec chmod 755 {} +; find "$2" -type f -exec chmod 444 {} +
@@ -82,7 +84,7 @@ for f in "$FB"/systemd-user/*.service; do
 done
 mkdir -p "$O$P/libexec/omarchy/compat" "$O$P/libexec/omarchy/gnubin"
 install -m 0555 "$W"/compat/* "$O$P/libexec/omarchy/compat/"
-ln -s "$P/bin/basuctl" "$O$P/libexec/omarchy/compat/busctl"
+mkwrap "$P/bin/basuctl" "$O$P/libexec/omarchy/compat/busctl"
 install -m 0555 "$W/misc/seed-user" "$W/misc/audio-default" "$W/freebsdize" "$O$P/libexec/omarchy/"
 # For "omarchy dev link": the port patches and FreeBSD commands, which freebsdize applies to a checkout.
 mkdir -p "$O$DATADIR/freebsd/patches" "$O$DATADIR/freebsd/bin"
@@ -91,8 +93,8 @@ install -m 0444 "$FB"/freebsd-bin/* "$O$DATADIR/freebsd/bin/"
 sed -i '' -E -e '1s@^#!(/usr/bin/env bash|/bin/bash)$@#!/usr/bin/bash@' -e '1s@^#!/usr/bin/env python3$@#!/usr/bin/python3@' "$O$DATADIR"/freebsd/bin/*
 rm -f "$O$DATADIR"/freebsd/bin/*.bak
 install -m 0555 "$W/pdeathsig" "$W/session-reaper" "$O$P/libexec/omarchy/"
-for f in $GNU_COREUTILS; do ln -s "$LB/bin/g$f" "$O$P/libexec/omarchy/gnubin/$f"; done
-for e in $GNU_OTHER; do ln -s "$LB/bin/${e#*:}" "$O$P/libexec/omarchy/gnubin/${e%%:*}"; done
+for f in $GNU_COREUTILS; do mkwrap "$LB/bin/g$f" "$O$P/libexec/omarchy/gnubin/$f"; done
+for e in $GNU_OTHER; do mkwrap "$LB/bin/${e#*:}" "$O$P/libexec/omarchy/gnubin/${e%%:*}"; done
 # Session entry points.
 mkdir -p "$O$P/share/uwsm/env.d" "$O$P/share/wayland-sessions"
 install -m 0444 "$W/misc/env-freebsd" "$O$P/share/uwsm/env.d/05-omarchy-freebsd"
