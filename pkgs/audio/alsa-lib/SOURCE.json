@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://www.alsa-project.org/files/pub/lib/alsa-lib-1.2.16.1.tar.bz2",
+ "sha256": "f740db7f488255944ffd4428416ee3390a96742856916433df468c281436480e",
+ "strip_prefix": "alsa-lib-1.2.16.1",
+ "version": "1.2.16.1",
+ "license": "see-source",
+ "origin": "audio/alsa-lib",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-include_pcm.h",
+  "patches/patch-src_ucm_main.c",
+  "patches/patch-src_conf_alsa.conf"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "68ebe6c83abbf555718598a52a905c9de30ff0dbe6a535c523359a9f1af2eb34"
+}
