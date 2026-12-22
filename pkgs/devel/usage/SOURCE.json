@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/jdx/usage/archive/refs/tags/v7.1.2.tar.gz",
+ "sha256": "94eca918e69b09b3a9d68704a57520ba9651f320ffe75ce7ad04258d1302e5d0",
+ "strip_prefix": "usage-7.1.2",
+ "version": "7.1.2",
+ "license": "MIT",
+ "origin": "devel/usage",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "7d45635fc2e8f0d1f2b278d0b125683c39966140d2cd6ed640d5439a6d3e18bd",
+ "bazel_archive": true,
+ "cargo_vendor": true,
+ "note": "reference component; crates fetched by Cargo.lock checksum (build/fetch/source_ref.bzl, cargo_vendor)"
+}
