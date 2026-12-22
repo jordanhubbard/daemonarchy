@@ -1,0 +1,13 @@
+{
+ "url": "https://github.com/strukturag/libheif/releases/download/v1.23.6/libheif-1.23.6.tar.gz",
+ "version": "1.23.6",
+ "license": "LGPL-3.0-or-later",
+ "origin": "graphics/libheif",
+ "package": "//pkgs/graphics/libheif",
+ "tarball_sha256": "4484346dc5995319dbc11e3a1c35d0a2ec46511ce370900869337fd2c7033125",
+ "imported_patches": [
+  "patches/patch-examples_CMakeLists.txt"
+ ],
+ "result_digest": "1e935dcafe1668796740fb1ed94c837b2bcd9f22d1ad3efeea924b36587e09e2",
+ "dropped_build_files": []
+}
