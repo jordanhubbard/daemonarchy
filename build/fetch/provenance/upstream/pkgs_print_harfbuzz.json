@@ -1,0 +1,11 @@
+{
+ "url": "https://github.com/harfbuzz/harfbuzz/releases/download/14.6.0/harfbuzz-14.6.0.tar.xz",
+ "version": "14.6.0",
+ "license": "MIT",
+ "origin": "print/harfbuzz",
+ "package": "//pkgs/print/harfbuzz",
+ "tarball_sha256": "d07a007327277708a2a73ae437887cdbaf282937f6d03ca5467723e9099af586",
+ "imported_patches": [],
+ "result_digest": "c1a022c6a67090c0f031250b92e93a15c6260c2a908b588f10343e6a7c6a1478",
+ "dropped_build_files": []
+}
