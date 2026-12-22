@@ -372,21 +372,14 @@ class MkDist(Dirs):
         with self.assertRaises(mf.ManifestError):
             mk.catalog(["base:amd64:%s:%s" % ("1" * 64, a), "other:amd64:%s:%s" % ("3" * 64, o)], self.finder)
 
-    def test_catalog_is_readable_by_the_installer(self):
-        """The installer's own parser accepts the catalog this tool writes."""
-        inst = str(ROOT / "pkgs" / "sysutils" / "daemonarchy-install")
-        if not os.path.isdir(inst):
-            self.skipTest("installer not in this checkout")
-        sys.path.insert(0, inst)
-        try:
-            from daemonarchy_install import catalog as ic
-        finally:
-            sys.path.remove(inst)
+    def test_catalog_has_the_shape_the_installer_reads(self):
+        """The catalog this tool writes has the fields the installer's parser (cc/plan.cc parse_catalog) requires."""
         a = mf.digest(self.finder.get("base"))
         cat = mk.catalog(["base:amd64:%s:%s" % ("1" * 64, a)], self.finder)
-        profiles = ic.parse_catalog(cat)
-        self.assertEqual(profiles[0].id, "base-amd64")
-        self.assertEqual(profiles[0].set_digest, "1" * 64)
+        self.assertEqual(cat["format"], "daemonarchy-profiles/1")
+        p = cat["profiles"][0]
+        self.assertEqual((p["id"], p["arch"], p["set"], p["manifest"]), ("base-amd64", "amd64", "1" * 64, a))
+        self.assertTrue(p["title"])
 
     def test_cli(self):
         out = subprocess.run([sys.executable, str(ROOT / "build/closure/manifest.py"), "validate",

@@ -3,13 +3,14 @@ load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 
 package(default_visibility = ["//visibility:public"])
 
-# The 1.7 installer's library (INSTALL-001). Standard library Python only.
+# The set-building and test-fixture side of the installer (INSTALL-001): Ed25519 verification, the DIST-001 packer loader and the set maker. Builder and test-host
+# tools only (installer-e2e.py, the fixture generators); the installer itself is the C++ engine below. Standard library Python only.
 filegroup(
     name = "daemonarchy_install",
     srcs = glob(["daemonarchy_install/*.py"]),
 )
 
-# The C++ engine (stage F of INSTALL-001). It grows verb by verb until daemonarchy_install (Python) can go. On FreeBSD it links like dnix.
+# The installer engine (INSTALL-001, stage F), in C++. On FreeBSD it links like dnix.
 _TLS_LIBS = [
     "//pkgs/security/libssl:libssl.so.35",
     "//pkgs/security/libcrypto:libcrypto.so.35",
@@ -77,6 +78,15 @@ cc_test(
 cc_test(
     name = "migrate_test",
     srcs = ["cc/migrate_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":engine"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "unit_test",
+    srcs = ["cc/unit_test.cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = [":engine"],
     linkopts = _LINKOPTS,

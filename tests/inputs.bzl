@@ -630,41 +630,6 @@ TEST_INPUTS = {
     "nix_stage_modes_py": [
         "//build/nix:stage.py",
     ],
-    "installer_apply_py": [
-        "//:scripts/peer-discover.py",
-        "//:scripts/peer-fetch.py",
-        "//build/dist:dist.py",
-        "//pkgs/sysutils/daemonarchy-install:daemonarchy_install",
-    ],
-    "installer_frontend_py": [
-        "//:overlay/usr/local/libexec/daemonarchy-installer/progress-model.py",
-        "//:scripts/peer-discover.py",
-        "//:scripts/peer-fetch.py",
-        "//tests:installer-apply.py",
-        "//build/dist:dist.py",
-        "//pkgs/sysutils/daemonarchy-install:daemonarchy_install",
-    ],
-    "installer_source_py": [
-        "//build/fetch:taxonomy-map.tsv",
-        "//:scripts/peer-discover.py",
-        "//:scripts/peer-fetch.py",
-        "//tests:installer-apply.py",
-        "//build/dist:dist.py",
-        "//pkgs/sysutils/daemonarchy-install:daemonarchy_install",
-    ],
-    "installer_manifests_py": [
-        "//build/closure:manifest.py",
-        "//build/closure:mkdist.py",
-        "//profiles:manifests",
-        "//:scripts/peer-discover.py",
-        "//:scripts/peer-fetch.py",
-        "//tests:installer-apply.py",
-        "//build/dist:dist.py",
-        "//pkgs/sysutils/daemonarchy-install:daemonarchy_install",
-    ],
-    "installer_plan_py": [
-        "//pkgs/sysutils/daemonarchy-install:daemonarchy_install",
-    ],
     "installer_profile_py": [
         "//:build-iso.sh",
         "//:overlay/usr/local/libexec/daemonarchy-installer/install",

@@ -296,7 +296,6 @@ sh_test(
         "//build/closure:mkdist.py",
         "//build/dist:dist.py",
         "//profiles:manifests",
-        "//pkgs/sysutils/daemonarchy-install:daemonarchy_install",
     ],
 )
 

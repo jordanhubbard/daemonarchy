@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Regenerate testdata/dist (a small signed DIST-001 set) for the dnix tests. Builder/test tooling only: it uses the Python
-reference packer and the throwaway test key of tests/installer-apply.py (public by design; it signs nothing real).
+reference packer and the throwaway test key of fixturelib.py (public by design; it signs nothing real).
 
     python3 gen_fixture.py        (from the repository root)
 """
@@ -13,10 +13,8 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
-spec = importlib.util.spec_from_file_location("apply_test", os.path.join(ROOT, "tests", "installer-apply.py"))
-t = importlib.util.module_from_spec(spec)
-sys.argv = [sys.argv[0]]
-spec.loader.exec_module(t)
+sys.path.insert(0, os.path.join(ROOT, "pkgs", "sysutils", "daemonarchy-install", "cc", "testdata"))
+import fixturelib as t  # noqa: E402
 
 
 def blob(tag, n):

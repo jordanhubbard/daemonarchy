@@ -32,9 +32,7 @@ MASTER = "etc/master.passwd"        # the account database file of the build hos
 
 
 def engine_argv(a, verb):
-    """The installer engine's command line for ``verb``: the C++ binary given by --engine, or the Python package (until it is removed)."""
-    if a.engine == "python":
-        return [sys.executable, "-m", "daemonarchy_install", verb]
+    """The installer engine's command line for ``verb``: the C++ binary given by --engine."""
     return [os.path.abspath(a.engine), verb]
 
 
@@ -228,10 +226,9 @@ def cmd_install(a):
         with open(os.path.join(work, "disks.json"), "w") as f:
             json.dump({"disks": [{"name": md, "size": a.size_gib << 30}]}, f)
         os.makedirs(a.altroot, exist_ok=True)
-        env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "pkgs", "sysutils", "daemonarchy-install"))
         r = subprocess.run(engine_argv(a, "install") + ["--config", os.path.join(work, "config.json"),
                             "--disks", os.path.join(work, "disks.json"), "--arch", a.arch, "--ram-mib", str(a.ram_mib),
-                            "--altroot", a.altroot, "--events", os.path.join(work, "events.log")] + (["--keep-on-failure"] if a.keep else []), env=env)
+                            "--altroot", a.altroot, "--events", os.path.join(work, "events.log")] + (["--keep-on-failure"] if a.keep else []))
         status = r.returncode
         if status == 0 and a.check:
             status = check_install(a, md)
@@ -353,13 +350,12 @@ def cmd_migrate(a):
         cfgp = os.path.join(work, "migrate.json")
         with open(cfgp, "w") as f:
             json.dump({"pool": pool, "source": "set", "source_set": sdigest, "sources": [os.path.abspath(a.dist)], "trusted_keys": [key]}, f)
-        env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "pkgs", "sysutils", "daemonarchy-install"))
         base = engine_argv(a, "migrate-source") + ["--config", cfgp, "--root", a.altroot, "--arch", a.arch,
                 "--events", os.path.join(work, "migrate-events.log")]
         print("---- dry run")
-        subprocess.run(base + ["--dry-run"], env=env, check=True)
+        subprocess.run(base + ["--dry-run"], check=True)
         print("---- migration")
-        r = subprocess.run(base, env=env)
+        r = subprocess.run(base)
         if r.returncode:
             return r.returncode
         print("---- after")
@@ -464,14 +460,14 @@ def main(argv=None):
     i.add_argument("--check", action="store_true", help="after installing, import the pool and look inside (the monorepo dataset, its content, the links)")
     i.add_argument("--tamper", action="store_true", help="change the manifest served under its digest: the install must be refused")
     i.add_argument("--keep", action="store_true", help="keep the target mounted and the state on failure, to look at it")
-    i.add_argument("--engine", default="python", help="the installer engine: the path of the daemonarchy-install binary (or 'python': the old package)")
+    i.add_argument("--engine", required=True, help="the installer engine: the path of the daemonarchy-install binary")
     g = sub.add_parser("migrate-test")
     g.add_argument("--dist", required=True)
     g.add_argument("--image", required=True)
     g.add_argument("--pool", default="e2epool")
     g.add_argument("--altroot", default="/mnt/e2e")
     g.add_argument("--arch", required=True, choices=["amd64", "aarch64"])
-    g.add_argument("--engine", default="python", help="the installer engine: the path of the daemonarchy-install binary (or 'python')")
+    g.add_argument("--engine", required=True, help="the installer engine: the path of the daemonarchy-install binary")
     b = sub.add_parser("boot")
     b.add_argument("--image", required=True)
     b.add_argument("--arch", required=True, choices=["amd64", "aarch64"])
