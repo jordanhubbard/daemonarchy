@@ -1,0 +1,46 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+# libclc 21.1.8 (OpenCL C library bitcode, from the LLVM 21.1.8 tree fetched by //pkgs/toolchain/llvm-libs), built with that package's clang,
+# llvm-link and opt and the in-tree llvm-spirv (//pkgs/devel/spirv-llvm-translator).  Only the SPIR-V targets Mesa's mesa_clc uses
+# (spirv-mesa3d-, spirv64-mesa3d-).  Python is a build-time script of the LLVM tree; none installed.
+upstream_build(
+    name = "libclc",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/libclc-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+L=""
+for d in $DEP_ROOTS; do [ -x "$d/usr/bin/llvm-config" ] && L="$(cd "$d/usr" && pwd)"; done
+[ -n "$L" ] || { echo "no LLVM dependency root" >&2; exit 1; }
+cmake -S "$W/tree/libclc" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_DATADIR=share \\
+  -DLLVM_DIR="$L/lib/cmake/llvm" -DLIBCLC_TARGETS_TO_BUILD="spirv-mesa3d-;spirv64-mesa3d-" \\
+  -DCMAKE_C_COMPILER="$L/bin/clang" -DCMAKE_CXX_COMPILER="$L/bin/clang++"
+cmake --build "$W/b" -j "${JOBS:-8}"
+DESTDIR="$OUT" cmake --install "$W/b"
+for pc in "$OUT/usr/lib/pkgconfig" "$OUT/usr/share/pkgconfig"; do
+    if [ -d "$pc" ]; then mkdir -p "$OUT/usr/libdata/pkgconfig"; mv "$pc"/* "$OUT/usr/libdata/pkgconfig/"; rmdir "$pc"; fi
+done
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    },
+    origin = "devel/libclc",
+    owner = "desktop",
+    pname = "libclc",
+    srcs = ["//pkgs/toolchain/llvm-libs:archive", "//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "21.1.8",
+    deps = ["//pkgs/toolchain/llvm-libs", "//pkgs/devel/spirv-llvm-translator"],
+)
