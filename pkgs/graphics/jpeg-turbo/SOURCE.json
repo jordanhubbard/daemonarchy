@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.1.4.1/libjpeg-turbo-3.1.4.1.tar.gz",
+ "sha256": "ecae8008e2cc9ade2f2c1bb9d5e6d4fb73e7c433866a056bd82980741571a022",
+ "strip_prefix": "libjpeg-turbo-3.1.4.1",
+ "version": "3.1.4.1",
+ "license": "BSD-3-Clause AND IJG AND Zlib",
+ "origin": "graphics/jpeg-turbo",
+ "vendored": "src",
+ "patch_strip": 1,
+ "patches": [
+  "patches/jt.patch"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "bf8126cf9465db9b79edca1fa8b546bac6b233e6e49e723e2e6aa512d2f5d797"
+}
