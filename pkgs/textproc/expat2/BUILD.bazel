@@ -57,3 +57,35 @@ port(
     },
     tolerate_unlisted = ["share/doc/expat", "share/examples/expat"],
 )
+
+# expat 2.9.0 (autotools) (no xmlwf: its man page regenerates from XML): the ports libexpat.so (the base libbsdxml is a different library). Replaces the port textproc/expat2.
+load("//build/rules:pkg.bzl", "upstream_build")
+upstream_build(
+    name = "expat2",
+    build_system = "autotools",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/textproc/expat2/src"
+mkdir -p "$TMPDIR/b" && cd "$TMPDIR/b" && "$S/configure" --prefix=/usr --without-docbook --without-examples --without-xmlwf --without-tests --enable-static
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install-strip DESTDIR="$STAGE_OUT"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    visibility = ["//visibility:public"],
+    origin = "textproc/expat2",
+    owner = "desktop",
+    pname = "expat2",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2.9.0",
+)
