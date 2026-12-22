@@ -10,7 +10,7 @@ exports_files(["SOURCE.json"])
 # archive leaves out the runtimes, test trees and projects this build does not enable.  Native backend only (X86 on amd64, AArch64 on aarch64).
 alias(
     name = "archive",
-    actual = "@source_refs//:pkgs_toolchain_llvm-libs_archive",
+    actual = "@source_refs//:pkgs_toolchain_llvm_libs_archive",
 )
 
 upstream_build(
