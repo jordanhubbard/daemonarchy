@@ -1,0 +1,1225 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang=""><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>Maintaining release information | AppStream | AppStream 1.2</title><meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" /><link rel="stylesheet" type="text/css" href="static/css/style.css" /><link rel="stylesheet" type="text/css" href="static/css/highlight.css" /><meta name="generator" content="DAPS 3.3.2" /><meta name="product-name" content="AppStream" /><meta name="product-number" content="1.2" /><meta name="book-title" content="AppStream" /><meta name="chapter-title" content="5.4. Maintaining release information" /><meta name="description" content="5.4.1 Introduction # Every Metainfo file should describe the releases the software has made. Release descriptions are shown to users in software centers, they tell bundling systems like Flatpak which versions exist, they are translatable like the rest of the metadata, and they can carry machine-read…" /><link rel="home" href="index.html" title="AppStream" /><link rel="up" href="chap-Quickstart.html" title="Chapter 5. Metadata Quickstart" /><link rel="prev" href="sect-Quickstart-Distros.html" title="5.3. For distributors packaging Appstream metadata" /><link rel="next" href="sect-Quickstart-Translation.html" title="5.5. Translating Metadata" />
+<script src="static/js/highlight.min.js" type="text/javascript"></script><script>
+
+document.addEventListener('DOMContentLoaded', (event) => {
+  document.querySelectorAll('.verbatim-wrap.highlight').forEach((block) => {
+    hljs.highlightBlock(block);
+  });
+});
+hljs.configure({
+  useBR: false
+});
+
+</script></head><body class="offline js-off"><div class="bypass-block"><a href="#_content">Jump to content</a><a href="#_bottom-navigation">Jump to page navigation: previous page [access key p]/next page [access key n]</a></div><div id="_outer-wrap"><div id="_white-bg"><div id="_header"><div id="_logo"><a href="https://www.freedesktop.org/software/appstream/docs/"><img src="static/images/logo.png" alt="Logo" /><span>AppStream</span></a></div><div class="crumbs"><a class="book-link" href="index.html" title="AppStream"><span class="book-icon">AppStream</span></a><span> › </span><a class="crumb" href="chap-Quickstart.html">Metadata Quickstart</a><span> › </span><a class="crumb" href="sect-Quickstart-Releases.html" accesskey="c"><span class="single-contents-icon"></span>Maintaining release information</a></div><div class="clearme"></div></div></div><div id="_toolbar-wrap"><div id="_toolbar"><div id="_toc-area" class="inactive"><a id="_toc-area-button" class="tool" title="Contents" accesskey="c" href="index.html"><span class="tool-spacer"><span class="toc-icon">Contents</span><span class="clearme"></span></span><span class="tool-label">Contents</span></a><div class="active-contents bubble-corner"></div><div class="active-contents bubble"><div class="bubble-container"><h6>AppStream</h6><div id="_bubble-toc"><ol><li class="inactive"><a href="chap-AppStream-About.html"><span class="number">1 </span><span class="name">About AppStream</span></a></li><li class="inactive"><a href="chap-Metadata.html"><span class="number">2 </span><span class="name">Upstream Metadata</span></a></li><li class="inactive"><a href="chap-CatalogData.html"><span class="number">3 </span><span class="name">Catalog Metadata</span></a></li><li class="inactive"><a href="chap-AppStream-Misc.html"><span class="number">4 </span><span class="name">Miscellaneous</span></a></li><li class="inactive"><a href="chap-Quickstart.html"><span class="number">5 </span><span class="name">Metadata Quickstart</span></a></li><li class="inactive"><a href="chap-Validation.html"><span class="number">6 </span><span class="name">Data Validation</span></a></li><li class="inactive"><a href="chap-AppStream-ManualPages.html"><span class="number">7 </span><span class="name">Manual pages</span></a><ol>
+	
+	<a href="re01.html#id-1.8.3.1">appstreamcli</a>
+	
+		2012-2026
+		Matthias Klumpp
+	
+	AppStream
+	26 July,2012
+	
+
+	
+		appstreamcli
+		1
+	
+	
+		appstreamcli
+		Handle AppStream metadata formats and query AppStream data
+	
+
+       
+	       
+		       appstreamcli
+		       
+			       COMMAND
+		       
+		
+	
+
+	
+		<a href="re01.html#id-1.8.3.5">Description</a>
+		
+			This manual page documents briefly the appstreamcli command.
+		
+		
+			appstreamcli is a small helper tool to work with AppStream metadata and
+			access the AppStream component index from the command-line. The AppStream component
+			index contains a list of all available software components for your distribution, matched to their
+			package names.
+			It is generated using AppStream XML or Debian DEP-11 data, which is provided by your distributor.
+		
+		
+			For more information about the AppStream project and the other components which are part of it, take a look at
+			the AppStream pages at Freedesktop.org.
+		
+	
+
+	
+		<a href="re01.html#id-1.8.3.6">Options</a>
+		
+			
+				get ID
+				
+					Get a component from the metadata pool by its identifier.
+				
+			
+
+			
+				s
+				search TERM
+				
+					Search the AppStream component pool for a given search term.
+				
+			
+
+			
+				what-provides TYPE TERM
+				
+					
+						Return components which provide a given item. An item type can be specified using the
+						TYPE parameter, a value to search for has to be
+						supplied using the TERM parameter.
+					
+					Examples:
+					
+						Get components which handle the "text/xml" mediatype.
+					
+					
+						appstreamcli what-provides mediatype "text/xml"
+					
+					
+						Get component which provides the "libfoo.so.2" library.
+					
+					
+						appstreamcli what-provides lib libfoo.so.2
+					
+				
+			
+
+			
+				list-reviews ID
+				
+					
+						List user reviews for the software component with the given ID,
+						fetched from an online service compatible with the Open Desktop
+						Ratings Service (ODRS).
+					
+					
+						The reviews are sorted by how helpful other users found them,
+						with the amount of reviews shown at once limited via the
+						--limit flag. Subsequent result pages can be
+						requested using the --start flag, which sets
+						the index of the first review to fetch.
+					
+					
+						By default, reviews matching the current system locale are
+						preferred, use the --locale flag to select a
+						different locale instead.
+						The --server flag can be used to fetch reviews
+						from a different ODRS-compatible server instead of the default one.
+					
+				
+			
+
+			
+				refresh
+				refresh-cache
+				
+					
+						Trigger a database refresh, if necessary.
+						In case you want to force the database to be rebuilt, supply the --force flag.
+					
+					This command must be executed with root permission.
+				
+			
+
+			
+				status
+				
+					
+						Display various information about the installed metadata and
+						the metadata cache.
+					
+				
+			
+
+			
+				os-info
+				
+					
+						Show information about the current operating system from the metadata
+						index.
+						This requires the operating system to provide a operating-system
+						component for itself.
+					
+				
+			
+
+			
+				dump ID
+				
+					
+						Dump the complete XML descriptions of components with the given ID that were found in the
+						metadata pool.
+					
+				
+			
+
+			
+				validate FILES
+				
+					
+						Validate AppStream XML metadata for compliance with the specification.
+					
+					
+						Both XML metadata types, upstream and distro XML, are handled.
+						The format type which should be validated is determined automatically.
+					
+					
+						The --pedantic flag triggers a more pedantic
+						validation of the file, including minor and style issues in the report.
+					
+				
+			
+
+			
+				validate-tree DIRECTORY
+				
+					
+						Validate AppStream XML metadata found in a file-tree.
+					
+					
+						This performs a standard validation of all found metadata, but also checks for additional
+						errors, like the presence of .desktop files and validity of other additional metadata.
+					
+				
+			
+
+			
+				check-license LICENSE
+				
+					
+						Test a license string or license expression for validity and display details about it.
+					
+					
+						This will check whether the license string is considered to be valid for AppStream, and return
+						a non-zero exit code if it is not. The command will also display useful information like the
+						canonical ID of a license, whether it is suitable as license for AppStream metadata,
+						and whether the license is considered to be for Free and Open Source software or proprietary software.
+					
+					
+						AppStream will consider any license as Free and Open Source that is marked as suitable by either the
+						Free Software Foundation (FSF), Open Source Initiative (OSI) or explicit license list
+						of the Debian Free Software Guidelines (DFSG).
+					
+				
+			
+
+			
+				install ID
+				
+					
+						Install a software component by its ID using the package manager or Flatpak.
+					
+					
+						This resolves the AppStream component ID to an installation candidate and then
+						calls either the native package manager or Flatpak (if available) to install
+						the component.
+					
+				
+			
+
+			
+				remove ID
+				
+					
+						Uninstall a software component by its ID using the package manager or Flatpak.
+					
+					
+						This will uninstall software matching the selected ID using either the native
+						package manager or Flatpak (if available).
+					
+				
+			
+
+			
+				put FILE
+				
+					
+						Install a metadata file into the right directory on the current machine.
+					
+				
+			
+
+			
+				compare-versions
+				vercmp VER1 [CMP] VER2
+				
+					
+						Compare two version numbers. If two version numbers are given as parameters, the versions will be compared and the
+						comparison result will be printed to stdout.
+					
+					
+						If a version number, a comparison operator and another version number are passed in as parameter, the result of the comparison
+						operation will be printed to stdout, and appstreamcli will exit with a non-zero exit status in case the comparison
+						failed.
+						The comparison operator can be one of the following:
+					
+					
+						eq - Equal to
+						ne - Not equal to
+						lt - Less than
+						gt - Greater than
+						le - Less than or equal to
+						ge - Greater than or equal to
+					
+				
+			
+
+			
+				new-template TYPE FILE
+				
+					
+						Create a metainfo file template to be used by software projects. The --from-desktop option can be used
+						to use a .desktop file as template for generating the example file.
+					
+					
+						The generated files contain example entries which need to be filed in with the actual desired values by the project author.
+					
+					
+						The first TYPE parameter is the name of an AppStream component type. For a complete list check out
+						the documentation or the help output
+						of appstreamcli for this subcommand.
+					
+				
+			
+
+			
+				make-desktop-file MI_FILE DESKTOP_FILE
+				
+					
+						Create a XDG desktop-entry file from a metainfo file.
+						If the desktop-entry file specified in DESKTOP_FILE already exists, it will get extended with
+						the new information extracted from the metainfo file. Otherwise a new file will be created.
+					
+					
+						This command will use the first binary mentioned in a provides tag of the component
+						for the Exec= field of the new desktop-entry file.
+						If this is not the desired behavior, the --exec flag can be used
+						to explicitly define a binary to launch. Other methods of launching the application are currently not supported.
+					
+					
+						In order to generate a proper desktop-entry, this command assumes that not only the minimally required tags for an
+						AppStream component are set, but also that it has an &lt;icon/&gt; tag of type "stock" to describe
+						the stock icon that should be used as well as a &lt;categories/&gt; tag containing the categories the application should
+						be placed in.
+					
+				
+			
+
+			
+				news-to-metainfo NEWS_FILE MI_FILE [OUT_FILE]
+				
+					
+						This command converts a NEWS file as used by many open source projects into the XML used by AppStream. Since NEWS files are free text,
+						a lot of heuristics will be applied to get reasonable results. The converter can also read a YAML version of the AppStream release
+						description and convert it to XML as well.
+						The metainfo file MI_FILE must exist, and any release entries it already contains will be replaced with the
+						ones generated from NEWS_FILE. If MI_FILE is set to "-", no metainfo
+						file is read and only the generated release entries are written to stdout, without any wrapping component.
+						If [OUT_FILE] is specified, instead of acting on MI_FILE the changed data will
+						be written to the particular file. If it is set to "-", the output will instead be written to stdout.
+					
+					
+						Instead of a metainfo file, MI_FILE may also be a release metadata file, that is an XML file with
+						releases as its root element as used for external release information. An existing file is recognized by its root
+						element, so the name it carries does not matter.
+						Since such a file contains nothing but the release entries that are about to be written, it is also created if it does not exist
+						yet. This only applies to files named *.releases.xml, the names mandated by the specification; any other
+                        nonexistent file is an error.
+					
+					
+						The --format option can be used to enforce reading the input file in a specific format ("text", "markdown" or "yaml")
+						in case the format autodetection fails.
+						The --limit option is used to limit the amount of release entries written (the newest entries will always be first).
+						The --translatable-count option limits the number of release descriptions that are marked as translatable, again
+						counted from the newest entry. Descriptions of any older release will be marked with translate="no", so they do not end
+						up in the translation template.
+					
+				
+			
+
+			
+				metainfo-to-news MI_FILE NEWS_FILE
+				
+					
+						This command reverses the news-to-metainfo command and writes a NEWS file as text or YAML using the XML
+						contained in a metainfo file or in a release metadata file. If NEWS_FILE is set to "-",
+						the resulting data will be written to stdout instead of to a file.
+					
+					
+						If MI_FILE is a metainfo file that keeps its release information in an external file
+						(&lt;releases type="external"/&gt;), this command will fail and ask for the release metadata file to be
+						passed instead, as the referenced data is not part of the metainfo file itself.
+					
+					
+						The --format option can be used to explicitly specify the output format ("yaml", "text" or "markdown"). If it is not set,
+						appstreamcli will guess which format is most suitable based on the name of NEWS_FILE;
+						it is therefore required when writing to stdout.
+					
+				
+			
+
+			
+				convert FILE1 FILE1
+				
+					
+						Converts AppStream XML metadata into its YAML representation and vice versa.
+					
+				
+			
+
+			
+				compose
+				
+					
+						Composes an AppStream metadata catalog from a directory tree with metainfo files.
+						This command is only available if the org.freedesktop.appstream.compose
+						component is installed.
+						See appstreamcli-compose1
+						for more information.
+					
+				
+			
+
+			
+				--details
+				
+					Print out more information about a found component.
+				
+			
+
+			
+				--no-color
+				
+					Don't print colored output.
+				
+			
+
+			
+				--no-net
+				
+					Do not access the network when validating metadata.
+					
+						The same effect can be achieved by setting the AS_VALIDATE_NONET environment variable
+						before running appstreamcli.
+					
+				
+			
+
+			
+				--version
+				
+					Display the version number of appstreamcli
+				
+			
+
+		
+	
+
+	
+		<a href="re01.html#id-1.8.3.7">See Also</a>
+		pkgcli1.
+	
+
+<a href="re01.html#id-1.8.3.8">AUTHOR</a>
+
+	This manual page was written by Matthias Klumpp matthias@tenstral.net.
+
+
+
+	
+	<a href="re02.html#id-1.8.4.1">appstreamcli compose</a>
+	
+		2020-2026
+		Matthias Klumpp
+	
+	AppStream
+	28 Aug,2020
+	
+
+	
+		appstreamcli compose
+		1
+	
+	
+		appstreamcli-compose
+		Compose AppStream metadata catalog from directory trees
+	
+
+       
+	       
+		       appstreamcli compose
+		       
+			       COMMAND
+		       
+		
+	
+
+	
+		<a href="re02.html#id-1.8.4.5">Description</a>
+		
+			This manual page documents briefly the appstreamcli compose command.
+		
+		
+			The appstreamcli compose tool is used to construct AppStream metadata catalogs from directory trees.
+			The tool will also perform many related metadata generation actions, like resizing icons and
+			screenshots and merging in data from referenced desktop-entry files as well as translation status
+			information.
+			Therefore, the tool provides a fast way to test how the final processed metadata for an application
+			that is shipped to users may look like.
+			It also provides a way to easily generate AppStream data for projects which do not need a more complex data
+			generator like appstream-generator.
+		
+		
+			In order for the appstreamcli compose command to be available, you may need to install the
+			optional compose module for appstreamcli first.
+		
+		
+			For more information about the AppStream project and the other components which are part of it, take a look at
+			the AppStream pages at Freedesktop.org.
+		
+	
+
+	
+		<a href="re02.html#id-1.8.4.6">Options</a>
+		
+
+			
+				SOURCE-DIRECTORIES
+				
+					
+						A list of directories to process needs to be provided as positional parameters.
+						Data from all directories will be combined into one output namespace.
+					
+				
+			
+
+			
+				--origin NAME
+				
+					
+						Set the AppStream data origin identifier. This can be a value like
+						"debian-unstable-main" or "flathub".
+					
+				
+			
+
+			
+				--result-root DIR
+				
+					
+						Sets the directory where all generated output that is deployed to a user's
+						machine is exported to. If this parameter is not set and we only have one
+						directory to process, we use that directory as default output path.
+					
+					
+						If both --data-dir and --icons-dir are
+						set, --result-root is not necessary and no data will be
+						written to that directory.
+					
+				
+			
+
+			
+				--data-dir DIR
+				
+					
+						Override the directory where the generated AppStream metadata catalog
+						will be written to. Data will be written directly to this directory, and
+						no supdirectories will be created (unlike when using --result-root
+						to set an output location).
+					
+				
+			
+
+			
+				--icons-dir DIR
+				
+					
+						Override the directory where the cached icons are exported to.
+					
+				
+			
+
+			
+				--hints-dir DIR
+				
+					
+						Set a directory where hints reported generated during metadata processing
+						are saved to. If this parameter is not set, no HTML/YAML hint reports
+						will be saved.
+					
+				
+			
+
+			
+				--media-dir DIR
+				
+					
+						If set, creates a directory with media content (icons, screenshots, ...) that
+						can be served via a webserver. The metadata will be extended to include information
+						about these remote media.
+					
+				
+			
+
+			
+				--media-baseurl URL
+				
+					
+						The URL under which the contents of a directory set via --media-dir
+						will be served. This value must be set if a media directory is created.
+					
+				
+			
+
+			
+				--prefix DIR
+				
+					
+						Set the default prefix that is used in the processed directories. If
+						none is set explicitly, /usr is assumed.
+					
+				
+			
+
+			
+				--print-report MODE
+				
+					
+						Print the issue hints report (that gets exported as HTML and YAML
+						document when --hints-dir was set) to the console
+						in text form.
+					
+					
+						Various print modes are supported: on-error only prints a
+						short report if the run failed (default), short generates
+						an abridged report that is always printed and full results
+						in a detailed report to be printed.
+					
+				
+			
+
+			
+				--no-partial-urls
+				
+					
+						If set, all URLs in the generated data will be absolute and media_baseurl will not be used.
+						This makes changing the media mirror harder without regenerating all data and is generally not recommended,
+						to increase flexibility.
+					
+				
+			
+
+			
+				--icon-policy POLICY-STRING
+				
+					
+						Override the existing icon policy with a custom one. The icon policy sets how icons of
+						different sizes should be dealt with. They can be in the icon cache only, be a remote icon in
+						the media location or be both cached and available in the remote location.
+					
+					
+						The icon-policy string is comprised of comma-separated %{size}x%{size}@%{scale}=%{state} statements.
+						The size and scale are that of the respective icon, with the scale being allowed to be
+						omitted if it is 1. The state can be one of remote, cached or
+						cached-remote.
+					
+					
+						By default, a policy of 48x48=cached,48x48@2=cached,64x64=cached,64x64@2=cached,128x128=cached-remote,128x128@2=cached-remote
+						is selected.
+					
+				
+			
+
+			
+				--image-format FORMAT
+				
+					
+						Set the file format that generated icons and screenshots are stored in.
+						Only jxl and png are permitted here,
+						with jxl being the default.
+					
+					
+						JPEG-XL (jxl) yields considerably smaller files than PNG for the same visual quality,
+						but can not be displayed by older AppStream clients. Select png
+						if the generated metadata needs to be consumed by software that predates JPEG-XL support.
+					
+					
+						Icons are always stored losslessly, while screenshots are encoded with a
+						sensible quality/size balance.
+					
+				
+			
+
+			
+				--allow-custom CUSTOM-KEY-NAMES
+				
+					
+						By default, all custom entries set in MetaInfo input data are removed.
+						This flag allows one to whitelist custom keys to be propagated to the final catalog output data.
+						The custom-key names should be provided as a comma-separated list.
+					
+				
+			
+
+			
+				--components COMPONENT-IDs
+				
+					
+						Set a comma-separated list of AppStream component IDs that should be
+						considered for the generated metadata. All components that exist in
+						the input data but are not mentioned in this list will be ignored
+						for the generated output.
+					
+				
+			
+
+			
+				--no-color
+				
+					Don't print colored output.
+				
+			
+
+			
+				--verbose
+				
+					Display extra debugging information
+				
+			
+
+			
+				--version
+				
+					Display the version number of appstreamcli compose
+				
+			
+
+		
+	
+
+	
+		<a href="re02.html#id-1.8.4.7">See Also</a>
+		
+			appstreamcli1,
+			appstream-generator1.
+		
+	
+
+<a href="re02.html#id-1.8.4.8">AUTHOR</a>
+
+	This manual page was written by Matthias Klumpp matthias@tenstral.net.
+
+
+</ol></li><li class="inactive"><a href="chap-AppStream-API.html"><span class="number">8 </span><span class="name">AppStream API Reference</span></a></li><li class="inactive"><a href="ix01.html"><span class="number"> </span><span class="name">Index</span></a></li></ol></div><div class="clearme"></div></div></div></div><div id="_nav-area" class="inactive"><div class="tool"><span class="nav-inner"><span class="tool-label">Navigation</span><a accesskey="p" class="tool-spacer" title="5.3. For distributors packaging Appstream metadata" href="sect-Quickstart-Distros.html"><span class="prev-icon">←</span></a><a accesskey="n" class="tool-spacer" title="5.5. Translating Metadata" href="sect-Quickstart-Translation.html"><span class="next-icon">→</span></a></span></div></div></div></div><div id="_fixed-header-wrap" class="inactive"><div id="_fixed-header"><div class="crumbs"><a class="book-link" href="index.html" title="AppStream"><span class="book-icon">AppStream</span></a><span> › </span><a class="crumb" href="chap-Quickstart.html">Metadata Quickstart</a><span> › </span><a class="crumb" href="sect-Quickstart-Releases.html" accesskey="c"><span class="single-contents-icon"></span>Maintaining release information</a></div><div class="buttons"><a class="top-button button" href="#">Top</a><div class="button"><a accesskey="p" class="tool-spacer" title="5.3. For distributors packaging Appstream metadata" href="sect-Quickstart-Distros.html"><span class="prev-icon">←</span></a><a accesskey="n" class="tool-spacer" title="5.5. Translating Metadata" href="sect-Quickstart-Translation.html"><span class="next-icon">→</span></a></div><div class="clearme"></div></div><div class="clearme"></div></div></div><div id="_content" class=""><div class="documentation"><div class="sect1" id="sect-Quickstart-Releases"><div class="titlepage"><div><div><h2 class="title" id="sect-Quickstart-Releases"><span class="number">5.4 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Maintaining release information</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html">#</a></h2></div></div></div>
+	
+
+	<div class="sect2" id="qsr-relinfo-introduction"><div class="titlepage"><div><div><h3 class="title" id="qsr-relinfo-introduction"><span class="number">5.4.1 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Introduction</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-introduction">#</a></h3></div></div></div>
+		
+		<p>
+			Every Metainfo file should describe the releases the software has made. Release descriptions are shown to users in
+			software centers, they tell bundling systems like Flatpak which versions exist, they are translatable like the rest of
+			the metadata, and they can carry machine-readable information such as resolved security issues or download artifacts.
+		</p>
+		<p>
+			The downside is that all of this has to be written as XML, in addition to the release notes a project usually keeps
+			anyway. To avoid maintaining the same information twice, <code class="command">appstreamcli</code> can generate the
+			<code class="literal">releases</code> block of a metainfo file from a project's release notes, and can also go the other way and
+			produce release notes from an existing metainfo file.
+		</p>
+		<p>
+			This document describes those two commands and the two file formats they accept. It does not describe the resulting
+			XML itself - see <a class="xref" href="sect-Metadata-Releases.html" title="2.2. Release Information">Section 2.2, “Release Information”</a> for the specification of the <code class="literal">releases</code> tag.
+		</p>
+		<p>
+			Two input formats are supported for conversion into Release/Metainfo XML:
+		</p>
+		<div class="itemizedlist"><ul class="itemizedlist"><li class="listitem">
+				<p>
+					A <span class="emphasis"><em>YAML release-notes file</em></span>, described in <a class="xref" href="sect-Quickstart-Releases.html#qsr-relinfo-yaml" title="5.4.2. Release notes in YAML">Section 5.4.2, “Release notes in YAML”</a>. This format was
+					designed for this purpose, it maps directly onto the AppStream release data and is parsed deterministically.
+				</p>
+			</li><li class="listitem">
+				<p>
+					A plain-text <code class="filename">NEWS</code> file, described in <a class="xref" href="sect-Quickstart-Releases.html#qsr-relinfo-news" title="5.4.3. Release notes in a NEWS file">Section 5.4.3, “Release notes in a NEWS file”</a>. Since the
+					<code class="filename">NEWS</code> format is not standardized in any way, the converter applies a set of heuristics to it.
+					Use this if you already maintain such a file and do not want to change it.
+				</p>
+			</li></ul></div>
+	</div>
+
+	<div class="sect2" id="qsr-relinfo-yaml"><div class="titlepage"><div><div><h3 class="title" id="qsr-relinfo-yaml"><span class="number">5.4.2 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Release notes in YAML</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-yaml">#</a></h3></div></div></div>
+		
+
+		<p>
+			A YAML release-notes file is a stream of YAML documents, one per release, separated by <code class="literal">---</code>.
+			Releases are written newest first. A typical file, conventionally named <code class="filename">NEWS.yaml</code>, looks like this:
+		</p>
+		<div class="verbatim-wrap highlight YAML"><pre class="programlisting">
+---
+Version: "1.2.0"
+Date: 2024-05-14
+Type: development
+URL: https://example.com/myapp/releases/1.2.0
+Description:
+- Added a *dark mode* setting
+- The CPU no longer overheats when you hold down the spacebar
+- Fixed the rendering of `--verbose` output
+Resolved:
+- name: bug#1234
+  url: https://example.com/bugs/1234
+- cve: CVE-2026-0001
+
+---
+Version: "1.1.0"
+Date: 2024-01-10
+Description: |-
+  This release is all about the new rendering engine.
+
+  The engine was rewritten from scratch:
+   * it is now roughly twice as fast
+   * it finally supports fractional scaling, which
+     a lot of you have been asking for
+
+  Everything else is unchanged.</pre></div>
+
+		<p>
+			The root of every document must be a mapping. A document without a <code class="literal">Version</code> key is skipped, and keys
+			that are not listed below are ignored, so you can keep additional data in the file for your own tooling.
+		</p>
+
+		<div class="sect3" id="qsr-relinfo-yaml-keys"><div class="titlepage"><div><div><h4 class="title" id="qsr-relinfo-yaml-keys"><span class="number">5.4.2.1 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Recognized keys</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-yaml-keys">#</a></h4></div></div></div>
+			
+
+			<div class="variablelist"><dl class="variablelist"><dt id="id-1.6.6.3.5.2.1"><span class="term"><code class="literal">Version</code></span></dt><dd>
+						<p>
+							The version number of the release. This key is required.
+						</p>
+						<p>
+							Always quote the value. Without quotes, YAML will read <code class="literal">1.2</code> as a floating-point number
+							and a version like <code class="literal">1.20</code> would lose its trailing zero.
+						</p>
+					</dd><dt id="id-1.6.6.3.5.2.2"><span class="term"><code class="literal">Date</code></span></dt><dd>
+						<p>
+							The release date, either as <code class="literal">YYYY-MM-DD</code> or as a complete ISO 8601 timestamp.
+						</p>
+					</dd><dt id="id-1.6.6.3.5.2.3"><span class="term"><code class="literal">Type</code></span></dt><dd>
+						<p>
+							The kind of release: <code class="literal">stable</code>, <code class="literal">development</code> or <code class="literal">snapshot</code>.
+							If this key is absent, <code class="literal">stable</code> is assumed.
+						</p>
+					</dd><dt id="id-1.6.6.3.5.2.4"><span class="term"><code class="literal">URL</code></span></dt><dd>
+						<p>
+							A link to more detailed release notes for this release, for example an announcement blog post. It becomes the
+							release's <code class="code">details</code> URL. For compatibility, the spelling <code class="literal">Url</code> is accepted as well.
+						</p>
+					</dd><dt id="id-1.6.6.3.5.2.5"><span class="term"><code class="literal">Description</code></span></dt><dd>
+						<p>
+							The user-visible description of the release, either as a list of entries or as free-form text.
+							See <a class="xref" href="sect-Quickstart-Releases.html#qsr-relinfo-yaml-description" title="5.4.2.2. Writing the description">Section 5.4.2.2, “Writing the description”</a>. The key may also be spelled <code class="literal">Notes</code>.
+						</p>
+					</dd><dt id="id-1.6.6.3.5.2.6"><span class="term"><code class="literal">Resolved</code></span></dt><dd>
+						<p>
+							A list of issues that this release resolves, each one a mapping. The key may also be spelled
+							<code class="literal">Issues</code>. Recognized keys of an entry are:
+						</p>
+						<div class="variablelist"><dl class="variablelist"><dt id="id-1.6.6.3.5.2.6.2.2.1"><span class="term"><code class="literal">name</code></span></dt><dd>
+									<p>The issue identifier, for example a bug number. <code class="literal">id</code> is accepted as an alias.</p>
+								</dd><dt id="id-1.6.6.3.5.2.6.2.2.2"><span class="term"><code class="literal">cve</code></span></dt><dd>
+									<p>A CVE identifier. Using this key sets the issue identifier and marks the issue as a CVE at the same time.</p>
+								</dd><dt id="id-1.6.6.3.5.2.6.2.2.3"><span class="term"><code class="literal">gcve</code></span></dt><dd>
+									<p>A GCVE identifier, handled like <code class="literal">cve</code>.</p>
+								</dd><dt id="id-1.6.6.3.5.2.6.2.2.4"><span class="term"><code class="literal">url</code></span></dt><dd>
+									<p>
+										A link to the issue. This is not needed for CVE and GCVE entries, as a link into the respective
+										vulnerability database is generated automatically.
+									</p>
+								</dd><dt id="id-1.6.6.3.5.2.6.2.2.5"><span class="term"><code class="literal">type</code></span></dt><dd>
+									<p>The issue type, if it was not already implied by using the <code class="literal">cve</code> or <code class="literal">gcve</code> key.</p>
+								</dd></dl></div>
+					</dd></dl></div>
+		</div>
+
+		<div class="sect3" id="qsr-relinfo-yaml-description"><div class="titlepage"><div><div><h4 class="title" id="qsr-relinfo-yaml-description"><span class="number">5.4.2.2 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Writing the description</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-yaml-description">#</a></h4></div></div></div>
+			
+
+			<p>
+				A description is written either as a YAML list or as a block of free-form text.
+			</p>
+			<p>
+				A <span class="emphasis"><em>list</em></span> is the simplest form and becomes a single enumeration. This description:
+			</p>
+			<div class="verbatim-wrap highlight YAML"><pre class="programlisting">
+Description:
+- Added a *dark mode* setting
+- The CPU no longer overheats when you hold down the spacebar</pre></div>
+			<p>
+				results in this markup:
+			</p>
+			<div class="verbatim-wrap highlight XML"><pre class="programlisting">
+&lt;description&gt;
+  &lt;ul&gt;
+    &lt;li&gt;Added a &lt;em&gt;dark mode&lt;/em&gt; setting&lt;/li&gt;
+    &lt;li&gt;The CPU no longer overheats when you hold down the spacebar&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/description&gt;</pre></div>
+
+			<p>
+				<span class="emphasis"><em>Free-form text</em></span> is written as a YAML block scalar and may mix paragraphs and enumerations.
+				Paragraphs are separated by blank lines. A line that starts with a space followed by <code class="literal">*</code> or
+				<code class="literal">-</code> is an enumeration entry, and a longer entry can be wrapped by indenting the continuation
+				line so that it lines up with the text of the entry. A line written as a Markdown heading, such as
+				<code class="literal">### Under the hood</code>, becomes a section <code class="code">&lt;heading/&gt;</code>; a line that merely ends in a
+				colon stays a paragraph, as in the example below.
+			</p>
+			<div class="verbatim-wrap highlight YAML"><pre class="programlisting">
+Description: |-
+  This release is all about the new rendering engine.
+
+  The engine was rewritten from scratch:
+   * it is now roughly twice as fast
+   * it finally supports fractional scaling, which
+     a lot of you have been asking for
+
+  Everything else is unchanged.</pre></div>
+			<p>
+				This results in:
+			</p>
+			<div class="verbatim-wrap highlight XML"><pre class="programlisting">
+&lt;description&gt;
+  &lt;p&gt;This release is all about the new rendering engine.&lt;/p&gt;
+  &lt;p&gt;The engine was rewritten from scratch:&lt;/p&gt;
+  &lt;ul&gt;
+    &lt;li&gt;it is now roughly twice as fast&lt;/li&gt;
+    &lt;li&gt;it finally supports fractional scaling, which a lot of you have been asking for&lt;/li&gt;
+  &lt;/ul&gt;
+  &lt;p&gt;Everything else is unchanged.&lt;/p&gt;
+&lt;/description&gt;</pre></div>
+			<div id="id-1.6.6.3.6.11" class="admonition note normal"><img class="symbol" alt="Note" title="Note" src="static/images/icon-note.png" /><h6>Note</h6>
+				<p>
+					The indentation shown above is what the block scalar looks like in the file. YAML strips the common indentation
+					of a block scalar before the text is converted, so the bullets end up with exactly one leading space and their
+					continuation lines with three, which is what the converter expects. If you indent your file differently, keep
+					the bullets one space further in than the surrounding paragraphs, and their continuation lines aligned with the
+					entry text.
+				</p>
+			</div>
+		</div>
+	</div>
+
+	<div class="sect2" id="qsr-relinfo-news"><div class="titlepage"><div><div><h3 class="title" id="qsr-relinfo-news"><span class="number">5.4.3 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Release notes in a NEWS file</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-news">#</a></h3></div></div></div>
+		
+
+		<p>
+			Many projects already keep a <code class="filename">NEWS</code> file listing the user-visible changes of each release.
+			<code class="command">appstreamcli</code> can read a common subset of the styles found in the wild:
+		</p>
+		<div class="verbatim-wrap"><pre class="programlisting">
+Version 1.2.0
+-------------
+Released: 2024-05-14
+
+This release is all about the new rendering engine.
+
+Features:
+ * Added a *dark mode* setting
+ * The renderer now supports fractional scaling, which
+   a lot of you have been asking for
+
+Bugfixes:
+ * The CPU no longer overheats when you hold down the spacebar
+ * Fixed the rendering of `--verbose` output, see [#1234](https://example.com/bugs/1234)
+
+Under the hood:
+ * The renderer no longer keeps a global state
+
+Resolved Issues:
+ * CVE-2026-0001
+
+Version 1.1.0
+-------------
+Released: 2024-01-10
+
+Features:
+ * Now plays a "zap" sound on every character input</pre></div>
+
+		<p>
+			A new release starts with a header block: a line beginning with <code class="literal">Version</code>, a space and the version number, followed by an
+			underline of at least four <code class="literal">~</code>, <code class="literal">-</code> or <code class="literal">=</code> characters. The header
+			must contain a <code class="literal">Released:</code> line with a date in <code class="literal">YYYY-MM-DD</code> form; conversion
+			fails if it is missing. Anything before the first version header is ignored, so a title or preamble at the top of the
+			file does no harm.
+		</p>
+		<p>
+			The rest of a release is made up of blocks separated by blank lines. A block that starts with one of the recognized
+			headings is converted accordingly; the headings are <code class="literal">Bugfix:</code>, <code class="literal">Bugfixes:</code>,
+			<code class="literal">Bug fixes:</code>, <code class="literal">Features:</code>, <code class="literal">Removed features:</code>,
+			<code class="literal">Notes:</code>, <code class="literal">Note:</code>, <code class="literal">Misc:</code>, <code class="literal">Miscellaneous:</code>,
+			<code class="literal">Documentation:</code>, <code class="literal">Specification:</code>, <code class="literal">Resolved Issues:</code>,
+			<code class="literal">Resolved:</code>, <code class="literal">Translations:</code>, <code class="literal">Translation:</code>,
+			<code class="literal">Contributors:</code>, <code class="literal">With contributions from:</code>, <code class="literal">Thanks to:</code> and
+			<code class="literal">Translators:</code>. They are matched case-sensitively, and may equally be written as a Markdown
+			heading such as <code class="literal">### Features</code>, in which case the colon can be left out.
+		</p>
+		<p>
+			A block header that is none of these names is recognized as a section heading of its own if it looks like one: it has
+			to be a line by itself, it has to end with a colon, and it has to be followed either by an enumeration or by an empty
+			line. Everything else stays prose - a paragraph that happens to end in a colon is not turned into a heading. A block
+			without a recognized heading directly after the version header is turned into plain paragraphs, and any other
+			unrecognized block is appended to the block before it, so no content is ever dropped.
+		</p>
+		<p>
+			Within a block, lines starting with a <code class="literal">*</code> or <code class="literal">-</code> bullet are enumeration entries,
+			and a line indented by three spaces continues the entry above it. The header line itself becomes a
+			<code class="code">&lt;heading/&gt;</code> for everything that follows it, so the <code class="literal">Features:</code> block above becomes
+			<code class="code">&lt;heading&gt;Features&lt;/heading&gt;</code> followed by the enumeration. Since a heading needs AppStream 1.2,
+			see <a class="xref" href="chap-Metadata.html#tag-description">&lt;description/&gt;</a> for how older implementations treat it.
+		</p>
+
+		<div class="sect3" id="qsr-relinfo-news-development"><div class="titlepage"><div><div><h4 class="title" id="qsr-relinfo-news-development"><span class="number">5.4.3.1 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Marking a release as unreleased</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-news-development">#</a></h4></div></div></div>
+			
+			<p>
+				Unlike the YAML format, a <code class="filename">NEWS</code> file has no place to record the type of a release. There is
+				however a convention for the release that is still being worked on: write the day of the date as
+				<code class="literal">xx</code>, <code class="literal">XX</code> or <code class="literal">??</code>.
+			</p>
+			<div class="verbatim-wrap"><pre class="programlisting">
+Version 1.3.0
+-------------
+Released: 2024-08-xx
+
+Features:
+ * Still being worked on</pre></div>
+			<p>
+				Such a release is marked as a development release and dated with the day the conversion is run:
+			</p>
+			<div class="verbatim-wrap highlight XML"><pre class="programlisting">
+&lt;release type="development" version="1.3.0" date="2026-08-24T18:42:28Z"&gt;</pre></div>
+			<p>
+				Replacing the placeholder with the real day right before tagging then turns it into a regular stable release.
+			</p>
+		</div>
+	</div>
+
+	<div class="sect2" id="qsr-relinfo-markup"><div class="titlepage"><div><div><h3 class="title" id="qsr-relinfo-markup"><span class="number">5.4.4 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Markup in descriptions</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-markup">#</a></h3></div></div></div>
+		
+
+		<p>
+			AppStream descriptions permit only two inline tags, <code class="code">&lt;em/&gt;</code> and <code class="code">&lt;code/&gt;</code>.
+			Both input formats therefore understand the small subset of Markdown that corresponds to them:
+		</p>
+		<div class="variablelist"><dl class="variablelist"><dt id="id-1.6.6.5.3.1"><span class="term"><code class="literal">*emphasis*</code></span></dt><dd>
+					<p>becomes <code class="code">&lt;em&gt;emphasis&lt;/em&gt;</code>.</p>
+				</dd><dt id="id-1.6.6.5.3.2"><span class="term"><code class="literal">`code`</code></span></dt><dd>
+					<p>
+						becomes <code class="code">&lt;code&gt;code&lt;/code&gt;</code>. The content of a code span is used literally, so an asterisk
+						inside one does not start emphasis.
+					</p>
+				</dd><dt id="id-1.6.6.5.3.3"><span class="term"><code class="literal">\*</code>, <code class="literal">\`</code>, <code class="literal">\\</code></span></dt><dd>
+					<p>produce a literal <code class="literal">*</code>, <code class="literal">`</code> or <code class="literal">\</code>.</p>
+				</dd></dl></div>
+		<p>
+			Everything else is written out as it is. In particular there is no <span class="quote">“<span class="quote">strong</span>”</span> markup in AppStream, so
+			<code class="literal">**bold**</code> stays literal, and a delimiter is only treated as such when it directly touches the text it
+			marks up: <code class="literal">2 * 3 * 4</code> and <code class="literal">foo* bar</code> are left alone, and an unmatched
+			<code class="literal">*</code> or <code class="literal">`</code> is kept as written. A span never continues past the end of a line, so an
+			enumeration entry can never accidentally emphasize the entry after it.
+		</p>
+		<div id="id-1.6.6.5.5" class="admonition note normal"><img class="symbol" alt="Note" title="Note" src="static/images/icon-note.png" /><h6>Note</h6>
+			<p>
+				<code class="option">metainfo-to-news</code> writes these markers back out again, so emphasis and code spans survive a
+				conversion in either direction. The same holds for section headings, which are written as
+				<code class="literal">Heading:</code> in a text <code class="filename">NEWS</code> file and as <code class="literal">### Heading</code> in
+				Markdown and YAML output.
+			</p>
+		</div>
+	</div>
+
+	<div class="sect2" id="qsr-relinfo-issues"><div class="titlepage"><div><div><h3 class="title" id="qsr-relinfo-issues"><span class="number">5.4.5 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Referencing issues</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-issues">#</a></h3></div></div></div>
+		
+
+		<p>
+			Release entries can list the issues a release resolves, which is particularly useful for security fixes.
+			See <a class="xref" href="sect-Metadata-Releases.html#tag-release-issues">&lt;issues/&gt;</a> for what the generated data looks like.
+		</p>
+		<p>
+			In a YAML file, issues are listed explicitly using the <code class="literal">Resolved</code> key described above.
+			In a <code class="filename">NEWS</code> file, they are picked up from the text:
+		</p>
+		<div class="itemizedlist"><ul class="itemizedlist"><li class="listitem">
+				<p>
+					A Markdown link whose text looks like an issue reference - it starts with <code class="literal">#</code> or
+					<code class="literal">issue#</code>, or is a CVE or GCVE identifier - is registered as an issue with that link.
+					Since links are not valid in AppStream descriptions, only the link text remains in the description itself, so
+					<code class="literal">[#1234](https://example.com/bugs/1234)</code> is rendered as <code class="literal">#1234</code>.
+				</p>
+			</li><li class="listitem">
+				<p>
+					CVE and GCVE identifiers mentioned anywhere in the text are registered as issues as well, and are kept in the
+					description. Identifiers are recognized regardless of case and normalized to their canonical spelling.
+				</p>
+			</li><li class="listitem">
+				<p>
+					A <code class="literal">Resolved Issues:</code> block lists issues instead of description text. Its entries take the form
+					<code class="literal">ID</code> or <code class="literal">ID: URL</code>. Entries that do not look like an issue reference are kept as
+					ordinary enumeration entries so that nothing is lost.
+				</p>
+			</li></ul></div>
+		<p>
+			An issue is only recorded once even if it is mentioned several times, and links pointing at the CVE or GCVE databases
+			are dropped, because such a link can be derived from the identifier anyway.
+		</p>
+	</div>
+
+	<div class="sect2" id="qsr-relinfo-generate"><div class="titlepage"><div><div><h3 class="title" id="qsr-relinfo-generate"><span class="number">5.4.6 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Generating the metainfo file</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-generate">#</a></h3></div></div></div>
+		
+
+		<p>
+			To see what your release notes will be converted into, pass <code class="literal">-</code> as the metainfo file. Only the
+			resulting release entries are printed, which makes this a quick way to check the result:
+		</p>
+		<div class="verbatim-wrap"><pre class="screen">$ <code class="command">appstreamcli</code> news-to-metainfo ./NEWS.yml -</pre></div>
+		<p>
+			To produce a complete metainfo file, pass the metainfo file to insert the releases into. A metainfo file has to
+			exist already -  if you do not have one yet, create it as described in <a class="xref" href="chap-Quickstart.html#sect-Quickstart-DesktopApps" title="5.1. For GUI application upstream maintainers">Section 5.1, “For GUI application upstream maintainers”</a> or with the
+			<a class="ulink" href="https://www.freedesktop.org/software/appstream/metainfocreator/#/" target="_blank">MetaInfo Creator<span class="ulink-url"> (https://www.freedesktop.org/software/appstream/metainfocreator/#/)</span></a>. A third
+			argument names the file to write to; <code class="literal">-</code> writes the complete metainfo XML to standard output.
+		</p>
+		<div class="verbatim-wrap"><pre class="screen">$ <code class="command">appstreamcli</code> news-to-metainfo ./NEWS.yml ./org.example.myapp.metainfo.xml -</pre></div>
+		<p>
+			If the third argument is omitted, the metainfo file is modified in place. Note that in either case the release entries
+			generated from the release notes <span class="emphasis"><em>replace</em></span> the releases already present in the metainfo file, rather
+			than being added to them.
+		</p>
+		<p>
+			The input format is guessed from the file name: <code class="filename">.yml</code> and <code class="filename">.yaml</code> are read as
+			YAML, <code class="filename">.md</code> as Markdown, and <code class="filename">NEWS</code>, <code class="filename">news</code> or
+			<code class="filename">.txt</code> as text. Any other name is read as YAML. Use
+			<code class="option">--format=<em class="replaceable">yaml|text|markdown</em></code> if that guess is wrong. The
+			<code class="literal">text</code> and <code class="literal">markdown</code> formats are read identically and differ only when writing.
+		</p>
+		<p>
+			Two options control how much data ends up in the metainfo file:
+		</p>
+		<div class="variablelist"><dl class="variablelist"><dt id="id-1.6.6.7.9.1"><span class="term"><code class="option">--limit</code></span></dt><dd>
+					<p>
+						Only convert the given number of releases, newest first. Without it, a project with a long history would carry
+						its complete changelog in every installed metainfo file.
+					</p>
+				</dd><dt id="id-1.6.6.7.9.2"><span class="term"><code class="option">--translatable-count</code></span></dt><dd>
+					<p>
+						Only mark the descriptions of the given number of releases as translatable; the older ones are written with
+						<code class="code">translate="no"</code> and will not show up for translation. This keeps your translation template from
+						growing without bound while still translating the releases people actually read.
+					</p>
+				</dd></dl></div>
+
+		<div class="sect3" id="qsr-relinfo-generate-relfile"><div class="titlepage"><div><div><h4 class="title" id="qsr-relinfo-generate-relfile"><span class="number">5.4.6.1 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Separate release metadata files</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-generate-relfile">#</a></h4></div></div></div>
+			
+			<p>
+				Release information does not have to live inside the metainfo file. It can also be kept in a file of its own,
+				with <code class="literal">releases</code> as its root element, which the metainfo file then points at with an empty
+				<code class="code">&lt;releases type="external"/&gt;</code> tag. This keeps a long release history out of the metainfo file
+				and lets the release notes be updated on their own. See <a class="xref" href="sect-Metadata-Releases.html#spec-releases-location" title="2.2.2. Locations">Section 2.2.2, “Locations”</a> for where such
+				a file has to be installed.
+			</p>
+			<p>
+				Both commands accept these files wherever they accept a metainfo file. Which kind of file they are dealing with is
+				decided by its root element, so the name an existing file carries in your source tree does not matter.
+			</p>
+			<p>
+				Unlike a metainfo file, a release metadata file is also created if it does not exist yet, since it holds nothing
+				besides the releases that are about to be written. A file that is not there has no root element to look at, so
+				this works only for names ending in <code class="filename">.releases.xml</code> (or <code class="filename">.releases.xml.in</code>,
+				for files that still have to be translated) - which is what the file has to be called anyway:
+			</p>
+			<div class="verbatim-wrap"><pre class="screen">$ <code class="command">appstreamcli</code> news-to-metainfo ./NEWS.yml ./org.example.myapp.releases.xml</pre></div>
+			<p>
+				The metainfo file itself then only carries the reference:
+			</p>
+			<div class="verbatim-wrap highlight XML"><pre class="programlisting">
+&lt;component type="desktop-application"&gt;
+  &lt;id&gt;org.example.myapp&lt;/id&gt;
+  ...
+  &lt;releases type="external"/&gt;
+&lt;/component&gt;</pre></div>
+			<div id="id-1.6.6.7.10.8" class="admonition note normal"><img class="symbol" alt="Note" title="Note" src="static/images/icon-note.png" /><h6>Note</h6>
+				<p>
+					When a metainfo file uses external release data, running <code class="option">metainfo-to-news</code> on it will not
+					write an empty NEWS file, but tell you to run the command on the release metadata file instead.
+				</p>
+			</div>
+		</div>
+
+		<div class="sect3" id="qsr-relinfo-generate-meson"><div class="titlepage"><div><div><h4 class="title" id="qsr-relinfo-generate-meson"><span class="number">5.4.6.2 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Integrating with Meson</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-generate-meson">#</a></h4></div></div></div>
+			
+			<p>
+				The conversion is best run as part of the build, so that the release notes remain the only place where release
+				information is maintained:
+			</p>
+			<div class="verbatim-wrap"><pre class="programlisting">ascli_exe = find_program('appstreamcli')
+
+metainfo_with_relinfo = custom_target('gen-metainfo-rel',
+    input : ['NEWS.yml', 'org.example.myapp.metainfo.xml'],
+    output : ['org.example.myapp.metainfo.xml'],
+    command : [ascli_exe, 'news-to-metainfo', '--limit=6', '--translatable-count=4',
+               '@INPUT0@', '@INPUT1@', '@OUTPUT@']
+)</pre></div>
+			<p>
+				The generated file is the one that should be installed, translated and validated. If you translate your metainfo
+				file with Itstool as described in <a class="xref" href="sect-Quickstart-Translation.html" title="5.5. Translating Metadata">Section 5.5, “Translating Metadata”</a>, use the output of this target as
+				the input of the <code class="code">itstool_join</code> step, and extract the translatable strings from it as well, so that the
+				release descriptions are picked up.
+			</p>
+		</div>
+	</div>
+
+	<div class="sect2" id="qsr-relinfo-reverse"><div class="titlepage"><div><div><h3 class="title" id="qsr-relinfo-reverse"><span class="number">5.4.7 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Going the other way</span> <a title="Permalink" class="permalink" href="sect-Quickstart-Releases.html#qsr-relinfo-reverse">#</a></h3></div></div></div>
+		
+
+		<p>
+			If you maintain the release information in the metainfo file itself, or receive it from some other tool, the
+			conversion can be reversed to produce release notes from it:
+		</p>
+		<div class="verbatim-wrap"><pre class="screen">$ <code class="command">appstreamcli</code> metainfo-to-news ./org.example.myapp.metainfo.xml ./NEWS.yaml</pre></div>
+		<p>
+			A separate release metadata file, as described in <a class="xref" href="sect-Quickstart-Releases.html#qsr-relinfo-generate-relfile" title="5.4.6.1. Separate release metadata files">Section 5.4.6.1, “Separate release metadata files”</a>, can be used as
+			input in exactly the same way.
+		</p>
+		<p>
+			The output format is guessed from the file name using the same rules as above. Use
+			<code class="option">--format=<em class="replaceable">yaml|text|markdown</em></code> to select it explicitly; the
+			<code class="literal">markdown</code> format differs from <code class="literal">text</code> in the character used to underline the
+			version headers, and in writing section headings as <code class="literal">### Heading</code> instead of
+			<code class="literal">Heading:</code>. Passing <code class="literal">-</code> as the output file writes to standard output, in which case
+			<code class="option">--format</code> is required.
+		</p>
+		<div id="id-1.6.6.8.6" class="admonition note normal"><img class="symbol" alt="Note" title="Note" src="static/images/icon-note.png" /><h6>Note</h6>
+			<p>
+				Converting to YAML and back is lossless, so a YAML file can be regenerated at any time. The text and Markdown
+				formats keep section headings and enumerations as well, but they are a lossier target: a heading that already
+				ends in a colon loses it, as a trailing colon is what marks a heading in a <code class="filename">NEWS</code> file, and
+				an ordered list (<code class="code">&lt;ol/&gt;</code>) is not read back as a list. Pick one of the representations as the
+				place where you maintain your release notes, and generate the others from it.
+			</p>
+		</div>
+	</div>
+</div></div><div class="page-bottom"><div id="_bottom-navigation"><a class="nav-link" href="sect-Quickstart-Translation.html"><span class="next-icon">→</span><span class="nav-label">Translating Metadata</span></a><a class="nav-link" href="sect-Quickstart-Distros.html"><span class="prev-icon">←</span><span class="nav-label">For distributors packaging Appstream metadata</span></a></div></div></div><div id="_inward"></div></div><div id="_footer-wrap"><div id="_footer"><p>©
+        2026 
+        Freedesktop.org, the AppStream Project</p></div></div></body></html>

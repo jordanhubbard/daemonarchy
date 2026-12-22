@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8' ?>
+<chapter xmlns="http://docbook.org/ns/docbook" xmlns:xi="http://www.w3.org/2001/XInclude" version="5.2" xml:id="chap-Quickstart">
+	<title>Metadata Quickstart</title>
+	<para>
+		These pages are designed to give upstream authors compressed information on how to write metadata
+		for their applications.
+		The documents describe just the basic information, and don't resemble the whole specification, to
+		give upstreams an easy way to get started with AppStream.
+	</para>
+
+	<xi:include href="quickstart-desktopapps.xml" />
+	<xi:include href="quickstart-addons.xml" />
+	<xi:include href="quickstart-packaging.xml" />
+	<xi:include href="quickstart-releases.xml" />
+	<xi:include href="quickstart-translation.xml" />
+
+</chapter>

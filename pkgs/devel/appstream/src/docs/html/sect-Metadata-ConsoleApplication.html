@@ -1,0 +1,798 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang=""><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>Console Applications | AppStream | AppStream 1.2</title><meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" /><link rel="stylesheet" type="text/css" href="static/css/style.css" /><link rel="stylesheet" type="text/css" href="static/css/highlight.css" /><meta name="generator" content="DAPS 3.3.2" /><meta name="product-name" content="AppStream" /><meta name="product-number" content="1.2" /><meta name="book-title" content="AppStream" /><meta name="chapter-title" content="2.4. Console Applications" /><meta name="description" content="2.4.1 Introduction # A console application is any application that has a command-line or text-based interface and is designed to be used by a human user on the command line. Applications need to be present in the standard PATH. The file described in this document is built upon the generic component …" /><link rel="home" href="index.html" title="AppStream" /><link rel="up" href="chap-Metadata.html" title="Chapter 2. Upstream Metadata" /><link rel="prev" href="sect-Metadata-Application.html" title="2.3. Desktop Applications" /><link rel="next" href="sect-Metadata-WebApplication.html" title="2.5. Web Applications" />
+<script src="static/js/highlight.min.js" type="text/javascript"></script><script>
+
+document.addEventListener('DOMContentLoaded', (event) => {
+  document.querySelectorAll('.verbatim-wrap.highlight').forEach((block) => {
+    hljs.highlightBlock(block);
+  });
+});
+hljs.configure({
+  useBR: false
+});
+
+</script></head><body class="offline js-off"><div class="bypass-block"><a href="#_content">Jump to content</a><a href="#_bottom-navigation">Jump to page navigation: previous page [access key p]/next page [access key n]</a></div><div id="_outer-wrap"><div id="_white-bg"><div id="_header"><div id="_logo"><a href="https://www.freedesktop.org/software/appstream/docs/"><img src="static/images/logo.png" alt="Logo" /><span>AppStream</span></a></div><div class="crumbs"><a class="book-link" href="index.html" title="AppStream"><span class="book-icon">AppStream</span></a><span> › </span><a class="crumb" href="chap-Metadata.html">Upstream Metadata</a><span> › </span><a class="crumb" href="sect-Metadata-ConsoleApplication.html" accesskey="c"><span class="single-contents-icon"></span>Console Applications</a></div><div class="clearme"></div></div></div><div id="_toolbar-wrap"><div id="_toolbar"><div id="_toc-area" class="inactive"><a id="_toc-area-button" class="tool" title="Contents" accesskey="c" href="index.html"><span class="tool-spacer"><span class="toc-icon">Contents</span><span class="clearme"></span></span><span class="tool-label">Contents</span></a><div class="active-contents bubble-corner"></div><div class="active-contents bubble"><div class="bubble-container"><h6>AppStream</h6><div id="_bubble-toc"><ol><li class="inactive"><a href="chap-AppStream-About.html"><span class="number">1 </span><span class="name">About AppStream</span></a></li><li class="inactive"><a href="chap-Metadata.html"><span class="number">2 </span><span class="name">Upstream Metadata</span></a></li><li class="inactive"><a href="chap-CatalogData.html"><span class="number">3 </span><span class="name">Catalog Metadata</span></a></li><li class="inactive"><a href="chap-AppStream-Misc.html"><span class="number">4 </span><span class="name">Miscellaneous</span></a></li><li class="inactive"><a href="chap-Quickstart.html"><span class="number">5 </span><span class="name">Metadata Quickstart</span></a></li><li class="inactive"><a href="chap-Validation.html"><span class="number">6 </span><span class="name">Data Validation</span></a></li><li class="inactive"><a href="chap-AppStream-ManualPages.html"><span class="number">7 </span><span class="name">Manual pages</span></a><ol>
+	
+	<a href="re01.html#id-1.8.3.1">appstreamcli</a>
+	
+		2012-2026
+		Matthias Klumpp
+	
+	AppStream
+	26 July,2012
+	
+
+	
+		appstreamcli
+		1
+	
+	
+		appstreamcli
+		Handle AppStream metadata formats and query AppStream data
+	
+
+       
+	       
+		       appstreamcli
+		       
+			       COMMAND
+		       
+		
+	
+
+	
+		<a href="re01.html#id-1.8.3.5">Description</a>
+		
+			This manual page documents briefly the appstreamcli command.
+		
+		
+			appstreamcli is a small helper tool to work with AppStream metadata and
+			access the AppStream component index from the command-line. The AppStream component
+			index contains a list of all available software components for your distribution, matched to their
+			package names.
+			It is generated using AppStream XML or Debian DEP-11 data, which is provided by your distributor.
+		
+		
+			For more information about the AppStream project and the other components which are part of it, take a look at
+			the AppStream pages at Freedesktop.org.
+		
+	
+
+	
+		<a href="re01.html#id-1.8.3.6">Options</a>
+		
+			
+				get ID
+				
+					Get a component from the metadata pool by its identifier.
+				
+			
+
+			
+				s
+				search TERM
+				
+					Search the AppStream component pool for a given search term.
+				
+			
+
+			
+				what-provides TYPE TERM
+				
+					
+						Return components which provide a given item. An item type can be specified using the
+						TYPE parameter, a value to search for has to be
+						supplied using the TERM parameter.
+					
+					Examples:
+					
+						Get components which handle the "text/xml" mediatype.
+					
+					
+						appstreamcli what-provides mediatype "text/xml"
+					
+					
+						Get component which provides the "libfoo.so.2" library.
+					
+					
+						appstreamcli what-provides lib libfoo.so.2
+					
+				
+			
+
+			
+				list-reviews ID
+				
+					
+						List user reviews for the software component with the given ID,
+						fetched from an online service compatible with the Open Desktop
+						Ratings Service (ODRS).
+					
+					
+						The reviews are sorted by how helpful other users found them,
+						with the amount of reviews shown at once limited via the
+						--limit flag. Subsequent result pages can be
+						requested using the --start flag, which sets
+						the index of the first review to fetch.
+					
+					
+						By default, reviews matching the current system locale are
+						preferred, use the --locale flag to select a
+						different locale instead.
+						The --server flag can be used to fetch reviews
+						from a different ODRS-compatible server instead of the default one.
+					
+				
+			
+
+			
+				refresh
+				refresh-cache
+				
+					
+						Trigger a database refresh, if necessary.
+						In case you want to force the database to be rebuilt, supply the --force flag.
+					
+					This command must be executed with root permission.
+				
+			
+
+			
+				status
+				
+					
+						Display various information about the installed metadata and
+						the metadata cache.
+					
+				
+			
+
+			
+				os-info
+				
+					
+						Show information about the current operating system from the metadata
+						index.
+						This requires the operating system to provide a operating-system
+						component for itself.
+					
+				
+			
+
+			
+				dump ID
+				
+					
+						Dump the complete XML descriptions of components with the given ID that were found in the
+						metadata pool.
+					
+				
+			
+
+			
+				validate FILES
+				
+					
+						Validate AppStream XML metadata for compliance with the specification.
+					
+					
+						Both XML metadata types, upstream and distro XML, are handled.
+						The format type which should be validated is determined automatically.
+					
+					
+						The --pedantic flag triggers a more pedantic
+						validation of the file, including minor and style issues in the report.
+					
+				
+			
+
+			
+				validate-tree DIRECTORY
+				
+					
+						Validate AppStream XML metadata found in a file-tree.
+					
+					
+						This performs a standard validation of all found metadata, but also checks for additional
+						errors, like the presence of .desktop files and validity of other additional metadata.
+					
+				
+			
+
+			
+				check-license LICENSE
+				
+					
+						Test a license string or license expression for validity and display details about it.
+					
+					
+						This will check whether the license string is considered to be valid for AppStream, and return
+						a non-zero exit code if it is not. The command will also display useful information like the
+						canonical ID of a license, whether it is suitable as license for AppStream metadata,
+						and whether the license is considered to be for Free and Open Source software or proprietary software.
+					
+					
+						AppStream will consider any license as Free and Open Source that is marked as suitable by either the
+						Free Software Foundation (FSF), Open Source Initiative (OSI) or explicit license list
+						of the Debian Free Software Guidelines (DFSG).
+					
+				
+			
+
+			
+				install ID
+				
+					
+						Install a software component by its ID using the package manager or Flatpak.
+					
+					
+						This resolves the AppStream component ID to an installation candidate and then
+						calls either the native package manager or Flatpak (if available) to install
+						the component.
+					
+				
+			
+
+			
+				remove ID
+				
+					
+						Uninstall a software component by its ID using the package manager or Flatpak.
+					
+					
+						This will uninstall software matching the selected ID using either the native
+						package manager or Flatpak (if available).
+					
+				
+			
+
+			
+				put FILE
+				
+					
+						Install a metadata file into the right directory on the current machine.
+					
+				
+			
+
+			
+				compare-versions
+				vercmp VER1 [CMP] VER2
+				
+					
+						Compare two version numbers. If two version numbers are given as parameters, the versions will be compared and the
+						comparison result will be printed to stdout.
+					
+					
+						If a version number, a comparison operator and another version number are passed in as parameter, the result of the comparison
+						operation will be printed to stdout, and appstreamcli will exit with a non-zero exit status in case the comparison
+						failed.
+						The comparison operator can be one of the following:
+					
+					
+						eq - Equal to
+						ne - Not equal to
+						lt - Less than
+						gt - Greater than
+						le - Less than or equal to
+						ge - Greater than or equal to
+					
+				
+			
+
+			
+				new-template TYPE FILE
+				
+					
+						Create a metainfo file template to be used by software projects. The --from-desktop option can be used
+						to use a .desktop file as template for generating the example file.
+					
+					
+						The generated files contain example entries which need to be filed in with the actual desired values by the project author.
+					
+					
+						The first TYPE parameter is the name of an AppStream component type. For a complete list check out
+						the documentation or the help output
+						of appstreamcli for this subcommand.
+					
+				
+			
+
+			
+				make-desktop-file MI_FILE DESKTOP_FILE
+				
+					
+						Create a XDG desktop-entry file from a metainfo file.
+						If the desktop-entry file specified in DESKTOP_FILE already exists, it will get extended with
+						the new information extracted from the metainfo file. Otherwise a new file will be created.
+					
+					
+						This command will use the first binary mentioned in a provides tag of the component
+						for the Exec= field of the new desktop-entry file.
+						If this is not the desired behavior, the --exec flag can be used
+						to explicitly define a binary to launch. Other methods of launching the application are currently not supported.
+					
+					
+						In order to generate a proper desktop-entry, this command assumes that not only the minimally required tags for an
+						AppStream component are set, but also that it has an &lt;icon/&gt; tag of type "stock" to describe
+						the stock icon that should be used as well as a &lt;categories/&gt; tag containing the categories the application should
+						be placed in.
+					
+				
+			
+
+			
+				news-to-metainfo NEWS_FILE MI_FILE [OUT_FILE]
+				
+					
+						This command converts a NEWS file as used by many open source projects into the XML used by AppStream. Since NEWS files are free text,
+						a lot of heuristics will be applied to get reasonable results. The converter can also read a YAML version of the AppStream release
+						description and convert it to XML as well.
+						The metainfo file MI_FILE must exist, and any release entries it already contains will be replaced with the
+						ones generated from NEWS_FILE. If MI_FILE is set to "-", no metainfo
+						file is read and only the generated release entries are written to stdout, without any wrapping component.
+						If [OUT_FILE] is specified, instead of acting on MI_FILE the changed data will
+						be written to the particular file. If it is set to "-", the output will instead be written to stdout.
+					
+					
+						Instead of a metainfo file, MI_FILE may also be a release metadata file, that is an XML file with
+						releases as its root element as used for external release information. An existing file is recognized by its root
+						element, so the name it carries does not matter.
+						Since such a file contains nothing but the release entries that are about to be written, it is also created if it does not exist
+						yet. This only applies to files named *.releases.xml, the names mandated by the specification; any other
+                        nonexistent file is an error.
+					
+					
+						The --format option can be used to enforce reading the input file in a specific format ("text", "markdown" or "yaml")
+						in case the format autodetection fails.
+						The --limit option is used to limit the amount of release entries written (the newest entries will always be first).
+						The --translatable-count option limits the number of release descriptions that are marked as translatable, again
+						counted from the newest entry. Descriptions of any older release will be marked with translate="no", so they do not end
+						up in the translation template.
+					
+				
+			
+
+			
+				metainfo-to-news MI_FILE NEWS_FILE
+				
+					
+						This command reverses the news-to-metainfo command and writes a NEWS file as text or YAML using the XML
+						contained in a metainfo file or in a release metadata file. If NEWS_FILE is set to "-",
+						the resulting data will be written to stdout instead of to a file.
+					
+					
+						If MI_FILE is a metainfo file that keeps its release information in an external file
+						(&lt;releases type="external"/&gt;), this command will fail and ask for the release metadata file to be
+						passed instead, as the referenced data is not part of the metainfo file itself.
+					
+					
+						The --format option can be used to explicitly specify the output format ("yaml", "text" or "markdown"). If it is not set,
+						appstreamcli will guess which format is most suitable based on the name of NEWS_FILE;
+						it is therefore required when writing to stdout.
+					
+				
+			
+
+			
+				convert FILE1 FILE1
+				
+					
+						Converts AppStream XML metadata into its YAML representation and vice versa.
+					
+				
+			
+
+			
+				compose
+				
+					
+						Composes an AppStream metadata catalog from a directory tree with metainfo files.
+						This command is only available if the org.freedesktop.appstream.compose
+						component is installed.
+						See appstreamcli-compose1
+						for more information.
+					
+				
+			
+
+			
+				--details
+				
+					Print out more information about a found component.
+				
+			
+
+			
+				--no-color
+				
+					Don't print colored output.
+				
+			
+
+			
+				--no-net
+				
+					Do not access the network when validating metadata.
+					
+						The same effect can be achieved by setting the AS_VALIDATE_NONET environment variable
+						before running appstreamcli.
+					
+				
+			
+
+			
+				--version
+				
+					Display the version number of appstreamcli
+				
+			
+
+		
+	
+
+	
+		<a href="re01.html#id-1.8.3.7">See Also</a>
+		pkgcli1.
+	
+
+<a href="re01.html#id-1.8.3.8">AUTHOR</a>
+
+	This manual page was written by Matthias Klumpp matthias@tenstral.net.
+
+
+
+	
+	<a href="re02.html#id-1.8.4.1">appstreamcli compose</a>
+	
+		2020-2026
+		Matthias Klumpp
+	
+	AppStream
+	28 Aug,2020
+	
+
+	
+		appstreamcli compose
+		1
+	
+	
+		appstreamcli-compose
+		Compose AppStream metadata catalog from directory trees
+	
+
+       
+	       
+		       appstreamcli compose
+		       
+			       COMMAND
+		       
+		
+	
+
+	
+		<a href="re02.html#id-1.8.4.5">Description</a>
+		
+			This manual page documents briefly the appstreamcli compose command.
+		
+		
+			The appstreamcli compose tool is used to construct AppStream metadata catalogs from directory trees.
+			The tool will also perform many related metadata generation actions, like resizing icons and
+			screenshots and merging in data from referenced desktop-entry files as well as translation status
+			information.
+			Therefore, the tool provides a fast way to test how the final processed metadata for an application
+			that is shipped to users may look like.
+			It also provides a way to easily generate AppStream data for projects which do not need a more complex data
+			generator like appstream-generator.
+		
+		
+			In order for the appstreamcli compose command to be available, you may need to install the
+			optional compose module for appstreamcli first.
+		
+		
+			For more information about the AppStream project and the other components which are part of it, take a look at
+			the AppStream pages at Freedesktop.org.
+		
+	
+
+	
+		<a href="re02.html#id-1.8.4.6">Options</a>
+		
+
+			
+				SOURCE-DIRECTORIES
+				
+					
+						A list of directories to process needs to be provided as positional parameters.
+						Data from all directories will be combined into one output namespace.
+					
+				
+			
+
+			
+				--origin NAME
+				
+					
+						Set the AppStream data origin identifier. This can be a value like
+						"debian-unstable-main" or "flathub".
+					
+				
+			
+
+			
+				--result-root DIR
+				
+					
+						Sets the directory where all generated output that is deployed to a user's
+						machine is exported to. If this parameter is not set and we only have one
+						directory to process, we use that directory as default output path.
+					
+					
+						If both --data-dir and --icons-dir are
+						set, --result-root is not necessary and no data will be
+						written to that directory.
+					
+				
+			
+
+			
+				--data-dir DIR
+				
+					
+						Override the directory where the generated AppStream metadata catalog
+						will be written to. Data will be written directly to this directory, and
+						no supdirectories will be created (unlike when using --result-root
+						to set an output location).
+					
+				
+			
+
+			
+				--icons-dir DIR
+				
+					
+						Override the directory where the cached icons are exported to.
+					
+				
+			
+
+			
+				--hints-dir DIR
+				
+					
+						Set a directory where hints reported generated during metadata processing
+						are saved to. If this parameter is not set, no HTML/YAML hint reports
+						will be saved.
+					
+				
+			
+
+			
+				--media-dir DIR
+				
+					
+						If set, creates a directory with media content (icons, screenshots, ...) that
+						can be served via a webserver. The metadata will be extended to include information
+						about these remote media.
+					
+				
+			
+
+			
+				--media-baseurl URL
+				
+					
+						The URL under which the contents of a directory set via --media-dir
+						will be served. This value must be set if a media directory is created.
+					
+				
+			
+
+			
+				--prefix DIR
+				
+					
+						Set the default prefix that is used in the processed directories. If
+						none is set explicitly, /usr is assumed.
+					
+				
+			
+
+			
+				--print-report MODE
+				
+					
+						Print the issue hints report (that gets exported as HTML and YAML
+						document when --hints-dir was set) to the console
+						in text form.
+					
+					
+						Various print modes are supported: on-error only prints a
+						short report if the run failed (default), short generates
+						an abridged report that is always printed and full results
+						in a detailed report to be printed.
+					
+				
+			
+
+			
+				--no-partial-urls
+				
+					
+						If set, all URLs in the generated data will be absolute and media_baseurl will not be used.
+						This makes changing the media mirror harder without regenerating all data and is generally not recommended,
+						to increase flexibility.
+					
+				
+			
+
+			
+				--icon-policy POLICY-STRING
+				
+					
+						Override the existing icon policy with a custom one. The icon policy sets how icons of
+						different sizes should be dealt with. They can be in the icon cache only, be a remote icon in
+						the media location or be both cached and available in the remote location.
+					
+					
+						The icon-policy string is comprised of comma-separated %{size}x%{size}@%{scale}=%{state} statements.
+						The size and scale are that of the respective icon, with the scale being allowed to be
+						omitted if it is 1. The state can be one of remote, cached or
+						cached-remote.
+					
+					
+						By default, a policy of 48x48=cached,48x48@2=cached,64x64=cached,64x64@2=cached,128x128=cached-remote,128x128@2=cached-remote
+						is selected.
+					
+				
+			
+
+			
+				--image-format FORMAT
+				
+					
+						Set the file format that generated icons and screenshots are stored in.
+						Only jxl and png are permitted here,
+						with jxl being the default.
+					
+					
+						JPEG-XL (jxl) yields considerably smaller files than PNG for the same visual quality,
+						but can not be displayed by older AppStream clients. Select png
+						if the generated metadata needs to be consumed by software that predates JPEG-XL support.
+					
+					
+						Icons are always stored losslessly, while screenshots are encoded with a
+						sensible quality/size balance.
+					
+				
+			
+
+			
+				--allow-custom CUSTOM-KEY-NAMES
+				
+					
+						By default, all custom entries set in MetaInfo input data are removed.
+						This flag allows one to whitelist custom keys to be propagated to the final catalog output data.
+						The custom-key names should be provided as a comma-separated list.
+					
+				
+			
+
+			
+				--components COMPONENT-IDs
+				
+					
+						Set a comma-separated list of AppStream component IDs that should be
+						considered for the generated metadata. All components that exist in
+						the input data but are not mentioned in this list will be ignored
+						for the generated output.
+					
+				
+			
+
+			
+				--no-color
+				
+					Don't print colored output.
+				
+			
+
+			
+				--verbose
+				
+					Display extra debugging information
+				
+			
+
+			
+				--version
+				
+					Display the version number of appstreamcli compose
+				
+			
+
+		
+	
+
+	
+		<a href="re02.html#id-1.8.4.7">See Also</a>
+		
+			appstreamcli1,
+			appstream-generator1.
+		
+	
+
+<a href="re02.html#id-1.8.4.8">AUTHOR</a>
+
+	This manual page was written by Matthias Klumpp matthias@tenstral.net.
+
+
+</ol></li><li class="inactive"><a href="chap-AppStream-API.html"><span class="number">8 </span><span class="name">AppStream API Reference</span></a></li><li class="inactive"><a href="ix01.html"><span class="number"> </span><span class="name">Index</span></a></li></ol></div><div class="clearme"></div></div></div></div><div id="_nav-area" class="inactive"><div class="tool"><span class="nav-inner"><span class="tool-label">Navigation</span><a accesskey="p" class="tool-spacer" title="2.3. Desktop Applications" href="sect-Metadata-Application.html"><span class="prev-icon">←</span></a><a accesskey="n" class="tool-spacer" title="2.5. Web Applications" href="sect-Metadata-WebApplication.html"><span class="next-icon">→</span></a></span></div></div></div></div><div id="_fixed-header-wrap" class="inactive"><div id="_fixed-header"><div class="crumbs"><a class="book-link" href="index.html" title="AppStream"><span class="book-icon">AppStream</span></a><span> › </span><a class="crumb" href="chap-Metadata.html">Upstream Metadata</a><span> › </span><a class="crumb" href="sect-Metadata-ConsoleApplication.html" accesskey="c"><span class="single-contents-icon"></span>Console Applications</a></div><div class="buttons"><a class="top-button button" href="#">Top</a><div class="button"><a accesskey="p" class="tool-spacer" title="2.3. Desktop Applications" href="sect-Metadata-Application.html"><span class="prev-icon">←</span></a><a accesskey="n" class="tool-spacer" title="2.5. Web Applications" href="sect-Metadata-WebApplication.html"><span class="next-icon">→</span></a></div><div class="clearme"></div></div><div class="clearme"></div></div></div><div id="_content" class=""><div class="documentation"><div class="sect1" id="sect-Metadata-ConsoleApplication"><div class="titlepage"><div><div><h2 class="title" id="sect-Metadata-ConsoleApplication"><span class="number">2.4 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Console Applications</span> <a title="Permalink" class="permalink" href="sect-Metadata-ConsoleApplication.html">#</a></h2></div></div></div>
+	
+
+	<div class="sect2" id="spec-consoleapp-introduction"><div class="titlepage"><div><div><h3 class="title" id="spec-consoleapp-introduction"><span class="number">2.4.1 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">Introduction</span> <a title="Permalink" class="permalink" href="sect-Metadata-ConsoleApplication.html#spec-consoleapp-introduction">#</a></h3></div></div></div>
+		
+		<p>
+			A console application is any application that has a command-line or text-based interface and is designed to be used by a human user
+			on the command line. Applications need to be present in the standard <code class="envar">PATH</code>.
+		</p>
+		<p>
+			The file described in this document is built upon the generic component metadata with fields specific for applications (see <a class="xref" href="chap-Metadata.html#sect-Metadata-GenericComponent" title="2.1. Generic Component">Section 2.1, “Generic Component”</a>).
+			All tags valid for a generic component are valid for a <code class="literal">console-application</code> component as well.
+		</p>
+		<p>
+			In order to enhance the available metadata about their application, projects shipping a console application can ship one or more metainfo files
+			in <code class="filename">/usr/share/metainfo/%{id}.metainfo.xml</code>.
+		</p>
+
+	</div>
+
+	<div class="sect2" id="spec-consoleapp-filespec"><div class="titlepage"><div><div><h3 class="title" id="spec-consoleapp-filespec"><span class="number">2.4.2 </span><span xmlns:dm="urn:x-suse:ns:docmanager" class="name">File specification</span> <a title="Permalink" class="permalink" href="sect-Metadata-ConsoleApplication.html#spec-consoleapp-filespec">#</a></h3></div></div></div>
+		
+
+		<p>
+			The basic structure for a generic component as described at <a class="xref" href="chap-Metadata.html#spec-component-filespec" title="2.1.3. XML Specification">Section 2.1.3, “XML Specification”</a> applies.
+			Note that the XML root must have the <code class="literal">type</code> property set to <code class="code">console-application</code>, while in a generic component this
+			property can be omitted. This clearly identified this metainfo document as describing an application.
+		</p>
+
+		<p>
+			The following list describes tags for <code class="literal">console-application</code> upstream metadata and provides some additional information about the values
+			the tags are expected to have.
+			If no information is given about a tag, refer to the respective tag in <a class="xref" href="chap-Metadata.html#sect-Metadata-GenericComponent" title="2.1. Generic Component">Section 2.1, “Generic Component”</a>.
+		</p>
+
+		<div class="variablelist"><dl class="variablelist"><dt id="tag-id-console-app"><span class="term">&lt;id/&gt;</span> <a title="Permalink" class="permalink" href="sect-Metadata-ConsoleApplication.html#tag-id-console-app">#</a></dt><dd>
+				<p>
+					For console applications, the <code class="code">&lt;id/&gt;</code> tag value must follow the AppStream ID naming conventions (it should be a reverse-DNS name).
+				</p>
+			</dd><dt id="id-1.3.9.3.4.2"><span class="term">&lt;metadata_license/&gt;</span></dt><dd>
+				<p>
+					The <code class="code">&lt;metadata_license/&gt;</code> tag as described in <a class="xref" href="chap-Metadata.html#tag-metadata_license">&lt;metadata_license/&gt;</a> must be present.
+				</p>
+			</dd><dt id="id-1.3.9.3.4.3"><span class="term">&lt;name/&gt;</span></dt><dd>
+				<p>
+					A <code class="literal">name</code> must be present for console applications. See <a class="xref" href="chap-Metadata.html#tag-name">&lt;name/&gt;</a> for a detailed description of this tag.
+				</p>
+			</dd><dt id="id-1.3.9.3.4.4"><span class="term">&lt;summary/&gt;</span></dt><dd>
+				<p>
+					A <code class="literal">summary</code> must be present for console applications. See <a class="xref" href="chap-Metadata.html#tag-summary">&lt;summary/&gt;</a> for a detailed description of this tag.
+				</p>
+			</dd><dt id="tag-consoleapp-provides"><span class="term">&lt;provides/&gt; ↪ &lt;binary/&gt;</span> <a title="Permalink" class="permalink" href="sect-Metadata-ConsoleApplication.html#tag-consoleapp-provides">#</a></dt><dd>
+				<p>
+					This tag is described in detail for generic components at <a class="xref" href="chap-Metadata.html#tag-provides">&lt;provides/&gt;</a>.
+				</p>
+				<p>
+					For console applications, at least one provided <code class="code">&lt;binary/&gt;</code> must be listed in this tag.
+				</p>
+			</dd></dl></div>
+
+		<p>
+			For a component of type <code class="literal">console-application</code>, the following tags are required and must always be present: <a class="xref" href="sect-Metadata-ConsoleApplication.html#tag-id-console-app">&lt;id/&gt;</a>,
+			<a class="xref" href="chap-Metadata.html#tag-metadata_license">&lt;metadata_license/&gt;</a>, <a class="xref" href="chap-Metadata.html#tag-name">&lt;name/&gt;</a>, <a class="xref" href="chap-Metadata.html#tag-summary">&lt;summary/&gt;</a>, <a class="xref" href="sect-Metadata-ConsoleApplication.html#tag-consoleapp-provides">&lt;provides/&gt; ↪ &lt;binary/&gt;</a>.
+		</p>
+
+	</div>
+</div></div><div class="page-bottom"><div id="_bottom-navigation"><a class="nav-link" href="sect-Metadata-WebApplication.html"><span class="next-icon">→</span><span class="nav-label">Web Applications</span></a><a class="nav-link" href="sect-Metadata-Application.html"><span class="prev-icon">←</span><span class="nav-label">Desktop Applications</span></a></div></div></div><div id="_inward"></div></div><div id="_footer-wrap"><div id="_footer"><p>©
+        2026 
+        Freedesktop.org, the AppStream Project</p></div></div></body></html>

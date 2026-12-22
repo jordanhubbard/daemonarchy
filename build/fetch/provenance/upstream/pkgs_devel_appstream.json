@@ -1,0 +1,11 @@
+{
+ "url": "https://www.freedesktop.org/software/appstream/releases/AppStream-1.2.1.tar.xz",
+ "version": "1.2.1",
+ "license": "LGPL-2.1-or-later",
+ "origin": "devel/appstream",
+ "package": "//pkgs/devel/appstream",
+ "tarball_sha256": "7df664fd3ad3b1640c6a0ff77fa84f9fabe264111bf1fe8f5df3444d6d4caaca",
+ "imported_patches": [],
+ "result_digest": "cd7490be5a65f31b039c9b3004267ae5efb0475a05f8d7144c47ab7a0982c478",
+ "dropped_build_files": []
+}
