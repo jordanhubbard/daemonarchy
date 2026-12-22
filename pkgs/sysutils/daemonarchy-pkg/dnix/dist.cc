@@ -75,6 +75,10 @@ Sources::Sources(const std::vector<std::string> &specs) {
   }
 }
 
+Bytes Sources::object(const std::string &rel, size_t limit, const std::function<void(const Bytes &)> &check) {
+  return fetch(rel, limit, check);
+}
+
 Bytes Sources::fetch(const std::string &rel, size_t limit, const std::function<void(const Bytes &)> &check) {
   std::vector<std::string> reasons;
   for (auto &src : sources_) {

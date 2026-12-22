@@ -49,8 +49,8 @@ cc_library(
 
 cc_library(
     name = "dnix",
-    srcs = ["hash.cc", "ed25519.cc", "json.cc", "dist.cc", "http.cc", "layout.cc", "generation.cc"],
-    hdrs = ["hash.h", "ed25519.h", "json.h", "dist.h", "http.h", "layout.h", "generation.h"],
+    srcs = ["apps.cc", "hash.cc", "ed25519.cc", "json.cc", "dist.cc", "http.cc", "layout.cc", "generation.cc"],
+    hdrs = ["apps.h", "hash.h", "ed25519.h", "json.h", "dist.h", "http.h", "layout.h", "generation.h"],
     copts = ["-std=c++20", "-Wall"] + _TLS_COPTS,
     deps = [":zstd_decode", ":tls_headers"],
     visibility = ["//visibility:public"],
@@ -80,7 +80,17 @@ cc_test(
     name = "generation_test",
     srcs = ["generation_test.cc"],
     copts = ["-std=c++20", "-Wall"],
-    data = glob(["testdata/dist/**"]) + ["testdata/SET", "testdata/SET2", "testdata/SET3", "testdata/SET4", "testdata/SET5", "testdata/KEY", "testdata/BADKEY"],
+    data = glob(["testdata/dist/**"]) + ["testdata/SET", "testdata/SET2", "testdata/SET3", "testdata/SET4", "testdata/SET5", "testdata/SET6", "testdata/KEY", "testdata/BADKEY"],
+    deps = [":dnix"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "apps_test",
+    srcs = ["apps_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    data = glob(["testdata/dist/**"]) + ["testdata/SET", "testdata/KEY", "testdata/BADKEY"],
     deps = [":dnix"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,

@@ -321,6 +321,43 @@ class MkDist(Dirs):
         with self.assertRaises(dist.DistError):
             dist.pack(store, [self.a], "n", "1", meta={"paths": []})
 
+    def test_apps_catalog(self):
+        """One set per optional entry and unselected component; the catalog names them; an entry not built yet is reported."""
+        self.put(manifest("withopt", includes=["base"], roots=[ref("port:x/b")],
+                          optional=[ref("port:x/c", default=False, note="not default; goes with gamma"), ref("port:x/b2", default=False, note="later")],
+                          components=[{"id": "extras", "title": "Extras", "description": "more", "default": False, "when": "user",
+                                       "roots": [ref("bazel://w/a")]}]))
+        self.index["packages"]["port:x/c"]["requires"] = []          # gamma is complete in this index
+        out = os.path.join(self.tmp, "apps")
+        os.makedirs(out)
+        cat, skipped = mk.make_apps(self.finder, ["withopt"], "amd64", self.index, out, "abi")
+        self.assertEqual(cat["format"], "daemonarchy-apps/1")
+        self.assertEqual(cat["arch"], "amd64")
+        self.assertEqual([a["name"] for a in cat["apps"]], ["c", "extras"])
+        self.assertEqual(skipped, [{"name": "b2", "missing": ["port:x/b2"]}])
+        by = {a["name"]: a for a in cat["apps"]}
+        self.assertEqual(by["c"]["kind"], "optional")
+        self.assertEqual(by["c"]["category"], "x")
+        self.assertEqual(by["c"]["comment"], "not default")
+        self.assertEqual(by["extras"]["kind"], "component")
+        # each set is in the store, named for its app, and unpacks to its closure
+        sm = read_json(os.path.join(out, "sets", by["c"]["set"] + ".json"))
+        self.assertEqual((sm["name"], sm["version"]), ("c", "1.0.0"))
+        self.assertEqual(sm["app"], {"name": "c", "kind": "optional"})
+        target = os.path.join(self.tmp, "t2")
+        self.assertEqual(dist.unpack(by["c"]["set"], dist.Sources([out]), target)["paths"], 1)
+        em = read_json(os.path.join(out, "sets", by["extras"]["set"] + ".json"))
+        self.assertEqual(len(em["paths"]), 2)                       # alpha and its requirement beta
+        # the same inputs give the same catalog
+        out2 = os.path.join(self.tmp, "apps2")
+        os.makedirs(out2)
+        cat2, _ = mk.make_apps(self.finder, ["withopt"], "amd64", self.index, out2, "abi")
+        self.assertEqual(cat, cat2)
+        # two entries of one name are refused
+        self.put(manifest("dup", optional=[ref("port:x/c", default=False, note="a"), ref("port:y/c", default=False, note="b")]))
+        with self.assertRaises(mf.ManifestError):
+            mk.make_apps(self.finder, ["dup"], "amd64", self.index, out, "abi")
+
     def test_catalog(self):
         a, d = mf.digest(self.finder.get("base")), mf.digest(self.finder.get("desk"))
         cat = mk.catalog(["base:amd64:%s:%s" % ("1" * 64, a), "desk:aarch64:%s:%s" % ("2" * 64, d)], self.finder)

@@ -90,6 +90,12 @@ void drop_generation(const std::string &root, int number, const std::vector<int>
   if (!target.empty()) force_remove(store_dir(root) + "/" + base_of(target));
 }
 
+// one word for a record line: no white space
+std::string token(std::string s) {
+  for (auto &c : s) if (isspace((unsigned char)c)) c = '_';
+  return s;
+}
+
 std::vector<GenSet> without(std::vector<GenSet> sets, const std::string &digest) {
   sets.erase(std::remove_if(sets.begin(), sets.end(), [&](const GenSet &s) { return s.digest == digest; }), sets.end());
   return sets;
@@ -222,6 +228,18 @@ Generation read_generation(const std::string &root, int number) {
       for (std::string b; ls >> b;) s.bases.push_back(b);
       g.sets.push_back(s);
     }
+    std::ifstream nf(dir + "/set-names");
+    if (nf) {
+      std::stringstream ns;
+      ns << nf.rdbuf();
+      for (auto &line : lines(ns.str())) {
+        std::stringstream ls(line);
+        std::string d, n, v;
+        ls >> d >> n >> v;
+        for (auto &s : g.sets)
+          if (s.digest == d) { s.name = n; s.version = v == "-" ? "" : v; }
+      }
+    }
   } else {
     GenSet s;
     s.digest = lines(read_text(dir + "/set-digest")).at(0);
@@ -242,8 +260,9 @@ int make_generation(const std::string &root, const std::string &profile, const s
     fs::create_directories(tmp + "/nix-support", ec);
     if (ec) throw Error(tmp + ": " + ec.message());
     std::set<std::string> all;
-    std::string sl;
+    std::string sl, nl;
     for (auto &s : sets) {
+      if (!s.name.empty()) nl += s.digest + " " + token(s.name) + " " + token(s.version.empty() ? "-" : s.version) + "\n";
       all.insert(s.bases.begin(), s.bases.end());
       sl += s.digest;
       for (auto &b : s.bases) sl += " " + b;
@@ -255,6 +274,7 @@ int make_generation(const std::string &root, const std::string &profile, const s
     write_file(tmp + "/nix-support/profile", profile + "\n", 0444);
     write_file(tmp + "/nix-support/paths", pl, 0444);
     write_file(tmp + "/nix-support/sets", sl, 0444);
+    write_file(tmp + "/nix-support/set-names", nl, 0444);
     make_tree_readonly(tmp);
     if (rename(tmp.c_str(), gdir.c_str()) != 0) {
       int e = errno;
@@ -305,7 +325,7 @@ int install_set(PackageOptions &o, const std::string &set_digest, Sources &sourc
   UnpackResult r = unpack(set_digest, sources, store_dir(o.root), path_keys, o.log);
   if (o.log) o.log("set " + r.set_name + ": " + std::to_string(r.paths) + " unpacked, " + std::to_string(r.skipped) + " already present, signature " + status);
   std::vector<GenSet> sets = cur.sets;
-  sets.push_back({set_digest, set_bases(sources, set_digest)});
+  sets.push_back({set_digest, set_bases(sources, set_digest), token(set.at("name").s), token(set.at("version").s)});
   std::vector<int> before = generation_numbers(o.root);
   int n = make_generation(o.root, present ? cur.profile : o.profile, sets);
   try {
@@ -355,7 +375,7 @@ int upgrade_set(PackageOptions &o, const std::string &old_digest, const std::str
   UnpackResult r = unpack(new_digest, sources, store_dir(o.root), path_keys, o.log);
   if (o.log) o.log("set " + r.set_name + ": " + std::to_string(r.paths) + " unpacked, " + std::to_string(r.skipped) + " already present, signature " + status);
   std::vector<GenSet> sets = without(cur.sets, old_digest);
-  sets.push_back({new_digest, set_bases(sources, new_digest)});
+  sets.push_back({new_digest, set_bases(sources, new_digest), token(set.at("name").s), token(set.at("version").s)});
   std::vector<int> before = generation_numbers(o.root);
   int n = make_generation(o.root, cur.profile, sets);
   try {

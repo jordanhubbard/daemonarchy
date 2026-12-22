@@ -1,9 +1,9 @@
 # dnix: the Nix/DIST-001 package client (C++)
 
-- **Status:** active (A, B and http(s) sources implemented; see "Order")
+- **Status:** active (A, B, http(s) sources and applications implemented; see "Order")
 - **Owning queue item:** [INSTALL-001](active-work.md#install-001--the-daemonarchy-17-installer-install-nix-package-sets-onto-a-new-system)
 - **Operator decisions (2026-12-21):** everything gets a Nix back-end: `daemonarchy-pkg` (CLI and window) replaces its pkg(8) path with this client and the installer shares the code; no separate user-facing installer verb. Built-in software is C or C++ (Lua first-class for dynamic behaviour); Python must not be required at install time or run time on a default install; set-building tools (`build/dist/dist.py`, `mkdist`, `mkset`) are builder-side and stay Python for now, with the client format kept stable.
-- **Files:** `pkgs/sysutils/daemonarchy-pkg/dnix/` (`hash`, `ed25519`, `json`, `dist`, `http`, `layout`, `main`, `dnix_test.cc`, `testdata/`)
+- **Files:** `pkgs/sysutils/daemonarchy-pkg/dnix/` (`hash`, `ed25519`, `json`, `dist`, `http`, `apps`, `layout`, `main`, `dnix_test.cc`, `testdata/`)
 
 ## What exists
 
@@ -50,10 +50,20 @@ TLS is built in on FreeBSD against the in-tree OpenSSL (`//pkgs/security/openssl
 
 `http_test` serves the signed test set from a loopback server (and, when built with TLS, from a TLS server whose certificate the test makes at run time, so no key is stored): fetch, chunked bodies, redirects and their limit, 404, 500, a short body, an oversized object, a dead server skipped for the directory behind it, verify and unpack over http, and over https: a trusted certificate, an untrusted one, a name mismatch, a missing trust file.
 
+## Applications: the optional components (PR C)
+
+What the manifests list as `optional` (and the components nobody selects by default) is installed later, one set per entry, through the same verified fetch, unpack, layout and generations. A source offers them in `apps.json` at its root (`daemonarchy-apps/1`: `name`, `title`, `comment`, `category`, `kind` `optional` or `component`, `version`, `set`, `note`, sizes, `requires` by app name). Its digest is the SHA-256 of its canonical JSON without `signatures`; a signature is Nix-style Ed25519 over `daemonarchy-dist-apps/1 <digest>` (provisional, with SIGN-001). A catalog without a valid trusted signature is refused (`--allow-unsigned-dev` for development), one for another architecture is refused, and so is one whose `requires` name an app it does not list. The catalog only points at sets: each set is still fetched by digest and must carry a valid signature of its own, so a forged catalog can offer a signed set and nothing else.
+
+`dnix apps list|search WORDS|info NAME|install NAME...|remove NAME...|upgrade [NAME...]` (library: `apps.h`). An app is the set of that name added to the current generation, so install, remove, upgrade and rollback are the generation operations of PR B: installing an app and its requirements, requirements first, makes one generation per set; removing returns to the generation that had exactly the remaining sets; rollback brings an app back at its earlier version. Each generation records the name and version of its sets (`nix-support/set-names`), which is how `installed` is known without a separate database. An app already installed is left alone; one installed at another version is refused with "upgrade it"; removing an app another installed app requires is refused; a set that claims a file the system owns, or installs below `boot/`, is refused as before and leaves everything as it was. Search scores the exact name, a prefix, a substring and then the comment and category, as the old catalogue did.
+
+The builder side is `build/closure/mkdist.py apps NAME... --arch A --index FILE --out DIR --abi ABI --catalog apps.json`: one set per optional entry (named by the last component of its ref) and per user component of the named manifests, packed into the chunk store, plus the catalog. An entry the index does not know yet is reported and left out. Unsigned: the release step signs sets and catalog. `profiles/base.manifest.json` now lists Kerberos (`bazel://pkgs/security/krb5`) next to the MTA (`dma`, `mailwrapper`) and the desktop manifest's editors, utilities and viewers as optional; `share/mk` joins them when its package exists (the tree has only `version_gen.awk` of it).
+
+`apps_test` (Linux aarch64; 61 checks): the catalog (signed, unsigned, wrong key, edited after signing, wrong architecture, missing requirement, duplicate, bad name or digest, a second source), search, install with requirements, already installed, refusals leaving the generation as it was, upgrade through a newer catalog, rollback, remove and its refusal, the same generation again after a reinstall. `build/tests/test_manifest.py` covers `mkdist apps`.
+
 ## Not yet
 
-- Search and the catalog, the repository configuration under `/etc` (catalog, source URLs, trusted public keys; no private keys), optional components, the `pkg` shim, the C++ root helper, the window, then the installer engine in C++ on this library. The Python installer stays until the C++ one passes the same QEMU end-to-end on both CPUs.
+- The repository configuration under `/etc` (catalog, source URLs, trusted public keys; no private keys), the `pkg` shim, the C++ root helper, the window, then the installer engine in C++ on this library. The Python installer stays until the C++ one passes the same QEMU end-to-end on both CPUs.
 
 ## Order
 
-A: library and CLI (merged #800). B: generations, rollback, remove, upgrade, list, info, gc (merged #815). http(s) sources. C: optional components (Kerberos, MTA, `share/mk`, optional desktop entries) from the manifests' `optional` and component lists. D: `daemonarchy-pkg` CLI and the `pkg` shim on dnix, the C++ root helper. E: the window (GTK4 in C++; check that GTK4 is a default desktop dependency), then the registration step once `sysutils/nix` is converted. F: the installer engine in C++.
+A: library and CLI (merged #800). B: generations, rollback, remove, upgrade, list, info, gc (merged #815). http(s) sources (#853). C (applications, optional components): optional components (Kerberos, MTA, `share/mk`, optional desktop entries) from the manifests' `optional` and component lists. D: `daemonarchy-pkg` CLI and the `pkg` shim on dnix, the C++ root helper. E: the window (GTK4 in C++; check that GTK4 is a default desktop dependency), then the registration step once `sysutils/nix` is converted. F: the installer engine in C++.

@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "apps.h"
 #include "dist.h"
 #include "generation.h"
 #include "http.h"
@@ -27,12 +28,14 @@ const char *kUsage =
     "  info     --root R [--gen N]                                the packages of a generation (default: the current one)\n"
     "  gc       --root R [--keep N]                               drop old generations (default keep 3) and unreferenced store paths\n"
     "  check    --root R                                          verify the install records of R\n"
+    "  apps list|search WORDS...|info NAME|install NAME...|remove NAME...|upgrade [NAME...]\n"
+    "           [--root R] --from SRC... --key K... [--arch A]    the optional applications of the sources' apps.json\n"
     "A SRC is a directory or an http(s) base URL (https needs a build with TLS; --cafile F names the trust anchors).\n"
     "Keys are public (Nix form name:base64); a set must carry a valid trusted signature\n"
     "(--allow-unsigned-dev accepts an unsigned development set). SET is the 64-hex digest of the set manifest.\n";
 
 struct Args {
-  std::string verb, store, root, cafile, profile = "dnix";
+  std::string verb, store, root, cafile, arch, profile = "dnix";
   std::vector<std::string> pos, from, keys;
   bool dev = false, boot = false;
   int to = 0, gen = 0, keep = 3;
@@ -56,6 +59,7 @@ bool parse(int argc, char **argv, Args *a) {
     if (s == "--from") { if (!val()) return false; a->from.push_back(v); }
     else if (s == "--key") { if (!val()) return false; a->keys.push_back(v); }
     else if (s == "--store") { if (!val()) return false; a->store = v; }
+    else if (s == "--arch") { if (!val()) return false; a->arch = v; }
     else if (s == "--cafile") { if (!val()) return false; a->cafile = v; }
     else if (s == "--root") { if (!val()) return false; a->root = v; }
     else if (s == "--profile") { if (!val()) return false; a->profile = v; }
@@ -71,6 +75,46 @@ bool parse(int argc, char **argv, Args *a) {
 }
 
 int usage() { return fputs(kUsage, stderr), 2; }
+
+int apps(const Args &a, PackageOptions &o, Sources &src) {
+  if (a.pos.empty()) return usage();
+  std::string sub = a.pos[0];
+  std::vector<std::string> names(a.pos.begin() + 1, a.pos.end());
+  Catalog c = read_catalog(src, o.keys, a.dev, a.arch.empty() ? native_arch() : a.arch);
+  if (sub == "list" || sub == "search" || sub == "info") {
+    std::vector<Installed> have = a.root.empty() ? std::vector<Installed>() : installed_apps(a.root);
+    auto mark = [&](const App &x) {
+      for (auto &i : have) if (i.name == x.name) return i.set == x.set ? std::string("installed") : "installed " + i.version;
+      return std::string();
+    };
+    if (sub == "info") {
+      if (names.size() != 1) return usage();
+      const App *x = c.find(names[0]);
+      if (!x) throw Error(names[0] + ": no such app in the catalog");
+      printf("%s %s  (%s)\n  %s\n  set %s\n", x->name.c_str(), x->version.c_str(), x->kind.c_str(), x->comment.c_str(), x->set.c_str());
+      if (!x->note.empty()) printf("  %s\n", x->note.c_str());
+      for (auto &r : x->requires_) printf("  requires %s\n", r.c_str());
+      printf("  download %lld bytes, installed %lld bytes  %s\n", (long long)x->size, (long long)x->installed_size, mark(*x).c_str());
+      return 0;
+    }
+    std::string q;
+    for (auto &n : names) q += (q.empty() ? "" : " ") + n;
+    std::vector<const App *> list;
+    if (sub == "search") list = search_apps(c, q);
+    else for (auto &x : c.apps) list.push_back(&x);
+    for (auto *x : list) printf("%-28s %-10s %-10s %-10s %s\n", x->name.c_str(), x->version.c_str(), x->kind.c_str(), mark(*x).c_str(), x->comment.c_str());
+    return 0;
+  }
+  if (a.root.empty()) return usage();
+  int n = 0;
+  if (sub == "install") { if (names.empty()) return usage(); n = install_apps(o, c, names, src); }
+  else if (sub == "remove") { if (names.empty()) return usage(); n = remove_apps(o, c, names); }
+  else if (sub == "upgrade") n = upgrade_apps(o, c, names, src);
+  else return usage();
+  if (n) printf("generation %d is current\n", n);
+  else puts("nothing to do");
+  return 0;
+}
 
 int run(const Args &a) {
   auto log = [](const std::string &m) { printf("%s\n", m.c_str()); };
@@ -132,6 +176,7 @@ int run(const Args &a) {
   o.keys = Keys::parse(a.keys);
   if (!a.cafile.empty()) set_ca_file(a.cafile);
   Sources src(a.from);
+  if (v == "apps") return apps(a, o, src);
   if (v == "verify" || v == "unpack") {
     if (a.pos.size() != 1 || (v == "unpack" && a.store.empty())) return usage();
     Json set = src.manifest("sets", a.pos[0]);
