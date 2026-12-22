@@ -1,0 +1,25 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/unicode-org/icu/releases/download/release-76-1/icu4c-76_1-src.tgz",
+ "sha256": "dfacb46bfe4747410472ce3e1144bf28a102feeaa4e3875bac9b4c6cf30f4f3e",
+ "strip_prefix": "icu",
+ "version": "76.1",
+ "license": "Unicode-3.0",
+ "origin": "devel/icu",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-common_Makefile.in",
+  "patches/patch-common_putil.cpp",
+  "patches/patch-common_unicode_platform.h",
+  "patches/patch-common_unicode_uconfig.h",
+  "patches/patch-config_mh-bsd-gcc",
+  "patches/patch-i18n_Makefile.in",
+  "patches/patch-io_Makefile.in",
+  "patches/patch-layoutex_Makefile.in",
+  "patches/patch-stubdata_Makefile.in",
+  "patches/patch-tools_ctestfw_Makefile.in",
+  "patches/patch-tools_toolutil_Makefile.in"
+ ],
+ "result_digest": "d809c7e34e9d5bae50000bf93cbfb05c4e2db29f3ac57611721ace935fc70f6b",
+ "bazel_archive": true
+}
