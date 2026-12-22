@@ -1,0 +1,32 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# 7-Zip 26.06 (7zz), unpacked in src/ (SOURCE.json), built by upstream's own makefile (CPP/7zip/Bundles/Alone2/makefile.gcc, which is
+# upstream's, not a port or Bazel orchestration) with the C and C++ fallback code (no assembler: USE_ASM unset), staged as /usr/bin/7zz with
+# the license text.  Replaces the port archivers/7-zip.  Not built: the 7z / 7za / 7zr older program names.
+upstream_build(
+    name = "7-zip",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/7zip-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+cp -R pkgs/archivers/7-zip/src "$W/src"
+cd "$W/src/CPP/7zip/Bundles/Alone2"
+GM=gmake
+command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
+"$GM" -j"${JOBS:-4}" -f makefile.gcc CC=cc CXX=c++ >make.log 2>&1 || { tail -40 make.log; exit 1; }
+install -d "$OUT/usr/bin" "$OUT/usr/share/doc/7-zip"
+install -m 0555 _o/7zz "$OUT/usr/bin/7zz"
+install -m 0444 "$W/src/DOC/License.txt" "$W/src/DOC/readme.txt" "$W/src/DOC/lzma.txt" "$OUT/usr/share/doc/7-zip/"
+""",
+    origin = "archivers/7-zip",
+    owner = "7-zip",
+    pname = "7-zip",
+    srcs = glob(["src/**"]),
+    stratum = "app",
+    visibility = ["//visibility:public"],
+    version = "26.06",
+)

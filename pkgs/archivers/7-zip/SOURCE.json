@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-src.tar.xz",
+ "sha256": "a4e374c8f864f51df48c2cfd0e1413ec3b2ea030deae852d6a655402ebb61ac4",
+ "strip_prefix": "",
+ "version": "26.06",
+ "license": "LGPL-2.1-or-later",
+ "origin": "archivers/7-zip",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c68c92d9a4026311346b6cf8318e3c4ddd3ba03679115c6529e4c1b37403a48e"
+}
