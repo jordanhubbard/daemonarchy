@@ -1,0 +1,111 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+package(default_visibility = ["//visibility:public"])
+
+# Installer extensions (the optional extras fetched from a signed feed). C++17; the bundle tar.xz is read with libarchive: the
+# tree's libarchive on FreeBSD (linked by path), the host's elsewhere. Signatures use the openssl CLI, as boot-maintenance does.
+COPTS = ["-std=c++17", "-Wall", "-Wextra", "-iquote", "system/visual"]
+_ARCHIVE = ["//pkgs/devel/libarchive:libarchive.so.7"]
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_ARCHIVE)[0], "//conditions:default": ["-larchive"]})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_ARCHIVE)[1], "//conditions:default": []})
+
+cc_library(
+    name = "bundle",
+    srcs = ["bundle.cpp"],
+    hdrs = ["bundle.hpp"],
+    includes = ["."],
+    copts = COPTS,
+    deps = ["//system/visual:plugin_runtime"],
+)
+
+cc_library(
+    name = "extensions",
+    srcs = ["extensions.cpp"],
+    hdrs = ["extensions.hpp"],
+    copts = COPTS,
+    includes = ["."],
+    deps = [":bundle"],
+)
+
+# Installed as daemonarchy-extensions, with daemonarchy-plugin-child and daemonarchy-window-view beside it.
+cc_binary(
+    name = "daemonarchy-extensions",
+    srcs = ["main.cpp"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":extensions"],
+)
+
+cc_test(
+    name = "bundle_test",
+    srcs = ["bundle_test.cpp"],
+    data = ["//extensions/games:files"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":bundle"],
+)
+
+cc_test(
+    name = "extensions_test",
+    srcs = ["extensions_test.cpp"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":extensions"],
+)
+
+cc_library(
+    name = "views",
+    srcs = ["views.cpp"],
+    hdrs = ["views.hpp"],
+    copts = COPTS,
+    includes = ["."],
+    deps = [":bundle"],
+)
+
+# Installed as install-views (the tmux panes and the C-b w window menu call it).
+cc_binary(
+    name = "install-views",
+    srcs = ["views_main.cpp"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":views"],
+)
+
+cc_test(
+    name = "views_test",
+    srcs = ["views_test.cpp"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":views"],
+)
+
+cc_binary(
+    name = "daemonarchy-extension-verify",
+    srcs = ["verify_main.cpp"],
+    copts = COPTS,
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":bundle"],
+)
+
+# The dev-only Python signing tooling against the C++ that runs on images.
+cc_test(
+    name = "tooling_parity_test",
+    srcs = ["tooling_parity_test.cpp"],
+    copts = COPTS,
+    data = [
+        ":daemonarchy-extension-verify",
+        "//extensions/games:files",
+        "//:scripts/extension_tooling.py",
+        "//:scripts/extension-bundle.py",
+    ],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":bundle"],
+)

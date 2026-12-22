@@ -74,7 +74,7 @@ with the file `name`, compressed `bytes`, `dur_us` and `status`.
 scripts/extension-bundle.py stage SRC... --out DIR --feed extensions-16-amd64-1.4.1 --arch amd64 \
     --key PRIVATE_KEY --pubkey PUBLIC_KEY        # build + sign + verify + print the asset table
 scripts/extension-bundle.py sign   DIR --key RELEASE_KEY   # re-sign a staged feed: only .sig files change
-scripts/extension-bundle.py verify DIR --pubkey PINNED_PUB --feed extensions-16-amd64-1.4.1
+scripts/extension-bundle.py verify DIR --pubkey PINNED_PUB --feed extensions-16-amd64-1.4.1   # runs daemonarchy-extension-verify (C++, //system/extensions); put it on PATH or set DAEMONARCHY_EXTENSION_VERIFY
 scripts/extension-bundle.py table  DIR
 ```
 

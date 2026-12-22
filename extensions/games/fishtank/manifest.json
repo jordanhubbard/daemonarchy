@@ -1,5 +1,5 @@
 {
-  "api": "1.5",
+  "api": "2.0",
   "capabilities": [
     "draw",
     "input",

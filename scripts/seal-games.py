@@ -12,8 +12,8 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "overlay/usr/local/lib/daemonarchy-visual"))
-from daemonarchy_visual import plugin  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import extension_tooling as plugin  # noqa: E402  (the C++ equivalent is //system/visual:daemonarchy-plugin-seal)
 
 GAMES = ROOT / "extensions/games"
 
@@ -23,13 +23,13 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     if args.check:
-        registry = plugin.Registry(str(GAMES))
-        for name, reason in sorted(registry.refused.items()):
-            print(f"{name}: {reason}", file=sys.stderr)
-        if registry.refused or not registry.plugins:
+        problems = plugin.stale(str(GAMES))
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        if problems:
             print("run scripts/seal-games.py and commit the result", file=sys.stderr)
             return 1
-        print(f"{len(registry.plugins)} game plugins sealed: {', '.join(sorted(registry.plugins))}")
+        print("game plugins sealed")
         return 0
     for directory in sorted(p for p in GAMES.iterdir() if (p / "manifest.json").is_file()):
         plugin.seal_manifest(str(directory))

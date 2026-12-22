@@ -1,13 +1,13 @@
 {
-  "api": "1.3",
+  "api": "2.0",
   "capabilities": [
     "draw",
     "input",
     "audio"
   ],
   "description": "Brick breaking: a paddle, a ball and a wall to take apart.",
-  "entry": "game.py",
-  "entry_sha256": "395b33b9dd7e0815ef11df1f6e12f52b59382230774e526cf308d3a002ed0bca",
+  "entry": "game.lua",
+  "entry_sha256": "69efb61ac7f959ffd04e3c417295e983173cd14aab49654e2b47f3ae77759f18",
   "id": "shatter",
   "limits": {
     "cpu_seconds": 1800,

@@ -27,7 +27,7 @@ Minimum 64x22 cells; below that the loop shows its usual "terminal too small". A
 ## The sandbox
 
 Python cannot sandbox code in-process, so each extension is a **separate process** (`flua` on FreeBSD, `lua`
-elsewhere) owned by the host (`daemonarchy_visual/lua.py`):
+elsewhere) owned by the host (`system/visual/luascene.cpp`, `child_main.cpp`; in C++ since extension API 2.0, where entries are Lua only and the host embeds Lua 5.4 in `daemonarchy-plugin-child`):
 
 - `lua -E`, empty environment, `/` as its directory, a new session, stdout the only channel, stderr discarded;
 - limits set before it starts: `nice +10`, address space (the manifest's `memory_mb`), 16 descriptors, no file
@@ -72,11 +72,11 @@ Terminals report key repeat but not release, so an action counts as held for 0.4
 
 | Path | What |
 |---|---|
-| `daemonarchy_visual/lua.py`, `sandbox.lua` | surface, protocol, sandbox host, held keys, the scene |
-| `daemonarchy_visual/audio.py`, `plugin.py` | `Audio.blip`; `.lua` entries and their manifest rules; dispatch to the Lua scene |
-| `overlay/.../daemonarchy-extensions`, `sound.py` | the tone route to the player; the `blip` message |
+| `system/visual/luascene.cpp`, `child_main.cpp` | surface, protocol, sandbox host, held keys, the scene |
+| `system/visual/davisual.hpp`, `plugin.cpp` | `Audio.blip`; `.lua` entries and their manifest rules; dispatch to the Lua scene |
+| `system/extensions/extensions.cpp` (`SoundAudio`), `sound.py` | the tone route to the player; the `blip` message |
 | `extensions/games/fishtank/` | a first Lua extension, type `animation` ("Visuals" in the menu): fish chase food (space) |
-| `tests/lua-extensions.py` | 30 tests: surface, protocol, sandbox escapes and limits, blip sound, the registry path |
+| `system/visual/plugin_test.cpp`, `games_test.cpp` | surface, protocol, sandbox escapes and limits, blip sound, the registry path, the bundled games |
 
 ## Not done yet
 
