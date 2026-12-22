@@ -336,7 +336,7 @@ Hand-written: `sshd`, `sshd-session`, `ypserv` lose `libwrap` and `-DLIBWRAP` / 
 
 Not done: the stagecmp equivalence for these packages on amd64 and aarch64 (nothing of the slice is staged yet), and any build of the imported packages. Missing `load` targets that later slices bring: `pkgs/kernel/core/conf:kernel.bzl`, `pkgs/toolchain/libc++:cxx.bzl`, `pkgs/devel/libarchive:prog.bzl`, `pkgs/security/libcrypto:libcrypto.bzl`, `pkgs/filesystems:zfs.bzl`.
 
-## Slice 6: the LLVM toolchain (`usr.bin/clang`, `lib/clang`, `lib/libclang_rt`)
+## Slice s6-llvm: the LLVM toolchain (`usr.bin/clang`, `lib/clang`, `lib/libclang_rt`)
 
 Imported (importer output, slice `s6-llvm`, daemonarchy-src 13cef3b59364): 452 files. The closure of the 40 program packages of `usr.bin/clang` (bugpoint, clang, clang-format, clang-scan-deps, llc, ld.lld, lldb, lldb-server, lli, 36 `llvm-*` tools and opt) was taken with `bazel query 'kind("source file", deps(//usr.bin/clang/... + //lib/clang/... + //lib/libclang_rt/...))'` on the source tree (16,762 files); 16,310 of them were already in the monorepo from slices 2 to 5, so what is new is the 40 package directories under `pkgs/toolchain/clang-dev`, `pkgs/toolchain/clang-dev/toolchain` and 399 LLVM sources (the `clang` driver, `clang-format`, `clang-scan-deps`, the cuda and openmp wrapper headers, a few compiler-rt and ASan files). **LLVM is not fetched by digest**: the in-tree closure is 13,500 files and was imported unpacked by slice 3 already, so the `SOURCE.json` reference form of the super-source architecture is not needed for it (the FreeBSD-specific files, `freebsd_cc_version.h`, the generated-source lists and every BUILD file are in tree).
 
