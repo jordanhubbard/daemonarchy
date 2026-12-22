@@ -1,0 +1,14 @@
+{
+ "url": "https://github.com/bjarneo/cliamp/archive/refs/tags/v2.3.0.tar.gz",
+ "version": "2.3.0",
+ "license": "MIT",
+ "origin": "audio/cliamp",
+ "package": "//pkgs/audio/cliamp",
+ "tarball_sha256": "51828895ddb5b236fa0a119c1f06102c127065bf44911849c910fe798362fec5",
+ "imported_patches": [
+  "patches/patch-cmd_protocol__other.go",
+  "patches/patch-mediactl_service__stub.go"
+ ],
+ "result_digest": "f5850d9d56d8be0752eeaa6e8ff69747fe6a3fc0ddd2495e27d4826a72567bfb",
+ "dropped_build_files": []
+}

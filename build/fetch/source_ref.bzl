@@ -54,6 +54,13 @@ def _ref_impl(rctx):
             )
             rctx.file("vendor/%s/.cargo-checksum.json" % nv, '{"files":{},"package":"%s"}' % f["checksum"])
         members.append("vendor")
+    if meta.get("go_modcache"):
+        # "go_modcache": every module of tree/go.sum fetched into modcache/ (a file:// GOPROXY layout) and verified against go.sum's own h1 hashes
+        # (build/fetch/go_modcache.py); the build runs with GOPROXY=file://.../modcache GOFLAGS=-mod=mod GONOSUMDB=* and no network.
+        res = rctx.execute([py, "-I", str(rctx.path(rctx.attr._gomod)), "tree/go.sum", "modcache"], timeout = 3600)
+        if res.return_code != 0:
+            fail("source_ref %s: go_modcache failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
+        members.append("modcache")
     if meta.get("bazel_archive"):
         tar = rctx.which("tar")
         res = rctx.execute([tar, "-czf", "archive.tar.gz"] + ["--exclude=tree/" + e for e in excl] + members, timeout = 3600)
@@ -68,6 +75,7 @@ source_ref = repository_rule(
         "source": attr.label(allow_single_file = True, mandatory = True),
         "patches": attr.label_list(allow_files = True),
         "_script": attr.label(default = "//build/fetch:source_ref.py", allow_single_file = True),
+        "_gomod": attr.label(default = "//build/fetch:go_modcache.py", allow_single_file = True),
         "_digest": attr.label(default = "//build/fetch:tree_digest.py", allow_single_file = True),
     },
 )
