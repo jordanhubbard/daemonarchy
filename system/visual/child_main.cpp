@@ -9,6 +9,7 @@
 #include <unistd.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <iostream>
 #include <string>
@@ -119,10 +120,11 @@ int main(int argc, char** argv) {
   freopen("/dev/null", "w", stdout);
   harden(config.get("limits"));
 
-  bool want_input = false, want_audio = false;
+  bool want_input = false, want_audio = false, want_window = false;
   for (auto& c : config.get("capabilities").arr()) {
     if (c.str() == "input") want_input = true;
     if (c.str() == "audio") want_audio = true;
+    if (c.str() == "window") want_window = true;
   }
   davisual::LuaLimits limits;
   limits.memory_bytes = static_cast<size_t>(config.get("limits").get("memory_mb").as_int(64)) * 1024 * 1024 * 3 / 4;
@@ -160,6 +162,16 @@ int main(int argc, char** argv) {
     if (!Json::parse(line, &tick, &err)) { Json e = Json::object(); e["e"] = "ValueError"; send(e); return 1; }
     caps.width = static_cast<int>(tick.get("w").as_int(caps.width));
     caps.height = static_cast<int>(tick.get("h").as_int(caps.height));
+    if (want_window) {
+      std::vector<Json> events;
+      for (auto& e : tick.get("ev").arr()) events.push_back(e);
+      if (!events.empty()) scene.window_events(events, ctx);
+      for (auto& kv : tick.get("wa").obj()) {
+        std::vector<std::string> wacts;
+        for (auto& a : kv.second.arr()) for (auto& known : davisual::ACTIONS) if (a.str() == known) wacts.push_back(known);
+        if (!wacts.empty()) scene.window_input(std::atoi(kv.first.c_str()), wacts, ctx);
+      }
+    }
     std::vector<std::string> actions;
     if (want_input)
       for (auto& a : tick.get("a").arr())
@@ -183,6 +195,27 @@ int main(int argc, char** argv) {
     reply["b"] = tones;
     reply["d"] = scene.done;
     reply["r"] = scene.result.empty() ? Json() : Json(scene.result);
+    if (want_window) {
+      Json ops = Json::array();
+      for (auto& o : scene.take_window_ops()) ops.push(o);
+      reply["o"] = ops;
+      Json frames = Json::object();
+      int n = 0;
+      for (auto& kv : tick.get("ws").obj()) {
+        if (n++ >= 4 || !kv.second.is_array() || kv.second.arr().size() != 2) continue;
+        int c = static_cast<int>(kv.second.arr()[0].as_int()), r = static_cast<int>(kv.second.arr()[1].as_int());
+        if (c < 1 || c > 200 || r < 1 || r > 60) continue;
+        Canvas wc(c, r);
+        if (!scene.draw_window(wc, std::atoi(kv.first.c_str()), ctx)) continue;
+        if (!scene.loaded()) { fail_reply(); return 1; }
+        Json wst;
+        Json entry = Json::object();
+        entry["f"] = encode(wc, &wst);
+        entry["s"] = wst;
+        frames[kv.first] = entry;
+      }
+      reply["F"] = frames;
+    }
     sink->cues.clear();
     sink->tones.clear();
     send(reply);

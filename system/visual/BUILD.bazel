@@ -37,6 +37,7 @@ cc_library(
         "json.cpp",
         "luascene.cpp",
         "plugin.cpp",
+        "windows.cpp",
         "sha256.cpp",
     ],
     hdrs = [
@@ -44,6 +45,7 @@ cc_library(
         "luascene.hpp",
         "plugin.hpp",
         "sha256.hpp",
+        "windows.hpp",
     ],
     copts = COPTS,
     deps = [
@@ -69,6 +71,22 @@ cc_binary(
 cc_test(
     name = "plugin_test",
     srcs = ["plugin_test.cpp"],
+    copts = COPTS,
+    data = [":daemonarchy-plugin-child"],
+    deps = [":plugin_runtime"],
+)
+
+# The viewer that runs inside an extension's extra tmux window.
+cc_binary(
+    name = "daemonarchy-window-view",
+    srcs = ["window_view.cpp"],
+    copts = COPTS,
+    deps = [":plugin_runtime"],
+)
+
+cc_test(
+    name = "windows_test",
+    srcs = ["windows_test.cpp"],
     copts = COPTS,
     data = [":daemonarchy-plugin-child"],
     deps = [":plugin_runtime"],

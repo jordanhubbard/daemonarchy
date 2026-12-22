@@ -10,6 +10,7 @@
 #pragma once
 
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -17,6 +18,7 @@
 #include "json.hpp"
 
 namespace davisual {
+namespace windows { class Backend; class WindowManager; }
 namespace plugin {
 
 extern const char* const SCHEMA;        // daemonarchy/extension@1
@@ -70,6 +72,9 @@ class RemoteScene : public Scene {
   void draw(Canvas& canvas, Context& ctx) override;
   std::vector<std::string> plain_lines(Context&) override { return {title + " needs a color terminal."}; }
   void stop();
+  // Window backend override (tests); by default the backend follows the terminal (tmux, inline panels, or none).
+  void set_backend(std::unique_ptr<windows::Backend> backend);
+  windows::WindowManager* window_manager() { return windows_.get(); }
   bool running() const { return pid_ > 0; }
 
  private:
@@ -80,6 +85,8 @@ class RemoteScene : public Scene {
   std::string buffer_;
   FrameRows frame_;
   bool has_frame_ = false;
+  std::unique_ptr<windows::Backend> backend_;
+  std::unique_ptr<windows::WindowManager> windows_;
 };
 
 // Run a plugin under the host's loop. A plugin failure is RunResult::failure.
