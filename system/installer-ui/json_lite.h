@@ -7,6 +7,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace dainstall {
 namespace json_lite {
@@ -19,6 +20,7 @@ struct Json {
   double d = 0;
   std::string s;
   std::map<std::string, Json> o;
+  std::vector<Json> a;
   const Json *find(const std::string &k) const {
     if (type != Object) return nullptr;
     auto it = o.find(k);
@@ -103,7 +105,7 @@ struct JsonReader {
       p++; ws();
       if (p < t.size() && t[p] == ']') p++;
       else for (;;) {
-        value();
+        v.a.push_back(value());
         ws();
         if (p < t.size() && t[p] == ',') { p++; continue; }
         if (p < t.size() && t[p] == ']') { p++; break; }

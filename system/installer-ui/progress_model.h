@@ -174,6 +174,25 @@ class Events {
   bool failed_ = false, waiting_ = false, have_result_ = false;
 };
 
+struct StageView {
+  Row row;
+  std::optional<double> expected;  // seconds this stage took or is expected to take
+  std::string expected_source;     // measured, measured rate or baseline; empty when expected is unknown
+};
+struct TickerView {
+  std::string kind;
+  std::vector<std::string> names;  // empty outside the phase that fed the ticker
+  int64_t current = 0, total = 0, serial = 0;
+  std::optional<double> rate;
+};
+struct Snapshot {
+  std::string phase, title;
+  double elapsed = 0;
+  std::vector<StageView> stages;
+  Stats stats;
+  TickerView ticker;
+};
+
 // Reads the log (and an optional journal) and produces the snapshot every front end renders.
 class Monitor {
  public:
@@ -181,6 +200,7 @@ class Monitor {
           std::optional<std::pair<std::string, std::string>> pins = std::nullopt, Clock clock = monotonic_now,
           Clock wall = wall_now, std::set<std::string> expect = {});
   std::optional<int> poll();  // throws std::invalid_argument for a corrupt result file
+  Snapshot snapshot() const;
   std::string snapshot_json() const;
   Progress state;
   std::optional<int> result;
