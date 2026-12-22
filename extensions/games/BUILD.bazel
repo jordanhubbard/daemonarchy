@@ -1,0 +1,6 @@
+# The bundled games and animations: sealed Lua extensions (extension API 2.0). Sealed with //system/visual:daemonarchy-plugin-seal.
+filegroup(
+    name = "files",
+    srcs = glob(["**/*.json", "**/*.lua"]),
+    visibility = ["//visibility:public"],
+)

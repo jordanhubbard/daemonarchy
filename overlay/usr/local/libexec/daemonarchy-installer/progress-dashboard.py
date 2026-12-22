@@ -983,9 +983,8 @@ class App:
             return self.say('The installation has finished.')
         if self.games_preempt_path().exists():
             return self.say('The installation needs your attention first.')
-        python = self.env.get('DAEMONARCHY_PYTHON') or sys.executable
         try:
-            command = f'{python} {HERE}/daemonarchy-extensions menu' + (f' {category}' if category else '')
+            command = f'{HERE}/daemonarchy-extensions menu' + (f' {category}' if category else '')
             subprocess.run(['tmux', 'new-window', '-n', 'extensions', command], capture_output=True, timeout=3, check=False)
         except (OSError, subprocess.SubprocessError):
             self.say('Could not open the extensions window.')

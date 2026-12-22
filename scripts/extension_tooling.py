@@ -1,23 +1,10 @@
-"""Extension bundles: compressed, content-identified, signed, and verified before anything runs.
+"""Build-time helpers for the extension signing scripts (extension-bundle.py, seal-games.py).
 
-A bundle is one extension as a deterministic tar (sorted, mtime 0, owner 0, normalised modes) compressed
-with xz. A feed is a set of bundles plus a compressed index that lists them:
-
-  ext-<id>-<version>.tar.xz        the bundle            (+ .sig, a detached signature)
-  extensions-index.json.xz         the signed index      (+ .sig)
-
-Everything published is compressed; there are no raw payloads. The index (schema
-daemonarchy/extension-index@1) names each bundle's size and SHA-256, its uncompressed size and SHA-256,
-and the facts the installer shows the user (name, description, type, capabilities, minimum terminal size).
-Signatures are RSA/EC signatures over the compressed file's bytes, made and checked with `openssl dgst
--sha256` against the public key the image already pins for its package repository, so the image needs no
-new trust anchor and no tool beyond the base system's openssl.
-
-Verification order, all before anything runs: index signature; index schema and feed name; for each
-bundle chosen, its size against the index (before and while reading), its SHA-256 and signature,
-decompression bounded by the declared uncompressed size (so a small file cannot expand without limit), safe
-extraction (regular files only, no links, no absolute or parent paths, bounded counts and sizes), and finally
-that the extracted manifest agrees with the index entry and that the entry file's hash matches the manifest.
+This is the small part of the retired Python visual SDK that the release tooling still needs: making deterministic bundles,
+the signed index, signatures, and sealing a game directory. Everything that runs on an image or checks a feed at install time
+is C++ (//system/extensions, //system/visual); `daemonarchy-extension-verify` is the verifier and `daemonarchy-plugin-seal` the
+C++ sealer. tests (system/extensions/tooling_parity_test.cpp) check that what this module writes is accepted by the C++ code and
+that sealing agrees byte for byte. It is dev-only: nothing here is installed.
 """
 
 import hashlib
@@ -31,12 +18,9 @@ import subprocess
 import tarfile
 import tempfile
 import time
-import urllib.parse
-import urllib.request
-
-from . import compatible
 
 INDEX_SCHEMA = "daemonarchy/extension-index@1"
+PLUGIN_INDEX_SCHEMA = "daemonarchy/visual-plugin-index@1"
 INDEX_NAME = "extensions-index.json.xz"
 TYPES = ("game", "tool", "animation", "visualizer")
 CATEGORIES = dict(game="Games", tool="Tools", animation="Visuals", visualizer="Visuals")
@@ -44,20 +28,26 @@ ID = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
 VERSION = re.compile(r"^\d{1,4}\.\d{1,4}\.\d{1,4}$")
 HEX = re.compile(r"^[0-9a-f]{64}$")
 FEED = re.compile(r"^extensions-[a-z0-9]+-[a-z0-9]+-\d{1,4}\.\d{1,4}\.\d{1,4}$")
+CAPABILITIES = ("draw", "input", "audio", "window")
+API_MAJOR = 2
+
 MAX_INDEX_BYTES = 1 << 20
 MAX_INDEX_RAW = 4 << 20
 MAX_BUNDLE_BYTES = 8 << 20
 MAX_RAW_BYTES = 16 << 20
 MAX_FILES, MAX_FILE_BYTES = 64, 4 << 20
-CAPABILITIES = ("draw", "input", "audio", "window")
 
 
 class BundleError(Exception):
-    """Something about a feed, index or bundle is not acceptable; the message says what."""
+    """Something about a bundle or feed is not acceptable; the message says what."""
 
 
-class Unreachable(BundleError):
-    """The feed could not be reached (no network, DNS, timeout, refused). Nothing was received to judge."""
+def compatible(requested):
+    try:
+        major, minor = (int(part) for part in requested.split(".")[:2])
+    except (ValueError, AttributeError):
+        return False
+    return major == API_MAJOR and minor == 0
 
 
 def sha256_bytes(data):
@@ -76,9 +66,6 @@ def bundle_name(ext_id, version):
     return f"ext-{ext_id}-{version}.tar.xz"
 
 
-# ---------------------------------------------------------------- making a bundle
-
-
 def _normal(info, executable=False):
     info.uid = info.gid = 0
     info.uname = info.gname = ""
@@ -88,34 +75,52 @@ def _normal(info, executable=False):
 
 
 def pack(ext_dir):
-    """Deterministic tar (bytes) of one extension directory, and its entries' names."""
+    """Deterministic tar (bytes) of one extension directory."""
     ext_dir = os.path.realpath(ext_dir)
     ext_id = os.path.basename(ext_dir)
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as archive:
-        archive.addfile(_dir_info(ext_id))
+        info = tarfile.TarInfo(ext_id + "/")
+        info.type = tarfile.DIRTYPE
+        archive.addfile(_normal(info))
         for name in sorted(os.listdir(ext_dir)):
             if name == "__pycache__":
-                continue    # bytecode Python leaves beside the source is never part of an extension
+                continue
             path = os.path.join(ext_dir, name)
             if os.path.islink(path) or not os.path.isfile(path) or name.startswith("."):
                 raise BundleError(f"{ext_id}/{name}: only plain visible files can be bundled")
             with open(path, "rb") as stream:
                 data = stream.read()
-            info = _normal(tarfile.TarInfo(f"{ext_id}/{name}"))
-            info.size = len(data)
-            archive.addfile(info, io.BytesIO(data))
+            member = _normal(tarfile.TarInfo(f"{ext_id}/{name}"))
+            member.size = len(data)
+            archive.addfile(member, io.BytesIO(data))
     return buffer.getvalue()
-
-
-def _dir_info(ext_id):
-    info = tarfile.TarInfo(ext_id + "/")
-    info.type = tarfile.DIRTYPE
-    return _normal(info)
 
 
 def compress(data):
     return lzma.compress(data, format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC64, preset=9 | lzma.PRESET_EXTREME)
+
+
+def check_manifest_fields(manifest):
+    problems = []
+    if not isinstance(manifest, dict):
+        return ["manifest is not an object"]
+    if not isinstance(manifest.get("id"), str) or not ID.match(manifest["id"]):
+        problems.append("bad id")
+    if not isinstance(manifest.get("version"), str) or not VERSION.match(manifest["version"]):
+        problems.append("version must be X.Y.Z")
+    if not isinstance(manifest.get("name"), str) or not 0 < len(manifest["name"]) <= 64:
+        problems.append("bad name")
+    if manifest.get("type") not in TYPES:
+        problems.append("type must be one of " + ", ".join(TYPES))
+    caps = manifest.get("capabilities")
+    if not isinstance(caps, list) or not caps or any(c not in CAPABILITIES for c in caps) or "draw" not in caps:
+        problems.append("capabilities must be a non-empty subset of " + ", ".join(CAPABILITIES) + " including draw")
+    if not isinstance(manifest.get("api"), str) or not compatible(manifest["api"]):
+        problems.append("unsupported SDK api")
+    if not isinstance(manifest.get("entry_sha256"), str) or not HEX.match(manifest["entry_sha256"]):
+        problems.append("entry_sha256 is not sealed")
+    return problems
 
 
 def build_bundle(ext_dir, out_dir):
@@ -142,28 +147,6 @@ def build_bundle(ext_dir, out_dir):
                     raw_sha256=sha256_bytes(raw)))
 
 
-def check_manifest_fields(manifest):
-    problems = []
-    if not isinstance(manifest, dict):
-        return ["manifest is not an object"]
-    if not isinstance(manifest.get("id"), str) or not ID.match(manifest["id"]):
-        problems.append("bad id")
-    if not isinstance(manifest.get("version"), str) or not VERSION.match(manifest["version"]):
-        problems.append("version must be X.Y.Z")
-    if not isinstance(manifest.get("name"), str) or not 0 < len(manifest["name"]) <= 64:
-        problems.append("bad name")
-    if manifest.get("type") not in TYPES:
-        problems.append("type must be one of " + ", ".join(TYPES))
-    caps = manifest.get("capabilities")
-    if not isinstance(caps, list) or not caps or any(c not in CAPABILITIES for c in caps) or "draw" not in caps:
-        problems.append("capabilities must be a non-empty subset of " + ", ".join(CAPABILITIES) + " including draw")
-    if not isinstance(manifest.get("api"), str) or not compatible(manifest["api"]):
-        problems.append("unsupported SDK api")
-    if not isinstance(manifest.get("entry_sha256"), str) or not HEX.match(manifest["entry_sha256"]):
-        problems.append("entry_sha256 is not sealed")
-    return problems
-
-
 def build_index(entries, feed, arch, generated=None):
     if not FEED.match(feed):
         raise BundleError(f"feed name {feed!r} is not extensions-<os>-<arch>-X.Y.Z")
@@ -176,7 +159,73 @@ def build_index(entries, feed, arch, generated=None):
     return (json.dumps(index, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
 
-# ---------------------------------------------------------------- signatures (openssl)
+def sign_file(path, key):
+    """Write `path`.sig: an RSA/EC signature (openssl dgst -sha256) over the file's bytes."""
+    try:
+        done = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key, "-out", path + ".sig", path],
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise BundleError(f"openssl is not usable: {error}") from error
+    if done.returncode != 0:
+        raise BundleError(f"signing {os.path.basename(path)} failed: {(done.stdout + done.stderr).strip()[:200]}")
+
+
+# ---------------------------------------------------------------- sealing a plugin directory
+
+
+def seal_manifest(directory):
+    """Set a plugin manifest's entry_sha256 to its entry file's hash."""
+    path = os.path.join(directory, "manifest.json")
+    with open(path, encoding="utf-8") as stream:
+        manifest = json.load(stream)
+    manifest["entry_sha256"] = sha256_file(os.path.join(directory, manifest["entry"]))
+    with open(path, "w", encoding="utf-8") as stream:
+        json.dump(manifest, stream, indent=2, sort_keys=True)
+        stream.write("\n")
+
+
+def write_index(root):
+    """index.json for every plugin directory under `root`."""
+    plugins = {}
+    for name in sorted(os.listdir(root)):
+        manifest = os.path.join(root, name, "manifest.json")
+        if os.path.isfile(manifest):
+            plugins[name] = {"manifest_sha256": sha256_file(manifest)}
+    with open(os.path.join(root, "index.json"), "w", encoding="utf-8") as stream:
+        json.dump({"schema": PLUGIN_INDEX_SCHEMA, "plugins": plugins}, stream, indent=2, sort_keys=True)
+        stream.write("\n")
+    return plugins
+
+
+def stale(root):
+    """Names (and reasons) of sealed things that are out of date under `root`; empty when everything is sealed."""
+    problems = []
+    try:
+        with open(os.path.join(root, "index.json"), encoding="utf-8") as stream:
+            listed = json.load(stream).get("plugins", {})
+    except (OSError, ValueError) as error:
+        return [f"index.json: unreadable: {error}"]
+    found = set()
+    for name in sorted(os.listdir(root)):
+        manifest_path = os.path.join(root, name, "manifest.json")
+        if not os.path.isfile(manifest_path):
+            continue
+        found.add(name)
+        with open(manifest_path, encoding="utf-8") as stream:
+            manifest = json.load(stream)
+        if listed.get(name, {}).get("manifest_sha256") != sha256_file(manifest_path):
+            problems.append(f"{name}: manifest does not match the index")
+        entry = os.path.join(root, name, str(manifest.get("entry", "")))
+        if not os.path.isfile(entry) or sha256_file(entry) != manifest.get("entry_sha256"):
+            problems.append(f"{name}: entry file does not match its manifest")
+        if not compatible(str(manifest.get("api", ""))) or not str(manifest.get("entry", "")).endswith(".lua"):
+            problems.append(f"{name}: not an API 2.0 Lua extension")
+    for name in sorted(set(listed) - found):
+        problems.append(f"{name}: listed but missing")
+    return problems
+
+
+# ---------------------------------------------------------------- verifying (the installer's C++ does this on images)
 
 
 def _openssl(*args):
@@ -185,13 +234,6 @@ def _openssl(*args):
     except (OSError, subprocess.SubprocessError) as error:
         raise BundleError(f"openssl is not usable: {error}") from error
     return done.returncode, (done.stdout + done.stderr).strip()
-
-
-def sign_file(path, key):
-    """Write `path`.sig: an RSA/EC signature over the file's bytes."""
-    code, out = _openssl("dgst", "-sha256", "-sign", key, "-out", path + ".sig", path)
-    if code != 0:
-        raise BundleError(f"signing {os.path.basename(path)} failed: {out[:200]}")
 
 
 def verify_file(path, pubkey):
@@ -369,78 +411,3 @@ def verify_feed(directory, pubkey, expected_feed=None):
         rows.append(dict(file=entry["bundle"]["file"], bytes=entry["bundle"]["bytes"], sha256=entry["bundle"]["sha256"],
                          raw_bytes=entry["bundle"]["raw_bytes"]))
     return index, rows
-
-
-# ---------------------------------------------------------------- fetching
-
-
-class Trace:
-    """Appends to the installer's trace (docs/install-trace.md) when one is running; otherwise does nothing."""
-
-    DEFAULT = "/tmp/daemonarchy-install-trace.jsonl"
-
-    def __init__(self, path=None, now_us=lambda: time.time_ns() // 1000):
-        self.path = path or os.environ.get("DAEMONARCHY_TRACE_FILE") or (self.DEFAULT if os.path.exists(self.DEFAULT) else None)
-        self.now_us = now_us
-        self.start = 0
-        start = os.environ.get("DAEMONARCHY_TRACE_START_US", "")
-        if start.isdigit():
-            self.start = int(start)
-        elif self.path:
-            try:
-                with open(self.path, encoding="utf-8") as stream:
-                    self.start = int(json.loads(stream.readline()).get("t_us", 0))
-            except (OSError, ValueError, TypeError):
-                self.start = 0
-
-    def event(self, event_name, /, **fields):
-        if not self.path:
-            return
-        now = self.now_us()
-        row = dict(t_us=now, since_start_us=max(0, now - self.start), event=event_name, source="extensions")
-        row.update(fields)
-        try:
-            with open(self.path, "a", encoding="utf-8") as out:
-                out.write(json.dumps(row, separators=(",", ":")) + "\n")
-        except OSError:
-            pass
-
-
-def allowed_url(url):
-    parsed = urllib.parse.urlparse(url)
-    if parsed.scheme == "https" and parsed.netloc:
-        return True
-    return parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost", "::1")
-
-
-def fetch(url, dest, max_bytes, trace=None, name=None, timeout=30, opener=urllib.request.urlopen):
-    """Download `url` to `dest`, refusing more than `max_bytes`. Records name, bytes and time in the trace."""
-    trace = trace or Trace()
-    if not allowed_url(url):
-        raise BundleError("extension downloads need https")
-    started = time.monotonic()
-    got, status = 0, "ok"
-    try:
-        with opener(urllib.request.Request(url, headers={"User-Agent": "daemonarchy-extensions"}), timeout=timeout) as reply, \
-                open(dest, "wb") as out:
-            length = reply.headers.get("Content-Length") if hasattr(reply, "headers") else None
-            if length and length.isdigit() and int(length) > max_bytes:
-                raise BundleError("download is larger than the index allows")
-            while True:
-                block = reply.read(65536)
-                if not block:
-                    break
-                got += len(block)
-                if got > max_bytes:
-                    raise BundleError("download is larger than the index allows")
-                out.write(block)
-    except BundleError:
-        status = "refused"
-        raise
-    except (OSError, ValueError) as error:
-        status = type(error).__name__
-        raise Unreachable(f"could not download {name or url}: {type(error).__name__}") from error
-    finally:
-        trace.event("ext_fetch", name=name or os.path.basename(url), bytes=got,
-                    dur_us=int((time.monotonic() - started) * 1e6), status=status)
-    return got

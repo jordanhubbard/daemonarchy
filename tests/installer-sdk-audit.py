@@ -25,9 +25,6 @@ ALLOWED = {
         (re.compile(r"^log\(\) \{ printf '\\033\[32m==>\\033\[0m"),
          "the install log's line prefix: a log protocol the progress screen parses and strips, not a screen"),
     ],
-    "install-views": [
-        (re.compile(r"^ANSI = re\.compile"), "strips escapes from text before showing it"),
-    ],
     "progress-model.py": [
         (re.compile(r"^ANSI = re\.compile"), "strips escapes from text before showing it"),
     ],
@@ -64,7 +61,7 @@ class Audit(unittest.TestCase):
                 self.assertTrue(any(pattern.search(line.strip()) for line in text), f"{name}: no longer needed: {why}")
 
     def test_the_python_screens_import_the_sdk(self):
-        for name in ("progress-dashboard.py", "charm.py", "install-views", "daemonarchy-extensions"):
+        for name in ("progress-dashboard.py", "charm.py"):
             self.assertIn("daemonarchy_visual", (LIBEXEC / name).read_text(), name)
 
     def test_the_welcome_frame_and_logo_go_through_charm_with_a_plain_fallback(self):

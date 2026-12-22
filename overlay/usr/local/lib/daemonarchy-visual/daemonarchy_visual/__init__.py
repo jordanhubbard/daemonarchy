@@ -9,8 +9,8 @@ decides what an action means.
 Versioning: API_VERSION is (major, minor). A minor release only adds names; a
 major release may remove or change them. A host or plugin asks for the version
 it was written against with `compatible("1.0")`; 1.1 added `inline`, overlay screens, `NoInput`
-and `run_scene(keep=, screen=)`; 1.2 added `arcade` helpers and the `plugin` runtime (import them as
-submodules); 1.3 added `windows` (open, close, resize, select, list and title, mediated by the host); 1.4 added `ansi`; 1.5 added `Audio.blip` and sandboxed Lua extensions (`lua`).
+and `run_scene(keep=, screen=)`; 1.2 added `arcade` helpers; 1.4 added `ansi`; 1.5 added `Audio.blip`. The plugin runtime, windows, bundles and Lua
+extensions (1.2, 1.3, 1.5) moved to C++ (//system/visual, //system/extensions; extension API 2.0) and are gone from this package.
 """
 
 from .caps import Capabilities, detect
@@ -24,7 +24,7 @@ from .input import ACTIONS, KeyMap, NoInput, decode_keys
 from . import inline
 from .audio import Audio, NullAudio, ThreadedAudio
 from .scene import Scene, run_scene
-from . import ansi, windows
+from . import ansi
 
 API_VERSION = (1, 5)
 __version__ = "1.4.0"
@@ -32,7 +32,7 @@ __version__ = "1.4.0"
 __all__ = [
     "ACTIONS", "API_VERSION", "Audio", "Canvas", "Capabilities", "Colors", "Fireworks", "Glyphs", "KeyMap",
     "ManualClock", "MonotonicClock", "NoInput", "NullAudio", "Particles", "Rect", "Scene", "Screen", "ThreadedAudio",
-    "Timeline", "Tween", "compatible", "decode_keys", "detect", "gradient", "inline", "mix", "run_scene", "ansi", "windows",
+    "Timeline", "Tween", "compatible", "decode_keys", "detect", "gradient", "inline", "mix", "run_scene", "ansi",
 ]
 
 

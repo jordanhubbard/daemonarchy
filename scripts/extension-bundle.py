@@ -9,7 +9,8 @@
       pins: its package repository key). Run again with the release key to re-sign a staged feed; the
       content and hashes do not change, only the .sig files.
   extension-bundle.py verify DIR --pubkey PUBLIC_KEY [--feed TAG]
-      Everything the installer checks: index signature, schema and feed name, each bundle's size, hash
+      Uses the C++ verifier (daemonarchy-extension-verify, on PATH or DAEMONARCHY_EXTENSION_VERIFY) when present, else
+      this tooling's copy. What the installer checks: index signature, schema and feed name, each bundle's size, hash
       and signature, bounded decompression, safe extraction and manifest/entry agreement.
   extension-bundle.py stage  SRC... --out DIR --feed TAG --arch ARCH --key KEY --pubkey PUB
       build + sign + verify, then print the assets with compressed and uncompressed sizes and SHA-256.
@@ -22,12 +23,15 @@ latest release and never an existing release's tag. This script never uploads an
 """
 import argparse
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "overlay/usr/local/lib/daemonarchy-visual"))
-from daemonarchy_visual import bundle  # noqa: E402
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import extension_tooling as bundle  # noqa: E402  (the small build-time part of the retired Python SDK)
 
 
 def build(args):
@@ -47,6 +51,15 @@ def sign(args):
 
 
 def verify(args):
+    """The C++ verifier (daemonarchy-extension-verify, what the installer runs) when available, else this tooling's copy."""
+    found = os.environ.get("DAEMONARCHY_EXTENSION_VERIFY") or shutil.which("daemonarchy-extension-verify")
+    if found:
+        command = [found, args.dir, "--pubkey", args.pubkey] + (["--feed", args.feed] if args.feed else [])
+        done = subprocess.run(command, capture_output=True, text=True)
+        sys.stdout.write(done.stdout)
+        if done.returncode != 0:
+            raise bundle.BundleError(done.stderr.strip().removeprefix("error: ") or "verification failed")
+        return 0
     index, rows = bundle.verify_feed(args.dir, args.pubkey, args.feed)
     print(f"verified {len(index['extensions'])} extensions in feed {index['feed']}")
     return 0

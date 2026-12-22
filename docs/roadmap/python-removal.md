@@ -20,7 +20,7 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 | Item | Class | Owner | Replacement | Status |
 |---|---|---|---|---|
 | `progress-dashboard.py`, `progress-model.py`, `sound.py`, `charm.py`, `platform-boot.py`, `debug-events.py` and their callers (`install-screen`, `sound-setup`, `configurator`, `debug-observe`, `rescue-setup`, `dashboard`, `launch`) | ours | port-dashboard agent | C++ | pending |
-| `daemonarchy-visual` (`overlay/usr/local/lib/daemonarchy-visual`), `daemonarchy-gpu-report` | ours | port-visual agent | C++ / Lua | pending |
+| `daemonarchy-visual` (`overlay/usr/local/lib/daemonarchy-visual`), `daemonarchy-gpu-report` | ours | port-visual agent | C++ / Lua | gpu-report, the visual library, plugin runtime, windows, bundle verifier and games done; the Python package stays only for `progress-dashboard.py`, `charm.py` and `theme.py` until the dashboard port lands |
 | `pkgs/sysutils/daemonarchy-install`, `daemonarchy-pkg` and its `bin/` shebangs, installer engine | ours | dnix agent a4e82c52 | C++ (dnix) | pending |
 | `parallel-fetch` (477 lines; drives `pkg fetch`) | ours | port-helpers | none: superseded by dnix fetch (1.7 has no `pkg`); the engine port (a4e82c52) removes the call sites | superseded |
 | `pkg-events` (193; reads pkg's event pipe) | ours | port-helpers | none: superseded by dnix; call site removed in the engine port | superseded |
@@ -28,8 +28,8 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 | `installer-evidence.py` (named by `install-trace`; no such file is in the tree, so the call silently does nothing) | ours | port-helpers | decided: drop the call from `install-trace` and report `evidence: unavailable` explicitly (no boottrace helper is wanted) | pending |
 | `install-trace`, `install` (`trace_python`, `fetch_python`, `platform_boot_python`), `install-screen` python selection | ours | port-helpers (callers) | sh calling the C++ tools | pending |
 | `login-trace` (186; rc service) | ours | port-helpers | C++, `pkgs/sysutils/login-trace` | ported (#833); the Python file is removed |
-| `install-views` (186) | ours | port-helpers | C++ after the visual port | blocked on port-visual |
-| `daemonarchy-extensions` (478) and `extensions/games/{hordeshot,rockdrift,shatter,wyrm}/game.py` | ours | port-helpers | C++ menu and verifier (reuse dnix `ed25519`, `hash`, `json`); Lua for game logic | blocked on port-visual |
+| `install-views` (186) | ours | port-visual agent | C++ (`//system/extensions:install-views`) | done; install at the old path |
+| `daemonarchy-extensions` (478) and `extensions/games/{hordeshot,rockdrift,shatter,wyrm}/game.py` | ours | port-visual agent | C++ menu, bundle verifier (libarchive, openssl CLI) and sound client (`//system/extensions`); games in Lua | done; install `daemonarchy-extensions`, `daemonarchy-plugin-child` and `daemonarchy-window-view` together at the old paths |
 | `secureboot-options` -> `secureboot/maintenance.py` (353; hard-wired `/usr/local/bin/python3.12`) | ours | port-helpers | C++, `pkgs/sysutils/boot-maintenance` (dnix hash/json, applefw, libarchive, openssl CLI); `secureboot-options` stays sh; the Python module stays only as the key-window verifier (build-time) and a test keeps its tables equal | in review |
 | `apple-firmware` -> `scripts/import-apple-bcm4364-firmware.py` (397; in the ISO share) | ours | port-helpers | C++, `pkgs/sysutils/apple-firmware`; the Python copy stays only as the key-window verify tool (build-time) and a test keeps the pins equal | ported (#834) |
 | `overlay/.../profiles/base.packages`: `python3`, `python312`, `py312-sqlite3` | base | port-helpers | deleted (manifest already marks Python optional); `tests/installer-profile.py` guards it | done in the base-packages PR |

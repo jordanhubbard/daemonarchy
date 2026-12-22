@@ -91,3 +91,15 @@ cc_test(
     data = [":daemonarchy-plugin-child"],
     deps = [":plugin_runtime"],
 )
+
+# Rule tests for the bundled Lua games, and the trust check of extensions/games.
+cc_test(
+    name = "games_test",
+    srcs = ["games_test.cpp"],
+    copts = COPTS,
+    data = [
+        ":daemonarchy-plugin-child",
+        "//extensions/games:files",
+    ],
+    deps = [":plugin_runtime"],
+)

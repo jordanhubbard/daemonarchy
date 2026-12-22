@@ -43,9 +43,6 @@ on:
       - 'tests/build-timing-record.py'
       - 'tests/login-trace.py'
       - 'tests/visual-sdk.py'
-      - 'tests/plugins-and-games.py'
-      - 'tests/sdk-windows.py'
-      - 'tests/extension-bundles.py'
       - 'tests/installer-extensions.py'
       - 'tests/installer-sdk-audit.py'
       - 'tests/installer-progress-stats.py'
@@ -58,13 +55,12 @@ on:
       - 'overlay/usr/local/libexec/daemonarchy-installer/progress-model.py'
       - 'docs/installer-progress.md'
       - 'overlay/usr/local/libexec/daemonarchy-installer/charm.py'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/install-views'
       - 'extensions/**'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/daemonarchy-extensions'
       - 'overlay/usr/local/libexec/daemonarchy-installer/configurator'
       - 'overlay/usr/local/libexec/daemonarchy-installer/progress-dashboard.py'
       - 'scripts/extension-bundle.py'
       - 'scripts/seal-games.py'
+      - 'scripts/extension_tooling.py'
       - 'sdk/**'
       - 'overlay/usr/local/lib/daemonarchy-visual/**'
       - 'scripts/install-trace-summary.py'
@@ -151,9 +147,6 @@ on:
       - 'tests/build-timing-record.py'
       - 'tests/login-trace.py'
       - 'tests/visual-sdk.py'
-      - 'tests/plugins-and-games.py'
-      - 'tests/sdk-windows.py'
-      - 'tests/extension-bundles.py'
       - 'tests/installer-extensions.py'
       - 'tests/installer-sdk-audit.py'
       - 'tests/installer-progress-stats.py'
@@ -166,13 +159,12 @@ on:
       - 'overlay/usr/local/libexec/daemonarchy-installer/progress-model.py'
       - 'docs/installer-progress.md'
       - 'overlay/usr/local/libexec/daemonarchy-installer/charm.py'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/install-views'
       - 'extensions/**'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/daemonarchy-extensions'
       - 'overlay/usr/local/libexec/daemonarchy-installer/configurator'
       - 'overlay/usr/local/libexec/daemonarchy-installer/progress-dashboard.py'
       - 'scripts/extension-bundle.py'
       - 'scripts/seal-games.py'
+      - 'scripts/extension_tooling.py'
       - 'sdk/**'
       - 'overlay/usr/local/lib/daemonarchy-visual/**'
       - 'scripts/install-trace-summary.py'
@@ -276,14 +268,11 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: python3 -I tests/visual-sdk.py -v
-      - name: Plugin runtime and installer games
+      - name: Extension hooks in the installer screens
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
-          python3 scripts/seal-games.py --check
-          python3 -I tests/plugins-and-games.py -v
-          python3 -I tests/sdk-windows.py -v
-          python3 -I tests/extension-bundles.py -v
+          python3 scripts/seal-games.py --check  # plugin runtime, bundles and windows: bazel test //system/visual:all //system/extensions:all
           python3 -I tests/installer-extensions.py -v
           python3 -I tests/installer-sdk-audit.py -v
           python3 -I tests/installer-progress-stats.py -v

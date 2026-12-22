@@ -1,13 +1,13 @@
 {
-  "api": "1.3",
+  "api": "2.0",
   "capabilities": [
     "draw",
     "input",
     "audio"
   ],
   "description": "A growing serpent: eat, grow, and do not meet yourself.",
-  "entry": "game.py",
-  "entry_sha256": "03911d82b8ba69f78241cc22bc1dc90d6a05a8f3fba9f45723aaeb6a594cb1f7",
+  "entry": "game.lua",
+  "entry_sha256": "e8fdadf07c9ce18b2a3900a3bba7b217605b21fe736466eb3859834021d689fd",
   "id": "wyrm",
   "limits": {
     "cpu_seconds": 1800,

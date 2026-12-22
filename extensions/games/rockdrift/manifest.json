@@ -1,13 +1,13 @@
 {
-  "api": "1.3",
+  "api": "2.0",
   "capabilities": [
     "draw",
     "input",
     "audio"
   ],
   "description": "An asteroid field: a drifting ship, rocks that split and a screen that wraps.",
-  "entry": "game.py",
-  "entry_sha256": "e3aebc7825492ca6ccc201c64d77e5acd96f6f141b006a123890497087f77f83",
+  "entry": "game.lua",
+  "entry_sha256": "eb3fabda006a53875761bba404a29e57930dbba34c7766452f85b81133e1a024",
   "id": "rockdrift",
   "limits": {
     "cpu_seconds": 1800,
