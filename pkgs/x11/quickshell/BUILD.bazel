@@ -11,7 +11,7 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/x11/quickshell/src"
-cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DDISTRIBUTOR='Daemonarchy' -DINSTALL_QML_PREFIX=lib/qt6/qml -DGIT_REVISION=4f508be500dea6e5732cc3d50382a0048b17e7b1 -DCRASH_HANDLER=OFF -DSERVICE_MPRIS=ON -DSERVICE_PAM=ON -DSERVICE_PIPEWIRE=ON -DSERVICE_POLKIT=ON -DSERVICE_STATUS_NOTIFIER=ON -DWAYLAND=ON -DX11=OFF
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_IGNORE_PREFIX_PATH=/usr/local -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(printf %s "$CMAKE_PREFIX_PATH" | tr : \\;)" -DBUILD_TESTING=OFF -DDISTRIBUTOR='Daemonarchy' -DINSTALL_QML_PREFIX=lib/qt6/qml -DGIT_REVISION=4f508be500dea6e5732cc3d50382a0048b17e7b1 -DCRASH_HANDLER=OFF -DSERVICE_MPRIS=ON -DSERVICE_PAM=ON -DSERVICE_PIPEWIRE=ON -DSERVICE_POLKIT=ON -DSERVICE_STATUS_NOTIFIER=ON -DWAYLAND=ON -DX11=OFF
 cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
 rm -f "$STAGE_OUT/usr/bin/qs"
@@ -32,6 +32,6 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "0.3.2",
-    deps = ["//pkgs/devel/qt6-base:qt6-base", "//pkgs/x11-toolkits/qt6-declarative:qt6-declarative", "//pkgs/graphics/qt6-svg:qt6-svg", "//pkgs/graphics/qt6-imageformats:qt6-imageformats", "//pkgs/graphics/qt6-wayland:qt6-wayland", "//pkgs/devel/qt6-5compat:qt6-5compat", "//pkgs/devel/cli11", "//pkgs/graphics/spirv-tools", "//pkgs/graphics/vulkan-headers", "//pkgs/graphics/libdrm", "//pkgs/x11/libxkbcommon", "//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/graphics/libglvnd", "//pkgs/graphics/mesa", "//pkgs/multimedia/pipewire", "//pkgs/sysutils/polkit", "//pkgs/devel/glib20", "//pkgs/devel/libz:root", "//pkgs/devel/libzstd:root"],
+    deps = ["//pkgs/devel/qt6-base:qt6-base", "//pkgs/x11-toolkits/qt6-declarative:qt6-declarative", "//pkgs/graphics/qt6-svg:qt6-svg", "//pkgs/graphics/qt6-imageformats:qt6-imageformats", "//pkgs/graphics/qt6-wayland:qt6-wayland", "//pkgs/devel/qt6-5compat:qt6-5compat", "//pkgs/devel/cli11:cli11", "//pkgs/graphics/spirv-tools:spirv-tools", "//pkgs/graphics/vulkan-headers:vulkan-headers", "//pkgs/graphics/libdrm:libdrm", "//pkgs/x11/libxkbcommon:libxkbcommon", "//pkgs/graphics/wayland:wayland", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/graphics/mesa:mesa", "//pkgs/multimedia/pipewire:pipewire", "//pkgs/sysutils/polkit:polkit", "//pkgs/devel/glib20:glib20", "//pkgs/devel/libz:root", "//pkgs/devel/libzstd:root", "//pkgs/security/openssl:root", "//pkgs/print/freetype2:freetype2", "//pkgs/print/harfbuzz:harfbuzz", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/graphics/png:png", "//pkgs/graphics/jpeg-turbo:jpeg-turbo", "//pkgs/devel/dbus:dbus", "//pkgs/x11-toolkits/qt6-shadertools:qt6-shadertools", "//pkgs/devel/qt6-tools:qt6-tools"],
     tools = ["//pkgs/graphics/wayland", "//pkgs/devel/qt6-tools:qt6-tools", "//pkgs/x11-toolkits/qt6-shadertools:qt6-shadertools"],
 )
