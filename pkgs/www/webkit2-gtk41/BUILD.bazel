@@ -32,7 +32,7 @@ S="$TMPDIR/s/tree"
 NC="$(sysctl -n hw.ncpu)"; MG="$(( $(sysctl -n hw.physmem) / 2684354560 ))"
 J="${JOBS:-$NC}"; [ "$J" -gt "$MG" ] && J="$MG"; [ "$J" -lt 1 ] && J=1
 cmake --build "$TMPDIR/b" -j "$J" > "$TMPDIR/build.log" 2>&1 || { grep -nE "error:|FAILED|Error " "$TMPDIR/build.log" | head -40; tail -60 "$TMPDIR/build.log"; exit 1; }
-DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b" > "$TMPDIR/install.log" 2>&1 || { tail -40 "$TMPDIR/install.log"; exit 1; }
 # FreeBSD keeps .pc files in libdata/pkgconfig
 if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
     mkdir -p "$STAGE_OUT/usr/libdata"
