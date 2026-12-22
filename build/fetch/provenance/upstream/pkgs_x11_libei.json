@@ -1,0 +1,11 @@
+{
+ "url": "https://gitlab.freedesktop.org/libinput/libei/-/archive/1.6.0/libei-1.6.0.tar.bz2",
+ "version": "1.6.0",
+ "license": "MIT",
+ "origin": "x11/libei",
+ "package": "//pkgs/x11/libei",
+ "tarball_sha256": "5ed6078fa63afd554cc04b1001675615da0ed8fe23b80492ab63403140b5a830",
+ "imported_patches": [],
+ "result_digest": "00d1b33f5bfca9c0d175fba3e43b15688e6ef6a60f933c1861afb428bd677a0a",
+ "dropped_build_files": []
+}
