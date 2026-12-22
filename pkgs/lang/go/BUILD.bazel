@@ -39,14 +39,14 @@ for f in $SRCS; do
 done
 [ -n "$BOOTTGZ" ] || { echo "go bootstrap tarball not found" >&2; exit 1; }
 mkdir -p "$W/boot"
-LC_ALL=C tar -xzf "$BOOTTGZ" -C "$W/boot" --exclude 'go/test'
+LC_ALL=C.UTF-8 tar -xzf "$BOOTTGZ" -C "$W/boot" --exclude 'go/test'
 BOOT_ROOT="$W/boot/go"
 SRCTGZ=
 for f in $SRCS; do
     case $f in */archive.tar.gz) SRCTGZ="$here/$f" ;; esac
 done
 [ -n "$SRCTGZ" ] && [ -x "$BOOT_ROOT/bin/go" ] || { echo "go source or bootstrap not found" >&2; exit 1; }
-mkdir -p "$W/unpacked"; LC_ALL=C tar -xzf "$SRCTGZ" -C "$W/unpacked"
+mkdir -p "$W/unpacked"; LC_ALL=C.UTF-8 tar -xzf "$SRCTGZ" -C "$W/unpacked"
 mv "$W/unpacked/tree" "$W/go"
 cd "$W/go/src"
 export GOROOT_BOOTSTRAP="$BOOT_ROOT" GOROOT_FINAL=/usr/lib/go CGO_ENABLED=0 GOCACHE="$W/cache" GOTOOLCHAIN=local GOFLAGS=-mod=vendor GOTELEMETRY=off
