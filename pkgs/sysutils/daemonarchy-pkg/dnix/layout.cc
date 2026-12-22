@@ -1,6 +1,7 @@
 #include "layout.h"
 
 #include <fcntl.h>
+#include <grp.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -22,6 +23,27 @@ bool is_mode(const std::string &m) {
   for (char c : m) if (c < '0' || c > '7') return false;
   return true;
 }
+
+bool is_owner(const std::string &s) {
+  if (s.empty() || !(isalnum((unsigned char)s[0]) || s[0] == '_')) return false;
+  for (char c : s) if (!(isalnum((unsigned char)c) || c == '_' || c == '.' || c == '-')) return false;
+  return true;
+}
+
+bool all_digits(const std::string &s) {
+  return !s.empty() && std::all_of(s.begin(), s.end(), [](char c) { return c >= '0' && c <= '9'; });
+}
+
+// ids fixed by FreeBSD; any other name is looked up on the host
+gid_t group_id(const std::string &g, const std::string &where) {
+  if (all_digits(g)) return (gid_t)std::stoul(g);
+  if (g == "root" || g == "wheel") return 0;
+  struct group *gr = getgrnam(g.c_str());
+  if (!gr) throw Error(where + ": no group '" + g + "' on this system");
+  return gr->gr_gid;
+}
+
+bool is_root_name(const std::string &o) { return o == "root" || o == "0"; }
 
 std::vector<std::string> split(const std::string &line, int maxsplit) {
   std::vector<std::string> out;
@@ -125,6 +147,9 @@ std::vector<LayoutEntry> parse_install_manifest(const std::string &text, const s
     } else if (kind == "d") {
       if (parts.size() != 3 || !is_mode(parts[1])) bad("needs a mode and a destination");
       out.push_back({'d', parts[2], parts[1]});
+    } else if (kind == "o") {
+      if (parts.size() != 4 || !is_owner(parts[1]) || !is_owner(parts[2])) bad("needs an owner, a group and a destination");
+      out.push_back({'o', parts[3], parts[1], parts[2]});
     } else if (kind == "h" || kind == "s") {
       if (parts.size() != 3) bad("needs a destination and a target");
       out.push_back({kind[0], parts[1], parts[2]});
@@ -143,6 +168,8 @@ std::vector<Record> lay_out(const std::string &store_dir, std::vector<std::strin
   std::vector<Record> records;
   struct Link { char kind; std::string a, b, base; };
   std::vector<Link> links;
+  struct Own { std::string dest, owner, group, base; };
+  std::vector<Own> owns;
   for (const auto &base : bases) {
     std::string mpath = store_dir + "/" + base + "/nix-support/install-manifest";
     struct stat st;
@@ -150,6 +177,10 @@ std::vector<Record> lay_out(const std::string &store_dir, std::vector<std::strin
     for (const auto &e : parse_install_manifest(slurp(mpath), base + "/nix-support/install-manifest")) {
       std::string where = base + ": " + e.dest;
       check_dest(e.dest, where);
+      if (e.kind == 'o') {
+        owns.push_back({e.dest, e.arg, e.arg2, base});
+        continue;
+      }
       if (e.kind == 'd') {
         no_symlink_parent(target, e.dest + "/x", where);
         make_dirs(target + "/" + e.dest);
@@ -183,6 +214,27 @@ std::vector<Record> lay_out(const std::string &store_dir, std::vector<std::strin
     if (rc != 0) throw Error(dst + ": " + strerror(errno));
     if (placed) placed->links.push_back(l.a);
   }
+  for (const auto &w : owns) {
+    std::string where = w.base + ": " + w.dest;
+    Record *rec = nullptr;
+    for (auto &r : records) if (r.dest == w.dest && r.base == w.base) rec = &r;
+    if (!rec) throw Error(where + ": ownership given for a file this package does not install");
+    if (!is_root_name(w.owner)) throw Error(where + ": only root-owned files are supported, not '" + w.owner + "'");
+    mode_t mode = (mode_t)std::stoi(rec->mode, nullptr, 8);
+    if ((mode & 06000) && (mode & 0002)) throw Error(where + ": a world-writable setuid or setgid file is refused");
+    rec->owner = "root:" + w.group;
+    if (geteuid() != 0) continue;                       // the store user cannot give files away; verify as root finds it
+    gid_t gid = group_id(w.group, where);
+    int fd = open((target + "/" + w.dest).c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    // chown clears setuid and setgid, so the mode is set again after it
+    if (fd < 0 || fchown(fd, 0, gid) != 0 || fchmod(fd, mode) != 0) {
+      int e = errno;
+      if (fd >= 0) close(fd);
+      throw Error(where + ": " + strerror(e));
+    }
+    close(fd);
+  }
+  if (placed) for (auto &r : records) for (auto &p : placed->files) if (p.dest == r.dest && p.base == r.base) p.owner = r.owner;
   return records;
 }
 
@@ -198,7 +250,9 @@ void write_records(const std::string &target, const std::string &set_digest, std
   std::sort(records.begin(), records.end(), [](const Record &a, const Record &b) { return a.dest < b.dest; });
   std::ofstream f(d + "/files");
   for (auto &r : records) f << r.mode << " " << r.dest << " " << r.base << "\n";
-  if (!c || !f) throw Error(d + ": cannot write the install records");
+  std::ofstream ow(d + "/owners");                  // kept apart from `files` so older readers of that file are unaffected
+  for (auto &r : records) if (!r.owner.empty()) ow << r.owner << " " << r.dest << "\n";
+  if (!c || !f || !ow) throw Error(d + ": cannot write the install records");
 }
 
 std::vector<LayoutEntry> package_entries(const std::string &store_dir, const std::string &base) {
@@ -227,6 +281,13 @@ Records read_records(const std::string &target) {
     auto p = split(line, -1);
     if (p.size() == 3) r.files.push_back({p[0], p[1], p[2]});
   }
+  std::ifstream ow(d + "/owners");
+  std::map<std::string, std::string> who;
+  while (std::getline(ow, line)) {
+    auto p = split(line, 1);
+    if (p.size() == 2) who[p[1]] = p[0];
+  }
+  for (auto &rec : r.files) if (who.count(rec.dest)) rec.owner = who[rec.dest];
   return r;
 }
 
@@ -242,6 +303,14 @@ std::vector<std::string> verify_records(const std::string &target, const std::st
     struct stat st;
     if (stat((store_dir + "/" + line).c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) problems.push_back("store path missing: " + line);
   }
+  std::map<std::string, std::string> who;
+  {
+    std::ifstream ow(d + "/owners");
+    while (std::getline(ow, line)) {
+      auto p = split(line, 1);
+      if (p.size() == 2) who[p[1]] = p[0];
+    }
+  }
   while (std::getline(f, line)) {
     auto p = split(line, -1);
     if (p.size() != 3) continue;
@@ -254,6 +323,12 @@ std::vector<std::string> verify_records(const std::string &target, const std::st
       char got[16];
       snprintf(got, sizeof got, "%o", (unsigned)(st.st_mode & 07777));
       problems.push_back("mode of " + p[1] + " is " + got + ", expected " + p[0]);
+    }
+    if (geteuid() == 0 && who.count(p[1])) {            // as root the owner can be compared; others cannot have set it
+      std::string g = who[p[1]].substr(who[p[1]].find(':') + 1);
+      gid_t want = 0;
+      try { want = group_id(g, p[1]); } catch (const Error &e) { problems.push_back(e.what()); continue; }
+      if (st.st_uid != 0 || st.st_gid != want) problems.push_back("owner of " + p[1] + " is " + std::to_string(st.st_uid) + ":" + std::to_string(st.st_gid) + ", expected " + who[p[1]]);
     }
   }
   return problems;

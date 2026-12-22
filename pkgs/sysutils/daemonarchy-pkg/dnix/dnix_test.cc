@@ -199,6 +199,47 @@ static void test_client() {
     CHECK(mode_of(root + "/usr/bin/foo") == "4755" && mode_of(root + "/etc/secret") == "600");
   }
 
+  {   // o rows: owner and real mode of a file the store cannot hold (setuid root)
+    std::string s3 = tmp + "/store3", r4 = tmp + "/root4";
+    fs::create_directories(r4);
+    auto pkg = [&](const std::string &base, const std::string &manifest) {
+      fs::create_directories(s3 + "/" + base + "/nix-support");
+      fs::create_directories(s3 + "/" + base + "/usr/bin");
+      std::ofstream(s3 + "/" + base + "/nix-support/install-manifest") << manifest;
+      std::ofstream(s3 + "/" + base + "/usr/bin/sudo") << "x";
+      std::ofstream(s3 + "/" + base + "/usr/bin/other") << "x";
+    };
+    pkg("aaaa-sudo", "f 0555 4111 usr/bin/sudo\no root wheel usr/bin/sudo\n");
+    auto rec = lay_out(s3, {"aaaa-sudo"}, r4, false);
+    CHECK(rec.size() == 1 && rec[0].owner == "root:wheel" && rec[0].mode == "4111");
+    CHECK(mode_of(r4 + "/usr/bin/sudo") == "4111");
+    write_records(r4, "set", {"aaaa-sudo"}, rec);
+    Records back = read_records(r4);
+    CHECK(back.files.size() == 1 && back.files[0].owner == "root:wheel");     // a later generation switch keeps it
+    CHECK(verify_records(r4, s3).empty());
+    if (geteuid() == 0) {                                                       // needs root: really chowns
+      struct stat st;
+      CHECK(stat((r4 + "/usr/bin/sudo").c_str(), &st) == 0 && st.st_uid == 0 && st.st_gid == 0 && (st.st_mode & 07777) == 04111);
+      if (chown((r4 + "/usr/bin/sudo").c_str(), 1234, 1234) == 0)          // (a user namespace cannot map the id)
+        CHECK(!verify_records(r4, s3).empty());
+      lay_out(s3, {"aaaa-sudo"}, r4, false);
+      CHECK(verify_records(r4, s3).empty());                                    // laying out again restores owner and setuid
+    } else {
+      std::printf("SKIP: root-only ownership checks (not root)\n");
+    }
+    pkg("bbbb-user", "f 0555 4111 usr/bin/sudo\no alice wheel usr/bin/sudo\n");
+    CHECK(throws([&] { lay_out(s3, {"bbbb-user"}, tmp + "/root5", false); }, "only root-owned"));
+    pkg("cccc-missing", "f 0555 0755 usr/bin/other\no root wheel usr/bin/sudo\n");
+    CHECK(throws([&] { lay_out(s3, {"cccc-missing"}, tmp + "/root6", false); }, "does not install"));
+    pkg("dddd-ww", "f 0555 4777 usr/bin/sudo\no root wheel usr/bin/sudo\n");
+    CHECK(throws([&] { lay_out(s3, {"dddd-ww"}, tmp + "/root7", false); }, "world-writable setuid"));
+    pkg("eeee-two", "f 0555 0755 usr/bin/other\n");
+    pkg("ffff-steal", "f 0555 0755 usr/bin/sudo\no root wheel usr/bin/other\n");   // another package's file
+    CHECK(throws([&] { lay_out(s3, {"eeee-two", "ffff-steal"}, tmp + "/root8", false); }, "does not install"));
+    CHECK(throws([] { parse_install_manifest("o root wheel", "m"); }, "needs an owner"));
+    CHECK(throws([] { parse_install_manifest("o ro/ot wheel x", "m"); }, "needs an owner"));
+  }
+
   {   // a file installed by two packages is refused; a destination through a symlink is refused
     std::string s2 = tmp + "/store2";
     fs::create_directories(s2 + "/aaaa-one/nix-support");

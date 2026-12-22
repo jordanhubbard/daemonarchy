@@ -90,3 +90,7 @@ process reader), `theme_css`. `gui/window.cc` is the GTK 4 shell; `daemonarchy-p
 ## Order
 
 A: library and CLI (merged #800). B: generations, rollback, remove, upgrade, list, info, gc (merged #815). http(s) sources (#853). C (applications, optional components; merged #864). D: `daemonarchy-pkg` CLI, the `pkg` shim, `/etc` repository configuration, plans and the C++ root helper. E: the window (GTK4 in C++; check that GTK4 is a default desktop dependency), then the registration step once `sysutils/nix` is converted. F: the installer engine in C++.
+
+## Modes and owners (`o` rows)
+
+`dnix::lay_out` reads `o <owner> <group> <dest>` rows (format fixed by the package manifest, `docs/roadmap/nix-installer.md`) and, as root, applies them after the file is placed: `fchown` to `root:<group>` and then the real mode again, because chown clears setuid. The same code serves the installer engine and `dnix`/`daemonarchy-pkg`. Refused: an owner other than root, an `o` row for a file the same package does not install, a world-writable setuid or setgid file. The intended owner is recorded in `var/db/daemonarchy/nix-install/owners` (the `files` records are unchanged), so generation switches keep it for packages that stay, a package that arrives or comes back is laid out again with it, and `verify` compares owners when run as root. Run as another user, the owner is recorded but not applied. Tested in `dnix_test` (the owner checks run only as root; the test passes under `unshare -r`).

@@ -114,7 +114,7 @@ void activate(PackageOptions &o, const Generation *from, const Generation &to) {
 
   // what the target generation installs, to know which files of the leaving packages must go
   std::set<std::string> keep_dests;
-  for (auto &b : want) for (auto &e : package_entries(store, b)) if (e.kind != 'd') keep_dests.insert(e.dest);
+  for (auto &b : want) for (auto &e : package_entries(store, b)) if (e.kind != 'd' && e.kind != 'o') keep_dests.insert(e.dest);
 
   Records cur = read_records(o.root);
   std::map<std::string, std::string> owners;
@@ -135,7 +135,7 @@ void activate(PackageOptions &o, const Generation *from, const Generation &to) {
   for (auto &b : have) {
     if (want.count(b)) continue;
     for (auto &e : package_entries(store, b)) {
-      if (e.kind == 'd' || keep_dests.count(e.dest)) continue;
+      if (e.kind == 'd' || e.kind == 'o' || keep_dests.count(e.dest)) continue;
       std::string p = o.root + "/" + e.dest;
       struct stat st;
       if (lstat(p.c_str(), &st) == 0 && !S_ISDIR(st.st_mode) && unlink(p.c_str()) != 0) throw Error(p + ": " + errno_text());
