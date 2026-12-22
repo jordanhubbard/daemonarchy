@@ -1,0 +1,18 @@
+// daemonarchy-install: the installer engine (INSTALL-001). Verbs are added as the engine moves over from daemonarchy_install (Python).
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "cli.h"
+
+int main(int argc, char **argv) {
+  if (argc < 2) {
+    fputs("usage: daemonarchy-install plan --config F --disks F --catalog F --set-info F --arch A --ram-mib N [--json]\n", stderr);
+    return 64;
+  }
+  std::string verb = argv[1];
+  std::vector<std::string> rest(argv + 2, argv + argc);
+  if (verb == "plan") return dinst::plan_main(rest, stdout, stderr);
+  fprintf(stderr, "daemonarchy-install: unknown verb %s\n", verb.c_str());
+  return 64;
+}

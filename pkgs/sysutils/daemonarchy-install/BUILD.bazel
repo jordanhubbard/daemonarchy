@@ -1,7 +1,46 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
 package(default_visibility = ["//visibility:public"])
 
 # The 1.7 installer's library (INSTALL-001). Standard library Python only.
 filegroup(
     name = "daemonarchy_install",
     srcs = glob(["daemonarchy_install/*.py"]),
+)
+
+# The C++ engine (stage F of INSTALL-001). It grows verb by verb until daemonarchy_install (Python) can go. On FreeBSD it links like dnix.
+_TLS_LIBS = [
+    "//pkgs/security/libssl:libssl.so.35",
+    "//pkgs/security/libcrypto:libcrypto.so.35",
+]
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//conditions:default": []})
+
+cc_library(
+    name = "engine",
+    srcs = ["cc/config.cc", "cc/plan.cc", "cc/cli.cc"],
+    hdrs = ["cc/model.h", "cc/config.h", "cc/plan.h", "cc/cli.h"],
+    includes = ["cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = ["//pkgs/sysutils/daemonarchy-pkg/dnix:dnix"],
+)
+
+cc_binary(
+    name = "daemonarchy-install",
+    srcs = ["cc/main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":engine"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "plan_test",
+    srcs = ["cc/plan_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    data = glob(["cc/testdata/plan/**"]),
+    deps = [":engine"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
 )

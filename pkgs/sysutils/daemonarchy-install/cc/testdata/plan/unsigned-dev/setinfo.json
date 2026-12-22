@@ -1,0 +1,10 @@
+{
+ "abi": "freebsd16.0-amd64-x",
+ "arch": "amd64",
+ "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "name": "base-partial",
+ "nar_bytes": 3221225472,
+ "paths": 120,
+ "signature": "unsigned-dev",
+ "version": "1.7.0"
+}

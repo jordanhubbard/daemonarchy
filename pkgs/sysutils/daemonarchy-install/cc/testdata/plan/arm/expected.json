@@ -1,0 +1,802 @@
+{
+  "arch": "aarch64",
+  "disk": "nda0",
+  "profile": "base-arm",
+  "steps": [
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "preflight",
+      "kind": "action",
+      "name": "preflight",
+      "params": {
+        "arch": "aarch64",
+        "disk": "nda0",
+        "profile": "base-arm",
+        "set": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "phase": "start",
+      "stage": "partition",
+      "title": "Check the machine, the disk and the set",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": true,
+      "id": "capacity",
+      "kind": "action",
+      "name": "capacity-check",
+      "params": {
+        "disk": "nda0",
+        "size": 274877906944
+      },
+      "phase": "disk",
+      "stage": "partition",
+      "title": "Check that the disk really has its stated size",
+      "undo": []
+    },
+    {
+      "argv": [
+        "sh",
+        "-c",
+        "if gpart show \"$1\" >/dev/null 2>&1; then gpart destroy -F \"$1\"; fi",
+        "gpart-destroy",
+        "nda0"
+      ],
+      "destructive": true,
+      "id": "gpart-destroy",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "partition",
+      "title": "Erase the partition table of nda0",
+      "undo": []
+    },
+    {
+      "argv": [
+        "gpart",
+        "create",
+        "-s",
+        "gpt",
+        "nda0"
+      ],
+      "destructive": false,
+      "id": "gpart-create",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "partition",
+      "title": "Create a GPT on nda0",
+      "undo": [
+        [
+          "gpart",
+          "destroy",
+          "-F",
+          "nda0"
+        ]
+      ]
+    },
+    {
+      "argv": [
+        "gpart",
+        "add",
+        "-i",
+        "1",
+        "-t",
+        "efi",
+        "-a",
+        "1m",
+        "-l",
+        "daemonarchy-efi",
+        "-s",
+        "1024m",
+        "nda0"
+      ],
+      "destructive": false,
+      "id": "gpart-add-1",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "partition",
+      "title": "Add partition 1 (efi)",
+      "undo": []
+    },
+    {
+      "argv": [
+        "gpart",
+        "add",
+        "-i",
+        "3",
+        "-t",
+        "freebsd-zfs",
+        "-a",
+        "1m",
+        "-l",
+        "daemonarchy-zfs",
+        "nda0"
+      ],
+      "destructive": false,
+      "id": "gpart-add-3",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "partition",
+      "title": "Add partition 3 (freebsd-zfs)",
+      "undo": []
+    },
+    {
+      "argv": [
+        "newfs_msdos",
+        "-F",
+        "32",
+        "-c",
+        "1",
+        "-L",
+        "DAEMONARCHY",
+        "/dev/nda0p1"
+      ],
+      "destructive": false,
+      "id": "esp-format",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "partition",
+      "title": "Format the EFI system partition",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zpool",
+        "create",
+        "-f",
+        "-o",
+        "altroot=/mnt",
+        "-o",
+        "autoexpand=on",
+        "-o",
+        "ashift=12",
+        "-O",
+        "compression=lz4",
+        "-O",
+        "atime=off",
+        "-O",
+        "mountpoint=none",
+        "-O",
+        "canmount=off",
+        "zroot",
+        "/dev/nda0p3"
+      ],
+      "destructive": false,
+      "id": "pool",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Create the ZFS pool zroot",
+      "undo": [
+        [
+          "zpool",
+          "destroy",
+          "-f",
+          "zroot"
+        ]
+      ]
+    },
+    {
+      "argv": [
+        "zfs",
+        "create",
+        "-u",
+        "-o",
+        "mountpoint=none",
+        "-o",
+        "canmount=off",
+        "zroot/ROOT"
+      ],
+      "destructive": false,
+      "id": "zfs-root",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Create zroot/ROOT",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zfs",
+        "create",
+        "-u",
+        "-o",
+        "mountpoint=/",
+        "-o",
+        "canmount=noauto",
+        "zroot/ROOT/default"
+      ],
+      "destructive": false,
+      "id": "zfs-root-default",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Create zroot/ROOT/default",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zfs",
+        "create",
+        "-u",
+        "-o",
+        "mountpoint=/nix",
+        "-o",
+        "canmount=on",
+        "zroot/nix"
+      ],
+      "destructive": false,
+      "id": "zfs-nix",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Create zroot/nix",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zfs",
+        "create",
+        "-u",
+        "-o",
+        "mountpoint=/home",
+        "-o",
+        "canmount=on",
+        "zroot/home"
+      ],
+      "destructive": false,
+      "id": "zfs-home",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Create zroot/home",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zfs",
+        "create",
+        "-u",
+        "-o",
+        "mountpoint=/tmp",
+        "-o",
+        "canmount=on",
+        "-o",
+        "setuid=off",
+        "zroot/tmp"
+      ],
+      "destructive": false,
+      "id": "zfs-tmp",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Create zroot/tmp",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zfs",
+        "create",
+        "-u",
+        "-o",
+        "mountpoint=/var",
+        "-o",
+        "canmount=off",
+        "zroot/var"
+      ],
+      "destructive": false,
+      "id": "zfs-var",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Create zroot/var",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zfs",
+        "create",
+        "-u",
+        "-o",
+        "mountpoint=/var/log",
+        "-o",
+        "canmount=on",
+        "-o",
+        "exec=off",
+        "-o",
+        "setuid=off",
+        "zroot/var/log"
+      ],
+      "destructive": false,
+      "id": "zfs-var-log",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Create zroot/var/log",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zfs",
+        "create",
+        "-u",
+        "-o",
+        "mountpoint=/var/tmp",
+        "-o",
+        "canmount=on",
+        "-o",
+        "setuid=off",
+        "zroot/var/tmp"
+      ],
+      "destructive": false,
+      "id": "zfs-var-tmp",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Create zroot/var/tmp",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zpool",
+        "set",
+        "bootfs=zroot/ROOT/default",
+        "zroot"
+      ],
+      "destructive": false,
+      "id": "bootfs",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Make zroot/ROOT/default the boot environment",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zfs",
+        "mount",
+        "zroot/ROOT/default"
+      ],
+      "destructive": false,
+      "id": "mount-root",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Mount the boot environment",
+      "undo": [
+        [
+          "zfs",
+          "unmount",
+          "-f",
+          "zroot/ROOT/default"
+        ]
+      ]
+    },
+    {
+      "argv": [
+        "zfs",
+        "mount",
+        "zroot/nix"
+      ],
+      "destructive": false,
+      "id": "mount-nix",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Mount zroot/nix",
+      "undo": [
+        [
+          "zfs",
+          "unmount",
+          "-f",
+          "zroot/nix"
+        ]
+      ]
+    },
+    {
+      "argv": [
+        "zfs",
+        "mount",
+        "zroot/home"
+      ],
+      "destructive": false,
+      "id": "mount-home",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Mount zroot/home",
+      "undo": [
+        [
+          "zfs",
+          "unmount",
+          "-f",
+          "zroot/home"
+        ]
+      ]
+    },
+    {
+      "argv": [
+        "zfs",
+        "mount",
+        "zroot/tmp"
+      ],
+      "destructive": false,
+      "id": "mount-tmp",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Mount zroot/tmp",
+      "undo": [
+        [
+          "zfs",
+          "unmount",
+          "-f",
+          "zroot/tmp"
+        ]
+      ]
+    },
+    {
+      "argv": [
+        "zfs",
+        "mount",
+        "zroot/var/log"
+      ],
+      "destructive": false,
+      "id": "mount-var-log",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Mount zroot/var/log",
+      "undo": [
+        [
+          "zfs",
+          "unmount",
+          "-f",
+          "zroot/var/log"
+        ]
+      ]
+    },
+    {
+      "argv": [
+        "zfs",
+        "mount",
+        "zroot/var/tmp"
+      ],
+      "destructive": false,
+      "id": "mount-var-tmp",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Mount zroot/var/tmp",
+      "undo": [
+        [
+          "zfs",
+          "unmount",
+          "-f",
+          "zroot/var/tmp"
+        ]
+      ]
+    },
+    {
+      "argv": [
+        "mkdir",
+        "-p",
+        "/mnt/boot/efi"
+      ],
+      "destructive": false,
+      "id": "esp-mountpoint",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Make the ESP mount point",
+      "undo": []
+    },
+    {
+      "argv": [
+        "mount",
+        "-t",
+        "msdosfs",
+        "/dev/nda0p1",
+        "/mnt/boot/efi"
+      ],
+      "destructive": false,
+      "id": "esp-mount",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Mount the EFI system partition",
+      "undo": [
+        [
+          "umount",
+          "/mnt/boot/efi"
+        ]
+      ]
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "fetch-set",
+      "kind": "action",
+      "name": "fetch-set",
+      "params": {
+        "allow_unsigned_dev": false,
+        "set": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "sources": [
+          "discover",
+          "https://cache.example/dist"
+        ],
+        "target": "/mnt",
+        "trusted_keys": [
+          "daemonarchy-release-1:AAAA+/=="
+        ]
+      },
+      "phase": "fetch",
+      "stage": "fetch",
+      "title": "Fetch the manifests of base 1.7.0 and verify its signatures",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "unpack-set",
+      "kind": "action",
+      "name": "unpack-set",
+      "params": {
+        "paths": 120,
+        "set": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "sources": [
+          "discover",
+          "https://cache.example/dist"
+        ],
+        "target": "/mnt"
+      },
+      "phase": "install",
+      "stage": "packages",
+      "title": "Download and unpack 120 packages into /nix/store",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "layout-files",
+      "kind": "action",
+      "name": "layout-files",
+      "params": {
+        "set": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "target": "/mnt"
+      },
+      "phase": "install",
+      "stage": "packages",
+      "title": "Lay the packages out in the file system",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "generation",
+      "kind": "action",
+      "name": "create-generation",
+      "params": {
+        "generation": 1,
+        "profile": "base-arm",
+        "set": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "target": "/mnt"
+      },
+      "phase": "install",
+      "stage": "packages",
+      "title": "Create the system profile and generation 1",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "boot-entry",
+      "kind": "action",
+      "name": "write-boot-entry",
+      "params": {
+        "default": "base-arm-1.conf",
+        "default_file": "EFI/daemonarchy/default",
+        "entry": "# daemonarchy-boot-entry/1\nformat daemonarchy-boot-entry/1\ntitle Base system (arm64) (generation 1)\nprofile base-arm\ngeneration 1\nset bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nkernel nix/gen-1/kernel\nroot zroot/ROOT/default\nenv vfs.root.mountfrom=zfs:zroot/ROOT/default\ninterim yes\n",
+        "entry_path": "EFI/daemonarchy/entries/base-arm-1.conf",
+        "esp": "/mnt/boot/efi",
+        "kernel_required": true,
+        "target": "/mnt"
+      },
+      "phase": "loader",
+      "stage": "loader",
+      "title": "Write the boot entry for generation 1 (format provisional until BOOT-001 P0)",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "interim-loader",
+      "kind": "action",
+      "name": "install-interim-loader",
+      "params": {
+        "bootfs": "zroot/ROOT/default",
+        "dest": "/mnt/boot/efi/EFI/BOOT/BOOTAA64.EFI",
+        "source": "medium:/boot/loader.efi"
+      },
+      "phase": "loader",
+      "stage": "loader",
+      "title": "Install the 1.6 loader on the ESP (INTERIM until the BOOT-001 loader exists)",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "configure",
+      "kind": "action",
+      "name": "write-config",
+      "params": {
+        "esp": "daemonarchy-efi",
+        "hostname": "box",
+        "interface": "",
+        "locale": "en_US.UTF-8",
+        "network": "dhcp",
+        "pool": "zroot",
+        "record": {
+          "format": "daemonarchy-distribution/1",
+          "manifest": "",
+          "name": "base",
+          "profile": "base-arm",
+          "set": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "version": "1.7.0"
+        },
+        "swap": "",
+        "target": "/mnt",
+        "timezone": "Europe/Berlin"
+      },
+      "phase": "config",
+      "stage": "config",
+      "title": "Configure the system",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "crash-settings",
+      "kind": "action",
+      "name": "write-crash-settings",
+      "params": {
+        "install_failures": false,
+        "platform_success": false,
+        "target": "/mnt"
+      },
+      "phase": "config",
+      "stage": "config",
+      "title": "Record the crash-report choices (CRASH-001; nothing is filed)",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "accounts",
+      "kind": "action",
+      "name": "create-accounts",
+      "params": {
+        "accounts": [
+          "alice"
+        ],
+        "root_password": true,
+        "target": "/mnt"
+      },
+      "phase": "user",
+      "stage": "account",
+      "title": "Create the accounts",
+      "undo": []
+    },
+    {
+      "argv": [],
+      "destructive": false,
+      "id": "verify",
+      "kind": "action",
+      "name": "verify-install",
+      "params": {
+        "set": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "target": "/mnt"
+      },
+      "phase": "finish",
+      "stage": "finish",
+      "title": "Verify the installed system",
+      "undo": []
+    },
+    {
+      "argv": [
+        "umount",
+        "/mnt/boot/efi"
+      ],
+      "destructive": false,
+      "id": "esp-unmount",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "finish",
+      "stage": "finish",
+      "title": "Unmount the EFI system partition",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zpool",
+        "export",
+        "zroot"
+      ],
+      "destructive": false,
+      "id": "pool-export",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "finish",
+      "stage": "finish",
+      "title": "Export the pool",
+      "undo": []
+    }
+  ],
+  "summary": {
+    "arch": "aarch64",
+    "boot": "interim 1.6 loader; entry written for the BOOT-001 loader",
+    "boot_environment": "default",
+    "destructive": [
+      "capacity",
+      "gpart-destroy"
+    ],
+    "disk": "nda0",
+    "packages": 120,
+    "pool": "zroot",
+    "profile": "base-arm",
+    "set": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "set_signature": "verified",
+    "source": "none",
+    "steps": 37,
+    "unpacked_bytes": 3221225472
+  },
+  "warnings": []
+}

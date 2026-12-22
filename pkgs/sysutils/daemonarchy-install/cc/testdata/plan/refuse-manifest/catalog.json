@@ -1,0 +1,30 @@
+{
+ "format": "daemonarchy-profiles/1",
+ "profiles": [
+  {
+   "abi": "freebsd16.0-amd64-x",
+   "arch": "amd64",
+   "default": true,
+   "id": "base",
+   "manifest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "min_disk_gib": 16,
+   "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "title": "Base system"
+  },
+  {
+   "abi": "freebsd16.0-aarch64-x",
+   "arch": "aarch64",
+   "id": "base-arm",
+   "set": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "title": "Base system (arm64)"
+  },
+  {
+   "arch": "amd64",
+   "desktop": true,
+   "id": "desktop",
+   "min_ram_mib": 4096,
+   "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "title": "Desktop"
+  }
+ ]
+}
