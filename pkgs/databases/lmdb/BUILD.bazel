@@ -1,0 +1,48 @@
+# lmdb 0.9.36 (plain make in libraries/liblmdb).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "lmdb",
+    build_system = "autotools",
+    cmd = """
+set -eu
+export TMPDIR="$(mktemp -d)"
+trap 'rm -rf "$TMPDIR"' EXIT
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+cp -RL pkgs/databases/lmdb/src/libraries/liblmdb "$TMPDIR/s"; chmod -R u+w "$TMPDIR/s"
+cd "$TMPDIR/s"
+sed -i -e 's#^SOEXT.*#SOEXT = .so.0#' -e 's#^prefix.*#prefix = /usr#' -e 's#^CFLAGS.*#CFLAGS = -fPIC $(THREADS) $(OPT) $(W) $(XCFLAGS)#' Makefile
+gmake CC=cc -j "${JOBS:-8}" >"$TMPDIR/b.log" 2>&1 || { tail -40 "$TMPDIR/b.log"; exit 1; }
+mkdir -p "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/lib" "$STAGE_OUT/usr/include" "$STAGE_OUT/usr/libdata/pkgconfig" "$STAGE_OUT/usr/share/man/man1"
+for p in mdb_stat mdb_copy mdb_dump mdb_load; do install -m 0755 $p "$STAGE_OUT/usr/bin/$p"; install -m 0444 $p.1 "$STAGE_OUT/usr/share/man/man1/$p.1"; done
+install -m 0444 lmdb.h "$STAGE_OUT/usr/include/lmdb.h"
+install -m 0444 liblmdb.a "$STAGE_OUT/usr/lib/liblmdb.a"
+install -m 0755 liblmdb.so.0 "$STAGE_OUT/usr/lib/liblmdb.so.0"
+ln -s liblmdb.so.0 "$STAGE_OUT/usr/lib/liblmdb.so"
+cat > "$STAGE_OUT/usr/libdata/pkgconfig/lmdb.pc" <<'PC'
+prefix=/usr
+exec_prefix=${prefix}
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: lmdb
+Description: Lightning Memory-Mapped Database
+URL: https://symas.com/lmdb/
+Version: 0.9.36
+Libs: -L${libdir} -llmdb
+Cflags: -I${includedir}
+PC
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "databases/lmdb0",
+    owner = "desktop",
+    pname = "lmdb",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "0.9.36",
+)

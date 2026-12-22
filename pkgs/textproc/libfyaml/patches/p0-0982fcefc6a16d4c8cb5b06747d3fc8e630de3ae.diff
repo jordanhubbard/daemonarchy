@@ -1,0 +1,13 @@
+diff include/libfyaml/libfyaml-vlsize.h include/libfyaml/libfyaml-vlsize.h
+index 6ccb7ab11..1b950c4c2 100644
+--- include/libfyaml/libfyaml-vlsize.h
++++ include/libfyaml/libfyaml-vlsize.h
+@@ -816,7 +816,7 @@ fy_decode_size_nocheck(const uint8_t *start, size_t *sizep)
+ static inline const uint8_t *
+ fy_skip_size(const uint8_t *start, size_t bufsz)
+ {
+-	return fy_skip_size32(start, bufsz, &sz);
++	return fy_skip_size32(start, bufsz);
+ }
+ 
+ static inline const uint8_t *
