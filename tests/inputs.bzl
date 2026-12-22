@@ -731,6 +731,9 @@ TEST_INPUTS = {
         "//:overlay/usr/local/libexec/daemonarchy-installer/install",
         "//:overlay/usr/local/share/daemonarchy-installer/login-trace/daemonarchy_login_trace",
     ],
+    "install_world_rules_sh": [
+        "//build/nix/world:install-world.sh",
+    ],
     "make_pkg_shims_sh": [
         "//:overlay-1.7/usr/bin/make",
         "//:overlay-1.7/usr/sbin/pkg",
