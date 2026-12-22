@@ -14,7 +14,7 @@ S="$PWD/pkgs/sysutils/polkit/src"
 mkdir -p "$TMPDIR/pc"
 printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
 export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dpam_include=system -Dpam_prefix=etc/pam.d -Dpolkitd_user=polkitd -Dexamples=false -Dsession_tracking=ConsoleKit -Dtests=false -Dintrospection=false -Dgtk_doc=false -Dman=false -Dgettext=false -Djs_engine=duktape
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dpam_include=system -Dpam_prefix=etc/pam.d -Dpolkitd_user=polkitd -Dexamples=false -Dsession_tracking=ConsoleKit -Dtests=false -Dintrospection=false -Dgtk_doc=false -Dman=false -Dgettext=false
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
 # FreeBSD keeps .pc files in libdata/pkgconfig
