@@ -5,6 +5,15 @@ WORLD_MEMBERS build on both CPUs; WORLD_MEMBERS_AMD64 and WORLD_MEMBERS_AARCH64 
 """
 
 WORLD_MEMBERS = [
+    "//pkgs/core/data:share_doc",
+    "//pkgs/core/data:share_examples",
+    "//pkgs/core/data:share_man",
+    "//pkgs/core/data:share_man_db",
+    "//pkgs/core/data:share_snmp",
+    "//pkgs/core/data:share_syscons",
+    "//pkgs/core/data:share_tabset",
+    "//pkgs/core/data:share_vt",
+    "//pkgs/core/data:share_zoneinfo",
     "//pkgs/core/data:etc",
     "//pkgs/core/data:share_colldef",
     "//pkgs/core/data:share_colldef_unicode",

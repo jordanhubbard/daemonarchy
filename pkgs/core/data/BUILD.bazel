@@ -3,11 +3,11 @@
 # read from the Makefiles of share/), plus etc/, whose layout is read by hand from etc/Makefile (target distribution),
 # etc/mtree/Makefile and etc/gss-krb5/Makefile with the default options of src.opts.mk (no sendmail, no MTA, kerberos on).
 # Each target is a world member: `bazel build //:world` stages <name> as a DESTDIR tree under this package.
-load("//build:data.bzl", "data_components", "data_install")
+load("//build:data.bzl", "data_components", "data_install", "man_db")
+load(":man_layout.bzl", "MAN_AARCH64", "MAN_AMD64", "MAN_COMMON", "MLINKS_AARCH64", "MLINKS_AMD64", "MLINKS_COMMON")
 load("//build/nix/world:comp_share.bzl", COMP_SHARE = "COMPONENTS")
 
-# share/misc/usbdevs is built from sys/dev/usb/usbdevs, which the kernel import (#755) brings; it is installed with that import.
-data_components(COMP_SHARE, skip_labels = ["//pkgs/kernel/core:dev/usb/usbdevs"])
+data_components(COMP_SHARE)
 
 # etc/Makefile distribution: etc/mtree/Makefile FILES in /etc/mtree (BSD.lib32.dist needs MK_LIB32, which 1.7 does not have;
 # BSD.sendmail.dist needs MK_SENDMAIL; BSD.release.dist is not in FILES), etc/gss-krb5/Makefile FILES=mech in /etc/gss
@@ -27,4 +27,93 @@ data_install(
     },
     renames = {"dot.k5login": ".k5login"},
     symlinks = ["etc/os-release:../var/run/os-release"],
+)
+
+# The directories of share/ that the source tree's nix layouts never installed, read from their Makefiles (no baseline: there is no
+# old install tree for them, see docs/roadmap/monorepo-data-packages.md).
+
+# share/man/man*/Makefile: MAN (and the MANGROUPS) and MLINKS with the defaults of src.opts.mk, tests off, no MTA, read by
+# build/fetch/gen_man_layout.py into man_layout.bzl; pages gzip'd, MLINKS hard links. man4 also installs every man4.<arch> directory.
+data_install(
+    name = "share_man",
+    man = [
+        "//pkgs/core/share/man:man",
+        "//pkgs/core/share/man:man4_aarch64",
+        "//pkgs/core/share/man:man4_arm",
+        "//pkgs/core/share/man:man4_i386",
+        "//pkgs/core/share/man:man4_powerpc",
+    ],
+    man_select = MAN_COMMON + select({
+        "@platforms//cpu:aarch64": MAN_AARCH64,
+        "//conditions:default": MAN_AMD64,
+    }),
+    mlinks = MLINKS_COMMON + select({
+        "@platforms//cpu:aarch64": MLINKS_AARCH64,
+        "//conditions:default": MLINKS_AMD64,
+    }),
+)
+
+# share/man/Makefile target makedb: makewhatis over /usr/share/man writes mandoc.db.
+man_db(
+    name = "share_man_db",
+    mandoc = "//pkgs/textproc/mandoc:mandoc",
+    tree = ":share_man",
+)
+
+# share/doc/IPv6/Makefile: IMPLEMENTATION in /usr/share/doc/IPv6. The other directories install nothing by default: atf and pjdfstest
+# are tests, llvm and legal take their files from contrib, and papers, psd, smm and usd are roff documents (_roffdocs is not set).
+data_install(
+    name = "share_doc",
+    tree_only = ["IPv6/IMPLEMENTATION"],
+    trees = {"//pkgs/core/share/doc:doc": "usr/share/doc:444"},
+)
+
+# share/examples/Makefile: the SE_DIRS files in /usr/share/examples (the filegroup is the list of the Makefile, ipfilter and smbfs
+# are separate components), mode 444.
+data_install(
+    name = "share_examples",
+    trees = {"//pkgs/core/share/examples:examples": "usr/share/examples:444"},
+)
+
+# share/syscons/{fonts,keymaps,scrnmaps}/Makefile.
+data_install(
+    name = "share_syscons",
+    files = {
+        "//pkgs/core/share/syscons:fonts": "usr/share/syscons/fonts:444",
+        "//pkgs/core/share/syscons:keymaps": "usr/share/syscons/keymaps:444",
+        "//pkgs/core/share/syscons:scrnmaps": "usr/share/syscons/scrnmaps:444",
+    },
+)
+
+# share/vt/fonts/Makefile (FILES = FONTS and INDEX.fonts) and share/vt/keymaps/Makefile.
+data_install(
+    name = "share_vt",
+    files = {
+        "//pkgs/core/share/vt:fonts": "usr/share/vt/fonts:444",
+        "//pkgs/core/share/vt:fonts/INDEX.fonts": "usr/share/vt/fonts:444",
+        "//pkgs/core/share/vt:keymaps": "usr/share/vt/keymaps:444",
+    },
+)
+
+# share/tabset/Makefile: the uudecoded tabsets in /usr/share/tabset.
+data_install(
+    name = "share_tabset",
+    files = {"//pkgs/core/share/tabset:tabset": "usr/share/tabset:444"},
+)
+
+# share/snmp/mibs/Makefile.
+data_install(
+    name = "share_snmp",
+    files = {"//pkgs/core/share/snmp:mibs": "usr/share/snmp/mibs:444"},
+)
+
+# share/zoneinfo/Makefile target install-zoneinfo: the files of the zic output (zoneinfo.tar, mode 444) and zone.tab and
+# zone1970.tab of contrib/tzdata in /usr/share/zoneinfo.
+data_install(
+    name = "share_zoneinfo",
+    files = {
+        "//pkgs/misc/tzdata:zone.tab": "usr/share/zoneinfo:444",
+        "//pkgs/misc/tzdata:zone1970.tab": "usr/share/zoneinfo:444",
+    },
+    tars = {"//pkgs/core/share/zoneinfo:zoneinfo": "usr/share/zoneinfo:444"},
 )
