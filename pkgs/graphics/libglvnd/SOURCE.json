@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://gitlab.freedesktop.org/glvnd/libglvnd/uploads/c24806c283070dc70700234ca8ffacf8/libglvnd-1.7.0.tar.gz",
+ "sha256": "13ae5bb99a5a2869fbe00aadb49b21fd9c13dfbf59844b0f88d521098094d44a",
+ "strip_prefix": "libglvnd-1.7.0",
+ "version": "1.7.0",
+ "license": "MIT AND Apache-2.0",
+ "origin": "graphics/libglvnd",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c750482a02da50acd82a4d532627a0971acff80c45b025d05d3c21dfe562c2f1"
+}
