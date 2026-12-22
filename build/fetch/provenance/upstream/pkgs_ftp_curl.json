@@ -8,5 +8,6 @@
  "imported_patches": [
   "patches/patch-configure"
  ],
- "result_digest": "3e218e1c03f4a274624ce68a629733a4efd61c9f5cd7d9cec99727fb225226a6"
+ "result_digest": "3e218e1c03f4a274624ce68a629733a4efd61c9f5cd7d9cec99727fb225226a6",
+ "dropped_build_files": []
 }
