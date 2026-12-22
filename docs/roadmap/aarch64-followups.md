@@ -17,3 +17,5 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1026 libnotify, #1027 udiskie, #1028 polkit-qt-1 and bsdisks, #1030 harfbuzz/pango/at-spi2-core/gtk30 typelibs: aarch64 pending (libnotify, udiskie, bsdisks queued on the aarch64 VM)
 - #1025 json-glib, gmp, nettle, p11-kit, iso-codes, gsettings-desktop-schemas: aarch64 pending
 - #1032 gcr and libportal: aarch64 pending
+- #980 qt6-base Gui/Widgets/Network/DBus/Wayland client: aarch64 pending (the arm64-yowza run stopped at fontconfig: gperf missing on that VM; install gperf and rerun)
+- qt6 modules shadertools, svg, imageformats, wayland, declarative, 5compat: aarch64 pending

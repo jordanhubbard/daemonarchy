@@ -1,0 +1,12 @@
+{
+ "kind": "tarball",
+ "url": "https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/qt5compat-everywhere-src-6.11.3.tar.xz",
+ "sha256": "2e998067417de46355b6750c3709aaa6032fb27e4b16edb5f73fba79fe436516",
+ "strip_prefix": "qt5compat-everywhere-src-6.11.3",
+ "version": "6.11.3",
+ "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+ "origin": "devel/qt6-5compat (daemonarchy-ports eaf559d3b573a0936f66a261b264234de4fb0b22)",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "b6f7c0a27c4d7b770c1cda13f965d9f05a5560ac73488ad565eeb4de019306e6"
+}

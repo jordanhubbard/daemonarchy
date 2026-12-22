@@ -1,0 +1,56 @@
+# Qt 6.11.3 qtdeclarative as a reference component: SOURCE.json + patches/ here, the tree fetched and digest-verified by build/fetch/source_ref.bzl;
+# built with cmake against the qt6-base root and the other dependency roots (found through QT_ADDITIONAL_PACKAGES_PREFIX_PATH).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"] + glob(["patches/*"]))
+
+alias(
+    name = "srcs",
+    actual = "@source_refs//:pkgs_x11_toolkits_qt6_declarative",
+)
+
+upstream_build(
+    name = "qt6-declarative",
+    aliases = ["qt6-declarative"],
+    build_system = "cmake",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/qt6-declarative-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+T="$(ls -d external/*source_refs*/tree | head -1)"
+cp -RL "$T" "$W/src"
+chmod -R u+w "$W/src"
+mkdir "$W/b"
+cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib \\
+    -DCMAKE_IGNORE_PREFIX_PATH=/usr/local -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(printf %s "$CMAKE_PREFIX_PATH" | tr : \\;)" \\
+    -DQT_BUILD_TESTS=OFF -DQT_BUILD_EXAMPLES=OFF -DBUILD_WITH_PCH=OFF -DOpenGL_GL_PREFERENCE=GLVND -DFEATURE_qml_jit=ON >"$W/cmake.log" 2>&1 || { tail -60 "$W/cmake.log"; exit 1; }
+cmake --build "$W/b" -j"${JOBS:-4}" >"$W/build.log" 2>&1 || { tail -60 "$W/build.log"; exit 1; }
+DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/install.log"; exit 1; }
+""",
+    deps = [
+        "//pkgs/devel/qt6-base:qt6-base",
+        "//pkgs/security/openssl:root",
+        "//pkgs/print/freetype2:freetype2",
+        "//pkgs/print/harfbuzz:harfbuzz",
+        "//pkgs/x11-fonts/fontconfig:fontconfig",
+        "//pkgs/graphics/png:png",
+        "//pkgs/graphics/jpeg-turbo:jpeg-turbo",
+        "//pkgs/x11/libxkbcommon:libxkbcommon",
+        "//pkgs/devel/dbus:dbus",
+        "//pkgs/graphics/libglvnd:libglvnd",
+        "//pkgs/x11-toolkits/qt6-shadertools:qt6-shadertools",
+        "//pkgs/devel/qt6-tools:qt6-tools",
+    ],
+    origin = "x11-toolkits/qt6-declarative",
+    owner = "qt6-declarative",
+    pname = "qt6-declarative",
+    srcs = [":srcs", "//build/rules:dep_env.sh"],
+    stratum = "system",
+    version = "6.11.3",
+)
