@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/jondkinney/tensaku/tar.gz/v0.29.0",
+ "version": "0.29.0",
+ "license": "MPL-2.0",
+ "origin": "graphics/tensaku",
+ "package": "//pkgs/graphics/tensaku",
+ "tarball_sha256": "31595a8b4600107a63c1e5889f50f40e1ef832e51cfc038c1a7750b987fd34d0",
+ "imported_patches": [
+  "patches/patch-src_glyph__font.rs"
+ ],
+ "result_digest": "aa69e12ecb970ca1ab5618981141b8b8cde3ebeaa14bd54c290f5d8d63e1e528",
+ "dropped_build_files": []
+}
