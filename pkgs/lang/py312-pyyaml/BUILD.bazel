@@ -1,0 +1,43 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# pyyaml 6.0.3 for Python 3.12, unpacked in src/ (SOURCE.json), installed with the pip that ships in python312 (ensurepip's bundled wheel, offline,
+# --no-build-isolation) against the in-tree python312 and the Python packages it depends on, into /usr/lib/python3.12/site-packages.
+# Replaces the port devel/py-pyyaml for the in-tree Python 3.12.
+upstream_build(
+    name = "py312-pyyaml",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/py-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+PYR=""; PP=""; LL=""
+for d in $(echo "$DEP_ROOTS" | tr ':' ' '); do
+  r="$(cd "$d" && pwd)"
+  [ -x "$r/usr/bin/python3" ] && PYR="$r/usr"
+  [ -d "$r/usr/lib/python3.12/site-packages" ] && PP="$PP:$r/usr/lib/python3.12/site-packages"
+  [ -d "$r/usr/lib" ] && LL="$LL:$r/usr/lib"
+done
+[ -n "$PYR" ] || { echo "python312 root missing" >&2; exit 1; }
+PIPWHL="$(ls "$PYR"/lib/python3.12/ensurepip/_bundled/pip-*.whl | head -1)"
+export LD_LIBRARY_PATH="${LL#:}" PYTHONPATH="$PIPWHL$PP" PYTHONDONTWRITEBYTECODE=1 PIP_NO_INDEX=1 PIP_DISABLE_PIP_VERSION_CHECK=1 
+cp -R pkgs/lang/py312-pyyaml/src "$W/src"
+chmod -R u+w "$W/src"
+cd "$W/src"
+
+"$PYR/bin/python3" -m pip install --no-index --no-deps --no-build-isolation --no-compile --root "$OUT" --prefix /usr  . >"$W/pip.log" 2>&1 || { tail -40 "$W/pip.log"; exit 1; }
+find "$OUT" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
+""",
+    deps = ["//pkgs/lang/python312:python312", "//pkgs/lang/py312-setuptools:py312-setuptools"],
+    origin = "devel/py-pyyaml",
+    owner = "py312-pyyaml",
+    pname = "py312-pyyaml",
+    rdeps = ["python312"],
+    srcs = glob(["src/**"]),
+    stratum = "app",
+    visibility = ["//visibility:public"],
+    version = "6.0.3",
+)
