@@ -12,7 +12,7 @@ alias(
 )
 
 # The Go toolchain, built from source with make.bash (upstream's own build script) using the official release binary of the previous
-# release as GOROOT_BOOTSTRAP (fetched by hash in MODULE.bazel; it is not installed).  Offline: GOFLAGS=-mod=vendor is Go's own default for
+# release as GOROOT_BOOTSTRAP (fetched by hash in MODULE.bazel as a tarball and unpacked in the action; it is not installed).  Offline: GOFLAGS=-mod=vendor is Go's own default for
 # the standard library and the build needs no module download.  Installed as /usr/lib/go with /usr/bin/go and /usr/bin/gofmt links.
 # Optional component (third-party language runtime), not in the base default.  CGO needs the base compiler at run time of the programs built
 # with it; the toolchain itself is built with CGO_ENABLED=0 so it has no libc dependency beyond what Go's own runtime uses.
@@ -26,10 +26,15 @@ here="$(pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/go-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
-# the bootstrap and the source tree, by the paths Bazel gives
-BOOT=$(find "$here" -path '*go_bootstrap*' -name go -type f -perm -u+x 2>/dev/null | head -1)
-[ -n "$BOOT" ] || BOOT=$(for f in $SRCS; do case $f in *go_bootstrap*/go/bin/go) echo "$here/$f" ;; esac; done | head -1)
-BOOT_ROOT="${BOOT%/bin/go}"
+# the bootstrap tarball (unpacked without the test tree, whose file names are not UTF-8) and the source tree, by the paths Bazel gives
+BOOTTGZ=
+for f in $SRCS; do
+    case $f in */go.tar.gz) BOOTTGZ="$here/$f" ;; esac
+done
+[ -n "$BOOTTGZ" ] || { echo "go bootstrap tarball not found" >&2; exit 1; }
+mkdir -p "$W/boot"
+tar -xzf "$BOOTTGZ" -C "$W/boot" --exclude 'go/test' 2>/dev/null || tar -xzf "$BOOTTGZ" -C "$W/boot" --exclude 'go/test'
+BOOT_ROOT="$W/boot/go"
 SRCTREE=
 for f in $SRCS; do
     case $f in */tree/VERSION) SRCTREE="$here/${f%/VERSION}" ;; esac
@@ -51,8 +56,8 @@ ln -s ../lib/go/bin/gofmt "$OUT/usr/bin/gofmt"
     owner = "go",
     pname = "go",
     srcs = [":srcs"] + select({
-        "@platforms//cpu:aarch64": ["@go_bootstrap_arm64//:go"],
-        "//conditions:default": ["@go_bootstrap_amd64//:go"],
+        "@platforms//cpu:aarch64": ["@go_bootstrap_arm64//file"],
+        "//conditions:default": ["@go_bootstrap_amd64//file"],
     }),
     stratum = "app",
     version = "1.27.5",
