@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/snowballstem/snowball/tar.gz/v3.1.1",
+ "sha256": "d8714aa91ed4333654708472a7a98b529c867a8f99b05c5e66febf4ca72c44c7",
+ "strip_prefix": "snowball-3.1.1",
+ "version": "3.1.1",
+ "license": "BSD-3-Clause",
+ "origin": "textproc/snowballstemmer",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-GNUmakefile",
+  "patches/patch-libstemmer_symbol.map"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f45ccc2f647af1e547ef6befada8a647afcbda4519afb635bd18c4140cd122a7"
+}

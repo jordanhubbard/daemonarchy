@@ -1,0 +1,16 @@
+{
+ "url": "https://github.com/pantoniou/libfyaml/releases/download/v0.9.6/libfyaml-0.9.6.tar.gz",
+ "version": "0.9.6",
+ "license": "MIT",
+ "origin": "textproc/libfyaml",
+ "package": "//pkgs/textproc/libfyaml",
+ "tarball_sha256": "a59cc3331e2eb903ec36933ad52a45888041cac31e44f553a00511131242c483",
+ "imported_patches": [
+  "patches/patch-include_libfyaml_libfyaml-atomics.h",
+  "patches/patch-src_lib_fy-doc.c",
+  "patches/p0-0982fcefc6a16d4c8cb5b06747d3fc8e630de3ae.diff",
+  "patches/p0-9192deaac095f9881cc1e5756dede683f36b09d6.diff"
+ ],
+ "result_digest": "5d06f1c0086a1b6303c2bfe7f157ad876e6ecc7bf298bab9cbb131329a0f34d4",
+ "dropped_build_files": []
+}

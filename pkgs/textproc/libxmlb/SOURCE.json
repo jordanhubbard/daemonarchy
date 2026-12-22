@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/hughsie/libxmlb/releases/download/0.3.27/libxmlb-0.3.27.tar.xz",
+ "sha256": "63fa0275f7454d77c10e0af37f79dfdb071821caf429a57dbd9598ea3a9defd6",
+ "strip_prefix": "libxmlb-0.3.27",
+ "version": "0.3.27",
+ "license": "LGPL-2.1-or-later",
+ "origin": "textproc/libxmlb",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d956e16f22b5d875e0503db54d88856f4d514110ffea876c1ca1692412106b73"
+}

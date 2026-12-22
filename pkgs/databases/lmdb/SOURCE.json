@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/openldap/openldap/tar.gz/LMDB_0.9.36",
+ "sha256": "90a595ea500074af61b213464452d8d212405261094667a686357467ae7b57b9",
+ "strip_prefix": "openldap-LMDB_0.9.36",
+ "version": "0.9.36",
+ "license": "OLDAP-2.8",
+ "origin": "databases/lmdb0",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2af590ba79a38c75829e1cae869a870dbeaeb9c67ea4d9d529c97fc4df0c9a2d"
+}

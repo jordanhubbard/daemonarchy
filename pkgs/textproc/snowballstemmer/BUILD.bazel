@@ -45,3 +45,36 @@ port(
     },
     tolerate_unlisted = ["share/doc/snowballstemmer", "share/examples/snowballstemmer"],
 )
+
+# snowballstemmer 3.1.1 (plain gmake, shared libstemmer).
+load("//build/rules:pkg.bzl", "upstream_build")
+upstream_build(
+    name = "snowballstemmer",
+    build_system = "autotools",
+    cmd = """
+set -eu
+export TMPDIR="$(mktemp -d)"
+trap 'rm -rf "$TMPDIR"' EXIT
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+cp -RL pkgs/textproc/snowballstemmer/src "$TMPDIR/s"; chmod -R u+w "$TMPDIR/s"
+cd "$TMPDIR/s"
+gmake CC=cc -f GNUmakefile -j "${JOBS:-8}" >"$TMPDIR/b.log" 2>&1 || { tail -40 "$TMPDIR/b.log"; exit 1; }
+mkdir -p "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/lib" "$STAGE_OUT/usr/include"
+install -m 0755 stemwords "$STAGE_OUT/usr/bin/stemwords"
+install -m 0444 include/libstemmer.h "$STAGE_OUT/usr/include/libstemmer.h"
+install -m 0755 libstemmer.so.3.1.1 "$STAGE_OUT/usr/lib/libstemmer.so.3.1.1"
+ln -s libstemmer.so.3.1.1 "$STAGE_OUT/usr/lib/libstemmer.so.3"
+ln -s libstemmer.so.3.1.1 "$STAGE_OUT/usr/lib/libstemmer.so"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    visibility = ["//visibility:public"],
+    origin = "textproc/snowballstemmer",
+    owner = "desktop",
+    pname = "snowballstemmer",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "3.1.1",
+)
