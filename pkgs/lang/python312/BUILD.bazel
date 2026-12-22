@@ -17,7 +17,7 @@ trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
 . build/rules/dep_env.sh
 SSLBASE=
-for d in $DEP_ROOT_DIRS; do
+for d in $(echo "$DEP_ROOT_DIRS" | tr ':' ' '); do
     [ ! -e "$d/include/openssl/ssl.h" ] || SSLBASE="$d"
 done
 cp -R pkgs/lang/python312/src "$W/src"
