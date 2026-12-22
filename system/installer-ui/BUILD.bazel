@@ -8,7 +8,7 @@ _LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:de
 cc_library(
     name = "progress_model",
     srcs = ["progress_model.cc"],
-    hdrs = ["progress_model.h"],
+    hdrs = ["progress_model.h", "json_lite.h"],
     copts = ["-std=c++20", "-Wall"],
     visibility = ["//visibility:public"],
 )
@@ -19,6 +19,29 @@ cc_library(
     hdrs = ["activity.h"],
     copts = ["-std=c++20", "-Wall"],
     deps = [":progress_model"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "sound",
+    srcs = ["sound.cc"],
+    hdrs = ["sound.h"],
+    copts = ["-std=c++20", "-Wall", "-Ipkgs/lang/lua/src", "-Ipkgs/lang/lua/lua54"],
+    deps = [
+        ":activity",
+        ":progress_model",
+        "//pkgs/lang/lua:lua54_a",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+cc_binary(
+    name = "sound_player",
+    srcs = ["sound_main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":sound"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
     visibility = ["//visibility:public"],
 )
 
@@ -80,6 +103,23 @@ cc_test(
     srcs = ["activity_test.cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = [":activity"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "sound_test",
+    srcs = ["sound_test.cc"],
+    args = [
+        "$(location :sound_player)",
+        "$(location //:overlay/usr/local/share/daemonarchy-installer/sound-cues.lua)",
+    ],
+    copts = ["-std=c++20", "-Wall"],
+    data = [
+        ":sound_player",
+        "//:overlay/usr/local/share/daemonarchy-installer/sound-cues.lua",
+    ],
+    deps = [":sound"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
 )
