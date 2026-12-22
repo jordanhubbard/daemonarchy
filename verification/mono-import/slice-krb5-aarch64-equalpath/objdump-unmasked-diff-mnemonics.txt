@@ -1,0 +1,7 @@
+libgssapi_krb5.so.122 0 {}
+libkrb5.so.122 0 {}
+libcom_err.so.122 0 {}
+libcrypto.so.35 0 {}
+krb5kdc 0 {}
+kdb5_util 0 {}
+db2.so.122 0 {}

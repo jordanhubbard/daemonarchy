@@ -1,0 +1,15 @@
+# tool: sha256 (unstripped), ls -l size; columns: sha256 size path-relative-to-bazel-bin
+src b08ebcc57f47df05c7e0066cef1354491021c0ffea475f967a928b9bd59f5e79 398704 krb5/lib/gssapi/libgssapi_krb5.so.122
+mono 29c5dddbb5988406738c63bae9e22387f5a295fee11952990b95c5f6353fae06 398304 pkgs/security/krb5/lib/gssapi/libgssapi_krb5.so.122
+src de643adc3ff97fc8c6ef150caaacdb26cf6bc4eb49f698ec463dcca86b9f8b22 1112024 krb5/lib/krb5/libkrb5.so.122
+mono 88e2ee2d083a10764e45d889270c108e0dd1b29ea68d1687f4357b3cea741d59 1111616 pkgs/security/krb5/lib/krb5/libkrb5.so.122
+src 391ec9037ac62da3c70670129d8dcb2096f96823ee1378c76f82ccd2f5206cd4 15064 krb5/util/et/libcom_err.so.122
+mono 67ed3465939120265635f6429501694e18e5921d840f60274124cad960a879e4 14656 pkgs/security/krb5/util/et/libcom_err.so.122
+src 1863da9196a5a28cfb6d86ed85f9c9bde871f6e9107114416e588064ccdd9a79 5918608 secure/lib/libcrypto/libcrypto.so.35
+mono e37ac5a9d08cbf3a6e95f07af69386ca7e8a60ab7a61f0fe94453e5f431a3dec 5918200 pkgs/security/libcrypto/libcrypto.so.35
+src 3002b1e4617957edc16a06db96b026c1da20380636fc3d78886057f5c1d999ef 166224 krb5/libexec/kdc/krb5kdc
+mono 328a77b45adcbfcb236a6c415f8e8026ecbab0aa0474685a00effa474e905b30 165520 pkgs/security/krb5/libexec/kdc/krb5kdc
+src cbe5e09b0c0a1942fb0d8049199d4c5a86cdf8f6d86ba93e026b3bfb2e7eeaa6 108992 krb5/usr.sbin/kdb5_util/kdb5_util
+mono 229ef1de7017dde57c71f561b87c2e1373bba12a5d5c1ace5973a32f981c0e44 108288 pkgs/security/krb5/usr.sbin/kdb5_util/kdb5_util
+src 04256df9f5a93f7eef3c9418215da3b4f83355922ec336919506064b5611829e 157976 krb5/plugins/kdb/db2/db2.so.122
+mono f3990dd4114317e04fc620cee5757dcb1bcc1e7e24ac20ab4301efae41a609b1 157568 pkgs/security/krb5/plugins/kdb/db2/db2.so.122

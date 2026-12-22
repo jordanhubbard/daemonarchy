@@ -1,0 +1,8 @@
+[18,376 / 18,428] Compiling pkgs/security/openssl-src/ssl/t1_lib.c; 0s processwrapper-sandbox ... (3 actions, 2 running)
+[18,387 / 18,428] Compiling pkgs/security/openssl-src/ssl/ssl_lib.c; 0s processwrapper-sandbox ... (3 actions, 2 running)
+[18,398 / 18,428] Compiling pkgs/security/openssl-src/ssl/quic/quic_wire.c; 0s processwrapper-sandbox ... (3 actions, 2 running)
+[18,414 / 18,428] Compiling pkgs/security/openssl-src/ssl/tls_depr.c; 0s processwrapper-sandbox ... (3 actions, 2 running)
+INFO: Found 163 targets...
+INFO: Elapsed time: 458.198s, Critical Path: 4.60s
+INFO: 11587 processes: 6841 action cache hit, 68 internal, 11519 processwrapper-sandbox.
+INFO: Build completed successfully, 11587 total actions

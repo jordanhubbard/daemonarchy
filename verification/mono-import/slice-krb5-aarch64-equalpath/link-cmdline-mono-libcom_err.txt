@@ -1,0 +1,37 @@
+  Command Line: (exec /usr/bin/cc \
+    -shared \
+    -o \
+    bazel-out/freebsd-fastbuild-ST-f754b5c24871/bin/pkgs/security/krb5/util/et/libcom_err.so.122 \
+    -Wl,-whole-archive \
+    bazel-out/freebsd-fastbuild-ST-f754b5c24871/bin/pkgs/security/krb5/util/et/libcom_err.lo \
+    -Wl,-no-whole-archive \
+    -Wl,-soname,libcom_err.so.122 \
+    -Wl,bazel-out/freebsd-fastbuild-ST-f754b5c24871/bin/pkgs/security/krb5/util/support/libkrb5support.so.122 \
+    -Wl,--no-undefined \
+    -Wl,--no-undefined-version \
+    '-Wl,--version-script=pkgs/security/krb5/util/et/version.map' \
+    -Wl,-S \
+    -Wl,-z,relro \
+    -Wl,-z,now)
+# Configuration: 479ca99e4f989343148237b7605fa0823871a381ea93d66f3549cdba8f95ecfb
+# Execution platform: @@platforms//host:host
+
+  Command Line: (exec /usr/bin/cc \
+    -shared \
+    -o \
+    bazel-out/freebsd-fastbuild/bin/pkgs/security/krb5/util/et/libcom_err.so.122 \
+    -Wl,-whole-archive \
+    bazel-out/freebsd-fastbuild/bin/pkgs/security/krb5/util/et/libcom_err.lo \
+    -Wl,-no-whole-archive \
+    -Wl,-soname,libcom_err.so.122 \
+    -Wl,bazel-out/freebsd-fastbuild/bin/pkgs/security/krb5/util/support/libkrb5support.so.122 \
+    -Wl,--no-undefined \
+    -Wl,--no-undefined-version \
+    '-Wl,--version-script=pkgs/security/krb5/util/et/version.map' \
+    -Wl,-S \
+    '--sysroot=bazel-out/freebsd-fastbuild/bin/build/sysroot/libs' \
+    -Wl,-z,relro \
+    -Wl,-z,now)
+# Configuration: fa60ee2cd4a13cfca50556200f8fa59365a813570ea991f2ab18e5199381a6a2
+# Execution platform: @@platforms//host:host
+

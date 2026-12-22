@@ -1,0 +1,7 @@
+krb5/lib/gssapi/libgssapi_krb5.so.122 total insns 47541 masked-differing 0
+krb5/lib/krb5/libkrb5.so.122 total insns 85874 masked-differing 0
+krb5/util/et/libcom_err.so.122 total insns 840 masked-differing 0
+secure/lib/libcrypto/libcrypto.so.35 total insns 580795 masked-differing 0
+krb5/libexec/kdc/krb5kdc total insns 19494 masked-differing 0
+krb5/usr.sbin/kdb5_util/kdb5_util total insns 10233 masked-differing 0
+krb5/plugins/kdb/db2/db2.so.122 total insns 21625 masked-differing 0

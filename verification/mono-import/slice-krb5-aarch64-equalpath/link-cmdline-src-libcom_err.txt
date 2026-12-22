@@ -1,0 +1,18 @@
+  Command Line: (exec /usr/bin/cc \
+    -shared \
+    -o \
+    bazel-out/freebsd-fastbuild/bin/krb5/util/et/libcom_err.so.122 \
+    -Wl,-whole-archive \
+    bazel-out/freebsd-fastbuild/bin/krb5/util/et/libcom_err.lo \
+    -Wl,-no-whole-archive \
+    -Wl,-soname,libcom_err.so.122 \
+    -Wl,bazel-out/freebsd-fastbuild/bin/krb5/util/support/libkrb5support.so.122 \
+    -Wl,--no-undefined \
+    -Wl,--no-undefined-version \
+    '-Wl,--version-script=krb5/util/et/version.map' \
+    -Wl,-S \
+    -Wl,-z,relro \
+    -Wl,-z,now)
+# Configuration: a2cf28c0b573ea92dd27d9c1ae21481e43808d4437978656b6855a97e60fa597
+# Execution platform: @@platforms//host:host
+

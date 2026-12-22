@@ -1,0 +1,1 @@
+--copt=-ffile-prefix-map=crypto/krb5/=K/ --copt=-ffile-prefix-map=krb5/=Q/ --copt=-ffile-prefix-map=crypto/openssl/=O/ --copt=-ffile-prefix-map=secure/lib/libcrypto/=L/ --copt=-ffile-prefix-map=sys/crypto/openssl/=S/ --copt=-ffile-prefix-map=bazel-out/freebsd-fastbuild/bin/krb5/=GQ/ --copt=-ffile-prefix-map=bazel-out/freebsd-fastbuild/bin/secure/lib/libcrypto/=GL/
