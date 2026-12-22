@@ -10,6 +10,7 @@
 #include <termios.h>
 #include <unistd.h>
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -72,6 +73,7 @@ static Run run(const std::string &binary, const std::vector<std::string> &args, 
     _exit(127);
   }
   double t = 0;
+  const auto t0 = std::chrono::steady_clock::now();
   bool sent = false;
   for (;;) {
     struct pollfd p{master, POLLIN, 0};
@@ -81,7 +83,7 @@ static Run run(const std::string &binary, const std::vector<std::string> &args, 
       ssize_t got = read(master, buf, sizeof buf);
       if (got > 0) r.output.append(buf, got);
     }
-    t += 0.05;
+    t = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();  // wall time: poll returns at once while output flows
     // keys go in once the screen is up (alternate screen entered), so a slow machine has set the terminal raw first
     if (!sent && !keys.empty() && t >= delay && r.output.find("\033[?1049h") != std::string::npos) { (void)!write(master, keys.data(), keys.size()); sent = true; }
     int status = 0;
