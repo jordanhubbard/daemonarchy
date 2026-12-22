@@ -8,6 +8,7 @@ launcher.c
 mypy.ini
 pyproject.toml
 pytest.ini
+setup.cfg
 setup.py
 tox.ini
 _distutils_hack/__init__.py

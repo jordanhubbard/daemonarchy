@@ -45,6 +45,7 @@ DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/i
         "//pkgs/devel/dbus:dbus",
         "//pkgs/graphics/libglvnd:libglvnd",
         "//pkgs/x11-toolkits/qt6-declarative:qt6-declarative",
+        "//pkgs/x11-toolkits/qt6-shadertools:qt6-shadertools",
     ],
     origin = "devel/qt6-5compat",
     owner = "qt6-5compat",
