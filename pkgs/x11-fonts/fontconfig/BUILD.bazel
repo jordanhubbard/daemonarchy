@@ -1,0 +1,34 @@
+# fontconfig 2.18.3 (meson). Replaces the port x11-fonts/fontconfig. Build-time Python (fc-case.py, fc-lang.py, makealias.py ...) and gperf only; no Python in the installed tree. Docs and nls off, bitmap fonts on, slight hinting (port defaults).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "fontconfig",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/x11-fonts/fontconfig/src"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dadditional-fonts-dirs=/usr/local/lib/X11/fonts -Dcache-build=disabled -Dcache-dir=/var/db/fontconfig -Ddefault_library=both -Ddefault-fonts-dirs=/usr/share/fonts -Ddoc=disabled -Dtests=disabled -Dnls=disabled -Dbitmap-conf=yes -Ddefault-hinting=slight -Dtemplate-dir=/usr/etc/fonts/conf.avail -Dxml-dir=/usr/etc/fonts
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "x11-fonts/fontconfig",
+    owner = "desktop",
+    pname = "fontconfig",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2.18.3",
+    deps = ["//pkgs/print/freetype2", "//pkgs/textproc/expat2:expat2", "//pkgs/graphics/png"],
+)

@@ -1,0 +1,13 @@
+{
+ "url": "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.18.3/fontconfig-2.18.3.tar.xz",
+ "version": "2.18.3",
+ "license": "MIT",
+ "origin": "x11-fonts/fontconfig",
+ "package": "//pkgs/x11-fonts/fontconfig",
+ "tarball_sha256": "4f7b554a38cdf78c033f666c8871f3749e14a094f65a07f630c91ed0b43d35e3",
+ "imported_patches": [
+  "patches/patch-meson.build"
+ ],
+ "result_digest": "0fd35eda5f66532417582587c62a4ec9f77110c4554f55c08499760da1358f50",
+ "dropped_build_files": []
+}
