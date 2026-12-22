@@ -1,0 +1,15 @@
+{
+ "kind": "binary-seed",
+ "version": "1.100.1",
+ "license": "MIT OR Apache-2.0",
+ "origin": "lang/rust",
+ "urls": {
+  "amd64": "https://static.rust-lang.org/dist/2026-11-27/rust-1.100.1-x86_64-unknown-freebsd.tar.xz",
+  "aarch64": "https://static.rust-lang.org/dist/2026-11-27/rust-1.100.1-aarch64-unknown-freebsd.tar.xz"
+ },
+ "sha256": {
+  "amd64": "864571c768d7ef4355be8c65c630333293ff2c3ce40a2af2d74078b7473a1b57",
+  "aarch64": "287a8421f93e451a5d140ba2b73c81b038fe97cd8785865764313e40564e9a73"
+ },
+ "note": "SEED EXCEPTION: rustc, cargo and rust-std come from the pinned official binary tarballs (MODULE.bazel http_file rust_amd64/rust_arm64), not from a source build. A from-source bootstrap (LLVM plus stage0) is a later follow-up."
+}
