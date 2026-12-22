@@ -2,6 +2,7 @@
 
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <filesystem>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -423,6 +424,27 @@ void h_compat_links(Context &ctx, const Json &p) {
   }
 }
 
+void h_migration_report(Context &ctx, const Json &p) {
+  std::string d = join(S(p, "target"), "var/db/daemonarchy/migration");
+  atomic_write(join(d, "source-report.txt"), S(p, "text"));
+  atomic_write(join(d, "source-report.json"), p.at("survey").pretty() + "\n");
+  ctx.say("survey written to " + d);
+}
+
+void h_verify_migration(Context &, const Json &p) {
+  std::string t = S(p, "target"), problems;
+  if (!is_file(join(join(t, "usr/src"), S(p, "map")))) problems += "the new /usr/src has no " + S(p, "map");
+  for (auto &old : p.at("kept").a) {
+    std::string rel = old.s.substr(old.s.find_first_not_of('/'));
+    std::string dir = join(t, rel);
+    struct stat st;
+    bool ok = stat(dir.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+    if (ok) { std::error_code ec; ok = !std::filesystem::is_empty(dir, ec) && !ec; }
+    if (!ok) problems += (problems.empty() ? "" : "; ") + std::string("the kept tree ") + old.s + " is missing or empty";
+  }
+  if (!problems.empty()) throw StepError(problems);
+}
+
 }  // namespace
 
 void run_action(Context &ctx, const std::string &name, const Json &p) {
@@ -439,6 +461,8 @@ void run_action(Context &ctx, const std::string &name, const Json &p) {
   else if (name == "create-accounts") h_accounts(ctx, p);
   else if (name == "verify-install") h_verify(ctx, p);
   else if (name == "compat-links") h_compat_links(ctx, p);
+  else if (name == "write-migration-report") h_migration_report(ctx, p);
+  else if (name == "verify-migration") h_verify_migration(ctx, p);
   else throw StepError("no handler for action " + name);
 }
 

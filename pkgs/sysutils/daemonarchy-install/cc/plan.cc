@@ -289,6 +289,32 @@ Json fetch_params(const std::string &set, const InstallConfig &c, const std::str
 
 }  // namespace
 
+void source_steps(const InstallConfig &config, const std::string &pool, const std::string &altroot, const SetInfo *source_info, const Adder &add) {
+  (void)pool;
+  auto action = [](Step &s, const std::string &name, Json params) { s.kind = "action"; s.name = name; s.params = std::move(params); };
+  std::string base = altroot;
+  while (!base.empty() && base.back() == '/') base.pop_back();
+  std::string mount = base + SOURCE_MOUNT;
+  if (config.source == "set") {
+    const SetInfo &si = *source_info;
+    action(add("fetch-source", "Fetch the manifests of the source set " + head(si.name, 40) + " and verify its signatures", "fetch", "fetch"), "fetch-set",
+           fetch_params(si.digest, config, altroot));
+    Json p = jobj();
+    p.set("set", jstr(si.digest)); p.set("sources", jarr(config.sources)); p.set("target", jstr(altroot)); p.set("paths", jint(si.paths));
+    action(add("unpack-source", "Download and unpack the source set (" + std::to_string(si.paths) + " paths)", "install", "packages"), "unpack-set", p);
+    Json q = jobj();
+    q.set("set", jstr(si.digest)); q.set("target", jstr(altroot));
+    action(add("layout-source", "Lay the monorepo out in /usr/src", "install", "packages"), "layout-files", q);
+  } else {
+    add("clone-source", "Clone the monorepo into /usr/src (NOT signature-checked: it is only as trusted as " + config.source_git + ")", "install", "packages")
+        .argv = {"git", "clone", "--depth", "1", "--", config.source_git, mount};
+  }
+  Json p = jobj();
+  p.set("target", jstr(altroot)); p.set("map", jstr(MAP_PATH));
+  action(add("compat-links", "Generate the old /usr/ports and /usr/src path links from the taxonomy map (conflicts are skipped and reported)", "install", "packages"),
+         "compat-links", p);
+}
+
 Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector<Profile> &profiles, const SetInfo &set_info, const std::string &arch,
                 int64_t ram_bytes, const std::string &altroot, const SetInfo *source_info) {
   const std::string ALTROOT = altroot, ESP_MOUNT = altroot + "/boot/efi";
@@ -406,28 +432,7 @@ Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector
     p.set("set", jstr(set_info.digest)); p.set("target", jstr(ALTROOT)); p.set("profile", jstr(profile.id)); p.set("generation", jint(1));
     action(add("generation", "Create the system profile and generation 1", "install", "packages"), "create-generation", p);
   }
-  if (config.source != "none") {
-    std::string mount = ALTROOT + SOURCE_MOUNT;
-    if (config.source == "set") {
-      const SetInfo &si = *source_info;
-      action(add("fetch-source", "Fetch the manifests of the source set " + head(si.name, 40) + " and verify its signatures", "fetch", "fetch"), "fetch-set",
-             fetch_params(si.digest, config, ALTROOT));
-      Json p = jobj();
-      p.set("set", jstr(si.digest)); p.set("sources", jarr(config.sources)); p.set("target", jstr(ALTROOT)); p.set("paths", jint(si.paths));
-      action(add("unpack-source", "Download and unpack the source set (" + std::to_string(si.paths) + " paths)", "install", "packages"), "unpack-set", p);
-      Json q = jobj();
-      q.set("set", jstr(si.digest)); q.set("target", jstr(ALTROOT));
-      action(add("layout-source", "Lay the monorepo out in /usr/src", "install", "packages"), "layout-files", q);
-    } else {
-      add("clone-source", "Clone the monorepo into /usr/src (NOT signature-checked: it is only as trusted as " + config.source_git + ")", "install", "packages")
-          .argv = {"git", "clone", "--depth", "1", "--", config.source_git, mount};
-    }
-    Json p = jobj();
-    p.set("target", jstr(ALTROOT)); p.set("map", jstr(MAP_PATH));
-    action(add("compat-links",
-               "Generate the old /usr/ports and /usr/src path links from the taxonomy map (conflicts are skipped and reported)", "install", "packages"),
-           "compat-links", p);
-  }
+  if (config.source != "none") source_steps(config, pool, ALTROOT, source_info, add);
   BootEntry entry;
   entry.profile = profile.id;
   entry.generation = 1;
