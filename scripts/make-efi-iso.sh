@@ -71,10 +71,17 @@ tar -xpf "$archive" -C "$world"
 }
 platform_bundle=$world/usr/local/share/daemonarchy-installer/platform-boot
 if [ -n "$platform_zip" ]; then
-    py=$(command -v python3 || command -v python3.12 || command -v python3.11) || {
-        echo 'Python 3 is required to stage the Raspberry Pi firmware' >&2; exit 1;
-    }
-    "$py" -I "$here/../overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py" stage \
+    # PLATFORM_BOOT_BIN names the native helper (the Bazel target //system/platform-boot:platform-boot); the live root
+    # must then carry the same program as usr/local/libexec/daemonarchy-installer/platform-boot, which the manifest binds.
+    if [ -n "${PLATFORM_BOOT_BIN:-}" ] && [ -x "$PLATFORM_BOOT_BIN" ]; then
+        stager=("$PLATFORM_BOOT_BIN")
+    else
+        py=$(command -v python3 || command -v python3.12 || command -v python3.11) || {
+            echo 'PLATFORM_BOOT_BIN or Python 3 is required to stage the Raspberry Pi firmware' >&2; exit 1;
+        }
+        stager=("$py" -I "$here/../overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py")
+    fi
+    "${stager[@]}" stage \
         --root "$world" --firmware-zip "$platform_zip" --sha256 "$platform_sha" \
         --board "$platform_board" >"$work/platform-boot.json"
 elif [ -e "$platform_bundle" ] || [ -L "$platform_bundle" ]; then
