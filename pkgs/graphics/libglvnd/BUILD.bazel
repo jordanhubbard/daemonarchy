@@ -17,7 +17,7 @@ export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dx11=disabled -Dglx=disabled -Dgles1=false
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
-ln -sf opengl.pc "$STAGE_OUT/usr/lib/pkgconfig/gl.pc"
+ln -sf opengl.pc "$STAGE_OUT/usr/libdata/pkgconfig/gl.pc"
 # FreeBSD keeps .pc files in libdata/pkgconfig
 if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
     mkdir -p "$STAGE_OUT/usr/libdata"
