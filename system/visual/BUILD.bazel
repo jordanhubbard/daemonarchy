@@ -1,0 +1,31 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# The Daemonarchy visual SDK in C++17 (docs/visual-sdk.md). Public header: davisual.hpp. No third-party code; POSIX only.
+# The Python package it replaces was the behavioral reference (tests/visual-sdk.py).
+COPTS = ["-std=c++17", "-Wall", "-Wextra"]
+
+cc_library(
+    name = "davisual",
+    srcs = [
+        "base.cpp",
+        "canvas.cpp",
+        "io.cpp",
+        "motion.cpp",
+        "scene.cpp",
+    ],
+    hdrs = ["davisual.hpp"],
+    copts = COPTS,
+    linkopts = ["-lpthread"] + select({
+        "@platforms//os:freebsd": ["-lc++", "-lm"],
+        "//conditions:default": [],
+    }),
+)
+
+cc_test(
+    name = "davisual_test",
+    srcs = ["davisual_test.cpp"],
+    copts = COPTS,
+    deps = [":davisual", "//sdk/visual:sample_hello"],
+)
