@@ -8,6 +8,7 @@
  "pkgs/graphics/librsvg2",
  "pkgs/lang/go",
  "pkgs/misc/ttfx",
+ "pkgs/multimedia/ffmpeg",
  "pkgs/sysutils/herdr",
  "pkgs/sysutils/lazydocker",
  "pkgs/sysutils/tzupdate",
