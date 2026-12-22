@@ -20,7 +20,9 @@ def _ref_impl(rctx):
     res = rctx.execute([py, "-I", str(script), "fetch", str(src_json), "tree", str(src_json.dirname)], timeout = 7200)
     if res.return_code != 0:
         fail("source_ref %s failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
-    rctx.file("BUILD.bazel", 'package(default_visibility = ["//visibility:public"])\nfilegroup(name = "srcs", srcs = glob(["tree/**"], exclude_directories = 1))\n')
+    # "bazel_exclude" in SOURCE.json: tree paths left out of the filegroup (files Bazel cannot read, e.g. non-UTF-8 names, or test trees no build uses).
+    excl = json.decode(rctx.read(src_json)).get("bazel_exclude", [])
+    rctx.file("BUILD.bazel", 'package(default_visibility = ["//visibility:public"])\nfilegroup(name = "srcs", srcs = glob(["tree/**"], exclude = %s, exclude_directories = 1))\n' % json.encode(["tree/" + e for e in excl]))
 
 source_ref = repository_rule(
     implementation = _ref_impl,
