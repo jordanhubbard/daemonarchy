@@ -1,0 +1,42 @@
+load("//pkgs/security/krb5:mit.bzl", "mit_ct", "mit_archive")
+
+# krb5/lib/kadmin_common/Makefile, read by hand: LIB=kadmin_common, INTERNALLIB, SRCS=kadmin.c kadmin_ct.c ktutil_ct.c ss_wrapper.c getdate.y
+# (src/kadmin/cli, src/kadmin/ktutil, src/util/ss), kadmin_ct.c and ktutil_ct.c from mk_cmds, getdate.c from yacc. A static archive linked into
+# kadmin, kadmin.local and kdb5_util.
+package(default_visibility = ["//visibility:public"])
+
+_S = "//pkgs/security/krb5-src:src/"
+
+mit_ct("//pkgs/security/krb5-src:src/kadmin/cli/kadmin_ct.ct")
+
+mit_ct("//pkgs/security/krb5-src:src/kadmin/ktutil/ktutil_ct.ct")
+
+# getdate.y: the suffix rule `yacc -d` (YFLAGS), as usr.bin/lex does.
+genrule(
+    name = "gen_getdate",
+    srcs = ["//pkgs/security/krb5-src:src/kadmin/cli/getdate.y"],
+    outs = ["getdate.c", "getdate.h"],
+    cmd = "/usr/bin/yacc -d -o $(location getdate.c) $<",
+)
+
+mit_archive(
+    name = "kadmin_common",
+    srcs = [_S + "kadmin/cli/" + f for f in [
+        "kadmin.c",
+        "ss_wrapper.c",
+    ]] + [
+        "kadmin_ct.c",
+        "ktutil_ct.c",
+        "getdate.c",
+    ],
+    copts = [
+        "-Ipkgs/security/krb5-src/src/lib/krad",
+        "-Ipkgs/security/krb5-src/src/util",
+        "-Ipkgs/security/krb5-src/src/kadmin/cli",
+        "-Ipkgs/security/krb5-src/src/kadmin/ktutil",
+    ],
+    hdr_deps = [
+        "//pkgs/security/krb5/util/ss:krb5ss_headers",
+        "//pkgs/security/krb5/util/et:com_err_headers",
+    ],
+)

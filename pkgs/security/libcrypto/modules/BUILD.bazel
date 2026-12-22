@@ -1,0 +1,89 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("//pkgs/security/libcrypto:libcrypto.bzl", "COPTS")
+
+# secure/lib/libcrypto/modules/legacy/Makefile with modules/Makefile.inc, read by hand: SHLIB_NAME=legacy.so (soname legacy.so, installed in
+# /usr/lib/ossl-modules), LIBADD=crypto (libcrypto.so.35 by path), VERSION_MAP=Version.map. The flags are libcrypto's (modules/Makefile.inc
+# includes ../Makefile.inc; SHARED_CFLAGS adds -DOPENSSL_PIC). SRCS resolved along .PATH (crypto, crypto/des, md5, rc4, providers and its
+# common, implementations/ciphers, digests and kdfs, ssl, ssl/record/methods, and the CPU's sys/crypto/openssl directory first): the CPU's
+# cpuid and md5 assembly (amd64 also rc4-md5-x86_64.S and rc4-x86_64.S; aarch64 armcap.c and the C rc4_enc.c and rc4_skey.c), des_enc.c on both.
+exports_files(["legacy/Version.map"])
+
+_COMMON = [
+        "//pkgs/security/openssl-src:providers/legacyprov.c",
+        "//pkgs/security/openssl-src:providers/prov_running.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/ciphercommon.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/ciphercommon_block.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_desx.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_desx_hw.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_des.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_des_hw.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_tdes_common.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_blowfish.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_blowfish_hw.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_cast5.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_cast5_hw.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_rc2.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_rc2_hw.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_rc4.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_rc4_hw.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_rc4_hmac_md5.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_rc4_hmac_md5_hw.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_seed.c",
+        "//pkgs/security/openssl-src:providers/implementations/ciphers/cipher_seed_hw.c",
+        "//pkgs/security/openssl-src:crypto/cpuid.c",
+        "//pkgs/security/openssl-src:crypto/ctype.c",
+        "//pkgs/security/openssl-src:crypto/des/des_enc.c",
+        "//pkgs/security/openssl-src:crypto/md5/md5_dgst.c",
+        "//pkgs/security/openssl-src:providers/implementations/digests/digestcommon.c",
+        "//pkgs/security/openssl-src:providers/implementations/digests/md4_prov.c",
+        "//pkgs/security/openssl-src:providers/implementations/digests/wp_prov.c",
+        "//pkgs/security/openssl-src:providers/implementations/digests/ripemd_prov.c",
+        "//pkgs/security/openssl-src:providers/implementations/kdfs/pbkdf1.c",
+        "//pkgs/security/openssl-src:providers/implementations/kdfs/pvkkdf.c",
+        "//pkgs/security/openssl-src:providers/common/provider_ctx.c",
+        "//pkgs/security/openssl-src:providers/common/provider_util.c",
+        "//pkgs/security/openssl-src:ssl/record/methods/tls_pad.c",
+]
+
+_AMD64 = [
+    "//pkgs/kernel/core/crypto/openssl:amd64/x86_64cpuid.S",
+    "//pkgs/kernel/core/crypto/openssl:amd64/md5-x86_64.S",
+    "//pkgs/kernel/core/crypto/openssl:amd64/rc4-md5-x86_64.S",
+    "//pkgs/kernel/core/crypto/openssl:amd64/rc4-x86_64.S",
+]
+
+_AARCH64 = [
+    "//pkgs/kernel/core/crypto/openssl:aarch64/arm64cpuid.S",
+    "//pkgs/security/openssl-src:crypto/armcap.c",
+    "//pkgs/kernel/core/crypto/openssl:aarch64/md5-aarch64.S",
+    "//pkgs/security/openssl-src:crypto/rc4/rc4_enc.c",
+    "//pkgs/security/openssl-src:crypto/rc4/rc4_skey.c",
+]
+
+cc_library(
+    name = "legacy_objs",
+    srcs = _COMMON + select({
+        "//pkgs/security/libcrypto:amd64": _AMD64,
+        "//pkgs/security/libcrypto:aarch64": _AARCH64,
+    }),
+    textual_hdrs = [
+        "//pkgs/security/openssl-src:headers",
+        "//pkgs/kernel/core/crypto/openssl:headers",
+        "//pkgs/security/libcrypto:buildinf",
+    ],
+    copts = COPTS + ["-fPIC", "-DOPENSSL_PIC"],
+    alwayslink = True,
+)
+
+cc_binary(
+    name = "legacy.so",
+    linkshared = True,
+    linkopts = [
+        "-Wl,-soname,legacy.so",
+        "-Wl,--version-script=$(location legacy/Version.map)",
+        "-Wl,$(location //pkgs/security/libcrypto:libcrypto.so.35)",
+    ],
+    additional_linker_inputs = ["legacy/Version.map", "//pkgs/security/libcrypto:libcrypto.so.35"],
+    deps = [":legacy_objs"],
+    visibility = ["//visibility:public"],
+)

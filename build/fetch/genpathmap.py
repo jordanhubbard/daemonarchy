@@ -40,6 +40,8 @@ EXCLUDE_SRC = [
     ("usr.sbin/bsdinstall", "the daemonarchy installer replaces bsdinstall"),
     ("kerberos5", "Heimdal: MIT krb5 is the one Kerberos"),
     ("crypto/heimdal", "Heimdal sources"),
+    ("secure/lib/libpkgecc", "libpkgecc is linked only by pkg(8) (usr.sbin/pkg), which 1.7 drops"),
+    ("crypto/libecc", "libecc is built only into libpkgecc for pkg(8), which 1.7 drops"),
     ("contrib/sendmail", "sendmail left behind"),
     ("contrib/tcp_wrappers", "tcp_wrappers left behind"),
     ("contrib/telnet", "telnet left behind"),

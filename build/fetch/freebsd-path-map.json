@@ -169,6 +169,12 @@
    "slice": "sysroot-deps",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 9
+  },
+  {
+   "repo": "daemonarchy-src",
+   "slice": "s6-krb5-secure",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 970
   }
  ],
  "exclude": [
@@ -230,6 +236,16 @@
    "from_repo": "daemonarchy-src",
    "prefix": "crypto/heimdal",
    "reason": "Heimdal sources"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "secure/lib/libpkgecc",
+   "reason": "libpkgecc is linked only by pkg(8) (usr.sbin/pkg), which 1.7 drops"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "prefix": "crypto/libecc",
+   "reason": "libecc is built only into libpkgecc for pkg(8), which 1.7 drops"
   },
   {
    "from_repo": "daemonarchy-src",
