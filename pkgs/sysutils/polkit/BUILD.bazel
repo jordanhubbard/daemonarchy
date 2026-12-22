@@ -1,0 +1,37 @@
+# polkit 127 (meson) with the port's patches (FreeBSD ConsoleKit ids, no SO_PEERPIDFD, rules.d in sysconfdir). Replaces the port sysutils/polkit. Duktape JS engine (in tree), ConsoleKit session tracking (run-time service, not built here); no introspection, gettext tools, man pages, examples or tests. Build-time perl (toarray.pl) and Python (meson) only.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "polkit",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/sysutils/polkit/src"
+mkdir -p "$TMPDIR/pc"
+printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
+export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dpam_include=system -Dpam_prefix=etc/pam.d -Dpolkitd_user=polkitd -Dexamples=false -Dsession_tracking=ConsoleKit -Dtests=false -Dintrospection=false -Dgtk_doc=false -Dman=false -Dgettext=false -Djs_engine=duktape
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "sysutils/polkit",
+    owner = "desktop",
+    pname = "polkit",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "127",
+    deps = ["//pkgs/lang/duktape-lib", "//pkgs/devel/dbus", "//pkgs/devel/glib20", "//pkgs/textproc/expat2:expat2", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
+)
