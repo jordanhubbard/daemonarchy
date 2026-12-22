@@ -1,0 +1,55 @@
+# Qt 6.11.3 qtbase as a reference component: SOURCE.json + patches/ here (the 26 patches of the port devel/qt6-base, the inotify
+# one last), the tree fetched, patch-applied and digest-verified by build/fetch/source_ref.bzl.
+#
+# First slice: Qt Core, Concurrent, Xml and the build tools (moc, rcc, uic, cmake modules), enough for KDE Frameworks that need
+# only Qt6::Core (kf6-karchive).  Qt's bundled copies of pcre2, double-conversion, libb2 and harfbuzz-free text support are used; zlib
+# and zstd come from the dependency roots.  Gui, Widgets, Network, DBus and SQL are off until their libraries (freetype, fontconfig,
+# harfbuzz, png, jpeg, xkbcommon, dbus, ...) are in the tree; they are added by extending the options below, not by another package.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"] + glob(["patches/*"]))
+
+# The patched source tree (fetched, patch-applied, digest-verified).
+alias(
+    name = "srcs",
+    actual = "@source_refs//:pkgs_devel_qt6_base",
+)
+
+upstream_build(
+    name = "qt6-base",
+    aliases = ["qt6-base"],
+    build_system = "cmake",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/qt6-base-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+T="$(ls -d external/*source_refs*/tree | head -1)"
+cp -RL "$T" "$W/src"
+chmod -R u+w "$W/src"
+mkdir "$W/b"
+cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib \\
+    -DQT_AVOID_CMAKE_ARCHIVING_API=ON -DQT_BUILD_TESTS=OFF -DQT_BUILD_EXAMPLES=OFF -DBUILD_WITH_PCH=OFF -DQT_FEATURE_reduce_relocations=OFF \\
+    -DFEATURE_gui=OFF -DFEATURE_widgets=OFF -DFEATURE_network=OFF -DFEATURE_dbus=OFF -DFEATURE_sql=OFF -DFEATURE_printsupport=OFF \\
+    -DFEATURE_testlib=OFF -DFEATURE_icu=OFF -DFEATURE_glib=OFF -DFEATURE_libudev=OFF -DFEATURE_openssl=OFF \\
+    -DFEATURE_system_zlib=ON -DFEATURE_zstd=ON -DFEATURE_system_pcre2=OFF -DFEATURE_system_doubleconversion=OFF -DFEATURE_system_libb2=OFF \\
+    -DCMAKE_DISABLE_FIND_PACKAGE_LTTngUST=ON >"$W/cmake.log" 2>&1 || { tail -60 "$W/cmake.log"; exit 1; }
+cmake --build "$W/b" -j"${JOBS:-4}" >"$W/build.log" 2>&1 || { tail -60 "$W/build.log"; exit 1; }
+DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/install.log"; exit 1; }
+""",
+    deps = [
+        "//pkgs/devel/libz:root",
+        "//pkgs/devel/libzstd:root",
+    ],
+    origin = "devel/qt6-base",
+    owner = "qt6-base",
+    pname = "qt6-base",
+    srcs = [":srcs", "//build/rules:dep_env.sh"],
+    stratum = "system",
+    version = "6.11.3",
+)
