@@ -48,4 +48,10 @@ COMPONENTS = [
             "usr/bin/dnix:dnix_cli",
         ],
     },
+    # pkgs/sysutils/daemonarchy-install: the installer engine in C++ (INSTALL-001 stage F): plan, install, interactive, migrate-source and
+    # compat-links over dnix. It is run as root from the installer medium (docs/roadmap/nix-installer.md).
+    {
+        "dir": "pkgs/sysutils/daemonarchy-install",
+        "files": {"//pkgs/sysutils/daemonarchy-install:daemonarchy-install": "usr/sbin:555"},
+    },
 ]

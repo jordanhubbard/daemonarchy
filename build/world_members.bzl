@@ -2011,6 +2011,7 @@ WORLD_MEMBERS = [
     "//pkgs/sysutils/ctlstat:ctlstat",
     "//pkgs/sysutils/cxgbetool:cxgbetool",
     "//pkgs/sysutils/daemon:daemon",
+    "//pkgs/sysutils/daemonarchy-install:daemonarchy-install",
     "//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg",
     "//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg-helper",
     "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_cli",
