@@ -25,9 +25,6 @@ ALLOWED = {
         (re.compile(r"^log\(\) \{ printf '\\033\[32m==>\\033\[0m"),
          "the install log's line prefix: a log protocol the progress screen parses and strips, not a screen"),
     ],
-    "progress-model.py": [
-        (re.compile(r"^ANSI = re\.compile"), "strips escapes from text before showing it"),
-    ],
     "configurator": [
         (re.compile(r"dot=\$'\\033\[(?:32m●|90m○)\\033\[0m'"),
          "coloured status dots in the network menu's gum labels (a gum prompt's item text)"),

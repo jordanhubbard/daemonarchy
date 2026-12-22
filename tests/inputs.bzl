@@ -610,7 +610,6 @@ TEST_INPUTS = {
     "installer_charm_sh": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/configurator",
         "//:overlay/usr/local/libexec/daemonarchy-installer/network-bringup",
-        "//:overlay/usr/local/libexec/daemonarchy-installer/progress-model.py",
         "//:overlay/usr/local/libexec/daemonarchy-installer/sound",
         "//:overlay/usr/local/libexec/daemonarchy-installer/sound-setup",
         "//:overlay/usr/local/share/daemonarchy-installer/greeting/daemonarchy_greeting",
@@ -667,7 +666,6 @@ TEST_INPUTS = {
         "//:overlay/usr/local/libexec/daemonarchy-installer/package-repository",
         "//:overlay/usr/local/libexec/daemonarchy-installer/parallel-fetch",
         "//:overlay/usr/local/libexec/daemonarchy-installer/pkg-events",
-        "//:overlay/usr/local/libexec/daemonarchy-installer/progress-model.py",
         "//:overlay/usr/local/libexec/daemonarchy-installer/rebuild-caches",
         "//:overlay/usr/local/libexec/daemonarchy-installer/remote-debug",
         "//:overlay/usr/local/libexec/daemonarchy-installer/rescue-setup",

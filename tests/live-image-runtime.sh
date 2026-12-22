@@ -62,7 +62,6 @@ for path in /usr/freebsd-dist/base.txz /usr/freebsd-dist/kernel.txz /usr/freebsd
   /usr/local/libexec/daemonarchy-installer/install-integrity \
   /usr/local/libexec/daemonarchy-installer/debug-observe \
   /usr/local/libexec/daemonarchy-installer/debug-events \
-  /usr/local/libexec/daemonarchy-installer/progress-model.py \
   /usr/local/libexec/daemonarchy-installer/install-screen \
   /usr/local/libexec/daemonarchy-installer/install-failed \
   /usr/local/libexec/daemonarchy-installer/install-views \
