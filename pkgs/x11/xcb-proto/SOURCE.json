@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/proto/xcb-proto-1.17.0.tar.xz",
+ "sha256": "2c1bacd2110f4799f74de6ebb714b94cf6f80fb112316b1219480fd22562148c",
+ "strip_prefix": "xcb-proto-1.17.0",
+ "version": "1.17.0",
+ "license": "MIT",
+ "origin": "x11/xcb-proto",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2442ee159759bc6a58547cd047b62c7e1dc6290c3048d8763265faeb096b56a1"
+}
