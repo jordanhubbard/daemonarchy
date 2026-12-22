@@ -627,6 +627,9 @@ TEST_INPUTS = {
     "installer_measurements_py": [
         "//:scripts/installer-measurements.py",
     ],
+    "nix_stage_modes_py": [
+        "//build/nix:stage.py",
+    ],
     "installer_apply_py": [
         "//:scripts/peer-discover.py",
         "//:scripts/peer-fetch.py",

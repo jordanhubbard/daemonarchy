@@ -11,6 +11,7 @@ import argparse
 import gzip
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import stat
@@ -294,6 +295,7 @@ def main() -> int:
     ap.add_argument("--root", default="")
     ap.add_argument("--links", default="")
     ap.add_argument("--symlinks", default="")
+    ap.add_argument("--modes", default="")
     ap.add_argument("--rdeps", default="")
     ap.add_argument("--compiled-deps", default="")
     ap.add_argument("--aliases", default="")
@@ -341,6 +343,25 @@ def main() -> int:
             rows = [r for r in rows if not r.startswith(f"s {dst} ")]
         seen[dst] = "s"
         rows.append(f"s {dst} {tgt}")
+
+    for entry in [x for x in args.modes.splitlines() if x.strip()]:
+        parts = entry.split(":")
+        if len(parts) not in (2, 4):
+            raise ValueError(f"invalid mode entry {entry!r}; expected 'dest:mode[:owner:group]'")
+        dst = validate_rel_dest(parts[0])
+        if seen.get(dst) != "f":
+            raise ValueError(f"mode entry {entry!r}: {dst!r} is not an installed file")
+        if parts[1]:
+            if not re.fullmatch(r"[0-7]{3,4}", parts[1]):
+                raise ValueError(f"mode entry {entry!r}: bad mode")
+            for i, r in enumerate(rows):
+                f = r.split(" ", 3)
+                if f[0] == "f" and f[3] == dst:
+                    rows[i] = f"f {store_mode(parts[1])} {int(parts[1], 8):04o} {dst}"
+        if len(parts) == 4:
+            if not all(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", x) for x in parts[2:]):
+                raise ValueError(f"mode entry {entry!r}: bad owner or group")
+            rows.append(f"o {parts[2]} {parts[3]} {dst}")
 
     def read_kbi(items: list[str]) -> list[str]:
         out = []

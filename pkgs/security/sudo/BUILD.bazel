@@ -6,8 +6,8 @@
 # sssd, no Kerberos, no NLS.  Differences: --sysconfdir=/etc and a secure path with no /usr/local entries; OpenSSL from the in-tree
 # //pkgs/security/openssl:root; sudo.conf and sudo_logsrvd.conf are installed as .sample and no /etc/sudoers is installed (as the
 # port); /etc/pam.d/sudo.default is the port's pam.conf; the port's rc.d/sudo_logsrvd script is not carried (not a default service).
-# The stage cannot carry the setuid bit (a 4111 file is unreadable to Bazel and the output modes are normalized): mode 4111 and owner root:wheel must be
-# applied when the package is installed (the package manifest), not taken from the stage.
+# The stage cannot carry the setuid bit (a 4111 file is unreadable to Bazel and the output modes are normalized): `modes` records mode 4111 and owner root:wheel
+# in the package manifest (install.list: f ... 4111 and o root wheel), which the installers apply at install time (the Nix store keeps neither).
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -15,6 +15,7 @@ package(default_visibility = ["//visibility:public"])
 upstream_build(
     name = "sudo",
     aliases = ["sudo"],
+    modes = ["usr/bin/sudo:4111:root:wheel"],
     build_system = "gnu_configure",
     cmd = """
 set -eu

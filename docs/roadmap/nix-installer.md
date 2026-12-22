@@ -21,7 +21,7 @@ is a source of such a directory, see below):
 ```
 set.conf        root <store path>   one or more roots; nix <store path>: the package that provides Nix itself
 store/<hash>-<name>/   the package as built: files at store modes (setuid and write bits off) and
-                       nix-support/install-manifest (f <store mode> <real mode> <dest> | h <dest> <target> | s <dest> <target>)
+                       nix-support/install-manifest (f <store mode> <real mode> <dest> | o <owner> <group> <dest> | h <dest> <target> | s <dest> <target>)
                        nix-support/requires (the store paths it needs, from the DT_NEEDED closure)
 registration    optional: `nix-store --dump-db` of the closure (hashes and references for Nix's database)
 ```
@@ -151,6 +151,7 @@ What PR 2 adds (`apply`, `verify`, `ed25519`, `pkglayout`, `capacity`, `distlib`
   the installer holds no signing code and reads no key. An unsigned set installs only with `allow_unsigned_dev`, and is marked.
 - **Fetch and unpack** go through `build/dist/dist.py` (the one implementation of DIST-001): several sources in order, `discover` for
   local peers, every chunk and every narHash checked.
+- **Modes and owners (2026-12-21)**: a package declares `modes = ["dest:mode[:owner:group]"]` on `upstream_build` (e.g. `usr/bin/sudo:4111:root:wheel`); `build/nix/stage.py` writes the real mode into the `f` row and an `o <owner> <group> <dest>` row after it. The store keeps neither (no setuid, no ownership); `pkglayout.lay_out` and `install-world.sh` apply the owner when run as root (`chown`, then the mode again because chown clears setuid) and refuse an `o` row for a file no package installs. `daemonarchy_pkg` already carries real modes in its stage spec (`dest:mode`). `pkg_root` has no `modes`.
 - **File layout** (`layout-files`): the `install-manifest` format of `nix-install` (real modes, links; refuses `..`, absolute names,
   symbolic-link parents, a file installed by two packages), written atomically, with records for `verify`.
 - **Generation 1**: a `<hash>-daemonarchy-system-<profile>` store path naming the set's paths, `system-1-link` and `system`.

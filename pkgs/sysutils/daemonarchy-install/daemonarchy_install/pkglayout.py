@@ -21,6 +21,8 @@ import stat
 MANIFEST = "nix-support/install-manifest"
 RECORD_DIR = "var/db/daemonarchy/nix-install"
 MODE = re.compile(r"^[0-7]{3,4}$")
+OWNER = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
+WELL_KNOWN = {"root": 0, "wheel": 0}   # ids fixed by FreeBSD; any other name is looked up on the host
 
 
 class LayoutError(ValueError):
@@ -45,6 +47,12 @@ def parse_manifest(text, where="manifest"):
                 if len(parts) != 3 or not MODE.match(parts[1]):
                     raise ValueError("needs a mode and a destination")
                 entries.append(("d", parts[2], parts[1]))
+            elif kind == "o":
+                # o <owner> <group> <dest>: the file's owner and group at install time (the store cannot hold them)
+                _k, who, grp, dest = parts
+                if not (OWNER.match(who) and OWNER.match(grp)):
+                    raise ValueError("bad owner or group")
+                entries.append(("o", dest, "%s:%s" % (who, grp)))
             elif kind in ("h", "s"):
                 if len(parts) != 3:
                     raise ValueError("needs a destination and a target")
@@ -72,7 +80,7 @@ def _no_symlink_parent(target, dest, where):
 def lay_out(store_dir, store_paths, target, allow_overwrite=False):
     """Install every package of ``store_paths`` (base names in ``store_dir``) into ``target``. Returns the records
     ``[(real mode, dest, store base name)]`` of the files placed."""
-    owner, records, links = {}, [], []
+    owner, records, links, chowns = {}, [], [], []
     for base in sorted(store_paths):
         mpath = os.path.join(store_dir, base, MANIFEST)
         if not os.path.isfile(mpath):
@@ -82,6 +90,9 @@ def lay_out(store_dir, store_paths, target, allow_overwrite=False):
         for kind, a, b in entries:
             where = "%s: %s" % (base, a)
             _check_dest(a, where)
+            if kind == "o":
+                chowns.append((a, b))
+                continue
             if kind == "d":
                 _no_symlink_parent(target, a + "/x", where)
                 os.makedirs(os.path.join(target, a), exist_ok=True)
@@ -119,7 +130,31 @@ def lay_out(store_dir, store_paths, target, allow_overwrite=False):
             os.symlink(b, dst)
         else:
             os.link(os.path.join(target, b), dst)
+    modes = {a: m for m, a, _b in records}
+    for dest, who in chowns:
+        if dest not in modes:
+            raise LayoutError("ownership given for %s, which no package installs" % dest)
+        apply_owner(os.path.join(target, dest), who, modes[dest])
     return records
+
+
+def _id(name, db, attr):
+    if name.isdigit():
+        return int(name)
+    if name in WELL_KNOWN:
+        return WELL_KNOWN[name]
+    return getattr(db.getgrnam(name) if attr == "gr_gid" else db.getpwnam(name), attr)
+
+
+def apply_owner(path, who, mode):
+    """chown path to ``owner:group`` then restore its mode (chown clears setuid). Not root: leave it, as the store user cannot."""
+    if os.geteuid() != 0:
+        return False
+    import pwd, grp
+    owner, group = who.split(":")
+    os.chown(path, _id(owner, pwd, "pw_uid"), _id(group, grp, "gr_gid"))
+    os.chmod(path, int(mode, 8))
+    return True
 
 
 def write_records(target, set_digest, store_paths, records):
