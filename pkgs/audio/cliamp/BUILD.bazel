@@ -12,7 +12,8 @@ alias(
 )
 
 # Built with the in-tree Go toolchain (//pkgs/lang/go) against the module cache as a file:// GOPROXY (GOFLAGS=-mod=mod, GOSUMDB=off, go.sum
-# enforced by Go itself): no network.  No cgo: the audio output (oto) loads libasound at run time (purego).  The port's post-patch step
+# enforced by Go itself): no network.  cgo is on: go-librespot's flac and mp3 decoders link libFLAC and libmpg123 (and libogg), taken from the in-tree
+# dependency roots; oto loads libasound at run time (purego), so alsa-lib is a run-time dependency only.  The port's post-patch step
 # (the Linux MPRIS D-Bus service and URL handler files reused for FreeBSD) is done here.  Staged as /usr/bin/cliamp with the desktop file and icon.
 upstream_build(
     name = "cliamp",
@@ -25,6 +26,7 @@ here="$(pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/cliamp-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
+. build/rules/dep_env.sh
 GOROOT=""
 for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
   [ -x "$d/usr/lib/go/bin/go" ] && GOROOT="$(cd "$d/usr/lib/go" && pwd)"
@@ -38,7 +40,7 @@ cd "$W/tree"
 for f in cmd/protocol mediactl/service; do
   sed -e '1s|^//go:build linux$|//go:build freebsd|' "${f}_linux.go" > "${f}_freebsd.go"
 done
-export GOROOT GOCACHE="$W/gocache" GOPATH="$W/gopath" GOMODCACHE="$W/gomod" GOTOOLCHAIN=local GOTELEMETRY=off CGO_ENABLED=0 \\
+export GOROOT GOCACHE="$W/gocache" GOPATH="$W/gopath" GOMODCACHE="$W/gomod" GOTOOLCHAIN=local GOTELEMETRY=off CGO_ENABLED=1 CGO_CFLAGS="${CPPFLAGS:-}" CGO_LDFLAGS="${LDFLAGS:-}" \\
   GOPROXY="file://$W/modcache" GOSUMDB=off GOFLAGS="-mod=mod -modcacherw"
 "$GOROOT/bin/go" build -trimpath -ldflags "-s -w -X main.version=2.3.0" -o "$W/cliamp" . >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
 install -d "$OUT/usr/bin" "$OUT/usr/share/applications" "$OUT/usr/share/icons/hicolor/512x512/apps" "$OUT/usr/share/pixmaps" "$OUT/usr/share/doc/cliamp"
@@ -51,7 +53,13 @@ install -m 0444 LICENSE "$OUT/usr/share/doc/cliamp/LICENSE"
     origin = "audio/cliamp",
     owner = "cliamp",
     pname = "cliamp",
-    srcs = [":archive"],
+    srcs = [":archive", "//build/rules:dep_env.sh"],
+    deps = [
+        "//pkgs/audio/flac:flac",
+        "//pkgs/audio/libogg:libogg",
+        "//pkgs/audio/mpg123:mpg123",
+    ],
+    rdeps = ["alsa-lib", "flac", "libogg", "mpg123"],
     stratum = "app",
     tools = ["//pkgs/lang/go:go"],
     version = "2.3.0",
