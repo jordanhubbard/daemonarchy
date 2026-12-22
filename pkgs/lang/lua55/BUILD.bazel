@@ -21,6 +21,8 @@ install -m 0555 src/lua55 src/luac55 "$OUT/usr/bin/"
 install -m 0444 src/liblua-5.5.a "$OUT/usr/lib/"
 install -m 0555 src/liblua-5.5.so "$OUT/usr/lib/"
 install -m 0444 src/lua.h src/luaconf.h src/lualib.h src/lauxlib.h src/lua.hpp "$OUT/usr/include/lua5.5/"
+# hyprland adds only the dependency roots' include directory to the compile line (cmake does not apply the .pc -I here), so lua.h also sits there
+install -m 0444 src/lua.h src/luaconf.h src/lualib.h src/lauxlib.h src/lua.hpp "$OUT/usr/include/"
 cat >"$OUT/usr/libdata/pkgconfig/lua-5.5.pc" <<PC
 prefix=/usr
 libdir=\\${prefix}/lib
