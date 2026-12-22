@@ -1,8 +1,33 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-2-Clause
-# Fixed launcher, never replaced by an update. Usage: farmd-run FARMD_BINARY CONFIG
-# Today it only starts farmd; install-root switching and rollback arrive with the update protocol.
+# Fixed launcher, never replaced by an update. Usage: farmd-run ROOT CONFIG
+#
+# ROOT holds bin/farmd (the version installed by farmd-deploy.sh) and, once an update has been installed, current ->
+# releases/VERSION and update-state. Each start of a freshly installed version that never reported healthy counts as an
+# attempt; after two failed attempts the launcher points current back at the previous version and records the bad one in
+# update-state so it is not tried again. farmd reports healthy after five seconds of serving (and exits 75 to restart into
+# a newly installed version, which service managers treat as success).
 set -eu
-bin=$1
+root=$1
 config=$2
-exec "$bin" serve --config "$config"
+# Older service files pass the farmd binary itself instead of ROOT: just run it.
+if [ -f "$root" ] && [ -x "$root" ]; then exec "$root" serve --config "$config"; fi
+state=$root/update-state
+
+get() { sed -n "s/^$1=//p" "$state" 2>/dev/null | head -1; }
+
+if [ -f "$state" ] && [ -n "$(get pending)" ]; then
+  pending=$(get pending); previous=$(get previous); attempts=$(get attempts); failed=$(get failed)
+  attempts=${attempts:-0}
+  if [ "$attempts" -ge 2 ] && [ -n "$previous" ] && [ -d "$root/releases/$previous" ]; then
+    ln -s "releases/$previous" "$root/.current.new"
+    mv -f -h "$root/.current.new" "$root/current" 2>/dev/null || mv -f -T "$root/.current.new" "$root/current"
+    printf 'pending=\nprevious=\nattempts=0\nfailed=%s\nrolled_back=%s\n' "${failed:+$failed,}$pending" "$pending" > "$state.tmp"
+  else
+    printf 'pending=%s\nprevious=%s\nattempts=%s\nfailed=%s\nrolled_back=\n' "$pending" "$previous" "$((attempts + 1))" "$failed" > "$state.tmp"
+  fi
+  mv -f "$state.tmp" "$state"
+fi
+
+if [ -x "$root/current/farmd" ]; then bin=$root/current/farmd; else bin=$root/bin/farmd; fi
+FARMD_INSTALL_ROOT=$root exec "$bin" serve --config "$config"

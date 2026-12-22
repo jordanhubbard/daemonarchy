@@ -17,6 +17,7 @@
 #include "client.hpp"
 #include "config_file.hpp"
 #include "fleet.hpp"
+#include "update.hpp"
 
 using namespace farmd;
 
@@ -38,6 +39,9 @@ const char* kUsageText =
     "  task rm ID             delete a finished task\n"
     "  status                 node status: utilization, backlog, running\n"
     "  capabilities           what the node can run\n"
+    "  update status|check     self-update state of one node; check pulls from its configured update.url\n"
+    "  update push BUNDLE --version V [--sig FILE]   push a bundle (made with `farmd bundle`); verified if the node is configured to\n"
+    "  fleet update --bundle FILE --version V [--sig FILE]   push to every registry worker, one at a time, waiting for each to come back\n"
     "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a farm.py config, then serve the fleet page\n"
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
     "  fleet status|serve     all workers of a registry: table, or a web page (serve --listen HOST:PORT [--controls])\n"
@@ -101,6 +105,59 @@ int wait_task(const FarmClient& c, const std::string& id, int poll_ms, bool foll
     }
     usleep(poll_ms * 1000);
   }
+}
+
+std::string slurp_path(const std::string& p, bool* ok) {
+  std::ifstream f(p, std::ios::binary);
+  *ok = static_cast<bool>(f);
+  std::stringstream ss;
+  ss << f.rdbuf();
+  return ss.str();
+}
+
+Reply push_bundle(const FarmClient& c, const std::string& data, const std::string& version, const std::string& sig_b64) {
+  std::map<std::string, std::string> h = {{"X-Farmd-Version", version}, {"Content-Type", "application/octet-stream"}};
+  if (!sig_b64.empty()) h["X-Farmd-Signature"] = sig_b64;
+  return c.call("POST", "/v1/update/push", data, h);
+}
+
+// Push to every worker in turn: wait for a draining node to install, then for it to answer again as VERSION. Stops at the first failure.
+int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::string& version, const std::string& sig_file) {
+  bool ok = false;
+  std::string data = slurp_path(bundle_file, &ok);
+  if (!ok || version.empty()) { fprintf(stderr, "farmctl: fleet update needs --bundle FILE and --version V\n"); return kUsage; }
+  std::string sig;
+  if (!sig_file.empty()) { std::string raw = slurp_path(sig_file, &ok); if (!ok) { fprintf(stderr, "farmctl: cannot read the signature file\n"); return kUsage; } sig = base64_encode(raw); }
+  for (const auto& w : fleet.workers()) {
+    std::string token;
+    if (!w.token_file.empty()) token = read_token(w.token_file);
+    FarmClient c(w.endpoint, token, 30);
+    Reply caps = c.capabilities();
+    if (!caps.ok()) { fprintf(stderr, "farmctl: %s: unreachable, stopping\n", w.name.c_str()); return kUnreachable; }
+    std::string have = caps.body.get("farmd_version").str();
+    try { if (!version_newer(version, have)) { printf("%-16s already %s\n", w.name.c_str(), have.c_str()); continue; } } catch (const UpdateError&) {}
+    Reply r = push_bundle(c, data, version, sig);
+    std::string res = r.body.get("result").str();
+    if (!r.ok()) { fprintf(stderr, "farmctl: %s: push refused: %s\n", w.name.c_str(), r.body.get("error").str(r.body.get("message").str(res)).c_str()); return kError; }
+    for (int i = 0; i < 600 && res == "draining"; i++) {   // up to ten minutes for running tasks to finish
+      sleep(1);
+      Reply s = c.call("GET", "/v1/update");
+      res = s.body.get("last").get("result").str();
+      if (!s.ok() && !s.unreachable()) break;
+      if (s.unreachable()) { res = "installed; restarting"; break; }
+    }
+    if (res != "installed; restarting") { fprintf(stderr, "farmctl: %s: not installed: %s %s\n", w.name.c_str(), res.c_str(), r.body.get("error").str().c_str()); return kError; }
+    bool back = false;
+    for (int i = 0; i < 120 && !back; i++) {
+      sleep(1);
+      Reply cc = c.capabilities();
+      back = cc.ok() && cc.body.get("farmd_version").str() == version;
+    }
+    if (!back) { fprintf(stderr, "farmctl: %s: did not come back as %s within two minutes\n", w.name.c_str(), version.c_str()); return kError; }
+    printf("%-16s %s -> %s\n", w.name.c_str(), have.c_str(), version.c_str());
+    fflush(stdout);
+  }
+  return kOk;
 }
 
 // `fleet monitor`: tunnels for every worker of a farm.py-style config ("ssh" argument array, optional "farmd" endpoint whose
@@ -189,7 +246,7 @@ int main(int argc, char** argv) {
   std::string prio, key, state, label_filter, limit = "200";
   Json labels = Json::object();
   std::string registry = getenv("FARMD_REGISTRY") ? getenv("FARMD_REGISTRY") : "", listen = "127.0.0.1:8099";
-  std::string farm_config;
+  std::string farm_config, bundle_file, version_arg, sig_file;
   bool wait = false, follow = false, controls = false;
   bool opts_done = false;
   for (int i = 1; i < argc; i++) {
@@ -205,6 +262,9 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--token-file") val(&token_file);
     else if (!opts_done && a == "--timeout") { std::string t; val(&t); timeout = atoi(t.c_str()); }
     else if (!opts_done && a == "--registry") val(&registry);
+    else if (!opts_done && a == "--bundle") val(&bundle_file);
+    else if (!opts_done && a == "--version") val(&version_arg);
+    else if (!opts_done && a == "--sig") val(&sig_file);
     else if (!opts_done && a == "--farm-config") val(&farm_config);
     else if (!opts_done && a == "--listen") val(&listen);
     else if (!opts_done && a == "--controls") controls = true;
@@ -258,9 +318,10 @@ int main(int argc, char** argv) {
     }
     Fleet fleet;
     std::string ferr;
-    if (pos.size() != 2 || (pos[1] != "status" && pos[1] != "serve")) { fputs(kUsageText, stderr); return kUsage; }
+    if (pos.size() != 2 || (pos[1] != "status" && pos[1] != "serve" && pos[1] != "update")) { fputs(kUsageText, stderr); return kUsage; }
     if (registry.empty() || !fleet.load(registry, &ferr)) { fprintf(stderr, "farmctl: registry: %s\n", registry.empty() ? "none given (--registry FILE)" : ferr.c_str()); return kUsage; }
     fleet.controls = controls;
+    if (pos[1] == "update") return fleet_update(fleet, bundle_file, version_arg, sig_file);
     if (pos[1] == "status") {
       Json snap = fleet.snapshot();
       if (g_json) printf("%s\n", snap.dump().c_str());
@@ -284,6 +345,26 @@ int main(int argc, char** argv) {
     fflush(stdout);
     signal(SIGPIPE, SIG_IGN);
     for (;;) pause();
+  }
+  if (pos[0] == "update" && pos.size() >= 2) {
+    if (pos[1] == "status" || pos[1] == "check") {
+      Reply r = pos[1] == "status" ? c.call("GET", "/v1/update") : c.call("POST", "/v1/update/check");
+      if (!r.ok()) return fail(r);
+      printf("%s\n", r.body.dump().c_str());
+      return kOk;
+    }
+    if (pos[1] == "push" && pos.size() == 3) {
+      bool ok = false;
+      std::string data = slurp_path(pos[2], &ok), sig;
+      if (!ok || version_arg.empty()) { fprintf(stderr, "farmctl: update push BUNDLE --version V [--sig FILE]\n"); return kUsage; }
+      if (!sig_file.empty()) { std::string raw = slurp_path(sig_file, &ok); if (!ok) { fprintf(stderr, "farmctl: cannot read the signature file\n"); return kUsage; } sig = base64_encode(raw); }
+      Reply r = push_bundle(c, data, version_arg, sig);
+      if (r.unreachable()) return fail(r);
+      printf("%s\n", r.body.dump().c_str());
+      return r.ok() ? kOk : (r.back_pressure() ? kBackPressure : kError);
+    }
+    fputs(kUsageText, stderr);
+    return kUsage;
   }
   if (pos[0] != "task" || pos.size() < 2) { fputs(kUsageText, stderr); return kUsage; }
   const std::string& verb = pos[1];

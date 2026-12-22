@@ -10,6 +10,7 @@
 
 #include "api.hpp"
 #include "config_file.hpp"
+#include "update.hpp"
 #include "version.hpp"
 
 using namespace farmd;
@@ -44,18 +45,82 @@ static int serve(int argc, char** argv) {
   sigaction(SIGTERM, &sa, nullptr); sigaction(SIGINT, &sa, nullptr);
   Farm farm(cfg);
   farm.set_auth_open(auth.open());
-  HttpServer srv([&](const Request& rq) { return handle_request(farm, auth, rq); });
+  // After an update the running release is the one under install_root/current, whose VERSION file names it.
+  std::string running = kVersion;
+  if (!cfg.update.install_root.empty()) {
+    std::ifstream vf(cfg.update.install_root + "/current/VERSION");
+    std::string v;
+    if (vf && std::getline(vf, v) && !v.empty()) running = v;
+  }
+  farm.set_version(running);
+  Updater updater(cfg.update, &farm, running);
+  farm.set_updater(&updater);
+  HttpServer srv([&](const Request& rq) { return handle_request(farm, auth, rq); }, 70u << 20);
   bool any = false;
   if (!cfg.listen.empty()) { if (!srv.listen_tcp(cfg.listen, &err)) { std::cerr << "farmd: " << err << "\n"; return 1; } any = true; }
-  HttpServer usrv([&](const Request& rq) { return handle_request(farm, auth, rq); });
+  HttpServer usrv([&](const Request& rq) { return handle_request(farm, auth, rq); }, 70u << 20);
   if (!cfg.unix_socket.empty()) { if (!usrv.listen_unix(cfg.unix_socket, &err)) { std::cerr << "farmd: " << err << "\n"; return 1; } any = true; usrv.start(); }
   if (!any) { std::cerr << "farmd: need listen or unix_socket\n"; return 2; }
   if (!cfg.listen.empty()) srv.start();
   farm.start_loop();
-  std::cout << "farmd " << kVersion << " serving" << (srv.port() ? " on port " + std::to_string(srv.port()) : "") << std::endl;
-  while (!g_stop) usleep(100000);
+  std::cout << "farmd " << running << " serving" << (srv.port() ? " on port " + std::to_string(srv.port()) : "") << std::endl;
+  int ticks = 0;
+  while (!g_stop && !updater.restart_requested()) {
+    usleep(100000);
+    if (++ticks % 10 == 0) updater.tick();
+  }
+  bool restart = updater.restart_requested();
   srv.stop(); usrv.stop();
   farm.shutdown();
+  if (restart) { std::cout << "farmd: restarting into the installed update" << std::endl; return kRestartStatus; }
+  return 0;
+}
+
+// farmd selftest: exercise the core in a scratch state directory. Run by the updater on a candidate before it is switched in.
+static int selftest(int argc, char** argv) {
+  std::string dir;
+  for (int i = 2; i + 1 < argc; ++i) if (std::string(argv[i]) == "--state-dir") dir = argv[i + 1];
+  if (dir.empty()) { std::cerr << "usage: farmd selftest --state-dir DIR\n"; return 2; }
+  Json j = Json::object();
+  j["state_dir"] = dir; j["listen"] = ""; j["start_settle"] = 0; j["tick"] = 0.05; j["node"] = "selftest"; j["shutdown_tasks"] = "stop";
+  j["metrics"] = Json(Json::Arr{Json("disk")}); j["thresholds"] = Json(Json::Obj{{"run", Json(1.0)}, {"reject", Json(1.0)}});
+  j["kinds"] = Json(Json::Obj{{"echo", Json(Json::Obj{{"argv", Json(Json::Arr{Json("/bin/echo")})}})}});
+  Config cfg;
+  std::string err;
+  if (!Config::from_json(j, {}, &cfg, &err)) { std::cerr << "selftest: config: " << err << "\n"; return 1; }
+  try {
+    Farm farm(cfg);
+    farm.start_loop();
+    Client admin;
+    Json spec = Json::object();
+    spec["kind"] = "echo"; spec["args"] = Json(Json::Arr{Json("selftest-ok")});
+    std::string id = farm.submit(admin, spec).get("id").str();
+    for (int i = 0; i < 300; ++i) {
+      std::string st = farm.get(admin, id).get("state").str();
+      if (st == "succeeded") { farm.shutdown(); std::cout << "selftest ok " << kVersion << "\n"; return 0; }
+      if (st == "failed" || st == "cancelled") break;
+      usleep(50000);
+    }
+    farm.shutdown();
+  } catch (const std::exception& e) { std::cerr << "selftest: " << e.what() << "\n"; }
+  return 1;
+}
+
+// farmd bundle OUT --version V --farmd BIN [--farmctl BIN]: write an update bundle (no key involved; signing is a separate step).
+static int bundle(int argc, char** argv) {
+  std::string out, ver, fd, fc;
+  if (argc > 2) out = argv[2];
+  for (int i = 3; i + 1 < argc; i += 2) {
+    std::string a = argv[i];
+    if (a == "--version") ver = argv[i + 1]; else if (a == "--farmd") fd = argv[i + 1]; else if (a == "--farmctl") fc = argv[i + 1];
+  }
+  if (out.empty() || ver.empty() || fd.empty()) { std::cerr << "usage: farmd bundle OUT --version V --farmd BIN [--farmctl BIN]\n"; return 2; }
+  auto slurp_file = [](const std::string& p) { std::ifstream f(p, std::ios::binary); std::stringstream ss; ss << f.rdbuf(); return ss.str(); };
+  try {
+    std::vector<BundleFile> files = {{"VERSION", ver + "\n", false}, {"farmd", slurp_file(fd), true}};
+    if (!fc.empty()) files.push_back({"farmctl", slurp_file(fc), true});
+    write_bundle(out, files);
+  } catch (const std::exception& e) { std::cerr << "farmd: " << e.what() << "\n"; return 1; }
   return 0;
 }
 
@@ -64,6 +129,8 @@ int main(int argc, char** argv) {
   std::string cmd = argv[1];
   if (cmd == "version") { std::cout << kVersion << "\n"; return 0; }
   if (cmd == "serve") return serve(argc, argv);
+  if (cmd == "selftest") return selftest(argc, argv);
+  if (cmd == "bundle") return bundle(argc, argv);
   if (cmd == "config" && argc > 3 && std::string(argv[2]) == "check") {
     // Load a JSON or Lua config, validate it, and print the normalized JSON (the way to convert a Lua config to JSON).
     Json j;

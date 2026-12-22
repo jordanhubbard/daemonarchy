@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "api.hpp"
 #include "ui.hpp"
+#include "update.hpp"
 
 #include <regex>
 
@@ -70,7 +71,7 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
     const std::string& m = rq.method;
     if (m == "GET" && path == "/v1/health") {
       Json o = Json::object();
-      o["status"] = "ok"; o["farmd_version"] = kVersion; o["api_version"] = 1;
+      o["status"] = "ok"; o["farmd_version"] = farm.version(); o["api_version"] = 1;
       return json_response(200, o);
     }
     if (m == "GET" && (path == "/ui" || path == "/ui/")) {  // static page; its data calls carry the token like any client
@@ -93,6 +94,17 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
     if (path.rfind("/v1/update", 0) == 0 || path == "/v1/drain" || path == "/v1/undrain") need = "admin";
     if (!c.has_scope(need)) throw ApiError{403, "forbidden", "token lacks the " + need + " scope"};
 
+    if (path.rfind("/v1/update", 0) == 0) {
+      Updater* up = farm.updater();
+      if (!up) throw ApiError{404, "not_found", "updates are not configured"};
+      if (m == "GET" && path == "/v1/update") return json_response(200, up->state());
+      if (m == "POST" && path == "/v1/update/check") return json_response(200, up->check_now());
+      if (m == "POST" && path == "/v1/update/push") {
+        Json r = up->push(rq.body, rq.header("x-farmd-version"), rq.header("x-farmd-signature"));
+        return json_response(r.get("result").str() == "error" || r.get("result").str() == "install failed" ? 422 : 200, r);
+      }
+      throw ApiError{404, "not_found", "no such endpoint"};
+    }
     if (m == "GET" && path == "/v1/capabilities") return json_response(200, farm.capabilities(c));
     if (m == "GET" && path == "/v1/status") return json_response(200, farm.status());
     if (m == "GET" && path == "/v1/metrics") { Response r; r.body = farm.metrics(); r.ctype = "text/plain; version=0.0.4; charset=utf-8"; return r; }

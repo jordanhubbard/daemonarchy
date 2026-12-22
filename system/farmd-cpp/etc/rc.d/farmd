@@ -25,6 +25,6 @@ load_rc_config $name
 pidfile=${farmd_dir}/farmd.pid
 command=/usr/sbin/daemon
 # -r restarts the child when it exits (an update exits 75 to restart into the new binary); -P is the supervisor's pid file.
-command_args="-r -R 2 -P ${pidfile} -o ${farmd_dir}/farmd.log ${farmd_dir}/bin/farmd-run ${farmd_dir}/bin/farmd ${farmd_config}"
+command_args="-r -R 2 -P ${pidfile} -o ${farmd_dir}/farmd.log ${farmd_dir}/bin/farmd-run ${farmd_dir} ${farmd_config}"
 
 run_rc_command "$1"

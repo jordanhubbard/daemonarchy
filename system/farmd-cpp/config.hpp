@@ -7,6 +7,7 @@
 #include "json.hpp"
 #include "scheduler.hpp"
 #include "task.hpp"
+#include "update.hpp"
 
 namespace farmd {
 
@@ -31,6 +32,7 @@ struct Config {
   long long gc_max_age = 3 * 86400, gc_max_total = 32LL << 30, gc_interval = 300;
   double tick = 0.5, kill_grace = 5.0, limit_check = 1.0;
   std::map<std::string, Kind> kinds;
+  UpdateConfig update;
 
   // `j` is the configuration object; `env` supplies FARMD_<KEY> overrides (JSON when it parses, else a string).
   static bool from_json(const Json& j, const std::map<std::string, std::string>& env, Config* out, std::string* err);
