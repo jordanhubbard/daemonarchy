@@ -22,7 +22,7 @@ filegroup(
 # FreeBSD patches in lcode.c, lvm.c, lstrlib.c and luaconf.h only add #ifdef hooks that stay off here).  Port Makefile read
 # statically: ALL_TARGET=bsd (SYSCFLAGS -DLUA_USE_POSIX -DLUA_USE_DLOPEN, link -Wl,-E), CFLAGS -DLUA_COMPAT_5_3 -fPIC, LIBS -pthread,
 # binaries lua54 and luac54, liblua-5.4.so (soname liblua-5.4.so) and liblua-5.4.a, headers in include/lua54, lua-5.4.pc.
-# Differences: no interpreter binary yet (lua54 needs libedit; a later slice); no /usr/local; no documentation HTML.
+# Differences: lua54 links libedit instead of dlopen(); no /usr/local; no documentation HTML.
 # no /usr/local; no documentation HTML.
 # ---------------------------------------------------------------------------------------------------------------------------
 _LUA_CORE = [
@@ -74,7 +74,24 @@ _LUA54_LIBS = [
     "//pkgs/libc/msun:libm.so.5",
 ]
 
-# luac54 carries the compiler itself and exports symbols (-Wl,-E).  The lua54 interpreter (libedit) is a later slice.
+# lua54 and luac54 carry the interpreter and compiler themselves (the port links the objects, not the shared library) and export
+# their symbols (-Wl,-E) so loadable C modules resolve against them.  lua54 links libedit with -DLUA_USE_READLINE (flua does the same)
+# instead of the port's dlopen of /usr/local/lib/libedit.so.
+_LUA54_EDIT = ["//pkgs/devel/libedit:libedit.so.8"]
+
+cc_binary(
+    name = "lua54",
+    srcs = ["src/lua.c", "//pkgs/devel/libedit-src:headers", "//pkgs/devel/libedit:readline_hdrs"],
+    copts = _LUA54_COPTS + [
+        "-DLUA_USE_READLINE",
+        "-Ipkgs/devel/libedit",
+        "-Ipkgs/devel/libedit-src",
+    ],
+    linkopts = ["-Wl,-E", "-pthread"] + shared_link(_LUA54_LIBS + _LUA54_EDIT)[0],
+    additional_linker_inputs = shared_link(_LUA54_LIBS + _LUA54_EDIT)[1],
+    deps = [":lua54_a", "//pkgs/devel/libedit:edit_headers"],
+)
+
 cc_binary(
     name = "luac54",
     srcs = ["src/luac.c"],
@@ -116,6 +133,7 @@ pkg_root(
     shared = {":liblua-5.4.so": "liblua-5.4.so"},
     static = {":lua54_a": "liblua-5.4.a"},
     bins = {
+        ":lua54": "lua54",
         ":luac54": "luac54",
     },
     pc = {
