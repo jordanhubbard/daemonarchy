@@ -1,0 +1,34 @@
+# glslang 16.6.0 (cmake, shared, external SPIR-V Tools from the tree). Needed by hyprland's renderer. Python is a build tool only (cmake generator scripts).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "glslang",
+    build_system = "cmake",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/graphics/glslang/src"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=ON -DALLOW_EXTERNAL_SPIRV_TOOLS=ON -DGLSLANG_TESTS=OFF -DENABLE_GLSLANG_BINARIES=ON
+cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "graphics/glslang",
+    owner = "desktop",
+    pname = "glslang",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "16.6.0",
+    deps = ["//pkgs/graphics/spirv-tools"],
+)

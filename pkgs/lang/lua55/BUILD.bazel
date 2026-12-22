@@ -1,0 +1,45 @@
+# Lua 5.5.1 (the port lang/lua55 layout: bin/lua55 and luac55, liblua-5.5.so and .a, include/lua5.5, lua-5.5.pc), upstream "bsd" target with the port's
+# src/Makefile patch (shared library, no -O2 forced).  Built in a copy of the tree.  Needed by hyprland (lua55 pkg-config module).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "lua55",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/lua55-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+cp -R "$here/pkgs/lang/lua55/src/." "$W/"
+cd "$W"
+gmake -C src bsd CC=cc MYCFLAGS="-O2 -fPIC" MYLIBS="-pthread" LUA_T=lua55 LUAC_T=luac55 LUA_A=liblua-5.5.a LUA_SO=liblua-5.5.so LUA_SONAME=liblua-5.5.so -j "${JOBS:-4}"
+install -d "$OUT/usr/bin" "$OUT/usr/lib" "$OUT/usr/include/lua5.5" "$OUT/usr/libdata/pkgconfig" "$OUT/usr/share/man/man1"
+install -m 0555 src/lua55 src/luac55 "$OUT/usr/bin/"
+install -m 0444 src/liblua-5.5.a "$OUT/usr/lib/"
+install -m 0555 src/liblua-5.5.so "$OUT/usr/lib/"
+install -m 0444 src/lua.h src/luaconf.h src/lualib.h src/lauxlib.h src/lua.hpp "$OUT/usr/include/lua5.5/"
+cat >"$OUT/usr/libdata/pkgconfig/lua-5.5.pc" <<PC
+prefix=/usr
+libdir=\\${prefix}/lib
+includedir=\\${prefix}/include/lua5.5
+
+Name: Lua
+Description: An Extensible Extension Language
+Version: 5.5.1
+Requires:
+Libs: -L\\${libdir} -llua-5.5 -lm
+Cflags: -I\\${includedir}
+PC
+gzip -9nc doc/lua.1 >"$OUT/usr/share/man/man1/lua55.1.gz"
+gzip -9nc doc/luac.1 >"$OUT/usr/share/man/man1/luac55.1.gz"
+""",
+    origin = "lang/lua55",
+    owner = "desktop",
+    pname = "lua55",
+    srcs = glob(["src/**"]),
+    stratum = "app",
+    version = "5.5.1",
+)
