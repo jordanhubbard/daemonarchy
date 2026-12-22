@@ -7,6 +7,7 @@
  "pkgs/devel/qt6-tools",
  "pkgs/devel/usage",
  "pkgs/graphics/librsvg2",
+ "pkgs/graphics/tensaku",
  "pkgs/lang/go",
  "pkgs/misc/ttfx",
  "pkgs/multimedia/ffmpeg",
