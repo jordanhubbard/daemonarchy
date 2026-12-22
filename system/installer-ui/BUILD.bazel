@@ -142,3 +142,18 @@ cc_test(
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
 )
+
+cc_test(
+    name = "stats_replay_test",
+    srcs = ["stats_replay_test.cc"],
+    args = ["tests/fixtures/installer-progress"],
+    copts = ["-std=c++20", "-Wall"],
+    data = [
+        "//tests:fixtures/installer-progress/msi-install-1.4.1.log.xz",
+        "//tests:fixtures/installer-progress/msi-install-1.4.1.times.json.xz",
+    ],
+    size = "medium",
+    deps = [":dashboard"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)

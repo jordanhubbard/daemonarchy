@@ -716,6 +716,36 @@ std::optional<int> Monitor::poll() {
   return result;
 }
 
+Snapshot Monitor::snapshot() const {
+  Progress &st = const_cast<Progress &>(state);
+  double now = clock_();
+  Snapshot s;
+  auto rows = st.timeline.rows();
+  auto bytes = st.bytes_view(now);
+  auto packages = st.packages_view();
+  auto avg = st.package_average(now);
+  for (auto &r : rows) {
+    StageView v{r, baseline(r.key), "baseline"};
+    if (r.state == "done") { v.expected = r.elapsed; v.expected_source = "measured"; }
+    else if (r.state == "active" && r.key == "fetch" && bytes.total && bytes.average) {
+      v.expected = r.elapsed.value_or(0.0) + (double)(bytes.total - bytes.done) / *bytes.average; v.expected_source = "measured rate";
+    } else if (r.state == "active" && r.key == "packages" && packages.total && avg) {
+      v.expected = r.elapsed.value_or(0.0) + (double)(packages.total - packages.done) / *avg; v.expected_source = "measured rate";
+    } else if (r.state == "skipped") v.expected.reset();
+    if (!v.expected) v.expected_source.clear();
+    s.stages.push_back(v);
+  }
+  s.phase = state.phase;
+  s.title = title(state, result);
+  s.elapsed = state.timeline.total();
+  s.stats = st.stats(rows, result, now);
+  const Ticker &t = state.ticker;
+  bool in_phase = (t.kind == "fetch" && state.phase == "fetch") || (t.kind == "install" && state.phase == "install");
+  s.ticker.kind = t.kind; s.ticker.current = t.current; s.ticker.total = t.total; s.ticker.serial = t.serial;
+  if (in_phase) { s.ticker.names.assign(t.names.begin(), t.names.end()); s.ticker.rate = t.rate(now); }
+  return s;
+}
+
 std::string Monitor::snapshot_json() const {
   Progress &st = const_cast<Progress &>(state);
   double now = clock_();
