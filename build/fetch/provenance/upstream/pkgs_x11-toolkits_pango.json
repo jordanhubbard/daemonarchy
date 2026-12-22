@@ -1,0 +1,13 @@
+{
+ "url": "https://download.gnome.org/sources/pango/1.57/pango-1.57.1.tar.xz",
+ "version": "1.57.1",
+ "license": "LGPL-2.1-or-later",
+ "origin": "x11-toolkits/pango",
+ "package": "//pkgs/x11-toolkits/pango",
+ "tarball_sha256": "e65d6d117080dc3aeeb7d8b4b3b518f7383aa2e6cfce23117c623cd624764c2f",
+ "imported_patches": [
+  "patches/patch-tests_fontsets_cantarell"
+ ],
+ "result_digest": "b3c235b96a316a005bf51edc08f2c2a9f8fb77d963d6063fd9b3151b8b7a58a7",
+ "dropped_build_files": []
+}
