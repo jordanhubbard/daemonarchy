@@ -1,4 +1,4 @@
-# mesa 26.2.2 (meson) with the port's patches. Replaces the ports graphics/mesa-libs and graphics/mesa-dri. FIRST STAGE: softpipe and virgl gallium drivers, no LLVM (no llvmpipe, iris, radeonsi, zink, Vulkan, OpenCL), Wayland platform only (no GLX/X11), glvnd on. Gives EGL, GBM and GLES2 for aquamarine and hyprland. The LLVM-based drivers (llvmpipe, iris, radeonsi, crocus) follow once an LLVM with llvm-config is in tree. Shader cache uses zlib only (no zstd root in tree yet). Build-time Python (mako, ply, pyyaml) and bison/flex only; none installed.
+# mesa 26.2.2 (meson) with the port's patches. Replaces the ports graphics/mesa-libs and graphics/mesa-dri. Gallium drivers softpipe, virgl and llvmpipe (LLVM 21.1.8 dylib in tree), plus iris on amd64 (mesa-clc and the precompiler built from libclc/llvm-spirv); no radeonsi, zink, Vulkan, OpenCL, Wayland platform only (no GLX/X11), glvnd on. Gives EGL, GBM and GLES2 for aquamarine and hyprland. The LLVM-based drivers (llvmpipe, iris, radeonsi, crocus) follow once an LLVM with llvm-config is in tree. Shader cache uses zlib only (no zstd root in tree yet). Build-time Python (mako, ply, pyyaml) and bison/flex only; none installed.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -14,7 +14,12 @@ S="$PWD/pkgs/graphics/mesa/src"
 mkdir -p "$TMPDIR/pc"
 printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
 export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload --auto-features=disabled -Dllvm=disabled -Dgallium-drivers=softpipe,virgl -Dvulkan-drivers= -Dplatforms=wayland -Dglx=disabled -Dxlib-lease=disabled -Dglvnd=enabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled -Dopengl=true -Dzstd=disabled -Dexpat=enabled -Dtools= -Dlmsensors=disabled -Dvalgrind=disabled -Dandroid-libbacktrace=disabled -Dmicrosoft-clc=disabled -Dintel-rt=disabled -Dbuild-tests=false
+# llvmpipe on both CPUs; iris (Intel, needs the mesa-clc and precompiler tools built from libclc, llvm-spirv and the LLVM dylib) on amd64
+case "$(uname -m)" in
+amd64|x86_64) DRV="softpipe,virgl,llvmpipe,iris"; CLC="-Dmesa-clc=enabled -Dprecomp-compiler=enabled -Dinstall-mesa-clc=false -Dinstall-precomp-compiler=false" ;;
+*) DRV="softpipe,virgl,llvmpipe"; CLC="" ;;
+esac
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload --auto-features=disabled -Dllvm=enabled -Dshared-llvm=enabled -Dgallium-drivers=$DRV $CLC -Dvulkan-drivers= -Dplatforms=wayland -Dglx=disabled -Dxlib-lease=disabled -Dglvnd=enabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled -Dopengl=true -Dzstd=disabled -Dexpat=enabled -Dtools= -Dlmsensors=disabled -Dvalgrind=disabled -Dandroid-libbacktrace=disabled -Dmicrosoft-clc=disabled -Dintel-rt=disabled -Dbuild-tests=false
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
 # FreeBSD keeps .pc files in libdata/pkgconfig
@@ -33,5 +38,6 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "26.2.2",
-    deps = ["//pkgs/graphics/libdrm", "//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2", "//pkgs/graphics/libglvnd", "//pkgs/devel/libpciaccess", "//pkgs/devel/libepoll-shim"],
+    tools = ["//pkgs/toolchain/llvm-libs", "//pkgs/devel/spirv-llvm-translator"],
+    deps = ["//pkgs/toolchain/llvm-libs", "//pkgs/devel/libclc", "//pkgs/devel/spirv-llvm-translator", "//pkgs/graphics/spirv-tools", "//pkgs/graphics/libdrm", "//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2", "//pkgs/graphics/libglvnd", "//pkgs/devel/libpciaccess", "//pkgs/devel/libepoll-shim"],
 )
