@@ -1,0 +1,12 @@
+{
+ "kind": "tarball",
+ "url": "https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/qtsvg-everywhere-src-6.11.3.tar.xz",
+ "sha256": "9bdf6fa4b5a2d91c3eaa2edd12263fdff0ae19d0ac25d3c99946cd4189a07123",
+ "strip_prefix": "qtsvg-everywhere-src-6.11.3",
+ "version": "6.11.3",
+ "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+ "origin": "graphics/qt6-svg (daemonarchy-ports eaf559d3b573a0936f66a261b264234de4fb0b22)",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "07679b4f4c84ec74e9fc92d6549eda1060be9a8380b73d9b8ff79d43ef467d16"
+}

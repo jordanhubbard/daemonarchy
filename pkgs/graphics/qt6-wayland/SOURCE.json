@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/qtwayland-everywhere-src-6.11.3.tar.xz",
+ "sha256": "7f6185eb6e7d75202c42dfaf18dc54ae96f2d9a7a265358d061a6f85366f6c97",
+ "strip_prefix": "qtwayland-everywhere-src-6.11.3",
+ "version": "6.11.3",
+ "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+ "origin": "graphics/qt6-wayland (daemonarchy-ports eaf559d3b573a0936f66a261b264234de4fb0b22)",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "ed792ff5ba8125dcb92d9b8b8e6bedc28b95c356d84582ca0c64e5b3434c5291"
+}
