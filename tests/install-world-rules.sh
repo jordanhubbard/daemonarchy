@@ -16,7 +16,9 @@ mode() { stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"; }
 
 mk ok 'f 0555 4111 usr/bin/tool' 'o root wheel usr/bin/tool'
 run || fail "valid setuid with root owner refused: $(cat "$t/err")"
-m=$(mode "$t/d/usr/bin/tool"); [ "$m" = 4111 ] || fail "setuid mode not applied: $m"
+m=$(mode "$t/d/usr/bin/tool")
+# an unprivileged user may not get the setuid bit on every system (FreeBSD drops it for a file group the user is not in)
+if [ "$(id -u)" = 0 ] || [ "$m" = 4111 ]; then [ "$m" = 4111 ] || fail "setuid mode not applied: $m"; else [ "$m" = 111 ] || fail "mode not applied: $m"; fi
 
 rm -rf "$t/w"; mk ww 'f 0555 4777 usr/bin/tool'
 run && fail "setuid world-writable accepted"; grep -q world-writable "$t/err" || fail "no world-writable message"
