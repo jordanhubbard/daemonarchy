@@ -1,0 +1,17 @@
+{
+ "url": "https://codeload.github.com/polkit-org/polkit/tar.gz/127",
+ "version": "127",
+ "license": "LGPL-2.0-or-later",
+ "origin": "sysutils/polkit",
+ "package": "//pkgs/sysutils/polkit",
+ "tarball_sha256": "9b7bc16f086479dcc626c575976568ba4a85d34297a750d8ab3d2e57f6d8b988",
+ "imported_patches": [
+  "patches/patch-docs_man_polkit.xml",
+  "patches/patch-src_polkit_polkitunixsession.c",
+  "patches/patch-src_polkitagent_polkitagenthelper-pam.c",
+  "patches/patch-src_polkitbackend_meson.build",
+  "patches/patch-src_polkitbackend_polkitbackendsessionmonitor.c"
+ ],
+ "result_digest": "37090d9cf316fcbb03abdf9a28e3b8497e771cdf86ec2f07f840b3922f81eefb",
+ "dropped_build_files": []
+}
