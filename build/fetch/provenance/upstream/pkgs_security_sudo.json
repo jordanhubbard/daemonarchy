@@ -1,0 +1,13 @@
+{
+ "package": "//pkgs/security/sudo",
+ "url": "https://www.sudo.ws/dist/sudo-1.9.17p2.tar.gz",
+ "version": "1.9.17p2",
+ "license": "ISC",
+ "origin": "security/sudo",
+ "tarball_sha256": "4a38a1ab3adb1199257edc2a7c4a2bd714665eb605b04368843b06dada2cfcfb",
+ "imported_patches": [
+  "patches/patch-plugins__sudoers__sudoers.in",
+  "patches/patch-scripts_install-sh"
+ ],
+ "result_digest": "ed2884405568c8eb0eb0a45727eb51ed404cf13dcc4821599a309748d3e76cc4"
+}

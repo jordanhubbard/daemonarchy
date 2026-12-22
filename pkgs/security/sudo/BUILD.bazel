@@ -1,0 +1,71 @@
+# sudo 1.9.17p2, unpacked in src/ (SOURCE.json) with the port's two patches pre-applied (FreeBSD-friendly sudoers comments; install-sh
+# that does not chown, so staging works unprivileged), built by upstream's own configure and make, staged under /usr.  Native
+# replacement of the port security/sudo.  Port Makefile read statically, option defaults AUDIT LOGSRVD PAM SSL: --with-env-editor
+# --with-ignore-dot --with-logfac=authpriv --with-logincap --with-long-otp-prompt --with-rundir=/var/run/sudo --with-tty-tickets,
+# --with-pam, --with-bsm-audit (base libbsm), --enable-openssl, log server built, LDFLAGS -lgcc.  No Python plugin, no LDAP, no
+# sssd, no Kerberos, no NLS.  Differences: --sysconfdir=/etc and a secure path with no /usr/local entries; OpenSSL from the in-tree
+# //pkgs/security/openssl:root; sudo.conf and sudo_logsrvd.conf are installed as .sample and no /etc/sudoers is installed (as the
+# port); /etc/pam.d/sudo.default is the port's pam.conf; the port's rc.d/sudo_logsrvd script is not carried (not a default service).
+# The stage cannot carry the setuid bit (a 4111 file is unreadable to Bazel and the output modes are normalized): mode 4111 and owner root:wheel must be
+# applied when the package is installed (the package manifest), not taken from the stage.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "sudo",
+    aliases = ["sudo"],
+    build_system = "gnu_configure",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/sudo-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+here="$(pwd)"
+cp -R pkgs/security/sudo/src "$W/src"
+cd "$W/src"
+chmod +x configure install-sh scripts/install-sh 2>/dev/null || true
+sleep 1; touch aclocal.m4 2>/dev/null || true; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +
+GM=gmake
+command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
+LDFLAGS="$LDFLAGS -lgcc" ./configure --prefix=/usr --mandir=/usr/share/man --sysconfdir=/etc \\
+    --with-env-editor --with-ignore-dot --with-logfac=authpriv --with-logincap --with-long-otp-prompt \\
+    --with-rundir=/var/run/sudo --with-secure-path-value=/sbin:/bin:/usr/sbin:/usr/bin --with-tty-tickets \\
+    --with-bsm-audit --with-pam --enable-openssl --disable-nls \\
+    >configure.log 2>&1 || { tail -40 configure.log; exit 1; }
+"$GM" -j"${JOBS:-4}" >make.log 2>&1 || { tail -40 make.log; exit 1; }
+"$GM" install DESTDIR="$OUT" >install.log 2>&1 || { tail -40 install.log; exit 1; }
+install -d "$OUT/etc/pam.d"
+install -m 0644 "$here/pkgs/security/sudo/pam.conf" "$OUT/etc/pam.d/sudo.default"
+mv "$OUT/etc/sudo.conf" "$OUT/etc/sudo.conf.sample"
+mv "$OUT/etc/sudo_logsrvd.conf" "$OUT/etc/sudo_logsrvd.conf.sample"
+rm -f "$OUT/etc/sudoers"
+for f in usr/bin/cvtsudoers usr/bin/sudoreplay usr/sbin/visudo usr/sbin/sudo_logsrvd usr/sbin/sudo_sendlog usr/libexec/sudo/*.so; do
+    strip "$OUT/$f" 2>/dev/null || true
+done
+find "$OUT" -name '*.la' -delete
+# libtool records the dependency roots' lib directories (a path inside the build tree) in RUNPATH; keep only the installed one.
+PY="$(command -v python3 || command -v python3.12 || command -v python3.11)"
+for f in "$OUT"/usr/libexec/sudo/*.so "$OUT"/usr/bin/* "$OUT"/usr/sbin/*; do
+    [ -f "$f" ] || continue
+    "$PY" -I - "$f" <<'PYEOF'
+import re, sys
+p = sys.argv[1]
+b = open(p, "rb").read()
+n = re.sub(rb"/usr/libexec/sudo:[^\\0]*", lambda m: b"/usr/libexec/sudo" + b"\\0" * (len(m.group(0)) - len("/usr/libexec/sudo")), b)
+if n != b:
+    open(p, "wb").write(n)
+PYEOF
+done
+""",
+    deps = ["//pkgs/security/openssl:root"],
+    origin = "security/sudo",
+    owner = "sudo",
+    pname = "sudo",
+    srcs = glob(["src/**"]) + ["pam.conf", "//build/rules:dep_env.sh"],
+    stratum = "system",
+    version = "1.9.17p2",
+)
