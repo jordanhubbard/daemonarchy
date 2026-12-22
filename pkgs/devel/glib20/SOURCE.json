@@ -1,0 +1,26 @@
+{
+ "kind": "tarball",
+ "url": "https://download.gnome.org/sources/glib/2.88/glib-2.88.3.tar.xz",
+ "sha256": "ab24d24e698dfa1e408b7bcdb508f4aafc906185a8b8ce72fdf79bbbdc9b383b",
+ "strip_prefix": "glib-2.88.3",
+ "version": "2.88.3",
+ "license": "LGPL-2.1-or-later",
+ "origin": "devel/glib20",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-gio_gresource-tool.c",
+  "patches/patch-gio_gunixmount.c",
+  "patches/patch-gio_gunixvolume.c",
+  "patches/patch-gio_meson.build",
+  "patches/patch-gio_xdgmime_xdgmime.c",
+  "patches/patch-glib_glib-unix.c",
+  "patches/patch-glib_gutils.c",
+  "patches/patch-glib_meson.build",
+  "patches/patch-glib_tests_utils-unisolated.c",
+  "patches/patch-meson.build",
+  "patches/patch-revert-8abf3a0"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "8979b6e096ba853fa96eeba057d74c71383afc8ea41e508ca2dd1bf9e71a7489"
+}
