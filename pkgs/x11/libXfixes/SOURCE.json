@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libXfixes-6.0.2.tar.xz",
+ "sha256": "39f115d72d9c5f8111e4684164d3d68cc1fd21f9b27ff2401b08fddfc0f409ba",
+ "strip_prefix": "libXfixes-6.0.2",
+ "version": "6.0.2",
+ "license": "MIT",
+ "origin": "x11/libXfixes",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "aeca79a8b9fc6a77b6a3984e7350840d2e94513e881881d2d30f0b054a844182"
+}

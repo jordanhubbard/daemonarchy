@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libXext-1.3.7.tar.xz",
+ "sha256": "6c643c7035cdacf67afd68f25d01b90ef889d546c9fcd7c0adf7c2cf91e3a32d",
+ "strip_prefix": "libXext-1.3.7",
+ "version": "1.3.7",
+ "license": "MIT",
+ "origin": "x11/libXext",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "8738c279827ef059349f501d926f325d3c1c06c4f27c93250ad611b185986edc"
+}
