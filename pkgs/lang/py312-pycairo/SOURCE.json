@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://files.pythonhosted.org/packages/source/p/pycairo/pycairo-1.29.1.tar.gz",
+ "sha256": "4fbd26b4af24c9787d84cf5448e34eb8dca064b732479aaecd03109520eebd5f",
+ "strip_prefix": "pycairo-1.29.1",
+ "version": "1.29.1",
+ "license": "LGPL-2.1-or-later",
+ "origin": "graphics/py-pycairo",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-cairo_meson.build"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "65134d3058204dcd5c0f8a6f8501022363198cf8aa888e73cc85c4bf9c2a9867"
+}
