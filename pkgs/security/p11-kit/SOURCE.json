@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/p11-glue/p11-kit/releases/download/0.26.5/p11-kit-0.26.5.tar.xz",
+ "sha256": "f2cc09111e44bf3fea58f023180b33acea90aa82d042d6fbb623fbc5ba033bb7",
+ "strip_prefix": "p11-kit-0.26.5",
+ "version": "0.26.5",
+ "license": "BSD-3-Clause",
+ "origin": "security/p11-kit",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "7a38c0c51f6bec2bf666bf052d7a240b5cd18a41cea808e6ebfc3eb8920af331"
+}

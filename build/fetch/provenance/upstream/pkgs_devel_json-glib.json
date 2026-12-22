@@ -1,0 +1,11 @@
+{
+ "url": "https://download.gnome.org/sources/json-glib/1.10/json-glib-1.10.8.tar.xz",
+ "version": "1.10.8",
+ "license": "LGPL-2.1-or-later",
+ "origin": "devel/json-glib",
+ "package": "//pkgs/devel/json-glib",
+ "tarball_sha256": "55c5c141a564245b8f8fbe7698663c87a45a7333c2a2c56f06f811ab73b212dd",
+ "imported_patches": [],
+ "result_digest": "7e4e08d7b7bc1ebb04a0e000b1065cd4e77e1b45e4d4f330b1e49a1d0e5b814c",
+ "dropped_build_files": []
+}
