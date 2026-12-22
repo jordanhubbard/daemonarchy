@@ -133,6 +133,32 @@ class Tree(unittest.TestCase):
         todo = [i for p in res["priorities"] for i in p.get("items", [])]
         self.assertNotIn("port:ports-mgmt/octopkg", todo)
 
+    def test_native_imports_resolve_without_the_index(self):
+        # a port origin that is in no index but has a native pkgs/<origin> directory with a BUILD file is imported; so is a
+        # moved-category port found by a unique name, a version alias, and a kernel module under drivers/; ambiguity is not guessed
+        for rel in ("pkgs/x11-wm/hypr/BUILD.bazel", "pkgs/net/moved/BUILD.bazel", "pkgs/a/dup/BUILD.bazel", "pkgs/b/dup/BUILD.bazel",
+                    "pkgs/lang/lua/BUILD.bazel", "drivers/brcm/BUILD.bazel"):
+            write(self.tree, rel, "")
+        write(self.tree, "pkgs/x11-wm/nobuild/README", "")
+        write(self.tree, "profiles/desktop.manifest.json", manifest("desktop", [
+            {"ref": "port:x11-wm/hypr"}, {"ref": "port:www/moved"}, {"ref": "port:lang/lua54"}, {"ref": "port:net/brcm-kmod"},
+            {"ref": "port:misc/dup"}, {"ref": "port:x11-wm/nobuild"}], includes=["base"]))
+        st = {x["ref"]: x["state"] for x in self.result()["roots"]}
+        self.assertEqual(st["port:x11-wm/hypr"], "imported")
+        self.assertEqual(st["port:www/moved"], "imported")
+        self.assertEqual(st["port:lang/lua54"], "imported")
+        self.assertEqual(st["port:misc/dup"], "unresolved")
+        self.assertEqual(st["port:x11-wm/nobuild"], "unresolved")
+        det = {x["ref"]: x["detail"] for x in self.result()["roots"]}
+        self.assertIn("pkgs/net/moved", det["port:www/moved"])
+
+    def test_kmod_resolves_under_drivers(self):
+        write(self.tree, "drivers/foo-kmod/BUILD.bazel", "")
+        write(self.tree, "profiles/desktop.manifest.json", manifest("desktop", [{"ref": "port:net/foo-kmod"}], includes=["base"]))
+        r = {x["ref"]: x for x in self.result()["roots"]}
+        self.assertEqual(r["port:net/foo-kmod"]["state"], "imported")
+        self.assertIn("drivers/foo-kmod", r["port:net/foo-kmod"]["detail"])
+
     def test_bad_input_is_an_error(self):
         os.remove(os.path.join(self.tree, "build/ports/ports_index.json"))
         self.assertEqual(cl.main(["--tree", self.tree]), 2)

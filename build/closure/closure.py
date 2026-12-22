@@ -190,6 +190,41 @@ def port_ref(inp, origin):
     return st, detail
 
 
+# Port origins that are a version alias of a differently named native package (the ports tree has a meta or versioned port; the
+# monorepo imports the one component it points at).  Each entry is checked for a BUILD file like any other candidate.
+NATIVE_ALIASES = {
+    "lang/lua54": "pkgs/lang/lua",  # pkgs/lang/lua builds Lua 5.4.8 (lua54, luac54, liblua-5.4)
+    "lang/python3": "pkgs/lang/python312",  # the ports meta port lang/python3 points at python312
+}
+
+
+def native_dir(inp, origin):
+    """The native pkgs/ (or drivers/) directory that provides a port origin, or None.
+
+    Mapping rule, first hit wins, and only a directory with a BUILD file counts: (1) pkgs/<origin> (category/name as in the ports
+    tree); (1b) an explicit alias for a version-alias origin (NATIVE_ALIASES); (2) drivers/<name> for kernel-module origins; (3) pkgs/<category>/<name> for the one category that holds a unique
+    directory called <name> (a port moved to another category while keeping its name). A name found in several categories is
+    ambiguous and is not guessed.
+    """
+    name = origin.rsplit("/", 1)[-1]
+    cands = ["pkgs/" + origin]
+    if origin in NATIVE_ALIASES:
+        cands.append(NATIVE_ALIASES[origin])
+    if is_kmod(origin):
+        cands.append("drivers/" + name)
+    for c in cands:
+        if build_file(os.path.join(inp.tree, c)):
+            return c
+    found = []
+    pk = os.path.join(inp.tree, "pkgs")
+    if os.path.isdir(pk):
+        for cat in sorted(os.listdir(pk)):
+            c = "pkgs/%s/%s" % (cat, name)
+            if build_file(os.path.join(inp.tree, c)):
+                found.append(c)
+    return found[0] if len(found) == 1 else None
+
+
 def port_state(inp, origin):
     ent = inp.ports.get(origin)
     if ent:
@@ -201,6 +236,9 @@ def port_state(inp, origin):
             if new == newb:
                 return PENDING, pkg
         return NOT_LANDED, "index converts it to %s but the package is not in the tree" % pkg
+    native = native_dir(inp, origin)
+    if native:
+        return IMPORTED, "%s (native import)" % native
     if origin in inp.src_wins:
         return SRC_WINS, "source component %s provides it (source wins over ports)" % inp.src_wins[origin]
     if inp.ports_tree and os.path.exists(os.path.join(inp.ports_tree, origin, "Makefile")):
