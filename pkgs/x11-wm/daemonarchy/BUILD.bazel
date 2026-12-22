@@ -31,8 +31,14 @@ install -m 0444 "$S/screensaver.txt" "$S/about.txt" "$OUT$SKEL/.config/omarchy/b
 install -m 0444 "$W/0-daemonarchy.jpg" "$OUT$SKEL/.config/omarchy/backgrounds/tokyo-night/"
 install -d "$OUT$SDDM"
 install -m 0444 "$W/logo.png" "$S/metadata.desktop" "$OUT$SDDM/"
+# the shared theme files are copied from the omarchy root (a link to ../omarchy would dangle in this stage)
+OM=""
+for d in $(echo "$DEP_ROOTS" | tr ':' ' '); do
+  [ -d "$d/usr/share/sddm/themes/omarchy" ] && OM="$d/usr/share/sddm/themes/omarchy"
+done
+[ -n "$OM" ] || { echo "omarchy root not found" >&2; exit 1; }
 for f in Main.qml theme.conf bullet.png entry.png entry-failed.png lock.png lock-failed.png; do
-  ln -s "../omarchy/$f" "$OUT$SDDM/$f"
+  install -m 0444 "$OM/$f" "$OUT$SDDM/$f"
 done
 install -d "$OUT$P/etc/sddm.conf.d" "$OUT$P/share/icons/hicolor/scalable/apps" "$OUT$P/bin"
 install -m 0444 "$S/20-daemonarchy-theme.conf" "$OUT$P/etc/sddm.conf.d/"
@@ -43,6 +49,7 @@ install -m 0444 "$S/omarchy-menu.jsonc" "$OUT$P/share/omarchy/vendor/"
 install -m 0444 "$W/bin/daemonarchy.cron" "$OUT$P/etc/cron.d/daemonarchy"
 echo 1.4.1 > "$OUT$P/share/daemonarchy/version"
 """,
+    deps = ["//pkgs/x11-wm/omarchy"],
     origin = "x11-wm/daemonarchy",
     owner = "desktop",
     pname = "daemonarchy",

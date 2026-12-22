@@ -83,7 +83,7 @@ install -m 0555 "$W/misc/seed-user" "$W/misc/audio-default" "$W/freebsdize" "$O$
 mkdir -p "$O$DATADIR/freebsd/patches" "$O$DATADIR/freebsd/bin"
 for p in "$here"/pkgs/x11-wm/omarchy/patches/patch-*; do install -m 0444 "$p" "$O$DATADIR/freebsd/patches/"; done
 install -m 0444 "$FB"/freebsd-bin/* "$O$DATADIR/freebsd/bin/"
-sed -i '' -E -e '1s@^#!(/usr/bin/env bash|/bin/bash)$@#!/usr/bin/bash@' -e "1s@^#!/usr/bin/env python3\$@#!$PYTHON_CMD@" "$O$DATADIR"/freebsd/bin/*
+sed -i '' -E -e '1s@^#!(/usr/bin/env bash|/bin/bash)$@#!/usr/bin/bash@' -e '1s@^#!/usr/bin/env python3$@#!/usr/bin/python3@' "$O$DATADIR"/freebsd/bin/*
 rm -f "$O$DATADIR"/freebsd/bin/*.bak
 install -m 0555 "$W/pdeathsig" "$W/session-reaper" "$O$P/libexec/omarchy/"
 for f in $GNU_COREUTILS; do ln -s "$LB/bin/g$f" "$O$P/libexec/omarchy/gnubin/$f"; done
@@ -92,7 +92,7 @@ for e in $GNU_OTHER; do ln -s "$LB/bin/${e#*:}" "$O$P/libexec/omarchy/gnubin/${e
 mkdir -p "$O$P/share/uwsm/env.d" "$O$P/share/wayland-sessions"
 install -m 0444 "$W/misc/env-freebsd" "$O$P/share/uwsm/env.d/05-omarchy-freebsd"
 install -m 0444 "$R/default/uwsm/env.d/10-omarchy" "$O$P/share/uwsm/env.d/10-omarchy"
-sed -e "s|^Exec=uwsm |Exec=$P/libexec/omarchy/compat/uwsm |" -e "s|^TryExec=uwsm\$|TryExec=$P/libexec/omarchy/compat/uwsm|" \
+sed -e "s|^Exec=uwsm |Exec=$P/libexec/omarchy/compat/uwsm |" -e 's|^TryExec=uwsm$|TryExec='"$P"'/libexec/omarchy/compat/uwsm|' \
     "$R/default/wayland-sessions/omarchy.desktop" > "$O$P/share/wayland-sessions/omarchy.desktop"
 chmod 444 "$O$P/share/wayland-sessions/omarchy.desktop"
 mkdir -p "$O$P/etc/profile.d" "$O$P/etc/pulse/client.conf.d" "$O$P/etc/polkit-1/rules.d"
