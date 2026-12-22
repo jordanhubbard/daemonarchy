@@ -1,0 +1,13 @@
+{
+ "url": "https://cairographics.org/releases/cairo-1.18.2.tar.xz",
+ "version": "1.18.2",
+ "license": "LGPL-2.1-only OR MPL-1.1",
+ "origin": "graphics/cairo",
+ "package": "//pkgs/graphics/cairo",
+ "tarball_sha256": "a62b9bb42425e844cc3d6ddde043ff39dbabedd1542eba57a2eb79f85889d45a",
+ "imported_patches": [
+  "patches/cairo-cff-local-subs.patch"
+ ],
+ "result_digest": "adfa496430672c0a5d01335dac86034332bdc843a194a464939245727dc17fd2",
+ "dropped_build_files": []
+}
