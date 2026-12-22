@@ -90,6 +90,8 @@ struct LuaScene::Impl {
   int ops = 0;
   std::string last_error;
   bool oom = false;
+  std::vector<davisual_util::Json> win_ops;
+  int win_refs = 0;
 };
 
 static LuaScene::Impl* impl_of(lua_State* L) {
@@ -253,6 +255,67 @@ static int l_canvas_index(lua_State* L) {
   lua_getfield(L, -1, key);
   return 1;
 }
+
+
+// ---- windows ----
+using davisual_util::Json;
+static void push_json(lua_State* L, const Json& v, int depth = 0) {
+  if (depth > 6) { lua_pushnil(L); return; }
+  switch (v.type()) {
+    case Json::Bool: lua_pushboolean(L, v.as_bool()); break;
+    case Json::Int: lua_pushinteger(L, static_cast<lua_Integer>(v.as_int())); break;
+    case Json::Double: lua_pushnumber(L, v.as_double()); break;
+    case Json::String: lua_pushstring(L, v.as_string().c_str()); break;
+    case Json::Array:
+      lua_createtable(L, static_cast<int>(v.arr().size()), 0);
+      for (size_t i = 0; i < v.arr().size(); ++i) { push_json(L, v.arr()[i], depth + 1); lua_rawseti(L, -2, static_cast<int>(i) + 1); }
+      break;
+    case Json::Object:
+      lua_createtable(L, 0, static_cast<int>(v.obj().size()));
+      for (auto& kv : v.obj()) { push_json(L, kv.second, depth + 1); lua_setfield(L, -2, kv.first.c_str()); }
+      break;
+    default: lua_pushnil(L);
+  }
+}
+static int win_queue(lua_State* L, Json op, bool with_ref) {
+  LuaScene::Impl* im = impl_of(L);
+  if (im->win_ops.size() >= 32) return luaL_error(L, "too many window requests");
+  int ref = 0;
+  if (with_ref) { ref = ++im->win_refs; op["ref"] = ref; }
+  im->win_ops.push_back(op);
+  if (with_ref) lua_pushinteger(L, ref); else lua_pushnil(L);
+  return 1;
+}
+static Json win_op(const char* verb) { Json o = Json::object(); o["op"] = verb; return o; }
+static int w_open(lua_State* L) {
+  Json o = win_op("open");
+  luaL_checktype(L, 1, LUA_TTABLE);
+  lua_getfield(L, 1, "cols"); o["cols"] = static_cast<long long>(lua_isinteger(L, -1) ? lua_tointeger(L, -1) : -1); lua_pop(L, 1);
+  lua_getfield(L, 1, "rows"); o["rows"] = static_cast<long long>(lua_isinteger(L, -1) ? lua_tointeger(L, -1) : -1); lua_pop(L, 1);
+  lua_getfield(L, 1, "title"); if (lua_type(L, -1) == LUA_TSTRING) o["title"] = std::string(lua_tostring(L, -1)); lua_pop(L, 1);
+  return win_queue(L, o, true);
+}
+static int w_wid(lua_State* L, const char* verb) {
+  Json o = win_op(verb);
+  o["w"] = static_cast<long long>(luaL_checkinteger(L, 1));
+  return win_queue(L, o, true);
+}
+static int w_close(lua_State* L) { return w_wid(L, "close"); }
+static int w_select(lua_State* L) { return w_wid(L, "select"); }
+static int w_resize(lua_State* L) {
+  Json o = win_op("resize");
+  o["w"] = static_cast<long long>(luaL_checkinteger(L, 1));
+  o["cols"] = static_cast<long long>(luaL_checkinteger(L, 2));
+  o["rows"] = static_cast<long long>(luaL_checkinteger(L, 3));
+  return win_queue(L, o, true);
+}
+static int w_title(lua_State* L) {
+  Json o = win_op("title");
+  o["w"] = static_cast<long long>(luaL_checkinteger(L, 1));
+  o["title"] = std::string(luaL_checkstring(L, 2));
+  return win_queue(L, o, false);
+}
+static int w_list(lua_State* L) { return win_queue(L, win_op("list"), true); }
 
 // ---- audio ----
 static const char* first_string(lua_State* L) {
@@ -565,6 +628,10 @@ static void push_ctx(lua_State* L, LuaScene::Impl* im, Context& ctx) {
     set_fn(L, -1, "cue", l_cue);
     set_fn(L, -1, "blip", l_ctx_blip);
     lua_setfield(L, -2, "audio");
+    lua_newtable(L);
+    set_fn(L, -1, "open", w_open); set_fn(L, -1, "close", w_close); set_fn(L, -1, "resize", w_resize);
+    set_fn(L, -1, "select", w_select); set_fn(L, -1, "set_title", w_title); set_fn(L, -1, "list", w_list);
+    lua_setfield(L, -2, "windows");
     lua_pushstring(L, ctx.caps->depth.c_str()); lua_setfield(L, -2, "depth");
     lua_pushboolean(L, ctx.caps->unicode); lua_setfield(L, -2, "unicode");
     lua_pushboolean(L, ctx.caps->console); lua_setfield(L, -2, "console");
@@ -696,6 +763,66 @@ std::vector<std::string> LuaScene::plain_lines(Context& ctx) {
   }
   lua_pop(L, 1);
   return out;
+}
+
+std::vector<Json> LuaScene::take_window_ops() {
+  std::vector<Json> out;
+  out.swap(impl_->win_ops);
+  return out;
+}
+
+// Calls scene[hook](self, args..., ctx); `push_args` pushes the middle arguments and returns their count.
+template <class F>
+static void call_hook(LuaScene& s, LuaScene::Impl* im, Context& ctx, const char* hook, F push_args) {
+  if (!s.loaded() || im->scene_ref == LUA_NOREF) return;
+  lua_State* L = s.state();
+  im->ctx = &ctx;
+  lua_rawgeti(L, LUA_REGISTRYINDEX, im->scene_ref);
+  lua_getfield(L, -1, hook);
+  if (lua_isfunction(L, -1)) {
+    lua_pushvalue(L, -2);
+    int n = push_args(L);
+    push_ctx(L, im, ctx);
+    if (!guarded(L, im, n + 2, 0)) fail_scene(s, im);
+  } else lua_pop(L, 1);
+  lua_pop(L, 1);
+}
+
+void LuaScene::window_events(const std::vector<Json>& events, Context& ctx) {
+  for (auto& e : events) call_hook(*this, impl_.get(), ctx, "on_window_event", [&](lua_State* L) { push_json(L, e); return 1; });
+}
+void LuaScene::window_input(int wid, const std::vector<std::string>& actions, Context& ctx) {
+  call_hook(*this, impl_.get(), ctx, "window_actions", [&](lua_State* L) {
+    lua_pushinteger(L, wid);
+    lua_createtable(L, static_cast<int>(actions.size()), 0);
+    for (size_t i = 0; i < actions.size(); ++i) { lua_pushstring(L, actions[i].c_str()); lua_rawseti(L, -2, static_cast<int>(i) + 1); }
+    return 2;
+  });
+}
+bool LuaScene::draw_window(Canvas& canvas, int wid, Context& ctx) {
+  Impl* im = impl_.get();
+  if (!loaded() || im->scene_ref == LUA_NOREF) return false;
+  lua_State* L = L_;
+  im->ctx = &ctx;
+  lua_rawgeti(L, LUA_REGISTRYINDEX, im->scene_ref);
+  lua_getfield(L, -1, "draw_window");
+  if (!lua_isfunction(L, -1)) { lua_pop(L, 2); return false; }
+  lua_pushvalue(L, -2);
+  Canvas** ud = static_cast<Canvas**>(lua_newuserdatauv(L, sizeof(Canvas*), 0));
+  *ud = &canvas;
+  luaL_setmetatable(L, CANVAS_MT);
+  lua_pushvalue(L, -1);
+  int ref = luaL_ref(L, LUA_REGISTRYINDEX);
+  lua_pushinteger(L, wid);
+  push_ctx(L, im, ctx);
+  bool ok = guarded(L, im, 4, 0);
+  lua_rawgeti(L, LUA_REGISTRYINDEX, ref);
+  *static_cast<Canvas**>(lua_touserdata(L, -1)) = nullptr;
+  lua_pop(L, 1);
+  luaL_unref(L, LUA_REGISTRYINDEX, ref);
+  if (!ok) fail_scene(*this, im);
+  lua_pop(L, 1);
+  return ok;
 }
 
 bool LuaScene::run_script(const std::string& path, std::string* error) {

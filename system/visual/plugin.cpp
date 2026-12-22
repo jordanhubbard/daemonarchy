@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "plugin.hpp"
+#include "windows.hpp"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -289,6 +290,7 @@ RemoteScene::RemoteScene(const Plugin& p, std::string child_path) : plugin_(p), 
   if (p.min_size.first || p.min_size.second) min_size = p.min_size;
 }
 RemoteScene::~RemoteScene() { stop(); }
+void RemoteScene::set_backend(std::unique_ptr<windows::Backend> b) { backend_ = std::move(b); }
 
 void RemoteScene::fail(const std::string& reason) {
   failure = reason;
@@ -298,6 +300,7 @@ void RemoteScene::fail(const std::string& reason) {
 }
 
 void RemoteScene::stop() {
+  if (windows_) windows_->close_all();
   if (pid_ > 0) {
     kill(pid_, SIGKILL);
     int st = 0;
@@ -346,6 +349,16 @@ void RemoteScene::start(Context& ctx) {
   pid_ = pid;
   in_fd_ = to_child[1];
   out_fd_ = from_child[0];
+  if (plugin_.has("window")) {
+    if (!backend_) {
+      Env env;
+      if (const char* t = std::getenv("TMUX")) env["TMUX"] = t;
+      size_t slash = child_path_.rfind('/');
+      std::string viewer = (slash == std::string::npos ? std::string(".") : child_path_.substr(0, slash)) + "/daemonarchy-window-view";
+      backend_ = windows::choose_backend(*ctx.caps, env, "tmux", viewer);
+    }
+    windows_ = std::make_unique<windows::WindowManager>(backend_.get(), true, plugin_.limits.windows);
+  }
 }
 
 static bool write_all(int fd, const std::string& s) {
@@ -368,6 +381,23 @@ void RemoteScene::update(double dt, Context& ctx, const std::vector<std::string>
   tick["a"] = a;
   tick["w"] = ctx.width();
   tick["h"] = ctx.height();
+  if (windows_) {
+    windows_->primary_cols = ctx.width();
+    windows_->primary_rows = ctx.height();
+    Json wa = Json::object();
+    for (auto& kv : windows_->poll()) {
+      Json l = Json::array();
+      for (auto& x : kv.second) l.push(x);
+      wa[std::to_string(kv.first)] = l;
+    }
+    tick["wa"] = wa;
+    Json ev = Json::array();
+    for (auto& e : windows_->take_events()) ev.push(e);
+    tick["ev"] = ev;
+    Json ws = Json::object();
+    for (auto& kv : windows_->sizes()) { Json sz = Json::array(); sz.push(kv.second.first); sz.push(kv.second.second); ws[std::to_string(kv.first)] = sz; }
+    tick["ws"] = ws;
+  }
   if (!write_all(in_fd_, tick.dump() + "\n")) return fail("plugin exited");
   auto deadline = std::chrono::steady_clock::now() + std::chrono::duration<double>(budget * 3);
   // read one line
@@ -398,6 +428,19 @@ void RemoteScene::update(double dt, Context& ctx, const std::vector<std::string>
   if (reply.has("e")) return fail("plugin raised " + reply.get("e").str().substr(0, 40));
   if (!decode_frame(reply, ctx.width(), ctx.height(), &frame_)) return fail("malformed frame");
   has_frame_ = true;
+  if (windows_) {
+    windows_->handle(reply.get("o"));
+    std::map<int, FrameRows> frames;
+    auto sizes = windows_->sizes();
+    for (auto& kv : reply.get("F").obj()) {
+      int wid = std::atoi(kv.first.c_str());
+      auto sz = sizes.find(wid);
+      FrameRows rows;
+      if (sz == sizes.end() || !decode_frame(kv.second, sz->second.first, sz->second.second, &rows)) continue;
+      frames[wid] = std::move(rows);
+    }
+    windows_->set_frames(frames);
+  }
   if (plugin_.has("audio")) {
     int n = 0;
     for (auto& c : reply.get("c").arr()) if (c.is_string() && n++ < 16) ctx.audio->cue(c.as_string());
@@ -416,6 +459,14 @@ void RemoteScene::draw(Canvas& canvas, Context&) {
   if (!has_frame_) return;
   for (size_t y = 0; y < frame_.size(); ++y)
     for (auto& run : frame_[y]) canvas.put(run.x, static_cast<int>(y), run.text, run.style);
+  if (windows_) {
+    auto* in = dynamic_cast<windows::InlineBackend*>(backend_.get());
+    if (in) {
+      std::vector<const windows::Window*> ws;
+      for (auto& kv : windows_->windows) ws.push_back(kv.second.get());
+      in->compose(canvas, ws);
+    }
+  }
 }
 
 RunResult run_plugin(const Plugin& plugin, Capabilities& caps, std::ostream& out, Source& source, RunOptions options, const std::string& child_path) {
