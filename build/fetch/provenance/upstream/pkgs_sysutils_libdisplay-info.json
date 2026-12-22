@@ -1,0 +1,11 @@
+{
+ "url": "https://gitlab.freedesktop.org/emersion/libdisplay-info/-/archive/0.4.0/libdisplay-info-0.4.0.tar.bz2",
+ "version": "0.4.0",
+ "license": "MIT",
+ "origin": "sysutils/libdisplay-info",
+ "package": "//pkgs/sysutils/libdisplay-info",
+ "tarball_sha256": "5b88699ca21dceb10ab8fb1b41d1cbd9eabeb3b775e11e86ce9d7d6a3158a318",
+ "imported_patches": [],
+ "result_digest": "0f5616ac0e4296203ea69561232429f5de92076845ae603cf2330a0fe80447d1",
+ "dropped_build_files": []
+}

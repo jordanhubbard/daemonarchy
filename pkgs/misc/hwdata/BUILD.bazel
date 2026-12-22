@@ -13,7 +13,7 @@ S=pkgs/misc/hwdata/src
 d="$STAGE_OUT/$PREFIX/share/hwdata"
 mkdir -p "$d" "$STAGE_OUT/$PREFIX/libdata/pkgconfig"
 for f in pci.ids usb.ids oui.txt iab.txt pnp.ids; do install -m 0644 "$S/$f" "$d/$f"; done
-sed -e 's|@prefix@|/usr|' -e 's|@datadir@|/usr/share|' -e 's|@pkgdatadir@|/usr/share/hwdata|' -e 's|@NAME@|hwdata|' -e 's|@VERSION@|0.412|' \
+sed -e 's|@prefix@|/usr|' -e 's|@datadir@|${prefix}/share|' -e 's|@pkgdatadir@|${prefix}/share/hwdata|' -e 's|@NAME@|hwdata|' -e 's|@VERSION@|0.412|' \
     "$S/hwdata.pc.in" > "$STAGE_OUT/$PREFIX/libdata/pkgconfig/hwdata.pc"
 """,
     origin = "misc/hwdata",
