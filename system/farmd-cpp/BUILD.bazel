@@ -2,8 +2,8 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
-# farmd in C++17 (docs/roadmap/farm-service.md, language decision). No third-party code; POSIX only. The Python tree in
-# system/farmd/ is the behavioral reference until this one passes the same scenarios.
+# farmd in C++17 (docs/roadmap/farm-service.md, language decision). No third-party code; POSIX only.
+
 COPTS = ["-std=c++17", "-Wall", "-Wextra"]
 
 cc_library(
