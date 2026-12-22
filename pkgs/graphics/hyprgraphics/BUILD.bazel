@@ -16,7 +16,7 @@ printf 'prefix=/usr\\nlibdir=${prefix}/lib\\nincludedir=${prefix}/include\\nName
 PKG_CONFIG_PATH="$TMPDIR/zpc:$PKG_CONFIG_PATH"; PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"; export PKG_CONFIG_PATH PKG_CONFIG_LIBDIR
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/graphics/hyprgraphics/src"
-cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DBUILD_TESTING=OFF
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DCMAKE_C_FLAGS="${CPPFLAGS:-}" -DCMAKE_CXX_FLAGS="${CPPFLAGS:-}"
 cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
 # FreeBSD keeps .pc files in libdata/pkgconfig
