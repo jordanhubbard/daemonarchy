@@ -1,0 +1,13 @@
+{
+ "url": "https://www.lua.org/ftp/lua-5.5.1.tar.gz",
+ "version": "5.5.1",
+ "license": "MIT",
+ "origin": "lang/lua55",
+ "package": "//pkgs/lang/lua55",
+ "tarball_sha256": "1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce",
+ "imported_patches": [
+  "patches/patch-src_Makefile"
+ ],
+ "result_digest": "e343f2dd14d9ef0cc7edcf57b306ed3f3da4cce91efb9837c309165d635ac6af",
+ "dropped_build_files": []
+}

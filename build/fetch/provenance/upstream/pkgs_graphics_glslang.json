@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/KhronosGroup/glslang/tar.gz/16.6.0",
+ "version": "16.6.0",
+ "license": "BSD-3-Clause",
+ "origin": "graphics/glslang",
+ "package": "//pkgs/graphics/glslang",
+ "tarball_sha256": "9c09b901149c729df745057dafa815278aaa101b84d2b6e14f16a42de52f97f2",
+ "imported_patches": [],
+ "result_digest": "bb9bc2043e9090c9a15c683c778c61c1851f1a2fabcc00f5f6ce06ccdf228f57",
+ "dropped_build_files": []
+}
