@@ -14,8 +14,32 @@ import re
 import sys
 
 
+def taxonomy(root):
+    """pre-rename component path -> its pkgs/<category>/<name> path (build/fetch/taxonomy-map.tsv), longest prefix first."""
+    mp = {}
+    path = os.path.join(root, "build/fetch/taxonomy-map.tsv")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            next(f, None)
+            for line in f:
+                c = line.rstrip("\n").split("\t")
+                if len(c) > 1 and c[1]:
+                    mp[c[0]] = c[1]
+    return mp
+
+
+def renamed(pkg, mp):
+    parts = pkg.split("/")
+    for n in (3, 2, 1):
+        if "/".join(parts[:n]) in mp:
+            return "/".join([mp["/".join(parts[:n])]] + parts[n:])
+    return pkg
+
+
 def source_dirs(root):
-    """new package dir -> the directory it came from, from the provenance of every import."""
+    """current package dir -> the directory it came from, from the provenance of every import (which records the
+    path before the taxonomy rename, so it is translated through the rename map)."""
+    mp = taxonomy(root)
     out = {}
     for tsv in glob.glob(os.path.join(root, "build/fetch/provenance/*/*.tsv")):
         with open(tsv, encoding="utf-8") as f:
@@ -24,7 +48,7 @@ def source_dirs(root):
                     continue
                 cols = line.rstrip("\n").split("\t")
                 if len(cols) >= 2 and os.path.basename(cols[0]) in ("BUILD.bazel", "BUILD"):
-                    out[os.path.dirname(cols[0])] = os.path.dirname(cols[1])
+                    out[renamed(os.path.dirname(cols[0]), mp)] = os.path.dirname(cols[1])
     return out
 
 

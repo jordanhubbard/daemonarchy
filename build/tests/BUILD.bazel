@@ -435,3 +435,14 @@ sh_test(
         "//pkgs/security/sshd-auth:sshd-auth",
     ],
 )
+
+sh_test(
+    name = "gen_nix_components_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_gen_nix_components.py"],
+    data = [
+        "test_gen_nix_components.py",
+        "//build/nix:check_nix.py",
+        "//build/nix:gen_nix_components.py",
+    ],
+)
