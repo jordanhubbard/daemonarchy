@@ -201,14 +201,32 @@ touch %s/done
 """ % (tree, rundir, " ".join(flags), rundir, rundir, rundir, rundir, rundir)
 
 
+def submit_farmd(cfg, worker, rundir, run_id):
+    """Run run.sh through the worker's farmd (queued with back-pressure, cancellable) when the worker has a "farmd"
+    endpoint (e.g. http://127.0.0.1:17391 through an ssh tunnel). Returns False to fall back to the ssh path: no
+    endpoint, farmd unreachable (farmctl exit 4) or refusing work (exit 3). run.sh always ends by touching "done", so
+    a task that ran at all is finished once farmctl returns."""
+    endpoint = worker.get("farmd")
+    if not endpoint:
+        return False
+    cmd = [cfg.get("farmctl", "farmctl"), "--endpoint", endpoint, "task", "submit", "--label", "farm.run=" + run_id,
+           "--wait", "sh", "cd %s && exec sh run.sh" % rundir]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode in (3, 4):
+        print("%s: farmd unavailable (exit %d), using ssh" % (worker["name"], r.returncode), file=sys.stderr)
+        return False
+    return True
+
+
 def run_one(cfg, worker, commit, run_id, targets, mode, poll):
     rundir, script = run_script(cfg, worker, commit, run_id, targets, mode)
     rsh(worker, "mkdir -p %s" % rundir)
     for name, body in (("targets.txt", "\n".join(targets) + "\n"), ("run.sh", script)):
         cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote("cat > %s/%s" % (rundir, name))]
         subprocess.run(cmd, input=body, text=True, check=True, capture_output=True)
-    # shell expands $HOME inside run.sh's flags; nohup detaches the build from this ssh session
-    rsh(worker, "cd %s && nohup sh run.sh >/dev/null 2>&1 </dev/null & echo started" % rundir)
+    if not submit_farmd(cfg, worker, rundir, run_id):
+        # shell expands $HOME inside run.sh's flags; nohup detaches the build from this ssh session
+        rsh(worker, "cd %s && nohup sh run.sh >/dev/null 2>&1 </dev/null & echo started" % rundir)
     while rsh(worker, "test -f %s/done" % rundir, check=False).returncode != 0:
         time.sleep(poll)
     f = lambda n: rsh(worker, "cat %s/%s" % (rundir, n), check=False).stdout

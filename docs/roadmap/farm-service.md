@@ -13,6 +13,44 @@ when it cannot, and lets the requester move on to another worker. It is remote c
 designed as such: every endpoint except a health probe needs authentication, tasks run from an allowlist, and an update is
 installed only after a signature or pinned digest check.
 
+## Using the farm (agent quick start)
+
+Every worker runs `farmd` on `127.0.0.1:7391`. Reach it from your controller through an ssh tunnel that you keep open
+(the worker list, jump hosts and key paths live in your untracked fleet config, never in the repository):
+
+    ssh -N -L 17391:127.0.0.1:7391 WORKER-SSH-ARGS &        # one tunnel per worker, any free local port
+    export FARMD_ENDPOINT=http://127.0.0.1:17391             # or pass --endpoint to every farmctl call
+
+Put your sources on the worker (the same `git archive ... | ssh ... tar -x` that `scripts/fleet/farm.py sync` does), then
+submit a Bazel job. The `bazel` kind takes the workspace directory first and Bazel's own arguments after it; give your
+own `--output_user_root` so you never share a Bazel server with another agent:
+
+    farmctl task submit --label owner=me bazel /home/USER/bz/mytree \
+        --output_user_root=/home/USER/bz/mytree-out test --config=freebsd //pkgs/archivers/gzip/...
+    # prints the task id; add --wait to block until it ends (exit 0 succeeded, 6 failed or cancelled)
+
+    farmctl task get ID            # state, exit code, resource usage
+    farmctl task logs ID -f        # the build log, following until the task ends
+    farmctl task list --state running
+    farmctl task cancel ID         # queued or running; kills only that task's own process group
+    farmctl status                 # utilization, running/max, backlog length/max, accepting or DRAINING
+
+Always use `--json` in scripts. Exit codes of `farmctl`: 0 ok, 1 error, 2 usage, **3 back-pressure**, 4 unreachable,
+5 not found, 6 task did not succeed.
+
+**Exit 3 means the worker said no, on purpose.** It answered 429 (its backlog is full) or 503 (it is overloaded or
+draining) with `Retry-After` and its utilization. Nothing was queued and nothing was lost. Do not retry in a loop on the
+same worker: submit to another worker, or wait the `Retry-After` seconds. Exit 4 means the worker is unreachable
+(tunnel down or farmd stopped); treat it like exit 3 and move on. Queued tasks run strictly in the order accepted within a
+priority, so a task is never starved by one submitted later. `scripts/fleet/farm.py` does all of this for its runs: a
+worker with a `farmd` endpoint in the config gets its run through farmd, and on exit 3 or 4 it falls back to the old
+ssh path.
+
+Tasks have default limits of four hours wall time and 2 GiB of memory (at most eight hours and 4 GiB); a task that
+exceeds its limit is killed and marked failed with the reason in `error`. Task directories under the worker's
+`~/farmd/state/tasks/` are garbage collected after three days; farmd deletes only directories it created. Deploying or
+refreshing a worker is `scripts/fleet/farmd-deploy.sh NODE MAXRUN BINDIR -- SSH-COMMAND...`.
+
 ## Requirements as built
 
 | # | Requirement | Where |
