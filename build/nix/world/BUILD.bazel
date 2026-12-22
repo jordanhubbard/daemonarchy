@@ -21,6 +21,7 @@ exports_files([
     "defs.bzl",
     "default.nix.tpl",
     "image.bzl",
+    "install-world.sh",
     "install.nix.tpl",
 ])
 

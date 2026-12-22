@@ -32,14 +32,20 @@ for o in $outs; do
   if [ -n "$NO_NIX" ]; then m=$o/install.list; F=$o/files; else m=$o/nix-support/install-manifest; F=$o; fi
   while read -r k a b c; do
     case $k in
-    f) mkdir -p "$D/${c%/*}"; rm -f "$D/$c"; cp "$F/$c" "$D/$c"; chmod "$b" "$D/$c" ;;
+    f) # a setuid or setgid file that is world-writable is refused, as the installer (dnix) does
+       mo=$((0$b))
+       if [ $((mo & 3072)) -ne 0 ] && [ $((mo & 2)) -ne 0 ]; then echo "$m: $c mode $b is setuid/setgid and world-writable" >&2; exit 1; fi
+       mkdir -p "$D/${c%/*}"; rm -f "$D/$c"; cp "$F/$c" "$D/$c"; chmod "$b" "$D/$c" ;;
     esac
   done < "$m"
   while read -r k a b c; do
     case $k in
     h) mkdir -p "$D/${a%/*}"; ln -f "$D/$b" "$D/$a" ;;
     s) mkdir -p "$D/${a%/*}"; rm -f "$D/$a"; ln -s "$b" "$D/$a" ;;
-    o) # o <owner> <group> <dest>: owner at install time (the store keeps none); chown clears setuid, so restore the mode
+    o) # o <owner> <group> <dest>: only for a file this package installs (an f row of the same manifest), owner root
+       [ "$a" = root ] || [ "$a" = 0 ] || { echo "$m: owner of $c must be root, not $a" >&2; exit 1; }
+       grep -q "^f [0-7]* [0-7]* $c\$" "$m" || { echo "$m: ownership for $c, which this package does not install" >&2; exit 1; }
+       # o <owner> <group> <dest>: owner at install time (the store keeps none); chown clears setuid, so restore the mode
        if [ "$(id -u)" = 0 ]; then
          mo=$(stat -f '%Lp' "$D/$c" 2>/dev/null || stat -c '%a' "$D/$c"); chown "$a:$b" "$D/$c" && chmod "$mo" "$D/$c"
        fi ;;
