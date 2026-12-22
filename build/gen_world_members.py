@@ -49,8 +49,9 @@ def query(bazel, extra, expr):
     return {l.strip() for l in p.stdout.splitlines() if l.startswith("//")}
 
 
-def read_exclusions(path=EXCLUSIONS):
+def read_exclusions(path=None):
     """label -> reason. A line is `//pkg:name  # reason`; `//pkg/...` excludes a whole package tree; a line with `*` is an fnmatch pattern on the label."""
+    path = path or EXCLUSIONS  # looked up at call time: tests and callers repoint the module variable
     exact, trees, globs = {}, [], []
     with open(path, encoding="utf-8") as f:
         for line in f:
