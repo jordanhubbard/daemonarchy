@@ -1,0 +1,27 @@
+From db8bb8d489c55f9e8993c1c77c11e11268ef55dc Mon Sep 17 00:00:00 2001
+From: Siva Mahadevan <me@svmhdvn.name>
+Date: Tue, 26 May 2026 12:07:28 -0400
+Subject: [PATCH] pipewire: use EBADF in pw_load_spa_handle
+
+This is defined in POSIX and is more portable
+than the linux-specific EBADFD.
+---
+ src/pipewire/pipewire.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/pipewire/pipewire.c b/src/pipewire/pipewire.c
+index f7adf6670..0eb330028 100644
+--- src/pipewire/pipewire.c
++++ src/pipewire/pipewire.c
+@@ -320,7 +320,7 @@ struct spa_handle *pw_load_spa_handle(const char *lib,
+ error:
+ 	pw_log_error("load lib: pw_init() was not called");
+ 	pthread_mutex_unlock(&support_lock);
+-	errno = EBADFD;
++	errno = EBADF;
+ 	return NULL;
+ }
+ 
+-- 
+GitLab
+
