@@ -1,0 +1,11 @@
+{
+ "url": "https://www.x.org/releases/individual/lib/libxcb-1.17.0.tar.xz",
+ "version": "1.17.0",
+ "license": "MIT",
+ "origin": "x11/libxcb",
+ "package": "//pkgs/x11/libxcb",
+ "tarball_sha256": "599ebf9996710fea71622e6e184f3a8ad5b43d0e5fa8c4e407123c88a59a6d55",
+ "imported_patches": [],
+ "result_digest": "75b649c27994032ee927a210e50017e40de468f78c0aa3715e9c09bf5669e954",
+ "dropped_build_files": []
+}
