@@ -1,0 +1,24 @@
+load("//pkgs/toolchain/clang:llvm.bzl", "llvm_prog")
+
+# usr.bin/clang/llvm-cov/Makefile, read by hand (lib/clang/gen_bazel.py style): PROG_CXX=llvm-cov, SRCDIR=llvm/tools/llvm-cov, the 12 SRCS below,
+# linked as the non-bootstrap llvm.prog.mk does (private LLVM libraries, libz, libprivatezstd, execinfo, tinfow, pthread, C++ runtime).
+
+llvm_prog(
+    name = "llvm-cov",
+    kind = "llvm",
+    srcs = [
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/CodeCoverage.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/CoverageExporterJson.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/CoverageExporterLcov.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/CoverageFilters.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/CoverageReport.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/CoverageSummaryInfo.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/SourceCoverageView.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/SourceCoverageViewHTML.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/SourceCoverageViewText.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/TestingSupport.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/gcov.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-cov/llvm-cov.cpp",
+    ],
+    visibility = ["//visibility:public"],
+)

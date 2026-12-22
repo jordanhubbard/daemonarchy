@@ -160,7 +160,7 @@ class ReimportTests(unittest.TestCase):
                         continue
                     cols = line.split("\t")
                     new, old = cols[0], cols[1]
-                    if old.startswith(("contrib/", "crypto/", "lib/libcompiler_rt/")):
+                    if old.startswith(("contrib/", "crypto/", "lib/libcompiler_rt/", "lib/clang/", "lib/libclang_rt/", "lib/liblua/", "libexec/rtld-elf/", "usr.bin/clang/")):
                         self.assertEqual(pm.map("daemonarchy-src", old), new, old)
                         checked += 1
         self.assertGreater(checked, 0)
@@ -173,6 +173,7 @@ class ReimportTests(unittest.TestCase):
         write_tsv(os.path.join(d.name, "taxonomy-map.tsv"), [
             ("third_party/krb5", "pkgs/security/krb5-src", "security", "base", "", "x"),
             ("third_party/libedit", "pkgs/devel/libedit-src", "devel", "base", "", "x"),
+            ("pkgs/core/clang", "pkgs/toolchain/clang", "toolchain", "base", "", "x"),
         ], COLS)
         write_tsv(os.path.join(d.name, "class.tsv"), [], ["label", "list", "target", "stratum", "disposition", "port_or_note", "upstream_in_tree", "note"])
         with open(os.path.join(d.name, "ports.list"), "w", encoding="utf-8") as f:
@@ -184,6 +185,9 @@ class ReimportTests(unittest.TestCase):
         self.assertEqual(rules[("daemonarchy-src", "crypto/krb5/")], "pkgs/security/krb5-src/")
         self.assertEqual(rules[("daemonarchy-src", "contrib/libedit/")], "pkgs/devel/libedit-src/")
         self.assertEqual(rules[("daemonarchy-src", "lib/libcompiler_rt/")], "pkgs/core/libcompiler_rt/")  # no taxonomy row: unchanged
+        # directories that fall to the lib/ default but have a taxonomy home, and the unclassified part of usr.bin/clang
+        self.assertEqual(rules[("daemonarchy-src", "lib/clang/")], "pkgs/toolchain/clang/")
+        self.assertEqual(rules[("daemonarchy-src", "usr.bin/clang/")], "pkgs/toolchain/clang-dev/")
 
 
 if __name__ == "__main__":

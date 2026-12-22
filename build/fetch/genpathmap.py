@@ -69,7 +69,7 @@ ROOT_NOT_IMPORTED = [(p, _OWN) for p in [
 # Members classified drop-candidate / replace-by-intent by the analysis become exclusions per package.
 ARCH_COMPONENTS = ["i386", "arm", "armv7", "powerpc", "powerpc64", "powerpc64le", "riscv"]
 MAKE_GLOBS = ["Makefile", "Makefile.*", "*.mk", "Makefile.depend*", "Makefile.inc"]
-LEGACY_FALLBACK_MOVED = ["lib/libcompiler_rt"]
+LEGACY_FALLBACK_MOVED = ["lib/libcompiler_rt", "lib/clang", "lib/libclang_rt", "lib/liblua", "libexec/rtld-elf"]
 THIRD_PARTY_ROOTS = ["contrib", "crypto", "sys/contrib", "cddl/contrib"]
 # BSD make files that are installed data, not build files: share/examples installs its Makefiles as examples (its BUILD filegroup globs them);
 # share/mk and etc/mail are optional components, not default (operator, 2026-12-21: Bazel replaces the bsd.*.mk files; no MTA by default).
@@ -255,6 +255,8 @@ def main(argv=None):
     # lib/ packages the member classification does not list keep the legacy default (pkgs/core/); the taxonomy moved some of them
     for old in LEGACY_FALLBACK_MOVED:
         rules.append({"from_repo": SRC, "from_prefix": old + "/", "to_prefix": tax.place("pkgs/core/" + old.split("/")[-1]) + "/"})
+    # usr.bin/clang/<tool> packages are classified one by one; what is not (usr.bin/clang/toolchain) lands beside them
+    rules.append({"from_repo": SRC, "from_prefix": "usr.bin/clang/", "to_prefix": "pkgs/toolchain/clang-dev/"})
     # contrib/<name> and crypto/<name> land where the taxonomy put the vendored snapshot (third_party/<name> before the rename)
     for cur, new in sorted(tax.comp.items()):
         if cur.startswith("third_party/"):

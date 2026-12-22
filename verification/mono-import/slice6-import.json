@@ -1,0 +1,18 @@
+{
+ "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+ "dangling_packages": {},
+ "excluded": {
+  "1.7 targets amd64 and aarch64 only": 132
+ },
+ "files": 452,
+ "removed": 0,
+ "repo": "daemonarchy-src",
+ "rewrites": {
+  "label": 251,
+  "path-rootrel": 21
+ },
+ "slice": "s6-llvm",
+ "unmapped": 0,
+ "unmapped_paths": {},
+ "written": 452
+}

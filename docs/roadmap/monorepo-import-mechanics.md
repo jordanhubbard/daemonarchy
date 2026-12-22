@@ -335,3 +335,29 @@ Hand-written: `sshd`, `sshd-session`, `ypserv` lose `libwrap` and `-DLIBWRAP` / 
 **`//:world` is not extended in this PR.** The members of these directories link against `lib/` packages (`pkgs/libs/*`, `pkgs/core/lib*`) that slice 3B/3C import; until then `build/world_members.bzl` is left alone (`s4-usr.json` has no `filter_member_lists`), and a follow-up re-run adds the members. `//:world` and `//build/tests:monoimport_test` pass unchanged on amd64 (the test needs a `python3` on the test PATH on the build host: without it the known `exec: python3: not found` failure appears, an environment matter, not a regression).
 
 Not done: the stagecmp equivalence for these packages on amd64 and aarch64 (nothing of the slice is staged yet), and any build of the imported packages. Missing `load` targets that later slices bring: `pkgs/kernel/core/conf:kernel.bzl`, `pkgs/toolchain/libc++:cxx.bzl`, `pkgs/devel/libarchive:prog.bzl`, `pkgs/security/libcrypto:libcrypto.bzl`, `pkgs/filesystems:zfs.bzl`.
+
+## Slice s6-llvm: the LLVM toolchain (`usr.bin/clang`, `lib/clang`, `lib/libclang_rt`)
+
+Imported (importer output, slice `s6-llvm`, daemonarchy-src 13cef3b59364): 452 files. The closure of the 40 program packages of `usr.bin/clang` (bugpoint, clang, clang-format, clang-scan-deps, llc, ld.lld, lldb, lldb-server, lli, 36 `llvm-*` tools and opt) was taken with `bazel query 'kind("source file", deps(//usr.bin/clang/... + //lib/clang/... + //lib/libclang_rt/...))'` on the source tree (16,762 files); 16,310 of them were already in the monorepo from slices 2 to 5, so what is new is the 40 package directories under `pkgs/toolchain/clang-dev`, `pkgs/toolchain/clang-dev/toolchain` and 399 LLVM sources (the `clang` driver, `clang-format`, `clang-scan-deps`, the cuda and openmp wrapper headers, a few compiler-rt and ASan files). **LLVM is not fetched by digest**: the in-tree closure is 13,500 files and was imported unpacked by slice 3 already, so the `SOURCE.json` reference form of the super-source architecture is not needed for it (the FreeBSD-specific files, `freebsd_cc_version.h`, the generated-source lists and every BUILD file are in tree).
+
+Path map: slices 2 to 5 predate the taxonomy rename and the importer was mapping `lib/clang`, `lib/libclang_rt`, `lib/liblua`, `libexec/rtld-elf` and the unclassified part of `usr.bin/clang` to the old `pkgs/core/` domain. `genpathmap.py` now lists them in `LEGACY_FALLBACK_MOVED` (placed by the taxonomy map) and gives `usr.bin/clang/` the destination `pkgs/toolchain/clang-dev/` for what no package rule covers; the test checks the committed map against every provenance row of those directories.
+
+`//:world` gains 39 members (every `usr.bin/clang` program, the `lldb` tools); no member is removed. `build/gen_world_members.py --allow-partial` was needed on the builder because `pkgs/archivers/c-blosc2` does not load on main (a duplicated `//:pruned-excluded-dependency`), unrelated to this slice.
+
+Equivalence (same 49 members built from `//usr.bin/clang`, `//lib/clang`, `//lib/libclang_rt` in the source tree and from their `pkgs/toolchain` labels in the monorepo, staged with `obj_stage`, both with hermetic headers and hermetic link, listings in `verification/mono-import/slice6-*`):
+
+```text
+stagecmp amd64:   before 49 files, after 49 files; missing 0, extra 0, unmapped 0; every hash differs
+stagecmp aarch64: before 49 files, after 49 files; missing 0, extra 0, unmapped 0; every hash differs
+```
+
+Every binary embeds source paths (`__FILE__`, assertion strings, DWARF-free path tables), which are longer in the new layout, so no hash can be equal. For each pair the section table, dynamic section, dynamic symbols and the path-like strings (after mapping the old paths) and the disassembly of `.text` (branch targets, rip-relative, adrp/adr and ldr/str offsets masked) were compared:
+
+```text
+amd64:   49 of 49 pairs equal modulo embedded paths
+aarch64: 49 of 49 pairs equal modulo embedded paths
+```
+
+Residual differences: the `.text` of an aarch64 object holds `adrp`/`ldr` pairs whose low 12 bits are the address of a string or GOT slot; when a section moves by a few bytes one layout has offset 0 (printed `[xN]`) and the other a non-zero offset (printed `[xN, #imm]`). The comparison treats the two as equal; instruction counts and mnemonics are equal in every pair.
+
+Tests: `//build/tests:genpathmap_test`, `monoimport_test`, `taxonomy_test` and the rest of `//build/tests:all` pass on amd64 except `gen_world_members_test` (its runfiles lack `build/world_exclusions.txt`) and `unified_pipeline_test` (`python3` is not on the PATH of its Nix staging actions on the builder, exit 127); both failures are environmental and not in files this slice touches (not re-run on a pristine main). `build/check-world.sh --check --bazel`: 2,515 members, complete.

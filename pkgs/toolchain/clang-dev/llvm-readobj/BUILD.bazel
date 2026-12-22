@@ -1,0 +1,32 @@
+load("//pkgs/toolchain/clang:llvm.bzl", "llvm_prog")
+
+# usr.bin/clang/llvm-readobj/Makefile, read by hand (lib/clang/gen_bazel.py style): PROG_CXX=llvm-readobj, SRCDIR=llvm/tools/llvm-readobj, the 12 SRCS below,
+# linked as the non-bootstrap llvm.prog.mk does (private LLVM libraries, libz, libprivatezstd, execinfo, tinfow, pthread, C++ runtime).
+
+llvm_prog(
+    name = "llvm-readobj",
+    kind = "llvm",
+    srcs = [
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/ARMWinEHPrinter.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/COFFDumper.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/COFFImportDumper.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/ELFDumper.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/MachODumper.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/ObjDumper.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/WasmDumper.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/Win64EHDumper.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/WindowsResourceDumper.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/XCOFFDumper.cpp",
+        "llvm-readobj-driver.cpp",
+        "//pkgs/toolchain/llvm-project/llvm:tools/llvm-readobj/llvm-readobj.cpp",
+    ],
+    gen = [("Opts.inc", "Opts.td")],
+    gen_root = "pkgs/toolchain/llvm-project/llvm/tools/llvm-readobj",
+    visibility = ["//visibility:public"],
+)
+
+# nix: source files installed by the Makefile (nix/gen-components.py)
+exports_files([
+    "llvm-readelf.1",
+    "llvm-readobj.1",
+])

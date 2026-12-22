@@ -142,6 +142,12 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "s6-llvm",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 452
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "s6-share-etc",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 3618
@@ -6701,6 +6707,31 @@
    "from_repo": "daemonarchy-src",
    "from_prefix": "lib/libcompiler_rt/",
    "to_prefix": "pkgs/toolchain/libcompiler_rt/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "lib/clang/",
+   "to_prefix": "pkgs/toolchain/clang/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "lib/libclang_rt/",
+   "to_prefix": "pkgs/toolchain/libclang_rt/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "lib/liblua/",
+   "to_prefix": "pkgs/toolchain/liblua/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "libexec/rtld-elf/",
+   "to_prefix": "pkgs/libc/rtld-elf/"
+  },
+  {
+   "from_repo": "daemonarchy-src",
+   "from_prefix": "usr.bin/clang/",
+   "to_prefix": "pkgs/toolchain/clang-dev/"
   },
   {
    "from_repo": "daemonarchy-src",
