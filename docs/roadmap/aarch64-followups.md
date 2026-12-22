@@ -5,4 +5,4 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1002 tobi-try: aarch64 pending
 - #1001 webkit2-gtk41 2.46.6 and libxslt 1.1.45: aarch64 pending (building on arm64-yowza VM 2382)
 - #1010 aether 4.30.0: aarch64 pending (needs a FreeBSD arm64 npm cache asset, second sha256-pinned extra_archives entry)
-- fleet submit (least-loaded auto-placement, farmctl): aarch64 pending
+- #1012 farmctl fleet submit (least-loaded auto-placement): aarch64 pending
