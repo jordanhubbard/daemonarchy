@@ -1,0 +1,61 @@
+# Nix 2.32.4, unpacked and pre-patched in tree (src/). Provenance: build/fetch/provenance/upstream/pkgs_sysutils_nix.json.
+# Every library nix links comes from a dependency root (the unpacked components of the library chain and the pkg_root roots of the
+# in-tree libraries); nothing is taken from the build host except the toolchain and build tools.
+# The S3 store is disabled (-Dlibstore:curl-s3-store=disabled; no aws-sdk-cpp, aws-crt-cpp, aws-c-*): a deferred feature, to be re-added as a
+# reference component (see the provenance file).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["add-nixbld-users"])
+
+upstream_build(
+    name = "nix",
+    aliases = ["nix"],
+    build_system = "meson",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/nix-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+for d in $(echo "$DEP_ROOT_DIRS" | tr : ' '); do [ -d "$d/include/boost" ] && export BOOST_ROOT="$d"; done
+ROOT="$(pwd)"
+meson setup "$W/_build" pkgs/sysutils/nix/src --prefix=/usr --buildtype=release \\
+    -Dbenchmarks=false -Dbindings=false -Dunit-tests=false -Ddoc-gen=false -Dlibstore:curl-s3-store=disabled >"$W/setup.log" 2>&1 || { tail -60 "$W/setup.log"; tail -60 "$W/_build/meson-logs/meson-log.txt"; exit 1; }
+meson compile -C "$W/_build" -j"${JOBS:-4}" >"$W/compile.log" 2>&1 || { tail -60 "$W/compile.log"; exit 1; }
+DESTDIR="$OUT" meson install -C "$W/_build" >"$W/install.log" 2>&1 || { tail -40 "$W/install.log"; exit 1; }
+mkdir -p "$OUT/usr/share/nix"
+cp pkgs/sysutils/nix/add-nixbld-users "$OUT/usr/share/nix/add-nixbld-users"
+rm -f "$OUT/usr/libexec/nix/build-remote"
+ln -s ../../bin/nix "$OUT/usr/libexec/nix/build-remote"
+""",
+    deps = [
+        "//pkgs/devel/boost:boost",
+        "//pkgs/ftp/curl:curl",
+        "//pkgs/devel/libgit2:libgit2",
+        "//pkgs/textproc/lowdown:lowdown",
+        "//pkgs/devel/libblake3:libblake3",
+        "//pkgs/archivers/brotli:brotli",
+        "//pkgs/sysutils/libcpuid:libcpuid",
+        "//pkgs/devel/editline:editline",
+        "//pkgs/devel/boehm-gc:boehm-gc",
+        "//pkgs/security/libsodium:libsodium",
+        "//pkgs/devel/nlohmann-json:nlohmann-json",
+        "//pkgs/devel/toml11:toml11",
+        "//pkgs/devel/libarchive:root",
+        "//pkgs/devel/libsqlite3:root",
+        "//pkgs/security/openssl:root",
+        "//pkgs/devel/libzstd:root",
+        "//pkgs/devel/libz:root",
+    ],
+    origin = "sysutils/nix",
+    owner = "package-engine",
+    pname = "nix",
+    prefix = "usr",
+    srcs = glob(["src/**"], exclude = ["src/**/BUILD", "src/**/BUILD.bazel"]) + ["add-nixbld-users", "//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2.32.4",
+)

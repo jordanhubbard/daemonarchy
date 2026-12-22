@@ -1,3 +1,1 @@
 # Vendored upstream sources carry their own Bazel build files (they load rules_go, rules_license, or lack loads); they are not part of this module.
-pkgs/archivers/brotli/src
-pkgs/devel/nlohmann-json/src

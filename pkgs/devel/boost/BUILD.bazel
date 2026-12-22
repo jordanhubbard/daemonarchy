@@ -1,4 +1,6 @@
 # Boost 1.92.0 as a reference component: SOURCE.json + patches/ here, the tree fetched by build/fetch/source_ref.bzl.
+load("//build/rules:pkg.bzl", "upstream_build")
+
 package(default_visibility = ["//visibility:public"])
 
 exports_files(["SOURCE.json"] + glob(["patches/*"]))
@@ -6,5 +8,39 @@ exports_files(["SOURCE.json"] + glob(["patches/*"]))
 # The patched source tree (fetched, patch-applied, digest-verified).
 alias(
     name = "srcs",
-    actual = "@source_refs//:pkgs_libs_boost",
+    actual = "@source_refs//:pkgs_devel_boost",
+)
+
+# The modules nix links (libutil: context coroutine iostreams url; libstore: container url; libexpr: container context), with what
+# they need at build time (thread, system, chrono, atomic).  Built from the patched reference tree, with zlib from the dependency
+# root; bzip2, lzma and zstd support in iostreams is switched off so no host library is picked up.
+upstream_build(
+    name = "boost",
+    aliases = ["boost"],
+    build_system = "b2",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/boost-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+T="$(ls -d external/*source_refs*/tree | head -1)"
+cp -R "$T" "$W/boost"
+chmod -R u+w "$W/boost"
+cd "$W/boost"
+ZR="${DEP_ROOT_DIRS%%:*}"
+./bootstrap.sh --with-toolset=clang >bootstrap.log 2>&1 || { tail -30 bootstrap.log; exit 1; }
+./b2 -j"${JOBS:-4}" install --prefix="$OUT/usr" --layout=system variant=release link=shared threading=multi \\
+    --with-container --with-context --with-coroutine --with-iostreams --with-url --with-thread --with-system --with-chrono --with-atomic \\
+    -sNO_BZIP2=1 -sNO_LZMA=1 -sNO_ZSTD=1 -sZLIB_INCLUDE="$ZR/include" -sZLIB_LIBPATH="$ZR/lib" >b2.log 2>&1 || { tail -60 b2.log; exit 1; }
+""",
+    deps = ["//pkgs/devel/libz:root"],
+    origin = "devel/boost-libs",
+    owner = "boost",
+    pname = "boost",
+    srcs = [":srcs", "//build/rules:dep_env.sh"],
+    stratum = "system",
+    version = "1.92.0",
 )
