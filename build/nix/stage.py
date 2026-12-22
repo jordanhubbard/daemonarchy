@@ -263,6 +263,12 @@ def stage_from_root(
             raise ValueError(f"duplicate destination {dest!r}")
         out_path = tree_dir / dest
         out_path.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_symlink() and os.path.isabs(os.readlink(src)):
+            # A sandboxed action sees each file of a tree artifact as an absolute symlink to the same path in the
+            # output tree: a file, not a package symlink (a package's own symlinks are relative or name target paths).
+            real = os.path.realpath(src)
+            if os.path.isfile(real) and real.endswith("/" + dest):
+                src = Path(real)
         if src.is_symlink():
             target = os.readlink(src)
             seen[dest] = "s"
