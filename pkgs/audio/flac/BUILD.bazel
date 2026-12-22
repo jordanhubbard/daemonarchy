@@ -1,6 +1,6 @@
 load("//build/rules:pkg.bzl", "upstream_build")
 
-# flac 1.5.0, unpacked in src/ (SOURCE.json), built by upstream's configure and make, staged under /usr.  Replaces the port audio/flac.
+# flac 1.5.0, unpacked in src/ (SOURCE.json), built by upstream's configure and make, staged under /usr.  Replaces the port audio/flac.  The test data with non-ASCII file names (src/test/flac-to-flac-metadata-test-files) is left out of the Bazel inputs, which cannot read them under the action locale; it stays in git.
 upstream_build(
     name = "flac",
     build_system = "gnu_configure",
@@ -29,7 +29,7 @@ if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/u
     origin = "audio/flac",
     owner = "flac",
     pname = "flac",
-    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    srcs = glob(["src/**"], exclude = ["src/test/flac-to-flac-metadata-test-files/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "system",
     visibility = ["//visibility:public"],
     version = "1.5.0",
