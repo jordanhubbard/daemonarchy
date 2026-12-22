@@ -16,7 +16,7 @@
   "patches/patch-src_platform_mod.rs",
   "patches/patch-src_update.rs"
  ],
- "result_digest": "6c4f8cc3c64dffd20d2dfc7f7a0c30b6b393d89bcdc0e5515edce28f79a61dbd",
+ "result_digest": "01a949f6c81076f05483ab192ba5ed25cb6ae86c8091b647e7a673a32861173b",
  "bazel_archive": true,
  "cargo_vendor": true,
  "zig_deps": [
