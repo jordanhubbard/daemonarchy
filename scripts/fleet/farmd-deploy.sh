@@ -4,7 +4,7 @@
 #
 #   farmd-deploy.sh NODE MAXRUN BINDIR -- SSH-COMMAND...
 #
-# BINDIR holds farmd, farmctl (built for the worker's ABI). SSH-COMMAND is the whole ssh invocation up to and
+# BINDIR holds farmd, farmctl (built for the worker's ABI) and, optionally, VERSION (the release name farmd reports). SSH-COMMAND is the whole ssh invocation up to and
 # excluding the remote command, e.g. "ssh -o BatchMode=yes HOST" or the jump-host form for a VM. Nothing about hosts or
 # keys lives in the repository. farmd runs under daemon(8), which restarts it; its state stays in ~/farmd/state, so a
 # running task survives a redeploy (shutdown_tasks=keep re-adopts it).
@@ -14,7 +14,10 @@ shift 3
 [ "$1" = "--" ] && shift
 here=$(cd "$(dirname "$0")/../../system/farmd-cpp/etc" && pwd)
 
-tar cf - -C "$bindir" farmd farmctl -C "$here" farmd-run | "$@" 'mkdir -p ~/farmd/bin ~/farmd/etc ~/farmd/state && tar xf - -C ~/farmd/bin && chmod 755 ~/farmd/bin/*'
+files="farmd farmctl"
+# a VERSION file beside the binaries makes farmd report the release it is (otherwise the version built in)
+[ -f "$bindir/VERSION" ] && files="$files VERSION"
+tar cf - -C "$bindir" $files -C "$here" farmd-run | "$@" 'mkdir -p ~/farmd/bin ~/farmd/etc ~/farmd/state && tar xf - -C ~/farmd/bin && chmod 755 ~/farmd/bin/*'
 sed -e "s|@NODE@|$node|g" -e "s|@MAXRUN@|$maxrun|g" "$here/farmd.worker.json" | "$@" 'sed "s|@HOME@|$HOME|g" > ~/farmd/etc/farmd.json.new && mv ~/farmd/etc/farmd.json.new ~/farmd/etc/farmd.json'
 # Where the rc.d service is installed (farmd-rc-install.sh), refresh through it; otherwise use the hand-started daemon(8).
 if "$@" 'test -x /usr/local/etc/rc.d/farmd && sudo -n true && [ "$(sysrc -n farmd_enable 2>/dev/null)" = YES ]'; then

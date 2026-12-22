@@ -5,6 +5,11 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/stat.h>
+#ifdef __FreeBSD__
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#include <sys/user.h>
+#endif
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -18,6 +23,7 @@
 #include "farm.hpp"
 #include "http.hpp"
 #include "sha256.hpp"
+#include "version.hpp"
 
 namespace farmd {
 namespace {
@@ -81,6 +87,38 @@ void mkdirs(const std::string& p) {
 }
 
 }  // namespace
+
+namespace {
+std::string first_line(const std::string& path) {
+  std::ifstream f(path);
+  std::string v;
+  if (f && std::getline(f, v)) { while (!v.empty() && (v.back() == '\r' || v.back() == ' ')) v.pop_back(); }
+  return v;
+}
+
+std::string exe_dir() {
+  std::string p;
+#ifdef __linux__
+  char b[4096];
+  ssize_t n = readlink("/proc/self/exe", b, sizeof b - 1);
+  if (n > 0) p.assign(b, static_cast<size_t>(n));
+#elif defined(__FreeBSD__)
+  char b[4096];
+  size_t len = sizeof b;
+  int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1};
+  if (sysctl(mib, 4, b, &len, nullptr, 0) == 0 && len > 1) p.assign(b, len - 1);
+#endif
+  size_t s = p.rfind('/');
+  return s == std::string::npos ? "" : p.substr(0, s);
+}
+}  // namespace
+
+std::string running_version(const std::string& install_root) {
+  if (!install_root.empty()) { std::string v = first_line(install_root + "/current/VERSION"); if (!v.empty()) return v; }
+  std::string d = exe_dir();
+  if (!d.empty()) { std::string v = first_line(d + "/VERSION"); if (!v.empty()) return v; }
+  return kVersion;
+}
 
 std::string base64_encode(const std::string& in) {
   static const char* T = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

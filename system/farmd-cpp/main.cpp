@@ -64,13 +64,8 @@ static int serve(int argc, char** argv) {
   Farm& farm = *farm_p;
   farm.set_auth_open(auth.open());
   farm.set_tls(tls != nullptr, tls != nullptr && !cfg.tls_client_ca.empty());
-  // After an update the running release is the one under install_root/current, whose VERSION file names it.
-  std::string running = kVersion;
-  if (!cfg.update.install_root.empty()) {
-    std::ifstream vf(cfg.update.install_root + "/current/VERSION");
-    std::string v;
-    if (vf && std::getline(vf, v) && !v.empty()) running = v;
-  }
+  // The running release: the installed update, a VERSION beside the executable, or the version built in.
+  std::string running = running_version(cfg.update.install_root);
   farm.set_version(running);
   Updater updater(cfg.update, &farm, running);
   farm.set_updater(&updater);
@@ -209,7 +204,7 @@ static int bundle_check(int argc, char** argv) {
 int main(int argc, char** argv) {
   if (argc < 2) { std::cerr << "usage: farmd serve [--config FILE] | token create NAME --tokens-file F [--scopes a,b] [--kinds x,y] | token shared FILE | version\n"; return 2; }
   std::string cmd = argv[1];
-  if (cmd == "version") { std::cout << kVersion << "\n"; return 0; }
+  if (cmd == "version") { std::cout << running_version("") << "\n"; return 0; }
   if (cmd == "serve") return serve(argc, argv);
   if (cmd == "selftest") return selftest(argc, argv);
   if (cmd == "bundle") return bundle(argc, argv);

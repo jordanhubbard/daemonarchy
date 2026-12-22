@@ -11,6 +11,7 @@
 #include "sha256.hpp"
 #include "testutil.hpp"
 #include "update.hpp"
+#include "version.hpp"
 
 using namespace tu;
 using namespace farmd;
@@ -58,6 +59,16 @@ std::string raw_tar_member(const std::string& name, char type, const std::string
   std::string out = h + data;
   out.append((512 - data.size() % 512) % 512, '\0');
   return out;
+}
+
+std::string slurp_cmd(const std::string& cmd) {
+  FILE* p = popen(cmd.c_str(), "r");
+  std::string o;
+  char b[512];
+  size_t n;
+  while ((n = fread(b, 1, sizeof b, p)) > 0) o.append(b, n);
+  pclose(p);
+  return o;
 }
 
 UpdateConfig cfg_for(const std::string& root) {
@@ -147,6 +158,23 @@ TEST(verification_pinned_digest_and_signature) {
   threw = false;
   try { verify_bundle(td.path + "/t.tar", "3.0.0", td.path + "/t.tar.sig", sig); } catch (const UpdateError&) { threw = true; }
   CHECK(threw);
+}
+
+TEST(reported_version_comes_from_the_release_not_only_the_build) {
+  TmpDir td;
+  auto ver = [&](const std::string& bin) { return slurp_cmd(bin + " version 2>&1"); };
+  mkdir((td.path + "/bin").c_str(), 0755);
+  CHECK_EQ(system((std::string("cp ") + kFarmd + " " + td.path + "/bin/farmd").c_str()), 0);
+  std::string built_in = ver(td.path + "/bin/farmd");
+  CHECK_EQ(built_in, std::string(kVersion) + "\n");           // no VERSION beside it: the build's own version
+  put(td.path + "/bin/VERSION", "9.8.7\n");
+  CHECK_EQ(ver(td.path + "/bin/farmd"), std::string("9.8.7\n"));   // a deploy directory with a VERSION reports it
+  // install_root/current/VERSION (an installed update) wins over the one beside the executable
+  mkdir((td.path + "/root").c_str(), 0755);
+  mkdir((td.path + "/root/current").c_str(), 0755);
+  put(td.path + "/root/current/VERSION", "9.9.9\n");
+  CHECK_EQ(running_version(td.path + "/root"), std::string("9.9.9"));
+  CHECK_EQ(running_version(""), std::string(kVersion));          // this test binary has no VERSION beside it
 }
 
 TEST(bundle_check_runs_the_updaters_checks_without_installing) {

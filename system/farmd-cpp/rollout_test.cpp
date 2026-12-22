@@ -13,6 +13,7 @@
 #include "http.hpp"
 #include "testutil.hpp"
 #include "update.hpp"
+#include "version.hpp"
 
 using namespace tu;
 using namespace farmd;
@@ -77,7 +78,7 @@ TEST(fleet_update_rolls_a_bundle_through_two_nodes) {
   TmpDir td;
   Node a, b;
   a.start(td.path, "a"); b.start(td.path, "b");
-  CHECK_EQ(a.version(), std::string("1.7.0")); CHECK_EQ(b.version(), std::string("1.7.0"));
+  CHECK_EQ(a.version(), std::string(kVersion)); CHECK_EQ(b.version(), std::string(kVersion));
   std::string bundle = td.path + "/farmd-9.9.9.tar";
   CHECK_EQ(system((std::string(kFarmd) + " bundle " + bundle + " --version 9.9.9 --farmd " + kFarmd + " --farmctl " + kCtl).c_str()), 0);
   Json reg = Json::object();
@@ -91,8 +92,8 @@ TEST(fleet_update_rolls_a_bundle_through_two_nodes) {
   while ((n = fread(buf, 1, sizeof buf, p)) > 0) out.append(buf, n);
   int rc = pclose(p);
   CHECK(WIFEXITED(rc) && WEXITSTATUS(rc) == 0);
-  CHECK(out.find("a                1.7.0 -> 9.9.9") != std::string::npos);
-  CHECK(out.find("b                1.7.0 -> 9.9.9") != std::string::npos);
+  CHECK(out.find((std::string("a                ") + kVersion + " -> 9.9.9")) != std::string::npos);
+  CHECK(out.find((std::string("b                ") + kVersion + " -> 9.9.9")) != std::string::npos);
   CHECK_EQ(a.version(), std::string("9.9.9")); CHECK_EQ(b.version(), std::string("9.9.9"));
   // both run the installed release and report healthy after a few seconds, clearing the pending marker
   CHECK(wait_for([&] { return read_state(a.root).pending.empty() && read_state(b.root).pending.empty(); }, 20));
