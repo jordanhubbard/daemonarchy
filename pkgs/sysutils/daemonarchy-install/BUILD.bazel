@@ -19,8 +19,8 @@ _LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//cond
 
 cc_library(
     name = "engine",
-    srcs = ["cc/config.cc", "cc/plan.cc", "cc/cli.cc"],
-    hdrs = ["cc/model.h", "cc/config.h", "cc/plan.h", "cc/cli.h"],
+    srcs = ["cc/config.cc", "cc/plan.cc", "cc/cli.cc", "cc/apply.cc"],
+    hdrs = ["cc/model.h", "cc/config.h", "cc/plan.h", "cc/cli.h", "cc/apply.h"],
     includes = ["cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = ["//pkgs/sysutils/daemonarchy-pkg/dnix:dnix"],
@@ -40,6 +40,16 @@ cc_test(
     srcs = ["cc/plan_test.cc"],
     copts = ["-std=c++20", "-Wall"],
     data = glob(["cc/testdata/plan/**"]),
+    deps = [":engine"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "apply_test",
+    srcs = ["cc/apply_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    data = glob(["cc/testdata/inst/**"]),
     deps = [":engine"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,

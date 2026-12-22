@@ -53,6 +53,8 @@ struct BootEntry {
   std::string render() const;
 };
 
+BootEntry parse_boot_entry(const std::string &text);   // the inverse of render(); throws EntryError
+
 // ---- the plan
 using Adder = std::function<Step &(const std::string &id, const std::string &title, const std::string &phase, const std::string &stage)>;
 Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector<Profile> &profiles, const SetInfo &set_info,

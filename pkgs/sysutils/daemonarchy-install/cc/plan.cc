@@ -6,7 +6,9 @@
 #include <cstdio>
 #include <cstring>
 #include <regex>
+#include <map>
 #include <set>
+#include <sstream>
 
 namespace dinst {
 namespace {
@@ -191,6 +193,48 @@ std::string BootEntry::render() const {
   for (auto &kv : e) o += "env " + kv.first + "=" + kv.second + "\n";
   if (interim) o += "interim yes\n";
   return o;
+}
+
+BootEntry parse_boot_entry(const std::string &text) {
+  static const std::set<std::string> single{"format", "title", "profile", "generation", "set", "kernel", "root", "dtb", "interim"};
+  BootEntry e;
+  std::map<std::string, std::string> g;
+  std::istringstream in(text);
+  std::string raw;
+  while (std::getline(in, raw)) {
+    size_t a = raw.find_first_not_of(" \t\r"), b = raw.find_last_not_of(" \t\r");
+    if (a == std::string::npos) continue;
+    std::string line = raw.substr(a, b - a + 1);
+    if (line[0] == '#') continue;
+    size_t sp = line.find(' ');
+    std::string key = line.substr(0, sp), value = sp == std::string::npos ? "" : line.substr(sp + 1);
+    if (key == "module") e.modules.push_back(value);
+    else if (key == "env") {
+      size_t eq = value.find('=');
+      if (eq == std::string::npos) throw EntryError("env line without =: '" + line + "'");
+      e.env.emplace_back(value.substr(0, eq), value.substr(eq + 1));
+    } else if (single.count(key)) {
+      if (g.count(key)) throw EntryError(key + " given twice");
+      g[key] = value;
+    } else {
+      throw EntryError("unknown key '" + key + "'");
+    }
+  }
+  if (g["format"] != ENTRY_FORMAT) throw EntryError(std::string("not a ") + ENTRY_FORMAT + " file");
+  for (const char *k : {"title", "profile", "generation", "set", "kernel", "root"})
+    if (!g.count(k)) throw EntryError(std::string("missing ") + k);
+  e.root = g["root"];
+  for (auto it = e.env.begin(); it != e.env.end();)
+    it = (it->first == "vfs.root.mountfrom" && it->second == "zfs:" + e.root) ? e.env.erase(it) : it + 1;
+  e.profile = g["profile"];
+  e.generation = atoi(g["generation"].c_str());
+  e.title = g["title"];
+  e.set_digest = g["set"];
+  e.kernel = g["kernel"];
+  e.dtb = g.count("dtb") ? g["dtb"] : "";
+  e.interim = g.count("interim") && g["interim"] == "yes";
+  e.check();
+  return e;
 }
 
 // ---------------------------------------------------------------- the plan
