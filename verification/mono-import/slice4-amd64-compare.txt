@@ -1,0 +1,12 @@
+{'identical': 468, 'code-identical': 131, 'script/data path-only': 0, 'different': 4, 'missing': 7}
+different	secure/usr.sbin/sshd:sshd
+different	usr.sbin/inetd:inetd
+different	usr.sbin/rpcbind:rpcbind
+different	usr.sbin/ypserv:ypserv
+missing	usr.bin/kdump:kdump
+missing	usr.bin/ofed/opensm:opensm
+missing	usr.sbin/bhyve:bhyve
+missing	usr.sbin/bhyveload:bhyveload
+missing	usr.sbin/bsnmpd/bsnmpd:bsnmpd
+missing	usr.sbin/fstyp:fstyp
+missing	usr.sbin/wlanstat:wlanstat
