@@ -16,7 +16,7 @@ printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$
 export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 # llvmpipe on both CPUs; iris (Intel, needs the mesa-clc and precompiler tools built from libclc, llvm-spirv and the LLVM dylib) on amd64
 case "$(uname -m)" in
-amd64|x86_64) DRV="softpipe,virgl,llvmpipe,iris"; CLC="-Dmesa-clc=enabled -Dprecomp-compiler=enabled -Dinstall-mesa-clc=false -Dinstall-precomp-compiler=false" ;;
+amd64|x86_64) DRV="softpipe,virgl,llvmpipe,iris"; CLC="-Dspirv-tools=enabled -Dmesa-clc=enabled -Dprecomp-compiler=enabled -Dinstall-mesa-clc=false -Dinstall-precomp-compiler=false" ;;
 *) DRV="softpipe,virgl,llvmpipe"; CLC="" ;;
 esac
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload --auto-features=disabled -Dllvm=enabled -Dshared-llvm=enabled -Dgallium-drivers=$DRV $CLC -Dvulkan-drivers= -Dplatforms=wayland -Dglx=disabled -Dxlib-lease=disabled -Dglvnd=enabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled -Dopengl=true -Dzstd=disabled -Dexpat=enabled -Dtools= -Dlmsensors=disabled -Dvalgrind=disabled -Dandroid-libbacktrace=disabled -Dmicrosoft-clc=disabled -Dintel-rt=disabled -Dbuild-tests=false
