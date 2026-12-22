@@ -2,8 +2,16 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 
 # On FreeBSD the C++ runtime is linked by path, as the tree's other C++ programs do (cxx_link); elsewhere the host toolchain does it.
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
-_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+# https is built in on FreeBSD, against the in-tree OpenSSL (//pkgs/security/openssl, the 3.5 of the tree): its public headers and
+# libssl/libcrypto linked by path. Elsewhere (the Linux development host) the client is plain http and refuses https sources.
+_TLS_LIBS = [
+    "//pkgs/security/libssl:libssl.so.35",
+    "//pkgs/security/libcrypto:libcrypto.so.35",
+]
+_TLS_COPTS = select({"@platforms//os:freebsd": ["-DDNIX_TLS", "-Ipkgs/security/openssl-src/include"], "//conditions:default": []})
+_TLS_HDRS = select({"@platforms//os:freebsd": ["//pkgs/security/openssl-src:public_hdrs"], "//conditions:default": []})
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//conditions:default": []})
 
 # The zstd decoder of the vendored zstd source (pkgs/kernel/core/contrib/zstd), compiled on its own: dnix reads chunks and never
 # compresses. No assembly, no threads.
@@ -35,11 +43,16 @@ cc_library(
 )
 
 cc_library(
+    name = "tls_headers",
+    textual_hdrs = _TLS_HDRS,
+)
+
+cc_library(
     name = "dnix",
-    srcs = ["hash.cc", "ed25519.cc", "json.cc", "dist.cc", "layout.cc", "generation.cc"],
-    hdrs = ["hash.h", "ed25519.h", "json.h", "dist.h", "layout.h", "generation.h"],
-    copts = ["-std=c++20", "-Wall"],
-    deps = [":zstd_decode"],
+    srcs = ["hash.cc", "ed25519.cc", "json.cc", "dist.cc", "http.cc", "layout.cc", "generation.cc"],
+    hdrs = ["hash.h", "ed25519.h", "json.h", "dist.h", "http.h", "layout.h", "generation.h"],
+    copts = ["-std=c++20", "-Wall"] + _TLS_COPTS,
+    deps = [":zstd_decode", ":tls_headers"],
     visibility = ["//visibility:public"],
 )
 
@@ -71,4 +84,14 @@ cc_test(
     deps = [":dnix"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "http_test",
+    srcs = ["http_test.cc"],
+    copts = ["-std=c++20", "-Wall"] + _TLS_COPTS,
+    data = glob(["testdata/dist/**"]) + ["testdata/SET", "testdata/KEY"],
+    deps = [":dnix", ":tls_headers"],
+    linkopts = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS + ["//pkgs/libc/libthr:libthr.so.3"])[0], "//conditions:default": ["-lpthread"]}),
+    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS + ["//pkgs/libc/libthr:libthr.so.3"])[1], "//conditions:default": []}),
 )

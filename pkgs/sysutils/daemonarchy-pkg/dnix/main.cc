@@ -7,6 +7,7 @@
 
 #include "dist.h"
 #include "generation.h"
+#include "http.h"
 #include "layout.h"
 
 using namespace dnix;
@@ -26,11 +27,12 @@ const char *kUsage =
     "  info     --root R [--gen N]                                the packages of a generation (default: the current one)\n"
     "  gc       --root R [--keep N]                               drop old generations (default keep 3) and unreferenced store paths\n"
     "  check    --root R                                          verify the install records of R\n"
-    "A SRC is a directory. Keys are public (Nix form name:base64); a set must carry a valid trusted signature\n"
+    "A SRC is a directory or an http(s) base URL (https needs a build with TLS; --cafile F names the trust anchors).\n"
+    "Keys are public (Nix form name:base64); a set must carry a valid trusted signature\n"
     "(--allow-unsigned-dev accepts an unsigned development set). SET is the 64-hex digest of the set manifest.\n";
 
 struct Args {
-  std::string verb, store, root, profile = "dnix";
+  std::string verb, store, root, cafile, profile = "dnix";
   std::vector<std::string> pos, from, keys;
   bool dev = false, boot = false;
   int to = 0, gen = 0, keep = 3;
@@ -54,6 +56,7 @@ bool parse(int argc, char **argv, Args *a) {
     if (s == "--from") { if (!val()) return false; a->from.push_back(v); }
     else if (s == "--key") { if (!val()) return false; a->keys.push_back(v); }
     else if (s == "--store") { if (!val()) return false; a->store = v; }
+    else if (s == "--cafile") { if (!val()) return false; a->cafile = v; }
     else if (s == "--root") { if (!val()) return false; a->root = v; }
     else if (s == "--profile") { if (!val()) return false; a->profile = v; }
     else if (s == "--to") { if (!num(&a->to)) return false; }
@@ -127,6 +130,7 @@ int run(const Args &a) {
   // the rest read sets from sources
   if (a.from.empty()) return usage();
   o.keys = Keys::parse(a.keys);
+  if (!a.cafile.empty()) set_ca_file(a.cafile);
   Sources src(a.from);
   if (v == "verify" || v == "unpack") {
     if (a.pos.size() != 1 || (v == "unpack" && a.store.empty())) return usage();

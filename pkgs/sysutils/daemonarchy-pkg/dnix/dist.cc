@@ -1,4 +1,5 @@
 #include "dist.h"
+#include "http.h"
 
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -69,9 +70,8 @@ Bytes DirSource::get(const std::string &rel, size_t limit) {
 
 Sources::Sources(const std::vector<std::string> &specs) {
   for (const auto &s : specs) {
-    if (s.rfind("http://", 0) == 0 || s.rfind("https://", 0) == 0)
-      throw Error(s + ": http(s) sources are not built into this client yet; use a directory or a mounted store");
-    sources_.push_back(std::make_unique<DirSource>(s));
+    if (s.rfind("http://", 0) == 0 || s.rfind("https://", 0) == 0) sources_.push_back(std::make_unique<HttpSource>(s));
+    else sources_.push_back(std::make_unique<DirSource>(s));
   }
 }
 
