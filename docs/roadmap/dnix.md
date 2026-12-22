@@ -1,9 +1,9 @@
 # dnix: the Nix/DIST-001 package client (C++)
 
-- **Status:** active (A and B implemented; see "Order")
+- **Status:** active (A, B and http(s) sources implemented; see "Order")
 - **Owning queue item:** [INSTALL-001](active-work.md#install-001--the-daemonarchy-17-installer-install-nix-package-sets-onto-a-new-system)
 - **Operator decisions (2026-12-21):** everything gets a Nix back-end: `daemonarchy-pkg` (CLI and window) replaces its pkg(8) path with this client and the installer shares the code; no separate user-facing installer verb. Built-in software is C or C++ (Lua first-class for dynamic behaviour); Python must not be required at install time or run time on a default install; set-building tools (`build/dist/dist.py`, `mkdist`, `mkset`) are builder-side and stay Python for now, with the client format kept stable.
-- **Files:** `pkgs/sysutils/daemonarchy-pkg/dnix/` (`hash`, `ed25519`, `json`, `dist`, `layout`, `main`, `dnix_test.cc`, `testdata/`)
+- **Files:** `pkgs/sysutils/daemonarchy-pkg/dnix/` (`hash`, `ed25519`, `json`, `dist`, `http`, `layout`, `main`, `dnix_test.cc`, `testdata/`)
 
 ## What exists
 
@@ -42,11 +42,18 @@ The same sets and profile always give the same generation number (removing a set
 
 Linux aarch64 (Bazel 9.3.3 on sparky), FreeBSD amd64 (`--config=freebsd`, msibsd) and FreeBSD aarch64 (the arm VM, under its shared lock): all pass. The FreeBSD build needs `cxx_link` (the C++ runtime by path) and no `-Werror` (the hermetic libc++ headers trip it); the BUILD file selects `cxx_link` on FreeBSD only.
 
+## http(s) sources
+
+A source is a directory or an `http://` / `https://` base URL (`dnix ... --from https://host/prefix`; `--cafile F` names the trust anchors, default the system's). `http.cc` is a small HTTP/1.1 GET client: `Connection: close`, `Content-Length` or chunked bodies, a size limit per object, a 30 s timeout, up to three redirects (never from https to http), no credentials in URLs. A missing object (404, 410) is `NotFound` and the next source is tried; anything else counts as a strike against that source, as before. Every object is still checked by digest and every manifest by signature, so TLS is transport only.
+
+TLS is built in on FreeBSD against the in-tree OpenSSL (`//pkgs/security/openssl-src` headers, `libssl.so.35` and `libcrypto.so.35` linked by path, `-DDNIX_TLS`): TLS 1.2 or later, the peer certificate is always verified, and so is the host name (or IP address). The Linux development build has no TLS: it reads `http://` and refuses `https://` with a message. The client is not shared with `system/farmd-cpp`: that one serves as well as fetches, has unix-socket endpoints and no TLS, and sharing it would make this client depend on the farm daemon.
+
+`http_test` serves the signed test set from a loopback server (and, when built with TLS, from a TLS server whose certificate the test makes at run time, so no key is stored): fetch, chunked bodies, redirects and their limit, 404, 500, a short body, an oversized object, a dead server skipped for the directory behind it, verify and unpack over http, and over https: a trusted certificate, an untrusted one, a name mismatch, a missing trust file.
+
 ## Not yet
 
-- **http(s) sources** (the Python client has them through `scripts/peer-fetch.py`): a source other than a directory is refused with a message. Needs a TLS decision.
 - Search and the catalog, the repository configuration under `/etc` (catalog, source URLs, trusted public keys; no private keys), optional components, the `pkg` shim, the C++ root helper, the window, then the installer engine in C++ on this library. The Python installer stays until the C++ one passes the same QEMU end-to-end on both CPUs.
 
 ## Order
 
-A: library and CLI (merged #800). B: generations, rollback, remove, upgrade, list, info, gc. C: optional components (Kerberos, MTA, `share/mk`, optional desktop entries) from the manifests' `optional` and component lists. D: `daemonarchy-pkg` CLI and the `pkg` shim on dnix, the C++ root helper. E: the window (GTK4 in C++; check that GTK4 is a default desktop dependency), then the registration step once `sysutils/nix` is converted. F: the installer engine in C++.
+A: library and CLI (merged #800). B: generations, rollback, remove, upgrade, list, info, gc (merged #815). http(s) sources. C: optional components (Kerberos, MTA, `share/mk`, optional desktop entries) from the manifests' `optional` and component lists. D: `daemonarchy-pkg` CLI and the `pkg` shim on dnix, the C++ root helper. E: the window (GTK4 in C++; check that GTK4 is a default desktop dependency), then the registration step once `sysutils/nix` is converted. F: the installer engine in C++.
