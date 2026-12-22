@@ -54,6 +54,18 @@ def _ref_impl(rctx):
             )
             rctx.file("vendor/%s/.cargo-checksum.json" % nv, '{"files":{},"package":"%s"}' % f["checksum"])
         members.append("vendor")
+    if meta.get("zig_deps"):
+        # "zig_deps": [{url, sha256, dir}]: zig packages fetched by sha256 and unpacked (first path component stripped) into zigdeps/<dir>, the
+        # layout a `zig build --system zigdeps` expects (the port's ZIG_TUPLE).
+        tar = rctx.which("tar")
+        for z in meta["zig_deps"]:
+            rctx.download(url = z["url"], sha256 = z["sha256"], output = "zigdl/" + z["dir"] + ".tar")
+            rctx.execute(["mkdir", "-p", "zigdeps/" + z["dir"]])
+            res = rctx.execute([tar, "-xf", "zigdl/" + z["dir"] + ".tar", "-C", "zigdeps/" + z["dir"], "--strip-components=1"], timeout = 600)
+            if res.return_code != 0:
+                fail("source_ref %s: zig dep %s failed:\n%s%s" % (rctx.name, z["dir"], res.stdout, res.stderr))
+        rctx.delete("zigdl")
+        members.append("zigdeps")
     if meta.get("go_modcache"):
         # "go_modcache": every module of tree/go.sum fetched into modcache/ (a file:// GOPROXY layout) and verified against go.sum's own h1 hashes
         # (build/fetch/go_modcache.py); the build runs with GOPROXY=file://.../modcache GOFLAGS=-mod=mod GONOSUMDB=* and no network.
