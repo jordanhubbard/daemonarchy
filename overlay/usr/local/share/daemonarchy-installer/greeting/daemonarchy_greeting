@@ -31,7 +31,7 @@ first=/var/db/daemonarchy/first-boot-greeting
 
 daemonarchy_greeting_start()
 {
-	local console mode python cue
+	local console mode cue
 	console=$(kenv -q console 2>/dev/null)
 	case " ${console} " in
 	*" vidconsole "*|*" efi "*|*" efifb "*|"  ") ;;
@@ -40,27 +40,20 @@ daemonarchy_greeting_start()
 	mode=$(kenv -q daemonarchy.sound 2>/dev/null)
 	cue=boot
 	[ -e "${first}" ] && cue=greeting
-	python=
-	for candidate in python3.12 python3.11 python3; do
-		if command -v ${candidate} >/dev/null 2>&1; then
-			python=$(command -v ${candidate})
-			break
-		fi
-	done
 	if [ -e "${first}" ]; then
 		rm -f "${first}"
-		if [ -n "${python}" ] && [ -r ${lib}/charm.py ]; then
-			TERM=xterm DAEMONARCHY_CONSOLE=vt ${python} ${lib}/charm.py cheer \
+		if [ -x ${lib}/charm-cli ]; then
+			TERM=xterm DAEMONARCHY_CONSOLE=vt ${lib}/charm-cli cheer \
 			    "Welcome to Daemonarchy" "Omarchy's desktop on FreeBSD's daemon" \
 			    </dev/null >/dev/console 2>&1
 		fi
 	fi
 	[ "${mode}" = off ] && return 0
-	if [ -n "${python}" ] && [ -r ${lib}/sound.py ]; then
-		DAEMONARCHY_CONSOLE=vt TMPDIR=/var/run ${python} ${lib}/sound.py chime ${cue} \
+	if [ -x ${lib}/sound-player ]; then
+		DAEMONARCHY_CONSOLE=vt TMPDIR=/var/run ${lib}/sound-player chime ${cue} \
 		    </dev/null >/dev/null 2>&1
 	elif [ -c /dev/dsp ] && [ -r ${sounds}/${cue}.u8 ]; then
-		# Without Python: 8 kHz unsigned 8-bit mono, the format /dev/dsp starts in.
+		# Without the player: 8 kHz unsigned 8-bit mono, the format /dev/dsp starts in.
 		(dd if=${sounds}/${cue}.u8 of=/dev/dsp bs=4000 >/dev/null 2>&1 &)
 	fi
 	return 0

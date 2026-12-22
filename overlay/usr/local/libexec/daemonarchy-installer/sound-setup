@@ -23,7 +23,10 @@ sound_install_target() {
       echo 'snd_uaudio_load="YES"' >>"$target/boot/loader.conf"
     fi
     install -d -m 0755 "$lib" "$sounds" "$target/usr/local/etc/rc.d" "$target/var/db/daemonarchy"
-    install -m 0555 "$here/sound.py" "$here/charm.py" "$here/progress-dashboard.py" "$here/progress-model.py" "$lib/"
+    # The native flourish and sound programs the first-boot greeting runs (absent: the greeting is plain).
+    for program in charm-cli sound-player; do
+      [[ -x $here/$program ]] && install -m 0555 "$here/$program" "$lib/"
+    done
     install -m 0555 "$ISO_SHARE/greeting/daemonarchy_greeting" "$target/usr/local/etc/rc.d/daemonarchy_greeting"
     "$here/sound" render-raw "$sounds" boot greeting
     : >"$target/var/db/daemonarchy/first-boot-greeting"

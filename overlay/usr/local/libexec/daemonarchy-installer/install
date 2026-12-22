@@ -285,7 +285,7 @@ if [[ $install_mode != whole_disk ]]; then
   POOL="daemonarchy-$(uuidgen | tr '[:upper:]' '[:lower:]' | cut -c1-8)"
 fi
 # Raspberry Pi 4 and Pi 5: each image carries one board's pinned Pi UEFI
-# first-stage firmware (platform-boot.py; the Pi 5 has its own image). The
+# first-stage firmware (platform-boot; the Pi 5 has its own image). The
 # target ESP needs it too, or the installed disk cannot boot on its own. The
 # payload is admitted before any partition write, and only for the board the
 # SMBIOS product names; a Pi install never falls back to a generic EFI-only
@@ -293,22 +293,17 @@ fi
 platform_boot_selected=false
 platform_boot_bundle="$ISO_SHARE/platform-boot"
 platform_boot_native="$(dirname "$0")/platform-boot"
-platform_boot_helper="$(dirname "$0")/platform-boot.py"
-# The native helper (C++) is preferred; the Python one remains for images that still carry it. The staged manifest binds
-# whichever program the live root holds, so the two are never mixed.
+# The native helper (Bazel target //system/platform-boot:platform-boot, installed beside this script); the staged manifest
+# binds the program the live root holds.
 platform_boot_cmd=()
 platform_boot_product=$(kenv -q smbios.system.product 2>/dev/null || true)
 case "$platform_boot_product" in
   'Raspberry Pi 4 Model B'|'Raspberry Pi 400'|'Raspberry Pi Compute Module 4'|'Raspberry Pi 5 Model B')
     if [[ -e $platform_boot_bundle || -L $platform_boot_bundle ]]; then
-      if [[ -x $platform_boot_native ]]; then
-        platform_boot_cmd=("$platform_boot_native")
-      else
-        platform_boot_python=$(command -v python3.12 || command -v python3) || {
-          echo 'The Raspberry Pi boot firmware helper needs platform-boot or Python.' >&2; exit 1;
-        }
-        platform_boot_cmd=("$platform_boot_python" -I "$platform_boot_helper")
-      fi
+      [[ -x $platform_boot_native ]] || {
+        echo 'The Raspberry Pi boot firmware helper (platform-boot) is missing from this medium.' >&2; exit 1;
+      }
+      platform_boot_cmd=("$platform_boot_native")
       "${platform_boot_cmd[@]}" check --product "$platform_boot_product" \
         --bundle "$platform_boot_bundle" --abi "$ABI" --shared "$shared_install" >/dev/null || {
         echo "The Raspberry Pi boot firmware on this medium cannot be installed on this $platform_boot_product; no disk was changed. Sharing an EFI partition is not supported on the Pi." >&2

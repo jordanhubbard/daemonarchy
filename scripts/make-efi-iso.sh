@@ -12,7 +12,7 @@
 # PLATFORM_BOOT_FIRMWARE_SHA256 its pinned digest. Both or neither.
 # PLATFORM_BOARD selects the board: pi4 (default; the pftf RPi4 UEFI ZIP) or
 # pi5 (the rpi5-uefi ZIP, for the separate Pi 5 image). The firmware is staged
-# in the live root for the installer (platform-boot.py) and copied, with its
+# in the live root for the installer (platform-boot) and copied, with its
 # upstream names, beside EFI/BOOT/BOOTAA64.EFI in a 16 MiB FAT16 ESP. The Pi 4
 # EEPROM bootloader reads start4.elf, config.txt, then armstub RPI_EFI.fd; the
 # Pi 5 EEPROM reads config.txt, then armstub RPI_EFI.fd. One board per ESP:
@@ -71,17 +71,12 @@ tar -xpf "$archive" -C "$world"
 }
 platform_bundle=$world/usr/local/share/daemonarchy-installer/platform-boot
 if [ -n "$platform_zip" ]; then
-    # PLATFORM_BOOT_BIN names the native helper (the Bazel target //system/platform-boot:platform-boot); the live root
-    # must then carry the same program as usr/local/libexec/daemonarchy-installer/platform-boot, which the manifest binds.
-    if [ -n "${PLATFORM_BOOT_BIN:-}" ] && [ -x "$PLATFORM_BOOT_BIN" ]; then
-        stager=("$PLATFORM_BOOT_BIN")
-    else
-        py=$(command -v python3 || command -v python3.12 || command -v python3.11) || {
-            echo 'PLATFORM_BOOT_BIN or Python 3 is required to stage the Raspberry Pi firmware' >&2; exit 1;
-        }
-        stager=("$py" -I "$here/../overlay/usr/local/libexec/daemonarchy-installer/platform-boot.py")
-    fi
-    "${stager[@]}" stage \
+    # PLATFORM_BOOT_BIN names the native helper (the Bazel target //system/platform-boot:platform-boot). The live root
+    # must carry the same program as usr/local/libexec/daemonarchy-installer/platform-boot, which the manifest binds.
+    [ -n "${PLATFORM_BOOT_BIN:-}" ] && [ -x "$PLATFORM_BOOT_BIN" ] || {
+        echo 'PLATFORM_BOOT_BIN (the built //system/platform-boot:platform-boot) is required to stage the Raspberry Pi firmware' >&2; exit 1;
+    }
+    "$PLATFORM_BOOT_BIN" stage \
         --root "$world" --firmware-zip "$platform_zip" --sha256 "$platform_sha" \
         --board "$platform_board" >"$work/platform-boot.json"
 elif [ -e "$platform_bundle" ] || [ -L "$platform_bundle" ]; then
