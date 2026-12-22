@@ -1,0 +1,13 @@
+{
+ "package": "//pkgs/devel/libevent",
+ "url": "https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz",
+ "version": "2.1.13",
+ "license": "BSD-3-Clause",
+ "origin": "devel/libevent",
+ "tarball_sha256": "f7e9383b8c0baa81b687e5b5eecc01beefaf1b19b64151d95ed61647fe7a315c",
+ "imported_patches": [
+  "patches/patch-openssl-compat.h",
+  "patches/patch-test_test.sh"
+ ],
+ "result_digest": "c590da94beedfe0ff7a1e7079bbdc61584ab00ff9740ac29646ae55387253afd"
+}
