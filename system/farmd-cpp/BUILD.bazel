@@ -13,6 +13,7 @@ cc_library(
         "auth.cpp",
         "client.cpp",
         "config.cpp",
+        "config_file.cpp",
         "farm.cpp",
         "http.cpp",
         "json.cpp",
@@ -26,6 +27,7 @@ cc_library(
         "auth.hpp",
         "client.hpp",
         "config.hpp",
+        "config_file.hpp",
         "farm.hpp",
         "http.hpp",
         "json.hpp",
@@ -36,9 +38,10 @@ cc_library(
         "version.hpp",
     ],
     copts = COPTS,
+    deps = ["//pkgs/lang/lua:lua54_a", "//pkgs/lang/lua:lua54_hdrs"],
     linkopts = ["-lpthread"] + select({
         "@platforms//os:freebsd": ["-lc++", "-lm"],
-        "//conditions:default": [],
+        "//conditions:default": ["-lm", "-ldl"],
     }),
 )
 
@@ -97,5 +100,12 @@ cc_test(
     data = [":farmd", ":farmctl"],
     size = "medium",
     tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "config_file_test",
+    srcs = ["config_file_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
     deps = [":farmd_core"],
 )

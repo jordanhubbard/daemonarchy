@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// Lua and JSON config loading: conversion, sandbox, errors, and that the result drives Config.
+#include <cstdlib>
+
+#include "config.hpp"
+#include "config_file.hpp"
+#include "testutil.hpp"
+
+using namespace tu;
+
+namespace {
+bool lua(const std::string& src, Json* j, std::string* err) { return farmd::load_lua_source(src, "=test", j, err); }
+}  // namespace
+
+TEST(lua_table_becomes_json) {
+  Json j;
+  std::string e;
+  CHECK(lua(R"(return { node = "w1", max_running = 4, thresholds = { run = 0.8, reject = 0.95 }, tags = { "a", "b" }, on = true, big = 3.0 })", &j, &e));
+  CHECK_EQ(j.get("node").str(), std::string("w1"));
+  CHECK_EQ(j.get("max_running").as_int(), 4LL);
+  CHECK(j.get("max_running").is_int());
+  CHECK(j.get("big").is_int());
+  CHECK_EQ(j.get("thresholds").get("reject").as_double(), 0.95);
+  CHECK_EQ(j.get("tags").arr().size(), size_t(2));
+  CHECK_EQ(j.get("tags").arr()[1].str(), std::string("b"));
+  CHECK(j.get("on").as_bool());
+}
+
+TEST(lua_can_compute_and_read_env) {
+  setenv("FARMD_TEST_NODE", "from-env", 1);
+  Json j;
+  std::string e;
+  CHECK(lua(R"(local n = 2 * 3
+return { node = env("FARMD_TEST_NODE"), max_running = n, other = env("FARMD_TEST_UNSET_VAR", "dflt"), s = string.format("%d-x", n) })", &j, &e));
+  CHECK_EQ(j.get("node").str(), std::string("from-env"));
+  CHECK_EQ(j.get("max_running").as_int(), 6LL);
+  CHECK_EQ(j.get("other").str(), std::string("dflt"));
+  CHECK_EQ(j.get("s").str(), std::string("6-x"));
+}
+
+TEST(lua_sandbox_has_no_io_os_require_load) {
+  for (const char* body : {"return { x = io.open('/etc/passwd') }", "return { x = os.getenv('HOME') }", "return { x = require('os') }",
+                           "return { x = load('return 1')() }", "return { x = dofile('/etc/passwd') }", "return { x = package.path }", "return { x = debug.traceback() }"}) {
+    Json j;
+    std::string e;
+    CHECK(!lua(body, &j, &e));
+    CHECK(!e.empty());
+  }
+}
+
+TEST(lua_errors_are_reported_not_fatal) {
+  Json j;
+  std::string e;
+  CHECK(!lua("return {", &j, &e));                         // syntax error
+  CHECK(!lua("return 5", &j, &e));                         // not a table
+  CHECK(e.find("return {") != std::string::npos);
+  CHECK(!lua("error('boom')", &j, &e));
+  CHECK(e.find("boom") != std::string::npos);
+  CHECK(!lua("return { f = function() end }", &j, &e));    // functions cannot be config
+  CHECK(!lua("while true do end", &j, &e));                // instruction budget
+  CHECK(e.find("too long") != std::string::npos);
+  CHECK(!lua("return { 1, 2, a = 3 }", &j, &e));           // mixed table
+}
+
+TEST(lua_and_json_files_load_and_make_a_config) {
+  TmpDir td;
+  std::ofstream(td.path + "/c.lua") << R"(return { node = "lua-node", listen = "127.0.0.1:0", state_dir = ")" << td.path << R"(/st",
+  max_backlog = 7, kinds = { echo = { argv = { "/bin/echo" }, description = "echo" } } })";
+  std::ofstream(td.path + "/c.json") << R"({"node":"json-node","listen":"127.0.0.1:0","state_dir":")" << td.path << R"(/st2","max_backlog":9})";
+  Json a, b;
+  std::string e;
+  CHECK(farmd::load_config_file(td.path + "/c.lua", &a, &e));
+  CHECK(farmd::load_config_file(td.path + "/c.json", &b, &e));
+  farmd::Config ca, cb;
+  CHECK(farmd::Config::from_json(a, {}, &ca, &e));
+  CHECK(farmd::Config::from_json(b, {}, &cb, &e));
+  CHECK_EQ(ca.node, std::string("lua-node")); CHECK_EQ(ca.sched.max_backlog, 7);
+  CHECK_EQ(cb.node, std::string("json-node")); CHECK_EQ(cb.sched.max_backlog, 9);
+  CHECK(ca.kinds.count("echo"));
+  CHECK(!farmd::load_config_file(td.path + "/missing.lua", &a, &e));
+}
+
+TEST_MAIN()
