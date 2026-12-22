@@ -56,3 +56,36 @@ port(
     },
     tolerate_unlisted = ["share/doc/libxml2", "share/examples/libxml2"],
 )
+
+# libxml2 2.15.4 (autotools, no python/lzma/icu). The old port wrapper :pkg stays for its consumers; this adds the native :libxml2 target for the desktop closure (librsvg2).
+load("//build/rules:pkg.bzl", "upstream_build")
+upstream_build(
+    name = "libxml2",
+    build_system = "autotools",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/textproc/libxml2/src"
+mkdir -p "$TMPDIR/b" && cd "$TMPDIR/b" && "$S/configure" --prefix=/usr --without-python --without-lzma --without-icu --without-readline --without-history --disable-static --with-zlib
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install-strip DESTDIR="$STAGE_OUT"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "LDFLAGS": "-pthread"
+    },
+    visibility = ["//visibility:public"],
+    origin = "textproc/libxml2",
+    owner = "desktop",
+    pname = "libxml2",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2.15.4",
+)
