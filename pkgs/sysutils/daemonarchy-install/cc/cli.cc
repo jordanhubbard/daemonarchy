@@ -3,11 +3,16 @@
 #include <cstdio>
 #include <algorithm>
 #include <algorithm>
+#include <fcntl.h>
+#include <unistd.h>
+
 #include <fstream>
+#include <memory>
 #include <sstream>
 
 #include "apply.h"
 #include "frontend.h"
+#include "interview.h"
 #include "inventory.h"
 #include "plan.h"
 #include "source.h"
@@ -123,7 +128,11 @@ struct Args {
 };
 }  // namespace
 
-int install_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
+static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *err, bool interactive) {
+  const char *verb = interactive ? "interactive" : "install";
+  std::vector<std::string> sources, trusted_keys;
+  std::string save_config;
+  bool bsddialog = false;
   std::string config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
   int64_t ram_mib = 0;
   bool dry_run = false, resume = false, keep = false;
@@ -131,7 +140,11 @@ int install_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
   try {
     while (!p.done()) {
       std::string f = p.next();
-      if (f == "--config") config_path = p.value(f);
+      if (f == "--config" && !interactive) config_path = p.value(f);
+      else if (interactive && f == "--source") sources.push_back(p.value(f));
+      else if (interactive && f == "--trusted-key") trusted_keys.push_back(p.value(f));
+      else if (interactive && f == "--bsddialog") bsddialog = true;
+      else if (interactive && f == "--save-config") save_config = p.value(f);
       else if (f == "--dry-run") dry_run = true;
       else if (f == "--resume") resume = true;
       else if (f == "--catalog") catalog = p.value(f);
@@ -144,29 +157,72 @@ int install_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
       else if (f == "--medium") medium = p.value(f);
       else if (f == "--state") state = p.value(f);
       else if (f == "--keep-on-failure") keep = true;
-      else { fprintf(err, "install: unknown argument %s\n", f.c_str()); return 64; }
+      else { fprintf(err, "%s: unknown argument %s\n", verb, f.c_str()); return 64; }
     }
   } catch (const std::exception &e) {
-    fprintf(err, "install: %s\n", e.what());
+    fprintf(err, "%s: %s\n", verb, e.what());
     return 64;
   }
-  if (config_path.empty()) { fputs("install: --config is required\n", err); return 64; }
-  if (arch != "amd64" && arch != "aarch64") { fprintf(err, "install: --arch must be amd64 or aarch64\n"); return 64; }
+  if (!interactive && config_path.empty()) { fputs("install: --config is required\n", err); return 64; }
+  if (arch != "amd64" && arch != "aarch64") { fprintf(err, "%s: --arch must be amd64 or aarch64\n", verb); return 64; }
   try {
-    InstallConfig cfg = load_config(config_path);
-    if (!manifest.empty()) cfg.manifest = manifest;
+    InstallConfig cfg;
     std::vector<Disk> disks;
-    if (!disks_path.empty()) {
-      Json dj = load_json(disks_path);
-      for (auto &d : dj.at("disks").a) disks.push_back(disk_from_json(d));
-    } else {
-      disks = inventory_from_system().first;
-    }
-    int64_t ram = ram_mib ? ram_mib << 20 : machine_ram();
+    std::vector<Profile> profiles;
+    std::unique_ptr<Prompter> prompter;
     PrepareOptions po;
     po.catalog_path = catalog;
     po.altroot = altroot;
     po.medium = medium;
+    if (!interactive) {
+      cfg = load_config(config_path);
+      if (!manifest.empty()) cfg.manifest = manifest;
+    }
+    if (!disks_path.empty()) {
+      Json dj = load_json(disks_path);
+      for (auto &d : dj.at("disks").a) disks.push_back(disk_from_json(d));
+    } else {
+      auto inv = inventory_from_system();
+      disks = inv.first;
+      if (interactive && !inv.second.empty()) {
+        std::string l;
+        for (size_t i = 0; i < inv.second.size(); i++) l += (i ? ", " : "") + inv.second[i];
+        fprintf(err, "warning: mounted devices that match no disk: %s\n", l.c_str());
+      }
+    }
+    if (interactive) {
+      if (bsddialog) prompter = std::make_unique<DialogPrompter>();
+      else prompter = std::make_unique<PlainPrompter>();
+      Media media(medium, trusted_keys);
+      const Profile *chosen = nullptr;
+      Profile chosen_copy;
+      if (!catalog.empty() || !manifest.empty()) {          // an explicit catalog file, or a named manifest, replaces the menu
+        profiles = !media.profiles.empty() && catalog.empty() ? media.profiles : load_catalog(sources, catalog);
+        if (!manifest.empty()) {
+          Manifest m = manifest_from_spec(manifest, media, sources, trusted_keys);
+          chosen_copy = profile_for(profiles, arch, &m);
+          chosen = &chosen_copy;
+        }
+      } else {
+        auto r = choose_profile(*prompter, media, arch, sources, trusted_keys);
+        chosen_copy = r.first;
+        profiles = r.second;
+        chosen = &chosen_copy;
+      }
+      if (chosen && !chosen->manifest.empty()) prompter->say(fetch_manifest(chosen->manifest, media, sources, trusted_keys).summary());
+      Json answers = interview(*prompter, disks, profiles, arch, sources, trusted_keys, chosen);
+      cfg = parse_config(answers);
+      if (!save_config.empty()) {
+        int fd = open(save_config.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+        std::string text = answers.pretty() + "\n";
+        bool ok = fd >= 0 && write(fd, text.data(), text.size()) == (ssize_t)text.size();
+        if (fd >= 0) close(fd);
+        if (!ok) throw std::runtime_error("cannot write " + save_config);
+      }
+      po.profiles = &profiles;
+      po.prompter = prompter.get();
+    }
+    int64_t ram = ram_mib ? ram_mib << 20 : machine_ram();
     Plan plan = prepare(cfg, disks, arch, ram, po);
     if (dry_run) {
       std::string t = plan_text(plan);
@@ -198,13 +254,16 @@ int install_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
     if (rc == 0) fprintf(err, "installed %s on %s\n", plan.profile.id.c_str(), plan.disk.c_str());
     return rc;
   } catch (const Cancelled &e) {
-    fprintf(err, "install cancelled: %s\n", e.what());
+    fprintf(err, "%s cancelled: %s\n", verb, e.what());
     return 3;
   } catch (const std::exception &e) {
-    fprintf(err, "install refused: %s\n", e.what());
+    fprintf(err, "%s refused: %s\n", verb, e.what());
     return 2;
   }
 }
+
+int install_main(const std::vector<std::string> &args, FILE *out, FILE *err) { return install_impl(args, out, err, false); }
+int interactive_main(const std::vector<std::string> &args, FILE *out, FILE *err) { return install_impl(args, out, err, true); }
 
 int compat_links_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
   std::string root = "/";
