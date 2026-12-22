@@ -89,3 +89,4 @@ Run the tool after each import slice lands and replace the recorded status file.
 
 - **Go 1.27.5** (`//pkgs/lang/go`) is built from source by its own `make.bash`, offline. Only its bootstrap compiler (go1.26.12) is a pinned FreeBSD release tarball.
 - **Rust 1.100.1** (`//pkgs/lang/rust`) is NOT a source build. rustc, cargo and rust-std are installed from the pinned official binary tarballs (sha256 in `MODULE.bazel` and `pkgs/lang/rust/SOURCE.json`). This is a seed exception. A from-source bootstrap (LLVM plus a stage0 compiler) is a later follow-up; until then do not describe Rust as built from source.
+- **Zig 0.16.0** (`//pkgs/lang/zig`) is the same kind of seed exception: the pinned official FreeBSD tarballs (sha256 in `MODULE.bazel` and `pkgs/lang/zig/SOURCE.json`), not a source build. A from-source bootstrap is a later follow-up.

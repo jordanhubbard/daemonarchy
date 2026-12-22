@@ -1,0 +1,34 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# Zig 0.16.0, the official FreeBSD release tarball (fetched by hash in MODULE.bazel), installed as /usr/lib/zig with /usr/bin/zig.  A seed
+# exception like //pkgs/lang/rust: see SOURCE.json and docs/roadmap/monorepo-closure.md.  Optional component (build tool for herdr's libghostty-vt),
+# not in the base default.  Replaces the port lang/zig.
+upstream_build(
+    name = "zig",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/zig-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */zig.tar.xz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "zig tarball not found" >&2; exit 1; }
+tar -xJf "$T" -C "$W"
+mkdir -p "$OUT/usr/lib" "$OUT/usr/bin"
+mv "$W"/zig-* "$OUT/usr/lib/zig"
+ln -s ../lib/zig/zig "$OUT/usr/bin/zig"
+""",
+    origin = "lang/zig",
+    owner = "zig",
+    pname = "zig",
+    srcs = select({
+        "@platforms//cpu:aarch64": ["@zig_arm64//file"],
+        "//conditions:default": ["@zig_amd64//file"],
+    }),
+    stratum = "app",
+    visibility = ["//visibility:public"],
+    version = "0.16.0",
+)
