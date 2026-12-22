@@ -26,9 +26,37 @@ def _ref_impl(rctx):
     # with tens of thousands of files); the action unpacks it.
     meta = json.decode(rctx.read(src_json))
     extra = ""
+    members = ["tree"]
+    if meta.get("cargo_vendor"):
+        # "cargo_vendor": every crate of tree/Cargo.lock fetched by the lock file's own checksum into vendor/<name>-<version>/ (with the
+        # .cargo-checksum.json cargo's vendored-source replacement expects), so the build needs no network.  Registry crates only.
+        lock = rctx.read("tree/Cargo.lock")
+        for blk in lock.split("[[package]]")[1:]:
+            f = {}
+            for line in blk.split("\n"):
+                if line.startswith("[") and not line.startswith("[["):
+                    break
+                if " = " in line:
+                    k, v = line.split(" = ", 1)
+                    f[k.strip()] = v.strip().strip('"')
+            if "source" not in f:
+                continue  # the workspace's own crates
+            if not f["source"].startswith("registry+"):
+                fail("source_ref %s: Cargo.lock crate %s is not a registry crate (%s)" % (rctx.name, f["name"], f["source"]))
+            if "checksum" not in f:
+                fail("source_ref %s: Cargo.lock crate %s has no checksum" % (rctx.name, f["name"]))
+            nv = "%s-%s" % (f["name"], f["version"])
+            rctx.download_and_extract(
+                url = "https://static.crates.io/crates/%s/%s.crate" % (f["name"], nv),
+                sha256 = f["checksum"],
+                output = "vendor",
+                type = "tar.gz",
+            )
+            rctx.file("vendor/%s/.cargo-checksum.json" % nv, '{"files":{},"package":"%s"}' % f["checksum"])
+        members.append("vendor")
     if meta.get("bazel_archive"):
         tar = rctx.which("tar")
-        res = rctx.execute([tar, "-czf", "archive.tar.gz"] + ["--exclude=tree/" + e for e in excl] + ["tree"], timeout = 3600)
+        res = rctx.execute([tar, "-czf", "archive.tar.gz"] + ["--exclude=tree/" + e for e in excl] + members, timeout = 3600)
         if res.return_code != 0:
             fail("source_ref %s: tar failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
         extra = 'filegroup(name = "archive", srcs = ["archive.tar.gz"])\n'
