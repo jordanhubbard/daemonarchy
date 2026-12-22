@@ -60,6 +60,9 @@ using Adder = std::function<Step &(const std::string &id, const std::string &tit
 Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector<Profile> &profiles, const SetInfo &set_info,
                 const std::string &arch, int64_t ram_bytes, const std::string &altroot = DEFAULT_ALTROOT, const SetInfo *source_info = nullptr);
 
+// The steps that put the source tree into the mounted <pool>/monorepo (shared by the install and the migration plans).
+void source_steps(const InstallConfig &config, const std::string &pool, const std::string &altroot, const SetInfo *source_info, const Adder &add);
+
 // ---- output
 Json plan_json_value(const Plan &p);
 std::string plan_json(const Plan &p);

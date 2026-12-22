@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "cli.h"
+#include "migrate.h"
 
 int main(int argc, char **argv) {
   if (argc < 2) {
@@ -15,6 +16,7 @@ int main(int argc, char **argv) {
   if (verb == "plan") return dinst::plan_main(rest, stdout, stderr);
   if (verb == "install") return dinst::install_main(rest, stdout, stderr);
   if (verb == "interactive") return dinst::interactive_main(rest, stdout, stderr);
+  if (verb == "migrate-source") return dinst::migrate_main(rest, stdout, stderr);
   if (verb == "compat-links") return dinst::compat_links_main(rest, stdout, stderr);
   fprintf(stderr, "daemonarchy-install: unknown verb %s\n", verb.c_str());
   return 64;
