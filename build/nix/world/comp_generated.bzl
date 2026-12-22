@@ -5871,6 +5871,54 @@ COMPONENTS = [
         },
     },
     {
+        "dir": "pkgs/sysutils/apple-firmware",
+        "files": {
+            "//pkgs/sysutils/apple-firmware:import-apple-bcm4364-firmware": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/sysutils/boot-maintenance",
+        "files": {
+            "//pkgs/sysutils/boot-maintenance:maintenance": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/sysutils/install-trace-sampler",
+        "files": {
+            "//pkgs/sysutils/install-trace-sampler:install-trace-sampler": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/sysutils/login-trace",
+        "files": {
+            "//pkgs/sysutils/login-trace:login-trace": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/bugpoint",
+        "files": {
+            "//pkgs/toolchain/clang-dev/bugpoint:bugpoint": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/clang",
+        "files": {
+            "//pkgs/toolchain/clang-dev/clang:clang": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/clang-format",
+        "files": {
+            "//pkgs/toolchain/clang-dev/clang-format:clang-format": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/clang-scan-deps",
+        "files": {
+            "//pkgs/toolchain/clang-dev/clang-scan-deps:clang-scan-deps": "usr/bin:555",
+        },
+    },
+    {
         "dir": "pkgs/toolchain/clang-dev/libclangextras",
         "files": {
             "//pkgs/toolchain/clang-dev/libclangextras:libprivateclang_extras.so.21": "usr/lib:444",
@@ -5880,6 +5928,243 @@ COMPONENTS = [
         "dir": "pkgs/toolchain/clang-dev/libllvmextras",
         "files": {
             "//pkgs/toolchain/clang-dev/libllvmextras:libprivatellvm_extras.so.21": "usr/lib:444",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llc",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llc:llc": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/lld",
+        "files": {
+            "//pkgs/toolchain/clang-dev/lld:ld.lld": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/lldb",
+        "files": {
+            "//pkgs/toolchain/clang-dev/lldb:lldb": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/lldb-server",
+        "files": {
+            "//pkgs/toolchain/clang-dev/lldb-server:lldb-server": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/lli",
+        "files": {
+            "//pkgs/toolchain/clang-dev/lli:lli": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-ar",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-ar:llvm-ar": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-as",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-as:llvm-as": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-bcanalyzer",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-bcanalyzer:llvm-bcanalyzer": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-cov",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-cov:llvm-cov": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-cxxdump",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-cxxdump:llvm-cxxdump": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-cxxfilt",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-cxxfilt:llvm-cxxfilt": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-diff",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-diff:llvm-diff": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-dis",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-dis:llvm-dis": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-dwarfdump",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-dwarfdump:llvm-dwarfdump": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-dwarfutil",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-dwarfutil:llvm-dwarfutil": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-dwp",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-dwp:llvm-dwp": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-extract",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-extract:llvm-extract": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-link",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-link:llvm-link": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-lto",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-lto:llvm-lto": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-lto2",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-lto2:llvm-lto2": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-mc",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-mc:llvm-mc": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-mca",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-mca:llvm-mca": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-modextract",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-modextract:llvm-modextract": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-nm",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-nm:llvm-nm": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-objcopy",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-objcopy:llvm-objcopy": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-objdump",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-objdump:llvm-objdump": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-pdbutil",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-pdbutil:llvm-pdbutil": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-profdata",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-profdata:llvm-profdata": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-readobj",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-readobj:llvm-readobj": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-rtdyld",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-rtdyld:llvm-rtdyld": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-size",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-size:llvm-size": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-strings",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-strings:llvm-strings": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-symbolizer",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-symbolizer:llvm-symbolizer": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/llvm-xray",
+        "files": {
+            "//pkgs/toolchain/clang-dev/llvm-xray:llvm-xray": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/toolchain/clang-dev/opt",
+        "files": {
+            "//pkgs/toolchain/clang-dev/opt:opt": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "sdk/visual",
+        "files": {
+            "//sdk/visual:sample_host": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "system/gpu-report",
+        "files": {
+            "//system/gpu-report:daemonarchy-gpu-report": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "system/installer-ui",
+        "files": {
+            "//system/installer-ui:progress_dashboard": "usr/bin:555",
+            "//system/installer-ui:progress_model_cli": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "system/visual",
+        "files": {
+            "//system/visual:daemonarchy-plugin-child": "usr/bin:555",
+            "//system/visual:daemonarchy-plugin-seal": "usr/bin:555",
+            "//system/visual:daemonarchy-window-view": "usr/bin:555",
         },
     },
     {
