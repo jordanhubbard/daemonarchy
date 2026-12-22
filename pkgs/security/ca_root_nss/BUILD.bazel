@@ -1,38 +1,37 @@
 # ca_root_nss: the Mozilla root certificate bundle as one PEM file, /usr/share/certs/ca-root-nss.crt (the port security/ca_root_nss
 # installs share/certs/ca-root-nss.crt and etc/ssl/cert.pem.sample; its ETCSYMLINK option is off on FreeBSD 16).
 #
-# Native replacement.  The port builds the bundle from certdata.txt of the 87 MB NSS tarball with a Perl script.  The tree already
-# carries the system trust store, FreeBSD's split of Mozilla's certdata.txt (//pkgs/security/caroot/trusted, installed to
-# /usr/share/certs/trusted and consumed by certctl, which writes /etc/ssl/cert.pem and /etc/ssl/certs from it).  The bundle here is
-# the concatenation of that store, so the system has one root-certificate source of truth, certctl and this file cannot diverge, and
-# no second NSS import or Perl is needed.  Updating the store (caroot's updatecerts) updates this bundle.
+# Native replacement.  The port builds the bundle from certdata.txt of the 87 MB NSS tarball with a Perl script.  The tree carries the
+# system trust store, FreeBSD's split of Mozilla's certdata.txt (//pkgs/security/caroot/trusted, installed to /usr/share/certs/trusted and
+# consumed by certctl, which writes /etc/ssl/cert.pem and /etc/ssl/certs from it).  The bundle here is the concatenation of that store, so
+# the system has one root-certificate source of truth, certctl and this file cannot diverge, and no second NSS import is needed.
 #
-# The tree's store is an older snapshot than the port's NSS 3.134: it has 118 roots, the port bundle 109, and every one of the 109 is
-# in the tree (compared by SHA-256 fingerprint on 2026-12-21).  The nine below are in the tree but not in NSS 3.134, so they are left out
-# of the bundle (this equals the port's set).  When caroot is refreshed from certdata.txt 3.134 the list becomes empty and is removed;
-# until then certctl still trusts them from /usr/share/certs/trusted.
+# Operator decision 2026-12-21: the store is refreshed to certdata.txt of NSS 3.134 (caroot/ca-extract.pl, certdata sha256 from the
+# nss-3.134.tar.gz that the port also uses, tarball sha256 bb3b300b...439c50), and the bundle is the whole trusted store with no
+# exclusions.  That is 113 roots; the port's own bundle script keeps 109 of them (it also drops four that FreeBSD's extraction trusts:
+# Izenpe.com, emSign Root CA G1, DigiCert Trusted Root G4, Firmaprofesional CIF A62634068), so this package carries four more than the port.
+# Updating the store (caroot's updatecerts) updates this bundle; ca_root_nss_bundle_test fails if the bundle and the store differ.
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//build/rules:pkg.bzl", "daemonarchy_pkg")
 
 package(default_visibility = ["//visibility:public"])
-
-_NOT_IN_NSS_3_134 = [
-    "Autoridad_de_Certificacion_Firmaprofesional_CIF_A62634068.pem",
-    "Buypass_Class_2_Root_CA.pem",
-    "Buypass_Class_3_Root_CA.pem",
-    "Certigna_Root_CA.pem",
-    "DigiCert_Trusted_Root_G4.pem",
-    "Izenpe_com.pem",
-    "QuoVadis_Root_CA_1_G3.pem",
-    "QuoVadis_Root_CA_3_G3.pem",
-    "emSign_Root_CA_-_G1.pem",
-]
 
 genrule(
     name = "ca_root_nss_bundle",
     srcs = ["//pkgs/security/caroot/trusted:certs"],
     outs = ["ca-root-nss.crt"],
-    cmd = "for f in $(SRCS); do echo \"$$f\" ; done | LC_ALL=C sort | while read f; do case \"$$(basename $$f)\" in " +
-          "|".join(_NOT_IN_NSS_3_134) + ") ;; *) cat \"$$f\" ;; esac; done > $@",
+    cmd = "for f in $(SRCS); do echo \"$$f\" ; done | LC_ALL=C sort | while read f; do cat \"$$f\"; done > $@",
+)
+
+# The bundle is exactly the trusted store in C-locale file-name order, and is not empty.
+sh_test(
+    name = "ca_root_nss_bundle_test",
+    srcs = ["bundle_test.sh"],
+    args = ["$(location :ca_root_nss_bundle)"] + ["$(locations //pkgs/security/caroot/trusted:certs)"],
+    data = [
+        ":ca_root_nss_bundle",
+        "//pkgs/security/caroot/trusted:certs",
+    ],
 )
 
 daemonarchy_pkg(

@@ -31,3 +31,7 @@ updatecerts:
 	Runs a perl script (MAca-bundle.pl) on the downloaded certdata.txt
 	to generate the individual certificate files (.pem) and store them
 	in the trusted/ directory.
+
+2026-12-21: the store was refreshed to certdata.txt of NSS 3.134 (operator decision) with
+`perl ca-extract.pl -i certdata.txt -t trusted -u untrusted`.  113 trusted, 54 untrusted.
+//pkgs/security/ca_root_nss bundles the whole trusted directory.
