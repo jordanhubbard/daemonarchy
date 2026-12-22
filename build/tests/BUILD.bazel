@@ -457,3 +457,15 @@ sh_test(
         "//build/nix:gen_nix_components.py",
     ],
 )
+
+# INSTALL-001 image assembly: store directories and the package index from staged components (build/dist/mkindex.py).
+sh_test(
+    name = "mkindex_test",
+    srcs = ["run_py_test.sh"],
+    args = ["build/tests/test_mkindex.py"],
+    data = [
+        "test_mkindex.py",
+        "//build/dist:dist.py",
+        "//build/dist:mkindex.py",
+    ],
+)

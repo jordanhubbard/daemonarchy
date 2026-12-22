@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Turn staged Nix components into store directories and a package index (daemonarchy-index/1), the input of build/closure/mkdist.py.
+
+    python3 mkindex.py --list FILE --store DIR --index FILE [--world REF]...
+
+FILE has one tab-separated row per package: ``ref, pname, version, tree, install.list, needs.txt, provides.txt``. ``tree`` is the
+component's ``files`` directory (store modes already applied by nix_install), ``install.list`` its rows (``f store real dest``,
+``h dest target``, ``s dest target``) which become ``nix-support/install-manifest``. The store directory is named
+``<32 nix32 chars>-<pname>-<version>`` with the hash taken from the content, as installer-e2e's mkset does. ``requires`` of a package are the
+refs of the packages that provide the shared objects it needs (an unprovided soname, such as libc.so.7 from the base system, is not an edge).
+Every ref is in the index's ``world`` list unless ``--world`` names the ones that are. Standard library only; no keys.
+"""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+import shutil
+import stat
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+INDEX_FORMAT = "daemonarchy-index/1"
+
+
+def load_dist():
+    spec = importlib.util.spec_from_file_location("dist", os.environ.get("DAEMONARCHY_DIST_PY") or os.path.join(HERE, "dist.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def lines(path):
+    with open(path, encoding="utf-8") as f:
+        return [l.rstrip("\n") for l in f if l.strip()]
+
+
+def copy_tree(src, dst, links=frozenset()):
+    """Copy ``src`` to ``dst`` keeping modes; the content hash is returned. Bazel shows a directory artifact to an action as
+    symbolic links to its files, so a link is a link of the package only when ``links`` (the ``s`` rows of install.list) names it;
+    any other link is followed and its file copied."""
+    h = hashlib.sha256()
+    for root, dirs, files in os.walk(src, followlinks=False):
+        dirs.sort()
+        rel = os.path.relpath(root, src)
+        os.makedirs(os.path.join(dst, rel), exist_ok=True)
+        for name in sorted(files):
+            s, d = os.path.join(root, name), os.path.join(dst, rel, name)
+            r = os.path.normpath(os.path.join(rel, name))
+            if os.path.islink(s) and r in links:
+                os.symlink(os.readlink(s), d)
+                h.update(b"l" + r.encode() + b"\0" + os.readlink(s).encode() + b"\0")
+                continue
+            shutil.copyfile(s, d)
+            mode = stat.S_IMODE(os.stat(s).st_mode)
+            os.chmod(d, mode)
+            with open(s, "rb") as f:
+                h.update(b"f" + r.encode() + b"\0%o\0" % mode + hashlib.sha256(f.read()).digest())
+    return h
+
+
+def build(rows, store, world=None):
+    """Make the store directories; return the index dict."""
+    dist = load_dist()
+    os.makedirs(store, exist_ok=True)
+    provided, pkgs = {}, {}
+    for ref, pname, version, tree, manifest, needs, provides in rows:
+        for so in lines(provides):
+            if so in provided and provided[so] != ref:
+                raise SystemExit("mkindex: %s is provided by both %s and %s" % (so, provided[so], ref))
+            provided[so] = ref
+    for ref, pname, version, tree, manifest, needs, provides in rows:
+        if ref in pkgs:
+            raise SystemExit("mkindex: %s is listed twice" % ref)
+        tmp = os.path.join(store, ".mkindex-%d-%s" % (os.getpid(), pname))
+        with open(manifest, "rb") as f:
+            text = f.read()
+        links = {l.split()[1] for l in text.decode().splitlines() if l.startswith("s ")}
+        h = copy_tree(tree, tmp, links)
+        os.makedirs(os.path.join(tmp, "nix-support"), exist_ok=True)
+        with open(os.path.join(tmp, "nix-support", "install-manifest"), "wb") as f:
+            f.write(text)
+        h.update(text)
+        final = os.path.join(store, "%s-%s-%s" % (dist.nix32(h.digest()[:20]), pname, version))
+        os.rename(tmp, final)
+        req = sorted({provided[s] for s in lines(needs) if s in provided and provided[s] != ref})
+        pkgs[ref] = {"store": os.path.abspath(final), "requires": req}
+    return {"format": INDEX_FORMAT, "world": sorted(world if world is not None else pkgs), "packages": pkgs}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--list", required=True)
+    ap.add_argument("--store", required=True)
+    ap.add_argument("--index", required=True)
+    ap.add_argument("--world", action="append", default=None)
+    a = ap.parse_args(argv)
+    rows = [tuple(l.split("\t")) for l in lines(a.list)]
+    for r in rows:
+        if len(r) != 7:
+            raise SystemExit("mkindex: %s: expected 7 tab-separated fields: %r" % (a.list, r))
+    idx = build(rows, a.store, a.world)
+    with open(a.index, "w", encoding="utf-8") as f:
+        json.dump(idx, f, indent=1, sort_keys=True)
+        f.write("\n")
+    print("mkindex: %d packages" % len(rows), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

@@ -229,6 +229,8 @@ replaces only the input of `mkset`.
 5. **Order and size.** Step 1 and 2 are each one PR; step 3 is wiring in the e2e (no new code in the installer); step 4 is the receipt. The full
    default closure (about a thousand packages) is run only after the small profile boots; image size and copy time are measured then.
 
+**Status (2026-12-21).** Steps 1 and 2 are built. Step 1 needed one layout entry (the installer engine, #925) and a regeneration of `build/nix/world/comp_generated.bzl`, which was stale: `system/extensions`, the rest of `installer-ui` and `platform-boot` had no Nix component. Step 2 is `build/dist/mkindex.py` plus the `dist_set` rule (`build/dist/defs.bzl`); `//build/nix/world:cxx_set` packs the installer, dnix, visual, extension and installer-UI programs into an unsigned, partial `base` set (build it with `--config=freebsd`; the action calls `python3`). Receipts: on FreeBSD amd64 (msibsd) and arm64 (VM) the set builds, `dnix verify` reads it back, `dnix install --allow-unsigned-dev` into a scratch root makes generation 1 with 6 packages and `dnix check` reports the install whole. The programs appear under `usr/bin` and `usr/sbin` with their store modes. Steps 3 and 4 remain; the operator allows the first image to carry the 1.6 kernel and loader.
+
 Not in this plan: the desktop profile, the binary cache and p2p source, upgrades and removal, installer-medium boots, bsddialog on a real terminal.
 Open question for the operator: whether the first bootable 1.7 image may keep the 1.6 kernel and loader (step 3) or must carry the 1.7 kernel.
 
