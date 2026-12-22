@@ -1,0 +1,15 @@
+{
+ "url": "https://github.com/strukturag/libde265/releases/download/v1.1.1/libde265-1.1.1.tar.gz",
+ "version": "1.1.1",
+ "license": "LGPL-3.0-or-later",
+ "origin": "multimedia/libde265",
+ "package": "//pkgs/multimedia/libde265",
+ "tarball_sha256": "fd48a927e94ed74fc7ce8829d222b9d8599fcbfe8b6448ba66705babc56ab219",
+ "imported_patches": [
+  "patches/patch-libde265_image-io.cc",
+  "patches/patch-libde265_image-io.h",
+  "patches/patch-libde265_quality.h"
+ ],
+ "result_digest": "21aa5cf872d33fa7e4fafcbdb1bb886de9ea0cfe5b4cf4d656b62bd1b53a30b9",
+ "dropped_build_files": []
+}
