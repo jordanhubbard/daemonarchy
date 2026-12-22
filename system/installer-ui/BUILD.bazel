@@ -218,3 +218,20 @@ cc_test(
     linkopts = _LINKOPTS + ["-lpthread"],
     additional_linker_inputs = _LINK_INPUTS,
 )
+
+cc_test(
+    name = "dashboard_pty_test",
+    srcs = ["dashboard_pty_test.cc"],
+    args = [
+        "$(location :progress_dashboard)",
+        "tests/fixtures/installer-progress",
+    ],
+    copts = ["-std=c++20", "-Wall"],
+    data = [
+        ":progress_dashboard",
+        "//tests:fixtures/installer-progress/msi-install-1.4.1.log.xz",
+    ],
+    size = "medium",
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
