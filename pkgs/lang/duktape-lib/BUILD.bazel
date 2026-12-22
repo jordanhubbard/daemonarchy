@@ -1,0 +1,39 @@
+# duktape 2.7.0 shared library (Makefile.sharedlibrary, port patch applied). Replaces the port lang/duktape-lib; used by polkit. Built in a copy of the tree because the makefile builds in place.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "duktape-lib",
+    build_system = "make",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/lang/duktape-lib/src"
+cp -R "$S" "$TMPDIR/s" && cd "$TMPDIR/s"
+gmake -f Makefile.sharedlibrary INSTALL_PREFIX=/usr -j "${JOBS:-8}" libduktape.so.207.20700 duktape.pc
+mkdir -p "$STAGE_OUT/usr/lib" "$STAGE_OUT/usr/include" "$STAGE_OUT/usr/lib/pkgconfig"
+install -m 755 libduktape.so.207.20700 "$STAGE_OUT/usr/lib/"
+ln -sf libduktape.so.207.20700 "$STAGE_OUT/usr/lib/libduktape.so"
+ln -sf libduktape.so.207.20700 "$STAGE_OUT/usr/lib/libduktape.so.207"
+install -m 644 duktape.pc "$STAGE_OUT/usr/lib/pkgconfig/"
+install -m 644 src/duktape.h src/duk_config.h "$STAGE_OUT/usr/include/"
+cd /
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "lang/duktape-lib",
+    owner = "desktop",
+    pname = "duktape-lib",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2.7.0",
+)

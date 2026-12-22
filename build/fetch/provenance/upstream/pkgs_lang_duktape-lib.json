@@ -1,0 +1,13 @@
+{
+ "url": "https://github.com/svaarala/duktape/releases/download/v2.7.0/duktape-2.7.0.tar.xz",
+ "version": "2.7.0",
+ "license": "MIT",
+ "origin": "lang/duktape-lib",
+ "package": "//pkgs/lang/duktape-lib",
+ "tarball_sha256": "90f8d2fa8b5567c6899830ddef2c03f3c27960b11aca222fa17aa7ac613c2890",
+ "imported_patches": [
+  "patches/patch-Makefile.sharedlibrary"
+ ],
+ "result_digest": "b52e51ab49d133da67251c671a46d4757fcdf3a05441afc5a4789a2faa3ee9e8",
+ "dropped_build_files": []
+}
