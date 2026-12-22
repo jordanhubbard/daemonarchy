@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://download.gnome.org/sources/gtk/4.20/gtk-4.20.4.tar.xz",
+ "sha256": "a21f825bd44afc4dd99ba4eea8ff57c8f2e51085cb402a68ed4cbb35299826a4",
+ "strip_prefix": "gtk-4.20.4",
+ "version": "4.20.4",
+ "license": "LGPL-2.1-or-later",
+ "origin": "x11-toolkits/gtk40",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1602521671b4124888a2ce4068c53a257566330cd40234de89b1fb1e2650a4fc"
+}
