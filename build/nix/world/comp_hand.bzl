@@ -4,6 +4,13 @@ subdirectory, or by the directory shared by several programs), read by hand. Not
 _EFI = "boot"
 
 COMPONENTS = [
+    # share/man/Makefile target makedb: usr/share/man/mandoc.db, the index makewhatis writes over the installed man tree. The
+    # man_db rule's output is a DESTDIR tree, so it is staged the way the data_install trees are.
+    {
+        "dir": "pkgs/core/data/share_man_db",
+        "tests_tree": "//pkgs/core/data:share_man_db",
+        "tests_dir": ".",
+    },
     # usr.bin/gh-bc/Makefile: PROG=gh-bc, PROGNAME=bc, LINKS=${BINDIR}/bc ${BINDIR}/dc (the man pages are copies of
     # contrib/bc/manuals chosen by NLS and are not packaged).
     {
