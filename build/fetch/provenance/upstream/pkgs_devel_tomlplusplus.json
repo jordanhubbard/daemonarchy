@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/marzer/tomlplusplus/tar.gz/v3.4.0",
+ "version": "3.4.0",
+ "license": "MIT",
+ "origin": "devel/tomlplusplus",
+ "package": "//pkgs/devel/tomlplusplus",
+ "tarball_sha256": "8517f65938a4faae9ccf8ebb36631a38c1cadfb5efa85d9a72e15b9e97d25155",
+ "imported_patches": [],
+ "result_digest": "959a1febf0756adc9658ba92c8f75082d78f7019dc8302afb339cb7b1f699463",
+ "dropped_build_files": []
+}

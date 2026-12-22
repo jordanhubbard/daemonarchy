@@ -1,0 +1,22 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/google/highway/tar.gz/1.4.0",
+ "sha256": "e72241ac9524bb653ae52ced768b508045d4438726a303f10181a38f764a453c",
+ "strip_prefix": "highway-1.4.0",
+ "version": "1.4.0",
+ "license": "Apache-2.0",
+ "origin": "devel/highway",
+ "vendored": "src",
+ "patch_strip": 1,
+ "patches": [
+  "patches/highway-2a8e177868e1.patch"
+ ],
+ "dropped_build_files": [
+  ".bazelrc",
+  "BUILD",
+  "MODULE.bazel",
+  "WORKSPACE",
+  "hwy/contrib/sort/BUILD"
+ ],
+ "result_digest": "e6dbbe03680593be4aec8a0d07104a1d457b048784f3f1722e1d5000bbd8aeb6"
+}
