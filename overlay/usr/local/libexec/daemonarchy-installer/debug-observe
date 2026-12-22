@@ -70,7 +70,7 @@ rotate_append() {
 }
 
 collect() {
-  local work count=0 result=0 path python='' candidate parent=$BASHPID events=${BASH_SOURCE[0]%/*}/debug-events.py
+  local work count=0 result=0 path python='' candidate parent=$BASHPID events=${BASH_SOURCE[0]%/*}/debug-events.py native_events=${BASH_SOURCE[0]%/*}/debug-events
   [[ $(id -u) == 0 && $(uname -s) == FreeBSD && -n $generation ]] || exit 1
   same_session || exit 1
   [[ ! -L $logs ]] || exit 1
@@ -86,11 +86,14 @@ collect() {
   for candidate in /usr/local/bin/python3 /usr/local/bin/python3.{11,12,13,14}; do
     if [[ -x $candidate ]]; then python=$candidate; break; fi
   done
-  if [[ -n $python && -f $events ]]; then
+  if [[ -x $native_events ]]; then
+    "$native_events" "$state" "$generation" "$logs" "$parent" >>"$logs/events-startup.log" 2>&1 &
+    printf 'Passive devd event reader started; see events.log for availability/events.\n' >>"$work/sample"
+  elif [[ -n $python && -f $events ]]; then
     "$python" "$events" "$state" "$generation" "$logs" "$parent" >>"$logs/events-startup.log" 2>&1 &
     printf 'Passive devd event reader started; see events.log for availability/events.\n' >>"$work/sample"
   else
-    echo 'Passive devd events unavailable: Python 3 or event helper missing.' >>"$work/sample"
+    echo 'Passive devd events unavailable: event helper missing.' >>"$work/sample"
   fi
   rotate_append "$work/sample"
   while same_session; do
