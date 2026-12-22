@@ -1,0 +1,52 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+# daemonarchy 1.4.1 desktop layer (jordanhubbard/daemonarchy-desktop ec2a008): Daemonarchy branding and the FreeBSD feature commands,
+# installed beside Omarchy under the unified /usr prefix (the port installed under /usr/local).  Needs rsvg-convert and magick from the
+# build host to render the wallpaper and the SDDM logo.  The helper scripts need Python at run time only through omarchy (see
+# build/closure/python-allowlist.txt, port:x11-wm/daemonarchy).
+upstream_build(
+    name = "daemonarchy",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+S="$(pwd)/pkgs/x11-wm/daemonarchy/src"
+W="$(mktemp -d "${TMPDIR:-/tmp}/daemonarchy-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+P=/usr
+SKEL=$P/share/omarchy/skel.d/daemonarchy
+SDDM=$P/share/sddm/themes/daemonarchy
+COMMANDS="daemonarchy-be daemonarchy-dev-setup daemonarchy-dtrace daemonarchy-home-snapshots daemonarchy-jail daemonarchy-vm"
+rsvg-convert -w 3840 -h 2160 "$S/wallpaper.svg" | magick png:- -quality 92 "$W/0-daemonarchy.jpg"
+rsvg-convert -w 800 "$S/wordmark.svg" -o "$W/logo.png"
+mkdir -p "$W/bin"
+for f in $COMMANDS daemonarchy.cron; do
+  sed -e "s|%%PREFIX%%|$P|g; s|%%LOCALBASE%%|$P|g" "$S/$f" > "$W/bin/$f"
+done
+install -d "$OUT$SKEL/.config/omarchy/branding" "$OUT$SKEL/.config/omarchy/backgrounds/tokyo-night"
+install -m 0444 "$S/screensaver.txt" "$S/about.txt" "$OUT$SKEL/.config/omarchy/branding/"
+install -m 0444 "$W/0-daemonarchy.jpg" "$OUT$SKEL/.config/omarchy/backgrounds/tokyo-night/"
+install -d "$OUT$SDDM"
+install -m 0444 "$W/logo.png" "$S/metadata.desktop" "$OUT$SDDM/"
+for f in Main.qml theme.conf bullet.png entry.png entry-failed.png lock.png lock-failed.png; do
+  ln -s "../omarchy/$f" "$OUT$SDDM/$f"
+done
+install -d "$OUT$P/etc/sddm.conf.d" "$OUT$P/share/icons/hicolor/scalable/apps" "$OUT$P/bin"
+install -m 0444 "$S/20-daemonarchy-theme.conf" "$OUT$P/etc/sddm.conf.d/"
+install -m 0444 "$S/mark.svg" "$OUT$P/share/icons/hicolor/scalable/apps/daemonarchy.svg"
+for f in $COMMANDS; do install -m 0555 "$W/bin/$f" "$OUT$P/bin/$f"; done
+install -d "$OUT$P/share/omarchy/vendor" "$OUT$P/etc/cron.d" "$OUT$P/share/daemonarchy"
+install -m 0444 "$S/omarchy-menu.jsonc" "$OUT$P/share/omarchy/vendor/"
+install -m 0444 "$W/bin/daemonarchy.cron" "$OUT$P/etc/cron.d/daemonarchy"
+echo 1.4.1 > "$OUT$P/share/daemonarchy/version"
+""",
+    origin = "x11-wm/daemonarchy",
+    owner = "desktop",
+    pname = "daemonarchy",
+    srcs = glob(["src/**"]),
+    stratum = "app",
+    version = "1.4.1",
+)

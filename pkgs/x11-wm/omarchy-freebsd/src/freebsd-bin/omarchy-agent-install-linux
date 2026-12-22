@@ -1,0 +1,11 @@
+#!/bin/bash
+
+# omarchy:summary=Explain Linux-only agent availability on Daemonarchy
+# omarchy:args=[tool]
+# omarchy:hidden=true
+
+# No version-pinned native Linuxulator acceptance receipt is shipped for these
+# downloads. Do not silently fetch a moving Linux release on first launch.
+printf '%s\n' 'Linux-only coding agents are not included in this Daemonarchy release.' \
+  'They require version-specific Linuxulator qualification before inclusion.' >&2
+exit 1

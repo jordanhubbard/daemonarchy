@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/jordanhubbard/daemonarchy-desktop/tar.gz/ec2a00824ec95b342c0c095657ac725c56f0528b",
+ "sha256": "3bf6b21f040797e36f17f15a23119d4b83938143faa8608048455e8c45050f31",
+ "strip_prefix": "daemonarchy-desktop-ec2a00824ec95b342c0c095657ac725c56f0528b",
+ "version": "1.4.1",
+ "license": "MIT",
+ "origin": "x11-wm/daemonarchy",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "370690dc80d658331e0e27f0b5555710f164c0c557b14e6edbd51df111daed7d"
+}
