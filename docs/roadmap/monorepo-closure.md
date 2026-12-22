@@ -79,3 +79,13 @@ What the cold amd64 and aarch64 world builds need: item 1 in full, plus the Nix 
 ## Re-running
 
 Run the tool after each import slice lands and replace the recorded status file. A member that moves from `slice-not-landed` to `imported` is evidence only that its files are on main; a green stagecmp and a world build are the evidence that it is correct.
+
+## Toolchain seeds (Go, Rust)
+
+- **Go 1.27.5** (`//pkgs/lang/go`) is built from source by its own `make.bash`, offline. Only its bootstrap compiler (go1.26.12) is a pinned FreeBSD release tarball.
+- **Rust 1.100.1** (`//pkgs/lang/rust`) is NOT a source build. rustc, cargo and rust-std are installed from the pinned official binary tarballs (sha256 in `MODULE.bazel` and `pkgs/lang/rust/SOURCE.json`). This is a seed exception. A from-source bootstrap (LLVM plus a stage0 compiler) is a later follow-up; until then do not describe Rust as built from source.
+
+## Toolchain seeds (Go, Rust)
+
+- **Go 1.27.5** (`//pkgs/lang/go`) is built from source by its own `make.bash`, offline. Only its bootstrap compiler (go1.26.12) is a pinned FreeBSD release tarball.
+- **Rust 1.100.1** (`//pkgs/lang/rust`) is NOT a source build. rustc, cargo and rust-std are installed from the pinned official binary tarballs (sha256 in `MODULE.bazel` and `pkgs/lang/rust/SOURCE.json`). This is a seed exception. A from-source bootstrap (LLVM plus a stage0 compiler) is a later follow-up; until then do not describe Rust as built from source.
