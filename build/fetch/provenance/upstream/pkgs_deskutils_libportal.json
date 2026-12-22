@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/flatpak/libportal/tar.gz/0.11.0",
+ "version": "0.11.0",
+ "license": "LGPL-3.0-or-later",
+ "origin": "deskutils/libportal",
+ "package": "//pkgs/deskutils/libportal",
+ "tarball_sha256": "71482afa68b3373268e7df7feaf96ce99eb1a6701f60ff43a0d1b2594605eae8",
+ "imported_patches": [],
+ "result_digest": "3207d285481736a058b0c28e7effb93beba6eac8daa3c87adbedf0b591e3fa55",
+ "dropped_build_files": []
+}

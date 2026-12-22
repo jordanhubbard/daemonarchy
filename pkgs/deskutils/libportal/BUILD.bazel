@@ -1,0 +1,40 @@
+# libportal 0.11.0 (meson): XDG portal client library, libportal and libportal-gtk4 (GTK4 backend only); no docs, introspection, vala, tests.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "libportal",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/deskutils/libportal/src"
+mkdir -p "$TMPDIR/pc"
+printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
+export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+mkdir -p "$TMPDIR/pc"
+printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
+export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Ddocs=false -Dintrospection=false -Dvapi=false -Dtests=false -Dbackend-gtk3=disabled -Dbackend-gtk4=enabled -Dbackend-qt5=disabled -Dbackend-qt6=disabled
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "deskutils/libportal",
+    owner = "desktop",
+    pname = "libportal",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "0.11.0",
+    deps = ["//pkgs/x11-toolkits/gtk40:gtk40", "//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/graphics/cairo:cairo", "//pkgs/x11-toolkits/pango:pango", "//pkgs/graphics/gdk-pixbuf:gdk-pixbuf", "//pkgs/graphics/graphene:graphene", "//pkgs/print/harfbuzz:harfbuzz", "//pkgs/converters/fribidi:fribidi", "//pkgs/print/freetype2:freetype2", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/graphics/png:png", "//pkgs/graphics/jpeg-turbo:jpeg-turbo", "//pkgs/graphics/libepoxy:libepoxy", "//pkgs/graphics/wayland:wayland", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/x11/libxkbcommon:libxkbcommon", "//pkgs/x11/pixman:pixman", "//pkgs/textproc/expat2:expat2", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/graphics/mesa:mesa", "//pkgs/graphics/libdrm:libdrm", "//pkgs/devel/libepoll-shim:libepoll-shim", "//pkgs/graphics/librsvg2:librsvg2", "//pkgs/textproc/libxml2:libxml2", "//pkgs/multimedia/dav1d:dav1d"],
+)
