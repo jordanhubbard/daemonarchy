@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://download.gnome.org/sources/librsvg/2.62/librsvg-2.62.3.tar.xz",
+ "sha256": "7eb449b2722a768021356f66dfee3202c229b54ed4e6a70ce40c090e97ff16f2",
+ "strip_prefix": "librsvg-2.62.3",
+ "version": "2.62.3",
+ "license": "LGPL-2.1-or-later",
+ "origin": "graphics/librsvg2-rust",
+ "patch_strip": 0,
+ "patches": ["patches/patch-rsvg_meson.build"],
+ "result_digest": "313657c3bb0f68565d260663710efa160a505522c5601029ca9c27e4cda6d53b",
+ "bazel_archive": true,
+ "cargo_vendor": true,
+ "note": "reference component; crates fetched by Cargo.lock checksum (build/fetch/source_ref.bzl, cargo_vendor). Port patch cargo_wrapper.py (extra --verbose) is not needed."
+}
