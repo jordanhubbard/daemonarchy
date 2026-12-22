@@ -49,8 +49,8 @@ cc_library(
 
 cc_library(
     name = "dnix",
-    srcs = ["apps.cc", "plan.cc", "pkgcmd.cc", "pkgmain.cc", "repo.cc", "hash.cc", "ed25519.cc", "json.cc", "dist.cc", "http.cc", "layout.cc", "generation.cc"],
-    hdrs = ["apps.h", "plan.h", "pkgcmd.h", "repo.h", "hash.h", "ed25519.h", "json.h", "dist.h", "http.h", "layout.h", "generation.h"],
+    srcs = ["apps.cc", "plan.cc", "pkgcmd.cc", "pkgmain.cc", "pkgui.cc", "repo.cc", "hash.cc", "ed25519.cc", "json.cc", "dist.cc", "http.cc", "layout.cc", "generation.cc"],
+    hdrs = ["apps.h", "plan.h", "pkgcmd.h", "pkgui.h", "repo.h", "hash.h", "ed25519.h", "json.h", "dist.h", "http.h", "layout.h", "generation.h"],
     copts = ["-std=c++20", "-Wall"] + _TLS_COPTS,
     deps = [":zstd_decode", ":tls_headers"],
     visibility = ["//visibility:public"],
@@ -135,4 +135,26 @@ cc_test(
     deps = [":dnix"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "pkgui_test",
+    srcs = ["pkgui_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    data = glob(["testdata/dist/**"]) + ["testdata/SET", "testdata/SET2", "testdata/SET3", "testdata/KEY", ":daemonarchy-pkg-helper"],
+    deps = [":dnix"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+# The window (GTK 4). Not buildable hermetically until GTK 4 is a root in the tree; gui/build-host.sh builds it against the host's.
+cc_binary(
+    name = "daemonarchy-pkg-gui",
+    srcs = ["gui/window.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":dnix"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    target_compatible_with = ["@platforms//:incompatible"],
+    visibility = ["//visibility:public"],
 )
