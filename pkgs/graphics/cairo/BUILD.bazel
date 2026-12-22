@@ -1,4 +1,4 @@
-# cairo 1.18.2 (meson) plus upstream commit f19e2fe0 (cff: no local subs), as the port. Replaces the port graphics/cairo. Port options changed for the Wayland desktop: no X11 (xcb/xlib), no cairo-gobject (glib), no lzo (not in tree yet). Build-time Python only (version.py and boilerplate generators); none in the installed tree.
+# cairo 1.18.2 (meson) plus upstream commit f19e2fe0 (cff: no local subs), as the port. Replaces the port graphics/cairo. Port options changed for the Wayland desktop: no X11 (xcb/xlib), no cairo-gobject (glib) (lzo is autodetected and not in tree yet, so off). Build-time Python only (version.py and boilerplate generators); none in the installed tree.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -11,7 +11,7 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/graphics/cairo/src"
-meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dspectre=disabled -Dsymbol-lookup=disabled -Dtests=disabled -Dxcb=disabled -Dxlib=disabled -Dglib=disabled -Dlzo=disabled -Dgtk_doc=false
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dspectre=disabled -Dsymbol-lookup=disabled -Dtests=disabled -Dxcb=disabled -Dxlib=disabled -Dglib=disabled -Dgtk_doc=false
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
 # FreeBSD keeps .pc files in libdata/pkgconfig
