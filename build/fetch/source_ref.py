@@ -91,6 +91,8 @@ def fetch(d, dest, pkgdir, command_dir=None):
     before = {os.path.join(dp, f) for dp, _, fs in os.walk(dest) for f in fs if f.endswith(".orig")}
     for pf in d["patches"]:
         subprocess.run(["patch", "-s", "-p%d" % d.get("patch_strip", 1), "-i", os.path.join(pkgdir, pf)], cwd=dest, check=True)
+    for rel in d.get("delete", []):  # files removed after patching (e.g. test data whose non-ASCII name Bazel cannot read under a C locale)
+        os.unlink(os.path.join(dest, rel))
     for dp, _, fs in os.walk(dest):  # backups patch(1) made are not part of the tree
         for f in fs:
             if f.endswith(".orig") and os.path.join(dp, f) not in before:
