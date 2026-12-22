@@ -8,7 +8,7 @@ if [[ -z ${apple_firmware_stage:-${APPLE_FIRMWARE_STAGE:-}} &&
 else
   APPLE_FIRMWARE_STAGE=${apple_firmware_stage:-${APPLE_FIRMWARE_STAGE:-/tmp/daemonarchy-apple-firmware-stage}}
 fi
-APPLE_FIRMWARE_IMPORTER=${APPLE_FIRMWARE_IMPORTER:-$ISO_SHARE/import-apple-bcm4364-firmware.py}
+APPLE_FIRMWARE_IMPORTER=${APPLE_FIRMWARE_IMPORTER:-$ISO_SHARE/import-apple-bcm4364-firmware}
 APPLE_FIRMWARE_NAMES=(
   brcmfmac4364b3-pcie.bin
   brcmfmac4364b3-pcie.txt
