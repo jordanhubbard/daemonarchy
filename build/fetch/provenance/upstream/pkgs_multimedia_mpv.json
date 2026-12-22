@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/mpv-player/mpv/tar.gz/v0.41.0",
+ "version": "0.41.0",
+ "license": "GPL-2.0-or-later",
+ "origin": "multimedia/mpv",
+ "package": "//pkgs/multimedia/mpv",
+ "tarball_sha256": "ee21092a5ee427353392360929dc64645c54479aefdb5babc5cfbb5fad626209",
+ "imported_patches": [
+  "patches/patch-meson.build"
+ ],
+ "result_digest": "630ef1849e62b11f0107912620fc5d8fbd4ca273f97fc7c4b095695f05e6a0cb",
+ "dropped_build_files": []
+}
