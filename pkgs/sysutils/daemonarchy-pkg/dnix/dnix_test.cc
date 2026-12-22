@@ -235,8 +235,8 @@ static void test_client() {
     std::string copy = tmp + "/copy";
     fs::copy(dist_dir, copy, fs::copy_options::recursive);
     // damage one chunk (flip a byte inside the compressed frame)
-    std::string chunk;
-    for (auto &e : fs::recursive_directory_iterator(copy + "/chunks")) if (e.is_regular_file()) { chunk = e.path().string(); break; }
+    const std::string cd = pm.at("chunks").a[0].a[0].s;                    // a chunk of this set (the store holds those of other sets too)
+    std::string chunk = copy + "/chunks/" + cd.substr(0, 2) + "/" + cd + ".zst";
     std::string data = slurp(chunk);
     data[data.size() / 2] ^= 0x55;
     std::ofstream(chunk, std::ios::binary | std::ios::trunc) << data;
