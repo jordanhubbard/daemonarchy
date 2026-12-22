@@ -27,6 +27,7 @@ upstream_build(
     build_system = "custom",
     cmd = """
 set -eu
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
 OUT="$(cd "$STAGE_OUT" && pwd)"
 here="$(pwd)"
 W="$(mktemp -d "${TMPDIR:-/tmp}/go-build.XXXXXX")"
@@ -50,7 +51,7 @@ mkdir -p "$W/unpacked"; LC_ALL=C.UTF-8 tar -xzf "$SRCTGZ" -C "$W/unpacked"
 mv "$W/unpacked/tree" "$W/go"
 cd "$W/go/src"
 export GOROOT_BOOTSTRAP="$BOOT_ROOT" GOROOT_FINAL=/usr/lib/go CGO_ENABLED=0 GOCACHE="$W/cache" GOTOOLCHAIN=local GOFLAGS=-mod=vendor GOTELEMETRY=off
-GOROOT_FINAL=/usr/lib/go sh ./make.bash >"$W/make.log" 2>&1 || { tail -60 "$W/make.log"; exit 1; }
+GOROOT_FINAL=/usr/lib/go bash ./make.bash >"$W/make.log" 2>&1 || { tail -60 "$W/make.log"; exit 1; }
 cd "$W/go"
 rm -rf pkg/obj pkg/bootstrap test misc/wasm doc api/next 2>/dev/null || true
 mkdir -p "$OUT/usr/lib" "$OUT/usr/bin"
