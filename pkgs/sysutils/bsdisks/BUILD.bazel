@@ -1,0 +1,44 @@
+# bsdisks 0.41, unpacked in src/ (SOURCE.json), built with cmake against qt6-base (Core, DBus) and polkit-qt-1: the UDisks2 D-Bus service for
+# FreeBSD that udiskie talks to. Replaces the port sysutils/bsdisks. Upstream installs its sample configuration under <prefix>/etc.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "bsdisks",
+    aliases = ["bsdisks"],
+    build_system = "cmake",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/bsdisks-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+cp -R pkgs/sysutils/bsdisks/src "$W/src"
+chmod -R u+w "$W/src"
+mkdir "$W/b"
+cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib \\
+    >"$W/cmake.log" 2>&1 || { tail -40 "$W/cmake.log"; exit 1; }
+cmake --build "$W/b" -j"${JOBS:-4}" >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
+DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/install.log"; exit 1; }
+""",
+    deps = [
+        "//pkgs/devel/qt6-base:qt6-base",
+        "//pkgs/sysutils/polkit-qt-1:polkit-qt-1",
+        "//pkgs/sysutils/polkit:polkit",
+        "//pkgs/devel/glib20:glib20",
+        "//pkgs/devel/pcre2",
+        "//pkgs/devel/gettext-runtime:gettext-runtime",
+        "//pkgs/devel/libffi:libffi",
+        "//pkgs/devel/dbus:dbus",
+    ],
+    origin = "sysutils/bsdisks",
+    owner = "bsdisks",
+    pname = "bsdisks",
+    rdeps = ["qt6-base", "polkit-qt-1", "polkit", "dbus"],
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "system",
+    version = "0.41",
+)

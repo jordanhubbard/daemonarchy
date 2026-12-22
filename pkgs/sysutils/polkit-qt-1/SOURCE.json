@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://download.kde.org/stable/polkit-qt-1/polkit-qt-1-0.201.1.tar.xz",
+ "sha256": "95d8e2cae530c546d9437459deb8a1bea38d572f0f9772cc2860dc143637f256",
+ "strip_prefix": "polkit-qt-1-0.201.1",
+ "version": "0.201.1",
+ "license": "LGPL-2.1-or-later",
+ "origin": "sysutils/polkit-qt-1",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "a1d7380833156fb75e440fd1a39e0f9f515454de778d58a7ea7dd81c2ef47dd4"
+}
