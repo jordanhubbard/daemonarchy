@@ -34,3 +34,39 @@ port(
     },
     tolerate_unlisted = ["share/doc/sassc", "share/examples/sassc"],
 )
+
+# sassc 3.6.2 (autotools): command-line Sass compiler on libsass; build tool of libadwaita.
+load("//build/rules:pkg.bzl", "upstream_build")
+upstream_build(
+    name = "sassc",
+    build_system = "autotools",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/textproc/sassc/src"
+cp -RL "$S" "$TMPDIR/src"; chmod -R u+w "$TMPDIR/src"; S="$TMPDIR/src"
+echo 'echo "3.6.2"' > "$S/version.sh"
+(cd "$S" && autoreconf -fi >"$TMPDIR/ar.log" 2>&1) || { tail -30 "$TMPDIR/ar.log"; exit 1; }
+mkdir -p "$TMPDIR/b" && cd "$TMPDIR/b" && "$S/configure" --prefix=/usr 
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install-strip DESTDIR="$STAGE_OUT"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    visibility = ["//visibility:public"],
+    origin = "textproc/sassc",
+    owner = "desktop",
+    pname = "sassc",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "3.6.2",
+    deps = ["//pkgs/textproc/libsass:libsass"],
+)
