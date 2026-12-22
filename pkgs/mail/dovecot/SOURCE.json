@@ -1,0 +1,24 @@
+{
+ "kind": "tarball",
+ "url": "https://dovecot.org/releases/2.3/dovecot-2.3.21.1.tar.gz",
+ "sha256": "2d90a178c4297611088bf7daae5492a3bc3d5ab6328c3a032eb425d2c249097e",
+ "strip_prefix": "dovecot-2.3.21.1",
+ "version": "2.3.21.1",
+ "license": "MIT AND LGPL-2.1-only",
+ "origin": "mail/dovecot",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure",
+  "patches/patch-plugins_fts-lucene_Makefile.in",
+  "patches/patch-src-lib-ioloop.c",
+  "patches/patch-src_lib-fts_Makefile.in",
+  "patches/patch-src_lib-fts_fts-filter-stemmer-snowball.c",
+  "patches/patch-src_lib-index_test-mail-index-transaction-update.c",
+  "patches/patch-src_master_main.c",
+  "patches/patch-src_plugins_fts-lucene_SnowballFilter.h",
+  "patches/patch-src_plugins_fts_decode2text.sh"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "9760ae5df0733974feb569e701b05c21cff97057ba2941dc35375c26253f4c39"
+}
