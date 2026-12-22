@@ -1,0 +1,11 @@
+{
+ "url": "https://www.x.org/releases/individual/lib/libXinerama-1.1.6.tar.xz",
+ "version": "1.1.6",
+ "license": "MIT",
+ "origin": "x11/libXinerama",
+ "package": "//pkgs/x11/libXinerama",
+ "tarball_sha256": "d00fc1599c303dc5cbc122b8068bdc7405d6fcb19060f4597fc51bd3a8be51d7",
+ "imported_patches": [],
+ "result_digest": "d1c68e72cfe7df22e42280e7ee2bf4b716d625b64bb6ef6c7798c2a485ea477d",
+ "dropped_build_files": []
+}

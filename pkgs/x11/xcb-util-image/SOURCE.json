@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://xcb.freedesktop.org/dist/xcb-util-image-0.4.1.tar.xz",
+ "sha256": "ccad8ee5dadb1271fd4727ad14d9bd77a64e505608766c4e98267d9aede40d3d",
+ "strip_prefix": "xcb-util-image-0.4.1",
+ "version": "0.4.1",
+ "license": "MIT",
+ "origin": "x11/xcb-util-image",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "bc481dd97708bcbeade1117dd264acb476b73d35aaa92f2016ee7e6e90842509"
+}

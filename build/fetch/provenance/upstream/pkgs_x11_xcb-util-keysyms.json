@@ -1,0 +1,11 @@
+{
+ "url": "https://xcb.freedesktop.org/dist/xcb-util-keysyms-0.4.1.tar.xz",
+ "version": "0.4.1",
+ "license": "MIT",
+ "origin": "x11/xcb-util-keysyms",
+ "package": "//pkgs/x11/xcb-util-keysyms",
+ "tarball_sha256": "7c260a5294412aed429df1da2f8afd3bd07b7cba3fec772fba15a613a6d5c638",
+ "imported_patches": [],
+ "result_digest": "59cef89148c82b641a09433ba37894f76bed2ff93f389b3d778f66451383242d",
+ "dropped_build_files": []
+}

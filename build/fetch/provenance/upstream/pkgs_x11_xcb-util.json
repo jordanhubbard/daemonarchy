@@ -1,0 +1,11 @@
+{
+ "url": "https://xcb.freedesktop.org/dist/xcb-util-0.4.1.tar.xz",
+ "version": "0.4.1",
+ "license": "MIT",
+ "origin": "x11/xcb-util",
+ "package": "//pkgs/x11/xcb-util",
+ "tarball_sha256": "5abe3bbbd8e54f0fa3ec945291b7e8fa8cfd3cccc43718f8758430f94126e512",
+ "imported_patches": [],
+ "result_digest": "1ee3033a85d648dd41b54aece4261b5e057a9d80c923f23981563c4582c73d29",
+ "dropped_build_files": []
+}

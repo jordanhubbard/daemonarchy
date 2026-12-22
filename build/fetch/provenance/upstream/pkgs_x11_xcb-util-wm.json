@@ -1,0 +1,11 @@
+{
+ "url": "https://xcb.freedesktop.org/dist/xcb-util-wm-0.4.2.tar.xz",
+ "version": "0.4.2",
+ "license": "MIT",
+ "origin": "x11/xcb-util-wm",
+ "package": "//pkgs/x11/xcb-util-wm",
+ "tarball_sha256": "62c34e21d06264687faea7edbf63632c9f04d55e72114aa4a57bb95e4f888a0b",
+ "imported_patches": [],
+ "result_digest": "5d2e9a3440027619dd11a387271f0bdb42354618682f510f7011067ade2473ef",
+ "dropped_build_files": []
+}

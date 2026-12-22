@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://xcb.freedesktop.org/dist/xcb-util-cursor-0.1.6.tar.xz",
+ "sha256": "fdeb8bd127873519be5cc70dcd0d3b5d33b667877200f9925a59fdcad8f7a933",
+ "strip_prefix": "xcb-util-cursor-0.1.6",
+ "version": "0.1.6",
+ "license": "MIT",
+ "origin": "x11/xcb-util-cursor",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9626f67ba8f8db7999fc8e9edcde2f25f93f7402d738afe2a26beef9d86f4533"
+}
