@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // farmctl: command line client for farmd (also installed as farmc). Minimal verb set: submit, wait, logs, cancel, status.
+#include <signal.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <cstdio>
@@ -7,11 +9,13 @@
 #include <algorithm>
 #include <csignal>
 #include <cstring>
+#include <fcntl.h>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 
 #include "client.hpp"
+#include "config_file.hpp"
 #include "fleet.hpp"
 
 using namespace farmd;
@@ -34,6 +38,8 @@ const char* kUsageText =
     "  task rm ID             delete a finished task\n"
     "  status                 node status: utilization, backlog, running\n"
     "  capabilities           what the node can run\n"
+    "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a farm.py config, then serve the fleet page\n"
+    "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
     "  fleet status|serve     all workers of a registry: table, or a web page (serve --listen HOST:PORT [--controls])\n"
     "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or ~/.config/farmctl/fleet.json\n"
     "\n"
@@ -97,6 +103,81 @@ int wait_task(const FarmClient& c, const std::string& id, int poll_ms, bool foll
   }
 }
 
+// `fleet monitor`: tunnels for every worker of a farm.py-style config ("ssh" argument array, optional "farmd" endpoint whose
+// port is the local end), a fleet registry built in memory, and the fleet page. Only the tunnels this process started are
+// stopped, by pid, on exit. The ssh arguments (jump host, port, key path) come from the config and are passed through
+// unread; no secret is printed.
+volatile sig_atomic_t g_stop = 0;
+void on_term(int) { g_stop = 1; }
+
+int fleet_monitor(const std::string& cfgpath, const std::string& listen, bool controls) {
+  Json cfg;
+  std::string err;
+  if (!load_config_file(cfgpath, &cfg, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); return kUsage; }
+  Fleet fleet;
+  fleet.controls = controls;
+  std::vector<pid_t> pids;
+  int next_port = 17391;
+  for (const auto& w : cfg.get("workers").arr()) {
+    std::string name = w.get("name").str();
+    std::vector<std::string> ssh;
+    for (const auto& a : w.get("ssh").arr()) ssh.push_back(a.str());
+    if (name.empty() || ssh.empty()) continue;
+    int port = next_port++;
+    std::string ep = w.get("farmd").str();
+    size_t colon = ep.rfind(':');
+    if (colon != std::string::npos && atoi(ep.c_str() + colon + 1) > 0) port = atoi(ep.c_str() + colon + 1);
+    std::vector<std::string> av = {ssh[0], "-N", "-o", "ExitOnForwardFailure=yes", "-o", "BatchMode=yes", "-L", std::to_string(port) + ":127.0.0.1:7391"};
+    av.insert(av.end(), ssh.begin() + 1, ssh.end());
+    std::vector<char*> argv;
+    for (auto& a : av) argv.push_back(const_cast<char*>(a.c_str()));
+    argv.push_back(nullptr);
+    pid_t pid = fork();
+    if (pid == 0) {
+      int nul = open("/dev/null", O_RDWR);
+      dup2(nul, 0); dup2(nul, 1); dup2(nul, 2);
+      execvp(argv[0], argv.data());
+      _exit(127);
+    }
+    if (pid < 0) { fprintf(stderr, "farmctl: warning: cannot start a tunnel for %s\n", name.c_str()); continue; }
+    std::string url = "http://127.0.0.1:" + std::to_string(port);
+    bool up = false;
+    for (int i = 0; i < 40 && !up; i++) {
+      int st;
+      if (waitpid(pid, &st, WNOHANG) == pid) break;  // the tunnel exited: ssh failed
+      Response r; std::string e;
+      up = http_request(url, "GET", "/v1/health", {}, "", &r, &e, 2) && r.status == 200;
+      if (!up) usleep(250000);
+    }
+    if (!up) {
+      fprintf(stderr, "farmctl: warning: skipping %s: no farmd answered through its tunnel\n", name.c_str());
+      kill(pid, SIGTERM);
+      int st;
+      waitpid(pid, &st, 0);
+      continue;
+    }
+    pids.push_back(pid);
+    fleet.add({name, url, ""});
+  }
+  if (fleet.workers().empty()) { fprintf(stderr, "farmctl: no worker is reachable\n"); return kUnreachable; }
+  struct sigaction sa;
+  sa.sa_handler = on_term; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
+  sigaction(SIGINT, &sa, nullptr); sigaction(SIGTERM, &sa, nullptr);
+  signal(SIGPIPE, SIG_IGN);
+  HttpServer srv([&fleet](const Request& rq) { return fleet.handle(rq); });
+  int rc = kOk;
+  if (!srv.listen_tcp(listen, &err)) { fprintf(stderr, "farmctl: %s\n", err.c_str()); rc = kError; }
+  else {
+    srv.start();
+    printf("fleet page at http://127.0.0.1:%d/ (%zu workers, %s); Ctrl-C stops it and its tunnels\n", srv.port(), fleet.workers().size(), controls ? "controls on" : "read-only");
+    fflush(stdout);
+    while (!g_stop) usleep(100000);
+    srv.stop();
+  }
+  for (pid_t p : pids) { kill(p, SIGTERM); int st; waitpid(p, &st, 0); }
+  return rc;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -108,6 +189,7 @@ int main(int argc, char** argv) {
   std::string prio, key, state, label_filter, limit = "200";
   Json labels = Json::object();
   std::string registry = getenv("FARMD_REGISTRY") ? getenv("FARMD_REGISTRY") : "", listen = "127.0.0.1:8099";
+  std::string farm_config;
   bool wait = false, follow = false, controls = false;
   bool opts_done = false;
   for (int i = 1; i < argc; i++) {
@@ -123,6 +205,7 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--token-file") val(&token_file);
     else if (!opts_done && a == "--timeout") { std::string t; val(&t); timeout = atoi(t.c_str()); }
     else if (!opts_done && a == "--registry") val(&registry);
+    else if (!opts_done && a == "--farm-config") val(&farm_config);
     else if (!opts_done && a == "--listen") val(&listen);
     else if (!opts_done && a == "--controls") controls = true;
     else if (!opts_done && a == "--priority") val(&prio);
@@ -160,6 +243,10 @@ int main(int argc, char** argv) {
     if (!r.ok()) return fail(r);
     printf("%s\n", r.body.dump().c_str());
     return kOk;
+  }
+  if (pos[0] == "fleet" && pos.size() == 2 && pos[1] == "monitor") {
+    if (farm_config.empty()) { fprintf(stderr, "farmctl: fleet monitor needs --farm-config FILE (the farm.py config)\n"); return kUsage; }
+    return fleet_monitor(farm_config, listen, controls);
   }
   if (pos[0] == "fleet") {
     if (registry.empty()) {
