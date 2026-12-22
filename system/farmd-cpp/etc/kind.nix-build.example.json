@@ -3,7 +3,8 @@
   "kinds": {
     "nix-build": {
       "argv": ["/usr/local/bin/sudo", "-n", "env", "LD_LIBRARY_PATH=/PATH/TO/NIX/LIB", "/PATH/TO/NIX/bin/nix-build",
-               "--option", "sandbox", "true", "--option", "build-users-group", "nixbld"],
+               "--option", "sandbox", "true", "--option", "build-users-group", "nixbld",
+               "--option", "substituters", ""],
       "description": "nix-build in the sandbox; arguments are a file or -A attr only",
       "arg_pattern": "^(-A|[A-Za-z0-9_./][A-Za-z0-9_./-]*)$",
       "max_args": 8,
