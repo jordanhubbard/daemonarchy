@@ -11,3 +11,4 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1007 py312-pyyaml: aarch64 pending
 - #1014 gobject-introspection and two-stage glib20: aarch64 pending
 - gap: py312-wheel skipped (needs flit_core)
+- #TBD udiskie 2.7.0: aarch64 pending

@@ -1,0 +1,693 @@
+# Russian translations for udiskie package.
+# Copyright (C) 2021 Thomas Gläßle
+# This file is distributed under the same license as the udiskie package.
+# mr-GreyWolf <mr.greywolf@list.ru>, 2019.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-07-29 11:42+0200\n"
+"PO-Revision-Date: 2022-04-17 13:10+0000\n"
+"Last-Translator: Weblate Admin <weblate@coldfix.de>\n"
+"Language-Team: Russian <http://weblate.coldfix.de/projects/udiskie/udiskie/"
+"ru/>\n"
+"Language: ru_RU\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"X-Generator: Weblate 4.11.2\n"
+
+#: ../udiskie/cli.py:46
+#, python-brace-format
+msgid "These options are mutually exclusive: {0}"
+msgstr "Эти параметры являются взаимоисключающими: {0}"
+
+#: ../udiskie/cli.py:119
+#, fuzzy
+msgid ""
+"\n"
+"    Note, that the options in the individual groups are mutually exclusive.\n"
+"\n"
+"    The config file can be a JSON or preferably a YAML file. For an\n"
+"    example, see the MAN page (or doc/udiskie.8.txt in the repository).\n"
+"    "
+msgstr ""
+"\n"
+"    Обратите внимание, что параметры в отдельных группах являются "
+"взаимоисключающими.\n"
+"\n"
+"    Файл конфигурации может быть JSON или, предпочтительно, YAML-файлом\n"
+"    Примеры приведены в документации.\n"
+"    "
+
+#: ../udiskie/cli.py:139
+#, python-format
+msgid "%(message)s"
+msgstr "%(message)s"
+
+#: ../udiskie/cli.py:141
+#, python-format
+msgid "%(levelname)s [%(asctime)s] %(name)s: %(message)s"
+msgstr "%(levelname)s [%(asctime)s] %(name)s: %(message)s"
+
+#: ../udiskie/cli.py:386
+msgid ""
+"Typelib for 'libnotify' is not available. Possible causes include:\n"
+"\t- libnotify is not installed\n"
+"\t- the typelib is provided by a separate package\n"
+"\t- libnotify was built with introspection disabled\n"
+"\n"
+"Starting udiskie without notifications."
+msgstr ""
+"Typelib для 'libnotify'  недоступна. Возможные причины:\n"
+"\t- libnotify не установлена\n"
+"\t- typelib поставляется в виде отдельного пакета\n"
+"\t- libnotify была собрана с отключенным самоанализом\n"
+"\n"
+"Запуск udiskie выполнен без уведомлений."
+
+#: ../udiskie/cli.py:400
+#, fuzzy
+msgid ""
+"Not run within X or Wayland session.\n"
+"Starting udiskie without tray icon.\n"
+msgstr ""
+"Не запущено в сессии X-Windows. \n"
+"Запустите udiskie без иконки в трее.\n"
+
+#: ../udiskie/cli.py:407
+msgid ""
+"Typelib for 'Gtk 3.0' is not available. Possible causes include:\n"
+"\t- GTK3 is not installed\n"
+"\t- the typelib is provided by a separate package\n"
+"\t- GTK3 was built with introspection disabled\n"
+"Starting udiskie without tray icon.\n"
+msgstr ""
+"Typelib для GTK 3.0 недоступен. Возможные причины:\n"
+"\t- GTK3 не установлен\n"
+"\t- typelib поставляется в виде отдельного пакета\n"
+"\t- GTK3 был собран с отключенным самоанализом\n"
+"Запуск udiskie выполнен без иконки в трее.\n"
+
+#: ../udiskie/cli.py:417
+#, fuzzy
+msgid ""
+"Typelib for 'AppIndicator3 0.1' is not available. Possible causes include:\n"
+"\t- libappindicator is not installed\n"
+"\t- the typelib is provided by a separate package\n"
+"\t- it was built with introspection disabled\n"
+"Starting udiskie without appindicator icon.\n"
+msgstr ""
+"Typelib для GTK 3.0 недоступен. Возможные причины:\n"
+"\t- GTK3 не установлен\n"
+"\t- typelib поставляется в виде отдельного пакета\n"
+"\t- GTK3 был собран с отключенным самоанализом\n"
+"Запуск udiskie выполнен без иконки в трее.\n"
+
+#: ../udiskie/cli.py:436
+msgid ""
+"The 'notify_command' option was renamed to 'event_hook'. The old name still "
+"works, but may be removed in a future version. Please change your command "
+"line and config to use the new name."
+msgstr ""
+
+#: ../udiskie/cli.py:443
+msgid "Ignoring 'notify_command' in favor of 'event_hook'."
+msgstr ""
+
+#: ../udiskie/config.py:132
+msgid "Unknown matching attribute: {!r}"
+msgstr "Неизвестный атрибут соответствия: {!r}"
+
+#: ../udiskie/config.py:134
+#, python-brace-format
+msgid "new rule: {0}"
+msgstr ""
+
+#: ../udiskie/config.py:137
+#, fuzzy, python-brace-format
+msgid "{0} -> {1}"
+msgstr "+++ {0}: {1}"
+
+#: ../udiskie/config.py:156
+#, fuzzy, python-brace-format
+msgid "{0} matched {1}"
+msgstr "{0} создан(о)"
+
+#: ../udiskie/config.py:233
+#, python-brace-format
+msgid "Failed to read config file: {0}"
+msgstr "Невозможно прочитать файл настроек: {0}"
+
+#: ../udiskie/config.py:236
+msgid "Failed to read {0!r}: {1}"
+msgstr "Невозможно прочитать {0!r}: {1}"
+
+#: ../udiskie/depend.py:59
+msgid ""
+"Missing runtime dependency GTK 3. Falling back to GTK 2 for password prompt"
+msgstr "Отсутствуют библиотеки GTK 3. Возврат к GTK 2 для запроса пароля"
+
+#: ../udiskie/depend.py:65
+msgid "X server not connected!"
+msgstr "X-сервер не подключен!"
+
+#: ../udiskie/mount.py:29
+#, python-brace-format
+msgid "failed to {0} {1}: {2}"
+msgstr "Невозможно {0} {1}: {2}"
+
+#: ../udiskie/mount.py:121
+#, python-brace-format
+msgid "not browsing {0}: not mounted"
+msgstr "обзор недоступен т.к. {0}: не смонтирован"
+
+#: ../udiskie/mount.py:124
+#, python-brace-format
+msgid "not browsing {0}: no program"
+msgstr "обзор {0} недоступен т.к. нет программы"
+
+#: ../udiskie/mount.py:126 ../udiskie/mount.py:146
+#, python-brace-format
+msgid "opening {0} on {0.mount_paths[0]}"
+msgstr "открытие {0} на {0.mount_paths[0]}"
+
+#: ../udiskie/mount.py:128 ../udiskie/mount.py:148
+#, python-brace-format
+msgid "opened {0} on {0.mount_paths[0]}"
+msgstr "открыто {0} on {0.mount_paths[0]}"
+
+#: ../udiskie/mount.py:141
+#, fuzzy, python-brace-format
+msgid "not opening terminal {0}: not mounted"
+msgstr "не размонтировано {0}: не смонтировано"
+
+#: ../udiskie/mount.py:144
+#, fuzzy, python-brace-format
+msgid "not opening terminal {0}: no program"
+msgstr "обзор {0} недоступен т.к. нет программы"
+
+#: ../udiskie/mount.py:162
+#, python-brace-format
+msgid "not mounting {0}: unhandled device"
+msgstr "не смонтировано {0}: необработанное устройство"
+
+#: ../udiskie/mount.py:165
+#, python-brace-format
+msgid "not mounting {0}: already mounted"
+msgstr "не смонтировано {0}: уже смонтировано"
+
+#: ../udiskie/mount.py:169
+#, python-brace-format
+msgid "mounting {0} with {1}"
+msgstr "монтируется {0} с {1}"
+
+#: ../udiskie/mount.py:172
+#, python-brace-format
+msgid "mounted {0} on {1}"
+msgstr "смонтировано {0} в {1}"
+
+#: ../udiskie/mount.py:178
+msgid ""
+"Mounting NTFS device with default driver.\n"
+"Please install 'ntfs-3g' if you experience problems or the device is "
+"readonly."
+msgstr ""
+"Устройство с NTFS смонтировано используя драйвер по умолчанию.\n"
+"Пожалуйста установите 'ntfs-3g' при возникновении проблем или устройство "
+"доступно только для чтения."
+
+#: ../udiskie/mount.py:192
+#, python-brace-format
+msgid "not unmounting {0}: unhandled device"
+msgstr "не размонтировано {0}: необработанное устройство"
+
+#: ../udiskie/mount.py:195
+#, python-brace-format
+msgid "not unmounting {0}: not mounted"
+msgstr "не размонтировано {0}: не смонтировано"
+
+#: ../udiskie/mount.py:197
+#, python-brace-format
+msgid "unmounting {0}"
+msgstr "размонтируется {0}"
+
+#: ../udiskie/mount.py:199
+#, python-brace-format
+msgid "unmounted {0}"
+msgstr "размонтировно {0}"
+
+#: ../udiskie/mount.py:213
+#, python-brace-format
+msgid "not unlocking {0}: unhandled device"
+msgstr "не разблокировано {0}: необработанное устройство"
+
+#: ../udiskie/mount.py:216
+#, python-brace-format
+msgid "not unlocking {0}: already unlocked"
+msgstr "не разблокировано {0}: уже разблокировано"
+
+#: ../udiskie/mount.py:219
+#, python-brace-format
+msgid "not unlocking {0}: no password prompt"
+msgstr "не разблокировано {0}: нет пароля"
+
+#: ../udiskie/mount.py:233
+#, python-brace-format
+msgid "not unlocking {0}: cancelled by user"
+msgstr "не разблокировано {0}: отменено пользователем"
+
+#: ../udiskie/mount.py:238
+#, python-brace-format
+msgid "unlocking {0} using keyfile"
+msgstr "разблокировано {0} с помощью ключевого файла"
+
+#: ../udiskie/mount.py:241
+#, python-brace-format
+msgid "unlocking {0}"
+msgstr "разблокировка {0}"
+
+#: ../udiskie/mount.py:244
+#, python-brace-format
+msgid "unlocked {0}"
+msgstr "разблокировано {0}"
+
+#: ../udiskie/mount.py:253
+#, fuzzy, python-brace-format
+msgid "no cached key for {0}"
+msgstr "Нет соответствующего правила ключевого файла для {}."
+
+#: ../udiskie/mount.py:255
+#, python-brace-format
+msgid "unlocking {0} using cached password"
+msgstr "разблокировка {0} с помощью кэшированного пароля"
+
+#: ../udiskie/mount.py:259
+#, python-brace-format
+msgid "failed to unlock {0} using cached password"
+msgstr "не удалось разблокировать {0} с помощью кэшированного пароля"
+
+#: ../udiskie/mount.py:262
+#, python-brace-format
+msgid "unlocked {0} using cached password"
+msgstr "разблокировано {0} с помощью кэшированного пароля"
+
+#: ../udiskie/mount.py:270
+#, python-brace-format
+msgid "No matching keyfile rule for {}."
+msgstr "Нет соответствующего правила ключевого файла для {}."
+
+#: ../udiskie/mount.py:276
+#, python-brace-format
+msgid "keyfile for {0} not found: {1}"
+msgstr "ключевой файл для {0} не найден: {1}"
+
+#: ../udiskie/mount.py:278
+#, python-brace-format
+msgid "unlocking {0} using keyfile {1}"
+msgstr "разблокируется {0} с помощью ключевого файла {1}"
+
+#: ../udiskie/mount.py:282
+#, python-brace-format
+msgid "failed to unlock {0} using keyfile"
+msgstr "не удалось разблокировать {0} с помощью ключевого файла"
+
+#: ../udiskie/mount.py:285
+#, python-brace-format
+msgid "unlocked {0} using keyfile"
+msgstr "разблокировно {0} с помощью ключевого файла"
+
+#: ../udiskie/mount.py:311
+#, python-brace-format
+msgid "not locking {0}: unhandled device"
+msgstr "не блокировано {0}: необработанное устройство"
+
+#: ../udiskie/mount.py:314
+#, python-brace-format
+msgid "not locking {0}: not unlocked"
+msgstr "разблокирован {0} с помощью ключевого файла"
+
+#: ../udiskie/mount.py:316
+#, python-brace-format
+msgid "locking {0}"
+msgstr "заперто {0}"
+
+#: ../udiskie/mount.py:318
+#, python-brace-format
+msgid "locked {0}"
+msgstr "заблокировано {0}"
+
+#: ../udiskie/mount.py:355 ../udiskie/mount.py:398
+#, python-brace-format
+msgid "not adding {0}: unhandled device"
+msgstr "не добавлено {0}: необработанное устройство"
+
+#: ../udiskie/mount.py:434 ../udiskie/mount.py:484
+#, python-brace-format
+msgid "not removing {0}: unhandled device"
+msgstr "не удалено {0}: необработанное устройство"
+
+#: ../udiskie/mount.py:509
+#, python-brace-format
+msgid "not ejecting {0}: unhandled device"
+msgstr "не извлечено {0}: необработанное устройство"
+
+#: ../udiskie/mount.py:513
+#, python-brace-format
+msgid "not ejecting {0}: drive not ejectable"
+msgstr "не извлечено {0}: лоток привод не извлекается"
+
+#: ../udiskie/mount.py:519
+#, python-brace-format
+msgid "ejecting {0}"
+msgstr "выбросить {0}"
+
+#: ../udiskie/mount.py:521
+#, python-brace-format
+msgid "ejected {0}"
+msgstr "выброшено {0}"
+
+#: ../udiskie/mount.py:535
+#, python-brace-format
+msgid "not detaching {0}: unhandled device"
+msgstr "не отсоединено {0}: необработанное устройство"
+
+#: ../udiskie/mount.py:539
+#, python-brace-format
+msgid "not detaching {0}: drive not detachable"
+msgstr "не отсоединено{0}: устройство не отсоединяемое"
+
+#: ../udiskie/mount.py:543
+#, python-brace-format
+msgid "detaching {0}"
+msgstr "отсоединение {0}"
+
+#: ../udiskie/mount.py:548
+#, python-brace-format
+msgid "detached {0}"
+msgstr "отсоединено {0}"
+
+#: ../udiskie/mount.py:599
+#, python-brace-format
+msgid "not setting up {0}: already up"
+msgstr "не включено {0}: уже включено"
+
+#: ../udiskie/mount.py:602
+#, python-brace-format
+msgid "not setting up {0}: not a file"
+msgstr "не включено {0}: это не файл"
+
+#: ../udiskie/mount.py:604
+#, fuzzy, python-brace-format
+msgid "setting up loop device {0}"
+msgstr "настройка {0}"
+
+#: ../udiskie/mount.py:622
+#, python-brace-format
+msgid ""
+"Insufficient permission to open {0} in read-write mode. Retrying in read-"
+"only mode."
+msgstr ""
+
+#: ../udiskie/mount.py:634
+#, python-brace-format
+msgid "set up {0} as {1}"
+msgstr "установлено {0} как {1}"
+
+#: ../udiskie/mount.py:649
+#, python-brace-format
+msgid "not deleting {0}: unhandled device"
+msgstr "не удаляется {0}: необработанное устройство"
+
+#: ../udiskie/mount.py:653
+#, python-brace-format
+msgid "deleting {0}"
+msgstr "удаление {0}"
+
+#: ../udiskie/mount.py:655
+#, python-brace-format
+msgid "deleted {0}"
+msgstr "удалён {0}"
+
+#: ../udiskie/mount.py:781
+#, python-brace-format
+msgid "Browse {0}"
+msgstr "Обзор {0}"
+
+#: ../udiskie/mount.py:782
+#, fuzzy, python-brace-format
+msgid "Hack on {0}"
+msgstr "заперто {0}"
+
+#: ../udiskie/mount.py:783
+#, python-brace-format
+msgid "Mount {0}"
+msgstr "Монтировать {0}"
+
+#: ../udiskie/mount.py:784
+#, python-brace-format
+msgid "Unmount {0}"
+msgstr "Размонтировать {0}"
+
+#: ../udiskie/mount.py:785
+#, python-brace-format
+msgid "Unlock {0}"
+msgstr "Разблокировать {0}"
+
+#: ../udiskie/mount.py:786
+#, python-brace-format
+msgid "Lock {0}"
+msgstr "Заблокировать {0}"
+
+#: ../udiskie/mount.py:787
+#, python-brace-format
+msgid "Eject {1}"
+msgstr "Извлечь {1}"
+
+#: ../udiskie/mount.py:788
+#, python-brace-format
+msgid "Unpower {1}"
+msgstr "Отключить питание {1}"
+
+#: ../udiskie/mount.py:789
+#, python-brace-format
+msgid "Clear password for {0}"
+msgstr "Очистить пароль для {0}"
+
+#: ../udiskie/mount.py:790
+#, python-brace-format
+msgid "Detach {0}"
+msgstr "Отсоединить {0}"
+
+#: ../udiskie/notify.py:62
+msgid "Browse directory"
+msgstr "Обзор папки"
+
+#: ../udiskie/notify.py:64
+msgid "Open terminal"
+msgstr ""
+
+#: ../udiskie/notify.py:68
+msgid "Device mounted"
+msgstr "Устройство смонтировано"
+
+#: ../udiskie/notify.py:69
+#, python-brace-format
+msgid "{0.ui_label} mounted on {0.mount_paths[0]}"
+msgstr "{0.ui_label} смонтировано в {0.mount_paths[0]}"
+
+#: ../udiskie/notify.py:80
+msgid "Device unmounted"
+msgstr "Устройство размонтировано"
+
+#: ../udiskie/notify.py:81
+#, python-brace-format
+msgid "{0.ui_label} unmounted"
+msgstr "{0.ui_label} размонтировано"
+
+#: ../udiskie/notify.py:90
+msgid "Device locked"
+msgstr "Устройство заблокировано"
+
+#: ../udiskie/notify.py:91
+#, python-brace-format
+msgid "{0.device_presentation} locked"
+msgstr "{0.device_presentation} заблокированно"
+
+#: ../udiskie/notify.py:100
+msgid "Device unlocked"
+msgstr "Устройство разблокировано"
+
+#: ../udiskie/notify.py:101
+#, python-brace-format
+msgid "{0.device_presentation} unlocked"
+msgstr "{0.device_presentation} разблокированно"
+
+#: ../udiskie/notify.py:135
+msgid "Device added"
+msgstr "Устройство добавлено"
+
+#: ../udiskie/notify.py:136
+#, python-brace-format
+msgid "device appeared on {0.device_presentation}"
+msgstr "устройство появилось в {0.device_presentation}"
+
+#: ../udiskie/notify.py:155
+msgid "Device removed"
+msgstr "Устройство удалено"
+
+#: ../udiskie/notify.py:156
+#, python-brace-format
+msgid "device disappeared on {0.device_presentation}"
+msgstr "устройство исчезло в {0.device_presentation}"
+
+#: ../udiskie/notify.py:165
+#, python-brace-format
+msgid ""
+"failed to {0} {1}:\n"
+"{2}"
+msgstr ""
+"неудачно {0} {1}:\n"
+"{2}"
+
+#: ../udiskie/notify.py:167
+#, python-brace-format
+msgid "failed to {0} device {1}."
+msgstr "неудачно {0} устройство {1}."
+
+#: ../udiskie/notify.py:173
+msgid "Retry"
+msgstr "Повторить попытку"
+
+#: ../udiskie/notify.py:176
+msgid "Job failed"
+msgstr "Задание не выполнено"
+
+#: ../udiskie/notify.py:207
+#, python-brace-format
+msgid "Failed to show notification: {0}"
+msgstr "Не удалось показать уведомление: {0}"
+
+#: ../udiskie/prompt.py:96
+msgid "Show password"
+msgstr ""
+
+#: ../udiskie/prompt.py:101
+msgid "Open keyfile…"
+msgstr ""
+
+#: ../udiskie/prompt.py:108
+#, fuzzy
+msgid "Cache password"
+msgstr "Очистить пароль для {0}"
+
+#: ../udiskie/prompt.py:112
+msgid "Store password in memory until udiskie is closed."
+msgstr ""
+
+#: ../udiskie/prompt.py:125
+msgid "Open a keyfile to unlock the LUKS device"
+msgstr ""
+
+#: ../udiskie/prompt.py:159 ../udiskie/prompt.py:169
+#, fuzzy, python-brace-format
+msgid "Enter password for {0.ui_label_dialog}: "
+msgstr "Введите пароль для {0.ui_label_dialog}: "
+
+#: ../udiskie/prompt.py:206
+msgid "Unknown device attribute {!r} in format string: {!r}"
+msgstr "Неизвестный атрибут устройства {!r} в формате строки: {!r}"
+
+#: ../udiskie/prompt.py:258
+msgid ""
+"Can't find file browser: {0!r}. You may want to change the value for the '-"
+"f' option."
+msgstr ""
+"Не найдена программа для работы с файлами: {0!r}. Вы можете изменить "
+"значение указанное после '-f'."
+
+#: ../udiskie/tray.py:183
+msgid "Managed devices"
+msgstr ""
+
+#: ../udiskie/tray.py:199
+msgid "Mount disc image"
+msgstr "Монтировать образ диска"
+
+#: ../udiskie/tray.py:205
+msgid "Enable automounting"
+msgstr "Включить автоматическое монтирование"
+
+#: ../udiskie/tray.py:211
+msgid "Enable notifications"
+msgstr "Включить уведомления"
+
+#: ../udiskie/tray.py:219
+#, fuzzy
+msgid "Clear password cache"
+msgstr "Очистить пароль для {0}"
+
+#: ../udiskie/tray.py:227
+msgid "Quit"
+msgstr "Выход"
+
+#: ../udiskie/tray.py:234
+msgid "Open disc image"
+msgstr "Открыть образ диска"
+
+#: ../udiskie/tray.py:236
+msgid "Open"
+msgstr "Открыть"
+
+#: ../udiskie/tray.py:237
+msgid "Cancel"
+msgstr "Отмена"
+
+#: ../udiskie/tray.py:277
+msgid "Invalid node!"
+msgstr ""
+
+#: ../udiskie/tray.py:279
+msgid "No external devices"
+msgstr "Нет внешних устройств"
+
+#: ../udiskie/tray.py:398
+msgid "udiskie"
+msgstr "udiskie"
+
+#: ../udiskie/udisks2.py:673
+#, python-brace-format
+msgid "found device owning \"{0}\": \"{1}\""
+msgstr "найдено устройство, владеющее \"{0}\": \"{1}\""
+
+#: ../udiskie/udisks2.py:676
+#, python-brace-format
+msgid "no device found owning \"{0}\""
+msgstr "не найдены устройства, владеющие \"{0}\""
+
+#: ../udiskie/udisks2.py:695
+#, python-brace-format
+msgid "Daemon version: {0}"
+msgstr "Версия демона: {0}"
+
+#: ../udiskie/udisks2.py:700
+#, python-brace-format
+msgid "Keyfile support: {0}"
+msgstr "Поддержка ключевых файлов: {0}"
+
+#: ../udiskie/udisks2.py:779
+#, python-brace-format
+msgid "+++ {0}: {1}"
+msgstr "+++ {0}: {1}"
+
+#~ msgid "Positional field in format string {!r} is deprecated."
+#~ msgstr "Позиционное поле в формате строки {!r} является устаревшим."
+
+#~ msgid "{0}(match={1!r}, value={2!r})"
+#~ msgstr "{0}(соответствие={1!r}, значение={2!r})"
+
+#~ msgid "{0}(match={1!r}, {2}={3!r}) used for {4}"
+#~ msgstr "{0}(соответствие={1!r}, {2}={3!r}) использовано в {4}"
