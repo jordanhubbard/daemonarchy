@@ -1,0 +1,36 @@
+# editline 2.1.0, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots (no host libraries, no /usr/local
+# libraries), staged under /usr.  Part of the nix library chain (MONO-001).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "editline",
+    aliases = ["editline"],
+    build_system = "gnu_configure",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/editline-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+cp -R pkgs/devel/editline/src "$W/src"
+cd "$W/src"
+GM=gmake
+command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
+# the port renames the man page to avoid a clash with libedit
+[ -f man/libeditline.3 ] || cp man/editline.3 man/libeditline.3
+./configure --prefix=/usr  >configure.log 2>&1 || { tail -40 config.log; tail -20 configure.log; exit 1; }
+"$GM" ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j"${JOBS:-4}" >make.log 2>&1 || { tail -40 make.log; exit 1; }
+"$GM" ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install DESTDIR="$OUT" >install.log 2>&1 || { tail -40 install.log; exit 1; }
+rm -f "$OUT"/usr/lib/*.la
+""",
+    origin = "devel/editline",
+    owner = "editline",
+    pname = "editline",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "system",
+    version = "2.1.0",
+)

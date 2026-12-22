@@ -1,0 +1,59 @@
+{
+ "package": "//pkgs/sysutils/nix:nix",
+ "origin": "sysutils/nix (daemonarchy-ports eaf559d3b573a0936f66a261b264234de4fb0b22)",
+ "upstream_url": "https://codeload.github.com/NixOS/nix/tar.gz/2.32.4",
+ "version": "2.32.4",
+ "tarball_sha256": "b3a63dab4fc3c89a1a746c6debdef1675ed27530969459e5beb8ce6b3c0d9099",
+ "license": "LGPL-2.1",
+ "layout": "pristine upstream tree unpacked at pkgs/sysutils/nix/src with the patches below applied in place; patches kept in pkgs/sysutils/nix/patches",
+ "imported_patches": [
+  {
+   "file": "2636f50dd41fe357ec64430aeeb772328ab2d7cb.patch",
+   "sha256": "6199fa6ac6731f6cd0a780e7629e30e94d29f726cf103e9ab1ad29592fc74535",
+   "strip": 1,
+   "source": "https://github.com/NixOS/nix/commit/2636f50dd41fe357ec64430aeeb772328ab2d7cb.patch"
+  },
+  {
+   "file": "342faaa1fa0aa3accc3027081b66c7c2ca36670b.patch",
+   "sha256": "b8365748355ecd43aa02e4c3628ef84eb8af77292364301ca71f523232cdc37f",
+   "strip": 1,
+   "source": "https://github.com/NixOS/nix/commit/342faaa1fa0aa3accc3027081b66c7c2ca36670b.patch"
+  },
+  {
+   "file": "patch-nix-meson-build-support_libatomic_meson.build",
+   "strip": 0,
+   "source": "daemonarchy-ports sysutils/nix/files"
+  },
+  {
+   "file": "patch-src_libutil_current-process.cc",
+   "strip": 0,
+   "source": "daemonarchy-ports sysutils/nix/files"
+  }
+ ],
+ "scripted_edits": [
+  "src/libstore/meson.options: seccomp-sandboxing value disabled",
+  "src/libexpr/meson.build: bdw-gc to bdw-gc-threaded",
+  "every meson.build: drop -Werror=suggest-override/-Werror=undef lines, /dummy to /tmp/dummy",
+  "src/libstore/meson.build: aws-cpp-sdk-s3 probe takes required : get_option(curl-s3-store), so a disabled S3 store never searches the host cmake prefixes (patches/disable-aws-probe-when-s3-store-disabled.patch)"
+ ],
+ "tools": {
+  "meson": "1.12.1",
+  "ninja": "1.13.2",
+  "bison": "3.8.2",
+  "pkg-config": "host",
+  "compiler": "FreeBSD 16.0-CURRENT cc (clang)"
+ },
+ "build": "upstream_build, meson, prefix /usr, DESTDIR staging into the rule output",
+ "interim": "boost, curl, libgit2, lowdown, aws-sdk-cpp, aws-crt-cpp, libblake3, brotli, libcpuid, editline, boehm-gc, libsodium, nlohmann-json, toml11, libarchive, sqlite3 come from the build host through pkg-config until they are in-tree packages",
+ "check": "bazel build //pkgs/sysutils/nix:nix on amd64: builds; staged bin/nix --version prints nix (Nix) 2.32.4; with LD_LIBRARY_PATH to the staged lib, nix eval --store dummy:// on builtins.add 1 2 prints 3",
+ "deferred_features": [
+  "S3 store (-Dcurl-s3-store=disabled): needs aws-sdk-cpp, aws-crt-cpp and aws-c-*; to be re-added later as a reference component"
+ ],
+ "build_options": [
+  "-Dbenchmarks=false",
+  "-Dbindings=false",
+  "-Dunit-tests=false",
+  "-Ddoc-gen=false",
+  "-Dcurl-s3-store=disabled"
+ ]
+}

@@ -118,7 +118,8 @@ def _upstream_build_impl(ctx):
     env["PREFIX"] = ctx.attr.prefix
     env["DEP_ROOTS"] = ":".join([r.path for r in dep_roots])
     env["TOOL_ROOTS"] = ":".join([r.path for r in tool_roots])
-    env["SRCS"] = " ".join([f.path for f in ctx.files.srcs])
+    srcs_joined = " ".join([f.path for f in ctx.files.srcs])
+    env["SRCS"] = srcs_joined if len(srcs_joined) < 100000 else ""  # a reference component (boost) has too many files for one environment variable
 
     ctx.actions.run_shell(
         inputs = inputs,

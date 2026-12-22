@@ -1,0 +1,42 @@
+# vim: filetype=meson
+
+option(
+  'embedded-sandbox-shell',
+  type : 'boolean',
+  value : false,
+  description : 'include the sandbox shell in the Nix binary',
+)
+
+option(
+  'seccomp-sandboxing', value : 'disabled',
+  type : 'feature',
+  description : 'build support for seccomp sandboxing (recommended unless your arch doesn\'t support libseccomp, only relevant on Linux)',
+)
+
+option(
+  'sandbox-shell',
+  type : 'string',
+  value : 'busybox',
+  description : 'path to a statically-linked shell to use as /bin/sh in sandboxes (usually busybox)',
+)
+
+option(
+  'store-dir',
+  type : 'string',
+  value : '/nix/store',
+  description : 'path of the Nix store',
+)
+
+option(
+  'log-dir',
+  type : 'string',
+  value : '/nix/var/log/nix',
+  description : 'path to store logs in for Nix',
+)
+
+option(
+  'curl-s3-store',
+  type : 'feature',
+  value : 'disabled',
+  description : 'Enable curl-based S3 binary cache store support (requires aws-crt-cpp and curl >= 7.75.0)',
+)

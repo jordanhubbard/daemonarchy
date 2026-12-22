@@ -1,0 +1,11 @@
+--- a/src/libstore/meson.build	2026-12-21 17:35:00.790906000 -0800
++++ b/src/libstore/meson.build	2026-12-21 17:35:00.822199000 -0800
+@@ -144,7 +144,7 @@
+ 
+ # AWS C++ SDK has bad pkg-config. See
+ # https://github.com/aws/aws-sdk-cpp/issues/2673 for details.
+-aws_s3 = dependency('aws-cpp-sdk-s3', required : false)
++aws_s3 = dependency('aws-cpp-sdk-s3', required : get_option('curl-s3-store'))
+ # The S3 store definitions in the header will be hidden based on this variables.
+ configdata_pub.set('NIX_WITH_S3_SUPPORT', aws_s3.found().to_int())
+ if aws_s3.found()
