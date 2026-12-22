@@ -14,7 +14,7 @@ trap 'rm -rf "$TMPDIR"' EXIT
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 cp -RL pkgs/databases/lmdb/src/libraries/liblmdb "$TMPDIR/s"; chmod -R u+w "$TMPDIR/s"
 cd "$TMPDIR/s"
-sed -i -e 's#^SOEXT.*#SOEXT = .so.0#' -e 's#^prefix.*#prefix = /usr#' -e 's#^CFLAGS.*#CFLAGS = -fPIC $(THREADS) $(OPT) $(W) $(XCFLAGS)#' Makefile
+sed -i.orig -e 's#^SOEXT.*#SOEXT = .so.0#' -e 's#^prefix.*#prefix = /usr#' -e 's#^CFLAGS.*#CFLAGS = -fPIC $(THREADS) $(OPT) $(W) $(XCFLAGS)#' Makefile
 gmake CC=cc -j "${JOBS:-8}" >"$TMPDIR/b.log" 2>&1 || { tail -40 "$TMPDIR/b.log"; exit 1; }
 mkdir -p "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/lib" "$STAGE_OUT/usr/include" "$STAGE_OUT/usr/libdata/pkgconfig" "$STAGE_OUT/usr/share/man/man1"
 for p in mdb_stat mdb_copy mdb_dump mdb_load; do install -m 0755 $p "$STAGE_OUT/usr/bin/$p"; install -m 0444 $p.1 "$STAGE_OUT/usr/share/man/man1/$p.1"; done
