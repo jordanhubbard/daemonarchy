@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """Regenerate testdata/inst: small signed DIST-001 sets for apply_test (variants: good, an unsigned set, an untrusted or unsigned path,
 an unsigned development set, no kernel, an extra package, an extra package signed by an untrusted key). Test tooling only: it uses the Python
-reference packer and the throwaway test key of tests/installer-apply.py (public by design; it signs nothing real).
+reference packer and the throwaway test key of fixturelib.py (public by design; it signs nothing real).
 
     python3 -I pkgs/sysutils/daemonarchy-install/cc/testdata/gen_install_fixture.py        (from the repository root)
 """
 import hashlib, importlib.util, json, os, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
-spec = importlib.util.spec_from_file_location("apply_test", os.path.join(ROOT, "tests", "installer-apply.py"))
-t = importlib.util.module_from_spec(spec)
-sys.argv = [sys.argv[0]]
-spec.loader.exec_module(t)
+sys.path.insert(0, os.path.join(ROOT, "pkgs", "sysutils", "daemonarchy-install", "cc", "testdata"))
+import fixturelib as t  # noqa: E402
 OUT = os.path.join(HERE, "inst")
 
 
