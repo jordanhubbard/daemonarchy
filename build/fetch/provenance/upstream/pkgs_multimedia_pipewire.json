@@ -1,0 +1,30 @@
+{
+ "url": "https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.6.9/pipewire-1.6.9.tar.bz2",
+ "version": "1.6.9",
+ "license": "MIT",
+ "origin": "multimedia/pipewire",
+ "package": "//pkgs/multimedia/pipewire",
+ "tarball_sha256": "0cde58c124825bad462b32ab79f9aa286ee7b113cc73a5cda923a4365e752657",
+ "imported_patches": [
+  "patches/patch-spa_include_spa_param_audio_dsd-utils.h",
+  "patches/patch-spa_include_spa_param_audio_layout-types.h",
+  "patches/patch-spa_include_spa_param_audio_raw-json.h",
+  "patches/patch-spa_include_spa_param_audio_raw-utils.h",
+  "patches/patch-spa_include_spa_utils_endian.h",
+  "patches/patch-spa_plugins_alsa_acp-tool.c",
+  "patches/patch-spa_plugins_meson.build",
+  "patches/patch-spa_plugins_vulkan_vulkan-blit-utils.c",
+  "patches/patch-spa_plugins_vulkan_vulkan-compute-utils.c",
+  "patches/patch-spa_plugins_vulkan_vulkan-utils.c",
+  "patches/patch-spa_tests_benchmark-aec.c",
+  "patches/patch-src_examples_video-src-fixate.c",
+  "patches/patch-src_modules_module-rt.c",
+  "patches/patch-src_modules_network-utils.h",
+  "patches/patch-src_pipewire_context.c",
+  "patches/patch-src_pipewire_pipewire_init",
+  "patches/patch-src_pipewire_thread.h",
+  "patches/pipewire-db8bb8d-p0.patch"
+ ],
+ "result_digest": "bf11024e0d9a82432dec83ed9272cbac30c4ac7433c22869aa8e370fd9b168a1",
+ "dropped_build_files": []
+}

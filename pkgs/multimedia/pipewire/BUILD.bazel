@@ -1,0 +1,34 @@
+# pipewire 1.6.9 (meson) with the port's 18 patches and the upstream EBADF commit db8bb8d4. Replaces the port multimedia/pipewire. Core server, client library, SPA support plugins and the D-Bus module only; all optional audio/video backends (ALSA, JACK, PulseAudio, GStreamer, Vulkan, v4l2, fftw, opus, sndfile, webrtc-AEC, lv2, avahi, libcamera, bluez, raop) are off until their libraries are in tree. Build-time Python (meson) only.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "pipewire",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/multimedia/pipewire/src"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload --auto-features=disabled -Dexamples=disabled -Dtests=disabled -Dman=disabled -Ddocs=disabled -Dsession-managers=[] -Ddbus=enabled -Dudevrulesdir=/usr/lib/udev/rules.d
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "multimedia/pipewire",
+    owner = "desktop",
+    pname = "pipewire",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "1.6.9",
+    deps = ["//pkgs/devel/dbus", "//pkgs/devel/glib20", "//pkgs/devel/libepoll-shim", "//pkgs/devel/libudev-devd", "//pkgs/devel/evdev-proto", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/pcre2", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2"],
+)
