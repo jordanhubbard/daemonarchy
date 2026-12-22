@@ -15,12 +15,14 @@ cc_library(
         "config.cpp",
         "config_file.cpp",
         "farm.cpp",
+        "fleet.cpp",
         "http.cpp",
         "json.cpp",
         "resources.cpp",
         "scheduler.cpp",
         "sha256.cpp",
         "task.cpp",
+        "ui.cpp",
     ],
     hdrs = [
         "api.hpp",
@@ -29,12 +31,14 @@ cc_library(
         "config.hpp",
         "config_file.hpp",
         "farm.hpp",
+        "fleet.hpp",
         "http.hpp",
         "json.hpp",
         "resources.hpp",
         "scheduler.hpp",
         "sha256.hpp",
         "task.hpp",
+        "ui.hpp",
         "version.hpp",
     ],
     copts = COPTS,
@@ -106,6 +110,13 @@ cc_test(
 cc_test(
     name = "config_file_test",
     srcs = ["config_file_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "ui_test",
+    srcs = ["ui_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     deps = [":farmd_core"],
 )

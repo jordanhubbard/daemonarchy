@@ -16,3 +16,7 @@ components/**/.*.lock
 
 # Bazel output symlinks
 /bazel-*
+
+# Local farm fleet config: hosts, jump hosts and key paths never go in the repository.
+fleet/farm.local.json
+fleet/farmd-fleet.local.lua
