@@ -1,0 +1,36 @@
+# enchant 2.8.16: spell-checking wrapper (no providers built; WebKitGTK).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "enchant2",
+    build_system = "autotools",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/textproc/enchant2/src"
+mkdir -p "$TMPDIR/b" && cd "$TMPDIR/b" && "$S/configure" --prefix=/usr --libdir=/usr/lib --disable-static --without-applespell --without-hspell --without-nuspell --without-zemberek --without-voikko --without-aspell --without-hunspell CPPFLAGS="${CPPFLAGS:-}" LDFLAGS="${LDFLAGS:-}"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install-strip DESTDIR="$STAGE_OUT"
+find "$STAGE_OUT" -name '*.la' -delete
+
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "textproc/enchant2",
+    owner = "desktop",
+    pname = "enchant2",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2.8.16",
+    deps = ["//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi"],
+)

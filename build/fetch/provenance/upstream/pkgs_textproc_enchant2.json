@@ -1,0 +1,11 @@
+{
+ "url": "https://github.com/rrthomas/enchant/releases/download/v2.8.16/enchant-2.8.16.tar.gz",
+ "version": "2.8.16",
+ "license": "LGPL-2.1-or-later",
+ "origin": "textproc/enchant2",
+ "package": "//pkgs/textproc/enchant2",
+ "tarball_sha256": "d73162b5eff401a6397e1215e2b103bcef83f921c396c7f6b1394d2450d124e2",
+ "imported_patches": [],
+ "result_digest": "129ae52b77eb576dc46871954ca1febcfc98884f87fc266fd8e414f741d6b596",
+ "dropped_build_files": []
+}
