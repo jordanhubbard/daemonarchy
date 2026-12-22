@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/xtrans-1.6.0.tar.xz",
+ "sha256": "faafea166bf2451a173d9d593352940ec6404145c5d1da5c213423ce4d359e92",
+ "strip_prefix": "xtrans-1.6.0",
+ "version": "1.6.0",
+ "license": "MIT",
+ "origin": "x11/xtrans",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b00e4d8bbf37a8070864cb507fdd5a5fa1bd0628f91f1f4444c282385e30f3ce"
+}

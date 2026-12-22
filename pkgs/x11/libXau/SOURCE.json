@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libXau-1.0.12.tar.xz",
+ "sha256": "74d0e4dfa3d39ad8939e99bda37f5967aba528211076828464d2777d477fc0fb",
+ "strip_prefix": "libXau-1.0.12",
+ "version": "1.0.12",
+ "license": "MIT",
+ "origin": "x11/libXau",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "795dfc573daff855ffc77f9ef299bc9cb26b18c7a8bfb632c3a68b841b42db64"
+}
