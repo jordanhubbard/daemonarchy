@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://files.pythonhosted.org/packages/70/b3/c19426f783614d625699a4b247faf628ea9ab1db228674491767b417f9e1/setuptools-84.2.1.tar.gz",
+ "sha256": "3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc",
+ "strip_prefix": "setuptools-84.2.1",
+ "version": "84.2.1",
+ "license": "MIT",
+ "origin": "devel/py-setuptools",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "cc7edf8963c9276d7fd28fcb6eb5fdd43bef855dcc14b2a0f2f0e28ecaaa6278"
+}
