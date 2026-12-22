@@ -1,0 +1,34 @@
+# re2 2025-11-05 (cmake instead of the port's Makefile; same library). Replaces the port devel/re2.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "re2",
+    build_system = "cmake",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/devel/re2/src"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=ON -DRE2_BUILD_TESTING=OFF -DCMAKE_CXX_STANDARD=17
+cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "devel/re2",
+    owner = "desktop",
+    pname = "re2",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "20251105",
+    deps = ["//pkgs/devel/abseil"],
+)

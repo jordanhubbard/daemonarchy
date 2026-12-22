@@ -1,0 +1,22 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/google/re2/releases/download/2025-11-05/re2-2025-11-05.tar.gz",
+ "sha256": "87f6029d2f6de8aa023654240a03ada90e876ce9a4676e258dd01ea4c26ffd67",
+ "strip_prefix": "re2-2025-11-05",
+ "version": "20251105",
+ "license": "BSD-3-Clause",
+ "origin": "devel/re2",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [
+  ".bazelrc",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "WORKSPACE.bazel",
+  "WORKSPACE.bzlmod",
+  "app/BUILD.bazel",
+  "python/BUILD.bazel"
+ ],
+ "result_digest": "ddfab55ad85a144900a4753eb562ff4f461dc3e7d7ceefcfc72e2e97e1744755"
+}
