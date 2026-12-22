@@ -8,6 +8,6 @@
  "imported_patches": [
   "patches/patch-GNUmakefile.am"
  ],
- "result_digest": "b9ba6ac34fd2b6dee2adf4fd5eabc18eb286d3814801a7a80e4d3f3b48bca8aa",
+ "result_digest": "cb80def03b9a462ceb05ecbc85fb03e2fe442df0d68dafba2736ef7edef3073e",
  "dropped_build_files": []
 }
