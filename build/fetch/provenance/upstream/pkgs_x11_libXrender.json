@@ -1,0 +1,11 @@
+{
+ "url": "https://www.x.org/releases/individual/lib/libXrender-0.9.13.tar.xz",
+ "version": "0.9.13",
+ "license": "MIT",
+ "origin": "x11/libXrender",
+ "package": "//pkgs/x11/libXrender",
+ "tarball_sha256": "3fe88c609df6782e1e7af2e4de36b2563d70cd70ff7dcb1cda561ad64912bb64",
+ "imported_patches": [],
+ "result_digest": "b37953335fbe932a59c3677915b7da0e97067e56650c2354ba66d3aea5cc3c07",
+ "dropped_build_files": []
+}

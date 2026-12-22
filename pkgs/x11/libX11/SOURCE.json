@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libX11-1.8.14.tar.xz",
+ "sha256": "bbc78c46217174655c2b32b138ad119f3ac15f50808b4d0b3a2677a4b1afc950",
+ "strip_prefix": "libX11-1.8.14",
+ "version": "1.8.14",
+ "license": "MIT",
+ "origin": "x11/libX11",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b62f8b3981ac114992101b3a34863cdef57dc8e9db740230e329abc482735ac8"
+}

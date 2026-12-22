@@ -1,0 +1,11 @@
+{
+ "url": "https://www.x.org/releases/individual/lib/libXfixes-6.0.2.tar.xz",
+ "version": "6.0.2",
+ "license": "MIT",
+ "origin": "x11/libXfixes",
+ "package": "//pkgs/x11/libXfixes",
+ "tarball_sha256": "39f115d72d9c5f8111e4684164d3d68cc1fd21f9b27ff2401b08fddfc0f409ba",
+ "imported_patches": [],
+ "result_digest": "aeca79a8b9fc6a77b6a3984e7350840d2e94513e881881d2d30f0b054a844182",
+ "dropped_build_files": []
+}
