@@ -33,5 +33,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "3.7.3",
-    deps = ["//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/dns/libpsl", "//pkgs/devel/icu", "//pkgs/www/nghttp2", "//pkgs/misc/sqlite3", "//pkgs/textproc/libxml2", "//pkgs/archivers/brotli"],
+    deps = ["//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/dns/libpsl", "//pkgs/devel/icu", "//pkgs/www/nghttp2", "//pkgs/devel/libsqlite3:root", "//pkgs/textproc/libxml2", "//pkgs/archivers/brotli"],
 )

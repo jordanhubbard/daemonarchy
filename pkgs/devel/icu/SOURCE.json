@@ -20,6 +20,6 @@
   "patches/patch-tools_ctestfw_Makefile.in",
   "patches/patch-tools_toolutil_Makefile.in"
  ],
- "result_digest": "d809c7e34e9d5bae50000bf93cbfb05c4e2db29f3ac57611721ace935fc70f6b",
+ "result_digest": "f2569dd323f3d815ca9223050bf0dff97987eee9cc8d3b567cf3b14c3803bc57",
  "bazel_archive": true
 }
