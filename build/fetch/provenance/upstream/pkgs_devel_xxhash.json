@@ -1,0 +1,10 @@
+{
+ "package": "//pkgs/devel/xxhash",
+ "url": "https://github.com/Cyan4973/xxHash/archive/refs/tags/v0.8.4.tar.gz",
+ "version": "0.8.4",
+ "license": "BSD-2-Clause",
+ "origin": "devel/xxhash",
+ "tarball_sha256": "5738270935e7c3d38a79b3adf7c9692566ce7895a25f67de43ad52ab504acd32",
+ "imported_patches": [],
+ "result_digest": "5fcbbfa31d2a07cd6085806e49c1ba50a28fe57586b6df0cdc2dd5aec0a9323b"
+}
