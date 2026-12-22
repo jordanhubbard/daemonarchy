@@ -422,14 +422,17 @@ sh_test(
         "//build/closure:closure.py",
         "//build/closure:manifest.py",
         "//build/closure:pending-targets.txt",
+        "//build/deps:measure_wrappers.py",
         "//profiles:manifests",
     ],
 )
 
 # No Kerberos/GSSAPI/libwrap NEEDED entry in the default ssh programs (Kerberos and tcp_wrappers are optional or absent in 1.7).
+# The programs are native FreeBSD builds (libc headers from the imported source), so the test runs under --config=freebsd and is skipped elsewhere.
 sh_test(
     name = "no_optional_needed_test",
     srcs = ["no_optional_needed_test.sh"],
+    target_compatible_with = ["@platforms//os:freebsd"],
     args = [
         "$(rootpath //pkgs/security/ssh:ssh)",
         "$(rootpath //pkgs/security/sshd:sshd)",
