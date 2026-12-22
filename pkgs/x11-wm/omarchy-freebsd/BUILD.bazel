@@ -1,0 +1,10 @@
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+# jordanhubbard/omarchy-freebsd 3e8359b: the FreeBSD compatibility layer of omarchy (freebsdize, compat tools, FreeBSD commands,
+# the two small C helpers).  Consumed by //pkgs/x11-wm/omarchy.
+filegroup(
+    name = "files",
+    srcs = glob(["src/**"]),
+)

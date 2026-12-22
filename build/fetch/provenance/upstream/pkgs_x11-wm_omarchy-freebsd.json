@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/jordanhubbard/omarchy-freebsd/tar.gz/3e8359b47c28a28fe9fa3b16d5fa27603c9864b6",
+ "version": "3e8359b",
+ "license": "MIT",
+ "origin": "x11-wm/omarchy-freebsd",
+ "package": "//pkgs/x11-wm/omarchy-freebsd",
+ "tarball_sha256": "1ebd74ca10cb43764506fee9c548a6ae81fdc295a1b8b2789905cec0bd96f893",
+ "imported_patches": [],
+ "result_digest": "3bb7218d9aebfb0c94dcc01609ebd810e462fb6d6cb9851a6837259bf029c5f6",
+ "dropped_build_files": []
+}

@@ -1,0 +1,26 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/basecamp/omarchy/tar.gz/v4.0.4",
+ "sha256": "cd576f3ea0d1d87ed45dd3f34c7dfd42c982884ac15fe8bf5b858241254ec508",
+ "strip_prefix": "omarchy-4.0.4",
+ "version": "4.0.4",
+ "license": "MIT",
+ "origin": "x11-wm/omarchy",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-bin_omarchy-dev-benchmark-theme-switcher",
+  "patches/patch-bin_omarchy-install-hermes-cli",
+  "patches/patch-default_sddm_hyprland.lua",
+  "patches/patch-etc_fastfetch_config.jsonc",
+  "patches/patch-install_user_mise-work.sh",
+  "patches/patch-shell_plugins_bar_widgets_SystemUpdate.manifest.json",
+  "patches/patch-shell_plugins_bar_widgets_SystemUpdate.qml",
+  "patches/patch-shell_plugins_menu_Menu.qml",
+  "patches/patch-shell_plugins_panels_bluetooth_FreeBSDBluetooth.qml",
+  "patches/patch-shell_plugins_panels_bluetooth_Panel.qml",
+  "patches/patch-shell_plugins_panels_network_FreeBSDWifi.qml",
+  "patches/patch-shell_plugins_panels_network_Panel.qml"
+ ],
+ "result_digest": "6a99b6d600a8cd8911b2a57ae11b9f0ef12b0f2388b866b1f94a1004670d9bcc",
+ "bazel_archive": true
+}
