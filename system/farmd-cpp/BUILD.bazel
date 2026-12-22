@@ -19,6 +19,7 @@ cc_library(
         "http.cpp",
         "json.cpp",
         "resources.cpp",
+        "runner.cpp",
         "scheduler.cpp",
         "sha256.cpp",
         "task.cpp",
@@ -36,6 +37,7 @@ cc_library(
         "http.hpp",
         "json.hpp",
         "resources.hpp",
+        "runner.hpp",
         "scheduler.hpp",
         "sha256.hpp",
         "task.hpp",
@@ -150,6 +152,15 @@ cc_test(
 cc_test(
     name = "tls_test",
     srcs = ["tls_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "runner_test",
+    srcs = ["runner_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     size = "medium",
     tags = ["no-sandbox"],

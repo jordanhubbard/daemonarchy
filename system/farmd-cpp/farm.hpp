@@ -13,6 +13,7 @@
 
 #include "config.hpp"
 #include "resources.hpp"
+#include "runner.hpp"
 #include "scheduler.hpp"
 #include "task.hpp"
 #include "version.hpp"
@@ -123,6 +124,7 @@ class Farm {
   std::string root_, tasks_dir_;
   long long seq_ = 0;
   bool auth_open_ = true, tls_ = false, mtls_ = false;
+  std::unique_ptr<Runner> runner_;
   double started_at_, last_tick_, last_gc_ = 0;
   long long submitted_ = 0, rejected_ = 0;
   std::atomic<bool> halt_{false};

@@ -175,8 +175,9 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
              [this] { HostTotals t = res_.totals(); return Totals{t.mem_total, t.cpus}; }, &mu_),
       started_at_(clock_()), last_tick_(clock_()) {
   log_configure(cfg.log_json);
+  { std::string rerr; runner_ = Runner::make(cfg_.runner, &rerr); if (!runner_) throw std::runtime_error(rerr); }
   mkdirs(cfg_.state_dir);
-  chmod(cfg_.state_dir.c_str(), 0700);
+  chmod(cfg_.state_dir.c_str(), geteuid() == 0 && !cfg_.run_as.empty() ? 0711 : 0700);   // root with run_as: the task user must traverse to its own directory
   char rp[4096];
   root_ = realpath(cfg_.state_dir.c_str(), rp) ? rp : cfg_.state_dir;
   std::string marker = root_ + "/.farmd-owned";
@@ -184,6 +185,7 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
   if (stat(marker.c_str(), &st) != 0) write_atomic(marker, "created by farmd; only task directories below tasks/ are ever removed\n");
   tasks_dir_ = root_ + "/tasks";
   mkdirs(tasks_dir_);
+  if (geteuid() == 0 && !cfg_.run_as.empty()) chmod(tasks_dir_.c_str(), 0711);
   recover();
 }
 
@@ -591,10 +593,11 @@ Json Farm::capabilities(const Client& c) {
     if (!cfg_.update.url.empty()) feat.push("update-pull");
     if (!cfg_.update.allowed_signers.empty() || !cfg_.update.pinned_digests.empty()) feat.push("update-verify");
   }
+  if (std::string(runner_->name()) != "process") feat.push(std::string("runner-") + runner_->name());
   if (tls_) feat.push("tls");
   if (mtls_) feat.push("mtls");
   o["features"] = feat;
-  o["runner"] = "process"; o["auth"] = auth_open_ ? "open" : "token";
+  o["runner"] = runner_->name(); o["auth"] = auth_open_ ? "open" : "token";
   struct utsname u;
   uname(&u);
   o["os"] = u.sysname; o["os_release"] = u.release;
@@ -730,16 +733,24 @@ void Farm::start_task(const TaskPtr& t) {
   for (auto& s : envs) ev.push_back(&s[0]);
   ev.push_back(nullptr);
   std::string workdir = d + "/work", logpath = d + "/log";
+  RunnerPrep prep;
+  { std::string rerr; if (!runner_->prepare(t->id, t->res, &prep, &rerr)) {
+      t->state = "failed"; t->finished = clock_(); t->error = "could not start: " + rerr;
+      save(t); sched_.finished(t->id);
+      return;
+  } }
   t->state = "running"; t->started = clock_(); t->pid = 0;
   long long cpu = t->res.cpu_seconds, fsz = t->res.disk_bytes + (1LL << 20);  // one file may overshoot the quota by 1 MiB so a breach is visible
   pid_t pid = fork();
   if (pid < 0) {
+    runner_->cleanup(t->id);
     t->state = "failed"; t->finished = clock_(); t->error = std::string("could not start: ") + strerror(errno);
     save(t); sched_.finished(t->id);
     return;
   }
   if (pid == 0) {
     setsid();
+    if (!runner_->enter(prep)) _exit(126);
     if (drop) { setgroups(0, nullptr); if (setgid(gid) != 0 || setuid(uid) != 0) _exit(126); }
     if (chdir(workdir.c_str()) != 0) _exit(126);
     int fd = open(logpath.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0600);
@@ -814,7 +825,7 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
     double now = mono();
     {
     std::lock_guard<std::recursive_mutex> g(mu_);
-    if (rt->kill_at > 0 && now >= rt->kill_at) { kill(-pid, SIGKILL); rt->kill_at = now + 3600; }
+    if (rt->kill_at > 0 && now >= rt->kill_at) { kill(-pid, SIGKILL); runner_->kill_all(t->id); rt->kill_at = now + 3600; }
     if (!rt->stopping) {
       if (now - t0 > static_cast<double>(lim.wall_seconds)) stop_task(t->id, "wall time limit exceeded", "failed");
       else if (now - last_check >= cfg_.limit_check) {
@@ -833,6 +844,8 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
     usleep(50000);
   }
   kill(-pid, SIGKILL);  // stragglers of this task's group
+  std::string rnote = runner_->note(t->id);
+  runner_->cleanup(t->id);
   int code;
   if (!have_status) { code = read_exit(d); if (code == -1000) code = -1000; }
   else if (WIFEXITED(status)) code = WEXITSTATUS(status);
@@ -857,6 +870,7 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
   } else {
     t->state = "failed";
     t->error = code < 0 ? "terminated by signal " + std::to_string(-code) : "exit status " + std::to_string(code);
+    if (!rnote.empty()) t->error += " (" + rnote + ")";
   }
   t->pid = 0;
   save(t);
