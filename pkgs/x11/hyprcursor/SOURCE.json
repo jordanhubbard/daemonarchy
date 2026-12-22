@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/hyprwm/hyprcursor/tar.gz/v0.1.13",
+ "sha256": "82af8b2ce27242ffdd6baebaa71b3f6c8665dc25c52bfcfccc16912622896af8",
+ "strip_prefix": "hyprcursor-0.1.13",
+ "version": "0.1.13",
+ "license": "BSD-3-Clause",
+ "origin": "x11/hyprcursor",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "7c7461bb8190417874dff2d345f8090debfcb959fbc0f29a338397d71ec58cfc"
+}

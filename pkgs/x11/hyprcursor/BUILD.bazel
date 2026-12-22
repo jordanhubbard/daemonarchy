@@ -1,0 +1,34 @@
+# hyprcursor 0.1.13 (cmake): Hyprland cursor format library and hyprcursor-util. Replaces the port x11/hyprcursor; the port's /usr/share rewrite is a no-op under prefix /usr.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "hyprcursor",
+    build_system = "cmake",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/x11/hyprcursor/src"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DBUILD_TESTING=OFF
+cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "x11/hyprcursor",
+    owner = "desktop",
+    pname = "hyprcursor",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "0.1.13",
+    deps = ["//pkgs/archivers/libzip", "//pkgs/devel/hyprlang", "//pkgs/devel/hyprutils", "//pkgs/devel/tomlplusplus", "//pkgs/graphics/cairo", "//pkgs/graphics/librsvg2", "//pkgs/x11-toolkits/pango", "//pkgs/x11/pixman", "//pkgs/graphics/png"],
+)
