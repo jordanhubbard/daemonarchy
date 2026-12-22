@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/bjarneo/cliamp/archive/refs/tags/v2.3.0.tar.gz",
+ "sha256": "51828895ddb5b236fa0a119c1f06102c127065bf44911849c910fe798362fec5",
+ "strip_prefix": "cliamp-2.3.0",
+ "version": "2.3.0",
+ "license": "MIT",
+ "origin": "audio/cliamp",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-cmd_protocol__other.go",
+  "patches/patch-mediactl_service__stub.go"
+ ],
+ "result_digest": "f5850d9d56d8be0752eeaa6e8ff69747fe6a3fc0ddd2495e27d4826a72567bfb",
+ "bazel_archive": true,
+ "go_modcache": true,
+ "note": "reference component; the modules of go.sum are fetched and verified against go.sum's h1 hashes (build/fetch/source_ref.bzl, go_modcache)"
+}

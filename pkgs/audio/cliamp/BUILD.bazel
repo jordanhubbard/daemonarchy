@@ -1,0 +1,68 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"] + glob(["patches/*"]))
+
+# cliamp 2.3.0 as a reference component: SOURCE.json here, the tree and the Go modules of its go.sum (fetched and verified against go.sum's h1
+# hashes, build/fetch/go_modcache.py) from build/fetch/source_ref.bzl; one tarball (tree/ and modcache/) for the build action.
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_audio_cliamp_archive",
+)
+
+# Built with the in-tree Go toolchain (//pkgs/lang/go) against the module cache as a file:// GOPROXY (GOFLAGS=-mod=mod, GOSUMDB=off, go.sum
+# enforced by Go itself): no network.  cgo is on: go-librespot's flac and mp3 decoders link libFLAC, libmpg123 and libvorbis (and libogg), taken from the in-tree
+# dependency roots; go-librespot's output package links libasound.  The port's post-patch step
+# (the Linux MPRIS D-Bus service and URL handler files reused for FreeBSD) is done here.  Staged as /usr/bin/cliamp with the desktop file and icon.
+upstream_build(
+    name = "cliamp",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/cliamp-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+GOROOT=""
+for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+  [ -x "$d/usr/lib/go/bin/go" ] && GOROOT="$(cd "$d/usr/lib/go" && pwd)"
+done
+[ -n "$GOROOT" ] || { echo "no Go tool root" >&2; exit 1; }
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+cd "$W/tree"
+for f in cmd/protocol mediactl/service; do
+  sed -e '1s|^//go:build linux$|//go:build freebsd|' "${f}_linux.go" > "${f}_freebsd.go"
+done
+export GOROOT GOCACHE="$W/gocache" GOPATH="$W/gopath" GOMODCACHE="$W/gomod" GOTOOLCHAIN=local GOTELEMETRY=off CGO_ENABLED=1 CGO_CFLAGS="${CPPFLAGS:-}" CGO_LDFLAGS="${LDFLAGS:-}" \\
+  GOPROXY="file://$W/modcache" GOSUMDB=off GOFLAGS="-mod=mod -modcacherw"
+"$GOROOT/bin/go" build -trimpath -ldflags "-s -w -X main.version=2.3.0 -extldflags=-fuse-ld=lld" -o "$W/cliamp" . >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
+install -d "$OUT/usr/bin" "$OUT/usr/share/applications" "$OUT/usr/share/icons/hicolor/512x512/apps" "$OUT/usr/share/pixmaps" "$OUT/usr/share/doc/cliamp"
+install -m 0555 "$W/cliamp" "$OUT/usr/bin/cliamp"
+install -m 0444 cliamp.desktop "$OUT/usr/share/applications/cliamp.desktop"
+install -m 0444 Cliamp.png "$OUT/usr/share/icons/hicolor/512x512/apps/cliamp.png"
+install -m 0444 Cliamp.png "$OUT/usr/share/pixmaps/cliamp.png"
+install -m 0444 LICENSE "$OUT/usr/share/doc/cliamp/LICENSE"
+""",
+    origin = "audio/cliamp",
+    owner = "cliamp",
+    pname = "cliamp",
+    srcs = [":archive", "//build/rules:dep_env.sh"],
+    deps = [
+        "//pkgs/audio/alsa-lib:alsa-lib",
+        "//pkgs/audio/flac:flac",
+        "//pkgs/audio/libogg:libogg",
+        "//pkgs/audio/libvorbis:libvorbis",
+        "//pkgs/audio/mpg123:mpg123",
+    ],
+    rdeps = ["alsa-lib", "flac", "libogg", "libvorbis", "mpg123"],
+    stratum = "app",
+    tools = ["//pkgs/lang/go:go"],
+    version = "2.3.0",
+)

@@ -13,6 +13,7 @@ exports_files([
     "source_refs.json",
     "taxonomy-base.tsv",
     "taxonomy-map.tsv",
+    "go_modcache.py",
     "tree_digest.py",
 ])
 

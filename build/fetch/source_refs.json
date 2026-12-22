@@ -1,4 +1,5 @@
 [
+ "pkgs/audio/cliamp",
  "pkgs/devel/boost",
  "pkgs/devel/qt6-base",
  "pkgs/devel/qt6-tools",
