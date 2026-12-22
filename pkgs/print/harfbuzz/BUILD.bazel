@@ -1,0 +1,34 @@
+# harfbuzz 14.6.0 (meson). Replaces the port print/harfbuzz. FreeType and glib enabled; graphite2 (not in tree), ICU, cairo, gobject/introspection, chafa and docs are off. Build-time Python only; none installed.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "harfbuzz",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/print/harfbuzz/src"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dglib=enabled -Dgobject=disabled -Dgraphite2=disabled -Dicu=disabled -Dcairo=disabled -Dchafa=disabled -Dgpu=disabled -Dtests=disabled -Ddocs=disabled -Dintrospection=disabled -Dfreetype=enabled
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "print/harfbuzz",
+    owner = "desktop",
+    pname = "harfbuzz",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "14.6.0",
+    deps = ["//pkgs/print/freetype2", "//pkgs/graphics/png", "//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
+)
