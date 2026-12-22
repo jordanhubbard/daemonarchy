@@ -446,6 +446,14 @@ class ImportTest(unittest.TestCase):
             rw = mi.Rewriter(mi.PathMap(MAP), SRC, t, ["bin", "lib"], None)
             self.assertEqual(rw.text('cc_library(strip_include_prefix = "/bin")', "a/BUILD.bazel"), 'cc_library(strip_include_prefix = "/pkgs/core")')
 
+    def test_damaged_provenance_table_stops_the_import(self):
+        with tempfile.TemporaryDirectory() as t:
+            write(t, "build/fetch/provenance/%s/other.tsv" % SRC, "")
+            with self.assertRaises(mi.MapError):
+                mi.check_provenance(t)
+            write(t, "build/fetch/provenance/%s/other.tsv" % SRC, "# source repo x commit y slice other\n")
+            mi.check_provenance(t)
+
     def test_hand_written_file_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as t:
             src, dest = os.path.join(t, "src"), os.path.join(t, "mono")

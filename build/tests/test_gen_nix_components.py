@@ -20,6 +20,13 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(skipped, ["//pkgs/x/weird:w"])
         self.assertNotIn("weird", text)
 
+    def test_data_install_one_component_per_target(self):
+        labels = ["//pkgs/core/data:share_zoneinfo", "//pkgs/core/data:share_doc"]
+        text, skipped = g.render(labels, {l: "data_install" for l in labels}, {"pkgs/core/data"})
+        self.assertIn('"dir": "pkgs/core/data/share_zoneinfo"', text)
+        self.assertIn('"tests_tree": "//pkgs/core/data:share_doc"', text)
+        self.assertEqual(skipped, [])
+
     def test_hand_entry_wins(self):
         labels = ["//pkgs/core/foo:foo"]
         text, _ = g.render(labels, {labels[0]: "cc_binary"}, {"pkgs/core/foo"})

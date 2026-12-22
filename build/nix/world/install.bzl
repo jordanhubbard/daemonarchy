@@ -79,6 +79,8 @@ def _nix_install_impl(ctx):
     has_tree = ctx.attr.tests_tree != None
     if has_tree:
         for f in ctx.attr.tests_tree[DefaultInfo].files.to_list():
+            if not f.is_directory:
+                continue  # a data_install target also lists its install.list: only the tree is staged
             inputs.append(f)
             stg.append("tree\t%s\t%s\t0" % (f.path, ctx.attr.tests_dir))
     dropped = []
@@ -128,21 +130,22 @@ while IFS="$(printf '\\t')" read -r kind src dest mode; do
   if [ "$kind" = tree ]; then
     # a directory artifact: the files and symlinks under it are the package's, listed into install.list as they are found
     # Bazel shows a directory artifact to an action as symlinks to its files: those are copied, a relative symlink is a symlink of the package
-    mkdir -p "$T/$dest"
+    D="$dest"; [ "$D" != . ] || D=""  # dest . is the root of the package
+    mkdir -p "$T/$D"
     (cd "$src" && find . \\( -type f -o -type l \\) | sort) | while read -r f; do
-      f="${f#./}"; mkdir -p "$T/$dest/$(dirname "$f")"
+      f="${f#./}"; mkdir -p "$T/${D:+$D/}$(dirname "$f")"
       if [ -L "$src/$f" ]; then
         tg=$(readlink "$src/$f")
-        case "$tg" in /*) ;; *) ln -s "$tg" "$T/$dest/$f"; echo "s $dest/$f $tg" >> "$M"; continue ;; esac
+        case "$tg" in /*) ;; *) ln -s "$tg" "$T/${D:+$D/}$f"; echo "s ${D:+$D/}$f $tg" >> "$M"; continue ;; esac
       fi
-      cp -L "$src/$f" "$T/$dest/$f"; chmod u+w "$T/$dest/$f"
-      readelf -d "$T/$dest/$f" 2>/dev/null | awk '/\\(NEEDED\\)/ { gsub(/[][]/, "", $NF); print $NF }' >> "$2" || true
+      cp -L "$src/$f" "$T/${D:+$D/}$f"; chmod u+w "$T/${D:+$D/}$f"
+      readelf -d "$T/${D:+$D/}$f" 2>/dev/null | awk '/\\(NEEDED\\)/ { gsub(/[][]/, "", $NF); print $NF }' >> "$2" || true
       m=$(stat -L -f %Lp "$src/$f" 2>/dev/null || stat -L -c %a "$src/$f")
       # Bazel makes every output 0555: what is neither an ELF file nor a script is data (bsd.test.mk: 0444)
       if ! readelf -h "$src/$f" >/dev/null 2>&1 && [ "$(head -c 2 "$src/$f")" != "#!" ]; then m=444; fi
       sm=$(printf '%o' $(( (0$m & 0700) | (0$m & 055) )))
-      echo "f 0$sm $m $dest/$f" >> "$M"
-      chmod "$sm" "$T/$dest/$f"
+      echo "f 0$sm $m ${D:+$D/}$f" >> "$M"
+      chmod "$sm" "$T/${D:+$D/}$f"
     done
     continue
   fi

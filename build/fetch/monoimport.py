@@ -451,8 +451,22 @@ def read_slice(path):
     return s
 
 
+def check_provenance(dest):
+    """A provenance table that is empty or has lost its header was damaged (a bad merge or a hand edit, not an import: an
+    import always writes the header): importing over it would treat every file of its slice as not owned."""
+    root = os.path.join(dest, "build/fetch/provenance")
+    for dp, _, fn in os.walk(root):
+        for f in fn:
+            q = os.path.join(dp, f)
+            if f.endswith(".tsv"):
+                with open(q, encoding="utf-8") as fh:
+                    if not fh.readline().startswith("# source repo "):
+                        raise MapError("provenance table %s is empty or has no header: restore it from git history before importing" % os.path.relpath(q, dest))
+
+
 def run_import(args):
     pm = PathMap.load(args.path_map)
+    check_provenance(args.dest)
     sl = read_slice(args.slice)
     name = os.path.splitext(os.path.basename(args.slice))[0]
     rows = source_files(args.source)

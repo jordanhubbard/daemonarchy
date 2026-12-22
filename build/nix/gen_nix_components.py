@@ -5,7 +5,7 @@ and has none in the hand-kept comp_*.bzl lists (MONO-001: every converted compon
 The install layout comes from the rule kind of the member, found with `bazel query --output=label_kind`, so a new Bazel
 component needs no hand-written entry: a kernel module goes to boot/modules, a kernel to boot/kernel, a program to usr/bin,
 a shared object to usr/lib. Packages that need man pages, links or renames keep a hand entry in the comp_*.bzl list of their
-area, which takes precedence (this script skips them). The `dir` of an entry is the package path.
+area, which takes precedence (this script skips them). The `dir` of an entry is the package path (package path/target for a data_install target, whose tree is installed whole).
 
 usage: gen_nix_components.py [--check] [--bazel 'bazel ...'] [--query-arg ARG ...]
   --check   write nothing; exit 1 when comp_generated.bzl differs from what would be written.
@@ -26,7 +26,8 @@ A package with a hand-kept entry in another comp_*.bzl is not repeated here."""
 
 COMPONENTS = [
 '''
-DEST = {"kmod_rule": "boot/modules:555", "kernel_build": "boot/kernel:555", "kernel_link": "boot/kernel:555", "cc_binary": "usr/bin:555"}
+DEST = {  # data_install is handled in render()
+    "kmod_rule": "boot/modules:555", "kernel_build": "boot/kernel:555", "kernel_link": "boot/kernel:555", "cc_binary": "usr/bin:555"}
 
 
 def members():
@@ -75,9 +76,14 @@ def dest(label, kind):
 
 def render(labels, kind_of, have):
     by_pkg = {}
-    for l in labels:
-        by_pkg.setdefault(l[2:].split(":")[0], []).append(l)
     out, skipped = [], []
+    for l in labels:
+        if kind_of.get(l) == "data_install":
+            # a data package (share/, etc/): the DESTDIR tree its rule lays out, one component per target
+            pkg, name = l[2:].split(":")
+            out.append('    {\n        "dir": "%s/%s",\n        "tests_tree": "%s",\n        "tests_dir": ".",\n    },\n' % (pkg, name, l))
+        else:
+            by_pkg.setdefault(l[2:].split(":")[0], []).append(l)
     for pkg in sorted(by_pkg):
         if pkg in have:
             continue
