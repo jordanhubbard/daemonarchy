@@ -1,0 +1,38 @@
+# hyprcursor 0.1.13 (cmake): Hyprland cursor format library and hyprcursor-util. Replaces the port x11/hyprcursor; the port's /usr/share rewrite is a no-op under prefix /usr.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "hyprcursor",
+    build_system = "cmake",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+# FreeBSD base has no zlib.pc; freetype2.pc and libpng.pc require it
+mkdir -p "$TMPDIR/zpc"
+printf 'prefix=/usr\\nlibdir=${prefix}/lib\\nincludedir=${prefix}/include\\nName: zlib\\nDescription: zlib\\nVersion: 1.3\\nLibs: -L${libdir} -lz\\nCflags: -I${includedir}\\n' >"$TMPDIR/zpc/zlib.pc"
+PKG_CONFIG_PATH="$TMPDIR/zpc:$PKG_CONFIG_PATH"; PKG_CONFIG_LIBDIR="$PKG_CONFIG_PATH"; export PKG_CONFIG_PATH PKG_CONFIG_LIBDIR
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/x11/hyprcursor/src"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DBUILD_TESTING=OFF
+cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "x11/hyprcursor",
+    owner = "desktop",
+    pname = "hyprcursor",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "0.1.13",
+    deps = ["//pkgs/multimedia/dav1d", "//pkgs/archivers/libzip", "//pkgs/devel/hyprlang", "//pkgs/devel/hyprutils", "//pkgs/devel/tomlplusplus", "//pkgs/graphics/cairo", "//pkgs/graphics/librsvg2", "//pkgs/x11-toolkits/pango", "//pkgs/x11/pixman", "//pkgs/graphics/png", "//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/print/freetype2", "//pkgs/print/harfbuzz", "//pkgs/x11-fonts/fontconfig", "//pkgs/converters/fribidi", "//pkgs/textproc/expat2", "//pkgs/textproc/libxml2"],
+)
