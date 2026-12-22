@@ -10,6 +10,6 @@
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "d4f52e29b3d097c8799ea85521b69fee3b186e5b59e2ba05664b578e911d0ebf",
- "note": "SPIRV-Headers 575b6512579ebde466ed3dfc04e413439d14d95d (codeload tarball sha256 775ee89eb77d067df3f5736e2b4bb2f5f3e39ead915f11f3d366139dcb42209d) unpacked into src/projects/SPIRV-Headers, as the port does"
+ "result_digest": "8ff2c9bec54e19351134a16ec1e1bc3167a01de72f96b4b158812ec538520c66",
+ "note": "SPIRV-Headers 575b6512579ebde466ed3dfc04e413439d14d95d (codeload tarball sha256 775ee89eb77d067df3f5736e2b4bb2f5f3e39ead915f11f3d366139dcb42209d) unpacked into src/projects/SPIRV-Headers, as the port does; its Bazel files (BUILD.bazel, MODULE.bazel, WORKSPACE) are removed so the nested tree is not a Bazel sub-package"
 }
