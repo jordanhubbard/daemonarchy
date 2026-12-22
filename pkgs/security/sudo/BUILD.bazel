@@ -8,6 +8,8 @@
 # port); /etc/pam.d/sudo.default is the port's pam.conf; the port's rc.d/sudo_logsrvd script is not carried (not a default service).
 # The stage cannot carry the setuid bit (a 4111 file is unreadable to Bazel and the output modes are normalized): `modes` records mode 4111 and owner root:wheel
 # in the package manifest (install.list: f ... 4111 and o root wheel), which the installers apply at install time (the Nix store keeps neither).
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -69,4 +71,23 @@ done
     srcs = glob(["src/**"]) + ["pam.conf", "//build/rules:dep_env.sh"],
     stratum = "system",
     version = "1.9.17p2",
+)
+
+# The Nix package of sudo: its install.list carries the real mode and owner (the store and the stage cannot).
+nix_pkg(
+    name = "sudo_nix",
+    pkg = ":sudo",
+)
+
+filegroup(
+    name = "sudo_manifest",
+    srcs = [":sudo_nix"],
+    output_group = "manifest",
+)
+
+sh_test(
+    name = "sudo_manifest_test",
+    srcs = ["manifest_test.sh"],
+    args = ["$(location :sudo_manifest)"],
+    data = [":sudo_manifest"],
 )
