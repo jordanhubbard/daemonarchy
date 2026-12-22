@@ -1,0 +1,159 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+# omarchy 4.0.4 (basecamp/omarchy v4.0.4, 124 MB) as a reference component: SOURCE.json here, the tree from build/fetch/source_ref.bzl,
+# the 12 port patches applied there.  The FreeBSD layer (jordanhubbard/omarchy-freebsd 3e8359b, //pkgs/x11-wm/omarchy-freebsd) adapts the
+# tree with its freebsdize script and supplies the compat tools, helpers and session files.  Everything installs under the unified /usr
+# prefix (PREFIX and LOCALBASE are both /usr; the port used /usr/local).  Needs bash, perl, sed, magick (icon thumbnails) on the
+# build host and the C compiler for pdeathsig and session-reaper.  Python is a run-time need of the helper scripts only
+# (build/closure/python-allowlist.txt, port:x11-wm/omarchy).
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_x11_wm_omarchy_archive",
+)
+
+upstream_build(
+    name = "omarchy",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/omarchy-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+FB="$here/pkgs/x11-wm/omarchy-freebsd/src"
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+R="$W/tree"
+P=/usr; LB=/usr; DATADIR=/usr/share/omarchy
+# freebsdize runs python and perl while adapting the tree, so it gets the build host paths; they are rewritten to /usr/bin afterwards
+PYTHON_CMD=/usr/local/bin/python3; PERL=/usr/local/bin/perl
+PREFIX_SHARE="applications bash-completion chromium cups fonts fontconfig fzf hermes-desktop hypr icons libretro omarchy-nvim pipewire pixmaps sddm sounds sunshine uwsm vulkan xdg-terminal-exec xournalpp"
+GNU_COREUTILS="b2sum base32 base64 basename basenc cat chgrp chmod chown chroot cksum comm cp csplit cut date dd df dir dircolors dirname du echo env expand expr factor false fmt fold groups head hostid id install join kill link ln logname ls md5sum mkdir mkfifo mknod mktemp mv nice nl nohup nproc numfmt od paste pathchk pinky pr printenv printf ptx pwd readlink realpath rm rmdir seq sha1sum sha224sum sha256sum sha384sum sha512sum shred shuf sleep sort split stdbuf stty sum sync tac tail tee test timeout touch tr true truncate tsort tty uname unexpand uniq unlink uptime users vdir wc who whoami yes"
+GNU_OTHER="stat:gnustat awk:gawk egrep:gegrep fgrep:gfgrep find:gfind getopt:getopt grep:ggrep sed:gsed xargs:gxargs"
+COMPAT_TOOLS="brightnessctl journalctl powerprofilesctl setpriv systemctl systemd-cat systemd-inhibit systemd-run timedatectl uwsm uwsm-app"
+cp "$FB"/freebsd-bin/* "$R/bin/"
+sed -e "s!%%DATADIR%%!$DATADIR!g; s!%%PREFIX%%!$P!g; s!%%LOCALBASE%%!$LB!g" \
+    -e "s!%%PREFIX_SHARE%%!$(echo $PREFIX_SHARE | tr ' ' '|')!g; s!%%GNU_COREUTILS%%!$(echo $GNU_COREUTILS | tr ' ' '|')!g" \
+    -e "s!%%PYTHON_CMD%%!$PYTHON_CMD!g; s!%%PERL%%!$PERL!g" "$FB/freebsdize.in" > "$W/freebsdize"
+bash "$W/freebsdize" --in-place "$R"
+grep -rlI -e '/usr/local/bin/python3' -e '/usr/local/bin/perl' "$R" "$W/freebsdize" | while read -r f; do
+  sed -i '' -e 's|/usr/local/bin/python3|/usr/bin/python3|g' -e 's|/usr/local/bin/perl|/usr/bin/perl|g' "$f"
+done
+PYTHON_CMD=/usr/bin/python3; PERL=/usr/bin/perl
+cc -O2 -o "$W/pdeathsig" "$FB/pdeathsig.c"
+cc -O2 -o "$W/session-reaper" "$FB/session-reaper.c"
+mkdir -p "$W/compat" "$W/misc"
+for f in $COMPAT_TOOLS; do
+  sed -e "s|%%DATADIR%%|$DATADIR|g; s|%%PREFIX%%|$P|g; s|%%LOCALBASE%%|$LB|g" "$FB/compat/$f" > "$W/compat/$f"
+done
+for f in seed-user audio-default profile-omarchy.sh env-freebsd; do
+  sed -e "s|%%DATADIR%%|$DATADIR|g; s|%%PREFIX%%|$P|g; s|%%LOCALBASE%%|$LB|g" "$FB/$f" > "$W/misc/$f"
+done
+O="$OUT"
+# Links to commands of other packages would dangle in this stage, so they are one-line exec wrappers.
+mkwrap() { printf '#!/bin/sh\nexec %s "$@"\n' "$1" > "$2"; chmod 555 "$2"; }
+copytree() { # dir dest: copy a tree, files 0444, directories 0755
+  mkdir -p "$2"; (cd "$1" && tar -cf - .) | (cd "$2" && tar -xf -)
+  find "$2" -type d -exec chmod 755 {} +; find "$2" -type f -exec chmod 444 {} +
+}
+# Commands, with the datadir/bin links Omarchy uses to find them.
+mkdir -p "$O$DATADIR/bin" "$O$P/bin"
+(cd "$R/bin" && for f in *; do
+  install -m 0555 "$f" "$O$P/bin/$f"
+  ln -sf "../../../bin/$f" "$O$DATADIR/bin/$f"
+done)
+for d in applications config default install migrations shell themes; do
+  copytree "$R/$d" "$O$DATADIR/$d"
+done
+rm -rf "$O$DATADIR/applications/icons"
+install -m 0444 "$R/version" "$R/logo.txt" "$R/logo.svg" "$R/icon.txt" "$R/icon.png" "$O$DATADIR/"
+# FreeBSD support: package map, extra session units, compat tools, GNU links.
+mkdir -p "$O$DATADIR/freebsd/systemd/user/graphical-session.target.wants"
+install -m 0444 "$FB/freebsd/pkgmap" "$FB/freebsd/pkg.sh" "$O$DATADIR/freebsd/"
+for f in "$FB"/systemd-user/*.service; do
+  b="$(basename "$f")"
+  sed -e "s|%%PREFIX%%|$P|g" "$f" > "$O$DATADIR/freebsd/systemd/user/$b"; chmod 444 "$O$DATADIR/freebsd/systemd/user/$b"
+  ln -s "../$b" "$O$DATADIR/freebsd/systemd/user/graphical-session.target.wants/$b"
+done
+mkdir -p "$O$P/libexec/omarchy/compat" "$O$P/libexec/omarchy/gnubin"
+install -m 0555 "$W"/compat/* "$O$P/libexec/omarchy/compat/"
+mkwrap "$P/bin/basuctl" "$O$P/libexec/omarchy/compat/busctl"
+install -m 0555 "$W/misc/seed-user" "$W/misc/audio-default" "$W/freebsdize" "$O$P/libexec/omarchy/"
+# For "omarchy dev link": the port patches and FreeBSD commands, which freebsdize applies to a checkout.
+mkdir -p "$O$DATADIR/freebsd/patches" "$O$DATADIR/freebsd/bin"
+for p in "$here"/pkgs/x11-wm/omarchy/patches/patch-*; do install -m 0444 "$p" "$O$DATADIR/freebsd/patches/"; done
+install -m 0444 "$FB"/freebsd-bin/* "$O$DATADIR/freebsd/bin/"
+sed -i '' -E -e '1s@^#!(/usr/bin/env bash|/bin/bash)$@#!/usr/bin/bash@' -e '1s@^#!/usr/bin/env python3$@#!/usr/bin/python3@' "$O$DATADIR"/freebsd/bin/*
+rm -f "$O$DATADIR"/freebsd/bin/*.bak
+install -m 0555 "$W/pdeathsig" "$W/session-reaper" "$O$P/libexec/omarchy/"
+for f in $GNU_COREUTILS; do mkwrap "$LB/bin/g$f" "$O$P/libexec/omarchy/gnubin/$f"; done
+for e in $GNU_OTHER; do mkwrap "$LB/bin/${e#*:}" "$O$P/libexec/omarchy/gnubin/${e%%:*}"; done
+# Session entry points.
+mkdir -p "$O$P/share/uwsm/env.d" "$O$P/share/wayland-sessions"
+install -m 0444 "$W/misc/env-freebsd" "$O$P/share/uwsm/env.d/05-omarchy-freebsd"
+install -m 0444 "$R/default/uwsm/env.d/10-omarchy" "$O$P/share/uwsm/env.d/10-omarchy"
+sed -e "s|^Exec=uwsm |Exec=$P/libexec/omarchy/compat/uwsm |" -e 's|^TryExec=uwsm$|TryExec='"$P"'/libexec/omarchy/compat/uwsm|' \
+    "$R/default/wayland-sessions/omarchy.desktop" > "$O$P/share/wayland-sessions/omarchy.desktop"
+chmod 444 "$O$P/share/wayland-sessions/omarchy.desktop"
+mkdir -p "$O$P/etc/profile.d" "$O$P/etc/pulse/client.conf.d" "$O$P/etc/polkit-1/rules.d"
+install -m 0444 "$W/misc/profile-omarchy.sh" "$O$P/etc/profile.d/omarchy.sh"
+install -m 0444 "$FB/pulse-client.conf" "$O$P/etc/pulse/client.conf.d/50-omarchy.conf"
+sed -e "s|%%PREFIX%%|$P|g" "$FB/polkit-omarchy.rules" > "$O$P/etc/polkit-1/rules.d/50-omarchy.rules"; chmod 444 "$O$P/etc/polkit-1/rules.d/50-omarchy.rules"
+# Desktop integration defaults.
+mkdir -p "$O$P/share/xdg-terminal-exec" "$O$P/etc/fonts/conf.avail" "$O$P/etc/fonts/conf.d"
+install -m 0444 "$R/default/xdg-terminal-exec/hyprland-xdg-terminals.list" "$O$P/share/xdg-terminal-exec/"
+install -m 0444 "$R/default/fontconfig/conf.avail/50-omarchy.conf" "$O$P/etc/fonts/conf.avail/"
+ln -s ../conf.avail/50-omarchy.conf "$O$P/etc/fonts/conf.d/50-omarchy.conf"
+mkdir -p "$O$P/etc/fastfetch" "$O$P/etc/xdg/kitty" "$O$P/etc/sudoers.d"
+install -m 0444 "$R/etc/fastfetch/config.jsonc" "$O$P/etc/fastfetch/config.jsonc.sample"
+install -m 0444 "$R/etc/xdg/kitty/kitty.conf" "$O$P/etc/xdg/kitty/kitty.conf.sample"
+for f in omarchy-passwd-tries omarchy-theme-browser omarchy-tzupdate; do install -m 0440 "$R/etc/sudoers.d/$f" "$O$P/etc/sudoers.d/$f"; done
+# Login manager theme and greeter configuration.
+mkdir -p "$O$P/share/sddm/themes" "$O$P/etc/sddm.conf.d"
+copytree "$R/default/sddm/omarchy" "$O$P/share/sddm/themes/omarchy"
+install -m 0444 "$R/default/sddm/hyprland.lua" "$O$P/share/sddm/"
+for f in 10-theme.conf 10-wayland.conf; do install -m 0444 "$R/etc/sddm.conf.d/$f" "$O$P/etc/sddm.conf.d/10-omarchy-${f#10-}"; done
+# Fonts, icons and branding.
+mkdir -p "$O$P/share/fonts/omarchy" "$O$P/share/icons/hicolor/48x48/apps" "$O$P/share/icons/hicolor/256x256/apps" "$O$P/share/pixmaps"
+install -m 0444 "$R/default/fonts/omarchy/omarchy.ttf" "$O$P/share/fonts/omarchy/"
+(cd "$R/applications/icons" && for icon in *; do
+  id="$(printf '%s\n' "${icon%.*}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^[:alnum:]]+/-/g; s/^-//; s/-$//')"
+  case "$icon" in
+  *.svg) mkdir -p "$O$P/share/icons/hicolor/scalable/apps"; install -m 0444 "$icon" "$O$P/share/icons/hicolor/scalable/apps/$id.svg" ;;
+  *) for size in 48 256; do
+       magick "$icon" -thumbnail ${size}x${size} -background transparent -gravity center -extent ${size}x${size} "PNG32:$O$P/share/icons/hicolor/${size}x${size}/apps/$id.png"
+     done ;;
+  esac
+done)
+install -m 0444 "$R/icon.png" "$O$P/share/pixmaps/omarchy.png"
+install -m 0444 "$R/icon.png" "$O$P/share/icons/hicolor/256x256/apps/omarchy.png"
+# The tree Arch ships in /etc/skel, copied into a user's home by seed-user on first session.
+K="$O$DATADIR/skel"
+mkdir -p "$K/.config/omarchy/branding" "$K/.local/share/applications" "$K/.local/share/nautilus-python/extensions" \
+  "$K/.local/state/omarchy/migrations" "$K/.local/state/omarchy/toggles/hypr" "$K/.local/state/tensaku"
+copytree "$R/config" "$K/.config"
+install -m 0444 "$R/logo.txt" "$K/.config/omarchy/branding/screensaver.txt"
+install -m 0444 "$R/icon.txt" "$K/.config/omarchy/branding/about.txt"
+install -m 0444 "$R"/applications/*.desktop "$K/.local/share/applications/"
+install -m 0444 "$R"/default/nautilus-python/extensions/*.py "$K/.local/share/nautilus-python/extensions/"
+install -m 0444 "$R/default/hypr/toggles/flags.lua" "$K/.local/state/omarchy/toggles/hypr/"
+install -m 0444 "$R/default/tensaku/state.toml" "$K/.local/state/tensaku/"
+install -m 0444 "$R/default/bashrc" "$K/.bashrc"
+(cd "$R/migrations" && for m in *.sh; do : > "$K/.local/state/omarchy/migrations/$m"; done)
+# Keep scripts (hooks, first-run steps, shell helpers) executable.
+find "$O$DATADIR" -type f ! -path '*/themes/*' -exec sh -c 'for f; do head -n 1 "$f" | grep -q "^#!" && chmod 755 "$f"; done; true' sh {} +
+""",
+    origin = "x11-wm/omarchy",
+    owner = "desktop",
+    pname = "omarchy",
+    srcs = [":archive", "//pkgs/x11-wm/omarchy-freebsd:files"] + glob(["patches/*"]),
+    stratum = "app",
+    version = "4.0.4",
+)
