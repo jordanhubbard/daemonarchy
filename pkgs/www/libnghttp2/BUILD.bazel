@@ -22,7 +22,7 @@ command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 "$GM" -j"${JOBS:-4}" >make.log 2>&1 || { tail -40 make.log; exit 1; }
 "$GM" install-strip DESTDIR="$OUT" >install.log 2>&1 || { tail -40 install.log; exit 1; }
 find "$OUT" -name '*.la' -delete
-rm -rf "$OUT/usr/share/doc"
+rm -rf "$OUT/usr/share/doc" "$OUT/usr/share/man/man1"  # the man pages of the tools the library-only build does not install
 if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi
 """,
     origin = "www/libnghttp2",
