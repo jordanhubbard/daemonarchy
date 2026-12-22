@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/nghttp2/nghttp2/releases/download/v1.72.0/nghttp2-1.72.0.tar.xz",
+ "sha256": "19c0d906518f5bdd83d15a682380c5feada51af719ba80060d0d8b770ee7ef6e",
+ "strip_prefix": "nghttp2-1.72.0",
+ "version": "1.72.0",
+ "license": "MIT",
+ "origin": "www/libnghttp2",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "80db5b5554105c78008c63c8b29f70ecc4a0758f16161da6a6ac4f1a22c8df44"
+}
