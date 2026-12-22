@@ -307,8 +307,11 @@ the keys that installer's progress page read (`title`, `details`, `fraction`,
 `activity`. During the
 download stage `fraction` is the archive count pkg reported complete, and
 `details` includes the received bytes line. `progress-model.py LOG
-STATUS` prints the snapshots as JSON lines. `progress-dashboard.py` still
-exports `Progress`, `Tail`, `lines`, `status` and `clean`.
+STATUS` prints the snapshots as JSON lines. The console screen, sound, charm and
+the debug-event reader are C++ programs in `system/installer-ui` (the Python
+`progress-dashboard.py`, `sound.py`, `charm.py` and `debug-events.py` are gone);
+`system/installer-ui/progress_model.h` is the C++ model with the same `@@` event
+contract. `progress-model.py` stays only until its last Python loader is ported.
 
 An optional authenticated-acquisition journal uses the existing
 [package-engine event contract](https://github.com/jordanhubbard/daemonarchy/blob/feat/native-release-program/components/package-engine/interfaces/contract.md).

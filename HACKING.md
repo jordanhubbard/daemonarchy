@@ -1260,9 +1260,12 @@ console, a later `listen` attaches, and `stop` revokes it (default port 23461).
 
 ### Install screen
 
-`PYTHONDONTWRITEBYTECODE=1 python3 tests/installer-progress.py` runs the install
-screen's model, rendering, PTY and real tmux checks (the tmux cases skip without
-tmux). On FreeBSD with `/usr/src`, `python3 tests/vt-console-colors.py` builds
+`bazel test //system/installer-ui:all` runs the install screen's checks: the progress
+model, the plain and full-screen views drawn from the real 1.4.1 install log, the
+activity counters, sound, charm, debug events, and the real `progress_dashboard` on a
+pseudo-terminal. The screen is C++ on `//system/visual`; the tmux window controls
+(`install-screen`, `install-tmux.conf`) have no automated test since the Python
+screen's tmux checks were removed. On FreeBSD with `/usr/src`, `python3 tests/vt-console-colors.py` builds
 sys/teken and checks how vt(4) draws the screen's real output, directly and
 through tmux; set `VT_RENDER_OUT=DIR` to keep HTML renderings.
 `scripts/installer-visuals-demo.py` records a replay of an install log through

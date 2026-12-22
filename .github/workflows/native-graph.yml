@@ -26,10 +26,7 @@ on:
       - 'scripts/test-loader.py'
       - 'tests/test-loader.py'
       - 'live-post.sh'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/progress-dashboard.py'
       - 'overlay/usr/local/libexec/daemonarchy-installer/progress-model.py'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/sound.py'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/charm.py'
       - 'overlay/usr/local/libexec/daemonarchy-installer/sound-setup'
       - 'overlay/usr/local/libexec/daemonarchy-installer/configurator'
       - 'overlay/usr/local/share/daemonarchy-installer/greeting/daemonarchy_greeting'
@@ -44,7 +41,6 @@ on:
       - 'overlay/usr/local/libexec/daemonarchy-installer/install-integrity'
       - 'overlay/usr/local/libexec/daemonarchy-installer/install-failed'
       - 'tests/install-failed.sh'
-      - 'tests/installer-progress.py'
       - 'tests/installer-charm.sh'
       - 'tests/clock-floor.sh'
       - 'overlay/usr/local/share/daemonarchy-installer/clock/**'
@@ -120,10 +116,7 @@ on:
       - 'scripts/test-loader.py'
       - 'tests/test-loader.py'
       - 'live-post.sh'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/progress-dashboard.py'
       - 'overlay/usr/local/libexec/daemonarchy-installer/progress-model.py'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/sound.py'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/charm.py'
       - 'overlay/usr/local/libexec/daemonarchy-installer/sound-setup'
       - 'overlay/usr/local/libexec/daemonarchy-installer/configurator'
       - 'overlay/usr/local/share/daemonarchy-installer/greeting/daemonarchy_greeting'
@@ -138,7 +131,6 @@ on:
       - 'overlay/usr/local/libexec/daemonarchy-installer/install-integrity'
       - 'overlay/usr/local/libexec/daemonarchy-installer/install-failed'
       - 'tests/install-failed.sh'
-      - 'tests/installer-progress.py'
       - 'tests/installer-charm.sh'
       - 'tests/clock-floor.sh'
       - 'overlay/usr/local/share/daemonarchy-installer/clock/**'
@@ -227,12 +219,11 @@ jobs:
         run: |
           bash -n overlay/usr/local/libexec/daemonarchy-installer/dashboard overlay/usr/local/libexec/daemonarchy-installer/install
           bash -n overlay/usr/local/libexec/daemonarchy-installer/install-screen overlay/usr/local/libexec/daemonarchy-installer/remote-debug overlay/usr/local/libexec/daemonarchy-installer/install-failed
-          python3 -m py_compile overlay/usr/local/libexec/daemonarchy-installer/progress-model.py overlay/usr/local/libexec/daemonarchy-installer/sound.py overlay/usr/local/libexec/daemonarchy-installer/charm.py scripts/installer-visuals-demo.py scripts/scrub-install-log.py
+          python3 -m py_compile overlay/usr/local/libexec/daemonarchy-installer/progress-model.py scripts/installer-visuals-demo.py scripts/scrub-install-log.py
           bash -n overlay/usr/local/libexec/daemonarchy-installer/sound-setup overlay/usr/local/libexec/daemonarchy-installer/configurator overlay/usr/local/libexec/daemonarchy-installer/launch
           sh -n overlay/usr/local/libexec/daemonarchy-installer/sound overlay/usr/local/libexec/daemonarchy-installer/charm overlay/usr/local/share/daemonarchy-installer/greeting/daemonarchy_greeting
           for view in pkg-events; do python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "overlay/usr/local/libexec/daemonarchy-installer/$view"; done
           command -v tmux >/dev/null || sudo apt-get install -y tmux
-          python3 tests/installer-progress.py
           bash tests/installer-charm.sh
           bash tests/install-failed.sh
           bash tests/clock-floor.sh

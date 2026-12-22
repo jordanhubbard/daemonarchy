@@ -443,15 +443,6 @@ class InstallerConsumesSdkTests(unittest.TestCase):
         for path in sorted(self.LIBEXEC.glob("*.py")):
             self.assertIsNone(self.PRIVATE.search(path.read_text()), f"{path.name} defines what the SDK provides")
 
-    def test_dashboard_and_charm_draw_through_the_sdk(self):
-        for name in ("progress-dashboard.py", "charm.py"):
-            text = (self.LIBEXEC / name).read_text()
-            self.assertIn("daemonarchy_visual", text, name)
-        # Neither takes over the screen with its own escape sequences: the SDK's Screen does that.
-        for name in ("progress-dashboard.py", "charm.py"):
-            self.assertNotIn("[2J", (self.LIBEXEC / name).read_text(), name)
-            self.assertNotIn("[?25l", (self.LIBEXEC / name).read_text(), name)
-
     def test_sdk_ships_beside_libexec_where_the_installer_looks(self):
         self.assertTrue((self.LIBEXEC.parents[1] / "lib/daemonarchy-visual/daemonarchy_visual/__init__.py").is_file())
 

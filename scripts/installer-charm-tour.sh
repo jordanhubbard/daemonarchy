@@ -5,8 +5,8 @@
 # commit warning and confirmation, then a celebration. Run it on a terminal
 # (on FreeBSD with an audio device to hear it), or record it with
 #   scripts/installer-visuals-demo.py /dev/null --command scripts/installer-charm-tour.sh --seconds 20 --cast tour.cast
-# Nothing here touches a disk or the network: these are the same charm.py and
-# sound.py commands the configurator calls, fed with example results.
+# Nothing here touches a disk or the network: these are the same charm and
+# sound commands the configurator calls, fed with example results.
 set -u
 lib=$(cd "$(dirname "$0")/../overlay/usr/local/libexec/daemonarchy-installer" && pwd)
 share=$(cd "$lib/../../share/daemonarchy-installer" && pwd)

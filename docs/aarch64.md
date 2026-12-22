@@ -364,7 +364,7 @@ pftf keeps its UEFI variables inside `RPI_EFI.fd`, including boot entries that
 name the board's MAC address and the stick's serial number.
 
 `scripts/make-efi-iso.sh` stages the checked files in the live root with
-`platform-boot.py stage`, then builds a 16 MiB FAT16 ESP (instead of 2 MiB
+`platform-boot stage` (the C++ helper, `//system/platform-boot:platform-boot`), then builds a 16 MiB FAT16 ESP (instead of 2 MiB
 FAT12) with the firmware beside the loader. The protective MBR, the GPT ESP
 entry at LBA 80 and the El Torito EFI entry are unchanged; amd64 media are
 untouched. The firmware defaults stay: ACPI mode and the 3 GiB RAM limit, as on
@@ -405,7 +405,7 @@ The release `verify` step runs `scripts/media-layout.py compare
 requirement cannot be waived. Growing the ESP is not a regression against the
 1.5.1 baseline, so no layout waiver is involved.
 
-Portable checks: `python3 tests/platform-boot.py` (set
+Portable checks: `bazel test //system/platform-boot:platform_boot_test` (set
 `DAEMONARCHY_PI4_FIRMWARE_ZIP` to also stage the real ZIP),
 `python3 tests/media-layout.py` (mtools and `mkfs.fat`) and
 `bash tests/image-architecture.sh`. They do not establish that a Pi boots.
@@ -499,7 +499,7 @@ product name for board type 0x17, edk2-platforms
 `Platform/RaspberryPi/Library/BoardRevisionHelperLib/BoardRevisionHelperLib.c`)
 the installer admits the staged Pi 5 payload before any partition write and
 copies the three files to the fresh target ESP, as for the Pi 4. It passes the
-product to `platform-boot.py`, which refuses a payload for the other board (a Pi
+product to `platform-boot`, which refuses a payload for the other board (a Pi
 4 medium on a Pi 5, or the reverse) before any disk change; neither medium's
 firmware would start on the other board anyway. A shared ESP is refused. The Pi
 500 and CM5 report `Unknown Raspberry Pi Model` under v0.3 and get no firmware
@@ -517,7 +517,7 @@ rpi5-uefi in ACPI mode is reported to work with USB, the console, NVMe and SD. T
 southbridge, for which FreeBSD has no driver, so they do not work: use a USB
 Ethernet adapter.
 
-Portable checks: `python3 tests/platform-boot.py` (set
+Portable checks: `bazel test //system/platform-boot:platform_boot_test` (set
 `DAEMONARCHY_PI5_FIRMWARE_ZIP` to also stage the real ZIP),
 `python3 tests/media-layout.py` (the same variable writes a real Pi 5 ESP),
 `bash tests/image-architecture.sh`, `python3 tests/release-asset-names.py` and
@@ -1048,3 +1048,5 @@ builder while HVF ran the install tests on the same host.
   and an aarch64 checkout feed.
 - Host disk capacity for the worker. Its virtual NVMe has no TRIM, so a
   thin-provisioned disk only grows.
+
+The C++ `platform-boot` helper is tested on fixture ZIPs only: not exercised on real pftf/rpi5-uefi ZIPs.

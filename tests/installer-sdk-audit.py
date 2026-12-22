@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The installer draws through the visual SDK. This holds it to that: every remaining hand-written terminal
 escape in the installer is on an explicit allow-list with its reason, and the welcome frame, the logo and the
-terminal restore go through charm (the SDK), with a plain-text fallback when Python is unavailable."""
+terminal restore go through charm (the native flourish program), with a plain-text fallback when it is unavailable."""
 
 import os
 from pathlib import Path
@@ -13,7 +13,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 LIBEXEC = ROOT / "overlay/usr/local/libexec/daemonarchy-installer"
-CHARM = LIBEXEC / "charm.py"
+CHARM = os.environ.get("DAEMONARCHY_CHARM_BIN")  # the built //system/installer-ui:charm_cli
 LOGO = ROOT / "overlay/usr/local/share/daemonarchy-installer/logo.txt"
 
 ESCAPE = re.compile(r"\\033\[|\\e\[|\\x1b\[|\\033\]|\\x1b\]|\\0337|\\0338")
@@ -60,10 +60,6 @@ class Audit(unittest.TestCase):
             for pattern, why in entries:
                 self.assertTrue(any(pattern.search(line.strip()) for line in text), f"{name}: no longer needed: {why}")
 
-    def test_the_python_screens_import_the_sdk(self):
-        for name in ("progress-dashboard.py", "charm.py"):
-            self.assertIn("daemonarchy_visual", (LIBEXEC / name).read_text(), name)
-
     def test_the_welcome_frame_and_logo_go_through_charm_with_a_plain_fallback(self):
         text = (LIBEXEC / "configurator").read_text()
         self.assertIn('"$CHARM" welcome --logo "$LOGO_PATH"', text)
@@ -72,7 +68,7 @@ class Audit(unittest.TestCase):
         greeter = text[text.index("greeter() {"):text.index("\nabort() {")]
         for raw in ("[?25l", "[2J", "gum style"):
             self.assertNotIn(raw, greeter, raw)
-        self.assertIn("cat \"$LOGO_PATH\"", greeter, "without Python the welcome falls back to plain text")
+        self.assertIn("cat \"$LOGO_PATH\"", greeter, "without charm the welcome falls back to plain text")
 
 
 class Pty:
@@ -108,10 +104,11 @@ class Pty:
 def charm(*argv, tty=False, **env):
     environ = dict(os.environ, TERM="xterm-256color", DAEMONARCHY_SOUND="off", **env)
     if tty:
-        return Pty([sys.executable, "-I", str(CHARM), *argv], environ)
-    return subprocess.run([sys.executable, "-I", str(CHARM), *argv], capture_output=True, text=True, env=environ)
+        return Pty([CHARM, *argv], environ)
+    return subprocess.run([CHARM, *argv], capture_output=True, text=True, env=environ)
 
 
+@unittest.skipUnless(CHARM, "DAEMONARCHY_CHARM_BIN names the built //system/installer-ui:charm_cli")
 class CharmCommands(unittest.TestCase):
     ARGS = ("welcome", "--logo", str(LOGO), "--logo-row", "5", "--tagline-row", "20", "--hint-row", "22",
             "--tagline", "Omarchy's desktop spliced onto FreeBSD's daemon · 1.4.1", "--hint", "Press Return for installer options")

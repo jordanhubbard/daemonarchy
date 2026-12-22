@@ -80,9 +80,6 @@ grep -qx 'snd_uaudio_load="YES"' "$target/boot/loader.conf" || fail 'USB audio m
 for cue in boot greeting; do
   [[ $(wc -c <"$target/usr/local/share/daemonarchy/sounds/$cue.u8") -gt 4000 ]] || fail "raw $cue chime"
 done
-for file in sound.py charm.py progress-dashboard.py progress-model.py; do
-  [[ -f $target/usr/local/libexec/daemonarchy/$file ]] || fail "missing $file"
-done
 # Unattended without a request: the installed system stays silent too.
 : >"$target/boot/loader.conf"
 sound='' DAEMONARCHY_UNATTENDED=1 sound_install_target "$target"
