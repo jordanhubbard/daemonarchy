@@ -1,0 +1,11 @@
+{
+ "url": "https://downloads.sourceforge.net/project/mpg123/mpg123/1.33.7/mpg123-1.33.7.tar.bz2",
+ "version": "1.33.7",
+ "license": "see-source",
+ "origin": "audio/mpg123",
+ "package": "//pkgs/audio/mpg123",
+ "tarball_sha256": "31d0e35a4ca567ec9b5ebda6c3062bb4435d6d3eacd6ef0d95cadd7854dc03ee",
+ "imported_patches": [],
+ "result_digest": "f523cc700af637761598b1c1ccc455faffce3bc1d2c1ac58d1ec59221d3b833e",
+ "dropped_build_files": []
+}
