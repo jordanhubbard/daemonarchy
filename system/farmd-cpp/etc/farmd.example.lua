@@ -9,6 +9,8 @@ return {
   max_running = workers,
   max_backlog = workers * 16,
   thresholds = { run = 0.80, reject = 0.95 },
+  -- Optional TLS on the TCP listener (off by default); client_ca turns on mutual TLS:
+  -- tls = { cert = "/etc/farmd/farmd.pem", key = "/etc/farmd/farmd.key", client_ca = "/etc/farmd/clients-ca.pem" },
   kinds = {
     bazel = { argv = { "/usr/bin/bazel" }, description = "bazel build or test", max_args = 32 },
   },

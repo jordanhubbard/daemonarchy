@@ -149,6 +149,27 @@ TEST(verification_pinned_digest_and_signature) {
   CHECK(threw);
 }
 
+TEST(bundle_check_runs_the_updaters_checks_without_installing) {
+  TmpDir td;
+  std::string bundle = real_bundle(td.path, "3.1.0");
+  bool ok = false;
+  std::string digest = sha256_file_hex(bundle, &ok);
+  std::string run = std::string(kFarmd) + " bundle-check " + bundle;
+  CHECK_EQ(system((run + " >" + td.path + "/out 2>&1").c_str()), 0);
+  CHECK(slurp(td.path + "/out").find("bundle ok: version 3.1.0, unverified, farmd selftest passed") != std::string::npos);
+  put(td.path + "/pins", digest + " 3.1.0\n");
+  CHECK_EQ(system((run + " --version 3.1.0 --pins " + td.path + "/pins >" + td.path + "/out 2>&1").c_str()), 0);
+  CHECK(slurp(td.path + "/out").find("3.1.0, verified") != std::string::npos);
+  put(td.path + "/pins2", std::string(64, '0') + " 3.1.0\n");
+  CHECK(system((run + " --pins " + td.path + "/pins2 >" + td.path + "/out 2>&1").c_str()) != 0);   // digest not pinned
+  CHECK(system((run + " --version 3.2.0 >" + td.path + "/out 2>&1").c_str()) != 0);                 // announced version differs
+  // a bundle whose farmd fails its own selftest is refused
+  std::string bad = td.path + "/bad.tar";
+  write_bundle(bad, {{"VERSION", "3.3.0\n", false}, {"farmd", "#!/bin/sh\nexit 1\n", true}});
+  CHECK(system((std::string(kFarmd) + " bundle-check " + bad + " >" + td.path + "/out 2>&1").c_str()) != 0);
+  CHECK(slurp(td.path + "/out").find("self-test") != std::string::npos);
+}
+
 TEST(install_switches_atomically_keeps_previous_and_prunes) {
   TmpDir td;
   UpdateConfig c = cfg_for(td.path + "/root");

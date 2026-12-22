@@ -591,6 +591,8 @@ Json Farm::capabilities(const Client& c) {
     if (!cfg_.update.url.empty()) feat.push("update-pull");
     if (!cfg_.update.allowed_signers.empty() || !cfg_.update.pinned_digests.empty()) feat.push("update-verify");
   }
+  if (tls_) feat.push("tls");
+  if (mtls_) feat.push("mtls");
   o["features"] = feat;
   o["runner"] = "process"; o["auth"] = auth_open_ ? "open" : "token";
   struct utsname u;

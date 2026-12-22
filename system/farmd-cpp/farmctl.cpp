@@ -17,6 +17,7 @@
 #include "client.hpp"
 #include "config_file.hpp"
 #include "fleet.hpp"
+#include "http.hpp"
 #include "update.hpp"
 
 using namespace farmd;
@@ -26,7 +27,7 @@ namespace {
 enum Exit { kOk = 0, kError = 1, kUsage = 2, kBackPressure = 3, kUnreachable = 4, kNotFound = 5, kTaskFailed = 6 };
 
 const char* kUsageText =
-    "usage: farmctl [--endpoint URL] [--token-file FILE] [--json] [--timeout S] COMMAND\n"
+    "usage: farmctl [--endpoint URL] [--token-file FILE] [--ca-file FILE] [--client-cert FILE] [--client-key FILE] [--insecure] [--json] [--timeout S] COMMAND\n"
     "\n"
     "commands:\n"
     "  task submit KIND [ARG...]  (put -- before args that start with a dash)\n"
@@ -48,6 +49,8 @@ const char* kUsageText =
     "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or ~/.config/farmctl/fleet.json\n"
     "\n"
     "endpoint: http://HOST:PORT or unix:/PATH (env FARMD_ENDPOINT, default http://127.0.0.1:7391)\n"
+    "tls:      https:// endpoints verify the server against --ca-file (FARMD_CA_FILE) or the system store; --client-cert and\n"
+    "          --client-key (FARMD_CLIENT_CERT, FARMD_CLIENT_KEY) answer mutual TLS; --insecure (FARMD_TLS_INSECURE=1) skips verification\n"
     "token:    the file named by --token-file or FARMD_TOKEN_FILE; none for an open farm\n"
     "exit codes: 0 ok, 1 error, 2 usage, 3 back-pressure (429/503), 4 unreachable, 5 not found, 6 task did not succeed\n";
 
@@ -248,7 +251,8 @@ int main(int argc, char** argv) {
   std::string registry = getenv("FARMD_REGISTRY") ? getenv("FARMD_REGISTRY") : "", listen = "127.0.0.1:8099";
   std::string farm_config, bundle_file, version_arg, sig_file;
   bool wait = false, follow = false, controls = false;
-  bool opts_done = false;
+  bool opts_done = false, tls_set = false;
+  TlsClientOptions tlso = TlsClientOptions::from_env();
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     auto val = [&](std::string* out) {
@@ -260,6 +264,10 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--json") g_json = true;
     else if (!opts_done && a == "--endpoint") val(&endpoint);
     else if (!opts_done && a == "--token-file") val(&token_file);
+    else if (!opts_done && a == "--ca-file") { val(&tlso.ca_file); tls_set = true; }
+    else if (!opts_done && a == "--client-cert") { val(&tlso.cert); tls_set = true; }
+    else if (!opts_done && a == "--client-key") { val(&tlso.key); tls_set = true; }
+    else if (!opts_done && a == "--insecure") { tlso.insecure = true; tls_set = true; }
     else if (!opts_done && a == "--timeout") { std::string t; val(&t); timeout = atoi(t.c_str()); }
     else if (!opts_done && a == "--registry") val(&registry);
     else if (!opts_done && a == "--bundle") val(&bundle_file);
@@ -284,6 +292,7 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "-f") follow = true;
     else pos.push_back(a);
   }
+  if (tls_set) set_client_tls(tlso);
   if (pos.empty()) { fputs(kUsageText, stderr); return kUsage; }
   FarmClient c(endpoint, read_token(token_file), timeout);
 
