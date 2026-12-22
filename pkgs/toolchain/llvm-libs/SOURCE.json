@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/llvm-project-21.1.8.src.tar.xz",
+ "sha256": "4633a23617fa31a3ea51242586ea7fb1da7140e426bd62fc164261fe036aa142",
+ "strip_prefix": "llvm-project-21.1.8.src",
+ "version": "21.1.8",
+ "license": "Apache-2.0 WITH LLVM-exception",
+ "origin": "devel/llvm21",
+ "patch_strip": 1,
+ "patches": [],
+ "result_digest": "7c37572fa7c3ffac553a4bdf6cb2cbba7f0ff7ebe0221a0652a5237645740603",
+ "bazel_archive": true,
+ "bazel_exclude": ["bolt", "flang", "flang-rt", "mlir", "polly", "lldb", "openmp", "offload", "libcxx", "libcxxabi", "libunwind", "libc", "compiler-rt", "llvm-libgcc", "cross-project-tests", "llvm/test", "llvm/unittests", "llvm/docs", "llvm/benchmarks", "clang/test", "clang/unittests", "clang/docs", "clang-tools-extra", "lld/test", "lld/unittests"],
+ "note": "reference component: the upstream LLVM 21.1.8 monorepo (the FreeBSD base compiler is 21.1.8 too) fetched by hash, built here as a shared libLLVM/libclang for consumers (Mesa llvmpipe, libclc); not the base toolchain (build/fetch/source_ref.bzl)"
+}

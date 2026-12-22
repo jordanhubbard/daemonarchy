@@ -1,0 +1,11 @@
+{
+ "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.8/llvm-project-21.1.8.src.tar.xz",
+ "version": "21.1.8",
+ "license": "Apache-2.0 WITH LLVM-exception",
+ "origin": "devel/llvm21",
+ "package": "//pkgs/toolchain/llvm-libs",
+ "tarball_sha256": "4633a23617fa31a3ea51242586ea7fb1da7140e426bd62fc164261fe036aa142",
+ "imported_patches": [],
+ "result_digest": "7c37572fa7c3ffac553a4bdf6cb2cbba7f0ff7ebe0221a0652a5237645740603",
+ "dropped_build_files": []
+}
