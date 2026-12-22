@@ -58,5 +58,7 @@ class Runner {
 
 // The handlers, by action name (exposed for tests).
 void run_action(Context &ctx, const std::string &name, const Json &params);
+// The sources of a plan: "discover" asks the local peers (daemonarchy-peer-discover), the rest are directories or URLs. Throws StepError when there are none.
+std::vector<std::string> expand_sources(const std::vector<std::string> &specs);
 
 }  // namespace dinst

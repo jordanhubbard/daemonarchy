@@ -1,0 +1,1 @@
+{"format": "daemonarchy-manifest/1", "name": "desktop", "version": "1.7.0", "title": "Desktop", "description": "The desktop system.", "arches": ["amd64", "aarch64"], "installer": {"min_disk_gib": 16, "min_ram_mib": 2048}, "roots": [{"ref": "world:members"}], "signatures": ["rel-1:3gykDso59g9SrLHvyIDfgFu/swmbcEiGBY9ZooFYJ2rdtGnQU6HlNSVRmEHYGINMMYey6Kk+wU6yH48xiEleDw=="]}

@@ -2,10 +2,15 @@
 
 #include <cstdio>
 #include <algorithm>
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 
+#include "apply.h"
+#include "frontend.h"
+#include "inventory.h"
 #include "plan.h"
+#include "source.h"
 
 namespace dinst {
 namespace {
@@ -99,6 +104,142 @@ int plan_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
     return 0;
   } catch (const std::exception &e) {
     fprintf(err, "install refused: %s\n", e.what());
+    return 2;
+  }
+}
+
+
+namespace {
+// Common to the verbs that take their arguments as --name value pairs.
+struct Args {
+  std::vector<std::string> a;
+  size_t i = 0;
+  bool done() const { return i >= a.size(); }
+  std::string next() { return a[i++]; }
+  std::string value(const std::string &flag) {
+    if (i >= a.size()) throw std::runtime_error(flag + " needs a value");
+    return a[i++];
+  }
+};
+}  // namespace
+
+int install_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
+  std::string config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
+  int64_t ram_mib = 0;
+  bool dry_run = false, resume = false, keep = false;
+  Args p{args};
+  try {
+    while (!p.done()) {
+      std::string f = p.next();
+      if (f == "--config") config_path = p.value(f);
+      else if (f == "--dry-run") dry_run = true;
+      else if (f == "--resume") resume = true;
+      else if (f == "--catalog") catalog = p.value(f);
+      else if (f == "--manifest") manifest = p.value(f);
+      else if (f == "--disks") disks_path = p.value(f);
+      else if (f == "--arch") arch = p.value(f);
+      else if (f == "--ram-mib") ram_mib = std::stoll(p.value(f));
+      else if (f == "--altroot") altroot = p.value(f);
+      else if (f == "--events") events = p.value(f);
+      else if (f == "--medium") medium = p.value(f);
+      else if (f == "--state") state = p.value(f);
+      else if (f == "--keep-on-failure") keep = true;
+      else { fprintf(err, "install: unknown argument %s\n", f.c_str()); return 64; }
+    }
+  } catch (const std::exception &e) {
+    fprintf(err, "install: %s\n", e.what());
+    return 64;
+  }
+  if (config_path.empty()) { fputs("install: --config is required\n", err); return 64; }
+  if (arch != "amd64" && arch != "aarch64") { fprintf(err, "install: --arch must be amd64 or aarch64\n"); return 64; }
+  try {
+    InstallConfig cfg = load_config(config_path);
+    if (!manifest.empty()) cfg.manifest = manifest;
+    std::vector<Disk> disks;
+    if (!disks_path.empty()) {
+      Json dj = load_json(disks_path);
+      for (auto &d : dj.at("disks").a) disks.push_back(disk_from_json(d));
+    } else {
+      disks = inventory_from_system().first;
+    }
+    int64_t ram = ram_mib ? ram_mib << 20 : machine_ram();
+    PrepareOptions po;
+    po.catalog_path = catalog;
+    po.altroot = altroot;
+    po.medium = medium;
+    Plan plan = prepare(cfg, disks, arch, ram, po);
+    if (dry_run) {
+      std::string t = plan_text(plan);
+      fwrite(t.data(), 1, t.size(), out);
+      return 0;
+    }
+    FILE *ev = events == "-" ? out : fopen(events.c_str(), "a");
+    if (!ev) throw std::runtime_error("cannot open " + events);
+    Context ctx;
+    ctx.config = &cfg;
+    ctx.events = ev;
+    ctx.medium_root = medium;
+    ctx.state_path = state;
+    ctx.keep_on_failure = keep;
+    ctx.log = [err](const std::string &m) { fprintf(err, "%s\n", m.c_str()); };
+    int rc = 0;
+    try {
+      Runner(ctx).run(plan, resume);
+    } catch (const InstallFailed &e) {
+      fprintf(err, "install failed: %s\n", e.what());
+      if (!e.undo_errors.empty()) {
+        std::string l;
+        for (size_t i = 0; i < e.undo_errors.size(); i++) l += (i ? "; " : "") + e.undo_errors[i];
+        fprintf(err, "the target could not be cleaned: %s\n", l.c_str());
+      }
+      rc = 1;
+    }
+    if (ev != out) fclose(ev);
+    if (rc == 0) fprintf(err, "installed %s on %s\n", plan.profile.id.c_str(), plan.disk.c_str());
+    return rc;
+  } catch (const Cancelled &e) {
+    fprintf(err, "install cancelled: %s\n", e.what());
+    return 3;
+  } catch (const std::exception &e) {
+    fprintf(err, "install refused: %s\n", e.what());
+    return 2;
+  }
+}
+
+int compat_links_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
+  std::string root = "/";
+  bool dry = false;
+  Args p{args};
+  try {
+    while (!p.done()) {
+      std::string f = p.next();
+      if (f == "--root") root = p.value(f);
+      else if (f == "--dry-run") dry = true;
+      else { fprintf(err, "compat-links: unknown argument %s\n", f.c_str()); return 64; }
+    }
+  } catch (const std::exception &e) {
+    fprintf(err, "compat-links: %s\n", e.what());
+    return 64;
+  }
+  try {
+    std::string path = root + (root.back() == '/' ? "" : "/") + "usr/src/" + MAP_PATH;
+    std::ifstream f(path, std::ios::binary);
+    if (!f) throw std::runtime_error("cannot read " + path);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    LinkReport rep = regenerate(root, parse_map(ss.str()), dry);
+    std::string skipped;
+    for (auto &kv : rep.skipped) skipped += (skipped.empty() ? "" : ", ") + kv.first + " " + std::to_string(kv.second);
+    fprintf(out, "%s %zu links; %zu conflicts (not made); skipped rows: %s; git exclude %s\n", dry ? "would make" : "made", rep.made.size(), rep.conflicts.size(),
+            skipped.empty() ? "none" : skipped.c_str(), rep.exclude && !dry ? "updated" : (rep.exclude ? "would be updated" : "not needed (no .git)"));
+    for (auto &c : rep.conflicts) fprintf(out, "  conflict (%s): %s\n", c.second.c_str(), c.first.c_str());
+    if (dry) {
+      for (size_t i = 0; i < rep.made.size() && i < 50; i++) fprintf(out, "  link %s\n", rep.made[i].c_str());
+      if (rep.made.size() > 50) fprintf(out, "  ... and %zu more\n", rep.made.size() - 50);
+    }
+    return 0;
+  } catch (const std::exception &e) {
+    fprintf(err, "compat-links refused: %s\n", e.what());
     return 2;
   }
 }
