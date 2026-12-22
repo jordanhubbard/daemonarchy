@@ -13,7 +13,7 @@ bool re(const std::string &s, const char *pat) { return std::regex_match(s, std:
 void need(bool cond, const std::string &field, const std::string &why) {
   if (!cond) throw ConfigError(field + ": " + why);
 }
-std::string quoted(const std::string &s) { return "'" + s + "'"; }   // Python's %r for plain text
+std::string pyr(const std::string &s) { return "'" + s + "'"; }   // Python's %r for plain text
 
 std::string get_str(const Json &d, const char *key, const std::string &def = "") {
   const Json *v = d.find(key);
@@ -56,7 +56,7 @@ Account parse_account(const Json &d) {
   need(d.is(Json::Object), "accounts", "each account must be an object");
   Account a;
   a.name = get_str(d, "name");
-  need(re(a.name, USER), "accounts.name", quoted(a.name) + " is not a valid account name");
+  need(re(a.name, USER), "accounts.name", pyr(a.name) + " is not a valid account name");
   need(a.name != "root", "accounts.name", "root is configured by root_password_hash, not as an account");
   a.password_hash = get_str(d, "password_hash");
   need(a.password_hash.empty() || re(a.password_hash, HASH), "accounts.password_hash", "must be a crypt(3) hash, never a plain password");
@@ -67,7 +67,7 @@ Account parse_account(const Json &d) {
     need(kinds.count(k.substr(0, k.find(' '))) > 0, "accounts.ssh_keys", "not a public key line (a private key must never be placed here)");
   auto g = get_strs(d, "groups");
   if (!g.empty()) a.groups = g;
-  for (auto &x : a.groups) need(re(x, USER), "accounts.groups", quoted(x) + " is not a valid group name");
+  for (auto &x : a.groups) need(re(x, USER), "accounts.groups", pyr(x) + " is not a valid group name");
   a.shell = get_str(d, "shell", "/bin/sh");
   bool dots = false;
   {
@@ -118,14 +118,14 @@ InstallConfig parse_config(const Json &data) {
   need(re(c.profile, "[a-z0-9][a-z0-9._-]*") || (c.profile.empty() && has_manifest), "profile",
        "must be a profile id (it may be left out only when a manifest is named)");
   c.hostname = get_str(data, "hostname", "daemonarchy");
-  need(c.hostname.size() <= 253 && re(c.hostname, HOSTNAME), "hostname", quoted(c.hostname) + " is not a valid host name");
+  need(c.hostname.size() <= 253 && re(c.hostname, HOSTNAME), "hostname", pyr(c.hostname) + " is not a valid host name");
   c.timezone = get_str(data, "timezone", "UTC");
-  need(re(c.timezone, TIMEZONE) && c.timezone.find("..") == std::string::npos, "timezone", quoted(c.timezone) + " is not a zone name");
+  need(re(c.timezone, TIMEZONE) && c.timezone.find("..") == std::string::npos, "timezone", pyr(c.timezone) + " is not a zone name");
   c.pool = get_str(data, "pool", "zroot");
   static const std::set<std::string> reserved{"mirror", "raidz", "raidz1", "raidz2", "raidz3", "spare", "log", "cache", "special", "dedup"};
-  need(re(c.pool, POOL) && !reserved.count(c.pool), "pool", quoted(c.pool) + " is not a usable pool name");
+  need(re(c.pool, POOL) && !reserved.count(c.pool), "pool", pyr(c.pool) + " is not a usable pool name");
   c.boot_environment = get_str(data, "boot_environment", "default");
-  need(re(c.boot_environment, LABEL), "boot_environment", quoted(c.boot_environment) + " is not a usable name");
+  need(re(c.boot_environment, LABEL), "boot_environment", pyr(c.boot_environment) + " is not a usable name");
   c.esp_mib = get_int(data, "esp_mib", 1024);
   c.swap_mib = get_int(data, "swap_mib", 4096);
   need(c.esp_mib >= 260, "esp_mib", "the ESP must hold the loader, kernel and modules: at least 260 MiB");
@@ -151,7 +151,7 @@ InstallConfig parse_config(const Json &data) {
   }
   c.sources = get_strs(data, "sources");
   for (auto &s : c.sources)
-    need(s == "discover" || starts(s, "http://") || starts(s, "https://") || starts(s, "/"), "sources", quoted(s) + " is not a directory, URL or 'discover'");
+    need(s == "discover" || starts(s, "http://") || starts(s, "https://") || starts(s, "/"), "sources", pyr(s) + " is not a directory, URL or 'discover'");
   c.manifest = get_str(data, "manifest");
   need(c.manifest.empty() || starts(c.manifest, "http://") || starts(c.manifest, "https://") || starts(c.manifest, "/") || starts(c.manifest, "./") ||
            re(c.manifest, "[a-z0-9][a-z0-9._-]*"),
