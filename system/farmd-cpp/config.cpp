@@ -39,6 +39,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   Config d;
   *c = d;
   auto str = [&](const char* k, std::string* o) { if (j.get(k).is_string()) *o = j.get(k).as_string(); };
+  auto boolean_in = [](const Json& o, const char* k, bool* v) { if (o.get(k).is_bool()) *v = o.get(k).as_bool(); };
   auto boolean = [&](const char* k, bool* o) { if (j.get(k).is_bool()) *o = j.get(k).as_bool(); };
   str("node", &c->node); str("listen", &c->listen); str("unix_socket", &c->unix_socket); str("state_dir", &c->state_dir);
   str("tokens_file", &c->tokens_file); str("shared_token_file", &c->shared_token_file); str("run_as", &c->run_as);
@@ -47,6 +48,14 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   boolean("allow_shell", &c->allow_shell); boolean("log_json", &c->log_json);
   const Json& tls = j.get("tls");
   if (tls.is_object()) { c->tls_cert = tls.get("cert").str(); c->tls_key = tls.get("key").str(); c->tls_client_ca = tls.get("client_ca").str(); }
+  const Json& md = j.get("mdns");
+  if (md.is_object()) {
+    boolean_in(md, "announce", &c->mdns.announce);
+    if (md.get("name").is_string()) c->mdns.name = md.get("name").str();
+    if (md.get("group").is_string()) c->mdns.group = md.get("group").str();
+    if (md.has("port")) c->mdns.port = static_cast<int>(md.get("port").as_int());
+    if (md.get("addresses").is_array()) for (const auto& a : md.get("addresses").arr()) c->mdns.addresses.push_back(a.str());
+  }
   str("runner", &c->runner.kind);
   const Json& cg = j.get("cgroup");
   if (cg.is_object()) { c->runner.cgroup_root = cg.get("root").str(); if (cg.has("pids")) c->runner.cgroup_pids = cg.get("pids").as_int(); }

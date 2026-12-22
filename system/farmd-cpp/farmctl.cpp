@@ -18,6 +18,7 @@
 #include "config_file.hpp"
 #include "fleet.hpp"
 #include "http.hpp"
+#include "mdns.hpp"
 #include "update.hpp"
 
 using namespace farmd;
@@ -43,9 +44,11 @@ const char* kUsageText =
     "  update status|check     self-update state of one node; check pulls from its configured update.url\n"
     "  update push BUNDLE --version V [--sig FILE]   push a bundle (made with `farmd bundle`); verified if the node is configured to\n"
     "  fleet update --bundle FILE --version V [--sig FILE]   push to every registry worker, one at a time, waiting for each to come back\n"
+    "  fleet discover [--seconds S] [--json]   find farmd nodes that announce themselves over mDNS (--json prints a registry for --registry)\n"
     "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a farm.py config, then serve the fleet page\n"
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
     "  fleet status|serve     all workers of a registry: table, or a web page (serve --listen HOST:PORT [--controls])\n"
+    "                         --discover adds the nodes found over mDNS (--seconds S, default 2) to, or stands in for, the registry\n"
     "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or ~/.config/farmctl/fleet.json\n"
     "\n"
     "endpoint: http://HOST:PORT or unix:/PATH (env FARMD_ENDPOINT, default http://127.0.0.1:7391)\n"
@@ -240,6 +243,25 @@ int fleet_monitor(const std::string& cfgpath, const std::string& listen, bool co
 
 }  // namespace
 
+// Nodes that announce _farmd._tcp over mDNS, as registry entries.
+static bool discover_workers(const MdnsOptions& mo, double secs, std::vector<WorkerEntry>* ws, Json* detail, std::string* err) {
+  std::vector<MdnsFound> found = mdns_browse(mo, secs, err);
+  if (!err->empty()) return false;
+  *detail = Json::array();
+  for (const auto& f : found) {
+    std::string tls = f.txt.count("tls") ? f.txt.at("tls") : "0";
+    WorkerEntry w;
+    w.name = f.instance;
+    w.endpoint = std::string(tls == "1" ? "https://" : "http://") + f.address + ":" + std::to_string(f.port);
+    ws->push_back(w);
+    Json d = Json::object();
+    d["name"] = w.name; d["endpoint"] = w.endpoint; d["host"] = f.host;
+    d["version"] = f.txt.count("version") ? f.txt.at("version") : "";
+    detail->push(d);
+  }
+  return true;
+}
+
 int main(int argc, char** argv) {
   std::string endpoint = getenv("FARMD_ENDPOINT") ? getenv("FARMD_ENDPOINT") : "http://127.0.0.1:7391";
   std::string token_file = getenv("FARMD_TOKEN_FILE") ? getenv("FARMD_TOKEN_FILE") : "";
@@ -250,7 +272,9 @@ int main(int argc, char** argv) {
   Json labels = Json::object();
   std::string registry = getenv("FARMD_REGISTRY") ? getenv("FARMD_REGISTRY") : "", listen = "127.0.0.1:8099";
   std::string farm_config, bundle_file, version_arg, sig_file;
-  bool wait = false, follow = false, controls = false;
+  bool wait = false, follow = false, controls = false, discover = false;
+  MdnsOptions mdns_opt;
+  double discover_secs = 2;
   bool opts_done = false, tls_set = false;
   TlsClientOptions tlso = TlsClientOptions::from_env();
   for (int i = 1; i < argc; i++) {
@@ -276,6 +300,10 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--farm-config") val(&farm_config);
     else if (!opts_done && a == "--listen") val(&listen);
     else if (!opts_done && a == "--controls") controls = true;
+    else if (!opts_done && a == "--discover") discover = true;
+    else if (!opts_done && a == "--seconds") { std::string t; val(&t); discover_secs = atof(t.c_str()); }
+    else if (!opts_done && a == "--mdns-group") val(&mdns_opt.group);
+    else if (!opts_done && a == "--mdns-port") { std::string t; val(&t); mdns_opt.port = atoi(t.c_str()); }
     else if (!opts_done && a == "--priority") val(&prio);
     else if (!opts_done && a == "--key") val(&key);
     else if (!opts_done && a == "--state") val(&state);
@@ -317,8 +345,20 @@ int main(int argc, char** argv) {
     if (farm_config.empty()) { fprintf(stderr, "farmctl: fleet monitor needs --farm-config FILE (the farm.py config)\n"); return kUsage; }
     return fleet_monitor(farm_config, listen, controls);
   }
+  if (pos[0] == "fleet" && pos.size() == 2 && pos[1] == "discover") {
+    std::vector<WorkerEntry> ws;
+    Json detail;
+    std::string derr;
+    if (!discover_workers(mdns_opt, discover_secs, &ws, &detail, &derr)) { fprintf(stderr, "farmctl: %s\n", derr.c_str()); return kError; }
+    if (g_json) { Json o = Json::object(); o["workers"] = detail; printf("%s\n", o.dump().c_str()); }
+    else {
+      for (const auto& d : detail.arr()) printf("%-16s %-28s %-10s %s\n", d.get("name").str().c_str(), d.get("endpoint").str().c_str(), d.get("version").str().c_str(), d.get("host").str().c_str());
+      if (detail.arr().empty()) fprintf(stderr, "farmctl: no farmd nodes answered over mDNS in %g s\n", discover_secs);
+    }
+    return detail.arr().empty() ? kUnreachable : kOk;
+  }
   if (pos[0] == "fleet") {
-    if (registry.empty()) {
+    if (registry.empty() && !discover) {
       const char* home = getenv("HOME");
       for (const char* f : {"/.config/farmctl/fleet.lua", "/.config/farmctl/fleet.json"}) {
         std::string p = std::string(home ? home : "") + f;
@@ -328,7 +368,19 @@ int main(int argc, char** argv) {
     Fleet fleet;
     std::string ferr;
     if (pos.size() != 2 || (pos[1] != "status" && pos[1] != "serve" && pos[1] != "update")) { fputs(kUsageText, stderr); return kUsage; }
-    if (registry.empty() || !fleet.load(registry, &ferr)) { fprintf(stderr, "farmctl: registry: %s\n", registry.empty() ? "none given (--registry FILE)" : ferr.c_str()); return kUsage; }
+    if (!registry.empty() && !fleet.load(registry, &ferr)) { fprintf(stderr, "farmctl: registry: %s\n", ferr.c_str()); return kUsage; }
+    if (registry.empty() && !discover) { fprintf(stderr, "farmctl: registry: none given (--registry FILE or --discover)\n"); return kUsage; }
+    if (discover) {
+      std::vector<WorkerEntry> ws;
+      Json detail;
+      std::string derr;
+      if (!discover_workers(mdns_opt, discover_secs, &ws, &detail, &derr)) { fprintf(stderr, "farmctl: %s\n", derr.c_str()); return kError; }
+      for (const auto& w : ws) {
+        bool known = false;
+        for (const auto& e : fleet.workers()) known = known || e.endpoint == w.endpoint || e.name == w.name;
+        if (!known) fleet.add(w);
+      }
+    }
     fleet.controls = controls;
     if (pos[1] == "update") return fleet_update(fleet, bundle_file, version_arg, sig_file);
     if (pos[1] == "status") {

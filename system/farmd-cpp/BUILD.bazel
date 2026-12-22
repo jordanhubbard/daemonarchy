@@ -18,6 +18,7 @@ cc_library(
         "fleet.cpp",
         "http.cpp",
         "json.cpp",
+        "mdns.cpp",
         "resources.cpp",
         "runner.cpp",
         "scheduler.cpp",
@@ -36,6 +37,7 @@ cc_library(
         "fleet.hpp",
         "http.hpp",
         "json.hpp",
+        "mdns.hpp",
         "resources.hpp",
         "runner.hpp",
         "scheduler.hpp",
@@ -162,6 +164,16 @@ cc_test(
     name = "runner_test",
     srcs = ["runner_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "mdns_test",
+    srcs = ["mdns_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = [":farmd", ":farmctl"],
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],

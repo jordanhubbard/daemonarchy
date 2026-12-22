@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals CACHE-001 and BUILD-002
-- **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: mDNS, and the aarch64 VMs that still run the first build.
+- **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: nothing of the original list, and the aarch64 VMs that still run the first build.
 - **Method:** reading of `scripts/fleet/farm.py`, [the build farm page](build-farm.md) and `tests/farm.py`; written in C++17 (no Python ships); developed and tested on Linux aarch64 and FreeBSD amd64.
 - **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment in `scripts/fleet/farmd-deploy.sh`, `farmd-rc-install.sh` and `farmd-monitor.sh`
 
@@ -332,6 +332,18 @@ when that worker has a `"farmd"` endpoint in the untracked config, and falls bac
   Ending the task, cancelling it or the kill deadline removes the jail, which kills everything in it. A root daemon with `run_as`
   makes the state and tasks directories traversable (mode 0711); each task directory stays private to the task user.
 
+## Discovery (mDNS)
+
+A static registry works everywhere; mDNS (`mdns.cpp`, RFC 6762, IPv4, no dependencies) finds nodes on a LAN without one. A node
+with `mdns: {announce: true}` joins `224.0.0.251:5353` on its interfaces, answers queries for `_farmd._tcp.local` (PTR, SRV, TXT
+and A records: port, `api=v1`, `version`, `node`, `tls`), announces at start and every 60 s, and says goodbye (ttl 0) when it stops.
+It needs a listen address other hosts can reach (a loopback listener is refused at start unless `mdns.addresses` is given); `name`,
+`addresses`, `group` and `port` are optional. `farmctl fleet discover [--seconds S] [--json]` browses (queries from every interface,
+unicast replies) and prints the nodes; `--json` prints a registry usable as `--registry`, and `fleet status|serve|update --discover`
+adds the discovered nodes to (or stands in for) the registry. A `group` that is not a multicast address makes the exchange unicast,
+which is how the tests run without multicast routing. mDNS is link-local: it does not cross routers, so the Mac-hosted VMs behind
+port forwards are reached through the registry and ssh tunnels instead.
+
 ## Service files
 
 - FreeBSD: `system/farmd-cpp/etc/rc.d/farmd` (rc.conf: `farmd_enable`, `farmd_user`, `farmd_dir`, `farmd_config`), runs
@@ -343,7 +355,7 @@ when that worker has a `"farmd"` endpoint in the untracked config, and falls bac
 ## Build and test
 
 No make. `system/farmd-cpp/BUILD.bazel` has `farmd_core`, `farmd`, `farmctl` and one `cc_test` per area: `scheduler_test`,
-`farm_test`, `api_test`, `config_file_test`, `tls_test`, `runner_test`, `farmctl_test`, `ui_test`, `monitor_test`, `update_test`, `integration_test` and
+`farm_test`, `api_test`, `config_file_test`, `tls_test`, `runner_test`, `mdns_test`, `farmctl_test`, `ui_test`, `monitor_test`, `update_test`, `integration_test` and
 `rollout_test` (the last four start real processes on loopback and are tagged `no-sandbox`). `bazel test //system/farmd-cpp:all`
 on Linux and `bazel test --config=freebsd //system/farmd-cpp:all` on FreeBSD. Lua comes from `//pkgs/lang/lua:lua54_a`.
 
@@ -356,5 +368,4 @@ auth, update with rollback, the client and the pages).
 
 ## Open design questions
 
-- Discovery: a static registry works now; mDNS announce and browse is not built.
 - Results: artifacts are served through the API; an optional shared-store URL (`artifact_base_url`) is only a link.

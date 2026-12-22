@@ -594,6 +594,7 @@ Json Farm::capabilities(const Client& c) {
     if (!cfg_.update.allowed_signers.empty() || !cfg_.update.pinned_digests.empty()) feat.push("update-verify");
   }
   if (std::string(runner_->name()) != "process") feat.push(std::string("runner-") + runner_->name());
+  if (mdns_) feat.push("mdns");
   if (tls_) feat.push("tls");
   if (mtls_) feat.push("mtls");
   o["features"] = feat;

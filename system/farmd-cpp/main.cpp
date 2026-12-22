@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // farmd: serve | token create|shared | version
 #include <signal.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -12,6 +15,7 @@
 #include "api.hpp"
 #include "config_file.hpp"
 #include "http.hpp"
+#include "mdns.hpp"
 #include "tls.hpp"
 #include "update.hpp"
 #include "version.hpp"
@@ -43,6 +47,7 @@ static int serve(int argc, char** argv) {
   if (cfg.tls_cert.empty() != cfg.tls_key.empty()) { std::cerr << "farmd: tls.cert and tls.key go together\n"; return 2; }
   if (!cfg.tls_client_ca.empty() && cfg.tls_cert.empty()) { std::cerr << "farmd: tls.client_ca needs tls.cert and tls.key\n"; return 2; }
   std::unique_ptr<TlsServer> tls;
+  const bool tls_on = !cfg.tls_cert.empty();
   if (!cfg.tls_cert.empty()) {
     if (cfg.listen.empty()) { std::cerr << "farmd: tls applies to the TCP listener, but listen is empty\n"; return 2; }
     tls = tls_server({cfg.tls_cert, cfg.tls_key, cfg.tls_client_ca}, &err);
@@ -77,6 +82,29 @@ static int serve(int argc, char** argv) {
   if (!cfg.unix_socket.empty()) { if (!usrv.listen_unix(cfg.unix_socket, &err)) { std::cerr << "farmd: " << err << "\n"; return 1; } any = true; usrv.start(); }
   if (!any) { std::cerr << "farmd: need listen or unix_socket\n"; return 2; }
   if (!cfg.listen.empty()) srv.start();
+  MdnsAnnouncer mdns;
+  if (cfg.mdns.announce) {
+    if (cfg.listen.empty()) { std::cerr << "farmd: mdns.announce needs a TCP listen address\n"; return 2; }
+    std::string host = cfg.listen.substr(0, cfg.listen.rfind(':'));
+    bool loopback = host.rfind("127.", 0) == 0 || host == "localhost" || host == "[::1]" || host == "::1";
+    MdnsService svc;
+    auto label = [](std::string s) { for (auto& ch : s) if (!isalnum(static_cast<unsigned char>(ch)) && ch != '-' && ch != '_') ch = '-'; return s.substr(0, 63); };
+    svc.instance = label(cfg.mdns.name.empty() ? cfg.node : cfg.mdns.name);
+    svc.host = svc.instance + ".local";
+    svc.port = srv.port();
+    svc.addresses = cfg.mdns.addresses;
+    if (svc.addresses.empty()) {
+      if (loopback) { std::cerr << "farmd: mdns.announce needs a listen address other hosts can reach (listen is " << cfg.listen << ")\n"; return 2; }
+      struct in_addr a;
+      if (host != "0.0.0.0" && host != "" && inet_pton(AF_INET, host.c_str(), &a) == 1) svc.addresses.push_back(host);
+      else svc.addresses = mdns_local_addresses();
+    }
+    if (svc.addresses.empty()) { std::cerr << "farmd: mdns.announce found no IPv4 address to advertise\n"; return 2; }
+    svc.txt = {{"api", "v1"}, {"version", running}, {"node", cfg.node}, {"tls", tls_on ? "1" : "0"}};
+    MdnsOptions mo; mo.group = cfg.mdns.group; mo.port = cfg.mdns.port;
+    if (!mdns.start(mo, svc, &err)) { std::cerr << "farmd: " << err << "\n"; return 1; }
+    farm.set_mdns(true);
+  }
   farm.start_loop();
   std::cout << "farmd " << running << " serving" << (srv.port() ? " on port " + std::to_string(srv.port()) : "") << std::endl;
   int ticks = 0;
@@ -85,6 +113,7 @@ static int serve(int argc, char** argv) {
     if (++ticks % 10 == 0) updater.tick();
   }
   bool restart = updater.restart_requested();
+  mdns.stop();
   srv.stop(); usrv.stop();
   farm.shutdown();
   if (restart) { std::cout << "farmd: restarting into the installed update" << std::endl; return kRestartStatus; }

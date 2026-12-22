@@ -27,6 +27,13 @@ struct RunnerConfig {
   std::string jail_path = "/", jail_ip4 = "inherit", jail_ip6 = "inherit";   // jail: root path (must contain the task directories) and networking
 };
 
+struct MdnsConfig {
+  bool announce = false;                       // answer and announce _farmd._tcp.local (needs a listen address others can reach)
+  std::string name, group = "224.0.0.251";     // instance name (default: node); group other than a multicast address means unicast, for tests
+  int port = 5353;
+  std::vector<std::string> addresses;          // advertised IPv4 addresses (default: this host's up, non-loopback ones)
+};
+
 struct Config {
   std::string node = "node", listen = "127.0.0.1:7391", unix_socket, state_dir, tokens_file, shared_token_file;
   std::string tls_cert, tls_key, tls_client_ca, run_as, env_path = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
@@ -41,6 +48,7 @@ struct Config {
   std::map<std::string, Kind> kinds;
   UpdateConfig update;
   RunnerConfig runner;
+  MdnsConfig mdns;
 
   // `j` is the configuration object; `env` supplies FARMD_<KEY> overrides (JSON when it parses, else a string).
   static bool from_json(const Json& j, const std::map<std::string, std::string>& env, Config* out, std::string* err);

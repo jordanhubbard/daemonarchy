@@ -11,6 +11,8 @@ return {
   thresholds = { run = 0.80, reject = 0.95 },
   -- Optional runner: "cgroup" (Linux cgroup v2, needs a delegated cgroup) or "jail" (FreeBSD, root with run_as):
   -- runner = "cgroup", cgroup = { pids = 4096 },
+  -- Optional discovery: answer farmctl fleet discover (needs a non-loopback listen address):
+  -- mdns = { announce = true },
   -- Optional TLS on the TCP listener (off by default); client_ca turns on mutual TLS:
   -- tls = { cert = "/etc/farmd/farmd.pem", key = "/etc/farmd/farmd.key", client_ca = "/etc/farmd/clients-ca.pem" },
   kinds = {
