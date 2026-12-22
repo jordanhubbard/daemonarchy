@@ -142,3 +142,15 @@ Nine `port(...)` wrappers load but fail at analysis, because their only dependen
 | `pkgs/sysutils/dtc` | `textproc/libyaml` | deferred with libyaml |
 
 `hyprutils` no longer carries the label on main.
+
+## Consumers of the unpacked libsodium and boehm-gc (2026-12-21)
+
+`pkgs/security/libsodium` and `pkgs/devel/boehm-gc` are now unpacked `upstream_build` packages (targets `:libsodium` and `:boehm-gc`, each a `PkgOutputInfo` root; the boehm-gc build is threaded and also installs `bdw-gc-threaded.pc`), no longer `port()` wrappers with a `:pkg` target. Three retire-bound wrappers still name the old targets and fail analysis; none is a world member:
+
+| Package | Old dependency | Disposition |
+|---|---|---|
+| `pkgs/devel/boehm-gc-threaded` | `boehm-gc:pkg`, `libatomic_ops:pkg` | superseded: the unpacked boehm-gc is the threaded build; the wrapper goes with the wrapper prune |
+| `pkgs/security/py-pynacl` | `libsodium:pkg` | wrapper origin (python): resolves from a lockfile, no rewire |
+| `pkgs/dns/unbound` | `libsodium:pkg`, `expat2:pkg`, `libnghttp2:pkg`, `libevent:pkg` | needs an in-tree conversion (unpack, `upstream_build` with the `libexpat` and `openssl` roots, plus libnghttp2 and libevent unpacks); deferred, not on the default closure |
+
+Still carrying `//:pruned-excluded-dependency`: `kf6-karchive` (Qt6 not in tree), `flann` (needs the lz4 root; 34 MB tarball) and `dovecot` (autotools, many patches; the `--with-libwrap` option of the port is dropped, tcp_wrappers is not part of 1.7). `dtc` and `c-blosc2` are converted (#880); `libzip` was converted by #807.
