@@ -1,0 +1,62 @@
+# GNU bash 5.3.20 (patch level 20 of the 5.3 series applied in tree), unpacked in src/ with provenance in SOURCE.json.
+# Native replacement of the port shells/bash.  The port's Makefile was read statically: GNU_CONFIGURE with --without-bash-malloc
+# --disable-rpath --enable-disabled-builtins, HELP and SYSBASHRC on (the option defaults), STATIC off (-Wl,-export-dynamic so the
+# loadable builtins resolve against the shell), TERMCAP_LIB=-ltinfow, standard PATH.  Differences from the port, on purpose:
+#   * no /usr/local anywhere: prefix /usr, no LOCALBASE entries in the default PATH, /etc/bash.bashrc (patches/patch-daemonarchy-sysbashrc);
+#   * NLS off (no gettext in the closure; the port's NLS option is off by default);
+#   * the port's Makefile.in patch (a BSD make `.if` that skips the loadables for a static link) and doc/bash.1 patch (its text is the
+#     port's /usr/local rewrite, not applicable at /usr) are not carried; the in-tree y.tab.c is kept, so no bison is needed.
+# Upstream's own configure and make run inside upstream_build.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "bash",
+    aliases = ["bash"],
+    build_system = "gnu_configure",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/bash-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+here="$(pwd)"
+cp -R pkgs/shells/bash/src "$W/src"
+cd "$W/src"
+touch y.tab.c y.tab.h
+touch aclocal.m4 config.h.in; sleep 1; touch configure
+export TMPDIR="$W"
+STD=/sbin:/bin:/usr/sbin:/usr/bin
+CPPFLAGS="-DDEFAULT_PATH_VALUE=\\\\\\"$STD\\\\\\" -DSTANDARD_UTILS_PATH=\\\\\\"$STD\\\\\\""
+LDFLAGS="-Wl,-export-dynamic"
+export CPPFLAGS LDFLAGS
+GM=gmake
+command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
+./configure --prefix=/usr --without-bash-malloc --disable-rpath --enable-disabled-builtins --enable-help-builtin \\
+    --disable-nls --disable-static-link >configure.log 2>&1 || { tail -40 configure.log; exit 1; }
+echo 0 > .build
+"$GM" -j"${JOBS:-4}" TERMCAP_LIB=-ltinfow >make.log 2>&1 || { tail -40 make.log; exit 1; }
+"$GM" install-strip DESTDIR="$OUT" TERMCAP_LIB=-ltinfow >install.log 2>&1 || { tail -40 install.log; exit 1; }
+ln -sf bash "$OUT/usr/bin/rbash"
+# upstream's doc install step is run with errors ignored and installed nothing here; install the prebuilt man pages and info file.
+install -d "$OUT/usr/share/man/man1" "$OUT/usr/share/info" "$OUT/usr/libdata/pkgconfig"
+install -m 0644 doc/bash.1 doc/bashbug.1 "$OUT/usr/share/man/man1/"
+install -m 0644 doc/bash.info "$OUT/usr/share/info/bash.info"
+[ ! -d "$OUT/usr/lib/pkgconfig" ] || { mv "$OUT"/usr/lib/pkgconfig/*.pc "$OUT/usr/libdata/pkgconfig/"; rmdir "$OUT/usr/lib/pkgconfig"; }
+d="$OUT/usr/share/doc/bash"
+mkdir -p "$d"
+for f in doc/FAQ doc/INTRO CHANGES COMPAT NEWS POSIX RBASH README doc/bash.html doc/bashref.html; do
+    install -m 0644 "$f" "$d/"
+done
+""",
+    origin = "shells/bash",
+    owner = "shells",
+    pname = "bash",
+    srcs = glob(
+        ["src/**"],
+        exclude = ["src/**/*.orig"],
+    ),
+    stratum = "core",
+    version = "5.3.20",
+)
