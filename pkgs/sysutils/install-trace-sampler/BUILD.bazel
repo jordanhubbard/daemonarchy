@@ -5,8 +5,8 @@ load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 _LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
 _LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
 
-# The probe speaks TLS through OpenSSL: the tree's libssl and libcrypto on FreeBSD (linked by path), the host's elsewhere.
-_SSL = ["//pkgs/security/libssl:libssl.so.35", "//pkgs/security/libcrypto:libcrypto.so.35"]
+# The probe speaks TLS through OpenSSL, and the devd reader is a thread (libthr): the tree's libssl and libcrypto on FreeBSD (linked by path), the host's elsewhere.
+_SSL = ["//pkgs/security/libssl:libssl.so.35", "//pkgs/security/libcrypto:libcrypto.so.35", "//pkgs/libc/libthr:libthr.so.3"]
 _SSL_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_SSL)[0], "//conditions:default": ["-lssl", "-lcrypto", "-lpthread"]})
 _SSL_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_SSL)[1], "//conditions:default": []})
 
