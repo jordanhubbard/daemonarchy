@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/proto/xorgproto-2026.1.tar.xz",
+ "sha256": "f9bfe4a9ed8c8ab9d2a3b0d49797f046052dadd06b7a8b45dbffaffb137e8290",
+ "strip_prefix": "xorgproto-2026.1",
+ "version": "2026.1",
+ "license": "MIT",
+ "origin": "x11/xorgproto",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ed547ae81673f5dc477f84c8e12674e53934781905b5964dc95fe0e9503df9fc"
+}
