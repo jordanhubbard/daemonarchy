@@ -34,7 +34,7 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 | `secureboot-options` -> `secureboot/maintenance.py` (353; hard-wired `/usr/local/bin/python3.12`) | ours | port-helpers | C++, `pkgs/sysutils/boot-maintenance` (dnix hash/json, applefw, libarchive, openssl CLI); `secureboot-options` stays sh; the Python module stays only as the key-window verifier (build-time) and a test keeps its tables equal | in review |
 | `apple-firmware` -> `scripts/import-apple-bcm4364-firmware.py` (397; in the ISO share) | ours | port-helpers | C++, `pkgs/sysutils/apple-firmware`; the Python copy stays only as the key-window verify tool (build-time) and a test keeps the pins equal | ported (#834) |
 | `overlay/.../profiles/base.packages`: `python3`, `python312`, `py312-sqlite3` | base | port-helpers | deleted (manifest already marks Python optional); `tests/installer-profile.py` guards it | done in the base-packages PR |
-| `system/farmd` (python daemon, `farmd-run`, `rc.d/farmd`, `farmd.service`) | ours | farmd-cpp agent | C++ (`system/farmd-cpp`) | pending |
+| `system/farmd` (python daemon, `farmd-run`, `rc.d/farmd`, `farmd.service`) | ours | farmd-cpp agent | C++ (`system/farmd-cpp`) | done; the Python tree is removed |
 | `pyzfs` (`zfs allow`, `holds`, `userspace`), `pkgs/misc/opensolaris` | base | port-helpers | keep out of `//:world` and every default root; no port | pending |
 | gdb Python scripting | base | port-helpers | build without it; gdb is in no default root | n/a today |
 | rc.d and periodic scripts | base | - | none use Python | done |

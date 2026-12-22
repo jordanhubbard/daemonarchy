@@ -2,16 +2,16 @@
 
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals CACHE-001 and BUILD-002
-- **Completion / archival evidence:** pending. The design and a first implementation are in `system/farmd/`; test counts are recorded in the pull request that introduced it. Nothing is deployed on the build workers.
-- **Method:** reading of `scripts/fleet/farm.py`, [the build farm page](build-farm.md) and `tests/farm.py`; Python standard library only; developed and tested on Linux and on FreeBSD amd64.
-- **Code:** `system/farmd/` (library `farmd`, service `farmd`, client `farmc`), service files in `system/farmd/etc/`
+- **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: optional TLS, jail and cgroup runners, mDNS, and the aarch64 VMs that still run the first build.
+- **Method:** reading of `scripts/fleet/farm.py`, [the build farm page](build-farm.md) and `tests/farm.py`; written in C++17 (no Python ships); developed and tested on Linux aarch64 and FreeBSD amd64.
+- **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment in `scripts/fleet/farmd-deploy.sh`, `farmd-rc-install.sh` and `farmd-monitor.sh`
 
 `farmd` is a small service that runs on any Daemonarchy node and does work for requesting agents and services. It
 generalizes the static driver in [the build farm page](build-farm.md): `farm.py` pushes a fixed partition of Bazel targets
 to workers over ssh; `farmd` lets each worker decide for itself whether it can take a task, tells the requester plainly
 when it cannot, and lets the requester move on to another worker. It is remote code execution infrastructure and is
-designed as such: every endpoint except a health probe needs authentication, tasks run from an allowlist, and an update is
-installed only after a signature or pinned digest check.
+designed as such for a private LAN under one administrator: tasks run from an allowlist, authentication and TLS are one
+configuration line each and off by default, and an update is verified whenever verification material is configured.
 
 ## Using the farm (agent quick start)
 
@@ -78,7 +78,7 @@ refreshing a worker is `scripts/fleet/farmd-deploy.sh NODE MAXRUN BINDIR -- SSH-
 
 | # | Requirement | Where |
 |---|---|---|
-| 1 | Runs on any node, works remotely | stdlib Python 3.9+; HTTP/JSON over TCP (TLS optional, mutual TLS supported) or a unix socket |
+| 1 | Runs on any node, works remotely | C++17, no dependencies beyond libc; HTTP/JSON over TCP or a unix socket (TLS is not built yet) |
 | 2 | Task create, read/list/status, update, delete/cancel, logs, artifacts | [API](#api) |
 | 3 | Disk allocation per task, GC, CPU and memory tracking and limits | [Resources](#resource-accounting-and-limits) |
 | 4 | Back-pressure with a bounded backlog; explicit rejection | [Scheduler](#scheduler-and-back-pressure) |
@@ -87,50 +87,35 @@ refreshing a worker is `scripts/fleet/farmd-deploy.sh NODE MAXRUN BINDIR -- SSH-
 | 7 | Capability discovery | [Capabilities](#capability-schema) |
 | 8 | Verified, atomic, rollback-able, off-by-default auto-update | [Update protocol](#update-protocol) |
 
-## Transport: why HTTP/JSON on the standard library
+## Transport and posture
 
-Options weighed: ssh-per-call (what `farm.py` does: no state, no queue, every call pays a login and needs a shell
-account); gRPC or a message queue (not in a stock node, needs packages the product build must not require); a custom
-framing. The simplest robust choice is HTTP/1.1 with JSON bodies using `http.server` and `ssl` from the standard library:
-`python3` is on every node, `curl` can drive it for debugging, and status codes carry the back-pressure signal (429, 503
-and `Retry-After`) that agents already understand. The server is threaded; load is tens of requests a second, not
-thousands. Two listeners are supported, both optional and at least one required:
+Options weighed: ssh-per-call (what `farm.py` does: no state, no queue, every call pays a login and needs a shell account);
+gRPC or a message queue (needs packages the product build must not require); a custom framing. The simplest robust choice is
+HTTP/1.1 with JSON bodies, implemented in `system/farmd-cpp/http.cpp` (thread per connection, one request per connection;
+load is tens of requests a second): `curl` can drive it, and status codes carry the back-pressure signal (429, 503 and
+`Retry-After`). Listeners, both optional and at least one required: `listen` (`HOST:PORT`, default `127.0.0.1:7391`) and
+`unix_socket` (mode 0600).
 
-- `listen`: `HOST:PORT` over TCP. Default `127.0.0.1:7391`. A non-loopback address requires TLS; the service refuses to
-  start with a plaintext non-loopback listener unless `allow_plaintext_nonloopback` is set, which is meant for a trusted
-  overlay such as a WireGuard interface and is named so that it is noticed in review.
-- `unix_socket`: a path, mode 0600. Tokens are still required; the socket is a convenience for local agents.
+**Posture.** A farm is a private LAN under one administrator and is never public-facing, so security is not the first
+principle and configuration stays simple:
 
-TLS: `tls.cert` and `tls.key` give server authentication. If `tls.client_ca` is set, clients must present a certificate
-signed by that CA (mutual TLS) in addition to the bearer token.
-
-## Threat model
-
-Assets: the node (anything a task can do runs on it), the task inputs and results, the update channel.
-
-| Threat | Control |
-|---|---|
-| Unauthenticated caller runs code | every endpoint except `GET /v1/health` requires `Authorization: Bearer TOKEN`; 401 gives no detail |
-| Token theft from disk | tokens are 256 random bits, shown once by `farmd token create`, stored only as SHA-256 in a file that must be mode 0600 and owned by the service user (the service refuses a looser file); the client reads its token from a 0600 file or the environment, never argv |
-| Token sniffing | non-loopback needs TLS; mutual TLS is available; tokens never appear in logs, API responses or task environments |
-| One client reads or kills another's tasks | tasks record their owning client; non-admin tokens see and change only their own |
-| Arbitrary command execution | tasks name a `kind` from a config allowlist; a kind fixes the executable and constrains arguments (count, regular expression). No shell unless the operator sets `allow_shell`. Which kinds each token may use is also configurable |
-| Privilege | if started as root the service drops each task to `run_as` (a dedicated unprivileged user) and refuses to run tasks as root unless `allow_root_tasks` is set |
-| Environment leakage | tasks get a fixed minimal environment (`PATH`, `HOME`=work dir, `TMPDIR`, `LANG`, `FARMD_*`) plus the kind's explicit `env` entries; nothing is inherited, and the client cannot add variables |
-| Resource exhaustion | thresholds and backlog bound, per-task wall/CPU/memory/disk/log limits, request body cap, GC |
-| Path traversal | task ids are generated and validated; artifact and input names are validated and never follow symlinks; GC deletes only directories it created |
-| Killing the wrong process | cancel signals only the process group farmd created for that task (`start_new_session`), identified by the pid it recorded, and only while the task is `running` in this farmd's memory |
-| Malicious update | verified before install ([Update protocol](#update-protocol)); off unless verification material is configured; no signing key is ever on a node or builder |
-| Brute force | tokens are not guessable (256 bits); each failure is counted and logged without the secret |
-
-Out of scope and stated plainly: a task is not a sandbox. It runs as the unprivileged user with rlimits and a scrubbed
-environment, not in a jail; do not allow a kind whose arguments let a caller reach other users' data. A hostile kernel
-exploit in a task is not defended against. The shared build cache on the LAN (see [the build farm page](build-farm.md)) is
-unauthenticated and dev-only; farmd does not copy that posture and must not be used to carry secrets through it.
+- **No authentication by default.** With neither `tokens_file` nor `shared_token_file` every caller is admin. The deployed
+  workers bind to `127.0.0.1` and are reached through an ssh tunnel, so the ssh login is the access control.
+- **Optional tokens.** `shared_token_file` holds one shared admin token; `tokens_file` holds per-client tokens (scopes
+  `read`, `submit`, `admin`, allowed kinds) stored as SHA-256 only, in a mode 0600 file owned by the service user (a looser file
+  is refused and the daemon fails closed). `enforce_auth: true` refuses to start without one of them.
+- **Plaintext on a non-loopback address is allowed.** TLS and mutual TLS are planned as an optional feature (off by default,
+  using the tree's OpenSSL root); `require_tls` is the switch that will insist on them. `require_tls` today refuses to start.
+- **Still enforced everywhere:** tasks name a configured `kind` (a fixed executable and constrained arguments; no shell unless
+  `allow_shell`); a scrubbed task environment; per-task limits; hardened tar extraction and path checks; cancel signals only
+  the process group farmd created for that task; GC deletes only directories farmd created; a root daemon drops tasks to
+  `run_as` and refuses root tasks unless `allow_root_tasks`; farmd and builders never hold a signing key.
+- **Not a sandbox.** A task runs as the service user with rlimits, not in a jail. Do not allow a kind whose arguments let a
+  caller reach other users' data. A kind that uses `sudo` (the `nix-build` example) is root-equivalent and is off by default.
 
 ## API
 
-Version 1, prefix `/v1`, JSON bodies, UTF-8. Errors are `{"error": CODE, "message": TEXT, ...}`.
+Version 1, prefix `/v1`, JSON bodies, UTF-8; additive changes only within v1 (a breaking change ships as /v2 beside it), `X-Farmd-API-Version` on every response. Errors are `{"error": CODE, "message": TEXT, ...}`.
 
 | Method and path | Auth | Purpose |
 |---|---|---|
@@ -147,7 +132,14 @@ Version 1, prefix `/v1`, JSON bodies, UTF-8. Errors are `{"error": CODE, "messag
 | `GET /v1/tasks/ID/artifacts` | read | list of result files and sizes |
 | `GET /v1/tasks/ID/artifacts/PATH` | read | download one file |
 | `GET /v1/update` | admin | update state |
-| `POST /v1/update/check` | admin | check, verify and (if idle) install now |
+| `POST /v1/update/check` | admin | pull: check, verify and (if idle) install now |
+| `POST /v1/update/push` | admin | push a bundle (see [Update protocol](#update-protocol)) |
+| `POST /v1/drain`, `/v1/undrain` | admin | stop or resume accepting work |
+| `POST /v1/tasks/ID/heartbeat` | submit | renew a task's lease |
+| `GET /v1/ready` | none | readiness (503 while draining or the state directory is unwritable); `/v1/health` is liveness |
+| `GET /v1/metrics` | read | Prometheus text |
+| `GET /v1/openapi.json` | none | OpenAPI 3.0.3 description |
+| `GET /ui` | none | the monitoring page (its data calls carry the token like any client) |
 
 Scopes on a token: `read`, `submit`, `admin` (admin implies the rest and sees all clients' tasks). Submission body:
 
@@ -156,7 +148,7 @@ Scopes on a token: `read`, `submit`, `admin` (admin implies the rest and sees al
      "resources": {"cpus": 4, "mem_bytes": 4294967296, "disk_bytes": 2147483648, "wall_seconds": 3600},
      "inputs": {"manifest.json": "BASE64"}, "request_id": "optional idempotency key"}
 
-`request_id` makes a retried submission return the existing task instead of creating a second one. Inputs are small files
+`request_id` (or the `Idempotency-Key` header) makes a retried submission return the existing task (200 and `Idempotent-Replay: true`) instead of creating a second one. `lease_seconds` makes a task cancel itself if nobody heartbeats it in time. Inputs are small files
 (bounded by `limits.max_inputs_bytes`) written under the task's `in/` directory (`FARMD_IN`; keys are names relative to it); a task writes results under the `out/`
 directory named by `FARMD_OUT`. A rejected submission is never silent:
 
@@ -209,15 +201,15 @@ node is in the `run` band.
 | Quantity | Linux | FreeBSD | Fallback |
 |---|---|---|---|
 | CPU busy | `/proc/stat` deltas | `sysctl kern.cp_time` deltas | load average / CPU count |
-| Memory in use | `/proc/meminfo` MemAvailable | `sysctl hw.physmem` with `vm.stats.vm.v_free_count`, `v_inactive_count`, `v_page_size` | none (reported unknown, counted 0) |
-| Disk | `os.statvfs` on the work root | same | |
-| Per-task RSS and CPU | `ps -o rss` per process group; `wait4` rusage at exit | same | |
+| Memory in use | `/proc/meminfo` MemAvailable | `sysctl hw.physmem` with the `vm.stats.vm` page counts, minus the reclaimable ZFS ARC (`kstat.zfs.misc.arcstats`) | none (reported unknown, counted 0) |
+| Disk | `statvfs` on the work root | same | |
+| Per-task RSS and CPU | `/proc` per process group; `wait4` rusage at exit | `kinfo_proc` through `sysctl kern.proc` (no `ps(1)`); `wait4` rusage at exit | |
 
 Per-task limits (defaults and maximums in config; a request may only lower them): `wall_seconds` (killed on expiry),
 `cpu_seconds` (`RLIMIT_CPU`), `mem_bytes` (the group's RSS is polled; exceeding it kills the group; no `RLIMIT_AS`, which
 breaks JVM and mmap-heavy builds), `disk_bytes` (the work directory is measured by walking it without following links, and
 `RLIMIT_FSIZE` caps a single file), `log_bytes` (output is redirected to a file; exceeding it kills the task). `rctl` on
-FreeBSD (`jail`-less per-user limits) and cgroups on Linux are stronger and are a later option for the `run_as` user.
+FreeBSD, jails and cgroups on Linux are stronger and are a later option (pluggable runners, not built yet).
 
 Garbage collection (every `gc.interval` seconds and at start): farmd removes finished task directories older than
 `gc.max_age_seconds`, then oldest-first until the finished tasks' total size is below `gc.max_total_bytes`. It deletes only
@@ -227,18 +219,21 @@ that is not a real directory under the real state path is skipped. Running and q
 
 ## Persistence
 
-State directory (`state_dir`, owned by the service user, mode 0700): `.farmd-owned`, `tasks/ID/{task.json,log,in/,out/,work/}`,
-`update/`. On start farmd reloads every `task.json`: queued tasks stay queued in their original order; a task recorded as
-`running` is marked `failed` with `error: "interrupted by restart"` (farmd does not guess whether a pid is still ours, so
-it signals nothing it did not start in this run). On SIGTERM it stops the process groups it started, marks them failed
-with `error: "farmd stopping"`, and exits. The service files use control-group kill (systemd) or `daemon -P` so orphans are
-reaped.
+State directory (`state_dir`, owned by the service user, mode 0700): `.farmd-owned`, `tasks/ID/{task.json,log,in/,out/,work/}`.
+`task.json` is written to a temp file, fsynced and renamed (and writes are serialized per task). On start farmd reloads every
+`task.json`: queued tasks stay queued in their original order. A task recorded as `running` is **re-adopted** when its recorded
+pid is alive with the recorded start time (a zombie counts as dead): farmd watches it without being its parent, and the
+exit-status file the task wrapper writes (`$FARMD_EXIT_FILE`) settles a task that finished while farmd was down; a task whose
+process is gone with no status is marked failed (`interrupted by restart`). `shutdown_tasks` is `keep` (default: running tasks
+continue and are re-adopted by the next farmd, which is what makes updates and restarts safe) or `stop` (they are terminated).
 
 ## Auth
 
-Tokens file (JSON, mode 0600): `{"tokens": [{"name": "agent-a", "sha256": "HEX", "scopes": ["read","submit"], "kinds": ["*"]}]}`.
-`farmd token create NAME --scopes read,submit` appends a record and prints the token once; the file is re-read when it
-changes, so revocation is a file edit. Comparison is constant-time.
+Open by default (see [posture](#transport-and-posture)). Tokens file (JSON, mode 0600): `{"tokens": [{"name": "agent-a",
+"sha256": "HEX", "scopes": ["read","submit"], "kinds": ["*"]}]}`. `farmd token create NAME --tokens-file FILE [--scopes a,b]
+[--kinds x,y]` appends a record and prints the token once; `farmd token shared FILE` writes one shared admin token (mode
+0600). The file is re-read when it changes, so revocation is a file edit. Comparison is constant-time. Only `/v1/health`,
+`/v1/ready`, `/v1/openapi.json` and `/ui` need no token.
 
 ## Update protocol
 
@@ -293,69 +288,52 @@ hostname, and no address or credential appears.
 
 ## Client library and CLI
 
-`farmd.client.Client(url, token_file=..., ca_file=..., unix_socket=...)` has `submit`, `list`, `get`, `update`, `cancel`,
-`delete`, `capabilities`, `status`, `logs`, `artifacts`, `fetch`; HTTP 429 and 503 raise `BackPressure` carrying
-`retry_after` and `utilization`. `pick_worker(workers)` returns the best accepting worker; `submit_any(workers, spec)`
-walks the list and fails over on back-pressure or an unreachable node. The CLI `farmc` (`python3 -m farmd.client` or the
-Bazel target) wraps these: `submit`, `list`, `get`, `update`, `cancel`, `delete`, `capabilities`, `logs`, `fetch`,
-`pick-worker`. A client config file (untracked, mode 0600 for any token file it names) lists workers by name; nothing
-about hosts or tokens is committed. See `system/farmd/etc/workers.example.json`.
+`client.hpp` (`FarmClient`) wraps the v1 API: `submit`, `get`, `list`, `cancel`, `remove`, `logs`, `status`, `capabilities`,
+`call`; a `Reply` carries the status, parsed body, `Retry-After` and a transport error. `farmctl` is the command line:
+
+    farmctl [--endpoint URL|unix:/PATH] [--token-file FILE] [--json] COMMAND
+    task submit|get|list|wait|logs|cancel|rm       status       capabilities
+    update status|check|push                       fleet status|serve|monitor|update
+
+`--endpoint` defaults to `$FARMD_ENDPOINT` or `http://127.0.0.1:7391`; the token is read from the file named by `--token-file`
+or `$FARMD_TOKEN_FILE`, never from the command line. Exit codes: 0 ok, 1 error, 2 usage, 3 back-pressure, 4 unreachable,
+5 not found, 6 a waited task did not succeed. The fleet registry is a JSON or Lua file (`{workers = {{name=, endpoint=,
+token_file=}}}`, no secrets; template `fleet/farmd-fleet.example.lua`); configs and registries load through one sandboxed Lua
+5.4 reader (no `io`, `os`, `require` or `load`, an instruction budget, `env(NAME, DEFAULT)`), and `farmd config check FILE`
+prints the normalized JSON, which is how a Lua config is converted to JSON. `farmc` is the same binary under the old name.
+The web pages are in [Using the farm](#using-the-farm-agent-quick-start).
 
 ## How farm.py becomes a client
 
-`farm.py` today shells out over ssh and splits targets statically. Its later form keeps `targets` and `plan` (they only
-read the repository) and replaces `sync` and `run` with `farmc submit` of a `bazel-build` kind, one task per share, over the
-worker list, using `submit_any` so a busy worker does not stall the run and the report is assembled from task results
-(`GET /v1/tasks/ID`, `fetch`). Cost-weighted shares can then be pulled by workers from a queue instead of pre-split. That
-conversion is a separate change, not made here, and `farm.py` is unchanged.
+`farm.py` keeps `targets` and `plan` (they only read the repository). Its `run` submits a worker's whole run through farmd
+when that worker has a `"farmd"` endpoint in the untracked config, and falls back to the ssh path on `farmctl` exit 3 or 4;
+`sync` still goes over ssh. Pulling cost-weighted shares from a queue instead of pre-splitting them is a later change.
 
 ## Service files
 
-- FreeBSD: `system/farmd/etc/rc.d/farmd` (rc.conf: `farmd_enable`, `farmd_config`), runs `farmd-run` under `daemon(8)` as the
-  `farmd` user.
-- Linux: `system/farmd/etc/farmd.service`, `User=farmd`, `Restart=always`, `KillMode=control-group`, hardening options.
+- FreeBSD: `system/farmd-cpp/etc/rc.d/farmd` (rc.conf: `farmd_enable`, `farmd_user`, `farmd_dir`, `farmd_config`), runs
+  `farmd-run` under `daemon(8) -r`; installed by `scripts/fleet/farmd-rc-install.sh` with `sudo -n`.
+- Linux: `system/farmd-cpp/etc/farmd.service` (`Restart=always`, `SuccessExitStatus=75`, `KillMode=control-group`, hardening).
+- `etc/farmd-run` is the fixed launcher (rollback logic, see the update protocol); `etc/farmd.worker.json` is the per-worker
+  template (disk-only back-pressure metric so other agents' CPU load does not reject work; `bazel` and `sh` kinds).
 
 ## Build and test
 
-No make. `system/farmd/BUILD.bazel` defines one `sh_test` per test module (scheduler, farm, api, update, integration, tls) in the
-neighbours' style; the code is Python 3 standard library and runs from source (`python3 -I system/farmd/farmd/__main__.py serve
---config FILE`), so there is no py_binary to build. `bazel test //system/farmd:all` (Linux) and
-`bazel test --config=freebsd //system/farmd:all`. The tests use `ssh-keygen` and `openssl` with throwaway keys made in a temp
-directory (the TLS test skips without `openssl`). The integration test starts two farmd processes on loopback and checks that
-503 and 429 back-pressure on the first makes the client library and CLI fail over to the second.
+No make. `system/farmd-cpp/BUILD.bazel` has `farmd_core`, `farmd`, `farmctl` and one `cc_test` per area: `scheduler_test`,
+`farm_test`, `api_test`, `config_file_test`, `farmctl_test`, `ui_test`, `monitor_test`, `update_test`, `integration_test` and
+`rollout_test` (the last four start real processes on loopback and are tagged `no-sandbox`). `bazel test //system/farmd-cpp:all`
+on Linux and `bazel test --config=freebsd //system/farmd-cpp:all` on FreeBSD. Lua comes from `//pkgs/lang/lua:lua54_a`.
 
-## Language decision and revised direction (2026-12-21)
+## Language decision (2026-12-21)
 
-Operator policy: daemonarchy's built-in software is written in C or C++ (Lua 5.4 where dynamic behavior is needed, and as the
-configuration language). The Python `system/farmd/` merged first is therefore a **reference implementation and behavioral
-specification only**: nothing Python ships. Plan:
-
-1. Re-implement the farmd server, the client library and `farmctl` (`farmc` kept as an alias) in C++17 with in-tree or
-   base-system dependencies only, native Bazel `cc_binary`, `cc_library` and `cc_test` rules, no make. The daemon core stays
-   C++; Lua 5.4 may carry the configuration, the fleet registry and task-kind definitions.
-2. Keep API v1, back-pressure, scheduling and the update protocol exactly as specified above. The Python test scenarios
-   (78 at merge, 95 on the reference branch) are the behavioral spec and are ported to C++ tests or shell/Lua drivers.
-3. Revised posture (trusted LAN under one administrator, never public-facing): authentication optional and off by default
-   (a single shared admin token or per-client tokens by configuration; `enforce_auth` and `require_tls` are one line each);
-   plaintext non-loopback binds allowed. Updates: pull and admin push, verified whenever verification material is configured,
-   otherwise a plain version check with the same self-test, atomic switch and rollback.
-4. Operational best practice: OpenAPI description at `/v1/openapi.json`, `Idempotency-Key`, task leases with heartbeats,
-   graceful drain, structured JSON logs, Prometheus `/metrics`, `/v1/health` (liveness) versus `/v1/ready`, additive-only
-   changes within v1 (a breaking change ships as /v2 beside it), configuration from a file plus `FARMD_*` environment.
-5. Restart: running tasks are re-adopted by recorded pid and start time and reconciled (an exit-status file written by the
-   task wrapper settles tasks that finished while farmd was down). Runners are pluggable: process group with rlimits (default),
-   FreeBSD jail, Linux cgroup v2. Results: artifacts through the API plus an optional shared-store URL. Discovery: static list,
-   optional mDNS announce and browse.
-6. `farmctl`: `task`, `fleet` and `worker` verbs, `--json` everywhere, distinct exit codes (back-pressure, unreachable,
-   not found), a fleet registry file (no inline secrets; tokens by file or environment; import from `fleet/farm.example.json`),
-   cordon and drain, rolling updates one node at a time, bulk cancel by label.
-7. The Python tree is removed in the same PR series once the C++ implementation passes the same scenarios.
-
-The Python reference with the revised behavior is on branch `farmd-lan` (not for merge).
+Operator policy: daemonarchy's built-in software is C or C++ (Lua 5.4 where dynamic behavior is needed, and as the
+configuration language). farmd was first written in Python as a behavioral reference; that tree has been removed now that the
+C++ implementation covers the same scenarios (scheduling, back-pressure, limits, restart re-adoption, GC, leases, drain,
+auth, update with rollback, the client and the pages).
 
 ## Open design questions
 
-- Process isolation beyond rlimits (jail per task on FreeBSD, cgroups or a user namespace on Linux)?
-- Should the update channel be pull only as designed, or may an admin push a bundle through the API (still verified)?
-- Discovery: a static worker list now; mDNS later, in step with the package cache design?
-- Result transport to a shared store rather than through the API for large artifacts?
+- TLS and mutual TLS through `//pkgs/security/openssl:root` (optional, off by default); not built.
+- Runner variants beyond the process group: FreeBSD jail and Linux cgroup v2; not built.
+- Discovery: a static registry works now; mDNS announce and browse is not built.
+- Results: artifacts are served through the API; an optional shared-store URL (`artifact_base_url`) is only a link.

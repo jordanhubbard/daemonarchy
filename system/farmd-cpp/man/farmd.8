@@ -1,0 +1,51 @@
+.Dd December 21, 2026
+.Dt FARMD 8
+.Os
+.Sh NAME
+.Nm farmd ,
+.Nm farmctl
+.Nd build farm service and client
+.Sh SYNOPSIS
+.Nm farmd
+.Cm serve
+.Fl c Ar config
+.Nm farmd
+.Cm config check Ar file
+.Nm farmd
+.Cm token create Ar name Fl -tokens-file Ar file
+.Nm farmd
+.Cm bundle Ar out Fl -version Ar V Fl -farmd Ar bin
+.Nm farmctl
+.Op Fl -endpoint Ar url
+.Op Fl -token-file Ar file
+.Ar command
+.Sh DESCRIPTION
+.Nm farmd
+runs tasks of configured kinds for remote agents, with a bounded queue,
+back-pressure and restart re-adoption.
+.Nm farmctl
+is its client.
+Configuration is JSON or Lua 5.4; see
+.Pa /usr/share/doc/daemonarchy/farm-service.md .
+.Pp
+.Nm farmctl
+commands: task submit|get|list|wait|logs|cancel|rm, status, capabilities,
+update status|check|push, fleet status|serve|monitor|update.
+.Sh EXIT STATUS
+0 success, 1 error, 2 usage, 3 back-pressure (429/503), 4 unreachable,
+5 not found, 6 a waited task did not succeed.
+.Sh FILES
+.Bl -tag -width indent
+.It Pa ~/farmd/etc/farmd.json
+worker configuration
+.It Pa ~/farmd/state
+task state directory
+.El
+.Sh ENVIRONMENT
+.Ev FARMD_ENDPOINT ,
+.Ev FARMD_TOKEN_FILE ,
+and
+.Ev FARMD_*
+configuration overrides.
+.Sh SEE ALSO
+.Pa docs/roadmap/farm-service.md
