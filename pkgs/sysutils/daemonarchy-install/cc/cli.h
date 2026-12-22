@@ -12,5 +12,6 @@ SetInfo set_info_from_json(const Json &d);
 int plan_main(const std::vector<std::string> &args, FILE *out, FILE *err);
 // The `install` verb (unattended, from a configuration file) and `compat-links`; the status is the process's exit status.
 int install_main(const std::vector<std::string> &args, FILE *out, FILE *err);
+int interactive_main(const std::vector<std::string> &args, FILE *out, FILE *err);
 int compat_links_main(const std::vector<std::string> &args, FILE *out, FILE *err);
 }  // namespace dinst

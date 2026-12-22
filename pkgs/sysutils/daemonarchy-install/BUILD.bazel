@@ -19,8 +19,8 @@ _LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//cond
 
 cc_library(
     name = "engine",
-    srcs = ["cc/config.cc", "cc/plan.cc", "cc/cli.cc", "cc/apply.cc", "cc/source.cc", "cc/inventory.cc", "cc/manifests.cc", "cc/frontend.cc"],
-    hdrs = ["cc/model.h", "cc/config.h", "cc/plan.h", "cc/cli.h", "cc/apply.h", "cc/source.h", "cc/inventory.h", "cc/manifests.h", "cc/frontend.h"],
+    srcs = ["cc/config.cc", "cc/plan.cc", "cc/cli.cc", "cc/apply.cc", "cc/source.cc", "cc/inventory.cc", "cc/manifests.cc", "cc/frontend.cc", "cc/interview.cc"],
+    hdrs = ["cc/model.h", "cc/config.h", "cc/plan.h", "cc/cli.h", "cc/apply.h", "cc/source.h", "cc/inventory.h", "cc/manifests.h", "cc/frontend.h", "cc/interview.h"],
     includes = ["cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = ["//pkgs/sysutils/daemonarchy-pkg/dnix:dnix"],
@@ -61,6 +61,15 @@ cc_test(
     copts = ["-std=c++20", "-Wall"],
     data = glob(["cc/testdata/inst/**"]),
     deps = [":engine", "//system/installer-ui:progress_model"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_test(
+    name = "interview_test",
+    srcs = ["cc/interview_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":engine"],
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
 )

@@ -1,5 +1,6 @@
 // frontend_test: disk inventory parsing, the unattended `install` verb through real (scratch) sources, the compatibility-link view, and that the
 // events the runner emits are understood by the install screen's own model (system/installer-ui/progress_model.h).
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -11,6 +12,7 @@
 #include "apply.h"
 #include "cli.h"
 #include "frontend.h"
+#include "interview.h"
 #include "inventory.h"
 #include "source.h"
 #include "system/installer-ui/progress_model.h"
@@ -107,6 +109,40 @@ int main() {
     std::string d = files("catsrc", "good", digest, jobj());
     fs::copy_file(d + "/catalog.json", d + "/dist/profiles.json");
     CHECK(invoke(d, {"--dry-run"}, false, &out, &err) == 0);
+  }
+  {   // interactive: scripted answers on standard input, real password hashing through openssl, the answers saved at 0600
+    std::string probe;
+    std::string d = files("inter", "good", digest, jobj());
+    std::string answers = "1\n1\nnda0\nbox\nalice\nUTC\nrootpw\nrootpw\nalicepw\nalicepw\n\n\nn\nn\n";
+    spit(d + "/answers", answers);
+    std::vector<std::string> a{"--disks", d + "/disks.json", "--arch", "amd64", "--ram-mib", "8192", "--altroot", d + "/target", "--catalog", d + "/catalog.json",
+                               "--source", d + "/dist", "--trusted-key", KEY, "--save-config", d + "/saved.json", "--dry-run"};
+    FILE *o = tmpfile(), *e = tmpfile();
+    FILE *in = freopen((d + "/answers").c_str(), "r", stdin);
+    int rc = in ? interactive_main(a, o, e) : -1;
+    std::string iout = read_all(o), ierr = read_all(e);
+    fclose(o); fclose(e);
+    if (run_capture({"openssl", "version"}, nullptr, &probe) != 0) {
+      fprintf(stderr, "SKIP: interactive (no openssl to hash the passwords; rc=%d)\n", rc);
+    } else {
+      if (rc) fprintf(stderr, "interactive rc=%d err=%s\n", rc, ierr.c_str());
+      CHECK(rc == 0 && has(iout, "Install plan (dry run") && has(iout, "(verified)") && !has(iout, "rootpw") && !has(iout, "alicepw"));
+      std::string saved = slurp(d + "/saved.json");
+      CHECK(has(saved, "\"root_password_hash\": \"$6$") && !has(saved, "rootpw") && !has(saved, "alicepw"));
+      struct stat st;
+      CHECK(stat((d + "/saved.json").c_str(), &st) == 0 && (st.st_mode & 0777) == 0600);
+      InstallConfig c = parse_config(Json::parse(saved));
+      CHECK(c.disk == "nda0" && c.accounts.size() == 1 && c.accounts[0].name == "alice");
+    }
+    // end of input is a cancellation, nothing planned
+    spit(d + "/short", "1\n");
+    FILE *o2 = tmpfile(), *e2 = tmpfile();
+    FILE *in2 = freopen((d + "/short").c_str(), "r", stdin);
+    int rc2 = in2 ? interactive_main(a, o2, e2) : -1;
+    std::string out2 = read_all(o2), err2 = read_all(e2);
+    fclose(o2); fclose(e2);
+    CHECK(rc2 == 3 && out2.empty() && has(err2, "cancelled"));
+    CHECK(interactive_main({"--config", "x"}, stdout, stderr) == 64);
   }
   {   // refusals exit 2 and say why
     Json o = jobj();
