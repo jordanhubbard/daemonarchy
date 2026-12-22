@@ -8,4 +8,4 @@ exports_files([
 ])
 
 # Sourced by upstream_build recipes: PKG_CONFIG_PATH, CMAKE_PREFIX_PATH, -I/-L from $DEP_ROOTS (see the file header).
-exports_files(["dep_env.sh"])
+exports_files(["dep_env.sh", "gi_env.sh"])

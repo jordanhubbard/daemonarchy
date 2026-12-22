@@ -1,0 +1,11 @@
+{
+ "url": "https://download.gnome.org/sources/libnotify/0.8/libnotify-0.8.8.tar.xz",
+ "version": "0.8.8",
+ "license": "LGPL-2.1-or-later",
+ "origin": "devel/libnotify",
+ "package": "//pkgs/devel/libnotify",
+ "tarball_sha256": "23420ef619dc2cb5aebad613f4823a2fa41c07e5a1d05628d40f6ec4b35bfddd",
+ "imported_patches": [],
+ "result_digest": "60164c24d6076c21fef9c13424ae44107b9e8830894065e0710aa3338001e726",
+ "dropped_build_files": []
+}
