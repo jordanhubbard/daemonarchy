@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/496543121ce6419f23d6fa5d7194ba66c36212d2",
+ "sha256": "a9bb9c48713245eacf97cc539b6f1d45405a92d8813f8b82e635f0a085ee9898",
+ "strip_prefix": "SPIRV-Headers-496543121ce6419f23d6fa5d7194ba66c36212d2",
+ "version": "2026.08.0-2-g4965431",
+ "license": "MIT",
+ "origin": "graphics/spirv-tools",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "WORKSPACE"
+ ],
+ "result_digest": "b7414c8a62ae63d1874bd76606cb8d2dd93fb681b0e4c320d3e4f32a6a188e62"
+}

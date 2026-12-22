@@ -1,0 +1,33 @@
+# SPIRV-Tools 2026.4 (cmake), two FreeBSD patches applied; SPIRV-Headers pinned at 496543121ce6 in headers/. Replaces the port graphics/spirv-tools. Python is a build tool only (grammar generation scripts, third-party code); nothing Python is installed. The operator has settled that third-party build tools may use Python.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "spirv-tools",
+    build_system = "cmake",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/graphics/spirv-tools/src"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DSPIRV-Headers_SOURCE_DIR=$PWD/pkgs/graphics/spirv-tools/headers/src -DSPIRV_SKIP_TESTS=ON -DSPIRV_WERROR=OFF -DSPIRV_SKIP_EXECUTABLES=OFF
+cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "graphics/spirv-tools",
+    owner = "desktop",
+    pname = "spirv-tools",
+    srcs = glob(["src/**", "headers/src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2026.4",
+)
