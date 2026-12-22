@@ -54,7 +54,9 @@ static int serve(int argc, char** argv) {
   struct sigaction sa;
   sa.sa_handler = on_signal; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
   sigaction(SIGTERM, &sa, nullptr); sigaction(SIGINT, &sa, nullptr);
-  Farm farm(cfg);
+  std::unique_ptr<Farm> farm_p;
+  try { farm_p.reset(new Farm(cfg)); } catch (const std::exception& e) { std::cerr << "farmd: " << e.what() << "\n"; return 2; }
+  Farm& farm = *farm_p;
   farm.set_auth_open(auth.open());
   farm.set_tls(tls != nullptr, tls != nullptr && !cfg.tls_client_ca.empty());
   // After an update the running release is the one under install_root/current, whose VERSION file names it.

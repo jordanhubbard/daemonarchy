@@ -20,6 +20,13 @@ struct Kind {
   Limits max, def;
 };
 
+struct RunnerConfig {
+  std::string kind = "process";                // process, cgroup (Linux) or jail (FreeBSD)
+  std::string cgroup_root;                     // cgroup: directory under the cgroup2 mount; default: farmd's own cgroup
+  long long cgroup_pids = 4096;                // cgroup: pids.max per task
+  std::string jail_path = "/", jail_ip4 = "inherit", jail_ip6 = "inherit";   // jail: root path (must contain the task directories) and networking
+};
+
 struct Config {
   std::string node = "node", listen = "127.0.0.1:7391", unix_socket, state_dir, tokens_file, shared_token_file;
   std::string tls_cert, tls_key, tls_client_ca, run_as, env_path = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
@@ -33,6 +40,7 @@ struct Config {
   double tick = 0.5, kill_grace = 5.0, limit_check = 1.0;
   std::map<std::string, Kind> kinds;
   UpdateConfig update;
+  RunnerConfig runner;
 
   // `j` is the configuration object; `env` supplies FARMD_<KEY> overrides (JSON when it parses, else a string).
   static bool from_json(const Json& j, const std::map<std::string, std::string>& env, Config* out, std::string* err);

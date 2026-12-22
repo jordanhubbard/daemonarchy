@@ -27,7 +27,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
     for (auto& ch : key) ch = static_cast<char>(tolower(ch));
     static const char* known[] = {"node", "listen", "unix_socket", "state_dir", "tokens_file", "shared_token_file", "enforce_auth", "require_tls",
                                   "max_backlog", "max_running", "retry_after", "start_settle", "thresholds", "metrics", "shutdown_tasks",
-                                  "artifact_base_url", "tick", "log_json", "run_as"};
+                                  "artifact_base_url", "tick", "log_json", "run_as", "runner"};
     bool ok = false;
     for (const char* k : known) ok = ok || key == k;
     if (!ok) continue;
@@ -47,6 +47,18 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   boolean("allow_shell", &c->allow_shell); boolean("log_json", &c->log_json);
   const Json& tls = j.get("tls");
   if (tls.is_object()) { c->tls_cert = tls.get("cert").str(); c->tls_key = tls.get("key").str(); c->tls_client_ca = tls.get("client_ca").str(); }
+  str("runner", &c->runner.kind);
+  const Json& cg = j.get("cgroup");
+  if (cg.is_object()) { c->runner.cgroup_root = cg.get("root").str(); if (cg.has("pids")) c->runner.cgroup_pids = cg.get("pids").as_int(); }
+  const Json& jl = j.get("jail");
+  if (jl.is_object()) {
+    if (jl.get("path").is_string()) c->runner.jail_path = jl.get("path").str();
+    if (jl.get("ip4").is_string()) c->runner.jail_ip4 = jl.get("ip4").str();
+    if (jl.get("ip6").is_string()) c->runner.jail_ip6 = jl.get("ip6").str();
+  }
+  if (c->runner.kind != "process" && c->runner.kind != "cgroup" && c->runner.kind != "jail") { if (err) *err = "runner must be process, cgroup or jail"; return false; }
+  for (const std::string& v : {c->runner.jail_ip4, c->runner.jail_ip6})
+    if (v != "inherit" && v != "disable" && v != "new") { if (err) *err = "jail ip4/ip6 must be inherit, disable or new"; return false; }
   const Json& th = j.get("thresholds");
   if (th.is_object()) { c->sched.run = th.get("run").as_double(c->sched.run); c->sched.reject = th.get("reject").as_double(c->sched.reject); }
   if (j.has("max_backlog")) c->sched.max_backlog = static_cast<int>(j.get("max_backlog").as_int());

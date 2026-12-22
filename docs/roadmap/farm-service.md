@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals CACHE-001 and BUILD-002
-- **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: jail and cgroup runners, mDNS, and the aarch64 VMs that still run the first build.
+- **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: mDNS, and the aarch64 VMs that still run the first build.
 - **Method:** reading of `scripts/fleet/farm.py`, [the build farm page](build-farm.md) and `tests/farm.py`; written in C++17 (no Python ships); developed and tested on Linux aarch64 and FreeBSD amd64.
 - **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment in `scripts/fleet/farmd-deploy.sh`, `farmd-rc-install.sh` and `farmd-monitor.sh`
 
@@ -115,7 +115,7 @@ principle and configuration stays simple:
   `allow_shell`); a scrubbed task environment; per-task limits; hardened tar extraction and path checks; cancel signals only
   the process group farmd created for that task; GC deletes only directories farmd created; a root daemon drops tasks to
   `run_as` and refuses root tasks unless `allow_root_tasks`; farmd and builders never hold a signing key.
-- **Not a sandbox.** A task runs as the service user with rlimits, not in a jail. Do not allow a kind whose arguments let a
+- **Not a sandbox by default.** A task runs as the service user with rlimits (`runner: process`); `cgroup` and `jail` below confine it further. Do not allow a kind whose arguments let a
   caller reach other users' data. A kind that uses `sudo` (the `nix-build` example) is root-equivalent and is off by default.
 
 ## API
@@ -315,6 +315,23 @@ The web pages are in [Using the farm](#using-the-farm-agent-quick-start).
 when that worker has a `"farmd"` endpoint in the untracked config, and falls back to the ssh path on `farmctl` exit 3 or 4;
 `sync` still goes over ssh. Pulling cost-weighted shares from a queue instead of pre-splitting them is a later change.
 
+## Runners
+
+`runner` in the configuration selects how a task's process tree is confined (`runner.cpp`); `/v1/capabilities` reports it and lists
+`runner-cgroup` or `runner-jail` as a feature. A runner the platform cannot provide stops farmd at start with the reason.
+
+- `process` (default, every platform): process group, rlimits, scrubbed environment.
+- `cgroup` (Linux, cgroup v2): one cgroup per task, `t-<task id>`, with `memory.max` from the task's memory limit (swap off) and
+  `pids.max` (`cgroup.pids`, default 4096); the child joins it before exec; the end of the task, a cancel and the kill deadline
+  write `cgroup.kill` (or kill every listed pid), so a process that left the process group does not survive; the group is removed
+  with the task; a kernel OOM kill is noted in the task's error. `cgroup.root` is a directory under the cgroup2 mount and by default
+  farmd's own cgroup, which needs the memory and pids controllers delegated to the service user (systemd `Delegate=yes`);
+  farmd moves itself into a `farmd-main` leaf so its cgroup can pass the controllers on.
+- `jail` (FreeBSD, needs root and `run_as`): one jail per task (`farmd-<task id>`) created and entered before the task drops to
+  `run_as`; `jail.path` (default `/`, must contain the state directory), `jail.ip4`, `jail.ip6` (`inherit`, `disable`, `new`).
+  Ending the task, cancelling it or the kill deadline removes the jail, which kills everything in it. A root daemon with `run_as`
+  makes the state and tasks directories traversable (mode 0711); each task directory stays private to the task user.
+
 ## Service files
 
 - FreeBSD: `system/farmd-cpp/etc/rc.d/farmd` (rc.conf: `farmd_enable`, `farmd_user`, `farmd_dir`, `farmd_config`), runs
@@ -326,7 +343,7 @@ when that worker has a `"farmd"` endpoint in the untracked config, and falls bac
 ## Build and test
 
 No make. `system/farmd-cpp/BUILD.bazel` has `farmd_core`, `farmd`, `farmctl` and one `cc_test` per area: `scheduler_test`,
-`farm_test`, `api_test`, `config_file_test`, `tls_test`, `farmctl_test`, `ui_test`, `monitor_test`, `update_test`, `integration_test` and
+`farm_test`, `api_test`, `config_file_test`, `tls_test`, `runner_test`, `farmctl_test`, `ui_test`, `monitor_test`, `update_test`, `integration_test` and
 `rollout_test` (the last four start real processes on loopback and are tagged `no-sandbox`). `bazel test //system/farmd-cpp:all`
 on Linux and `bazel test --config=freebsd //system/farmd-cpp:all` on FreeBSD. Lua comes from `//pkgs/lang/lua:lua54_a`.
 
@@ -339,6 +356,5 @@ auth, update with rollback, the client and the pages).
 
 ## Open design questions
 
-- Runner variants beyond the process group: FreeBSD jail and Linux cgroup v2; not built.
 - Discovery: a static registry works now; mDNS announce and browse is not built.
 - Results: artifacts are served through the API; an optional shared-store URL (`artifact_base_url`) is only a link.
