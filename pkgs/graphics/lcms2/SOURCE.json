@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/mm2/Little-CMS/releases/download/lcms2.19.1/lcms2-2.19.1.tar.gz",
+ "sha256": "bfc54f7bab59fbc921012014a8032e4cba4abd46db47d46b76416a8c0b2815c8",
+ "strip_prefix": "lcms2-2.19.1",
+ "version": "2.19.1",
+ "license": "MIT",
+ "origin": "graphics/lcms2",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b47b4f0d3935c7aeea72bb2fa0d64b6a159b57d584b9540d4e7b05115a08c034"
+}
