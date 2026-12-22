@@ -1,0 +1,31 @@
+{
+ "kind": "tarball",
+ "url": "https://webkitgtk.org/releases/webkitgtk-2.46.6.tar.xz",
+ "sha256": "f2b31de693220ba9bab76ce6ddfe5b0bfab2515cb2b0a70f3c54d4050766c32b",
+ "strip_prefix": "webkitgtk-2.46.6",
+ "version": "2.46.6",
+ "license": "LGPL-2.0-or-later",
+ "origin": "www/webkit2-gtk",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Source_JavaScriptCore_assembler_ARM64Assembler.h",
+  "patches/patch-Source_JavaScriptCore_offlineasm_arm64.rb",
+  "patches/patch-Source_JavaScriptCore_runtime_MathCommon.cpp",
+  "patches/patch-Source_JavaScriptCore_wasm_WasmBBQJIT.h",
+  "patches/patch-Source_ThirdParty_ANGLE_src_common_SimpleMutex.h",
+  "patches/patch-Source_ThirdParty_ANGLE_src_common_platform.h",
+  "patches/patch-Source_WTF_wtf_glib_FileSystemGlib.cpp",
+  "patches/patch-Source_WebCore_platform_MediaSample.h",
+  "patches/patch-Source_WebCore_platform_network_DNS.h",
+  "patches/patch-Source_WebKit_UIProcess_Launcher_glib_ProcessLauncherGLib.cpp",
+  "patches/patch-Source_WebKit_UIProcess_glib_WebProcessPoolGLib.cpp",
+  "patches/patch-Source_bmalloc_bmalloc_EligibilityResult.h",
+  "patches/patch-Source_bmalloc_bmalloc_EligibilityResultInlines.h",
+  "patches/patch-Source_bmalloc_bmalloc_IsoAllocatorInlines.h",
+  "patches/patch-Source_cmake_WebKitMacros.cmake",
+  "patches/patch-r290345.diff",
+  "patches/patch-r292321.diff"
+ ],
+ "result_digest": "8804970afed3ed10ed40fc740b4c0c1dd716b6afc321f91b23fdcf23aaffc507",
+ "bazel_archive": true
+}

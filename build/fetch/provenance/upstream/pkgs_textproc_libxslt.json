@@ -1,0 +1,11 @@
+{
+ "url": "https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.45.tar.xz",
+ "version": "1.1.45",
+ "license": "MIT",
+ "origin": "textproc/libxslt",
+ "package": "//pkgs/textproc/libxslt",
+ "tarball_sha256": "9acfe68419c4d06a45c550321b3212762d92f41465062ca4ea19e632ee5d216e",
+ "imported_patches": [],
+ "result_digest": "b40c2e8cb590ada212a5d6f53a84727543514216407bb32bccc25bf46aac44e0",
+ "dropped_build_files": []
+}

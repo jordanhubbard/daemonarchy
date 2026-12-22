@@ -14,6 +14,7 @@
  "pkgs/sysutils/lazydocker",
  "pkgs/sysutils/tzupdate",
  "pkgs/toolchain/llvm-libs",
+ "pkgs/www/webkit2-gtk41",
  "pkgs/x11-wm/hyprland-preview-share-picker",
  "pkgs/x11-wm/omarchy"
 ]
