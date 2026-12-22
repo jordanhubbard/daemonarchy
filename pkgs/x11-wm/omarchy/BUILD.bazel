@@ -151,7 +151,7 @@ find "$O$DATADIR" -type f ! -path '*/themes/*' -exec sh -c 'for f; do head -n 1 
     origin = "x11-wm/omarchy",
     owner = "desktop",
     pname = "omarchy",
-    srcs = [":archive", "//pkgs/x11-wm/omarchy-freebsd:files"],
+    srcs = [":archive", "//pkgs/x11-wm/omarchy-freebsd:files"] + glob(["patches/*"]),
     stratum = "app",
     version = "4.0.4",
 )
