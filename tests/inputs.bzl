@@ -567,14 +567,6 @@ TEST_INPUTS = {
     "gpu_desktop_packages_sh": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/gpu-config",
     ],
-    "gpu_report_py": [
-        "//:overlay/usr/local/bin/daemonarchy-gpu-report",
-        ":fixtures/gpu-report/msi-eglinfo-default.txt",
-        ":fixtures/gpu-report/msi-eglinfo-wayland.txt",
-        ":fixtures/gpu-report/msi-glxinfo.txt",
-        ":fixtures/gpu-report/msi-nvidia-smi.csv",
-        ":fixtures/gpu-report/msi-pciconf.txt",
-    ],
     "graphics_startup_sh": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/graphics-service",
     ],

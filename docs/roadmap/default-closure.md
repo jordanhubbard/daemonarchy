@@ -144,7 +144,7 @@ Answer: **no default-closure component needs it, and the installer does not use 
 | `sysutils/udiskie` (desktop) | Python application; its dependencies include py-docopt, py-pygobject, py-pyyaml |
 | `x11-wm/daemonarchy`, `x11-wm/omarchy` ports | 226 missing dependencies including py-pygobject |
 | `sysutils/daemonarchy-pkg` | `bin/daemonarchy-pkg` and `bin/daemonarchy-pkg-helper` use a python shebang |
-| `daemonarchy-gpu-report` | `overlay/usr/local/bin/`, python |
+| `daemonarchy-gpu-report` | C++ (`//system/gpu-report`); no Python |
 | installer | `progress-dashboard.py`, `progress-model.py`, `platform-boot.py`, `sound.py`, `charm.py`, `debug-events.py`, and the python scripts `login-trace`, `parallel-fetch`, `install-views`, `daemonarchy-extensions`, `pkg-events`, `install-trace-sampler` under `overlay/usr/local/libexec/daemonarchy-installer/`; `secureboot-options`, `install-trace`, `dashboard`, `debug-observe`, `charm` and `sound` mention python |
 | `daemonarchy-visual` | `overlay/usr/local/lib/daemonarchy-visual/` (`plugin_child.py`, `window_view.py`) |
 | installer package lists | `overlay/usr/local/share/daemonarchy-installer/profiles/base.packages` lists python3 and python312 |
