@@ -1,0 +1,40 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# daemonarchy-gpu-report in C++17 (the operator's rule: built-in software is C, C++ or Lua; no Python on a default install).
+# POSIX only, no third-party code. tests/gpu-report.py and the Python tool were its behavioral reference.
+COPTS = ["-std=c++17", "-Wall", "-Wextra"]
+
+cc_library(
+    name = "gpu_report_lib",
+    srcs = ["gpu_report.cpp"],
+    hdrs = ["gpu_report.hpp"],
+    copts = COPTS,
+    linkopts = select({
+        "@platforms//os:freebsd": ["-lc++", "-lm"],
+        "//conditions:default": [],
+    }),
+)
+
+cc_binary(
+    name = "daemonarchy-gpu-report",
+    srcs = ["main.cpp"],
+    copts = COPTS,
+    deps = [":gpu_report_lib"],
+)
+
+cc_test(
+    name = "gpu_report_test",
+    srcs = ["gpu_report_test.cpp"],
+    copts = COPTS,
+    data = [
+        ":daemonarchy-gpu-report",
+        "//tests:fixtures/gpu-report/msi-eglinfo-default.txt",
+        "//tests:fixtures/gpu-report/msi-eglinfo-wayland.txt",
+        "//tests:fixtures/gpu-report/msi-glxinfo.txt",
+        "//tests:fixtures/gpu-report/msi-nvidia-smi.csv",
+        "//tests:fixtures/gpu-report/msi-pciconf.txt",
+    ],
+    deps = [":gpu_report_lib"],
+)
