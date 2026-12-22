@@ -34,5 +34,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "0.1.13",
-    deps = ["//pkgs/archivers/libzip", "//pkgs/devel/hyprlang", "//pkgs/devel/hyprutils", "//pkgs/devel/tomlplusplus", "//pkgs/graphics/cairo", "//pkgs/graphics/librsvg2", "//pkgs/x11-toolkits/pango", "//pkgs/x11/pixman", "//pkgs/graphics/png", "//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/print/freetype2", "//pkgs/print/harfbuzz", "//pkgs/x11-fonts/fontconfig", "//pkgs/converters/fribidi", "//pkgs/textproc/expat2", "//pkgs/textproc/libxml2"],
+    deps = ["//pkgs/multimedia/dav1d", "//pkgs/archivers/libzip", "//pkgs/devel/hyprlang", "//pkgs/devel/hyprutils", "//pkgs/devel/tomlplusplus", "//pkgs/graphics/cairo", "//pkgs/graphics/librsvg2", "//pkgs/x11-toolkits/pango", "//pkgs/x11/pixman", "//pkgs/graphics/png", "//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/print/freetype2", "//pkgs/print/harfbuzz", "//pkgs/x11-fonts/fontconfig", "//pkgs/converters/fribidi", "//pkgs/textproc/expat2", "//pkgs/textproc/libxml2"],
 )
