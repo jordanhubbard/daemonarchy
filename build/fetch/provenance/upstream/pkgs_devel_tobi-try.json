@@ -1,0 +1,11 @@
+{
+ "url": "https://github.com/tobi/try/archive/refs/tags/v1.10.1.tar.gz",
+ "version": "1.10.1",
+ "license": "MIT",
+ "origin": "devel/tobi-try",
+ "package": "//pkgs/devel/tobi-try",
+ "tarball_sha256": "4520a71a2485e04b09a93514d4818ad24800ea4738b8dceba24e941cbe2fc879",
+ "imported_patches": [],
+ "result_digest": "efdb0dbd9416e707bc00c142c7bb55d7a6e23923255bd518c49e4a4f7be2788f",
+ "dropped_build_files": []
+}
