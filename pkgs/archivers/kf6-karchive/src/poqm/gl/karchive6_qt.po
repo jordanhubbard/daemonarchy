@@ -1,0 +1,579 @@
+# SPDX-FileCopyrightText: 2024, 2025 Adrián Chaves (Gallaecio)
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"PO-Revision-Date: 2025-05-20 06:49+0200\n"
+"Last-Translator: Adrián Chaves (Gallaecio) <adrian@chaves.gal>\n"
+"Language-Team: Proxecto Trasno (proxecto@trasno.gal)\n"
+"Language: gl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Lokalize 25.04.1\n"
+"X-Qt-Contexts: true\n"
+
+#: k7zip.cpp:2658
+msgctxt "K7Zip|"
+msgid "Could not get underlying device"
+msgstr "Non foi posíbel obter ao dispositivo."
+
+#: k7zip.cpp:2666
+msgctxt "K7Zip|"
+msgid "Read header failed"
+msgstr "A lectura da cabeceira fallou."
+
+#: k7zip.cpp:2672
+msgctxt "K7Zip|"
+msgid "Check signature failed"
+msgstr "A comprobación da sinatura fallou."
+
+#: k7zip.cpp:2695
+msgctxt "K7Zip|"
+msgid "Bad CRC"
+msgstr "CRC incorrecta."
+
+#: k7zip.cpp:2704
+msgctxt "K7Zip|"
+msgid "Next header size is too big"
+msgstr "O tamaño da seguinte cabeceira é grande de máis."
+
+#: k7zip.cpp:2709
+msgctxt "K7Zip|"
+msgid "Next header size is less than zero"
+msgstr "O tamaño da seguinte cabeceira é inferior a cero."
+
+#: k7zip.cpp:2720
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Failed read next header size; should read %1, read %2"
+msgstr "A lectura da seguinte cabeceira fallou; debía ler «%1», leu «%2»."
+
+#: k7zip.cpp:2733
+msgctxt "K7Zip|"
+msgid "Bad next header CRC"
+msgstr "A CRC da seguinte cabeceira é incorrecta."
+
+#: k7zip.cpp:2741
+msgctxt "K7Zip|"
+msgid "Error in header"
+msgstr "Hai un erro na cabeceira."
+
+#: k7zip.cpp:2759 k7zip.cpp:2792
+msgctxt "K7Zip|"
+msgid "Password needed for this archive"
+msgstr "O arquivo require contrasinal."
+
+#: k7zip.cpp:2765
+msgctxt "K7Zip|"
+msgid "Wrong header type"
+msgstr "O tipo de cabeceira é incorrecto."
+
+#: k7zip.cpp:2775 k7zip.cpp:2781
+msgctxt "K7Zip|"
+msgid "Not implemented"
+msgstr "Non está implementado."
+
+#: k7zip.cpp:2787
+msgctxt "K7Zip|"
+msgid "Error while reading main streams information"
+msgstr "Erro ao ler os fluxos principais de información."
+
+#: k7zip.cpp:2810
+msgctxt "K7Zip|"
+msgid "Error while reading header"
+msgstr "Erro ao ler a cabeceira."
+
+#: k7zip.cpp:2818 k7zip.cpp:2826
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Archive has %1 files which is more than the supported amount (%2)"
+msgstr ""
+
+#: k7zip.cpp:2884
+msgctxt "K7Zip|"
+msgid "Error reading modification time"
+msgstr "Erro ao ler a hora de modificación."
+
+#: k7zip.cpp:2930
+msgctxt "K7Zip|"
+msgid "Error reading MTime"
+msgstr "Erro ao ler a MTime."
+
+#: k7zip.cpp:2937
+msgctxt "K7Zip|"
+msgid "Invalid"
+msgstr "Incorrecto"
+
+#: k7zip.cpp:2961
+#, qt-format
+msgctxt "K7Zip|"
+msgid "Read size failed (checkRecordsSize: %1, d->pos - ppp: %2, size: %3)"
+msgstr ""
+"A lectura do tamaño fallou (checkRecordsSize: %1, d->pos - ppp: %2, tamaño: "
+"%3)"
+
+#: k7zip.cpp:3007
+msgctxt "K7Zip|"
+msgid "contents"
+msgstr "contido"
+
+#: k7zip.cpp:3205
+msgctxt "K7Zip|"
+msgid "Write error"
+msgstr "Erro de escritura"
+
+#: k7zip.cpp:3235
+msgctxt "K7Zip|"
+msgid "Failed while encoding header"
+msgstr "Erro ao codificar a cabeceira."
+
+#: k7zip.cpp:3279
+msgctxt "K7Zip|"
+msgid "No file currently selected"
+msgstr "Non hai ningún ficheiro seleccionado."
+
+#: k7zip.cpp:3303 k7zip.cpp:3355 k7zip.cpp:3395
+msgctxt "K7Zip|"
+msgid "Application error: 7-Zip file must be open before being written into"
+msgstr ""
+"Erro da aplicación: o ficheiro 7-Zip ten que abrirse primeiro para poder "
+"escribir nel."
+
+#: k7zip.cpp:3309 k7zip.cpp:3401
+msgctxt "K7Zip|"
+msgid "Application error: attempted to write into non-writable 7-Zip file"
+msgstr ""
+"Erro da aplicación: intentou escribir nun ficheiro 7-Zip que non permite "
+"escritura."
+
+#: kar.cpp:50 kar.cpp:57 kar.cpp:64 kar.cpp:71
+msgctxt "KAr|"
+msgid "Cannot write to AR file"
+msgstr "Non é posíbel escribir no ficheiro AR."
+
+#: kar.cpp:84
+#, qt-format
+msgctxt "KAr|"
+msgid "Unsupported mode %1"
+msgstr "Non se permite o modo «%1»"
+
+#: kar.cpp:95
+msgctxt "KAr|"
+msgid "Invalid main magic"
+msgstr "Os primeiros bits principais son incorrectos."
+
+#: kar.cpp:112
+msgctxt "KAr|"
+msgid "Invalid magic"
+msgstr "Os primeiros bits son incorrectos."
+
+#: kar.cpp:123
+msgctxt "KAr|"
+msgid "Invalid size"
+msgstr "O tamaño é incorrecto."
+
+# skip-rule: trasno-file_reverse
+#: kar.cpp:143
+msgctxt "KAr|"
+msgid "Invalid longfilename reference"
+msgstr "A referencia a un nome de ficheiro longo é incorrecta."
+
+# skip-rule: trasno-file_reverse
+#: kar.cpp:147
+msgctxt "KAr|"
+msgid "Invalid longfilename position reference"
+msgstr "A referencia á posición dun nome de ficheiro longo é incorrecta."
+
+#: karchive.cpp:178
+msgctxt "KArchive|"
+msgid "No filename or device was specified"
+msgstr "Non se indicou ningún nome de ficheiro ou dispositivo."
+
+#: karchive.cpp:183
+#, qt-format
+msgctxt "KArchive|"
+msgid "Could not open device in mode %1"
+msgstr "Non foi posíbel abrir o dispositivo en modo «%1»."
+
+#: karchive.cpp:210
+#, qt-format
+msgctxt "KArchive|"
+msgid "QSaveFile creation for %1 failed: %2"
+msgstr "A creación de QSaveFile para %1 fallou: %2"
+
+#: karchive.cpp:229
+#, qt-format
+msgctxt "KArchive|"
+msgid "Unsupported mode %1"
+msgstr "Non se permite o modo «%1»."
+
+#: karchive.cpp:238
+msgctxt "KArchive|"
+msgid "Archive already closed"
+msgstr "O arquivo xa está pechado."
+
+#: karchive.cpp:286
+#, qt-format
+msgctxt "KArchive|"
+msgid "%1 doesn't exist or is not a regular file."
+msgstr "%1 non existe ou non é un ficheiro normal."
+
+#: karchive.cpp:292
+#, qt-format
+msgctxt "KArchive|"
+msgid ""
+"Failed accessing the file %1 for adding to the archive. The error was: %2"
+msgstr ""
+"Non foi posíbel acceder ao ficheiro «%1» para engadilo ao arquivo. O erro "
+"foi: %2"
+
+#: karchive.cpp:338
+#, qt-format
+msgctxt "KArchive|"
+msgid "Couldn't open file %1: %2"
+msgstr "Non é posíbel abrir o ficheiro %1: %2"
+
+#: karchive.cpp:372
+#, qt-format
+msgctxt "KArchive|"
+msgid "Directory %1 does not exist"
+msgstr "O directorio %1 non existe."
+
+#: karchive.cpp:446
+#, qt-format
+msgctxt "KArchive|"
+msgid "Writing failed: %1"
+msgstr "A escritura fallou: %1"
+
+#: karchive_p.h:59
+msgctxt "QIODevice|"
+msgid "Unknown error"
+msgstr "Produciuse un erro descoñecido"
+
+#: kcompressiondevice.cpp:514
+msgctxt "KCompressionDevice|"
+msgid "Could not write. Partition full?"
+msgstr "Non foi posíbel escribir. Está a partición chea?"
+
+#: krcc.cpp:82 krcc.cpp:89 krcc.cpp:96 krcc.cpp:103
+msgctxt "KRcc|"
+msgid "Cannot write to RCC file"
+msgstr "Non é posíbel escribir no ficheiro RCC."
+
+#: krcc.cpp:116
+#, qt-format
+msgctxt "KRcc|"
+msgid "Unsupported mode %1"
+msgstr "Non se permite o modo «%1»."
+
+#: krcc.cpp:123
+#, qt-format
+msgctxt "KRcc|"
+msgid "Failed to register resource %1 under prefix %2"
+msgstr "Non foi posíbel rexistrar o recurso «%1» co prefixo «%2»."
+
+#: ktar.cpp:354
+#, qt-format
+msgctxt "KTar|"
+msgid "File %1 does not exist"
+msgstr "O ficheiro %1 non existe."
+
+#: ktar.cpp:361
+#, qt-format
+msgctxt "KTar|"
+msgid "Archive %1 is corrupt"
+msgstr "O arquivo «%1» está corrompido."
+
+#: ktar.cpp:365
+msgctxt "KTar|"
+msgid "Disk full"
+msgstr "O disco está cheo."
+
+#: ktar.cpp:399
+msgctxt "KTar|"
+msgid "Could not get underlying device"
+msgstr "Non foi posíbel obter ao dispositivo."
+
+#: ktar.cpp:415
+msgctxt "KTar|"
+msgid "Could not read tar header"
+msgstr "Non foi posíbel ler a cabeceira de TAR."
+
+#: ktar.cpp:601 ktar.cpp:616
+#, qt-format
+msgctxt "KTar|"
+msgid "Failed to write back temp file: %1"
+msgstr "Non foi posíbel escribir de volta no ficheiro temporal: %1"
+
+#: ktar.cpp:632 ktar.cpp:637
+#, fuzzy, qt-format
+#| msgctxt "KTar|"
+#| msgid "Couldn't write alignment: %1"
+msgctxt "KTar|"
+msgid "Couldn't write end of archive: %1"
+msgstr "Non foi posíbel escribir o aliñamento: %1"
+
+#: ktar.cpp:684
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write alignment: %1"
+msgstr "Non foi posíbel escribir o aliñamento: %1"
+
+#: ktar.cpp:786 ktar.cpp:796
+#, qt-format
+msgctxt "KTar|"
+msgid "Couldn't write long link: %1"
+msgstr "Non foi posíbel escribir a ligazón longa: %1"
+
+#: ktar.cpp:817 ktar.cpp:900 ktar.cpp:969
+msgctxt "KTar|"
+msgid "Application error: TAR file must be open before being written into"
+msgstr ""
+"Erro da aplicación: o ficheiro TAR ten que abrirse primeiro para poder "
+"escribir nel."
+
+#: ktar.cpp:823
+msgctxt "KTar|"
+msgid "Application error: attempted to write into non-writable 7-Zip file"
+msgstr ""
+"Erro da aplicación: intentou escribir nun ficheiro 7-Zip que non permite "
+"escritura."
+
+#: ktar.cpp:830
+#, qt-format
+msgctxt "KTar|"
+msgid "Application limitation: Can not add file larger than %1 bytes"
+msgstr ""
+"Limitación da aplicación: non pode engadir un ficheiro de máis de %1 bytes."
+
+#: ktar.cpp:884
+#, qt-format
+msgctxt "KTar|"
+msgid "Failed to write header: %1"
+msgstr "Non foi posíbel escribir a cabeceira: %1."
+
+#: ktar.cpp:906 ktar.cpp:975
+msgctxt "KTar|"
+msgid "Application error: attempted to write into non-writable TAR file"
+msgstr ""
+"Erro da aplicación: intentou escribir nun ficheiro TAR que non permite "
+"escritura."
+
+#: kzip.cpp:698 kzip.cpp:723
+#, qt-format
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (Error code: %1)"
+msgstr ""
+"O ficheiro ZIP non é válido. O fin do ficheiro foi inesperado. O código do "
+"erro foi: %1."
+
+#: kzip.cpp:749
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Negative name length"
+msgstr "O ficheiro ZIP non é válido. A lonxitude do nome é negativa."
+
+#: kzip.cpp:754
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Name not completely read (#2)"
+msgstr "O ficheiro ZIP non é válido. Non se puido ler o nome completo (#2)."
+
+#: kzip.cpp:772
+msgctxt "KZip|"
+msgid "Invalid ZIP File. Broken ExtraField."
+msgstr "O ficheiro ZIP non é válido. ExtraField está roto."
+
+#: kzip.cpp:793 kzip.cpp:816
+msgctxt "KZip|"
+msgid "Could not seek to next header token"
+msgstr ""
+"Non foi posíbel mover o punto de lectura ao seguinte código de cabeceira."
+
+#: kzip.cpp:808
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (#5)"
+msgstr "O ficheiro ZIP non é válido. O fin do ficheiro foi inesperado (#5)."
+
+#: kzip.cpp:823
+msgctxt "KZip|"
+msgid "Could not seek to file compressed size"
+msgstr ""
+"Non foi posíbel mover o punto de lectura ao tamaño comprimido do ficheiro."
+
+#: kzip.cpp:839
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unexpected end of file. (#1)"
+msgstr "O ficheiro ZIP non é válido. O fin do ficheiro foi inesperado (#1)."
+
+#: kzip.cpp:876
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, central entry too short (not long enough for valid entry)"
+msgstr ""
+"O ficheiro ZIP non é válido, a entrada central é curta de máis (non é longa "
+"dabondo para ser unha entrada válida)."
+
+#: kzip.cpp:890
+msgctxt "KZip|"
+msgid "Invalid ZIP file, file path name length is zero"
+msgstr ""
+"O ficheiro ZIP non é válido, a lonxitude do nome da ruta de ficheiro é cero."
+
+#: kzip.cpp:896
+#, qt-format
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, unable to read %1 + %2 bytes for filename and extra data "
+"at offset %3"
+msgstr ""
+"O ficheiro ZIP non é válido, non é posíbel ler o nome de ficheiro e datos "
+"adicionais de %1 + %2 bytes na posición %3."
+
+#: kzip.cpp:952
+#, qt-format
+msgctxt "KZip|"
+msgid ""
+"Invalid ZIP file, inconsistent Local Header Offset in Central Directory at %1"
+msgstr ""
+"O ficheiro ZIP non é válido, a posición de cabeceira local no directorio "
+"central en %1 é inconsistente."
+
+#: kzip.cpp:987
+msgctxt "KZip|"
+msgid "Invalid ZIP file, found empty entry name"
+msgstr "O ficheiro ZIP non é válido, atopouse un nome de entrada baleiro."
+
+#: kzip.cpp:1034
+#, qt-format
+msgctxt "KZip|"
+msgid "File %1 is in folder %2, but %3 is actually a file."
+msgstr "O ficheiro %1 está no cartafol %2, pero %3 é en realidade un ficheiro."
+
+#: kzip.cpp:1045
+msgctxt "KZip|"
+msgid "Could not seek to next entry"
+msgstr "Non foi posíbel mover o punto de lectura á seguinte entrada."
+
+#: kzip.cpp:1074
+msgctxt "KZip|"
+msgid "Not a ZIP file, no Local File Header found."
+msgstr "Non é un ficheiro ZIP, non se atopou unha cabeceira de ficheiro local."
+
+#: kzip.cpp:1078
+#, qt-format
+msgctxt "KZip|"
+msgid "Invalid ZIP file. Unrecognized header at offset %1"
+msgstr ""
+"O ficheiro ZIP non é válido. Hai unha cabeceira descoñecida no punto %1."
+
+#: kzip.cpp:1105
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not seek to next file header: %1"
+msgstr ""
+"Non foi posíbel mover o punto de lectura á seguinte cabeceira de ficheiro: %1"
+
+#: kzip.cpp:1132 kzip.cpp:1142 kzip.cpp:1324
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write file header: %1"
+msgstr "Non foi posíbel escribir na cabeceira do ficheiro: %1"
+
+#: kzip.cpp:1154
+#, fuzzy, qt-format
+#| msgctxt "KZip|"
+#| msgid "Could not seek to next file header: %1"
+msgctxt "KZip|"
+msgid "Could not seek to Zip64 extra field: %1"
+msgstr ""
+"Non foi posíbel mover o punto de lectura á seguinte cabeceira de ficheiro: %1"
+
+#: kzip.cpp:1162
+#, fuzzy, qt-format
+#| msgctxt "KZip|"
+#| msgid "Could not seek to file compressed size"
+msgctxt "KZip|"
+msgid "Could not write Zip64 compressed size: %1"
+msgstr ""
+"Non foi posíbel mover o punto de lectura ao tamaño comprimido do ficheiro."
+
+#: kzip.cpp:1367
+#, fuzzy, qt-format
+#| msgctxt "KZip|"
+#| msgid "Could not write central dir record: %1"
+msgctxt "KZip|"
+msgid "Could not write Zip64 EOCD record: %1"
+msgstr "Non foi posíbel escribir o rexistro do cartafol central: %1"
+
+#: kzip.cpp:1386
+#, fuzzy, qt-format
+#| msgctxt "KZip|"
+#| msgid "Could not write file header: %1"
+msgctxt "KZip|"
+msgid "Could not write Zip64 EOCD locator: %1"
+msgstr "Non foi posíbel escribir na cabeceira do ficheiro: %1"
+
+#: kzip.cpp:1448
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not write central dir record: %1"
+msgstr "Non foi posíbel escribir o rexistro do cartafol central: %1"
+
+#: kzip.cpp:1484
+msgctxt "KZip|"
+msgid "Application error: ZIP file must be open before being written into"
+msgstr ""
+"Erro da aplicación: o ficheiro ZIP ten que abrirse primeiro para poder "
+"escribir nel."
+
+#: kzip.cpp:1490
+msgctxt "KZip|"
+msgid "Application error: attempted to write into non-writable ZIP file"
+msgstr ""
+"Erro da aplicación: intentou escribir nun ficheiro ZIP que non permite "
+"escritura."
+
+#: kzip.cpp:1496
+msgctxt "KZip|"
+msgid "Cannot create a device. Disk full?"
+msgstr "Non é posíbel crear un dispositivo. Está cheo o disco?"
+
+#: kzip.cpp:1502
+msgctxt "KZip|"
+msgid "Cannot seek in ZIP file. Disk full?"
+msgstr ""
+"Non é posíbel mover a posición de lectura no ficheiro ZIP. Está cheo o disco?"
+
+#: kzip.cpp:1658
+msgctxt "KZip|"
+msgid "Could not write to the archive. Disk full?"
+msgstr "Non foi posíbel escribir no arquivo. Está cheo o disco?"
+
+#: kzip.cpp:1677
+#, qt-format
+msgctxt "KZip|"
+msgid "Could not open compression device: %1"
+msgstr "Non foi posíbel abrir o dispositivo de compresión: %1"
+
+#: kzip.cpp:1760
+msgctxt "KZip|"
+msgid "No file or device"
+msgstr "Non hai nin ficheiro nin dispositivo."
+
+#: kzip.cpp:1777
+#, fuzzy, qt-format
+#| msgctxt "KZip|"
+#| msgid "Error writing data: %1"
+msgctxt "KZip|"
+msgid "Error writing data chunk: %1"
+msgstr "Produciuse un erro ao escribir os datos: %1"
+
+#: kzip.cpp:1790
+#, qt-format
+msgctxt "KZip|"
+msgid "Error writing data: %1"
+msgstr "Produciuse un erro ao escribir os datos: %1"
+
+#~ msgctxt "KZip|"
+#~ msgid "Invalid ZIP file. Unexpected end of file."
+#~ msgstr "O ficheiro ZIP non é válido. O fin do ficheiro foi inesperado."

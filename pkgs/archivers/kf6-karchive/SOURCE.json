@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://download.kde.org/stable/frameworks/6.32/karchive-6.32.0.tar.xz",
+ "sha256": "30687d9be0aea05a4ef887212abd91d7c4337cb9f166610f98eac2b01407fb1f",
+ "strip_prefix": "karchive-6.32.0",
+ "version": "6.32.0",
+ "license": "",
+ "origin": "archivers/kf6-karchive",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c8e241aa60f809b47bb00051e58434997bb8a00738a6095a45a195963e40239a"
+}

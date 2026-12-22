@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/qttools-everywhere-src-6.11.3.tar.xz",
+ "sha256": "524ca79ee653fa36d4644ce66a5c0825930ee2550ff1d0987e703a66fd6c61ec",
+ "strip_prefix": "qttools-everywhere-src-6.11.3",
+ "version": "6.11.3",
+ "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+ "origin": "devel/qt6-tools (daemonarchy-ports eaf559d3b573a0936f66a261b264234de4fb0b22)",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-QTBUG-144620",
+  "patches/patch-configure.cmake",
+  "patches/patch-src_qdoc_cmake_QDocConfiguration.cmake"
+ ],
+ "result_digest": "b9218b2b951de18501f208287d5375af688ccf901de983897abfd0c2ad874558"
+}

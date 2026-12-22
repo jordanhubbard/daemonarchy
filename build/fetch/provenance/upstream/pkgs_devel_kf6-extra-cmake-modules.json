@@ -1,0 +1,11 @@
+{
+ "url": "https://download.kde.org/stable/frameworks/6.32/extra-cmake-modules-6.32.0.tar.xz",
+ "version": "6.32.0",
+ "license": "",
+ "origin": "devel/kf6-extra-cmake-modules",
+ "package": "//pkgs/devel/kf6-extra-cmake-modules",
+ "tarball_sha256": "305f4e2b82eb073be6ac3e50ace85578b3c0c409be262ccc51d445449e3d9312",
+ "imported_patches": [],
+ "result_digest": "2e0a757cfc3481f8ba332e65a521623373d4ce4ca6e0abeac55759a5f1616d05",
+ "dropped_build_files": []
+}

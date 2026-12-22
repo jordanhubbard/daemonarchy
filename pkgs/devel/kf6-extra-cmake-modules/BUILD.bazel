@@ -1,0 +1,28 @@
+# KDE extra-cmake-modules 6.32.0, unpacked in src/ (SOURCE.json); CMake modules only, staged under /usr/share/ECM.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "kf6-extra-cmake-modules",
+    aliases = ["kf6-extra-cmake-modules"],
+    build_system = "cmake",
+    cmd = """
+set -eu
+PATH="$PATH:/usr/local/bin"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/ecm-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+cp -R pkgs/devel/kf6-extra-cmake-modules/src "$W/src"
+mkdir "$W/b"
+cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF -DBUILD_HTML_DOCS=OFF -DBUILD_MAN_DOCS=OFF -DBUILD_QTHELP_DOCS=OFF >"$W/cmake.log" 2>&1 || { tail -40 "$W/cmake.log"; exit 1; }
+DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/install.log"; exit 1; }
+""",
+    origin = "devel/kf6-extra-cmake-modules",
+    owner = "kf6-extra-cmake-modules",
+    pname = "kf6-extra-cmake-modules",
+    srcs = glob(["src/**"]),
+    stratum = "system",
+    version = "6.32.0",
+)
