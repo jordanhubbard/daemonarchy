@@ -17,9 +17,9 @@ export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload 
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
-sed 's|^#!/bin/bash|#!/usr/local/bin/bash|' "$S/hooks/owe-idle" > "$STAGE_OUT/usr/bin/owe-idle"; chmod 0555 "$STAGE_OUT/usr/bin/owe-idle"
+sed 's|^#!/bin/bash|#!/usr/bin/bash|' "$S/hooks/owe-idle" > "$STAGE_OUT/usr/bin/owe-idle"; chmod 0555 "$STAGE_OUT/usr/bin/owe-idle"
 mkdir -p "$STAGE_OUT/usr/share/owe"
-sed 's|^#!/bin/bash|#!/usr/local/bin/bash|' "$S/hooks/theme-set.d/10-owe-sync" > "$STAGE_OUT/usr/share/owe/10-owe-sync"; chmod 0444 "$STAGE_OUT/usr/share/owe/10-owe-sync"
+sed 's|^#!/bin/bash|#!/usr/bin/bash|' "$S/hooks/theme-set.d/10-owe-sync" > "$STAGE_OUT/usr/share/owe/10-owe-sync"; chmod 0444 "$STAGE_OUT/usr/share/owe/10-owe-sync"
 mkdir -p "$STAGE_OUT/usr/share/examples/owe"
 install -m 0444 "$S/config/config.toml" "$STAGE_OUT/usr/share/examples/owe/config.toml"
 
