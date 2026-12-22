@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/KhronosGroup/SPIRV-LLVM-Translator/tar.gz/v21.1.12",
+ "sha256": "3bfb60cf3d6639e1524884c6ffdc33e4b3f29e784fe9ec3bf5bbfcb01049d3eb",
+ "strip_prefix": "SPIRV-LLVM-Translator-21.1.12",
+ "version": "21.1.12",
+ "license": "Apache-2.0 WITH LLVM-exception",
+ "origin": "devel/spirv-llvm-translator",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "8ff2c9bec54e19351134a16ec1e1bc3167a01de72f96b4b158812ec538520c66",
+ "note": "SPIRV-Headers 575b6512579ebde466ed3dfc04e413439d14d95d (codeload tarball sha256 775ee89eb77d067df3f5736e2b4bb2f5f3e39ead915f11f3d366139dcb42209d) unpacked into src/projects/SPIRV-Headers, as the port does; its Bazel files (BUILD.bazel, MODULE.bazel, WORKSPACE) are removed so the nested tree is not a Bazel sub-package"
+}
