@@ -49,8 +49,8 @@ cc_library(
 
 cc_library(
     name = "dnix",
-    srcs = ["apps.cc", "hash.cc", "ed25519.cc", "json.cc", "dist.cc", "http.cc", "layout.cc", "generation.cc"],
-    hdrs = ["apps.h", "hash.h", "ed25519.h", "json.h", "dist.h", "http.h", "layout.h", "generation.h"],
+    srcs = ["apps.cc", "plan.cc", "pkgcmd.cc", "pkgmain.cc", "repo.cc", "hash.cc", "ed25519.cc", "json.cc", "dist.cc", "http.cc", "layout.cc", "generation.cc"],
+    hdrs = ["apps.h", "plan.h", "pkgcmd.h", "repo.h", "hash.h", "ed25519.h", "json.h", "dist.h", "http.h", "layout.h", "generation.h"],
     copts = ["-std=c++20", "-Wall"] + _TLS_COPTS,
     deps = [":zstd_decode", ":tls_headers"],
     visibility = ["//visibility:public"],
@@ -59,6 +59,27 @@ cc_library(
 cc_binary(
     name = "dnix_cli",
     srcs = ["main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":dnix"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    visibility = ["//visibility:public"],
+)
+
+# The package manager: daemonarchy-pkg (installed with a link named pkg, the pkg(8) compatible subset) and its privileged helper.
+cc_binary(
+    name = "daemonarchy-pkg",
+    srcs = ["main_pkg.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":dnix"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    visibility = ["//visibility:public"],
+)
+
+cc_binary(
+    name = "daemonarchy-pkg-helper",
+    srcs = ["main_helper.cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = [":dnix"],
     linkopts = _LINKOPTS,
@@ -104,4 +125,14 @@ cc_test(
     deps = [":dnix", ":tls_headers"],
     linkopts = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS + ["//pkgs/libc/libthr:libthr.so.3"])[0], "//conditions:default": ["-lpthread"]}),
     additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS + ["//pkgs/libc/libthr:libthr.so.3"])[1], "//conditions:default": []}),
+)
+
+cc_test(
+    name = "pkg_test",
+    srcs = ["pkg_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    data = glob(["testdata/dist/**"]) + ["testdata/SET", "testdata/SET2", "testdata/SET3", "testdata/KEY", "testdata/BADKEY"],
+    deps = [":dnix"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
 )

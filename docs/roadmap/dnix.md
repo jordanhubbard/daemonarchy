@@ -1,9 +1,9 @@
 # dnix: the Nix/DIST-001 package client (C++)
 
-- **Status:** active (A, B, http(s) sources and applications implemented; see "Order")
+- **Status:** active (A to D implemented; see "Order")
 - **Owning queue item:** [INSTALL-001](active-work.md#install-001--the-daemonarchy-17-installer-install-nix-package-sets-onto-a-new-system)
 - **Operator decisions (2026-12-21):** everything gets a Nix back-end: `daemonarchy-pkg` (CLI and window) replaces its pkg(8) path with this client and the installer shares the code; no separate user-facing installer verb. Built-in software is C or C++ (Lua first-class for dynamic behaviour); Python must not be required at install time or run time on a default install; set-building tools (`build/dist/dist.py`, `mkdist`, `mkset`) are builder-side and stay Python for now, with the client format kept stable.
-- **Files:** `pkgs/sysutils/daemonarchy-pkg/dnix/` (`hash`, `ed25519`, `json`, `dist`, `http`, `apps`, `layout`, `main`, `dnix_test.cc`, `testdata/`)
+- **Files:** `pkgs/sysutils/daemonarchy-pkg/dnix/` (`hash`, `ed25519`, `json`, `dist`, `http`, `apps`, `repo`, `plan`, `pkgcmd`, `pkgmain`, `layout`, `main`, `dnix_test.cc`, `testdata/`)
 
 ## What exists
 
@@ -60,10 +60,24 @@ The builder side is `build/closure/mkdist.py apps NAME... --arch A --index FILE 
 
 `apps_test` (Linux aarch64; 61 checks): the catalog (signed, unsigned, wrong key, edited after signing, wrong architecture, missing requirement, duplicate, bad name or digest, a second source), search, install with requirements, already installed, refusals leaving the generation as it was, upgrade through a newer catalog, rollback, remove and its refusal, the same generation again after a reinstall. `build/tests/test_manifest.py` covers `mkdist apps`.
 
+## The package manager: daemonarchy-pkg, the pkg shim and the helper (PR D)
+
+`daemonarchy-pkg` (C++, `pkgcmd.cc`, `pkgmain.cc`) is the command line over the library: `search`, `list [--installed]`, `info`, `plan ACTION NAME...` (the dry run, with its identity), `install`, `remove`, `upgrade` (`-y` runs, `-n` only shows, a terminal is asked), `rollback [--to N]`, `generations`, `verify`, `gc`, `repos`, `gui` (the window, stage E). Everything has `--json`. Changing the system needs root (`doas daemonarchy-pkg ...`), or another `--root`.
+
+**Repository configuration** is `/etc/daemonarchy/repos.json` (`daemonarchy-repos/1`: `sources`, `keys`, `allow_unsigned_dev`, `cafile`; public keys only, no private key is read or written anywhere). Without the file the keys default to the installer's own record, `trusted-public-keys` of `/etc/nix/nix.conf`, and there are no sources; `--from` and `--key` on the command line replace the sources and add keys. A source of `discover` (the installer's peer discovery) is reported and not read. The privileged side reads the file only when root owns it and others cannot write it or its directory.
+
+**A plan** is what a run would do, computed without changing anything: items (install, upgrade or remove, requirements first), sizes from the catalog, the generation and catalog digest it was made for, and an identity (SHA-256 of that description). The window shows a plan and the user approves it by identity; `daemonarchy-pkg-helper ACTION --identity ID NAME...` (root) recomputes the plan from the current state and runs it only when the identity is the same, so what runs is what was shown; names must match `[A-Za-z0-9][A-Za-z0-9_.+,~-]*` (never an option). Output is the installer's event vocabulary: `@@phase install`, `@@plan` (`daemonarchy/install-plan@1`), the log lines, and always one last `@@result` (`daemonarchy/gui-result@1`). Exit status: 0 done, 1 failed, 3 refused (the plan changed, or nothing to do), 4 a signature is missing, 5 the sources could not be read; for 3, 4 and 5 nothing has changed. As root the helper accepts no `--root`, `--config` or `--arch`: root never loads what a user names. `daemonarchy-pkg-helper refresh` has nothing to do (the catalog is read from the sources on every run) and says so.
+
+**The pkg(8) shim**: the same binary run as `pkg` answers `install`, `delete`/`remove`, `upgrade`, `search`, `update` (nothing to refresh), `version`, `info` (`-e NAME` by exit status, without a name the installed list, `NAME` one entry) and `query FORMAT NAME` with `%n`, `%v` and `%n-%v` for an installed app; `-r ROOT`, `-y`, `-n` and the options that mean nothing here (`-o X=Y`, `-q`, `-f`, ...) are accepted. Every other verb or format fails with a message naming daemonarchy-pkg, not silently: `repo`, `fetch`, `rquery`, `query -F` and the other formats are the builder and 1.6 installer's uses of pkg(8) that the Nix distribution replaces (see [pkg-shim-contract.md](pkg-shim-contract.md)).
+
+**Install layout** (`build/nix/world/comp_hand.bzl`): `usr/bin/daemonarchy-pkg`, `usr/bin/pkg` (a link), `usr/bin/dnix_cli` with the link `usr/bin/dnix`, and `usr/libexec/daemonarchy-pkg-helper`. The three programs are `//:world` members, so `dnix_cli` is out of `build/world_exclusions.txt`. The Python `daemonarchy_pkg` modules, its launchers and its pkg(8)-based helper stay until the window is replaced (stage E), since the window uses them.
+
+`pkg_test` (68 checks): the configuration (read, write, the installer's keys, refusals, `discover`, a privileged reader refusing a file root does not own), search, list, info, repos and generations, plans and their identity (the same plan gives the same identity; another does not), the command line asking first, `-n`, the helper's contract (a wrong identity runs nothing, malformed names and options are refused, events and result, the result last, run again gives nothing to do), the shim verbs and its refusals, remove with its requirement refusal, upgrade through a newer catalog, rollback, gc.
+
 ## Not yet
 
-- The repository configuration under `/etc` (catalog, source URLs, trusted public keys; no private keys), the `pkg` shim, the C++ root helper, the window, then the installer engine in C++ on this library. The Python installer stays until the C++ one passes the same QEMU end-to-end on both CPUs.
+- The window, then the installer engine in C++ on this library. The Python installer stays until the C++ one passes the same QEMU end-to-end on both CPUs.
 
 ## Order
 
-A: library and CLI (merged #800). B: generations, rollback, remove, upgrade, list, info, gc (merged #815). http(s) sources (#853). C (applications, optional components): optional components (Kerberos, MTA, `share/mk`, optional desktop entries) from the manifests' `optional` and component lists. D: `daemonarchy-pkg` CLI and the `pkg` shim on dnix, the C++ root helper. E: the window (GTK4 in C++; check that GTK4 is a default desktop dependency), then the registration step once `sysutils/nix` is converted. F: the installer engine in C++.
+A: library and CLI (merged #800). B: generations, rollback, remove, upgrade, list, info, gc (merged #815). http(s) sources (#853). C (applications, optional components; merged #864). D: `daemonarchy-pkg` CLI, the `pkg` shim, `/etc` repository configuration, plans and the C++ root helper. E: the window (GTK4 in C++; check that GTK4 is a default desktop dependency), then the registration step once `sysutils/nix` is converted. F: the installer engine in C++.
