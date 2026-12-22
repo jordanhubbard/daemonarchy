@@ -1,0 +1,11 @@
+{
+ "url": "https://xcb.freedesktop.org/dist/xcb-util-renderutil-0.3.10.tar.xz",
+ "version": "0.3.10",
+ "license": "MIT",
+ "origin": "x11/xcb-util-renderutil",
+ "package": "//pkgs/x11/xcb-util-renderutil",
+ "tarball_sha256": "3e15d4f0e22d8ddbfbb9f5d77db43eacd7a304029bf25a6166cc63caa96d04ba",
+ "imported_patches": [],
+ "result_digest": "d10436eb68569c42701b1d7fd91a7596c47cae5cb900f59b46b2c3e33b5c8e45",
+ "dropped_build_files": []
+}

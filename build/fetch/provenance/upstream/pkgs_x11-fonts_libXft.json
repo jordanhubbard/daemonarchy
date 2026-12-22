@@ -1,0 +1,11 @@
+{
+ "url": "https://www.x.org/releases/individual/lib/libXft-2.3.9.tar.xz",
+ "version": "2.3.9",
+ "license": "MIT",
+ "origin": "x11-fonts/libXft",
+ "package": "//pkgs/x11-fonts/libXft",
+ "tarball_sha256": "60a25b78945ed6932635b3bb1899a517d31df7456e69867ffba27f89ff3976f5",
+ "imported_patches": [],
+ "result_digest": "93dec54a252927882dbe3f961293f2aac1f36cc116a65a8a6605b1d47d424310",
+ "dropped_build_files": []
+}
