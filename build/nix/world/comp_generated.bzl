@@ -2649,18 +2649,6 @@ COMPONENTS = [
         },
     },
     {
-        "dir": "pkgs/drivers/kgssapi",
-        "files": {
-            "//pkgs/drivers/kgssapi:kgssapi": "boot/modules:555",
-        },
-    },
-    {
-        "dir": "pkgs/drivers/kgssapi_krb5",
-        "files": {
-            "//pkgs/drivers/kgssapi_krb5:kgssapi_krb5": "boot/modules:555",
-        },
-    },
-    {
         "dir": "pkgs/drivers/khelp/h_ertt",
         "files": {
             "//pkgs/drivers/khelp/h_ertt:h_ertt": "boot/modules:555",
