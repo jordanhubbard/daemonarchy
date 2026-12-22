@@ -204,6 +204,34 @@ What does not exist yet: the `bsddialog` prompter was tested against a fake, not
 was run only from a machine that already had a set built from itself, not from an installer medium; `//tests:installer_*` were not run under Bazel.
 The kernel and modules on the ESP assume the BOOT-001 decisions (preloaded ZFS modules, entry size) that are still open.
 
+### Image assembly: the thinnest path to a bootable 1.7 image (plan, 2026-12-21; nothing below is built yet)
+
+Where it stands: the e2e boots (aarch64 and amd64) install a set made by `installer-e2e.py mkset` from an **installed host tree**, with the
+host's 1.6 kernel and loader. The 1.7 pieces that exist as Bazel outputs are the native `//:world` members, `dnix`, the C++ installer engine,
+and the C++ visual and extension binaries (`system/visual`, `system/extensions`, `system/installer-ui`, `system/gpu-report`). What is missing is
+a Bazel path from those outputs to a set the installer reads, and a boot substrate. The plan keeps the installer and set format as they are and
+replaces only the input of `mkset`.
+
+1. **Package the C++ outputs (small).** Wrap each of `dnix`/`dnix_cli`, `daemonarchy-install`, the `davisual` programs, the extension tools and the
+   installer UI in `daemonarchy_pkg` (`build/rules/pkg.bzl`), with the destination modes and `owner` rows (`o` rows, #894) they need. They then flow
+   through `nix_pkg` (`build/nix/defs.bzl`) like every other package. No new rule.
+2. **A set from Bazel outputs, not from Nix (the thin part).** `//:world` members and the packages from step 1 already carry `install-manifest`
+   rows. Add one Bazel rule, `dist_set`, that reads the `PkgOutputInfo` closure of a profile's manifest and writes the set the installer expects
+   (store directories plus the signed index) by reusing the set writer that `installer-e2e.py mkset` uses (`mkset.make_package` plus the set packer), with an
+   unsigned development mode (dnix already accepts `unsigned-dev` sets) and a signing step kept outside the build (keys never enter Bazel). This replaces `scripts/nix-set-export.sh` and
+   needs no Nix on the builder; Nix store paths stay the naming scheme, so dnix and the installer are unchanged.
+3. **Boot substrate: reuse before replacing.** Take the loader, `loader.conf` and the 1.6 kernel and modules from the existing release set, exactly
+   as the e2e already does, and install the 1.7 set over it. That gives a bootable 1.7 userland first. Replacing the kernel with `//:world`'s
+   kernel and the loader with `pkgs/boot` outputs is a second, separate step (BOOT-001 decisions still open), taken only after step 4 is green.
+4. **Prove it with the existing e2e.** `installer-e2e.py install --source set` and `boot` on aarch64 (Linux/KVM host) and amd64 (madmax VM), with
+   `--engine` the C++ binary built by Bazel. Acceptance: login banner, the installed files verify clean against the recorded manifests, the visual and extension binaries present with the
+   right modes and `davisual` runnable on the serial console, `dnix generations` shows one generation.
+5. **Order and size.** Step 1 and 2 are each one PR; step 3 is wiring in the e2e (no new code in the installer); step 4 is the receipt. The full
+   default closure (about a thousand packages) is run only after the small profile boots; image size and copy time are measured then.
+
+Not in this plan: the desktop profile, the binary cache and p2p source, upgrades and removal, installer-medium boots, bsddialog on a real terminal.
+Open question for the operator: whether the first bootable 1.7 image may keep the 1.6 kernel and loader (step 3) or must carry the 1.7 kernel.
+
 ### Distribution manifests (operator directive 2026-12-21; schema DIST-002)
 
 Manifests are first-class: a release engineer defines any manifest and its set, and the installer consumes it at install time
