@@ -14,6 +14,7 @@
 #include <random>
 #include <sstream>
 
+#include "source.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/dist.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/generation.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
@@ -90,6 +91,8 @@ std::vector<std::string> strs(const Json &p, const char *k) {
 }
 std::string set_dir(const std::string &target, const std::string &digest) { return join(join(target, SETS), digest); }
 
+}  // namespace
+
 std::vector<std::string> expand_sources(const std::vector<std::string> &specs) {
   std::vector<std::string> out;
   for (auto &s : specs) {
@@ -108,6 +111,8 @@ std::vector<std::string> expand_sources(const std::vector<std::string> &specs) {
   if (out.empty()) throw StepError("no source for the set: the configuration lists none and discovery found no peer");
   return out;
 }
+
+namespace {
 
 std::string status_for(Context &ctx) { auto it = ctx.facts.find("signature"); return it == ctx.facts.end() ? "" : it->second; }
 
@@ -397,6 +402,27 @@ void h_verify(Context &ctx, const Json &p) {
   }
 }
 
+// The old ports and src path view, generated from the installed monorepo's taxonomy map (never from a layout written here).
+void h_compat_links(Context &ctx, const Json &p) {
+  std::string path = join(join(S(p, "target"), "usr/src"), S(p, "map"));
+  std::vector<MapRow> rows;
+  if (!is_file(path)) {
+    ctx.say("no taxonomy map at /usr/src/" + S(p, "map") + ": no compatibility links");
+    return;
+  }
+  try {
+    rows = parse_map(read_file(path));
+    LinkReport rep = regenerate(S(p, "target"), rows);
+    std::string skipped;
+    for (auto &kv : rep.skipped) skipped += (skipped.empty() ? "" : ", ") + kv.first + " " + std::to_string(kv.second);
+    ctx.say(std::to_string(rep.made.size()) + " compatibility links (skipped: " + (skipped.empty() ? "none" : skipped) + ")");
+    for (auto &c : rep.conflicts) ctx.say("compatibility link NOT made, " + c.second + ": " + c.first);
+    if (rep.exclude) ctx.say("the links are listed in .git/info/exclude");
+  } catch (const MapError &e) {
+    throw StepError(e.what());
+  }
+}
+
 }  // namespace
 
 void run_action(Context &ctx, const std::string &name, const Json &p) {
@@ -412,6 +438,7 @@ void run_action(Context &ctx, const std::string &name, const Json &p) {
   else if (name == "write-crash-settings") h_crash(ctx, p);
   else if (name == "create-accounts") h_accounts(ctx, p);
   else if (name == "verify-install") h_verify(ctx, p);
+  else if (name == "compat-links") h_compat_links(ctx, p);
   else throw StepError("no handler for action " + name);
 }
 

@@ -23,6 +23,24 @@ def blob(tag, n):
     return out[:n]
 
 
+def mf(name="desktop", **kw):
+    d = {"format": "daemonarchy-manifest/1", "name": name, "version": "1.7.0", "title": name.title(), "description": "The %s system." % name,
+         "arches": ["amd64", "aarch64"], "installer": {"min_disk_gib": 16, "min_ram_mib": 2048}, "roots": [{"ref": "world:members"}]}
+    d.update(kw)
+    return d
+
+
+def digest_of(data):
+    body = {k: v for k, v in data.items() if k != "signatures"}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def signed(data, seed=t.SEED, key="rel-1"):
+    d = dict(data)
+    d["signatures"] = [t.sigtext(key, seed, ("daemonarchy-dist-manifest/1 %s" % digest_of(d)).encode())]
+    return d
+
+
 def build(tmp, name, with_kernel=True, extra=None, **kw):
     base = os.path.join(tmp, name)
     store = os.path.join(base, "src-store")
@@ -65,6 +83,23 @@ try:
     build(tmp, "nokernel", with_kernel=False)
     build(tmp, "extra", extra="extra")
     build(tmp, "evil", extra="evil", signer="other-1")
+    m = mf()
+    md = digest_of(m)
+    bind = {"manifest": {"name": "desktop", "version": "1.7.0", "digest": md}}
+    build(tmp, "man-bound", meta=bind)
+    build(tmp, "man-other", meta={"manifest": {"name": "desktop", "version": "1.7.0", "digest": "ee" * 32}})
+    build(tmp, "man-dev", sign_set=False, sign_paths=False, meta=bind)
+    mdir = os.path.join(OUT, "man")
+    os.makedirs(mdir)
+    other = bytes([9]) * 32
+    tampered = signed(m)
+    tampered["title"] = "changed"
+    docs = {"desktop.json": m, "desktop.signed.json": signed(m), "desktop.otherkey.json": signed(m, other, "other"), "desktop.badsig.json": signed(m, other, "rel-1"),
+            "desktop.tampered.json": tampered, "evil.json": mf("desktop", title="Evil")}
+    for fn, doc in docs.items():
+        open(os.path.join(mdir, fn), "w").write(json.dumps(doc))
+    open(os.path.join(mdir, "DIGEST"), "w").write(md)
+    open(os.path.join(mdir, "EVIL_DIGEST"), "w").write(digest_of(docs["evil.json"]))
     open(os.path.join(OUT, "KEY"), "w").write(t.keytext("rel-1") + "\n")
 finally:
     for r, ds, fs in os.walk(tmp):

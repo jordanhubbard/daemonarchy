@@ -1,0 +1,1 @@
+{"format": "daemonarchy-manifest/1", "name": "desktop", "version": "1.7.0", "title": "Evil", "description": "The desktop system.", "arches": ["amd64", "aarch64"], "installer": {"min_disk_gib": 16, "min_ram_mib": 2048}, "roots": [{"ref": "world:members"}]}

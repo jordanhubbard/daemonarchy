@@ -1,0 +1,1 @@
+{"abi": "freebsd16.0-amd64-test", "arch": "amd64", "digest": "2f11a1ce69d43a97d5e15fba7dc6edec9139b00aeb1dc2ab79653b61ed500266", "name": "base", "nar_bytes": 98232, "paths": 3, "signature": "verified", "version": "1.7.0"}
