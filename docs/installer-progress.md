@@ -311,7 +311,7 @@ STATUS` prints the snapshots as JSON lines. The console screen, sound, charm and
 the debug-event reader are C++ programs in `system/installer-ui` (the Python
 `progress-dashboard.py`, `sound.py`, `charm.py` and `debug-events.py` are gone);
 `system/installer-ui/progress_model.h` is the C++ model with the same `@@` event
-contract. `progress-model.py` stays only until its last Python loader is ported.
+contract.  The Python `progress-model.py` is gone.
 
 An optional authenticated-acquisition journal uses the existing
 [package-engine event contract](https://github.com/jordanhubbard/daemonarchy/blob/feat/native-release-program/components/package-engine/interfaces/contract.md).

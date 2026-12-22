@@ -26,7 +26,6 @@ on:
       - 'scripts/test-loader.py'
       - 'tests/test-loader.py'
       - 'live-post.sh'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/progress-model.py'
       - 'overlay/usr/local/libexec/daemonarchy-installer/sound-setup'
       - 'overlay/usr/local/libexec/daemonarchy-installer/configurator'
       - 'overlay/usr/local/share/daemonarchy-installer/greeting/daemonarchy_greeting'
@@ -116,7 +115,6 @@ on:
       - 'scripts/test-loader.py'
       - 'tests/test-loader.py'
       - 'live-post.sh'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/progress-model.py'
       - 'overlay/usr/local/libexec/daemonarchy-installer/sound-setup'
       - 'overlay/usr/local/libexec/daemonarchy-installer/configurator'
       - 'overlay/usr/local/share/daemonarchy-installer/greeting/daemonarchy_greeting'
@@ -219,7 +217,7 @@ jobs:
         run: |
           bash -n overlay/usr/local/libexec/daemonarchy-installer/dashboard overlay/usr/local/libexec/daemonarchy-installer/install
           bash -n overlay/usr/local/libexec/daemonarchy-installer/install-screen overlay/usr/local/libexec/daemonarchy-installer/remote-debug overlay/usr/local/libexec/daemonarchy-installer/install-failed
-          python3 -m py_compile overlay/usr/local/libexec/daemonarchy-installer/progress-model.py scripts/installer-visuals-demo.py scripts/scrub-install-log.py
+          python3 -m py_compile scripts/installer-visuals-demo.py scripts/scrub-install-log.py
           bash -n overlay/usr/local/libexec/daemonarchy-installer/sound-setup overlay/usr/local/libexec/daemonarchy-installer/configurator overlay/usr/local/libexec/daemonarchy-installer/launch
           sh -n overlay/usr/local/libexec/daemonarchy-installer/sound overlay/usr/local/libexec/daemonarchy-installer/charm overlay/usr/local/share/daemonarchy-installer/greeting/daemonarchy_greeting
           for view in pkg-events; do python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "overlay/usr/local/libexec/daemonarchy-installer/$view"; done
