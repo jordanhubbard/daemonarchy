@@ -25,6 +25,10 @@ struct UpdateConfig {
   bool drain = true;
 };
 
+// The release this process is: install_root/current/VERSION (after an update install), else a VERSION file in the directory
+// of the executable (a host that runs straight from a deploy directory, e.g. ~/farmd/bin), else the version built in.
+std::string running_version(const std::string& install_root);
+
 constexpr int kRestartStatus = 75;
 constexpr const char* kUpdateNamespace = "farmd-update@daemonarchy";
 

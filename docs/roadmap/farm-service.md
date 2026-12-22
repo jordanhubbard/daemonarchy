@@ -250,7 +250,7 @@ private LAN with one administrator: `update.allowed_signers` (an ssh allowed-sig
 
 A bundle is a ustar tar with `VERSION`, `farmd` and (optionally) `farmctl` at its top level; `farmd bundle OUT --version V
 --farmd BIN [--farmctl BIN]` writes one, and `farmd bundle-check BUNDLE [--version V] [--pins F | --allowed-signers F --sig F]` runs the
-updater's own checks (verification, hardened extraction, VERSION, the new farmd's selftest) without installing. Two ways in: **pull** (`update.url`, an `http://` URL or a local directory holding
+updater's own checks (verification, hardened extraction, VERSION, the new farmd's selftest) without installing. The version a node reports is the installed update's (`install_root/current/VERSION`), else a `VERSION` file beside the executable (`farmd-deploy.sh` copies one from BINDIR when present), else the version built in (`version.hpp`, now 1.7.3). Two ways in: **pull** (`update.url`, an `http://` URL or a local directory holding
 `latest.json` `{"version":"V"}`, `farmd-V.tar` and, with signatures, `farmd-V.tar.sig`; checked every `update.interval`
 seconds or by `POST /v1/update/check`) and **admin push** (`POST /v1/update/push`, body = the bundle, headers
 `X-Farmd-Version` and, with signatures, base64 `X-Farmd-Signature`; admin scope). `GET /v1/update` reports the state.
