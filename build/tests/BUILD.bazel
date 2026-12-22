@@ -433,6 +433,8 @@ sh_test(
         "//pkgs/security/sshd:sshd",
         "//pkgs/security/sshd-session:sshd-session",
         "//pkgs/security/sshd-auth:sshd-auth",
+    ],
+)
 
 sh_test(
     name = "gen_nix_components_test",
