@@ -1,5 +1,5 @@
-// progress-dashboard: the installer's progress view. This build implements the plain (serial, non-interactive)
-// view, the final summary and the exit-file protocol; the full-screen view is added on //system/visual.
+// progress-dashboard: the installer's progress view. The plain (serial) view and the full-screen view (fullscreen.cc, on //system/visual),
+// the final summary and the exit-file protocol.
 #include <unistd.h>
 
 #include <csignal>
@@ -11,6 +11,8 @@
 
 #include "dashboard.h"
 #include "activity.h"
+#include "fullscreen.h"
+#include "sound.h"
 
 using namespace dainstall;
 
@@ -64,9 +66,28 @@ int main(int argc, char **argv) {
   }
   signal(SIGINT, on_signal); signal(SIGTERM, on_signal); signal(SIGHUP, on_signal);
   Monitor monitor(pos[0], pos[1], events, pins, monotonic_now, wall_now, expect);
-  if (!getenv("DAEMONARCHY_ACTIVITY") || strcmp(getenv("DAEMONARCHY_ACTIVITY"), "off"))
-    attach_activity(monitor, std::make_shared<Activity>(std::shared_ptr<CounterSource>(counters())));
+  std::shared_ptr<Activity> activity_ptr;
+  if (!getenv("DAEMONARCHY_ACTIVITY") || strcmp(getenv("DAEMONARCHY_ACTIVITY"), "off")) {
+    activity_ptr = std::make_shared<Activity>(std::shared_ptr<CounterSource>(counters()));
+    attach_activity(monitor, activity_ptr);
+  }
+  const char *term = getenv("TERM");
+  bool interactive = style != "plain" && isatty(1) && term && *term && strcmp(term, "dumb");
+  if (interactive) {
+    RunOptions ro;
+    ro.style = style; ro.summary_file = summary_file; ro.exit_file = exit_file; ro.log = pos[0];
+    bool done = false;
+    int rc = run_interactive(monitor, activity_ptr, ro, done);
+    if (!exit_file.empty() && done) {
+      { std::ofstream f(exit_file); f << rc << '\n'; }
+      if (getenv("TMUX")) (void)!system("tmux kill-session >/dev/null 2>&1");
+    }
+    return rc;
+  }
   std::string plain_style = style == "plain" ? "bars" : style;
+  std::unique_ptr<sound::Client> sclient;
+  std::unique_ptr<sound::Director> director;
+  try { sclient = std::make_unique<sound::Client>(sound::current_env()); director = std::make_unique<sound::Director>(*sclient); } catch (...) { director.reset(); }
   std::string previous;
   int code = 1;
   bool finished = false;
@@ -74,6 +95,13 @@ int main(int argc, char **argv) {
     for (;;) {
       if (g_signal) return 128 + g_signal;
       monitor.poll();
+      if (director) {
+        try {
+          ActivityValues *cur = activity_ptr && activity_ptr->current ? &*activity_ptr->current : nullptr;
+          static const std::map<std::string, double> none;
+          director->feed(monitor.events.rows, monitor.result.has_value(), cur, activity_ptr ? activity_ptr->peaks : none);
+        } catch (...) { director.reset(); }
+      }
       bool idle = monitor.idle_seconds() >= 5;
       auto stats = monitor.state.stats(monitor.state.timeline.rows(), monitor.result, monotonic_now());
       std::string key = monitor.state.key() + (idle ? "|i|" : "|a|") + (monitor.result ? std::to_string(*monitor.result) : "-");

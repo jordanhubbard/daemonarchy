@@ -58,8 +58,8 @@ cc_binary(
     name = "progress_dashboard",
     srcs = ["dashboard_main.cc"],
     copts = ["-std=c++20", "-Wall"],
-    deps = [":dashboard", ":activity"],
-    linkopts = _LINKOPTS,
+    deps = [":dashboard", ":activity", ":fullscreen", ":sound"],
+    linkopts = _LINKOPTS + ["-lpthread"],
     additional_linker_inputs = _LINK_INPUTS,
     visibility = ["//visibility:public"],
 )
@@ -185,6 +185,36 @@ cc_test(
     srcs = ["charm_test.cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = [":charm"],
+    linkopts = _LINKOPTS + ["-lpthread"],
+    additional_linker_inputs = _LINK_INPUTS,
+)
+
+cc_library(
+    name = "fullscreen",
+    srcs = ["fullscreen.cc"],
+    hdrs = ["fullscreen.h"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [
+        ":activity",
+        ":charm",
+        ":dashboard",
+        ":progress_model",
+        ":sound",
+        "//system/visual:davisual",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+cc_test(
+    name = "fullscreen_test",
+    srcs = ["fullscreen_test.cc"],
+    args = ["tests/fixtures/installer-progress"],
+    copts = ["-std=c++20", "-Wall"],
+    data = [
+        "//tests:fixtures/installer-progress/msi-install-1.4.1.log.xz",
+    ],
+    size = "medium",
+    deps = [":fullscreen"],
     linkopts = _LINKOPTS + ["-lpthread"],
     additional_linker_inputs = _LINK_INPUTS,
 )
