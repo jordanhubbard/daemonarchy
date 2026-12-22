@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/google/woff2/tar.gz/v1.0.2",
+ "sha256": "add272bb09e6384a4833ffca4896350fdb16e0ca22df68c0384773c67a175594",
+ "strip_prefix": "woff2-1.0.2",
+ "version": "1.0.2",
+ "license": "MIT",
+ "origin": "devel/woff2",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "23cab809f3f474ca707ca4da0cd1934b4fe31799bacaf89742a7d248421da696"
+}

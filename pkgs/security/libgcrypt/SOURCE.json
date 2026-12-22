@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://www.gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.12.4.tar.bz2",
+ "sha256": "d77f68f48879510e79a2f65977ccc68981781ea0923e5bdffac2a193ea3d660e",
+ "strip_prefix": "libgcrypt-1.12.4",
+ "version": "1.12.4",
+ "license": "LGPL-2.1-or-later",
+ "origin": "security/libgcrypt",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-mpi_config.links",
+  "patches/patch-tests_basic.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "12a45defe4b4da8719b6e5bc6b9a6a128e54b8e595841711ccfcb1cbfae4dcb1"
+}

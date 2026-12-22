@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://www.gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.61.tar.bz2",
+ "sha256": "7a85413f2bc354f4f8aa832b718af122e48965e9e0eb9012ee659c13c6385c93",
+ "strip_prefix": "libgpg-error-1.61",
+ "version": "1.61",
+ "license": "LGPL-2.1-or-later",
+ "origin": "security/libgpg-error",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_gpgrt-config.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f61b8888c5d411708d0c4b278779ab62e1e885c896012c95e5bd75a53a816246"
+}
