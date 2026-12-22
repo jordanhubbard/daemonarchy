@@ -3,8 +3,8 @@
 # (--enable-aws --enable-dateparse ... --with-ca-path=/etc/ssl/certs --without-ca-bundle) and the default options ALTSVC COOKIES DICT
 # FTP GOPHER HTTP IMAP IPFS MQTT NTLM OPENSSL POP3 PROXY RTSP SMTP STATIC TELNET TFTP THREADED_RESOLVER WEBSOCKET ZSTD, GSSAPI none.
 # First slice: the options whose libraries are not in the tree yet are left out and are listed here so they can be added as those
-# libraries land: HTTP2 (nghttp2), IDN (libidn2), LIBSSH2 (libssh2), PSL (libpsl), BROTLI (brotli).  HTTP/1.1 over TLS (OpenSSL), zlib
-# and zstd (the in-tree libprivatezstd, found through its pkg-config file) are in.  OpenSSL, zlib and zstd come from the in-tree roots.
+# libraries land: IDN (libidn2), LIBSSH2 (libssh2), PSL (libpsl), BROTLI (brotli).  HTTP/1.1 over TLS (OpenSSL), zlib
+# and zstd (the in-tree libprivatezstd, found through its pkg-config file) are in, and HTTP/2 through the in-tree libnghttp2.  OpenSSL, zlib and zstd come from the in-tree roots.
 # libcurl is built shared and static (STATIC).  No Python.
 load("//build/rules:pkg.bzl", "upstream_build")
 
@@ -32,7 +32,7 @@ command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
     --enable-headers-api --enable-hsts --enable-http-auth --enable-manual --enable-mime --enable-netrc --enable-openssl-auto-load-config \\
     --enable-progress-meter --enable-ssls-export --enable-typecheck --with-ca-path=/etc/ssl/certs --without-ca-bundle \\
     --without-fish-functions-dir --without-zsh-functions-dir \\
-    --with-openssl --with-zlib --with-zstd --without-brotli --without-nghttp2 --without-libidn2 --without-libssh2 --without-libssh \\
+    --with-openssl --with-zlib --with-zstd --without-brotli --with-nghttp2 --without-libidn2 --without-libssh2 --without-libssh \\
     --without-libpsl --without-gssapi --enable-alt-svc --enable-cookies --enable-dict --enable-ftp --enable-gopher --enable-http \\
     --enable-imap --enable-ipfs --enable-ipv6 --enable-mqtt --enable-ntlm --enable-pop3 --enable-proxy --enable-rtsp --enable-smtp \\
     --enable-telnet --enable-tftp --enable-websockets --enable-threaded-resolver --enable-static --enable-shared \\
@@ -49,6 +49,7 @@ fi
         "//pkgs/devel/libz:root",
         "//pkgs/devel/libzstd:root",
         "//pkgs/security/openssl:root",
+        "//pkgs/www/libnghttp2:libnghttp2",
     ],
     origin = "ftp/curl",
     owner = "curl",
