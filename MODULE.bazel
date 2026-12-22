@@ -82,3 +82,17 @@ http_file(
     sha256 = "287a8421f93e451a5d140ba2b73c81b038fe97cd8785865764313e40564e9a73",
     urls = ["https://static.rust-lang.org/dist/2026-11-27/rust-1.100.1-aarch64-unknown-freebsd.tar.xz"],
 )
+
+# Zig toolchain seed: the official 0.16.0 release tarballs for FreeBSD (ziglang.org), fetched by hash; //pkgs/lang/zig installs them.
+http_file(
+    name = "zig_amd64",
+    downloaded_file_path = "zig.tar.xz",
+    sha256 = "390379bfaf6b89b001c6bb4035b8fcbc5c12193fd9fd5048c3a0fe39e5d1cf72",
+    urls = ["https://ziglang.org/download/0.16.0/zig-x86_64-freebsd-0.16.0.tar.xz"],
+)
+http_file(
+    name = "zig_arm64",
+    downloaded_file_path = "zig.tar.xz",
+    sha256 = "0a441f50696a34cfb9f9a0b3c510fd49a56b18b364e03c26525cb7999959c969",
+    urls = ["https://ziglang.org/download/0.16.0/zig-aarch64-freebsd-0.16.0.tar.xz"],
+)

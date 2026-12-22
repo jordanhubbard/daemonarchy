@@ -1,0 +1,15 @@
+{
+ "kind": "binary-seed",
+ "version": "0.16.0",
+ "license": "MIT",
+ "origin": "lang/zig",
+ "urls": {
+  "amd64": "https://ziglang.org/download/0.16.0/zig-x86_64-freebsd-0.16.0.tar.xz",
+  "aarch64": "https://ziglang.org/download/0.16.0/zig-aarch64-freebsd-0.16.0.tar.xz"
+ },
+ "sha256": {
+  "amd64": "390379bfaf6b89b001c6bb4035b8fcbc5c12193fd9fd5048c3a0fe39e5d1cf72",
+  "aarch64": "0a441f50696a34cfb9f9a0b3c510fd49a56b18b364e03c26525cb7999959c969"
+ },
+ "note": "SEED EXCEPTION: zig comes from the pinned official binary tarballs (MODULE.bazel http_file zig_amd64/zig_arm64), not from a source build (the port builds it against LLVM). A from-source bootstrap is a later follow-up."
+}
