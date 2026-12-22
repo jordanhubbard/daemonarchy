@@ -1,7 +1,8 @@
 # dnix: the Nix/DIST-001 package client (C++)
 
-- **Status:** active (A to D implemented; see "Order")
-- **Owning queue item:** [INSTALL-001](active-work.md#install-001--the-daemonarchy-17-installer-install-nix-package-sets-onto-a-new-system)
+- **Status:** active
+- **Owning queue item:** [INSTALL-001](active-work.md#install-001-the-daemonarchy-17-installer-install-nix-package-sets-onto-a-new-system)
+- **Completion / archival evidence:** pending; stages A to E are implemented and tested (see "Order")
 - **Operator decisions (2026-12-21):** everything gets a Nix back-end: `daemonarchy-pkg` (CLI and window) replaces its pkg(8) path with this client and the installer shares the code; no separate user-facing installer verb. Built-in software is C or C++ (Lua first-class for dynamic behaviour); Python must not be required at install time or run time on a default install; set-building tools (`build/dist/dist.py`, `mkdist`, `mkset`) are builder-side and stay Python for now, with the client format kept stable.
 - **Files:** `pkgs/sysutils/daemonarchy-pkg/dnix/` (`hash`, `ed25519`, `json`, `dist`, `http`, `apps`, `repo`, `plan`, `pkgcmd`, `pkgmain`, `layout`, `main`, `dnix_test.cc`, `testdata/`)
 
