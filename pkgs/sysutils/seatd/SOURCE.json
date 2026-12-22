@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://git.sr.ht/~kennylevinsen/seatd/archive/0.9.3.tar.gz",
+ "sha256": "302564d54d8e28191fadfd734f2675ecb0c9e0615a58011b89ef15dfa4dbaa96",
+ "strip_prefix": "seatd-0.9.3",
+ "version": "0.9.3",
+ "license": "MIT",
+ "origin": "sysutils/seatd",
+ "vendored": "src",
+ "patch_strip": 1,
+ "patches": [
+  "patches/patch-seatd_seatd.c",
+  "patches/9d1f83e28254.patch",
+  "patches/4bcdc8197215.patch",
+  "patches/5f31d8eebea1.patch"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "27ccf2404b044abea4bd3b1d80487cd1878d8a6ec9464451920ecfbf68da8fc2"
+}
