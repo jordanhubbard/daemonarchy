@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals CACHE-001 and BUILD-002
-- **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: optional TLS, jail and cgroup runners, mDNS, and the aarch64 VMs that still run the first build.
+- **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: jail and cgroup runners, mDNS, and the aarch64 VMs that still run the first build.
 - **Method:** reading of `scripts/fleet/farm.py`, [the build farm page](build-farm.md) and `tests/farm.py`; written in C++17 (no Python ships); developed and tested on Linux aarch64 and FreeBSD amd64.
 - **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment in `scripts/fleet/farmd-deploy.sh`, `farmd-rc-install.sh` and `farmd-monitor.sh`
 
@@ -78,7 +78,7 @@ refreshing a worker is `scripts/fleet/farmd-deploy.sh NODE MAXRUN BINDIR -- SSH-
 
 | # | Requirement | Where |
 |---|---|---|
-| 1 | Runs on any node, works remotely | C++17, no dependencies beyond libc; HTTP/JSON over TCP or a unix socket (TLS is not built yet) |
+| 1 | Runs on any node, works remotely | C++17, no dependencies beyond libc (and OpenSSL for the optional TLS); HTTP/JSON over TCP (TLS optional) or a unix socket |
 | 2 | Task create, read/list/status, update, delete/cancel, logs, artifacts | [API](#api) |
 | 3 | Disk allocation per task, GC, CPU and memory tracking and limits | [Resources](#resource-accounting-and-limits) |
 | 4 | Back-pressure with a bounded backlog; explicit rejection | [Scheduler](#scheduler-and-back-pressure) |
@@ -104,8 +104,13 @@ principle and configuration stays simple:
 - **Optional tokens.** `shared_token_file` holds one shared admin token; `tokens_file` holds per-client tokens (scopes
   `read`, `submit`, `admin`, allowed kinds) stored as SHA-256 only, in a mode 0600 file owned by the service user (a looser file
   is refused and the daemon fails closed). `enforce_auth: true` refuses to start without one of them.
-- **Plaintext on a non-loopback address is allowed.** TLS and mutual TLS are planned as an optional feature (off by default,
-  using the tree's OpenSSL root); `require_tls` is the switch that will insist on them. `require_tls` today refuses to start.
+- **Plaintext on a non-loopback address is allowed.** TLS is optional and off by default: set `tls: {cert, key}` (PEM) and the
+  TCP listener speaks TLS 1.2 or later (the unix socket stays plaintext); add `tls.client_ca` and a client certificate signed by it
+  is required (mutual TLS). `require_tls: true` refuses to start without a certificate. `farmctl` uses `https://` endpoints with
+  `--ca-file` (or `FARMD_CA_FILE`, default the system store), `--client-cert`/`--client-key` and `--insecure`
+  (`FARMD_TLS_INSECURE=1`). Names are verified, IP literals against the certificate's IP SANs. farmd links the in-tree OpenSSL
+  (`//pkgs/security/libssl` and `libcrypto`, the libraries `//pkgs/security/openssl:root` stages) on FreeBSD and the system
+  OpenSSL elsewhere. `/v1/capabilities` lists `tls` and `mtls` when active.
 - **Still enforced everywhere:** tasks name a configured `kind` (a fixed executable and constrained arguments; no shell unless
   `allow_shell`); a scrubbed task environment; per-task limits; hardened tar extraction and path checks; cancel signals only
   the process group farmd created for that task; GC deletes only directories farmd created; a root daemon drops tasks to
@@ -244,7 +249,8 @@ private LAN with one administrator: `update.allowed_signers` (an ssh allowed-sig
 (`SHA256-HEX VERSION` per line). farmd and its builders hold no private key; bundles are signed elsewhere.
 
 A bundle is a ustar tar with `VERSION`, `farmd` and (optionally) `farmctl` at its top level; `farmd bundle OUT --version V
---farmd BIN [--farmctl BIN]` writes one. Two ways in: **pull** (`update.url`, an `http://` URL or a local directory holding
+--farmd BIN [--farmctl BIN]` writes one, and `farmd bundle-check BUNDLE [--version V] [--pins F | --allowed-signers F --sig F]` runs the
+updater's own checks (verification, hardened extraction, VERSION, the new farmd's selftest) without installing. Two ways in: **pull** (`update.url`, an `http://` URL or a local directory holding
 `latest.json` `{"version":"V"}`, `farmd-V.tar` and, with signatures, `farmd-V.tar.sig`; checked every `update.interval`
 seconds or by `POST /v1/update/check`) and **admin push** (`POST /v1/update/push`, body = the bundle, headers
 `X-Farmd-Version` and, with signatures, base64 `X-Farmd-Signature`; admin scope). `GET /v1/update` reports the state.
@@ -320,7 +326,7 @@ when that worker has a `"farmd"` endpoint in the untracked config, and falls bac
 ## Build and test
 
 No make. `system/farmd-cpp/BUILD.bazel` has `farmd_core`, `farmd`, `farmctl` and one `cc_test` per area: `scheduler_test`,
-`farm_test`, `api_test`, `config_file_test`, `farmctl_test`, `ui_test`, `monitor_test`, `update_test`, `integration_test` and
+`farm_test`, `api_test`, `config_file_test`, `tls_test`, `farmctl_test`, `ui_test`, `monitor_test`, `update_test`, `integration_test` and
 `rollout_test` (the last four start real processes on loopback and are tagged `no-sandbox`). `bazel test //system/farmd-cpp:all`
 on Linux and `bazel test --config=freebsd //system/farmd-cpp:all` on FreeBSD. Lua comes from `//pkgs/lang/lua:lua54_a`.
 
@@ -333,7 +339,6 @@ auth, update with rollback, the client and the pages).
 
 ## Open design questions
 
-- TLS and mutual TLS through `//pkgs/security/openssl:root` (optional, off by default); not built.
 - Runner variants beyond the process group: FreeBSD jail and Linux cgroup v2; not built.
 - Discovery: a static registry works now; mDNS announce and browse is not built.
 - Results: artifacts are served through the API; an optional shared-store URL (`artifact_base_url`) is only a link.

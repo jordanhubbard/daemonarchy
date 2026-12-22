@@ -7,6 +7,8 @@
 #include <string>
 #include <thread>
 
+#include "tls.hpp"
+
 namespace farmd {
 
 struct Request {
@@ -31,6 +33,8 @@ class HttpServer {
   bool listen_tcp(const std::string& spec, std::string* err);
   bool listen_unix(const std::string& path, std::string* err);
   int port() const { return port_; }
+  // Serve TLS on the TCP listener (the unix socket stays plaintext). Call before start().
+  void set_tls(std::unique_ptr<TlsServer> t) { tls_ = std::move(t); }
   void start();  // accept loop in a background thread
   void stop();
 
@@ -43,12 +47,15 @@ class HttpServer {
   std::atomic<bool> stop_{false};
   std::atomic<int> active_{0};
   std::thread th_;
+  std::unique_ptr<TlsServer> tls_;
 };
 
-// Client. endpoint: "http://host:port" or "unix:/path". Returns false with *err on a transport failure.
+// Client. endpoint: "http://host:port", "https://host:port" (options from set_client_tls, default TlsClientOptions::from_env()) or "unix:/path". Returns false with *err on a transport failure.
 bool http_request(const std::string& endpoint, const std::string& method, const std::string& path,
                   const std::map<std::string, std::string>& headers, const std::string& body, Response* out, std::string* err,
                   int timeout_s = 30);
+
+void set_client_tls(const TlsClientOptions& o);
 
 std::string url_decode(const std::string& s);
 std::string url_encode(const std::string& s);

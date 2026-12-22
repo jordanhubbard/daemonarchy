@@ -44,10 +44,34 @@ cc_library(
         "version.hpp",
     ],
     copts = COPTS,
-    deps = ["//pkgs/lang/lua:lua54_a", "//pkgs/lang/lua:lua54_hdrs"],
+    deps = ["//pkgs/lang/lua:lua54_a", "//pkgs/lang/lua:lua54_hdrs", ":tls"],
     linkopts = ["-lpthread"] + select({
         "@platforms//os:freebsd": ["-lc++", "-lm"],
         "//conditions:default": ["-lm", "-ldl"],
+    }),
+)
+
+# Optional TLS (tls.hpp). On FreeBSD it links the in-tree OpenSSL, the libraries //pkgs/security/openssl:root stages (the
+# static archives and public headers go in srcs: the archive rules provide files, not CcInfo); elsewhere, which builds
+# farmd for development only, the system OpenSSL.
+cc_library(
+    name = "tls",
+    srcs = ["tls.cpp"] + select({
+        "@platforms//os:freebsd": [
+            "//pkgs/security/libssl:libssl_a",
+            "//pkgs/security/libcrypto:libcrypto_a",
+            "//pkgs/security/openssl-src:public_hdrs",
+        ],
+        "//conditions:default": [],
+    }),
+    hdrs = ["tls.hpp"],
+    copts = COPTS + ["-DFARMD_TLS"] + select({
+        "@platforms//os:freebsd": ["-Ipkgs/security/openssl-src/include"],
+        "//conditions:default": [],
+    }),
+    linkopts = select({
+        "@platforms//os:freebsd": [],
+        "//conditions:default": ["-lssl", "-lcrypto"],
     }),
 )
 
@@ -120,6 +144,15 @@ cc_test(
     name = "ui_test",
     srcs = ["ui_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "tls_test",
+    srcs = ["tls_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    tags = ["no-sandbox"],
     deps = [":farmd_core"],
 )
 

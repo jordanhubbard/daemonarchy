@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // farmd: serve | token create|shared | version
 #include <signal.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <atomic>
@@ -10,6 +11,8 @@
 
 #include "api.hpp"
 #include "config_file.hpp"
+#include "http.hpp"
+#include "tls.hpp"
 #include "update.hpp"
 #include "version.hpp"
 
@@ -37,6 +40,14 @@ static int serve(int argc, char** argv) {
   if (!Config::from_json(j, Config::environment(), &cfg, &err)) { std::cerr << "farmd: config: " << err << "\n"; return 2; }
   if (cfg.enforce_auth && cfg.tokens_file.empty() && cfg.shared_token_file.empty()) { std::cerr << "farmd: enforce_auth is set but neither tokens_file nor shared_token_file is\n"; return 2; }
   if (cfg.require_tls && cfg.tls_cert.empty()) { std::cerr << "farmd: require_tls is set but tls.cert is not\n"; return 2; }
+  if (cfg.tls_cert.empty() != cfg.tls_key.empty()) { std::cerr << "farmd: tls.cert and tls.key go together\n"; return 2; }
+  if (!cfg.tls_client_ca.empty() && cfg.tls_cert.empty()) { std::cerr << "farmd: tls.client_ca needs tls.cert and tls.key\n"; return 2; }
+  std::unique_ptr<TlsServer> tls;
+  if (!cfg.tls_cert.empty()) {
+    if (cfg.listen.empty()) { std::cerr << "farmd: tls applies to the TCP listener, but listen is empty\n"; return 2; }
+    tls = tls_server({cfg.tls_cert, cfg.tls_key, cfg.tls_client_ca}, &err);
+    if (!tls) { std::cerr << "farmd: " << err << "\n"; return 2; }
+  }
   Auth auth(cfg.tokens_file, cfg.shared_token_file);
   try { auth.check_files(); } catch (const std::exception& e) { std::cerr << "farmd: " << e.what() << "\n"; return 2; }
   signal(SIGPIPE, SIG_IGN);
@@ -45,6 +56,7 @@ static int serve(int argc, char** argv) {
   sigaction(SIGTERM, &sa, nullptr); sigaction(SIGINT, &sa, nullptr);
   Farm farm(cfg);
   farm.set_auth_open(auth.open());
+  farm.set_tls(tls != nullptr, tls != nullptr && !cfg.tls_client_ca.empty());
   // After an update the running release is the one under install_root/current, whose VERSION file names it.
   std::string running = kVersion;
   if (!cfg.update.install_root.empty()) {
@@ -57,6 +69,7 @@ static int serve(int argc, char** argv) {
   farm.set_updater(&updater);
   HttpServer srv([&](const Request& rq) { return handle_request(farm, auth, rq); }, 70u << 20);
   bool any = false;
+  if (tls) srv.set_tls(std::move(tls));
   if (!cfg.listen.empty()) { if (!srv.listen_tcp(cfg.listen, &err)) { std::cerr << "farmd: " << err << "\n"; return 1; } any = true; }
   HttpServer usrv([&](const Request& rq) { return handle_request(farm, auth, rq); }, 70u << 20);
   if (!cfg.unix_socket.empty()) { if (!usrv.listen_unix(cfg.unix_socket, &err)) { std::cerr << "farmd: " << err << "\n"; return 1; } any = true; usrv.start(); }
@@ -124,6 +137,44 @@ static int bundle(int argc, char** argv) {
   return 0;
 }
 
+// farmd bundle-check BUNDLE [--version V] [--allowed-signers F --sig F] [--identity I] [--pins F]: run the updater's own checks on a
+// bundle without installing it: signature or pinned digest (when given), hardened extraction, VERSION, and the new farmd's selftest.
+static int bundle_check(int argc, char** argv) {
+  std::string path, ver, sig;
+  UpdateConfig uc;
+  if (argc > 2) path = argv[2];
+  for (int i = 3; i + 1 < argc; i += 2) {
+    std::string a = argv[i], v = argv[i + 1];
+    if (a == "--version") ver = v; else if (a == "--sig") sig = v; else if (a == "--allowed-signers") uc.allowed_signers = v;
+    else if (a == "--identity") uc.identity = v; else if (a == "--pins") uc.pinned_digests = v;
+    else { std::cerr << "bundle-check: unknown option " << a << "\n"; return 2; }
+  }
+  if (path.empty()) { std::cerr << "usage: farmd bundle-check BUNDLE [--version V] [--allowed-signers F --sig F] [--identity I] [--pins F]\n"; return 2; }
+  std::string dir = std::string(getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp") + "/farmd-bundle-check." + std::to_string(getpid());
+  try {
+    mkdir(dir.c_str(), 0700);
+    extract_tar(path, dir);
+    std::ifstream vf(dir + "/VERSION");
+    std::string have;
+    if (!vf || !std::getline(vf, have) || have.empty()) throw UpdateError("bundle has no VERSION");
+    parse_version(have);
+    if (ver.empty()) ver = have;
+    if (have != ver) throw UpdateError("bundle VERSION " + have + " is not " + ver);
+    std::string how = verify_bundle(path, ver, sig, uc);
+    if (access((dir + "/farmd").c_str(), X_OK) != 0) throw UpdateError("bundle has no executable farmd");
+    selftest_tree(dir);
+    std::cout << "bundle ok: version " << ver << ", " << how << ", farmd selftest passed" << (access((dir + "/farmctl").c_str(), X_OK) == 0 ? ", farmctl present" : "") << "\n";
+  } catch (const std::exception& e) {
+    std::cerr << "bundle-check: " << e.what() << "\n";
+    std::string c = "rm -rf '" + dir + "' '" + dir + ".selftest'";
+    if (system(c.c_str())) {}
+    return 1;
+  }
+  std::string c = "rm -rf '" + dir + "' '" + dir + ".selftest'";
+  if (system(c.c_str())) {}
+  return 0;
+}
+
 int main(int argc, char** argv) {
   if (argc < 2) { std::cerr << "usage: farmd serve [--config FILE] | token create NAME --tokens-file F [--scopes a,b] [--kinds x,y] | token shared FILE | version\n"; return 2; }
   std::string cmd = argv[1];
@@ -131,6 +182,7 @@ int main(int argc, char** argv) {
   if (cmd == "serve") return serve(argc, argv);
   if (cmd == "selftest") return selftest(argc, argv);
   if (cmd == "bundle") return bundle(argc, argv);
+  if (cmd == "bundle-check") return bundle_check(argc, argv);
   if (cmd == "config" && argc > 3 && std::string(argv[2]) == "check") {
     // Load a JSON or Lua config, validate it, and print the normalized JSON (the way to convert a Lua config to JSON).
     Json j;

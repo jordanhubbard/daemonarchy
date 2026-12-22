@@ -76,6 +76,7 @@ class Farm {
   std::vector<std::string> collect();  // garbage-collect finished task directories
   void pump();
   void set_auth_open(bool v) { auth_open_ = v; }
+  void set_tls(bool tls, bool mtls) { tls_ = tls; mtls_ = mtls; }
   void set_updater(Updater* u) { updater_ = u; }
   void set_version(const std::string& v) { version_ = v; }   // the installed release, when it differs from the build
   const std::string& version() const { return version_; }
@@ -121,7 +122,7 @@ class Farm {
   std::map<std::string, std::shared_ptr<Runtime>> rt_;
   std::string root_, tasks_dir_;
   long long seq_ = 0;
-  bool auth_open_ = true;
+  bool auth_open_ = true, tls_ = false, mtls_ = false;
   double started_at_, last_tick_, last_gc_ = 0;
   long long submitted_ = 0, rejected_ = 0;
   std::atomic<bool> halt_{false};

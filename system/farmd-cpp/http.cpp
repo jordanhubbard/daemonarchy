@@ -28,12 +28,20 @@ const char* reason(int s) {
   }
 }
 
-bool read_all_headers(int fd, std::string* head, std::string* rest) {
+// A connected socket, plain or TLS.
+struct Io {
+  int fd;
+  TlsConn* tls = nullptr;
+  ssize_t rd(void* b, size_t n) const { return tls ? tls->read(b, n) : recv(fd, b, n, 0); }
+  ssize_t wr(const void* b, size_t n) const { return tls ? tls->write(b, n) : send(fd, b, n, MSG_NOSIGNAL); }
+};
+
+bool read_all_headers(const Io& io, std::string* head, std::string* rest) {
   std::string buf;
   char tmp[4096];
   while (buf.find("\r\n\r\n") == std::string::npos) {
     if (buf.size() > 65536) return false;
-    ssize_t n = recv(fd, tmp, sizeof tmp, 0);
+    ssize_t n = io.rd(tmp, sizeof tmp);
     if (n <= 0) return false;
     buf.append(tmp, static_cast<size_t>(n));
   }
@@ -43,20 +51,20 @@ bool read_all_headers(int fd, std::string* head, std::string* rest) {
   return true;
 }
 
-bool read_body(int fd, size_t want, std::string* body) {
+bool read_body(const Io& io, size_t want, std::string* body) {
   char tmp[65536];
   while (body->size() < want) {
-    ssize_t n = recv(fd, tmp, std::min(sizeof tmp, want - body->size()), 0);
+    ssize_t n = io.rd(tmp, std::min(sizeof tmp, want - body->size()));
     if (n <= 0) return false;
     body->append(tmp, static_cast<size_t>(n));
   }
   return true;
 }
 
-bool send_all(int fd, const std::string& s) {
+bool send_all(const Io& io, const std::string& s) {
   size_t off = 0;
   while (off < s.size()) {
-    ssize_t n = send(fd, s.data() + off, s.size() - off, MSG_NOSIGNAL);
+    ssize_t n = io.wr(s.data() + off, s.size() - off);
     if (n <= 0) return false;
     off += static_cast<size_t>(n);
   }
@@ -70,7 +78,11 @@ void timeouts(int fd, int secs) {
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
 }
 
+TlsClientOptions g_client_tls = TlsClientOptions::from_env();
+
 }  // namespace
+
+void set_client_tls(const TlsClientOptions& o) { g_client_tls = o; }
 
 std::string url_decode(const std::string& s) {
   std::string o;
@@ -168,8 +180,15 @@ void HttpServer::stop() {
 
 void HttpServer::serve_conn(int fd) {
   timeouts(fd, 30);
+  std::unique_ptr<TlsConn> tc;
+  Io io{fd, nullptr};
+  if (tls_ && !unix_path_.size()) {
+    tc = tls_->accept(fd);
+    if (!tc) return;
+    io.tls = tc.get();
+  }
   std::string head, body;
-  if (!read_all_headers(fd, &head, &body)) return;
+  if (!read_all_headers(io, &head, &body)) return;
   std::istringstream is(head);
   std::string line;
   Request rq;
@@ -192,7 +211,7 @@ void HttpServer::serve_conn(int fd) {
   } else {
     size_t want = static_cast<size_t>(atoll(rq.header("content-length").c_str()));
     if (want > max_body_) { resp.status = 413; resp.body = "{\"error\":\"too_large\",\"message\":\"body too large\"}"; }
-    else if (!read_body(fd, want, &body)) return;
+    else if (!read_body(io, want, &body)) return;
     else {
       size_t q = target.find('?');
       rq.path = url_decode(target.substr(0, q));
@@ -213,14 +232,15 @@ void HttpServer::serve_conn(int fd) {
       << "\r\nConnection: close\r\n";
   for (const auto& kv : resp.headers) out << kv.first << ": " << kv.second << "\r\n";
   out << "\r\n";
-  send_all(fd, out.str());
-  send_all(fd, resp.body);
+  send_all(io, out.str());
+  send_all(io, resp.body);
 }
 
 bool http_request(const std::string& endpoint, const std::string& method, const std::string& path,
                   const std::map<std::string, std::string>& headers, const std::string& body, Response* out, std::string* err, int timeout_s) {
   int fd = -1;
-  std::string hostheader = "farmd";
+  std::string hostheader = "farmd", tls_host;
+  bool use_tls = false;
   if (endpoint.rfind("unix:", 0) == 0) {
     fd = socket(AF_UNIX, SOCK_STREAM, 0);
     struct sockaddr_un a;
@@ -232,12 +252,14 @@ bool http_request(const std::string& endpoint, const std::string& method, const 
     timeouts(fd, timeout_s);
     if (connect(fd, reinterpret_cast<struct sockaddr*>(&a), sizeof a) != 0) { *err = std::string("connect: ") + strerror(errno); close(fd); return false; }
   } else {
-    std::string rest = endpoint.rfind("http://", 0) == 0 ? endpoint.substr(7) : endpoint;
+    use_tls = endpoint.rfind("https://", 0) == 0;
+    std::string rest = endpoint.rfind("http://", 0) == 0 ? endpoint.substr(7) : use_tls ? endpoint.substr(8) : endpoint;
     while (!rest.empty() && rest.back() == '/') rest.pop_back();
     size_t c = rest.rfind(':');
-    std::string host = rest.substr(0, c), port = c == std::string::npos ? "80" : rest.substr(c + 1);
+    std::string host = rest.substr(0, c), port = c == std::string::npos ? (use_tls ? "443" : "80") : rest.substr(c + 1);
     if (host.size() > 1 && host.front() == '[') host = host.substr(1, host.size() - 2);
     hostheader = rest;
+    tls_host = host;
     struct addrinfo hints, *res = nullptr;
     memset(&hints, 0, sizeof hints);
     hints.ai_family = AF_UNSPEC; hints.ai_socktype = SOCK_STREAM;
@@ -256,9 +278,16 @@ bool http_request(const std::string& endpoint, const std::string& method, const 
   rq << method << " " << path << " HTTP/1.1\r\nHost: " << hostheader << "\r\nConnection: close\r\nContent-Length: " << body.size() << "\r\n";
   for (const auto& kv : headers) rq << kv.first << ": " << kv.second << "\r\n";
   rq << "\r\n";
-  bool ok = send_all(fd, rq.str()) && send_all(fd, body);
+  std::unique_ptr<TlsConn> tc;
+  Io io{fd, nullptr};
+  if (use_tls) {
+    tc = tls_connect(g_client_tls, fd, tls_host, err);
+    if (!tc) { close(fd); return false; }
+    io.tls = tc.get();
+  }
+  bool ok = send_all(io, rq.str()) && send_all(io, body);
   std::string head, rest;
-  if (!ok || !read_all_headers(fd, &head, &rest)) { *err = "connection failed"; close(fd); return false; }
+  if (!ok || !read_all_headers(io, &head, &rest)) { *err = "connection failed"; tc.reset(); close(fd); return false; }
   std::istringstream is(head);
   std::string line, ver;
   std::getline(is, line);
@@ -276,9 +305,10 @@ bool http_request(const std::string& endpoint, const std::string& method, const 
   }
   if (out->headers.count("content-length")) want = static_cast<size_t>(atoll(out->headers["content-length"].c_str()));
   out->body = rest;
-  if (want != std::string::npos) { if (out->body.size() < want) read_body(fd, want, &out->body); out->body.resize(std::min(out->body.size(), want)); }
-  else { char tmp[65536]; ssize_t n; while ((n = recv(fd, tmp, sizeof tmp, 0)) > 0) out->body.append(tmp, static_cast<size_t>(n)); }
+  if (want != std::string::npos) { if (out->body.size() < want) read_body(io, want, &out->body); out->body.resize(std::min(out->body.size(), want)); }
+  else { char tmp[65536]; ssize_t n; while ((n = io.rd(tmp, sizeof tmp)) > 0) out->body.append(tmp, static_cast<size_t>(n)); }
   out->ctype = out->headers.count("content-type") ? out->headers["content-type"] : "";
+  tc.reset();
   close(fd);
   return true;
 }
