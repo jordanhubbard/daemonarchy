@@ -69,8 +69,6 @@ ExecStart=$exec_line
 Restart=always
 RestartSec=5
 KillMode=control-group
-NoNewPrivileges=yes
-PrivateTmp=yes
 
 [Install]
 WantedBy=default.target
@@ -87,7 +85,7 @@ UNITEOF
     echo "$UNIT is active (read-only fleet page)."
     echo "  on this host:  http://127.0.0.1:$port/"
     echo "  on the LAN:    http://$name:$port/   http://$name.local:$port/"
-    for ip in $(hostname -I 2>/dev/null || true); do echo "                 http://$ip:$port/"; done
+    for ip in $(hostname -I 2>/dev/null || true); do case "$ip" in *:*) ;; *) echo "                 http://$ip:$port/" ;; esac; done
     echo "  stop:          systemctl --user stop $UNIT      (remove: $0 uninstall)"
     ;;
   *) die "unknown command $cmd" ;;
