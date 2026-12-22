@@ -1,0 +1,53 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# pycairo 1.29.1 built with meson directly against the in-tree python312 and cairo (no meson-python), installed to /usr/lib/python3.12/site-packages.
+upstream_build(
+    name = "py312-pycairo",
+    build_system = "meson",
+    cmd = """
+
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+PYR=""; PP=""; LL=""
+for d in $(echo "$TOOL_ROOTS" "$DEP_ROOTS" | tr ':' ' '); do
+  r="$(cd "$d" && pwd)"
+  [ -x "$r/usr/bin/python3" ] && PYR="$r/usr"
+  [ -d "$r/usr/lib/python3.12/site-packages" ] && PP="$PP:$r/usr/lib/python3.12/site-packages"
+  [ -d "$r/usr/lib" ] && LL="$LL:$r/usr/lib"
+done
+[ -n "$PYR" ] || { echo "python312 root missing" >&2; exit 1; }
+mkdir -p "$TMPDIR/pyshim" && printf '%s\n' "import _distutils_hack; _distutils_hack.add_shim()" > "$TMPDIR/pyshim/sitecustomize.py"  # what setuptools' distutils-precedence.pth does, which only site-packages directories process
+export PATH="$PYR/bin:$PATH" PYTHONPATH="$TMPDIR/pyshim${PP}" LD_LIBRARY_PATH="${LL#:}:${LD_LIBRARY_PATH:-}" PYTHONDONTWRITEBYTECODE=1
+cp -RL pkgs/lang/py312-pycairo/src "$TMPDIR/src"
+chmod -R u+w "$TMPDIR/src"
+meson setup "$TMPDIR/b" "$TMPDIR/src" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dpython="$PYR/bin/python3" -Dtests=false -Dpython.platlibdir=/usr/lib/python3.12/site-packages -Dpython.purelibdir=/usr/lib/python3.12/site-packages
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+if [ -d "$STAGE_OUT/usr/share/libdata/pkgconfig" ]; then   # the port patch installs py3cairo.pc under {datadir}/libdata
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/share/libdata/pkgconfig" "$STAGE_OUT/usr/libdata/" && rmdir "$STAGE_OUT/usr/share/libdata" 2>/dev/null || true
+fi
+find "$STAGE_OUT" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    },
+    origin = "graphics/py-pycairo",
+    owner = "py312-pycairo",
+    pname = "py312-pycairo",
+    rdeps = ["python312", "cairo"],
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    visibility = ["//visibility:public"],
+    version = "1.29.1",
+    deps = [
+        "//pkgs/graphics/cairo:cairo",
+        "//pkgs/lang/python312:python312",
+    ],
+)
