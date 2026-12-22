@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://download.gnome.org/sources/gsettings-desktop-schemas/47/gsettings-desktop-schemas-47.1.tar.xz",
+ "sha256": "a60204d9c9c0a1b264d6d0d134a38340ba5fc6076a34b84da945d8bfcc7a2815",
+ "strip_prefix": "gsettings-desktop-schemas-47.1",
+ "version": "47.1",
+ "license": "LGPL-2.1-or-later",
+ "origin": "devel/gsettings-desktop-schemas",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-meson.build"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "54f66c987602a3a6b246fe353582f2d134002ab3cc2c9cf6992729e25708994e"
+}

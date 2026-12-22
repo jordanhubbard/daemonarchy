@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz",
+ "sha256": "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898",
+ "strip_prefix": "gmp-6.3.0",
+ "version": "6.3.0",
+ "license": "LGPL-3.0-or-later OR GPL-2.0-or-later",
+ "origin": "math/gmp",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-gmp-h.in",
+  "patches/patch-mini-gmp_mini-gmp.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "38d0ba56d9bf4e7bbb004c081c153dba18b640e86157d766746ece0db505585e"
+}

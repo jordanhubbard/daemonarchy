@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://ftp.gnu.org/gnu/nettle/nettle-3.10.2.tar.gz",
+ "sha256": "fe9ff51cb1f2abb5e65a6b8c10a92da0ab5ab6eaf26e7fc2b675c45f1fb519b5",
+ "strip_prefix": "nettle-3.10.2",
+ "version": "3.10.2",
+ "license": "LGPL-3.0-or-later OR GPL-2.0-or-later",
+ "origin": "security/nettle",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "bf1927496a2703b782f04c67463466e8af53169d24be60d3d9184d507cbb519d"
+}

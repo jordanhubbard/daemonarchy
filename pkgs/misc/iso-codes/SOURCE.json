@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://deb.debian.org/debian/pool/main/i/iso-codes/iso-codes_4.20.1.orig.tar.xz",
+ "sha256": "5d551f3ddb32548c4321e9011720fd97751af0107592f79ebffc939bd32f2268",
+ "strip_prefix": "iso-codes-4.20.1",
+ "version": "4.20.1",
+ "license": "LGPL-2.1-or-later",
+ "origin": "misc/iso-codes",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "dd6f78a7bf5084afd5d51de476d02a5617ea96663a61e076f7941c4930a554dd"
+}
