@@ -56,6 +56,10 @@ const char* kUsageText =
     "                         serve and monitor: [--listen HOST:PORT] (0.0.0.0:8099 for the LAN) [--mdns [--name N]] announce _farmd-fleet._tcp\n"
     "                         [--controls --controls-token-file FILE] drain/cancel buttons; only with a loopback --listen\n"
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
+    "  fleet submit [--arch amd64|aarch64] [--exclude WORKER]... [--worker NAME] [--min-disk-gib N] KIND [ARG...]\n"
+    "                         places the task on the least loaded registry worker (free slots, then cpu, then mem; skips draining, unreachable,\n"
+    "                         full or low-disk workers, default under 20 GiB); prints the worker and the task id; --worker NAME overrides;\n"
+    "                         also takes --priority, --label, --key and --wait as task submit does\n"
     "  fleet status|serve     all workers of a registry: table, or a web page (serve --listen HOST:PORT [--controls])\n"
     "                         --discover adds the nodes found over mDNS (--seconds S, default 2) to, or stands in for, the registry\n"
     "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or ~/.config/farmctl/fleet.json\n"
@@ -378,6 +382,8 @@ int main(int argc, char** argv) {
   ServeOpts so;
   bool opts_done = false, tls_set = false;
   TlsClientOptions tlso = TlsClientOptions::from_env();
+  PlaceOptions place;
+  std::string pin_worker;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     auto val = [&](std::string* out) {
@@ -395,6 +401,10 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--insecure") { tlso.insecure = true; tls_set = true; }
     else if (!opts_done && a == "--timeout") { std::string t; val(&t); timeout = atoi(t.c_str()); }
     else if (!opts_done && a == "--registry") val(&registry);
+    else if (!opts_done && a == "--arch") val(&place.arch);
+    else if (!opts_done && a == "--exclude") { std::string t; val(&t); place.exclude.push_back(t); }
+    else if (!opts_done && a == "--worker") val(&pin_worker);
+    else if (!opts_done && a == "--min-disk-gib") { std::string t; val(&t); place.min_disk_free = static_cast<long long>(atof(t.c_str()) * (1LL << 30)); }
     else if (!opts_done && a == "--bundle") val(&bundle_file);
     else if (!opts_done && a == "--version") val(&version_arg);
     else if (!opts_done && a == "--sig") val(&sig_file);
@@ -483,6 +493,62 @@ int main(int argc, char** argv) {
     }
     Fleet fleet;
     std::string ferr;
+    if (pos.size() >= 3 && pos[1] == "submit") {
+      if (!registry.empty() && !fleet.load(registry, &ferr)) { fprintf(stderr, "farmctl: registry: %s\n", ferr.c_str()); return kUsage; }
+      if (registry.empty() && !discover) { fprintf(stderr, "farmctl: registry: none given (--registry FILE or --discover)\n"); return kUsage; }
+      if (discover) {
+        std::vector<WorkerEntry> ws;
+        Json detail;
+        std::string derr;
+        if (discover_workers(mdns_opt, discover_secs, &ws, &detail, &derr))
+          for (const auto& w : ws) {
+            bool known = false;
+            for (const auto& e : fleet.workers()) known = known || e.endpoint == w.endpoint || e.name == w.name;
+            if (!known) fleet.add(w);
+          }
+      }
+      Json spec = Json::object();
+      spec["kind"] = pos[2];
+      Json args = Json::array();
+      for (size_t i = 3; i < pos.size(); i++) args.push(pos[i]);
+      spec["args"] = args;
+      if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
+      if (!labels.obj().empty()) spec["labels"] = labels;
+      std::vector<std::string> order;
+      if (!pin_worker.empty()) {
+        bool found = false;
+        for (const auto& w : fleet.workers()) found = found || w.name == pin_worker;
+        if (!found) { fprintf(stderr, "farmctl: no worker named %s in the registry\n", pin_worker.c_str()); return kUsage; }
+        order.push_back(pin_worker);
+      } else {
+        std::vector<std::string> skipped;
+        for (const auto& c : rank_workers(fleet.snapshot(), place, &skipped)) order.push_back(c.name);
+        if (order.empty()) {
+          fprintf(stderr, "farmctl: no worker can take the task\n");
+          for (const auto& s : skipped) fprintf(stderr, "  %s\n", s.c_str());
+          return kBackPressure;
+        }
+      }
+      Reply last;
+      for (const auto& name : order) {
+        for (const auto& w : fleet.workers()) {
+          if (w.name != name) continue;
+          FarmClient wc(w.endpoint, w.token_file.empty() ? "" : read_token(w.token_file), timeout);
+          Reply r = wc.submit(spec, key);
+          if (r.ok()) {
+            std::string id = r.body.get("id").str();
+            if (g_json) { Json o = Json::object(); o["worker"] = name; o["id"] = id; o["task"] = r.body; printf("%s\n", o.dump().c_str()); }
+            else printf("%s %s\n", name.c_str(), id.c_str());
+            fflush(stdout);
+            return wait ? wait_task(wc, id, 500, false) : kOk;
+          }
+          last = r;
+          // a full or unreachable worker: try the next best; any other refusal (bad kind, bad arguments) is final
+          if (!(r.unreachable() || r.back_pressure()) || !pin_worker.empty()) return fail(r);
+        }
+      }
+      return fail(last);
+    }
     if (pos.size() != 2 || (pos[1] != "status" && pos[1] != "serve" && pos[1] != "update")) { fputs(kUsageText, stderr); return kUsage; }
     if (!registry.empty() && !fleet.load(registry, &ferr)) { fprintf(stderr, "farmctl: registry: %s\n", ferr.c_str()); return kUsage; }
     if (registry.empty() && !discover) { fprintf(stderr, "farmctl: registry: none given (--registry FILE or --discover)\n"); return kUsage; }

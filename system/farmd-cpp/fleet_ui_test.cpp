@@ -2,6 +2,7 @@
 // The fleet web UI as a LAN service: credentials never reach the page, per-worker detail, notes for workers that are not up,
 // controls only with a token and a loopback listener, the monitor's supervised mode, and the mDNS announcement of the page.
 #include <fcntl.h>
+#include <fstream>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <algorithm>
@@ -269,6 +270,117 @@ TEST(supervised_monitor_lists_every_worker_and_restarts_tunnels) {
   int st;
   waitpid(ctl, &st, 0);
   close(out[0]);
+}
+
+namespace {
+Json fake_worker(const std::string& name, const std::string& arch, int running, int max_running, int queued, double cpu, double mem, long long disk_free,
+                 bool draining = false, bool reachable = true) {
+  Json w = Json::object();
+  w["name"] = name; w["reachable"] = reachable; w["arch"] = arch;
+  if (!reachable) return w;
+  Json u = Json::object(); u["cpu"] = cpu; u["mem"] = mem; u["max"] = std::max(cpu, mem);
+  Json bl = Json::object(); bl["length"] = queued; bl["max"] = 32;
+  Json st = Json::object();
+  st["running"] = running; st["max_running"] = max_running; st["draining"] = draining; st["accepting"] = !draining; st["utilization"] = u; st["backlog"] = bl;
+  w["status"] = st;
+  Json r = Json::object(); r["disk_free"] = disk_free;
+  w["resources"] = r;
+  return w;
+}
+const long long GiB = 1LL << 30;
+std::vector<std::string> names(const std::vector<Candidate>& c) { std::vector<std::string> n; for (const auto& x : c) n.push_back(x.name); return n; }
+}  // namespace
+
+TEST(placement_ranks_by_free_slots_then_cpu_then_mem) {
+  Json ws = Json::array();
+  ws.push(fake_worker("busy", "amd64", 4, 4, 0, 0.99, 0.5, 100 * GiB));
+  ws.push(fake_worker("half", "amd64", 2, 4, 0, 0.10, 0.10, 100 * GiB));
+  ws.push(fake_worker("idle-hot", "amd64", 0, 4, 0, 0.60, 0.10, 100 * GiB));
+  ws.push(fake_worker("idle-cool", "amd64", 0, 4, 0, 0.05, 0.40, 100 * GiB));
+  ws.push(fake_worker("idle-cool-lowmem", "amd64", 0, 4, 0, 0.05, 0.20, 100 * GiB));
+  Json snap = Json::object(); snap["workers"] = ws;
+  std::vector<std::string> skipped;
+  auto c = rank_workers(snap, PlaceOptions{}, &skipped);
+  CHECK_EQ(names(c), (std::vector<std::string>{"idle-cool-lowmem", "idle-cool", "idle-hot", "half", "busy"}));
+  CHECK_EQ(c[0].free_slots, 4LL);
+  CHECK_EQ(c.back().free_slots, 0LL);
+  CHECK(skipped.empty());
+}
+
+TEST(placement_queued_jobs_count_against_free_slots) {
+  Json ws = Json::array();
+  ws.push(fake_worker("a", "amd64", 4, 4, 3, 0.1, 0.1, 100 * GiB));   // -3
+  ws.push(fake_worker("b", "amd64", 4, 4, 0, 0.9, 0.9, 100 * GiB));   //  0
+  Json snap = Json::object(); snap["workers"] = ws;
+  CHECK_EQ(names(rank_workers(snap, PlaceOptions{}, nullptr)), (std::vector<std::string>{"b", "a"}));
+}
+
+TEST(placement_skips_unreachable_draining_low_disk_full_excluded_and_wrong_arch) {
+  Json ws = Json::array();
+  ws.push(fake_worker("down", "amd64", 0, 4, 0, 0, 0, 100 * GiB, false, false));
+  ws.push(fake_worker("drain", "amd64", 0, 4, 0, 0, 0, 100 * GiB, true));
+  ws.push(fake_worker("lowdisk", "amd64", 0, 4, 0, 0, 0, 5 * GiB));
+  ws.push(fake_worker("full", "amd64", 0, 4, 32, 0, 0, 100 * GiB));
+  ws.push(fake_worker("skipme", "amd64", 0, 4, 0, 0, 0, 100 * GiB));
+  ws.push(fake_worker("arm", "aarch64", 0, 4, 0, 0, 0, 100 * GiB));
+  ws.push(fake_worker("arm-freebsd", "arm64", 3, 4, 0, 0.5, 0.5, 100 * GiB));
+  ws.push(fake_worker("ok", "x86_64", 3, 4, 0, 0.5, 0.5, 100 * GiB));
+  Json snap = Json::object(); snap["workers"] = ws;
+  PlaceOptions o;
+  o.exclude.push_back("skipme");
+  std::vector<std::string> skipped;
+  auto c = rank_workers(snap, o, &skipped);
+  CHECK_EQ(names(c), (std::vector<std::string>{"arm", "arm-freebsd", "ok"}));
+  CHECK_EQ(skipped.size(), size_t(5));
+  o.arch = "amd64";
+  CHECK_EQ(names(rank_workers(snap, o, nullptr)), (std::vector<std::string>{"ok"}));
+  o.arch = "aarch64";
+  CHECK_EQ(names(rank_workers(snap, o, nullptr)), (std::vector<std::string>{"arm", "arm-freebsd"}));
+  o.min_disk_free = 1 * GiB;                                          // a lower threshold lets the 5 GiB worker in
+  o.arch = "amd64";
+  CHECK_EQ(names(rank_workers(snap, o, nullptr)), (std::vector<std::string>{"lowdisk", "ok"}));
+  o.arch = "ppc64";
+  CHECK(rank_workers(snap, o, nullptr).empty());
+}
+
+TEST(fleet_submit_places_on_the_least_loaded_worker_and_honours_worker_and_key) {
+  Node a("alpha"), b("beta");
+  TmpDir td;
+  // alpha is loaded: two running tasks fill its slots
+  for (int i = 0; i < 2; i++) {
+    Json spec = Json::object(); spec["kind"] = "sh"; spec["args"] = Json(Json::Arr{Json("sleep 20")});
+    a.farm->submit(Client{}, spec);
+  }
+  CHECK(wait_for([&] { return a.farm->status().get("running").as_int() == 2; }));
+  std::string reg = "{\"workers\":[{\"name\":\"alpha\",\"endpoint\":\"" + a.url + "\"},{\"name\":\"beta\",\"endpoint\":\"" + b.url + "\"},{\"name\":\"gone\",\"endpoint\":\"http://127.0.0.1:1\"}]}";
+  { std::ofstream(td.path + "/reg.json") << reg; }
+  std::string base = std::string(kCtl) + " --registry " + td.path + "/reg.json fleet submit ";
+  std::string out;
+  CHECK_EQ(run(base + "--key k1 --wait sh 'echo placed'", &out), 0);
+  CHECK(out.rfind("beta ", 0) == 0);                                   // the idle worker, not the full one
+  std::string line = out.substr(0, out.find('\n'));
+  std::string id = line.substr(5);
+  CHECK(!id.empty());
+  Json t = b.farm->get(Client{}, id);
+  CHECK_EQ(t.get("state").str(), std::string("succeeded"));
+  // the same idempotency key submitted again returns the same task on the same worker
+  CHECK_EQ(run(base + "--key k1 sh 'echo placed'", &out), 0);
+  CHECK(out.find(id) != std::string::npos);
+  // --exclude beta leaves alpha (both slots busy, backlog free) rather than failing
+  CHECK_EQ(run(base + "--exclude beta sh 'true'", &out), 0);
+  CHECK(out.rfind("alpha ", 0) == 0);
+  // --worker overrides the ranking
+  CHECK_EQ(run(base + "--worker alpha sh 'true'", &out), 0);
+  CHECK(out.rfind("alpha ", 0) == 0);
+  CHECK_EQ(run(base + "--worker nosuch sh 'true'", &out), 2);
+  // --arch with no match: nothing is submitted, back-pressure exit 3 and the reasons
+  CHECK_EQ(run(base + "--arch ppc64 sh 'true'", &out), 3);
+  CHECK(out.find("gone: unreachable") != std::string::npos);
+  // --json
+  CHECK_EQ(run(std::string(kCtl) + " --json --registry " + td.path + "/reg.json fleet submit sh 'true'", &out), 0);
+  Json jo = J(out);
+  CHECK_EQ(jo.get("worker").str(), std::string("beta"));
+  CHECK(!jo.get("id").str().empty());
 }
 
 TEST_MAIN()

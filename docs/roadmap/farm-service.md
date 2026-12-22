@@ -74,6 +74,26 @@ exceeds its limit is killed and marked failed with the reason in `error`. Task d
 `~/farmd/state/tasks/` are garbage collected after three days; farmd deletes only directories it created. Deploying or
 refreshing a worker is `scripts/fleet/farmd-deploy.sh NODE MAXRUN BINDIR -- SSH-COMMAND...`.
 
+## Placing a job on the least loaded worker
+
+Do not pin builds to hand-picked workers: the fast ones then idle while the favourites run at 100%. Let the fleet pick:
+
+    farmctl --registry ~/.config/farmctl/fleet.lua fleet submit [--arch amd64|aarch64] [--exclude WORKER]... [--key K] [--wait] KIND ARG...
+
+`fleet submit` reads the registry (default `~/.config/farmctl/fleet.lua` or `fleet.json`, or `--registry FILE`, or
+`--discover`), polls every worker's status and capabilities in parallel, ranks the eligible workers and submits to the
+best one. It prints `WORKER TASK-ID` (with `--json`: `{"worker":..,"id":..,"task":{..}}`); `--wait` then blocks as `task submit
+--wait` does and exits 6 if the task did not succeed. The ranking is: most free job slots (`max_running - running - queued`,
+so waiting jobs count against a worker and the number can be negative), then lower CPU utilization, then lower memory
+utilization, then name. A worker is skipped when it is unreachable, draining, not accepting, has a full backlog, has a different
+architecture than `--arch` (`x86_64` and `arm64` are accepted spellings), is named by `--exclude`, or reports less free disk than
+`--min-disk-gib` (default 20). If nobody is eligible nothing is submitted, the reasons are printed and the exit code is 3. If
+the chosen worker answers 429/503 or vanishes in between, the next best worker is tried; any other refusal (bad kind, bad
+arguments) is final. `--key` still gives idempotency (the same key re-sent returns the existing task on the worker that took
+it, as long as that worker is still the best one; pin with `--worker` for strict repeatability). `--worker NAME` skips the
+ranking and submits to that worker, so an agent that has staged a source tree on one worker can still target it.
+A job whose workspace directory exists only on some workers needs `--exclude` for the others (or a tree synced to every worker).
+
 ## Requirements as built
 
 | # | Requirement | Where |
@@ -299,7 +319,7 @@ hostname, and no address or credential appears.
 
     farmctl [--endpoint URL|unix:/PATH] [--token-file FILE] [--json] COMMAND
     task submit|get|list|wait|logs|cancel|rm       status       capabilities
-    update status|check|push                       fleet status|serve|monitor|update
+    update status|check|push                       fleet status|serve|monitor|update|submit|discover
 
 `--endpoint` defaults to `$FARMD_ENDPOINT` or `http://127.0.0.1:7391`; the token is read from the file named by `--token-file`
 or `$FARMD_TOKEN_FILE`, never from the command line. Exit codes: 0 ok, 1 error, 2 usage, 3 back-pressure, 4 unreachable,
