@@ -18,5 +18,6 @@
  "dropped_symlinks": [
   "include/alsa"
  ],
- "note": "upstream's include/alsa -> . symlink loops Bazel's glob; it is not kept in the tree and the build action recreates it"
+ "note": "upstream's include/alsa -> . symlink (dropped path: src/include/alsa) loops Bazel's glob, so it is not kept in the tree and the build action recreates it; result_digest is of src/ as kept (symlink dropped), unpacked_result_digest of the tarball as unpacked",
+ "unpacked_result_digest": "68ebe6c83abbf555718598a52a905c9de30ff0dbe6a535c523359a9f1af2eb34"
 }
