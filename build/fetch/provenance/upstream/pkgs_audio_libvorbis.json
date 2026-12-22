@@ -1,0 +1,14 @@
+{
+ "url": "https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.xz",
+ "version": "1.3.7",
+ "license": "see-source",
+ "origin": "audio/libvorbis",
+ "package": "//pkgs/audio/libvorbis",
+ "tarball_sha256": "b33cc4934322bcbf6efcbacf49e3ca01aadbea4114ec9589d1b1e9d20f72954b",
+ "imported_patches": [
+  "patches/patch-configure",
+  "patches/patch-lib_Makefile.in"
+ ],
+ "result_digest": "effcabe44e19bec4543cf25a9a77fa7e9b9a825b12b36ef517ff939818bbbd98",
+ "dropped_build_files": []
+}
