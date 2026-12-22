@@ -1,4 +1,4 @@
-# basu 0.2.1 (meson): sd-bus subset. Replaces the port devel/basu. gperf is a host build tool; no Python at build or run time.
+# basu 0.2.1: sd-bus library without systemd. Needed by owe.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -11,6 +11,9 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/devel/basu/src"
+mkdir -p "$TMPDIR/pc"
+printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
+export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Daudit=disabled -Dlibcap=disabled
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
@@ -22,8 +25,7 @@ fi
 rm -rf "$TMPDIR"
 """,
     env = {
-        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-        "LDFLAGS": "-Wl,--undefined-version"
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
     },
     origin = "devel/basu",
     owner = "desktop",

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.xz",
+ "sha256": "2dca25c0e0c837ddf00b52011b3f82cac1e4ddd3ad018227806b0c2288864acc",
+ "strip_prefix": "libass-0.17.5",
+ "version": "0.17.5",
+ "license": "ISC",
+ "origin": "multimedia/libass",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "a3550d23c234c55a30b54e948b67848a21ba8ecff9199807d1b893e8b37ec62c"
+}

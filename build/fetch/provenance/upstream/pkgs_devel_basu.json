@@ -5,8 +5,10 @@
  "origin": "devel/basu",
  "package": "//pkgs/devel/basu",
  "tarball_sha256": "43b327073d1ac7bc6cbc0d3dfff729348fc970dfff0551ad40e366332e990204",
- "imported_patches": [],
- "result_digest": "ce3622c497b2dcd5760ed79b600b22e41245c65709ee85ff9ce0e952676dea22",
+ "imported_patches": [
+  "patches/patch-src_libsystemd_libsystemd.sym"
+ ],
+ "result_digest": "08685f83fb88c18f403c8543506d5c92d3998b60371154c7902b20ec553ca824",
  "dropped_build_files": [],
  "post_unpack": "src/basic/generate-gperfs.py replaced by an equivalent POSIX sh script generate-gperfs.sh (meson.build updated): no Python at build time"
 }
