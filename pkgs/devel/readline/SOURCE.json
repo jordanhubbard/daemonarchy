@@ -1,0 +1,27 @@
+{
+ "kind": "tarball",
+ "url": "https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz",
+ "sha256": "fe5383204467828cd495ee8d1d3c037a7eba1389c22bc6a041f627976f9061cc",
+ "strip_prefix": "readline-8.3",
+ "version": "8.3.6",
+ "license": "GPL-3.0-or-later",
+ "origin": "devel/readline",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/readline83-001",
+  "patches/readline83-002",
+  "patches/readline83-003",
+  "patches/readline83-004",
+  "patches/readline83-005",
+  "patches/readline83-006",
+  "patches/patch-doc-readline.3",
+  "patches/patch-doc-readline.info",
+  "patches/patch-doc-rluserman.info",
+  "patches/patch-readline.pc.in",
+  "patches/patch-rlconf.h",
+  "patches/patch-shlib-Makefile.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "43a89ceb2fa674d9fa4326a9407b80fa23d51763d4dfcd84e8bcb5326f902ef7"
+}
