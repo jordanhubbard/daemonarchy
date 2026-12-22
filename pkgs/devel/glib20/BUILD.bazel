@@ -1,0 +1,35 @@
+# glib 2.88.3 (meson) with the port's 11 patches and post-patch edits (python shebang, /usr prefix, inotify checks). Replaces the port devel/glib20. Options: native inotify file monitor (kernel has sys/inotify.h), libc iconv, no nls/libintl, no introspection (gobject-introspection is not in tree), no docs/man pages/tests. Runtime Python: glib-mkenums, glib-genmarshal, gdbus-codegen and gtester-report are Python scripts (listed in python-allowlist.txt).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "glib20",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/devel/glib20/src"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Db_lundef=false -Ddefault_library=both -Dinstalled_tests=false -Dtests=false -Dlibmount=disabled -Druntime_dir=/var/run -Dselinux=disabled -Dsysprof=disabled -Dsystemtap=disabled -Dxattr=false -Ddtrace=disabled -Dintrospection=disabled -Ddocumentation=false -Dman-pages=disabled -Dnls=disabled -Dfile_monitor_backend=inotify
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+mkdir -p "$STAGE_OUT/usr/lib/gio/modules" "$STAGE_OUT/usr/share/glib-2.0/schemas"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "devel/glib20",
+    owner = "desktop",
+    pname = "glib20",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2.88.3",
+    deps = ["//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
+)
