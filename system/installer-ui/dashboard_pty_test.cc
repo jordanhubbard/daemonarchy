@@ -82,7 +82,8 @@ static Run run(const std::string &binary, const std::vector<std::string> &args, 
       if (got > 0) r.output.append(buf, got);
     }
     t += 0.05;
-    if (!sent && !keys.empty() && t >= delay) { (void)!write(master, keys.data(), keys.size()); sent = true; }
+    // keys go in once the screen is up (alternate screen entered), so a slow machine has set the terminal raw first
+    if (!sent && !keys.empty() && t >= delay && r.output.find("\033[?1049h") != std::string::npos) { (void)!write(master, keys.data(), keys.size()); sent = true; }
     int status = 0;
     if (waitpid(pid, &status, WNOHANG) == pid) {
       r.code = WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
