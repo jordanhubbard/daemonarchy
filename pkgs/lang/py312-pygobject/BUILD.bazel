@@ -1,0 +1,61 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# pygobject 3.58.0 built with meson directly (no meson-python) against the in-tree python312, glib20 (with introspection), pycairo and libffi, installed to /usr/lib/python3.12/site-packages.
+upstream_build(
+    name = "py312-pygobject",
+    build_system = "meson",
+    cmd = """
+
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+PYR=""; PP=""; LL=""
+for d in $(echo "$TOOL_ROOTS" "$DEP_ROOTS" | tr ':' ' '); do
+  r="$(cd "$d" && pwd)"
+  [ -x "$r/usr/bin/python3" ] && PYR="$r/usr"
+  [ -d "$r/usr/lib/python3.12/site-packages" ] && PP="$PP:$r/usr/lib/python3.12/site-packages"
+  [ -d "$r/usr/lib" ] && LL="$LL:$r/usr/lib"
+done
+[ -n "$PYR" ] || { echo "python312 root missing" >&2; exit 1; }
+mkdir -p "$TMPDIR/pyshim" && printf '%s\n' "import _distutils_hack; _distutils_hack.add_shim()" > "$TMPDIR/pyshim/sitecustomize.py"  # what setuptools' distutils-precedence.pth does, which only site-packages directories process
+mkdir -p "$TMPDIR/pc" && printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
+export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export PATH="$PYR/bin:$PATH" PYTHONPATH="$TMPDIR/pyshim${PP}" LD_LIBRARY_PATH="${LL#:}:${LD_LIBRARY_PATH:-}" PYTHONDONTWRITEBYTECODE=1
+cp -RL pkgs/lang/py312-pygobject/src "$TMPDIR/src"
+chmod -R u+w "$TMPDIR/src"
+meson setup "$TMPDIR/b" "$TMPDIR/src" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dpython="$PYR/bin/python3" -Dtests=false -Dpycairo=enabled -Dpython.platlibdir=/usr/lib/python3.12/site-packages -Dpython.purelibdir=/usr/lib/python3.12/site-packages
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+find "$STAGE_OUT" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    },
+    origin = "devel/py-pygobject",
+    owner = "py312-pygobject",
+    pname = "py312-pygobject",
+    rdeps = ["python312", "py312-pycairo", "glib20", "libffi"],
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    visibility = ["//visibility:public"],
+    version = "3.58.0",
+    deps = [
+        "//pkgs/devel/glib20:glib20",
+        "//pkgs/devel/libffi:libffi",
+        "//pkgs/graphics/cairo:cairo",
+        "//pkgs/x11-fonts/fontconfig",
+        "//pkgs/print/freetype2",
+        "//pkgs/graphics/png",
+        "//pkgs/x11/pixman",
+        "//pkgs/textproc/expat2:expat2",
+        "//pkgs/devel/pcre2",
+        "//pkgs/devel/gettext-runtime:gettext-runtime",
+        "//pkgs/lang/py312-pycairo:py312-pycairo",
+        "//pkgs/lang/python312:python312",
+    ],
+)
