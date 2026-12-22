@@ -11,6 +11,9 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/print/harfbuzz/src"
+mkdir -p "$TMPDIR/pc"
+printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
+export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dglib=enabled -Dgobject=disabled -Dgraphite2=disabled -Dicu=disabled -Dcairo=disabled -Dchafa=disabled -Dgpu=disabled -Dtests=disabled -Ddocs=disabled -Dintrospection=disabled -Dfreetype=enabled
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
