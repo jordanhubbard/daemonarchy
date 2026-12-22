@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/tkircher/flann/archive/refs/tags/1.9.2.tar.gz",
+ "sha256": "e26829bb0017f317d9cc45ab83ddcb8b16d75ada1ae07157006c1e7d601c8824",
+ "strip_prefix": "flann-1.9.2",
+ "version": "1.9.2",
+ "license": "BSD-3-Clause",
+ "origin": "math/flann",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-examples_CMakeLists.txt",
+  "patches/patch-src_cpp_CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "acec77c873b516c393dcf9f7f4bbaa27a7388cd91d7bffdfddcda6c565d35804"
+}
