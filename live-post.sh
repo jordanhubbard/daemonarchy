@@ -129,7 +129,7 @@ fi
 
 secureboot_payload="$world/usr/local/share/daemonarchy-installer/secureboot"
 if [ -d "$secureboot_payload" ]; then
-    /usr/local/bin/python3.12 "$secureboot_payload/maintenance.py" install \
+    "$secureboot_payload/maintenance" install \
         "$secureboot_payload/bundle.txz" --signature "$secureboot_payload/bundle.txz.sig" \
         --certificate "$secureboot_payload/certificate.pem" --root "$world" || exit 1
 fi
