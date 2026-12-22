@@ -63,7 +63,7 @@ RunResult run_scene(Scene& scene, Capabilities& caps, std::ostream& out, Source&
     for (auto& line : scene.plain_lines(ctx)) out << line << "\n";
     out.flush();
     out.clear();
-    return {"plain", "", 0};
+    return {"plain", "", "", 0};
   }
   std::unique_ptr<Screen> own;
   Screen* screen = o.screen;
@@ -77,7 +77,7 @@ RunResult run_scene(Scene& scene, Capabilities& caps, std::ostream& out, Source&
   auto finish = [&](const char* reason) {
     screen->leave(!o.keep);
     ctx.audio->close();
-    return RunResult{reason, scene.result, frames};
+    return RunResult{reason, scene.result, scene.failure, frames};
   };
   auto has = [](const std::vector<std::string>& v, const char* s) { return std::find(v.begin(), v.end(), s) != v.end(); };
   for (;;) {

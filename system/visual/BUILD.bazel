@@ -1,4 +1,4 @@
-load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -28,4 +28,48 @@ cc_test(
     srcs = ["davisual_test.cpp"],
     copts = COPTS,
     deps = [":davisual", "//sdk/visual:sample_hello"],
+)
+
+# JSON, SHA-256, the Lua sandbox and the plugin runtime.
+cc_library(
+    name = "plugin_runtime",
+    srcs = [
+        "json.cpp",
+        "luascene.cpp",
+        "plugin.cpp",
+        "sha256.cpp",
+    ],
+    hdrs = [
+        "json.hpp",
+        "luascene.hpp",
+        "plugin.hpp",
+        "sha256.hpp",
+    ],
+    copts = COPTS,
+    deps = [
+        ":davisual",
+        "//pkgs/lang/lua:lua54",
+    ],
+)
+
+cc_binary(
+    name = "daemonarchy-plugin-child",
+    srcs = ["child_main.cpp"],
+    copts = COPTS,
+    deps = [":plugin_runtime"],
+)
+
+cc_binary(
+    name = "daemonarchy-plugin-seal",
+    srcs = ["seal_main.cpp"],
+    copts = COPTS,
+    deps = [":plugin_runtime"],
+)
+
+cc_test(
+    name = "plugin_test",
+    srcs = ["plugin_test.cpp"],
+    copts = COPTS,
+    data = [":daemonarchy-plugin-child"],
+    deps = [":plugin_runtime"],
 )

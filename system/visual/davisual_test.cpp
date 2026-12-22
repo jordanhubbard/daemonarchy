@@ -46,7 +46,7 @@ TEST(capability_tests) {
   Capabilities a; a.width = 30; CHECK(a.small());
   Capabilities b; b.height = 10; CHECK(b.small());
   CHECK(!Capabilities().small());
-  CHECK(compatible("1.0")); CHECK(compatible(1, 5)); CHECK(!compatible("1.6")); CHECK(!compatible("2.0")); CHECK(!compatible("x"));
+  CHECK(compatible("2.0")); CHECK(compatible(2, 0)); CHECK(!compatible("1.0")); CHECK(!compatible("2.1")); CHECK(!compatible("3.0")); CHECK(!compatible("x"));
 }
 
 TEST(drawing_tests) {
