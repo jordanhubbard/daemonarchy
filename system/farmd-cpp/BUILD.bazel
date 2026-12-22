@@ -23,6 +23,7 @@ cc_library(
         "sha256.cpp",
         "task.cpp",
         "ui.cpp",
+        "update.cpp",
     ],
     hdrs = [
         "api.hpp",
@@ -39,6 +40,7 @@ cc_library(
         "sha256.hpp",
         "task.hpp",
         "ui.hpp",
+        "update.hpp",
         "version.hpp",
     ],
     copts = COPTS,
@@ -126,6 +128,26 @@ cc_test(
     srcs = ["monitor_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     data = [":farmctl"],
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "update_test",
+    srcs = ["update_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = [":farmd", "etc/farmd-run"],
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "rollout_test",
+    srcs = ["rollout_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = [":farmd", ":farmctl", "etc/farmd-run"],
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],

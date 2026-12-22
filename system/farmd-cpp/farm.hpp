@@ -15,8 +15,11 @@
 #include "resources.hpp"
 #include "scheduler.hpp"
 #include "task.hpp"
+#include "version.hpp"
 
 namespace farmd {
+
+class Updater;
 
 struct ApiError {
   int status;
@@ -73,6 +76,10 @@ class Farm {
   std::vector<std::string> collect();  // garbage-collect finished task directories
   void pump();
   void set_auth_open(bool v) { auth_open_ = v; }
+  void set_updater(Updater* u) { updater_ = u; }
+  void set_version(const std::string& v) { version_ = v; }   // the installed release, when it differs from the build
+  const std::string& version() const { return version_; }
+  Updater* updater() const { return updater_; }
   Scheduler& scheduler() { return sched_; }
   const Config& config() const { return cfg_; }
   TaskPtr find(const std::string& id);
@@ -107,6 +114,8 @@ class Farm {
   std::recursive_mutex mu_;
   Resources res_;
   UtilFn util_;
+  Updater* updater_ = nullptr;
+  std::string version_ = kVersion;
   Scheduler sched_;
   std::map<std::string, TaskPtr> tasks_;
   std::map<std::string, std::shared_ptr<Runtime>> rt_;

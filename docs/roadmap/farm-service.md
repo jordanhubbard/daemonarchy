@@ -242,29 +242,37 @@ changes, so revocation is a file edit. Comparison is constant-time.
 
 ## Update protocol
 
-Auto-update is off unless the node has verification material: either `update.allowed_signers` (an `ssh-keygen -Y`
-allowed-signers file holding the pinned PUBLIC key; verification uses the base system's `ssh-keygen -Y verify` with
-namespace `farmd-update@daemonarchy`) or `update.pinned_digests` (an operator-maintained list of `SHA256-HEX VERSION`).
-Neither configured: `farmd` reports `update: disabled` and never fetches. Nodes, builders and farmd hold no private key;
-bundles are signed elsewhere (release or remote signing) and only verified here.
+Implemented in `system/farmd-cpp/update.cpp`. Updates are enabled by `update.install_root` (the worker template sets it to
+`~/farmd`). Verification is applied **when configured** and is a plain version check otherwise, which is the posture for a
+private LAN with one administrator: `update.allowed_signers` (an ssh allowed-signers file holding the pinned PUBLIC key;
+`ssh-keygen -Y verify`, namespace `farmd-update@daemonarchy`, identity `update.identity`) and/or `update.pinned_digests`
+(`SHA256-HEX VERSION` per line). farmd and its builders hold no private key; bundles are signed elsewhere.
 
-1. Check: fetch `update.url`/`latest.json` (`{"version","file"}`; https required unless a local directory is used), compare
-   versions, never downgrade, never act on equal.
-2. Download the bundle (`farmd-VERSION.tar`) and, for signatures, `farmd-VERSION.tar.sig`, to `update/staging/`. Verify
-   signature (and, if both are configured, the digest too). A failure leaves staging cleaned and the running version untouched.
-3. Idle gate: install only when no task is running. With `update.drain: true` farmd instead enters draining (rejecting new
-   submissions with 503, running tasks finish, the backlog stays queued) and installs when the last running task ends.
-   Default `drain: false` means "wait for idle, check again later".
-4. Extract with a hardened extractor (regular files and directories only, no absolute or `..` paths, size cap) into
-   `releases/VERSION.new`, run the bundle's `selftest` in a clean state directory (imports, a scheduler round trip, a
-   capability document); on failure delete it and report.
-5. Atomic switch: rename `releases/VERSION.new` to `releases/VERSION`, write `update-state.json` (`pending`, `previous`,
-   `attempts`), replace the `current` symlink by renaming a temporary link over it. Then exit with status 75 so the
-   supervisor restarts into the new tree.
-6. Rollback: the supervisor runs a fixed launcher (`farmd-run`, never replaced by an update) that counts attempts when
-   `pending` is set; the new version clears `pending` only after it is serving and its boot self-test passes. If it fails
-   to do so within `update.max_attempts` launches (default 2), the launcher points `current` back at `previous`, records
-   the failed version so it is not retried, and starts the old tree. The last `update.keep` releases are kept.
+A bundle is a ustar tar with `VERSION`, `farmd` and (optionally) `farmctl` at its top level; `farmd bundle OUT --version V
+--farmd BIN [--farmctl BIN]` writes one. Two ways in: **pull** (`update.url`, an `http://` URL or a local directory holding
+`latest.json` `{"version":"V"}`, `farmd-V.tar` and, with signatures, `farmd-V.tar.sig`; checked every `update.interval`
+seconds or by `POST /v1/update/check`) and **admin push** (`POST /v1/update/push`, body = the bundle, headers
+`X-Farmd-Version` and, with signatures, base64 `X-Farmd-Signature`; admin scope). `GET /v1/update` reports the state.
+
+1. Never downgrade or act on an equal version; a version that failed before is not retried.
+2. Verify when configured; a failure leaves the running version untouched.
+3. Idle gate and drain: with a task running and `update.drain: true` (default) the node drains (503 to new work, running
+   tasks finish, the backlog stays queued) and installs when the last task ends; with `drain: false` it waits for idle.
+4. The hardened extractor accepts regular files and directories only: no links or devices, no absolute or `..` names, no
+   subdirectories, size and member caps, header checksums checked. The candidate's `farmd selftest` runs in a scratch state
+   directory with a scrubbed environment; any failure deletes the candidate and records the version as failed.
+5. Atomic switch: `releases/V.new` is renamed to `releases/V`, `update-state` records `pending`, `previous` and `attempts`,
+   and `current` is replaced by renaming a temporary link over it. farmd then exits 75 and the supervisor (rc.d `daemon -r`,
+   systemd `Restart=always`) restarts it. The running version after that is the one in `current/VERSION`.
+6. Rollback: the fixed launcher `farmd-run ROOT CONFIG` (never replaced by an update) counts a start of a not-yet-healthy
+   version; farmd marks itself healthy after five seconds of serving. After two unhealthy starts the launcher points
+   `current` back at `previous` and records the bad version. The last `update.keep` releases are kept.
+
+`farmctl update status|check|push BUNDLE --version V [--sig FILE]` drives one node, and `farmctl fleet update --bundle FILE
+--version V --registry FILE` pushes to every worker in turn, waits for a draining worker to install and for it to answer
+as the new version, and stops at the first failure. `update_test` covers versions, hardening, pinned-digest and ssh-signature
+verification (with a throwaway key), atomic install and pruning, launcher rollback, drain, pull from a directory and push
+through the API; `rollout_test` runs two real farmd processes under the launcher and rolls a bundle through them.
 
 ## Capability schema
 

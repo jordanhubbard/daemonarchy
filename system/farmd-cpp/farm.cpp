@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "farm.hpp"
+#include "update.hpp"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -579,12 +580,17 @@ std::string Farm::artifact_path(const Client& c, const std::string& id, const st
 
 Json Farm::capabilities(const Client& c) {
   Json o = Json::object();
-  o["farmd_version"] = kVersion; o["api_version"] = 1;
+  o["farmd_version"] = version_; o["api_version"] = 1;
   o["api_versions"] = Json(Json::Arr{Json(1)});
   Json feat = Json::array();
   for (const char* f : {"tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics", "openapi",
                         "readiness", "adopt-on-restart"})
     feat.push(f);
+  if (updater_ && updater_->enabled()) {
+    feat.push("update-push");
+    if (!cfg_.update.url.empty()) feat.push("update-pull");
+    if (!cfg_.update.allowed_signers.empty() || !cfg_.update.pinned_digests.empty()) feat.push("update-verify");
+  }
   o["features"] = feat;
   o["runner"] = "process"; o["auth"] = auth_open_ ? "open" : "token";
   struct utsname u;
@@ -670,7 +676,7 @@ bool Farm::ready(Json* body) {
 std::string Farm::metrics() {
   Util u = util_();
   std::ostringstream m;
-  m << "# HELP farmd_info Build information.\n# TYPE farmd_info gauge\nfarmd_info{version=\"" << kVersion << "\",api=\"1\"} 1\n# TYPE farmd_utilization gauge\n";
+  m << "# HELP farmd_info Build information.\n# TYPE farmd_info gauge\nfarmd_info{version=\"" << version_ << "\",api=\"1\"} 1\n# TYPE farmd_utilization gauge\n";
   m << "farmd_utilization{resource=\"cpu\"} " << u.cpu << "\nfarmd_utilization{resource=\"mem\"} " << u.mem << "\nfarmd_utilization{resource=\"disk\"} " << u.disk
     << "\nfarmd_utilization{resource=\"max\"} " << u.max << "\n# TYPE farmd_tasks gauge\n";
   std::map<std::string, int> counts{{"queued", 0}, {"running", 0}, {"succeeded", 0}, {"failed", 0}, {"cancelled", 0}};

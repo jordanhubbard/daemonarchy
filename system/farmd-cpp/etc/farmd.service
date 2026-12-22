@@ -5,7 +5,7 @@ After=network-online.target
 [Service]
 User=farmd
 Group=farmd
-ExecStart=/usr/bin/farmd-run /usr/bin/farmd /etc/farmd/farmd.json
+ExecStart=/usr/local/farmd/bin/farmd-run /usr/local/farmd /etc/farmd/farmd.json
 Restart=always
 RestartSec=2
 SuccessExitStatus=75
@@ -16,7 +16,7 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-ReadWritePaths=/var/lib/farmd
+ReadWritePaths=/var/lib/farmd /usr/local/farmd
 
 [Install]
 WantedBy=multi-user.target

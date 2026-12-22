@@ -68,6 +68,12 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   limits(lim, &c->max);
   c->max_inputs_bytes = lim.get("max_inputs_bytes").as_int(c->max_inputs_bytes);
   limits(j.get("default_limits"), &c->def);
+  const Json& up = j.get("update");
+  c->update.install_root = up.get("install_root").str(getenv("FARMD_INSTALL_ROOT") ? getenv("FARMD_INSTALL_ROOT") : "");
+  c->update.url = up.get("url").str(); c->update.allowed_signers = up.get("allowed_signers").str(); c->update.pinned_digests = up.get("pinned_digests").str();
+  c->update.identity = up.get("identity").str("farmd-release");
+  c->update.interval = static_cast<int>(up.get("interval").as_int(3600)); c->update.keep = static_cast<int>(up.get("keep").as_int(3));
+  c->update.drain = up.get("drain").as_bool(true);
   const Json& gc = j.get("gc");
   c->gc_max_age = gc.get("max_age_seconds").as_int(c->gc_max_age); c->gc_max_total = gc.get("max_total_bytes").as_int(c->gc_max_total);
   c->gc_interval = gc.get("interval").as_int(c->gc_interval);
