@@ -22,7 +22,17 @@ def _ref_impl(rctx):
         fail("source_ref %s failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
     # "bazel_exclude" in SOURCE.json: tree paths left out of the filegroup (files Bazel cannot read, e.g. non-UTF-8 names, or test trees no build uses).
     excl = json.decode(rctx.read(src_json)).get("bazel_exclude", [])
-    rctx.file("BUILD.bazel", 'package(default_visibility = ["//visibility:public"])\nfilegroup(name = "srcs", srcs = glob(["tree/**"], exclude = %s, exclude_directories = 1))\n' % json.encode(["tree/" + e for e in excl]))
+    # "bazel_archive": also a single tarball of the tree (":archive"), for a build whose environment cannot list every file of the tree (a toolchain
+    # with tens of thousands of files); the action unpacks it.
+    meta = json.decode(rctx.read(src_json))
+    extra = ""
+    if meta.get("bazel_archive"):
+        tar = rctx.which("tar")
+        res = rctx.execute([tar, "-czf", "archive.tar.gz", "tree"], timeout = 3600)
+        if res.return_code != 0:
+            fail("source_ref %s: tar failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
+        extra = 'filegroup(name = "archive", srcs = ["archive.tar.gz"])\n'
+    rctx.file("BUILD.bazel", 'package(default_visibility = ["//visibility:public"])\nfilegroup(name = "srcs", srcs = glob(["tree/**"], exclude = %s, exclude_directories = 1))\n%s' % (json.encode(["tree/" + e for e in excl]), extra))
 
 source_ref = repository_rule(
     implementation = _ref_impl,
@@ -38,6 +48,7 @@ def _hub_impl(rctx):
     lines = ['package(default_visibility = ["//visibility:public"])', ""]
     for key, repo in rctx.attr.repos.items():
         lines.append('alias(name = "%s", actual = "@%s//:srcs")' % (key, repo))
+        lines.append('alias(name = "%s_archive", actual = "@%s//:archive")' % (key, repo))
     rctx.file("BUILD.bazel", "\n".join(lines) + "\n")
 
 _hub = repository_rule(implementation = _hub_impl, attrs = {"repos": attr.string_dict()})

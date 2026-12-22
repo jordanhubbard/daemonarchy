@@ -10,7 +10,5 @@
  "patches": [],
  "result_digest": "3bbdfb11596b76a17e3fabf06ad87ceab4f406d807308472477b03aa38a260f1",
  "note": "reference component: 15,653 files unpacked (a toolchain's own tests and keys), not vendored; the repository rule build/fetch/source_ref.bzl fetches it",
- "bazel_exclude": [
-  "test/**"
- ]
+ "bazel_archive": true
 }

@@ -11,6 +11,12 @@ alias(
     actual = "@source_refs//:pkgs_lang_go",
 )
 
+# The same tree as one tarball: the build environment cannot list its 15,000 files.
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_lang_go_archive",
+)
+
 # The Go toolchain, built from source with make.bash (upstream's own build script) using the official release binary of the previous
 # release as GOROOT_BOOTSTRAP (fetched by hash in MODULE.bazel as a tarball and unpacked in the action; it is not installed).  Offline: GOFLAGS=-mod=vendor is Go's own default for
 # the standard library and the build needs no module download.  Installed as /usr/lib/go with /usr/bin/go and /usr/bin/gofmt links.
@@ -35,12 +41,13 @@ done
 mkdir -p "$W/boot"
 tar -xzf "$BOOTTGZ" -C "$W/boot" --exclude 'go/test' 2>/dev/null || tar -xzf "$BOOTTGZ" -C "$W/boot" --exclude 'go/test'
 BOOT_ROOT="$W/boot/go"
-SRCTREE=
+SRCTGZ=
 for f in $SRCS; do
-    case $f in */tree/VERSION) SRCTREE="$here/${f%/VERSION}" ;; esac
+    case $f in */archive.tar.gz) SRCTGZ="$here/$f" ;; esac
 done
-[ -n "$SRCTREE" ] && [ -x "$BOOT_ROOT/bin/go" ] || { echo "go source or bootstrap not found (BOOT_ROOT=$BOOT_ROOT SRCTREE=$SRCTREE)" >&2; exit 1; }
-cp -RL "$SRCTREE" "$W/go"
+[ -n "$SRCTGZ" ] && [ -x "$BOOT_ROOT/bin/go" ] || { echo "go source or bootstrap not found" >&2; exit 1; }
+mkdir -p "$W/unpacked"; tar -xzf "$SRCTGZ" -C "$W/unpacked"
+mv "$W/unpacked/tree" "$W/go"
 cd "$W/go/src"
 export GOROOT_BOOTSTRAP="$BOOT_ROOT" GOROOT_FINAL=/usr/lib/go CGO_ENABLED=0 GOCACHE="$W/cache" GOTOOLCHAIN=local GOFLAGS=-mod=vendor GOTELEMETRY=off
 GOROOT_FINAL=/usr/lib/go sh ./make.bash >"$W/make.log" 2>&1 || { tail -60 "$W/make.log"; exit 1; }
@@ -55,7 +62,7 @@ ln -s ../lib/go/bin/gofmt "$OUT/usr/bin/gofmt"
     origin = "lang/go",
     owner = "go",
     pname = "go",
-    srcs = [":srcs"] + select({
+    srcs = [":archive"] + select({
         "@platforms//cpu:aarch64": ["@go_bootstrap_arm64//file"],
         "//conditions:default": ["@go_bootstrap_amd64//file"],
     }),
