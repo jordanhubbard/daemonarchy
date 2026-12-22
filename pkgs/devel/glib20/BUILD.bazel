@@ -31,5 +31,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "2.88.3",
-    deps = ["//pkgs/devel/pcre2", "//pkgs/devel/libffi:libffi"],
+    deps = ["//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
 )
