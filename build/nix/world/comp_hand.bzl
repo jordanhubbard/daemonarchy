@@ -34,4 +34,18 @@ COMPONENTS = [
             "//pkgs/emulators/virtual_oss:virtual_bt_speaker/virtual_bt_speaker.8",
         ],
     },
+    # pkgs/sysutils/daemonarchy-pkg/dnix: the package manager over the Nix/DIST-001 client. daemonarchy-pkg is also run as pkg (the pkg(8)
+    # compatible subset); the helper runs an approved plan as root and is called by the window and by doas; dnix is the low-level client.
+    {
+        "dir": "pkgs/sysutils/daemonarchy-pkg/dnix",
+        "files": {
+            "//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg": "usr/bin:555",
+            "//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg-helper": "usr/libexec:555",
+            "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_cli": "usr/bin:555",
+        },
+        "symlinks": [
+            "usr/bin/pkg:daemonarchy-pkg",
+            "usr/bin/dnix:dnix_cli",
+        ],
+    },
 ]
