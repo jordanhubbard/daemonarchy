@@ -33,8 +33,11 @@ T="$(ls -d external/*source_refs*/tree | head -1)"
 cp -RL "$T" "$W/src"
 chmod -R u+w "$W/src"
 mkdir "$W/b"
+ZR=""
+for d in $(echo "$DEP_ROOT_DIRS" | tr : ' '); do if [ -e "$d/lib/libprivatezstd.so" ]; then ZR="$d"; fi; done
+[ -n "$ZR" ] || { echo "zstd root not found"; exit 1; }
 cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib \\
-    -DQT_AVOID_CMAKE_ARCHIVING_API=ON -DQT_BUILD_TESTS=OFF -DQT_BUILD_EXAMPLES=OFF -DBUILD_WITH_PCH=OFF -DQT_FEATURE_reduce_relocations=OFF \\
+    -DCMAKE_DISABLE_FIND_PACKAGE_zstd=ON -DZSTD_LIBRARY_RELEASE=$ZR/lib/libprivatezstd.so -DZSTD_LIBRARY_DEBUG=$ZR/lib/libprivatezstd.so -DZSTD_INCLUDE_DIRS=$ZR/include -DQT_AVOID_CMAKE_ARCHIVING_API=ON -DQT_BUILD_TESTS=OFF -DQT_BUILD_EXAMPLES=OFF -DBUILD_WITH_PCH=OFF -DQT_FEATURE_reduce_relocations=OFF \\
     -DFEATURE_gui=OFF -DFEATURE_widgets=OFF -DFEATURE_network=OFF -DFEATURE_dbus=OFF -DFEATURE_sql=OFF -DFEATURE_printsupport=OFF \\
     -DFEATURE_testlib=OFF -DFEATURE_icu=OFF -DFEATURE_glib=OFF -DFEATURE_libudev=OFF -DFEATURE_openssl=OFF \\
     -DFEATURE_system_zlib=ON -DFEATURE_zstd=ON -DFEATURE_system_pcre2=OFF -DFEATURE_system_doubleconversion=OFF -DFEATURE_system_libb2=OFF \\
