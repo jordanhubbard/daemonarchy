@@ -157,3 +157,34 @@ cc_test(
     linkopts = _LINKOPTS,
     additional_linker_inputs = _LINK_INPUTS,
 )
+
+cc_library(
+    name = "charm",
+    srcs = ["charm.cc"],
+    hdrs = ["charm.h"],
+    copts = ["-std=c++20", "-Wall", "-Ipkgs/lang/lua/src", "-Ipkgs/lang/lua/lua54"],
+    deps = [
+        ":sound",
+        "//system/visual:davisual",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+cc_binary(
+    name = "charm_cli",
+    srcs = ["charm_main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    linkopts = _LINKOPTS + ["-lpthread"],
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":charm"],
+    visibility = ["//visibility:public"],
+)
+
+cc_test(
+    name = "charm_test",
+    srcs = ["charm_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    deps = [":charm"],
+    linkopts = _LINKOPTS + ["-lpthread"],
+    additional_linker_inputs = _LINK_INPUTS,
+)
