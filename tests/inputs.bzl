@@ -829,7 +829,6 @@ TEST_INPUTS = {
         "//:overlay/usr/local/libexec/daemonarchy-installer/install-views",
         "//:overlay/usr/local/libexec/daemonarchy-installer/launch",
         "//:overlay/usr/local/libexec/daemonarchy-installer/live-power",
-        "//:overlay/usr/local/libexec/daemonarchy-installer/login-trace",
         "//:overlay/usr/local/libexec/daemonarchy-installer/network-addresses",
         "//:overlay/usr/local/libexec/daemonarchy-installer/network-bringup",
         "//:overlay/usr/local/libexec/daemonarchy-installer/package-repository",
@@ -902,7 +901,6 @@ TEST_INPUTS = {
     ],
     "login_trace_py": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/install",
-        "//:overlay/usr/local/libexec/daemonarchy-installer/login-trace",
         "//:overlay/usr/local/share/daemonarchy-installer/login-trace/daemonarchy_login_trace",
     ],
     "lua_extensions_py": [

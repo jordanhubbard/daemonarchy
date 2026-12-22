@@ -1,0 +1,33 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+# On FreeBSD the C++ runtime is linked by path (cxx_link); elsewhere the host toolchain does it.
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []})
+
+cc_library(
+    name = "trace",
+    srcs = ["trace.cc"],
+    hdrs = ["trace.h"],
+    copts = ["-std=c++20", "-Wall"],
+)
+
+# Installed as /usr/local/libexec/daemonarchy-login-trace by the installer (install -m 0555 login-trace).
+cc_binary(
+    name = "login-trace",
+    srcs = ["main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":trace"],
+    visibility = ["//visibility:public"],
+)
+
+cc_test(
+    name = "trace_test",
+    srcs = ["trace_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":trace"],
+)
