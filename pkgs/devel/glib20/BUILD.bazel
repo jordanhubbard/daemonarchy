@@ -51,7 +51,8 @@ for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
   [ -d "$r/usr/lib" ] && LL="$LL:$r/usr/lib"
 done
 [ -n "$GIR" ] && [ -n "$PYR" ] || { echo "gobject-introspection or python312 tool root missing" >&2; exit 1; }
-export PATH="$GIR/bin:$PYR/bin:$PATH" PYTHONPATH="$GIR/lib/gobject-introspection${PP}" LD_LIBRARY_PATH="${LL#:}:${LD_LIBRARY_PATH:-}" PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$TMPDIR/pyshim" && printf '%s\n' "import _distutils_hack; _distutils_hack.add_shim()" > "$TMPDIR/pyshim/sitecustomize.py"  # what setuptools' distutils-precedence.pth does, which only site-packages directories process
+export PATH="$GIR/bin:$PYR/bin:$PATH" PYTHONPATH="$TMPDIR/pyshim:$GIR/lib/gobject-introspection${PP}" LD_LIBRARY_PATH="${LL#:}:${LD_LIBRARY_PATH:-}" PYTHONDONTWRITEBYTECODE=1
 export PKG_CONFIG_PATH="$GIR/libdata/pkgconfig:${PKG_CONFIG_PATH:-}" XDG_DATA_DIRS="$GIR/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/devel/glib20/src"
