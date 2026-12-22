@@ -752,6 +752,7 @@
    "from_repo": "daemonarchy-src",
    "glob": "Makefile.*",
    "unless_prefix": [
+    "usr.sbin/ypserv/Makefile.yp",
     "contrib",
     "crypto",
     "sys/contrib",
