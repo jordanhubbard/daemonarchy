@@ -31,6 +31,13 @@ ABI_TAG = "e2e"
 MASTER = "etc/master.passwd"        # the account database file of the build host
 
 
+def engine_argv(a, verb):
+    """The installer engine's command line for ``verb``: the C++ binary given by --engine, or the Python package (until it is removed)."""
+    if a.engine == "python":
+        return [sys.executable, "-m", "daemonarchy_install", verb]
+    return [os.path.abspath(a.engine), verb]
+
+
 def _unusable_hash():
     """A SHA-512 crypt hash of a random password that is thrown away: the test image has no usable root login."""
     import secrets
@@ -51,6 +58,17 @@ def sign(seed, msg):
 
 def _filter_lines(text, keep):
     return "".join(l for l in text.splitlines(True) if keep(l.split(":")))
+
+
+def _master_from_passwd(passwd, keep):
+    """The system accounts of the build host as an ``etc/master.passwd`` with locked passwords, made from the world-readable ``etc/passwd``:
+    the build host's password database is never read, so no password hash of it goes into a test set."""
+    out = []
+    for line in passwd.splitlines():
+        f = line.split(":")
+        if len(f) == 7 and keep(f):
+            out.append(":".join([f[0], "*", f[2], f[3], "", "0", "0", f[4], f[5], f[6]]) + "\n")
+    return "".join(out)
 
 
 def specs(src):
@@ -74,7 +92,7 @@ def specs(src):
                                                        "usr/lib", "usr/libexec", "usr/share"],
          "exclude": etc_excl + ["usr/share/man*", "usr/share/doc*", "usr/share/examples*", "usr/share/info*", "usr/share/i18n*",
                                 "usr/lib/debug*", "usr/lib/*.a", "root/.ssh*", "root/.history", "root/.cache*", "root/*"],
-         "overrides": {MASTER: _filter_lines(read(MASTER), users).encode(),
+         "overrides": {MASTER: _master_from_passwd(read("etc/passwd"), users).encode(),
                        "etc/group": _filter_lines(read("etc/group"), groups).encode()},
          "override_modes": {MASTER: 0o600},
          "dirs": skeleton},
@@ -211,7 +229,7 @@ def cmd_install(a):
             json.dump({"disks": [{"name": md, "size": a.size_gib << 30}]}, f)
         os.makedirs(a.altroot, exist_ok=True)
         env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "pkgs", "sysutils", "daemonarchy-install"))
-        r = subprocess.run([sys.executable, "-m", "daemonarchy_install", "install", "--config", os.path.join(work, "config.json"),
+        r = subprocess.run(engine_argv(a, "install") + ["--config", os.path.join(work, "config.json"),
                             "--disks", os.path.join(work, "disks.json"), "--arch", a.arch, "--ram-mib", str(a.ram_mib),
                             "--altroot", a.altroot, "--events", os.path.join(work, "events.log")] + (["--keep-on-failure"] if a.keep else []), env=env)
         status = r.returncode
@@ -336,7 +354,7 @@ def cmd_migrate(a):
         with open(cfgp, "w") as f:
             json.dump({"pool": pool, "source": "set", "source_set": sdigest, "sources": [os.path.abspath(a.dist)], "trusted_keys": [key]}, f)
         env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "pkgs", "sysutils", "daemonarchy-install"))
-        base = [sys.executable, "-m", "daemonarchy_install", "migrate-source", "--config", cfgp, "--root", a.altroot, "--arch", a.arch,
+        base = engine_argv(a, "migrate-source") + ["--config", cfgp, "--root", a.altroot, "--arch", a.arch,
                 "--events", os.path.join(work, "migrate-events.log")]
         print("---- dry run")
         subprocess.run(base + ["--dry-run"], env=env, check=True)
@@ -446,12 +464,14 @@ def main(argv=None):
     i.add_argument("--check", action="store_true", help="after installing, import the pool and look inside (the monorepo dataset, its content, the links)")
     i.add_argument("--tamper", action="store_true", help="change the manifest served under its digest: the install must be refused")
     i.add_argument("--keep", action="store_true", help="keep the target mounted and the state on failure, to look at it")
+    i.add_argument("--engine", default="python", help="the installer engine: the path of the daemonarchy-install binary (or 'python': the old package)")
     g = sub.add_parser("migrate-test")
     g.add_argument("--dist", required=True)
     g.add_argument("--image", required=True)
     g.add_argument("--pool", default="e2epool")
     g.add_argument("--altroot", default="/mnt/e2e")
     g.add_argument("--arch", required=True, choices=["amd64", "aarch64"])
+    g.add_argument("--engine", default="python", help="the installer engine: the path of the daemonarchy-install binary (or 'python')")
     b = sub.add_parser("boot")
     b.add_argument("--image", required=True)
     b.add_argument("--arch", required=True, choices=["amd64", "aarch64"])
