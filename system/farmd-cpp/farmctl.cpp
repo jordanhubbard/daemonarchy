@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// farmctl: command line client for farmd (also installed as farmc). Minimal verb set: submit, wait, logs, cancel, status.
+#include <unistd.h>
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+
+#include "client.hpp"
+
+using namespace farmd;
+
+namespace {
+
+enum Exit { kOk = 0, kError = 1, kUsage = 2, kBackPressure = 3, kUnreachable = 4, kNotFound = 5, kTaskFailed = 6 };
+
+const char* kUsageText =
+    "usage: farmctl [--endpoint URL] [--token-file FILE] [--json] [--timeout S] COMMAND\n"
+    "\n"
+    "commands:\n"
+    "  task submit KIND [ARG...]  (put -- before args that start with a dash)\n"
+    "                         options: [--priority N] [--label K=V]... [--key IDEMPOTENCY_KEY] [--wait]\n"
+    "  task get ID            show one task\n"
+    "  task list [--state S] [--label K=V] [--limit N]\n"
+    "  task wait ID           block until the task is finished\n"
+    "  task logs ID [-f]      print the task log, -f follows until it finishes\n"
+    "  task cancel ID         cancel a queued or running task\n"
+    "  task rm ID             delete a finished task\n"
+    "  status                 node status: utilization, backlog, running\n"
+    "  capabilities           what the node can run\n"
+    "\n"
+    "endpoint: http://HOST:PORT or unix:/PATH (env FARMD_ENDPOINT, default http://127.0.0.1:7391)\n"
+    "token:    the file named by --token-file or FARMD_TOKEN_FILE; none for an open farm\n"
+    "exit codes: 0 ok, 1 error, 2 usage, 3 back-pressure (429/503), 4 unreachable, 5 not found, 6 task did not succeed\n";
+
+bool g_json = false;
+
+std::string read_token(const std::string& path) {
+  if (path.empty()) return "";
+  std::ifstream f(path);
+  std::string t;
+  std::getline(f, t);
+  while (!t.empty() && (t.back() == '\r' || t.back() == ' ')) t.pop_back();
+  return t;
+}
+
+int fail(const Reply& r) {
+  if (r.unreachable()) {
+    fprintf(stderr, "farmctl: unreachable: %s\n", r.transport_error.c_str());
+    return kUnreachable;
+  }
+  std::string msg = r.body.get("message").str(r.raw.substr(0, 200));
+  if (g_json) printf("%s\n", r.raw.c_str());
+  fprintf(stderr, "farmctl: %d %s: %s\n", r.status, r.body.get("error").str("error").c_str(), msg.c_str());
+  if (r.back_pressure()) {
+    fprintf(stderr, "farmctl: retry after %ds, utilization %.2f\n", r.retry_after(), r.body.get("utilization").as_double());
+    return kBackPressure;
+  }
+  return r.status == 404 ? kNotFound : kError;
+}
+
+void print_task(const Json& t) {
+  if (g_json) { printf("%s\n", t.dump().c_str()); return; }
+  printf("%s  %-9s  %s", t.get("id").str().c_str(), t.get("state").str().c_str(), t.get("kind").str().c_str());
+  for (const auto& a : t.get("args").arr()) printf(" %s", a.str().c_str());
+  if (!t.get("error").is_null()) printf("  (%s)", t.get("error").str().c_str());
+  printf("\n");
+}
+
+int wait_task(const FarmClient& c, const std::string& id, int poll_ms, bool follow) {
+  long long off = 0;
+  for (;;) {
+    Reply r = c.get(id);
+    if (!r.ok()) return fail(r);
+    if (follow) {
+      Reply l = c.logs(id, off);
+      if (l.ok() && !l.raw.empty()) { fwrite(l.raw.data(), 1, l.raw.size(), stdout); fflush(stdout); off += static_cast<long long>(l.raw.size()); }
+    }
+    std::string st = r.body.get("state").str();
+    if (is_terminal_state(st)) {
+      if (follow) {
+        Reply l = c.logs(id, off);
+        if (l.ok() && !l.raw.empty()) fwrite(l.raw.data(), 1, l.raw.size(), stdout);
+      }
+      print_task(r.body);
+      return st == "succeeded" ? kOk : kTaskFailed;
+    }
+    usleep(poll_ms * 1000);
+  }
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  std::string endpoint = getenv("FARMD_ENDPOINT") ? getenv("FARMD_ENDPOINT") : "http://127.0.0.1:7391";
+  std::string token_file = getenv("FARMD_TOKEN_FILE") ? getenv("FARMD_TOKEN_FILE") : "";
+  int timeout = 30;
+  std::vector<std::string> pos;
+  // Options may appear anywhere; "--" ends them (so task arguments can start with a dash).
+  std::string prio, key, state, label_filter, limit = "200";
+  Json labels = Json::object();
+  bool wait = false, follow = false;
+  bool opts_done = false;
+  for (int i = 1; i < argc; i++) {
+    std::string a = argv[i];
+    auto val = [&](std::string* out) {
+      if (i + 1 >= argc) { fprintf(stderr, "farmctl: %s needs a value\n", a.c_str()); exit(kUsage); }
+      *out = argv[++i];
+    };
+    if (!opts_done && a == "--") opts_done = true;
+    else if (!opts_done && (a == "-h" || a == "--help")) { fputs(kUsageText, stdout); return kOk; }
+    else if (!opts_done && a == "--json") g_json = true;
+    else if (!opts_done && a == "--endpoint") val(&endpoint);
+    else if (!opts_done && a == "--token-file") val(&token_file);
+    else if (!opts_done && a == "--timeout") { std::string t; val(&t); timeout = atoi(t.c_str()); }
+    else if (!opts_done && a == "--priority") val(&prio);
+    else if (!opts_done && a == "--key") val(&key);
+    else if (!opts_done && a == "--state") val(&state);
+    else if (!opts_done && a == "--limit") val(&limit);
+    else if (!opts_done && a == "--label") {
+      std::string kv;
+      val(&kv);
+      size_t eq = kv.find('=');
+      if (eq == std::string::npos) { fprintf(stderr, "farmctl: --label wants K=V\n"); return kUsage; }
+      labels[kv.substr(0, eq)] = kv.substr(eq + 1);
+      label_filter = kv;
+    } else if (!opts_done && a == "--wait") wait = true;
+    else if (!opts_done && a == "-f") follow = true;
+    else pos.push_back(a);
+  }
+  if (pos.empty()) { fputs(kUsageText, stderr); return kUsage; }
+  FarmClient c(endpoint, read_token(token_file), timeout);
+
+  if (pos[0] == "status" && pos.size() == 1) {
+    Reply r = c.status();
+    if (!r.ok()) return fail(r);
+    if (g_json) printf("%s\n", r.body.dump().c_str());
+    else {
+      printf("utilization %.2f  running %lld/%lld  backlog %lld/%lld  %s\n", r.body.get("utilization").get("max").as_double(), r.body.get("running").as_int(),
+             r.body.get("max_running").as_int(), r.body.get("backlog").get("length").as_int(), r.body.get("backlog").get("max").as_int(),
+             r.body.get("draining").as_bool() ? "DRAINING" : "accepting");
+    }
+    return kOk;
+  }
+  if (pos[0] == "capabilities" && pos.size() == 1) {
+    Reply r = c.capabilities();
+    if (!r.ok()) return fail(r);
+    printf("%s\n", r.body.dump().c_str());
+    return kOk;
+  }
+  if (pos[0] != "task" || pos.size() < 2) { fputs(kUsageText, stderr); return kUsage; }
+  const std::string& verb = pos[1];
+
+  if (verb == "submit") {
+    if (pos.size() < 3) { fprintf(stderr, "farmctl: task submit needs a KIND\n"); return kUsage; }
+    Json spec = Json::object();
+    spec["kind"] = pos[2];
+    Json args = Json::array();
+    for (size_t i = 3; i < pos.size(); i++) args.push(pos[i]);
+    spec["args"] = args;
+    if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
+    if (!labels.obj().empty()) spec["labels"] = labels;
+    Reply r = c.submit(spec, key);
+    if (!r.ok()) return fail(r);
+    if (wait) {
+      if (!g_json) printf("%s\n", r.body.get("id").str().c_str());
+      return wait_task(c, r.body.get("id").str(), 500, false);
+    }
+    if (g_json) printf("%s\n", r.body.dump().c_str());
+    else printf("%s\n", r.body.get("id").str().c_str());
+    return kOk;
+  }
+  if (verb == "list") {
+    Reply r = c.list(state, label_filter, atoi(limit.c_str()));
+    if (!r.ok()) return fail(r);
+    if (g_json) printf("%s\n", r.body.dump().c_str());
+    else for (const auto& t : r.body.get("tasks").arr()) print_task(t);
+    return kOk;
+  }
+  if (pos.size() != 3) { fprintf(stderr, "farmctl: task %s needs exactly one ID\n", verb.c_str()); return kUsage; }
+  const std::string& id = pos[2];
+  if (verb == "get") {
+    Reply r = c.get(id);
+    if (!r.ok()) return fail(r);
+    printf("%s\n", g_json ? r.body.dump().c_str() : r.body.dump().c_str());
+    return kOk;
+  }
+  if (verb == "wait") return wait_task(c, id, 500, false);
+  if (verb == "logs") {
+    if (follow) return wait_task(c, id, 300, true) == kUnreachable ? kUnreachable : kOk;
+    Reply r = c.logs(id);
+    if (!r.ok()) return fail(r);
+    fwrite(r.raw.data(), 1, r.raw.size(), stdout);
+    return kOk;
+  }
+  if (verb == "cancel" || verb == "rm") {
+    Reply r = verb == "cancel" ? c.cancel(id) : c.remove(id);
+    if (!r.ok()) return fail(r);
+    if (g_json) printf("%s\n", r.body.dump().c_str());
+    else if (verb == "cancel") print_task(r.body);
+    else printf("deleted %s\n", id.c_str());
+    return kOk;
+  }
+  fprintf(stderr, "farmctl: unknown task verb '%s'\n", verb.c_str());
+  return kUsage;
+}

@@ -580,7 +580,7 @@ Json Farm::capabilities(const Client& c) {
   o["api_versions"] = Json(Json::Arr{Json(1)});
   Json feat = Json::array();
   for (const char* f : {"tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics", "openapi",
-                        "readiness", "update-verify", "update-push", "adopt-on-restart", "mtls"})
+                        "readiness", "adopt-on-restart"})
     feat.push(f);
   o["features"] = feat;
   o["runner"] = "process"; o["auth"] = auth_open_ ? "open" : "token";

@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause
+# Fixed launcher, never replaced by an update. Usage: farmd-run FARMD_BINARY CONFIG
+# Today it only starts farmd; install-root switching and rollback arrive with the update protocol.
+set -eu
+bin=$1
+config=$2
+exec "$bin" serve --config "$config"
