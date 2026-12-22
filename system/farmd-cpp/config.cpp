@@ -79,6 +79,15 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
     k.arg_pattern = kv.second.get("arg_pattern").str(); k.description = kv.second.get("description").str();
     k.max_args = static_cast<int>(kv.second.get("max_args").as_int(64));
     for (const auto& e : kv.second.get("env").obj()) k.env[e.first] = e.second.str();
+    k.max = c->max; k.def = c->def;
+    if (kv.second.get("limits").is_object() || kv.second.get("default_limits").is_object()) {
+      k.has_limits = true;
+      limits(kv.second.get("limits"), &k.max);
+      limits(kv.second.get("default_limits"), &k.def);
+      if (k.def.mem_bytes > k.max.mem_bytes) k.def.mem_bytes = k.max.mem_bytes;
+      if (k.def.disk_bytes > k.max.disk_bytes) k.def.disk_bytes = k.max.disk_bytes;
+      if (k.def.wall_seconds > k.max.wall_seconds) k.def.wall_seconds = k.max.wall_seconds;
+    }
     c->kinds[kv.first] = k;
   }
   if (c->allow_shell && !c->kinds.count("shell")) {

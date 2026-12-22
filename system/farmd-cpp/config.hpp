@@ -15,6 +15,8 @@ struct Kind {
   std::string arg_pattern, description;
   int max_args = 64;
   std::map<std::string, std::string> env;
+  bool has_limits = false;  // optional per-kind caps (raise or lower the node-wide maximum for this kind only)
+  Limits max, def;
 };
 
 struct Config {

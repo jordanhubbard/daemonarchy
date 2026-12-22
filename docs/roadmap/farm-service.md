@@ -57,6 +57,12 @@ priority, so a task is never starved by one submitted later. `scripts/fleet/farm
 worker with a `farmd` endpoint in the config gets its run through farmd, and on exit 3 or 4 it falls back to the old
 ssh path.
 
+A kind can carry its own `limits` and `default_limits` (same keys as the node-wide ones) that replace the node maximum for
+that kind only; `system/farmd-cpp/etc/kind.nix-build.example.json` shows a `nix-build` kind with 12 GiB of memory. That kind
+is off unless an operator merges it into a worker's config, restricts its arguments to a file or `-A attr`, and is
+root-equivalent because it runs `sudo -n nix-build`; it suits a private LAN with one administrator and farmd bound to
+loopback behind ssh, and nothing else.
+
 Tasks have default limits of four hours wall time and 2 GiB of memory (at most eight hours and 4 GiB); a task that
 exceeds its limit is killed and marked failed with the reason in `error`. Task directories under the worker's
 `~/farmd/state/tasks/` are garbage collected after three days; farmd deletes only directories it created. Deploying or

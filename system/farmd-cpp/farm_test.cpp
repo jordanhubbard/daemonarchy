@@ -379,4 +379,23 @@ TEST(sha256_known_answers) {
   CHECK_EQ(sha256_hex(std::string(1000, 'a')), std::string("41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"));
 }
 
+TEST(per_kind_limits_raise_the_cap_for_that_kind_only) {
+  TmpDir td; UtilVar u;
+  Json o = Json::object();
+  o["limits"] = J(R"({"mem_bytes":1048576})");
+  Json kinds = kinds_json();
+  kinds["big"] = J(R"({"argv":["/bin/echo"],"limits":{"mem_bytes":4194304},"default_limits":{"mem_bytes":2097152}})");
+  o["kinds"] = kinds;
+  Farm f(make_cfg(td.path + "/s", o), u.fn());
+  CHECK_EQ(expect_error([&] { f.submit(admin(), J(R"({"kind":"echo","args":["x"],"resources":{"mem_bytes":2097152}})")); }).status, 422);  // node cap
+  Json t = f.submit(admin(), J(R"({"kind":"big","args":["x"],"resources":{"mem_bytes":3145728}})"));
+  CHECK_EQ(t.get("resources").get("mem_bytes").as_int(), 3145728LL);
+  CHECK_EQ(f.submit(admin(), J(R"({"kind":"big","args":["y"]})")).get("resources").get("mem_bytes").as_int(), 2097152LL);  // kind default
+  CHECK_EQ(expect_error([&] { f.submit(admin(), J(R"({"kind":"big","args":["z"],"resources":{"mem_bytes":8388608}})")); }).status, 422);  // kind cap
+  bool shown = false;
+  Json caps = f.capabilities(admin());
+  for (const auto& k : caps.get("kinds").arr()) if (k.get("name").str() == "big") shown = k.get("limits").get("mem_bytes").as_int() == 4194304LL;
+  CHECK(shown);
+}
+
 TEST_MAIN()
