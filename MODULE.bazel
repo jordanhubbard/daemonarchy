@@ -50,3 +50,19 @@ use_repo(ports, "ports_hub")
 # Reference components (large or non-git sources): fetch + patch driven by each component's SOURCE.json (build/fetch/source_ref.bzl).
 source_refs = use_extension("//build/fetch:source_ref.bzl", "source_refs")
 use_repo(source_refs, "source_refs")
+
+# Go bootstrap toolchain (the official FreeBSD release binaries, fetched by hash, left as tarballs: Bazel's own extractor cannot unpack the
+# non-UTF-8 file names of Go's test tree): only used to build //pkgs/lang/go from source (GOROOT_BOOTSTRAP).
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+http_file(
+    name = "go_bootstrap_amd64",
+    downloaded_file_path = "go.tar.gz",
+    sha256 = "4e2a73c377535e76c5ec9cb6c0f8876c702df77c71bd92572cd23e3104269403",
+    urls = ["https://go.dev/dl/go1.26.12.freebsd-amd64.tar.gz"],
+)
+http_file(
+    name = "go_bootstrap_arm64",
+    downloaded_file_path = "go.tar.gz",
+    sha256 = "4ac96a50e3430cd55e6b49e3b39d8e40db345566f14154d3348c509a82b8ee8e",
+    urls = ["https://go.dev/dl/go1.26.12.freebsd-arm64.tar.gz"],
+)
