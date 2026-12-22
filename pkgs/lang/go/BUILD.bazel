@@ -1,0 +1,59 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+# Go 1.27.5 as a reference component: SOURCE.json here, the tree fetched by build/fetch/source_ref.bzl (a toolchain's own tests and keys are
+# not vendored into git).
+alias(
+    name = "srcs",
+    actual = "@source_refs//:pkgs_lang_go",
+)
+
+# The Go toolchain, built from source with make.bash (upstream's own build script) using the official release binary of the previous
+# release as GOROOT_BOOTSTRAP (fetched by hash in MODULE.bazel; it is not installed).  Offline: GOFLAGS=-mod=vendor is Go's own default for
+# the standard library and the build needs no module download.  Installed as /usr/lib/go with /usr/bin/go and /usr/bin/gofmt links.
+# Optional component (third-party language runtime), not in the base default.  CGO needs the base compiler at run time of the programs built
+# with it; the toolchain itself is built with CGO_ENABLED=0 so it has no libc dependency beyond what Go's own runtime uses.
+upstream_build(
+    name = "go",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/go-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+# the bootstrap and the source tree, by the paths Bazel gives
+BOOT=$(find "$here" -path '*go_bootstrap*' -name go -type f -perm -u+x 2>/dev/null | head -1)
+[ -n "$BOOT" ] || BOOT=$(for f in $SRCS; do case $f in *go_bootstrap*/go/bin/go) echo "$here/$f" ;; esac; done | head -1)
+BOOT_ROOT="${BOOT%/bin/go}"
+SRCTREE=
+for f in $SRCS; do
+    case $f in */tree/VERSION) SRCTREE="$here/${f%/VERSION}" ;; esac
+done
+[ -n "$SRCTREE" ] && [ -x "$BOOT_ROOT/bin/go" ] || { echo "go source or bootstrap not found (BOOT_ROOT=$BOOT_ROOT SRCTREE=$SRCTREE)" >&2; exit 1; }
+cp -RL "$SRCTREE" "$W/go"
+cd "$W/go/src"
+export GOROOT_BOOTSTRAP="$BOOT_ROOT" GOROOT_FINAL=/usr/lib/go CGO_ENABLED=0 GOCACHE="$W/cache" GOTOOLCHAIN=local GOFLAGS=-mod=vendor GOTELEMETRY=off
+GOROOT_FINAL=/usr/lib/go sh ./make.bash >"$W/make.log" 2>&1 || { tail -60 "$W/make.log"; exit 1; }
+cd "$W/go"
+rm -rf pkg/obj pkg/bootstrap test misc/wasm doc api/next 2>/dev/null || true
+mkdir -p "$OUT/usr/lib" "$OUT/usr/bin"
+cp -R "$W/go" "$OUT/usr/lib/go"
+rm -rf "$OUT/usr/lib/go/.git"*
+ln -s ../lib/go/bin/go "$OUT/usr/bin/go"
+ln -s ../lib/go/bin/gofmt "$OUT/usr/bin/gofmt"
+""",
+    origin = "lang/go",
+    owner = "go",
+    pname = "go",
+    srcs = [":srcs"] + select({
+        "@platforms//cpu:aarch64": ["@go_bootstrap_arm64//:go"],
+        "//conditions:default": ["@go_bootstrap_amd64//:go"],
+    }),
+    stratum = "app",
+    version = "1.27.5",
+)

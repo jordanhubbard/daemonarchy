@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://go.dev/dl/go1.27.5.src.tar.gz",
+ "sha256": "72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779",
+ "strip_prefix": "go",
+ "version": "1.27.5",
+ "license": "BSD-3-Clause",
+ "origin": "lang/go",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "3bbdfb11596b76a17e3fabf06ad87ceab4f406d807308472477b03aa38a260f1",
+ "note": "reference component: 15,653 files unpacked (a toolchain's own tests and keys), not vendored; the repository rule build/fetch/source_ref.bzl fetches it"
+}
