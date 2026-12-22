@@ -32,7 +32,8 @@ FB="$here/pkgs/x11-wm/omarchy-freebsd/src"
 LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
 R="$W/tree"
 P=/usr; LB=/usr; DATADIR=/usr/share/omarchy
-PYTHON_CMD=/usr/bin/python3; PERL=/usr/bin/perl
+# freebsdize runs python and perl while adapting the tree, so it gets the build host paths; they are rewritten to /usr/bin afterwards
+PYTHON_CMD=/usr/local/bin/python3; PERL=/usr/local/bin/perl
 PREFIX_SHARE="applications bash-completion chromium cups fonts fontconfig fzf hermes-desktop hypr icons libretro omarchy-nvim pipewire pixmaps sddm sounds sunshine uwsm vulkan xdg-terminal-exec xournalpp"
 GNU_COREUTILS="b2sum base32 base64 basename basenc cat chgrp chmod chown chroot cksum comm cp csplit cut date dd df dir dircolors dirname du echo env expand expr factor false fmt fold groups head hostid id install join kill link ln logname ls md5sum mkdir mkfifo mknod mktemp mv nice nl nohup nproc numfmt od paste pathchk pinky pr printenv printf ptx pwd readlink realpath rm rmdir seq sha1sum sha224sum sha256sum sha384sum sha512sum shred shuf sleep sort split stdbuf stty sum sync tac tail tee test timeout touch tr true truncate tsort tty uname unexpand uniq unlink uptime users vdir wc who whoami yes"
 GNU_OTHER="stat:gnustat awk:gawk egrep:gegrep fgrep:gfgrep find:gfind getopt:getopt grep:ggrep sed:gsed xargs:gxargs"
@@ -42,6 +43,10 @@ sed -e "s!%%DATADIR%%!$DATADIR!g; s!%%PREFIX%%!$P!g; s!%%LOCALBASE%%!$LB!g" \
     -e "s!%%PREFIX_SHARE%%!$(echo $PREFIX_SHARE | tr ' ' '|')!g; s!%%GNU_COREUTILS%%!$(echo $GNU_COREUTILS | tr ' ' '|')!g" \
     -e "s!%%PYTHON_CMD%%!$PYTHON_CMD!g; s!%%PERL%%!$PERL!g" "$FB/freebsdize.in" > "$W/freebsdize"
 bash "$W/freebsdize" --in-place "$R"
+grep -rlI -e '/usr/local/bin/python3' -e '/usr/local/bin/perl' "$R" "$W/freebsdize" | while read -r f; do
+  sed -i '' -e 's|/usr/local/bin/python3|/usr/bin/python3|g' -e 's|/usr/local/bin/perl|/usr/bin/perl|g' "$f"
+done
+PYTHON_CMD=/usr/bin/python3; PERL=/usr/bin/perl
 cc -O2 -o "$W/pdeathsig" "$FB/pdeathsig.c"
 cc -O2 -o "$W/session-reaper" "$FB/session-reaper.c"
 mkdir -p "$W/compat" "$W/misc"
