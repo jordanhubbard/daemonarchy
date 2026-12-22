@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/dgibson/dtc/tar.gz/v1.7.1",
+ "sha256": "c4c4a47b8af98ad81c488d934da051f28bd2d0143a4622ea14d1920bc8c90f75",
+ "strip_prefix": "dtc-1.7.1",
+ "version": "1.7.1",
+ "license": "BSD-2-Clause OR GPL-2.0-or-later",
+ "origin": "sysutils/dtc",
+ "vendored": "src",
+ "patch_strip": 1,
+ "patches": [
+  "patches/1b75.patch"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "fd7dd20796a173c1ea3643f06dd53a22e33006c5acfd57d736f4aec94cb2b10d"
+}

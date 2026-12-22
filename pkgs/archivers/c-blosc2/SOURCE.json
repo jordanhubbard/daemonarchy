@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/Blosc/c-blosc2/archive/refs/tags/v2.23.1.tar.gz",
+ "sha256": "3a1a55d1e3794fb2b51a12e722d611b3e577443abb7ff9951666511f576ea3da",
+ "strip_prefix": "c-blosc2-2.23.1",
+ "version": "2.23.1",
+ "license": "BSD-3-Clause",
+ "origin": "archivers/c-blosc2",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "7e498e1c2151092ebd451764db0d9dfb738e5ea33cd885ba0f8047739c80b41e"
+}
