@@ -1,1 +1,1 @@
-["pkgs/devel/boost", "pkgs/devel/qt6-base", "pkgs/devel/qt6-tools", "pkgs/lang/go", "pkgs/sysutils/lazydocker"]
+["pkgs/devel/boost", "pkgs/devel/qt6-base", "pkgs/devel/qt6-tools", "pkgs/lang/go", "pkgs/misc/ttfx", "pkgs/sysutils/lazydocker"]

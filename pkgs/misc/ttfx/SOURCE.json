@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/omacom/ttfx/archive/refs/tags/v0.5.1.tar.gz",
+ "sha256": "3f10b987b7690aa3caa2fa4f1749d8c7904e177380eff3e000d3422da8eb0134",
+ "strip_prefix": "ttfx-0.5.1",
+ "version": "0.5.1",
+ "license": "MIT",
+ "origin": "misc/ttfx",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "0bac967b57414279f4d241b6918fcf69875dd10bc174b528ee2a13ce8ec68bdb",
+ "bazel_archive": true,
+ "cargo_vendor": true,
+ "note": "reference component; the crates of Cargo.lock are fetched by their Cargo.lock checksums (build/fetch/source_ref.bzl, cargo_vendor) into vendor/"
+}
