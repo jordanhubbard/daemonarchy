@@ -14,6 +14,7 @@ export TMPDIR="$W"
 . build/rules/dep_env.sh
 HERE="$(pwd)"
 cp -R pkgs/audio/alsa-lib/src "$W/src"
+chmod -R u+w "$W/src"
 cd "$W/src"
 ln -s . include/alsa  # upstream's own symlink, dropped from the tree (it loops Bazel's glob)
 sleep 1; touch aclocal.m4; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +
