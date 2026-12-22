@@ -1,0 +1,15 @@
+{
+ "url": "https://codeload.github.com/hyprwm/hyprwire/tar.gz/v0.3.1",
+ "version": "0.3.1",
+ "license": "BSD-3-Clause",
+ "origin": "devel/hyprwire",
+ "package": "//pkgs/devel/hyprwire",
+ "tarball_sha256": "92a673d40ae6a7d66fbcd0a34ec071e026e17eaeeb0040c3375e4b2a80dba737",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-src_core_server_ServerClient.cpp",
+  "patches/patch-tests_Fork.cpp"
+ ],
+ "result_digest": "1c8ef618f321c5b6362635065f034b1d1eaf1a71a71bcd8572b8c39d81c95505",
+ "dropped_build_files": []
+}
