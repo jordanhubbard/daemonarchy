@@ -17,6 +17,9 @@ S="$TMPDIR/src"
 find "$S" -type f -exec touch -t 202001010000 {} +
 find "$S" -type f \\( -name '*.stamp' -o -name '*.html' -o -name '*.[ch]' -o -name '*.1' -o -name Makefile.in -o -name configure -o -name aclocal.m4 -o -name config.h.in \\) -exec touch -t 202001020000 {} +
 cd "$S" && ./configure --prefix=/usr --libdir=/usr/lib --disable-static --without-applespell --without-hspell --without-nuspell --without-zemberek --without-voikko --without-aspell --without-hunspell CPPFLAGS="${CPPFLAGS:-}" LDFLAGS="${LDFLAGS:-}"
+# configure rewrites configmake.vapi: mark the shipped vala stamps and C files up to date again
+sleep 1
+find "$S" -type f \\( -name '*.stamp' -o -name '*.c' \\) -exec touch {} +
 gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
 gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install-strip DESTDIR="$STAGE_OUT"
 find "$STAGE_OUT" -name '*.la' -delete
