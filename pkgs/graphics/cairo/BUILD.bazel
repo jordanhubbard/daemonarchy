@@ -1,4 +1,4 @@
-# cairo 1.18.2 (meson) plus upstream commit f19e2fe0 (cff: no local subs), as the port. Replaces the port graphics/cairo. Port options changed for the Wayland desktop: no X11 (xcb/xlib), no cairo-gobject (glib) (lzo is autodetected and not in tree yet, so off). Build-time Python only (version.py and boilerplate generators); none in the installed tree.
+# cairo 1.18.2 (meson) plus upstream commit f19e2fe0 (cff: no local subs), as the port. Replaces the port graphics/cairo. Port options changed for the Wayland desktop: no X11 (xcb/xlib), cairo-gobject on (glib; lzo is autodetected and not in tree yet, so off). Build-time Python only (version.py and boilerplate generators); none in the installed tree.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
@@ -14,7 +14,7 @@ S="$PWD/pkgs/graphics/cairo/src"
 mkdir -p "$TMPDIR/pc"
 printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
 export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dspectre=disabled -Dsymbol-lookup=disabled -Dtests=disabled -Dxcb=disabled -Dxlib=disabled -Dglib=disabled -Dfreetype=enabled -Dfontconfig=enabled -Dpng=enabled -Dzlib=enabled -Dgtk_doc=false
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dspectre=disabled -Dsymbol-lookup=disabled -Dtests=disabled -Dxcb=disabled -Dxlib=disabled -Dglib=enabled -Dfreetype=enabled -Dfontconfig=enabled -Dpng=enabled -Dzlib=enabled -Dgtk_doc=false
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
 # FreeBSD keeps .pc files in libdata/pkgconfig
@@ -33,5 +33,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.18.2",
-    deps = ["//pkgs/x11-fonts/fontconfig", "//pkgs/print/freetype2", "//pkgs/graphics/png", "//pkgs/x11/pixman", "//pkgs/textproc/expat2:expat2"],
+    deps = ["//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/x11-fonts/fontconfig", "//pkgs/print/freetype2", "//pkgs/graphics/png", "//pkgs/x11/pixman", "//pkgs/textproc/expat2:expat2"],
 )
