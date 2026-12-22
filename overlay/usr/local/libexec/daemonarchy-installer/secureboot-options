@@ -48,7 +48,7 @@ secureboot_payload_prepare() {
     return 0
   fi
   # This validates both the signed archive and the boot files on the live ISO.
-  /usr/local/bin/python3.12 "$secureboot_payload/maintenance.py" verify \
+  "$secureboot_payload/maintenance" verify \
     "$secureboot_payload/bundle.txz" --signature "$secureboot_payload/bundle.txz.sig" \
     --certificate "$secureboot_payload/certificate.pem" --root / || return
   if ((${#secureboot_firmware_args[@]})); then
@@ -57,7 +57,7 @@ secureboot_payload_prepare() {
       echo 'MacBook firmware stage is missing. Import the verified Apple recovery firmware before installing and set DAEMONARCHY_APPLE_FIRMWARE_STAGE to its private directory.' >&2
       return 1
     fi
-    /usr/local/bin/python3.12 "$secureboot_payload/maintenance.py" firmware-stage \
+    "$secureboot_payload/maintenance" firmware-stage \
       "$secureboot_payload/bundle.txz" --signature "$secureboot_payload/bundle.txz.sig" \
       --certificate "$secureboot_payload/certificate.pem" \
       --firmware-stage "$apple_firmware_stage" || return
@@ -71,7 +71,7 @@ secureboot_payload_prepare() {
     done
     if ! install -m 0600 "$apple_firmware_stage/provenance.json" \
         "$apple_firmware_snapshot/provenance.json" ||
-       ! /usr/local/bin/python3.12 "$secureboot_payload/maintenance.py" firmware-stage \
+       ! "$secureboot_payload/maintenance" firmware-stage \
           "$secureboot_payload/bundle.txz" --signature "$secureboot_payload/bundle.txz.sig" \
           --certificate "$secureboot_payload/certificate.pem" \
           --firmware-stage "$apple_firmware_snapshot"; then
@@ -87,7 +87,7 @@ secureboot_install_firmware() {
   local target=$1 name
   $efi_pool_selector || return 0
   ((${#secureboot_firmware_args[@]})) || return 0
-  /usr/local/bin/python3.12 "$secureboot_payload/maintenance.py" firmware-stage \
+  "$secureboot_payload/maintenance" firmware-stage \
     "$secureboot_payload/bundle.txz" --signature "$secureboot_payload/bundle.txz.sig" \
     --certificate "$secureboot_payload/certificate.pem" \
     --firmware-stage "$apple_firmware_stage" || return
@@ -117,7 +117,7 @@ secureboot_install_firmware() {
 secureboot_install_profile() {
   local target=$1
   $efi_pool_selector || return 0
-  /usr/local/bin/python3.12 "$secureboot_payload/maintenance.py" install \
+  "$secureboot_payload/maintenance" install \
     "$secureboot_payload/bundle.txz" --signature "$secureboot_payload/bundle.txz.sig" \
     --certificate "$secureboot_payload/certificate.pem" --root "$target" \
     "${secureboot_firmware_args[@]}" || return
@@ -127,7 +127,7 @@ secureboot_install_profile() {
 
 secureboot_verify_target() {
   $efi_pool_selector || return 0
-  /usr/local/bin/python3.12 "$secureboot_payload/maintenance.py" verify \
+  "$secureboot_payload/maintenance" verify \
     "$secureboot_payload/bundle.txz" --signature "$secureboot_payload/bundle.txz.sig" \
     --certificate "$secureboot_payload/certificate.pem" --root "$1" \
     "${secureboot_firmware_args[@]}"

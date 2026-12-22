@@ -15,6 +15,19 @@ maintenance = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(maintenance)
 
 
+class ShippedToolMatches(unittest.TestCase):
+    """The installer ships the C++ tool (pkgs/sysutils/boot-maintenance); this module remains the signing-window verifier.
+    The accepted snapshots and managed paths must be identical in both."""
+
+    def test_cpp_tables_equal_the_python_tables(self):
+        text = (Path(__file__).resolve().parents[2] / "pkgs/sysutils/boot-maintenance/maint.cc").read_text()
+        for source, osversion in maintenance.SOURCE_OSVERSIONS.items():
+            self.assertIn('{"%s", %d}' % (source, osversion), text)
+        self.assertIn(maintenance.BASE, text)
+        for name in sorted(maintenance.MANAGED | maintenance.APPLE_BCM4364):
+            self.assertIn('"%s"' % name, text)
+
+
 class Maintenance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -1,0 +1,40 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
+
+# libarchive reads the signed bundle (tar.xz): the tree's libarchive on FreeBSD (linked by path), the host's elsewhere.
+_ARCHIVE = ["//pkgs/devel/libarchive:libarchive.so.7"]
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_ARCHIVE)[0], "//conditions:default": ["-larchive"]})
+_LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_ARCHIVE)[1], "//conditions:default": []})
+
+cc_library(
+    name = "maint",
+    srcs = ["maint.cc"],
+    hdrs = ["maint.h"],
+    copts = ["-std=c++20", "-Wall"],
+    # SHA-256 and strict JSON from dnix; the Apple firmware stage check from the importer library.
+    deps = [
+        "//pkgs/sysutils/apple-firmware:applefw",
+        "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix",
+    ],
+)
+
+# Installed as <installer share>/secureboot/maintenance (the installer's secureboot-options and live-post.sh call it).
+# openssl, sysctl, kenv, efivar and bectl are base tools looked up on PATH.
+cc_binary(
+    name = "maintenance",
+    srcs = ["main.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":maint"],
+    visibility = ["//visibility:public"],
+)
+
+cc_test(
+    name = "maint_test",
+    srcs = ["maint_test.cc"],
+    copts = ["-std=c++20", "-Wall"],
+    linkopts = _LINKOPTS,
+    additional_linker_inputs = _LINK_INPUTS,
+    deps = [":maint", "//pkgs/sysutils/daemonarchy-pkg/dnix:dnix"],
+)

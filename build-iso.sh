@@ -337,7 +337,6 @@ fi
 # The private release key is never an input to this script.
 if [ -n "${SECUREBOOT_BUNDLE:-}${SECUREBOOT_SIGNATURE:-}${SECUREBOOT_CERTIFICATE:-}" ]; then
     [ "$ARCH" = amd64 ] || { echo 'Secure Boot artifacts are built and qualified for amd64 only' >&2; exit 1; }
-    [ "$live_python" = python312 ] || { echo 'The verified boot helper requires Python 3.12' >&2; exit 1; }
     for input in "${SECUREBOOT_BUNDLE:-}" "${SECUREBOOT_SIGNATURE:-}" "${SECUREBOOT_CERTIFICATE:-}"; do
         [ -n "$input" ] && [ -s "$input" ] || { echo 'Set all three SECUREBOOT public artifact paths' >&2; exit 1; }
     done
@@ -348,7 +347,14 @@ if [ -n "${SECUREBOOT_BUNDLE:-}${SECUREBOOT_SIGNATURE:-}${SECUREBOOT_CERTIFICATE
     cp "$SECUREBOOT_BUNDLE" "$share/secureboot/bundle.txz"
     cp "$SECUREBOOT_SIGNATURE" "$share/secureboot/bundle.txz.sig"
     cp "$SECUREBOOT_CERTIFICATE" "$share/secureboot/certificate.pem"
-    cp "$here/secureboot/maintenance.py" "$share/secureboot/maintenance.py"
+    # The maintenance tool is the C++ binary //pkgs/sysutils/boot-maintenance:maintenance (no Python on the media).
+    boot_maintenance=${BOOT_MAINTENANCE_BIN:-$here/bazel-bin/pkgs/sysutils/boot-maintenance/maintenance}
+    [ -x "$boot_maintenance" ] || {
+        echo 'Build the boot maintenance tool first (bazel build //pkgs/sysutils/boot-maintenance:maintenance) or set BOOT_MAINTENANCE_BIN' >&2
+        exit 1
+    }
+    cp "$boot_maintenance" "$share/secureboot/maintenance"
+    chmod 0755 "$share/secureboot/maintenance"
 fi
 
 echo "==> Collecting the cached FreeBSD release sets"

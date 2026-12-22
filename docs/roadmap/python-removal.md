@@ -30,7 +30,7 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 | `login-trace` (186; rc service) | ours | port-helpers | C++, `pkgs/sysutils/login-trace` | in review |
 | `install-views` (186) | ours | port-helpers | C++ after the visual port | blocked on port-visual |
 | `daemonarchy-extensions` (478) and `extensions/games/{hordeshot,rockdrift,shatter,wyrm}/game.py` | ours | port-helpers | C++ menu and verifier (reuse dnix `ed25519`, `hash`, `json`); Lua for game logic | blocked on port-visual |
-| `secureboot-options` -> `secureboot/maintenance.py` (353; hard-wired `/usr/local/bin/python3.12`) | ours | port-helpers | C++ (reuse dnix hash/json); `secureboot-options` stays sh | pending |
+| `secureboot-options` -> `secureboot/maintenance.py` (353; hard-wired `/usr/local/bin/python3.12`) | ours | port-helpers | C++, `pkgs/sysutils/boot-maintenance` (dnix hash/json, applefw, libarchive, openssl CLI); `secureboot-options` stays sh; the Python module stays only as the key-window verifier (build-time) and a test keeps its tables equal | in review |
 | `apple-firmware` -> `scripts/import-apple-bcm4364-firmware.py` (397; in the ISO share) | ours | port-helpers | C++, `pkgs/sysutils/apple-firmware`; the Python copy stays only as the key-window verify tool (build-time) and a test keeps the pins equal | in review |
 | `overlay/.../profiles/base.packages`: `python3`, `python312`, `py312-sqlite3` | base | port-helpers | deleted (manifest already marks Python optional); `tests/installer-profile.py` guards it | done in the base-packages PR |
 | `system/farmd` (python daemon, `farmd-run`, `rc.d/farmd`, `farmd.service`) | ours | farmd-cpp agent | C++ (`system/farmd-cpp`) | pending |
