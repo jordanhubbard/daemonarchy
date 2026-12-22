@@ -1,0 +1,11 @@
+{
+ "url": "https://download.gnome.org/sources/libepoxy/1.5/libepoxy-1.5.10.tar.xz",
+ "version": "1.5.10",
+ "license": "MIT",
+ "origin": "graphics/libepoxy",
+ "package": "//pkgs/graphics/libepoxy",
+ "tarball_sha256": "072cda4b59dd098bba8c2363a6247299db1fa89411dc221c8b81b8ee8192e623",
+ "imported_patches": [],
+ "result_digest": "aa4c852b3dd8e2708b0d5782f6b965a42b86ec9e0cc4ee07e437f9c201195222",
+ "dropped_build_files": []
+}
