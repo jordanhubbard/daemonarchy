@@ -24,8 +24,8 @@ rm -rf "$t/w"; mk ww 'f 0555 4777 usr/bin/tool'
 run && fail "setuid world-writable accepted"; grep -q world-writable "$t/err" || fail "no world-writable message"
 rm -rf "$t/w"; mk ww2 'f 0555 2776 usr/bin/tool'
 run && fail "setgid world-writable accepted"
-rm -rf "$t/w"; mk sticky 'f 0555 1777 usr/bin/tool'
-run || fail "sticky world-writable refused: $(cat "$t/err")"
+rm -rf "$t/w"; mk plainww 'f 0555 0777 usr/bin/tool'
+run || fail "plain world-writable refused: $(cat "$t/err")"
 
 rm -rf "$t/w"; mk other 'f 0555 0555 usr/bin/tool' 'o root wheel usr/bin/elsewhere'
 run && fail "owner row for a file of no f row accepted"
