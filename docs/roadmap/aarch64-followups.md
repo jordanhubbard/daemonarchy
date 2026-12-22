@@ -19,3 +19,4 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1032 gcr and libportal: aarch64 pending
 - #980 qt6-base Gui/Widgets/Network/DBus/Wayland client: aarch64 pending (the arm64-yowza run stopped at fontconfig: gperf missing on that VM; install gperf and rerun)
 - qt6 modules shadertools, svg, imageformats, wayland, declarative, 5compat: aarch64 pending
+- qt6-multimedia (ffmpeg, pipewire, alsa): aarch64 pending
