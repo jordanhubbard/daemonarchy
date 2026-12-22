@@ -330,7 +330,7 @@ worker of the farm.py-style config, keeps its ssh tunnel up (a dead tunnel is re
 `scripts/fleet/farmd-fleet-service-install.sh install FARMCTL FARM-CONFIG [--listen 0.0.0.0:8099] [-- FARMCTL-ARGS]` installs it as
 a systemd **user** service (`farmd-fleet.service`, `Restart=always`, lingering enabled so it survives logout) with `--mdns`, which
 announces `_farmd-fleet._tcp.local` (TXT `path=/`, `readonly`, `title`); `farmctl` browsers and any DNS-SD client find it, and the
-page itself shows its own URL. Stop it with `systemctl --user stop farmd-fleet`; the script's `uninstall` removes it.
+page itself shows its own URL. Pass `--listen LAN-ADDRESS:8099` and, after `--`, `--mdns-address LAN-ADDRESS` to serve and announce on one interface only; the default 0.0.0.0 also serves the tailscale, docker and libvirt interfaces, and 127.0.0.1 is refused when a specific address is given. Stop it with `systemctl --user stop farmd-fleet`; the script's `uninstall` removes it.
 
 **Exposure, plainly.** On the LAN the page is an unauthenticated, read-only view: anyone who can reach the port sees worker
 names, load, versions and the job list (task kind, redacted arguments, client name, labels). It shows no endpoint, no ssh
