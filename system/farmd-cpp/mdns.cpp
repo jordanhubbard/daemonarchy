@@ -131,7 +131,7 @@ std::string mdns_build_query(const std::string& service_type, bool unicast_respo
 
 std::string mdns_build_response(const MdnsService& s, bool goodbye) {
   unsigned ttl = goodbye ? 0 : s.ttl;
-  std::string inst = s.instance + "." + kMdnsService;
+  std::string inst = s.instance + "." + s.type;
   std::vector<std::string> ips;
   for (const auto& a : s.addresses) if (!a_rdata(a).empty()) ips.push_back(a);
   std::string o;
@@ -139,7 +139,7 @@ std::string mdns_build_response(const MdnsService& s, bool goodbye) {
   put16(&o, 0); put16(&o, static_cast<unsigned>(3 + ips.size())); put16(&o, 0); put16(&o, 0);
   std::string r;
   put_name(&r, inst);
-  put_rr(&o, kMdnsService, kPTR, ttl, r, false);
+  put_rr(&o, s.type, kPTR, ttl, r, false);
   r.clear();
   put16(&r, 0); put16(&r, 0); put16(&r, static_cast<unsigned>(s.port));
   put_name(&r, s.host);
@@ -149,7 +149,7 @@ std::string mdns_build_response(const MdnsService& s, bool goodbye) {
   return o;
 }
 
-bool mdns_parse(const std::string& pkt, MdnsMessage* out) {
+bool mdns_parse(const std::string& pkt, MdnsMessage* out, const std::string& stype) {
   if (pkt.size() < 12) return false;
   Reader r(pkt);
   r.u16();
@@ -179,7 +179,7 @@ bool mdns_parse(const std::string& pkt, MdnsMessage* out) {
     size_t cur = r.pos;
     if (t == kPTR) {
       std::string target = r.name(&cur);
-      if (ln == kMdnsService) { instances.insert(lower(target)); display[lower(target)] = target; }
+      if (ln == lower(stype)) { instances.insert(lower(target)); display[lower(target)] = target; }
     } else if (t == kSRV && len >= 6) {
       cur += 4;
       int port = static_cast<int>((static_cast<unsigned char>(pkt[cur]) << 8) | static_cast<unsigned char>(pkt[cur + 1]));
@@ -209,7 +209,7 @@ bool mdns_parse(const std::string& pkt, MdnsMessage* out) {
   for (const auto& li : instances) {
     MdnsFound f;
     std::string full = display[li];
-    f.instance = full.substr(0, full.size() > strlen(kMdnsService) + 1 ? full.size() - strlen(kMdnsService) - 1 : full.size());
+    f.instance = full.substr(0, full.size() > stype.size() + 1 ? full.size() - stype.size() - 1 : full.size());
     auto s = srv.find(li);
     if (s != srv.end()) { f.host = s->second.first; f.port = s->second.second; auto a = a_of.find(lower(f.host)); if (a != a_of.end()) f.address = a->second; }
     auto t = txt.find(li);
@@ -273,7 +273,7 @@ void MdnsAnnouncer::stop() {
 }
 
 void MdnsAnnouncer::loop() {
-  const std::string own = lower(svc_.instance + "." + kMdnsService), host = lower(svc_.host);
+  const std::string own = lower(svc_.instance + "." + svc_.type), host = lower(svc_.host), stype = lower(svc_.type);
   auto announce = [&](bool goodbye) {
     if (!multicast_) return;
     struct sockaddr_in g = addr_of(opt_.group, opt_.port);
@@ -293,7 +293,7 @@ void MdnsAnnouncer::loop() {
       if (n > 0 && mdns_parse(std::string(buf, static_cast<size_t>(n)), &m) && !m.response) {
         bool ask = false;
         for (const auto& q : m.questions)
-          if ((q.first == kMdnsService && (q.second == kPTR || q.second == kANY)) || (q.first == own && (q.second == kSRV || q.second == kTXT || q.second == kANY)) ||
+          if ((q.first == stype && (q.second == kPTR || q.second == kANY)) || (q.first == own && (q.second == kSRV || q.second == kTXT || q.second == kANY)) ||
               (q.first == host && (q.second == kA || q.second == kANY)))
             ask = true;
         if (ask) {
@@ -310,7 +310,7 @@ void MdnsAnnouncer::loop() {
   announce(true);
 }
 
-std::vector<MdnsFound> mdns_browse(const MdnsOptions& o, double seconds, std::string* err) {
+std::vector<MdnsFound> mdns_browse(const MdnsOptions& o, double seconds, std::string* err, const std::string& stype) {
   std::vector<MdnsFound> out;
   int fd = socket(AF_INET, SOCK_DGRAM, 0);
   if (fd < 0) { *err = std::string("mdns: socket: ") + strerror(errno); return out; }
@@ -319,7 +319,7 @@ std::vector<MdnsFound> mdns_browse(const MdnsOptions& o, double seconds, std::st
   unsigned char ttl = 255;
   setsockopt(fd, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof ttl);
   struct sockaddr_in to = addr_of(o.group, o.port);
-  std::string q = mdns_build_query(kMdnsService, true);
+  std::string q = mdns_build_query(stype, true);
   std::set<std::string> seen;
   double end = now_s() + seconds, next_send = 0;
   while (now_s() < end) {
@@ -340,7 +340,7 @@ std::vector<MdnsFound> mdns_browse(const MdnsOptions& o, double seconds, std::st
     char buf[9000];
     ssize_t n = recv(fd, buf, sizeof buf, 0);
     MdnsMessage m;
-    if (n <= 0 || !mdns_parse(std::string(buf, static_cast<size_t>(n)), &m) || !m.response) continue;
+    if (n <= 0 || !mdns_parse(std::string(buf, static_cast<size_t>(n)), &m, stype) || !m.response) continue;
     for (auto& f : m.found) if (!f.address.empty() && f.port > 0 && seen.insert(lower(f.instance)).second) out.push_back(f);
   }
   close(fd);
