@@ -1,0 +1,11 @@
+{
+ "url": "https://files.pythonhosted.org/packages/a7/34/17b8362a60c9b56c28a2ee39af99dbb0ef78dd8adaca669be4ab723f0233/udiskie-2.7.0.tar.gz",
+ "version": "2.7.0",
+ "license": "MIT",
+ "origin": "sysutils/udiskie",
+ "package": "//pkgs/sysutils/udiskie",
+ "tarball_sha256": "316b2feba0e415429e5632b5367c9b6366cb8a90cf919cd8a1053bbb26492bb3",
+ "imported_patches": [],
+ "result_digest": "63b2b288040e2cea93801b85d1c3081800ac29366319bcbffb0b4663ad94d0a8",
+ "dropped_build_files": []
+}
