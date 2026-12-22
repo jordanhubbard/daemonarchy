@@ -65,4 +65,20 @@ http_file(
     downloaded_file_path = "go.tar.gz",
     sha256 = "4ac96a50e3430cd55e6b49e3b39d8e40db345566f14154d3348c509a82b8ee8e",
     urls = ["https://go.dev/dl/go1.26.12.freebsd-arm64.tar.gz"],
+
+# Rust toolchain: the official 1.100.1 release binaries for FreeBSD (rustc, cargo, rust-std; fetched by hash, installed by the release's own install.sh in the
+# build action).  Building rustc from source needs its own LLVM and a stage0 compiler of the previous release, many hours per CPU; the release binaries are
+# the bootstrap input either way.
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+http_file(
+    name = "rust_amd64",
+    downloaded_file_path = "rust.tar.xz",
+    sha256 = "864571c768d7ef4355be8c65c630333293ff2c3ce40a2af2d74078b7473a1b57",
+    urls = ["https://static.rust-lang.org/dist/2026-11-27/rust-1.100.1-x86_64-unknown-freebsd.tar.xz"],
+)
+http_file(
+    name = "rust_arm64",
+    downloaded_file_path = "rust.tar.xz",
+    sha256 = "287a8421f93e451a5d140ba2b73c81b038fe97cd8785865764313e40564e9a73",
+    urls = ["https://static.rust-lang.org/dist/2026-11-27/rust-1.100.1-aarch64-unknown-freebsd.tar.xz"],
 )

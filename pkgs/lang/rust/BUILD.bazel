@@ -1,0 +1,39 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+# Rust 1.100.1: rustc, cargo and the standard library for the host target, from the official release tarball (fetched by hash in MODULE.bazel)
+# installed by the release's own install.sh under /usr.  Not built from source: that needs a stage0 compiler and a full LLVM build; the
+# release binaries are what a source build starts from.  Offline: cargo builds of packages use vendored crates (cargo vendor, fetched by hash
+# per package) with --offline.  Optional component, not in the base default.
+upstream_build(
+    name = "rust",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/rust-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+TGZ=
+for f in $SRCS; do
+    case $f in */rust.tar.xz) TGZ="$here/$f" ;; esac
+done
+[ -n "$TGZ" ] || { echo "rust tarball not found" >&2; exit 1; }
+tar -xJf "$TGZ" -C "$W"
+d=$(echo "$W"/rust-*)
+case "$(uname -m)" in amd64|x86_64) T=x86_64-unknown-freebsd ;; *) T=aarch64-unknown-freebsd ;; esac
+sh "$d/install.sh" --prefix=/usr --destdir="$OUT" --components=rustc,cargo,rust-std-$T --disable-ldconfig >"$W/install.log" 2>&1 || { tail -40 "$W/install.log"; exit 1; }
+rm -rf "$OUT/usr/share/doc" "$OUT/usr/lib/rustlib/uninstall.sh" "$OUT/usr/lib/rustlib/install.log" "$OUT/usr/lib/rustlib/manifest-"* "$OUT/usr/lib/rustlib/components" "$OUT/usr/lib/rustlib/rust-installer-version" 2>/dev/null || true
+""",
+    origin = "lang/rust",
+    owner = "rust",
+    pname = "rust",
+    srcs = select({
+        "@platforms//cpu:aarch64": ["@rust_arm64//file"],
+        "//conditions:default": ["@rust_amd64//file"],
+    }),
+    stratum = "app",
+    version = "1.100.1",
+)
