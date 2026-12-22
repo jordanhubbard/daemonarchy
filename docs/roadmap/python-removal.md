@@ -19,7 +19,8 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 
 | Item | Class | Owner | Replacement | Status |
 |---|---|---|---|---|
-| `progress-dashboard.py`, `progress-model.py`, `sound.py`, `charm.py`, `platform-boot.py`, `debug-events.py` and their callers (`install-screen`, `sound-setup`, `configurator`, `debug-observe`, `rescue-setup`, `dashboard`, `launch`) | ours | port-dashboard agent | C++ | pending |
+| `progress-dashboard.py`, `sound.py`, `charm.py`, `platform-boot.py`, `debug-events.py` and their callers (`install-screen`, `sound-setup`, `debug-observe`, `rescue-setup`, `dashboard`, `install`, `make-efi-iso.sh`) | ours | port-dashboard agent | C++ (`//system/installer-ui`: `progress_dashboard`, `sound_player`, `charm_cli`, `debug_events`; `//system/platform-boot`) | ported; the Python files are removed; the scripts run the binaries (installed beside them under the old names without `.py`); the C++ `platform-boot` is not exercised on real pftf/rpi5-uefi ZIPs |
+| `progress-model.py` | ours | port-dashboard agent | C++ (`system/installer-ui/progress_model.h`) | ported; the file stays until `tests/installer-frontend.py`, its last loader, is replaced (installer agent, stage F) |
 | `daemonarchy-visual` (`overlay/usr/local/lib/daemonarchy-visual`), `daemonarchy-gpu-report` | ours | port-visual agent | C++ / Lua | gpu-report, the visual library, plugin runtime, windows, bundle verifier and games done; the Python package stays only for `progress-dashboard.py`, `charm.py` and `theme.py` until the dashboard port lands |
 | `pkgs/sysutils/daemonarchy-install`, `daemonarchy-pkg` and its `bin/` shebangs, installer engine | ours | dnix agent a4e82c52 | C++ (dnix) | pending |
 | `parallel-fetch` (477 lines; drives `pkg fetch`) | ours | port-helpers | none: superseded by dnix fetch (1.7 has no `pkg`); the engine port (a4e82c52) removes the call sites | superseded |

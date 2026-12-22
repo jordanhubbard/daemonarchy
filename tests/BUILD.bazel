@@ -16,9 +16,17 @@ repo_test("image_architecture_sh")
 repo_test("install_failed_sh")
 repo_test("install_integrity_sh")
 repo_test("installed_boot_network_sh")
-repo_test("installer_charm_sh")
-# Drives tmux windows (about two minutes) on the shared tmux server, so it must not run beside itself.
-repo_test("installer_progress_py", size = "large", tags = ["exclusive"])
+repo_test(
+    "installer_charm_sh",
+    env = {
+        "DAEMONARCHY_SOUND_PLAYER": "$(rootpath //system/installer-ui:sound_player)",
+        "DAEMONARCHY_SOUND_CUES": "overlay/usr/local/share/daemonarchy-installer/sound-cues.lua",
+    },
+    extra_data = [
+        "//system/installer-ui:sound_player",
+        "//:overlay/usr/local/share/daemonarchy-installer/sound-cues.lua",
+    ],
+)
 repo_test("installer_wifi_timing_sh")
 repo_test("iso_stage_py")
 repo_test("live_image_budget_sh")
@@ -73,8 +81,11 @@ repo_test("installer_baseline_context_py")
 repo_test("installer_firmware_network_order_sh")
 repo_test("installer_hostname_sh")
 repo_test("installer_measurements_py")
-repo_test("installer_progress_stats_py")
-repo_test("installer_sdk_audit_py")
+repo_test(
+    "installer_sdk_audit_py",
+    env = {"DAEMONARCHY_CHARM_BIN": "$(rootpath //system/installer-ui:charm_cli)"},
+    extra_data = ["//system/installer-ui:charm_cli"],
+)
 repo_test("install_trace_baseline_py")
 repo_test("install_trace_py")
 repo_test("linux_cuda_sh")
@@ -83,17 +94,19 @@ repo_test("package_feed_manifest_py")
 repo_test("package_mirror_plan_py")
 repo_test("package_reuse_inventory_py")
 repo_test("parallel_fetch_py")
-repo_test("platform_boot_py")
 repo_test("recover_retained_package_inventory_py")
 repo_test("release_check_1_4_py", src = "release-check-1.4.py")
 repo_test("release_measurements_py")
 repo_test("release_prepare_fill_py")
 repo_test("remote_debug_capture_py")
-repo_test("remote_debug_events_py")
 repo_test("remote_debug_progress_sh")
 repo_test("resign_boot_bundle_rebundle_sh")
 repo_test("version_sync_py")
-repo_test("vt_console_colors_py")
+repo_test(
+    "vt_console_colors_py",
+    env = {"DAEMONARCHY_DASHBOARD_BIN": "$(rootpath //system/installer-ui:progress_dashboard)"},
+    extra_data = ["//system/installer-ui:progress_dashboard"],
+)
 repo_test("installer_firmware_download_progress_sh")
 
 # Found by running tests that mention mounts, disks, sudo or curl in a throwaway copy with no network and a

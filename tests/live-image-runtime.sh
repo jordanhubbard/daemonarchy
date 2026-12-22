@@ -61,14 +61,15 @@ for path in /usr/freebsd-dist/base.txz /usr/freebsd-dist/kernel.txz /usr/freebsd
   /boot/kernel/kernel /boot/kernel/zfs.ko /boot/loader.efi \
   /usr/local/libexec/daemonarchy-installer/install-integrity \
   /usr/local/libexec/daemonarchy-installer/debug-observe \
-  /usr/local/libexec/daemonarchy-installer/debug-events.py \
+  /usr/local/libexec/daemonarchy-installer/debug-events \
   /usr/local/libexec/daemonarchy-installer/progress-model.py \
   /usr/local/libexec/daemonarchy-installer/install-screen \
   /usr/local/libexec/daemonarchy-installer/install-failed \
   /usr/local/libexec/daemonarchy-installer/install-views \
-  /usr/local/libexec/daemonarchy-installer/sound.py \
+  /usr/local/libexec/daemonarchy-installer/sound-player \
   /usr/local/libexec/daemonarchy-installer/sound \
-  /usr/local/libexec/daemonarchy-installer/charm.py \
+  /usr/local/libexec/daemonarchy-installer/charm-cli \
+  /usr/local/libexec/daemonarchy-installer/progress-dashboard \
   /usr/local/libexec/daemonarchy-installer/charm \
   /usr/local/libexec/daemonarchy-installer/sound-setup \
   /usr/local/share/daemonarchy-installer/greeting/daemonarchy_greeting \

@@ -199,7 +199,7 @@ def pi4_esp_problems(cand: dict) -> list:
 
 # rpi5-uefi v0.3 (RPi5_UEFI_Release_v0.3.zip, SHA-256 2337df31...0732724): the
 # three files, as the medium carries them before any board has booted it
-# (config.txt with force_turbo=0; platform-boot.py stages that change).
+# (config.txt with force_turbo=0; platform-boot stages that change).
 PI5_ESP_FILES = {
     'RPI_EFI.FD': 'fda5ef5afbfefb519143a06a9f0299517033c8723b75f38c5746bbef2afb6419',
     'CONFIG.TXT': 'ece3612bb21f580f76a7d3461f44562bd6bcb23bc27d76075025d5d223111817',

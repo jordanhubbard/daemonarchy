@@ -250,7 +250,8 @@ def main():
             env['DAEMONARCHY_PROGRESS_STYLE'] = args.style
             command = ['bash', str(LIBEXEC / 'dashboard'), str(log), str(status)]
         else:
-            command = [sys.executable, str(LIBEXEC / 'progress-dashboard.py'), str(log), str(status), '--style', args.style]
+            binary = os.environ.get('DAEMONARCHY_DASHBOARD_BIN') or str(LIBEXEC / 'progress-dashboard')  # the built //system/installer-ui:progress_dashboard
+            command = [binary, str(log), str(status), '--style', args.style]
 
         def controlling_terminal():
             os.setsid()

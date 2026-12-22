@@ -129,8 +129,10 @@ class VtConsoleColorTests(unittest.TestCase):
             colors={int(c[1]) for c in flat if chr(int(c[0][2:], 16)) not in ' '})
 
     def dashboard(self, **extra):
-        return capture([sys.executable, str(LIBEXEC/'progress-dashboard.py'), str(self.log), str(self.status)],
-                       self.env(**extra), 4)
+        binary = os.environ.get('DAEMONARCHY_DASHBOARD_BIN')
+        if not binary:
+            self.skipTest('DAEMONARCHY_DASHBOARD_BIN names the built //system/installer-ui:progress_dashboard')
+        return capture([binary, str(self.log), str(self.status)], self.env(**extra), 4)
 
     def test_console_output_uses_vt_colors_without_stray_attributes(self):
         data = self.dashboard(TERM='xterm', DAEMONARCHY_CONSOLE='vt')

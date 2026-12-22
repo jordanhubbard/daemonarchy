@@ -45,15 +45,12 @@ on:
       - 'tests/visual-sdk.py'
       - 'tests/installer-extensions.py'
       - 'tests/installer-sdk-audit.py'
-      - 'tests/installer-progress-stats.py'
       - 'pkgs/sysutils/daemonarchy-pkg/**'
       - 'tests/fixtures/installer-progress/msi-install-1.4.1.*'
       - 'overlay/usr/local/libexec/daemonarchy-installer/progress-model.py'
       - 'docs/installer-progress.md'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/charm.py'
       - 'extensions/**'
       - 'overlay/usr/local/libexec/daemonarchy-installer/configurator'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/progress-dashboard.py'
       - 'scripts/extension-bundle.py'
       - 'scripts/seal-games.py'
       - 'scripts/extension_tooling.py'
@@ -145,15 +142,12 @@ on:
       - 'tests/visual-sdk.py'
       - 'tests/installer-extensions.py'
       - 'tests/installer-sdk-audit.py'
-      - 'tests/installer-progress-stats.py'
       - 'pkgs/sysutils/daemonarchy-pkg/**'
       - 'tests/fixtures/installer-progress/msi-install-1.4.1.*'
       - 'overlay/usr/local/libexec/daemonarchy-installer/progress-model.py'
       - 'docs/installer-progress.md'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/charm.py'
       - 'extensions/**'
       - 'overlay/usr/local/libexec/daemonarchy-installer/configurator'
-      - 'overlay/usr/local/libexec/daemonarchy-installer/progress-dashboard.py'
       - 'scripts/extension-bundle.py'
       - 'scripts/seal-games.py'
       - 'scripts/extension_tooling.py'
@@ -267,7 +261,6 @@ jobs:
           python3 scripts/seal-games.py --check  # plugin runtime, bundles and windows: bazel test //system/visual:all //system/extensions:all
           python3 -I tests/installer-extensions.py -v
           python3 -I tests/installer-sdk-audit.py -v
-          python3 -I tests/installer-progress-stats.py -v
       - name: Parallel package fetch
         env:
           PYTHONDONTWRITEBYTECODE: '1'

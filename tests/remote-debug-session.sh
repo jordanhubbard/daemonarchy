@@ -31,7 +31,6 @@ sed -e "s|^state=.*|state=$work/state|" \
 cp "$here/overlay/usr/local/libexec/daemonarchy-installer/network-addresses" "$work/"
 sed "s|^logs=.*|logs=$work/diagnostics|" \
   "$here/overlay/usr/local/libexec/daemonarchy-installer/debug-observe" >"$work/debug-observe"
-cp "$here/overlay/usr/local/libexec/daemonarchy-installer/debug-events.py" "$work/"
 chmod 700 "$work/debug-observe"
 chmod 700 "$work/remote-debug"
 ssh-keygen -q -t ed25519 -N '' -f "$work/client"
