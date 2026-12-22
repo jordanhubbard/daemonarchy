@@ -1,0 +1,11 @@
+{
+ "url": "https://download.gnome.org/sources/libadwaita/1.8/libadwaita-1.8.5.1.tar.xz",
+ "version": "1.8.5.1",
+ "license": "LGPL-2.1-or-later",
+ "origin": "x11-toolkits/libadwaita",
+ "package": "//pkgs/x11-toolkits/libadwaita",
+ "tarball_sha256": "7a306296deda956207425b375355c212d254f27db6560733d08dca12fb5e52c3",
+ "imported_patches": [],
+ "result_digest": "36891c4522cafeb90b8b3a28273443e9ede6e169a3d153f9140af583c551d6f2",
+ "dropped_build_files": []
+}
