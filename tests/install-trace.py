@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The installer trace: sampler parsers on real FreeBSD output, pkg-events tracing, library output."""
+"""The installer trace: pkg-events tracing, summary output. The sampler is C++ (pkgs/sysutils/install-trace-sampler)."""
 
 import importlib.machinery
 import importlib.util
@@ -21,59 +21,7 @@ def load(name):
     return module
 
 
-sampler = load("install-trace-sampler")
 events = load("pkg-events")
-
-NETSTAT = """Name       Mtu Network         Address               Ipkts Ierrs Idrop       Ibytes     Opkts Oerrs       Obytes  Coll
-re0       1500 <Link#1>        7c:57:58:5e:fb:fe   3341004     0     0   3691348460  11158235     0  15070644355     0
-re0          - 10.11.100.0/23  10.11.101.233       1762763     -     -   1756916750  10524949     -  14880774384     -
-lo0      65535 <Link#2>        lo0                    1751     0     0       786529      1719     0       779329     0
-wlan0*    1500 <Link#3>        aa:bb:cc:dd:ee:ff      10     1     0         2048        20     2          4096     0
-"""
-IOSTAT = """                        extended device statistics
-device           r/i         w/i         kr/i         kw/i qlen   tsvc_t/i      sb/i
-nda0           368.0         0.0       7985.5          0.0    0        0.0       0.0
-ada0       3483396.0    628931.0   95857793.5  104457180.5    0    29001.1   10990.8
-pass0            0.0         0.0          0.0          0.0    0        0.0       0.0
-"""
-
-
-class SamplerTests(unittest.TestCase):
-    def test_netstat_counters_without_addresses(self):
-        nets = sampler.parse_netstat(NETSTAT)
-        self.assertEqual(sorted(nets), ["re0", "wlan0"])
-        self.assertEqual(nets["re0"]["ibytes"], 3691348460)
-        self.assertEqual(nets["re0"]["obytes"], 15070644355)
-        self.assertEqual(nets["wlan0"]["oerrs"], 2)
-        self.assertNotIn("7c:57", json.dumps(nets))
-
-    def test_iostat_devices(self):
-        disks = sampler.parse_iostat(IOSTAT)
-        self.assertEqual(sorted(disks), ["ada0", "nda0"])
-        self.assertEqual(disks["ada0"]["writes"], 628931)
-        self.assertEqual(disks["nda0"]["read_kib"], 7985)
-
-    def test_devd_events_keep_only_names(self):
-        self.assertEqual(sampler.parse_devd("+nda0 at pnpinfo vendor=0x1e0f handle=\\_SB_"), {"kind": "attach", "device": "nda0"})
-        self.assertEqual(sampler.parse_devd("-ugen0.3 at port=2"), {"kind": "detach", "device": "ugen0.3"})
-        row = sampler.parse_devd("!system=IFNET subsystem=re0 type=LINK_UP ssid=Secret")
-        self.assertEqual(row, {"kind": "notify", "system": "IFNET", "subsystem": "re0", "type": "LINK_UP"})
-        self.assertIsNone(sampler.parse_devd("?something odd"))
-
-    def test_cpu_percent(self):
-        self.assertEqual(sampler.cpu_percent([0, 0, 0, 0, 0], [10, 0, 10, 0, 80])["idle"], 80.0)
-
-    def test_deltas_only_for_what_moved(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "trace"
-            trace = sampler.Trace(str(path), 0, now_us=iter(range(1000, 100000, 1000)).__next__)
-            before = {"a": dict(ibytes=1, obytes=1), "b": dict(ibytes=5, obytes=5)}
-            after = {"a": dict(ibytes=101, obytes=1), "b": dict(ibytes=5, obytes=5)}
-            sampler.diff_rows(trace, "net_sample", after, before, 500, ("ibytes", "obytes"))
-            rows = [json.loads(line) for line in path.read_text().splitlines()]
-        self.assertEqual([r["name"] for r in rows], ["a"])
-        self.assertEqual(rows[0]["d_ibytes"], 100)
-
 
 class PkgEventsTraceTests(unittest.TestCase):
     def test_download_and_install_events_get_durations(self):

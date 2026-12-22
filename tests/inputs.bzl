@@ -645,7 +645,6 @@ TEST_INPUTS = {
     ],
     "install_trace_py": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/install-trace",
-        "//:overlay/usr/local/libexec/daemonarchy-installer/install-trace-sampler",
         "//:overlay/usr/local/libexec/daemonarchy-installer/pkg-events",
         "//:scripts/install-trace-summary.py",
     ],
@@ -827,7 +826,6 @@ TEST_INPUTS = {
         "//:overlay/usr/local/libexec/daemonarchy-installer/install-integrity",
         "//:overlay/usr/local/libexec/daemonarchy-installer/install-screen",
         "//:overlay/usr/local/libexec/daemonarchy-installer/install-trace",
-        "//:overlay/usr/local/libexec/daemonarchy-installer/install-trace-sampler",
         "//:overlay/usr/local/libexec/daemonarchy-installer/install-views",
         "//:overlay/usr/local/libexec/daemonarchy-installer/launch",
         "//:overlay/usr/local/libexec/daemonarchy-installer/live-power",

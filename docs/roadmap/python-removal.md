@@ -5,7 +5,11 @@
 - **Completion / archival evidence:** pending; complete when every `ours` row reads `ported` and no `base` row remains, verified by `check_targets.py --ports-tree` and a base-image install with no Python installed
 - **Related:** [default closure](default-closure.md), [farm service](farm-service.md), [native workspace](native-workspace.md)
 
-## Rule (operator, 2026-12-21)
+## Rule (operator, 2026-12-21, narrowed the same day)
+
+The no-Python rule applies only to code we author. Third-party ports and their build tooling may use Python (git needs no Python-free build; udiskie and the desktop ports keep theirs). Build-time importers, generators and tests under `build/` and `scripts/` are out of scope for removal and are converted only when trivial. The shipped helpers of ours (the four in the order of work below) are being ported.
+
+### Original statement
 
 Daemonarchy-authored software is C, C++ or Lua (Lua for dynamic runtime behaviour and omarchy configuration). FreeBSD base and the base image must not depend on Python. Python may be installed at install time only when really necessary, and avoided wherever an option exists. Desktop images may carry Python when a third-party desktop component genuinely needs it; that is not worked around.
 
@@ -20,14 +24,14 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 | `pkgs/sysutils/daemonarchy-install`, `daemonarchy-pkg` and its `bin/` shebangs, installer engine | ours | dnix agent a4e82c52 | C++ (dnix) | pending |
 | `parallel-fetch` (477 lines; drives `pkg fetch`) | ours | port-helpers | none: superseded by dnix fetch (1.7 has no `pkg`); the engine port (a4e82c52) removes the call sites | superseded |
 | `pkg-events` (193; reads pkg's event pipe) | ours | port-helpers | none: superseded by dnix; call site removed in the engine port | superseded |
-| `install-trace-sampler` (227) | ours | port-helpers | C++ | pending |
+| `install-trace-sampler` (227) | ours | port-helpers | C++, `pkgs/sysutils/install-trace-sampler` with a cc_test | ported; the Python file is removed |
 | `installer-evidence.py` (named by `install-trace`; no such file is in the tree, so the call silently does nothing) | ours | port-helpers | decided: drop the call from `install-trace` and report `evidence: unavailable` explicitly (no boottrace helper is wanted) | pending |
 | `install-trace`, `install` (`trace_python`, `fetch_python`, `platform_boot_python`), `install-screen` python selection | ours | port-helpers (callers) | sh calling the C++ tools | pending |
-| `login-trace` (186; rc service) | ours | port-helpers | C++ | pending |
+| `login-trace` (186; rc service) | ours | port-helpers | C++, `pkgs/sysutils/login-trace` | in review |
 | `install-views` (186) | ours | port-helpers | C++ after the visual port | blocked on port-visual |
 | `daemonarchy-extensions` (478) and `extensions/games/{hordeshot,rockdrift,shatter,wyrm}/game.py` | ours | port-helpers | C++ menu and verifier (reuse dnix `ed25519`, `hash`, `json`); Lua for game logic | blocked on port-visual |
 | `secureboot-options` -> `secureboot/maintenance.py` (353; hard-wired `/usr/local/bin/python3.12`) | ours | port-helpers | C++ (reuse dnix hash/json); `secureboot-options` stays sh | pending |
-| `apple-firmware` -> `scripts/import-apple-bcm4364-firmware.py` (397; in the ISO share) | ours | port-helpers | C++ | pending |
+| `apple-firmware` -> `scripts/import-apple-bcm4364-firmware.py` (397; in the ISO share) | ours | port-helpers | C++, `pkgs/sysutils/apple-firmware`; the Python copy stays only as the key-window verify tool (build-time) and a test keeps the pins equal | in review |
 | `overlay/.../profiles/base.packages`: `python3`, `python312`, `py312-sqlite3` | base | port-helpers | deleted (manifest already marks Python optional); `tests/installer-profile.py` guards it | done in the base-packages PR |
 | `system/farmd` (python daemon, `farmd-run`, `rc.d/farmd`, `farmd.service`) | ours | farmd-cpp agent | C++ (`system/farmd-cpp`) | pending |
 | `pyzfs` (`zfs allow`, `holds`, `userspace`), `pkgs/misc/opensolaris` | base | port-helpers | keep out of `//:world` and every default root; no port | pending |
