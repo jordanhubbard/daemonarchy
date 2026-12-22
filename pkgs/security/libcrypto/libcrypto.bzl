@@ -34,7 +34,7 @@ COPTS = [
     ],
 })
 
-def ossl_groups(name, srcs, hdrs, copts = []):
+def ossl_groups(name, srcs, hdrs, copts = [], target_compatible_with = []):
     """name (PIE objects, for the .a) and name_so (-fPIC -DOPENSSL_PIC, for the .so)."""
     for suffix, extra in [("", []), ("_so", ["-fPIC", "-DOPENSSL_PIC"])]:
         cc_library(
@@ -42,6 +42,7 @@ def ossl_groups(name, srcs, hdrs, copts = []):
             srcs = srcs,
             textual_hdrs = hdrs,
             copts = COPTS + copts + extra,
+            target_compatible_with = target_compatible_with,
             alwayslink = True,
             visibility = ["//visibility:public"],
         )

@@ -71,6 +71,7 @@ ossl_groups(
     [s for s in AARCH64 if any([s.endswith("/" + a) for a in _A64_CRYPTO])],
     [":buildinf", "//pkgs/security/openssl-src:headers", "//pkgs/kernel/core/crypto/openssl:headers"],
     copts = ["-march=armv8-a+crypto"],
+    target_compatible_with = ["@platforms//cpu:aarch64"],  # the armv8 crypto extension objects: a wildcard build on amd64 skips them
 ) if AARCH64 else None
 
 shared_object(
