@@ -1,0 +1,36 @@
+{
+ "disks": [
+  {
+   "model": "TestDisk",
+   "name": "nda0",
+   "partitions": [],
+   "size": 274877906944
+  },
+  {
+   "name": "da0",
+   "removable": true,
+   "size": 68719476736
+  },
+  {
+   "is_install_medium": true,
+   "name": "da1",
+   "size": 68719476736
+  },
+  {
+   "name": "ada0",
+   "size": 21474836480
+  },
+  {
+   "name": "nda1",
+   "partitions": [
+    {
+     "kind": "efi",
+     "mountpoint": "/mnt/x",
+     "name": "nda1p1",
+     "size": 1073741824
+    }
+   ],
+   "size": 137438953472
+  }
+ ]
+}

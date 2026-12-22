@@ -195,6 +195,31 @@ void dump(const Json &j, std::string *out) {
   }
 }
 
+void dump_pretty(const Json &j, int depth, std::string *out) {
+  std::string pad((size_t)(depth + 1) * 2, ' '), end((size_t)depth * 2, ' ');
+  if (j.type == Json::Array && !j.a.empty()) {
+    *out += "[\n";
+    for (size_t k = 0; k < j.a.size(); k++) {
+      *out += pad;
+      dump_pretty(j.a[k], depth + 1, out);
+      *out += k + 1 < j.a.size() ? ",\n" : "\n";
+    }
+    *out += end + "]";
+  } else if (j.type == Json::Object && !j.o.empty()) {
+    *out += "{\n";
+    for (size_t k = 0; k < j.o.size(); k++) {
+      *out += pad;
+      quote(j.o[k].first, out);
+      *out += ": ";
+      dump_pretty(j.o[k].second, depth + 1, out);
+      *out += k + 1 < j.o.size() ? ",\n" : "\n";
+    }
+    *out += end + "}";
+  } else {
+    dump(j, out);
+  }
+}
+
 }  // namespace
 
 Json Json::parse(const std::string &text) {
@@ -208,6 +233,12 @@ Json Json::parse(const std::string &text) {
 std::string Json::canonical() const {
   std::string out;
   dump(*this, &out);
+  return out;
+}
+
+std::string Json::pretty() const {
+  std::string out;
+  dump_pretty(*this, 0, &out);
   return out;
 }
 

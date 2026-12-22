@@ -1,0 +1,1 @@
+install refused: a whole-disk install erases nda0: set confirm_erase to "nda0" to agree

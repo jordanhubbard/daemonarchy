@@ -25,6 +25,7 @@ class Json {
 
   static Json parse(const std::string &text);    // throws Error
   std::string canonical() const;
+  std::string pretty() const;                      // indent 2, ": " after keys: Python's json.dumps(indent=2, sort_keys=True) for ASCII text
   const Json *find(const std::string &key) const;  // nullptr if absent or not an object
   const Json &at(const std::string &key) const;    // throws Error if absent
   bool is(Type t) const { return type == t; }

@@ -1,0 +1,27 @@
+{
+ "accounts": [
+  {
+   "groups": [
+    "wheel"
+   ],
+   "name": "alice",
+   "password_hash": "$6$salt$xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "ssh_keys": [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIexample alice@example"
+   ]
+  }
+ ],
+ "confirm_erase": "nda0",
+ "disk": "nda0",
+ "hostname": "box",
+ "profile": "nope",
+ "root_password_hash": "$6$salt$xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+ "sources": [
+  "discover",
+  "https://cache.example/dist"
+ ],
+ "timezone": "Europe/Berlin",
+ "trusted_keys": [
+  "daemonarchy-release-1:AAAA+/=="
+ ]
+}

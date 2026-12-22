@@ -1,0 +1,1 @@
+install refused: root_password_hash: must be a crypt(3) hash, never a plain password
