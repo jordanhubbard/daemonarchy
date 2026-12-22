@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/nih-at/libzip/releases/download/v1.12.1/libzip-1.12.1.tar.xz",
+ "sha256": "c40062022a1963c80573d48f6070792297cecd7c6bffe3aefcac0d8b9bee8913",
+ "strip_prefix": "libzip-1.12.1",
+ "version": "1.12.1",
+ "license": "BSD-3-Clause",
+ "origin": "archivers/libzip",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1ce5da6abec989a83310d5c3b8cdb6f568bca6b970979bbb3ba8a4d162a84070"
+}
