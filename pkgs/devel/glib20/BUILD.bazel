@@ -54,7 +54,8 @@ done
 [ -n "$GIR" ] && [ -n "$PYR" ] || { echo "gobject-introspection or python312 tool root missing" >&2; exit 1; }
 mkdir -p "$TMPDIR/pyshim" && printf '%s\n' "import _distutils_hack; _distutils_hack.add_shim()" > "$TMPDIR/pyshim/sitecustomize.py"  # what setuptools' distutils-precedence.pth does, which only site-packages directories process
 export PATH="$GIR/bin:$PYR/bin:$PATH" PYTHONPATH="$TMPDIR/pyshim:$GIR/lib/gobject-introspection${PP}" LD_LIBRARY_PATH="${LL#:}:${LD_LIBRARY_PATH:-}" PYTHONDONTWRITEBYTECODE=1
-export PKG_CONFIG_PATH="${PKG_CONFIG_PATH:-}${PCP}"  # gobject-introspection-1.0.pc requires glib-2.0: resolved by the bootstrap glib's files XDG_DATA_DIRS="$GIR/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+mkdir -p "$TMPDIR/pc" && for f in "$GIR"/libdata/pkgconfig/gobject-introspection*.pc; do sed "s|^prefix=.*|prefix=$GIR|" "$f" > "$TMPDIR/pc/$(basename "$f")"; done  # the tools run from the build root, not /usr
+export PKG_CONFIG_PATH="$TMPDIR/pc:${PKG_CONFIG_PATH:-}${PCP}"  # gobject-introspection-1.0.pc requires glib-2.0: resolved by the bootstrap glib's files XDG_DATA_DIRS="$GIR/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/devel/glib20/src"
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Db_lundef=false -Ddefault_library=both -Dinstalled_tests=false -Dtests=false -Dlibmount=disabled -Druntime_dir=/var/run -Dselinux=disabled -Dsysprof=disabled -Dsystemtap=disabled -Dxattr=false -Ddtrace=disabled -Dintrospection=enabled -Ddocumentation=false -Dman-pages=disabled -Dnls=disabled -Dfile_monitor_backend=inotify
