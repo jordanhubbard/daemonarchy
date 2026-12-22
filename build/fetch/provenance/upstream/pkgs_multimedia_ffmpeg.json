@@ -1,0 +1,13 @@
+{
+ "url": "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz",
+ "version": "9.0.2",
+ "license": "LGPL-2.1-or-later",
+ "origin": "multimedia/ffmpeg",
+ "package": "//pkgs/multimedia/ffmpeg",
+ "tarball_sha256": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e",
+ "imported_patches": [
+  "patches/patch-configure"
+ ],
+ "result_digest": "7b9b530e62e603066552d4db066b2e2ecde6cf7c406f33d6aa6caecec946e383",
+ "dropped_build_files": []
+}

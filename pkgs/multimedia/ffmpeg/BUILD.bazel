@@ -1,0 +1,47 @@
+# FFmpeg 9.0.2 (LGPL, shared libav*, ffmpeg/ffprobe): autodetect off, zlib + dav1d only. Needed by owe and mpv.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_multimedia_ffmpeg_archive",
+)
+
+upstream_build(
+    name = "ffmpeg",
+    build_system = "autotools",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+here="$PWD"
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+mkdir -p "$TMPDIR/s"
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$TMPDIR/s"
+S="$TMPDIR/s/tree"
+mkdir -p "$TMPDIR/b" && cd "$TMPDIR/b" && "$S/configure" --prefix=/usr --libdir=/usr/lib --shlibdir=/usr/lib --enable-shared --disable-static --enable-pic --disable-autodetect --disable-doc --disable-ffplay --enable-zlib --enable-libdav1d --disable-debug --disable-stripping --disable-xlib --extra-cflags="${CPPFLAGS:-}" --extra-ldflags="${LDFLAGS:-}"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install DESTDIR="$STAGE_OUT"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "multimedia/ffmpeg",
+    owner = "desktop",
+    pname = "ffmpeg",
+    srcs = [":archive"] + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "9.0.2",
+    deps = ["//pkgs/multimedia/dav1d"],
+)
