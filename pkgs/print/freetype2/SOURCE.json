@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://download.savannah.gnu.org/releases/freetype/freetype-2.14.3.tar.xz",
+ "sha256": "36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f",
+ "strip_prefix": "freetype-2.14.3",
+ "version": "2.14.3",
+ "license": "FTL OR GPL-2.0-only",
+ "origin": "print/freetype2",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "cfa4a316734a8eb5e17955c9e2852138342917a27611cbabdcc28a93abcc4892",
+ "post_unpack": "include/freetype/config/ftoption.h: PCF_CONFIG_OPTION_LONG_FAMILY_NAMES enabled (port option LONG_PCF_NAMES)"
+}
