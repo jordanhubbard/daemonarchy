@@ -1,0 +1,36 @@
+# libgcrypt 1.12.4: general-purpose crypto library (libsecret, WebKitGTK).
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "libgcrypt",
+    build_system = "autotools",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/security/libgcrypt/src"
+mkdir -p "$TMPDIR/b" && cd "$TMPDIR/b" && "$S/configure" --prefix=/usr --libdir=/usr/lib --disable-static --disable-doc --disable-drng-support --disable-jent-support --with-libgpg-error-prefix="$(echo $DEP_ROOTS | tr ':' ' ' | cut -d' ' -f1)/usr"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install-strip DESTDIR="$STAGE_OUT"
+find "$STAGE_OUT" -name '*.la' -delete
+
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "security/libgcrypt",
+    owner = "desktop",
+    pname = "libgcrypt",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "1.12.4",
+    deps = ["//pkgs/security/libgpg-error"],
+)

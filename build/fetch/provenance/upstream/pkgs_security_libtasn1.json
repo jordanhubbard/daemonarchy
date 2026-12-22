@@ -1,0 +1,11 @@
+{
+ "url": "https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.21.0.tar.gz",
+ "version": "4.21.0",
+ "license": "LGPL-2.1-or-later",
+ "origin": "security/libtasn1",
+ "package": "//pkgs/security/libtasn1",
+ "tarball_sha256": "1d8a444a223cc5464240777346e125de51d8e6abf0b8bac742ac84609167dc87",
+ "imported_patches": [],
+ "result_digest": "bb33fadf286d55ddd2487ef0e4a04ad34bae24603ae2273bfd8508ebaa44fd1d",
+ "dropped_build_files": []
+}

@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/google/woff2/tar.gz/v1.0.2",
+ "version": "1.0.2",
+ "license": "MIT",
+ "origin": "devel/woff2",
+ "package": "//pkgs/devel/woff2",
+ "tarball_sha256": "add272bb09e6384a4833ffca4896350fdb16e0ca22df68c0384773c67a175594",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "23cab809f3f474ca707ca4da0cd1934b4fe31799bacaf89742a7d248421da696",
+ "dropped_build_files": []
+}
