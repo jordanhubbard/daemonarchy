@@ -153,6 +153,11 @@ COMPONENTS = [
         "tests_dir": ".",
     },
     {
+        "dir": "pkgs/kernel/core/kernel",
+        "tests_tree": "//pkgs/kernel/core:kernel",
+        "tests_dir": "boot/kernel",
+    },
+    {
         "dir": "pkgs/drivers/3dfx",
         "files": {
             "//pkgs/drivers/3dfx:3dfx": "boot/modules:555",
@@ -5817,12 +5822,6 @@ COMPONENTS = [
         },
     },
     {
-        "dir": "pkgs/kernel/core",
-        "files": {
-            "//pkgs/kernel/core:kernel": "boot/kernel:555",
-        },
-    },
-    {
         "dir": "pkgs/kernel/core/crypto",
         "files": {
             "//pkgs/kernel/core/crypto:test00": "usr/bin:555",
@@ -5868,6 +5867,21 @@ COMPONENTS = [
         "dir": "pkgs/net/bluetooth/rfcomm_sppd",
         "files": {
             "//pkgs/net/bluetooth/rfcomm_sppd:rfcomm_sppd": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "pkgs/security/libcrypto/engines",
+        "files": {
+            "//pkgs/security/libcrypto/engines:capi.so": "usr/lib:444",
+            "//pkgs/security/libcrypto/engines:devcrypto.so": "usr/lib:444",
+            "//pkgs/security/libcrypto/engines:loader_attic.so": "usr/lib:444",
+            "//pkgs/security/libcrypto/engines:padlock.so": "usr/lib:444",
+        },
+    },
+    {
+        "dir": "pkgs/security/libcrypto/modules",
+        "files": {
+            "//pkgs/security/libcrypto/modules:legacy.so": "usr/lib:444",
         },
     },
     {
