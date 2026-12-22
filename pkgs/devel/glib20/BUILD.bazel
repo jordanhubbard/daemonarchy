@@ -1,10 +1,11 @@
-# glib 2.88.3 (meson) with the port's 11 patches and post-patch edits (python shebang, /usr prefix, inotify checks). Replaces the port devel/glib20. Options: native inotify file monitor (kernel has sys/inotify.h), libc iconv, no nls/libintl, no introspection (gobject-introspection is not in tree), no docs/man pages/tests. Runtime Python: glib-mkenums, glib-genmarshal, gdbus-codegen and gtester-report are Python scripts (listed in python-allowlist.txt).
+# glib 2.88.3 (meson; target glib20 is the final build with introspection, glib20_bootstrap the first stage without it, as the port's bootstrap flavour) with the port's 11 patches and post-patch edits (python shebang, /usr prefix, inotify checks). Replaces the port devel/glib20. Options: native inotify file monitor (kernel has sys/inotify.h), libc iconv, no nls/libintl, no introspection (gobject-introspection is not in tree), no docs/man pages/tests. Runtime Python: glib-mkenums, glib-genmarshal, gdbus-codegen and gtester-report are Python scripts (listed in python-allowlist.txt).
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
 
+# First stage: glib without introspection, the input of //pkgs/devel/gobject-introspection (the port's bootstrap flavour).
 upstream_build(
-    name = "glib20",
+    name = "glib20_bootstrap",
     build_system = "meson",
     cmd = """
 export TMPDIR="$(mktemp -d)"
@@ -27,9 +28,61 @@ rm -rf "$TMPDIR"
     },
     origin = "devel/glib20",
     owner = "desktop",
+    pname = "glib20_bootstrap",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2.88.3",
+    deps = ["//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
+)
+
+upstream_build(
+    name = "glib20",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+# introspection: g-ir-scanner and g-ir-compiler of the in-tree gobject-introspection, run with the in-tree python312 (and its setuptools)
+GIR=""; PYR=""; PP=""; LL=""; PCP=""
+for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+  r="$(cd "$d" && pwd)"
+  [ -x "$r/usr/bin/g-ir-scanner" ] && GIR="$r/usr"
+  [ -x "$r/usr/bin/python3" ] && PYR="$r/usr"
+  [ -d "$r/usr/lib/python3.12/site-packages" ] && PP="$PP:$r/usr/lib/python3.12/site-packages"
+  [ -d "$r/usr/lib" ] && LL="$LL:$r/usr/lib"
+  [ -d "$r/usr/libdata/pkgconfig" ] && PCP="$PCP:$r/usr/libdata/pkgconfig"
+done
+[ -n "$GIR" ] && [ -n "$PYR" ] || { echo "gobject-introspection or python312 tool root missing" >&2; exit 1; }
+mkdir -p "$TMPDIR/pyshim" && printf '%s\n' "import _distutils_hack; _distutils_hack.add_shim()" > "$TMPDIR/pyshim/sitecustomize.py"  # what setuptools' distutils-precedence.pth does, which only site-packages directories process
+export PATH="$GIR/bin:$PYR/bin:$PATH" PYTHONPATH="$TMPDIR/pyshim:$GIR/lib/gobject-introspection${PP}" LD_LIBRARY_PATH="${LL#:}:${LD_LIBRARY_PATH:-}" PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$TMPDIR/pc" && for f in "$GIR"/libdata/pkgconfig/gobject-introspection*.pc; do sed "s|^prefix=.*|prefix=$GIR|" "$f" > "$TMPDIR/pc/$(basename "$f")"; done  # the tools run from the build root, not /usr
+export PKG_CONFIG_PATH="$TMPDIR/pc:${PKG_CONFIG_PATH:-}${PCP}"  # gobject-introspection-1.0.pc requires glib-2.0: resolved by the bootstrap glib's files XDG_DATA_DIRS="$GIR/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/devel/glib20/src"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Db_lundef=false -Ddefault_library=both -Dinstalled_tests=false -Dtests=false -Dlibmount=disabled -Druntime_dir=/var/run -Dselinux=disabled -Dsysprof=disabled -Dsystemtap=disabled -Dxattr=false -Ddtrace=disabled -Dintrospection=enabled -Ddocumentation=false -Dman-pages=disabled -Dnls=disabled -Dfile_monitor_backend=inotify
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+mkdir -p "$STAGE_OUT/usr/lib/gio/modules" "$STAGE_OUT/usr/share/glib-2.0/schemas"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "devel/glib20",
+    owner = "desktop",
     pname = "glib20",
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "2.88.3",
+    tools = [
+        "//pkgs/devel/glib20:glib20_bootstrap",
+        "//pkgs/devel/gobject-introspection:gobject-introspection",
+        "//pkgs/lang/python312:python312",
+        "//pkgs/lang/py312-setuptools:py312-setuptools",
+    ],
     deps = ["//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi"],
 )

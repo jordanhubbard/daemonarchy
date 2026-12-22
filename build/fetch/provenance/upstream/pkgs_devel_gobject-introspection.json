@@ -1,0 +1,13 @@
+{
+ "url": "https://download.gnome.org/sources/gobject-introspection/1.86/gobject-introspection-1.86.0.tar.xz",
+ "version": "1.86.0",
+ "license": "GPL-2.0-or-later AND LGPL-2.0-or-later",
+ "origin": "devel/gobject-introspection",
+ "package": "//pkgs/devel/gobject-introspection",
+ "tarball_sha256": "920d1a3fcedeadc32acff95c2e203b319039dd4b4a08dd1a2dfd283d19c0b9ae",
+ "imported_patches": [
+  "patches/patch-tools_meson.build"
+ ],
+ "result_digest": "8971b767b9a45e4b80e450282b79c3804e6a3bcad2bf31659af3a7fd69041cb9",
+ "dropped_build_files": []
+}
