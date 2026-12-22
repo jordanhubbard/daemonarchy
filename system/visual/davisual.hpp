@@ -25,8 +25,8 @@
 
 namespace davisual {
 
-constexpr int API_MAJOR = 1;
-constexpr int API_MINOR = 5;
+constexpr int API_MAJOR = 2;  // 2.0: extension entries are Lua only (Python entries were removed)
+constexpr int API_MINOR = 0;
 // True if this SDK can serve code written for API "major.minor".
 bool compatible(const std::string& requested);
 bool compatible(int major, int minor);
@@ -410,6 +410,7 @@ class Scene {
   std::string title;
   bool done = false;
   std::string result;  // free text; empty when none
+  std::string failure;  // set when the scene failed (a plugin error); the scene is then done
   std::optional<std::pair<int, int>> min_size;  // columns, rows the scene needs
   virtual void start(Context&) {}
   virtual void update(double dt, Context& ctx, const std::vector<std::string>& actions) { (void)dt; (void)ctx; (void)actions; }
@@ -420,6 +421,7 @@ class Scene {
 struct RunResult {
   std::string reason;  // done, quit, preempted, eof, plain
   std::string result;
+  std::string failure;  // why a plugin scene failed, else empty
   int frames = 0;
 };
 constexpr double MAX_STEP = 0.1;  // a long stall never becomes one huge simulation step

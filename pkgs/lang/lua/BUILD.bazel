@@ -116,3 +116,15 @@ pkg_root(
     },
     visibility = ["//visibility:public"],
 )
+
+# lua54: the embeddable library as a C++ dependency (headers and include paths of the lua54 component), for in-tree C and C++
+# programs that host Lua (//system/visual plugin runtime).
+cc_library(
+    name = "lua54",
+    hdrs = glob(["src/*.h", "src/*.hpp"]) + ["lua54/luaconf.local.h"],
+    includes = [
+        "lua54",
+        "src",
+    ],
+    deps = [":lua54_a"],
+)
