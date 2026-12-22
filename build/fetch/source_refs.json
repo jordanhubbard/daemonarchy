@@ -9,5 +9,6 @@
  "pkgs/misc/ttfx",
  "pkgs/sysutils/herdr",
  "pkgs/sysutils/lazydocker",
- "pkgs/sysutils/tzupdate"
+ "pkgs/sysutils/tzupdate",
+ "pkgs/toolchain/llvm-libs"
 ]

@@ -1,0 +1,53 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+# LLVM and Clang 21.1.8 as shared libraries (libLLVM.so, libclang-cpp.so, llvm-config, LLVMConfig.cmake, clang headers and tools) for
+# consumers that need an LLVM they can link against: Mesa llvmpipe and the OpenCL/SPIR-V compilers, libclc.  The base toolchain
+# (//pkgs/toolchain/clang) is the FreeBSD static build and has none of these.  Upstream source by hash (build/fetch/source_ref.bzl); the
+# archive leaves out the runtimes, test trees and projects this build does not enable.  Native backend only (X86 on amd64, AArch64 on aarch64).
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_toolchain_llvm_libs_archive",
+)
+
+upstream_build(
+    name = "llvm-libs",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/llvm-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+case "$(uname -m)" in amd64|x86_64) TARGETS="X86" ;; *) TARGETS="AArch64" ;; esac
+cmake -S "$W/tree/llvm" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \\
+  -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++ \\
+  -DLLVM_ENABLE_PROJECTS=clang -DLLVM_TARGETS_TO_BUILD="$TARGETS" \\
+  -DLLVM_BUILD_LLVM_DYLIB=ON -DLLVM_LINK_LLVM_DYLIB=ON -DCLANG_LINK_CLANG_DYLIB=ON \\
+  -DLLVM_ENABLE_RTTI=ON -DLLVM_ENABLE_ASSERTIONS=OFF -DLLVM_PARALLEL_LINK_JOBS=4 \\
+  -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF -DLLVM_INCLUDE_DOCS=OFF \\
+  -DCLANG_INCLUDE_TESTS=OFF -DCLANG_INCLUDE_DOCS=OFF \\
+  -DLLVM_ENABLE_LIBEDIT=OFF -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_Z3_SOLVER=OFF -DLLVM_ENABLE_ZSTD=OFF \\
+  -DLLVM_ENABLE_ZLIB=ON -DLLVM_ENABLE_TERMINFO=OFF -DLLVM_VERSION_SUFFIX= \\
+  -DCLANG_ENABLE_ARCMT=OFF -DCLANG_ENABLE_STATIC_ANALYZER=OFF -DLLVM_UTILS_INSTALL_DIR=/usr/bin
+cmake --build "$W/b" -j "${JOBS:-8}"
+DESTDIR="$OUT" cmake --install "$W/b"
+rm -rf "$OUT/usr/share/doc" "$OUT/usr/share/man"
+find "$OUT" -name '*.la' -delete
+""",
+    origin = "devel/llvm21",
+    owner = "desktop",
+    pname = "llvm-libs",
+    srcs = [":archive"],
+    stratum = "app",
+    version = "21.1.8",
+)
