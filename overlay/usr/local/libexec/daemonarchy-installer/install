@@ -112,9 +112,8 @@ log() { printf '\033[32m==>\033[0m %s\n' "$*"; }
 # docs/install-trace.md. It records names, counts and times, never answers.
 trace_sampler_pid=
 if [[ -n $install_trace_file ]]; then
-  trace_python=$(command -v python3.12 || command -v python3 || true)
-  if [[ -n $trace_python ]]; then
-    "$trace_python" "$(dirname "$0")/install-trace-sampler" run &
+  if [[ -x $(dirname "$0")/install-trace-sampler ]]; then
+    "$(dirname "$0")/install-trace-sampler" run &
     trace_sampler_pid=$!
   fi
 fi
@@ -774,8 +773,8 @@ if [[ -n $fetch_python ]]; then
     --skip-repo Daemonarchy --plan-only -- "${pkg_command[@]}" || true
 fi
 # Time DNS, TCP, TLS and first byte to each package host before the transfer.
-if [[ -n ${trace_python:-} ]]; then
-  "$trace_python" "$(dirname "$0")/install-trace-sampler" probe pkg.FreeBSD.org github.com || true
+if [[ -x $(dirname "$0")/install-trace-sampler ]]; then
+  "$(dirname "$0")/install-trace-sampler" probe pkg.FreeBSD.org github.com || true
 fi
 
 # One pkg process moves only what the mirror gives a single connection (about

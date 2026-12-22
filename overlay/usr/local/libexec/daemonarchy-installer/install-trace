@@ -10,13 +10,8 @@ install_trace_start_us=0
 install_trace_phase=none
 install_trace_phase_us=0
 declare -A install_trace_op_us=()
-install_evidence_tool=${BASH_SOURCE[0]%/*}/../daemonarchy-boottrace/installer-evidence.py
-if [[ -x /usr/local/bin/python3.12 ]]; then
-  install_evidence_python=/usr/local/bin/python3.12
-else
-  install_evidence_python=$(command -v python3.12 || command -v python3 || true)
-fi
-install_evidence_state=
+# The persistent evidence projection (daemonarchy-boottrace/installer-evidence.py) was never shipped and Daemonarchy
+# software is not Python; the trace says so explicitly instead of skipping silently.
 install_evidence_packages_recorded=false
 
 # Microseconds since the Unix epoch. EPOCHREALTIME is bash 5's wall clock.
@@ -59,25 +54,16 @@ trace_event() {
 
 trace_init() {
   install_trace_file=$1
-  install_evidence_state=
   install_evidence_packages_recorded=false
-  if [[ -n $install_evidence_python && -r $install_evidence_tool ]]; then
-    "$install_evidence_python" "$install_evidence_tool" prepare "$install_trace_file" 2>/dev/null || { install_trace_file=; return 0; }
-  else
-    # Media without the evidence helper keep the original fresh-file behaviour,
-    # so a retried installation in the same session still records its trace.
-    : >"$install_trace_file" 2>/dev/null || { install_trace_file=; return 0; }
-  fi
+  # A fresh file, so a retried installation in the same session still records its trace.
+  : >"$install_trace_file" 2>/dev/null || { install_trace_file=; return 0; }
   chmod 600 "$install_trace_file" 2>/dev/null || true
   install_trace_start_us=$(trace_now)
   export DAEMONARCHY_TRACE_FILE=$install_trace_file DAEMONARCHY_TRACE_START_US=$install_trace_start_us
   trace_event trace_start schema daemonarchy/install-trace@1 \
     image_version "$(cat "${ISO_SHARE:-/nonexistent}/version" 2>/dev/null || echo unknown)" \
     kernel "$(uname -r 2>/dev/null || echo unknown)" arch "$(uname -m 2>/dev/null || echo unknown)"
-  local producer_pid=$BASHPID
-  if [[ -n $install_evidence_python && -r $install_evidence_tool ]]; then
-    install_evidence_state=$("$install_evidence_python" "$install_evidence_tool" start "$install_trace_file" "$producer_pid" 2>/dev/null) || install_evidence_state=
-  fi
+  trace_event evidence status unavailable reason no-evidence-helper
 }
 
 # Device details remain private; only a canonical selected name and the hash
@@ -95,9 +81,6 @@ trace_target() {
 # separately from trace_finish (which closes performance collection earlier).
 trace_installer_result() {
   trace_event installer_result status "$1"
-  if [[ -n $install_evidence_state ]]; then
-    "$install_evidence_python" "$install_evidence_tool" drain "$install_evidence_state" >/dev/null 2>&1 || true
-  fi
   return 0
 }
 
@@ -110,12 +93,8 @@ trace_package_inventory() {
     trace_event package_inventory status unavailable count 0
     return 0
   fi
-  if [[ -n $install_evidence_python && -r $install_evidence_tool ]] &&
-      printf '%s\n' "$inventory" | "$install_evidence_python" "$install_evidence_tool" inventory "$install_trace_file" "$install_trace_phase" 2>/dev/null; then
-    install_evidence_packages_recorded=true
-  else
-    trace_event package_inventory status unavailable count 0
-  fi
+  trace_event package_inventory status unavailable reason no-evidence-helper count "$(printf '%s\n' "$inventory" | grep -c .)"
+  install_evidence_packages_recorded=true
 }
 
 # Entering a phase closes the previous one with its duration.
