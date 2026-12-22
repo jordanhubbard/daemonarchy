@@ -1,0 +1,34 @@
+# libxkbcommon 1.13.2 (meson). Replaces the port x11/libxkbcommon. No X11/xcb backend, no command-line tools (their built-in keymap tables need Jinja2), no xkbregistry (libxml2), no docs. Needs bison (host build tool); xkeyboard-config is a run-time data dependency. Python is not used at build time here.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "libxkbcommon",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/x11/libxkbcommon/src"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Denable-docs=false -Denable-tools=false -Denable-x11=false -Denable-wayland=true -Denable-xkbregistry=false -Denable-bash-completion=false -Dx-locale-root=/usr/lib/X11/locale
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "x11/libxkbcommon",
+    owner = "desktop",
+    pname = "libxkbcommon",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "1.13.2",
+    deps = ["//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/devel/libffi:libffi", "//pkgs/textproc/expat2:expat2", "//pkgs/devel/libepoll-shim", "//pkgs/devel/evdev-proto"],
+)

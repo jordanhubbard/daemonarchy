@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/xkbcommon/libxkbcommon/tar.gz/xkbcommon-1.13.2",
+ "version": "1.13.2",
+ "license": "MIT",
+ "origin": "x11/libxkbcommon",
+ "package": "//pkgs/x11/libxkbcommon",
+ "tarball_sha256": "acc4d5f7c3cbba5f9f8d08d8bdbeede84ecede46792f47929aa9321873385528",
+ "imported_patches": [],
+ "result_digest": "88c812a72ba16f9d0aba8322c0c074df04f5a82c8d3ac1f5bf42ffbce7e3f7fe",
+ "dropped_build_files": []
+}
