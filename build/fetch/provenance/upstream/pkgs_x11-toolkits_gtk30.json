@@ -1,0 +1,16 @@
+{
+ "url": "https://download.gnome.org/sources/gtk/3.24/gtk-3.24.52.tar.xz",
+ "version": "3.24.52",
+ "license": "LGPL-2.0-or-later",
+ "origin": "x11-toolkits/gtk30",
+ "package": "//pkgs/x11-toolkits/gtk30",
+ "tarball_sha256": "80931fa472a77b9a164f6740e3c0b444fac6770054632d35a7ff9d679e5e7b9f",
+ "imported_patches": [
+  "patches/patch-atk-bridge-option",
+  "patches/patch-docs_reference_gtk_meson.build",
+  "patches/patch-gtk_gtkbuilderparser.c",
+  "patches/patch-gtk_updateiconcache.c"
+ ],
+ "result_digest": "23733d31a4e8294cf86f9f17b001889566a1665e58829ff98d7167ba9087c0c5",
+ "dropped_build_files": []
+}

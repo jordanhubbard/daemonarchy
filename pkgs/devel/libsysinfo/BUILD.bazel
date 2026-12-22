@@ -1,0 +1,42 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+# libsysinfo 0.0.3 (bsdimp): GNU libc sysinfo(2) for FreeBSD; WebKitGTK links it.  The upstream bsd.lib.mk Makefile is not used (no make
+# in 1.7): the one source file is compiled and linked directly, shared (libsysinfo.so.0, soname) and with a pkg-config file.
+upstream_build(
+    name = "libsysinfo",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+S="$(pwd)/pkgs/devel/libsysinfo/src"
+W="$(mktemp -d "${TMPDIR:-/tmp}/libsysinfo-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+cc -O2 -fPIC -I"$S/include" -c "$S/sysinfo.c" -o "$W/sysinfo.o"
+cc -shared -Wl,-soname,libsysinfo.so.0 -o "$W/libsysinfo.so.0" "$W/sysinfo.o" -lkvm
+install -d "$OUT/usr/lib" "$OUT/usr/include/sys" "$OUT/usr/libdata/pkgconfig" "$OUT/usr/share/man/man3"
+install -m 0555 "$W/libsysinfo.so.0" "$OUT/usr/lib/libsysinfo.so.0"
+ln -s libsysinfo.so.0 "$OUT/usr/lib/libsysinfo.so"
+install -m 0444 "$S/include/sys/sysinfo.h" "$OUT/usr/include/sys/sysinfo.h"
+install -m 0444 "$S/man/sysinfo.3" "$OUT/usr/share/man/man3/sysinfo.3"
+cat > "$OUT/usr/libdata/pkgconfig/libsysinfo.pc" <<PC
+prefix=/usr
+exec_prefix=\\${prefix}
+libdir=\\${exec_prefix}/lib
+includedir=\\${prefix}/include
+
+Name: libsysinfo
+Description: GNU libc's sysinfo port for FreeBSD
+Version: 0.0.3
+Libs: -L\\${libdir} -lsysinfo
+Cflags: -I\\${includedir}
+PC
+""",
+    origin = "devel/libsysinfo",
+    owner = "desktop",
+    pname = "libsysinfo",
+    srcs = glob(["src/**"]),
+    stratum = "app",
+    version = "0.0.3",
+)

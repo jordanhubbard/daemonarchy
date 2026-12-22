@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://download.gnome.org/sources/libsecret/0.21/libsecret-0.21.7.tar.xz",
+ "sha256": "6b452e4750590a2b5617adc40026f28d2f4903de15f1250e1d1c40bfd68ed55e",
+ "strip_prefix": "libsecret-0.21.7",
+ "version": "0.21.7",
+ "license": "LGPL-2.1-or-later",
+ "origin": "security/libsecret",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-egg_egg-unix-credentials.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "2c89f20a3e9ba1a91e71b475876b5e0ac3af42823d02355f28a9f8dfeab8f6d1"
+}
