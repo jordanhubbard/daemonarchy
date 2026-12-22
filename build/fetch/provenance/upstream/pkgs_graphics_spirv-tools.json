@@ -1,0 +1,20 @@
+{
+ "url": "https://codeload.github.com/KhronosGroup/SPIRV-Tools/tar.gz/v2026.4",
+ "version": "2026.4",
+ "license": "Apache-2.0",
+ "origin": "graphics/spirv-tools",
+ "package": "//pkgs/graphics/spirv-tools",
+ "tarball_sha256": "92df4c377603f086c3d2a1eb2bd9b8f883a73ca890fb939d78a0cecdcc01686c",
+ "imported_patches": [
+  "patches/patch-source_binary.cpp",
+  "patches/patch-tools_objdump_extract__source.cpp"
+ ],
+ "result_digest": "1d569bb71f056e962cd1608ce1390530808530499edc1d7b3dae4151c7743e5d",
+ "dropped_build_files": [
+  ".bazelrc",
+  ".bazelversion",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "WORKSPACE"
+ ]
+}
