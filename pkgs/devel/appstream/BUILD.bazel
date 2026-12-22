@@ -11,7 +11,7 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/devel/appstream/src"
-meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dstemming=true -Dvapi=false -Dapidocs=false -Dinstall-docs=false -Dsystemd=false -Dgir=false -Dcompose=false -Dqt=false -Dbash-completion=false -Dsvg-support=false -Dzstd-support=true
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dstemming=true -Dvapi=false -Dapidocs=false -Dinstall-docs=false -Dsystemd=false -Dgir=false -Dcompose=false -Dqt=false -Dbash-completion=false -Ddocs=false -Dman=false -Dapt-support=false -Dzstd-support=true
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
 # FreeBSD keeps .pc files in libdata/pkgconfig
