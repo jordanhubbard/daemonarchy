@@ -30,4 +30,5 @@
 //pkgs/mail/comsat:comsat  # optional component: local mail arrival notifier, goes with the MTA
 //system/farmd-cpp:farmd  # not yet a //:world member: farm service daemon, installed by its own package once the install layout and rc.d script land (docs/roadmap/farm-service.md)
 //pkgs/lang/lua:liblua-5.4.so  # optional component: lua54 library, consumed through //pkgs/lang/lua:lua54_root (farmd config)
+//pkgs/sysutils/daemonarchy-pkg/dnix:dnix_cli  # not yet a //:world member: the dnix package client; it joins the world as /usr/sbin/daemonarchy-pkg with the PR D CLI and root helper, once the install layout lands (docs/roadmap/dnix.md)
 //pkgs/lang/lua:luac54  # optional component: lua54 bytecode compiler, ships with lua54_root
