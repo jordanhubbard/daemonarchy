@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://ftp.gnu.org/pub/gnu/gettext/gettext-1.0.tar.xz",
+ "sha256": "71132a3fb71e68245b8f2ac4e9e97137d3e5c02f415636eb508ae607bc01add7",
+ "strip_prefix": "gettext-1.0",
+ "version": "1.0",
+ "license": "LGPL-2.1-or-later AND GPL-3.0-or-later",
+ "origin": "devel/gettext-runtime",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/gt-patch-intl_Makefile.in",
+  "patches/gt-patch-intl_osdep.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "72a8dc3dd64fbc8687efa8654ff1834baca0c67f86b18e27708611e4591d61f9",
+ "pruned": [
+  "gettext-tools",
+  "libtextstyle (not needed by gettext-runtime; size)"
+ ]
+}
