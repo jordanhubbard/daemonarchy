@@ -91,7 +91,7 @@ class Farm {
   void reconcile(const TaskPtr& t);
   TaskPtr owned(const Client& c, const std::string& id);
   void save(const TaskPtr& t);
-  Limits limits_from(const Json& req, const Limits& base);
+  Limits limits_from(const Json& req, const Limits& base, const Limits& max);
   void start_task(const TaskPtr& t);
   void spawn_waiter(const TaskPtr& t, const std::shared_ptr<Runtime>& rt);
   void waiter(TaskPtr t, std::shared_ptr<Runtime> rt);

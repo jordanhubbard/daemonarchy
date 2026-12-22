@@ -1,0 +1,15 @@
+{
+  "note": "Merge the 'nix-build' entry into the kinds of a worker's farmd.json to enable it; it is off unless you do. It is root-equivalent: sudo runs Nix evaluation as root.",
+  "kinds": {
+    "nix-build": {
+      "argv": ["/usr/local/bin/sudo", "-n", "env", "LD_LIBRARY_PATH=/PATH/TO/NIX/LIB", "/PATH/TO/NIX/bin/nix-build",
+               "--option", "sandbox", "true", "--option", "build-users-group", "nixbld"],
+      "description": "nix-build in the sandbox; arguments are a file or -A attr only",
+      "arg_pattern": "^(-A|[A-Za-z0-9_./][A-Za-z0-9_./-]*)$",
+      "max_args": 8,
+      "limits": {"wall_seconds": 28800, "mem_bytes": 12884901888, "disk_bytes": 68719476736},
+      "default_limits": {"wall_seconds": 14400, "mem_bytes": 8589934592, "disk_bytes": 34359738368},
+      "env": {"HOME": "/home/USER", "LANG": "C"}
+    }
+  }
+}

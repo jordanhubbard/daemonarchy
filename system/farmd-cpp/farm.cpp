@@ -271,12 +271,12 @@ Json Farm::public_view(const TaskPtr& t) {
   return o;
 }
 
-Limits Farm::limits_from(const Json& req, const Limits& base) {
+Limits Farm::limits_from(const Json& req, const Limits& base, const Limits& mx) {
   Limits L = base;
   struct F { const char* k; long long* v; long long mx; };
-  F fs[] = {{"wall_seconds", &L.wall_seconds, cfg_.max.wall_seconds}, {"cpu_seconds", &L.cpu_seconds, cfg_.max.cpu_seconds},
-            {"mem_bytes", &L.mem_bytes, cfg_.max.mem_bytes}, {"disk_bytes", &L.disk_bytes, cfg_.max.disk_bytes},
-            {"log_bytes", &L.log_bytes, cfg_.max.log_bytes}};
+  F fs[] = {{"wall_seconds", &L.wall_seconds, mx.wall_seconds}, {"cpu_seconds", &L.cpu_seconds, mx.cpu_seconds},
+            {"mem_bytes", &L.mem_bytes, mx.mem_bytes}, {"disk_bytes", &L.disk_bytes, mx.disk_bytes},
+            {"log_bytes", &L.log_bytes, mx.log_bytes}};
   for (auto& f : fs) {
     if (!req.has(f.k)) continue;
     if (!is_pos_int(req.get(f.k))) bad(std::string("resources.") + f.k + " must be a positive integer");
@@ -357,7 +357,8 @@ Json Farm::submit(const Client& c, const Json& body) {
     if (!l.is_int() || l.as_int() < 1 || l.as_int() > cfg_.lease_max_seconds) bad("lease_seconds must be an integer from 1 to lease_max_seconds");
     lease = l.as_int();
   }
-  Limits res = limits_from(body.get("resources"), cfg_.def);
+  const Kind& kd = cfg_.kinds.at(kind);
+  Limits res = limits_from(body.get("resources"), kd.has_limits ? kd.def : cfg_.def, kd.has_limits ? kd.max : cfg_.max);
 
   std::lock_guard<std::recursive_mutex> g(mu_);
   if (!rid.empty()) {
@@ -445,7 +446,9 @@ Json Farm::update(const Client& c, const std::string& id, const Json& body) {
     Limits nr = t->res;
     if (body.has("resources")) {
       if (t->state != "queued") throw ApiError{409, "conflict", "resources can only change while queued"};
-      nr = limits_from(body.get("resources"), t->res);
+      auto kit = cfg_.kinds.find(t->kind);
+      bool kl = kit != cfg_.kinds.end() && kit->second.has_limits;
+      nr = limits_from(body.get("resources"), t->res, kl ? kit->second.max : cfg_.max);
     }
     if (body.has("priority")) {
       const Json& p = body.get("priority");
@@ -589,20 +592,21 @@ Json Farm::capabilities(const Client& c) {
   o["os"] = u.sysname; o["os_release"] = u.release;
   o["arch"] = strcmp(u.machine, "arm64") == 0 ? "aarch64" : u.machine;
   o["node"] = cfg_.node;
-  Json kinds = Json::array();
-  for (const auto& kv : cfg_.kinds) {
-    if (!c.kind_ok(kv.first)) continue;
-    Json k = Json::object();
-    k["name"] = kv.first; k["description"] = kv.second.description; k["max_args"] = kv.second.max_args;
-    k["arg_pattern"] = kv.second.arg_pattern.empty() ? Json() : Json(kv.second.arg_pattern);
-    kinds.push(k);
-  }
-  o["kinds"] = kinds;
   auto lim = [](const Limits& L) {
     Json l = Json::object();
     l["wall_seconds"] = L.wall_seconds; l["cpu_seconds"] = L.cpu_seconds; l["mem_bytes"] = L.mem_bytes; l["disk_bytes"] = L.disk_bytes; l["log_bytes"] = L.log_bytes;
     return l;
   };
+  Json kinds = Json::array();
+  for (const auto& kv : cfg_.kinds) {
+    if (!c.kind_ok(kv.first)) continue;
+    Json k = Json::object();
+    k["name"] = kv.first; k["description"] = kv.second.description; k["max_args"] = kv.second.max_args;
+    if (kv.second.has_limits) { k["limits"] = lim(kv.second.max); k["default_limits"] = lim(kv.second.def); }
+    k["arg_pattern"] = kv.second.arg_pattern.empty() ? Json() : Json(kv.second.arg_pattern);
+    kinds.push(k);
+  }
+  o["kinds"] = kinds;
   o["limits"] = lim(cfg_.max); o["default_limits"] = lim(cfg_.def);
   HostTotals t = res_.totals();
   Json r = Json::object();
