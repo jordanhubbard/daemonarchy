@@ -18,7 +18,7 @@ package, each given the packages that provide the shared objects it needs: the r
 ELF files, not declared. Sonames no package provides are listed in world.unresolved.
 """
 
-NixPkgInfo = provider(fields = ["pname", "needs", "provides"], doc = "Closure inputs of one nix_install package.")
+NixPkgInfo = provider(fields = ["pname", "needs", "provides", "version", "tree", "manifest"], doc = "Closure inputs of one nix_install package.")
 
 def _mode_store(mode):
     # mode is an octal string; keep rwx for the owner and r-x for group and other, drop setuid/setgid/sticky.
@@ -177,7 +177,7 @@ rm -f "$TAR.list"
     )
     return [
         DefaultInfo(files = depset([tree, tarball, needs, provides, manifest, stage, builder, nix, dropped_file])),
-        NixPkgInfo(pname = ctx.attr.pname, needs = needs, provides = provides),
+        NixPkgInfo(pname = ctx.attr.pname, needs = needs, provides = provides, version = ctx.attr.version, tree = tree, manifest = manifest),
     ]
 
 nix_install = rule(

@@ -1,6 +1,33 @@
+load(":defs.bzl", "dist_set")
+
 package(default_visibility = ["//visibility:public"])
 
 exports_files([
     "dist.py",
     "measure.py",
+    "defs.bzl",
+    "mkindex.py",
 ])
+
+# The first set made from Bazel outputs (INSTALL-001, docs/roadmap/nix-installer.md "Image assembly"): the C++ installer, dnix, the visual,
+# extension and installer-UI programs. Partial by design: the base manifest's other roots are not built yet, and the report names them.
+# Build under --config=freebsd (nix_install needs FreeBSD tar); unsigned.
+dist_set(
+    name = "cxx_set",
+    abi = select({
+        "@platforms//cpu:aarch64": "freebsd16.0-aarch64",
+        "//conditions:default": "freebsd16.0-amd64",
+    }),
+    arch = select({
+        "@platforms//cpu:aarch64": "aarch64",
+        "//conditions:default": "amd64",
+    }),
+    pkgs = [
+        "//build/nix/world:pkgs_sysutils_daemonarchy-install",
+        "//build/nix/world:pkgs_sysutils_daemonarchy-pkg_dnix",
+        "//build/nix/world:system_extensions",
+        "//build/nix/world:system_gpu-report",
+        "//build/nix/world:system_installer-ui",
+        "//build/nix/world:system_visual",
+    ],
+)

@@ -6147,6 +6147,14 @@ COMPONENTS = [
         },
     },
     {
+        "dir": "system/extensions",
+        "files": {
+            "//system/extensions:daemonarchy-extension-verify": "usr/bin:555",
+            "//system/extensions:daemonarchy-extensions": "usr/bin:555",
+            "//system/extensions:install-views": "usr/bin:555",
+        },
+    },
+    {
         "dir": "system/gpu-report",
         "files": {
             "//system/gpu-report:daemonarchy-gpu-report": "usr/bin:555",
@@ -6155,8 +6163,17 @@ COMPONENTS = [
     {
         "dir": "system/installer-ui",
         "files": {
+            "//system/installer-ui:charm_cli": "usr/bin:555",
+            "//system/installer-ui:debug_events": "usr/bin:555",
             "//system/installer-ui:progress_dashboard": "usr/bin:555",
             "//system/installer-ui:progress_model_cli": "usr/bin:555",
+            "//system/installer-ui:sound_player": "usr/bin:555",
+        },
+    },
+    {
+        "dir": "system/platform-boot",
+        "files": {
+            "//system/platform-boot:platform-boot": "usr/bin:555",
         },
     },
     {
