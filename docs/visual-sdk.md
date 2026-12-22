@@ -1,5 +1,7 @@
 # Visual SDK
 
+**C++ port (1.7).** The SDK is now a C++17 library, `//system/visual:davisual` (public header `system/visual/davisual.hpp`, namespace `davisual`), tested by `//system/visual:davisual_test`; the sample host is `//sdk/visual:sample_host`. Built-in Daemonarchy software is C, C++ or Lua, so the Python package described below is being retired: capabilities, palette, glyphs, canvas and screen, layout, motion, effects, input, audio, inline flourishes, scenes and the arcade helpers are ported with the same behaviour; plugins and windows follow, with extension entries becoming Lua only.
+
 `daemonarchy_visual` draws, animates, reads input actions and asks for sound
 cues. The installer is its first consumer; `sdk/visual/examples/sample_host.py`
 is a second host that has nothing to do with installation. The SDK keeps no

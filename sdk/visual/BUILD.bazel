@@ -1,0 +1,17 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "sample_hello",
+    hdrs = ["examples/sample_host.hpp"],
+    copts = ["-std=c++17"],
+    deps = ["//system/visual:davisual"],
+)
+
+cc_binary(
+    name = "sample_host",
+    srcs = ["examples/sample_host.cpp"],
+    copts = ["-std=c++17"],
+    deps = [":sample_hello"],
+)
