@@ -82,6 +82,10 @@ def render(labels, kind_of, have):
             # a data package (share/, etc/): the DESTDIR tree its rule lays out, one component per target
             pkg, name = l[2:].split(":")
             out.append('    {\n        "dir": "%s/%s",\n        "tests_tree": "%s",\n        "tests_dir": ".",\n    },\n' % (pkg, name, l))
+        elif kind_of.get(l) in ("kernel_build", "kernel_link"):
+            # kernel_link's output is a directory (kernel, kernel.debug, kernel.full): stage it as a tree into boot/kernel
+            pkg, name = l[2:].split(":")
+            out.append('    {\n        "dir": "%s/%s",\n        "tests_tree": "%s",\n        "tests_dir": "boot/kernel",\n    },\n' % (pkg, name, l))
         else:
             by_pkg.setdefault(l[2:].split(":")[0], []).append(l)
     for pkg in sorted(by_pkg):
