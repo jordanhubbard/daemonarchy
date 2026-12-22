@@ -46,6 +46,12 @@ and disk bars, running jobs against the limit, backlog length, back-pressure sta
 refreshing every few seconds. It is read-only; `--controls` adds drain and cancel buttons. Each farmd also serves its
 own page at `http://127.0.0.1:LOCALPORT/ui` (add `?controls=1` for cancel buttons).
 
+The one-command version for all workers: `scripts/fleet/farmd-monitor.sh` reads your untracked `fleet/farm.local.json` (the
+file `farm.py` uses), opens an ssh tunnel to every worker's farmd (jump hosts and the key path go to ssh as configured and are
+never read or printed), serves the fleet page on <http://127.0.0.1:8099/> and prints the URL. A worker whose tunnel does not
+come up is skipped with a warning; Ctrl-C stops only the tunnels and the server it started. It is `farmctl fleet monitor
+--farm-config FILE`; a worker's optional `"farmd"` endpoint in that file picks the local tunnel port.
+
 Always use `--json` in scripts. Exit codes of `farmctl`: 0 ok, 1 error, 2 usage, **3 back-pressure**, 4 unreachable,
 5 not found, 6 task did not succeed.
 
