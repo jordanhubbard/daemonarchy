@@ -16,6 +16,11 @@ here=$(cd "$(dirname "$0")/../../system/farmd-cpp/etc" && pwd)
 
 tar cf - -C "$bindir" farmd farmctl -C "$here" farmd-run | "$@" 'mkdir -p ~/farmd/bin ~/farmd/etc ~/farmd/state && tar xf - -C ~/farmd/bin && chmod 755 ~/farmd/bin/*'
 sed -e "s|@NODE@|$node|g" -e "s|@MAXRUN@|$maxrun|g" "$here/farmd.worker.json" | "$@" 'sed "s|@HOME@|$HOME|g" > ~/farmd/etc/farmd.json.new && mv ~/farmd/etc/farmd.json.new ~/farmd/etc/farmd.json'
+# Where the rc.d service is installed (farmd-rc-install.sh), refresh through it; otherwise use the hand-started daemon(8).
+if "$@" 'test -x /usr/local/etc/rc.d/farmd && sudo -n true && [ "$(sysrc -n farmd_enable 2>/dev/null)" = YES ]'; then
+  "$@" 'sudo -n service farmd restart >/dev/null; sleep 2; $HOME/farmd/bin/farmctl status'
+  exit 0
+fi
 # Stop the farmd this script started before (its supervisor pid file), then start a fresh supervised one.
 "$@" 'f=$HOME/farmd/farmd.pid; if [ -f $f ]; then p=$(cat $f); kill $p 2>/dev/null || true; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 $p 2>/dev/null || break; sleep 1; done; fi
 cd $HOME/farmd && daemon -r -R 5 -P $f -o $HOME/farmd/farmd.log $HOME/farmd/bin/farmd-run $HOME/farmd/bin/farmd $HOME/farmd/etc/farmd.json </dev/null >/dev/null 2>&1
