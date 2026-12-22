@@ -13,7 +13,7 @@ alias(
 
 # Built with the in-tree Go toolchain (//pkgs/lang/go) against the module cache as a file:// GOPROXY (GOFLAGS=-mod=mod, GOSUMDB=off, go.sum
 # enforced by Go itself): no network.  cgo is on: go-librespot's flac and mp3 decoders link libFLAC and libmpg123 (and libogg), taken from the in-tree
-# dependency roots; oto loads libasound at run time (purego), so alsa-lib is a run-time dependency only.  The port's post-patch step
+# dependency roots; go-librespot's output package links libasound.  The port's post-patch step
 # (the Linux MPRIS D-Bus service and URL handler files reused for FreeBSD) is done here.  Staged as /usr/bin/cliamp with the desktop file and icon.
 upstream_build(
     name = "cliamp",
@@ -55,6 +55,7 @@ install -m 0444 LICENSE "$OUT/usr/share/doc/cliamp/LICENSE"
     pname = "cliamp",
     srcs = [":archive", "//build/rules:dep_env.sh"],
     deps = [
+        "//pkgs/audio/alsa-lib:alsa-lib",
         "//pkgs/audio/flac:flac",
         "//pkgs/audio/libogg:libogg",
         "//pkgs/audio/mpg123:mpg123",
