@@ -9,6 +9,10 @@
         pack the closure into a DIST-001 chunk store DIR and print the set digest. The manifest is stored in DIR as
         ``manifests/<digest>.json`` and its digest is recorded in the set manifest, so a verified set names the manifest
         it was made from. Nothing is signed here: builders make unsigned sets, signatures are added at the release step.
+    python3 mkdist.py apps NAME... --arch ARCH --index FILE --out DIR --abi ABI --catalog FILE [--dir DIR]... [--partial]
+        one set per optional entry (and per component nobody selects by default) of the named manifests, packed into the chunk
+        store DIR, and the application catalog ``apps.json`` that lists them for dnix (pkgs/sysutils/daemonarchy-pkg/dnix/apps.h).
+        An entry the index does not know yet is reported and left out. Unsigned: the release step signs the sets and the catalog.
     python3 mkdist.py catalog --out FILE ENTRY...      (ENTRY is NAME:ARCH:SETDIGEST:MANIFESTDIGEST[:DIR]...)
         write the installer's choice list; see docs/roadmap/distribution-manifests.md
 
@@ -33,6 +37,7 @@ sys.path.insert(0, HERE)
 import manifest as mf  # noqa: E402
 
 INDEX_FORMAT = "daemonarchy-index/1"
+APPS_FORMAT = "daemonarchy-apps/1"
 CATALOG_FORMAT = "daemonarchy-profiles/1"      # the installer's existing catalog format (pkgs/sysutils/daemonarchy-install catalog.py)
 
 
@@ -109,6 +114,58 @@ def make_set(finder, name, arch, index, out_dir, abi, components=None, partial=F
             "arch": arch, "name": name, "version": top["version"]}
 
 
+def _app_name(ref):
+    """The name of an application: the last component of its ref (``port:lang/lua54`` -> ``lua54``)."""
+    return ref.replace("port:", "").replace("bazel://", "").rstrip("/").split("/")[-1].split(":")[-1]
+
+
+def _app_category(ref):
+    parts = ref.replace("port:", "").replace("bazel://", "").split("/")
+    return parts[0] if len(parts) > 1 else ""
+
+
+def make_apps(finder, names, arch, index, out_dir, abi, partial=False, level=3, store_dir="/nix/store"):
+    """Pack every optional entry (and every component that is not selected by default) of the manifests ``names`` as a set of its own
+    and return the application catalog (daemonarchy-apps/1, unsigned) with a list of the entries that could not be built.
+
+    The set of an entry is the closure of its ref; packages shared with the system are shared chunks, and installing it later skips
+    what is already there. Entries are named by their ref's last component; two entries of one name are an error."""
+    dist = load_dist()
+    store = dist.ChunkStore(out_dir, dist.Zstd(level))
+    entries, skipped, seen = [], [], {}
+
+    def add(name, ref_roots, kind, version, comment, note, category, requires=()):
+        if name in seen:
+            raise mf.ManifestError("two optional entries are named %s: %s and %s" % (name, seen[name], ",".join(ref_roots)))
+        seen[name] = ",".join(ref_roots)
+        res = {"roots": [{"ref": r} for r in ref_roots]}
+        pkgs, missing = closure(res, index, True)
+        if missing:
+            skipped.append({"name": name, "missing": missing})
+            if not partial:
+                return
+        if not pkgs:
+            return
+        paths = sorted({p["store"] for p in pkgs})
+        for pth in paths:
+            if not os.path.isdir(pth):
+                raise mf.ManifestError("store path %s does not exist" % pth)
+        digest = dist.pack(store, paths, name + ("-partial" if missing else ""), version, store_dir, abi,
+                           meta={"app": {"name": name, "kind": kind}})
+        entries.append({"name": name, "title": name, "comment": comment, "category": category, "kind": kind, "version": version,
+                        "set": digest, "note": note, "requires": sorted(requires)})
+
+    for n in names:
+        top = finder.get(n)
+        res = mf.resolve(finder, n, arch, manifest=top)
+        for o in res["optional"]:
+            add(_app_name(o["ref"]), [o["ref"]], "optional", top["version"], o["note"].split(";")[0][:120], o["note"], _app_category(o["ref"]))
+        for c in res["components"]:
+            if not c["selected"] and c["roots"] and c["when"] == "user":
+                add(c["id"], c["roots"], "component", top["version"], c["title"], c["description"], "")
+    return {"format": APPS_FORMAT, "arch": arch, "apps": sorted(entries, key=lambda e: e["name"])}, skipped
+
+
 def catalog(entries, finder):
     """The installer's choice list built from ``NAME:ARCH:SETDIGEST:MANIFESTDIGEST`` entries and the manifests."""
     profiles = []
@@ -161,6 +218,15 @@ def main(argv=None):
     p.add_argument("--abi", required=True)
     p.add_argument("--partial", action="store_true")
     p.add_argument("--level", type=int, default=3)
+    p = sub.add_parser("apps")
+    p.add_argument("names", nargs="+")
+    common(p)
+    p.add_argument("--index", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--abi", required=True)
+    p.add_argument("--catalog", required=True)
+    p.add_argument("--partial", action="store_true")
+    p.add_argument("--level", type=int, default=3)
     p = sub.add_parser("catalog")
     common(p, need_arch=False)
     p.add_argument("--out", required=True)
@@ -179,6 +245,14 @@ def main(argv=None):
                            args.partial, args.level)
             print(res["set"])
             print("manifest %(manifest)s packages %(packages)d paths %(paths)d missing %(missing)s" % res, file=sys.stderr)
+        elif args.verb == "apps":
+            cat, skipped = make_apps(finder, args.names, args.arch, load_index(args.index), args.out, args.abi, args.partial, args.level)
+            dist = load_dist()
+            with open(args.catalog, "wb") as f:
+                f.write(dist.canonical(cat))
+            print("%d applications" % len(cat["apps"]), file=sys.stderr)
+            for sk in skipped:
+                print("mkdist: %s left out: not in the index: %s" % (sk["name"], ", ".join(sk["missing"])), file=sys.stderr)
         else:
             with open(args.out, "w") as f:
                 json.dump(catalog(args.entries, finder), f, indent=2, sort_keys=True)

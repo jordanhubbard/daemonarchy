@@ -97,6 +97,11 @@
       "ref": "bazel://pkgs/mail/mailwrapper:mailwrapper",
       "note": "dispatches to the local MTA; optional with it",
       "default": false
+    },
+    {
+      "ref": "bazel://pkgs/security/krb5",
+      "note": "MIT Kerberos (libraries, servers, clients, plugins, kgssapi_krb5, gssd): not in the default image (operator, 2026-12-21); install through the app installation workflow",
+      "default": false
     }
   ],
   "build_dependencies": [

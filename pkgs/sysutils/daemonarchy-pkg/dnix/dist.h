@@ -44,6 +44,7 @@ class Sources {
   explicit Sources(const std::vector<std::string> &specs);   // throws Error for a spec this build cannot read
   Json manifest(const std::string &kind, const std::string &digest);   // kind: "sets" or "paths"
   Bytes chunk(const std::string &digest, size_t size);
+  Bytes object(const std::string &rel, size_t limit, const std::function<void(const Bytes &)> &check);   // a named file (the catalog); check throws to reject a copy
   std::vector<std::string> failures;
 
  private:

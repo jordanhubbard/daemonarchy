@@ -6,6 +6,7 @@
 //                                profile       the profile name
 //                                paths         one /nix/store/<base> per line: every package of the generation
 //                                sets          (added here) one line per set: "<digest> <base>..."
+//                                set-names     (added here) one line per set: "<digest> <name> <version>"
 //
 // A generation made by the Python installer has no ``sets`` file: it is one set whose packages are all its ``paths``.
 // <hash> is the SHA-256 of "<digest>:<profile>" (one set; identical to the installer) or of the sorted digests joined by
@@ -23,6 +24,7 @@ namespace dnix {
 struct GenSet {
   std::string digest;
   std::vector<std::string> bases;      // the packages this set brought, store base names
+  std::string name, version;           // from the set manifest ("" for a generation made before names were recorded)
 };
 struct Generation {
   int number = 0;
