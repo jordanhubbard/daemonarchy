@@ -4,12 +4,15 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <algorithm>
+#include <csignal>
 #include <cstring>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 
 #include "client.hpp"
+#include "fleet.hpp"
 
 using namespace farmd;
 
@@ -31,6 +34,8 @@ const char* kUsageText =
     "  task rm ID             delete a finished task\n"
     "  status                 node status: utilization, backlog, running\n"
     "  capabilities           what the node can run\n"
+    "  fleet status|serve     all workers of a registry: table, or a web page (serve --listen HOST:PORT [--controls])\n"
+    "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or ~/.config/farmctl/fleet.json\n"
     "\n"
     "endpoint: http://HOST:PORT or unix:/PATH (env FARMD_ENDPOINT, default http://127.0.0.1:7391)\n"
     "token:    the file named by --token-file or FARMD_TOKEN_FILE; none for an open farm\n"
@@ -102,7 +107,8 @@ int main(int argc, char** argv) {
   // Options may appear anywhere; "--" ends them (so task arguments can start with a dash).
   std::string prio, key, state, label_filter, limit = "200";
   Json labels = Json::object();
-  bool wait = false, follow = false;
+  std::string registry = getenv("FARMD_REGISTRY") ? getenv("FARMD_REGISTRY") : "", listen = "127.0.0.1:8099";
+  bool wait = false, follow = false, controls = false;
   bool opts_done = false;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -116,6 +122,9 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--endpoint") val(&endpoint);
     else if (!opts_done && a == "--token-file") val(&token_file);
     else if (!opts_done && a == "--timeout") { std::string t; val(&t); timeout = atoi(t.c_str()); }
+    else if (!opts_done && a == "--registry") val(&registry);
+    else if (!opts_done && a == "--listen") val(&listen);
+    else if (!opts_done && a == "--controls") controls = true;
     else if (!opts_done && a == "--priority") val(&prio);
     else if (!opts_done && a == "--key") val(&key);
     else if (!opts_done && a == "--state") val(&state);
@@ -127,6 +136,7 @@ int main(int argc, char** argv) {
       if (eq == std::string::npos) { fprintf(stderr, "farmctl: --label wants K=V\n"); return kUsage; }
       labels[kv.substr(0, eq)] = kv.substr(eq + 1);
       label_filter = kv;
+      for (auto& ch : label_filter) if (ch == '=') ch = ':';  // the API filter is K:V
     } else if (!opts_done && a == "--wait") wait = true;
     else if (!opts_done && a == "-f") follow = true;
     else pos.push_back(a);
@@ -150,6 +160,43 @@ int main(int argc, char** argv) {
     if (!r.ok()) return fail(r);
     printf("%s\n", r.body.dump().c_str());
     return kOk;
+  }
+  if (pos[0] == "fleet") {
+    if (registry.empty()) {
+      const char* home = getenv("HOME");
+      for (const char* f : {"/.config/farmctl/fleet.lua", "/.config/farmctl/fleet.json"}) {
+        std::string p = std::string(home ? home : "") + f;
+        if (access(p.c_str(), R_OK) == 0) { registry = p; break; }
+      }
+    }
+    Fleet fleet;
+    std::string ferr;
+    if (pos.size() != 2 || (pos[1] != "status" && pos[1] != "serve")) { fputs(kUsageText, stderr); return kUsage; }
+    if (registry.empty() || !fleet.load(registry, &ferr)) { fprintf(stderr, "farmctl: registry: %s\n", registry.empty() ? "none given (--registry FILE)" : ferr.c_str()); return kUsage; }
+    fleet.controls = controls;
+    if (pos[1] == "status") {
+      Json snap = fleet.snapshot();
+      if (g_json) printf("%s\n", snap.dump().c_str());
+      else {
+        int down = 0;
+        for (const auto& w : snap.get("workers").arr()) {
+          if (!w.get("reachable").as_bool()) { printf("%-16s UNREACHABLE  %s\n", w.get("name").str().c_str(), w.get("error").str().c_str()); down++; continue; }
+          const Json& s = w.get("status");
+          printf("%-16s util %.2f  running %lld/%lld  backlog %lld/%lld  %s\n", w.get("name").str().c_str(), s.get("utilization").get("max").as_double(), s.get("running").as_int(),
+                 s.get("max_running").as_int(), s.get("backlog").get("length").as_int(), s.get("backlog").get("max").as_int(), s.get("draining").as_bool() ? "DRAINING" : "accepting");
+        }
+        return down ? kUnreachable : kOk;
+      }
+      for (const auto& w : snap.get("workers").arr()) if (!w.get("reachable").as_bool()) return kUnreachable;
+      return kOk;
+    }
+    HttpServer srv([&fleet](const Request& rq) { return fleet.handle(rq); });
+    if (!srv.listen_tcp(listen, &ferr)) { fprintf(stderr, "farmctl: %s\n", ferr.c_str()); return kError; }
+    srv.start();
+    printf("fleet page at http://127.0.0.1:%d/ (%s)\n", srv.port(), controls ? "controls on" : "read-only");
+    fflush(stdout);
+    signal(SIGPIPE, SIG_IGN);
+    for (;;) pause();
   }
   if (pos[0] != "task" || pos.size() < 2) { fputs(kUsageText, stderr); return kUsage; }
   const std::string& verb = pos[1];

@@ -15,8 +15,12 @@ installed only after a signature or pinned digest check.
 
 ## Using the farm (agent quick start)
 
-Every worker runs `farmd` on `127.0.0.1:7391`. Reach it from your controller through an ssh tunnel that you keep open
-(the worker list, jump hosts and key paths live in your untracked fleet config, never in the repository):
+Every worker runs `farmd` on `127.0.0.1:7391`, in open mode: **no token is needed** (no token file is configured, so
+every caller is admin; the ssh login that reaches the tunnel is the access control, and tokens exist only on a farm whose
+operator turns on `enforce_auth`). Reach it from your controller through an ssh tunnel that you keep open. The worker
+list, jump hosts and key paths live in your untracked `fleet/farm.local.json` (template: `fleet/farm.example.json`) and
+your untracked `fleet/farmd-fleet.local.lua` (template: `fleet/farmd-fleet.example.lua`, seven workers as placeholders),
+never in the repository:
 
     ssh -N -L 17391:127.0.0.1:7391 WORKER-SSH-ARGS &        # one tunnel per worker, any free local port
     export FARMD_ENDPOINT=http://127.0.0.1:17391             # or pass --endpoint to every farmctl call
@@ -34,6 +38,13 @@ own `--output_user_root` so you never share a Bazel server with another agent:
     farmctl task list --state running
     farmctl task cancel ID         # queued or running; kills only that task's own process group
     farmctl status                 # utilization, running/max, backlog length/max, accepting or DRAINING
+
+To see the whole farm, list your workers in the fleet registry (JSON or Lua, no secrets) and run
+`farmctl fleet status --registry FILE` (one line per worker, exit 4 if any is unreachable) or
+`farmctl fleet serve --registry FILE --listen 127.0.0.1:8099` and open <http://127.0.0.1:8099/>: per worker CPU, memory
+and disk bars, running jobs against the limit, backlog length, back-pressure state, and every running or queued job,
+refreshing every few seconds. It is read-only; `--controls` adds drain and cancel buttons. Each farmd also serves its
+own page at `http://127.0.0.1:LOCALPORT/ui` (add `?controls=1` for cancel buttons).
 
 Always use `--json` in scripts. Exit codes of `farmctl`: 0 ok, 1 error, 2 usage, **3 back-pressure**, 4 unreachable,
 5 not found, 6 task did not succeed.

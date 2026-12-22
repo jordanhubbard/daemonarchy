@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "api.hpp"
+#include "ui.hpp"
 
 #include <regex>
 
@@ -71,6 +72,13 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
       Json o = Json::object();
       o["status"] = "ok"; o["farmd_version"] = kVersion; o["api_version"] = 1;
       return json_response(200, o);
+    }
+    if (m == "GET" && (path == "/ui" || path == "/ui/")) {  // static page; its data calls carry the token like any client
+      Response r;
+      r.ctype = "text/html; charset=utf-8";
+      r.body = ui_node_page();
+      r.headers["Cache-Control"] = "no-store";
+      return r;
     }
     if (m == "GET" && path == "/v1/openapi.json") return json_response(200, openapi_spec());
     if (m == "GET" && path == "/v1/ready") {
