@@ -11,5 +11,5 @@
  "patches": [],
  "dropped_build_files": [],
  "result_digest": "cd7490be5a65f31b039c9b3004267ae5efb0475a05f8d7144c47ab7a0982c478",
- "notes": "One absolute symlink in tests/samples (badlink test sample) is skipped by the unpacker."
+ "notes": "One absolute symlink in tests/samples (badlink test sample) is skipped by the unpacker. The tests/samples/compose/usr/share/locale/dir_loop symlink loop is removed (Bazel cannot glob it)."
 }
