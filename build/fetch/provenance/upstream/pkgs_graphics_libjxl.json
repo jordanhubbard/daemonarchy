@@ -1,0 +1,18 @@
+{
+ "url": "https://codeload.github.com/libjxl/libjxl/tar.gz/v0.12.0",
+ "version": "0.12.0",
+ "license": "BSD-3-Clause",
+ "origin": "graphics/libjxl",
+ "package": "//pkgs/graphics/libjxl",
+ "tarball_sha256": "03e9be69a30be4011f559da75328b6d7cea8ad921fabfbd551ce10bf45cdc992",
+ "imported_patches": [],
+ "result_digest": "cedc8f3142cf901bbdddf70306e02bebd5416aeadadec2ae0cb55148333df03e",
+ "dropped_build_files": [
+  ".bazelignore",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "MODULE.bazel.lock",
+  "lib/BUILD",
+  "tools/BUILD"
+ ]
+}
