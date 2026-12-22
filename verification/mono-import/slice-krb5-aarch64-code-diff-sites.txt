@@ -1,0 +1,39 @@
+krb5/lib/gssapi/libgssapi_krb5.so.122 total insns 47541 masked-differing 4
+     3  ldr x8, [x8]                 | ldr x8, [x8, N]
+     1  ldr x9, [x9]                 | ldr x9, [x9, N]
+krb5/lib/krb5/libkrb5.so.122 total insns 85874 masked-differing 2
+     2  ldr x0, [x0]                 | ldr x0, [x0, N]
+krb5/util/et/libcom_err.so.122 total insns 840 masked-differing 0
+secure/lib/libcrypto/libcrypto.so.35 total insns 580795 masked-differing 45
+    14  adrp x1, N                   | nop
+    14  add x1, x1, N                | adr x1, N
+     5  adrp x20, N                  | nop
+     5  add x20, x20, N              | adr x20, N
+     2  adrp x22, N                  | nop
+     2  add x22, x22, N              | adr x22, N
+     1  nop                          | adrp x22, N
+     1  adr x22, N                   | add x22, x22, N
+     1  ldr q27, [x12, N]            | ldr q27, [x12]
+krb5/libexec/kdc/krb5kdc total insns 19494 masked-differing 20
+     3  ldr x0, [x21, N]             | ldr x0, [x21]
+     2  ldr x10, [x8]                | ldr x10, [x8, N]
+     2  str x10, [x8]                | str x10, [x8, N]
+     1  ldr x8, [x21, N]             | ldr x8, [x21]
+     1  ldr x0, [x10, N]             | ldr x0, [x10]
+     1  ldr x0, [x27, N]             | ldr x0, [x27]
+     1  ldr x0, [x8, N]              | ldr x0, [x8]
+     1  ldr w8, [x27]                | ldr w8, [x27, N]
+     1  str xzr, [x27]               | str xzr, [x27, N]
+     1  ldr w2, [x27]                | ldr w2, [x27, N]
+     1  ldr x8, [x27]                | ldr x8, [x27, N]
+     1  str xzr, [x9]                | str xzr, [x9, N]
+     1  ldr x8, [x28]                | ldr x8, [x28, N]
+     1  ldr w8, [x8]                 | ldr w8, [x8, N]
+     1  ldr x22, [x21]               | ldr x22, [x21, N]
+     1  str x9, [x21]                | str x9, [x21, N]
+krb5/usr.sbin/kdb5_util/kdb5_util total insns 10233 masked-differing 2
+     1  ldrb w8, [x21]               | ldrb w8, [x21, N]
+     1  strb w9, [x21]               | strb w9, [x21, N]
+krb5/plugins/kdb/db2/db2.so.122 total insns 21625 masked-differing 3
+     2  ldr x8, [x8, N]              | ldr x8, [x8]
+     1  ldr x8, [x8]                 | ldr x8, [x8, N]

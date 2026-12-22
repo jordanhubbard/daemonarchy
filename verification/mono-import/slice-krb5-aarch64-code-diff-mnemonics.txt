@@ -1,0 +1,7 @@
+libgssapi_krb5.so.122 14089 {}
+libkrb5.so.122 23988 {}
+libcom_err.so.122 313 {}
+libcrypto.so.35 169350 {'nop': 1}
+krb5kdc 5443 {}
+kdb5_util 3319 {}
+db2.so.122 5638 {}

@@ -1,0 +1,23 @@
+{
+ "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+ "dangling_packages": {
+  "build": 2
+ },
+ "excluded": {
+  "BSD make files: 1.7 has no make; Bazel BUILD files are the build": 133
+ },
+ "files": 970,
+ "removed": 0,
+ "repo": "daemonarchy-src",
+ "rewrites": {
+  "label": 1706,
+  "label-dangling-not-yet-imported": 2,
+  "path-excluded-ref": 2,
+  "path-include-flag": 100,
+  "path-rootrel": 2
+ },
+ "slice": "s6-krb5-secure",
+ "unmapped": 0,
+ "unmapped_paths": {},
+ "written": 39
+}

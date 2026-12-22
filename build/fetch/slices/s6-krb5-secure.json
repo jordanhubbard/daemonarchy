@@ -1,0 +1,16 @@
+{
+  "description": "Slice 6 (MONO-001): the rest of krb5 (servers, clients, plugins, the kerberos support libraries), secure/lib/libcrypto engines, modules and manual pages and secure/tests, with the openssl sources their targets read (Heimdal stays behind: MIT krb5 is the one Kerberos; libpkgecc and libecc stay behind with pkg(8))",
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true,
+  "select": [
+    "krb5",
+    "secure/lib/libcrypto",
+    "secure/tests"
+  ],
+  "select_list": [
+    "s6-krb5-secure.files"
+  ]
+}
