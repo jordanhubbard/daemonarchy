@@ -25,6 +25,12 @@ secret:
     - "kernel/**/*.c"
     - "kernel/**/*.h"
     - "third_party/**"
+    # Whole imported upstream trees (any file type): upstream XML protocol
+    # files, release notes, translations and test data in vendored sources
+    # trip the same detectors (libzip, util-linux, libgit2, wayland).
+    # Reviewed as false positives (operator decision 2026-12-21).
+    - "pkgs/**/src/**"
+    - "kernel/**"
 
   # The illustrative fixture password from the live installer tests,
   # identified by its SHA-256 so the literal is not repeated here.
