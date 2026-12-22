@@ -6,6 +6,7 @@
  "pkgs/devel/usage",
  "pkgs/lang/go",
  "pkgs/misc/ttfx",
+ "pkgs/sysutils/herdr",
  "pkgs/sysutils/lazydocker",
  "pkgs/sysutils/tzupdate"
 ]

@@ -1,0 +1,19 @@
+{
+ "url": "https://github.com/herdrdev/herdr/archive/refs/tags/v0.9.5.tar.gz",
+ "version": "0.9.5",
+ "license": "AGPL-3.0-or-later",
+ "origin": "sysutils/herdr",
+ "package": "//pkgs/sysutils/herdr",
+ "tarball_sha256": "a2486b09a8153630f6a19e72606ba1c961a6194bce13c09cba67ccce5e4252de",
+ "imported_patches": [
+  "patches/patch-Cargo.lock",
+  "patches/patch-crates_ghostty-vt_build.rs",
+  "patches/patch-src_app_api_plugins_manifest.rs",
+  "patches/patch-src_cli_plugin.rs",
+  "patches/patch-src_platform_freebsd.rs",
+  "patches/patch-src_platform_mod.rs",
+  "patches/patch-src_update.rs"
+ ],
+ "result_digest": "01a949f6c81076f05483ab192ba5ed25cb6ae86c8091b647e7a673a32861173b",
+ "dropped_build_files": []
+}

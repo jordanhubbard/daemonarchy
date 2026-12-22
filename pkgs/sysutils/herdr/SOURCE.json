@@ -1,0 +1,65 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/herdrdev/herdr/archive/refs/tags/v0.9.5.tar.gz",
+ "sha256": "a2486b09a8153630f6a19e72606ba1c961a6194bce13c09cba67ccce5e4252de",
+ "strip_prefix": "herdr-0.9.5",
+ "version": "0.9.5",
+ "license": "AGPL-3.0-or-later",
+ "origin": "sysutils/herdr",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Cargo.lock",
+  "patches/patch-crates_ghostty-vt_build.rs",
+  "patches/patch-src_app_api_plugins_manifest.rs",
+  "patches/patch-src_cli_plugin.rs",
+  "patches/patch-src_platform_freebsd.rs",
+  "patches/patch-src_platform_mod.rs",
+  "patches/patch-src_update.rs"
+ ],
+ "result_digest": "01a949f6c81076f05483ab192ba5ed25cb6ae86c8091b647e7a673a32861173b",
+ "bazel_archive": true,
+ "cargo_vendor": true,
+ "zig_deps": [
+  {
+   "url": "https://github.com/vancluever/arocc/archive/f97cdfc3779aec4b242299e2fc9a1c828c3547c6.tar.gz",
+   "sha256": "42c8cab9135b12518e6af7dc5e461f055c78b863adca8ed7774f2fb7fe9a7784",
+   "dir": "aro-0.0.0-JSD1Qk6lNgDdcDV4Vh7Sfy-34m2TluIVOdPzMmj_0BjX"
+  },
+  {
+   "url": "https://deps.files.ghostty.org/highway-66486a10623fa0d72fe91260f96c892e41aceb06.tar.gz",
+   "sha256": "87d4f8893ef4e08f224973608ffebf94268a81380ba79c12e8841968c80aa212",
+   "dir": "N-V-__8AAGmZhABbsPJLfbqrh6JTHsXhY6qCaLAQyx25e0XE"
+  },
+  {
+   "url": "https://deps.files.ghostty.org/ghostty-themes-release-20260831-151010-752a9c0.tgz",
+   "sha256": "83653eb837baeb5bfc7d50c91b7d44772796e08c1c243134e11c5edf6c8d15c5",
+   "dir": "N-V-__8AAEFmBABuDGOKxAI6VMg41b9euMZ-z7HS9EcUdaor"
+  },
+  {
+   "url": "https://deps.files.ghostty.org/pixels-12207ff340169c7d40c570b4b6a97db614fe47e0d83b5801a932dcd44917424c8806.tar.gz",
+   "sha256": "55e83b16d091082502bf149bf457f31f42092c5982650e3ffbae7b48871bf11a",
+   "dir": "N-V-__8AADYiAAB_80AWnH1AxXC0tql9thT-R-DYO1gBqTLc"
+  },
+  {
+   "url": "https://codeberg.org/vancluever/translate-c/archive/4e879eb8aba615de112eabd1231ea6e01920cead.tar.gz",
+   "sha256": "8fb0f5c6a3e8b3bf0e35225d3abc1230bcf6f1fdf162467f1f747ec2fa5eda07",
+   "dir": "translate_c-0.0.0-Q_BUWhVNBwDOEcIqub4VFPJPB6D9dgwzUMHTX5KWr8Xr"
+  },
+  {
+   "url": "https://deps.files.ghostty.org/uucode-2826a37a4562284fdacd8fa029d49509cc9bffcd.tar.gz",
+   "sha256": "7e76fc7fab1e7ac728c52b35bbb3e5b8c639841abfc7fe1a4bcb13050594bc9e",
+   "dir": "uucode-0.2.0-ZZjBPlK5VADj7fdoq7G8LIHzD5o6FSkcBXXrRWr4jnrA"
+  },
+  {
+   "url": "https://deps.files.ghostty.org/wuffs-7411f488fe2e2c205c3d3b3d28638b7356522930.tar.gz",
+   "sha256": "17877d346f7988651d6c62e45b2e3b05c86809a6442c5e34612374b2a9719a1c",
+   "dir": "N-V-__8AAP5JWgCGP_AD0teWpa4krRvE9VPZzvviGdbmN4jI"
+  },
+  {
+   "url": "https://deps.files.ghostty.org/zlib-1220fed0c74e1019b3ee29edae2051788b080cd96e90d56836eea857b0b966742efb.tar.gz",
+   "sha256": "17e88863f3600672ab49182f217281b6fc4d3c762bde361935e436a95214d05c",
+   "dir": "N-V-__8AAB0eQwD-0MdOEBmz7intriBReIsIDNlukNVoNu6o"
+  }
+ ],
+ "note": "reference component; crates by Cargo.lock checksum (cargo_vendor); the zig packages of libghostty-vt by sha256 into zigdeps/<package hash dir> (zig_deps), as the port's ZIG_TUPLE"
+}

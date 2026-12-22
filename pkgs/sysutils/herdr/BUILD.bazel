@@ -1,0 +1,71 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"] + glob(["patches/*"]))
+
+# herdr 0.9.5 as a reference component: SOURCE.json here, the tree, the crates of its Cargo.lock and the zig packages of libghostty-vt
+# (all fetched by hash) from build/fetch/source_ref.bzl; one tarball (tree/, vendor/, zigdeps/) for the build action.
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_sysutils_herdr_archive",
+)
+
+# Built with the in-tree Rust toolchain (//pkgs/lang/rust): cargo build --release --offline --locked against the vendored crates; its build.rs drives
+# `zig build` (in-tree //pkgs/lang/zig, packages from zigdeps/) for libghostty-vt.  The port's seven patches are applied by the source fetch.
+# Staged as /usr/bin/herdr with the bash, fish and zsh completions.  Replaces the port sysutils/herdr.
+upstream_build(
+    name = "herdr",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/herdr-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+R=""
+for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+  [ -x "$d/usr/bin/cargo" ] && R="$(cd "$d/usr" && pwd)"
+done
+[ -n "$R" ] || { echo "no Rust tool root" >&2; exit 1; }
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+mkdir -p "$W/tree/.cargo"
+cat >"$W/tree/.cargo/config.toml" <<CFG
+[source.crates-io]
+replace-with = "vendored-sources"
+[source.vendored-sources]
+directory = "$W/vendor"
+[net]
+offline = true
+CFG
+Z=""
+for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+  [ -x "$d/usr/bin/zig" ] && Z="$(cd "$d/usr" && pwd)"
+done
+[ -n "$Z" ] || { echo "no Zig tool root" >&2; exit 1; }
+export CARGO_HOME="$W/cargo" LD_LIBRARY_PATH="$R/lib" PATH="$R/bin:$PATH" ZIG="$Z/bin/zig" LIBGHOSTTY_VT_ZIG_SYSTEM_DIR="$W/zigdeps" ZIG_GLOBAL_CACHE_DIR="$W/zig-cache" ZIG_LOCAL_CACHE_DIR="$W/zig-local-cache"
+cd "$W/tree"
+cargo build --release --offline --locked -j"${JOBS:-4}" >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
+install -d "$OUT/usr/bin" "$OUT/usr/share/bash-completion/completions" "$OUT/usr/share/fish/vendor_completions.d" "$OUT/usr/share/zsh/site-functions" "$OUT/usr/share/doc/herdr"
+install -m 0555 target/release/herdr "$OUT/usr/bin/herdr"
+target/release/herdr completion bash >"$OUT/usr/share/bash-completion/completions/herdr"
+target/release/herdr completion fish >"$OUT/usr/share/fish/vendor_completions.d/herdr.fish"
+target/release/herdr completion zsh >"$OUT/usr/share/zsh/site-functions/_herdr"
+install -m 0444 LICENSE "$OUT/usr/share/doc/herdr/"
+""",
+    origin = "sysutils/herdr",
+    owner = "herdr",
+    pname = "herdr",
+    srcs = [":archive"],
+    stratum = "app",
+    tools = [
+        "//pkgs/lang/rust:rust",
+        "//pkgs/lang/zig:zig",
+    ],
+    version = "0.9.5",
+)
