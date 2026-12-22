@@ -1,0 +1,18 @@
+{
+ "url": "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.2.tar.xz",
+ "version": "1.16.2",
+ "license": "AFL-2.1 OR GPL-2.0-or-later",
+ "origin": "devel/dbus",
+ "package": "//pkgs/devel/dbus",
+ "tarball_sha256": "0ba2a1a4b16afe7bceb2c07e9ce99a8c2c3508e5dec290dbb643384bd6beb7e2",
+ "imported_patches": [
+  "patches/patch-cmake_DBus1Config.pkgconfig.in",
+  "patches/patch-dbus_dbus-connection.c",
+  "patches/patch-dbus_dbus-sysdeps-unix.c",
+  "patches/patch-dbus_dbus-sysdeps-util-unix.c",
+  "patches/patch-dbus_dbus-transport-socket.c",
+  "patches/patch-dbus_test-version-script"
+ ],
+ "result_digest": "ce354773c52d611ab8767d4aff1dddae6ae8a715dda72e13a85137821e0bb491",
+ "dropped_build_files": []
+}

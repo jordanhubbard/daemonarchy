@@ -1,0 +1,8 @@
+NOT_REALLY_LIBDBUS_1_3 {
+  global:
+    dbus_*;
+};
+NOT_REALLY_LIBDBUS_PRIVATE_1.2.3 {
+  global:
+    _dbus_*;
+};
