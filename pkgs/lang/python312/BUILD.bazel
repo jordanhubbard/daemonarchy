@@ -48,3 +48,10 @@ mkdir -p "$OUT/usr/libdata"; [ ! -d "$OUT/usr/lib/pkgconfig" ] || mv "$OUT/usr/l
     visibility = ["//visibility:public"],
     version = "3.12.16",
 )
+
+# The sources of the _sqlite3 extension module, built by //pkgs/databases/py-sqlite3.
+filegroup(
+    name = "sqlite_sources",
+    srcs = glob(["src/Modules/_sqlite/**"]),
+    visibility = ["//visibility:public"],
+)

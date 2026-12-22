@@ -1,0 +1,46 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# The _sqlite3 extension module of Python 3.12 (the port databases/py-sqlite3 builds the same module from the python312 sources separately
+# from the interpreter).  Optional component, not in the base default.  Compiled from Modules/_sqlite of the python312 tree against the python312
+# headers and the in-tree libsqlite3 root (libprivatesqlite3.so.0), into lib-dynload as _sqlite3.cpython-312.so.  The Python package sqlite3 is
+# part of python312's library.
+upstream_build(
+    name = "py-sqlite3",
+    build_system = "custom",
+    cmd = """
+set -eu
+OUT="$(cd "$STAGE_OUT" && pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/pysqlite3-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+PYINC=; SQL=
+for d in $(echo "$DEP_ROOT_DIRS" | tr ':' ' '); do
+    [ ! -e "$d/include/python3.12/Python.h" ] || PYINC="$d/include/python3.12"
+    [ ! -e "$d/include/sqlite3.h" ] || SQL="$d"
+done
+[ -n "$PYINC" ] && [ -n "$SQL" ] || { echo "python312 or sqlite3 root missing" >&2; exit 1; }
+SRC=pkgs/lang/python312/src/Modules/_sqlite
+DEST="$OUT/usr/lib/python3.12/lib-dynload"
+mkdir -p "$DEST"
+objs=
+for f in blob connection cursor microprotocols module prepare_protocol row statement util; do
+    cc -c -fPIC -O2 -DMODULE_NAME='"sqlite3"' -I"$PYINC" -I"$SQL/include" -I"$SRC" "$SRC/$f.c" -o "$W/$f.o"
+    objs="$objs $W/$f.o"
+done
+cc -shared -o "$DEST/_sqlite3.cpython-312.so" $objs "$SQL/lib/libprivatesqlite3.so.0"
+chmod 0555 "$DEST/_sqlite3.cpython-312.so"
+""",
+    deps = [
+        "//pkgs/devel/libsqlite3:root",
+        "//pkgs/lang/python312:python312",
+    ],
+    origin = "databases/py-sqlite3",
+    owner = "python",
+    pname = "py-sqlite3",
+    rdeps = ["python312"],
+    srcs = ["//pkgs/lang/python312:sqlite_sources"] + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    visibility = ["//visibility:public"],
+    version = "3.12.16",
+)
