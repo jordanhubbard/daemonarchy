@@ -11,4 +11,9 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1007 py312-pyyaml: aarch64 pending
 - #1014 gobject-introspection and two-stage glib20: aarch64 pending
 - gap: py312-wheel skipped (needs flit_core)
-- #TBD udiskie 2.7.0: aarch64 pending
+- #897, #1005, #1008 nix component lists (nix-docs imports, kernel tree layout, share_man_db, ypserv Makefile.yp): aarch64 pending. aarch64 history: 1777 of 1777 staged components built in the Nix 2.37 jail (before these PRs); the post-#897 cold //build/nix/world:all on arm64-yowza failed on the three errors these PRs fix and needs a rerun on current main, then a jail build of the new components (kernel, share_man_db).
+- #965 hermetic jail builds (substituters ""): aarch64 pending, same rerun.
+- #1013 libsass and sassc: aarch64 pending
+- #1016 lmdb, snowballstemmer, libfyaml, libxmlb: aarch64 pending
+- #1022 appstream and libadwaita: aarch64 pending
+- #1023 tensaku: aarch64 pending
