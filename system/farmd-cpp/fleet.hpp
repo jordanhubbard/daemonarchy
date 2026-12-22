@@ -44,6 +44,21 @@ class Fleet {
 }  // namespace farmd
 
 namespace farmd {
+// Least-loaded placement. rank_workers() works on a Fleet::snapshot() (so tests can feed fake status).
+struct PlaceOptions {
+  std::string arch;                    // "", "amd64" or "aarch64" (x86_64 and arm64 are accepted as spellings)
+  std::vector<std::string> exclude;    // worker names never chosen
+  long long min_disk_free = 20LL << 30;  // bytes; a worker that reports less free disk is skipped
+};
+struct Candidate {
+  std::string name;
+  long long free_slots = 0;            // max_running - running - queued; may be negative when jobs wait
+  double cpu = 0, mem = 0;
+};
+// Best first: more free slots, then lower cpu, then lower mem, then name. Skipped workers (unreachable, draining,
+// not accepting, backlog full, wrong arch, excluded, low disk) are described in *skipped as "NAME: reason".
+std::vector<Candidate> rank_workers(const Json& snapshot, const PlaceOptions& opt, std::vector<std::string>* skipped);
+std::string normalize_arch(const std::string& a);
 // Task arguments and label values as shown on the pages: anything that looks like a credential is replaced by ***.
 std::string redact_arg(const std::string& arg, const std::string& previous);
 }  // namespace farmd

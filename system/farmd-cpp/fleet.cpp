@@ -115,6 +115,7 @@ Json query_worker(const WorkerEntry& w, int timeout_s, bool detail = false) {
   if (caps.ok()) {
     o["os"] = caps.body.get("os"); o["arch"] = caps.body.get("arch"); o["node"] = caps.body.get("node");
     o["version"] = caps.body.get("farmd_version");
+    o["resources"] = caps.body.get("resources");
     if (detail) {
       Json cj = Json::object();
       cj["kinds"] = Json::array();
@@ -141,6 +142,43 @@ Json query_worker(const WorkerEntry& w, int timeout_s, bool detail = false) {
 }
 
 }  // namespace
+
+std::string normalize_arch(const std::string& a) {
+  if (a == "x86_64" || a == "amd64") return "amd64";
+  if (a == "arm64" || a == "aarch64") return "aarch64";
+  return a;
+}
+
+std::vector<Candidate> rank_workers(const Json& snapshot, const PlaceOptions& opt, std::vector<std::string>* skipped) {
+  std::vector<Candidate> out;
+  auto skip = [&](const std::string& n, const std::string& why) { if (skipped) skipped->push_back(n + ": " + why); };
+  std::string want = normalize_arch(opt.arch);
+  for (const auto& w : snapshot.get("workers").arr()) {
+    std::string name = w.get("name").str();
+    if (std::find(opt.exclude.begin(), opt.exclude.end(), name) != opt.exclude.end()) { skip(name, "excluded"); continue; }
+    if (!w.get("reachable").as_bool()) { skip(name, "unreachable"); continue; }
+    const Json& s = w.get("status");
+    if (s.get("draining").as_bool()) { skip(name, "draining"); continue; }
+    if (!s.get("accepting").as_bool(true)) { skip(name, "not accepting"); continue; }
+    if (!want.empty() && normalize_arch(w.get("arch").str()) != want) { skip(name, "arch " + w.get("arch").str()); continue; }
+    const Json& disk = w.get("resources").get("disk_free");
+    if (disk.is_number() && disk.as_int() < opt.min_disk_free) { skip(name, "low disk"); continue; }
+    long long qlen = s.get("backlog").get("length").as_int(), qmax = s.get("backlog").get("max").as_int();
+    if (qmax > 0 && qlen >= qmax) { skip(name, "backlog full"); continue; }
+    Candidate c;
+    c.name = name;
+    c.free_slots = s.get("max_running").as_int() - s.get("running").as_int() - qlen;
+    c.cpu = s.get("utilization").get("cpu").as_double(); c.mem = s.get("utilization").get("mem").as_double();
+    out.push_back(c);
+  }
+  std::stable_sort(out.begin(), out.end(), [](const Candidate& a, const Candidate& b) {
+    if (a.free_slots != b.free_slots) return a.free_slots > b.free_slots;
+    if (a.cpu != b.cpu) return a.cpu < b.cpu;
+    if (a.mem != b.mem) return a.mem < b.mem;
+    return a.name < b.name;
+  });
+  return out;
+}
 
 bool Fleet::load(const std::string& path, std::string* err) {
   Json j;
