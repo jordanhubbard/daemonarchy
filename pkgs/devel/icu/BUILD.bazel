@@ -25,6 +25,8 @@ mkdir -p "$TMPDIR/s"
 LC_ALL=C.UTF-8 tar -xzf "$T" -C "$TMPDIR/s"
 S="$TMPDIR/s/tree/source"
 mkdir -p "$TMPDIR/b" && cd "$TMPDIR/b" && "$S/configure" --prefix=/usr --libdir=/usr/lib --disable-static --with-data-packaging=archive --disable-renaming --disable-samples --disable-layoutex --disable-tests CPPFLAGS="-DICU_NO_USER_DATA_OVERRIDE ${CPPFLAGS:-}" LDFLAGS="${LDFLAGS:-}"
+# the data directory rule races with its own out/tmp directory under -j
+mkdir -p data/out/tmp data/out/build
 gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
 gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install DESTDIR="$STAGE_OUT"
 find "$STAGE_OUT" -name '*.la' -delete
