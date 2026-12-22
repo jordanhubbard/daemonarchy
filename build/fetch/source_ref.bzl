@@ -28,11 +28,11 @@ def _ref_impl(rctx):
     extra = ""
     if meta.get("bazel_archive"):
         tar = rctx.which("tar")
-        res = rctx.execute([tar, "-czf", "archive.tar.gz", "tree"], timeout = 3600)
+        res = rctx.execute([tar, "-czf", "archive.tar.gz"] + ["--exclude=tree/" + e for e in excl] + ["tree"], timeout = 3600)
         if res.return_code != 0:
             fail("source_ref %s: tar failed:\n%s%s" % (rctx.name, res.stdout, res.stderr))
         extra = 'filegroup(name = "archive", srcs = ["archive.tar.gz"])\n'
-    rctx.file("BUILD.bazel", 'package(default_visibility = ["//visibility:public"])\nfilegroup(name = "srcs", srcs = glob(["tree/**"], exclude = %s, exclude_directories = 1))\n%s' % (json.encode(["tree/" + e for e in excl]), extra))
+    rctx.file("BUILD.bazel", 'package(default_visibility = ["//visibility:public"])\nfilegroup(name = "srcs", srcs = glob(["tree/**"], exclude = %s, exclude_directories = 1))\n%s' % (json.encode(["tree/" + e for e in excl] + ["tree/" + e + "/**" for e in excl]), extra))
 
 source_ref = repository_rule(
     implementation = _ref_impl,
