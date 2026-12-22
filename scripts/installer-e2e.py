@@ -367,6 +367,7 @@ def check_extra(a):
     dnix = os.path.join(a.altroot, "usr/bin/dnix_cli")
     host = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "aarch64", "arm64": "aarch64"}.get(os.uname().machine)
     if os.path.isfile(dnix) and host == a.arch:
+        sh(["zfs", "mount", "%s/nix" % a.pool], check=False)             # the store is a dataset of its own and is not mounted by the import
         r = subprocess.run([dnix, "check", "--root", a.altroot], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         print("installed dnix check: %s" % r.stdout.decode().strip())
         if r.returncode:
