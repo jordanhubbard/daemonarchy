@@ -56,6 +56,13 @@ cc_binary(
     linkshared = True,
 )
 
+# Headers for embedding Lua 5.4 in C or C++ programs (-isystem src and lua54; luaconf.h includes luaconf.local.h).
+cc_library(
+    name = "lua54_hdrs",
+    hdrs = _LUA54_HDRS,
+    includes = ["src", "lua54"],
+)
+
 cc_library(
     name = "lua54_a",
     srcs = _LUA54_SRCS + _LUA54_HDRS,

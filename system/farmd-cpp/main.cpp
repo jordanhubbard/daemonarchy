@@ -9,6 +9,7 @@
 #include <sstream>
 
 #include "api.hpp"
+#include "config_file.hpp"
 #include "version.hpp"
 
 using namespace farmd;
@@ -27,11 +28,8 @@ static int serve(int argc, char** argv) {
   }
   Json j = Json::object();
   if (!cfgpath.empty()) {
-    std::ifstream f(cfgpath);
-    std::stringstream ss;
-    ss << f.rdbuf();
-    std::string err;
-    if (!f || !Json::parse(ss.str(), &j, &err)) { std::cerr << "farmd: cannot read config " << cfgpath << " " << err << "\n"; return 2; }
+    std::string lerr;
+    if (!load_config_file(cfgpath, &j, &lerr)) { std::cerr << "farmd: cannot read config " << cfgpath << ": " << lerr << "\n"; return 2; }
   }
   Config cfg;
   std::string err;
@@ -66,6 +64,16 @@ int main(int argc, char** argv) {
   std::string cmd = argv[1];
   if (cmd == "version") { std::cout << kVersion << "\n"; return 0; }
   if (cmd == "serve") return serve(argc, argv);
+  if (cmd == "config" && argc > 3 && std::string(argv[2]) == "check") {
+    // Load a JSON or Lua config, validate it, and print the normalized JSON (the way to convert a Lua config to JSON).
+    Json j;
+    std::string e;
+    if (!load_config_file(argv[3], &j, &e)) { std::cerr << "farmd: " << e << "\n"; return 2; }
+    Config c;
+    if (!Config::from_json(j, {}, &c, &e)) { std::cerr << "farmd: config: " << e << "\n"; return 2; }
+    std::cout << j.dump() << "\n";
+    return 0;
+  }
   if (cmd == "token") {
     try {
       std::string action = argc > 2 ? argv[2] : "";
