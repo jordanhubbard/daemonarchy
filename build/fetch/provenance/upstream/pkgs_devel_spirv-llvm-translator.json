@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/KhronosGroup/SPIRV-LLVM-Translator/tar.gz/v21.1.12",
+ "version": "21.1.12",
+ "license": "Apache-2.0 WITH LLVM-exception",
+ "origin": "devel/spirv-llvm-translator",
+ "package": "//pkgs/devel/spirv-llvm-translator",
+ "tarball_sha256": "3bfb60cf3d6639e1524884c6ffdc33e4b3f29e784fe9ec3bf5bbfcb01049d3eb",
+ "imported_patches": [],
+ "result_digest": "d4f52e29b3d097c8799ea85521b69fee3b186e5b59e2ba05664b578e911d0ebf",
+ "dropped_build_files": []
+}
