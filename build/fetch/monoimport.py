@@ -841,7 +841,15 @@ def _filter_component_list(args, pm, rw, imported_pkgs, lst, prov):
         # the tree has been renamed to pkgs/<category>/<name> (rename_taxonomy.py): the path map still gives the pre-rename component
         import rename_taxonomy as rt
         rows = rt.load_map(os.path.join(args.dest, lst["taxonomy_map"]))
-        translate = lambda lab: rt.translate_label(lab, rows)
+
+        def translate(lab):
+            # the path map may already give the final name (pkgs/net/bluetooth) that is also the pre-rename name of another
+            # component: translating it again would move it twice. Keep the spelling that is a package in the tree.
+            t = rt.translate_label(lab, rows)
+            pkg = lambda l: l[2:].split(":")[0]
+            if t != lab and not os.path.exists(os.path.join(args.dest, pkg(t), "BUILD.bazel")) and os.path.exists(os.path.join(args.dest, pkg(lab), "BUILD.bazel")):
+                return lab
+            return t
     text, kept, dropped = filter_component_text(text, pm, args.repo, imported_pkgs, rw, lst["from"], translate)
     new = pm.map(args.repo, lst["from"])
     if new is None:

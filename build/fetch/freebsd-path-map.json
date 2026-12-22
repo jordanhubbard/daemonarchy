@@ -88,6 +88,12 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "nix-docs",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 827
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "s3-binsbin",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 2236

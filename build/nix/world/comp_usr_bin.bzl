@@ -156,28 +156,28 @@ COMPONENTS = [
     {
         "dir": "usr.bin/bluetooth/bthost",
         "files": {
-            "//pkgs/net/bluetooth-net/bthost:bthost": "usr/bin:555",
+            "//pkgs/net/bluetooth/bthost:bthost": "usr/bin:555",
         },
         "man": [
-            "//pkgs/net/bluetooth-net/bthost:bthost.1",
+            "//pkgs/net/bluetooth/bthost:bthost.1",
         ],
     },
     {
         "dir": "usr.bin/bluetooth/btsockstat",
         "files": {
-            "//pkgs/net/bluetooth-net/btsockstat:btsockstat": "usr/bin:2555",
+            "//pkgs/net/bluetooth/btsockstat:btsockstat": "usr/bin:2555",
         },
         "man": [
-            "//pkgs/net/bluetooth-net/btsockstat:btsockstat.1",
+            "//pkgs/net/bluetooth/btsockstat:btsockstat.1",
         ],
     },
     {
         "dir": "usr.bin/bluetooth/rfcomm_sppd",
         "files": {
-            "//pkgs/net/bluetooth-net/rfcomm_sppd:rfcomm_sppd": "usr/bin:555",
+            "//pkgs/net/bluetooth/rfcomm_sppd:rfcomm_sppd": "usr/bin:555",
         },
         "man": [
-            "//pkgs/net/bluetooth-net/rfcomm_sppd:rfcomm_sppd.1",
+            "//pkgs/net/bluetooth/rfcomm_sppd:rfcomm_sppd.1",
         ],
     },
     {
