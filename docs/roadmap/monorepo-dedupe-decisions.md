@@ -125,3 +125,20 @@ Only the 2,949 converted ports of daemonarchy-ports are imported (`bazel/ports.l
 | BSD-make ports with no gmake (HAS_CONFIGURE for BSD make, `do-build` absent, `.if` forms the reader does not model, e.g. dma, wpa_supplicant, sqlite3) | no make in 1.7; they need a hand rule, and source wins over ports for those that have a src copy |
 | electron, chromium and its forks, brave, cef, qt6-webengine, virtualbox, samba, freecad, swift, llvm port, vscode | very large or need dependency closures not yet converted; llvm is in-tree |
 | ports of the source-wins table | the src copy stays (see above) |
+
+## Ports still carrying `//:pruned-excluded-dependency` (2026-12-21)
+
+Nine `port(...)` wrappers load but fail at analysis, because their only dependency was an origin that source wins. They are not world members and are retire-bound, so they are not rewired to a `PortInfo` adapter (superseded, see above). Each moves to an unpacked in-tree `upstream_build` when the component is needed, with the dependency taken from the `:root` targets of `build/rules/pkg_root.bzl` (`//pkgs/devel/libzstd:root`, `libsqlite3`, `libarchive`, `libexpat`, `//pkgs/security/openssl:root`, `libz`).
+
+| Package | Pruned dependency (original port dep) | Rewire target |
+|---|---|---|
+| `pkgs/archivers/c-blosc2` | `archivers/liblz4`, `archivers/zstd` | liblz4 (no root yet), `//pkgs/devel/libzstd:root` |
+| `pkgs/archivers/kf6-karchive` | `archivers/zstd` | `//pkgs/devel/libzstd:root` |
+| `pkgs/archivers/libzip` | `archivers/zstd` | `//pkgs/devel/libzstd:root` |
+| `pkgs/mail/dovecot` | `archivers/zstd` (and `--with-libwrap`, which is dropped: tcp_wrappers is not part of 1.7) | `//pkgs/devel/libzstd:root` |
+| `pkgs/libs/p5-Sereal-Decoder`, `p5-Sereal-Encoder` | `archivers/zstd` | wrapper origins resolve from lockfiles, no rewire |
+| `pkgs/math/flann` | `archivers/liblz4` | liblz4 root (not yet) |
+| `pkgs/devel/gumbo` | `devel/googletest` (test only) | deferred with googletest |
+| `pkgs/sysutils/dtc` | `textproc/libyaml` | deferred with libyaml |
+
+`hyprutils` no longer carries the label on main.
