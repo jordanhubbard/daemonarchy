@@ -31,3 +31,4 @@
 //system/farmd-cpp:farmd  # not yet a //:world member: farm service daemon, installed by its own package once the install layout and rc.d script land (docs/roadmap/farm-service.md)
 //pkgs/lang/lua:liblua-5.4.so  # optional component: lua54 library, consumed through //pkgs/lang/lua:lua54_root (farmd config)
 //pkgs/lang/lua:luac54  # optional component: lua54 bytecode compiler, ships with lua54_root
+//pkgs/sysutils/daemonarchy-pkg/dnix:daemonarchy-pkg-gui  # the GTK 4 window: incompatible until GTK 4 is a root in the tree (build/world exclusion ends with that root; gui/build-host.sh builds it on a host with GTK 4)

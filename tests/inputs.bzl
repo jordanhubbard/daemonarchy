@@ -542,25 +542,6 @@ TEST_INPUTS = {
     "graphics_startup_sh": [
         "//:overlay/usr/local/libexec/daemonarchy-installer/graphics-service",
     ],
-    "gui_package_gtk_py": [
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/__init__.py",
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/catalogue.py",
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/cli.py",
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/engine.py",
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/plan.py",
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/repos.py",
-        ":gui-package-manager.py",
-    ],
-    "gui_package_manager_py": [
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/__init__.py",
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/catalogue.py",
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/cli.py",
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/engine.py",
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/plan.py",
-        "//pkgs/sysutils/daemonarchy-pkg:daemonarchy_pkg/repos.py",
-        "//:overlay/usr/local/libexec/daemonarchy-installer/parallel-fetch",
-        "//:overlay/usr/local/libexec/daemonarchy-installer/progress-model.py",
-    ],
     "headless_rescue_sh": [
         "//:scripts/headless-rescue-rc.sh",
         "//:scripts/prepare-headless-rescue.sh",

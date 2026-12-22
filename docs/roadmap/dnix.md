@@ -74,6 +74,14 @@ The builder side is `build/closure/mkdist.py apps NAME... --arch A --index FILE 
 
 `pkg_test` (68 checks): the configuration (read, write, the installer's keys, refusals, `discover`, a privileged reader refusing a file root does not own), search, list, info, repos and generations, plans and their identity (the same plan gives the same identity; another does not), the command line asking first, `-n`, the helper's contract (a wrong identity runs nothing, malformed names and options are refused, events and result, the result last, run again gives nothing to do), the shim verbs and its refusals, remove with its requirement refusal, upgrade through a newer catalog, rollback, gc.
 
+## The window (PR E)
+
+`pkgui.{h,cc}`: `Browser` (views Browse, Installed, Updates, Queue, Repositories; search; detail; the queue and one plan per
+action), `helper_argv`/`default_elevate`, `Progress` (the helper's `@@phase`, `@@plan`, `@@result` lines), `Child` (non-blocking
+process reader), `theme_css`. `gui/window.cc` is the GTK 4 shell; `daemonarchy-pkg gui` runs `daemonarchy-pkg-gui`. Python
+`daemonarchy_pkg`, its launchers and `tests/gui-package-*.py` are removed. Target `daemonarchy-pkg-gui` is incompatible (excluded from
+//:world with a reason) until `pkgs/x11-toolkits/gtk4` exists; the desktop entry is installed with it. Not yet run on a display.
+
 ## Not yet
 
 - The window, then the installer engine in C++ on this library. The Python installer stays until the C++ one passes the same QEMU end-to-end on both CPUs.
