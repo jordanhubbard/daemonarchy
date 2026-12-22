@@ -1,0 +1,11 @@
+{
+ "url": "https://dl.farsightsecurity.com/dist/fstrm/fstrm-0.6.1.tar.gz",
+ "version": "0.6.1",
+ "license": "MIT",
+ "origin": "devel/fstrm",
+ "package": "//pkgs/devel/fstrm",
+ "tarball_sha256": "bca4ac1e982a2d923ccd24cce2c98f4ceeed5009694430f73fc0dcebca8f098f",
+ "imported_patches": [],
+ "result_digest": "e07f8e52f441a361d824e91e0e3eecc1e5834894952aebda509940fcbb745d68",
+ "dropped_build_files": []
+}
