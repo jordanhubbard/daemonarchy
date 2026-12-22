@@ -1,0 +1,70 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+# aether 4.30.0 (omacom/aether, Wails v2 + Svelte): desktop theming application.  Reference component: SOURCE.json here, the tree, the
+# go.sum modules (go_modcache) and the frontend npm cache (a sha256-pinned release asset, extra_archives) from build/fetch/source_ref.bzl.
+# The build runs `go mod vendor` from the module cache, applies the Wails FreeBSD patches (vendor-patches/) and copies the Linux files
+# of Wails under FreeBSD names, builds the frontend offline with the host node/npm, then `go build -tags desktop,production,webkit2_41`
+# with cgo against the in-tree GTK 3 and WebKitGTK 4.1.  The npm cache has only the FreeBSD x64 native bindings, so this component is
+# amd64 only.  Staged as /usr/bin/aether with the desktop files and icons.
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_x11_themes_aether_archive",
+)
+
+upstream_build(
+    name = "aether",
+    build_system = "custom",
+    cmd = """
+set -eu
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"; export PATH
+OUT="$(cd "$STAGE_OUT" && pwd)"
+here="$(pwd)"
+W="$(mktemp -d "${TMPDIR:-/tmp}/aether-build.XXXXXX")"
+trap 'rm -rf "$W"' EXIT
+export TMPDIR="$W"
+. build/rules/dep_env.sh
+mkdir -p "$W/pc"
+printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$W/pc/zlib.pc"
+export PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+GOROOT=""
+for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+  [ -x "$d/usr/lib/go/bin/go" ] && GOROOT="$(cd "$d/usr/lib/go" && pwd)"
+done
+[ -n "$GOROOT" ] || { echo "no Go tool root" >&2; exit 1; }
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+LC_ALL=C.UTF-8 tar -xzf "$T" -C "$W"
+cd "$W/tree"
+export GOROOT GOCACHE="$W/gocache" GOPATH="$W/gopath" GOMODCACHE="$W/gomod" GOTOOLCHAIN=local GOTELEMETRY=off CGO_ENABLED=1 CGO_CFLAGS="${CPPFLAGS:-}" CGO_LDFLAGS="${LDFLAGS:-}" \
+  GOPROXY="file://$W/modcache" GOSUMDB=off
+GOFLAGS="-mod=mod -modcacherw" "$GOROOT/bin/go" mod vendor >"$W/vendor.log" 2>&1 || { tail -30 "$W/vendor.log"; exit 1; }
+for p in "$here"/pkgs/x11-themes/aether/vendor-patches/patch-*; do patch -s -p0 < "$p"; done
+V=vendor/github.com/wailsapp/wails/v2
+for f in internal/frontend/desktop/desktop_linux.go pkg/assetserver/webview/request_linux.go pkg/assetserver/webview/responsewriter_linux.go pkg/runtime/signal_linux.go; do
+  cp "$V/$f" "$V/$(echo "$f" | sed 's/_linux/_freebsd/')"
+done
+# the frontend (Svelte + Vite) is embedded with go:embed; frontend/dist is not committed upstream
+(cd frontend && HOME="$W" npm ci --offline --cache "$W/assets/npm/npm-cache" --ignore-scripts --no-audit --no-fund --no-update-notifier >"$W/npm.log" 2>&1 \
+  && HOME="$W" npm run build >>"$W/npm.log" 2>&1) || { tail -40 "$W/npm.log"; exit 1; }
+GOFLAGS="-mod=vendor" "$GOROOT/bin/go" build -trimpath -tags desktop,production,webkit2_41 -ldflags "-s -w -X aether/cli.Version=4.30.0 -extldflags=-fuse-ld=lld" -o "$W/aether" . >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
+install -d "$OUT/usr/bin" "$OUT/usr/share/applications" "$OUT/usr/share/pixmaps" "$OUT/usr/share/icons/hicolor/512x512/apps" "$OUT/usr/share/doc/aether"
+install -m 0555 "$W/aether" "$OUT/usr/bin/aether"
+install -m 0444 build/linux/aether.desktop li.oever.aether.url-handler.desktop "$OUT/usr/share/applications/"
+install -m 0444 icon.png "$OUT/usr/share/pixmaps/aether.png"
+install -m 0444 assets/aether-icon-512.png "$OUT/usr/share/icons/hicolor/512x512/apps/aether.png"
+install -m 0444 README.md "$OUT/usr/share/doc/aether/"
+""",
+    deps = ["//pkgs/devel/glib20", "//pkgs/devel/pcre2", "//pkgs/devel/gettext-runtime", "//pkgs/devel/libffi", "//pkgs/graphics/cairo", "//pkgs/x11-toolkits/pango", "//pkgs/graphics/gdk-pixbuf", "//pkgs/graphics/graphene", "//pkgs/print/harfbuzz", "//pkgs/converters/fribidi", "//pkgs/print/freetype2", "//pkgs/x11-fonts/fontconfig", "//pkgs/graphics/png", "//pkgs/graphics/jpeg-turbo", "//pkgs/graphics/libepoxy", "//pkgs/graphics/wayland", "//pkgs/graphics/wayland-protocols", "//pkgs/x11/libxkbcommon", "//pkgs/graphics/mesa", "//pkgs/graphics/libglvnd", "//pkgs/graphics/libdrm", "//pkgs/x11/pixman", "//pkgs/textproc/expat2", "//pkgs/devel/libepoll-shim", "//pkgs/devel/evdev-proto", "//pkgs/devel/libudev-devd", "//pkgs/devel/libpciaccess", "//pkgs/toolchain/llvm-libs", "//pkgs/graphics/librsvg2", "//pkgs/textproc/libxml2:libxml2", "//pkgs/multimedia/dav1d", "//pkgs/accessibility/at-spi2-core", "//pkgs/devel/dbus", "//pkgs/x11-toolkits/gtk30", "//pkgs/devel/libsoup3", "//pkgs/dns/libpsl", "//pkgs/devel/icu", "//pkgs/www/nghttp2", "//pkgs/net/glib-networking", "//pkgs/devel/libsysinfo", "//pkgs/security/libsecret", "//pkgs/security/libgcrypt", "//pkgs/security/libgpg-error", "//pkgs/security/libtasn1", "//pkgs/textproc/hyphen", "//pkgs/devel/woff2", "//pkgs/graphics/libavif", "//pkgs/textproc/enchant2", "//pkgs/graphics/libjxl", "//pkgs/graphics/lcms2", "//pkgs/graphics/webp", "//pkgs/devel/libsqlite3:root", "//pkgs/textproc/libxslt:libxslt", "//pkgs/archivers/brotli", "//pkgs/devel/highway", "//pkgs/www/webkit2-gtk41"],
+    origin = "x11-themes/aether",
+    owner = "desktop",
+    pname = "aether",
+    srcs = [":archive", "//build/rules:dep_env.sh"] + glob(["vendor-patches/*"]),
+    stratum = "app",
+    tools = ["//pkgs/lang/go:go"],
+    version = "4.30.0",
+)
