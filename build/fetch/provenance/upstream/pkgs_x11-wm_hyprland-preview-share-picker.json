@@ -1,0 +1,14 @@
+{
+ "url": "https://github.com/WhySoBad/hyprland-preview-share-picker/archive/refs/tags/v0.2.1.tar.gz",
+ "version": "0.2.1",
+ "license": "MIT",
+ "origin": "x11/hyprland-preview-share-picker",
+ "package": "//pkgs/x11-wm/hyprland-preview-share-picker",
+ "tarball_sha256": "dfbd6773884c24bb300d756420cc540dda0c3518e910e20d1538e7dd6c0990da",
+ "imported_patches": [
+  "patches/patch-build.rs",
+  "patches/patch-lib_src_buffer.rs"
+ ],
+ "result_digest": "4219e481386e1d75bdc999403fc871f11accd0047b73ea17f40cfd54622fbc46",
+ "dropped_build_files": []
+}

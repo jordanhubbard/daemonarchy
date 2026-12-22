@@ -11,5 +11,6 @@
  "pkgs/sysutils/herdr",
  "pkgs/sysutils/lazydocker",
  "pkgs/sysutils/tzupdate",
- "pkgs/toolchain/llvm-libs"
+ "pkgs/toolchain/llvm-libs",
+ "pkgs/x11-wm/hyprland-preview-share-picker"
 ]
