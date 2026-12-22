@@ -61,6 +61,7 @@ upstream_build(
     name = "gobject-introspection",
     build_system = "meson",
     cmd = """
+
 export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
@@ -73,7 +74,7 @@ for d in $(echo "$TOOL_ROOTS" "$DEP_ROOTS" | tr ':' ' '); do
 done
 [ -n "$PYR" ] || { echo "python312 root missing" >&2; exit 1; }
 export PATH="$PYR/bin:$PATH" PYTHONPATH="${PP#:}" LD_LIBRARY_PATH="${LL#:}:${LD_LIBRARY_PATH:-}" PYTHONDONTWRITEBYTECODE=1
-cp -R pkgs/devel/gobject-introspection/src "$TMPDIR/src"
+cp -RL pkgs/devel/gobject-introspection/src "$TMPDIR/src"
 chmod -R u+w "$TMPDIR/src"
 sed -i.bak "s|%%PYTHON_CMD%%|/usr/bin/env python3|" "$TMPDIR/src/tools/meson.build"
 meson setup "$TMPDIR/b" "$TMPDIR/src" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Ddoctool=disabled -Dcairo=disabled -Dpython="$PYR/bin/python3"
