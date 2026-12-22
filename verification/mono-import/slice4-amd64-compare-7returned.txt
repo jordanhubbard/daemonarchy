@@ -1,0 +1,3 @@
+{'identical': 2, 'code-identical': 3, 'script/data path-only': 0, 'different': 2, 'missing': 0}
+different	usr.bin/ofed/opensm:opensm
+different	usr.sbin/bsnmpd/bsnmpd:bsnmpd
