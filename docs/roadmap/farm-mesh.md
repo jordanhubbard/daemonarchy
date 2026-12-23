@@ -108,5 +108,5 @@ requests against a real server (done once against a self-hosted server).
 3. **The fleet page's mesh view** (the command line has `farmctl mesh`).
 4. **Remote execution (Buildbarn) membership** is still the pool controller of [remote execution](remote-execution.md); it should read the
    mesh member table rather than keep its own registry.
-5. Verified over loopback and, for restart and re-adoption, on FreeBSD workers; the mesh itself has not yet run across machines or on FreeBSD,
+5. Verified over loopback and on three FreeBSD hosts (membership, failover with two replicas, same-epoch catch-up, restart re-adoption),
    and the rc.d script's `service farmd restart` holds the invoking session open (see [the world-build run](farm-world-build-2026-12-23.md)).
