@@ -1,6 +1,9 @@
 # BOOT-001: stages of the minimal EFI loader (amd64 first)
 
-- **Status:** active; stage 1a landed, 1b onward not started
+- **Status:** active
+- **Owning queue item:** [BOOT-001](active-work.md#boot-001-replace-stand-with-a-minimal-efi-loader-that-boots-nix-generations-amd64-and-arm64)
+- **Scope / notes:** the stages of the BOOT-001 loader and what each has shown; stage 1a landed, 1b onward not started
+- **Completion / archival evidence:** pending; stage 1d (a QEMU/OVMF boot of the product loader) is the completion gate
 - **Owning document:** [boot-path-replacement.md](boot-path-replacement.md) (operator decision 2026-12-20: option B, a new minimal loader in C; `stand/` is not imported)
 - **Evidence:** **run** = a command run on the date given; **read** = source read; **plan** = not built.
 
