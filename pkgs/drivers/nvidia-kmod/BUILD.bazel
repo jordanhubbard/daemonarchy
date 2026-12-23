@@ -1,0 +1,137 @@
+load("//build/rules:pkg.bzl", "daemonarchy_pkg")
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+# NVIDIA GPU kernel driver, built as the x11/nvidia-kmod port builds it (version 595.104.02, amd64 only).
+# The vendor tree is the pinned NVIDIA download (SOURCE.json), fetched at build time; the proprietary
+# nv-kernel.o and nv-modeset-kernel.o and the GSP firmware are linked as downloaded, never committed.
+# The only edits are the port's patches (patches/nvidia-freebsd-595.patch), applied at fetch.
+# Licence: "License For Customer Use of NVIDIA Software" (doc/license.txt), LICENSE_PERMS of the port:
+# dist-mirror pkg-mirror no-dist-sell no-pkg-sell auto-accept. Free redistribution is allowed, sale is not.
+
+package(default_visibility = ["//visibility:public"])
+
+NV = "@source_refs//:pkgs_drivers_nvidia_kmod"
+
+VERSION = "595.104.02"
+
+_VERS = "-DNV_VERSION_STRING=\\\"" + VERSION + "\\\""
+
+_IFS = ["g:opt_acpi.h", "g:bus_if.h", "g:device_if.h", "g:pci_if.h", "g:acpi_if.h", "g:vnode_if.h", "g:opt_teken.h", "g:opt_splash.h", "g:opt_syscons.h", "g:opt_global.h"]
+
+_M = {
+    "acpi_if": "dev/acpica/acpi_if.m",
+    "bus_if": "kern/bus_if.m",
+    "device_if": "kern/device_if.m",
+    "pci_if": "dev/pci/pci_if.m",
+}
+
+_SRC = [
+    "nvidia_acpi.c",
+    "nvidia_ctl.c",
+    "nvidia_dev.c",
+    "nvidia_i2c.c",
+    "nvidia_linux.c",
+    "nvidia_os.c",
+    "nvidia_os_pci.c",
+    "nvidia_os_registry.c",
+    "nvidia_pci.c",
+    "nvidia_subr.c",
+    "nvidia_sysctl.c",
+    "nvidia_modeset_interface.c",
+    "nv-kthread-q.c",
+    "nvlink_freebsd.c",
+    "freebsd_nvswitch.c",
+]
+
+kmod(
+    name = "nvidia",
+    srcs = ["x:src/nvidia/" + s for s in _SRC] + _IFS,
+    archs = ["amd64"],
+    copts = [
+        _VERS,
+        "-D__KERNEL__",
+        "-DNVRM",
+        "-DFSP_DETACH_STRING_H",
+        "-Wno-unused-function",
+        "-Wuninitialized",
+        "-O2",
+        "-fno-strict-aliasing",
+        "-UDEBUG",
+        "-U_DEBUG",
+        "-DNDEBUG",
+        "-DNV_SPECTRE_V2=1",
+        "-DNV_KERNEL_INTERFACE_LAYER",
+        "-Werror=undef",
+    ],
+    ctf = False,
+    export_syms = [
+        "nv_kthread_q_flush",
+        "nv_kthread_q_init",
+        "nv_kthread_q_init_on_node",
+        "nv_kthread_q_item_init",
+        "nv_kthread_q_run_self_test",
+        "nv_kthread_q_schedule_q_item",
+        "nv_kthread_q_stop",
+        "nv_kthread_task_callback",
+    ],
+    export_syms_kind = "list",
+    firmw_srcs = [NV],
+    incs = ["-I$XT/src/nvidia", "-I$XT/src/common/inc", "-I$W/machine"],
+    m_files = _M,
+    xobjs = ["src/nvidia/nv-kernel.o"],
+)
+
+kmod(
+    name = "nvidia-modeset",
+    srcs = ["x:src/nvidia-modeset/nvidia-modeset-freebsd.c"] + _IFS,
+    archs = ["amd64"],
+    copts = [
+        _VERS,
+        "-DNV_SPECTRE_V2=1",
+        "-Werror=undef",
+    ],
+    ctf = False,
+    firmw_srcs = [NV],
+    incs = ["-I$XT/src/nvidia-modeset", "-I$XT/src/common/inc", "-I$W/machine", "-I$S/sys"],
+    m_files = _M,
+    xobjs = ["src/nvidia-modeset/nv-modeset-kernel.o"],
+)
+
+[
+    kmod(
+        name = "nvidia_gsp_%s_fw" % g,
+        archs = ["amd64"],
+        ctf = False,
+        firmw_paths = {"gsp_%s.bin" % g: "L:firmware/gsp_%s/gsp_%s.bin" % (g, g)},
+        firmw_srcs = [NV],
+        firmws = ["gsp_%s.bin:nvidia_gsp_%s_fw" % (g, g)],
+        srcs = ["g:nvidia_gsp_%s_fw.c" % g],
+    )
+    for g in ["ga10x", "tu10x"]
+]
+
+genrule(
+    name = "license",
+    srcs = [NV],
+    outs = ["licenses/license.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/doc/license.txt) cp $$s $@;; esac; done",
+)
+
+daemonarchy_pkg(
+    name = "nvidia-kmod",
+    files = {
+        ":nvidia": "boot/modules:0555",
+        ":nvidia-modeset": "boot/modules:0555",
+        ":nvidia_gsp_ga10x_fw": "boot/modules:0555",
+        ":nvidia_gsp_tu10x_fw": "boot/modules:0555",
+        ":license": "usr/share/licenses/nvidia-kmod:0444",
+    },
+    kbi_requires = ["//pkgs/kernel/core:kbi"],
+    license_perms = ["dist-mirror", "no-dist-sell", "pkg-mirror", "no-pkg-sell", "auto-accept"],
+    origin = "pkgs/drivers/nvidia-kmod",
+    owner = "x11@FreeBSD.org",
+    pname = "nvidia-kmod",
+    stratum = "kernel",
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    version = VERSION,
+)

@@ -25,6 +25,7 @@ PkgOutputInfo = provider(
         "kbi_provides": "List of (kind, digest_file) tuples advertising kernel/driver KBI capabilities.",
         "modes": "List of 'dest:mode[:owner:group]' (DESTDIR-relative file): the real mode (e.g. 4111) and owner a package installs with; the store keeps neither. Empty mode keeps the staged one.",
         "aliases": "List of short user-facing names for pkg-names.tsv.",
+        "license_perms": "List of the port's LICENSE_PERMS words (e.g. no-pkg-sell, no-pkg-mirror) limiting redistribution of the built package; empty or None when unrestricted.",
     },
 )
 

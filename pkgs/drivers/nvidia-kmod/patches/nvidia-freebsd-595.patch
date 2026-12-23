@@ -1,0 +1,102 @@
+diff -ruN a/src/common/inc/nv-firmware-registry.h b/src/common/inc/nv-firmware-registry.h
+--- a/src/common/inc/nv-firmware-registry.h	2026-12-22 19:59:55.576235924 -0800
++++ b/src/common/inc/nv-firmware-registry.h	2026-12-22 20:00:14.992955348 -0800
+@@ -63,7 +63,7 @@
+ #define NV_REG_ENABLE_GPU_FIRMWARE_POLICY_ALLOW_FALLBACK        0x00000010
+ #define NV_REG_ENABLE_GPU_FIRMWARE_POLICY_DEFAULT_ON_WS_SERVER  0x00000020
+ 
+-#define NV_REG_ENABLE_GPU_FIRMWARE_DEFAULT_VALUE          0x00000012
++#define NV_REG_ENABLE_GPU_FIRMWARE_DEFAULT_VALUE          0x00000000
+ 
+ //
+ // Registry key that when enabled,  will send GPU firmware logs
+diff -ruN a/src/nvidia/nv-freebsd.h b/src/nvidia/nv-freebsd.h
+--- a/src/nvidia/nv-freebsd.h	2026-12-22 19:59:55.551373512 -0800
++++ b/src/nvidia/nv-freebsd.h	2026-12-22 20:00:15.014073097 -0800
+@@ -13,9 +13,6 @@
+ 
+ #include <sys/param.h>
+ 
+-#if __FreeBSD_version >= 1600000
+-#error This driver does not support FreeBSD-CURRENT!
+-#endif
+ #if __FreeBSD_version >= 1500000 && __FreeBSD_version < 1500068
+ #error This driver requires FreeBSD 15.0 or later!
+ #endif
+@@ -123,6 +120,11 @@
+ #define NV_SUPPORT_ACPI_PM
+ 
+ /*
++ * Enable/Disable support for PAE on i386.
++ */
++#undef NV_SUPPORT_PAE
++
++/*
+  * Enable/Disable heavy-weight cache-flush logic. By default, the driver
+  * relies on the kernel to perform cache flushes using optimized
+  * routines.
+diff -ruN a/src/nvidia/nvidia_linux.c b/src/nvidia/nvidia_linux.c
+--- a/src/nvidia/nvidia_linux.c	2026-12-22 19:59:55.551352136 -0800
++++ b/src/nvidia/nvidia_linux.c	2026-12-22 20:00:14.997006529 -0800
+@@ -19,6 +19,7 @@
+ 
+ #if defined(NVCPU_X86_64)
+ #include "machine/../linux32/linux.h"
++#include "machine/../../compat/linux/linux_ioctl.h"
+ #include "machine/../linux32/linux32_proto.h"
+ #endif
+ 
+diff -ruN a/src/nvidia/nvidia_pci.c b/src/nvidia/nvidia_pci.c
+--- a/src/nvidia/nvidia_pci.c	2026-12-22 19:59:55.551291783 -0800
++++ b/src/nvidia/nvidia_pci.c	2026-12-22 20:00:15.010289502 -0800
+@@ -363,7 +363,7 @@
+ #if __FreeBSD_version >= 1400058
+ DRIVER_MODULE(nvidia, vgapci, nvidia_pci_driver, nvidia_modevent, 0);
+ #else
+-DRIVER_MODULE(nvidia, vgapci, nvidia_pci_driver, nvidia_devclass, nvidia_modevent, 0);
++DRIVER_MODULE(nvidia, vgapci, nvidia_pci_driver, nvidia_modevent, 0);
+ #endif
+ MODULE_VERSION(nvidia, 1);
+ 
+diff -ruN a/src/nvidia/nvidia_subr.c b/src/nvidia/nvidia_subr.c
+--- a/src/nvidia/nvidia_subr.c	2026-12-22 19:59:55.551396440 -0800
++++ b/src/nvidia/nvidia_subr.c	2026-12-22 20:00:15.015522643 -0800
+@@ -1519,7 +1519,7 @@
+ #if __FreeBSD_version >= 1500051
+     if (va >= kva_layout.dmap_low && va < kva_layout.dmap_high)
+ #else
+-    if (va >= DMAP_MIN_ADDRESS && va < DMAP_MAX_ADDRESS)
++    if (va >= kva_layout.dmap_low && va < kva_layout.dmap_high)
+ #endif
+         return DMAP_TO_PHYS(va);
+ #endif
+diff -ruN a/src/nvidia-modeset/nvidia-modeset-freebsd.c b/src/nvidia-modeset/nvidia-modeset-freebsd.c
+--- a/src/nvidia-modeset/nvidia-modeset-freebsd.c	2026-12-22 19:59:55.575372014 -0800
++++ b/src/nvidia-modeset/nvidia-modeset-freebsd.c	2026-12-22 20:00:15.009113382 -0800
+@@ -16,7 +16,7 @@
+ #include <sys/malloc.h>
+ #include <sys/ioccom.h>
+ #include <sys/libkern.h>
+-#include <sys/lock.h>
++#include <sys/mutex.h>
+ #include <sys/mutex.h>
+ #include <sys/sx.h>
+ #include <sys/conf.h>
+diff -ruN a/src/nvidia-modeset/nvidia-modeset-os-interface.h b/src/nvidia-modeset/nvidia-modeset-os-interface.h
+--- a/src/nvidia-modeset/nvidia-modeset-os-interface.h	2026-12-22 19:59:55.575410638 -0800
++++ b/src/nvidia-modeset/nvidia-modeset-os-interface.h	2026-12-22 20:00:15.012453630 -0800
+@@ -156,12 +156,12 @@
+ int    nvkms_snprintf   (char *str,
+                          size_t size,
+                          const char *format, ...)
+-    __attribute__((format (printf, 3, 4)));
++    __attribute__((format (__printf__, 3, 4)));
+ 
+ int    nvkms_vsnprintf  (char *str,
+                          size_t size,
+                          const char *format,
+-                         va_list ap);
++                         va_list ap); __attribute__((format (__printf__, 3, 0)));
+ 
+ #define NVKMS_LOG_LEVEL_INFO  0
+ #define NVKMS_LOG_LEVEL_WARN  1

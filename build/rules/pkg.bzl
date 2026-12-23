@@ -63,6 +63,7 @@ def _daemonarchy_pkg_impl(ctx):
             kbi_requires = kbi_req,
             kbi_provides = kbi_prov,
             aliases = ctx.attr.aliases,
+            license_perms = ctx.attr.license_perms,
         ),
     ]
 
@@ -89,6 +90,7 @@ daemonarchy_pkg = rule(
         "kbi_requires": attr.label_list(providers = [KernelKbiInfo]),
         "kbi_provides": attr.label_list(providers = [KernelKbiInfo]),
         "aliases": attr.string_list(doc = "Short user-facing names for pkg-names.tsv."),
+        "license_perms": attr.string_list(doc = "LICENSE_PERMS words of the port (no-pkg-sell, no-pkg-mirror, no-dist-mirror, ...) recorded in the package metadata and the index report so the cache, release media and installer honour them."),
     },
     provides = [PkgOutputInfo],
 )
