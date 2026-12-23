@@ -1,0 +1,15 @@
+{
+  "kinds": {
+    "dinst-pkg": {
+      "argv": ["/usr/libexec/daemonarchy-pkg-helper"],
+      "description": "install, upgrade, remove or roll back packages on this host (the pkg shim's job)",
+      "run_as": "root",
+      "verbs": ["install", "upgrade", "remove", "rollback", "gc", "refresh"],
+      "arg_pattern": "^(--identity|[0-9a-f]{64}|[A-Za-z0-9][A-Za-z0-9_.+,~-]*)$",
+      "max_args": 64,
+      "kill_grace_seconds": 30,
+      "allow_unix_groups": ["wheel"],
+      "limits": {"wall_seconds": 7200}
+    }
+  }
+}

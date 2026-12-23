@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "config.hpp"
 
+#include <dirent.h>
+#include <sys/stat.h>
+#include <algorithm>
+
+#include "config_file.hpp"
+
 #include <regex>
 
 #include <unistd.h>
@@ -47,7 +53,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   str("tokens_file", &c->tokens_file); str("shared_token_file", &c->shared_token_file); str("run_as", &c->run_as);
   str("env_path", &c->env_path); str("shutdown_tasks", &c->shutdown_tasks); str("artifact_base_url", &c->artifact_base_url);
   boolean("enforce_auth", &c->enforce_auth); boolean("require_tls", &c->require_tls);
-  str("unix_socket_group", &c->unix_socket_group);
+  str("unix_socket_group", &c->unix_socket_group); str("kinds_dir", &c->kinds_dir);
   if (j.has("allow_root_tasks")) { if (err) *err = "allow_root_tasks was removed; give a kind run_as: \"root\" with verbs and arg_pattern instead"; return false; }
   if (j.has("unix_socket_mode")) {
     long long m = j.get("unix_socket_mode").is_string() ? strtoll(j.get("unix_socket_mode").as_string().c_str(), nullptr, 8) : j.get("unix_socket_mode").as_int();
@@ -108,7 +114,39 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   const Json& gc = j.get("gc");
   c->gc_max_age = gc.get("max_age_seconds").as_int(c->gc_max_age); c->gc_max_total = gc.get("max_total_bytes").as_int(c->gc_max_total);
   c->gc_interval = gc.get("interval").as_int(c->gc_interval);
-  for (const auto& kv : j.get("kinds").obj()) {
+  // kinds_dir: one file (*.json or *.lua) per package, each {"kinds": {NAME: {...}}}. Because a kind may run as root, a fragment
+  // must be owned by the user farmd runs as and not writable by group or others, like the directory itself; a name may appear once.
+  Json all_kinds = j.get("kinds").is_object() ? j.get("kinds") : Json::object();
+  if (!c->kinds_dir.empty()) {
+    auto safe = [&](const std::string& p, const char* what) {
+      struct stat st;
+      if (stat(p.c_str(), &st) != 0) { if (err) *err = std::string(what) + " " + p + " cannot be read"; return false; }
+      if (st.st_uid != geteuid() || (st.st_mode & (S_IWGRP | S_IWOTH))) { if (err) *err = std::string(what) + " " + p + " must be owned by the farmd user and not writable by group or others"; return false; }
+      return true;
+    };
+    if (!safe(c->kinds_dir, "kinds_dir")) return false;
+    std::vector<std::string> names;
+    if (DIR* d = opendir(c->kinds_dir.c_str())) {
+      while (auto* e = readdir(d)) {
+        std::string n = e->d_name;
+        if (n.size() > 5 && (n.compare(n.size() - 5, 5, ".json") == 0 || (n.size() > 4 && n.compare(n.size() - 4, 4, ".lua") == 0))) names.push_back(n);
+      }
+      closedir(d);
+    }
+    std::sort(names.begin(), names.end());
+    for (const auto& n : names) {
+      std::string p = c->kinds_dir + "/" + n;
+      if (!safe(p, "kind file")) return false;
+      Json frag;
+      std::string ferr;
+      if (!load_config_file(p, &frag, &ferr)) { if (err) *err = "kind file " + n + ": " + ferr; return false; }
+      for (const auto& kv : frag.get("kinds").obj()) {
+        if (all_kinds.has(kv.first)) { if (err) *err = "kind " + kv.first + " is defined twice (" + n + ")"; return false; }
+        all_kinds[kv.first] = kv.second;
+      }
+    }
+  }
+  for (const auto& kv : all_kinds.obj()) {
     Kind k;
     for (const auto& a : kv.second.get("argv").arr()) k.argv.push_back(a.str());
     if (k.argv.empty() || k.argv[0].empty() || k.argv[0][0] != '/') { if (err) *err = "kind " + kv.first + " needs an absolute argv[0]"; return false; }

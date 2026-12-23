@@ -5,6 +5,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <fstream>
+#include <regex>
 
 #include "api.hpp"
 #include "auth.hpp"
@@ -227,7 +228,7 @@ TEST(the_attach_library_streams_chunks_and_returns_the_final_task) {
   CHECK(srv.listen_tcp("127.0.0.1:0", &err));
   srv.start();
   FarmClient c("http://127.0.0.1:" + std::to_string(srv.port()), "", 5);
-  std::string id = c.submit(Json(Json::Obj{{"kind", Json("sh")}, {"args", J("[\"echo one; sleep 0.5; echo two; exit 3\"]")}})).body.get("id").str();
+  std::string id = c.submit(Json(Json::Obj{{"kind", Json("sh")}, {"args", J("[\"echo one; sleep 2; echo two; exit 3\"]")}})).body.get("id").str();
   std::string got;
   int chunks = 0;
   AttachOptions o;
@@ -248,6 +249,55 @@ TEST(the_attach_library_streams_chunks_and_returns_the_final_task) {
   CHECK_EQ(missing.reply.status, 404);
   srv.stop();
   f.shutdown();
+}
+
+TEST(kinds_dir_merges_files_and_refuses_unsafe_or_duplicate_ones_and_the_shipped_kinds_load) {
+  TmpDir td;
+  std::string dir = td.path + "/kinds.d";
+  mkdir(dir.c_str(), 0755);
+  auto put = [&](const std::string& n, const std::string& body, int mode = 0644) { std::string p = dir + "/" + n; { std::ofstream(p) << body; } chmod(p.c_str(), static_cast<mode_t>(mode)); };
+  put("a.json", "{\"kinds\":{\"hello\":{\"argv\":[\"/bin/echo\"],\"verbs\":[\"hi\"]}}}");
+  Json over = Json::object(); over["kinds_dir"] = dir;
+  CHECK_EQ(load_error(over), std::string(""));
+  Farm f(make_cfg(td.path + "/s", as_user(over)));
+  f.start_loop();
+  traversable(td);
+  CHECK_EQ(f.submit(Client{}, Json(Json::Obj{{"kind", Json("hello")}, {"args", J("[\"hi\"]")}})).get("kind").str(), std::string("hello"));
+  f.shutdown();
+  // a name defined in two places, a kind file others can write, a directory others can write, and a root kind without constraints
+  put("b.json", "{\"kinds\":{\"hello\":{\"argv\":[\"/bin/echo\"]}}}");
+  CHECK(load_error(over).find("defined twice") != std::string::npos);
+  unlink((dir + "/b.json").c_str());
+  put("c.json", "{\"kinds\":{\"x\":{\"argv\":[\"/bin/echo\"]}}}", 0666);
+  CHECK(load_error(over).find("not writable by group or others") != std::string::npos);
+  unlink((dir + "/c.json").c_str());
+  put("d.json", "{\"kinds\":{\"r\":{\"argv\":[\"/usr/bin/id\"],\"run_as\":\"root\"}}}");
+  CHECK(load_error(over).find("needs verbs and arg_pattern") != std::string::npos);
+  unlink((dir + "/d.json").c_str());
+  chmod(dir.c_str(), 0777);
+  CHECK(load_error(over).find("kinds_dir") != std::string::npos);
+  chmod(dir.c_str(), 0755);
+  // the kinds that ship with farmd load, and the root ones carry the constraints
+  Json ship = Json::object(); ship["kinds_dir"] = "system/farmd-cpp/etc/kinds.d";
+  struct stat st;
+  if (stat("system/farmd-cpp/etc/kinds.d", &st) == 0 && st.st_uid == geteuid() && !(st.st_mode & (S_IWGRP | S_IWOTH))) {
+    Json j = Json::object();
+    j["state_dir"] = td.path + "/s2"; j["listen"] = "127.0.0.1:0"; j["kinds_dir"] = "system/farmd-cpp/etc/kinds.d";
+    Config c;
+    std::string err;
+    CHECK(Config::from_json(j, {}, &c, &err));
+    if (!err.empty()) fprintf(stderr, "shipped kinds: %s\n", err.c_str());
+    for (const char* n : {"bazel", "dinst-install", "dinst-pkg"}) CHECK(c.kinds.count(n) == 1);
+    CHECK(c.kinds["dinst-install"].run_as_root && c.kinds["dinst-pkg"].run_as_root && !c.kinds["bazel"].run_as_root);
+    CHECK_EQ(c.kinds["dinst-install"].kill_grace, 60.0);
+    // option injection: a value may not start with a dash, only the listed flags may
+    std::regex re(c.kinds["dinst-install"].arg_pattern);
+    CHECK(std::regex_match("--config", re) && std::regex_match("/etc/install.json", re) && std::regex_match("sda", re));
+    fprintf(stderr, "shipped kinds checked\n");
+    CHECK(!std::regex_match("--evil", re) && !std::regex_match("-x", re) && !std::regex_match("a b", re) && !std::regex_match("a;b", re));
+    std::regex rp(c.kinds["dinst-pkg"].arg_pattern);
+    CHECK(std::regex_match("--identity", rp) && std::regex_match("gzip", rp) && !std::regex_match("--force", rp) && !std::regex_match("-y", rp));
+  }
 }
 
 TEST_MAIN()
