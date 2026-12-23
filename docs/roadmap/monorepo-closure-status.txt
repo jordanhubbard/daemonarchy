@@ -1,5 +1,5 @@
 # Output of build/closure/closure.py, re-recorded 2026-12-22 (Linux x86_64, Python 3.15.3).
-# Tree: main at b3ed89cf6 plus the wifi-firmware-kmod import.
+# Tree: main at 9e73e36ff plus the gpu-firmware-kmod import.
 # Command: closure.py --tree . --ports-tree <daemonarchy-ports checkout>
 # Mapping rule for port:<origin> roots (closure.py native_dir): a root is "imported" when a BUILD file exists at, first hit wins, the
 # converted-index package; pkgs/<origin>; an explicit version alias (lang/lua54 -> pkgs/lang/lua, lang/python3 -> pkgs/lang/python312);
@@ -14,6 +14,7 @@ Manifest roots (32)
   imported          installer-base bazel://pkgs/sysutils/daemonarchy-install:daemonarchy_install pkgs/sysutils/daemonarchy-install/BUILD.bazel defines daemonarchy_install
   imported          installer-base port:devel/git                     pkgs/devel/git (native import)
   imported          installer-base port:ftp/curl                      pkgs/ftp/curl (native import)
+  imported          desktop   port:graphics/gpu-firmware-kmod    pkgs/graphics/gpu-firmware-kmod (native import)
   imported          installer-base port:lang/lua54                    pkgs/lang/lua (native import)
   imported          desktop   port:lang/python3                  pkgs/lang/python312 (native import)
   imported          desktop   port:net/if_brcmfmac-kmod          pkgs/drivers/if_brcmfmac (native import)
@@ -34,7 +35,6 @@ Manifest roots (32)
   imported          desktop   port:x11/hyprland-preview-share-picker pkgs/x11-wm/hyprland-preview-share-picker (native import)
   imported          desktop   port:x11/owe                       pkgs/x11/owe (native import)
   imported          desktop   port:x11/owe-lockfeed              pkgs/x11/owe-lockfeed (native import)
-  unconverted       desktop   port:graphics/gpu-firmware-kmod    port exists in the ports tree, not in the converted index; belongs under //pkgs/drivers (operator decision)
   unconverted       desktop   port:graphics/nvidia-drm-612-kmod  port exists in the ports tree, not in the converted index; belongs under //pkgs/drivers (operator decision)
   unconverted       desktop   port:www/chromium                  port exists in the ports tree, not in the converted index
   unconverted       desktop   port:www/epiphany                  port exists in the ports tree, not in the converted index
@@ -52,7 +52,7 @@ world:members (3187 classified)
   validation  imported=586, left-behind=2, slice-not-landed=500
   decision    left-behind=51
 
-Summary: roots imported=24, unconverted=8
+Summary: roots imported=25, unconverted=7
 
 Priorities (order confirmed by the operator, 2026-12-20)
   1. first world build: world-tier members not on main, grouped by source directory
@@ -65,7 +65,6 @@ Priorities (order confirmed by the operator, 2026-12-20)
   4. first desktop closure: desktop roots not imported
        port:x11/quickshell
        port:www/epiphany
-       port:graphics/gpu-firmware-kmod
        port:www/chromium
        port:x11/nvidia-driver
        port:x11/nvidia-kmod

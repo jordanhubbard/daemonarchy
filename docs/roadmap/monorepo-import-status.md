@@ -96,4 +96,4 @@ the one failure (`aout`) is left behind on purpose.
 | `if_brcmfmac` | added by the ports agent (narqo/freebsd-brcmfmac 9adbe774, port patches applied); `:pkg` stamps the `//pkgs/kernel/core:kbi` digest. amd64 only |
 
 The KBI target is `//pkgs/kernel/core:kbi` (`kbi_amd64`, `kbi_arm64`): the digest covers the global symbols of `kernel.full` and the generated kernel build directory.
-Pending: the firmware kmods (`gpu-firmware-kmod`, `wifi-firmware-kmod`, linux-firmware based) and the nvidia ports (licensing decision). aarch64 module builds are pending.
+Firmware: `wifi-firmware-kmod` (data, linux-firmware) and `gpu-firmware-kmod` (985 firmware modules, one per blob) are imported. Pending: the nvidia ports (licensing decision). aarch64 module builds are pending.
