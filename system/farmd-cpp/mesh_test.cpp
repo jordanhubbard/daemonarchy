@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// The mesh on real nodes over loopback: membership from one seed, failure detection with no coordinator, a job that survives its owner
+// dying, an owner that stays owner while alive, an old owner that steps down after a partition heals, and recovery from a checkpoint
+// directory when every node that held the job is gone.
+#include <unistd.h>
+
+#include <chrono>
+#include <fstream>
+#include <memory>
+#include <thread>
+
+#include "api.hpp"
+#include "auth.hpp"
+#include "client.hpp"
+#include "http.hpp"
+#include "mesh.hpp"
+#include "testutil.hpp"
+
+using namespace tu;
+
+namespace {
+struct Node {
+  std::string name;
+  TmpDir td;
+  Auth auth{"", ""};
+  std::unique_ptr<Farm> farm;
+  std::unique_ptr<HttpServer> srv;
+  std::unique_ptr<Mesh> mesh;
+  MeshOptions mo;
+  std::string url;
+  int port = 0;
+  Node(const std::string& n, const std::vector<std::string>& seeds, const std::string& checkpoint = "", const std::string& state = "") : name(n) {
+    farm.reset(new Farm(make_cfg((state.empty() ? td.path : state) + "/s")));
+    farm->set_auth_open(true);
+    farm->start_loop();
+    serve();
+    url = "http://127.0.0.1:" + std::to_string(port);
+    mo.self = n; mo.endpoint = url; mo.state_dir = (state.empty() ? td.path : state) + "/s"; mo.checkpoint_dir = checkpoint; mo.seeds = seeds;
+    mo.interval = 0.1; mo.suspect_after = 0.4; mo.dead_after = 0.9; mo.replicas = 2;
+    mesh.reset(new Mesh(mo));
+    farm->set_mesh(mesh.get());
+    mesh->start();
+  }
+  void serve() {
+    srv.reset(new HttpServer([this](const Request& rq) { return handle_request(*farm, auth, rq); }));
+    std::string err;
+    srv->listen_tcp("127.0.0.1:" + std::to_string(port), &err);
+    srv->start();
+    port = srv->port();
+  }
+  void partition() { if (mesh) mesh->set_paused(true); if (srv) { srv->stop(); srv.reset(); } }   // cut both ways; the node itself keeps running
+  void heal() { if (!srv) serve(); if (mesh) mesh->set_paused(false); }
+  void die() { partition(); if (mesh) mesh->stop(); if (farm) farm->shutdown(); }   // the host is gone: tasks killed, no gossip
+  ~Node() { partition(); if (mesh) mesh->stop(); if (farm) farm->shutdown(); }
+  Json get(const std::string& path) { return FarmClient(url, "", 5).call("GET", path).body; }
+  Json post(const std::string& path, const Json& body) { return FarmClient(url, "", 5).call("POST", path, body.dump()).body; }
+  std::string state_of(const std::string& n) { return mesh->state_of(n); }
+};
+Json sh_job(const std::string& script, const std::string& key, int retries = 3) {
+  Json spec = Json(Json::Obj{{"kind", Json("sh")}, {"args", Json(Json::Arr{Json(script)})}});
+  return Json(Json::Obj{{"spec", spec}, {"key", Json(key)}, {"retries", Json(retries)}, {"unreachable_after", Json(1.0)}});
+}
+int count_lines(const std::string& path, const std::string& want) {
+  std::ifstream f(path);
+  std::string l;
+  int n = 0;
+  while (std::getline(f, l)) n += (l == want);
+  return n;
+}
+std::string job_state(Node& n, const std::string& key) { return n.get("/v1/mesh/jobs/" + key).get("record").get("state").str(); }
+}  // namespace
+
+TEST(nodes_find_each_other_from_a_single_seed) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  Node c("gamma", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive" && a.state_of("gamma") == "alive"; }));
+  // b and c never named each other: they learned of each other through a, with no coordinator
+  CHECK(wait_for([&] { return b.state_of("gamma") == "alive" && c.state_of("beta") == "alive"; }));
+  CHECK_EQ(b.get("/v1/mesh/members").get("members").arr().size(), 3u);
+}
+
+TEST(a_dead_node_is_detected_by_every_survivor_and_a_returning_one_is_alive_again) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  Node c("gamma", {a.url});
+  CHECK(wait_for([&] { return a.state_of("gamma") == "alive" && b.state_of("gamma") == "alive"; }));
+  c.partition();
+  CHECK(wait_for([&] { return a.state_of("gamma") == "dead" && b.state_of("gamma") == "dead"; }));
+  CHECK_EQ(a.state_of("beta"), std::string("alive"));
+  c.heal();
+  CHECK(wait_for([&] { return a.state_of("gamma") == "alive" && b.state_of("gamma") == "alive"; }));
+}
+
+TEST(a_job_survives_its_owner_dying_and_runs_exactly_once) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  Node c("gamma", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive" && a.state_of("gamma") == "alive" && b.state_of("gamma") == "alive"; }));
+  TmpDir shared;
+  std::string marker = shared.path + "/m";
+  Json rec = a.post("/v1/mesh/jobs", sh_job("echo start >> " + marker + "; sleep 3; echo end >> " + marker, "j1"));
+  CHECK_EQ(rec.get("owner").str(), std::string("alpha"));
+  CHECK_EQ(rec.get("replicas").arr().size(), 2u);
+  CHECK(wait_for([&] { return count_lines(marker, "start") >= 1; }));
+  a.die();                                       // the owner's whole host goes away
+  // a survivor sees the owner dead, claims the job with a higher epoch, and finishes it
+  CHECK(wait_for([&] { return job_state(b, "j1") == "succeeded" || job_state(c, "j1") == "succeeded"; }, 40));
+  Node& winner = job_state(b, "j1") == "succeeded" ? b : c;
+  Json r = winner.get("/v1/mesh/jobs/j1").get("record");
+  CHECK(r.get("epoch").as_int() >= 2);
+  CHECK(r.get("owner").str() != std::string("alpha"));
+  CHECK_EQ(count_lines(marker, "end"), 1);       // completed once: the lost attempt died with its host, the takeover ran it again
+}
+
+TEST(an_owner_that_is_alive_keeps_its_job_and_nobody_takes_it_over) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  Node c("gamma", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive" && a.state_of("gamma") == "alive" && b.state_of("gamma") == "alive"; }));
+  a.post("/v1/mesh/jobs", sh_job("sleep 2; echo ok", "j2"));
+  CHECK(wait_for([&] { return job_state(a, "j2") == "succeeded"; }, 20));
+  Json r = a.get("/v1/mesh/jobs/j2").get("record");
+  CHECK_EQ(r.get("epoch").as_int(), 1);
+  CHECK_EQ(r.get("owner").str(), std::string("alpha"));
+  CHECK_EQ(r.get("attempts").arr().size(), 1u);
+}
+
+TEST(an_old_owner_steps_down_when_a_partition_heals_and_the_job_still_runs_once) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  Node c("gamma", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive" && a.state_of("gamma") == "alive" && b.state_of("gamma") == "alive"; }));
+  TmpDir shared;
+  std::string marker = shared.path + "/m";
+  a.post("/v1/mesh/jobs", sh_job("echo start >> " + marker + "; sleep 3; echo end >> " + marker, "j3"));
+  CHECK(wait_for([&] { return count_lines(marker, "start") >= 1; }));
+  a.partition();                                  // alpha is alive but unreachable: the others cannot tell it from dead
+  CHECK(wait_for([&] { return b.state_of("alpha") == "dead" && c.state_of("alpha") == "dead"; }));
+  CHECK(wait_for([&] { return job_state(b, "j3") == "succeeded" || job_state(c, "j3") == "succeeded"; }, 40));
+  a.heal();
+  // alpha learns of the higher epoch and does not own the job any more
+  CHECK(wait_for([&] { return a.get("/v1/mesh/jobs/j3").get("record").get("owner").str() != "alpha"; }, 20));
+  CHECK_EQ(count_lines(marker, "end"), 1);
+}
+
+TEST(a_checkpoint_directory_recovers_a_job_when_every_node_that_held_it_is_gone) {
+  TmpDir shared, ckpt;
+  std::string marker = shared.path + "/m";
+  {
+    Node a("alpha", {}, ckpt.path);
+    a.post("/v1/mesh/jobs", sh_job("echo start >> " + marker + "; sleep 4; echo end >> " + marker, "j4"));
+    CHECK(wait_for([&] { return count_lines(marker, "start") >= 1; }));
+    a.die();
+  }
+  // a new node with a fresh state directory and the same checkpoint directory: the only memory of the job is the checkpoint
+  Node d("delta", {}, ckpt.path);
+  CHECK(wait_for([&] { return job_state(d, "j4") == "succeeded"; }, 40));
+  Json r = d.get("/v1/mesh/jobs/j4").get("record");
+  CHECK_EQ(r.get("owner").str(), std::string("delta"));
+  CHECK(r.get("epoch").as_int() >= 2);
+  CHECK_EQ(count_lines(marker, "end"), 1);
+}
+
+TEST_MAIN()

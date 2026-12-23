@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // farmd: serve | token create|shared | version
+#include <memory>
 #include <signal.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -16,6 +17,7 @@
 #include "config_file.hpp"
 #include "http.hpp"
 #include "mdns.hpp"
+#include "mesh.hpp"
 #include "tls.hpp"
 #include "update.hpp"
 #include "version.hpp"
@@ -76,6 +78,15 @@ static int serve(int argc, char** argv) {
   HttpServer usrv([&](const Request& rq) { return handle_request(farm, auth, rq); }, 70u << 20);
   if (!cfg.unix_socket.empty()) { if (!usrv.listen_unix(cfg.unix_socket, &err, cfg.unix_socket_mode, cfg.unix_socket_group)) { std::cerr << "farmd: " << err << "\n"; return 1; } any = true; usrv.start(); }
   if (!any) { std::cerr << "farmd: need listen or unix_socket\n"; return 2; }
+  std::unique_ptr<Mesh> mesh;
+  if (cfg.mesh.enabled) {
+    MeshOptions mo;
+    mo.self = cfg.node; mo.endpoint = cfg.mesh.endpoint.empty() ? "http://" + cfg.listen : cfg.mesh.endpoint;
+    mo.token_file = cfg.mesh.token_file; mo.state_dir = cfg.state_dir; mo.checkpoint_dir = cfg.mesh.checkpoint_dir; mo.seeds = cfg.mesh.seeds;
+    mo.interval = cfg.mesh.interval; mo.suspect_after = cfg.mesh.suspect_after; mo.dead_after = cfg.mesh.dead_after; mo.replicas = cfg.mesh.replicas;
+    mesh.reset(new Mesh(mo));
+    farm.set_mesh(mesh.get());
+  }
   if (!cfg.listen.empty()) srv.start();
   MdnsAnnouncer mdns;
   if (cfg.mdns.announce) {
@@ -101,6 +112,7 @@ static int serve(int argc, char** argv) {
     farm.set_mdns(true);
   }
   farm.start_loop();
+  if (mesh) mesh->start();
   std::cout << "farmd " << running << " serving" << (srv.port() ? " on port " + std::to_string(srv.port()) : "") << std::endl;
   int ticks = 0;
   while (!g_stop && !updater.restart_requested()) {
@@ -108,6 +120,7 @@ static int serve(int argc, char** argv) {
     if (++ticks % 10 == 0) updater.tick();
   }
   bool restart = updater.restart_requested();
+  if (mesh) mesh->stop();
   mdns.stop();
   srv.stop(); usrv.stop();
   farm.shutdown();

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // A job on the farm that survives the loss of its worker: place it, watch it, and when its worker is lost (unreachable past a deadline,
 // or restarted and the task gone) submit it again on an eligible worker, recording the attempt, the cause and the chain.
-// Never retried: a job that was cancelled, or that ran and failed (the program's own exit status, a limit). Bounded by the retry budget.
+// Never retried: a job that was cancelled, or that ran andstring state;               // succeeded | failed (the program's own exit status, a limit). Bounded by the retry budget.
 #pragma once
 #include <functional>
 #include <string>
@@ -12,6 +12,8 @@
 
 namespace farmd {
 
+struct Attempt;
+
 struct RetryOptions {
   int retries = 2;                 // extra attempts after the first
   double unreachable_after = 30;   // seconds without an answer before the worker counts as lost
@@ -21,6 +23,11 @@ struct RetryOptions {
   bool fence = true;               // give each attempt a lease and renew it while watching: a worker that is partitioned (not dead) kills the
                                    // attempt itself when the lease runs out, so the job is never running on two workers at once
   int lease_seconds = 0;           // 0: ceil(unreachable_after), at least 3 polls; keep unreachable_after at 3 polls or more
+  // Mesh support: a job owned by a mesh node is checkpointed and can be taken over by another node.
+  int resume_n = 0;                // resume attempt N on resume_worker as resume_id instead of placing and submitting it again
+  std::string resume_worker, resume_id;
+  std::function<void(const Attempt&)> on_attempt;   // an attempt was placed (state empty) or lost (state "lost", cause set)
+  std::function<bool()> still_owner;                        // false: another node took the job over; stop without touching the attempt
 };
 
 struct Attempt {
@@ -31,7 +38,7 @@ struct Attempt {
 };
 
 struct JobResult {
-  std::string state;               // succeeded | failed | cancelled | retries-exhausted | gave-up | refused
+  std::string state;               // succeeded | failed | cancelled | retries-exhausted | gave-up | refused | superseded
   int exit_code = -1;
   std::string reason;              // for refused / gave-up: what the last refusal or the waiting reason was
   std::vector<Attempt> attempts;

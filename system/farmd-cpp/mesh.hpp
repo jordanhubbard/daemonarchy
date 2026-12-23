@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// The farmd mesh: 1..n nodes that watch each other and own no coordinator.
+//
+//  * Membership and failure detection: every node gossips its member table to its peers each interval (push-pull, a heartbeat counter per
+//    node). A node is alive, suspect or dead by how long its counter has not advanced in THIS node's view. Seeds start the gossip; nobody is
+//    special after that.
+//  * A job ledger: `POST /v1/mesh/jobs` on any node makes that node the job's owner. The owner runs the job (placement, retries, leases, see
+//    fleet_job.hpp), checkpoints the record after every attempt change and replicates it to R peers. The record lives in the node's state
+//    directory and, when configured, in a shared checkpoint directory (a mounted object store), so the view survives losing nodes.
+//  * Takeover: when the owner is dead in a replica's view, the highest-priority live replica claims the job with a higher epoch, unless some
+//    other replica still sees the owner alive (it objects). The new owner re-attaches to the running attempt; the old owner steps down when it
+//    sees the higher epoch. The attempt leases (fleet_job) are the safety net: an attempt nobody heartbeats is killed by its worker.
+//
+// Not here yet: an object-store sink for the checkpoint directory (S3, Azure), and mDNS seeding. See docs/roadmap/farm-mesh.md.
+#pragma once
+#include <atomic>
+#include <map>
+#include <mutex>
+#include <set>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "fleet.hpp"
+#include "json.hpp"
+
+namespace farmd {
+
+struct MeshOptions {
+  std::string self, endpoint, token_file;
+  std::string state_dir;          // the ledger is kept in state_dir/mesh/jobs
+  std::string checkpoint_dir;     // optional second copy, read at start to recover jobs after losing nodes
+  std::vector<std::string> seeds; // endpoints to gossip with before anyone is known
+  double interval = 1.0, suspect_after = 5.0, dead_after = 15.0;
+  int replicas = 2;               // peers that hold each job record besides its owner
+  int probe_timeout = 1;          // seconds a gossip or replication call may take
+};
+
+class Mesh {
+ public:
+  explicit Mesh(MeshOptions o);
+  ~Mesh();
+  void start();                   // gossip thread
+  void stop();                    // stops gossip and hands supervision threads their exit; does not cancel any job
+  void tick();                    // one gossip round and one takeover check (start() calls it every interval; tests call it directly)
+
+  // API v1 (/v1/mesh/...)
+  Json members();
+  Json gossip(const Json& in);
+  Json submit(const Json& body);                 // {spec:{kind,args,...}, key?, retries?, unreachable_after?, arch?}
+  Json job(const std::string& key);
+  Json jobs(bool local_only);                    // the merged view: this node's ledger, plus every live peer's unless local_only
+  Json replicate(const Json& record);
+  Json claim(const std::string& key, const Json& body);
+  Json cancel(const std::string& key);
+
+  std::string state_of(const std::string& name);   // alive | suspect | dead | unknown
+  // Fault injection for tests and chaos runs: a paused node keeps running its jobs but sends no gossip, claims or replication, as if its
+  // links to every peer were cut.
+  void set_paused(bool p) { paused_ = p; }
+
+ private:
+  struct Member { std::string name, endpoint; long long inc = 0, hb = 0; double last_change = 0; };
+  using Lock = std::lock_guard<std::recursive_mutex>;
+
+  std::string token() const;
+  Json member_json(const Member& m) const;
+  Json digest_locked();
+  void merge_members_locked(const Json& list, const std::string& from);
+  std::string state_locked(const Member& m, double t) const;
+  std::string state_of_locked(const std::string& name);
+  void gossip_one(const std::string& name, const std::string& endpoint);
+  void pull_job(const std::string& endpoint, const std::string& key);
+  std::vector<std::string> pick_replicas_locked(const std::string& key, const std::string& exclude);
+  void persist_locked(const Json& rec);
+  void load_ledger();
+  int replicate_out(const Json& rec);
+  void supervise(const std::string& key);
+  void spawn_supervisor_locked(const std::string& key);
+  bool owns(const std::string& key);
+  void record_attempt(const std::string& key, const Json& attempt);
+  void takeover_check();
+  void try_claim(const std::string& key);
+  void refresh_fleet(Fleet* f);
+  static bool terminal(const std::string& s) { return s == "succeeded" || s == "failed" || s == "cancelled" || s == "retries-exhausted" || s == "gave-up" || s == "refused"; }
+
+  MeshOptions o_;
+  std::recursive_mutex mu_;
+  std::map<std::string, Member> members_;
+  std::map<std::string, Json> jobs_;
+  std::map<std::string, long long> pending_;      // key -> epoch of a claim this node has in flight
+  std::map<std::string, std::thread> sup_;
+  std::set<std::string> active_;                  // jobs with a live supervisor thread
+  std::set<std::string> resume_;                  // jobs this node owned before a restart; resumed after the first rounds
+  std::atomic<bool> stopping_{false};
+  std::atomic<bool> paused_{false};
+  std::thread loop_;
+  long long ticks_ = 0;
+};
+
+}  // namespace farmd

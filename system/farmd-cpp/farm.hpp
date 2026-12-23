@@ -21,6 +21,7 @@
 namespace farmd {
 
 class Updater;
+class Mesh;
 
 struct ApiError {
   int status;
@@ -86,9 +87,11 @@ class Farm {
   void set_tls(bool tls, bool mtls) { tls_ = tls; mtls_ = mtls; }
   void set_mdns(bool v) { mdns_ = v; }
   void set_updater(Updater* u) { updater_ = u; }
+  void set_mesh(Mesh* m) { mesh_ = m; }
   void set_version(const std::string& v) { version_ = v; }   // the installed release, when it differs from the build
   const std::string& version() const { return version_; }
   Updater* updater() const { return updater_; }
+  Mesh* mesh() const { return mesh_; }
   Scheduler& scheduler() { return sched_; }
   const Config& config() const { return cfg_; }
   TaskPtr find(const std::string& id);
@@ -125,6 +128,7 @@ class Farm {
   Resources res_;
   UtilFn util_;
   Updater* updater_ = nullptr;
+  Mesh* mesh_ = nullptr;
   std::string version_ = kVersion;
   Scheduler sched_;
   std::map<std::string, TaskPtr> tasks_;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "api.hpp"
+#include "mesh.hpp"
 #include "ui.hpp"
 #include "update.hpp"
 
@@ -55,6 +56,9 @@ Json openapi_spec() {
   add("/v1/tasks/{id}/logs", "get", "Combined stdout and stderr", "tasks");
   add("/v1/tasks/{id}/artifacts", "get", "List result files", "tasks");
   add("/v1/tasks/{id}/artifacts/{path}", "get", "Download a result file", "tasks");
+  add("/v1/mesh/members", "get", "Mesh membership as this node sees it (alive, suspect, dead)", "mesh");
+  add("/v1/mesh/jobs", "post", "Submit a mesh job: this node owns it, replicates it, and another node takes it over if this one dies", "mesh");
+  add("/v1/mesh/jobs", "get", "The merged job ledger of the mesh (local=1: this node only)", "mesh");
   add("/v1/drain", "post", "Stop accepting work; running tasks finish", "ops");
   add("/v1/undrain", "post", "Resume accepting work", "ops");
   Json spec = Json::object();
@@ -102,6 +106,30 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
       if (m == "POST" && path == "/v1/update/push") {
         Json r = up->push(rq.body, rq.header("x-farmd-version"), rq.header("x-farmd-signature"));
         return json_response(r.get("result").str() == "error" || r.get("result").str() == "install failed" ? 422 : 200, r);
+      }
+      throw ApiError{404, "not_found", "no such endpoint"};
+    }
+    if (path.rfind("/v1/mesh", 0) == 0) {
+      Mesh* mesh = farm.mesh();
+      if (!mesh) throw ApiError{404, "not_found", "the mesh is not configured"};
+      Json body = Json::object();
+      if (m == "POST") {
+        std::string err;
+        if (!Json::parse(rq.body.empty() ? "{}" : rq.body, &body, &err)) throw ApiError{400, "bad_request", "body is not JSON"};
+      }
+      if (m == "GET" && path == "/v1/mesh/members") return json_response(200, mesh->members());
+      if (m == "POST" && path == "/v1/mesh/gossip") return json_response(200, mesh->gossip(body));
+      if (m == "POST" && path == "/v1/mesh/replicate") return json_response(200, mesh->replicate(body.get("record")));
+      if (path == "/v1/mesh/jobs") {
+        if (m == "POST") return json_response(201, mesh->submit(body));
+        if (m == "GET") return json_response(200, mesh->jobs(rq.query.count("local") != 0));
+      }
+      static const std::regex mesh_re("/v1/mesh/jobs/([A-Za-z0-9._-]+)(?:/(claim|cancel))?");
+      std::smatch ms;
+      if (std::regex_match(path, ms, mesh_re)) {
+        if (m == "GET" && ms[2].str().empty()) return json_response(200, mesh->job(ms[1]));
+        if (m == "POST" && ms[2].str() == "claim") return json_response(200, mesh->claim(ms[1], body));
+        if (m == "POST" && ms[2].str() == "cancel") return json_response(200, mesh->cancel(ms[1]));
       }
       throw ApiError{404, "not_found", "no such endpoint"};
     }
