@@ -22,9 +22,8 @@ cd "$TMPDIR/s"
 sed -i.orig 's#^QT += .*#QT += core gui dbus#' omacut.pro
 {
   echo "DEFINES += QT_QML_LIB QT_QUICK_LIB QT_QUICKCONTROLS2_LIB QT_MULTIMEDIA_LIB QT_NETWORK_LIB QT_OPENGL_LIB"
-  for d in $(echo "$DEP_ROOTS" | tr ':' ' '); do
-    [ -d "$d/usr/include" ] || continue
-    a="$(cd "$d/usr" && pwd)"
+  for a in $(echo "$DEP_ROOT_DIRS" | tr ':' ' '); do
+    [ -d "$a/include" ] || continue
     echo "INCLUDEPATH += $a/include"
     for q in "$a"/include/Qt*; do [ -d "$q" ] && echo "INCLUDEPATH += $q"; done
     [ -d "$a/lib" ] && echo "LIBS += -L$a/lib -Wl,-rpath-link,$a/lib"
