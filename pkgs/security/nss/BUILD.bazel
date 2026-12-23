@@ -49,7 +49,6 @@ rm -rf "$TMPDIR"
     origin = "security/nss",
     owner = "desktop",
     pname = "nss",
-    deps = ["//pkgs/devel/nspr:nspr", "//pkgs/devel/libsqlite3:root"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "3.131",
