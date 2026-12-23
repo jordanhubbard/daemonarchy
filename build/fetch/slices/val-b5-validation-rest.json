@@ -1,0 +1,17 @@
+{
+  "description": "Validation tier B5 (MONO-001): tools/test, tools/diag, tools/bus_space, tests/include, tests/oclo and share/examples/tests as native Bazel targets (tools/ goes to tests/freebsd-tools, tests/ to tests/freebsd, share/examples/tests to pkgs/sysutils/share/examples/tests); contrib/bsnmp/tests (pkgs/net/bsnmp/tests) is the source tools/test/bsnmp builds, and was not part of the bsnmp import",
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true,
+  "select": [
+    "tools/test",
+    "tools/diag",
+    "tools/bus_space",
+    "tests/include",
+    "tests/oclo",
+    "share/examples/tests",
+    "contrib/bsnmp/tests"
+  ]
+}

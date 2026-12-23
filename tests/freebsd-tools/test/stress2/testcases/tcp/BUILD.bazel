@@ -1,0 +1,13 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# tools/test/stress2/testcases/tcp/Makefile with testcases/Makefile.inc: PROG=tcp, LDADD=-lstress (the lib/ archive), CFLAGS -I ../../include.
+cc_binary(
+    name = "tcp",
+    srcs = [
+        "tcp.c",
+        "//tests/freebsd-tools/test/stress2:include/stress.h",
+    ],
+    copts = ["-Itests/freebsd-tools/test/stress2/include"],
+    deps = ["//tests/freebsd-tools/test/stress2/lib:stress"],
+    visibility = ["//visibility:public"],
+)
