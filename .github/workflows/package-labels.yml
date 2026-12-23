@@ -1,0 +1,24 @@
+name: Package label check
+
+# build/closure/check_labels.py is the static form of `bazel build --nobuild //pkgs/...`: every //pkgs and //third_party label
+# in a pkgs BUILD file must name a package that is in the tree and not in .bazelignore, and a converted port's :pkg must exist.
+on:
+  pull_request:
+    paths:
+      - 'pkgs/**'
+      - 'third_party/**'
+      - '.bazelignore'
+      - 'build/closure/check_labels.py'
+  push:
+    branches: [main]
+    paths:
+      - 'pkgs/**'
+      - 'third_party/**'
+      - '.bazelignore'
+
+jobs:
+  labels:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I build/closure/check_labels.py
