@@ -6,8 +6,7 @@ load("//build/rules:pkg.bzl", "upstream_build")
 # unpacked in the build action with its own --extract-only.
 # Licence "License For Customer Use of NVIDIA Software"; LICENSE_PERMS dist-mirror pkg-mirror no-dist-sell no-pkg-sell
 # auto-accept (free redistribution, no sale); the licence text ships under usr/share/licenses/linux-nvidia-libs.
-# Runtime dependencies of the port that are not built yet and so are not in rdeps (the package index resolves rdeps):
-# (none: linux_base-rl9, linux-rl9-xorg-libs and linux-rl9-libglvnd, the port's USE_LINUX, are in rdeps; the vendor libEGL, libGL and friends are left to libglvnd).
+# Runtime dependencies are all in rdeps: linux_base-rl9, linux-rl9-xorg-libs and linux-rl9-libglvnd (the port's USE_LINUX); the vendor libEGL, libGL and friends are left to libglvnd).
 
 package(default_visibility = ["//visibility:public"])
 
