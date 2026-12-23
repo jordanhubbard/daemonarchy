@@ -56,6 +56,8 @@ const char* kUsageText =
     "  update status|check     self-update state of one node; check pulls from its configured update.url\n"
     "  update push BUNDLE --version V [--sig FILE]   push a bundle (made with `farmd bundle`); verified if the node is configured to\n"
     "  fleet update --bundle FILE --version V [--sig FILE]   push to every registry worker, one at a time, waiting for each to come back\n"
+    "  fleet join NAME ENDPOINT [--token-file F] [--registry FILE]   add a node to the JSON registry once it answers a status request\n"
+    "  fleet leave NAME [--registry FILE]   remove it (a Lua registry is edited by hand)\n"
     "  fleet discover [--seconds S] [--json]   find farmd nodes that announce themselves over mDNS (--json prints a registry for --registry)\n"
     "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a farm.py config, then serve the fleet page\n"
     "                         [--supervise] list every worker and keep its tunnel up (a service); [--tunnel-base PORT] [--note NAME=TEXT]...\n"
@@ -487,6 +489,52 @@ int main(int argc, char** argv) {
     if (farm_config.empty()) { fprintf(stderr, "farmctl: fleet monitor needs --farm-config FILE (the farm.py config)\n"); return kUsage; }
     so.listen = listen; so.controls = controls; so.mdns_opt = mdns_opt;
     return fleet_monitor(farm_config, so);
+  }
+  if (pos[0] == "fleet" && pos.size() >= 2 && (pos[1] == "join" || pos[1] == "leave")) {
+    // Edit the JSON registry: a worker is one entry {name, endpoint, token_file}; the token itself is never written.
+    bool join = pos[1] == "join";
+    if (pos.size() != (join ? 4u : 3u)) { fprintf(stderr, "usage: farmctl fleet join NAME ENDPOINT [--token-file F] [--registry FILE]\n       farmctl fleet leave NAME [--registry FILE]\n"); return kUsage; }
+    std::string path = registry;
+    if (path.empty()) { const char* h = getenv("HOME"); path = std::string(h ? h : "") + "/.config/farmctl/fleet.json"; }
+    if (path.size() > 4 && path.compare(path.size() - 4, 4, ".lua") == 0) { fprintf(stderr, "farmctl: %s is a Lua registry: edit it by hand (join and leave write JSON)\n", path.c_str()); return kUsage; }
+    const std::string& name = pos[2];
+    if (name.empty() || name.size() > 64 || name.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-") != std::string::npos) { fprintf(stderr, "farmctl: bad worker name\n"); return kUsage; }
+    Json reg = Json::object(), list = Json::array();
+    { std::ifstream in(path); if (in) { std::stringstream ss; ss << in.rdbuf(); std::string perr; if (!Json::parse(ss.str(), &reg, &perr) || !reg.is_object()) { fprintf(stderr, "farmctl: %s: not a JSON registry\n", path.c_str()); return kUsage; } } }
+    bool found = false, any_token = false;
+    Json old = reg.get("workers");
+    for (const auto& w : old.arr()) {
+      if (w.get("name").str() == name) {
+        found = true;
+        if (join && w.get("endpoint").str() != pos[3]) { fprintf(stderr, "farmctl: %s is already in the registry with another endpoint (leave it first)\n", name.c_str()); return kUsage; }
+      }
+      if (!(w.get("name").str() == name && !join)) { list.push(w); if (!w.get("token_file").str().empty()) any_token = true; }
+    }
+    if (!join) {
+      if (!found) { fprintf(stderr, "farmctl: no worker named %s in %s\n", name.c_str(), path.c_str()); return kNotFound; }
+    } else if (found) {
+      printf("%s is already in %s\n", name.c_str(), path.c_str());
+      return kOk;
+    } else {
+      FarmClient wc(pos[3], token_file.empty() ? "" : read_token(token_file), timeout);
+      Reply r = wc.status();
+      if (!r.ok()) { fprintf(stderr, "farmctl: %s did not answer a status request (%d): not joined\n", pos[3].c_str(), r.status); return r.status == 0 ? kUnreachable : kError; }
+      Json e = Json::object();
+      e["name"] = name; e["endpoint"] = pos[3];
+      if (!token_file.empty()) { e["token_file"] = token_file; any_token = true; }
+      list.push(e);
+    }
+    (void)any_token;                                         // the file is always 0600: it names token files and endpoints of the LAN
+    reg["workers"] = list;
+    size_t sl = path.rfind('/');
+    if (sl != std::string::npos && sl > 0) { std::string dir = path.substr(0, sl); for (size_t p = 1; (p = dir.find('/', p)) != std::string::npos; p++) mkdir(dir.substr(0, p).c_str(), 0700); mkdir(dir.c_str(), 0700); }
+    std::string tmp = path + ".tmp." + std::to_string(getpid());
+    { int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600); std::string body = reg.dump() + "\n";
+      if (fd < 0 || write(fd, body.data(), body.size()) != static_cast<ssize_t>(body.size())) { if (fd >= 0) close(fd); unlink(tmp.c_str()); fprintf(stderr, "farmctl: cannot write %s\n", path.c_str()); return kError; }
+      close(fd); }
+    if (rename(tmp.c_str(), path.c_str()) != 0) { unlink(tmp.c_str()); fprintf(stderr, "farmctl: cannot replace %s\n", path.c_str()); return kError; }
+    printf("%s %s %s (%zu worker%s)\n", join ? "joined" : "left", name.c_str(), path.c_str(), list.arr().size(), list.arr().size() == 1 ? "" : "s");
+    return kOk;
   }
   if (pos[0] == "fleet" && pos.size() == 2 && pos[1] == "discover") {
     std::vector<WorkerEntry> ws;
