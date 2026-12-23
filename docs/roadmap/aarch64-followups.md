@@ -6,15 +6,8 @@
 
 The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026-12-22). aarch64 verification trails and does not block merging. One line per PR merged on amd64 evidence only: "#NNNN name: aarch64 pending"; remove the line when the aarch64 build and smoke run pass.
 
-- #1002 tobi-try: aarch64 pending
 - #1010 aether 4.30.0: aarch64 pending (needs a FreeBSD arm64 npm cache asset, second sha256-pinned extra_archives entry)
-- #1004 py312-setuptools: aarch64 pending
-- #1006 py312-docopt: aarch64 pending
-- #1007 py312-pyyaml: aarch64 pending
 - gap: py312-wheel skipped (needs flit_core)
-- #1022 appstream and libadwaita: aarch64 pending
-- #1023 tensaku: aarch64 pending
-- #1028 polkit-qt-1 (fix #1053, rerun queued on the aarch64 VM): aarch64 pending
 - #1041 kbi_arm64 and if_brcmfmac (amd64 only) and sys/modules arm64 bulk build: aarch64 pending
 - wifi-firmware-kmod (49 flavors, linux-firmware 20260410): data only, arch independent; aarch64 pending
 - gpu-firmware-kmod (985 firmware modules, 183 flavors, drm-kmod-firmware 20260519) and kmod.bzl firmw_srcs: aarch64 pending
