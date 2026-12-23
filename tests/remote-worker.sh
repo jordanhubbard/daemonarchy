@@ -22,6 +22,34 @@ ETC=$T/etc
 mkdir -p "$ETC" "$T/bin" "$T/keys"
 echo boot-1 >"$T/bootid"
 
+# setsid(1) is not in the FreeBSD base on every image (the arm64 worker VMs lack it; the amd64 hosts have it from a port). The test and the
+# worker only need its three behaviours, which perl, present everywhere, provides: -w waits and returns the status, -f forks and returns at once,
+# and with neither a process-group leader forks and the parent leaves.
+if ! command -v setsid >/dev/null 2>&1; then
+	cat >"$T/bin/setsid" <<'PERL_EOF'
+#!/usr/bin/env perl
+use POSIX ();
+my ($wait, $fork) = (0, 0);
+while (@ARGV && $ARGV[0] =~ /^-[wfc]+$/) { my $o = shift @ARGV; $wait = 1 if $o =~ /w/; $fork = 1 if $o =~ /f/; }
+if ($wait) {
+	my $p = fork();
+	if ($p) { waitpid($p, 0); exit($? >> 8); }
+} elsif ($fork) {
+	my $p = fork();
+	exit 0 if $p;
+}
+if (POSIX::setsid() == -1) {
+	my $p = fork();
+	exit 0 if $p;
+	POSIX::setsid();
+}
+exec { $ARGV[0] } @ARGV or die "setsid: cannot run $ARGV[0]: $!\n";
+PERL_EOF
+	chmod 755 "$T/bin/setsid"
+	PATH="$T/bin:$PATH"
+	export PATH
+fi
+
 pass=0
 failed=0
 ok() {
