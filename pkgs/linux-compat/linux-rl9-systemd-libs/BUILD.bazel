@@ -1,0 +1,14 @@
+load("//pkgs/linux-compat:rpm.bzl", "linux_rpm_pkg")
+
+# devel/linux-rl9-systemd-libs 252 (Rocky Linux 9 RPMs pinned by sha256 in SOURCE.json, amd64). See pkgs/linux-compat/rpm.bzl.
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+linux_rpm_pkg(
+    name = "linux-rl9-systemd-libs",
+    origin = "devel/linux-rl9-systemd-libs",
+    rdeps = ["linux_base-rl9", "linux-rl9-elfutils-libs", "linux-rl9-libgcrypt", "linux-rl9-libgpg-error", "linux-rl9-lz4", "linux-rl9-nss"],
+    version = "252",
+)

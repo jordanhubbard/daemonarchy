@@ -1,0 +1,63 @@
+{
+ "kind": "files",
+ "files": [
+  {
+   "name": "n/nss-3.112.0-8.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nss-3.112.0-8.el9.i686.rpm"
+   ],
+   "sha256": "814f20a74ce1f7481b86f7abd7143d1230ce0df96c05797b08de0c93418ce1f8"
+  },
+  {
+   "name": "n/nss-3.112.0-8.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nss-3.112.0-8.el9.x86_64.rpm"
+   ],
+   "sha256": "72c41c9c307be2e889282859821c55e0ed8ecc2df6c31d262633584550c362c9"
+  },
+  {
+   "name": "n/nss-softokn-3.112.0-8.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nss-softokn-3.112.0-8.el9.i686.rpm"
+   ],
+   "sha256": "0e70d69271f5ffecb1c74e069b7268f75036085a7f91a7b83f96ff7f910dc449"
+  },
+  {
+   "name": "n/nss-softokn-3.112.0-8.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nss-softokn-3.112.0-8.el9.x86_64.rpm"
+   ],
+   "sha256": "bad1a78ecd2aab47e1e22c67c30fe565f364b51e009d2afbaffdbd869c4caee5"
+  },
+  {
+   "name": "n/nss-softokn-freebl-3.112.0-8.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nss-softokn-freebl-3.112.0-8.el9.i686.rpm"
+   ],
+   "sha256": "be9970153396465c42cc51e6db27f9268195e8dded460a4c023f685d99415dc4"
+  },
+  {
+   "name": "n/nss-softokn-freebl-3.112.0-8.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nss-softokn-freebl-3.112.0-8.el9.x86_64.rpm"
+   ],
+   "sha256": "8161cb68e522d47799211ef9439d9ba305b5d4f4e076d4ad78e47ea215cf88f7"
+  },
+  {
+   "name": "n/nss-util-3.112.0-8.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nss-util-3.112.0-8.el9.i686.rpm"
+   ],
+   "sha256": "5b0c61a44f86c5fa8a2c59f3442f9f20a0e80bc418dacac0b8100bf8c4bf7ccb"
+  },
+  {
+   "name": "n/nss-util-3.112.0-8.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nss-util-3.112.0-8.el9.x86_64.rpm"
+   ],
+   "sha256": "fa288f38cbe610b1188b4961e884dc54a2274a0af167fc9c8d6c09c911eca809"
+  }
+ ],
+ "patches": [],
+ "result_digest": "a94d61b1f603e88d0e0c0bb8f231f60f9a8596d44123a4715939b8184cff4d21"
+}

@@ -1,0 +1,21 @@
+{
+ "kind": "files",
+ "files": [
+  {
+   "name": "s/systemd-libs-252-67.el9_8.4.rocky.0.1.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/systemd-libs-252-67.el9_8.4.rocky.0.1.i686.rpm"
+   ],
+   "sha256": "187ebe644eece73aac66fc9dfe00f5029c30663914dcdd95a245134d1b8eaea0"
+  },
+  {
+   "name": "s/systemd-libs-252-67.el9_8.4.rocky.0.1.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/systemd-libs-252-67.el9_8.4.rocky.0.1.x86_64.rpm"
+   ],
+   "sha256": "d3a71a6603abaf08a1065b075b17b3959002a325311cf775fd272d9f8092d7a0"
+  }
+ ],
+ "patches": [],
+ "result_digest": "ffd79e5c44cbb1f8d01f43fb352f51a073d0031700409e31c8fa54244ee63e42"
+}
