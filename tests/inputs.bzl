@@ -213,7 +213,6 @@ TEST_INPUTS = {
         "//:scripts/peer-fetch.py",
         "//:scripts/peer-serve.py",
         "//:secureboot/README.md",
-        ":package-mirror-plan.py",
         "//:tools/boottrace/msi-dev10-queue.txt",
         "//:tools/boottrace/qemu/rtc-0x70-conflict.asl",
         "//:verification/1.6.1/assets.md",
