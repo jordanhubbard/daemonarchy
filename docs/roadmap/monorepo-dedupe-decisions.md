@@ -39,6 +39,9 @@ The plan lets a package depend only on the same or a lower stratum. So:
 | tcpdump, libpcap | 1, 4 | port | leaf tool and its library; `ipfwpcap` and `ipf` follow |
 | ldns (libldns, `drill`, `host`) | 2+1 | in-tree | `libssh` links it (`secure/lib/libssh` with MK_LDNS, for DNSSEC-validated SSHFP lookups), so sshd, ssh and pam_ssh need it in core; the `dns/ldns` port has no `host` binary |
 | unbound (daemon, tools, libunbound) | 5 | port | leaf resolver service; nothing in core links it once ldns stays in-tree |
+| libcom_err, compile_et, compile_et_static | 3 | MIT krb5 (`krb5/util/et`) | MIT krb5 ships the same library and tools; the in-tree `lib/libcom_err` and `usr.bin/compile_et` (Heimdal-era copies) are left behind (coordinator, 2026-12-23) |
+| libgssapi | 1 | MIT krb5 (`krb5/lib/gssapi`) | the 1.7 tree ships MIT krb5 (Kerberos is optional); `lib/libgssapi` wraps Heimdal headers, so it is left behind, not deduped against Heimdal (coordinator, 2026-12-23) |
+| libunbound (`libprivateunbound`) | 1 | port (`pkgs/dns/unbound`) | the port is imported and provides libunbound; `contrib/unbound` is left behind (coordinator, 2026-12-23) |
 | wpa (hostapd, wpa_supplicant) | 5 | port | leaf daemons for hardware Wi-Fi |
 | tcsh, nvi, tnftp, dma, wireguard-tools, bsddialog, smart | 1 each (dma 2, bsddialog 4) | port | leaf applications |
 | sendmail | 10 | left behind | legacy MTA; `dma` or a port covers mail |
