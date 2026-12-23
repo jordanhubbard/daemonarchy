@@ -27,6 +27,7 @@ rm -rf "$TMPDIR"
     origin = "x11/libxshmfence",
     owner = "desktop",
     pname = "libxshmfence",
+    deps = ["//pkgs/x11/xorgproto"],
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.3.3",
