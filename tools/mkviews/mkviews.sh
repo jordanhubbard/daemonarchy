@@ -3,7 +3,10 @@
 # Build the optional /usr/src and /usr/ports views of the monorepo: trees of symlinks into the single source tree, for users who
 # are used to the old layouts. The monorepo is the source of truth; the views are disposable and rebuilt from the import provenance.
 #
-#   mkviews.sh [--root MONOREPO] [--src DIR] [--ports DIR]
+#   mkviews.sh [--root MONOREPO] [--as INSTALLED-PATH] [--src DIR] [--ports DIR]
+#
+# --as: where the monorepo will be when the views are used (default: --root); the links, and the shims, point there. An installer builds the
+# views in a target root and gives the path as the installed system will see it.
 #
 # DIR is never defaulted (there is no implicit write to /usr/src or /usr/ports). It must be absent, empty, or a view this script made
 # earlier (it carries a .daemonarchy-view marker); anything else is refused. The new view is built beside DIR and swapped in, so a
@@ -11,13 +14,14 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-src="" ports=""
+src="" ports="" linkroot=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --root) root=$2; shift 2 ;;
+    --as) linkroot=$2; shift 2 ;;
     --src) src=$2; shift 2 ;;
     --ports) ports=$2; shift 2 ;;
-    *) echo "usage: $0 [--root MONOREPO] [--src DIR] [--ports DIR]" >&2; exit 2 ;;
+    *) echo "usage: $0 [--root MONOREPO] [--as INSTALLED-PATH] [--src DIR] [--ports DIR]" >&2; exit 2 ;;
   esac
 done
 [ -n "$src$ports" ] || { echo "mkviews: give --src DIR and/or --ports DIR" >&2; exit 2; }
@@ -28,6 +32,7 @@ if [ -z "$lua" ]; then
 fi
 [ -n "$lua" ] || { echo "mkviews: a Lua interpreter is required (lua, lua5.4, lua54, ...; or set LUA)" >&2; exit 1; }
 root=$(cd "$root" && pwd)
+[ -n "$linkroot" ] || linkroot=$root
 
 build() {   # build KIND DIR
   kind=$1; dest=${2%/}
@@ -41,7 +46,7 @@ build() {   # build KIND DIR
   tmp="$dest.new.$$"
   rm -rf "$tmp"; mkdir "$tmp"
   script=$(mktemp)
-  "$lua" "$here/mkviews.lua" "$root" "$kind" > "$script" || { rm -rf "$tmp" "$script"; return 1; }
+  "$lua" "$here/mkviews.lua" "$root" "$kind" "$linkroot" > "$script" || { rm -rf "$tmp" "$script"; return 1; }
   ( cd "$tmp" && sh "$script" )
   printf 'daemonarchy %s view of %s, made %s\n' "$kind" "$root" "$(date -u +%FT%TZ)" > "$tmp/.daemonarchy-view"
   if [ -e "$dest" ]; then mv "$dest" "$dest.old.$$"; fi
