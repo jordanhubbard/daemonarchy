@@ -1,5 +1,8 @@
 # source repo daemonarchy-src commit 13cef3b59364324b34bcc7911f1516cf907898df slice tests-sys-b1
 # new_path	old_path	git_blob	sha256	mode
+pkgs/devel/netbsd-tests/kernel/t_lockf.c	contrib/netbsd-tests/kernel/t_lockf.c	702e6121eb763c556db8dcf3a4b87551ee241a94	7f3a22d9e89df9cb935e602050df320b7b3b08d21828cbc66067db557c6716ac	100644
+pkgs/devel/netbsd-tests/kernel/t_mqueue.c	contrib/netbsd-tests/kernel/t_mqueue.c	cde188efb67e83c32b6200503a1d14c322992f25	3cecebc44f9d8b3cf35bcf7c30d3a77a1ccab8fe6f4e28294bdbe59765f87fe0	100644
+pkgs/devel/netbsd-tests/kernel/t_sysv.c	contrib/netbsd-tests/kernel/t_sysv.c	847c9d83824d7063ecbb15a4909591f9583fe921	b00e38bff41beef735815703b4eedbab61801ee6e726a19df4f8abf4e2da37e4	100644
 tests/freebsd/sys/BUILD.bazel	tests/sys/BUILD.bazel	62f9881e66373ba77488b0237d38a375a35c071d	89200cc1400f5a9e918cdef4331210b31e58829379b3f472859e3ec4a575f1d8	100644
 tests/freebsd/sys/cddl/BUILD.bazel	tests/sys/cddl/BUILD.bazel	9ccf80f0de4f425c090819ab6ec1bd325b52819c	aed23733bbc1643ba6aafce1560410b343cfd4a11175763062e9355b454a12a6	100644
 tests/freebsd/sys/cddl/zfs/BUILD.bazel	tests/sys/cddl/zfs/BUILD.bazel	4cd7213e807a94a64c9ab136b96cfcec039b39ad	415a225a2ce210e52830517a5cba06ad1a00f505cce351f30c53ca2effc0d4f4	100644

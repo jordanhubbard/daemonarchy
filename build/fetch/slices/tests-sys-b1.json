@@ -12,7 +12,10 @@
     "tests/sys/kern",
     "tests/sys/pmc",
     "tests/sys/netinet",
-    "tests/sys/cddl"
+    "tests/sys/cddl",
+    "contrib/netbsd-tests/kernel/t_lockf.c",
+    "contrib/netbsd-tests/kernel/t_mqueue.c",
+    "contrib/netbsd-tests/kernel/t_sysv.c"
   ],
   "replace_text": [
     {
