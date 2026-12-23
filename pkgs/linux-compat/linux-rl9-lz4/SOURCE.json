@@ -1,0 +1,28 @@
+{
+ "kind": "files",
+ "files": [
+  {
+   "name": "l/lz4-1.9.3-5.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/lz4-1.9.3-5.el9.x86_64.rpm"
+   ],
+   "sha256": "aff0266d25b25672c00d071676e491d4d9dedb06fcaf1a9c8432b658e514e211"
+  },
+  {
+   "name": "l/lz4-libs-1.9.3-5.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/lz4-libs-1.9.3-5.el9.i686.rpm"
+   ],
+   "sha256": "5f9439561401322e42bade01a953dde3d91d35d3e33047720179b239dff315e8"
+  },
+  {
+   "name": "l/lz4-libs-1.9.3-5.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/lz4-libs-1.9.3-5.el9.x86_64.rpm"
+   ],
+   "sha256": "60f82f4c3f76a543ab247acb37cb439d9de9e40c410ac2f315d6805717d6283e"
+  }
+ ],
+ "patches": [],
+ "result_digest": "5f73a96bc644ef7252ddc06edf7e2159c27934a7164b8fa902dd91379dad20fb"
+}

@@ -1,0 +1,21 @@
+{
+ "kind": "files",
+ "files": [
+  {
+   "name": "l/libgpg-error-1.42-5.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libgpg-error-1.42-5.el9.i686.rpm"
+   ],
+   "sha256": "336ad08960ca1654612ee3a94d4c1a505233da03ddfba77c0fc0aba79e30132d"
+  },
+  {
+   "name": "l/libgpg-error-1.42-5.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libgpg-error-1.42-5.el9.x86_64.rpm"
+   ],
+   "sha256": "7d48fb4ca1e935a491cb02a85abdd5b91b329168962c1b11ca434c2b80c079fa"
+  }
+ ],
+ "patches": [],
+ "result_digest": "31b1e5e9c8f96355362a27c11c1974afdb8a92ba65af8afc7449da6a6210a7a4"
+}

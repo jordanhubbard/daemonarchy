@@ -1,0 +1,21 @@
+{
+ "kind": "files",
+ "files": [
+  {
+   "name": "n/nspr-4.36.0-8.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nspr-4.36.0-8.el9.i686.rpm"
+   ],
+   "sha256": "0c72aa804799fb1a596cc6b7136742eb177249e62de654839b31292b28d8b0f3"
+  },
+  {
+   "name": "n/nspr-4.36.0-8.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nspr-4.36.0-8.el9.x86_64.rpm"
+   ],
+   "sha256": "ef0ddc09ea8ddde5b8d4ae207eaea45c00b74d161243d9658b1ef7e465116c17"
+  }
+ ],
+ "patches": [],
+ "result_digest": "e119ca9e7673bd860432a874ebf58c52af7940ae5c28cce12a1d9525d3ef47cc"
+}

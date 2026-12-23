@@ -19,16 +19,43 @@ ARCHSUF = {"amd64": "x86_64", "aarch64": "aarch64"}
 
 
 def lists(portdir):
-    ver = {}
-    for ln in open(portdir + "/Makefile.version"):
-        m = re.match(r"(\S+)_ver=\s*(\S+)", ln)
-        if m:
-            ver[m.group(1)] = m.group(2)
-    txt = open(portdir + "/Makefile").read().replace("\\\n", " ")
+    """BIN_, LIB_ and SHARE_DISTNAMES of a port, with the make variables it uses expanded (and the defaults of Mk/Uses/linux.mk)."""
+    v = {}
+    for f in ("Makefile.version", "Makefile"):
+        try:
+            txt = open(portdir + "/" + f).read().replace("\\\n", " ")
+        except OSError:
+            continue
+        for ln in txt.split("\n"):
+            m = re.match(r"([A-Za-z0-9_.-]+)\s*([?+]?)=\s*(.*)$", ln)
+            if m:
+                k, op, val = m.groups()
+                v[k] = (v.get(k, "") + " " + val) if op == "+" and k in v else (v.get(k, val) if op == "?" else val)
+
+    def ex(t):
+        for _ in range(10):
+            n = re.sub(r"\$\{([A-Za-z0-9_.-]+)\}", lambda x: v[x.group(1)] if x.group(1) in v else special(x.group(1)), t)
+            if n == t:
+                return t
+            t = n
+        raise SystemExit("unexpanded: " + t)
+
+    def special(k):
+        if k == "DISTVERSION":
+            return v.get("PORTVERSION", "")
+        if k == "DISTVERSIONFULL":
+            return v.get("DISTVERSIONPREFIX", "") + v.get("PORTVERSION", "") + v.get("DISTVERSIONSUFFIX", "")
+        if k == "DISTNAME":
+            return "${PORTNAME}-${DISTVERSIONFULL}"
+        raise SystemExit("unknown variable " + k)
+
     out = {}
+    mode = v.get("USE_LINUX_RPM", "yes").strip()
     for k in ("BIN_DISTNAMES", "LIB_DISTNAMES", "SHARE_DISTNAMES"):
-        m = re.search(r"^%s=\s*(.*)$" % k, txt, re.M)
-        out[k] = [re.sub(r"\$\{([^}]+)_ver\}", lambda x: ver[x.group(1)], t) for t in m.group(1).split()]
+        out[k] = ex(v[k]).split() if k in v else []
+    if not any(out.values()):
+        out[{"noarch": "SHARE_DISTNAMES", "nolib": "BIN_DISTNAMES"}.get(mode, "LIB_DISTNAMES")] = [ex("${DISTNAME}")]
+    out["WANT_LINUX32"] = bool(v.get("WANT_LINUX32", "").strip())
     return out
 
 
@@ -37,7 +64,7 @@ def main():
     dist = sys.argv[sys.argv.index("--dist") + 1] if "--dist" in sys.argv else "9.8"
     L = lists(portdir)
     names = []
-    if arch == "amd64":
+    if arch == "amd64" and L["WANT_LINUX32"]:
         names += [n + ".i686.rpm" for n in L["LIB_DISTNAMES"]]
     names += [n + "." + ARCHSUF[arch] + ".rpm" for n in L["LIB_DISTNAMES"] + L["BIN_DISTNAMES"]]
     names += [n + ".noarch.rpm" for n in L["SHARE_DISTNAMES"]]
