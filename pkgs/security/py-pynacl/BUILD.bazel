@@ -13,7 +13,7 @@ port(
         "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
         "//pkgs/dev/py-cffi:pkg",
-        "//pkgs/security/libsodium:pkg",
+        "//pkgs/security/libsodium:libsodium",
     ],
     env = {
         "SODIUM_INSTALL": "system",

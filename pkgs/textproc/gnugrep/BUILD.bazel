@@ -9,7 +9,7 @@ port(
     portname = "grep",
     system = "gnu_configure",
     src = "@ports_hub//:textproc_gnugrep_src",
-    deps = ["//pkgs/devel/pcre2:pkg"],
+    deps = ["//pkgs/devel/pcre2:pcre2"],
     extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     configure_args = [
         "--program-prefix=g",

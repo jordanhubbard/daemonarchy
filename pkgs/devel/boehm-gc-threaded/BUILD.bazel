@@ -10,10 +10,10 @@ port(
     system = "gnu_configure",
     src = "@ports_hub//:devel_boehm_gc_threaded_src",
     patches = [
-        "//pkgs/devel/boehm-gc:files/patch-doc_gc.man",
-        "//pkgs/devel/boehm-gc:files/patch-include_private_gcconfig.h",
+        "//pkgs/devel/boehm-gc:patches/patch-doc_gc.man",
+        "//pkgs/devel/boehm-gc:patches/patch-include_private_gcconfig.h",
     ],
-    deps = ["//pkgs/devel/libatomic_ops:pkg", "//pkgs/devel/boehm-gc:pkg"],
+    deps = ["//pkgs/devel/libatomic_ops:pkg", "//pkgs/devel/boehm-gc:boehm-gc"],
     extra_tools = ["//pkgs/devel/pkgconf-devel:pkg"],
     configure_args = [
         "--enable-cplusplus",

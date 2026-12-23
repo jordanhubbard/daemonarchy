@@ -12,7 +12,7 @@ port(
     deps = [
         "//pkgs/devel/py-setuptools:pkg",
         "//pkgs/dev/py-wheel:pkg",
-        "//pkgs/devel/libevdev:pkg",
+        "//pkgs/devel/libevdev:libevdev",
     ],
     autoplist = True,
     plist_sub = {

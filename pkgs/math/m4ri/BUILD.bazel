@@ -9,7 +9,7 @@ port(
     portname = "M4RI",
     system = "gnu_configure",
     src = "@ports_hub//:math_m4ri_src",
-    deps = ["//pkgs/graphics/png:pkg"],
+    deps = ["//pkgs/graphics/png:png"],
     extra_tools = ["//pkgs/devel/automake:pkg", "//pkgs/devel/pkgconf-devel:pkg"],
     autoreconf = "2.73",
     configure_args = [],

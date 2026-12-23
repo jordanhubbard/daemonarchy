@@ -11,7 +11,7 @@ port(
     src = "@ports_hub//:devel_py_pyudev_src",
     deps = [
         "//pkgs/devel/py-setuptools:pkg",
-        "//pkgs/devel/libudev-devd:pkg",
+        "//pkgs/devel/libudev-devd:libudev-devd",
         "//pkgs/dev/py-six:pkg",
     ],
     configure_args = [],
