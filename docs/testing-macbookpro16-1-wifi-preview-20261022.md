@@ -97,7 +97,7 @@ The first live image also returned a malformed security information element:
 `ifconfig -v wlan0 list scan` printed an enormous RSN record and segfaulted.
 The native-built diagnostic module in the revised image validates RSN and WPA
 cipher/AKM list bounds before publishing scan records. Its source change is
-retained in [the driver patch](../patches/brcmfmac/bcm4364-security-ie-bounds.patch),
+now part of [the driver source](../pkgs/drivers-wireless/if_brcmfmac/src/scan.c), made
 against a private diagnostic `src/scan.c` snapshot with SHA-256
 `8f05c5f93f10e41cf715364c416b1d2a0725c9eef1cf453282fa4f1f1aa1dc59`.
 After a live `kldunload`/`kldload` cycle, the new module returned ten BSSIDs

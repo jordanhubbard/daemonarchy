@@ -21,3 +21,6 @@ components/**/.*.lock
 fleet/farm.local.json
 fleet/farmd-fleet.local.lua
 *.pyc
+
+# CodeGraph index (local to each host; tools/codegraph/setup.sh builds it)
+.codegraph/
