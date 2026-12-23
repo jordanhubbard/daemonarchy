@@ -80,7 +80,7 @@ int main() {
     c.set("root_password_hash", jstr(HASH)); c.set("sources", jarr({d + "/dist"})); c.set("trusted_keys", jarr({KEY}));
     for (auto &kv : over.o) c.set(kv.first, kv.second);
     spit(d + "/config.json", c.canonical());
-    spit(d + "/disks.json", "{\"disks\":[{\"name\":\"nda0\",\"size\":" + std::to_string(32LL * GIB) + "}]}");
+    spit(d + "/disks.json", "{\"disks\":[{\"name\":\"nda0\",\"size\":" + std::to_string(17LL * GIB) + "}]}");
     spit(d + "/catalog.json", "{\"format\":\"daemonarchy-profiles/1\",\"profiles\":[{\"id\":\"base\",\"title\":\"Base\",\"arch\":\"amd64\",\"set\":\"" + dg + "\",\"abi\":\"" + abi +
                                   "\",\"min_disk_gib\":16}]}");
     return d;
@@ -167,11 +167,11 @@ int main() {
     Json cat = Json::parse(slurp(d + "/catalog.json"));
     Disk disk;
     disk.name = "nda0";
-    disk.size = 32 * GIB;
+    disk.size = 17 * GIB;
     SetInfo info = set_info_from_json(Json::parse(slurp(base + "/good/info.json")));
     Plan plan = build_plan(cfg, disk, parse_catalog(cat), info, "amd64", 8 * GIB, d + "/target");
     fs::create_directories(d + "/dev");
-    { std::ofstream f(d + "/dev/nda0", std::ios::binary); f.seekp(32LL * GIB - 1); f.put('\0'); }
+    { std::ofstream f(d + "/dev/nda0", std::ios::binary); f.seekp(17LL * GIB - 1); f.put('\0'); }
     fs::create_directories(d + "/medium/boot");
     spit(d + "/medium/boot/loader.efi", "MZ");
     FILE *ev = tmpfile();

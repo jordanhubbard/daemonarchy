@@ -1,5 +1,6 @@
 // apply_test: running a plan (apply.py's tests, ported): signatures, fetch, unpack, layout, generation, boot entry, configuration, accounts,
 // rollback and resume, over the signed sets of testdata/inst. The target is a scratch directory; disk commands are recorded, not run.
+#include <csignal>
 #include <signal.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
@@ -96,8 +97,8 @@ struct World {
     fs::create_directories(medium + "/boot");
     {
       std::ofstream f(dev + "/nda0", std::ios::binary);
-      f.seekp(32LL * GIB - 1);
-      f.put('\0');                                   // sparse: only the 16 MiB of capacity markers are ever written
+      f.seekp(17LL * GIB - 1);
+      f.put('\0');                                   // sparse, 17 GiB so that a farmd task (4 GiB file limit by default, 32 GiB disk quota at most) can run it: only the 16 MiB of capacity markers are ever written
     }
     spit(medium + "/boot/loader.efi", "MZ-interim-loader");
     Json c = jobj();
@@ -121,11 +122,11 @@ struct World {
     cat.set("profiles", ps);
     Disk d;
     d.name = "nda0";
-    d.size = 32 * GIB;
+    d.size = 17 * GIB;
     plan = build_plan(config, d, parse_catalog(cat), info, "amd64", 8 * GIB, root);
     ev = tmpfile();
   }
-  ~World() { if (ev) fclose(ev); }
+  ~World() { if (ev) fclose(ev); std::error_code ec; fs::remove_all(dir, ec); }   // the sparse disk counts against a farmd task's disk quota: one at a time
   std::string events_text() { fflush(ev); rewind(ev); std::string s; char b[4096]; size_t n; while ((n = fread(b, 1, sizeof b, ev)) > 0) s.append(b, n); fseek(ev, 0, SEEK_END); return s; }
   Context ctx(const std::string &machine = "amd64") {
     Context c;
@@ -301,6 +302,69 @@ int main() {
     Runner(c).run(w.plan, true);
     CHECK(w.rec.count_has("gpart-destroy") == 1);   // the disk was not erased again
     CHECK(!exists(state) && exists(w.root + "/boot/efi/EFI/daemonarchy/default"));
+  }
+  {   // cancel (SIGTERM from farmd): the running step ends, the journal keeps what was done and the step that ran; resume undoes it and goes on
+    World w("cancel", "good");
+    std::string state = w.dir + "/state.json";
+    Context c = w.ctx();
+    c.state_path = state;
+    ExecFn inner = c.exec;
+    c.exec = [&](const std::vector<std::string> &argv, const std::string *in) {
+      if (argv.size() > 1 && argv[0] == "zpool" && argv[1] == "create") { request_cancel(); throw StepError("terminated"); }   // the signal arrives during the step
+      inner(argv, in);
+    };
+    bool cancelled = false;
+    std::string step;
+    try { Runner(c).run(w.plan); } catch (const InstallCancelled &e) { cancelled = true; step = e.step; }
+    reset_cancel();
+    std::string ev = w.events_text();
+    CHECK(cancelled && !step.empty() && has(ev, "@@cancelled " + step) && !has(ev, "@@failed"));
+    CHECK(exists(state));
+    Json st = Json::parse(slurp(state));
+    CHECK(st.find("current") && st.at("current").s == step && st.at("done").a.size() > 2);
+    size_t undone_before = w.rec.calls.size();
+    c.exec = inner;
+    Runner(c).run(w.plan, true);
+    CHECK(!exists(state) && exists(w.root + "/boot/efi/EFI/daemonarchy/default"));
+    CHECK(w.rec.calls.size() > undone_before);
+  }
+  {   // cancel between steps, and a rollback of a cancelled install
+    World w("rollback", "good");
+    std::string state = w.dir + "/state.json";
+    Context c = w.ctx();
+    c.state_path = state;
+    request_cancel();
+    bool cancelled = false;
+    try { Runner(c).run(w.plan); } catch (const InstallCancelled &) { cancelled = true; }
+    reset_cancel();
+    CHECK(cancelled && w.rec.calls.empty());
+    ExecFn inner = c.exec;
+    c.exec = [&](const std::vector<std::string> &argv, const std::string *in) {
+      if (!argv.empty() && argv[0] == "pw") { request_cancel(); throw StepError("terminated"); }
+      inner(argv, in);
+    };
+    cancelled = false;
+    try { Runner(c).run(w.plan); } catch (const InstallCancelled &) { cancelled = true; }
+    reset_cancel();
+    CHECK(cancelled && exists(state));
+    c.exec = inner;
+    int n = Runner(c).rollback(w.plan);
+    CHECK(n > 5 && !exists(state) && has(w.events_text(), "@@rolledback"));
+    CHECK(w.rec.flat(w.rec.calls.size() - 1) == "gpart destroy -F nda0");
+    CHECK(Runner(c).rollback(w.plan) == 0);   // nothing left to undo
+  }
+  {   // the real signals set the flag
+    reset_cancel();
+    install_cancel_handlers();
+    CHECK(!cancel_requested());
+    raise(SIGTERM);
+    CHECK(cancel_requested());
+    reset_cancel();
+    raise(SIGINT);
+    CHECK(cancel_requested());
+    reset_cancel();
+    signal(SIGTERM, SIG_DFL);
+    signal(SIGINT, SIG_DFL);
   }
   {   // a state of another plan is not trusted
     World w("other", "good");
