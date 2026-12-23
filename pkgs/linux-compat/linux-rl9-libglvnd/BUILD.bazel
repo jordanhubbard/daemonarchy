@@ -1,0 +1,19 @@
+load("//pkgs/linux-compat:rpm.bzl", "linux_rpm_pkg")
+
+# graphics/linux-rl9-libglvnd 1.3.4 (Rocky Linux 9 RPMs pinned by sha256 in SOURCE.json, amd64). See pkgs/linux-compat/rpm.bzl.
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+linux_rpm_pkg(
+    name = "linux-rl9-libglvnd",
+    origin = "graphics/linux-rl9-libglvnd",
+    rdeps = ["linux_base-rl9", "linux-rl9-xorg-libs"],
+    post = """rm -rf "$L/etc" "$L/usr/share/egl" "$L/usr/share/glvnd"
+for d in usr/lib usr/lib64; do
+    for f in libEGL.so.1 libGL.so.1 libGLESv1_CM.so.1 libGLESv2.so.2 libGLX.so.0 libGLdispatch.so.0 libOpenGL.so.0; do rm -f "$L/$d/$f"; done
+done
+""",
+    version = "1.3.4",
+)
