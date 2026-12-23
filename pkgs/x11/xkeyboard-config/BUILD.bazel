@@ -23,6 +23,8 @@ S="$TMPDIR/s/tree"
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Dxorg-rules-symlinks=true -Dnls=false
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# the installed link names an absolute target; make it relative so the tree has no dangling link
+if [ -L "$STAGE_OUT/usr/share/X11/xkb" ]; then rm "$STAGE_OUT/usr/share/X11/xkb"; ln -s ../xkeyboard-config-2 "$STAGE_OUT/usr/share/X11/xkb"; fi
 # FreeBSD keeps .pc files in libdata/pkgconfig
 for d in lib share; do
     if [ -d "$STAGE_OUT/usr/$d/pkgconfig" ]; then

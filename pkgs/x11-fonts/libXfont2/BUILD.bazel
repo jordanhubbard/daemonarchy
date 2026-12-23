@@ -40,5 +40,5 @@ rm -rf "$TMPDIR"
     srcs = ["@source_refs//:pkgs_x11_fonts_libXfont2_archive", "//build/rules:dep_env.sh"],
     stratum = "app",
     version = "2.0.9",
-    deps = ["//pkgs/x11/xorgproto:xorgproto", "//pkgs/x11/xtrans:xtrans", "//pkgs/x11-fonts/libfontenc:libfontenc", "//pkgs/print/freetype2:freetype2"],
+    deps = ["//pkgs/x11/xorgproto:xorgproto", "//pkgs/x11/xtrans:xtrans", "//pkgs/x11-fonts/libfontenc:libfontenc", "//pkgs/print/freetype2:freetype2", "//pkgs/graphics/png", "//pkgs/devel/libz:root"],
 )

@@ -39,5 +39,5 @@ rm -rf "$TMPDIR"
     srcs = ["@source_refs//:pkgs_x11_libxkbfile_archive", "//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.2.0",
-    deps = ["//pkgs/x11/xorgproto:xorgproto", "//pkgs/x11/libX11:libX11"],
+    deps = ["//pkgs/x11/xorgproto:xorgproto", "//pkgs/x11/libX11:libX11", "//pkgs/x11/libxcb", "//pkgs/x11/libXau", "//pkgs/x11/libXdmcp", "//pkgs/x11/xtrans"],
 )
