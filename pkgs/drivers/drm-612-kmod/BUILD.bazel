@@ -1,0 +1,3 @@
+# Reference component: the freebsd/drm-kmod 6.12.110 tree (drm_v6.12.110_1). nvidia-drm-612-kmod compiles against its
+# LinuxKPI and DRM headers. The drm.ko and driver modules themselves are not imported here yet.
+package(default_visibility = ["//visibility:public"])

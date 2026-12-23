@@ -1,0 +1,179 @@
+load("//build/rules:pkg.bzl", "daemonarchy_pkg")
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+# nvidia-drm.ko, as graphics/nvidia-drm-612-kmod builds it (NVIDIA 595.104.02 against drm-kmod 6.12.110, amd64 only).
+# Vendor sources: the pinned NVIDIA download of SOURCE.json, patched at fetch with the port's patches; the LinuxKPI and DRM
+# headers come from the pinned drm-kmod tree (//pkgs/drivers/drm-612-kmod). Nothing proprietary is committed.
+# Licence of the NVIDIA part: "License For Customer Use of NVIDIA Software"; LICENSE_PERMS dist-mirror pkg-mirror
+# no-dist-sell no-pkg-sell auto-accept (free redistribution, no sale).
+# At run time the module needs drm.ko of drm-612-kmod, which is not imported yet (see docs/roadmap/monorepo-import-status.md).
+
+package(default_visibility = ["//visibility:public"])
+
+NV = "@source_refs//:pkgs_drivers_nvidia_drm_612_kmod"
+
+DRM = "@source_refs//:pkgs_drivers_drm_612_kmod"
+
+VERSION = "595.104.02"
+
+_SRC = [
+    "nvidia-drm.c",
+    "nvidia-drm-drv.c",
+    "nvidia-drm-utils.c",
+    "nvidia-drm-crtc.c",
+    "nvidia-drm-encoder.c",
+    "nvidia-drm-connector.c",
+    "nvidia-drm-gem.c",
+    "nvidia-drm-fb.c",
+    "nvidia-drm-modeset.c",
+    "nvidia-drm-fence.c",
+    "nvidia-drm-helper.c",
+    "nv-kthread-q.c",
+    "nv-pci-table.c",
+    "nvidia-drm-gem-nvkms-memory.c",
+    "nvidia-drm-gem-user-memory.c",
+    "nvidia-drm-gem-dma-buf.c",
+    "nvidia-drm-format.c",
+    "nvidia-drm-os-interface.c",
+    "nvidia-drm-freebsd-lkpi.c",
+]
+
+_GEN = [
+    "g:device_if.h",
+    "g:vnode_if.h",
+    "g:bus_if.h",
+    "g:pci_if.h",
+    "g:pci_iov_if.h",
+    "g:iicbus_if.h",
+    "g:opt_teken.h",
+    "g:opt_splash.h",
+    "g:opt_syscons.h",
+    "g:opt_compat.h",
+    "g:opt_drm.h",
+    "g:opt_vm.h",
+    "g:opt_linuxkpi.h",
+    "g:conftest/headers.h",
+]
+
+# NV_CONFTEST_CFLAGS of the port's Makefile ($XT = the NVIDIA tree, $DK = the drm-kmod tree; the drm-kmod tree is the second firmw_srcs entry)
+_CONF_INCS = [
+    "-I$DK/linuxkpi/bsd/include",
+    "-I$DK/linuxkpi/gplv2/include/",
+    "-I$S/compat/linuxkpi/common/include/",
+    "-I$S/compat/linuxkpi/dummy/include/",
+    "-I$DK/include/",
+    "-I$DK/include/uapi/",
+    "-I$DK/drivers/gpu/",
+    "-I$S/contrib/ck/include",
+]
+
+_CONF_DEFS = [
+    "-D_KERNEL",
+    "-DKLD_MODULE",
+    "-DKBUILD_MODNAME=nvidia-drm",
+    "-DLINUXKPI_PARAM_PREFIX=nvidia_drm_",
+    "-Wno-error=redundant-decls",
+    "-Werror=incompatible-pointer-types",
+    "-DLINUXKPI_VERSION=61200",
+]
+
+# The conftest files (conftest/headers.h, generic.h, functions.h, types.h, macros.h, symbols.h) as the Makefile makes them.
+# Run in $W; conftest.sh writes temporary files next to itself, so it is copied to a scratch directory.
+_CONFTEST = """
+DK="$XT_DRM"
+NVT="$XT"
+CT="$W/ct"
+mkdir -p "$CT" "$W/conftest/header_presence" "$W/bsdsrc"
+ln -sfn "$X/pkgs/sysutils/include" "$W/bsdsrc/include"
+ln -sfn "$S" "$W/bsdsrc/sys"
+ln -sfn "$W/conftest" "$CT/conftest"
+cp "$NVT/src/nvidia-drm/conftest.sh" "$CT/conftest.sh"
+KC=$(awk '/^\\.if/ { exit } /^KCONFIG\\+?=/ { f = 1 } f { l = $0; c = (l ~ /\\\\$/); sub(/\\\\$/, "", l); sub(/^KCONFIG\\+?=/, "", l); print l; if (!c) f = 0 }' "$DK/kconfig.mk" | tr -s ' \\t' '\\n\\n' | grep -v '"' | grep -v "'" | grep -v '^$' | sed 's/^/-DCONFIG_/' | tr '\\n' ' ')
+KC="$KC -DCONFIG_64BIT -DCONFIG_ACPI -DCONFIG_ACPI_SLEEP -DCONFIG_X86 -DCONFIG_X86_PAT -DCONFIG_AS_MOVNTDQA -DCONFIG_COMPAT -DCONFIG_X86_64 -DCONFIG_DRM_AMD_DC_FP"
+CF="@CONF_INCS@ -I. -I$W -I$K -I$W/bsdsrc/sys -I$W/bsdsrc/include @CONF_DEFS@ $KC"
+cd "$CT"
+for h in $(awk '/^  [a-z]/ { print $1 }' "$NVT/src/nvidia-drm/header-presence-tests.mk"); do
+  mkdir -p "$W/conftest/header_presence/$(dirname "$h")"
+  OS=FreeBSD sh ./conftest.sh cc x86_64 "$DK" unused test_kernel_header "$CF" "$h" > "$W/conftest/header_presence/$h.part"
+  cat "$W/conftest/header_presence/$h.part" >> "$W/conftest/headers.h"
+done
+SM="$NVT/src/nvidia-drm/nvidia-drm-sources.mk"
+for k in GENERIC:generic FUNCTION:functions TYPE:types; do
+  tests=$(sed -n "s/^NV_CONFTEST_${k%%:*}_COMPILE_TESTS += *//p" "$SM")
+  OS=FreeBSD sh ./conftest.sh cc x86_64 "$DK" unused compile_tests "$CF" $tests > "$W/conftest/${k##*:}.h"
+done
+: > "$W/conftest/macros.h"
+: > "$W/conftest/symbols.h"
+"""
+
+_CT = _CONFTEST.replace("@CONF_INCS@", " ".join(_CONF_INCS)).replace("@CONF_DEFS@", " ".join(_CONF_DEFS))
+
+kmod(
+    name = "nvidia-drm",
+    srcs = ["x:src/nvidia-drm/" + s for s in _SRC] + _GEN,
+    archs = ["amd64"],
+    copts = [
+        "-Wno-visibility",
+        "-Wno-error=unused-but-set-variable",
+        "-Wno-error=missing-prototypes",
+        "-Wno-error=pointer-arith",
+        "-DNVTYPES_USE_STDINT=1",
+        "-DNV_VERSION_STRING=\"" + VERSION + "\"",
+        "-Wno-cast-qual",
+        "-Wno-incompatible-pointer-types-discards-qualifiers",
+        "-Werror=undef",
+        "-Ipkgs/sysutils/include",
+    ] + _CONF_DEFS + ["-DCONFIG_COMPAT", "-DCONFIG_64BIT", "-DCONFIG_X86_64", "-DCONFIG_X86", "-DCONFIG_ACPI", "-DCONFIG_PCI", "-DCONFIG_DRM_AMD_DC_FP"],
+    ctf = False,
+    local = ["//pkgs/sysutils/include:headers"],
+    firmw_srcs = [NV, DRM],
+    incs = [
+        "-I$XT/src/nvidia-drm",
+        "-I$XT/src/nvidia",
+        "-I$XT/src/common/inc",
+        "-I$W/machine",
+        "-I$S/sys",
+    ] + [i.replace("$DK", "$XT_DRM") for i in _CONF_INCS],
+    gen_rules = {
+        "conftest/headers.h": _CT.replace("$DK", "$XT_DRM"),
+        "opt_linuxkpi.h": ": > opt_linuxkpi.h",
+    },
+    m_files = {
+        "bus_if": "kern/bus_if.m",
+        "device_if": "kern/device_if.m",
+        "iicbus_if": "dev/iicbus/iicbus_if.m",
+        "pci_if": "dev/pci/pci_if.m",
+        "pci_iov_if": "dev/pci/pci_iov_if.m",
+    },
+)
+
+genrule(
+    name = "xorg_conf",
+    outs = ["20-nvidia-drm-outputclass.conf"],
+    cmd = "printf '%s\\n' 'Section \"OutputClass\"' '    Identifier \"nvidia\"' '    MatchDriver \"nvidia-drm\"' '    Driver \"nvidia\"' '    Option \"PrimaryGPU\" \"yes\"' '    ModulePath \"/usr/lib/nvidia/xorg\"' '    ModulePath \"/usr/lib/xorg/modules\"' 'EndSection' > $@",
+)
+
+genrule(
+    name = "license",
+    srcs = [NV],
+    outs = ["licenses/license.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/doc/license.txt) cp $$s $@;; esac; done",
+)
+
+daemonarchy_pkg(
+    name = "nvidia-drm-612-kmod",
+    files = {
+        ":nvidia-drm": "boot/modules:0555",
+        ":xorg_conf": "usr/share/X11/xorg.conf.d:0444",
+        ":license": "usr/share/licenses/nvidia-drm-612-kmod:0444",
+    },
+    kbi_requires = ["//pkgs/kernel/core:kbi"],
+    license_perms = ["dist-mirror", "no-dist-sell", "pkg-mirror", "no-pkg-sell", "auto-accept"],
+    origin = "pkgs/drivers/nvidia-drm-612-kmod",
+    owner = "x11@FreeBSD.org",
+    pname = "nvidia-drm-612-kmod",
+    rdeps = ["nvidia-kmod"],
+    stratum = "kernel",
+    target_compatible_with = ["@platforms//cpu:x86_64"],
+    version = VERSION,
+)
