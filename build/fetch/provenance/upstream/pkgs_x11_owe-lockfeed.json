@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/omacom/owe/tar.gz/v0.2.12",
+ "version": "0.2.12",
+ "license": "MIT",
+ "origin": "x11/owe-lockfeed",
+ "package": "//pkgs/x11/owe-lockfeed",
+ "tarball_sha256": "006332ab4a83ec3285b88eba7e9ce2c395919f24ca17971ec09bb4eb71258e44",
+ "imported_patches": [
+  "patches/patch-qml-plugin_test_lockfeed.cpp"
+ ],
+ "result_digest": "627326a4a1dedacb1b245b098979900535507c5f872269fa3e7d39087f3172e9",
+ "dropped_build_files": []
+}

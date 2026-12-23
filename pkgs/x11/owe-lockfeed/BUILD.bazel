@@ -1,0 +1,34 @@
+# owe-lockfeed 0.2.12: lock screen video feed QML module (Owe.LockFeed) for the owe wallpaper engine; built from owe's qml-plugin subdirectory against Qt 6 base and declarative.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "owe-lockfeed",
+    build_system = "cmake",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/x11/owe-lockfeed/src/qml-plugin"
+cmake -S "$S" -B "$TMPDIR/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_IGNORE_PREFIX_PATH=/usr/local -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(printf %s "$CMAKE_PREFIX_PATH" | tr : \\;)" -DBUILD_TESTING=OFF
+cmake --build "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" cmake --install "$TMPDIR/b"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "x11/owe-lockfeed",
+    owner = "desktop",
+    pname = "owe-lockfeed",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "0.2.12",
+    deps = ["//pkgs/devel/qt6-base:qt6-base", "//pkgs/x11-toolkits/qt6-declarative:qt6-declarative", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/graphics/mesa:mesa", "//pkgs/devel/libz:root", "//pkgs/devel/libzstd:root", "//pkgs/security/openssl:root", "//pkgs/print/freetype2:freetype2", "//pkgs/print/harfbuzz:harfbuzz", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/graphics/png:png", "//pkgs/graphics/jpeg-turbo:jpeg-turbo", "//pkgs/x11/libxkbcommon:libxkbcommon", "//pkgs/devel/dbus:dbus", "//pkgs/x11-toolkits/qt6-shadertools:qt6-shadertools", "//pkgs/devel/qt6-tools:qt6-tools"],
+)
