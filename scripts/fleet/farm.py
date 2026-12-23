@@ -9,7 +9,7 @@ untracked local config (see fleet/farm.example.json); nothing about them is stor
   farm.py CONFIG sync    COMMIT              git archive of COMMIT to every worker
   farm.py CONFIG targets COMMIT              print the sorted target list per ABI
   farm.py CONFIG plan    COMMIT              print each worker's share
-  farm.py CONFIG run     COMMIT [--mode fill|topup|proof] [--worker NAME] [--report FILE]
+  farm.py CONFIG run     COMMIT [--mode fill|topup|proof] [--worker NAME] [--report FILE] [--farmd-only]
   farm.py CONFIG stop    COMMIT              bazel shutdown on every worker
 
 fill:  all workers at once, each with its share, fresh output root, uploads results, ignores cached results.
@@ -225,6 +225,8 @@ def run_one(cfg, worker, commit, run_id, targets, mode, poll):
         cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote("cat > %s/%s" % (rundir, name))]
         subprocess.run(cmd, input=body, text=True, check=True, capture_output=True)
     if not submit_farmd(cfg, worker, rundir, run_id):
+        if cfg.get("farmd_only"):
+            raise RuntimeError("%s: farmd did not take the run and --farmd-only forbids the ssh path" % worker["name"])
         # shell expands $HOME inside run.sh's flags; nohup detaches the build from this ssh session
         rsh(worker, "cd %s && nohup sh run.sh >/dev/null 2>&1 </dev/null & echo started" % rundir)
     while rsh(worker, "test -f %s/done" % rundir, check=False).returncode != 0:
@@ -248,8 +250,11 @@ def main(argv=None):
     ap.add_argument("--report", help="write the JSON report here")
     ap.add_argument("--costs", help="JSON {label substring: relative cost}; default fleet/farm.costs.json")
     ap.add_argument("--poll", type=int, default=30)
+    ap.add_argument("--farmd-only", action="store_true", help="never fall back to the ssh path: a worker whose farmd is unreachable or full fails the run")
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
+    if getattr(a, "farmd_only", False):
+        cfg["farmd_only"] = True
     commit = resolve_commit(a.commit)
     workers = [w for w in cfg["workers"] if not a.worker or w["name"] in a.worker]
     if not workers:
