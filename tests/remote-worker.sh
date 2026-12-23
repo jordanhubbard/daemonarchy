@@ -308,7 +308,17 @@ check "the job keeps running after the client left" test "$(st "$j3")" = running
 
 # --- cancel: TERM, KILL, cleanup hook ---------------------------------------
 # cancel just after a step starts, so it lands mid-step and not on a boundary
-c=$(($(RJ agent status "$j3" | jq -r .run.current_step) + 1))
+# current_step is null between steps: wait for a number before adding to it
+cs=
+i=0
+while [ $i -lt 120 ]; do
+	cs=$(RJ agent status "$j3" | jq -r '.run.current_step // empty')
+	case "$cs" in ''|null|*[!0-9]*) cs= ;; esac
+	[ -n "$cs" ] && break
+	sleep 0.5
+	i=$((i + 1))
+done
+c=$((${cs:-0} + 1))
 wait_step_running "$j3" "$c" 30
 pg=$(cat "$ROOT/jobs/$j3/steps/$c.pgid")
 check "cancel is accepted" sh -c "'$REMOTE' operator cancel '$j3' | grep -q cancelling"
