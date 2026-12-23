@@ -28,6 +28,7 @@ struct Task {
   long long lease_seconds = 0;
   double lease_expires = 0;
   Json usage = Json::object();
+  long submit_uid = -1, submit_gid = -1;   // run_as "submitter": the unix peer the task runs as (internal, never shown)
 
   Json to_json(bool internal = false) const;
   static bool from_json(const Json& j, Task* t);

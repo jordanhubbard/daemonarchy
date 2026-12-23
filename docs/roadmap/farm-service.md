@@ -102,6 +102,17 @@ A job whose workspace directory exists only on some workers needs `--exclude` fo
   argument must be one of `verbs` (letters, digits, `-_.`); every later argument must match `arg_pattern` completely (the pattern
   is the only barrier against option injection: anchor it on what the program may take). Ordinary kinds may use `verbs` too.
   Other kinds still run as the node's `run_as` user.
+- **Submitter kinds.** A kind may say `"run_as": "submitter"`. When farmd runs as root and the client is a unix-socket peer
+  (the kernel-reported uid, never a header) with a uid above 0, the task runs as that user: uid, primary gid and the account's
+  supplementary groups (`getgrouplist`; root's group only if the account has it), `USER` and `LOGNAME` set, `HOME` the account's
+  real home when it exists and belongs to it (otherwise the task's `work` directory), and the same minimal environment as any
+  task (`PATH`, `LANG`, `TMPDIR`, `FARMD_*`; nothing is inherited from farmd). The task directory is chowned to that user at
+  start and stays mode 0700, so another peer can neither read the output through the API (404, as before) nor open the files on
+  disk; the state and `tasks` directories are 0711 (traverse only) whenever a node user or a submitter kind exists. Everyone else
+  keeps the node's `run_as`: a TCP or token client, and a root peer (root is never used implicitly). If the node has no `run_as`
+  those submits get 503, and a peer with no account gets 403. A non-root farmd runs everything as its own user. A task
+  that finds its submitter deleted fails to start. Limits are unchanged, but writes into the real `HOME` are not counted in the task's
+  disk quota. The shipped `bazel`, `cp` and `mkdir` kinds are submitter kinds, so a `make` run by alice builds as alice.
 - **Who may submit one.** Not an anonymous open-farm client and not a token with `"*"`: a token must list the root kind by name in
   its `kinds`; a unix-socket peer that is root or farmd's own user may; any other peer only if the kind's `allow_unix_groups`
   contains one of the peer's groups. Capabilities hide a root kind from clients that may not run it.
@@ -134,8 +145,8 @@ The service listens only on the unix socket `/var/run/farmd/farmd.sock` (0660, g
 a local `make`, `pkg` or install shim, or any user in `wheel`, reaches it with `farmctl`, which uses that socket whenever it exists
 and no endpoint is given (`FARMD_ENDPOINT` wins; `FARMD_SOCKET` names another socket). **Joining a farm is opt-in:** pass
 `--listen HOST:PORT` (or edit `listen`), then list the node in a controller's registry or find it with `fleet discover`; a node
-that listens on TCP is in open mode unless tokens are configured. Ordinary kinds (the `bazel` build job) run as `run_as`
-(`nobody`); the root kinds `dinst-install` and `dinst-pkg` run as root, and `dinst-pkg` can be submitted by `wheel`. Linux hosts get a systemd
+that listens on TCP is in open mode unless tokens are configured. Ordinary kinds (the `bazel` build job) run as the submitting
+user when it comes through the socket and as `run_as` (`nobody`) otherwise; the root kinds `dinst-install` and `dinst-pkg` run as root, and `dinst-pkg` can be submitted by `wheel`. Linux hosts get a systemd
 unit instead (`--init systemd`, the default there: `/etc/systemd/system/farmd.service` from `etc/farmd-system.service`, enabled through
 the `multi-user.target.wants` link, state in `/var/lib/farmd`, `KillMode=process` so running tasks survive a restart, the socket's
 group is `--group` or the first of `wheel` and `sudo`, else the socket is root only). The base closure carries it: the package `//pkgs/core/farmd:farmd_nix` (a root of `profiles/base.manifest.json`) ships the daemon, launcher, `farmctl`, the shipped kinds, a static config `etc/farmd.base.json` (node `@hostname`, which farmd resolves to the short host name; installed as `/etc/farmd/farmd.json`), the rc.d script and `/etc/rc.conf.d/farmd` with `farmd_enable="YES"`, so a base image boots with the farm of one running (a package is files only: the script is for live hosts and other layouts). Not yet: running ordinary kinds as the

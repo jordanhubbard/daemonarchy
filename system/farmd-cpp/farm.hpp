@@ -38,6 +38,7 @@ struct Client {
   std::string name = "anonymous";
   std::set<std::string> scopes{"admin"};
   std::set<std::string> kinds{"*"};
+  long uid = -1;                      // unix-socket peers: the peer uid
   std::set<std::string> root_kinds;   // root kinds this client may submit ("*" for all): unix-socket peers only; a token must name the kind in `kinds`
   bool admin() const { return scopes.count("admin") != 0; }
   bool has_scope(const std::string& s) const { return admin() || scopes.count(s) || (s == "read" && scopes.count("submit")); }

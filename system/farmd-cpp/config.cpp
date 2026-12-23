@@ -179,7 +179,8 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
       if (k.kill_grace < 0 || k.kill_grace > 3600) { if (err) *err = "kind " + kv.first + ": kill_grace_seconds must be 0 to 3600"; return false; }
     }
     std::string ra = kv.second.get("run_as").str();
-    if (!ra.empty() && ra != "root") { if (err) *err = "kind " + kv.first + ": run_as may only be \"root\" (the node's run_as sets the ordinary task user)"; return false; }
+    if (!ra.empty() && ra != "root" && ra != "submitter") { if (err) *err = "kind " + kv.first + ": run_as may only be \"root\" or \"submitter\" (the node's run_as sets the ordinary task user)"; return false; }
+    k.run_as_submitter = ra == "submitter";
     k.run_as_root = ra == "root";
     for (const auto& v : k.verbs) {
       bool good = !v.empty() && v.size() <= 64;

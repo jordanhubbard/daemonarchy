@@ -1,6 +1,7 @@
 {
   "kinds": {
     "cp": {
+      "run_as": "submitter",
       "argv": ["/bin/cp"],
       "description": "copy a tree (the make shim's install targets): cp -R SRC/. DEST/",
       "verbs": ["-R"],
@@ -8,6 +9,7 @@
       "max_args": 3
     },
     "mkdir": {
+      "run_as": "submitter",
       "argv": ["/bin/mkdir"],
       "description": "create a directory tree: mkdir -p DIR",
       "verbs": ["-p"],

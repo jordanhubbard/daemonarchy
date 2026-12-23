@@ -16,6 +16,7 @@ struct Kind {
   std::string arg_pattern, description;
   int max_args = 64;
   std::map<std::string, std::string> env;
+  bool run_as_submitter = false;             // runs as the unix-socket peer that submitted it (farmd root only); other clients get the node run_as
   bool run_as_root = false;                  // runs as root (only when farmd is root); needs verbs + arg_pattern, fixed argv
   std::vector<std::string> verbs;            // when set, the first argument must be one of these words
   std::vector<std::string> allow_unix_groups;  // root kind: unix-socket peers in these groups may submit it (root and farmd's own user always may)
