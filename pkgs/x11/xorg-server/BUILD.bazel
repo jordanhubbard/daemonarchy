@@ -1,7 +1,7 @@
 load("//build/rules:pkg.bzl", "upstream_build")
 
 # xorg-server 21.1.25 (meson, x11-servers/xorg-server, xorg flavour; reference component with the port's FreeBSD patches in patches/).
-# Differences from the port: no libunwind (only server backtraces), paths under the unified /usr and /etc. Xorg.wrap is setuid
+# Differences from the port: no libunwind (only server backtraces), no glamor (it needs libepoxy with GLX; the in-tree libepoxy is built without X11), paths under the unified /usr and /etc. Xorg.wrap is setuid
 # (mode 4555) through the package's modes list. Runtime: xkbcomp and xkeyboard-config for keymaps, mesa for glamor/GLX.
 
 package(default_visibility = ["//visibility:public"])
