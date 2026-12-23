@@ -146,7 +146,9 @@ bool parse_detach_key(const std::string& v, int* out) {
 
 // Maps the library's attach outcome to farmctl's exit codes and prints the final line.
 int attach_task_cli(const FarmClient& c, const std::string& id, const AttachOptions& o) {
-  AttachResult r = attach_task(c, id, o);
+  AttachOptions oo = o;
+  oo.on_cancel = [&id] { fprintf(stderr, "\nfarmctl: cancelling %s ...\n", id.c_str()); };
+  AttachResult r = attach_task(c, id, oo);
   switch (r.outcome) {
     case AttachResult::Detached:
       fprintf(stderr, "%sfarmctl: detached, %s keeps running (farmctl task attach %s)\n", r.tty ? "\r" : "\n", id.c_str(), id.c_str());

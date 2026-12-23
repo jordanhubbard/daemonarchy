@@ -112,6 +112,7 @@ AttachResult attach_task(const FarmClient& c, const std::string& id, const Attac
       Reply cr = c.cancel(id);                      // immediately; a 409 means it already finished
       if (cr.unreachable()) { res.reply = cr; return res; }
       res.cancelling = true;
+      if (o.on_cancel) o.on_cancel();
       cancel_deadline = now() + o.cancel_timeout;
     }
     if (tty.active && !res.cancelling) {

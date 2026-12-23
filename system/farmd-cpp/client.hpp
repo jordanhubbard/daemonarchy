@@ -51,6 +51,7 @@ struct AttachOptions {
   int detach_key = 0x1d;                                 // read from stdin when it is a terminal; 0 disables (Ctrl-] by default)
   double cancel_timeout = 60;                            // seconds to wait for farmd to settle a cancellation
   int poll_ms = 200;
+  std::function<void()> on_cancel;                       // called once, when an interrupt sends the cancel request
   std::function<void(const std::string&)> on_log;        // called with each chunk of the log; default: write to stdout
   bool handle_signals = true;                            // SIGINT/SIGTERM cancel and wait, SIGHUP detaches; handlers are restored on return
 };
