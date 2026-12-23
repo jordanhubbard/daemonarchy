@@ -39,5 +39,5 @@ rm -rf "$TMPDIR"
     srcs = ["@source_refs//:pkgs_graphics_egl_x11_archive", "//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.0.6",
-    deps = ["//pkgs/graphics/libdrm:libdrm", "//pkgs/graphics/eglexternalplatform:eglexternalplatform", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/x11/libX11:libX11", "//pkgs/x11/libxcb:libxcb"],
+    deps = ["//pkgs/graphics/libdrm:libdrm", "//pkgs/graphics/eglexternalplatform:eglexternalplatform", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/x11/libX11:libX11", "//pkgs/x11/libxcb:libxcb", "//pkgs/devel/libpciaccess", "//pkgs/graphics/mesa:mesa"],
 )

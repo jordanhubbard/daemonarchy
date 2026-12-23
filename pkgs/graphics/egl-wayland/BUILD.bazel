@@ -49,5 +49,5 @@ rm -rf "$TMPDIR"
     srcs = ["@source_refs//:pkgs_graphics_egl_wayland_archive", "//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.1.24",
-    deps = ["//pkgs/graphics/libdrm:libdrm", "//pkgs/graphics/wayland:wayland", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/graphics/eglexternalplatform:eglexternalplatform", "//pkgs/graphics/libglvnd:libglvnd"],
+    deps = ["//pkgs/graphics/libdrm:libdrm", "//pkgs/graphics/wayland:wayland", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/graphics/eglexternalplatform:eglexternalplatform", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/devel/libepoll-shim", "//pkgs/devel/libffi", "//pkgs/textproc/expat2", "//pkgs/devel/libpciaccess"],
 )
