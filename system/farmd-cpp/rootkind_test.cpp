@@ -37,6 +37,8 @@ Json with_kind(const std::string& name, const Json& k) {
   return Json(Json::Obj{{"kinds", ks}});
 }
 bool is_root() { return geteuid() == 0; }
+// A root farmd refuses ordinary tasks without a task user, so tests that run ordinary kinds name one.
+Json as_user(Json over = Json::object()) { if (is_root()) over["run_as"] = "nobody"; return over; }
 }  // namespace
 
 TEST(a_root_kind_without_verbs_and_a_pattern_is_refused_at_load) {
@@ -67,7 +69,7 @@ TEST(verbs_and_the_pattern_constrain_every_argument) {
   TmpDir td;
   Json k = Json::object();
   k["argv"] = Json(Json::Arr{Json("/bin/echo")}); k["verbs"] = J("[\"install\",\"remove\"]"); k["arg_pattern"] = Json("[a-z0-9._-]+");
-  Farm f(make_cfg(td.path + "/s", with_kind("pkg", k)));
+  Farm f(make_cfg(td.path + "/s", as_user(with_kind("pkg", k))));
   Json ok = Json(Json::Obj{{"kind", Json("pkg")}, {"args", J("[\"install\",\"gzip\"]")}});
   CHECK_EQ(f.submit(Client{}, ok).get("kind").str(), std::string("pkg"));
   CHECK_EQ(expect_error([&] { f.submit(Client{}, Json(Json::Obj{{"kind", Json("pkg")}, {"args", J("[\"rm\",\"gzip\"]")}})); }).status, 400);
@@ -79,7 +81,7 @@ TEST(verbs_and_the_pattern_constrain_every_argument) {
 
 TEST(root_kinds_need_a_root_farmd_and_are_hidden_from_clients_that_may_not_run_them) {
   TmpDir td;
-  Farm f(make_cfg(td.path + "/s", with_kind("rk", root_kind("/usr/bin/id", "[\"-u\"]", "-u"))));
+  Farm f(make_cfg(td.path + "/s", as_user(with_kind("rk", root_kind("/usr/bin/id", "[\"-u\"]", "-u")))));
   Json spec = Json(Json::Obj{{"kind", Json("rk")}, {"args", J("[\"-u\"]")}});
   if (!is_root()) {
     ApiError e = expect_error([&] { f.submit(f.unix_client(getuid()), spec); });
@@ -134,7 +136,7 @@ TEST(kill_grace_is_per_kind_with_the_node_value_as_the_default) {
   Json quick = kk.get("sh"); quick["kill_grace_seconds"] = 0.3;
   kk["quick"] = quick;
   Json over = Json::object(); over["kinds"] = kk; over["kill_grace"] = 4.0;
-  Farm f(make_cfg(td.path + "/s", over));
+  Farm f(make_cfg(td.path + "/s", as_user(over)));
   f.start_loop();
   Json body = Json(Json::Obj{{"args", J("[\"trap '' TERM; echo up; while :; do sleep 0.1; done\"]")}});
   auto submit = [&](const char* kind) { Json b = body; b["kind"] = kind; return f.submit(Client{}, b).get("id").str(); };
@@ -155,7 +157,7 @@ TEST(the_unix_socket_names_the_peer_needs_no_token_and_tcp_keeps_its_token) {
   { std::ofstream(tokfile) << "throwaway-" << getpid() << "-token\n"; }
   chmod(tokfile.c_str(), 0600);
   Auth auth("", tokfile);
-  Farm f(make_cfg(td.path + "/s"));
+  Farm f(make_cfg(td.path + "/s", as_user()));
   f.set_auth_open(false);
   f.start_loop();
   auto handler = [&](const Request& rq) { return handle_request(f, auth, rq); };
@@ -206,7 +208,7 @@ TEST(the_unix_socket_names_the_peer_needs_no_token_and_tcp_keeps_its_token) {
 
 TEST(the_attach_library_streams_chunks_and_returns_the_final_task) {
   TmpDir td;
-  Farm f(make_cfg(td.path + "/s"));
+  Farm f(make_cfg(td.path + "/s", as_user()));
   Auth auth("", "");
   f.set_auth_open(true);
   f.start_loop();
