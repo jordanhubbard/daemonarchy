@@ -18,7 +18,7 @@ cc_library(
     ],
 )
 
-# Installed as <installer share>/secureboot/maintenance (the installer's secureboot-options and live-post.sh call it).
+# Installed as <installer share>/secureboot/maintenance (the installer's secureboot options call it).
 # openssl, sysctl, kenv, efivar and bectl are base tools looked up on PATH.
 cc_binary(
     name = "maintenance",

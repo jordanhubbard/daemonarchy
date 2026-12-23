@@ -1,5 +1,10 @@
 # Hacking on Daemonarchy
 
+> **1.6.x only (2026-12-23):** the 1.6 image tooling was retired from `main` and exists only on `release/1.6.x`: `build-iso.sh`, `live-post.sh`,
+> `pkg-repo.sh`, `origins.sh`, `test-qemu.sh`, `test-bhyve.sh`, `overlay/`, `native/`, `keys/`, the release-graph scripts and their tests (list:
+> `build/cutover/retire-at-cutover.tsv`). Sections below that describe building, staging or testing the 1.6 images with those files, or
+> `.github/workflows/release-14-controls.yml`, apply to that branch. The procedure for the next release is Bazel and farmd; see `docs/roadmap/`.
+
 This is the guide for people who want to change Daemonarchy, build it themselves, or test and release what they built. [README.md](README.md) says what Daemonarchy is and what is the same as FreeBSD; this page assumes you have read the "Is it still FreeBSD?" section there and want your hands on the source.
 
 If you already hack on FreeBSD, the good news is that you mostly keep your habits. You still edit a source tree and run `make`; you still edit a port and build it. What Daemonarchy adds is a layer of packaging and release machinery around those trees, so the question this page answers first is: *where does my change go, and what do I run to see it on a machine?* The first half of this file is a narrative for that. The second half, starting at [Reference](#reference), is the full runbook with every tool, test and pitfall the project has met; nothing from the old version of this file was dropped.
@@ -451,7 +456,7 @@ topic branch and submit a pull request to the owning integration branch: product
 all changes for all 1.7 and later releases: a change for such a release lands on `main` first and is then
 cherry-picked (`git cherry-pick -x`) onto that release branch. Do not commit to a 1.7 or later release
 branch alone. The exception is 1.6.x (operator, 2026-12-23): it comes only off `release/1.6.x`, where its fixes
-are made directly, and `main` is 1.7 only. Do not push signing keys, private worker evidence or generated images.
+are made directly, and `main` carries only the next release's work. Do not push signing keys, private worker evidence or generated images.
 Upstream FreeBSD or Omarchy fixes are submitted upstream independently of Daemonarchy releases.
 
 ## The upgrade model today

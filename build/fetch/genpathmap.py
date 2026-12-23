@@ -134,8 +134,8 @@ PORT_IN_TREE = {
 }
 # Nix table rows (nix/tables) that name an origin with no port in ports.list: explicit, so the Nix glue can fail on any other missing origin.
 PORT_NOT_IN_LIST = {"sysutils/bhyve-firmware": "table row without a port in ports.list", "x11-fonts/noto-basic": "table row without a port in ports.list"}
-# Out-of-tree kernel modules are drivers (taxonomy category) when the taxonomy map has no row for them.
-PORT_OVERRIDES = [("graphics/*-kmod", "pkgs/drivers")]
+# Out-of-tree kernel modules (graphics/*-kmod are GPU drivers: drivers-gpu) when the taxonomy map has no row for them.
+PORT_OVERRIDES = [("graphics/*-kmod", "pkgs/drivers-gpu")]
 TAXONOMY_MAP = "build/fetch/taxonomy-map.tsv"
 
 

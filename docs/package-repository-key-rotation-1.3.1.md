@@ -8,7 +8,7 @@ Do not replace that feed's catalogues with signatures from the new key.
 
 On 2026-10-24, a separate 4096-bit RSA key was generated on `daemon.local` at
 `/usr/local/etc/daemonarchy/pkg-repo-next.key` with root-only read permission.
-Its public half is [pkg-repo-1.3.1.pub](../keys/pkg-repo-1.3.1.pub).
+Its public half is pkg-repo-1.3.1.pub (on `release/1.6.x`).
 An OpenSSL sign/verify challenge passed on the native host. SHA-256 of the
 public keys in DER form:
 

@@ -4,7 +4,7 @@ This replacement derives from the retained dev4 hardware trace image. It
 repairs loader Lua without rebuilding its kernel, loader, ports or packages.
 It is a hardware experiment image, not a qualified 1.4 release.
 
-The [bounded qualification record](../native/hwtrace/dev5/qualification.json)
+The bounded qualification record (on `release/1.6.x`)
 binds the image, source files, queue and retained VM evidence digests.
 
 ## Exact inputs
@@ -83,7 +83,7 @@ preserved.
 ## USB delivery, October 28 UTC
 
 The coordinator completed the physical write at 00:10:17 UTC. The
-[sanitized delivery record](../native/hwtrace/dev5/usb-delivery.json) binds the
+sanitized delivery record (on `release/1.6.x`) binds the
 exact image and image-length readback SHA-256, both
 `7300f20205e2882c245790e74bded607100460e73236286e0536a4fbd6ce2afe`,
 over 391153152 bytes. This checks the written image prefix, not a claim that

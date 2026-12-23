@@ -6,8 +6,7 @@
   version.py check              fail unless every place that records it agrees
   version.py show --json        {"version": "X.Y.Z"}
 
-VERSION at the repository root is the single source. build-iso.sh reads it for
-the installer's version line and the default image name; literate.project.json
+VERSION at the repository root is the single source; literate.project.json
 carries a copy that `set` keeps in step. Which release is published is a
 different fact, kept in release/current.json by release-current.py.
 """

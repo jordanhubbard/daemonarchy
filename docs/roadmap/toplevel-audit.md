@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goal MONO-001
-- **Completion / archival evidence:** this audit only; nothing has been removed. Removal waits for the decisions at the end.
+- **Completion / archival evidence:** the 1.6-only trees were removed from `main` on 2026-12-23 (operator: "retire the 1.6-only trees now") by `build/cutover/retire_cutover.py --apply`: 301 tracked files in 169 paths. They remain on `release/1.6.x`. Held back, with reasons, in `build/cutover/retire-at-cutover.tsv`: `release/`, `components/` (literate-ai records), the hardware trace image tooling, the boot signing scripts and the release gate.
 - **Method:** on 2026-12-23, for every top-level entry of `main` (at `5c344c7c89` plus the open taxonomy PRs): files tracked, commits that touched it since 1.7 work began (2026-12-16), and the non-documentation files outside the tree that name it (`git grep` outside `docs/`, `verification/`, `pkgs/`, the provenance records and the tree itself). Not done: no build or test was run to prove a tree unused, so "no consumer" means no reference was found, and each retirement must still pass `bazel query //...` and the test suite.
 - **Related:** [monorepo taxonomy](monorepo-taxonomy.md), [monorepo unification plan](monorepo-unification-plan.md)
 
@@ -78,7 +78,7 @@ Not candidates despite being in `scripts/`: `installer-e2e.py` (14 commits since
 - `.worktrees/` holds 104 registered git worktrees (4.7 GB) from 1.6-era agent work; it is git-ignored. Clean ones can be pruned; each has branches
   that are kept. `_build/` and `.artifacts/` are small build debris, also ignored.
 
-## Cut-over worklist
+## Cut-over worklist (done 2026-12-23)
 
 The retire list is data: [`build/cutover/retire-at-cutover.tsv`](../../build/cutover/retire-at-cutover.tsv) (64 paths, 208 tracked files; `release/` is on hold).
 `python3 build/cutover/retire_cutover.py --check` lists every tracked file outside that set that still names one (history in `docs/`, `verification/`
@@ -95,3 +95,13 @@ and the provenance records is not counted; neither is text inside imported third
   (`components`), `build/closure/closure.py`, `build/deps/measure_wrappers.py`, `build/ports/fetch.bzl` (`native`), `.gitignore`.
 
 `--apply` refuses to run while any of these remain.
+
+### What the removal found
+
+- `components/` is not 1.6-only: it holds the literate-ai component records that `build/tests` and `providers.bzl` read, so it is held with the litai work.
+- `build-hwtrace-image.sh`, `tools/hwtrace` and `tests/hwtrace-net.sh` are the hardware bring-up image tooling, held. The boot signing scripts
+  (`resign-boot-bundle.sh`, the Apple firmware importer) and the gate `release-check-1.4.py` named by `literate.release.json` are held with `release/`.
+- `overlay/` was not wholly dead: `sound-cues.lua` moved to `system/installer-ui/`, `brand-daemonarchy.lua` to `secureboot/`, `checkouts.json` to `release/`.
+- A fault in the earlier prune change surfaced: `build/nix/ports/tables/*.bzl` still held the 1,830 pruned wrapper rows, so `bazel query //...` failed in
+  `build/nix/ports`; they are removed. `//...` now resolves 15,771 targets with 0 errors.
+- `build.tests.test_taxonomy` (2 tests), `test_dist_targets` (1) and `test_unified_pipeline` fail the same way before and after this change.

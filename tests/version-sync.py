@@ -25,11 +25,6 @@ class VersionTests(unittest.TestCase):
         shown = json.loads(run("show", "--json").stdout)["version"]
         self.assertEqual(shown, (ROOT / "VERSION").read_text().strip())
 
-    def test_build_iso_takes_version_from_file(self):
-        text = (ROOT / "build-iso.sh").read_text()
-        self.assertIn('"$here/VERSION"', text)
-        self.assertNotIn("pkg query -F \"$daemonarchy_pkg\"", text)
-
     def test_set_updates_both_and_check_catches_drift(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

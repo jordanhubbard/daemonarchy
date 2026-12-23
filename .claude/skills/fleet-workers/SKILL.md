@@ -22,7 +22,7 @@ Operator decision, 2026-12-18: 1.7 workers come from the base image, so they car
 other tools of `profiles/base.packages` from the start. `base_image` in `fleet/config.json` names the release and asset.
 
 1. Download `base_image.asset` (for the worker's architecture) from `base_image.release_tag`, check it against its `.sha256`, decompress it.
-2. Install it unattended with the release's own harness: `ARCH=aarch64 QA_PROFILE=base WORK=DIR SSH_PORT=N sh test-qemu.sh ISO` (omit
+2. Install it unattended with the release's own harness (on `release/1.6.x`: `ARCH=aarch64 QA_PROFILE=base WORK=DIR SSH_PORT=N sh test-qemu.sh ISO`; on `main`: `scripts/installer-e2e.py`) (omit
    `ARCH` for amd64; do not set `INSTALL_PORTS` or `INSTALL_SRC`, the base image has no checkouts repository). The harness installs,
    boots, runs the base checks and powers off. Its disk is `DIR/disk.img`; the test user and password are the harness's.
 3. Copy `disk.img` to the worker's own disk and boot it with `base_image.cpus` and `base_image.memory`, KVM on a matching architecture,

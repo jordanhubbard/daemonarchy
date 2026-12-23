@@ -329,7 +329,7 @@ The changes by component:
   bundle.
 - **The release input graph** gives every unit one architecture. See
   [Architecture variants](release-input-graph.md#architecture-variants) and
-  [`native/release-graph/architectures.json`](../native/release-graph/architectures.json).
+  `native/release-graph/architectures.json` (on `release/1.6.x`).
 
 Portable checks: `bash tests/image-architecture.sh`, `sh tests/package-repository.sh`,
 `python3 tests/release-asset-names.py` and, with the LitAI interpreter,

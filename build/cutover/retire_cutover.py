@@ -27,6 +27,20 @@ def load(root):
     return rows
 
 
+def reviewed(root):
+    """(file, path) pairs a person looked at and found to be the same word, not the same tree (build/cutover/reviewed.tsv)."""
+    out = set()
+    fn = os.path.join(root, "build/cutover/reviewed.tsv")
+    if os.path.exists(fn):
+        with open(fn, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("#") or not line.strip() or line.startswith("file\t"):
+                    continue
+                parts = line.rstrip("\n").split("\t")
+                out.add((parts[0], parts[1]))
+    return out
+
+
 def git(root, *args):
     return subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True, check=True).stdout
 
@@ -39,7 +53,8 @@ def blockers(root, dirs, files, inside):
         parts.append("(%s)[/:]" % "|".join(re.escape(p) for p in sorted(dirs, key=len, reverse=True)))
     if files:
         parts.append("(%s)([^A-Za-z0-9_.+-]|$)" % "|".join(re.escape(p) for p in sorted(files, key=len, reverse=True)))
-    pat = r"(^|[^A-Za-z0-9_./+-])(\./|//)?(%s)" % "|".join(parts)
+    # preceded by nothing path-like, or by a shell variable ($here/overlay/..., "${ROOT}"/keys/...)
+    pat = r"(^|[^A-Za-z0-9_./+-]|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?\"?/)(\./|//)?(%s)" % "|".join(parts)
     excl = [":!" + h for h in HISTORY] + [":!third_party"]
     r = subprocess.run(["git", "-C", root, "grep", "-I", "-o", "--null", "-E", "-e", pat, "--", "."] + excl, capture_output=True, text=True)
     out = {}
@@ -79,6 +94,11 @@ def main(argv=None):
     print("retire: %d paths, %d tracked files; hold: %s" % (len(live), len(inside), ", ".join(hold) or "none"))
     if missing:
         print("not tracked (already gone or misspelt): %s" % ", ".join(missing))
+    ok = reviewed(a.root)
+    for f in list(b):
+        b[f] = {p for p in b[f] if (f, p) not in ok and (f, "*") not in ok and not ((f, "tests/") in ok and p.startswith("tests/"))}
+        if not b[f]:
+            del b[f]
     for f in sorted(b):
         names = sorted(b[f])
         print("BLOCKER %s  names: %s" % (f, ", ".join(names[:4]) + (" ..." if len(names) > 4 else "")))

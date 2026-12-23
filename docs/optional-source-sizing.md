@@ -9,7 +9,7 @@ history explicitly with Git.
 
 ## Current shallow checkout packages (1.6.2 uses the 1.6.1 feed)
 
-The checked-in [catalogue](../overlay/usr/local/share/daemonarchy-installer/checkouts.json)
+The checked-in catalogue (on `release/1.6.x`)
 is byte-identical to the one published with the
 [1.6.1 amd64 checkout feed](https://github.com/jordanhubbard/daemonarchy/releases/tag/checkouts-16-amd64-1.6.1-r4)
 (SHA-256 `885301f2c3211ebe4c069406ac57db2c8419d8c6719f4ee4634db86371cd5bff`).

@@ -33,7 +33,7 @@ ROWS = [
     "x11-fonts/noto-serif-khmer|2.004||x",
     "x11-fonts/noto-serif-telugu|2.005||x",
     "x11-fonts/p5-Font-AFM|1.20_1||x",
-    "x11-fonts/p5-Font-TTF|1.06|devel/p5-IO-String|x",
+    "x11-fonts/p5-Font-TTF|1.06||x",
     "x11-fonts/py-defcon|0.10.2_1||x",
     "x11-fonts/raleway|4.101||",
     "x11-fonts/tamzen|1.11.5||x",

@@ -1,6 +1,0 @@
-#!/usr/local/bin/bash
-# The viewer never installs packages or writes the install's result file.
-# install-screen runs the native progress-dashboard as window 0 of the installer's tmux session when
-# tmux and a capable terminal are present, and directly otherwise.
-set -u
-exec "$BASH" "$(dirname "$0")/install-screen" "$@"

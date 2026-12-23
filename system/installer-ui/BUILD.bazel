@@ -112,12 +112,12 @@ cc_test(
     srcs = ["sound_test.cc"],
     args = [
         "$(location :sound_player)",
-        "$(location //:overlay/usr/local/share/daemonarchy-installer/sound-cues.lua)",
+        "$(location :sound-cues.lua)",
     ],
     copts = ["-std=c++20", "-Wall"],
     data = [
         ":sound_player",
-        "//:overlay/usr/local/share/daemonarchy-installer/sound-cues.lua",
+        "sound-cues.lua",
     ],
     deps = [":sound"],
     linkopts = _LINKOPTS,

@@ -1,5 +1,10 @@
 # Daemonarchy project
 
+> **1.6.x only (2026-12-23):** the 1.6 image tooling was retired from `main` and exists only on `release/1.6.x`: `build-iso.sh`, `live-post.sh`,
+> `pkg-repo.sh`, `origins.sh`, `test-qemu.sh`, `test-bhyve.sh`, `overlay/`, `native/`, `keys/`, the release-graph scripts and their tests (list:
+> `build/cutover/retire-at-cutover.tsv`). Sections below that describe building, staging or testing the 1.6 images with those files, or
+> `.github/workflows/release-14-controls.yml`, apply to that branch. The procedure for the next release is Bazel and farmd; see `docs/roadmap/`.
+
 ## Goals
 
 - **G1 — Install safely:** deliver the Omarchy desktop experience on FreeBSD with

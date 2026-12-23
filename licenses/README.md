@@ -1,5 +1,7 @@
 # Licenses in daemonarchy
 
+> Rows below for `overlay/`, `native/`, `keys/`, `build-iso.sh` and the other trees retired from `main` on 2026-12-23 describe `release/1.6.x`, where they still exist (`build/cutover/retire-at-cutover.tsv`).
+
 This repository is the Daemonarchy installer and is part of the Daemonarchy project. The other repositories are daemonarchy-desktop, daemonarchy-ports, daemonarchy-src and omarchy-freebsd, all under https://github.com/jordanhubbard; the map is in [HACKING.md](../HACKING.md). Daemonarchy-original work is under BSD-2-Clause (see [LICENSE](../LICENSE)). Before this change the repository had no license file except an MIT copy in `pkgs/sysutils/daemonarchy-pkg/LICENSE`.
 
 Daemonarchy-original work carries the license terms only, with no copyright notice. Third-party and upstream-derived components keep the upstream notices, which are retained as their licenses require.

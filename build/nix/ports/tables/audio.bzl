@@ -33,7 +33,7 @@ ROWS = [
     "audio/p5-MP3-Info|1.26||x",
     "audio/pcaudiolib|1.3||x",
     "audio/portmidi|2.0.8_1||x",
-    "audio/py-SoundFile|0.14.0|audio/libsndfile,devel/py-cffi,devel/py-typing-extensions|x",
+    "audio/py-SoundFile|0.14.0|audio/libsndfile|x",
     "audio/py-mpd|0.3.0_2||x",
     "audio/py-mutagen|1.48.1||x",
     "audio/py-resampy|0.4.3_3||x",
