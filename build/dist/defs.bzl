@@ -12,6 +12,8 @@ def _dist_set_impl(ctx):
     dist = ctx.actions.declare_directory(ctx.label.name + "/dist")
     store = ctx.actions.declare_directory(ctx.label.name + "/store")
     report = ctx.actions.declare_file(ctx.label.name + ".report")
+    index = ctx.actions.declare_file(ctx.label.name + ".index.json")   # the package index (with its conflicts list)
+    log = ctx.actions.declare_file(ctx.label.name + ".log")            # what mkindex and mkdist said: conflicts, missing refs, withheld packages
     rows, inputs = [], []
     for p in ctx.attr.pkgs:
         i = p[NixPkgInfo]
@@ -23,13 +25,14 @@ def _dist_set_impl(ctx):
     tools = [ctx.file._mkindex, ctx.file._dist, ctx.file._mkdist, ctx.file._manifest] + ctx.files.manifests
     ctx.actions.run_shell(
         inputs = inputs + [list_file] + tools,
-        outputs = [dist, store, report],
+        outputs = [dist, store, report, index, log],
         mnemonic = "DistSet",
         progress_message = "Packing the %s set %s" % (ctx.attr.manifest, ctx.label.name),
         command = """set -e
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
-python3 {mkindex} --list {lst} --store {store} --index "$W/index.json"
-python3 {mkdist} set {name} --arch {arch} --index "$W/index.json" --out {out} --abi {abi} --dir {profiles} --partial > {report}
+python3 {mkindex} --list {lst} --store {store} --index "$W/index.json" --allow-conflicts 2> {log}
+cp "$W/index.json" {index}
+python3 {mkdist} set {name} --arch {arch} --index "$W/index.json" --out {out} --abi {abi} --dir {profiles} --partial > {report} 2>> {log}
 """.format(
             mkindex = ctx.file._mkindex.path,
             mkdist = ctx.file._mkdist.path,
@@ -40,11 +43,13 @@ python3 {mkdist} set {name} --arch {arch} --index "$W/index.json" --out {out} --
             store = store.path,
             out = dist.path,
             report = report.path,
+            index = index.path,
+            log = log.path,
             profiles = ctx.files.manifests[0].dirname,
         ),
         use_default_shell_env = True,
     )
-    return [DefaultInfo(files = depset([dist, store, report]))]
+    return [DefaultInfo(files = depset([dist, store, report, index, log]))]
 
 dist_set = rule(
     implementation = _dist_set_impl,

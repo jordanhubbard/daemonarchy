@@ -46,7 +46,7 @@ def row_dest(line):
     return None
 
 
-def dedupe(rows):
+def dedupe(rows, allow_conflicts=False):
     """Packages of a world may install the same path (a component moved from the old taxonomy to pkgs/ and left behind, a man page both
     components list). One owner may keep it when every owner installs the same bytes and mode (or the same link): the others stop
     installing it. Returns ``({ref: set of dests it skips}, [conflicts])``; a conflict is a path with different content, which no set can carry."""
@@ -70,7 +70,8 @@ def dedupe(rows):
             continue
         if any(sig != o[0][1] for _r, sig in o):
             conflicts.append("%s: %s" % (d, ", ".join(r for r, _s in o)))
-            continue
+            if not allow_conflicts:
+                continue
         for r, _s in o[1:]:
             skip.setdefault(r, set()).add(d)
     return skip, sorted(conflicts)
@@ -102,13 +103,15 @@ def copy_tree(src, dst, links=frozenset(), skip=frozenset()):
     return h
 
 
-def build(rows, store, world=None):
+def build(rows, store, world=None, allow_conflicts=False):
     """Make the store directories; return the index dict."""
     dist = load_dist()
     os.makedirs(store, exist_ok=True)
     provided, pkgs = {}, {}
-    skips, conflicts = dedupe(rows)
-    if conflicts:
+    skips, conflicts = dedupe(rows, allow_conflicts)
+    if conflicts and allow_conflicts:
+        print("mkindex: %d paths are installed by several packages with different content; the first keeps each:\n  %s" % (len(conflicts), "\n  ".join(conflicts)), file=sys.stderr)
+    elif conflicts:
         raise SystemExit("mkindex: %d paths are installed by more than one package with different content:\n  %s" % (len(conflicts), "\n  ".join(conflicts[:40])))
     for ref, pname, version, tree, manifest, needs, provides, *_ in rows:
         for so in lines(provides):
@@ -141,7 +144,8 @@ def build(rows, store, world=None):
             pkgs[ref]["license_perms"] = words
     for entry in pkgs.values():   # an edge to a package that had nothing left of its own is not an edge
         entry["requires"] = [r for r in entry["requires"] if r in pkgs]
-    return {"format": INDEX_FORMAT, "world": sorted(w for w in (world if world is not None else pkgs) if w in pkgs), "packages": pkgs}
+    out_conflicts = {c.split(": ")[0]: c.split(": ", 1)[1].split(", ") for c in conflicts}
+    return {"format": INDEX_FORMAT, **({"conflicts": out_conflicts} if out_conflicts else {}), "world": sorted(w for w in (world if world is not None else pkgs) if w in pkgs), "packages": pkgs}
 
 
 def main(argv=None):
@@ -150,12 +154,13 @@ def main(argv=None):
     ap.add_argument("--store", required=True)
     ap.add_argument("--index", required=True)
     ap.add_argument("--world", action="append", default=None)
+    ap.add_argument("--allow-conflicts", action="store_true", help="a path with different content in several packages goes to the first and is listed, not refused")
     a = ap.parse_args(argv)
     rows = [tuple(l.split("\t")) for l in lines(a.list)]
     for r in rows:
         if len(r) not in (7, 8):
             raise SystemExit("mkindex: %s: expected 7 or 8 tab-separated fields: %r" % (a.list, r))
-    idx = build(rows, a.store, a.world)
+    idx = build(rows, a.store, a.world, a.allow_conflicts)
     with open(a.index, "w", encoding="utf-8") as f:
         json.dump(idx, f, indent=1, sort_keys=True)
         f.write("\n")

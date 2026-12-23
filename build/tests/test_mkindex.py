@@ -77,6 +77,9 @@ class MkIndexTest(unittest.TestCase):
         with self.assertRaises(SystemExit) as cm:
             mkindex.build(rows, os.path.join(d, "store3"))
         self.assertIn("usr/share/x", str(cm.exception))
+        idx = mkindex.build(rows, os.path.join(d, "store4"), allow_conflicts=True)   # the first keeps it, and the index lists the conflict
+        self.assertEqual(list(idx["packages"]), ["bazel://p:dupa", "bazel://p:dupb"][:1])
+        self.assertEqual(idx["conflicts"], {"usr/share/x": ["bazel://p:dupa", "bazel://p:dupb"]})
 
     def test_artifact_links_are_followed(self):
         """Bazel hands a directory artifact over as links to its files: those are copied, only install.list's `s` rows stay links."""
