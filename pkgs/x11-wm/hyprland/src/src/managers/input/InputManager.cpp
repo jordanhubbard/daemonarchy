@@ -37,12 +37,12 @@
 
 #include "../../pointer/PointerManager.hpp"
 #include "../../pointer/PointerController.hpp"
-#include "../../managers/SeatManager.hpp"
-#include "../../managers/KeybindManager.hpp"
-#include "../../managers/fullscreen/FullscreenController.hpp"
+#include "../SeatManager.hpp"
+#include "../KeybindManager.hpp"
+#include "../fullscreen/FullscreenController.hpp"
 
-#include "../../managers/EventManager.hpp"
-#include "../../managers/permissions/DynamicPermissionManager.hpp"
+#include "../EventManager.hpp"
+#include "../permissions/DynamicPermissionManager.hpp"
 #include "../../state/MonitorState.hpp"
 #include "../../state/MonitorLayoutController.hpp"
 

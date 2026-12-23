@@ -12,7 +12,7 @@
 #include "ExtractMode.h"
 #include "Property.h"
 
-#include "../Common/LoadCodecs.h"
+#include "LoadCodecs.h"
 
 namespace NExtractOutDirMode {
 enum EEnum

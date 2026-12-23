@@ -10,8 +10,8 @@
 #include "../../../Windows/PropVariant.h"
 #include "../../../Windows/PropVariantConv.h"
 
-#include "../Common/ExtractingFilePath.h"
-#include "../Common/HashCalc.h"
+#include "ExtractingFilePath.h"
+#include "HashCalc.h"
 
 #include "Extract.h"
 #include "SetProperties.h"

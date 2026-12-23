@@ -1,6 +1,6 @@
 #include "ViewQuery.hpp"
 #include "ViewStateTracker.hpp"
-#include "../state/FocusState.hpp"
+#include "FocusState.hpp"
 #include "../view/LayerSurface.hpp"
 #include "../view/WLSurface.hpp"
 #include "../view/Window.hpp"

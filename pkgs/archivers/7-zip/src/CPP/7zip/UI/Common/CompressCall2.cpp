@@ -6,16 +6,16 @@
 
 #include "../../../Common/MyException.h"
 
-#include "../../UI/Common/EnumDirItems.h"
+#include "EnumDirItems.h"
 
-#include "../../UI/FileManager/LangUtils.h"
+#include "../FileManager/LangUtils.h"
 
-#include "../../UI/GUI/BenchmarkDialog.h"
-#include "../../UI/GUI/ExtractGUI.h"
-#include "../../UI/GUI/UpdateGUI.h"
-#include "../../UI/GUI/HashGUI.h"
+#include "../GUI/BenchmarkDialog.h"
+#include "../GUI/ExtractGUI.h"
+#include "../GUI/UpdateGUI.h"
+#include "../GUI/HashGUI.h"
 
-#include "../../UI/GUI/ExtractRes.h"
+#include "../GUI/ExtractRes.h"
 
 #include "CompressCall.h"
 

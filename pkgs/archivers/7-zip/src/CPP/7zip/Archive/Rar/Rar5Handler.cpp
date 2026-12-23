@@ -30,13 +30,13 @@
 
 #include "../../Crypto/Rar5Aes.h"
 
-#include "../../Archive/Common/FindSignature.h"
-#include "../../Archive/Common/ItemNameUtils.h"
-#include "../../Archive/Common/HandlerOut.h"
+#include "../Common/FindSignature.h"
+#include "../Common/ItemNameUtils.h"
+#include "../Common/HandlerOut.h"
 
-#include "../../Archive/HandlerCont.h"
+#include "../HandlerCont.h"
 
-#include "../../Archive/Rar/RarVol.h"
+#include "RarVol.h"
 #include "Rar5Handler.h"
 
 using namespace NWindows;

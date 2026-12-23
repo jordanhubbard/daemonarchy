@@ -12,7 +12,7 @@
 #include "../Explorer/RegistryContextMenu.h"
 #include "../Explorer/resource.h"
 
-#include "../FileManager/PropertyNameRes.h"
+#include "PropertyNameRes.h"
 
 #include "../GUI/ExtractDialogRes.h"
 

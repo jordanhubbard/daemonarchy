@@ -35,7 +35,7 @@
 #ifndef _INFOSINK_INCLUDED_
 #define _INFOSINK_INCLUDED_
 
-#include "../Include/Common.h"
+#include "Common.h"
 #if __has_include(<filesystem>)
 #include <filesystem>
 #endif

@@ -14,7 +14,7 @@ load("//build:lib.bzl", "shared_link")
 # opensolaris compat headers.
 HDRS = [
     "//pkgs/kernel/core/contrib/openzfs:hdrs",
-    "//pkgs/drivers/zfs:hdrs",
+    "//pkgs/filesystems/zfs-kmod:hdrs",
     "//pkgs/filesystems/compat/opensolaris/include:hdrs",
     "//pkgs/kernel/core:rpc_hdrs",
 ]

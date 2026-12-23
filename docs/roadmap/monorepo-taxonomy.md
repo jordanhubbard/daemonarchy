@@ -34,7 +34,7 @@ The base set is the 62 FreeBSD ports categories (`ports-mgmt` excluded: 1.7 has 
 | New category | Holds | Why it is not an existing category |
 |---|---|---|
 | `kernel` | the FreeBSD kernel, the Linux ABI layer, LinuxKPI (3 components today) | ports have no operating-system kernel; `sysutils` would bury the most important component |
-| `drivers` | loadable kernel modules and out-of-tree kmods (ports `graphics/*-kmod` land here) | ports treat kmods as ordinary ports in the category of what they serve; for this product a driver is a kernel-side artifact with its own review and signing path |
+| `drivers-<class>` | hardware loadable kernel modules and out-of-tree kmods, by device class: `drivers-net`, `-wireless`, `-storage`, `-gpu`, `-input`, `-serial`, `-sound`, `-bus`, `-rdma`, `-virt`, `-crypto`, `-platform` | ports treat kmods as ordinary ports in the category of what they serve; for this product a driver is a kernel-side artifact, and a hyphenated class keeps `pkgs/<category>/<name>` (the ports tree does the same with `x11-fonts`, `net-mgmt`). `pkgs/drivers` itself now holds only the shared kmod build rules |
 | `boot` | EFI, secure boot, boot-time tools and their libraries | the daemonarchy boot path replaces the loader (BOOT-001); it is reviewed as a unit |
 | `libc` | the C runtime closure: libc, libsys, csu, libthr, libm, rtld, locale, libutil, libnv, libsbuf, libxo | ports `devel` holds libraries by subject; these are the ABI every program links and carry the symbol-version policy |
 | `toolchain` | compilers, C++ runtime, elftoolchain (ar, nm, strings...), binary inspection | ports split these between `lang` and `devel`; in the base they are one bootstrap unit |
@@ -114,6 +114,24 @@ Applied on a FreeBSD amd64 builder (Bazel 9.3.3) in a fresh clone of main, after
 - Compile comparison, before and after: 2,221 `cc_binary`/`cc_library` targets of `//pkgs/...`, 27,500 of 30,188 actions run (the rest are clang C++ files) with the same 41 failing packages on both sides; `//build/tests:all //tests:all` fail only where they failed before.
 - What the text rewrite alone missed, found by those builds and now handled by the tool or fixed by hand: relative `../../../third_party/x` paths and `#include "../../../kernel/core/..."` lines (rewritten against the file's old and new directory), `-I`, `$(BINDIR)/` and `strip_include_prefix` spellings of a component, `@freebsd_sysroot//:tree/<path>` labels, paths built from adjacent string literals (`ws.get_child("kernel", "core", ...)`, `ROOT / "system" / "installer"`), `parents[2]` and `".."` counts in files whose depth changed (daemonarchy-install, daemonarchy-pkg), and `//:apps/...` root-package file labels (the root package does not export `pkgs/**`; daemonarchy-pkg now has its own package). `--check` lists the literal-path and `//:pkgs/` cases.
 - `common --symlink_prefix=/` is in `.bazelrc`: build and test work and the checkout stays clean.
+
+### Drivers by device class (operator, 2026-12-23)
+
+`pkgs/drivers/<module>` held 457 loadable kernel modules in one flat directory. They are regrouped by what they do, classified in
+[`build/fetch/driver-classes.tsv`](../../build/fetch/driver-classes.tsv) and applied by `build/fetch/regroup_drivers.py` through
+`rename_taxonomy.py --map`; the rename is recorded in [taxonomy-map.tsv](../../build/fetch/taxonomy-map.tsv).
+
+- Hardware goes to a device-class category: `drivers-net` 78, `drivers-wireless` 52, `drivers-platform` 53, `drivers-storage` 47, `drivers-bus` 20,
+  `drivers-gpu` 17, `drivers-crypto` 16, `drivers-serial` 14, `drivers-rdma` 12, `drivers-input` 6, `drivers-virt` 3, `drivers-sound` 2.
+  The class is a hyphenated category and not a nested directory, so every component is still `pkgs/<category>/<name>` and `//pkgs/drivers-net/em`
+  has the same shape as any other label.
+- A module with no hardware reuses the category of what it provides: file systems to `filesystems` (27), kernel security (MAC, crypto
+  framework, kernel RNG, ACLs) to `security` (31), the network stack, firewalls and pseudo-interfaces to `net` (56), the Linux ABI to
+  `linux-compat` (7), kernel services to `sysutils`, and so on.
+- A module that shares a name with a userland component of its category takes the ports kmod suffix: `filesystems/zfs-kmod`,
+  `net/pf-kmod`, `net/ipfw-kmod`, `net/libalias-kmod`, `sysutils/filemon-kmod`, `sysutils/dtrace-kmod`, `archivers/xz-kmod`.
+- Chosen by judgment where the name does not say: `ti` is the Alteon Tigon NIC (`drivers-net`), `s3` and `x86bios` are video (`drivers-gpu`),
+  `geom`, `cam` and `md` are the storage framework (`drivers-storage`), `hwpmc` and `pt` are CPU performance hardware (`drivers-platform`).
 
 ### Pruned wrappers removed (operator, 2026-12-23)
 

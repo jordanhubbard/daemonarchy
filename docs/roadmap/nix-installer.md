@@ -332,7 +332,7 @@ Not done: the interactive installer has no migration front end (the verb is a co
 
 ## Licence limits on media and caches (operator decision 2026-12-23)
 
-Ports carry `LICENSE_PERMS` words into the package metadata (`license_perms`: `pkgs/x11/nvidia-driver`, `pkgs/drivers/nvidia-kmod`, `nvidia-drm-612-kmod` and `linux-nvidia-libs` have `dist-mirror no-dist-sell pkg-mirror no-pkg-sell auto-accept`). What the build and the installer do with them:
+Ports carry `LICENSE_PERMS` words into the package metadata (`license_perms`: `pkgs/x11/nvidia-driver`, `pkgs/drivers-gpu/nvidia-kmod`, `nvidia-drm-612-kmod` and `linux-nvidia-libs` have `dist-mirror no-dist-sell pkg-mirror no-pkg-sell auto-accept`). What the build and the installer do with them:
 
 - **`no-pkg-mirror` / `no-dist-mirror` (no redistribution).** `build/closure/mkdist.py set|apps` leave these packages out of a set unless `--include-restricted` (a private set, named `-private`, for the builder's own storage). The set's signed manifest says what it left out: `"license": {"withheld": [{"ref", "name"}], "no_sell": [refs]}`. An application whose whole closure is restricted is left out of `apps.json` and named in its top-level `"withheld"`. `mkdist.py restricted --index FILE` prints the store names that a cache publisher or a medium builder must not copy (`--no-sell` lists the other kind). An index entry gets the words from the `license_perms` of `nix_install` (eighth column of `mkindex.py`'s list, by `dist_set`), or from `no_redistribute` / `no_sell` ref lists in the index itself.
 - **`no-pkg-sell` / `no-dist-sell`.** Packed (they may be mirrored free) and marked: `license.no_sell` in the set manifest and `"no_sell": true` on the `apps.json` entry, so release metadata shows what must not be sold.

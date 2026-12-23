@@ -1,7 +1,7 @@
 #include "PluginAPI.hpp"
 #include "../Compositor.hpp"
 #include "../debug/HyprCtl.hpp"
-#include "../plugins/PluginSystem.hpp"
+#include "PluginSystem.hpp"
 #include "../managers/eventLoop/EventLoopManager.hpp"
 #include "../config/legacy/ConfigManager.hpp"
 #include "../config/lua/ConfigManager.hpp"

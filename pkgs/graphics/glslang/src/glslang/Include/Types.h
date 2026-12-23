@@ -40,8 +40,8 @@
 #ifndef _TYPES_INCLUDED
 #define _TYPES_INCLUDED
 
-#include "../Include/Common.h"
-#include "../Include/BaseTypes.h"
+#include "Common.h"
+#include "BaseTypes.h"
 #include "../Public/ShaderLang.h"
 #include "arrays.h"
 #include "SpirvIntrinsics.h"

@@ -22,7 +22,7 @@ kmod(
         "g:sdio_if.h",
     ],
     archs = ["amd64"],
-    incs = ["-Ipkgs/drivers/if_brcmfmac", "-Ipkgs/drivers/if_brcmfmac/src"],
+    incs = ["-Ipkgs/drivers-wireless/if_brcmfmac", "-Ipkgs/drivers-wireless/if_brcmfmac/src"],
     local = glob(["src/*"]),
     m_files = {
         "bus_if": "kern/bus_if.m",

@@ -5,8 +5,8 @@
 #include <typeinfo>
 #include <hyprlang.hpp>
 #include "../macros.hpp"
-#include "../config/shared/complex/ComplexDataType.hpp"
-#include "../config/shared/Types.hpp"
+#include "shared/complex/ComplexDataType.hpp"
+#include "shared/Types.hpp"
 
 // Welcome to wonky fucking pointer + type hell
 // Enjoy your stay

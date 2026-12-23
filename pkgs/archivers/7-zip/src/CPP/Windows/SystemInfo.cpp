@@ -91,7 +91,7 @@ static unsigned long MY_getauxval(int aux)
 #endif // !defined(_AIX)
 
 #ifdef __linux__
-#include "../Windows/FileIO.h"
+#include "FileIO.h"
 #endif
 
 #endif // WIN32

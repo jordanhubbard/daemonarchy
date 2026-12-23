@@ -2,7 +2,7 @@
 
 #include "../../../../Compositor.hpp"
 #include "../../../../output/Monitor.hpp"
-#include "../../../../managers/input/InputManager.hpp"
+#include "../../InputManager.hpp"
 #include "../../../../state/MonitorState.hpp"
 #include <hyprutils/string/Numeric.hpp>
 

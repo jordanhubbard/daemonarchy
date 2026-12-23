@@ -1,7 +1,7 @@
 #include "SyncReleaser.hpp"
 #include "SyncTimeline.hpp"
 #include "../../render/OpenGL.hpp"
-#include "../../helpers/Drm.hpp"
+#include "../Drm.hpp"
 
 using namespace Hyprutils::OS;
 

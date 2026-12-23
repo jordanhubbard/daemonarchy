@@ -31,7 +31,7 @@ zfs_lib(
         "-DHAVE_ISSETUGID",
         "-DIN_BASE",
         "-include",
-        "pkgs/drivers/zfs/zfs_config.h",
+        "pkgs/filesystems/zfs-kmod/zfs_config.h",
     ],
     shared_deps = [
         "//pkgs/filesystems/libavl:libavl.so.2",

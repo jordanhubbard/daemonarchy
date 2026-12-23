@@ -6,9 +6,9 @@
 #include "../render/Renderer.hpp"
 #include "../desktop/state/FocusState.hpp"
 #include "../desktop/view/SessionLock.hpp"
-#include "../managers/SeatManager.hpp"
-#include "../managers/input/InputManager.hpp"
-#include "../managers/eventLoop/EventLoopManager.hpp"
+#include "SeatManager.hpp"
+#include "input/InputManager.hpp"
+#include "eventLoop/EventLoopManager.hpp"
 #include "../state/MonitorState.hpp"
 #include <algorithm>
 #include <ranges>

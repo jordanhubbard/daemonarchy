@@ -11,10 +11,10 @@ import gen_nix_components as g  # noqa: E402
 
 class RenderTest(unittest.TestCase):
     def test_layouts_by_kind(self):
-        labels = ["//pkgs/drivers/aac:aac", "//pkgs/core/foo:foo", "//pkgs/libs/libbar:libbar.so.1", "//pkgs/x/weird:w"]
+        labels = ["//pkgs/drivers-storage/aac:aac", "//pkgs/core/foo:foo", "//pkgs/libs/libbar:libbar.so.1", "//pkgs/x/weird:w"]
         kinds = {labels[0]: "kmod_rule", labels[1]: "cc_binary", labels[2]: "cc_binary", labels[3]: "other_rule"}
         text, skipped = g.render(labels, kinds, set())
-        self.assertIn('"//pkgs/drivers/aac:aac": "boot/modules:555"', text)
+        self.assertIn('"//pkgs/drivers-storage/aac:aac": "boot/modules:555"', text)
         self.assertIn('"//pkgs/core/foo:foo": "usr/bin:555"', text)
         self.assertIn('"//pkgs/libs/libbar:libbar.so.1": "usr/lib:444"', text)
         self.assertEqual(skipped, ["//pkgs/x/weird:w"])

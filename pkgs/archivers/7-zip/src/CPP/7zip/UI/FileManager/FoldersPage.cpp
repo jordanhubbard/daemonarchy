@@ -5,9 +5,9 @@
 #include "FoldersPageRes.h"
 #include "FoldersPage.h"
 
-#include "../FileManager/BrowseDialog.h"
-#include "../FileManager/HelpUtils.h"
-#include "../FileManager/LangUtils.h"
+#include "BrowseDialog.h"
+#include "HelpUtils.h"
+#include "LangUtils.h"
 
 using namespace NWindows;
 

@@ -9,9 +9,9 @@
 #include "../../../../managers/fullscreen/FullscreenController.hpp"
 #include "../../../../managers/fullscreen/handler/FullscreenHandler.hpp"
 
-#include "../../../../layout/algorithm/tiled/scrolling/ScrollingFullscreenHandler.hpp"
-#include "../../../../layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp"
-#include "../../../../layout/target/WindowGroupTarget.hpp"
+#include "ScrollingFullscreenHandler.hpp"
+#include "ScrollingAlgorithm.hpp"
+#include "../../../target/WindowGroupTarget.hpp"
 #include "../../../../config/supplementary/propRefresher/PropRefresher.hpp"
 #include <hyprutils/utils/ScopeGuard.hpp>
 #include <optional>

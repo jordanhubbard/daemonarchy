@@ -40,8 +40,8 @@ zfs_prog(
         "-DHAVE_ISSETUGID",
         "-DHAVE_EXECVPE",
         "-include",
-        "pkgs/drivers/zfs/zfs_config.h",
-        "-Ipkgs/drivers/zfs",
+        "pkgs/filesystems/zfs-kmod/zfs_config.h",
+        "-Ipkgs/filesystems/zfs-kmod",
         "-std=gnu++17",
     ],
     shared_deps = [

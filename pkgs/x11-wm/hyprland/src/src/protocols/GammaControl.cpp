@@ -2,7 +2,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include "../output/Monitor.hpp"
-#include "../protocols/core/Output.hpp"
+#include "core/Output.hpp"
 #include "../render/Renderer.hpp"
 using namespace Hyprutils::OS;
 

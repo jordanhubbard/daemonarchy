@@ -11,7 +11,7 @@
 #include <qtclasshelpermacros.h>
 #include <qtmetamacros.h>
 
-#include "../core/popupanchor.hpp"
+#include "popupanchor.hpp"
 #include "qsmenu.hpp"
 
 namespace qs::menu::platform {

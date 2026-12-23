@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Writes pkgs/drivers/drm-612-kmod/BUILD.bazel (kmod() calls) from the Makefiles of the pinned freebsd/drm-kmod tree, without running make.
+"""Writes pkgs/drivers-gpu/drm-612-kmod/BUILD.bazel (kmod() calls) from the Makefiles of the pinned freebsd/drm-kmod tree, without running make.
 
     gen_drm_kmod.py SYSROOT DRMTREE MODULE... > BUILD.bazel
     gen_drm_kmod.py SYSROOT DRMTREE --show MODULE...
 
 SYSROOT is a directory that holds sys/ (pkgs/kernel/core linked as sys), DRMTREE the unpacked drm-kmod tree (the reference component
-pkgs/drivers/drm-612-kmod). It reuses gen_kmod.py's static reader of make (.if/.for/.include, :M/:S/:C modifiers) with the drm-kmod tree
+pkgs/drivers-gpu/drm-612-kmod). It reuses gen_kmod.py's static reader of make (.if/.for/.include, :M/:S/:C modifiers) with the drm-kmod tree
 mounted at the virtual path /usr/drm-kmod; sources found there become `x:<path below the tree>` entries and flags name it as $XT.
 Only amd64 is generated (the drm-612-kmod port builds the full KMS set on amd64 only). What it cannot read it reports as unsupported.
 """
@@ -315,7 +315,7 @@ def main():
             return "".join('            ":%s": "boot/modules:0555",\n' % n for n in names if sel(n))
         out.append('daemonarchy_pkg(\n    name = "drm-612-kmod",\n    files = select({\n        "@platforms//cpu:aarch64": {\n' + files(lambda n: n in BOTH)
                    + '        },\n        "//conditions:default": {\n' + files(lambda n: True) + '        },\n    }),\n'
-                   '    kbi_requires = ["//pkgs/kernel/core:kbi"],\n    origin = "pkgs/drivers/drm-612-kmod",\n'
+                   '    kbi_requires = ["//pkgs/kernel/core:kbi"],\n    origin = "pkgs/drivers-gpu/drm-612-kmod",\n'
                    '    owner = "x11@FreeBSD.org",\n    pname = "drm-612-kmod",\n    stratum = "kernel",\n    version = "6.12.110",\n)\n')
         sys.stdout.write("\n".join(out))
 

@@ -82,7 +82,7 @@ class GenTests(unittest.TestCase):
         self.assertEqual(self.dest(gp.PORTS, "net/ifconfig/"), "pkgs/net/ifconfig-net/")
 
     def test_kmod_ports_are_drivers(self):
-        self.assertEqual(self.dest(gp.PORTS, "graphics/nvidia-kmod/"), "pkgs/drivers/nvidia-kmod/")
+        self.assertEqual(self.dest(gp.PORTS, "graphics/nvidia-kmod/"), "pkgs/drivers-gpu/nvidia-kmod/")
 
     def test_pkg_mgmt_dropped(self):
         self.assertNotIn((gp.PORTS, "ports-mgmt/pkg/"), self.rules)

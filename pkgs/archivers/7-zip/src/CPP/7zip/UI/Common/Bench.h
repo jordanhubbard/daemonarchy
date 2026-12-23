@@ -6,7 +6,7 @@
 #include "../../../Windows/System.h"
 
 #include "../../Common/CreateCoder.h"
-#include "../../UI/Common/Property.h"
+#include "Property.h"
 
 UInt64 Benchmark_GetUsage_Percents(UInt64 usage);
 

@@ -10,8 +10,8 @@
 #include "../../IPassword.h"
 #include "../../ICoder.h"
 
-#include "../Common/UpdatePair.h"
-#include "../Common/UpdateProduce.h"
+#include "UpdatePair.h"
+#include "UpdateProduce.h"
 
 #include "OpenArchive.h"
 

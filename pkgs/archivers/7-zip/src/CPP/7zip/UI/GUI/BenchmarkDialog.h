@@ -4,7 +4,7 @@
 #define ZIP7_INC_BENCHMARK_DIALOG_H
 
 #include "../../Common/CreateCoder.h"
-#include "../../UI/Common/Property.h"
+#include "../Common/Property.h"
 
 const UInt32 k_NumBenchIterations_Default = 10;
 

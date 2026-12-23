@@ -5,7 +5,7 @@
 #include "../../C/CpuArch.h"
 #include "../../C/XzCrc64.h"
 
-#include "../Common/MyCom.h"
+#include "MyCom.h"
 
 #include "../7zip/Common/RegisterCodec.h"
 
