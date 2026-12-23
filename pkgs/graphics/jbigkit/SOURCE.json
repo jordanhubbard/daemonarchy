@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://www.cl.cam.ac.uk/~mgk25/download/jbigkit-2.1.tar.gz",
+ "sha256": "de7106b6bfaf495d6865c7dd7ac6ca1381bd12e0d81405ea81e7f2167263d932",
+ "strip_prefix": "jbigkit-2.1",
+ "version": "2.1",
+ "license": "GPL-2.0-or-later",
+ "origin": "graphics/jbigkit",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-libjbig_Makefile",
+  "patches/patch-Makefile",
+  "patches/patch-pbmtools_Makefile",
+  "patches/patch-warnings"
+ ],
+ "bazel_archive": true,
+ "result_digest": "b2ecf839d1966e0ceb67653bcd794b60df4fc3388cdc1daadb4aff0ebf6a9112"
+}

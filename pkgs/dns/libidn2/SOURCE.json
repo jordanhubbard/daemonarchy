@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://ftpmirror.gnu.org/libidn/libidn2-2.3.8.tar.gz",
+ "sha256": "f557911bf6171621e1f72ff35f5b1825bb35b52ed45325dcdee931e5d3c0787a",
+ "strip_prefix": "libidn2-2.3.8",
+ "version": "2.3.8",
+ "license": "GPL-2.0-or-later",
+ "origin": "dns/libidn2",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-config.h.in"
+ ],
+ "bazel_archive": true,
+ "result_digest": "862ba71498de87d71d6487ade5d9e037ee3c7b92a28c8ef21661bdeb0a74082b"
+}

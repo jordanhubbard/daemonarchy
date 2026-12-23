@@ -1,0 +1,44 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# npth 1.8 (from the port devel/npth; reference component, tree fetched at build time).
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "npth",
+    build_system = "custom",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+here="$PWD"
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+mkdir -p "$TMPDIR/s"
+LC_ALL=C tar -xzf "$T" -C "$TMPDIR/s"
+S="$TMPDIR/s/tree"
+mkdir -p "$TMPDIR/b" && cd "$TMPDIR/b" && "$S/configure" --prefix=/usr --datadir=/usr/share --mandir=/usr/share/man --disable-static
+gmake -j "${JOBS:-8}"
+gmake install-strip DESTDIR="$STAGE_OUT"
+find "$STAGE_OUT" -name "*.la" -delete
+# FreeBSD keeps .pc files in libdata/pkgconfig
+for d in lib share; do
+    if [ -d "$STAGE_OUT/usr/$d/pkgconfig" ]; then
+        mkdir -p "$STAGE_OUT/usr/libdata"
+        mv "$STAGE_OUT/usr/$d/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+    fi
+done
+rm -rf "$TMPDIR"
+""",
+    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
+    origin = "devel/npth",
+    owner = "ports@FreeBSD.org",
+    pname = "npth",
+    srcs = ["@source_refs//:pkgs_devel_npth_archive", "//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "1.8",
+    deps = [],
+)
