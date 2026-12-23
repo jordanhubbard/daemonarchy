@@ -24,3 +24,7 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1039 owe-lockfeed: aarch64 pending
 - #1047 epiphany: aarch64 pending
 - #1049 omacut: aarch64 pending
+- #1054 farmd per-kind root, verbs, kill grace, unix-socket peer identity, attach library: aarch64 pending (rootkind, attach, api, farm tests pass on aarch64; full suite pending)
+- #1055 docs headers: docs only, no aarch64 work
+- #1056 farmd kinds_dir and the shim kinds: aarch64 pending (rootkind_test passes on aarch64)
+- #1058 farmd farm of one (setup script, system config, default socket): aarch64 pending (local_setup_test passes on aarch64)
