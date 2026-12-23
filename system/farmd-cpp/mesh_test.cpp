@@ -165,6 +165,31 @@ TEST(a_checkpoint_directory_recovers_a_job_when_every_node_that_held_it_is_gone)
   CHECK_EQ(count_lines(marker, "end"), 1);
 }
 
+TEST(mesh_metrics_show_membership_a_dead_peer_and_the_takeover) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  Node c("gamma", {a.url});
+  CHECK(wait_for([&] { return b.state_of("alpha") == "alive" && b.state_of("gamma") == "alive" && c.state_of("beta") == "alive"; }));
+  auto metrics = [](Node& n) { return n.farm->metrics(); };
+  CHECK(wait_for([&] { return metrics(b).find("farmd_mesh_members{state=\"alive\"} 2") != std::string::npos; }));
+  CHECK(metrics(b).find("farmd_mesh_gossip_rounds_total") != std::string::npos);
+  TmpDir shared;
+  std::string marker = shared.path + "/m";
+  a.post("/v1/mesh/jobs", sh_job("echo start >> " + marker + "; sleep 3; echo end >> " + marker, "j7"));
+  CHECK(wait_for([&] { return count_lines(marker, "start") >= 1; }));
+  CHECK(metrics(a).find("farmd_mesh_jobs_owned 1") != std::string::npos);
+  CHECK(wait_for([&] { return metrics(b).find("farmd_mesh_jobs_replicated 1") != std::string::npos || metrics(c).find("farmd_mesh_jobs_replicated 1") != std::string::npos; }));
+  a.die();
+  CHECK(wait_for([&] { return job_state(b, "j7") == "succeeded" || job_state(c, "j7") == "succeeded"; }, 40));
+  // the finished state reaches both survivors, so look for the takeover on either one
+  std::string mb = metrics(b), mc = metrics(c);
+  CHECK(mb.find("farmd_mesh_takeovers_total 1") != std::string::npos || mc.find("farmd_mesh_takeovers_total 1") != std::string::npos);
+  CHECK(mb.find("farmd_mesh_members{state=\"dead\"} 1") != std::string::npos && mc.find("farmd_mesh_members{state=\"dead\"} 1") != std::string::npos);
+  CHECK(mb.find("farmd_mesh_epoch_max 2") != std::string::npos || mb.find("farmd_mesh_epoch_max 3") != std::string::npos);
+  std::string m = mb;
+  CHECK(m.find("farmd_mesh_gossip_failures_total 0") == std::string::npos);   // it did try the dead peer
+}
+
 TEST(an_s3_checkpoint_recovers_a_job_when_every_node_that_held_it_is_gone) {
   TmpDir shared;
   tu::FakeS3 s3;
@@ -205,8 +230,13 @@ TEST(an_object_store_outage_does_not_stop_jobs_and_the_ledger_catches_up) {
   CHECK(wait_for([&] { return job_state(a, "j6") == "succeeded"; }, 20));   // the job path never waited for the store
   CHECK_EQ(count_lines(marker, "ran"), 1);
   CHECK(!a.mesh->flush_checkpoints(0.3));     // still queued
+  CHECK(a.farm->metrics().find("farmd_mesh_checkpoint_pending 1") != std::string::npos);
+  CHECK(a.farm->metrics().find("farmd_mesh_checkpoint_failures_total 0") == std::string::npos);
+  CHECK(a.farm->metrics().find("farmd_mesh_checkpoint_last_success_age_seconds -1") != std::string::npos);   // never succeeded yet
   s3.down = false;
   CHECK(a.mesh->flush_checkpoints(10));       // retried until the store came back
+  CHECK(a.farm->metrics().find("farmd_mesh_checkpoint_pending 0") != std::string::npos);
+  CHECK(a.farm->metrics().find("farmd_mesh_checkpoint_last_success_age_seconds -1") == std::string::npos);
   std::string err;
   std::vector<std::string> bodies;
   CHECK(S3Sink(s3.options()).load(&bodies, &err));

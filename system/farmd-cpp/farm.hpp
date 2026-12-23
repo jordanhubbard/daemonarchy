@@ -139,6 +139,15 @@ class Farm {
   std::unique_ptr<Runner> runner_;
   double started_at_, last_tick_, last_gc_ = 0;
   long long submitted_ = 0, rejected_ = 0;
+  // Accounting for metrics(): updated when a task reaches a terminal state in this process (save() is the one place every transition passes).
+  struct Hist { long long b[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; double sum = 0; long long count = 0; };
+  std::mutex stat_mu_;
+  std::map<std::string, Hist> run_hist_, wait_hist_;           // by kind
+  std::map<std::string, long long> finished_total_;            // "kind|state"
+  std::map<std::string, double> cpu_user_, cpu_sys_;           // by kind
+  std::set<std::string> accounted_;
+  long long lease_expired_total_ = 0, adopted_total_ = 0, lost_total_ = 0;
+  void account(const TaskPtr& t);
   std::atomic<bool> halt_{false};
   std::thread loop_;
   std::mutex save_mu_;

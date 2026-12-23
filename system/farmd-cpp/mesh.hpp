@@ -61,6 +61,8 @@ class Mesh {
   Json claim(const std::string& key, const Json& body);
   Json cancel(const std::string& key);
 
+  std::string metrics();                         // Prometheus text: members by state, jobs, gossip, replication, takeovers, checkpoint queue
+
   std::string state_of(const std::string& name);   // alive | suspect | dead | unknown
   // Fault injection for tests and chaos runs: a paused node keeps running its jobs but sends no gossip, claims or replication, as if its
   // links to every peer were cut.
@@ -100,6 +102,10 @@ class Mesh {
   std::map<std::string, std::thread> sup_;
   std::set<std::string> active_;                  // jobs with a live supervisor thread
   std::set<std::string> resume_;                  // jobs this node owned before a restart; resumed after the first rounds
+  // counters for metrics()
+  std::atomic<long long> gossip_rounds_{0}, gossip_failures_{0}, repl_acks_{0}, repl_failures_{0}, takeovers_{0}, claims_refused_{0},
+      ckpt_ok_{0}, ckpt_fail_{0};
+  std::atomic<double> ckpt_last_ok_{0};
   std::atomic<bool> stopping_{false};
   std::atomic<bool> paused_{false};
   std::thread loop_;

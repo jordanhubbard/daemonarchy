@@ -218,7 +218,8 @@ void Mesh::gossip_one(const std::string& name, const std::string& endpoint) {
   }
   FarmClient c(endpoint, token(), o_.probe_timeout);
   Reply r = c.call("POST", "/v1/mesh/gossip", body.dump());
-  if (!r.ok()) return;
+  ++gossip_rounds_;
+  if (!r.ok()) { ++gossip_failures_; return; }
   std::vector<std::pair<std::string, std::string>> pulls;
   {
     Lock g(mu_);
@@ -302,7 +303,9 @@ void Mesh::writer_loop() {
     std::map<std::string, std::pair<long long, std::string>> failed;
     for (const auto& kv : batch) {
       std::string err;
-      if (!o_.sink->put(kv.first, kv.second.first, kv.second.second, &err)) {
+      if (o_.sink->put(kv.first, kv.second.first, kv.second.second, &err)) { ++ckpt_ok_; ckpt_last_ok_ = wall(); continue; }
+      ++ckpt_fail_;
+      {
         fprintf(stderr, "farmd mesh: checkpoint of %s failed: %s\n", kv.first.c_str(), err.c_str());
         failed[kv.first] = kv.second;
       }
@@ -375,7 +378,8 @@ int Mesh::replicate_out(const Json& rec) {
     ts.emplace_back([&, ep] {
       FarmClient c(ep, token(), o_.probe_timeout);
       Reply r = c.call("POST", "/v1/mesh/replicate", Json(Json::Obj{{"record", rec}}).dump());
-      if (r.ok() && r.body.get("ok").as_bool()) { std::lock_guard<std::mutex> g(m); ++acks; }
+      if (r.ok() && r.body.get("ok").as_bool()) { std::lock_guard<std::mutex> g(m); ++acks; ++repl_acks_; }
+      else if (!r.ok()) ++repl_failures_;
       else if (r.ok() && r.body.get("stale").as_bool()) {          // a peer already has a higher epoch: this node is no longer the owner
         if (r.body.get("record").is_object()) replicate(r.body.get("record"));
       }
@@ -680,6 +684,7 @@ void Mesh::try_claim(const std::string& key) {
     pending_.erase(key);
     auto it = jobs_.find(key);
     if (objected || it == jobs_.end() || epoch_of(it->second) >= epoch) {
+      if (objected) ++claims_refused_;
       if (objected) log_event("mesh.claim_refused", Json(Json::Obj{{"job", Json(key)}, {"epoch", Json(epoch)}}));
       return;
     }
@@ -691,6 +696,7 @@ void Mesh::try_claim(const std::string& key) {
     it->second["updated"] = wall();
     persist_locked(it->second);
     out = it->second;
+    ++takeovers_;
     log_event("mesh.takeover", Json(Json::Obj{{"job", Json(key)}, {"epoch", Json(epoch)}, {"from", rec.get("owner")}}));
     spawn_supervisor_locked(key);
   }
@@ -722,6 +728,47 @@ Json Mesh::claim(const std::string& key, const Json& body) {
   Json o = Json::object();
   o["ok"] = true; o["epoch"] = epoch;
   return o;
+}
+
+
+std::string Mesh::metrics() {
+  std::ostringstream m;
+  std::map<std::string, int> ms{{"alive", 0}, {"suspect", 0}, {"dead", 0}}, js;
+  long long owned = 0, epoch_max = 0, replicated = 0;
+  {
+    Lock g(mu_);
+    double t = mono();
+    for (const auto& kv : members_) if (kv.first != o_.self) ++ms[state_locked(kv.second, t)];
+    for (const auto& kv : jobs_) {
+      ++js[kv.second.get("state").str()];
+      epoch_max = std::max(epoch_max, epoch_of(kv.second));
+      if (kv.second.get("owner").str() == o_.self) { if (!terminal(kv.second.get("state").str())) ++owned; }
+      else ++replicated;
+    }
+  }
+  long long pending = 0;
+  { std::lock_guard<std::mutex> g(wmu_); pending = static_cast<long long>(wq_.size()) + (wbusy_ ? 1 : 0); }
+  double last = ckpt_last_ok_;
+  m << "# HELP farmd_mesh_members Peers this node knows, by its own view of their liveness (self excluded).\n# TYPE farmd_mesh_members gauge\n";
+  for (const auto& kv : ms) m << "farmd_mesh_members{state=\"" << kv.first << "\"} " << kv.second << "\n";
+  m << "# TYPE farmd_mesh_jobs gauge\n";
+  for (const auto& kv : js) m << "farmd_mesh_jobs{state=\"" << kv.first << "\"} " << kv.second << "\n";
+  m << "# TYPE farmd_mesh_jobs_owned gauge\nfarmd_mesh_jobs_owned " << owned
+    << "\n# TYPE farmd_mesh_jobs_replicated gauge\nfarmd_mesh_jobs_replicated " << replicated
+    << "\n# TYPE farmd_mesh_epoch_max gauge\nfarmd_mesh_epoch_max " << epoch_max
+    << "\n# TYPE farmd_mesh_gossip_rounds_total counter\nfarmd_mesh_gossip_rounds_total " << gossip_rounds_.load()
+    << "\n# TYPE farmd_mesh_gossip_failures_total counter\nfarmd_mesh_gossip_failures_total " << gossip_failures_.load()
+    << "\n# TYPE farmd_mesh_replicate_acks_total counter\nfarmd_mesh_replicate_acks_total " << repl_acks_.load()
+    << "\n# TYPE farmd_mesh_replicate_failures_total counter\nfarmd_mesh_replicate_failures_total " << repl_failures_.load()
+    << "\n# TYPE farmd_mesh_takeovers_total counter\nfarmd_mesh_takeovers_total " << takeovers_.load()
+    << "\n# TYPE farmd_mesh_claims_refused_total counter\nfarmd_mesh_claims_refused_total " << claims_refused_.load() << "\n";
+  if (o_.sink)
+    m << "# TYPE farmd_mesh_checkpoint_pending gauge\nfarmd_mesh_checkpoint_pending " << pending
+      << "\n# TYPE farmd_mesh_checkpoint_writes_total counter\nfarmd_mesh_checkpoint_writes_total " << ckpt_ok_.load()
+      << "\n# TYPE farmd_mesh_checkpoint_failures_total counter\nfarmd_mesh_checkpoint_failures_total " << ckpt_fail_.load()
+      << "\n# TYPE farmd_mesh_checkpoint_last_success_age_seconds gauge\nfarmd_mesh_checkpoint_last_success_age_seconds "
+      << (last > 0 ? static_cast<long long>(wall() - last) : -1) << "\n";
+  return m.str();
 }
 
 }  // namespace farmd

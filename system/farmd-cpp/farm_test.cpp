@@ -284,6 +284,36 @@ TEST(metrics_text) {
     CHECK(m.find(n) != std::string::npos);
 }
 
+TEST(metrics_account_for_finished_tasks_by_kind_with_duration_and_wait) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string ok = submit_id(f, R"({"kind":"echo"})");
+  CHECK(wait_for([&] { return terminal(f, ok); }));
+  std::string m = f.metrics();
+  for (const char* n : {"farmd_tasks_finished_total{kind=\"echo\",state=\"succeeded\"} 1", "farmd_task_run_seconds_bucket{kind=\"echo\",le=\"+Inf\"} 1",
+                        "farmd_task_run_seconds_count{kind=\"echo\"} 1", "farmd_task_wait_seconds_count{kind=\"echo\"} 1",
+                        "# TYPE farmd_task_run_seconds histogram", "farmd_task_cpu_seconds_total{kind=\"echo\",mode=\"user\"}",
+                        "farmd_lease_expired_total 0", "farmd_tasks_adopted_total 0", "farmd_oldest_task_age_seconds{state=\"running\"} 0"})
+    CHECK_MSG(m.find(n) != std::string::npos, n);
+  // histogram buckets are cumulative: a task that ran under a second is in every bucket
+  CHECK(m.find("farmd_task_run_seconds_bucket{kind=\"echo\",le=\"1\"} 1") != std::string::npos);
+  CHECK(m.find("farmd_task_run_seconds_bucket{kind=\"echo\",le=\"14400\"} 1") != std::string::npos);
+  // a saved terminal task is counted once, however often it is saved again
+  f.metrics();
+  CHECK(f.metrics().find("farmd_tasks_finished_total{kind=\"echo\",state=\"succeeded\"} 1") != std::string::npos);
+}
+
+TEST(metrics_count_a_task_cancelled_while_queued_as_a_wait_not_a_run) {
+  TmpDir td; UtilVar u; u.set(0.9);     // above the run threshold: tasks stay queued
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string id = submit_id(f, R"({"kind":"echo"})");
+  f.cancel(admin(), id);
+  std::string m = f.metrics();
+  CHECK(m.find("farmd_tasks_finished_total{kind=\"echo\",state=\"cancelled\"} 1") != std::string::npos);
+  CHECK(m.find("farmd_task_wait_seconds_count{kind=\"echo\"} 1") != std::string::npos);
+  CHECK(m.find("farmd_task_run_seconds_count{kind=\"echo\"}") == std::string::npos);
+}
+
 TEST(artifacts_url_when_shared_store_configured) {
   TmpDir td; UtilVar u;
   Json o = Json::object(); o["artifact_base_url"] = "https://store.example/results/";
