@@ -1,0 +1,18 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# BOOT-001, stage 1a: the pieces of the minimal EFI loader that need no firmware (docs/roadmap/boot-001-stages.md): the entry parser, the kernel
+# ELF description and the preload metadata (modulep) builder. Freestanding C; tested on the host. The EFI application that uses them is stage 1b.
+cc_library(
+    name = "core",
+    srcs = ["elf64.c", "entry.c", "modulep.c"],
+    hdrs = ["elf64.h", "entry.h", "modulep.h"],
+    copts = ["-ffreestanding", "-Wall", "-Wextra", "-Werror"],
+)
+
+cc_test(
+    name = "boot_core_test",
+    srcs = ["boot_test.c"],
+    deps = [":core"],
+)

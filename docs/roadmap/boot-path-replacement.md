@@ -1,7 +1,7 @@
 # Boot path replacement: scoping `stand/` for 1.7 (amd64 and aarch64 UEFI)
 
 - **Status:** active
-- **Scope / notes:** scoping document for BOOT-001; no loader code exists and nothing was booted yet
+- **Scope / notes:** scoping document for BOOT-001; stage 1a of the loader (parsers, host-tested) exists, see [boot-001-stages.md](boot-001-stages.md); no loader has booted yet
 - **Owning queue item:** [BOOT-001](active-work.md#boot-001-replace-stand-with-a-minimal-efi-loader-that-boots-nix-generations-amd64-and-arm64)
 - **Completion / archival evidence:** pending. Evidence is marked **read** (source or doc read), **run** (a command run) or **assumed** (knowledge, not checked here).
 - **Method (2026-12-20):** read the roadmap documents named below and the 1.6 boot material in `daemonarchy` (`secureboot/`, `docs/boottrace.md`, `docs/secure-boot.md`); read and measured `stand/`, `lib/libsecureboot` and the kernel's preload parsing in a prepared, read-only `/usr/src` copy of daemonarchy-src on a FreeBSD amd64 worker (line counts by `wc -l` over `*.c *.h *.S *.s *.lua *.4th *.fth`). The 2.9 GB repository was not cloned. That worker has no QEMU and no third-party loader was tried. Third-party facts are from knowledge (a web fetch attempt returned only redirects), so they are **assumed**.
