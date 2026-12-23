@@ -1,0 +1,57 @@
+"""World components that cannot be built for an architecture, so the distribution sets leave them out (docs/roadmap/nix-installer.md, "Distribution builds").
+
+A component whose file list names a target that exists for the other architecture only (the arm SoC drivers, and lib/libclang_rt/asan_dynamic, which lists both
+asan runtimes in one component) is incompatible on this one, and a dist_set that depends on it would be incompatible as a whole. These lists are what
+`bazel build //build/nix/world:<every component> --keep_going` leaves unbuilt; regenerate them when the component lists change. aarch64 is empty until its build is run.
+"""
+
+INCOMPATIBLE = {
+    "amd64": [
+        "lib_libclang_rt_asan_dynamic",
+        "pkgs_drivers_allwinner_aw_mmc",
+        "pkgs_drivers_allwinner_aw_pwm",
+        "pkgs_drivers_allwinner_aw_rsb",
+        "pkgs_drivers_allwinner_aw_rtc",
+        "pkgs_drivers_allwinner_aw_sid",
+        "pkgs_drivers_allwinner_aw_spi",
+        "pkgs_drivers_allwinner_aw_thermal",
+        "pkgs_drivers_allwinner_axp81x",
+        "pkgs_drivers_allwinner_if_awg",
+        "pkgs_drivers_armv8_rng",
+        "pkgs_drivers_axgbe_if_axa",
+        "pkgs_drivers_bcm283x_clkman",
+        "pkgs_drivers_bcm283x_pwm",
+        "pkgs_drivers_dpaa2",
+        "pkgs_drivers_dwwdt",
+        "pkgs_drivers_enetc",
+        "pkgs_drivers_fdt_fdt_slicer",
+        "pkgs_drivers_felix",
+        "pkgs_drivers_flash_flexspi",
+        "pkgs_drivers_genet",
+        "pkgs_drivers_gpio_gpiokeys",
+        "pkgs_drivers_gpio_gpiopps",
+        "pkgs_drivers_i2c_controllers_geni_iic",
+        "pkgs_drivers_i2c_hym8563",
+        "pkgs_drivers_i2c_mux_iic_gpiomux",
+        "pkgs_drivers_i2c_rs5c372a",
+        "pkgs_drivers_i2c_rv3032",
+        "pkgs_drivers_i2c_rx8803",
+        "pkgs_drivers_i2c_tca64xx",
+        "pkgs_drivers_i2c_tmp461",
+        "pkgs_drivers_i2c_w83793g",
+        "pkgs_drivers_if_cgem",
+        "pkgs_drivers_neta",
+        "pkgs_drivers_pwm_pwm_backlight",
+        "pkgs_drivers_rockchip_rk805",
+        "pkgs_drivers_rockchip_rk808",
+        "pkgs_drivers_rockchip_rk_dwmmc",
+        "pkgs_drivers_rockchip_rk_i2c",
+        "pkgs_drivers_rockchip_rk_spi",
+        "pkgs_drivers_sdhci_fdt",
+        "pkgs_drivers_sff",
+        "pkgs_drivers_spe",
+        "pkgs_drivers_usb_bcm2838_xhci",
+        "pkgs_drivers_vf_i2c",
+    ],
+    "aarch64": [],
+}

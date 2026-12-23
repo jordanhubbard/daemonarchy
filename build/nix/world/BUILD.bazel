@@ -16,6 +16,7 @@ load("//build/nix/world:comp_generated.bzl", COMP_GENERATED = "COMPONENTS")
 load("//build/nix/world:components.bzl", "nix_components")
 load("//build/nix/world:install.bzl", "nix_world_index")
 load("//build/dist:defs.bzl", "dist_set")
+load("//build/nix/world:incompat.bzl", "INCOMPATIBLE")
 
 exports_files([
     "builder.sh",
@@ -209,7 +210,10 @@ dist_set(
             "//conditions:default": "amd64",
         }),
         manifest = name,
-        pkgs = [":" + n for n in _NAMES] + [
+        pkgs = select({
+            "@platforms//cpu:aarch64": [":" + n for n in _NAMES if n not in INCOMPATIBLE["aarch64"]],
+            "//conditions:default": [":" + n for n in _NAMES if n not in INCOMPATIBLE["amd64"]],
+        }) + [
             "//pkgs/core/farmd:farmd_install",
             "//pkgs/core/shims:shims_install",
         ],
