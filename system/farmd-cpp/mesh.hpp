@@ -11,7 +11,7 @@
 //    other replica still sees the owner alive (it objects). The new owner re-attaches to the running attempt; the old owner steps down when it
 //    sees the higher epoch. The attempt leases (fleet_job) are the safety net: an attempt nobody heartbeats is killed by its worker.
 //
-// Not here yet: an object-store sink for the checkpoint directory (S3, Azure), and mDNS seeding. See docs/roadmap/farm-mesh.md.
+// Not here yet: an Azure sink and mDNS seeding. See docs/roadmap/farm-mesh.md.
 #pragma once
 #include <atomic>
 #include <map>
@@ -21,6 +21,10 @@
 #include <thread>
 #include <vector>
 
+#include <condition_variable>
+#include <memory>
+
+#include "checkpoint.hpp"
 #include "fleet.hpp"
 #include "json.hpp"
 
@@ -30,6 +34,7 @@ struct MeshOptions {
   std::string self, endpoint, token_file;
   std::string state_dir;          // the ledger is kept in state_dir/mesh/jobs
   std::string checkpoint_dir;     // optional second copy, read at start to recover jobs after losing nodes
+  std::shared_ptr<CheckpointSink> sink;   // optional object-store copy (S3); written by a background thread, never on the job path
   std::vector<std::string> seeds; // endpoints to gossip with before anyone is known
   double interval = 1.0, suspect_after = 5.0, dead_after = 15.0;
   int replicas = 2;               // peers that hold each job record besides its owner
@@ -42,6 +47,8 @@ class Mesh {
   ~Mesh();
   void start();                   // gossip thread
   void stop();                    // stops gossip and hands supervision threads their exit; does not cancel any job
+  // Waits until every record handed to the sink has been stored (or the time runs out). For tests and orderly shutdown.
+  bool flush_checkpoints(double seconds);
   void tick();                    // one gossip round and one takeover check (start() calls it every interval; tests call it directly)
 
   // API v1 (/v1/mesh/...)
@@ -74,6 +81,7 @@ class Mesh {
   std::vector<std::string> pick_replicas_locked(const std::string& key, const std::string& exclude);
   void persist_locked(const Json& rec);
   void load_ledger();
+  void writer_loop();
   int replicate_out(const Json& rec);
   void supervise(const std::string& key);
   void spawn_supervisor_locked(const std::string& key);
@@ -95,6 +103,11 @@ class Mesh {
   std::atomic<bool> stopping_{false};
   std::atomic<bool> paused_{false};
   std::thread loop_;
+  std::mutex wmu_;                                // checkpoint writer: newest record per job, written in the background
+  std::condition_variable wcv_;
+  std::map<std::string, std::pair<long long, std::string>> wq_;
+  bool wbusy_ = false, wstop_ = false;
+  std::thread writer_;
   long long ticks_ = 0;
 };
 

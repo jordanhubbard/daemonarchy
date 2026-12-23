@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals BUILD-002 and CACHE-001
-- **Completion / archival evidence:** `system/farmd-cpp/mesh_test.cpp` (6 scenarios on real nodes over loopback, 6 of 6 on two runs); not yet run across hosts or on FreeBSD; the object-store sink and mDNS seeding below are open
+- **Completion / archival evidence:** `system/farmd-cpp/mesh_test.cpp` (6 scenarios on real nodes over loopback, 6 of 6 on two runs); not yet run across hosts or on FreeBSD; the Azure sink and mDNS seeding below are open; the S3 sink is in (`s3_test`, 8 of 8, and 8 of 8 `mesh_test`)
 - **Method:** reading `farm.cpp`, `fleet.cpp`, `fleet_job.cpp` and `mdns.cpp` on 2026-12-23 after the 03:00 reboot of the coding host killed the orchestrator; code in `mesh.hpp`, `mesh.cpp`
 - **Related:** [farm service](farm-service.md), [remote execution](remote-execution.md), [build farm](build-farm.md)
 
@@ -33,6 +33,26 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
 - **Checkpoints.** Records are written to the node's state directory and, with `checkpoint_dir`, to a second directory. A new node started
   on the same checkpoint directory reads the records, finds their owner unknown, and takes the jobs over: the view survives losing every
   node that held it.
+- **Object-store checkpoints (S3).** With `mesh.checkpoint` the owner of a job also writes its record to an S3-compatible server, from a
+  background thread: a slow or down store never delays a job, gossip or an API call, and the newest record of each job is retried until it
+  is stored. Only the owner writes. Each epoch is its own object (`jobs/KEY/EPOCH.json`), so a partitioned old owner still writing epoch
+  N cannot overwrite the record a takeover wrote at N+1; a node starting reads the highest epoch of each job, and a write removes the
+  epoch it supersedes. The client is path-style SigV4 and knows nothing about which S3 it talks to: point it at the local MinIO or at AWS
+  S3 by changing the endpoint, region and key files.
+
+  ```lua
+  mesh = { enabled = true,
+    checkpoint = { endpoint = "http://ubumeh.local:9100",    -- the local MinIO; required, never guessed
+                   bucket = "farmd-checkpoints",              -- default
+                   region = "us-east-1",                      -- default; MinIO accepts any, AWS needs the bucket's
+                   prefix = "",                               -- optional, to share one bucket between deployments
+                   access_key_file = "/etc/farmd/s3-access-key",
+                   secret_key_file = "/etc/farmd/s3-secret-key" } }
+  ```
+
+  Credentials are read from those files or from `FARMD_S3_ACCESS_KEY` and `FARMD_S3_SECRET_KEY` (then `AWS_ACCESS_KEY_ID` and
+  `AWS_SECRET_ACCESS_KEY`), never from the config. For the local MinIO the bucket and a user limited to it (`farmd-checkpoints`) are
+  created on the file server; for AWS use an IAM user allowed `s3:ListBucket` on the bucket and Get/Put/DeleteObject on its objects.
 
 ## Safety, and what it rests on
 
@@ -47,10 +67,17 @@ Nodes find each other from one seed; a partitioned node is dead in every survivo
 owner's host dying and runs exactly once; an owner that is alive keeps its job (epoch 1, one attempt); an owner that was only partitioned
 steps down on healing and the job still runs once; a job is recovered from the checkpoint directory by a fresh node.
 
+`s3_test` checks the SigV4 signature against both worked examples published in the AWS documentation (GET Object, GET Bucket), HMAC against
+RFC 4231, put/get/list/delete with paging and awkward key characters against a server that verifies every signature, a wrong secret and a
+down server as errors, the credential sources, and the epoch rule. `mesh_test` adds recovery from the S3 checkpoint alone and an
+object-store outage that does not stop a job and is caught up afterwards. With `FARMD_S3_LIVE_ENDPOINT` set, `s3_test` also runs the same
+requests against a real server (done once against the MinIO on the file server).
+
 ## Not done
 
-1. **Object-store sink.** `checkpoint_dir` is a directory, so a mounted object store works today. A native S3 and Azure Blob sink for the
-   job ledger, and the same node-choice rule for the build cache and object store host, is the next increment.
+1. **Azure Blob sink**, for the planned Azure run (AWS runs through the S3 sink with its endpoint; untested against AWS itself). A store that
+   is down when a node starts leaves it with only its own state directory and its peers' replicas until the next restart; the node does not
+   re-read the store later. The same node-choice rule for the build cache host is also open. Finished jobs are never removed from the store.
 2. **mDNS seeding** of the mesh (seeds are configured endpoints).
 3. **Peer authentication:** peers use the configured token and the existing TLS and mutual TLS; there is no per-node identity yet.
 4. **`farmctl`** commands over the mesh (`mesh members`, `mesh submit`, `mesh jobs`) and the fleet page's mesh view.

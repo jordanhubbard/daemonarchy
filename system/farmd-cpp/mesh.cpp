@@ -74,6 +74,7 @@ Mesh::Mesh(MeshOptions o) : o_(std::move(o)) {
   if (!o_.state_dir.empty()) mkdirs(o_.state_dir + "/mesh/jobs");
   if (!o_.checkpoint_dir.empty()) mkdirs(o_.checkpoint_dir);
   load_ledger();
+  if (o_.sink) writer_ = std::thread([this] { writer_loop(); });
 }
 
 Mesh::~Mesh() { stop(); }
@@ -99,6 +100,12 @@ void Mesh::start() {
 
 void Mesh::stop() {
   stopping_ = true;
+  if (writer_.joinable()) {
+    flush_checkpoints(3);                       // best effort: the last records of this node's jobs reach the store before it goes
+    { std::lock_guard<std::mutex> g(wmu_); wstop_ = true; }
+    wcv_.notify_all();
+    writer_.join();
+  }
   if (loop_.joinable() && std::this_thread::get_id() != loop_.get_id()) loop_.join();
   std::map<std::string, std::thread> t;
   { Lock g(mu_); t.swap(sup_); }
@@ -277,6 +284,49 @@ void Mesh::persist_locked(const Json& rec) {
   std::string body = rec.dump();
   if (!o_.state_dir.empty()) write_atomic(o_.state_dir + "/mesh/jobs/" + key + ".json", body);
   if (!o_.checkpoint_dir.empty()) write_atomic(o_.checkpoint_dir + "/" + key + ".json", body);
+  if (o_.sink && rec.get("owner").str() == o_.self) {   // only the owner writes: a replica's older copy must not overwrite the owner's newer state
+    { std::lock_guard<std::mutex> g(wmu_); wq_[key] = {epoch_of(rec), body}; }   // a newer record replaces one still waiting
+    wcv_.notify_all();
+  }
+}
+
+void Mesh::writer_loop() {
+  std::unique_lock<std::mutex> lk(wmu_);
+  while (true) {
+    wcv_.wait(lk, [&] { return wstop_ || !wq_.empty(); });
+    if (wq_.empty()) { if (wstop_) return; continue; }
+    auto batch = std::move(wq_);
+    wq_.clear();
+    wbusy_ = true;
+    lk.unlock();
+    std::map<std::string, std::pair<long long, std::string>> failed;
+    for (const auto& kv : batch) {
+      std::string err;
+      if (!o_.sink->put(kv.first, kv.second.first, kv.second.second, &err)) {
+        fprintf(stderr, "farmd mesh: checkpoint of %s failed: %s\n", kv.first.c_str(), err.c_str());
+        failed[kv.first] = kv.second;
+      }
+    }
+    lk.lock();
+    wbusy_ = false;
+    for (auto& kv : failed) {
+      auto it = wq_.find(kv.first);
+      if (it == wq_.end()) wq_[kv.first] = kv.second;   // not superseded meanwhile: try again
+    }
+    if (!failed.empty() && !wstop_) wcv_.wait_for(lk, std::chrono::seconds(1), [&] { return wstop_; });   // back off while the store is down
+    else if (!failed.empty() && wstop_) { wq_.clear(); return; }
+  }
+}
+
+bool Mesh::flush_checkpoints(double seconds) {
+  if (!o_.sink) return true;
+  double end = mono() + seconds;
+  while (mono() < end) {
+    { std::lock_guard<std::mutex> g(wmu_); if (wq_.empty() && !wbusy_) return true; }
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  std::lock_guard<std::mutex> g(wmu_);
+  return wq_.empty() && !wbusy_;
 }
 
 void Mesh::load_ledger() {
@@ -292,6 +342,18 @@ void Mesh::load_ledger() {
   };
   if (!o_.state_dir.empty()) load(o_.state_dir + "/mesh/jobs");
   if (!o_.checkpoint_dir.empty()) load(o_.checkpoint_dir);
+  if (o_.sink) {
+    std::vector<std::string> bodies;
+    std::string err;
+    if (!o_.sink->load(&bodies, &err)) fprintf(stderr, "farmd mesh: reading the checkpoint store failed: %s\n", err.c_str());
+    for (const auto& text : bodies) {
+      Json rec;
+      std::string perr;
+      if (!Json::parse(text, &rec, &perr) || !valid_key(rec.get("key").str())) continue;
+      auto it = jobs_.find(rec.get("key").str());
+      if (it == jobs_.end() || newer(rec, it->second)) jobs_[rec.get("key").str()] = rec;
+    }
+  }
   for (const auto& kv : jobs_)
     if (kv.second.get("owner").str() == o_.self && !terminal(kv.second.get("state").str())) resume_.insert(kv.first);
 }

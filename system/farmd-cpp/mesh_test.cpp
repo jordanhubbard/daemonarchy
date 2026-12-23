@@ -11,7 +11,9 @@
 
 #include "api.hpp"
 #include "auth.hpp"
+#include "checkpoint.hpp"
 #include "client.hpp"
+#include "fake_s3.hpp"
 #include "http.hpp"
 #include "mesh.hpp"
 #include "testutil.hpp"
@@ -29,13 +31,14 @@ struct Node {
   MeshOptions mo;
   std::string url;
   int port = 0;
-  Node(const std::string& n, const std::vector<std::string>& seeds, const std::string& checkpoint = "", const std::string& state = "") : name(n) {
+  Node(const std::string& n, const std::vector<std::string>& seeds, const std::string& checkpoint = "", const std::string& state = "",
+       std::shared_ptr<CheckpointSink> sink = nullptr) : name(n) {
     farm.reset(new Farm(make_cfg((state.empty() ? td.path : state) + "/s")));
     farm->set_auth_open(true);
     farm->start_loop();
     serve();
     url = "http://127.0.0.1:" + std::to_string(port);
-    mo.self = n; mo.endpoint = url; mo.state_dir = (state.empty() ? td.path : state) + "/s"; mo.checkpoint_dir = checkpoint; mo.seeds = seeds;
+    mo.self = n; mo.endpoint = url; mo.state_dir = (state.empty() ? td.path : state) + "/s"; mo.checkpoint_dir = checkpoint; mo.sink = sink; mo.seeds = seeds;
     mo.interval = 0.1; mo.suspect_after = 0.4; mo.dead_after = 0.9; mo.replicas = 2;
     mesh.reset(new Mesh(mo));
     farm->set_mesh(mesh.get());
@@ -160,6 +163,57 @@ TEST(a_checkpoint_directory_recovers_a_job_when_every_node_that_held_it_is_gone)
   CHECK_EQ(r.get("owner").str(), std::string("delta"));
   CHECK(r.get("epoch").as_int() >= 2);
   CHECK_EQ(count_lines(marker, "end"), 1);
+}
+
+TEST(an_s3_checkpoint_recovers_a_job_when_every_node_that_held_it_is_gone) {
+  TmpDir shared;
+  tu::FakeS3 s3;
+  std::string marker = shared.path + "/m";
+  {
+    Node a("alpha", {}, "", "", std::make_shared<S3Sink>(s3.options()));
+    a.post("/v1/mesh/jobs", sh_job("echo start >> " + marker + "; sleep 4; echo end >> " + marker, "j5"));
+    CHECK(wait_for([&] { return count_lines(marker, "start") >= 1; }));
+    CHECK(a.mesh->flush_checkpoints(5));
+    a.die();
+  }
+  CHECK(s3.puts >= 1);
+  // a node with a fresh state directory and no other copy: the object store is the only memory of the job
+  Node d("delta", {}, "", "", std::make_shared<S3Sink>(s3.options()));
+  CHECK(wait_for([&] { return job_state(d, "j5") == "succeeded"; }, 40));
+  Json r = d.get("/v1/mesh/jobs/j5").get("record");
+  CHECK_EQ(r.get("owner").str(), std::string("delta"));
+  CHECK(r.get("epoch").as_int() >= 2);
+  CHECK_EQ(count_lines(marker, "end"), 1);
+  CHECK(d.mesh->flush_checkpoints(5));
+  // the takeover's record is the one stored now: highest epoch, finished
+  std::string err;
+  std::vector<std::string> bodies;
+  CHECK(S3Sink(s3.options()).load(&bodies, &err));
+  CHECK_EQ(bodies.size(), 1u);
+  Json stored;
+  CHECK(Json::parse(bodies[0], &stored, &err));
+  CHECK_EQ(stored.get("state").str(), std::string("succeeded"));
+}
+
+TEST(an_object_store_outage_does_not_stop_jobs_and_the_ledger_catches_up) {
+  TmpDir shared;
+  tu::FakeS3 s3;
+  s3.down = true;
+  std::string marker = shared.path + "/m";
+  Node a("alpha", {}, "", "", std::make_shared<S3Sink>(s3.options()));
+  a.post("/v1/mesh/jobs", sh_job("echo ran >> " + marker, "j6"));
+  CHECK(wait_for([&] { return job_state(a, "j6") == "succeeded"; }, 20));   // the job path never waited for the store
+  CHECK_EQ(count_lines(marker, "ran"), 1);
+  CHECK(!a.mesh->flush_checkpoints(0.3));     // still queued
+  s3.down = false;
+  CHECK(a.mesh->flush_checkpoints(10));       // retried until the store came back
+  std::string err;
+  std::vector<std::string> bodies;
+  CHECK(S3Sink(s3.options()).load(&bodies, &err));
+  CHECK_EQ(bodies.size(), 1u);
+  Json stored;
+  CHECK(Json::parse(bodies[0], &stored, &err));
+  CHECK_EQ(stored.get("state").str(), std::string("succeeded"));   // the final state, not an intermediate one
 }
 
 TEST_MAIN()

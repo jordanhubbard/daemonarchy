@@ -84,6 +84,14 @@ static int serve(int argc, char** argv) {
     mo.self = cfg.node; mo.endpoint = cfg.mesh.endpoint.empty() ? "http://" + cfg.listen : cfg.mesh.endpoint;
     mo.token_file = cfg.mesh.token_file; mo.state_dir = cfg.state_dir; mo.checkpoint_dir = cfg.mesh.checkpoint_dir; mo.seeds = cfg.mesh.seeds;
     mo.interval = cfg.mesh.interval; mo.suspect_after = cfg.mesh.suspect_after; mo.dead_after = cfg.mesh.dead_after; mo.replicas = cfg.mesh.replicas;
+    if (cfg.mesh.checkpoint.enabled) {
+      const auto& k = cfg.mesh.checkpoint;
+      S3Options so;
+      so.endpoint = k.endpoint; so.bucket = k.bucket; so.prefix = k.prefix; so.region = k.region;
+      std::string cerr;
+      if (!s3_load_credentials(k.access_key_file, k.secret_key_file, &so, &cerr)) { std::cerr << "farmd: " << cerr << "\n"; return 2; }
+      mo.sink = std::make_shared<S3Sink>(so);
+    }
     mesh.reset(new Mesh(mo));
     farm.set_mesh(mesh.get());
   }
