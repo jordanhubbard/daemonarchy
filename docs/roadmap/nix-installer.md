@@ -234,6 +234,20 @@ replaces only the input of `mkset`.
 Not in this plan: the desktop profile, the binary cache and p2p source, upgrades and removal, installer-medium boots, bsddialog on a real terminal.
 Open question for the operator: whether the first bootable 1.7 image may keep the 1.6 kernel and loader (step 3) or must carry the 1.7 kernel.
 
+### Installs as farmd jobs: cancel and resume (operator directive 2026-12-22)
+
+Every 1.7 host is a farmd worker, and package installation, on the host itself too, is an asynchronous farmd job: the `pkg` shim submits it, streams its log, cancels it on Ctrl-C and can detach and reattach. The farmd side (kinds `dinst-install` and `dinst-pkg`, per-kind `run_as: root` with a fixed executable, verbs and argument pattern, per-kind `kill_grace_seconds`, the unix-socket peer check, `attach_task` in `client.hpp`) is the farmd agent's; this is the installer side of the contract.
+
+- **Cancel.** farmd cancels with SIGTERM to the task's process group and SIGKILL after `kill_grace_seconds` (60 for installs). `daemonarchy-install` handles SIGTERM and SIGINT: the running step ends (its child process gets the same signal), the cancellation is checked between steps and between the paths of a fetch or unpack, `@@cancelled STEP` is written to the event stream and the exit status is 3. A cancelled install is not a failed one: there is no `@@failed`, no automatic rollback.
+- **Journal.** The state file (`--state`, default `/tmp/daemonarchy-install-state.json`; a farmd job should pass one under the target) records the plan digest, the steps done and the step that was running (`current`). It is written before each step starts.
+- **Resume.** `install --resume` (same config) skips the steps done, undoes the interrupted step with its own undo commands, then runs it again. A state of another plan is ignored. This also covers a killed or crashed run, not only a cancelled one.
+- **Rollback.** `install --rollback` undoes the steps done and the interrupted one, newest first, removes the journal and writes `@@rolledback N`; exit 1 with the failed undo commands if one failed.
+- **Retries.** A resubmission needs a new `request_id` (farmd replays a finished task with the same one); the logical job is a label `job=KEY`, and the journal path is derived from the key, so every attempt finds the same journal.
+- **Tests.** `apply_test` cancels in the middle of a step (`zpool create`) and checks the journal, `@@cancelled`, the resume (journal removed, boot entry present), a cancel before the first step, a cancel late in the plan followed by `--rollback` (the last command is `gpart destroy`, a second rollback does nothing) and real SIGTERM and SIGINT. The test disks are 17 GiB sparse files, removed after each scenario, so the suite runs as a farmd task (a task has a file-size limit and counts apparent size against its disk quota).
+- **Receipts (2026-12-22).** `//pkgs/sysutils/daemonarchy-install:all` and `//pkgs/sysutils/daemonarchy-pkg/dnix:all` ran as farmd `bazel` jobs, `farmctl`-submitted, on the FreeBSD amd64 worker and the FreeBSD arm64 worker: succeeded, all 13 test targets pass. Linux aarch64: `apply_test` and `frontend_test` pass.
+
+Next: the job client in the `pkg` shim and the installer (submit, stream with `attach_task`, Ctrl-C cancel-and-wait, detach key, `pkg attach`), then the kinds on the medium, then the e2e through `farmctl`.
+
 ### Distribution manifests (operator directive 2026-12-21; schema DIST-002)
 
 Manifests are first-class: a release engineer defines any manifest and its set, and the installer consumes it at install time
