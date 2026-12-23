@@ -187,6 +187,12 @@
    "slice": "tests-sys-b2",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 970
+  },
+  {
+   "repo": "daemonarchy-src",
+   "slice": "val-b4-tools-regression",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 546
   }
  ],
  "exclude": [
