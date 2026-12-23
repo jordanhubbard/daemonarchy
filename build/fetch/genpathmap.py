@@ -57,6 +57,10 @@ EXCLUDE_SRC = [
     ("lib/libsmdb", "sendmail library, left behind with sendmail"),
     ("lib/libsmutil", "sendmail library, left behind with sendmail"),
     ("lib/libtelnet", "telnet library, left behind with telnet"),
+    ("lib/libcom_err", "MIT krb5 provides libcom_err (krb5/util/et); the in-tree copy is left behind"),
+    ("usr.bin/compile_et", "MIT krb5 provides compile_et and compile_et_static (krb5/util/et); the in-tree copy is left behind"),
+    ("lib/libgssapi", "MIT krb5 provides libgssapi_krb5 (krb5/lib/gssapi); Heimdal is left behind, so the libgssapi shim has nothing to wrap"),
+    ("lib/libunbound", "pkgs/dns/unbound (the port) provides libunbound; contrib/unbound is left behind"),
     ("usr.bin/tftp", "built from the tftpd sources; tftpd uses tcp_wrappers and is left behind"),
 ]
 # Repository-root material the monorepo has its own version of (hand-written: AGENTS.md, MODULE.bazel, //:world, docs).
