@@ -19,10 +19,22 @@ cache is a bazel-remote on the file server (local disk, about 9 GB and one milli
 metrics). The VMs reach it through their host: `10.0.2.2:9200` is the host's loopback, which a relay forwards to the cache.
 The target list is `labels(members, //:world)` plus the tests: 2,592 targets per ABI, dealt out by cost.
 
-## Run 1: `topup`, cache read and written
+## Run 1: `topup`, cache read and written (commit `c5e912580882`, before the fixes below)
 
-All seven workers finished a share as a farmd task (the first six within about seven minutes, the last, `amd64-freebsd`, after more than an hour because its
-share contained actions that were not yet in the cache). Remote cache hits were 76% of actions on the 24-CPU worker and 90 to 94% on the others.
+All seven workers ran a share as a farmd task; wall time 4,455 s, set by the slowest worker.
+
+| Worker | Targets | Seconds | Actions | Remote cache hits | Local actions |
+|---|---|---|---|---|---|
+| amd64 `msibsd` (24 CPUs) | 1,297 | 120 | 34,299 | 76.1% | 8,222 |
+| amd64 `macdaemon` (16) | 853 | 229 | 32,615 | 90.0% | 3,258 |
+| amd64 `freebsd` (8) | 442 | 4,451 | 30,741 | 45.7% | 16,694 |
+| arm64 `cxw` | 653 | 182 | 28,806 | 89.9% | 2,914 |
+| arm64 `cxw2` | 542 | 190 | 29,171 | 93.4% | 1,935 |
+| arm64 `lyf` | 854 | 329 | 32,257 | 90.4% | 3,105 |
+| arm64 `yowza` | 543 | 215 | 30,367 | 93.7% | 1,920 |
+
+Six of seven exited non-zero: the failures were the kernel module overlay and the test input of findings 4 and 5, both fixed afterwards.
+The 8-CPU `freebsd` worker built 16,694 actions itself because its share held actions the amd64 cache did not yet have, and so set the wall time.
 
 ## What the run found
 
