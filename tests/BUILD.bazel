@@ -31,7 +31,8 @@ repo_test("docs_release_sync_py")
 repo_test("key_windows_design_sh")
 repo_test("media_layout_py")
 repo_test("release_check_1_4_py", src = "release-check-1.4.py")
-repo_test("remote_worker_sh")
+# 130 checks with real waits: it needs more than the default timeout on a small worker VM (it timed out at 315 s on a 6-CPU arm64 VM)
+repo_test("remote_worker_sh", size = "large")
 repo_test("resign_boot_bundle_rebundle_sh")
 
 
