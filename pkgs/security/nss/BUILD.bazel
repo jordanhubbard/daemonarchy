@@ -20,7 +20,7 @@ sed -i.orig '/NSS_DEFAULT_SYSTEM/s,/etc,/usr/etc&,' lib/sysinit/nsssysinit.c
 export NSPR_LIB_DIR="$NSPR_ROOT/lib" NSPR_INCLUDE_DIR="$NSPR_ROOT/include/nspr" SQLITE_INCLUDE_DIR="$SQL_ROOT/include" SQLITE_LIB_DIR="$SQL_ROOT/lib"
 export FREEBL_LOWHASH=1 NSS_ENABLE_WERROR=0 NSS_DISABLE_GTESTS=1 NSS_USE_SYSTEM_SQLITE=1 BUILD_OPT=1
 export CC="cc -iquote ./mpi -I$NSPR_ROOT/include/nspr -Wno-error=unused-function"
-gmake -j1 nss_build_all > "$TMPDIR/build.log" 2>&1 || { tail -60 "$TMPDIR/build.log"; exit 1; }
+gmake -j1 all > "$TMPDIR/build.log" 2>&1 || { tail -60 "$TMPDIR/build.log"; exit 1; }
 DIST="$TMPDIR/w/dist"
 OBJ="$(ls -d "$DIST"/*_OPT.OBJ | head -1)"
 mkdir -p "$STAGE_OUT/usr/include/nss" "$STAGE_OUT/usr/lib" "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/libdata/pkgconfig"
