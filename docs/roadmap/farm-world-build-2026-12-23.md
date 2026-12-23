@@ -59,6 +59,9 @@ share contained actions that were not yet in the cache). Remote cache hits were 
    once. The build task kept its id and its Bazel process, the new farmd logged `task.adopted`, `farmd_tasks_adopted_total` read 1, and the command
    checked that the number of running tasks was the same after the node came back (`running tasks before 1, after 1`). The first hop onto a
    farmd that has the feature cannot use it: 1.7.4 predates `--now` and drains instead, so a farm adopts it with one idle-install hop.
+   The driver reported both runs as failed ("farmd did not take the run") because its blocking `farmctl task submit --wait` connection dropped
+   when farmd restarted; the tasks themselves went on. `farm.py` now submits without `--wait` and polls the run's `done` file, so a restart
+   is invisible to it.
 3. **Restart under load with the old farmd (1.7.3).** `service farmd restart` in the middle of a build re-adopted the task as well; only the
    rc.d script's hung ssh session was wrong (finding 6).
 
