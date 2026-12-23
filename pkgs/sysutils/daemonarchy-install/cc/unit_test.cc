@@ -238,6 +238,13 @@ int main() {
     for (auto &w : make_plan(cfg(), disk(), set_info(SET, "amd64", "freebsd16.0-amd64-x", "verified", 3 * GIB, "base-partial")).warnings) partial = partial || has(w, "PARTIAL");
     for (auto &w : make_plan().warnings) plain = plain || has(w, "PARTIAL");
     CHECK(partial && !plain);
+    // a set that leaves packages out for their licence says so in the plan, and names them
+    SetInfo lic = set_info();
+    lic.withheld = {"hash-nvidia-driver-595", "hash-nvidia-kmod-595"};
+    bool withheld = false, none = false;
+    for (auto &w : make_plan(cfg(), disk(), lic).warnings) withheld = withheld || (has(w, "NOT on this medium") && has(w, "nvidia-kmod-595") && has(w, "your own source"));
+    for (auto &w : make_plan().warnings) none = none || has(w, "NOT on this medium");
+    CHECK(withheld && !none);
     // the manifest the catalog names must be the one the set was made from
     std::string md(64, 'c');
     Json cj = catalog_json();

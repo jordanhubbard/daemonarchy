@@ -3,7 +3,8 @@
 
     python3 mkindex.py --list FILE --store DIR --index FILE [--world REF]...
 
-FILE has one tab-separated row per package: ``ref, pname, version, tree, install.list, needs.txt, provides.txt``. ``tree`` is the
+FILE has one tab-separated row per package: ``ref, pname, version, tree, install.list, needs.txt, provides.txt`` and, optionally,
+``license_perms`` (the port's LICENSE_PERMS words, comma separated; they go into the index and decide what a set may carry). ``tree`` is the
 component's ``files`` directory (store modes already applied by nix_install), ``install.list`` its rows (``f store real dest``,
 ``h dest target``, ``s dest target``) which become ``nix-support/install-manifest``. The store directory is named
 ``<32 nix32 chars>-<pname>-<version>`` with the hash taken from the content, as installer-e2e's mkset does. ``requires`` of a package are the
@@ -64,12 +65,12 @@ def build(rows, store, world=None):
     dist = load_dist()
     os.makedirs(store, exist_ok=True)
     provided, pkgs = {}, {}
-    for ref, pname, version, tree, manifest, needs, provides in rows:
+    for ref, pname, version, tree, manifest, needs, provides, *_ in rows:
         for so in lines(provides):
             if so in provided and provided[so] != ref:
                 raise SystemExit("mkindex: %s is provided by both %s and %s" % (so, provided[so], ref))
             provided[so] = ref
-    for ref, pname, version, tree, manifest, needs, provides in rows:
+    for ref, pname, version, tree, manifest, needs, provides, *perms in rows:
         if ref in pkgs:
             raise SystemExit("mkindex: %s is listed twice" % ref)
         tmp = os.path.join(store, ".mkindex-%d-%s" % (os.getpid(), pname))
@@ -85,6 +86,9 @@ def build(rows, store, world=None):
         os.rename(tmp, final)
         req = sorted({provided[s] for s in lines(needs) if s in provided and provided[s] != ref})
         pkgs[ref] = {"store": os.path.abspath(final), "requires": req}
+        words = sorted({w for w in (perms[0].split(",") if perms else []) if w})
+        if words:
+            pkgs[ref]["license_perms"] = words
     return {"format": INDEX_FORMAT, "world": sorted(world if world is not None else pkgs), "packages": pkgs}
 
 
@@ -97,8 +101,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     rows = [tuple(l.split("\t")) for l in lines(a.list)]
     for r in rows:
-        if len(r) != 7:
-            raise SystemExit("mkindex: %s: expected 7 tab-separated fields: %r" % (a.list, r))
+        if len(r) not in (7, 8):
+            raise SystemExit("mkindex: %s: expected 7 or 8 tab-separated fields: %r" % (a.list, r))
     idx = build(rows, a.store, a.world)
     with open(a.index, "w", encoding="utf-8") as f:
         json.dump(idx, f, indent=1, sort_keys=True)

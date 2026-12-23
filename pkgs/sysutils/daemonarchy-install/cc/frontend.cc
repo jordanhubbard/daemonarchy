@@ -30,6 +30,12 @@ SetInfo make_set_info(const std::string &digest, const Json &sm, const std::map<
   std::string mdig = ref && ref->is(Json::Object) && ref->find("digest") && ref->at("digest").is(Json::String) ? ref->at("digest").s : "";
   if (!mdig.empty() && !std::regex_match(mdig, std::regex("[0-9a-f]{64}"))) throw CatalogError("the set names a bad manifest digest");
   SetInfo s;
+  if (const Json *lic = sm.find("license"); lic && lic->is(Json::Object))
+    if (const Json *w = lic->find("withheld"); w && w->is(Json::Array))
+      for (auto &e : w->a) {
+        const Json *n = e.is(Json::Object) ? e.find("name") : nullptr;
+        if (n && n->is(Json::String) && std::regex_match(n->s, std::regex("[A-Za-z0-9][A-Za-z0-9._+-]{0,199}"))) s.withheld.push_back(n->s);
+      }
   s.digest = digest;
   s.name = sm.at("name").s;
   s.version = sm.at("version").s;

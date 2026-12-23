@@ -52,6 +52,13 @@ class MkIndexTest(unittest.TestCase):
         with open(os.path.join(idx["packages"]["bazel://p:app"]["store"], "nix-support/install-manifest")) as f:
             self.assertEqual(f.read(), "f 0555 4755 usr/bin/foo\n")        # the real mode stays in the manifest
 
+    def test_license_perms_column(self):
+        """An eighth column carries the port's LICENSE_PERMS words into the index; a package without it has none."""
+        rows = [self.rows[0] + ("no-pkg-sell,dist-mirror",), self.rows[1] + ("",)]
+        idx = mkindex.build(rows, self.store)
+        self.assertEqual(idx["packages"]["bazel://p:lib"]["license_perms"], ["dist-mirror", "no-pkg-sell"])
+        self.assertNotIn("license_perms", idx["packages"]["bazel://p:app"])
+
     def test_artifact_links_are_followed(self):
         """Bazel hands a directory artifact over as links to its files: those are copied, only install.list's `s` rows stay links."""
         d = self.t.name

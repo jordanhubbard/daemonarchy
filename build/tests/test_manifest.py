@@ -321,6 +321,66 @@ class MkDist(Dirs):
         with self.assertRaises(dist.DistError):
             dist.pack(store, [self.a], "n", "1", meta={"paths": []})
 
+    def test_restricted_packages_stay_off_a_release_set(self):
+        """LICENSE_PERMS: no-*-mirror packages are left out of the set (and named in it); no-*-sell ones are packed and marked."""
+        self.index["packages"]["port:x/b"]["license_perms"] = ["no-pkg-mirror", "dist-sell"]
+        self.index["packages"]["bazel://w/a"]["license_perms"] = ["dist-mirror", "no-dist-sell", "auto-accept"]
+        out = os.path.join(self.tmp, "store")
+        os.makedirs(out)
+        res = mk.make_set(self.finder, "base", "amd64", self.index, out, "abi")
+        self.assertEqual((res["packages"], res["paths"]), (1, 1))
+        self.assertEqual(res["withheld"], ["port:x/b"])
+        self.assertEqual(res["no_sell"], ["bazel://w/a"])
+        sm = read_json(os.path.join(out, "sets", res["set"] + ".json"))
+        self.assertEqual(sm["name"], "base")
+        self.assertEqual(sm["license"], {"withheld": [{"ref": "port:x/b", "name": os.path.basename(self.b)}], "no_sell": ["bazel://w/a"]})
+        self.assertEqual(dist.unpack(res["set"], dist.Sources([out]), os.path.join(self.tmp, "t"))["paths"], 1)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "t", os.path.basename(self.b))))
+        # kept on request: a private set, named so that nobody publishes it
+        out2 = os.path.join(self.tmp, "private")
+        os.makedirs(out2)
+        res2 = mk.make_set(self.finder, "base", "amd64", self.index, out2, "abi", include_restricted=True)
+        sm2 = read_json(os.path.join(out2, "sets", res2["set"] + ".json"))
+        self.assertEqual((res2["paths"], sm2["name"]), (2, "base-private"))
+        self.assertEqual(sm2["license"]["private"], ["port:x/b"])
+        self.assertNotIn("withheld", sm2["license"])
+        # an index may state the lists itself
+        del self.index["packages"]["port:x/b"]["license_perms"]
+        self.index["no_redistribute"] = ["port:x/b"]
+        self.assertEqual(mk.make_set(self.finder, "base", "amd64", self.index, os.path.join(self.tmp, "s3"), "abi")["withheld"], ["port:x/b"])
+        # a set with nothing it may carry is an error, not an empty set
+        self.index["packages"]["bazel://w/a"]["license_perms"] = ["no-pkg-mirror"]
+        with self.assertRaises(mf.ManifestError):
+            mk.make_set(self.finder, "base", "amd64", self.index, os.path.join(self.tmp, "s4"), "abi")
+
+    def test_restricted_verb_lists_what_a_publisher_must_not_copy(self):
+        import contextlib, io
+        self.index["packages"]["port:x/b"]["license_perms"] = ["no-pkg-mirror"]
+        self.index["packages"]["port:x/c"]["license_perms"] = ["no-dist-sell"]
+        ip = os.path.join(self.tmp, "index.json")
+        with open(ip, "w") as f:
+            json.dump(self.index, f)
+        for argv, want in ((["restricted", "--index", ip], [os.path.basename(self.b)]),
+                           (["restricted", "--index", ip, "--no-sell"], [os.path.basename(self.c)])):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(mk.main(argv), 0)
+            self.assertEqual(buf.getvalue().split(), want)
+
+    def test_apps_catalog_marks_no_sell_and_names_withheld(self):
+        self.put(manifest("lic", includes=["base"], roots=[ref("port:x/b")],
+                          optional=[ref("port:x/c", default=False, note="free to mirror, not to sell"), ref("bazel://w/a", default=False, note="not redistributable")]))
+        self.index["packages"]["port:x/c"]["requires"] = []
+        self.index["packages"]["port:x/c"]["license_perms"] = ["dist-mirror", "no-pkg-sell"]
+        self.index["packages"]["bazel://w/a"]["license_perms"] = ["no-dist-mirror"]
+        self.index["packages"]["bazel://w/a"]["requires"] = []
+        out = os.path.join(self.tmp, "apps")
+        os.makedirs(out)
+        cat, _ = mk.make_apps(self.finder, ["lic"], "amd64", self.index, out, "abi")
+        self.assertEqual([a["name"] for a in cat["apps"]], ["c"])
+        self.assertTrue(cat["apps"][0]["no_sell"])
+        self.assertEqual(cat["withheld"], [{"name": "a", "packages": [os.path.basename(self.a)]}])
+
     def test_apps_catalog(self):
         """One set per optional entry and unselected component; the catalog names them; an entry not built yet is reported."""
         self.put(manifest("withopt", includes=["base"], roots=[ref("port:x/b")],

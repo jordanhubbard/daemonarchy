@@ -157,6 +157,16 @@ void h_fetch(Context &ctx, const Json &p) {
     atomic_write(join(out, "paths.json"), manifests.canonical());
     ctx.facts["signature"] = status;
     ctx.say("set " + sm.at("name").s + ": " + std::to_string(manifests.o.size()) + " paths, signature " + status);
+    if (const Json *lic = sm.find("license"); lic && lic->is(Json::Object))
+      if (const Json *w = lic->find("withheld"); w && w->is(Json::Array) && !w->a.empty()) {
+        Json ev = jobj();
+        ev.set("schema", jstr("daemonarchy/install-withheld@1"));
+        std::vector<std::string> names;
+        for (auto &e : w->a) if (e.is(Json::Object) && e.find("name") && e.at("name").is(Json::String)) names.push_back(e.at("name").s);
+        ev.set("packages", jarr(names));
+        ctx.event("@@withheld " + ev.canonical());
+        ctx.say(std::to_string(names.size()) + " package(s) are not on this medium (licence: no redistribution); the user has to fetch them from their own source");
+      }
   } catch (const StepError &) {
     throw;
   } catch (const dnix::Error &e) {
