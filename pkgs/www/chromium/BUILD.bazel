@@ -88,7 +88,7 @@ cp -RL "$ET" "$TMPDIR/esb" && chmod -R u+w "$TMPDIR/esb"
 (cd "$TMPDIR/esb" && env -u LD_LIBRARY_PATH node scripts/esbuild.js /usr/local/bin/esbuild --neutral) >>"$LOG" 2>&1 || fail
 rm -rf "$W/third_party/devtools-frontend/src/node_modules/esbuild" && ln -sf "$TMPDIR/esb/npm/esbuild" "$W/third_party/devtools-frontend/src/node_modules/esbuild"
 ln -sf /usr/local/bin/gperf third_party/gperf/cipd/bin/gperf 2>/dev/null || true
-ninja -C out/Release -j "${JOBS:-8}" chrome >>"$LOG" 2>&1 || fail
+ninja -C out/Release -j "${JOBS:-22}" chrome >>"$LOG" 2>&1 || fail
 O="$W/out/Release"
 D="$STAGE_OUT/usr/share/chromium"
 mkdir -p "$D" "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/share/man/man1"
