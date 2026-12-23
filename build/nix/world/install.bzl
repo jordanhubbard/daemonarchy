@@ -18,7 +18,7 @@ package, each given the packages that provide the shared objects it needs: the r
 ELF files, not declared. Sonames no package provides are listed in world.unresolved.
 """
 
-NixPkgInfo = provider(fields = ["pname", "needs", "provides", "version", "tree", "manifest"], doc = "Closure inputs of one nix_install package.")
+NixPkgInfo = provider(fields = ["pname", "needs", "provides", "version", "tree", "manifest", "license_perms"], doc = "Closure inputs of one nix_install package.")
 
 def _mode_store(mode):
     # mode is an octal string; keep rwx for the owner and r-x for group and other, drop setuid/setgid/sticky.
@@ -177,7 +177,7 @@ rm -f "$TAR.list"
     )
     return [
         DefaultInfo(files = depset([tree, tarball, needs, provides, manifest, stage, builder, nix, dropped_file])),
-        NixPkgInfo(pname = ctx.attr.pname, needs = needs, provides = provides, version = ctx.attr.version, tree = tree, manifest = manifest),
+        NixPkgInfo(pname = ctx.attr.pname, needs = needs, provides = provides, version = ctx.attr.version, tree = tree, manifest = manifest, license_perms = ctx.attr.license_perms),
     ]
 
 nix_install = rule(
@@ -191,6 +191,7 @@ nix_install = rule(
         "tests_data": attr.label(doc = "Its :data group."),
         "tests_tree": attr.label(doc = "The tests_tree directory artifact of a tests directory (build/ltest.bzl); its files are listed when it is staged."),
         "tests_dir": attr.string(doc = "DESTDIR-relative testsdir."),
+        "license_perms": attr.string_list(doc = "LICENSE_PERMS words of the port (no-pkg-mirror, no-pkg-sell, ...): a set made from this package leaves it out when it may not be redistributed and marks it when it may not be sold."),
         "renames": attr.string_dict(doc = "Basename of a built file -> name it is installed under (PROGNAME)."),
         "man": attr.label_list(allow_files = True, doc = "Man pages, installed gzip'd in usr/share/man/man<section>."),
         "mlinks": attr.string_list(doc = "MLINKS pairs 'a.1 b.1'."),

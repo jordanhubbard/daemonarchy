@@ -13,6 +13,9 @@
         one set per optional entry (and per component nobody selects by default) of the named manifests, packed into the chunk
         store DIR, and the application catalog ``apps.json`` that lists them for dnix (pkgs/sysutils/daemonarchy-pkg/dnix/apps.h).
         An entry the index does not know yet is reported and left out. Unsigned: the release step signs the sets and the catalog.
+    python3 mkdist.py restricted --index FILE
+        the store directory names (one per line) of the packages whose LICENSE_PERMS forbid redistribution: a cache publisher or a medium
+        builder must not copy these. ``--no-sell`` lists the packages that may be mirrored but not sold instead.
     python3 mkdist.py catalog --out FILE ENTRY...      (ENTRY is NAME:ARCH:SETDIGEST:MANIFESTDIGEST[:DIR]...)
         write the installer's choice list; see docs/roadmap/distribution-manifests.md
 
@@ -60,6 +63,48 @@ def load_index(path):
     return idx
 
 
+# LICENSE_PERMS words of the ports (build/nix/index.py uses the same two sets for its no_redistribute / no_sell lists).
+NO_REDISTRIBUTE = frozenset(["no-pkg-mirror", "no-dist-mirror"])   # must not be put on release media or in a public cache
+NO_SELL = frozenset(["no-pkg-sell", "no-dist-sell"])               # may be mirrored free, but not sold: marked in the release metadata
+
+
+def perms_of(index, ref):
+    """The LICENSE_PERMS words of ``ref``: its entry's ``license_perms``, plus the index's own ``no_redistribute`` / ``no_sell`` ref lists."""
+    perms = set(index["packages"].get(ref, {}).get("license_perms", []))
+    if ref in index.get("no_redistribute", []):
+        perms.add("no-pkg-mirror")
+    if ref in index.get("no_sell", []):
+        perms.add("no-pkg-sell")
+    return perms
+
+
+def license_split(pkgs, index):
+    """Split a closure by licence: returns ``(restricted, no_sell)``, two lists of ``{"ref", "name", "perms"}`` sorted by ref, where
+    ``restricted`` may not be redistributed and ``no_sell`` may not be sold. ``name`` is the package's store directory name."""
+    restricted, no_sell = [], []
+    for p in pkgs:
+        perms = perms_of(index, p["ref"])
+        item = {"ref": p["ref"], "name": os.path.basename(p["store"].rstrip("/")), "perms": sorted(perms & (NO_REDISTRIBUTE | NO_SELL))}
+        if perms & NO_REDISTRIBUTE:
+            restricted.append(item)
+        if perms & NO_SELL:
+            no_sell.append(item)
+    return restricted, no_sell
+
+
+def license_meta(restricted, no_sell, include_restricted):
+    """The ``license`` field of a set manifest (signed with it): what the set leaves out (``withheld``: the installer tells the user to fetch
+    them from their own source), what is in it but not for sale (``no_sell``), and ``private`` when restricted packages were kept on request."""
+    meta = {}
+    if restricted and not include_restricted:
+        meta["withheld"] = [{"ref": r["ref"], "name": r["name"]} for r in restricted]
+    if restricted and include_restricted:
+        meta["private"] = [r["ref"] for r in restricted]
+    if no_sell:
+        meta["no_sell"] = [r["ref"] for r in no_sell]
+    return {"license": meta} if meta else {}
+
+
 def closure(resolved, index, partial=False):
     """Packages reachable from the roots of ``resolved`` over the index's ``requires``, in a stable order.
 
@@ -94,8 +139,13 @@ def closure(resolved, index, partial=False):
     return sorted(out, key=lambda e: e["ref"]), sorted(missing)
 
 
-def make_set(finder, name, arch, index, out_dir, abi, components=None, partial=False, level=3, store_dir="/nix/store"):
-    """Resolve, take the closure, pack it with dist.pack and store the manifest. Returns a result dict."""
+def make_set(finder, name, arch, index, out_dir, abi, components=None, partial=False, level=3, store_dir="/nix/store",
+             include_restricted=False):
+    """Resolve, take the closure, pack it with dist.pack and store the manifest. Returns a result dict.
+
+    Packages whose LICENSE_PERMS forbid redistribution are left out (and named in the set's ``license.withheld``) unless
+    ``include_restricted``: that is for a set kept on the builder's own storage, which is then named ``-private`` so that no one
+    publishes it. Packages that may not be sold are packed and named in ``license.no_sell``."""
     dist = load_dist()
     top = finder.get(name)
     res = mf.resolve(finder, name, arch, components, manifest=top)
@@ -103,15 +153,21 @@ def make_set(finder, name, arch, index, out_dir, abi, components=None, partial=F
     if not pkgs:
         raise mf.ManifestError("the closure of %s for %s is empty" % (name, arch))
     store = dist.ChunkStore(out_dir, dist.Zstd(level))
-    paths = sorted({p["store"] for p in pkgs})
+    restricted, no_sell = license_split(pkgs, index)
+    held = {r["ref"] for r in restricted} if not include_restricted else set()
+    paths = sorted({p["store"] for p in pkgs if p["ref"] not in held})
+    if not paths:
+        raise mf.ManifestError("every package of %s for %s is restricted by its licence: nothing to pack" % (name, arch))
     for p in paths:
         if not os.path.isdir(p):
             raise mf.ManifestError("store path %s does not exist" % p)
     mdigest = store.put_manifest("manifests", top)
-    set_digest = dist.pack(store, paths, name + ("-partial" if missing else ""), top["version"], store_dir, abi,
-                           meta={"manifest": {"name": top["name"], "version": top["version"], "digest": mdigest}})
-    return {"set": set_digest, "manifest": mdigest, "packages": len(pkgs), "paths": len(paths), "missing": missing,
-            "arch": arch, "name": name, "version": top["version"]}
+    meta = {"manifest": {"name": top["name"], "version": top["version"], "digest": mdigest}}
+    meta.update(license_meta(restricted, no_sell, include_restricted))
+    suffix = ("-partial" if missing else "") + ("-private" if restricted and include_restricted else "")
+    set_digest = dist.pack(store, paths, name + suffix, top["version"], store_dir, abi, meta=meta)
+    return {"set": set_digest, "manifest": mdigest, "packages": len(pkgs) - len(held), "paths": len(paths), "missing": missing,
+            "arch": arch, "name": name, "version": top["version"], "withheld": sorted(held), "no_sell": [r["ref"] for r in no_sell]}
 
 
 def _app_name(ref):
@@ -124,7 +180,7 @@ def _app_category(ref):
     return parts[0] if len(parts) > 1 else ""
 
 
-def make_apps(finder, names, arch, index, out_dir, abi, partial=False, level=3, store_dir="/nix/store"):
+def make_apps(finder, names, arch, index, out_dir, abi, partial=False, level=3, store_dir="/nix/store", include_restricted=False):
     """Pack every optional entry (and every component that is not selected by default) of the manifests ``names`` as a set of its own
     and return the application catalog (daemonarchy-apps/1, unsigned) with a list of the entries that could not be built.
 
@@ -132,7 +188,7 @@ def make_apps(finder, names, arch, index, out_dir, abi, partial=False, level=3, 
     what is already there. Entries are named by their ref's last component; two entries of one name are an error."""
     dist = load_dist()
     store = dist.ChunkStore(out_dir, dist.Zstd(level))
-    entries, skipped, seen = [], [], {}
+    entries, skipped, seen, withheld_apps = [], [], {}, []
 
     def add(name, ref_roots, kind, version, comment, note, category, requires=()):
         if name in seen:
@@ -146,14 +202,26 @@ def make_apps(finder, names, arch, index, out_dir, abi, partial=False, level=3, 
                 return
         if not pkgs:
             return
-        paths = sorted({p["store"] for p in pkgs})
+        restricted, no_sell = license_split(pkgs, index)
+        held = {r["ref"] for r in restricted} if not include_restricted else set()
+        paths = sorted({p["store"] for p in pkgs if p["ref"] not in held})
+        if not paths:   # nothing of it may be shipped: no set, but the catalog names it so that the user knows to fetch it themselves
+            withheld_apps.append({"name": name, "packages": [r["name"] for r in restricted]})
+            return
         for pth in paths:
             if not os.path.isdir(pth):
                 raise mf.ManifestError("store path %s does not exist" % pth)
-        digest = dist.pack(store, paths, name + ("-partial" if missing else ""), version, store_dir, abi,
-                           meta={"app": {"name": name, "kind": kind}})
-        entries.append({"name": name, "title": name, "comment": comment, "category": category, "kind": kind, "version": version,
-                        "set": digest, "note": note, "requires": sorted(requires)})
+        meta = {"app": {"name": name, "kind": kind}}
+        meta.update(license_meta(restricted, no_sell, include_restricted))
+        digest = dist.pack(store, paths, name + ("-partial" if missing else "") + ("-private" if restricted and include_restricted else ""),
+                           version, store_dir, abi, meta=meta)
+        entry = {"name": name, "title": name, "comment": comment, "category": category, "kind": kind, "version": version,
+                 "set": digest, "note": note, "requires": sorted(requires)}
+        if no_sell:
+            entry["no_sell"] = True
+        if held:
+            entry["withheld"] = [r["name"] for r in restricted]
+        entries.append(entry)
 
     for n in names:
         top = finder.get(n)
@@ -163,7 +231,10 @@ def make_apps(finder, names, arch, index, out_dir, abi, partial=False, level=3, 
         for c in res["components"]:
             if not c["selected"] and c["roots"] and c["when"] == "user":
                 add(c["id"], c["roots"], "component", top["version"], c["title"], c["description"], "")
-    return {"format": APPS_FORMAT, "arch": arch, "apps": sorted(entries, key=lambda e: e["name"])}, skipped
+    cat = {"format": APPS_FORMAT, "arch": arch, "apps": sorted(entries, key=lambda e: e["name"])}
+    if withheld_apps:
+        cat["withheld"] = sorted(withheld_apps, key=lambda e: e["name"])
+    return cat, skipped
 
 
 def catalog(entries, finder):
@@ -218,6 +289,8 @@ def main(argv=None):
     p.add_argument("--abi", required=True)
     p.add_argument("--partial", action="store_true")
     p.add_argument("--level", type=int, default=3)
+    p.add_argument("--include-restricted", action="store_true",
+                   help="keep packages whose LICENSE_PERMS forbid redistribution (a private set, named -private; never for release media or a public cache)")
     p = sub.add_parser("apps")
     p.add_argument("names", nargs="+")
     common(p)
@@ -227,14 +300,24 @@ def main(argv=None):
     p.add_argument("--catalog", required=True)
     p.add_argument("--partial", action="store_true")
     p.add_argument("--level", type=int, default=3)
+    p.add_argument("--include-restricted", action="store_true", help="as for set")
+    p = sub.add_parser("restricted")
+    p.add_argument("--index", required=True)
+    p.add_argument("--no-sell", action="store_true")
     p = sub.add_parser("catalog")
     common(p, need_arch=False)
     p.add_argument("--out", required=True)
     p.add_argument("entries", nargs="+")
     args = ap.parse_args(argv)
-    finder = mf.Finder(args.dir + [os.path.join(HERE, "..", "..", "profiles")])
+    finder = mf.Finder(getattr(args, "dir", []) + [os.path.join(HERE, "..", "..", "profiles")])
     try:
-        if args.verb == "resolve":
+        if args.verb == "restricted":
+            idx = load_index(args.index)
+            want = NO_SELL if args.no_sell else NO_REDISTRIBUTE
+            for ref in sorted(idx["packages"]):
+                if perms_of(idx, ref) & want:
+                    print(os.path.basename(idx["packages"][ref]["store"].rstrip("/")))
+        elif args.verb == "resolve":
             print(json.dumps(mf.resolve(finder, args.name, args.arch, args.component), indent=2, sort_keys=True))
         elif args.verb == "closure":
             res = mf.resolve(finder, args.name, args.arch, args.component)
@@ -242,11 +325,16 @@ def main(argv=None):
             print(json.dumps({"packages": pkgs, "missing": missing}, indent=2, sort_keys=True))
         elif args.verb == "set":
             res = make_set(finder, args.name, args.arch, load_index(args.index), args.out, args.abi, args.component,
-                           args.partial, args.level)
+                           args.partial, args.level, include_restricted=args.include_restricted)
             print(res["set"])
             print("manifest %(manifest)s packages %(packages)d paths %(paths)d missing %(missing)s" % res, file=sys.stderr)
+            if res["withheld"]:
+                print("mkdist: left out, not redistributable (the installer tells the user to fetch them): " + ", ".join(res["withheld"]), file=sys.stderr)
+            if res["no_sell"]:
+                print("mkdist: not for sale (marked in the set): " + ", ".join(res["no_sell"]), file=sys.stderr)
         elif args.verb == "apps":
-            cat, skipped = make_apps(finder, args.names, args.arch, load_index(args.index), args.out, args.abi, args.partial, args.level)
+            cat, skipped = make_apps(finder, args.names, args.arch, load_index(args.index), args.out, args.abi, args.partial, args.level,
+                                     include_restricted=args.include_restricted)
             dist = load_dist()
             with open(args.catalog, "wb") as f:
                 f.write(dist.canonical(cat))

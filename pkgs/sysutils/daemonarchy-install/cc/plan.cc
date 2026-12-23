@@ -256,6 +256,12 @@ std::vector<std::string> check_set(const InstallConfig &config, const Profile &p
   std::vector<std::string> notes;
   if (si.name.size() >= 8 && si.name.compare(si.name.size() - 8, 8, "-partial") == 0)
     notes.push_back("the set " + si.name + " is PARTIAL (a development set that lacks packages of its manifest)");
+  if (!si.withheld.empty()) {
+    std::string l;
+    for (size_t i = 0; i < si.withheld.size(); i++) l += (i ? ", " : "") + si.withheld[i];
+    notes.push_back(std::to_string(si.withheld.size()) + " package(s) are NOT on this medium because their licence does not allow redistribution (" + l +
+                    "): fetch them from your own source after the install, for example with pkg install");
+  }
   if (si.signature == "verified") return notes;
   if (si.signature == "unsigned-dev" && config.allow_unsigned_dev) {
     notes.push_back("DEVELOPMENT INSTALL: the set is not signed; it is accepted only because allow_unsigned_dev is set");

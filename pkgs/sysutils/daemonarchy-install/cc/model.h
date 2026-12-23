@@ -47,6 +47,7 @@ struct SetInfo {
   std::string digest, name, version;
   int64_t paths = 0, nar_bytes = 0;
   std::string arch, abi, signature = "unverified", manifest;
+  std::vector<std::string> withheld;   // packages the set leaves out because their licence forbids redistribution (the set's license.withheld)
 };
 
 struct Profile {

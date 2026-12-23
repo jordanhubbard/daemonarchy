@@ -16,7 +16,7 @@ def _dist_set_impl(ctx):
     for p in ctx.attr.pkgs:
         i = p[NixPkgInfo]
         ref = "bazel://%s:%s" % (p.label.package, p.label.name)
-        rows.append("\t".join([ref, i.pname, i.version, i.tree.path, i.manifest.path, i.needs.path, i.provides.path]))
+        rows.append("\t".join([ref, i.pname, i.version, i.tree.path, i.manifest.path, i.needs.path, i.provides.path, ",".join(i.license_perms or [])]))
         inputs += [i.tree, i.manifest, i.needs, i.provides]
     list_file = ctx.actions.declare_file(ctx.label.name + ".list")
     ctx.actions.write(list_file, "\n".join(sorted(rows)) + "\n")

@@ -107,6 +107,13 @@ int main() {
     CHECK(rc0 == 0 && err.empty());
     CHECK(has(out, "Install plan (dry run") && has(out, "(verified)") && !has(out, HASH));
   }
+  {   // the licence of a set: the packages it leaves out are read from its (signed) manifest; anything odd is ignored
+    Json sm = Json::parse("{\"kind\":\"set\",\"name\":\"base\",\"version\":\"1\",\"paths\":[],\"license\":{\"withheld\":[{\"ref\":\"port:x11/nvidia-driver\",\"name\":\"abc-nvidia-driver-595\"},"
+                          "{\"name\":\"bad name; rm\"},{\"ref\":\"x\"},7],\"no_sell\":[\"port:x11/nvidia-driver\"]}}");
+    SetInfo si = make_set_info(std::string(64, 'a'), sm, {}, "amd64", "verified");
+    CHECK(si.withheld == std::vector<std::string>({"abc-nvidia-driver-595"}));
+    CHECK(make_set_info(std::string(64, 'a'), Json::parse("{\"kind\":\"set\",\"name\":\"b\",\"version\":\"1\",\"paths\":[]}"), {}, "amd64", "verified").withheld.empty());
+  }
   {   // the catalog from a source
     std::string d = files("catsrc", "good", digest, jobj());
     fs::copy_file(d + "/catalog.json", d + "/dist/profiles.json");
