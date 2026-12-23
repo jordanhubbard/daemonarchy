@@ -25,6 +25,7 @@
 #include "client.hpp"
 #include "config_file.hpp"
 #include "fleet.hpp"
+#include "fleet_job.hpp"
 #include "http.hpp"
 #include "mdns.hpp"
 #include "update.hpp"
@@ -69,6 +70,9 @@ const char* kUsageText =
     "                         full or low-disk workers, default under 20 GiB); prints the worker and the task id; --worker NAME overrides;\n"
     "                         --attach streams the output as task run does; fleet attach ID [--worker NAME] finds the worker that has the job\n"
     "                         also takes --priority, --label, --key and --wait as task submit does\n"
+    "  fleet submit ... --retries N [--unreachable-after S] [--key JOB]   supervise the job: when its worker is lost (unreachable for S seconds, or\n"
+    "                         restarted and the task gone) submit it again on an eligible worker as attempt N+1; cancelled and failed jobs are not retried\n"
+    "  fleet job JOB          the attempts of a supervised job across the registry: worker, task, state, and why it moved\n"
     "  fleet status|serve     all workers of a registry: table, or a web page (serve --listen HOST:PORT [--controls])\n"
     "                         --discover adds the nodes found over mDNS (--seconds S, default 2) to, or stands in for, the registry\n"
     "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or ~/.config/farmctl/fleet.json\n"
@@ -400,6 +404,8 @@ int main(int argc, char** argv) {
   AttachOptions ao;
   bool attach = false;
   std::string pin_worker;
+  int retries = -1;
+  double unreachable_after = 30;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     auto val = [&](std::string* out) {
@@ -430,6 +436,8 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--farm-config") val(&farm_config);
     else if (!opts_done && a == "--listen") val(&listen);
     else if (!opts_done && a == "--controls") controls = true;
+    else if (!opts_done && a == "--retries") { std::string t; val(&t); retries = atoi(t.c_str()); }
+    else if (!opts_done && a == "--unreachable-after") { std::string t; val(&t); unreachable_after = atof(t.c_str()); }
     else if (!opts_done && a == "--discover") discover = true;
     else if (!opts_done && a == "--controls-token-file") val(&so.token_file);
     else if (!opts_done && a == "--mdns") so.mdns = true;
@@ -572,6 +580,18 @@ int main(int argc, char** argv) {
       fprintf(stderr, "farmctl: no worker of the registry knows task %s\n", pos[2].c_str());
       return kNotFound;
     }
+    if (pos.size() == 3 && pos[1] == "job") {
+      if (!registry.empty() && !fleet.load(registry, &ferr)) { fprintf(stderr, "farmctl: registry: %s\n", ferr.c_str()); return kUsage; }
+      if (registry.empty()) { fprintf(stderr, "farmctl: registry: none given (--registry FILE)\n"); return kUsage; }
+      Json chain = job_chain(fleet, pos[2]);
+      if (chain.arr().empty()) { fprintf(stderr, "farmctl: no task labelled job=%s on any worker\n", pos[2].c_str()); return kNotFound; }
+      for (const auto& c : chain.arr()) {
+        const Json& t = c.get("task"); const Json& l = t.get("labels");
+        printf("attempt %s  %-12s %s  %s%s%s\n", l.get("attempt").str("?").c_str(), c.get("worker").str().c_str(), t.get("id").str().c_str(), t.get("state").str().c_str(),
+               l.has("retry_cause") ? ("  after " + l.get("retry_cause").str() + " of " + l.get("retry_from").str()).c_str() : "", "");
+      }
+      return kOk;
+    }
     if (pos.size() >= 3 && pos[1] == "submit") {
       if (!registry.empty() && !fleet.load(registry, &ferr)) { fprintf(stderr, "farmctl: registry: %s\n", ferr.c_str()); return kUsage; }
       if (registry.empty() && !discover) { fprintf(stderr, "farmctl: registry: none given (--registry FILE or --discover)\n"); return kUsage; }
@@ -593,6 +613,19 @@ int main(int argc, char** argv) {
       spec["args"] = args;
       if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
       if (!labels.obj().empty()) spec["labels"] = labels;
+      if (retries >= 0) {
+        // A job that moves when its worker is lost: attempts KEY-a1, KEY-a2, ... with the cause recorded (docs/roadmap/remote-execution.md)
+        if (key.empty()) key = "job-" + std::to_string(getpid()) + "-" + std::to_string(time(nullptr));
+        RetryOptions ro;
+        ro.retries = retries; ro.unreachable_after = unreachable_after;
+        JobResult jr = run_job_with_retries(fleet, place, spec, key, ro, [](const std::string& l) { fprintf(stderr, "farmctl: %s\n", l.c_str()); });
+        printf("%s %s attempts=%zu\n", key.c_str(), jr.state.c_str(), jr.attempts.size());
+        if (!jr.reason.empty()) fprintf(stderr, "farmctl: %s\n", jr.reason.c_str());
+        if (jr.state == "succeeded") return kOk;
+        if (jr.state == "cancelled") return kInterrupted;
+        if (jr.state == "gave-up") return kBackPressure;
+        return jr.state == "refused" ? kError : kTaskFailed;
+      }
       std::vector<std::string> order;
       if (!pin_worker.empty()) {
         bool found = false;

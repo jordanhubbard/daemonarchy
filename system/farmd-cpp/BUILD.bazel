@@ -19,6 +19,7 @@ cc_library(
         "config_file.cpp",
         "farm.cpp",
         "fleet.cpp",
+        "fleet_job.cpp",
         "http.cpp",
         "json.cpp",
         "mdns.cpp",
@@ -38,6 +39,7 @@ cc_library(
         "config_file.hpp",
         "farm.hpp",
         "fleet.hpp",
+        "fleet_job.hpp",
         "http.hpp",
         "json.hpp",
         "mdns.hpp",
@@ -234,6 +236,14 @@ cc_test(
     data = [":farmctl"],
     size = "medium",
     tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "fleet_job_test",
+    srcs = ["fleet_job_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
     deps = [":farmd_core"],
 )
 
