@@ -5,7 +5,7 @@
     source_ref.py fetch SOURCE.json DEST PKGDIR   fetch, patch and verify result_digest into DEST (no Bazel needed)
 
 Required: kind; git: url + full 40-hex commit; tarball: url + sha256; file: url + sha256 + name; files: files[] of name + urls[] (mirrors) + sha256 + optional arch (only the host architecture's files are fetched; result_digest may then be a map arch -> digest); command: name + sha256 (digest of the command's output tree);
-patches (list, may be empty); result_digest (digest of the fetched-plus-patched tree, build/fetch/tree_digest.py).
+patches (list, may be empty; optional arch_patches {arch: [patch]} for patches of one architecture only); result_digest (digest of the fetched-plus-patched tree, build/fetch/tree_digest.py).
 A missing commit or digest is a hard error, never a warning.
 """
 import hashlib
@@ -158,7 +158,7 @@ def fetch(d, dest, pkgdir, command_dir=None):
         if tree_digest(dest) != d["sha256"]:
             raise SystemExit("command result digest mismatch")
     before = {os.path.join(dp, f) for dp, _, fs in os.walk(dest) for f in fs if f.endswith(".orig")}
-    for pf in d["patches"]:
+    for pf in list(d["patches"]) + list(d.get("arch_patches", {}).get(host_arch(), [])):  # arch_patches: patches only one architecture takes (result_digest is then a map)
         subprocess.run(["patch", "-s", "-p%d" % d.get("patch_strip", 1), "-i", os.path.join(pkgdir, pf)], cwd=dest, check=True)
     for rel in d.get("delete", []):  # files removed after patching (e.g. test data whose non-ASCII name Bazel cannot read under a C locale)
         os.unlink(os.path.join(dest, rel))
