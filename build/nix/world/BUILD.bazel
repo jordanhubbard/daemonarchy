@@ -216,6 +216,7 @@ dist_set(
         }) + [
             "//pkgs/core/farmd:farmd_install",
             "//pkgs/core/shims:shims_install",
+            "//pkgs/core/etc:etc_install",
         ],
     )
     for name in ["base", "desktop"]
