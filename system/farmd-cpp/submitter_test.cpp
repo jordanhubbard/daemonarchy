@@ -73,9 +73,11 @@ TEST(a_submitter_kind_without_root_runs_as_the_farmd_user) {
 TEST(a_submitter_task_runs_as_the_peer_with_its_groups_home_and_a_minimal_environment) {
   if (!is_root()) return;
   auto us = two_users();
+  CHECK(us.size() >= 2);                                  // root without two system accounts is a failure, not a skip
   if (us.size() < 2) return;
   TmpDir td;
   chmod(td.path.c_str(), 0711);
+  fprintf(stderr, "submitter root case running with %zu accounts\n", us.size());
   setenv("FARMD_TEST_SECRET", "leak", 1);
   Farm f(make_cfg(td.path + "/s", over_with_sub(true)));
   f.start_loop();
@@ -131,9 +133,11 @@ TEST(a_submitter_task_runs_as_the_peer_with_its_groups_home_and_a_minimal_enviro
 TEST(one_peer_cannot_see_or_read_another_peers_task) {
   if (!is_root()) return;
   auto us = two_users();
+  CHECK(us.size() >= 2);                                  // root without two system accounts is a failure, not a skip
   if (us.size() < 2) return;
   TmpDir td;
   chmod(td.path.c_str(), 0711);
+  fprintf(stderr, "submitter root case running with %zu accounts\n", us.size());
   Farm f(make_cfg(td.path + "/s", over_with_sub(true)));
   f.start_loop();
   Client a = f.unix_client(us[0].pw_uid), b = f.unix_client(us[1].pw_uid);
@@ -160,9 +164,11 @@ TEST(one_peer_cannot_see_or_read_another_peers_task) {
 TEST(a_root_farmd_with_no_node_user_serves_submitter_kinds_to_peers_only) {
   if (!is_root()) return;
   auto us = two_users();
+  CHECK(!us.empty());
   if (us.empty()) return;
   TmpDir td;
   chmod(td.path.c_str(), 0711);
+  fprintf(stderr, "submitter root case running with %zu accounts\n", us.size());
   Farm f(make_cfg(td.path + "/s", over_with_sub(false)));
   f.start_loop();
   Json body = Json(Json::Obj{{"kind", Json("sub")}, {"args", J("[\"id -u\"]")}});
