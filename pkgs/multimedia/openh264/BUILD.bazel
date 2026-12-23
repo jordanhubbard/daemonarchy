@@ -1,0 +1,36 @@
+# openh264 2.6.0 (upstream make, nasm). Needed by Chromium.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "openh264",
+    build_system = "autotools",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/multimedia/openh264/src"
+cp -RL "$S" "$TMPDIR/src" && chmod -R u+w "$TMPDIR/src" && cd "$TMPDIR/src"
+sed -i.orig -e '/gtest-targets\\.mk/d' Makefile
+case "$(uname -m)" in amd64) A=x86_64 ;; arm64|aarch64) A=arm64 ;; *) A="$(uname -m)" ;; esac
+gmake PREFIX=/usr OS=bsd ARCH="$A" CFLAGS_OPT="" CFLAGS_DEBUG="" -j "${JOBS:-8}" libraries
+gmake PREFIX=/usr OS=bsd ARCH="$A" CFLAGS_OPT="" CFLAGS_DEBUG="" DESTDIR="$STAGE_OUT" install-shared
+rm -f "$STAGE_OUT"/usr/lib/libopenh264.a
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "multimedia/openh264",
+    owner = "desktop",
+    pname = "openh264",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "2.6.0",
+)

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://downloads.us.xiph.org/releases/speex/speex-1.2.1.tar.gz",
+ "sha256": "4b44d4f2b38a370a2d98a78329fefc56a0cf93d1c1be70029217baae6628feea",
+ "strip_prefix": "speex-1.2.1",
+ "version": "1.2.1",
+ "license": "BSD-3-Clause",
+ "origin": "audio/speex",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "a180d02f0b92d6f9d39a9d1bde64772bb0964580064a6379d61adf364efeba9d"
+}

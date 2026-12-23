@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/libexif/libexif/releases/download/v0.6.26/libexif-0.6.26.tar.bz2",
+ "sha256": "0830ed253fceeb60444fb309598bc8a9491d3007dc054aad3a50a347c5597c57",
+ "strip_prefix": "libexif-0.6.26",
+ "version": "0.6.26",
+ "license": "LGPL-2.1",
+ "origin": "graphics/libexif",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "51694fac934d836d38fc8ca4dae4c13617bb6ec532d2ba6f003339f52af2141b"
+}

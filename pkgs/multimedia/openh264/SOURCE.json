@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://github.com/cisco/openh264/archive/refs/tags/v2.6.0.tar.gz",
+ "sha256": "558544ad358283a7ab2930d69a9ceddf913f4a51ee9bf1bfb9e377322af81a69",
+ "strip_prefix": "openh264-2.6.0",
+ "version": "2.6.0",
+ "license": "BSD-2-Clause",
+ "origin": "multimedia/openh264",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-codec_common_src_cpu.cpp"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "eac42d1fcf693544a1beb0afa780d696d9eaf189212f79f9c02a84b52f6275d3"
+}

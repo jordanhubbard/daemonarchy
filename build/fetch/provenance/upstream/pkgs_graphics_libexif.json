@@ -1,0 +1,11 @@
+{
+ "url": "https://github.com/libexif/libexif/releases/download/v0.6.26/libexif-0.6.26.tar.bz2",
+ "version": "0.6.26",
+ "license": "LGPL-2.1",
+ "origin": "graphics/libexif",
+ "package": "//pkgs/graphics/libexif",
+ "tarball_sha256": "0830ed253fceeb60444fb309598bc8a9491d3007dc054aad3a50a347c5597c57",
+ "imported_patches": [],
+ "result_digest": "51694fac934d836d38fc8ca4dae4c13617bb6ec532d2ba6f003339f52af2141b",
+ "dropped_build_files": []
+}
