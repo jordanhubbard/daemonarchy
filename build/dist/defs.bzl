@@ -6,6 +6,7 @@ build/closure/mkdist.py. Nothing is signed: signing is a release step outside th
 named ``<manifest>-partial`` while roots of the manifest (Nix, ports) are not among the packages; the report says which.
 """
 
+load("//build/nix:defs.bzl", BundleInfo = "NixPkgInfo")
 load("//build/nix/world:install.bzl", "NixPkgInfo")
 
 def _dist_set_impl(ctx):
@@ -15,9 +16,10 @@ def _dist_set_impl(ctx):
     index = ctx.actions.declare_file(ctx.label.name + ".index.json")   # the package index (with its conflicts list)
     log = ctx.actions.declare_file(ctx.label.name + ".log")            # what mkindex and mkdist said: conflicts, missing refs, withheld packages
     rows, inputs = [], []
+    refs = {str(k.label): v for k, v in ctx.attr.refs.items()}   # label -> the ref a manifest root names it by
     for p in ctx.attr.pkgs:
-        i = p[NixPkgInfo]
-        ref = "bazel://%s:%s" % (p.label.package, p.label.name)
+        i = p[NixPkgInfo] if NixPkgInfo in p else p[BundleInfo]   # a world nix_install, or a nix_pkg bundle of an upstream_build
+        ref = refs.get(str(p.label)) or "bazel://%s:%s" % (p.label.package, p.label.name)
         rows.append("\t".join([ref, i.pname, i.version, i.tree.path, i.manifest.path, i.needs.path, i.provides.path, ",".join(i.license_perms or [])]))
         inputs += [i.tree, i.manifest, i.needs, i.provides]
     list_file = ctx.actions.declare_file(ctx.label.name + ".list")
@@ -54,7 +56,8 @@ python3 {mkdist} set {name} --arch {arch} --index "$W/index.json" --out {out} --
 dist_set = rule(
     implementation = _dist_set_impl,
     attrs = {
-        "pkgs": attr.label_list(mandatory = True, providers = [NixPkgInfo], doc = "nix_install targets; every one is a member of world:members."),
+        "pkgs": attr.label_list(mandatory = True, providers = [[NixPkgInfo], [BundleInfo]], doc = "nix_install targets (members of world:members) and nix_pkg bundles of ports (reached by their ref)."),
+        "refs": attr.label_keyed_string_dict(doc = "Package label -> the ref of the manifest root it satisfies (port:devel/git, bazel://pkgs/core/farmd:farmd_nix)."),
         "manifest": attr.string(default = "base", doc = "Name of the distribution manifest (profiles/<name>.manifest.json)."),
         "arch": attr.string(mandatory = True, values = ["amd64", "aarch64"]),
         "abi": attr.string(mandatory = True, doc = "The set's ABI string, e.g. freebsd16.0-amd64."),

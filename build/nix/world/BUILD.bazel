@@ -16,6 +16,7 @@ load("//build/nix/world:comp_generated.bzl", COMP_GENERATED = "COMPONENTS")
 load("//build/nix/world:components.bzl", "nix_components")
 load("//build/nix/world:install.bzl", "nix_world_index")
 load("//build/dist:defs.bzl", "dist_set")
+load("//build/nix:defs.bzl", "nix_pkg")
 load("//build/nix/world:incompat.bzl", "INCOMPATIBLE")
 
 exports_files([
@@ -194,6 +195,57 @@ dist_set(
     ],
 )
 
+# Ports the manifests name as roots, built natively under //pkgs and packed here as Nix bundles. Each is (ref of the manifest root, label, sets).
+# The firmware sets (gpu-firmware-kmod, wifi-firmware-kmod) are meta packages over some 1000 per-chip packages and are not wired yet; chromium,
+# python3 and xwayland have no native package; jq is a port() target, which has no PkgOutputInfo.
+_PORTS = [
+    ("port:sysutils/nix", "//pkgs/sysutils/nix:nix", "both"),
+    ("port:devel/git", "//pkgs/devel/git:git", "both"),
+    ("port:ftp/curl", "//pkgs/ftp/curl:curl", "both"),
+    ("port:security/ca_root_nss", "//pkgs/security/ca_root_nss:ca_root_nss", "both"),
+    ("port:security/sudo", "//pkgs/security/sudo:sudo", "both"),
+    ("port:shells/bash", "//pkgs/shells/bash:bash", "both"),
+    ("port:sysutils/tmux", "//pkgs/sysutils/tmux:tmux", "both"),
+    ("port:lang/lua54", "//pkgs/lang/lua:lua54_root", "both"),
+    ("port:x11-wm/hyprland", "//pkgs/x11-wm/hyprland:hyprland", "desktop"),
+    ("port:x11-toolkits/aquamarine", "//pkgs/x11-toolkits/aquamarine:aquamarine", "desktop"),
+    ("port:x11-themes/aether", "//pkgs/x11-themes/aether:aether", "desktop"),
+    ("port:x11/owe", "//pkgs/x11/owe:owe", "desktop"),
+    ("port:x11/owe-lockfeed", "//pkgs/x11/owe-lockfeed:owe-lockfeed", "desktop"),
+    ("port:x11-wm/omarchy", "//pkgs/x11-wm/omarchy:omarchy", "desktop"),
+    ("port:x11-wm/daemonarchy", "//pkgs/x11-wm/daemonarchy:daemonarchy", "desktop"),
+    ("port:x11/hyprland-preview-share-picker", "//pkgs/x11-wm/hyprland-preview-share-picker:hyprland-preview-share-picker", "desktop"),
+    ("port:sysutils/udiskie", "//pkgs/sysutils/udiskie:udiskie", "desktop"),
+    ("port:x11-fonts/ia-writer-fonts", "//pkgs/x11-fonts/ia-writer-fonts:ia-writer-fonts", "desktop"),
+    ("port:x11/quickshell", "//pkgs/x11/quickshell:quickshell", "desktop"),
+    ("port:www/epiphany", "//pkgs/www/epiphany:epiphany", "desktop"),
+    ("port:multimedia/omacut", "//pkgs/multimedia/omacut:omacut", "desktop"),
+    ("port:x11/nvidia-driver", "//pkgs/x11/nvidia-driver:nvidia-driver", "desktop"),
+    ("port:x11/linux-nvidia-libs", "//pkgs/x11/linux-nvidia-libs:linux-nvidia-libs", "desktop"),
+    ("port:x11/nvidia-kmod", "//pkgs/drivers/nvidia-kmod:nvidia-kmod", "desktop"),
+    ("port:graphics/nvidia-drm-612-kmod", "//pkgs/drivers/nvidia-drm-612-kmod:nvidia-drm-612-kmod", "desktop"),
+    ("port:net/if_brcmfmac-kmod", "//pkgs/drivers/if_brcmfmac:pkg", "desktop"),
+]
+
+[
+    nix_pkg(
+        name = "port_" + label.split(":")[1],
+        pkg = label,
+        system = select({
+            "@platforms//cpu:aarch64": "aarch64-freebsd",
+            "//conditions:default": "x86_64-freebsd",
+        }),
+    )
+    for (_ref, label, _sets) in _PORTS
+]
+
+# The manifest roots that name a package of the world or a bundle by another ref.
+_ROOT_REFS = {
+    "//pkgs/core/farmd:farmd_install": "bazel://pkgs/core/farmd:farmd_nix",
+    "//pkgs/core/shims:shims_install": "bazel://pkgs/core/shims:shims_nix",
+    "//build/nix/world:pkgs_sysutils_daemonarchy-install": "bazel://pkgs/sysutils/daemonarchy-install:daemonarchy_install",
+}
+
 # The distribution sets from //:world and the manifests (docs/roadmap/nix-installer.md, "Distribution builds"): every component of the world,
 # the installer, dnix/pkg, farmd with its kinds and the make shim, packed by the manifest's closure (build/closure/mkdist.py). The manifest's
 # port: roots have no package yet, so the sets are partial and the report names what is missing. Packages whose LICENSE_PERMS forbid
@@ -210,6 +262,7 @@ dist_set(
             "//conditions:default": "amd64",
         }),
         manifest = name,
+        refs = dict(_ROOT_REFS.items() + [(":port_" + label.split(":")[1], ref) for (ref, label, sets) in _PORTS if sets in ("both", name)]),
         pkgs = select({
             "@platforms//cpu:aarch64": [":" + n for n in _NAMES if n not in INCOMPATIBLE["aarch64"]],
             "//conditions:default": [":" + n for n in _NAMES if n not in INCOMPATIBLE["amd64"]],
@@ -217,7 +270,7 @@ dist_set(
             "//pkgs/core/farmd:farmd_install",
             "//pkgs/core/shims:shims_install",
             "//pkgs/core/etc:etc_install",
-        ],
+        ] + [":port_" + label.split(":")[1] for (_ref, label, sets) in _PORTS if sets in ("both", name)],
     )
     for name in ["base", "desktop"]
 ]
