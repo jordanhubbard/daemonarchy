@@ -149,8 +149,10 @@ that listens on TCP is in open mode unless tokens are configured. Ordinary kinds
 user when it comes through the socket and as `run_as` (`nobody`) otherwise; the root kinds `dinst-install` and `dinst-pkg` run as root, and `dinst-pkg` can be submitted by `wheel`. Linux hosts get a systemd
 unit instead (`--init systemd`, the default there: `/etc/systemd/system/farmd.service` from `etc/farmd-system.service`, enabled through
 the `multi-user.target.wants` link, state in `/var/lib/farmd`, `KillMode=process` so running tasks survive a restart, the socket's
-group is `--group` or the first of `wheel` and `sudo`, else the socket is root only). The base closure carries it: the package `//pkgs/core/farmd:farmd_nix` (a root of `profiles/base.manifest.json`) ships the daemon, launcher, `farmctl`, the shipped kinds, a static config `etc/farmd.base.json` (node `@hostname`, which farmd resolves to the short host name; installed as `/etc/farmd/farmd.json`), the rc.d script and `/etc/rc.conf.d/farmd` with `farmd_enable="YES"`, so a base image boots with the farm of one running (a package is files only: the script is for live hosts and other layouts). Not yet: running ordinary kinds as the
-submitting user, and the Linux package (systemd unit) and the swap of the make binary into the shims package.
+group is `--group` or the first of `wheel` and `sudo`, else the socket is root only). The base closure carries it: the package `//pkgs/core/farmd:farmd_nix` (a root of `profiles/base.manifest.json`) ships the daemon, launcher, `farmctl`, the shipped kinds, a static config `etc/farmd.base.json` (node `@hostname`, which farmd resolves to the short host name; installed as `/etc/farmd/farmd.json`), the rc.d script and `/etc/rc.conf.d/farmd` with `farmd_enable="YES"`, so a base image boots with the farm of one running (a package is files only: the script is for live hosts and other layouts). The Linux package is `//pkgs/core/farmd:farmd_linux_nix` (`farmd-linux`, Nix system `x86_64-linux` or `aarch64-linux`): the same daemon, launcher, `farmctl`
+and kinds, `etc/farmd.linux.json` (state in `/var/lib/farmd`), `/etc/systemd/system/farmd.service` (the unit the setup script writes, rendered at build time with
+`/usr/lib/farmd`), the `multi-user.target.wants` link that enables it, and a `sysusers.d` entry that creates the `wheel` socket group where a distribution lacks it. It is
+not in a profile yet: there is no Linux image profile; booting one is the next check.
 
 ## The make shim
 

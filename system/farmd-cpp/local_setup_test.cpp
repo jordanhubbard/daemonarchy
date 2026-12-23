@@ -119,6 +119,25 @@ TEST(the_package_config_is_valid_and_names_the_node_after_the_host) {
   CHECK(rc.find("farmd_enable=\"YES\"") != std::string::npos && rc.find("farmd_rundir=\"/var/run/farmd\"") != std::string::npos);
 }
 
+TEST(the_linux_package_config_and_sysusers_entry_match_the_unit) {
+  TmpDir td;
+  Json j = J(slurp("system/farmd-cpp/etc/farmd.linux.json"));
+  CHECK_EQ(j.get("state_dir").str(), std::string("/var/lib/farmd"));          // the unit's StateDirectory=farmd
+  CHECK_EQ(j.get("unix_socket").str(), std::string("/var/run/farmd/farmd.sock"));   // its RuntimeDirectory=farmd
+  CHECK(!j.has("listen"));
+  std::string group = j.get("unix_socket_group").str();
+  CHECK(slurp("system/farmd-cpp/etc/farmd.sysusers.conf").find("g " + group + " -") != std::string::npos);   // the group exists at boot
+  std::string unit = slurp("system/farmd-cpp/etc/farmd-system.service");
+  CHECK(unit.find("StateDirectory=farmd") != std::string::npos && unit.find("RuntimeDirectory=farmd") != std::string::npos);
+  CHECK(unit.find("/etc/farmd/farmd.json") != std::string::npos);
+  j["state_dir"] = td.path + "/s";
+  j["kinds_dir"] = "system/farmd-cpp/etc/kinds.d";
+  Config c;
+  std::string err;
+  CHECK(Config::from_json(j, {}, &c, &err));
+  if (!err.empty()) fprintf(stderr, "linux config: %s\n", err.c_str());
+}
+
 TEST(farmctl_uses_the_hosts_own_socket_when_no_endpoint_is_given) {
   struct ShortDir { std::string p; ShortDir() { char t[] = "/tmp/fdsXXXXXX"; p = mkdtemp(t) ? t : ""; } ~ShortDir() { rmrf(p); } } sd;
   TmpDir td;

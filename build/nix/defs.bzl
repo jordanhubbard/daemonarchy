@@ -124,7 +124,7 @@ nix_pkg = rule(
     implementation = _nix_pkg_impl,
     attrs = {
         "pkg": attr.label(mandatory = True, providers = [PkgOutputInfo]),
-        "system": attr.string(default = "x86_64-freebsd", doc = "Target Nix system: x86_64-freebsd or aarch64-freebsd."),
+        "system": attr.string(default = "x86_64-freebsd", doc = "Target Nix system: x86_64-freebsd, aarch64-freebsd, x86_64-linux or aarch64-linux."),
         "_stage": attr.label(default = "//build/nix:stage.py", allow_single_file = True),
         "_builder": attr.label(default = "//build/nix:builder.sh", allow_single_file = True),
         "_template": attr.label(default = "//build/nix:pkg.nix.tpl", allow_single_file = True),

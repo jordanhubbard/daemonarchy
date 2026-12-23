@@ -36,6 +36,11 @@ alias(
     actual = "//pkgs/core/farmd:farmd_nix",
 )
 
+alias(
+    name = "farmd_linux_nix",
+    actual = "//pkgs/core/farmd:farmd_linux_nix",
+)
+
 # `bazel build //:world` stages every imported native program and shared library the way /usr/obj lays them out
 # (MONO-001; docs/roadmap/monorepo-import-mechanics.md). The member lists are importer output (build/world_members.bzl):
 # only packages already imported are listed. Members that exist for one CPU only are staged only on that CPU.
