@@ -138,6 +138,19 @@ TEST(the_linux_package_config_and_sysusers_entry_match_the_unit) {
   if (!err.empty()) fprintf(stderr, "linux config: %s\n", err.c_str());
 }
 
+TEST(the_shipped_host_configs_default_to_one_gib_so_a_two_gib_guest_can_run_a_job) {
+  for (const char* n : {"farmd.base.json", "farmd.linux.json", "farmd.system.json"}) {
+    std::string raw = slurp(std::string("system/farmd-cpp/etc/") + n);
+    auto mem = [&](const char* section) {                         // "mem_bytes" inside the named object
+      size_t p = raw.find(std::string("\"") + section + "\"");
+      p = p == std::string::npos ? p : raw.find("\"mem_bytes\":", p);
+      return p == std::string::npos ? -1LL : atoll(raw.c_str() + p + 12);
+    };
+    CHECK(mem("default_limits") > 0 && mem("default_limits") <= (1LL << 30));
+    CHECK(mem("limits") >= (4LL << 30));                              // a submit may still ask for more
+  }
+}
+
 TEST(farmctl_uses_the_hosts_own_socket_when_no_endpoint_is_given) {
   struct ShortDir { std::string p; ShortDir() { char t[] = "/tmp/fdsXXXXXX"; p = mkdtemp(t) ? t : ""; } ~ShortDir() { rmrf(p); } } sd;
   TmpDir td;
