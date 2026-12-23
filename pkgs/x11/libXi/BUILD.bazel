@@ -30,5 +30,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "1.8.4",
-    deps = ["//pkgs/x11/libX11", "//pkgs/x11/libXext", "//pkgs/x11/libXfixes", "//pkgs/x11/xorgproto"],
+    deps = ["//pkgs/x11/libxcb", "//pkgs/x11/libXau", "//pkgs/x11/libXdmcp", "//pkgs/x11/libX11", "//pkgs/x11/libXext", "//pkgs/x11/libXfixes", "//pkgs/x11/xorgproto"],
 )
