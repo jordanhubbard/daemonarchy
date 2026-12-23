@@ -5,6 +5,7 @@
 // `--rollback` undoes it. All the decisions are in run_job() over a JobBackend, so they are tested without a farmd.
 #pragma once
 #include <cstdio>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -51,5 +52,11 @@ int attach_main(const std::vector<std::string> &args, FILE *out, FILE *err);
 
 // The real backend over farmd's HTTP API (client.hpp); endpoint "http://host:port" or "unix:/path", token may be empty.
 std::unique_ptr<JobBackend> farmd_backend(const std::string &endpoint, const std::string &token);
+// The endpoint ($FARMD_ENDPOINT, else this host's farmd socket, else loopback) and token file ($FARMD_TOKEN_FILE) when none is given.
+std::string default_job_endpoint();
+std::string default_job_token_file();
+// The backend a command uses: farmd_backend(endpoint, token read from token_file), or what set_backend_override gave (tests).
+std::unique_ptr<JobBackend> open_backend(const std::string &endpoint, const std::string &token_file);
+void set_backend_override(std::function<std::unique_ptr<JobBackend>()> f);
 
 }  // namespace dinst

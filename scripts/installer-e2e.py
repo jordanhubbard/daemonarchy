@@ -218,6 +218,46 @@ def run(argv, **kw):
     return subprocess.run(argv, check=True, **kw)
 
 
+def count_steps(events):
+    try:
+        with open(events) as f:
+            return sum(1 for line in f if line.startswith("@@step "))
+    except OSError:
+        return 0
+
+
+def job_client(a, args, rollback=False):
+    return [os.path.abspath(a.engine), "job", "install", "--job", a.job, "--endpoint", a.farmd] + (["--rollback"] if rollback else []) + ["--"] + args
+
+
+def install_as_job(a, work, args):
+    """The install as a farmd job (docs/roadmap/nix-installer.md, "Installs as farmd jobs"). With --cancel-after-steps N the job client
+    is interrupted once N steps have started: that must cancel the job (exit 3, the journal kept); the same command then continues it
+    (--resume) and must finish with exit 0. The journal lives in the work directory so that the job's own /tmp is not the only copy."""
+    events = os.path.join(work, "events.log")
+    args = args + ["--state", os.path.join(work, "state.json")]
+    for stale in (events, os.path.join(work, "state.json")):
+        if os.path.exists(stale):
+            os.unlink(stale)
+    if a.cancel_after_steps:
+        p = subprocess.Popen(job_client(a, args))
+        deadline = time.time() + 1800
+        while p.poll() is None and count_steps(events) < a.cancel_after_steps and time.time() < deadline:
+            time.sleep(0.2)
+        if p.poll() is None:
+            print("cancelling the job after %d steps (Ctrl-C to the client)" % count_steps(events), file=sys.stderr)
+            p.send_signal(signal.SIGINT)
+            rc = p.wait()
+            print("the cancelled attempt exited with status %d (want 3)" % rc, file=sys.stderr)
+            if rc != 3:
+                return 1
+        else:
+            print("the job ended (status %s) before the cancel point: nothing was cancelled" % p.returncode, file=sys.stderr)
+            return 1
+        print("continuing the same job (resume)", file=sys.stderr)
+    return subprocess.run(job_client(a, args)).returncode
+
+
 def cmd_install(a):
     if os.geteuid() != 0:
         sys.exit("install needs root (mdconfig, gpart, zpool)")
@@ -254,10 +294,13 @@ def cmd_install(a):
         with open(os.path.join(work, "disks.json"), "w") as f:
             json.dump({"disks": [{"name": md, "size": a.size_gib << 30}]}, f)
         os.makedirs(a.altroot, exist_ok=True)
-        r = subprocess.run(engine_argv(a, "install") + ["--config", os.path.join(work, "config.json"),
-                            "--disks", os.path.join(work, "disks.json"), "--arch", a.arch, "--ram-mib", str(a.ram_mib),
-                            "--altroot", a.altroot, "--events", os.path.join(work, "events.log")] + (["--keep-on-failure"] if a.keep else []))
-        status = r.returncode
+        args = ["--config", os.path.join(work, "config.json"),
+                "--disks", os.path.join(work, "disks.json"), "--arch", a.arch, "--ram-mib", str(a.ram_mib),
+                "--altroot", a.altroot, "--events", os.path.join(work, "events.log")] + (["--keep-on-failure"] if a.keep else [])
+        if a.farmd:
+            status = install_as_job(a, work, args)
+        else:
+            status = subprocess.run(engine_argv(a, "install") + args).returncode
         if status == 0 and a.check:
             status = check_install(a, md)
     finally:
@@ -518,6 +561,9 @@ def main(argv=None):
     i.add_argument("--tamper", action="store_true", help="change the manifest served under its digest: the install must be refused")
     i.add_argument("--keep", action="store_true", help="keep the target mounted and the state on failure, to look at it")
     i.add_argument("--engine", required=True, help="the installer engine: the path of the daemonarchy-install binary")
+    i.add_argument("--farmd", help="run the install as a farmd job on this endpoint (unix:/path or http://host:port) instead of in this process")
+    i.add_argument("--job", default="e2e-install", help="with --farmd: the job key")
+    i.add_argument("--cancel-after-steps", type=int, default=0, help="with --farmd: cancel the job once N steps have started, then resume it")
     g = sub.add_parser("migrate-test")
     g.add_argument("--dist", required=True)
     g.add_argument("--image", required=True)

@@ -159,18 +159,21 @@ struct Common {
 
 std::unique_ptr<JobBackend> farmd_backend(const std::string &endpoint, const std::string &token) { return std::make_unique<FarmdBackend>(endpoint, token); }
 
-static std::string default_endpoint() {
-  const char *e = getenv("FARMD_ENDPOINT");
-  return e && *e ? e : "http://127.0.0.1:7391";
-}
-static std::string default_token_file() {
+std::string default_job_endpoint() { return farmd::default_local_endpoint(); }
+std::string default_job_token_file() {
   const char *e = getenv("FARMD_TOKEN_FILE");
   return e ? e : "";
+}
+static std::function<std::unique_ptr<JobBackend>()> g_override;
+void set_backend_override(std::function<std::unique_ptr<JobBackend>()> f) { g_override = std::move(f); }
+std::unique_ptr<JobBackend> open_backend(const std::string &endpoint, const std::string &token_file) {
+  if (g_override) return g_override();
+  return farmd_backend(endpoint, token_file.empty() ? "" : slurp_token(token_file));
 }
 
 int job_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
   JobSpec s;
-  Common c{default_endpoint(), default_token_file(), ""};
+  Common c{default_job_endpoint(), default_job_token_file(), ""};
   size_t i = 0;
   if (args.empty() || args[0].rfind("--", 0) == 0) { fputs("usage: daemonarchy-install job VERB --job KEY [--endpoint URL] [--token-file F] [--rollback] [--] ARGS...\n", err); return 64; }
   s.verb = args[i++];
@@ -186,12 +189,12 @@ int job_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
     else s.args.push_back(f);
   }
   s.job = c.job;
-  auto b = farmd_backend(c.endpoint, c.token_file.empty() ? "" : slurp_token(c.token_file));
+  auto b = open_backend(c.endpoint, c.token_file);
   return run_job(*b, s, out, err);
 }
 
 int attach_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
-  Common c{default_endpoint(), default_token_file(), ""};
+  Common c{default_job_endpoint(), default_job_token_file(), ""};
   for (size_t i = 0; i < args.size(); i++) {
     const std::string &f = args[i];
     if ((f == "--job" || f == "--endpoint" || f == "--token-file") && i + 1 < args.size()) {
@@ -199,7 +202,7 @@ int attach_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
       dst = args[++i];
     } else { fprintf(err, "attach: unknown argument %s\n", f.c_str()); return 64; }
   }
-  auto b = farmd_backend(c.endpoint, c.token_file.empty() ? "" : slurp_token(c.token_file));
+  auto b = open_backend(c.endpoint, c.token_file);
   return attach_job(*b, c.job, out, err);
 }
 
