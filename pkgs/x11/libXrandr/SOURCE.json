@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libXrandr-1.5.5.tar.xz",
+ "sha256": "72b922c2e765434e9e9f0960148070bd4504b288263e2868a4ccce1b7cf2767a",
+ "strip_prefix": "libXrandr-1.5.5",
+ "version": "1.5.5",
+ "license": "MIT",
+ "origin": "x11/libXrandr",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "0a9b92341522b6569a160bd0158909508a63bcd13ea6a659d90c0e96271bbcd8"
+}

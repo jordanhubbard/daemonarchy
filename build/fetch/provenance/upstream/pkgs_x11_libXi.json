@@ -1,0 +1,11 @@
+{
+ "url": "https://www.x.org/releases/individual/lib/libXi-1.8.4.tar.xz",
+ "version": "1.8.4",
+ "license": "MIT",
+ "origin": "x11/libXi",
+ "package": "//pkgs/x11/libXi",
+ "tarball_sha256": "ddd6057b89a91903bc2f884d55c8467440906945e482c36547260dff28661afc",
+ "imported_patches": [],
+ "result_digest": "935cdc170300bfdbac64a1bd9a704d1b54b7a9373fd9aa35d3d21dc2e215c0a8",
+ "dropped_build_files": []
+}

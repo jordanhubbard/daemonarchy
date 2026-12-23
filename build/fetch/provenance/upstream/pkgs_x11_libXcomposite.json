@@ -1,0 +1,11 @@
+{
+ "url": "https://www.x.org/releases/individual/lib/libXcomposite-0.4.7.tar.xz",
+ "version": "0.4.7",
+ "license": "MIT",
+ "origin": "x11/libXcomposite",
+ "package": "//pkgs/x11/libXcomposite",
+ "tarball_sha256": "8bdf310967f484503fa51714cf97bff0723d9b673e0eecbf92b3f97c060c8ccb",
+ "imported_patches": [],
+ "result_digest": "7fdbf8be89f2fd1c858f2533a0e110ec845cfbd4ca0a0cf197b00870b28ad727",
+ "dropped_build_files": []
+}
