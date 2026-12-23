@@ -48,7 +48,7 @@ for l in libcuda.so.$V libnvidia-glcore.so.$V libnvidia-ml.so.$V libnvidia-openc
     install -m 0555 "$N/32/$l" "$L32/$l"
 done
 # LINUX_LINKS and LINUX32_LINKS: "<target> <link>" pairs inside the library directory
-lnk() { d="$1"; shift; while [ $# -gt 1 ]; do ln -s "$1" "$d/$2"; shift 2; done; }
+lnk() { d="$1"; shift; while [ $# -gt 1 ]; do case "$2" in */*) ln -s "../$1" "$d/$2";; *) ln -s "$1" "$d/$2";; esac; shift 2; done; }
 lnk "$L64" libcuda.so.$V libcuda.so.1 libcuda.so.$V libcuda.so libnvcuvid.so.$V libnvcuvid.so.1 libnvcuvid.so.$V libnvcuvid.so \\
     libnvidia-cfg.so.$V libnvidia-cfg.so.1 libnvidia-cfg.so.$V libnvidia-cfg.so libnvidia-ml.so.$V libnvidia-ml.so.1 libnvidia-ml.so.$V libnvidia-ml.so \\
     libnvidia-opencl.so.$V libnvidia-opencl.so.1 libvdpau_nvidia.so.$V vdpau/libvdpau_nvidia.so.1 \\
