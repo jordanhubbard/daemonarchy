@@ -90,5 +90,8 @@
       "/config",
       "/toolchain"
     ]
+  },
+  "package_notes": {
+    "meson": "1.11 or newer (fontconfig needs it). On a 16.0-CURRENT worker 'pkg upgrade' refuses the FreeBSD:16 catalogue as the wrong OS version: provision with 'sudo -n env IGNORE_OSVERSION=yes pkg upgrade -y meson' (it also moves python312 and a few libraries; do it when no task is running). The amd64 FreeBSD worker was upgraded to 1.12.1 on 2026-12-22."
   }
 }
