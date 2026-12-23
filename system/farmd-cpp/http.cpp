@@ -8,6 +8,7 @@
 #include <poll.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <grp.h>
 #include <sys/un.h>
 #include <unistd.h>
 
@@ -137,7 +138,14 @@ bool HttpServer::listen_tcp(const std::string& spec, std::string* err) {
   return true;
 }
 
-bool HttpServer::listen_unix(const std::string& path, std::string* err) {
+bool HttpServer::listen_unix(const std::string& path, std::string* err, int mode, const std::string& group) {
+  if ((mode != 0600 && mode != 0660) || (mode == 0660 && group.empty())) { *err = "unix socket mode must be 0600, or 0660 with a group"; return false; }
+  if (geteuid() == 0) {   // a root-owned socket must not live where anyone can replace it
+    std::string dir = path.find('/') == std::string::npos ? "." : path.substr(0, path.rfind('/'));
+    if (dir.empty()) dir = "/";
+    struct stat ds;
+    if (stat(dir.c_str(), &ds) == 0 && (ds.st_mode & S_IWOTH)) { *err = "unix_socket directory is world-writable"; return false; }
+  }
   struct stat st;
   if (lstat(path.c_str(), &st) == 0) {
     if (!S_ISSOCK(st.st_mode)) { *err = "unix_socket path exists and is not a socket"; return false; }
@@ -153,6 +161,17 @@ bool HttpServer::listen_unix(const std::string& path, std::string* err) {
   int r = bind(fd_, reinterpret_cast<struct sockaddr*>(&a), sizeof a);
   umask(old);
   if (r != 0 || ::listen(fd_, 64) != 0) { *err = std::string("listen: ") + strerror(errno); close(fd_); fd_ = -1; return false; }
+  gid_t gid = static_cast<gid_t>(-1);
+  if (!group.empty()) {
+    struct group* g = getgrnam(group.c_str());
+    if (!g) { *err = "unix_socket_group does not exist"; close(fd_); fd_ = -1; unlink(path.c_str()); return false; }
+    gid = g->gr_gid;
+  }
+  if (chmod(path.c_str(), static_cast<mode_t>(mode)) != 0 || (gid != static_cast<gid_t>(-1) && chown(path.c_str(), static_cast<uid_t>(-1), gid) != 0)) {
+    *err = std::string("unix socket permissions: ") + strerror(errno);
+    close(fd_); fd_ = -1; unlink(path.c_str());
+    return false;
+  }
   unix_path_ = path;
   return true;
 }
@@ -203,6 +222,19 @@ void HttpServer::serve_conn(int fd) {
     std::string v = line.substr(c + 1);
     v.erase(0, v.find_first_not_of(" \t"));
     rq.headers[lower(line.substr(0, c))] = v;
+  }
+  if (!unix_path_.empty()) {   // fail closed: without kernel credentials a unix peer is not served
+#if defined(__linux__)
+    struct ucred u;
+    socklen_t ul = sizeof u;
+    if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &u, &ul) != 0) return;
+    rq.peer_uid = static_cast<long>(u.uid); rq.peer_gid = static_cast<long>(u.gid);
+#else
+    uid_t pu; gid_t pg;
+    if (getpeereid(fd, &pu, &pg) != 0) return;
+    rq.peer_uid = static_cast<long>(pu); rq.peer_gid = static_cast<long>(pg);
+#endif
+    rq.unix_peer = true;
   }
   Response resp;
   if (rq.method.empty() || target.empty()) return;

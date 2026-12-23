@@ -38,6 +38,7 @@ struct Client {
   std::string name = "anonymous";
   std::set<std::string> scopes{"admin"};
   std::set<std::string> kinds{"*"};
+  std::set<std::string> root_kinds;   // root kinds this client may submit ("*" for all): unix-socket peers only; a token must name the kind in `kinds`
   bool admin() const { return scopes.count("admin") != 0; }
   bool has_scope(const std::string& s) const { return admin() || scopes.count(s) || (s == "read" && scopes.count("submit")); }
   bool kind_ok(const std::string& k) const { return kinds.count("*") || kinds.count(k); }
@@ -65,6 +66,10 @@ class Farm {
   Json artifacts(const Client& c, const std::string& id);
   std::string artifact_path(const Client& c, const std::string& id, const std::string& rel);
   Json capabilities(const Client& c);
+  // The identity of a unix-socket peer, from the kernel's credentials (never from a header). Root and farmd's own user are admins and
+  // may run every root kind; other peers run ordinary kinds and the root kinds whose allow_unix_groups contain one of their groups.
+  Client unix_client(long uid) const;
+  bool may_run(const Client& c, const std::string& kind) const;
   Json status();
   Json drain(bool on);
   bool ready(Json* body);
@@ -86,6 +91,7 @@ class Farm {
   Scheduler& scheduler() { return sched_; }
   const Config& config() const { return cfg_; }
   TaskPtr find(const std::string& id);
+  double grace_for(const std::string& task_id);   // seconds between TERM and KILL: the kind's kill_grace_seconds or the node value
   std::string task_dir(const std::string& id) const;
   double now() const { return clock_(); }
 

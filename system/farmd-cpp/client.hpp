@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // farmd client library: thin typed wrapper over the v1 HTTP API (used by farmctl).
 #pragma once
+#include <functional>
 #include <map>
 #include <string>
 
@@ -44,5 +45,25 @@ class FarmClient {
 };
 
 bool is_terminal_state(const std::string& s);
+
+// ---- attach: stream a job's persisted log like an interactive command (used by farmctl and the make/pkg shims) ----
+struct AttachOptions {
+  int detach_key = 0x1d;                                 // read from stdin when it is a terminal; 0 disables (Ctrl-] by default)
+  double cancel_timeout = 60;                            // seconds to wait for farmd to settle a cancellation
+  int poll_ms = 200;
+  std::function<void(const std::string&)> on_log;        // called with each chunk of the log; default: write to stdout
+  bool handle_signals = true;                            // SIGINT/SIGTERM cancel and wait, SIGHUP detaches; handlers are restored on return
+};
+struct AttachResult {
+  enum Outcome { Finished, Cancelled, Detached, Error } outcome = Error;
+  Json task;                                             // the final task (state, exit_code, ...) for Finished and Cancelled
+  bool cancelling = false;                               // an interrupt was received and a cancel request sent
+  bool tty = false;
+  Reply reply;                                           // the failing reply for Error
+};
+// Replays the whole persisted log from offset 0, then follows it until the task is terminal. An interrupt sends the cancel at
+// once and waits until farmd has settled the task (Cancelled). The detach key or SIGHUP returns Detached with the job untouched.
+// An unreachable farmd is retried for about three seconds.
+AttachResult attach_task(const FarmClient& c, const std::string& id, const AttachOptions& o = AttachOptions());
 
 }  // namespace farmd

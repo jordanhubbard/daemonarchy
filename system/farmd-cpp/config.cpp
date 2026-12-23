@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "config.hpp"
 
+#include <regex>
+
 #include <unistd.h>
 
 #include <cstdlib>
@@ -44,7 +46,15 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   str("node", &c->node); str("listen", &c->listen); str("unix_socket", &c->unix_socket); str("state_dir", &c->state_dir);
   str("tokens_file", &c->tokens_file); str("shared_token_file", &c->shared_token_file); str("run_as", &c->run_as);
   str("env_path", &c->env_path); str("shutdown_tasks", &c->shutdown_tasks); str("artifact_base_url", &c->artifact_base_url);
-  boolean("enforce_auth", &c->enforce_auth); boolean("require_tls", &c->require_tls); boolean("allow_root_tasks", &c->allow_root_tasks);
+  boolean("enforce_auth", &c->enforce_auth); boolean("require_tls", &c->require_tls);
+  str("unix_socket_group", &c->unix_socket_group);
+  if (j.has("allow_root_tasks")) { if (err) *err = "allow_root_tasks was removed; give a kind run_as: \"root\" with verbs and arg_pattern instead"; return false; }
+  if (j.has("unix_socket_mode")) {
+    long long m = j.get("unix_socket_mode").is_string() ? strtoll(j.get("unix_socket_mode").as_string().c_str(), nullptr, 8) : j.get("unix_socket_mode").as_int();
+    if (m != 0600 && m != 0660) { if (err) *err = "unix_socket_mode must be 0600 or 0660 (give it as the string \"0660\")"; return false; }
+    c->unix_socket_mode = static_cast<int>(m);
+  }
+  if (c->unix_socket_mode == 0660 && c->unix_socket_group.empty()) { if (err) *err = "unix_socket_mode 0660 needs unix_socket_group"; return false; }
   boolean("allow_shell", &c->allow_shell); boolean("log_json", &c->log_json);
   const Json& tls = j.get("tls");
   if (tls.is_object()) { c->tls_cert = tls.get("cert").str(); c->tls_key = tls.get("key").str(); c->tls_client_ca = tls.get("client_ca").str(); }
@@ -114,6 +124,30 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
       if (k.def.mem_bytes > k.max.mem_bytes) k.def.mem_bytes = k.max.mem_bytes;
       if (k.def.disk_bytes > k.max.disk_bytes) k.def.disk_bytes = k.max.disk_bytes;
       if (k.def.wall_seconds > k.max.wall_seconds) k.def.wall_seconds = k.max.wall_seconds;
+    }
+    k.verbs.clear();
+    for (const auto& v : kv.second.get("verbs").arr()) k.verbs.push_back(v.str());
+    for (const auto& v : kv.second.get("allow_unix_groups").arr()) k.allow_unix_groups.push_back(v.str());
+    if (kv.second.has("kill_grace_seconds")) {
+      k.kill_grace = kv.second.get("kill_grace_seconds").as_double(-1);
+      if (k.kill_grace < 0 || k.kill_grace > 3600) { if (err) *err = "kind " + kv.first + ": kill_grace_seconds must be 0 to 3600"; return false; }
+    }
+    std::string ra = kv.second.get("run_as").str();
+    if (!ra.empty() && ra != "root") { if (err) *err = "kind " + kv.first + ": run_as may only be \"root\" (the node's run_as sets the ordinary task user)"; return false; }
+    k.run_as_root = ra == "root";
+    for (const auto& v : k.verbs) {
+      bool good = !v.empty() && v.size() <= 64;
+      for (char ch : v) if (!isalnum(static_cast<unsigned char>(ch)) && ch != '-' && ch != '_' && ch != '.') good = false;
+      if (!good) { if (err) *err = "kind " + kv.first + ": bad verb"; return false; }
+    }
+    if (!k.arg_pattern.empty()) { try { std::regex re(k.arg_pattern); } catch (const std::regex_error&) { if (err) *err = "kind " + kv.first + ": arg_pattern is not a valid regular expression"; return false; } }
+    if (k.run_as_root) {
+      // Fail closed: a root kind is a fixed program with a closed set of verbs and a pattern every other argument must match.
+      if (k.verbs.empty() || k.arg_pattern.empty()) { if (err) *err = "kind " + kv.first + ": run_as root needs verbs and arg_pattern"; return false; }
+      std::string base = k.argv[0].substr(k.argv[0].rfind('/') + 1);
+      static const char* wrappers[] = {"sh", "bash", "dash", "zsh", "csh", "tcsh", "ksh", "ash", "env", "sudo", "doas", "su", "xargs", "find", "nice", "nohup", "time", "timeout",
+                                       "python", "python3", "perl", "ruby", "lua", "node", "awk", "ssh", "busybox", "chroot", "eval", "exec"};
+      for (const char* w : wrappers) if (base == w || base.rfind("python", 0) == 0 || base.rfind("lua", 0) == 0) { if (err) *err = "kind " + kv.first + ": a root kind may not run an interpreter or wrapper (" + base + ")"; return false; }
     }
     c->kinds[kv.first] = k;
   }
