@@ -208,7 +208,9 @@ TEST(unix_socket_listener) {
   stat(sock.c_str(), &st);
   CHECK_EQ(st.st_mode & 0777, mode_t(0600));
   CHECK_EQ(e.as("alice", "GET", "/v1/status").status, 200);
-  CHECK_EQ(e.req("GET", "/v1/status", "bad").status, 401);
+  // the unix socket is trusted by its file permissions and the kernel's peer credentials: no token is needed, a wrong one changes nothing
+  CHECK_EQ(e.req("GET", "/v1/status", "bad").status, 200);
+  CHECK_EQ(e.req("GET", "/v1/status", "").status, 200);
 }
 
 TEST(open_farm_needs_no_token) {

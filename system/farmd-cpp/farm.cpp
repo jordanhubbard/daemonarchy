@@ -305,14 +305,59 @@ Limits Farm::limits_from(const Json& req, const Limits& base, const Limits& mx) 
   return L;
 }
 
+double Farm::grace_for(const std::string& task_id) {
+  auto t = find(task_id);
+  if (t) { auto k = cfg_.kinds.find(t->kind); if (k != cfg_.kinds.end() && k->second.kill_grace >= 0) return k->second.kill_grace; }
+  return cfg_.kill_grace;
+}
+
+bool Farm::may_run(const Client& c, const std::string& kind) const {
+  auto k = cfg_.kinds.find(kind);
+  if (k == cfg_.kinds.end() || !c.kind_ok(kind)) return false;
+  if (!k->second.run_as_root) return true;
+  return c.root_kinds.count("*") || c.root_kinds.count(kind) || c.kinds.count(kind);   // a token must name a root kind; "*" is not enough
+}
+
+Client Farm::unix_client(long uid) const {
+  Client c;
+  struct passwd* pw = getpwuid(static_cast<uid_t>(uid));
+  std::string user = pw ? pw->pw_name : std::to_string(uid);
+  c.name = "unix:" + user;
+  if (uid == 0 || static_cast<uid_t>(uid) == geteuid()) { c.scopes = {"admin"}; c.root_kinds = {"*"}; return c; }
+  c.scopes = {"read", "submit"};
+  if (pw) {
+    int n = 64;
+    std::vector<gid_t> gs(static_cast<size_t>(n));
+    while (getgrouplist(pw->pw_name, pw->pw_gid, gs.data(), &n) < 0) gs.resize(static_cast<size_t>(n));
+    gs.resize(static_cast<size_t>(n));
+    for (const auto& kv : cfg_.kinds) {
+      if (!kv.second.run_as_root) continue;
+      for (const auto& gn : kv.second.allow_unix_groups) {
+        struct group* g = getgrnam(gn.c_str());
+        if (g && std::find(gs.begin(), gs.end(), g->gr_gid) != gs.end()) c.root_kinds.insert(kv.first);
+      }
+    }
+  }
+  return c;
+}
+
 Json Farm::submit(const Client& c, const Json& body) {
   if (!body.is_object()) bad("body must be an object");
-  if (geteuid() == 0 && cfg_.run_as.empty() && !cfg_.allow_root_tasks)
-    throw ApiError{503, "misconfigured", "running as root without run_as; tasks refused"};
   std::string kind = body.get("kind").str();
   auto kit = cfg_.kinds.find(kind);
   if (kit == cfg_.kinds.end()) throw ApiError{422, "unknown_kind", "unsupported task kind"};
-  if (!c.kind_ok(kind)) throw ApiError{403, "forbidden", "this token may not run that kind"};
+  if (kit->second.run_as_root) {
+    if (geteuid() != 0) throw ApiError{503, "misconfigured", "this kind runs as root and farmd does not"};
+  } else if (geteuid() == 0 && cfg_.run_as.empty()) {
+    throw ApiError{503, "misconfigured", "running as root without run_as; tasks refused"};
+  }
+  if (!may_run(c, kind)) throw ApiError{403, "forbidden", kit->second.run_as_root ? "this client may not run that root kind" : "this token may not run that kind"};
+  if (!kit->second.verbs.empty()) {
+    const Json& va = body.get("args");
+    if (!va.is_array() || va.arr().empty() || !va.arr()[0].is_string() ||
+        std::find(kit->second.verbs.begin(), kit->second.verbs.end(), va.arr()[0].as_string()) == kit->second.verbs.end())
+      bad("the first argument of kind " + kind + " must be one of its verbs");
+  }
   const Json& a = body.get("args");
   std::vector<std::string> args;
   if (body.has("args") && !a.is_array()) bad("args must be a list of strings");
@@ -323,7 +368,8 @@ Json Farm::submit(const Client& c, const Json& body) {
   if (static_cast<int>(args.size()) > kit->second.max_args) bad("too many args for kind " + kind);
   if (!kit->second.arg_pattern.empty()) {
     std::regex re(kit->second.arg_pattern);
-    for (const auto& s : args) if (!std::regex_match(s, re)) bad("an argument does not match this kind's pattern");
+    for (size_t i = kit->second.verbs.empty() ? 0 : 1; i < args.size(); i++)   // with verbs, the verb itself is already checked
+      if (!std::regex_match(args[i], re)) bad("an argument does not match this kind's pattern");
   }
   long long prio = body.has("priority") ? (body.get("priority").is_int() ? body.get("priority").as_int() : 1000) : 0;
   if (prio < -100 || prio > 100) bad("priority must be an integer from -100 to 100");
@@ -611,11 +657,14 @@ Json Farm::capabilities(const Client& c) {
   };
   Json kinds = Json::array();
   for (const auto& kv : cfg_.kinds) {
-    if (!c.kind_ok(kv.first)) continue;
+    if (!may_run(c, kv.first)) continue;
     Json k = Json::object();
     k["name"] = kv.first; k["description"] = kv.second.description; k["max_args"] = kv.second.max_args;
     if (kv.second.has_limits) { k["limits"] = lim(kv.second.max); k["default_limits"] = lim(kv.second.def); }
     k["arg_pattern"] = kv.second.arg_pattern.empty() ? Json() : Json(kv.second.arg_pattern);
+    if (kv.second.run_as_root) k["run_as"] = "root";
+    if (!kv.second.verbs.empty()) { Json v = Json::array(); for (const auto& w : kv.second.verbs) v.push(w); k["verbs"] = v; }
+    if (kv.second.kill_grace >= 0) k["kill_grace_seconds"] = kv.second.kill_grace;
     kinds.push(k);
   }
   o["kinds"] = kinds;
@@ -716,11 +765,13 @@ void Farm::start_task(const TaskPtr& t) {
   const Kind& k = cfg_.kinds[t->kind];
   uid_t uid = 0; gid_t gid = 0;
   bool drop = false;
-  if (geteuid() == 0 && !cfg_.run_as.empty()) {
+  if (geteuid() == 0 && !cfg_.run_as.empty() && !k.run_as_root) {
     struct passwd* pw = getpwnam(cfg_.run_as.c_str());
     if (pw) { uid = pw->pw_uid; gid = pw->pw_gid; drop = true; chown_tree(d, uid, gid); }
   }
-  std::vector<std::string> argv{"/bin/sh", "-c", "\"$@\"; rc=$?; echo $rc > \"$FARMD_EXIT_FILE\"; exit $rc", "farmd"};
+  // The wrapper outlives a TERM sent to the process group: it waits for the program, so the program gets its whole kill grace to
+  // finish or roll back (an install writing its journal) before the KILL; a handled (not ignored) TERM is reset to default by exec.
+  std::vector<std::string> argv{"/bin/sh", "-c", "trap : TERM; \"$@\" & c=$!; wait $c; rc=$?; while kill -0 $c 2>/dev/null; do wait $c; rc=$?; done; echo $rc > \"$FARMD_EXIT_FILE\"; exit $rc", "farmd"};
   for (const auto& a : k.argv) argv.push_back(a);
   for (const auto& a : t->args) argv.push_back(a);
   std::map<std::string, std::string> env{{"PATH", cfg_.env_path}, {"HOME", d + "/work"}, {"TMPDIR", d + "/tmp"}, {"LANG", "C"},
@@ -786,7 +837,7 @@ void Farm::stop_task(const std::string& id, const std::string& reason, const std
   if (it == rt_.end() || it->second->stopping) return;
   auto& rt = it->second;
   rt->stopping = true; rt->reason = reason; rt->final_state = final_state;
-  rt->kill_at = mono() + cfg_.kill_grace;
+  rt->kill_at = mono() + grace_for(id);
   kill(-rt->pid, SIGTERM);  // only the process group farmd created for this task
 }
 
@@ -939,7 +990,7 @@ void Farm::shutdown() {
   if (cfg_.shutdown_tasks == "stop") {
     {
       std::lock_guard<std::recursive_mutex> g(mu_);
-      for (auto& kv : rt_) { auto r = kv.second; if (!r->stopping) { r->stopping = true; r->reason = "farmd stopping"; r->final_state = "failed"; r->kill_at = mono() + cfg_.kill_grace; kill(-r->pid, SIGTERM); } }
+      for (auto& kv : rt_) { auto r = kv.second; if (!r->stopping) { r->stopping = true; r->reason = "farmd stopping"; r->final_state = "failed"; r->kill_at = mono() + grace_for(kv.first); kill(-r->pid, SIGTERM); } }
     }
   }
   while (active_waiters_ > 0) usleep(20000);

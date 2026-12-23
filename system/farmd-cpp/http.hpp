@@ -14,6 +14,9 @@ namespace farmd {
 struct Request {
   std::string method, path, body;
   std::map<std::string, std::string> query, headers;  // header names lower-case
+  // Set only by the server for a unix-socket connection, from the kernel's peer credentials; never from anything the client sends.
+  bool unix_peer = false;
+  long peer_uid = -1, peer_gid = -1;
   std::string header(const std::string& k) const { auto it = headers.find(k); return it == headers.end() ? "" : it->second; }
 };
 
@@ -31,7 +34,8 @@ class HttpServer {
   ~HttpServer() { stop(); }
   // spec: "HOST:PORT" (port 0 picks one) or, with unix=true, a socket path (mode 0600). Returns false and sets *err on failure.
   bool listen_tcp(const std::string& spec, std::string* err);
-  bool listen_unix(const std::string& path, std::string* err);
+  // mode is 0600 or 0660 (group-restricted, needs group); the socket is owned by the user farmd runs as (root on a host service).
+  bool listen_unix(const std::string& path, std::string* err, int mode = 0600, const std::string& group = "");
   int port() const { return port_; }
   // Serve TLS on the TCP listener (the unix socket stays plaintext). Call before start().
   void set_tls(std::unique_ptr<TlsServer> t) { tls_ = std::move(t); }

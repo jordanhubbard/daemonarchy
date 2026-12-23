@@ -94,6 +94,28 @@ it, as long as that worker is still the best one; pin with `--worker` for strict
 ranking and submits to that worker, so an agent that has staged a source tree on one worker can still target it.
 A job whose workspace directory exists only on some workers needs `--exclude` for the others (or a tree synced to every worker).
 
+## Per-kind root, verbs, kill grace and the unix socket
+
+- **Root kinds.** A kind may say `"run_as": "root"`. It is honoured only when farmd itself runs as root (otherwise a submit gets
+  503), and farmd **refuses to load** the configuration unless the kind has a fixed absolute `argv`, a non-empty `verbs` list and
+  an `arg_pattern`; an interpreter or wrapper (`sh`, `env`, `sudo`, `python*`, `lua*`, `find`, ...) may not be a root kind. The first
+  argument must be one of `verbs` (letters, digits, `-_.`); every later argument must match `arg_pattern` completely (the pattern
+  is the only barrier against option injection: anchor it on what the program may take). Ordinary kinds may use `verbs` too.
+  Other kinds still run as the node's `run_as` user.
+- **Who may submit one.** Not an anonymous open-farm client and not a token with `"*"`: a token must list the root kind by name in
+  its `kinds`; a unix-socket peer that is root or farmd's own user may; any other peer only if the kind's `allow_unix_groups`
+  contains one of the peer's groups. Capabilities hide a root kind from clients that may not run it.
+- **`kill_grace_seconds`** (per kind, 0 to 3600; the node's `kill_grace` is the default) is the time between TERM and KILL. The task
+  wrapper now waits for the program instead of dying on the group's TERM, so the program really gets the whole grace (an install
+  can finish its step and write its journal); before this change the wrapper exited on TERM and the program was killed at once.
+- **Unix socket.** `unix_socket` is created `0600` owned by the user farmd runs as (root for a host service), or `0660` with
+  `unix_socket_mode: "0660"` and `unix_socket_group`; other modes are refused, and a root farmd refuses a world-writable
+  directory. A connection is identified by the kernel's peer credentials (`SO_PEERCRED`, `getpeereid` on FreeBSD), never by a
+  header: the client is named `unix:USER`, needs no token, may see only its own tasks unless it is root or farmd's user. TCP
+  keeps its tokens (or open mode) and never inherits this.
+- **Client library.** `attach_task` (with `AttachOptions` and `AttachResult`) is in `client.hpp`: replay and follow the persisted
+  log with a per-chunk callback, a final task, Ctrl-C cancel-and-wait, a detach key, retry through a farmd restart.
+
 ## Requirements as built
 
 | # | Requirement | Where |
@@ -134,7 +156,7 @@ principle and configuration stays simple:
 - **Still enforced everywhere:** tasks name a configured `kind` (a fixed executable and constrained arguments; no shell unless
   `allow_shell`); a scrubbed task environment; per-task limits; hardened tar extraction and path checks; cancel signals only
   the process group farmd created for that task; GC deletes only directories farmd created; a root daemon drops tasks to
-  `run_as` and refuses root tasks unless `allow_root_tasks`; farmd and builders never hold a signing key.
+  `run_as` and refuses ordinary tasks when it has none (there is no global root switch: `allow_root_tasks` was removed; see per-kind root below); farmd and builders never hold a signing key.
 - **Not a sandbox by default.** A task runs as the service user with rlimits (`runner: process`); `cgroup` and `jail` below confine it further. Do not allow a kind whose arguments let a
   caller reach other users' data. A kind that uses `sudo` (the `nix-build` example) is root-equivalent and is off by default.
 

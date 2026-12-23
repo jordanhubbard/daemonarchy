@@ -87,7 +87,7 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
       bool ok = farm.ready(&b);
       return json_response(ok ? 200 : 503, b);
     }
-    auto client = auth.authenticate(rq.header("authorization"));
+    auto client = rq.unix_peer ? std::optional<Client>(farm.unix_client(rq.peer_uid)) : auth.authenticate(rq.header("authorization"));
     if (!client) return json_response(401, Json(Json::Obj{{"error", Json("unauthorized")}, {"message", Json("authentication required")}}), {{"WWW-Authenticate", "Bearer"}});
     const Client& c = *client;
     std::string need = m == "GET" ? "read" : "submit";

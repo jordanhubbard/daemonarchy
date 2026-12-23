@@ -74,7 +74,7 @@ static int serve(int argc, char** argv) {
   if (tls) srv.set_tls(std::move(tls));
   if (!cfg.listen.empty()) { if (!srv.listen_tcp(cfg.listen, &err)) { std::cerr << "farmd: " << err << "\n"; return 1; } any = true; }
   HttpServer usrv([&](const Request& rq) { return handle_request(farm, auth, rq); }, 70u << 20);
-  if (!cfg.unix_socket.empty()) { if (!usrv.listen_unix(cfg.unix_socket, &err)) { std::cerr << "farmd: " << err << "\n"; return 1; } any = true; usrv.start(); }
+  if (!cfg.unix_socket.empty()) { if (!usrv.listen_unix(cfg.unix_socket, &err, cfg.unix_socket_mode, cfg.unix_socket_group)) { std::cerr << "farmd: " << err << "\n"; return 1; } any = true; usrv.start(); }
   if (!any) { std::cerr << "farmd: need listen or unix_socket\n"; return 2; }
   if (!cfg.listen.empty()) srv.start();
   MdnsAnnouncer mdns;

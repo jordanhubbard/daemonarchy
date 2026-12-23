@@ -133,15 +133,6 @@ int wait_task(const FarmClient& c, const std::string& id, int poll_ms, bool foll
   }
 }
 
-// ---- attach: stream a job's persisted log like an interactive command ----
-volatile sig_atomic_t g_attach_sig = 0;   // SIGINT/SIGTERM: cancel and wait; SIGHUP: detach
-void on_attach_sig(int s) { if (g_attach_sig != SIGINT && g_attach_sig != SIGTERM) g_attach_sig = s; }
-
-struct AttachOpts {
-  int detach_key = 0x1d;       // Ctrl-]; 0 disables
-  double cancel_timeout = 60;  // seconds to wait for farmd to settle a cancellation
-  int poll_ms = 200;
-};
 
 // "^]", "ctrl-]" or one character; "none" disables the key.
 bool parse_detach_key(const std::string& v, int* out) {
@@ -153,92 +144,30 @@ bool parse_detach_key(const std::string& v, int* out) {
   return false;
 }
 
-struct TtyGuard {
-  bool active = false;
-  struct termios saved;
-  explicit TtyGuard(bool want) {
-    if (want && isatty(0) && tcgetattr(0, &saved) == 0) {
-      struct termios raw = saved;
-      raw.c_lflag &= ~static_cast<tcflag_t>(ICANON | ECHO);   // ISIG stays on: Ctrl-C is still SIGINT
-      raw.c_cc[VMIN] = 0; raw.c_cc[VTIME] = 0;
-      active = tcsetattr(0, TCSANOW, &raw) == 0;
-    }
+// Maps the library's attach outcome to farmctl's exit codes and prints the final line.
+int attach_task_cli(const FarmClient& c, const std::string& id, const AttachOptions& o) {
+  AttachOptions oo = o;
+  oo.on_cancel = [&id] { fprintf(stderr, "\nfarmctl: cancelling %s ...\n", id.c_str()); };
+  AttachResult r = attach_task(c, id, oo);
+  switch (r.outcome) {
+    case AttachResult::Detached:
+      fprintf(stderr, "%sfarmctl: detached, %s keeps running (farmctl task attach %s)\n", r.tty ? "\r" : "\n", id.c_str(), id.c_str());
+      return kDetached;
+    case AttachResult::Error:
+      if (r.cancelling) {
+        fprintf(stderr, "farmctl: %s is still %s %g s after the cancel request; leaving it\n", id.c_str(), r.task.get("state").str().c_str(), o.cancel_timeout);
+        return kError;
+      }
+      return fail(r.reply);
+    default: break;
   }
-  ~TtyGuard() { if (active) tcsetattr(0, TCSANOW, &saved); }
-};
-
-void emit_log(const FarmClient& c, const std::string& id, long long* off) {
-  for (int i = 0; i < 64; i++) {
-    Reply l = c.logs(id, *off);
-    if (!l.ok() || l.raw.empty()) return;
-    fwrite(l.raw.data(), 1, l.raw.size(), stdout);
-    *off += static_cast<long long>(l.raw.size());
-    fflush(stdout);
-  }
-}
-
-int finish_attach(const Json& t, int code) {
-  if (g_json) printf("%s\n", t.dump().c_str());
+  if (g_json) printf("%s\n", r.task.dump().c_str());
   else {
-    fprintf(stderr, "farmctl: %s %s", t.get("id").str().c_str(), t.get("state").str().c_str());
-    if (t.has("exit_code") && !t.get("exit_code").is_null()) fprintf(stderr, " (exit %lld)", t.get("exit_code").as_int());
+    fprintf(stderr, "farmctl: %s %s", r.task.get("id").str().c_str(), r.task.get("state").str().c_str());
+    if (r.task.has("exit_code") && !r.task.get("exit_code").is_null()) fprintf(stderr, " (exit %lld)", r.task.get("exit_code").as_int());
     fprintf(stderr, "\n");
   }
-  return code;
-}
-
-// Replays the whole persisted log, then follows it. Ctrl-C (SIGINT, SIGTERM) sends a cancel at once, waits until farmd has
-// settled the task, then exits 130. The detach key or SIGHUP leaves the job running and exits 7; `attach` again to rejoin.
-int attach_task(const FarmClient& c, const std::string& id, const AttachOpts& o) {
-  g_attach_sig = 0;
-  struct sigaction sa, oint, oterm, ohup;
-  sa.sa_handler = on_attach_sig; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
-  sigaction(SIGINT, &sa, &oint); sigaction(SIGTERM, &sa, &oterm); sigaction(SIGHUP, &sa, &ohup);
-  struct Restore { struct sigaction *a, *b, *h; ~Restore() { sigaction(SIGINT, a, nullptr); sigaction(SIGTERM, b, nullptr); sigaction(SIGHUP, h, nullptr); } } restore{&oint, &oterm, &ohup};
-  TtyGuard tty(o.detach_key != 0);
-  long long off = 0;
-  int bad = 0;
-  bool cancelling = false;
-  double cancel_deadline = 0;
-  auto now = [] { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
-  for (;;) {
-    if (!cancelling && g_attach_sig == SIGHUP) { fprintf(stderr, "\nfarmctl: detached, %s keeps running (farmctl task attach %s)\n", id.c_str(), id.c_str()); return kDetached; }
-    if (!cancelling && (g_attach_sig == SIGINT || g_attach_sig == SIGTERM)) {
-      fprintf(stderr, "\nfarmctl: cancelling %s ...\n", id.c_str());
-      Reply cr = c.cancel(id);                      // immediately; a 409 means it already finished
-      if (cr.unreachable()) return fail(cr);
-      cancelling = true;
-      cancel_deadline = now() + o.cancel_timeout;
-    }
-    if (tty.active && !cancelling) {
-      char buf[32];
-      ssize_t n = read(0, buf, sizeof buf);
-      for (ssize_t i = 0; i < n; i++)
-        if (static_cast<unsigned char>(buf[i]) == o.detach_key) {
-          fprintf(stderr, "\r\nfarmctl: detached, %s keeps running (farmctl task attach %s)\r\n", id.c_str(), id.c_str());
-          return kDetached;
-        }
-    }
-    Reply r = c.get(id);
-    if (!r.ok()) {
-      if (r.unreachable() && ++bad < 15) { usleep(200 * 1000); continue; }   // a restarting farmd is not the end of the job
-      return fail(r);
-    }
-    bad = 0;
-    emit_log(c, id, &off);
-    std::string st = r.body.get("state").str();
-    if (is_terminal_state(st)) {
-      emit_log(c, id, &off);
-      int code = st == "succeeded" ? kOk : (st == "cancelled" && cancelling ? kInterrupted : kTaskFailed);
-      return finish_attach(r.body, code);
-    }
-    if (cancelling && now() > cancel_deadline) {
-      fprintf(stderr, "farmctl: %s is still %s %g s after the cancel request; leaving it\n", id.c_str(), st.c_str(), o.cancel_timeout);
-      return kError;
-    }
-    struct pollfd p; p.fd = 0; p.events = POLLIN; p.revents = 0;
-    if (tty.active && !cancelling) poll(&p, 1, o.poll_ms); else if (cancelling) usleep(100 * 1000); else usleep(o.poll_ms * 1000);
-  }
+  return r.outcome == AttachResult::Cancelled ? kInterrupted : (r.task.get("state").str() == "succeeded" ? kOk : kTaskFailed);
 }
 
 std::string slurp_path(const std::string& p, bool* ok) {
@@ -498,7 +427,7 @@ int main(int argc, char** argv) {
   bool opts_done = false, tls_set = false;
   TlsClientOptions tlso = TlsClientOptions::from_env();
   PlaceOptions place;
-  AttachOpts ao;
+  AttachOptions ao;
   bool attach = false;
   std::string pin_worker;
   for (int i = 1; i < argc; i++) {
@@ -622,7 +551,7 @@ int main(int argc, char** argv) {
         Reply g = wc.get(pos[2]);
         if (!g.ok()) continue;                 // not this worker (404) or it is down; look at the next
         fprintf(stderr, "farmctl: %s on %s\n", pos[2].c_str(), w.name.c_str());
-        return attach_task(wc, pos[2], ao);
+        return attach_task_cli(wc, pos[2], ao);
       }
       fprintf(stderr, "farmctl: no worker of the registry knows task %s\n", pos[2].c_str());
       return kNotFound;
@@ -675,7 +604,7 @@ int main(int argc, char** argv) {
             else if (g_json) { Json o = Json::object(); o["worker"] = name; o["id"] = id; o["task"] = r.body; printf("%s\n", o.dump().c_str()); }
             else printf("%s %s\n", name.c_str(), id.c_str());
             fflush(stdout);
-            if (attach) return attach_task(wc, id, ao);
+            if (attach) return attach_task_cli(wc, id, ao);
             return wait ? wait_task(wc, id, 500, false) : kOk;
           }
           last = r;
@@ -760,7 +689,7 @@ int main(int argc, char** argv) {
     if (!r.ok()) return fail(r);
     if (verb == "run" || attach) {
       fprintf(stderr, "farmctl: task %s\n", r.body.get("id").str().c_str());
-      return attach_task(c, r.body.get("id").str(), ao);
+      return attach_task_cli(c, r.body.get("id").str(), ao);
     }
     if (wait) {
       if (!g_json) printf("%s\n", r.body.get("id").str().c_str());
@@ -786,7 +715,7 @@ int main(int argc, char** argv) {
     return kOk;
   }
   if (verb == "wait") return wait_task(c, id, 500, false);
-  if (verb == "attach") return attach_task(c, id, ao);
+  if (verb == "attach") return attach_task_cli(c, id, ao);
   if (verb == "logs") {
     if (follow) return wait_task(c, id, 300, true) == kUnreachable ? kUnreachable : kOk;
     Reply r = c.logs(id);
