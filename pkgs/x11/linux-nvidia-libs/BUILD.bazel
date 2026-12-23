@@ -7,7 +7,7 @@ load("//build/rules:pkg.bzl", "upstream_build")
 # Licence "License For Customer Use of NVIDIA Software"; LICENSE_PERMS dist-mirror pkg-mirror no-dist-sell no-pkg-sell
 # auto-accept (free redistribution, no sale); the licence text ships under usr/share/licenses/linux-nvidia-libs.
 # Runtime dependencies of the port that are not built yet and so are not in rdeps (the package index resolves rdeps):
-# the xorglibs and libglvnd parts of the Linux userland (linux_base-rl9 itself is in rdeps; the vendor libEGL, libGL and friends are left to libglvnd).
+# (none: linux_base-rl9, linux-rl9-xorg-libs and linux-rl9-libglvnd, the port's USE_LINUX, are in rdeps; the vendor libEGL, libGL and friends are left to libglvnd).
 
 package(default_visibility = ["//visibility:public"])
 
@@ -90,7 +90,7 @@ rm -rf "$TMPDIR"
     origin = "x11/linux-nvidia-libs",
     owner = "x11@FreeBSD.org",
     pname = "linux-nvidia-libs",
-    rdeps = ["nvidia-kmod", "linux_base-rl9"],
+    rdeps = ["nvidia-kmod", "linux_base-rl9", "linux-rl9-xorg-libs", "linux-rl9-libglvnd"],
     srcs = ["@source_refs//:pkgs_x11_linux_nvidia_libs"],
     stratum = "app",
     version = "595.104.02",
