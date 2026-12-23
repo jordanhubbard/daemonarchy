@@ -6,3 +6,10 @@ exports_files(
     visibility = ["//visibility:public"],
 )
 # --- end stand/ ---
+
+# 1.7 MONO-001: the userland headers a kernel module may name (nvidia-drm: <inttypes.h>), as -I/usr/src/include does for the port.
+filegroup(
+    name = "headers",
+    srcs = glob(["**/*.h"]),
+    visibility = ["//visibility:public"],
+)

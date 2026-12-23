@@ -83,7 +83,8 @@ _CONFTEST = """
 DK="$XT_DRM"
 NVT="$XT"
 CT="$W/ct"
-mkdir -p "$CT" "$W/conftest/header_presence" "$W/bsdsrc/include"
+mkdir -p "$CT" "$W/conftest/header_presence" "$W/bsdsrc"
+ln -sfn "$X/pkgs/sysutils/include" "$W/bsdsrc/include"
 ln -sfn "$S" "$W/bsdsrc/sys"
 ln -sfn "$W/conftest" "$CT/conftest"
 cp "$NVT/src/nvidia-drm/conftest.sh" "$CT/conftest.sh"
@@ -121,8 +122,10 @@ kmod(
         "-Wno-cast-qual",
         "-Wno-incompatible-pointer-types-discards-qualifiers",
         "-Werror=undef",
+        "-Ipkgs/sysutils/include",
     ] + _CONF_DEFS + ["-DCONFIG_COMPAT", "-DCONFIG_64BIT", "-DCONFIG_X86_64", "-DCONFIG_X86", "-DCONFIG_ACPI", "-DCONFIG_PCI", "-DCONFIG_DRM_AMD_DC_FP"],
     ctf = False,
+    local = ["//pkgs/sysutils/include:headers"],
     firmw_srcs = [NV, DRM],
     incs = [
         "-I$XT/src/nvidia-drm",
