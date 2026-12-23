@@ -95,6 +95,30 @@ TEST(setup_for_systemd_writes_the_unit_enables_it_and_uses_the_linux_state_direc
   }
 }
 
+TEST(the_package_config_is_valid_and_names_the_node_after_the_host) {
+  TmpDir td;
+  std::string raw = slurp("system/farmd-cpp/etc/farmd.base.json");
+  CHECK(!raw.empty());
+  Json j = J(raw);
+  CHECK_EQ(j.get("node").str(), std::string("@hostname"));
+  CHECK_EQ(j.get("unix_socket").str(), std::string("/var/run/farmd/farmd.sock"));
+  CHECK(!j.has("listen"));                                                  // nothing listens on the network
+  j["state_dir"] = td.path + "/s";
+  j["kinds_dir"] = "system/farmd-cpp/etc/kinds.d";                           // the shipped kinds, where the test can see them
+  Config c;
+  std::string err;
+  CHECK(Config::from_json(j, {}, &c, &err));
+  if (!err.empty()) fprintf(stderr, "base config: %s\n", err.c_str());
+  char h[256] = "";
+  gethostname(h, sizeof h - 1);
+  std::string host = h;
+  CHECK_EQ(c.node, host.substr(0, host.find('.')));
+  CHECK_EQ(c.unix_socket_mode, 0660);
+  CHECK(c.kinds.count("dinst-install") == 1 && c.kinds.count("dinst-pkg") == 1 && c.kinds.count("bazel") == 1 && c.kinds.count("cp") == 1 && c.kinds.count("mkdir") == 1);
+  std::string rc = slurp("system/farmd-cpp/etc/farmd.base.rc.conf");
+  CHECK(rc.find("farmd_enable=\"YES\"") != std::string::npos && rc.find("farmd_rundir=\"/var/run/farmd\"") != std::string::npos);
+}
+
 TEST(farmctl_uses_the_hosts_own_socket_when_no_endpoint_is_given) {
   struct ShortDir { std::string p; ShortDir() { char t[] = "/tmp/fdsXXXXXX"; p = mkdtemp(t) ? t : ""; } ~ShortDir() { rmrf(p); } } sd;
   TmpDir td;

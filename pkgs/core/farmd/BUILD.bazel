@@ -1,0 +1,47 @@
+load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/rules:pkg.bzl", "daemonarchy_pkg")
+
+package(default_visibility = ["//visibility:public"])
+
+# farmd, the host's farm of one, in the base closure (docs/roadmap/farm-service.md, "Every host is a farm of one"): the daemon and its
+# launcher, farmctl, the shipped job kinds, the system config, the rc.d script and the rc.conf.d file that enables it at boot. A package
+# is files only, so the config is static (the node is named "@hostname"); the same files are what etc/farmd-local-setup.sh installs.
+daemonarchy_pkg(
+    name = "farmd_pkg",
+    aliases = [
+        "farmd",
+        "farmctl",
+    ],
+    files = {
+        "//system/farmd-cpp:farmd": "usr/lib/farmd/bin:0555",
+        "//system/farmd-cpp:etc/farmd-run": "usr/lib/farmd/bin:0555",
+        "//system/farmd-cpp:farmctl": "usr/bin:0555",
+        "//system/farmd-cpp:etc/kinds.d/bazel.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/kinds.d/cp.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/kinds.d/dinst-install.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/kinds.d/dinst-pkg.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/rc.d/farmd": "etc/rc.d:0555",
+        "//system/farmd-cpp:etc/farmd.base.json": "etc/farmd:0444",
+        "//system/farmd-cpp:etc/farmd.base.rc.conf": "etc/rc.conf.d:0444",
+    },
+    man = ["//system/farmd-cpp:man/farmd.8"],
+    origin = "system/farmd-cpp",
+    owner = "package-engine",
+    pname = "farmd",
+    renames = {
+        "farmd.base.json": "farmd.json",
+        "farmd.base.rc.conf": "farmd",
+    },
+    stratum = "system",
+    symlinks = ["usr/bin/farmc:farmctl"],
+    version = "1.7.0-dev",
+)
+
+nix_pkg(
+    name = "farmd_nix",
+    pkg = ":farmd_pkg",
+    system = select({
+        "@platforms//cpu:aarch64": "aarch64-freebsd",
+        "//conditions:default": "x86_64-freebsd",
+    }),
+)

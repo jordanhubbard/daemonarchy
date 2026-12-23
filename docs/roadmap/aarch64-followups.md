@@ -8,7 +8,6 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 
 - #1002 tobi-try: aarch64 pending
 - #1010 aether 4.30.0: aarch64 pending (needs a FreeBSD arm64 npm cache asset, second sha256-pinned extra_archives entry)
-- #1012 farmctl fleet submit (least-loaded auto-placement): aarch64 pending
 - #1004 py312-setuptools: aarch64 pending
 - #1006 py312-docopt: aarch64 pending
 - #1007 py312-pyyaml: aarch64 pending
@@ -24,7 +23,5 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1039 owe-lockfeed: aarch64 pending
 - #1047 epiphany: aarch64 pending
 - #1049 omacut: aarch64 pending
-- #1054 farmd per-kind root, verbs, kill grace, unix-socket peer identity, attach library: aarch64 pending (rootkind, attach, api, farm tests pass on aarch64; full suite pending)
 - #1055 docs headers: docs only, no aarch64 work
-- #1056 farmd kinds_dir and the shim kinds: aarch64 pending (rootkind_test passes on aarch64)
-- #1058 farmd farm of one (setup script, system config, default socket): aarch64 pending (local_setup_test passes on aarch64)
+- farmd (#1012, #1048, #1054, #1056, #1058, #1062, #1063 and the farmd package PR): the full aarch64 suite `bazel test -c opt //system/farmd-cpp:all` on the Linux aarch64 host passed 18/18 on 2026-12-23 (api, attach, config_file, farm, farmctl, fleet_ui, integration, local_setup, make_shim, mdns, monitor, rollout, rootkind, runner, scheduler, tls, ui, update); those PRs are no longer pending. Not covered: the FreeBSD aarch64 VMs (the jail runner and root-kind tests run only as root on FreeBSD amd64).
