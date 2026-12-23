@@ -118,12 +118,30 @@ CWARN_DEFAULT = _CWARN + _CWARNEXTRA_DEFAULT + _CWARNEXTRA_ALWAYS + _CWARN_TAIL
 def _q(s):
     return "'" + s.replace("'", "'\\''") + "'"
 
+def _xroots(ctx):
+    """Execroot paths of the trees of the reference components named by firmw_srcs, in label order."""
+    roots = []
+    for f in ctx.files.firmw_srcs:
+        r = "$X/" + f.path.partition("/tree/")[0] + "/tree"
+        if r not in roots:
+            roots.append(r)
+    return roots
+
+def _xt(ctx, s):
+    """Expand $XT_DRM (the second tree) and $XT (the first tree) in s."""
+    roots = _xroots(ctx)
+    if len(roots) > 1:
+        s = s.replace("$XT_DRM", roots[1])
+    if roots:
+        s = s.replace("$XT", roots[0])
+    return s
+
 def _gen_cmd(name, ctx, m_files):
     """Shell that makes generated source `name` in the object directory (cwd = $W)."""
     if ctx.attr.firmws and name == ctx.attr.kmod + ".c":
         return 'awk -f "$S/tools/fw_stub.awk" %s -m%s -c%s%s' % (" ".join([_q(w) for w in ctx.attr.firmws]), ctx.attr.kmod, name, (" -l" + _q(ctx.attr.firmw_license)) if ctx.attr.firmw_license else "")
     if name in ctx.attr.gen_rules and name not in ctx.attr.firmw_paths:
-        return "{ " + ctx.attr.gen_rules[name] + "\n}"
+        return "{ " + _xt(ctx, ctx.attr.gen_rules[name]) + "\n}"
     if name.startswith("opt_") and name.endswith(".h"):
         return 'if [ -e "$K/%s" ]; then ln -s "$K/%s" %s; else : > %s; fi' % (name, name, name, name)  # KERNBUILDDIR links; a header the kernel configuration does not make is empty
     if name in ("vnode_if.h", "vnode_if_newproto.h", "vnode_if_typedef.h") or (name.endswith("_if.h") and name[:-2] in m_files):
@@ -179,10 +197,7 @@ def _kmod_impl(ctx):
     objs = []
     compile = []
     cflags = ["-O2", "-pipe"] + ctx.attr.copts_pre + ["-fno-strict-aliasing", "-Werror", "-D_KERNEL", "-DKLD_MODULE", "-DKLD_TIED", "-nostdinc"]
-    xt = ""
-    if ctx.files.firmw_srcs:
-        xt = "$X/" + ctx.files.firmw_srcs[0].path.partition("/tree/")[0] + "/tree"  # $XT: the reference component's tree
-    cflags += [i.replace("$XT", xt) for i in ctx.attr.incs]
+    cflags += [_xt(ctx, i) for i in ctx.attr.incs]
     cflags += ["-DHAVE_KERNEL_OPTION_HEADERS", "-include", "$K/opt_global.h", "-I$W", "-I$S", "-I$S/contrib/ck/include", "-fno-common"]
     if ctx.attr.debug:
         cflags += ["-g"]  # DEBUG_FLAGS of a kernel configuration with makeoptions DEBUG=-g

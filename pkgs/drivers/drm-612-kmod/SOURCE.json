@@ -1,0 +1,11 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/freebsd/drm-kmod/tar.gz/drm_v6.12.110_1",
+ "sha256": "9c99c05c3269271ca6ea19ccdca53b27517b1d6b679065fc5c3dfc2682ddfaef",
+ "strip_prefix": "drm-kmod-drm_v6.12.110_1",
+ "version": "6.12.110",
+ "license": "MIT, GPL-2.0 (drm-kmod LinuxKPI headers)",
+ "origin": "graphics/drm-612-kmod (daemonarchy-ports)",
+ "result_digest": "cc5f7c43b78213c19d7e89ff30ceec24731a872471e4c583cf4cdf81076b4d3b",
+ "patches": []
+}

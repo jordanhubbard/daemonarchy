@@ -1,0 +1,109 @@
+diff -ruN a/src/nvidia-drm/Makefile b/src/nvidia-drm/Makefile
+--- a/src/nvidia-drm/Makefile	2026-12-22 20:29:19.379445904 -0800
++++ b/src/nvidia-drm/Makefile	2026-12-22 20:29:19.576512944 -0800
+@@ -24,7 +24,8 @@
+ # get our conftest and sources lists from here
+ .include "nvidia-drm-sources.mk"
+ 
+-GENERATED_KMOD_SRCS += device_if.h \
++GENERATED_KMOD_SRCS += opt_linuxkpi.h \
++        device_if.h \
+         vnode_if.h \
+         bus_if.h \
+         pci_if.h \
+diff -ruN a/src/nvidia-drm/nvidia-drm-freebsd-lkpi.c b/src/nvidia-drm/nvidia-drm-freebsd-lkpi.c
+--- a/src/nvidia-drm/nvidia-drm-freebsd-lkpi.c	2026-12-22 20:29:19.379958821 -0800
++++ b/src/nvidia-drm/nvidia-drm-freebsd-lkpi.c	2026-12-22 20:29:19.576097179 -0800
+@@ -70,7 +70,7 @@
+     "Enable atomic kernel modesetting (1 = enable (default), 0 = disable)");
+ #if defined(NV_DRM_FBDEV_AVAILABLE)
+ SYSCTL_BOOL(_hw_nvidiadrm, OID_AUTO, fbdev,  CTLFLAG_RDTUN | CTLFLAG_MPSAFE,
+-    &nv_drm_fbdev_module_param,  1,
++    &nv_drm_fbdev_module_param,  0,
+     "Enable atomic kernel modesetting (1 = enable (default), 0 = disable");
+ #endif
+ 
+diff -ruN a/src/nvidia-drm/nvidia-drm-gem-nvkms-memory.c b/src/nvidia-drm/nvidia-drm-gem-nvkms-memory.c
+--- a/src/nvidia-drm/nvidia-drm-gem-nvkms-memory.c	2026-12-22 20:29:19.379164765 -0800
++++ b/src/nvidia-drm/nvidia-drm-gem-nvkms-memory.c	2026-12-22 20:29:19.576157900 -0800
+@@ -116,22 +116,12 @@
+     unsigned long page_offset, pfn;
+     vm_fault_t ret;
+ 
+-    page_offset = vmf->pgoff - drm_vma_node_start(&gem->vma_node);
++    page_offset = nv_drm_vma_fault_get_page_offset(vmf, gem);
+ 
+     if (nv_nvkms_memory->pages_count == 0) {
+         pfn = (unsigned long)(uintptr_t)nv_nvkms_memory->pPhysicalAddress;
+         pfn >>= PAGE_SHIFT;
+-#if defined(NV_LINUX)
+-        /*
+-         * FreeBSD doesn't set pgoff. We instead have pfn be the base physical
+-         * address, and we will calculate the index pidx from the virtual address.
+-         *
+-         * This only works because linux_cdev_pager_populate passes the pidx as
+-         * vmf->virtual_address. Then we turn the virtual address
+-         * into a physical page number.
+-         */
+         pfn += page_offset;
+-#endif
+     } else {
+         BUG_ON(page_offset >= nv_nvkms_memory->pages_count);
+         pfn = page_to_pfn(nv_nvkms_memory->pages[page_offset]);
+diff -ruN a/src/nvidia-drm/nvidia-drm-gem-user-memory.c b/src/nvidia-drm/nvidia-drm-gem-user-memory.c
+--- a/src/nvidia-drm/nvidia-drm-gem-user-memory.c	2026-12-22 20:29:19.379318430 -0800
++++ b/src/nvidia-drm/nvidia-drm-gem-user-memory.c	2026-12-22 20:29:19.576534608 -0800
+@@ -144,7 +144,7 @@
+     unsigned long page_offset;
+     unsigned long pfn;
+ 
+-    page_offset = vmf->pgoff - drm_vma_node_start(&gem->vma_node);
++    page_offset = nv_drm_vma_fault_get_page_offset(vmf, gem);
+     BUG_ON(page_offset >= nv_user_memory->pages_count);
+     pfn = page_to_pfn(nv_user_memory->pages[page_offset]);
+ 
+diff -ruN a/src/nvidia-drm/nvidia-drm-helper.h b/src/nvidia-drm/nvidia-drm-helper.h
+--- a/src/nvidia-drm/nvidia-drm-helper.h	2026-12-22 20:29:19.379361615 -0800
++++ b/src/nvidia-drm/nvidia-drm-helper.h	2026-12-22 20:29:19.576058491 -0800
+@@ -51,6 +51,29 @@
+ #define NV_DRM_USE_EXTENDED_PROPERTIES (DRM_OBJECT_MAX_PROPERTY >= 64)
+ 
+ #include <drm/drm_prime.h>
++#include <drm/drm_gem.h>
++#include <linux/mm.h>
++
++/*
++ * nv_drm_vma_fault_get_page_offset - compute GEM page offset from a vm_fault
++ *
++ * On Linux, vmf->pgoff carries the file-level page index set by the VM.
++ * On FreeBSD, linux_cdev_pager_populate() sets vmf->pgoff = 0 and instead
++ * passes the page index (pidx) via vmf->virtual_address as IDX_TO_OFF(pidx).
++ * Convert back with OFF_TO_IDX and subtract the GEM vma_node start to get
++ * the page offset within the GEM object.
++ */
++static inline unsigned long
++nv_drm_vma_fault_get_page_offset(struct vm_fault *vmf,
++                                 struct drm_gem_object *gem)
++{
++#if defined(NV_LINUX)
++    unsigned long offset = vmf->pgoff;
++#else
++    unsigned long offset = OFF_TO_IDX((uintptr_t)vmf->virtual_address);
++#endif
++    return offset - drm_vma_node_start(&gem->vma_node);
++}
+ 
+ static inline struct sg_table*
+ nv_drm_prime_pages_to_sg(struct drm_device *dev,
+diff -ruN a/src/nvidia-drm/nvidia-drm-os-interface.c b/src/nvidia-drm/nvidia-drm-os-interface.c
+--- a/src/nvidia-drm/nvidia-drm-os-interface.c	2026-12-22 20:29:19.378894746 -0800
++++ b/src/nvidia-drm/nvidia-drm-os-interface.c	2026-12-22 20:29:19.576470271 -0800
+@@ -39,7 +39,7 @@
+ #endif
+ 
+ bool nv_drm_modeset_module_param = true;
+-bool nv_drm_fbdev_module_param = true;
++bool nv_drm_fbdev_module_param = false;
+ 
+ void *nv_drm_calloc(size_t nmemb, size_t size)
+ {
