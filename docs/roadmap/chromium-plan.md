@@ -1,5 +1,9 @@
 # Chromium for the desktop profile: dependency and build plan
 
+- **Status:** active
+- **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
+- **Completion / archival evidence:** pending; a plan only, no Chromium code has been imported yet
+
 Status: plan only. No Chromium code has been imported. Roots: `port:www/chromium` in `profiles/desktop.manifest.json`
 (amd64 only, "no aarch64 package", default true).
 
