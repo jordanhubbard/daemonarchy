@@ -415,7 +415,7 @@ def kmod(name, kmod = None, srcs = [], archs = ["amd64", "arm64"], **kwargs):
             "@platforms//cpu:aarch64": "//pkgs/drivers:kernbuild_arm64",
             "//conditions:default": "//pkgs/drivers:kernbuild_amd64",
         }),
-        local = native.glob(["*"], exclude = ["BUILD.bazel", "Makefile"], allow_empty = True),
+        local = native.glob(["*"], exclude = ["BUILD.bazel", "Makefile"], allow_empty = True) + kwargs.pop("local", []),
         target_compatible_with = compat,
         visibility = ["//visibility:public"],
         **kwargs

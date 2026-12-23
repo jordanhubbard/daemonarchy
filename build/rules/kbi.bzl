@@ -25,7 +25,7 @@ def _kernel_kbi_impl(ctx):
         use_default_shell_env = True,
         progress_message = "Computing %s KBI digest for %s" % (ctx.attr.kind, ctx.label),
         command = """python3 - "$@" <<'PY'
-import hashlib, sys
+import hashlib, os, sys
 kind, out_path, sym_path = sys.argv[1], sys.argv[2], sys.argv[3]
 h = hashlib.sha256()
 h.update(("kbi:" + kind + "\\n").encode("utf-8"))
@@ -34,9 +34,14 @@ with open(sym_path, "rb") as f:
     h.update(f.read())
 for pair in sorted(sys.argv[4:]):
     rel, path = pair.split("=", 1)
-    h.update(("hdr:" + rel + "\\n").encode("utf-8"))
-    with open(path, "rb") as f:
-        h.update(f.read())
+    files = [(rel, path)]
+    if os.path.isdir(path):
+        files = sorted((rel + "/" + os.path.relpath(os.path.join(d, n), path), os.path.join(d, n))
+                       for d, _, ns in os.walk(path) for n in ns)
+    for r, pth in files:
+        h.update(("hdr:" + r + "\\n").encode("utf-8"))
+        with open(pth, "rb") as f:
+            h.update(f.read())
 with open(out_path, "w", encoding="utf-8") as out:
     out.write(h.hexdigest() + "\\n")
 PY""",

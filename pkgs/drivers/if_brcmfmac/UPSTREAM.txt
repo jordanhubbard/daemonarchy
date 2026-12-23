@@ -1,0 +1,2 @@
+narqo/freebsd-brcmfmac at 9adbe774d3be91827d628fbd811daf63512acb6d (version 20260402), ISC license (LICENSE).
+Unpacked in tree with the nine port patches (patch-src_*.c/h of net/if_brcmfmac-kmod) applied. amd64 only.

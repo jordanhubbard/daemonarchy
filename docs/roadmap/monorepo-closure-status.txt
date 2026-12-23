@@ -1,11 +1,11 @@
 # Output of build/closure/closure.py, re-recorded 2026-12-22 (Linux x86_64, Python 3.15.3).
-# Tree: main at 91da83602. Ports tree: a daemonarchy-ports checkout (only used to tell "unconverted" from "unresolved"). No --graph, no --pending.
+# Tree: main at bc85f4f69 plus the if_brcmfmac import. Ports tree: a daemonarchy-ports checkout (only used to tell "unconverted" from "unresolved"). No --graph, no --pending.
 # Command: closure.py --tree . --ports-tree <daemonarchy-ports checkout>
 # Mapping rule for port:<origin> roots (closure.py native_dir): a root is "imported" when a BUILD file exists at, first hit wins, the
 # converted-index package; pkgs/<origin>; an explicit version alias (lang/lua54 -> pkgs/lang/lua, lang/python3 -> pkgs/lang/python312);
-# drivers/<name> for kernel-module origins; or the one pkgs/<category>/<name> directory with that name (a port that changed category).
+# pkgs/drivers/<name> (with or without -kmod) for kernel-module origins; or the one pkgs/<category>/<name> directory with that name (a port that changed category).
 # A name present in several categories is not guessed. Before this rule native imports that are not in the converted index showed as
-# "unconverted" (19 of 32 imported; now 21).
+# "unconverted" (19 of 32 imported; now 21; 22 with if_brcmfmac-kmod under pkgs/drivers).
 
 REQUIRED CLOSURE = union of manifests base + desktop, for amd64, aarch64
 
@@ -16,6 +16,7 @@ Manifest roots (32)
   imported          installer-base port:ftp/curl                      pkgs/ftp/curl (native import)
   imported          installer-base port:lang/lua54                    pkgs/lang/lua (native import)
   imported          desktop   port:lang/python3                  pkgs/lang/python312 (native import)
+  imported          desktop   port:net/if_brcmfmac-kmod          pkgs/drivers/if_brcmfmac (native import)
   imported          installer-base port:security/ca_root_nss          pkgs/security/ca_root_nss (native import)
   imported          installer-base port:security/sudo                 pkgs/security/sudo (native import)
   imported          installer-base port:shells/bash                   pkgs/shells/bash (native import)
@@ -31,16 +32,15 @@ Manifest roots (32)
   imported          desktop   port:x11-wm/omarchy                pkgs/x11-wm/omarchy (native import)
   imported          desktop   port:x11/hyprland-preview-share-picker pkgs/x11-wm/hyprland-preview-share-picker (native import)
   imported          desktop   port:x11/owe                       pkgs/x11/owe (native import)
-  unconverted       desktop   port:graphics/gpu-firmware-kmod    port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
-  unconverted       desktop   port:graphics/nvidia-drm-612-kmod  port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
-  unconverted       desktop   port:net/if_brcmfmac-kmod          port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
-  unconverted       desktop   port:net/wifi-firmware-kmod        port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
+  imported          desktop   port:x11/owe-lockfeed              pkgs/x11/owe-lockfeed (native import)
+  unconverted       desktop   port:graphics/gpu-firmware-kmod    port exists in the ports tree, not in the converted index; belongs under //pkgs/drivers (operator decision)
+  unconverted       desktop   port:graphics/nvidia-drm-612-kmod  port exists in the ports tree, not in the converted index; belongs under //pkgs/drivers (operator decision)
+  unconverted       desktop   port:net/wifi-firmware-kmod        port exists in the ports tree, not in the converted index; belongs under //pkgs/drivers (operator decision)
   unconverted       desktop   port:www/chromium                  port exists in the ports tree, not in the converted index
   unconverted       desktop   port:www/epiphany                  port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/linux-nvidia-libs         port exists in the ports tree, not in the converted index
   unconverted       desktop   port:x11/nvidia-driver             port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11/nvidia-kmod               port exists in the ports tree, not in the converted index; belongs under //drivers (operator decision)
-  unconverted       desktop   port:x11/owe-lockfeed              port exists in the ports tree, not in the converted index
+  unconverted       desktop   port:x11/nvidia-kmod               port exists in the ports tree, not in the converted index; belongs under //pkgs/drivers (operator decision)
   unconverted       desktop   port:x11/quickshell                port exists in the ports tree, not in the converted index
 
 Build dependencies (separate; not part of the shipped closure)
@@ -52,7 +52,7 @@ world:members (3187 classified)
   validation  imported=586, left-behind=2, slice-not-landed=500
   decision    left-behind=51
 
-Summary: roots imported=21, unconverted=11
+Summary: roots imported=23, unconverted=9
 
 Priorities (order confirmed by the operator, 2026-12-20)
   1. first world build: world-tier members not on main, grouped by source directory
@@ -64,12 +64,10 @@ Priorities (order confirmed by the operator, 2026-12-20)
        port:java/openjdk21
   4. first desktop closure: desktop roots not imported
        port:x11/quickshell
-       port:x11/owe-lockfeed
        port:www/epiphany
        port:net/wifi-firmware-kmod
        port:graphics/gpu-firmware-kmod
        port:www/chromium
-       port:net/if_brcmfmac-kmod
        port:x11/nvidia-driver
        port:x11/nvidia-kmod
        port:graphics/nvidia-drm-612-kmod
