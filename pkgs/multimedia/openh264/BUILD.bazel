@@ -11,7 +11,7 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/multimedia/openh264/src"
-cp -R "$S" "$TMPDIR/src" && chmod -R u+w "$TMPDIR/src" && cd "$TMPDIR/src"
+cp -RL "$S" "$TMPDIR/src" && chmod -R u+w "$TMPDIR/src" && cd "$TMPDIR/src"
 sed -i.orig -e '/gtest-targets\\.mk/d' Makefile
 case "$(uname -m)" in amd64) A=x86_64 ;; arm64|aarch64) A=arm64 ;; *) A="$(uname -m)" ;; esac
 gmake PREFIX=/usr OS=bsd ARCH="$A" CFLAGS_OPT="" CFLAGS_DEBUG="" -j "${JOBS:-8}" libraries
