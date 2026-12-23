@@ -99,8 +99,16 @@ def main():
             for t in deps[k]:
                 rev[t][k].add(o)
     state = {}
+    # a native component names the origin it replaces (`origin = "archivers/liblz4"` in pkgs/archivers/lz4): count it as imported
+    native_origin = set()
+    for root, _dirs, files in os.walk(os.path.join(a.tree, "pkgs")):
+        if "BUILD.bazel" in files:
+            with open(os.path.join(root, "BUILD.bazel"), encoding="utf-8", errors="replace") as fh:
+                native_origin.update(re.findall(r'^\s*origin = "([^"]+)"', fh.read(), re.M))
 
     def st(o):
+        if o in native_origin:
+            return cl.IMPORTED
         if o not in state:
             state[o] = cl.port_state(inp, o)[0]
         return state[o]

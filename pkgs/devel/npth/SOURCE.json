@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://gnupg.org/ftp/gcrypt/npth/npth-1.8.tar.bz2",
+ "sha256": "8bd24b4f23a3065d6e5b26e98aba9ce783ea4fd781069c1b35d149694e90ca3e",
+ "strip_prefix": "npth-1.8",
+ "version": "1.8",
+ "license": "LGPL-2.1-or-later",
+ "origin": "devel/npth",
+ "patch_strip": 0,
+ "patches": [],
+ "bazel_archive": true,
+ "result_digest": "3e07667fa3a2c08aeeceef5037dc0cf7a181e16903e9afaaf768f4c2cd46a7e9"
+}

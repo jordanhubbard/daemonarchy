@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://downloads.sourceforge.net/project/pcre/pcre/8.45/pcre-8.45.tar.bz2",
+ "sha256": "4dae6fdcd2bb0bb6c37b5f97c33c2be954da743985369cddac3546e3218bffb8",
+ "strip_prefix": "pcre-8.45",
+ "version": "8.45",
+ "license": "BSD-3-Clause",
+ "origin": "devel/pcre",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-sljit_sljitConfigInternal.h"
+ ],
+ "bazel_archive": true,
+ "result_digest": "6d9c4d0001ca747dbb69b587ce9726c127831747e4fb61f8156b9d36d7b0814e"
+}

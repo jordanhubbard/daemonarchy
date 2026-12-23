@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://gnupg.org/ftp/gcrypt/libksba/libksba-1.8.1.tar.bz2",
+ "sha256": "c2f84393011827219ae117131dba8e7684c2bed0961eed11b0642c2acba440b5",
+ "strip_prefix": "libksba-1.8.1",
+ "version": "1.8.1",
+ "license": "LGPL-3.0-or-later OR GPL-2.0-or-later",
+ "origin": "security/libksba",
+ "patch_strip": 0,
+ "patches": [],
+ "bazel_archive": true,
+ "result_digest": "0d04d9e2016a8f19dba9856a8dd16d727a8f1df2ba13030fae3cd8f1ae439144"
+}

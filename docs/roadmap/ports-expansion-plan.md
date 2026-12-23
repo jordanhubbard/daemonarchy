@@ -13,7 +13,7 @@
 2. **dependents**: ports that name it in a `BUILD_DEPENDS` (build) or `LIB_DEPENDS`/`RUN_DEPENDS` (run) line, not counting modules of Python, Perl, Ruby, PHP and similar ecosystems (no Python ships);
 3. **buildability**: `easy` when `USES` is only C/C++ build systems the native recipes cover (cmake, meson, gmake, autoreconf, libtool, pkgconfig); `eco` when it names a language ecosystem (python, perl5, go, cargo, java, gnome, qt, ...); `hard` for other `USES`. `eco` is often only a build-time script, so the pick below checks each.
 
-The Makefile reader over-approximates (option-dependent lines, conditional blocks) and under-reads port names that differ from the native name (`archivers/liblz4` is `pkgs/archivers/lz4`), so each pick was checked against `pkgs/` and the ports tree before it was listed, and a batch re-checks at import time.
+A native component that names its origin (`origin = "archivers/liblz4"`) counts as imported. The Makefile reader over-approximates (option-dependent lines, conditional blocks) and under-reads port names that differ from the native name (`archivers/liblz4` is `pkgs/archivers/lz4`), so each pick was checked against `pkgs/` and the ports tree before it was listed, and a batch re-checks at import time.
 
 ## What was left out on purpose
 
@@ -167,6 +167,10 @@ Order is batch order: the first batches are the most depended-on small libraries
 | `print/libpaper` | 3 | 1 | 19 | easy |
 
 Total 104 origins.
+
+## Changes while importing
+
+- Batch 1 imported 11 of 16: `dns/libidn2` waits for `devel/libunistring`, which is a converted `port()` rule (`:pkg`) that an `upstream_build` cannot depend on; it moves to the batch that converts libunistring natively. `lang/gawk` (the source is a `.tar.lz`; the fetcher has no lzip reader), `devel/libunwind` (three patches and an LLVM libunwind already in base) and `devel/protobuf-c` (needs `devel/protobuf` checked) moved to a later batch. `databases/lmdb0` and `devel/boost-libs` were already native under their origin and were counted twice by the first ranking.
 
 ## Procedure per batch
 

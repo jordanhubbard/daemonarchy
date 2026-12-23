@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://mirrors.kernel.org/gnu/mpc/mpc-1.4.1.tar.xz",
+ "sha256": "91204cd32f164bd3b7c992d4a6a8ce6519511aadab30f78b6982d0bf8d73e931",
+ "strip_prefix": "mpc-1.4.1",
+ "version": "1.4.1",
+ "license": "LGPL-3.0-or-later",
+ "origin": "math/mpc",
+ "patch_strip": 0,
+ "patches": [],
+ "bazel_archive": true,
+ "result_digest": "776c44e8cd56f886516af0a5a89ed285f505e9e4e6229b86b43976884e876605"
+}

@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://www.oberhumer.com/opensource/lzo/download/lzo-2.10.tar.gz",
+ "sha256": "c0f892943208266f9b6543b3ae308fab6284c5c90e627931446fb49b4221a072",
+ "strip_prefix": "lzo-2.10",
+ "version": "2.10",
+ "license": "GPL-2.0-or-later",
+ "origin": "archivers/lzo2",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-include__lzo__lzodefs.h",
+  "patches/patch-lzotest__lzotest.c"
+ ],
+ "bazel_archive": true,
+ "result_digest": "403af66d3c77efdadd9c5375f6d5d55cfd9d193e5cb015c7a63607c64b10427e"
+}
