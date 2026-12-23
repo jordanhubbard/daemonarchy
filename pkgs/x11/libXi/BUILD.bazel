@@ -11,7 +11,7 @@ export TMPDIR="$(mktemp -d)"
 . build/rules/dep_env.sh
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/x11/libXi/src"
-mkdir -p "$TMPDIR/b" && cd "$TMPDIR/b" && "$S/configure" --prefix=/usr --disable-docs --disable-specs --without-xmlto --without-fop --without-xsltproc
+cp -RL "$S" "$TMPDIR/src" && chmod -R u+w "$TMPDIR/src" && find "$TMPDIR/src" -exec touch -t 202001010000 {} + && cd "$TMPDIR/src" && ./configure --prefix=/usr --disable-docs --disable-specs --without-xmlto --without-fop --without-xsltproc
 gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
 gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install-strip DESTDIR="$STAGE_OUT"
 # FreeBSD keeps .pc files in libdata/pkgconfig
