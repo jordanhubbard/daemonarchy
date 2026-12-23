@@ -46,8 +46,8 @@ To import natively before Chromium (each a small autotools/meson/cmake recipe, n
 
 Host tools Chromium needs on builders (add to `fleet/config.json` packages, as for webkit): node (present), python modules
 Jinja2, ply and html5lib, bindgen (`rust-bindgen-cli`), flock, perl, bison, gperf (present), `tsc` (typescript-go) and
-a Qt 5 buildtools set (used only for the Qt5 UI shim; set `use_qt=false` for 154 and drop `qt5-core` and `qt5-widgets`;
-the port keeps the Qt5 UI integration, the desktop profile does not need it).
+a Qt 5 buildtools set (used only for the Qt5 UI shim; set `use_qt5=false` (the port's gn argument; also drop `moc_qt5_path`) and drop `qt5-core` and `qt5-widgets`;
+the port enables the Qt5 UI integration, the desktop profile does not need it; still to be verified with a `gn gen`).
 
 ## Build time and resources
 
