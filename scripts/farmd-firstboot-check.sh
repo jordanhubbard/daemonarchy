@@ -27,10 +27,10 @@ e2e_run() {
 	chmod 0755 /usr/local/bin/bazel
 	: > /tmp/e2e-ws/MODULE.bazel
 	chmod 0755 /tmp/e2e-ws; chmod 0644 /tmp/e2e-ws/MODULE.bazel
-	chk "make buildworld through farmd as nobody" su -m nobody -c 'make -C /tmp/e2e-ws buildworld'
+	chk "make buildworld through farmd as nobody" su -m nobody -c '/usr/local/bin/make -C /tmp/e2e-ws buildworld'
 	say "make output: $(cat /tmp/e2e.out | tr '\n' ' ')"
 	chk "the make job exists on the farm (origin=make)" sh -c 'farmctl task list --label origin=make | grep -q .'
-	chk "the make job ran as nobody, not root" sh -c 'make -C /tmp/e2e-ws attach 2>&1 | grep -q "as nobody"'
+	chk "the make job ran as nobody, not root" sh -c '/usr/local/bin/make -C /tmp/e2e-ws attach 2>&1 | grep -q "as nobody"'
 	# pkg: a root job through the dinst-pkg kind
 	chk "pkg gc through farmd (dinst-pkg)" pkg gc
 	say "pkg output: $(cat /tmp/e2e.out | head -5 | tr '\n' ' ')"

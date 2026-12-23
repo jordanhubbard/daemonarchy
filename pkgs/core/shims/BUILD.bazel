@@ -35,7 +35,7 @@ nix_pkg(
 # The make shim as an installable tree, for the image end-to-end set (pkgs/core/farmd:farmd_set): `make` is a farmd client.
 nix_install(
     name = "shims_install",
-    files = {"//system/farmd-cpp:make": "usr/bin:0555"},
+    files = {"//system/farmd-cpp:make": "usr/local/bin:0555"},   # not usr/bin: the e2e base set is made from a host that still has its own make, and two packages may not own a path
     pname = "system-shims-make",
     system = select({
         "@platforms//cpu:aarch64": "aarch64-freebsd",
