@@ -11,5 +11,5 @@
   "patches/patch-sljit_sljitConfigInternal.h"
  ],
  "bazel_archive": true,
- "result_digest": "d644fd3d7fa68406e9609ecc992a7c5e2df4673439bfafe725bc5cca7887d569"
+ "result_digest": "6d9c4d0001ca747dbb69b587ce9726c127831747e4fb61f8156b9d36d7b0814e"
 }

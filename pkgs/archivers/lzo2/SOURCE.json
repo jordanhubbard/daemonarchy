@@ -12,5 +12,5 @@
   "patches/patch-lzotest__lzotest.c"
  ],
  "bazel_archive": true,
- "result_digest": "90bfd14f032a9e9a22ccbeb01d6bfb851aebf5215cddf15e2f70cd88b9d37304"
+ "result_digest": "403af66d3c77efdadd9c5375f6d5d55cfd9d193e5cb015c7a63607c64b10427e"
 }

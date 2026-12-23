@@ -13,5 +13,5 @@
   "patches/patch-Makefile.in"
  ],
  "bazel_archive": true,
- "result_digest": "1cf5d69dd667d5c7686cff654f83488e3705baf3b1557728b19a951bcc289975"
+ "result_digest": "a0e9858614a8659d35f0842de19ed6f7f18f3b03a424ea2502613ee04b3cada4"
 }

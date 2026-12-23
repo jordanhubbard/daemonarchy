@@ -41,5 +41,5 @@ rm -rf "$TMPDIR"
     srcs = ["@source_refs//:pkgs_dns_libidn2_archive", "//build/rules:dep_env.sh"],
     stratum = "app",
     version = "2.3.8",
-    deps = ["//pkgs/devel/libunistring:libunistring"],
+    deps = ["//pkgs/devel/libunistring:pkg"],
 )

@@ -11,5 +11,5 @@
   "patches/patch-config.h.in"
  ],
  "bazel_archive": true,
- "result_digest": "862ba71498de87d71d6487ade5d9e037ee3c7b92a28c8ef21661bdeb0a74082b"
+ "result_digest": "5df9c39cc3e7ed35a3ee0723ee384c7f14c396d9bfc04938a89550de4ebbd9a0"
 }

@@ -19,5 +19,5 @@
   "patches/patch-zipnote.c"
  ],
  "bazel_archive": true,
- "result_digest": "c478483ac2d5b1d4180a46a0a47b305cc2aad835f7dd8dce4e2ed36199f697f1"
+ "result_digest": "60fc7b2f1101ed93f4249344b75e14a3bb86205c61c335c8967a377e0536931d"
 }

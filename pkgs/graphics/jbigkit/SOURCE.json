@@ -14,5 +14,5 @@
   "patches/patch-warnings"
  ],
  "bazel_archive": true,
- "result_digest": "b2ecf839d1966e0ceb67653bcd794b60df4fc3388cdc1daadb4aff0ebf6a9112"
+ "result_digest": "9a6b6258cb78cc70cc94a151d1f18f979a3fd6148a9a312c986e7e8fbf50673d"
 }

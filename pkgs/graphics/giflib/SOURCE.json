@@ -14,5 +14,5 @@
   "patches/patch-tests_makefile"
  ],
  "bazel_archive": true,
- "result_digest": "adb42a4d3757b8a27388fd8b4a4c98d718d4ffa4b98ae97f66ff8b03779148ee"
+ "result_digest": "98ad7268dfaf6a9608085a446b3fd4b00d6afc6ba0ea701b74163353ed9af4f2"
 }
