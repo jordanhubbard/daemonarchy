@@ -1,0 +1,6 @@
+{
+  "description": "Validation tier B4 (MONO-001): tools/regression, the regression programs and suites of the FreeBSD source tree, as native Bazel targets under tests/freebsd-tools/regression",
+  "drop_calls": ["nix_package", "fs_image"],
+  "prune_excluded_labels": true,
+  "select": ["tools/regression"]
+}
