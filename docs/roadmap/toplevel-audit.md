@@ -63,13 +63,13 @@ Not candidates despite being in `scripts/`: `installer-e2e.py` (14 commits since
 
 ### Needs a decision, not just a deletion
 
-- **`patches/brcmfmac/`** is named by `tests/inputs.bzl` (a Bazel test input), `HACKING.md` and `licenses/README.md`, which lists its licence as
+- **`patches/brcmfmac/`: approved by the operator and moved, 2026-12-23, to `pkgs/drivers-wireless/if_brcmfmac/patches/`; its references and licence entry are updated.** It was named by `tests/inputs.bzl` (a Bazel test input), `HACKING.md` and `licenses/README.md`, which lists its licence as
   undetermined. It belongs with the driver it patches, `pkgs/drivers-wireless/brcm80211` or `if_brcmfmac`, not at the top level; moving it needs the
   licence question answered first.
-- **The main-first rule.** `AGENTS.md` says every change lands on `main` and `release/1.6.x` takes cherry-picks. A fix to `overlay/`, `release/` or
-  the image scripts for 1.6.x could not land on `main` once those trees are gone from it. Options: (a) retire the trees on `main` at the 1.7
-  cut-over, in the single change that goes to `release/1.7.x` (consistent with "1.7 work on main only, one PR at release time"); (b) retire now and
-  make 1.6.x fixes on `release/1.6.x` directly, recording the exception in `AGENTS.md`.
+- **The main-first rule: decided (operator, 2026-12-23).** From that date 1.6.x comes only off `release/1.6.x`; its fixes are made there and `main`
+  is 1.7 only (`AGENTS.md`, `HACKING.md`). `main` no longer has to carry the 1.6 trees so that 1.6.x fixes can land on it first, which removes
+  the reason to wait. The operator also said to retire them at the 1.7 cut-over, so they are listed in `build/cutover/retire-at-cutover.tsv`
+  and removed by `build/cutover/retire_cutover.py --apply` in that change; retiring them earlier is now permitted and is the operator's call.
 - **`release/` and `verification/`** are evidence for published releases. They should survive somewhere: on `release/1.6.x` and in the release assets,
   even if not on `main`.
 
@@ -77,3 +77,21 @@ Not candidates despite being in `scripts/`: `installer-e2e.py` (14 commits since
 
 - `.worktrees/` holds 104 registered git worktrees (4.7 GB) from 1.6-era agent work; it is git-ignored. Clean ones can be pruned; each has branches
   that are kept. `_build/` and `.artifacts/` are small build debris, also ignored.
+
+## Cut-over worklist
+
+The retire list is data: [`build/cutover/retire-at-cutover.tsv`](../../build/cutover/retire-at-cutover.tsv) (64 paths, 208 tracked files; `release/` is on hold).
+`python3 build/cutover/retire_cutover.py --check` lists every tracked file outside that set that still names one (history in `docs/`, `verification/`
+and the provenance records is not counted; neither is text inside imported third-party sources). On 2026-12-23 it finds **99 files**, in these groups:
+
+- **Retire with the trees:** about 60 `tests/*` that test the retired scripts or the 1.6 overlay, `tools/retained-draft/` (12 files), and
+  `build/tests` cases for the 1.4 graph. They go in the same change.
+- **Live files that name a retiring path and need an edit, not a removal:** `scripts/key-windows/*` (9; they pin `keys/pkg-repo-1.3.1.pub` and call
+  `scripts/resign-boot-bundle.sh` and the Apple firmware importer), `secureboot/` (3, the importer), `system/installer-ui` (`overlay`),
+  `pkgs/sysutils/boot-maintenance/BUILD.bazel` (`live-post.sh`), `scripts/nix-set-export.sh`, `scripts/version.py`, `scripts/verify-release-assets.py`,
+  `scripts/fill-release.py`, `fleet/config.json`, `literate.release.json`, `.claude/skills/{iso-builder,fleet-workers}`, `HACKING.md`, `PROJECT.md`,
+  `licenses/README.md`.
+- **Probably the same word, not the same tree** (to confirm one by one): `build/data.bzl`, `build/rules/providers.bzl`, `build/nix/world/components.bzl`
+  (`components`), `build/closure/closure.py`, `build/deps/measure_wrappers.py`, `build/ports/fetch.bzl` (`native`), `.gitignore`.
+
+`--apply` refuses to run while any of these remain.
