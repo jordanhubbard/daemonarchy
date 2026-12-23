@@ -79,14 +79,6 @@ const char* kUsageText =
 
 bool g_json = false;
 
-// FARMD_ENDPOINT wins; else the host's own socket (/var/run/farmd/farmd.sock, or FARMD_SOCKET) if it is there; else loopback TCP.
-std::string default_local_endpoint() {
-  const char* sp = getenv("FARMD_SOCKET");
-  std::string sock = sp && *sp ? sp : "/var/run/farmd/farmd.sock";
-  struct stat st;
-  if (stat(sock.c_str(), &st) == 0 && S_ISSOCK(st.st_mode)) return "unix:" + sock;
-  return "http://127.0.0.1:7391";
-}
 
 std::string read_token(const std::string& path) {
   if (path.empty()) return "";
@@ -143,41 +135,7 @@ int wait_task(const FarmClient& c, const std::string& id, int poll_ms, bool foll
 }
 
 
-// "^]", "ctrl-]" or one character; "none" disables the key.
-bool parse_detach_key(const std::string& v, int* out) {
-  if (v == "none" || v.empty()) { *out = 0; return true; }
-  std::string t = v;
-  if (t.size() > 5 && t.compare(0, 5, "ctrl-") == 0) t = "^" + t.substr(5);
-  if (t.size() == 2 && t[0] == '^') { *out = static_cast<unsigned char>(t[1]) & 0x1f; return *out != 0; }
-  if (t.size() == 1) { *out = static_cast<unsigned char>(t[0]); return true; }
-  return false;
-}
-
-// Maps the library's attach outcome to farmctl's exit codes and prints the final line.
-int attach_task_cli(const FarmClient& c, const std::string& id, const AttachOptions& o) {
-  AttachOptions oo = o;
-  oo.on_cancel = [&id] { fprintf(stderr, "\nfarmctl: cancelling %s ...\n", id.c_str()); };
-  AttachResult r = attach_task(c, id, oo);
-  switch (r.outcome) {
-    case AttachResult::Detached:
-      fprintf(stderr, "%sfarmctl: detached, %s keeps running (farmctl task attach %s)\n", r.tty ? "\r" : "\n", id.c_str(), id.c_str());
-      return kDetached;
-    case AttachResult::Error:
-      if (r.cancelling) {
-        fprintf(stderr, "farmctl: %s is still %s %g s after the cancel request; leaving it\n", id.c_str(), r.task.get("state").str().c_str(), o.cancel_timeout);
-        return kError;
-      }
-      return fail(r.reply);
-    default: break;
-  }
-  if (g_json) printf("%s\n", r.task.dump().c_str());
-  else {
-    fprintf(stderr, "farmctl: %s %s", r.task.get("id").str().c_str(), r.task.get("state").str().c_str());
-    if (r.task.has("exit_code") && !r.task.get("exit_code").is_null()) fprintf(stderr, " (exit %lld)", r.task.get("exit_code").as_int());
-    fprintf(stderr, "\n");
-  }
-  return r.outcome == AttachResult::Cancelled ? kInterrupted : (r.task.get("state").str() == "succeeded" ? kOk : kTaskFailed);
-}
+int attach_task_cli(const FarmClient& c, const std::string& id, const AttachOptions& o) { return attach_job(c, id, o, "farmctl", g_json); }
 
 std::string slurp_path(const std::string& p, bool* ok) {
   std::ifstream f(p, std::ios::binary);
@@ -421,7 +379,7 @@ static bool discover_workers(const MdnsOptions& mo, double secs, std::vector<Wor
 
 int main(int argc, char** argv) {
   // Every host runs a farm of one on a local unix socket: with no endpoint given, use that socket when it exists.
-  std::string endpoint = getenv("FARMD_ENDPOINT") ? getenv("FARMD_ENDPOINT") : default_local_endpoint();
+  std::string endpoint = default_local_endpoint();
   std::string token_file = getenv("FARMD_TOKEN_FILE") ? getenv("FARMD_TOKEN_FILE") : "";
   int timeout = 30;
   std::vector<std::string> pos;

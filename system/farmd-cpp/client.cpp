@@ -2,6 +2,7 @@
 #include "client.hpp"
 
 #include <poll.h>
+#include <sys/stat.h>
 #include <signal.h>
 #include <termios.h>
 #include <unistd.h>
@@ -142,5 +143,82 @@ AttachResult attach_task(const FarmClient& c, const std::string& id, const Attac
   }
 }
 
+
+std::string default_local_endpoint() {
+  if (const char* e = getenv("FARMD_ENDPOINT")) return e;
+  const char* sp = getenv("FARMD_SOCKET");
+  std::string sock = sp && *sp ? sp : "/var/run/farmd/farmd.sock";
+  struct stat st;
+  if (stat(sock.c_str(), &st) == 0 && S_ISSOCK(st.st_mode)) return "unix:" + sock;
+  return "http://127.0.0.1:7391";
+}
+
+bool parse_detach_key(const std::string& v, int* out) {
+  if (v == "none" || v.empty()) { *out = 0; return true; }
+  std::string t = v;
+  if (t.size() > 5 && t.compare(0, 5, "ctrl-") == 0) t = "^" + t.substr(5);
+  if (t.size() == 2 && t[0] == '^') { *out = static_cast<unsigned char>(t[1]) & 0x1f; return *out != 0; }
+  if (t.size() == 1) { *out = static_cast<unsigned char>(t[0]); return true; }
+  return false;
+}
+
+int report_failure(const Reply& r, const std::string& prog, bool json) {
+  if (r.unreachable()) { fprintf(stderr, "%s: unreachable: %s\n", prog.c_str(), r.transport_error.c_str()); return kJobUnreachable; }
+  if (json) printf("%s\n", r.raw.c_str());
+  fprintf(stderr, "%s: %d %s: %s\n", prog.c_str(), r.status, r.body.get("error").str("error").c_str(), r.body.get("message").str(r.raw.substr(0, 200)).c_str());
+  if (r.back_pressure()) {
+    fprintf(stderr, "%s: retry after %ds, utilization %.2f\n", prog.c_str(), r.retry_after(), r.body.get("utilization").as_double());
+    return kJobBackPressure;
+  }
+  return r.status == 404 ? kJobNotFound : kJobError;
+}
+
+int attach_job(const FarmClient& c, const std::string& id, const AttachOptions& o, const std::string& prog, bool json) {
+  AttachOptions oo = o;
+  oo.on_cancel = [&] { fprintf(stderr, "\n%s: cancelling %s ...\n", prog.c_str(), id.c_str()); if (o.on_cancel) o.on_cancel(); };
+  AttachResult r = attach_task(c, id, oo);
+  if (r.outcome == AttachResult::Detached) {
+    fprintf(stderr, "%s%s: detached, %s keeps running (%s attach %s)\n", r.tty ? "\r" : "\n", prog.c_str(), id.c_str(), prog.c_str(), id.c_str());
+    return kJobDetached;
+  }
+  if (r.outcome == AttachResult::Error) {
+    if (r.cancelling) {
+      fprintf(stderr, "%s: %s is still %s %g s after the cancel request; leaving it\n", prog.c_str(), id.c_str(), r.task.get("state").str().c_str(), o.cancel_timeout);
+      return kJobError;
+    }
+    return report_failure(r.reply, prog, json);
+  }
+  if (json) printf("%s\n", r.task.dump().c_str());
+  else {
+    fprintf(stderr, "%s: %s %s", prog.c_str(), r.task.get("id").str().c_str(), r.task.get("state").str().c_str());
+    if (r.task.has("exit_code") && !r.task.get("exit_code").is_null()) fprintf(stderr, " (exit %lld)", r.task.get("exit_code").as_int());
+    fprintf(stderr, "\n");
+  }
+  return r.outcome == AttachResult::Cancelled ? kJobInterrupted : (r.task.get("state").str() == "succeeded" ? kJobOk : kJobFailed);
+}
+
+int run_job(const FarmClient& c, const Json& spec, const std::string& key, const AttachOptions& o, const std::string& prog, bool json) {
+  Reply r = c.submit(spec, key);
+  if (!r.ok()) return report_failure(r, prog, json);
+  fprintf(stderr, "%s: task %s\n", prog.c_str(), r.body.get("id").str().c_str());
+  return attach_job(c, r.body.get("id").str(), o, prog, json);
+}
+
+std::string last_job_id(const FarmClient& c, const std::string& label_kv, bool prefer_active) {
+  std::string kv = label_kv;
+  for (auto& ch : kv) if (ch == '=') { ch = ':'; break; }   // the API filter is K:V
+  std::string best_active, best_any;
+  for (const char* state : {"running", "queued", ""}) {
+    Reply l = c.list(state, kv, 200);
+    if (!l.ok()) continue;
+    for (const auto& t : l.body.get("tasks").arr()) {
+      std::string id = t.get("id").str();
+      bool active = !is_terminal_state(t.get("state").str());
+      if (active && id > best_active) best_active = id;
+      if (id > best_any) best_any = id;   // ids start with the submit time, so a larger id is newer
+    }
+  }
+  return prefer_active && !best_active.empty() ? best_active : best_any;
+}
 
 }  // namespace farmd
