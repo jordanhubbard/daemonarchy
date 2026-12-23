@@ -1,3 +1,5 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
 package(default_visibility = ["//visibility:public"])
 
 exports_files([
@@ -15,9 +17,21 @@ exports_files([
     "taxonomy-map.tsv",
     "go_modcache.py",
     "tree_digest.py",
+    "test_lzip.py",
 ])
 
 filegroup(
     name = "provenance",
     srcs = glob(["provenance/**"]),
+)
+
+# source_ref.lzip_decompress: members built with liblzma's raw LZMA1 encoder, see test_lzip.py (one and two members, bad CRC).
+sh_test(
+    name = "lzip_test",
+    srcs = ["//build/tests:run_py_test.sh"],
+    args = ["build/fetch/test_lzip.py"],
+    data = [
+        "source_ref.py",
+        "test_lzip.py",
+    ],
 )

@@ -55,3 +55,12 @@ obj_stage(
         "//conditions:default": WORLD_MEMBERS_AMD64,
     }),
 )
+
+# monoimport.py rewrites a label to a component that is left behind (path-map exclusions) to this target, so the package still
+# loads and only a build that needs the excluded component fails.
+filegroup(
+    name = "pruned-excluded-dependency",
+    srcs = [],
+    target_compatible_with = ["@platforms//:incompatible"],
+    visibility = ["//visibility:public"],
+)

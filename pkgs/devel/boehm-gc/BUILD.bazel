@@ -33,3 +33,5 @@ for f in "$OUT"/usr/lib/pkgconfig/bdw-gc.pc "$OUT"/usr/libdata/pkgconfig/bdw-gc.
     stratum = "system",
     version = "8.2.10",
 )
+
+exports_files(glob(["patches/*"]))

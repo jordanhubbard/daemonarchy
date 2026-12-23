@@ -180,3 +180,13 @@ Total 104 origins.
 3. Gate: fresh output root, `bazel build --config=freebsd` of the batch on amd64, then GitGuardian, then merge (x86-first). aarch64 verification trails: one line per batch in `aarch64-followups.md`, drained on yowza and lyf through farmd as capacity allows.
 4. An origin whose build fails for a reason that needs more than a small recipe change is dropped from the batch and listed here with the cause; the batch still merges with the rest.
 5. After each batch: counts (imported, dropped, aarch64 pending) to the coordinator, and `closure.py` re-run when a manifest root changes state.
+
+## Package analysis stays clean
+
+`bazel build --nobuild //pkgs/...` loads every package. On main it reported 648 errors; it now reports 0 (macdaemon, fresh output root). Causes and fixes:
+
+- `//third_party/{bearssl,libder,openresolv}` and a few contrib files (nvi catalog, blocklist helper, libcxx keep.cpp) were named by imported packages but not imported: `build/fetch/slices/third-party-gap.json`, `source-gap2.json`.
+- Generated converted-port BUILD files held labels from before the taxonomy moves (`//pkgs/apps/...`); `build/closure/check_labels.py --fix` rewrites a moved package when exactly one directory has the name.
+- A converted port (`port_build`) needs `PortInfo` from its deps, and a native component does not provide it; a port whose dependency ports were never converted (Python, Ruby and Perl module ports, which do not ship, plus a few C ports) is listed in `.bazelignore` with `check_labels.py --closure`. Remove a line when its dependencies land. A native-to-PortInfo adapter would let the C ones back in.
+- Slave ports (gettext-runtime, gettext-tools, libltdl) pointed at a master port's `distinfo` that is not in the tree: each carries a copy.
+- `check_labels.py` runs on pull requests (`.github/workflows/package-labels.yml`).
