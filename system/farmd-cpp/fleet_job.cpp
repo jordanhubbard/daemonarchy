@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: BSD-2-Clause
+#include "fleet_job.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <memory>
+#include <thread>
+
+#include "client.hpp"
+
+namespace farmd {
+namespace {
+double now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+void nap(double s) { std::this_thread::sleep_for(std::chrono::duration<double>(s)); }
+std::string read_tok(const std::string& path) {
+  if (path.empty()) return "";
+  FILE* f = fopen(path.c_str(), "r");
+  if (!f) return "";
+  char b[512] = "";
+  if (!fgets(b, sizeof b, f)) b[0] = 0;
+  fclose(f);
+  std::string s = b;
+  while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
+  return s;
+}
+FarmClient client_for(const WorkerEntry& w) { return FarmClient(w.endpoint, read_tok(w.token_file), 5); }
+const WorkerEntry* find(const Fleet& f, const std::string& n) {
+  for (const auto& w : f.workers()) if (w.name == n) return &w;
+  return nullptr;
+}
+}  // namespace
+
+JobResult run_job_with_retries(const Fleet& fleet, const PlaceOptions& place, const Json& spec, const std::string& key,
+                               const RetryOptions& opt, const std::function<void(const std::string&)>& on_event) {
+  JobResult res;
+  auto say = [&](const std::string& s) { if (on_event) on_event(s); };
+  std::string last_cause, last_worker, last_id;
+  double waiting_since = 0;
+  for (int n = 1;; ++n) {
+    // ---- place and submit attempt n
+    Attempt at;
+    at.n = n;
+    const WorkerEntry* w = nullptr;
+    FarmClient* cl = nullptr;
+    std::unique_ptr<FarmClient> holder;
+    while (!w) {
+      std::vector<std::string> skipped;
+      auto ranked = rank_workers(fleet.snapshot(2), place, &skipped);
+      std::string why;
+      for (const auto& s : skipped) why += (why.empty() ? "" : "; ") + s;
+      for (const auto& c : ranked) {
+        const WorkerEntry* cand = find(fleet, c.name);
+        if (!cand) continue;
+        Json s = spec;
+        Json labels = spec.get("labels").is_object() ? spec.get("labels") : Json::object();
+        labels["job"] = key; labels["attempt"] = std::to_string(n);
+        if (n > 1) { labels["retry_of"] = last_id; labels["retry_cause"] = last_cause; labels["retry_from"] = last_worker; }
+        s["labels"] = labels;
+        holder.reset(new FarmClient(client_for(*cand)));
+        Reply r = holder->submit(s, key + "-a" + std::to_string(n));
+        if (r.ok()) { w = cand; cl = holder.get(); at.worker = cand->name; at.id = r.body.get("id").str(); break; }
+        if (!(r.unreachable() || r.back_pressure())) { res.state = "refused"; res.reason = r.body.get("error").str("refused") + ": " + r.body.get("message").str(); res.attempts.push_back(at); return res; }
+        why += (why.empty() ? "" : "; ") + cand->name + ": " + (r.unreachable() ? "unreachable" : "busy");
+      }
+      if (w) break;
+      if (waiting_since == 0) waiting_since = now();
+      if (!place.arch.empty()) why += (why.empty() ? "" : " ") + std::string("[needs arch=") + normalize_arch(place.arch) + "]";
+      say("waiting for an eligible worker: " + (why.empty() ? std::string("none registered") : why));
+      if (opt.give_up_after > 0 && now() - waiting_since > opt.give_up_after) { res.state = "gave-up"; res.reason = why; return res; }
+      nap(opt.poll);
+    }
+    waiting_since = 0;
+    say("attempt " + std::to_string(n) + " on " + at.worker + ": " + at.id + (n > 1 ? " (after " + last_cause + " of " + last_worker + ")" : ""));
+    // ---- watch it
+    double last_ok = now();
+    std::string lost;
+    while (lost.empty()) {
+      Reply g = cl->get(at.id);
+      if (g.ok()) {
+        last_ok = now();
+        std::string st = g.body.get("state").str();
+        if (st == "succeeded") { at.state = st; res.state = st; res.exit_code = 0; res.attempts.push_back(at); return res; }
+        if (st == "cancelled") { at.state = st; res.state = st; res.attempts.push_back(at); return res; }
+        if (st == "failed") {
+          if (g.body.get("error").str().rfind("lost:", 0) == 0) { lost = "node-restart"; break; }
+          at.state = st; res.state = st; res.exit_code = static_cast<int>(g.body.get("exit_code").as_int(-1)); res.attempts.push_back(at); return res;
+        }
+      } else if (g.status == 404) {
+        lost = "node-restart";
+      } else if (g.unreachable()) {
+        if (now() - last_ok >= opt.unreachable_after) lost = "unreachable";
+      } else if (g.status == 401 || g.status == 403) {
+        res.state = "refused"; res.reason = "the worker refused this client"; res.attempts.push_back(at); return res;
+      }
+      if (lost.empty()) nap(opt.poll);
+    }
+    at.state = "lost"; at.cause = lost;
+    res.attempts.push_back(at);
+    say("worker " + at.worker + " lost the job (" + lost + ")");
+    if (n > opt.retries) { res.state = "retries-exhausted"; return res; }
+    last_cause = lost; last_worker = at.worker; last_id = at.id;
+    nap(opt.min_interval);
+  }
+}
+
+Json job_chain(const Fleet& fleet, const std::string& key) {
+  Json out = Json::array();
+  for (const auto& w : fleet.workers()) {
+    FarmClient c = client_for(w);
+    Reply r = c.list("", "job:" + key, 200);
+    if (!r.ok()) continue;
+    Json tasks = r.body.get("tasks");
+    for (const auto& t : tasks.arr()) {
+      Json o = Json::object();
+      o["worker"] = w.name; o["task"] = t;
+      out.push(o);
+    }
+  }
+  std::vector<Json> v(out.arr().begin(), out.arr().end());
+  std::sort(v.begin(), v.end(), [](const Json& a, const Json& b) { return atoi(a.get("task").get("labels").get("attempt").str("0").c_str()) < atoi(b.get("task").get("labels").get("attempt").str("0").c_str()); });
+  Json sorted = Json::array();
+  for (auto& x : v) sorted.push(x);
+  return sorted;
+}
+
+}  // namespace farmd
