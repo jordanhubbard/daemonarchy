@@ -166,6 +166,12 @@
   },
   {
    "repo": "daemonarchy-src",
+   "slice": "source-gap2",
+   "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
+   "files": 27
+  },
+  {
+   "repo": "daemonarchy-src",
    "slice": "sysroot",
    "commit": "13cef3b59364324b34bcc7911f1516cf907898df",
    "files": 7157

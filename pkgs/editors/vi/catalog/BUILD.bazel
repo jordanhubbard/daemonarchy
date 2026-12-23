@@ -42,7 +42,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -63,7 +63,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -84,7 +84,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -105,7 +105,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -126,7 +126,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -147,7 +147,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -168,7 +168,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -189,7 +189,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -210,7 +210,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -231,7 +231,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -252,7 +252,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -273,7 +273,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -294,7 +294,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -315,7 +315,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -336,7 +336,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -357,7 +357,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -378,7 +378,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -399,7 +399,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -420,7 +420,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -441,7 +441,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
@@ -462,7 +462,7 @@ genrule(
 		print $$0;
 	}' |
 	sed -e '1s/^/$$set 1~$$quote "~/; 1y/~/\n/' |
-	$(location //usr.bin/gencat:gencat) $@ /dev/stdin""",
+	$(location //pkgs/textproc/gencat:gencat) $@ /dev/stdin""",
     tools = ["//pkgs/textproc/gencat:gencat"],
 )
 
