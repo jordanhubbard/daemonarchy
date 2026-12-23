@@ -74,3 +74,10 @@ dependency roots build from source on the first run.
 2. Host tool additions to `fleet/config.json`.
 3. Chromium reference component, patches and `upstream_build` recipe; first build on msibsd with raised limits.
 4. aarch64 stays out of scope (no aarch64 package in the manifest).
+
+## Farm kind for the build (applied 2026-12-22)
+
+msibsd's farmd now has a second kind, `bazel-big`, identical to `bazel` except for its limits: maximum wall 86400 s, memory
+24 GiB, disk 64 GiB, CPU 2592000 s; default (what a submit gets without `resources`) wall 43200 s, memory 16 GiB, disk 48 GiB.
+Other kinds keep the node-wide 8 h, 4 GiB and 32 GiB maximums. Submit Chromium with `task submit bazel-big ...`. Only msibsd
+has the kind; other workers do not.
