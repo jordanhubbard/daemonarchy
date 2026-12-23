@@ -1,0 +1,1 @@
+exports_files(["rpm.bzl"], visibility = ["//visibility:public"])
