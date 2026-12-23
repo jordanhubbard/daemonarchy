@@ -1,0 +1,12 @@
+{
+ "kind": "tarball",
+ "url": "https://gitlab.com/kernel-firmware/linux-firmware/-/archive/20260410/linux-firmware-20260410.tar.gz",
+ "sha256": "e17162a562ffc6499a388527802b24eb034f4d1c8a61f46ef8dc648f8d2ae8e6",
+ "strip_prefix": "linux-firmware-20260410",
+ "version": "20260410",
+ "license": "redistributable firmware, per-driver licences (WHENCE)",
+ "origin": "net/wifi-firmware-kmod (daemonarchy-ports)",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "0331055e9056c512a7d6c2ea76d249d5a5b9db575c515253cecf870497c5db91"
+}
