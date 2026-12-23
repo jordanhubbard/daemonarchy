@@ -6,7 +6,7 @@ load("//build/rules:pkg.bzl", "upstream_build")
 # Licence "License For Customer Use of NVIDIA Software"; LICENSE_PERMS dist-mirror pkg-mirror no-dist-sell no-pkg-sell
 # auto-accept (free redistribution, no sale); the licence text ships under usr/share/licenses/nvidia-driver.
 # Runtime dependencies of the port that are not built here yet (not expressed in rdeps, so the package index resolves):
-# graphics/egl-wayland, graphics/egl-x11, graphics/egl-wayland2 and xorg-server (or xlibre-server). libglvnd and nvidia-kmod are.
+# graphics/egl-x11, graphics/egl-wayland2 and xorg-server (or xlibre-server) (they wait for mesa, which does not build at the moment). libglvnd, egl-wayland and nvidia-kmod are.
 
 package(default_visibility = ["//visibility:public"])
 
@@ -94,7 +94,7 @@ rm -rf "$TMPDIR"
     origin = "x11/nvidia-driver",
     owner = "x11@FreeBSD.org",
     pname = "nvidia-driver",
-    rdeps = ["nvidia-kmod", "libglvnd"],
+    rdeps = ["nvidia-kmod", "libglvnd", "egl-wayland"],
     srcs = ["@source_refs//:pkgs_x11_nvidia_driver_archive"],
     stratum = "app",
     version = "595.104.02",
