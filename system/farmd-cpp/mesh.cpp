@@ -87,8 +87,28 @@ std::string Mesh::token() const {
   return s;
 }
 
+void Mesh::discover_loop() {
+  while (!stopping_) {
+    std::string err;
+    auto found = mdns_browse(o_.mdns_opt, 0.7, &err);
+    {
+      Lock g(mu_);
+      std::string scheme = o_.endpoint.rfind("https://", 0) == 0 ? "https://" : "http://";
+      for (const auto& f : found) {
+        if (f.address.empty() || f.port <= 0 || f.instance == o_.self) continue;
+        std::string ep = scheme + f.address + ":" + std::to_string(f.port);
+        if (ep == o_.endpoint) continue;
+        if (discovered_.insert(ep).second) { ++discovered_total_; log_event("mesh.discovered", Json(Json::Obj{{"endpoint", Json(ep)}, {"instance", Json(f.instance)}})); }
+      }
+    }
+    double end = mono() + o_.mdns_interval;
+    while (!stopping_ && mono() < end) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+}
+
 void Mesh::start() {
   if (loop_.joinable()) return;
+  if (o_.mdns && !disc_.joinable()) disc_ = std::thread([this] { discover_loop(); });
   loop_ = std::thread([this] {
     while (!stopping_) {
       tick();
@@ -100,6 +120,7 @@ void Mesh::start() {
 
 void Mesh::stop() {
   stopping_ = true;
+  if (disc_.joinable() && std::this_thread::get_id() != disc_.get_id()) disc_.join();
   if (writer_.joinable()) {
     flush_checkpoints(3);                       // best effort: the last records of this node's jobs reach the store before it goes
     { std::lock_guard<std::mutex> g(wmu_); wstop_ = true; }
@@ -260,6 +281,7 @@ void Mesh::tick() {
       if (kv.first != o_.self && !kv.second.endpoint.empty()) targets.push_back({kv.first, kv.second.endpoint});
     }
     for (const auto& s : o_.seeds) if (!known.count(s) && s != o_.endpoint) targets.push_back({"", s});
+    for (const auto& s : discovered_) if (!known.count(s) && s != o_.endpoint) targets.push_back({"", s});
   }
   std::vector<std::thread> ts;
   for (const auto& t : targets) ts.emplace_back([this, t] { gossip_one(t.first, t.second); });
@@ -761,6 +783,7 @@ std::string Mesh::metrics() {
     << "\n# TYPE farmd_mesh_replicate_acks_total counter\nfarmd_mesh_replicate_acks_total " << repl_acks_.load()
     << "\n# TYPE farmd_mesh_replicate_failures_total counter\nfarmd_mesh_replicate_failures_total " << repl_failures_.load()
     << "\n# TYPE farmd_mesh_takeovers_total counter\nfarmd_mesh_takeovers_total " << takeovers_.load()
+    << "\n# TYPE farmd_mesh_discovered_total counter\nfarmd_mesh_discovered_total " << discovered_total_.load()
     << "\n# TYPE farmd_mesh_claims_refused_total counter\nfarmd_mesh_claims_refused_total " << claims_refused_.load() << "\n";
   if (o_.sink)
     m << "# TYPE farmd_mesh_checkpoint_pending gauge\nfarmd_mesh_checkpoint_pending " << pending

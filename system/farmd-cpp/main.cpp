@@ -82,7 +82,7 @@ static int serve(int argc, char** argv) {
   if (cfg.mesh.enabled) {
     MeshOptions mo;
     mo.self = cfg.node; mo.endpoint = cfg.mesh.endpoint.empty() ? "http://" + cfg.listen : cfg.mesh.endpoint;
-    mo.token_file = cfg.mesh.token_file; mo.state_dir = cfg.state_dir; mo.checkpoint_dir = cfg.mesh.checkpoint_dir; mo.seeds = cfg.mesh.seeds;
+    mo.token_file = cfg.mesh.token_file; mo.state_dir = cfg.state_dir; mo.checkpoint_dir = cfg.mesh.checkpoint_dir; mo.seeds = cfg.mesh.seeds; mo.mdns = cfg.mesh.mdns; mo.mdns_interval = cfg.mesh.mdns_interval; mo.mdns_opt.group = cfg.mdns.group; mo.mdns_opt.port = cfg.mdns.port;
     mo.interval = cfg.mesh.interval; mo.suspect_after = cfg.mesh.suspect_after; mo.dead_after = cfg.mesh.dead_after; mo.replicas = cfg.mesh.replicas;
     if (cfg.mesh.checkpoint.enabled) {
       const auto& k = cfg.mesh.checkpoint;

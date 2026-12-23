@@ -27,6 +27,7 @@
 #include "checkpoint.hpp"
 #include "fleet.hpp"
 #include "json.hpp"
+#include "mdns.hpp"
 
 namespace farmd {
 
@@ -36,6 +37,9 @@ struct MeshOptions {
   std::string checkpoint_dir;     // optional second copy, read at start to recover jobs after losing nodes
   std::shared_ptr<CheckpointSink> sink;   // optional object-store copy (S3); written by a background thread, never on the job path
   std::vector<std::string> seeds; // endpoints to gossip with before anyone is known
+  bool mdns = false;              // also find seeds by browsing _farmd._tcp (a node needs no configured seed list on a LAN)
+  MdnsOptions mdns_opt;
+  double mdns_interval = 10;      // seconds between browses
   double interval = 1.0, suspect_after = 5.0, dead_after = 15.0;
   int replicas = 2;               // peers that hold each job record besides its owner
   int probe_timeout = 1;          // seconds a gossip or replication call may take
@@ -84,6 +88,7 @@ class Mesh {
   void persist_locked(const Json& rec);
   void load_ledger();
   void writer_loop();
+  void discover_loop();
   int replicate_out(const Json& rec);
   void supervise(const std::string& key);
   void spawn_supervisor_locked(const std::string& key);
@@ -114,6 +119,9 @@ class Mesh {
   std::map<std::string, std::pair<long long, std::string>> wq_;
   bool wbusy_ = false, wstop_ = false;
   std::thread writer_;
+  std::thread disc_;
+  std::set<std::string> discovered_;              // endpoints found over mDNS (under mu_)
+  std::atomic<long long> discovered_total_{0};
   long long ticks_ = 0;
 };
 
