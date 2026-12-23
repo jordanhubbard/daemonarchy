@@ -46,6 +46,7 @@
  "pkgs/sysutils/tzupdate",
  "pkgs/toolchain/llvm-libs",
  "pkgs/www/chromium",
+ "pkgs/www/chromium-rollup",
  "pkgs/www/webkit2-gtk41",
  "pkgs/x11-themes/aether",
  "pkgs/x11-toolkits/qt6-declarative",

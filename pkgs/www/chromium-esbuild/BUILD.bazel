@@ -1,0 +1,7 @@
+# esbuild 0.28.1 repository: its npm wrapper (scripts/esbuild.js) turns the system esbuild binary into the node_modules/esbuild the devtools frontend uses.
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "src",
+    srcs = glob(["src/**"]),
+)

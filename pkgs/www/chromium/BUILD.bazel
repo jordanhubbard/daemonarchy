@@ -60,9 +60,34 @@ EXTRA_LD="$LDFLAGS"
 out/Release/gn gen out/Release --args="clang_use_chrome_plugins=false enable_backup_ref_ptr_support=false enable_remoting=false enable_widevine=true fatal_linker_warnings=false icu_use_data_file=false is_clang=true optimize_webui=false toolkit_views=true treat_warnings_as_errors=false use_allocator_shim=false use_aura=true use_custom_libcxx=true use_custom_libunwind=true use_lld=true use_partition_alloc=true use_partition_alloc_as_malloc=false use_qt5=false use_sysroot=false use_system_freetype=false use_system_harfbuzz=true use_system_libffi=true use_system_libjpeg=true use_udev=false use_typescript_go=false proprietary_codecs=true ffmpeg_branding=\\"$BR\\" use_cups=false use_kerberos=false use_alsa=false use_pulseaudio=false use_sndio=false rtc_use_pipewire=false rtc_link_pipewire=false use_vaapi=false use_speechd=false use_v4l2_codec=false is_debug=false is_official_build=true chrome_pgo_phase=0 symbol_level=0 blink_symbol_level=0 use_thin_lto=false enable_rust=true rust_sysroot_absolute=\\"/usr/local\\" extra_cxxflags=\\"$EXTRA_CXX\\" extra_ldflags=\\"$EXTRA_LD\\"" >>"$LOG" 2>&1 || fail
 # gn lists the Chromium Rust toolchain's rustc as an input even with a system toolchain (rust_sysroot_absolute)
 mkdir -p third_party/rust-toolchain/bin && ln -sf /usr/local/bin/rustc third_party/rust-toolchain/bin/rustc
-mkdir -p third_party/node/freebsd/node-freebsd/bin && ln -sf /usr/local/bin/node third_party/node/freebsd/node-freebsd/bin/node
+mkdir -p third_party/node/freebsd/node-freebsd/bin && printf '#!/bin/sh\\nunset LD_LIBRARY_PATH\\nexec /usr/local/bin/node "$@"\\n' > third_party/node/freebsd/node-freebsd/bin/node && chmod 755 third_party/node/freebsd/node-freebsd/bin/node
 mkdir -p third_party/devtools-frontend/src/third_party/esbuild 2>/dev/null; [ -e third_party/devtools-frontend/src/third_party/esbuild/esbuild ] || ln -sf /usr/local/bin/esbuild third_party/devtools-frontend/src/third_party/esbuild/esbuild
 mkdir -p third_party/typescript/linux-amd64/src/lib && ln -sf /usr/local/bin/tsc third_party/typescript/linux-amd64/src/lib/tsc
+# rollup's native N-API module (the devtools frontend needs it on FreeBSD): the port's Makefile.crates, vendored at fetch
+RT=
+for f in $SRCS; do case $f in */chromium-rollup/archive.tar.gz) RT="$here/$f" ;; esac; done
+[ -n "$RT" ] || { echo "rollup archive not found" >&2; exit 1; }
+mkdir -p "$TMPDIR/rr" && tar -xzf "$RT" -C "$TMPDIR/rr"
+mkdir -p "$TMPDIR/rr/tree/.cargo"
+cat > "$TMPDIR/rr/tree/.cargo/config.toml" <<CFG
+[source.crates-io]
+replace-with = "vendored-sources"
+[source.vendored-sources]
+directory = "$TMPDIR/rr/vendor"
+[net]
+offline = true
+CFG
+(cd "$TMPDIR/rr/tree" && CARGO_HOME="$TMPDIR/rr/cargo" CARGO_TARGET_DIR="$TMPDIR/rr/target" env -u LD_LIBRARY_PATH cargo build --release --offline --locked -j "${JOBS:-8}") >>"$LOG" 2>&1 || fail
+RN="$W/third_party/devtools-frontend/src/node_modules/@rollup/rollup-freebsd"
+mkdir -p "$RN" && cp "$TMPDIR/rr/target/release/libbindings_napi.so" "$RN/rollup.freebsd.node" && echo '{ "main": "./rollup.freebsd.node" }' > "$RN/package.json"
+# esbuild's npm wrapper around the system esbuild binary
+ET=
+for f in $SRCS; do case $f in */chromium-esbuild/src/*) ET="$here/${f%%/chromium-esbuild/*}/chromium-esbuild/src" ;; esac; done
+[ -n "$ET" ] || { echo "esbuild sources not found" >&2; exit 1; }
+cp -RL "$ET" "$TMPDIR/esb" && chmod -R u+w "$TMPDIR/esb"
+(cd "$TMPDIR/esb" && env -u LD_LIBRARY_PATH node scripts/esbuild.js /usr/local/bin/esbuild --neutral) >>"$LOG" 2>&1 || fail
+rm -rf "$W/third_party/devtools-frontend/src/node_modules/esbuild" && ln -sf "$TMPDIR/esb/npm/esbuild" "$W/third_party/devtools-frontend/src/node_modules/esbuild"
+ln -sf /usr/local/bin/gperf third_party/gperf/cipd/bin/gperf 2>/dev/null || true
 ninja -C out/Release -j "${JOBS:-8}" chrome >>"$LOG" 2>&1 || fail
 O="$W/out/Release"
 D="$STAGE_OUT/usr/share/chromium"
@@ -81,7 +106,7 @@ rm -rf "$TMPDIR"
     origin = "www/chromium",
     owner = "desktop",
     pname = "chromium",
-    srcs = [":archive", "//build/rules:dep_env.sh"],
+    srcs = [":archive", "//build/rules:dep_env.sh", "//pkgs/www/chromium-rollup:archive", "//pkgs/www/chromium-esbuild:src"],
     stratum = "app",
     version = "154.0.8037.57",
     deps = ["//pkgs/audio/libogg:libogg", "//pkgs/x11/libXinerama:libXinerama", "//pkgs/converters/fribidi:fribidi", "//pkgs/x11/pixman:pixman", "//pkgs/graphics/libepoxy:libepoxy", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/devel/libepoll-shim:libepoll-shim", "//pkgs/devel/evdev-proto:evdev-proto", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/devel/libudev-devd:libudev-devd", "//pkgs/devel/libpciaccess:libpciaccess", "//pkgs/accessibility/at-spi2-core:at-spi2-core", "//pkgs/devel/dbus:dbus", "//pkgs/multimedia/dav1d:dav1d", "//pkgs/graphics/mesa:mesa", "//pkgs/audio/flac:flac", "//pkgs/devel/glib20:glib20", "//pkgs/x11-toolkits/gtk30:gtk30", "//pkgs/print/harfbuzz:harfbuzz", "//pkgs/graphics/libdrm:libdrm", "//pkgs/devel/libffi:libffi", "//pkgs/graphics/png:png", "//pkgs/graphics/webp:webp", "//pkgs/textproc/libxml2:libxml2", "//pkgs/textproc/libxslt:libxslt", "//pkgs/security/nss:nss", "//pkgs/devel/nspr:nspr", "//pkgs/multimedia/openh264:openh264", "//pkgs/audio/opus:opus", "//pkgs/x11/libxkbcommon:libxkbcommon", "//pkgs/x11-toolkits/pango:pango", "//pkgs/graphics/cairo:cairo", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/print/freetype2:freetype2", "//pkgs/textproc/expat2:expat2", "//pkgs/devel/libevent:libevent", "//pkgs/devel/re2:re2", "//pkgs/graphics/libexif:libexif", "//pkgs/security/libsecret:libsecret", "//pkgs/security/libgcrypt:libgcrypt", "//pkgs/security/libgpg-error:libgpg-error", "//pkgs/graphics/wayland:wayland", "//pkgs/x11/libxshmfence:libxshmfence", "//pkgs/x11/libX11:libX11", "//pkgs/x11/libxcb:libxcb", "//pkgs/x11/libXcomposite:libXcomposite", "//pkgs/x11/libXcursor:libXcursor", "//pkgs/x11/libXext:libXext", "//pkgs/x11/libXdamage:libXdamage", "//pkgs/x11/libXfixes:libXfixes", "//pkgs/x11/libXi:libXi", "//pkgs/x11/libXrandr:libXrandr", "//pkgs/x11/libXrender:libXrender", "//pkgs/x11/libXScrnSaver:libXScrnSaver", "//pkgs/x11/libXtst:libXtst", "//pkgs/x11/xorgproto:xorgproto", "//pkgs/graphics/jpeg-turbo:jpeg-turbo", "//pkgs/devel/icu:icu", "//pkgs/graphics/gdk-pixbuf:gdk-pixbuf", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/libz:root", "//pkgs/devel/libzstd:root"],

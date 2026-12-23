@@ -1,0 +1,9 @@
+# rollup 4.60.4 Rust sources (rust/ subtree, Cargo.lock crates vendored at fetch): the native N-API module the devtools frontend's rollup needs on FreeBSD (the port's Makefile.crates).
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_www_chromium_rollup_archive",
+)
