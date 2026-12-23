@@ -6,6 +6,18 @@
  "version": "6.12.110",
  "license": "MIT, GPL-2.0 (drm-kmod LinuxKPI headers)",
  "origin": "graphics/drm-612-kmod (daemonarchy-ports)",
- "result_digest": "cc5f7c43b78213c19d7e89ff30ceec24731a872471e4c583cf4cdf81076b4d3b",
- "patches": []
+ "result_digest": {
+  "amd64": "ce4e97a5290e32e5018e0b676e8c6aa4b22b443a952bade55ab593c755f63086",
+  "aarch64": "e10bb7185e9fd59700ab32e6070a7641a51bd97f2482a76408e2dc11f840a835"
+ },
+ "patches": [
+  "patches/patch-amdgpu-efifb-reservation",
+  "patches/patch-daemonarchy-virtio"
+ ],
+ "patch_strip": 0,
+ "arch_patches": {
+  "aarch64": [
+   "patches/extra-patch-drm-ioctl-dumb-render"
+  ]
+ }
 }
