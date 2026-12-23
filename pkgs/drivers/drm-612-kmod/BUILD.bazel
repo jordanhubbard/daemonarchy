@@ -117,7 +117,9 @@ kmod(
         "device_if": "kern/device_if.m",
     },
     archs = ["amd64"],
-X
+    firmw_srcs = [DRM],
+    archs = ["amd64"],
+)
 
 kmod(
     name = "ttm",
@@ -248,7 +250,9 @@ kmod(
         "pci_iov_if": "dev/pci/pci_iov_if.m",
     },
     archs = ["amd64"],
-X
+    firmw_srcs = [DRM],
+    archs = ["amd64"],
+)
 
 kmod(
     name = "drm",
@@ -473,7 +477,9 @@ kmod(
         "pci_iov_if": "dev/pci/pci_iov_if.m",
     },
     archs = ["amd64"],
-X
+    firmw_srcs = [DRM],
+    archs = ["amd64"],
+)
 
 daemonarchy_pkg(
     name = "drm-612-kmod",

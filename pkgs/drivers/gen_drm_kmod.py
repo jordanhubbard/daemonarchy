@@ -294,7 +294,7 @@ def main():
         lines = [l for l in b.split("\n") if not l.startswith("load(")]
         txt = "\n".join(lines).strip("\n")
         assert txt.endswith(")")
-        txt = txt[:-1] + "X"
+        txt = txt[:-1] + "    firmw_srcs = [DRM],\n    archs = [\"amd64\"],\n)"
         out.append(txt)
         out.append("")
         for w in spec["warnings"]:
