@@ -80,6 +80,33 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
     if (md.has("port")) c->mdns.port = static_cast<int>(md.get("port").as_int());
     if (md.get("addresses").is_array()) for (const auto& a : md.get("addresses").arr()) c->mdns.addresses.push_back(a.str());
   }
+  const Json& ms = j.get("mesh");
+  if (ms.is_object()) {
+    boolean_in(ms, "enabled", &c->mesh.enabled);
+    if (ms.get("endpoint").is_string()) c->mesh.endpoint = ms.get("endpoint").str();
+    if (ms.get("token_file").is_string()) c->mesh.token_file = ms.get("token_file").str();
+    if (ms.get("checkpoint_dir").is_string()) c->mesh.checkpoint_dir = ms.get("checkpoint_dir").str();
+    const Json& ck = ms.get("checkpoint");
+    if (ck.is_object()) {
+      std::string kind = ck.get("kind").is_string() ? ck.get("kind").str() : "s3";
+      if (kind != "s3") { if (err) *err = "mesh.checkpoint.kind must be \"s3\""; return false; }
+      auto& k = c->mesh.checkpoint;
+      k.enabled = true;
+      if (ck.get("endpoint").is_string()) k.endpoint = ck.get("endpoint").str();
+      if (ck.get("bucket").is_string()) k.bucket = ck.get("bucket").str();
+      if (ck.get("prefix").is_string()) k.prefix = ck.get("prefix").str();
+      if (ck.get("region").is_string()) k.region = ck.get("region").str();
+      if (ck.get("access_key_file").is_string()) k.access_key_file = ck.get("access_key_file").str();
+      if (ck.get("secret_key_file").is_string()) k.secret_key_file = ck.get("secret_key_file").str();
+      if (k.bucket.empty()) { if (err) *err = "mesh.checkpoint.bucket is required"; return false; }
+      if (k.endpoint.empty()) { if (err) *err = "mesh.checkpoint.endpoint is required (the S3 server's URL)"; return false; }
+    }
+    if (ms.get("seeds").is_array()) for (const auto& s : ms.get("seeds").arr()) c->mesh.seeds.push_back(s.str());
+    if (ms.has("interval")) c->mesh.interval = ms.get("interval").as_double(1.0);
+    if (ms.has("suspect_after")) c->mesh.suspect_after = ms.get("suspect_after").as_double(5.0);
+    if (ms.has("dead_after")) c->mesh.dead_after = ms.get("dead_after").as_double(15.0);
+    if (ms.has("replicas")) c->mesh.replicas = static_cast<int>(ms.get("replicas").as_int(2));
+  }
   str("runner", &c->runner.kind);
   const Json& cg = j.get("cgroup");
   if (cg.is_object()) { c->runner.cgroup_root = cg.get("root").str(); if (cg.has("pids")) c->runner.cgroup_pids = cg.get("pids").as_int(); }

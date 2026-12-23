@@ -39,6 +39,20 @@ struct MdnsConfig {
   std::vector<std::string> addresses;          // advertised IPv4 addresses (default: this host's up, non-loopback ones)
 };
 
+struct MeshConfig {
+  bool enabled = false;                        // join the peer mesh: gossip, a replicated job ledger, takeover (mesh.hpp)
+  std::string endpoint, token_file, checkpoint_dir;   // endpoint other nodes reach this one at (default: http://<listen>); token for peer calls
+  // Object-store copy of the ledger (mesh.checkpoint): any S3-compatible server (self-hosted or cloud); nothing here is specific to one. Credentials come
+  // from files or the environment, never from the config.
+  struct S3Checkpoint {
+    bool enabled = false;
+    std::string endpoint, bucket, prefix, region = "us-east-1", access_key_file, secret_key_file;
+  } checkpoint;
+  std::vector<std::string> seeds;              // peer endpoints to start gossiping with
+  double interval = 1.0, suspect_after = 5.0, dead_after = 15.0;
+  int replicas = 2;
+};
+
 struct Config {
   std::string node = "node", listen = "127.0.0.1:7391", unix_socket, state_dir, tokens_file, shared_token_file;
   std::string tls_cert, tls_key, tls_client_ca, run_as, unix_socket_group, kinds_dir, env_path = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
@@ -55,6 +69,7 @@ struct Config {
   UpdateConfig update;
   RunnerConfig runner;
   MdnsConfig mdns;
+  MeshConfig mesh;
 
   // `j` is the configuration object; `env` supplies FARMD_<KEY> overrides (JSON when it parses, else a string).
   static bool from_json(const Json& j, const std::map<std::string, std::string>& env, Config* out, std::string* err);

@@ -21,6 +21,7 @@
 namespace farmd {
 
 class Updater;
+class Mesh;
 
 struct ApiError {
   int status;
@@ -86,9 +87,11 @@ class Farm {
   void set_tls(bool tls, bool mtls) { tls_ = tls; mtls_ = mtls; }
   void set_mdns(bool v) { mdns_ = v; }
   void set_updater(Updater* u) { updater_ = u; }
+  void set_mesh(Mesh* m) { mesh_ = m; }
   void set_version(const std::string& v) { version_ = v; }   // the installed release, when it differs from the build
   const std::string& version() const { return version_; }
   Updater* updater() const { return updater_; }
+  Mesh* mesh() const { return mesh_; }
   Scheduler& scheduler() { return sched_; }
   const Config& config() const { return cfg_; }
   TaskPtr find(const std::string& id);
@@ -125,6 +128,7 @@ class Farm {
   Resources res_;
   UtilFn util_;
   Updater* updater_ = nullptr;
+  Mesh* mesh_ = nullptr;
   std::string version_ = kVersion;
   Scheduler sched_;
   std::map<std::string, TaskPtr> tasks_;
@@ -135,6 +139,15 @@ class Farm {
   std::unique_ptr<Runner> runner_;
   double started_at_, last_tick_, last_gc_ = 0;
   long long submitted_ = 0, rejected_ = 0;
+  // Accounting for metrics(): updated when a task reaches a terminal state in this process (save() is the one place every transition passes).
+  struct Hist { long long b[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; double sum = 0; long long count = 0; };
+  std::mutex stat_mu_;
+  std::map<std::string, Hist> run_hist_, wait_hist_;           // by kind
+  std::map<std::string, long long> finished_total_;            // "kind|state"
+  std::map<std::string, double> cpu_user_, cpu_sys_;           // by kind
+  std::set<std::string> accounted_;
+  long long lease_expired_total_ = 0, adopted_total_ = 0, lost_total_ = 0;
+  void account(const TaskPtr& t);
   std::atomic<bool> halt_{false};
   std::thread loop_;
   std::mutex save_mu_;
