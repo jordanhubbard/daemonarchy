@@ -1,0 +1,24 @@
+{
+ "url": "https://archive.mozilla.org/pub/security/nss/releases/NSS_3_131_RTM/src/nss-3.131.tar.gz",
+ "version": "3.131",
+ "license": "MPL-2.0",
+ "origin": "security/nss",
+ "package": "//pkgs/security/nss",
+ "tarball_sha256": "ca0005bc77e9255d9942103e6f9756cfe311a3df72afa99860709e386eb3c167",
+ "imported_patches": [
+  "patches/patch-const",
+  "patches/patch-coreconf_arch.mk",
+  "patches/patch-coreconf_command.mk",
+  "patches/patch-coreconf_FreeBSD.mk",
+  "patches/patch-coreconf_ruleset.mk",
+  "patches/patch-coreconf_UNIX.mk",
+  "patches/patch-lib-freebl-Makefile",
+  "patches/patch-lib_freebl_mpi_mpcpucache.c",
+  "patches/patch-nss_cmd_dbtool_manifest.mn",
+  "patches/patch-sysdb"
+ ],
+ "result_digest": "6aa5cbca437929d2d55c729a4f57b4e72d3cf7851873428e88f8c34c62e2a853",
+ "dropped_build_files": [
+  "gtests/google_test/gtest/test/BUILD.bazel"
+ ]
+}
