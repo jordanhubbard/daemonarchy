@@ -1,0 +1,43 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# egl-wayland2 1.0.2 (meson, NVIDIA, from the port graphics/egl-wayland2; reference component, tree fetched at build time).
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "egl-wayland2",
+    build_system = "custom",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+here="$PWD"
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+mkdir -p "$TMPDIR/s"
+LC_ALL=C tar -xzf "$T" -C "$TMPDIR/s"
+S="$TMPDIR/s/tree"
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# FreeBSD keeps .pc files in libdata/pkgconfig
+for d in lib share; do
+    if [ -d "$STAGE_OUT/usr/$d/pkgconfig" ]; then
+        mkdir -p "$STAGE_OUT/usr/libdata"
+        mv "$STAGE_OUT/usr/$d/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+    fi
+done
+rm -rf "$TMPDIR"
+""",
+    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
+    origin = "graphics/egl-wayland2",
+    owner = "x11@FreeBSD.org",
+    pname = "egl-wayland2",
+    srcs = ["@source_refs//:pkgs_graphics_egl_wayland2_archive", "//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "1.0.2",
+    deps = ["//pkgs/graphics/libdrm:libdrm", "//pkgs/graphics/wayland:wayland", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/graphics/eglexternalplatform:eglexternalplatform", "//pkgs/graphics/mesa:mesa", "//pkgs/graphics/libglvnd:libglvnd"],
+)

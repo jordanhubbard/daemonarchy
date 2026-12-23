@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/NVIDIA/egl-wayland2/tar.gz/v1.0.2",
+ "sha256": "19262df1df00de75bdc419d31d544953a3589e6369e5dff1a4ebcee465c6d046",
+ "strip_prefix": "egl-wayland2-1.0.2",
+ "version": "1.0.2",
+ "license": "Apache-2.0",
+ "origin": "graphics/egl-wayland2",
+ "patch_strip": 0,
+ "patches": [],
+ "bazel_archive": true,
+ "result_digest": "aa1f8e9acd40848bfc459464d3435840a7b1777c90887c42382cc8b629d8dc67"
+}

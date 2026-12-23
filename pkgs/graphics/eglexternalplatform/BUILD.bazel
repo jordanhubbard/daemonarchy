@@ -1,0 +1,38 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# eglexternalplatform 1.2.1 (meson, NVIDIA, from the port graphics/eglexternalplatform; reference component, tree fetched at build time).
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "eglexternalplatform",
+    build_system = "custom",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+here="$PWD"
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+mkdir -p "$TMPDIR/s"
+LC_ALL=C tar -xzf "$T" -C "$TMPDIR/s"
+S="$TMPDIR/s/tree"
+# header-only: the port installs the interface headers under include/EGL and points the .pc file there
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload
+mkdir -p "$STAGE_OUT/usr/include/EGL" "$STAGE_OUT/usr/libdata/pkgconfig"
+install -m 0444 "$S"/interface/* "$STAGE_OUT/usr/include/EGL/"
+sed 's,/include,/include/EGL,' "$TMPDIR/b/meson-private/eglexternalplatform.pc" > "$STAGE_OUT/usr/libdata/pkgconfig/eglexternalplatform.pc"
+rm -rf "$TMPDIR"
+""",
+    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
+    origin = "graphics/eglexternalplatform",
+    owner = "x11@FreeBSD.org",
+    pname = "eglexternalplatform",
+    srcs = ["@source_refs//:pkgs_graphics_eglexternalplatform_archive", "//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "1.2.1",
+    deps = [],
+)
