@@ -5,6 +5,7 @@ port_install verify the stage against the port's pkg-plist and produce the packa
 port()       the macro a generated per-port BUILD.bazel calls: port_build + port_install
 """
 
+load("//build/rules:providers.bzl", "PkgOutputInfo")
 load(":toolchain.bzl", "BASE_ENV", "PLIST_PYTHON", "hermetic", "toolchain_for")
 
 PortInfo = provider(doc = "The package contents of a port.", fields = {"root": "tree artifact with usr/local/...", "plist": "file listing the package", "closure": "depset of the roots of the port and of all the ports it depends on"})
@@ -287,10 +288,46 @@ def _port_install_impl(ctx):
         use_default_shell_env = True,
     )
     closure = depset([out], transitive = [d[PortInfo].closure for d in ctx.attr.deps])
-    return [DefaultInfo(files = depset([out, lst])), PortInfo(root = out, plist = lst, closure = closure)]
+    # A native upstream_build can depend on a converted port: PkgOutputInfo.root is the port's tree re-rooted from usr/local to
+    # usr (the layout dep_env.sh reads).  The action runs only when some upstream_build consumes the port.
+    pkgroot = ctx.actions.declare_directory(ctx.label.name + ".pkgroot")
+    ctx.actions.run_shell(
+        inputs = [out],
+        outputs = [pkgroot],
+        mnemonic = "PortPkgRoot",
+        progress_message = "Re-rooting %s under usr" % ctx.label.name,
+        command = 'set -eu; mkdir -p "$2/usr"; if [ -d "$1/usr/local" ]; then cp -R "$1/usr/local/." "$2/usr/"; else cp -R "$1/usr/." "$2/usr/"; fi',
+        arguments = [out.path, pkgroot.path],
+    )
+    ver = ctx.attr.plist_sub.get("PORTVERSION", "")
+    nm = ctx.attr.plist_sub.get("PORTNAME", ctx.label.name)
+    return [
+        DefaultInfo(files = depset([out, lst])),
+        PortInfo(root = out, plist = lst, closure = closure),
+        PkgOutputInfo(
+            pname = nm,
+            version = ver,
+            origin = ctx.label.package,
+            owner = "ports",
+            stratum = "app",
+            root = pkgroot,
+            stage_spec = None,
+            file_inputs = depset([]),
+            links = [],
+            symlinks = [],
+            rdeps = [],
+            compiled_deps = depset([]),
+            kbi_requires = [],
+            kbi_provides = [],
+            modes = [],
+            aliases = [],
+            license_perms = [],
+        ),
+    ]
 
 port_install = rule(
     implementation = _port_install_impl,
+    provides = [PortInfo, PkgOutputInfo],
     attrs = {
         "stage": attr.label(mandatory = True, allow_files = True),
         "deps": attr.label_list(providers = [PortInfo], doc = "the dependencies of the port: its package carries their closure"),

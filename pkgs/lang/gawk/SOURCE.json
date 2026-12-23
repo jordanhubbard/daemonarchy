@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://mirrors.kernel.org/gnu/gawk/gawk-5.4.1.tar.lz",
+ "sha256": "e5cf1994979ccee99a4e97223c687b67be27015b2f8f368c62250fe81109813b",
+ "strip_prefix": "gawk-5.4.1",
+ "version": "5.4.1",
+ "license": "GPL-3.0-or-later",
+ "origin": "lang/gawk",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-upstream-bf85f8a3.patch",
+  "patches/patch-Makefile.in"
+ ],
+ "bazel_archive": true,
+ "result_digest": "2902374543debec8e1083ee359af8f6188941bc4f20023bda91cd9ff2b62ea89"
+}
