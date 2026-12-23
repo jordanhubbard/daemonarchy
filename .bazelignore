@@ -146,3 +146,7 @@ pkgs/sys/py-docker
 pkgs/sys/rubygem-winrm
 pkgs/textproc/gnugrep
 pkgs/textproc/ripgrep
+
+# boehm-gc-threaded depends on the native boehm-gc (a port_build dep needs PortInfo); rubygem-bullet-rails72: its gem is not in the master distinfo.
+pkgs/dev/rubygem-bullet-rails72
+pkgs/devel/boehm-gc-threaded
