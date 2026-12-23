@@ -21,7 +21,12 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$src$ports" ] || { echo "mkviews: give --src DIR and/or --ports DIR" >&2; exit 2; }
-command -v lua >/dev/null 2>&1 || { echo "mkviews: lua is required" >&2; exit 1; }
+# FreeBSD names the interpreter by version (lua54, lua53); take LUA from the environment, else the first one found.
+lua=${LUA:-}
+if [ -z "$lua" ]; then
+  for c in lua lua5.4 lua54 lua5.3 lua53; do command -v "$c" >/dev/null 2>&1 && { lua=$c; break; }; done
+fi
+[ -n "$lua" ] || { echo "mkviews: a Lua interpreter is required (lua, lua5.4, lua54, ...; or set LUA)" >&2; exit 1; }
 root=$(cd "$root" && pwd)
 
 build() {   # build KIND DIR
@@ -36,7 +41,7 @@ build() {   # build KIND DIR
   tmp="$dest.new.$$"
   rm -rf "$tmp"; mkdir "$tmp"
   script=$(mktemp)
-  lua "$here/mkviews.lua" "$root" "$kind" > "$script" || { rm -rf "$tmp" "$script"; return 1; }
+  "$lua" "$here/mkviews.lua" "$root" "$kind" > "$script" || { rm -rf "$tmp" "$script"; return 1; }
   ( cd "$tmp" && sh "$script" )
   printf 'daemonarchy %s view of %s, made %s\n' "$kind" "$root" "$(date -u +%FT%TZ)" > "$tmp/.daemonarchy-view"
   if [ -e "$dest" ]; then mv "$dest" "$dest.old.$$"; fi
