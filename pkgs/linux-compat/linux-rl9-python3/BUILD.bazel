@@ -10,6 +10,6 @@ linux_rpm_pkg(
     name = "linux-rl9-python39",
     origin = "lang/linux-rl9-python3",
     rdeps = ["linux_base-rl9"],
-    symlinks = ["compat/linux/usr/libexec/platform-python3.9:/usr/bin/python3.9"],
+    symlinks = ["compat/linux/usr/libexec/platform-python3.9:/usr/bin/python3.9", "compat/linux/usr/libexec/platform-python:/usr/bin/python3.9"],
     version = "3.9.25",
 )
