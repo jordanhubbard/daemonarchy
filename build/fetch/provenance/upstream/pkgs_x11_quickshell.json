@@ -1,0 +1,14 @@
+{
+ "url": "https://git.outfoxxed.me/quickshell/quickshell/archive/v0.3.2.tar.gz",
+ "version": "0.3.2",
+ "license": "LGPL-3.0-only",
+ "origin": "x11/quickshell",
+ "package": "//pkgs/x11/quickshell",
+ "tarball_sha256": "f14115a73c9fff6aa6399f924b632e88c3ce2cead2657f814a7825341f35baad",
+ "imported_patches": [
+  "patches/patch-src_wayland_buffer_dmabuf.cpp",
+  "patches/patch-src_wayland_hyprland_ipc_connection.cpp"
+ ],
+ "result_digest": "a6f53090ef2cefff894f6b27afe82bcf8a6a8e5dd338f161969f7efde0d92dc5",
+ "dropped_build_files": []
+}
