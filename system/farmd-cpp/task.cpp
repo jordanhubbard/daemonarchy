@@ -28,7 +28,7 @@ Json Task::to_json(bool internal) const {
   o["lease_seconds"] = lease_seconds > 0 ? Json(lease_seconds) : Json();
   o["lease_expires"] = lease_expires > 0 ? Json(lease_expires) : Json();
   if (internal) {
-    o["seq"] = seq; o["pid"] = pid; o["proc_start"] = proc_start;
+    o["submit_uid"] = static_cast<long long>(submit_uid); o["submit_gid"] = static_cast<long long>(submit_gid); o["seq"] = seq; o["pid"] = pid; o["proc_start"] = proc_start;
   }
   return o;
 }
@@ -52,6 +52,7 @@ bool Task::from_json(const Json& j, Task* t) {
   t->error = j.get("error").str(); t->request_id = j.get("request_id").str();
   t->usage = j.get("usage"); if (!t->usage.is_object()) t->usage = Json::object();
   t->lease_seconds = j.get("lease_seconds").as_int(); t->lease_expires = j.get("lease_expires").as_double();
+  t->submit_uid = static_cast<long>(j.get("submit_uid").as_int(-1)); t->submit_gid = static_cast<long>(j.get("submit_gid").as_int(-1));
   t->seq = j.get("seq").as_int(); t->pid = static_cast<int>(j.get("pid").as_int()); t->proc_start = j.get("proc_start").str();
   return true;
 }

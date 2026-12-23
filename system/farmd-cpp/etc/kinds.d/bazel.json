@@ -1,6 +1,7 @@
 {
   "kinds": {
     "bazel": {
+      "run_as": "submitter",
       "argv": ["/bin/sh", "-c", "cd \"$1\" && shift && exec bazel \"$@\"", "farmd-bazel"],
       "description": "bazel in a workspace: first argument is the workspace directory, the rest are bazel arguments (the make shim's build job)",
       "arg_pattern": "^[A-Za-z0-9_@/:.=+,%~ -]+$",

@@ -220,6 +220,14 @@ cc_test(
 )
 
 cc_test(
+    name = "submitter_test",
+    srcs = ["submitter_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    deps = [":farmd_core"],
+)
+
+cc_test(
     name = "attach_test",
     srcs = ["attach_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,

@@ -176,8 +176,10 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
       started_at_(clock_()), last_tick_(clock_()) {
   log_configure(cfg.log_json);
   { std::string rerr; runner_ = Runner::make(cfg_.runner, &rerr); if (!runner_) throw std::runtime_error(rerr); }
+  bool any_submitter = false;
+  for (const auto& kv : cfg_.kinds) if (kv.second.run_as_submitter) any_submitter = true;
   mkdirs(cfg_.state_dir);
-  chmod(cfg_.state_dir.c_str(), geteuid() == 0 && !cfg_.run_as.empty() ? 0711 : 0700);   // root with run_as: the task user must traverse to its own directory
+  chmod(cfg_.state_dir.c_str(), geteuid() == 0 && (!cfg_.run_as.empty() || any_submitter) ? 0711 : 0700);   // root with run_as: the task user must traverse to its own directory
   char rp[4096];
   root_ = realpath(cfg_.state_dir.c_str(), rp) ? rp : cfg_.state_dir;
   std::string marker = root_ + "/.farmd-owned";
@@ -185,7 +187,7 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
   if (stat(marker.c_str(), &st) != 0) write_atomic(marker, "created by farmd; only task directories below tasks/ are ever removed\n");
   tasks_dir_ = root_ + "/tasks";
   mkdirs(tasks_dir_);
-  if (geteuid() == 0 && !cfg_.run_as.empty()) chmod(tasks_dir_.c_str(), 0711);
+  if (geteuid() == 0 && (!cfg_.run_as.empty() || any_submitter)) chmod(tasks_dir_.c_str(), 0711);   // task directories stay 0700 and owned by their task user
   recover();
 }
 
@@ -323,6 +325,7 @@ Client Farm::unix_client(long uid) const {
   struct passwd* pw = getpwuid(static_cast<uid_t>(uid));
   std::string user = pw ? pw->pw_name : std::to_string(uid);
   c.name = "unix:" + user;
+  c.uid = uid;
   if (uid == 0 || static_cast<uid_t>(uid) == geteuid()) { c.scopes = {"admin"}; c.root_kinds = {"*"}; return c; }
   c.scopes = {"read", "submit"};
   if (pw) {
@@ -348,6 +351,9 @@ Json Farm::submit(const Client& c, const Json& body) {
   if (kit == cfg_.kinds.end()) throw ApiError{422, "unknown_kind", "unsupported task kind"};
   if (kit->second.run_as_root) {
     if (geteuid() != 0) throw ApiError{503, "misconfigured", "this kind runs as root and farmd does not"};
+  } else if (geteuid() == 0 && kit->second.run_as_submitter && c.uid > 0) {
+    // runs as the unix-socket peer itself: it needs an account (uid -> user, primary group)
+    if (!getpwuid(static_cast<uid_t>(c.uid))) throw ApiError{403, "forbidden", "the submitting user has no account on this host"};
   } else if (geteuid() == 0 && cfg_.run_as.empty()) {
     throw ApiError{503, "misconfigured", "running as root without run_as; tasks refused"};
   }
@@ -421,6 +427,10 @@ Json Farm::submit(const Client& c, const Json& body) {
   }
   auto t = std::make_shared<Task>();
   t->id = new_id(); t->client = c.name; t->kind = kind; t->args = args; t->priority = static_cast<int>(prio); t->labels = labels;
+  if (geteuid() == 0 && kd.run_as_submitter && c.uid > 0) {
+    struct passwd* pw = getpwuid(static_cast<uid_t>(c.uid));
+    if (pw) { t->submit_uid = static_cast<long>(pw->pw_uid); t->submit_gid = static_cast<long>(pw->pw_gid); }
+  }
   t->res = res; t->created = clock_(); t->request_id = rid; t->seq = ++seq_;
   t->lease_seconds = lease; t->lease_expires = lease ? clock_() + static_cast<double>(lease) : 0;
   if (auto r = sched_.admit(t)) {
@@ -663,6 +673,7 @@ Json Farm::capabilities(const Client& c) {
     if (kv.second.has_limits) { k["limits"] = lim(kv.second.max); k["default_limits"] = lim(kv.second.def); }
     k["arg_pattern"] = kv.second.arg_pattern.empty() ? Json() : Json(kv.second.arg_pattern);
     if (kv.second.run_as_root) k["run_as"] = "root";
+    else if (kv.second.run_as_submitter) k["run_as"] = "submitter";
     if (!kv.second.verbs.empty()) { Json v = Json::array(); for (const auto& w : kv.second.verbs) v.push(w); k["verbs"] = v; }
     if (kv.second.kill_grace >= 0) k["kill_grace_seconds"] = kv.second.kill_grace;
     kinds.push(k);
@@ -765,8 +776,29 @@ void Farm::start_task(const TaskPtr& t) {
   const Kind& k = cfg_.kinds[t->kind];
   uid_t uid = 0; gid_t gid = 0;
   bool drop = false;
-  if (geteuid() == 0 && !cfg_.run_as.empty() && !k.run_as_root) {
-    struct passwd* pw = getpwnam(cfg_.run_as.c_str());
+  std::vector<gid_t> groups;          // supplementary groups of a submitter task (empty: none)
+  bool submitter = false;
+  std::string user, userhome;
+  if (geteuid() == 0 && !k.run_as_root) {
+    struct passwd* pw = nullptr;
+    if (k.run_as_submitter && t->submit_uid > 0) {
+      pw = getpwuid(static_cast<uid_t>(t->submit_uid));
+      if (!pw || pw->pw_uid != static_cast<uid_t>(t->submit_uid)) {
+        t->state = "failed"; t->finished = clock_(); t->error = "could not start: the submitting user no longer exists";
+        save(t); sched_.finished(t->id);
+        return;
+      }
+      submitter = true;
+      int n = 64;
+      groups.resize(static_cast<size_t>(n));
+      while (getgrouplist(pw->pw_name, pw->pw_gid, groups.data(), &n) < 0) groups.resize(static_cast<size_t>(n));   // n is updated to the needed size
+      groups.resize(static_cast<size_t>(n));
+      user = pw->pw_name;
+      struct stat hs;
+      if (pw->pw_dir && pw->pw_dir[0] == '/' && stat(pw->pw_dir, &hs) == 0 && S_ISDIR(hs.st_mode) && hs.st_uid == pw->pw_uid) userhome = pw->pw_dir;
+    } else if (!cfg_.run_as.empty()) {
+      pw = getpwnam(cfg_.run_as.c_str());
+    }
     if (pw) { uid = pw->pw_uid; gid = pw->pw_gid; drop = true; chown_tree(d, uid, gid); }
   }
   // The wrapper outlives a TERM sent to the process group: it waits for the program, so the program gets its whole kill grace to
@@ -774,8 +806,9 @@ void Farm::start_task(const TaskPtr& t) {
   std::vector<std::string> argv{"/bin/sh", "-c", "trap : TERM; \"$@\" & c=$!; wait $c; rc=$?; while kill -0 $c 2>/dev/null; do wait $c; rc=$?; done; echo $rc > \"$FARMD_EXIT_FILE\"; exit $rc", "farmd"};
   for (const auto& a : k.argv) argv.push_back(a);
   for (const auto& a : t->args) argv.push_back(a);
-  std::map<std::string, std::string> env{{"PATH", cfg_.env_path}, {"HOME", d + "/work"}, {"TMPDIR", d + "/tmp"}, {"LANG", "C"},
+  std::map<std::string, std::string> env{{"PATH", cfg_.env_path}, {"HOME", userhome.empty() ? d + "/work" : userhome}, {"TMPDIR", d + "/tmp"}, {"LANG", "C"},
                                          {"FARMD_TASK_ID", t->id}, {"FARMD_OUT", d + "/out"}, {"FARMD_IN", d + "/in"}, {"FARMD_EXIT_FILE", d + "/exit"}};
+  if (submitter) { env["USER"] = user; env["LOGNAME"] = user; }
   for (const auto& kv : k.env) env[kv.first] = kv.second;
   std::vector<std::string> envs;
   for (const auto& kv : env) envs.push_back(kv.first + "=" + kv.second);
@@ -803,7 +836,7 @@ void Farm::start_task(const TaskPtr& t) {
   if (pid == 0) {
     setsid();
     if (!runner_->enter(prep)) _exit(126);
-    if (drop) { setgroups(0, nullptr); if (setgid(gid) != 0 || setuid(uid) != 0) _exit(126); }
+    if (drop) { if (setgroups(submitter ? groups.size() : 0, submitter ? groups.data() : nullptr) != 0) _exit(126); if (setgid(gid) != 0 || setuid(uid) != 0) _exit(126); }
     if (chdir(workdir.c_str()) != 0) _exit(126);
     int fd = open(logpath.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0600);
     int nul = open("/dev/null", O_RDONLY);
