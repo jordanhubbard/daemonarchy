@@ -90,7 +90,7 @@ ln -sfn "$W/conftest" "$CT/conftest"
 cp "$NVT/src/nvidia-drm/conftest.sh" "$CT/conftest.sh"
 KC=$(awk '/^\\.if/ { exit } /^KCONFIG\\+?=/ { f = 1 } f { l = $0; c = (l ~ /\\\\$/); sub(/\\\\$/, "", l); sub(/^KCONFIG\\+?=/, "", l); print l; if (!c) f = 0 }' "$DK/kconfig.mk" | tr -s ' \\t' '\\n\\n' | grep -v '"' | grep -v "'" | grep -v '^$' | sed 's/^/-DCONFIG_/' | tr '\\n' ' ')
 KC="$KC -DCONFIG_64BIT -DCONFIG_ACPI -DCONFIG_ACPI_SLEEP -DCONFIG_X86 -DCONFIG_X86_PAT -DCONFIG_AS_MOVNTDQA -DCONFIG_COMPAT -DCONFIG_X86_64 -DCONFIG_DRM_AMD_DC_FP"
-CF="@CONF_INCS@ -I. -I$W -I$W/bsdsrc/sys -I$W/bsdsrc/include @CONF_DEFS@ $KC"
+CF="@CONF_INCS@ -I. -I$W -I$K -I$W/bsdsrc/sys -I$W/bsdsrc/include @CONF_DEFS@ $KC"
 cd "$CT"
 for h in $(awk '/^  [a-z]/ { print $1 }' "$NVT/src/nvidia-drm/header-presence-tests.mk"); do
   mkdir -p "$W/conftest/header_presence/$(dirname "$h")"
