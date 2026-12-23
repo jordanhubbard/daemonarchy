@@ -258,6 +258,52 @@ def install_as_job(a, work, args):
     return subprocess.run(job_client(a, args)).returncode
 
 
+def cmd_sign(a):
+    """Make e2e media from a set that Bazel built (``//build/nix/world:base_set`` or ``desktop_set``: ``dist/`` and ``store/``): copy the
+    dist, sign the set and its paths with a throwaway key (the real release step signs with the real key and never here), write the choice
+    list and the files install --check looks for. The result has the layout install wants: OUT/dist, OUT/public-key, OUT/manifest-digest,
+    OUT/extra-files.json. The set carries no source set: install it without --source."""
+    dist = distlib.load()
+    mk = _load_mkdist()
+    out = os.path.abspath(a.out)
+    dist_dir = os.path.join(out, "dist")
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out)
+    shutil.copytree(a.dist, dist_dir, symlinks=True)
+    for root, dirs, files in os.walk(dist_dir):     # Bazel outputs are read-only
+        for n in dirs + files:
+            os.chmod(os.path.join(root, n), 0o755 if n in dirs else 0o644)
+    sets = []
+    for n in os.listdir(os.path.join(dist_dir, "sets")):
+        with open(os.path.join(dist_dir, "sets", n)) as f:
+            sm = json.load(f)
+        if sm.get("manifest", {}).get("name") == a.manifest:
+            sets.append((n[:-5], sm))
+    if len(sets) != 1:
+        sys.exit("expected one set made from the %s manifest in %s, found %d" % (a.manifest, a.dist, len(sets)))
+    digest, sm = sets[0]
+    mdigest = sm["manifest"]["digest"]
+    seed = os.urandom(32)
+    pk, _ = sign(seed, b"")
+    keyname = "e2e-throwaway-1"
+    _sign_set(dist, dist_dir, digest, seed, keyname)
+    arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "aarch64", "arm64": "aarch64"}.get(a.arch, a.arch)
+    finder = mk.mf.Finder([os.path.join(ROOT, "profiles")])
+    with open(os.path.join(dist_dir, "catalog.json"), "w") as f:
+        json.dump(mk.catalog(["%s:%s:%s:%s" % (a.manifest, arch, digest, mdigest)], finder), f, indent=2, sort_keys=True)
+    with open(os.path.join(out, "public-key"), "w") as f:
+        f.write("%s:%s\n" % (keyname, base64.b64encode(pk).decode()))
+    rows = expected_files(extra_packages([a.store])) if a.store else []
+    with open(os.path.join(out, "extra-files.json"), "w") as f:
+        json.dump(rows, f)
+    for name, value in (("set-digest", digest), ("manifest-digest", mdigest)):
+        with open(os.path.join(out, name), "w") as f:
+            f.write(value + "\n")
+    st = dist.stat_set(digest, [dist_dir])
+    print("set %s (%s): %d paths, %d bytes, %d chunks; %d files to check" % (digest, sm["name"], st["paths"], st["narBytes"], st["uniqueChunks"], len(rows)))
+    return 0
+
+
 def cmd_install(a):
     if os.geteuid() != 0:
         sys.exit("install needs root (mdconfig, gpart, zpool)")
@@ -567,6 +613,12 @@ def main(argv=None):
     m.add_argument("--out", required=True)
     m.add_argument("--extra-store", action="append", default=[], help="a dist_set store directory whose packages join the set (repeatable)")
     m.add_argument("--monorepo", help="a checkout of the repository (with its .git) to pack as the source set, instead of two small files")
+    g0 = sub.add_parser("sign", help="make e2e media from a Bazel-built dist_set")
+    g0.add_argument("--dist", required=True, help="the dist_set's dist/ directory")
+    g0.add_argument("--store", help="the dist_set's store/ directory (for install --check)")
+    g0.add_argument("--out", required=True)
+    g0.add_argument("--manifest", default="base")
+    g0.add_argument("--arch", default=os.uname().machine)
     i = sub.add_parser("install")
     i.add_argument("--dist", required=True, help="the dist directory made by mkset")
     i.add_argument("--image", required=True)
@@ -608,7 +660,7 @@ def main(argv=None):
     b.add_argument("--cpu", default="max")
     b.add_argument("--mem", type=int, default=2048)
     a = ap.parse_args(argv)
-    return {"mkset": lambda x: cmd_mkset(x) or 0, "install": cmd_install, "boot": cmd_boot, "migrate-test": cmd_migrate}[a.verb](a)
+    return {"mkset": lambda x: cmd_mkset(x) or 0, "sign": cmd_sign, "install": cmd_install, "boot": cmd_boot, "migrate-test": cmd_migrate}[a.verb](a)
 
 
 if __name__ == "__main__":
