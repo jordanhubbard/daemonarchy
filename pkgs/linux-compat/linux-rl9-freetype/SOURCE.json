@@ -1,0 +1,21 @@
+{
+ "kind": "files",
+ "files": [
+  {
+   "name": "f/freetype-2.10.4-10.el9_5.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/f/freetype-2.10.4-10.el9_5.i686.rpm"
+   ],
+   "sha256": "7bdb60107efdbb792af61a4017f7c2267de340ebb3d79100335ef9ee91b94f33"
+  },
+  {
+   "name": "f/freetype-2.10.4-10.el9_5.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/f/freetype-2.10.4-10.el9_5.x86_64.rpm"
+   ],
+   "sha256": "c9f847ffc6989954e70d7f85f1c980ad3dcdd2e882eaa0d3fb9d4f915da54f1d"
+  }
+ ],
+ "patches": [],
+ "result_digest": "12d5788b1f1d09b18f32dbead86d6359a150864f1e4f55cb45283387ba6a0c65"
+}

@@ -84,6 +84,7 @@ def main():
             for b in base:
                 u = (b % dist) + "/%s/%s/os/Packages/%s/%s" % (repo, "x86_64" if sub == "i686" else sub, n[0].lower(), n)
                 urls.append(u)
+        urls.append("https://dl.fedoraproject.org/pub/epel/9/Everything/%s/Packages/%s/%s" % ("x86_64" if sub == "i686" else sub, n[0].lower(), n))  # EPEL9, for ports with MASTER_SITES=EPEL9
         hit = []
         for u in urls:
             for _ in range(3):  # a transient error is not a 404
