@@ -16,7 +16,7 @@ VERSION = "20260519"
 FAMILIES = [
     # (directory, port family name, Makefile list variable, kmod prefix, licence file, archs)
     ("radeonkmsfw", "radeon", "RADEONKMODS", "radeon", "LICENSE.radeon", None),
-    ("amdgpukmsfw", "amd", "AMDGPUKMODS", "amdgpu", None, None),
+    ("amdgpukmsfw", "amd", "AMDGPUKMODS", "amdgpu", "LICENSE.amdgpu", None),
     ("i915kmsfw", "intel", "I915KMODS", "i915", "LICENSE.i915", ["amd64"]),
 ]
 
@@ -77,6 +77,10 @@ def main():
          '',
          'FW = "@source_refs//:pkgs_graphics_gpu_firmware_kmod"',
          '']
+    # Licences: radeon and i915 from this repository, amdgpu (no acknowledgement needed, but redistribution terms apply) from the pinned
+    # linux-firmware tree of pkgs/net/wifi-firmware-kmod.
+    for lic, src in (("LICENSE.radeon", "FW"), ("LICENSE.i915", "FW"), ("LICENSE.amdgpu", '"@source_refs//:pkgs_net_wifi_firmware_kmod"')):
+        o.append("genrule(\n    name = \"lic_%s\",\n    srcs = [%s],\n    outs = [\"licenses/%s\"],\n    cmd = \"for s in $(SRCS); do case $$s in */tree/%s) cp $$s $@;; esac; done\",\n)\n" % (lic, src, lic, lic))
     kmods = {}   # kmod name -> (fam dir, blob, archs)
     pkgs = []    # (pname, flavor kmods, fam)
     for fam, famname, var, prefix, lic, archs in FAMILIES:
@@ -96,7 +100,7 @@ def main():
     names = []
     for pname, kms, fam, lic, archs in pkgs:
         o.append("daemonarchy_pkg(\n    name = \"%s\",\n    files = {\n%s    },\n    kbi_requires = [\"//pkgs/kernel/core:kbi\"],\n%s    origin = \"graphics/gpu-firmware-kmod\",\n    owner = \"x11@FreeBSD.org\",\n    pname = \"%s\",\n    stratum = \"kernel\",\n    version = \"%s\",\n)\n" % (
-            pname, "".join('        ":%s": "boot/modules:0555",\n' % k for k in kms), '    target_compatible_with = ["@platforms//cpu:x86_64"],\n' if archs else "", pname, VERSION))
+            pname, "".join('        ":%s": "boot/modules:0555",\n' % k for k in kms) + '        ":lic_%s": "usr/share/licenses/%s:0444",\n' % (lic, pname), '    target_compatible_with = ["@platforms//cpu:x86_64"],\n' if archs else "", pname, VERSION))
         names.append(pname)
     o.append("daemonarchy_pkg(\n    name = \"gpu-firmware-kmod\",\n    files = {},\n    origin = \"graphics/gpu-firmware-kmod\",\n    owner = \"x11@FreeBSD.org\",\n    pname = \"gpu-firmware-kmod\",\n    rdeps = [%s],\n    stratum = \"kernel\",\n    version = \"%s\",\n)\n" % (
         ", ".join('"%s"' % n for n in sorted(names)), VERSION))
