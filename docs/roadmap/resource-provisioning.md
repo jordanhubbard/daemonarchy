@@ -110,10 +110,13 @@ light local S3 daemon; the question is what happens when more workers arrive. Di
 
 1. **Everything speaks S3 and nothing else.** farmd, Bazel's cache and the Nix cache take an endpoint, bucket and key files (the sink already
    does). Which daemon serves them is a resource in the spec above, so the choice can change without touching code.
-2. **Choose a daemon whose single-node mode is its cluster mode with one member**, so growing is adding members and changing the layout, not
-   migrating. A daemon that only does single-drive, and distributed only by a fresh deployment, forces a copy later. Candidates to try on
-   FreeBSD: Garage (built for small self-hosted clusters, single-node works, nodes and zones are added afterwards) and SeaweedFS; MinIO is what
-   runs on the file server today and is fine as one store of many, but its single-drive mode does not grow in place.
+2. **No GPL-family software in the base path (operator, 2026-12-23).** The BSD projects do not want GPL software in the critical path of building
+   base components, so the minimum footprint cannot depend on MinIO (AGPLv3) or Garage (AGPLv3). Those are allowed when the user asks for them
+   or in a desktop configuration, as resources in the spec; the file server's MinIO stays what it is, a user-chosen store. The default is permissive:
+   a small S3 store of our own in farmd (BSD-2, a directory of content-addressed objects behind the SigV4 and GET/PUT/DELETE/LIST that farmd already
+   speaks as a client, seeded by the test server in `fake_s3.hpp`), which needs no other daemon on a stand-alone host; and for scale-out an
+   Apache-2.0 daemon whose single-node mode is its cluster mode with one member (SeaweedFS is the candidate to try on FreeBSD), so growing is adding
+   members. A daemon that is single-drive only and distributed only by a fresh deployment forces a copy later.
 3. **Do not make the daemon federate.** The contents are content-addressed and rebuildable: a cache object is named by its digest and never
    changes. So a second store can start empty and be filled by read-through (ask the local store, then the peers' stores, then the builder) and
    write-back, and an S3-to-S3 mirror is always a valid migration. Federation is then a property of the client's list of stores, which farmd's
