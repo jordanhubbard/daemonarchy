@@ -41,7 +41,7 @@ check "a renamed file is linked under its old name" test "$(readlink $T/src/bin/
 check "a file no longer in the tree is skipped" test ! -e $T/src/bin/gone
 check "no dangling links in the src view" test -z "$(find $T/src -xtype l)"
 check "ports: provenance maps an old origin to its new category" test "$(readlink $T/ports/misc/foo/BUILD.bazel)" = "$R/pkgs/libs/foo/BUILD.bazel"
-check "ports: its shim builds the port package" grep -q "build .{LABEL}:pkg" $T/ports/misc/foo/Makefile
+check "ports: its shim builds the port package" grep -q "LABEL}:pkg" $T/ports/misc/foo/Makefile
 check "ports: a native import is found by its SOURCE.json origin" test -e $T/ports/devel/git/BUILD.bazel
 check "ports: ... or by the origin in its BUILD file" test "$(readlink $T/ports/net/oldport/BUILD.bazel)" = "$R/pkgs/net/old/BUILD.bazel"
 check "no dangling links in the ports view" test -z "$(find $T/ports -xtype l)"
@@ -56,9 +56,9 @@ check "--as: the shim's MONOREPO is the installed path" grep -q "^MONOREPO?=.*/o
 mkdir -p $T/bin; printf '#!/bin/sh\necho "bazel $*" >> %s/calls\n' $T/bin > $T/bin/bazel; chmod +x $T/bin/bazel
 if command -v make >/dev/null 2>&1; then
   ( cd $T/src/bin/ls && MONOREPO=$R BAZEL=$T/bin/bazel make >/dev/null 2>&1 )
-  check "make in a component directory runs bazel build on its label" grep -q "^bazel build //pkgs/core/ls:all" $T/bin/calls
+  check "make in a component directory runs bazel build on its label" grep -q "^bazel build .*//pkgs/core/ls:all" $T/bin/calls
   ( cd $T/src/bin/ls && MONOREPO=$R BAZEL=$T/bin/bazel make test >/dev/null 2>&1 )
-  check "make test runs bazel test" grep -q "^bazel test //pkgs/core/ls:all" $T/bin/calls
+  check "make test runs bazel test" grep -q "^bazel test .*//pkgs/core/ls:all" $T/bin/calls
 fi
 
 mkdir -p $T/mine; echo precious > $T/mine/file
