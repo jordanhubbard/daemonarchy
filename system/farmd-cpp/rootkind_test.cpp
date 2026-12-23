@@ -149,9 +149,11 @@ TEST(kill_grace_is_per_kind_with_the_node_value_as_the_default) {
   std::string q = submit("quick"), s = submit("sh");
   auto logs = [&](const std::string& id) { long long sz = 0; return f.logs(Client{}, id, 0, 100, &sz); };
   CHECK(wait_for([&] { return logs(q) == "up\n" && logs(s) == "up\n"; }));
-  f.cancel(Client{}, q); f.cancel(Client{}, s);
+  f.cancel(Client{}, q);
   CHECK(wait_for([&] { return f.get(Client{}, q).get("state").str() == "cancelled"; }, 3));          // 0.3 s grace, then KILL
+  f.cancel(Client{}, s);                                                                                // after q, so a slow host cannot eat s's grace
   usleep(500 * 1000);
+  if (f.get(Client{}, s).get("state").str() != "running") fprintf(stderr, "s: %s\n", f.get(Client{}, s).dump().c_str());
   CHECK_EQ(f.get(Client{}, s).get("state").str(), std::string("running"));                             // the node's 4 s grace still runs
   CHECK(wait_for([&] { return f.get(Client{}, s).get("state").str() == "cancelled"; }, 10));
   f.shutdown();
