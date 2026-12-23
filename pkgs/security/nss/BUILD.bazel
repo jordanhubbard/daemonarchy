@@ -13,13 +13,12 @@ case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 S="$PWD/pkgs/security/nss/src"
 mkdir -p "$TMPDIR/w" && cp -RL "$S" "$TMPDIR/w/nss" && chmod -R u+w "$TMPDIR/w/nss"
 NSPR_ROOT="$(for d in $(printf %s "$DEP_ROOT_DIRS" | tr ':' ' '); do [ -f "$d/include/nspr/nspr.h" ] && echo "$d" && break; done)"
-SQL_ROOT="$(for d in $(printf %s "$DEP_ROOT_DIRS" | tr ':' ' '); do [ -f "$d/include/sqlite3.h" ] && echo "$d" && break; done)"
 cd "$TMPDIR/w/nss"
 find . \\( -name '*.c' -o -name '*.h' \\) -exec sed -i.orig -e 's|"nspr.h"|<nspr.h>|' {} +
 sed -i.orig '/NSS_DEFAULT_SYSTEM/s,/etc,/usr/etc&,' lib/sysinit/nsssysinit.c
-export NSPR_LIB_DIR="$NSPR_ROOT/lib" NSPR_INCLUDE_DIR="$NSPR_ROOT/include/nspr" SQLITE_INCLUDE_DIR="$SQL_ROOT/include" SQLITE_LIB_DIR="$SQL_ROOT/lib"
-export LDFLAGS="-L$SQL_ROOT/lib -L$NSPR_ROOT/lib ${LDFLAGS:-}"
-export FREEBL_LOWHASH=1 NSS_ENABLE_WERROR=0 NSS_DISABLE_GTESTS=1 NSS_USE_SYSTEM_SQLITE=1 BUILD_OPT=1
+export NSPR_LIB_DIR="$NSPR_ROOT/lib" NSPR_INCLUDE_DIR="$NSPR_ROOT/include/nspr"
+export LDFLAGS="-L$NSPR_ROOT/lib ${LDFLAGS:-}"
+export FREEBL_LOWHASH=1 NSS_ENABLE_WERROR=0 NSS_DISABLE_GTESTS=1 BUILD_OPT=1
 export CC="cc -iquote ./mpi -I$NSPR_ROOT/include/nspr -Wno-error=unused-function"
 gmake -j1 all > "$TMPDIR/build.log" 2>&1 || { tail -60 "$TMPDIR/build.log"; exit 1; }
 DIST="$TMPDIR/w/dist"
@@ -53,5 +52,5 @@ rm -rf "$TMPDIR"
     srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
     stratum = "app",
     version = "3.131",
-    deps = ["//pkgs/devel/nspr", "//pkgs/devel/libsqlite3:root"],
+    deps = ["//pkgs/devel/nspr"],
 )
