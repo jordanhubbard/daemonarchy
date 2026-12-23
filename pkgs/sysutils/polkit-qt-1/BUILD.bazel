@@ -21,6 +21,8 @@ chmod -R u+w "$W/src"
 mkdir "$W/b"
 cmake -S "$W/src" -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib \\
     -DQT_MAJOR_VERSION=6 -DBUILD_EXAMPLES=OFF -DBUILD_TEST=OFF \\
+    -DCMAKE_IGNORE_PREFIX_PATH=/usr/local -DOpenGL_GL_PREFERENCE=GLVND \\
+    -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(printf %s "$CMAKE_PREFIX_PATH" | tr : \\;)" \\
     >"$W/cmake.log" 2>&1 || { tail -40 "$W/cmake.log"; exit 1; }
 cmake --build "$W/b" -j"${JOBS:-4}" >"$W/build.log" 2>&1 || { tail -40 "$W/build.log"; exit 1; }
 DESTDIR="$OUT" cmake --install "$W/b" >"$W/install.log" 2>&1 || { tail -40 "$W/install.log"; exit 1; }
@@ -38,6 +40,16 @@ fi
         "//pkgs/devel/gettext-runtime:gettext-runtime",
         "//pkgs/devel/libffi:libffi",
         "//pkgs/devel/dbus:dbus",
+        # The roots Qt6Gui itself needs, so that find_package(Qt6Gui) succeeds (not from the host's /usr/local).
+        "//pkgs/security/openssl:root",
+        "//pkgs/print/freetype2:freetype2",
+        "//pkgs/print/harfbuzz:harfbuzz",
+        "//pkgs/x11-fonts/fontconfig:fontconfig",
+        "//pkgs/graphics/png:png",
+        "//pkgs/graphics/jpeg-turbo:jpeg-turbo",
+        "//pkgs/x11/libxkbcommon:libxkbcommon",
+        "//pkgs/graphics/libglvnd:libglvnd",
+        "//pkgs/devel/libz:root",
     ],
     origin = "sysutils/polkit-qt-1",
     owner = "polkit-qt-1",
