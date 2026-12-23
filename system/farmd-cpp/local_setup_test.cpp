@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: BSD-2-Clause
+// The farm of one: etc/farmd-local-setup.sh into an alternate root, the generated config, and farmctl's default local socket.
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <fstream>
+#include <sstream>
+
+#include "api.hpp"
+#include "testutil.hpp"
+
+using namespace tu;
+
+namespace {
+int run(const std::string& cmd, std::string* out = nullptr) {
+  FILE* p = popen((cmd + " 2>&1").c_str(), "r");
+  std::string o;
+  char buf[2048];
+  size_t n;
+  while ((n = fread(buf, 1, sizeof buf, p)) > 0) o.append(buf, n);
+  int st = pclose(p);
+  if (out) *out = o;
+  return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+bool exists(const std::string& p) { struct stat st; return stat(p.c_str(), &st) == 0; }
+int mode(const std::string& p) { struct stat st; return stat(p.c_str(), &st) == 0 ? static_cast<int>(st.st_mode & 07777) : -1; }
+const char* kSetup = "system/farmd-cpp/etc/farmd-local-setup.sh";
+}  // namespace
+
+TEST(setup_makes_a_farm_of_one_in_an_alternate_root_and_keeps_local_edits) {
+  TmpDir td;
+  std::string bin = td.path + "/bin", root = td.path + "/root", out;
+  mkdir(bin.c_str(), 0755); mkdir(root.c_str(), 0755);
+  CHECK_EQ(run(std::string("cp system/farmd-cpp/farmd system/farmd-cpp/farmctl system/farmd-cpp/etc/farmd-run ") + bin, &out), 0);
+  std::string base = std::string("sh ") + kSetup + " --bindir " + bin + " --root " + root + " --node unit1 --max-running 3 --no-start";
+  CHECK_EQ(run(base, &out), 0);
+  CHECK(out.find("farm of one ready") != std::string::npos);
+  CHECK(exists(root + "/usr/lib/farmd/bin/farmd") && exists(root + "/usr/lib/farmd/bin/farmd-run") && exists(root + "/usr/bin/farmctl") && exists(root + "/usr/bin/farmc"));
+  for (const char* k : {"bazel", "dinst-install", "dinst-pkg"}) CHECK(exists(root + "/usr/share/farmd/kinds.d/" + k + ".json"));
+  CHECK_EQ(mode(root + "/etc/rc.d/farmd"), 0555);
+  std::string rc = slurp(root + "/etc/rc.conf.d/farmd");
+  CHECK(rc.find("farmd_enable=\"YES\"") != std::string::npos && rc.find("farmd_user=\"root\"") != std::string::npos && rc.find("farmd_rundir=\"/var/run/farmd\"") != std::string::npos);
+  std::string cfg = slurp(root + "/etc/farmd/farmd.json");
+  CHECK(cfg.find("\"node\": \"unit1\"") != std::string::npos);
+  CHECK(cfg.find("\"max_running\": 3") != std::string::npos);
+  CHECK(cfg.find("\"unix_socket\": \"/var/run/farmd/farmd.sock\"") != std::string::npos);
+  CHECK(cfg.find("\"listen\"") == std::string::npos);                       // joining a farm is opt-in: nothing listens on the network
+  CHECK(cfg.find("@") == std::string::npos);                                // every placeholder replaced
+  // the generated config is valid for farmd (kinds_dir pointed into the alternate root for the check)
+  std::string cfg2 = td.path + "/check.json";
+  { std::ofstream(cfg2) << cfg.substr(0, cfg.find("\"kinds_dir\": \"")) << "\"kinds_dir\": \"" << root << "/usr/share/farmd/kinds.d\"" << cfg.substr(cfg.find(",", cfg.find("\"kinds_dir\": \""))); }
+  CHECK_EQ(run("system/farmd-cpp/farmd config check " + cfg2, &out), 0);
+  // a local edit survives a second run; --force replaces it; --listen opens the opt-in TCP address
+  { std::ofstream(root + "/etc/farmd/farmd.json", std::ios::app) << "\n"; }
+  std::string before = slurp(root + "/etc/farmd/farmd.json");
+  CHECK_EQ(run(base + " --node other", &out), 0);
+  CHECK_EQ(slurp(root + "/etc/farmd/farmd.json"), before);
+  CHECK_EQ(run(base + " --node other --force --listen 0.0.0.0:7391", &out), 0);
+  std::string after = slurp(root + "/etc/farmd/farmd.json");
+  CHECK(after.find("\"node\": \"other\"") != std::string::npos && after.find("\"listen\": \"0.0.0.0:7391\",") != std::string::npos);
+  // bad arguments
+  CHECK_EQ(run(std::string("sh ") + kSetup + " --root " + root, &out), 2);
+}
+
+TEST(farmctl_uses_the_hosts_own_socket_when_no_endpoint_is_given) {
+  struct ShortDir { std::string p; ShortDir() { char t[] = "/tmp/fdsXXXXXX"; p = mkdtemp(t) ? t : ""; } ~ShortDir() { rmrf(p); } } sd;
+  TmpDir td;
+  Farm f(make_cfg(td.path + "/s"));
+  Auth auth("", "");
+  f.set_auth_open(true);
+  f.start_loop();
+  HttpServer srv([&](const Request& rq) { return handle_request(f, auth, rq); });
+  std::string err, sock = sd.p + "/farmd.sock", out;
+  CHECK(srv.listen_unix(sock, &err));
+  srv.start();
+  CHECK_EQ(run("env -u FARMD_ENDPOINT FARMD_SOCKET=" + sock + " system/farmd-cpp/farmctl status", &out), 0);
+  CHECK(out.find("accepting") != std::string::npos);
+  CHECK_EQ(run("env -u FARMD_ENDPOINT FARMD_SOCKET=" + sock + " system/farmd-cpp/farmctl task run echo local", &out), 0);
+  CHECK(out.find("local") != std::string::npos);
+  // an explicit endpoint still wins: nothing listens there
+  CHECK_EQ(run("env FARMD_SOCKET=" + sock + " FARMD_ENDPOINT=http://127.0.0.1:1 system/farmd-cpp/farmctl --timeout 1 status", &out), 4);
+  // without the socket it falls back to loopback TCP (and finds nobody there)
+  srv.stop();
+  CHECK_EQ(run("env -u FARMD_ENDPOINT FARMD_SOCKET=" + sock + " system/farmd-cpp/farmctl --timeout 1 status", &out), 4);
+  f.shutdown();
+}
+
+TEST_MAIN()

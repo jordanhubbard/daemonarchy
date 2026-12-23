@@ -20,11 +20,19 @@ load_rc_config $name
 : ${farmd_user:=farmd}
 : ${farmd_dir:=/usr/local/farmd}
 : ${farmd_config:=${farmd_dir}/etc/farmd.json}
+: ${farmd_rundir:=}      # a host service sets /var/run/farmd: the directory of the unix socket
 
 # rc.subr runs the command as farmd_user (su), so the pid file lives in the user-owned farmd_dir.
 pidfile=${farmd_dir}/farmd.pid
 command=/usr/sbin/daemon
 # -r restarts the child when it exits (an update exits 75 to restart into the new binary); -P is the supervisor's pid file.
 command_args="-r -R 2 -P ${pidfile} -o ${farmd_dir}/farmd.log ${farmd_dir}/bin/farmd-run ${farmd_dir} ${farmd_config}"
+
+start_precmd=farmd_prestart
+farmd_prestart()
+{
+	[ -n "${farmd_rundir}" ] && install -d -m 0755 -o ${farmd_user} "${farmd_rundir}"
+	return 0
+}
 
 run_rc_command "$1"

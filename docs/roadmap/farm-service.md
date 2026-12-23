@@ -123,6 +123,21 @@ A job whose workspace directory exists only on some workers needs `--exclude` fo
 - **Client library.** `attach_task` (with `AttachOptions` and `AttachResult`) is in `client.hpp`: replay and follow the persisted
   log with a per-chunk callback, a final task, Ctrl-C cancel-and-wait, a detach key, retry through a farmd restart.
 
+## Every host is a farm of one
+
+`system/farmd-cpp/etc/farmd-local-setup.sh --bindir DIR [--root ALTROOT] [--prefix /usr] [--node NAME] [--max-running N]
+[--listen HOST:PORT] [--force] [--no-start]` makes a host a farm of one; the image build runs it with `--root` and `--no-start`.
+It installs `farmd`, `farmd-run` (`PREFIX/lib/farmd/bin`), `farmctl` and `farmc` (`PREFIX/bin`), the shipped kind files
+(`PREFIX/share/farmd/kinds.d`), a config `/etc/farmd/farmd.json` generated from `etc/farmd.system.json` (kept on a second run unless
+`--force`), the rc.d script and `/etc/rc.conf.d/farmd` (`farmd_enable=YES`, `farmd_user=root`, `farmd_rundir=/var/run/farmd`).
+The service listens only on the unix socket `/var/run/farmd/farmd.sock` (0660, group `wheel`) and does not open a network port:
+a local `make`, `pkg` or install shim, or any user in `wheel`, reaches it with `farmctl`, which uses that socket whenever it exists
+and no endpoint is given (`FARMD_ENDPOINT` wins; `FARMD_SOCKET` names another socket). **Joining a farm is opt-in:** pass
+`--listen HOST:PORT` (or edit `listen`), then list the node in a controller's registry or find it with `fleet discover`; a node
+that listens on TCP is in open mode unless tokens are configured. Ordinary kinds (the `bazel` build job) run as `run_as`
+(`nobody`); the root kinds `dinst-install` and `dinst-pkg` run as root, and `dinst-pkg` can be submitted by `wheel`. Not yet:
+a systemd unit for Linux hosts, running ordinary kinds as the submitting user, and the package that carries the script.
+
 ## Requirements as built
 
 | # | Requirement | Where |
