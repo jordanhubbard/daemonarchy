@@ -58,6 +58,8 @@ EXTRA_CXX="-I/usr/local/include/libepoll-shim"
 for r in $DEP_ROOT_DIRS; do EXTRA_CXX="$EXTRA_CXX -I$r/include"; done
 EXTRA_LD="$LDFLAGS"
 out/Release/gn gen out/Release --args="clang_use_chrome_plugins=false enable_backup_ref_ptr_support=false enable_remoting=false enable_widevine=true fatal_linker_warnings=false icu_use_data_file=false is_clang=true optimize_webui=false toolkit_views=true treat_warnings_as_errors=false use_allocator_shim=false use_aura=true use_custom_libcxx=true use_custom_libunwind=true use_lld=true use_partition_alloc=true use_partition_alloc_as_malloc=false use_qt5=false use_sysroot=false use_system_freetype=false use_system_harfbuzz=true use_system_libffi=true use_system_libjpeg=true use_udev=false use_typescript_go=false proprietary_codecs=true ffmpeg_branding=\\"$BR\\" use_cups=false use_kerberos=false use_alsa=false use_pulseaudio=false use_sndio=false rtc_use_pipewire=false rtc_link_pipewire=false use_vaapi=false use_speechd=false use_v4l2_codec=false is_debug=false is_official_build=true chrome_pgo_phase=0 symbol_level=0 blink_symbol_level=0 use_thin_lto=false enable_rust=true rust_sysroot_absolute=\\"/usr/local\\" extra_cxxflags=\\"$EXTRA_CXX\\" extra_ldflags=\\"$EXTRA_LD\\"" >>"$LOG" 2>&1 || fail
+# gn lists the Chromium Rust toolchain's rustc as an input even with a system toolchain (rust_sysroot_absolute)
+mkdir -p third_party/rust-toolchain/bin && ln -sf /usr/local/bin/rustc third_party/rust-toolchain/bin/rustc
 ninja -C out/Release -j "${JOBS:-8}" chrome >>"$LOG" 2>&1 || fail
 O="$W/out/Release"
 D="$STAGE_OUT/usr/share/chromium"
