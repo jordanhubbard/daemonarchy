@@ -77,6 +77,22 @@ The 8-CPU `freebsd` worker built 16,694 actions itself because its share held ac
 3. **Restart under load with the old farmd (1.7.3).** `service farmd restart` in the middle of a build re-adopted the task as well; only the
    rc.d script's hung ssh session was wrong (finding 6).
 
+## Run 3: the whole amd64 world on one worker, after the fixes
+
+`amd64-msibsd` alone, `fill` (cache ignored on read), the full amd64 target list on the fixed tree: **2,314 s, exit 0, 45,499 actions, 20 of 20
+tests passed, no kernel module link failure.** farmd on that node was restarted twice during the run (the `--now` update and the mesh
+configuration); the task was re-adopted each time and the build never stopped.
+
+## The mesh on real hosts
+
+`amd64-msibsd` and `amd64-freebsd` run the mesh (farmd on the LAN address, peers by seed, checkpoints to the object store). A job submitted on
+`freebsd` and then abandoned (its farmd stopped and the job killed, as a lost host): `freebsd` went suspect after 5 s and dead after about 15 s;
+`msibsd` claimed the job at epoch 2 and ran it once to completion (`start`/`end` lines in the host logs: one `start` on `freebsd`, `start` and
+`end` on `msibsd`); the checkpoint bucket holds the epoch 1 and epoch 2 records. When `freebsd` came back it did not take the job back. Found
+there: its copy of the job stayed `running` at the same epoch, because gossip compared epochs only; digests now carry the update time (fixed,
+rolled out as 1.7.7, convergence checked). The mDNS announcer could not start where another service already holds port 5353, so the real
+configuration uses seeds; the launcher rolled the unhealthy release back by itself, which is the rollback feature working.
+
 ## A worker host lost during the run
 
 At 12:45 the Mac that hosts two of the aarch64 VMs (`cxw` and `cxw2`) fell off the network (ssh timed out; ping 50% loss at 370 ms), taking both
