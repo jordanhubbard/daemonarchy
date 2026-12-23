@@ -13,8 +13,8 @@ port(
     files = glob(["files/*"], exclude = ["files/patch-*"]),
     deps = [
         "//pkgs/textproc/expat2:pkg",
-        "//pkgs/www/libnghttp2:libnghttp2",
-        "//pkgs/security/libsodium:libsodium",
+        "//pkgs/www/libnghttp2:pkg",
+        "//pkgs/security/libsodium:pkg",
         "//pkgs/devel/libevent:pkg",
     ],
     extra_tools = ["//pkgs/devel/automake:pkg", "//pkgs/devel/pkgconf-devel:pkg"],

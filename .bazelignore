@@ -1,7 +1,8 @@
 # Vendored upstream sources carry their own Bazel build files (they load rules_go, rules_license, or lack loads); they are not part of this module.
 
-# Converted ports whose dependency ports are not in the tree (Python, Ruby and Perl module ports, which do not ship, and
-# spandsp, mailutils, pdal and ipython until graphics/tiff, databases/gdbm, graphics/geos, graphics/libgeotiff and py-pexpect land).
+# Converted ports (port_build) whose dependency ports are not in the tree, or are native components (a port_build dep needs PortInfo).
+# They are Python, Ruby and Perl module ports, which do not ship, and spandsp, mailutils, pdal, ipython, ripgrep, gnugrep,
+# libvncserver, m4ri, unbound until the dependencies land (graphics/tiff, databases/gdbm, graphics/geos, graphics/libgeotiff).
 # build/closure/check_labels.py --closure prints this list; remove a line when its dependencies arrive.
 pkgs/comms/spandsp
 pkgs/dev/p5-Cairo-GObject
@@ -23,6 +24,7 @@ pkgs/dev/py-faicons
 pkgs/dev/py-great-tables
 pkgs/dev/py-hatch
 pkgs/dev/py-jupyter-server-terminals
+pkgs/dev/py-libevdev
 pkgs/dev/py-moto
 pkgs/dev/py-msal
 pkgs/dev/py-msal-extensions
@@ -37,6 +39,7 @@ pkgs/dev/py-pytest-dotenv
 pkgs/dev/py-pytest-env
 pkgs/dev/py-pytest-httpx
 pkgs/dev/py-pytest-tornasync
+pkgs/dev/py-pyudev
 pkgs/dev/py-rq
 pkgs/dev/py-twisted
 pkgs/dev/py-txaio
@@ -76,6 +79,7 @@ pkgs/dev/rubygem-warden
 pkgs/dev/rubygem-web-console-rails81
 pkgs/devel/ipython
 pkgs/devel/py-diskcache
+pkgs/dns/unbound
 pkgs/libs/p5-Data-FormValidator
 pkgs/libs/p5-HTML-Format
 pkgs/libs/p5-Lingua-EN-Inflect-Phrase
@@ -98,7 +102,10 @@ pkgs/libs/rubygem-rails-html-sanitizer
 pkgs/libs/rubygem-rails-html-sanitizer-gitlab
 pkgs/libs/rubygem-ronn
 pkgs/mail/mailutils
+pkgs/math/cryptominisat
+pkgs/math/m4ri
 pkgs/math/pdal
+pkgs/net/libvncserver
 pkgs/net/p5-IP-Country
 pkgs/net/p5-Mail-IMAPClient
 pkgs/net/p5-Net-HTTP
@@ -124,6 +131,8 @@ pkgs/security/p5-IO-Socket-SSL
 pkgs/security/py-google-auth-httplib2
 pkgs/security/py-google-auth-oauthlib
 pkgs/security/py-oauthlib
+pkgs/security/py-paramiko
+pkgs/security/py-pynacl
 pkgs/security/rubygem-doorkeeper-rails72
 pkgs/security/rubygem-googleauth
 pkgs/security/rubygem-googleauth-gitlab
@@ -135,3 +144,5 @@ pkgs/security/rubygem-signet-gitlab
 pkgs/sys/p5-File-Listing
 pkgs/sys/py-docker
 pkgs/sys/rubygem-winrm
+pkgs/textproc/gnugrep
+pkgs/textproc/ripgrep

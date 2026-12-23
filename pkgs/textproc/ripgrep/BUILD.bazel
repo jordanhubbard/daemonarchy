@@ -9,7 +9,7 @@ port(
     portname = "ripgrep",
     system = "cargo",
     src = "@ports_hub//:textproc_ripgrep_src",
-    deps = ["//pkgs/devel/pcre2:pcre2"],
+    deps = ["//pkgs/devel/pcre2:pkg"],
     cargo_features = ["pcre2"],
     cargo_install_paths = ["."],
     crates = "@ports_hub//:textproc_ripgrep_crates",

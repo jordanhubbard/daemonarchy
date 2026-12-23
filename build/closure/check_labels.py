@@ -5,8 +5,7 @@ package that has a BUILD file, and a `:pkg` target (the converted-port target) m
 
     check_labels.py [--tree .] [--fix]
 
---fix rewrites a label whose package moved (the one other directory with the same name) or whose `:pkg` became the native
-`:<name>` target; labels it cannot place are listed and exit status 1 is returned either way while any remain.
+--fix rewrites a label whose package moved (the one other directory with the same name) ; labels it cannot place are listed and exit status 1 is returned either way while any remain.
 """
 import argparse
 import os
@@ -61,16 +60,12 @@ def main():
                     unresolved.append((own, m.group(0)))
                     return m.group(0)
                 if n == "pkg" and not defines(p, "pkg"):
-                    base = p.rsplit("/", 1)[-1]
-                    if defines(p, base):
-                        return '"//%s:%s"' % (p, base) if a.fix else m.group(0)
+                    # a converted port (port_build) needs PortInfo, which a native component does not provide: not rewritten
                     unresolved.append((own, m.group(0)))
                 return m.group(0)
             cands = byname.get(p.rsplit("/", 1)[-1], [])
             if len(cands) == 1 and a.fix:
                 q = cands[0]
-                if n == "pkg" and not defines(q, "pkg") and defines(q, q.rsplit("/", 1)[-1]):
-                    n = q.rsplit("/", 1)[-1]
                 return '"//%s%s"' % (q, (":" + n) if n else "")
             unresolved.append((own, m.group(0)))
             return m.group(0)
