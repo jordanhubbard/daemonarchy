@@ -51,7 +51,7 @@ socket, no auth. Joining a farm is then a registry entry on a controller, or `fl
 
 ## Gap list
 
-1. **Default start (built: `farmd-local-setup.sh`, see farm-service.md; open: the package/image build calling it, a systemd unit).** Ship farmd in the base closure and enable it on first boot: rc.d `farmd_enable=YES` on FreeBSD, the
+1. **Default start (built: `farmd-local-setup.sh` for rc.d and systemd, see farm-service.md; open: the package/image build calling it).** Ship farmd in the base closure and enable it on first boot: rc.d `farmd_enable=YES` on FreeBSD, the
    systemd unit on Linux guests, a generated `/etc/farmd/farmd.json` (node name from the hostname, unix socket, loopback listener).
 2. **Local kinds (built: `kinds.d/{bazel,dinst-install,dinst-pkg}.json`, per-kind root; open: running ordinary kinds as the submitting user).** The allowlist needs kinds for the shim verbs (`bazel`, `nix-build`, `pkg-install`, `pkg-delete`, `sh` is not
    enough: root installs need `run_as`/a privileged kind with argument patterns).
