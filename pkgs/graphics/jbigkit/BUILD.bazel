@@ -21,10 +21,12 @@ mkdir -p "$TMPDIR/s"
 LC_ALL=C tar -xzf "$T" -C "$TMPDIR/s"
 S="$TMPDIR/s/tree"
 cd "$S"
-gmake -j "${JOBS:-8}" CC=cc lib pbmtools
+gmake -C libjbig CC=cc CFLAGS="-O2 -pipe -fpic -W -Wall -ansi -pedantic" libjbig.a libjbig85.a
+(cd libjbig && cc -O2 -fpic -DPIC -shared -Wl,-soname,libjbig.so.2 -o libjbig.so.2 jbig.c jbig_ar.c && cc -O2 -fpic -DPIC -shared -Wl,-soname,libjbig85.so.1 -o libjbig85.so.1 jbig85.c jbig_ar.c)
+gmake -C pbmtools CC=cc CFLAGS="-O2 -pipe -I../libjbig" LDFLAGS="" jbgtopbm pbmtojbg jbgtopbm85 pbmtojbg85
 B="$STAGE_OUT/usr"
 mkdir -p "$B/bin" "$B/lib" "$B/include" "$B/share/man/man1"
-for p in jbgtopbm pbmtojbg jbgtopbm85 pbmtojbg85; do install -m 555 pbmtools/$p "$B/bin/$p"; strip "$B/bin/$p"; done
+for p in jbgtopbm pbmtojbg jbgtopbm85 pbmtojbg85; do install -m 755 pbmtools/$p "$B/bin/$p"; strip "$B/bin/$p"; done
 install -m 444 pbmtools/jbgtopbm.1 pbmtools/pbmtojbg.1 "$B/share/man/man1"
 install -m 444 libjbig/*.h "$B/include"
 install -m 444 libjbig/libjbig.a libjbig/libjbig85.a "$B/lib"

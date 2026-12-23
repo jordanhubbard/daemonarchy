@@ -24,7 +24,7 @@ cd "$S"
 gmake -f unix/Makefile generic CC=cc CFLAGS="-O2 -pipe -Wno-deprecated-non-prototype"
 for p in zip zipcloak zipnote zipsplit; do
     mkdir -p "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/share/man/man1"
-    install -m 555 $p "$STAGE_OUT/usr/bin/$p"
+    install -m 755 $p "$STAGE_OUT/usr/bin/$p"
     strip "$STAGE_OUT/usr/bin/$p"
     install -m 444 man/$p.1 "$STAGE_OUT/usr/share/man/man1/$p.1"
 done
