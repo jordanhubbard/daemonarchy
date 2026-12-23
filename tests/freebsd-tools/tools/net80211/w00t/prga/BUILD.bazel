@@ -1,0 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("//build:lib.bzl", "shared_link")
+
+# tools/tools/net80211/w00t/prga/Makefile with ../Makefile.inc: PROG=prga, LDADD=-lw00t (the ../libw00t archive), LIBADD=crypto z, CFLAGS -g -I ../libw00t, BINDIR=/usr/local/bin.
+_LIBS_prga = [
+    "//pkgs/security/libcrypto:libcrypto.so.35",
+    "//pkgs/devel/libz:libz.so.6",
+]
+
+cc_binary(
+    name = "prga",
+    srcs = ["prga.c"],
+    copts = [
+        "-g",
+        "-Itests/freebsd-tools/tools/net80211/w00t/libw00t",
+    ],
+    deps = [
+        "//pkgs/devel/libz:z_headers",
+        "//tests/freebsd-tools/tools/net80211/w00t/libw00t:w00t",
+    ],
+    linkopts = shared_link(_LIBS_prga)[0],
+    additional_linker_inputs = shared_link(_LIBS_prga)[1],
+    visibility = ["//visibility:public"],
+)

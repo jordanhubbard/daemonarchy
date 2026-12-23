@@ -1,0 +1,12 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# tools/tools/wtap/wtap/Makefile: PROG=wtap (SRC= is a typo for SRCS, so wtap.c by default), CFLAGS -I sys/dev/wtap.
+cc_binary(
+    name = "wtap",
+    srcs = [
+        "wtap.c",
+        "//pkgs/kernel/core/dev/wtap:hdrs",
+    ],
+    copts = ["-Ipkgs/kernel/core/dev/wtap"],
+    visibility = ["//visibility:public"],
+)
