@@ -3,7 +3,7 @@
   "name": "base",
   "version": "1.7.0",
   "title": "Daemonarchy Base",
-  "description": "A console system with the tools to operate and rebuild it: the //:world base system and kernel, Nix, the installer and the make and pkg shims, ssh, ZFS boot environments and developer tools. No desktop.",
+  "description": "A console system with the tools to operate and rebuild it: the //:world base system and kernel, Nix, the installer, farmd, pkg and the make shim, ssh, ZFS boot environments and developer tools. No desktop.",
   "default": false,
   "arches": [
     "amd64",
@@ -31,7 +31,7 @@
     },
     {
       "ref": "bazel://pkgs/core/shims:shims_nix",
-      "note": "thin make and pkg shims over Bazel and Nix",
+      "note": "the make shim: every step is a job on the host's farmd (pkg is daemonarchy-pkg, a //:world member)",
       "default": true
     },
     {

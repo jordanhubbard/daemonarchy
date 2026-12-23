@@ -3,17 +3,15 @@ load("//build/rules:pkg.bzl", "daemonarchy_pkg")
 
 package(default_visibility = ["//visibility:public"])
 
-# First real Daemonarchy component packaged through the unified monorepo Nix pipeline:
-# the 1.7 end-user `make` and `pkg` shims (see docs/make-pkg-shims.md).
+# First real Daemonarchy component packaged through the unified monorepo Nix pipeline: the 1.7 end-user `make` shim (see
+# docs/make-pkg-shims.md). `pkg` is no longer here: it is daemonarchy-pkg (//pkgs/sysutils/daemonarchy-pkg/dnix, `usr/bin/pkg` in //:world),
+# which changes the system only as a dinst-pkg job on the host's farmd. The old Nix shell shim (overlay-1.7/usr/sbin/pkg) is not packaged:
+# /usr/sbin comes before /usr/bin in root's PATH and it would shadow the real one.
 daemonarchy_pkg(
     name = "shims_pkg",
-    aliases = [
-        "make",
-        "pkg",
-    ],
+    aliases = ["make"],
     files = {
         "//system/farmd-cpp:make": "usr/bin:0555",   # the C++ make shim: every step is a job on the host's farmd
-        "//:overlay-1.7/usr/sbin/pkg": "usr/sbin:0555",
     },
     origin = "pkgs/core/shims",
     owner = "package-engine",
