@@ -257,7 +257,7 @@ void Farm::recover() {
 
 // A task recorded as running: re-adopt it if the very same process is alive, else settle it from its exit file.
 void Farm::reconcile(const TaskPtr& t) {
-  if (t->pid > 0 && !t->proc_start.empty() && proc_start(t->pid) == t->proc_start) {
+  if (t->pid > 0 && !t->proc_start.empty() && proc_start_matches(t->pid, t->proc_start)) {
     auto rt = std::make_shared<Runtime>();
     rt->pid = t->pid; rt->adopted = true;
     rt_[t->id] = rt;

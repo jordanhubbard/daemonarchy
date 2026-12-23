@@ -93,6 +93,16 @@ there: its copy of the job stayed `running` at the same epoch, because gossip co
 rolled out as 1.7.7, convergence checked). The mDNS announcer could not start where another service already holds port 5353, so the real
 configuration uses seeds; the launcher rolled the unhealthy release back by itself, which is the rollback feature working.
 
+## A clock step made farmd lose a live task
+
+During the 1.7.8 roll the safety check of `fleet update --now` stopped on `arm64-cxw`: running tasks before 1, after 0 (`lost: process gone and
+exit status unknown after restart`), while the task's Bazel and wrapper processes were still running. farmd identifies a process across a restart
+by its start time, and on FreeBSD that was the wall-clock start. The VM's clock had been stepped forward about eight minutes after the task started
+(the recorded start was 12:34:35, the same live process then reported 12:42:43, after the host had been off the network), so a healthy process
+looked like a different one. The identity is now the start relative to boot, which a clock step does not move, and the older recorded form is still
+accepted so tasks started by an earlier farmd are adopted across the update. Only a task already recorded in the old form when a step happens can
+still be lost, which is what happened here.
+
 ## A worker host lost during the run
 
 At 12:45 the Mac that hosts two of the aarch64 VMs (`cxw` and `cxw2`) fell off the network (ssh timed out; ping 50% loss at 370 ms), taking both

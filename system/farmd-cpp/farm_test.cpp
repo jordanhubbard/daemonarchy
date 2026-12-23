@@ -314,6 +314,15 @@ TEST(metrics_count_a_task_cancelled_while_queued_as_a_wait_not_a_run) {
   CHECK(m.find("farmd_task_run_seconds_count{kind=\"echo\"}") == std::string::npos);
 }
 
+TEST(a_process_is_recognised_by_its_start_and_not_by_a_pid_alone) {
+  std::string mine = proc_start(getpid());
+  CHECK(!mine.empty());
+  CHECK(proc_start_matches(getpid(), mine));
+  CHECK(!proc_start_matches(getpid(), mine + "9"));      // another start, same pid
+  CHECK(!proc_start_matches(getpid(), ""));
+  CHECK(!proc_start_matches(2147480000, mine));          // no such process
+}
+
 TEST(artifacts_url_when_shared_store_configured) {
   TmpDir td; UtilVar u;
   Json o = Json::object(); o["artifact_base_url"] = "https://store.example/results/";
