@@ -22,3 +22,4 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - validation tier B4 (tools/regression, #1118: build-only): aarch64 pending
 - validation tier B5 (tools/test, tests/include, tests/oclo, share/examples/tests, tools/diag, tools/bus_space, #1119: build-only): aarch64 pending
 - ports batch 1 (lzo2, zip, giflib, jbigkit, mpfr, mpc, libksba, npth, pcre, check, gsed): aarch64 pending
+- port_install PkgOutputInfo adapter, lzip reader, libidn2, gawk: aarch64 pending
