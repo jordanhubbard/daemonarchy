@@ -165,6 +165,8 @@ A host is a farm of one until it is told otherwise; joining is opt-in on both en
 3. **Use it.** `farmctl fleet status` lists the workers; `farmctl fleet submit [--arch A] KIND ARG...` places a job on the least loaded one; `farmctl fleet serve` serves the web page. Add `alpha` itself the same way if it should take jobs from the registry (its own socket is `unix:/var/run/farmd/farmd.sock`).
 4. **Leave.** `farmctl fleet leave beta` removes the entry (the node keeps running its jobs). To stop beta being reachable, rerun the setup script without `--listen` and `--force`. `farmctl fleet discover` still finds nodes that announce themselves over mDNS; it never edits the registry.
 
+Receipt, 2026-12-22: from a controller host with a temporary JSON registry in a scratch directory, `farmctl fleet join` added two real workers (the FreeBSD amd64 hosts msibsd and macdaemon, through the controller's tunnels to their running farmd; neither worker's config was touched or restarted) and wrote the registry with mode 0600; `fleet status` listed both (`util 0.35 running 1/2 accepting`, `util 0.08 running 0/4 accepting`); `fleet submit --worker macdaemon` reached that node, which refused the kind (`422 unknown_kind`: the workers' kind lists have no `echo`, so no job ran); `fleet leave msibsd` left only macdaemon in `fleet status`, and `leave macdaemon` emptied the registry (`{"workers":[]}`), which was then deleted. Joining makes no change on the worker.
+
 Tested by `//system/farmd-cpp:join_test`: a pair of real nodes on loopback joined, used through `fleet status` and `fleet submit`, one left, the unreachable node refused, tokens kept out of the file.
 
 ## The make shim
