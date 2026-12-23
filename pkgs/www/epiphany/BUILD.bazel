@@ -1,0 +1,39 @@
+# Epiphany (GNOME Web) 47.7 (meson): GTK4 and libadwaita browser on WebKitGTK 6.0; no unit tests.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "epiphany",
+    build_system = "meson",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/www/epiphany/src"
+mkdir -p "$TMPDIR/pc"
+printf 'Name: zlib\nDescription: zlib in base\nVersion: 1.3.1\nLibs: -lz\n' > "$TMPDIR/pc/zlib.pc"
+printf 'Name: libarchive\nDescription: libarchive in base\nVersion: 3.8.11\nLibs: -larchive\n' > "$TMPDIR/pc/libarchive.pc"
+export PKG_CONFIG_PATH="$TMPDIR/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+for d in $(echo "$DEP_ROOTS" | tr ':' ' '); do [ -d "$d/usr/include/gsettings-desktop-schemas" ] && CFLAGS="${CFLAGS:-} -I$(cd "$d/usr/include/gsettings-desktop-schemas" && pwd)"; done; export CFLAGS
+meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload -Db_lundef=false -Dunit_tests=disabled
+ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
+DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "www/epiphany",
+    owner = "desktop",
+    pname = "epiphany",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "47.7",
+    deps = ["//pkgs/devel/glib20:glib20", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/libffi:libffi", "//pkgs/graphics/cairo:cairo", "//pkgs/x11-toolkits/pango:pango", "//pkgs/graphics/gdk-pixbuf:gdk-pixbuf", "//pkgs/graphics/graphene:graphene", "//pkgs/print/harfbuzz:harfbuzz", "//pkgs/converters/fribidi:fribidi", "//pkgs/print/freetype2:freetype2", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/graphics/png:png", "//pkgs/graphics/jpeg-turbo:jpeg-turbo", "//pkgs/graphics/libepoxy:libepoxy", "//pkgs/graphics/wayland:wayland", "//pkgs/graphics/wayland-protocols:wayland-protocols", "//pkgs/x11/libxkbcommon:libxkbcommon", "//pkgs/graphics/mesa:mesa", "//pkgs/graphics/libglvnd:libglvnd", "//pkgs/graphics/libdrm:libdrm", "//pkgs/x11/pixman:pixman", "//pkgs/textproc/expat2:expat2", "//pkgs/devel/libepoll-shim:libepoll-shim", "//pkgs/devel/evdev-proto:evdev-proto", "//pkgs/devel/libudev-devd:libudev-devd", "//pkgs/devel/libpciaccess:libpciaccess", "//pkgs/toolchain/llvm-libs:llvm-libs", "//pkgs/graphics/librsvg2:librsvg2", "//pkgs/textproc/libxml2:libxml2", "//pkgs/multimedia/dav1d:dav1d", "//pkgs/accessibility/at-spi2-core:at-spi2-core", "//pkgs/devel/dbus:dbus", "//pkgs/x11-toolkits/gtk40:gtk40", "//pkgs/devel/libsoup3:libsoup3", "//pkgs/dns/libpsl:libpsl", "//pkgs/devel/icu:icu", "//pkgs/www/nghttp2:nghttp2", "//pkgs/net/glib-networking:glib-networking", "//pkgs/devel/libsysinfo:libsysinfo", "//pkgs/security/libsecret:libsecret", "//pkgs/security/libgcrypt:libgcrypt", "//pkgs/security/libgpg-error:libgpg-error", "//pkgs/security/libtasn1:libtasn1", "//pkgs/textproc/hyphen:hyphen", "//pkgs/devel/woff2:woff2", "//pkgs/graphics/libavif:libavif", "//pkgs/textproc/enchant2:enchant2", "//pkgs/graphics/libjxl:libjxl", "//pkgs/graphics/lcms2:lcms2", "//pkgs/graphics/webp:webp", "//pkgs/devel/libsqlite3:root", "//pkgs/textproc/libxslt:libxslt", "//pkgs/archivers/brotli:brotli", "//pkgs/devel/highway:highway", "//pkgs/www/webkit2-gtk41:webkit2-gtk60", "//pkgs/x11-toolkits/libadwaita:libadwaita", "//pkgs/devel/appstream:appstream", "//pkgs/devel/json-glib:json-glib", "//pkgs/security/gcr:gcr", "//pkgs/deskutils/libportal:libportal", "//pkgs/security/nettle:nettle", "//pkgs/math/gmp:gmp", "//pkgs/security/p11-kit:p11-kit", "//pkgs/devel/gsettings-desktop-schemas:gsettings-desktop-schemas", "//pkgs/misc/iso-codes:iso-codes", "//pkgs/ftp/curl:curl", "//pkgs/textproc/libxmlb:libxmlb", "//pkgs/textproc/libfyaml:libfyaml", "//pkgs/databases/lmdb:lmdb", "//pkgs/textproc/snowballstemmer:snowballstemmer", "//pkgs/security/openssl:root", "//pkgs/devel/libzstd:root", "//pkgs/x11-toolkits/gtk4-layer-shell:gtk4-layer-shell"],
+)

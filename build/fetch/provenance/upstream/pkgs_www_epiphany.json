@@ -1,0 +1,13 @@
+{
+ "url": "https://download.gnome.org/sources/epiphany/47/epiphany-47.7.tar.xz",
+ "version": "47.7",
+ "license": "GPL-3.0-or-later",
+ "origin": "www/epiphany",
+ "package": "//pkgs/www/epiphany",
+ "tarball_sha256": "6bbdef91e67883f57b6d6de2f5443f6a3a4fc7033d87c9f26d445cfbca074e32",
+ "imported_patches": [
+  "patches/patch-lib_ephy-sync-utils.c"
+ ],
+ "result_digest": "3108f24c6b20b3fada21f2bef6c6bcd08a33c95e37a3cc354a25e7ab3cdb1dd8",
+ "dropped_build_files": []
+}
