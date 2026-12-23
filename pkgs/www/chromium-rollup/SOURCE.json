@@ -2,13 +2,14 @@
  "kind": "tarball",
  "url": "https://github.com/rollup/rollup/archive/refs/tags/v4.60.4.tar.gz",
  "sha256": "c129324ecef83a1c4d829c8b876751c72a6fa2dfe707f32f0b55c311cf29ee91",
- "strip_prefix": "rollup-4.60.4/rust",
+ "strip_prefix": "rollup-4.60.4",
  "version": "4.60.4",
  "license": "MIT",
  "origin": "www/chromium",
  "patch_strip": 0,
  "patches": [],
- "result_digest": "6dc4e9e4533202bfefcccb3b6cc35c02674e3cfbef58007700922154d945ff87",
+ "result_digest": "a873c28765e6ea1d1d9296d6277e33b92db724ad2750c74cbf1fca23f482be72",
  "bazel_archive": true,
- "cargo_vendor": true
+ "cargo_vendor": true,
+ "cargo_lock": "rust/Cargo.lock"
 }

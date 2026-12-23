@@ -68,8 +68,8 @@ RT=
 for f in $SRCS; do case $f in */chromium-rollup/archive.tar.gz) RT="$here/$f" ;; esac; done
 [ -n "$RT" ] || { echo "rollup archive not found" >&2; exit 1; }
 mkdir -p "$TMPDIR/rr" && tar -xzf "$RT" -C "$TMPDIR/rr"
-mkdir -p "$TMPDIR/rr/tree/.cargo"
-cat > "$TMPDIR/rr/tree/.cargo/config.toml" <<CFG
+mkdir -p "$TMPDIR/rr/tree/rust/.cargo"
+cat > "$TMPDIR/rr/tree/rust/.cargo/config.toml" <<CFG
 [source.crates-io]
 replace-with = "vendored-sources"
 [source.vendored-sources]
@@ -77,7 +77,7 @@ directory = "$TMPDIR/rr/vendor"
 [net]
 offline = true
 CFG
-(cd "$TMPDIR/rr/tree" && CARGO_HOME="$TMPDIR/rr/cargo" CARGO_TARGET_DIR="$TMPDIR/rr/target" env -u LD_LIBRARY_PATH cargo build --release --offline --locked -j "${JOBS:-8}") >>"$LOG" 2>&1 || fail
+(cd "$TMPDIR/rr/tree/rust" && CARGO_HOME="$TMPDIR/rr/cargo" CARGO_TARGET_DIR="$TMPDIR/rr/target" env -u LD_LIBRARY_PATH cargo build --release --offline --locked -j "${JOBS:-8}") >>"$LOG" 2>&1 || fail
 RN="$W/third_party/devtools-frontend/src/node_modules/@rollup/rollup-freebsd"
 mkdir -p "$RN" && cp "$TMPDIR/rr/target/release/libbindings_napi.so" "$RN/rollup.freebsd.node" && echo '{ "main": "./rollup.freebsd.node" }' > "$RN/package.json"
 # esbuild's npm wrapper around the system esbuild binary
