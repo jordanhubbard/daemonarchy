@@ -4,6 +4,9 @@
 // directory when every node that held the job is gone.
 #include <unistd.h>
 
+#include <cstdio>
+#include <cstdlib>
+
 #include <chrono>
 #include <fstream>
 #include <memory>
@@ -15,6 +18,7 @@
 #include "client.hpp"
 #include "fake_s3.hpp"
 #include "http.hpp"
+#include "mdns.hpp"
 #include "mesh.hpp"
 #include "testutil.hpp"
 
@@ -32,13 +36,14 @@ struct Node {
   std::string url;
   int port = 0;
   Node(const std::string& n, const std::vector<std::string>& seeds, const std::string& checkpoint = "", const std::string& state = "",
-       std::shared_ptr<CheckpointSink> sink = nullptr) : name(n) {
+       std::shared_ptr<CheckpointSink> sink = nullptr, const MdnsOptions* mdns = nullptr) : name(n) {
     farm.reset(new Farm(make_cfg((state.empty() ? td.path : state) + "/s")));
     farm->set_auth_open(true);
     farm->start_loop();
     serve();
     url = "http://127.0.0.1:" + std::to_string(port);
     mo.self = n; mo.endpoint = url; mo.state_dir = (state.empty() ? td.path : state) + "/s"; mo.checkpoint_dir = checkpoint; mo.sink = sink; mo.seeds = seeds;
+    if (mdns) { mo.mdns = true; mo.mdns_opt = *mdns; mo.mdns_interval = 0.3; }
     mo.interval = 0.1; mo.suspect_after = 0.4; mo.dead_after = 0.9; mo.replicas = 2;
     mesh.reset(new Mesh(mo));
     farm->set_mesh(mesh.get());
@@ -163,6 +168,79 @@ TEST(a_checkpoint_directory_recovers_a_job_when_every_node_that_held_it_is_gone)
   CHECK_EQ(r.get("owner").str(), std::string("delta"));
   CHECK(r.get("epoch").as_int() >= 2);
   CHECK_EQ(count_lines(marker, "end"), 1);
+}
+
+// The real farmctl binary against a live mesh, when its path is given in FARMCTL (Bazel sets it; run by hand otherwise).
+std::string run_cmd(const std::string& cmd) {
+  std::string out;
+  FILE* f = popen((cmd + " 2>&1").c_str(), "r");
+  if (!f) return out;
+  char b[4096];
+  size_t n;
+  while ((n = fread(b, 1, sizeof b, f)) > 0) out.append(b, n);
+  pclose(f);
+  return out;
+}
+
+TEST(farmctl_shows_the_mesh_and_submits_a_job_to_it) {
+  const char* bin = getenv("FARMCTL");
+  if (!bin) return;
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive"; }));
+  bool has_mesh = false;
+  for (const auto& f : a.get("/v1/capabilities").get("features").arr()) has_mesh = has_mesh || f.str() == "mesh";
+  CHECK(has_mesh);                               // the fleet page shows a mesh column for nodes that say so
+  std::string ctl = std::string(bin) + " --endpoint " + a.url;
+  std::string members = run_cmd(ctl + " mesh members");
+  CHECK(members.find("self alpha") != std::string::npos);
+  CHECK(members.find("beta") != std::string::npos && members.find("alive") != std::string::npos);
+  TmpDir shared;
+  std::string marker = shared.path + "/m";
+  std::string sub = run_cmd(ctl + " mesh submit --key jc1 --retries 1 sh 'echo ran >> " + marker + "'");
+  CHECK(sub.find("jc1 owner alpha epoch 1") != std::string::npos);
+  CHECK(wait_for([&] { return job_state(a, "jc1") == "succeeded"; }, 20));
+  std::string jobs = run_cmd(ctl + " mesh jobs");
+  CHECK(jobs.find("jc1") != std::string::npos && jobs.find("succeeded") != std::string::npos);
+  CHECK(run_cmd(ctl + " --json mesh job jc1").find("\"key\":\"jc1\"") != std::string::npos);
+  CHECK(run_cmd(ctl + " mesh jobs --local").find("jc1") != std::string::npos);
+  CHECK_EQ(count_lines(marker, "ran"), 1);
+}
+
+TEST(a_node_with_no_seeds_joins_the_mesh_through_mdns) {
+  MdnsOptions mo;
+  mo.group = "127.0.0.1";                       // unicast on loopback: what the mDNS tests use instead of the multicast group
+  mo.port = 36000 + (getpid() % 2000);
+  Node a("alpha", {});
+  MdnsAnnouncer ann;
+  MdnsService svc;
+  svc.instance = "alpha"; svc.host = "alpha.local"; svc.port = a.port; svc.addresses = {"127.0.0.1"};
+  std::string err;
+  CHECK(ann.start(mo, svc, &err));
+  Node b("beta", {}, "", "", nullptr, &mo);      // no seeds: only the mDNS browse can lead it to alpha
+  CHECK(wait_for([&] { return b.state_of("alpha") == "alive"; }, 20));
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive"; }, 20));   // alpha learned of beta from beta's gossip
+  CHECK(b.farm->metrics().find("farmd_mesh_discovered_total 1") != std::string::npos);
+  // a job submitted on beta is replicated to alpha: the mDNS-found peer is a full member, not just a name
+  Json rec = b.post("/v1/mesh/jobs", sh_job("true", "jm1"));
+  CHECK_EQ(rec.get("owner").str(), std::string("beta"));
+  CHECK(wait_for([&] { return a.get("/v1/mesh/jobs/jm1").get("record").get("key").str() == "jm1"; }, 20));
+  ann.stop();
+}
+
+TEST(a_replica_that_missed_the_final_state_catches_up_at_the_same_epoch) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive" && b.state_of("alpha") == "alive"; }));
+  a.post("/v1/mesh/jobs", sh_job("sleep 2", "jr1"));
+  CHECK(wait_for([&] { return b.get("/v1/mesh/jobs/jr1").get("record").get("key").str() == "jr1"; }));
+  b.partition();                                  // beta stops hearing anything while the job finishes on alpha
+  CHECK(wait_for([&] { return job_state(a, "jr1") == "succeeded"; }, 20));
+  CHECK(job_state(b, "jr1") != "succeeded");
+  b.heal();
+  // same owner, same epoch: only the later update time tells beta its record is stale
+  CHECK(wait_for([&] { return job_state(b, "jr1") == "succeeded"; }, 20));
+  CHECK_EQ(b.get("/v1/mesh/jobs/jr1").get("record").get("epoch").as_int(), 1LL);
 }
 
 TEST(mesh_metrics_show_membership_a_dead_peer_and_the_takeover) {

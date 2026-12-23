@@ -257,7 +257,7 @@ void Farm::recover() {
 
 // A task recorded as running: re-adopt it if the very same process is alive, else settle it from its exit file.
 void Farm::reconcile(const TaskPtr& t) {
-  if (t->pid > 0 && !t->proc_start.empty() && proc_start(t->pid) == t->proc_start) {
+  if (t->pid > 0 && !t->proc_start.empty() && proc_start_matches(t->pid, t->proc_start)) {
     auto rt = std::make_shared<Runtime>();
     rt->pid = t->pid; rt->adopted = true;
     rt_[t->id] = rt;
@@ -670,8 +670,10 @@ Json Farm::capabilities(const Client& c) {
   for (const char* f : {"tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics", "openapi",
                         "readiness", "adopt-on-restart"})
     feat.push(f);
+  if (mesh_) feat.push("mesh");
   if (updater_ && updater_->enabled()) {
     feat.push("update-push");
+    feat.push("update-apply-now");
     if (!cfg_.update.url.empty()) feat.push("update-pull");
     if (!cfg_.update.allowed_signers.empty() || !cfg_.update.pinned_digests.empty()) feat.push("update-verify");
   }

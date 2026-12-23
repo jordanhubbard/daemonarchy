@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals BUILD-002 and CACHE-001
-- **Completion / archival evidence:** `system/farmd-cpp/mesh_test.cpp` (6 scenarios on real nodes over loopback, 6 of 6 on two runs); not yet run across hosts or on FreeBSD; the Azure sink and mDNS seeding below are open; the S3 sink is in (`s3_test`, 8 of 8, and 8 of 8 `mesh_test`)
+- **Completion / archival evidence:** `system/farmd-cpp/mesh_test.cpp` (6 scenarios on real nodes over loopback, 6 of 6 on two runs); not yet run across hosts or on FreeBSD; the Azure sink and mDNS seeding below are open; the S3 sink is in (`s3_test`, 8 of 8, and `mesh_test` 11 of 11 with mDNS seeding, metrics and `farmctl`)
 - **Method:** reading `farm.cpp`, `fleet.cpp`, `fleet_job.cpp` and `mdns.cpp` on 2026-12-23 after the 03:00 reboot of the coding host killed the orchestrator; code in `mesh.hpp`, `mesh.cpp`
 - **Related:** [farm service](farm-service.md), [remote execution](remote-execution.md), [build farm](build-farm.md)
 
@@ -54,6 +54,32 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
   `AWS_SECRET_ACCESS_KEY`), never from the config. The bucket and a user limited to it (list on the bucket; get, put and delete on its objects) have to
   exist; creating them is meant to be data too, see [resource provisioning](resource-provisioning.md).
 
+- **Finding peers over mDNS.** With `mesh.mdns = true` a background thread browses `_farmd._tcp` every `mesh.mdns_interval` seconds (default 10)
+  and feeds what it finds into the seed list gossip already uses, so on a LAN a node needs no configured seeds; a found peer becomes a full member
+  by gossip. It uses the top-level `mdns` group and port. `farmd_mesh_discovered_total` counts what it found.
+- **Looking at the mesh.** `farmctl mesh members` (every peer, its state and age as this node sees it), `mesh jobs [--local]` (the merged ledger),
+  `mesh job KEY`, `mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] KIND [ARG...]` and `mesh cancel KEY`.
+
+## Observability (`/v1/metrics`)
+
+Prometheus text on every node, with or without the mesh. Per task kind: `farmd_task_run_seconds` and `farmd_task_wait_seconds` histograms
+(buckets 1, 10, 60, 300, 900, 3600, 14400 s), `farmd_tasks_finished_total{kind,state}`, `farmd_task_cpu_seconds_total{kind,mode}`,
+`farmd_tasks_by_kind{kind,state}` and `farmd_oldest_task_age_seconds{state}` (what is running or waiting now, and how long). Process-wide:
+`farmd_lease_expired_total`, `farmd_tasks_adopted_total` (tasks a restart re-adopted) and `farmd_tasks_lost_total`. With the mesh:
+`farmd_mesh_members{state}`, `farmd_mesh_jobs{state}`, `farmd_mesh_jobs_owned`, `farmd_mesh_jobs_replicated`, `farmd_mesh_epoch_max`, gossip,
+replication, takeover and refused-claim counters, and the checkpoint queue (`..._checkpoint_pending`, `_writes_total`, `_failures_total`,
+`_last_success_age_seconds`). Counters are per process, so a restart starts them at zero; tasks already on disk at start are history, not counted.
+`scripts/fleet/o13y-scrape.sh` records every worker's output (and the cache's) over time.
+
+## Rolling updates that keep a build running
+
+`farmctl update push BUNDLE --version V` installs when the node is idle, which on a busy farm means after the build. With `--now` (and
+`fleet update --now`, one worker at a time) the release is installed at once and farmd restarts; the running tasks are re-adopted by the new
+process (`shutdown_tasks=keep`, verified on FreeBSD workers: `task.adopted`, the build never stopped). It is refused on a node that would
+stop its tasks. `fleet update --now` checks, node by node, that as many tasks are running after it comes back as before and stops at the first
+that is not. A farmd older than the feature ignores `--now` and drains instead, so the first hop to a farm that lacks it is the idle-install path.
+
+
 ## Safety, and what it rests on
 
 An attempt is fenced by its lease (`RetryOptions::fence` in `fleet_job.hpp`): a worker kills an attempt nobody heartbeats, so a
@@ -78,9 +104,9 @@ requests against a real server (done once against a self-hosted server).
 1. **Azure Blob sink**, for the planned Azure run (AWS runs through the S3 sink with its endpoint; untested against AWS itself). A store that
    is down when a node starts leaves it with only its own state directory and its peers' replicas until the next restart; the node does not
    re-read the store later. The same node-choice rule for the build cache host is also open. Finished jobs are never removed from the store.
-2. **mDNS seeding** of the mesh (seeds are configured endpoints).
-3. **Peer authentication:** peers use the configured token and the existing TLS and mutual TLS; there is no per-node identity yet.
-4. **`farmctl`** commands over the mesh (`mesh members`, `mesh submit`, `mesh jobs`) and the fleet page's mesh view.
-5. **Remote execution (Buildbarn) membership** is still the pool controller of [remote execution](remote-execution.md); it should read the
+2. **Peer authentication:** peers use the configured token and the existing TLS and mutual TLS; there is no per-node identity yet.
+3. **The fleet page's mesh view** (the command line has `farmctl mesh`).
+4. **Remote execution (Buildbarn) membership** is still the pool controller of [remote execution](remote-execution.md); it should read the
    mesh member table rather than keep its own registry.
-6. Verified on one host over loopback only: not across machines, not on FreeBSD or aarch64 FreeBSD.
+5. Verified over loopback and, for restart and re-adoption, on FreeBSD workers; the mesh itself has not yet run across machines or on FreeBSD,
+   and the rc.d script's `service farmd restart` holds the invoking session open (see [the world-build run](farm-world-build-2026-12-23.md)).

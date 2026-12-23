@@ -116,6 +116,30 @@ Json query_worker(const WorkerEntry& w, int timeout_s, bool detail = false) {
     o["os"] = caps.body.get("os"); o["arch"] = caps.body.get("arch"); o["node"] = caps.body.get("node");
     o["version"] = caps.body.get("farmd_version");
     o["resources"] = caps.body.get("resources");
+    bool has_mesh = false;
+    for (const auto& f : caps.body.get("features").arr()) has_mesh = has_mesh || f.str() == "mesh";
+    if (has_mesh) {   // the node's own view of the mesh: peers by liveness and the jobs it owns
+      Json m = Json::object();
+      Reply mem = c.call("GET", "/v1/mesh/members");
+      if (mem.ok()) {
+        long long alive = 0, suspect = 0, dead = 0;
+        for (const auto& p : mem.body.get("members").arr()) {
+          if (p.get("name").str() == mem.body.get("self").str()) continue;
+          std::string s = p.get("state").str();
+          if (s == "alive") ++alive; else if (s == "suspect") ++suspect; else ++dead;
+        }
+        m["alive"] = alive; m["suspect"] = suspect; m["dead"] = dead;
+        Reply jb = c.call("GET", "/v1/mesh/jobs?local=1");
+        long long owned = 0;
+        if (jb.ok())
+          for (const auto& j : jb.body.get("jobs").arr()) {
+            std::string st2 = j.get("state").str();
+            if (j.get("owner").str() == mem.body.get("self").str() && st2 != "succeeded" && st2 != "failed" && st2 != "cancelled" && st2 != "retries-exhausted") ++owned;
+          }
+        m["owned"] = owned;
+        o["mesh"] = m;
+      }
+    }
     if (detail) {
       Json cj = Json::object();
       cj["kinds"] = Json::array();

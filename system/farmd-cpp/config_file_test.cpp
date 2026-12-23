@@ -99,6 +99,13 @@ TEST(mesh_checkpoint_config_names_an_s3_server_and_key_files_only) {
   CHECK(farmd::Config::from_json(j, {}, &d, &e));
   CHECK_EQ(d.mesh.checkpoint.bucket, std::string("b"));
   CHECK_EQ(d.mesh.checkpoint.region, std::string("us-east-1"));
+  // mDNS seeding of the mesh
+  CHECK(lua(R"(return { node = "w1", listen = "127.0.0.1:0", mesh = { enabled = true, mdns = true, mdns_interval = 5 } })", &j, &e));
+  farmd::Config md;
+  CHECK(farmd::Config::from_json(j, {}, &md, &e));
+  CHECK(md.mesh.mdns);
+  CHECK_EQ(md.mesh.mdns_interval, 5.0);
+  CHECK(!d.mesh.mdns);                          // off unless asked for
   // no bucket, no endpoint, or another kind is refused rather than guessed
   CHECK(lua(R"(return { node = "w1", listen = "127.0.0.1:0", mesh = { enabled = true, checkpoint = { endpoint = "http://h:1" } } })", &j, &e));
   farmd::Config nb;

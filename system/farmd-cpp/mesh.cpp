@@ -59,6 +59,11 @@ bool valid_key(const std::string& k) {
   return k[0] != '.';
 }
 long long epoch_of(const Json& r) { return r.get("epoch").as_int(0); }
+// A peer's digest entry against our record: a higher epoch, or the same epoch updated later (a replica that missed the final state).
+bool digest_newer(const Json& d, const Json& rec) {
+  if (d.get("epoch").as_int() != epoch_of(rec)) return d.get("epoch").as_int() > epoch_of(rec);
+  return d.get("updated").as_double() > rec.get("updated").as_double();
+}
 // Which of two records for the same job is newer: higher epoch, then later update.
 bool newer(const Json& a, const Json& b) {
   if (epoch_of(a) != epoch_of(b)) return epoch_of(a) > epoch_of(b);
@@ -87,8 +92,28 @@ std::string Mesh::token() const {
   return s;
 }
 
+void Mesh::discover_loop() {
+  while (!stopping_) {
+    std::string err;
+    auto found = mdns_browse(o_.mdns_opt, 0.7, &err);
+    {
+      Lock g(mu_);
+      std::string scheme = o_.endpoint.rfind("https://", 0) == 0 ? "https://" : "http://";
+      for (const auto& f : found) {
+        if (f.address.empty() || f.port <= 0 || f.instance == o_.self) continue;
+        std::string ep = scheme + f.address + ":" + std::to_string(f.port);
+        if (ep == o_.endpoint) continue;
+        if (discovered_.insert(ep).second) { ++discovered_total_; log_event("mesh.discovered", Json(Json::Obj{{"endpoint", Json(ep)}, {"instance", Json(f.instance)}})); }
+      }
+    }
+    double end = mono() + o_.mdns_interval;
+    while (!stopping_ && mono() < end) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
+}
+
 void Mesh::start() {
   if (loop_.joinable()) return;
+  if (o_.mdns && !disc_.joinable()) disc_ = std::thread([this] { discover_loop(); });
   loop_ = std::thread([this] {
     while (!stopping_) {
       tick();
@@ -100,6 +125,7 @@ void Mesh::start() {
 
 void Mesh::stop() {
   stopping_ = true;
+  if (disc_.joinable() && std::this_thread::get_id() != disc_.get_id()) disc_.join();
   if (writer_.joinable()) {
     flush_checkpoints(3);                       // best effort: the last records of this node's jobs reach the store before it goes
     { std::lock_guard<std::mutex> g(wmu_); wstop_ = true; }
@@ -159,7 +185,7 @@ Json Mesh::digest_locked() {
   for (const auto& kv : jobs_) {
     const Json& r = kv.second;
     Json e = Json::object();
-    e["key"] = r.get("key"); e["epoch"] = r.get("epoch"); e["owner"] = r.get("owner"); e["state"] = r.get("state"); e["replicas"] = r.get("replicas");
+    e["key"] = r.get("key"); e["epoch"] = r.get("epoch"); e["updated"] = r.get("updated"); e["owner"] = r.get("owner"); e["state"] = r.get("state"); e["replicas"] = r.get("replicas");
     d.push(e);
   }
   return d;
@@ -193,7 +219,7 @@ Json Mesh::gossip(const Json& in) {
       auto it = jobs_.find(key);
       bool im_replica = false;
       for (const auto& r : d.get("replicas").arr()) im_replica = im_replica || r.str() == o_.self;
-      if ((it == jobs_.end() && im_replica) || (it != jobs_.end() && d.get("epoch").as_int() > epoch_of(it->second))) pulls.push_back({key, ep});
+      if ((it == jobs_.end() && im_replica) || (it != jobs_.end() && digest_newer(d, it->second))) pulls.push_back({key, ep});
     }
     reply["from"] = member_json(members_[o_.self]);
     Json ms = Json::array();
@@ -233,7 +259,7 @@ void Mesh::gossip_one(const std::string& name, const std::string& endpoint) {
       auto it = jobs_.find(key);
       bool im_replica = false;
       for (const auto& rr : d.get("replicas").arr()) im_replica = im_replica || rr.str() == o_.self;
-      if ((it == jobs_.end() && im_replica) || (it != jobs_.end() && d.get("epoch").as_int() > epoch_of(it->second))) pulls.push_back({key, endpoint});
+      if ((it == jobs_.end() && im_replica) || (it != jobs_.end() && digest_newer(d, it->second))) pulls.push_back({key, endpoint});
     }
   }
   for (const auto& p : pulls) pull_job(p.second, p.first);
@@ -260,6 +286,7 @@ void Mesh::tick() {
       if (kv.first != o_.self && !kv.second.endpoint.empty()) targets.push_back({kv.first, kv.second.endpoint});
     }
     for (const auto& s : o_.seeds) if (!known.count(s) && s != o_.endpoint) targets.push_back({"", s});
+    for (const auto& s : discovered_) if (!known.count(s) && s != o_.endpoint) targets.push_back({"", s});
   }
   std::vector<std::thread> ts;
   for (const auto& t : targets) ts.emplace_back([this, t] { gossip_one(t.first, t.second); });
@@ -761,6 +788,7 @@ std::string Mesh::metrics() {
     << "\n# TYPE farmd_mesh_replicate_acks_total counter\nfarmd_mesh_replicate_acks_total " << repl_acks_.load()
     << "\n# TYPE farmd_mesh_replicate_failures_total counter\nfarmd_mesh_replicate_failures_total " << repl_failures_.load()
     << "\n# TYPE farmd_mesh_takeovers_total counter\nfarmd_mesh_takeovers_total " << takeovers_.load()
+    << "\n# TYPE farmd_mesh_discovered_total counter\nfarmd_mesh_discovered_total " << discovered_total_.load()
     << "\n# TYPE farmd_mesh_claims_refused_total counter\nfarmd_mesh_claims_refused_total " << claims_refused_.load() << "\n";
   if (o_.sink)
     m << "# TYPE farmd_mesh_checkpoint_pending gauge\nfarmd_mesh_checkpoint_pending " << pending

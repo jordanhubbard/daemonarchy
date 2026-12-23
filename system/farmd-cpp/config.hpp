@@ -49,6 +49,8 @@ struct MeshConfig {
     std::string endpoint, bucket, prefix, region = "us-east-1", access_key_file, secret_key_file;
   } checkpoint;
   std::vector<std::string> seeds;              // peer endpoints to start gossiping with
+  bool mdns = false;                           // also find peers by browsing _farmd._tcp (uses the top-level mdns group and port)
+  double mdns_interval = 10;
   double interval = 1.0, suspect_after = 5.0, dead_after = 15.0;
   int replicas = 2;
 };

@@ -104,7 +104,7 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
       if (m == "GET" && path == "/v1/update") return json_response(200, up->state());
       if (m == "POST" && path == "/v1/update/check") return json_response(200, up->check_now());
       if (m == "POST" && path == "/v1/update/push") {
-        Json r = up->push(rq.body, rq.header("x-farmd-version"), rq.header("x-farmd-signature"));
+        Json r = up->push(rq.body, rq.header("x-farmd-version"), rq.header("x-farmd-signature"), rq.header("x-farmd-apply") == "now");
         return json_response(r.get("result").str() == "error" || r.get("result").str() == "install failed" ? 422 : 200, r);
       }
       throw ApiError{404, "not_found", "no such endpoint"};

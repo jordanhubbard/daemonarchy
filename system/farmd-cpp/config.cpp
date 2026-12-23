@@ -102,6 +102,8 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
       if (k.endpoint.empty()) { if (err) *err = "mesh.checkpoint.endpoint is required (the S3 server's URL)"; return false; }
     }
     if (ms.get("seeds").is_array()) for (const auto& s : ms.get("seeds").arr()) c->mesh.seeds.push_back(s.str());
+    boolean_in(ms, "mdns", &c->mesh.mdns);
+    if (ms.has("mdns_interval")) c->mesh.mdns_interval = ms.get("mdns_interval").as_double(10);
     if (ms.has("interval")) c->mesh.interval = ms.get("interval").as_double(1.0);
     if (ms.has("suspect_after")) c->mesh.suspect_after = ms.get("suspect_after").as_double(5.0);
     if (ms.has("dead_after")) c->mesh.dead_after = ms.get("dead_after").as_double(15.0);

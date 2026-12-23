@@ -1,0 +1,118 @@
+# World builds on the farm workers, with the shared cache and farm observability (2026-12-23)
+
+- **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals BUILD-002 and CACHE-001
+- **Completion / archival evidence:** run 1 (`topup`, all seven workers, commit `c5e912580882`): the per-worker bazel logs and the scraped metrics, kept on the operator's host under `~/.local/share/farm-o13y/`; run 2 (`fill`) is recorded below when it ends. The runs are on a merge of the open pull requests, not on `main`.
+- **Method:** `farm.py run --farmd-only` submits each worker's share as a farmd task, with the shared Bazel cache on; `scripts/fleet/o13y-scrape.sh` records every worker's `/v1/metrics` and the cache's `/status` every 30 seconds; farmd is updated one worker at a time while the builds run.
+- **Related:** [farm mesh](farm-mesh.md), [build farm](build-farm.md), [remote execution](remote-execution.md), [farm service](farm-service.md)
+
+## Directive (operator, 2026-12-23)
+
+Address the farm agents' P2P gaps. Once the rename is done, start world builds using the farm workers exclusively with the global object store
+and Bazel caches on, and start performance monitoring through the farm's observability. Where it lacks something, add it and restart the farm
+agents one at a time, so the build keeps running while the roll-out and failover features are tested.
+
+## Setup
+
+Seven FreeBSD workers: amd64 `msibsd` (24 CPUs), `macdaemon` (16), `freebsd` (8), and four aarch64 VMs (`cxw`, `lyf`, `yowza`, `cxw2`). The Bazel
+cache is a bazel-remote on the file server (local disk, about 9 GB and one million objects at the start, no object-store backend and no endpoint
+metrics). The VMs reach it through their host: `10.0.2.2:9200` is the host's loopback, which a relay forwards to the cache.
+The target list is `labels(members, //:world)` plus the tests: 2,592 targets per ABI, dealt out by cost.
+
+## Run 1: `topup`, cache read and written (commit `c5e912580882`, before the fixes below)
+
+All seven workers ran a share as a farmd task; wall time 4,455 s, set by the slowest worker.
+
+| Worker | Targets | Seconds | Actions | Remote cache hits | Local actions |
+|---|---|---|---|---|---|
+| amd64 `msibsd` (24 CPUs) | 1,297 | 120 | 34,299 | 76.1% | 8,222 |
+| amd64 `macdaemon` (16) | 853 | 229 | 32,615 | 90.0% | 3,258 |
+| amd64 `freebsd` (8) | 442 | 4,451 | 30,741 | 45.7% | 16,694 |
+| arm64 `cxw` | 653 | 182 | 28,806 | 89.9% | 2,914 |
+| arm64 `cxw2` | 542 | 190 | 29,171 | 93.4% | 1,935 |
+| arm64 `lyf` | 854 | 329 | 32,257 | 90.4% | 3,105 |
+| arm64 `yowza` | 543 | 215 | 30,367 | 93.7% | 1,920 |
+
+Six of seven exited non-zero: the failures were the kernel module overlay and the test input of findings 4 and 5, both fixed afterwards.
+The 8-CPU `freebsd` worker built 16,694 actions itself because its share held actions the amd64 cache did not yet have, and so set the wall time.
+
+## What the run found
+
+1. **The driver fell back to ssh without saying so.** `farm.py` runs a share through farmd and, when `farmd` is unreachable, over ssh. A registry
+   whose endpoints had no tunnel made every worker take the ssh path, which bypasses farmd's admission control, leases and re-adoption. The
+   driver has `--farmd-only` now: a worker whose farmd cannot take the share fails the run.
+2. **Tunnel numbering.** The fleet monitor numbers its ssh tunnels by registry order, not by the registry's port plus 10000. Mapping by arithmetic
+   crossed two workers' submissions once. The run config is built by asking each tunnel for its node name (`/v1/capabilities`).
+3. **The arm64 VMs had no cache** (`Connection refused 10.0.2.2:9200`): no relay was running on their hosts. `scripts/fleet/cache-relay.py` is a
+   relay; on two hosts macOS's local-network privacy refused it (`No route to host` from the interpreter while `curl` worked), so those hosts use a
+   supervised `ssh -R` instead, which depends on the host that started it.
+4. **A regression of the driver regrouping ([the taxonomy](monorepo-taxonomy.md)):** `pkgs/drivers/systree.bzl` overlaid `pkgs/drivers` onto the
+   kernel source forest as `sys/modules`, so after the modules moved to `pkgs/drivers-*` and the existing categories, every module that names its
+   sources as `../../dev/x.c` from `modules/<name>` failed to link (twelve of them in one run). The overlay is now built from
+   `build/fetch/driver-classes.tsv`.
+5. **A regression of the retirement:** `tests/inputs.bzl` still named a retired test by a package-relative label, so `//tests:docs_lifecycle_py` did
+   not build.
+6. **`service farmd restart` holds the invoking session open.** The rc.d script starts `daemon(8)` without detaching its own standard streams; over
+   ssh the call never returns (a wrapper from the previous night's deploy was still waiting after 14 hours). The restart itself works.
+7. **Restart under load works.** Restarting farmd on `amd64-msibsd` in the middle of its build: the build's processes were untouched, the new farmd
+   logged `task.adopted` for the task, which went on running, and its uptime restarted from zero.
+8. **The idle-install update path does what it says and no more.** A pushed release waits for the node to be idle and drains it meanwhile (the node
+   rejects new work until the build ends). That is a safe roll-out and not a restart under load, so `--now` was added ([farm mesh](farm-mesh.md)); an
+   older farmd ignores it, so the first hop to 1.7.4 used the idle path.
+9. **Utilization.** The 24-CPU worker averaged 16% CPU over run 1 against about 40% on the others; its share is the largest and had the shortest
+   run, so most of that is idle time after it finished.
+
+## Rolling updates while the builds ran
+
+1. **Idle-install path (1.7.3 to 1.7.4, all seven workers).** `update push` queued 1.7.4 on every node; each drained, kept running its build task,
+   and, when that task ended, installed the release (`current -> releases/1.7.4`), restarted into it and accepted work again, unattended. The new
+   metrics were live on the first node that did (`msibsd`, `cxw`).
+2. **`--now` path (1.7.5 to 1.7.6, one amd64 and one aarch64 worker, each mid-build).** `farmctl fleet update --now` installed the release at
+   once. The build task kept its id and its Bazel process, the new farmd logged `task.adopted`, `farmd_tasks_adopted_total` read 1, and the command
+   checked that the number of running tasks was the same after the node came back (`running tasks before 1, after 1`). The first hop onto a
+   farmd that has the feature cannot use it: 1.7.4 predates `--now` and drains instead, so a farm adopts it with one idle-install hop.
+   The driver reported both runs as failed ("farmd did not take the run") because its blocking `farmctl task submit --wait` connection dropped
+   when farmd restarted; the tasks themselves went on. `farm.py` now submits without `--wait` and polls the run's `done` file, so a restart
+   is invisible to it.
+3. **Restart under load with the old farmd (1.7.3).** `service farmd restart` in the middle of a build re-adopted the task as well; only the
+   rc.d script's hung ssh session was wrong (finding 6).
+
+## Run 3: the whole amd64 world on one worker, after the fixes
+
+`amd64-msibsd` alone, `fill` (cache ignored on read), the full amd64 target list on the fixed tree: **2,314 s, exit 0, 45,499 actions, 20 of 20
+tests passed, no kernel module link failure.** farmd on that node was restarted twice during the run (the `--now` update and the mesh
+configuration); the task was re-adopted each time and the build never stopped.
+
+## The mesh on real hosts
+
+`amd64-msibsd` and `amd64-freebsd` run the mesh (farmd on the LAN address, peers by seed, checkpoints to the object store). A job submitted on
+`freebsd` and then abandoned (its farmd stopped and the job killed, as a lost host): `freebsd` went suspect after 5 s and dead after about 15 s;
+`msibsd` claimed the job at epoch 2 and ran it once to completion (`start`/`end` lines in the host logs: one `start` on `freebsd`, `start` and
+`end` on `msibsd`); the checkpoint bucket holds the epoch 1 and epoch 2 records. When `freebsd` came back it did not take the job back. Found
+there: its copy of the job stayed `running` at the same epoch, because gossip compared epochs only; digests now carry the update time (fixed,
+rolled out as 1.7.7, convergence checked). The mDNS announcer could not start where another service already holds port 5353, so the real
+configuration uses seeds; the launcher rolled the unhealthy release back by itself, which is the rollback feature working.
+
+## A clock step made farmd lose a live task
+
+During the 1.7.8 roll the safety check of `fleet update --now` stopped on `arm64-cxw`: running tasks before 1, after 0 (`lost: process gone and
+exit status unknown after restart`), while the task's Bazel and wrapper processes were still running. farmd identifies a process across a restart
+by its start time, and on FreeBSD that was the wall-clock start. The VM's clock had been stepped forward about eight minutes after the task started
+(the recorded start was 12:34:35, the same live process then reported 12:42:43, after the host had been off the network), so a healthy process
+looked like a different one. The identity is now the start relative to boot, which a clock step does not move, and the older recorded form is still
+accepted so tasks started by an earlier farmd are adopted across the update. Only a task already recorded in the old form when a step happens can
+still be lost, which is what happened here.
+
+## A worker host lost during the run
+
+At 12:45 the Mac that hosts two of the aarch64 VMs (`cxw` and `cxw2`) fell off the network (ssh timed out; ping 50% loss at 370 ms), taking both
+workers and their tunnels. Nothing in the static-partition driver reacts: `farm.py` waits on the lost worker's `done` file over ssh and keeps
+waiting, so one lost worker stalls the whole run, and the share it held is not built elsewhere. This is the gap the mesh and `fleet submit --retries`
+close (the lost task is resubmitted on another worker of the same ABI); `farm.py` is not on that path yet, and moving the world build onto supervised
+jobs is the next step.
+
+## Run 2: `fill`, cache ignored on read
+
+Six workers (the seventh was draining for its update), 2,592 targets per ABI, started at 11:51 on the merge of the fixes above (`08b0360ffa`).
+`msibsd` and `cxw` finished and updated themselves; `macdaemon`, `freebsd`, `lyf`, `yowza` were still building after an hour, `cxw2` was lost with its host.
+The per-worker results are in the report file the driver writes when the last share ends, which has not happened yet.

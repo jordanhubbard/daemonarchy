@@ -273,6 +273,8 @@ cc_test(
     name = "mesh_test",
     srcs = ["mesh_test.cpp", "fake_s3.hpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
+    data = [":farmctl"],
+    env = {"FARMCTL": "$(rootpath :farmctl)"},
     size = "medium",
     deps = [":farmd_core"],
 )
