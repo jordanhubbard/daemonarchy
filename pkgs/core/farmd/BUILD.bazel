@@ -1,4 +1,6 @@
+load("//build/dist:defs.bzl", "dist_set")
 load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/nix/world:install.bzl", "nix_install")
 load("//build/rules:pkg.bzl", "daemonarchy_pkg")
 
 package(default_visibility = ["//visibility:public"])
@@ -94,4 +96,47 @@ nix_pkg(
         "@platforms//cpu:aarch64": "aarch64-linux",
         "//conditions:default": "x86_64-linux",
     }),
+)
+
+# The farmd package as an installable tree and a one-package set, for the image end-to-end (scripts/installer-e2e.py mkset --extra-store):
+# the same files as farmd_pkg, laid out by nix_install (build with --config=freebsd; unsigned, partial).
+nix_install(
+    name = "farmd_install",
+    files = {
+        "//system/farmd-cpp:farmd": "usr/lib/farmd/bin:0555",
+        "//system/farmd-cpp:etc/farmd-run": "usr/lib/farmd/bin:0555",
+        "//system/farmd-cpp:farmctl": "usr/bin:0555",
+        "//system/farmd-cpp:etc/kinds.d/bazel.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/kinds.d/cp.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/kinds.d/dinst-install.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/kinds.d/dinst-pkg.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/rc.d/farmd": "etc/rc.d:0555",
+        "//system/farmd-cpp:etc/farmd.base.json": "etc/farmd:0444",
+        "//system/farmd-cpp:etc/farmd.base.rc.conf": "etc/rc.conf.d:0444",
+    },
+    man = ["//system/farmd-cpp:man/farmd.8"],
+    pname = "farmd",
+    renames = {
+        "farmd.base.json": "farmd.json",
+        "farmd.base.rc.conf": "farmd",
+    },
+    symlinks = ["usr/bin/farmc:farmctl"],
+    system = select({
+        "@platforms//cpu:aarch64": "aarch64-freebsd",
+        "//conditions:default": "x86_64-freebsd",
+    }),
+    version = "1.7.0-dev",
+)
+
+dist_set(
+    name = "farmd_set",
+    abi = select({
+        "@platforms//cpu:aarch64": "freebsd16.0-aarch64",
+        "//conditions:default": "freebsd16.0-amd64",
+    }),
+    arch = select({
+        "@platforms//cpu:aarch64": "aarch64",
+        "//conditions:default": "amd64",
+    }),
+    pkgs = [":farmd_install"],
 )
