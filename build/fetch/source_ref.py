@@ -4,13 +4,14 @@
     source_ref.py check SOURCE.json            exit 1 with the reasons when a required field is missing
     source_ref.py fetch SOURCE.json DEST PKGDIR   fetch, patch and verify result_digest into DEST (no Bazel needed)
 
-Required: kind; git: url + full 40-hex commit; tarball: url + sha256; file: url + sha256 + name; files: files[] of name + urls[] (mirrors) + sha256; command: name + sha256 (digest of the command's output tree);
+Required: kind; git: url + full 40-hex commit; tarball: url + sha256; file: url + sha256 + name; files: files[] of name + urls[] (mirrors) + sha256 + optional arch (only the host architecture's files are fetched; result_digest may then be a map arch -> digest); command: name + sha256 (digest of the command's output tree);
 patches (list, may be empty); result_digest (digest of the fetched-plus-patched tree, build/fetch/tree_digest.py).
 A missing commit or digest is a hard error, never a warning.
 """
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -24,6 +25,18 @@ from tree_digest import tree_digest  # noqa: E402
 
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def host_arch():
+    """amd64 or aarch64, from SOURCE_REF_ARCH or the machine this fetch runs on (a build worker builds for its own architecture)."""
+    a = os.environ.get("SOURCE_REF_ARCH") or platform.machine()
+    return {"x86_64": "amd64", "AMD64": "amd64", "arm64": "aarch64"}.get(a, a)
+
+
+def digest_for(d):
+    """result_digest is one digest, or for a tree that differs per architecture (kind files) a map arch -> digest."""
+    r = d.get("result_digest", "")
+    return r.get(host_arch(), "") if isinstance(r, dict) else r
 
 
 def problems(d):
@@ -62,7 +75,11 @@ def problems(d):
         p.append("kind must be git, tarball, file, files or command")
     if not isinstance(d.get("patches", None), list):
         p.append("patches: list required (may be empty)")
-    if not HEX64.match(d.get("result_digest", "")):
+    r = d.get("result_digest", "")
+    if isinstance(r, dict):
+        if not r or not all(HEX64.match(v) for v in r.values()):
+            p.append("result_digest map: a sha256 per architecture required")
+    elif not HEX64.match(r):
         p.append("result_digest required (tree_digest.py of the fetched and patched tree)")
     return p
 
@@ -102,6 +119,8 @@ def fetch(d, dest, pkgdir, command_dir=None):
     elif kind == "files":
         # many files, each pinned by sha256 with mirrors tried in order (the Rocky Linux RPM set), kept as they are under tree/<name>
         for f in d["files"]:
+            if f.get("arch") and f["arch"] != host_arch():  # an RPM of the other architecture is not part of this tree
+                continue
             last = None
             for u in f["urls"]:
                 for attempt in range(3):  # a dropped connection is retried before the next mirror
@@ -148,8 +167,8 @@ def fetch(d, dest, pkgdir, command_dir=None):
             if f.endswith(".orig") and os.path.join(dp, f) not in before:
                 os.unlink(os.path.join(dp, f))
     got = tree_digest(dest)
-    if got != d["result_digest"]:
-        raise SystemExit("result_digest %s != %s" % (got, d["result_digest"]))
+    if got != digest_for(d):
+        raise SystemExit("result_digest %s != %s" % (got, digest_for(d)))
 
 
 def main(argv):

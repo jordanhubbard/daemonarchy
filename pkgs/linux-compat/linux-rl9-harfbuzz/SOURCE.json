@@ -2,20 +2,33 @@
  "kind": "files",
  "files": [
   {
+   "name": "h/harfbuzz-2.7.4-10.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/h/harfbuzz-2.7.4-10.el9.aarch64.rpm"
+   ],
+   "sha256": "8417c39121e5162424ac847840981b64184821a16596de0c5c649406ce5c104c",
+   "arch": "aarch64"
+  },
+  {
    "name": "h/harfbuzz-2.7.4-10.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/h/harfbuzz-2.7.4-10.el9.i686.rpm"
    ],
-   "sha256": "9df265ac18ca7045d96e1c3c990589f933c5ec5b68c0a3cd901e5518f50ad6e4"
+   "sha256": "9df265ac18ca7045d96e1c3c990589f933c5ec5b68c0a3cd901e5518f50ad6e4",
+   "arch": "amd64"
   },
   {
    "name": "h/harfbuzz-2.7.4-10.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/h/harfbuzz-2.7.4-10.el9.x86_64.rpm"
    ],
-   "sha256": "266681bfed5f32080ce8c312780f6b504b4da2ad2dae20a5b3f8f7f2a113cca4"
+   "sha256": "266681bfed5f32080ce8c312780f6b504b4da2ad2dae20a5b3f8f7f2a113cca4",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "4c76aeafe6650455ce5a44483aa9c3a4beb54f484f8d4f1c8ad12c0ecd24b78d"
+ "result_digest": {
+  "amd64": "4c76aeafe6650455ce5a44483aa9c3a4beb54f484f8d4f1c8ad12c0ecd24b78d",
+  "aarch64": "42011bd301fd55809edf6a02319084918878d7bbe25ea133fa64e91aa938d81b"
+ }
 }

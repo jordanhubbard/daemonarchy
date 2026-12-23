@@ -2,20 +2,33 @@
  "kind": "files",
  "files": [
   {
+   "name": "e/elfutils-libelf-0.194-1.el9.rocky.0.1.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/e/elfutils-libelf-0.194-1.el9.rocky.0.1.aarch64.rpm"
+   ],
+   "sha256": "e41517aab2193f72c9d3b7a845e11561731cd135c74b26207defcdb56a3b86a8",
+   "arch": "aarch64"
+  },
+  {
    "name": "e/elfutils-libelf-0.194-1.el9.rocky.0.1.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/elfutils-libelf-0.194-1.el9.rocky.0.1.i686.rpm"
    ],
-   "sha256": "14d9078b1f23a057d87eb3d7f0067aae6373e2ecde916192f8ebe7bb9db4de44"
+   "sha256": "14d9078b1f23a057d87eb3d7f0067aae6373e2ecde916192f8ebe7bb9db4de44",
+   "arch": "amd64"
   },
   {
    "name": "e/elfutils-libelf-0.194-1.el9.rocky.0.1.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/elfutils-libelf-0.194-1.el9.rocky.0.1.x86_64.rpm"
    ],
-   "sha256": "0409e21273c5ad14f92b4f4b81feddce2e87835607c2793df39588e78cd872b6"
+   "sha256": "0409e21273c5ad14f92b4f4b81feddce2e87835607c2793df39588e78cd872b6",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "c180c735dffa222779661ee0b801b3ae55ad34ddcb64d92ac7f37546e0491b94"
+ "result_digest": {
+  "amd64": "c180c735dffa222779661ee0b801b3ae55ad34ddcb64d92ac7f37546e0491b94",
+  "aarch64": "253cb2b770c40afa71b639288b2a8118a4760321c9c9ddab2de976f444b9d1cb"
+ }
 }

@@ -7,7 +7,7 @@ load("//build/rules:pkg.bzl", "upstream_build")
 # The recipe is the port's: extract all RPMs, fold bin/lib/lib64/sbin into usr, extract filesystem last, remove what FreeBSD provides
 # (the port's REMOVE_DIRS and REMOVE_FILES), brand the 64-bit loader as Linux, move krb5.conf and nsswitch.conf to .sample.
 # The links that point at run-time paths (/proc, /var, the Linux tree's own absolute paths) are in the symlinks attribute.
-# aarch64 (the aarch64 RPM set) trails: this root is amd64 only for now.
+# SOURCE.json carries the amd64 and the aarch64 RPM sets (files tagged "arch", result_digest per architecture); a worker fetches its own.
 
 package(default_visibility = ["//visibility:public"])
 
@@ -56,7 +56,10 @@ chmod -R u+rwX "$W"
     usr/share/man/man8/mkswap.8.gz usr/share/man/man8/partx.8.gz usr/share/man/man8/swapoff.8.gz usr/share/man/man8/swapon.8.gz \\
     usr/share/man/man8/switch_root.8.gz)
 find "$W/usr" -type d -empty -not -path '*/lib*/gio/*' -delete
-brandelf -t Linux "$W"/usr/lib64/ld-linux-*.so.2
+# the 64-bit loader: usr/lib64/ld-linux-x86-64.so.2 on amd64, usr/lib/ld-linux-aarch64.so.1 on aarch64
+for f in "$W"/usr/lib64/ld-linux-*.so.2 "$W"/usr/lib/ld-linux-aarch64.so.1; do
+    [ -f "$f" ] && brandelf -t Linux "$f"
+done
 L="$STAGE_OUT/compat/linux"
 mkdir -p "$L"
 (cd "$W" && find . -mindepth 1 -not -path './usr/lib/.build-id*' | cpio -dump --quiet "$L")

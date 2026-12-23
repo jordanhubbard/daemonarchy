@@ -2,20 +2,33 @@
  "kind": "files",
  "files": [
   {
+   "name": "n/nspr-4.36.0-8.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/n/nspr-4.36.0-8.el9.aarch64.rpm"
+   ],
+   "sha256": "ac49bd67a4ae8c66a4647c0134291cbdde47bfba069c58ca862cef22ced5a759",
+   "arch": "aarch64"
+  },
+  {
    "name": "n/nspr-4.36.0-8.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nspr-4.36.0-8.el9.i686.rpm"
    ],
-   "sha256": "0c72aa804799fb1a596cc6b7136742eb177249e62de654839b31292b28d8b0f3"
+   "sha256": "0c72aa804799fb1a596cc6b7136742eb177249e62de654839b31292b28d8b0f3",
+   "arch": "amd64"
   },
   {
    "name": "n/nspr-4.36.0-8.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/n/nspr-4.36.0-8.el9.x86_64.rpm"
    ],
-   "sha256": "ef0ddc09ea8ddde5b8d4ae207eaea45c00b74d161243d9658b1ef7e465116c17"
+   "sha256": "ef0ddc09ea8ddde5b8d4ae207eaea45c00b74d161243d9658b1ef7e465116c17",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "e119ca9e7673bd860432a874ebf58c52af7940ae5c28cce12a1d9525d3ef47cc"
+ "result_digest": {
+  "amd64": "e119ca9e7673bd860432a874ebf58c52af7940ae5c28cce12a1d9525d3ef47cc",
+  "aarch64": "8b849e20365dbace3837caa16624d58a8fb8b42b60c279bda6e7f36e74bba0a1"
+ }
 }

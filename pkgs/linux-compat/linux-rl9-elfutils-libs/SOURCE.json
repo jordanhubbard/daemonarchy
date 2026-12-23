@@ -2,34 +2,57 @@
  "kind": "files",
  "files": [
   {
+   "name": "e/elfutils-debuginfod-client-0.194-1.el9.rocky.0.1.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/e/elfutils-debuginfod-client-0.194-1.el9.rocky.0.1.aarch64.rpm"
+   ],
+   "sha256": "8c5eaaa1a7d63d97c6b580fa3b6fc92e60eab3dc8e03380ebd0504ee29e4fee4",
+   "arch": "aarch64"
+  },
+  {
    "name": "e/elfutils-debuginfod-client-0.194-1.el9.rocky.0.1.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/elfutils-debuginfod-client-0.194-1.el9.rocky.0.1.i686.rpm"
    ],
-   "sha256": "0b9abeda020c215610009196d8dee4474bd55ab6b5cd052c96a37c9b41fe6c21"
+   "sha256": "0b9abeda020c215610009196d8dee4474bd55ab6b5cd052c96a37c9b41fe6c21",
+   "arch": "amd64"
   },
   {
    "name": "e/elfutils-debuginfod-client-0.194-1.el9.rocky.0.1.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/elfutils-debuginfod-client-0.194-1.el9.rocky.0.1.x86_64.rpm"
    ],
-   "sha256": "3033b76e5da71979c4c22ae439b780137671313dce0e10e4d5c95ad06a7a15d1"
+   "sha256": "3033b76e5da71979c4c22ae439b780137671313dce0e10e4d5c95ad06a7a15d1",
+   "arch": "amd64"
+  },
+  {
+   "name": "e/elfutils-libs-0.194-1.el9.rocky.0.1.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/e/elfutils-libs-0.194-1.el9.rocky.0.1.aarch64.rpm"
+   ],
+   "sha256": "3c59f044e7211273a688fb6d653b21389236d2924fd28b989f132cd150b7c21f",
+   "arch": "aarch64"
   },
   {
    "name": "e/elfutils-libs-0.194-1.el9.rocky.0.1.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/elfutils-libs-0.194-1.el9.rocky.0.1.i686.rpm"
    ],
-   "sha256": "97b302314555fcc5aeee6d3469271e0f830a3e7940ddf0734cdb3881623f4345"
+   "sha256": "97b302314555fcc5aeee6d3469271e0f830a3e7940ddf0734cdb3881623f4345",
+   "arch": "amd64"
   },
   {
    "name": "e/elfutils-libs-0.194-1.el9.rocky.0.1.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/elfutils-libs-0.194-1.el9.rocky.0.1.x86_64.rpm"
    ],
-   "sha256": "de8ae102768bbfae4341c0e180e77f65d8b6c08936f57e029c1acd00e9d72210"
+   "sha256": "de8ae102768bbfae4341c0e180e77f65d8b6c08936f57e029c1acd00e9d72210",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "45cc666c915d0eeb2ec8a057f1f44c86500d46f338fc7e7f01ff7e980fadabac"
+ "result_digest": {
+  "amd64": "45cc666c915d0eeb2ec8a057f1f44c86500d46f338fc7e7f01ff7e980fadabac",
+  "aarch64": "5a80cfa404c98021d3e6788ff0b8f997282ec626394be187b0c843bb5da55a4f"
+ }
 }

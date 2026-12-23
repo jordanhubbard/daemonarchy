@@ -4,1012 +4,1807 @@
   {
    "name": "b/basesystem-11-13.el9.0.1.noarch.rpm",
    "urls": [
-    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/b/basesystem-11-13.el9.0.1.noarch.rpm"
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/b/basesystem-11-13.el9.0.1.noarch.rpm",
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/b/basesystem-11-13.el9.0.1.noarch.rpm"
    ],
    "sha256": "9f707e8d1046381c9b4a4df6a6674327df6ffe0298d48e1750972212c97aafad"
+  },
+  {
+   "name": "b/bash-5.1.8-9.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/b/bash-5.1.8-9.el9.aarch64.rpm"
+   ],
+   "sha256": "f6b8bbdbd96ecb8d240a4d3c4a038f58faeab170015b07c7096d02157838279d",
+   "arch": "aarch64"
   },
   {
    "name": "b/bash-5.1.8-9.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/b/bash-5.1.8-9.el9.x86_64.rpm"
    ],
-   "sha256": "2c1cfef019e5fecfe00d7a1cde3e34456871b447debb4b32c9aacd8045d3e1f6"
+   "sha256": "2c1cfef019e5fecfe00d7a1cde3e34456871b447debb4b32c9aacd8045d3e1f6",
+   "arch": "amd64"
+  },
+  {
+   "name": "b/bzip2-1.0.8-11.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/b/bzip2-1.0.8-11.el9.aarch64.rpm"
+   ],
+   "sha256": "ecc7c29e73812f859c557c7f8f2af7ae04c6a441323e5ae9ee1124f12ade86d0",
+   "arch": "aarch64"
   },
   {
    "name": "b/bzip2-1.0.8-11.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/b/bzip2-1.0.8-11.el9.x86_64.rpm"
    ],
-   "sha256": "a5b82463463b2e339be3c48a0d66ca28cd076b1a0c248e7f90b8f071701f4cef"
+   "sha256": "a5b82463463b2e339be3c48a0d66ca28cd076b1a0c248e7f90b8f071701f4cef",
+   "arch": "amd64"
+  },
+  {
+   "name": "b/bzip2-libs-1.0.8-11.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/b/bzip2-libs-1.0.8-11.el9.aarch64.rpm"
+   ],
+   "sha256": "7650cf19665faaa47cf063b3cb2a74dc1bc33594a4c94192a6517a2c9e66a254",
+   "arch": "aarch64"
   },
   {
    "name": "b/bzip2-libs-1.0.8-11.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/b/bzip2-libs-1.0.8-11.el9.i686.rpm"
    ],
-   "sha256": "d1e7adc481b1c7de61b4db74711437ec25f4e93078b76df78c5c2fdce7aff158"
+   "sha256": "d1e7adc481b1c7de61b4db74711437ec25f4e93078b76df78c5c2fdce7aff158",
+   "arch": "amd64"
   },
   {
    "name": "b/bzip2-libs-1.0.8-11.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/b/bzip2-libs-1.0.8-11.el9.x86_64.rpm"
    ],
-   "sha256": "5fb0a15f1406a01d120dd468ee90a46fc76c10cecffe4750596e3f734eac4571"
+   "sha256": "5fb0a15f1406a01d120dd468ee90a46fc76c10cecffe4750596e3f734eac4571",
+   "arch": "amd64"
+  },
+  {
+   "name": "c/coreutils-8.32-41.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/c/coreutils-8.32-41.el9_8.aarch64.rpm"
+   ],
+   "sha256": "fe53b56fe51745f735177d14731acfe9daea0fd6f9f6cc0058d39a2ef73ab326",
+   "arch": "aarch64"
   },
   {
    "name": "c/coreutils-8.32-41.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/c/coreutils-8.32-41.el9_8.x86_64.rpm"
    ],
-   "sha256": "ad5b78c05a3c33de38ace6cbf06ea27164b84d453100b5ff207a0f6b2feb498c"
+   "sha256": "ad5b78c05a3c33de38ace6cbf06ea27164b84d453100b5ff207a0f6b2feb498c",
+   "arch": "amd64"
+  },
+  {
+   "name": "d/diffutils-3.7-12.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/d/diffutils-3.7-12.el9.aarch64.rpm"
+   ],
+   "sha256": "df77e6cb59b73a1ff3d007c8011c689bf9bdbd416889bce8d65dc9855144e335",
+   "arch": "aarch64"
   },
   {
    "name": "d/diffutils-3.7-12.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/d/diffutils-3.7-12.el9.x86_64.rpm"
    ],
-   "sha256": "d3932991f5d9b1e5f6326e376cf77f3f676bbf0c5657b2ddf1013bfdb4738a69"
+   "sha256": "d3932991f5d9b1e5f6326e376cf77f3f676bbf0c5657b2ddf1013bfdb4738a69",
+   "arch": "amd64"
+  },
+  {
+   "name": "e/e2fsprogs-1.46.5-8.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/e/e2fsprogs-1.46.5-8.el9.aarch64.rpm"
+   ],
+   "sha256": "e066d08e8f86f227031c142b0d2e8546e075c14200afbbc6e13770ed5f1a80e1",
+   "arch": "aarch64"
   },
   {
    "name": "e/e2fsprogs-1.46.5-8.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/e2fsprogs-1.46.5-8.el9.x86_64.rpm"
    ],
-   "sha256": "a3a453258773a8aac3f35834b27c1b431055afe532ef34593ceb98458d14333f"
+   "sha256": "a3a453258773a8aac3f35834b27c1b431055afe532ef34593ceb98458d14333f",
+   "arch": "amd64"
+  },
+  {
+   "name": "e/e2fsprogs-libs-1.46.5-8.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/e/e2fsprogs-libs-1.46.5-8.el9.aarch64.rpm"
+   ],
+   "sha256": "144054d0f704ece5e2e13fc1e685c9344f1dd543917bef54f481d0e447302d93",
+   "arch": "aarch64"
   },
   {
    "name": "e/e2fsprogs-libs-1.46.5-8.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/e2fsprogs-libs-1.46.5-8.el9.i686.rpm"
    ],
-   "sha256": "9efb8dfad0717b8059b04f28331de36961b6007e59ea39afcb0c2a0faf27fbd9"
+   "sha256": "9efb8dfad0717b8059b04f28331de36961b6007e59ea39afcb0c2a0faf27fbd9",
+   "arch": "amd64"
   },
   {
    "name": "e/e2fsprogs-libs-1.46.5-8.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/e2fsprogs-libs-1.46.5-8.el9.x86_64.rpm"
    ],
-   "sha256": "0f3059410efbf0c24e769c38166d0a18d3820f5dccdda3370442872e95d885a0"
+   "sha256": "0f3059410efbf0c24e769c38166d0a18d3820f5dccdda3370442872e95d885a0",
+   "arch": "amd64"
+  },
+  {
+   "name": "f/filesystem-3.16-5.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/f/filesystem-3.16-5.el9.aarch64.rpm"
+   ],
+   "sha256": "373dffb499081ae9f7573af300e4087b4abc6f54a25dfd7c8cc63b295c2d4e03",
+   "arch": "aarch64"
   },
   {
    "name": "f/filesystem-3.16-5.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/f/filesystem-3.16-5.el9.x86_64.rpm"
    ],
-   "sha256": "cabe98453b9517158c5a045cfec0418b747c874da2717d183f4296f240bdf8d9"
+   "sha256": "cabe98453b9517158c5a045cfec0418b747c874da2717d183f4296f240bdf8d9",
+   "arch": "amd64"
+  },
+  {
+   "name": "f/findutils-4.8.0-7.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/f/findutils-4.8.0-7.el9.aarch64.rpm"
+   ],
+   "sha256": "b77862b75f970d95a6943c461339b55b04df19bfed7c609c71a0b861db80da48",
+   "arch": "aarch64"
   },
   {
    "name": "f/findutils-4.8.0-7.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/f/findutils-4.8.0-7.el9.x86_64.rpm"
    ],
-   "sha256": "1c9c28792695c61ced41da9337f323111973ba7eea938c3c11944532e384a662"
+   "sha256": "1c9c28792695c61ced41da9337f323111973ba7eea938c3c11944532e384a662",
+   "arch": "amd64"
+  },
+  {
+   "name": "f/fuse-2.9.9-17.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/f/fuse-2.9.9-17.el9.aarch64.rpm"
+   ],
+   "sha256": "42b60a7fc59e9b73c010f6609c14cd44ded2d8adf03bf43752152841bf409382",
+   "arch": "aarch64"
   },
   {
    "name": "f/fuse-2.9.9-17.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/f/fuse-2.9.9-17.el9.x86_64.rpm"
    ],
-   "sha256": "f1de06c2c41e5fe6071609b369e499c282af7a85f09ecb0475f0100df12e6dda"
+   "sha256": "f1de06c2c41e5fe6071609b369e499c282af7a85f09ecb0475f0100df12e6dda",
+   "arch": "amd64"
+  },
+  {
+   "name": "f/fuse-libs-2.9.9-17.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/f/fuse-libs-2.9.9-17.el9.aarch64.rpm"
+   ],
+   "sha256": "7729aaf4b9ec5689dd7d5a0972b27866c58eff063034c621f9d80b747c2012cd",
+   "arch": "aarch64"
   },
   {
    "name": "f/fuse-libs-2.9.9-17.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/f/fuse-libs-2.9.9-17.el9.i686.rpm"
    ],
-   "sha256": "2ad507dc955f3623462089d64eb0b0d211fa48380d5600f760a2526fea4c63be"
+   "sha256": "2ad507dc955f3623462089d64eb0b0d211fa48380d5600f760a2526fea4c63be",
+   "arch": "amd64"
   },
   {
    "name": "f/fuse-libs-2.9.9-17.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/f/fuse-libs-2.9.9-17.el9.x86_64.rpm"
    ],
-   "sha256": "4ce8725296d740d70aed725d3946244dab5c263ca846dc6cb571f7a2d0aa858c"
+   "sha256": "4ce8725296d740d70aed725d3946244dab5c263ca846dc6cb571f7a2d0aa858c",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/gawk-5.1.0-6.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/gawk-5.1.0-6.el9.aarch64.rpm"
+   ],
+   "sha256": "c831415c883ab8ecd6d62373cea563c73042d06463c91e6645f82984eeb12c74",
+   "arch": "aarch64"
   },
   {
    "name": "g/gawk-5.1.0-6.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/gawk-5.1.0-6.el9.x86_64.rpm"
    ],
-   "sha256": "eaca68b315d6c2ef5ec30deaf9b7c38401e2ed0169972d158fd88b917e8a47dc"
+   "sha256": "eaca68b315d6c2ef5ec30deaf9b7c38401e2ed0169972d158fd88b917e8a47dc",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/gdbm-libs-1.23-1.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/gdbm-libs-1.23-1.el9.aarch64.rpm"
+   ],
+   "sha256": "7fca7c21f2c0fc2c997acd174185fe607a8e308335a5c3710d402b19672b5716",
+   "arch": "aarch64"
   },
   {
    "name": "g/gdbm-libs-1.23-1.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/gdbm-libs-1.23-1.el9.i686.rpm"
    ],
-   "sha256": "391f7b3a4af3927942e56c66fb1fd7e1efaf41b2e2b5e8a15e29570bf450002a"
+   "sha256": "391f7b3a4af3927942e56c66fb1fd7e1efaf41b2e2b5e8a15e29570bf450002a",
+   "arch": "amd64"
   },
   {
    "name": "g/gdbm-libs-1.23-1.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/gdbm-libs-1.23-1.el9.x86_64.rpm"
    ],
-   "sha256": "bb36dd4e2083f62f26f9e942dd88f72bdbf5a8b67404833ddbbf1a1d6d8bd29f"
+   "sha256": "bb36dd4e2083f62f26f9e942dd88f72bdbf5a8b67404833ddbbf1a1d6d8bd29f",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/geocode-glib-3.26.2-5.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/g/geocode-glib-3.26.2-5.el9.aarch64.rpm"
+   ],
+   "sha256": "2fe9781ed5968bb420a8ca9519913062b57ded338b9f5f8bc44feff328b542a7",
+   "arch": "aarch64"
   },
   {
    "name": "g/geocode-glib-3.26.2-5.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/g/geocode-glib-3.26.2-5.el9.i686.rpm"
    ],
-   "sha256": "5b902cd41e3ce44ba4997a633980a794cc75dcf0e66d86f5ad32a82fd5a31100"
+   "sha256": "5b902cd41e3ce44ba4997a633980a794cc75dcf0e66d86f5ad32a82fd5a31100",
+   "arch": "amd64"
   },
   {
    "name": "g/geocode-glib-3.26.2-5.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/g/geocode-glib-3.26.2-5.el9.x86_64.rpm"
    ],
-   "sha256": "7231dcb73cadb06a7aa057b9274d9b2343edea98444a1f96e6ce13bc2c884b23"
+   "sha256": "7231dcb73cadb06a7aa057b9274d9b2343edea98444a1f96e6ce13bc2c884b23",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/glib-networking-2.68.3-3.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/glib-networking-2.68.3-3.el9.aarch64.rpm"
+   ],
+   "sha256": "bcc8c0a9c1d35804ad93aa3f6294c85e0aefc9a1152160f4a4221507d6a24688",
+   "arch": "aarch64"
   },
   {
    "name": "g/glib-networking-2.68.3-3.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/g/glib-networking-2.68.3-3.el9.i686.rpm"
    ],
-   "sha256": "2a7824f80e9ef343a8467dab9edd5624a6f1adaeed8dc64b05de686e987dade0"
+   "sha256": "2a7824f80e9ef343a8467dab9edd5624a6f1adaeed8dc64b05de686e987dade0",
+   "arch": "amd64"
   },
   {
    "name": "g/glib-networking-2.68.3-3.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/glib-networking-2.68.3-3.el9.x86_64.rpm"
    ],
-   "sha256": "fa9bec5c45cd1d4123f3e5e9793c592312d95dc50369740226969e69bd0e0ab0"
+   "sha256": "fa9bec5c45cd1d4123f3e5e9793c592312d95dc50369740226969e69bd0e0ab0",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/glib2-2.68.4-19.el9_8.1.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/glib2-2.68.4-19.el9_8.1.aarch64.rpm"
+   ],
+   "sha256": "a1c56069cb8ffd274611526b9d2dbbd22943349b03bc673c7c271bb3c5bf851a",
+   "arch": "aarch64"
   },
   {
    "name": "g/glib2-2.68.4-19.el9_8.1.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/glib2-2.68.4-19.el9_8.1.i686.rpm"
    ],
-   "sha256": "c2bbe70ee9b22920632c8b3b21abd59b291f0b453ad9ab6c810f238b45588043"
+   "sha256": "c2bbe70ee9b22920632c8b3b21abd59b291f0b453ad9ab6c810f238b45588043",
+   "arch": "amd64"
   },
   {
    "name": "g/glib2-2.68.4-19.el9_8.1.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/glib2-2.68.4-19.el9_8.1.x86_64.rpm"
    ],
-   "sha256": "13728ad3bb059fd698a5e190046304bbe72592ad0672d9339db604565e1bb7c0"
+   "sha256": "13728ad3bb059fd698a5e190046304bbe72592ad0672d9339db604565e1bb7c0",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/glibc-2.34-272.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/glibc-2.34-272.el9_8.aarch64.rpm"
+   ],
+   "sha256": "5a9fcb0de895c4b24dead8bf0a7e8b1b09f866db59983fdf12d87082b1ba4070",
+   "arch": "aarch64"
   },
   {
    "name": "g/glibc-2.34-272.el9_8.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/glibc-2.34-272.el9_8.i686.rpm"
    ],
-   "sha256": "43d48e0fb71c17b27d9e2476120d183dea2973c992b2e1b1b3e7a2a4f23e4398"
+   "sha256": "43d48e0fb71c17b27d9e2476120d183dea2973c992b2e1b1b3e7a2a4f23e4398",
+   "arch": "amd64"
   },
   {
    "name": "g/glibc-2.34-272.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/glibc-2.34-272.el9_8.x86_64.rpm"
    ],
-   "sha256": "e13ea2e7c3923f27e8d154044c62c6faa168bf9ff85d6fa7cfb4bc40f389ac16"
+   "sha256": "e13ea2e7c3923f27e8d154044c62c6faa168bf9ff85d6fa7cfb4bc40f389ac16",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/glibc-all-langpacks-2.34-272.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/glibc-all-langpacks-2.34-272.el9_8.aarch64.rpm"
+   ],
+   "sha256": "b197e8004a554c3dc416be040814b0b355d23496aa965c9cd431e765b3e9e1d7",
+   "arch": "aarch64"
   },
   {
    "name": "g/glibc-all-langpacks-2.34-272.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/glibc-all-langpacks-2.34-272.el9_8.x86_64.rpm"
    ],
-   "sha256": "5d068dc8e78121327477ce6abb8fd032716ef6aacc5a8b493900747deb5cb826"
+   "sha256": "5d068dc8e78121327477ce6abb8fd032716ef6aacc5a8b493900747deb5cb826",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/glibc-common-2.34-272.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/glibc-common-2.34-272.el9_8.aarch64.rpm"
+   ],
+   "sha256": "e7e00be24d72c7a5b9a4d8210538a42efdf302780ff7b13d516313b0d44d99ca",
+   "arch": "aarch64"
   },
   {
    "name": "g/glibc-common-2.34-272.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/glibc-common-2.34-272.el9_8.x86_64.rpm"
    ],
-   "sha256": "f1b633f6662ea9d36d7e8eb8b7f76ef5e342a6afbcb24e04b24236f8f3e28a42"
+   "sha256": "f1b633f6662ea9d36d7e8eb8b7f76ef5e342a6afbcb24e04b24236f8f3e28a42",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/glibc-gconv-extra-2.34-272.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/glibc-gconv-extra-2.34-272.el9_8.aarch64.rpm"
+   ],
+   "sha256": "d2b0534420c4f754cd5005465e060653a6e3c8ab9074992fb0d4752ba8bc2415",
+   "arch": "aarch64"
   },
   {
    "name": "g/glibc-gconv-extra-2.34-272.el9_8.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/glibc-gconv-extra-2.34-272.el9_8.i686.rpm"
    ],
-   "sha256": "07ff2c48a5298cd3038ffadc176f977cf69ee93b1637874203ef78f7b2a92d2f"
+   "sha256": "07ff2c48a5298cd3038ffadc176f977cf69ee93b1637874203ef78f7b2a92d2f",
+   "arch": "amd64"
   },
   {
    "name": "g/glibc-gconv-extra-2.34-272.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/glibc-gconv-extra-2.34-272.el9_8.x86_64.rpm"
    ],
-   "sha256": "922aaeaab822f802b41be052b66c5310cc770dc57fb89500954ba491398ce885"
+   "sha256": "922aaeaab822f802b41be052b66c5310cc770dc57fb89500954ba491398ce885",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/gmp-6.2.0-13.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/gmp-6.2.0-13.el9.aarch64.rpm"
+   ],
+   "sha256": "54f5999feb6a26c57616d64cc880dccb5e44723911f52b06a36311e389a568ce",
+   "arch": "aarch64"
   },
   {
    "name": "g/gmp-6.2.0-13.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/gmp-6.2.0-13.el9.i686.rpm"
    ],
-   "sha256": "186f9821881081e526d4a8a6e34240e55db8830380bf4d1303e4e1d5d6e9f755"
+   "sha256": "186f9821881081e526d4a8a6e34240e55db8830380bf4d1303e4e1d5d6e9f755",
+   "arch": "amd64"
   },
   {
    "name": "g/gmp-6.2.0-13.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/gmp-6.2.0-13.el9.x86_64.rpm"
    ],
-   "sha256": "ca72ae69218b96c43c82bdc35dd1078300692714db76d21c7f7dedd8268af799"
+   "sha256": "ca72ae69218b96c43c82bdc35dd1078300692714db76d21c7f7dedd8268af799",
+   "arch": "amd64"
+  },
+  {
+   "name": "g/grep-3.6-5.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/grep-3.6-5.el9.aarch64.rpm"
+   ],
+   "sha256": "3c346bcb5b344c1dd3e68c9acd9fbbdd0300e3edfa331f5a4015c9d2ec95ff56",
+   "arch": "aarch64"
   },
   {
    "name": "g/grep-3.6-5.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/grep-3.6-5.el9.x86_64.rpm"
    ],
-   "sha256": "9c1beaec9264e08459f9097c9bd58aa6118293df47d6f07f8054054cc7c40544"
+   "sha256": "9c1beaec9264e08459f9097c9bd58aa6118293df47d6f07f8054054cc7c40544",
+   "arch": "amd64"
+  },
+  {
+   "name": "i/info-6.7-15.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/i/info-6.7-15.el9.aarch64.rpm"
+   ],
+   "sha256": "c70c2489264d8658d30a116417e0a6dc091456936ef673bb6a52c0710bc1b9a9",
+   "arch": "aarch64"
   },
   {
    "name": "i/info-6.7-15.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/i/info-6.7-15.el9.x86_64.rpm"
    ],
-   "sha256": "179486d9f439b2a79ee2518db90ec43d8037602ef103e68d9f2384af359f9512"
+   "sha256": "179486d9f439b2a79ee2518db90ec43d8037602ef103e68d9f2384af359f9512",
+   "arch": "amd64"
+  },
+  {
+   "name": "j/json-glib-1.6.6-1.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/j/json-glib-1.6.6-1.el9.aarch64.rpm"
+   ],
+   "sha256": "1f6f5d394e90ad6302c705fa2ecea79fb0fc967f477c147a0e929aad0a6a3249",
+   "arch": "aarch64"
   },
   {
    "name": "j/json-glib-1.6.6-1.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/j/json-glib-1.6.6-1.el9.i686.rpm"
    ],
-   "sha256": "b971ade363d6796c8e7c09d8a707ade1787f3e28729fa5c9dac5c86e0b597dd8"
+   "sha256": "b971ade363d6796c8e7c09d8a707ade1787f3e28729fa5c9dac5c86e0b597dd8",
+   "arch": "amd64"
   },
   {
    "name": "j/json-glib-1.6.6-1.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/j/json-glib-1.6.6-1.el9.x86_64.rpm"
    ],
-   "sha256": "8d1c6ba76414837da0f34d675512c71503b0ca6c2b3b1dfae6101e2a0b507cee"
+   "sha256": "8d1c6ba76414837da0f34d675512c71503b0ca6c2b3b1dfae6101e2a0b507cee",
+   "arch": "amd64"
+  },
+  {
+   "name": "k/keyutils-1.6.3-1.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/k/keyutils-1.6.3-1.el9.aarch64.rpm"
+   ],
+   "sha256": "deb38ba68b3475499cdb1b7f7fa44224f1d1beecb4272f5eb22d9d846fa49583",
+   "arch": "aarch64"
   },
   {
    "name": "k/keyutils-1.6.3-1.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/k/keyutils-1.6.3-1.el9.x86_64.rpm"
    ],
-   "sha256": "1419a90e2ae9546603c2f04d9a7548f80322ff4574c5e77d9be52e51acb98abc"
+   "sha256": "1419a90e2ae9546603c2f04d9a7548f80322ff4574c5e77d9be52e51acb98abc",
+   "arch": "amd64"
+  },
+  {
+   "name": "k/keyutils-libs-1.6.3-1.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/k/keyutils-libs-1.6.3-1.el9.aarch64.rpm"
+   ],
+   "sha256": "7bdf0b6409a983dcb60006c2624a444e8465b12ad3bb8f47f22fa77b532ec74f",
+   "arch": "aarch64"
   },
   {
    "name": "k/keyutils-libs-1.6.3-1.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/k/keyutils-libs-1.6.3-1.el9.i686.rpm"
    ],
-   "sha256": "1921ffd05b1bd783c199ba030680e6c2a962d2867ec2989c5b7f847e59584565"
+   "sha256": "1921ffd05b1bd783c199ba030680e6c2a962d2867ec2989c5b7f847e59584565",
+   "arch": "amd64"
   },
   {
    "name": "k/keyutils-libs-1.6.3-1.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/k/keyutils-libs-1.6.3-1.el9.x86_64.rpm"
    ],
-   "sha256": "347a9d44e0271c1ff6f511fe493e736b3d36fde683360ccc51c852ab91810b16"
+   "sha256": "347a9d44e0271c1ff6f511fe493e736b3d36fde683360ccc51c852ab91810b16",
+   "arch": "amd64"
+  },
+  {
+   "name": "k/krb5-libs-1.21.1-10.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/k/krb5-libs-1.21.1-10.el9_8.aarch64.rpm"
+   ],
+   "sha256": "6e3ef828d375ebf292cadd2422d479db207c2ce926fb8c9c62a3933ffdea19a3",
+   "arch": "aarch64"
   },
   {
    "name": "k/krb5-libs-1.21.1-10.el9_8.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/k/krb5-libs-1.21.1-10.el9_8.i686.rpm"
    ],
-   "sha256": "8d763de4ea3d5b70b4127d3a2c03b6d430ef6f0e92eff9f612ee183cfe12292d"
+   "sha256": "8d763de4ea3d5b70b4127d3a2c03b6d430ef6f0e92eff9f612ee183cfe12292d",
+   "arch": "amd64"
   },
   {
    "name": "k/krb5-libs-1.21.1-10.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/k/krb5-libs-1.21.1-10.el9_8.x86_64.rpm"
    ],
-   "sha256": "0040de942069f8f8de50352fe1efd535d113033074e0deddbe15ba448131febd"
+   "sha256": "0040de942069f8f8de50352fe1efd535d113033074e0deddbe15ba448131febd",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/less-590-6.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/less-590-6.el9.aarch64.rpm"
+   ],
+   "sha256": "789856edba9ba75c21d3c187194004598a8b3a5aee29b5bacaa9def4c9683e10",
+   "arch": "aarch64"
   },
   {
    "name": "l/less-590-6.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/less-590-6.el9.x86_64.rpm"
    ],
-   "sha256": "790760b816c6dd5cc503afcd509acb16101ec339d109bc1cf64403e63f5ff979"
+   "sha256": "790760b816c6dd5cc503afcd509acb16101ec339d109bc1cf64403e63f5ff979",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libacl-2.3.1-4.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libacl-2.3.1-4.el9.aarch64.rpm"
+   ],
+   "sha256": "d8d3aecddea2f2a3f53699c014c546d6a8beab0f0c8bb7d1b010f26e5dbe96c2",
+   "arch": "aarch64"
   },
   {
    "name": "l/libacl-2.3.1-4.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libacl-2.3.1-4.el9.i686.rpm"
    ],
-   "sha256": "b2313715569cd0dfc7cc95d89acc40c48655b5b59b5d111521219543da473a2b"
+   "sha256": "b2313715569cd0dfc7cc95d89acc40c48655b5b59b5d111521219543da473a2b",
+   "arch": "amd64"
   },
   {
    "name": "l/libacl-2.3.1-4.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libacl-2.3.1-4.el9.x86_64.rpm"
    ],
-   "sha256": "d79fdcbeaa2fe424ff319b5c281dc5c084e9d9aba9aa40c306b6cd34b15386b8"
+   "sha256": "d79fdcbeaa2fe424ff319b5c281dc5c084e9d9aba9aa40c306b6cd34b15386b8",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libattr-2.5.1-3.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libattr-2.5.1-3.el9.aarch64.rpm"
+   ],
+   "sha256": "406cad9db484e7e7ee10f477844a7b7d0659b3ce904e53770c9e5f2347ef5a22",
+   "arch": "aarch64"
   },
   {
    "name": "l/libattr-2.5.1-3.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libattr-2.5.1-3.el9.i686.rpm"
    ],
-   "sha256": "f0deb20bf7f31dddaf9a85b7acc806c761f1490bb6f858d9af5c0a4dde5abd5d"
+   "sha256": "f0deb20bf7f31dddaf9a85b7acc806c761f1490bb6f858d9af5c0a4dde5abd5d",
+   "arch": "amd64"
   },
   {
    "name": "l/libattr-2.5.1-3.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libattr-2.5.1-3.el9.x86_64.rpm"
    ],
-   "sha256": "77742a1097d81c384b8c7529e3c049fb7de206b773ad230553be99ba5c9d9fc1"
+   "sha256": "77742a1097d81c384b8c7529e3c049fb7de206b773ad230553be99ba5c9d9fc1",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libblkid-2.37.4-25.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libblkid-2.37.4-25.el9.aarch64.rpm"
+   ],
+   "sha256": "7b3dce150a3c64b167ed38d0efcdc423973bff6ed7f8c256eca4b6751c451c33",
+   "arch": "aarch64"
   },
   {
    "name": "l/libblkid-2.37.4-25.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libblkid-2.37.4-25.el9.i686.rpm"
    ],
-   "sha256": "623052003f67547ccbcd7eff0aa86e416e13f5777030777a25dec6e49122c058"
+   "sha256": "623052003f67547ccbcd7eff0aa86e416e13f5777030777a25dec6e49122c058",
+   "arch": "amd64"
   },
   {
    "name": "l/libblkid-2.37.4-25.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libblkid-2.37.4-25.el9.x86_64.rpm"
    ],
-   "sha256": "16723cf2603ec80a3e655301d58a256b50e6503a381b238d73c67b7ff1f8acc4"
+   "sha256": "16723cf2603ec80a3e655301d58a256b50e6503a381b238d73c67b7ff1f8acc4",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libbrotli-1.0.9-9.el9_7.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libbrotli-1.0.9-9.el9_7.aarch64.rpm"
+   ],
+   "sha256": "988f9ea36d78a24de4a699e0c4c0d8e4455ce38b50c2512069f618c4142ccdd0",
+   "arch": "aarch64"
   },
   {
    "name": "l/libbrotli-1.0.9-9.el9_7.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libbrotli-1.0.9-9.el9_7.i686.rpm"
    ],
-   "sha256": "81e3d713235fc2ba01423b5f60cf84373c41d06d355a8acb2552d9a1868fd5ce"
+   "sha256": "81e3d713235fc2ba01423b5f60cf84373c41d06d355a8acb2552d9a1868fd5ce",
+   "arch": "amd64"
   },
   {
    "name": "l/libbrotli-1.0.9-9.el9_7.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libbrotli-1.0.9-9.el9_7.x86_64.rpm"
    ],
-   "sha256": "ad9f9d5fe07e9944dbfc6d28b9955c9b220f1887fb46bf45bbedb179373659c6"
+   "sha256": "ad9f9d5fe07e9944dbfc6d28b9955c9b220f1887fb46bf45bbedb179373659c6",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libcap-2.48-10.el9_7.1.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libcap-2.48-10.el9_7.1.aarch64.rpm"
+   ],
+   "sha256": "2984173fc586b699618e74bb9a94eee4171df02111c7e30cb68ff18bb8469e4f",
+   "arch": "aarch64"
   },
   {
    "name": "l/libcap-2.48-10.el9_7.1.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libcap-2.48-10.el9_7.1.i686.rpm"
    ],
-   "sha256": "e13f480ee208848541c802901411da5b3aa77a45aa9cbd2cecb8d86424ca1581"
+   "sha256": "e13f480ee208848541c802901411da5b3aa77a45aa9cbd2cecb8d86424ca1581",
+   "arch": "amd64"
   },
   {
    "name": "l/libcap-2.48-10.el9_7.1.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libcap-2.48-10.el9_7.1.x86_64.rpm"
    ],
-   "sha256": "e6152b9a1d44f9903d4e6c16dc778b40566b0cd66dcbbeac5b21fa84c3a38246"
+   "sha256": "e6152b9a1d44f9903d4e6c16dc778b40566b0cd66dcbbeac5b21fa84c3a38246",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libcom_err-1.46.5-8.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libcom_err-1.46.5-8.el9.aarch64.rpm"
+   ],
+   "sha256": "b0d2f3a236caeff68cf307b79bc1cca6451e2ac952c4f2ad1f0932efe0570281",
+   "arch": "aarch64"
   },
   {
    "name": "l/libcom_err-1.46.5-8.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libcom_err-1.46.5-8.el9.i686.rpm"
    ],
-   "sha256": "c85fa433f9679ac7f72483e1a04c3992911608aac6c7b3901d743a2f65124a79"
+   "sha256": "c85fa433f9679ac7f72483e1a04c3992911608aac6c7b3901d743a2f65124a79",
+   "arch": "amd64"
   },
   {
    "name": "l/libcom_err-1.46.5-8.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libcom_err-1.46.5-8.el9.x86_64.rpm"
    ],
-   "sha256": "efe6cf30cec41b29ebd8cbcdff587566a4567156420d9166d7cf1e8a365c9c4b"
+   "sha256": "efe6cf30cec41b29ebd8cbcdff587566a4567156420d9166d7cf1e8a365c9c4b",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libdatrie-0.2.13-4.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/l/libdatrie-0.2.13-4.el9.aarch64.rpm"
+   ],
+   "sha256": "ad561550ee0c35b3ed7c273e937fcac159c894e15500ad30f95dff15db1ecbdf",
+   "arch": "aarch64"
   },
   {
    "name": "l/libdatrie-0.2.13-4.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libdatrie-0.2.13-4.el9.i686.rpm"
    ],
-   "sha256": "fd1e5f28c41e4123ee3beb34cf13eecdf68fe8db96017fa617b80bf7593f170d"
+   "sha256": "fd1e5f28c41e4123ee3beb34cf13eecdf68fe8db96017fa617b80bf7593f170d",
+   "arch": "amd64"
   },
   {
    "name": "l/libdatrie-0.2.13-4.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libdatrie-0.2.13-4.el9.x86_64.rpm"
    ],
-   "sha256": "820f090a87181c921892fdb5744c53cb935eca5e303d4adbaba0d04ae35a4a61"
+   "sha256": "820f090a87181c921892fdb5744c53cb935eca5e303d4adbaba0d04ae35a4a61",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libdb-5.3.28-57.el9_6.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libdb-5.3.28-57.el9_6.aarch64.rpm"
+   ],
+   "sha256": "a0836667624d91dfa719a171625f8e8360981d736d1d76f3090db58ce8f00687",
+   "arch": "aarch64"
   },
   {
    "name": "l/libdb-5.3.28-57.el9_6.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libdb-5.3.28-57.el9_6.i686.rpm"
    ],
-   "sha256": "3aa183d7c9645603305b481febd42eb86ec482e7950424c281c97f3f91238361"
+   "sha256": "3aa183d7c9645603305b481febd42eb86ec482e7950424c281c97f3f91238361",
+   "arch": "amd64"
   },
   {
    "name": "l/libdb-5.3.28-57.el9_6.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libdb-5.3.28-57.el9_6.x86_64.rpm"
    ],
-   "sha256": "d1eddd3b0bbbc9ff5e0b6e985093ae0f09f9b4a11257d871e83542654d5400bc"
+   "sha256": "d1eddd3b0bbbc9ff5e0b6e985093ae0f09f9b4a11257d871e83542654d5400bc",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libedit-3.1-39.20210216cvs.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libedit-3.1-39.20210216cvs.el9.aarch64.rpm"
+   ],
+   "sha256": "98cef580c4cafc0f5913475082a71c36942e09fa021a68ddc85199761c9ac3f0",
+   "arch": "aarch64"
   },
   {
    "name": "l/libedit-3.1-39.20210216cvs.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libedit-3.1-39.20210216cvs.el9.i686.rpm"
    ],
-   "sha256": "654cb742b40724bf1aff92083dfe8fd1fc4d58d2e39504f8b503e8f7eae105d7"
+   "sha256": "654cb742b40724bf1aff92083dfe8fd1fc4d58d2e39504f8b503e8f7eae105d7",
+   "arch": "amd64"
   },
   {
    "name": "l/libedit-3.1-39.20210216cvs.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libedit-3.1-39.20210216cvs.el9.x86_64.rpm"
    ],
-   "sha256": "0ca45d4d11a2edf1dac22b85e803b1da1270060c792068e7200610521e688abe"
+   "sha256": "0ca45d4d11a2edf1dac22b85e803b1da1270060c792068e7200610521e688abe",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libevdev-1.11.0-3.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/l/libevdev-1.11.0-3.el9.aarch64.rpm"
+   ],
+   "sha256": "55fc416b6ad3b97beea953b7533749ef47e8ddac5f52b2a81859aeef08080f2b",
+   "arch": "aarch64"
   },
   {
    "name": "l/libevdev-1.11.0-3.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libevdev-1.11.0-3.el9.i686.rpm"
    ],
-   "sha256": "c301d9e380ad02e5545ddbd703d4fdff8094d4a79bc0b7b276efde8e7a83f9cd"
+   "sha256": "c301d9e380ad02e5545ddbd703d4fdff8094d4a79bc0b7b276efde8e7a83f9cd",
+   "arch": "amd64"
   },
   {
    "name": "l/libevdev-1.11.0-3.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libevdev-1.11.0-3.el9.x86_64.rpm"
    ],
-   "sha256": "6e62f64bd004b988017571a11b72d9b177d75368236f17af81b4c479ce8d5e31"
+   "sha256": "6e62f64bd004b988017571a11b72d9b177d75368236f17af81b4c479ce8d5e31",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libfdisk-2.37.4-25.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libfdisk-2.37.4-25.el9.aarch64.rpm"
+   ],
+   "sha256": "b379484be926c30df3ede56a4bc3a4a5053c7c16f5669c9eeb7d169ca8f7168e",
+   "arch": "aarch64"
   },
   {
    "name": "l/libfdisk-2.37.4-25.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libfdisk-2.37.4-25.el9.i686.rpm"
    ],
-   "sha256": "2d13eb16bf935cd81e16e8c65c216965ab508212c8044c0fe246b0833adbb4ac"
+   "sha256": "2d13eb16bf935cd81e16e8c65c216965ab508212c8044c0fe246b0833adbb4ac",
+   "arch": "amd64"
   },
   {
    "name": "l/libfdisk-2.37.4-25.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libfdisk-2.37.4-25.el9.x86_64.rpm"
    ],
-   "sha256": "126b1ef3ed3f179a830dd1c1cf0c346279168b178ea99cc83f19c243e248692d"
+   "sha256": "126b1ef3ed3f179a830dd1c1cf0c346279168b178ea99cc83f19c243e248692d",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libffi-3.4.2-8.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libffi-3.4.2-8.el9.aarch64.rpm"
+   ],
+   "sha256": "1a6fe133eab781288e5ecef0cdde627d57f7d67efb3ded23ec5d9e5a22fb6ab4",
+   "arch": "aarch64"
   },
   {
    "name": "l/libffi-3.4.2-8.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libffi-3.4.2-8.el9.i686.rpm"
    ],
-   "sha256": "9e365ba0dc6786a12578c91cdb2013b1336d857f932fff70bfca798f9e5279dc"
+   "sha256": "9e365ba0dc6786a12578c91cdb2013b1336d857f932fff70bfca798f9e5279dc",
+   "arch": "amd64"
   },
   {
    "name": "l/libffi-3.4.2-8.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libffi-3.4.2-8.el9.x86_64.rpm"
    ],
-   "sha256": "1bdb4b3b047169bc728c2612b71c31b79bb6f823f50134629bf650dcbf21565a"
+   "sha256": "1bdb4b3b047169bc728c2612b71c31b79bb6f823f50134629bf650dcbf21565a",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libgcc-11.5.0-14.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libgcc-11.5.0-14.el9.aarch64.rpm"
+   ],
+   "sha256": "b9864cb8798550634772b07626b00dc15db6d1067aa7ba30ee5b6c60fa1f6ef5",
+   "arch": "aarch64"
   },
   {
    "name": "l/libgcc-11.5.0-14.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libgcc-11.5.0-14.el9.i686.rpm"
    ],
-   "sha256": "08a6095410a9fd8161d7856340d92d1e7968fe9637c009fe2bff91f9a7487922"
+   "sha256": "08a6095410a9fd8161d7856340d92d1e7968fe9637c009fe2bff91f9a7487922",
+   "arch": "amd64"
   },
   {
    "name": "l/libgcc-11.5.0-14.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libgcc-11.5.0-14.el9.x86_64.rpm"
    ],
-   "sha256": "18bf29de0a554f8f8fccce443801a53a2e9fc7277f6a50c6768707716c9793d9"
+   "sha256": "18bf29de0a554f8f8fccce443801a53a2e9fc7277f6a50c6768707716c9793d9",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libgudev-237-1.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libgudev-237-1.el9.aarch64.rpm"
+   ],
+   "sha256": "cf1fe048020e92d499d354e8cb260157a8d5e403e132dd1cf83527f3e4037ed2",
+   "arch": "aarch64"
   },
   {
    "name": "l/libgudev-237-1.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libgudev-237-1.el9.i686.rpm"
    ],
-   "sha256": "b390949a3c0124579a53b2d986754ae2a1585b65f6da5217596eea1bb02cd7dd"
+   "sha256": "b390949a3c0124579a53b2d986754ae2a1585b65f6da5217596eea1bb02cd7dd",
+   "arch": "amd64"
   },
   {
    "name": "l/libgudev-237-1.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libgudev-237-1.el9.x86_64.rpm"
    ],
-   "sha256": "d1bfa6c0da6fdb70cf1a6f107042cec28689afd5fe3b1109f955b61bc6cc2c5f"
+   "sha256": "d1bfa6c0da6fdb70cf1a6f107042cec28689afd5fe3b1109f955b61bc6cc2c5f",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libidn2-2.3.0-7.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libidn2-2.3.0-7.el9.aarch64.rpm"
+   ],
+   "sha256": "0832f2067447fb0485ba5220919a926694930006f19e098694e5274d56b6aadc",
+   "arch": "aarch64"
   },
   {
    "name": "l/libidn2-2.3.0-7.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libidn2-2.3.0-7.el9.i686.rpm"
    ],
-   "sha256": "dd02219555652565f3ce99ede5979d0c4676a5ab3cc584f3fdc70d521c177d71"
+   "sha256": "dd02219555652565f3ce99ede5979d0c4676a5ab3cc584f3fdc70d521c177d71",
+   "arch": "amd64"
   },
   {
    "name": "l/libidn2-2.3.0-7.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libidn2-2.3.0-7.el9.x86_64.rpm"
    ],
-   "sha256": "be32d8ba7ff8cf790c15d89c5ea18747d7fcc0126782a0e80f15901bb9889b31"
+   "sha256": "be32d8ba7ff8cf790c15d89c5ea18747d7fcc0126782a0e80f15901bb9889b31",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libmount-2.37.4-25.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libmount-2.37.4-25.el9.aarch64.rpm"
+   ],
+   "sha256": "936e56ec10fd26a4573a31d8da88cf473a38751dbd7e2ef6629a95a91204cfb7",
+   "arch": "aarch64"
   },
   {
    "name": "l/libmount-2.37.4-25.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libmount-2.37.4-25.el9.i686.rpm"
    ],
-   "sha256": "88be3b87ef253765581a2644e98682fcf9eab3dea9e8f22592dfbd9a942a2468"
+   "sha256": "88be3b87ef253765581a2644e98682fcf9eab3dea9e8f22592dfbd9a942a2468",
+   "arch": "amd64"
   },
   {
    "name": "l/libmount-2.37.4-25.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libmount-2.37.4-25.el9.x86_64.rpm"
    ],
-   "sha256": "1523f0e3f959a026500edeb514e19f57108b7dbd1dd5775e60f52ebfe6ac08c8"
+   "sha256": "1523f0e3f959a026500edeb514e19f57108b7dbd1dd5775e60f52ebfe6ac08c8",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libnsl-2.34-272.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libnsl-2.34-272.el9_8.aarch64.rpm"
+   ],
+   "sha256": "d563faeea8e5143b0d0613487d93ffb0b18a25028e041ca8e9fdfb3f373eb276",
+   "arch": "aarch64"
   },
   {
    "name": "l/libnsl-2.34-272.el9_8.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libnsl-2.34-272.el9_8.i686.rpm"
    ],
-   "sha256": "ba67335e70d88e1da1e4c2e3cc423d6a1e0179de98e0098c4c7372ce069c8fe5"
+   "sha256": "ba67335e70d88e1da1e4c2e3cc423d6a1e0179de98e0098c4c7372ce069c8fe5",
+   "arch": "amd64"
   },
   {
    "name": "l/libnsl-2.34-272.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libnsl-2.34-272.el9_8.x86_64.rpm"
    ],
-   "sha256": "fc718ba741c46e19c43a662b971eabe8b07d409fef19dba8ad04d5bbbc7f8880"
+   "sha256": "fc718ba741c46e19c43a662b971eabe8b07d409fef19dba8ad04d5bbbc7f8880",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libproxy-0.4.15-35.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libproxy-0.4.15-35.el9.aarch64.rpm"
+   ],
+   "sha256": "31daa01dfa6eb8e0ae100cbdc20f0d73320598a934f0eabad830b0060027f2d2",
+   "arch": "aarch64"
   },
   {
    "name": "l/libproxy-0.4.15-35.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libproxy-0.4.15-35.el9.i686.rpm"
    ],
-   "sha256": "44c7d66545b791a88f1faf63dc6d686ddfaa8154aa45899cd1469dd7aed9f657"
+   "sha256": "44c7d66545b791a88f1faf63dc6d686ddfaa8154aa45899cd1469dd7aed9f657",
+   "arch": "amd64"
   },
   {
    "name": "l/libproxy-0.4.15-35.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libproxy-0.4.15-35.el9.x86_64.rpm"
    ],
-   "sha256": "b5723d56327d929d31efc63d2d746b61a1205269c6dae21d55881bc729a422ec"
+   "sha256": "b5723d56327d929d31efc63d2d746b61a1205269c6dae21d55881bc729a422ec",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libpsl-0.21.1-5.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libpsl-0.21.1-5.el9.aarch64.rpm"
+   ],
+   "sha256": "3c7d57a0adafb76ddcf588e41326bcb0b33fd7c6cbf2044450288a289e47ab25",
+   "arch": "aarch64"
   },
   {
    "name": "l/libpsl-0.21.1-5.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libpsl-0.21.1-5.el9.i686.rpm"
    ],
-   "sha256": "a8101c1d94803b6b84f818569d122a702771d0eece23bca2f340cb20449d173c"
+   "sha256": "a8101c1d94803b6b84f818569d122a702771d0eece23bca2f340cb20449d173c",
+   "arch": "amd64"
   },
   {
    "name": "l/libpsl-0.21.1-5.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libpsl-0.21.1-5.el9.x86_64.rpm"
    ],
-   "sha256": "30553c652451362ebf346a98ff45fa2417dc25a9a644401b4d86d9000c0346a9"
+   "sha256": "30553c652451362ebf346a98ff45fa2417dc25a9a644401b4d86d9000c0346a9",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libselinux-3.6-3.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libselinux-3.6-3.el9.aarch64.rpm"
+   ],
+   "sha256": "9703e0531f15c1da12e382ee399c1459e7cec6fed0ec98645a170fa784acac87",
+   "arch": "aarch64"
   },
   {
    "name": "l/libselinux-3.6-3.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libselinux-3.6-3.el9.i686.rpm"
    ],
-   "sha256": "375d13bf313d55627a9e74b0d435f36bf363d9cca130567b47fdcd14a2cf4fa1"
+   "sha256": "375d13bf313d55627a9e74b0d435f36bf363d9cca130567b47fdcd14a2cf4fa1",
+   "arch": "amd64"
   },
   {
    "name": "l/libselinux-3.6-3.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libselinux-3.6-3.el9.x86_64.rpm"
    ],
-   "sha256": "52f36acacd851901745f7729b7bce31ef7e5fa0fa250a0ce653d4e76dce02664"
+   "sha256": "52f36acacd851901745f7729b7bce31ef7e5fa0fa250a0ce653d4e76dce02664",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libsepol-3.6-3.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libsepol-3.6-3.el9.aarch64.rpm"
+   ],
+   "sha256": "08622982e5fdb7ffb2bd8bd56fd27f19c562b6ab0b0f8d0d4cdebb3fe136430c",
+   "arch": "aarch64"
   },
   {
    "name": "l/libsepol-3.6-3.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libsepol-3.6-3.el9.i686.rpm"
    ],
-   "sha256": "0dc1cd17615251c6c0451ddc543ab68bf2f546093bc56a9177df7287a3c932fc"
+   "sha256": "0dc1cd17615251c6c0451ddc543ab68bf2f546093bc56a9177df7287a3c932fc",
+   "arch": "amd64"
   },
   {
    "name": "l/libsepol-3.6-3.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libsepol-3.6-3.el9.x86_64.rpm"
    ],
-   "sha256": "f2f2f1461334547ba64c41ed7666dc3b8014d5a636edc7d22cfeab9689c1f8be"
+   "sha256": "f2f2f1461334547ba64c41ed7666dc3b8014d5a636edc7d22cfeab9689c1f8be",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libsigsegv-2.13-4.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libsigsegv-2.13-4.el9.aarch64.rpm"
+   ],
+   "sha256": "1935c944375f3bf40913bbda2cd87bbaf25a475be51c1662c24f54eb04da584b",
+   "arch": "aarch64"
   },
   {
    "name": "l/libsigsegv-2.13-4.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libsigsegv-2.13-4.el9.i686.rpm"
    ],
-   "sha256": "312f6e760effbf2019985c86212d9ee73051b524918281ff7b0f229f6736da6a"
+   "sha256": "312f6e760effbf2019985c86212d9ee73051b524918281ff7b0f229f6736da6a",
+   "arch": "amd64"
   },
   {
    "name": "l/libsigsegv-2.13-4.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libsigsegv-2.13-4.el9.x86_64.rpm"
    ],
-   "sha256": "a80701bd3f67994493b1a14e043d9212032c86fd24374c309cf2b7006900f4da"
+   "sha256": "a80701bd3f67994493b1a14e043d9212032c86fd24374c309cf2b7006900f4da",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libsmartcols-2.37.4-25.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libsmartcols-2.37.4-25.el9.aarch64.rpm"
+   ],
+   "sha256": "cbd1fe7042c8f54234a7eea1349b96fa56efcac58699895a4672eced7b5110c9",
+   "arch": "aarch64"
   },
   {
    "name": "l/libsmartcols-2.37.4-25.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libsmartcols-2.37.4-25.el9.i686.rpm"
    ],
-   "sha256": "34bbfbcfe0b0524149677f7e03f4694c69f30fb091478912696004988cb263a3"
+   "sha256": "34bbfbcfe0b0524149677f7e03f4694c69f30fb091478912696004988cb263a3",
+   "arch": "amd64"
   },
   {
    "name": "l/libsmartcols-2.37.4-25.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libsmartcols-2.37.4-25.el9.x86_64.rpm"
    ],
-   "sha256": "be4488628bb31823ee6642d546f005ccf7216969644c80e21c32325ba3b87243"
+   "sha256": "be4488628bb31823ee6642d546f005ccf7216969644c80e21c32325ba3b87243",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libsoup-2.72.0-16.el9_8.1.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/l/libsoup-2.72.0-16.el9_8.1.aarch64.rpm"
+   ],
+   "sha256": "febe8a557f84c499d23f140654547df2cd0c4a97a3782b996ba091dff707f984",
+   "arch": "aarch64"
   },
   {
    "name": "l/libsoup-2.72.0-16.el9_8.1.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libsoup-2.72.0-16.el9_8.1.i686.rpm"
    ],
-   "sha256": "45d20680e4f82e6735742398fc5f1f23d9ce17b09e55cb5165e7490229c1a5a1"
+   "sha256": "45d20680e4f82e6735742398fc5f1f23d9ce17b09e55cb5165e7490229c1a5a1",
+   "arch": "amd64"
   },
   {
    "name": "l/libsoup-2.72.0-16.el9_8.1.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libsoup-2.72.0-16.el9_8.1.x86_64.rpm"
    ],
-   "sha256": "09c2bd68b26b3494378c1ecbee1ca27566bd670fdf9f2e0c1d9ab2b486b8c490"
+   "sha256": "09c2bd68b26b3494378c1ecbee1ca27566bd670fdf9f2e0c1d9ab2b486b8c490",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libstdc++-11.5.0-14.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libstdc++-11.5.0-14.el9.aarch64.rpm"
+   ],
+   "sha256": "4405e0fd381d57cf017863ea9ba1ebf4bfdd4f778f307f09df482a77f8667b18",
+   "arch": "aarch64"
   },
   {
    "name": "l/libstdc++-11.5.0-14.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libstdc++-11.5.0-14.el9.i686.rpm"
    ],
-   "sha256": "d48be7c78d9c0c5157353cd8abff3cb0023ff18cde8f0f970513559bd8d15270"
+   "sha256": "d48be7c78d9c0c5157353cd8abff3cb0023ff18cde8f0f970513559bd8d15270",
+   "arch": "amd64"
   },
   {
    "name": "l/libstdc++-11.5.0-14.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libstdc++-11.5.0-14.el9.x86_64.rpm"
    ],
-   "sha256": "6080972cc2696fede7a0538f0ecfb4d98c2dbb826cfa076d052e5c71034e447c"
+   "sha256": "6080972cc2696fede7a0538f0ecfb4d98c2dbb826cfa076d052e5c71034e447c",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libunistring-0.9.10-15.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libunistring-0.9.10-15.el9.aarch64.rpm"
+   ],
+   "sha256": "640263402602c1f5a77a2ecde6b73cfd71e6bb574619f6ead58fdf61c0f4f63e",
+   "arch": "aarch64"
   },
   {
    "name": "l/libunistring-0.9.10-15.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libunistring-0.9.10-15.el9.i686.rpm"
    ],
-   "sha256": "bf11f42137900620f5c6f2464d675752688675ff649143147bd771ed581c99e3"
+   "sha256": "bf11f42137900620f5c6f2464d675752688675ff649143147bd771ed581c99e3",
+   "arch": "amd64"
   },
   {
    "name": "l/libunistring-0.9.10-15.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libunistring-0.9.10-15.el9.x86_64.rpm"
    ],
-   "sha256": "7e8b90a282ec310de6766619056296bdf666f3040f22cff211cd52710b39ece5"
+   "sha256": "7e8b90a282ec310de6766619056296bdf666f3040f22cff211cd52710b39ece5",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libuuid-2.37.4-25.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libuuid-2.37.4-25.el9.aarch64.rpm"
+   ],
+   "sha256": "f0c47fc2392ec5b7cef31845e6007243a8e1a45828a102d2940a9c76feb2c945",
+   "arch": "aarch64"
   },
   {
    "name": "l/libuuid-2.37.4-25.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libuuid-2.37.4-25.el9.i686.rpm"
    ],
-   "sha256": "cd41983af45681cb5a88a8b5248d2d0658bccfdd9a674a47e5c608213548eb12"
+   "sha256": "cd41983af45681cb5a88a8b5248d2d0658bccfdd9a674a47e5c608213548eb12",
+   "arch": "amd64"
   },
   {
    "name": "l/libuuid-2.37.4-25.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libuuid-2.37.4-25.el9.x86_64.rpm"
    ],
-   "sha256": "afc71c4a219f1d7940f45b55d33f9db7937a8e78b3f471172c7c787bb9dd8e66"
+   "sha256": "afc71c4a219f1d7940f45b55d33f9db7937a8e78b3f471172c7c787bb9dd8e66",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libverto-0.3.2-3.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libverto-0.3.2-3.el9.aarch64.rpm"
+   ],
+   "sha256": "d12d7f526c5ef9957f6e1d9be4b2b77ff892040e08112f0a8804677e3c668b64",
+   "arch": "aarch64"
   },
   {
    "name": "l/libverto-0.3.2-3.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libverto-0.3.2-3.el9.i686.rpm"
    ],
-   "sha256": "aaa5c950e270962b5d5c1f59225dc96e205a58b4985430589adc34c753216b74"
+   "sha256": "aaa5c950e270962b5d5c1f59225dc96e205a58b4985430589adc34c753216b74",
+   "arch": "amd64"
   },
   {
    "name": "l/libverto-0.3.2-3.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libverto-0.3.2-3.el9.x86_64.rpm"
    ],
-   "sha256": "f430f1b95b7467c461c7a745eba07beab00306984f2f21ecfcc04f37100405d1"
+   "sha256": "f430f1b95b7467c461c7a745eba07beab00306984f2f21ecfcc04f37100405d1",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libxcrypt-4.4.18-3.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libxcrypt-4.4.18-3.el9.aarch64.rpm"
+   ],
+   "sha256": "ec12e0266ce1f96af43495c95f95fbb6d972af576f19473ea231985f8cd4d2d6",
+   "arch": "aarch64"
   },
   {
    "name": "l/libxcrypt-4.4.18-3.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libxcrypt-4.4.18-3.el9.i686.rpm"
    ],
-   "sha256": "a9df06cdddf956ae3de2052767bc8d1c9307b990a9de0e43e68b3880cc287658"
+   "sha256": "a9df06cdddf956ae3de2052767bc8d1c9307b990a9de0e43e68b3880cc287658",
+   "arch": "amd64"
   },
   {
    "name": "l/libxcrypt-4.4.18-3.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libxcrypt-4.4.18-3.el9.x86_64.rpm"
    ],
-   "sha256": "e3c178ed2e04ac25699d5af612fad51694a23f5d544b72cab2f65d35b8db5f28"
+   "sha256": "e3c178ed2e04ac25699d5af612fad51694a23f5d544b72cab2f65d35b8db5f28",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libzstd-1.5.5-1.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libzstd-1.5.5-1.el9.aarch64.rpm"
+   ],
+   "sha256": "2bf515e49598e6226b47c5c1cc24e51f9550b15cef36380b283ad3959dbd0fe8",
+   "arch": "aarch64"
   },
   {
    "name": "l/libzstd-1.5.5-1.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libzstd-1.5.5-1.el9.i686.rpm"
    ],
-   "sha256": "9bf54e27e5a0ba9ca43e807bed46819896168f887ca1cd83e66af87f160cbebb"
+   "sha256": "9bf54e27e5a0ba9ca43e807bed46819896168f887ca1cd83e66af87f160cbebb",
+   "arch": "amd64"
   },
   {
    "name": "l/libzstd-1.5.5-1.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libzstd-1.5.5-1.el9.x86_64.rpm"
    ],
-   "sha256": "c5c8b675cfad29fee013a84a2f70bcb958f400b654ff63455bb80597daae86ab"
+   "sha256": "c5c8b675cfad29fee013a84a2f70bcb958f400b654ff63455bb80597daae86ab",
+   "arch": "amd64"
+  },
+  {
+   "name": "m/mpfr-4.1.0-10.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/m/mpfr-4.1.0-10.el9.aarch64.rpm"
+   ],
+   "sha256": "b94b9f689147e29d611f81af80d61a57cda5c06ca3552ab60eb19914d052d3bb",
+   "arch": "aarch64"
   },
   {
    "name": "m/mpfr-4.1.0-10.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/m/mpfr-4.1.0-10.el9.i686.rpm"
    ],
-   "sha256": "fd67cafa73468adf5b4fc20c359e97117786450a0dc9ba57d1247777f3b476ed"
+   "sha256": "fd67cafa73468adf5b4fc20c359e97117786450a0dc9ba57d1247777f3b476ed",
+   "arch": "amd64"
   },
   {
    "name": "m/mpfr-4.1.0-10.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/m/mpfr-4.1.0-10.el9.x86_64.rpm"
    ],
-   "sha256": "4fed42bddadf9e8da35a2767c91100b6630ec3236dce101a8345e801e34baa4e"
+   "sha256": "4fed42bddadf9e8da35a2767c91100b6630ec3236dce101a8345e801e34baa4e",
+   "arch": "amd64"
+  },
+  {
+   "name": "m/mtdev-1.1.5-22.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/m/mtdev-1.1.5-22.el9.aarch64.rpm"
+   ],
+   "sha256": "9c1057888d20e3d06c29e1d4110edd841fc9a15be2fa1084768403f1751e4ac3",
+   "arch": "aarch64"
   },
   {
    "name": "m/mtdev-1.1.5-22.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/m/mtdev-1.1.5-22.el9.i686.rpm"
    ],
-   "sha256": "a0bcf811abe4c46e53f9d829a86d5bbe01492460ee943e6c71cc4e76c69ee326"
+   "sha256": "a0bcf811abe4c46e53f9d829a86d5bbe01492460ee943e6c71cc4e76c69ee326",
+   "arch": "amd64"
   },
   {
    "name": "m/mtdev-1.1.5-22.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/m/mtdev-1.1.5-22.el9.x86_64.rpm"
    ],
-   "sha256": "c359a327063719ca24169d600b4c53693d89a881079b9820fab7b8f8e211cff9"
+   "sha256": "c359a327063719ca24169d600b4c53693d89a881079b9820fab7b8f8e211cff9",
+   "arch": "amd64"
+  },
+  {
+   "name": "n/ncurses-6.2-12.20210508.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/n/ncurses-6.2-12.20210508.el9.aarch64.rpm"
+   ],
+   "sha256": "6ff4da49c38aebf9689f725992402be6c5f3539d27bf970ce3bf87cb2cd3556f",
+   "arch": "aarch64"
   },
   {
    "name": "n/ncurses-6.2-12.20210508.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/n/ncurses-6.2-12.20210508.el9.x86_64.rpm"
    ],
-   "sha256": "ab12764bd659da7e88d77bfeb6533f0edcfe78b72daac1751d7700c4cb49787f"
+   "sha256": "ab12764bd659da7e88d77bfeb6533f0edcfe78b72daac1751d7700c4cb49787f",
+   "arch": "amd64"
   },
   {
    "name": "n/ncurses-base-6.2-12.20210508.el9.noarch.rpm",
    "urls": [
-    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/n/ncurses-base-6.2-12.20210508.el9.noarch.rpm"
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/n/ncurses-base-6.2-12.20210508.el9.noarch.rpm",
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/n/ncurses-base-6.2-12.20210508.el9.noarch.rpm"
    ],
    "sha256": "2116eef9fcf217ba902c7e4d682a4c6fa182dc6d106e8d573d65461f0989bb05"
+  },
+  {
+   "name": "n/ncurses-libs-6.2-12.20210508.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/n/ncurses-libs-6.2-12.20210508.el9.aarch64.rpm"
+   ],
+   "sha256": "257851e079fb9c7f994af72a7e207f4ab9df7efa040c7cbb3c920585d1c3f5bc",
+   "arch": "aarch64"
   },
   {
    "name": "n/ncurses-libs-6.2-12.20210508.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/n/ncurses-libs-6.2-12.20210508.el9.i686.rpm"
    ],
-   "sha256": "5aba33d4335fd1c685119899bc848f354cd76c42abcdfbaff55526929bc2a5cb"
+   "sha256": "5aba33d4335fd1c685119899bc848f354cd76c42abcdfbaff55526929bc2a5cb",
+   "arch": "amd64"
   },
   {
    "name": "n/ncurses-libs-6.2-12.20210508.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/n/ncurses-libs-6.2-12.20210508.el9.x86_64.rpm"
    ],
-   "sha256": "7f2d8058b975c753388a7180e167c9c610060e6d20bd2212f39d5e7a7d850561"
+   "sha256": "7f2d8058b975c753388a7180e167c9c610060e6d20bd2212f39d5e7a7d850561",
+   "arch": "amd64"
+  },
+  {
+   "name": "o/openssl-libs-3.5.5-2.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/o/openssl-libs-3.5.5-2.el9_8.aarch64.rpm"
+   ],
+   "sha256": "c0a7664bb4792225eefa23c9dda361db5b7fbd2d6ee2c484bcc8c7b1b5f2858b",
+   "arch": "aarch64"
   },
   {
    "name": "o/openssl-libs-3.5.5-2.el9_8.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/o/openssl-libs-3.5.5-2.el9_8.i686.rpm"
    ],
-   "sha256": "2e27e41d1a4e0a840e53e97f22e2ed3a63ec00ba93f6c31c5463bb5f46a575f4"
+   "sha256": "2e27e41d1a4e0a840e53e97f22e2ed3a63ec00ba93f6c31c5463bb5f46a575f4",
+   "arch": "amd64"
   },
   {
    "name": "o/openssl-libs-3.5.5-2.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/o/openssl-libs-3.5.5-2.el9_8.x86_64.rpm"
    ],
-   "sha256": "42885ecbabf5491498598908e68da39ee91ce5ef981fd274a1d1a056a131018c"
+   "sha256": "42885ecbabf5491498598908e68da39ee91ce5ef981fd274a1d1a056a131018c",
+   "arch": "amd64"
+  },
+  {
+   "name": "p/pcre-8.44-4.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/p/pcre-8.44-4.el9.aarch64.rpm"
+   ],
+   "sha256": "d83c318f5dfca3a88befe56ad25583ad66a70910ae60f5a4fb1f698084b020bf",
+   "arch": "aarch64"
   },
   {
    "name": "p/pcre-8.44-4.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/pcre-8.44-4.el9.i686.rpm"
    ],
-   "sha256": "3a3214945561ef76c3657df0825574242ff0c5c3fef3a2334a2969872600dd5e"
+   "sha256": "3a3214945561ef76c3657df0825574242ff0c5c3fef3a2334a2969872600dd5e",
+   "arch": "amd64"
   },
   {
    "name": "p/pcre-8.44-4.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/pcre-8.44-4.el9.x86_64.rpm"
    ],
-   "sha256": "d167b64017c547bd39280de99875a7a32a4f869431d9c6fdad46d98ee9480c43"
+   "sha256": "d167b64017c547bd39280de99875a7a32a4f869431d9c6fdad46d98ee9480c43",
+   "arch": "amd64"
+  },
+  {
+   "name": "p/pcre-utf16-8.44-4.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/p/pcre-utf16-8.44-4.el9.aarch64.rpm"
+   ],
+   "sha256": "80777105b6e2dae829cc9ff20f31c42ed6be2ba0a4032ca98bed9a4ad29cda94",
+   "arch": "aarch64"
   },
   {
    "name": "p/pcre-utf16-8.44-4.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/p/pcre-utf16-8.44-4.el9.i686.rpm"
    ],
-   "sha256": "5372824d145b1f4c3d83ae622444a230a9a996d5681744ca966051f8fddc7f5c"
+   "sha256": "5372824d145b1f4c3d83ae622444a230a9a996d5681744ca966051f8fddc7f5c",
+   "arch": "amd64"
   },
   {
    "name": "p/pcre-utf16-8.44-4.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/p/pcre-utf16-8.44-4.el9.x86_64.rpm"
    ],
-   "sha256": "80d78c80a57ea3f6aa28a02598772af9ea72a064148fbe1ede075f2213dc8258"
+   "sha256": "80d78c80a57ea3f6aa28a02598772af9ea72a064148fbe1ede075f2213dc8258",
+   "arch": "amd64"
+  },
+  {
+   "name": "p/pcre-utf32-8.44-4.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/p/pcre-utf32-8.44-4.el9.aarch64.rpm"
+   ],
+   "sha256": "29123c5f8e96658e5ada36e8d6debdf7829b1577cc5152ffaf6a140736e8ca3c",
+   "arch": "aarch64"
   },
   {
    "name": "p/pcre-utf32-8.44-4.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/p/pcre-utf32-8.44-4.el9.i686.rpm"
    ],
-   "sha256": "3e01185cd2346401ca6b3ba5a855c287f3cd89957b056595da0717137a5afcc7"
+   "sha256": "3e01185cd2346401ca6b3ba5a855c287f3cd89957b056595da0717137a5afcc7",
+   "arch": "amd64"
   },
   {
    "name": "p/pcre-utf32-8.44-4.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/p/pcre-utf32-8.44-4.el9.x86_64.rpm"
    ],
-   "sha256": "775407b7f0b2f6234f15372442a2c43aa6f9d3fe77aefdcf4d021abdbbc9d855"
+   "sha256": "775407b7f0b2f6234f15372442a2c43aa6f9d3fe77aefdcf4d021abdbbc9d855",
+   "arch": "amd64"
+  },
+  {
+   "name": "p/pcre2-10.40-6.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/p/pcre2-10.40-6.el9.aarch64.rpm"
+   ],
+   "sha256": "7136c56952836f3f3643827f44c680a268f86434e1f62bda1cd7bd04898d890a",
+   "arch": "aarch64"
   },
   {
    "name": "p/pcre2-10.40-6.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/pcre2-10.40-6.el9.i686.rpm"
    ],
-   "sha256": "6d6877210d09264e9e349d7207de91fdacd249f41a3b83393376a57ba13a246a"
+   "sha256": "6d6877210d09264e9e349d7207de91fdacd249f41a3b83393376a57ba13a246a",
+   "arch": "amd64"
   },
   {
    "name": "p/pcre2-10.40-6.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/pcre2-10.40-6.el9.x86_64.rpm"
    ],
-   "sha256": "a63b04da521e99d3b5b3938e29dfd33b1f367735caa8b2986c5cf053871127ee"
+   "sha256": "a63b04da521e99d3b5b3938e29dfd33b1f367735caa8b2986c5cf053871127ee",
+   "arch": "amd64"
+  },
+  {
+   "name": "p/pcre2-utf16-10.40-6.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/p/pcre2-utf16-10.40-6.el9.aarch64.rpm"
+   ],
+   "sha256": "c9d82bcc789dd916b588dfca94060326d923e6baaef50d39690d6e8cf6e53f00",
+   "arch": "aarch64"
   },
   {
    "name": "p/pcre2-utf16-10.40-6.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/p/pcre2-utf16-10.40-6.el9.i686.rpm"
    ],
-   "sha256": "8020591feb8ff6cb91940bedb248bb237dd169439fa0c0a012637d7024bd10d5"
+   "sha256": "8020591feb8ff6cb91940bedb248bb237dd169439fa0c0a012637d7024bd10d5",
+   "arch": "amd64"
   },
   {
    "name": "p/pcre2-utf16-10.40-6.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/p/pcre2-utf16-10.40-6.el9.x86_64.rpm"
    ],
-   "sha256": "2b661890af3ced083d2bc35376e40a05ee9fc1b8d0fe393740a967cc72a8697d"
+   "sha256": "2b661890af3ced083d2bc35376e40a05ee9fc1b8d0fe393740a967cc72a8697d",
+   "arch": "amd64"
+  },
+  {
+   "name": "p/pcre2-utf32-10.40-6.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/p/pcre2-utf32-10.40-6.el9.aarch64.rpm"
+   ],
+   "sha256": "9f7141bd3ceff2276ce34fe73e7e787475ba80495bd049f105b2df7fac5207c0",
+   "arch": "aarch64"
   },
   {
    "name": "p/pcre2-utf32-10.40-6.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/p/pcre2-utf32-10.40-6.el9.i686.rpm"
    ],
-   "sha256": "6657cab4f4998daa875d697c3d816b6e5330c370e39fa74022ae935b75fe79a2"
+   "sha256": "6657cab4f4998daa875d697c3d816b6e5330c370e39fa74022ae935b75fe79a2",
+   "arch": "amd64"
   },
   {
    "name": "p/pcre2-utf32-10.40-6.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/p/pcre2-utf32-10.40-6.el9.x86_64.rpm"
    ],
-   "sha256": "852cb9f5ea8e0d573d1752e4630924463f7bce74db9ae647139b50cc0c15556d"
+   "sha256": "852cb9f5ea8e0d573d1752e4630924463f7bce74db9ae647139b50cc0c15556d",
+   "arch": "amd64"
+  },
+  {
+   "name": "p/popt-1.18-8.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/p/popt-1.18-8.el9.aarch64.rpm"
+   ],
+   "sha256": "11636ccf4c42f8fd89d2ada61a382792ad560ac052e499d1b7193c3c8fab7637",
+   "arch": "aarch64"
   },
   {
    "name": "p/popt-1.18-8.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/popt-1.18-8.el9.i686.rpm"
    ],
-   "sha256": "6e1d399e7aa2b5bafe944787b3bc1405b41538ec5d2220ba0669d9ab5f78f0d4"
+   "sha256": "6e1d399e7aa2b5bafe944787b3bc1405b41538ec5d2220ba0669d9ab5f78f0d4",
+   "arch": "amd64"
   },
   {
    "name": "p/popt-1.18-8.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/popt-1.18-8.el9.x86_64.rpm"
    ],
-   "sha256": "4306e6bb950191170669ccbfe904bf943a94736e910179f9b0db962148fe4bcf"
+   "sha256": "4306e6bb950191170669ccbfe904bf943a94736e910179f9b0db962148fe4bcf",
+   "arch": "amd64"
+  },
+  {
+   "name": "r/readline-8.1-4.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/r/readline-8.1-4.el9.aarch64.rpm"
+   ],
+   "sha256": "f9524ba04a382ef9595d66ed84cdda3c36e1e651da17d6552e7d0ef0348ea1d5",
+   "arch": "aarch64"
   },
   {
    "name": "r/readline-8.1-4.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/r/readline-8.1-4.el9.i686.rpm"
    ],
-   "sha256": "53e86bd8f3976db6424135b4e35a5b3f4fe5ad73743f76aa89bf8d801c7da0e2"
+   "sha256": "53e86bd8f3976db6424135b4e35a5b3f4fe5ad73743f76aa89bf8d801c7da0e2",
+   "arch": "amd64"
   },
   {
    "name": "r/readline-8.1-4.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/r/readline-8.1-4.el9.x86_64.rpm"
    ],
-   "sha256": "b85f5cffef627afe640cf7405845cb45956d66ef5a06e7c48dc7da47a7191674"
+   "sha256": "b85f5cffef627afe640cf7405845cb45956d66ef5a06e7c48dc7da47a7191674",
+   "arch": "amd64"
   },
   {
    "name": "r/rocky-release-9.8-1.2.el9.noarch.rpm",
    "urls": [
-    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/r/rocky-release-9.8-1.2.el9.noarch.rpm"
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/r/rocky-release-9.8-1.2.el9.noarch.rpm",
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/r/rocky-release-9.8-1.2.el9.noarch.rpm"
    ],
    "sha256": "847f7d31b99683faf068d7af75c7d05bc51703d2b753adeaa1c851d894e7f0ea"
+  },
+  {
+   "name": "s/sed-4.8-10.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/s/sed-4.8-10.el9_8.aarch64.rpm"
+   ],
+   "sha256": "0b69cbc34ac809ea4d8676bd7256936bc977182eaab8d08c2c4a9de06bd73bd4",
+   "arch": "aarch64"
   },
   {
    "name": "s/sed-4.8-10.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/sed-4.8-10.el9_8.x86_64.rpm"
    ],
-   "sha256": "8cdc4f22b8b9be0ec13c4ff14181652081456f1bac5b2e354b3ade826394b94e"
+   "sha256": "8cdc4f22b8b9be0ec13c4ff14181652081456f1bac5b2e354b3ade826394b94e",
+   "arch": "amd64"
+  },
+  {
+   "name": "s/setserial-2.17-54.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/s/setserial-2.17-54.el9.aarch64.rpm"
+   ],
+   "sha256": "40ad0e722029d1a8dae36fddbab1201e5e5f943ccc3bdc7c63d88d7377f81b85",
+   "arch": "aarch64"
   },
   {
    "name": "s/setserial-2.17-54.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/setserial-2.17-54.el9.x86_64.rpm"
    ],
-   "sha256": "ae27036832f55095eec260e6dc399f41fe57d5f2e1b5b91adf53a973d8173778"
+   "sha256": "ae27036832f55095eec260e6dc399f41fe57d5f2e1b5b91adf53a973d8173778",
+   "arch": "amd64"
   },
   {
    "name": "s/setup-2.13.7-10.el9.noarch.rpm",
    "urls": [
-    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/setup-2.13.7-10.el9.noarch.rpm"
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/setup-2.13.7-10.el9.noarch.rpm",
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/s/setup-2.13.7-10.el9.noarch.rpm"
    ],
    "sha256": "7a8a464a72c41f39eb4d4c47d33bd889b36d5c1d9eeb293c7d0a03b1b594743c"
+  },
+  {
+   "name": "s/slang-2.3.2-11.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/s/slang-2.3.2-11.el9.aarch64.rpm"
+   ],
+   "sha256": "65d8c1c2514674480fc477a193401b2ef9ec6593c2d33efa13311ccb70bc6266",
+   "arch": "aarch64"
   },
   {
    "name": "s/slang-2.3.2-11.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/slang-2.3.2-11.el9.i686.rpm"
    ],
-   "sha256": "012839622f868a21a6e9340636e10068b9dce9240e35b0b054711e2668343937"
+   "sha256": "012839622f868a21a6e9340636e10068b9dce9240e35b0b054711e2668343937",
+   "arch": "amd64"
   },
   {
    "name": "s/slang-2.3.2-11.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/slang-2.3.2-11.el9.x86_64.rpm"
    ],
-   "sha256": "ce9de0b6765d6bc5a13dc0d70649c60f99b5566b8b779bc9d715170375192947"
+   "sha256": "ce9de0b6765d6bc5a13dc0d70649c60f99b5566b8b779bc9d715170375192947",
+   "arch": "amd64"
+  },
+  {
+   "name": "s/sqlite-3.34.1-9.el9_7.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/s/sqlite-3.34.1-9.el9_7.aarch64.rpm"
+   ],
+   "sha256": "fd835632781ec0f484971eff811b688db614da46b6c858b7644f175ff8e0aabe",
+   "arch": "aarch64"
   },
   {
    "name": "s/sqlite-3.34.1-9.el9_7.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/s/sqlite-3.34.1-9.el9_7.x86_64.rpm"
    ],
-   "sha256": "6861e09bd6bca9750b908256f5f34fd7c400874153236f78e5fa7ac88225718a"
+   "sha256": "6861e09bd6bca9750b908256f5f34fd7c400874153236f78e5fa7ac88225718a",
+   "arch": "amd64"
+  },
+  {
+   "name": "s/sqlite-libs-3.34.1-9.el9_7.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/s/sqlite-libs-3.34.1-9.el9_7.aarch64.rpm"
+   ],
+   "sha256": "1ee63bc63ee47ff425ccab29d48dc181f56968a730183e1f9fd5302c7e795b28",
+   "arch": "aarch64"
   },
   {
    "name": "s/sqlite-libs-3.34.1-9.el9_7.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/sqlite-libs-3.34.1-9.el9_7.i686.rpm"
    ],
-   "sha256": "ba665797852fac5c991889a11aed49337a8ea224da5002ca5c9ff7a33bccc137"
+   "sha256": "ba665797852fac5c991889a11aed49337a8ea224da5002ca5c9ff7a33bccc137",
+   "arch": "amd64"
   },
   {
    "name": "s/sqlite-libs-3.34.1-9.el9_7.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/sqlite-libs-3.34.1-9.el9_7.x86_64.rpm"
    ],
-   "sha256": "4e1acdae73193f62e6922ec4f38ec28ae3eb0d3f9f89d879d50bf4194a14af5c"
+   "sha256": "4e1acdae73193f62e6922ec4f38ec28ae3eb0d3f9f89d879d50bf4194a14af5c",
+   "arch": "amd64"
+  },
+  {
+   "name": "u/util-linux-2.37.4-25.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/u/util-linux-2.37.4-25.el9.aarch64.rpm"
+   ],
+   "sha256": "8781004533fec87257c70d5f0245b95cf9f13a7c16b0ef960989787e3e693ffb",
+   "arch": "aarch64"
   },
   {
    "name": "u/util-linux-2.37.4-25.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/u/util-linux-2.37.4-25.el9.x86_64.rpm"
    ],
-   "sha256": "f7fa828340b7a98271b735bd126a03232bf8571275ffe034ccc2cfd6174526f1"
+   "sha256": "f7fa828340b7a98271b735bd126a03232bf8571275ffe034ccc2cfd6174526f1",
+   "arch": "amd64"
+  },
+  {
+   "name": "u/util-linux-core-2.37.4-25.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/u/util-linux-core-2.37.4-25.el9.aarch64.rpm"
+   ],
+   "sha256": "b710bd32c55999b68c5b0450e71afb1d819ce7c3ec464f8e8486ddc33d695167",
+   "arch": "aarch64"
   },
   {
    "name": "u/util-linux-core-2.37.4-25.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/u/util-linux-core-2.37.4-25.el9.x86_64.rpm"
    ],
-   "sha256": "d0a349517a568014cef239ddc66095a604af6b7ea89eacecb4174b40a3671cf5"
+   "sha256": "d0a349517a568014cef239ddc66095a604af6b7ea89eacecb4174b40a3671cf5",
+   "arch": "amd64"
+  },
+  {
+   "name": "w/which-2.21-30.el9_6.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/w/which-2.21-30.el9_6.aarch64.rpm"
+   ],
+   "sha256": "25a4472324067f89da2435f43cadb115b1024bb1cdbab4cc54c8ecd9e57e5690",
+   "arch": "aarch64"
   },
   {
    "name": "w/which-2.21-30.el9_6.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/w/which-2.21-30.el9_6.x86_64.rpm"
    ],
-   "sha256": "ad1681c574bb2765e0f8ba1decb89513aa61568339db6e286c6816f944ba9532"
+   "sha256": "ad1681c574bb2765e0f8ba1decb89513aa61568339db6e286c6816f944ba9532",
+   "arch": "amd64"
+  },
+  {
+   "name": "x/xz-libs-5.2.5-8.el9_0.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/x/xz-libs-5.2.5-8.el9_0.aarch64.rpm"
+   ],
+   "sha256": "854a20a02aff28f4d116accb8833d9ce9e5acb0e682c8a43f65d786c4d154fca",
+   "arch": "aarch64"
   },
   {
    "name": "x/xz-libs-5.2.5-8.el9_0.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/x/xz-libs-5.2.5-8.el9_0.i686.rpm"
    ],
-   "sha256": "034f360f3c2d05d978f2c9e671af3ec2b4ab24c8f2440d7e24caf6f4eac087cd"
+   "sha256": "034f360f3c2d05d978f2c9e671af3ec2b4ab24c8f2440d7e24caf6f4eac087cd",
+   "arch": "amd64"
   },
   {
    "name": "x/xz-libs-5.2.5-8.el9_0.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/x/xz-libs-5.2.5-8.el9_0.x86_64.rpm"
    ],
-   "sha256": "7a6f5891537bbbf601ee574c5946c3f0f121369b85c6cdfdd07e974a4dc8d81d"
+   "sha256": "7a6f5891537bbbf601ee574c5946c3f0f121369b85c6cdfdd07e974a4dc8d81d",
+   "arch": "amd64"
+  },
+  {
+   "name": "z/zlib-1.2.11-40.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/z/zlib-1.2.11-40.el9.aarch64.rpm"
+   ],
+   "sha256": "842cc46ca0ac7336264777679959edb656b1a928c38542bd633fe44367e555c1",
+   "arch": "aarch64"
   },
   {
    "name": "z/zlib-1.2.11-40.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/z/zlib-1.2.11-40.el9.i686.rpm"
    ],
-   "sha256": "d42d99a366785e01d444a593dc825efa633a38557a4528fd4134272d92b56fff"
+   "sha256": "d42d99a366785e01d444a593dc825efa633a38557a4528fd4134272d92b56fff",
+   "arch": "amd64"
   },
   {
    "name": "z/zlib-1.2.11-40.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/z/zlib-1.2.11-40.el9.x86_64.rpm"
    ],
-   "sha256": "fcd8ca717c72aeb30ea69b4f892dc021e507d8835e7b03aff501cb094db083ea"
+   "sha256": "fcd8ca717c72aeb30ea69b4f892dc021e507d8835e7b03aff501cb094db083ea",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "5043e5aee7d835210f7fb6b394d9efb4629d523d1a6c91652a920b4e786dd4a0"
+ "result_digest": {
+  "amd64": "5043e5aee7d835210f7fb6b394d9efb4629d523d1a6c91652a920b4e786dd4a0",
+  "aarch64": "42ed935027a4103261378d9080d8363951841cf5de25b9454f2a039484c5810d"
+ }
 }

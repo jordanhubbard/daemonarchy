@@ -2,20 +2,33 @@
  "kind": "files",
  "files": [
   {
+   "name": "s/systemd-libs-252-67.el9_8.4.rocky.0.1.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/s/systemd-libs-252-67.el9_8.4.rocky.0.1.aarch64.rpm"
+   ],
+   "sha256": "e2e45d72f7fa9278ec230d32c2549ef87abf592727b1e3c58af348d96f915ff3",
+   "arch": "aarch64"
+  },
+  {
    "name": "s/systemd-libs-252-67.el9_8.4.rocky.0.1.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/systemd-libs-252-67.el9_8.4.rocky.0.1.i686.rpm"
    ],
-   "sha256": "187ebe644eece73aac66fc9dfe00f5029c30663914dcdd95a245134d1b8eaea0"
+   "sha256": "187ebe644eece73aac66fc9dfe00f5029c30663914dcdd95a245134d1b8eaea0",
+   "arch": "amd64"
   },
   {
    "name": "s/systemd-libs-252-67.el9_8.4.rocky.0.1.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/s/systemd-libs-252-67.el9_8.4.rocky.0.1.x86_64.rpm"
    ],
-   "sha256": "d3a71a6603abaf08a1065b075b17b3959002a325311cf775fd272d9f8092d7a0"
+   "sha256": "d3a71a6603abaf08a1065b075b17b3959002a325311cf775fd272d9f8092d7a0",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "ffd79e5c44cbb1f8d01f43fb352f51a073d0031700409e31c8fa54244ee63e42"
+ "result_digest": {
+  "amd64": "ffd79e5c44cbb1f8d01f43fb352f51a073d0031700409e31c8fa54244ee63e42",
+  "aarch64": "6eb326f44fe27006d8c728ebc8c4ce6e6e31a0a1ac1a5cf7e16956140bfd2d34"
+ }
 }

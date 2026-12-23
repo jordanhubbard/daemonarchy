@@ -2,20 +2,33 @@
  "kind": "files",
  "files": [
   {
+   "name": "l/libgcrypt-1.10.0-11.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libgcrypt-1.10.0-11.el9.aarch64.rpm"
+   ],
+   "sha256": "3b00dd24d2e9601c1477fb08649df5723263a56c0e8791fef4eff83e6cf946ef",
+   "arch": "aarch64"
+  },
+  {
    "name": "l/libgcrypt-1.10.0-11.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libgcrypt-1.10.0-11.el9.i686.rpm"
    ],
-   "sha256": "5e4f39f99b7a065d50734fe24d9152cbc90f5db0a77c977efacfbb8a619ba1ea"
+   "sha256": "5e4f39f99b7a065d50734fe24d9152cbc90f5db0a77c977efacfbb8a619ba1ea",
+   "arch": "amd64"
   },
   {
    "name": "l/libgcrypt-1.10.0-11.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libgcrypt-1.10.0-11.el9.x86_64.rpm"
    ],
-   "sha256": "350f4bc7f8c9f5a9ac566d73b3317b4a8183f829efc491d10f4f258d14a28631"
+   "sha256": "350f4bc7f8c9f5a9ac566d73b3317b4a8183f829efc491d10f4f258d14a28631",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "2314c5afe4733ce93b32ac78a993f000f045aaf8775c445326aa312594dca8fb"
+ "result_digest": {
+  "amd64": "2314c5afe4733ce93b32ac78a993f000f045aaf8775c445326aa312594dca8fb",
+  "aarch64": "85263e34fee60fc12e71894f31b831feba0e51f66948aa665c4c61ffe01fdabf"
+ }
 }
