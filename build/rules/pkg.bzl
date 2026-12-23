@@ -157,6 +157,7 @@ def _upstream_build_impl(ctx):
             kbi_requires = [],
             kbi_provides = [],
             aliases = ctx.attr.aliases,
+            license_perms = ctx.attr.license_perms,
         ),
     ]
 
@@ -182,6 +183,7 @@ upstream_build = rule(
         "compiled_deps": attr.string_list(),
         "sbom_deps": attr.label_list(providers = [SbomInfo]),
         "aliases": attr.string_list(),
+        "license_perms": attr.string_list(doc = "LICENSE_PERMS words of the port; see daemonarchy_pkg."),
     },
     provides = [PkgOutputInfo],
 )

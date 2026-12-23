@@ -1,0 +1,101 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# NVIDIA GPU driver userland (x11/nvidia-driver 595.104.02, amd64): the vendor's prebuilt libraries, Xorg driver, GLX
+# server module and tools, installed as the port's pkg-plist lays them out, but under the unified /usr root. The vendor
+# tree is the pinned NVIDIA download of SOURCE.json (fetched at build time, never committed).
+# Licence "License For Customer Use of NVIDIA Software"; LICENSE_PERMS dist-mirror pkg-mirror no-dist-sell no-pkg-sell
+# auto-accept (free redistribution, no sale); the licence text ships under usr/share/licenses/nvidia-driver.
+# Runtime dependencies of the port that are not built here yet (not expressed in rdeps, so the package index resolves):
+# graphics/egl-wayland, graphics/egl-x11, graphics/egl-wayland2 and xorg-server (or xlibre-server). libglvnd and nvidia-kmod are.
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "nvidia-driver",
+    build_system = "custom",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+here="$PWD"
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+mkdir -p "$TMPDIR/s"
+LC_ALL=C tar -xzf "$T" -C "$TMPDIR/s"
+N="$TMPDIR/s/tree"
+VER=595.104.02
+U="$STAGE_OUT/usr"
+mkdir -p "$U/bin" "$U/lib/vdpau" "$U/lib/gbm" "$U/lib/xorg/modules/drivers" "$U/lib/xorg/modules/extensions" "$U/lib32/vdpau" \\
+    "$U/share/egl/egl_external_platform.d" "$U/share/glvnd/egl_vendor.d" "$U/share/vulkan/icd.d" "$U/share/vulkan/implicit_layer.d" \\
+    "$U/share/man/man1" "$U/share/doc/NVIDIA_GLX-1.0" "$U/share/licenses/nvidia-driver" "$STAGE_OUT/etc/libmap.d"
+# shared library file plus its development symlink, as nvidia.lib.mk does
+lib() { install -m 0444 "$1/$2" "$3/$2"; ln -s "$2" "$3/${2%.so.*}.so"; }
+for l in libEGL_nvidia.so.0 libGLESv1_CM_nvidia.so.1 libGLESv2_nvidia.so.2 libGLX_nvidia.so.0 libnvidia-allocator.so.1 libnvidia-cfg.so.1 \\
+         libnvidia-egl-gbm.so.1 libnvidia-eglcore.so.1 libnvidia-glcore.so.1 libnvidia-glsi.so.1 libnvidia-glvkspirv.so.1 \\
+         libnvidia-gpucomp.so.1 libnvidia-ml.so.1 libnvidia-tls.so.1; do
+    lib "$N/obj" "$l" "$U/lib"
+done
+for l in libEGL_nvidia.so.0 libGLESv1_CM_nvidia.so.1 libGLESv2_nvidia.so.2 libGLX_nvidia.so.0 libnvidia-cfg.so.1 libnvidia-eglcore.so.1 \\
+         libnvidia-glcore.so.1 libnvidia-glsi.so.1 libnvidia-glvkspirv.so.1 libnvidia-gpucomp.so.1 libnvidia-tls.so.1; do
+    lib "$N/obj/32" "$l" "$U/lib32"
+done
+install -m 0444 "$N/obj/libnvidia-wayland-client.so.$VER" "$U/lib/"
+install -m 0444 "$N/obj/libvdpau_nvidia.so.1" "$U/lib/vdpau/"
+ln -s vdpau/libvdpau_nvidia.so.1 "$U/lib/libvdpau_nvidia.so"
+install -m 0444 "$N/obj/32/libvdpau_nvidia.so.1" "$U/lib32/vdpau/"
+ln -s ../libnvidia-allocator.so.1 "$U/lib/gbm/nvidia-drm_gbm.so"
+install -m 0444 "$N/obj/nvidia_drv.so" "$U/lib/xorg/modules/drivers/"
+lib "$N/obj" libglxserver_nvidia.so.1 "$U/lib/xorg/modules/extensions"
+# the port points libEGL_nvidia at its own external-platform directory: /etc/egl/egl_external_platform.d plus the padding
+# that follows it becomes <prefix>/share/egl/egl_external_platform.d and a NUL (prefix /usr, so 3 + 4 bytes of padding)
+old=/etc/egl/egl_external_platform.d
+new=/usr/share/egl/egl_external_platform.d
+f="$U/lib/libEGL_nvidia.so.0"
+chmod u+w "$f"
+off=$(LC_ALL=C grep -boa -F "$old" "$f" | head -1 | cut -d: -f1)
+[ -n "$off" ] || { echo "external platform path not found in libEGL_nvidia" >&2; exit 1; }
+printf '%s\\0' "$new" | dd of="$f" bs=1 seek="$off" conv=notrunc 2>/dev/null
+chmod 0444 "$f"
+for b in nvidia-bug-report.sh nvidia-debugdump nvidia-smi; do install -m 0555 "$N/obj/$b" "$U/bin/$b"; done
+gzip -9n < "$N/nvml/man/nvidia-smi.1" > "$U/share/man/man1/nvidia-smi.1.gz"
+install -m 0444 "$N/obj/15_nvidia_gbm.json" "$U/share/egl/egl_external_platform.d/"
+install -m 0444 "$N/obj/10_nvidia.json" "$U/share/glvnd/egl_vendor.d/"
+sed -e 's/__NV_VK_ICD__/libGLX_nvidia.so/' "$N/nvidia_icd.json" > "$U/share/vulkan/icd.d/nvidia_icd.json"
+sed -e 's/__NV_VK_ICD__/libGLX_nvidia.so/' "$N/nvidia_layers.json" > "$U/share/vulkan/implicit_layer.d/nvidia_layers.json"
+chmod 0444 "$U/share/vulkan/icd.d/nvidia_icd.json" "$U/share/vulkan/implicit_layer.d/nvidia_layers.json"
+# documentation, the application profiles the libraries read, and the licence
+(cd "$N/doc" && find . -type f ! -name Makefile | while read -r d; do mkdir -p "$U/share/doc/NVIDIA_GLX-1.0/$(dirname "$d")"; install -m 0444 "$d" "$U/share/doc/NVIDIA_GLX-1.0/$d"; done)
+install -m 0444 "$N/obj/nvidia-application-profiles-rc" "$U/share/doc/NVIDIA_GLX-1.0/"
+install -m 0444 "$N/doc/license.txt" "$U/share/licenses/nvidia-driver/license.txt"
+cat > "$STAGE_OUT/etc/libmap.d/nvidia.conf" <<'EOF'
+# libmap.conf file for nvidia provide libraries
+
+libGL.so	libGL-NVIDIA.so
+libGL.so.1	libGL-NVIDIA.so.1
+
+/usr/lib/xorg/modules/extensions/libglx.so /usr/lib/xorg/modules/extensions/.nvidia/libglx.so
+
+libEGL.so	libEGL-NVIDIA.so
+libEGL.so.1	libEGL-NVIDIA.so.1
+
+libGLESv1_CM.so	libGLESv1_CM_nvidia.so
+libGLESv1_CM.so.1	libGLESv1_CM_nvidia.so.1
+
+libGLESv2.so	libGLESv2-NVIDIA.so
+libGLESv2.so.2	libGLESv2-NVIDIA.so.2
+EOF
+chmod 0444 "$STAGE_OUT/etc/libmap.d/nvidia.conf"
+rm -rf "$TMPDIR"
+""",
+    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
+    license_perms = ["dist-mirror", "no-dist-sell", "pkg-mirror", "no-pkg-sell", "auto-accept"],
+    origin = "x11/nvidia-driver",
+    owner = "x11@FreeBSD.org",
+    pname = "nvidia-driver",
+    rdeps = ["nvidia-kmod", "libglvnd"],
+    srcs = ["@source_refs//:pkgs_x11_nvidia_driver_archive"],
+    stratum = "app",
+    version = "595.104.02",
+)
