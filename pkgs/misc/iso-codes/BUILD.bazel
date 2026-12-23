@@ -14,6 +14,9 @@ S="$PWD/pkgs/misc/iso-codes/src"
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload 
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
+# meson installs compatibility symlinks (iso_3166.mo -> iso_3166-1.mo) for every locale, including those whose translation catalog is not built (frp on aarch64);
+# Bazel rejects a stage with a dangling symlink, so drop those.
+find "$STAGE_OUT" -type l ! -exec test -e {} \\; -exec rm -f {} +
 # FreeBSD keeps .pc files in libdata/pkgconfig
 if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
     mkdir -p "$STAGE_OUT/usr/libdata"
