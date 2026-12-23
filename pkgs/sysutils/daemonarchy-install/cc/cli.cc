@@ -135,7 +135,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
   bool bsddialog = false;
   std::string config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
   int64_t ram_mib = 0;
-  bool dry_run = false, resume = false, keep = false;
+  bool dry_run = false, resume = false, keep = false, rollback = false;
   Args p{args};
   try {
     while (!p.done()) {
@@ -147,6 +147,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       else if (interactive && f == "--save-config") save_config = p.value(f);
       else if (f == "--dry-run") dry_run = true;
       else if (f == "--resume") resume = true;
+      else if (f == "--rollback") rollback = true;
       else if (f == "--catalog") catalog = p.value(f);
       else if (f == "--manifest") manifest = p.value(f);
       else if (f == "--disks") disks_path = p.value(f);
@@ -239,8 +240,19 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
     ctx.keep_on_failure = keep;
     ctx.log = [err](const std::string &m) { fprintf(err, "%s\n", m.c_str()); };
     int rc = 0;
+    install_cancel_handlers();   // SIGTERM (farmd's cancel) and SIGINT end the running step and leave a journal that --resume or --rollback reads
     try {
+      if (rollback) {
+        int n = Runner(ctx).rollback(plan);
+        fprintf(err, "rolled back %d steps\n", n);
+        if (ev != out) fclose(ev);
+        return 0;
+      }
       Runner(ctx).run(plan, resume);
+    } catch (const InstallCancelled &e) {
+      fprintf(err, "install cancelled during step %s; the journal %s keeps the steps done: --resume continues, --rollback undoes them\n", e.step.c_str(), state.c_str());
+      if (ev != out) fclose(ev);
+      return 3;
     } catch (const InstallFailed &e) {
       fprintf(err, "install failed: %s\n", e.what());
       if (!e.undo_errors.empty()) {

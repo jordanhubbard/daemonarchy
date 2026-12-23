@@ -1,5 +1,6 @@
 // apply_test: running a plan (apply.py's tests, ported): signatures, fetch, unpack, layout, generation, boot entry, configuration, accounts,
 // rollback and resume, over the signed sets of testdata/inst. The target is a scratch directory; disk commands are recorded, not run.
+#include <csignal>
 #include <signal.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
@@ -301,6 +302,69 @@ int main() {
     Runner(c).run(w.plan, true);
     CHECK(w.rec.count_has("gpart-destroy") == 1);   // the disk was not erased again
     CHECK(!exists(state) && exists(w.root + "/boot/efi/EFI/daemonarchy/default"));
+  }
+  {   // cancel (SIGTERM from farmd): the running step ends, the journal keeps what was done and the step that ran; resume undoes it and goes on
+    World w("cancel", "good");
+    std::string state = w.dir + "/state.json";
+    Context c = w.ctx();
+    c.state_path = state;
+    ExecFn inner = c.exec;
+    c.exec = [&](const std::vector<std::string> &argv, const std::string *in) {
+      if (argv.size() > 1 && argv[0] == "zpool" && argv[1] == "create") { request_cancel(); throw StepError("terminated"); }   // the signal arrives during the step
+      inner(argv, in);
+    };
+    bool cancelled = false;
+    std::string step;
+    try { Runner(c).run(w.plan); } catch (const InstallCancelled &e) { cancelled = true; step = e.step; }
+    reset_cancel();
+    std::string ev = w.events_text();
+    CHECK(cancelled && !step.empty() && has(ev, "@@cancelled " + step) && !has(ev, "@@failed"));
+    CHECK(exists(state));
+    Json st = Json::parse(slurp(state));
+    CHECK(st.find("current") && st.at("current").s == step && st.at("done").a.size() > 2);
+    size_t undone_before = w.rec.calls.size();
+    c.exec = inner;
+    Runner(c).run(w.plan, true);
+    CHECK(!exists(state) && exists(w.root + "/boot/efi/EFI/daemonarchy/default"));
+    CHECK(w.rec.calls.size() > undone_before);
+  }
+  {   // cancel between steps, and a rollback of a cancelled install
+    World w("rollback", "good");
+    std::string state = w.dir + "/state.json";
+    Context c = w.ctx();
+    c.state_path = state;
+    request_cancel();
+    bool cancelled = false;
+    try { Runner(c).run(w.plan); } catch (const InstallCancelled &) { cancelled = true; }
+    reset_cancel();
+    CHECK(cancelled && w.rec.calls.empty());
+    ExecFn inner = c.exec;
+    c.exec = [&](const std::vector<std::string> &argv, const std::string *in) {
+      if (!argv.empty() && argv[0] == "pw") { request_cancel(); throw StepError("terminated"); }
+      inner(argv, in);
+    };
+    cancelled = false;
+    try { Runner(c).run(w.plan); } catch (const InstallCancelled &) { cancelled = true; }
+    reset_cancel();
+    CHECK(cancelled && exists(state));
+    c.exec = inner;
+    int n = Runner(c).rollback(w.plan);
+    CHECK(n > 5 && !exists(state) && has(w.events_text(), "@@rolledback"));
+    CHECK(w.rec.flat(w.rec.calls.size() - 1) == "gpart destroy -F nda0");
+    CHECK(Runner(c).rollback(w.plan) == 0);   // nothing left to undo
+  }
+  {   // the real signals set the flag
+    reset_cancel();
+    install_cancel_handlers();
+    CHECK(!cancel_requested());
+    raise(SIGTERM);
+    CHECK(cancel_requested());
+    reset_cancel();
+    raise(SIGINT);
+    CHECK(cancel_requested());
+    reset_cancel();
+    signal(SIGTERM, SIG_DFL);
+    signal(SIGINT, SIG_DFL);
   }
   {   // a state of another plan is not trusted
     World w("other", "good");

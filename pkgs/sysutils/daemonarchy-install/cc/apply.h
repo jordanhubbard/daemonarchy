@@ -22,6 +22,17 @@ struct InstallFailed : std::runtime_error {
         undo_errors(std::move(ue)) {}
 };
 
+// Cancellation (SIGTERM/SIGINT, which farmd sends to a task's process group): the running step ends, the journal keeps the plan, the steps
+// done and the step that was running, and run() throws InstallCancelled. `--resume` undoes the interrupted step and continues; `--rollback` undoes everything.
+struct InstallCancelled : std::runtime_error {
+  std::string step;
+  explicit InstallCancelled(std::string s) : std::runtime_error("cancelled during step " + s), step(std::move(s)) {}
+};
+void request_cancel();
+bool cancel_requested();
+void reset_cancel();
+void install_cancel_handlers();   // SIGTERM and SIGINT set the flag (no SA_RESTART: a blocking read or wait returns)
+
 using ExecFn = std::function<void(const std::vector<std::string> &argv, const std::string *input)>;
 
 struct Context {
@@ -48,11 +59,16 @@ class Runner {
   explicit Runner(Context &c) : ctx_(c) {}
   // Returns the number of steps done. Throws InstallFailed.
   int run(const Plan &plan, bool resume = false);
+  // Undo the steps the journal records (done and interrupted), newest first, and remove the journal. Returns the number of steps undone; throws
+  // InstallFailed (step "rollback") when an undo command failed.
+  int rollback(const Plan &plan);
  private:
+  struct Journal { std::vector<std::string> done; std::string current; };
   Context &ctx_;
   void emit(const std::string &line) const { ctx_.event(line); }
-  void save(const std::string &digest, const std::vector<std::string> &done) const;
-  std::vector<std::string> load(const std::string &digest) const;
+  void save(const std::string &digest, const std::vector<std::string> &done, const std::string &current = "") const;
+  Journal load(const std::string &digest) const;
+  std::vector<std::string> undo_steps(const Plan &plan, const std::vector<std::string> &ids) const;   // returns the errors
   InstallFailed fail(const Plan &plan, const std::vector<std::string> &done, const Step &step, const std::string &error) const;
 };
 

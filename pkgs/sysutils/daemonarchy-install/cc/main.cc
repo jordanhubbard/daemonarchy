@@ -8,7 +8,7 @@
 
 int main(int argc, char **argv) {
   if (argc < 2) {
-    fputs("usage: daemonarchy-install plan --config F --disks F --catalog F --set-info F --arch A --ram-mib N [--json]\n       daemonarchy-install install --config F [--dry-run] [--resume] ...\n       daemonarchy-install compat-links [--root R] [--dry-run]\n", stderr);
+    fputs("usage: daemonarchy-install plan --config F --disks F --catalog F --set-info F --arch A --ram-mib N [--json]\n       daemonarchy-install install --config F [--dry-run] [--resume|--rollback] ...\n       daemonarchy-install compat-links [--root R] [--dry-run]\n", stderr);
     return 64;
   }
   std::string verb = argv[1];

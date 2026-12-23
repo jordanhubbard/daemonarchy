@@ -1,5 +1,6 @@
 #include "apply.h"
 
+#include <csignal>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <filesystem>
@@ -138,6 +139,7 @@ void h_fetch(Context &ctx, const Json &p) {
     Json manifests = jobj();
     int64_t total = 0;
     for (auto &d : sm.at("paths").a) {
+      if (cancel_requested()) throw StepError("cancelled");
       Json m = sources.manifest("paths", d.s);
       dnix::check_path_manifest(m, status == "unsigned-dev" ? nullptr : &keys);   // the signature of every path, before any chunk is fetched
       total += m.at("narSize").i;
@@ -186,6 +188,7 @@ void h_unpack(Context &ctx, const Json &p) {
       total += kv.second.at("narSize").i;
     }
     auto log = [&](const std::string &text) {
+      if (cancel_requested()) throw StepError("cancelled");   // between paths: a half-written path is removed by the next run
       ctx.say(text);
       std::istringstream w(text);
       std::string a, b;
@@ -574,59 +577,53 @@ std::string plan_digest(const Plan &plan) {
 
 // ------------------------------------------------------------------ runner
 
-void Runner::save(const std::string &digest, const std::vector<std::string> &done) const {
+namespace {
+volatile sig_atomic_t g_cancel = 0;
+void on_cancel_signal(int) { g_cancel = 1; }
+}  // namespace
+
+void request_cancel() { g_cancel = 1; }
+bool cancel_requested() { return g_cancel != 0; }
+void reset_cancel() { g_cancel = 0; }
+void install_cancel_handlers() {
+  struct sigaction sa;
+  memset(&sa, 0, sizeof sa);
+  sa.sa_handler = on_cancel_signal;
+  sigemptyset(&sa.sa_mask);
+  sigaction(SIGTERM, &sa, nullptr);
+  sigaction(SIGINT, &sa, nullptr);
+}
+
+void Runner::save(const std::string &digest, const std::vector<std::string> &done, const std::string &current) const {
   if (ctx_.state_path.empty()) return;
   Json j = jobj();
   j.set("plan", jstr(digest));
   j.set("done", jarr(done));
+  if (!current.empty()) j.set("current", jstr(current));
   atomic_write(ctx_.state_path, j.canonical());
 }
 
-std::vector<std::string> Runner::load(const std::string &digest) const {
+Runner::Journal Runner::load(const std::string &digest) const {
+  Journal out;
   try {
     Json st = Json::parse(read_file(ctx_.state_path));
     if (st.at("plan").s != digest) return {};
-    std::vector<std::string> out;
-    for (auto &x : st.at("done").a) out.push_back(x.s);
+    for (auto &x : st.at("done").a) out.done.push_back(x.s);
+    if (const Json *c = st.find("current")) if (c->is(Json::String)) out.current = c->s;
     return out;
   } catch (const std::exception &) {
     return {};
   }
 }
 
-int Runner::run(const Plan &plan, bool resume) {
-  std::string digest = plan_digest(plan);
-  std::vector<std::string> done = resume && !ctx_.state_path.empty() ? load(digest) : std::vector<std::string>{};
-  std::string phase, stage;
-  emit("@@target disk " + plan.disk);
-  emit("@@target pool " + plan.summary.at("pool").s);
-  for (auto &step : plan.steps) {
-    if (std::find(done.begin(), done.end(), step.id) != done.end()) continue;
-    if (step.phase != phase) { phase = step.phase; emit("@@phase " + phase); }
-    if (step.stage != stage) { stage = step.stage; emit("@@step " + stage + " " + std::to_string((long long)time(nullptr))); }
-    ctx_.say(step.title);
-    try {
-      if (step.kind == "exec") ctx_.run(step.argv);
-      else run_action(ctx_, step.name, step.params);
-    } catch (const std::exception &e) {   // a failed step of any kind ends the install; the cause is reported as it is
-      emit("@@failed " + step.id);
-      throw fail(plan, done, step, e.what());
-    }
-    done.push_back(step.id);
-    save(digest, done);
-  }
-  if (!ctx_.state_path.empty()) unlink(ctx_.state_path.c_str());
-  return (int)done.size();
-}
-
-InstallFailed Runner::fail(const Plan &plan, const std::vector<std::string> &done, const Step &step, const std::string &error) const {
-  std::string reason = error.empty() ? "error" : error;
-  if (ctx_.keep_on_failure) return InstallFailed(step.id, reason, false);
+std::vector<std::string> Runner::undo_steps(const Plan &plan, const std::vector<std::string> &ids) const {
   std::vector<std::string> errors;
   std::map<std::string, const Step *> by_id;
   for (auto &s : plan.steps) by_id[s.id] = &s;
-  for (auto it = done.rbegin(); it != done.rend(); ++it) {
-    auto &undo = by_id[*it]->undo;
+  for (auto it = ids.rbegin(); it != ids.rend(); ++it) {
+    auto f = by_id.find(*it);
+    if (f == by_id.end()) continue;
+    auto &undo = f->second->undo;
     for (auto u = undo.rbegin(); u != undo.rend(); ++u) {
       try {
         ctx_.run(*u);
@@ -637,6 +634,58 @@ InstallFailed Runner::fail(const Plan &plan, const std::vector<std::string> &don
       }
     }
   }
+  return errors;
+}
+
+int Runner::run(const Plan &plan, bool resume) {
+  std::string digest = plan_digest(plan);
+  Journal j = resume && !ctx_.state_path.empty() ? load(digest) : Journal{};
+  std::vector<std::string> done = j.done;
+  if (!j.current.empty() && std::find(done.begin(), done.end(), j.current) == done.end()) {
+    // the step that was running when the install was cancelled or killed may be half done: undo it, then run it again
+    ctx_.say("undoing the interrupted step " + j.current);
+    undo_steps(plan, {j.current});
+  }
+  std::string phase, stage;
+  emit("@@target disk " + plan.disk);
+  emit("@@target pool " + plan.summary.at("pool").s);
+  for (auto &step : plan.steps) {
+    if (std::find(done.begin(), done.end(), step.id) != done.end()) continue;
+    if (cancel_requested()) { emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }
+    if (step.phase != phase) { phase = step.phase; emit("@@phase " + phase); }
+    if (step.stage != stage) { stage = step.stage; emit("@@step " + stage + " " + std::to_string((long long)time(nullptr))); }
+    ctx_.say(step.title);
+    save(digest, done, step.id);
+    try {
+      if (step.kind == "exec") ctx_.run(step.argv);
+      else run_action(ctx_, step.name, step.params);
+    } catch (const std::exception &e) {   // a failed step of any kind ends the install; the cause is reported as it is
+      if (cancel_requested()) { emit("@@cancelled " + step.id); throw InstallCancelled(step.id); }   // the journal keeps the step as current
+      emit("@@failed " + step.id);
+      throw fail(plan, done, step, e.what());
+    }
+    done.push_back(step.id);
+    save(digest, done);
+  }
+  if (!ctx_.state_path.empty()) unlink(ctx_.state_path.c_str());
+  return (int)done.size();
+}
+
+int Runner::rollback(const Plan &plan) {
+  Journal j = ctx_.state_path.empty() ? Journal{} : load(plan_digest(plan));
+  std::vector<std::string> ids = j.done;
+  if (!j.current.empty() && std::find(ids.begin(), ids.end(), j.current) == ids.end()) ids.push_back(j.current);
+  std::vector<std::string> errors = undo_steps(plan, ids);
+  if (!ctx_.state_path.empty()) unlink(ctx_.state_path.c_str());
+  emit("@@rolledback " + std::to_string(ids.size()));
+  if (!errors.empty()) throw InstallFailed("rollback", "an undo command failed", false, errors);
+  return (int)ids.size();
+}
+
+InstallFailed Runner::fail(const Plan &plan, const std::vector<std::string> &done, const Step &step, const std::string &error) const {
+  std::string reason = error.empty() ? "error" : error;
+  if (ctx_.keep_on_failure) return InstallFailed(step.id, reason, false);
+  std::vector<std::string> errors = undo_steps(plan, done);
   if (!ctx_.state_path.empty()) unlink(ctx_.state_path.c_str());
   return InstallFailed(step.id, reason, errors.empty(), errors);
 }
