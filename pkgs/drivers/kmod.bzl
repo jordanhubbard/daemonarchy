@@ -196,14 +196,14 @@ def _kmod_impl(ctx):
     gens = []
     objs = []
     compile = []
-    cflags = ["-O2", "-pipe"] + ctx.attr.copts_pre + ["-fno-strict-aliasing", "-Werror", "-D_KERNEL", "-DKLD_MODULE", "-DKLD_TIED", "-nostdinc"]
+    cflags = ["-O2", "-pipe"] + [_xt(ctx, c) for c in ctx.attr.copts_pre] + ["-fno-strict-aliasing", "-Werror", "-D_KERNEL", "-DKLD_MODULE", "-DKLD_TIED", "-nostdinc"]
     cflags += [_xt(ctx, i) for i in ctx.attr.incs]
     cflags += ["-DHAVE_KERNEL_OPTION_HEADERS", "-include", "$K/opt_global.h", "-I$W", "-I$S", "-I$S/contrib/ck/include", "-fno-common"]
     if ctx.attr.debug:
         cflags += ["-g"]  # DEBUG_FLAGS of a kernel configuration with makeoptions DEBUG=-g
     cflags += ["-I$K"] + a.cflags + ["-ffreestanding", "-fwrapv", "-fstack-protector-strong", "-std=gnu17"] + (["-gdwarf-4"] if ctx.attr.debug else [])
     cflags += ["-ffile-prefix-map=$S=/usr/src/sys"]
-    cflags += (ctx.attr.cwarn or CWARN_DEFAULT) + ctx.attr.copts
+    cflags += (ctx.attr.cwarn or CWARN_DEFAULT) + [_xt(ctx, c) for c in ctx.attr.copts]
 
     def qflag(f):
         # $S, $W and $K stay expandable by the shell; the rest is quoted.
@@ -266,7 +266,7 @@ def _kmod_impl(ctx):
         objs.append(o)
         if "/" in o:
             compile.append('mkdir -p "$W/%s"' % o.rsplit("/", 1)[0])
-        extra = (ctx.attr.acflags if base.endswith(".S") else []) + ctx.attr.file_copts.get(base.rsplit("/", 1)[-1], [])
+        extra = (ctx.attr.acflags if base.endswith(".S") else []) + [_xt(ctx, c) for c in ctx.attr.file_copts.get(base.rsplit("/", 1)[-1], [])]
         ef = " ".join([qflag(f) for f in extra])
         compile.append('cc -c %s %s -o "$W/%s" "%s"' % (cf, ef, o, path))
         if ctx.attr.ctf:
