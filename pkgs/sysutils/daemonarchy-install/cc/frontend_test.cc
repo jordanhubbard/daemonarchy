@@ -7,11 +7,13 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <sstream>
 
 #include "apply.h"
 #include "cli.h"
 #include "frontend.h"
+#include "job.h"
 #include "interview.h"
 #include "inventory.h"
 #include "source.h"
@@ -143,6 +145,33 @@ int main() {
     fclose(o2); fclose(e2);
     CHECK(rc2 == 3 && out2.empty() && has(err2, "cancelled"));
     CHECK(interactive_main({"--config", "x"}, stdout, stderr) == 64);
+    // not a dry run: the install is submitted as a farmd job from the saved answers; nothing runs in this process
+    if (run_capture({"openssl", "version"}, nullptr, &probe) == 0) {
+      struct Rec : JobBackend {
+        std::vector<std::string> *sub; std::string *key;
+        std::vector<Attempt> attempts(const std::string &) override { return {}; }
+        std::string submit(const std::string &kind, const std::vector<std::string> &args, const std::string &job, int) override { *sub = args; *key = job + "/" + kind; return "t1"; }
+        Attached attach(const std::string &) override { Attached a; a.outcome = Attached::Finished; a.exit_code = 0; return a; }
+      };
+      std::vector<std::string> sub, argv_job;
+      std::string key;
+      set_backend_override([&] { auto r = std::make_unique<Rec>(); r->sub = &sub; r->key = &key; return std::unique_ptr<JobBackend>(std::move(r)); });
+      std::vector<std::string> b;
+      for (auto &x : a) if (x != "--dry-run") b.push_back(x);
+      b.insert(b.end(), {"--job", "t-inst"});
+      FILE *o3 = tmpfile(), *e3 = tmpfile();
+      std::cin.clear();   // the earlier short read left it at end of input
+      FILE *in3 = freopen((d + "/answers").c_str(), "r", stdin);
+      int rc3 = in3 ? interactive_main(b, o3, e3) : -1;
+      std::string out3 = read_all(o3), err3 = read_all(e3);
+      fclose(o3); fclose(e3);
+      set_backend_override(nullptr);
+      if (rc3) fprintf(stderr, "interactive job rc=%d err=%s\n", rc3, err3.c_str());
+      CHECK(rc3 == 0 && key == "t-inst/dinst-install" && has(out3, "Install plan"));
+      CHECK(sub.size() >= 3 && sub[0] == "install" && sub[1] == "--config" && sub[2] == d + "/saved.json");
+      CHECK(std::find(sub.begin(), sub.end(), "--altroot") != sub.end() && std::find(sub.begin(), sub.end(), "--dry-run") == sub.end());
+      CHECK(!fs::exists(d + "/target/etc"));
+    }
   }
   {   // refusals exit 2 and say why
     Json o = jobj();

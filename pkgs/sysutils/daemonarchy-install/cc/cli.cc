@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <algorithm>
 #include <fcntl.h>
+#include <sys/stat.h>
+
+#include <cerrno>
 #include <unistd.h>
 
 #include <fstream>
@@ -13,6 +16,7 @@
 #include "apply.h"
 #include "frontend.h"
 #include "interview.h"
+#include "job.h"
 #include "inventory.h"
 #include "plan.h"
 #include "source.h"
@@ -136,6 +140,8 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
   std::string config_path, catalog, manifest, disks_path, arch = machine_arch(), altroot, events = "-", medium = "/", state = "/tmp/daemonarchy-install-state.json";
   int64_t ram_mib = 0;
   bool dry_run = false, resume = false, keep = false, rollback = false;
+  std::string job_key = "install", job_endpoint = default_job_endpoint(), job_token_file = default_job_token_file();
+  std::vector<std::string> forward;   // what the job's install verb is given besides --config
   Args p{args};
   try {
     while (!p.done()) {
@@ -148,16 +154,19 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       else if (f == "--dry-run") dry_run = true;
       else if (f == "--resume") resume = true;
       else if (f == "--rollback") rollback = true;
-      else if (f == "--catalog") catalog = p.value(f);
-      else if (f == "--manifest") manifest = p.value(f);
-      else if (f == "--disks") disks_path = p.value(f);
-      else if (f == "--arch") arch = p.value(f);
-      else if (f == "--ram-mib") ram_mib = std::stoll(p.value(f));
-      else if (f == "--altroot") altroot = p.value(f);
+      else if (interactive && f == "--job") job_key = p.value(f);
+      else if (interactive && f == "--endpoint") job_endpoint = p.value(f);
+      else if (interactive && f == "--token-file") job_token_file = p.value(f);
+      else if (f == "--catalog") { catalog = p.value(f); forward.insert(forward.end(), {f, catalog}); }
+      else if (f == "--manifest") { manifest = p.value(f); forward.insert(forward.end(), {f, manifest}); }
+      else if (f == "--disks") { disks_path = p.value(f); forward.insert(forward.end(), {f, disks_path}); }
+      else if (f == "--arch") { arch = p.value(f); forward.insert(forward.end(), {f, arch}); }
+      else if (f == "--ram-mib") { std::string v = p.value(f); ram_mib = std::stoll(v); forward.insert(forward.end(), {f, v}); }
+      else if (f == "--altroot") { altroot = p.value(f); forward.insert(forward.end(), {f, altroot}); }
       else if (f == "--events") events = p.value(f);
-      else if (f == "--medium") medium = p.value(f);
-      else if (f == "--state") state = p.value(f);
-      else if (f == "--keep-on-failure") keep = true;
+      else if (f == "--medium") { medium = p.value(f); forward.insert(forward.end(), {f, medium}); }
+      else if (f == "--state") { state = p.value(f); forward.insert(forward.end(), {f, state}); }
+      else if (f == "--keep-on-failure") { keep = true; forward.push_back(f); }
       else { fprintf(err, "%s: unknown argument %s\n", verb, f.c_str()); return 64; }
     }
   } catch (const std::exception &e) {
@@ -171,6 +180,7 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
     std::vector<Disk> disks;
     std::vector<Profile> profiles;
     std::unique_ptr<Prompter> prompter;
+    std::string answers_text;   // interactive: the interview's answers, which the install job reads from a file
     PrepareOptions po;
     po.catalog_path = catalog;
     po.altroot = altroot;
@@ -213,9 +223,10 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       if (chosen && !chosen->manifest.empty()) prompter->say(fetch_manifest(chosen->manifest, media, sources, trusted_keys).summary());
       Json answers = interview(*prompter, disks, profiles, arch, sources, trusted_keys, chosen);
       cfg = parse_config(answers);
+      answers_text = answers.pretty() + "\n";
       if (!save_config.empty()) {
         int fd = open(save_config.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-        std::string text = answers.pretty() + "\n";
+        std::string text = answers_text;
         bool ok = fd >= 0 && write(fd, text.data(), text.size()) == (ssize_t)text.size();
         if (fd >= 0) close(fd);
         if (!ok) throw std::runtime_error("cannot write " + save_config);
@@ -229,6 +240,31 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
       std::string t = plan_text(plan);
       fwrite(t.data(), 1, t.size(), out);
       return 0;
+    }
+    if (interactive) {
+      // Installing is a farmd job, here as everywhere (docs/roadmap/nix-installer.md): the answers go to a file only root reads, and the
+      // install verb runs from it as a task that can be cancelled, detached from and resumed with the same --job.
+      if (save_config.empty()) {
+        std::string dir = "/var/db/daemonarchy-install";
+        if (mkdir(dir.c_str(), 0700) != 0 && errno != EEXIST) throw std::runtime_error("cannot create " + dir);
+        save_config = dir + "/config-" + job_key + ".json";
+        int fd = open(save_config.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+        std::string text = answers_text;
+        bool ok = fd >= 0 && write(fd, text.data(), text.size()) == (ssize_t)text.size();
+        if (fd >= 0) close(fd);
+        if (!ok) throw std::runtime_error("cannot write " + save_config);
+      }
+      if (!valid_job_key(job_key)) throw std::runtime_error("--job wants [A-Za-z0-9._-], 64 characters at most");
+      std::string t = plan_text(plan);
+      fwrite(t.data(), 1, t.size(), out);
+      JobSpec js;
+      js.verb = "install";
+      js.job = job_key;
+      js.rollback = rollback;
+      js.args = {"--config", save_config};
+      js.args.insert(js.args.end(), forward.begin(), forward.end());
+      auto backend = open_backend(job_endpoint, job_token_file);
+      return run_job(*backend, js, out, err);
     }
     FILE *ev = events == "-" ? out : fopen(events.c_str(), "a");
     if (!ev) throw std::runtime_error("cannot open " + events);
