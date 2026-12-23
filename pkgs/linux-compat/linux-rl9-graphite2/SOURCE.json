@@ -2,20 +2,33 @@
  "kind": "files",
  "files": [
   {
+   "name": "g/graphite2-1.3.14-9.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/g/graphite2-1.3.14-9.el9.aarch64.rpm"
+   ],
+   "sha256": "8b98505b5482eef5340e1fccd985d181f4c9cb4978c23ddfee02b2506004a196",
+   "arch": "aarch64"
+  },
+  {
    "name": "g/graphite2-1.3.14-9.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/graphite2-1.3.14-9.el9.i686.rpm"
    ],
-   "sha256": "6f720da89db84685c6378753a6ef1c2735cdf64082144796e9a5b88a9442d8cd"
+   "sha256": "6f720da89db84685c6378753a6ef1c2735cdf64082144796e9a5b88a9442d8cd",
+   "arch": "amd64"
   },
   {
    "name": "g/graphite2-1.3.14-9.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/g/graphite2-1.3.14-9.el9.x86_64.rpm"
    ],
-   "sha256": "e2429063e8b8c542b3d60040283e381ab1a51bbce6f6d0e06d2fdf703ba11fb1"
+   "sha256": "e2429063e8b8c542b3d60040283e381ab1a51bbce6f6d0e06d2fdf703ba11fb1",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "ade579ea80aa72e3d74dcf4562aba64ad4c433d6aa7e7706ff829ff3479c9e37"
+ "result_digest": {
+  "amd64": "ade579ea80aa72e3d74dcf4562aba64ad4c433d6aa7e7706ff829ff3479c9e37",
+  "aarch64": "4be6e1fe11101d38619037d30fedfdd1ccec3f5f6ad90c3441fd3635b998dbbb"
+ }
 }

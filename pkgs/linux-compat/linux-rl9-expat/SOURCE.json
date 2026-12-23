@@ -2,20 +2,33 @@
  "kind": "files",
  "files": [
   {
+   "name": "e/expat-2.5.0-6.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/e/expat-2.5.0-6.el9.aarch64.rpm"
+   ],
+   "sha256": "6ad1296330de7e7aa3a3c33ce6f89835f15515ec2b2b17d30106dce3b86194c7",
+   "arch": "aarch64"
+  },
+  {
    "name": "e/expat-2.5.0-6.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/expat-2.5.0-6.el9.i686.rpm"
    ],
-   "sha256": "38342b1ac19bb2e554dbee7908c608494f3fef13a9547f3c8791305aa726823c"
+   "sha256": "38342b1ac19bb2e554dbee7908c608494f3fef13a9547f3c8791305aa726823c",
+   "arch": "amd64"
   },
   {
    "name": "e/expat-2.5.0-6.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/expat-2.5.0-6.el9.x86_64.rpm"
    ],
-   "sha256": "43a5eb122477ce39a54c748d2116984cb51f0f42fb89eecc89fbd69cfd86524f"
+   "sha256": "43a5eb122477ce39a54c748d2116984cb51f0f42fb89eecc89fbd69cfd86524f",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "dae87d1b607d4ed8e20d1e3112d9400ecb62a718c0d189e56cc456a273b4e571"
+ "result_digest": {
+  "amd64": "dae87d1b607d4ed8e20d1e3112d9400ecb62a718c0d189e56cc456a273b4e571",
+  "aarch64": "b82bd7a724c2159175afb6988d77b4a626c51bcba432689d4e1f2ef2115c654e"
+ }
 }

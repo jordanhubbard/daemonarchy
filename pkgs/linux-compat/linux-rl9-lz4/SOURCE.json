@@ -2,27 +2,49 @@
  "kind": "files",
  "files": [
   {
+   "name": "l/lz4-1.9.3-5.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/lz4-1.9.3-5.el9.aarch64.rpm"
+   ],
+   "sha256": "c05d506dd1159cf36a6bf32253cfe80769e12e13cd91a3d1151ba22617212ad3",
+   "arch": "aarch64"
+  },
+  {
    "name": "l/lz4-1.9.3-5.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/lz4-1.9.3-5.el9.x86_64.rpm"
    ],
-   "sha256": "aff0266d25b25672c00d071676e491d4d9dedb06fcaf1a9c8432b658e514e211"
+   "sha256": "aff0266d25b25672c00d071676e491d4d9dedb06fcaf1a9c8432b658e514e211",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/lz4-libs-1.9.3-5.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/lz4-libs-1.9.3-5.el9.aarch64.rpm"
+   ],
+   "sha256": "8640e8b3ba387e5ec9036e89903add891d7c960bbf0378797746cb43e0e2208f",
+   "arch": "aarch64"
   },
   {
    "name": "l/lz4-libs-1.9.3-5.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/lz4-libs-1.9.3-5.el9.i686.rpm"
    ],
-   "sha256": "5f9439561401322e42bade01a953dde3d91d35d3e33047720179b239dff315e8"
+   "sha256": "5f9439561401322e42bade01a953dde3d91d35d3e33047720179b239dff315e8",
+   "arch": "amd64"
   },
   {
    "name": "l/lz4-libs-1.9.3-5.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/lz4-libs-1.9.3-5.el9.x86_64.rpm"
    ],
-   "sha256": "60f82f4c3f76a543ab247acb37cb439d9de9e40c410ac2f315d6805717d6283e"
+   "sha256": "60f82f4c3f76a543ab247acb37cb439d9de9e40c410ac2f315d6805717d6283e",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "5f73a96bc644ef7252ddc06edf7e2159c27934a7164b8fa902dd91379dad20fb"
+ "result_digest": {
+  "amd64": "5f73a96bc644ef7252ddc06edf7e2159c27934a7164b8fa902dd91379dad20fb",
+  "aarch64": "d3f76478dd7a7a6c5088dfe7ad9d570ee9b9e2e0f8e236f9b6ce87feb0bbff7e"
+ }
 }

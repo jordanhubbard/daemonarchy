@@ -59,7 +59,24 @@ def lists(portdir):
     return out
 
 
-def main():
+def one(portdir, arch, dist):
+    """The files of one architecture: [(name, urls, sha256)]."""
+    L = lists(portdir)
+    names = []
+    if arch == "amd64" and L["WANT_LINUX32"]:
+        names += [n + ".i686.rpm" for n in L["LIB_DISTNAMES"]]
+    names += [n + "." + ARCHSUF[arch] + ".rpm" for n in L["LIB_DISTNAMES"] + L["BIN_DISTNAMES"]]
+    names += [n + ".noarch.rpm" for n in L["SHARE_DISTNAMES"]]
+    sums = {}
+    for ln in open(portdir + "/distinfo"):
+        m = re.match(r"SHA256 \(rocky/./(\S+)\) = (\w{64})", ln)
+        if m:
+            sums[m.group(1)] = m.group(2)
+    base = ["https://dl.rockylinux.org/pub/rocky/%s", "https://dl.rockylinux.org/vault/rocky/%s"]
+    return names, sums, base
+
+
+def old_main():
     portdir, arch = sys.argv[1], sys.argv[2]
     dist = sys.argv[sys.argv.index("--dist") + 1] if "--dist" in sys.argv else "9.8"
     L = lists(portdir)
@@ -107,7 +124,27 @@ def main():
             print("missing", n, n in sums, file=sys.stderr)
             continue
         files.append({"name": "%s/%s" % (n[0].lower(), n), "urls": hit, "sha256": sums[n]})
-    json.dump(files, sys.stdout, indent=1)
+    return files
+
+
+def main():
+    """gen_rpm_set.py PORTDIR amd64|aarch64|all: with "all" the architecture's files carry "arch" (noarch ones are shared, urls merged)."""
+    arch = sys.argv[2]
+    if arch != "all":
+        json.dump(old_main(), sys.stdout, indent=1)
+        return
+    merged = {}
+    for a in ("amd64", "aarch64"):
+        sys.argv[2] = a
+        for f in old_main():
+            if ".noarch." in f["name"]:
+                if f["name"] in merged:
+                    merged[f["name"]]["urls"] += [u for u in f["urls"] if u not in merged[f["name"]]["urls"]]
+                else:
+                    merged[f["name"]] = f
+            else:
+                merged[f["name"]] = dict(f, arch=a)
+    json.dump([merged[k] for k in sorted(merged)], sys.stdout, indent=1)
 
 
 main()

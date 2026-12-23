@@ -2,118 +2,201 @@
  "kind": "files",
  "files": [
   {
+   "name": "j/jasper-libs-2.0.28-4.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/j/jasper-libs-2.0.28-4.el9.aarch64.rpm"
+   ],
+   "sha256": "e9ef38cb8c2dd4373e3f57468236c4d64aad4d28c19bbdf09636cde05d94703b",
+   "arch": "aarch64"
+  },
+  {
    "name": "j/jasper-libs-2.0.28-4.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/j/jasper-libs-2.0.28-4.el9.i686.rpm"
    ],
-   "sha256": "f588b764eeea478ce4abb121e4a4f68f9763a1fc1ff90cc1686b18dea84d521d"
+   "sha256": "f588b764eeea478ce4abb121e4a4f68f9763a1fc1ff90cc1686b18dea84d521d",
+   "arch": "amd64"
   },
   {
    "name": "j/jasper-libs-2.0.28-4.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/j/jasper-libs-2.0.28-4.el9.x86_64.rpm"
    ],
-   "sha256": "90539105c8357e2f36f296d442b6a10cdc25a7c05806fcf463bad206a41a4c63"
+   "sha256": "90539105c8357e2f36f296d442b6a10cdc25a7c05806fcf463bad206a41a4c63",
+   "arch": "amd64"
+  },
+  {
+   "name": "j/jbigkit-libs-2.1-23.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/j/jbigkit-libs-2.1-23.el9.aarch64.rpm"
+   ],
+   "sha256": "e9e27802f4dfd19d2276d0c8078043db6c8c387a4c76e883bcfccc6aa25645fd",
+   "arch": "aarch64"
   },
   {
    "name": "j/jbigkit-libs-2.1-23.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/j/jbigkit-libs-2.1-23.el9.i686.rpm"
    ],
-   "sha256": "67184db9070f6c8cc1b563d7f1e085423daacef26f3d86d65c6dff6f9ae39935"
+   "sha256": "67184db9070f6c8cc1b563d7f1e085423daacef26f3d86d65c6dff6f9ae39935",
+   "arch": "amd64"
   },
   {
    "name": "j/jbigkit-libs-2.1-23.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/j/jbigkit-libs-2.1-23.el9.x86_64.rpm"
    ],
-   "sha256": "2b605d8fb73df260c14dafb1bc7a742a0586fbadfecae113315230bf19979a56"
+   "sha256": "2b605d8fb73df260c14dafb1bc7a742a0586fbadfecae113315230bf19979a56",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libjpeg-turbo-2.0.90-7.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/l/libjpeg-turbo-2.0.90-7.el9.aarch64.rpm"
+   ],
+   "sha256": "5de5750e32251b3321d0121780597be8d8f7f20b51e251cebc4fbb6e5d93620c",
+   "arch": "aarch64"
   },
   {
    "name": "l/libjpeg-turbo-2.0.90-7.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libjpeg-turbo-2.0.90-7.el9.i686.rpm"
    ],
-   "sha256": "831d5ca6678ebb931978ccf295c9ffb5a687251f3254f84ecc15d1023692ebb3"
+   "sha256": "831d5ca6678ebb931978ccf295c9ffb5a687251f3254f84ecc15d1023692ebb3",
+   "arch": "amd64"
   },
   {
    "name": "l/libjpeg-turbo-2.0.90-7.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libjpeg-turbo-2.0.90-7.el9.x86_64.rpm"
    ],
-   "sha256": "fa94c3ec7cc34480d79e592b373eeb54ece8a68e7b925fe2de187db274ca0cbc"
+   "sha256": "fa94c3ec7cc34480d79e592b373eeb54ece8a68e7b925fe2de187db274ca0cbc",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libmng-2.0.3-17.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/l/libmng-2.0.3-17.el9.aarch64.rpm"
+   ],
+   "sha256": "2d9000cd965cf5f64488ab34b3331d5339849ed62d0fd9ea0b82b32b7c10272d",
+   "arch": "aarch64"
   },
   {
    "name": "l/libmng-2.0.3-17.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libmng-2.0.3-17.el9.i686.rpm"
    ],
-   "sha256": "2611115d93e775a5930ebd904dd730e31cbe28b4d098fad42ca99043846c0ff9"
+   "sha256": "2611115d93e775a5930ebd904dd730e31cbe28b4d098fad42ca99043846c0ff9",
+   "arch": "amd64"
   },
   {
    "name": "l/libmng-2.0.3-17.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libmng-2.0.3-17.el9.x86_64.rpm"
    ],
-   "sha256": "1c88d1fecb1dd89a328666336e309ed0e804228db2fb74107792bbaf3da745c9"
+   "sha256": "1c88d1fecb1dd89a328666336e309ed0e804228db2fb74107792bbaf3da745c9",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libpng-1.6.37-15.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libpng-1.6.37-15.el9.aarch64.rpm"
+   ],
+   "sha256": "e63dc7a1085c66747a75736564c51e5250e0c50d4449d1c3e46c2ea4b3a2b8e7",
+   "arch": "aarch64"
   },
   {
    "name": "l/libpng-1.6.37-15.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libpng-1.6.37-15.el9.i686.rpm"
    ],
-   "sha256": "42e5f826e699a758031326e376c19bbbba5c6829f6f1de51e5875fbbc13d623f"
+   "sha256": "42e5f826e699a758031326e376c19bbbba5c6829f6f1de51e5875fbbc13d623f",
+   "arch": "amd64"
   },
   {
    "name": "l/libpng-1.6.37-15.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libpng-1.6.37-15.el9.x86_64.rpm"
    ],
-   "sha256": "90473d1301027fdfd71b1f21b4ef02de578f849db44fa5b9e0562b5b2ee05f2b"
+   "sha256": "90473d1301027fdfd71b1f21b4ef02de578f849db44fa5b9e0562b5b2ee05f2b",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libtiff-4.4.0-18.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/l/libtiff-4.4.0-18.el9_8.aarch64.rpm"
+   ],
+   "sha256": "2c2a9b87d3659556ad1f7daa48a54462055057fa7c41edc84f0c3cc0aba3c7f6",
+   "arch": "aarch64"
   },
   {
    "name": "l/libtiff-4.4.0-18.el9_8.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libtiff-4.4.0-18.el9_8.i686.rpm"
    ],
-   "sha256": "5153edea6cabf874a8b6c248ba5c106222ab820252d6913d12f05e6fb0dca053"
+   "sha256": "5153edea6cabf874a8b6c248ba5c106222ab820252d6913d12f05e6fb0dca053",
+   "arch": "amd64"
   },
   {
    "name": "l/libtiff-4.4.0-18.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libtiff-4.4.0-18.el9_8.x86_64.rpm"
    ],
-   "sha256": "5ead603059cd17c1623fa0c098bdbab33cfa7397ab7d64a77ad7b45692cf0a1d"
+   "sha256": "5ead603059cd17c1623fa0c098bdbab33cfa7397ab7d64a77ad7b45692cf0a1d",
+   "arch": "amd64"
+  },
+  {
+   "name": "l/libwebp-1.2.0-8.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/l/libwebp-1.2.0-8.el9.aarch64.rpm"
+   ],
+   "sha256": "32d165702f098820c836736634829360947747017e23413a1ac5e167df8070d2",
+   "arch": "aarch64"
   },
   {
    "name": "l/libwebp-1.2.0-8.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libwebp-1.2.0-8.el9.i686.rpm"
    ],
-   "sha256": "fb5f4bbab3ce289b4d6fa2342c41826d9da4c44f0b9f0e3da1b0ee499422bd63"
+   "sha256": "fb5f4bbab3ce289b4d6fa2342c41826d9da4c44f0b9f0e3da1b0ee499422bd63",
+   "arch": "amd64"
   },
   {
    "name": "l/libwebp-1.2.0-8.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libwebp-1.2.0-8.el9.x86_64.rpm"
    ],
-   "sha256": "2546a9c3b973cf0f33c23f9d0801d76eff889ff690338340bfd5f5c8fc11c6cd"
+   "sha256": "2546a9c3b973cf0f33c23f9d0801d76eff889ff690338340bfd5f5c8fc11c6cd",
+   "arch": "amd64"
+  },
+  {
+   "name": "o/openjpeg2-2.4.0-8.el9.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/aarch64/os/Packages/o/openjpeg2-2.4.0-8.el9.aarch64.rpm"
+   ],
+   "sha256": "84200fcda176e31679e1ac3678c1895da3a945d01becfb8ddf682c1830f1f6d2",
+   "arch": "aarch64"
   },
   {
    "name": "o/openjpeg2-2.4.0-8.el9.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/o/openjpeg2-2.4.0-8.el9.i686.rpm"
    ],
-   "sha256": "00985eadaeccc5212a6bd2ff3d732297363fd80693e59ac1fba3a73143ab019c"
+   "sha256": "00985eadaeccc5212a6bd2ff3d732297363fd80693e59ac1fba3a73143ab019c",
+   "arch": "amd64"
   },
   {
    "name": "o/openjpeg2-2.4.0-8.el9.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/o/openjpeg2-2.4.0-8.el9.x86_64.rpm"
    ],
-   "sha256": "a7ab9643943926f99d24dce2a3b523593c19a11c5afa130c4c71364e0e118008"
+   "sha256": "a7ab9643943926f99d24dce2a3b523593c19a11c5afa130c4c71364e0e118008",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "b58d9733203c8305ebe23d0b2216ac8b1ebf13b788df2b18c56a57dac169cfd9"
+ "result_digest": {
+  "amd64": "b58d9733203c8305ebe23d0b2216ac8b1ebf13b788df2b18c56a57dac169cfd9",
+  "aarch64": "2c197113a1ff7d37ab15e5489910ec2d2533415bfc55b3a8e39a69c1030925d6"
+ }
 }

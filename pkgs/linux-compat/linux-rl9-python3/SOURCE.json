@@ -2,27 +2,49 @@
  "kind": "files",
  "files": [
   {
+   "name": "p/python3-3.9.25-7.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/p/python3-3.9.25-7.el9_8.aarch64.rpm"
+   ],
+   "sha256": "244a3dfb9e1baba2150125759f5e198c1a5693740390ae7e3e8e0943016398f4",
+   "arch": "aarch64"
+  },
+  {
    "name": "p/python3-3.9.25-7.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/python3-3.9.25-7.el9_8.x86_64.rpm"
    ],
-   "sha256": "72d06d933e27641a0448369db05f7aa38d0fe8a0c75727c41cd453dacba88552"
+   "sha256": "72d06d933e27641a0448369db05f7aa38d0fe8a0c75727c41cd453dacba88552",
+   "arch": "amd64"
+  },
+  {
+   "name": "p/python3-libs-3.9.25-7.el9_8.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/p/python3-libs-3.9.25-7.el9_8.aarch64.rpm"
+   ],
+   "sha256": "7bffe7b259f2c79ae8918368f0d5476276c0e0c9ded44af948b96bf7c1557372",
+   "arch": "aarch64"
   },
   {
    "name": "p/python3-libs-3.9.25-7.el9_8.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/python3-libs-3.9.25-7.el9_8.i686.rpm"
    ],
-   "sha256": "51b0b6dfb01d9ff406dfa42607a0c14313f1b072a9d41aad5694fe6120db2c71"
+   "sha256": "51b0b6dfb01d9ff406dfa42607a0c14313f1b072a9d41aad5694fe6120db2c71",
+   "arch": "amd64"
   },
   {
    "name": "p/python3-libs-3.9.25-7.el9_8.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/python3-libs-3.9.25-7.el9_8.x86_64.rpm"
    ],
-   "sha256": "aa4188764382af57f04e410095df020e0ec3b8d7074b4ed3026407de567c614e"
+   "sha256": "aa4188764382af57f04e410095df020e0ec3b8d7074b4ed3026407de567c614e",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "054ca62e434c277e23dab26d5bacd434ec0251e0a3454f0a70c19a6f98f8bed0"
+ "result_digest": {
+  "amd64": "054ca62e434c277e23dab26d5bacd434ec0251e0a3454f0a70c19a6f98f8bed0",
+  "aarch64": "811ec43dccca7b07072512077769aa4f28736c39086a678e6424355fd0b6dd21"
+ }
 }

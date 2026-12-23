@@ -2,20 +2,33 @@
  "kind": "files",
  "files": [
   {
+   "name": "l/libxml2-2.9.13-14.el9_8.5.aarch64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/aarch64/os/Packages/l/libxml2-2.9.13-14.el9_8.5.aarch64.rpm"
+   ],
+   "sha256": "c49206a6aa4a49dc457665563f2ee60471e47c9206954193a6ea70dead20e707",
+   "arch": "aarch64"
+  },
+  {
    "name": "l/libxml2-2.9.13-14.el9_8.5.i686.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libxml2-2.9.13-14.el9_8.5.i686.rpm"
    ],
-   "sha256": "c9a3a8172c7c8e3e73ab7ab72c1b1de481cba9882f45b682d6ff564fa7ddea54"
+   "sha256": "c9a3a8172c7c8e3e73ab7ab72c1b1de481cba9882f45b682d6ff564fa7ddea54",
+   "arch": "amd64"
   },
   {
    "name": "l/libxml2-2.9.13-14.el9_8.5.x86_64.rpm",
    "urls": [
     "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/l/libxml2-2.9.13-14.el9_8.5.x86_64.rpm"
    ],
-   "sha256": "2ac1255af0695965f75b5ed7bd2df42b9de8972c2a386e4975cfa699ae988e36"
+   "sha256": "2ac1255af0695965f75b5ed7bd2df42b9de8972c2a386e4975cfa699ae988e36",
+   "arch": "amd64"
   }
  ],
  "patches": [],
- "result_digest": "6102bba13111f0e30e25856122a46a4b29757d58f3ed39177db9b06cfc1b03f1"
+ "result_digest": {
+  "amd64": "6102bba13111f0e30e25856122a46a4b29757d58f3ed39177db9b06cfc1b03f1",
+  "aarch64": "1bc5de2a5d3de5b5776b105bdf9b0d2fd4eb0f289d15331d5ed3a79607e7b6e1"
+ }
 }
