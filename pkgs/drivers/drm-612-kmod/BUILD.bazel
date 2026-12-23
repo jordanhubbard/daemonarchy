@@ -23,6 +23,8 @@ kmod(
     ],
     copts = [
         "-DLINUXKPI_VERSION=61200",
+        "-include",
+        "$S/compat/linuxkpi/common/include/linux/compiler_types.h",
         "-I$XT/linuxkpi/gplv2/include",
         "-I$XT/linuxkpi/bsd/include",
         "-I$S/compat/linuxkpi/common/include",
@@ -147,6 +149,8 @@ kmod(
     ],
     copts = [
         "-DLINUXKPI_VERSION=61200",
+        "-include",
+        "$S/compat/linuxkpi/common/include/linux/compiler_types.h",
         "-I$XT/linuxkpi/gplv2/include",
         "-I$XT/linuxkpi/bsd/include",
         "-I$S/compat/linuxkpi/common/include",
@@ -357,6 +361,8 @@ kmod(
     ],
     copts = [
         "-DLINUXKPI_VERSION=61200",
+        "-include",
+        "$S/compat/linuxkpi/common/include/linux/compiler_types.h",
         "-I$XT/linuxkpi/gplv2/include",
         "-I$XT/linuxkpi/bsd/include",
         "-I$S/compat/linuxkpi/common/include",
