@@ -1,6 +1,23 @@
 {
   "description": "Validation tier batch B1 (MONO-001): tests/sys top BUILD and the kern, pmc, netinet and cddl test directories (docs/roadmap/validation-tier-import.md)",
-  "drop_calls": ["nix_package", "fs_image"],
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
   "prune_excluded_labels": true,
-  "select": ["tests/sys/BUILD.bazel", "tests/sys/Makefile", "tests/sys/Makefile.inc", "tests/sys/kern", "tests/sys/pmc", "tests/sys/netinet", "tests/sys/cddl"]
+  "select": [
+    "tests/sys/BUILD.bazel",
+    "tests/sys/Makefile",
+    "tests/sys/Makefile.inc",
+    "tests/sys/kern",
+    "tests/sys/pmc",
+    "tests/sys/netinet",
+    "tests/sys/cddl"
+  ],
+  "replace_text": [
+    {
+      "from": "pkgs/core/libnetbsd",
+      "to": "pkgs/libc/libnetbsd"
+    }
+  ]
 }
