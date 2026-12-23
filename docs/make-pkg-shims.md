@@ -1,17 +1,20 @@
 # The planned 1.7 `make` and `pkg` shims
 
 Daemonarchy 1.7 has no `make` and no FreeBSD `pkg` internally: the build is Bazel and packages are Nix packages.
-Two small shell scripts keep muscle memory working. They are for users at a terminal; nothing in the product,
+Two small shims keep muscle memory working. They are for users at a terminal; nothing in the product,
 its tests or its release process calls them.
 
-- `/usr/bin/make` ([`overlay-1.7/usr/bin/make`](../overlay-1.7/usr/bin/make)) turns a conventional target into one
-  `bazel` command.
+- `/usr/bin/make` ([`system/farmd-cpp/make_shim.cpp`](../system/farmd-cpp/make_shim.cpp), a C++ binary) turns a
+  conventional target into one `bazel` job (or a `cp`/`mkdir` job for the install copies) on this host's farmd: it blocks and
+  streams the output, Ctrl-C cancels the job and waits for farmd, the detach key (Ctrl-]) leaves it running and `make attach [ID]`
+  rejoins it (see [farm-service](roadmap/farm-service.md#the-make-shim)). It replaces the earlier shell script. A host whose farmd is
+  not running gets "unreachable" and exit 4.
 - `/usr/sbin/pkg` ([`overlay-1.7/usr/sbin/pkg`](../overlay-1.7/usr/sbin/pkg)) turns a `pkg` verb into one Nix
   command on the system profile.
 
-They live in `overlay-1.7/`, which only the planned 1.7 images use. The 1.6 series keeps FreeBSD's `make` and `pkg` and is
-untouched. Both shims are tested without network or root by `tests/make-pkg-shims.sh`, which puts recording mocks
-of `bazel` and the Nix commands on `PATH` and asserts the exact command each line below produces.
+The `make` table below is tested by `//system/farmd-cpp:make_shim_test` (the commands through `make -n` and through real jobs
+with a stand-in `bazel`); the `pkg` shim is tested without network or root by `tests/make-pkg-shims.sh`, which puts recording mocks
+of the Nix commands on `PATH`. The 1.6 series keeps FreeBSD's `make` and `pkg` and is untouched.
 
 ## Rules
 
