@@ -17,3 +17,6 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1041 kbi_arm64 and if_brcmfmac (amd64 only) and sys/modules arm64 bulk build: aarch64 pending
 - wifi-firmware-kmod (49 flavors, linux-firmware 20260410): data only, arch independent; aarch64 pending
 - gpu-firmware-kmod (985 firmware modules, 183 flavors, drm-kmod-firmware 20260519) and kmod.bzl firmw_srcs: aarch64 pending
+- #1039 owe-lockfeed: aarch64 pending
+- #1047 epiphany: aarch64 pending
+- #1049 omacut: aarch64 pending
