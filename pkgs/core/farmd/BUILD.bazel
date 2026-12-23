@@ -138,5 +138,8 @@ dist_set(
         "@platforms//cpu:aarch64": "aarch64",
         "//conditions:default": "amd64",
     }),
-    pkgs = [":farmd_install"],
+    pkgs = [
+        ":farmd_install",
+        "//pkgs/core/shims:shims_install",
+    ],
 )

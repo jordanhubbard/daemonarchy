@@ -1,4 +1,5 @@
 load("//build/nix:defs.bzl", "nix_pkg")
+load("//build/nix/world:install.bzl", "nix_install")
 load("//build/rules:pkg.bzl", "daemonarchy_pkg")
 
 package(default_visibility = ["//visibility:public"])
@@ -29,4 +30,16 @@ nix_pkg(
         "@platforms//cpu:aarch64": "aarch64-freebsd",
         "//conditions:default": "x86_64-freebsd",
     }),
+)
+
+# The make shim as an installable tree, for the image end-to-end set (pkgs/core/farmd:farmd_set): `make` is a farmd client.
+nix_install(
+    name = "shims_install",
+    files = {"//system/farmd-cpp:make": "usr/bin:0555"},
+    pname = "system-shims-make",
+    system = select({
+        "@platforms//cpu:aarch64": "aarch64-freebsd",
+        "//conditions:default": "x86_64-freebsd",
+    }),
+    version = "1.7.0-dev",
 )
