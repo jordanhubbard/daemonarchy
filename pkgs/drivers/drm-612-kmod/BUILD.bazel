@@ -118,7 +118,6 @@ kmod(
     },
     archs = ["amd64"],
     firmw_srcs = [DRM],
-    archs = ["amd64"],
 )
 
 kmod(
@@ -251,7 +250,6 @@ kmod(
     },
     archs = ["amd64"],
     firmw_srcs = [DRM],
-    archs = ["amd64"],
 )
 
 kmod(
@@ -478,7 +476,6 @@ kmod(
     },
     archs = ["amd64"],
     firmw_srcs = [DRM],
-    archs = ["amd64"],
 )
 
 daemonarchy_pkg(
