@@ -38,6 +38,7 @@ Json with_kind(const std::string& name, const Json& k) {
 }
 bool is_root() { return geteuid() == 0; }
 // A root farmd refuses ordinary tasks without a task user, so tests that run ordinary kinds name one.
+void traversable(const TmpDir& d) { if (is_root()) chmod(d.path.c_str(), 0711); }   // the task user must reach its directories
 Json as_user(Json over = Json::object()) { if (is_root()) over["run_as"] = "nobody"; return over; }
 }  // namespace
 
@@ -67,6 +68,7 @@ TEST(a_root_kind_without_verbs_and_a_pattern_is_refused_at_load) {
 
 TEST(verbs_and_the_pattern_constrain_every_argument) {
   TmpDir td;
+  traversable(td);
   Json k = Json::object();
   k["argv"] = Json(Json::Arr{Json("/bin/echo")}); k["verbs"] = J("[\"install\",\"remove\"]"); k["arg_pattern"] = Json("[a-z0-9._-]+");
   Farm f(make_cfg(td.path + "/s", as_user(with_kind("pkg", k))));
@@ -81,6 +83,7 @@ TEST(verbs_and_the_pattern_constrain_every_argument) {
 
 TEST(root_kinds_need_a_root_farmd_and_are_hidden_from_clients_that_may_not_run_them) {
   TmpDir td;
+  traversable(td);
   Farm f(make_cfg(td.path + "/s", as_user(with_kind("rk", root_kind("/usr/bin/id", "[\"-u\"]", "-u")))));
   Json spec = Json(Json::Obj{{"kind", Json("rk")}, {"args", J("[\"-u\"]")}});
   if (!is_root()) {
@@ -106,6 +109,7 @@ TEST(root_kinds_need_a_root_farmd_and_are_hidden_from_clients_that_may_not_run_t
 TEST(a_root_farmd_runs_root_kinds_as_root_and_other_kinds_as_the_task_user) {
   if (!is_root()) { fprintf(stderr, "skipped: not root\n"); return; }
   TmpDir td;
+  traversable(td);
   Json over = with_kind("rk", root_kind("/usr/bin/id", "[\"-u\"]", "-u"));
   over["run_as"] = "nobody";
   Farm f(make_cfg(td.path + "/s", over));
@@ -124,6 +128,7 @@ TEST(a_root_farmd_runs_root_kinds_as_root_and_other_kinds_as_the_task_user) {
   f.shutdown();
   // root without run_as: ordinary kinds are refused, root kinds still run
   TmpDir td2;
+  traversable(td2);
   Farm g(make_cfg(td2.path + "/s", with_kind("rk", root_kind("/usr/bin/id", "[\"-u\"]", "-u"))));
   CHECK_EQ(expect_error([&] { g.submit(g.unix_client(0), other); }).status, 503);
   CHECK_EQ(g.submit(g.unix_client(0), spec).get("kind").str(), std::string("rk"));
@@ -132,6 +137,7 @@ TEST(a_root_farmd_runs_root_kinds_as_root_and_other_kinds_as_the_task_user) {
 
 TEST(kill_grace_is_per_kind_with_the_node_value_as_the_default) {
   TmpDir td;
+  traversable(td);
   Json kk = kinds_json();
   Json quick = kk.get("sh"); quick["kill_grace_seconds"] = 0.3;
   kk["quick"] = quick;
@@ -153,6 +159,7 @@ TEST(kill_grace_is_per_kind_with_the_node_value_as_the_default) {
 
 TEST(the_unix_socket_names_the_peer_needs_no_token_and_tcp_keeps_its_token) {
   TmpDir td;
+  traversable(td);
   std::string tokfile = td.path + "/shared";
   { std::ofstream(tokfile) << "throwaway-" << getpid() << "-token\n"; }
   chmod(tokfile.c_str(), 0600);
@@ -208,6 +215,7 @@ TEST(the_unix_socket_names_the_peer_needs_no_token_and_tcp_keeps_its_token) {
 
 TEST(the_attach_library_streams_chunks_and_returns_the_final_task) {
   TmpDir td;
+  traversable(td);
   Farm f(make_cfg(td.path + "/s", as_user()));
   Auth auth("", "");
   f.set_auth_open(true);
