@@ -20,7 +20,7 @@ for f in $SRCS; do
     esac
 done
 chmod -R u+rwX "$W"
-(cd "$W" && rm -rf %(rm)s)
+(cd "$W" && rm -rf @RM@)
 L="$STAGE_OUT/compat/linux"
 mkdir -p "$L"
 (cd "$W" && find . -mindepth 1 -not -path './usr/lib/.build-id*' | cpio -dump --quiet "$L")
@@ -31,7 +31,7 @@ for d in bin lib lib64 sbin; do
     fi
 done
 chmod -R u+rwX "$STAGE_OUT"
-%(post)s
+@POST@
 find "$L" -type l | while read -r l; do [ -e "$l" ] || rm -f "$l"; done
 """
 
@@ -40,7 +40,7 @@ def linux_rpm_pkg(name, version, rdeps, origin, rm = [], post = "", symlinks = [
     upstream_build(
         name = name,
         build_system = "custom",
-        cmd = _CMD % {"rm": " ".join(rm) if rm else "-- /nonexistent", "post": post},
+        cmd = _CMD.replace("@RM@", " ".join(rm) if rm else "-- /nonexistent").replace("@POST@", post),
         origin = origin,
         owner = "emulation@FreeBSD.org",
         pname = pname or name,
