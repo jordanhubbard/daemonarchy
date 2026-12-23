@@ -12,6 +12,7 @@ Procedure for an agent. The profile lives in `fleet/config.json` (packages, priv
 - Every worker runs this skill's setup and verify steps when it is added, and again after any change to it. A worker is "verified" only after the verify step passes on that worker; record the exact output.
 - Builds make unsigned artifacts only. Nothing here needs a signing key.
 - Install tools with `pkg` on workers; it is a host provisioning tool, not part of the 1.7 build path.
+- `meson` must be 1.11 or newer (fontconfig). On a 16.0-CURRENT worker `pkg` rejects the `FreeBSD:16` catalogue as the wrong OS version; run `sudo -n env IGNORE_OSVERSION=yes pkg upgrade -y meson` (it also upgrades python312 and a few libraries, so do it only when no task is running there). See `package_notes` in `fleet/config.json`.
 - Stop only processes you started, by process id. A shared cache server is unauthenticated: bind it as `fleet/config.json` says and stop it when the trial ends.
 - Ask before using a host the operator has not named.
 
