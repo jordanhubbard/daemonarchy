@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause
-// A small S3 client: path-style requests signed with AWS Signature V4. It speaks to any S3-compatible server (MinIO on a local file
-// server, or AWS S3) and knows nothing else about either: the endpoint, region and credentials decide which one it is.
+// A small S3 client: path-style requests signed with AWS Signature V4. It speaks to any S3-compatible server (self-hosted or cloud) and knows nothing else about either: the endpoint, region and credentials decide which one it is.
 #pragma once
 #include <map>
 #include <string>
@@ -11,7 +10,7 @@ namespace farmd {
 struct S3Options {
   std::string endpoint;            // http://host:port or https://host[:port]
   std::string bucket, prefix;      // objects live under bucket/prefix
-  std::string region = "us-east-1";   // MinIO accepts any region; AWS needs the bucket's
+  std::string region = "us-east-1";   // self-hosted servers usually accept any; a cloud needs the bucket's
   std::string access_key, secret_key;
   int timeout = 10;                // seconds per request
 };

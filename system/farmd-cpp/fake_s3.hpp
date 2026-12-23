@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // An in-process S3 server for tests: path-style PUT/GET/DELETE and ListObjectsV2 (two keys a page, so paging is exercised). It checks the
-// SigV4 signature and the payload hash of every request, so a client that signs wrongly gets 403 as it would from MinIO or AWS.
+// SigV4 signature and the payload hash of every request, so a client that signs wrongly gets 403 as it would from a real S3 server.
 #pragma once
 #include <algorithm>
 #include <atomic>

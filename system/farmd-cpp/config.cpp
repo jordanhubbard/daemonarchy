@@ -98,7 +98,8 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
       if (ck.get("region").is_string()) k.region = ck.get("region").str();
       if (ck.get("access_key_file").is_string()) k.access_key_file = ck.get("access_key_file").str();
       if (ck.get("secret_key_file").is_string()) k.secret_key_file = ck.get("secret_key_file").str();
-      if (k.endpoint.empty()) { if (err) *err = "mesh.checkpoint.endpoint is required (for example http://HOST:9000 for MinIO)"; return false; }
+      if (k.bucket.empty()) { if (err) *err = "mesh.checkpoint.bucket is required"; return false; }
+      if (k.endpoint.empty()) { if (err) *err = "mesh.checkpoint.endpoint is required (the S3 server's URL)"; return false; }
     }
     if (ms.get("seeds").is_array()) for (const auto& s : ms.get("seeds").arr()) c->mesh.seeds.push_back(s.str());
     if (ms.has("interval")) c->mesh.interval = ms.get("interval").as_double(1.0);

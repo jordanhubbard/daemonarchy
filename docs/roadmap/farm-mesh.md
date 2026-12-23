@@ -37,22 +37,22 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
   background thread: a slow or down store never delays a job, gossip or an API call, and the newest record of each job is retried until it
   is stored. Only the owner writes. Each epoch is its own object (`jobs/KEY/EPOCH.json`), so a partitioned old owner still writing epoch
   N cannot overwrite the record a takeover wrote at N+1; a node starting reads the highest epoch of each job, and a write removes the
-  epoch it supersedes. The client is path-style SigV4 and knows nothing about which S3 it talks to: point it at the local MinIO or at AWS
-  S3 by changing the endpoint, region and key files.
+  epoch it supersedes. The client is path-style SigV4 and knows nothing about which S3 it talks to: point it at a self-hosted server or a cloud
+  by changing the endpoint, region and key files. No server product and no vendor command line tool is part of farmd.
 
   ```lua
   mesh = { enabled = true,
-    checkpoint = { endpoint = "http://ubumeh.local:9100",    -- the local MinIO; required, never guessed
-                   bucket = "farmd-checkpoints",              -- default
-                   region = "us-east-1",                      -- default; MinIO accepts any, AWS needs the bucket's
+    checkpoint = { endpoint = "https://store.example:9000",  -- required, never guessed
+                   bucket = "farm-checkpoints",               -- required
+                   region = "us-east-1",                      -- default; self-hosted servers accept any, a cloud needs the bucket's
                    prefix = "",                               -- optional, to share one bucket between deployments
                    access_key_file = "/etc/farmd/s3-access-key",
                    secret_key_file = "/etc/farmd/s3-secret-key" } }
   ```
 
   Credentials are read from those files or from `FARMD_S3_ACCESS_KEY` and `FARMD_S3_SECRET_KEY` (then `AWS_ACCESS_KEY_ID` and
-  `AWS_SECRET_ACCESS_KEY`), never from the config. For the local MinIO the bucket and a user limited to it (`farmd-checkpoints`) are
-  created on the file server; for AWS use an IAM user allowed `s3:ListBucket` on the bucket and Get/Put/DeleteObject on its objects.
+  `AWS_SECRET_ACCESS_KEY`), never from the config. The bucket and a user limited to it (list on the bucket; get, put and delete on its objects) have to
+  exist; creating them is meant to be data too, see [resource provisioning](resource-provisioning.md).
 
 ## Safety, and what it rests on
 
@@ -71,7 +71,7 @@ steps down on healing and the job still runs once; a job is recovered from the c
 RFC 4231, put/get/list/delete with paging and awkward key characters against a server that verifies every signature, a wrong secret and a
 down server as errors, the credential sources, and the epoch rule. `mesh_test` adds recovery from the S3 checkpoint alone and an
 object-store outage that does not stop a job and is caught up afterwards. With `FARMD_S3_LIVE_ENDPOINT` set, `s3_test` also runs the same
-requests against a real server (done once against the MinIO on the file server).
+requests against a real server (done once against a self-hosted server).
 
 ## Not done
 

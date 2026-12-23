@@ -42,11 +42,11 @@ struct MdnsConfig {
 struct MeshConfig {
   bool enabled = false;                        // join the peer mesh: gossip, a replicated job ledger, takeover (mesh.hpp)
   std::string endpoint, token_file, checkpoint_dir;   // endpoint other nodes reach this one at (default: http://<listen>); token for peer calls
-  // Object-store copy of the ledger (mesh.checkpoint): an S3-compatible server, MinIO on a local file server or AWS S3. Credentials come
+  // Object-store copy of the ledger (mesh.checkpoint): any S3-compatible server (self-hosted or cloud); nothing here is specific to one. Credentials come
   // from files or the environment, never from the config.
   struct S3Checkpoint {
     bool enabled = false;
-    std::string endpoint, bucket = "farmd-checkpoints", prefix, region = "us-east-1", access_key_file, secret_key_file;
+    std::string endpoint, bucket, prefix, region = "us-east-1", access_key_file, secret_key_file;
   } checkpoint;
   std::vector<std::string> seeds;              // peer endpoints to start gossiping with
   double interval = 1.0, suspect_after = 5.0, dead_after = 15.0;

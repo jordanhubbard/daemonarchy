@@ -139,15 +139,15 @@ TEST(the_sink_never_lets_a_lower_epoch_replace_a_higher_one) {
   CHECK(s3.objects.count("jobs/j2/000000000003.json") == 1);
 }
 
-// Against a real server, when asked: FARMD_S3_LIVE_ENDPOINT=http://host:9100 FARMD_S3_LIVE_BUCKET=farmd-checkpoints with credentials in
+// Against a real server, when asked: FARMD_S3_LIVE_ENDPOINT=http://host:port FARMD_S3_LIVE_BUCKET=BUCKET with credentials in
 // FARMD_S3_ACCESS_KEY / FARMD_S3_SECRET_KEY (or the key files named by FARMD_S3_LIVE_ACCESS_FILE / FARMD_S3_LIVE_SECRET_FILE).
 // Works in a throwaway prefix and removes what it wrote. Without the variable it does nothing.
 TEST(a_real_s3_server_accepts_the_same_requests_when_one_is_named) {
   const char* ep = getenv("FARMD_S3_LIVE_ENDPOINT");
-  if (!ep) return;
+  if (!ep || !getenv("FARMD_S3_LIVE_BUCKET")) return;
   S3Options o;
   o.endpoint = ep;
-  o.bucket = getenv("FARMD_S3_LIVE_BUCKET") ? getenv("FARMD_S3_LIVE_BUCKET") : "farmd-checkpoints";
+  o.bucket = getenv("FARMD_S3_LIVE_BUCKET") ? getenv("FARMD_S3_LIVE_BUCKET") : "";
   if (getenv("FARMD_S3_LIVE_REGION")) o.region = getenv("FARMD_S3_LIVE_REGION");
   o.prefix = "selftest-" + std::to_string(getpid()) + "/";
   std::string err;

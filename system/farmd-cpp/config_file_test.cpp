@@ -93,13 +93,17 @@ TEST(mesh_checkpoint_config_names_an_s3_server_and_key_files_only) {
   CHECK_EQ(c.mesh.checkpoint.bucket, std::string("ck"));
   CHECK_EQ(c.mesh.checkpoint.region, std::string("eu-west-1"));
   CHECK_EQ(c.mesh.checkpoint.secret_key_file, std::string("/etc/farmd/sk"));
-  // defaults: the bucket name farmd's setup creates, and the region MinIO accepts
-  CHECK(lua(R"(return { node = "w1", listen = "127.0.0.1:0", mesh = { enabled = true, checkpoint = { endpoint = "http://h:9100" } } })", &j, &e));
+  // the region defaults to the SigV4 conventional one; the bucket has no default and is required
+  CHECK(lua(R"(return { node = "w1", listen = "127.0.0.1:0", mesh = { enabled = true, checkpoint = { endpoint = "http://h:9100", bucket = "b" } } })", &j, &e));
   farmd::Config d;
   CHECK(farmd::Config::from_json(j, {}, &d, &e));
-  CHECK_EQ(d.mesh.checkpoint.bucket, std::string("farmd-checkpoints"));
+  CHECK_EQ(d.mesh.checkpoint.bucket, std::string("b"));
   CHECK_EQ(d.mesh.checkpoint.region, std::string("us-east-1"));
-  // no endpoint, or another kind, is refused rather than guessed
+  // no bucket, no endpoint, or another kind is refused rather than guessed
+  CHECK(lua(R"(return { node = "w1", listen = "127.0.0.1:0", mesh = { enabled = true, checkpoint = { endpoint = "http://h:1" } } })", &j, &e));
+  farmd::Config nb;
+  CHECK(!farmd::Config::from_json(j, {}, &nb, &e));
+  CHECK(e.find("bucket") != std::string::npos);
   CHECK(lua(R"(return { node = "w1", listen = "127.0.0.1:0", mesh = { enabled = true, checkpoint = { bucket = "x" } } })", &j, &e));
   farmd::Config f;
   CHECK(!farmd::Config::from_json(j, {}, &f, &e));
