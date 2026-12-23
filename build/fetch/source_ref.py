@@ -4,7 +4,7 @@
     source_ref.py check SOURCE.json            exit 1 with the reasons when a required field is missing
     source_ref.py fetch SOURCE.json DEST PKGDIR   fetch, patch and verify result_digest into DEST (no Bazel needed)
 
-Required: kind; git: url + full 40-hex commit; tarball: url + sha256; command: name + sha256 (digest of the command's output tree);
+Required: kind; git: url + full 40-hex commit; tarball: url + sha256; file: url + sha256 + name; command: name + sha256 (digest of the command's output tree);
 patches (list, may be empty); result_digest (digest of the fetched-plus-patched tree, build/fetch/tree_digest.py).
 A missing commit or digest is a hard error, never a warning.
 """
@@ -39,13 +39,20 @@ def problems(d):
             p.append("tarball: url missing")
         if not HEX64.match(d.get("sha256", "")):
             p.append("tarball: sha256 required")
+    elif kind == "file":
+        if not d.get("url"):
+            p.append("file: url missing")
+        if not HEX64.match(d.get("sha256", "")):
+            p.append("file: sha256 required")
+        if not d.get("name"):
+            p.append("file: name (the file name in the tree) required")
     elif kind == "command":
         if not d.get("command"):
             p.append("command: name missing")
         if not HEX64.match(d.get("sha256", "")):
             p.append("command: sha256 of the result tree required")
     else:
-        p.append("kind must be git, tarball or command")
+        p.append("kind must be git, tarball, file or command")
     if not isinstance(d.get("patches", None), list):
         p.append("patches: list required (may be empty)")
     if not HEX64.match(d.get("result_digest", "")):
@@ -75,6 +82,16 @@ def fetch(d, dest, pkgdir, command_dir=None):
             for n in os.listdir(src):
                 shutil.move(os.path.join(src, n), os.path.join(dest, n))
             os.rmdir(src)
+    elif kind == "file":
+        # a single file pinned by sha256 and kept as it is (a vendor's self-extracting archive), as tree/<name>
+        with tempfile.NamedTemporaryFile(delete=False) as t:
+            with urllib.request.urlopen(d["url"]) as r:
+                shutil.copyfileobj(r, t)
+        got = hashlib.sha256(open(t.name, "rb").read()).hexdigest()
+        if got != d["sha256"]:
+            raise SystemExit("file sha256 %s != %s" % (got, d["sha256"]))
+        os.chmod(t.name, 0o644)
+        shutil.move(t.name, os.path.join(dest, d["name"]))
     elif kind == "git":
         subprocess.run(["git", "init", "-q", dest], check=True)
         subprocess.run(["git", "-C", dest, "fetch", "-q", "--depth", "1", d["url"], d["commit"]], check=True)
