@@ -1,0 +1,77 @@
+{
+ "kind": "files",
+ "files": [
+  {
+   "name": "l/libglvnd-1.3.4-1.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libglvnd-1.3.4-1.el9.i686.rpm"
+   ],
+   "sha256": "b4d03065053102daa3ac1d014e34a4186ad02f58ab77e455812c8faa89de7072"
+  },
+  {
+   "name": "l/libglvnd-1.3.4-1.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libglvnd-1.3.4-1.el9.x86_64.rpm"
+   ],
+   "sha256": "0c8ad9eb89bed8a7b2452298c588e3bddb153eaf6f84e208dd1c9c5744d3a4d9"
+  },
+  {
+   "name": "l/libglvnd-egl-1.3.4-1.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libglvnd-egl-1.3.4-1.el9.i686.rpm"
+   ],
+   "sha256": "1a4035ecd5b2ccffd12abe0503b7874fa0db730d87345e797938763a2a6b0bb8"
+  },
+  {
+   "name": "l/libglvnd-egl-1.3.4-1.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libglvnd-egl-1.3.4-1.el9.x86_64.rpm"
+   ],
+   "sha256": "6962b3c3c943981a9ab8a3eacbedd35b9f32e6ce50b5e071857b34e4b8c6082a"
+  },
+  {
+   "name": "l/libglvnd-gles-1.3.4-1.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libglvnd-gles-1.3.4-1.el9.i686.rpm"
+   ],
+   "sha256": "a2f05eacce009ab51e54558f7c952e640fb6a24d233b2aa124a1ec01c4a88f70"
+  },
+  {
+   "name": "l/libglvnd-gles-1.3.4-1.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libglvnd-gles-1.3.4-1.el9.x86_64.rpm"
+   ],
+   "sha256": "326af5eedd78fe96abb148dbb07ee48f443abe35673876716bd1eecb4b25382a"
+  },
+  {
+   "name": "l/libglvnd-glx-1.3.4-1.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libglvnd-glx-1.3.4-1.el9.i686.rpm"
+   ],
+   "sha256": "e4aab2ee7593f84011104627ed85ce7954408fc239aa998b5f35da4243ab292e"
+  },
+  {
+   "name": "l/libglvnd-glx-1.3.4-1.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libglvnd-glx-1.3.4-1.el9.x86_64.rpm"
+   ],
+   "sha256": "5cce5da3a7f1e6bcdfaf2be93a63dd4a2d1fa343c50079e4c69b045d8549fce0"
+  },
+  {
+   "name": "l/libglvnd-opengl-1.3.4-1.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libglvnd-opengl-1.3.4-1.el9.i686.rpm"
+   ],
+   "sha256": "9828f8b742b59b38a7c50a9e646afe61a3820f95cf47f59117e971c3bb94bb88"
+  },
+  {
+   "name": "l/libglvnd-opengl-1.3.4-1.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/os/Packages/l/libglvnd-opengl-1.3.4-1.el9.x86_64.rpm"
+   ],
+   "sha256": "d49582ba0be32a420d30b95ad6e35d4b1e5b61c87c74f28f6cb82668e54d27bb"
+  }
+ ],
+ "patches": [],
+ "result_digest": "116a618e6012a371f874bd2d95a836ed1dc4c3139431d0439dae37d78eb355b8"
+}
