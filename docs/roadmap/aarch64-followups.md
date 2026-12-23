@@ -19,3 +19,5 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1074 quickshell: aarch64 pending
 - #1079, #1081, #1090, #1091 and the virtio/patches PR (drm-612-kmod): amd64 builds dmabuf, ttm, drm, virtio_gpu_drm, radeon, amdgpu, i915; the arm64 set (dmabuf, ttm, drm, virtio_gpu_drm, with the port's aarch64 dumb-render patch) is generated: aarch64 pending (needs the arm64 kernel kbi build)
 - linux_base-rl9 (#PR): aarch64 pending (the aarch64 RPM set via gen_rpm_set.py; the recipe is arch-neutral except the loader name)
+- #1088 opus, speex, libexif, libxshmfence, openh264: aarch64 pending
+- #1098 libXcomposite, libXdamage, libXi, libXrandr, libXScrnSaver, libXtst, nspr (native), nss: aarch64 pending
