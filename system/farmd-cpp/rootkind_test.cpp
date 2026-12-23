@@ -228,7 +228,7 @@ TEST(the_attach_library_streams_chunks_and_returns_the_final_task) {
   CHECK(srv.listen_tcp("127.0.0.1:0", &err));
   srv.start();
   FarmClient c("http://127.0.0.1:" + std::to_string(srv.port()), "", 5);
-  std::string id = c.submit(Json(Json::Obj{{"kind", Json("sh")}, {"args", J("[\"echo one; sleep 0.5; echo two; exit 3\"]")}})).body.get("id").str();
+  std::string id = c.submit(Json(Json::Obj{{"kind", Json("sh")}, {"args", J("[\"echo one; sleep 2; echo two; exit 3\"]")}})).body.get("id").str();
   std::string got;
   int chunks = 0;
   AttachOptions o;
