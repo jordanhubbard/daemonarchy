@@ -80,6 +80,7 @@ class Farm {
   // ---- service loop ----
   void start_loop();                 // background tick thread
   void tick();
+  bool keeps_tasks() const { return cfg_.shutdown_tasks == "keep"; }   // a restart leaves running tasks to be re-adopted
   void shutdown();                   // stops the loop; with shutdown_tasks=stop also terminates running tasks
   std::vector<std::string> collect();  // garbage-collect finished task directories
   void pump();

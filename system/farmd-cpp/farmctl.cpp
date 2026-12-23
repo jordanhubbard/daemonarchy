@@ -55,8 +55,10 @@ const char* kUsageText =
     "  status                 node status: utilization, backlog, running\n"
     "  capabilities           what the node can run\n"
     "  update status|check     self-update state of one node; check pulls from its configured update.url\n"
-    "  update push BUNDLE --version V [--sig FILE]   push a bundle (made with `farmd bundle`); verified if the node is configured to\n"
-    "  fleet update --bundle FILE --version V [--sig FILE]   push to every registry worker, one at a time, waiting for each to come back\n"
+    "  update push BUNDLE --version V [--sig FILE] [--now]   push a bundle (made with `farmd bundle`); verified if the node is configured to;\n"
+    "                         it installs when the node is idle, or with --now at once, the running tasks being re-adopted by the restart\n"
+    "  fleet update --bundle FILE --version V [--sig FILE] [--now]   push to every registry worker, one at a time, waiting for each to come back;\n"
+    "                         with --now no worker waits for its tasks: each restarts at once and must still be running as many as before\n"
     "  fleet join NAME ENDPOINT [--token-file F] [--registry FILE]   add a node to the JSON registry once it answers a status request\n"
     "  fleet leave NAME [--registry FILE]   remove it (a Lua registry is edited by hand)\n"
     "  fleet discover [--seconds S] [--json]   find farmd nodes that announce themselves over mDNS (--json prints a registry for --registry)\n"
@@ -157,14 +159,15 @@ std::string slurp_path(const std::string& p, bool* ok) {
   return ss.str();
 }
 
-Reply push_bundle(const FarmClient& c, const std::string& data, const std::string& version, const std::string& sig_b64) {
+Reply push_bundle(const FarmClient& c, const std::string& data, const std::string& version, const std::string& sig_b64, bool now = false) {
   std::map<std::string, std::string> h = {{"X-Farmd-Version", version}, {"Content-Type", "application/octet-stream"}};
+  if (now) h["X-Farmd-Apply"] = "now";
   if (!sig_b64.empty()) h["X-Farmd-Signature"] = sig_b64;
   return c.call("POST", "/v1/update/push", data, h);
 }
 
 // Push to every worker in turn: wait for a draining node to install, then for it to answer again as VERSION. Stops at the first failure.
-int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::string& version, const std::string& sig_file) {
+int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::string& version, const std::string& sig_file, bool now) {
   bool ok = false;
   std::string data = slurp_path(bundle_file, &ok);
   if (!ok || version.empty()) { fprintf(stderr, "farmctl: fleet update needs --bundle FILE and --version V\n"); return kUsage; }
@@ -178,7 +181,9 @@ int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::
     if (!caps.ok()) { fprintf(stderr, "farmctl: %s: unreachable, stopping\n", w.name.c_str()); return kUnreachable; }
     std::string have = caps.body.get("farmd_version").str();
     try { if (!version_newer(version, have)) { printf("%-16s already %s\n", w.name.c_str(), have.c_str()); continue; } } catch (const UpdateError&) {}
-    Reply r = push_bundle(c, data, version, sig);
+    long long before = 0;
+    { Reply st = c.status(); if (st.ok()) before = st.body.get("running").as_int(); }
+    Reply r = push_bundle(c, data, version, sig, now);
     std::string res = r.body.get("result").str();
     if (!r.ok()) { fprintf(stderr, "farmctl: %s: push refused: %s\n", w.name.c_str(), r.body.get("error").str(r.body.get("message").str(res)).c_str()); return kError; }
     for (int i = 0; i < 600 && res == "draining"; i++) {   // up to ten minutes for running tasks to finish
@@ -188,7 +193,7 @@ int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::
       if (!s.ok() && !s.unreachable()) break;
       if (s.unreachable()) { res = "installed; restarting"; break; }
     }
-    if (res != "installed; restarting") { fprintf(stderr, "farmctl: %s: not installed: %s %s\n", w.name.c_str(), res.c_str(), r.body.get("error").str().c_str()); return kError; }
+    if (res.rfind("installed; restarting", 0) != 0) { fprintf(stderr, "farmctl: %s: not installed: %s %s\n", w.name.c_str(), res.c_str(), r.body.get("error").str().c_str()); return kError; }
     bool back = false;
     for (int i = 0; i < 120 && !back; i++) {
       sleep(1);
@@ -196,6 +201,12 @@ int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::
       back = cc.ok() && cc.body.get("farmd_version").str() == version;
     }
     if (!back) { fprintf(stderr, "farmctl: %s: did not come back as %s within two minutes\n", w.name.c_str(), version.c_str()); return kError; }
+    if (now) {   // the point of applying now: the work that was running is still running
+      Reply st = c.status();
+      long long after = st.ok() ? st.body.get("running").as_int() : -1;
+      printf("%-16s now %s; running tasks before %lld, after %lld%s\n", w.name.c_str(), version.c_str(), before, after, after < before ? "  <-- LOST TASKS" : "");
+      if (after < before) return kError;
+    }
     printf("%-16s %s -> %s\n", w.name.c_str(), have.c_str(), version.c_str());
     fflush(stdout);
   }
@@ -408,7 +419,7 @@ int main(int argc, char** argv) {
   TlsClientOptions tlso = TlsClientOptions::from_env();
   PlaceOptions place;
   AttachOptions ao;
-  bool attach = false, local_only = false;
+  bool attach = false, local_only = false, apply_now = false;
   std::string pin_worker;
   int retries = -1;
   double unreachable_after = 30;
@@ -446,6 +457,7 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--unreachable-after") { std::string t; val(&t); unreachable_after = atof(t.c_str()); }
     else if (!opts_done && a == "--discover") discover = true;
     else if (!opts_done && a == "--local") local_only = true;
+    else if (!opts_done && a == "--now") apply_now = true;
     else if (!opts_done && a == "--controls-token-file") val(&so.token_file);
     else if (!opts_done && a == "--mdns") so.mdns = true;
     else if (!opts_done && a == "--name") val(&so.name);
@@ -685,7 +697,7 @@ int main(int argc, char** argv) {
       }
     }
     { std::string cerr_; so.listen = listen; so.controls = controls; if (pos[1] == "serve" && !check_controls(so, &fleet, &cerr_)) { fprintf(stderr, "farmctl: %s\n", cerr_.c_str()); return kUsage; } }
-    if (pos[1] == "update") return fleet_update(fleet, bundle_file, version_arg, sig_file);
+    if (pos[1] == "update") return fleet_update(fleet, bundle_file, version_arg, sig_file, apply_now);
     if (pos[1] == "status") {
       Json snap = fleet.snapshot();
       if (g_json) printf("%s\n", snap.dump().c_str());
@@ -721,7 +733,7 @@ int main(int argc, char** argv) {
       std::string data = slurp_path(pos[2], &ok), sig;
       if (!ok || version_arg.empty()) { fprintf(stderr, "farmctl: update push BUNDLE --version V [--sig FILE]\n"); return kUsage; }
       if (!sig_file.empty()) { std::string raw = slurp_path(sig_file, &ok); if (!ok) { fprintf(stderr, "farmctl: cannot read the signature file\n"); return kUsage; } sig = base64_encode(raw); }
-      Reply r = push_bundle(c, data, version_arg, sig);
+      Reply r = push_bundle(c, data, version_arg, sig, apply_now);
       if (r.unreachable()) return fail(r);
       printf("%s\n", r.body.dump().c_str());
       return r.ok() ? kOk : (r.back_pressure() ? kBackPressure : kError);
