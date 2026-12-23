@@ -1,5 +1,9 @@
 # 1.7 Bazel build performance measurements (amd64-freebsd)
 
+- **Status:** active
+- **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd)
+- **Completion / archival evidence:** pending; the measurements below are for amd64-freebsd only and aarch64 was not measured
+
 Measured 2026-12-22 on the farm worker amd64-freebsd: 8 vCPU Skylake, 8,541,151,232 bytes RAM, FreeBSD 16.0-CURRENT, ZFS, 16 GiB swap, Bazel 9.3.3,
 tree at commit 207200b363 (matches main at the time). Every build ran as a farmd `bazel` task. x86 only: aarch64 was not measured.
 
