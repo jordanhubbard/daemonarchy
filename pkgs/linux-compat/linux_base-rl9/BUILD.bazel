@@ -77,12 +77,11 @@ chmod -R u+rwX "$STAGE_OUT"
 # absolute paths, /proc, /var) are removed here and given by the package's symlinks attribute
 find "$L" -type l | while read -r l; do [ -e "$l" ] || rm -f "$l"; done
 """,
-    license_perms = [],
     origin = "emulators/linux_base-rl9",
     owner = "emulation@FreeBSD.org",
     pname = "linux_base-rl9",
     srcs = ["@source_refs//:pkgs_linux_compat_linux_base_rl9"],
-    stratum = "base",
+    stratum = "system",
     symlinks = [
         "compat/linux/etc/mtab:../proc/self/mounts",
         "compat/linux/run:/var/run",
