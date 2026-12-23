@@ -49,7 +49,15 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   auto str = [&](const char* k, std::string* o) { if (j.get(k).is_string()) *o = j.get(k).as_string(); };
   auto boolean_in = [](const Json& o, const char* k, bool* v) { if (o.get(k).is_bool()) *v = o.get(k).as_bool(); };
   auto boolean = [&](const char* k, bool* o) { if (j.get(k).is_bool()) *o = j.get(k).as_bool(); };
-  str("node", &c->node); str("listen", &c->listen); str("unix_socket", &c->unix_socket); str("state_dir", &c->state_dir);
+  str("node", &c->node);
+  if (c->node == "@hostname") {   // a package ships one config for every host: the node is named after the host
+    char h[256] = "node";
+    gethostname(h, sizeof h - 1);
+    h[sizeof h - 1] = 0;
+    c->node = std::string(h).substr(0, std::string(h).find('.'));
+    if (c->node.empty()) c->node = "node";
+  }
+  str("listen", &c->listen); str("unix_socket", &c->unix_socket); str("state_dir", &c->state_dir);
   str("tokens_file", &c->tokens_file); str("shared_token_file", &c->shared_token_file); str("run_as", &c->run_as);
   str("env_path", &c->env_path); str("shutdown_tasks", &c->shutdown_tasks); str("artifact_base_url", &c->artifact_base_url);
   boolean("enforce_auth", &c->enforce_auth); boolean("require_tls", &c->require_tls);

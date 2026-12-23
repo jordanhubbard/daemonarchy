@@ -35,6 +35,11 @@
       "default": true
     },
     {
+      "ref": "bazel://pkgs/core/farmd:farmd_nix",
+      "note": "farmd, the host's farm of one on a local unix socket, enabled at boot (rc.conf.d); the make and pkg shims run their jobs on it",
+      "default": true
+    },
+    {
       "ref": "port:devel/git",
       "default": true
     },

@@ -6,6 +6,9 @@ package(default_visibility = ["//visibility:public"])
 
 COPTS = ["-std=c++17", "-Wall", "-Wextra"]
 
+# Files that the farmd package (//pkgs/core/farmd) and the setup script install.
+exports_files(glob(["etc/**", "man/*"]))
+
 cc_library(
     name = "farmd_core",
     srcs = [
