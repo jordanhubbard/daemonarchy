@@ -32,7 +32,7 @@ TEST(setup_makes_a_farm_of_one_in_an_alternate_root_and_keeps_local_edits) {
   std::string bin = td.path + "/bin", root = td.path + "/root", out;
   mkdir(bin.c_str(), 0755); mkdir(root.c_str(), 0755);
   CHECK_EQ(run(std::string("cp system/farmd-cpp/farmd system/farmd-cpp/farmctl system/farmd-cpp/etc/farmd-run ") + bin, &out), 0);
-  std::string base = std::string("sh ") + kSetup + " --bindir " + bin + " --root " + root + " --node unit1 --max-running 3 --no-start";
+  std::string base = std::string("sh ") + kSetup + " --bindir " + bin + " --root " + root + " --node unit1 --max-running 3 --init rc --no-start";
   CHECK_EQ(run(base, &out), 0);
   CHECK(out.find("farm of one ready") != std::string::npos);
   CHECK(exists(root + "/usr/lib/farmd/bin/farmd") && exists(root + "/usr/lib/farmd/bin/farmd-run") && exists(root + "/usr/bin/farmctl") && exists(root + "/usr/bin/farmc"));
@@ -60,6 +60,39 @@ TEST(setup_makes_a_farm_of_one_in_an_alternate_root_and_keeps_local_edits) {
   CHECK(after.find("\"node\": \"other\"") != std::string::npos && after.find("\"listen\": \"0.0.0.0:7391\",") != std::string::npos);
   // bad arguments
   CHECK_EQ(run(std::string("sh ") + kSetup + " --root " + root, &out), 2);
+}
+
+TEST(setup_for_systemd_writes_the_unit_enables_it_and_uses_the_linux_state_directory) {
+  TmpDir td;
+  std::string bin = td.path + "/bin", root = td.path + "/root", out;
+  mkdir(bin.c_str(), 0755); mkdir(root.c_str(), 0755);
+  CHECK_EQ(run(std::string("cp system/farmd-cpp/farmd system/farmd-cpp/farmctl system/farmd-cpp/etc/farmd-run ") + bin, &out), 0);
+  std::string base = std::string("sh ") + kSetup + " --bindir " + bin + " --root " + root + " --node sd1 --init systemd --no-start";
+  CHECK_EQ(run(base + " --group wheel", &out), 0);
+  std::string unit = slurp(root + "/etc/systemd/system/farmd.service");
+  CHECK(unit.find("ExecStart=/usr/lib/farmd/bin/farmd-run /usr/lib/farmd /etc/farmd/farmd.json") != std::string::npos);
+  CHECK(unit.find("KillMode=process") != std::string::npos && unit.find("RuntimeDirectory=farmd") != std::string::npos && unit.find("WantedBy=multi-user.target") != std::string::npos);
+  CHECK(unit.find("@") == std::string::npos);
+  char link[256];
+  ssize_t n = readlink((root + "/etc/systemd/system/multi-user.target.wants/farmd.service").c_str(), link, sizeof link - 1);   // enabled at boot
+  CHECK(n > 0);
+  CHECK(!exists(root + "/etc/rc.conf.d/farmd"));                            // no rc files for a systemd host
+  std::string cfg = slurp(root + "/etc/farmd/farmd.json");
+  CHECK(cfg.find("\"state_dir\": \"/var/lib/farmd\"") != std::string::npos);
+  CHECK(cfg.find("\"unix_socket_mode\": \"0660\"") != std::string::npos && cfg.find("\"unix_socket_group\": \"wheel\"") != std::string::npos);
+  CHECK(cfg.find("\"listen\"") == std::string::npos && cfg.find("@") == std::string::npos);
+  // no group at all: the socket is root only
+  TmpDir td2;
+  CHECK_EQ(run(base + " --force --root " + td2.path + " --group ''", &out), 0);   // the group is detected (wheel or sudo), else 0600
+  CHECK(slurp(td2.path + "/etc/farmd/farmd.json").find("\"unix_socket_mode\"") != std::string::npos);
+  CHECK_EQ(run("sh " + std::string(kSetup) + " --bindir " + bin + " --root " + td.path + " --init bogus", &out), 2);
+  // the unit passes systemd's own syntax check when systemd-analyze is here (its ExecStart path is made real first)
+  if (run("command -v systemd-analyze >/dev/null", &out) == 0) {
+    std::string u = td.path + "/farmd.service";
+    { std::ofstream(u) << slurp(root + "/etc/systemd/system/farmd.service").replace(slurp(root + "/etc/systemd/system/farmd.service").find("/usr/lib/farmd/bin/farmd-run /usr/lib/farmd"), 43, bin + "/farmd-run " + bin); }
+    run("systemd-analyze verify " + u, &out);
+    CHECK(out.find("Unknown key") == std::string::npos && out.find("Unknown section") == std::string::npos && out.find("Failed to parse") == std::string::npos);
+  }
 }
 
 TEST(farmctl_uses_the_hosts_own_socket_when_no_endpoint_is_given) {

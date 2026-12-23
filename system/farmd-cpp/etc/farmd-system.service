@@ -1,0 +1,22 @@
+[Unit]
+Description=Daemonarchy farm service (farmd), a farm of one on a local unix socket
+Documentation=https://github.com/jordanhubbard/daemonarchy/blob/main/docs/roadmap/farm-service.md
+After=local-fs.target
+
+[Service]
+Type=simple
+# Runs as root so that the root kinds (installer, package helper) can; ordinary kinds drop to the config's run_as user.
+ExecStart=@FARMD_DIR@/bin/farmd-run @FARMD_DIR@ /etc/farmd/farmd.json
+Restart=always
+RestartSec=2
+SuccessExitStatus=75
+# Running tasks outlive a restart of the service: farmd re-adopts them by pid and start time (shutdown_tasks: keep).
+KillMode=process
+RuntimeDirectory=farmd
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+StateDirectory=farmd
+StateDirectoryMode=0711
+
+[Install]
+WantedBy=multi-user.target

@@ -135,8 +135,11 @@ a local `make`, `pkg` or install shim, or any user in `wheel`, reaches it with `
 and no endpoint is given (`FARMD_ENDPOINT` wins; `FARMD_SOCKET` names another socket). **Joining a farm is opt-in:** pass
 `--listen HOST:PORT` (or edit `listen`), then list the node in a controller's registry or find it with `fleet discover`; a node
 that listens on TCP is in open mode unless tokens are configured. Ordinary kinds (the `bazel` build job) run as `run_as`
-(`nobody`); the root kinds `dinst-install` and `dinst-pkg` run as root, and `dinst-pkg` can be submitted by `wheel`. Not yet:
-a systemd unit for Linux hosts, running ordinary kinds as the submitting user, and the package that carries the script.
+(`nobody`); the root kinds `dinst-install` and `dinst-pkg` run as root, and `dinst-pkg` can be submitted by `wheel`. Linux hosts get a systemd
+unit instead (`--init systemd`, the default there: `/etc/systemd/system/farmd.service` from `etc/farmd-system.service`, enabled through
+the `multi-user.target.wants` link, state in `/var/lib/farmd`, `KillMode=process` so running tasks survive a restart, the socket's
+group is `--group` or the first of `wheel` and `sudo`, else the socket is root only). Not yet: running ordinary kinds as the
+submitting user, and the package that carries the script.
 
 ## The make shim
 

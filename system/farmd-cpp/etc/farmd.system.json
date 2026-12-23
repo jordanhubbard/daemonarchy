@@ -2,9 +2,8 @@
   "node": "@NODE@",
   @LISTEN@
   "unix_socket": "/var/run/farmd/farmd.sock",
-  "unix_socket_mode": "0660",
-  "unix_socket_group": "wheel",
-  "state_dir": "/var/db/farmd",
+  @SOCKET@
+  "state_dir": "@STATE_DIR@",
   "kinds_dir": "@PREFIX@/share/farmd/kinds.d",
   "run_as": "nobody",
   "max_running": @MAXRUN@,
