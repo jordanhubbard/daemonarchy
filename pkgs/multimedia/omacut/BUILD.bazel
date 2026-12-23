@@ -26,9 +26,9 @@ sed -i.orig 's#^QT += .*#QT += core gui dbus#' omacut.pro
     [ -d "$a/include" ] || continue
     echo "INCLUDEPATH += $a/include"
     for q in "$a"/include/Qt*; do [ -d "$q" ] && echo "INCLUDEPATH += $q"; done
-    [ -d "$a/lib" ] && echo "LIBS += -L$a/lib -Wl,-rpath-link,$a/lib"
+    [ -d "$a/lib" ] && echo "QMAKE_LFLAGS += -L$a/lib -Wl,-rpath-link,$a/lib"
   done
-  echo "LIBS += -lQt6QuickControls2 -lQt6Quick -lQt6Qml -lQt6Multimedia -lQt6Network -lQt6OpenGL"
+  echo "QMAKE_LIBS += -lQt6QuickControls2 -lQt6Quick -lQt6Qml -lQt6Multimedia -lQt6Network -lQt6OpenGL"
 } >> omacut.pro
 "$Q" omacut.pro >"$TMPDIR/qmake.log" 2>&1 || { tail -40 "$TMPDIR/qmake.log"; exit 1; }
 gmake -j "${JOBS:-8}" >"$TMPDIR/build.log" 2>&1 || { tail -60 "$TMPDIR/build.log"; exit 1; }
