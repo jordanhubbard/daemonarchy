@@ -1,6 +1,6 @@
-# Output of build/closure/closure.py, re-recorded 2026-12-22 (Linux x86_64, Python 3.15.3).
-# Tree: main at 9e73e36ff plus the gpu-firmware-kmod import.
-# Command: closure.py --tree . --ports-tree <daemonarchy-ports checkout>
+# Output of build/closure/closure.py, re-recorded 2026-12-23 (FreeBSD amd64 builder, Python 3).
+# Tree: main at c3f868064 (after #1104).
+# Command: closure.py --tree . --ports-tree /usr/ports
 # Mapping rule for port:<origin> roots (closure.py native_dir): a root is "imported" when a BUILD file exists at, first hit wins, the
 # converted-index package; pkgs/<origin>; an explicit version alias (lang/lua54 -> pkgs/lang/lua, lang/python3 -> pkgs/lang/python312);
 # pkgs/drivers/<name> (with or without -kmod) for kernel-module origins; or the one pkgs/<category>/<name> directory with that name (a port that changed category).
@@ -9,12 +9,14 @@
 
 REQUIRED CLOSURE = union of manifests base + desktop, for amd64, aarch64
 
-Manifest roots (32)
+Manifest roots (33)
+  imported          installer-base bazel://pkgs/core/farmd:farmd_nix  pkgs/core/farmd/BUILD.bazel defines farmd_nix
   imported          installer-base bazel://pkgs/core/shims:shims_nix  pkgs/core/shims/BUILD.bazel defines shims_nix
   imported          installer-base bazel://pkgs/sysutils/daemonarchy-install:daemonarchy_install pkgs/sysutils/daemonarchy-install/BUILD.bazel defines daemonarchy_install
   imported          installer-base port:devel/git                     pkgs/devel/git (native import)
   imported          installer-base port:ftp/curl                      pkgs/ftp/curl (native import)
   imported          desktop   port:graphics/gpu-firmware-kmod    pkgs/graphics/gpu-firmware-kmod (native import)
+  imported          desktop   port:graphics/nvidia-drm-612-kmod  pkgs/drivers/nvidia-drm-612-kmod (native import)
   imported          installer-base port:lang/lua54                    pkgs/lang/lua (native import)
   imported          desktop   port:lang/python3                  pkgs/lang/python312 (native import)
   imported          desktop   port:net/if_brcmfmac-kmod          pkgs/drivers/if_brcmfmac (native import)
@@ -26,6 +28,7 @@ Manifest roots (32)
   imported          installer-base port:sysutils/tmux                 pkgs/sysutils/tmux (native import)
   imported          desktop   port:sysutils/udiskie              pkgs/sysutils/udiskie (native import)
   imported          installer-base port:textproc/jq                   pkgs/textproc/jq
+  imported          desktop   port:www/epiphany                  pkgs/www/epiphany (native import)
   imported          desktop   port:x11-fonts/ia-writer-fonts     pkgs/x11-fonts/ia-writer-fonts (native import)
   imported          desktop   port:x11-themes/aether             pkgs/x11-themes/aether (native import)
   imported          desktop   port:x11-toolkits/aquamarine       pkgs/x11-toolkits/aquamarine (native import)
@@ -33,15 +36,13 @@ Manifest roots (32)
   imported          desktop   port:x11-wm/hyprland               pkgs/x11-wm/hyprland (native import)
   imported          desktop   port:x11-wm/omarchy                pkgs/x11-wm/omarchy (native import)
   imported          desktop   port:x11/hyprland-preview-share-picker pkgs/x11-wm/hyprland-preview-share-picker (native import)
+  imported          desktop   port:x11/linux-nvidia-libs         pkgs/x11/linux-nvidia-libs (native import)
+  imported          desktop   port:x11/nvidia-driver             pkgs/x11/nvidia-driver (native import)
+  imported          desktop   port:x11/nvidia-kmod               pkgs/drivers/nvidia-kmod (native import)
   imported          desktop   port:x11/owe                       pkgs/x11/owe (native import)
   imported          desktop   port:x11/owe-lockfeed              pkgs/x11/owe-lockfeed (native import)
-  unconverted       desktop   port:graphics/nvidia-drm-612-kmod  port exists in the ports tree, not in the converted index; belongs under //pkgs/drivers (operator decision)
+  imported          desktop   port:x11/quickshell                pkgs/x11/quickshell (native import)
   unconverted       desktop   port:www/chromium                  port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:www/epiphany                  port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11/linux-nvidia-libs         port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11/nvidia-driver             port exists in the ports tree, not in the converted index
-  unconverted       desktop   port:x11/nvidia-kmod               port exists in the ports tree, not in the converted index; belongs under //pkgs/drivers (operator decision)
-  unconverted       desktop   port:x11/quickshell                port exists in the ports tree, not in the converted index
 
 Build dependencies (separate; not part of the shipped closure)
   unconverted       port:devel/bazel9                  port exists in the ports tree, not in the converted index
@@ -52,7 +53,7 @@ world:members (3187 classified)
   validation  imported=586, left-behind=2, slice-not-landed=500
   decision    left-behind=51
 
-Summary: roots imported=25, unconverted=7
+Summary: roots imported=32, unconverted=1
 
 Priorities (order confirmed by the operator, 2026-12-20)
   1. first world build: world-tier members not on main, grouped by source directory
@@ -63,13 +64,7 @@ Priorities (order confirmed by the operator, 2026-12-20)
        port:devel/bazel9
        port:java/openjdk21
   4. first desktop closure: desktop roots not imported
-       port:x11/quickshell
-       port:www/epiphany
        port:www/chromium
-       port:x11/nvidia-driver
-       port:x11/nvidia-kmod
-       port:graphics/nvidia-drm-612-kmod
-       port:x11/linux-nvidia-libs
   5. validation only: test-only members not on main
        500 members
   6. operator decision: drop-candidate and replace-by-intent members
