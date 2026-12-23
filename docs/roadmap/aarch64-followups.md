@@ -14,9 +14,7 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - gap: py312-wheel skipped (needs flit_core)
 - #1022 appstream and libadwaita: aarch64 pending
 - #1023 tensaku: aarch64 pending
-- #1026 libnotify, #1027 udiskie, #1028 polkit-qt-1 and bsdisks, #1030 harfbuzz/pango/at-spi2-core/gtk30 typelibs: aarch64 pending (libnotify, udiskie, bsdisks queued on the aarch64 VM)
-- #1025 json-glib, gmp, nettle, p11-kit, iso-codes, gsettings-desktop-schemas: aarch64 pending
-- #1032 gcr and libportal: aarch64 pending
+- #1028 polkit-qt-1 (fix #1053, rerun queued on the aarch64 VM): aarch64 pending
 - #1041 kbi_arm64 and if_brcmfmac (amd64 only) and sys/modules arm64 bulk build: aarch64 pending
 - wifi-firmware-kmod (49 flavors, linux-firmware 20260410): data only, arch independent; aarch64 pending
 - gpu-firmware-kmod (985 firmware modules, 183 flavors, drm-kmod-firmware 20260519) and kmod.bzl firmw_srcs: aarch64 pending
