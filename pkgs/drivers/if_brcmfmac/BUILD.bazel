@@ -1,0 +1,32 @@
+load("//pkgs/drivers:kmod.bzl", "kmod")
+
+# Native Broadcom FullMAC Wi-Fi driver (narqo/freebsd-brcmfmac), as the port's Makefile builds it.
+kmod(
+    name = "if_brcmfmac",
+    srcs = [
+        "l:cfg.c",
+        "l:core.c",
+        "l:debug.c",
+        "l:fwil.c",
+        "l:main.c",
+        "l:msgbuf.c",
+        "l:pcie.c",
+        "l:scan.c",
+        "l:sdio.c",
+        "l:sdpcm.c",
+        "l:security.c",
+        "g:device_if.h",
+        "g:bus_if.h",
+        "g:pci_if.h",
+        "g:sdio_if.h",
+    ],
+    archs = ["amd64"],
+    incs = ["-Ipkgs/drivers/if_brcmfmac", "-Ipkgs/drivers/if_brcmfmac/src"],
+    local = glob(["src/*"]),
+    m_files = {
+        "bus_if": "kern/bus_if.m",
+        "device_if": "kern/device_if.m",
+        "pci_if": "dev/pci/pci_if.m",
+        "sdio_if": "dev/sdio/sdio_if.m",
+    },
+)
