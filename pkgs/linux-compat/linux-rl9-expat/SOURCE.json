@@ -1,0 +1,21 @@
+{
+ "kind": "files",
+ "files": [
+  {
+   "name": "e/expat-2.5.0-6.el9.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/expat-2.5.0-6.el9.i686.rpm"
+   ],
+   "sha256": "38342b1ac19bb2e554dbee7908c608494f3fef13a9547f3c8791305aa726823c"
+  },
+  {
+   "name": "e/expat-2.5.0-6.el9.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/e/expat-2.5.0-6.el9.x86_64.rpm"
+   ],
+   "sha256": "43a5eb122477ce39a54c748d2116984cb51f0f42fb89eecc89fbd69cfd86524f"
+  }
+ ],
+ "patches": [],
+ "result_digest": "dae87d1b607d4ed8e20d1e3112d9400ecb62a718c0d189e56cc456a273b4e571"
+}

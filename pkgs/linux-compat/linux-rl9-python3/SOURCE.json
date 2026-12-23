@@ -1,0 +1,28 @@
+{
+ "kind": "files",
+ "files": [
+  {
+   "name": "p/python3-3.9.25-7.el9_8.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/python3-3.9.25-7.el9_8.x86_64.rpm"
+   ],
+   "sha256": "72d06d933e27641a0448369db05f7aa38d0fe8a0c75727c41cd453dacba88552"
+  },
+  {
+   "name": "p/python3-libs-3.9.25-7.el9_8.i686.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/python3-libs-3.9.25-7.el9_8.i686.rpm"
+   ],
+   "sha256": "51b0b6dfb01d9ff406dfa42607a0c14313f1b072a9d41aad5694fe6120db2c71"
+  },
+  {
+   "name": "p/python3-libs-3.9.25-7.el9_8.x86_64.rpm",
+   "urls": [
+    "https://dl.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/os/Packages/p/python3-libs-3.9.25-7.el9_8.x86_64.rpm"
+   ],
+   "sha256": "aa4188764382af57f04e410095df020e0ec3b8d7074b4ed3026407de567c614e"
+  }
+ ],
+ "patches": [],
+ "result_digest": "054ca62e434c277e23dab26d5bacd434ec0251e0a3454f0a70c19a6f98f8bed0"
+}
