@@ -270,6 +270,7 @@ def cmd_sign(a):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     shutil.copytree(a.dist, dist_dir, symlinks=True)
+    os.chmod(dist_dir, 0o755)
     for root, dirs, files in os.walk(dist_dir):     # Bazel outputs are read-only
         for n in dirs + files:
             os.chmod(os.path.join(root, n), 0o755 if n in dirs else 0o644)
