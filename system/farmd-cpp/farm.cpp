@@ -670,8 +670,10 @@ Json Farm::capabilities(const Client& c) {
   for (const char* f : {"tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics", "openapi",
                         "readiness", "adopt-on-restart"})
     feat.push(f);
+  if (mesh_) feat.push("mesh");
   if (updater_ && updater_->enabled()) {
     feat.push("update-push");
+    feat.push("update-apply-now");
     if (!cfg_.update.url.empty()) feat.push("update-pull");
     if (!cfg_.update.allowed_signers.empty() || !cfg_.update.pinned_digests.empty()) feat.push("update-verify");
   }

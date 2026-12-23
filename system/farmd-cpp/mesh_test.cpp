@@ -188,6 +188,9 @@ TEST(farmctl_shows_the_mesh_and_submits_a_job_to_it) {
   Node a("alpha", {});
   Node b("beta", {a.url});
   CHECK(wait_for([&] { return a.state_of("beta") == "alive"; }));
+  bool has_mesh = false;
+  for (const auto& f : a.get("/v1/capabilities").get("features").arr()) has_mesh = has_mesh || f.str() == "mesh";
+  CHECK(has_mesh);                               // the fleet page shows a mesh column for nodes that say so
   std::string ctl = std::string(bin) + " --endpoint " + a.url;
   std::string members = run_cmd(ctl + " mesh members");
   CHECK(members.find("self alpha") != std::string::npos);
