@@ -1,0 +1,78 @@
+# Chromium 154.0.8037.57: reference component (source_ref, patched at fetch with the port's 1657 patches), one gn gen and ninja action.
+# Wayland-capable with X11 (ozone), GTK3, system dav1d, flac, fontconfig, harfbuzz, libdrm, libpng, libusb, libwebp, libxml, libxslt, openh264, opus;
+# vaapi, cups, kerberos, alsa, pulseaudio, sndio, pipewire capture, speechd and the Qt5 UI integration are off; optimize_webui is off (no rollup crates);
+# chrome_pgo_phase=0 (no PGO profile). Toolchain, node, bindgen, python and nasm come from the host (LLVM 22 as in the port); built on msibsd with the bazel-big kind.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+alias(
+    name = "archive",
+    actual = "@source_refs//:pkgs_www_chromium_archive",
+)
+
+upstream_build(
+    name = "chromium",
+    build_system = "gn",
+    cmd = """
+set -eu
+export LC_ALL=C.UTF-8 LANG=C.UTF-8
+export TMPDIR="$(mktemp -d)"
+here="$PWD"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+T=
+for f in $SRCS; do case $f in */archive.tar.gz) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "source archive not found" >&2; exit 1; }
+mkdir -p "$TMPDIR/s" && tar -xzf "$T" -C "$TMPDIR/s"
+W="$TMPDIR/s/tree"
+cd "$W"
+LOG="$TMPDIR/build.log"
+fail() { tail -80 "$LOG"; exit 1; }
+# toolchain: LLVM 22 from the host (the port's LLVM_DEFAULT); cc, c++, ar, nm, ld resolve to it
+LB=/usr/local; mkdir -p "$TMPDIR/bin"
+for t in cc:clang22 c++:clang++22 cpp:clang-cpp22 ar:llvm-ar22 nm:llvm-nm22 ld:ld.lld22; do ln -sf "$LB/bin/${t#*:}" "$TMPDIR/bin/${t%%:*}"; done
+export PATH="$TMPDIR/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" RUSTC_BOOTSTRAP=1 C_INCLUDE_PATH="/usr/local/include" CPLUS_INCLUDE_PATH="/usr/local/include"
+unset LD_LIBRARY_PATH_SAVE
+# FreeBSD placeholders (the port's pre-configure)
+sed -i.orig -e 's|${LOCALBASE}|/usr/local|;s|${MODCLANG_VERSION}|22|' build/linux/strip_binary.gni build/rust/rust_bindgen.gni build/rust/rust_bindgen_generator.gni
+python3 ./build/linux/unbundle/replace_gn_files.py --system-libraries dav1d flac fontconfig harfbuzz libdrm libpng libusb libwebp libxml libxslt openh264 opus >"$LOG" 2>&1 || fail
+case "$(uname -m)" in amd64) FT=x64 ;; arm64|aarch64) FT=arm64 ;; *) echo "unsupported arch" >&2; exit 1 ;; esac
+BR=Chrome
+(cd media/ffmpeg && python3 scripts/build_ffmpeg.py freebsd "$FT" --config-only --branding=$BR) >>"$LOG" 2>&1 || fail
+FB="$W/third_party/ffmpeg/build.$FT.freebsd/$BR"; FC="$W/third_party/ffmpeg/chromium/config/$BR/freebsd/$FT"
+(cd "$FB" && gmake ffversion.h) >>"$LOG" 2>&1 || fail
+mkdir -p "$FC"
+for e in config.h config.asm config_components.asm config_components.h libavcodec libavformat libavutil; do cp -pR "$FB/$e" "$FC/" 2>/dev/null || true; done
+# gn, bootstrapped from the tree
+mkdir -p out/Release
+python3 tools/gn/bootstrap/bootstrap.py --no-clean --no-rebuild --skip-generate-buildfiles -o out/Release/gn >>"$LOG" 2>&1 || fail
+EXTRA_CXX="-I/usr/local/include/libepoll-shim"
+for r in $DEP_ROOT_DIRS; do EXTRA_CXX="$EXTRA_CXX -I$r/include"; done
+EXTRA_LD="$LDFLAGS"
+out/Release/gn gen out/Release --args="clang_use_chrome_plugins=false enable_backup_ref_ptr_support=false enable_remoting=false enable_widevine=true fatal_linker_warnings=false icu_use_data_file=false is_clang=true optimize_webui=false toolkit_views=true treat_warnings_as_errors=false use_allocator_shim=false use_aura=true use_custom_libcxx=true use_custom_libunwind=true use_lld=true use_partition_alloc=true use_partition_alloc_as_malloc=false use_qt5=false use_sysroot=false use_system_freetype=false use_system_harfbuzz=true use_system_libffi=true use_system_libjpeg=true use_udev=false use_typescript_go=false proprietary_codecs=true ffmpeg_branding=\\"$BR\\" use_cups=false use_kerberos=false use_alsa=false use_pulseaudio=false use_sndio=false rtc_use_pipewire=false rtc_link_pipewire=false use_vaapi=false use_speechd=false use_v4l2_codec=false is_debug=false is_official_build=true chrome_pgo_phase=0 symbol_level=0 blink_symbol_level=0 use_thin_lto=false enable_rust=true rust_sysroot_absolute=\\"/usr/local\\" extra_cxxflags=\\"$EXTRA_CXX\\" extra_ldflags=\\"$EXTRA_LD\\"" >>"$LOG" 2>&1 || fail
+ninja -C out/Release -j "${JOBS:-8}" chrome >>"$LOG" 2>&1 || fail
+O="$W/out/Release"
+D="$STAGE_OUT/usr/share/chromium"
+mkdir -p "$D" "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/share/man/man1"
+install -m 755 "$O/chrome" "$D/chrome"
+cp "$O"/*.pak "$O"/*.png "$O/snapshot_blob.bin" "$O/v8_context_snapshot.bin" "$D/" 2>/dev/null || true
+for l in libEGL.so libGLESv2.so libvulkan.so libVkICD_mock_icd.so; do [ -f "$O/$l" ] && install -m 755 "$O/$l" "$D/$l"; done
+cp -R "$O/locales" "$O/resources" "$D/" 2>/dev/null || true
+install -m 755 chrome/tools/build/linux/chrome-wrapper "$D/chrome-wrapper"
+printf '#!/bin/sh\\nexec /usr/share/chromium/chrome "$@"\\n' > "$STAGE_OUT/usr/bin/chrome" && chmod 755 "$STAGE_OUT/usr/bin/chrome"
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    },
+    origin = "www/chromium",
+    owner = "desktop",
+    pname = "chromium",
+    srcs = [":archive", "//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "154.0.8037.57",
+    deps = ["//pkgs/accessibility/at-spi2-core:at-spi2-core", "//pkgs/devel/dbus:dbus", "//pkgs/multimedia/dav1d:dav1d", "//pkgs/graphics/mesa:mesa", "//pkgs/audio/flac:flac", "//pkgs/devel/glib20:glib20", "//pkgs/x11-toolkits/gtk30:gtk30", "//pkgs/print/harfbuzz:harfbuzz", "//pkgs/graphics/libdrm:libdrm", "//pkgs/devel/libffi:libffi", "//pkgs/graphics/png:png", "//pkgs/graphics/webp:webp", "//pkgs/textproc/libxml2:libxml2", "//pkgs/textproc/libxslt:libxslt", "//pkgs/security/nss:nss", "//pkgs/devel/nspr:nspr", "//pkgs/multimedia/openh264:openh264", "//pkgs/audio/opus:opus", "//pkgs/x11/libxkbcommon:libxkbcommon", "//pkgs/x11-toolkits/pango:pango", "//pkgs/graphics/cairo:cairo", "//pkgs/x11-fonts/fontconfig:fontconfig", "//pkgs/print/freetype2:freetype2", "//pkgs/textproc/expat2:expat2", "//pkgs/devel/libevent:libevent", "//pkgs/devel/jsoncpp:jsoncpp", "//pkgs/devel/re2:re2", "//pkgs/graphics/libexif:libexif", "//pkgs/security/libsecret:libsecret", "//pkgs/security/libgcrypt:libgcrypt", "//pkgs/security/libgpg-error:libgpg-error", "//pkgs/graphics/wayland:wayland", "//pkgs/x11/libxshmfence:libxshmfence", "//pkgs/x11/libX11:libX11", "//pkgs/x11/libxcb:libxcb", "//pkgs/x11/libXcomposite:libXcomposite", "//pkgs/x11/libXcursor:libXcursor", "//pkgs/x11/libXext:libXext", "//pkgs/x11/libXdamage:libXdamage", "//pkgs/x11/libXfixes:libXfixes", "//pkgs/x11/libXi:libXi", "//pkgs/x11/libXrandr:libXrandr", "//pkgs/x11/libXrender:libXrender", "//pkgs/x11/libXScrnSaver:libXScrnSaver", "//pkgs/x11/libXtst:libXtst", "//pkgs/x11/xorgproto:xorgproto", "//pkgs/graphics/jpeg-turbo:jpeg-turbo", "//pkgs/devel/icu:icu", "//pkgs/graphics/gdk-pixbuf:gdk-pixbuf", "//pkgs/devel/gettext-runtime:gettext-runtime", "//pkgs/devel/pcre2:pcre2", "//pkgs/devel/libusb:usb", "//pkgs/devel/libz:root", "//pkgs/devel/libzstd:root"],
+)
