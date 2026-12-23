@@ -350,6 +350,8 @@ def cmd_install(a):
             status = subprocess.run(engine_argv(a, "install") + args).returncode
         if status == 0 and a.check:
             status = check_install(a, md)
+        if status == 0 and a.host_loader:
+            status = place_host_loader(a)
         if status == 0 and a.firstboot_script:
             status = place_firstboot(a)
     finally:
@@ -363,6 +365,33 @@ def cmd_install(a):
             run(["mdconfig", "-d", "-u", md.replace("md", "")])
     print("install exit status %d; image %s" % (status, image))
     return status
+
+
+HOST_LOADER_FILES = ("boot/lua", "boot/defaults", "boot/device.hints")
+
+
+def place_host_loader(a):
+    """TEST IMAGE ONLY: copy the host's own loader support files (boot/lua, boot/defaults, boot/device.hints) into the installed system's /boot.
+
+    //:world has no boot loader yet (BOOT-001). The installer already puts the host's /boot/loader.efi on the ESP as the interim loader
+    (`INTERIM`), and that loader reads /boot/lua/loader.lua and /boot/defaults from the root dataset. A boot made this way proves the
+    kernel and root of the installed set, NOT the product loader; the receipt says so."""
+    import_pool(a)
+    try:
+        for rel in HOST_LOADER_FILES:
+            src = os.path.join("/", rel)
+            if not os.path.exists(src):
+                print("host loader: %s is missing on this host" % src, file=sys.stderr)
+                return 1
+            dst = os.path.join(a.altroot, rel)
+            if os.path.isdir(src):
+                shutil.copytree(src, dst, dirs_exist_ok=True)
+            else:
+                shutil.copyfile(src, dst)
+        print("HOST LOADER (test only): copied %s from this host into the test image; this is not the product loader" % ", ".join(HOST_LOADER_FILES))
+        return 0
+    finally:
+        export_pool(a)
 
 
 def place_firstboot(a):
@@ -636,6 +665,7 @@ def main(argv=None):
     i.add_argument("--tamper", action="store_true", help="change the manifest served under its digest: the install must be refused")
     i.add_argument("--keep", action="store_true", help="keep the target mounted and the state on failure, to look at it")
     i.add_argument("--engine", required=True, help="the installer engine: the path of the daemonarchy-install binary")
+    i.add_argument("--host-loader", action="store_true", help="TEST IMAGE ONLY: copy the host's boot/lua, boot/defaults and boot/device.hints into the installed /boot, so the interim host loader can boot it (//:world has no loader yet)")
     i.add_argument("--firstboot-script", help="an rc.d script copied to the target as e2e_firstboot and enabled: it runs at first boot and prints to the console")
     i.add_argument("--farmd", help="run the install as a farmd job on this endpoint (unix:/path or http://host:port) instead of in this process")
     i.add_argument("--job", default="e2e-install", help="with --farmd: the job key")
