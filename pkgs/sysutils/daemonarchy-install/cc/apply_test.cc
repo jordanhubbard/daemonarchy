@@ -97,8 +97,8 @@ struct World {
     fs::create_directories(medium + "/boot");
     {
       std::ofstream f(dev + "/nda0", std::ios::binary);
-      f.seekp(32LL * GIB - 1);
-      f.put('\0');                                   // sparse: only the 16 MiB of capacity markers are ever written
+      f.seekp(17LL * GIB - 1);
+      f.put('\0');                                   // sparse, 17 GiB so that a farmd task (4 GiB file limit by default, 32 GiB disk quota at most) can run it: only the 16 MiB of capacity markers are ever written
     }
     spit(medium + "/boot/loader.efi", "MZ-interim-loader");
     Json c = jobj();
@@ -122,11 +122,11 @@ struct World {
     cat.set("profiles", ps);
     Disk d;
     d.name = "nda0";
-    d.size = 32 * GIB;
+    d.size = 17 * GIB;
     plan = build_plan(config, d, parse_catalog(cat), info, "amd64", 8 * GIB, root);
     ev = tmpfile();
   }
-  ~World() { if (ev) fclose(ev); }
+  ~World() { if (ev) fclose(ev); std::error_code ec; fs::remove_all(dir, ec); }   // the sparse disk counts against a farmd task's disk quota: one at a time
   std::string events_text() { fflush(ev); rewind(ev); std::string s; char b[4096]; size_t n; while ((n = fread(b, 1, sizeof b, ev)) > 0) s.append(b, n); fseek(ev, 0, SEEK_END); return s; }
   Context ctx(const std::string &machine = "amd64") {
     Context c;
