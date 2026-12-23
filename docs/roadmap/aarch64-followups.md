@@ -17,3 +17,4 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1055 docs headers: docs only, no aarch64 work
 - farmd (#1012, #1048, #1054, #1056, #1058, #1062, #1063 and the farmd package PR): the full aarch64 suite `bazel test -c opt //system/farmd-cpp:all` on the Linux aarch64 host passed 18/18 on 2026-12-23 (api, attach, config_file, farm, farmctl, fleet_ui, integration, local_setup, make_shim, mdns, monitor, rollout, rootkind, runner, scheduler, tls, ui, update); those PRs are no longer pending. Not covered: the FreeBSD aarch64 VMs (the jail runner and root-kind tests run only as root on FreeBSD amd64).
 - #1074 quickshell: aarch64 pending
+- #1079, #1081, #1090 and the i915 PR (drm-612-kmod dmabuf, ttm, drm, radeon, amdgpu, i915; amd64 only): aarch64 pending (the port also builds dmabuf, ttm, drm and virtio on aarch64; extend gen_drm_kmod.py for arm64)
