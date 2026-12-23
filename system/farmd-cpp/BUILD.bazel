@@ -228,6 +228,16 @@ cc_test(
 )
 
 cc_test(
+    name = "join_test",
+    srcs = ["join_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = [":farmctl"],
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
     name = "attach_test",
     srcs = ["attach_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
