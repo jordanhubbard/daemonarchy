@@ -118,8 +118,27 @@ waiting, so one lost worker stalls the whole run, and the share it held is not b
 close (the lost task is resubmitted on another worker of the same ABI); `farm.py` is not on that path yet, and moving the world build onto supervised
 jobs is the next step.
 
-## Run 2: `fill`, cache ignored on read
+## Run 2: `fill`, cache ignored on read, on the fixed tree (`08b0360ffa`)
 
-Six workers (the seventh was draining for its update), 2,592 targets per ABI, started at 11:51 on the merge of the fixes above (`08b0360ffa`).
-`msibsd` and `cxw` finished and updated themselves; `macdaemon`, `freebsd`, `lyf`, `yowza` were still building after an hour, `cxw2` was lost with its host.
-The per-worker results are in the report file the driver writes when the last share ends, which has not happened yet.
+Six workers, 2,592 targets per ABI, every action executed locally (cache hit rate 0 by design); wall time 8,697 s, set by `macdaemon`'s share, which
+holds the LLVM and kernel builds (8,693 s; `msibsd` and `lyf` did their shares in 1,931 s and 5,006 s).
+
+| Worker | Targets | Seconds | Actions | Exit |
+|---|---|---|---|---|
+| amd64 `macdaemon` | 1,025 | 8,693 | 35,446 | 0 |
+| amd64 `msibsd` | 1,567 | 1,931 | 36,991 | 3 |
+| arm64 `cxw` | 653 | 2,112 | 28,806 | 0 |
+| arm64 `cxw2` | 542 | 2,778 | 29,171 | 0 |
+| arm64 `lyf` | 854 | 5,006 | 32,259 | 3 |
+| arm64 `yowza` | 543 | 3,681 | 30,367 | 0 |
+
+No build failure and no kernel module failure anywhere. The two exit-3 shares each failed one test, `//tests:remote_worker_sh`, which stops at its own
+line 311 (`null: unbound variable`) under the FreeBSD shell and timed out on the slower VM: a defect in that test, unrelated to the farm or the tree.
+Through the run, farmd on the workers was updated several times (the idle path and `--now`) and the builds were never interrupted.
+
+## The three-node mesh
+
+`macdaemon` joined once its build ended, making `msibsd`, `freebsd` and `macdaemon` a mesh across three physical hosts. A job owned by `macdaemon`
+(replicas `freebsd` and `msibsd`), with that host's farmd and the job killed: the first replica, `freebsd`, claimed it at epoch 2 within about 18 s
+and `msibsd` agreed with no competing claim; the job ran once to completion on `freebsd`; when `macdaemon` returned all three nodes showed the job
+as succeeded under `freebsd` at epoch 2 (the same-epoch catch-up fix, across hosts).
