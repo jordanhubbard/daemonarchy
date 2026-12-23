@@ -233,6 +233,13 @@ def main() -> int:
         "kbi_providers": {k: sorted(v) for k, v in sorted(kbi_owner.items())},
         "owners": {k: sorted(v) for k, v in sorted(owners.items())},
         "strata": {k: sorted(v) for k, v in sorted(strata.items())},
+        # LICENSE_PERMS carried from the ports: what the shared cache, release media and installer must not publish.
+        "no_redistribute": sorted(
+            p for p in packages if {"no-pkg-mirror", "no-dist-mirror"} & set(packages[p].get("license_perms", []))
+        ),
+        "no_sell": sorted(
+            p for p in packages if {"no-pkg-sell", "no-dist-sell"} & set(packages[p].get("license_perms", []))
+        ),
         "compiled_deps_index": dict(sorted(compiled_index.items())),
         "multi_version_deps": multi_version_deps,
         "packages": {

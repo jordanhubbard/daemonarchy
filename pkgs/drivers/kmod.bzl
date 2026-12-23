@@ -13,6 +13,8 @@ srcs entries (in SRCS order) are tagged by where the file lives:
   g:<name>  made by the action: opt_*.h (empty, or the contents sys/conf/config.mk gives it), <x>_if.h/.c
             from <x>_if.m with sys/tools/makeobjops.awk, vnode_if*.h/.c, usbdevs*.h, sdiodevs*.h, miidevs.h,
             acpi_quirks.h, bhnd_nvram_map*.h.
+  x:<path>  a file of the reference component named by firmw_srcs, by its path below /tree/ (a vendor tree such as
+            NVIDIA's; the pinned download, patched at fetch);
 m_files maps a <x>_if name to the .m file below sys/ that defines it (the __MPATH search of kmod.mk).
 
 The action follows kmod.mk: compile every .c/.S with the kernel CFLAGS (kern.mk for the architecture, -D_KERNEL
@@ -177,7 +179,10 @@ def _kmod_impl(ctx):
     objs = []
     compile = []
     cflags = ["-O2", "-pipe"] + ctx.attr.copts_pre + ["-fno-strict-aliasing", "-Werror", "-D_KERNEL", "-DKLD_MODULE", "-DKLD_TIED", "-nostdinc"]
-    cflags += ctx.attr.incs
+    xt = ""
+    if ctx.files.firmw_srcs:
+        xt = "$X/" + ctx.files.firmw_srcs[0].path.partition("/tree/")[0] + "/tree"  # $XT: the reference component's tree
+    cflags += [i.replace("$XT", xt) for i in ctx.attr.incs]
     cflags += ["-DHAVE_KERNEL_OPTION_HEADERS", "-include", "$K/opt_global.h", "-I$W", "-I$S", "-I$S/contrib/ck/include", "-fno-common"]
     if ctx.attr.debug:
         cflags += ["-g"]  # DEBUG_FLAGS of a kernel configuration with makeoptions DEBUG=-g
@@ -190,7 +195,7 @@ def _kmod_impl(ctx):
         out = []
         rest = f
         for _ in range(64):
-            pos = [(rest.find(v), v) for v in ("$S", "$W", "$K") if rest.find(v) >= 0]
+            pos = [(rest.find(v), v) for v in ("$S", "$W", "$K", "$X") if rest.find(v) >= 0]
             if not pos:
                 break
             i, v = min(pos)
@@ -230,6 +235,10 @@ def _kmod_impl(ctx):
             p, _, _x = p.partition("=")
             dcompile.append('cc -c %s -o "$W/%s.o" "$S/%s"' % (cf, base.rsplit(".", 1)[0], p))
             continue
+        elif kind == "x":
+            if p not in fwsrc:
+                fail("%s: %s is not in firmw_srcs" % (ctx.label, p))
+            path = "$X/" + fwsrc[p]
         elif kind == "l":
             if base not in local:
                 fail("%s: local source %s is not in the package" % (ctx.label, p))
@@ -279,8 +288,13 @@ def _kmod_impl(ctx):
         fwo.append(fo)
         compile.insert(0, 'cc -c -x assembler-with-cpp -DLOCORE %s -Werror "-DFIRMW_FILE=\\"%s\\"" -DFIRMW_SYMBOL=%s "$S/kern/firmw.S" -o "$W/%s"' % (cf, ("$X/" + fwsrc[ctx.attr.firmw_paths[f][2:]]) if ctx.attr.firmw_paths[f].startswith("L:") else ctx.attr.firmw_paths[f], sym, fo))
     objs = fwo + objs
+    xo = []
+    for p in ctx.attr.xobjs:  # prebuilt objects of the reference tree, linked as they are (NVIDIA's nv-kernel.o)
+        if p not in fwsrc:
+            fail("%s: %s is not in firmw_srcs" % (ctx.label, p))
+        xo.append('"$X/%s"' % fwsrc[p])
     ld = "ld -m %s %s" % (a.emul, " ".join(["--build-id=sha1", "-warn-common"] + a.ldflags))
-    objlist = " ".join(['"$W/%s"' % o for o in objs])
+    objlist = " ".join(['"$W/%s"' % o for o in objs] + xo)
     full = "$W/%s.ko.full" % ctx.attr.kmod if ctx.attr.debug else "$W/%s.ko" % ctx.attr.kmod
     first = "$W/%s.kld" % ctx.attr.kmod if a.shared else full
     link = []
@@ -346,6 +360,7 @@ kmod_rule = rule(
         "firmws": attr.string_list(),
         "firmw_paths": attr.string_dict(),
         "firmw_srcs": attr.label_list(allow_files = True, doc = "Files the firmw_paths entries of the form L:<path below /tree/> refer to."),
+        "xobjs": attr.string_list(doc = "Prebuilt objects (paths below /tree/ of firmw_srcs) linked into the module."),
         "firmw_license": attr.string(),
         "kdir": attr.label(allow_files = True),
         "copts_pre": attr.string_list(),

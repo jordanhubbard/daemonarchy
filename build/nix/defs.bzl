@@ -56,6 +56,7 @@ def _nix_pkg_impl(ctx):
     args.add("--rdeps", "\n".join(info.rdeps))
     args.add("--compiled-deps", "\n".join(sorted(info.compiled_deps.to_list())))
     args.add("--aliases", "\n".join(info.aliases))
+    args.add("--license-perms", "\n".join(info.license_perms or []))
 
     for kind, digest_file in info.kbi_requires:
         inputs.append(digest_file)

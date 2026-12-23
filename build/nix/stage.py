@@ -305,6 +305,7 @@ def main() -> int:
     ap.add_argument("--rdeps", default="")
     ap.add_argument("--compiled-deps", default="")
     ap.add_argument("--aliases", default="")
+    ap.add_argument("--license-perms", default="")
     ap.add_argument("--kbi-requires", action="append", default=[])
     ap.add_argument("--kbi-provides", action="append", default=[])
     ap.add_argument("--out-tree", required=True)
@@ -383,6 +384,7 @@ def main() -> int:
     kbi_prov = read_kbi(args.kbi_provides)
     rdeps = sorted({x.strip() for x in args.rdeps.splitlines() if x.strip()})
     aliases = sorted({x.strip() for x in args.aliases.splitlines() if x.strip()})
+    license_perms = sorted({x.strip() for x in args.license_perms.splitlines() if x.strip()})
     compiled_deps = sorted({x.strip() for x in args.compiled_deps.splitlines() if x.strip()})
     for entry in compiled_deps:
         if ":" not in entry or "@" not in entry.split(":", 1)[1]:
@@ -405,6 +407,7 @@ def main() -> int:
         "owner": args.owner,
         "stratum": args.stratum,
         "aliases": aliases,
+        "license_perms": license_perms,
         "rdeps": rdeps,
         "compiled_deps": compiled_deps,
         "needs": sorted(needs),

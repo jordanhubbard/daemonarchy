@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://download.nvidia.com/XFree86/FreeBSD-x86_64/595.104.02/NVIDIA-FreeBSD-x86_64-595.104.02.tar.xz",
+ "sha256": "36468cd53bb01ef8970c34441c6646cf63626ee8b3dc261bc577d42de12a37f6",
+ "strip_prefix": "NVIDIA-FreeBSD-x86_64-595.104.02",
+ "version": "595.104.02",
+ "license": "NVIDIA (License For Customer Use of NVIDIA Software, doc/license.txt): dist-mirror pkg-mirror no-dist-sell no-pkg-sell auto-accept",
+ "origin": "x11/nvidia-kmod (daemonarchy-ports)",
+ "patch_strip": 1,
+ "patches": [
+  "patches/nvidia-freebsd-595.patch"
+ ],
+ "result_digest": "f61213257aaa61d893834912a76c2c28448c02511ce776dbf78c6a800ac56e47"
+}
