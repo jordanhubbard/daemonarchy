@@ -89,12 +89,12 @@ def main():
                 fmap[":" + tgt] = "boot/firmware" + ("/" + dd if dd else "") + ":0444"
             extra = sorted(set(lics))
             lic_tgt = "lic_%s" % tag
-            lic_files = [d["lic"]] + [x for x in extra]
-            lic_outs = ["%s/WHENCE" % tag] + ["%s/%s" % (tag, os.path.basename(x)) for x in lic_files]
+            lic_files = [d["lic"]] + [x for x in extra if x != d["lic"]]
+            lic_outs = ["%s/WHENCE" % tag] + ["%s/%s" % (tag, x.replace("/", "_")) for x in lic_files]
             cmd = ("for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; "
                    "sed -e 's@%%%%XXX%%%%@%s@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; "
                    "awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/%s/WHENCE; "
-                   "for f in %s; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/%s/$$(basename $$f);; esac; done; done"
+                   "for f in %s; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/%s/$$(echo $$f | tr / _);; esac; done; done"
                    ) % (d["whence"].replace("\\", "\\\\"), tag, " ".join(lic_files), tag)
             o.append("genrule(\n    name = \"%s\",\n    srcs = [\"@source_refs//:pkgs_net_wifi_firmware_kmod\", \"WHENCE.awk.in\"],\n    outs = [%s],\n    cmd = \"%s\",\n)\n" % (
                 lic_tgt, ", ".join('"%s"' % x for x in lic_outs), cmd.replace('"', '\\"')))

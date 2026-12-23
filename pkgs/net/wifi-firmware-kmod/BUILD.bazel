@@ -15,8 +15,8 @@ genrule(
 genrule(
     name = "lic_ath10k_qca4019_hw10",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath10k_qca4019_hw10/WHENCE", "ath10k_qca4019_hw10/LICENSE.QualcommAtheros_ath10k", "ath10k_qca4019_hw10/notice_ath10k_firmware-5.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca4019_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA4019/hw1.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca4019_hw10/$$(basename $$f);; esac; done; done",
+    outs = ["ath10k_qca4019_hw10/WHENCE", "ath10k_qca4019_hw10/LICENSE.QualcommAtheros_ath10k", "ath10k_qca4019_hw10/ath10k_QCA4019_hw1.0_notice_ath10k_firmware-5.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca4019_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA4019/hw1.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca4019_hw10/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -42,8 +42,8 @@ genrule(
 genrule(
     name = "lic_ath10k_qca6174_hw21",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath10k_qca6174_hw21/WHENCE", "ath10k_qca6174_hw21/LICENSE.QualcommAtheros_ath10k", "ath10k_qca6174_hw21/notice_ath10k_firmware-5.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca6174_hw21/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA6174/hw2.1/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca6174_hw21/$$(basename $$f);; esac; done; done",
+    outs = ["ath10k_qca6174_hw21/WHENCE", "ath10k_qca6174_hw21/LICENSE.QualcommAtheros_ath10k", "ath10k_qca6174_hw21/ath10k_QCA6174_hw2.1_notice_ath10k_firmware-5.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca6174_hw21/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA6174/hw2.1/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca6174_hw21/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -69,8 +69,8 @@ genrule(
 genrule(
     name = "lic_ath10k_qca6174_hw30",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath10k_qca6174_hw30/WHENCE", "ath10k_qca6174_hw30/LICENSE.QualcommAtheros_ath10k", "ath10k_qca6174_hw30/notice_ath10k_firmware-4.txt", "ath10k_qca6174_hw30/notice_ath10k_firmware-6.txt", "ath10k_qca6174_hw30/notice_ath10k_firmware-sdio-6.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca6174_hw30/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA6174/hw3.0/notice_ath10k_firmware-4.txt ath10k/QCA6174/hw3.0/notice_ath10k_firmware-6.txt ath10k/QCA6174/hw3.0/notice_ath10k_firmware-sdio-6.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca6174_hw30/$$(basename $$f);; esac; done; done",
+    outs = ["ath10k_qca6174_hw30/WHENCE", "ath10k_qca6174_hw30/LICENSE.QualcommAtheros_ath10k", "ath10k_qca6174_hw30/ath10k_QCA6174_hw3.0_notice_ath10k_firmware-4.txt", "ath10k_qca6174_hw30/ath10k_QCA6174_hw3.0_notice_ath10k_firmware-6.txt", "ath10k_qca6174_hw30/ath10k_QCA6174_hw3.0_notice_ath10k_firmware-sdio-6.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca6174_hw30/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA6174/hw3.0/notice_ath10k_firmware-4.txt ath10k/QCA6174/hw3.0/notice_ath10k_firmware-6.txt ath10k/QCA6174/hw3.0/notice_ath10k_firmware-sdio-6.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca6174_hw30/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -96,8 +96,8 @@ genrule(
 genrule(
     name = "lic_ath10k_qca9377_hw10",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath10k_qca9377_hw10/WHENCE", "ath10k_qca9377_hw10/LICENSE.QualcommAtheros_ath10k", "ath10k_qca9377_hw10/notice_ath10k_firmware-5.txt", "ath10k_qca9377_hw10/notice_ath10k_firmware-6.txt", "ath10k_qca9377_hw10/notice_ath10k_firmware-sdio-5.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca9377_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA9377/hw1.0/notice_ath10k_firmware-5.txt ath10k/QCA9377/hw1.0/notice_ath10k_firmware-6.txt ath10k/QCA9377/hw1.0/notice_ath10k_firmware-sdio-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca9377_hw10/$$(basename $$f);; esac; done; done",
+    outs = ["ath10k_qca9377_hw10/WHENCE", "ath10k_qca9377_hw10/LICENSE.QualcommAtheros_ath10k", "ath10k_qca9377_hw10/ath10k_QCA9377_hw1.0_notice_ath10k_firmware-5.txt", "ath10k_qca9377_hw10/ath10k_QCA9377_hw1.0_notice_ath10k_firmware-6.txt", "ath10k_qca9377_hw10/ath10k_QCA9377_hw1.0_notice_ath10k_firmware-sdio-5.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca9377_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA9377/hw1.0/notice_ath10k_firmware-5.txt ath10k/QCA9377/hw1.0/notice_ath10k_firmware-6.txt ath10k/QCA9377/hw1.0/notice_ath10k_firmware-sdio-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca9377_hw10/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -123,8 +123,8 @@ genrule(
 genrule(
     name = "lic_ath10k_qca9887_hw10",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath10k_qca9887_hw10/WHENCE", "ath10k_qca9887_hw10/LICENSE.QualcommAtheros_ath10k", "ath10k_qca9887_hw10/notice_ath10k_firmware-5.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca9887_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA9887/hw1.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca9887_hw10/$$(basename $$f);; esac; done; done",
+    outs = ["ath10k_qca9887_hw10/WHENCE", "ath10k_qca9887_hw10/LICENSE.QualcommAtheros_ath10k", "ath10k_qca9887_hw10/ath10k_QCA9887_hw1.0_notice_ath10k_firmware-5.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca9887_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA9887/hw1.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca9887_hw10/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -150,8 +150,8 @@ genrule(
 genrule(
     name = "lic_ath10k_qca9888_hw20",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath10k_qca9888_hw20/WHENCE", "ath10k_qca9888_hw20/LICENSE.QualcommAtheros_ath10k", "ath10k_qca9888_hw20/notice_ath10k_firmware-5.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca9888_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA9888/hw2.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca9888_hw20/$$(basename $$f);; esac; done; done",
+    outs = ["ath10k_qca9888_hw20/WHENCE", "ath10k_qca9888_hw20/LICENSE.QualcommAtheros_ath10k", "ath10k_qca9888_hw20/ath10k_QCA9888_hw2.0_notice_ath10k_firmware-5.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca9888_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA9888/hw2.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca9888_hw20/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -177,8 +177,8 @@ genrule(
 genrule(
     name = "lic_ath10k_qca988x_hw20",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath10k_qca988x_hw20/WHENCE", "ath10k_qca988x_hw20/LICENSE.QualcommAtheros_ath10k", "ath10k_qca988x_hw20/notice_ath10k_firmware-4.txt", "ath10k_qca988x_hw20/notice_ath10k_firmware-5.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca988x_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA988X/hw2.0/notice_ath10k_firmware-4.txt ath10k/QCA988X/hw2.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca988x_hw20/$$(basename $$f);; esac; done; done",
+    outs = ["ath10k_qca988x_hw20/WHENCE", "ath10k_qca988x_hw20/LICENSE.QualcommAtheros_ath10k", "ath10k_qca988x_hw20/ath10k_QCA988X_hw2.0_notice_ath10k_firmware-4.txt", "ath10k_qca988x_hw20/ath10k_QCA988X_hw2.0_notice_ath10k_firmware-5.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca988x_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA988X/hw2.0/notice_ath10k_firmware-4.txt ath10k/QCA988X/hw2.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca988x_hw20/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -204,8 +204,8 @@ genrule(
 genrule(
     name = "lic_ath10k_qca9984_hw10",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath10k_qca9984_hw10/WHENCE", "ath10k_qca9984_hw10/LICENSE.QualcommAtheros_ath10k", "ath10k_qca9984_hw10/notice_ath10k_firmware-5.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca9984_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA9984/hw1.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca9984_hw10/$$(basename $$f);; esac; done; done",
+    outs = ["ath10k_qca9984_hw10/WHENCE", "ath10k_qca9984_hw10/LICENSE.QualcommAtheros_ath10k", "ath10k_qca9984_hw10/ath10k_QCA9984_hw1.0_notice_ath10k_firmware-5.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca9984_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA9984/hw1.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca9984_hw10/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -231,8 +231,8 @@ genrule(
 genrule(
     name = "lic_ath10k_qca99x0_hw20",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath10k_qca99x0_hw20/WHENCE", "ath10k_qca99x0_hw20/LICENSE.QualcommAtheros_ath10k", "ath10k_qca99x0_hw20/notice_ath10k_firmware-5.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca99x0_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA99X0/hw2.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca99x0_hw20/$$(basename $$f);; esac; done; done",
+    outs = ["ath10k_qca99x0_hw20/WHENCE", "ath10k_qca99x0_hw20/LICENSE.QualcommAtheros_ath10k", "ath10k_qca99x0_hw20/ath10k_QCA99X0_hw2.0_notice_ath10k_firmware-5.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_qca99x0_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath10k/QCA99X0/hw2.0/notice_ath10k_firmware-5.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_qca99x0_hw20/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -266,7 +266,7 @@ genrule(
     name = "lic_ath10k_wcn3990_hw10",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["ath10k_wcn3990_hw10/WHENCE", "ath10k_wcn3990_hw10/LICENSE.QualcommAtheros_ath10k"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_wcn3990_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_wcn3990_hw10/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath10k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath10k_wcn3990_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath10k_wcn3990_hw10/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -293,8 +293,8 @@ genrule(
 genrule(
     name = "lic_ath11k_ipq5018_hw10",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath11k_ipq5018_hw10/WHENCE", "ath11k_ipq5018_hw10/LICENSE.QualcommAtheros_ath10k", "ath11k_ipq5018_hw10/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_ipq5018_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/IPQ5018/hw1.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_ipq5018_hw10/$$(basename $$f);; esac; done; done",
+    outs = ["ath11k_ipq5018_hw10/WHENCE", "ath11k_ipq5018_hw10/LICENSE.QualcommAtheros_ath10k", "ath11k_ipq5018_hw10/ath11k_IPQ5018_hw1.0_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_ipq5018_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/IPQ5018/hw1.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_ipq5018_hw10/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -320,8 +320,8 @@ genrule(
 genrule(
     name = "lic_ath11k_ipq6018_hw10",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath11k_ipq6018_hw10/WHENCE", "ath11k_ipq6018_hw10/LICENSE.QualcommAtheros_ath10k", "ath11k_ipq6018_hw10/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_ipq6018_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/IPQ6018/hw1.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_ipq6018_hw10/$$(basename $$f);; esac; done; done",
+    outs = ["ath11k_ipq6018_hw10/WHENCE", "ath11k_ipq6018_hw10/LICENSE.QualcommAtheros_ath10k", "ath11k_ipq6018_hw10/ath11k_IPQ6018_hw1.0_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_ipq6018_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/IPQ6018/hw1.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_ipq6018_hw10/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -347,8 +347,8 @@ genrule(
 genrule(
     name = "lic_ath11k_ipq8074_hw20",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath11k_ipq8074_hw20/WHENCE", "ath11k_ipq8074_hw20/LICENSE.QualcommAtheros_ath10k", "ath11k_ipq8074_hw20/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_ipq8074_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/IPQ8074/hw2.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_ipq8074_hw20/$$(basename $$f);; esac; done; done",
+    outs = ["ath11k_ipq8074_hw20/WHENCE", "ath11k_ipq8074_hw20/LICENSE.QualcommAtheros_ath10k", "ath11k_ipq8074_hw20/ath11k_IPQ8074_hw2.0_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_ipq8074_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/IPQ8074/hw2.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_ipq8074_hw20/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -374,8 +374,8 @@ genrule(
 genrule(
     name = "lic_ath11k_qca2066_hw21",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath11k_qca2066_hw21/WHENCE", "ath11k_qca2066_hw21/LICENSE.QualcommAtheros_ath10k", "ath11k_qca2066_hw21/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_qca2066_hw21/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/QCA2066/hw2.1/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_qca2066_hw21/$$(basename $$f);; esac; done; done",
+    outs = ["ath11k_qca2066_hw21/WHENCE", "ath11k_qca2066_hw21/LICENSE.QualcommAtheros_ath10k", "ath11k_qca2066_hw21/ath11k_QCA2066_hw2.1_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_qca2066_hw21/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/QCA2066/hw2.1/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_qca2066_hw21/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -401,8 +401,8 @@ genrule(
 genrule(
     name = "lic_ath11k_qca6390_hw20",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath11k_qca6390_hw20/WHENCE", "ath11k_qca6390_hw20/LICENSE.QualcommAtheros_ath10k", "ath11k_qca6390_hw20/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_qca6390_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/QCA6390/hw2.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_qca6390_hw20/$$(basename $$f);; esac; done; done",
+    outs = ["ath11k_qca6390_hw20/WHENCE", "ath11k_qca6390_hw20/LICENSE.QualcommAtheros_ath10k", "ath11k_qca6390_hw20/ath11k_QCA6390_hw2.0_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_qca6390_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/QCA6390/hw2.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_qca6390_hw20/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -428,8 +428,8 @@ genrule(
 genrule(
     name = "lic_ath11k_qca6698aq_hw21",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath11k_qca6698aq_hw21/WHENCE", "ath11k_qca6698aq_hw21/LICENSE.QualcommAtheros_ath10k", "ath11k_qca6698aq_hw21/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_qca6698aq_hw21/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/QCA6698AQ/hw2.1/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_qca6698aq_hw21/$$(basename $$f);; esac; done; done",
+    outs = ["ath11k_qca6698aq_hw21/WHENCE", "ath11k_qca6698aq_hw21/LICENSE.QualcommAtheros_ath10k", "ath11k_qca6698aq_hw21/ath11k_QCA6698AQ_hw2.1_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_qca6698aq_hw21/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/QCA6698AQ/hw2.1/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_qca6698aq_hw21/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -455,8 +455,8 @@ genrule(
 genrule(
     name = "lic_ath11k_qcn9074_hw10",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath11k_qcn9074_hw10/WHENCE", "ath11k_qcn9074_hw10/LICENSE.QualcommAtheros_ath10k", "ath11k_qcn9074_hw10/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_qcn9074_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/QCN9074/hw1.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_qcn9074_hw10/$$(basename $$f);; esac; done; done",
+    outs = ["ath11k_qcn9074_hw10/WHENCE", "ath11k_qcn9074_hw10/LICENSE.QualcommAtheros_ath10k", "ath11k_qcn9074_hw10/ath11k_QCN9074_hw1.0_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_qcn9074_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/QCN9074/hw1.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_qcn9074_hw10/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -496,8 +496,8 @@ genrule(
 genrule(
     name = "lic_ath11k_wcn6750_hw10",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath11k_wcn6750_hw10/WHENCE", "ath11k_wcn6750_hw10/LICENSE.QualcommAtheros_ath10k", "ath11k_wcn6750_hw10/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_wcn6750_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/WCN6750/hw1.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_wcn6750_hw10/$$(basename $$f);; esac; done; done",
+    outs = ["ath11k_wcn6750_hw10/WHENCE", "ath11k_wcn6750_hw10/LICENSE.QualcommAtheros_ath10k", "ath11k_wcn6750_hw10/ath11k_WCN6750_hw1.0_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_wcn6750_hw10/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/WCN6750/hw1.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_wcn6750_hw10/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -532,8 +532,8 @@ genrule(
 genrule(
     name = "lic_ath11k_wcn6855_hw20",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath11k_wcn6855_hw20/WHENCE", "ath11k_wcn6855_hw20/LICENSE.QualcommAtheros_ath10k", "ath11k_wcn6855_hw20/Notice.txt", "ath11k_wcn6855_hw20/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_wcn6855_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/WCN6855/hw2.0/Notice.txt ath11k/WCN6855/hw2.0/nfa765/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_wcn6855_hw20/$$(basename $$f);; esac; done; done",
+    outs = ["ath11k_wcn6855_hw20/WHENCE", "ath11k_wcn6855_hw20/LICENSE.QualcommAtheros_ath10k", "ath11k_wcn6855_hw20/ath11k_WCN6855_hw2.0_Notice.txt", "ath11k_wcn6855_hw20/ath11k_WCN6855_hw2.0_nfa765_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath11k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath11k_wcn6855_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath11k/WCN6855/hw2.0/Notice.txt ath11k/WCN6855/hw2.0/nfa765/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath11k_wcn6855_hw20/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -560,8 +560,8 @@ genrule(
 genrule(
     name = "lic_ath12k_qcn9274_hw20",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath12k_qcn9274_hw20/WHENCE", "ath12k_qcn9274_hw20/LICENSE.QualcommAtheros_ath10k", "ath12k_qcn9274_hw20/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath12k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath12k_qcn9274_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath12k/QCN9274/hw2.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath12k_qcn9274_hw20/$$(basename $$f);; esac; done; done",
+    outs = ["ath12k_qcn9274_hw20/WHENCE", "ath12k_qcn9274_hw20/LICENSE.QualcommAtheros_ath10k", "ath12k_qcn9274_hw20/ath12k_QCN9274_hw2.0_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath12k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath12k_qcn9274_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath12k/QCN9274/hw2.0/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath12k_qcn9274_hw20/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -594,8 +594,8 @@ genrule(
 genrule(
     name = "lic_ath12k_wcn7850_hw20",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
-    outs = ["ath12k_wcn7850_hw20/WHENCE", "ath12k_wcn7850_hw20/LICENSE.QualcommAtheros_ath10k", "ath12k_wcn7850_hw20/Notice.txt", "ath12k_wcn7850_hw20/Notice.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath12k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath12k_wcn7850_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath12k/WCN7850/hw2.0/Notice.txt ath12k/WCN7850/hw2.0/ncm865/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath12k_wcn7850_hw20/$$(basename $$f);; esac; done; done",
+    outs = ["ath12k_wcn7850_hw20/WHENCE", "ath12k_wcn7850_hw20/LICENSE.QualcommAtheros_ath10k", "ath12k_wcn7850_hw20/ath12k_WCN7850_hw2.0_Notice.txt", "ath12k_wcn7850_hw20/ath12k_WCN7850_hw2.0_ncm865_Notice.txt"],
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@ath12k -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/ath12k_wcn7850_hw20/WHENCE; for f in LICENSE.QualcommAtheros_ath10k ath12k/WCN7850/hw2.0/Notice.txt ath12k/WCN7850/hw2.0/ncm865/Notice.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/ath12k_wcn7850_hw20/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -623,7 +623,7 @@ genrule(
     name = "lic_iwlwifi_22000",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["iwlwifi_22000/WHENCE", "iwlwifi_22000/LICENCE.iwlwifi_firmware"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_22000/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_22000/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_22000/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_22000/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -657,7 +657,7 @@ genrule(
     name = "lic_iwlwifi_7000",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["iwlwifi_7000/WHENCE", "iwlwifi_7000/LICENCE.iwlwifi_firmware"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_7000/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_7000/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_7000/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_7000/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -684,7 +684,7 @@ genrule(
     name = "lic_iwlwifi_8000",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["iwlwifi_8000/WHENCE", "iwlwifi_8000/LICENCE.iwlwifi_firmware"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_8000/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_8000/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_8000/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_8000/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -711,7 +711,7 @@ genrule(
     name = "lic_iwlwifi_9000",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["iwlwifi_9000/WHENCE", "iwlwifi_9000/LICENCE.iwlwifi_firmware"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_9000/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_9000/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_9000/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_9000/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -738,7 +738,7 @@ genrule(
     name = "lic_iwlwifi_ax210",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["iwlwifi_ax210/WHENCE", "iwlwifi_ax210/LICENCE.iwlwifi_firmware"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_ax210/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_ax210/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_ax210/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_ax210/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -772,7 +772,7 @@ genrule(
     name = "lic_iwlwifi_bz",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["iwlwifi_bz/WHENCE", "iwlwifi_bz/LICENCE.iwlwifi_firmware"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_bz/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_bz/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_bz/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_bz/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -806,7 +806,7 @@ genrule(
     name = "lic_iwlwifi_sc",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["iwlwifi_sc/WHENCE", "iwlwifi_sc/LICENCE.iwlwifi_firmware"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_sc/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_sc/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@iwlwifi -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/iwlwifi_sc/WHENCE; for f in LICENCE.iwlwifi_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/iwlwifi_sc/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -833,7 +833,7 @@ genrule(
     name = "lic_mt76_mt7615",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["mt76_mt7615/WHENCE", "mt76_mt7615/LICENCE.mediatek"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mt7615/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mt7615/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mt7615/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mt7615/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -860,7 +860,7 @@ genrule(
     name = "lic_mt76_mt7915",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["mt76_mt7915/WHENCE", "mt76_mt7915/LICENCE.mediatek"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mt7915/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mt7915/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mt7915/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mt7915/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -887,7 +887,7 @@ genrule(
     name = "lic_mt76_mt7921",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["mt76_mt7921/WHENCE", "mt76_mt7921/LICENCE.mediatek"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mt7921/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mt7921/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mt7921/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mt7921/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -914,7 +914,7 @@ genrule(
     name = "lic_mt76_mt7925",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["mt76_mt7925/WHENCE", "mt76_mt7925/LICENCE.mediatek"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mt7925/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mt7925/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mt7925/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mt7925/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -941,7 +941,7 @@ genrule(
     name = "lic_mt76_mt7996",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["mt76_mt7996/WHENCE", "mt76_mt7996/LICENCE.mediatek"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mt7996/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mt7996/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mt7996/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mt7996/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -968,7 +968,7 @@ genrule(
     name = "lic_mt76_mtk_wed",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["mt76_mtk_wed/WHENCE", "mt76_mtk_wed/LICENCE.mediatek"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mtk_wed/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mtk_wed/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@(mt7615e|mt7915e|mt7921|mt7922|mt7925|mt7996e|mtk_wed) -.*ireless@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt76_mtk_wed/WHENCE; for f in LICENCE.mediatek; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt76_mtk_wed/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -995,7 +995,7 @@ genrule(
     name = "lic_mt7601u",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["mt7601u/WHENCE", "mt7601u/LICENCE.ralink_a_mediatek_company_firmware"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@mt7601u@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt7601u/WHENCE; for f in LICENCE.ralink_a_mediatek_company_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt7601u/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@mt7601u@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/mt7601u/WHENCE; for f in LICENCE.ralink_a_mediatek_company_firmware; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/mt7601u/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 daemonarchy_pkg(
@@ -1022,7 +1022,7 @@ genrule(
     name = "lic_rtw88_rtw8703b",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw88_rtw8703b/WHENCE", "rtw88_rtw8703b/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8703b/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8703b/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8703b/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8703b/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1056,7 +1056,7 @@ genrule(
     name = "lic_rtw88_rtw8723d",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw88_rtw8723d/WHENCE", "rtw88_rtw8723d/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8723d/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8723d/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8723d/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8723d/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1090,7 +1090,7 @@ genrule(
     name = "lic_rtw88_rtw8812a",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw88_rtw8812a/WHENCE", "rtw88_rtw8812a/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8812a/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8812a/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8812a/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8812a/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1124,7 +1124,7 @@ genrule(
     name = "lic_rtw88_rtw8814a",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw88_rtw8814a/WHENCE", "rtw88_rtw8814a/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8814a/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8814a/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8814a/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8814a/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1158,7 +1158,7 @@ genrule(
     name = "lic_rtw88_rtw8821a",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw88_rtw8821a/WHENCE", "rtw88_rtw8821a/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8821a/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8821a/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8821a/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8821a/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1192,7 +1192,7 @@ genrule(
     name = "lic_rtw88_rtw8821c",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw88_rtw8821c/WHENCE", "rtw88_rtw8821c/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8821c/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8821c/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8821c/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8821c/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1226,7 +1226,7 @@ genrule(
     name = "lic_rtw88_rtw8822b",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw88_rtw8822b/WHENCE", "rtw88_rtw8822b/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8822b/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8822b/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8822b/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8822b/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1260,7 +1260,7 @@ genrule(
     name = "lic_rtw88_rtw8822c",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw88_rtw8822c/WHENCE", "rtw88_rtw8822c/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8822c/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8822c/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw88 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw88_rtw8822c/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw88_rtw8822c/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1294,7 +1294,7 @@ genrule(
     name = "lic_rtw89_rtw8851b",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw89_rtw8851b/WHENCE", "rtw89_rtw8851b/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8851b/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8851b/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8851b/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8851b/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1328,7 +1328,7 @@ genrule(
     name = "lic_rtw89_rtw8852a",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw89_rtw8852a/WHENCE", "rtw89_rtw8852a/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8852a/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8852a/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8852a/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8852a/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1362,7 +1362,7 @@ genrule(
     name = "lic_rtw89_rtw8852b",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw89_rtw8852b/WHENCE", "rtw89_rtw8852b/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8852b/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8852b/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8852b/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8852b/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1396,7 +1396,7 @@ genrule(
     name = "lic_rtw89_rtw8852bt",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw89_rtw8852bt/WHENCE", "rtw89_rtw8852bt/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8852bt/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8852bt/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8852bt/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8852bt/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1430,7 +1430,7 @@ genrule(
     name = "lic_rtw89_rtw8852c",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw89_rtw8852c/WHENCE", "rtw89_rtw8852c/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8852c/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8852c/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8852c/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8852c/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
@@ -1464,7 +1464,7 @@ genrule(
     name = "lic_rtw89_rtw8922a",
     srcs = ["@source_refs//:pkgs_net_wifi_firmware_kmod", "WHENCE.awk.in"],
     outs = ["rtw89_rtw8922a/WHENCE", "rtw89_rtw8922a/LICENCE.rtlwifi_firmware.txt"],
-    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8922a/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8922a/$$(basename $$f);; esac; done; done",
+    cmd = "for s in $(SRCS); do case $$s in */tree/WHENCE) W=$$s;; esac; done; sed -e 's@%%XXX%%@rtw89 -.*@g' $(location WHENCE.awk.in) > $(RULEDIR)/whence.awk; awk -f $(RULEDIR)/whence.awk $$W > $(RULEDIR)/rtw89_rtw8922a/WHENCE; for f in LICENCE.rtlwifi_firmware.txt; do for s in $(SRCS); do case $$s in */tree/$$f) cp $$s $(RULEDIR)/rtw89_rtw8922a/$$(echo $$f | tr / _);; esac; done; done",
 )
 
 genrule(
