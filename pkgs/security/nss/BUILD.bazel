@@ -1,4 +1,4 @@
-# nss 3.131 (upstream make, nss/ subtree) with the port's patches, system NSPR and sqlite, optimized, no gtests. Needed by Chromium.
+# nss 3.131 (upstream make, nss/ subtree) with the port's patches, system NSPR and the bundled sqlite, optimized, no gtests. Needed by Chromium.
 load("//build/rules:pkg.bzl", "upstream_build")
 
 package(default_visibility = ["//visibility:public"])
