@@ -225,6 +225,21 @@ TEST(a_node_with_no_seeds_joins_the_mesh_through_mdns) {
   ann.stop();
 }
 
+TEST(a_replica_that_missed_the_final_state_catches_up_at_the_same_epoch) {
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive" && b.state_of("alpha") == "alive"; }));
+  a.post("/v1/mesh/jobs", sh_job("sleep 2", "jr1"));
+  CHECK(wait_for([&] { return b.get("/v1/mesh/jobs/jr1").get("record").get("key").str() == "jr1"; }));
+  b.partition();                                  // beta stops hearing anything while the job finishes on alpha
+  CHECK(wait_for([&] { return job_state(a, "jr1") == "succeeded"; }, 20));
+  CHECK(job_state(b, "jr1") != "succeeded");
+  b.heal();
+  // same owner, same epoch: only the later update time tells beta its record is stale
+  CHECK(wait_for([&] { return job_state(b, "jr1") == "succeeded"; }, 20));
+  CHECK_EQ(b.get("/v1/mesh/jobs/jr1").get("record").get("epoch").as_int(), 1LL);
+}
+
 TEST(mesh_metrics_show_membership_a_dead_peer_and_the_takeover) {
   Node a("alpha", {});
   Node b("beta", {a.url});

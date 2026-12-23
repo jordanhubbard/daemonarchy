@@ -59,6 +59,11 @@ bool valid_key(const std::string& k) {
   return k[0] != '.';
 }
 long long epoch_of(const Json& r) { return r.get("epoch").as_int(0); }
+// A peer's digest entry against our record: a higher epoch, or the same epoch updated later (a replica that missed the final state).
+bool digest_newer(const Json& d, const Json& rec) {
+  if (d.get("epoch").as_int() != epoch_of(rec)) return d.get("epoch").as_int() > epoch_of(rec);
+  return d.get("updated").as_double() > rec.get("updated").as_double();
+}
 // Which of two records for the same job is newer: higher epoch, then later update.
 bool newer(const Json& a, const Json& b) {
   if (epoch_of(a) != epoch_of(b)) return epoch_of(a) > epoch_of(b);
@@ -180,7 +185,7 @@ Json Mesh::digest_locked() {
   for (const auto& kv : jobs_) {
     const Json& r = kv.second;
     Json e = Json::object();
-    e["key"] = r.get("key"); e["epoch"] = r.get("epoch"); e["owner"] = r.get("owner"); e["state"] = r.get("state"); e["replicas"] = r.get("replicas");
+    e["key"] = r.get("key"); e["epoch"] = r.get("epoch"); e["updated"] = r.get("updated"); e["owner"] = r.get("owner"); e["state"] = r.get("state"); e["replicas"] = r.get("replicas");
     d.push(e);
   }
   return d;
@@ -214,7 +219,7 @@ Json Mesh::gossip(const Json& in) {
       auto it = jobs_.find(key);
       bool im_replica = false;
       for (const auto& r : d.get("replicas").arr()) im_replica = im_replica || r.str() == o_.self;
-      if ((it == jobs_.end() && im_replica) || (it != jobs_.end() && d.get("epoch").as_int() > epoch_of(it->second))) pulls.push_back({key, ep});
+      if ((it == jobs_.end() && im_replica) || (it != jobs_.end() && digest_newer(d, it->second))) pulls.push_back({key, ep});
     }
     reply["from"] = member_json(members_[o_.self]);
     Json ms = Json::array();
@@ -254,7 +259,7 @@ void Mesh::gossip_one(const std::string& name, const std::string& endpoint) {
       auto it = jobs_.find(key);
       bool im_replica = false;
       for (const auto& rr : d.get("replicas").arr()) im_replica = im_replica || rr.str() == o_.self;
-      if ((it == jobs_.end() && im_replica) || (it != jobs_.end() && d.get("epoch").as_int() > epoch_of(it->second))) pulls.push_back({key, endpoint});
+      if ((it == jobs_.end() && im_replica) || (it != jobs_.end() && digest_newer(d, it->second))) pulls.push_back({key, endpoint});
     }
   }
   for (const auto& p : pulls) pull_job(p.second, p.first);
