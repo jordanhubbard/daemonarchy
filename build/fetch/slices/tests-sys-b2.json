@@ -51,6 +51,10 @@
     {
       "from": "pkgs/core/libnetbsd",
       "to": "pkgs/libc/libnetbsd"
+    },
+    {
+      "from": "    name = \"kernel_hdrs\",\n    textual_hdrs = [\n        \"//pkgs/kernel/core/fs/cd9660:iso.h\"",
+      "to": "    name = \"kernel_hdrs\",\n    # the kernel tree is pkgs/kernel/core here: present its headers as <sys/...>\n    include_prefix = \"sys\",\n    strip_include_prefix = \"/pkgs/kernel/core\",\n    textual_hdrs = [\n        \"//pkgs/kernel/core/fs/cd9660:iso.h\""
     }
   ]
 }

@@ -6,6 +6,9 @@ load("//build:atf_test.bzl", "atf_tests")
 # the on-disk format headers rrip_corrupt.c includes as <sys/fs/cd9660/...> from the source root (-I SRCTOP)
 cc_library(
     name = "kernel_hdrs",
+    # the kernel tree is pkgs/kernel/core here: present its headers as <sys/...>
+    include_prefix = "sys",
+    strip_include_prefix = "/pkgs/kernel/core",
     textual_hdrs = [
         "//pkgs/kernel/core/fs/cd9660:iso.h",
         "//pkgs/kernel/core/fs/cd9660:cd9660_rrip.h",
