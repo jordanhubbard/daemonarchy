@@ -3,7 +3,7 @@
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals BUILD-002 and CACHE-001
 - **Completion / archival evidence:** run 1 (`topup`, all seven workers, commit `c5e912580882`): the per-worker bazel logs and the scraped metrics, kept on the operator's host under `~/.local/share/farm-o13y/`; run 2 (`fill`) is recorded below when it ends. The runs are on a merge of the open pull requests, not on `main`.
-- **Method:** `farm.py run --farmd-only` submits each worker's share as a farmd task, with the shared Bazel cache on; `scripts/fleet/o13y-scrape.sh` records every worker's `/v1/metrics` and the cache's `/status` every 30 seconds; farmd is updated one worker at a time while the builds run.
+- **Method:** `farm.py run --farmd-only` submits each worker's share as a farmd task, with the shared Bazel cache on; `scripts/fleet/o13y-scrape.py` records every worker's `/v1/metrics` and the cache's `/status` every 30 seconds; farmd is updated one worker at a time while the builds run.
 - **Related:** [farm mesh](farm-mesh.md), [build farm](build-farm.md), [remote execution](remote-execution.md), [farm service](farm-service.md)
 
 ## Directive (operator, 2026-12-23)
