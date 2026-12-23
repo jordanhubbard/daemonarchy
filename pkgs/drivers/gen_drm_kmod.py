@@ -166,7 +166,7 @@ def drm_spec_of(root, drmroot, arch, rel, kern_opts, mfiles):
         if found.startswith(DRM + "/"):
             if isdp:
                 raise Unsupported("DPSRCS entry " + s)
-            items.append("x:" + found[len(DRM) + 1:])
+            items.append("x:" + os.path.normpath(found)[len(DRM) + 1:])
         else:
             assert found.startswith(TOP + "/sys/")
             items.append(("d:" if isdp else "s:") + found[len(TOP + "/sys/"):] + ("=" + s if "/" in s else ""))
