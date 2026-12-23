@@ -27,7 +27,7 @@ FP=/usr/share/fonts/misc/,/usr/share/fonts/TTF/,/usr/share/fonts/OTF/,/usr/share
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload \
     -Dxwin=false -Dxquartz=false -Ddtrace=false -Dhal=false -Dsystemd_logind=false -Dxselinux=false -Dfallback_input_driver=libinput \
     -Ddocs=false -Dxcsecurity=true -Dsecure-rpc=false -Dxorg=true -Dxnest=false -Dxephyr=false -Dxvfb=false \
-    -Ddrm=true -Dudev=true -Dudev_kms=true -Dlog_dir=/var/log -Dsuid_wrapper=true -Dsha1=libmd -Dlibunwind=false \
+    -Ddrm=true -Dudev=true -Dudev_kms=true -Dlog_dir=/var/log -Dsuid_wrapper=true -Dsha1=libmd -Dlibunwind=false -Dglamor=false \
     -Ddefault_font_path="$FP"
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
