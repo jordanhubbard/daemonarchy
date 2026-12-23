@@ -4,6 +4,9 @@
 // directory when every node that held the job is gone.
 #include <unistd.h>
 
+#include <cstdio>
+#include <cstdlib>
+
 #include <chrono>
 #include <fstream>
 #include <memory>
@@ -163,6 +166,40 @@ TEST(a_checkpoint_directory_recovers_a_job_when_every_node_that_held_it_is_gone)
   CHECK_EQ(r.get("owner").str(), std::string("delta"));
   CHECK(r.get("epoch").as_int() >= 2);
   CHECK_EQ(count_lines(marker, "end"), 1);
+}
+
+// The real farmctl binary against a live mesh, when its path is given in FARMCTL (Bazel sets it; run by hand otherwise).
+std::string run_cmd(const std::string& cmd) {
+  std::string out;
+  FILE* f = popen((cmd + " 2>&1").c_str(), "r");
+  if (!f) return out;
+  char b[4096];
+  size_t n;
+  while ((n = fread(b, 1, sizeof b, f)) > 0) out.append(b, n);
+  pclose(f);
+  return out;
+}
+
+TEST(farmctl_shows_the_mesh_and_submits_a_job_to_it) {
+  const char* bin = getenv("FARMCTL");
+  if (!bin) return;
+  Node a("alpha", {});
+  Node b("beta", {a.url});
+  CHECK(wait_for([&] { return a.state_of("beta") == "alive"; }));
+  std::string ctl = std::string(bin) + " --endpoint " + a.url;
+  std::string members = run_cmd(ctl + " mesh members");
+  CHECK(members.find("self alpha") != std::string::npos);
+  CHECK(members.find("beta") != std::string::npos && members.find("alive") != std::string::npos);
+  TmpDir shared;
+  std::string marker = shared.path + "/m";
+  std::string sub = run_cmd(ctl + " mesh submit --key jc1 --retries 1 sh 'echo ran >> " + marker + "'");
+  CHECK(sub.find("jc1 owner alpha epoch 1") != std::string::npos);
+  CHECK(wait_for([&] { return job_state(a, "jc1") == "succeeded"; }, 20));
+  std::string jobs = run_cmd(ctl + " mesh jobs");
+  CHECK(jobs.find("jc1") != std::string::npos && jobs.find("succeeded") != std::string::npos);
+  CHECK(run_cmd(ctl + " --json mesh job jc1").find("\"key\":\"jc1\"") != std::string::npos);
+  CHECK(run_cmd(ctl + " mesh jobs --local").find("jc1") != std::string::npos);
+  CHECK_EQ(count_lines(marker, "ran"), 1);
 }
 
 TEST(mesh_metrics_show_membership_a_dead_peer_and_the_takeover) {

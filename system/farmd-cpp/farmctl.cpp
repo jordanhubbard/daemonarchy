@@ -65,6 +65,12 @@ const char* kUsageText =
     "                         serve and monitor: [--listen HOST:PORT] (0.0.0.0:8099 for the LAN) [--mdns [--name N]] announce _farmd-fleet._tcp\n"
     "                         [--controls --controls-token-file FILE] drain/cancel buttons; only with a loopback --listen\n"
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
+    "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
+    "  mesh jobs [--local]    the merged job ledger of the mesh (--local: this node only): job, state, owner, epoch, attempts\n"
+    "  mesh job KEY           one job record: spec, owner, epoch, replicas, every attempt and why it moved\n"
+    "  mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] KIND [ARG...]\n"
+    "                         submit a job to the mesh through this node: it owns it, replicates it, and another node takes it over if it dies\n"
+    "  mesh cancel KEY        cancel a mesh job wherever it runs\n"
     "  fleet submit [--arch amd64|aarch64] [--exclude WORKER]... [--worker NAME] [--min-disk-gib N] KIND [ARG...]\n"
     "                         places the task on the least loaded registry worker (free slots, then cpu, then mem; skips draining, unreachable,\n"
     "                         full or low-disk workers, default under 20 GiB); prints the worker and the task id; --worker NAME overrides;\n"
@@ -402,7 +408,7 @@ int main(int argc, char** argv) {
   TlsClientOptions tlso = TlsClientOptions::from_env();
   PlaceOptions place;
   AttachOptions ao;
-  bool attach = false;
+  bool attach = false, local_only = false;
   std::string pin_worker;
   int retries = -1;
   double unreachable_after = 30;
@@ -439,6 +445,7 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--retries") { std::string t; val(&t); retries = atoi(t.c_str()); }
     else if (!opts_done && a == "--unreachable-after") { std::string t; val(&t); unreachable_after = atof(t.c_str()); }
     else if (!opts_done && a == "--discover") discover = true;
+    else if (!opts_done && a == "--local") local_only = true;
     else if (!opts_done && a == "--controls-token-file") val(&so.token_file);
     else if (!opts_done && a == "--mdns") so.mdns = true;
     else if (!opts_done && a == "--name") val(&so.name);
@@ -718,6 +725,60 @@ int main(int argc, char** argv) {
       if (r.unreachable()) return fail(r);
       printf("%s\n", r.body.dump().c_str());
       return r.ok() ? kOk : (r.back_pressure() ? kBackPressure : kError);
+    }
+    fputs(kUsageText, stderr);
+    return kUsage;
+  }
+  if (pos[0] == "mesh" && pos.size() >= 2) {
+    const std::string& mv = pos[1];
+    if (mv == "members" && pos.size() == 2) {
+      Reply r = c.call("GET", "/v1/mesh/members");
+      if (!r.ok()) return fail(r);
+      if (g_json) { printf("%s\n", r.body.dump().c_str()); return kOk; }
+      printf("self %s\n%-20s %-8s %8s  %s\n", r.body.get("self").str().c_str(), "NODE", "STATE", "AGE(s)", "ENDPOINT");
+      for (const auto& m : r.body.get("members").arr())
+        printf("%-20s %-8s %8.1f  %s\n", m.get("name").str().c_str(), m.get("state").str().c_str(), m.get("age").as_double(), m.get("endpoint").str().c_str());
+      return kOk;
+    }
+    if (mv == "jobs" && pos.size() == 2) {
+      Reply r = c.call("GET", local_only ? "/v1/mesh/jobs?local=1" : "/v1/mesh/jobs");
+      if (!r.ok()) return fail(r);
+      if (g_json) { printf("%s\n", r.body.dump().c_str()); return kOk; }
+      printf("%-28s %-16s %-18s %5s %8s\n", "JOB", "STATE", "OWNER", "EPOCH", "ATTEMPTS");
+      for (const auto& j : r.body.get("jobs").arr())
+        printf("%-28s %-16s %-18s %5lld %8zu\n", j.get("key").str().c_str(), j.get("state").str().c_str(), j.get("owner").str().c_str(), j.get("epoch").as_int(),
+               j.get("attempts").arr().size());
+      if (!r.body.get("complete").as_bool()) printf("(this node's ledger only)\n");
+      return kOk;
+    }
+    if (mv == "job" && pos.size() == 3) {
+      Reply r = c.call("GET", "/v1/mesh/jobs/" + pos[2]);
+      if (!r.ok()) return fail(r);
+      printf("%s\n", r.body.dump().c_str());
+      return kOk;
+    }
+    if (mv == "cancel" && pos.size() == 3) {
+      Reply r = c.call("POST", "/v1/mesh/jobs/" + pos[2] + "/cancel", "{}");
+      if (!r.ok()) return fail(r);
+      printf("%s\n", r.body.dump().c_str());
+      return kOk;
+    }
+    if (mv == "submit" && pos.size() >= 3) {
+      Json args = Json::array();
+      for (size_t i = 3; i < pos.size(); ++i) args.push(Json(pos[i]));
+      Json spec = Json::object();
+      spec["kind"] = pos[2]; spec["args"] = args;
+      Json body = Json::object();
+      body["spec"] = spec;
+      if (!key.empty()) body["key"] = key;
+      if (retries >= 0) body["retries"] = static_cast<long long>(retries);
+      body["unreachable_after"] = unreachable_after;
+      if (!place.arch.empty()) body["arch"] = place.arch;
+      Reply r = c.call("POST", "/v1/mesh/jobs", body.dump());
+      if (!r.ok()) return fail(r);
+      if (g_json) printf("%s\n", r.body.dump().c_str());
+      else printf("%s owner %s epoch %lld\n", r.body.get("key").str().c_str(), r.body.get("owner").str().c_str(), r.body.get("epoch").as_int());
+      return kOk;
     }
     fputs(kUsageText, stderr);
     return kUsage;
