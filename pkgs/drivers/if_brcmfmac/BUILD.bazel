@@ -1,4 +1,5 @@
 load("//pkgs/drivers:kmod.bzl", "kmod")
+load("//build/rules:kbi.bzl", "kmod_pkg")
 
 # Native Broadcom FullMAC Wi-Fi driver (narqo/freebsd-brcmfmac), as the port's Makefile builds it.
 kmod(
@@ -29,4 +30,15 @@ kmod(
         "pci_if": "dev/pci/pci_if.m",
         "sdio_if": "dev/sdio/sdio_if.m",
     },
+)
+
+# The module as a package: stamps the KBI digest of the kernel it was built against.
+kmod_pkg(
+    name = "pkg",
+    module = ":if_brcmfmac",
+    owner = "jkh@FreeBSD.org",
+    pname = "if_brcmfmac-kmod",
+    version = "20260402",
+    kbi = "//pkgs/kernel/core:kbi",
+    target_compatible_with = ["@platforms//cpu:x86_64"],
 )
