@@ -24,7 +24,7 @@ S="$TMPDIR/s/tree"
 meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload
 mkdir -p "$STAGE_OUT/usr/include/EGL" "$STAGE_OUT/usr/libdata/pkgconfig"
 install -m 0444 "$S"/interface/* "$STAGE_OUT/usr/include/EGL/"
-sed 's,/include,/include/EGL,' "$TMPDIR/b/meson-private/eglexternalplatform.pc" > "$STAGE_OUT/usr/libdata/pkgconfig/eglexternalplatform.pc"
+printf 'prefix=/usr\nName: EGL External Platform interface\nDescription: EGL External Platform interface\nVersion: 1.2\nCflags: -I${prefix}/include/EGL\n' > "$STAGE_OUT/usr/libdata/pkgconfig/eglexternalplatform.pc"
 rm -rf "$TMPDIR"
 """,
     env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
