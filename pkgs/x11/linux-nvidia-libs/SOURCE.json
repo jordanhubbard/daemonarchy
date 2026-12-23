@@ -1,0 +1,11 @@
+{
+ "kind": "file",
+ "url": "https://download.nvidia.com/XFree86/Linux-x86_64/595.104.02/NVIDIA-Linux-x86_64-595.104.02.run",
+ "sha256": "e421c202e4c79f58c3c7f3161bbe71454ebb3d88936f88205a0e327cd04c59ca",
+ "name": "NVIDIA-Linux-x86_64-595.104.02.run",
+ "version": "595.104.02",
+ "license": "NVIDIA (License For Customer Use of NVIDIA Software): dist-mirror pkg-mirror no-dist-sell no-pkg-sell auto-accept",
+ "origin": "x11/linux-nvidia-libs (daemonarchy-ports)",
+ "patches": [],
+ "result_digest": "5c216c38ca08581f32bb0edee691921932cfc3d02d292ce70332bab4a99afe56"
+}

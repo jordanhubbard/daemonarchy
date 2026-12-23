@@ -1,0 +1,97 @@
+load("//build/rules:pkg.bzl", "upstream_build")
+
+# NVIDIA graphics libraries and programs for the Linux ABI (x11/linux-nvidia-libs 595.104.02, amd64): the vendor's Linux
+# libraries (64-bit under /compat/linux/usr/lib64, 32-bit under /compat/linux/usr/lib) and tools, taken from the pinned
+# vendor .run archive (SOURCE.json, fetched at build time, never committed) with the port's install lists. The .run is
+# unpacked in the build action with its own --extract-only.
+# Licence "License For Customer Use of NVIDIA Software"; LICENSE_PERMS dist-mirror pkg-mirror no-dist-sell no-pkg-sell
+# auto-accept (free redistribution, no sale); the licence text ships under usr/share/licenses/linux-nvidia-libs.
+# Runtime dependencies of the port that are not built yet and so are not in rdeps (the package index resolves rdeps):
+# the Linux userland base linux-rl9 with its xorglibs and libglvnd (the vendor libEGL, libGL and friends are left to it).
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["SOURCE.json"])
+
+upstream_build(
+    name = "linux-nvidia-libs",
+    build_system = "custom",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+here="$PWD"
+T=
+for f in $SRCS; do case $f in */NVIDIA-Linux-x86_64-*.run) T="$here/$f" ;; esac; done
+[ -n "$T" ] || { echo "vendor .run not found" >&2; exit 1; }
+(cd "$TMPDIR" && sh "$T" --extract-only > /dev/null)
+N="$TMPDIR/NVIDIA-Linux-x86_64-595.104.02"
+V=595.104.02
+B="$STAGE_OUT/compat/linux"
+L64="$B/usr/lib64"
+L32="$B/usr/lib"
+mkdir -p "$B/usr/bin" "$B/usr/share/man/man1" "$L64/tls" "$L64/vdpau" "$L32/tls" "$L32/vdpau" "$B/etc/OpenCL/vendors" "$B/etc/vulkan/icd.d" \\
+    "$B/usr/share/glvnd/egl_vendor.d" "$B/usr/share/egl/egl_external_platform.d" "$B/usr/share/nvidia" "$STAGE_OUT/usr/share/licenses/linux-nvidia-libs"
+# libraries as the port's LINUX_LIBS (64-bit) and LINUX32_LIBS list them; a missing file fails the build
+for l in libcuda.so.$V libnvcuvid.so.$V libnvidia-cfg.so.$V libnvidia-glcore.so.$V libnvidia-ml.so.$V libnvidia-opencl.so.$V libnvidia-tls.so.$V \\
+         libvdpau_nvidia.so.$V libEGL_nvidia.so.$V libGLESv1_CM_nvidia.so.$V libGLESv2_nvidia.so.$V libGLX_nvidia.so.$V libnvidia-ptxjitcompiler.so.$V \\
+         libnvidia-tileiras.so.$V libnvidia-egl-wayland.so.1.1.20 libnvidia-egl-wayland2.so.1.0.1 libnvidia-eglcore.so.$V libnvidia-fbc.so.$V \\
+         libnvidia-glsi.so.$V libnvidia-encode.so.$V libnvidia-gtk2.so.$V libnvidia-gtk3.so.$V libnvidia-rtcore.so.$V libnvidia-glvkspirv.so.$V \\
+         libnvidia-gpucomp.so.$V libnvidia-egl-xcb.so.1.0.5 libnvidia-egl-xlib.so.1.0.5 libnvidia-egl-gbm.so.1.1.3 libnvidia-present.so.$V \\
+         libnvoptix.so.$V libnvidia-nvvm.so.$V libnvidia-ngx.so.$V libnvidia-allocator.so.$V libnvidia-opticalflow.so.$V; do
+    install -m 0555 "$N/$l" "$L64/$l"
+done
+for l in libcuda.so.$V libnvidia-glcore.so.$V libnvidia-ml.so.$V libnvidia-opencl.so.$V libnvidia-tls.so.$V libvdpau_nvidia.so.$V libEGL_nvidia.so.$V \\
+         libGLESv1_CM_nvidia.so.$V libGLESv2_nvidia.so.$V libGLX_nvidia.so.$V libnvidia-ptxjitcompiler.so.$V libnvidia-tileiras.so.$V \\
+         libnvidia-egl-wayland.so.1.1.20 libnvidia-egl-wayland2.so.1.0.1 libnvidia-eglcore.so.$V libnvidia-fbc.so.$V libnvidia-glsi.so.$V \\
+         libnvidia-encode.so.$V libnvidia-glvkspirv.so.$V libnvidia-gpucomp.so.$V libnvidia-egl-xcb.so.1.0.5 libnvidia-egl-xlib.so.1.0.5 \\
+         libnvidia-egl-gbm.so.1.1.3 libnvidia-nvvm.so.$V libnvidia-allocator.so.$V libnvidia-opticalflow.so.$V libnvcuvid.so.$V; do
+    install -m 0555 "$N/32/$l" "$L32/$l"
+done
+# LINUX_LINKS and LINUX32_LINKS: "<target> <link>" pairs inside the library directory
+lnk() { d="$1"; shift; while [ $# -gt 1 ]; do ln -s "$1" "$d/$2"; shift 2; done; }
+lnk "$L64" libcuda.so.$V libcuda.so.1 libcuda.so.$V libcuda.so libnvcuvid.so.$V libnvcuvid.so.1 libnvcuvid.so.$V libnvcuvid.so \\
+    libnvidia-cfg.so.$V libnvidia-cfg.so.1 libnvidia-cfg.so.$V libnvidia-cfg.so libnvidia-ml.so.$V libnvidia-ml.so.1 libnvidia-ml.so.$V libnvidia-ml.so \\
+    libnvidia-opencl.so.$V libnvidia-opencl.so.1 libvdpau_nvidia.so.$V vdpau/libvdpau_nvidia.so.1 \\
+    libEGL_nvidia.so.$V libEGL_nvidia.so.0 libGLESv1_CM_nvidia.so.$V libGLESv1_CM_nvidia.so.1 libGLESv2_nvidia.so.$V libGLESv2_nvidia.so.2 \\
+    libGLX_nvidia.so.$V libGLX_nvidia.so.0 libGLX_nvidia.so.$V libGLX_indirect.so.0 \\
+    libnvidia-ptxjitcompiler.so.$V libnvidia-ptxjitcompiler.so.1 libnvidia-ptxjitcompiler.so.$V libnvidia-ptxjitcompiler.so \\
+    libnvidia-egl-wayland.so.1.1.20 libnvidia-egl-wayland.so.1 libnvidia-egl-wayland2.so.1.0.1 libnvidia-egl-wayland2.so.1 \\
+    libnvidia-fbc.so.$V libnvidia-fbc.so.1 libnvidia-fbc.so.$V libnvidia-fbc.so libnvidia-encode.so.$V libnvidia-encode.so.1 libnvidia-encode.so.$V libnvidia-encode.so \\
+    libnvidia-egl-xcb.so.1.0.5 libnvidia-egl-xcb.so.1 libnvidia-egl-xcb.so.1.0.5 libnvidia-egl-xcb.so \\
+    libnvidia-egl-xlib.so.1.0.5 libnvidia-egl-xlib.so.1 libnvidia-egl-xlib.so.1.0.5 libnvidia-egl-xlib.so \\
+    libnvidia-egl-gbm.so.1.1.3 libnvidia-egl-gbm.so.1 libnvidia-egl-gbm.so.1.1.3 libnvidia-egl-gbm.so \\
+    libnvidia-nvvm.so.$V libnvidia-nvvm.so.4 libnvidia-nvvm.so.$V libnvidia-nvvm.so libnvidia-opticalflow.so.$V libnvidia-opticalflow.so.1 \\
+    libnvidia-opticalflow.so.$V libnvidia-opticalflow.so libnvoptix.so.$V libnvoptix.so.1 libnvoptix.so.$V libnvoptix.so
+lnk "$L32" libcuda.so.$V libcuda.so.1 libcuda.so.$V libcuda.so libnvidia-ml.so.$V libnvidia-ml.so.1 libnvidia-ml.so.$V libnvidia-ml.so \\
+    libnvidia-opencl.so.$V libnvidia-opencl.so.1 libvdpau_nvidia.so.$V vdpau/libvdpau_nvidia.so.1 \\
+    libEGL_nvidia.so.$V libEGL_nvidia.so.0 libGLESv1_CM_nvidia.so.$V libGLESv1_CM_nvidia.so.1 libGLESv2_nvidia.so.$V libGLESv2_nvidia.so.2 \\
+    libGLX_nvidia.so.$V libGLX_nvidia.so.0 libGLX_nvidia.so.$V libGLX_indirect.so.0 \\
+    libnvidia-ptxjitcompiler.so.$V libnvidia-ptxjitcompiler.so.1 libnvidia-ptxjitcompiler.so.$V libnvidia-ptxjitcompiler.so \\
+    libnvidia-egl-wayland.so.1.1.20 libnvidia-egl-wayland.so.1 libnvidia-egl-wayland2.so.1.0.1 libnvidia-egl-wayland2.so.1 \\
+    libnvidia-fbc.so.$V libnvidia-fbc.so.1 libnvidia-fbc.so.$V libnvidia-fbc.so libnvidia-encode.so.$V libnvidia-encode.so.1 libnvidia-encode.so.$V libnvidia-encode.so \\
+    libnvidia-egl-xcb.so.1.0.5 libnvidia-egl-xcb.so.1 libnvidia-egl-xcb.so.1.0.5 libnvidia-egl-xcb.so \\
+    libnvidia-egl-xlib.so.1.0.5 libnvidia-egl-xlib.so.1 libnvidia-egl-xlib.so.1.0.5 libnvidia-egl-xlib.so \\
+    libnvidia-egl-gbm.so.1.1.3 libnvidia-egl-gbm.so.1 libnvidia-egl-gbm.so.1.1.3 libnvidia-egl-gbm.so \\
+    libnvidia-nvvm.so.$V libnvidia-nvvm.so.4 libnvidia-nvvm.so.$V libnvidia-nvvm.so libnvcuvid.so.$V libnvcuvid.so.1 libnvcuvid.so.$V libnvcuvid.so
+install -m 0444 "$N/nvidia.icd" "$B/etc/OpenCL/vendors/"
+install -m 0444 "$N/nvidia_icd.json" "$B/etc/vulkan/icd.d/"
+install -m 0444 "$N/10_nvidia.json" "$B/usr/share/glvnd/egl_vendor.d/"
+for j in 10_nvidia_wayland.json 20_nvidia_xcb.json 20_nvidia_xlib.json 09_nvidia_wayland2.json; do install -m 0444 "$N/$j" "$B/usr/share/egl/egl_external_platform.d/"; done
+install -m 0444 "$N/nvidia-application-profiles-$V-key-documentation" "$N/nvidia-application-profiles-$V-rc" "$B/usr/share/nvidia/"
+install -m 0555 "$N/nvidia-bug-report.sh" "$B/usr/bin/"
+for p in nvidia-debugdump nvidia-settings nvidia-smi nvidia-xconfig nvidia-cuda-mps-control nvidia-cuda-mps-server nvidia-persistenced; do install -m 0555 "$N/$p" "$B/usr/bin/"; done
+for m in nvidia-settings nvidia-smi nvidia-xconfig nvidia-cuda-mps-control nvidia-persistenced; do install -m 0444 "$N/$m.1.gz" "$B/usr/share/man/man1/"; done
+install -m 0444 "$N/LICENSE" "$STAGE_OUT/usr/share/licenses/linux-nvidia-libs/LICENSE"
+chmod -R u+w "$TMPDIR"
+rm -rf "$TMPDIR"
+""",
+    env = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
+    license_perms = ["dist-mirror", "no-dist-sell", "pkg-mirror", "no-pkg-sell", "auto-accept"],
+    origin = "x11/linux-nvidia-libs",
+    owner = "x11@FreeBSD.org",
+    pname = "linux-nvidia-libs",
+    rdeps = ["nvidia-kmod"],
+    srcs = ["@source_refs//:pkgs_x11_linux_nvidia_libs"],
+    stratum = "app",
+    version = "595.104.02",
+)
