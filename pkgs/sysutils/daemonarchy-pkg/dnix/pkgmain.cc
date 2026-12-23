@@ -156,6 +156,21 @@ int shim(int argc, char **argv) {
   if (verb == "delete" || verb == "remove") { c.verb = "remove"; if (rest.empty()) return usage(); return dispatch(c); }
   if (verb == "upgrade") { c.verb = "upgrade"; return dispatch(c); }
   if (verb == "search") { c.verb = "search"; return dispatch(c); }
+  if (verb == "gc" || verb == "rollback" || verb == "generations" || verb == "verify") {     // the generation verbs, as the usage text says
+    c.verb = verb;
+    for (size_t k = 0; k < rest.size(); k++) {
+      char *end = nullptr;
+      long n = k + 1 < rest.size() ? strtol(rest[k + 1].c_str(), &end, 10) : -1;
+      if ((rest[k] == "--keep" && verb == "gc") || (rest[k] == "--to" && verb == "rollback")) {
+        if (n < 0 || !end || *end) return usage();
+        (verb == "gc" ? c.keep : c.to) = static_cast<int>(n);
+        k++;
+      } else {
+        return usage();
+      }
+    }
+    return dispatch(c);
+  }
   if (verb == "attach" && g_hooks.attach) return g_hooks.attach(rest.empty() ? "" : rest[0]);
   if (verb == "update") { fputs("pkg update: nothing to refresh: the catalog is read from the sources each time\n", stderr); return kOk; }
   if (verb == "version") { puts("daemonarchy-pkg (dnix) 1"); return kOk; }

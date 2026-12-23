@@ -275,6 +275,9 @@ int main() {
   CHECK(pkg({"fetch", "-y", "x"}) == 1 && has(out, "not supported by the dnix shim"));
   CHECK(pkg({"delete", "-n", "app"}) == 1 && has(out, "requires app"));
   CHECK(pkg({"version"}) == 0 && has(out, "dnix"));
+  CHECK(pkg({"generations"}) == 0 && has(out, "(current)"));        // the generation verbs work through the shim too
+  CHECK(pkg({"gc", "-n", "--keep", "5"}) == 0);
+  CHECK(pkg({"gc", "--keep", "x"}) == kUsage && pkg({"gc", "extra"}) == kUsage);
 
   // ---- remove, upgrade through a newer catalog, rollback: the command line
   PkgOptions yes = o;
