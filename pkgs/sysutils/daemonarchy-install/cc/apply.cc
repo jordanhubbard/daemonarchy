@@ -16,7 +16,6 @@
 #include <random>
 #include <sstream>
 
-#include "source.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/dist.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/generation.h"
 #include "pkgs/sysutils/daemonarchy-pkg/dnix/hash.h"
@@ -416,27 +415,6 @@ void h_verify(Context &ctx, const Json &p) {
   }
 }
 
-// The old ports and src path view, generated from the installed monorepo's taxonomy map (never from a layout written here).
-void h_compat_links(Context &ctx, const Json &p) {
-  std::string path = join(join(S(p, "target"), "usr/src"), S(p, "map"));
-  std::vector<MapRow> rows;
-  if (!is_file(path)) {
-    ctx.say("no taxonomy map at /usr/src/" + S(p, "map") + ": no compatibility links");
-    return;
-  }
-  try {
-    rows = parse_map(read_file(path));
-    LinkReport rep = regenerate(S(p, "target"), rows);
-    std::string skipped;
-    for (auto &kv : rep.skipped) skipped += (skipped.empty() ? "" : ", ") + kv.first + " " + std::to_string(kv.second);
-    ctx.say(std::to_string(rep.made.size()) + " compatibility links (skipped: " + (skipped.empty() ? "none" : skipped) + ")");
-    for (auto &c : rep.conflicts) ctx.say("compatibility link NOT made, " + c.second + ": " + c.first);
-    if (rep.exclude) ctx.say("the links are listed in .git/info/exclude");
-  } catch (const MapError &e) {
-    throw StepError(e.what());
-  }
-}
-
 void h_migration_report(Context &ctx, const Json &p) {
   std::string d = join(S(p, "target"), "var/db/daemonarchy/migration");
   atomic_write(join(d, "source-report.txt"), S(p, "text"));
@@ -446,7 +424,9 @@ void h_migration_report(Context &ctx, const Json &p) {
 
 void h_verify_migration(Context &, const Json &p) {
   std::string t = S(p, "target"), problems;
-  if (!is_file(join(join(t, "usr/src"), S(p, "map")))) problems += "the new /usr/src has no " + S(p, "map");
+  if (!is_file(join(join(t, "opt/daemonarchy"), S(p, "map")))) problems += "the monorepo at /opt/daemonarchy has no " + S(p, "map");
+  if (!is_file(join(t, "usr/src/.daemonarchy-view"))) problems += "/usr/src is not a view of the monorepo (no .daemonarchy-view)";
+  if (!is_file(join(t, "usr/ports/.daemonarchy-view"))) problems += "/usr/ports is not a view of the monorepo (no .daemonarchy-view)";
   for (auto &old : p.at("kept").a) {
     std::string rel = old.s.substr(old.s.find_first_not_of('/'));
     std::string dir = join(t, rel);
@@ -473,7 +453,6 @@ void run_action(Context &ctx, const std::string &name, const Json &p) {
   else if (name == "write-crash-settings") h_crash(ctx, p);
   else if (name == "create-accounts") h_accounts(ctx, p);
   else if (name == "verify-install") h_verify(ctx, p);
-  else if (name == "compat-links") h_compat_links(ctx, p);
   else if (name == "write-migration-report") h_migration_report(ctx, p);
   else if (name == "verify-migration") h_verify_migration(ctx, p);
   else throw StepError("no handler for action " + name);

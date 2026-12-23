@@ -235,12 +235,16 @@ Json interview(Prompter &p, const std::vector<Disk> &disks, const std::vector<Pr
     net.set("dns", jarr(dns));
     out.set("network", net);
   }
-  if (p.yesno("Install the Daemonarchy source tree (the monorepo) in /usr/src", false)) {
-    std::string how = p.choose("Where does the source come from", {{"set", "a signed set from the install sources (recommended)"},
-                                                                    {"git", "a git clone over the network (not signature-checked)"}});
-    out.set("source", jstr(how));
-    if (how == "git") out.set("source_git", jstr(p.ask("Repository URL (https)")));
-    else if (!(chosen && !chosen->source_set.empty())) out.set("source_set", jstr(p.ask("Digest of the source set")));
+  // One dialog. Yes means: the monorepo goes into /opt/daemonarchy, in a dataset the installer creates for it, and /usr/src and /usr/ports are
+  // views of it (symlink trees with shim Makefiles). Where it comes from is not asked: the signed set of the chosen profile when it has one,
+  // else a clone of the public repository.
+  if (p.yesno("Install daemonarchy sources", false)) {
+    if (chosen && !chosen->source_set.empty()) {
+      out.set("source", jstr("set"));
+    } else {
+      out.set("source", jstr("git"));
+      out.set("source_git", jstr(DEFAULT_SOURCE_GIT));
+    }
   }
   p.say(PRIVACY);
   Json cr = jobj();

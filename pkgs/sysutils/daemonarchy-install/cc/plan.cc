@@ -121,7 +121,10 @@ static std::vector<Dataset> datasets(const std::string &be, bool source) {
       {"var/log", "/var/log", "on", {"exec=off", "setuid=off"}, false},
       {"var/tmp", "/var/tmp", "on", {"setuid=off"}, false},
   };
-  if (source) out.push_back({SOURCE_DATASET, SOURCE_MOUNT, "on", {"setuid=off"}, false});
+  if (source) {
+    out.push_back({SOURCE_PARENT, "/opt", "off", {}, false});               // like usr: the parent only holds the mountpoint
+    out.push_back({SOURCE_DATASET, SOURCE_MOUNT, "on", {"setuid=off"}, false});
+  }
   return out;
 }
 
@@ -310,15 +313,15 @@ void source_steps(const InstallConfig &config, const std::string &pool, const st
     action(add("unpack-source", "Download and unpack the source set (" + std::to_string(si.paths) + " paths)", "install", "packages"), "unpack-set", p);
     Json q = jobj();
     q.set("set", jstr(si.digest)); q.set("target", jstr(altroot));
-    action(add("layout-source", "Lay the monorepo out in /usr/src", "install", "packages"), "layout-files", q);
+    action(add("layout-source", "Lay the monorepo out in /opt/daemonarchy", "install", "packages"), "layout-files", q);
   } else {
-    add("clone-source", "Clone the monorepo into /usr/src (NOT signature-checked: it is only as trusted as " + config.source_git + ")", "install", "packages")
+    add("clone-source", "Clone the monorepo into /opt/daemonarchy (NOT signature-checked: it is only as trusted as " + config.source_git + ")", "install", "packages")
         .argv = {"git", "clone", "--depth", "1", "--", config.source_git, mount};
   }
-  Json p = jobj();
-  p.set("target", jstr(altroot)); p.set("map", jstr(MAP_PATH));
-  action(add("compat-links", "Generate the old /usr/ports and /usr/src path links from the taxonomy map (conflicts are skipped and reported)", "install", "packages"),
-         "compat-links", p);
+  // /usr/src and /usr/ports are views of the monorepo, made by its own tool from the tree just installed: links into SOURCE_MOUNT, plus shim
+  // Makefiles that exist only in the views. Nothing is copied, and the monorepo carries no compatibility files.
+  add("source-views", "Build /usr/src and /usr/ports as views of /opt/daemonarchy (symlinks and shim Makefiles; nothing is copied)", "install", "packages")
+      .argv = {"sh", mount + "/tools/mkviews/mkviews.sh", "--root", mount, "--as", SOURCE_MOUNT, "--src", base + USR_SRC, "--ports", base + USR_PORTS};
 }
 
 Plan build_plan(const InstallConfig &config, const Disk &disk, const std::vector<Profile> &profiles, const SetInfo &set_info, const std::string &arch,

@@ -396,21 +396,42 @@
         "create",
         "-u",
         "-o",
-        "mountpoint=/usr/src",
+        "mountpoint=/opt",
         "-o",
-        "canmount=on",
-        "-o",
-        "setuid=off",
-        "zroot/monorepo"
+        "canmount=off",
+        "zroot/opt"
       ],
       "destructive": false,
-      "id": "zfs-monorepo",
+      "id": "zfs-opt",
       "kind": "exec",
       "name": "",
       "params": {},
       "phase": "disk",
       "stage": "pool",
-      "title": "Create zroot/monorepo",
+      "title": "Create zroot/opt",
+      "undo": []
+    },
+    {
+      "argv": [
+        "zfs",
+        "create",
+        "-u",
+        "-o",
+        "mountpoint=/opt/daemonarchy",
+        "-o",
+        "canmount=on",
+        "-o",
+        "setuid=off",
+        "zroot/opt/daemonarchy"
+      ],
+      "destructive": false,
+      "id": "zfs-opt-daemonarchy",
+      "kind": "exec",
+      "name": "",
+      "params": {},
+      "phase": "disk",
+      "stage": "pool",
+      "title": "Create zroot/opt/daemonarchy",
       "undo": []
     },
     {
@@ -572,22 +593,22 @@
       "argv": [
         "zfs",
         "mount",
-        "zroot/monorepo"
+        "zroot/opt/daemonarchy"
       ],
       "destructive": false,
-      "id": "mount-monorepo",
+      "id": "mount-opt-daemonarchy",
       "kind": "exec",
       "name": "",
       "params": {},
       "phase": "disk",
       "stage": "pool",
-      "title": "Mount zroot/monorepo",
+      "title": "Mount zroot/opt/daemonarchy",
       "undo": [
         [
           "zfs",
           "unmount",
           "-f",
-          "zroot/monorepo"
+          "zroot/opt/daemonarchy"
         ]
       ]
     },
@@ -713,7 +734,7 @@
         "1",
         "--",
         "https://example.org/daemonarchy.git",
-        "/mnt/usr/src"
+        "/mnt/opt/daemonarchy"
       ],
       "destructive": false,
       "id": "clone-source",
@@ -722,22 +743,30 @@
       "params": {},
       "phase": "install",
       "stage": "packages",
-      "title": "Clone the monorepo into /usr/src (NOT signature-checked: it is only as trusted as https://example.org/daemonarchy.git)",
+      "title": "Clone the monorepo into /opt/daemonarchy (NOT signature-checked: it is only as trusted as https://example.org/daemonarchy.git)",
       "undo": []
     },
     {
-      "argv": [],
+      "argv": [
+        "sh",
+        "/mnt/opt/daemonarchy/tools/mkviews/mkviews.sh",
+        "--root",
+        "/mnt/opt/daemonarchy",
+        "--as",
+        "/opt/daemonarchy",
+        "--src",
+        "/mnt/usr/src",
+        "--ports",
+        "/mnt/usr/ports"
+      ],
       "destructive": false,
-      "id": "compat-links",
-      "kind": "action",
-      "name": "compat-links",
-      "params": {
-        "map": "build/fetch/taxonomy-map.tsv",
-        "target": "/mnt"
-      },
+      "id": "source-views",
+      "kind": "exec",
+      "name": "",
+      "params": {},
       "phase": "install",
       "stage": "packages",
-      "title": "Generate the old /usr/ports and /usr/src path links from the taxonomy map (conflicts are skipped and reported)",
+      "title": "Build /usr/src and /usr/ports as views of /opt/daemonarchy (symlinks and shim Makefiles; nothing is copied)",
       "undo": []
     },
     {
@@ -902,7 +931,7 @@
     "set": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "set_signature": "verified",
     "source": "monorepo cloned from https://example.org/daemonarchy.git",
-    "steps": 42,
+    "steps": 43,
     "unpacked_bytes": 3221225472
   },
   "warnings": [
