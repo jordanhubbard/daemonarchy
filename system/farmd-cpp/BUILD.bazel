@@ -180,6 +180,16 @@ cc_test(
 )
 
 cc_test(
+    name = "local_setup_test",
+    srcs = ["local_setup_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = [":farmd", ":farmctl"] + glob(["etc/**"]),
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
     name = "rootkind_test",
     srcs = ["rootkind_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,

@@ -71,13 +71,22 @@ const char* kUsageText =
     "                         --discover adds the nodes found over mDNS (--seconds S, default 2) to, or stands in for, the registry\n"
     "                         registry: --registry FILE (JSON or Lua) or FARMD_REGISTRY or ~/.config/farmctl/fleet.json\n"
     "\n"
-    "endpoint: http://HOST:PORT or unix:/PATH (env FARMD_ENDPOINT, default http://127.0.0.1:7391)\n"
+    "endpoint: http://HOST:PORT or unix:/PATH (env FARMD_ENDPOINT; default: this host's socket /var/run/farmd/farmd.sock or $FARMD_SOCKET when present, else http://127.0.0.1:7391)\n"
     "tls:      https:// endpoints verify the server against --ca-file (FARMD_CA_FILE) or the system store; --client-cert and\n"
     "          --client-key (FARMD_CLIENT_CERT, FARMD_CLIENT_KEY) answer mutual TLS; --insecure (FARMD_TLS_INSECURE=1) skips verification\n"
     "token:    the file named by --token-file or FARMD_TOKEN_FILE; none for an open farm\n"
     "exit codes: 0 ok, 1 error, 2 usage, 3 back-pressure (429/503), 4 unreachable, 5 not found, 6 task did not succeed, 7 detached, 130 cancelled by interrupt\n";
 
 bool g_json = false;
+
+// FARMD_ENDPOINT wins; else the host's own socket (/var/run/farmd/farmd.sock, or FARMD_SOCKET) if it is there; else loopback TCP.
+std::string default_local_endpoint() {
+  const char* sp = getenv("FARMD_SOCKET");
+  std::string sock = sp && *sp ? sp : "/var/run/farmd/farmd.sock";
+  struct stat st;
+  if (stat(sock.c_str(), &st) == 0 && S_ISSOCK(st.st_mode)) return "unix:" + sock;
+  return "http://127.0.0.1:7391";
+}
 
 std::string read_token(const std::string& path) {
   if (path.empty()) return "";
@@ -411,7 +420,8 @@ static bool discover_workers(const MdnsOptions& mo, double secs, std::vector<Wor
 }
 
 int main(int argc, char** argv) {
-  std::string endpoint = getenv("FARMD_ENDPOINT") ? getenv("FARMD_ENDPOINT") : "http://127.0.0.1:7391";
+  // Every host runs a farm of one on a local unix socket: with no endpoint given, use that socket when it exists.
+  std::string endpoint = getenv("FARMD_ENDPOINT") ? getenv("FARMD_ENDPOINT") : default_local_endpoint();
   std::string token_file = getenv("FARMD_TOKEN_FILE") ? getenv("FARMD_TOKEN_FILE") : "";
   int timeout = 30;
   std::vector<std::string> pos;
