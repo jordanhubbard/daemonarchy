@@ -11,6 +11,11 @@
 namespace dnix {
 
 namespace {
+JobHooks g_hooks;
+// Whether a mutating verb goes to farmd: only the running system (no --root) and only when the binary can reach farmd.
+bool as_job(const PkgOptions &o) { return g_hooks.submit && (o.root.empty() || g_hooks.any_root); }
+int run_job_verb(std::vector<std::string> args) { return g_hooks.submit(args); }
+
 const char *kUsageText =
     "usage: daemonarchy-pkg VERB [options]\n"
     "  search WORDS...          applications matching, best first\n"
@@ -23,6 +28,7 @@ const char *kUsageText =
     "  verify                   check the install records\n"
     "  gc [--keep N]            drop old generations and unreferenced store paths (default keep 3)\n"
     "  repos                    the configured sources and trusted keys\n"
+    "  attach [ID]              rejoin a running or finished install job (the newest when no ID)\n"
     "  gui                      the window\n"
     "options: --root R  --config FILE  --from SRC (repeatable)  --key K (repeatable)  --arch A  --cafile F\n"
     "         --allow-unsigned-dev  --json  -y  -n\n"
@@ -78,8 +84,15 @@ int dispatch(Cli &c) {
     if (v == "repos") return pkg_repos(c.o);
     if (v == "generations") return pkg_generations(c.o);
     if (v == "verify") return pkg_verify(c.o);
-    if (v == "rollback") return pkg_rollback(c.o, c.to);
-    if (v == "gc") return pkg_gc(c.o, c.keep);
+    if (v == "attach" && g_hooks.attach) return g_hooks.attach(p.empty() ? "" : p[0]);
+    if (v == "rollback") {
+      if (as_job(c.o) && !c.o.dry_run) return run_job_verb(c.to > 0 ? std::vector<std::string>{"rollback", std::to_string(c.to)} : std::vector<std::string>{"rollback"});
+      return pkg_rollback(c.o, c.to);
+    }
+    if (v == "gc") {
+      if (as_job(c.o) && !c.o.dry_run) return run_job_verb({"gc", std::to_string(c.keep)});
+      return pkg_gc(c.o, c.keep);
+    }
     if (v == "plan") {
       if (p.empty()) return usage();
       std::string action = p[0];
@@ -88,6 +101,14 @@ int dispatch(Cli &c) {
     }
     if (v == "install" || v == "remove" || v == "upgrade") {
       if (v != "upgrade" && p.empty()) return usage();
+      if (as_job(c.o)) {
+        std::string id;
+        int rc = pkg_approve(c.o, v, p, &id);
+        if (rc >= 0) return rc;
+        std::vector<std::string> args{v, "--identity", id};
+        args.insert(args.end(), p.begin(), p.end());
+        return run_job_verb(args);
+      }
       return pkg_run(c.o, v, p, "");
     }
     if (v == "gui") {
@@ -135,6 +156,7 @@ int shim(int argc, char **argv) {
   if (verb == "delete" || verb == "remove") { c.verb = "remove"; if (rest.empty()) return usage(); return dispatch(c); }
   if (verb == "upgrade") { c.verb = "upgrade"; return dispatch(c); }
   if (verb == "search") { c.verb = "search"; return dispatch(c); }
+  if (verb == "attach" && g_hooks.attach) return g_hooks.attach(rest.empty() ? "" : rest[0]);
   if (verb == "update") { fputs("pkg update: nothing to refresh: the catalog is read from the sources each time\n", stderr); return kOk; }
   if (verb == "version") { puts("daemonarchy-pkg (dnix) 1"); return kOk; }
   if (verb == "info") {
@@ -174,6 +196,8 @@ int shim(int argc, char **argv) {
   return kFailed;
 }
 }  // namespace
+
+void set_job_hooks(JobHooks h) { g_hooks = std::move(h); }
 
 int pkg_main(int argc, char **argv) {
   std::string self = argv[0];
@@ -218,6 +242,17 @@ int helper_main(int argc, char **argv) {
     j.set("exit", ex);
     printf("@@result %s\n", j.canonical().c_str());
     return kOk;
+  }
+  if (action == "rollback" || action == "gc") {   // one optional number: the generation to go back to, or how many to keep
+    int n = 0;
+    if (names.size() > 1 || (names.size() == 1 && (names[0].size() > 9 || names[0].find_first_not_of("0123456789") != std::string::npos))) return usage();
+    if (!names.empty()) n = atoi(names[0].c_str());
+    try {
+      return action == "rollback" ? pkg_rollback(c.o, n) : pkg_gc(c.o, names.empty() ? 3 : n);
+    } catch (const std::exception &e) {
+      fprintf(stderr, "daemonarchy-pkg-helper: %s\n", e.what());
+      return kFailed;
+    }
   }
   if ((action != "install" && action != "remove" && action != "upgrade") || !std::regex_match(identity, id64)) return usage();
   try {
