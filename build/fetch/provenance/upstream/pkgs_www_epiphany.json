@@ -8,6 +8,6 @@
  "imported_patches": [
   "patches/patch-lib_ephy-sync-utils.c"
  ],
- "result_digest": "24f5016128a5ddaa427c656bd65810f0aa9d002f719e735b3b05b14e4b569eca",
+ "result_digest": "3108f24c6b20b3fada21f2bef6c6bcd08a33c95e37a3cc354a25e7ab3cdb1dd8",
  "dropped_build_files": []
 }

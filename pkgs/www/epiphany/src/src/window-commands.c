@@ -64,7 +64,7 @@
 #include <gio/gio.h>
 #include <glib.h>
 #include <glib/gi18n.h>
-#include <gst/gst.h>
+/* GStreamer is not available: the about dialog reports it as such */
 #include <gtk/gtk.h>
 #include <string.h>
 #include <webkit/webkit.h>
@@ -1213,7 +1213,7 @@ window_cmd_show_about (GSimpleAction *action,
                                 webkit_get_major_version (),
                                 webkit_get_minor_version (),
                                 webkit_get_micro_version (),
-                                gst_version_string (),
+                                "not available",
                                 gtk_get_major_version (),
                                 gtk_get_minor_version (),
                                 gtk_get_micro_version (),

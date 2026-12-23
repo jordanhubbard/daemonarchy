@@ -81,7 +81,6 @@ libephymain_deps = [
   gcr_dep,
   gdk_pixbuf_dep,
   granite_dep,
-  gstreamer_dep,
   gvdb_dep,
   libarchive_dep,
   libadwaita_dep,
