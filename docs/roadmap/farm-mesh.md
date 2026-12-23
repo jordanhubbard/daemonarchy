@@ -69,7 +69,7 @@ Prometheus text on every node, with or without the mesh. Per task kind: `farmd_t
 `farmd_mesh_members{state}`, `farmd_mesh_jobs{state}`, `farmd_mesh_jobs_owned`, `farmd_mesh_jobs_replicated`, `farmd_mesh_epoch_max`, gossip,
 replication, takeover and refused-claim counters, and the checkpoint queue (`..._checkpoint_pending`, `_writes_total`, `_failures_total`,
 `_last_success_age_seconds`). Counters are per process, so a restart starts them at zero; tasks already on disk at start are history, not counted.
-`scripts/fleet/o13y-scrape.sh` records every worker's output (and the cache's) over time.
+`scripts/fleet/o13y-scrape.py` records every worker's output (and the cache's) over time.
 
 ## Rolling updates that keep a build running
 

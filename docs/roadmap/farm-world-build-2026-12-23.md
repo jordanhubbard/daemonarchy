@@ -3,7 +3,7 @@
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals BUILD-002 and CACHE-001
 - **Completion / archival evidence:** run 1 (`topup`, all seven workers, commit `c5e912580882`): the per-worker bazel logs and the scraped metrics, kept on the operator's host under `~/.local/share/farm-o13y/`; run 2 (`fill`) is recorded below when it ends. The runs are on a merge of the open pull requests, not on `main`.
-- **Method:** `farm.py run --farmd-only` submits each worker's share as a farmd task, with the shared Bazel cache on; `scripts/fleet/o13y-scrape.sh` records every worker's `/v1/metrics` and the cache's `/status` every 30 seconds; farmd is updated one worker at a time while the builds run.
+- **Method:** `farm.py run --farmd-only` submits each worker's share as a farmd task, with the shared Bazel cache on; `scripts/fleet/o13y-scrape.py` records every worker's `/v1/metrics` and the cache's `/status` every 30 seconds; farmd is updated one worker at a time while the builds run.
 - **Related:** [farm mesh](farm-mesh.md), [build farm](build-farm.md), [remote execution](remote-execution.md), [farm service](farm-service.md)
 
 ## Directive (operator, 2026-12-23)
@@ -142,3 +142,21 @@ Through the run, farmd on the workers was updated several times (the idle path a
 (replicas `freebsd` and `msibsd`), with that host's farmd and the job killed: the first replica, `freebsd`, claimed it at epoch 2 within about 18 s
 and `msibsd` agreed with no competing claim; the job ran once to completion on `freebsd`; when `macdaemon` returned all three nodes showed the job
 as succeeded under `freebsd` at epoch 2 (the same-epoch catch-up fix, across hosts).
+
+## Run 5: `topup`, the shared cache read on the fixed tree (`1f5d00f6f6`)
+
+Five workers (`freebsd` was still on run 4 and `lyf` was off the network), after the `fill` runs had put the fixed tree's results in the shared
+Bazel cache. Wall time 761 s.
+
+| Worker | Targets | Seconds | Actions | Remote cache hits | Local actions | Exit |
+|---|---|---|---|---|---|---|
+| amd64 `msibsd` | 1,567 | 124 | 36,991 | 84.7% | 5,662 | 0 |
+| amd64 `macdaemon` | 1,025 | 744 | 35,446 | 83.3% | 5,945 | 0 |
+| arm64 `cxw` | 1,054 | 406 | 35,985 | 83.9% | 5,808 | 0 |
+| arm64 `cxw2` | 753 | 405 | 30,955 | 91.5% | 2,632 | 3 |
+| arm64 `yowza` | 785 | 435 | 30,848 | 91.4% | 2,648 | 0 |
+
+The cache works as intended: `msibsd` rebuilt its 36,991 actions in 124 s against 1,931 s with the cache ignored. The local actions are the
+ones Bazel does not cache (tests, and actions marked local). The one failure, `//tests:remote_worker_sh` on `cxw2`, is that test, not the tree: it
+passes on `msibsd`, `cxw` and `yowza`, timed out on `lyf` and `cxw2` in earlier runs, and on `cxw2` fails 81 of its 130 checks (49 pass) even with a
+larger timeout (783 s). Its tools are the same as on `yowza`; the cause is not found. The test is marked `large` (it ran 783 s there).
