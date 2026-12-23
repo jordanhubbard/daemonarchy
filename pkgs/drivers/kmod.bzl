@@ -206,7 +206,9 @@ def _kmod_impl(ctx):
     gencmds = [f for f in ctx.attr.firmw_paths if f in ctx.attr.gen_rules]
     needed = {}
     dcompile = []
-    inputs = list(ctx.files.sys) + list(ctx.files.local) + [ctx.file.sysroot] + ctx.files.kdir
+    inputs = list(ctx.files.sys) + list(ctx.files.local) + [ctx.file.sysroot] + ctx.files.kdir + ctx.files.firmw_srcs
+    # firmw_paths values "L:<path>" name a file of firmw_srcs (a reference component's tree) by its path below "/tree/".
+    fwsrc = {f.path.partition("/tree/")[2]: f.path for f in ctx.files.firmw_srcs}
     optcopy = []
     for s in ctx.attr.srcs:
         kind, _, p = s.partition(":")
@@ -275,7 +277,7 @@ def _kmod_impl(ctx):
         sym = f.replace("-", "_").replace(".", "_").replace("/", "_").replace("@", "_")
         fo = f.rsplit("/", 1)[-1] + ".fwo"
         fwo.append(fo)
-        compile.insert(0, 'cc -c -x assembler-with-cpp -DLOCORE %s -Werror "-DFIRMW_FILE=\\"%s\\"" -DFIRMW_SYMBOL=%s "$S/kern/firmw.S" -o "$W/%s"' % (cf, ctx.attr.firmw_paths[f], sym, fo))
+        compile.insert(0, 'cc -c -x assembler-with-cpp -DLOCORE %s -Werror "-DFIRMW_FILE=\\"%s\\"" -DFIRMW_SYMBOL=%s "$S/kern/firmw.S" -o "$W/%s"' % (cf, ("$X/" + fwsrc[ctx.attr.firmw_paths[f][2:]]) if ctx.attr.firmw_paths[f].startswith("L:") else ctx.attr.firmw_paths[f], sym, fo))
     objs = fwo + objs
     ld = "ld -m %s %s" % (a.emul, " ".join(["--build-id=sha1", "-warn-common"] + a.ldflags))
     objlist = " ".join(['"$W/%s"' % o for o in objs])
@@ -343,6 +345,7 @@ kmod_rule = rule(
         "gen_rules": attr.string_dict(),
         "firmws": attr.string_list(),
         "firmw_paths": attr.string_dict(),
+        "firmw_srcs": attr.label_list(allow_files = True, doc = "Files the firmw_paths entries of the form L:<path below /tree/> refer to."),
         "firmw_license": attr.string(),
         "kdir": attr.label(allow_files = True),
         "copts_pre": attr.string_list(),

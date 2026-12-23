@@ -1,0 +1,12 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/freebsd/drm-kmod-firmware/tar.gz/20260519",
+ "sha256": "4d06da7098d47cef85a3247858b3b8413625bea0e081ea8fa5a13aa1732a55ba",
+ "strip_prefix": "drm-kmod-firmware-20260519",
+ "version": "20260519",
+ "license": "per-driver firmware licences (LICENSE.radeon, LICENSE.i915; amdgpu needs no acknowledgement)",
+ "origin": "graphics/gpu-firmware-kmod (daemonarchy-ports)",
+ "patch_strip": 0,
+ "patches": [],
+ "result_digest": "72b74423c61ffbc28799a0184e7c129906ab7bbf207a5f8419b977edab9419f8"
+}
