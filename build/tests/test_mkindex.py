@@ -59,6 +59,25 @@ class MkIndexTest(unittest.TestCase):
         self.assertEqual(idx["packages"]["bazel://p:lib"]["license_perms"], ["dist-mirror", "no-pkg-sell"])
         self.assertNotIn("license_perms", idx["packages"]["bazel://p:app"])
 
+    def test_a_path_installed_twice_with_the_same_bytes_has_one_owner(self):
+        """A component left behind by a move installs what another one installs: the first ref (sorted) keeps the path, the other drops it, and
+        a package with nothing of its own left is not in the index; different bytes under one path is an error."""
+        d = self.t.name
+        for n, body in (("dupa", "same"), ("dupb", "same")):
+            w(os.path.join(d, n, "usr/share/x"), body)
+            w(os.path.join(d, n + ".list"), "f 0444 444 usr/share/x\n")
+            w(os.path.join(d, n + ".needs"), "")
+            w(os.path.join(d, n + ".provides"), "")
+        rows = [("bazel://p:%s" % n, n, "1", os.path.join(d, n), os.path.join(d, n + ".list"), os.path.join(d, n + ".needs"), os.path.join(d, n + ".provides"))
+                for n in ("dupb", "dupa")]
+        idx = mkindex.build(rows, os.path.join(d, "store2"))
+        self.assertEqual(list(idx["packages"]), ["bazel://p:dupa"])
+        self.assertEqual(idx["world"], ["bazel://p:dupa"])
+        w(os.path.join(d, "dupb", "usr/share/x"), "other")
+        with self.assertRaises(SystemExit) as cm:
+            mkindex.build(rows, os.path.join(d, "store3"))
+        self.assertIn("usr/share/x", str(cm.exception))
+
     def test_artifact_links_are_followed(self):
         """Bazel hands a directory artifact over as links to its files: those are copied, only install.list's `s` rows stay links."""
         d = self.t.name

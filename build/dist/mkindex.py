@@ -36,7 +36,47 @@ def lines(path):
         return [l.rstrip("\n") for l in f if l.strip()]
 
 
-def copy_tree(src, dst, links=frozenset()):
+def row_dest(line):
+    """The destination path an install.list row names (f: ``f store real dest``; h and s: ``h dest target``), or None."""
+    t = line.split()
+    if len(t) == 4 and t[0] == "f":
+        return t[3]
+    if len(t) >= 3 and t[0] in ("h", "s"):
+        return t[1]
+    return None
+
+
+def dedupe(rows):
+    """Packages of a world may install the same path (a component moved from the old taxonomy to pkgs/ and left behind, a man page both
+    components list). One owner may keep it when every owner installs the same bytes and mode (or the same link): the others stop
+    installing it. Returns ``({ref: set of dests it skips}, [conflicts])``; a conflict is a path with different content, which no set can carry."""
+    owners = {}
+    for ref, pname, version, tree, manifest, needs, provides, *_ in sorted(rows):
+        with open(manifest, encoding="utf-8") as f:
+            for line in f:
+                d = row_dest(line)
+                if d is None:
+                    continue
+                t = line.split()
+                if t[0] == "f":
+                    with open(os.path.join(tree, d), "rb") as g:
+                        sig = ("f", hashlib.sha256(g.read()).hexdigest(), t[1], t[2])
+                else:
+                    sig = (t[0], t[2])
+                owners.setdefault(d, []).append((ref, sig))
+    skip, conflicts = {}, []
+    for d, o in owners.items():
+        if len(o) < 2:
+            continue
+        if any(sig != o[0][1] for _r, sig in o):
+            conflicts.append("%s: %s" % (d, ", ".join(r for r, _s in o)))
+            continue
+        for r, _s in o[1:]:
+            skip.setdefault(r, set()).add(d)
+    return skip, sorted(conflicts)
+
+
+def copy_tree(src, dst, links=frozenset(), skip=frozenset()):
     """Copy ``src`` to ``dst`` keeping modes; the content hash is returned. Bazel shows a directory artifact to an action as
     symbolic links to its files, so a link is a link of the package only when ``links`` (the ``s`` rows of install.list) names it;
     any other link is followed and its file copied."""
@@ -48,6 +88,8 @@ def copy_tree(src, dst, links=frozenset()):
         for name in sorted(files):
             s, d = os.path.join(root, name), os.path.join(dst, rel, name)
             r = os.path.normpath(os.path.join(rel, name))
+            if r in skip:
+                continue
             if os.path.islink(s) and r in links:
                 os.symlink(os.readlink(s), d)
                 h.update(b"l" + r.encode() + b"\0" + os.readlink(s).encode() + b"\0")
@@ -65,6 +107,9 @@ def build(rows, store, world=None):
     dist = load_dist()
     os.makedirs(store, exist_ok=True)
     provided, pkgs = {}, {}
+    skips, conflicts = dedupe(rows)
+    if conflicts:
+        raise SystemExit("mkindex: %d paths are installed by more than one package with different content:\n  %s" % (len(conflicts), "\n  ".join(conflicts[:40])))
     for ref, pname, version, tree, manifest, needs, provides, *_ in rows:
         for so in lines(provides):
             if so in provided and provided[so] != ref:
@@ -76,8 +121,13 @@ def build(rows, store, world=None):
         tmp = os.path.join(store, ".mkindex-%d-%s" % (os.getpid(), pname))
         with open(manifest, "rb") as f:
             text = f.read()
+        mine = skips.get(ref, set())
+        if mine:   # another package installs these paths (the same bytes): this one leaves them out
+            text = "".join(l + "\n" for l in text.decode().splitlines() if row_dest(l) not in mine).encode()
         links = {l.split()[1] for l in text.decode().splitlines() if l.startswith("s ")}
-        h = copy_tree(tree, tmp, links)
+        if mine and not any(row_dest(l) for l in text.decode().splitlines()):   # everything it installs is installed by another package: no package
+            continue
+        h = copy_tree(tree, tmp, links, mine)
         os.makedirs(os.path.join(tmp, "nix-support"), exist_ok=True)
         with open(os.path.join(tmp, "nix-support", "install-manifest"), "wb") as f:
             f.write(text)
@@ -89,7 +139,9 @@ def build(rows, store, world=None):
         words = sorted({w for w in (perms[0].split(",") if perms else []) if w})
         if words:
             pkgs[ref]["license_perms"] = words
-    return {"format": INDEX_FORMAT, "world": sorted(world if world is not None else pkgs), "packages": pkgs}
+    for entry in pkgs.values():   # an edge to a package that had nothing left of its own is not an edge
+        entry["requires"] = [r for r in entry["requires"] if r in pkgs]
+    return {"format": INDEX_FORMAT, "world": sorted(w for w in (world if world is not None else pkgs) if w in pkgs), "packages": pkgs}
 
 
 def main(argv=None):
