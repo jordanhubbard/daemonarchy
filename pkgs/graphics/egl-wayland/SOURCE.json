@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/NVIDIA/egl-wayland/tar.gz/1.1.24",
+ "sha256": "4297ebcbe1476347519971c41be648e748aee0e2fdbff4a84bd3b52ef665dcab",
+ "strip_prefix": "egl-wayland-1.1.24",
+ "version": "1.1.24",
+ "license": "MIT",
+ "origin": "graphics/egl-wayland",
+ "patch_strip": 0,
+ "patches": [],
+ "bazel_archive": true,
+ "result_digest": "9fc4b1b067c9517385b616c6abe05e8e501867c28d0f04e435596a21e5e69676"
+}

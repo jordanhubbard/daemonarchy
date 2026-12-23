@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libxcvt-0.1.3.tar.xz",
+ "sha256": "a929998a8767de7dfa36d6da4751cdbeef34ed630714f2f4a767b351f2442e01",
+ "strip_prefix": "libxcvt-0.1.3",
+ "version": "0.1.3",
+ "license": "MIT",
+ "origin": "x11/libxcvt",
+ "patch_strip": 0,
+ "patches": [],
+ "bazel_archive": true,
+ "result_digest": "0c112571c8b85f0e82769c43b94c98b69f89492f1b7c1f41adb3752e4a9ad5f2"
+}

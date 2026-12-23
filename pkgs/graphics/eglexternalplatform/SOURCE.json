@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/NVIDIA/eglexternalplatform/tar.gz/1.2.1",
+ "sha256": "5089ceb054ca50c85837f015756a3d0f2f75cf2a98c9e5fbcbcfb8206137f76e",
+ "strip_prefix": "eglexternalplatform-1.2.1",
+ "version": "1.2.1",
+ "license": "MIT",
+ "origin": "graphics/eglexternalplatform",
+ "patch_strip": 0,
+ "patches": [],
+ "bazel_archive": true,
+ "result_digest": "4fef7eb4dbf921ef4841e8cba8790afae9862054bb52f20e45cd50b82c8a14c7"
+}
