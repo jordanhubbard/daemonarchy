@@ -67,4 +67,23 @@ struct AttachResult {
 // An unreachable farmd is retried for about three seconds.
 AttachResult attach_task(const FarmClient& c, const std::string& id, const AttachOptions& o = AttachOptions());
 
+// ---- helpers shared by farmctl and the make and pkg shims ----
+// Exit codes of a command that runs a job: 0 succeeded, 1 error, 3 back-pressure, 4 unreachable, 5 not found, 6 the job did not
+// succeed, 7 detached, 130 cancelled by interrupt.
+enum JobExit { kJobOk = 0, kJobError = 1, kJobBackPressure = 3, kJobUnreachable = 4, kJobNotFound = 5, kJobFailed = 6, kJobDetached = 7, kJobInterrupted = 130 };
+
+// FARMD_ENDPOINT, else this host's own socket (/var/run/farmd/farmd.sock or $FARMD_SOCKET) when present, else http://127.0.0.1:7391.
+std::string default_local_endpoint();
+// "^]", "ctrl-]" or one character; "none" disables. Returns false for anything else.
+bool parse_detach_key(const std::string& v, int* out);
+// Attach and print the way a command would: the detach and cancel notices and the final line on stderr, prefixed with prog.
+// With json the final task is printed on stdout instead. Returns a JobExit.
+int attach_job(const FarmClient& c, const std::string& id, const AttachOptions& o, const std::string& prog, bool json = false);
+// Submit a job and attach to it. The task id is printed on stderr first. A refusal returns kJobBackPressure/kJobError with the reason printed.
+int run_job(const FarmClient& c, const Json& spec, const std::string& key, const AttachOptions& o, const std::string& prog, bool json = false);
+// The id of the newest job carrying the label K=V (a still-running one first when prefer_active); "" when there is none.
+std::string last_job_id(const FarmClient& c, const std::string& label_kv, bool prefer_active = true);
+// Prints a failed reply the way every client does and returns the matching JobExit.
+int report_failure(const Reply& r, const std::string& prog, bool json = false);
+
 }  // namespace farmd

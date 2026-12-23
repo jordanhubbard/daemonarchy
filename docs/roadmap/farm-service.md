@@ -138,6 +138,22 @@ that listens on TCP is in open mode unless tokens are configured. Ordinary kinds
 (`nobody`); the root kinds `dinst-install` and `dinst-pkg` run as root, and `dinst-pkg` can be submitted by `wheel`. Not yet:
 a systemd unit for Linux hosts, running ordinary kinds as the submitting user, and the package that carries the script.
 
+## The make shim
+
+`system/farmd-cpp/make` (Bazel target `//system/farmd-cpp:make`) is the C++ form of the 1.7 `make` shim of
+[docs/make-pkg-shims.md](../make-pkg-shims.md): the same static target table (`all`, `check`, `package`, `clean`, `buildworld`,
+`installworld`, `buildkernel`, `installkernel`, `install`, `-jN`, `-k`, `DESTDIR`, `MAKEOBJDIRPREFIX`, `-n`; no Makefile is read,
+`-f` and `-V` are refused), but every step is a job on the host's farmd (`default_local_endpoint()`): a Bazel verb is a `bazel` job
+whose first argument is the current directory (Bazel finds the workspace from it), and the copies of `install*` are `mkdir -p` and
+`cp -R` jobs (shipped kinds `cp` and `mkdir`, whose patterns refuse an option-looking path). The shim blocks and streams the job's
+output; several targets, and the steps of one target, run in order and stop at the first failure (exit 2, as make does); a missing
+kernel target prints the same sentence as the shell shim and exits 1. Ctrl-C cancels the job and waits until farmd has settled it
+(exit 130); the detach key (Ctrl-], `--detach-key`) leaves it running (exit 7); `make attach [ID]` rejoins the job (the newest
+`origin=make` one without an ID). Jobs carry the labels `origin=make`, `make=TARGET`, `cwd=DIR`. The pkg shim uses the same helpers
+(`run_job`, `attach_job`, `last_job_id`, `default_local_endpoint`, `parse_detach_key`, `report_failure` in `client.hpp`). Not done:
+`/usr/bin/make` still ships the shell script (`overlay-1.7/usr/bin/make`, tested by `tests/make-pkg-shims.sh`); switching the
+`pkgs/core/shims` package to the binary is a separate change.
+
 ## Requirements as built
 
 | # | Requirement | Where |

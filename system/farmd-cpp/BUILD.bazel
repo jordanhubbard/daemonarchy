@@ -86,6 +86,14 @@ cc_binary(
     deps = [":farmd_core"],
 )
 
+# The thin make shim (docs/roadmap/local-jobs-through-farmd.md): installed as /usr/bin/make, it submits a Bazel job to the host's farmd.
+cc_binary(
+    name = "make",
+    srcs = ["make_shim.cpp"],
+    copts = COPTS,
+    deps = [":farmd_core"],
+)
+
 cc_binary(
     name = "farmctl",
     srcs = ["farmctl.cpp"],
@@ -174,6 +182,16 @@ cc_test(
     srcs = ["mdns_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     data = [":farmd", ":farmctl"],
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "make_shim_test",
+    srcs = ["make_shim_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = [":make"] + glob(["etc/kinds.d/*.json"]),
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],
