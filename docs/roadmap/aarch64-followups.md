@@ -17,3 +17,4 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1088 opus, speex, libexif, libxshmfence, openh264: aarch64 pending
 - #1098 libXcomposite, libXdamage, libXi, libXrandr, libXScrnSaver, libXtst, nspr (native), nss: aarch64 pending
 - egl-x11, egl-wayland2, xorg-server (nvidia-driver rdeps) and the mesa llvm-config fix (#1101): aarch64 pending (need the aarch64 LLVM dylib build; eglexternalplatform, egl-wayland and the x server libraries passed on aarch64 2026-12-23)
+- validation tier B1 (tests/sys kern, pmc, netinet, cddl: build-only, manual-tagged): aarch64 pending
