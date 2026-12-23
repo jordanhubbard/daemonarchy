@@ -1,0 +1,56 @@
+{
+  "description": "Validation tier batch B2 (MONO-001): the rest of tests/sys (B1 took kern, pmc, netinet, cddl and the top BUILD); docs/roadmap/validation-tier-import.md",
+  "drop_calls": [
+    "nix_package",
+    "fs_image"
+  ],
+  "prune_excluded_labels": true,
+  "select": [
+    "tests/sys",
+    "contrib/pjdfstest",
+    "contrib/netbsd-tests/fs/h_funcs.subr",
+    "contrib/netbsd-tests/fs/tmpfs/h_funcs.subr",
+    "contrib/netbsd-tests/fs/tmpfs/t_create.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_dots.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_exec.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_link.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_mkdir.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_mknod.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_mount.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_readdir.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_read_write.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_remove.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_rename.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_rmdir.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_setattr.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_sizes.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_sockets.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_statvfs.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_symlink.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_times.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_trail_slash.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_truncate.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_vnd.sh",
+    "contrib/netbsd-tests/fs/tmpfs/t_vnode_leak.sh",
+    "contrib/netbsd-tests/headers",
+    "contrib/netbsd-tests/kernel/kqueue/t_proc1.c",
+    "contrib/netbsd-tests/kernel/kqueue/t_proc3.c",
+    "contrib/netbsd-tests/kernel/kqueue/t_sig.c",
+    "contrib/netbsd-tests/kernel/kqueue/t_vnode.c"
+  ],
+  "skip": [
+    "tests/sys/BUILD.bazel",
+    "tests/sys/Makefile",
+    "tests/sys/Makefile.inc",
+    "tests/sys/kern",
+    "tests/sys/pmc",
+    "tests/sys/netinet",
+    "tests/sys/cddl"
+  ],
+  "replace_text": [
+    {
+      "from": "pkgs/core/libnetbsd",
+      "to": "pkgs/libc/libnetbsd"
+    }
+  ]
+}
