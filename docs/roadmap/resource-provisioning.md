@@ -103,6 +103,24 @@ mesh = { enabled = true, checkpoint = { resource = "ckpt_store" } }
 4. `farmctl resources plan | apply | status | destroy`, and a fleet page view.
 5. Example specs for a self-hosted object store, a cloud object store and a worker pool, kept as data files, not code, and labelled examples.
 
+## The object store is /usr/obj (operator, 2026-12-23)
+
+What the old system kept in `/usr/obj` is always an S3 object store, even when it is managed on the same host. A stand-alone host runs a
+light local S3 daemon; the question is what happens when more workers arrive. Direction, to be confirmed against the candidates on a worker:
+
+1. **Everything speaks S3 and nothing else.** farmd, Bazel's cache and the Nix cache take an endpoint, bucket and key files (the sink already
+   does). Which daemon serves them is a resource in the spec above, so the choice can change without touching code.
+2. **Choose a daemon whose single-node mode is its cluster mode with one member**, so growing is adding members and changing the layout, not
+   migrating. A daemon that only does single-drive, and distributed only by a fresh deployment, forces a copy later. Candidates to try on
+   FreeBSD: Garage (built for small self-hosted clusters, single-node works, nodes and zones are added afterwards) and SeaweedFS; MinIO is what
+   runs on the file server today and is fine as one store of many, but its single-drive mode does not grow in place.
+3. **Do not make the daemon federate.** The contents are content-addressed and rebuildable: a cache object is named by its digest and never
+   changes. So a second store can start empty and be filled by read-through (ask the local store, then the peers' stores, then the builder) and
+   write-back, and an S3-to-S3 mirror is always a valid migration. Federation is then a property of the client's list of stores, which farmd's
+   member table can supply, and any S3 daemon can take part.
+4. **Mutable state is the exception** (the mesh ledger, release records): one object per version, as the checkpoint sink already writes it, so
+   a lagging or partitioned store cannot overwrite a newer record.
+
 ## Not decided
 
 - Whether `update` is automatic when parameters change or always an explicit command.
