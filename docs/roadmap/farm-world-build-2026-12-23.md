@@ -50,7 +50,28 @@ share contained actions that were not yet in the cache). Remote cache hits were 
 9. **Utilization.** The 24-CPU worker averaged 16% CPU over run 1 against about 40% on the others; its share is the largest and had the shortest
    run, so most of that is idle time after it finished.
 
+## Rolling updates while the builds ran
+
+1. **Idle-install path (1.7.3 to 1.7.4, all seven workers).** `update push` queued 1.7.4 on every node; each drained, kept running its build task,
+   and, when that task ended, installed the release (`current -> releases/1.7.4`), restarted into it and accepted work again, unattended. The new
+   metrics were live on the first node that did (`msibsd`, `cxw`).
+2. **`--now` path (1.7.5 to 1.7.6, one amd64 and one aarch64 worker, each mid-build).** `farmctl fleet update --now` installed the release at
+   once. The build task kept its id and its Bazel process, the new farmd logged `task.adopted`, `farmd_tasks_adopted_total` read 1, and the command
+   checked that the number of running tasks was the same after the node came back (`running tasks before 1, after 1`). The first hop onto a
+   farmd that has the feature cannot use it: 1.7.4 predates `--now` and drains instead, so a farm adopts it with one idle-install hop.
+3. **Restart under load with the old farmd (1.7.3).** `service farmd restart` in the middle of a build re-adopted the task as well; only the
+   rc.d script's hung ssh session was wrong (finding 6).
+
+## A worker host lost during the run
+
+At 12:45 the Mac that hosts two of the aarch64 VMs (`cxw` and `cxw2`) fell off the network (ssh timed out; ping 50% loss at 370 ms), taking both
+workers and their tunnels. Nothing in the static-partition driver reacts: `farm.py` waits on the lost worker's `done` file over ssh and keeps
+waiting, so one lost worker stalls the whole run, and the share it held is not built elsewhere. This is the gap the mesh and `fleet submit --retries`
+close (the lost task is resubmitted on another worker of the same ABI); `farm.py` is not on that path yet, and moving the world build onto supervised
+jobs is the next step.
+
 ## Run 2: `fill`, cache ignored on read
 
 Six workers (the seventh was draining for its update), 2,592 targets per ABI, started at 11:51 on the merge of the fixes above (`08b0360ffa`).
-Results are added here when it ends.
+`msibsd` and `cxw` finished and updated themselves; `macdaemon`, `freebsd`, `lyf`, `yowza` were still building after an hour, `cxw2` was lost with its host.
+The per-worker results are in the report file the driver writes when the last share ends, which has not happened yet.
