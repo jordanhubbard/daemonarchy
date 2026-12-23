@@ -338,3 +338,32 @@ Ports carry `LICENSE_PERMS` words into the package metadata (`license_perms`: `p
 - **`no-pkg-sell` / `no-dist-sell`.** Packed (they may be mirrored free) and marked: `license.no_sell` in the set manifest and `"no_sell": true` on the `apps.json` entry, so release metadata shows what must not be sold.
 - **The installer.** It reads `license.withheld` from the verified set manifest: the plan carries a warning that names the packages ("NOT on this medium ... fetch them from your own source after the install"), and `fetch-set` logs it and emits `@@withheld {"schema":"daemonarchy/install-withheld@1","packages":[...]}`. The user then fetches them with `pkg install` from their own source (for NVIDIA, the blobs are fetched at build time or by the user, as in 1.6).
 - **What this does not reach.** The shared build cache (bazel-remote, MinIO) and any public Nix cache are published by tools outside this repository: they must filter with `mkdist.py restricted` (or the unified index's `no_redistribute` list, `build/nix/index.py`). Not done here.
+
+## Distribution builds: base and desktop sets from //:world (2026-12-22)
+
+`//build/nix/world:base_set` and `:desktop_set` (`dist_set` over every //:world component, plus `farmd_install`, `shims_install`
+and `//pkgs/core/etc:etc_install`) are built as farmd `bazel-big` jobs on the amd64 builder. Components that cannot be built for
+amd64 (45: the arm SoC drivers and `lib_libclang_rt_asan_dynamic`) are listed in `build/nix/world/incompat.bzl`; the aarch64 list
+is empty until the aarch64 build has been run.
+
+Contents (amd64): 2027 packages, 13 878 installed files, about 295 MB compressed dist, 551 MB store, 982 MB unpacked. Both sets are
+identical in content, because the extra roots of `desktop` are ports that are not built yet. No restricted (NVIDIA) package is in
+either set, so `license_perms` has nothing to withhold today; mkdist still would.
+
+Manifest roots missing from both: the three `bazel://` ref names that differ from the `_install` targets (their content is in the
+set), and the ports git, curl, lua54, ca_root_nss, sudo, bash, nix, tmux and jq. Missing from `desktop` as well: chromium, quickshell,
+hyprland, aquamarine, aether, owe, omarchy, udiskie, python3, ia-writer-fonts, the NVIDIA driver/kmod/libs/DRM and the
+gpu/wifi firmware and brcmfmac kmods.
+
+Blockers found by installing the real media:
+
+- 33 pairs of //:world components install the same paths (legacy taxonomy duplicates such as `share-*` and `pkgs-core-data-share_*`,
+  `contrib-libedit` and `lib-libedit`); 1306 paths collide and 669 of them have different bytes. `mkindex` keeps the first owner and
+  lists them in the index (`conflicts`) and the log. They must be fixed at the source.
+- //:world has no `/etc` defaults (master.passwd, group, shells): `etc_install` supplies them.
+- //:world has no boot loader (`boot/loader.efi`, `boot/lua/*`, `boot/defaults`): the kernel is there, but the installed system stops at
+  the loader prompt (`cannot open /boot/lua/loader.lua`). The `stand` import is the blocker for a bootable base set.
+
+End to end on the real amd64 base media (amd64-freebsd worker, root farmd): install job cancelled after 4 steps (during `unpack-set`,
+exit 3), resumed (attempt 2), `install --check` OK (13 878 of 13 878 files present with their modes). Boot under OVMF/TCG reached the
+loader and failed on the missing loader files, as above.

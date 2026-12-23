@@ -16,6 +16,7 @@ load("//build/nix/world:comp_generated.bzl", COMP_GENERATED = "COMPONENTS")
 load("//build/nix/world:components.bzl", "nix_components")
 load("//build/nix/world:install.bzl", "nix_world_index")
 load("//build/dist:defs.bzl", "dist_set")
+load("//build/nix/world:incompat.bzl", "INCOMPATIBLE")
 
 exports_files([
     "builder.sh",
@@ -192,3 +193,31 @@ dist_set(
         "//build/nix/world:system_visual",
     ],
 )
+
+# The distribution sets from //:world and the manifests (docs/roadmap/nix-installer.md, "Distribution builds"): every component of the world,
+# the installer, dnix/pkg, farmd with its kinds and the make shim, packed by the manifest's closure (build/closure/mkdist.py). The manifest's
+# port: roots have no package yet, so the sets are partial and the report names what is missing. Packages whose LICENSE_PERMS forbid
+# redistribution are left out. Build under --config=freebsd; unsigned (signing is the release step).
+[
+    dist_set(
+        name = name + "_set",
+        abi = select({
+            "@platforms//cpu:aarch64": "freebsd16.0-aarch64",
+            "//conditions:default": "freebsd16.0-amd64",
+        }),
+        arch = select({
+            "@platforms//cpu:aarch64": "aarch64",
+            "//conditions:default": "amd64",
+        }),
+        manifest = name,
+        pkgs = select({
+            "@platforms//cpu:aarch64": [":" + n for n in _NAMES if n not in INCOMPATIBLE["aarch64"]],
+            "//conditions:default": [":" + n for n in _NAMES if n not in INCOMPATIBLE["amd64"]],
+        }) + [
+            "//pkgs/core/farmd:farmd_install",
+            "//pkgs/core/shims:shims_install",
+            "//pkgs/core/etc:etc_install",
+        ],
+    )
+    for name in ["base", "desktop"]
+]

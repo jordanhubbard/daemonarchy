@@ -1,3 +1,5 @@
+load("//build/nix/world:install.bzl", "nix_install")
+
 # Single files the data package (//pkgs/core/data) installs: the BSD.*.dist files of mtree/Makefile, gss-krb5/mech and root/dot.k5login.
 exports_files(
     glob(["mtree/*.dist"]) + ["gss-krb5/mech", "root/dot.k5login"],
@@ -31,5 +33,23 @@ filegroup(
 filegroup(
     name = "root",
     srcs = glob(["root/*"]),
+    visibility = ["//visibility:public"],
+)
+
+# The default /etc files a system needs before the first boot (pwd_mkdb reads master.passwd when the installer makes the account
+# database). They are not part of any //:world component, so the distribution sets add this package.
+nix_install(
+    name = "etc_install",
+    files = {
+        "group": "etc:644",
+        "master.passwd": "etc:600",
+        "shells": "etc:644",
+    },
+    pname = "etc-defaults",
+    system = select({
+        "@platforms//cpu:aarch64": "aarch64-freebsd",
+        "//conditions:default": "x86_64-freebsd",
+    }),
+    version = "1.7.0-dev",
     visibility = ["//visibility:public"],
 )
