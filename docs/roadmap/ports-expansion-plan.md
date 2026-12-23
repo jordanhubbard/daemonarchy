@@ -170,7 +170,7 @@ Total 104 origins.
 
 ## Changes while importing
 
-- Batch 1: `lang/gawk` (the source is a `.tar.lz`; the fetcher has no lzip reader), `devel/libunwind` (three patches and an LLVM libunwind already in base) and `devel/protobuf-c` (needs `devel/protobuf` checked) moved to a later batch. `databases/lmdb0` and `devel/boost-libs` were already native under their origin and were counted twice by the first ranking.
+- Batch 1 imported 11 of 16: `dns/libidn2` waits for `devel/libunistring`, which is a converted `port()` rule (`:pkg`) that an `upstream_build` cannot depend on; it moves to the batch that converts libunistring natively. `lang/gawk` (the source is a `.tar.lz`; the fetcher has no lzip reader), `devel/libunwind` (three patches and an LLVM libunwind already in base) and `devel/protobuf-c` (needs `devel/protobuf` checked) moved to a later batch. `databases/lmdb0` and `devel/boost-libs` were already native under their origin and were counted twice by the first ranking.
 
 ## Procedure per batch
 
