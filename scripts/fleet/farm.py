@@ -204,13 +204,16 @@ touch %s/done
 def submit_farmd(cfg, worker, rundir, run_id):
     """Run run.sh through the worker's farmd (queued with back-pressure, cancellable) when the worker has a "farmd"
     endpoint (e.g. http://127.0.0.1:17391 through an ssh tunnel). Returns False to fall back to the ssh path: no
-    endpoint, farmd unreachable (farmctl exit 4) or refusing work (exit 3). run.sh always ends by touching "done", so
-    a task that ran at all is finished once farmctl returns."""
+    endpoint, farmd unreachable (farmctl exit 4) or refusing work (exit 3). run.sh always ends by touching "done",
+    which the caller polls."""
     endpoint = worker.get("farmd")
     if not endpoint:
         return False
+    # No --wait: a blocking connection to farmd would drop when farmd restarts (an update, a rolling restart), and the driver would
+    # read that as "farmd unavailable" while the task, re-adopted by the new farmd, goes on. The caller polls run.sh's "done" file, so
+    # nothing here needs to outlive a restart. The key makes a repeated submit of the same run on the same worker the same task.
     cmd = [cfg.get("farmctl", "farmctl"), "--endpoint", endpoint, "task", "submit", "--label", "farm.run=" + run_id,
-           "--wait", "sh", "cd %s && exec sh run.sh" % rundir]
+           "--key", "farm-%s-%s" % (run_id, worker["name"]), "sh", "cd %s && exec sh run.sh" % rundir]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode in (3, 4):
         print("%s: farmd unavailable (exit %d), using ssh" % (worker["name"], r.returncode), file=sys.stderr)
