@@ -45,3 +45,53 @@ nix_pkg(
         "//conditions:default": "x86_64-freebsd",
     }),
 )
+
+# The Linux package: the same daemon, launcher, client and kinds, with the systemd unit instead of rc.d. The unit is the one
+# etc/farmd-local-setup.sh writes (so the two cannot drift): @FARMD_DIR@ is /usr/lib/farmd. State is /var/lib/farmd; a sysusers.d
+# entry makes sure the socket's group (wheel) exists; the unit is enabled through the multi-user.target.wants link.
+genrule(
+    name = "farmd_unit",
+    srcs = ["//system/farmd-cpp:etc/farmd-system.service"],
+    outs = ["farmd.service"],
+    cmd = "sed -e 's|@FARMD_DIR@|/usr/lib/farmd|g' $(SRCS) > $@",
+)
+
+daemonarchy_pkg(
+    name = "farmd_linux_pkg",
+    aliases = ["farmd-linux"],
+    files = {
+        "//system/farmd-cpp:farmd": "usr/lib/farmd/bin:0555",
+        "//system/farmd-cpp:etc/farmd-run": "usr/lib/farmd/bin:0555",
+        "//system/farmd-cpp:farmctl": "usr/bin:0555",
+        "//system/farmd-cpp:etc/kinds.d/bazel.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/kinds.d/cp.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/kinds.d/dinst-install.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/kinds.d/dinst-pkg.json": "usr/share/farmd/kinds.d:0444",
+        "//system/farmd-cpp:etc/farmd.linux.json": "etc/farmd:0444",
+        "//system/farmd-cpp:etc/farmd.sysusers.conf": "usr/lib/sysusers.d:0444",
+        ":farmd_unit": "etc/systemd/system:0444",
+    },
+    man = ["//system/farmd-cpp:man/farmd.8"],
+    origin = "system/farmd-cpp",
+    owner = "package-engine",
+    pname = "farmd-linux",
+    renames = {
+        "farmd.linux.json": "farmd.json",
+        "farmd.sysusers.conf": "farmd.conf",
+    },
+    stratum = "system",
+    symlinks = [
+        "usr/bin/farmc:farmctl",
+        "etc/systemd/system/multi-user.target.wants/farmd.service:../farmd.service",
+    ],
+    version = "1.7.0-dev",
+)
+
+nix_pkg(
+    name = "farmd_linux_nix",
+    pkg = ":farmd_linux_pkg",
+    system = select({
+        "@platforms//cpu:aarch64": "aarch64-linux",
+        "//conditions:default": "x86_64-linux",
+    }),
+)
