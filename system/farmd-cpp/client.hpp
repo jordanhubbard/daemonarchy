@@ -34,6 +34,7 @@ class FarmClient {
   Reply get(const std::string& id) const { return call("GET", "/v1/tasks/" + id); }
   Reply list(const std::string& state = "", const std::string& label = "", int limit = 200) const;
   Reply cancel(const std::string& id) const { return call("POST", "/v1/tasks/" + id + "/cancel"); }
+  Reply heartbeat(const std::string& id) const { return call("POST", "/v1/tasks/" + id + "/heartbeat"); }   // renew the task's lease
   Reply remove(const std::string& id) const { return call("DELETE", "/v1/tasks/" + id); }
   Reply logs(const std::string& id, long long offset = 0) const;  // body in Reply::raw, total size in X-Farmd-Log-Size
   Reply status() const { return call("GET", "/v1/status"); }
