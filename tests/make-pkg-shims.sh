@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-# The 1.7 make and pkg shims (overlay-1.7/): every command maps onto exactly one recorded
+# The 1.7 pkg shim (overlay-1.7/; the make shim is C++ and has its own test): every command maps onto exactly one recorded
 # Bazel or Nix argv. Mock bazel, nix-env, nix-store, nix-collect-garbage and nix-channel on
 # PATH record their argv; a fixture profile and workspace live in a temp dir. No network, no root.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
-make_shim=$here/overlay-1.7/usr/bin/make
 pkg_shim=$here/overlay-1.7/usr/sbin/pkg
 gen=$here/scripts/gen-pkg-names.py
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-sh -n "$make_shim"; sh -n "$pkg_shim"
+sh -n "$pkg_shim"
 mkdir "$work/bin"
 for m in bazel nix-env nix-store nix-collect-garbage nix-channel; do
 	cat >"$work/bin/$m" <<EOF2
@@ -48,58 +47,7 @@ refuse() {
 	[ ! -s "$work/log" ] || fail "$* ran something: $(cat "$work/log")"
 }
 
-# ---- make: a src tree and a ports tree
-src=$work/src; ports=$work/ports
-mkdir -p "$src/bin/ls" "$src/nix/bin_ls/files/bin" "$src/bazel-bin/world/usr/src/amd64.amd64/bin/ls" "$src/bazel-bin/nix/bin_ls/files/bin"
-touch "$src/MODULE.bazel" "$src/bazel-bin/world/usr/src/amd64.amd64/bin/ls/ls" "$src/bazel-bin/nix/bin_ls/files/bin/ls"
-mkdir -p "$ports/bazel" "$ports/devel/libffi" "$ports/bazel-bin/devel/libffi/pkg.root/usr/local/lib"
-touch "$ports/MODULE.bazel" "$ports/bazel/ports.list" "$ports/bazel-bin/devel/libffi/pkg.root/usr/local/lib/libffi.so"
-
-cd "$src"
-expect "bazel build //:world" "$make_shim" buildworld
-expect "bazel build //:world" "$make_shim" world
-expect "bazel build --jobs=8 //:world" "$make_shim" -j8 buildworld
-expect "bazel build --jobs=4 --keep_going //:world" "$make_shim" -j 4 -k buildworld
-expect "bazel build --symlink_prefix=$work/obj/bazel- //:world" "$make_shim" buildworld MAKEOBJDIRPREFIX="$work/obj"
-expect "" "$make_shim" installworld DESTDIR="$work/root"
-[ -f "$work/root/usr/src/amd64.amd64/bin/ls/ls" ] || fail "installworld did not copy bazel-bin/world onto DESTDIR"
-expect "bazel clean" "$make_shim" clean
-expect "bazel clean --expunge" "$make_shim" cleandir
-expect "" "$make_shim" obj depend
-# a kernel target that does not exist is a message, one that does is one build
-: >"$work/log"
-if "$make_shim" buildkernel 2>"$work/err"; then fail "buildkernel without a kernel target succeeded"; fi
-grep -q "no kernel target" "$work/err" || fail "buildkernel message"
-[ "$(cat "$work/log")" = "bazel query //sys:kernel" ] || fail "buildkernel only queries: $(cat "$work/log")"
-KERNEL_RC=0 expect "bazel query //sys:kernel
-bazel build //sys:kernel" "$make_shim" buildkernel
-# -n prints the command and runs nothing
-[ "$("$make_shim" -n buildworld)" = "bazel build //:world" ] || fail "-n output"
-# unknown targets, options and variable evaluation
-refuse "$make_shim" frobnicate
-refuse "$make_shim" -V CFLAGS
-refuse "$make_shim" -f Makefile.other all
-"$make_shim" buildworld CC=cc 2>&1 | grep -q "CC: variable ignored" || fail "unmapped variable is not said"
-
-# a component directory of src
-cd "$src/bin/ls"
-expect "bazel build :all" "$make_shim"
-expect "bazel build :all" "$make_shim" all
-expect "bazel build :all
-bazel clean" "$make_shim" all clean
-expect "bazel test :all" "$make_shim" check
-expect "bazel build //nix:bin_ls" "$make_shim" install DESTDIR="$work/ls-root"
-[ -f "$work/ls-root/bin/ls" ] || fail "install did not copy the nix_install files"
-expect "bazel build :all" "$make_shim" -C "$src/bin/ls"
-cd "$src"
-expect "bazel build :all" "$make_shim" -C bin/ls all
-refuse "$make_shim" install
-
-# a port directory
-cd "$ports/devel/libffi"
-expect "bazel build :pkg" "$make_shim" package
-expect "bazel build :pkg" "$make_shim" install DESTDIR="$work/port-root"
-[ -f "$work/port-root/usr/local/lib/libffi.so" ] || fail "port install did not copy pkg.root"
+# ---- make: now the C++ shim over farmd (system/farmd-cpp/make_shim.cpp), tested by //system/farmd-cpp:make_shim_test
 cd "$work"
 
 # ---- pkg
@@ -173,4 +121,4 @@ printf 'f 0555 0555 usr/bin/x\n' >"$b/install.list"
 printf 'x-0  %s\n' "$b" >"$work/outpaths"
 [ "$("$pkg_shim" which /usr/bin/x)" = "/usr/bin/x was installed by package x-0" ] || fail "which via install.list"
 
-echo "ok: make and pkg shims"
+echo "ok: pkg shim"

@@ -212,6 +212,46 @@ TEST(dry_run_prints_the_commands_and_unknown_things_are_make_errors) {
   CHECK_EQ(n.count(), size_t(0));
 }
 
+// The table of docs/make-pkg-shims.md, ported from tests/make-pkg-shims.sh: each command line is exactly one Bazel (or copy) operation.
+TEST(the_documented_table_maps_each_command_to_exactly_one_operation) {
+  Node n;
+  TmpDir td;
+  std::string src = td.path + "/src", ports = td.path + "/ports", out;
+  CHECK_EQ(run("mkdir -p " + src + "/bin/ls " + ports + "/bazel " + ports + "/devel/libffi && touch " + src + "/MODULE.bazel " + ports + "/MODULE.bazel " + ports + "/bazel/ports.list", &out), 0);
+  auto in = [&](const std::string& dir, const std::string& args) { Tree t0; return "cd " + dir + " && env FARMD_ENDPOINT=" + n.url + " " + std::string(std::getenv("PWD")) + "/" + kMake + " " + args; };
+  auto dry = [&](const std::string& dir, const std::string& args) { std::string o; int rc = run(in(dir, "-n " + args), &o); return std::make_pair(rc, o); };
+  auto is = [&](const std::string& dir, const std::string& args, const std::string& want) { auto r = dry(dir, args); CHECK_EQ(r.first, 0); if (r.second != want) fprintf(stderr, "make %s\n got:  %s want: %s", args.c_str(), r.second.c_str(), want.c_str()); CHECK_EQ(r.second, want); };
+  is(src, "buildworld", "bazel build //:world\n");
+  is(src, "world", "bazel build //:world\n");
+  is(src, "-j8 buildworld", "bazel build --jobs=8 //:world\n");
+  is(src, "-j 4 -k buildworld", "bazel build --jobs=4 --keep_going //:world\n");
+  is(src, "buildworld MAKEOBJDIRPREFIX=/obj", "bazel build --symlink_prefix=/obj/bazel- //:world\n");
+  is(src, "installworld DESTDIR=/root", "mkdir -p /root\ncp -R " + src + "/bazel-bin/world/. /root/\n");
+  is(src, "installworld DESTDIR=/root MAKEOBJDIRPREFIX=/obj", "mkdir -p /root\ncp -R /obj/bazel-bin/world/. /root/\n");
+  is(src, "installkernel DESTDIR=/k", "bazel query //sys:kernel\nmkdir -p /k/boot/kernel\ncp -R " + src + "/bazel-bin/sys/kernel/. /k/boot/kernel/\n");
+  is(src, "clean", "bazel clean\n");
+  is(src, "cleandir", "bazel clean --expunge\n");
+  is(src, "distclean", "bazel clean --expunge\n");
+  is(src, "obj depend cleandepend", "make: obj: nothing to do under Bazel\nmake: depend: nothing to do under Bazel\nmake: cleandepend: nothing to do under Bazel\n");   // said on stderr
+  is(src + "/bin/ls", "", "bazel build :all\n");
+  is(src + "/bin/ls", "all", "bazel build :all\n");
+  is(src + "/bin/ls", "all clean", "bazel build :all\nbazel clean\n");
+  is(src + "/bin/ls", "check", "bazel test :all\n");
+  is(src + "/bin/ls", "test", "bazel test :all\n");
+  is(src + "/bin/ls", "install DESTDIR=/lsroot", "bazel build //nix:bin_ls\nmkdir -p /lsroot\ncp -R " + src + "/bazel-bin/nix/bin_ls/files/. /lsroot/\n");
+  is(src, "-C bin/ls all", "bazel build :all\n");                          // -C, relative
+  is(src, "-C " + src + "/bin/ls", "bazel build :all\n");                 // -C, absolute
+  is(ports + "/devel/libffi", "package", "bazel build :pkg\n");
+  is(ports + "/devel/libffi", "install DESTDIR=/proot", "bazel build :pkg\nmkdir -p /proot\ncp -R " + ports + "/bazel-bin/devel/libffi/pkg.root/. /proot/\n");
+  // refused: install outside a component, unknown targets and options, -V and -f; an unmapped variable is said and ignored
+  CHECK_EQ(dry(src, "install").first, 1);
+  for (const char* bad : {"frobnicate", "-V CFLAGS", "-f Makefile.other all", "--bogus"}) CHECK_EQ(dry(src, bad).first, 2);
+  auto v = dry(src, "buildworld CC=cc");
+  CHECK_EQ(v.first, 0);
+  CHECK(v.second.find("CC: variable ignored") != std::string::npos);
+  CHECK_EQ(n.count(), size_t(0));                                           // a dry run submits nothing
+}
+
 TEST(a_missing_kernel_target_is_reported_and_exits_1) {
   Node n;
   Tree t;
