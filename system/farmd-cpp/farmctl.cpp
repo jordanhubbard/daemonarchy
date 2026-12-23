@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // farmctl: command line client for farmd (also installed as farmc). Minimal verb set: submit, wait, logs, cancel, status.
+#include <poll.h>
 #include <signal.h>
+#include <termios.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -31,7 +33,7 @@ using namespace farmd;
 
 namespace {
 
-enum Exit { kOk = 0, kError = 1, kUsage = 2, kBackPressure = 3, kUnreachable = 4, kNotFound = 5, kTaskFailed = 6 };
+enum Exit { kOk = 0, kError = 1, kUsage = 2, kBackPressure = 3, kUnreachable = 4, kNotFound = 5, kTaskFailed = 6, kDetached = 7, kInterrupted = 130 };
 
 const char* kUsageText =
     "usage: farmctl [--endpoint URL] [--token-file FILE] [--ca-file FILE] [--client-cert FILE] [--client-key FILE] [--insecure] [--json] [--timeout S] COMMAND\n"
@@ -39,6 +41,10 @@ const char* kUsageText =
     "commands:\n"
     "  task submit KIND [ARG...]  (put -- before args that start with a dash)\n"
     "                         options: [--priority N] [--label K=V]... [--key IDEMPOTENCY_KEY] [--wait]\n"
+    "  task run KIND [ARG...] submit and stream the output like a command run on this terminal (same options as submit)\n"
+    "  task attach ID         replay the persisted log and follow it; works again after a detach, or from another terminal\n"
+    "                         run/attach: Ctrl-C cancels the job, waits until farmd has settled it, exits 130; the detach key (default Ctrl-])\n"
+    "                         or SIGHUP leaves the job running and exits 7; [--detach-key ^X|none] [--cancel-timeout S]\n"
     "  task get ID            show one task\n"
     "  task list [--state S] [--label K=V] [--limit N]\n"
     "  task wait ID           block until the task is finished\n"
@@ -59,6 +65,7 @@ const char* kUsageText =
     "  fleet submit [--arch amd64|aarch64] [--exclude WORKER]... [--worker NAME] [--min-disk-gib N] KIND [ARG...]\n"
     "                         places the task on the least loaded registry worker (free slots, then cpu, then mem; skips draining, unreachable,\n"
     "                         full or low-disk workers, default under 20 GiB); prints the worker and the task id; --worker NAME overrides;\n"
+    "                         --attach streams the output as task run does; fleet attach ID [--worker NAME] finds the worker that has the job\n"
     "                         also takes --priority, --label, --key and --wait as task submit does\n"
     "  fleet status|serve     all workers of a registry: table, or a web page (serve --listen HOST:PORT [--controls])\n"
     "                         --discover adds the nodes found over mDNS (--seconds S, default 2) to, or stands in for, the registry\n"
@@ -68,7 +75,7 @@ const char* kUsageText =
     "tls:      https:// endpoints verify the server against --ca-file (FARMD_CA_FILE) or the system store; --client-cert and\n"
     "          --client-key (FARMD_CLIENT_CERT, FARMD_CLIENT_KEY) answer mutual TLS; --insecure (FARMD_TLS_INSECURE=1) skips verification\n"
     "token:    the file named by --token-file or FARMD_TOKEN_FILE; none for an open farm\n"
-    "exit codes: 0 ok, 1 error, 2 usage, 3 back-pressure (429/503), 4 unreachable, 5 not found, 6 task did not succeed\n";
+    "exit codes: 0 ok, 1 error, 2 usage, 3 back-pressure (429/503), 4 unreachable, 5 not found, 6 task did not succeed, 7 detached, 130 cancelled by interrupt\n";
 
 bool g_json = false;
 
@@ -123,6 +130,114 @@ int wait_task(const FarmClient& c, const std::string& id, int poll_ms, bool foll
       return st == "succeeded" ? kOk : kTaskFailed;
     }
     usleep(poll_ms * 1000);
+  }
+}
+
+// ---- attach: stream a job's persisted log like an interactive command ----
+volatile sig_atomic_t g_attach_sig = 0;   // SIGINT/SIGTERM: cancel and wait; SIGHUP: detach
+void on_attach_sig(int s) { if (g_attach_sig != SIGINT && g_attach_sig != SIGTERM) g_attach_sig = s; }
+
+struct AttachOpts {
+  int detach_key = 0x1d;       // Ctrl-]; 0 disables
+  double cancel_timeout = 60;  // seconds to wait for farmd to settle a cancellation
+  int poll_ms = 200;
+};
+
+// "^]", "ctrl-]" or one character; "none" disables the key.
+bool parse_detach_key(const std::string& v, int* out) {
+  if (v == "none" || v.empty()) { *out = 0; return true; }
+  std::string t = v;
+  if (t.size() > 5 && t.compare(0, 5, "ctrl-") == 0) t = "^" + t.substr(5);
+  if (t.size() == 2 && t[0] == '^') { *out = static_cast<unsigned char>(t[1]) & 0x1f; return *out != 0; }
+  if (t.size() == 1) { *out = static_cast<unsigned char>(t[0]); return true; }
+  return false;
+}
+
+struct TtyGuard {
+  bool active = false;
+  struct termios saved;
+  explicit TtyGuard(bool want) {
+    if (want && isatty(0) && tcgetattr(0, &saved) == 0) {
+      struct termios raw = saved;
+      raw.c_lflag &= ~static_cast<tcflag_t>(ICANON | ECHO);   // ISIG stays on: Ctrl-C is still SIGINT
+      raw.c_cc[VMIN] = 0; raw.c_cc[VTIME] = 0;
+      active = tcsetattr(0, TCSANOW, &raw) == 0;
+    }
+  }
+  ~TtyGuard() { if (active) tcsetattr(0, TCSANOW, &saved); }
+};
+
+void emit_log(const FarmClient& c, const std::string& id, long long* off) {
+  for (int i = 0; i < 64; i++) {
+    Reply l = c.logs(id, *off);
+    if (!l.ok() || l.raw.empty()) return;
+    fwrite(l.raw.data(), 1, l.raw.size(), stdout);
+    *off += static_cast<long long>(l.raw.size());
+    fflush(stdout);
+  }
+}
+
+int finish_attach(const Json& t, int code) {
+  if (g_json) printf("%s\n", t.dump().c_str());
+  else {
+    fprintf(stderr, "farmctl: %s %s", t.get("id").str().c_str(), t.get("state").str().c_str());
+    if (t.has("exit_code") && !t.get("exit_code").is_null()) fprintf(stderr, " (exit %lld)", t.get("exit_code").as_int());
+    fprintf(stderr, "\n");
+  }
+  return code;
+}
+
+// Replays the whole persisted log, then follows it. Ctrl-C (SIGINT, SIGTERM) sends a cancel at once, waits until farmd has
+// settled the task, then exits 130. The detach key or SIGHUP leaves the job running and exits 7; `attach` again to rejoin.
+int attach_task(const FarmClient& c, const std::string& id, const AttachOpts& o) {
+  g_attach_sig = 0;
+  struct sigaction sa, oint, oterm, ohup;
+  sa.sa_handler = on_attach_sig; sigemptyset(&sa.sa_mask); sa.sa_flags = 0;
+  sigaction(SIGINT, &sa, &oint); sigaction(SIGTERM, &sa, &oterm); sigaction(SIGHUP, &sa, &ohup);
+  struct Restore { struct sigaction *a, *b, *h; ~Restore() { sigaction(SIGINT, a, nullptr); sigaction(SIGTERM, b, nullptr); sigaction(SIGHUP, h, nullptr); } } restore{&oint, &oterm, &ohup};
+  TtyGuard tty(o.detach_key != 0);
+  long long off = 0;
+  int bad = 0;
+  bool cancelling = false;
+  double cancel_deadline = 0;
+  auto now = [] { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
+  for (;;) {
+    if (!cancelling && g_attach_sig == SIGHUP) { fprintf(stderr, "\nfarmctl: detached, %s keeps running (farmctl task attach %s)\n", id.c_str(), id.c_str()); return kDetached; }
+    if (!cancelling && (g_attach_sig == SIGINT || g_attach_sig == SIGTERM)) {
+      fprintf(stderr, "\nfarmctl: cancelling %s ...\n", id.c_str());
+      Reply cr = c.cancel(id);                      // immediately; a 409 means it already finished
+      if (cr.unreachable()) return fail(cr);
+      cancelling = true;
+      cancel_deadline = now() + o.cancel_timeout;
+    }
+    if (tty.active && !cancelling) {
+      char buf[32];
+      ssize_t n = read(0, buf, sizeof buf);
+      for (ssize_t i = 0; i < n; i++)
+        if (static_cast<unsigned char>(buf[i]) == o.detach_key) {
+          fprintf(stderr, "\r\nfarmctl: detached, %s keeps running (farmctl task attach %s)\r\n", id.c_str(), id.c_str());
+          return kDetached;
+        }
+    }
+    Reply r = c.get(id);
+    if (!r.ok()) {
+      if (r.unreachable() && ++bad < 15) { usleep(200 * 1000); continue; }   // a restarting farmd is not the end of the job
+      return fail(r);
+    }
+    bad = 0;
+    emit_log(c, id, &off);
+    std::string st = r.body.get("state").str();
+    if (is_terminal_state(st)) {
+      emit_log(c, id, &off);
+      int code = st == "succeeded" ? kOk : (st == "cancelled" && cancelling ? kInterrupted : kTaskFailed);
+      return finish_attach(r.body, code);
+    }
+    if (cancelling && now() > cancel_deadline) {
+      fprintf(stderr, "farmctl: %s is still %s %g s after the cancel request; leaving it\n", id.c_str(), st.c_str(), o.cancel_timeout);
+      return kError;
+    }
+    struct pollfd p; p.fd = 0; p.events = POLLIN; p.revents = 0;
+    if (tty.active && !cancelling) poll(&p, 1, o.poll_ms); else if (cancelling) usleep(100 * 1000); else usleep(o.poll_ms * 1000);
   }
 }
 
@@ -383,6 +498,8 @@ int main(int argc, char** argv) {
   bool opts_done = false, tls_set = false;
   TlsClientOptions tlso = TlsClientOptions::from_env();
   PlaceOptions place;
+  AttachOpts ao;
+  bool attach = false;
   std::string pin_worker;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -401,6 +518,9 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--insecure") { tlso.insecure = true; tls_set = true; }
     else if (!opts_done && a == "--timeout") { std::string t; val(&t); timeout = atoi(t.c_str()); }
     else if (!opts_done && a == "--registry") val(&registry);
+    else if (!opts_done && a == "--attach") attach = true;
+    else if (!opts_done && a == "--detach-key") { std::string t; val(&t); if (!parse_detach_key(t, &ao.detach_key)) { fprintf(stderr, "farmctl: --detach-key wants ^X, ctrl-X, one character or none\n"); return kUsage; } }
+    else if (!opts_done && a == "--cancel-timeout") { std::string t; val(&t); ao.cancel_timeout = atof(t.c_str()); }
     else if (!opts_done && a == "--arch") val(&place.arch);
     else if (!opts_done && a == "--exclude") { std::string t; val(&t); place.exclude.push_back(t); }
     else if (!opts_done && a == "--worker") val(&pin_worker);
@@ -493,6 +613,20 @@ int main(int argc, char** argv) {
     }
     Fleet fleet;
     std::string ferr;
+    if (pos.size() == 3 && pos[1] == "attach") {
+      if (!registry.empty() && !fleet.load(registry, &ferr)) { fprintf(stderr, "farmctl: registry: %s\n", ferr.c_str()); return kUsage; }
+      if (registry.empty()) { fprintf(stderr, "farmctl: registry: none given (--registry FILE)\n"); return kUsage; }
+      for (const auto& w : fleet.workers()) {
+        if (!pin_worker.empty() && w.name != pin_worker) continue;
+        FarmClient wc(w.endpoint, w.token_file.empty() ? "" : read_token(w.token_file), timeout);
+        Reply g = wc.get(pos[2]);
+        if (!g.ok()) continue;                 // not this worker (404) or it is down; look at the next
+        fprintf(stderr, "farmctl: %s on %s\n", pos[2].c_str(), w.name.c_str());
+        return attach_task(wc, pos[2], ao);
+      }
+      fprintf(stderr, "farmctl: no worker of the registry knows task %s\n", pos[2].c_str());
+      return kNotFound;
+    }
     if (pos.size() >= 3 && pos[1] == "submit") {
       if (!registry.empty() && !fleet.load(registry, &ferr)) { fprintf(stderr, "farmctl: registry: %s\n", ferr.c_str()); return kUsage; }
       if (registry.empty() && !discover) { fprintf(stderr, "farmctl: registry: none given (--registry FILE or --discover)\n"); return kUsage; }
@@ -537,9 +671,11 @@ int main(int argc, char** argv) {
           Reply r = wc.submit(spec, key);
           if (r.ok()) {
             std::string id = r.body.get("id").str();
-            if (g_json) { Json o = Json::object(); o["worker"] = name; o["id"] = id; o["task"] = r.body; printf("%s\n", o.dump().c_str()); }
+            if (attach) fprintf(stderr, "farmctl: %s %s\n", name.c_str(), id.c_str());   // stdout carries only the job's output
+            else if (g_json) { Json o = Json::object(); o["worker"] = name; o["id"] = id; o["task"] = r.body; printf("%s\n", o.dump().c_str()); }
             else printf("%s %s\n", name.c_str(), id.c_str());
             fflush(stdout);
+            if (attach) return attach_task(wc, id, ao);
             return wait ? wait_task(wc, id, 500, false) : kOk;
           }
           last = r;
@@ -611,8 +747,8 @@ int main(int argc, char** argv) {
   if (pos[0] != "task" || pos.size() < 2) { fputs(kUsageText, stderr); return kUsage; }
   const std::string& verb = pos[1];
 
-  if (verb == "submit") {
-    if (pos.size() < 3) { fprintf(stderr, "farmctl: task submit needs a KIND\n"); return kUsage; }
+  if (verb == "submit" || verb == "run") {
+    if (pos.size() < 3) { fprintf(stderr, "farmctl: task %s needs a KIND\n", verb.c_str()); return kUsage; }
     Json spec = Json::object();
     spec["kind"] = pos[2];
     Json args = Json::array();
@@ -622,6 +758,10 @@ int main(int argc, char** argv) {
     if (!labels.obj().empty()) spec["labels"] = labels;
     Reply r = c.submit(spec, key);
     if (!r.ok()) return fail(r);
+    if (verb == "run" || attach) {
+      fprintf(stderr, "farmctl: task %s\n", r.body.get("id").str().c_str());
+      return attach_task(c, r.body.get("id").str(), ao);
+    }
     if (wait) {
       if (!g_json) printf("%s\n", r.body.get("id").str().c_str());
       return wait_task(c, r.body.get("id").str(), 500, false);
@@ -646,6 +786,7 @@ int main(int argc, char** argv) {
     return kOk;
   }
   if (verb == "wait") return wait_task(c, id, 500, false);
+  if (verb == "attach") return attach_task(c, id, ao);
   if (verb == "logs") {
     if (follow) return wait_task(c, id, 300, true) == kUnreachable ? kUnreachable : kOk;
     Reply r = c.logs(id);

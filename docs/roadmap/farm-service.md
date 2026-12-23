@@ -319,7 +319,8 @@ hostname, and no address or credential appears.
 
     farmctl [--endpoint URL|unix:/PATH] [--token-file FILE] [--json] COMMAND
     task submit|get|list|wait|logs|cancel|rm       status       capabilities
-    update status|check|push                       fleet status|serve|monitor|update|submit|discover
+    task run|attach (stream, Ctrl-C cancels and waits, detach key)      update status|check|push
+    fleet status|serve|monitor|update|submit|attach|discover
 
 `--endpoint` defaults to `$FARMD_ENDPOINT` or `http://127.0.0.1:7391`; the token is read from the file named by `--token-file`
 or `$FARMD_TOKEN_FILE`, never from the command line. Exit codes: 0 ok, 1 error, 2 usage, 3 back-pressure, 4 unreachable,
