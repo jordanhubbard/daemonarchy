@@ -14,7 +14,7 @@ NV = "@source_refs//:pkgs_drivers_nvidia_kmod"
 
 VERSION = "595.104.02"
 
-_VERS = "-DNV_VERSION_STRING=\\\"" + VERSION + "\\\""
+_VERS = "-DNV_VERSION_STRING=\"" + VERSION + "\""
 
 _IFS = ["g:opt_acpi.h", "g:bus_if.h", "g:device_if.h", "g:pci_if.h", "g:acpi_if.h", "g:vnode_if.h", "g:opt_teken.h", "g:opt_splash.h", "g:opt_syscons.h", "g:opt_global.h"]
 
