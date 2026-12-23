@@ -23,6 +23,7 @@
     "rust-bindgen-cli",
     "llvm22",
     "esbuild",
+    "typescript-go",
     "ImageMagick7",
     "librsvg2-rust",
     "ruby",

@@ -62,6 +62,7 @@ out/Release/gn gen out/Release --args="clang_use_chrome_plugins=false enable_bac
 mkdir -p third_party/rust-toolchain/bin && ln -sf /usr/local/bin/rustc third_party/rust-toolchain/bin/rustc
 mkdir -p third_party/node/freebsd/node-freebsd/bin && ln -sf /usr/local/bin/node third_party/node/freebsd/node-freebsd/bin/node
 mkdir -p third_party/devtools-frontend/src/third_party/esbuild 2>/dev/null; [ -e third_party/devtools-frontend/src/third_party/esbuild/esbuild ] || ln -sf /usr/local/bin/esbuild third_party/devtools-frontend/src/third_party/esbuild/esbuild
+mkdir -p third_party/typescript/linux-amd64/src/lib && ln -sf /usr/local/bin/tsc third_party/typescript/linux-amd64/src/lib/tsc
 ninja -C out/Release -j "${JOBS:-8}" chrome >>"$LOG" 2>&1 || fail
 O="$W/out/Release"
 D="$STAGE_OUT/usr/share/chromium"
