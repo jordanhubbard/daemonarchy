@@ -18,3 +18,6 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1098 libXcomposite, libXdamage, libXi, libXrandr, libXScrnSaver, libXtst, nspr (native), nss: aarch64 pending
 - validation tier B1 (tests/sys kern, pmc, netinet, cddl: build-only, manual-tagged): aarch64 pending
 - validation tier B2 (rest of tests/sys, third_party/pjdfstest: build-only, manual-tagged): aarch64 pending
+- validation tier B3 (tools/tools, #1117: build-only): aarch64 pending
+- validation tier B4 (tools/regression, #1118: build-only): aarch64 pending
+- validation tier B5 (tools/test, tests/include, tests/oclo, share/examples/tests, tools/diag, tools/bus_space, #1119: build-only): aarch64 pending
