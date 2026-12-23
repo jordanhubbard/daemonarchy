@@ -1,7 +1,10 @@
 load("//pkgs/drivers:kmod.bzl", "kmod")
 
+# Left behind on purpose: a.out support is legacy (kept on 1.6.x only) and the module needs vdso_ia32_offsets.h, which the
+# kernel build directory does not provide. `manual` keeps it out of //pkgs/drivers/...; see build/world_exclusions.txt.
 kmod(
     name = "aout",
     srcs = ["s:kern/imgact_aout.c", "g:vnode_if.h"],
     archs = ["amd64"],
+    tags = ["manual"],
 )
