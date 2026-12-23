@@ -735,7 +735,6 @@ TEST_INPUTS = {
         "//build/nix/world:install-world.sh",
     ],
     "make_pkg_shims_sh": [
-        "//:overlay-1.7/usr/bin/make",
         "//:overlay-1.7/usr/sbin/pkg",
         "//:scripts/gen-pkg-names.py",
     ],
