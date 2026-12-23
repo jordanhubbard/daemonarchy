@@ -15,3 +15,4 @@ The merge gate is a fresh-root AMD64 farmd build plus GitGuardian (operator 2026
 - #1025 json-glib, gmp, nettle, p11-kit, iso-codes, gsettings-desktop-schemas: aarch64 pending
 - #1032 gcr and libportal: aarch64 pending
 - #1041 kbi_arm64 and if_brcmfmac (amd64 only) and sys/modules arm64 bulk build: aarch64 pending
+- wifi-firmware-kmod (49 flavors, linux-firmware 20260410): data only, arch independent; aarch64 pending
