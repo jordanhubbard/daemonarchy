@@ -14,7 +14,7 @@ trap 'rm -rf "$TMPDIR"' EXIT
 case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
 cp -RL pkgs/multimedia/omacut/src "$TMPDIR/s"; chmod -R u+w "$TMPDIR/s"
 Q=""
-for d in $(echo "$DEP_ROOTS" | tr ':' ' '); do [ -x "$d/usr/bin/qmake6" ] && Q="$d/usr/bin/qmake6"; done
+for d in $(echo "$DEP_ROOTS" | tr ':' ' '); do [ -x "$d/usr/bin/qmake6" ] && Q="$(cd "$d/usr/bin" && pwd)/qmake6"; done
 [ -n "$Q" ] || { echo "qmake6 not found in the dependency roots" >&2; exit 1; }
 cd "$TMPDIR/s"
 "$Q" omacut.pro >"$TMPDIR/qmake.log" 2>&1 || { tail -40 "$TMPDIR/qmake.log"; exit 1; }
