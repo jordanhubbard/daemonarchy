@@ -11,7 +11,8 @@ linux_rpm_pkg(
     origin = "x11-fonts/linux-rl9-fontconfig",
     rdeps = ["linux_base-rl9", "linux-rl9-expat", "linux-rl9-freetype", "linux-rl9-harfbuzz", "linux-rl9-libxml2"],
     rm = ["etc", "usr/lib/fontconfig", "usr/share/fontconfig"],
-    post = """mkdir -p "$L/etc" "$L/var/db/fontconfig"""",
+    post = """mkdir -p "$L/etc" "$L/var/db/fontconfig"
+""",
     symlinks = ["compat/linux/etc/fonts:/etc/fonts"],
     version = "2.14.0",
 )
