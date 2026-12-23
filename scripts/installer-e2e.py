@@ -303,6 +303,8 @@ def cmd_install(a):
             status = subprocess.run(engine_argv(a, "install") + args).returncode
         if status == 0 and a.check:
             status = check_install(a, md)
+        if status == 0 and a.firstboot_script:
+            status = place_firstboot(a)
     finally:
         with open(mpath, "wb") as f:
             f.write(original)
@@ -314,6 +316,22 @@ def cmd_install(a):
             run(["mdconfig", "-d", "-u", md.replace("md", "")])
     print("install exit status %d; image %s" % (status, image))
     return status
+
+
+def place_firstboot(a):
+    """Put an rc.d script on the target and enable it, so its first boot prints its results on the console (read by ``boot --expect``)."""
+    import_pool(a)
+    try:
+        dest = os.path.join(a.altroot, "etc/rc.d/e2e_firstboot")
+        shutil.copyfile(a.firstboot_script, dest)
+        os.chmod(dest, 0o555)
+        os.makedirs(os.path.join(a.altroot, "etc/rc.conf.d"), exist_ok=True)
+        with open(os.path.join(a.altroot, "etc/rc.conf.d/e2e_firstboot"), "w") as f:
+            f.write('e2e_firstboot_enable="YES"\n')
+        print("first-boot script placed: %s" % dest)
+        return 0
+    finally:
+        export_pool(a)
 
 
 def sh(argv, check=True):
@@ -522,7 +540,7 @@ def cmd_boot(a):
                     text = f.read()
             except OSError:
                 continue
-            if banner.search(text) and "login:" in text:
+            if banner.search(text) and "login:" in text and (not a.expect or re.search(a.expect, text)):
                 ok = True
                 break
     finally:
@@ -533,6 +551,10 @@ def cmd_boot(a):
             except subprocess.TimeoutExpired:
                 p.kill()
     print("---- serial log tail ----\n" + text[-1500:] + "\n---- end ----")
+    if a.expect:
+        print("---- first-boot lines ----\n" + "\n".join(l for l in text.splitlines() if l.startswith("E2E")) + "\n---- end ----")
+        if ok and re.search(r"E2E: FAIL|failures=[1-9]", text):
+            ok = False
     print("BOOT %s" % ("OK: login banner for %s seen" % a.hostname if ok else "FAILED: banner not seen within %ds" % a.timeout))
     return 0 if ok else 1
 
@@ -561,6 +583,7 @@ def main(argv=None):
     i.add_argument("--tamper", action="store_true", help="change the manifest served under its digest: the install must be refused")
     i.add_argument("--keep", action="store_true", help="keep the target mounted and the state on failure, to look at it")
     i.add_argument("--engine", required=True, help="the installer engine: the path of the daemonarchy-install binary")
+    i.add_argument("--firstboot-script", help="an rc.d script copied to the target as e2e_firstboot and enabled: it runs at first boot and prints to the console")
     i.add_argument("--farmd", help="run the install as a farmd job on this endpoint (unix:/path or http://host:port) instead of in this process")
     i.add_argument("--job", default="e2e-install", help="with --farmd: the job key")
     i.add_argument("--cancel-after-steps", type=int, default=0, help="with --farmd: cancel the job once N steps have started, then resume it")
@@ -577,6 +600,7 @@ def main(argv=None):
     b.add_argument("--hostname", default="e2e-test")
     b.add_argument("--log", required=True)
     b.add_argument("--timeout", type=int, default=300)
+    b.add_argument("--expect", help="also wait for this regular expression on the console (e.g. E2E-DONE) and fail if the text matches FAIL lines of a first-boot script")
     b.add_argument("--qemu")
     b.add_argument("--fw-code", required=True)
     b.add_argument("--fw-vars", required=True, help="a writable copy of the firmware variable store")
