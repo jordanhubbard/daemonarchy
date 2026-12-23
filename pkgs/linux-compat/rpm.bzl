@@ -32,7 +32,14 @@ for d in bin lib lib64 sbin; do
 done
 chmod -R u+rwX "$STAGE_OUT"
 @POST@
-find "$L" -type l | while read -r l; do [ -e "$l" ] || rm -f "$l"; done
+for l in $(find "$L" -type l); do
+    if [ ! -e "$l" ]; then
+        case " @ALLOWED@ " in
+        *" compat/linux/${l#$L/} "*) rm -f "$l" ;;
+        *) echo "dangling link ${l#$L/} -> $(readlink "$l") is not in the symlinks attribute" >&2; exit 1 ;;
+        esac
+    fi
+done
 """
 
 def linux_rpm_pkg(name, version, rdeps, origin, rm = [], post = "", symlinks = [], pname = None):
@@ -40,7 +47,7 @@ def linux_rpm_pkg(name, version, rdeps, origin, rm = [], post = "", symlinks = [
     upstream_build(
         name = name,
         build_system = "custom",
-        cmd = _CMD.replace("@RM@", " ".join(rm) if rm else "-- /nonexistent").replace("@POST@", post),
+        cmd = _CMD.replace("@RM@", " ".join(rm) if rm else "-- /nonexistent").replace("@POST@", post).replace("@ALLOWED@", " ".join([x.split(":", 1)[0] for x in symlinks])),
         origin = origin,
         owner = "emulation@FreeBSD.org",
         pname = pname or name,
