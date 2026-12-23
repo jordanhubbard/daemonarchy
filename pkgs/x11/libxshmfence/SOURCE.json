@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libxshmfence-1.3.3.tar.xz",
+ "sha256": "d4a4df096aba96fea02c029ee3a44e11a47eb7f7213c1a729be83e85ec3fde10",
+ "strip_prefix": "libxshmfence-1.3.3",
+ "version": "1.3.3",
+ "license": "MIT",
+ "origin": "x11/libxshmfence",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c3d00cb10511f45d9ea97a05523874ead1950f5dc5075eca51f94f6211780790"
+}
