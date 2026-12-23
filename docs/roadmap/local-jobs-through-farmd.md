@@ -49,13 +49,19 @@ job is untouched. `task attach ID` rejoins. Exit codes now: 0 ok, 1 error, 2 usa
 network. A farm of one is the default config (`etc/farmd.worker.json` shape): one node, `max_running` = CPUs, loopback TCP and the
 socket, no auth. Joining a farm is then a registry entry on a controller, or `fleet discover` (mDNS), with no change on the host.
 
-## Gap list
+**The pkg shim.** `daemonarchy-pkg` (and `pkg`) changes the running system only as a `dinst-pkg` job. `install`, `remove` and `upgrade`
+read the catalog and print the plan as the user, ask (or `-y`), then submit `VERB --identity ID NAMES...` and attach; the root helper
+re-plans and refuses if the identity changed. `rollback [--to N]` and `gc [--keep N]` submit `rollback N` / `gc N`. Labels `origin=pkg`,
+`verb=V`. `pkg attach [ID]` rejoins (the newest `origin=pkg` job without an ID). Ctrl-C cancels and waits, `--detach-key` (Ctrl-] by
+default) detaches (exit 7), farmd not running is exit 4 with a hint: there is no local fallback. `--root R` (another tree: the
+installer's own, tests) and read-only verbs stay in-process. The hooks live in `main_pkg.cc`; `dnix` itself does not link farmd.
+
 
 1. **Default start (built: `farmd-local-setup.sh` for rc.d and systemd, see farm-service.md; open: the package/image build calling it).** Ship farmd in the base closure and enable it on first boot: rc.d `farmd_enable=YES` on FreeBSD, the
    systemd unit on Linux guests, a generated `/etc/farmd/farmd.json` (node name from the hostname, unix socket, loopback listener).
 2. **Local kinds (built: `kinds.d/{bazel,dinst-install,dinst-pkg}.json`, per-kind root; open: running ordinary kinds as the submitting user).** The allowlist needs kinds for the shim verbs (`bazel`, `nix-build`, `pkg-install`, `pkg-delete`, `sh` is not
    enough: root installs need `run_as`/a privileged kind with argument patterns).
-3. **Shims (make built: `//system/farmd-cpp:make`; pkg: the installer agent, on the same `client.hpp` helpers; open: installing them as /usr/bin/make and pkg).** `make` and `pkg` become thin wrappers around `farmctl task run --endpoint unix:...`; `pkg install` on the
+3. **Shims (make built: `//system/farmd-cpp:make`; pkg built: `daemonarchy-pkg`/`pkg`, see below; open: installing them as /usr/bin/make and pkg).** `make` and `pkg` become thin wrappers around `farmctl task run --endpoint unix:...`; `pkg install` on the
    host itself runs as a privileged kind so ordinary users need no sudo.
 4. **Installer (open).** The installer submits its steps as jobs and attaches, so an install is detachable and survives a
    closed terminal.

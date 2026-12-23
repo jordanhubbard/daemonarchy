@@ -210,6 +210,47 @@ int main() {
   CHECK(has(out, "nothing-to-do") || has(out, "plan-changed"));
   CHECK(run_main(helper_main, {"daemonarchy-pkg-helper", "refresh"}, &out) == kOk && has(out, "@@result"));
 
+  // changing the running system is a farmd job: with hooks installed the command line submits dinst-pkg arguments and runs nothing itself
+  {
+    std::vector<std::vector<std::string>> jobs;
+    std::string attached = "unset";
+    JobHooks hk;
+    hk.submit = [&](const std::vector<std::string> &a) { jobs.push_back(a); return 0; };
+    hk.any_root = true;                                                          // the plan below reads the test root, not the host
+    hk.attach = [&](const std::string &id) { attached = id; return 0; };
+    set_job_hooks(hk);
+    std::vector<std::string> base = {"daemonarchy-pkg"}, tail = {"--root", root, "--arch", "amd64"};
+    auto cmd = [&](std::vector<std::string> verb) {
+      std::vector<std::string> a = base;
+      a.insert(a.end(), verb.begin(), verb.end());
+      a.insert(a.end(), tail.begin(), tail.end());
+      return a;
+    };
+    int r = run_main(pkg_main, cmd({"remove", "-y", "app-ui"}), &out);
+    CHECK(r == 0 && jobs.size() == 1 && jobs[0].size() == 4 && jobs[0][0] == "remove" && jobs[0][1] == "--identity" &&
+          jobs[0][2].size() == 64 && jobs[0][3] == "app-ui");
+    CHECK(has(out, "identity "));                                                // the plan was shown before the job
+    r = run_main(pkg_main, cmd({"remove", "app-ui"}), &out);                    // no terminal, no -y: nothing is submitted
+    CHECK(r == 1 && jobs.size() == 1 && has(out, "say -y"));
+    r = run_main(pkg_main, cmd({"remove", "-n", "app-ui"}), &out);              // a dry run submits nothing either
+    CHECK(r == 0 && jobs.size() == 1);
+    r = run_main(pkg_main, cmd({"rollback", "--to", "2"}), &out);
+    CHECK(r == 0 && jobs.size() == 2 && jobs[1] == std::vector<std::string>({"rollback", "2"}));
+    r = run_main(pkg_main, cmd({"gc", "--keep", "5"}), &out);
+    CHECK(r == 0 && jobs.size() == 3 && jobs[2] == std::vector<std::string>({"gc", "5"}));
+    r = run_main(pkg_main, cmd({"attach", "abc"}), &out);
+    CHECK(r == 0 && attached == "abc");
+    r = run_main(pkg_main, {"daemonarchy-pkg", "attach"}, &out);
+    CHECK(r == 0 && attached.empty());                                           // the newest job
+    // without hooks (the helper, the tests, another binary) and for --root R in a real binary the verbs run in-process
+    set_job_hooks(JobHooks{});
+    r = run_main(pkg_main, {"daemonarchy-pkg", "remove", "-n", "app-ui", "--root", root, "--arch", "amd64"}, &out);
+    CHECK(r == 0 && jobs.size() == 3 && has(out, "app-ui"));
+    // the helper runs the same two verbs with one number
+    CHECK(run_main(helper_main, {"daemonarchy-pkg-helper", "gc", "x1"}, &out) == kUsage);
+    CHECK(run_main(helper_main, {"daemonarchy-pkg-helper", "rollback", "1", "2"}, &out) == kUsage);
+  }
+
   CHECK(run([](const PkgOptions &x) { return pkg_list(x); }, inst, &text) == 0 && has(text, "app ") && has(text, "app-ui"));
   CHECK(run([](const PkgOptions &x) { return pkg_verify(x); }, o, &text) == 0 && has(text, "ok:"));
   CHECK(run([](const PkgOptions &x) { return pkg_search(x, {"app"}); }, o, &text) == 0 && has(text, "installed"));

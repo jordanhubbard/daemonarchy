@@ -336,6 +336,31 @@ int pkg_run(const PkgOptions &o, const std::string &action, const std::vector<st
   }
 }
 
+int pkg_approve(const PkgOptions &o, const std::string &action, const std::vector<std::string> &names, std::string *identity) {
+  Ctx c(o);
+  std::unique_ptr<Sources> src;
+  std::string why;
+  auto cat = try_catalog(c, src, &why);
+  if (!cat && action != "remove") { fprintf(err_of(o), "daemonarchy-pkg: %s\n", why.c_str()); return kSourcesFailed; }
+  Plan p = make_plan(action, names, cat.get(), c.root);
+  if (p.items.empty()) {
+    if (p.problems.empty()) { fputs("nothing to do\n", out_of(o)); return kOk; }
+    fprintf(err_of(o), "daemonarchy-pkg: %s\n", p.problems[0].c_str());
+    return kFailed;
+  }
+  fputs(p.text().c_str(), out_of(o));
+  if (o.dry_run) return kOk;
+  if (!o.yes) {
+    if (!isatty(0)) { fputs("daemonarchy-pkg: not a terminal: say -y to run the plan\n", err_of(o)); return kFailed; }
+    fputs("Proceed? [y/N] ", out_of(o));
+    fflush(out_of(o));
+    char b[16] = {0};
+    if (!fgets(b, sizeof b, stdin) || (b[0] != 'y' && b[0] != 'Y')) { fputs("cancelled\n", err_of(o)); return kFailed; }
+  }
+  *identity = p.identity;
+  return -1;
+}
+
 int pkg_rollback(const PkgOptions &o, int to) {
   Ctx c(o);
   require_privilege(o);
