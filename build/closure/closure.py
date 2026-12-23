@@ -42,7 +42,7 @@ UNRESOLVED = "unresolved"
 MISSING = "missing"
 STATES = (IMPORTED, SRC_WINS, PENDING, NOT_LANDED, UNCONVERTED, MISSING, LEFT, UNRESOLVED)
 
-# Operator decisions, 2026-12-20: kernel-module ports live under //drivers, and the package-manager ports are replaced
+# Operator decisions, 2026-12-20: kernel-module ports live under //pkgs/drivers, and the package-manager ports are replaced
 # by the make and pkg shims instead of being imported.
 REPLACED_BY_SHIM = {"ports-mgmt/daemonarchy-pkg", "ports-mgmt/octopkg"}
 REPLACED = "replaced-by-shim"
@@ -50,7 +50,7 @@ STATES = STATES + (REPLACED,)
 
 
 def is_kmod(origin):
-    """Kernel-module ports (name contains kmod) are homed under //drivers, not //pkgs."""
+    """Kernel-module ports (name contains kmod) are homed under //pkgs/drivers, not elsewhere in //pkgs."""
     return "kmod" in origin.rsplit("/", 1)[-1]
 
 
@@ -186,7 +186,7 @@ def port_ref(inp, origin):
         return REPLACED, "replaced by the make and pkg shims; not imported (operator decision)"
     st, detail = port_state(inp, origin)
     if is_kmod(origin) and st not in (IMPORTED, SRC_WINS):
-        detail += "; belongs under //drivers (operator decision)"
+        detail += "; belongs under //pkgs/drivers (operator decision)"
     return st, detail
 
 
@@ -202,7 +202,7 @@ def native_dir(inp, origin):
     """The native pkgs/ (or drivers/) directory that provides a port origin, or None.
 
     Mapping rule, first hit wins, and only a directory with a BUILD file counts: (1) pkgs/<origin> (category/name as in the ports
-    tree); (1b) an explicit alias for a version-alias origin (NATIVE_ALIASES); (2) drivers/<name> for kernel-module origins; (3) pkgs/<category>/<name> for the one category that holds a unique
+    tree); (1b) an explicit alias for a version-alias origin (NATIVE_ALIASES); (2) pkgs/drivers/<name>, with and without the -kmod suffix, for kernel-module origins (the sys/modules layout); (3) pkgs/<category>/<name> for the one category that holds a unique
     directory called <name> (a port moved to another category while keeping its name). A name found in several categories is
     ambiguous and is not guessed.
     """
@@ -211,7 +211,7 @@ def native_dir(inp, origin):
     if origin in NATIVE_ALIASES:
         cands.append(NATIVE_ALIASES[origin])
     if is_kmod(origin):
-        cands.append("drivers/" + name)
+        cands += ["pkgs/drivers/" + name, "pkgs/drivers/" + name.replace("-kmod", "")]
     for c in cands:
         if build_file(os.path.join(inp.tree, c)):
             return c
@@ -293,7 +293,7 @@ def compute(inp, manifest_dir):
                 kind = "port" if ref.startswith("port:") else "bazel"
                 seen[key] = {"ref": ref, "kind": kind, "state": st, "detail": detail, "from": root["from"],
                              "manifests": set(), "arches": set(), "tier": "installer-base" if root["from"] == "base" else "desktop",
-                             "home": "//drivers" if ref.startswith("port:") and is_kmod(ref[5:]) else "//pkgs"}
+                             "home": "//pkgs/drivers" if ref.startswith("port:") and is_kmod(ref[5:]) else "//pkgs"}
             seen[key]["manifests"].add(name)
             seen[key]["arches"].add(arch)
     roots = []

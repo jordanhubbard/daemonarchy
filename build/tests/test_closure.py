@@ -127,8 +127,8 @@ class Tree(unittest.TestCase):
         res = self.result()
         r = {x["ref"]: x for x in res["roots"]}
         self.assertEqual(r["port:ports-mgmt/octopkg"]["state"], "replaced-by-shim")
-        self.assertEqual(r["port:x11/nvidia-kmod"]["home"], "//drivers")
-        self.assertIn("//drivers", r["port:x11/nvidia-kmod"]["detail"])
+        self.assertEqual(r["port:x11/nvidia-kmod"]["home"], "//pkgs/drivers")
+        self.assertIn("//pkgs/drivers", r["port:x11/nvidia-kmod"]["detail"])
         self.assertEqual(r["port:textproc/jq"]["home"], "//pkgs")
         todo = [i for p in res["priorities"] for i in p.get("items", [])]
         self.assertNotIn("port:ports-mgmt/octopkg", todo)
@@ -153,11 +153,11 @@ class Tree(unittest.TestCase):
         self.assertIn("pkgs/net/moved", det["port:www/moved"])
 
     def test_kmod_resolves_under_drivers(self):
-        write(self.tree, "drivers/foo-kmod/BUILD.bazel", "")
+        write(self.tree, "pkgs/drivers/foo/BUILD.bazel", "")
         write(self.tree, "profiles/desktop.manifest.json", manifest("desktop", [{"ref": "port:net/foo-kmod"}], includes=["base"]))
         r = {x["ref"]: x for x in self.result()["roots"]}
         self.assertEqual(r["port:net/foo-kmod"]["state"], "imported")
-        self.assertIn("drivers/foo-kmod", r["port:net/foo-kmod"]["detail"])
+        self.assertIn("pkgs/drivers/foo", r["port:net/foo-kmod"]["detail"])
 
     def test_bad_input_is_an_error(self):
         os.remove(os.path.join(self.tree, "build/ports/ports_index.json"))
