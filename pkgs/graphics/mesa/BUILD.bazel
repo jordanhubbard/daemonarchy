@@ -19,7 +19,15 @@ case "$(uname -m)" in
 amd64|x86_64) DRV="softpipe,virgl,llvmpipe,iris"; CLC="-Dspirv-tools=enabled -Dmesa-clc=enabled -Dprecomp-compiler=enabled -Dinstall-mesa-clc=false -Dinstall-precomp-compiler=false" ;;
 *) DRV="softpipe,virgl,llvmpipe"; CLC="" ;;
 esac
-meson setup "$TMPDIR/b" "$S" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload --auto-features=disabled -Dllvm=enabled -Dshared-llvm=enabled -Dgallium-drivers=$DRV $CLC -Dvulkan-drivers= -Dplatforms=wayland -Dglx=disabled -Dxlib-lease=disabled -Dglvnd=enabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled -Dopengl=true -Dzstd=disabled -Dexpat=enabled -Dtools= -Dlmsensors=disabled -Dvalgrind=disabled -Dandroid-libbacktrace=disabled -Dmicrosoft-clc=disabled -Dintel-rt=disabled -Dbuild-tests=false
+# LLVM and its SPIRV translator are the in-tree ones: without this meson takes the host's /usr/local/bin/llvm-config22 (or llvm-config19)
+# when a host has them, which no longer matches the in-tree translator version
+LC=
+for d in $(echo "$TOOL_ROOTS" | tr ':' ' '); do
+  [ -x "$d/usr/bin/llvm-config" ] && LC="$(cd "$d/usr/bin" && pwd)/llvm-config"
+done
+[ -n "$LC" ] || { echo "no in-tree llvm-config in the tool roots" >&2; exit 1; }
+printf "[binaries]\nllvm-config = '%s'\n" "$LC" > "$TMPDIR/llvm.ini"
+meson setup "$TMPDIR/b" "$S" --native-file "$TMPDIR/llvm.ini" --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload --auto-features=disabled -Dllvm=enabled -Dshared-llvm=enabled -Dgallium-drivers=$DRV $CLC -Dvulkan-drivers= -Dplatforms=wayland -Dglx=disabled -Dxlib-lease=disabled -Dglvnd=enabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled -Dopengl=true -Dzstd=disabled -Dexpat=enabled -Dtools= -Dlmsensors=disabled -Dvalgrind=disabled -Dandroid-libbacktrace=disabled -Dmicrosoft-clc=disabled -Dintel-rt=disabled -Dbuild-tests=false
 ninja -C "$TMPDIR/b" -j "${JOBS:-8}"
 DESTDIR="$STAGE_OUT" meson install -C "$TMPDIR/b" --no-rebuild
 # FreeBSD keeps .pc files in libdata/pkgconfig
