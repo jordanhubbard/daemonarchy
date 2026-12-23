@@ -1,0 +1,15 @@
+{
+ "kind": "tarball",
+ "url": "https://mirrors.kernel.org/gnu/libidn/libidn2-2.3.8.tar.gz",
+ "sha256": "f557911bf6171621e1f72ff35f5b1825bb35b52ed45325dcdee931e5d3c0787a",
+ "strip_prefix": "libidn2-2.3.8",
+ "version": "2.3.8",
+ "license": "GPL-2.0-or-later",
+ "origin": "dns/libidn2",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-config.h.in"
+ ],
+ "bazel_archive": true,
+ "result_digest": "5df9c39cc3e7ed35a3ee0723ee384c7f14c396d9bfc04938a89550de4ebbd9a0"
+}

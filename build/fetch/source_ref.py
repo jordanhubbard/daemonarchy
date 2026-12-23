@@ -84,6 +84,43 @@ def problems(d):
     return p
 
 
+def lzip_decompress(data):
+    """Decode an lzip (.lz) file: members of 'LZIP', version 1, a dictionary-size byte, an LZMA1 stream (lc=3 lp=0 pb=2) and a
+    20-byte trailer (CRC32, data size, member size). Standard library only: no lzip tool is needed on the builder."""
+    import lzma
+    import struct
+    import zlib
+
+    out = []
+    while data:
+        if data[:4] != b"LZIP" or data[4] != 1:
+            raise SystemExit("not an lzip member")
+        ds = 1 << (data[5] & 0x1F)
+        ds -= (ds // 16) * (data[5] >> 5)
+        dec = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=[{"id": lzma.FILTER_LZMA1, "dict_size": max(ds, 4096), "lc": 3, "lp": 0, "pb": 2}])
+        chunk = dec.decompress(data[6:])
+        if not dec.eof:
+            raise SystemExit("truncated lzip member")
+        rest = dec.unused_data
+        if len(rest) < 20:
+            raise SystemExit("lzip trailer missing")
+        crc, size, msize = struct.unpack("<IQQ", rest[:20])
+        if crc != zlib.crc32(chunk) or size != len(chunk):
+            raise SystemExit("lzip member CRC or size mismatch")
+        out.append(chunk)
+        data = rest[20:]
+    return b"".join(out)
+
+
+def open_tar(path):
+    """tarfile.open, with .lz (lzip) archives decoded by lzip_decompress."""
+    if path.endswith(".lz") or open(path, "rb").read(4) == b"LZIP":
+        import io
+
+        return tarfile.open(fileobj=io.BytesIO(lzip_decompress(open(path, "rb").read())))
+    return tarfile.open(path)
+
+
 def fetch(d, dest, pkgdir, command_dir=None):
     bad = problems(d)
     if bad:
@@ -97,7 +134,7 @@ def fetch(d, dest, pkgdir, command_dir=None):
         got = hashlib.sha256(open(t.name, "rb").read()).hexdigest()
         if got != d["sha256"]:
             raise SystemExit("tarball sha256 %s != %s" % (got, d["sha256"]))
-        with tarfile.open(t.name) as tf:
+        with open_tar(t.name) as tf:
             tf.extractall(dest, filter="data")
         os.unlink(t.name)
         strip = d.get("strip_prefix", "")
