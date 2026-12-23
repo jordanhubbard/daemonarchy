@@ -17,6 +17,20 @@ Q=""
 for d in $(echo "$DEP_ROOTS" | tr ':' ' '); do [ -x "$d/usr/bin/qmake6" ] && Q="$(cd "$d/usr/bin" && pwd)/qmake6"; done
 [ -n "$Q" ] || { echo "qmake6 not found in the dependency roots" >&2; exit 1; }
 cd "$TMPDIR/s"
+# The Qt modules live in separate dependency roots, whose qmake module files would point at /usr:
+# build with only core, gui and dbus from qmake and add the other modules by include and library path.
+sed -i.orig 's#^QT += .*#QT += core gui dbus#' omacut.pro
+{
+  echo "DEFINES += QT_QML_LIB QT_QUICK_LIB QT_QUICKCONTROLS2_LIB QT_MULTIMEDIA_LIB QT_NETWORK_LIB QT_OPENGL_LIB"
+  for d in $(echo "$DEP_ROOTS" | tr ':' ' '); do
+    [ -d "$d/usr/include" ] || continue
+    a="$(cd "$d/usr" && pwd)"
+    echo "INCLUDEPATH += $a/include"
+    for q in "$a"/include/Qt*; do [ -d "$q" ] && echo "INCLUDEPATH += $q"; done
+    [ -d "$a/lib" ] && echo "LIBS += -L$a/lib -Wl,-rpath-link,$a/lib"
+  done
+  echo "LIBS += -lQt6QuickControls2 -lQt6Quick -lQt6Qml -lQt6Multimedia -lQt6Network -lQt6OpenGL"
+} >> omacut.pro
 "$Q" omacut.pro >"$TMPDIR/qmake.log" 2>&1 || { tail -40 "$TMPDIR/qmake.log"; exit 1; }
 gmake -j "${JOBS:-8}" >"$TMPDIR/build.log" 2>&1 || { tail -60 "$TMPDIR/build.log"; exit 1; }
 install -d "$STAGE_OUT/usr/bin" "$STAGE_OUT/usr/share/applications" "$STAGE_OUT/usr/share/icons/hicolor/scalable/apps"
