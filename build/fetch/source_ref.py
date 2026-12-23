@@ -4,7 +4,7 @@
     source_ref.py check SOURCE.json            exit 1 with the reasons when a required field is missing
     source_ref.py fetch SOURCE.json DEST PKGDIR   fetch, patch and verify result_digest into DEST (no Bazel needed)
 
-Required: kind; git: url + full 40-hex commit; tarball: url + sha256; file: url + sha256 + name; command: name + sha256 (digest of the command's output tree);
+Required: kind; git: url + full 40-hex commit; tarball: url + sha256; file: url + sha256 + name; files: files[] of name + urls[] (mirrors) + sha256; command: name + sha256 (digest of the command's output tree);
 patches (list, may be empty); result_digest (digest of the fetched-plus-patched tree, build/fetch/tree_digest.py).
 A missing commit or digest is a hard error, never a warning.
 """
@@ -46,13 +46,20 @@ def problems(d):
             p.append("file: sha256 required")
         if not d.get("name"):
             p.append("file: name (the file name in the tree) required")
+    elif kind == "files":
+        fl = d.get("files")
+        if not isinstance(fl, list) or not fl:
+            p.append("files: a non-empty list of {name, urls, sha256} required")
+        for f in fl if isinstance(fl, list) else []:
+            if not f.get("name") or not f.get("urls") or not HEX64.match(f.get("sha256", "")):
+                p.append("files: every entry needs name, urls (mirrors, tried in order) and sha256: %s" % f.get("name"))
     elif kind == "command":
         if not d.get("command"):
             p.append("command: name missing")
         if not HEX64.match(d.get("sha256", "")):
             p.append("command: sha256 of the result tree required")
     else:
-        p.append("kind must be git, tarball, file or command")
+        p.append("kind must be git, tarball, file, files or command")
     if not isinstance(d.get("patches", None), list):
         p.append("patches: list required (may be empty)")
     if not HEX64.match(d.get("result_digest", "")):
@@ -92,6 +99,32 @@ def fetch(d, dest, pkgdir, command_dir=None):
             raise SystemExit("file sha256 %s != %s" % (got, d["sha256"]))
         os.chmod(t.name, 0o644)
         shutil.move(t.name, os.path.join(dest, d["name"]))
+    elif kind == "files":
+        # many files, each pinned by sha256 with mirrors tried in order (the Rocky Linux RPM set), kept as they are under tree/<name>
+        for f in d["files"]:
+            last = None
+            for u in f["urls"]:
+                for attempt in range(3):  # a dropped connection is retried before the next mirror
+                    try:
+                        with tempfile.NamedTemporaryFile(delete=False) as t:
+                            with urllib.request.urlopen(u) as r:
+                                shutil.copyfileobj(r, t)
+                        break
+                    except OSError as e:
+                        last = e
+                        os.unlink(t.name)
+                else:
+                    continue
+                if hashlib.sha256(open(t.name, "rb").read()).hexdigest() != f["sha256"]:
+                    last = "sha256 mismatch from " + u
+                    os.unlink(t.name)
+                    continue
+                os.chmod(t.name, 0o644)
+                os.makedirs(os.path.dirname(os.path.join(dest, f["name"])), exist_ok=True)
+                shutil.move(t.name, os.path.join(dest, f["name"]))
+                break
+            else:
+                raise SystemExit("files: %s could not be fetched: %s" % (f["name"], last))
     elif kind == "git":
         subprocess.run(["git", "init", "-q", dest], check=True)
         subprocess.run(["git", "-C", dest, "fetch", "-q", "--depth", "1", d["url"], d["commit"]], check=True)
