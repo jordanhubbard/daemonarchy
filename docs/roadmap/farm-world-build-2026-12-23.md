@@ -93,6 +93,13 @@ there: its copy of the job stayed `running` at the same epoch, because gossip co
 rolled out as 1.7.7, convergence checked). The mDNS announcer could not start where another service already holds port 5353, so the real
 configuration uses seeds; the launcher rolled the unhealthy release back by itself, which is the rollback feature working.
 
+4. **The whole farm, under load (1.7.9 to 1.7.10, six workers).** With a world run building on all six, `farmctl fleet update --now` went through
+   the amd64 mesh nodes and then the four aarch64 VMs one at a time. Every node: running tasks before 1, after 1; `farmd_tasks_adopted_total 1` and
+   `farmd_tasks_lost_total 0` on each; the mesh stayed up (`msibsd` and `freebsd` alive to each other throughout). `macdaemon` stayed on 1.7.3 with
+   the update queued, because its share (the kernel and the large builds) was still running and its farmd predates `--now`.
+5. **The safety check earned its place.** The 1.7.8 roll stopped itself at `arm64-cxw` when its running count dropped (the clock-step bug below),
+   before touching the remaining nodes.
+
 ## A clock step made farmd lose a live task
 
 During the 1.7.8 roll the safety check of `fleet update --now` stopped on `arm64-cxw`: running tasks before 1, after 0 (`lost: process gone and
