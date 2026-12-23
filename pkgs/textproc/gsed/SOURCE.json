@@ -1,6 +1,6 @@
 {
  "kind": "tarball",
- "url": "https://ftp.gnu.org/gnu/sed/sed-4.10.tar.xz",
+ "url": "https://mirrors.kernel.org/gnu/sed/sed-4.10.tar.xz",
  "sha256": "b8e72182b2ec96a3574e2998c47b7aaa64cc20ce000d8e9ac313cc07cecf28c7",
  "strip_prefix": "sed-4.10",
  "version": "4.10",
@@ -9,5 +9,5 @@
  "patch_strip": 0,
  "patches": [],
  "bazel_archive": true,
- "result_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+ "result_digest": "f2b56f2ccdab8858e17f8ab312281747da1eafe3b2412cdb2d4b1b9308f60019"
 }
