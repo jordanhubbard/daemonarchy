@@ -183,6 +183,7 @@ cc_test(
     name = "rootkind_test",
     srcs = ["rootkind_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
+    data = glob(["etc/kinds.d/*.json"]),
     size = "medium",
     deps = [":farmd_core"],
 )

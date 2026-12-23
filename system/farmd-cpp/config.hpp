@@ -40,7 +40,7 @@ struct MdnsConfig {
 
 struct Config {
   std::string node = "node", listen = "127.0.0.1:7391", unix_socket, state_dir, tokens_file, shared_token_file;
-  std::string tls_cert, tls_key, tls_client_ca, run_as, unix_socket_group, env_path = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
+  std::string tls_cert, tls_key, tls_client_ca, run_as, unix_socket_group, kinds_dir, env_path = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
   std::string shutdown_tasks = "keep", artifact_base_url;
   bool enforce_auth = false, require_tls = false, allow_shell = false, log_json = true;
   SchedConfig sched;

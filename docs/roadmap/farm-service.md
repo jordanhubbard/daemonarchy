@@ -113,6 +113,13 @@ A job whose workspace directory exists only on some workers needs `--exclude` fo
   directory. A connection is identified by the kernel's peer credentials (`SO_PEERCRED`, `getpeereid` on FreeBSD), never by a
   header: the client is named `unix:USER`, needs no token, may see only its own tasks unless it is root or farmd's user. TCP
   keeps its tokens (or open mode) and never inherits this.
+- **Kind files (`kinds_dir`).** A package that needs a job kind drops `NAME.json` (or `.lua`) with `{"kinds": {NAME: {...}}}` into the
+  node's `kinds_dir`; the files are merged with the config's own `kinds` (a name may appear once). A kind may run as root, so the
+  directory and every file must be owned by the user farmd runs as and not writable by group or others, or the configuration is
+  refused. Shipped in `system/farmd-cpp/etc/kinds.d/`: `bazel` (the make shim's build job), `dinst-install` (the installer engine,
+  root, 60 s grace, verbs `install|migrate-source|compat-links`) and `dinst-pkg` (the pkg shim's helper, root, 30 s grace, verbs
+  `install|upgrade|remove|rollback|gc|refresh`, submittable by `wheel` on the unix socket). Their argument patterns allow only
+  the listed flags and values that do not start with a dash, so a submitter cannot inject an option.
 - **Client library.** `attach_task` (with `AttachOptions` and `AttachResult`) is in `client.hpp`: replay and follow the persisted
   log with a per-chunk callback, a final task, Ctrl-C cancel-and-wait, a detach key, retry through a farmd restart.
 

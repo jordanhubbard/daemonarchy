@@ -1,0 +1,15 @@
+{
+  "kinds": {
+    "dinst-install": {
+      "argv": ["/usr/sbin/daemonarchy-install"],
+      "description": "the installer engine as a root job: install a configured system, undo (--rollback) or continue (--resume) a cancelled one",
+      "run_as": "root",
+      "verbs": ["install", "migrate-source", "compat-links"],
+      "arg_pattern": "^(--(dry-run|resume|rollback|keep-on-failure|config|catalog|manifest|disks|arch|ram-mib|altroot|events|medium|state)|[A-Za-z0-9_@/:.=+,%~][A-Za-z0-9_@/:.=+,%~-]*)$",
+      "max_args": 24,
+      "kill_grace_seconds": 60,
+      "limits": {"wall_seconds": 14400, "mem_bytes": 4294967296},
+      "default_limits": {"wall_seconds": 7200}
+    }
+  }
+}
