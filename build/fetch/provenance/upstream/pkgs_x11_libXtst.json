@@ -1,0 +1,11 @@
+{
+ "url": "https://www.x.org/releases/individual/lib/libXtst-1.2.6.tar.xz",
+ "version": "1.2.6",
+ "license": "MIT",
+ "origin": "x11/libXtst",
+ "package": "//pkgs/x11/libXtst",
+ "tarball_sha256": "f94f0b37c07d80d877f3eda2c2405cc7e62aa9842f6310354aa349e3d66a4fe5",
+ "imported_patches": [],
+ "result_digest": "c9d89631268e916e7c0ea88ba82bc98e683c3e57502f7f7c0d3f371adfa4c566",
+ "dropped_build_files": []
+}

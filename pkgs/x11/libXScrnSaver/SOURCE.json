@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libXScrnSaver-1.2.5.tar.xz",
+ "sha256": "5057365f847253e0e275871441e10ff7846c8322a5d88e1e187d326de1cd8d00",
+ "strip_prefix": "libXScrnSaver-1.2.5",
+ "version": "1.2.5",
+ "license": "MIT",
+ "origin": "x11/libXScrnSaver",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3aa5e885906a41b48d1045be3f029b8deacf3ce288a701686f6dfd8fb6d8ccc8"
+}

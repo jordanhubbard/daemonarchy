@@ -1,0 +1,34 @@
+# libXrandr 1.5.5 (autotools, x.org release tarball). Needed by Chromium.
+load("//build/rules:pkg.bzl", "upstream_build")
+
+package(default_visibility = ["//visibility:public"])
+
+upstream_build(
+    name = "libXrandr",
+    build_system = "autotools",
+    cmd = """
+export TMPDIR="$(mktemp -d)"
+. build/rules/dep_env.sh
+case "$STAGE_OUT" in /*) ;; *) STAGE_OUT="$PWD/$STAGE_OUT" ;; esac
+S="$PWD/pkgs/x11/libXrandr/src"
+cp -RL "$S" "$TMPDIR/src" && chmod -R u+w "$TMPDIR/src" && find "$TMPDIR/src" -exec touch -t 202001010000 {} + && cd "$TMPDIR/src" && ./configure --prefix=/usr 
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: -j "${JOBS:-8}"
+gmake ACLOCAL=: AUTOCONF=: AUTOMAKE=: AUTOHEADER=: MAKEINFO=: install-strip DESTDIR="$STAGE_OUT"
+# FreeBSD keeps .pc files in libdata/pkgconfig
+if [ -d "$STAGE_OUT/usr/lib/pkgconfig" ]; then
+    mkdir -p "$STAGE_OUT/usr/libdata"
+    mv "$STAGE_OUT/usr/lib/pkgconfig" "$STAGE_OUT/usr/libdata/pkgconfig"
+fi
+rm -rf "$TMPDIR"
+""",
+    env = {
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    },
+    origin = "x11/libXrandr",
+    owner = "desktop",
+    pname = "libXrandr",
+    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],
+    stratum = "app",
+    version = "1.5.5",
+    deps = ["//pkgs/x11/libxcb", "//pkgs/x11/libXau", "//pkgs/x11/libXdmcp", "//pkgs/x11/libX11", "//pkgs/x11/libXext", "//pkgs/x11/libXrender", "//pkgs/x11/xorgproto"],
+)

@@ -1,0 +1,11 @@
+{
+ "url": "https://www.x.org/releases/individual/lib/libXdamage-1.1.7.tar.xz",
+ "version": "1.1.7",
+ "license": "MIT",
+ "origin": "x11/libXdamage",
+ "package": "//pkgs/x11/libXdamage",
+ "tarball_sha256": "127067f521d3ee467b97bcb145aeba1078e2454d448e8748eb984d5b397bde24",
+ "imported_patches": [],
+ "result_digest": "80cb2affbb9ebf239e1d1dce698e81759e84534d91239e91923a3233ff5e0953",
+ "dropped_build_files": []
+}

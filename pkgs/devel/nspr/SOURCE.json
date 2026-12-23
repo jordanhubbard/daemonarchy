@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://archive.mozilla.org/pub/nspr/releases/v4.39/src/nspr-4.39.tar.gz",
+ "sha256": "bbd02ee87a55676063a63e5bc819e0227de2666b47307b2a0134414cdf42368e",
+ "strip_prefix": "nspr-4.39/nspr",
+ "version": "4.39",
+ "license": "MPL-2.0",
+ "origin": "devel/nspr",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-bug1711232",
+  "patches/patch-config_nspr.pc.in",
+  "patches/patch-pr_include_md___freebsd.cfg",
+  "patches/patch-warnings"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "946135e0ef23d8f71c53b7a14df09a123babe6bcedf6e33a5c76121b07847ab2"
+}
