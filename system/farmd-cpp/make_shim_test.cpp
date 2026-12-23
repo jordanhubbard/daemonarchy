@@ -25,11 +25,13 @@ struct Node {
   std::unique_ptr<HttpServer> srv;
   std::string url;
   Node() {
-    Json k = kinds_json();
-    // a stand-in for the bazel kind: it echoes its arguments; FAIL fails; SLEEP waits to be cancelled
-    k["bazel"] = Json(Json::Obj{{"argv", J("[\"/bin/sh\",\"-c\",\"echo \\\"$@\\\"; case \\\"$*\\\" in *FAIL*) exit 1;; *SLEEP*) sleep 60;; esac\",\"fake\"]")}, {"max_args", Json(64)}});
-    Json o = Json::object(); o["node"] = "alpha"; o["max_running"] = 2; o["kinds"] = k;
-    farm.reset(new Farm(make_cfg(td.path + "/state", o), util.fn()));
+    // the shipped kinds (bazel, cp, mkdir with their real argument patterns); only the bazel program is replaced by a stand-in that
+    // echoes its arguments, fails when they hold --expunge and waits to be cancelled when they name //:world
+    Json o = Json::object(); o["node"] = "alpha"; o["max_running"] = 2; o["kinds_dir"] = "system/farmd-cpp/etc/kinds.d";
+    o["kinds"] = Json::object();
+    Config cfg = make_cfg(td.path + "/state", o);
+    cfg.kinds["bazel"].argv = {"/bin/sh", "-c", "echo \"$@\"; case \"$*\" in *--expunge*) exit 1;; *//:world*) sleep 60;; esac", "fake"};
+    farm.reset(new Farm(cfg, util.fn()));
     auth.reset(new Auth("", ""));
     farm->set_auth_open(true);
     srv.reset(new HttpServer([this](const Request& rq) { return handle_request(*farm, *auth, rq); }));
@@ -113,81 +115,128 @@ Child spawn(const std::vector<std::string>& args, bool pty, const std::string& c
   return c;
 }
 
-// A workspace with a package directory whose Makefile names the targets.
+// A workspace (MODULE.bazel) with a component directory pkgs/gzip below it.
 struct Tree {
   TmpDir td;
   std::string ws, pkg;
   Tree() {
-    ws = td.path + "/ws"; pkg = ws + "/pkgs/gzip";
-    mkdir(ws.c_str(), 0755); mkdir((ws + "/pkgs").c_str(), 0755); mkdir(pkg.c_str(), 0755);
+    ws = td.path + "/ws"; pkg = ws + "/pkgs";
+    mkdir(ws.c_str(), 0755); mkdir(pkg.c_str(), 0755); mkdir((pkg + "/gzip").c_str(), 0755);
+    pkg += "/gzip";
     { std::ofstream(ws + "/MODULE.bazel") << "module(name = \"t\")\n"; }
-    std::ofstream(pkg + "/Makefile") <<
-      "# plain make syntax is never executed\n"
-      "all:\n\t@false\n"
-      "# bazel: all build //pkgs/gzip:gzip\n"
-      "# bazel: check test //pkgs/gzip:tests //pkgs/gzip:more\n"
-      "# bazel: bad build //pkgs/gzip:FAIL\n"
-      "# bazel: sleepy run //pkgs/gzip:SLEEP\n"
-      "# bazel: two build //a:a\n"
-      "# bazel: two test //b:b\n";
   }
-  std::string cmd(const Node& n, const std::string& args) const { return "cd " + pkg + " && env FARMD_ENDPOINT=" + n.url + " " + std::string(std::getenv("PWD") ? std::getenv("PWD") : ".") + "/" + kMake + " " + args; }
+  std::string cmd(const Node& n, const std::string& args, const std::string& dir = "") const {
+    return "cd " + (dir.empty() ? pkg : dir) + " && env FARMD_ENDPOINT=" + n.url + " " + std::string(std::getenv("PWD") ? std::getenv("PWD") : ".") + "/" + kMake + " " + args;
+  }
 };
 }  // namespace
 
-TEST(targets_come_from_the_makefile_comments_and_run_as_streamed_farmd_jobs) {
+TEST(targets_map_to_one_bazel_job_each_streamed) {
   Node n;
   Tree t;
   std::string out;
-  CHECK_EQ(run(t.cmd(n, ""), &out), 0);                                   // no target: "all"
-  CHECK(out.find(t.ws + " build //pkgs/gzip:gzip") != std::string::npos);  // workspace dir first, then the Bazel verb and labels
+  CHECK_EQ(run(t.cmd(n, ""), &out), 0);                                   // no target: all
+  CHECK(out.find(t.pkg + " build :all") != std::string::npos);            // the directory first (the kind's workspace), then bazel's own arguments
   CHECK(out.find("succeeded") != std::string::npos);
   CHECK_EQ(run(t.cmd(n, "check"), &out), 0);
-  CHECK(out.find(t.ws + " test //pkgs/gzip:tests //pkgs/gzip:more") != std::string::npos);
-  // several targets and several lines per target run in order
-  CHECK_EQ(run(t.cmd(n, "two all"), &out), 0);
-  size_t a = out.find(" build //a:a"), b = out.find(" test //b:b"), c = out.find(" build //pkgs/gzip:gzip");
-  CHECK(a != std::string::npos && b != std::string::npos && c != std::string::npos && a < b && b < c);
-  // the job is labelled so a later `make attach` can find it
-  Json l = n.farm->list(Client{}, "", "origin:make", 50);
-  CHECK(l.get("tasks").arr().size() >= 5);
+  CHECK(out.find(t.pkg + " test :all") != std::string::npos);
+  CHECK_EQ(run(t.cmd(n, "package -j4 -k"), &out), 0);
+  CHECK(out.find(t.pkg + " build --jobs=4 --keep_going :pkg") != std::string::npos);
+  CHECK_EQ(run(t.cmd(n, "-j 8 MAKEOBJDIRPREFIX=/tmp/o all"), &out), 0);
+  CHECK(out.find("build --jobs=8 --symlink_prefix=/tmp/o/bazel- :all") != std::string::npos);
+  CHECK_EQ(run(t.cmd(n, "clean"), &out), 0);
+  CHECK(out.find(t.pkg + " clean") != std::string::npos);
+  CHECK_EQ(run(t.cmd(n, "obj depend"), &out), 0);
+  CHECK(out.find("obj: nothing to do under Bazel") != std::string::npos);
+  CHECK_EQ(run(t.cmd(n, "-C " + t.ws + " test"), &out), 0);               // -C
+  CHECK(out.find(t.ws + " test :all") != std::string::npos);
+  // several targets run in order
+  CHECK_EQ(run(t.cmd(n, "all check"), &out), 0);
+  CHECK(out.find("build :all") < out.find("test :all"));
+  // each job is labelled so a later `make attach` can find it
+  Json l = n.farm->list(Client{}, "", "origin:make", 100);
+  CHECK(l.get("tasks").arr().size() >= 8);
 }
 
 TEST(a_failing_job_stops_the_run_with_make_s_exit_status_2) {
   Node n;
   Tree t;
   std::string out;
-  CHECK_EQ(run(t.cmd(n, "bad check"), &out), 2);
+  CHECK_EQ(run(t.cmd(n, "cleandir check"), &out), 2);                     // the fake bazel fails on --expunge
   CHECK(out.find("failed") != std::string::npos);
-  CHECK(out.find("//pkgs/gzip:tests") == std::string::npos);              // check never ran
+  CHECK(out.find("test :all") == std::string::npos);                      // check never ran
+  CHECK_EQ(n.count(), size_t(1));
 }
 
-TEST(dry_run_prints_the_bazel_commands_and_unknown_things_are_make_errors) {
+TEST(install_copies_the_built_tree_with_the_cp_and_mkdir_kinds) {
+  Node n;
+  Tree t;
+  std::string out, dest = t.td.path + "/dest";
+  // a src component: bazel build //nix:pkgs_gzip, then cp -R bazel-bin/nix/pkgs_gzip/files/. DESTDIR/
+  std::string files = t.ws + "/bazel-bin/nix/pkgs_gzip/files";
+  CHECK_EQ(run("mkdir -p " + files + "/usr/bin && echo hi > " + files + "/usr/bin/gzip", &out), 0);
+  CHECK_EQ(run(t.cmd(n, "install DESTDIR=" + dest), &out), 0);
+  CHECK(out.find("build //nix:pkgs_gzip") != std::string::npos);
+  CHECK_EQ(run("cat " + dest + "/usr/bin/gzip", &out), 0);
+  CHECK_EQ(out, std::string("hi\n"));
+  // installworld copies bazel-bin/world
+  CHECK_EQ(run("mkdir -p " + t.ws + "/bazel-bin/world/usr && echo w > " + t.ws + "/bazel-bin/world/usr/w", &out), 0);
+  CHECK_EQ(run(t.cmd(n, "installworld DESTDIR=" + t.td.path + "/wd", t.ws), &out), 0);
+  CHECK_EQ(run("cat " + t.td.path + "/wd/usr/w", &out), 0);
+  CHECK_EQ(out, std::string("w\n"));
+  // a port directory (the workspace has bazel/ports.list) builds :pkg and copies pkg.root
+  CHECK_EQ(run("mkdir -p " + t.ws + "/bazel && touch " + t.ws + "/bazel/ports.list && mkdir -p " + t.ws + "/bazel-bin/pkgs/gzip/pkg.root/p && echo q > " + t.ws + "/bazel-bin/pkgs/gzip/pkg.root/p/q", &out), 0);
+  CHECK_EQ(run(t.cmd(n, "install DESTDIR=" + t.td.path + "/pd"), &out), 0);
+  CHECK(out.find("build :pkg") != std::string::npos);
+  CHECK_EQ(run("cat " + t.td.path + "/pd/p/q", &out), 0);
+  // install outside a component, and an option-looking DESTDIR cannot slip an option into cp
+  CHECK_EQ(run(t.cmd(n, "install", t.ws), &out), 1);
+  CHECK(out.find("run it in a component or port directory") != std::string::npos);
+  CHECK(run(t.cmd(n, "install DESTDIR=-r"), &out) != 0);
+}
+
+TEST(dry_run_prints_the_commands_and_unknown_things_are_make_errors) {
   Node n;
   Tree t;
   std::string out;
-  CHECK_EQ(run(t.cmd(n, "-n check two"), &out), 0);
-  CHECK_EQ(out, std::string("bazel test //pkgs/gzip:tests //pkgs/gzip:more\nbazel build //a:a\nbazel test //b:b\n"));
+  CHECK_EQ(run(t.cmd(n, "-n check buildworld installworld DESTDIR=/d"), &out), 0);
+  CHECK_EQ(out, std::string("bazel test :all\nbazel build //:world\nmkdir -p /d\ncp -R " + t.ws + "/bazel-bin/world/. /d/\n"));
   CHECK_EQ(n.count(), size_t(0));                                         // nothing submitted
-  CHECK_EQ(run(t.cmd(n, "nosuch"), &out), 2);
-  CHECK(out.find("No rule to make target 'nosuch'") != std::string::npos);
-  CHECK_EQ(run(t.cmd(n, "--frobnicate"), &out), 2);
-  CHECK_EQ(run("cd " + t.ws + " && env FARMD_ENDPOINT=" + n.url + " " + std::string(std::getenv("PWD")) + "/" + kMake, &out), 2);   // no Makefile there
-  CHECK(out.find("no makefile found") != std::string::npos);
-  char tmpl[] = "/tmp/mkXXXXXX";                                            // outside any workspace
-  std::string loose = mkdtemp(tmpl);
-  { std::ofstream(loose + "/Makefile") << "# bazel: all build //x:y\n"; }
-  CHECK_EQ(run("cd " + loose + " && env FARMD_ENDPOINT=" + n.url + " " + std::string(std::getenv("PWD")) + "/" + kMake, &out), 2);   // no workspace above it
-  CHECK(out.find("no Bazel workspace") != std::string::npos);
-  rmrf(loose);
+  CHECK_EQ(run(t.cmd(n, "-n buildkernel"), &out), 0);
+  CHECK_EQ(out, std::string("bazel query //sys:kernel\nbazel build //sys:kernel\n"));
+  CHECK_EQ(run(t.cmd(n, "buildenv"), &out), 2);
+  CHECK(out.find("buildenv: no Bazel equivalent") != std::string::npos);
+  for (const char* bad : {"-V FOO", "-f Makefile", "--frobnicate"}) CHECK_EQ(run(t.cmd(n, bad), &out), 2);
+  CHECK_EQ(run(t.cmd(n, "FOO=1 -n all"), &out), 0);
+  CHECK(out.find("FOO: variable ignored") != std::string::npos);
   CHECK_EQ(n.count(), size_t(0));
+}
+
+TEST(a_missing_kernel_target_is_reported_and_exits_1) {
+  Node n;
+  Tree t;
+  std::string out;
+  // the stand-in bazel exits 1 for --expunge only, so make the query fail by pointing the kind at false
+  n.farm.reset();
+  n.farm.reset(new Farm([&] { Json o = Json::object(); o["node"] = "alpha"; o["kinds_dir"] = "system/farmd-cpp/etc/kinds.d"; o["kinds"] = Json::object();
+                              Config c = make_cfg(n.td.path + "/state2", o); c.kinds["bazel"].argv = {"/bin/sh", "-c", "exit 1", "fake"}; return c; }(), n.util.fn()));
+  n.srv->stop();
+  n.srv.reset(new HttpServer([&](const Request& rq) { return handle_request(*n.farm, *n.auth, rq); }));
+  std::string err;
+  CHECK(n.srv->listen_tcp("127.0.0.1:0", &err));
+  n.url = "http://127.0.0.1:" + std::to_string(n.srv->port());
+  n.srv->start();
+  n.farm->set_auth_open(true);
+  n.farm->start_loop();
+  CHECK_EQ(run(t.cmd(n, "buildkernel"), &out), 1);
+  CHECK(out.find("no kernel target (//sys:kernel) in this tree yet") != std::string::npos);
 }
 
 TEST(interrupt_cancels_the_job_waits_for_farmd_and_exits_130) {
   Node n;
   Tree t;
-  Child c = spawn({"sleepy"}, false, t.pkg, n.url);
-  CHECK(c.read_until("SLEEP"));
+  Child c = spawn({"buildworld"}, false, t.pkg, n.url);
+  CHECK(c.read_until("//:world"));
   kill(c.pid, SIGINT);
   CHECK_EQ(c.finish(), 130);
   CHECK_EQ(n.farm->get(Client{}, n.last_id()).get("state").str(), std::string("cancelled"));
@@ -197,26 +246,23 @@ TEST(interrupt_cancels_the_job_waits_for_farmd_and_exits_130) {
 TEST(detach_key_leaves_the_job_and_make_attach_rejoins_it_with_or_without_an_id) {
   Node n;
   Tree t;
-  Child c = spawn({"sleepy"}, true, t.pkg, n.url);
-  CHECK(c.read_until("SLEEP"));
+  Child c = spawn({"world"}, true, t.pkg, n.url);
+  CHECK(c.read_until("//:world"));
   CHECK_EQ(write(c.master, "\x1d", 1), 1);
   CHECK_EQ(c.finish(), 7);
   std::string id = n.last_id();
   CHECK_EQ(n.farm->get(Client{}, id).get("state").str(), std::string("running"));
   CHECK(c.seen.find("make attach " + id) != std::string::npos);
   close(c.master); close(c.out);
-  // no id: the newest make job; a second terminal could do this
-  Child d = spawn({"attach"}, false, t.pkg, n.url);
-  CHECK(d.read_until("SLEEP"));                                           // the log is replayed from the start
+  Child d = spawn({"attach"}, false, t.pkg, n.url);                       // no id: the newest make job
+  CHECK(d.read_until("//:world"));                                        // the log is replayed from the start
   kill(d.pid, SIGINT);
   CHECK_EQ(d.finish(), 130);
   CHECK_EQ(n.farm->get(Client{}, id).get("state").str(), std::string("cancelled"));
   std::string out;
-  int arc = run(t.cmd(n, "attach " + id), &out); if (arc != 2) fprintf(stderr, "rc=%d out=%s\n", arc, out.c_str());
-  CHECK_EQ(arc, 2);                    // a finished job replays its log; a cancelled one is a failure to make
-  CHECK(out.find("SLEEP") != std::string::npos && out.find("cancelled") != std::string::npos);
+  CHECK_EQ(run(t.cmd(n, "attach " + id), &out), 2);                       // a finished job replays its log; a cancelled one is a failure to make
+  CHECK(out.find("//:world") != std::string::npos && out.find("cancelled") != std::string::npos);
   CHECK_EQ(run(t.cmd(n, "attach nosuchid"), &out), 5);
-  CHECK_EQ(run("cd " + t.ws + " && env FARMD_ENDPOINT=" + n.url + " " + std::string(std::getenv("PWD")) + "/" + kMake + " attach nosuchid", &out), 5);
 }
 
 TEST_MAIN()

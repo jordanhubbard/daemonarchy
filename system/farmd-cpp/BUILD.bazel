@@ -191,7 +191,7 @@ cc_test(
     name = "make_shim_test",
     srcs = ["make_shim_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
-    data = [":make"],
+    data = [":make"] + glob(["etc/kinds.d/*.json"]),
     size = "medium",
     tags = ["no-sandbox"],
     deps = [":farmd_core"],

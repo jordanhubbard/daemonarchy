@@ -1,0 +1,18 @@
+{
+  "kinds": {
+    "cp": {
+      "argv": ["/bin/cp"],
+      "description": "copy a tree (the make shim's install targets): cp -R SRC/. DEST/",
+      "verbs": ["-R"],
+      "arg_pattern": "^[A-Za-z0-9_@/.][A-Za-z0-9_@/:.=+,%~-]*$",
+      "max_args": 3
+    },
+    "mkdir": {
+      "argv": ["/bin/mkdir"],
+      "description": "create a directory tree: mkdir -p DIR",
+      "verbs": ["-p"],
+      "arg_pattern": "^[A-Za-z0-9_@/.][A-Za-z0-9_@/:.=+,%~-]*$",
+      "max_args": 2
+    }
+  }
+}
