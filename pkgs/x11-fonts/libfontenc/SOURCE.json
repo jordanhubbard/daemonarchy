@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libfontenc-1.1.9.tar.xz",
+ "sha256": "9d8392705cb10803d5fe1d27d236cbab3f664e26841ce01916bbbe430cf273e2",
+ "strip_prefix": "libfontenc-1.1.9",
+ "version": "1.1.9",
+ "license": "MIT",
+ "origin": "x11-fonts/libfontenc",
+ "patch_strip": 0,
+ "patches": [],
+ "bazel_archive": true,
+ "result_digest": "88c0f29126f0e287526c92b4ee3b4198992c64dc8338d4e22b03c18cdae78a04"
+}

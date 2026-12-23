@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/lib/libXfont2-2.0.9.tar.xz",
+ "sha256": "f042a370666815e7b941e9b7019024755bd1c6c2954afbfa515af378251799e2",
+ "strip_prefix": "libXfont2-2.0.9",
+ "version": "2.0.9",
+ "license": "MIT",
+ "origin": "x11-fonts/libXfont2",
+ "patch_strip": 0,
+ "patches": [],
+ "bazel_archive": true,
+ "result_digest": "f49890659fd2a19e129b56ead5ab3c31ff5518d7ad8cd791434a1572257bc6d7"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "tarball",
+ "url": "https://www.x.org/releases/individual/data/xkeyboard-config/xkeyboard-config-2.48.tar.xz",
+ "sha256": "b77041324f0109f77161ee43743fe04baa485866af8460d31e476ad3f7648fd5",
+ "strip_prefix": "xkeyboard-config-2.48",
+ "version": "2.48",
+ "license": "MIT",
+ "origin": "x11/xkeyboard-config",
+ "patch_strip": 0,
+ "patches": [],
+ "bazel_archive": true,
+ "result_digest": "3a722192b37a9d592126cd3a48e96506cdc16ae8db109c2f4697d7c11fe67c36"
+}
