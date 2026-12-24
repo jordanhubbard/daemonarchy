@@ -236,7 +236,19 @@ after 1) while its share was building, finishing the 1.7.9 roll that had left it
 mistakes, not farm faults: `farmctl` not on the driver's PATH, and the plain `farm.json` given instead of `farm-tunnels.json` (which carries each
 worker's farmd endpoint); `--farmd-only` refused the ssh path both times, as designed.
 
-What the lyf outage shows: the static partition has no failover. The mesh fails over a *job*, but `farm.py` pins a share to a worker, and a vanished
-worker's share waits for it. Reassigning shares of an unreachable worker is the next piece (the same lease/epoch machinery applies); until then a lost
-worker is a visible hole, not silent loss.
+What the lyf outage showed: the static partition had no failover. The mesh fails over a *job*, but `farm.py` pinned a share to a worker, and a vanished
+worker's share waited for it. That gap is closed in the driver (next section).
+
+## Share failover in the driver (run 8)
+
+`farm.py` now (a) leaves a worker out of the run when it cannot be synced, and (b) declares a worker lost when its ssh path has been dead for
+`lost_after` seconds (default 300) and, at once, hands its share to a healthy worker of the same ABI (round robin) as a new farmd task under a distinct
+run id. The share is a target list and results go to the shared cache, so any worker of the ABI can take it. The report gains `reassigned`. Unit tests in
+`tests/farm.py` cover the hand-over and the lost detection. A first version reassigned only after every worker had finished (hours later); the live test
+showed it and it was rewritten to act when the worker is declared lost.
+
+Live test, run 8 (`fill`: every action rebuilt and uploaded, so S3 writes at scale): the ssh path to `arm64-cxw2` was cut 60 s into the run with a
+wrapper that fails like a dead link (farmd and its task kept running); with `lost_after` 60 the driver logged `lost: arm64-cxw2 unreachable for 60 s; its
+share goes to arm64-cxw now`, and the share ran on `arm64-cxw` while the other workers carried on. The cut is simulated at the ssh layer, not a pulled
+cable; the real lyf outage exercised the left-out-at-sync path.
 

@@ -52,6 +52,44 @@ class FarmTests(unittest.TestCase):
         self.assertEqual((r["tests_executed"], r["tests_total"], r["tests_pass"]), (2, 5, 5))
         self.assertEqual(r["failed"], ["//tests:y_sh"])
 
+    def test_a_lost_workers_share_goes_to_a_healthy_worker_of_the_same_abi_at_once(self):
+        calls = []
+
+        def fake_run_one(cfg, worker, commit, run_id, targets, mode, poll):
+            calls.append((worker["name"], run_id))
+            if run_id == "r1" and worker["name"] in ("b", "c"):
+                raise farm.WorkerLost("lost: %s" % worker["name"])
+            return {"name": worker["name"], "passed": True}
+        orig, farm.run_one = farm.run_one, fake_run_one
+        try:
+            shares = {"a": ["//a:t"], "b": ["//b:t"], "c": ["//c:t"]}
+            fo = farm.Failover({}, WORKERS, "abc", "r1", shares, "topup", 1)
+            res, err = farm.parallel(WORKERS, fo.run)
+        finally:
+            farm.run_one = orig
+        self.assertEqual(fo.moved, {"b": "a"})  # c is the only aarch64 worker: nobody can take its share
+        self.assertIn(("a", "r1-b"), calls)
+        self.assertEqual(list(err), ["c"])
+        self.assertEqual(res["b"]["name"], "a (for b)")
+
+    def test_run_one_raises_worker_lost_after_the_grace_period(self):
+        class R:
+            def __init__(self, rc):
+                self.returncode, self.stdout = rc, ""
+        orig_rsh, orig_sub, orig_sleep = farm.rsh, farm.submit_farmd, farm.time.sleep
+        farm.rsh = lambda w, script, check=True, stdin=None, timeout=None: R(255 if "test -f" in script else 0)
+        farm.submit_farmd = lambda *a: True
+        farm.time.sleep = lambda s: None
+        orig_run, farm.subprocess.run = farm.subprocess.run, lambda *a, **k: R(0)
+        ticks = iter(range(0, 10000, 200))
+        orig_time, farm.time.time = farm.time.time, lambda: next(ticks)
+        try:
+            with self.assertRaises(farm.WorkerLost):
+                farm.run_one({"lost_after": 300, "cache_url": "http://c", "jobs": 1}, dict(WORKERS[0], ssh=["ssh", "x"]), "c" * 40, "r", ["//x:t"], "topup", 1)
+        finally:
+            farm.subprocess.run = orig_run
+            farm.rsh, farm.submit_farmd, farm.time.sleep, farm.time.time = orig_rsh, orig_sub, orig_sleep, orig_time
+
     def test_dirs_expand_home(self):
         tree, out = farm.dirs({}, {"name": "a"}, "0123456789abcdef")
         self.assertEqual((tree, out), ("$HOME/bz/farm/0123456789ab", "$HOME/bz/farm-out"))

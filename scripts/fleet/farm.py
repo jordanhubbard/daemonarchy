@@ -77,6 +77,10 @@ def sync_one(cfg, worker, commit):
     return "synced"
 
 
+class WorkerLost(Exception):
+    """A worker stopped answering for longer than the grace period while its share was running."""
+
+
 def parallel(workers, fn):
     results, errors = {}, {}
 
@@ -232,7 +236,21 @@ def run_one(cfg, worker, commit, run_id, targets, mode, poll):
             raise RuntimeError("%s: farmd did not take the run and --farmd-only forbids the ssh path" % worker["name"])
         # shell expands $HOME inside run.sh's flags; nohup detaches the build from this ssh session
         rsh(worker, "cd %s && nohup sh run.sh >/dev/null 2>&1 </dev/null & echo started" % rundir)
-    while rsh(worker, "test -f %s/done" % rundir, check=False).returncode != 0:
+    lost_after = cfg.get("lost_after", 300)
+    down_since = None
+    while True:
+        try:
+            rc = rsh(worker, "test -f %s/done" % rundir, check=False, timeout=90).returncode
+        except subprocess.TimeoutExpired:
+            rc = 255
+        if rc == 0:
+            break
+        if rc == 255:  # ssh could not reach the worker (a worker that is up answers 0 or 1)
+            down_since = down_since or time.time()
+            if time.time() - down_since > lost_after:
+                raise WorkerLost("lost: %s unreachable for %d s" % (worker["name"], lost_after))
+        else:
+            down_since = None
         time.sleep(poll)
     f = lambda n: rsh(worker, "cat %s/%s" % (rundir, n), check=False).stdout
     log = rsh(worker, "cat %s/bazel.log" % rundir, check=False, timeout=300).stdout
@@ -241,6 +259,43 @@ def run_one(cfg, worker, commit, run_id, targets, mode, poll):
                seconds=int(f("seconds").strip() or 0), exit_code=int(f("exit").strip() or -1),
                passed=int(f("exit").strip() or -1) == 0, log=rundir + "/bazel.log")
     return res
+
+
+class Failover:
+    """Hands the share of a worker that was declared lost to a healthy worker of the same ABI the moment it is declared lost
+    (not when the run ends). The share is a target list and the results go to the shared cache, so any worker of the ABI can
+    build it; the heir runs it as a new farmd task under a distinct run id (so a distinct rundir and idempotency key).
+    Heirs are chosen round robin among workers of the ABI that have not been lost."""
+
+    def __init__(self, cfg, workers, commit, run_id, shares, mode, poll):
+        self.cfg, self.workers, self.commit, self.run_id = cfg, workers, commit, run_id
+        self.shares, self.mode, self.poll = shares, mode, poll
+        self.lost, self.moved, self.turn = set(), {}, {}
+        self.lock = threading.Lock()
+
+    def heir(self, worker):
+        with self.lock:
+            self.lost.add(worker["name"])
+            ok = sorted(w["name"] for w in self.workers if w["abi"] == worker["abi"] and w["name"] not in self.lost)
+            if not ok:
+                return None
+            n = self.turn.get(worker["abi"], 0)
+            self.turn[worker["abi"]] = n + 1
+            name = ok[n % len(ok)]
+            self.moved[worker["name"]] = name
+            return next(w for w in self.workers if w["name"] == name)
+
+    def run(self, worker):
+        try:
+            return run_one(self.cfg, worker, self.commit, self.run_id, self.shares[worker["name"]], self.mode, self.poll)
+        except WorkerLost as e:
+            heir = self.heir(worker)
+            if heir is None:
+                raise
+            print("%s; its share goes to %s now" % (e, heir["name"]), file=sys.stderr)
+            r = run_one(self.cfg, heir, self.commit, "%s-%s" % (self.run_id, worker["name"]), self.shares[worker["name"]], self.mode, self.poll)
+            r["name"] = "%s (for %s)" % (heir["name"], worker["name"])
+            return r
 
 
 def main(argv=None):
@@ -274,7 +329,10 @@ def main(argv=None):
         return 1 if err else 0
     res, err = parallel(workers, lambda w: sync_one(cfg, w, commit))  # a no-op when the tree is already there
     if err:
-        raise SystemExit("sync failed: %s" % json.dumps(err))
+        workers = [w for w in workers if w["name"] not in err]  # an unreachable worker sits this run out; the rest carry its share
+        if not workers:
+            raise SystemExit("sync failed everywhere: %s" % json.dumps(err))
+        print("left out (sync failed): %s" % json.dumps(err), file=sys.stderr)
     by_abi = group(workers)
     lists = abi_targets(cfg, commit, by_abi)
     if a.command == "targets":
@@ -295,9 +353,10 @@ def main(argv=None):
         return 0
     run_id = time.strftime("%Y%m%d-%H%M%S")
     t0 = time.time()
-    res, err = parallel(workers, lambda w: run_one(cfg, w, commit, run_id, shares[w["name"]], a.mode, a.poll))
+    fo = Failover(cfg, workers, commit, run_id, shares, a.mode, a.poll)
+    res, err = parallel(workers, fo.run)
     report = {"commit": commit, "mode": a.mode, "run_id": run_id, "wall_seconds": int(time.time() - t0),
-              "workers": [res[k] for k in sorted(res)], "errors": err,
+              "workers": [res[k] for k in sorted(res)], "errors": err, "reassigned": fo.moved,
               "all_passed": not err and all(r["passed"] for r in res.values())}
     text = json.dumps(report, indent=1)
     if a.report:
