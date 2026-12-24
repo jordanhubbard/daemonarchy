@@ -1,5 +1,6 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//pkgs/toolchain/libc++:cxx.bzl", "cxx_link")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -9,6 +10,8 @@ cc_binary(
     name = "mkviews",
     srcs = ["mkviews.cc"],
     copts = ["-std=c++17", "-Wall", "-Wextra"],
+    linkopts = select({"@platforms//os:freebsd": cxx_link()[0], "//conditions:default": []}),
+    additional_linker_inputs = select({"@platforms//os:freebsd": cxx_link()[1], "//conditions:default": []}),
 )
 
 # Fixture tests; the smoke test on the real tree skips itself when the provenance is not beside the script (inside the sandbox).
