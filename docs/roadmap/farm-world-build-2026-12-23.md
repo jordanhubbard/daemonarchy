@@ -380,3 +380,13 @@ Commit `ef3f7a5e30bf` (main), `fanout.py` for amd64 and aarch64 at the same time
 During the build, one at a time: every farmd was restarted (msibsd adopted 5 running tasks, yowza/cxw/cxw2 1 each, lost 0). Then farmd on macdaemon (amd64) and on cxw2 (aarch64) was stopped for two minutes and started again. The driver reported each as "not answering", put the chunk back in the queue, and another worker built it. No chunk failed.
 
 Finding: `service farmd stop` does not leave tasks to be adopted (running_after 0, adopted 0); only the restart path adopts. The work was rebuilt elsewhere, so the build was unaffected.
+
+## Runs 15 and 16: all seven workers, restarts, failovers and a farmd rollout (2026-12-24)
+
+Run 15 (commit `9fc65ccde7a6`): msibsd, macdaemon, freebsd, cxw, cxw2, yowza and lyf took part (lyf's VM was restarted once and its Mac's disk was freed by the operator). amd64 36/36 chunks in 518 s. aarch64 35/36 in 742 s: one chunk failed on the yowza VM with `Unknown host: bcr.bazel.build` after the VM's link dropped; `fanout.py` now treats registry and DNS failures as infrastructure and retries them (#1155). The aarch64 rerun passed 36/36 (776 s) with the same commit. During run 15 every farmd was restarted one at a time (tasks adopted, none lost), then farmd on macdaemon (amd64) and cxw2 (aarch64) was stopped for two minutes and started again; their chunks went back to the queue and other workers built them.
+
+Run 16 (commit `6bbbf8a48a8b`): both ABIs 36/36, amd64 547 s, aarch64 734 s, on all seven workers while farmd 1.7.14 was rolled to **1.7.15** (the build that adds shard announcement to the mesh) one worker at a time, then macdaemon's farmd was stopped for 150 s, and the three LAN workers were restarted once more to turn on `mesh.src_dir`. Worth knowing:
+
+- `farmctl fleet update` cannot start a stopped farmd (it reports "unreachable"); a restart by other means (here `farmd-tune.py`, which restarts it) brings it back on the old binary, so macdaemon needed a second update.
+- After the rollout `GET /v1/src/index` on the three LAN workers reports their shard sets (msibsd and macdaemon 2,151, freebsd 146) and `POST /v1/mesh/src` returns the other members as holders for 50 of 50 shards asked about.
+- The arm64 VMs are not mesh members: they ask a LAN farmd (`srcsync.mesh` in the farm config) who holds a shard.
