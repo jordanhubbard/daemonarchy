@@ -17,16 +17,26 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/glucose-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
 . build/rules/dep_env.sh
-cp -R pkgs/math/glucose/src "$W/src"
+cp -RL pkgs/math/glucose/src "$W/src"
 chmod -R u+w "$W/src"
 cd "$W/src"
 GM=gmake
 command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
+mkdir -p "$W/pc"
+printf 'Name: zlib\\nDescription: zlib in base\\nVersion: 1.3.1\\nLibs: -lz\\n' > "$W/pc/zlib.pc"
+printf 'Name: libzstd\\nDescription: in base\\nVersion: 1.0\\nLibs: -lzstd\\n' > "$W/pc/libzstd.pc"
+printf 'Name: liblzma\\nDescription: in base\\nVersion: 1.0\\nLibs: -llzma\\n' > "$W/pc/liblzma.pc"
+printf 'Name: libusb-1.0\\nDescription: in base\\nVersion: 1.0\\nLibs: -lusb\\n' > "$W/pc/libusb-1.0.pc"
+PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; export PKG_CONFIG_PATH
 mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man8"
-( cd ./simp && env  "$GM"  )
-( cd ./parallel && env  "$GM"  )
-( install -s -m 0555 ./simp/glucose $OUT/usr/bin/ )
-( install -s -m 0555 ./parallel/glucose-syrup $OUT/usr/bin/ )
+( cd ./simp && env  "$GM" 
+)
+( cd ./parallel && env  "$GM" 
+)
+( install -s -m 0555 ./simp/glucose $OUT/usr/bin/
+)
+( install -s -m 0555 ./parallel/glucose-syrup $OUT/usr/bin/
+)
 find "$OUT" -type d -empty -delete 2>/dev/null || true
 if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi
 if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi

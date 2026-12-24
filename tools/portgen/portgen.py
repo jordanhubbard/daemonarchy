@@ -130,12 +130,14 @@ TOOLS = {"INSTALL_PROGRAM": "install -s -m 0555", "INSTALL_SCRIPT": "install -m 
          "PREFIX": "/usr", "LOCALBASE": "/usr", "MANPREFIX": "/usr/share", "MAN1PREFIX": "/usr/share", "BINDIR": "/usr/bin"}
 
 
-def translate_hook(port, lines):
+def translate_hook(port, lines, system="make"):
     """Shell for the lines of a port hook, or (None, reason) when one of them is beyond the small set of idioms understood."""
     out = []
     mk = port.mk
     names = {"DATADIR": "/usr/share/" + port.name, "DOCSDIR": "/usr/share/doc/" + port.name, "EXAMPLESDIR": "/usr/share/examples/" + port.name,
              "ETCDIR": "/usr/etc/" + port.name, "WWWDIR": "/usr/share/" + port.name, "MAKE_ARGS": " ".join(port.args("MAKE_ARGS")),
+             "BUILD_WRKSRC": '"$W/b"' if system in ("cmake", "meson") else ".", "CONFIGURE_WRKSRC": '"$W/b"' if system in ("cmake", "meson") else ".",
+             "INSTALL_WRKSRC": '"$W/b"' if system in ("cmake", "meson") else ".", "BUILD_WRKDIR": '"$W/b"',
              "FONTSDIR": "/usr/share/fonts/" + (mk.get("FONTNAME") or port.name), "FONTNAME": mk.get("FONTNAME") or port.name,
              "CFLAGS": "${CFLAGS:-}", "CXXFLAGS": "${CXXFLAGS:-}", "LDFLAGS": "${LDFLAGS:-}", "CPPFLAGS": "${CPPFLAGS:-}"}
     # a simple (not nested) ".for x in LIST ... .endfor" is unrolled over the words of LIST
@@ -178,7 +180,7 @@ def translate_hook(port, lines):
         if re.search(r"\b(python|python3|perl|ruby|gem|pip)\b", line):
             return None, "an interpreter other than sh in a hook"
         line = line.replace("$(DESTDIR)", "$OUT")
-        out.append("( %s )" % line)   # a make recipe line is its own shell: a cd must not leak into the next line
+        out.append("( %s\n)" % line)   # a make recipe line is its own shell: a cd must not leak into the next line
     return "\n".join(out), ""
 
 
@@ -300,10 +302,11 @@ class Port:
         return a.replace("${PREFIX}", "/usr").replace("${LOCALBASE}", "/usr").replace("/usr/local", "/usr")
 
     # -- hooks ---------------------------------------------------------------------------------------------------------------------
-    def hook_shell(self):
+    def hook_shell(self, system=None):
         """({phase: shell}, [problems]): the port's pre-/post-/do- hooks translated, with the hooks of options that are on by default
         (post-install-DOCS-on) appended to their phase and those of options that are off (or arch-specific ones) left out."""
-        if getattr(self, "_hooks", None) is not None:
+        system = system or self.build_system()[0]
+        if getattr(self, "_hooks", None) is not None and self._hooks_system == system:
             return self._hooks
         out, problems = {}, []
         on = set(self.on)
@@ -314,6 +317,8 @@ class Port:
             phase, opt, state = m.groups()
             if opt and ((opt in on) != (state == "on")):
                 continue
+            if phase.endswith("-test"):
+                continue   # the ports' own test suites are not run here
             if phase not in ("pre-patch", "post-patch", "pre-configure", "do-configure", "post-configure", "pre-build", "do-build", "post-build",
                              "pre-install", "do-install", "post-install", "do-extract", "post-extract", "pre-extract"):
                 problems.append("unknown hook " + name)
@@ -321,25 +326,25 @@ class Port:
             if phase in ("do-extract", "pre-extract", "post-extract", "pre-patch"):
                 problems.append("hook " + name + " changes the source before the tree is unpacked")
                 continue
-            sh, why = translate_hook(self, lines)
+            sh, why = translate_hook(self, lines, system)
             if sh is None:
                 problems.append("%s: %s" % (name, why))
             elif sh:
                 out[phase] = (out.get(phase, "") + "\n" + sh).strip()
-        self._hooks = (out, problems)
+        self._hooks, self._hooks_system = (out, problems), system
         return self._hooks
 
     # -- the recipe --------------------------------------------------------------------------------------------------------------
     def recipe(self, system, dest, links=()):
         mk = self.mk
-        hooks, _ = self.hook_shell()
+        hooks, _ = self.hook_shell(system)
         W = ['set -eu', 'PATH="$PATH:/usr/local/bin"; export PATH', 'OUT="$(cd "$STAGE_OUT" && pwd)"',
              'W="$(mktemp -d "${TMPDIR:-/tmp}/%s-build.XXXXXX")"' % self.name, 'trap \'rm -rf "$W"\' EXIT', 'export TMPDIR="$W"',
              '. build/rules/dep_env.sh', 'cp -RL %s/src "$W/src"' % dest, 'chmod -R u+w "$W/src"', 'cd "$W/src"',
              'GM=gmake', 'command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake']
         W.append('mkdir -p "$W/pc"')   # base libraries have no .pc in the private pkg-config directory; describe them
         W.append("printf 'Name: zlib\\nDescription: zlib in base\\nVersion: 1.3.1\\nLibs: -lz\\n' > \"$W/pc/zlib.pc\"")
-        for n, lib in (("libzstd", "zstd"), ("liblzma", "lzma")):
+        for n, lib in (("libzstd", "zstd"), ("liblzma", "lzma"), ("libusb-1.0", "usb")):
             W.append("printf 'Name: %s\\nDescription: in base\\nVersion: 1.0\\nLibs: -l%s\\n' > \"$W/pc/%s.pc\"" % (n, lib, n))
         if "ssl" in self.uses:
             for n in ("openssl", "libssl", "libcrypto"):
@@ -462,10 +467,14 @@ def build_text(port, system, dest, tree, manifest, dist, links=()):
         m = re.search(r"\n    deps = \[(.*?)\],\n", text, flags=re.S)
         res = re.findall(r'"(//pkgs/[^"]+)"', m.group(1)) if m else []
         return res + ([x for r in res for x in own_deps(r, depth + 1)] if depth < 3 else [])
+    def norm(l):   # //pkgs/a/b:b is //pkgs/a/b
+        pkg, _, tgt = l.partition(":")
+        return pkg if tgt in ("", os.path.basename(pkg)) else l
+    deps = [norm(d) for d in deps]
     for d in list(deps):
         for t in own_deps(d):
-            if t not in deps:
-                deps.append(t)
+            if norm(t) not in deps:
+                deps.append(norm(t))
     lic = port.mk.get("LICENSE")
     head = "# %s %s, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots, staged under /usr.\n" % (port.name, port.version)
     head += "# Generated by tools/portgen/portgen.py from the port %s (%s); a first draft that the farm build confirms or fixes.\n" % (port.origin, system)
