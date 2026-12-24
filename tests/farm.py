@@ -107,6 +107,12 @@ class FarmTests(unittest.TestCase):
         self.assertFalse(r["passed"])
         self.assertIn("wall time limit exceeded", r["killed"])
 
+    def test_each_worker_builds_for_its_own_cpu_so_the_shared_cache_keeps_them_apart(self):
+        cfg = {"cache_url": "http://c"}
+        for w, want in ((WORKERS[0], "--config=freebsd-amd64"), (WORKERS[2], "--config=freebsd-aarch64")):
+            _, script = farm.run_script(cfg, w, "c" * 40, "r", ["//x:t"], "topup")
+            self.assertIn(want, script)
+
     def test_dirs_expand_home(self):
         tree, out = farm.dirs({}, {"name": "a"}, "0123456789abcdef")
         self.assertEqual((tree, out), ("$HOME/bz/farm/0123456789ab", "$HOME/bz/farm-out"))
