@@ -125,6 +125,29 @@ def split_deps(mk, name):
     return res
 
 
+def option_flags(mk, kind):
+    """Flags the per-option variables add, from each option's default state (OPTIONS_DEFINE and OPTIONS_DEFAULT)."""
+    on = set(mk.words("OPTIONS_DEFAULT"))
+    out = []
+    for opt in mk.words("OPTIONS_DEFINE") + mk.words("OPTIONS_DEFAULT"):
+        state = opt in on
+        if kind == "cmake":
+            out += ["-D%s=%s" % (x, "ON" if state else "OFF") for x in mk.words(opt + "_CMAKE_BOOL")]
+            out += ["-D%s=%s" % (x, "OFF" if state else "ON") for x in mk.words(opt + "_CMAKE_BOOL_OFF")]
+            out += mk.words(opt + ("_CMAKE_ON" if state else "_CMAKE_OFF"))
+        elif kind == "meson":
+            out += ["-D%s=%s" % (x, "true" if state else "false") for x in mk.words(opt + "_MESON_TRUE")]
+            out += ["-D%s=%s" % (x, "false" if state else "true") for x in mk.words(opt + "_MESON_FALSE")]
+            out += ["-D%s=%s" % (x, "enabled" if state else "disabled") for x in mk.words(opt + "_MESON_ENABLED")]
+            out += ["-D%s=%s" % (x, "disabled" if state else "enabled") for x in mk.words(opt + "_MESON_DISABLED")]
+            out += mk.words(opt + ("_MESON_ON" if state else "_MESON_OFF"))
+        else:
+            out += [("--enable-%s" if state else "--disable-%s") % x for x in mk.words(opt + "_CONFIGURE_ENABLE")]
+            out += [("--with-%s" if state else "--without-%s") % x for x in mk.words(opt + "_CONFIGURE_WITH")]
+            out += mk.words(opt + ("_CONFIGURE_ON" if state else "_CONFIGURE_OFF"))
+    return out
+
+
 def option_args(mk, var, suffix):
     """Arguments an option adds when it is on by default (OPTIONS_DEFAULT), e.g. FOO_CONFIGURE_ON."""
     out = []
@@ -216,18 +239,18 @@ class Port:
         if system == "cmake":
             extra = self.args("CMAKE_ARGS") + ["-D%s=ON" % x for x in mk.words("CMAKE_ON")] + ["-D%s=OFF" % x for x in mk.words("CMAKE_OFF")]
             extra += [a for a in option_args(mk, "", "CMAKE") ]
-            extra += ["-D%s=ON" % x for opt in mk.words("OPTIONS_DEFAULT") for x in mk.words(opt + "_CMAKE_ON")]
+            extra += option_flags(mk, "cmake")
             W += ['mkdir "$W/b"',
                   'cmake -S . -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib %s >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }' % " ".join(shq(x) for x in extra),
                   'cmake --build "$W/b" -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }',
                   'DESTDIR="$OUT" cmake --install "$W/b" >install.log 2>&1 || { tail -40 install.log; exit 1; }']
         elif system == "meson":
-            extra = self.args("MESON_ARGS") + ["-D%s=true" % x for x in mk.words("MESON_TRUE")] + ["-D%s=false" % x for x in mk.words("MESON_FALSE")]
+            extra = self.args("MESON_ARGS") + ["-D%s=true" % x for x in mk.words("MESON_TRUE")] + ["-D%s=false" % x for x in mk.words("MESON_FALSE")] + option_flags(mk, "meson")
             W += ['meson setup "$W/b" . --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload %s >meson.log 2>&1 || { tail -40 meson.log; exit 1; }' % " ".join(shq(x) for x in extra),
                   'ninja -C "$W/b" -j "${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }',
                   'DESTDIR="$OUT" meson install -C "$W/b" --no-rebuild >install.log 2>&1 || { tail -40 install.log; exit 1; }']
         elif system == "gnu_configure":
-            extra = self.args("CONFIGURE_ARGS") + [a for opt in mk.words("OPTIONS_DEFAULT") for a in map(self.clean, mk.words(opt + "_CONFIGURE_ON"))]
+            extra = self.args("CONFIGURE_ARGS") + [self.clean(a) for a in option_flags(mk, "configure")]
             pre = []
             if "autoreconf" in self.uses:
                 pre.append("autoreconf -fi >autoreconf.log 2>&1 || { tail -40 autoreconf.log; exit 1; }")
@@ -237,14 +260,16 @@ class Port:
                 pass
             W += pre
             W += ['%s./configure --prefix=/usr --disable-static --enable-shared %s >configure.log 2>&1 || { tail -40 configure.log; exit 1; }' % (" ".join(shq(e) for e in env) + " " if env else "", " ".join(shq(x) for x in extra)),
-                  '"$GM" -j"${JOBS:-4}" %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % " ".join(shq(x) for x in self.args("MAKE_ARGS")),
+                  '"$GM" -j"${JOBS:-4}" %s %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % (self.mk.get("ALL_TARGET"), " ".join(shq(x) for x in self.args("MAKE_ARGS"))),
                   '"$GM" %s DESTDIR="$OUT" %s >install.log 2>&1 || { tail -40 install.log; exit 1; }' % (self.mk.get("INSTALL_TARGET") or "install", " ".join(shq(x) for x in self.args("MAKE_ARGS"))),
                   "find \"$OUT\" -name '*.la' -delete"]
         else:  # plain make
-            mj = "-j\"${JOBS:-4}\"" if "gmake" in self.uses or True else ""
+            mj = "-j\"${JOBS:-4}\" " + self.mk.get("ALL_TARGET")
             W += ['"$GM" %s PREFIX=/usr %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % (mj, " ".join(shq(x) for x in self.args("MAKE_ARGS"))),
                   '"$GM" %s PREFIX=/usr DESTDIR="$OUT" %s >install.log 2>&1 || { tail -40 install.log; exit 1; }' % (self.mk.get("INSTALL_TARGET") or "install", " ".join(shq(x) for x in self.args("MAKE_ARGS")))]
-        W += ['if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi',
+        W.insert(W.index('GM=gmake') + 2 if system in ("gnu_configure", "make") else len(W), 'mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man8"') if system in ("gnu_configure", "make") else None
+        W += ['find "$OUT" -type d -empty -delete 2>/dev/null || true',
+              'if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi',
               'if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi']
         return "\n".join(W)
 
@@ -261,13 +286,21 @@ def load_manifest(path):
 
 
 def label_for(tree, manifest, origin):
-    """The package of an origin that exists in the monorepo, or None."""
+    """The label of an origin already converted to a native package (upstream_build or daemonarchy_pkg), or None.  An old port() wrapper
+    returns PortInfo, which a native package cannot depend on, so it counts as not converted."""
     r = manifest.get(origin)
     cands = [r["monorepo_pkg"]] if r else []
     cands.append("pkgs/" + origin)
     for c in cands:
-        if os.path.exists(os.path.join(tree, c, "BUILD.bazel")):
-            return "//" + c
+        b = os.path.join(tree, c, "BUILD.bazel")
+        if not os.path.exists(b):
+            continue
+        text = open(b).read()
+        m = re.search(r"(?:upstream_build|daemonarchy_pkg|cc_pkg)\(\s*name\s*=\s*\"([^\"]+)\"", text)
+        if not m:
+            continue
+        base = os.path.basename(c)
+        return "//" + c + ("" if m.group(1) == base else ":" + m.group(1))
     return None
 
 
@@ -322,6 +355,18 @@ def fetch(name, sha, url, distdir):
     return path, url or DISTCACHE + name
 
 
+def drop_odd_names(src):
+    """Remove files whose names Bazel cannot take as inputs (non-ASCII, so often test fixtures); return their paths relative to src."""
+    out = []
+    for dp, dns, fns in os.walk(src):
+        for n in fns:
+            if not re.fullmatch(r"[\x20-\x7e]+", n) or n.endswith(" "):
+                out.append(os.path.relpath(os.path.join(dp, n), src))
+    for r in out:
+        os.unlink(os.path.join(src, r))
+    return sorted(out)
+
+
 def drop_symlinks(src):
     """Remove the symlinks Bazel cannot glob over (to a directory, dangling or looping); return [(path, target)] relative to src."""
     out = []
@@ -372,13 +417,18 @@ def convert(origin, args, manifest):
     p = subprocess.run(cmd, cwd=args.tree, capture_output=True, text=True)
     if p.returncode != 0:
         return {"origin": origin, "status": "failed", "reason": (p.stderr or p.stdout).strip()[-300:]}
+    odd = drop_odd_names(os.path.join(full, "src"))
     links = drop_symlinks(os.path.join(full, "src"))
-    if links:   # recorded in SOURCE.json, recreated by the recipe; the digest is refreshed for the tree without them
+    if odd or links:   # recorded in SOURCE.json (links are recreated by the recipe); the digest is refreshed for the tree without them
         meta = json.load(open(os.path.join(full, "SOURCE.json")))
-        meta["dropped_symlinks"] = [list(x) for x in links]
+        if odd:
+            meta["dropped_files"] = odd
+        if links:
+            meta["dropped_symlinks"] = [list(x) for x in links]
         json.dump(meta, open(os.path.join(full, "SOURCE.json"), "w"), indent=1)
         open(os.path.join(full, "SOURCE.json"), "a").write("\n")
         subprocess.run([sys.executable, os.path.join(args.tree, "build/fetch/unpack_upstream.py"), "--normalize", dest], cwd=args.tree, capture_output=True, check=True)
+    if links:
         text, deps, missing = build_text(port, system, dest, args.tree, manifest, df, links)
         res["symlinks"] = len(links)
     open(os.path.join(full, "BUILD.bazel"), "w").write(text)
