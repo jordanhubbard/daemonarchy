@@ -1,5 +1,7 @@
 # MSI capture candidate dev8: no legacy VGA probe on UEFI boots, October 28
 
+Status: historical (1.4 test record, October 2026)
+
 On the MSI Raider 18 HX (Ultra 9 285HX, RTX 5080, BIOS E1824IMS.317), dev7
 experiment 1 `vga-disabled` (`hint.vga.0.disabled=1`, `hw.atrtc.enabled=0`)
 reached init. Before that, every dev5 experiment hung at `probe vga0@isa1`.

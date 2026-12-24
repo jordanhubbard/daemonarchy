@@ -1,0 +1,37 @@
+# farmd-cpp: the farm service
+
+`farmd` runs on every 1.7 host and accepts tasks (Bazel builds, copies, installs) from agents, services and the `make`
+shim, with a bounded queue, back-pressure from the node's own CPU, memory and disk measurements, and re-adoption of
+running tasks after a restart. `farmctl` is its client. `make` (from `make_shim.cpp`) is the thin `/usr/bin/make`
+shim that turns a conventional target into one Bazel job on the local farmd. Everything is C++17 and the standard
+library; configuration is JSON or Lua. Full design and the agent quick start: [farm-service](../../docs/roadmap/farm-service.md);
+the mesh: [farm-mesh](../../docs/roadmap/farm-mesh.md); shims: [make-pkg-shims](../../docs/make-pkg-shims.md);
+manual page: `man/farmd.8` (its `farmctl` command list is shorter than `farmctl --help`, which is authoritative).
+
+## Build and test
+
+    bazel build //system/farmd-cpp:farmd //system/farmd-cpp:farmctl //system/farmd-cpp:make
+    bazel test  //system/farmd-cpp/...
+
+(On the Linux dev hosts add the startup option and cache flag from [HACKING.md](../../HACKING.md#developing-daemonarchy-17).)
+
+## Run
+
+    farmd serve --config CONFIG            # also: farmd config check FILE, farmd token create, farmd bundle
+    farmctl status
+    farmctl task run bazel /path/to/tree --output_user_root=/path/to/out build //pkgs/archivers/gzip/...
+    farmctl fleet status --registry fleet/farmd-fleet.local.lua
+
+`farmctl --help` lists every command and exit code (3 means the node refused: back-pressure; 4 unreachable; 7 detached).
+Task kinds are in `etc/kinds.d/` (`bazel`, `cp`, `dinst-install`, `dinst-pkg`).
+
+## Layout of etc/
+
+| File | Use |
+|---|---|
+| `farmd.example.json`, `farmd.example.lua`, `farmd.base.json`, `farmd.worker.json`, `farmd.system.json`, `farmd.linux.json` | Example and base configurations for the node roles. |
+| `farmd-local-setup.sh` | Make this host a farm of one: install farmd as a service on a local unix socket with the shim kinds (also run by the image build). |
+| `farmd-run` | Fixed launcher: starts the installed version and rolls back a version that never reported healthy. |
+| `rc.d/farmd`, `farmd.service`, `farmd-system.service`, `farmd.sysusers.conf` | FreeBSD rc.d and systemd service files. |
+
+Deploying and tuning workers from a controller is done by the scripts in [scripts/fleet](../../scripts/fleet/README.md).

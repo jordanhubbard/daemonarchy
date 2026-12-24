@@ -1,5 +1,7 @@
 # LIVE-001 live desktop under QEMU/VirGL (2026-10-26/27)
 
+Status: historical (1.4 test record)
+
 This is a development record for [LIVE-001](roadmap/active-work.md#live-001-offer-a-live-desktop-from-the-installer-media-without-touching-the-disk).
 It continues [the native build and bhyve record](testing-1.4-live-desktop-20261026.md).
 It does not qualify a release, and nothing was published.

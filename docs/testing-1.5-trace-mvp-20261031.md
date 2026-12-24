@@ -1,5 +1,7 @@
 # 1.5.0 hardware trace image with the network hand-over: QEMU record (2026-10-31)
 
+Status: historical (1.5 test record)
+
 Development record for [DEBUG-004](roadmap/active-work.md). It qualifies nothing
 on hardware. Nothing was published and no signing key was used.
 

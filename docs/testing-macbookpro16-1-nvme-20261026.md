@@ -1,5 +1,7 @@
 # MacBookPro16,1 Apple T2 NVMe fatal status, October 26
 
+Status: historical (MacBookPro16,1 hardware test record, October 2026)
+
 This record covers the HW-002 storage fault that stopped every install on the
 Intel MacBookPro16,1 test machine. The internal SSD is `nvme0: Apple ANS2 NVMe
 Controller (T2)`, PCI `106b:2005`, with `nda0` "APPLE SSD AP1024N" (NVMe 1.1,

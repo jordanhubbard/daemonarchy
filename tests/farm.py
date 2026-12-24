@@ -113,6 +113,32 @@ class FarmTests(unittest.TestCase):
             _, script = farm.run_script(cfg, w, "c" * 40, "r", ["//x:t"], "topup")
             self.assertIn(want, script)
 
+    def test_incremental_sync_picks_the_closest_tree_the_worker_has(self):
+        known = {"aaaaaaaaaaaa": "a" * 40, "bbbbbbbbbbbb": "b" * 40, "cccccccccccc": "c" * 40}
+        sizes = {("a" * 40, "n" * 40): 900, ("b" * 40, "n" * 40): 3, ("c" * 40, "n" * 40): 50}
+        orig = farm.local_commit, farm.changed_files
+        farm.local_commit = lambda ref: known.get(ref, "")
+        farm.changed_files = lambda a, b: sizes[(a, b)]
+        try:
+            self.assertEqual(farm.pick_base(["aaaaaaaaaaaa", "bbbbbbbbbbbb", "cccccccccccc", "dddddddddddd"], "n" * 40), "b" * 40)
+            self.assertEqual(farm.pick_base(["dddddddddddd"], "n" * 40), "")   # a tree this checkout does not know cannot be diffed
+            self.assertEqual(farm.pick_base([], "n" * 40), "")
+        finally:
+            farm.local_commit, farm.changed_files = orig
+
+    def test_bazel_jobs_are_capped_by_memory(self):
+        prof = {"bazel": {"jobs": 8}}
+        self.assertEqual(farm.bazel_jobs({"jobs": 20, "mem_gib": 31}, prof), 15)    # 20 compile jobs on 31 GiB got the Bazel server killed
+        self.assertEqual(farm.bazel_jobs({"jobs": 6, "mem_gib": 11}, prof), 5)
+        self.assertEqual(farm.bazel_jobs({"jobs": 6, "mem_gib": 64}, prof), 6)      # plenty of memory: the CPU count rules
+        self.assertEqual(farm.bazel_jobs({}, prof), 8)                              # nothing known: the profile default
+        self.assertEqual(farm.bazel_jobs({"mem_gib": 1}, prof), 1)
+
+    def test_the_bazel_flags_the_driver_passes_exist_in_bazel_9(self):
+        _, script = farm.run_script({"cache_url": "http://c"}, dict(WORKERS[0], mem_gib=31), "c" * 40, "r", ["//x:t"], "topup")
+        self.assertIn("--local_resources=memory=HOST_RAM*.7", script)   # --local_ram_resources was removed: Bazel exits 2 before building anything
+        self.assertNotIn("local_ram_resources", script)
+
     def test_dirs_expand_home(self):
         tree, out = farm.dirs({}, {"name": "a"}, "0123456789abcdef")
         self.assertEqual((tree, out), ("$HOME/bz/farm/0123456789ab", "$HOME/bz/farm-out"))

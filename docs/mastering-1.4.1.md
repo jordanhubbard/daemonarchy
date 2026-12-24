@@ -1,5 +1,7 @@
 # Mastering a release image
 
+Status: historical (1.4.1 release mastering record)
+
 How the next release image is built, checked and written to USB sticks, in resumable
 steps. The driver is `scripts/master-release.sh`; the package half is
 `scripts/build-release-packages.sh`. Both have a dry run that prints every command

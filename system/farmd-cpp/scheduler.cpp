@@ -68,6 +68,10 @@ bool Scheduler::fits(const TaskPtr& t) {
   int used_cpu = 0;
   for (const auto& r : running_) { used_mem += r->res.mem_bytes; used_cpu += r->res.cpus; }
   bool mem_ok = !tot.mem_total || used_mem + t->res.mem_bytes <= tot.mem_total;
+  if (mem_ok && tot.mem_avail > 0 && !running_.empty()) {   // the sense loop: what is free now, minus what running tasks have yet to claim
+    long long need = mem_need_ ? mem_need_(t) : t->res.mem_bytes;
+    mem_ok = need + tot.mem_growth <= tot.mem_avail;
+  }
   bool cpu_ok = running_.empty() || used_cpu + t->res.cpus <= std::max(tot.cpus, cfg_.max_running);
   return mem_ok && cpu_ok;
 }

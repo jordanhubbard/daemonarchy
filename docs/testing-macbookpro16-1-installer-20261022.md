@@ -1,5 +1,7 @@
 # MacBookPro16,1 interrupted installation, October 22, 2026
 
+Status: historical (MacBookPro16,1 hardware test record, October 2026)
+
 HW-002 extends HW-001 with a current physical reproduction and a successful
 desktop login. This is diagnostic and recovery evidence, not completed installer
 qualification or final release hardware attestation. The MSI RTX 5080 laptop

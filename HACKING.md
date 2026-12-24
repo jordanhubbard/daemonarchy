@@ -77,7 +77,83 @@ their records ([1.1.1](docs/testing-1.1.1.md)).
 Older image examples below must use their own retained inputs; a package update
 is not a base/ABI migration.
 
-**In this half:** [the big picture](#the-big-picture) · [FreeBSD muscle memory, the Daemonarchy way](#freebsd-muscle-memory-the-daemonarchy-way) · [what you need](#what-you-need) · [four walkthroughs](#walkthrough-1-change-the-installer-and-test-it) · [running the tests](#running-the-tests) · [how a release happens](#how-a-release-happens) · [Literate AI](#literate-ai-what-it-is-and-whether-you-need-it) · [what is rough](#what-is-rough-today)
+**In this half:** [developing 1.7](#developing-daemonarchy-17) · [the big picture](#the-big-picture) · [FreeBSD muscle memory, the Daemonarchy way](#freebsd-muscle-memory-the-daemonarchy-way) · [what you need](#what-you-need) · [four walkthroughs](#walkthrough-1-change-the-installer-and-test-it) · [running the tests](#running-the-tests) · [how a release happens](#how-a-release-happens) · [Literate AI](#literate-ai-what-it-is-and-whether-you-need-it) · [what is rough](#what-is-rough-today)
+
+## Developing Daemonarchy 1.7
+
+This is the quick start for `main` (the unreleased 1.7 line and later). In 1.7 work, src and ports build with Bazel only: `make` and `pkg` are thin C++ and shell shims over Bazel and Nix ([shims](docs/make-pkg-shims.md)), builds run on the farm
+(`farmd`, below), results go to shared caches, and packages are Nix packages that Bazel emits. Text further down that
+mentions poudriere, `build-iso.sh`, `make buildworld` or `pkg-repo.sh` describes 1.6.x and applies to `release/1.6.x`.
+Python is fine for build and fleet tooling; shipped software is C, C++ and Lua.
+
+**1. Clone and pin Bazel.** `git clone https://github.com/jordanhubbard/daemonarchy && cd daemonarchy`. `.bazelversion`
+pins Bazel 9.3.3 (use Bazelisk or that binary; an older distribution `bazel` cannot read this workspace). Build outputs stay
+out of the checkout (`--symlink_prefix=/` in `.bazelrc`).
+
+**2. Build and test.** Small things build anywhere Bazel runs; the FreeBSD packages need a FreeBSD worker
+(`--config=freebsd`, plus `freebsd-amd64` or `freebsd-aarch64` so caches keep the CPUs apart, see
+[build/platforms](build/platforms/README.md)).
+
+```sh
+bazel build //pkgs/archivers/lz4/...              # one package
+bazel test  //system/farmd-cpp/...                # the farm service and its tests
+bazel test  //tests:docs_lifecycle_py //tests:farm_py //tools/portgen:portgen_test
+bazel build //...                                 # everything; a cold build belongs on the farm
+```
+
+On a host with a small root disk, put Bazel's output and cache elsewhere: `bazel --output_user_root=/big/bazel-output
+build --disk_cache=/big/bazel-disk-cache //...` (the startup option comes before the command). `tests/` holds repo-level
+checks (`//tests:all` is the set that passes on Linux); the fleet script tests are plain Python:
+`for t in scripts/fleet/*_test.py; do python3 "$t"; done`. Documentation checks: `python3 tests/docs-lifecycle.py -v` and
+`python3 tests/docs-release-sync.py -v`. After changing `pkgs/`, regenerate the index with `python3 build/fetch/genindex.py`
+(`--check` verifies it); after adding a program or library that belongs in the world, run `sh build/check-world.sh`
+(`build/gen_world_members.py` is the fix).
+
+**3. Use the farm.** In the unreleased 1.7 work every host runs `farmd` ([system/farmd-cpp](system/farmd-cpp/README.md)). Workers are listed in
+untracked files made from the templates in [fleet/](fleet/README.md). Put the tree on the workers and build there:
+
+```sh
+python3 scripts/fleet/farm.py fleet/farm.local.json sync HEAD            # git archive of the commit to every worker
+python3 scripts/fleet/farm.py fleet/farm.local.json targets HEAD         # the target list per ABI, as JSON
+farmctl task run bazel /path/on/worker --output_user_root=/path/out test --config=freebsd //pkgs/archivers/gzip/...
+python3 scripts/fleet/fanout.py --config fleet/farm.local.json --commit HEAD --targets targets.txt   # 1:n over workers and ABIs
+farmctl fleet status --registry fleet/farmd-fleet.local.lua              # who has room; `fleet serve` is a web page
+```
+
+`farmctl` exits 3 when a worker refuses work because of its own load: that is back-pressure, not an error. `fanout.py`
+reads `targets.txt` as one Bazel label per line (the JSON from `farm.py targets` is not that format; write the list yourself
+or derive it with `bazel query`).
+Agent quick start, mesh and exit codes: [farm-service](docs/roadmap/farm-service.md); the scripts:
+[scripts/fleet](scripts/fleet/README.md).
+
+**4. Caches.** Workers share a Bazel remote cache (bazel-remote, backed by MinIO), partitioned by ABI. Point a build at
+it with `--config=fleet --remote_cache=http://HOST:PORT`; uploading is opt-in (`--remote_upload_local_results`). The cache
+is unauthenticated and for development only. Design and operation: [shared-caches](docs/roadmap/shared-caches.md),
+[package-cache-design](docs/roadmap/package-cache-design.md).
+
+**5. Add a package.** Create `pkgs/<category>/<name>/`, using `pkgs/archivers/lz4` as a model. Unpack the pinned upstream
+source in tree with `python3 build/fetch/unpack_upstream.py --dest pkgs/<category>/<name> --url URL --sha256 HEX [--patch FILE]`
+(it writes `src/`, `patches/` and `SOURCE.json`), then write `BUILD.bazel` with `upstream_build` or `daemonarchy_pkg` from
+`//build/rules:pkg.bzl`, staging under `/usr` and never `/usr/local`. Build it with `bazel build //pkgs/<category>/<name>/...`
+on a worker, then regenerate the index. Choose the category from [monorepo-taxonomy](docs/roadmap/monorepo-taxonomy.md)
+(drivers are `drivers-<class>/<name>`). The skills `bazel-native-rule` and `bazel-nix-package` walk through a native rule
+and the Nix package it emits.
+
+**6. Add a generated port.** `tools/portgen` reads a FreeBSD port without running `make` and writes the package:
+
+```sh
+python3 tools/portgen/portgen.py show audio/lame         # what it read
+python3 tools/portgen/portgen.py gen audio/lame --deps   # needs a ports checkout, default ~/Src/daemonarchy-ports (--ports DIR)
+bazel build //pkgs/audio/lame/...                        # on a worker; a generated package is a first draft
+```
+
+Ports that need qmake, cargo, go, python and similar are reported as manual. See [tools/portgen](tools/portgen/README.md).
+
+**7. The /usr/src and /usr/ports views.** The monorepo is `/opt/daemonarchy` on an installed system, and `/usr/src` and
+`/usr/ports` are generated views: `tools/mkviews/mkviews.sh --src DIR --ports DIR` ([README](tools/mkviews/README.md)).
+
+Directory guide: [build/](build/README.md), [pkgs/](pkgs/README.md), [system/](system/README.md), [tools/](tools/README.md),
+[boot/](boot/README.md), [fleet/](fleet/README.md), [scripts/fleet/](scripts/fleet/README.md).
 
 ## The big picture
 

@@ -27,7 +27,7 @@ for abi, ws in by_abi.items():
         root = "$HOME/bz/farm-out/%s%d" % (label, i)
         cmd = [FC, "--endpoint", w["farmd"], "task", "submit", "--label", "nix=" + label, "--key", key, "--wall", "28800", "sh",
                "cd $HOME/bz/farm/%s && export PATH=$HOME/bz/bin:$PATH && exec bazel --output_user_root=%s build --config=freebsd-%s --keep_going "
-               "--remote_cache=http://10.11.100.4:9200 --remote_upload_local_results %s" % (c12, root, abi, " ".join(ch))]
+               "--remote_cache=%s --remote_upload_local_results %s" % (c12, root, abi, w.get("cache_url", cfg.get("cache_url", "http://10.11.100.4:9200")), " ".join(ch))]
         r = subprocess.run(cmd, capture_output=True, text=True)
         tid = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ""
         out.append({"abi": abi, "worker": w["name"], "endpoint": w["farmd"], "id": tid, "targets": ch, "err": r.stderr.strip()[:120]})

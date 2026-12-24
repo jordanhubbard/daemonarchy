@@ -3,6 +3,7 @@
 #pragma once
 #include <atomic>
 #include <condition_variable>
+#include <deque>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -108,6 +109,7 @@ class Farm {
     std::string reason, final_state;
     double kill_at = 0;
     Json usage = Json::object();
+    long long peak_rss = 0, rss_now = 0;   // the largest and the latest resident size of the task's process group
   };
   void recover();
   void reconcile(const TaskPtr& t);
@@ -151,6 +153,8 @@ class Farm {
   long long state_bytes_ = 0; double state_at_ = -1e9;          // size of the task store, re-measured at most every 60 s
   std::mutex state_mu_;
   long long state_size();
+  std::map<std::string, std::deque<long long>> peak_by_kind_;   // the last peaks (bytes) of finished tasks, per kind: what the next one will probably need
+  long long mem_estimate(const std::string& kind, long long declared);
   std::set<std::string> accounted_;
   long long lease_expired_total_ = 0, adopted_total_ = 0, lost_total_ = 0;
   void account(const TaskPtr& t);

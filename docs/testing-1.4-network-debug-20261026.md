@@ -1,5 +1,7 @@
 # 1.4 network-debug native rerun, 2026-10-26
 
+Status: historical (1.4 test record)
+
 This rerun covers the three DEBUG-003 bhyve cases left open by the
 [earlier October 26 native run](roadmap/1.4-coverage-ledger.md#october-26-native-debug-003-run):
 `d1-loader-ops` with the default `net0:/kernel` TFTP kernel,

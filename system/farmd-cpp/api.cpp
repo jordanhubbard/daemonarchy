@@ -57,6 +57,8 @@ Json openapi_spec() {
   add("/v1/tasks/{id}/artifacts", "get", "List result files", "tasks");
   add("/v1/tasks/{id}/artifacts/{path}", "get", "Download a result file", "tasks");
   add("/v1/mesh/members", "get", "Mesh membership as this node sees it (alive, suspect, dead)", "mesh");
+  add("/v1/mesh/src", "post", "Which live members hold each of the given source shards: {sha:[...]} -> {holders:{sha:[endpoint]}}", "mesh");
+  add("/v1/src/index", "get", "This node's source shard digests and their generation (no token: content-addressed)", "mesh", false);
   add("/v1/mesh/jobs", "post", "Submit a mesh job: this node owns it, replicates it, and another node takes it over if this one dies", "mesh");
   add("/v1/mesh/jobs", "get", "The merged job ledger of the mesh (local=1: this node only)", "mesh");
   add("/v1/drain", "post", "Stop accepting work; running tasks finish", "ops");
@@ -83,6 +85,15 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
       r.ctype = "text/html; charset=utf-8";
       r.body = ui_node_page();
       r.headers["Cache-Control"] = "no-store";
+      return r;
+    }
+    if (m == "GET" && path.rfind("/v1/src/", 0) == 0) {   // content-addressed source shards: the reader verifies the digest, so no token is needed
+      Mesh* mesh = farm.mesh();
+      if (!mesh) throw ApiError{404, "not_found", "the mesh is not configured"};
+      if (path == "/v1/src/index") return json_response(200, mesh->src_index());
+      Response r;
+      if (!mesh->src_read(path.substr(8), &r.body)) throw ApiError{404, "not_found", "this node does not hold that shard"};
+      r.ctype = "application/octet-stream";
       return r;
     }
     if (m == "GET" && path == "/v1/openapi.json") return json_response(200, openapi_spec());
@@ -118,6 +129,7 @@ Response handle_request(Farm& farm, Auth& auth, const Request& rq) {
         if (!Json::parse(rq.body.empty() ? "{}" : rq.body, &body, &err)) throw ApiError{400, "bad_request", "body is not JSON"};
       }
       if (m == "GET" && path == "/v1/mesh/members") return json_response(200, mesh->members());
+      if (m == "POST" && path == "/v1/mesh/src") return json_response(200, mesh->src_holders(body));
       if (m == "POST" && path == "/v1/mesh/gossip") return json_response(200, mesh->gossip(body));
       if (m == "POST" && path == "/v1/mesh/replicate") return json_response(200, mesh->replicate(body.get("record")));
       if (path == "/v1/mesh/jobs") {

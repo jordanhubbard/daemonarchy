@@ -173,8 +173,21 @@ Farm::Farm(const Config& cfg, UtilFn util, ClockFn clock)
     : cfg_(cfg), clock_(clock ? clock : ClockFn(wall)), res_(cfg.state_dir, cfg.metrics),
       util_(util ? util : UtilFn([this] { return res_.utilization(); })),
       sched_(cfg.sched, [this] { return util_(); }, nullptr,
-             [this] { HostTotals t = res_.totals(); return Totals{t.mem_total, t.cpus}; }, &mu_),
+             [this] {
+               HostTotals t = res_.totals();
+               Totals o; o.mem_total = t.mem_total; o.cpus = t.cpus;
+               long long total = 0, avail = 0;
+               if (mem_info(&total, &avail)) o.mem_avail = avail;
+               for (const auto& kv : rt_) {   // under mu_, which the scheduler shares
+                 auto it = tasks_.find(kv.first);
+                 if (it == tasks_.end()) continue;
+                 long long est = mem_estimate(it->second->kind, it->second->res.mem_bytes);
+                 o.mem_growth += std::max(0LL, est - kv.second->rss_now);
+               }
+               return o;
+             }, &mu_),
       started_at_(clock_()), last_tick_(clock_()) {
+  sched_.set_mem_need([this](const TaskPtr& t) { return mem_estimate(t->kind, t->res.mem_bytes); });
   log_configure(cfg.log_json);
   { std::string rerr; runner_ = Runner::make(cfg_.runner, &rerr); if (!runner_) throw std::runtime_error(rerr); }
   bool any_submitter = false;
@@ -221,6 +234,22 @@ void Farm::account(const TaskPtr& t) {
   io_read_bytes_[t->kind] += t->usage.get("io_read_blocks").as_int() * 512;
   io_write_bytes_[t->kind] += t->usage.get("io_write_blocks").as_int() * 512;
   out_bytes_[t->kind] += t->usage.get("disk_bytes").as_int();
+  if (t->state == "succeeded" || t->state == "failed") {
+    long long peak = t->usage.get("peak_rss_bytes").as_int();
+    if (peak > 0) {
+      auto& d = peak_by_kind_[t->kind];
+      d.push_back(peak);
+      if (d.size() > 8) d.pop_front();
+    }
+  }
+}
+
+// What the next task of this kind will probably need at its peak: the largest of the last few finished ones, else the declared limit.
+long long Farm::mem_estimate(const std::string& kind, long long declared) {
+  std::lock_guard<std::mutex> g(stat_mu_);
+  auto it = peak_by_kind_.find(kind);
+  if (it == peak_by_kind_.end() || it->second.empty()) return declared;
+  return *std::max_element(it->second.begin(), it->second.end());
 }
 
 long long Farm::state_size() {
@@ -773,6 +802,16 @@ Json Farm::status() {
   }
   o["counts"] = counts;
   o["storage"] = storage();
+  {  // the node's own memory sense: what each kind of task has needed at its peak, and what is free beyond what running tasks have yet to claim
+    Json adm = Json::object(), est = Json::object();
+    {
+      std::lock_guard<std::mutex> g(stat_mu_);
+      for (const auto& kv : peak_by_kind_)
+        if (!kv.second.empty()) est[kv.first] = *std::max_element(kv.second.begin(), kv.second.end());
+    }
+    adm["mem_estimate_bytes"] = est;
+    o["admission"] = adm;
+  }
   return o;
 }
 
@@ -876,6 +915,9 @@ std::string Farm::metrics() {
       m << "# HELP farmd_task_io_bytes_total Block I/O of finished tasks and their children (512-byte blocks), by kind and direction.\n# TYPE farmd_task_io_bytes_total counter\n";
       for (const auto& kv : io_read_bytes_) m << "farmd_task_io_bytes_total{kind=\"" << kv.first << "\",dir=\"read\"} " << kv.second << "\n";
       for (const auto& kv : io_write_bytes_) m << "farmd_task_io_bytes_total{kind=\"" << kv.first << "\",dir=\"write\"} " << kv.second << "\n";
+      m << "# HELP farmd_task_mem_estimate_bytes The peak memory the next task of a kind is expected to need (largest of the last eight finished).\n# TYPE farmd_task_mem_estimate_bytes gauge\n";
+      for (const auto& kv : peak_by_kind_)
+        if (!kv.second.empty()) m << "farmd_task_mem_estimate_bytes{kind=\"" << kv.first << "\"} " << *std::max_element(kv.second.begin(), kv.second.end()) << "\n";
       m << "# HELP farmd_task_output_bytes_total Bytes finished tasks left in their task directories.\n# TYPE farmd_task_output_bytes_total counter\n";
       for (const auto& kv : out_bytes_) m << "farmd_task_output_bytes_total{kind=\"" << kv.first << "\"} " << kv.second << "\n";
     }
@@ -1045,6 +1087,8 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
       else if (now - last_check >= cfg_.limit_check) {
         last_check = now;
         long long rss = group_rss(pid);
+        rt->rss_now = rss;
+        rt->peak_rss = std::max(rt->peak_rss, rss);
         rt->usage = Json::object();
         rt->usage["rss_bytes"] = rss; rt->usage["wall_seconds"] = static_cast<long long>(now - t0);
         struct stat st;
@@ -1071,6 +1115,7 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
   if (have_status) {
     Json u = Json::object();
     u["cpu_user"] = ru.ru_utime.tv_sec + ru.ru_utime.tv_usec / 1e6; u["cpu_sys"] = ru.ru_stime.tv_sec + ru.ru_stime.tv_usec / 1e6;
+    u["peak_rss_bytes"] = std::max(rt->peak_rss, static_cast<long long>(ru.ru_maxrss) * 1024);
     u["maxrss_kb"] = static_cast<long long>(ru.ru_maxrss); u["wall_seconds"] = mono() - t0; u["disk_bytes"] = task_disk(d);
     u["io_read_blocks"] = static_cast<long long>(ru.ru_inblock); u["io_write_blocks"] = static_cast<long long>(ru.ru_oublock);
     t->usage = u;

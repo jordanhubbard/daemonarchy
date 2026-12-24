@@ -26,6 +26,7 @@
     "rubygem-getoptlong",
     "node",
     "npm",
+    "itstool",
     "gettext-tools",
     "py312-Jinja2",
     "py312-mako",
@@ -35,7 +36,8 @@
     "texinfo",
     "cweb",
     "asciidoc",
-    "gmp"
+    "gmp",
+    "patchelf"
   ],
   "clock": {
     "note": "aarch64 VMs drift (Mac sleep); an unsynchronised clock breaks cmake, meson and autotools builds (files newer than now). ntpd must run, with 'tinker panic 0' in /etc/ntp.conf so it keeps correcting after a large step.",
@@ -97,5 +99,11 @@
   },
   "package_notes": {
     "meson": "1.11 or newer (fontconfig needs it). On a 16.0-CURRENT worker 'pkg upgrade' refuses the FreeBSD:16 catalogue as the wrong OS version: provision with 'sudo -n env IGNORE_OSVERSION=yes pkg upgrade -y meson' (it also moves python312 and a few libraries; do it when no task is running). The amd64 FreeBSD worker was upgraded to 1.12.1 on 2026-12-22."
+  },
+  "system_links": {
+    "note": "Bazel writes a #!/bin/bash line into the script of a long action command regardless of --shell_executable; a worker without /bin/bash fails those actions (a kernel-module link failed on one). Created with sudo ln -s.",
+    "links": {
+      "/bin/bash": "/usr/local/bin/bash"
+    }
   }
 }

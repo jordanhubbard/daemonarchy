@@ -1,5 +1,7 @@
 # LIVE-001 live desktop preview: native build and bhyve cases (2026-10-26)
 
+Status: historical (1.4 test record)
+
 This is a development record for [LIVE-001](roadmap/active-work.md#live-001-offer-a-live-desktop-from-the-installer-media-without-touching-the-disk).
 It does not qualify a release. Nothing was published. The image and evidence
 are retained on `daemon.local` under `/usr/daemonarchy/live1-20261026`; the

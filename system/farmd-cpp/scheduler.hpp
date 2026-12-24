@@ -25,7 +25,11 @@ struct Rejection {
   int backlog_length = 0, backlog_max = 0;
 };
 
-struct Totals { long long mem_total = 0; int cpus = 0; };
+struct Totals {
+  long long mem_total = 0; int cpus = 0;
+  long long mem_avail = 0;    // measured free memory now (0: the host cannot tell)
+  long long mem_growth = 0;   // what running tasks are still expected to claim (their kind's observed peak minus what they use now)
+};
 
 class Scheduler {
  public:
@@ -40,6 +44,9 @@ class Scheduler {
   std::vector<TaskPtr> pump(const std::function<void(const TaskPtr&)>& start);
   void finished(const std::string& id);
   void add_running(const TaskPtr& t);
+  // What a task is expected to use at its peak, from what its kind has used before; the node starts it only when it has that much free beyond
+  // what running tasks have yet to claim.  Without it the declared memory limit is the estimate.
+  void set_mem_need(std::function<long long(const TaskPtr&)> f) { mem_need_ = std::move(f); }
   void add_queued(const TaskPtr& t);  // restart recovery: no admission checks
   std::string accepting();  // run | backlog | reject
   double ratio_limit() const;   // queued tasks per running task this node accepts before refusing more
@@ -57,6 +64,7 @@ class Scheduler {
   void sort();
   SchedConfig cfg_;
   std::function<Util()> util_;
+  std::function<long long(const TaskPtr&)> mem_need_;
   std::function<double()> clock_;
   std::function<Totals()> totals_;
   std::vector<TaskPtr> queue_, running_;

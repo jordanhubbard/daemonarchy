@@ -174,3 +174,22 @@ TEST(a_node_refuses_work_at_its_own_queued_per_running_capacity) {
   for (int i = 0; i < 16; ++i) CHECK(!big.admit(task(100 + i)));   // a bigger node says yes for longer: capacity is its own
   CHECK(big.admit(task(200)).has_value());
 }
+
+TEST(a_node_starts_a_task_only_when_the_free_memory_covers_its_estimate_beyond_what_running_tasks_still_claim) {
+  double now = 0;
+  long long avail = 6LL << 30, growth = 0, need = 4LL << 30;
+  Scheduler s(SchedConfig{0.8, 0.95, 100, 4, 7, 0}, [&] { Util u; u.max = 0.1; return u; }, [&] { return now; },
+              [&] { Totals t; t.mem_total = 16LL << 30; t.cpus = 8; t.mem_avail = avail; t.mem_growth = growth; return t; });
+  s.set_mem_need([&](const TaskPtr&) { return need; });
+  std::vector<std::string> started;
+  auto pump = [&] { s.pump([&](const TaskPtr& t) { started.push_back(t->id); }); };
+  CHECK(!s.admit(task(1))); pump();
+  CHECK_EQ(started, V{"t1"});                       // nothing running: it starts whatever it needs (a node must make progress)
+  growth = 3LL << 30;                               // t1 is expected to claim 3 GiB more: 4 GiB needed + 3 GiB growth > 6 GiB free
+  CHECK(!s.admit(task(2))); now += 10; pump();
+  CHECK_EQ(started, V{"t1"});                       // t2 waits for memory, not for CPU or slots
+  growth = 1LL << 30;                               // t1 has mostly claimed its memory: 4 + 1 <= 6
+  now += 10; pump();
+  CHECK_EQ(started, (V{"t1", "t2"}));
+}
+

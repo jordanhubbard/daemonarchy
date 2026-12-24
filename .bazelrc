@@ -6,6 +6,9 @@
 # tools they call.  Put python3, lua5.4 and luac symlinks in ~/bz/bin first (see
 # docs/roadmap/nix-freebsd-trial-20261217.md).  Run as: bazel test --config=freebsd //tests:all
 common:freebsd --repo_env=JAVA_HOME=/usr/local/openjdk21
+# Bazel runs action commands with this shell.  It does not cover the script file Bazel writes for a long command, which starts with a fixed
+# #!/bin/bash: a FreeBSD worker needs /bin/bash -> /usr/local/bin/bash too (fleet/config.json "system_links").
+build:freebsd --shell_executable=/usr/local/bin/bash
 test:freebsd --test_env=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 test:freebsd --test_timeout=300,600,900,1200
 # The CPU of the worker, so that the shared remote cache keeps amd64 and aarch64 results apart (build/platforms/BUILD.bazel).

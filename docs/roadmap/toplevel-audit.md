@@ -20,11 +20,11 @@ components stay behind on `release/1.6.x` only (2026-12-20).
 | `pkgs/`, `third_party/` | 248,117 / 772 | many | the monorepo's components |
 | `system/` | 161 | 59 | farmd, installer UI, visual SDK, extensions runtime: all 1.7 C++ |
 | `build/`, `tests/`, `docs/` | 932 / 5,575 / 218 | many | build tooling, tests, roadmap |
-| `tools/` | 68 | 15 | worker recipes, boot trace presets; used by `remote-worker.yml` and the fleet |
+| `tools/` | 68 | 15 | worker recipes (`tools/worker`, the sh and jq remote worker; replaced by farmd and removed), boot trace presets; used by the fleet |
 | `fleet/` | 4 | 11 | farmd fleet examples and costs, read by `scripts/fleet` and farmd |
 | `profiles/` | 3 | 9 | base and desktop manifests with a `BUILD.bazel` |
 | `boot/` | 8 | 1 | BOOT-001 loader core (#1100), new in 1.7 |
-| `overlay-1.7/` | 1 | 2 | the `pkg` shim over Nix, used by `tests/make-pkg-shims.sh` and `make_shim.cpp` |
+| `overlay-1.7/` | 1 | 2 | the old shell `pkg` shim over Nix (`usr/sbin/pkg`), used only by `tests/make-pkg-shims.sh`; not packaged, superseded by `daemonarchy-pkg`; removal is on the unmerged `review/1.7-architecture-shims-and-consolidation` branch |
 | `extensions/` | 12 | 1 | Lua games for `system/extensions` |
 | `sdk/` | 3 | 2 | visual SDK examples |
 | `secureboot/` | 25 | 1 | boot key policy, ported to C++ on 2026-12-21; used by `scripts/key-windows` |

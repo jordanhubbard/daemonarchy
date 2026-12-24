@@ -1,5 +1,7 @@
 # 1.4 live5 release candidate (unsigned) and hwtrace dev6 (2026-10-28)
 
+Status: historical (1.4 test record)
+
 This is a development record of an unsigned candidate for final hardware
 checks. It does not qualify a release. Nothing was signed or published, and
 nothing ran under LitAI custody. The images and evidence are kept on

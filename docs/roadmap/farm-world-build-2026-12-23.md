@@ -263,3 +263,120 @@ Run 8 was a `fill` (every action rebuilt and uploaded, so S3 writes at scale: th
 - **`lyf`**: its VM stayed up; the path through its host (a laptop) came and went. The host is reachable by ssh, which is how a VM there can be inspected and restarted.
 - **Nix packages**: every generated port carries a `nix_pkg` target. With per-architecture configs the rerun was in progress when this was written; the earlier mixed-cache run built 115 of 131 on amd64 and 117 of 131 on aarch64, the rest failing on the cache mix and on six port-specific issues (aws-c-cal, aws-checksums, liba52, libshout, libyubikey, tpm2-tss on amd64; tiff, tpm2-tss on aarch64).
 
+## Nix packages of the generated ports, per architecture (2026-12-24)
+
+Every generated port has a `nix_pkg` target. With the per-CPU execution platform, the worker profile installed everywhere, the source tree distributed as shards, and one
+slot per CPU (the Nix build queued in 130 chunks of four across five workers), the result is **130 of 130 Nix packages built on aarch64 and 129 of 130 on amd64**
+(`libshout` fails on amd64 with `strcasestr` undeclared; it builds on aarch64).
+
+What the Nix step found that the plain build did not:
+
+- **Build-tree RUNPATH.** Libraries and programs linked against a dependency's stage directory carry `bazel-out/.../<dep>.stage/usr/lib` in their RUNPATH, which the Nix packager
+  (`build/nix/stage.py`) rejects. The generated recipes now strip build-tree entries after install (`patchelf`, in the worker profile).
+- **Memory is a capacity too.** Six concurrent Bazel servers on a 12 GB VM were killed ("Server terminated abruptly"); at three slots they ran. A node's admission has to account for
+  the memory a task will use, not only CPUs and the pressure it measures after the fact.
+- **A submission must depend on its sync.** Chunks sent to workers that did not yet have the commit failed with "no such directory"; the product's submit has to place the tree first.
+- The arm64 VMs had no route to the LAN, so my chunk submitter's hard-coded cache address meant they built without the shared cache; the farm driver uses each worker's own `cache_url`
+  (through the host), and the prototype now does too.
+
+## Run 9: a world build from main on the shard-distributed tree (2026-12-24) and what it showed
+
+`farm.py run --mode topup --farmd-only` from `main` (`51dd6461af1d`) on four workers, the shared cache with its S3 tier on (the bucket grew past 700,000 objects), the o13y scraper recording
+every worker and the cache. Result: **not a pass**. `macdaemon` exit 0 (4,697 s, 32,617 actions, 65% remote hits); `freebsd` exit 1 after 4.3 h (30,741 actions, 3.8% hits: the cache was
+cold for the new per-CPU platform), one error: the kernel-module link `crypto.ko` ("`/bin/bash`: bad interpreter", the worker has bash only in `/usr/local/bin`); `msibsd` and `yowza`
+exit 37 after 5 and 21 minutes: the kernel killed their Bazel servers ("out of swap space", "was killed: failed to reclaim memory"), 20 and 6 parallel compile jobs on 31 GiB and 11 GiB.
+
+Fixes: `/bin/bash -> /usr/local/bin/bash` on the worker that lacked it (`--shell_executable` alone does not help: Bazel writes `#!/bin/bash` into the script of a long command; it is now in the worker profile as `system_links`); the farm driver caps `--jobs` by the worker's memory (`mem_gib`, two GiB per job) and passes
+`--local_resources=memory=HOST_RAM*.7`. Both are unit-tested.
+
+## Run 10: the world build from main, three of four shares passing (2026-12-24)
+
+Commit `ccb148619ac3`, `topup`, the S3-backed cache, four workers, 0.85 h of wall time, 142,810 actions of which 123,008 were remote cache hits (86%). `msibsd` 0 (100 s, 89% hits),
+`macdaemon` 0 (163 s, 93%), `yowza` 0 (3,047 s, 72%, the arm64 share on one VM), `freebsd` 1 (448 s, 96%): the same `crypto.ko` link that run 9 hit, now explained: that worker alone had no
+`/bin/bash`. Two driver mistakes on the way, both caught by the first minutes of the run and both fixed by tests: `--local_ram_resources` does not exist in Bazel 9.
+
+## The world build passes on the farm (2026-12-24)
+
+After the `/bin/bash` link, `farm.py run --mode topup --farmd-only` from `main` on the farm workers with the shared Bazel cache and its S3 tier in the loop:
+
+| run | commit | worker | targets / actions | wall | remote hits | exit |
+|---|---|---|---|---|---|---|
+| 10 | `ccb148619ac3` | `msibsd` (amd64) | 34,298 actions | 100 s | 89% | 0 |
+| 10 | `ccb148619ac3` | `macdaemon` (amd64) | 32,617 actions | 163 s | 93% | 0 |
+| 10 | `ccb148619ac3` | `yowza` (aarch64, the whole aarch64 list on one VM) | 45,154 actions | 3,047 s | 72% | 0 |
+| 10b | `23517bdd5d68` | `freebsd` (amd64, the whole amd64 list: 2,592 targets) | 45,498 actions | 2,260 s | 71% | 0 |
+
+Every share exits 0, including the kernel and its modules (`crypto.ko` linked on the worker that had no `/bin/bash`). The cache evidence: bazel-remote's disk tier holds 16.6 GiB in 1.59 million files and
+its S3 tier (bucket `bazel-cache` on the object store) held over 705,000 objects when counted mid-way (a later full listing timed out); every upload went through both. The o13y scraper recorded 890
+scrapes of the four workers and the cache over run 10 (`~/.local/share/farm-o13y/world10-*`), and the fleet page showed per-worker storage, disk I/O and the fleet totals throughout.
+
+Not in these runs: `cxw`, `cxw2` and `lyf` (their host paths were down or flapping all day), and a pass on the arm64 workers beyond `yowza`. The `farm.py` failover and the rolling restarts are in the sections above.
+
+## Runs 11 and 12: a world build with rolling restarts and a failover during it (2026-12-24)
+
+Commit `a7b50c61f0cc` (a `main` commit), `topup`, `--farmd-only`, the Bazel cache with its S3 tier on, the o13y scraper recording the five workers and the cache every 15 to 20 seconds
+(`~/.local/share/farm-o13y/world11-*`, `world12-*`). Workers: `msibsd`, `macdaemon`, `freebsd` (amd64), `yowza`, `lyf` (aarch64). `cxw` and `cxw2` are not in these runs: their host
+(`CXWWHGGJX0`, load average 40 to 57) dropped off the network again and I cannot restart it from here. The `lyf` VM had wedged (its kernel killed Java under memory pressure and the Mac's disk
+is 100% full); it was restarted on its host with the same QEMU command line and rejoined.
+
+**Run 11** (restarts during the build): all five shares exit 0, 460 s of wall time.
+
+**Run 12** (restarts and a failover during the build): all five shares exit 0, 719 s. One minute in, the ssh path to `freebsd` (the long share) was cut; the driver logged
+`lost: amd64-freebsd unreachable for 60 s; its share goes to amd64-macdaemon now`, and `macdaemon` ran that share as a second farmd task (607 s, exit 0, 85% remote hits), reported as
+`reassigned: {amd64-freebsd: amd64-macdaemon}`. Meanwhile every other farmd was restarted one at a time with a config edit (`farmd-tune.py`):
+
+| worker | running before | running after | restart (s) | adopted | lost |
+|---|---|---|---|---|---|
+| `macdaemon` | 1 | 1 | 4 | 1 | 0 |
+| `yowza` | 1 | 1 | 4 | 1 | 0 |
+| `lyf` | 1 | 1 | 3 | 1 | 0 |
+| `msibsd` | 0 | 0 | 10 | 0 | 0 |
+
+Every task that was running when its farmd restarted was adopted by the new process, none was lost. In run 11 `macdaemon` and `freebsd` were restarted with a task each under the same rule.
+
+Note on the test: a first cut of `lyf` in run 11 found nothing to fail over (its share had already finished); the victim has to hold a long share, which here is `freebsd`'s.
+
+## Run 13: the world build through `fanout.py`, with restarts and a failover during it (2026-12-24)
+
+The first world build driven by the 1:n fan-out tool (`scripts/fleet/fanout.py`) rather than the static partition: the 2,592 targets of each architecture cut into chunks, each placed on the worker with room that is
+accepting, with the Bazel cache and its S3 tier on, the o13y scraper recording. Commit `2128d6ec1c12`.
+
+- **amd64** (`msibsd`, `macdaemon`, `freebsd`): 36 of 36 chunks built, all 2,592 targets, 546 s, nothing failed, nothing away.
+- **aarch64** (`yowza`, one VM): 36 of 36 chunks, all 2,592 targets, 2,618 s, nothing failed.
+
+During the amd64 build every farmd was restarted one at a time and one was stopped and started again:
+
+| worker | step | running before | running after | adopted | lost |
+|---|---|---|---|---|---|
+| `msibsd` | restart | 5 | 5 | 5 | 0 |
+| `freebsd` | restart | 1 | 1 | 1 | 0 |
+| `yowza` | restart | 1 | 1 | 1 | 0 |
+| `macdaemon` | stopped farmd | 2 |  |  |  |
+| `macdaemon` | started farmd |  | 0 | 0 | 0 |
+
+Every task a restarted farmd had was adopted (none lost). `macdaemon` was stopped with two tasks running and answered nothing for about 2.5 minutes; its tasks finished while it was down and the new farmd reconciled them from their exit files.
+farmd 1.7.14 (memory-aware admission) was rolled to the five reachable workers earlier in the same run, one at a time, with `fleet update --now`.
+
+What getting there taught the tool (each is now a test in `fanout_test.py`):
+
+- **Leaked Bazel servers.** Each chunk had its own output root and never shut its server down, so every finished chunk left a few GiB of JVM resident; 14 to 26 per worker exhausted the swap and the kernel killed the servers that were working.
+  Chunks now shut their server down when they end.
+- **A farmd argument over about 4 KB is refused** (`400 bad_request: args must be a list of strings`); chunks are cut by size as well as count, and a `bad_request` fails the chunk loudly (the first version re-queued it for ever).
+- **A long log is truncated and megabytes through a tunnel.** Success is the task's exit status (the task is `exec bazel`), and a log is read only to explain a failure.
+- `--skip_incompatible_explicit_targets` is needed with `--keep_going`; concurrency per worker is capped by its memory (about 6 GiB per Bazel server) with the jobs and the memory split among them.
+- `fleet update` cannot start a stopped farmd (it needs a reachable node to push to); a stopped node is started with its service (`service farmd start`).
+- farmd's memory estimate cannot see Bazel's real use: the server and its actions live outside the task's process group, so the driver's per-worker cap from RAM is what protects a worker.
+
+
+## Run 14: six workers, both ABIs, restarts and two failovers (2026-12-24)
+
+Commit `ef3f7a5e30bf` (main), `fanout.py` for amd64 and aarch64 at the same time, shared Bazel cache (S3 tier) and the o13y scraper running. Workers: msibsd, macdaemon, freebsd (amd64); cxw, cxw2, yowza (aarch64 VMs). The seventh (lyf) stayed out: its Mac's disk is full and the VM is wedged. A worker's tree is checked before it is given work.
+
+| ABI | chunks | targets | failed | time |
+|---|---|---|---|---|
+| amd64 | 36/36 | 2,592 | 0 | 524 s |
+| aarch64 | 36/36 | 2,592 | 0 | 1,096 s (3 workers; run 13 took 2,618 s on one) |
+
+During the build, one at a time: every farmd was restarted (msibsd adopted 5 running tasks, yowza/cxw/cxw2 1 each, lost 0). Then farmd on macdaemon (amd64) and on cxw2 (aarch64) was stopped for two minutes and started again. The driver reported each as "not answering", put the chunk back in the queue, and another worker built it. No chunk failed.
+
+Finding: `service farmd stop` does not leave tasks to be adopted (running_after 0, adopted 0); only the restart path adopts. The work was rebuilt elsewhere, so the build was unaffected.
