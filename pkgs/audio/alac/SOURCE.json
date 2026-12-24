@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/mikebrady/alac/tar.gz/0.0.7",
+ "sha256": "5a2b059869f0d0404aa29cbde44a533ae337979c11234041ec5b5318f790458e",
+ "strip_prefix": "alac-0.0.7",
+ "version": "0.0.7",
+ "license": "GPLv2",
+ "origin": "audio/alac",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c833ce1e01fb56c3b81694761764d0eaae0778cf879edd227979c892e925fc42"
+}

@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/capstone-5.0.9.tar.xz",
+ "sha256": "1b70351879f6998998ebcbe09bd5f3c5e27127e985af14722cbe52c11c35178e",
+ "strip_prefix": "capstone-5.0.9",
+ "version": "5.0.9",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/capstone",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f923f956ca82bc8d767c96b373f2dec7f8aed2b161451feda45aa24439876c5b"
+}

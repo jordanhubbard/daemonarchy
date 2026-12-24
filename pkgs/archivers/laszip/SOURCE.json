@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/LASzip/LASzip/tar.gz/80f9298",
+ "sha256": "f49c7e381c6a64d9192d4f9dae1f786ad90e0d4d2290b8736ef167af9c9e78fb",
+ "strip_prefix": "LASzip-80f9298",
+ "version": "3.5.1",
+ "license": "APACHE20",
+ "origin": "archivers/laszip",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "9071c5e2290ec87543f51a049c1b491f8221b4cdd8d41e83ddbc57880a2481a2"
+}
