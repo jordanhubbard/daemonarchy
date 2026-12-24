@@ -180,6 +180,8 @@ class Tests(unittest.TestCase):
         self.assertIn("--config=freebsd-aarch64", sc)
         self.assertIn("--remote_cache=http://10.0.2.2:9200", sc)
         self.assertIn("--local_resources=memory=HOST_RAM*0.350", sc)   # two servers share 70% of the RAM
+        self.assertIn("shutdown", sc)   # a finished chunk must not leave its Bazel server (a few GiB of JVM) resident
+        self.assertIn("exit $rc", sc)   # and the task keeps bazel's exit status
         self.assertIn("--jobs=2", sc)   # the profile's 4 jobs shared by the two servers a worker of unknown memory runs
         self.assertIn("--skip_incompatible_explicit_targets", sc)   # without it --keep_going exits 1 with "not all targets were analyzed"
 

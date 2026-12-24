@@ -97,8 +97,12 @@ def build_script(cfg, farm, w, c12, label, idx, abi, targets):
              "--jobs=%d" % max(1, farm.bazel_jobs(w, prof) // slots(w)), "--local_resources=memory=HOST_RAM*%.3f" % (0.7 / slots(w))]
     if cache:
         flags += ["--remote_cache=" + cache, "--remote_upload_local_results"]
-    return ("cd $HOME/bz/farm/%s && export PATH=$HOME/bz/bin:$PATH && exec bazel --output_user_root=$HOME/bz/farm-out/%s%d build %s %s"
-            % (c12, label, idx, " ".join(flags), " ".join(targets)))
+    # The server is shut down when the chunk ends: each chunk has its own output root, and a Bazel server left idle keeps a JVM of a few GiB
+    # resident for hours.  Dozens of finished chunks exhausted the swap of a 31 GiB worker and the kernel began killing the servers that were working.
+    root = "$HOME/bz/farm-out/%s%d" % (label, idx)
+    return ("cd $HOME/bz/farm/%s && export PATH=$HOME/bz/bin:$PATH && bazel --output_user_root=%s build %s %s; rc=$?; "
+            "bazel --output_user_root=%s shutdown >/dev/null 2>&1; rm -rf %s/install %s/execroot 2>/dev/null; exit $rc"
+            % (c12, root, " ".join(flags), " ".join(targets), root, root, root))
 
 
 class Chunk:
