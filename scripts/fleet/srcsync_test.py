@@ -162,6 +162,34 @@ class Tests(unittest.TestCase):
         finally:
             srv.shutdown()
 
+    def test_gc_keeps_a_tree_a_running_task_builds_in(self):
+        import http.server, json, threading
+        farm = os.path.join(self.d, "busy", "farm")
+        for i, name in enumerate(("old_busy", "old_idle", "new1", "new2")):
+            os.makedirs(os.path.join(farm, name))
+            marker = os.path.join(farm, name, ".synced")
+            open(marker, "w").close()
+            os.utime(marker, (1000 + i, 1000 + i))
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                body = json.dumps({"tasks": [{"args": [farm + "/old_busy", "--output_user_root=/x", "build"]}] if "running" in self.path else []}).encode()
+                self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            self.assertEqual(ss.busy_trees(farm, "http://127.0.0.1:%d" % srv.server_port), {"old_busy"})
+            ss.busy_trees.__defaults__ = ("http://127.0.0.1:%d" % srv.server_port,)
+            ss.gc(farm, os.path.join(self.d, "busy", "shards"), keep=2)
+        finally:
+            ss.busy_trees.__defaults__ = ("http://127.0.0.1:7391",)
+            srv.shutdown()
+        self.assertEqual(sorted(os.listdir(farm)), ["new1", "new2", "old_busy"])
+
     def test_gc_keeps_the_newest_trees_and_the_shards_they_use(self):
         m = ss.publish(self.repo, self.c1, self.store, self.cache)
         cache, _ = self.worker("g")
