@@ -1,5 +1,7 @@
 # Hardware trace stick: QEMU/OVMF checks and first MSI run, October 27
 
+Status: historical (1.4 test record)
+
 These checks cover the [hardware trace stick](boottrace.md) loop: runs 1
 to 5 under QEMU/OVMF, then the first physical run on the MSI Raider.
 

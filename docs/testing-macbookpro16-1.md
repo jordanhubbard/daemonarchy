@@ -1,5 +1,7 @@
 # MacBookPro16,1 first-boot investigation
 
+Status: historical (1.x hardware test record, MacBookPro16,1, October 2026)
+
 The [October 22 installer investigation](testing-macbookpro16-1-installer-20261022.md)
 records a later OS1600028 installation and a reproduced fatal NVMe event.
 

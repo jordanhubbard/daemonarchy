@@ -1,5 +1,7 @@
 # Installer reference
 
+Status: describes the 1.6.x text installer (shell and Lua overlay, `daemonarchy-install.conf`), as published in 1.6.x. The installer on `main` for the unreleased 1.7 is the C++ `daemonarchy-install` (`pkgs/sysutils/daemonarchy-install`, Nix package sets and generations, an `install_src`/`install_ports` checkout offer replaced by one "Install daemonarchy sources" dialog); its source-install behavior is in the [sources guide](install-sources.md). The `install_ports` and `install_src` keys and the `daemonarchy-checkouts` command below are 1.6.x behavior and are not read by the `main` installer (not found in `pkgs/sysutils/daemonarchy-install`).
+
 What the Daemonarchy installer does, how to drive it without a keyboard, and the optional extras it offers. These sections used to sit in the middle of the README; the README now tells the story for a newcomer and this page keeps the detail. For the step-by-step first install, read the [getting-started guide](getting-started.md) first.
 
 ## The installer

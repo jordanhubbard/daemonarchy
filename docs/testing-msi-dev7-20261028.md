@@ -1,5 +1,7 @@
 # MSI capture candidate dev7: legacy VGA probe skip, October 28
 
+Status: historical (1.4 test record, October 2026)
+
 All four dev5 experiments on the MSI Raider 18 HX (Ultra 9 285HX, RTX 5080,
 BIOS E1824IMS.317) reset about 9 s after the boot trace step
 `probe vga0@isa1`. That happened even with every ISA hint removed and with

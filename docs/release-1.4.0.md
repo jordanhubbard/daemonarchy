@@ -1,5 +1,7 @@
 # Daemonarchy 1.4.0 release notes
 
+Status: historical (1.4.0 release record)
+
 Daemonarchy 1.4.0 is the release after 1.3.1. It adds support for the MSI Raider
 18 HX (Intel Arrow Lake-HX with an RTX 5080), a signed Secure Boot profile that
 lets the MacBookPro16,1 install its Wi-Fi firmware again, a live desktop from the

@@ -1,5 +1,7 @@
 # Private MacBook Wi-Fi preview image, October 22, 2026
 
+Status: historical (MacBookPro16,1 hardware test record, October 2026)
+
 This is a hardware test image, not a release candidate or public download.
 It keeps the 1.1.1 kernel, base sets and package repository, updates the live
 installer and rescue scripts from the integration branch, and stages the

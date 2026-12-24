@@ -1,5 +1,7 @@
 # Daemonarchy 1.4.1 release notes
 
+Status: historical (1.4.1 release record)
+
 Daemonarchy 1.4.1 is the release after 1.4.0, published before 1.4.0 was announced.
 It makes installation faster and independent of pkg.FreeBSD.org, adds the first
 installer extensions (four arcade games) on a new visual SDK, fixes the install

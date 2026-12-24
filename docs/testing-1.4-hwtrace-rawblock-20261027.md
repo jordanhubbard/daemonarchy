@@ -1,5 +1,7 @@
 # Hardware trace stick: raw-block writes, self-report and ring, October 27
 
+Status: historical (1.4 test record)
+
 These QEMU/OVMF checks cover the changes made after the dev2 image failed
 on the MSI Raider. The machine cycled, but the stick came back
 byte-identical (see [How the loader writes the stick](boottrace.md#how-the-loader-writes-the-stick)).

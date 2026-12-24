@@ -1,5 +1,7 @@
 # Daemonarchy 1.1.0
 
+Status: historical (1.1.0 release record)
+
 Historical proposed stable-release notes. The public artifacts remain
 `daemonarchy-1.1.0-rc.1`; the `daemonarchy-1.1.0` stable promotion is still a
 GitHub draft at the 1.1.1 preparation checkpoint. Publication was explicitly

@@ -1,5 +1,7 @@
 # MacBookPro16,1 signed firmware handoff candidate, 2026-10-23
 
+Status: historical (MacBookPro16,1 hardware test record, October 2026)
+
 This is build, installer-guard and disposable enforced-boot guest evidence for
 an isolated candidate, not physical MacBook Wi-Fi qualification. No Apple
 firmware bytes or release signing key are part of the repository or public

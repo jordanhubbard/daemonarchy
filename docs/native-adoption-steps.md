@@ -1,5 +1,7 @@
 # ADOPT-002 and SRC-001: native adoption steps for the operator
 
+Status: historical (October 2026 operator steps for the litai-based native adoption, 1.4 development). It describes the pre-monorepo `/usr/src` and `/usr/ports` layout and is not a current procedure; for 1.7 see [docs/README.md](README.md#unreleased-17-user-guides).
+
 Written 2026-10-31 against the installed framework runtime (litai 1.3.0, c345e652) and
 framework main (1.4.0 development, c093657e8). It records what is already in place and the
 exact steps still needed. Nothing here is claimed done: the retained native receipt

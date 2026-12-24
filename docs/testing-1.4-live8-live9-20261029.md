@@ -1,5 +1,7 @@
 # 1.4 live8 and live9 acceptance candidates (unsigned images) (2026-10-29)
 
+Status: historical (1.4 test record)
+
 This is a development record. It does not qualify a release. The images are
 unsigned, nothing was published, and the evidence is on `daemon.local` under
 `/usr/daemonarchy/live8-20261029` and `/usr/daemonarchy/sb14`. It follows

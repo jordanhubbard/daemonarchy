@@ -1,5 +1,7 @@
 # 1.4.0 test record
 
+Status: historical (1.4.0 test record)
+
 Recorded October 29, 2026. This is a dated record of what was run against the
 published 1.4.0 image and the development images before it. It does not widen
 the claims in the [release notes](release-1.4.0.md).

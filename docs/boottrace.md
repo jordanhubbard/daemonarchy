@@ -1,5 +1,7 @@
 # Hardware trace stick: reset-surviving boot trace
 
+Status: describes the 1.6.x system. Some scripts and tests named below were removed from `main` (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`): `tools/daemonarchy/tests/run-boottrace-blockmap.sh`. The behavior described is that of the released 1.6.x images; the text is otherwise unchanged.
+
 When a machine hangs or resets during kernel startup with nothing on screen
 that explains why (the MSI Raider 18 HX AI A2XWIG in
 [hardware quirks](hardware-quirks.md#msi-raider-18-hx-ai-a2xwig-early-installer-reset)),

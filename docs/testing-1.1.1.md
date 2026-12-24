@@ -1,5 +1,7 @@
 # Daemonarchy 1.1.1 refresh
 
+Status: historical (1.1.1 test record)
+
 Preparation started October 16, 2026. The corrected final `25c3354` ISO passed
 its native audit, artifact integrity checks and actual BIOS/enforced-UEFI live
 boot with the embedded storage fixture. The selected world, kernels, release sets

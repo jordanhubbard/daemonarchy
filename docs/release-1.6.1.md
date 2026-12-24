@@ -1,5 +1,7 @@
 # Daemonarchy 1.6.1 release notes
 
+Status: historical (1.6.1 release record)
+
 Daemonarchy 1.6.1 follows 1.5.1. It puts the desktop on the Raspberry Pi 4 and Raspberry Pi 5, moves to
 Omarchy 4.6 on a newer FreeBSD 16-CURRENT, brings CUDA back on current NVIDIA cards, and refuses fake
 "high-capacity" disks before it writes to them. Every capability of 1.5.1 has a recorded result for the

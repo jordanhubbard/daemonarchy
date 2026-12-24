@@ -1,5 +1,7 @@
 # aarch64: inventory and worker bring-up
 
+Status: describes the 1.6.x system. Some scripts and tests named below were removed from `main` (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`): `native/qemu-worker.py`, `native/inspect-worker-allocation.py`, `native/*.json`, `scripts/aarch64-reroll/`, `scripts/build-checkout-packages.py`, `scripts/check-gpu-packages.sh`, `scripts/image-architecture.sh`, `scripts/release-check-1.3.1.py`, `tests/release-input-graph.py`, `tools/daemonarchy/build.py`. The behavior described is that of the released 1.6.x images; the text is otherwise unchanged.
+
 [ARCH-001](roadmap/active-work.md#arch-001-add-aarch64-as-a-second-supported-architecture-for-140)
 ([issue #62](https://github.com/jordanhubbard/daemonarchy/issues/62)) adds
 aarch64 alongside amd64 for 1.4.0. This page records the read-only inventory of
