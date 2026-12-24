@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 """Change keys of a worker's farmd config in place and restart it, keeping everything else (mesh, checkpoint sink, limits).
 
-    farmd-tune.py [--max-running N | --per-cpu K] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] NODE -- SSH-COMMAND...
+    farmd-tune.py [--max-running N | --per-cpu K] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] [--mesh-src-dir DIR] NODE -- SSH-COMMAND...
 
 --per-cpu K sets max_running to K times the CPUs the worker has, which is the over-commit: more tasks than CPUs may be admitted, and the
 metrics (the node's own CPU, memory, disk and disk I/O pressure) decide when starting stops.  A running task survives the restart
@@ -26,11 +26,17 @@ EDIT = r'''
 import json, os
 p = os.path.expanduser("~/farmd/etc/farmd.json")
 d = json.load(open(p))
-d.update(json.loads(%(patch)r))
+patch = json.loads(%(patch)r)
+for k, v in patch.items():
+    t = d
+    *path, leaf = k.split(".")        # "mesh.src_dir" sets d["mesh"]["src_dir"]
+    for part in path:
+        t = t.setdefault(part, {})
+    t[leaf] = v
 tmp = p + ".new"
 json.dump(d, open(tmp, "w"), indent=2)
 os.rename(tmp, p)
-print({k: d.get(k) for k in json.loads(%(patch)r)})
+print(patch)
 '''
 
 
@@ -41,6 +47,7 @@ def main(argv=None):
     ap.add_argument("--metrics")
     ap.add_argument("--start-settle", type=float)
     ap.add_argument("--backlog-ratio", type=float)
+    ap.add_argument("--mesh-src-dir", help="the worker's source shard cache; the mesh announces its shards and serves them (mesh.src_dir)")
     ap.add_argument("--no-restart", action="store_true")
     ap.add_argument("node")
     ap.add_argument("ssh", nargs=argparse.REMAINDER)
@@ -58,6 +65,8 @@ def main(argv=None):
         patch["start_settle"] = a.start_settle
     if a.backlog_ratio is not None:
         patch["backlog_ratio"] = a.backlog_ratio
+    if a.mesh_src_dir:
+        patch["mesh.src_dir"] = a.mesh_src_dir
     if not patch:
         sys.exit("nothing to change")
     r = fleetlib.ssh(prefix, "python3 -c %s" % __import__("shlex").quote(EDIT % {"patch": json.dumps(patch)}))
