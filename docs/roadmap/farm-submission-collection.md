@@ -2,12 +2,12 @@
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** the node side (self-measured back-pressure and memory-aware admission) is built and tested (`scheduler_test`, `api_test`, `farm_test`); the fan-out driver is built and tested (`scripts/fleet/fanout_test.py`); a `farmctl` subcommand and the `make buildworld` mapping are not
+- **Completion / archival evidence:** the node side (self-measured back-pressure and memory-aware admission) is built and tested (`scheduler_test`, `api_test`, `farm_test`); the fan-out driver is built and tested (`scripts/fleet/fanout_test.py`); a `farmctl` subcommand and the `make buildworld` mapping onto the fan-out are not
 - **Related:** [farm service](farm-service.md), [farm mesh](farm-mesh.md), [world build run record](farm-world-build-2026-12-23.md)
 
 ## Principle (operator, 2026-12-23)
 
-Job submission and collection are core Daemonarchy features: `make buildworld`, `make installworld` and the build of all ports (the poudriere operation) map onto them,
+Job submission and collection are core Daemonarchy features: `make buildworld`, `make installworld` and the build of all ports (what poudriere did on 1.6; 1.7 has no poudriere) are meant to map onto them,
 with 1:n automatic parallelisation as a first-class feature. Workers may over-commit and then generate negative pressure once their CPUs, memory and disk I/O
 saturate. The load of a package build cannot be known in advance, so each worker runs its own sense loop and denies more work once the ratio of queued to running
 tasks reaches its own capacity. Workers differ; each decides from its own measurements.
@@ -36,7 +36,8 @@ results. Hand-resubmitting what a lost worker held is what the product must do i
 
 ## To build
 
-- `farmctl` subcommand for the fan-out (`fanout.py` is the Python driver), with per-target cost learned from earlier runs.
-- The mapping of `make buildworld`, `make installworld` and all-ports onto it, with per-target cost learned from earlier runs.
+- A `farmctl` subcommand for the fan-out (`fanout.py` is the Python driver; it has run the whole world build on the farm, runs 13 and 14 of [the run record](farm-world-build-2026-12-23.md)).
+- Per-target cost learned from earlier runs (costs are still the static `fleet/farm.costs.json`).
+- The mapping of the `make` shim's `buildworld` and `installworld` (today a single `bazel` farmd job on the local node, [make shim](farm-service.md#the-make-shim)) onto the fan-out, and of all-ports (what poudriere did on 1.6) onto it.
 - Over-commit tuning: per-node settle times; a memory estimate that also follows the declared per-task limit.
 - The cache keeps the ABIs apart: see `build/platforms/BUILD.bazel` (an execution platform per CPU).

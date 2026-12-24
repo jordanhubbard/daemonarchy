@@ -3,6 +3,7 @@
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** `tools/mkviews/mkviews_test.sh` (33 checks: component directories, shims, `--as`, a real `make` against a recording stand-in, refusal and swap, and a smoke test of the real tree), the installer's unit tests, and the run on a FreeBSD host below.
+- **State note:** on `main` the views are built by `tools/mkviews/mkviews.sh` driving `mkviews.lua` (a Lua interpreter is required). The unmerged branch `review/1.7-architecture-shims-and-consolidation` rewrites it in C++17 (`mkviews.cc`) and removes the Lua; this document describes `main` until that merges.
 - **Method:** `tools/mkviews/mkviews.lua` reads the import provenance (`build/fetch/provenance/daemonarchy-{src,ports}/*.tsv`, old path to current path), the `origin` of natively imported ports (`SOURCE.json`, then the BUILD file) and the taxonomy map; written 2026-12-23
 - **Related:** [taxonomy](monorepo-taxonomy.md) (browsing aids), [import mechanics](monorepo-import-mechanics.md), [unification plan](monorepo-unification-plan.md)
 

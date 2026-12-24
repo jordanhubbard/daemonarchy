@@ -105,7 +105,7 @@ requests against a real server (done once against a self-hosted server).
    is down when a node starts leaves it with only its own state directory and its peers' replicas until the next restart; the node does not
    re-read the store later. The same node-choice rule for the build cache host is also open. Finished jobs are never removed from the store.
 2. **Peer authentication:** peers use the configured token and the existing TLS and mutual TLS; there is no per-node identity yet.
-3. **The fleet page's mesh view** (the command line has `farmctl mesh`).
+3. **The fleet page's mesh view** is a one-column summary per worker (members up, suspect and dead, jobs owned; `ui.cpp`), not a member and job table; the command line has `farmctl mesh`.
 4. **Remote execution (Buildbarn) membership** is still the pool controller of [remote execution](remote-execution.md); it should read the
    mesh member table rather than keep its own registry.
 5. Verified over loopback and on three FreeBSD hosts (membership, failover with two replicas, same-epoch catch-up, restart re-adoption),
