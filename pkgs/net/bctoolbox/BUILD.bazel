@@ -17,7 +17,7 @@ W="$(mktemp -d "${TMPDIR:-/tmp}/bctoolbox-build.XXXXXX")"
 trap 'rm -rf "$W"' EXIT
 export TMPDIR="$W"
 . build/rules/dep_env.sh
-cp -R pkgs/net/bctoolbox/src "$W/src"
+cp -RL pkgs/net/bctoolbox/src "$W/src"
 chmod -R u+w "$W/src"
 cd "$W/src"
 GM=gmake

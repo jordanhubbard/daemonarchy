@@ -335,7 +335,7 @@ class Port:
         hooks, _ = self.hook_shell()
         W = ['set -eu', 'PATH="$PATH:/usr/local/bin"; export PATH', 'OUT="$(cd "$STAGE_OUT" && pwd)"',
              'W="$(mktemp -d "${TMPDIR:-/tmp}/%s-build.XXXXXX")"' % self.name, 'trap \'rm -rf "$W"\' EXIT', 'export TMPDIR="$W"',
-             '. build/rules/dep_env.sh', 'cp -R %s/src "$W/src"' % dest, 'chmod -R u+w "$W/src"', 'cd "$W/src"',
+             '. build/rules/dep_env.sh', 'cp -RL %s/src "$W/src"' % dest, 'chmod -R u+w "$W/src"', 'cd "$W/src"',
              'GM=gmake', 'command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake']
         W.append('mkdir -p "$W/pc"')   # base libraries have no .pc in the private pkg-config directory; describe them
         W.append("printf 'Name: zlib\\nDescription: zlib in base\\nVersion: 1.3.1\\nLibs: -lz\\n' > \"$W/pc/zlib.pc\"")
