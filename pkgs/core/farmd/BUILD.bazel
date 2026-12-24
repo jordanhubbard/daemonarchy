@@ -98,7 +98,7 @@ nix_pkg(
     }),
 )
 
-# The farmd package as an installable tree and a one-package set, for the image end-to-end (scripts/installer-e2e.py mkset --extra-store):
+# The farmd package as an installable tree and a one-package set, for the image end-to-end (tools/installer-e2e mkset --extra-store):
 # the same files as farmd_pkg, laid out by nix_install (build with --config=freebsd; unsigned, partial).
 nix_install(
     name = "farmd_install",
