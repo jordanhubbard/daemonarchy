@@ -60,6 +60,13 @@ the supervisors with it. The only peer-visible liveness was a task lease renewed
 - **Looking at the mesh.** `farmctl mesh members` (every peer, its state and age as this node sees it), `mesh jobs [--local]` (the merged ledger),
   `mesh job KEY`, `mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] KIND [ARG...]` and `mesh cancel KEY`.
 
+- **Source shard holders.** With `mesh.src_dir` set to the node's shard cache (the directory `scripts/fleet/srcsync.py` fills, files named by SHA-256), each round gossips
+  `src: {gen, n}` for the node: how many shards it holds and a generation that moves when the set changes (the directory is rescanned only when its mtime moves). A peer that sees
+  a new generation pulls `GET /v1/src/index` once (at most every 3 s per member) and keeps the digest set. `POST /v1/mesh/src {"sha":[...]}` answers `{"holders":{sha:[endpoint]}}`
+  from live members only (never the asking node: its cache is read directly), and `GET /v1/src/<sha256>` serves the file. Both `/v1/src/` routes need no token: the content is
+  addressed by digest and the reader verifies it, so a wrong or hostile peer costs a retry, never correctness. Metrics: `farmd_src_shards`, `farmd_src_peer_shards`,
+  `farmd_src_served_total`, `farmd_src_served_bytes_total`, `farmd_src_index_pulls_total`. Used by `srcsync.py fetch --mesh` ([source distribution](farm-source-distribution.md)).
+
 ## Observability (`/v1/metrics`)
 
 Prometheus text on every node, with or without the mesh. Per task kind: `farmd_task_run_seconds` and `farmd_task_wait_seconds` histograms
@@ -88,6 +95,8 @@ still fail over. The cost is stated: if two replicas cannot see each other but b
 node name only when they can talk. The lease is what keeps that from running a job twice.
 
 ## Tested (`mesh_test`)
+
+`a_node_announces_the_source_shards_it_holds_and_peers_find_and_fetch_them` covers shard announcement, a shard that arrives later, the 404s and a dead holder.
 
 Nodes find each other from one seed; a partitioned node is dead in every survivor's view and alive again after healing; a job survives its
 owner's host dying and runs exactly once; an owner that is alive keeps its job (epoch 1, one attempt); an owner that was only partitioned

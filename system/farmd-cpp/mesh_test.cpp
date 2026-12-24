@@ -36,13 +36,13 @@ struct Node {
   std::string url;
   int port = 0;
   Node(const std::string& n, const std::vector<std::string>& seeds, const std::string& checkpoint = "", const std::string& state = "",
-       std::shared_ptr<CheckpointSink> sink = nullptr, const MdnsOptions* mdns = nullptr) : name(n) {
+       std::shared_ptr<CheckpointSink> sink = nullptr, const MdnsOptions* mdns = nullptr, const std::string& src_dir = "") : name(n) {
     farm.reset(new Farm(make_cfg((state.empty() ? td.path : state) + "/s")));
     farm->set_auth_open(true);
     farm->start_loop();
     serve();
     url = "http://127.0.0.1:" + std::to_string(port);
-    mo.self = n; mo.endpoint = url; mo.state_dir = (state.empty() ? td.path : state) + "/s"; mo.checkpoint_dir = checkpoint; mo.sink = sink; mo.seeds = seeds;
+    mo.self = n; mo.endpoint = url; mo.state_dir = (state.empty() ? td.path : state) + "/s"; mo.checkpoint_dir = checkpoint; mo.sink = sink; mo.seeds = seeds; mo.src_dir = src_dir;
     if (mdns) { mo.mdns = true; mo.mdns_opt = *mdns; mo.mdns_interval = 0.3; }
     mo.interval = 0.1; mo.suspect_after = 0.4; mo.dead_after = 0.9; mo.replicas = 2;
     mesh.reset(new Mesh(mo));
@@ -325,3 +325,32 @@ TEST(an_object_store_outage_does_not_stop_jobs_and_the_ledger_catches_up) {
 }
 
 TEST_MAIN()
+
+TEST(a_node_announces_the_source_shards_it_holds_and_peers_find_and_fetch_them) {
+  TmpDir cache;
+  const std::string s1(64, 'a'), s2(64, 'b'), s3(64, 'c');
+  auto put = [&](const std::string& sha, const std::string& body) { std::ofstream(cache.path + "/" + sha, std::ios::binary) << body; };
+  put(s1, "shard one"); put(s2, "shard two");
+  std::ofstream(cache.path + "/not-a-digest") << "ignored";
+  Node a("alpha", {}, "", "", nullptr, nullptr, cache.path);
+  Node b("beta", {a.url});
+  auto holders = [&](Node& n, const std::string& sha) {
+    Json body = Json(Json::Obj{{"sha", Json(Json::Arr{Json(sha)})}});
+    return n.post("/v1/mesh/src", body).get("holders").get(sha).arr().size();
+  };
+  CHECK(wait_for([&] { return holders(b, s1) == 1 && holders(b, s2) == 1; }));
+  CHECK_EQ(holders(b, s3), 0u);
+  CHECK_EQ(holders(a, s1), 0u);                                    // a node does not list itself: its own cache is read directly
+  // the shard is served as plain bytes, and an unknown one is a 404
+  CHECK_EQ(FarmClient(a.url, "", 5).call("GET", "/v1/src/" + s1).raw, std::string("shard one"));
+  CHECK_EQ(FarmClient(a.url, "", 5).call("GET", "/v1/src/" + s3).status, 404);
+  CHECK_EQ(FarmClient(a.url, "", 5).call("GET", "/v1/src/../../etc/passwd").status, 404);
+  // a shard that arrives later is announced through a new generation
+  put(s3, "shard three");
+  CHECK(wait_for([&] { return holders(b, s3) == 1; }));
+  CHECK(b.farm->metrics().find("farmd_src_peer_shards 3") != std::string::npos || b.farm->metrics().find("farmd_src_peer_shards") == std::string::npos);
+  CHECK(a.farm->metrics().find("farmd_src_shards 3") != std::string::npos);
+  // a dead holder is not offered
+  a.partition();
+  CHECK(wait_for([&] { return holders(b, s1) == 0; }));
+}

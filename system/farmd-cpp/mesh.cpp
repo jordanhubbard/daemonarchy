@@ -141,7 +141,9 @@ void Mesh::stop() {
 // ---------------------------------------------------------------- membership
 
 Json Mesh::member_json(const Member& m) const {
-  return Json(Json::Obj{{"name", Json(m.name)}, {"endpoint", Json(m.endpoint)}, {"inc", Json(m.inc)}, {"hb", Json(m.hb)}});
+  Json j(Json::Obj{{"name", Json(m.name)}, {"endpoint", Json(m.endpoint)}, {"inc", Json(m.inc)}, {"hb", Json(m.hb)}});
+  if (!o_.src_dir.empty() || m.src_n) j["src"] = Json(Json::Obj{{"gen", Json(m.src_gen)}, {"n", Json(m.src_n)}});
+  return j;
 }
 
 std::string Mesh::state_locked(const Member& m, double t) const {
@@ -167,12 +169,15 @@ void Mesh::merge_members_locked(const Json& list, const std::string& from) {
     auto it = members_.find(name);
     if (it == members_.end()) {
       Member m; m.name = name; m.endpoint = e.get("endpoint").str(); m.inc = inc; m.hb = hb; m.last_change = t;
+      m.src_gen = e.get("src").get("gen").as_int(); m.src_n = e.get("src").get("n").as_int();
       members_[name] = m;
     } else if (inc > it->second.inc) {
       it->second.inc = inc; it->second.hb = hb; it->second.last_change = t;
+      it->second.src_gen = e.get("src").get("gen").as_int(); it->second.src_n = e.get("src").get("n").as_int();
       if (!e.get("endpoint").str().empty()) it->second.endpoint = e.get("endpoint").str();
     } else if (inc == it->second.inc && hb > it->second.hb) {
       it->second.hb = hb; it->second.last_change = t;
+      it->second.src_gen = e.get("src").get("gen").as_int(); it->second.src_n = e.get("src").get("n").as_int();
       if (!e.get("endpoint").str().empty()) it->second.endpoint = e.get("endpoint").str();
     }
   }
@@ -291,7 +296,96 @@ void Mesh::tick() {
   std::vector<std::thread> ts;
   for (const auto& t : targets) ts.emplace_back([this, t] { gossip_one(t.first, t.second); });
   for (auto& t : ts) t.join();
+  scan_src();
+  refresh_holdings();
   takeover_check();
+}
+
+// ---------------------------------------------------------------- source shard holders
+
+static bool is_sha256(const std::string& s) {
+  if (s.size() != 64) return false;
+  for (char c : s) if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+  return true;
+}
+
+// The shard cache is a flat directory of files named by their digest. Rescanned when the directory changes (its mtime), not every round.
+void Mesh::scan_src() {
+  if (o_.src_dir.empty()) return;
+  struct stat st;
+  if (::stat(o_.src_dir.c_str(), &st) != 0) return;
+  long long stamp = (long long)st.st_mtime * 1000000000LL + (long long)st.st_mtim.tv_nsec;
+  { Lock g(mu_); if (stamp == src_dir_stamp_) return; }
+  std::set<std::string> now;
+  if (DIR* d = ::opendir(o_.src_dir.c_str())) {
+    while (dirent* e = ::readdir(d)) if (is_sha256(e->d_name)) now.insert(e->d_name);
+    ::closedir(d);
+  }
+  Lock g(mu_);
+  src_dir_stamp_ = stamp;
+  if (now != src_local_) { src_local_ = std::move(now); ++src_gen_; }
+  members_[o_.self].src_gen = src_gen_;
+  members_[o_.self].src_n = (long long)src_local_.size();
+}
+
+// Pulls the digest list of every live member whose announced generation differs from the one held, at most once every few seconds per member.
+void Mesh::refresh_holdings() {
+  std::vector<std::pair<std::string, std::string>> todo;
+  {
+    Lock g(mu_);
+    double t = mono();
+    for (auto& kv : members_) {
+      if (kv.first == o_.self || kv.second.endpoint.empty() || state_locked(kv.second, t) != "alive") continue;
+      Holding& h = holdings_[kv.first];
+      if (kv.second.src_n == 0) { h.gen = kv.second.src_gen; h.shards.clear(); continue; }
+      if (h.gen != kv.second.src_gen && t - h.tried > 3) { h.tried = t; todo.push_back({kv.first, kv.second.endpoint}); }
+    }
+  }
+  for (const auto& w : todo) {
+    FarmClient c(w.second, token(), o_.probe_timeout + 4);
+    Reply r = c.call("GET", "/v1/src/index", "");
+    if (!r.ok()) continue;
+    ++src_index_pulls_;
+    Holding h; h.gen = r.body.get("gen").as_int();
+    for (const auto& e : r.body.get("shards").arr()) if (is_sha256(e.str())) h.shards.insert(e.str());
+    Lock g(mu_);
+    h.tried = holdings_[w.first].tried;
+    holdings_[w.first] = std::move(h);
+  }
+}
+
+Json Mesh::src_index() {
+  Lock g(mu_);
+  Json a = Json::array();
+  for (const auto& s : src_local_) a.push(Json(s));
+  return Json(Json::Obj{{"gen", Json(src_gen_)}, {"shards", a}});
+}
+
+Json Mesh::src_holders(const Json& body) {
+  Lock g(mu_);
+  double t = mono();
+  Json out = Json::object();
+  for (const auto& e : body.get("sha").arr()) {
+    const std::string sha = e.str();
+    Json who = Json::array();
+    for (const auto& kv : members_) {
+      if (kv.first == o_.self || kv.second.endpoint.empty() || state_locked(kv.second, t) != "alive") continue;
+      auto h = holdings_.find(kv.first);
+      if (h != holdings_.end() && h->second.shards.count(sha)) who.push(Json(kv.second.endpoint));
+    }
+    if (!who.arr().empty()) out[sha] = who;
+  }
+  return Json(Json::Obj{{"holders", out}});
+}
+
+bool Mesh::src_read(const std::string& sha, std::string* data) {
+  if (o_.src_dir.empty() || !is_sha256(sha)) return false;
+  std::ifstream f(o_.src_dir + "/" + sha, std::ios::binary);
+  if (!f) return false;
+  std::ostringstream ss; ss << f.rdbuf();
+  *data = ss.str();
+  ++src_served_; src_served_bytes_ += (long long)data->size();
+  return true;
 }
 
 // ---------------------------------------------------------------- the ledger
@@ -790,6 +884,15 @@ std::string Mesh::metrics() {
     << "\n# TYPE farmd_mesh_takeovers_total counter\nfarmd_mesh_takeovers_total " << takeovers_.load()
     << "\n# TYPE farmd_mesh_discovered_total counter\nfarmd_mesh_discovered_total " << discovered_total_.load()
     << "\n# TYPE farmd_mesh_claims_refused_total counter\nfarmd_mesh_claims_refused_total " << claims_refused_.load() << "\n";
+  if (!o_.src_dir.empty()) {
+    long long held = 0, known = 0;
+    { Lock g(mu_); held = (long long)src_local_.size(); for (const auto& kv : holdings_) known += (long long)kv.second.shards.size(); }
+    m << "# HELP farmd_src_shards Source shards in this node's cache.\n# TYPE farmd_src_shards gauge\nfarmd_src_shards " << held
+      << "\n# HELP farmd_src_peer_shards Source shard copies announced by live and dead peers together.\n# TYPE farmd_src_peer_shards gauge\nfarmd_src_peer_shards " << known
+      << "\n# TYPE farmd_src_served_total counter\nfarmd_src_served_total " << src_served_.load()
+      << "\n# TYPE farmd_src_served_bytes_total counter\nfarmd_src_served_bytes_total " << src_served_bytes_.load()
+      << "\n# TYPE farmd_src_index_pulls_total counter\nfarmd_src_index_pulls_total " << src_index_pulls_.load() << "\n";
+  }
   if (o_.sink)
     m << "# TYPE farmd_mesh_checkpoint_pending gauge\nfarmd_mesh_checkpoint_pending " << pending
       << "\n# TYPE farmd_mesh_checkpoint_writes_total counter\nfarmd_mesh_checkpoint_writes_total " << ckpt_ok_.load()

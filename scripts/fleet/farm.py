@@ -110,7 +110,10 @@ def sync_shards(cfg, worker, commit, tree, base_dir):
     rsh(worker, "python3 $HOME/bz/srcsync.py gc --farm-dir %s --cache $HOME/bz/shards --keep 2" % base_dir, check=False)
     have = rsh(worker, "cd %s 2>/dev/null && for d in $(ls -1t); do [ -f $d/.shards.json ] && echo $d; done" % base_dir, check=False).stdout.split()
     base = pick_base(have, commit)
-    script = "python3 $HOME/bz/srcsync.py fetch --dest %s --cache $HOME/bz/shards%s" % (tree, (" --base %s/%s" % (base_dir, base[:12])) if base else "")
+    # farmds that know which mesh members hold which shards: the worker's own (worker "mesh"), then any listed for the farm ("srcsync_mesh")
+    mesh = [u for u in [worker.get("mesh")] + list(cfg.get("srcsync_mesh", [])) if u]
+    script = "python3 $HOME/bz/srcsync.py fetch --dest %s --cache $HOME/bz/shards%s%s" % (
+        tree, (" --base %s/%s" % (base_dir, base[:12])) if base else "", "".join(" --mesh " + shlex.quote(u) for u in mesh))
     cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote(script)]
     r = subprocess.run(cmd, input=json.dumps(manifest).encode(), capture_output=True)
     if r.returncode != 0:
@@ -143,6 +146,7 @@ def prepare_shards(cfg, commit):
         return
     cfg["_srcsync"], cfg["_store"], cfg["_manifest"] = ss, store, manifest
     cfg["srcsync_peers"] = list(conf.get("peers", [w["peer_url"] for w in cfg["workers"] if w.get("peer_url")]))
+    cfg["srcsync_mesh"] = list(conf.get("mesh", []))
 
 
 def sync_one(cfg, worker, commit):

@@ -11,7 +11,12 @@
 //    other replica still sees the owner alive (it objects). The new owner re-attaches to the running attempt; the old owner steps down when it
 //    sees the higher epoch. The attempt leases (fleet_job) are the safety net: an attempt nobody heartbeats is killed by its worker.
 //
-// Not here yet: an Azure sink and mDNS seeding. See docs/roadmap/farm-mesh.md.
+//  * Source shard holders: a node with a source shard cache (`src_dir`) gossips how many shards it holds and a generation that moves when that set
+//    changes. A peer that sees a new generation pulls the node's digest list (`GET /v1/src/index`); `POST /v1/mesh/src` then answers, for a list of
+//    digests, which live members hold each one, and `GET /v1/src/<sha256>` serves the shard. Digests are verified by the reader, so nothing here is
+//    trusted. See docs/roadmap/farm-source-distribution.md.
+//
+// Not here yet: an Azure sink. See docs/roadmap/farm-mesh.md.
 #pragma once
 #include <atomic>
 #include <map>
@@ -34,6 +39,7 @@ namespace farmd {
 struct MeshOptions {
   std::string self, endpoint, token_file;
   std::string state_dir;          // the ledger is kept in state_dir/mesh/jobs
+  std::string src_dir;            // source shard cache: its files (named by sha256) are announced to the mesh and served to peers
   std::string checkpoint_dir;     // optional second copy, read at start to recover jobs after losing nodes
   std::shared_ptr<CheckpointSink> sink;   // optional object-store copy (S3); written by a background thread, never on the job path
   std::vector<std::string> seeds; // endpoints to gossip with before anyone is known
@@ -65,6 +71,11 @@ class Mesh {
   Json claim(const std::string& key, const Json& body);
   Json cancel(const std::string& key);
 
+  // Source shard holders (the shards themselves are plain files in src_dir)
+  Json src_index();                              // {"gen":N,"shards":[sha256...]} of this node
+  Json src_holders(const Json& body);            // {"sha":[...]} -> {"holders":{sha:[endpoint...]}}, live peers only
+  bool src_read(const std::string& sha, std::string* data);   // false when this node does not hold it
+
   std::string metrics();                         // Prometheus text: members by state, jobs, gossip, replication, takeovers, checkpoint queue
 
   std::string state_of(const std::string& name);   // alive | suspect | dead | unknown
@@ -73,7 +84,8 @@ class Mesh {
   void set_paused(bool p) { paused_ = p; }
 
  private:
-  struct Member { std::string name, endpoint; long long inc = 0, hb = 0; double last_change = 0; };
+  struct Member { std::string name, endpoint; long long inc = 0, hb = 0; double last_change = 0; long long src_gen = 0, src_n = 0; };
+  struct Holding { long long gen = -1; std::set<std::string> shards; double tried = 0; };
   using Lock = std::lock_guard<std::recursive_mutex>;
 
   std::string token() const;
@@ -97,6 +109,8 @@ class Mesh {
   void takeover_check();
   void try_claim(const std::string& key);
   void refresh_fleet(Fleet* f);
+  void scan_src();
+  void refresh_holdings();
   static bool terminal(const std::string& s) { return s == "succeeded" || s == "failed" || s == "cancelled" || s == "retries-exhausted" || s == "gave-up" || s == "refused"; }
 
   MeshOptions o_;
@@ -123,6 +137,11 @@ class Mesh {
   std::set<std::string> discovered_;              // endpoints found over mDNS (under mu_)
   std::atomic<long long> discovered_total_{0};
   long long ticks_ = 0;
+  std::set<std::string> src_local_;               // digests in src_dir (under mu_)
+  long long src_gen_ = 0;
+  long long src_dir_stamp_ = -1;
+  std::map<std::string, Holding> holdings_;       // member -> the digests it announced (under mu_)
+  std::atomic<long long> src_served_{0}, src_served_bytes_{0}, src_index_pulls_{0};
 };
 
 }  // namespace farmd
