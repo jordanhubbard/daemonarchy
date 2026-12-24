@@ -23,10 +23,10 @@ cd "$W/src"
 GM=gmake
 command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man8"
-cd ./simp && env  "$GM" 
-cd ./parallel && env  "$GM"
-install -s -m 0555 ./simp/glucose $OUT/usr/bin/
-install -s -m 0555 ./parallel/glucose-syrup $OUT/usr/bin/
+( cd ./simp && env  "$GM"  )
+( cd ./parallel && env  "$GM"  )
+( install -s -m 0555 ./simp/glucose $OUT/usr/bin/ )
+( install -s -m 0555 ./parallel/glucose-syrup $OUT/usr/bin/ )
 find "$OUT" -type d -empty -delete 2>/dev/null || true
 if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi
 if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi

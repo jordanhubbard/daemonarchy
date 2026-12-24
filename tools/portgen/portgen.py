@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -155,7 +156,7 @@ def translate_hook(port, lines):
         if re.search(r"\b(python|python3|perl|ruby|gem|pip)\b", line):
             return None, "an interpreter other than sh in a hook"
         line = line.replace("$(DESTDIR)", "$OUT")
-        out.append(line)
+        out.append("( %s )" % line)   # a make recipe line is its own shell: a cd must not leak into the next line
     return "\n".join(out), ""
 
 
@@ -267,8 +268,11 @@ class Port:
 
     # -- the recipe --------------------------------------------------------------------------------------------------------------
     def args(self, var):
-        mk = self.mk
-        return [self.clean(a) for a in mk.words(var)]
+        text = self.clean(self.mk.get(var))
+        try:
+            return shlex.split(text)   # quoted values stay one word
+        except ValueError:
+            return text.split()
 
     def clean(self, a):
         return a.replace("${PREFIX}", "/usr").replace("${LOCALBASE}", "/usr").replace("/usr/local", "/usr")
@@ -311,12 +315,19 @@ class Port:
              'W="$(mktemp -d "${TMPDIR:-/tmp}/%s-build.XXXXXX")"' % self.name, 'trap \'rm -rf "$W"\' EXIT', 'export TMPDIR="$W"',
              '. build/rules/dep_env.sh', 'cp -R %s/src "$W/src"' % dest, 'chmod -R u+w "$W/src"', 'cd "$W/src"',
              'GM=gmake', 'command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake']
+        aliases = [a.split("=", 1) for a in mk.words("BINARY_ALIAS") if "=" in a]
+        if aliases:   # the port wants a command by another name (gcc=${CC}): a private bin directory with the aliases
+            W.append('mkdir -p "$W/alias"')
+            for name, target in aliases:
+                W.append('ln -s "$(command -v %s)" "$W/alias/%s"' % ({"${CC}": "cc", "${CXX}": "c++"}.get(target, target), name))
+            W.append('PATH="$W/alias:$PATH"; export PATH')
         for path, target in links:   # symlinks that loop or point at directories were dropped from the tree (Bazel's glob cannot follow them)
             W.append("mkdir -p %s && ln -s %s %s" % (shq(os.path.dirname(path) or "."), shq(target), shq(path)))
         env = []
-        for w in mk.words("CONFIGURE_ENV") + mk.words("MAKE_ENV"):
-            if "=" in w and "$" not in self.clean(w):
-                env.append(self.clean(w))
+        for w in self.args("CONFIGURE_ENV") + self.args("MAKE_ENV"):
+            if "=" in w and "$" not in w:
+                k, v = w.split("=", 1)
+                env.append("%s=%s" % (k, shq(v)))
         for k in ("CFLAGS", "CXXFLAGS", "LDFLAGS", "CPPFLAGS"):
             v = self.clean(mk.get(k))
             if v and "$" not in v:
@@ -348,7 +359,7 @@ class Port:
             extra = self.args("CONFIGURE_ARGS") + [self.clean(a) for a in option_flags(mk, "configure")]
             pre = ["autoreconf -fi >autoreconf.log 2>&1 || { tail -40 autoreconf.log; exit 1; }"] if "autoreconf" in self.uses else \
                 ['sleep 1; touch aclocal.m4 2>/dev/null || true; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name config.h.in \\) -exec touch {} +']
-            W += step("do-configure", pre + ['%s./configure --prefix=/usr --mandir=/usr/share/man --infodir=/usr/share/info --disable-static --enable-shared %s >configure.log 2>&1 || { tail -40 configure.log; exit 1; }' % (" ".join(shq(e) for e in env) + " " if env else "", " ".join(shq(x) for x in extra))])
+            W += step("do-configure", pre + ['%s./configure --prefix=/usr --mandir=/usr/share/man --infodir=/usr/share/info --disable-static --enable-shared %s >configure.log 2>&1 || { tail -40 configure.log; exit 1; }' % (" ".join(env) + " " if env else "", " ".join(shq(x) for x in extra))])
             W += [hooks[n] for n in ("post-configure", "pre-build") if n in hooks]
             W += step("do-build", [] if no_build else ['"$GM" -j"${JOBS:-4}" %s %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % (mk.get("ALL_TARGET"), margs)])
             W += [hooks[n] for n in ("post-build", "pre-install") if n in hooks]

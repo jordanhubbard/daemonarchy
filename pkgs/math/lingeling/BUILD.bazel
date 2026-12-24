@@ -22,10 +22,13 @@ chmod -R u+w "$W/src"
 cd "$W/src"
 GM=gmake
 command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
+mkdir -p "$W/alias"
+ln -s "$(command -v cc)" "$W/alias/gcc"
+PATH="$W/alias:$PATH"; export PATH
 export CFLAGS="${CFLAGS:-} -fPIC"
 mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man8"
-cd . &&   		env  ./configure.sh
-cd . &&   		env  "$GM"  -j${JOBS:-4}
+( cd . &&   		env  ./configure.sh )
+( cd . &&   		env  "$GM"  -j${JOBS:-4} )
 "$GM" install PREFIX=/usr DESTDIR="$OUT"  >install.log 2>&1 || { tail -40 install.log; exit 1; }
 find "$OUT" -type d -empty -delete 2>/dev/null || true
 if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi
