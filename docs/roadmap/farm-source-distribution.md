@@ -22,7 +22,7 @@ A commit is a **manifest of shards**; a shard is an immutable, content-addressed
   bucket lacks, so a new commit uploads the packages that changed.
 - **Workers pull; nobody pushes.** The dispatcher hands a worker the manifest with short-lived presigned URLs, so no credential leaves the dispatcher. The worker keeps a shard cache
   (`~/bz/shards/<sha256>`), takes what it lacks, verifies every SHA-256, and assembles the tree.
-- **From the nearest source.** Per shard, in order: its own cache, **peers** (workers on the LAN serve their shard cache over HTTP; `srcsync.py serve`), the object store. A peer that
+- **From the nearest source.** Per shard, in order: its own cache, **peers** (mesh members that announced the shard; farmd itself serves the cache at `/v1/src/<sha256>`, see [the mesh](farm-mesh.md)), the object store. A peer that
   is away or slow costs a short timeout, never correctness: the digest decides.
 - **Reuse the last tree.** Assembly starts from the closest tree the worker already has (hard links) and replaces only the shards whose digest changed.
 - **Checked before use.** `fanout.py` asks each worker whether it has the commit's tree (`has_tree`, which reads the `.synced` marker `farm.py` writes last), does not place work on one that lacks it, and drops one that loses it mid-run (#1148).
@@ -53,6 +53,6 @@ Disk is part of the design: a worker keeps the two newest trees and the shards t
 
 ## Not done
 
-- Peers are configured per worker (`peer_url`); the mesh does not yet announce shard holders.
+- Shard holders are announced through the mesh (built; verified over loopback in `mesh_test`); the static `peer_url` list remains as a fallback until farmd 1.7.15 with `mesh.src_dir` is on every LAN worker. NAT'd VMs are not mesh members yet.
 - Workers behind NAT (the arm64 VMs) fetch from the store and from peers that can be reached outbound, but cannot themselves be peers.
 - Bazel remote execution would remove the tree from workers altogether (inputs by digest); this is the step before it.
