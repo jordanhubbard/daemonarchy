@@ -126,36 +126,81 @@ int dispatch(Cli &c) {
 // ---- pkg(8) compatibility: the verbs people and scripts type; anything else fails with a clear message
 int shim(int argc, char **argv) {
   Cli c;
+  bool quiet = false;
+  int vflag = 0;
   int i = 1;
-  for (; i < argc && argv[i][0] == '-' && argv[i][1]; i++) {   // global options: -r ROOT, -y, -o X=Y, -q, -N and friends
+  for (; i < argc && argv[i][0] == '-' && argv[i][1]; i++) {   // global options: -r ROOT, -y, -o X=Y, -q, -N, -v/-vv and friends
     std::string a = argv[i];
     if (a == "-r" && i + 1 < argc) c.o.root = argv[++i];
     else if (a == "-o" && i + 1 < argc) i++;                  // pkg options (ABI, REPOS_DIR, ...) mean nothing here
     else if (a == "--arch" && i + 1 < argc) c.o.arch = argv[++i];
     else if (a == "-y") c.o.yes = true;
     else if (a == "-n") c.o.dry_run = true;
-    else if (a == "-q" || a == "-N" || a == "-4" || a == "-6" || a == "-v") { if (a == "-v" && i + 1 == argc) { puts("daemonarchy-pkg (dnix) 1"); return 0; } }
+    else if (a == "-q") quiet = true;
+    else if (a == "-vv") vflag = 2;
+    else if (a == "-N" || a == "-4" || a == "-6" || a == "-v") {
+      if (a == "-v") vflag = std::max(vflag, 1);
+    }
+    else if (a == "-h" || a == "--help") {
+      fputs("usage: pkg [-r root] [-y] [-n] [-q] <command> [args]\n"
+            "  Supported pkg(8) shim commands (backed by daemonarchy-pkg / dnix):\n"
+            "    install, delete (remove), upgrade, search, list, info [-e|-l], which,\n"
+            "    query, check (verify), autoremove/clean (gc), repos, stats, update, version,\n"
+            "    generations, rollback, attach\n"
+            "  Native CLI: run `daemonarchy-pkg --help` for declarative plans & generations.\n", stderr);
+      return kOk;
+    }
     else { fprintf(stderr, "pkg: option %s is not supported by the dnix shim\n", a.c_str()); return kFailed; }
   }
-  if (i >= argc) { fputs("pkg: a verb is needed (install, delete, upgrade, search, info, update, query, version)\n", stderr); return kUsage; }
+  if (i >= argc) {
+    if (vflag >= 2) { c.verb = "repos"; return dispatch(c); }
+    if (vflag == 1) { puts("daemonarchy-pkg (dnix) 1"); return kOk; }
+    fputs("pkg: a verb is needed (install, delete, upgrade, search, list, info, which, query, check, clean, autoremove, repos, stats, update, version)\n", stderr);
+    return kUsage;
+  }
   std::string verb = argv[i++];
   std::vector<std::string> rest;
-  bool existence = false;
+  bool existence = false, list_files = false;
   for (; i < argc; i++) {
     std::string a = argv[i];
     if (a == "-y" || a == "--yes") c.o.yes = true;
     else if (a == "-n" || a == "--dry-run") c.o.dry_run = true;
     else if (a == "-e") existence = true;
-    else if (a == "-q" || a == "-f" || a == "-U" || a == "-a" || a == "-x" || a == "-g" || a == "-i" || a == "-R" || a == "-F" || a == "-d") continue;
+    else if (a == "-l") list_files = true;
+    else if (a == "-q") quiet = true;
+    else if (a == "--json") c.o.json = true;
+    else if (a == "-f" || a == "-U" || a == "-a" || a == "-x" || a == "-g" || a == "-i" || a == "-R" || a == "-F" || a == "-d" || a == "-s") continue;
     else if (a == "-r" && i + 1 < argc) c.o.root = argv[++i];
     else if (a == "-o" && i + 1 < argc) i++;
     else rest.push_back(a);
   }
   c.pos = rest;
+  if (verb == "help") {
+    fputs("pkg is a thin compatibility shim over daemonarchy-pkg (dnix).\n"
+          "Try: daemonarchy-pkg search|list|info|plan|install|remove|upgrade|generations|rollback|verify|gc|repos\n", stderr);
+    return kOk;
+  }
   if (verb == "install") { c.verb = "install"; if (rest.empty()) return usage(); return dispatch(c); }
   if (verb == "delete" || verb == "remove") { c.verb = "remove"; if (rest.empty()) return usage(); return dispatch(c); }
   if (verb == "upgrade") { c.verb = "upgrade"; return dispatch(c); }
   if (verb == "search") { c.verb = "search"; return dispatch(c); }
+  if (verb == "list") { c.o.installed_only = true; c.verb = "list"; return dispatch(c); }
+  if (verb == "repos") { c.verb = "repos"; return dispatch(c); }
+  if (verb == "stats") {
+    try { return pkg_stats(c.o); }
+    catch (const std::exception &e) { fprintf(stderr, "pkg: %s\n", e.what()); return kFailed; }
+  }
+  if (verb == "check") { c.verb = "verify"; return dispatch(c); }
+  if (verb == "autoremove" || verb == "clean") {
+    if (!quiet) fputs("pkg: mapping to `daemonarchy-pkg gc` (drop old generations and unreferenced /nix/store paths)\n", stderr);
+    c.verb = "gc";
+    return dispatch(c);
+  }
+  if (verb == "which") {
+    if (rest.size() != 1) return usage();
+    try { return pkg_which(c.o, rest[0], quiet); }
+    catch (const std::exception &e) { fprintf(stderr, "pkg: %s\n", e.what()); return kFailed; }
+  }
   if (verb == "gc" || verb == "rollback" || verb == "generations" || verb == "verify") {     // the generation verbs, as the usage text says
     c.verb = verb;
     for (size_t k = 0; k < rest.size(); k++) {
@@ -183,6 +228,11 @@ int shim(int argc, char **argv) {
       } catch (const std::exception &) {}
       return kFailed;
     }
+    if (list_files) {                                          // pkg info -l NAME: installed files of NAME
+      if (rest.size() != 1) return usage();
+      try { return pkg_files(c.o, rest[0], quiet); }
+      catch (const std::exception &e) { fprintf(stderr, "pkg: %s\n", e.what()); return kFailed; }
+    }
     if (rest.empty()) { c.verb = "list"; return dispatch(c); }
     c.verb = "info";
     return dispatch(c);
@@ -207,7 +257,7 @@ int shim(int argc, char **argv) {
     } catch (const std::exception &) {}
     return kFailed;
   }
-  fprintf(stderr, "pkg: '%s' is not supported by the dnix shim; daemonarchy-pkg has: search list info install remove upgrade rollback generations verify gc\n", verb.c_str());
+  fprintf(stderr, "pkg: '%s' is not supported by the dnix shim; daemonarchy-pkg has: search list info install remove upgrade rollback generations verify gc repos\n", verb.c_str());
   return kFailed;
 }
 }  // namespace

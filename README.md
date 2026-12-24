@@ -203,6 +203,7 @@ Daemonarchy is built from these repositories:
 - **[jordanhubbard/daemonarchy-src](https://github.com/jordanhubbard/daemonarchy-src)**: the owned FreeBSD source fork the image's base system and kernel are built from. 1.6.1 uses `6cbe1e6`; review work lands on its `daemonarchy` integration branch.
 - **[jordanhubbard/daemonarchy-ports](https://github.com/jordanhubbard/daemonarchy-ports)**: the ports fork that packages all of it. 1.6.1 uses `233fbf92` on its `release/1.6.1` branch. Releases through 1.1.1 used [jordanhubbard/freebsd-ports](https://github.com/jordanhubbard/freebsd-ports/tree/daemonarchy-1.1.1) (`daemonarchy-1.1.1`, and `daemonarchy-1.1-package-baseline` for the 1.1 candidate). Upstream submissions continue independently of Daemonarchy releases.
 - **Which repository does what, where a change goes and how they are pinned together:** see [The repositories that make up Daemonarchy](HACKING.md#the-repositories-that-make-up-daemonarchy) in HACKING.md.
+- **Upcoming 1.7 monorepo consolidation (`main` branch):** for upcoming 1.7 development, `daemonarchy-src`, `daemonarchy-ports`, `daemonarchy-desktop` and `omarchy-freebsd` are merged into `jordanhubbard/daemonarchy` (`/opt/daemonarchy`), built with Bazel and `farmd`, and packaged with signed Nix/`DIST-001` sets (`dnix`), with thin C++ `/usr/src`, `/usr/ports`, `make` and `pkg` compatibility shims ([shim guide](docs/make-pkg-shims.md), [1.7 developer guide](HACKING.md#developing-on-main-upcoming-17-monorepo-architecture)).
 
 ## Roadmap
 

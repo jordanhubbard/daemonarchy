@@ -1,6 +1,9 @@
-# Remote build worker (design note)
+<!-- release-sync: historical -->
+# Remote build worker (historical 1.4 design note)
 
-Status: the worker, the client, the rc.d service and the sample recipes are
+> **Historical record (superseded in 1.7 by `farmd`):** The 1.4 POSIX `sh` + `jq` worker prototype (`tools/worker/`, `daemonarchy-worker` and `daemonarchy-remote`) described below has been retired and replaced by the C++ `farmd` / `farmctl` service (`system/farmd-cpp/`, documented in [roadmap/farm-service.md](roadmap/farm-service.md)).
+
+Status (at 1.4): the worker, the client, the rc.d service and the sample recipes were
 implemented in `tools/worker/`, with hosted tests. They are deployed on the three
 project builders, which have run sample workloads only, including reboot
 recovery on the aarch64 worker

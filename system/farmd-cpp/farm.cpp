@@ -383,6 +383,26 @@ bool Farm::may_run(const Client& c, const std::string& kind) const {
   return c.root_kinds.count("*") || c.root_kinds.count(kind) || c.kinds.count(kind);   // a token must name a root kind; "*" is not enough
 }
 
+static std::vector<gid_t> user_groups(const struct passwd* pw) {
+  if (!pw) return {};
+#ifdef __APPLE__
+  int n = 64;
+  std::vector<int> raw(static_cast<size_t>(n));
+  while (getgrouplist(pw->pw_name, static_cast<int>(pw->pw_gid), raw.data(), &n) < 0) raw.resize(static_cast<size_t>(n));
+  raw.resize(static_cast<size_t>(n));
+  std::vector<gid_t> out;
+  out.reserve(raw.size());
+  for (int g : raw) out.push_back(static_cast<gid_t>(g));
+  return out;
+#else
+  int n = 64;
+  std::vector<gid_t> out(static_cast<size_t>(n));
+  while (getgrouplist(pw->pw_name, pw->pw_gid, out.data(), &n) < 0) out.resize(static_cast<size_t>(n));
+  out.resize(static_cast<size_t>(n));
+  return out;
+#endif
+}
+
 Client Farm::unix_client(long uid) const {
   Client c;
   struct passwd* pw = getpwuid(static_cast<uid_t>(uid));
@@ -392,10 +412,7 @@ Client Farm::unix_client(long uid) const {
   if (uid == 0 || static_cast<uid_t>(uid) == geteuid()) { c.scopes = {"admin"}; c.root_kinds = {"*"}; return c; }
   c.scopes = {"read", "submit"};
   if (pw) {
-    int n = 64;
-    std::vector<gid_t> gs(static_cast<size_t>(n));
-    while (getgrouplist(pw->pw_name, pw->pw_gid, gs.data(), &n) < 0) gs.resize(static_cast<size_t>(n));
-    gs.resize(static_cast<size_t>(n));
+    std::vector<gid_t> gs = user_groups(pw);
     for (const auto& kv : cfg_.kinds) {
       if (!kv.second.run_as_root) continue;
       for (const auto& gn : kv.second.allow_unix_groups) {
@@ -946,10 +963,7 @@ void Farm::start_task(const TaskPtr& t) {
         return;
       }
       submitter = true;
-      int n = 64;
-      groups.resize(static_cast<size_t>(n));
-      while (getgrouplist(pw->pw_name, pw->pw_gid, groups.data(), &n) < 0) groups.resize(static_cast<size_t>(n));   // n is updated to the needed size
-      groups.resize(static_cast<size_t>(n));
+      groups = user_groups(pw);
       user = pw->pw_name;
       struct stat hs;
       if (pw->pw_dir && pw->pw_dir[0] == '/' && stat(pw->pw_dir, &hs) == 0 && S_ISDIR(hs.st_mode) && hs.st_uid == pw->pw_uid) userhome = pw->pw_dir;

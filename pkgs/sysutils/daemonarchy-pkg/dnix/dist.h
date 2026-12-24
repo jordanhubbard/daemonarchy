@@ -4,6 +4,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -48,6 +49,7 @@ class Sources {
   std::vector<std::string> failures;
 
  private:
+  std::mutex mu_;
   std::vector<std::unique_ptr<Source>> sources_;
   std::map<std::string, int> strikes_;
   Bytes fetch(const std::string &rel, size_t limit, const std::function<void(const Bytes &)> &check);

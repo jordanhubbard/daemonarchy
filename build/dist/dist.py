@@ -387,7 +387,7 @@ class Zstd:
     def __init__(self, level=3, prefer=None):
         self.level = level
         self.impl = None
-        order = [prefer] if prefer else ["compression.zstd", "zstandard", "zstd-cli"]
+        order = [prefer] if prefer else ["compression.zstd", "zstandard", "zstd-ctypes", "zstd-cli"]
         for name in order:
             try:
                 getattr(self, "_init_" + name.replace(".", "_").replace("-", "_"))()
@@ -395,7 +395,7 @@ class Zstd:
                 return
             except (ImportError, OSError):
                 continue
-        raise DistError("no zstd available: need Python 3.14 compression.zstd, the zstandard module or the zstd command")
+        raise DistError("no zstd available: need Python 3.14 compression.zstd, zstandard, libzstd/libprivatezstd or the zstd command")
 
     def _init_compression_zstd(self):
         from compression import zstd
@@ -408,6 +408,63 @@ class Zstd:
         c, d = zstandard.ZstdCompressor(level=self.level), zstandard.ZstdDecompressor()
         self.compress = c.compress
         self.decompress = lambda blob, limit: d.decompress(blob, max_output_size=limit + 1)
+
+    def _init_zstd_ctypes(self):
+        import ctypes
+        import ctypes.util
+        lib = None
+        candidates = [
+            "/usr/lib/libprivatezstd.so.5",   # FreeBSD 16 base system
+            "/usr/lib/libprivatezstd.so",
+            "/usr/local/lib/libzstd.so",
+            "libzstd.so.1",
+            ctypes.util.find_library("zstd"),
+            "/opt/homebrew/lib/libzstd.dylib",
+            "/usr/local/lib/libzstd.dylib",
+        ]
+        for cand in candidates:
+            if not cand:
+                continue
+            try:
+                lib = ctypes.CDLL(cand)
+                break
+            except OSError:
+                continue
+        if lib is None:
+            raise OSError("libzstd not found")
+        lib.ZSTD_compressBound.argtypes = [ctypes.c_size_t]
+        lib.ZSTD_compressBound.restype = ctypes.c_size_t
+        lib.ZSTD_compress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_int]
+        lib.ZSTD_compress.restype = ctypes.c_size_t
+        lib.ZSTD_decompress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t]
+        lib.ZSTD_decompress.restype = ctypes.c_size_t
+        lib.ZSTD_isError.argtypes = [ctypes.c_size_t]
+        lib.ZSTD_isError.restype = ctypes.c_uint
+
+        def _compress(raw):
+            raw_b = bytes(raw)
+            cap = lib.ZSTD_compressBound(len(raw_b))
+            out = ctypes.create_string_buffer(cap)
+            n = lib.ZSTD_compress(out, cap, raw_b, len(raw_b), self.level)
+            if lib.ZSTD_isError(n):
+                raise DistError("zstd compress failed")
+            return out.raw[:n]
+
+        def _decompress(blob, limit):
+            blob_b = bytes(blob)
+            cap = limit + 1
+            out = ctypes.create_string_buffer(cap)
+            n = lib.ZSTD_decompress(out, cap, blob_b, len(blob_b))
+            if lib.ZSTD_isError(n):
+                raise DistError("zstd: damaged frame or exceeds limit")
+            return out.raw[:n]
+
+        # Smoke-check round-trip before committing to this backend.
+        if _decompress(_compress(b"dnix"), 16) != b"dnix":
+            raise OSError("libzstd self-check failed")
+        self._lib = lib
+        self.compress = _compress
+        self.decompress = _decompress
 
     def _init_zstd_cli(self):
         subprocess.run(["zstd", "-V"], check=True, capture_output=True)

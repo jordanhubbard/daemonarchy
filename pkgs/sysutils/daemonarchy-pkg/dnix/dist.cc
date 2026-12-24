@@ -6,9 +6,11 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <cstring>
 #include <filesystem>
+#include <thread>
 #include <zstd.h>
 
 #include "ed25519.h"
@@ -82,16 +84,23 @@ Bytes Sources::object(const std::string &rel, size_t limit, const std::function<
 Bytes Sources::fetch(const std::string &rel, size_t limit, const std::function<void(const Bytes &)> &check) {
   std::vector<std::string> reasons;
   for (auto &src : sources_) {
-    if (strikes_[src->name()] >= 3) continue;
+    {
+      std::lock_guard<std::mutex> lk(mu_);
+      if (strikes_[src->name()] >= 3) continue;
+    }
     try {
       Bytes data = src->get(rel, limit);
       check(data);
-      failures.insert(failures.end(), reasons.begin(), reasons.end());
+      if (!reasons.empty()) {
+        std::lock_guard<std::mutex> lk(mu_);
+        failures.insert(failures.end(), reasons.begin(), reasons.end());
+      }
       return data;
     } catch (const NotFound &e) {
       reasons.push_back(src->name() + ": " + e.what());
     } catch (const std::exception &e) {
       reasons.push_back(src->name() + ": " + e.what());
+      std::lock_guard<std::mutex> lk(mu_);
       strikes_[src->name()]++;
     }
   }
@@ -387,22 +396,38 @@ UnpackResult unpack(const std::string &set_digest, Sources &sources, const std::
   Json set = sources.manifest("sets", set_digest);
   UnpackResult res;
   res.set_name = set.at("name").s;
-  for (const auto &pd : set.at("paths").a) {
-    Json m = sources.manifest("paths", pd.s);
+  const auto &path_list = set.at("paths").a;
+  if (path_list.empty()) return res;
+
+  if (!target.empty()) {
+    std::error_code ec;
+    fs::create_directories(target, ec);
+  }
+
+  struct Slot {
+    bool skipped = false;
+    long chunks = 0;
+    int64_t bytes = 0;
+    std::string log_line;
+    std::string error;
+  };
+  std::vector<Slot> slots(path_list.size());
+
+  auto do_one = [&](size_t slot_idx) {
+    Slot &sl = slots[slot_idx];
+    Json m = sources.manifest("paths", path_list[slot_idx].s);
     check_path_manifest(m, keys);
     std::string base = base_name(m.at("storePath").s);
     std::string final_path = target.empty() ? "" : target + "/" + base;
     struct stat st;
     if (!final_path.empty() && lstat(final_path.c_str(), &st) == 0) {
-      res.skipped++;
-      if (log) log("skip   " + base + " (present)");
-      continue;
+      sl.skipped = true;
+      sl.log_line = "skip   " + base + " (present)";
+      return;
     }
     std::string tmp;
     if (!target.empty()) {
-      std::error_code ec;
-      fs::create_directories(target, ec);
-      tmp = target + "/.dist-" + std::to_string(getpid()) + "-" + base;
+      tmp = target + "/.dist-" + std::to_string(getpid()) + "-" + std::to_string(slot_idx) + "-" + base;
     }
     long chunks = 0;
     Sha256 nar;
@@ -429,10 +454,51 @@ UnpackResult unpack(const std::string &set_digest, Sources &sources, const std::
       if (!tmp.empty()) force_remove(tmp);
       throw;
     }
-    res.paths++;
-    res.chunks += chunks;
-    res.bytes += m.at("narSize").i;
-    if (log) log(std::string(target.empty() ? "verify " : "unpack ") + base + " (" + std::to_string(chunks) + " chunks)");
+    sl.chunks = chunks;
+    sl.bytes = m.at("narSize").i;
+    sl.log_line = std::string(target.empty() ? "verify " : "unpack ") + base + " (" + std::to_string(chunks) + " chunks)";
+  };
+
+  unsigned hw = std::thread::hardware_concurrency();
+  size_t nworkers = std::min<size_t>(path_list.size(), std::min<unsigned>(8u, std::max(2u, hw)));
+  if (path_list.size() <= 1 || nworkers <= 1) {
+    for (size_t i = 0; i < path_list.size(); i++) do_one(i);
+  } else {
+    std::atomic<size_t> next{0};
+    std::atomic<bool> failed{false};
+    std::vector<std::thread> workers;
+    workers.reserve(nworkers);
+    for (size_t w = 0; w < nworkers; w++) {
+      workers.emplace_back([&]() {
+        for (;;) {
+          if (failed.load(std::memory_order_relaxed)) break;
+          size_t i = next.fetch_add(1, std::memory_order_relaxed);
+          if (i >= path_list.size()) break;
+          try {
+            do_one(i);
+          } catch (const std::exception &e) {
+            slots[i].error = e.what();
+            failed.store(true, std::memory_order_relaxed);
+            break;
+          }
+        }
+      });
+    }
+    for (auto &th : workers) th.join();
+    for (const auto &sl : slots) {
+      if (!sl.error.empty()) throw Error(sl.error);
+    }
+  }
+
+  for (const auto &sl : slots) {
+    if (sl.skipped) {
+      res.skipped++;
+    } else {
+      res.paths++;
+      res.chunks += sl.chunks;
+      res.bytes += sl.bytes;
+    }
+    if (log && !sl.log_line.empty()) log(sl.log_line);
   }
   return res;
 }

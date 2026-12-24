@@ -14,8 +14,9 @@ filegroup(
 _TLS_LIBS = [
     "//pkgs/security/libssl:libssl.so.35",
     "//pkgs/security/libcrypto:libcrypto.so.35",
+    "//pkgs/libc/libthr:libthr.so.3",
 ]
-_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[0], "//conditions:default": []})
+_LINKOPTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[0], "//conditions:default": ["-lpthread"]})
 _LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//conditions:default": []})
 
 cc_library(

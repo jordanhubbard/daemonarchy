@@ -479,10 +479,6 @@ TEST_INPUTS = {
     "install_world_rules_sh": [
         "//build/nix/world:install-world.sh",
     ],
-    "make_pkg_shims_sh": [
-        "//:overlay-1.7/usr/sbin/pkg",
-        "//:scripts/gen-pkg-names.py",
-    ],
     "media_layout_py": [
         "//:release/media-baseline/daemonarchy-1.5.1-aarch64.json",
         "//:release/media-baseline/daemonarchy-1.5.1-amd64.json",
@@ -513,19 +509,6 @@ TEST_INPUTS = {
     "release_check_1_4_py": [
         "//:VERSION",
         "//:scripts/release-check-1.4.py",
-    ],
-    "remote_worker_sh": [
-        "//:tools/worker/daemonarchy-remote",
-        "//:tools/worker/daemonarchy-worker",
-        "//:tools/worker/recipes/lib/fetch-input.sh",
-        "//:tools/worker/recipes/sample-long.json",
-        "//:tools/worker/recipes/sample.json",
-        "//:tools/worker/recipes/sample/cleanup.sh",
-        "//:tools/worker/recipes/sample/long.sh",
-        "//:tools/worker/recipes/sample/step.sh",
-        "//:tools/worker/recipes/src-world-kernel.json",
-        "//:tools/worker/recipes/src-world-kernel/build.sh",
-        "//:tools/worker/recipes/src-world-kernel/cleanup.sh",
     ],
     "version_sync_py": [
         "//:VERSION",

@@ -14,7 +14,7 @@ installed system) is the source of truth; a view is disposable and rebuilt from 
 - DIR must be absent, empty, or a view made earlier (it carries a `.daemonarchy-view` marker); anything else is
   refused. The new view is built beside DIR and swapped in.
 - `--as` names where the monorepo will be when the views are used (an installer builds views in a target root).
-- A Lua interpreter is needed (`lua`, `lua5.4`, `lua54`, `flua`, or set `LUA`); the work is done by `mkviews.lua`.
+- `mkviews.sh` is a minimal launcher; the work is done by `mkviews` (`//tools/mkviews:mkviews`, C++17, no child processes and no Lua), shipped at `/usr/libexec/daemonarchy/mkviews`.
 
 ## Test
 

@@ -305,4 +305,65 @@ TEST(detach_key_leaves_the_job_and_make_attach_rejoins_it_with_or_without_an_id)
   CHECK_EQ(run(t.cmd(n, "attach nosuchid"), &out), 5);
 }
 
+TEST(monorepo_views_kernel_target_upstream_build_and_bazelrc_staging_all_resolve_through_one_shim) {
+  Node n;
+  TmpDir td;
+  std::string mono = td.path + "/mono", src = td.path + "/usr_src", ports = td.path + "/usr_ports", out;
+  CHECK_EQ(run("mkdir -p " + mono + "/pkgs/core/ls " + mono + "/pkgs/ftp/curl " + mono + "/pkgs/kernel/core " +
+               mono + "/build/nix/world " + src + "/bin/ls " + ports + "/ftp/curl", &out), 0);
+  { std::ofstream(mono + "/MODULE.bazel") << "module(name = \"daemonarchy\")\n"; }
+  { std::ofstream(mono + "/.bazelrc") << "common --symlink_prefix=/\n"; }
+  { std::ofstream(mono + "/pkgs/kernel/core/BUILD.bazel") << "# kernel\n"; }
+  { std::ofstream(mono + "/build/nix/world/BUILD.bazel") << "# world nix\n"; }
+  { std::ofstream(mono + "/build/nix/world/comp_bin.bzl") << "COMPONENTS = [{\"dir\": \"bin/ls\", \"files\": {\"//pkgs/core/ls:ls\": \"bin:555\"}}]\n"; }
+  { std::ofstream(mono + "/pkgs/core/ls/BUILD.bazel") << "freebsd_prog(name = \"ls\")\n"; }
+  { std::ofstream(mono + "/pkgs/ftp/curl/BUILD.bazel") << "upstream_build(\n    name = \"curl\",\n)\n"; }
+  { std::ofstream(src + "/.daemonarchy-view") << "format=daemonarchy-view/1\nkind=src\nmonorepo=" << mono << "\nbin/ls\tpkgs/core/ls\n"; }
+  { std::ofstream(ports + "/.daemonarchy-view") << "format=daemonarchy-view/1\nkind=ports\nmonorepo=" << mono << "\nftp/curl\tpkgs/ftp/curl\n"; }
+
+  auto dry = [&](const std::string& dir, const std::string& args) {
+    std::string o;
+    std::string c = "cd " + dir + " && env DAEMONARCHY_BAZEL_CONFIG='' FARMD_ENDPOINT=" + n.url + " " +
+                    std::string(std::getenv("PWD") ? std::getenv("PWD") : ".") + "/" + kMake + " -n " + args;
+    int rc = run(c, &o);
+    return std::make_pair(rc, o);
+  };
+
+  // 1. /usr/src root -> //:world and real monorepo kernel //pkgs/kernel/core:kernel with _build/bazel- staging
+  auto w = dry(src, "buildworld");
+  CHECK_EQ(w.first, 0);
+  CHECK_EQ(w.second, "bazel build --symlink_prefix=" + mono + "/_build/bazel- //:world\n");
+
+  auto k = dry(src, "buildkernel");
+  CHECK_EQ(k.first, 0);
+  CHECK_EQ(k.second, "bazel query //pkgs/kernel/core:kernel\nbazel build --symlink_prefix=" + mono + "/_build/bazel- //pkgs/kernel/core:kernel\n");
+
+  auto ik = dry(src, "installkernel DESTDIR=/mnt");
+  CHECK_EQ(ik.first, 0);
+  CHECK_EQ(ik.second, "bazel query //pkgs/kernel/core:kernel\nmkdir -p /mnt/boot/kernel\ncp -R " + mono + "/_build/bazel-bin/pkgs/kernel/core/kernel/. /mnt/boot/kernel/\n");
+
+  // 2. /usr/src/bin/ls -> //build/nix/world:bin_ls
+  auto ls_inst = dry(src + "/bin/ls", "install DESTDIR=/mnt");
+  CHECK_EQ(ls_inst.first, 0);
+  CHECK_EQ(ls_inst.second, "bazel build --symlink_prefix=" + mono + "/_build/bazel- //build/nix/world:bin_ls\nmkdir -p /mnt\ncp -R " +
+                           mono + "/_build/bazel-bin/build/nix/world/bin_ls/files/. /mnt/\n");
+
+  // 3. /usr/src/bin intermediate category directory -> builds all mapped child packages
+  CHECK_EQ(run("mkdir -p " + src + "/bin", &out), 0);
+  auto cat_build = dry(src + "/bin", "build");
+  CHECK_EQ(cat_build.first, 0);
+  CHECK_EQ(cat_build.second, "bazel build --symlink_prefix=" + mono + "/_build/bazel- //pkgs/core/ls:all\n");
+
+  // 4. /usr/ports/ftp/curl upstream_build -> :curl and curl.stage
+  auto curl_inst = dry(ports + "/ftp/curl", "reinstall DESTDIR=/mnt");
+  CHECK_EQ(curl_inst.first, 0);
+  CHECK_EQ(curl_inst.second, "bazel build --symlink_prefix=" + mono + "/_build/bazel- :curl\nmkdir -p /mnt\ncp -R " +
+                             mono + "/_build/bazel-bin/pkgs/ftp/curl/curl.stage/. /mnt/\n");
+
+  // 5. make -C /usr/ports search key=curl
+  auto srch = dry(ports, "search key=curl");
+  CHECK_EQ(srch.first, 0);
+  CHECK(srch.second.find("ftp/curl") != std::string::npos && srch.second.find("//pkgs/ftp/curl") != std::string::npos);
+}
+
 TEST_MAIN()
