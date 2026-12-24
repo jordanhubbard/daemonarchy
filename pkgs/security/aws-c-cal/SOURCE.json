@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/awslabs/aws-c-cal/tar.gz/v1.0.0",
+ "sha256": "9c6d424d206dd7822aa44fa39ce31575dcbaa83133620abdac8e56e4cea9667c",
+ "strip_prefix": "aws-c-cal-1.0.0",
+ "version": "v1.0.0",
+ "license": "APACHE20",
+ "origin": "security/aws-c-cal",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "df0e74950f0b1baaaffd3f8ee94e349e8cb25678ef1a990977e409d4fb86ab46",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

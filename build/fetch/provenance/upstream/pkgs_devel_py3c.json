@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/encukou/py3c/tar.gz/v1.4",
+ "version": "v1.4",
+ "license": "MIT",
+ "origin": "devel/py3c",
+ "package": "//pkgs/devel/py3c",
+ "tarball_sha256": "abc745079ef906148817f4472c3fb4bc41d62a9ea51a746b53e09819494ac006",
+ "imported_patches": [],
+ "result_digest": "98325ba059da57581fc609cc1e832099aec288778342ed10536f0792e642a727",
+ "dropped_build_files": []
+}

@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/bctoolbox-5.4.121.tar.bz2",
+ "version": "5.4.121",
+ "license": "GPLv3",
+ "origin": "net/bctoolbox",
+ "package": "//pkgs/net/bctoolbox",
+ "tarball_sha256": "e20f03ebc39b6c30ef772f46d7b6c7274fb9ed5a18a31fae996607fcf309255d",
+ "imported_patches": [
+  "patches/patch-src-utils-port.c"
+ ],
+ "result_digest": "b1e31eb93afec103a79fd82854ac9eb2241081d8441165f46b75d9dacf342567",
+ "dropped_build_files": []
+}

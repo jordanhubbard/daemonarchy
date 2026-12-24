@@ -1,0 +1,16 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["portgen.py"])
+
+sh_test(
+    name = "portgen_test",
+    size = "small",
+    srcs = ["//build/tests:run_py_test.sh"],
+    args = ["$(location portgen_test.py)"],
+    data = [
+        "portgen.py",
+        "portgen_test.py",
+    ],
+)

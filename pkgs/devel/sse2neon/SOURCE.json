@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/DLTcollab/sse2neon/tar.gz/v1.9.1",
+ "sha256": "6b70e7cb8c5ce4641002b85deaafe97efdf9ade9b49884edeaf678b35f0e132f",
+ "strip_prefix": "sse2neon-1.9.1",
+ "version": "v1.9.1",
+ "license": "MIT",
+ "origin": "devel/sse2neon",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "7739f68e765565b75daef8ccd0219267fad87da4c7bf7ef30edcb802d7ff1b36",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}
