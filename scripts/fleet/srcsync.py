@@ -323,6 +323,43 @@ def fetch(manifest, dest, cache, base=None, jobs=8, log=lambda m: None):
     return stats
 
 
+# ---- gc (worker) --------------------------------------------------------------------------------------------------------------------------
+def gc(farm_dir, cache, keep=2, min_age=1800, log=lambda m: None):
+    """Keep the `keep` newest trees assembled by this tool, remove the older ones, and remove cached shards that no kept tree uses (and that are
+    not brand new: a fetch in flight has shards that no tree lists yet).  Disk on a worker is finite and a tree is several gigabytes."""
+    trees = []
+    if os.path.isdir(farm_dir):
+        for d in os.listdir(farm_dir):
+            for name in (".shards.json", ".synced"):   # trees from an older sync (an archive or a diff) count too: they take the same disk
+                marker = os.path.join(farm_dir, d, name)
+                if os.path.exists(marker):
+                    trees.append((os.path.getmtime(marker), d))
+                    break
+    trees.sort(reverse=True)
+    for _, d in trees[keep:]:
+        shutil.rmtree(os.path.join(farm_dir, d), ignore_errors=True)
+        log("removed tree " + d)
+    used = set()
+    for _, d in trees[:keep]:
+        try:
+            with open(os.path.join(farm_dir, d, ".shards.json")) as f:
+                used.update(json.load(f).values())
+        except (OSError, ValueError):
+            pass
+    removed = 0
+    if os.path.isdir(cache):
+        now = time.time()
+        for f in os.listdir(cache):
+            fp = os.path.join(cache, f)
+            if f not in used and not f.endswith(tuple(".part%d" % i for i in range(1))) and now - os.path.getmtime(fp) > min_age:
+                try:
+                    os.unlink(fp)
+                    removed += 1
+                except OSError:
+                    pass
+    log("gc: %d trees removed, %d unused shards removed" % (max(0, len(trees) - keep), removed))
+
+
 # ---- serve (worker, as a peer) ------------------------------------------------------------------------------------------------------------
 def serve(cache, port, bind="0.0.0.0"):
     class H(http.server.SimpleHTTPRequestHandler):
@@ -361,6 +398,11 @@ def main(argv=None):
     f.add_argument("--cache", required=True)
     f.add_argument("--base", default=None)
     f.add_argument("--jobs", type=int, default=8)
+    g = sub.add_parser("gc")
+    g.add_argument("--farm-dir", required=True)
+    g.add_argument("--cache", required=True)
+    g.add_argument("--keep", type=int, default=2)
+    g.add_argument("--min-age", type=int, default=1800)
     s = sub.add_parser("serve")
     s.add_argument("--cache", required=True)
     s.add_argument("--port", type=int, default=7392)
@@ -375,6 +417,8 @@ def main(argv=None):
         t0 = time.time()
         st = fetch(manifest, a.dest, a.cache, a.base, a.jobs, log=lambda x: print(x, file=sys.stderr))
         print(json.dumps(dict(st, seconds=round(time.time() - t0, 1))))
+    elif a.cmd == "gc":
+        gc(os.path.expanduser(a.farm_dir), os.path.expanduser(a.cache), a.keep, a.min_age, log=lambda x: print(x, file=sys.stderr))
     else:
         serve(a.cache, a.port, a.bind)
     return 0

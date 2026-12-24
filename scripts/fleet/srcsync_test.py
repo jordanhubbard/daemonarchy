@@ -128,6 +128,25 @@ class Tests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             ss.fetch(ss.with_urls(m, self.store), dest2, cache2)
 
+    def test_gc_keeps_the_newest_trees_and_the_shards_they_use(self):
+        m = ss.publish(self.repo, self.c1, self.store, self.cache)
+        cache, _ = self.worker("g")
+        farm = os.path.join(self.d, "g", "farm")
+        os.makedirs(farm)
+        trees = []
+        for i in range(4):
+            dest = os.path.join(farm, "t%d" % i)
+            ss.fetch(ss.with_urls(m, self.store), dest, cache)
+            os.utime(os.path.join(dest, ".shards.json"), (1000 + i, 1000 + i))
+            trees.append(dest)
+        stray = os.path.join(cache, "0" * 64)
+        open(stray, "w").write("unused")
+        os.utime(stray, (1, 1))   # old and referenced by nothing
+        ss.gc(farm, cache, keep=2)
+        self.assertEqual(sorted(os.listdir(farm)), ["t2", "t3"])
+        self.assertFalse(os.path.exists(stray))
+        self.assertTrue(all(os.path.exists(os.path.join(cache, e["sha256"])) for e in m["shards"]))
+
     def test_the_presigned_url_carries_no_secret(self):
         k = tempfile.mkdtemp()
         open(os.path.join(k, "a"), "w").write("AKIDEXAMPLE")
