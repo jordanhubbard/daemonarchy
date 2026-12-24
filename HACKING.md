@@ -409,7 +409,7 @@ Other suites need a FreeBSD host, root, or both, and mount memory disks or build
 
 The release is a sequence of resumable steps, driven by `scripts/master-release.sh` and recorded step by step in a state file so a rerun resumes. The reference [Releasing](#releasing) section is the full procedure; this is the shape.
 
-1. **Pin** one daemonarchy-ports commit and one daemonarchy-src commit, and set the version once with `python3 scripts/version.py set X.Y.Z`.
+1. **Pin** one daemonarchy-ports commit and one daemonarchy-src commit, and set the version once with `lua5.4 scripts/version.lua set X.Y.Z`.
 2. **List what changed** against the last release's feed with `scripts/diff-release-packages.sh`, which only evaluates `make -V PKGNAME` and builds nothing.
 3. **Build**: `master-release.sh packages` (poudriere, seeded from the previous set so retained packages are not rebuilt), `secureboot` (regenerate the module inventory; re-signing is the operator's), `feed` (collect and sign the application feed on the builder, which holds the key), `resolve`, `catalogue`, `iso`, `verify`, `hwtrace` and `qa`. `master-release.sh --dry-run --config master.env all` prints every command without running anything; `all` never writes sticks and never publishes.
 4. **Draft the release pull request** with `scripts/prepare-release.py` (placeholders) and `scripts/fill-release.py` (from the verified artifacts), and check staged assets with `scripts/verify-release-assets.py`. The documentation guard is expected to fail until the placeholders are filled; that is why the pull request stays a draft.
@@ -921,7 +921,7 @@ space than a cached installer-only rebuild. Check resources before dispatching.
    ./build-iso.sh
    ```
 
-   The image is named from the repository's `VERSION` file (`scripts/version.py`): `daemonarchy-<version>-<arch>.iso`, for example `daemonarchy-1.6.2-amd64.iso` (published xz-compressed as `.iso.xz`). Set `NAME` to override. `build-iso.sh` refuses a `VERSION` that is not `X.Y.Z`.
+   The image is named from the repository's `VERSION` file (`scripts/version.lua`): `daemonarchy-<version>-<arch>.iso`, for example `daemonarchy-1.6.2-amd64.iso` (published xz-compressed as `.iso.xz`). Set `NAME` to override. `build-iso.sh` refuses a `VERSION` that is not `X.Y.Z`.
 
    The image and its `.sha256` land in `/usr/local/poudriere/data/images`.
 
@@ -1756,7 +1756,7 @@ coordinated operation.
 1. Tag daemonarchy-desktop `v<version>`, set `DISTVERSION` in `x11-wm/daemonarchy` to it and run `make makesum`, then build the packages and the image as above, publish the packages, and run a test.
 
    The release version lives in one place, the `VERSION` file. Change it with
-   `python3 scripts/version.py set X.Y.Z` before building (`show` and `show
+   `lua5.4 scripts/version.lua set X.Y.Z` before building (`show` and `show
    --json` read it, `check` verifies the copy in `literate.project.json`).
    `build-iso.sh` takes the installer screen's version line and the default
    image name from it, not from the `daemonarchy` package, which is reused
@@ -1831,14 +1831,14 @@ coordinated operation.
    Installer extensions, the arcade games first, are not on the ISO: they are
    downloaded when the user chooses them. For each architecture, stage a release
    `extensions-<os>-<arch>-<version>` (for example `extensions-16-amd64-1.4.1`)
-   with `python3 scripts/extension-bundle.py stage extensions/games/* --out DIR
+   with `bazel run //system/extensions:extension-bundle -- stage extensions/games/* --out DIR
    --feed <tag> --arch <arch> --key <signing key> --pubkey <pinned public key>`.
    Sign with the private key whose public half the image pins as
    `daemonarchy.pub` (the package repository key; staging with a throwaway key and
-   re-signing with `extension-bundle.py sign` changes only the `.sig` files), then
-   `extension-bundle.py verify DIR --pubkey <pinned public key> --feed <tag>`.
+   re-signing with `extension-bundle sign` changes only the `.sig` files), then
+   `extension-bundle verify DIR --pubkey <pinned public key> --feed <tag>`.
    Everything published is compressed (`.tar.xz` bundles and the `.json.xz` index)
-   or a signature; record the table `extension-bundle.py table DIR` prints
+   or a signature; record the table `extension-bundle table DIR` prints
    (names, compressed and uncompressed sizes, SHA-256). Create it as a
    **non-latest** release with a new tag, never an existing release or the
    latest, and upload exactly those assets. Install from the exact image against

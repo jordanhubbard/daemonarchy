@@ -1,4 +1,4 @@
-"""Files each test reads, traced with strace on sparky (scripts/bazel-test-inputs.py); regenerate when a test changes."""
+"""Files each test reads, traced with strace on sparky (scripts/bazel-test-inputs.lua); regenerate when a test changes."""
 
 TEST_INPUTS = {
     "hwtrace_net_sh": [
@@ -487,9 +487,9 @@ TEST_INPUTS = {
         "//:VERSION",
         "//:scripts/resign-boot-bundle.sh",
     ],
-    "version_sync_py": [
+    "version_sync_lua": [
         "//:VERSION",
         "//:literate.project.json",
-        "//:scripts/version.py",
+        "//:scripts/version.lua",
     ],
 }

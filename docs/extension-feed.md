@@ -18,7 +18,7 @@ already exists, named `extensions-<os>-<arch>-X.Y.Z` (for example `extensions-16
 | `ext-<id>-<version>.tar.xz.sig` | its detached signature |
 
 **Everything is compressed**: bundles and index are xz, and the only other files are signatures. There is no
-raw payload. `scripts/extension-bundle.py table DIR` prints compressed and uncompressed sizes. The
+raw payload. `extension-bundle table DIR` prints compressed and uncompressed sizes. The
 installer decompresses on the client, after verification.
 
 ## Index schema (`daemonarchy/extension-index@1`)
@@ -71,14 +71,15 @@ with the file `name`, compressed `bytes`, `dur_us` and `status`.
 ## Building, signing, verifying, staging
 
 ```
-scripts/extension-bundle.py stage SRC... --out DIR --feed extensions-16-amd64-1.4.1 --arch amd64 \
+# bazel run //system/extensions:extension-bundle -- ARGS  (C++, //system/extensions/bundle_main.cpp)
+extension-bundle stage SRC... --out DIR --feed extensions-16-amd64-1.4.1 --arch amd64 \
     --key PRIVATE_KEY --pubkey PUBLIC_KEY        # build + sign + verify + print the asset table
-scripts/extension-bundle.py sign   DIR --key RELEASE_KEY   # re-sign a staged feed: only .sig files change
-scripts/extension-bundle.py verify DIR --pubkey PINNED_PUB --feed extensions-16-amd64-1.4.1   # runs daemonarchy-extension-verify (C++, //system/extensions); put it on PATH or set DAEMONARCHY_EXTENSION_VERIFY
-scripts/extension-bundle.py table  DIR
+extension-bundle sign   DIR --key RELEASE_KEY   # re-sign a staged feed: only .sig files change
+extension-bundle verify DIR --pubkey PINNED_PUB --feed extensions-16-amd64-1.4.1   # the same C++ checks as daemonarchy-extension-verify
+extension-bundle table  DIR
 ```
 
-Each `SRC` is an extension directory with a sealed `manifest.json` (`scripts/seal-games.py` seals the game
+Each `SRC` is an extension directory with a sealed `manifest.json` (`daemonarchy-plugin-seal extensions/games` seals the game
 sources). Packing is deterministic: sorted, mtime 0, owner 0, normalised modes. The tool never uploads.
 Staging with a throwaway key and re-signing with the release key leaves every hash in the index unchanged.
 
