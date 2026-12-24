@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added (1.7, on `main`)
+
+- Developer documentation for 1.7: the "Developing Daemonarchy 1.7" quick start in `HACKING.md` and READMEs for
+  `build/`, `pkgs/`, `system/`, `system/farmd-cpp/`, `boot/`, `fleet/`, `scripts/fleet/`, `tools/`, `tools/portgen/`,
+  `tools/mkviews/` and `build/platforms/`.
+- Farm tooling: `farmd` and `farmctl` (`system/farmd-cpp`), the `make` shim, `scripts/fleet/fanout.py` (1:n submit and
+  collect with back-pressure placement) and `srcsync.py` (content-addressed source distribution), `o13y-scrape.py`.
+  Details are in `docs/roadmap/`; release notes for 1.7 are not written yet.
+
 ### Fixed
 
 - Remote debugging resumes an approved grant at boot from the new `daemonarchy_debug` rc service, so
