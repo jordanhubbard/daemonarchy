@@ -259,7 +259,7 @@ class Port:
             if "libtool" in self.uses:
                 pass
             W += pre
-            W += ['%s./configure --prefix=/usr --disable-static --enable-shared %s >configure.log 2>&1 || { tail -40 configure.log; exit 1; }' % (" ".join(shq(e) for e in env) + " " if env else "", " ".join(shq(x) for x in extra)),
+            W += ['%s./configure --prefix=/usr --mandir=/usr/share/man --infodir=/usr/share/info --disable-static --enable-shared %s >configure.log 2>&1 || { tail -40 configure.log; exit 1; }' % (" ".join(shq(e) for e in env) + " " if env else "", " ".join(shq(x) for x in extra)),
                   '"$GM" -j"${JOBS:-4}" %s %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % (self.mk.get("ALL_TARGET"), " ".join(shq(x) for x in self.args("MAKE_ARGS"))),
                   '"$GM" %s DESTDIR="$OUT" %s >install.log 2>&1 || { tail -40 install.log; exit 1; }' % (self.mk.get("INSTALL_TARGET") or "install", " ".join(shq(x) for x in self.args("MAKE_ARGS"))),
                   "find \"$OUT\" -name '*.la' -delete"]

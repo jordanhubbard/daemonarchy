@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/nemtrif/utfcpp/tar.gz/v4.2.1",
+ "version": "v4.2.1",
+ "license": "BSL",
+ "origin": "devel/utf8cpp",
+ "package": "//pkgs/devel/utf8cpp",
+ "tarball_sha256": "6d6a5493a111884cc085ee31babfe6d9960c8fb08fc80a64852eaeea8323dbc1",
+ "imported_patches": [],
+ "result_digest": "6264df0ca0f9ff6784d71a448719e8aebbc564cd58dc3a0e915ab6cf70dc667a",
+ "dropped_build_files": []
+}
