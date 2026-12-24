@@ -286,6 +286,12 @@ every worker and the cache. Result: **not a pass**. `macdaemon` exit 0 (4,697 s,
 cold for the new per-CPU platform), one error: the kernel-module link `crypto.ko` ("`/bin/bash`: bad interpreter", the worker has bash only in `/usr/local/bin`); `msibsd` and `yowza`
 exit 37 after 5 and 21 minutes: the kernel killed their Bazel servers ("out of swap space", "was killed: failed to reclaim memory"), 20 and 6 parallel compile jobs on 31 GiB and 11 GiB.
 
-Fixes: `--shell_executable=/usr/local/bin/bash` in the FreeBSD config; the farm driver caps `--jobs` by the worker's memory (`mem_gib`, two GiB per job) and passes
+Fixes: `/bin/bash -> /usr/local/bin/bash` on the worker that lacked it (`--shell_executable` alone does not help: Bazel writes `#!/bin/bash` into the script of a long command; it is now in the worker profile as `system_links`); the farm driver caps `--jobs` by the worker's memory (`mem_gib`, two GiB per job) and passes
 `--local_resources=memory=HOST_RAM*.7`. Both are unit-tested.
+
+## Run 10: the world build from main, three of four shares passing (2026-12-24)
+
+Commit `ccb148619ac3`, `topup`, the S3-backed cache, four workers, 0.85 h of wall time, 142,810 actions of which 123,008 were remote cache hits (86%). `msibsd` 0 (100 s, 89% hits),
+`macdaemon` 0 (163 s, 93%), `yowza` 0 (3,047 s, 72%, the arm64 share on one VM), `freebsd` 1 (448 s, 96%): the same `crypto.ko` link that run 9 hit, now explained: that worker alone had no
+`/bin/bash`. Two driver mistakes on the way, both caught by the first minutes of the run and both fixed by tests: `--local_ram_resources` does not exist in Bazel 9.
 
