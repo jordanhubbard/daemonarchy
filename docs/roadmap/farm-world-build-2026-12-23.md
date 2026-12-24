@@ -279,3 +279,13 @@ What the Nix step found that the plain build did not:
 - The arm64 VMs had no route to the LAN, so my chunk submitter's hard-coded cache address meant they built without the shared cache; the farm driver uses each worker's own `cache_url`
   (through the host), and the prototype now does too.
 
+## Run 9: a world build from main on the shard-distributed tree (2026-12-24) and what it showed
+
+`farm.py run --mode topup --farmd-only` from `main` (`51dd6461af1d`) on four workers, the shared cache with its S3 tier on (the bucket grew past 700,000 objects), the o13y scraper recording
+every worker and the cache. Result: **not a pass**. `macdaemon` exit 0 (4,697 s, 32,617 actions, 65% remote hits); `freebsd` exit 1 after 4.3 h (30,741 actions, 3.8% hits: the cache was
+cold for the new per-CPU platform), one error: the kernel-module link `crypto.ko` ("`/bin/bash`: bad interpreter", the worker has bash only in `/usr/local/bin`); `msibsd` and `yowza`
+exit 37 after 5 and 21 minutes: the kernel killed their Bazel servers ("out of swap space", "was killed: failed to reclaim memory"), 20 and 6 parallel compile jobs on 31 GiB and 11 GiB.
+
+Fixes: `--shell_executable=/usr/local/bin/bash` in the FreeBSD config; the farm driver caps `--jobs` by the worker's memory (`mem_gib`, two GiB per job) and passes
+`--local_ram_resources=HOST_RAM*.7`. Both are unit-tested.
+
