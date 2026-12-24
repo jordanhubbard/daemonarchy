@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-2-Clause
+"""fanout places chunks by each worker's own room, retries elsewhere on refusal and loss, and only reports success when every chunk built."""
+import importlib.util
+import os
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("fanout", os.path.join(HERE, "fanout.py"))
+fo = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fo)
+
+
+class FakeFarm:
+    @staticmethod
+    def profile():
+        return {"bazel": {"config": "freebsd", "jobs": 4}}
+
+    @staticmethod
+    def bazel_jobs(w, prof):
+        return 4
+
+
+class Fake:
+    """A scripted farm: per worker, how much room it reports, whether it answers, and what a task's log says when it ends."""
+
+    def __init__(self, room, away=(), logs=None):
+        self.roomv, self.away, self.logs = dict(room), set(away), logs or {}
+        self.submitted, self.tasks, self.n = [], {}, 0
+
+    def room(self, w):
+        if w["name"] in self.away:
+            return None
+        v = self.roomv[w["name"]]
+        return v() if callable(v) else v
+
+    def submit(self, w, key, wall, script):
+        if w["name"] in self.away:
+            return None
+        self.n += 1
+        tid = "t%d" % self.n
+        self.tasks[tid] = (w["name"], script, key)
+        self.submitted.append((w["name"], key))
+        return tid
+
+    def state(self, w, tid):
+        if w["name"] in self.away:
+            return None, ""
+        return "succeeded", ""
+
+    def log(self, w, tid):
+        name, script, key = self.tasks[tid]
+        return self.logs.get((name, key.rsplit("-a", 1)[0]), "INFO: Build completed successfully, 5 total actions")
+
+
+def cfg(*names):
+    return {"workers": [{"name": n, "abi": a, "farmd": "http://x/" + n} for n, a in names], "cache_url": "http://c"}
+
+
+class Tests(unittest.TestCase):
+    def go(self, c, cluster, targets=("//a:a", "//b:b", "//c:c", "//d:d", "//e:e"), abis=("amd64",), chunk=2, retries=2, rounds=40):
+        t = {"now": 0}
+
+        def clock():
+            t["now"] += 1
+            return t["now"]
+        return fo.run(c, FakeFarm, "c" * 40, list(targets), list(abis), chunk, retries, "fo", cluster, poll=0, log=lambda m: None, clock=clock,
+                      sleep=lambda s: None, deadline=rounds)
+
+    def test_every_chunk_is_built_once_per_abi_and_placed_on_the_roomiest_worker(self):
+        c = cfg(("a1", "amd64"), ("a2", "amd64"), ("r1", "aarch64"))
+        cl = Fake({"a1": 3, "a2": 1, "r1": 2})
+        chunks, _ = self.go(c, cl, abis=("amd64", "aarch64"))
+        s = fo.summarize(chunks, ["amd64", "aarch64"], ["//a:a", "//b:b", "//c:c", "//d:d", "//e:e"])
+        self.assertEqual(s["amd64"]["built"], 3)
+        self.assertEqual(s["aarch64"]["built"], 3)
+        self.assertEqual(sum(1 for w, _ in cl.submitted if w == "r1"), 3)   # the only aarch64 worker takes them all
+        self.assertGreater(sum(1 for w, _ in cl.submitted if w == "a1"), sum(1 for w, _ in cl.submitted if w == "a2") - 1)
+
+    def test_a_worker_that_refuses_is_not_given_work_until_it_has_room(self):
+        c = cfg(("a1", "amd64"), ("a2", "amd64"))
+        calls = {"n": 0}
+
+        def a1_room():
+            calls["n"] += 1
+            return 0 if calls["n"] < 6 else 2   # saturated at first, then drains
+        cl = Fake({"a1": a1_room, "a2": 1})
+        chunks, _ = self.go(c, cl)
+        self.assertTrue(all(ch.state == "built" for ch in chunks))
+        self.assertEqual(cl.submitted[0][0], "a2")   # the first chunk went to the worker that had room
+
+    def test_a_worker_that_goes_away_loses_its_chunks_to_the_others(self):
+        c = cfg(("a1", "amd64"), ("a2", "amd64"))
+        cl = Fake({"a1": 5, "a2": 5})
+        orig = cl.state
+
+        def state(w, tid):
+            if w["name"] == "a1" and cl.n >= 2:
+                cl.away.add("a1")   # a1 dies after two chunks were placed
+            return orig(w, tid)
+        cl.state = state
+        chunks, away = self.go(c, cl)
+        self.assertTrue(all(ch.state == "built" for ch in chunks))
+        self.assertIn("a1", away)
+        self.assertTrue(any(w == "a2" for w, _ in cl.submitted))
+
+    def test_an_infrastructure_death_is_retried_on_another_worker_and_a_build_error_is_not(self):
+        c = cfg(("a1", "amd64"), ("a2", "amd64"))
+        cl = Fake({"a1": 5, "a2": 5})
+        # chunk 0 dies of the infrastructure on whichever worker has it first, and succeeds on its second attempt
+        orig = cl.log
+
+        def log(w, tid):
+            name, script, key = cl.tasks[tid]
+            if key.endswith("-0-a1"):   # the first attempt at chunk 0
+                return "Server terminated abruptly"
+            return orig(w, tid)
+        cl.log = log
+        chunks, _ = self.go(c, cl)
+        self.assertTrue(all(ch.state == "built" for ch in chunks))
+        c0 = [ch for ch in chunks if ch.idx == 0][0]
+        self.assertEqual(c0.attempt, 2)
+        # a real build failure: reported, not retried
+        cl2 = Fake({"a1": 5, "a2": 5})
+        cl2.log = lambda w, tid: "ERROR: Building upstream package libshout (gnu_configure) failed: (Exit 1)"
+        chunks2, _ = self.go(c, cl2)
+        self.assertTrue(all(ch.state == "failed" for ch in chunks2))
+        self.assertEqual(max(ch.attempt for ch in chunks2), 1)
+        s = fo.summarize(chunks2, ["amd64"], ["//a:a"])
+        self.assertEqual(s["amd64"]["failed"], ["libshout"])
+
+    def test_the_run_is_not_a_success_while_a_chunk_is_unplaced(self):
+        c = cfg(("a1", "amd64"),)
+        cl = Fake({"a1": 0})   # saturated for the whole run
+        chunks, _ = self.go(c, cl, rounds=10)
+        s = fo.summarize(chunks, ["amd64"], ["x"])
+        self.assertGreater(s["amd64"]["unfinished"], 0)
+        self.assertEqual(s["amd64"]["built"], 0)
+
+    def test_the_build_command_carries_the_workers_cpu_memory_and_cache_settings(self):
+        w = {"name": "a1", "abi": "aarch64", "cache_url": "http://10.0.2.2:9200"}
+        sc = fo.build_script({"cache_url": "http://c"}, FakeFarm, w, "c" * 12, "fo", 3, "aarch64", ["//x:y"])
+        self.assertIn("--config=freebsd-aarch64", sc)
+        self.assertIn("--remote_cache=http://10.0.2.2:9200", sc)
+        self.assertIn("--local_resources=memory=HOST_RAM*.7", sc)
+        self.assertIn("--jobs=4", sc)
+
+
+if __name__ == "__main__":
+    unittest.main()

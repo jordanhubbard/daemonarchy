@@ -295,6 +295,8 @@ TEST(storage_is_reported_in_status_and_metrics) {
   CHECK(st.get("disk_used").as_int() == st.get("disk_total").as_int() - st.get("disk_free").as_int());
   CHECK(st.get("state_bytes").as_int() > 0);   // the finished task's task.json and log are in the store
   CHECK(st.get("task_io_write_bytes").as_int() >= 0 && st.get("task_output_bytes").as_int() >= 0);
+  CHECK(f.status().get("admission").has("mem_estimate_bytes"));
+  CHECK(f.metrics().find("# TYPE farmd_task_mem_estimate_bytes gauge") != std::string::npos);
   long long hr = 0, hw = 0;
   const bool have_io = disk_io(&hr, &hw);   // the host's disks since boot: FreeBSD devstat or Linux /proc/diskstats
   CHECK(!have_io || (st.get("io_read_bytes").as_int() >= 0 && st.get("io_write_bytes").as_int() >= 0));
