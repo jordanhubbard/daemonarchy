@@ -1,0 +1,43 @@
+# Ports generator: native super-source packages from ports (MONO-001)
+
+- **Status:** active
+- **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
+- **Completion / archival evidence:** `tools/portgen/portgen_test.py` (9 checks); the generated packages built on the FreeBSD amd64 worker `msibsd` through farmd (`bazel build --config=freebsd --remote_cache=...`), 60 packages so far, every one building; aarch64 pending ([aarch64-followups.md](aarch64-followups.md))
+- **Method:** `tools/portgen/portgen.py` reads a port's Makefile, distinfo and files/ (no make), fetches the distfile (upstream URL for GitHub, otherwise the FreeBSD distfile cache by file name; the SHA-256 must equal distinfo), has `build/fetch/unpack_upstream.py` unpack and patch it, and writes `pkgs/<category>/<name>/{BUILD.bazel,SOURCE.json,src,patches}`
+- **Related:** [super-source architecture](monorepo-supersource-architecture.md), [ports expansion plan](ports-expansion-plan.md), [import mechanics](monorepo-import-mechanics.md)
+
+## Why
+
+The super-source manifest names 671 native ports to unpack in tree. When this tool was written 64 were done as `upstream_build` packages, 364 existed only as
+the transitional `port()` wrappers and 243 had no directory. Writing 600 recipes by hand is not realistic; most are one of four shapes.
+
+## Use
+
+```
+python3 tools/portgen/portgen.py plan > plan.tsv            what is left, with the build system and why a port is manual
+python3 tools/portgen/portgen.py show devel/capstone         what the generator read from one port
+python3 tools/portgen/portgen.py gen audio/lame --deps       generate one package (and the unconverted dependencies it needs first)
+python3 tools/portgen/portgen.py gen --force ORIGIN...       regenerate a package this tool generated before
+```
+
+`gen` replaces an old wrapper (and its distinfo and pkg-plist leftovers). The result is a first draft: the farm build decides. The flow that was used is
+generate a batch, build it on a FreeBSD worker with `--keep_going`, read the failures, fix the generator when the cause is general and the package by hand when it is not.
+
+## What it handles
+
+- Build systems: `cmake`, `meson`, GNU configure (with `autoreconf`), and plain make, chosen from `USES`. Ports whose `USES` name a language ecosystem (python, perl, go, cargo, java, gnome, qt, kde, xorg, ...) are reported as manual, and so are ports with several distfiles or a customised `WRKSRC`.
+- Options: the arguments and patches of the options that are on by default (`OPTIONS_DEFAULT`): `*_CONFIGURE_ON`, `*_CONFIGURE_ENABLE`, `*_CMAKE_BOOL`, `*_MESON_TRUE`, `*_EXTRA_PATCHES`, and their `*_LIB_DEPENDS`.
+- Hooks: `pre-`, `post-` and `do-` configure, build and install hooks, and the `-on` hooks of default options, are translated from make recipe lines into shell (INSTALL_PROGRAM, MKDIR, REINPLACE_CMD, GMAKE, the staging and prefix variables, simple unrolled `.for` loops); a hook with anything else (a conditional, an unknown variable, an interpreter) makes the port manual rather than wrong.
+- Dependencies: a dependency becomes a `deps` entry only when it is already a native package (an old `port()` wrapper cannot be a dependency of a native package, nor the reverse); the dependencies of those are named too, because `dep_env.sh` reads only the roots it is given. What is not converted yet is listed in a comment.
+- The tree: upstream's nested `.gitignore` and `.gitattributes` files are removed (they hid a generated `configure` and a `config/` directory from the commit), file names Bazel cannot take (non-ASCII) are dropped, and symlinks that loop or point at directories are dropped and recreated by the recipe; all are recorded in SOURCE.json.
+- The environment: `/usr` is the prefix and nothing may install under `/usr/local`; base libraries (zlib, zstd, lzma, OpenSSL) get small pkg-config files because the private pkg-config directory hides the host's.
+
+## State
+
+Of the backlog of the day (548 ports in scope not yet native): {'ok': 276, 'manual': 255, 'skip': 5, 'no-port': 12} {'make': 102, 'cmake': 71, 'gnu_configure': 94, 'meson': 9} (`plan`). The manual ones are mostly Python, Perl, GNOME, Java, Qt and X11 ports and the ports with several distfiles; those need hand conversion or a lockfile route.
+
+## Open
+
+- aarch64 builds of the generated packages (x86 first).
+- Option states other than the defaults, hooks with conditionals, and ports with several distfiles.
+- The generated packages are not yet wired into the base and desktop closures; `build/closure/closure.py` reports where they stand.
