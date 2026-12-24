@@ -100,7 +100,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(pg.drop_symlinks(d), [("loop", ".")])   # a link to a file stays
         self.assertTrue(os.path.islink(os.path.join(d, "fine")))
 
-    def test_label_for_only_names_native_packages_with_the_right_target(self):
+    def test_label_for_names_native_packages_with_the_right_target_and_wrappers_as_pkg(self):
         t = tempfile.mkdtemp()
         for pkg, body in (("pkgs/a/native", 'upstream_build(\n    name = "native",\n'), ("pkgs/a/renamed", 'upstream_build(\n    name = "other",\n'),
                           ("pkgs/a/wrapper", 'port(\n    name = "pkg",\n')):
@@ -108,7 +108,7 @@ class Tests(unittest.TestCase):
             open(os.path.join(t, pkg, "BUILD.bazel"), "w").write(body)
         self.assertEqual(pg.label_for(t, {}, "a/native"), "//pkgs/a/native")
         self.assertEqual(pg.label_for(t, {}, "a/renamed"), "//pkgs/a/renamed:other")
-        self.assertIsNone(pg.label_for(t, {}, "a/wrapper"))
+        self.assertEqual(pg.label_for(t, {}, "a/wrapper"), "//pkgs/a/wrapper:pkg")   # a native package may depend on a wrapper, not the reverse
         self.assertIsNone(pg.label_for(t, {}, "a/missing"))
 
 

@@ -29,8 +29,9 @@ printf 'Name: liblzma\\nDescription: in base\\nVersion: 1.0\\nLibs: -llzma\\n' >
 printf 'Name: libusb-1.0\\nDescription: in base\\nVersion: 1.0\\nLibs: -lusb\\n' > "$W/pc/libusb-1.0.pc"
 PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; export PKG_CONFIG_PATH
 mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man3" "$OUT/usr/share/man/man5" "$OUT/usr/share/man/man8" "$OUT/usr/libdata/pkgconfig"
-"$GM" -j"${JOBS:-4}" dynamic PREFIX=/usr DEBUG_FLAGS= OPTIMIZATION= >make.log 2>&1 || { tail -40 make.log; exit 1; }
-"$GM" install PREFIX=/usr DESTDIR="$OUT" DEBUG_FLAGS= OPTIMIZATION= >install.log 2>&1 || { tail -40 install.log; exit 1; }
+for l in ja ru de fr it; do mkdir -p "$OUT/usr/share/man/$l/man1"; done
+"$GM" -j"${JOBS:-4}" dynamic PREFIX=/usr DEBUG_FLAGS= OPTIMIZATION= USE_TLS=1 >make.log 2>&1 || { tail -40 make.log; exit 1; }
+"$GM" install PREFIX=/usr DESTDIR="$OUT" DEBUG_FLAGS= OPTIMIZATION= USE_TLS=1 >install.log 2>&1 || { tail -40 install.log; exit 1; }
 ( strip $OUT/usr/lib/libvalkey.so.0.5.0
 )
 ( strip $OUT/usr/lib/libvalkey_tls.so.0.5.0

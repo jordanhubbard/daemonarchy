@@ -229,10 +229,12 @@ def option_flags(mk, kind):
             out += ["-D%s=%s" % (x, "enabled" if state else "disabled") for x in mk.words(opt + "_MESON_ENABLED")]
             out += ["-D%s=%s" % (x, "disabled" if state else "enabled") for x in mk.words(opt + "_MESON_DISABLED")]
             out += mk.words(opt + ("_MESON_ON" if state else "_MESON_OFF"))
-        else:
+        elif kind == "configure":
             out += [("--enable-%s" if state else "--disable-%s") % x for x in mk.words(opt + "_CONFIGURE_ENABLE")]
             out += [("--with-%s" if state else "--without-%s") % x for x in mk.words(opt + "_CONFIGURE_WITH")]
             out += mk.words(opt + ("_CONFIGURE_ON" if state else "_CONFIGURE_OFF"))
+        if kind == "make":
+            out += mk.words(opt + ("_MAKE_ARGS" if state else "_MAKE_ARGS_OFF"))
     return out
 
 
@@ -395,7 +397,8 @@ class Port:
                 W.append('export %s="${%s:-} %s"' % (k, k, v))
         if True:
             W.append('mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man3" "$OUT/usr/share/man/man5" "$OUT/usr/share/man/man8" "$OUT/usr/libdata/pkgconfig"')
-        margs = " ".join(shq(x) for x in self.args("MAKE_ARGS"))
+            W.append('for l in ja ru de fr it; do mkdir -p "$OUT/usr/share/man/$l/man1"; done')
+        margs = " ".join(shq(x) for x in self.args("MAKE_ARGS") + [self.clean(a) for a in option_flags(mk, "make")])
         install_target = mk.get("INSTALL_TARGET") or "install"
         no_build = bool(mk.get("NO_BUILD"))
 
@@ -419,7 +422,7 @@ class Port:
         elif system == "gnu_configure":
             extra = self.args("CONFIGURE_ARGS") + [self.clean(a) for a in option_flags(mk, "configure")]
             pre = ["autoreconf -fi >autoreconf.log 2>&1 || { tail -40 autoreconf.log; exit 1; }"] if "autoreconf" in self.uses else \
-                ['sleep 1; touch aclocal.m4 2>/dev/null || true; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name config.h.in \\) -exec touch {} +']
+                ['find . -name aclocal.m4 -exec touch {} +; sleep 1; find . -name configure -exec touch {} +; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +']
             W.append("export MAKEINFO=true TEXI2DVI=true TEXI2PDF=true")   # documentation tools are not part of the build environment
             W += step("do-configure", pre + ['%s./configure --prefix=/usr --mandir=/usr/share/man --infodir=/usr/share/info --disable-static --enable-shared %s >configure.log 2>&1 || { tail -40 configure.log; exit 1; }' % (" ".join(env) + " " if env else "", " ".join(shq(x) for x in extra))])
             W += [hooks[n] for n in ("post-configure", "pre-build") if n in hooks]
@@ -464,6 +467,8 @@ def label_for(tree, manifest, origin):
         text = open(b).read()
         m = re.search(r"(?:upstream_build|daemonarchy_pkg|cc_pkg)\(\s*name\s*=\s*\"([^\"]+)\"", text)
         if not m:
+            if re.search(r"\bport\(\s*name\s*=\s*\"pkg\"", text):   # a not yet converted port: a native package can depend on it (PkgOutputInfo adapter)
+                return "//" + c + ":pkg"
             continue
         base = os.path.basename(c)
         return "//" + c + ("" if m.group(1) == base else ":" + m.group(1))
