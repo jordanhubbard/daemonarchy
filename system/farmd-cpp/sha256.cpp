@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 namespace farmd {
 namespace {
@@ -66,6 +67,27 @@ std::string sha256_hex(const std::string& data) {
   Ctx c;
   c.update(reinterpret_cast<const uint8_t*>(data.data()), data.size());
   return c.finish();
+}
+
+std::string sha256_bin(const std::string& data) {
+  std::string h = sha256_hex(data), out;
+  for (size_t i = 0; i < 64; i += 2) out.push_back(static_cast<char>(std::stoi(h.substr(i, 2), nullptr, 16)));
+  return out;
+}
+
+std::string hex_of(const std::string& raw) {
+  static const char* d = "0123456789abcdef";
+  std::string o;
+  for (unsigned char c : raw) { o.push_back(d[c >> 4]); o.push_back(d[c & 15]); }
+  return o;
+}
+
+std::string hmac_sha256(const std::string& key, const std::string& msg) {
+  std::string k = key.size() > 64 ? sha256_bin(key) : key;
+  k.resize(64, '\0');
+  std::string ipad(64, '\0'), opad(64, '\0');
+  for (int i = 0; i < 64; ++i) { ipad[i] = static_cast<char>(k[i] ^ 0x36); opad[i] = static_cast<char>(k[i] ^ 0x5c); }
+  return sha256_bin(opad + sha256_bin(ipad + msg));
 }
 
 std::string sha256_file_hex(const std::string& path, bool* ok) {

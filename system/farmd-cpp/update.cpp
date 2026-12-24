@@ -479,14 +479,14 @@ Json Updater::check_now() {
     res["result"] = how; res["latest"] = ver;
     return maybe_install_locked(res);
   } catch (const std::exception& e) {
-    pending_version_.clear(); pending_bundle_.clear();
+    pending_version_.clear(); pending_bundle_.clear(); pending_now_ = false;
     res["result"] = "error"; res["error"] = std::string(e.what()).substr(0, 200);
     last_ = res;
     return res;
   }
 }
 
-Json Updater::push(const std::string& data, const std::string& version, const std::string& sig_b64) {
+Json Updater::push(const std::string& data, const std::string& version, const std::string& sig_b64, bool now) {
   std::lock_guard<std::mutex> g(mu_);
   Json res = Json::object();
   res["checked"] = now_s();
@@ -506,7 +506,8 @@ Json Updater::push(const std::string& data, const std::string& version, const st
       write_file_atomic(sig, raw);
     }
     std::string how = verify_bundle(bundle, version, sig, cfg_);
-    pending_version_ = version; pending_bundle_ = bundle;
+    if (now && !farm_->keeps_tasks()) throw UpdateError("apply now needs shutdown_tasks=keep: a restart would stop the running tasks");
+    pending_version_ = version; pending_bundle_ = bundle; pending_now_ = now;
     res["result"] = how; res["latest"] = version;
     return maybe_install_locked(res);
   } catch (const std::exception& e) {
@@ -520,7 +521,8 @@ Json Updater::push(const std::string& data, const std::string& version, const st
 Json Updater::maybe_install_locked(Json res) {
   if (pending_version_.empty()) return last_;
   Json st = farm_->status();
-  if (st.get("running").as_int() > 0) {
+  bool running = st.get("running").as_int() > 0;
+  if (running && !pending_now_) {
     if (cfg_.drain) farm_->drain(true);
     res["result"] = cfg_.drain ? "draining" : "waiting for idle";
     last_ = res;
@@ -533,15 +535,18 @@ Json Updater::maybe_install_locked(Json res) {
     UpdateState s = read_state(cfg_.install_root);
     if (std::find(s.failed.begin(), s.failed.end(), ver) == s.failed.end()) s.failed.push_back(ver);
     write_state(cfg_.install_root, s);
-    pending_version_.clear(); pending_bundle_.clear();
+    pending_version_.clear(); pending_bundle_.clear(); pending_now_ = false;
     farm_->drain(false);
     res["result"] = "install failed"; res["error"] = std::string(e.what()).substr(0, 200);
     last_ = res;
     return res;
   }
   pending_version_.clear(); pending_bundle_.clear();
+  ++installs_;
+  if (running) ++installs_now_;
+  pending_now_ = false;
   farm_->drain(true);   // nothing new starts between the switch and the restart
-  res["result"] = "installed; restarting";
+  res["result"] = running ? "installed; restarting (tasks keep running)" : "installed; restarting";
   last_ = res;
   restart_ = true;
   return res;

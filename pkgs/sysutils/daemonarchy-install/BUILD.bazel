@@ -20,8 +20,8 @@ _LINK_INPUTS = select({"@platforms//os:freebsd": cxx_link(_TLS_LIBS)[1], "//cond
 
 cc_library(
     name = "engine",
-    srcs = ["cc/config.cc", "cc/plan.cc", "cc/cli.cc", "cc/apply.cc", "cc/source.cc", "cc/inventory.cc", "cc/manifests.cc", "cc/frontend.cc", "cc/interview.cc", "cc/migrate.cc", "cc/job.cc"],
-    hdrs = ["cc/model.h", "cc/config.h", "cc/plan.h", "cc/cli.h", "cc/apply.h", "cc/source.h", "cc/inventory.h", "cc/manifests.h", "cc/frontend.h", "cc/interview.h", "cc/migrate.h", "cc/job.h"],
+    srcs = ["cc/config.cc", "cc/plan.cc", "cc/cli.cc", "cc/apply.cc", "cc/inventory.cc", "cc/manifests.cc", "cc/frontend.cc", "cc/interview.cc", "cc/migrate.cc", "cc/job.cc"],
+    hdrs = ["cc/model.h", "cc/config.h", "cc/plan.h", "cc/cli.h", "cc/apply.h", "cc/inventory.h", "cc/manifests.h", "cc/frontend.h", "cc/interview.h", "cc/migrate.h", "cc/job.h"],
     includes = ["cc"],
     copts = ["-std=c++20", "-Wall"],
     deps = [
