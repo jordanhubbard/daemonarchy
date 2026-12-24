@@ -41,7 +41,7 @@ const char* kUsageText =
     "\n"
     "commands:\n"
     "  task submit KIND [ARG...]  (put -- before args that start with a dash)\n"
-    "                         options: [--priority N] [--label K=V]... [--key IDEMPOTENCY_KEY] [--wait]\n"
+    "                         options: [--priority N] [--wall SECONDS] [--label K=V]... [--key IDEMPOTENCY_KEY] [--wait]\n"
     "  task run KIND [ARG...] submit and stream the output like a command run on this terminal (same options as submit)\n"
     "  task attach ID         replay the persisted log and follow it; works again after a detach, or from another terminal\n"
     "                         run/attach: Ctrl-C cancels the job, waits until farmd has settled it, exits 130; the detach key (default Ctrl-])\n"
@@ -411,7 +411,7 @@ int main(int argc, char** argv) {
   int timeout = 30;
   std::vector<std::string> pos;
   // Options may appear anywhere; "--" ends them (so task arguments can start with a dash).
-  std::string prio, key, state, label_filter, limit = "200";
+  std::string prio, key, state, label_filter, limit = "200"; std::string wall;
   Json labels = Json::object();
   std::string registry = getenv("FARMD_REGISTRY") ? getenv("FARMD_REGISTRY") : "", listen = "127.0.0.1:8099";
   std::string farm_config, bundle_file, version_arg, sig_file;
@@ -481,6 +481,7 @@ int main(int argc, char** argv) {
     else if (!opts_done && a == "--mdns-group") val(&mdns_opt.group);
     else if (!opts_done && a == "--mdns-port") { std::string t; val(&t); mdns_opt.port = atoi(t.c_str()); }
     else if (!opts_done && a == "--priority") val(&prio);
+    else if (!opts_done && a == "--wall") val(&wall);   // seconds this task may run (up to the node's maximum)
     else if (!opts_done && a == "--key") val(&key);
     else if (!opts_done && a == "--state") val(&state);
     else if (!opts_done && a == "--limit") val(&limit);
@@ -636,6 +637,7 @@ int main(int argc, char** argv) {
       for (size_t i = 3; i < pos.size(); i++) args.push(pos[i]);
       spec["args"] = args;
       if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
+      if (!wall.empty()) { Json rs = Json::object(); rs["wall_seconds"] = atoll(wall.c_str()); spec["resources"] = rs; }
       if (!labels.obj().empty()) spec["labels"] = labels;
       if (retries >= 0) {
         // A job that moves when its worker is lost: attempts KEY-a1, KEY-a2, ... with the cause recorded (docs/roadmap/remote-execution.md)
@@ -811,6 +813,7 @@ int main(int argc, char** argv) {
     for (size_t i = 3; i < pos.size(); i++) args.push(pos[i]);
     spec["args"] = args;
     if (!prio.empty()) spec["priority"] = atoi(prio.c_str());
+      if (!wall.empty()) { Json rs = Json::object(); rs["wall_seconds"] = atoll(wall.c_str()); spec["resources"] = rs; }
     if (!labels.obj().empty()) spec["labels"] = labels;
     Reply r = c.submit(spec, key);
     if (!r.ok()) return fail(r);

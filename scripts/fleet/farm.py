@@ -207,22 +207,35 @@ touch %s/done
 
 def submit_farmd(cfg, worker, rundir, run_id):
     """Run run.sh through the worker's farmd (queued with back-pressure, cancellable) when the worker has a "farmd"
-    endpoint (e.g. http://127.0.0.1:17391 through an ssh tunnel). Returns False to fall back to the ssh path: no
-    endpoint, farmd unreachable (farmctl exit 4) or refusing work (exit 3). run.sh always ends by touching "done",
-    which the caller polls."""
+    endpoint (e.g. http://127.0.0.1:17391 through an ssh tunnel). Returns the farmd task id, or None to fall back to the ssh
+    path: no endpoint, farmd unreachable (farmctl exit 4) or refusing work (exit 3). run.sh always ends by touching "done"
+    unless it is killed, which the caller notices by asking farmd about the task."""
     endpoint = worker.get("farmd")
     if not endpoint:
-        return False
+        return None
     # No --wait: a blocking connection to farmd would drop when farmd restarts (an update, a rolling restart), and the driver would
     # read that as "farmd unavailable" while the task, re-adopted by the new farmd, goes on. The caller polls run.sh's "done" file, so
     # nothing here needs to outlive a restart. The key makes a repeated submit of the same run on the same worker the same task.
+    # --wall asks for the longest run the node allows: a share is a whole build, and the default four hours killed a kernel and LLVM build.
     cmd = [cfg.get("farmctl", "farmctl"), "--endpoint", endpoint, "task", "submit", "--label", "farm.run=" + run_id,
-           "--key", "farm-%s-%s" % (run_id, worker["name"]), "sh", "cd %s && exec sh run.sh" % rundir]
+           "--key", "farm-%s-%s" % (run_id, worker["name"]), "--wall", str(cfg.get("wall_seconds", 28800)),
+           "sh", "cd %s && exec sh run.sh" % rundir]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode in (3, 4):
         print("%s: farmd unavailable (exit %d), using ssh" % (worker["name"], r.returncode), file=sys.stderr)
-        return False
-    return True
+        return None
+    ids = r.stdout.strip().splitlines()
+    return ids[-1].strip() if ids else None
+
+
+def farmd_task_state(cfg, worker, task_id):
+    """(state, error) of a farmd task, or (None, "") when farmd cannot be asked right now."""
+    r = subprocess.run([cfg.get("farmctl", "farmctl"), "--endpoint", worker["farmd"], "--json", "task", "get", task_id], capture_output=True, text=True)
+    try:
+        d = json.loads(r.stdout)
+        return d.get("state"), d.get("error") or ""
+    except ValueError:
+        return None, ""
 
 
 def run_one(cfg, worker, commit, run_id, targets, mode, poll):
@@ -231,13 +244,16 @@ def run_one(cfg, worker, commit, run_id, targets, mode, poll):
     for name, body in (("targets.txt", "\n".join(targets) + "\n"), ("run.sh", script)):
         cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote("cat > %s/%s" % (rundir, name))]
         subprocess.run(cmd, input=body, text=True, check=True, capture_output=True)
-    if not submit_farmd(cfg, worker, rundir, run_id):
+    task_id = submit_farmd(cfg, worker, rundir, run_id)
+    if not task_id:
         if cfg.get("farmd_only"):
             raise RuntimeError("%s: farmd did not take the run and --farmd-only forbids the ssh path" % worker["name"])
         # shell expands $HOME inside run.sh's flags; nohup detaches the build from this ssh session
         rsh(worker, "cd %s && nohup sh run.sh >/dev/null 2>&1 </dev/null & echo started" % rundir)
     lost_after = cfg.get("lost_after", 300)
     down_since = None
+    ended_without_done = 0
+    killed = ""
     while True:
         try:
             rc = rsh(worker, "test -f %s/done" % rundir, check=False, timeout=90).returncode
@@ -251,6 +267,15 @@ def run_one(cfg, worker, commit, run_id, targets, mode, poll):
                 raise WorkerLost("lost: %s unreachable for %d s" % (worker["name"], lost_after))
         else:
             down_since = None
+            if task_id:   # run.sh writes "done" last unless it is killed: farmd's wall limit, a cancel, an OOM
+                st, err = farmd_task_state(cfg, worker, task_id)
+                if st in ("failed", "cancelled", "succeeded"):
+                    ended_without_done += 1
+                    if ended_without_done >= 2:   # two polls, so a "done" written just now is not missed
+                        killed = "farmd task %s %s without finishing run.sh: %s" % (task_id, st, err or "no reason given")
+                        break
+                else:
+                    ended_without_done = 0
         time.sleep(poll)
     f = lambda n: rsh(worker, "cat %s/%s" % (rundir, n), check=False).stdout
     log = rsh(worker, "cat %s/bazel.log" % rundir, check=False, timeout=300).stdout
@@ -258,6 +283,9 @@ def run_one(cfg, worker, commit, run_id, targets, mode, poll):
     res.update(name=worker["name"], abi=worker["abi"], targets=len(targets), mode=mode,
                seconds=int(f("seconds").strip() or 0), exit_code=int(f("exit").strip() or -1),
                passed=int(f("exit").strip() or -1) == 0, log=rundir + "/bazel.log")
+    if killed:
+        res["killed"] = killed
+        res["passed"] = False
     return res
 
 
