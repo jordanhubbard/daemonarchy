@@ -1,3 +1,0 @@
-Given a list of Perl modules/filenames, this module makes require and
-use statements fail (no matter the specified files/modules are installed
-or not).
