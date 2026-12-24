@@ -80,6 +80,16 @@ class Cluster:
         except ValueError:
             return None, ""
 
+    def has_tree(self, w, c12):
+        """True when the worker has the tree of the commit (farm.py writes .synced last), False when it does not, None when it cannot be asked."""
+        if not w.get("ssh"):
+            return True   # no ssh path configured: nothing to check with
+        try:
+            r = subprocess.run(list(w["ssh"]) + ["test -f $HOME/bz/farm/%s/.synced" % c12], capture_output=True, timeout=45)
+        except subprocess.TimeoutExpired:
+            return None
+        return True if r.returncode == 0 else (False if r.returncode == 1 else None)
+
     def log(self, w, tid):
         return subprocess.run([self.fc, "--endpoint", w["farmd"], "task", "logs", tid], capture_output=True, text=True).stdout
 
@@ -130,8 +140,14 @@ class Chunk:
 def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=15, log=print, clock=time.time, sleep=time.sleep, deadline=None):
     c12 = commit[:12]
     by_abi = collections.defaultdict(list)
+    excluded = {}
     for w in cfg["workers"]:
-        by_abi[w["abi"]].append(w)
+        have = cluster.has_tree(w, c12) if hasattr(cluster, "has_tree") else True
+        if have:
+            by_abi[w["abi"]].append(w)
+        else:   # a worker without the tree would fail every chunk it was given ("no such directory"): it is not used, and the run says so
+            excluded[w["name"]] = "no tree for %s" % c12 if have is False else "cannot be asked"
+            log("%s is not used: %s" % (w["name"], excluded[w["name"]]))
     groups = cut(targets, chunk)
     chunks = [Chunk(i, abi, g) for abi in abis for i, g in enumerate(groups)]
     queue = collections.deque(chunks)
@@ -158,6 +174,12 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
             failed = re.findall(r"Building upstream package (\S+) \(\w+\) failed", text)
             if st == "succeeded":   # the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
                 c.state = "built"
+            elif re.search(r"cd: .*No such file or directory", text) and not failed:   # the tree vanished from that worker (a gc, a wipe): stop using it
+                by_abi[c.abi] = [x for x in by_abi[c.abi] if x is not w]
+                excluded[w["name"]] = "lost its tree during the run"
+                log("%s lost its tree; not used again" % w["name"])
+                c.state = "queued"
+                queue.append(c)
             elif INFRA.search(text) and not failed and c.attempt <= retries:
                 c.state = "queued"
                 c.note = "infra: %s" % (INFRA.search(text).group(0))
@@ -196,6 +218,7 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
             queue.remove(c)
             running.append(c)
         sleep(poll)
+    run.excluded = excluded
     return chunks, away
 
 
@@ -239,7 +262,8 @@ def main(argv=None):
     t0 = time.time()
     chunks, away = run(cfg, farm, commit, targets, abis, a.chunk, a.retries, a.label, cluster, poll=a.poll, log=lambda m: print(m, file=sys.stderr))
     summary = summarize(chunks, abis, targets)
-    report = {"commit": commit, "seconds": int(time.time() - t0), "chunk": a.chunk, "summary": summary, "away": sorted(away)}
+    report = {"commit": commit, "seconds": int(time.time() - t0), "chunk": a.chunk, "summary": summary, "away": sorted(away),
+              "excluded": getattr(run, "excluded", {}), "workers": [w["name"] for w in cfg["workers"]]}
     if a.report:
         Path(a.report).write_text(json.dumps(report, indent=1) + "\n")
     print(json.dumps(report, indent=1))
