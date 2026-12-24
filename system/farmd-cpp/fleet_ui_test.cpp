@@ -79,6 +79,15 @@ int run(const std::string& cmd, std::string* out = nullptr) {
 }
 }  // namespace
 
+TEST(snapshot_lists_the_shared_cache_and_never_fails_on_it) {
+  Fleet fl;
+  fl.caches.push_back("http://127.0.0.1:1");   // nothing listens: unreachable is data, not an error
+  Json snap = fl.snapshot(1);
+  CHECK(snap.get("caches").arr().size() == 1);
+  CHECK(snap.get("caches").arr()[0].get("url").str() == "http://127.0.0.1:1");
+  CHECK(!snap.get("caches").arr()[0].get("reachable").as_bool());
+}
+
 TEST(credential_looking_arguments_are_redacted) {
   CHECK_EQ(redact_arg(std::string("--tok") + "en=abcd1234", ""), std::string("--tok") + "en=***");
   CHECK_EQ(redact_arg("hunter2", std::string("--pass") + "word"), std::string("***"));

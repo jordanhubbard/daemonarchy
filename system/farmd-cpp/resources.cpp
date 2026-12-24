@@ -200,11 +200,33 @@ std::string proc_start(int pid) {
   struct kinfo_proc kp;
   size_t len = sizeof kp;
   if (sysctl(mib, 4, &kp, &len, nullptr, 0) != 0 || len != sizeof kp || kp.ki_pid != pid) return "";
-  return std::to_string(kp.ki_start.tv_sec) + "." + std::to_string(kp.ki_start.tv_usec);
+  struct timeval bt;
+  size_t bl = sizeof bt;
+  if (sysctlbyname("kern.boottime", &bt, &bl, nullptr, 0) != 0) return std::to_string(kp.ki_start.tv_sec) + "." + std::to_string(kp.ki_start.tv_usec);
+  // ki_start is boot time plus the start offset, so the difference is the offset: it survives a step of the wall clock
+  long long us = (static_cast<long long>(kp.ki_start.tv_sec) - bt.tv_sec) * 1000000LL + (static_cast<long long>(kp.ki_start.tv_usec) - bt.tv_usec);
+  return "b" + std::to_string(us);
 #else
   (void)pid;
   return "";
 #endif
+}
+
+bool proc_start_matches(int pid, const std::string& recorded) {
+  if (recorded.empty()) return false;
+  std::string now = proc_start(pid);
+  if (now.empty()) return false;
+  if (now == recorded) return true;
+#ifdef __FreeBSD__
+  if (recorded.find('.') != std::string::npos) {   // recorded by a farmd before the boot-relative form: compare the wall-clock start it used
+    int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid};
+    struct kinfo_proc kp;
+    size_t len = sizeof kp;
+    if (sysctl(mib, 4, &kp, &len, nullptr, 0) == 0 && len == sizeof kp && kp.ki_pid == pid)
+      return recorded == std::to_string(kp.ki_start.tv_sec) + "." + std::to_string(kp.ki_start.tv_usec);
+  }
+#endif
+  return false;
 }
 
 Resources::Resources(std::string work_root, std::vector<std::string> metrics) : root_(std::move(work_root)), metrics_(std::move(metrics)) {

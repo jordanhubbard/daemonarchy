@@ -321,6 +321,28 @@ Two ZFS behaviours the first real run showed (both fixed): `zfs rename` and `zfs
 
 Tests: `tests/installer-source.py` (36 tests: the compatibility links from synthetic and from the repository's own map, a source install on a scratch target with a real signed source set, the plan, refusals, the survey with git and checksum, the migration plan with no destroy step, a real run of a directory migration and its undo, the dry run, the interview), plus the plan, apply, frontend and manifests tests.
 
+### Revised (operator, 2026-12-23): the monorepo is /opt/daemonarchy; /usr/src and /usr/ports are views
+
+This replaces the 2026-12-21 rows above for the dataset, the compatibility links and the dialog. Their history stays as written.
+
+- **One dialog.** The interactive installer asks "Install daemonarchy sources" (default no) and nothing after it. Yes means: (a) the monorepo is
+  installed into `/opt/daemonarchy`, in a dataset the installer creates for it (`<pool>/opt` holds the mountpoint, `canmount=off`, as `usr` does;
+  `<pool>/opt/daemonarchy` is mounted at `/opt/daemonarchy`, `setuid=off`, shared by every boot environment); (b) `/usr/src` and `/usr/ports` are
+  symlink trees into `/opt/daemonarchy`; (c) shim Makefiles exist in those trees. Where the source comes from is not asked: the signed source set of
+  the chosen profile when it has one, else a clone of the public repository (`DEFAULT_SOURCE_GIT`, https, not signature-checked, and the plan says so).
+- **The views come from the monorepo's own tool.** The plan ends with one step, `source-views`, that runs `tools/mkviews/mkviews.sh` from the tree just
+  installed (`--root <target>/opt/daemonarchy --as /opt/daemonarchy --src <target>/usr/src --ports <target>/usr/ports`), so the links point at the
+  installed path and not at the target root. mkviews reads the import provenance (not the taxonomy map the old `compat-links` step read), makes each
+  old component directory a real directory of links, and generates a `Makefile` in it (`all`, `check`, `clean`, `install`, `package`, the world
+  targets at the top). The Makefiles exist only in the views: the monorepo carries no compatibility files. The `compat-links` step, verb and
+  generator (`source.cc`) are gone. `mkviews.sh` finds the base system's `flua` on the install medium.
+- **Migration** (`migrate-source`) follows the same layout: old trees are renamed aside as before (never destroyed), `create-opt` and
+  `create-monorepo` make the datasets, the clone or set goes to `/opt/daemonarchy`, `source-views` builds the views, and `verify-migration` checks the
+  tree and both view markers (`.daemonarchy-view`).
+- **A signed source set** must carry the tree under `opt/daemonarchy`; the installer lays out whatever the set holds.
+- Tested by the installer's unit tests (interview, plan goldens, migration) and by `tools/mkviews/mkviews_test.sh`; shown on a real FreeBSD host
+  in [usr/src and usr/ports views](usr-src-ports-views.md).
+
 QEMU end to end, 2026-12-21, amd64 (FreeBSD amd64 VM, QEMU/KVM) and aarch64 (FreeBSD arm64 VM, QEMU/hvf on a Mac), disks are `mdconfig` vnodes of images made for the run:
 - **New install with the monorepo** (`installer-e2e.py install --source set --check`): `dtest/monorepo` mounted at `/usr/src` (`zfs list`: canmount on, mounted), `README` and `build/fetch/taxonomy-map.tsv` from the signed source set present, 463 links under `/usr/ports` (for example `usr/ports/security/opendoas -> /usr/src/pkgs/security/opendoas`, `usr/src/usr.bin/apply -> /usr/src/pkgs/sysutils/apply`, a link inside the tree), `var/db/daemonarchy/distribution.json` present; the e2e source set carries a committed `.git`: `git status --porcelain --untracked-files=all` in the installed `/usr/src` is empty and the exclude block is present; `CHECK OK`; no ports dataset. The image booted to the login banner on both architectures.
 - **Migration** (`installer-e2e.py migrate-test`): an image installed without source was given the old layout (`dtest/usr/src` with a file of local work, `dtest/usr/ports`), then `migrate-source` ran (the dry run first). Result: `dtest/usr-src.pre-mono` and `dtest/usr-ports.pre-mono` read-only at `/usr/old/src` and `/usr/old/ports`, both `@pre-mono` snapshots, the local file intact, `dtest/monorepo` at `/usr/src` with the new content and none of the old, links in place (including the in-tree link and a clean `git status` in the new checkout): `MIGRATION CHECK OK`; the migrated image booted to the login banner on both architectures.

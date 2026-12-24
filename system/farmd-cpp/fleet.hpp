@@ -19,6 +19,7 @@ class Fleet {
   // Registry: JSON or Lua file returning {workers = { {name=, endpoint=, token_file=}, ... }}.
   bool load(const std::string& path, std::string* err);
   void add(const WorkerEntry& w) { workers_.push_back(w); }
+  void set_workers(std::vector<WorkerEntry> w) { workers_ = std::move(w); }
   const std::vector<WorkerEntry>& workers() const { return workers_; }
 
   // Queries every worker in parallel (short timeouts). An unreachable or refusing worker appears with
@@ -36,6 +37,7 @@ class Fleet {
   bool controls = false;
   std::string controls_token;   // when set, actions need `Authorization: Bearer <token>`
   std::string title = "farm fleet";
+  std::vector<std::string> caches;   // shared Bazel cache URLs (bazel-remote); shown with their disk and S3-tier use on the fleet page
 
  private:
   std::vector<WorkerEntry> workers_;
