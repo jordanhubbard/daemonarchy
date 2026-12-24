@@ -137,7 +137,7 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
             if st in ("queued", "running"):
                 continue
             running.remove(c)
-            text = cluster.log(w, c.tid)
+            text = cluster.log(w, c.tid) if st != "succeeded" else ""   # a log is megabytes through a tunnel: read it only to explain a failure
             failed = re.findall(r"Building upstream package (\S+) \(\w+\) failed", text)
             if st == "succeeded":   # the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
                 c.state = "built"
