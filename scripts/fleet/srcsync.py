@@ -348,6 +348,23 @@ def fetch(manifest, dest, cache, base=None, jobs=8, log=lambda m: None, mesh=())
 
 
 # ---- gc (worker) --------------------------------------------------------------------------------------------------------------------------
+def busy_trees(farm_dir, endpoint="http://127.0.0.1:7391"):
+    """Names of the trees under farm_dir that a running or queued task of the local farmd names in its arguments."""
+    names = set()
+    base = os.path.abspath(farm_dir).rstrip("/") + "/"
+    for state in ("running", "queued"):
+        try:
+            with urllib.request.urlopen("%s/v1/tasks?state=%s&limit=500" % (endpoint, state), timeout=5) as r:
+                tasks = json.load(r).get("tasks", [])
+        except Exception:
+            continue
+        for t in tasks:
+            for arg in t.get("args", []):
+                if isinstance(arg, str) and (arg + "/").startswith(base):   # the workspace argument has no trailing slash
+                    names.add(arg[len(base):].split("/", 1)[0])
+    return names
+
+
 def gc(farm_dir, cache, keep=2, min_age=1800, log=lambda m: None):
     """Keep the `keep` newest trees assembled by this tool, remove the older ones, and remove cached shards that no kept tree uses (and that are
     not brand new: a fetch in flight has shards that no tree lists yet).  Disk on a worker is finite and a tree is several gigabytes."""
@@ -360,11 +377,15 @@ def gc(farm_dir, cache, keep=2, min_age=1800, log=lambda m: None):
                     trees.append((os.path.getmtime(marker), d))
                     break
     trees.sort(reverse=True)
+    busy = busy_trees(farm_dir)
     for _, d in trees[keep:]:
+        if d in busy:   # a running or queued task builds in it: removing it would pull the workspace out from under Bazel
+            log("kept tree %s: in use by a task" % d)
+            continue
         subprocess.run(["rm", "-rf", os.path.join(farm_dir, d)], capture_output=True)   # rm is far faster than walking millions of files in python
         log("removed tree " + d)
     used = set()
-    for _, d in trees[:keep]:
+    for _, d in [t for t in trees if t[1] in busy] + trees[:keep]:
         try:
             with open(os.path.join(farm_dir, d, ".shards.json")) as f:
                 used.update(json.load(f).values())
