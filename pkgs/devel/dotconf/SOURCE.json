@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/williamh/dotconf/tar.gz/v1.4.1",
+ "sha256": "5922c46cacf99b2ecc4853d28a2bda4a489292e73276e604bd9cba29dfca892d",
+ "strip_prefix": "dotconf-1.4.1",
+ "version": "v1.4.1",
+ "license": "LGPL21",
+ "origin": "devel/dotconf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "109bf6a3ea38734acf94dd2836df3ffb8157f1ebf45c14fd4dc903d427186b7d",
+ "dropped_files": [
+  ".gitignore",
+  "examples/.gitignore"
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/icculus/physfs/tar.gz/release-3.2.0",
+ "sha256": "1991500eaeb8d5325e3a8361847ff3bf8e03ec89252b7915e1f25b3f8ab5d560",
+ "strip_prefix": "physfs-release-3.2.0",
+ "version": "release-3.2.0",
+ "license": "ZLIB",
+ "origin": "devel/physfs",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f10d6620db44c6c14f97364117e0500812f66866611bac15a8d5e1393560a62a",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

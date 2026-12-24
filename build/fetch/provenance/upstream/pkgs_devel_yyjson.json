@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/ibireme/yyjson/tar.gz/0.13.0",
+ "version": "0.13.0",
+ "license": "MIT",
+ "origin": "devel/yyjson",
+ "package": "//pkgs/devel/yyjson",
+ "tarball_sha256": "34e0f62a2bc11ab20d601e8ca1cc2b2079503aa45119a19133d89d19b94a0fae",
+ "imported_patches": [],
+ "result_digest": "8f5d548ebe472a19c3f4834e3599983a17fc240f6c4c7eb052ae1a8ccfc6a5d6",
+ "dropped_build_files": []
+}

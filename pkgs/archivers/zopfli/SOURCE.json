@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/google/zopfli/tar.gz/zopfli-1.0.3",
+ "sha256": "e955a7739f71af37ef3349c4fa141c648e8775bceb2195be07e86f8e638814bd",
+ "strip_prefix": "zopfli-zopfli-1.0.3",
+ "version": "zopfli-1.0.3",
+ "license": "APACHE20",
+ "origin": "archivers/zopfli",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "2dc848d0f8eac09fb860e2672eb1559279c327bab89ba8282f0149f082735dfd"
+}

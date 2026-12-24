@@ -1,0 +1,29 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/FluidSynth/fluidsynth/tar.gz/v2.6.1",
+ "sha256": "3d258a3bf97cc20c59eeebfe62c2432fae88adda74d3ad098681c76e0ebf446b",
+ "strip_prefix": "fluidsynth-2.6.1",
+ "version": "v2.6.1",
+ "license": "LGPL21",
+ "origin": "audio/fluidsynth",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1ad490fdd5a1f8fbfd7e1578633cf6f20e62ff575dda194c5dc41001e5fcfb13",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore",
+  ".gitmodules",
+  "doc/android/.gitignore",
+  "doc/zensical/.gitignore",
+  "doc/zensical/scripts/.gitignore",
+  "sf2/V\u00ecnt\u00e0g\u00e8Dr\u00e8\u00e0msW\u00e0v\u00e8s-v2.sf2",
+  "sf2/\u25a0VintageDreamsWaves-v2\u25a0.sf2",
+  "test-android/.gitignore",
+  "test-android/app/.gitignore",
+  "test-android/build-scripts/.gitignore",
+  "test/\u00e8mpty.mid",
+  "test/\u24c9\u24ba\u24c8\u24c9.mid"
+ ]
+}

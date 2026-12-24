@@ -1,0 +1,9 @@
+<map id="sigc::retype_functor&lt; T_functor, T_type1, T_type2, T_type3, T_type4, T_type5, T_type6, T_type7 &gt;" name="sigc::retype_functor&lt; T_functor, T_type1, T_type2, T_type3, T_type4, T_type5, T_type6, T_type7 &gt;">
+<area shape="rect" id="Node000001" title="Adaptor that performs C&#45;style casts on the parameters passed on to the functor." alt="" coords="5,225,219,295"/>
+<area shape="rect" id="Node000002" href="$structsigc_1_1adapts.html" title="Base type for adaptors." alt="" coords="17,152,207,177"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="115,191,115,225,109,225,109,191"/>
+<area shape="rect" id="Node000003" href="$structsigc_1_1adaptor__base.html" title="A hint to the compiler." alt="" coords="40,79,184,104"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="115,118,115,152,109,152,109,118"/>
+<area shape="rect" id="Node000004" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="42,5,182,31"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="115,44,115,79,109,79,109,44"/>
+</map>

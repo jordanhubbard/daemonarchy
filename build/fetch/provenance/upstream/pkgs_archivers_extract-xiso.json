@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/XboxDev/extract-xiso/tar.gz/build-202609111233",
+ "version": "build-202609111233",
+ "license": "BSD4CLAUSE",
+ "origin": "archivers/extract-xiso",
+ "package": "//pkgs/archivers/extract-xiso",
+ "tarball_sha256": "c8e7754673542bb2130c52adabd5aa8724bd285aafabdce16854b8a2c80ea0ec",
+ "imported_patches": [
+  "patches/patch-extract-xiso.c"
+ ],
+ "result_digest": "0aa7764360af8ca14d06c96b34c9772295e7afa54d9d1542046582191b5cd9b5",
+ "dropped_build_files": []
+}

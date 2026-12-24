@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/priv_wrapper-1.0.1.tar.gz",
+ "version": "1.0.1",
+ "license": "GPLv3+",
+ "origin": "devel/priv_wrapper",
+ "package": "//pkgs/devel/priv_wrapper",
+ "tarball_sha256": "b10bff1672640e9e0dc92a821e8173bd0d727a148b5939f01e95abc89621e3c1",
+ "imported_patches": [],
+ "result_digest": "07c99bfafb4a6d7290a1811576caa0b3a6fd5a26537f444cdde19674816fb7ef",
+ "dropped_build_files": []
+}

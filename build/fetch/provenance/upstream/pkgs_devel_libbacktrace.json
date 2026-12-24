@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/ianlancetaylor/libbacktrace/tar.gz/2f67a3a",
+ "version": "1.0-20250929",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/libbacktrace",
+ "package": "//pkgs/devel/libbacktrace",
+ "tarball_sha256": "0405ae1e17d98cbbaf0ef66944a93680dccdd895654447f66af719712b88aaad",
+ "imported_patches": [],
+ "result_digest": "ad7a61d16cccb12d40ae9b6a6dc0e91705ffa0bacd9771c6889f6c05e61103ce",
+ "dropped_build_files": []
+}

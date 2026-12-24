@@ -1,0 +1,23 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/google/cctz/tar.gz/v2.5",
+ "sha256": "47d2d68e7cb5af3296dc7e69b0f4a765589f1b2f4af4b9c42e772414c428b421",
+ "strip_prefix": "cctz-2.5",
+ "version": "v2.5",
+ "license": "APACHE20",
+ "origin": "devel/cctz",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [
+  "BUILD",
+  "MODULE.bazel",
+  "WORKSPACE"
+ ],
+ "result_digest": "6b49a7b7ee10e48ac239acd4fed5e7387a5cfb49c70ed0691fbb47293dcc0696",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

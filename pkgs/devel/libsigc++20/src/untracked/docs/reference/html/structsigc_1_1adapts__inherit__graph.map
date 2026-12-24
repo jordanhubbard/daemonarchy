@@ -1,0 +1,41 @@
+<map id="sigc::adapts&lt; T_functor &gt;" name="sigc::adapts&lt; T_functor &gt;">
+<area shape="rect" id="Node000001" title="Base type for adaptors." alt="" coords="385,393,576,419"/>
+<area shape="rect" id="Node000004" href="$structsigc_1_1bind__functor_3_010_00_01T__functor_00_01T__bound_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Adaptor that binds an argument to the wrapped functor." alt="" coords="640,5,821,60"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="483,379,496,317,522,234,540,190,563,147,590,106,622,69,638,57,642,61,626,73,594,109,567,149,545,192,527,236,502,318,489,380"/>
+<area shape="rect" id="Node000005" href="$structsigc_1_1bind__functor_3-1_00_01T__functor_00_01T__type1_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Adaptor that binds 1 argument(s) to the wrapped functor." alt="" coords="641,84,820,139"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="487,379,505,330,533,269,572,205,596,176,622,149,640,136,644,141,626,153,600,179,576,208,538,272,510,332,492,381"/>
+<area shape="rect" id="Node000006" href="$structsigc_1_1bind__return__functor.html" title="Adaptor that fixes the return value of the wrapped functor." alt="" coords="639,163,822,203"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="492,380,512,343,541,298,578,252,622,213,644,201,647,206,626,218,582,256,545,301,516,345,496,382"/>
+<area shape="rect" id="Node000007" href="$structsigc_1_1exception__catch__functor.html" title=" " alt="" coords="647,228,814,283"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="503,382,556,337,623,292,646,280,648,285,625,296,559,342,507,386"/>
+<area shape="rect" id="Node000008" href="$structsigc_1_1exception__catch__functor_3_01T__functor_00_01T__catcher_00_01void_01_4.html" title=" " alt="" coords="649,307,812,361"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="538,387,648,355,650,360,539,392"/>
+<area shape="rect" id="Node000009" href="$structsigc_1_1hide__functor_3_010_00_01T__functor_01_4.html" title="Adaptor that adds a dummy parameter to the wrapped functor." alt="" coords="662,386,799,426"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="590,403,662,403,662,409,590,409"/>
+<area shape="rect" id="Node000010" href="$structsigc_1_1hide__functor_3-1_00_01T__functor_01_4.html" title="Adaptor that adds a dummy parameter to the wrapped functor." alt="" coords="662,450,799,490"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="545,420,662,450,661,455,544,425"/>
+<area shape="rect" id="Node000011" href="$structsigc_1_1retype__functor.html" title="Adaptor that performs C&#45;style casts on the parameters passed on to the functor." alt="" coords="624,514,837,583"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="511,425,563,461,625,500,648,512,646,516,623,504,560,466,508,429"/>
+<area shape="rect" id="Node000012" href="$structsigc_1_1retype__return__functor.html" title="Adaptor that performs a C&#45;style cast on the return value of a functor." alt="" coords="657,608,805,663"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="497,430,547,509,583,554,626,593,658,611,655,616,622,597,579,558,542,513,492,432"/>
+<area shape="rect" id="Node000013" href="$structsigc_1_1retype__return__functor_3_01void_00_01T__functor_01_4.html" title="Adaptor that performs a C&#45;style cast on the return value of a functor." alt="" coords="629,687,832,727"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="491,431,507,483,534,548,573,615,598,646,626,673,644,685,641,690,622,677,594,650,569,618,529,550,502,484,486,433"/>
+<area shape="rect" id="Node000014" href="$classsigc_1_1track__obj__functor1.html" title="track_obj_functor1 wraps a functor and stores a reference to a trackable object." alt="" coords="642,751,819,791"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="488,432,501,494,525,576,544,620,566,663,593,703,626,737,643,749,640,754,622,741,589,706,561,666,539,622,520,578,495,495,483,433"/>
+<area shape="rect" id="Node000002" href="$structsigc_1_1adaptor__base.html" title="A hint to the compiler." alt="" coords="193,393,337,419"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="351,403,385,403,385,409,351,409"/>
+<area shape="rect" id="Node000003" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="5,393,145,419"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="159,403,193,403,193,409,159,409"/>
+<area shape="rect" id="Node000015" href="$classsigc_1_1track__obj__functor2.html" title="track_obj_functor2 wraps a functor and stores 2 references to trackable objects." alt="" coords="891,561,1105,601"/>
+<area shape="poly" id="edge14_Node000014_Node000015" title=" " alt="" coords="829,743,835,737,848,723,855,708,859,676,863,644,870,628,884,612,903,598,906,603,887,616,875,631,868,646,864,677,860,709,852,725,839,741,833,747"/>
+<area shape="rect" id="Node000016" href="$classsigc_1_1track__obj__functor3.html" title="track_obj_functor3 wraps a functor and stores 3 references to trackable objects." alt="" coords="909,625,1087,680"/>
+<area shape="poly" id="edge15_Node000014_Node000016" title=" " alt="" coords="824,744,836,737,850,726,859,715,869,703,884,690,908,678,911,682,887,695,873,706,864,718,854,730,839,742,826,748"/>
+<area shape="rect" id="Node000017" href="$classsigc_1_1track__obj__functor4.html" title="track_obj_functor4 wraps a functor and stores 4 references to trackable objects." alt="" coords="909,704,1087,759"/>
+<area shape="poly" id="edge16_Node000014_Node000017" title=" " alt="" coords="832,753,909,742,909,747,833,759"/>
+<area shape="rect" id="Node000018" href="$classsigc_1_1track__obj__functor5.html" title="track_obj_functor5 wraps a functor and stores 5 references to trackable objects." alt="" coords="885,783,1111,837"/>
+<area shape="poly" id="edge17_Node000014_Node000018" title=" " alt="" coords="833,783,886,791,885,796,833,789"/>
+<area shape="rect" id="Node000019" href="$classsigc_1_1track__obj__functor6.html" title="track_obj_functor6 wraps a functor and stores 6 references to trackable objects." alt="" coords="909,862,1087,931"/>
+<area shape="poly" id="edge18_Node000014_Node000019" title=" " alt="" coords="783,796,886,848,913,859,911,864,884,852,780,800"/>
+<area shape="rect" id="Node000020" href="$classsigc_1_1track__obj__functor7.html" title="track_obj_functor7 wraps a functor and stores 7 references to trackable objects." alt="" coords="909,955,1087,1025"/>
+<area shape="poly" id="edge19_Node000014_Node000020" title=" " alt="" coords="755,801,811,871,847,908,887,941,910,955,908,960,884,946,843,912,807,874,751,804"/>
+</map>

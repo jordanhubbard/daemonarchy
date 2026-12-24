@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/thekhalifa/id3lib/tar.gz/497fe49",
+ "sha256": "1bcd3129cea7be9d4eea5f4d0009cd889c23e703be4c838da830cdcb666d9fe2",
+ "strip_prefix": "id3lib-497fe49",
+ "version": "3.8.3.20240114",
+ "license": "GPLv2+",
+ "origin": "audio/id3lib",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "694b2b9525bc14e3eafb463a0a798e47815446e5658c78f4a46145e09a7d05bf",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

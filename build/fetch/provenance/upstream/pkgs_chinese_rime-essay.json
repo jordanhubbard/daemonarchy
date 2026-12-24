@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/rime/rime-essay/tar.gz/816b9eeab0f012e896d6c8d4f9b19f1524574378",
+ "version": "g20260105",
+ "license": "LGPL3",
+ "origin": "chinese/rime-essay",
+ "package": "//pkgs/chinese/rime-essay",
+ "tarball_sha256": "b8d4c89b9d1ab14f0fd8f0c4b5a505dacab9bf20a6124f1ebd08ac992d441fe4",
+ "imported_patches": [],
+ "result_digest": "e49d79e195d6940cdc8d3c8bed691a69527fc4f24ad8f80f899b30af3cef7729",
+ "dropped_build_files": []
+}

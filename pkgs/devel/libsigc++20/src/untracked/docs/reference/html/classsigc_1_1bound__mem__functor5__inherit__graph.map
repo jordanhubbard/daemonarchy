@@ -1,0 +1,7 @@
+<map id="sigc::bound_mem_functor5&lt; T_return, T_obj, T_arg1, T_arg2, T_arg3, T_arg4, T_arg5 &gt;" name="sigc::bound_mem_functor5&lt; T_return, T_obj, T_arg1, T_arg2, T_arg3, T_arg4, T_arg5 &gt;">
+<area shape="rect" id="Node000001" title="bound_mem_functor5 encapsulates a method with 5 arguments and an object instance." alt="" coords="5,196,204,265"/>
+<area shape="rect" id="Node000002" href="$classsigc_1_1mem__functor5.html" title="mem_functor5 wraps methods with 5 argument(s)." alt="" coords="21,79,188,148"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="107,162,107,196,102,196,102,162"/>
+<area shape="rect" id="Node000003" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="35,5,175,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="107,44,107,79,102,79,102,44"/>
+</map>

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/troydhanson/uthash/tar.gz/v2.3.0",
+ "version": "v2.3.0",
+ "license": "BSD1CLAUSE",
+ "origin": "devel/uthash",
+ "package": "//pkgs/devel/uthash",
+ "tarball_sha256": "e10382ab75518bad8319eb922ad04f907cb20cccb451a3aa980c9d005e661acc",
+ "imported_patches": [],
+ "result_digest": "740207f364cea5fd646ae4a9b6fda0dcb7cd91c122f7c31d0ed0ac52513c967b",
+ "dropped_build_files": []
+}

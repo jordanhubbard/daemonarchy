@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/microsoft/GSL/tar.gz/v4.2.2",
+ "sha256": "59e2a0a0ea22e8bcf9db2dc4d4bd21212ac6595748295fc27a7e02cf75eac4b5",
+ "strip_prefix": "GSL-4.2.2",
+ "version": "v4.2.2",
+ "license": "MIT",
+ "origin": "devel/microsoft-gsl",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "897fae7e254f8231de8eb516b5d8d351bd4004103f0008ab1b9548ceb5f6ebf5",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

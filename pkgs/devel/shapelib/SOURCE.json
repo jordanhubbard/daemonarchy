@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/shapelib-1.6.3.tar.gz",
+ "sha256": "3ff5ead18ca6d2fe249f0e80b361e1ad6782165115268ed4a58c780a60c1e0eb",
+ "strip_prefix": "shapelib-1.6.3",
+ "version": "1.6.3",
+ "license": "LGPL20+ MIT",
+ "origin": "devel/shapelib",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "8db94548028c5f02e2a3c8f1352a005094bd41e5280b0fabfe52ea6d2c4fcb17"
+}

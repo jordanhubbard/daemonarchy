@@ -1,0 +1,7 @@
+<map id="sigc::const_volatile_mem_functor6&lt; T_return, T_obj, T_arg1, T_arg2, T_arg3, T_arg4, T_arg5, T_arg6 &gt;" name="sigc::const_volatile_mem_functor6&lt; T_return, T_obj, T_arg1, T_arg2, T_arg3, T_arg4, T_arg5, T_arg6 &gt;">
+<area shape="rect" id="Node000001" title="const_volatile_mem_functor6 wraps const volatile methods with 6 argument(s)." alt="" coords="193,5,391,89"/>
+<area shape="rect" id="Node000003" href="$classsigc_1_1bound__const__volatile__mem__functor6.html" title="bound_const_volatile_mem_functor6 encapsulates a const volatile method with 6 arguments and an object..." alt="" coords="439,13,668,82"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="404,45,439,45,439,50,404,50"/>
+<area shape="rect" id="Node000002" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="5,35,145,60"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="159,45,193,45,193,50,159,50"/>
+</map>

@@ -108,6 +108,14 @@ class Makefile:
                     v = v.lower()
                 elif mod == "tu":
                     v = v.upper()
+                elif mod == "R":
+                    v = v.rsplit(".", 1)[0] if "." in os.path.basename(v) else v
+                elif mod == "E":
+                    v = v.rsplit(".", 1)[1] if "." in os.path.basename(v) else ""
+                elif mod == "H":
+                    v = os.path.dirname(v)
+                elif mod == "T":
+                    v = os.path.basename(v)
                 elif mod.startswith("S") and len(mod) > 1:
                     d = mod[1]
                     parts = mod[2:].split(d)
@@ -130,12 +138,14 @@ TOOLS = {"INSTALL_PROGRAM": "install -s -m 0555", "INSTALL_SCRIPT": "install -m 
          "PREFIX": "/usr", "LOCALBASE": "/usr", "MANPREFIX": "/usr/share", "MAN1PREFIX": "/usr/share", "BINDIR": "/usr/bin"}
 
 
-def translate_hook(port, lines):
+def translate_hook(port, lines, system="make"):
     """Shell for the lines of a port hook, or (None, reason) when one of them is beyond the small set of idioms understood."""
     out = []
     mk = port.mk
     names = {"DATADIR": "/usr/share/" + port.name, "DOCSDIR": "/usr/share/doc/" + port.name, "EXAMPLESDIR": "/usr/share/examples/" + port.name,
              "ETCDIR": "/usr/etc/" + port.name, "WWWDIR": "/usr/share/" + port.name, "MAKE_ARGS": " ".join(port.args("MAKE_ARGS")),
+             "BUILD_WRKSRC": '"$W/b"' if system in ("cmake", "meson") else ".", "CONFIGURE_WRKSRC": '"$W/b"' if system in ("cmake", "meson") else ".",
+             "INSTALL_WRKSRC": '"$W/b"' if system in ("cmake", "meson") else ".", "BUILD_WRKDIR": '"$W/b"',
              "FONTSDIR": "/usr/share/fonts/" + (mk.get("FONTNAME") or port.name), "FONTNAME": mk.get("FONTNAME") or port.name,
              "CFLAGS": "${CFLAGS:-}", "CXXFLAGS": "${CXXFLAGS:-}", "LDFLAGS": "${LDFLAGS:-}", "CPPFLAGS": "${CPPFLAGS:-}"}
     # a simple (not nested) ".for x in LIST ... .endfor" is unrolled over the words of LIST
@@ -171,6 +181,7 @@ def translate_hook(port, lines):
             if v is not None and "${" not in v:
                 return v
             raise KeyError(n)
+        line = re.sub(r"\$\{([A-Za-z0-9_]+):([^}]*)\}", lambda m: mk.expand(m.group(0)) if m.group(1) in mk.vars or m.group(1) == "PORTVERSION" else m.group(0), line)
         try:
             line = re.sub(r"\$\{([A-Za-z0-9_]+)\}", sub, line)
         except KeyError as e:
@@ -178,7 +189,7 @@ def translate_hook(port, lines):
         if re.search(r"\b(python|python3|perl|ruby|gem|pip)\b", line):
             return None, "an interpreter other than sh in a hook"
         line = line.replace("$(DESTDIR)", "$OUT")
-        out.append("( %s )" % line)   # a make recipe line is its own shell: a cd must not leak into the next line
+        out.append("( %s\n)" % line)   # a make recipe line is its own shell: a cd must not leak into the next line
     return "\n".join(out), ""
 
 
@@ -218,10 +229,12 @@ def option_flags(mk, kind):
             out += ["-D%s=%s" % (x, "enabled" if state else "disabled") for x in mk.words(opt + "_MESON_ENABLED")]
             out += ["-D%s=%s" % (x, "disabled" if state else "enabled") for x in mk.words(opt + "_MESON_DISABLED")]
             out += mk.words(opt + ("_MESON_ON" if state else "_MESON_OFF"))
-        else:
+        elif kind == "configure":
             out += [("--enable-%s" if state else "--disable-%s") % x for x in mk.words(opt + "_CONFIGURE_ENABLE")]
             out += [("--with-%s" if state else "--without-%s") % x for x in mk.words(opt + "_CONFIGURE_WITH")]
             out += mk.words(opt + ("_CONFIGURE_ON" if state else "_CONFIGURE_OFF"))
+        if kind == "make":
+            out += mk.words(opt + ("_MAKE_ARGS" if state else "_MAKE_ARGS_OFF"))
     return out
 
 
@@ -300,10 +313,11 @@ class Port:
         return a.replace("${PREFIX}", "/usr").replace("${LOCALBASE}", "/usr").replace("/usr/local", "/usr")
 
     # -- hooks ---------------------------------------------------------------------------------------------------------------------
-    def hook_shell(self):
+    def hook_shell(self, system=None):
         """({phase: shell}, [problems]): the port's pre-/post-/do- hooks translated, with the hooks of options that are on by default
         (post-install-DOCS-on) appended to their phase and those of options that are off (or arch-specific ones) left out."""
-        if getattr(self, "_hooks", None) is not None:
+        system = system or self.build_system()[0]
+        if getattr(self, "_hooks", None) is not None and self._hooks_system == system:
             return self._hooks
         out, problems = {}, []
         on = set(self.on)
@@ -314,6 +328,8 @@ class Port:
             phase, opt, state = m.groups()
             if opt and ((opt in on) != (state == "on")):
                 continue
+            if phase.endswith("-test"):
+                continue   # the ports' own test suites are not run here
             if phase not in ("pre-patch", "post-patch", "pre-configure", "do-configure", "post-configure", "pre-build", "do-build", "post-build",
                              "pre-install", "do-install", "post-install", "do-extract", "post-extract", "pre-extract"):
                 problems.append("unknown hook " + name)
@@ -321,25 +337,25 @@ class Port:
             if phase in ("do-extract", "pre-extract", "post-extract", "pre-patch"):
                 problems.append("hook " + name + " changes the source before the tree is unpacked")
                 continue
-            sh, why = translate_hook(self, lines)
+            sh, why = translate_hook(self, lines, system)
             if sh is None:
                 problems.append("%s: %s" % (name, why))
             elif sh:
                 out[phase] = (out.get(phase, "") + "\n" + sh).strip()
-        self._hooks = (out, problems)
+        self._hooks, self._hooks_system = (out, problems), system
         return self._hooks
 
     # -- the recipe --------------------------------------------------------------------------------------------------------------
     def recipe(self, system, dest, links=()):
         mk = self.mk
-        hooks, _ = self.hook_shell()
+        hooks, _ = self.hook_shell(system)
         W = ['set -eu', 'PATH="$PATH:/usr/local/bin"; export PATH', 'OUT="$(cd "$STAGE_OUT" && pwd)"',
              'W="$(mktemp -d "${TMPDIR:-/tmp}/%s-build.XXXXXX")"' % self.name, 'trap \'rm -rf "$W"\' EXIT', 'export TMPDIR="$W"',
              '. build/rules/dep_env.sh', 'cp -RL %s/src "$W/src"' % dest, 'chmod -R u+w "$W/src"', 'cd "$W/src"',
              'GM=gmake', 'command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake']
         W.append('mkdir -p "$W/pc"')   # base libraries have no .pc in the private pkg-config directory; describe them
         W.append("printf 'Name: zlib\\nDescription: zlib in base\\nVersion: 1.3.1\\nLibs: -lz\\n' > \"$W/pc/zlib.pc\"")
-        for n, lib in (("libzstd", "zstd"), ("liblzma", "lzma")):
+        for n, lib in (("libzstd", "zstd"), ("liblzma", "lzma"), ("libusb-1.0", "usb")):
             W.append("printf 'Name: %s\\nDescription: in base\\nVersion: 1.0\\nLibs: -l%s\\n' > \"$W/pc/%s.pc\"" % (n, lib, n))
         if "ssl" in self.uses:
             for n in ("openssl", "libssl", "libcrypto"):
@@ -353,6 +369,23 @@ class Port:
             W.append('PATH="$W/alias:$PATH"; export PATH')
         for path, target in links:   # symlinks that loop or point at directories were dropped from the tree (Bazel's glob cannot follow them)
             W.append("mkdir -p %s && ln -s %s %s" % (shq(os.path.dirname(path) or "."), shq(target), shq(path)))
+        for name in mk.words("SUB_FILES"):
+            if name.startswith("pkg-"):
+                continue
+            src = os.path.join(self.dir, "files", name + ".in")
+            if not os.path.exists(src):
+                continue
+            subs = {"PREFIX": "/usr", "LOCALBASE": "/usr", "DATADIR": "/usr/share/" + self.name, "DOCSDIR": "/usr/share/doc/" + self.name,
+                    "EXAMPLESDIR": "/usr/share/examples/" + self.name, "ETCDIR": "/usr/etc/" + self.name, "PORTNAME": self.name,
+                    "PORTVERSION": mk.get("PORTVERSION") or mk.get("DISTVERSION"), "WWWDIR": "/usr/share/" + self.name}
+            for kv in self.args("SUB_LIST"):
+                if "=" in kv:
+                    k, v = kv.split("=", 1)
+                    subs[k] = self.clean(v)
+            body = open(src).read()
+            for k, v in subs.items():
+                body = body.replace("%%" + k + "%%", v)
+            W.append("cat > \"$W/%s\" <<'PORTGEN_EOF'\n%sPORTGEN_EOF" % (name, body if body.endswith("\n") else body + "\n"))
         env = []
         for w in self.args("CONFIGURE_ENV") + self.args("MAKE_ENV"):
             if "=" in w and "$" not in w:
@@ -362,9 +395,10 @@ class Port:
             v = self.clean(mk.get(k))
             if v and "$" not in v:
                 W.append('export %s="${%s:-} %s"' % (k, k, v))
-        if system in ("gnu_configure", "make"):
-            W.append('mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man8"')
-        margs = " ".join(shq(x) for x in self.args("MAKE_ARGS"))
+        if True:
+            W.append('mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man3" "$OUT/usr/share/man/man5" "$OUT/usr/share/man/man8" "$OUT/usr/libdata/pkgconfig"')
+            W.append('for l in ja ru de fr it; do mkdir -p "$OUT/usr/share/man/$l/man1"; done')
+        margs = " ".join(shq(x) for x in self.args("MAKE_ARGS") + [self.clean(a) for a in option_flags(mk, "make")])
         install_target = mk.get("INSTALL_TARGET") or "install"
         no_build = bool(mk.get("NO_BUILD"))
 
@@ -372,7 +406,7 @@ class Port:
             return [hooks[name]] if name in hooks else default
         W += [hooks[n] for n in ("post-patch", "pre-configure") if n in hooks]
         if system == "cmake":
-            extra = self.args("CMAKE_ARGS") + ["-D%s=ON" % x for x in mk.words("CMAKE_ON")] + ["-D%s=OFF" % x for x in mk.words("CMAKE_OFF")] + option_flags(mk, "cmake")
+            extra = (["-DOPENSSL_ROOT_DIR=/usr"] if "ssl" in self.uses else []) + self.args("CMAKE_ARGS") + ["-D%s=ON" % x for x in mk.words("CMAKE_ON")] + ["-D%s=OFF" % x for x in mk.words("CMAKE_OFF")] + option_flags(mk, "cmake")
             W += step("do-configure", ['mkdir "$W/b"', 'cmake -S . -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib %s >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }' % " ".join(shq(x) for x in extra)])
             W += [hooks[n] for n in ("post-configure", "pre-build") if n in hooks]
             W += step("do-build", [] if no_build else ['cmake --build "$W/b" -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }'])
@@ -388,7 +422,8 @@ class Port:
         elif system == "gnu_configure":
             extra = self.args("CONFIGURE_ARGS") + [self.clean(a) for a in option_flags(mk, "configure")]
             pre = ["autoreconf -fi >autoreconf.log 2>&1 || { tail -40 autoreconf.log; exit 1; }"] if "autoreconf" in self.uses else \
-                ['sleep 1; touch aclocal.m4 2>/dev/null || true; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name config.h.in \\) -exec touch {} +']
+                ['find . -name aclocal.m4 -exec touch {} +; sleep 1; find . -name configure -exec touch {} +; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +']
+            W.append("export MAKEINFO=true TEXI2DVI=true TEXI2PDF=true")   # documentation tools are not part of the build environment
             W += step("do-configure", pre + ['%s./configure --prefix=/usr --mandir=/usr/share/man --infodir=/usr/share/info --disable-static --enable-shared %s >configure.log 2>&1 || { tail -40 configure.log; exit 1; }' % (" ".join(env) + " " if env else "", " ".join(shq(x) for x in extra))])
             W += [hooks[n] for n in ("post-configure", "pre-build") if n in hooks]
             W += step("do-build", [] if no_build else ['"$GM" -j"${JOBS:-4}" %s %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % (mk.get("ALL_TARGET"), margs)])
@@ -432,6 +467,8 @@ def label_for(tree, manifest, origin):
         text = open(b).read()
         m = re.search(r"(?:upstream_build|daemonarchy_pkg|cc_pkg)\(\s*name\s*=\s*\"([^\"]+)\"", text)
         if not m:
+            if re.search(r"\bport\(\s*name\s*=\s*\"pkg\"", text):   # a not yet converted port: a native package can depend on it (PkgOutputInfo adapter)
+                return "//" + c + ":pkg"
             continue
         base = os.path.basename(c)
         return "//" + c + ("" if m.group(1) == base else ":" + m.group(1))
@@ -462,10 +499,14 @@ def build_text(port, system, dest, tree, manifest, dist, links=()):
         m = re.search(r"\n    deps = \[(.*?)\],\n", text, flags=re.S)
         res = re.findall(r'"(//pkgs/[^"]+)"', m.group(1)) if m else []
         return res + ([x for r in res for x in own_deps(r, depth + 1)] if depth < 3 else [])
+    def norm(l):   # //pkgs/a/b:b is //pkgs/a/b
+        pkg, _, tgt = l.partition(":")
+        return pkg if tgt in ("", os.path.basename(pkg)) else l
+    deps = [norm(d) for d in deps]
     for d in list(deps):
         for t in own_deps(d):
-            if t not in deps:
-                deps.append(t)
+            if norm(t) not in deps:
+                deps.append(norm(t))
     lic = port.mk.get("LICENSE")
     head = "# %s %s, unpacked in src/ (SOURCE.json), built with the recipe below against the dependency roots, staged under /usr.\n" % (port.name, port.version)
     head += "# Generated by tools/portgen/portgen.py from the port %s (%s); a first draft that the farm build confirms or fixes.\n" % (port.origin, system)
@@ -591,12 +632,6 @@ def convert(origin, args, manifest):
         else:
             return {"origin": origin, "status": "skip", "reason": "src already exists"}
     path, url = fetch(df[0], df[1], df[2], args.distdir)
-    oldb = os.path.join(full, "BUILD.bazel")
-    if os.path.exists(oldb) and "port(" in open(oldb).read():   # an old wrapper: its leftovers (distinfo, pkg-plist, ...) go with it
-        for leftover in ("distinfo", "pkg-descr", "pkg-plist", "pkg-message", "pkg-install", "pkg-deinstall"):
-            if os.path.exists(os.path.join(full, leftover)):
-                os.unlink(os.path.join(full, leftover))
-        shutil.rmtree(os.path.join(full, "files"), ignore_errors=True)
     cmd = [sys.executable, os.path.join(args.tree, "build/fetch/unpack_upstream.py"), "--dest", dest, "--url", url, "--sha256", df[1], "--from-file", path,
            "--version", port.version, "--license", port.mk.get("LICENSE"), "--origin", origin]
     for p in port.patches:
@@ -605,6 +640,12 @@ def convert(origin, args, manifest):
     p = subprocess.run(cmd, cwd=args.tree, capture_output=True, text=True)
     if p.returncode != 0:
         return {"origin": origin, "status": "failed", "reason": (p.stderr or p.stdout).strip()[-300:]}
+    oldb = os.path.join(full, "BUILD.bazel")
+    if os.path.exists(oldb) and "port(" in open(oldb).read():   # an old wrapper: its leftovers (distinfo, pkg-plist, ...) go with it
+        for leftover in ("distinfo", "pkg-descr", "pkg-plist", "pkg-message", "pkg-install", "pkg-deinstall"):
+            if os.path.exists(os.path.join(full, leftover)):
+                os.unlink(os.path.join(full, leftover))
+        shutil.rmtree(os.path.join(full, "files"), ignore_errors=True)
     gitmeta = drop_git_metadata(os.path.join(full, "src"))
     odd = drop_odd_names(os.path.join(full, "src"))
     links = drop_symlinks(os.path.join(full, "src"))

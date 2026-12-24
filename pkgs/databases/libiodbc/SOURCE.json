@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libiodbc-3.52.16.tar.gz",
+ "sha256": "3898b32d07961360f6f2cf36db36036b719a230e476469258a80f32243e845fa",
+ "strip_prefix": "libiodbc-3.52.16",
+ "version": "3.52.16",
+ "license": "BSD3CLAUSE LGPL20",
+ "origin": "databases/libiodbc",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "b0b76895bdb1b1896ee02fc10ed0da6c4cd947679d7202cd5d6d10dbe6b26b7e"
+}

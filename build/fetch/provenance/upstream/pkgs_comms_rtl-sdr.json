@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/rtl-sdr-v2.0.3.tar.bz2",
+ "version": "v2.0.3",
+ "license": "GPLv2",
+ "origin": "comms/rtl-sdr",
+ "package": "//pkgs/comms/rtl-sdr",
+ "tarball_sha256": "73978431069e16314921613c509cdcc2e34da30121b1655832df636dacf4f9fe",
+ "imported_patches": [
+  "patches/patch-configure.ac"
+ ],
+ "result_digest": "99846c1debe248d1cf281bf23f3648cb818f5815501c1b3e265bbc2e492c3c48",
+ "dropped_build_files": []
+}

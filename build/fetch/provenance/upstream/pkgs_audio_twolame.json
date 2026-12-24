@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/twolame-0.4.0.tar.gz",
+ "version": "0.4.0",
+ "license": "",
+ "origin": "audio/twolame",
+ "package": "//pkgs/audio/twolame",
+ "tarball_sha256": "cc35424f6019a88c6f52570b63e1baf50f62963a3eac52a03a800bb070d7c87d",
+ "imported_patches": [],
+ "result_digest": "68a1cfc8632915483da3d9aa2be44381b9622128193572ab3e4791fcab32451f",
+ "dropped_build_files": []
+}

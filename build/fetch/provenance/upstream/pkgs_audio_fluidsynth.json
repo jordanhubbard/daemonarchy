@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/FluidSynth/fluidsynth/tar.gz/v2.6.1",
+ "version": "v2.6.1",
+ "license": "LGPL21",
+ "origin": "audio/fluidsynth",
+ "package": "//pkgs/audio/fluidsynth",
+ "tarball_sha256": "3d258a3bf97cc20c59eeebfe62c2432fae88adda74d3ad098681c76e0ebf446b",
+ "imported_patches": [],
+ "result_digest": "1ad490fdd5a1f8fbfd7e1578633cf6f20e62ff575dda194c5dc41001e5fcfb13",
+ "dropped_build_files": []
+}

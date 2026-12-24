@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/a52dec-0.8.0.tar.gz",
+ "sha256": "03c181ce9c3fe0d2f5130de18dab9bd8bc63c354071515aa56983c74a9cffcc9",
+ "strip_prefix": "a52dec-0.8.0",
+ "version": "0.8.0",
+ "license": "GPLv2",
+ "origin": "audio/liba52",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure.ac"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "c4ef06dd088174d94bfbe040be32a2ecea80c9e449a9b304105010baaf9479c8"
+}

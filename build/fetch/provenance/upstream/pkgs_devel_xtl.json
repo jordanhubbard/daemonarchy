@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/xtl-1.4.2.tar.gz",
+ "version": "1.4.2",
+ "license": "LGPL20+",
+ "origin": "devel/xtl",
+ "package": "//pkgs/devel/xtl",
+ "tarball_sha256": "df7f1f4c7ce1282524b9235d0cbf1b149ec0efe24bed8e6b2913f946ccb62270",
+ "imported_patches": [],
+ "result_digest": "5adce596e99afde0c50611bc562fdbc58912031a725daee268f90630cbe9a662",
+ "dropped_build_files": []
+}

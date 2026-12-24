@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/tiff-4.7.2.tar.xz",
+ "sha256": "4996f0c4f93094719b1ca5c6279b20e588773ba8a247533e486416fb662ddb88",
+ "strip_prefix": "tiff-4.7.2",
+ "version": "4.7.2",
+ "license": "BSD3CLAUSE",
+ "origin": "graphics/tiff",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "30f0dcaff9722b1101c8912445594193cf9f3e2b97c0588ee369108b22253b7a"
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/tokyocabinet-1.4.48.tar.gz",
+ "version": "1.4.48",
+ "license": "LGPL21",
+ "origin": "databases/tokyocabinet",
+ "package": "//pkgs/databases/tokyocabinet",
+ "tarball_sha256": "a003f47c39a91e22d76bc4fe68b9b3de0f38851b160bbb1ca07a4f6441de1f90",
+ "imported_patches": [],
+ "result_digest": "d5d774907c78f3902597dd59867de7b4cc161b4ecfcfd55cf23bd0421519d082",
+ "dropped_build_files": []
+}

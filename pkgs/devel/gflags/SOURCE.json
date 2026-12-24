@@ -1,0 +1,27 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/gflags/gflags/tar.gz/v2.3.1",
+ "sha256": "1b5e0648d7b94021895086e65479b4eaca7935eecfffd7dd9512eb576181c53d",
+ "strip_prefix": "gflags-2.3.1",
+ "version": "v2.3.1",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/gflags",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [
+  ".bazelversion",
+  "BUILD",
+  "MODULE.bazel",
+  "MODULE.bazel.lock",
+  "WORKSPACE",
+  "bazel/expanded_template/BUILD"
+ ],
+ "result_digest": "404429dbe1985361013db70b832082478732bf3672e6d68659bb1c1fb2fa9cbf",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

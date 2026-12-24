@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/Tessil/robin-map/tar.gz/v1.4.1",
+ "sha256": "0e3f53a377fdcdc5f9fed7a4c0d4f99e82bbb64175233bd13427fef9a771f4a1",
+ "strip_prefix": "robin-map-1.4.1",
+ "version": "v1.4.1",
+ "license": "MIT",
+ "origin": "devel/robin-map",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "59aec57fa6d9d340584dbbd0acb516d40bc4e3d43e4bfe1c0274d6179502c083"
+}

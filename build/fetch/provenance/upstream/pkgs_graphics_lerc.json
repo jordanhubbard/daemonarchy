@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/Esri/lerc/tar.gz/v4.2.0",
+ "version": "v4.2.0",
+ "license": "APACHE20",
+ "origin": "graphics/lerc",
+ "package": "//pkgs/graphics/lerc",
+ "tarball_sha256": "a1fb593ed1fcb5b38800caf3c4454f872745202e961d00d745e53d81447e17c9",
+ "imported_patches": [],
+ "result_digest": "a9c7ad5fe922498dadcf959e066714a8d1218d230ca06d0eef7b7c0c1338d073",
+ "dropped_build_files": []
+}

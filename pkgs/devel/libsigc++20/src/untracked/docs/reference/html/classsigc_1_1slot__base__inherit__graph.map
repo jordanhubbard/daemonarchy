@@ -1,0 +1,40 @@
+<map id="sigc::slot_base" name="sigc::slot_base">
+<area shape="rect" id="Node000001" title="Base type for slots." alt="" coords="193,331,312,356"/>
+<area shape="rect" id="Node000003" href="$classsigc_1_1slot7.html" title=" " alt="" coords="374,5,535,60"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="255,317,264,266,283,200,313,131,334,99,358,69,372,58,376,62,362,73,338,102,318,134,288,202,270,267,260,318"/>
+<area shape="rect" id="Node000004" href="$classsigc_1_1slot0.html" title="Converts an arbitrary functor to a unified type which is opaque." alt="" coords="369,84,541,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="256,317,268,274,288,221,317,166,336,142,358,120,380,107,382,112,362,124,340,145,322,169,292,223,273,275,262,318"/>
+<area shape="rect" id="Node000006" href="$classsigc_1_1slot1.html" title="Converts an arbitrary functor to a unified type which is opaque." alt="" coords="374,227,535,267"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="282,321,359,277,388,265,390,270,361,282,285,325"/>
+<area shape="rect" id="Node000008" href="$classsigc_1_1slot2.html" title="Converts an arbitrary functor to a unified type which is opaque." alt="" coords="374,291,535,331"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="325,329,374,321,374,327,326,334"/>
+<area shape="rect" id="Node000010" href="$classsigc_1_1slot3.html" title="Converts an arbitrary functor to a unified type which is opaque." alt="" coords="360,355,549,395"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="326,352,360,358,359,363,325,357"/>
+<area shape="rect" id="Node000012" href="$classsigc_1_1slot4.html" title="Converts an arbitrary functor to a unified type which is opaque." alt="" coords="365,420,544,475"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="286,361,361,405,387,417,385,422,359,410,283,366"/>
+<area shape="rect" id="Node000014" href="$classsigc_1_1slot5.html" title="Converts an arbitrary functor to a unified type which is opaque." alt="" coords="365,499,544,553"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="269,367,306,426,332,457,362,485,378,496,376,501,358,489,328,461,302,429,265,370"/>
+<area shape="rect" id="Node000016" href="$classsigc_1_1slot6.html" title="Converts an arbitrary functor to a unified type which is opaque." alt="" coords="360,577,549,632"/>
+<area shape="poly" id="edge15_Node000001_Node000016" title=" " alt="" coords="262,369,275,411,295,463,323,517,362,564,376,575,373,579,358,568,319,520,290,465,270,412,257,370"/>
+<area shape="rect" id="Node000018" href="$classsigc_1_1slot7.html" title="Converts an arbitrary functor to a unified type which is opaque." alt="" coords="365,134,544,203"/>
+<area shape="poly" id="edge17_Node000001_Node000018" title=" " alt="" coords="267,318,305,266,331,238,358,213,375,201,378,206,362,217,334,242,310,270,272,321"/>
+<area shape="rect" id="Node000019" href="$classsigc_1_1slot_3_01T__return_07T__arg_8_8_8_08_4.html" title="Converts an arbitrary functor to a unified type which is opaque." alt="" coords="380,657,529,697"/>
+<area shape="poly" id="edge19_Node000001_Node000019" title=" " alt="" coords="258,369,266,426,283,499,296,538,314,576,335,611,362,643,381,657,378,661,358,647,331,614,309,578,291,540,278,501,261,427,253,370"/>
+<area shape="rect" id="Node000002" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="5,331,145,356"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="159,341,193,341,193,346,159,346"/>
+<area shape="rect" id="Node000005" href="$classsigc_1_1slot_3_01T__return_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::slot0 template." alt="" coords="627,88,781,143"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="554,101,627,107,627,112,554,107"/>
+<area shape="rect" id="Node000007" href="$classsigc_1_1slot_3_01T__return_00_01T__arg1_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::slot1 template." alt="" coords="627,188,781,243"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="548,233,627,222,628,228,549,238"/>
+<area shape="rect" id="Node000009" href="$classsigc_1_1slot_3_01T__return_00_01T__arg1_00_01T__arg2_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::slot2 template." alt="" coords="627,267,781,321"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="549,302,627,297,627,302,549,307"/>
+<area shape="rect" id="Node000011" href="$classsigc_1_1slot_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::slot3 template." alt="" coords="615,345,793,400"/>
+<area shape="poly" id="edge10_Node000010_Node000011" title=" " alt="" coords="563,372,614,371,614,376,563,377"/>
+<area shape="rect" id="Node000013" href="$classsigc_1_1slot_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::slot4 template." alt="" coords="615,424,793,479"/>
+<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="558,446,614,447,614,453,558,452"/>
+<area shape="rect" id="Node000015" href="$classsigc_1_1slot_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arg5_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::slot5 template." alt="" coords="611,503,797,557"/>
+<area shape="poly" id="edge14_Node000014_Node000015" title=" " alt="" coords="557,525,611,526,611,531,557,530"/>
+<area shape="rect" id="Node000017" href="$classsigc_1_1slot_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arg5_00_01T__arg6_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::slot6 template." alt="" coords="597,581,811,636"/>
+<area shape="poly" id="edge16_Node000016_Node000017" title=" " alt="" coords="563,604,597,604,597,610,563,609"/>
+<area shape="poly" id="edge18_Node000018_Node000005" title=" " alt="" coords="557,144,626,129,628,134,558,149"/>
+</map>

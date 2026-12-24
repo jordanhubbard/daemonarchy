@@ -1,0 +1,7 @@
+<map id="sigc::signal5&lt; T_return, T_arg1, T_arg2, T_arg3, T_arg4, T_arg5, T_accumulator &gt;" name="sigc::signal5&lt; T_return, T_arg1, T_arg2, T_arg3, T_arg4, T_arg5, T_accumulator &gt;">
+<area shape="rect" id="Node000001" title="Signal declaration." alt="" coords="5,152,247,207"/>
+<area shape="rect" id="Node000002" href="$structsigc_1_1signal__base.html" title="Base class for the sigc::signal# templates." alt="" coords="59,79,193,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="129,118,129,152,123,152,123,118"/>
+<area shape="rect" id="Node000003" href="$structsigc_1_1trackable.html" title="Base class for objects with auto&#45;disconnection." alt="" coords="68,5,184,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="129,44,129,79,123,79,123,44"/>
+</map>

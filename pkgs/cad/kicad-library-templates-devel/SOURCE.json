@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/kicad-templates-3ed4538b0f965d821df63a5fffc4441e723cfe7f.tar.gz",
+ "sha256": "c6d544cf15dae6d8668ae21296307588090aacd30e398333fe2879d80ae8d292",
+ "strip_prefix": "kicad-templates-3ed4538b0f965d821df63a5fffc4441e723cfe7f",
+ "version": "r${GIT_TMPL_DATE}",
+ "license": "GPLv2",
+ "origin": "cad/kicad-library-templates-devel",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "8734520e27c20db3a144514e302c99c490d389819deb3cfac15ab057ed4686ae",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,34 @@
+#######################################################################
+## libthreadar - is a library providing several C++ classes to work with threads
+## Copyright (C) 2014-2025 Denis Corbin
+##
+## This file is part of libthreadar
+##
+##  libthreadar is free software: you can redistribute it and/or modify
+##  it under the terms of the GNU Lesser General Public License as published by
+##  the Free Software Foundation, either version 3 of the License, or
+##  (at your option) any later version.
+##
+##  libhtreadar is distributed in the hope that it will be useful,
+##  but WITHOUT ANY WARRANTY; without even the implied warranty of
+##  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+##  GNU Lesser General Public License for more details.
+##
+##  You should have received a copy of the GNU Lesser General Public License
+##  along with libthreadar.  If not, see <http:##www.gnu.org/licenses/>
+##
+######
+##  to contact the author: dar.linux@free.fr
+#######################################################################
+
+prefix=@prefix@
+exec_prefix=@exec_prefix@
+libdir=@libdir@
+includedir=@includedir@
+
+Name: libthreadar
+Description: C++ classes to work with threads
+Requires:
+Version: #LIBTHREADAR_VERSION#
+Libs: -L${libdir} -lthreadar @LIBS@
+Cflags: -I${includedir} @cxxstdflags@

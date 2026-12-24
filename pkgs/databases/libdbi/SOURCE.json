@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libdbi-0.9.0.tar.gz",
+ "sha256": "dafb6cdca524c628df832b6dd0bf8fabceb103248edb21762c02d3068fca4503",
+ "strip_prefix": "libdbi-0.9.0",
+ "version": "0.9.0",
+ "license": "LGPL21+",
+ "origin": "databases/libdbi",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-src__dbi_result.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "a308b869e444015b7116b62572c9302245d779e95927abf4eb4f08f83b2cf1fb"
+}

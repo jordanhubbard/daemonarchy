@@ -1,0 +1,9 @@
+<map id="sigc::signal&lt; T_return, T_arg1, T_arg2, T_arg3, nil, nil, nil, nil &gt;::accumulated&lt; T_accumulator &gt;" name="sigc::signal&lt; T_return, T_arg1, T_arg2, T_arg3, nil, nil, nil, nil &gt;::accumulated&lt; T_accumulator &gt;">
+<area shape="rect" id="Node000001" title="Convenience wrapper for the numbered sigc::signal3 template." alt="" coords="5,255,227,324"/>
+<area shape="rect" id="Node000002" href="$classsigc_1_1signal3.html" title=" " alt="" coords="27,152,205,207"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="119,221,119,254,113,254,113,221"/>
+<area shape="rect" id="Node000003" href="$structsigc_1_1signal__base.html" title="Base class for the sigc::signal# templates." alt="" coords="49,79,183,104"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="119,118,119,152,113,152,113,118"/>
+<area shape="rect" id="Node000004" href="$structsigc_1_1trackable.html" title="Base class for objects with auto&#45;disconnection." alt="" coords="58,5,174,31"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="119,44,119,79,113,79,113,44"/>
+</map>

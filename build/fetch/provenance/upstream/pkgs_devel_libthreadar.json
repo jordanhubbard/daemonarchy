@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libthreadar-1.6.1.tar.gz",
+ "version": "1.6.1",
+ "license": "LGPL3",
+ "origin": "devel/libthreadar",
+ "package": "//pkgs/devel/libthreadar",
+ "tarball_sha256": "467709320c54215ac8829ef48e856d890caa4f6a7831633d3992e0b5359f38d8",
+ "imported_patches": [],
+ "result_digest": "07b1d030fb49d4d55faab6d57f0fd40a039295fda796224c1a5288ca2bc7b622",
+ "dropped_build_files": []
+}

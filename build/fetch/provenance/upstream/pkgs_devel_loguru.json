@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/emilk/loguru/tar.gz/v2.2.0",
+ "version": "v2.2.0",
+ "license": "PD",
+ "origin": "devel/loguru",
+ "package": "//pkgs/devel/loguru",
+ "tarball_sha256": "519731aa253566048e89523343c39c46efa1c86b2ca1fb9df20343f8744b11ee",
+ "imported_patches": [],
+ "result_digest": "44dca8b2f050c8fca5ab5fde2299941d17f1618405d26226ce3e41da64a566a9",
+ "dropped_build_files": []
+}

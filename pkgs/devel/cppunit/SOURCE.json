@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/cppunit-1.15.1.tar.gz",
+ "sha256": "89c5c6665337f56fd2db36bc3805a5619709d51fb136e51937072f63fcc717a7",
+ "strip_prefix": "cppunit-1.15.1",
+ "version": "1.15.1",
+ "license": "LGPL21",
+ "origin": "devel/cppunit",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-doc_Makefile.in"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "4db4c4e32432172b44e52e56779782acdcda87d072a741214ec450df9304af81",
+ "dropped_files": [
+  "examples/simple/.gitignore"
+ ]
+}

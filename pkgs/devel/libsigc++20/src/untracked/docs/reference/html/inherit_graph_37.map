@@ -1,0 +1,119 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" href="$structsigc_1_1trackable.html" title="Base class for objects with auto&#45;disconnection." alt="" coords="5,1757,121,1783"/>
+<area shape="rect" id="Node000001" href="$structsigc_1_1signal__base.html" title="Base class for the sigc::signal# templates." alt="" coords="169,1757,303,1783"/>
+<area shape="poly" id="edge115_Node000000_Node000001" title=" " alt="" coords="135,1767,169,1767,169,1773,135,1773"/>
+<area shape="rect" id="Node000002" href="$classsigc_1_1signal0.html" title=" " alt="" coords="383,62,559,102"/>
+<area shape="poly" id="edge116_Node000001_Node000002" title=" " alt="" coords="235,1743,246,1440,269,953,285,701,303,476,324,300,336,239,348,200,367,169,390,141,438,100,442,104,394,145,371,172,353,202,341,241,329,301,308,476,290,702,274,954,251,1441,241,1743"/>
+<area shape="rect" id="Node000005" href="$classsigc_1_1signal0.html" title=" " alt="" coords="383,213,559,253"/>
+<area shape="poly" id="edge119_Node000001_Node000005" title=" " alt="" coords="234,1743,234,1490,238,1296,245,1081,258,861,279,654,292,561,308,478,327,407,348,350,367,320,390,292,438,251,442,255,394,296,371,323,353,352,332,409,314,480,298,562,284,655,264,861,250,1081,243,1296,240,1490,240,1743"/>
+<area shape="rect" id="Node000008" href="$classsigc_1_1signal1.html" title=" " alt="" coords="383,363,559,403"/>
+<area shape="poly" id="edge122_Node000001_Node000008" title=" " alt="" coords="235,1744,239,1517,254,1157,268,965,288,783,314,629,330,566,348,516,368,481,392,450,442,402,446,406,396,453,372,484,353,518,335,568,320,630,293,784,274,965,259,1158,244,1517,240,1744"/>
+<area shape="rect" id="Node000011" href="$classsigc_1_1signal1.html" title=" " alt="" coords="377,529,566,569"/>
+<area shape="poly" id="edge125_Node000001_Node000011" title=" " alt="" coords="235,1744,240,1541,257,1225,271,1056,291,898,316,764,331,710,348,666,367,636,390,608,438,567,442,571,394,612,371,639,353,669,336,712,321,765,296,899,276,1057,262,1225,246,1541,240,1744"/>
+<area shape="rect" id="Node000014" href="$classsigc_1_1signal2.html" title=" " alt="" coords="383,679,559,719"/>
+<area shape="poly" id="edge128_Node000001_Node000014" title=" " alt="" coords="236,1743,245,1568,265,1301,280,1160,299,1027,321,914,348,832,368,797,393,765,443,717,446,721,397,769,373,800,353,834,327,916,304,1028,286,1160,271,1302,250,1569,241,1744"/>
+<area shape="rect" id="Node000017" href="$classsigc_1_1signal2.html" title=" " alt="" coords="351,845,592,885"/>
+<area shape="poly" id="edge131_Node000001_Node000017" title=" " alt="" coords="236,1744,246,1592,267,1366,282,1247,301,1136,323,1042,348,974,367,946,390,921,436,883,440,887,393,925,371,949,353,977,328,1044,306,1137,288,1248,273,1366,252,1592,241,1744"/>
+<area shape="rect" id="Node000020" href="$classsigc_1_1signal3.html" title=" " alt="" coords="382,988,561,1043"/>
+<area shape="poly" id="edge134_Node000001_Node000020" title=" " alt="" coords="234,1744,236,1642,250,1488,264,1401,285,1312,312,1223,348,1139,366,1110,388,1084,433,1041,436,1045,392,1087,371,1114,353,1142,317,1225,290,1313,269,1402,256,1489,242,1642,239,1744"/>
+<area shape="rect" id="Node000023" href="$classsigc_1_1signal3.html" title=" " alt="" coords="382,1153,561,1208"/>
+<area shape="poly" id="edge137_Node000001_Node000023" title=" " alt="" coords="236,1744,245,1665,263,1554,278,1491,296,1427,320,1364,348,1305,367,1276,389,1250,433,1206,437,1210,393,1253,371,1279,353,1307,325,1366,302,1429,283,1493,268,1555,250,1666,242,1744"/>
+<area shape="rect" id="Node000026" href="$classsigc_1_1signal4.html" title=" " alt="" coords="382,1319,561,1373"/>
+<area shape="poly" id="edge140_Node000001_Node000026" title=" " alt="" coords="242,1743,281,1627,311,1555,348,1485,394,1422,440,1372,444,1375,398,1425,353,1487,316,1557,286,1629,247,1744"/>
+<area shape="rect" id="Node000029" href="$classsigc_1_1signal4.html" title=" " alt="" coords="377,1499,566,1553"/>
+<area shape="poly" id="edge143_Node000001_Node000029" title=" " alt="" coords="243,1743,258,1705,281,1659,311,1612,349,1571,378,1551,381,1556,352,1575,315,1615,285,1662,263,1707,248,1745"/>
+<area shape="rect" id="Node000032" href="$classsigc_1_1signal5.html" title=" " alt="" coords="382,1585,561,1640"/>
+<area shape="poly" id="edge146_Node000001_Node000032" title=" " alt="" coords="252,1745,293,1696,320,1671,349,1649,381,1633,383,1638,352,1654,323,1675,297,1700,256,1748"/>
+<area shape="rect" id="Node000035" href="$classsigc_1_1signal5.html" title=" " alt="" coords="351,1664,592,1719"/>
+<area shape="poly" id="edge149_Node000001_Node000035" title=" " alt="" coords="284,1750,350,1727,384,1716,385,1721,352,1733,286,1755"/>
+<area shape="rect" id="Node000038" href="$classsigc_1_1signal6.html" title=" " alt="" coords="365,1743,578,1797"/>
+<area shape="poly" id="edge152_Node000001_Node000038" title=" " alt="" coords="316,1767,365,1767,365,1773,316,1773"/>
+<area shape="rect" id="Node000041" href="$classsigc_1_1signal6.html" title=" " alt="" coords="382,1822,561,1891"/>
+<area shape="poly" id="edge155_Node000001_Node000041" title=" " alt="" coords="285,1785,383,1821,381,1826,283,1790"/>
+<area shape="rect" id="Node000044" href="$classsigc_1_1signal7.html" title=" " alt="" coords="383,1916,559,1971"/>
+<area shape="poly" id="edge158_Node000001_Node000044" title=" " alt="" coords="254,1793,294,1847,322,1876,352,1901,384,1918,382,1923,349,1906,318,1880,290,1851,250,1796"/>
+<area shape="rect" id="Node000045" href="$classsigc_1_1signal7.html" title=" " alt="" coords="377,1995,566,2065"/>
+<area shape="poly" id="edge159_Node000001_Node000045" title=" " alt="" coords="247,1795,261,1835,283,1885,314,1935,352,1980,378,1998,375,2002,349,1984,309,1939,279,1887,256,1837,242,1797"/>
+<area shape="rect" id="Node000048" href="$classsigc_1_1signal7.html" title=" " alt="" coords="382,2089,561,2158"/>
+<area shape="poly" id="edge162_Node000001_Node000048" title=" " alt="" coords="243,1796,252,1853,271,1928,285,1967,303,2006,326,2042,352,2075,383,2097,380,2101,349,2079,321,2045,299,2008,280,1969,266,1929,246,1854,237,1797"/>
+<area shape="rect" id="Node000050" href="$classsigc_1_1signal0.html" title="Signal declaration." alt="" coords="383,2182,559,2222"/>
+<area shape="poly" id="edge164_Node000001_Node000050" title=" " alt="" coords="239,1796,242,1870,256,1970,270,2024,290,2076,317,2125,353,2168,367,2179,384,2188,382,2192,364,2184,349,2172,313,2128,285,2078,265,2025,251,1971,236,1870,234,1797"/>
+<area shape="rect" id="Node000051" href="$classsigc_1_1signal1.html" title="Signal declaration." alt="" coords="377,2246,566,2286"/>
+<area shape="poly" id="edge165_Node000001_Node000051" title=" " alt="" coords="243,1796,256,1893,279,2024,294,2090,311,2150,331,2199,353,2232,378,2250,375,2254,349,2236,326,2202,306,2152,288,2091,273,2025,250,1894,238,1797"/>
+<area shape="rect" id="Node000052" href="$classsigc_1_1signal2.html" title="Signal declaration." alt="" coords="351,2310,592,2350"/>
+<area shape="poly" id="edge166_Node000001_Node000052" title=" " alt="" coords="242,1796,253,1904,274,2055,289,2131,307,2201,328,2258,353,2296,367,2308,363,2312,349,2300,324,2260,302,2203,284,2133,269,2056,248,1905,237,1796"/>
+<area shape="rect" id="Node000053" href="$classsigc_1_1signal3.html" title="Signal declaration." alt="" coords="382,2375,561,2429"/>
+<area shape="poly" id="edge167_Node000001_Node000053" title=" " alt="" coords="242,1796,251,1916,272,2085,286,2172,305,2251,327,2316,339,2341,353,2360,367,2373,383,2382,380,2387,363,2377,349,2364,335,2344,322,2318,300,2252,281,2173,266,2086,246,1916,236,1797"/>
+<area shape="rect" id="Node000054" href="$classsigc_1_1signal4.html" title="Signal declaration." alt="" coords="377,2453,566,2508"/>
+<area shape="poly" id="edge168_Node000001_Node000054" title=" " alt="" coords="241,1796,248,1930,267,2123,281,2222,300,2313,324,2388,338,2417,353,2439,378,2459,375,2463,349,2442,333,2420,319,2390,295,2314,276,2223,261,2123,243,1930,236,1796"/>
+<area shape="rect" id="Node000055" href="$classsigc_1_1signal5.html" title="Signal declaration." alt="" coords="351,2532,592,2587"/>
+<area shape="poly" id="edge169_Node000001_Node000055" title=" " alt="" coords="240,1797,246,1944,262,2160,277,2272,296,2375,321,2460,336,2493,353,2518,366,2530,362,2534,349,2521,331,2495,316,2462,291,2376,271,2273,257,2161,240,1944,235,1797"/>
+<area shape="rect" id="Node000056" href="$classsigc_1_1signal6.html" title="Signal declaration." alt="" coords="382,2611,561,2681"/>
+<area shape="poly" id="edge170_Node000001_Node000056" title=" " alt="" coords="240,1796,244,1957,259,2196,274,2321,293,2436,319,2531,335,2568,353,2596,367,2610,383,2621,380,2625,363,2614,349,2600,330,2570,314,2533,288,2437,268,2321,254,2197,239,1957,235,1796"/>
+<area shape="rect" id="Node000057" href="$classsigc_1_1signal7.html" title="Signal declaration." alt="" coords="377,2705,566,2774"/>
+<area shape="poly" id="edge171_Node000001_Node000057" title=" " alt="" coords="240,1797,241,1974,246,2102,254,2241,268,2381,288,2510,316,2617,333,2659,353,2691,378,2713,375,2717,349,2694,328,2661,311,2619,283,2511,262,2382,249,2242,240,2102,236,1974,234,1797"/>
+<area shape="rect" id="Node000003" href="$classsigc_1_1signal_3_01T__return_07_08_4.html" title="This specialization allows use of the sigc::signal&lt;R(Args...)&gt; syntax." alt="" coords="685,5,870,31"/>
+<area shape="poly" id="edge117_Node000002_Node000003" title=" " alt="" coords="565,56,639,39,699,28,700,33,641,45,566,61"/>
+<area shape="rect" id="Node000004" href="$classsigc_1_1signal_3_01T__return_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::signal0 template." alt="" coords="693,55,861,109"/>
+<area shape="poly" id="edge118_Node000002_Node000004" title=" " alt="" coords="573,79,693,79,693,85,573,85"/>
+<area shape="rect" id="Node000006" href="$classsigc_1_1signal_3_01T__return_07_08_4_1_1accumulated.html" title="Convenience wrapper for the numbered sigc::signal0 template." alt="" coords="647,134,908,174"/>
+<area shape="poly" id="edge120_Node000005_Node000006" title=" " alt="" coords="554,206,639,183,688,171,689,177,641,189,556,212"/>
+<area shape="rect" id="Node000007" href="$classsigc_1_1signal_3_01T__return_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4_1_1accumulated.html" title="Convenience wrapper for the numbered sigc::signal0 template." alt="" coords="691,198,864,267"/>
+<area shape="poly" id="edge121_Node000005_Node000007" title=" " alt="" coords="573,230,691,230,691,235,573,235"/>
+<area shape="rect" id="Node000009" href="$classsigc_1_1signal_3_01T__return_07T__arg1_08_4.html" title="This specialization allows use of the sigc::signal&lt;R(Args...)&gt; syntax." alt="" coords="695,291,859,331"/>
+<area shape="poly" id="edge123_Node000008_Node000009" title=" " alt="" coords="569,357,639,341,694,328,696,333,641,346,570,363"/>
+<area shape="rect" id="Node000010" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::signal1 template." alt="" coords="693,356,861,411"/>
+<area shape="poly" id="edge124_Node000008_Node000010" title=" " alt="" coords="573,381,693,381,693,386,573,386"/>
+<area shape="rect" id="Node000012" href="$classsigc_1_1signal_3_01T__return_07T__arg1_08_4_1_1accumulated.html" title="Convenience wrapper for the numbered sigc::signal1 template." alt="" coords="688,435,867,489"/>
+<area shape="poly" id="edge126_Node000011_Node000012" title=" " alt="" coords="555,522,687,485,688,490,557,527"/>
+<area shape="rect" id="Node000013" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4_1_1accumulated.html" title="Convenience wrapper for the numbered sigc::signal1 template." alt="" coords="679,514,876,583"/>
+<area shape="poly" id="edge127_Node000011_Node000013" title=" " alt="" coords="580,546,679,546,679,551,580,551"/>
+<area shape="rect" id="Node000015" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_08_4.html" title="This specialization allows use of the sigc::signal&lt;R(Args...)&gt; syntax." alt="" coords="695,607,859,647"/>
+<area shape="poly" id="edge129_Node000014_Node000015" title=" " alt="" coords="569,673,639,657,694,644,696,649,641,662,570,679"/>
+<area shape="rect" id="Node000016" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01T__arg2_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::signal2 template." alt="" coords="693,672,861,727"/>
+<area shape="poly" id="edge130_Node000014_Node000016" title=" " alt="" coords="573,697,693,697,693,702,573,702"/>
+<area shape="rect" id="Node000018" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_08_4_1_1accumulated.html" title="Convenience wrapper for the numbered sigc::signal2 template." alt="" coords="662,751,893,805"/>
+<area shape="poly" id="edge132_Node000017_Node000018" title=" " alt="" coords="556,838,679,803,681,808,557,843"/>
+<area shape="rect" id="Node000019" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01T__arg2_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4_1_1accumulated.html" title="Convenience wrapper for the numbered sigc::signal2 template." alt="" coords="661,830,893,899"/>
+<area shape="poly" id="edge133_Node000017_Node000019" title=" " alt="" coords="606,862,661,862,661,867,606,867"/>
+<area shape="rect" id="Node000021" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_00_01T__arg3_08_4.html" title="This specialization allows use of the sigc::signal&lt;R(Args...)&gt; syntax." alt="" coords="682,923,873,963"/>
+<area shape="poly" id="edge135_Node000020_Node000021" title=" " alt="" coords="574,988,639,973,690,961,691,966,641,978,575,994"/>
+<area shape="rect" id="Node000022" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::signal3 template." alt="" coords="688,988,867,1043"/>
+<area shape="poly" id="edge136_Node000020_Node000022" title=" " alt="" coords="575,1013,688,1013,688,1018,575,1018"/>
+<area shape="rect" id="Node000024" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_00_01T__arg3_08_4_1_1accumulated.html" title="Convenience wrapper for the numbered sigc::signal3 template." alt="" coords="652,1067,903,1121"/>
+<area shape="poly" id="edge138_Node000023_Node000024" title=" " alt="" coords="573,1149,679,1119,681,1124,574,1154"/>
+<area shape="rect" id="Node000025" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01nil_00_01nil_00_01852c349c390cefa04662a850d84c0a94.html" title="Convenience wrapper for the numbered sigc::signal3 template." alt="" coords="667,1146,888,1215"/>
+<area shape="poly" id="edge139_Node000023_Node000025" title=" " alt="" coords="574,1178,667,1178,667,1183,574,1183"/>
+<area shape="rect" id="Node000027" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_08_4.html" title="This specialization allows use of the sigc::signal&lt;R(Args...)&gt; syntax." alt="" coords="688,1240,867,1295"/>
+<area shape="poly" id="edge141_Node000026_Node000027" title=" " alt="" coords="573,1317,687,1288,688,1293,575,1322"/>
+<area shape="rect" id="Node000028" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::signal4 template." alt="" coords="688,1319,867,1373"/>
+<area shape="poly" id="edge142_Node000026_Node000028" title=" " alt="" coords="575,1343,688,1343,688,1349,575,1349"/>
+<area shape="rect" id="Node000030" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_08_4_1_1accumulated.html" title="Convenience wrapper for the numbered sigc::signal4 template." alt="" coords="683,1398,872,1467"/>
+<area shape="poly" id="edge144_Node000029_Node000030" title=" " alt="" coords="574,1492,682,1459,683,1464,576,1497"/>
+<area shape="rect" id="Node000031" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01nil_0d729ce48b1328d982e0ee754652fed04.html" title="Convenience wrapper for the numbered sigc::signal4 template." alt="" coords="657,1491,897,1561"/>
+<area shape="poly" id="edge145_Node000029_Node000031" title=" " alt="" coords="579,1523,657,1523,657,1529,579,1529"/>
+<area shape="rect" id="Node000033" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arg5_08_4.html" title="This specialization allows use of the sigc::signal&lt;R(Args...)&gt; syntax." alt="" coords="688,1585,867,1640"/>
+<area shape="poly" id="edge147_Node000032_Node000033" title=" " alt="" coords="575,1610,688,1610,688,1615,575,1615"/>
+<area shape="rect" id="Node000034" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arg5_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::signal5 template." alt="" coords="685,1664,870,1719"/>
+<area shape="poly" id="edge148_Node000032_Node000034" title=" " alt="" coords="574,1636,685,1665,684,1670,573,1641"/>
+<area shape="rect" id="Node000036" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arg5_08_4_1_1accumulated.html" title="Convenience wrapper for the numbered sigc::signal5 template." alt="" coords="662,1743,893,1813"/>
+<area shape="poly" id="edge150_Node000035_Node000036" title=" " alt="" coords="582,1720,662,1743,661,1748,581,1725"/>
+<area shape="rect" id="Node000037" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arcf6cb51783c363bfae7c4a91d9685109.html" title="Convenience wrapper for the numbered sigc::signal5 template." alt="" coords="650,1837,905,1906"/>
+<area shape="poly" id="edge151_Node000035_Node000037" title=" " alt="" coords="590,1725,594,1728,612,1752,619,1777,625,1800,642,1823,657,1834,654,1838,638,1827,620,1802,614,1778,607,1755,590,1732,586,1729"/>
+<area shape="rect" id="Node000039" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arg5_00_01T__arg6_08_4.html" title="This specialization allows use of the sigc::signal&lt;R(Args...)&gt; syntax." alt="" coords="682,1931,873,1985"/>
+<area shape="poly" id="edge153_Node000038_Node000039" title=" " alt="" coords="588,1803,594,1808,606,1822,613,1836,618,1864,624,1891,630,1903,642,1916,661,1930,683,1940,681,1944,658,1934,638,1920,626,1906,619,1892,613,1865,608,1838,601,1825,590,1812,585,1807"/>
+<area shape="rect" id="Node000040" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arg5_00_01T__arg6_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::signal6 template." alt="" coords="671,2009,884,2064"/>
+<area shape="poly" id="edge154_Node000038_Node000040" title=" " alt="" coords="590,1804,594,1808,611,1832,618,1857,618,1904,617,1927,618,1950,626,1972,642,1995,672,2016,669,2020,638,1999,621,1975,613,1951,611,1927,613,1904,613,1857,606,1835,590,1812,586,1808"/>
+<area shape="rect" id="Node000042" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arg5_dace8c5b03b250e13cd615dbc3de0ac4.html" title="Convenience wrapper for the numbered sigc::signal6 template." alt="" coords="652,2089,903,2158"/>
+<area shape="poly" id="edge156_Node000041_Node000042" title=" " alt="" coords="574,1885,594,1902,610,1924,617,1946,618,1990,620,2032,627,2052,642,2074,656,2086,653,2090,638,2077,622,2055,614,2033,613,1990,612,1947,605,1926,590,1905,571,1889"/>
+<area shape="rect" id="Node000043" href="$classsigc_1_1signal_3_01T__return_00_01T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__are33def4d0c1a12dcbfd220489302db67.html" title="Convenience wrapper for the numbered sigc::signal6 template." alt="" coords="640,2182,915,2251"/>
+<area shape="poly" id="edge157_Node000041_Node000043" title=" " alt="" coords="575,1884,594,1902,615,1937,623,1971,623,2005,618,2038,613,2070,613,2103,621,2135,642,2168,654,2180,651,2184,638,2172,616,2137,608,2103,608,2070,613,2037,617,2004,618,1972,610,1939,590,1905,571,1888"/>
+<area shape="rect" id="Node000046" href="$classsigc_1_1signal_1_1accumulated.html" title="Convenience wrapper for the numbered sigc::signal# templates." alt="" coords="677,2276,877,2360"/>
+<area shape="poly" id="edge160_Node000045_Node000046" title=" " alt="" coords="579,2062,594,2075,610,2099,618,2123,619,2170,619,2216,626,2238,642,2262,659,2277,679,2289,676,2294,656,2281,638,2265,622,2241,614,2216,613,2170,613,2124,606,2102,590,2078,576,2066"/>
+<area shape="rect" id="Node000047" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arg5_e94644748df11174db4187c0801a1d95.html" title="Convenience wrapper for the numbered sigc::signal# templates." alt="" coords="677,2384,878,2468"/>
+<area shape="poly" id="edge161_Node000045_Node000047" title=" " alt="" coords="580,2061,594,2075,617,2114,626,2151,625,2188,619,2224,613,2260,612,2296,620,2332,642,2370,658,2385,678,2398,675,2403,655,2390,638,2373,615,2334,607,2296,608,2260,614,2223,619,2188,620,2152,612,2116,590,2078,576,2065"/>
+<area shape="rect" id="Node000049" href="$classsigc_1_1signal_3_01T__return_07T__arg1_00_01T__arg2_00_01T__arg3_00_01T__arg4_00_01T__arg5_00_01T__arg6_00_01T__arg7_08_4.html" title="This specialization allows use of the sigc::signal&lt;R(Args...)&gt; syntax." alt="" coords="688,2493,867,2562"/>
+<area shape="poly" id="edge163_Node000048_Node000049" title=" " alt="" coords="574,2150,594,2168,618,2209,626,2249,625,2288,618,2326,611,2363,610,2401,618,2439,642,2478,663,2496,689,2509,687,2514,660,2501,638,2481,614,2441,605,2401,606,2363,613,2325,619,2287,621,2249,613,2211,590,2172,571,2154"/>
+<area shape="rect" id="Node000058" href="$classsigc_1_1signal.html" title="Convenience wrapper for the numbered sigc::signal# templates." alt="" coords="688,2705,867,2774"/>
+<area shape="poly" id="edge172_Node000057_Node000058" title=" " alt="" coords="579,2737,687,2737,687,2742,579,2742"/>
+</map>

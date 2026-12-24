@@ -1,0 +1,19 @@
+{
+ "url": "https://codeload.github.com/google/snappy/tar.gz/1.3.1",
+ "version": "1.3.1",
+ "license": "BSD3CLAUSE",
+ "origin": "archivers/snappy",
+ "package": "//pkgs/archivers/snappy",
+ "tarball_sha256": "893f708a0bf4b5529d555ffcee390e940e932fcf90261f682604475a76cd0247",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-snappy-internal.h"
+ ],
+ "result_digest": "1a80cef37c5fd370ede6d83ad97728ecf71765e5df4e2b9179a4998508e2314c",
+ "dropped_build_files": [
+  ".bazelrc",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "WORKSPACE"
+ ]
+}

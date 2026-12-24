@@ -1,0 +1,21 @@
+<map id="sigc::track_obj_functor1&lt; T_functor, T_obj1 &gt;" name="sigc::track_obj_functor1&lt; T_functor, T_obj1 &gt;">
+<area shape="rect" id="Node000001" title="track_obj_functor1 wraps a functor and stores a reference to a trackable object." alt="" coords="624,196,801,236"/>
+<area shape="rect" id="Node000005" href="$classsigc_1_1track__obj__functor2.html" title="track_obj_functor2 wraps a functor and stores 2 references to trackable objects." alt="" coords="855,5,1069,45"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="731,182,779,118,811,84,848,55,871,43,873,48,851,60,815,88,783,121,735,185"/>
+<area shape="rect" id="Node000006" href="$classsigc_1_1track__obj__functor3.html" title="track_obj_functor3 wraps a functor and stores 3 references to trackable objects." alt="" coords="873,70,1051,125"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="754,186,799,159,848,134,875,122,877,127,850,138,801,164,757,191"/>
+<area shape="rect" id="Node000007" href="$classsigc_1_1track__obj__functor4.html" title="track_obj_functor4 wraps a functor and stores 4 references to trackable objects." alt="" coords="873,149,1051,203"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="814,197,873,188,874,193,815,202"/>
+<area shape="rect" id="Node000008" href="$classsigc_1_1track__obj__functor5.html" title="track_obj_functor5 wraps a functor and stores 5 references to trackable objects." alt="" coords="849,227,1075,282"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="816,229,850,235,849,240,815,234"/>
+<area shape="rect" id="Node000009" href="$classsigc_1_1track__obj__functor6.html" title="track_obj_functor6 wraps a functor and stores 6 references to trackable objects." alt="" coords="873,307,1051,376"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="759,241,851,292,876,304,873,309,848,297,756,246"/>
+<area shape="rect" id="Node000010" href="$classsigc_1_1track__obj__functor7.html" title="track_obj_functor7 wraps a functor and stores 7 references to trackable objects." alt="" coords="873,400,1051,469"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="734,247,782,316,815,353,851,386,875,401,872,405,848,390,811,357,778,319,730,250"/>
+<area shape="rect" id="Node000002" href="$structsigc_1_1adapts.html" title="Base type for adaptors." alt="" coords="385,203,576,229"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="590,213,624,213,624,219,590,219"/>
+<area shape="rect" id="Node000003" href="$structsigc_1_1adaptor__base.html" title="A hint to the compiler." alt="" coords="193,203,337,229"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="351,213,385,213,385,219,351,219"/>
+<area shape="rect" id="Node000004" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="5,203,145,229"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="159,213,193,213,193,219,159,219"/>
+</map>

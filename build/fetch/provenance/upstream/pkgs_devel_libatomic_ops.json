@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libatomic_ops-7.10.0.tar.gz",
+ "version": "7.10.0",
+ "license": "BSD2CLAUSE GPLv2",
+ "origin": "devel/libatomic_ops",
+ "package": "//pkgs/devel/libatomic_ops",
+ "tarball_sha256": "0db3ebff755db170f65e74a64ec4511812e9ee3185c232eeffeacd274190dfb0",
+ "imported_patches": [],
+ "result_digest": "ca362e61283bc7b31c55b7c66923060b95a881df947096832d054d85ec212961",
+ "dropped_build_files": []
+}

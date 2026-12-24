@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/kacst_fonts_2.01.tar.bz2",
+ "version": "2.01",
+ "license": "GPLv2",
+ "origin": "arabic/kacst_fonts",
+ "package": "//pkgs/arabic/kacst_fonts",
+ "tarball_sha256": "fb372e530fd6f1179bf96eca3f1f65de47ce603a709d2f98cc4a10e619e732ac",
+ "imported_patches": [],
+ "result_digest": "5fa3f5b29122fd3e1280ca7a7af4f43619cf156815f7f91ae2861f4a0abd2194",
+ "dropped_build_files": []
+}

@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/valkey-io/libvalkey/tar.gz/0.5.0",
+ "sha256": "f70d254f751b98b5539f32bcf696e8cc8888b8d62f853d2cac7b532b3b5acdc7",
+ "strip_prefix": "libvalkey-0.5.0",
+ "version": "0.5.0",
+ "license": "BSD3CLAUSE",
+ "origin": "databases/libvalkey",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-Makefile"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "1ee9d21e0c82ff97c79f0c7eb9985905b2bd01a5fc8107a7eec751115e9888a0",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

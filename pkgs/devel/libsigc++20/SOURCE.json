@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libsigc++-2.12.2.tar.xz",
+ "sha256": "7d4cdf1e4332ebfee8085ad960075045e7763cb291b3ccf4744d7cbf08a22b75",
+ "strip_prefix": "libsigc++-2.12.2",
+ "version": "2.12.2",
+ "license": "LGPL21+",
+ "origin": "devel/libsigc++20",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-meson.build"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f2238a6badf880c3c2db918f1e6e39f96c42562c7ff09044d9c34dbd15035371"
+}

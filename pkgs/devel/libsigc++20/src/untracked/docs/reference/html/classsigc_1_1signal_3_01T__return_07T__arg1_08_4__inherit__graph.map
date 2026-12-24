@@ -1,0 +1,9 @@
+<map id="sigc::signal&lt; T_return(T_arg1)&gt;" name="sigc::signal&lt; T_return(T_arg1)&gt;">
+<area shape="rect" id="Node000001" title="This specialization allows use of the sigc::signal&lt;R(Args...)&gt; syntax." alt="" coords="11,240,175,280"/>
+<area shape="rect" id="Node000002" href="$classsigc_1_1signal1.html" title=" " alt="" coords="5,152,181,192"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="96,206,96,240,91,240,91,206"/>
+<area shape="rect" id="Node000003" href="$structsigc_1_1signal__base.html" title="Base class for the sigc::signal# templates." alt="" coords="27,79,160,104"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="96,118,96,152,91,152,91,118"/>
+<area shape="rect" id="Node000004" href="$structsigc_1_1trackable.html" title="Base class for objects with auto&#45;disconnection." alt="" coords="35,5,151,31"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="96,44,96,79,91,79,91,44"/>
+</map>

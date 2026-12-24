@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/msgpack/msgpack-c/tar.gz/cpp-9.0.0",
+ "sha256": "a72ff7471eb8adf8470a21aec33d70f184a20e215f167e2d4c38d56d9a377205",
+ "strip_prefix": "msgpack-c-cpp-9.0.0",
+ "version": "cpp-9.0.0",
+ "license": "BSL",
+ "origin": "devel/msgpack-cxx",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d4122a32098f81baec707ba73a630c5060d45527bd92c98d50466aeab2262113",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

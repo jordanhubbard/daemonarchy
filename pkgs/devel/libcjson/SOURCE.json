@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/DaveGamble/cJSON/tar.gz/fb16e5c",
+ "sha256": "91e3a52ec0400e1fae6e425ac0fe5255f87976b8718c8511869f11ea77dce184",
+ "strip_prefix": "cJSON-fb16e5c",
+ "version": "v1.7.19",
+ "license": "MIT",
+ "origin": "devel/libcjson",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "1770ed9544bece5329ec36133d2a12f0d9bed7ae97d99dfe0cab293059222126"
+}

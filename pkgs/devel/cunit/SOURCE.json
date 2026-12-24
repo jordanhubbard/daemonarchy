@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/CUnit-2.1-3.tar.bz2",
+ "sha256": "f5b29137f845bb08b77ec60584fdb728b4e58f1023e6f249a464efa49a40f214",
+ "strip_prefix": "CUnit-2.1-3",
+ "version": "2.1.3",
+ "license": "LGPL20",
+ "origin": "devel/cunit",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "926d366177c657a4c8ed6c2373e0167a0648f1003445544d93ff00f28d2d62f2"
+}
