@@ -337,7 +337,7 @@ def gc(farm_dir, cache, keep=2, min_age=1800, log=lambda m: None):
                     break
     trees.sort(reverse=True)
     for _, d in trees[keep:]:
-        shutil.rmtree(os.path.join(farm_dir, d), ignore_errors=True)
+        subprocess.run(["rm", "-rf", os.path.join(farm_dir, d)], capture_output=True)   # rm is far faster than walking millions of files in python
         log("removed tree " + d)
     used = set()
     for _, d in trees[:keep]:
