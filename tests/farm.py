@@ -126,6 +126,14 @@ class FarmTests(unittest.TestCase):
         finally:
             farm.local_commit, farm.changed_files = orig
 
+    def test_bazel_jobs_are_capped_by_memory(self):
+        prof = {"bazel": {"jobs": 8}}
+        self.assertEqual(farm.bazel_jobs({"jobs": 20, "mem_gib": 31}, prof), 15)    # 20 compile jobs on 31 GiB got the Bazel server killed
+        self.assertEqual(farm.bazel_jobs({"jobs": 6, "mem_gib": 11}, prof), 5)
+        self.assertEqual(farm.bazel_jobs({"jobs": 6, "mem_gib": 64}, prof), 6)      # plenty of memory: the CPU count rules
+        self.assertEqual(farm.bazel_jobs({}, prof), 8)                              # nothing known: the profile default
+        self.assertEqual(farm.bazel_jobs({"mem_gib": 1}, prof), 1)
+
     def test_dirs_expand_home(self):
         tree, out = farm.dirs({}, {"name": "a"}, "0123456789abcdef")
         self.assertEqual((tree, out), ("$HOME/bz/farm/0123456789ab", "$HOME/bz/farm-out"))
