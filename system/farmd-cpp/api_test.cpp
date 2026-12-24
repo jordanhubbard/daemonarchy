@@ -151,8 +151,17 @@ TEST(backpressure_503_with_retry_after_and_utilization) {
   CHECK(r.body.has("thresholds")); CHECK(r.body.has("backlog"));
 }
 
+TEST(backpressure_429_when_queued_per_running_reaches_the_nodes_capacity) {
+  Env e(true, Json(Json::Obj{{"backlog_ratio", Json(2.0)}})); e.util.set(0.9);   // busy, so nothing starts; capacity 2 queued per running task
+  CHECK_EQ(e.as("alice", "POST", "/v1/tasks", R"({"kind":"echo"})").status, 201);
+  CHECK_EQ(e.as("alice", "POST", "/v1/tasks", R"({"kind":"echo"})").status, 201);
+  Rsp r = e.as("alice", "POST", "/v1/tasks", R"({"kind":"echo"})");
+  CHECK_EQ(r.status, 429); CHECK_EQ(r.body.get("error").str(), std::string("backlog_full"));
+  CHECK(r.body.get("reason").str().find("capacity") != std::string::npos);
+}
+
 TEST(backpressure_429_backlog_full) {
-  Env e; e.util.set(0.9);
+  Env e(true, Json(Json::Obj{{"backlog_ratio", Json(1000.0)}})); e.util.set(0.9);   // the static cap is what is tested here
   for (int i = 0; i < 64; ++i) CHECK_EQ(e.as("alice", "POST", "/v1/tasks", R"({"kind":"echo"})").status, 201);
   Rsp r = e.as("alice", "POST", "/v1/tasks", R"({"kind":"echo"})");
   CHECK_EQ(r.status, 429); CHECK_EQ(r.body.get("error").str(), std::string("backlog_full")); CHECK_EQ(r.raw.headers["retry-after"], std::string("30"));
@@ -174,7 +183,7 @@ TEST(capability_schema) {
                         "utilization", "thresholds", "backlog", "update", "runner", "auth"})
     CHECK(cap.has(k));
   CHECK_EQ(cap.get("api_version").as_int(), 1LL);
-  CHECK_EQ(cap.get("resources").obj().size(), size_t(4)); CHECK_EQ(cap.get("utilization").obj().size(), size_t(4));
+  CHECK_EQ(cap.get("resources").obj().size(), size_t(4)); CHECK_EQ(cap.get("utilization").obj().size(), size_t(5));
   CHECK_EQ(cap.get("thresholds").get("run").as_double(), 0.8); CHECK_EQ(cap.get("thresholds").get("reject").as_double(), 0.95);
   CHECK_EQ(cap.get("auth").str(), std::string("token"));
   bool shell = false;

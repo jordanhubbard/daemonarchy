@@ -61,7 +61,7 @@ struct Config {
   std::string shutdown_tasks = "keep", artifact_base_url;
   bool enforce_auth = false, require_tls = false, allow_shell = false, log_json = true;
   SchedConfig sched;
-  std::vector<std::string> metrics{"cpu", "mem", "disk"};
+  std::vector<std::string> metrics{"cpu", "mem", "disk", "io"};
   Limits max, def;
   long long max_inputs_bytes = 1 << 20, lease_max_seconds = 86400;
   long long gc_max_age = 3 * 86400, gc_max_total = 32LL << 30, gc_interval = 300;

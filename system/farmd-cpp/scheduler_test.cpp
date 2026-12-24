@@ -156,3 +156,21 @@ TEST(json_roundtrip_and_errors) {
 }
 
 TEST_MAIN()
+
+TEST(a_node_refuses_work_at_its_own_queued_per_running_capacity) {
+  double now = 0, v = 0.9;   // busy enough that nothing starts, not busy enough to reject on utilization
+  Scheduler s(SchedConfig{0.8, 0.95, 100, 4, 7, 0}, [&] { Util u; u.max = v; return u; }, [&] { return now; }, [] { Totals t; t.cpus = 2; return t; });
+  CHECK(!s.admit(task(1)));
+  CHECK(!s.admit(task(2)));
+  auto r = s.admit(task(3));   // nothing runs: 2 queued per (at least) 1 running reaches the 2-CPU node's capacity
+  CHECK(r.has_value());
+  CHECK_EQ(r->code, std::string("backlog_full"));
+  CHECK_EQ(s.accepting(), std::string("reject"));
+  s.add_running(task(10)); s.add_running(task(11));   // two running: the node takes twice the queue
+  CHECK(!s.admit(task(4)));
+  CHECK(!s.admit(task(5)));
+  CHECK(s.admit(task(6)).has_value());
+  Scheduler big(SchedConfig{0.8, 0.95, 100, 4, 7, 0}, [&] { Util u; u.max = v; return u; }, [&] { return now; }, [] { Totals t; t.cpus = 16; return t; });
+  for (int i = 0; i < 16; ++i) CHECK(!big.admit(task(100 + i)));   // a bigger node says yes for longer: capacity is its own
+  CHECK(big.admit(task(200)).has_value());
+}

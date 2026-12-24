@@ -38,10 +38,10 @@ using TaskPtr = std::shared_ptr<Task>;
 
 // Utilization fractions in [0,1]; max is over the configured metrics.
 struct Util {
-  double cpu = 0, mem = 0, disk = 0, max = 0;
+  double cpu = 0, mem = 0, disk = 0, io = 0, max = 0;   // disk = space used, io = time the busiest disk spent busy
   Json to_json() const {
     Json o = Json::object();
-    o["cpu"] = cpu; o["mem"] = mem; o["disk"] = disk; o["max"] = max;
+    o["cpu"] = cpu; o["mem"] = mem; o["disk"] = disk; o["io"] = io; o["max"] = max;
     return o;
   }
 };
