@@ -8,6 +8,11 @@
 common:freebsd --repo_env=JAVA_HOME=/usr/local/openjdk21
 test:freebsd --test_env=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 test:freebsd --test_timeout=300,600,900,1200
+# The CPU of the worker, so that the shared remote cache keeps amd64 and aarch64 results apart (build/platforms/BUILD.bazel).
+build:freebsd-amd64 --config=freebsd
+build:freebsd-amd64 --host_platform=//build/platforms:freebsd_amd64
+build:freebsd-aarch64 --config=freebsd
+build:freebsd-aarch64 --host_platform=//build/platforms:freebsd_aarch64
 
 # Fleet: use a shared remote cache.  The address is a per-run choice, so pass it on the command
 # line: --config=fleet --remote_cache=http://HOST:PORT.  Only workers that built the same inputs

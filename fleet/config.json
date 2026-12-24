@@ -31,7 +31,11 @@
     "py312-mako",
     "py312-ply",
     "py312-pyyaml",
-    "py312-attrs"
+    "py312-attrs",
+    "texinfo",
+    "cweb",
+    "asciidoc",
+    "gmp"
   ],
   "clock": {
     "note": "aarch64 VMs drift (Mac sleep); an unsynchronised clock breaks cmake, meson and autotools builds (files newer than now). ntpd must run, with 'tinker panic 0' in /etc/ntp.conf so it keeps correcting after a large step.",

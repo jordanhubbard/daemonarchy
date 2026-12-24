@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ykpers-1.19.0.tar.gz",
+ "version": "1.19.0",
+ "license": "BSD2CLAUSE",
+ "origin": "security/ykpers",
+ "package": "//pkgs/security/ykpers",
+ "tarball_sha256": "2bc8afa16d495a486582bad916d16de1f67c0cce9bb0a35c3123376c2d609480",
+ "imported_patches": [
+  "patches/patch-09ea16d9.c",
+  "patches/patch-ykpers-json.c"
+ ],
+ "result_digest": "83de57d6e71629c5b33d1c933d231df63dce8a6be9ace69c9a8615dc6918bbdf",
+ "dropped_build_files": []
+}

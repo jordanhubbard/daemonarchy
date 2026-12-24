@@ -37,6 +37,10 @@ ECOSYSTEM = ("python", "perl5", "cargo", "go", "gnome", "qt", "kde", "ruby", "ge
              "node", "npm", "tcl", "tk", "fortran", "ocaml", "haskell", "dlang", "zig", "scons", "waf", "qmake", "sdl", "gl", "xorg", "gtk")
 
 
+# Packages that must stay old-style wrappers for now because the legacy port machinery depends on their :pkg target.
+NOT_NATIVE = {"devel/gmake": "build/ports/toolchain.bzl names //pkgs/devel/gmake:pkg as the build tool of every make-based port wrapper"}
+
+
 class Makefile:
     """The plain assignments of a port Makefile, in order, with conditional blocks left out."""
 
@@ -516,7 +520,7 @@ def build_text(port, system, dest, tree, manifest, dist, links=()):
     if missing:
         head += "# Dependencies not in the monorepo yet (the host provides them for now): %s\n" % " ".join(missing)
     pn = os.path.basename(dest)   # the label is //pkgs/<category>/<dir>, so the target is named after the directory
-    out = head + 'load("//build/rules:pkg.bzl", "upstream_build")\n\npackage(default_visibility = ["//visibility:public"])\n\nupstream_build(\n'
+    out = head + 'load("//build/nix:defs.bzl", "nix_pkg")\nload("//build/rules:pkg.bzl", "upstream_build")\n\npackage(default_visibility = ["//visibility:public"])\n\nupstream_build(\n'
     out += '    name = %s,\n    aliases = [%s],\n    build_system = %s,\n' % (json.dumps(pn), json.dumps(port.name if port.name != pn else pn), json.dumps(system))
     out += '    cmd = """\n%s\n""",\n' % port.recipe(system, dest, links).replace('\\', '\\\\')
     out += '    origin = %s,\n    owner = %s,\n    pname = %s,\n' % (json.dumps(port.origin), json.dumps(pn), json.dumps(pn))
@@ -524,6 +528,8 @@ def build_text(port, system, dest, tree, manifest, dist, links=()):
     if deps:
         out += '    deps = [%s],\n' % ", ".join(json.dumps(d) for d in deps)
     out += ')\n'
+    # The Nix package of this component: Bazel emits it from the staged tree (build/nix/defs.bzl).
+    out += '\nnix_pkg(\n    name = %s,\n    pkg = ":%s",\n)\n' % (json.dumps(pn + "_nix"), pn)
     return out, deps, missing
 
 
@@ -591,6 +597,8 @@ def drop_symlinks(src):
 
 
 def convert(origin, args, manifest):
+    if origin in NOT_NATIVE:
+        return {"origin": origin, "status": "manual", "reason": NOT_NATIVE[origin]}
     port = Port(origin, args.ports)
     system, why = port.build_system()
     if getattr(args, "system", None):

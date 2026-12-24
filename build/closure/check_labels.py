@@ -72,6 +72,17 @@ def main():
         new = LABEL.sub(sub, text)
         if a.fix and new != text:
             open(os.path.join(a.tree, own, "BUILD.bazel"), "w", encoding="utf-8").write(new)
+    # The legacy port machinery names tool packages in .bzl files (build/ports/toolchain.bzl: //pkgs/devel/gmake:pkg for every make-based port).
+    # Converting such a package to a native one removes its :pkg target and breaks every wrapper that uses it, so check those references too.
+    for root, _dirs, files in os.walk(os.path.join(a.tree, "build")):
+        for fn in files:
+            if not fn.endswith(".bzl"):
+                continue
+            path = os.path.join(root, fn)
+            for m in LABEL.finditer(open(path, encoding="utf-8", errors="replace").read()):
+                p, n = m.group(1), m.group(2)
+                if p in pk and n == "pkg" and not defines(p, "pkg"):
+                    unresolved.append((os.path.relpath(path, a.tree), m.group(0)))
     if a.fix:  # report what is left after the rewrite
         pk = scan(a.tree)
         unresolved = []

@@ -1,0 +1,27 @@
+# One Bazel platform per CPU architecture of the FreeBSD workers (MONO-001, cache correctness).
+#
+# Rules that run host tools (upstream_build, kernel modules, the legacy port builds, the sysroot) have no CPU in their action key: the key is
+# the command, the environment and the content of the inputs.  An arm64 and an amd64 build of the same package therefore share one entry of
+# the shared remote cache, and whichever uploaded first is served to the other CPU: a build then links against a library of the wrong
+# architecture ("libjson-c.so is incompatible with /usr/lib/crti.o").  Bazel puts the execution platform, with its exec_properties, into the
+# remote action, so naming the CPU here gives each architecture its own cache entries.  Select with --config=freebsd-amd64 or
+# --config=freebsd-aarch64 (see .bazelrc); the farm driver does it from each worker's ABI.
+package(default_visibility = ["//visibility:public"])
+
+platform(
+    name = "freebsd_amd64",
+    constraint_values = [
+        "@platforms//os:freebsd",
+        "@platforms//cpu:x86_64",
+    ],
+    exec_properties = {"daemonarchy.cpu": "amd64"},
+)
+
+platform(
+    name = "freebsd_aarch64",
+    constraint_values = [
+        "@platforms//os:freebsd",
+        "@platforms//cpu:aarch64",
+    ],
+    exec_properties = {"daemonarchy.cpu": "aarch64"},
+)
