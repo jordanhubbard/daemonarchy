@@ -295,3 +295,20 @@ Commit `ccb148619ac3`, `topup`, the S3-backed cache, four workers, 0.85 h of wal
 `macdaemon` 0 (163 s, 93%), `yowza` 0 (3,047 s, 72%, the arm64 share on one VM), `freebsd` 1 (448 s, 96%): the same `crypto.ko` link that run 9 hit, now explained: that worker alone had no
 `/bin/bash`. Two driver mistakes on the way, both caught by the first minutes of the run and both fixed by tests: `--local_ram_resources` does not exist in Bazel 9.
 
+## The world build passes on the farm (2026-12-24)
+
+After the `/bin/bash` link, `farm.py run --mode topup --farmd-only` from `main` on the farm workers with the shared Bazel cache and its S3 tier in the loop:
+
+| run | commit | worker | targets / actions | wall | remote hits | exit |
+|---|---|---|---|---|---|---|
+| 10 | `ccb148619ac3` | `msibsd` (amd64) | 34,298 actions | 100 s | 89% | 0 |
+| 10 | `ccb148619ac3` | `macdaemon` (amd64) | 32,617 actions | 163 s | 93% | 0 |
+| 10 | `ccb148619ac3` | `yowza` (aarch64, the whole aarch64 list on one VM) | 45,154 actions | 3,047 s | 72% | 0 |
+| 10b | `23517bdd5d68` | `freebsd` (amd64, the whole amd64 list: 2,592 targets) | 45,498 actions | 2,260 s | 71% | 0 |
+
+Every share exits 0, including the kernel and its modules (`crypto.ko` linked on the worker that had no `/bin/bash`). The cache evidence: bazel-remote's disk tier holds 16.6 GiB in 1.59 million files and
+its S3 tier (bucket `bazel-cache` on the object store) held over 705,000 objects when counted mid-way (a later full listing timed out); every upload went through both. The o13y scraper recorded 890
+scrapes of the four workers and the cache over run 10 (`~/.local/share/farm-o13y/world10-*`), and the fleet page showed per-worker storage, disk I/O and the fleet totals throughout.
+
+Not in these runs: `cxw`, `cxw2` and `lyf` (their host paths were down or flapping all day), and a pass on the arm64 workers beyond `yowza`. The `farm.py` failover and the rolling restarts are in the sections above.
+
