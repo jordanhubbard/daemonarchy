@@ -42,6 +42,7 @@ class Cluster:
 
     def __init__(self, cfg):
         self.fc = cfg.get("farmctl", "farmctl")
+        self.last_error = ""
 
     def _run(self, w, *args):
         return subprocess.run([self.fc, "--endpoint", w["farmd"], "--json"] + list(args), capture_output=True, text=True)
@@ -63,6 +64,9 @@ class Cluster:
                            capture_output=True, text=True)
         if r.returncode in (3,):
             return "refused"
+        if r.returncode == 1 and "bad_request" in r.stderr:   # the farmd said the request itself is wrong: no other worker will take it either
+            self.last_error = r.stderr.strip()
+            return "error"
         if r.returncode != 0:
             return None
         lines = r.stdout.strip().splitlines()
@@ -88,6 +92,18 @@ def slots(w, gib_per_server=6):
     if w.get("mem_gib"):
         return max(1, int(w["mem_gib"] / gib_per_server))
     return 2
+
+
+def cut(targets, count, max_bytes=2800):
+    """Chunks of at most `count` targets and, because farmd refuses an argument over about 4 KB and the build script carries the labels, at most `max_bytes` of labels."""
+    out, cur, size = [], [], 0
+    for t in targets:
+        if cur and (len(cur) >= count or size + len(t) + 1 > max_bytes):
+            out.append(cur); cur, size = [], 0
+        cur.append(t); size += len(t) + 1
+    if cur:
+        out.append(cur)
+    return out
 
 
 def build_script(cfg, farm, w, c12, label, idx, abi, targets):
@@ -116,7 +132,8 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
     by_abi = collections.defaultdict(list)
     for w in cfg["workers"]:
         by_abi[w["abi"]].append(w)
-    chunks = [Chunk(i, abi, targets[j:j + chunk]) for abi in abis for i, j in enumerate(range(0, len(targets), chunk))]
+    groups = cut(targets, chunk)
+    chunks = [Chunk(i, abi, g) for abi in abis for i, g in enumerate(groups)]
     queue = collections.deque(chunks)
     running = []
     away = {}
@@ -166,6 +183,12 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
             w = cands[0][1]
             c.attempt += 1
             tid = cluster.submit(w, "%s-%s-%s-%d-a%d" % (label, c12, c.abi, c.idx, c.attempt), 28800, build_script(cfg, farm, w, c12, label, c.idx, c.abi, c.targets))
+            if tid == "error":
+                c.attempt -= 1
+                c.state, c.failed = "failed", ["(farmd rejected the submission: %s)" % cluster.last_error[:80]]
+                log("chunk %d/%s cannot be submitted: %s" % (c.idx, c.abi, cluster.last_error[:120]))
+                queue.remove(c)
+                continue
             if tid in (None, "refused"):
                 c.attempt -= 1
                 continue

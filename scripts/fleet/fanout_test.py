@@ -145,6 +145,24 @@ class Tests(unittest.TestCase):
         chunks, _ = self.go(c, cl)
         self.assertTrue(all(ch.state == "built" for ch in chunks))
 
+    def test_chunks_are_cut_by_size_so_a_script_stays_under_the_farmd_argument_limit(self):
+        targets = ["//pkgs/some/long/category/name%03d:name%03d" % (i, i) for i in range(400)]
+        chunks = fo.cut(targets, 100)
+        self.assertTrue(all(len(" ".join(c)) <= 2800 for c in chunks))
+        self.assertEqual(sum(chunks, []), targets)          # nothing lost or repeated
+        self.assertTrue(all(len(c) <= 100 for c in chunks))
+        self.assertGreater(len(chunks), 4)                    # the size cap, not the count, decided here
+        self.assertEqual(fo.cut(["//a:a"], 100), [["//a:a"]])
+
+    def test_a_request_farmd_calls_bad_fails_the_chunk_loudly_instead_of_waiting_for_ever(self):
+        c = cfg(("a1", "amd64"),)
+        cl = Fake({"a1": 5})
+        cl.last_error = "farmctl: 400 bad_request: args must be a list of strings"
+        cl.submit = lambda w, key, wall, script: "error"
+        chunks, _ = self.go(c, cl, rounds=10)
+        self.assertTrue(all(ch.state == "failed" for ch in chunks))
+        self.assertIn("rejected", chunks[0].failed[0])
+
     def test_a_worker_takes_only_as_many_chunks_at_once_as_its_memory_holds(self):
         w1 = {"name": "small", "abi": "amd64", "farmd": "x", "mem_gib": 8}     # 8 GiB: one Bazel server
         w2 = {"name": "big", "abi": "amd64", "farmd": "x", "mem_gib": 31}      # 31 GiB: five
