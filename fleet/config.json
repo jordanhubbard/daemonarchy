@@ -35,7 +35,8 @@
     "texinfo",
     "cweb",
     "asciidoc",
-    "gmp"
+    "gmp",
+    "patchelf"
   ],
   "clock": {
     "note": "aarch64 VMs drift (Mac sleep); an unsynchronised clock breaks cmake, meson and autotools builds (files newer than now). ntpd must run, with 'tinker panic 0' in /etc/ntp.conf so it keeps correcting after a large step.",

@@ -263,3 +263,19 @@ Run 8 was a `fill` (every action rebuilt and uploaded, so S3 writes at scale: th
 - **`lyf`**: its VM stayed up; the path through its host (a laptop) came and went. The host is reachable by ssh, which is how a VM there can be inspected and restarted.
 - **Nix packages**: every generated port carries a `nix_pkg` target. With per-architecture configs the rerun was in progress when this was written; the earlier mixed-cache run built 115 of 131 on amd64 and 117 of 131 on aarch64, the rest failing on the cache mix and on six port-specific issues (aws-c-cal, aws-checksums, liba52, libshout, libyubikey, tpm2-tss on amd64; tiff, tpm2-tss on aarch64).
 
+## Nix packages of the generated ports, per architecture (2026-12-24)
+
+Every generated port has a `nix_pkg` target. With the per-CPU execution platform, the worker profile installed everywhere, the source tree distributed as shards, and one
+slot per CPU (the Nix build queued in 130 chunks of four across five workers), the result is **130 of 130 Nix packages built on aarch64 and 129 of 130 on amd64**
+(`libshout` fails on amd64 with `strcasestr` undeclared; it builds on aarch64).
+
+What the Nix step found that the plain build did not:
+
+- **Build-tree RUNPATH.** Libraries and programs linked against a dependency's stage directory carry `bazel-out/.../<dep>.stage/usr/lib` in their RUNPATH, which the Nix packager
+  (`build/nix/stage.py`) rejects. The generated recipes now strip build-tree entries after install (`patchelf`, in the worker profile).
+- **Memory is a capacity too.** Six concurrent Bazel servers on a 12 GB VM were killed ("Server terminated abruptly"); at three slots they ran. A node's admission has to account for
+  the memory a task will use, not only CPUs and the pressure it measures after the fact.
+- **A submission must depend on its sync.** Chunks sent to workers that did not yet have the commit failed with "no such directory"; the product's submit has to place the tree first.
+- The arm64 VMs had no route to the LAN, so my chunk submitter's hard-coded cache address meant they built without the shared cache; the farm driver uses each worker's own `cache_url`
+  (through the host), and the prototype now does too.
+

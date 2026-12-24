@@ -41,6 +41,12 @@ find . -name aclocal.m4 -exec touch {} +; sleep 1; find . -name configure -exec 
 "$GM" -j"${JOBS:-4}" MAKEINFO=true TEXI2DVI=true TEXI2PDF=true A2X=true   >make.log 2>&1 || { tail -40 make.log; exit 1; }
 "$GM" install-strip DESTDIR="$OUT" MAKEINFO=true TEXI2DVI=true TEXI2PDF=true A2X=true  >install.log 2>&1 || { tail -40 install.log; exit 1; }
 find "$OUT" -name '*.la' -delete
+if command -v patchelf >/dev/null 2>&1; then
+  find "$OUT" -type f \\( -perm -u+x -o -name "*.so*" \\) | while read -r f; do
+    rp="$(patchelf --print-rpath "$f" 2>/dev/null || true)"
+    case "$rp" in *bazel-out/*) new="$(printf "%s" "$rp" | tr ":" "\\n" | grep -v "bazel-out/" | paste -sd: - || true)"; chmod u+w "$f"; if [ -n "$new" ]; then patchelf --set-rpath "$new" "$f"; else patchelf --remove-rpath "$f"; fi ;; esac
+  done
+fi
 find "$OUT" -type d -empty -delete 2>/dev/null || true
 if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi
 if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi

@@ -443,6 +443,14 @@ class Port:
             W += [hooks[n] for n in ("post-build", "pre-install") if n in hooks]
             W += step("do-install", ['"$GM" %s PREFIX=/usr DESTDIR="$OUT" %s >install.log 2>&1 || { tail -40 install.log; exit 1; }' % (install_target, margs)])
         W += [hooks["post-install"]] if "post-install" in hooks else []
+        # a library or program linked against a dependency's stage directory carries that build-tree path in its RUNPATH, which the Nix packager rejects
+        # (build/nix/stage.py check_runpaths): remove those entries, keep the others
+        W += ['if command -v patchelf >/dev/null 2>&1; then',
+              '  find "$OUT" -type f \\( -perm -u+x -o -name "*.so*" \\) | while read -r f; do',
+              '    rp="$(patchelf --print-rpath "$f" 2>/dev/null || true)"',
+              '    case "$rp" in *bazel-out/*) new="$(printf "%s" "$rp" | tr ":" "\\n" | grep -v "bazel-out/" | paste -sd: - || true)"; chmod u+w "$f"; if [ -n "$new" ]; then patchelf --set-rpath "$new" "$f"; else patchelf --remove-rpath "$f"; fi ;; esac',
+              '  done',
+              'fi']
         W += ['find "$OUT" -type d -empty -delete 2>/dev/null || true',
               'if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi',
               'if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi']
