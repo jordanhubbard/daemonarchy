@@ -18,14 +18,16 @@ COMPONENTS = [
         "files": {"//pkgs/devel/gh-bc:bc": "usr/bin:555"},
         "links": ["usr/bin/dc:usr/bin/bc"],
     },
-    # usr.bin/bmake/Makefile.inc: PROG=make, LINKS=${BINDIR}/make ${BINDIR}/bmake, MLINKS=${MAN} b${MAN}; MK_GEN_MAN is off, so make.1 is
-    # contrib/bmake/make.1 as it stands.
+    # usr.bin/bmake/Makefile.inc: installed as /usr/bin/bmake (and bmake.1) so third-party builds that invoke bmake directly have it,
+    # while /usr/bin/make is unambiguously owned by //pkgs/core/shims (the C++ make shim over Bazel and farmd).
     {
         "dir": "usr.bin/bmake",
         "files": {"//pkgs/devel/bmake:make": "usr/bin:555"},
         "man": ["//pkgs/toolchain/bmake:make.1"],
-        "mlinks": ["make.1 bmake.1"],
-        "links": ["usr/bin/bmake:usr/bin/make"],
+        "renames": {
+            "make": "bmake",
+            "make.1": "bmake.1",
+        },
     },
     # usr.sbin/virtual_oss: SUBDIR=virtual_oss_cmd virtual_oss virtual_bt_speaker, one PROG and MAN=${PROG}.8 in each.
     {

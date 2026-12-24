@@ -21,13 +21,6 @@ std::string norm_root(std::string r) {
   return r == "/" ? std::string() : r;
 }
 
-std::string quote_json(const std::string &s) {
-  Json j;
-  j.type = Json::String;
-  j.s = s;
-  return j.canonical();
-}
-
 Json jstr(const std::string &s) { Json j; j.type = Json::String; j.s = s; return j; }
 Json jnum(int64_t n) { Json j; j.type = Json::Int; j.i = n; return j; }
 
@@ -218,6 +211,114 @@ int pkg_info(const PkgOptions &o, const std::string &name) {
     fprintf(f, "  download %s, installed %s\n", size_text(app->size).c_str(), size_text(app->installed_size).c_str());
   }
   if (inst) fprintf(f, "  installed %s%s\n", inst->version.c_str(), app && app->set != inst->set ? " (the catalog has another version)" : "");
+  return kOk;
+}
+
+int pkg_files(const PkgOptions &o, const std::string &name, bool quiet) {
+  std::string root = norm_root(o.root);
+  int cur = current_generation(root);
+  if (cur <= 0) { fprintf(err_of(o), "pkg: %s: no generation installed\n", name.c_str()); return kFailed; }
+  Generation g = read_generation(root, cur);
+  const GenSet *found = nullptr;
+  std::set<std::string> base_owned;
+  for (size_t idx = 0; idx < g.sets.size(); idx++) {
+    const auto &s = g.sets[idx];
+    std::string nv = s.version.empty() ? s.name : (s.name + "-" + s.version);
+    if (s.name == name || nv == name) {
+      found = &s;
+      break;
+    }
+    if (idx == 0) {
+      for (const auto &b : s.bases) base_owned.insert(b);
+    }
+  }
+  if (!found) { fprintf(err_of(o), "pkg: No package(s) matching %s\n", name.c_str()); return kFailed; }
+  std::string store_dir = (root.empty() ? "" : root) + "/nix/store";
+  std::set<std::string> paths;
+  for (const auto &b : found->bases) {
+    if (found != &g.sets[0] && base_owned.count(b)) continue;
+    for (const auto &e : package_entries(store_dir, b)) {
+      if (e.kind == 'f' || e.kind == 'h' || e.kind == 's') paths.insert("/" + e.dest);
+    }
+  }
+  FILE *f = out_of(o);
+  if (!quiet) {
+    std::string label = found->version.empty() ? found->name : (found->name + "-" + found->version);
+    fprintf(f, "%s:\n", label.c_str());
+  }
+  for (const auto &p : paths) fprintf(f, quiet ? "%s\n" : "\t%s\n", p.c_str());
+  return kOk;
+}
+
+int pkg_which(const PkgOptions &o, const std::string &query_path, bool quiet) {
+  std::string root = norm_root(o.root);
+  std::string rel = query_path;
+  if (!root.empty() && rel.rfind(root + "/", 0) == 0) rel.erase(0, root.size() + 1);
+  while (!rel.empty() && rel[0] == '/') rel.erase(0, 1);
+  if (rel.empty()) return kUsage;
+
+  std::map<std::string, std::string> base_to_pkg;
+  int cur = current_generation(root);
+  Generation g;
+  if (cur > 0) {
+    g = read_generation(root, cur);
+    for (const auto &s : g.sets) {
+      std::string label = s.name.empty() ? "" : (s.version.empty() ? s.name : s.name + "-" + s.version);
+      if (label.empty()) continue;
+      for (const auto &b : s.bases) base_to_pkg[b] = label;
+    }
+  }
+
+  std::string owner_base;
+  Records rec = read_records(root);
+  for (const auto &r : rec.files) {
+    if (r.dest == rel) { owner_base = r.base; break; }
+  }
+  if (owner_base.empty() && cur > 0) {
+    std::string store_dir = (root.empty() ? "" : root) + "/nix/store";
+    for (const auto &b : g.paths()) {
+      try {
+        for (const auto &e : package_entries(store_dir, b)) {
+          if ((e.kind == 'f' || e.kind == 'h' || e.kind == 's') && e.dest == rel) { owner_base = b; break; }
+        }
+      } catch (const std::exception &) {}
+      if (!owner_base.empty()) break;
+    }
+  }
+  if (owner_base.empty()) {
+    if (!quiet) fprintf(err_of(o), "/%s was not found in the database\n", rel.c_str());
+    return kFailed;
+  }
+  std::string pkg = base_to_pkg.count(owner_base) ? base_to_pkg[owner_base]
+                    : (is_store_name(owner_base) ? owner_base.substr(33) : owner_base);
+  if (quiet) fprintf(out_of(o), "%s\n", pkg.c_str());
+  else fprintf(out_of(o), "/%s was installed by package %s\n", rel.c_str(), pkg.c_str());
+  return kOk;
+}
+
+int pkg_stats(const PkgOptions &o) {
+  std::string root = norm_root(o.root);
+  int cur = current_generation(root);
+  std::vector<int> nums = generation_numbers(root);
+  std::vector<Installed> have = installed_in(root);
+  Records rec = read_records(root);
+  size_t store_paths = 0;
+  if (cur > 0) store_paths = read_generation(root, cur).paths().size();
+  if (o.json) {
+    Json j; j.type = Json::Object;
+    j.set("current_generation", jnum(cur));
+    j.set("generations", jnum((int64_t)nums.size()));
+    j.set("store_paths", jnum((int64_t)store_paths));
+    j.set("installed_apps", jnum((int64_t)have.size()));
+    j.set("tracked_files", jnum((int64_t)rec.files.size()));
+    fprintf(out_of(o), "%s\n", j.canonical().c_str());
+    return kOk;
+  }
+  FILE *f = out_of(o);
+  fprintf(f, "Current generation:      %d (of %zu)\n", cur, nums.size());
+  fprintf(f, "Active Nix store paths:  %zu\n", store_paths);
+  fprintf(f, "Installed applications:  %zu\n", have.size());
+  fprintf(f, "Tracked system files:    %zu\n", rec.files.size());
   return kOk;
 }
 

@@ -1,9 +1,67 @@
 # Hacking on Daemonarchy
 
-> **1.6.x only (2026-12-23):** the 1.6 image tooling was retired from `main` and exists only on `release/1.6.x`: `build-iso.sh`, `live-post.sh`,
+Latest published release: **1.6.2** ([`release/current.json`](release/current.json)). The `release/1.6.x` branches maintain the published 1.6 series; `main` is the development branch for upcoming **Daemonarchy 1.7**, which unifies the entire OS, kernel, desktop and ports into this single monorepo built with **Bazel**, packaged as signed **Nix / `DIST-001`** closures (`dnix`), and orchestrated by **`farmd`**.
+
+---
+
+## Developing on `main` (upcoming 1.7 monorepo architecture)
+
+### 1. One repository, one build graph, one execution daemon
+
+In the 1.7 development tree on `main`, the historical five-repository split (`daemonarchy-src`, `daemonarchy-ports`, `daemonarchy-desktop`, `omarchy-freebsd`, `daemonarchy`), Makefile world builds and `poudriere` package jails are completely replaced by four small, tightly integrated layers:
+
+1. **Unified Monorepo (`/opt/daemonarchy`):**
+   - `pkgs/<category>/<name>/` — every base utility, library (`pkgs/libc/*`), kernel (`pkgs/kernel/core`), driver (`pkgs/drivers-*/*`) and third-party port (`pkgs/ftp/curl`, `pkgs/x11-wm/hyprland`, ...) lives under one Bazel workspace (`MODULE.bazel`).
+   - `build/` — hermetic FreeBSD C/C++ sysroot & toolchain rules (`build/cc/`, `build/rules/`), Nix component & world index rules (`build/nix/`), closure manifests (`build/closure/`), and the content-addressed `DIST-001` chunk packer (`build/dist/`).
+   - `profiles/` — declarative distribution manifests (`base.manifest.json`, `desktop.manifest.json`).
+   - `system/` — Daemonarchy's native C++ services and UI (`system/farmd-cpp`, `system/visual`, `system/installer-ui`, `system/extensions`).
+2. **Sharded Build & Execution Service (`farmd` + Bazel):**
+   - Every planned 1.7 host runs `farmd` (`//system/farmd-cpp:farmd`) as a "farm of one" on `/var/run/farmd/farmd.sock`, scaling out to a multi-host gossip mesh with epoch-fenced failover, self-measured disk/CPU backpressure and S3/HTTP remote build caching (`scripts/fleet/farm.py`).
+3. **Zero-Python Signed Nix Package & Install Engine (`dnix` + `daemonarchy-install`):**
+   - Built components emit `NixPkgInfo` (`DT_NEEDED`/`DT_SONAME` ELF closure edges + `install-manifest` mode/owner rows) and pack directly into zstd-compressed FastCDC chunks (`DIST-001`).
+   - At install and upgrade time, `dnix` (`//pkgs/sysutils/daemonarchy-pkg/dnix`) verifies Ed25519 signatures up front, fetches chunks over persistent HTTP/1.1 keep-alive pools in parallel across CPU cores, populates `/nix/store` (on its own ZFS dataset outside boot environments), and atomically switches `/nix/var/nix/profiles/system-N-link` generations.
+4. **Programming Language Discipline:**
+   - **Shipped runtime base:** C/C++ (`C++17`/`C++20`) + small embedded Lua 5.4 (`flua` / `lua54_a`) + minimal POSIX `rc.d` glue. Python, Go, Rust and OpenJDK are **not** in the base runtime closure.
+   - **Build hosts only:** Starlark (Bazel 9 + JDK 21) and standard-library Python 3 (`build/`, `scripts/`, `tests/`), plus hermetic Go/Rust/Zig toolchains fetched by Bazel strictly when compiling third-party ports written in those languages.
+
+### 2. Essential planned 1.7 commands (native workflow vs FreeBSD shims)
+
+New users can still `cd /usr/src` or `cd /usr/ports` and run `make` and `pkg` — both are thin C++ shims ([full reference](docs/make-pkg-shims.md)) that translate straight into the native commands below:
+
+| Task | Native planned 1.7 command (recommended) | Thin compatibility shim equivalent |
+| --- | --- | --- |
+| Build full base world | `bazel build --config=freebsd-amd64 //:world` | `cd /usr/src && make -j8 buildworld` |
+| Build kernel & modules | `bazel build --config=freebsd-amd64 //pkgs/kernel/core:kernel` | `cd /usr/src && make buildkernel` |
+| Build & test one component | `bazel test --config=freebsd-amd64 //pkgs/core/ls:all` | `cd /usr/src/bin/ls && make all test` |
+| Build one third-party port | `bazel build --config=freebsd-amd64 //pkgs/ftp/curl:curl` | `cd /usr/ports/ftp/curl && make package` |
+| Build `DIST-001` base/desktop sets | `bazel build --config=freebsd-amd64 //build/nix/world:base_set //build/nix/world:desktop_set` | — |
+| Search / install / upgrade packages | `daemonarchy-pkg search <q>` / `daemonarchy-pkg install <app>` / `daemonarchy-pkg upgrade` | `pkg search <q>` / `pkg install <app>` / `pkg upgrade` |
+| Inspect or roll back OS generation | `daemonarchy-pkg generations` / `daemonarchy-pkg rollback` | `pkg generations` / `pkg rollback` |
+| Garbage-collect `/nix/store` | `daemonarchy-pkg gc --keep 3` | `pkg autoremove` or `pkg clean` |
+| Inspect local/mesh build jobs | `farmctl status` / `farmctl task list` / `farmctl task logs -f <id>` | `make attach [id]` |
+| Run sharded multi-worker farm build | `python3 scripts/fleet/farm.py fleet/farm.local.json run HEAD --mode topup` | — |
+| Rebuild `/usr/src` & `/usr/ports` views | `/usr/libexec/daemonarchy/mkviews --root /opt/daemonarchy --src /usr/src --ports /usr/ports` | — |
+
+### 3. Fast portable verification checks (any macOS, Linux or FreeBSD host)
+
+```sh
+python3 tests/docs-lifecycle.py -v
+python3 tests/docs-release-sync.py -v
+python3 tests/version-sync.py -v
+python3 tests/farm.py -v
+python3 build/closure/check_targets.py --tree .
+sh tools/mkviews/mkviews_test.sh
+```
+
+---
+
+## Maintaining `1.6.x` (`release/1.6.x` historical reference)
+
+<!-- release-sync: history -->
+> **1.6.x branch note (2026-12-23):** the 1.6 image tooling was retired from `main` and exists only on `release/1.6.x`: `build-iso.sh`, `live-post.sh`,
 > `pkg-repo.sh`, `origins.sh`, `test-qemu.sh`, `test-bhyve.sh`, `overlay/`, `native/`, `keys/`, the release-graph scripts and their tests (list:
-> `build/cutover/retire-at-cutover.tsv`). Sections below that describe building, staging or testing the 1.6 images with those files, or
-> `.github/workflows/release-14-controls.yml`, apply to that branch. The procedure for the next release is Bazel and farmd; see `docs/roadmap/`.
+> `build/cutover/retire-at-cutover.tsv`). Sections below describe building, staging and qualifying the 1.6 series on `release/1.6.x`.
+<!-- /release-sync -->
 
 This is the guide for people who want to change Daemonarchy, build it themselves, or test and release what they built. [README.md](README.md) says what Daemonarchy is and what is the same as FreeBSD; this page assumes you have read the "Is it still FreeBSD?" section there and want your hands on the source.
 

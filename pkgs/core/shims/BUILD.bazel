@@ -4,15 +4,20 @@ load("//build/rules:pkg.bzl", "daemonarchy_pkg")
 
 package(default_visibility = ["//visibility:public"])
 
-# First real Daemonarchy component packaged through the unified monorepo Nix pipeline: the 1.7 end-user `make` shim (see
-# docs/make-pkg-shims.md). `pkg` is no longer here: it is daemonarchy-pkg (//pkgs/sysutils/daemonarchy-pkg/dnix, `usr/bin/pkg` in //:world),
-# which changes the system only as a dinst-pkg job on the host's farmd. The old Nix shell shim (overlay-1.7/usr/sbin/pkg) is not packaged:
-# /usr/sbin comes before /usr/bin in root's PATH and it would shadow the real one.
+# Unified 1.7 FreeBSD compatibility shims (docs/make-pkg-shims.md):
+# - /usr/bin/make: the C++ make shim (//system/farmd-cpp:make), understanding both /opt/daemonarchy and the /usr/src + /usr/ports views.
+#   (FreeBSD bmake is installed separately at /usr/bin/bmake by usr_bin_bmake so there is no path conflict or parallel make implementation.)
+# - /usr/libexec/daemonarchy/mkviews: the C++ view builder (//tools/mkviews:mkviews) that populates /usr/src and /usr/ports.
+# - /usr/bin/pkg is daemonarchy-pkg (//pkgs/sysutils/daemonarchy-pkg/dnix, in //:world).
 daemonarchy_pkg(
     name = "shims_pkg",
-    aliases = ["make"],
+    aliases = [
+        "make",
+        "mkviews",
+    ],
     files = {
-        "//system/farmd-cpp:make": "usr/bin:0555",   # the C++ make shim: every step is a job on the host's farmd
+        "//system/farmd-cpp:make": "usr/bin:0555",
+        "//tools/mkviews:mkviews": "usr/libexec/daemonarchy:0555",
     },
     origin = "pkgs/core/shims",
     owner = "package-engine",
@@ -30,10 +35,12 @@ nix_pkg(
     }),
 )
 
-# The make shim as an installable tree, for the image end-to-end set (pkgs/core/farmd:farmd_set): `make` is a farmd client.
 nix_install(
     name = "shims_install",
-    files = {"//system/farmd-cpp:make": "usr/local/bin:0555"},   # not usr/bin: the e2e base set is made from a host that still has its own make, and two packages may not own a path
+    files = {
+        "//system/farmd-cpp:make": "usr/bin:0555",
+        "//tools/mkviews:mkviews": "usr/libexec/daemonarchy:0555",
+    },
     pname = "system-shims-make",
     system = select({
         "@platforms//cpu:aarch64": "aarch64-freebsd",
