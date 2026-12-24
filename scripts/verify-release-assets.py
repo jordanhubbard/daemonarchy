@@ -115,7 +115,7 @@ def board_assets(record):
     return [board_asset(record["version"], board) for board in boards]
 
 
-# Profile images: the installer image of a non-default profile (IMAGE_PROFILE in build-iso.sh), named with its
+# Profile images: the installer image of a non-default profile (an image profile), named with its
 # profile word, one per architecture of the record. The daemonarchy-base image begins with 1.6.2.
 PROFILES = {"base": (1, 6, 2)}
 

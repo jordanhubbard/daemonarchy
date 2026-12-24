@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-2-Clause
-// Ports of the non-terminal parts of tests/installer-extensions.py: the menu's catalog from a signed feed, downloads,
+// Ports of the non-terminal parts of the former tests/installer-extensions.py (1.6.x only): the menu's catalog from a signed feed, downloads,
 // refusals, offline behaviour, the menu scene, sound datagrams and the command line without a terminal.
 #include <arpa/inet.h>
 #include <netinet/in.h>

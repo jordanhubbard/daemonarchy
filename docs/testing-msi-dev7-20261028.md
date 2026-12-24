@@ -12,7 +12,7 @@ dev7 carries a kernel that leaves vga0 out at identify time. It is a
 hardware experiment image, not a qualified 1.4 release. dev6 was never
 built; this is the next image after dev5.
 
-The [bounded qualification record](../native/hwtrace/dev7/qualification.json)
+The bounded qualification record (on `release/1.6.x`)
 binds the image, the sources, the queue and the retained VM evidence digests.
 
 ## Kernel change

@@ -2,5 +2,5 @@
 ROWS = [
     "deskutils/pueue|4.0.5||x",
     "deskutils/py-send2trash|2.2.0||x",
-    "deskutils/py-vobject|0.9.6.1_3|devel/py-python-dateutil,devel/py-pytz,devel/py-six|x",
+    "deskutils/py-vobject|0.9.6.1_3||x",
 ]

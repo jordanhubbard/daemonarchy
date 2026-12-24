@@ -41,8 +41,6 @@ CURRENT_STATE = (
     "docs/architecture/*.md",
     "components/**/*.md",
     "secureboot/**/*.md",
-    "overlay/**/*.md",
-    "overlay/**/*.txt",
 )
 
 # Records that keep the versions they describe. Each entry says why.
@@ -320,7 +318,7 @@ class ShippedImageData(unittest.TestCase):
     def test_default_checkout_catalogue_is_the_current_feed(self):
         current = load_current()
         catalogue = json.loads(
-            (ROOT / "overlay/usr/local/share/daemonarchy-installer/checkouts.json").read_text())
+            (ROOT / "release/checkouts.json").read_text())
         self.assertEqual(
             catalogue["repository_url"],
             f"https://github.com/jordanhubbard/daemonarchy/releases/download/{current['checkout_feed']}",

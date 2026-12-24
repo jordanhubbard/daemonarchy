@@ -23,7 +23,7 @@ of either project. Users can deepen the history explicitly.
 | Ports | `6fb491f4c73a49b71b4843bbe2fd267953a59bc1` | `jordanhubbard/freebsd-ports`, `daemonarchy-1.1-iso` | 221.4 MiB |
 | Source | `a52c50b4b7c2652954ef1bd34710a4b1fc8ef391` | `freebsd/freebsd-src`, `main` | 680.3 MiB |
 
-The [catalogue](../overlay/usr/local/share/daemonarchy-installer/checkouts.json)
+The catalogue (on `release/1.6.x`)
 records exact package names, payload checksums, byte counts and space allowances.
 The ports checkout uses a local `omarchy` branch tracking the published image
 integration branch. The source checkout matches the October 5 image kernel,

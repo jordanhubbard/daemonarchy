@@ -1,6 +1,6 @@
 #!/bin/sh
 # nix-set-export.sh EXPR OUTDIR ROOT-ATTR... : write the Nix package set that the installer's nix backend reads
-# (overlay/usr/local/libexec/daemonarchy-installer/nix-install, docs/nix-installer.md).
+# (the nix backend of the installer, docs/nix-installer.md).
 #
 # EXPR is a Nix file whose value is an attribute set of packages (the daemonarchy-src //nix:world output, world.nix).
 # Each ROOT-ATTR is an attribute to install; the set holds its whole closure (nix-support/requires and the store

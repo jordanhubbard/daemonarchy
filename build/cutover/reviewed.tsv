@@ -1,0 +1,27 @@
+# Files outside the retire set that a person read and found to name a retiring path only as the same word or as a path inside another
+# product's tree, not as this repository's tree. retire_cutover.py --check does not count them.
+file	path	why
+tests/remote-worker.sh	keys	a mock "keys" directory of a fake sshd
+tests/freebsd-tools/tools/notescheck/notescheck.py	keys	imported FreeBSD test tool; the word is not a path here
+scripts/key-windows/boot-full-run.sh	overlay	paths inside the previous product tree ($OLDPRODUCT/overlay/...) that the signing window compares
+scripts/key-windows/boot-resign-run.sh	overlay	paths inside the previous product tree ($P/overlay/...) that the signing window re-signs
+system/installer-ui/charm.cc	overlay	the word in a comment about a drawing layer
+scripts/fill-release.py	scripts/package-feed-stage.py	prose in held release tooling; revisited with release/
+build/closure/closure.py	native	a Python variable
+build/deps/measure_wrappers.py	native	the ecosystem label native/other
+build/ports/fetch.bzl	native	a Python variable
+scripts/key-windows/key-windows.env.example	keys	a path inside the previous product tree
+tests/run-test.sh	overlay	the word in a comment about the runfiles layout
+components/compatibility/acceptance.md	tests/	the 1.6 acceptance record cites the tests that proved it; they exist on release/1.6.x (history, like docs/); revisited with litai adoption
+components/desktop/acceptance.md	tests/	the 1.6 acceptance record cites the tests that proved it; they exist on release/1.6.x (history, like docs/); revisited with litai adoption
+components/diagnostics/acceptance.md	tests/	the 1.6 acceptance record cites the tests that proved it; they exist on release/1.6.x (history, like docs/); revisited with litai adoption
+components/installer/acceptance.md	tests/	the 1.6 acceptance record cites the tests that proved it; they exist on release/1.6.x (history, like docs/); revisited with litai adoption
+components/release/acceptance.md	tests/	the 1.6 acceptance record cites the tests that proved it; they exist on release/1.6.x (history, like docs/); revisited with litai adoption
+components/updates/acceptance.md	tests/	the 1.6 acceptance record cites the tests that proved it; they exist on release/1.6.x (history, like docs/); revisited with litai adoption
+build/tests/test_measure_wrappers.py	native	the ecosystem label native/other
+HACKING.md	*	describes the 1.6.x procedure, marked as such at the top; rewritten when the 1.7 procedure is written
+PROJECT.md	*	describes the 1.6.x procedure, marked as such at the top; rewritten when the 1.7 procedure is written
+licenses/README.md	*	describes the 1.6.x procedure, marked as such at the top; rewritten when the 1.7 procedure is written
+.claude/skills/fleet-workers/SKILL.md	*	names test-qemu.sh only as the harness on release/1.6.x, said so in the text
+components/release/acceptance.md	*	1.6 release acceptance record; the scripts it cites exist on release/1.6.x
+system/extensions/extensions_test.cpp	*	comment says "the former tests/installer-extensions.py (1.6.x only)"

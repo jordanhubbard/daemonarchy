@@ -7,7 +7,7 @@ every RTC hardware access. On a UEFI boot it also leaves the RTC alone when
 the RTC's I/O ports cannot be allocated. It is a hardware experiment image,
 not a qualified 1.4 release. dev9 is reserved for live6.
 
-The [bounded qualification record](../native/hwtrace/dev10/qualification.json)
+The bounded qualification record (on `release/1.6.x`)
 binds the image, the sources, the queue, the dev8 hardware results and the
 retained VM evidence digests.
 

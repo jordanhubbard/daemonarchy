@@ -1,13 +1,13 @@
 # Trees retired in the single change that goes to release/1.7.x (operator, 2026-12-23: at the 1.7 cut-over, not before).
 # action: retire = removed by retire_cutover.py --apply; hold = stays until the operator decides. Evidence: docs/roadmap/toplevel-audit.md
 path	action	why
-components	retire	1.4 to 1.6 component identity records; 1.7 identity is pkgs/INDEX and the taxonomy map
+components	hold	literate-ai component records (build/tests and providers.bzl read them); held until litai adoption is redone on a green tree
 native	retire	1.4 release-graph and hwtrace qualification records
 keys	retire	pkg(8) repository public key; 1.7 has no pkg(8)
 overlay	retire	1.6 ISO payload
 scripts/aarch64-reroll	retire	1.3.1-era re-roll
 build-iso.sh	retire	poudriere ISO builder
-build-hwtrace-image.sh	retire	poudriere-era image builder
+build-hwtrace-image.sh	hold	hardware trace image builder: bring-up tooling, with tools/hwtrace
 live-post.sh	retire	poudriere-era image tooling
 origins.sh	retire	ports origin tooling for 1.6
 pkg-repo.sh	retire	pkg(8) repository builder
@@ -34,7 +34,7 @@ scripts/fill-release-1.4.1.py	retire	1.4 to 1.6 release machinery, no commit sin
 scripts/generate-gpu-ids.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/headless-rescue-rc.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/image-architecture.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
-scripts/import-apple-bcm4364-firmware.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/import-apple-bcm4364-firmware.py	hold	boot signing and firmware staging use it (secureboot/maintenance.py, key-windows boot windows)
 scripts/inspect-freebsd-graph.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/install-trace-baseline.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/install-trace-summary.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
@@ -55,14 +55,125 @@ scripts/package-reuse-inventory.py	retire	1.4 to 1.6 release machinery, no commi
 scripts/prepare-headless-rescue.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/recover-retained-package-inventory.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/release-check-1.3.1.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
-scripts/release-check-1.4.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/release-check-1.4.py	hold	the release gate named by literate.release.json; stays with release/
 scripts/release-input-graph.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/release-measurements.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/release-qa-plan.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
-scripts/resign-boot-bundle.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/resign-boot-bundle.sh	hold	called by the key-windows boot windows
 scripts/resolve-freebsd-dirdeps.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/scrub-install-log.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/signed-package-snapshot.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/start-build-vm.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/test-loader.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
 scripts/verified-artifact-cache.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+tests/apple-firmware-offline.sh	retire	test of a retired 1.6 tree or script
+tests/bios-boot-image.sh	retire	test of a retired 1.6 tree or script
+tests/boot-environment-mounts.sh	retire	test of a retired 1.6 tree or script
+tests/build-release-packages.sh	retire	test of a retired 1.6 tree or script
+tests/build-timing-record.py	retire	test of a retired 1.6 tree or script
+tests/checkout-feed-abi.sh	retire	test of a retired 1.6 tree or script
+tests/checkout-kernel-identity.sh	retire	test of a retired 1.6 tree or script
+tests/checkout-options.sh	retire	test of a retired 1.6 tree or script
+tests/checkout-packages.sh	retire	test of a retired 1.6 tree or script
+tests/clock-floor.sh	retire	test of a retired 1.6 tree or script
+tests/closure-feed-check.sh	retire	test of a retired 1.6 tree or script
+tests/console-font.sh	retire	test of a retired 1.6 tree or script
+tests/cuda-options.sh	retire	test of a retired 1.6 tree or script
+tests/cudalab-launcher.sh	retire	test of a retired 1.6 tree or script
+tests/disk-capacity.sh	retire	test of a retired 1.6 tree or script
+tests/disk-layout.sh	retire	test of a retired 1.6 tree or script
+tests/efi-boot-image.sh	retire	test of a retired 1.6 tree or script
+tests/efi-root.sh	retire	test of a retired 1.6 tree or script
+tests/enterprise-wifi-options.sh	retire	test of a retired 1.6 tree or script
+tests/feature-parity.py	retire	test of a retired 1.6 tree or script
+tests/fixtures/installer-progress/macbook-1.3.1-install-provenance.json	retire	test of a retired 1.6 tree or script
+tests/gpu-config.sh	retire	test of a retired 1.6 tree or script
+tests/gpu-desktop-packages.sh	retire	test of a retired 1.6 tree or script
+tests/graphics-startup.sh	retire	test of a retired 1.6 tree or script
+tests/headless-rescue.sh	retire	test of a retired 1.6 tree or script
+tests/image-architecture.sh	retire	test of a retired 1.6 tree or script
+tests/install-diagnostics.sh	retire	test of a retired 1.6 tree or script
+tests/install-failed.sh	retire	test of a retired 1.6 tree or script
+tests/install-integrity.sh	retire	test of a retired 1.6 tree or script
+tests/install-trace-baseline.py	retire	test of a retired 1.6 tree or script
+tests/install-trace.py	retire	test of a retired 1.6 tree or script
+tests/installed-boot-network.sh	retire	test of a retired 1.6 tree or script
+tests/installer-baseline-context.py	retire	test of a retired 1.6 tree or script
+tests/installer-charm.sh	retire	test of a retired 1.6 tree or script
+tests/installer-clock.sh	retire	test of a retired 1.6 tree or script
+tests/installer-extensions.py	retire	test of a retired 1.6 tree or script
+tests/installer-firmware-download-progress.sh	retire	test of a retired 1.6 tree or script
+tests/installer-firmware-network-order.sh	retire	test of a retired 1.6 tree or script
+tests/installer-hostname.sh	retire	test of a retired 1.6 tree or script
+tests/installer-measurements.py	retire	test of a retired 1.6 tree or script
+tests/installer-profile.py	retire	test of a retired 1.6 tree or script
+tests/installer-sdk-audit.py	retire	test of a retired 1.6 tree or script
+tests/installer-wifi-timing.sh	retire	test of a retired 1.6 tree or script
+tests/iso-stage.py	retire	test of a retired 1.6 tree or script
+tests/linux-cuda.sh	retire	test of a retired 1.6 tree or script
+tests/live-image-budget.sh	retire	test of a retired 1.6 tree or script
+tests/live-media-target.py	retire	test of a retired 1.6 tree or script
+tests/live-power.sh	retire	test of a retired 1.6 tree or script
+tests/loader-live-menu.lua	retire	test of a retired 1.6 tree or script
+tests/loader-usb-first.lua	retire	test of a retired 1.6 tree or script
+tests/login-trace.py	retire	test of a retired 1.6 tree or script
+tests/master-release.sh	retire	test of a retired 1.6 tree or script
+tests/native-dirdeps.py	retire	test of a retired 1.6 tree or script
+tests/native-package-plan.py	retire	test of a retired 1.6 tree or script
+tests/native-tree-discovery.py	retire	test of a retired 1.6 tree or script
+tests/native-workspace.py	retire	test of a retired 1.6 tree or script
+tests/network-bringup.sh	retire	test of a retired 1.6 tree or script
+tests/network-diagnostics.sh	retire	test of a retired 1.6 tree or script
+tests/nix-install-builder.sh	retire	test of a retired 1.6 tree or script
+tests/nix-install.sh	retire	test of a retired 1.6 tree or script
+tests/package-dag.py	retire	test of a retired 1.6 tree or script
+tests/package-feed-stage.py	retire	test of a retired 1.6 tree or script
+tests/package-feed-upload.py	retire	test of a retired 1.6 tree or script
+tests/package-mirror-plan.py	retire	test of a retired 1.6 tree or script
+tests/package-repository.sh	retire	test of a retired 1.6 tree or script
+tests/package-reuse-inventory.py	retire	test of a retired 1.6 tree or script
+tests/parallel-fetch.py	retire	test of a retired 1.6 tree or script
+tests/pkg-repo-dependencies.sh	retire	test of a retired 1.6 tree or script
+tests/qemu-worker.py	retire	test of a retired 1.6 tree or script
+tests/recover-retained-package-inventory.py	retire	test of a retired 1.6 tree or script
+tests/release-input-graph.py	retire	test of a retired 1.6 tree or script
+tests/release-measurements.py	retire	test of a retired 1.6 tree or script
+tests/release-native-evidence.py	retire	test of a retired 1.6 tree or script
+tests/release-prepare-fill.py	retire	test of a retired 1.6 tree or script
+tests/release-qa-plan.py	retire	test of a retired 1.6 tree or script
+tests/release-set-cache.sh	retire	test of a retired 1.6 tree or script
+tests/remote-debug-background.sh	retire	test of a retired 1.6 tree or script
+tests/remote-debug-capture.py	retire	test of a retired 1.6 tree or script
+tests/remote-debug-cli.sh	retire	test of a retired 1.6 tree or script
+tests/remote-debug-lease.sh	retire	test of a retired 1.6 tree or script
+tests/remote-debug-network.sh	retire	test of a retired 1.6 tree or script
+tests/remote-debug-observe.sh	retire	test of a retired 1.6 tree or script
+tests/remote-debug-progress.sh	retire	test of a retired 1.6 tree or script
+tests/remote-debug-reboot.sh	retire	test of a retired 1.6 tree or script
+tests/remote-debug-session.sh	retire	test of a retired 1.6 tree or script
+tests/remote-debug-space.sh	retire	test of a retired 1.6 tree or script
+tests/rescue-boot-image.sh	retire	test of a retired 1.6 tree or script
+tests/rescue-console.sh	retire	test of a retired 1.6 tree or script
+tests/rescue-setup.sh	retire	test of a retired 1.6 tree or script
+tests/secureboot-options.sh	retire	test of a retired 1.6 tree or script
+tests/shared-disk.sh	retire	test of a retired 1.6 tree or script
+tests/signed-package-snapshot.py	retire	test of a retired 1.6 tree or script
+tests/test-loader.py	retire	test of a retired 1.6 tree or script
+tests/verified-artifact-cache.py	retire	test of a retired 1.6 tree or script
+tests/vt-console-colors.py	retire	test of a retired 1.6 tree or script
+tests/windows-apps-install.sh	retire	test of a retired 1.6 tree or script
+tests/windows-launchers.sh	retire	test of a retired 1.6 tree or script
+tools/retained-draft	retire	1.6 retained-input drafts that read build-iso.sh and overlay/
+scripts/installer-visuals-demo.py	retire	demo of the 1.6 overlay installer
+scripts/fill-release.py	hold	part of the release procedure (HACKING.md); stays with release/ until the operator decides
+tests/package-feed-manifest.py	retire	test of the retired package-feed-manifest.py and package-feed-upload.py
+scripts/key-windows/arm64-ingest-checkout.sh	retire	signs 1.6 pkg(8) feeds with the pkg repository key
+scripts/key-windows/arm64-ingest.sh	retire	signs 1.6 pkg(8) feeds with the pkg repository key
+scripts/key-windows/checkout-arm64-run.sh	retire	signs 1.6 pkg(8) feeds with the pkg repository key
+scripts/key-windows/checkout-arm64-window.sh	retire	signs 1.6 pkg(8) feeds with the pkg repository key
+scripts/key-windows/extensions-run.sh	retire	signs 1.6 pkg(8) feeds with the pkg repository key
+scripts/key-windows/extensions-window.sh	retire	signs 1.6 pkg(8) feeds with the pkg repository key
+scripts/key-windows/feeds-arm64-run.sh	retire	signs 1.6 pkg(8) feeds with the pkg repository key
+scripts/key-windows/feeds-arm64-window.sh	retire	signs 1.6 pkg(8) feeds with the pkg repository key
+scripts/installer-charm-tour.sh	retire	demo of the 1.6 overlay installer screens
+tests/fixtures/loader-lua	retire	fixtures only for the retired loader menu tests

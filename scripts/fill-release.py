@@ -40,7 +40,7 @@ ROOT = Path(os.environ.get("DAEMONARCHY_RELEASE_ROOT") or Path(__file__).resolve
 REPO = "jordanhubbard/daemonarchy"
 VERSION_PATTERN = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\Z")
 COMMIT = re.compile(r"[0-9a-f]{40}\Z")
-CATALOGUE = ROOT / "overlay/usr/local/share/daemonarchy-installer/checkouts.json"
+CATALOGUE = ROOT / "release/checkouts.json"
 CURRENT = ROOT / "release/current.json"
 TOKEN_FILES = ["README.md", "HACKING.md", "PROJECT.md", "CHANGELOG.md", "docs/aarch64.md"]
 

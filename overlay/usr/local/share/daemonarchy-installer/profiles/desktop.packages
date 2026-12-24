@@ -1,5 +1,0 @@
-# Packages the "desktop" image profile installs ON TOP of base.packages, one per line.
-# '#' starts a comment. Desktop image = base manifest + this manifest + the lists below.
-daemonarchy
-octopkg
-wifi-firmware-kmod

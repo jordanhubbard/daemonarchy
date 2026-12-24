@@ -2,7 +2,4 @@
 ROWS = [
     "irc/icbirc|2.1_1||",
     "irc/irssi|1.4.5_2||x",
-    "irc/p5-IRC-Utils|0.12_1||x",
-    "irc/p5-POE-Component-IRC|6.95|devel/p5-POE-Component-Syndicator,dns/p5-POE-Component-Client-DNS,irc/p5-IRC-Utils,irc/p5-POE-Filter-IRCD,security/p5-POE-Component-SSLify|x",
-    "irc/p5-POE-Filter-IRCD|2.44_1||x",
 ]

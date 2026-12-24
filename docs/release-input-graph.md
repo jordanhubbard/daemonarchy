@@ -59,7 +59,7 @@ Each unit has these fields:
 - `architecture`: exactly one typed variant, `amd64` or `aarch64`
   ([ARCH-001](roadmap/active-work.md#arch-001-add-aarch64-as-a-second-supported-architecture-for-140)).
   The variant table is recorded in
-  [`native/release-graph/architectures.json`](../native/release-graph/architectures.json)
+  `native/release-graph/architectures.json` (on `release/1.6.x`)
   and must equal the adapter's own table. A profile `target` that names an
   architecture (`amd64`, `x86_64`, `aarch64`, `arm64` or a package ABI) must name
   the unit's.
@@ -156,8 +156,8 @@ Units with retained manifest/profile bindings form a `selection` that
 the missing retained records, and `selection` is null. The result is never an
 admission.
 
-[`translation-example-request.json`](../native/release-graph/translation-example-request.json)
-and its [result](../native/release-graph/translation-example-result.json)
+`translation-example-request.json` (on `release/1.6.x`)
+and its result (on `release/1.6.x`)
 translate `usr.bin/truncate` and `archivers/liblz4`. The hosted summaries above
 corroborate their unit, commit, tree and architecture. The hosted runs retained
 the decoded make values only by digest, so the observation files under
@@ -240,20 +240,20 @@ complete retained native profiles, receipts and output custody; full package
 comparison and cache decisions; distributed execution and equivalent timing;
 exact feed/ISO/native/VM/hardware/release qualification. A first bounded native
 ancestry probe timed out during an active kernel build. The admitted repeat on
-the idle primary FreeBSD worker ([record](../native/release-graph/native-ancestry-probe-20261026.json),
-[script](../native/release-graph/ancestry-probe.sh); no fetch, no repository
+the idle primary FreeBSD worker (record (on `release/1.6.x`),
+script (on `release/1.6.x`); no fetch, no repository
 writes, 60-second deadlines) shows source upstream `a3d1d4e8` is an ancestor of
 selected `d63d77f4` (exit 0). The ports check fails: selected
 `b785784219af455a9ce4fd70c59bc96ba77f469f` is absent from the worker's
 `/usr/ports` object store (exit 128). An admitted single-commit fetch
-([record](../native/release-graph/native-ancestry-probe-20261026-fetch.json))
+(record (on `release/1.6.x`))
 then hit its 1800-second deadline (exit 124). `/usr/ports` is a shallow clone,
 so fetching the commit without a bound deepens far past the 224-commit range
 GitHub reports. HEAD, branch, refs and tracked files are unchanged; an
 incomplete temporary pack remains in place. The rerun probe still fails for
 ports (exit 128) and passes for source. GitHub's compare result is hosted
 reference only, not native evidence. A separately admitted bounded fetch
-([record](../native/release-graph/native-ancestry-probe-20261026-bounded.json))
+(record (on `release/1.6.x`))
 fell back to `--depth=300` after the server refused `--shallow-exclude` with a raw
 commit ID. It completed in 32 seconds (exit 0). It rewrote `.git/shallow`,
 deepening all six previous boundaries; HEAD, branch, refs and tracked files are
@@ -336,12 +336,12 @@ package database bytes are unchanged and no build targets are requested.
 Safe summary records retain exact Git checkout/tree, compiler digest, input and
 driver identities, hosted run URLs and original artifact summary byte digests:
 
-- [Source observation](../native/release-graph/hosted-source-40249878784.json):
+- Source observation (on `release/1.6.x`):
   [run 40249878784](https://github.com/jordanhubbard/daemonarchy-src/actions/runs/40249878784) passes.
-- [Original ports failure](../native/release-graph/hosted-ports-40249884809.json):
+- Original ports failure (on `release/1.6.x`):
   [run 40249884809](https://github.com/jordanhubbard/daemonarchy-ports/actions/runs/40249884809)
   failed because an isolated make search path omitted system `sys.mk`.
-- [Renewed ports observation](../native/release-graph/hosted-ports-40250211477.json):
+- Renewed ports observation (on `release/1.6.x`):
   [run 40250211477](https://github.com/jordanhubbard/daemonarchy-ports/actions/runs/40250211477)
   passes after adding `/usr/share/mk` alongside the owned ports Mk directory.
 
