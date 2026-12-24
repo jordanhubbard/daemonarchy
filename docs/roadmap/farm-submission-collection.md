@@ -31,7 +31,7 @@ tasks reaches its own capacity. Workers differ; each decides from its own measur
 
 ## Prototype, not the product
 
-`scripts/fleet/prototypes/` cuts a target list into chunks of about eight, queues them across the workers of each ABI, skips a worker that is away, and collects and tallies
+The removed `scripts/fleet/prototypes/` (replaced by `farmctl fanout`) cut a target list into chunks of about eight, queues them across the workers of each ABI, skips a worker that is away, and collects and tallies
 results. Hand-resubmitting what a lost worker held is what the product must do itself.
 
 ## To build
