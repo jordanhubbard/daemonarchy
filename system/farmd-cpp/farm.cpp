@@ -772,6 +772,8 @@ Json Farm::storage() {
     for (const auto& kv : out_bytes_) out += kv.second;
   }
   o["task_io_read_bytes"] = r; o["task_io_write_bytes"] = w; o["task_output_bytes"] = out;
+  long long hr = 0, hw = 0;
+  if (disk_io(&hr, &hw)) { o["io_read_bytes"] = hr; o["io_write_bytes"] = hw; }   // the host disks since boot; the page turns two samples into a rate
   return o;
 }
 
@@ -850,6 +852,10 @@ std::string Farm::metrics() {
       m << "# HELP farmd_disk_bytes The filesystem holding the work root.\n# TYPE farmd_disk_bytes gauge\nfarmd_disk_bytes{kind=\"total\"} " << tot.disk_total
         << "\nfarmd_disk_bytes{kind=\"free\"} " << tot.disk_free << "\nfarmd_disk_bytes{kind=\"used\"} " << (tot.disk_total - tot.disk_free)
         << "\n# HELP farmd_state_bytes Size of the task store (logs, inputs, outputs of retained tasks).\n# TYPE farmd_state_bytes gauge\nfarmd_state_bytes " << state_size() << "\n";
+      long long hr = 0, hw = 0;
+      if (disk_io(&hr, &hw))
+        m << "# HELP farmd_disk_io_bytes_total Bytes the host disks have read and written since boot.\n# TYPE farmd_disk_io_bytes_total counter\nfarmd_disk_io_bytes_total{dir=\"read\"} "
+          << hr << "\nfarmd_disk_io_bytes_total{dir=\"write\"} " << hw << "\n";
       m << "# HELP farmd_task_io_bytes_total Block I/O of finished tasks and their children (512-byte blocks), by kind and direction.\n# TYPE farmd_task_io_bytes_total counter\n";
       for (const auto& kv : io_read_bytes_) m << "farmd_task_io_bytes_total{kind=\"" << kv.first << "\",dir=\"read\"} " << kv.second << "\n";
       for (const auto& kv : io_write_bytes_) m << "farmd_task_io_bytes_total{kind=\"" << kv.first << "\",dir=\"write\"} " << kv.second << "\n";

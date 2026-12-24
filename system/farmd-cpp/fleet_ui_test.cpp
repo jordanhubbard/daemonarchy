@@ -79,6 +79,15 @@ int run(const std::string& cmd, std::string* out = nullptr) {
 }
 }  // namespace
 
+TEST(the_fleet_page_totals_storage_across_workers) {
+  Fleet fl;
+  Request rq; rq.method = "GET"; rq.path = "/";
+  Response r = fl.handle(rq);
+  CHECK_EQ(r.status, 200);
+  CHECK(r.body.find("id=\"fstor\"") != std::string::npos);
+  CHECK(r.body.find("fleet storage:") != std::string::npos);
+}
+
 TEST(snapshot_lists_the_shared_cache_and_never_fails_on_it) {
   Fleet fl;
   fl.caches.push_back("http://127.0.0.1:1");   // nothing listens: unreachable is data, not an error
