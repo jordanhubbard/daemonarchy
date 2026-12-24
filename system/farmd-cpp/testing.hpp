@@ -31,4 +31,5 @@ inline int run_all() {
 #define CHECK(c) do { if (!(c)) { ++ftest::failures(); std::cerr << __FILE__ << ":" << __LINE__ << ": CHECK(" #c ")\n"; } } while (0)
 #define CHECK_EQ(a, b) do { auto _a = (a); auto _b = (b); if (!(_a == _b)) { ++ftest::failures(); \
   std::cerr << __FILE__ << ":" << __LINE__ << ": CHECK_EQ(" #a ", " #b ")\n"; } } while (0)
+#define CHECK_MSG(c, msg) do { if (!(c)) { ++ftest::failures(); std::cerr << __FILE__ << ":" << __LINE__ << ": CHECK(" #c ") " << (msg) << "\n"; } } while (0)
 #define TEST_MAIN() int main() { return ftest::run_all(); }

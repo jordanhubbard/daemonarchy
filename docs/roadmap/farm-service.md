@@ -4,7 +4,7 @@
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals CACHE-001 and BUILD-002
 - **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: nothing of the original list, and the aarch64 VMs that still run the first build.
 - **Method:** reading of `scripts/fleet/farm.py`, [the build farm page](build-farm.md) and `tests/farm.py`; written in C++17 (no Python ships); developed and tested on Linux aarch64 and FreeBSD amd64.
-- **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment in `scripts/fleet/farmd-deploy.sh`, `farmd-rc-install.sh` and `farmd-monitor.sh`
+- **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment in `scripts/fleet/farmd-deploy.py`, `farmd-rc-install.py` and `farmd-monitor.py`
 
 `farmd` is a small service that runs on any Daemonarchy node and does work for requesting agents and services. It
 generalizes the static driver in [the build farm page](build-farm.md): `farm.py` pushes a fixed partition of Bazel targets
@@ -46,7 +46,7 @@ and disk bars, running jobs against the limit, backlog length, back-pressure sta
 refreshing every few seconds. It is read-only; `--controls` adds drain and cancel buttons. Each farmd also serves its
 own page at `http://127.0.0.1:LOCALPORT/ui` (add `?controls=1` for cancel buttons).
 
-The one-command version for all workers: `scripts/fleet/farmd-monitor.sh` reads your untracked `fleet/farm.local.json` (the
+The one-command version for all workers: `scripts/fleet/farmd-monitor.py` reads your untracked `fleet/farm.local.json` (the
 file `farm.py` uses), opens an ssh tunnel to every worker's farmd (jump hosts and the key path go to ssh as configured and are
 never read or printed), serves the fleet page on <http://127.0.0.1:8099/> and prints the URL. A worker whose tunnel does not
 come up is skipped with a warning; Ctrl-C stops only the tunnels and the server it started. It is `farmctl fleet monitor
@@ -72,7 +72,7 @@ loopback behind ssh, and nothing else.
 Tasks have default limits of four hours wall time and 2 GiB of memory (at most eight hours and 4 GiB); a task that
 exceeds its limit is killed and marked failed with the reason in `error`. Task directories under the worker's
 `~/farmd/state/tasks/` are garbage collected after three days; farmd deletes only directories it created. Deploying or
-refreshing a worker is `scripts/fleet/farmd-deploy.sh NODE MAXRUN BINDIR -- SSH-COMMAND...`.
+refreshing a worker is `scripts/fleet/farmd-deploy.py NODE MAXRUN BINDIR -- SSH-COMMAND...`.
 
 ## Placing a job on the least loaded worker
 
@@ -365,7 +365,7 @@ private LAN with one administrator: `update.allowed_signers` (an ssh allowed-sig
 
 A bundle is a ustar tar with `VERSION`, `farmd` and (optionally) `farmctl` at its top level; `farmd bundle OUT --version V
 --farmd BIN [--farmctl BIN]` writes one, and `farmd bundle-check BUNDLE [--version V] [--pins F | --allowed-signers F --sig F]` runs the
-updater's own checks (verification, hardened extraction, VERSION, the new farmd's selftest) without installing. The version a node reports is the installed update's (`install_root/current/VERSION`), else a `VERSION` file beside the executable (`farmd-deploy.sh` copies one from BINDIR when present), else the version built in (`version.hpp`, now 1.7.3). Two ways in: **pull** (`update.url`, an `http://` URL or a local directory holding
+updater's own checks (verification, hardened extraction, VERSION, the new farmd's selftest) without installing. The version a node reports is the installed update's (`install_root/current/VERSION`), else a `VERSION` file beside the executable (`farmd-deploy.py` copies one from BINDIR when present), else the version built in (`version.hpp`, now 1.7.3). Two ways in: **pull** (`update.url`, an `http://` URL or a local directory holding
 `latest.json` `{"version":"V"}`, `farmd-V.tar` and, with signatures, `farmd-V.tar.sig`; checked every `update.interval`
 seconds or by `POST /v1/update/check`) and **admin push** (`POST /v1/update/push`, body = the bundle, headers
 `X-Farmd-Version` and, with signatures, base64 `X-Farmd-Signature`; admin scope). `GET /v1/update` reports the state.
@@ -443,7 +443,7 @@ registry `note` (`--note NAME=TEXT`, or `farmd_note` in the farm config) and nev
 worker of the farm.py-style config, keeps its ssh tunnel up (a dead tunnel is restarted after 10 s, with ssh keepalives), and
 `--tunnel-base N` picks local ports that do not collide with other tunnels.
 
-`scripts/fleet/farmd-fleet-service-install.sh install FARMCTL FARM-CONFIG [--listen 0.0.0.0:8099] [-- FARMCTL-ARGS]` installs it as
+`scripts/fleet/farmd-fleet-service-install.py install FARMCTL FARM-CONFIG [--listen 0.0.0.0:8099] [-- FARMCTL-ARGS]` installs it as
 a systemd **user** service (`farmd-fleet.service`, `Restart=always`, lingering enabled so it survives logout) with `--mdns`, which
 announces `_farmd-fleet._tcp.local` (TXT `path=/`, `readonly`, `title`); `farmctl` browsers and any DNS-SD client find it, and the
 page itself shows its own URL. Pass `--listen LAN-ADDRESS:8099` and, after `--`, `--mdns-address LAN-ADDRESS` to serve and announce on one interface only; the default 0.0.0.0 also serves the tailscale, docker and libvirt interfaces, and 127.0.0.1 is refused when a specific address is given. Stop it with `systemctl --user stop farmd-fleet`; the script's `uninstall` removes it.
@@ -490,7 +490,7 @@ port forwards are reached through the registry and ssh tunnels instead.
 ## Service files
 
 - FreeBSD: `system/farmd-cpp/etc/rc.d/farmd` (rc.conf: `farmd_enable`, `farmd_user`, `farmd_dir`, `farmd_config`), runs
-  `farmd-run` under `daemon(8) -r`; installed by `scripts/fleet/farmd-rc-install.sh` with `sudo -n`.
+  `farmd-run` under `daemon(8) -r`; installed by `scripts/fleet/farmd-rc-install.py` with `sudo -n`.
 - Linux: `system/farmd-cpp/etc/farmd.service` (`Restart=always`, `SuccessExitStatus=75`, `KillMode=control-group`, hardening).
 - `etc/farmd-run` is the fixed launcher (rollback logic, see the update protocol); `etc/farmd.worker.json` is the per-worker
   template (disk-only back-pressure metric so other agents' CPU load does not reject work; `bazel` and `sh` kinds).
@@ -512,3 +512,12 @@ auth, update with rollback, the client and the pages).
 ## Open design questions
 
 - Results: artifacts are served through the API; an optional shared-store URL (`artifact_base_url`) is only a link.
+
+## The fleet scripts are Python (operator, 2026-12-23)
+
+The scripts the farm tooling runs from the controlling host, and their tests, are Python and not shell, so they do not depend on the quirks of a
+FreeBSD `sh` (a hung `service farmd restart` session, a `null: unbound variable`): `farm.py`, `farmd-deploy.py` (the restart commands detach their
+standard streams), `farmd-rc-install.py`, `farmd-monitor.py`, `farmd-fleet-service-install.py`, `o13y-scrape.py`, `cache-relay.py`,
+`safe-reboot.py` and their tests (`safe_reboot_test.py`, `o13y_scrape_test.py`, `fleet_scripts_test.py`, `tests/farm.py`), with `fleetlib.py` for
+the ssh calls. Commands that run on a worker over ssh stay small shell one-liners, because the worker's own shell is what is there. `farmd` and
+`farmctl` stay C++, and `etc/rc.d/farmd` stays a shell script because `rc.subr` requires it.

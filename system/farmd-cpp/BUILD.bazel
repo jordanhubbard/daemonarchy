@@ -18,13 +18,16 @@ cc_library(
         "config.cpp",
         "config_file.cpp",
         "farm.cpp",
+        "checkpoint.cpp",
         "fleet.cpp",
         "fleet_job.cpp",
         "http.cpp",
         "json.cpp",
         "mdns.cpp",
+        "mesh.cpp",
         "resources.cpp",
         "runner.cpp",
+        "s3.cpp",
         "scheduler.cpp",
         "sha256.cpp",
         "task.cpp",
@@ -43,6 +46,9 @@ cc_library(
         "http.hpp",
         "json.hpp",
         "mdns.hpp",
+        "checkpoint.hpp",
+        "mesh.hpp",
+        "s3.hpp",
         "resources.hpp",
         "runner.hpp",
         "scheduler.hpp",
@@ -251,6 +257,24 @@ cc_test(
     name = "fleet_job_failure_test",
     srcs = ["fleet_job_failure_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
+    size = "medium",
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "s3_test",
+    srcs = ["s3_test.cpp", "fake_s3.hpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "mesh_test",
+    srcs = ["mesh_test.cpp", "fake_s3.hpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = [":farmctl"],
+    env = {"FARMCTL": "$(rootpath :farmctl)"},
     size = "medium",
     deps = [":farmd_core"],
 )

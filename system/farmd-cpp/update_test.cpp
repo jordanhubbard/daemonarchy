@@ -282,6 +282,50 @@ TEST(push_through_the_api_installs_drains_and_refuses_downgrades) {
   CHECK_EQ(J(call("GET", "/v1/update").body).get("last").get("result").str(), std::string("installed; restarting"));
 }
 
+TEST(apply_now_installs_with_a_task_running_and_the_restart_keeps_it) {
+  TmpDir td;
+  UtilVar u;
+  Json over = Json::object(); over["shutdown_tasks"] = "keep";
+  Farm farm(make_cfg(td.path + "/state", over), u.fn());
+  Updater up(cfg_for(td.path + "/root"), &farm, "1.7.0");
+  farm.set_updater(&up);
+  Auth auth("", "");
+  farm.set_auth_open(true);
+  auto call = [&](const std::string& body, const std::string& ver, bool now) {
+    Request rq; rq.method = "POST"; rq.path = "/v1/update/push"; rq.body = body;
+    rq.headers["x-farmd-version"] = ver;
+    if (now) rq.headers["x-farmd-apply"] = "now";
+    return handle_request(farm, auth, rq);
+  };
+  std::string id = farm.submit(admin(), J(R"({"kind":"sleep","args":["30"]})")).get("id").str();
+  CHECK(wait_for([&] { return farm.get(admin(), id).get("state").str() == "running"; }));
+  Response r = call(slurp(real_bundle(td.path, "1.8.0")), "1.8.0", true);
+  CHECK_MSG(r.status == 200, r.body);
+  CHECK_EQ(J(r.body).get("result").str(), std::string("installed; restarting (tasks keep running)"));
+  CHECK(up.restart_requested());
+  CHECK_EQ(link_target(td.path + "/root/current"), std::string("1.8.0"));
+  CHECK_EQ(farm.get(admin(), id).get("state").str(), std::string("running"));   // the install did not touch the task
+  CHECK_EQ(up.installs_.load(), 1LL); CHECK_EQ(up.installs_now_.load(), 1LL);
+  farm.cancel(admin(), id);
+}
+
+TEST(apply_now_is_refused_when_a_restart_would_stop_the_tasks) {
+  TmpDir td;
+  UtilVar u;
+  Json over = Json::object(); over["shutdown_tasks"] = "stop";
+  Farm farm(make_cfg(td.path + "/state", over), u.fn());
+  Updater up(cfg_for(td.path + "/root"), &farm, "1.7.0");
+  farm.set_updater(&up);
+  Auth auth("", "");
+  farm.set_auth_open(true);
+  Request rq; rq.method = "POST"; rq.path = "/v1/update/push"; rq.body = slurp(real_bundle(td.path, "1.8.0"));
+  rq.headers["x-farmd-version"] = "1.8.0"; rq.headers["x-farmd-apply"] = "now";
+  Response r = handle_request(farm, auth, rq);
+  CHECK_EQ(r.status, 422);
+  CHECK(J(r.body).get("error").str().find("shutdown_tasks=keep") != std::string::npos);
+  CHECK(!up.restart_requested());
+}
+
 TEST(pull_from_a_directory_and_failed_versions_are_not_retried) {
   TmpDir td;
   UtilVar u;

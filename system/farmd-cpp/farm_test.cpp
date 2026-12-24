@@ -284,6 +284,63 @@ TEST(metrics_text) {
     CHECK(m.find(n) != std::string::npos);
 }
 
+TEST(storage_is_reported_in_status_and_metrics) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string ok = submit_id(f, R"({"kind":"echo"})");
+  CHECK(wait_for([&] { return terminal(f, ok); }));
+  Json st = f.status().get("storage");
+  CHECK(st.get("disk_total").as_int() > 0);
+  CHECK(st.get("disk_free").as_int() > 0);
+  CHECK(st.get("disk_used").as_int() == st.get("disk_total").as_int() - st.get("disk_free").as_int());
+  CHECK(st.get("state_bytes").as_int() > 0);   // the finished task's task.json and log are in the store
+  CHECK(st.get("task_io_write_bytes").as_int() >= 0 && st.get("task_output_bytes").as_int() >= 0);
+  std::string m = f.metrics();
+  for (const char* n : {"farmd_disk_bytes{kind=\"total\"} ", "farmd_disk_bytes{kind=\"free\"} ", "farmd_disk_bytes{kind=\"used\"} ", "farmd_state_bytes ",
+                        "# TYPE farmd_task_io_bytes_total counter", "farmd_task_io_bytes_total{kind=\"echo\",dir=\"write\"} ",
+                        "farmd_task_output_bytes_total{kind=\"echo\"} "})
+    CHECK_MSG(m.find(n) != std::string::npos, n);
+}
+
+TEST(metrics_account_for_finished_tasks_by_kind_with_duration_and_wait) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string ok = submit_id(f, R"({"kind":"echo"})");
+  CHECK(wait_for([&] { return terminal(f, ok); }));
+  std::string m = f.metrics();
+  for (const char* n : {"farmd_tasks_finished_total{kind=\"echo\",state=\"succeeded\"} 1", "farmd_task_run_seconds_bucket{kind=\"echo\",le=\"+Inf\"} 1",
+                        "farmd_task_run_seconds_count{kind=\"echo\"} 1", "farmd_task_wait_seconds_count{kind=\"echo\"} 1",
+                        "# TYPE farmd_task_run_seconds histogram", "farmd_task_cpu_seconds_total{kind=\"echo\",mode=\"user\"}",
+                        "farmd_lease_expired_total 0", "farmd_tasks_adopted_total 0", "farmd_oldest_task_age_seconds{state=\"running\"} 0"})
+    CHECK_MSG(m.find(n) != std::string::npos, n);
+  // histogram buckets are cumulative: a task that ran under a second is in every bucket
+  CHECK(m.find("farmd_task_run_seconds_bucket{kind=\"echo\",le=\"1\"} 1") != std::string::npos);
+  CHECK(m.find("farmd_task_run_seconds_bucket{kind=\"echo\",le=\"14400\"} 1") != std::string::npos);
+  // a saved terminal task is counted once, however often it is saved again
+  f.metrics();
+  CHECK(f.metrics().find("farmd_tasks_finished_total{kind=\"echo\",state=\"succeeded\"} 1") != std::string::npos);
+}
+
+TEST(metrics_count_a_task_cancelled_while_queued_as_a_wait_not_a_run) {
+  TmpDir td; UtilVar u; u.set(0.9);     // above the run threshold: tasks stay queued
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string id = submit_id(f, R"({"kind":"echo"})");
+  f.cancel(admin(), id);
+  std::string m = f.metrics();
+  CHECK(m.find("farmd_tasks_finished_total{kind=\"echo\",state=\"cancelled\"} 1") != std::string::npos);
+  CHECK(m.find("farmd_task_wait_seconds_count{kind=\"echo\"} 1") != std::string::npos);
+  CHECK(m.find("farmd_task_run_seconds_count{kind=\"echo\"}") == std::string::npos);
+}
+
+TEST(a_process_is_recognised_by_its_start_and_not_by_a_pid_alone) {
+  std::string mine = proc_start(getpid());
+  CHECK(!mine.empty());
+  CHECK(proc_start_matches(getpid(), mine));
+  CHECK(!proc_start_matches(getpid(), mine + "9"));      // another start, same pid
+  CHECK(!proc_start_matches(getpid(), ""));
+  CHECK(!proc_start_matches(2147480000, mine));          // no such process
+}
+
 TEST(artifacts_url_when_shared_store_configured) {
   TmpDir td; UtilVar u;
   Json o = Json::object(); o["artifact_base_url"] = "https://store.example/results/";
