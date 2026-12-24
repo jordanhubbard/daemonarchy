@@ -137,6 +137,13 @@ class Tests(unittest.TestCase):
         self.assertGreater(s["amd64"]["unfinished"], 0)
         self.assertEqual(s["amd64"]["built"], 0)
 
+    def test_success_is_the_exit_status_not_a_line_in_a_long_log(self):
+        c = cfg(("a1", "amd64"), ("a2", "amd64"))
+        cl = Fake({"a1": 5, "a2": 5})
+        cl.log = lambda w, tid: "...a very long warning-filled log, cut off before the final line..."
+        chunks, _ = self.go(c, cl)
+        self.assertTrue(all(ch.state == "built" for ch in chunks))
+
     def test_a_worker_takes_only_as_many_chunks_at_once_as_its_memory_holds(self):
         w1 = {"name": "small", "abi": "amd64", "farmd": "x", "mem_gib": 8}     # 8 GiB: one Bazel server
         w2 = {"name": "big", "abi": "amd64", "farmd": "x", "mem_gib": 31}      # 31 GiB: five

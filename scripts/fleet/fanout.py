@@ -134,9 +134,8 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
                 continue
             running.remove(c)
             text = cluster.log(w, c.tid)
-            built = "Build completed successfully" in text
             failed = re.findall(r"Building upstream package (\S+) \(\w+\) failed", text)
-            if st == "succeeded" and built:
+            if st == "succeeded":   # the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
                 c.state = "built"
             elif INFRA.search(text) and not failed and c.attempt <= retries:
                 c.state = "queued"
