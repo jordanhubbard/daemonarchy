@@ -287,5 +287,5 @@ cold for the new per-CPU platform), one error: the kernel-module link `crypto.ko
 exit 37 after 5 and 21 minutes: the kernel killed their Bazel servers ("out of swap space", "was killed: failed to reclaim memory"), 20 and 6 parallel compile jobs on 31 GiB and 11 GiB.
 
 Fixes: `--shell_executable=/usr/local/bin/bash` in the FreeBSD config; the farm driver caps `--jobs` by the worker's memory (`mem_gib`, two GiB per job) and passes
-`--local_ram_resources=HOST_RAM*.7`. Both are unit-tested.
+`--local_resources=memory=HOST_RAM*.7`. Both are unit-tested.
 
