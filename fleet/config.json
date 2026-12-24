@@ -26,6 +26,7 @@
     "rubygem-getoptlong",
     "node",
     "npm",
+    "itstool",
     "gettext-tools",
     "py312-Jinja2",
     "py312-mako",
