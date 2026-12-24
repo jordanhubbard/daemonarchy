@@ -33,6 +33,7 @@ PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; export PKG_CONFIG_
 mkdir -p test/fixtures/suite/recursive_with_symlinks && ln -s ../recursive/subsuite test/fixtures/suite/recursive_with_symlinks/subsuite
 mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man3" "$OUT/usr/share/man/man5" "$OUT/usr/share/man/man8" "$OUT/usr/libdata/pkgconfig"
 for l in ja ru de fr it; do mkdir -p "$OUT/usr/share/man/$l/man1"; done
+export CFLAGS="${CFLAGS:-} -std=gnu17"
 ( cd . && ./install.sh $OUT/usr
 )
 find "$OUT" -type d -empty -delete 2>/dev/null || true

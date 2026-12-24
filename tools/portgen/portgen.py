@@ -426,15 +426,17 @@ class Port:
         elif system == "gnu_configure":
             extra = self.args("CONFIGURE_ARGS") + [self.clean(a) for a in option_flags(mk, "configure")]
             pre = ["autoreconf -fi >autoreconf.log 2>&1 || { tail -40 autoreconf.log; exit 1; }"] if "autoreconf" in self.uses else \
-                ['find . -name aclocal.m4 -exec touch {} +; sleep 1; find . -name configure -exec touch {} +; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +']
+                ['find . -name aclocal.m4 -exec touch {} +; sleep 1; find . -name configure -exec touch {} +; sleep 1; find . \\( -name Makefile.in -o -name config.h.in -o -name stamp-h.in \\) -exec touch {} +; sleep 1; find . -type f \\( -name "*.[1-8]" -o -name "*.info" \\) -exec touch {} +']
             W.append("export MAKEINFO=true TEXI2DVI=true TEXI2PDF=true")   # documentation tools are not part of the build environment
+            W.append('export CFLAGS="${CFLAGS:-} -std=gnu17"')   # old C (K&R declarations, hidden BSD functions) breaks under the default C23 of a current clang
             W += step("do-configure", pre + ['%s./configure --prefix=/usr --mandir=/usr/share/man --infodir=/usr/share/info --disable-static --enable-shared %s >configure.log 2>&1 || { tail -40 configure.log; exit 1; }' % (" ".join(env) + " " if env else "", " ".join(shq(x) for x in extra))])
             W += [hooks[n] for n in ("post-configure", "pre-build") if n in hooks]
-            W += step("do-build", [] if no_build else ['"$GM" -j"${JOBS:-4}" %s %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % (mk.get("ALL_TARGET"), margs)])
+            W += step("do-build", [] if no_build else ['"$GM" -j"${JOBS:-4}" MAKEINFO=true TEXI2DVI=true TEXI2PDF=true A2X=true %s %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % (mk.get("ALL_TARGET"), margs)])
             W += [hooks[n] for n in ("post-build", "pre-install") if n in hooks]
-            W += step("do-install", ['"$GM" %s DESTDIR="$OUT" %s >install.log 2>&1 || { tail -40 install.log; exit 1; }' % (install_target, margs)])
+            W += step("do-install", ['"$GM" %s DESTDIR="$OUT" MAKEINFO=true TEXI2DVI=true TEXI2PDF=true A2X=true %s >install.log 2>&1 || { tail -40 install.log; exit 1; }' % (install_target, margs)])
             W.append("find \"$OUT\" -name '*.la' -delete")
         else:  # plain make
+            W.append('export CFLAGS="${CFLAGS:-} -std=gnu17"')
             W += step("do-configure", [])
             W += [hooks[n] for n in ("post-configure", "pre-build") if n in hooks]
             W += step("do-build", [] if no_build else ['"$GM" -j"${JOBS:-4}" %s PREFIX=/usr %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % (mk.get("ALL_TARGET"), margs)])
