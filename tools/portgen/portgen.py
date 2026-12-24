@@ -58,6 +58,9 @@ class Makefile:
                 if raw.strip():
                     self.targets[current].append(raw.strip())
                 continue
+            if current and re.match(r"^\.\s*(for|endfor|if|endif|else|elif)\b", raw):
+                self.targets[current].append(raw.strip())   # kept so the translator can refuse it, not silently truncate the hook
+                continue
             if current and not raw.startswith("\t"):
                 current = None
             line = raw.strip()
@@ -315,6 +318,12 @@ class Port:
              'W="$(mktemp -d "${TMPDIR:-/tmp}/%s-build.XXXXXX")"' % self.name, 'trap \'rm -rf "$W"\' EXIT', 'export TMPDIR="$W"',
              '. build/rules/dep_env.sh', 'cp -R %s/src "$W/src"' % dest, 'chmod -R u+w "$W/src"', 'cd "$W/src"',
              'GM=gmake', 'command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake']
+        W.append('mkdir -p "$W/pc"')   # base libraries have no .pc in the private pkg-config directory; describe them
+        W.append("printf 'Name: zlib\\nDescription: zlib in base\\nVersion: 1.3.1\\nLibs: -lz\\n' > \"$W/pc/zlib.pc\"")
+        if "ssl" in self.uses:
+            for n in ("openssl", "libssl", "libcrypto"):
+                W.append("printf 'Name: %s\\nDescription: OpenSSL in base\\nVersion: 3.0.0\\nLibs: -lssl -lcrypto\\n' > \"$W/pc/%s.pc\"" % (n, n))
+        W.append('PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; export PKG_CONFIG_PATH')
         aliases = [a.split("=", 1) for a in mk.words("BINARY_ALIAS") if "=" in a]
         if aliases:   # the port wants a command by another name (gcc=${CC}): a private bin directory with the aliases
             W.append('mkdir -p "$W/alias"')
@@ -525,6 +534,14 @@ def convert(origin, args, manifest):
     r = manifest.get(origin)
     dest = r["monorepo_pkg"] if r else "pkgs/" + origin
     text, deps, missing = build_text(port, system, dest, args.tree, manifest, df)
+    if getattr(args, "deps", False) and missing and not args.dry_run:
+        seen = getattr(args, "_seen", set())
+        args._seen = seen | {origin}
+        for m in missing:
+            if m in manifest and m not in args._seen and manifest[m]["disposition"] == "unpack_super_source":
+                sub = convert(m, args, manifest)
+                print(json.dumps(sub))
+        text, deps, missing = build_text(port, system, dest, args.tree, manifest, df)
     res = {"origin": origin, "status": "ok", "hooks": len(port.mk.hooks), "system": system, "dest": dest, "deps": len(deps), "missing": len(missing), "patches": len(port.patches), "version": port.version}
     if args.dry_run:
         return res
@@ -585,6 +602,7 @@ def main(argv=None):
     ap.add_argument("--distdir", default=os.path.expanduser("~/.cache/portgen/distfiles"))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--system", choices=["cmake", "meson", "gnu_configure", "make"], help="for gen of one origin: use this build system whatever USES says")
+    ap.add_argument("--deps", action="store_true", help="convert the dependencies that are not in the monorepo yet first (those the generator can convert)")
     ap.add_argument("--force", action="store_true", help="regenerate a package this tool generated before (its src, patches and SOURCE.json are removed first)")
     a = ap.parse_args(argv)
     manifest = load_manifest(a.manifest or os.path.join(a.tree, "docs/roadmap/monorepo-supersource-manifest.tsv"))
