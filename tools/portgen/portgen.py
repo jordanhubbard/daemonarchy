@@ -516,7 +516,7 @@ def build_text(port, system, dest, tree, manifest, dist, links=()):
     if missing:
         head += "# Dependencies not in the monorepo yet (the host provides them for now): %s\n" % " ".join(missing)
     pn = os.path.basename(dest)   # the label is //pkgs/<category>/<dir>, so the target is named after the directory
-    out = head + 'load("//build/rules:pkg.bzl", "upstream_build")\n\npackage(default_visibility = ["//visibility:public"])\n\nupstream_build(\n'
+    out = head + 'load("//build/nix:defs.bzl", "nix_pkg")\nload("//build/rules:pkg.bzl", "upstream_build")\n\npackage(default_visibility = ["//visibility:public"])\n\nupstream_build(\n'
     out += '    name = %s,\n    aliases = [%s],\n    build_system = %s,\n' % (json.dumps(pn), json.dumps(port.name if port.name != pn else pn), json.dumps(system))
     out += '    cmd = """\n%s\n""",\n' % port.recipe(system, dest, links).replace('\\', '\\\\')
     out += '    origin = %s,\n    owner = %s,\n    pname = %s,\n' % (json.dumps(port.origin), json.dumps(pn), json.dumps(pn))
@@ -524,6 +524,8 @@ def build_text(port, system, dest, tree, manifest, dist, links=()):
     if deps:
         out += '    deps = [%s],\n' % ", ".join(json.dumps(d) for d in deps)
     out += ')\n'
+    # The Nix package of this component: Bazel emits it from the staged tree (build/nix/defs.bzl).
+    out += '\nnix_pkg(\n    name = %s,\n    pkg = ":%s",\n)\n' % (json.dumps(pn + "_nix"), pn)
     return out, deps, missing
 
 
