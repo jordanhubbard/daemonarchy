@@ -105,7 +105,7 @@ def sync_shards(cfg, worker, commit, tree, base_dir):
     if r.returncode != 0:
         raise RuntimeError("copying srcsync.py: " + r.stderr.decode(errors="replace")[-200:])
     peers = [u for u in cfg.get("srcsync_peers", []) if u != worker.get("peer_url")]
-    manifest = ss.with_urls(cfg["_manifest"], cfg["_store"], peers)
+    manifest = ss.with_urls(cfg["_manifest"], cfg["_store"], peers, endpoint=worker.get("store_endpoint"))
     have = rsh(worker, "cd %s 2>/dev/null && for d in $(ls -1t); do [ -f $d/.shards.json ] && echo $d; done" % base_dir, check=False).stdout.split()
     base = pick_base(have, commit)
     script = "python3 $HOME/bz/srcsync.py fetch --dest %s --cache $HOME/bz/shards%s" % (tree, (" --base %s/%s" % (base_dir, base[:12])) if base else "")

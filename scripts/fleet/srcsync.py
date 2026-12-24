@@ -82,6 +82,15 @@ class S3Store:
         with open(os.path.expanduser(secret_key_file)) as f:
             self.sk = f.read().strip()
 
+    def with_endpoint(self, endpoint):
+        """The same store as seen from elsewhere (a VM reaches it through its host as http://10.0.2.2:9100): the signature covers the host, so the
+        URLs handed to that worker are signed for the address it will use."""
+        c = object.__new__(S3Store)
+        c.__dict__.update(self.__dict__)
+        c.endpoint = endpoint.rstrip("/")
+        c.host = urllib.parse.urlparse(c.endpoint).netloc
+        return c
+
     def _key(self, date):
         k = ("AWS4" + self.sk).encode()
         for m in (date, self.region, "s3", "aws4_request"):
@@ -206,8 +215,10 @@ def publish(repo, commit, store, cache_dir=None, workers=8, log=lambda m: None):
     return manifest
 
 
-def with_urls(manifest, store, peers=(), ttl=21600):
-    """A copy of the manifest with, per shard, the places to take it from in order: peers, then the store."""
+def with_urls(manifest, store, peers=(), ttl=21600, endpoint=None):
+    """A copy of the manifest with, per shard, the places to take it from in order: peers, then the store (as seen from `endpoint`, if given)."""
+    if endpoint and hasattr(store, "with_endpoint"):
+        store = store.with_endpoint(endpoint)
     out = dict(manifest)
     out["shards"] = []
     for e in manifest["shards"]:
