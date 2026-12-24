@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/freeswitch/spandsp/tar.gz/284fe91",
+ "version": "3.0.0.g20211014",
+ "license": "LGPL21",
+ "origin": "comms/spandsp",
+ "package": "//pkgs/comms/spandsp",
+ "tarball_sha256": "288b12eb058d615c526e85fe0fe339293e5713b3513e7918043e93e52e4efd49",
+ "imported_patches": [
+  "patches/patch-Makefile.am"
+ ],
+ "result_digest": "92f3e8c4021154bccccaff2d64588a3eab75ab55e4fc9caead8bb2ed89737532",
+ "dropped_build_files": []
+}

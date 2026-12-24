@@ -1,0 +1,11 @@
+<map id="sigc::track_obj_functor2&lt; T_functor, T_obj1, T_obj2 &gt;" name="sigc::track_obj_functor2&lt; T_functor, T_obj1, T_obj2 &gt;">
+<area shape="rect" id="Node000001" title="track_obj_functor2 wraps a functor and stores 2 references to trackable objects." alt="" coords="5,313,220,353"/>
+<area shape="rect" id="Node000002" href="$classsigc_1_1track__obj__functor1.html" title="track_obj_functor1 wraps a functor and stores a reference to a trackable object." alt="" coords="24,225,201,265"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="115,279,115,313,110,313,110,279"/>
+<area shape="rect" id="Node000003" href="$structsigc_1_1adapts.html" title="Base type for adaptors." alt="" coords="17,152,208,177"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="115,191,115,225,110,225,110,191"/>
+<area shape="rect" id="Node000004" href="$structsigc_1_1adaptor__base.html" title="A hint to the compiler." alt="" coords="41,79,185,104"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="115,118,115,152,110,152,110,118"/>
+<area shape="rect" id="Node000005" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="43,5,183,31"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="115,44,115,79,110,79,110,44"/>
+</map>

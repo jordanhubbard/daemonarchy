@@ -1,0 +1,9 @@
+<map id="sigc::slot0&lt; T_return &gt;" name="sigc::slot0&lt; T_return &gt;">
+<area shape="rect" id="Node000001" title="Converts an arbitrary functor to a unified type which is opaque." alt="" coords="5,152,177,177"/>
+<area shape="rect" id="Node000004" href="$classsigc_1_1slot_3_01T__return_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_00_01nil_01_4.html" title="Convenience wrapper for the numbered sigc::slot0 template." alt="" coords="15,225,168,280"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="94,191,94,225,89,225,89,191"/>
+<area shape="rect" id="Node000002" href="$classsigc_1_1slot__base.html" title="Base type for slots." alt="" coords="32,79,151,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="94,118,94,152,89,152,89,118"/>
+<area shape="rect" id="Node000003" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="21,5,161,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="94,44,94,79,89,79,89,44"/>
+</map>

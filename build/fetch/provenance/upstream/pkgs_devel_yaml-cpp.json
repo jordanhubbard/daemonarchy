@@ -1,0 +1,24 @@
+{
+ "url": "https://codeload.github.com/jbeder/yaml-cpp/tar.gz/yaml-cpp-0.9.0",
+ "version": "yaml-cpp-0.9.0",
+ "license": "MIT",
+ "origin": "devel/yaml-cpp",
+ "package": "//pkgs/devel/yaml-cpp",
+ "tarball_sha256": "25cb043240f828a8c51beb830569634bc7ac603978e0f69d6b63558dadefd49a",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "118ef8ce94e566da02794cd9e3b249af2be26abd02136cfeccbef5a98986d50b",
+ "dropped_build_files": [
+  ".bazelignore",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "MODULE.bazel.lock",
+  "test/BUILD.bazel",
+  "test/googletest-1.13.0/BUILD.bazel",
+  "test/googletest-1.13.0/WORKSPACE",
+  "test/googletest-1.13.0/googlemock/test/BUILD.bazel",
+  "test/googletest-1.13.0/googletest/test/BUILD.bazel",
+  "test/integration/BUILD.bazel"
+ ]
+}

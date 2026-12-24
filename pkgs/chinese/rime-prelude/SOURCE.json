@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/rime/rime-prelude/tar.gz/db691d2420b8e656a79692a94f9db0fb3e7aa12b",
+ "sha256": "39a014ab4132cbe4314fc8eba57aa4528bd29e8b5a19ce05390387764b0ae863",
+ "strip_prefix": "rime-prelude-db691d2420b8e656a79692a94f9db0fb3e7aa12b",
+ "version": "g20251229",
+ "license": "LGPL3",
+ "origin": "chinese/rime-prelude",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "4aba9f26cd032d51df53979fd25a6270c11df873037f306d7d823646736779eb"
+}

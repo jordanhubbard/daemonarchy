@@ -1,0 +1,7 @@
+<map id="sigc::adaptor_functor&lt; T_functor &gt;" name="sigc::adaptor_functor&lt; T_functor &gt;">
+<area shape="rect" id="Node000001" title="Converts an arbitrary functor into an adaptor type." alt="" coords="5,152,164,192"/>
+<area shape="rect" id="Node000002" href="$structsigc_1_1adaptor__base.html" title="A hint to the compiler." alt="" coords="13,79,157,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="87,118,87,152,82,152,82,118"/>
+<area shape="rect" id="Node000003" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="15,5,155,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="87,44,87,79,82,79,82,44"/>
+</map>

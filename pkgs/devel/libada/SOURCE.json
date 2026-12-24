@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/ada-url/ada/tar.gz/v3.4.4",
+ "sha256": "77bc5bbc383ed098cc60266ad6ee912de2431bb62d89248c0e17c4e712dcdaf9",
+ "strip_prefix": "ada-3.4.4",
+ "version": "v3.4.4",
+ "license": "APACHE20 MIT",
+ "origin": "devel/libada",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b755027c29a057b6ecb8d943ab20942381ad6e7ed98b382303aaca4713ecc9ae",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/examples-0.4.1.tar.bz2",
+ "version": "0.4.1",
+ "license": "",
+ "origin": "devel/ocaml-camomile-examples",
+ "package": "//pkgs/devel/ocaml-camomile-examples",
+ "tarball_sha256": "ea8c3219279f5b4f2831630f81ce76c0fd9d143302a381cba4a1b161bf3d4fcd",
+ "imported_patches": [],
+ "result_digest": "1fac64fda30b5ae8b64d963922b2d3709f42a23e8c3450247e6e51e15788ae60",
+ "dropped_build_files": []
+}

@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/samurai-1.3.tar.gz",
+ "version": "1.3",
+ "license": "APACHE20 MIT",
+ "origin": "devel/samurai",
+ "package": "//pkgs/devel/samurai",
+ "tarball_sha256": "1bc020a9e133432df51911ac71cc34322f828934d9a2282ba2916d88c15976af",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "4dac9082b57f99b13fc42e3c76650570d4d359c3bb5a55816122481215237f22",
+ "dropped_build_files": []
+}

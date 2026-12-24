@@ -1,0 +1,24 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/google/cpu_features/tar.gz/v0.11.0",
+ "sha256": "ab2463f2d38fcaff1ce806be8e4c91333449931f5e02009d543b2569a3fa471a",
+ "strip_prefix": "cpu_features-0.11.0",
+ "version": "v0.11.0",
+ "license": "APACHE20",
+ "origin": "devel/cpu_features",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src_impl__ppc__freebsd.c"
+ ],
+ "dropped_build_files": [
+  ".bazelrc",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "WORKSPACE"
+ ],
+ "result_digest": "503790ef27e20cb9decbf86aca0e315a06d0b1cec9597052a11333d8a32d8424",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

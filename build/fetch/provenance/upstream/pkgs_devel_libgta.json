@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libgta-1.0.8.tar.xz",
+ "version": "1.0.8",
+ "license": "LGPL21+",
+ "origin": "devel/libgta",
+ "package": "//pkgs/devel/libgta",
+ "tarball_sha256": "1d2ff713955eee28310de082a8fd8e236403c27dee3716ba1238c56e6643e4fb",
+ "imported_patches": [],
+ "result_digest": "672d4f1f820695962a12d0be6bd7161cb0ffca6548f19da24c133d0b9ec95931",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/Blosc/c-blosc/tar.gz/v1.21.0",
+ "version": "v1.21.0",
+ "license": "BSD3CLAUSE",
+ "origin": "archivers/c-blosc",
+ "package": "//pkgs/archivers/c-blosc",
+ "tarball_sha256": "b0ef4fda82a1d9cbd11e0f4b9685abf14372db51703c595ecd4d76001a8b342d",
+ "imported_patches": [],
+ "result_digest": "efc1880ad172bd783490f8800933a157c39f677379c43b4b95c49a9bd1557c31",
+ "dropped_build_files": []
+}

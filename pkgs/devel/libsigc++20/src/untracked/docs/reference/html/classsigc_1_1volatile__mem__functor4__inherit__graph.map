@@ -1,0 +1,7 @@
+<map id="sigc::volatile_mem_functor4&lt; T_return, T_obj, T_arg1, T_arg2, T_arg3, T_arg4 &gt;" name="sigc::volatile_mem_functor4&lt; T_return, T_obj, T_arg1, T_arg2, T_arg3, T_arg4 &gt;">
+<area shape="rect" id="Node000001" title="volatile_mem_functor4 wraps volatile methods with 4 argument(s)." alt="" coords="193,5,363,75"/>
+<area shape="rect" id="Node000003" href="$classsigc_1_1bound__volatile__mem__functor4.html" title="bound_volatile_mem_functor4 encapsulates a volatile method with 4 arguments and an object instance." alt="" coords="411,5,608,75"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="377,37,411,37,411,43,377,43"/>
+<area shape="rect" id="Node000002" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="5,27,145,53"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="159,37,193,37,193,43,159,43"/>
+</map>

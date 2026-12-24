@@ -1,0 +1,5 @@
+<map id="sigc::pointer_functor3&lt; T_arg1, T_arg2, T_arg3, T_return &gt;" name="sigc::pointer_functor3&lt; T_arg1, T_arg2, T_arg3, T_return &gt;">
+<area shape="rect" id="Node000001" title="pointer_functor3 wraps existing non&#45;member functions with 3 argument(s)." alt="" coords="5,79,195,133"/>
+<area shape="rect" id="Node000002" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="30,5,170,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="103,44,103,79,97,79,97,44"/>
+</map>

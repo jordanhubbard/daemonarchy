@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libdeflate-1.26.tar.gz",
+ "version": "1.26",
+ "license": "MIT",
+ "origin": "archivers/libdeflate",
+ "package": "//pkgs/archivers/libdeflate",
+ "tarball_sha256": "125856d4656e0feab660f94842f835923410c9281fedbcee64598c918da42b5a",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "ba1802f102938bb51540a4df07af2e84f7973197153c08bd54cb03fb4c7c1038",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/BSDTW/auto-tw-l10n/tar.gz/1.16",
+ "version": "1.16",
+ "license": "",
+ "origin": "chinese/auto-tw-l10n",
+ "package": "//pkgs/chinese/auto-tw-l10n",
+ "tarball_sha256": "26c99b624c2ce15045ee518e955d0fdd704e3a1d6f132b57ce33fe42cde0bfa9",
+ "imported_patches": [],
+ "result_digest": "c4fd43723897471c4fd73eba577f8e91835fe1a2aac315f00782b5f43c148a8d",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/jq-1.8.2.tar.gz",
+ "version": "1.8.2",
+ "license": "MIT",
+ "origin": "textproc/jq",
+ "package": "//pkgs/textproc/jq",
+ "tarball_sha256": "71b8d6e8f5fe81f6c6d0d110e3892251f6ce76ed095abd315e26e6e1193af3af",
+ "imported_patches": [],
+ "result_digest": "ac6e7b989e0afa57d1708c3254d4c54f82de64c3d0af59c490321ce36ababa64",
+ "dropped_build_files": []
+}

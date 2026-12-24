@@ -591,12 +591,6 @@ def convert(origin, args, manifest):
         else:
             return {"origin": origin, "status": "skip", "reason": "src already exists"}
     path, url = fetch(df[0], df[1], df[2], args.distdir)
-    oldb = os.path.join(full, "BUILD.bazel")
-    if os.path.exists(oldb) and "port(" in open(oldb).read():   # an old wrapper: its leftovers (distinfo, pkg-plist, ...) go with it
-        for leftover in ("distinfo", "pkg-descr", "pkg-plist", "pkg-message", "pkg-install", "pkg-deinstall"):
-            if os.path.exists(os.path.join(full, leftover)):
-                os.unlink(os.path.join(full, leftover))
-        shutil.rmtree(os.path.join(full, "files"), ignore_errors=True)
     cmd = [sys.executable, os.path.join(args.tree, "build/fetch/unpack_upstream.py"), "--dest", dest, "--url", url, "--sha256", df[1], "--from-file", path,
            "--version", port.version, "--license", port.mk.get("LICENSE"), "--origin", origin]
     for p in port.patches:
@@ -605,6 +599,12 @@ def convert(origin, args, manifest):
     p = subprocess.run(cmd, cwd=args.tree, capture_output=True, text=True)
     if p.returncode != 0:
         return {"origin": origin, "status": "failed", "reason": (p.stderr or p.stdout).strip()[-300:]}
+    oldb = os.path.join(full, "BUILD.bazel")
+    if os.path.exists(oldb) and "port(" in open(oldb).read():   # an old wrapper: its leftovers (distinfo, pkg-plist, ...) go with it
+        for leftover in ("distinfo", "pkg-descr", "pkg-plist", "pkg-message", "pkg-install", "pkg-deinstall"):
+            if os.path.exists(os.path.join(full, leftover)):
+                os.unlink(os.path.join(full, leftover))
+        shutil.rmtree(os.path.join(full, "files"), ignore_errors=True)
     gitmeta = drop_git_metadata(os.path.join(full, "src"))
     odd = drop_odd_names(os.path.join(full, "src"))
     links = drop_symlinks(os.path.join(full, "src"))

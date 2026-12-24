@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/taskflow/taskflow/tar.gz/v4.1.0",
+ "version": "v4.1.0",
+ "license": "MIT",
+ "origin": "devel/taskflow",
+ "package": "//pkgs/devel/taskflow",
+ "tarball_sha256": "2107f90e315e48a676922010b036357ff2b0c6b9160ce17fa9396e5860b1d715",
+ "imported_patches": [],
+ "result_digest": "d422200b2990dbe3de8c3e9fbd8005dbb45e97944e26c905f1a557a36edda095",
+ "dropped_build_files": []
+}

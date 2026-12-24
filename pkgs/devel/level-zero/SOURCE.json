@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/oneapi-src/level-zero/tar.gz/v1.34.0",
+ "sha256": "5856f6ff3ad465f8ea5dc7b7dc4f8b3d436d826f2751f91896d204b638fdc0d9",
+ "strip_prefix": "level-zero-1.34.0",
+ "version": "v1.34.0",
+ "license": "MIT",
+ "origin": "devel/level-zero",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "dc79cc1fe872334c397ace2ca1cab12ca15174e4a17dd72e727511b441b0fbea",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore",
+  "bindings/sysman/python/.gitignore"
+ ]
+}

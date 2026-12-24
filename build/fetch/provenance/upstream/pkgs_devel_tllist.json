@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/tllist-1.1.0.tar.gz",
+ "version": "1.1.0",
+ "license": "MIT",
+ "origin": "devel/tllist",
+ "package": "//pkgs/devel/tllist",
+ "tarball_sha256": "0e7b7094a02550dd80b7243bcffc3671550b0f1d8ba625e4dff52517827d5d23",
+ "imported_patches": [],
+ "result_digest": "cbbd3552e2ac34a5b478b17a2b16b1b94ddaf4af9495b89c3e944bab456577be",
+ "dropped_build_files": []
+}

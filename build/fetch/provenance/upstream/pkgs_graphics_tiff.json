@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/tiff-4.7.2.tar.xz",
+ "version": "4.7.2",
+ "license": "BSD3CLAUSE",
+ "origin": "graphics/tiff",
+ "package": "//pkgs/graphics/tiff",
+ "tarball_sha256": "4996f0c4f93094719b1ca5c6279b20e588773ba8a247533e486416fb662ddb88",
+ "imported_patches": [],
+ "result_digest": "30f0dcaff9722b1101c8912445594193cf9f3e2b97c0588ee369108b22253b7a",
+ "dropped_build_files": []
+}

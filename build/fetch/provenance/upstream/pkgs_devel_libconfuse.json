@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/confuse-3.3.tar.xz",
+ "version": "3.3",
+ "license": "ISCL",
+ "origin": "devel/libconfuse",
+ "package": "//pkgs/devel/libconfuse",
+ "tarball_sha256": "1dd50a0320e135a55025b23fcdbb3f0a81913b6d0b0a9df8cc2fdf3b3dc67010",
+ "imported_patches": [],
+ "result_digest": "7476e66c8f292a365ecf4f13e5085f76dc4fc3bcca4528caf44aaf613f7f2d57",
+ "dropped_build_files": []
+}

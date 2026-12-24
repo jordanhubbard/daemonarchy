@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libuv-v1.52.1-dist.tar.gz",
+ "sha256": "c5f14915e2fa7b83b6111c3bc477920559499e10d95f852707420c8725b82d6a",
+ "strip_prefix": "libuv-1.52.1",
+ "version": "v1.52.1",
+ "license": "MIT",
+ "origin": "devel/libuv",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e4e7f7927d8faf5b7cbc3abd0bf5efa9354288405e8c8a6a98dacfd370bac7ce",
+ "dropped_files": [
+  "docs/code/.gitignore"
+ ]
+}

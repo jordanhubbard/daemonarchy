@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/cabextract-1.11.tar.gz",
+ "sha256": "b5546db1155e4c718ff3d4b278573604f30dd64c3c5bfd4657cd089b823a3ac6",
+ "strip_prefix": "cabextract-1.11",
+ "version": "1.11",
+ "license": "GPLv3",
+ "origin": "archivers/cabextract",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "b20aaf05413dfff55b78d3994d37aebc27dce50b4100c9b6501fad4aa60b94e3"
+}

@@ -1,0 +1,26 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/google/glog/tar.gz/v0.7.1",
+ "sha256": "00e4a87e87b7e7612f519a41e491f16623b12423620006f59f5688bfd8d13b08",
+ "strip_prefix": "glog-0.7.1",
+ "version": "v0.7.1",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/glog",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-src-stacktrace_powerpc-inl.h"
+ ],
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "WORKSPACE",
+  "bazel/example/BUILD.bazel"
+ ],
+ "result_digest": "fcabb9ae70f0bef975cf08766cb04f6c283736d4f0c1cbb45f100033d01a7351",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ]
+}

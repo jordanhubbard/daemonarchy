@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/spatialindex-src-2.1.0.tar.gz",
+ "sha256": "b36e2f8ac4c91a6d292f11d5925d584e13674015afd2132ed2870f1b5ec7b9ad",
+ "strip_prefix": "spatialindex-src-2.1.0",
+ "version": "2.1.0",
+ "license": "MIT",
+ "origin": "devel/spatialindex",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "53aa88c601993d8ea3b288f264f974888681a700ea4c6c2018ad7e7a729c9150"
+}

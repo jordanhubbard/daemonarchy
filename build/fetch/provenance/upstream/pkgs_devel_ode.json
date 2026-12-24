@@ -1,0 +1,14 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/ode-0.16.6.tar.gz",
+ "version": "0.16.6",
+ "license": "LGPL21 BSD3CLAUSE",
+ "origin": "devel/ode",
+ "package": "//pkgs/devel/ode",
+ "tarball_sha256": "c91a28c6ff2650284784a79c726a380d6afec87ecf7a35c32a6be0c5b74513e8",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-config.h.cmake.in"
+ ],
+ "result_digest": "c229fb40928513edb7d59d0fc2b6017fe59b52ffc0bf58ed702e75cd3c8d3b2f",
+ "dropped_build_files": []
+}

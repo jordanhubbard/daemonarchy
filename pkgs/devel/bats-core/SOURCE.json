@@ -1,0 +1,24 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/bats-core/bats-core/tar.gz/v1.13.0",
+ "sha256": "a85e12b8828271a152b338ca8109aa23493b57950987c8e6dff97ba492772ff3",
+ "strip_prefix": "bats-core-1.13.0",
+ "version": "v1.13.0",
+ "license": "MIT",
+ "origin": "devel/bats-core",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "8e175381047ac4fbec46489cf54ff884c5f24e1d90ad6915b5eaa335062822db",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore"
+ ],
+ "dropped_symlinks": [
+  [
+   "test/fixtures/suite/recursive_with_symlinks/subsuite",
+   "../recursive/subsuite"
+  ]
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/lfcbase-1.23.7.tar.bz2",
+ "sha256": "23b30e37e6ec5b816749ced57a76f241a9713943a5a54b268732311d7b1d0e2e",
+ "strip_prefix": "lfcbase-1.23.7",
+ "version": "1.23.7",
+ "license": "GPLv3",
+ "origin": "devel/lfcbase",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "c0ea7205e7aa30ec5f92f559d5e344f54c9965adbb7dd27d603e084a69009e9b"
+}

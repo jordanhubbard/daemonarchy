@@ -1,0 +1,16 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libshout-2.4.6.tar.gz",
+ "version": "2.4.6",
+ "license": "LGPL20",
+ "origin": "audio/libshout",
+ "package": "//pkgs/audio/libshout",
+ "tarball_sha256": "39cbd4f0efdfddc9755d88217e47f8f2d7108fa767f9d58a2ba26a16d8f7c910",
+ "imported_patches": [
+  "patches/patch-Makefile.in",
+  "patches/patch-configure",
+  "patches/patch-examples-Makefile.in",
+  "patches/patch-src-common-net-sock.c"
+ ],
+ "result_digest": "fa83b5cde188327655647ff785784294a30f618470441336f475758ab600c56c",
+ "dropped_build_files": []
+}

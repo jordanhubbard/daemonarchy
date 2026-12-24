@@ -1,0 +1,7 @@
+<map id="sigc::const_mem_functor2&lt; T_return, T_obj, T_arg1, T_arg2 &gt;" name="sigc::const_mem_functor2&lt; T_return, T_obj, T_arg1, T_arg2 &gt;">
+<area shape="rect" id="Node000001" title="const_mem_functor2 wraps const methods with 2 argument(s)." alt="" coords="5,79,199,133"/>
+<area shape="rect" id="Node000003" href="$classsigc_1_1bound__const__mem__functor2.html" title="bound_const_mem_functor2 encapsulates a const method with 2 arguments and an object instance." alt="" coords="12,181,192,236"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="105,147,105,181,99,181,99,147"/>
+<area shape="rect" id="Node000002" href="$structsigc_1_1functor__base.html" title="A hint to the compiler." alt="" coords="32,5,172,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="105,44,105,79,99,79,99,44"/>
+</map>

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/onig-6.9.10.tar.gz",
+ "sha256": "2a5cfc5ae259e4e97f86b68dfffc152cdaffe94e2060b770cb827238d769fc05",
+ "strip_prefix": "onig-6.9.10",
+ "version": "6.9.10",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/oniguruma",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "23b610fcc17bb6afec1389ff9f1efa0f9488a7f436d4b86b05706a3a0296adb0"
+}

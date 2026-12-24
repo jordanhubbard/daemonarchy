@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/alanxz/rabbitmq-c/tar.gz/v0.18.0",
+ "version": "v0.18.0",
+ "license": "MIT",
+ "origin": "net/rabbitmq-c",
+ "package": "//pkgs/net/rabbitmq-c",
+ "tarball_sha256": "d57782c950ec04c7da3692cad6f02059dad6df90e588e2f6a1def632fa59f7d7",
+ "imported_patches": [
+  "patches/patch-librabbitmq_amqp__tcp__socket.c"
+ ],
+ "result_digest": "8393baf95137198626c57a9490a10db402a71131d49cc29d691d76949bdbc052",
+ "dropped_build_files": []
+}

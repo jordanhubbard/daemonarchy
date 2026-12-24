@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/xapian-core-1.4.32.tar.xz",
+ "sha256": "c4fd64e81127311756adf5579268d14a79f285ce8ac4ead0930c96195897aece",
+ "strip_prefix": "xapian-core-1.4.32",
+ "version": "1.4.32",
+ "license": "GPLv2",
+ "origin": "databases/xapian-core14",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "718a32f502eb49985325f476a0cd0d4cf14ad8ada73ace65dfd52494d222748b"
+}
