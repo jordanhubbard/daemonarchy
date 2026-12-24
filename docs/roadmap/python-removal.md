@@ -42,6 +42,7 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 | `pyzfs` (`zfs allow`, `holds`, `userspace`), `pkgs/misc/opensolaris` | base | port-helpers | keep out of `//:world` and every default root; no port | pending |
 | gdb Python scripting | base | port-helpers | build without it; gdb is in no default root | n/a today |
 | rc.d and periodic scripts | base | - | none use Python | done |
+| `scripts/fleet/farm.py`, `fanout.py` (+ `fanout_test.py`), `o13y-scrape.py` (+ `o13y_scrape_test.py`), `tests/farm.py` (the build farm drivers; controller tooling, operator decision 2026-12-24: Python is not a base build-time or runtime requirement) | ours | py-removal-farm-drivers | C++17 in `farmctl` (`system/farmd-cpp`: `farm_driver.cpp`, `fanout.cpp`, `scrape.cpp`, `farm_exec.cpp`): `farmctl farm sync|targets|plan|run|stop`, `farmctl fanout`, `farmctl scrape`; tests `fanout_test`, `farm_driver_test`, `scrape_test`, `farm_env_test` | ported; the Python files and the `farm_py` Bazel target are removed. `farm` still calls `scripts/fleet/srcsync.py` through one marked adapter (`srcsync_adapter.cpp`, `python3`) until srcsync is converted; `fleetlib.py` stays for `farmd-deploy`, `farmd-tune` and `farmd-rc-install` until they are converted. Not yet run against the live farm |
 
 ## Default ports
 
@@ -54,7 +55,7 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 
 ## Build-time tooling (not rewritten)
 
-`build/**`, `scripts/*.py` (release, package feed, farm, key windows), `secureboot/{build,bundle,sign-boot-tree,module-inventory}.py`, `tools/{boottrace,linuxabi}` (`tools/retained-draft` and `native/*.py` no longer exist), `tests/*.py`, `pkgs/**/gen_*.py` (`drivers/gen_kmod.py`, `toolchain/clang/gen_bazel.py`) and vendored upstream test or doc scripts. Whether these may stay Python on builders is a separate operator decision.
+`build/**`, `scripts/*.py` (release, package feed, key windows; the farm drivers are now C++ in `farmctl`), `secureboot/{build,bundle,sign-boot-tree,module-inventory}.py`, `tools/{boottrace,linuxabi}` (`tools/retained-draft` and `native/*.py` no longer exist), `tests/*.py`, `pkgs/**/gen_*.py` (`drivers/gen_kmod.py`, `toolchain/clang/gen_bazel.py`) and vendored upstream test or doc scripts. Whether these may stay Python on builders is a separate operator decision.
 
 ## Order of work
 

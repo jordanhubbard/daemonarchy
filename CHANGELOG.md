@@ -12,9 +12,9 @@
   disk I/O, queued per running); a peer mesh with gossip membership, a replicated job ledger and takeover of a dead
   owner's jobs, with leases that fence lost attempts; `farmctl fleet submit --retries` resubmits a job whose worker is lost;
   `fleet join`, `leave` and `discover`; a self-update that a rolling `fleet update` pushes one worker at a time.
-  `scripts/fleet/fanout.py` is the 1:n submit-and-collect driver (placement on the worker with the most room, retry
+  `farmctl fanout` is the 1:n submit-and-collect driver (placement on the worker with the most room, retry
   elsewhere, one result; registry and DNS failures count as infrastructure failures and are retried). The fleet web page and
-  Prometheus metrics (`/v1/metrics`) with `scripts/fleet/o13y-scrape.py`.
+  Prometheus metrics (`/v1/metrics`) with `farmctl scrape`.
 - Source shards: the commit's tree reaches workers as content-addressed shards (`srcsync.py`, per-package); with
   `mesh.src_dir` set, farmd announces the shards it holds and serves them at `GET /v1/src/<sha256>`, and
   `srcsync.py fetch --mesh` asks the mesh first. The earlier `srcsync.py serve` is retired.

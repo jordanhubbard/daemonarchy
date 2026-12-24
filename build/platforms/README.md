@@ -9,4 +9,4 @@ Select it with the configs in the root `.bazelrc`:
 
     bazel build --config=freebsd-amd64 //pkgs/archivers/lz4/...      # or --config=freebsd-aarch64
 
-`scripts/fleet/farm.py` and `fanout.py` pick the config from each worker's `abi`. See [shared-caches](../../docs/roadmap/shared-caches.md).
+`farmctl farm` and `farmctl fanout` pick the config from each worker's `abi`. See [shared-caches](../../docs/roadmap/shared-caches.md).

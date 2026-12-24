@@ -10,7 +10,6 @@ repo_test("apple_firmware_offline_py")
 repo_test("boottrace_tools_py", tags = ["no-sandbox"])
 repo_test("hwtrace_net_sh")
 repo_test("install_world_rules_sh")
-repo_test("farm_py")
 repo_test("fleet_config_py")
 repo_test("nix_stage_modes_py")
 # Builds with Nix on a FreeBSD builder; skips (and passes) everywhere else and with NO_NIX=1.

@@ -3,11 +3,11 @@
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals CACHE-001 and BUILD-002
 - **Completion / archival evidence:** deployed on the x86 build workers and an aarch64 VM, with a live rolling update recorded in the pull request that merged the update protocol (#901); test counts per platform are in the pull requests of the series (#787, #877, #879, #882, #886, #889, #892, #893, #901). Not done: nothing of the original list, and the aarch64 VMs that still run the first build.
-- **Method:** reading of `scripts/fleet/farm.py`, [the build farm page](build-farm.md) and `tests/farm.py`; written in C++17 (no Python ships); developed and tested on Linux aarch64 and FreeBSD amd64.
+- **Method:** reading of the former `scripts/fleet/farm.py` (now `farmctl farm`), [the build farm page](build-farm.md) and the former `tests/farm.py`; written in C++17 (no Python ships); developed and tested on Linux aarch64 and FreeBSD amd64.
 - **Code:** `system/farmd-cpp/` (library `farmd_core`, daemon `farmd`, client `farmctl`), service files in `system/farmd-cpp/etc/`, deployment in `scripts/fleet/farmd-deploy.py`, `farmd-rc-install.py` and `farmd-monitor.py`
 
 `farmd` is a small service that runs on any Daemonarchy node and does work for requesting agents and services. It
-generalizes the static driver in [the build farm page](build-farm.md): `farm.py` pushes a fixed partition of Bazel targets
+generalizes the static driver in [the build farm page](build-farm.md): `farmctl farm` (formerly `farm.py`) pushes a fixed partition of Bazel targets
 to workers over ssh; `farmd` lets each worker decide for itself whether it can take a task, tells the requester plainly
 when it cannot, and lets the requester move on to another worker. It is remote code execution infrastructure and is
 designed as such for a private LAN under one administrator: tasks run from an allowlist, authentication and TLS are one
@@ -25,7 +25,7 @@ never in the repository:
     ssh -N -L 17391:127.0.0.1:7391 WORKER-SSH-ARGS &        # one tunnel per worker, any free local port
     export FARMD_ENDPOINT=http://127.0.0.1:17391             # or pass --endpoint to every farmctl call
 
-Put your sources on the worker (the same `git archive ... | ssh ... tar -x` that `scripts/fleet/farm.py sync` does), then
+Put your sources on the worker (the same `git archive ... | ssh ... tar -x` that `farmctl farm sync` does), then
 submit a Bazel job. The `bazel` kind takes the workspace directory first and Bazel's own arguments after it; give your
 own `--output_user_root` so you never share a Bazel server with another agent:
 
@@ -47,7 +47,7 @@ refreshing every few seconds. It is read-only; `--controls` adds drain and cance
 own page at `http://127.0.0.1:LOCALPORT/ui` (add `?controls=1` for cancel buttons).
 
 The one-command version for all workers: `scripts/fleet/farmd-monitor.py` reads your untracked `fleet/farm.local.json` (the
-file `farm.py` uses), opens an ssh tunnel to every worker's farmd (jump hosts and the key path go to ssh as configured and are
+file `farmctl farm` uses), opens an ssh tunnel to every worker's farmd (jump hosts and the key path go to ssh as configured and are
 never read or printed), serves the fleet page on <http://127.0.0.1:8099/> and prints the URL. A worker whose tunnel does not
 come up is skipped with a warning; Ctrl-C stops only the tunnels and the server it started. It is `farmctl fleet monitor
 --farm-config FILE`; a worker's optional `"farmd"` endpoint in that file picks the local tunnel port.
@@ -59,7 +59,7 @@ Always use `--json` in scripts. Exit codes of `farmctl`: 0 ok, 1 error, 2 usage,
 draining) with `Retry-After` and its utilization. Nothing was queued and nothing was lost. Do not retry in a loop on the
 same worker: submit to another worker, or wait the `Retry-After` seconds. Exit 4 means the worker is unreachable
 (tunnel down or farmd stopped); treat it like exit 3 and move on. Queued tasks run strictly in the order accepted within a
-priority, so a task is never starved by one submitted later. `scripts/fleet/farm.py` does all of this for its runs: a
+priority, so a task is never starved by one submitted later. `farmctl farm` does all of this for its runs: a
 worker with a `farmd` endpoint in the config gets its run through farmd, and on exit 3 or 4 it falls back to the old
 ssh path.
 
@@ -204,7 +204,7 @@ shim's tests are `make_shim_test`. `pkg` is no longer a shell shim either: it is
 
 ## Transport and posture
 
-Options weighed: ssh-per-call (what `farm.py` does: no state, no queue, every call pays a login and needs a shell account);
+Options weighed: ssh-per-call (what the first `farm.py` did: no state, no queue, every call pays a login and needs a shell account);
 gRPC or a message queue (needs packages the product build must not require); a custom framing. The simplest robust choice is
 HTTP/1.1 with JSON bodies, implemented in `system/farmd-cpp/http.cpp` (thread per connection, one request per connection;
 load is tens of requests a second): `curl` can drive it, and status codes carry the back-pressure signal (429, 503 and
@@ -440,7 +440,7 @@ detail (load, running, queued and recently finished tasks with states, kinds, li
 own (3 to 4 s). `/api/fleet`, `/api/fleet/worker/NAME` and `/.well-known/farmd-fleet` (service, title, URL from the Host header,
 read-only flag) are the JSON behind them. A worker that is down or not on farmd yet stays in the list as unreachable with its
 registry `note` (`--note NAME=TEXT`, or `farmd_note` in the farm config) and never fails the page. `--supervise` registers every
-worker of the farm.py-style config, keeps its ssh tunnel up (a dead tunnel is restarted after 10 s, with ssh keepalives), and
+worker of the `farmctl farm`-style config, keeps its ssh tunnel up (a dead tunnel is restarted after 10 s, with ssh keepalives), and
 `--tunnel-base N` picks local ports that do not collide with other tunnels.
 
 `scripts/fleet/farmd-fleet-service-install.py install FARMCTL FARM-CONFIG [--listen 0.0.0.0:8099] [-- FARMCTL-ARGS]` installs it as
@@ -514,6 +514,8 @@ auth, update with rollback, the client and the pages).
 - Results: artifacts are served through the API; an optional shared-store URL (`artifact_base_url`) is only a link.
 
 ## The fleet scripts are Python (operator, 2026-12-23)
+
+**Superseded 2026-12-24 (operator decision: Python is not a base build-time or runtime requirement; the approved languages are C, C++ and Lua).** The build farm drivers `farm.py`, `fanout.py` and `o13y-scrape.py` and their tests (`tests/farm.py`, `fanout_test.py`, `o13y_scrape_test.py`) are now C++ in `farmctl` (`farmctl farm`, `farmctl fanout`, `farmctl scrape`); the rest of the list below is being converted the same way. The paragraph records the 2026-12-23 decision as it was.
 
 The scripts the farm tooling runs from the controlling host, and their tests, are Python and not shell, so they do not depend on the quirks of a
 FreeBSD `sh` (a hung `service farmd restart` session, a `null: unbound variable`): `farm.py`, `farmd-deploy.py` (the restart commands detach their

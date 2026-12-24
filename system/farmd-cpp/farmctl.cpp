@@ -25,6 +25,7 @@
 #include "client.hpp"
 #include "config_file.hpp"
 #include "fleet.hpp"
+#include "farm_driver.hpp"
 #include "fleet_job.hpp"
 #include "http.hpp"
 #include "mdns.hpp"
@@ -68,7 +69,10 @@ const char* kUsageText =
     "                         [--cache-url URL]... show the shared Bazel cache (disk and S3-tier use) on the page; monitor reads the farm config's cache_url\n"
     "                         [--controls --controls-token-file FILE] drain/cancel buttons; only with a loopback --listen\n"
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
-    "  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
+    "  farm sync|targets|plan|run|stop COMMIT --config FARM.json   static partition of the monorepo targets over the workers of a farm config (farmctl farm --help)\n"
+    "  fanout --config FARM.json --commit REF --targets FILE   1:n build of a target list: chunks placed by each worker's own room, retried elsewhere (farmctl fanout --help)\n"
+    "  scrape [--interval S] OUTDIR ENDPOINT... [-- CACHE-URL]   append every farmd's /v1/metrics (and the cache's) to per-source .prom files\n"
+"  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  mesh jobs [--local]    the merged job ledger of the mesh (--local: this node only): job, state, owner, epoch, attempts\n"
     "  mesh job KEY           one job record: spec, owner, epoch, replicas, every attempt and why it moved\n"
     "  mesh submit [--key K] [--retries N] [--unreachable-after S] [--arch A] KIND [ARG...]\n"
@@ -405,6 +409,9 @@ static bool discover_workers(const MdnsOptions& mo, double secs, std::vector<Wor
 }
 
 int main(int argc, char** argv) {
+  // The build farm drivers (farm_driver.cpp, fanout.cpp, scrape.cpp) take their own options: they are handed the rest of the command line.
+  if (argc >= 2 && (!strcmp(argv[1], "farm") || !strcmp(argv[1], "fanout") || !strcmp(argv[1], "scrape")))
+    return farm_driver_main(argv[1], std::vector<std::string>(argv + 2, argv + argc));
   // Every host runs a farm of one on a local unix socket: with no endpoint given, use that socket when it exists.
   std::string endpoint = default_local_endpoint();
   std::string token_file = getenv("FARMD_TOKEN_FILE") ? getenv("FARMD_TOKEN_FILE") : "";

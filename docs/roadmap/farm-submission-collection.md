@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** the node side (self-measured back-pressure and memory-aware admission) is built and tested (`scheduler_test`, `api_test`, `farm_test`); the fan-out driver is built and tested (`scripts/fleet/fanout_test.py`); a `farmctl` subcommand and the `make buildworld` mapping onto the fan-out are not
+- **Completion / archival evidence:** the node side (self-measured back-pressure and memory-aware admission) is built and tested (`scheduler_test`, `api_test`, `farm_test`); the fan-out driver is `farmctl fanout` (C++, `fanout_test`, `farm_driver_test`, `scrape_test`, `farm_env_test`; converted from the Python scripts on 2026-12-24); the `make buildworld` mapping onto the fan-out is not
 - **Related:** [farm service](farm-service.md), [farm mesh](farm-mesh.md), [world build run record](farm-world-build-2026-12-23.md)
 
 ## Principle (operator, 2026-12-23)
@@ -17,12 +17,12 @@ tasks reaches its own capacity. Workers differ; each decides from its own measur
 - Utilisation is `max(cpu, memory, disk space, disk I/O)`: `io` is the fraction of the last second the busiest disk had I/O in flight (FreeBSD devstat `busy_time`, Linux `io_ticks`). Starting a queued task and admitting a new one both look at it.
 - A node refuses new work (429 `backlog_full`) once queued tasks reach `backlog_ratio` per running task; the default is the number of CPUs the node measures, so a bigger node accepts a deeper queue. `max_backlog` stays as the hard cap.
 - `farmctl task submit --wall SECONDS`: a share asks for the longest run the node allows (a kernel and LLVM build exceeded the four-hour default and was killed).
-- `farm.py` (a static partition over workers) reassigns the share of a worker that goes away, reports a share farmd killed, and builds with `--config=freebsd-<abi>`.
+- `farmctl farm` (a static partition over workers; was `farm.py`) reassigns the share of a worker that goes away, reports a share farmd killed, and builds with `--config=freebsd-<abi>`.
 - The fleet page shows each node's storage and disk I/O rates and the fleet total.
 
 ## Built: the fan-out driver and memory-aware admission
 
-- `scripts/fleet/fanout.py` (tested by `fanout_test.py`): cuts a target list into chunks, builds each chunk once per ABI, puts the tree on every reachable worker first, places each chunk on the worker
+- `farmctl fanout` (`system/farmd-cpp/fanout.cpp`, tested by `fanout_test`; it replaced `scripts/fleet/fanout.py` and `fanout_test.py` with the same flags, placement and retry rules, and the same infrastructure-failure patterns including registry and DNS): cuts a target list into chunks, builds each chunk once per ABI, puts the tree on every reachable worker first, places each chunk on the worker
   that reports the most room and is accepting, treats a worker that stops answering as away (its running chunks go back to the queue), retries an infrastructure death (a killed Bazel server, a missing tree)
   on another worker, reports a real build failure without retrying it, and exits 0 only when every chunk built on every ABI.
 - farmd learns what each kind of task needs: it records the peak resident size of every finished task, estimates the next one of that kind as the largest of the last eight, and starts a queued
@@ -36,7 +36,7 @@ results. Hand-resubmitting what a lost worker held is what the product must do i
 
 ## To build
 
-- A `farmctl` subcommand for the fan-out (`fanout.py` is the Python driver; it has run the whole world build on the farm, runs 13 and 14 of [the run record](farm-world-build-2026-12-23.md)).
+- ~~A `farmctl` subcommand for the fan-out~~ done 2026-12-24: `farmctl fanout` (the Python driver ran the whole world build on the farm, runs 13 to 16 of [the run record](farm-world-build-2026-12-23.md); the C++ driver is covered by tests against a scripted farm and a loopback farmd but has not itself been run against the live farm yet).
 - Per-target cost learned from earlier runs (costs are still the static `fleet/farm.costs.json`).
 - The mapping of the `make` shim's `buildworld` and `installworld` (today a single `bazel` farmd job on the local node, [make shim](farm-service.md#the-make-shim)) onto the fan-out, and of all-ports (what poudriere did on 1.6) onto it.
 - Over-commit tuning: per-node settle times; a memory estimate that also follows the declared per-task limit.

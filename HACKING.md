@@ -16,7 +16,7 @@ In the 1.7 development tree on `main`, the historical five-repository split (`da
    - `profiles/` — declarative distribution manifests (`base.manifest.json`, `desktop.manifest.json`).
    - `system/` — Daemonarchy's native C++ services and UI (`system/farmd-cpp`, `system/visual`, `system/installer-ui`, `system/extensions`).
 2. **Sharded Build & Execution Service (`farmd` + Bazel):**
-   - Every planned 1.7 host runs `farmd` (`//system/farmd-cpp:farmd`) as a "farm of one" on `/var/run/farmd/farmd.sock`, scaling out to a multi-host gossip mesh with epoch-fenced failover, self-measured disk/CPU backpressure and S3/HTTP remote build caching (`scripts/fleet/farm.py`).
+   - Every planned 1.7 host runs `farmd` (`//system/farmd-cpp:farmd`) as a "farm of one" on `/var/run/farmd/farmd.sock`, scaling out to a multi-host gossip mesh with epoch-fenced failover, self-measured disk/CPU backpressure and S3/HTTP remote build caching (`farmctl farm`).
 3. **Zero-Python Signed Nix Package & Install Engine (`dnix` + `daemonarchy-install`):**
    - Built components emit `NixPkgInfo` (`DT_NEEDED`/`DT_SONAME` ELF closure edges + `install-manifest` mode/owner rows) and pack directly into zstd-compressed FastCDC chunks (`DIST-001`).
    - At install and upgrade time, `dnix` (`//pkgs/sysutils/daemonarchy-pkg/dnix`) verifies Ed25519 signatures up front, fetches chunks over persistent HTTP/1.1 keep-alive pools in parallel across CPU cores, populates `/nix/store` (on its own ZFS dataset outside boot environments), and atomically switches `/nix/var/nix/profiles/system-N-link` generations.
@@ -39,7 +39,7 @@ New users can still `cd /usr/src` or `cd /usr/ports` and run `make` and `pkg` �
 | Inspect or roll back OS generation | `daemonarchy-pkg generations` / `daemonarchy-pkg rollback` | `pkg generations` / `pkg rollback` |
 | Garbage-collect `/nix/store` | `daemonarchy-pkg gc --keep 3` | `pkg autoremove` or `pkg clean` |
 | Inspect local/mesh build jobs | `farmctl status` / `farmctl task list` / `farmctl task logs -f <id>` | `make attach [id]` |
-| Run sharded multi-worker farm build | `python3 scripts/fleet/farm.py fleet/farm.local.json run HEAD --mode topup` | — |
+| Run sharded multi-worker farm build | `farmctl farm fleet/farm.local.json run HEAD --mode topup` | — |
 | Rebuild `/usr/src` & `/usr/ports` views | `/usr/libexec/daemonarchy/mkviews --root /opt/daemonarchy --src /usr/src --ports /usr/ports` | — |
 
 ### 3. Fast portable verification checks (any macOS, Linux or FreeBSD host)
@@ -48,7 +48,6 @@ New users can still `cd /usr/src` or `cd /usr/ports` and run `make` and `pkg` �
 python3 tests/docs-lifecycle.py -v
 python3 tests/docs-release-sync.py -v
 python3 tests/version-sync.py -v
-python3 tests/farm.py -v
 python3 build/closure/check_targets.py --tree .
 sh tools/mkviews/mkviews_test.sh
 ```
@@ -73,7 +72,7 @@ out of the checkout (`--symlink_prefix=/` in `.bazelrc`).
 ```sh
 bazel build //pkgs/archivers/lz4/...              # one package
 bazel test  //system/farmd-cpp/...                # the farm service and its tests
-bazel test  //tests:docs_lifecycle_py //tests:farm_py //tools/portgen:portgen_test
+bazel test  //tests:docs_lifecycle_py //tools/portgen:portgen_test   # the farm drivers (farmctl farm, fanout, scrape) are tested by //system/farmd-cpp:farm_driver_test, fanout_test, scrape_test
 bazel build //...                                 # everything; a cold build belongs on the farm
 ```
 
@@ -89,15 +88,15 @@ checks (`//tests:all` is the set that passes on Linux); the fleet script tests a
 untracked files made from the templates in [fleet/](fleet/README.md). Put the tree on the workers and build there:
 
 ```sh
-python3 scripts/fleet/farm.py fleet/farm.local.json sync HEAD            # git archive of the commit to every worker
-python3 scripts/fleet/farm.py fleet/farm.local.json targets HEAD         # the target list per ABI, as JSON
+farmctl farm fleet/farm.local.json sync HEAD            # git archive of the commit to every worker
+farmctl farm fleet/farm.local.json targets HEAD         # the target list per ABI, as JSON
 farmctl task run bazel /path/on/worker --output_user_root=/path/out test --config=freebsd //pkgs/archivers/gzip/...
-python3 scripts/fleet/fanout.py --config fleet/farm.local.json --commit HEAD --targets targets.txt   # 1:n over workers and ABIs
+farmctl fanout --config fleet/farm.local.json --commit HEAD --targets targets.txt   # 1:n over workers and ABIs
 farmctl fleet status --registry fleet/farmd-fleet.local.lua              # who has room; `fleet serve` is a web page
 ```
 
-`farmctl` exits 3 when a worker refuses work because of its own load: that is back-pressure, not an error. `fanout.py`
-reads `targets.txt` as one Bazel label per line (the JSON from `farm.py targets` is not that format; write the list yourself
+`farmctl` exits 3 when a worker refuses work because of its own load: that is back-pressure, not an error. `farmctl fanout`
+reads `targets.txt` as one Bazel label per line (the JSON from `farmctl farm targets` is not that format; write the list yourself
 or derive it with `bazel query`).
 Agent quick start, mesh and exit codes: [farm-service](docs/roadmap/farm-service.md); the scripts:
 [scripts/fleet](scripts/fleet/README.md).

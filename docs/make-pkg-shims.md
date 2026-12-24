@@ -45,7 +45,7 @@ For FreeBSD users and developers arriving with decades of `/usr/src`, `/usr/port
 
 - **`-f <file>` and `-V <var>`:** Makefiles are not evaluated and make variables do not exist; query the build graph with `bazel query` or `bazel cquery`.
 - **`make deinstall`:** Source directories do not mutate the system package database; remove installed packages with `pkg delete <name>` or `daemonarchy-pkg remove <name>`.
-- **Legacy release targets (`universe`, `tinderbox`, `buildenv`, `distribution`):** Replaced by multi-worker `scripts/fleet/farm.py` and `bazel build //build/nix/world:base_set //build/nix/world:desktop_set`.
+- **Legacy release targets (`universe`, `tinderbox`, `buildenv`, `distribution`):** Replaced by multi-worker `farmctl farm` and `bazel build //build/nix/world:base_set //build/nix/world:desktop_set`.
 
 Rebuilding or refreshing the `/usr/src` and `/usr/ports` views at any time:
 

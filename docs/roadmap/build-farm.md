@@ -3,11 +3,11 @@
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goal CACHE-001 and BUILD-002
 - **Completion / archival evidence:** pending; cold `//:world` builds with the cache off are still to run. Warm world builds on the farm pass on both ABIs (runs 10 to 14 in [the run record](farm-world-build-2026-12-23.md))
-- **Method:** `scripts/fleet/farm.py` over the workers in an untracked local config
+- **Method:** `farmctl farm` over the workers in an untracked local config
 - **Skill:** `.claude/skills/fleet-workers/SKILL.md`; profile `fleet/config.json`
-- **Driver:** `scripts/fleet/farm.py`, example config `fleet/farm.example.json`
+- **Driver:** `farmctl farm`, example config `fleet/farm.example.json`
 - **Remote execution:** [design](remote-execution.md): one build spread over every worker, with membership and failure handling
-- **Successor design:** [the farm service (farmd)](farm-service.md), a per-node task service that generalizes this driver; `farm.py` now also runs its shares as farmd tasks (`--farmd-only`), and `scripts/fleet/fanout.py` is the placing driver ([submission and collection](farm-submission-collection.md)); the source tree reaches workers by shards ([source distribution](farm-source-distribution.md))
+- **Successor design:** [the farm service (farmd)](farm-service.md), a per-node task service that generalizes this driver; `farmctl farm` now also runs its shares as farmd tasks (`--farmd-only`), and `farmctl fanout` is the placing driver ([submission and collection](farm-submission-collection.md)); the source tree reaches workers by shards ([source distribution](farm-source-distribution.md))
 
 The farm builds and tests the monorepo on several workers at once. It is static partitioning over a shared Bazel
 cache. It is not remote execution: each worker runs its own Bazel server on its own share of the targets and uploads
@@ -22,11 +22,11 @@ an `ssh` command list that ends at the worker (jump hosts and keys are options i
 
 ## Use
 
-    farm.py LOCAL.json sync COMMIT                       # git archive of COMMIT to every worker
-    farm.py LOCAL.json plan COMMIT                       # each worker's share
-    farm.py LOCAL.json run COMMIT --mode fill --report fill.json
-    farm.py LOCAL.json run COMMIT --mode proof --worker NAME --report proof.json
-    farm.py LOCAL.json stop COMMIT                       # shut down the Bazel servers it started
+    farmctl farm LOCAL.json sync COMMIT                       # git archive of COMMIT to every worker
+    farmctl farm LOCAL.json plan COMMIT                       # each worker's share
+    farmctl farm LOCAL.json run COMMIT --mode fill --report fill.json
+    farmctl farm LOCAL.json run COMMIT --mode proof --worker NAME --report proof.json
+    farmctl farm LOCAL.json stop COMMIT                       # shut down the Bazel servers it started
 
 The target list is `labels(members, //:world)` plus `kind(test, //tests:all)` from `bazel query` on a worker of each ABI,
 minus `bazel.excluded_tests`. Targets are sorted and dealt out by cost, costliest first, onto the worker with the least load
