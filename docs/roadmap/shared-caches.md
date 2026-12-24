@@ -4,8 +4,8 @@
 > S3 endpoint (MinIO) with atomic uploads; builders read `DAEMONARCHY_CACHE_HOST` and the S3 credentials from a local env
 > file (see `build/cache/README.md` in daemonarchy-src, "Object-store mode"). The NFS and relay text below describes the
 > earlier design and is kept as history. The `build/cache/` scripts named below (`bz`, `abi-id`, `gc`, `nfs-forward`, `nix-push`, `nix-pull`) were not
-> carried into the monorepo: `build/cache/` does not exist on `main`. What is there: `scripts/fleet/cache-relay.py` (the loopback TCP relay for VMs),
-> `scripts/fleet/bazel-cache-server.py` (a throwaway HTTP cache for trials), `--config=fleet` in `.bazelrc`, and a platform per CPU in
+> carried into the monorepo: `build/cache/` does not exist on `main`. What is there: `farmctl cache relay` (the loopback TCP relay for VMs),
+> `farmctl cache serve` (a throwaway HTTP cache for trials; both were Python scripts under `scripts/fleet/` until 2026-12-24), `--config=fleet` in `.bazelrc`, and a platform per CPU in
 > `build/platforms/BUILD.bazel` that keeps amd64 and aarch64 results apart. The current S3-backed cache is in
 > [the world-build record](farm-world-build-2026-12-23.md#the-shared-bazel-cache-is-s3-backed-2026-12-23-after-run-6).
 

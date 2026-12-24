@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 # Fixed launcher, never replaced by an update. Usage: farmd-run ROOT CONFIG
 #
-# ROOT holds bin/farmd (the version installed by farmd-deploy.py) and, once an update has been installed, current ->
+# ROOT holds bin/farmd (the version installed by `farmctl fleet deploy`) and, once an update has been installed, current ->
 # releases/VERSION and update-state. Each start of a freshly installed version that never reported healthy counts as an
 # attempt; after two failed attempts the launcher points current back at the previous version and records the bad one in
 # update-state so it is not tried again. farmd reports healthy after five seconds of serving (and exits 75 to restart into

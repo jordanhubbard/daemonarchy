@@ -73,7 +73,7 @@
     "ssh_port_base": 2200
   },
   "cache": {
-    "server": "scripts/fleet/bazel-cache-server.py",
+    "server": "farmctl cache serve",
     "port": 18080,
     "bind": "127.0.0.1"
   },

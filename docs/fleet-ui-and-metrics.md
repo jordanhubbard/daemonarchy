@@ -14,12 +14,12 @@ One page shows the whole farm: every worker's load and every running or queued j
 farmctl fleet serve --registry FILE --listen 127.0.0.1:8099        # from a registry
 farmctl fleet monitor --farm-config fleet/farm.local.json          # open ssh tunnels to each worker, then serve
 farmctl fleet monitor --farm-config FILE --supervise --listen 0.0.0.0:8099 --mdns   # a long-running service
-scripts/fleet/farmd-monitor.py                                     # the one-command wrapper (reads fleet/farm.local.json)
+farmctl fleet monitor                                              # the one-command form (reads fleet/farm.local.json)
 ```
 
 Then open <http://127.0.0.1:8099/>. `/` lists every worker (version, OS, CPU, memory and disk bars, running jobs against the limit, backlog, accepting or draining) and every job; `/worker/NAME` shows one worker. `/api/fleet` and `/api/fleet/worker/NAME` are the JSON behind it. Each farmd also serves its own page at `/ui`. `--cache-url URL` adds the shared Bazel cache's disk and S3-tier use; `monitor` reads `cache_url` from the farm config. A worker that is down stays in the list as unreachable (with a note, `--note NAME=TEXT`) and does not fail the page.
 
-To run it as a systemd user service with mDNS announcement (`_farmd-fleet._tcp`): `scripts/fleet/farmd-fleet-service-install.py install FARMCTL FARM-CONFIG [--listen LAN-ADDRESS:8099]` (and `uninstall`).
+To run it as a systemd user service with mDNS announcement (`_farmd-fleet._tcp`): `farmctl fleet service install FARMCTL FARM-CONFIG [--listen LAN-ADDRESS:8099]` (and `uninstall`, `status`).
 
 **Exposure.** On a LAN the page is an unauthenticated, read-only view: anyone who can reach the port sees worker names, load and the job list (kinds, redacted arguments, labels). Bind it to one interface or keep it behind an ssh tunnel. `--controls` (drain and cancel buttons) is refused unless the listener is loopback and `--controls-token-file FILE` is given. The page does not terminate TLS.
 

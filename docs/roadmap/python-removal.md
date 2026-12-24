@@ -41,6 +41,7 @@ Classes used below: `base` (must go), `ours` (we wrote it; port to C/C++/Lua or 
 | `system/farmd` (python daemon, `farmd-run`, `rc.d/farmd`, `farmd.service`) | ours | farmd-cpp agent | C++ (`system/farmd-cpp`) | done; the Python tree is removed |
 | `pyzfs` (`zfs allow`, `holds`, `userspace`), `pkgs/misc/opensolaris` | base | port-helpers | keep out of `//:world` and every default root; no port | pending |
 | gdb Python scripting | base | port-helpers | build without it; gdb is in no default root | n/a today |
+| `scripts/fleet/{farmd-deploy,farmd-tune,farmd-rc-install,farmd-monitor,farmd-fleet-service-install,safe-reboot,cache-relay,bazel-cache-server}.py` and `fleet_scripts_test.py`, `safe_reboot_test.py` (operator host tooling; operator 2026-12-24: Python is not a base build-time or runtime requirement) | ours | farm-ops agent | C++ `farmctl` subcommands (`fleet deploy\|tune\|rc-install\|monitor\|service`, `cache relay\|serve`, `safe-reboot`; `system/farmd-cpp/{fleet_ops,safe_reboot,cache_tools}.cpp`) with C++ tests | ported; the Python files and tests are removed; run against fakes only, not yet exercised on live workers; `farm.py`, `fanout.py`, `o13y-scrape.py`, `tests/farm.py` and `fleetlib.py` are converted separately (`fleetlib.py` goes with the last of them) |
 | rc.d and periodic scripts | base | - | none use Python | done |
 
 ## Default ports

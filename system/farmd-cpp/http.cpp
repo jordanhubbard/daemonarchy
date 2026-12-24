@@ -265,7 +265,7 @@ void HttpServer::serve_conn(int fd) {
   for (const auto& kv : resp.headers) out << kv.first << ": " << kv.second << "\r\n";
   out << "\r\n";
   send_all(io, out.str());
-  send_all(io, resp.body);
+  if (rq.method != "HEAD") send_all(io, resp.body);   // HEAD carries the length, not the body
 }
 
 bool http_request(const std::string& endpoint, const std::string& method, const std::string& path,
