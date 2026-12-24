@@ -8,6 +8,8 @@ library; configuration is JSON or Lua. Full design and the agent quick start: [f
 the mesh: [farm-mesh](../../docs/roadmap/farm-mesh.md); shims: [make-pkg-shims](../../docs/make-pkg-shims.md);
 manual page: `man/farmd.8` (its `farmctl` command list is shorter than `farmctl --help`, which is authoritative).
 
+The build farm drivers are part of `farmctl`: `farmctl farm sync|targets|plan|run|stop` (static partition, `farm_driver.cpp`), `farmctl fanout` (1:n submit and collect, `fanout.cpp`) and `farmctl scrape` (metrics recorder, `scrape.cpp`); `farm_exec.cpp` runs ssh and git; `srcsync_adapter.cpp` is the only code that still calls Python (`scripts/fleet/srcsync.py`) and is replaced when srcsync is converted. They are tested without a farm by `fanout_test`, `farm_driver_test` and `scrape_test` (a scripted `Env`, `farm_fake_env.hpp`) and against real processes, a loopback farmd and a git repository by `farm_env_test`. Usage: [farm-usage](../../docs/farm-usage.md).
+
 ## Build and test
 
     bazel build //system/farmd-cpp:farmd //system/farmd-cpp:farmctl //system/farmd-cpp:make

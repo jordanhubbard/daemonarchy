@@ -3,7 +3,7 @@
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goal CACHE-001 and BUILD-002
 - **Completion / archival evidence:** pending; the amd64 trial (scheduler, executors, `--config=remote`, `//:world` speedup, kill-an-executor test) and the arm64 pool are still to run
-- **State note:** design only. Nothing in the repository deploys Buildbarn or defines a remote-execution configuration: `.bazelrc` has only `--config=fleet` (a shared remote cache, no executors). The farm builds by static partition or `fanout.py` over the shared cache.
+- **State note:** design only. Nothing in the repository deploys Buildbarn or defines a remote-execution configuration: `.bazelrc` has only `--config=fleet` (a shared remote cache, no executors). The farm builds by static partition or `farmctl fanout` over the shared cache.
 - **Method:** Buildbarn (Go) as the Remote Execution API server and executor, driven by farmd; written 2026-12-23
 - **Related:** [build farm](build-farm.md), [farm service (farmd)](farm-service.md), [shared build cache](build-farm.md)
 

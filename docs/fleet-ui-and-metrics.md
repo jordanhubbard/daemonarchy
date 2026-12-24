@@ -5,8 +5,8 @@ One page shows the whole farm: every worker's load and every running or queued j
 ## Prerequisites
 
 - `farmctl` and one or more reachable farmd nodes (see [the farm guide](farm-usage.md)).
-- A registry file (`--registry FILE`, JSON or Lua, or `~/.config/farmctl/fleet.json`) or a farm config as used by `farm.py`.
-- Python 3 for `scripts/fleet/o13y-scrape.py` (standard library only).
+- A registry file (`--registry FILE`, JSON or Lua, or `~/.config/farmctl/fleet.json`) or a farm config as used by `farmctl farm`.
+- `farmctl scrape` (part of `farmctl`; no other tool is needed).
 
 ## Open the page
 
@@ -29,7 +29,7 @@ Each farmd serves Prometheus text at `/v1/metrics`: per task kind run and wait h
 
 ```sh
 curl http://127.0.0.1:LOCALPORT/v1/metrics | head
-python3 scripts/fleet/o13y-scrape.py --interval 30 OUTDIR http://127.0.0.1:17391 http://127.0.0.1:17392 -- http://CACHE-HOST:9200
+farmctl scrape --interval 30 OUTDIR http://127.0.0.1:17391 http://127.0.0.1:17392 -- http://CACHE-HOST:9200
 ```
 
 The scraper appends one `# scrape EPOCH` line and the Prometheus text to `OUTDIR/NAME.prom` per source (NAME is the node name farmd reports; the cache is `cache.prom`). An unreachable source is recorded as `# scrape EPOCH unreachable`, which is itself data. A cache without Prometheus metrics is recorded from its `/status` JSON as `bazel_remote_status_*` gauges. `--count N` stops after N rounds. Whether a Prometheus server or dashboard is deployed in your farm is not documented in this repository.
@@ -37,6 +37,6 @@ The scraper appends one `# scrape EPOCH` line and the Prometheus text to `OUTDIR
 ## Troubleshooting
 
 - A worker shows unreachable: its tunnel is down or farmd stopped. `farmctl --endpoint URL status` shows which; `--supervise` restarts a dead tunnel after 10 s.
-- `fleet monitor` says it needs `--farm-config`: pass the `farm.py` config.
+- `fleet monitor` says it needs `--farm-config`: pass the `farmctl farm` config.
 - Port clash: `--tunnel-base PORT` picks other local tunnel ports.
 - Secrets in job arguments are redacted only heuristically; keep them out of arguments.

@@ -17,7 +17,7 @@ bazel build --config=freebsd-amd64 --config=fleet --remote_cache=http://CACHE-HO
 bazel build --config=freebsd-amd64 --config=fleet --remote_cache=http://CACHE-HOST:9200 --remote_upload_local_results //:world
 ```
 
-`--config=fleet` turns uploads off and sets a 30 s remote timeout (`.bazelrc`); `--remote_upload_local_results` is the explicit opt-in to write. `scripts/fleet/farm.py CONFIG run COMMIT --mode fill|topup|proof` drives this across workers: `fill` builds and uploads, ignoring cached results; `topup` also reads the cache and uploads only what is missing; `proof` builds on one worker with no uploads, where every action should be a hit.
+`--config=fleet` turns uploads off and sets a 30 s remote timeout (`.bazelrc`); `--remote_upload_local_results` is the explicit opt-in to write. `farmctl farm CONFIG run COMMIT --mode fill|topup|proof` drives this across workers: `fill` builds and uploads, ignoring cached results; `topup` also reads the cache and uploads only what is missing; `proof` builds on one worker with no uploads, where every action should be a hit.
 
 A local disk cache works the same way: `--disk_cache=DIR`.
 

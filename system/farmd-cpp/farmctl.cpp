@@ -26,6 +26,7 @@
 #include "config_file.hpp"
 #include "cache_tools.hpp"
 #include "fleet.hpp"
+#include "farm_driver.hpp"
 #include "fleet_ops.hpp"
 #include "fleet_job.hpp"
 #include "http.hpp"
@@ -65,12 +66,16 @@ const char* kUsageText =
     "  fleet join NAME ENDPOINT [--token-file F] [--registry FILE]   add a node to the JSON registry once it answers a status request\n"
     "  fleet leave NAME [--registry FILE]   remove it (a Lua registry is edited by hand)\n"
     "  fleet discover [--seconds S] [--json]   find farmd nodes that announce themselves over mDNS (--json prints a registry for --registry)\n"
-    "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a farm.py config, then serve the fleet page\n"
+    "  fleet monitor --farm-config FILE   open an ssh tunnel to each worker of a `farmctl farm` config, then serve the fleet page\n"
     "                         [--supervise] list every worker and keep its tunnel up (a service); [--tunnel-base PORT] [--note NAME=TEXT]...\n"
     "                         serve and monitor: [--listen HOST:PORT] (0.0.0.0:8099 for the LAN) [--mdns [--name N]] announce _farmd-fleet._tcp\n"
     "                         [--cache-url URL]... show the shared Bazel cache (disk and S3-tier use) on the page; monitor reads the farm config's cache_url\n"
     "                         [--controls --controls-token-file FILE] drain/cancel buttons; only with a loopback --listen\n"
     "                         (unreachable workers are skipped with a warning; tunnels are closed on exit)\n"
+    "  farm sync|targets|plan|run|stop COMMIT --config FARM.json   static partition of the monorepo targets over the workers of a farm config (farmctl farm --help)\n"
+    "  fanout --config FARM.json --commit REF --targets FILE   1:n build of a target list: chunks placed by each worker's own room, retried elsewhere (farmctl fanout --help)\n"
+    "  scrape [--interval S] OUTDIR ENDPOINT... [-- CACHE-URL]   append every farmd's /v1/metrics (and the cache's) to per-source .prom files\n"
+"  mesh members           the mesh as this node sees it: every peer, alive, suspect or dead, and how long since it changed\n"
     "  fleet deploy [--install-only] [--etc DIR] NODE MAXRUN BINDIR -- SSH-COMMAND...   install or refresh farmd on one worker over ssh as the\n"
     "                         ssh user, bound to 127.0.0.1:7391 (BINDIR holds farmd, farmctl, optionally VERSION); a running task survives\n"
     "  fleet tune [--max-running N | --per-cpu K] [--metrics cpu,mem,disk,io] [--start-settle S] [--backlog-ratio R] [--mesh-src-dir DIR]\n"
@@ -227,7 +232,7 @@ int fleet_update(const Fleet& fleet, const std::string& bundle_file, const std::
   return kOk;
 }
 
-// `fleet monitor`: tunnels for every worker of a farm.py-style config ("ssh" argument array, optional "farmd" endpoint whose
+// `fleet monitor`: tunnels for every worker of a farm-config-style file ("ssh" argument array, optional "farmd" endpoint whose
 // port is the local end), a fleet registry built in memory, and the fleet page. Only the tunnels this process started are
 // stopped, by pid, on exit. The ssh arguments (jump host, port, key path) come from the config and are passed through
 // unread; no secret is printed.
@@ -418,6 +423,9 @@ static bool discover_workers(const MdnsOptions& mo, double secs, std::vector<Wor
 }
 
 int main(int argc, char** argv) {
+  // The build farm drivers (farm_driver.cpp, fanout.cpp, scrape.cpp) take their own options: they are handed the rest of the command line.
+  if (argc >= 2 && (!strcmp(argv[1], "farm") || !strcmp(argv[1], "fanout") || !strcmp(argv[1], "scrape")))
+    return farm_driver_main(argv[1], std::vector<std::string>(argv + 2, argv + argc));
   // Every host runs a farm of one on a local unix socket: with no endpoint given, use that socket when it exists.
   std::string endpoint = default_local_endpoint();
   std::string token_file = getenv("FARMD_TOKEN_FILE") ? getenv("FARMD_TOKEN_FILE") : "";

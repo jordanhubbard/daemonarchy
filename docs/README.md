@@ -73,7 +73,7 @@ another version are historical records.
 
 Task-oriented guides for the user-facing features of the unreleased 1.7 series (in development on `main`). The design records are under [roadmap/](roadmap/active-work.md).
 
-- [Using the build farm: farmd, farmctl and fanout.py](farm-usage.md)
+- [Using the build farm: farmd, farmctl and farmctl fanout](farm-usage.md)
 - [Building with Bazel in the monorepo](build-with-bazel.md)
 - [Using the shared build cache](shared-build-cache.md)
 - [The fleet web page and farm metrics](fleet-ui-and-metrics.md)

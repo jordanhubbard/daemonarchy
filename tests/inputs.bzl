@@ -454,11 +454,6 @@ TEST_INPUTS = {
         "//:verification/release-1.4.0.json",
         "//:verification/release-1.5.1.json",
     ],
-    "farm_py": [
-        "//:fleet/config.json",
-        "//:fleet/farm.example.json",
-        "//:scripts/fleet/farm.py",
-    ],
     "fleet_config_py": [
         "//:.claude/skills/fleet-workers/SKILL.md",
         "//:fleet/config.json",

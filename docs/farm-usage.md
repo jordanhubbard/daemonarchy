@@ -1,4 +1,4 @@
-# Using the build farm (farmd, farmctl, fanout.py)
+# Using the build farm (farmd, farmctl, farmctl fanout)
 
 The farm runs builds and other jobs on a set of worker hosts instead of on your own machine. Every host runs `farmd`, a small job service; `farmctl` is its client. In the unreleased 1.7 series every host is a farm of one, and a host joins a larger farm only when its operator opts in. `make` and `pkg` on such a host are thin shims that submit farmd jobs (see [`make` and `pkg` shims](make-pkg-shims.md)).
 
@@ -8,8 +8,8 @@ This guide is for someone who wants to submit a build or a test run. The design 
 
 - `farmctl` on your PATH (built from `system/farmd-cpp`; packaged as `//pkgs/core/farmd:farmd_nix`).
 - A reachable `farmd`. On a host set up with `system/farmd-cpp/etc/farmd-local-setup.sh` it listens only on the unix socket `/var/run/farmd/farmd.sock` (group `wheel`), and `farmctl` uses that socket by default. For a remote worker, open an ssh tunnel to its `127.0.0.1:7391` and set `FARMD_ENDPOINT=http://127.0.0.1:LOCALPORT` (or pass `--endpoint`).
-- For several workers: a registry or farm config listing them. Use your own untracked copy of `fleet/farm.example.json` (for `farm.py` and `fanout.py`) and `fleet/farmd-fleet.example.lua` (for `farmctl fleet`). Host names, jump hosts and key paths never belong in the repository.
-- Python 3 on the controller for `scripts/fleet/farm.py` and `scripts/fleet/fanout.py` (fleet tooling only; standard library).
+- For several workers: a registry or farm config listing them. Use your own untracked copy of `fleet/farm.example.json` (for `farmctl farm` and `farmctl fanout`) and `fleet/farmd-fleet.example.lua` (for `farmctl fleet`). Host names, jump hosts and key paths never belong in the repository.
+- Run `farmctl farm`, `fanout` and `scrape` from a checkout of the repository (they read `fleet/config.json`, `fleet/farm.costs.json` and use `git`), or pass `--repo DIR`. They need `ssh` and `git` and nothing else on the controller; a worker needs `sh`, `tar` and Bazel. (The optional shard path, [source shards](source-shards.md), still runs `scripts/fleet/srcsync.py` with `python3` through a marked adapter until srcsync is converted; without an object store configured it is not used.)
 
 ## Submit and watch one job
 
@@ -41,21 +41,21 @@ farmctl fleet join NAME ENDPOINT --registry FILE # add a node; `fleet leave NAME
 
 `fleet submit` ranks eligible workers by free slots, then CPU, then memory, skips draining, full, wrong-architecture or low-disk workers (default under 20 GiB free; `--min-disk-gib`), and prints the worker and the task id. `--worker NAME` overrides, `--exclude WORKER` skips one. With `--retries N` it supervises the job and submits it again elsewhere if its worker is lost; `farmctl fleet job JOB` shows the attempts. The job's workspace must exist on the chosen worker, so sync the tree first (see [source shards](source-shards.md)) or exclude workers that lack it.
 
-## Build many targets in parallel: fanout.py
+## Build many targets in parallel: farmctl fanout
 
-`scripts/fleet/fanout.py` is the 1:n submit-and-collect driver that `make buildworld` and "build all ports" map onto:
+`farmctl fanout` (`system/farmd-cpp/fanout.cpp`) is the 1:n submit-and-collect driver that `make buildworld` and "build all ports" map onto:
 
 ```sh
-python3 scripts/fleet/fanout.py --config fleet/farm.local.json --commit REF --targets targets.txt \
+farmctl fanout --config fleet/farm.local.json --commit REF --targets targets.txt \
     --abis amd64,aarch64 --chunk 100 --retries 2 --report report.json
 ```
 
-- `targets.txt` holds one Bazel label per line. `scripts/fleet/farm.py CONFIG targets COMMIT` prints the sorted target list per ABI; whether its output can be fed to `--targets` unchanged is not verified here.
+- `targets.txt` holds one Bazel label per line. `farmctl farm targets --config CONFIG COMMIT` prints the sorted target list per ABI; whether its output can be fed to `--targets` unchanged is not verified here.
 - The commit's tree is put on every reachable worker first (as shards, see [source shards](source-shards.md)); a worker that cannot get it is not used.
 - Each chunk is placed on the worker with the most room. A worker that answers "reject" (its own CPU, memory, disk I/O or queue pressure) is not asked again until it has room. A worker that stops answering is treated as away and its chunks are queued for the others. Infrastructure failures are retried elsewhere up to `--retries`; a real build error is reported as failed and not retried.
 - The exit status is 0 only if every chunk built on every ABI. `--report FILE` writes the JSON summary (workers used and excluded, per-ABI counts). `--no-sync` skips the tree distribution.
 
-The older static partitioner is `scripts/fleet/farm.py CONFIG sync|targets|plan|run|stop COMMIT` (`run --mode fill|topup|proof`); see its header for the modes.
+The older static partitioner is `farmctl farm sync|targets|plan|run|stop --config CONFIG COMMIT` (`run --mode fill|topup|proof`; the old order `farmctl farm CONFIG run COMMIT` also works); `farmctl farm --help` lists the modes. `farmctl scrape` records the farm over time (see below). These replaced `scripts/fleet/farm.py`, `fanout.py` and `o13y-scrape.py`; every flag and the config file formats (`farm.json` with `workers`, `cache_url`, `workdir`, `out_root`; the targets file, one label per line) are unchanged. The `farmctl` key of the config is no longer read: the drivers talk to each worker's `farmd` endpoint in-process.
 
 ## Operating the farm
 
@@ -72,11 +72,11 @@ farmctl --endpoint URL update status             # one node: state of its self-u
 
 **Turn on shard serving.** On each worker that should be a peer for source shards: `farmctl fleet tune --mesh-src-dir ~/bz/shards NODE -- SSH-COMMAND...` sets `mesh.src_dir` in its farmd config and restarts it (a running task survives the restart; `--no-restart` only edits the file). See [source shards](source-shards.md). The same command sets limits (`--per-cpu K` or `--max-running N`, `--metrics cpu,mem,disk,io`).
 
-**Failover.** Jobs submitted with `farmctl mesh submit` (and `fleet submit --retries N`) are owned, replicated and, when the owner is dead, taken over by another member at a higher epoch, so the job runs once; a partitioned owner that is still alive keeps its job. `farmctl mesh members`, `mesh jobs` and `mesh job KEY` show who is alive, who owns what and why a job moved. `fanout.py` does its own placement: a worker that stops answering is treated as away and its chunks go to the others; an infrastructure failure (killed Bazel server, missing tree, registry or DNS failure) is retried up to `--retries`, a build error is not.
+**Failover.** Jobs submitted with `farmctl mesh submit` (and `fleet submit --retries N`) are owned, replicated and, when the owner is dead, taken over by another member at a higher epoch, so the job runs once; a partitioned owner that is still alive keeps its job. `farmctl mesh members`, `mesh jobs` and `mesh job KEY` show who is alive, who owns what and why a job moved. `farmctl fanout` does its own placement: a worker that stops answering is treated as away and its chunks go to the others; an infrastructure failure (killed Bazel server, missing tree, registry or DNS failure) is retried up to `--retries`, a build error is not.
 
-**Caches.** Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`; farm runs upload with `farm.py ... run --mode fill|topup`. See [the shared build cache](shared-build-cache.md). A full disk on a worker shows as "Disc quota exceeded": clean with `srcsync.py gc`.
+**Caches.** Builds read a shared Bazel remote cache with `--config=fleet --remote_cache=URL`; farm runs upload with `farmctl farm ... run --mode fill|topup`. See [the shared build cache](shared-build-cache.md). A full disk on a worker shows as "Disc quota exceeded": clean with `srcsync.py gc`.
 
-**The fleet page.** `farmctl fleet serve` or `fleet monitor` shows load, running and queued jobs and cache use for every worker, and `/v1/metrics` on each farmd feeds `o13y-scrape.py`: see [the fleet page and metrics](fleet-ui-and-metrics.md). Check it before and after a rolling update.
+**The fleet page.** `farmctl fleet serve` or `fleet monitor` shows load, running and queued jobs and cache use for every worker, and `/v1/metrics` on each farmd feeds `farmctl scrape`: see [the fleet page and metrics](fleet-ui-and-metrics.md). Check it before and after a rolling update.
 
 ## Troubleshooting
 
