@@ -63,9 +63,12 @@ class Updater {
   bool enabled() const { return !cfg_.install_root.empty(); }
   Json state();
   Json check_now();                                                   // pull: latest.json, bundle, signature from cfg.url
-  Json push(const std::string& data, const std::string& version, const std::string& sig_b64);
+  // now=true installs at once even with tasks running (a rolling restart that keeps a build going); refused unless the farm keeps its tasks
+  // across a restart (shutdown_tasks=keep), because farmd re-adopts them. Without it the install waits for the node to be idle.
+  Json push(const std::string& data, const std::string& version, const std::string& sig_b64, bool now = false);
   void tick();                                                        // call about once a second: auto-pull, install when idle, mark healthy
   bool restart_requested() const { return restart_.load(); }
+  std::atomic<long long> installs_{0}, installs_now_{0};      // for metrics: releases installed by this process, and those applied with tasks running
 
  private:
   Json maybe_install_locked(Json res);
@@ -75,6 +78,7 @@ class Updater {
   std::string version_;
   std::mutex mu_;
   std::string pending_version_, pending_bundle_;
+  bool pending_now_ = false;
   Json last_ = Json::object();
   std::atomic<bool> restart_{false};
   double next_check_ = 0, started_ = 0;

@@ -21,6 +21,7 @@
 namespace farmd {
 
 class Updater;
+class Mesh;
 
 struct ApiError {
   int status;
@@ -72,6 +73,7 @@ class Farm {
   Client unix_client(long uid) const;
   bool may_run(const Client& c, const std::string& kind) const;
   Json status();
+  Json storage();
   Json drain(bool on);
   bool ready(Json* body);
   std::string metrics();
@@ -79,6 +81,7 @@ class Farm {
   // ---- service loop ----
   void start_loop();                 // background tick thread
   void tick();
+  bool keeps_tasks() const { return cfg_.shutdown_tasks == "keep"; }   // a restart leaves running tasks to be re-adopted
   void shutdown();                   // stops the loop; with shutdown_tasks=stop also terminates running tasks
   std::vector<std::string> collect();  // garbage-collect finished task directories
   void pump();
@@ -86,9 +89,11 @@ class Farm {
   void set_tls(bool tls, bool mtls) { tls_ = tls; mtls_ = mtls; }
   void set_mdns(bool v) { mdns_ = v; }
   void set_updater(Updater* u) { updater_ = u; }
+  void set_mesh(Mesh* m) { mesh_ = m; }
   void set_version(const std::string& v) { version_ = v; }   // the installed release, when it differs from the build
   const std::string& version() const { return version_; }
   Updater* updater() const { return updater_; }
+  Mesh* mesh() const { return mesh_; }
   Scheduler& scheduler() { return sched_; }
   const Config& config() const { return cfg_; }
   TaskPtr find(const std::string& id);
@@ -125,6 +130,7 @@ class Farm {
   Resources res_;
   UtilFn util_;
   Updater* updater_ = nullptr;
+  Mesh* mesh_ = nullptr;
   std::string version_ = kVersion;
   Scheduler sched_;
   std::map<std::string, TaskPtr> tasks_;
@@ -135,6 +141,19 @@ class Farm {
   std::unique_ptr<Runner> runner_;
   double started_at_, last_tick_, last_gc_ = 0;
   long long submitted_ = 0, rejected_ = 0;
+  // Accounting for metrics(): updated when a task reaches a terminal state in this process (save() is the one place every transition passes).
+  struct Hist { long long b[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0}; double sum = 0; long long count = 0; };
+  std::mutex stat_mu_;
+  std::map<std::string, Hist> run_hist_, wait_hist_;           // by kind
+  std::map<std::string, long long> finished_total_;            // "kind|state"
+  std::map<std::string, double> cpu_user_, cpu_sys_;           // by kind
+  std::map<std::string, long long> io_read_bytes_, io_write_bytes_, out_bytes_;   // by kind: block I/O of finished tasks (512-byte blocks), bytes a task left in its dir
+  long long state_bytes_ = 0; double state_at_ = -1e9;          // size of the task store, re-measured at most every 60 s
+  std::mutex state_mu_;
+  long long state_size();
+  std::set<std::string> accounted_;
+  long long lease_expired_total_ = 0, adopted_total_ = 0, lost_total_ = 0;
+  void account(const TaskPtr& t);
   std::atomic<bool> halt_{false};
   std::thread loop_;
   std::mutex save_mu_;
