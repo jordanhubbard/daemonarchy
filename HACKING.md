@@ -55,33 +55,9 @@ sh tools/mkviews/mkviews_test.sh
 
 ---
 
-## Maintaining `1.6.x` (`release/1.6.x` historical reference)
-
-<!-- release-sync: history -->
-> **1.6.x branch note (2026-12-23):** the 1.6 image tooling was retired from `main` and exists only on `release/1.6.x`: `build-iso.sh`, `live-post.sh`,
-> `pkg-repo.sh`, `origins.sh`, `test-qemu.sh`, `test-bhyve.sh`, `overlay/`, `native/`, `keys/`, the release-graph scripts and their tests (list:
-> `build/cutover/retire-at-cutover.tsv`). Sections below describe building, staging and qualifying the 1.6 series on `release/1.6.x`.
-<!-- /release-sync -->
-
-This is the guide for people who want to change Daemonarchy, build it themselves, or test and release what they built. [README.md](README.md) says what Daemonarchy is and what is the same as FreeBSD; this page assumes you have read the "Is it still FreeBSD?" section there and want your hands on the source.
-
-If you already hack on FreeBSD, the good news is that you mostly keep your habits. You still edit a source tree and run `make`; you still edit a port and build it. What Daemonarchy adds is a layer of packaging and release machinery around those trees, so the question this page answers first is: *where does my change go, and what do I run to see it on a machine?* The first half of this file is a narrative for that. The second half, starting at [Reference](#reference), is the full runbook with every tool, test and pitfall the project has met; nothing from the old version of this file was dropped.
-
-Latest published release: **1.6.2** ([`release/current.json`](release/current.json)),
-daemonarchy-src `6cbe1e6a71567c05f7ec119775a60a51a9968f18` (OSVERSION `1600032`),
-daemonarchy-ports `233fbf928a35f554762676f6971c01bee3d54d4f` on `release/1.6.1`. Keep base,
-kernel, jail, drivers, optional source checkout and signed manifests on that
-selection. The [1.5.0 release notes](docs/release-1.5.0.md) record its qualification
-and limits; [1.4.1](docs/release-1.4.1.md) and the earlier 1.1.1 selection stay in
-their records ([1.1.1](docs/testing-1.1.1.md)).
-Older image examples below must use their own retained inputs; a package update
-is not a base/ABI migration.
-
-**In this half:** [developing 1.7](#developing-daemonarchy-17) · [the big picture](#the-big-picture) · [FreeBSD muscle memory, the Daemonarchy way](#freebsd-muscle-memory-the-daemonarchy-way) · [what you need](#what-you-need) · [four walkthroughs](#walkthrough-1-change-the-installer-and-test-it) · [running the tests](#running-the-tests) · [how a release happens](#how-a-release-happens) · [Literate AI](#literate-ai-what-it-is-and-whether-you-need-it) · [what is rough](#what-is-rough-today)
-
 ## Developing Daemonarchy 1.7
 
-This is the quick start for `main` (the unreleased 1.7 line and later). In 1.7 work, src and ports build with Bazel only: `make` and `pkg` are thin C++ and shell shims over Bazel and Nix ([shims](docs/make-pkg-shims.md)), builds run on the farm
+This is the quick start for `main` (the unreleased 1.7 line and later). In 1.7 work, src and ports build with Bazel only: `make` and `pkg` are thin C++ shims over Bazel and Nix ([shims](docs/make-pkg-shims.md)), builds run on the farm
 (`farmd`, below), results go to shared caches, and packages are Nix packages that Bazel emits. Text further down that
 mentions poudriere, `build-iso.sh`, `make buildworld` or `pkg-repo.sh` describes 1.6.x and applies to `release/1.6.x`.
 Python is fine for build and fleet tooling; shipped software is C, C++ and Lua.
@@ -154,6 +130,36 @@ Ports that need qmake, cargo, go, python and similar are reported as manual. See
 
 Directory guide: [build/](build/README.md), [pkgs/](pkgs/README.md), [system/](system/README.md), [tools/](tools/README.md),
 [boot/](boot/README.md), [fleet/](fleet/README.md), [scripts/fleet/](scripts/fleet/README.md).
+
+---
+
+# Historical: 1.6.x procedures (release/1.6.x branches only)
+
+> Everything from here to the end of this file describes the 1.6.x series: poudriere, `build-iso.sh`, `pkg-repo.sh`, `make buildworld` on FreeBSD, release signing and the ISO test harnesses. It applies to the `release/1.6.x` branches, not to `main` (1.7). For 1.7 use the quick start above.
+
+## Maintaining `1.6.x` (`release/1.6.x` historical reference)
+
+<!-- release-sync: history -->
+> **1.6.x branch note (2026-12-23):** the 1.6 image tooling was retired from `main` and exists only on `release/1.6.x`: `build-iso.sh`, `live-post.sh`,
+> `pkg-repo.sh`, `origins.sh`, `test-qemu.sh`, `test-bhyve.sh`, `overlay/`, `native/`, `keys/`, the release-graph scripts and their tests (list:
+> `build/cutover/retire-at-cutover.tsv`). Sections below describe building, staging and qualifying the 1.6 series on `release/1.6.x`.
+<!-- /release-sync -->
+
+This is the guide for people who want to change Daemonarchy, build it themselves, or test and release what they built. [README.md](README.md) says what Daemonarchy is and what is the same as FreeBSD; this page assumes you have read the "Is it still FreeBSD?" section there and want your hands on the source.
+
+If you already hack on FreeBSD, the good news is that you mostly keep your habits. You still edit a source tree and run `make`; you still edit a port and build it. What Daemonarchy adds is a layer of packaging and release machinery around those trees, so the question this page answers first is: *where does my change go, and what do I run to see it on a machine?* The first half of this file is a narrative for that. The second half, starting at [Reference](#reference), is the full runbook with every tool, test and pitfall the project has met; nothing from the old version of this file was dropped.
+
+Latest published release: **1.6.2** ([`release/current.json`](release/current.json)),
+daemonarchy-src `6cbe1e6a71567c05f7ec119775a60a51a9968f18` (OSVERSION `1600032`),
+daemonarchy-ports `233fbf928a35f554762676f6971c01bee3d54d4f` on `release/1.6.1`. Keep base,
+kernel, jail, drivers, optional source checkout and signed manifests on that
+selection. The [1.5.0 release notes](docs/release-1.5.0.md) record its qualification
+and limits; [1.4.1](docs/release-1.4.1.md) and the earlier 1.1.1 selection stay in
+their records ([1.1.1](docs/testing-1.1.1.md)).
+Older image examples below must use their own retained inputs; a package update
+is not a base/ABI migration.
+
+**In this half:** [developing 1.7](#developing-daemonarchy-17) · [the big picture](#the-big-picture) · [FreeBSD muscle memory, the Daemonarchy way](#freebsd-muscle-memory-the-daemonarchy-way) · [what you need](#what-you-need) · [four walkthroughs](#walkthrough-1-change-the-installer-and-test-it) · [running the tests](#running-the-tests) · [how a release happens](#how-a-release-happens) · [Literate AI](#literate-ai-what-it-is-and-whether-you-need-it) · [what is rough](#what-is-rough-today)
 
 ## The big picture
 
@@ -394,7 +400,7 @@ bash tests/master-release.sh ; bash tests/build-release-packages.sh
 bash tests/live-image-runtime.sh ; lua5.4 tests/loader-live-menu.lua
 ```
 
-The complete list is the set of `tests/*.py` and `tests/*.sh` that `.github/workflows/release-14-controls.yml` and `native-graph.yml` invoke. A handful of those (the ones the CI "controls" job runs after installing the framework wheel) import `literate_ai`, so they need Literate AI installed.
+The complete list is the set of `tests/*.py` and `tests/*.sh` that `release-14-controls.yml` and `native-graph.yml` (workflows on `release/1.6.x`) invoke. A handful of those (the ones the CI "controls" job runs after installing the framework wheel) import `literate_ai`, so they need Literate AI installed.
 
 Other suites need a FreeBSD host, root, or both, and mount memory disks or build pools: for example `sudo bash tests/disk-layout.sh`, `sudo bash tests/boot-environment-mounts.sh`, `sudo bash tests/shared-disk.sh`, `sudo bash tests/pkg-repo-dependencies.sh` and `sudo bash tests/checkout-packages.sh`. Each is introduced where the reference section it checks is described ([Testing](#testing), [Releasing](#releasing)). They exercise real mounts, so run them on a disposable FreeBSD VM, never on a machine you care about. VM install tests (`test-qemu.sh`, `test-bhyve.sh`) are the integration level above these; none of this proves a graphical desktop on physical hardware, which has its own records under `docs/`.
 
@@ -448,7 +454,7 @@ The 1.4.x release gate (`literate.release.json` names it) refuses to pass unless
 
 **The advantages, as actually delivered.** One command that answers "is the declared design coherent, are the docs reachable and the contracts locked?" and fails closed. A release gate that refuses placeholders, another version or commit, authority or lock failures and asset mismatches. Stable work IDs and a queue that records evidence beside requirements. Instructions for coding agents that make them keep to the project's authority rules. **What the advantages are not:** faster builds (the plan to cache and run native builds incrementally, BUILD-001, is deferred to 1.5.1 with no evidence ticked), a driver for `build-iso.sh` (the 1.5.0 release was assembled with the hand pipeline in this file and `scripts/master-release.sh`), or a green receipt.
 
-**Where it is headed.** The retained-project builds are the interesting part. A draft profile is in `tools/retained-draft/` (its [PROVENANCE.md](tools/retained-draft/PROVENANCE.md) lists what is captured and what is unknown), and daemonarchy-src has a selected-unit prototype. They are prototypes: execution needs the operator's authorization, and `litai` runs trusted project code unconfined, so nobody should run them casually. [native-adoption-steps.md](docs/native-adoption-steps.md) lists the steps and what is still open.
+**Where it is headed.** The retained-project builds are the interesting part. A draft profile is in `tools/retained-draft/` (retired from `main`; its provenance note is on `release/1.6.x`), and daemonarchy-src has a selected-unit prototype. They are prototypes: execution needs the operator's authorization, and `litai` runs trusted project code unconfined, so nobody should run them casually. [native-adoption-steps.md](docs/native-adoption-steps.md) lists the steps and what is still open.
 
 **What you can do without it.** All of: clone the repositories; build the sets, the ports and the ISO; run `test-qemu.sh` and `test-bhyve.sh`; run every `tests/*` suite except the few that import `literate_ai`; publish a package feed with `pkg-repo.sh`; master a release with `master-release.sh`; use the documentation guards (`tests/docs-release-sync.py`, `tests/docs-lifecycle.py`). What needs it: `litai project validate`, `litai verify`, `litai lock`, `litai release`, `litai work` and retained native builds, and the release gate because it calls `litai verify`.
 
@@ -476,7 +482,7 @@ The plain-language version of this section, with install steps and what `litai v
 Read [PROJECT.md](PROJECT.md), [the active queue](docs/roadmap/active-work.md) and
 [the architecture](docs/architecture/design-traceability.md) before changing
 cross-component behavior. Literate AI (the framework release pinned in
-[the release controls workflow](.github/workflows/release-14-controls.yml)) validates the in-place
+the release controls workflow (`release-14-controls.yml`, retired from `main`, on `release/1.6.x`)) validates the in-place
 contracts; original source and the native commands below retain implementation
 and release authority. Automatic quarantine conversion was not applied.
 

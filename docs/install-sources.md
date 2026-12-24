@@ -7,10 +7,10 @@ The installer of the unreleased 1.7 series (C++ `daemonarchy-install`, `pkgs/sys
 Answer **yes** to "Install daemonarchy sources" (default **no**) and the installer:
 
 1. puts the monorepo at **`/opt/daemonarchy`**, in a ZFS dataset it creates (`<pool>/opt/daemonarchy`, `setuid=off`, shared by every boot environment);
-2. builds **`/usr/src`** and **`/usr/ports`** as optional *views*: trees of symlinks into `/opt/daemonarchy` laid out like the old FreeBSD trees, with a generated shim `Makefile` in each component directory;
+2. builds **`/usr/src`** and **`/usr/ports`** as optional *views*: trees of symlinks into `/opt/daemonarchy` laid out like the old FreeBSD trees, with a small generated delegation `Makefile` in each component directory that forwards `bmake` to the `make` shim;
 3. takes the source from the signed source set of the chosen profile when it has one; otherwise it clones the public repository over https (`DEFAULT_SOURCE_GIT`), which is not signature-checked, and the plan says so.
 
-The monorepo itself carries no compatibility Makefiles; they exist only in the views, and the views are disposable.
+The monorepo itself carries no compatibility Makefiles; they exist only in the views, and the views are disposable. `make` there is the C++ shim ([make-pkg-shims.md](make-pkg-shims.md)).
 
 ## Unattended installs
 
@@ -23,11 +23,11 @@ tools/mkviews/mkviews.sh --root /opt/daemonarchy --src /usr/src --ports /usr/por
 tools/mkviews/mkviews.sh --root DIR --as /opt/daemonarchy --src DIR/usr/src --ports DIR/usr/ports   # an installer building in a target root
 ```
 
-`--src` and `--ports` are never defaulted. A destination must be absent, empty, or a view made earlier (it carries a `.daemonarchy-view` marker); anything else is refused, and the new view is built beside it and swapped in. `--as` is the path the monorepo will have when the views are used. A Lua interpreter is required (`lua`, `lua5.4`, `lua54`, `flua`, or set `LUA`). The set of tools may change: a branch under review converts `mkviews` to C++ (`origin/review/1.7-architecture-shims-and-consolidation`), so check `tools/mkviews` on your checkout.
+`mkviews.sh` is a thin launcher for the C++ `mkviews` tool (`//tools/mkviews:mkviews`, installed at `/usr/libexec/daemonarchy/mkviews`); no Lua or other interpreter is needed. On a bare checkout with neither built, the launcher compiles `tools/mkviews/mkviews.cc` once with `c++` (C++17). At least one of `--src` and `--ports` is required and neither is ever defaulted. A destination must be absent, empty, or a view made earlier (it carries a `.daemonarchy-view` marker); anything else is refused, and the new view is built beside it and swapped in. `--as` is the path the monorepo will have when the views are used. See [tools/mkviews](../tools/mkviews/README.md).
 
 ## Using the views
 
-In a component directory (for example `/usr/src/bin/ls`), FreeBSD's `make` reads the generated Makefile. Its targets are `all`, `check` or `test`, `clean`, `cleandir`, `install` (a port also `package`), and `obj` and `depend` as no-ops; it runs Bazel in `/opt/daemonarchy` (override with `MONOREPO`, `BAZEL`, `BAZELFLAGS`). The top of `/usr/src` has `buildworld`, `installworld`, `buildkernel` and `installkernel`. See [building with Bazel](build-with-bazel.md) and [the `make` shim](make-pkg-shims.md).
+In a component directory (for example `/usr/src/bin/ls`), `make` is the C++ shim, which finds the monorepo through the view's `.daemonarchy-view` marker and runs Bazel there (the delegation Makefile accepts `MONOREPO` and `BAZEL` overrides). Targets include `all`, `check` or `test`, `clean`, `cleandir` and `install`; `obj` and `depend` do nothing. The mapping is in [the shim reference](make-pkg-shims.md). The top of `/usr/src` has `buildworld`, `installworld`, `buildkernel` and `installkernel`. See [building with Bazel](build-with-bazel.md) and [the `make` shim](make-pkg-shims.md).
 
 ## Troubleshooting
 
