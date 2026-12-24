@@ -90,6 +90,23 @@ class FarmTests(unittest.TestCase):
             farm.subprocess.run = orig_run
             farm.rsh, farm.submit_farmd, farm.time.sleep, farm.time.time = orig_rsh, orig_sub, orig_sleep, orig_time
 
+    def test_a_share_killed_by_farmd_is_reported_not_waited_for(self):
+        class R:
+            def __init__(self, rc, out=""):
+                self.returncode, self.stdout = rc, out
+        orig = (farm.rsh, farm.submit_farmd, farm.farmd_task_state, farm.time.sleep, farm.subprocess.run)
+        farm.rsh = lambda w, script, check=True, stdin=None, timeout=None: R(1 if "test -f" in script else 0)   # "done" never appears
+        farm.submit_farmd = lambda *a: "task-1"
+        farm.farmd_task_state = lambda cfg, w, t: ("failed", "wall time limit exceeded")
+        farm.time.sleep = lambda s: None
+        farm.subprocess.run = lambda *a, **k: R(0)
+        try:
+            r = farm.run_one({"cache_url": "http://c", "jobs": 1}, dict(WORKERS[0], farmd="http://127.0.0.1:1"), "c" * 40, "r", ["//x:t"], "topup", 1)
+        finally:
+            farm.rsh, farm.submit_farmd, farm.farmd_task_state, farm.time.sleep, farm.subprocess.run = orig
+        self.assertFalse(r["passed"])
+        self.assertIn("wall time limit exceeded", r["killed"])
+
     def test_dirs_expand_home(self):
         tree, out = farm.dirs({}, {"name": "a"}, "0123456789abcdef")
         self.assertEqual((tree, out), ("$HOME/bz/farm/0123456789ab", "$HOME/bz/farm-out"))

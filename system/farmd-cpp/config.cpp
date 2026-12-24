@@ -34,7 +34,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
     std::string key = kv.first.substr(6);
     for (auto& ch : key) ch = static_cast<char>(tolower(ch));
     static const char* known[] = {"node", "listen", "unix_socket", "state_dir", "tokens_file", "shared_token_file", "enforce_auth", "require_tls",
-                                  "max_backlog", "max_running", "retry_after", "start_settle", "thresholds", "metrics", "shutdown_tasks",
+                                  "max_backlog", "backlog_ratio", "max_running", "retry_after", "start_settle", "thresholds", "metrics", "shutdown_tasks",
                                   "artifact_base_url", "tick", "log_json", "run_as", "runner"};
     bool ok = false;
     for (const char* k : known) ok = ok || key == k;
@@ -124,6 +124,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   const Json& th = j.get("thresholds");
   if (th.is_object()) { c->sched.run = th.get("run").as_double(c->sched.run); c->sched.reject = th.get("reject").as_double(c->sched.reject); }
   if (j.has("max_backlog")) c->sched.max_backlog = static_cast<int>(j.get("max_backlog").as_int());
+  if (j.has("backlog_ratio")) c->sched.backlog_ratio = j.get("backlog_ratio").as_double();
   c->sched.max_running = j.has("max_running") ? static_cast<int>(j.get("max_running").as_int()) : std::max<long>(1, sysconf(_SC_NPROCESSORS_ONLN));
   if (j.has("retry_after")) c->sched.retry_after = static_cast<int>(j.get("retry_after").as_int());
   if (j.has("start_settle")) c->sched.start_settle = j.get("start_settle").as_double();
@@ -238,7 +239,7 @@ bool Config::from_json(const Json& in, const std::map<std::string, std::string>&
   if (!(c->sched.run > 0 && c->sched.run <= c->sched.reject && c->sched.reject <= 1.0)) { if (err) *err = "need 0 < thresholds.run <= thresholds.reject <= 1"; return false; }
   if (c->shutdown_tasks != "keep" && c->shutdown_tasks != "stop") { if (err) *err = "bad shutdown_tasks"; return false; }
   if (c->metrics.empty()) { if (err) *err = "metrics must not be empty"; return false; }
-  for (const auto& m : c->metrics) if (m != "cpu" && m != "mem" && m != "disk") { if (err) *err = "bad metric"; return false; }
+  for (const auto& m : c->metrics) if (m != "cpu" && m != "mem" && m != "disk" && m != "io") { if (err) *err = "bad metric"; return false; }
   if (c->sched.max_backlog < 0) { if (err) *err = "max_backlog must be >= 0"; return false; }
   return true;
 }
