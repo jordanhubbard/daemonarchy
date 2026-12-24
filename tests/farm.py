@@ -134,6 +134,11 @@ class FarmTests(unittest.TestCase):
         self.assertEqual(farm.bazel_jobs({}, prof), 8)                              # nothing known: the profile default
         self.assertEqual(farm.bazel_jobs({"mem_gib": 1}, prof), 1)
 
+    def test_the_bazel_flags_the_driver_passes_exist_in_bazel_9(self):
+        _, script = farm.run_script({"cache_url": "http://c"}, dict(WORKERS[0], mem_gib=31), "c" * 40, "r", ["//x:t"], "topup")
+        self.assertIn("--local_resources=memory=HOST_RAM*.7", script)   # --local_ram_resources was removed: Bazel exits 2 before building anything
+        self.assertNotIn("local_ram_resources", script)
+
     def test_dirs_expand_home(self):
         tree, out = farm.dirs({}, {"name": "a"}, "0123456789abcdef")
         self.assertEqual((tree, out), ("$HOME/bz/farm/0123456789ab", "$HOME/bz/farm-out"))

@@ -301,7 +301,7 @@ def run_script(cfg, worker, commit, run_id, targets, mode):
     # --config=freebsd-<abi> names the worker's CPU in the execution platform, which keeps amd64 and aarch64 results apart in the shared
     # remote cache (build/platforms/BUILD.bazel); without it the two architectures share entries and a build links the other one's libraries.
     flags = ["--config=%s-%s" % (prof["bazel"]["config"], worker["abi"]), "--remote_cache=" + cache, "--remote_timeout=60s", "--keep_going", "--skip_incompatible_explicit_targets",
-             "--jobs=%d" % bazel_jobs(worker, prof), "--local_ram_resources=HOST_RAM*.7", "--curses=no", "--color=no", "--noshow_progress",
+             "--jobs=%d" % bazel_jobs(worker, prof), "--local_resources=memory=HOST_RAM*.7", "--curses=no", "--color=no", "--noshow_progress",
              "--test_env=PATH=$HOME/bz/bin:" + PATH_TAIL, "--target_pattern_file=%s/targets.txt" % rundir]
     if mode == "fill":
         flags += ["--remote_upload_local_results", "--noremote_accept_cached"]
