@@ -448,9 +448,10 @@ submissions; releases since use daemonarchy-ports.
 There is no CONTRIBUTING file in this repository (*checked*). Work on a short-lived
 topic branch and submit a pull request to the owning integration branch: product
 `main` in every repository. CI must pass and a maintainer merges. `main` always contains
-all changes for all releases: a change for a release lands on `main` first and is then
-cherry-picked (`git cherry-pick -x`) onto that release branch. Do not commit to a release
-branch alone, and do not push signing keys, private worker evidence or generated images.
+all changes for all 1.7 and later releases: a change for such a release lands on `main` first and is then
+cherry-picked (`git cherry-pick -x`) onto that release branch. Do not commit to a 1.7 or later release
+branch alone. The exception is 1.6.x (operator, 2026-12-23): it comes only off `release/1.6.x`, where its fixes
+are made directly, and `main` is 1.7 only. Do not push signing keys, private worker evidence or generated images.
 Upstream FreeBSD or Omarchy fixes are submitted upstream independently of Daemonarchy releases.
 
 ## The upgrade model today
@@ -811,9 +812,9 @@ space than a cached installer-only rebuild. Check resources before dispatching.
    and EFI boot image. Its matching SHA-256 is staged as
    `macbook-efi-timer-loader.sha256` beside the offline repository; `install`
    refuses to copy a mismatched loader into a MacBook target.
-   The diagnostic scan-parser change is retained as
-   `patches/brcmfmac/bcm4364-security-ie-bounds.patch`; its input `src/scan.c`
-   SHA-256 is recorded in the hardware test note. Build the resulting module
+   The diagnostic scan-parser change is part of the source in
+   `pkgs/drivers-wireless/if_brcmfmac/src/scan.c` (see that package's `UPSTREAM.txt`); the input
+   `src/scan.c` SHA-256 it was made against is recorded in the hardware test note. Build the resulting module
    on the native FreeBSD worker against the exact ISO kernel sources, then
    verify the staged module hash before authoring the image.
 

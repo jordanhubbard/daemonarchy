@@ -1,2 +1,7 @@
 narqo/freebsd-brcmfmac at 9adbe774d3be91827d628fbd811daf63512acb6d (version 20260402), ISC license (LICENSE).
 Unpacked in tree with the nine port patches (patch-src_*.c/h of net/if_brcmfmac-kmod) applied. amd64 only.
+
+Local modifications (made directly in this tree; the monorepo is the source of truth, there is no separate patch or vendor branch):
+- src/scan.c: bcm4364-security-ie-bounds (2026-10-22, hardware test note docs/testing-macbookpro16-1-wifi-preview-20261022.md). Adds
+  brcmf_valid_security_ie() and uses it wherever a scan record's RSN or WPA information element is accepted, so a truncated cipher or AKM
+  list is never handed to net80211 or ifconfig. To rebase on a newer upstream, carry this change forward by hand and update this note.

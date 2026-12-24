@@ -1,0 +1,68 @@
+# Trees retired in the single change that goes to release/1.7.x (operator, 2026-12-23: at the 1.7 cut-over, not before).
+# action: retire = removed by retire_cutover.py --apply; hold = stays until the operator decides. Evidence: docs/roadmap/toplevel-audit.md
+path	action	why
+components	retire	1.4 to 1.6 component identity records; 1.7 identity is pkgs/INDEX and the taxonomy map
+native	retire	1.4 release-graph and hwtrace qualification records
+keys	retire	pkg(8) repository public key; 1.7 has no pkg(8)
+overlay	retire	1.6 ISO payload
+scripts/aarch64-reroll	retire	1.3.1-era re-roll
+build-iso.sh	retire	poudriere ISO builder
+build-hwtrace-image.sh	retire	poudriere-era image builder
+live-post.sh	retire	poudriere-era image tooling
+origins.sh	retire	ports origin tooling for 1.6
+pkg-repo.sh	retire	pkg(8) repository builder
+test-bhyve.sh	retire	1.6 image test
+test-qemu.sh	retire	1.6 image test
+.github/workflows/native-graph.yml	retire	triggers on native/ and 1.4 graph scripts
+.github/workflows/release-14-controls.yml	retire	1.4 release controller checks
+.github/workflows/upstream-drift.yml	retire	1.6 package drift check
+release	hold	evidence for published releases: home decided by the operator (release/1.6.x and the assets?)
+scripts/adopt-candidate-packages.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/build-checkout-packages.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/build-release-packages.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/build-timing-record.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/cache-release-sets.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/capture-remote-debug.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/check-checkout-feed-abi.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/check-closure-feed.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/check-gpu-packages.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/check-image-size.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/check-install-resolution.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/diff-release-packages.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/feature-parity.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/fill-release-1.4.1.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/generate-gpu-ids.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/headless-rescue-rc.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/image-architecture.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/import-apple-bcm4364-firmware.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/inspect-freebsd-graph.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/install-trace-baseline.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/install-trace-summary.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/installer-baseline-context.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/installer-measurements.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/iso-stage.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/make-checkout-catalog.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/master-release.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/native-package-plan.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/native-workspace.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/omarchy-package-closure.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/package-dag.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/package-feed-manifest.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/package-feed-stage.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/package-feed-upload.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/package-mirror-plan.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/package-reuse-inventory.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/prepare-headless-rescue.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/recover-retained-package-inventory.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/release-check-1.3.1.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/release-check-1.4.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/release-input-graph.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/release-measurements.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/release-qa-plan.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/resign-boot-bundle.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/resolve-freebsd-dirdeps.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/scrub-install-log.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/signed-package-snapshot.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/start-build-vm.sh	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/test-loader.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began
+scripts/verified-artifact-cache.py	retire	1.4 to 1.6 release machinery, no commit since 1.7 began

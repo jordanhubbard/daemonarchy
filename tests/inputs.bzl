@@ -262,7 +262,6 @@ TEST_INPUTS = {
         "//:native/release-graph/translation-example-request.json",
         "//:native/release-graph/translation-example-result.json",
         "//:overlay/usr/local/share/daemonarchy-installer/checkouts.json",
-        "//:patches/brcmfmac/bcm4364-security-ie-bounds.patch",
         "//:release/current.json",
         "//:release/parity-1.5.1.json",
         "//:scripts/import-apple-bcm4364-firmware.py",
