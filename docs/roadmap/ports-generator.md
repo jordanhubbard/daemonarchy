@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** `tools/portgen/portgen_test.py` (9 checks); the generated packages built on the FreeBSD amd64 worker `msibsd` through farmd (`bazel build --config=freebsd --remote_cache=...`), 60 packages so far, every one building; aarch64 pending ([aarch64-followups.md](aarch64-followups.md))
+- **Completion / archival evidence:** `tools/portgen/portgen_test.py` (9 checks); the generated packages built on the FreeBSD amd64 worker `msibsd` through farmd (`bazel build --config=freebsd --remote_cache=...`), 131 packages so far, every one building; aarch64 pending ([aarch64-followups.md](aarch64-followups.md))
 - **Method:** `tools/portgen/portgen.py` reads a port's Makefile, distinfo and files/ (no make), fetches the distfile (upstream URL for GitHub, otherwise the FreeBSD distfile cache by file name; the SHA-256 must equal distinfo), has `build/fetch/unpack_upstream.py` unpack and patch it, and writes `pkgs/<category>/<name>/{BUILD.bazel,SOURCE.json,src,patches}`
 - **Related:** [super-source architecture](monorepo-supersource-architecture.md), [ports expansion plan](ports-expansion-plan.md), [import mechanics](monorepo-import-mechanics.md)
 
@@ -34,7 +34,7 @@ generate a batch, build it on a FreeBSD worker with `--keep_going`, read the fai
 
 ## State
 
-Of the backlog of the day (548 ports in scope not yet native): {'ok': 276, 'manual': 255, 'skip': 5, 'no-port': 12} {'make': 102, 'cmake': 71, 'gnu_configure': 94, 'meson': 9} (`plan`). The manual ones are mostly Python, Perl, GNOME, Java, Qt and X11 ports and the ports with several distfiles; those need hand conversion or a lockfile route.
+Of the 671 ports in scope: 64 were native when the tool was written, the generator has converted 131 (all building on amd64), and 477 are left; of those the generator can take 213 as it is and 247 are manual (mostly Python, Perl, GNOME, Java, Qt and X11 ports, ports with several distfiles, and ports whose hooks or dependencies need hand work: lame, rtmidi, samurai, chromaprint, tradcpp, libthai and ykpers failed their first build and were put back as wrappers).
 
 ## Open
 
