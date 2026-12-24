@@ -8,7 +8,7 @@
 #   resign-boot-bundle.sh rebundle  new release label over the already signed boot tree: PRIOR=<bundle> RELEASE=X.Y.Z
 #
 # `sign` does nothing when the inventory is unchanged, so it cannot relabel a release. `rebundle` can: the signed
-# `release` field of bundle.json must equal the release record's version (verify-release-assets.py checks it), and a
+# `release` field of bundle.json must equal the release record's version (the 1.6.x verify-release-assets step checks it), and a
 # rename changes no module. It re-runs only secureboot/bundle.py on the tree the PRIOR bundle was made from, so the
 # one private-key operation is the detached signature over the new tar; the manifests and the signed loader do not
 # change. It refuses unless the tree still matches PRIOR, never replaces an existing bundle, and checks that the new

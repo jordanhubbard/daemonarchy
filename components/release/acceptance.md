@@ -12,7 +12,7 @@ actual native assembly/boot evidence; physical results follow artifact readiness
 
 ## Existing candidate checks
 
-- [scripts/verify-release-assets.py](../../scripts/verify-release-assets.py) binds
+- `scripts/verify-release-assets.py` (retired from `main`; present on `release/1.6.3`) binds
   staged public asset hashes to the release record and validates the signed boot
   bundle. Its `--published` mode also checks the exact GitHub latest release,
   tag target and uploaded digests. Its result covers artifact identity only.

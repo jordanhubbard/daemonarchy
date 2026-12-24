@@ -473,13 +473,6 @@ TEST_INPUTS = {
     "install_world_rules_sh": [
         "//build/nix/world:install-world.sh",
     ],
-    "media_layout_py": [
-        "//:release/media-baseline/daemonarchy-1.5.1-aarch64.json",
-        "//:release/media-baseline/daemonarchy-1.5.1-amd64.json",
-        "//:scripts/media-layout.py",
-        ":fixtures/media-layout/daemonarchy-1.6.0-aarch64.json",
-        ":fixtures/media-layout/daemonarchy-1.6.0-amd64.json",
-    ],
     "peer_discover_py": [
         "//:scripts/peer-discover.py",
     ],
@@ -490,19 +483,9 @@ TEST_INPUTS = {
         "//:scripts/peer-fetch.py",
         "//:scripts/peer-serve.py",
     ],
-    "release_asset_names_py": [
-        "//:scripts/fill-release.py",
-        "//:scripts/prepare-release.py",
-        "//:scripts/release-current.py",
-        "//:scripts/verify-release-assets.py",
-    ],
     "resign_boot_bundle_rebundle_sh": [
         "//:VERSION",
         "//:scripts/resign-boot-bundle.sh",
-    ],
-    "release_check_1_4_py": [
-        "//:VERSION",
-        "//:scripts/release-check-1.4.py",
     ],
     "version_sync_py": [
         "//:VERSION",

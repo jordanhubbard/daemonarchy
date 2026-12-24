@@ -392,7 +392,7 @@ When `docs-release-sync` fails it lists `path:line: problem` for each stale clai
 Other portable suites, as CI runs them (a few more take `-I`, which isolates Python from the working directory):
 
 ```sh
-python3 tests/package-mirror-plan.py -v ; python3 tests/release-check-1.4.py -v
+python3 tests/package-mirror-plan.py -v
 python3 -I tests/plugins-and-games.py -v ; python3 -I tests/extension-bundles.py -v
 python3 tests/install-trace.py -v ; python3 tests/parallel-fetch.py -v
 bash tests/master-release.sh ; bash tests/build-release-packages.sh
@@ -404,6 +404,8 @@ The complete list is the set of `tests/*.py` and `tests/*.sh` that `release-14-c
 Other suites need a FreeBSD host, root, or both, and mount memory disks or build pools: for example `sudo bash tests/disk-layout.sh`, `sudo bash tests/boot-environment-mounts.sh`, `sudo bash tests/shared-disk.sh`, `sudo bash tests/pkg-repo-dependencies.sh` and `sudo bash tests/checkout-packages.sh`. Each is introduced where the reference section it checks is described ([Testing](#testing), [Releasing](#releasing)). They exercise real mounts, so run them on a disposable FreeBSD VM, never on a machine you care about. VM install tests (`test-qemu.sh`, `test-bhyve.sh`) are the integration level above these; none of this proves a graphical desktop on physical hardware, which has its own records under `docs/`.
 
 ## How a release happens
+
+> **Retired from `main` (2026-12-24, no Python in the base).** `scripts/prepare-release.py`, `scripts/fill-release.py`, `scripts/verify-release-assets.py`, `scripts/release-current.py`, `scripts/release-check-1.4.py` and `scripts/media-layout.py` (and their tests) served 1.6.x release procedures only. They are present on the `release/1.6.2` and `release/1.6.3` branches and are not maintained on `main`; every mention of them below describes the 1.6.x procedure and runs from those branches. 1.7 release checks are native C++/Bazel tools.
 
 The release is a sequence of resumable steps, driven by `scripts/master-release.sh` and recorded step by step in a state file so a rerun resumes. The reference [Releasing](#releasing) section is the full procedure; this is the shape.
 
@@ -1618,6 +1620,8 @@ self-report. It writes a text and a raw copy to the desktop; `-Clear`
 deletes the trace variables.
 
 ## Releasing
+
+> **Retired from `main` (2026-12-24, no Python in the base).** `scripts/prepare-release.py`, `scripts/fill-release.py`, `scripts/verify-release-assets.py`, `scripts/release-current.py`, `scripts/release-check-1.4.py` and `scripts/media-layout.py` (and their tests) served 1.6.x release procedures only. They are present on the `release/1.6.2` and `release/1.6.3` branches and are not maintained on `main`; every mention of them below describes the 1.6.x procedure and runs from those branches. 1.7 release checks are native C++/Bazel tools.
 
 ### Build a release from your own checkout
 
