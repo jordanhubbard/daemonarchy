@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gperf-3.3.tar.gz",
+ "sha256": "fd87e0aba7e43ae054837afd6cd4db03a3f2693deb3619085e6ed9d8d9604ad8",
+ "strip_prefix": "gperf-3.3",
+ "version": "3.3",
+ "license": "GPLv3+",
+ "origin": "devel/gperf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "3baa0120f05e067f37f164034cb9a3d2e15340aef9697c73438fc1c275782172"
+}

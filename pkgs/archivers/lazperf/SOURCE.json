@@ -1,0 +1,20 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/hobu/laz-perf/tar.gz/3.4.0",
+ "sha256": "ddc1219cac345aee53a33b52dde6b28892e85708b848ab6831dc0c9aa795534d",
+ "strip_prefix": "laz-perf-3.4.0",
+ "version": "3.4.0",
+ "license": "APACHE20",
+ "origin": "archivers/lazperf",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [
+  "cpp/test/gtest/gtest-10-06-21/googletest/test/BUILD.bazel"
+ ],
+ "result_digest": "cfc20fe23ed9ac2aabd6472a06d3194137a1d0725b34d8e695b32a21dba6d9f2",
+ "dropped_files": [
+  ".gitignore",
+  "js/.gitignore"
+ ]
+}

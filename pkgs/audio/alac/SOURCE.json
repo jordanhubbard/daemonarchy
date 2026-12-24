@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/mikebrady/alac/tar.gz/0.0.7",
+ "sha256": "5a2b059869f0d0404aa29cbde44a533ae337979c11234041ec5b5318f790458e",
+ "strip_prefix": "alac-0.0.7",
+ "version": "0.0.7",
+ "license": "GPLv2",
+ "origin": "audio/alac",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/extrapatch-convert-utility_Makefile.am"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "991bc104f96b9762c5274e381d02d691573fc037f077da3539ce4d915e0fe368"
+}

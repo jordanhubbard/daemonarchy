@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/speexdsp-1.2.1.tar.gz",
+ "version": "1.2.1",
+ "license": "BSD3CLAUSE",
+ "origin": "audio/speexdsp",
+ "package": "//pkgs/audio/speexdsp",
+ "tarball_sha256": "8c777343e4a6399569c72abc38a95b24db56882c83dbdb6c6424a5f4aeb54d3d",
+ "imported_patches": [],
+ "result_digest": "f2dbf9dabaa1d979d8683f2fd9a743cb42bbf5686133c6dd3803496fb57b5609",
+ "dropped_build_files": []
+}

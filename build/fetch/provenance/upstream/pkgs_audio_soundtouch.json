@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/soundtouch-2.4.1.tar.gz",
+ "version": "2.4.1",
+ "license": "LGPL21",
+ "origin": "audio/soundtouch",
+ "package": "//pkgs/audio/soundtouch",
+ "tarball_sha256": "e07abf20ce8f95850c280132e1f61ad400fc1f4011b7fac698a503de6aab6733",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "2605b9e6f34e72621984c54b7f0234e62e7d2e4a511d8c5d9ae4049ab755fd23",
+ "dropped_build_files": []
+}

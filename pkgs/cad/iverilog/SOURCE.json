@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/steveicarus/iverilog/tar.gz/v13_0",
+ "sha256": "c897bbfa9848688982c6d5c30529fc29d68df0b9ff22ffa73bad89db73a7ce49",
+ "strip_prefix": "iverilog-13_0",
+ "version": "13.0",
+ "license": "GPLv2",
+ "origin": "cad/iverilog",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "5d720e4cb4582d57333e7e885947b0ec11aa63b5353df62ca651dfc3e74c68c6",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore",
+  "Documentation/.gitignore",
+  "ivtest/.gitattributes",
+  "ivtest/.gitignore"
+ ]
+}

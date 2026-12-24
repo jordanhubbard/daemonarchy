@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/libmpdclient-2.27.tar.xz",
+ "sha256": "88945b5abc11d8f4cea2bb7028e545024a6e060650bd65527a29bc9400daead8",
+ "strip_prefix": "libmpdclient-2.27",
+ "version": "2.27",
+ "license": "BSD2CLAUSE BSD3CLAUSE",
+ "origin": "audio/libmpdclient",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "26e21107ef0727bdc4712277fba475208851660047963b2b5a720796c58d5e81",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

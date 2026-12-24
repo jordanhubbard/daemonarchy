@@ -1,0 +1,19 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/qbe-1.3.tar.xz",
+ "sha256": "d587905d620dc5e1d2bfa7c2cc642b9b837aa89a3188c6e37b53d756cf66e320",
+ "strip_prefix": "qbe-1.3",
+ "version": "1.3",
+ "license": "MIT",
+ "origin": "devel/qbe",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "609c64ca73734533efda599abda3da8cf968b76b953d32c662cb848f542425ac",
+ "dropped_files": [
+  ".gitignore",
+  "minic/.gitignore",
+  "tools/mgen/.gitignore"
+ ]
+}

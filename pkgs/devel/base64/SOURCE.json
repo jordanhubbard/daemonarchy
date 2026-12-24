@@ -1,0 +1,18 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/aklomp/base64/tar.gz/v0.5.2",
+ "sha256": "723a0f9f4cf44cf79e97bcc315ec8f85e52eb104c8882942c3f2fba95acc080d",
+ "strip_prefix": "base64-0.5.2",
+ "version": "v0.5.2",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/base64",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ebbf16bf1ddfc2cd4b647389f5d2199e5167558d8625d88c61f9c3a7b78eba3f",
+ "dropped_files": [
+  ".gitignore",
+  "lib/tables/.gitignore"
+ ]
+}

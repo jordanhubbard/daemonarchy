@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/lzop-1.04.tar.gz",
+ "version": "1.04",
+ "license": "GPLv2+",
+ "origin": "archivers/lzop",
+ "package": "//pkgs/archivers/lzop",
+ "tarball_sha256": "7e72b62a8a60aff5200a047eea0773a8fb205caf7acbe1774d95147f305a2f41",
+ "imported_patches": [],
+ "result_digest": "77bc77d7488e5c0f0e350a2c5fa7d61609eff3a4385f71c0a9e8781fa499577d",
+ "dropped_build_files": []
+}

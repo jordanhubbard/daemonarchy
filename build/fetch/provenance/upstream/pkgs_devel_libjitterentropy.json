@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/smuellerDD/jitterentropy-library/tar.gz/v3.7.0",
+ "version": "v3.7.0",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/libjitterentropy",
+ "package": "//pkgs/devel/libjitterentropy",
+ "tarball_sha256": "f5eaccc9d2977c83308651be9379f09f34348398f419e8f8b5bbd95928c777ed",
+ "imported_patches": [],
+ "result_digest": "15e915cae2b481931f8101c529bc43326857e0d5cccc60a8cf4152cdceb247f2",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/isl-0.28.tar.xz",
+ "version": "0.28",
+ "license": "MIT",
+ "origin": "devel/isl",
+ "package": "//pkgs/devel/isl",
+ "tarball_sha256": "3dc31b8e1b18329e42d5dfbf84dd55e15c59b61569a2ab246f61497d9592f727",
+ "imported_patches": [],
+ "result_digest": "18f4b465d56bfbbef6245164565aab0cff91f275235743b1a104ee82c85fcc79",
+ "dropped_build_files": []
+}

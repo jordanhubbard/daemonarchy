@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/DLTcollab/sse2neon/tar.gz/v1.9.1",
+ "version": "v1.9.1",
+ "license": "MIT",
+ "origin": "devel/sse2neon",
+ "package": "//pkgs/devel/sse2neon",
+ "tarball_sha256": "6b70e7cb8c5ce4641002b85deaafe97efdf9ade9b49884edeaf678b35f0e132f",
+ "imported_patches": [
+  "patches/patch-Makefile"
+ ],
+ "result_digest": "7739f68e765565b75daef8ccd0219267fad87da4c7bf7ef30edcb802d7ff1b36",
+ "dropped_build_files": []
+}

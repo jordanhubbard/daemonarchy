@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/argp-standalone/argp-standalone/tar.gz/8ded2bc",
+ "version": "1.5.0",
+ "license": "LGPL21+",
+ "origin": "devel/argp-standalone",
+ "package": "//pkgs/devel/argp-standalone",
+ "tarball_sha256": "727e8b913b185c3fb6e8b3cc02831b5c796a435c4380a766d18ca62dd1132810",
+ "imported_patches": [],
+ "result_digest": "0dce6bd9220d432414957ee7e9d826481f1cd8143188842a2c2929e943e1c65d",
+ "dropped_build_files": []
+}

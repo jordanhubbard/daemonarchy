@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/fdk-aac-3.0.0.tar.gz",
+ "sha256": "70b95857b958fb8f794489307a87845dde4cc1fcea060f3f29f40e4b2fe16c82",
+ "strip_prefix": "fdk-aac-3.0.0",
+ "version": "3.0.0",
+ "license": "FRAUNHOFER_FDK_AAC",
+ "origin": "audio/fdk-aac",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "0b8e9d2c4a36abab2715a951ec9f3842bdc658d2312362173463df94d708d41c"
+}

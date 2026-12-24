@@ -1,0 +1,15 @@
+{
+ "url": "https://codeload.github.com/google/double-conversion/tar.gz/v3.4.0",
+ "version": "v3.4.0",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/double-conversion",
+ "package": "//pkgs/devel/double-conversion",
+ "tarball_sha256": "42fd4d980ea86426e457b24bdfa835a6f5ad9517ddb01cdb42b99ab9c8dd5dc9",
+ "imported_patches": [],
+ "result_digest": "586953dae856a6f698e1853a17997e499df80be7514bb2bdbb0969d820ced788",
+ "dropped_build_files": [
+  "BUILD",
+  "MODULE.bazel",
+  "WORKSPACE"
+ ]
+}

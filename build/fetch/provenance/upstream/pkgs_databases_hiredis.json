@@ -1,0 +1,14 @@
+{
+ "url": "https://codeload.github.com/redis/hiredis/tar.gz/7ab6b82",
+ "version": "v1.3.0-15",
+ "license": "BSD3CLAUSE",
+ "origin": "databases/hiredis",
+ "package": "//pkgs/databases/hiredis",
+ "tarball_sha256": "fb136fc3f5bce774eb92709e1d041fa851e1130e95cc3aea5b871b91ff0ce4c5",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-hiredis.h"
+ ],
+ "result_digest": "cc467507fda4bde12d473492e52a1daa76086a91cb0d61f05193bbd5babea962",
+ "dropped_build_files": []
+}

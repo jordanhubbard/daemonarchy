@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libmspack-0.11alpha.tar.gz",
+ "version": "0.11alpha",
+ "license": "LGPL21",
+ "origin": "archivers/libmspack",
+ "package": "//pkgs/archivers/libmspack",
+ "tarball_sha256": "70dd1fb2f0aecc36791b71a1e1840e62173079eadaa081192d1c323a0eeea21b",
+ "imported_patches": [
+  "patches/patch-Makefile.in"
+ ],
+ "result_digest": "6060d0bf36a2e3aa8672258aca7d1aea1d2513a6768b3f9db02b52eb8695f404",
+ "dropped_build_files": []
+}

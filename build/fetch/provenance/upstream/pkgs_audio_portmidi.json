@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/PortMidi/portmidi/tar.gz/v2.0.8",
+ "version": "v2.0.8",
+ "license": "PL",
+ "origin": "audio/portmidi",
+ "package": "//pkgs/audio/portmidi",
+ "tarball_sha256": "f21201d4cc233638d7bb6ee29ee6dece54f6c9c1aeb7989bc978001caaf2f666",
+ "imported_patches": [
+  "patches/patch-porttime_ptlinux.c"
+ ],
+ "result_digest": "efe3e0d2cf36175303e9c23ac0ec2f200d42ef63865abba8c9f175b893fca1c4",
+ "dropped_build_files": []
+}

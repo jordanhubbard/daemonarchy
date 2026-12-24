@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/base64-1.5.tar.gz",
+ "version": "1.5",
+ "license": "PD",
+ "origin": "converters/base64",
+ "package": "//pkgs/converters/base64",
+ "tarball_sha256": "2416578ba7a7197bddd1ee578a6d8872707c831d2419bdc2c1b4317a7e3c8a2a",
+ "imported_patches": [
+  "patches/patch-base64.c"
+ ],
+ "result_digest": "5060178b0e1ba2287f28bc06ddb1b1831759f4cf08bdd627799eda7eb33e47df",
+ "dropped_build_files": []
+}

@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/wavpack-5.9.0.tar.xz",
+ "sha256": "b5291bc4e6d69ebbd3da3800c5bf4a70f19bb92679b23e09b3b612c1e648d1ff",
+ "strip_prefix": "wavpack-5.9.0",
+ "version": "5.9.0",
+ "license": "BSD3CLAUSE",
+ "origin": "audio/wavpack",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "ac2023ca51176b7557e942f08751c3e29508e7cc90c68cba353e3c6f7cd7cfec"
+}

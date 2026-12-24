@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/json-c/json-c/tar.gz/81092b3",
+ "version": "0.19",
+ "license": "MIT",
+ "origin": "devel/json-c",
+ "package": "//pkgs/devel/json-c",
+ "tarball_sha256": "8c32ce99327465c73b5f81d0b719b6604ddc8e57ca56add5b43c2f6873b2a211",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "ed6dbaa9fb098edfd0333dd80a7c76c51c4093b8deb80ae81b4eff2077260ef6",
+ "dropped_build_files": []
+}

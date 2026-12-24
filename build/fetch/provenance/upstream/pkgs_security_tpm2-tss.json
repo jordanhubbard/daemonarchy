@@ -1,0 +1,17 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/tpm2-tss-4.1.3.tar.gz",
+ "version": "4.1.3",
+ "license": "BSD2CLAUSE",
+ "origin": "security/tpm2-tss",
+ "package": "//pkgs/security/tpm2-tss",
+ "tarball_sha256": "37f1580200ab78305d1fc872d89241aaee0c93cbe85bc559bf332737a60d3be8",
+ "imported_patches": [
+  "patches/patch-src_tss2-esys_esys__context.c",
+  "patches/patch-src_tss2-tcti_tcti-device.c",
+  "patches/patch-src_tss2-tcti_tctildr-dl.c",
+  "patches/patch-src_tss2-tcti_tctildr-nodl.c",
+  "patches/patch-test_unit_tctildr-nodl.c"
+ ],
+ "result_digest": "eaff62b1c3389a6bb915b1ba2471c569fb57bc350155a01d37fa2f7be6cd35c6",
+ "dropped_build_files": []
+}

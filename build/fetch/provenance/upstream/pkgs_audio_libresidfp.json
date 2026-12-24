@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libresidfp-1.2.2.tar.gz",
+ "version": "1.2.2",
+ "license": "GPLv2+",
+ "origin": "audio/libresidfp",
+ "package": "//pkgs/audio/libresidfp",
+ "tarball_sha256": "2eb0204b76d52fe825c0e1f98826f62a179033a60543032d0e8b90060ecaa50e",
+ "imported_patches": [],
+ "result_digest": "0b894e10ba0247299e30a1d83899d4ee81310dc635eeed0c0ef9dd3389c10d25",
+ "dropped_build_files": []
+}

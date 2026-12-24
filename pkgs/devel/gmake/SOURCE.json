@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/make-4.4.1.tar.lz",
+ "sha256": "8814ba072182b605d156d7589c19a43b89fc58ea479b9355146160946f8cf6e9",
+ "strip_prefix": "make-4.4.1",
+ "version": "4.4.1",
+ "license": "GPLv3",
+ "origin": "devel/gmake",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-configure"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "f7da2d9062a90b541b57bc3146073c129c9a4b48c3ea632835388c789d76592f"
+}

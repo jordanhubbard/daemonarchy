@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/awslabs/aws-c-compression/tar.gz/v1.0.0",
+ "sha256": "d8e934da2086bfec41f97a0cff749d926f66ccb90f2052f1d70841916c1bf4d7",
+ "strip_prefix": "aws-c-compression-1.0.0",
+ "version": "v1.0.0",
+ "license": "APACHE20",
+ "origin": "devel/aws-c-compression",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "e5b66c638b70e65845c5c8a3ce2fd87f247840306520bfdca7a1a0ec9fc48842",
+ "dropped_files": [
+  ".gitignore"
+ ]
+}

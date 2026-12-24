@@ -1,0 +1,21 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/taglib-2.3.2.tar.gz",
+ "sha256": "3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc",
+ "strip_prefix": "taglib-2.3.2",
+ "version": "2.3.2",
+ "license": "LGPL21 MPL11",
+ "origin": "audio/taglib",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "a6f9b47351cdce7710ef3e56fae6b6a1d09090d46e5c512e4d60f8ded6254ff3",
+ "dropped_files": [
+  ".gitignore",
+  ".gitmodules",
+  "3rdparty/utfcpp/.gitignore"
+ ]
+}

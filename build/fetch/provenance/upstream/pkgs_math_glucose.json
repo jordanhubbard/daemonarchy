@@ -1,0 +1,14 @@
+{
+ "url": "https://codeload.github.com/audemard/glucose/tar.gz/4.2.1",
+ "version": "4.2.1",
+ "license": "MIT",
+ "origin": "math/glucose",
+ "package": "//pkgs/math/glucose",
+ "tarball_sha256": "a6d4af223e851b50ec6cdbd34b10ce7c8958e372b6c590c589b6d976a03c9a0d",
+ "imported_patches": [
+  "patches/patch-mtl_template.mk",
+  "patches/patch-utils_System.cc"
+ ],
+ "result_digest": "6d901cf0d053a882f2bae33928dd6baf28e2ee020deb4be5ed9509cab9f17ab1",
+ "dropped_build_files": []
+}

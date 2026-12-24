@@ -74,6 +74,7 @@ def main():
     ap.add_argument("--version", default="")
     ap.add_argument("--license", default="")
     ap.add_argument("--origin", default="")
+    ap.add_argument("--from-file", default="", help="use this already downloaded file instead of fetching --url (the SHA-256 is still checked and --url is what SOURCE.json records)")
     a = ap.parse_args()
     if a.normalize:
         return normalize(a.normalize)
@@ -83,8 +84,12 @@ def main():
     if os.path.exists(src):
         sys.exit("%s exists" % src)
     with tempfile.NamedTemporaryFile(delete=False) as t:
-        with urllib.request.urlopen(a.url) as r:
-            shutil.copyfileobj(r, t)
+        if a.from_file:
+            with open(a.from_file, "rb") as r:
+                shutil.copyfileobj(r, t)
+        else:
+            with urllib.request.urlopen(a.url) as r:
+                shutil.copyfileobj(r, t)
     got = hashlib.sha256(open(t.name, "rb").read()).hexdigest()
     if got != a.sha256:
         sys.exit("sha256 %s != %s" % (got, a.sha256))

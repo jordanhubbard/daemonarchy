@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/capnproto-c++-1.5.0.tar.gz",
+ "sha256": "77dbc13ca82d9c87ddb4581dd49559d45b63096433d3dadea08b7f31b360a5ba",
+ "strip_prefix": "capnproto-c++-1.5.0",
+ "version": "1.5.0",
+ "license": "MIT",
+ "origin": "devel/capnproto",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-src__kj__async-io-unix.c++"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "113b93a8a9be25126843cee32442d14211b01a601f4d69e3b11f6764c62b10c5"
+}
