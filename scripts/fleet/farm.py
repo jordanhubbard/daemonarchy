@@ -99,9 +99,9 @@ def sync_one(cfg, worker, commit):
     base = pick_base(listing, commit) if cfg.get("incremental_sync", True) else ""
     if base:
         diff = subprocess.run(["git", "-C", str(ROOT), "diff", "--binary", "--full-index", "--no-renames", base, commit], capture_output=True)
-        script = ("set -e; rm -rf {t}.partial; cp -R {b}/. {t}.partial 2>/dev/null || { mkdir -p {t}.partial && cp -R {b}/ {t}.partial/; }; rm -f {t}.partial/.synced; "
-                  "cd {t}.partial && git apply --whitespace=nowarn --binary - && cd .. && rm -rf {t} && mv {t}.partial {t} && touch {t}/.synced").format(
-                      t=tree, b="%s/%s" % (base_dir, base[:12]))
+        t, bd = tree, "%s/%s" % (base_dir, base[:12])
+        script = ("set -e; rm -rf %(t)s.partial; mkdir -p %(t)s.partial; cp -R %(b)s/. %(t)s.partial/; rm -f %(t)s.partial/.synced; "
+                  "cd %(t)s.partial && git apply --whitespace=nowarn --binary - && cd .. && rm -rf %(t)s && mv %(t)s.partial %(t)s && touch %(t)s/.synced") % {"t": t, "b": bd}
         cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote(script)]
         r = subprocess.run(cmd, input=diff.stdout, capture_output=True)
         if r.returncode == 0:
