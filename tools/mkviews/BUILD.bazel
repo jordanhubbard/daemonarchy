@@ -1,0 +1,13 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["mkviews.lua", "mkviews.sh"])
+
+# Fixture tests; the smoke test on the real tree skips itself when the provenance is not beside the script (inside the sandbox).
+sh_test(
+    name = "mkviews_test",
+    srcs = ["mkviews_test.sh"],
+    data = ["mkviews.lua", "mkviews.sh"],
+    tags = ["local"],
+)
