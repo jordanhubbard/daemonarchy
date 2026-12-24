@@ -36,6 +36,20 @@ Git is needed only on the dispatcher. A worker needs python3 and a plain HTTP cl
 - Integrity is by content: a corrupted or substituted shard fails its digest.
 - The same shards are the unit the mesh can later gossip ("who has shard X"), and the same store holds the Bazel cache.
 
+## Measured (2026-12-24, the whole monorepo: 5.4 GB, 2,142 shards, 1.39 GB compressed)
+
+| | before | now |
+|---|---|---|
+| publish the tree (first time / a later commit) | n/a | 23 s / 6 s (only changed shards upload) |
+| a worker with no tree, from the store (msibsd, LAN) | about 1 hour for five workers, serial through ssh | 133 s |
+| a NAT'd arm64 VM (yowza), from the store through its host | dropped transfers | 175 s |
+| three workers pulling at once from one store | | 247 to 278 s |
+| a new commit on a worker that has the previous tree | the whole tree again | **6.3 s** (1 shard fetched, 2,141 reused by hard link) |
+| the same, from a peer instead of the store | | store untouched (fetched 1, peer 1, store 0) |
+
+Disk is part of the design: a worker keeps the two newest trees and the shards they use; the first sync on a worker that had accumulated old full trees removed over a dozen of them
+(lyf had filled its 31 GB disk with six, and every sync failed with "Disc quota exceeded").
+
 ## Not done
 
 - Peers are configured per worker (`peer_url`); the mesh does not yet announce shard holders.
