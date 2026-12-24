@@ -283,6 +283,16 @@ def parse_log(text):
     return res
 
 
+def bazel_jobs(worker, prof):
+    """Parallel Bazel actions for a worker: the CPU-based default, capped by memory.  A C++ compile or a test link takes a gigabyte or more, and the
+    kernel kills the largest process (the Bazel server) when the host runs out of swap: msibsd (31 GiB) lost its server at 20 jobs, a 11 GiB VM at 6.
+    `mem_gib` is the worker's RAM; `gib_per_job` (default 2) is what one action may need."""
+    jobs = worker.get("jobs", prof["bazel"]["jobs"])
+    if worker.get("mem_gib"):
+        jobs = min(jobs, max(1, int(worker["mem_gib"] / worker.get("gib_per_job", 2))))
+    return jobs
+
+
 def run_script(cfg, worker, commit, run_id, targets, mode):
     prof = profile()
     tree, out = dirs(cfg, worker, commit)
@@ -291,7 +301,7 @@ def run_script(cfg, worker, commit, run_id, targets, mode):
     # --config=freebsd-<abi> names the worker's CPU in the execution platform, which keeps amd64 and aarch64 results apart in the shared
     # remote cache (build/platforms/BUILD.bazel); without it the two architectures share entries and a build links the other one's libraries.
     flags = ["--config=%s-%s" % (prof["bazel"]["config"], worker["abi"]), "--remote_cache=" + cache, "--remote_timeout=60s", "--keep_going", "--skip_incompatible_explicit_targets",
-             "--jobs=%d" % worker.get("jobs", prof["bazel"]["jobs"]), "--curses=no", "--color=no", "--noshow_progress",
+             "--jobs=%d" % bazel_jobs(worker, prof), "--local_ram_resources=HOST_RAM*.7", "--curses=no", "--color=no", "--noshow_progress",
              "--test_env=PATH=$HOME/bz/bin:" + PATH_TAIL, "--target_pattern_file=%s/targets.txt" % rundir]
     if mode == "fill":
         flags += ["--remote_upload_local_results", "--noremote_accept_cached"]
