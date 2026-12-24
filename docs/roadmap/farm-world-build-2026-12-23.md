@@ -367,3 +367,16 @@ What getting there taught the tool (each is now a test in `fanout_test.py`):
 - `fleet update` cannot start a stopped farmd (it needs a reachable node to push to); a stopped node is started with its service (`service farmd start`).
 - farmd's memory estimate cannot see Bazel's real use: the server and its actions live outside the task's process group, so the driver's per-worker cap from RAM is what protects a worker.
 
+
+## Run 14: six workers, both ABIs, restarts and two failovers (2026-12-24)
+
+Commit `ef3f7a5e30bf` (main), `fanout.py` for amd64 and aarch64 at the same time, shared Bazel cache (S3 tier) and the o13y scraper running. Workers: msibsd, macdaemon, freebsd (amd64); cxw, cxw2, yowza (aarch64 VMs). The seventh (lyf) stayed out: its Mac's disk is full and the VM is wedged. A worker's tree is checked before it is given work.
+
+| ABI | chunks | targets | failed | time |
+|---|---|---|---|---|
+| amd64 | 36/36 | 2,592 | 0 | 524 s |
+| aarch64 | 36/36 | 2,592 | 0 | 1,096 s (3 workers; run 13 took 2,618 s on one) |
+
+During the build, one at a time: every farmd was restarted (msibsd adopted 5 running tasks, yowza/cxw/cxw2 1 each, lost 0). Then farmd on macdaemon (amd64) and on cxw2 (aarch64) was stopped for two minutes and started again. The driver reported each as "not answering", put the chunk back in the queue, and another worker built it. No chunk failed.
+
+Finding: `service farmd stop` does not leave tasks to be adopted (running_after 0, adopted 0); only the restart path adopts. The work was rebuilt elsewhere, so the build was unaffected.
