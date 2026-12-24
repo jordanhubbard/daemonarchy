@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/bcunit-5.4.118.tar.bz2",
+ "sha256": "4f0a4363fc2c8b873f817b8bb27ab4ef742fd47681a635ae39f68ff7dce6ae90",
+ "strip_prefix": "bcunit-5.4.118",
+ "version": "5.4.118",
+ "license": "GPLv2",
+ "origin": "devel/bcunit",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "6a2380bf44fdea13e4fa38881911018ef733406476df25797436f83221ae973f"
+}

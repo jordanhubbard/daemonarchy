@@ -1,0 +1,14 @@
+{
+ "url": "https://codeload.github.com/notandy/ympd/tar.gz/v1.3.0",
+ "version": "v1.3.0",
+ "license": "GPLv2 BSD3CLAUSE MIT",
+ "origin": "audio/ympd",
+ "package": "//pkgs/audio/ympd",
+ "tarball_sha256": "d9f68920cd93d1cfa971e1d7b9162a2b1724909bc9753c1338cecb3688d234d5",
+ "imported_patches": [
+  "patches/patch-src_mpd__client.c",
+  "patches/patch-src_mpd__client.h"
+ ],
+ "result_digest": "dc1293009ae591982ac0ccbe331907243bf99beb60eec7ec1493efa73da1efbd",
+ "dropped_build_files": []
+}

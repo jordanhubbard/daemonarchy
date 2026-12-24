@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/kthohr/gcem/tar.gz/v1.18.0",
+ "sha256": "8e71a9f5b62956da6c409dda44b483f98c4a98ae72184f3aa4659ae5b3462e61",
+ "strip_prefix": "gcem-1.18.0",
+ "version": "v1.18.0",
+ "license": "APACHE20",
+ "origin": "devel/gcem",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "f494d4c049950865a59d287b002af9f2a98cf9997711def7a12489d36d1a9936"
+}

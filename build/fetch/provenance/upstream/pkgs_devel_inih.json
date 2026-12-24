@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/benhoyt/inih/tar.gz/r62",
+ "version": "r62",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/inih",
+ "package": "//pkgs/devel/inih",
+ "tarball_sha256": "9c15fa751bb8093d042dae1b9f125eb45198c32c6704cd5481ccde460d4f8151",
+ "imported_patches": [],
+ "result_digest": "81ba47544e333328263ee8abf61137413d22baa89f95792688b9e84fa3487868",
+ "dropped_build_files": []
+}

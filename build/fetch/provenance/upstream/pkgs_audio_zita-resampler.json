@@ -1,0 +1,13 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/zita-resampler-1.11.2.tar.xz",
+ "version": "1.11.2",
+ "license": "GPLv3+",
+ "origin": "audio/zita-resampler",
+ "package": "//pkgs/audio/zita-resampler",
+ "tarball_sha256": "aa5c54e696069af26f3f1fed4a963113cc1237cddfd57ae5842abcb1acd5492c",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "f1d16b97530e6f6789d9acd5f4d18aa419a2fa65bf4efb972cddd6613a376a8b",
+ "dropped_build_files": []
+}

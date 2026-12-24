@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/google/crc32c/tar.gz/1.1.2",
+ "version": "1.1.2",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/crc32c",
+ "package": "//pkgs/devel/crc32c",
+ "tarball_sha256": "ac07840513072b7fcebda6e821068aa04889018f24e10e46181068fb214d7e56",
+ "imported_patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "result_digest": "a7bdd8326301f29253b62a5d4ee30b6f7a1b9d972122bd2961b038fab17a17db",
+ "dropped_build_files": []
+}

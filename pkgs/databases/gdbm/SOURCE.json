@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "http://distcache.freebsd.org/ports-distfiles/gdbm-1.26.tar.gz",
+ "sha256": "6a24504a14de4a744103dcb936be976df6fbe88ccff26065e54c1c47946f4a5e",
+ "strip_prefix": "gdbm-1.26",
+ "version": "1.26",
+ "license": "GPLv3+",
+ "origin": "databases/gdbm",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "447a1f23c956bbf582f96983d5200be4ac19e217f8cb44d0df6280702da51374"
+}

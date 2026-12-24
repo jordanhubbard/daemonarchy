@@ -1,0 +1,16 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/json-c/json-c/tar.gz/81092b3",
+ "sha256": "8c32ce99327465c73b5f81d0b719b6604ddc8e57ca56add5b43c2f6873b2a211",
+ "strip_prefix": "json-c-81092b3",
+ "version": "0.19",
+ "license": "MIT",
+ "origin": "devel/json-c",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "327da8935884b7ac64560a8d30ee872e503c47ee4cee027312c4a8550a594e14"
+}

@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/jarro2783/cxxopts/tar.gz/v3.3.1",
+ "sha256": "3bfc70542c521d4b55a46429d808178916a579b28d048bd8c727ee76c39e2072",
+ "strip_prefix": "cxxopts-3.3.1",
+ "version": "v3.3.1",
+ "license": "MIT",
+ "origin": "devel/cxxopts",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [
+  "BUILD.bazel",
+  "WORKSPACE"
+ ],
+ "result_digest": "c7262055265f802d957a7c6c9a168a061a960747cd5c19c88cb0d06e2b510cc6"
+}

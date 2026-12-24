@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/ShiftMediaProject/modplug/tar.gz/0.8.9.1.r461",
+ "sha256": "d489a13cc863180b0f8209ad7b69d4413df454858d6f4ce94a03669213dc56cd",
+ "strip_prefix": "modplug-0.8.9.1.r461",
+ "version": "0.8.9.1.r461",
+ "license": "PD",
+ "origin": "audio/libmodplug",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "60fc5953021cadcdf824bc147578f427b3398a863d6749a5b929fbcacb50dbe8"
+}

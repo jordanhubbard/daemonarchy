@@ -1,0 +1,26 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/ArthurSonzogni/FTXUI/tar.gz/v7.0.3",
+ "sha256": "e7c62ffe19009759821b4f0f8df7f2a6fb83784c3a9f1477d81f56d3ee723c88",
+ "strip_prefix": "FTXUI-7.0.3",
+ "version": "v7.0.3",
+ "license": "MIT",
+ "origin": "devel/ftxui",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-doc_CMakeLists.txt"
+ ],
+ "dropped_build_files": [
+  ".bazelignore",
+  ".bazelrc",
+  "BUILD.bazel",
+  "MODULE.bazel",
+  "WORKSPACE.bazel",
+  "bazel/test/.bazelrc",
+  "bazel/test/BUILD.bazel",
+  "bazel/test/MODULE.bazel",
+  "bazel/test/WORKSPACE.bazel"
+ ],
+ "result_digest": "4fb9b1fea4ac36ab7e92152bef8bcfcc73ededa8977c82d63d779a5e1694ce79"
+}

@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/autoconf-archive-2024.10.16.tar.xz",
+ "version": "2024.10.16",
+ "license": "GPLv3+",
+ "origin": "devel/autoconf-archive",
+ "package": "//pkgs/devel/autoconf-archive",
+ "tarball_sha256": "7bcd5d001916f3a50ed7436f4f700e3d2b1bade3ed803219c592d62502a57363",
+ "imported_patches": [],
+ "result_digest": "daeed462dc3254023bf483d5ec41700db9308a006b6ae7efb13d2b9a334f3923",
+ "dropped_build_files": []
+}

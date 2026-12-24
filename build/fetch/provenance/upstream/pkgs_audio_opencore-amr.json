@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/opencore-amr-0.1.6.tar.gz",
+ "version": "0.1.6",
+ "license": "APACHE20",
+ "origin": "audio/opencore-amr",
+ "package": "//pkgs/audio/opencore-amr",
+ "tarball_sha256": "483eb4061088e2b34b358e47540b5d495a96cd468e361050fae615b1809dc4a1",
+ "imported_patches": [],
+ "result_digest": "613d742afc40c0107b96e68691012bab72a97ff3fcb90b7f152bcbfeafc60825",
+ "dropped_build_files": []
+}

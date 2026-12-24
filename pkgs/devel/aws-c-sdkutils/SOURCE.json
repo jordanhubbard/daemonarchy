@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/awslabs/aws-c-sdkutils/tar.gz/v1.0.0",
+ "sha256": "ddf9d09ba137ad0697afe1c09f5d778d6b2f1aadb277dffd231ff615ae34bc82",
+ "strip_prefix": "aws-c-sdkutils-1.0.0",
+ "version": "v1.0.0",
+ "license": "APACHE20",
+ "origin": "devel/aws-c-sdkutils",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "d40d2fd67708333a2884b930f50526195ad12aa327c95113aac381efd122a95a"
+}

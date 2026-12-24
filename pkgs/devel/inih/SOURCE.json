@@ -1,0 +1,14 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/benhoyt/inih/tar.gz/r62",
+ "sha256": "9c15fa751bb8093d042dae1b9f125eb45198c32c6704cd5481ccde460d4f8151",
+ "strip_prefix": "inih-r62",
+ "version": "r62",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/inih",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [],
+ "dropped_build_files": [],
+ "result_digest": "81ba47544e333328263ee8abf61137413d22baa89f95792688b9e84fa3487868"
+}

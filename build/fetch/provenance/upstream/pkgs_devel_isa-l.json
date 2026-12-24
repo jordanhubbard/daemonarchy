@@ -1,0 +1,13 @@
+{
+ "url": "https://codeload.github.com/intel/isa-l/tar.gz/v2.32.1",
+ "version": "v2.32.1",
+ "license": "BSD3CLAUSE",
+ "origin": "devel/isa-l",
+ "package": "//pkgs/devel/isa-l",
+ "tarball_sha256": "d9f7179ab0e14a3db9b610fac22793854a1435e8423ec9ce07f4cbedc5f92f5e",
+ "imported_patches": [
+  "patches/patch-aarch64"
+ ],
+ "result_digest": "c97a9396f24560d8117e7db9a044bbb926188c24bd312ae19800cdb2bbbf19f2",
+ "dropped_build_files": []
+}

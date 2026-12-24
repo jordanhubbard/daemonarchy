@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/awslabs/aws-c-common/tar.gz/v1.0.3",
+ "sha256": "3c204c2a457b0282dd7d1e7edf14ff81bced6928199d12839103e2d4311893a7",
+ "strip_prefix": "aws-c-common-1.0.3",
+ "version": "v1.0.3",
+ "license": "APACHE20",
+ "origin": "devel/aws-c-common",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-source_posix_clock.c"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "1335fd36f725f38bcea1b16871cc2bdc0002ec2c2c7c9a816f023bb7ab3d6c2b"
+}

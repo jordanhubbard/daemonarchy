@@ -1,0 +1,17 @@
+{
+ "kind": "tarball",
+ "url": "https://codeload.github.com/redis/hiredis/tar.gz/7ab6b82",
+ "sha256": "fb136fc3f5bce774eb92709e1d041fa851e1130e95cc3aea5b871b91ff0ce4c5",
+ "strip_prefix": "hiredis-7ab6b82",
+ "version": "v1.3.0-15",
+ "license": "BSD3CLAUSE",
+ "origin": "databases/hiredis",
+ "vendored": "src",
+ "patch_strip": 0,
+ "patches": [
+  "patches/patch-CMakeLists.txt",
+  "patches/patch-hiredis.h"
+ ],
+ "dropped_build_files": [],
+ "result_digest": "d3ecef4fed708c45fd88709147081cc1d324c7910058895a05c58ed3673641fb"
+}

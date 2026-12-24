@@ -1,0 +1,11 @@
+{
+ "url": "http://distcache.freebsd.org/ports-distfiles/libxmp-4.7.4.tar.gz",
+ "version": "4.7.4",
+ "license": "LGPL21",
+ "origin": "audio/libxmp",
+ "package": "//pkgs/audio/libxmp",
+ "tarball_sha256": "a25583aa3b031c78ba0b4e83387fa596fb05742622e60f60d1540ee2af79b8d9",
+ "imported_patches": [],
+ "result_digest": "1922024254239fa90539f14b0e65e89095a958b3d06d63072733456df7a88e49",
+ "dropped_build_files": []
+}

@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/corrosion-rs/corrosion/tar.gz/v0.6.1",
+ "version": "v0.6.1",
+ "license": "MIT",
+ "origin": "devel/corrosion",
+ "package": "//pkgs/devel/corrosion",
+ "tarball_sha256": "e9e95b1ee2bad52681f347993fb1a5af5cce458c5ce8a2636c9e476e4babf8e3",
+ "imported_patches": [],
+ "result_digest": "cba34ae700016b7348bb3927a638463675bb2a2379c594ffbe73b28fe7ff409f",
+ "dropped_build_files": []
+}

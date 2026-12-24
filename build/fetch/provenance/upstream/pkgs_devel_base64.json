@@ -1,0 +1,11 @@
+{
+ "url": "https://codeload.github.com/aklomp/base64/tar.gz/v0.5.2",
+ "version": "v0.5.2",
+ "license": "BSD2CLAUSE",
+ "origin": "devel/base64",
+ "package": "//pkgs/devel/base64",
+ "tarball_sha256": "723a0f9f4cf44cf79e97bcc315ec8f85e52eb104c8882942c3f2fba95acc080d",
+ "imported_patches": [],
+ "result_digest": "29e49622ecc8ce6e3288797b868b00a80097324327f689d8b197b859ced13eef",
+ "dropped_build_files": []
+}
