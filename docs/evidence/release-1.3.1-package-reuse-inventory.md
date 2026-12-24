@@ -1,5 +1,7 @@
 # 1.1.1-to-1.3.1 full application package inventory
 
+Status: historical (1.3.1 release record).
+
 This is a 2026-10-25 pre-publication snapshot of all 510 packages in the
 public 1.1.1 application feed against the selected 1.3.1 ports tree and
 the currently staged FreeBSD 1600029 package catalogue. The per-package

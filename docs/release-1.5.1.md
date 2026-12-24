@@ -1,5 +1,7 @@
 # Daemonarchy 1.5.1 release notes
 
+Status: historical (1.5.1 release record)
+
 <!-- Template for the draft release pull request (scripts/prepare-release.py copies it to
 docs/release-1.5.1.md). Written on 2026-11-05 from what is merged on main, daemonarchy-src
 `daemonarchy` and daemonarchy-ports `main` at that time. Before the release the owner re-checks

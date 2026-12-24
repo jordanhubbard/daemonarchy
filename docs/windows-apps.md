@@ -1,5 +1,7 @@
 # Windows programs and Steam
 
+Status: describes the 1.6.x system. Some scripts and tests named below were removed from `main` (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`): `tests/windows-apps-install.sh`, `tests/windows-launchers.sh`. The behavior described is that of the released 1.6.x images; the text is otherwise unchanged.
+
 Status: on main for the next release (1.5.0); not yet published. The launchers are in the
 repository, tested against stand-ins and, headless, on the build VM; they have not run on
 real hardware.

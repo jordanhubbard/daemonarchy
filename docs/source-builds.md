@@ -1,5 +1,7 @@
 # Owned FreeBSD source builds
 
+Status: 1.6.x-era record; **not how 1.7 builds**. It describes the pre-monorepo `daemonarchy-src` fork, the `litai`-driven native build controller and the `/usr/daemonarchy` workspace (October-November 2026). In the planned, unreleased 1.7 (in development on `main`) the source is the monorepo at `/opt/daemonarchy` (with `/usr/src` and `/usr/ports` as optional views), the build is Bazel, and builds run on the farm: see the [Bazel build guide](build-with-bazel.md), the [farm guide](farm-usage.md) and [`make` and `pkg` shims](make-pkg-shims.md). The text below is kept unchanged as the 1.6.x record; its repositories and branches are the 1.6.x ones.
+
 Daemonarchy's FreeBSD-CURRENT fork is
 [jordanhubbard/daemonarchy-src](https://github.com/jordanhubbard/daemonarchy-src).
 Its `main` tracks the selected upstream baseline. Changes and build tooling live

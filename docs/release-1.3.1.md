@@ -1,5 +1,7 @@
 # Daemonarchy 1.3.1 release notes
 
+Status: historical (1.3.1 release record)
+
 Daemonarchy 1.3.1 is the next production release after 1.1.1. Version 1.2.0
 was not published, so the 1.3.1 changelog and public announcement cover the
 entire interval since 1.1.1. The [GitHub release](https://github.com/jordanhubbard/daemonarchy/releases/tag/daemonarchy-1.3.1)

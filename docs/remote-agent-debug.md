@@ -1,5 +1,7 @@
 # Installer remote agent debug mode
 
+Status: describes the 1.6.x system. Some scripts and tests named below were removed from `main` (commit 69aef5f1d2, "retire the 1.6-only trees from main") and exist only on the 1.6 release branches (for example `origin/release/1.6.2`): `tests/remote-debug-observe.sh`, `tests/remote-debug-reboot.sh`. The behavior described is that of the released 1.6.x images; the text is otherwise unchanged.
+
 Remote debug provides the handoff from a Windows or other existing machine
 to an agent running on another computer. Boot the Daemonarchy live USB,
 enable debug mode, and approve the agent's temporary SSH key. No installation

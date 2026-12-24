@@ -1,5 +1,7 @@
 # 1.2 loader test ISO
 
+Status: historical (1.2 test record)
+
 A real `daemonarchy-1.2-test1-amd64.iso` now exists, built from product commit
 `39c2785b595c8921cfe0fdea6704ad89c27ad7f5` through the retained `build-iso.sh`.
 It is a loader development test image using the retained 1.1.1 base/packages,

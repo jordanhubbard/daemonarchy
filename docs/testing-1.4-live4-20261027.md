@@ -1,5 +1,7 @@
 # 1.4 live4 development candidate and hwtrace dev3 (2026-10-27)
 
+Status: historical (1.4 test record)
+
 This is a development record. It does not qualify a release. Nothing was
 signed or published, and nothing ran under LitAI custody. The images and
 evidence are kept on `daemon.local` under `/usr/daemonarchy/live4-20261027`.

@@ -1,5 +1,7 @@
 # Native desktop application checks, 2026-10-15
 
+Status: historical (1.1 test record)
+
 Historical 1.1 development/candidate evidence. Revisions, checksums and results
 below apply to the named artifact and date; they do not qualify the new
 [1.1.1 source/package set](testing-1.1.1.md). Follow that record for current

@@ -1,5 +1,7 @@
 # MSI capture candidate dev5, October 27
 
+Status: historical (1.4 test record, October 2026)
+
 This replacement derives from the retained dev4 hardware trace image. It
 repairs loader Lua without rebuilding its kernel, loader, ports or packages.
 It is a hardware experiment image, not a qualified 1.4 release.
