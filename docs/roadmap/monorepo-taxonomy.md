@@ -115,6 +115,16 @@ Applied on a FreeBSD amd64 builder (Bazel 9.3.3) in a fresh clone of main, after
 - What the text rewrite alone missed, found by those builds and now handled by the tool or fixed by hand: relative `../../../third_party/x` paths and `#include "../../../kernel/core/..."` lines (rewritten against the file's old and new directory), `-I`, `$(BINDIR)/` and `strip_include_prefix` spellings of a component, `@freebsd_sysroot//:tree/<path>` labels, paths built from adjacent string literals (`ws.get_child("kernel", "core", ...)`, `ROOT / "system" / "installer"`), `parents[2]` and `".."` counts in files whose depth changed (daemonarchy-install, daemonarchy-pkg), and `//:apps/...` root-package file labels (the root package does not export `pkgs/**`; daemonarchy-pkg now has its own package). `--check` lists the literal-path and `//:pkgs/` cases.
 - `common --symlink_prefix=/` is in `.bazelrc`: build and test work and the checkout stays clean.
 
+### Pruned wrappers removed (operator, 2026-12-23)
+
+A directory slated for removal is removed, not renamed: renaming it is wasted work. The 1,792 `pruned` rows of the map, the 38 language-module wrappers
+that only served them (found by iterating `//pkgs/...` references to a fixpoint), their 6497 files, their provenance rows, `taxonomy-map.tsv` rows,
+`.bazelignore` entries and `build/ports/origins.bzl` lines are gone (git history keeps them). `pkgs/dev` no longer exists.
+Five real packages lost a build-time Python or Perl wrapper dependency and are listed in `.bazelignore` until the lockfile conversion
+([supersource architecture](monorepo-supersource-architecture.md)) gives them one: `devel/ipython`, `devel/libfwnt`, `devel/spice-protocol`,
+`devel/svn_load_dirs`, `security/libcaes`. Check: `bazel query --keep_going //pkgs/...` loads 9,437 targets with no error, and `build/closure/check_labels.py` reports 0 unresolved labels.
+The categories that remain are the ones the map lists; no per-ecosystem categories are created.
+
 ### Dry run measured on current main
 
 | | |
