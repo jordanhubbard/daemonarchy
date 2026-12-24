@@ -97,7 +97,12 @@ const char kFleetBody[] = R"HTML(</style></head><body>
 const $=id=>document.getElementById(id);
 let controls=false;
 function sz(n){n=+n||0;const u=["B","KiB","MiB","GiB","TiB"];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?1:0):n)+" "+u[i]}
-function stor(s){const g=s.storage;if(!g)return"";const f=g.disk_total?g.disk_free/g.disk_total:1;return'<span class="'+(f<.1?"bad":f<.2?"warn":"")+'">'+sz(g.disk_free)+" free</span> of "+sz(g.disk_total)+' <span class="dim">(tasks: store '+sz(g.state_bytes)+", output "+sz(g.task_output_bytes)+", io r "+sz(g.task_io_read_bytes)+" / w "+sz(g.task_io_write_bytes)+")</span>"}
+const prevIO={},rates={};
+function stor(s,key){const g=s.storage;if(!g)return"";key=key||"self";const now=Date.now()/1000;
+  if(g.io_read_bytes!==undefined){const p=prevIO[key];if(p&&now>p.t)rates[key]={r:Math.max(0,(g.io_read_bytes-p.r)/(now-p.t)),w:Math.max(0,(g.io_write_bytes-p.w)/(now-p.t))};prevIO[key]={t:now,r:g.io_read_bytes,w:g.io_write_bytes}}
+  const f=g.disk_total?g.disk_free/g.disk_total:1,rt=rates[key];
+  const io=g.io_read_bytes===undefined?"":"disk I/O "+(rt?"read "+sz(rt.r)+"/s, write "+sz(rt.w)+"/s":"measuring")+"; since boot read "+sz(g.io_read_bytes)+", written "+sz(g.io_write_bytes)+"; ";
+  return '<span class="'+(f<.1?"bad":f<.2?"warn":"")+'">'+sz(g.disk_free)+" free</span> of "+sz(g.disk_total)+' <span class="dim">('+io+"task store "+sz(g.state_bytes)+", task output "+sz(g.task_output_bytes)+")</span>"}
 function bar(v){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";return '<span class="bar"><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i></span>'+Math.round(v*100)+"%"}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function age(t){if(!t)return"";const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+"s":s<5400?Math.round(s/60)+"m":(s/3600).toFixed(1)+"h"}
@@ -148,7 +153,12 @@ const char kWorkerBody[] = R"HTML(</style></head><body>
 const $=id=>document.getElementById(id);
 const name=decodeURIComponent(location.pathname.replace(/^\/worker\//,""));$("name").textContent=name;document.title=name+" - farm fleet";
 function sz(n){n=+n||0;const u=["B","KiB","MiB","GiB","TiB"];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?1:0):n)+" "+u[i]}
-function stor(s){const g=s.storage;if(!g)return"";const f=g.disk_total?g.disk_free/g.disk_total:1;return'<span class="'+(f<.1?"bad":f<.2?"warn":"")+'">'+sz(g.disk_free)+" free</span> of "+sz(g.disk_total)+' <span class="dim">(tasks: store '+sz(g.state_bytes)+", output "+sz(g.task_output_bytes)+", io r "+sz(g.task_io_read_bytes)+" / w "+sz(g.task_io_write_bytes)+")</span>"}
+const prevIO={},rates={};
+function stor(s,key){const g=s.storage;if(!g)return"";key=key||"self";const now=Date.now()/1000;
+  if(g.io_read_bytes!==undefined){const p=prevIO[key];if(p&&now>p.t)rates[key]={r:Math.max(0,(g.io_read_bytes-p.r)/(now-p.t)),w:Math.max(0,(g.io_write_bytes-p.w)/(now-p.t))};prevIO[key]={t:now,r:g.io_read_bytes,w:g.io_write_bytes}}
+  const f=g.disk_total?g.disk_free/g.disk_total:1,rt=rates[key];
+  const io=g.io_read_bytes===undefined?"":"disk I/O "+(rt?"read "+sz(rt.r)+"/s, write "+sz(rt.w)+"/s":"measuring")+"; since boot read "+sz(g.io_read_bytes)+", written "+sz(g.io_write_bytes)+"; ";
+  return '<span class="'+(f<.1?"bad":f<.2?"warn":"")+'">'+sz(g.disk_free)+" free</span> of "+sz(g.disk_total)+' <span class="dim">('+io+"task store "+sz(g.state_bytes)+", task output "+sz(g.task_output_bytes)+")</span>"}
 function bar(v){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";return '<span class="bar"><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i></span>'+Math.round(v*100)+"%"}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function age(t){if(!t)return"";const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+"s":s<5400?Math.round(s/60)+"m":s<172800?(s/3600).toFixed(1)+"h":Math.round(s/86400)+"d"}
