@@ -1,5 +1,0 @@
-~$
-^obj$
-
-^tests/.*\.run$
-^tests/.*\.diff$
