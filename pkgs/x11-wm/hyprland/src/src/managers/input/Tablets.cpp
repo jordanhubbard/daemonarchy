@@ -3,7 +3,7 @@
 #include "../../protocols/Tablet.hpp"
 #include "../../devices/Tablet.hpp"
 #include "../../pointer/PointerManager.hpp"
-#include "../../managers/SeatManager.hpp"
+#include "../SeatManager.hpp"
 #include "../../protocols/PointerConstraints.hpp"
 #include "../../protocols/core/DataDevice.hpp"
 #include "../../event/EventBus.hpp"

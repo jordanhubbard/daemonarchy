@@ -15,7 +15,7 @@
 #include "../../../core/model.hpp"
 #include "../../../core/qmlscreen.hpp"
 #include "../../../core/streamreader.hpp"
-#include "../../../wayland/toplevel/wlr_toplevel.hpp"
+#include "../../toplevel/wlr_toplevel.hpp"
 
 namespace qs::hyprland::ipc {
 

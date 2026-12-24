@@ -23,10 +23,10 @@
 
 #include "../../Compress/CopyCoder.h"
 
-#include "../Common/DirItem.h"
-#include "../Common/EnumDirItems.h"
-#include "../Common/OpenArchive.h"
-#include "../Common/UpdateProduce.h"
+#include "DirItem.h"
+#include "EnumDirItems.h"
+#include "OpenArchive.h"
+#include "UpdateProduce.h"
 
 #include "EnumDirItems.h"
 #include "SetProperties.h"

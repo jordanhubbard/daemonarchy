@@ -3281,7 +3281,7 @@ daemonarchy_pkg(
         },
     }),
     kbi_requires = ["//pkgs/kernel/core:kbi"],
-    origin = "pkgs/drivers/drm-612-kmod",
+    origin = "pkgs/drivers-gpu/drm-612-kmod",
     owner = "x11@FreeBSD.org",
     pname = "drm-612-kmod",
     stratum = "kernel",

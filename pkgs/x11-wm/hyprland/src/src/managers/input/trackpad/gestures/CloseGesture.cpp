@@ -2,8 +2,8 @@
 
 #include "../../../../Compositor.hpp"
 #include "../../../../render/Renderer.hpp"
-#include "../../../../managers/eventLoop/EventLoopManager.hpp"
-#include "../../../../managers/eventLoop/EventLoopTimer.hpp"
+#include "../../../eventLoop/EventLoopManager.hpp"
+#include "../../../eventLoop/EventLoopTimer.hpp"
 #include "../../../../config/ConfigValue.hpp"
 #include "../../../../config/shared/animation/AnimationTree.hpp"
 #include "../../../../desktop/state/FocusState.hpp"

@@ -7,7 +7,7 @@
 #include "../../desktop/view/WLSurface.hpp"
 #include "../../managers/SeatManager.hpp"
 #include "../../managers/eventLoop/EventLoopManager.hpp"
-#include "../../render/Renderer.hpp"
+#include "../Renderer.hpp"
 #include "../../desktop/state/FocusState.hpp"
 #include "../../protocols/core/Compositor.hpp"
 #include "../../state/MonitorState.hpp"

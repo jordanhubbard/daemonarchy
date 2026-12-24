@@ -7,7 +7,7 @@
 #include "../../layout/target/Target.hpp"
 #include "../../layout/space/Space.hpp"
 #include "../../layout/LayoutManager.hpp"
-#include "../../desktop/state/FocusState.hpp"
+#include "../state/FocusState.hpp"
 #include "../../Compositor.hpp"
 #include "../../managers/EventManager.hpp"
 #include "../../managers/fullscreen/FullscreenController.hpp"

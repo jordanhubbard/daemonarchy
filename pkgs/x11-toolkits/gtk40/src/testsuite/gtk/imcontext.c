@@ -1,8 +1,8 @@
 #include <gtk/gtk.h>
 #include <locale.h>
 
-#include "../gtk/gtktextprivate.h"
-#include "../gtk/gtktextviewprivate.h"
+#include "gtktextprivate.h"
+#include "gtktextviewprivate.h"
 
 static void
 test_text_surrounding (void)

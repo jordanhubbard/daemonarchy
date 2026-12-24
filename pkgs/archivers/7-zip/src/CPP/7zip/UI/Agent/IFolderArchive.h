@@ -6,8 +6,8 @@
 #include "../../../Common/MyString.h"
 
 #include "../../Archive/IArchive.h"
-#include "../../UI/Common/LoadCodecs.h"
-#include "../../UI/FileManager/IFolder.h"
+#include "../Common/LoadCodecs.h"
+#include "../FileManager/IFolder.h"
 
 #include "../Common/ExtractMode.h"
 #include "../Common/IFileExtractCallback.h"

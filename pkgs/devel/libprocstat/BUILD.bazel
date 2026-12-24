@@ -14,7 +14,7 @@ cc_library(
         "libprocstat_internal.h",
         "core.h",
         "//pkgs/kernel/core/contrib/openzfs:procstat_hdrs",
-        "//pkgs/drivers/zfs:hdrs",
+        "//pkgs/filesystems/zfs-kmod:hdrs",
     ],
     copts = [
         "-Ipkgs/devel/libprocstat",
@@ -30,11 +30,11 @@ cc_library(
         "-Ipkgs/kernel/core/contrib/openzfs/include/os/freebsd/zfs",
         "-Ipkgs/kernel/core/contrib/openzfs/module/icp/include",
         "-Ipkgs/kernel/core",
-        "-Ipkgs/drivers/zfs",
+        "-Ipkgs/filesystems/zfs-kmod",
         "-include",
         "pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
         "-include",
-        "pkgs/drivers/zfs/zfs_config.h",
+        "pkgs/filesystems/zfs-kmod/zfs_config.h",
         "-Wno-cast-qual",
     ],
     deps = [

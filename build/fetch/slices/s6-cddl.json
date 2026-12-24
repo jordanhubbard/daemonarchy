@@ -16,7 +16,7 @@
     },
     {
       "from": "sys/modules/zfs",
-      "to": "pkgs/drivers/zfs"
+      "to": "pkgs/filesystems/zfs-kmod"
     },
     {
       "from": "\"-Isys\"",
@@ -24,7 +24,7 @@
     },
     {
       "from": "\"-Idrivers/native/zfs\"",
-      "to": "\"-Ipkgs/drivers/zfs\""
+      "to": "\"-Ipkgs/filesystems/zfs-kmod\""
     }
   ]
 }

@@ -50,7 +50,7 @@ Z7_WIN_FILE_BASIC_INFORMATION;
 #include "../Common/MyString.h"
 #include "../Common/MyBuffer.h"
 
-#include "../Windows/TimeUtils.h"
+#include "TimeUtils.h"
 
 #include "WinDefs.h"
 

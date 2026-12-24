@@ -33,8 +33,8 @@
 
 #include "../../Archive/Common/ItemNameUtils.h"
 
-#include "../Common/ExtractingFilePath.h"
-#include "../Common/PropIDUtils.h"
+#include "ExtractingFilePath.h"
+#include "PropIDUtils.h"
 
 #include "ArchiveExtractCallback.h"
 

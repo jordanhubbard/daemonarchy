@@ -3,7 +3,7 @@
 #ifndef ZIP7_INC_REGISTER_CODEC_H
 #define ZIP7_INC_REGISTER_CODEC_H
 
-#include "../Common/MethodId.h"
+#include "MethodId.h"
 
 #include "../ICoder.h"
 

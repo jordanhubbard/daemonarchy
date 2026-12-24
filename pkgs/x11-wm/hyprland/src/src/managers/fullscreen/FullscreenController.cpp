@@ -1,7 +1,7 @@
 #include "FullscreenController.hpp"
 
-#include "../../managers/fullscreen/handler/FullscreenHandler.hpp"
-#include "../../managers/EventManager.hpp"
+#include "handler/FullscreenHandler.hpp"
+#include "../EventManager.hpp"
 
 #include "../../layout/algorithm/Algorithm.hpp"
 #include "../../layout/algorithm/FloatingAlgorithm.hpp"

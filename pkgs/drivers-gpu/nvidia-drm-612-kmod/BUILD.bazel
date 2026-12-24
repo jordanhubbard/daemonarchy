@@ -3,10 +3,10 @@ load("//pkgs/drivers:kmod.bzl", "kmod")
 
 # nvidia-drm.ko, as graphics/nvidia-drm-612-kmod builds it (NVIDIA 595.104.02 against drm-kmod 6.12.110, amd64 only).
 # Vendor sources: the pinned NVIDIA download of SOURCE.json, patched at fetch with the port's patches; the LinuxKPI and DRM
-# headers come from the pinned drm-kmod tree (//pkgs/drivers/drm-612-kmod). Nothing proprietary is committed.
+# headers come from the pinned drm-kmod tree (//pkgs/drivers-gpu/drm-612-kmod). Nothing proprietary is committed.
 # Licence of the NVIDIA part: "License For Customer Use of NVIDIA Software"; LICENSE_PERMS dist-mirror pkg-mirror
 # no-dist-sell no-pkg-sell auto-accept (free redistribution, no sale).
-# At run time the module needs drm.ko of drm-612-kmod (pkgs/drivers/drm-612-kmod), listed in rdeps.
+# At run time the module needs drm.ko of drm-612-kmod (pkgs/drivers-gpu/drm-612-kmod), listed in rdeps.
 
 package(default_visibility = ["//visibility:public"])
 
@@ -169,7 +169,7 @@ daemonarchy_pkg(
     },
     kbi_requires = ["//pkgs/kernel/core:kbi"],
     license_perms = ["dist-mirror", "no-dist-sell", "pkg-mirror", "no-pkg-sell", "auto-accept"],
-    origin = "pkgs/drivers/nvidia-drm-612-kmod",
+    origin = "pkgs/drivers-gpu/nvidia-drm-612-kmod",
     owner = "x11@FreeBSD.org",
     pname = "nvidia-drm-612-kmod",
     rdeps = ["nvidia-kmod", "drm-612-kmod"],

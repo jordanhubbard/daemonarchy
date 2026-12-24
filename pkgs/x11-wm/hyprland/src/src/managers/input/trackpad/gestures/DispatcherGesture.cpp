@@ -1,6 +1,6 @@
 #include "DispatcherGesture.hpp"
 
-#include "../../../../managers/KeybindManager.hpp"
+#include "../../../KeybindManager.hpp"
 
 CDispatcherTrackpadGesture::CDispatcherTrackpadGesture(const std::string& dispatcher, const std::string& data) : m_dispatcher(dispatcher), m_data(data) {
     ;

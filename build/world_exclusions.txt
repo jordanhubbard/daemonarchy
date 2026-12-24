@@ -12,7 +12,7 @@
 //pkgs/boot/libsecureboot/tests:tvo  # lib/libsecureboot: test vector generator
 //pkgs/libc/libxo/encoder/csv:csv_enc_so  # lib/libxo: the csv encoder is loaded by libxo, not a world member
 //pkgs/editors/vi/catalog:dump  # usr.bin/vi: catalog generator
-//pkgs/drivers/aout/...  # sys/modules/aout: a.out support is not built for amd64 or arm64
+//pkgs/sysutils/aout/...  # sys/modules/aout: a.out support is not built for amd64 or arm64
 //tests/linuxabi:linuxabi_conformance  # hand-written conformance test, not a program of the system
 //pkgs/kernel/core:kernel_amd64  # kernel_build twin pinned to amd64 (manual): the cpu-selected //pkgs/kernel/core:kernel is the member
 //pkgs/kernel/core:kernel_arm64  # kernel_build twin pinned to arm64 (manual)
@@ -21,8 +21,8 @@
 //pkgs/mail/mailwrapper:mailwrapper  # optional component: maps /usr/sbin/sendmail to an installed MTA; no MTA by default
 //pkgs/security/krb5/...  # optional component: Kerberos (MIT krb5 libraries, servers, clients, plugins) is not in the default image (operator 2026-12-21)
 //pkgs/security/libpam/modules:pam_krb5.so.6  # optional component: Kerberos
-//pkgs/drivers/kgssapi_krb5:kgssapi_krb5  # optional component: Kerberos kernel GSS mechanism
-//pkgs/drivers/kgssapi:kgssapi  # optional component: kernel GSS-API framework, needed only by Kerberos NFS security
+//pkgs/security/kgssapi_krb5:kgssapi_krb5  # optional component: Kerberos kernel GSS mechanism
+//pkgs/security/kgssapi:kgssapi  # optional component: kernel GSS-API framework, needed only by Kerberos NFS security
 //pkgs/net/gssd:gssd  # optional component: NFS GSS daemon, Kerberos only
 //pkgs/net/librpcsec_gss:librpcsec_gss.so.1  # optional component: RPCSEC_GSS, Kerberos only
 //pkgs/security/libpam/modules:pam_ksu.so.6  # optional component: Kerberos su

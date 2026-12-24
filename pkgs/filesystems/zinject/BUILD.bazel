@@ -26,7 +26,7 @@ zfs_prog(
         "pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
         "-DHAVE_ISSETUGID",
         "-include",
-        "pkgs/drivers/zfs/zfs_config.h",
+        "pkgs/filesystems/zfs-kmod/zfs_config.h",
     ],
     shared_deps = [
         "//pkgs/filesystems/libgeom:libgeom.so.5",

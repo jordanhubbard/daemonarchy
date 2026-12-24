@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../defines.hpp"
-#include "../protocols/core/Compositor.hpp"
+#include "core/Compositor.hpp"
 #include "text-input-unstable-v1.hpp"
 #include "WaylandProtocol.hpp"
 

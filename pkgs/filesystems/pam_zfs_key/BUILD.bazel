@@ -23,7 +23,7 @@ pam_module(
         "pkgs/kernel/core/contrib/openzfs/include/os/freebsd/spl/sys/ccompile.h",
         "-DHAVE_ISSETUGID",
         "-include",
-        "pkgs/drivers/zfs/zfs_config.h",
+        "pkgs/filesystems/zfs-kmod/zfs_config.h",
         "-Ipkgs/kernel/core/contrib/openzfs/include/os/freebsd/zfs",
         "-DRUNSTATEDIR=\\\"/var/run\\\"",
     ],

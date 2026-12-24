@@ -51,7 +51,7 @@ using namespace Hyprutils::OS;
 #include "../devices/ITouch.hpp"
 #include "../devices/Tablet.hpp"
 #include "../protocols/GlobalShortcuts.hpp"
-#include "../debug/log/RollingLogFollow.hpp"
+#include "log/RollingLogFollow.hpp"
 #include "../config/ConfigManager.hpp"
 #include "../helpers/MiscFunctions.hpp"
 #include "../helpers/SystemInfo.hpp"

@@ -15,7 +15,7 @@
 #include "../../C/zstd7z/common/xxhash.h"
 #endif
 
-#include "../Common/MyCom.h"
+#include "MyCom.h"
 
 #include "../7zip/Common/RegisterCodec.h"
 

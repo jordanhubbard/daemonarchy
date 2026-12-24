@@ -83,7 +83,7 @@ zfs_lib(
         "-DHAVE_ISSETUGID",
         "-DHAVE_EXECVPE",
         "-include",
-        "pkgs/drivers/zfs/zfs_config.h",
+        "pkgs/filesystems/zfs-kmod/zfs_config.h",
         "-DSYSCONFDIR=\\\"/etc\\\"",
         "-DPKGDATADIR=\\\"/usr/share/zfs\\\"",
         "-DZFSEXECDIR=\\\"/usr/libexec/zfs\\\"",

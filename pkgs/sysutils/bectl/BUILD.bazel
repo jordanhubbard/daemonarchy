@@ -24,7 +24,7 @@ zfs_prog(
         "-DHAVE_STRLCAT",
         "-DHAVE_STRLCPY",
         "-include",
-        "pkgs/drivers/zfs/zfs_config.h",
+        "pkgs/filesystems/zfs-kmod/zfs_config.h",
         "-Ipkgs/devel/libbe",
     ],
     shared_deps = [

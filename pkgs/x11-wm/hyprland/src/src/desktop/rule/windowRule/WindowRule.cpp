@@ -5,7 +5,7 @@
 #include "../../../Compositor.hpp"
 #include "../../../managers/TokenManager.hpp"
 #include "../../../managers/fullscreen/FullscreenController.hpp"
-#include "../../../desktop/state/FocusState.hpp"
+#include "../../state/FocusState.hpp"
 #include "../../../protocols/types/ContentType.hpp"
 #include "../../../config/shared/parserUtils/ParserUtils.hpp"
 #include "desktop/rule/windowRule/WindowRuleEffectContainer.hpp"

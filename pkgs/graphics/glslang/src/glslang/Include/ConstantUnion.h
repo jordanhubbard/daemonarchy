@@ -38,8 +38,8 @@
 #ifndef _CONSTANT_UNION_INCLUDED_
 #define _CONSTANT_UNION_INCLUDED_
 
-#include "../Include/Common.h"
-#include "../Include/BaseTypes.h"
+#include "Common.h"
+#include "BaseTypes.h"
 
 namespace glslang {
 

@@ -1,0 +1,461 @@
+# Where each loadable kernel module went when pkgs/drivers was regrouped by device class (operator, 2026-12-23).
+# hardware -> pkgs/drivers-<class>/<name>; non-hardware modules reuse an existing category. A module whose name is also a userland
+# component of that category takes the ports kmod suffix (zfs-kmod). Applied by regroup_drivers.py; the result is recorded in taxonomy-map.tsv.
+name	new_name	category	why
+3dfx	3dfx	drivers-gpu	Display, graphics and console video
+3dfx_linux	3dfx_linux	drivers-gpu	Display, graphics and console video
+aac	aac	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+aacraid	aacraid	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+accf_data	accf_data	net	kernel network stack, firewall and pseudo-interface, no hardware
+accf_dns	accf_dns	net	kernel network stack, firewall and pseudo-interface, no hardware
+accf_http	accf_http	net	kernel network stack, firewall and pseudo-interface, no hardware
+accf_tls	accf_tls	net	kernel network stack, firewall and pseudo-interface, no hardware
+acl_nfs4	acl_nfs4	security	kernel security framework, no hardware
+acl_posix1e	acl_posix1e	security	kernel security framework, no hardware
+acpi	acpi	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+adlink	adlink	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+adlngpio	adlngpio	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+ae	ae	drivers-net	Ethernet, switch and PHY drivers
+age	age	drivers-net	Ethernet, switch and PHY drivers
+agp	agp	drivers-gpu	Display, graphics and console video
+ahci	ahci	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+aic7xxx	aic7xxx	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+alc	alc	drivers-net	Ethernet, switch and PHY drivers
+ale	ale	drivers-net	Ethernet, switch and PHY drivers
+allwinner	allwinner	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+alq	alq	sysutils	kernel service, no hardware
+amd_ecc_inject	amd_ecc_inject	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+amdgpio	amdgpio	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+amdsbwd	amdsbwd	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+amdsmb	amdsmb	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+amdsmn	amdsmn	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+amdsmu	amdsmu	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+amdtemp	amdtemp	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+aout	aout	sysutils	kernel service, no hardware
+apple_bce	apple_bce	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+aq	aq	drivers-net	Ethernet, switch and PHY drivers
+arcmsr	arcmsr	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+armv8_rng	armv8_rng	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+asmc	asmc	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+ata	ata	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+ath	ath	drivers-wireless	802.11 drivers and the wireless stack
+ath10k	ath10k	drivers-wireless	802.11 drivers and the wireless stack
+ath_dfs	ath_dfs	drivers-wireless	802.11 drivers and the wireless stack
+ath_hal	ath_hal	drivers-wireless	802.11 drivers and the wireless stack
+ath_hal_ar5210	ath_hal_ar5210	drivers-wireless	802.11 drivers and the wireless stack
+ath_hal_ar5211	ath_hal_ar5211	drivers-wireless	802.11 drivers and the wireless stack
+ath_hal_ar5212	ath_hal_ar5212	drivers-wireless	802.11 drivers and the wireless stack
+ath_hal_ar5416	ath_hal_ar5416	drivers-wireless	802.11 drivers and the wireless stack
+ath_hal_ar9300	ath_hal_ar9300	drivers-wireless	802.11 drivers and the wireless stack
+ath_main	ath_main	drivers-wireless	802.11 drivers and the wireless stack
+ath_rate	ath_rate	drivers-wireless	802.11 drivers and the wireless stack
+athk_common	athk_common	drivers-wireless	802.11 drivers and the wireless stack
+autofs	autofs	filesystems	file system, no hardware
+axgbe	axgbe	drivers-net	Ethernet drivers and their firmware
+backlight	backlight	drivers-gpu	Display, graphics and console video
+bce	bce	drivers-net	Ethernet, switch and PHY drivers
+bcm2711_dma_probe	bcm2711_dma_probe	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+bcm283x_clkman	bcm283x_clkman	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+bcm283x_pwm	bcm283x_pwm	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+bfe	bfe	drivers-net	Ethernet, switch and PHY drivers
+bge	bge	drivers-net	Ethernet, switch and PHY drivers
+bhnd	bhnd	drivers-wireless	802.11 drivers and the wireless stack
+bios	bios	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+bnxt	bnxt	drivers-net	Ethernet, switch and PHY drivers
+brcm80211	brcm80211	drivers-wireless	802.11 drivers and the wireless stack
+bridgestp	bridgestp	net	kernel network stack, firewall and pseudo-interface, no hardware
+bwi	bwi	drivers-wireless	802.11 drivers and the wireless stack
+bwn	bwn	drivers-wireless	802.11 drivers and the wireless stack
+bxe	bxe	drivers-net	Ethernet, switch and PHY drivers
+bytgpio	bytgpio	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+cam	cam	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+cardbus	cardbus	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+carp	carp	net	kernel network stack, firewall and pseudo-interface, no hardware
+cas	cas	drivers-net	Ethernet, switch and PHY drivers
+cbb	cbb	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+cc	cc	net	kernel network stack, firewall and pseudo-interface, no hardware
+ccp	ccp	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+cd9660	cd9660	filesystems	file system, no hardware
+cd9660_iconv	cd9660_iconv	filesystems	file system, no hardware
+cfiscsi	cfiscsi	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+chromebook_platform	chromebook_platform	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+chvgpio	chvgpio	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+ciss	ciss	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+coreboot	coreboot	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+coretemp	coretemp	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+cpuctl	cpuctl	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+cpufreq	cpufreq	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+crypto	crypto	security	kernel security framework, no hardware
+cryptodev	cryptodev	security	kernel security framework, no hardware
+ctl	ctl	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+cuse	cuse	sysutils	kernel service, no hardware
+cxgb	cxgb	drivers-net	Ethernet, switch and PHY drivers
+cxgbe	cxgbe	drivers-net	Ethernet, switch and PHY drivers
+daemonarchy_earlynet	daemonarchy_earlynet	net	kernel network stack, no hardware
+dc	dc	drivers-net	Ethernet, switch and PHY drivers
+dcons	dcons	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+dcons_crom	dcons_crom	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+dpaa2	dpaa2	drivers-net	Ethernet, switch and PHY drivers
+dpdk_lpm4	dpdk_lpm4	net	kernel network stack, no hardware
+dpdk_lpm6	dpdk_lpm6	net	kernel network stack, no hardware
+dpms	dpms	drivers-gpu	Display, graphics and console video
+drm-612-kmod	drm-612-kmod	drivers-gpu	Display, graphics and console video
+dtrace	dtrace-kmod	sysutils	kernel tracing, no hardware
+dummymbuf	dummymbuf	net	kernel network stack, firewall and pseudo-interface, no hardware
+dummynet	dummynet	net	kernel network stack, firewall and pseudo-interface, no hardware
+dwwdt	dwwdt	drivers-platform	watchdog, pulse-per-second and signal-processing hardware
+e6000sw	e6000sw	drivers-net	Ethernet, switch and PHY drivers
+efirt	efirt	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+em	em	drivers-net	Ethernet, switch and PHY drivers
+ena	ena	drivers-net	Ethernet, switch and PHY drivers
+enetc	enetc	drivers-net	Ethernet, switch and PHY drivers
+enic	enic	drivers-net	Ethernet, switch and PHY drivers
+epoch_test	epoch_test	devel	kernel test support
+et	et	drivers-net	Ethernet, switch and PHY drivers
+etherswitch	etherswitch	drivers-net	Ethernet, switch and PHY drivers
+evdev	evdev	drivers-input	Keyboards, mice and HID
+exca	exca	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+ext2fs	ext2fs	filesystems	file system, no hardware
+fdc	fdc	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+fdescfs	fdescfs	filesystems	file system, no hardware
+fdt	fdt	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+felix	felix	drivers-net	Ethernet, switch and PHY drivers
+fib_dxr	fib_dxr	net	kernel network stack, firewall and pseudo-interface, no hardware
+filemon	filemon-kmod	sysutils	kernel service, no hardware
+firewire	firewire	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+firmware	firmware	sysutils	kernel service, no hardware
+flash	flash	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+ftgpio	ftgpio	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+ftwd	ftwd	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+fusefs	fusefs	filesystems	file system, no hardware
+fxp	fxp	drivers-net	Ethernet, switch and PHY drivers
+gem	gem	drivers-net	Ethernet, switch and PHY drivers
+genet	genet	drivers-net	Ethernet, switch and PHY drivers
+geom	geom	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+glxiic	glxiic	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+glxsb	glxsb	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+gpio	gpio	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+gve	gve	drivers-net	Ethernet, switch and PHY drivers
+hfsts	hfsts	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+hid	hid	drivers-input	Keyboards, mice and HID
+hptiop	hptiop	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+hwpmc	hwpmc	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+hwt	hwt	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+hyperv	hyperv	drivers-virt	Paravirtual drivers for hypervisors
+i2c	i2c	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+iavf	iavf	drivers-net	Ethernet, switch and PHY drivers
+ibcore	ibcore	drivers-rdma	InfiniBand and RDMA drivers
+ice	ice	drivers-net	Ethernet, switch and PHY drivers
+ice_ddp	ice_ddp	drivers-net	Ethernet drivers and their firmware
+ichwd	ichwd	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+ida	ida	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+if_brcmfmac	if_brcmfmac	drivers-wireless	802.11 drivers and the wireless stack
+if_bridge	if_bridge	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_cgem	if_cgem	drivers-net	Ethernet, switch and PHY drivers
+if_disc	if_disc	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_edsc	if_edsc	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_enc	if_enc	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_epair	if_epair	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_geneve	if_geneve	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_gif	if_gif	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_gre	if_gre	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_infiniband	if_infiniband	drivers-net	Ethernet, switch and PHY drivers
+if_lagg	if_lagg	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_me	if_me	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_ovpn	if_ovpn	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_stf	if_stf	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_tuntap	if_tuntap	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_vlan	if_vlan	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_vxlan	if_vxlan	net	kernel network stack, firewall and pseudo-interface, no hardware
+if_wg	if_wg	net	kernel network stack, no hardware
+iflib	iflib	drivers-net	Ethernet, switch and PHY drivers
+igc	igc	drivers-net	Ethernet, switch and PHY drivers
+imgact_binmisc	imgact_binmisc	sysutils	kernel service, no hardware
+intel_pmc	intel_pmc	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+intelspi	intelspi	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+io	io	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+ioat	ioat	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+ip6_mroute_mod	ip6_mroute_mod	net	kernel network stack, firewall and pseudo-interface, no hardware
+ip_mroute_mod	ip_mroute_mod	net	kernel network stack, firewall and pseudo-interface, no hardware
+ipdivert	ipdivert	net	kernel network stack, firewall and pseudo-interface, no hardware
+ipfilter	ipfilter	net	kernel network stack, firewall and pseudo-interface, no hardware
+ipfw	ipfw-kmod	net	kernel network stack, firewall and pseudo-interface, no hardware
+ipfw_nat	ipfw_nat	net	kernel network stack, firewall and pseudo-interface, no hardware
+ipfw_nat64	ipfw_nat64	net	kernel network stack, firewall and pseudo-interface, no hardware
+ipfw_nptv6	ipfw_nptv6	net	kernel network stack, firewall and pseudo-interface, no hardware
+ipfw_pmod	ipfw_pmod	net	kernel network stack, firewall and pseudo-interface, no hardware
+ipmi	ipmi	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+ipoib	ipoib	drivers-rdma	InfiniBand and RDMA drivers
+ips	ips	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+ipsec	ipsec	security	kernel security framework, no hardware
+ipw	ipw	drivers-wireless	802.11 drivers and the wireless stack
+ipwfw	ipwfw	drivers-wireless	802.11 drivers and the wireless stack
+irdma	irdma	drivers-rdma	InfiniBand and RDMA drivers
+isci	isci	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+iscsi	iscsi	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+iser	iser	drivers-rdma	InfiniBand and RDMA drivers
+isp	isp	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+ispfw	ispfw	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+itwd	itwd	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+iwi	iwi	drivers-wireless	802.11 drivers and the wireless stack
+iwifw	iwifw	drivers-wireless	802.11 drivers and the wireless stack
+iwlwifi	iwlwifi	drivers-wireless	802.11 drivers and the wireless stack
+iwm	iwm	drivers-wireless	802.11 drivers and the wireless stack
+iwn	iwn	drivers-wireless	802.11 drivers and the wireless stack
+iwnfw	iwnfw	drivers-wireless	802.11 drivers and the wireless stack
+iwx	iwx	drivers-wireless	802.11 drivers and the wireless stack
+ix	ix	drivers-net	Ethernet, switch and PHY drivers
+ixl	ixl	drivers-net	Ethernet, switch and PHY drivers
+ixv	ixv	drivers-net	Ethernet, switch and PHY drivers
+jme	jme	drivers-net	Ethernet, switch and PHY drivers
+kbdmux	kbdmux	drivers-input	Keyboards, mice and HID
+kgssapi	kgssapi	security	kernel security framework, no hardware
+kgssapi_krb5	kgssapi_krb5	security	kernel security framework, no hardware
+khelp	khelp	net	kernel network stack, firewall and pseudo-interface, no hardware
+krpc	krpc	net	kernel network stack, firewall and pseudo-interface, no hardware
+ksyms	ksyms	sysutils	kernel service, no hardware
+ktest	ktest	devel	kernel test support
+lge	lge	drivers-net	Ethernet, switch and PHY drivers
+libalias	libalias-kmod	net	kernel network stack, firewall and pseudo-interface, no hardware
+libiconv	libiconv	converters	character set conversion
+libmchain	libmchain	net	kernel network stack, firewall and pseudo-interface, no hardware
+lindebugfs	lindebugfs	linux-compat	Linux ABI layer
+linprocfs	linprocfs	linux-compat	Linux ABI layer
+linsysfs	linsysfs	linux-compat	Linux ABI layer
+linux_common	linux_common	linux-compat	Linux ABI layer
+linux_ntsync	linux_ntsync	linux-compat	Linux ABI layer
+linuxkpi	linuxkpi	linux-compat	Linux ABI layer
+linuxkpi_hdmi	linuxkpi_hdmi	drivers-gpu	Display, graphics and console video
+linuxkpi_video	linuxkpi_video	drivers-gpu	Display, graphics and console video
+linuxkpi_wlan	linuxkpi_wlan	drivers-wireless	802.11 drivers and the wireless stack
+lio	lio	drivers-net	Ethernet, switch and PHY drivers
+lpt	lpt	drivers-serial	Serial, parallel and pseudo-terminal devices
+mac_biba	mac_biba	security	kernel security framework, no hardware
+mac_bsdextended	mac_bsdextended	security	kernel security framework, no hardware
+mac_ddb	mac_ddb	security	kernel security framework, no hardware
+mac_do	mac_do	security	kernel security framework, no hardware
+mac_ifoff	mac_ifoff	security	kernel security framework, no hardware
+mac_ipacl	mac_ipacl	security	kernel security framework, no hardware
+mac_lomac	mac_lomac	security	kernel security framework, no hardware
+mac_mls	mac_mls	security	kernel security framework, no hardware
+mac_none	mac_none	security	kernel security framework, no hardware
+mac_ntpd	mac_ntpd	security	kernel security framework, no hardware
+mac_partition	mac_partition	security	kernel security framework, no hardware
+mac_pimd	mac_pimd	security	kernel security framework, no hardware
+mac_portacl	mac_portacl	security	kernel security framework, no hardware
+mac_priority	mac_priority	security	kernel security framework, no hardware
+mac_seeotheruids	mac_seeotheruids	security	kernel security framework, no hardware
+mac_stub	mac_stub	security	kernel security framework, no hardware
+mac_test	mac_test	security	kernel security framework, no hardware
+mac_veriexec_sha256	mac_veriexec_sha256	security	kernel security framework, no hardware
+mac_veriexec_sha384	mac_veriexec_sha384	security	kernel security framework, no hardware
+mac_veriexec_sha512	mac_veriexec_sha512	security	kernel security framework, no hardware
+malo	malo	drivers-wireless	802.11 drivers and the wireless stack
+mana	mana	drivers-net	Ethernet, switch and PHY drivers
+md	md	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+mdio	mdio	drivers-net	Ethernet, switch and PHY drivers
+mem	mem	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+mfi	mfi	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+mgb	mgb	drivers-net	Ethernet, switch and PHY drivers
+mii	mii	drivers-net	Ethernet, switch and PHY drivers
+miiproxy	miiproxy	drivers-net	Ethernet, switch and PHY drivers
+mlx	mlx	drivers-rdma	InfiniBand and RDMA drivers
+mlx4	mlx4	drivers-rdma	InfiniBand and RDMA drivers
+mlx4en	mlx4en	drivers-net	Ethernet, switch and PHY drivers
+mlx4ib	mlx4ib	drivers-rdma	InfiniBand and RDMA drivers
+mlx5	mlx5	drivers-rdma	InfiniBand and RDMA drivers
+mlx5en	mlx5en	drivers-net	Ethernet, switch and PHY drivers
+mlx5ib	mlx5ib	drivers-rdma	InfiniBand and RDMA drivers
+mlxfw	mlxfw	drivers-rdma	InfiniBand and RDMA drivers
+mmc	mmc	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+mmcsd	mmcsd	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+mpi3mr	mpi3mr	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+mpr	mpr	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+mps	mps	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+mpt	mpt	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+mqueue	mqueue	sysutils	kernel service, no hardware
+mrsas	mrsas	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+msdosfs	msdosfs	filesystems	file system, no hardware
+msdosfs_iconv	msdosfs_iconv	filesystems	file system, no hardware
+msk	msk	drivers-net	Ethernet, switch and PHY drivers
+mthca	mthca	drivers-rdma	InfiniBand and RDMA drivers
+mvs	mvs	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+mwl	mwl	drivers-wireless	802.11 drivers and the wireless stack
+mwlfw	mwlfw	drivers-wireless	802.11 drivers and the wireless stack
+mxge	mxge	drivers-net	Ethernet, switch and PHY drivers
+my	my	drivers-net	Ethernet, switch and PHY drivers
+nctgpio	nctgpio	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+ncthwm	ncthwm	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+neta	neta	drivers-net	Ethernet, switch and PHY drivers
+netgraph	netgraph	net	kernel network stack, firewall and pseudo-interface, no hardware
+netlink	netlink	net	kernel network stack, firewall and pseudo-interface, no hardware
+nfe	nfe	drivers-net	Ethernet, switch and PHY drivers
+nfscl	nfscl	filesystems	file system, no hardware
+nfsclrdma	nfsclrdma	filesystems	file system, no hardware
+nfscommon	nfscommon	filesystems	file system, no hardware
+nfsd	nfsd	filesystems	file system, no hardware
+nfslockd	nfslockd	filesystems	file system, no hardware
+nfssvc	nfssvc	filesystems	file system, no hardware
+nge	nge	drivers-net	Ethernet, switch and PHY drivers
+nlsysevent	nlsysevent	net	kernel network stack, firewall and pseudo-interface, no hardware
+nmdm	nmdm	drivers-serial	Serial, parallel and pseudo-terminal devices
+ntb	ntb	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+ntsync	ntsync	linux-compat	Linux ABI layer
+nullfs	nullfs	filesystems	file system, no hardware
+nvd	nvd	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+nvdimm	nvdimm	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+nvidia-drm-612-kmod	nvidia-drm-612-kmod	drivers-gpu	Display, graphics and console video
+nvidia-kmod	nvidia-kmod	drivers-gpu	Display, graphics and console video
+nvme	nvme	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+nvmf	nvmf	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+nvram	nvram	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+oce	oce	drivers-net	Ethernet, switch and PHY drivers
+ocs_fc	ocs_fc	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+opensolaris	opensolaris	filesystems	file system, no hardware
+otus	otus	drivers-wireless	802.11 drivers and the wireless stack
+otusfw	otusfw	drivers-wireless	802.11 drivers and the wireless stack
+ow	ow	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+p2sb	p2sb	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+p9fs	p9fs	filesystems	file system, no hardware
+padlock	padlock	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+padlock_rng	padlock_rng	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+pcfclock	pcfclock	drivers-serial	Serial, parallel and pseudo-terminal devices
+pchtherm	pchtherm	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+pf	pf-kmod	net	kernel network stack, firewall and pseudo-interface, no hardware
+pflog	pflog	net	kernel network stack, firewall and pseudo-interface, no hardware
+pflow	pflow	net	kernel network stack, firewall and pseudo-interface, no hardware
+pfsync	pfsync	net	kernel network stack, firewall and pseudo-interface, no hardware
+plip	plip	net	kernel network stack, firewall and pseudo-interface, no hardware
+pms	pms	drivers-input	Keyboards, mice and HID
+ppbus	ppbus	drivers-serial	Serial, parallel and pseudo-terminal devices
+ppc	ppc	drivers-serial	Serial, parallel and pseudo-terminal devices
+ppi	ppi	drivers-serial	Serial, parallel and pseudo-terminal devices
+pps	pps	drivers-platform	watchdog, pulse-per-second and signal-processing hardware
+procfs	procfs	filesystems	file system, no hardware
+proto	proto	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+pseudofs	pseudofs	filesystems	file system, no hardware
+pt	pt	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+pty	pty	drivers-serial	Serial, parallel and pseudo-terminal devices
+puc	puc	drivers-serial	Serial, parallel and pseudo-terminal devices
+pwm	pwm	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+qat	qat	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+qat_c2xxx	qat_c2xxx	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+qat_c2xxxfw	qat_c2xxxfw	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+qatfw	qatfw	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+qlnx	qlnx	drivers-net	Ethernet, switch and PHY drivers
+qlxgb	qlxgb	drivers-net	Ethernet, switch and PHY drivers
+qlxgbe	qlxgbe	drivers-net	Ethernet, switch and PHY drivers
+qlxge	qlxge	drivers-net	Ethernet, switch and PHY drivers
+ral	ral	drivers-wireless	802.11 drivers and the wireless stack
+ralfw	ralfw	drivers-wireless	802.11 drivers and the wireless stack
+random_fortuna	random_fortuna	security	kernel security framework, no hardware
+random_other	random_other	security	kernel security framework, no hardware
+rc4	rc4	security	kernel security framework, no hardware
+rccgpio	rccgpio	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+rdma	rdma	drivers-rdma	InfiniBand and RDMA drivers
+rdrand_rng	rdrand_rng	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+rdseed_rng	rdseed_rng	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+re	re	drivers-net	Ethernet, switch and PHY drivers
+rge	rge	drivers-net	Ethernet, switch and PHY drivers
+rl	rl	drivers-net	Ethernet, switch and PHY drivers
+rndtest	rndtest	security	kernel security framework, no hardware
+rockchip	rockchip	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+rtsx	rtsx	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+rtw88	rtw88	drivers-wireless	802.11 drivers and the wireless stack
+rtw89	rtw89	drivers-wireless	802.11 drivers and the wireless stack
+rtwn	rtwn	drivers-wireless	802.11 drivers and the wireless stack
+rtwn_pci	rtwn_pci	drivers-wireless	802.11 drivers and the wireless stack
+rtwn_usb	rtwn_usb	drivers-wireless	802.11 drivers and the wireless stack
+rtwnfw	rtwnfw	drivers-wireless	802.11 drivers and the wireless stack
+s3	s3	drivers-gpu	Display, graphics and console video
+safe	safe	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+safexcel	safexcel	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+sbni	sbni	drivers-net	Ethernet, switch and PHY drivers
+scc	scc	drivers-serial	Serial, parallel and pseudo-terminal devices
+sctp	sctp	net	kernel network stack, firewall and pseudo-interface, no hardware
+sdhci	sdhci	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+sdhci_acpi	sdhci_acpi	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+sdhci_fdt	sdhci_fdt	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+sdhci_pci	sdhci_pci	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+sdio	sdio	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+sem	sem	sysutils	kernel service, no hardware
+send	send	net	kernel network stack, firewall and pseudo-interface, no hardware
+sff	sff	drivers-net	Ethernet, switch and PHY drivers
+sfxge	sfxge	drivers-net	Ethernet, switch and PHY drivers
+sge	sge	drivers-net	Ethernet, switch and PHY drivers
+sgx	sgx	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+sgx_linux	sgx_linux	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+siftr	siftr	net	kernel network stack, firewall and pseudo-interface, no hardware
+siis	siis	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+sis	sis	drivers-net	Ethernet, switch and PHY drivers
+sk	sk	drivers-net	Ethernet, switch and PHY drivers
+smartpqi	smartpqi	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+smbfs	smbfs	filesystems	file system, no hardware
+snp	snp	net	kernel network stack, firewall and pseudo-interface, no hardware
+sound	sound	drivers-sound	Sound and the speaker
+spe	spe	drivers-platform	watchdog, pulse-per-second and signal-processing hardware
+speaker	speaker	drivers-sound	Sound and the speaker
+spi	spi	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+spigen	spigen	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+splash	splash	drivers-gpu	Display, graphics and console video
+ste	ste	drivers-net	Ethernet, switch and PHY drivers
+stge	stge	drivers-net	Ethernet, switch and PHY drivers
+sume	sume	drivers-net	Ethernet, switch and PHY drivers
+superio	superio	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+sym	sym	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+syscons	syscons	drivers-gpu	Display, graphics and console video
+sysvipc	sysvipc	sysutils	kernel service, no hardware
+tarfs	tarfs	filesystems	file system, no hardware
+tcp	tcp	net	kernel network stack, firewall and pseudo-interface, no hardware
+tglhgpio	tglhgpio	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+thunderbolt	thunderbolt	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+ti	ti	drivers-net	Ethernet, switch and PHY drivers
+tmpfs	tmpfs	filesystems	file system, no hardware
+toecore	toecore	drivers-net	Ethernet, switch and PHY drivers
+tpm	tpm	drivers-crypto	Hardware crypto, RNG, TPM and enclaves
+tws	tws	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+uart	uart	drivers-serial	Serial, parallel and pseudo-terminal devices
+ubser	ubser	drivers-serial	Serial, parallel and pseudo-terminal devices
+uchcom	uchcom	drivers-serial	Serial, parallel and pseudo-terminal devices
+ucycom	ucycom	drivers-serial	Serial, parallel and pseudo-terminal devices
+udf	udf	filesystems	file system, no hardware
+udf_iconv	udf_iconv	filesystems	file system, no hardware
+ufintek	ufintek	drivers-serial	Serial, parallel and pseudo-terminal devices
+ufs	ufs	filesystems	file system, no hardware
+ufshci	ufshci	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+uinput	uinput	drivers-input	Keyboards, mice and HID
+unionfs	unionfs	filesystems	file system, no hardware
+usb	usb	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+vesa	vesa	drivers-gpu	Display, graphics and console video
+vf_i2c	vf_i2c	drivers-bus	Buses and interconnect: USB, I2C, SPI, GPIO, 1-wire, PCMCIA, Thunderbolt, FireWire
+vge	vge	drivers-net	Ethernet, switch and PHY drivers
+viawd	viawd	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+video	video	drivers-gpu	Display, graphics and console video
+videomode	videomode	drivers-gpu	Display, graphics and console video
+virtio	virtio	drivers-virt	Paravirtual drivers for hypervisors
+vkbd	vkbd	drivers-input	Keyboards, mice and HID
+vmd	vmd	drivers-storage	Disk, RAID, NVMe, SCSI, card and flash controllers and the storage framework
+vmware	vmware	drivers-virt	Paravirtual drivers for hypervisors
+vnic	vnic	drivers-net	Ethernet, switch and PHY drivers
+vr	vr	drivers-net	Ethernet, switch and PHY drivers
+vte	vte	drivers-net	Ethernet, switch and PHY drivers
+wbwd	wbwd	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+wdatwd	wdatwd	drivers-platform	SoC, board, firmware, sensors, watchdogs, power and CPU features
+wlan	wlan	drivers-wireless	802.11 drivers and the wireless stack
+wlan_acl	wlan_acl	drivers-wireless	802.11 drivers and the wireless stack
+wlan_amrr	wlan_amrr	drivers-wireless	802.11 drivers and the wireless stack
+wlan_ccmp	wlan_ccmp	drivers-wireless	802.11 drivers and the wireless stack
+wlan_gcmp	wlan_gcmp	drivers-wireless	802.11 drivers and the wireless stack
+wlan_rssadapt	wlan_rssadapt	drivers-wireless	802.11 drivers and the wireless stack
+wlan_tkip	wlan_tkip	drivers-wireless	802.11 drivers and the wireless stack
+wlan_wep	wlan_wep	drivers-wireless	802.11 drivers and the wireless stack
+wlan_xauth	wlan_xauth	drivers-wireless	802.11 drivers and the wireless stack
+wpi	wpi	drivers-wireless	802.11 drivers and the wireless stack
+wpifw	wpifw	drivers-wireless	802.11 drivers and the wireless stack
+wtap	wtap	drivers-wireless	802.11 drivers and the wireless stack
+x86bios	x86bios	drivers-gpu	Display, graphics and console video
+xdr	xdr	net	kernel network stack, firewall and pseudo-interface, no hardware
+xl	xl	drivers-net	Ethernet, switch and PHY drivers
+xz	xz-kmod	archivers	kernel compression
+zfs	zfs-kmod	filesystems	file system, no hardware
+zlib	zlib	archivers	kernel compression

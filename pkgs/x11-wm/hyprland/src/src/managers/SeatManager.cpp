@@ -11,7 +11,7 @@
 #include "../desktop/state/FocusState.hpp"
 #include "../devices/IKeyboard.hpp"
 #include "../desktop/view/LayerSurface.hpp"
-#include "../managers/input/InputManager.hpp"
+#include "input/InputManager.hpp"
 #include "../state/MonitorState.hpp"
 #include "wlr-layer-shell-unstable-v1.hpp"
 #include <algorithm>

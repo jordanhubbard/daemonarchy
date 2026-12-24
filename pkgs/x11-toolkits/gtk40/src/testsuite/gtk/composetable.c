@@ -3,8 +3,8 @@
 
 #include <glib/gstdio.h>
 
-#include "../gtk/gtkcomposetable.h"
-#include "../gtk/gtkimcontextsimpleseqs.h"
+#include "gtkcomposetable.h"
+#include "gtkimcontextsimpleseqs.h"
 #include "testsuite/testutils.h"
 
 static void

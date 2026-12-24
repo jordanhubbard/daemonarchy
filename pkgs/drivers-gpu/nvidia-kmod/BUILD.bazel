@@ -128,7 +128,7 @@ daemonarchy_pkg(
     },
     kbi_requires = ["//pkgs/kernel/core:kbi"],
     license_perms = ["dist-mirror", "no-dist-sell", "pkg-mirror", "no-pkg-sell", "auto-accept"],
-    origin = "pkgs/drivers/nvidia-kmod",
+    origin = "pkgs/drivers-gpu/nvidia-kmod",
     owner = "x11@FreeBSD.org",
     pname = "nvidia-kmod",
     stratum = "kernel",

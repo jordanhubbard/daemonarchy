@@ -1,6 +1,6 @@
 #include "FullscreenHandler.hpp"
 
-#include "../../../managers/fullscreen/FullscreenController.hpp"
+#include "../FullscreenController.hpp"
 
 #include "../../../debug/log/Logger.hpp"
 
