@@ -194,4 +194,20 @@ in `~/.local/share/farm-o13y/`, and the fleet page (`http://10.11.100.116:8099/`
 - Run 4's `fill` report was never written: its last share (`freebsd`) was ended by hand after 3 hours. Its other five shares exited 0, except `lyf`'s
   (the `setsid` test).
 - The changes are on open pull requests (#1125 to #1132), merged into the integration branch the builds used; none is on `main`.
-- The object store behind the shared cache is bazel-remote's local disk; an S3-backed or farmd-own store is designed ([resource provisioning](resource-provisioning.md)) and not built.
+- A farmd-own BSD-licensed S3 store is designed ([resource provisioning](resource-provisioning.md)) and not built. Entries written before the S3 backend was
+  enabled (about 1.2 million, on bazel-remote's disk) were not copied to S3; only new writes go through.
+
+## The shared Bazel cache is S3-backed (2026-12-23, after run 6)
+
+bazel-remote on `ubumeh` now proxies to an S3 bucket (`bazel-cache`, on the same MinIO the mesh checkpoints use, with its own user and a policy scoped to
+that bucket; the scoped user is denied on `farmd-checkpoints`). The S3 endpoint, bucket and keys are bazel-remote flags and an env file on that host;
+nothing in the repository names MinIO. Disk stays the first tier and S3 the second.
+
+- Write-through: a 4 KiB blob PUT to `/cas/<sha256>` returned 200 and the server logged `S3 UPLOAD … OK`; a build on `msibsd` with a unique
+  `--action_env` (6,105 actions, 94 remote hits) left **28,599 objects** in the bucket.
+- Read-through: the blob's file was removed from the cache's disk, a GET returned 200 with the same sha256, the server logged `S3 DOWNLOAD … OK` and
+  `bazel_remote_s3_cache_hits` went to 1 (misses 0).
+- A first attempt without `--user 501:501` ran the container as another uid, and writes to the existing data directory failed with `permission denied`
+  (HTTP 500); no build ran in that window. The container was recreated with the data directory's owner; the old command is in
+  `bazel-remote.rollback.txt` on the host.
+- `/metrics` is enabled on the cache (`--enable_endpoint_metrics`) for the o13y scraper.
