@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goal CACHE-001
-- **Completion / archival evidence:** pending. This is a design. No cache service, discovery or protocol code exists and nothing was run.
+- **Completion / archival evidence:** pending. Written as a design on 2026-12-16 when no cache code existed. Verified 2026-12-24: phases 1 to 3 below exist as `scripts/peer-fetch.py`, `scripts/peer-serve.py` and `scripts/peer-discover.py` (tests `tests/peer-*.py`, `//tests:peer_{fetch,serve,discover}_py`), and `build/dist/dist.py` serves chunks over the peer routes; farmd's mesh (`system/farmd-cpp/mesh.cpp`, [farm mesh](farm-mesh.md)) now announces and serves source shards (#1156). `bin/echo` and the SHA-256 `87cab035...` in the receipts refer to the `bin/echo` of the pre-monorepo tree, now `pkgs/core/echo`. Whether the discovery code runs on the shipped image (avahi dependence) is unverified.
 - **Method:** read of the product repository on 2026-12-16 (`ROADMAP.md`, `build-iso.sh`, the installer's `package-repository` script). The threat model and protocol are proposals, not tested behaviour.
 
 ## What exists today

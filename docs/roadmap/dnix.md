@@ -4,7 +4,8 @@
 - **Owning queue item:** [INSTALL-001](active-work.md#install-001-the-daemonarchy-17-installer-install-nix-package-sets-onto-a-new-system)
 - **Completion / archival evidence:** pending; stages A to E are implemented and tested (see "Order")
 - **Operator decisions (2026-12-21):** everything gets a Nix back-end: `daemonarchy-pkg` (CLI and window) replaces its pkg(8) path with this client and the installer shares the code; no separate user-facing installer verb. Built-in software is C or C++ (Lua first-class for dynamic behaviour); Python must not be required at install time or run time on a default install; set-building tools (`build/dist/dist.py`, `mkdist`, `mkset`) are builder-side and stay Python for now, with the client format kept stable.
-- **Files:** `pkgs/sysutils/daemonarchy-pkg/dnix/` (`hash`, `ed25519`, `json`, `dist`, `http`, `apps`, `repo`, `plan`, `pkgcmd`, `pkgmain`, `layout`, `main`, `dnix_test.cc`, `testdata/`)
+- **Files:** `pkgs/sysutils/daemonarchy-pkg/dnix/` (`hash`, `ed25519`, `json`, `dist`, `http`, `apps`, `repo`, `plan`, `pkgcmd`, `pkgmain`, `pkgui`, `generation`, `layout`, `main`, `main_pkg`, `main_helper`, `gui/window.cc`, the `*_test.cc` files, `testdata/`; listing verified 2026-12-24)
+- **Verification (2026-12-24):** the C++ targets and tests named below exist. In the "Python reference" column, `dist.*` is `pkgs/sysutils/daemonarchy-install/daemonarchy_install/distlib.py`, `verify.py` and `ed25519.py` still exist there as builder and test-host tools; `pkglayout.py` and the Python installer engine and `daemonarchy_pkg` modules are removed (#912), so the "Python-made generation" fixtures come from `dnix/testdata/gen_fixture.py`. The "Not yet" section is superseded: the installer engine is C++ (`pkgs/sysutils/daemonarchy-install/cc/`) and `pkgs/x11-toolkits/gtk40` (not `gtk4`) exists. The 1.7 `pkg` shim is the `daemonarchy-pkg` binary run as `pkg` (`build/nix/world/comp_hand.bzl`); `overlay-1.7/usr/sbin/pkg` and `tools/worker` were removed in #1157. `nix/var/nix/profiles/system`, `usr/bin/...`, `etc/daemonarchy/repos.json` and `nix-support/*` are installed-system paths, not repository paths; `daemonarchy-apps/1` and `daemonarchy-repos/1` are format names.
 
 ## What exists
 
@@ -81,9 +82,9 @@ The builder side is `build/closure/mkdist.py apps NAME... --arch A --index FILE 
 action), `helper_argv`/`default_elevate`, `Progress` (the helper's `@@phase`, `@@plan`, `@@result` lines), `Child` (non-blocking
 process reader), `theme_css`. `gui/window.cc` is the GTK 4 shell; `daemonarchy-pkg gui` runs `daemonarchy-pkg-gui`. Python
 `daemonarchy_pkg`, its launchers and `tests/gui-package-*.py` are removed. Target `daemonarchy-pkg-gui` is incompatible (excluded from
-//:world with a reason) until `pkgs/x11-toolkits/gtk4` exists; the desktop entry is installed with it. Not yet run on a display.
+//:world with a reason) until `pkgs/x11-toolkits/gtk40` was imported (it exists now; the exclusion was not re-checked); the desktop entry is installed with it. Not yet run on a display.
 
-## Not yet
+## Not yet (superseded, see the verification note above)
 
 - The window, then the installer engine in C++ on this library. The Python installer stays until the C++ one passes the same QEMU end-to-end on both CPUs.
 

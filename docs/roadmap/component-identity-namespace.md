@@ -1,7 +1,7 @@
 # Component identity: artifact keys that do not depend on repository layout (MONO-001 design note)
 
 - **Status:** active
-- **Scope / notes:** design proposal for operator review; nothing in this note is implemented and no existing decision is changed
+- **Scope / notes:** design proposal for operator review; nothing in this note is implemented and no existing decision is changed. Verified 2026-12-24: `PkgOutputInfo` and `kbi_requires`/`kbi_provides` exist (`build/rules/providers.bzl`, `build/rules/kbi.bzl`), `source-hash`/`recipe-hash` do not; `components/*/component.lock.json` hold Literate AI component identities, a different namespace from this proposal
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
 - **Completion / archival evidence:** pending operator decision; the evidence that motivates it is measured below
 - **Method:** reading `build/nix/defs.bzl`, `build/nix/world` (the imported legacy Nix layer), `build/world.bzl`, [package-cache-design](package-cache-design.md), [distribution-format](distribution-format.md) and [shared-caches](shared-caches.md), and what the importer did to the layout. Nothing here was measured on a cache server.
@@ -10,7 +10,7 @@
 
 Two key families embed the place a package lives:
 
-1. **Bazel remote cache keys.** An action key covers the command line, the environment and the digests of the inputs *with their execroot-relative paths*. `bin/echo/echo.c` and `pkgs/core/echo/echo.c` hold the same bytes and give different keys, and so do all the outputs that depend on them. Everything cached for daemonarchy-src is cold for the monorepo, by construction, once. The key stays path-dependent after the move too: relocating a package (for instance `pkgs/core` to `pkgs/libs`, which the dedupe decisions do) invalidates its cache entries and those of every dependant.
+1. **Bazel remote cache keys.** An action key covers the command line, the environment and the digests of the inputs *with their execroot-relative paths*. `bin/echo/echo.c` (daemonarchy-src) and `pkgs/core/echo/echo.c` hold the same bytes and give different keys, and so do all the outputs that depend on them. Everything cached for daemonarchy-src is cold for the monorepo, by construction, once. The key stays path-dependent after the move too: relocating a package (for instance `pkgs/core` to `pkgs/devel`, as the taxonomy rename did) invalidates its cache entries and those of every dependant.
 2. **Names derived from paths.** The legacy Nix layer names a package from its source directory (`component_name("bin/ls")` is `bin_ls`, pname `bin-ls`), and `build/world.bzl` stages by package path (`<name>/usr/src/<machine>/<package>/<file>`), so a Nix store path and a staged tree both change with the layout unless something pins the name.
 
 The importer already keeps (2) stable on purpose: the `dir` of a `build/nix/world/comp_*.bzl` entry is kept as the source directory, so pnames do not move. That is an accident of one list, not a namespace.
@@ -41,7 +41,7 @@ The identity string is `<origin>/<name>@<version>+<source-hash:12>.<recipe-hash:
 - **Bazel remote cache.** Bazel's own action keys cannot be made path independent; this is its design. Two options, to be decided by the operator:
   1. *Accept one cold start* per layout change and keep the layout stable after the import (the importer's map is the last move). No work, honest about the cost.
   2. *An artifact-level cache in front of Bazel*: before building a package, look up `id` in the object store (`bazel-remote` or MinIO of the shared build cache, key `ac/pkg/<id>`), and use the stored `nix_pkg` output when present, so a relocated package is a lookup, not a rebuild. This is the same idea as the Nix cache by ABI, one level up, and it is the only way a cache hit survives a move. It needs `source-hash` and `recipe-hash` to be cheap to compute: both are computed by a small rule over the package's own file list and attribute text and do not require building anything.
-- **Remote-cache layout key.** Whatever option is chosen, the Bazel cache continues to be partitioned by ABI id (`build/cache/bz`); the identity adds nothing to that partition.
+- **Remote-cache layout key.** Whatever option is chosen, the Bazel cache continues to be partitioned by ABI id (the `<abi>/bz` partition of the shared Bazel cache; there is no `build/cache` directory in the tree, see [shared-caches](shared-caches.md)); the identity adds nothing to that partition.
 - **Literate AI.** A component's owner is recorded against `origin/name`, not the directory (the lineage deviation in [import mechanics](monorepo-import-mechanics.md) already keeps `litai` identities out of the importer).
 
 ### Migration from today

@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [MONO-001](active-work.md#mono-001-merge-src-and-ports-into-a-unified-modular-monorepo-in-daemonarchy)
-- **Completion / archival evidence:** `tools/portgen/portgen_test.py` (9 checks); the generated packages built on the FreeBSD amd64 worker `msibsd` through farmd (`bazel build --config=freebsd --remote_cache=...`), 131 packages so far, every one building; aarch64 pending ([aarch64-followups.md](aarch64-followups.md))
+- **Completion / archival evidence:** `tools/portgen/portgen_test.py` (9 checks); the generated packages built on the FreeBSD amd64 worker `msibsd` through farmd (`bazel build --config=freebsd --remote_cache=...`), 131 packages when written (2026-12-21), every one building on amd64. As of 2026-12-24 the tree holds 130 generated packages (their `BUILD.bazel` carry the generator header); #1140 regenerated them and reports their Nix packages building on 130/130 aarch64 and 129/130 amd64 targets (not re-run here). See [aarch64-followups.md](aarch64-followups.md)
 - **Method:** `tools/portgen/portgen.py` reads a port's Makefile, distinfo and files/ (no make), fetches the distfile (upstream URL for GitHub, otherwise the FreeBSD distfile cache by file name; the SHA-256 must equal distinfo), has `build/fetch/unpack_upstream.py` unpack and patch it, and writes `pkgs/<category>/<name>/{BUILD.bazel,SOURCE.json,src,patches}`
 - **Related:** [super-source architecture](monorepo-supersource-architecture.md), [ports expansion plan](ports-expansion-plan.md), [import mechanics](monorepo-import-mechanics.md)
 
@@ -34,10 +34,12 @@ generate a batch, build it on a FreeBSD worker with `--keep_going`, read the fai
 
 ## State
 
+As of 2026-12-21 (the generator was extended by #1139 and #1140, and the generated count is 130 on 2026-12-24):
+
 Of the 671 ports in scope: 64 were native when the tool was written, the generator has converted 131 (all building on amd64), and 477 are left; of those the generator can take 213 as it is and 247 are manual (mostly Python, Perl, GNOME, Java, Qt and X11 ports, ports with several distfiles, and ports whose hooks or dependencies need hand work: lame, rtmidi, samurai, chromaprint, tradcpp, libthai and ykpers failed their first build and were put back as wrappers).
 
 ## Open
 
-- aarch64 builds of the generated packages (x86 first).
+- aarch64 builds of the generated packages: reported by #1140 (130/130 Nix packages), not re-verified for this page (x86 first).
 - Option states other than the defaults, hooks with conditionals, and ports with several distfiles.
 - The generated packages are not yet wired into the base and desktop closures; `build/closure/closure.py` reports where they stand.

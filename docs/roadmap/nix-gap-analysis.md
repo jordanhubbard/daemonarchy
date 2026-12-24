@@ -3,6 +3,7 @@
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals NIX-001, NIX-002 and NIX-003
 - **Completion / archival evidence:** pending. This is a survey of public upstream repositories. Nix was not installed, built or run, and no package was built.
+- **Verification (2026-12-24):** a dated survey (2026-12-16) of upstream repositories; the upstream paths (`src/libstore/freebsd/`, `src/libutil/freebsd/freebsd-jail.cc`, `packaging/scripted-installer/install-freebsd-multi-user.sh`, `pkgs/os-specific/bsd/freebsd`) are in `NixOS/nix` and `NixOS/nixpkgs`, not in this repository, and were not re-checked. Since then the kernel question was decided (1.7 keeps a modified FreeBSD kernel, 2026-12-16), the Nix 2.37 trial ran ([nix-freebsd-trial-20261217.md](nix-freebsd-trial-20261217.md)) and `pkgs/sysutils/nix` is in the tree. The "66 `pkg` command lines in 19 files under `overlay/`" count is of the 1.6 tree; `overlay/` is no longer on `main` (#1131) and the shims are C++ (#1157). Step 1 to 4 below are not "none started" any more.
 - **Method:** the public `NixOS/nix` and `NixOS/nixpkgs` repositories, read through the GitHub API on 2026-12-16. Statements about behaviour are what the file names, headers and commit messages show; I did not read the implementations in full.
 
 ## Findings

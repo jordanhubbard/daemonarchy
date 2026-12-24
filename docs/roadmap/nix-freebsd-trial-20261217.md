@@ -3,6 +3,7 @@
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals NIX-001 and NIX-002
 - **Completion / archival evidence:** pending. This records one native amd64 run on one worker. It is not a complete result: only one impure compiled package was built, Nix's own FreeBSD tests were not run, nothing ran on aarch64, and the pkg shim (NIX-001) and "everything is a Nix package" (NIX-003) are untouched.
+- **Verification (2026-12-24):** a dated record of one run on 2026-12-17; the paths in it (`/rescue/sh`, `bin/hello`, store paths) are paths on the trial host and inside the Nix store, not repository paths. Since then `pkgs/sysutils/nix` has been imported into the tree and the installer and package manager use Nix 2.37 ([nix-installer.md](nix-installer.md)); no aarch64 or sandbox-jail result is recorded here.
 - **Method:** run by hand on `msibsd.local` (FreeBSD 16.0-CURRENT amd64, kernel built 2026-12-02), the worker the operator named for this work. Everything below was observed in that run.
 
 ## What was shown
