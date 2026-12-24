@@ -1,5 +1,7 @@
 # 1.5.0 plan: the 1.4.2 scope, re-scoped on 2026-11-03 to what is evidenced
 
+> **1.7 supersedes this mechanism (2026-12-24):** 1.7 builds with Bazel and Nix on farmd workers; poudriere, `pkg(8)` and `make` are not used as build tools there. See [the 1.7 status on main](release-1.7.0.md#status-on-main-2026-12-24). The text below is the historical record of what was planned or done for this release.
+
 - **Status:** partial
 - **Owning queue item:** [RELEASE-001](active-work.md#release-001-deliver-a-qualified-literate-ai-release-workflow-in-14)
 - **Supporting queue items:** [ADOPT-002](active-work.md#adopt-002-qualify-retained-native-execution-and-release-enforcement), [SRC-001](active-work.md#src-001-establish-owned-freebsd-source-builds-and-packages), [GUI-001](active-work.md#gui-001-deliver-a-colorful-fast-graphical-package-manager), [DEBUG-003](active-work.md#debug-003-deliver-bidirectional-loader-mountroot-and-panic-network-debugging-for-14), [HW-004](active-work.md#hw-004-t2-touch-id-login-through-fprintd), [EXT-002](active-work.md#ext-002-sandboxed-lua-extensions-for-content-we-did-not-write), [DESKTOP-001](active-work.md#desktop-001-ship-the-desktop-launchers-and-menu-entries-in-the-daemonarchy-desktop-package), [SIGN-001](active-work.md#sign-001-one-signing-session-per-release-stop-the-key-window-churn)

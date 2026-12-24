@@ -1,5 +1,7 @@
 # Native Component execution and build performance
 
+> **Superseded in part (2026-12-24):** this is the 1.5-era plan for make-based builds. 1.7 builds with Bazel on farmd workers; its measurements are in [the 1.7 measurements](build-performance-1.7-measurements.md) and [the farm world build record](farm-world-build-2026-12-23.md). The sections below are historical.
+
 - **Status:** active
 - **Owning queue item:** [PERF-001](active-work.md#perf-001-execute-native-components-and-substantially-accelerate-iso-builds)
 - **Completion / archival evidence:** pending complete graph, literal Component/pkg execution and measured ISO improvement

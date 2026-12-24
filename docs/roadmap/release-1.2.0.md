@@ -1,9 +1,8 @@
 # 1.2.0 completion obligations
 
-- **Status:** active
+- **Status:** historical
 - **Owning queue item:** [RELEASE-001](active-work.md#release-001-deliver-a-qualified-literate-ai-release-workflow-in-14)
-- **Completion / archival evidence:** Pending exact final LitAI release receipts,
-  native/VM/physical acceptance and independently verified GitHub publication.
+- **Completion / archival evidence:** no 1.2.0 release was published; the interval is covered by the [1.3.1 release notes](../release-1.3.1.md) and the outstanding LitAI orchestration moved to [1.4.0](release-1.4.0.md).
 
 [RELEASE-001](active-work.md) recorded the original 1.2.0 goal: finish the existing
 backlog and publish a new Daemonarchy release entirely through qualified

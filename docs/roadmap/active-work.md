@@ -5,6 +5,8 @@ The release-goal ledger for the Literate AI release policy is [release-goals.jso
 [PROJECT.md](https://github.com/jordanhubbard/daemonarchy/blob/main/PROJECT.md) owns product goals and completeness.
 Checkboxes below are execution status, not substitutes for test receipts.
 
+**Status (2026-12-24) lines** were added by an audit of stale items: they record paths that no longer exist on `main` (with the PR that removed them) and subjects retired in 1.7. Items without such a line were not re-audited; the original text of every item is kept. State of 1.7 on main: [release-1.7.0.md](release-1.7.0.md#status-on-main-2026-12-24).
+
 ## 1.3.1 release execution, 2026-10-24
 
 All previously open Daemonarchy product, source, and ports pull requests are
@@ -267,6 +269,8 @@ lifecycle authority.
   - [ ] The same stages and metrics in the graphical installer (LIVE-001) from `progress-model.py`.
   - [ ] Every phase's flourish and sound seen and heard on the exact 1.4 image with a real audio device (loader splash visual only), mute/volume/mode controls working, and serial, unattended and no-device runs silent with the install result unchanged ([A17](1.4-coverage-ledger.md#acceptance-rows)).
 
+- **Status (2026-12-24):** Paths named above that are no longer on main: `tests/installer-progress.py` removed in #870; `tests/installer-charm.sh`, `tests/vt-console-colors.py` removed in #1131 (MONO-001, retired the 1.6-only trees from main); `tests/live-installer.py` removed in commit 8b1b1ab6eb (retired the live desktop and graphical installer). Still present on `origin/release/1.6.2`: `tests/installer-progress.py`, `tests/installer-charm.sh`, `tests/vt-console-colors.py`.
+
 ### [ ] PKG-001 — Implement the release package DAG and safe parallel transactions
 
 - **Priority:** P1
@@ -309,6 +313,8 @@ lifecycle authority.
   - [ ] An install on each architecture that uses only the self-hosted feed (FreeBSD mirror blocked), with unchanged signature/hash and installed-integrity checks and a working desktop.
   - [ ] Fallback and failure behaviour: feed unreachable, shard missing, wrong key, corrupt archive.
   - [ ] Fetch-phase time against the retained live8 baseline (2,565 s) on an equivalent link, so the gain is attributed to delivery and not to a smaller selection.
+
+- **Status (2026-12-24):** Paths named above that are no longer on main: `scripts/package-mirror-plan.py`, `scripts/check-closure-feed.sh` removed in #1131 (MONO-001, retired the 1.6-only trees from main). Still present on `origin/release/1.6.2`: `scripts/package-mirror-plan.py`, `scripts/check-closure-feed.sh`.
 
 ### [ ] GUI-001 — Deliver a colorful fast graphical package manager
 
@@ -459,6 +465,8 @@ lifecycle authority.
   - [x] `tests/docs-release-sync.py`, `tests/version-sync.py` and the gate tests above pass on this tree.
   - Moved to RELEASE-002 (1.5.1): every inherited backlog obligation has direct completion evidence; native and virtual/physical acceptance match exact final artifacts; full LitAI verification and release gates pass; published new release and immutable assets are verified.
 
+- **Status (2026-12-24):** Paths named above that are no longer on main: `tests/release-prepare-fill.py` removed in #1131 (MONO-001, retired the 1.6-only trees from main). Still present on `origin/release/1.6.2`: `tests/release-prepare-fill.py`.
+
 ### [ ] RELEASE-002 — Run a release entirely through qualified Literate AI execution (deferred rest of RELEASE-001)
 
 - **Priority:** P1
@@ -506,6 +514,8 @@ lifecycle authority.
   - [ ] CACHE-001: first-class package cache services with mDNS discovery for peer-to-peer package content caching on local networks. A design is in [the package cache design](package-cache-design.md); phase 1 (a verified peer-fetch library with tests) is implemented; discovery, serving and installer wiring are not.
   - [x] 5BSD-001: thorough investigation of [5BSD](https://github.com/5BSD) security and SDK, with a recommendation on integrating them into 1.7. The recommendation in [the 5BSD evaluation](5bsd-evaluation.md) was accepted by the operator on 2026-12-17 (no module was built or run).
 - **Evidence:** none yet.
+
+- **Status (2026-12-24):** Paths named above that are no longer on main: `tests/make-pkg-shims.sh` removed in #1157. The `overlay-1.7/usr/sbin/pkg` prototype and `scripts/gen-pkg-names.py` were removed in #1157 in favour of the C++ dnix `pkg` shim, and `tools/mkviews/mkviews.lua` was replaced by C++ `//tools/mkviews:mkviews` in the same PR. poudriere, `pkg(8)` and `make` are not build tools in 1.7. State of the goals: [release-1.7.0.md](release-1.7.0.md#status-on-main-2026-12-24).
 
 ### [x] REL161-001 — Release 1.6.1 with no functional regression against 1.5.1
 
@@ -1253,6 +1263,8 @@ remains open; report files do not establish a passing gate.
   - [ ] Retained aarch64 VM install/boot/upgrade/rollback/desktop/debug matrix results, failures included.
   - [ ] Scoped per-model Apple silicon laptop records, if and when enlisted, with any unsupported mode stated honestly.
 
+- **Status (2026-12-24):** Paths named above that are no longer on main: `native/worker-template.json`, `native/inspect-worker-allocation.py` removed in #1131 (MONO-001, retired the 1.6-only trees from main). Still present on `origin/release/1.6.2`: `native/worker-template.json`, `native/inspect-worker-allocation.py`.
+
 ### [ ] LIVE-001 — Offer a live desktop from the installer media without touching the disk
 
 - **GitHub issue:** [#67](https://github.com/jordanhubbard/daemonarchy/issues/67), [1.5.1 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/4) (moved from 1.4.0 on 2026-11-04).
@@ -1279,6 +1291,8 @@ remains open; report files do not establish a passing gate.
   - [ ] Fallback to the TUI installer when the compositor cannot start, and the TUI installer default unchanged.
   - [ ] Scoped physical live-desktop records per tested machine, including the MacBookPro16,1.
 
+- **Status (2026-12-24):** Paths named above that are no longer on main: `tests/secureboot-options.sh` removed in #1131 (MONO-001, retired the 1.6-only trees from main). Still present on `origin/release/1.6.2`: `tests/secureboot-options.sh`.
+
 ### [ ] NET-001 — Make the installer network bring-up proactive and robust
 
 - **GitHub issue:** [#80](https://github.com/jordanhubbard/daemonarchy/issues/80), [1.5.1 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/4) (moved from 1.4.0 on 2026-11-04).
@@ -1297,6 +1311,8 @@ remains open; report files do not establish a passing gate.
 - **Evidence:**
   - [ ] Exact-image VM matrix: several NICs with only one offering DHCP, DHCP DNS broken, public DNS blocked with a user resolver, ICMP blocked, a wrong clock fixed by NTP and then by hand, and an unattended CIDATA run, with the retained network-check logs.
   - [ ] The MacBookPro16,1 BCM4364 path on physical hardware: offline firmware first, Wi-Fi-first ordering with no cable, then DNS and clock over Wi-Fi.
+
+- **Status (2026-12-24):** Paths named above that are no longer on main: `tests/network-bringup.sh` removed in #1131 (MONO-001, retired the 1.6-only trees from main). Still present on `origin/release/1.6.2`: `tests/network-bringup.sh`.
 
 ### [ ] DEBUG-004 — Ship a hardware bring-up trace image for developers and agentic researchers
 
@@ -1352,6 +1368,8 @@ remains open; report files do not establish a passing gate.
   - [ ] Pending exact-image multi-NIC, absent/no-carrier Ethernet, Wi-Fi-only, late link, competing DHCP and offline boot timing tests, with boot-to-usable times against the 1.3.1 baseline. No VM or physical run has exercised the netselect change; the MacBookPro16,1 boot still needs a physical run.
   - [x] 2026-10-28, MacBookPro16,1 (installed 1.3.1 with the T2 NVMe kernel, no reboot): with the files from this change installed by hand, `daemonarchy-t2link is` accepted `ue0` (`cdce0`, USB `05ac:8233`) and rejected the USB Ethernet `ue1` (`axe0`, `05ac:1402`); FreeBSD's own `network.subr` then reported `dhcpif ue0` false with `ifconfig_getargs ue0` = `up` and the IPv6 arguments `inet6 -ifdisabled auto_linklocal`, while `ue1` and `wlan0` kept DHCP; `service dhclient quietstart ue0` (devd's `LINK_UP` action) exited 1 without starting a client; `daemonarchy-t2link configure ue0` stopped the boot-time dhclient on `ue0` only and brought up `fe80::aede:48ff:fe00:1122%ue0`; the T2 answered at `fe80::aede:48ff:fe33:4455%ue0`; `daemonarchy-netselect status` showed `owner: none` and the T2 line. `ue1` kept its lease, route and the SSH session throughout. Not yet exercised: the devd `attach` rule firing on a real attach (cdce was not detached) and a boot with the files in place.
 
+- **Status (2026-12-24):** Paths named above that are no longer on main: `tests/installed-boot-network.sh` removed in #1131 (MONO-001, retired the 1.6-only trees from main). Still present on `origin/release/1.6.2`: `tests/installed-boot-network.sh`.
+
 ### [ ] HW-004 — T2 Touch ID login through fprintd
 
 - **Priority:** P2
@@ -1389,6 +1407,8 @@ remains open; report files do not establish a passing gate.
   - [ ] The candidate image installs the worker and leaves it disabled; enabling it on an installed system and adding a key works as documented.
   - [ ] A full candidate is built through the worker alone.
 
+- **Status (2026-12-24):** The subject of this item, `tools/worker` (the POSIX sh and jq `daemonarchy-worker` and `daemonarchy-remote`), `tests/remote-worker.sh` and its workflow, was retired from main in #1157 and replaced by the C++ farmd (mesh, replicated job ledger and takeover: #1128); `docs/remote-worker.md` is marked historical. The tree is still on `origin/release/1.6.2`. The unticked boxes below are not carried to 1.7.
+
 ### [ ] INSTALL-PERF-001 — Make exact-image installation at least 10x faster
 
 - **Priority:** P0
@@ -1422,6 +1442,8 @@ remains open; report files do not establish a passing gate.
     package-count and byte deltas by category and identifies how much of the
     observed hours-versus-minutes gap comes from selection size, delivery,
     extraction/registration and post-install work.
+
+- **Status (2026-12-24):** Paths named above that are no longer on main: `scripts/install-trace-summary.py`, `scripts/installer-measurements.py`, `scripts/installer-baseline-context.py` removed in #1131 (MONO-001, retired the 1.6-only trees from main). Still present on `origin/release/1.6.2`: `scripts/install-trace-summary.py`, `scripts/installer-measurements.py`, `scripts/installer-baseline-context.py`.
 
 ### [ ] GAME-001 — Add playable classic arcade games to the installer
 
@@ -1547,6 +1569,8 @@ remains open; report files do not establish a passing gate.
     bounded SDK/plugin CPU, memory, storage and elapsed-time overhead and no
     material INSTALL-PERF-001 regression.
 
+- **Status (2026-12-24):** Paths named above that are no longer on main: `tests/installer-sdk-audit.py` removed in #1131 (MONO-001, retired the 1.6-only trees from main). Still present on `origin/release/1.6.2`: `tests/installer-sdk-audit.py`.
+
 ### [ ] BUILD-001 — Cut FreeBSD source, ports, ISO and release-cycle time 10x with Literate AI
 
 - **Framework issues:** [#234](https://github.com/jordanhubbard/literate-ai/issues/234), [#235](https://github.com/jordanhubbard/literate-ai/issues/235), [#236](https://github.com/jordanhubbard/literate-ai/issues/236), [#74](https://github.com/jordanhubbard/literate-ai/issues/74), [#93](https://github.com/jordanhubbard/literate-ai/issues/93), [#4](https://github.com/jordanhubbard/literate-ai/issues/4), [#5](https://github.com/jordanhubbard/literate-ai/issues/5), [#67](https://github.com/jordanhubbard/literate-ai/issues/67) (see [the plan](release-1.5.1.md#framework-issues-for-the-140-gaps)); the framework tracks them under its 1.4.0 work.
@@ -1584,6 +1608,8 @@ remains open; report files do not establish a passing gate.
   - [ ] A fresh install delivers the launchers, entries and icons from the package, and a `pkg upgrade` of an existing system delivers a changed launcher without a new ISO; both are shown on exact artifacts.
   - [ ] The overlay copies are gone from the installer tree, the moved tests pass in the package's checks and the installer's, and the documentation states the Cudalab and Linux-application behavior once.
 
+- **Status (2026-12-24):** Paths named above that are no longer on main: `overlay/usr/local/bin/`, `overlay/usr/local/share/daemonarchy-installer/`, `tests/windows-launchers.sh`, `tests/cudalab-launcher.sh` removed in #1131 (MONO-001, retired the 1.6-only trees from main). Still present on `origin/release/1.6.2`: `overlay/usr/local/bin/`, `overlay/usr/local/share/daemonarchy-installer/`, `tests/windows-launchers.sh`, `tests/cudalab-launcher.sh`.
+
 ### [ ] NETUP-001 — Upgrade an installed system's base, kernel, modules and boot files over the network
 
 - **Priority:** P1
@@ -1602,6 +1628,8 @@ remains open; report files do not establish a passing gate.
 - **Evidence:**
   - [ ] A same-snapshot upgrade (for example 1.4.1 to 1.5.x, which share OSVERSION `1600029`) and a new-snapshot upgrade pass on exact published artifacts under enforced Secure Boot, ZFS and GELI, with the rollback exercised after an injected failure at each stage.
   - [ ] Documentation states which releases can upgrade without an ISO and which cannot.
+
+- **Status (2026-12-24):** Paths named above that are no longer on main: `scripts/adopt-candidate-packages.sh` removed in #1131 (MONO-001, retired the 1.6-only trees from main). Still present on `origin/release/1.6.2`: `scripts/adopt-candidate-packages.sh`.
 
 ### [ ] NETUP-002 — Update trust over the network: package key and Secure Boot certificate rotation
 
@@ -1798,6 +1826,8 @@ remains open; report files do not establish a passing gate.
   - [x] Real receipts, 2026-12-20: amd64 install on a FreeBSD 16.0-CURRENT amd64 VM (`mdconfig` vnode disk, pool `dtest`) then QEMU/KVM with OVMF on Linux: kernel `Trying to mount root from zfs:dtest/ROOT/default`, then `FreeBSD/amd64 (e2e-amd64) (ttyu0)` and `login:`. arm64 install on a FreeBSD arm64 VM then QEMU/hvf with edk2 on a Mac: the same, `FreeBSD/arm64 (e2e-arm64) (ttyu0)`. The first attempts failed on four defects (see `nix-installer.md`), fixed in PR 4.
   - [x] Manifest-driven receipts, 2026-12-21: `profiles/base` set made by `mkdist.py --partial` (3 of 16 roots built), install by manifest digest, tampered manifest refused (exit 2), boot to the login banner on amd64 (QEMU/KVM) and aarch64 (QEMU/hvf).
   - [ ] Not evidenced: a Bazel run of the installer tests; the interactive front end with a real `bsddialog`; an install onto real hardware.
+
+- **Status (2026-12-24):** Paths named above that are no longer on main: `tests/installer-plan.py`, `tests/installer-apply.py`, `tests/installer-frontend.py`, `tests/installer-manifests.py`, `tests/installer-source.py` removed in #912 (INSTALL-001 F5, the C++ installer replaced the Python engine).
 
 ### [ ] DIST-002 — Distribution manifests are first class and drive every distribution closure
 

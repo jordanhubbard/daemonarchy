@@ -7,6 +7,8 @@
   lists, READMEs, layouts, licences and commit dates, read through the GitHub API. **Nothing was built, loaded
   or run, and the source code was not audited.** Every statement below about behaviour is the project's own claim.
 
+**Status (2026-12-24):** unchanged; a desk review only. The Linux ABI and kernel-modification work it feeds is tracked in [the Linux ABI spec](linux-abi-spec.md).
+
 ## What 5BSD is
 
 | Repository | What it is | Licence | Last push |

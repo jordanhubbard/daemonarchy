@@ -7,15 +7,14 @@ early startup and panic. The [current 1.4 plan](release-1.4.0.md) and
 own implementation and acceptance. The scope and evidence below are retained
 as historical design work, not a 1.3.2 completion claim.
 
-- **Status:** active
+- **Status:** historical
 - **Implementation state:** planned; target acceptance incomplete.
 - **Product tracking:** [#33](https://github.com/jordanhubbard/daemonarchy/issues/33),
   [1.3.2 milestone](https://github.com/jordanhubbard/daemonarchy/milestone/2).
 - **Source tracking:** [#21](https://github.com/jordanhubbard/daemonarchy-src/issues/21),
   [source 1.3.2 milestone](https://github.com/jordanhubbard/daemonarchy-src/milestone/2).
 - **Owning queue item:** [DEBUG-003](active-work.md#debug-003-deliver-bidirectional-loader-mountroot-and-panic-network-debugging-for-14).
-- **Completion / archival evidence:** pending implementation, exact native/VM
-  operation and failure matrix, separate image and physical MSI capture.
+- **Completion / archival evidence:** not completed under 1.3.2; the work moved to [1.4.0](release-1.4.0.md) and its record is the [1.4.0 test record](../testing-1.4.0.md). Open items: native/VM operation and failure matrix, separate image and physical MSI capture.
 - **Owners:** product diagnostics (operator flow, controller and acceptance),
   owned FreeBSD source (loader, protocol and kernel), release integration
   (exact artifacts, firmware closure and qualification).

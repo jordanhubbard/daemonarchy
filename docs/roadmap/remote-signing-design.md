@@ -5,6 +5,8 @@
 - **Completion / archival evidence:** pending. This is a design written on 2026-12-17 after an operator direction. No signer, protocol or code exists and nothing was run.
 - **Method:** the operator's requirement, plus the signing uses recorded in [the package shim contract](pkg-shim-contract.md) and the 1.6 key-window scripts. The mechanism and every choice below are proposals.
 
+**Status (2026-12-24):** still a design. `pkgs/sysutils/signond` exists on main, but this document was not reconciled with it and no signed 1.7 artifact is recorded; unknown whether it implements this design.
+
 ## Requirement (operator, 2026-12-17)
 
 Signing keys must not be stored on the hosts that build. Build workers may be ephemeral, and they are distributed and parallel. The 1.6 key windows run on a named host (madmax) and are the interim mechanism; they do not fit that requirement for 1.7.
