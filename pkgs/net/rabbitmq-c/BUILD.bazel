@@ -31,8 +31,9 @@ printf 'Name: openssl\\nDescription: OpenSSL in base\\nVersion: 3.0.0\\nLibs: -l
 printf 'Name: libssl\\nDescription: OpenSSL in base\\nVersion: 3.0.0\\nLibs: -lssl -lcrypto\\n' > "$W/pc/libssl.pc"
 printf 'Name: libcrypto\\nDescription: OpenSSL in base\\nVersion: 3.0.0\\nLibs: -lssl -lcrypto\\n' > "$W/pc/libcrypto.pc"
 PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; export PKG_CONFIG_PATH
+mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man3" "$OUT/usr/share/man/man5" "$OUT/usr/share/man/man8" "$OUT/usr/libdata/pkgconfig"
 mkdir "$W/b"
-cmake -S . -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_TOOLS=ON -DBUILD_EXAMPLES=OFF -DBUILD_STATIC_LIBS=ON -DBUILD_TESTING=OFF >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
+cmake -S . -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DOPENSSL_ROOT_DIR=/usr -DBUILD_TOOLS=ON -DBUILD_EXAMPLES=OFF -DBUILD_STATIC_LIBS=ON -DBUILD_TESTING=OFF >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
 cmake --build "$W/b" -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }
 DESTDIR="$OUT" cmake --install "$W/b" >install.log 2>&1 || { tail -40 install.log; exit 1; }
 find "$OUT" -type d -empty -delete 2>/dev/null || true

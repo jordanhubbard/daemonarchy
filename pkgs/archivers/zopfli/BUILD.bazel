@@ -28,7 +28,7 @@ printf 'Name: libzstd\\nDescription: in base\\nVersion: 1.0\\nLibs: -lzstd\\n' >
 printf 'Name: liblzma\\nDescription: in base\\nVersion: 1.0\\nLibs: -llzma\\n' > "$W/pc/liblzma.pc"
 printf 'Name: libusb-1.0\\nDescription: in base\\nVersion: 1.0\\nLibs: -lusb\\n' > "$W/pc/libusb-1.0.pc"
 PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; export PKG_CONFIG_PATH
-mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man8"
+mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man3" "$OUT/usr/share/man/man5" "$OUT/usr/share/man/man8" "$OUT/usr/libdata/pkgconfig"
 "$GM" -j"${JOBS:-4}" libzopfli libzopfli.a libzopflipng libzopflipng.a zopfli zopflipng PREFIX=/usr  >make.log 2>&1 || { tail -40 make.log; exit 1; }
 ( install -s -m 0555 ./zopfli ./zopflipng $OUT/usr/bin
 )
@@ -46,11 +46,11 @@ mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/
 )
 ( ln -sf -s libzopfli.so.1.0.3 $OUT/usr/lib/libzopfli.so
 )
-( ln -sf -s libzopfli.so.1.0.3 $OUT/usr/lib/libzopfli.so.${PORTVERSION:R:R}
+( ln -sf -s libzopfli.so.1.0.3 $OUT/usr/lib/libzopfli.so.1
 )
 ( ln -sf -s libzopflipng.so.1.0.3 $OUT/usr/lib/libzopflipng.so
 )
-( ln -sf -s libzopflipng.so.1.0.3 $OUT/usr/lib/libzopflipng.so.${PORTVERSION:R:R}
+( ln -sf -s libzopflipng.so.1.0.3 $OUT/usr/lib/libzopflipng.so.1
 )
 find "$OUT" -type d -empty -delete 2>/dev/null || true
 if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi

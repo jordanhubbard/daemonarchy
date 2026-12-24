@@ -28,15 +28,16 @@ printf 'Name: libzstd\\nDescription: in base\\nVersion: 1.0\\nLibs: -lzstd\\n' >
 printf 'Name: liblzma\\nDescription: in base\\nVersion: 1.0\\nLibs: -llzma\\n' > "$W/pc/liblzma.pc"
 printf 'Name: libusb-1.0\\nDescription: in base\\nVersion: 1.0\\nLibs: -lusb\\n' > "$W/pc/libusb-1.0.pc"
 PKG_CONFIG_PATH="$W/pc${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; export PKG_CONFIG_PATH
+mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man3" "$OUT/usr/share/man/man5" "$OUT/usr/share/man/man8" "$OUT/usr/libdata/pkgconfig"
 ( sed -i '' -e 's|%%PORTVERSION%%|2.3.1|' ./CMakeLists.txt
 )
 mkdir "$W/b"
 cmake -S . -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DGFLAGS_NAMESPACE:STRING=gflags -DBUILD_SHARED_LIBS=ON -DBUILD_STATIC_LIBS=ON -DEXPORT_NAMESPACE_SET=ON -DEXPORT_NONAMESPACE_SET=ON -DINSTALL_HEADERS=ON -DINSTALL_SHARED_LIBS=ON -DINSTALL_STATIC_LIBS=ON -DBUILD_TESTING=OFF -DREGISTER_INSTALL_PREFIX=OFF >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
 cmake --build "$W/b" -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }
 DESTDIR="$OUT" cmake --install "$W/b" >install.log 2>&1 || { tail -40 install.log; exit 1; }
-( ln -sf -s libgflags.so.2.3.1 $OUT/usr/lib/libgflags.so.${PORTVERSION:R:R}
+( ln -sf -s libgflags.so.2.3.1 $OUT/usr/lib/libgflags.so.2
 )
-( ln -sf -s libgflags_nothreads.so.2.3.1 $OUT/usr/lib/libgflags_nothreads.so.${PORTVERSION:R:R}
+( ln -sf -s libgflags_nothreads.so.2.3.1 $OUT/usr/lib/libgflags_nothreads.so.2
 )
 find "$OUT" -type d -empty -delete 2>/dev/null || true
 if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi

@@ -108,6 +108,14 @@ class Makefile:
                     v = v.lower()
                 elif mod == "tu":
                     v = v.upper()
+                elif mod == "R":
+                    v = v.rsplit(".", 1)[0] if "." in os.path.basename(v) else v
+                elif mod == "E":
+                    v = v.rsplit(".", 1)[1] if "." in os.path.basename(v) else ""
+                elif mod == "H":
+                    v = os.path.dirname(v)
+                elif mod == "T":
+                    v = os.path.basename(v)
                 elif mod.startswith("S") and len(mod) > 1:
                     d = mod[1]
                     parts = mod[2:].split(d)
@@ -173,6 +181,7 @@ def translate_hook(port, lines, system="make"):
             if v is not None and "${" not in v:
                 return v
             raise KeyError(n)
+        line = re.sub(r"\$\{([A-Za-z0-9_]+):([^}]*)\}", lambda m: mk.expand(m.group(0)) if m.group(1) in mk.vars or m.group(1) == "PORTVERSION" else m.group(0), line)
         try:
             line = re.sub(r"\$\{([A-Za-z0-9_]+)\}", sub, line)
         except KeyError as e:
@@ -358,6 +367,23 @@ class Port:
             W.append('PATH="$W/alias:$PATH"; export PATH')
         for path, target in links:   # symlinks that loop or point at directories were dropped from the tree (Bazel's glob cannot follow them)
             W.append("mkdir -p %s && ln -s %s %s" % (shq(os.path.dirname(path) or "."), shq(target), shq(path)))
+        for name in mk.words("SUB_FILES"):
+            if name.startswith("pkg-"):
+                continue
+            src = os.path.join(self.dir, "files", name + ".in")
+            if not os.path.exists(src):
+                continue
+            subs = {"PREFIX": "/usr", "LOCALBASE": "/usr", "DATADIR": "/usr/share/" + self.name, "DOCSDIR": "/usr/share/doc/" + self.name,
+                    "EXAMPLESDIR": "/usr/share/examples/" + self.name, "ETCDIR": "/usr/etc/" + self.name, "PORTNAME": self.name,
+                    "PORTVERSION": mk.get("PORTVERSION") or mk.get("DISTVERSION"), "WWWDIR": "/usr/share/" + self.name}
+            for kv in self.args("SUB_LIST"):
+                if "=" in kv:
+                    k, v = kv.split("=", 1)
+                    subs[k] = self.clean(v)
+            body = open(src).read()
+            for k, v in subs.items():
+                body = body.replace("%%" + k + "%%", v)
+            W.append("cat > \"$W/%s\" <<'PORTGEN_EOF'\n%sPORTGEN_EOF" % (name, body if body.endswith("\n") else body + "\n"))
         env = []
         for w in self.args("CONFIGURE_ENV") + self.args("MAKE_ENV"):
             if "=" in w and "$" not in w:
@@ -367,8 +393,8 @@ class Port:
             v = self.clean(mk.get(k))
             if v and "$" not in v:
                 W.append('export %s="${%s:-} %s"' % (k, k, v))
-        if system in ("gnu_configure", "make"):
-            W.append('mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man8"')
+        if True:
+            W.append('mkdir -p "$OUT/usr/bin" "$OUT/usr/sbin" "$OUT/usr/lib" "$OUT/usr/libexec" "$OUT/usr/include" "$OUT/usr/share/man/man1" "$OUT/usr/share/man/man3" "$OUT/usr/share/man/man5" "$OUT/usr/share/man/man8" "$OUT/usr/libdata/pkgconfig"')
         margs = " ".join(shq(x) for x in self.args("MAKE_ARGS"))
         install_target = mk.get("INSTALL_TARGET") or "install"
         no_build = bool(mk.get("NO_BUILD"))
@@ -377,7 +403,7 @@ class Port:
             return [hooks[name]] if name in hooks else default
         W += [hooks[n] for n in ("post-patch", "pre-configure") if n in hooks]
         if system == "cmake":
-            extra = self.args("CMAKE_ARGS") + ["-D%s=ON" % x for x in mk.words("CMAKE_ON")] + ["-D%s=OFF" % x for x in mk.words("CMAKE_OFF")] + option_flags(mk, "cmake")
+            extra = (["-DOPENSSL_ROOT_DIR=/usr"] if "ssl" in self.uses else []) + self.args("CMAKE_ARGS") + ["-D%s=ON" % x for x in mk.words("CMAKE_ON")] + ["-D%s=OFF" % x for x in mk.words("CMAKE_OFF")] + option_flags(mk, "cmake")
             W += step("do-configure", ['mkdir "$W/b"', 'cmake -S . -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib %s >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }' % " ".join(shq(x) for x in extra)])
             W += [hooks[n] for n in ("post-configure", "pre-build") if n in hooks]
             W += step("do-build", [] if no_build else ['cmake --build "$W/b" -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }'])
@@ -394,6 +420,7 @@ class Port:
             extra = self.args("CONFIGURE_ARGS") + [self.clean(a) for a in option_flags(mk, "configure")]
             pre = ["autoreconf -fi >autoreconf.log 2>&1 || { tail -40 autoreconf.log; exit 1; }"] if "autoreconf" in self.uses else \
                 ['sleep 1; touch aclocal.m4 2>/dev/null || true; sleep 1; touch configure; sleep 1; find . \\( -name Makefile.in -o -name config.h.in \\) -exec touch {} +']
+            W.append("export MAKEINFO=true TEXI2DVI=true TEXI2PDF=true")   # documentation tools are not part of the build environment
             W += step("do-configure", pre + ['%s./configure --prefix=/usr --mandir=/usr/share/man --infodir=/usr/share/info --disable-static --enable-shared %s >configure.log 2>&1 || { tail -40 configure.log; exit 1; }' % (" ".join(env) + " " if env else "", " ".join(shq(x) for x in extra))])
             W += [hooks[n] for n in ("post-configure", "pre-build") if n in hooks]
             W += step("do-build", [] if no_build else ['"$GM" -j"${JOBS:-4}" %s %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % (mk.get("ALL_TARGET"), margs)])
