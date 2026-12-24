@@ -16,11 +16,19 @@ fill:  all workers at once, each with its share, fresh output root, uploads resu
 topup: like fill but reads the cache too, so it builds and uploads only what is missing.
 proof: one worker (--worker), the whole list for its ABI, fresh output root, no uploads; every action should be a hit.
 """
-import argparse, json, re, shlex, subprocess, sys, threading, time
+import argparse, json, os, re, shlex, subprocess, sys, threading, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 PATH_TAIL = "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+
+def _load_srcsync():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("srcsync", Path(__file__).resolve().parent / "srcsync.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
 
 
 def load_config(path):
@@ -63,10 +71,106 @@ def resolve_commit(ref):
                           capture_output=True, text=True, check=True).stdout.strip()
 
 
+def local_commit(ref):
+    r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "-q", ref + "^{commit}"], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def changed_files(a, b):
+    r = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", "--no-renames", a, b], capture_output=True, text=True)
+    return len(r.stdout.split("\n")) if r.returncode == 0 else 1 << 30
+
+
+def pick_base(have, commit, limit=6):
+    """The tree already on the worker that differs least from `commit` (by changed files): [(dir name, full commit)] -> full commit or "".
+    Trees are named by the first 12 characters of their commit, newest first."""
+    best, best_n = "", 1 << 30
+    for name in have[:limit]:
+        full = local_commit(name)
+        if not full or full == commit:
+            continue
+        n = changed_files(full, commit)
+        if n < best_n:
+            best, best_n = full, n
+    return best
+
+
+def sync_shards(cfg, worker, commit, tree, base_dir):
+    """Take the shards of the manifest the worker lacks (from its own cache, peers, then the object store) and assemble the tree there; the worker
+    needs python3 and nothing else (srcsync.py is copied to it)."""
+    ss = cfg["_srcsync"]
+    code = (Path(__file__).resolve().parent / "srcsync.py").read_bytes()
+    cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote("mkdir -p $HOME/bz && cat > $HOME/bz/srcsync.py.new && mv $HOME/bz/srcsync.py.new $HOME/bz/srcsync.py")]
+    r = subprocess.run(cmd, input=code, capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError("copying srcsync.py: " + r.stderr.decode(errors="replace")[-200:])
+    peers = [u for u in cfg.get("srcsync_peers", []) if u != worker.get("peer_url")]
+    manifest = ss.with_urls(cfg["_manifest"], cfg["_store"], peers, endpoint=worker.get("store_endpoint"))
+    # make room first: a tree is several gigabytes and a worker's disk is finite (keep the two newest, one of which is the base)
+    rsh(worker, "python3 $HOME/bz/srcsync.py gc --farm-dir %s --cache $HOME/bz/shards --keep 2" % base_dir, check=False)
+    have = rsh(worker, "cd %s 2>/dev/null && for d in $(ls -1t); do [ -f $d/.shards.json ] && echo $d; done" % base_dir, check=False).stdout.split()
+    base = pick_base(have, commit)
+    script = "python3 $HOME/bz/srcsync.py fetch --dest %s --cache $HOME/bz/shards%s" % (tree, (" --base %s/%s" % (base_dir, base[:12])) if base else "")
+    cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote(script)]
+    r = subprocess.run(cmd, input=json.dumps(manifest).encode(), capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.decode(errors="replace")[-300:])
+    try:
+        st = json.loads(r.stdout.decode().strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        st = {}
+    return "shards (%s)" % ", ".join("%s %s" % (k, v) for k, v in st.items())
+
+
+def prepare_shards(cfg, commit):
+    """Publish the commit as shards when an object store is configured (srcsync: keys in ~/.config/farmd/farm-src-*-key, or cfg["srcsync"]), so that
+    workers take it from the store and from each other instead of from this host over ssh.  Without a store the sync falls back to diffs and archives."""
+    conf = cfg.get("srcsync", {})
+    if conf is False:
+        return
+    ss = _load_srcsync()
+    ak = os.path.expanduser(conf.get("access_key_file", "~/.config/farmd/farm-src-access-key"))
+    sk = os.path.expanduser(conf.get("secret_key_file", "~/.config/farmd/farm-src-secret-key"))
+    if not (os.path.exists(ak) and os.path.exists(sk)):
+        return
+    try:
+        store = ss.S3Store(conf.get("endpoint", "http://10.11.100.4:9100"), conf.get("bucket", "farm-src"), ak, sk)
+        t0 = time.time()
+        manifest = ss.publish(str(ROOT), commit, store)
+        print("published %d shards of %s in %.0f s" % (len(manifest["shards"]), commit[:12], time.time() - t0), file=sys.stderr)
+    except Exception as e:
+        print("shard publish failed (%s); using diffs and archives" % str(e)[:200], file=sys.stderr)
+        return
+    cfg["_srcsync"], cfg["_store"], cfg["_manifest"] = ss, store, manifest
+    cfg["srcsync_peers"] = list(conf.get("peers", [w["peer_url"] for w in cfg["workers"] if w.get("peer_url")]))
+
+
 def sync_one(cfg, worker, commit):
+    """Put the tree of `commit` on the worker.  The first time it is a full git archive over ssh; after that a copy of the closest tree the
+    worker already has plus the diff between the two commits (a few files, not the whole multi-gigabyte tree).  Falls back to the full
+    archive if the diff cannot be applied."""
     tree, _ = dirs(cfg, worker, commit)
     if rsh(worker, 'test -f %s/.synced' % tree, check=False).returncode == 0:
         return "present"
+    base_dir = tree.rsplit("/", 1)[0]
+    if cfg.get("_manifest"):
+        try:
+            return sync_shards(cfg, worker, commit, tree, base_dir)
+        except Exception as e:   # the shard path is an accelerator, never a single point of failure
+            print("%s: shard sync failed (%s); falling back" % (worker["name"], str(e)[-200:]), file=sys.stderr)
+    listing = rsh(worker, 'cd %s 2>/dev/null && for d in $(ls -1t); do [ -f $d/.synced ] && echo $d; done' % base_dir, check=False).stdout.split()
+    base = pick_base(listing, commit) if cfg.get("incremental_sync", True) else ""
+    if base:
+        diff = subprocess.run(["git", "-C", str(ROOT), "diff", "--binary", "--full-index", "--no-renames", base, commit], capture_output=True)
+        t, bd = tree, "%s/%s" % (base_dir, base[:12])
+        script = ("set -e; rm -rf %(t)s.partial; mkdir -p %(t)s.partial; cp -R %(b)s/. %(t)s.partial/; rm -f %(t)s.partial/.synced; "
+                  "cd %(t)s.partial && git apply --whitespace=nowarn --binary - && cd .. && rm -rf %(t)s && mv %(t)s.partial %(t)s && touch %(t)s/.synced") % {"t": t, "b": bd}
+        cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote(script)]
+        r = subprocess.run(cmd, input=diff.stdout, capture_output=True)
+        if r.returncode == 0:
+            return "incremental from %s (%d bytes of diff)" % (base[:12], len(diff.stdout))
+        print("%s: incremental sync from %s failed (%s); sending the whole tree" % (worker["name"], base[:12], r.stderr.decode(errors="replace").strip()[-200:]), file=sys.stderr)
+        rsh(worker, "rm -rf %s.partial" % tree, check=False)
     rsh(worker, "mkdir -p %s" % tree)
     arc = subprocess.Popen(["git", "-C", str(ROOT), "archive", commit], stdout=subprocess.PIPE)
     cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote("tar -x -C %s && touch %s/.synced" % (tree, tree))]
@@ -348,6 +452,7 @@ def main(argv=None):
     if not workers:
         raise SystemExit("no matching workers")
     if a.command == "sync":
+        prepare_shards(cfg, commit)
         res, err = parallel(workers, lambda w: sync_one(cfg, w, commit))
         print(json.dumps({"commit": commit, "results": res, "errors": err}, indent=1))
         return 1 if err else 0
@@ -357,6 +462,7 @@ def main(argv=None):
         res, err = parallel(workers, stop)
         print(json.dumps({"results": res, "errors": err}))
         return 1 if err else 0
+    prepare_shards(cfg, commit)
     res, err = parallel(workers, lambda w: sync_one(cfg, w, commit))  # a no-op when the tree is already there
     if err:
         workers = [w for w in workers if w["name"] not in err]  # an unreachable worker sits this run out; the rest carry its share
