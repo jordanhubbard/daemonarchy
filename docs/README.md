@@ -79,7 +79,7 @@ Task-oriented guides for the user-facing features of the unreleased 1.7 series (
 - [The fleet web page and farm metrics](fleet-ui-and-metrics.md)
 - [Source shards: distributing the tree to workers](source-shards.md)
 - [Installing the sources: the "Install daemonarchy sources" dialog and the views](install-sources.md)
-- [The `make` and `pkg` shims](make-pkg-shims.md) and [the remote build worker](remote-worker.md) (design notes, maintained separately)
+- [The `make` and `pkg` shims](make-pkg-shims.md) and [the remote build worker](remote-worker.md) (historical 1.4 design, retired from main; superseded by farmd)
 
 ## 1.6.x-era tooling records
 

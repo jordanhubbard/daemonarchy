@@ -4,12 +4,39 @@
 
 ### Added (1.7, on `main`)
 
-- Developer documentation for 1.7: the "Developing Daemonarchy 1.7" quick start in `HACKING.md` and READMEs for
+- Developer documentation for 1.7: the "Developing Daemonarchy 1.7" quick start in `HACKING.md`, READMEs for
   `build/`, `pkgs/`, `system/`, `system/farmd-cpp/`, `boot/`, `fleet/`, `scripts/fleet/`, `tools/`, `tools/portgen/`,
-  `tools/mkviews/` and `build/platforms/`.
-- Farm tooling: `farmd` and `farmctl` (`system/farmd-cpp`), the `make` shim, `scripts/fleet/fanout.py` (1:n submit and
-  collect with back-pressure placement) and `srcsync.py` (content-addressed source distribution), `o13y-scrape.py`.
-  Details are in `docs/roadmap/`; release notes for 1.7 are not written yet.
+  `tools/mkviews/` and `build/platforms/`, and user guides (`docs/farm-usage.md`, `build-with-bazel.md`,
+  `shared-build-cache.md`, `fleet-ui-and-metrics.md`, `source-shards.md`, `install-sources.md`).
+- Farm: `farmd` and `farmctl` (`system/farmd-cpp`). Back-pressure from the node's own measurements (CPU, memory, disk and
+  disk I/O, queued per running); a peer mesh with gossip membership, a replicated job ledger and takeover of a dead
+  owner's jobs, with leases that fence lost attempts; `farmctl fleet submit --retries` resubmits a job whose worker is lost;
+  `fleet join`, `leave` and `discover`; a self-update that a rolling `fleet update` pushes one worker at a time.
+  `scripts/fleet/fanout.py` is the 1:n submit-and-collect driver (placement on the worker with the most room, retry
+  elsewhere, one result; registry and DNS failures count as infrastructure failures and are retried). The fleet web page and
+  Prometheus metrics (`/v1/metrics`) with `scripts/fleet/o13y-scrape.py`.
+- Source shards: the commit's tree reaches workers as content-addressed shards (`srcsync.py`, per-package); with
+  `mesh.src_dir` set, farmd announces the shards it holds and serves them at `GET /v1/src/<sha256>`, and
+  `srcsync.py fetch --mesh` asks the mesh first. The earlier `srcsync.py serve` is retired.
+- Ports: `tools/portgen` generates native Bazel packages from FreeBSD ports without running `make` (131 generated and
+  building on amd64 in the first batches; Nix packages for them). Drivers are grouped as `pkgs/drivers-<class>/<name>`.
+- Bazel and Nix: src and ports build natively with Bazel (Bazel 9.3.3, `//:world`, a platform per CPU so the shared remote
+  cache keeps amd64 and aarch64 apart); Bazel emits Nix packages and `DIST-001` base and desktop sets. Shared build cache
+  (`bazel-remote` with an S3 tier). `pkgs/INDEX` lists every component.
+- The installer asks one question, "Install daemonarchy sources": the monorepo at `/opt/daemonarchy` and `/usr/src` and
+  `/usr/ports` as optional views.
+
+### Changed (1.7, on `main`)
+
+- `make` (`system/farmd-cpp/make_shim.cpp`), `pkg` (`daemonarchy-pkg` in `pkg(8)` mode) and `mkviews` are single C++
+  implementations; `make` and `pkg` submit farmd jobs that can be attached, detached and cancelled.
+
+### Removed (1.7, on `main`)
+
+- The 1.6-only trees (image tooling, rescue and similar) are retired from `main` and remain on `release/1.6.x`
+  (`build/cutover/retire-at-cutover.tsv`).
+- The shell/`jq` worker (`tools/worker`), the shell `pkg` in `overlay-1.7`, `mkviews.lua` and
+  `tests/make-pkg-shims.sh` (replaced by the C++ shims and `make_shim_test`, `pkg_test`, `mkviews_test`).
 
 ### Fixed
 
@@ -264,7 +291,9 @@ ports `b7857842`. Application feed `packages-16-amd64-1.4.0`, checkout feed
   has no Chromium or Hyprland.
 - The MacBookPro16,1 has no sound (no driver for the T2 audio function).
 
-## Unreleased
+## Historical: unreleased notes recorded before 1.3.1 (superseded)
+
+These entries were written under an "Unreleased" heading before 1.3.1 and are kept as history; the current unreleased work is the first section of this file.
 
 ### Planned for 1.4.0
 
