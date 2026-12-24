@@ -193,6 +193,7 @@ in `~/.local/share/farm-o13y/`, and the fleet page (`http://10.11.100.116:8099/`
 
 - Run 4's `fill` report was never written: its last share (`freebsd`) was ended by hand after 3 hours. Its other five shares exited 0, except `lyf`'s
   (the `setsid` test).
+- `lyf` was off the network during run 7, so its share has no result; run 7 has no driver report (see above).
 - The changes are on open pull requests (#1125 to #1132), merged into the integration branch the builds used; none is on `main`.
 - A farmd-own BSD-licensed S3 store is designed ([resource provisioning](resource-provisioning.md)) and not built. Entries written before the S3 backend was
   enabled (about 1.2 million, on bazel-remote's disk) were not copied to S3; only new writes go through.
@@ -211,3 +212,31 @@ nothing in the repository names MinIO. Disk stays the first tier and S3 the seco
   (HTTP 500); no build ran in that window. The container was recreated with the data directory's owner; the old command is in
   `bazel-remote.rollback.txt` on the host.
 - `/metrics` is enabled on the cache (`--enable_endpoint_metrics`) for the o13y scraper.
+
+## Run 7: topup on the S3-backed cache, macdaemon rolled to 1.7.10 mid-run (`8de52be9b5`)
+
+`farm.py run --mode topup --farmd-only` over seven workers, each share a farmd task, the shared cache with its S3 backend on, scraper on every worker and the
+cache. Six workers finished; `lyf`'s host (a laptop) dropped off the network ("No route to host") with its share running, so the driver had no report to
+write and was stopped after 25 minutes. The six results are read from each worker's run directory:
+
+| worker | wall (s) | actions | remote cache hits | tests |
+|---|---|---|---|---|
+| amd64-msibsd | 50 | 34,299 | 30,803 | 11 pass |
+| amd64-macdaemon | 129 | 32,617 | 30,258 | 6 pass |
+| amd64-freebsd | 470 | 30,741 | 29,374 | 3 pass |
+| arm64-cxw | 143 | 28,806 | 27,037 | 5 pass |
+| arm64-yowza | 191 | 30,367 | 28,738 | 4 pass |
+| arm64-cxw2 | 167 | 29,171 | 27,643 | 4 pass |
+
+Every build and test exit was 0. The rest of each count are Bazel's internal actions; no action was run locally, so this run exercised the cache read
+path (disk tier, S3 behind it) and not S3 writes, which the 28,599-object probe build above did. A `fill` run is the one that writes.
+
+Rolling update during the run: macdaemon went from 1.7.9 to 1.7.10 with `farmctl fleet update --now` (registry of that one node; running tasks before 1,
+after 1) while its share was building, finishing the 1.7.9 roll that had left it behind. The first launches of the run failed at once on two operator
+mistakes, not farm faults: `farmctl` not on the driver's PATH, and the plain `farm.json` given instead of `farm-tunnels.json` (which carries each
+worker's farmd endpoint); `--farmd-only` refused the ssh path both times, as designed.
+
+What the lyf outage shows: the static partition has no failover. The mesh fails over a *job*, but `farm.py` pins a share to a worker, and a vanished
+worker's share waits for it. Reassigning shares of an unreachable worker is the next piece (the same lease/epoch machinery applies); until then a lost
+worker is a visible hole, not silent loss.
+
