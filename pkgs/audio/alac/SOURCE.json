@@ -8,7 +8,9 @@
  "origin": "audio/alac",
  "vendored": "src",
  "patch_strip": 0,
- "patches": [],
+ "patches": [
+  "patches/extrapatch-convert-utility_Makefile.am"
+ ],
  "dropped_build_files": [],
- "result_digest": "c833ce1e01fb56c3b81694761764d0eaae0778cf879edd227979c892e925fc42"
+ "result_digest": "991bc104f96b9762c5274e381d02d691573fc037f077da3539ce4d915e0fe368"
 }

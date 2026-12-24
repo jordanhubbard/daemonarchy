@@ -145,6 +145,15 @@ class Port:
         self.distinfo = read_distinfo(os.path.join(self.dir, "distinfo"))
         self.patches = sorted(os.path.join(self.dir, "files", f) for f in os.listdir(os.path.join(self.dir, "files")) if f.startswith("patch-")) \
             if os.path.isdir(os.path.join(self.dir, "files")) else []
+        # what the options that are on by default add: their extra patches, in option order, after the plain ones
+        self.on = mk.words("OPTIONS_DEFAULT")
+        for opt in self.on:
+            for x in mk.words(opt + "_EXTRA_PATCHES"):
+                f = os.path.join(self.dir, x.replace("${FILESDIR}", "files").replace("files/", "files/", 1))
+                if os.path.exists(f):
+                    self.patches.append(f)
+                else:
+                    self.unresolved_extra = getattr(self, "unresolved_extra", []) + [x]
 
     # -- build system ------------------------------------------------------------------------------------------------------------
     def build_system(self):
@@ -187,12 +196,14 @@ class Port:
     def clean(self, a):
         return a.replace("${PREFIX}", "/usr").replace("${LOCALBASE}", "/usr").replace("/usr/local", "/usr")
 
-    def recipe(self, system, dest):
+    def recipe(self, system, dest, links=()):
         mk = self.mk
         W = ['set -eu', 'PATH="$PATH:/usr/local/bin"; export PATH', 'OUT="$(cd "$STAGE_OUT" && pwd)"',
              'W="$(mktemp -d "${TMPDIR:-/tmp}/%s-build.XXXXXX")"' % self.name, 'trap \'rm -rf "$W"\' EXIT', 'export TMPDIR="$W"',
              '. build/rules/dep_env.sh', 'cp -R %s/src "$W/src"' % dest, 'chmod -R u+w "$W/src"', 'cd "$W/src"',
              'GM=gmake', 'command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake']
+        for path, target in links:   # symlinks that loop or point at directories were dropped from the tree (Bazel's glob cannot follow them)
+            W.append("mkdir -p %s && ln -s %s %s" % (shq(os.path.dirname(path) or "."), shq(target), shq(path)))
         env = []
         for k in ("CONFIGURE_ENV", "MAKE_ENV", "CFLAGS", "CXXFLAGS", "LDFLAGS", "CPPFLAGS"):
             for w in mk.words(k) if k.endswith("ENV") else []:
@@ -227,12 +238,12 @@ class Port:
             W += pre
             W += ['%s./configure --prefix=/usr --disable-static --enable-shared %s >configure.log 2>&1 || { tail -40 configure.log; exit 1; }' % (" ".join(shq(e) for e in env) + " " if env else "", " ".join(shq(x) for x in extra)),
                   '"$GM" -j"${JOBS:-4}" %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % " ".join(shq(x) for x in self.args("MAKE_ARGS")),
-                  '"$GM" install DESTDIR="$OUT" %s >install.log 2>&1 || { tail -40 install.log; exit 1; }' % " ".join(shq(x) for x in self.args("MAKE_ARGS")),
+                  '"$GM" %s DESTDIR="$OUT" %s >install.log 2>&1 || { tail -40 install.log; exit 1; }' % (self.mk.get("INSTALL_TARGET") or "install", " ".join(shq(x) for x in self.args("MAKE_ARGS"))),
                   "find \"$OUT\" -name '*.la' -delete"]
         else:  # plain make
             mj = "-j\"${JOBS:-4}\"" if "gmake" in self.uses or True else ""
             W += ['"$GM" %s PREFIX=/usr %s >make.log 2>&1 || { tail -40 make.log; exit 1; }' % (mj, " ".join(shq(x) for x in self.args("MAKE_ARGS"))),
-                  '"$GM" install PREFIX=/usr DESTDIR="$OUT" %s >install.log 2>&1 || { tail -40 install.log; exit 1; }' % " ".join(shq(x) for x in self.args("MAKE_ARGS"))]
+                  '"$GM" %s PREFIX=/usr DESTDIR="$OUT" %s >install.log 2>&1 || { tail -40 install.log; exit 1; }' % (self.mk.get("INSTALL_TARGET") or "install", " ".join(shq(x) for x in self.args("MAKE_ARGS")))]
         W += ['if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi',
               'if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi']
         return "\n".join(W)
@@ -260,10 +271,15 @@ def label_for(tree, manifest, origin):
     return None
 
 
-def build_text(port, system, dest, tree, manifest, dist):
+def build_text(port, system, dest, tree, manifest, dist, links=()):
     deps, missing = [], []
+    pairs = []
     for var in ("LIB_DEPENDS", "BUILD_DEPENDS", "RUN_DEPENDS"):
-        for _, origin in split_deps(port.mk, var):
+        pairs += split_deps(port.mk, var)
+        for opt in port.on:
+            pairs += split_deps(port.mk, opt + "_" + var)
+    for var in (0,):
+        for _, origin in pairs:
             lab = label_for(tree, manifest, origin)
             if lab and lab not in deps:
                 deps.append(lab)
@@ -276,10 +292,10 @@ def build_text(port, system, dest, tree, manifest, dist):
         head += "# Port hooks not carried over (check them against the build): %s\n" % " ".join(port.mk.hooks)
     if missing:
         head += "# Dependencies not in the monorepo yet (the host provides them for now): %s\n" % " ".join(missing)
-    pn = port.name
+    pn = os.path.basename(dest)   # the label is //pkgs/<category>/<dir>, so the target is named after the directory
     out = head + 'load("//build/rules:pkg.bzl", "upstream_build")\n\npackage(default_visibility = ["//visibility:public"])\n\nupstream_build(\n'
-    out += '    name = %s,\n    aliases = [%s],\n    build_system = %s,\n' % (json.dumps(pn), json.dumps(pn), json.dumps(system))
-    out += '    cmd = """\n%s\n""",\n' % port.recipe(system, dest).replace('\\', '\\\\')
+    out += '    name = %s,\n    aliases = [%s],\n    build_system = %s,\n' % (json.dumps(pn), json.dumps(port.name if port.name != pn else pn), json.dumps(system))
+    out += '    cmd = """\n%s\n""",\n' % port.recipe(system, dest, links).replace('\\', '\\\\')
     out += '    origin = %s,\n    owner = %s,\n    pname = %s,\n' % (json.dumps(port.origin), json.dumps(pn), json.dumps(pn))
     out += '    srcs = glob(["src/**"]) + ["//build/rules:dep_env.sh"],\n    stratum = "app",\n    version = %s,\n' % json.dumps(port.version)
     if deps:
@@ -304,6 +320,20 @@ def fetch(name, sha, url, distdir):
                 last = "%s: %s" % (u, e)
         raise RuntimeError("cannot fetch %s: %s" % (name, last))
     return path, url or DISTCACHE + name
+
+
+def drop_symlinks(src):
+    """Remove the symlinks Bazel cannot glob over (to a directory, dangling or looping); return [(path, target)] relative to src."""
+    out = []
+    for dp, dns, fns in os.walk(src, followlinks=False):
+        for n in list(dns) + list(fns):
+            f = os.path.join(dp, n)
+            if os.path.islink(f) and (os.path.isdir(f) or not os.path.exists(f) or os.path.realpath(f).startswith(os.path.realpath(dp) + os.sep + n)
+                                      or os.path.commonpath([os.path.realpath(f), os.path.realpath(dp)]) == os.path.realpath(f)):
+                out.append((os.path.relpath(f, src), os.readlink(f)))
+    for path, _ in out:
+        os.unlink(os.path.join(src, path))
+    return sorted(out)
 
 
 def convert(origin, args, manifest):
@@ -342,6 +372,15 @@ def convert(origin, args, manifest):
     p = subprocess.run(cmd, cwd=args.tree, capture_output=True, text=True)
     if p.returncode != 0:
         return {"origin": origin, "status": "failed", "reason": (p.stderr or p.stdout).strip()[-300:]}
+    links = drop_symlinks(os.path.join(full, "src"))
+    if links:   # recorded in SOURCE.json, recreated by the recipe; the digest is refreshed for the tree without them
+        meta = json.load(open(os.path.join(full, "SOURCE.json")))
+        meta["dropped_symlinks"] = [list(x) for x in links]
+        json.dump(meta, open(os.path.join(full, "SOURCE.json"), "w"), indent=1)
+        open(os.path.join(full, "SOURCE.json"), "a").write("\n")
+        subprocess.run([sys.executable, os.path.join(args.tree, "build/fetch/unpack_upstream.py"), "--normalize", dest], cwd=args.tree, capture_output=True, check=True)
+        text, deps, missing = build_text(port, system, dest, args.tree, manifest, df, links)
+        res["symlinks"] = len(links)
     open(os.path.join(full, "BUILD.bazel"), "w").write(text)
     return res
 

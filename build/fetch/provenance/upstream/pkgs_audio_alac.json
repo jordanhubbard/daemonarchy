@@ -5,7 +5,9 @@
  "origin": "audio/alac",
  "package": "//pkgs/audio/alac",
  "tarball_sha256": "5a2b059869f0d0404aa29cbde44a533ae337979c11234041ec5b5318f790458e",
- "imported_patches": [],
- "result_digest": "c833ce1e01fb56c3b81694761764d0eaae0778cf879edd227979c892e925fc42",
+ "imported_patches": [
+  "patches/extrapatch-convert-utility_Makefile.am"
+ ],
+ "result_digest": "991bc104f96b9762c5274e381d02d691573fc037f077da3539ce4d915e0fe368",
  "dropped_build_files": []
 }
