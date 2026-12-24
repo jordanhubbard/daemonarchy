@@ -1,7 +1,19 @@
 {
-  "pkgs/toolchain/clang-dev/libllvm:": 150,
-  "pkgs/toolchain/clang-dev/libclang:": 150,
-  "pkgs/toolchain/clang-dev/liblldb:": 60,
-  "pkgs/toolchain/clang-dev/libllvmextras:": 30,
-  "pkgs/toolchain/clang-dev/libclangextras:": 30
+  "pkgs/kernel/core": 180,
+  "pkgs/toolchain/clang-dev/libllvm": 150,
+  "pkgs/toolchain/clang-dev/libclang": 150,
+  "pkgs/toolchain/clang-dev/liblldb": 60,
+  "pkgs/toolchain/clang:": 50,
+  "pkgs/toolchain/lld:": 40,
+  "pkgs/toolchain/lldb:": 40,
+  "pkgs/toolchain/clang-dev/libllvmextras": 30,
+  "pkgs/toolchain/clang-dev/libclangextras": 30,
+  "pkgs/fs/zfs": 45,
+  "pkgs/security/libcrypto": 40,
+  "pkgs/security/openssl": 35,
+  "pkgs/libc/libc:": 35,
+  "pkgs/security/openssh": 20,
+  "pkgs/devel/sqlite3": 20,
+  "pkgs/cddl/": 15,
+  "//tests:": 8
 }
