@@ -50,6 +50,8 @@ extern "C" {
 #define LINUXDRV_MAX_ALIASES        32
 #define LINUXDRV_MAX_SECTIONS       96
 #define LINUXDRV_MAX_EXPORTS       256
+#define LINUXDRV_MAX_PROVIDERS      32
+#define LINUXDRV_MAX_MOD_DEPS       16
 #define LINUXDRV_SHA256_HEX_LEN     65
 
 enum linuxdrv_module_state {
@@ -66,6 +68,18 @@ struct linuxdrv_symbol {
     uint8_t is_func;
     uint8_t is_gpl;
     uint16_t data_size;
+};
+
+/*
+ * Modular KBI symbol provider registered by independent FreeBSD kernel modules
+ * (linuxdrv_core, linuxdrv_platform_of, linuxdrv_drm, linuxdrv_pci,
+ * linuxdrv_net80211, SoC bus shims) so linuxdrv_loader stays hardware-agnostic.
+ */
+struct linuxdrv_kbi_provider {
+    const char *name;
+    const struct linuxdrv_symbol *syms;
+    size_t sym_count;
+    uint32_t active_modules;
 };
 
 struct linuxdrv_modinfo {
@@ -122,6 +136,11 @@ struct linuxdrv_loaded_module {
     struct linuxdrv_symbol exports[LINUXDRV_MAX_EXPORTS];
     uint32_t export_count;
 
+    struct linuxdrv_loaded_module *dep_modules[LINUXDRV_MAX_MOD_DEPS];
+    uint32_t dep_module_count;
+    struct linuxdrv_kbi_provider *dep_providers[LINUXDRV_MAX_PROVIDERS];
+    uint32_t dep_provider_count;
+
     struct linuxdrv_loaded_module *next;
 };
 
@@ -133,6 +152,12 @@ int linuxdrv_loader_get_allow_unsigned(const struct linuxdrv_loader_ctx *ctx);
 int linuxdrv_loader_allow_sha256(struct linuxdrv_loader_ctx *ctx, const char *sha256_hex);
 int linuxdrv_loader_is_sha256_allowed(const struct linuxdrv_loader_ctx *ctx,
                                       const char *sha256_hex);
+
+int linuxdrv_loader_register_provider(struct linuxdrv_loader_ctx *ctx,
+                                      struct linuxdrv_kbi_provider *prov);
+int linuxdrv_loader_unregister_provider(struct linuxdrv_loader_ctx *ctx,
+                                        struct linuxdrv_kbi_provider *prov);
+uint32_t linuxdrv_loader_provider_count(const struct linuxdrv_loader_ctx *ctx);
 
 int linuxdrv_loader_register_symbols(struct linuxdrv_loader_ctx *ctx,
                                      const struct linuxdrv_symbol *syms,
@@ -168,6 +193,17 @@ uintptr_t linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a
 
 uint16_t linuxdrv_host_elf_machine(void);
 void linuxdrv_sha256_hex(const void *data, size_t len, char out_hex[LINUXDRV_SHA256_HEX_LEN]);
+
+#ifdef _KERNEL
+/*
+ * Kernel-global KBI provider & trust registration exported by linuxdrv_loader.ko
+ * for independent FreeBSD subsystem modules (linuxdrv_core, linuxdrv_platform_of,
+ * linuxdrv_drm, linuxdrv_pci, linuxdrv_net80211, SoC bus shims).
+ */
+int linuxdrv_kmod_register_provider(struct linuxdrv_kbi_provider *prov);
+int linuxdrv_kmod_unregister_provider(struct linuxdrv_kbi_provider *prov);
+int linuxdrv_kmod_allow_sha256(const char *sha256_hex);
+#endif
 
 #ifdef __cplusplus
 }

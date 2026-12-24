@@ -165,6 +165,8 @@ struct ldrv_kernel_symbol_prel32 {
 struct linuxdrv_loader_ctx {
     uint32_t target_page_shift;
     int allow_unsigned;
+    struct linuxdrv_kbi_provider *providers[LINUXDRV_MAX_PROVIDERS];
+    size_t provider_count;
     struct linuxdrv_symbol symbols[LDRV_MAX_CTX_SYMBOLS];
     size_t symbol_count;
     char allowed_sha256[LDRV_MAX_ALLOW_HASHES][LINUXDRV_SHA256_HEX_LEN];
@@ -479,10 +481,19 @@ linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx)
         return;
     while (ctx->modules != NULL) {
         struct linuxdrv_loaded_module *m = ctx->modules;
+        uint32_t d;
         ctx->modules = m->next;
         if (m->state == LINUXDRV_MOD_LIVE && m->exit_fn != NULL &&
             m->e_machine == linuxdrv_host_elf_machine()) {
             (void)linuxdrv_call0((const void *)(uintptr_t)m->exit_fn);
+        }
+        for (d = 0; d < m->dep_module_count; d++) {
+            if (m->dep_modules[d] != NULL && m->dep_modules[d]->refcount > 0)
+                m->dep_modules[d]->refcount--;
+        }
+        for (d = 0; d < m->dep_provider_count; d++) {
+            if (m->dep_providers[d] != NULL && m->dep_providers[d]->active_modules > 0)
+                m->dep_providers[d]->active_modules--;
         }
         ldrv_arena_free(m->arena_base, m->arena_size);
         LDRV_FREE(m);
@@ -556,6 +567,60 @@ linuxdrv_loader_is_sha256_allowed(const struct linuxdrv_loader_ctx *ctx,
 }
 
 int
+linuxdrv_loader_register_provider(struct linuxdrv_loader_ctx *ctx,
+                                  struct linuxdrv_kbi_provider *prov)
+{
+    size_t i;
+
+    if (ctx == NULL || prov == NULL || prov->name == NULL ||
+        (prov->sym_count > 0 && prov->syms == NULL)) {
+        return LINUXDRV_ERR_INVAL;
+    }
+    for (i = 0; i < ctx->provider_count; i++) {
+        if (ctx->providers[i] == prov ||
+            strcmp(ctx->providers[i]->name, prov->name) == 0) {
+            return LINUXDRV_ERR_EXIST;
+        }
+    }
+    if (ctx->provider_count >= LINUXDRV_MAX_PROVIDERS)
+        return LINUXDRV_ERR_NOMEM;
+
+    prov->active_modules = 0;
+    ctx->providers[ctx->provider_count++] = prov;
+    return LINUXDRV_OK;
+}
+
+int
+linuxdrv_loader_unregister_provider(struct linuxdrv_loader_ctx *ctx,
+                                    struct linuxdrv_kbi_provider *prov)
+{
+    size_t i;
+
+    if (ctx == NULL || prov == NULL)
+        return LINUXDRV_ERR_INVAL;
+    if (prov->active_modules > 0)
+        return LINUXDRV_ERR_BUSY;
+
+    for (i = 0; i < ctx->provider_count; i++) {
+        if (ctx->providers[i] == prov) {
+            size_t j;
+            for (j = i; j + 1 < ctx->provider_count; j++)
+                ctx->providers[j] = ctx->providers[j + 1];
+            ctx->providers[ctx->provider_count - 1] = NULL;
+            ctx->provider_count--;
+            return LINUXDRV_OK;
+        }
+    }
+    return LINUXDRV_ERR_NOENT;
+}
+
+uint32_t
+linuxdrv_loader_provider_count(const struct linuxdrv_loader_ctx *ctx)
+{
+    return (ctx != NULL) ? (uint32_t)ctx->provider_count : 0U;
+}
+
+int
 linuxdrv_loader_register_symbols(struct linuxdrv_loader_ctx *ctx,
                                  const struct linuxdrv_symbol *syms,
                                  size_t count)
@@ -585,28 +650,58 @@ linuxdrv_loader_register_symbols(struct linuxdrv_loader_ctx *ctx,
     return LINUXDRV_OK;
 }
 
-const struct linuxdrv_symbol *
-linuxdrv_loader_lookup_symbol(const struct linuxdrv_loader_ctx *ctx, const char *name)
+static const struct linuxdrv_symbol *
+ldrv_lookup_symbol_with_owner(struct linuxdrv_loader_ctx *ctx,
+                              const char *name,
+                              struct linuxdrv_loaded_module **out_mod_owner,
+                              struct linuxdrv_kbi_provider **out_prov_owner)
 {
-    const struct linuxdrv_loaded_module *m;
-    size_t i;
+    struct linuxdrv_loaded_module *m;
+    size_t i, p;
 
+    if (out_mod_owner != NULL)
+        *out_mod_owner = NULL;
+    if (out_prov_owner != NULL)
+        *out_prov_owner = NULL;
     if (ctx == NULL || name == NULL)
         return NULL;
 
-    /* Check inter-module __ksymtab / __ksymtab_gpl exports from loaded .ko files first. */
+    /* 1. Inter-module __ksymtab / __ksymtab_gpl exports from loaded .ko files. */
     for (m = ctx->modules; m != NULL; m = m->next) {
         for (i = 0; i < m->export_count; i++) {
-            if (strcmp(m->exports[i].name, name) == 0)
+            if (strcmp(m->exports[i].name, name) == 0) {
+                if (out_mod_owner != NULL)
+                    *out_mod_owner = m;
                 return &m->exports[i];
+            }
         }
     }
 
+    /* 2. Registered FreeBSD KBI provider modules (core, platform_of, drm, pci, ...). */
+    for (p = 0; p < ctx->provider_count; p++) {
+        struct linuxdrv_kbi_provider *prov = ctx->providers[p];
+        for (i = 0; i < prov->sym_count; i++) {
+            if (strcmp(prov->syms[i].name, name) == 0) {
+                if (out_prov_owner != NULL)
+                    *out_prov_owner = prov;
+                return &prov->syms[i];
+            }
+        }
+    }
+
+    /* 3. Ad-hoc per-context symbols. */
     for (i = 0; i < ctx->symbol_count; i++) {
         if (strcmp(ctx->symbols[i].name, name) == 0)
             return &ctx->symbols[i];
     }
     return NULL;
+}
+
+const struct linuxdrv_symbol *
+linuxdrv_loader_lookup_symbol(const struct linuxdrv_loader_ctx *ctx, const char *name)
+{
+    return ldrv_lookup_symbol_with_owner(
+        (struct linuxdrv_loader_ctx *)(uintptr_t)ctx, name, NULL, NULL);
 }
 
 /* ---------------- .modinfo Parser & Policy Checks ---------------- */
@@ -1376,8 +1471,10 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                         ext_slots[sym_idx].is_func = 0;
                         ext_slots[sym_idx].ready = 1;
                     } else {
+                        struct linuxdrv_loaded_module *m_owner = NULL;
+                        struct linuxdrv_kbi_provider *prov_owner = NULL;
                         const struct linuxdrv_symbol *ksym =
-                            linuxdrv_loader_lookup_symbol(ctx, sname);
+                            ldrv_lookup_symbol_with_owner(ctx, sname, &m_owner, &prov_owner);
                         if (ksym == NULL) {
                             if (mod->unresolved_count == 0)
                                 ldrv_strlcpy(mod->first_unresolved, sname,
@@ -1388,6 +1485,28 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
                         if (ksym->is_gpl && !mod->modinfo.is_gpl_compatible) {
                             rc = LINUXDRV_ERR_PERM;
                             goto fail;
+                        }
+                        if (m_owner != NULL && m_owner != mod) {
+                            uint32_t d, seen = 0;
+                            for (d = 0; d < mod->dep_module_count; d++) {
+                                if (mod->dep_modules[d] == m_owner) {
+                                    seen = 1;
+                                    break;
+                                }
+                            }
+                            if (!seen && mod->dep_module_count < LINUXDRV_MAX_MOD_DEPS)
+                                mod->dep_modules[mod->dep_module_count++] = m_owner;
+                        }
+                        if (prov_owner != NULL) {
+                            uint32_t d, seen = 0;
+                            for (d = 0; d < mod->dep_provider_count; d++) {
+                                if (mod->dep_providers[d] == prov_owner) {
+                                    seen = 1;
+                                    break;
+                                }
+                            }
+                            if (!seen && mod->dep_provider_count < LINUXDRV_MAX_PROVIDERS)
+                                mod->dep_providers[mod->dep_provider_count++] = prov_owner;
                         }
                         ext_slots[sym_idx].is_func = ksym->is_func;
                         if (ksym->is_func) {
@@ -1531,6 +1650,15 @@ linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
         return LINUXDRV_OK;
     }
 
+    /* Acquire refcounts on provider modules and exported .ko dependencies now that load succeeded. */
+    {
+        uint32_t d;
+        for (d = 0; d < mod->dep_module_count; d++)
+            mod->dep_modules[d]->refcount++;
+        for (d = 0; d < mod->dep_provider_count; d++)
+            mod->dep_providers[d]->active_modules++;
+    }
+
     mod->state = LINUXDRV_MOD_RELOCATED;
     mod->next = ctx->modules;
     ctx->modules = mod;
@@ -1617,6 +1745,17 @@ linuxdrv_module_unload(struct linuxdrv_loaded_module *mod)
         if (*pp == mod) {
             *pp = mod->next;
             break;
+        }
+    }
+    {
+        uint32_t d;
+        for (d = 0; d < mod->dep_module_count; d++) {
+            if (mod->dep_modules[d] != NULL && mod->dep_modules[d]->refcount > 0)
+                mod->dep_modules[d]->refcount--;
+        }
+        for (d = 0; d < mod->dep_provider_count; d++) {
+            if (mod->dep_providers[d] != NULL && mod->dep_providers[d]->active_modules > 0)
+                mod->dep_providers[d]->active_modules--;
         }
     }
     ldrv_arena_free(mod->arena_base, mod->arena_size);

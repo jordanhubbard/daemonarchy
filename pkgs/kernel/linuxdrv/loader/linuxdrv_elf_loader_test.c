@@ -7,11 +7,14 @@
  * and EM_X86_64 to test:
  *   1. Fail-closed Verified Boot / SHA-256 allowlist & GPL symbol enforcement.
  *   2. Fail-closed 16k_pages / 64k_pages vermagic rejection on 4K-page kernels.
- *   3. Cross-architecture ELF64 relocation, PLT veneers, and AArch64 SP_EL0 /
+ *   3. Modular KBI provider registration, active-module refcounting
+ *      (LINUXDRV_ERR_BUSY while a .ko uses a provider), and clean unregister.
+ *   4. Cross-architecture ELF64 relocation, PLT veneers, and AArch64 SP_EL0 /
  *      TPIDR_EL1 instruction rewriting.
- *   4. Live W^X execution of init_module() & cleanup_module() on the host CPU
+ *   5. Live W^X execution of init_module() & cleanup_module() on the host CPU
  *      (including AArch64 x18 clobber preservation + SP_EL0 canary reads).
- *   5. Inter-module __ksymtab_gpl PREL32 symbol export/import chaining.
+ *   6. Inter-module __ksymtab_gpl PREL32 symbol export/import chaining and
+ *      dependency refcounting (LINUXDRV_ERR_BUSY on exporter unload while in use).
  */
 
 #include "../include/linuxdrv_loader.h"
@@ -30,7 +33,6 @@ host_kbi_add_hook(int x)
     return 0;
 }
 
-/* Minimal ELF64 builder structures matching linuxdrv_elf_loader.c. */
 struct t_ehdr {
     uint8_t  e_ident[16];
     uint16_t e_type, e_machine;
@@ -59,19 +61,6 @@ struct t_rela {
     int64_t  r_addend;
 };
 
-/*
- * Build a compact synthetic Linux .ko ELF64 relocatable object with:
- *   [0] NULL
- *   [1] .text         (init_module @ +0, cleanup_module @ +32)
- *   [2] .rela.text    (CALL26 / PLT32 relocation to external symbol `ext_sym`)
- *   [3] .modinfo      (name, license, vermagic)
- *   [4] __ksymtab_gpl (optional 12-byte PREL32 export of init_module as `exp_sym`)
- *   [5] .rela__ksymtab_gpl
- *   [6] __ksymtab_strings
- *   [7] .symtab
- *   [8] .strtab
- *   [9] .shstrtab
- */
 static size_t
 build_synthetic_ko(uint8_t *buf, size_t cap, uint16_t e_machine,
                    const char *mod_name, const char *license,
@@ -111,22 +100,6 @@ build_synthetic_ko(uint8_t *buf, size_t cap, uint16_t e_machine,
 
     if (e_machine == LINUXDRV_EM_AARCH64) {
         uint32_t *in = (uint32_t *)text;
-        /*
-         * init_module @ +0:
-         *   0: a9bf7bfd  stp x29, x30, [sp, #-16]!
-         *   4: d5384109  mrs x9, sp_el0          ; rewritten to ADR x9, task_shim
-         *   8: f942c92a  ldr x10, [x9, #0x590]   ; read Linux stack canary!
-         *  12: d538d08b  mrs x11, tpidr_el1      ; rewritten to MOV x11, xzr
-         *  16: d2999992  mov x18, #0xcccc        ; intentionally clobber x18!
-         *  20: 52800540  mov w0, #42
-         *  24: 94000000  bl <ext_sym>            ; R_AARCH64_CALL26 @ +24
-         *  28: a8c17bfd  ldp x29, x30, [sp], #16
-         *  32: d65f03c0  ret
-         * cleanup_module @ +36:
-         *  36: a9bf7bfd  stp x29, x30, [sp, #-16]!
-         *  40: 52800140  mov w0, #10
-         *  44: 94000000  bl <ext_sym>            ; Wait: keep 1 reloc @24, ret @36 for simplicity
-         */
         in[0] = 0xa9bf7bfdU;
         in[1] = 0xd5384109U; /* mrs x9, sp_el0 */
         in[2] = 0xf942c92aU; /* ldr x10, [x9, #0x590] */
@@ -136,23 +109,11 @@ build_synthetic_ko(uint8_t *buf, size_t cap, uint16_t e_machine,
         in[6] = 0x94000000U; /* bl ext_sym */
         in[7] = 0xa8c17bfdU;
         in[8] = 0xd65f03c0U; /* ret */
-        /* cleanup_module @ +36: ret */
         in[9] = 0xd65f03c0U;
         rela_text[0].r_offset = 24;
-        rela_text[0].r_info = (4ULL << 32) | 283ULL; /* sym[4], R_AARCH64_CALL26 */
+        rela_text[0].r_info = (4ULL << 32) | 283ULL;
         rela_text[0].r_addend = 0;
     } else {
-        /*
-         * EM_X86_64:
-         * init_module @ +0:
-         *   0: 50                    push rax (align stack)
-         *   1: bf 2a 00 00 00        mov edi, 42
-         *   6: e8 00 00 00 00        call ext_sym (R_X86_64_PLT32 @ +7, addend -4)
-         *  11: 5a                    pop rdx
-         *  12: c3                    ret
-         * cleanup_module @ +36:
-         *  36: c3                    ret
-         */
         text[0] = 0x50U;
         text[1] = 0xbfU; text[2] = 42U;
         text[6] = 0xe8U;
@@ -160,7 +121,7 @@ build_synthetic_ko(uint8_t *buf, size_t cap, uint16_t e_machine,
         text[12] = 0xc3U;
         text[36] = 0xc3U;
         rela_text[0].r_offset = 7;
-        rela_text[0].r_info = (4ULL << 32) | 4ULL; /* sym[4], R_X86_64_PLT32 */
+        rela_text[0].r_info = (4ULL << 32) | 4ULL;
         rela_text[0].r_addend = -4;
     }
 
@@ -171,14 +132,13 @@ build_synthetic_ko(uint8_t *buf, size_t cap, uint16_t e_machine,
     modinfo_len += (size_t)snprintf(modinfo + modinfo_len, sizeof(modinfo) - modinfo_len,
                                     "vermagic=%s", vermagic) + 1U;
 
-    /* Symbols: [0]=NULL, [1]=.text section, [2]=init_module, [3]=cleanup_module, [4]=ext_sym, [5]=__ksymtab_strings */
-    syms[1].st_info = (0U << 4) | 3U; /* LOCAL, STT_SECTION (.text) */
+    syms[1].st_info = (0U << 4) | 3U;
     syms[1].st_shndx = 1;
 
     uint32_t nm_init = (uint32_t)strtab_len;
     strtab_len += (size_t)snprintf(strtab + strtab_len, sizeof(strtab) - strtab_len, "init_module") + 1U;
     syms[2].st_name = nm_init;
-    syms[2].st_info = (1U << 4) | 2U; /* GLOBAL, STT_FUNC */
+    syms[2].st_info = (1U << 4) | 2U;
     syms[2].st_shndx = 1;
     syms[2].st_value = 0;
 
@@ -192,20 +152,20 @@ build_synthetic_ko(uint8_t *buf, size_t cap, uint16_t e_machine,
     uint32_t nm_ext = (uint32_t)strtab_len;
     strtab_len += (size_t)snprintf(strtab + strtab_len, sizeof(strtab) - strtab_len, "%s", ext_sym) + 1U;
     syms[4].st_name = nm_ext;
-    syms[4].st_info = (1U << 4) | 0U; /* GLOBAL, UNDEF */
+    syms[4].st_info = (1U << 4) | 0U;
     syms[4].st_shndx = 0;
 
-    syms[5].st_info = (0U << 4) | 3U; /* LOCAL, STT_SECTION (__ksymtab_strings) */
+    syms[5].st_info = (0U << 4) | 3U;
     syms[5].st_shndx = 6;
 
     if (exp_sym != NULL) {
         ksym_strings_len = (size_t)snprintf(ksym_strings, sizeof(ksym_strings), "%s", exp_sym) + 1U;
         uint64_t prel32 = (e_machine == LINUXDRV_EM_AARCH64) ? 261ULL : 2ULL;
         rela_ksym[0].r_offset = 0;
-        rela_ksym[0].r_info = (2ULL << 32) | prel32; /* init_module */
+        rela_ksym[0].r_info = (2ULL << 32) | prel32;
         rela_ksym[0].r_addend = 0;
         rela_ksym[1].r_offset = 4;
-        rela_ksym[1].r_info = (5ULL << 32) | prel32; /* __ksymtab_strings + 0 */
+        rela_ksym[1].r_info = (5ULL << 32) | prel32;
         rela_ksym[1].r_addend = 0;
     }
 
@@ -225,7 +185,6 @@ build_synthetic_ko(uint8_t *buf, size_t cap, uint16_t e_machine,
     off = (off + 7U) & ~7U;
     size_t sh_off = off;
 
-    /* Populate section headers (exact offsets in shstrtab). */
     sh[1].sh_name = 1;  sh[1].sh_type = 1; sh[1].sh_flags = 0x6; sh[1].sh_offset = text_off;  sh[1].sh_size = text_len; sh[1].sh_addralign = 8;
     sh[2].sh_name = 7;  sh[2].sh_type = 4; sh[2].sh_flags = 0;   sh[2].sh_offset = rtext_off; sh[2].sh_size = sizeof(rela_text); sh[2].sh_link = 7; sh[2].sh_info = 1; sh[2].sh_addralign = 8; sh[2].sh_entsize = 24;
     sh[3].sh_name = 18; sh[3].sh_type = 1; sh[3].sh_flags = 0;   sh[3].sh_offset = mod_off;   sh[3].sh_size = modinfo_len; sh[3].sh_addralign = 1;
@@ -262,6 +221,7 @@ main(void)
     struct linuxdrv_loader_ctx *ctx;
     struct linuxdrv_loaded_module *m_arm = NULL, *m_x64 = NULL, *m_con = NULL;
     struct linuxdrv_symbol host_syms[2];
+    struct linuxdrv_kbi_provider host_prov;
     uint16_t host_mach = linuxdrv_host_elf_machine();
 
     ctx = linuxdrv_loader_ctx_create(12U); /* 4 KiB kernel pages */
@@ -278,7 +238,13 @@ main(void)
     host_syms[1].is_func = 1;
     host_syms[1].is_gpl = 1;
 
-    assert(linuxdrv_loader_register_symbols(ctx, host_syms, 2) == LINUXDRV_OK);
+    memset(&host_prov, 0, sizeof(host_prov));
+    host_prov.name = "test_host_kbi";
+    host_prov.syms = host_syms;
+    host_prov.sym_count = 2U;
+
+    assert(linuxdrv_loader_register_provider(ctx, &host_prov) == LINUXDRV_OK);
+    assert(linuxdrv_loader_provider_count(ctx) == 1U);
 
     sz_arm64 = build_synthetic_ko(
         ko_arm64, sizeof(ko_arm64), LINUXDRV_EM_AARCH64,
@@ -295,7 +261,6 @@ main(void)
     /* 1. Unsigned module must be rejected by default (LINUXDRV_ERR_PERM). */
     assert(linuxdrv_elf_load_buffer(ctx, ko_arm64, sz_arm64, "", 0, &m_arm) == LINUXDRV_ERR_PERM);
 
-    /* Allowlisting exact SHA-256 permits loading while allow_unsigned stays 0. */
     linuxdrv_sha256_hex(ko_arm64, sz_arm64, sha_hex);
     assert(linuxdrv_loader_allow_sha256(ctx, sha_hex) == LINUXDRV_OK);
     linuxdrv_sha256_hex(ko_x64, sz_x64, sha_hex);
@@ -324,12 +289,16 @@ main(void)
     /* 4. Load & relocate BOTH EM_AARCH64 and EM_X86_64 .ko modules cleanly. */
     assert(linuxdrv_elf_load_buffer(ctx, ko_arm64, sz_arm64, "", 0, &m_arm) == LINUXDRV_OK);
     assert(m_arm != NULL);
-    assert(m_arm->sysreg_patch_count == 2U); /* mrs sp_el0 -> adr & mrs tpidr_el1 -> mov xzr */
+    assert(m_arm->sysreg_patch_count == 2U);
     assert(m_arm->export_count == 1U);
 
     assert(linuxdrv_elf_load_buffer(ctx, ko_x64, sz_x64, "", 0, &m_x64) == LINUXDRV_OK);
     assert(m_x64 != NULL);
     assert(m_x64->export_count == 1U);
+
+    /* Provider has 2 active modules -> unregister MUST refuse with LINUXDRV_ERR_BUSY! */
+    assert(host_prov.active_modules == 2U);
+    assert(linuxdrv_loader_unregister_provider(ctx, &host_prov) == LINUXDRV_ERR_BUSY);
 
     /* 5. Non-host ISA execution fails closed; host ISA executes live machine code! */
     g_host_callback_sum = 0;
@@ -338,7 +307,7 @@ main(void)
         assert(linuxdrv_module_init_run(m_arm) == 0);
         assert(g_host_callback_sum == 42);
 
-        /* 6. Consumer module resolves __ksymtab_gpl export from m_arm and executes it! */
+        /* 6. Consumer module resolves __ksymtab_gpl export from m_arm and holds refcount! */
         sz_consumer = build_synthetic_ko(
             ko_consumer, sizeof(ko_consumer), LINUXDRV_EM_AARCH64,
             "synth_consumer", "GPL v2",
@@ -347,9 +316,12 @@ main(void)
         linuxdrv_sha256_hex(ko_consumer, sz_consumer, sha_hex);
         assert(linuxdrv_loader_allow_sha256(ctx, sha_hex) == LINUXDRV_OK);
         assert(linuxdrv_elf_load_buffer(ctx, ko_consumer, sz_consumer, "", 0, &m_con) == LINUXDRV_OK);
+        assert(m_arm->refcount == 1U);
+        assert(linuxdrv_module_unload(m_arm) == LINUXDRV_ERR_BUSY);
         assert(linuxdrv_module_init_run(m_con) == 0);
         assert(g_host_callback_sum == 84);
         assert(linuxdrv_module_unload(m_con) == LINUXDRV_OK);
+        assert(m_arm->refcount == 0U);
     } else if (host_mach == LINUXDRV_EM_X86_64) {
         assert(linuxdrv_module_init_run(m_arm) == LINUXDRV_ERR_NOEXEC);
         assert(linuxdrv_module_init_run(m_x64) == 0);
@@ -363,14 +335,20 @@ main(void)
         linuxdrv_sha256_hex(ko_consumer, sz_consumer, sha_hex);
         assert(linuxdrv_loader_allow_sha256(ctx, sha_hex) == LINUXDRV_OK);
         assert(linuxdrv_elf_load_buffer(ctx, ko_consumer, sz_consumer, "", 0, &m_con) == LINUXDRV_OK);
+        assert(m_x64->refcount == 1U);
+        assert(linuxdrv_module_unload(m_x64) == LINUXDRV_ERR_BUSY);
         assert(linuxdrv_module_init_run(m_con) == 0);
         assert(g_host_callback_sum == 84);
         assert(linuxdrv_module_unload(m_con) == LINUXDRV_OK);
+        assert(m_x64->refcount == 0U);
     }
 
     assert(linuxdrv_module_unload(m_x64) == LINUXDRV_OK);
     assert(linuxdrv_module_unload(m_arm) == LINUXDRV_OK);
     assert(linuxdrv_loader_module_count(ctx) == 0U);
+    assert(host_prov.active_modules == 0U);
+    assert(linuxdrv_loader_unregister_provider(ctx, &host_prov) == LINUXDRV_OK);
+    assert(linuxdrv_loader_provider_count(ctx) == 0U);
     linuxdrv_loader_ctx_destroy(ctx);
     printf("PASS: linuxdrv_elf_loader_test (host_machine=%u)\n", host_mach);
     return 0;

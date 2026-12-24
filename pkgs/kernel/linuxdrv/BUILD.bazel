@@ -33,7 +33,10 @@ kernel_kbi(
 # Composable KBI facets (see docs/roadmap/linux-driver-loader-spec.md).
 kernel_kbi(
     name = "kbi_core",
-    headers = ["include/linuxdrv_core.h"],
+    headers = [
+        "include/linuxdrv_loader.h",
+        "include/linuxdrv_core.h",
+    ],
     kind = "linuxdrv",
     symbols = "kbi_core.symbols",
 )
@@ -41,6 +44,7 @@ kernel_kbi(
 kernel_kbi(
     name = "kbi_pci",
     headers = [
+        "include/linuxdrv_loader.h",
         "include/linuxdrv_core.h",
         "include/linuxdrv_pci.h",
     ],
@@ -51,6 +55,7 @@ kernel_kbi(
 kernel_kbi(
     name = "kbi_platform_of",
     headers = [
+        "include/linuxdrv_loader.h",
         "include/linuxdrv_core.h",
         "include/linuxdrv_platform_of.h",
     ],
@@ -61,6 +66,7 @@ kernel_kbi(
 kernel_kbi(
     name = "kbi_drm",
     headers = [
+        "include/linuxdrv_loader.h",
         "include/linuxdrv_core.h",
         "include/linuxdrv_drm.h",
     ],
@@ -71,6 +77,7 @@ kernel_kbi(
 kernel_kbi(
     name = "kbi_net80211",
     headers = [
+        "include/linuxdrv_loader.h",
         "include/linuxdrv_core.h",
         "include/linuxdrv_net80211.h",
     ],
@@ -81,12 +88,21 @@ kernel_kbi(
 kernel_kbi(
     name = "kbi_loader",
     headers = [
-        "include/linuxdrv_core.h",
-        "include/linuxdrv_platform_of.h",
-        "include/linuxdrv_drm.h",
         "include/linuxdrv_loader.h",
-        "include/linuxdrv_videocore.h",
     ],
     kind = "linuxdrv",
     symbols = "kbi_loader.symbols",
+)
+
+kernel_kbi(
+    name = "kbi_rpi_fw",
+    headers = [
+        "include/linuxdrv_loader.h",
+        "include/linuxdrv_core.h",
+        "include/linuxdrv_platform_of.h",
+        "include/linuxdrv_drm.h",
+        "include/linuxdrv_videocore.h",
+    ],
+    kind = "linuxdrv",
+    symbols = "kbi_rpi_fw.symbols",
 )

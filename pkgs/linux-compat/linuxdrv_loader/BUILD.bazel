@@ -9,7 +9,6 @@ kmod(
     srcs = [
         "l:linuxdrv_kmod.c",
         "s:compat/linuxkpi/loader/linuxdrv_elf_loader.c",
-        "s:compat/linuxkpi/loader/linuxdrv_videocore_trampolines.c",
     ],
     export_syms_kind = "yes",
     local = ["linuxdrv_kmod.c"],
@@ -21,7 +20,7 @@ daemonarchy_pkg(
     files = {
         ":linuxdrv_loader": "boot/modules:0555",
     },
-    kbi_provides = ["//pkgs/kernel/linuxdrv:kbi"],
+    kbi_provides = ["//pkgs/kernel/linuxdrv:kbi_loader"],
     kbi_requires = ["//pkgs/kernel/core:kbi"],
     origin = "pkgs/linux-compat/linuxdrv_loader",
     owner = "compatibility",

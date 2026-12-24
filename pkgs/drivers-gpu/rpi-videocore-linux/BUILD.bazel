@@ -5,8 +5,12 @@ load("//build/rules:pkg.bzl", "daemonarchy_pkg")
 # Unmodified Raspberry Pi OS Linux 6.12.96+rpt-rpi-v8 (4K-page aarch64) VideoCore
 # kernel modules (vc4.ko, v3d.ko, drm_shmem_helper.ko, drm_dma_helper.ko), pinned by
 # SHA-256 in SOURCE.json and loaded on Daemonarchy 1.7 via //pkgs/kernel/linuxdrv/loader
-# to accelerate Hyprland/Mesa on Raspberry Pi 4 (BCM2711) and Raspberry Pi 5 (BCM2712).
-# License: GPL-2.0-only (upstream Linux kernel drivers/gpu/drm/{vc4,v3d}).
+# + modular KBI provider kmods (linuxdrv_core, linuxdrv_platform_of, linuxdrv_drm,
+# linuxdrv_rpi_fw) to accelerate Hyprland/Mesa on Pi 4 (BCM2711) and Pi 5 (BCM2712).
+#
+# Zero-compilation Tier B boundary: these GPL-2.0-only .ko binaries are extracted
+# byte-for-byte from the signed upstream archive, never compiled or linked into the
+# BSD kernel, and loaded only via userland/profile driver selection.
 
 package(default_visibility = ["//visibility:public"])
 
@@ -30,6 +34,7 @@ genrule(
         "drm_dma_helper.ko",
         "v3d.ko",
         "vc4.ko",
+        "videocore.sha256",
     ],
     cmd = """
 DEB=""
@@ -41,6 +46,14 @@ python3 $(location extract_deb_kmods.py) "$$DEB" \
   $(location drm_dma_helper.ko) \
   $(location v3d.ko) \
   $(location vc4.ko)
+python3 -c '
+import hashlib, pathlib, sys
+lines = []
+for p in sys.argv[1:-1]:
+    fp = pathlib.Path(p)
+    lines.append(f"{hashlib.sha256(fp.read_bytes()).hexdigest()}  {fp.name}")
+pathlib.Path(sys.argv[-1]).write_text("\\n".join(lines) + "\\n")
+' $(location drm_shmem_helper.ko) $(location drm_dma_helper.ko) $(location v3d.ko) $(location vc4.ko) $(location videocore.sha256)
 """,
 )
 
@@ -62,6 +75,13 @@ kmod_linux_pkg(
     module = ":v3d.ko",
     owner = "desktop",
     pname = "v3d-linux-kmod",
+    rdeps = [
+        "linuxdrv-loader-kmod",
+        "linuxdrv-core-kmod",
+        "linuxdrv-platform-of-kmod",
+        "linuxdrv-drm-kmod",
+        "linuxdrv-rpi-fw-kmod",
+    ],
     version = VERSION,
 )
 
@@ -78,7 +98,14 @@ kmod_linux_pkg(
     module = ":vc4.ko",
     owner = "desktop",
     pname = "vc4-linux-kmod",
-    rdeps = ["v3d-linux-kmod"],
+    rdeps = [
+        "v3d-linux-kmod",
+        "linuxdrv-loader-kmod",
+        "linuxdrv-core-kmod",
+        "linuxdrv-platform-of-kmod",
+        "linuxdrv-drm-kmod",
+        "linuxdrv-rpi-fw-kmod",
+    ],
     version = VERSION,
 )
 
@@ -94,12 +121,25 @@ daemonarchy_pkg(
         ":drm_dma_helper.ko": INSTALL_DIR + ":0555",
         ":v3d.ko": INSTALL_DIR + ":0555",
         ":vc4.ko": INSTALL_DIR + ":0555",
+        ":videocore.sha256": INSTALL_DIR + ":0444",
     },
-    kbi_requires = ["//pkgs/kernel/linuxdrv:kbi"],
+    kbi_requires = [
+        "//pkgs/kernel/linuxdrv:kbi_loader",
+        "//pkgs/kernel/linuxdrv:kbi_core",
+        "//pkgs/kernel/linuxdrv:kbi_platform_of",
+        "//pkgs/kernel/linuxdrv:kbi_drm",
+        "//pkgs/kernel/linuxdrv:kbi_rpi_fw",
+    ],
     origin = "pkgs/drivers-gpu/rpi-videocore-linux",
     owner = "desktop",
     pname = "rpi-videocore-linux-kmod",
-    rdeps = ["linuxdrv-loader-kmod"],
+    rdeps = [
+        "linuxdrv-loader-kmod",
+        "linuxdrv-core-kmod",
+        "linuxdrv-platform-of-kmod",
+        "linuxdrv-drm-kmod",
+        "linuxdrv-rpi-fw-kmod",
+    ],
     stratum = "kernel",
     version = VERSION,
 )

@@ -223,7 +223,11 @@ lindebugfs	lindebugfs	linux-compat	Linux ABI layer
 linprocfs	linprocfs	linux-compat	Linux ABI layer
 linsysfs	linsysfs	linux-compat	Linux ABI layer
 linux_common	linux_common	linux-compat	Linux ABI layer
+linuxdrv_core	linuxdrv_core	linux-compat	Linux ABI layer
+linuxdrv_drm	linuxdrv_drm	linux-compat	Linux ABI layer
 linuxdrv_loader	linuxdrv_loader	linux-compat	Linux ABI layer
+linuxdrv_platform_of	linuxdrv_platform_of	linux-compat	Linux ABI layer
+linuxdrv_rpi_fw	linuxdrv_rpi_fw	linux-compat	Linux ABI layer
 linux_ntsync	linux_ntsync	linux-compat	Linux ABI layer
 linuxkpi	linuxkpi	linux-compat	Linux ABI layer
 linuxkpi_hdmi	linuxkpi_hdmi	drivers-gpu	Display, graphics and console video

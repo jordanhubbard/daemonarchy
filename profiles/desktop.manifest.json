@@ -245,6 +245,18 @@
           "ref": "bazel://pkgs/linux-compat/linuxdrv_loader:linuxdrv_loader_nix"
         },
         {
+          "ref": "bazel://pkgs/linux-compat/linuxdrv_core:linuxdrv_core_nix"
+        },
+        {
+          "ref": "bazel://pkgs/linux-compat/linuxdrv_platform_of:linuxdrv_platform_of_nix"
+        },
+        {
+          "ref": "bazel://pkgs/linux-compat/linuxdrv_drm:linuxdrv_drm_nix"
+        },
+        {
+          "ref": "bazel://pkgs/linux-compat/linuxdrv_rpi_fw:linuxdrv_rpi_fw_nix"
+        },
+        {
           "ref": "bazel://pkgs/drivers-gpu/rpi-videocore-linux:rpi_videocore_linux_nix"
         }
       ]

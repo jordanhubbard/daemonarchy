@@ -6,6 +6,9 @@ linuxdrv_loader_get_allow_unsigned
 linuxdrv_loader_allow_sha256
 linuxdrv_loader_is_sha256_allowed
 linuxdrv_loader_register_symbols
+linuxdrv_loader_register_provider
+linuxdrv_loader_unregister_provider
+linuxdrv_loader_provider_count
 linuxdrv_loader_lookup_symbol
 linuxdrv_module_find_symbol
 linuxdrv_elf_load_buffer
@@ -18,5 +21,6 @@ linuxdrv_call0
 linuxdrv_call1
 linuxdrv_call2
 linuxdrv_call3
-linuxdrv_videocore_register_kbi
-linuxdrv_videocore_allow_rpi612_digests
+linuxdrv_kmod_register_provider
+linuxdrv_kmod_unregister_provider
+linuxdrv_kmod_allow_sha256

@@ -6,15 +6,10 @@ cc_library(
     name = "linuxdrv_loader_host",
     srcs = [
         "linuxdrv_elf_loader.c",
-        "linuxdrv_videocore_trampolines.c",
     ],
     hdrs = [
-        "//pkgs/kernel/linuxdrv:include/linuxdrv_core.h",
-        "//pkgs/kernel/linuxdrv:include/linuxdrv_drm.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_kbi.h",
         "//pkgs/kernel/linuxdrv:include/linuxdrv_loader.h",
-        "//pkgs/kernel/linuxdrv:include/linuxdrv_platform_of.h",
-        "//pkgs/kernel/linuxdrv:include/linuxdrv_videocore.h",
     ],
     copts = [
         "-Wall",
@@ -44,6 +39,7 @@ cc_test(
         "$(location //pkgs/drivers-gpu/rpi-videocore-linux:drm_dma_helper.ko)",
         "$(location //pkgs/drivers-gpu/rpi-videocore-linux:v3d.ko)",
         "$(location //pkgs/drivers-gpu/rpi-videocore-linux:vc4.ko)",
+        "$(location //pkgs/drivers-gpu/rpi-videocore-linux:videocore.sha256)",
     ],
     copts = [
         "-Wall",
@@ -55,6 +51,13 @@ cc_test(
         "//pkgs/drivers-gpu/rpi-videocore-linux:drm_shmem_helper.ko",
         "//pkgs/drivers-gpu/rpi-videocore-linux:v3d.ko",
         "//pkgs/drivers-gpu/rpi-videocore-linux:vc4.ko",
+        "//pkgs/drivers-gpu/rpi-videocore-linux:videocore.sha256",
     ],
-    deps = [":linuxdrv_loader_host"],
+    deps = [
+        ":linuxdrv_loader_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_core_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_drm_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_platform_of_host",
+        "//pkgs/kernel/linuxdrv/kbi_providers:linuxdrv_rpi_fw_host",
+    ],
 )
