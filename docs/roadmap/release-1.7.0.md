@@ -21,6 +21,25 @@ binaries: the Linuxulator is to be completed far enough to run all popular Linux
 natively and to load Linux kernel drivers. This is a goal, not a measured state; the survey of what the Linuxulator
 lacks today is in [the Docker gap analysis](docker-gap-analysis.md).
 
+## Status on main (2026-12-24)
+
+Written from `main` at `1a2c43397e` (#1157), the farm record in [farm-world-build-2026-12-23.md](farm-world-build-2026-12-23.md) and the PR list. Nothing here is a release claim: no 1.7 image exists.
+
+| Goal | State on main | Evidence |
+| --- | --- | --- |
+| BAZEL-001 / RELENG-170 | The world builds under Bazel. Farm world builds through `scripts/fleet/fanout.py` passed 36 of 36 chunks (2,592 targets) on both ABIs on seven workers (runs 15 and 16, commits `9fc65ccde7a6` and `6bbbf8a48a8b`), with farmd restarts, stopped-farmd failovers and a farmd rollout to 1.7.15 during the build. amd64 took 518 and 547 s, aarch64 742 and 734 s. | [farm record](farm-world-build-2026-12-23.md), [measurements](build-performance-1.7-measurements.md) |
+| NIX-001 / NIX-003 | `build/nix` packages Bazel outputs as Nix packages. Every generated port has a `nix_pkg` target: 130 of 130 built on aarch64 and 129 of 130 on amd64 (`libshout` fails on amd64). `pkg(8)` is a thin C++ shim over dnix (`pkgs/core/shims`; the sh+awk+nix-env prototype `overlay-1.7/usr/sbin/pkg` was removed in #1157). | [farm record](farm-world-build-2026-12-23.md), [pkg shim contract](pkg-shim-contract.md), #1157 |
+| Shims | `make` and `pkg` shims and `mkviews` are C++ (`tools/mkviews`, `pkgs/core/shims`); `mkviews.lua`, the 1.4-era sh+jq `tools/worker` daemon and `scripts/gen-pkg-names.py` were retired in #1157. `/usr/src` and `/usr/ports` are views of the monorepo at `/opt/daemonarchy` (#1132). | [usr-src-ports-views](usr-src-ports-views.md) |
+| Farm | farmd (C++, `system/farmd-cpp`, `pkgs/core/farmd`) is a mesh with gossip membership, a replicated job ledger and takeover (#1128); source is distributed as content-addressed shards that the mesh announces and farmd serves (#1139, #1156). The sh+jq worker is gone. | [farm-mesh](farm-mesh.md), [farm-service](farm-service.md) |
+| MONO-001 | src and ports are merged into `daemonarchy`; ports are converted by `tools/portgen`. Chromium 154 as a reference component is in review (PR #1151, open; #1150 was closed). The count of ports converted is not restated here: see [ports-generator](ports-generator.md). | #1131, #1151 |
+| CACHE-001 | Shared Bazel cache is S3-backed with bazel-remote in front (farm record); farmd announces over mDNS (#924). A mDNS-discovered peer-to-peer package cache for end users: not evidenced here. | [shared-caches](shared-caches.md) |
+| DOCKER-001 | farmd has cgroup v2 and jail runners (#918). A Linuxulator patch with Docker and Alpine smoke receipts was added on 2026-12-20 (`kernel/linuxabi`, `tools/linuxabi/run-docker-smoke.sh`); whether it is applied to the shipped kernel, and whether Docker is installed by default, is unknown. | [linux-abi-spec](linux-abi-spec.md) |
+| Installer media | **Not built.** No 1.7 ISO or image has been produced; distribution sets come from `//:world` (#1099) and the installer dialog for sources exists (#1132). Fixing ISO and installer gaps for x86 and Raspberry Pi 5 test machines is queued after the base and desktop builds are green. | [active queue](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd) |
+| Signing off the build hosts | Designed ([remote-signing-design](remote-signing-design.md)); `pkgs/sysutils/signond` exists. Whether it is the implementation of that design, and any signed 1.7 artifact, is unknown. | |
+| aarch64 | Trails x86: the merge gate is the amd64 farm build ([aarch64-followups](aarch64-followups.md)). aarch64 world builds pass on the farm (runs above). | |
+
+Unknown or open: the 1.7 identity of the userland and README text, the 1.6 to 1.7 upgrade path, any installer media, and the state of the LITAI-152 retained-project work (its draft directory `tools/retained-draft/` is no longer in the tree).
+
 ## Goals
 
 Each goal has a stable ID in [the active queue](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd).

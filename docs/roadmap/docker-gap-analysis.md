@@ -5,6 +5,8 @@
 - **Completion / archival evidence:** pending. This is a read-only survey of one host. Nothing was built, installed or run, and no container was started.
 - **Method:** observed on `msibsd.local` (FreeBSD 16.0-CURRENT amd64, Daemonarchy-built kernel) on 2026-12-18: the kernel sources in `/usr/src/sys/compat`, `kldstat`, `sysctl`, and `pkg search` against the configured feed. The local source tree may differ from the `daemonarchy-src` main branch; the cgroup findings should be re-checked there.
 
+**Status (2026-12-24):** this survey is of one host on 2026-12-18 and is not updated. Since then main gained `kernel/linuxabi/patches/freebsd16-linuxulator-docker.patch` and `tools/linuxabi/run-docker-smoke.sh` (commit `96e0de9249`, 2026-12-20) and farmd cgroup v2 and jail runners (#918); see [the Linux ABI spec](linux-abi-spec.md). Whether the cgroup findings below still hold on main is not re-checked.
+
 ## Findings
 
 - **The Linux emulator has no cgroup support.** The only cgroup references under `sys/compat/linux` are the `clone3` flags in `linux_fork.[ch]`:

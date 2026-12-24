@@ -1,17 +1,20 @@
 # 1.4.1 plan: deferred from 1.4
 
+> **1.7 supersedes this mechanism (2026-12-24):** 1.7 builds with Bazel and Nix on farmd workers; poudriere, `pkg(8)` and `make` are not used as build tools there. See [the 1.7 status on main](release-1.7.0.md#status-on-main-2026-12-24). The text below is the historical record of what was planned or done for this release.
+
 > **Update, 2026-10-30:** the nine items ADOPT-002, GUI-001, SRC-001, RELEASE-001,
 > COMP-001, PERF-002, DEV-001, DEBUG-003 and HW-004, and the MacBook Wi-Fi fix, moved
 > to the [1.5.0 plan](release-1.5.0.md) by operator decision. The list below is the
 > scope as first opened.
 
-- **Status:** active
+- **Status:** partial
 - **Owning queue item:** [INSTALL-PERF-001](active-work.md#install-perf-001-make-exact-image-installation-at-least-10x-faster)
 - **Supporting queue items:** [PKG-001](active-work.md#pkg-001-implement-the-release-package-dag-and-safe-parallel-transactions),
   [PKG-002](active-work.md#pkg-002-self-host-the-installers-package-closure-for-both-architectures),
   [NET-001](active-work.md#net-001-make-the-installer-network-bring-up-proactive-and-robust),
   [VISUAL-SDK-001](active-work.md#visual-sdk-001-extract-a-reusable-installer-visual-sdk-and-plugin-runtime),
   [GAME-001](active-work.md#game-001-add-playable-classic-arcade-games-to-the-installer)
+- **Publication:** 1.4.1 was published on 2026-10-31 (tag `daemonarchy-1.4.1`; see the [release notes](../release-1.4.1.md)); nine of the items below moved to [1.5.0](release-1.5.0.md) (see the update above).
 - **Completion / archival evidence:** pending exact-image MSI, MacBookPro16,1
   and VM baselines; 10x physical improvement; exact network matrix; integrity,
   desktop and failure/recovery acceptance; independently consumable visual SDK;

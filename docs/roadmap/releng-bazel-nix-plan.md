@@ -5,6 +5,8 @@
 - **Completion / archival evidence:** pending. This is a plan. Nothing here is implemented beyond the Bazel test targets already on main, and no release was built with it.
 - **Method:** read of the scripts in `scripts/` and of [build performance](build-performance.md) on 2026-12-16. Stage boundaries below are read from script headers, not from a run.
 
+**Status (2026-12-24):** the direction below is largely built on main: `//:world` builds under Bazel, `build/nix` makes Nix packages, and world builds run on the farm (see [the 1.7 status](release-1.7.0.md#status-on-main-2026-12-24)). The "Nix wraps poudriere" stopgap and the `scripts/` stage list were not re-read for this note and are historical; poudriere is not a 1.7 build tool. Release images are not built yet.
+
 ## Direction (operator decision, 2026-12-17)
 
 This replaces the "Nix wraps poudriere" stopgap below as the target:

@@ -1,5 +1,7 @@
 # 1.4.0: network debugging and an incremental release graph
 
+> **1.7 supersedes this mechanism (2026-12-24):** 1.7 builds with Bazel and Nix on farmd workers; poudriere, `pkg(8)` and `make` are not used as build tools there. See [the 1.7 status on main](release-1.7.0.md#status-on-main-2026-12-24). The text below is the historical record of what was planned or done for this release.
+
 - **Status:** partial
 - **Publication:** published October 29, 2026; see the
   [release notes](../release-1.4.0.md) and what moved to
