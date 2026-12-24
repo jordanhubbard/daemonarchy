@@ -1,13 +1,24 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
 package(default_visibility = ["//visibility:public"])
 
-exports_files(["mkviews.lua", "mkviews.sh"])
+exports_files(["mkviews.cc", "mkviews.sh"])
+
+cc_binary(
+    name = "mkviews",
+    srcs = ["mkviews.cc"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+)
 
 # Fixture tests; the smoke test on the real tree skips itself when the provenance is not beside the script (inside the sandbox).
 sh_test(
     name = "mkviews_test",
     srcs = ["mkviews_test.sh"],
-    data = ["mkviews.lua", "mkviews.sh"],
+    data = [
+        ":mkviews",
+        "mkviews.sh",
+        "//system/farmd-cpp:make",
+    ],
     tags = ["local"],
 )
