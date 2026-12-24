@@ -18,12 +18,15 @@ struct RetryOptions {
   double poll = 1;                 // seconds between looks
   double min_interval = 1;         // seconds between one attempt being given up and the next being submitted
   double give_up_after = 0;        // seconds to wait for an eligible worker (0: forever)
+  bool fence = true;               // give each attempt a lease and renew it while watching: a worker that is partitioned (not dead) kills the
+                                   // attempt itself when the lease runs out, so the job is never running on two workers at once
+  int lease_seconds = 0;           // 0: ceil(unreachable_after), at least 3 polls; keep unreachable_after at 3 polls or more
 };
 
 struct Attempt {
   int n = 0;
   std::string worker, id;          // the node and the task there
-  std::string cause;               // why the attempt was given up: "unreachable", "node-restart"; empty for the last one
+  std::string cause;               // why the attempt was given up: "unreachable", "node-restart", "node-stopped", "lease-expired"; empty for the last one
   std::string state;               // the state when it ended: succeeded, failed, cancelled, lost
 };
 
