@@ -336,3 +336,34 @@ Every task that was running when its farmd restarted was adopted by the new proc
 
 Note on the test: a first cut of `lyf` in run 11 found nothing to fail over (its share had already finished); the victim has to hold a long share, which here is `freebsd`'s.
 
+## Run 13: the world build through `fanout.py`, with restarts and a failover during it (2026-12-24)
+
+The first world build driven by the 1:n fan-out tool (`scripts/fleet/fanout.py`) rather than the static partition: the 2,592 targets of each architecture cut into chunks, each placed on the worker with room that is
+accepting, with the Bazel cache and its S3 tier on, the o13y scraper recording. Commit `2128d6ec1c12`.
+
+- **amd64** (`msibsd`, `macdaemon`, `freebsd`): 36 of 36 chunks built, all 2,592 targets, 546 s, nothing failed, nothing away.
+- **aarch64** (`yowza`, one VM): 36 of 36 chunks, all 2,592 targets, 2,618 s, nothing failed.
+
+During the amd64 build every farmd was restarted one at a time and one was stopped and started again:
+
+| worker | step | running before | running after | adopted | lost |
+|---|---|---|---|---|---|
+| `msibsd` | restart | 5 | 5 | 5 | 0 |
+| `freebsd` | restart | 1 | 1 | 1 | 0 |
+| `yowza` | restart | 1 | 1 | 1 | 0 |
+| `macdaemon` | stopped farmd | 2 |  |  |  |
+| `macdaemon` | started farmd |  | 0 | 0 | 0 |
+
+Every task a restarted farmd had was adopted (none lost). `macdaemon` was stopped with two tasks running and answered nothing for about 2.5 minutes; its tasks finished while it was down and the new farmd reconciled them from their exit files.
+farmd 1.7.14 (memory-aware admission) was rolled to the five reachable workers earlier in the same run, one at a time, with `fleet update --now`.
+
+What getting there taught the tool (each is now a test in `fanout_test.py`):
+
+- **Leaked Bazel servers.** Each chunk had its own output root and never shut its server down, so every finished chunk left a few GiB of JVM resident; 14 to 26 per worker exhausted the swap and the kernel killed the servers that were working.
+  Chunks now shut their server down when they end.
+- **A farmd argument over about 4 KB is refused** (`400 bad_request: args must be a list of strings`); chunks are cut by size as well as count, and a `bad_request` fails the chunk loudly (the first version re-queued it for ever).
+- **A long log is truncated and megabytes through a tunnel.** Success is the task's exit status (the task is `exec bazel`), and a log is read only to explain a failure.
+- `--skip_incompatible_explicit_targets` is needed with `--keep_going`; concurrency per worker is capped by its memory (about 6 GiB per Bazel server) with the jobs and the memory split among them.
+- `fleet update` cannot start a stopped farmd (it needs a reachable node to push to); a stopped node is started with its service (`service farmd start`).
+- farmd's memory estimate cannot see Bazel's real use: the server and its actions live outside the task's process group, so the driver's per-worker cap from RAM is what protects a worker.
+

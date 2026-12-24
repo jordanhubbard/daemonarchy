@@ -42,6 +42,7 @@ class Cluster:
 
     def __init__(self, cfg):
         self.fc = cfg.get("farmctl", "farmctl")
+        self.last_error = ""
 
     def _run(self, w, *args):
         return subprocess.run([self.fc, "--endpoint", w["farmd"], "--json"] + list(args), capture_output=True, text=True)
@@ -63,6 +64,9 @@ class Cluster:
                            capture_output=True, text=True)
         if r.returncode in (3,):
             return "refused"
+        if r.returncode == 1 and "bad_request" in r.stderr:   # the farmd said the request itself is wrong: no other worker will take it either
+            self.last_error = r.stderr.strip()
+            return "error"
         if r.returncode != 0:
             return None
         lines = r.stdout.strip().splitlines()
@@ -80,14 +84,41 @@ class Cluster:
         return subprocess.run([self.fc, "--endpoint", w["farmd"], "task", "logs", tid], capture_output=True, text=True).stdout
 
 
+def slots(w, gib_per_server=6):
+    """How many Bazel servers one worker may run at once: each is a JVM plus its compile actions, a few GiB, and the kernel kills the largest process when
+    the host runs out of swap.  `fanout_slots` in the worker config overrides; without a known memory size the worker takes two."""
+    if w.get("fanout_slots"):
+        return int(w["fanout_slots"])
+    if w.get("mem_gib"):
+        return max(1, int(w["mem_gib"] / gib_per_server))
+    return 2
+
+
+def cut(targets, count, max_bytes=2800):
+    """Chunks of at most `count` targets and, because farmd refuses an argument over about 4 KB and the build script carries the labels, at most `max_bytes` of labels."""
+    out, cur, size = [], [], 0
+    for t in targets:
+        if cur and (len(cur) >= count or size + len(t) + 1 > max_bytes):
+            out.append(cur); cur, size = [], 0
+        cur.append(t); size += len(t) + 1
+    if cur:
+        out.append(cur)
+    return out
+
+
 def build_script(cfg, farm, w, c12, label, idx, abi, targets):
     prof = farm.profile()
     cache = w.get("cache_url", cfg.get("cache_url", ""))
-    flags = ["--config=%s-%s" % (prof["bazel"]["config"], abi), "--keep_going", "--jobs=%d" % farm.bazel_jobs(w, prof), "--local_resources=memory=HOST_RAM*.7"]
+    flags = ["--config=%s-%s" % (prof["bazel"]["config"], abi), "--keep_going", "--skip_incompatible_explicit_targets", "--curses=no", "--color=no", "--noshow_progress",
+             "--jobs=%d" % max(1, farm.bazel_jobs(w, prof) // slots(w)), "--local_resources=memory=HOST_RAM*%.3f" % (0.7 / slots(w))]
     if cache:
         flags += ["--remote_cache=" + cache, "--remote_upload_local_results"]
-    return ("cd $HOME/bz/farm/%s && export PATH=$HOME/bz/bin:$PATH && exec bazel --output_user_root=$HOME/bz/farm-out/%s%d build %s %s"
-            % (c12, label, idx, " ".join(flags), " ".join(targets)))
+    # The server is shut down when the chunk ends: each chunk has its own output root, and a Bazel server left idle keeps a JVM of a few GiB
+    # resident for hours.  Dozens of finished chunks exhausted the swap of a 31 GiB worker and the kernel began killing the servers that were working.
+    root = "$HOME/bz/farm-out/%s%d" % (label, idx)
+    return ("cd $HOME/bz/farm/%s && export PATH=$HOME/bz/bin:$PATH && bazel --output_user_root=%s build %s %s; rc=$?; "
+            "bazel --output_user_root=%s shutdown >/dev/null 2>&1; rm -rf %s/install %s/execroot 2>/dev/null; exit $rc"
+            % (c12, root, " ".join(flags), " ".join(targets), root, root, root))
 
 
 class Chunk:
@@ -101,7 +132,8 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
     by_abi = collections.defaultdict(list)
     for w in cfg["workers"]:
         by_abi[w["abi"]].append(w)
-    chunks = [Chunk(i, abi, targets[j:j + chunk]) for abi in abis for i, j in enumerate(range(0, len(targets), chunk))]
+    groups = cut(targets, chunk)
+    chunks = [Chunk(i, abi, g) for abi in abis for i, g in enumerate(groups)]
     queue = collections.deque(chunks)
     running = []
     away = {}
@@ -122,10 +154,9 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
             if st in ("queued", "running"):
                 continue
             running.remove(c)
-            text = cluster.log(w, c.tid)
-            built = "Build completed successfully" in text
+            text = cluster.log(w, c.tid) if st != "succeeded" else ""   # a log is megabytes through a tunnel: read it only to explain a failure
             failed = re.findall(r"Building upstream package (\S+) \(\w+\) failed", text)
-            if st == "succeeded" and built:
+            if st == "succeeded":   # the task is `exec bazel ...`: its exit status is Bazel's (a long log can be truncated, so it is not read for success)
                 c.state = "built"
             elif INFRA.search(text) and not failed and c.attempt <= retries:
                 c.state = "queued"
@@ -140,6 +171,8 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
             cands = []
             for w in by_abi.get(c.abi, []):
                 r = cluster.room(w)
+                if r is not None:
+                    r = min(r, slots(w) - sum(1 for x in running if x.worker is w))   # this driver's own chunks on the worker: its memory is shared among them
                 if r is None:
                     away[w["name"]] = clock()
                 elif r > 0 and not (c.worker is w and c.attempt > 0 and len(by_abi[c.abi]) > 1):
@@ -150,6 +183,12 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
             w = cands[0][1]
             c.attempt += 1
             tid = cluster.submit(w, "%s-%s-%s-%d-a%d" % (label, c12, c.abi, c.idx, c.attempt), 28800, build_script(cfg, farm, w, c12, label, c.idx, c.abi, c.targets))
+            if tid == "error":
+                c.attempt -= 1
+                c.state, c.failed = "failed", ["(farmd rejected the submission: %s)" % cluster.last_error[:80]]
+                log("chunk %d/%s cannot be submitted: %s" % (c.idx, c.abi, cluster.last_error[:120]))
+                queue.remove(c)
+                continue
             if tid in (None, "refused"):
                 c.attempt -= 1
                 continue
@@ -176,7 +215,7 @@ def main(argv=None):
     ap.add_argument("--commit", required=True)
     ap.add_argument("--targets", required=True)
     ap.add_argument("--abis", default="amd64,aarch64")
-    ap.add_argument("--chunk", type=int, default=4)
+    ap.add_argument("--chunk", type=int, default=100)
     ap.add_argument("--retries", type=int, default=2)
     ap.add_argument("--label", default="fo")
     ap.add_argument("--poll", type=int, default=15)

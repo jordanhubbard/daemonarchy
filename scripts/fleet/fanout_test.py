@@ -46,7 +46,8 @@ class Fake:
     def state(self, w, tid):
         if w["name"] in self.away:
             return None, ""
-        return "succeeded", ""
+        text = self.log(w, tid)   # a task whose bazel failed or died is a failed task (its exit status is bazel's)
+        return ("failed", "exit status 1") if ("ERROR" in text or "Server terminated" in text) else ("succeeded", "")
 
     def log(self, w, tid):
         name, script, key = self.tasks[tid]
@@ -137,13 +138,70 @@ class Tests(unittest.TestCase):
         self.assertGreater(s["amd64"]["unfinished"], 0)
         self.assertEqual(s["amd64"]["built"], 0)
 
+    def test_success_is_the_exit_status_not_a_line_in_a_long_log(self):
+        c = cfg(("a1", "amd64"), ("a2", "amd64"))
+        cl = Fake({"a1": 5, "a2": 5})
+        cl.log = lambda w, tid: "...a very long warning-filled log, cut off before the final line..."
+        chunks, _ = self.go(c, cl)
+        self.assertTrue(all(ch.state == "built" for ch in chunks))
+
+    def test_chunks_are_cut_by_size_so_a_script_stays_under_the_farmd_argument_limit(self):
+        targets = ["//pkgs/some/long/category/name%03d:name%03d" % (i, i) for i in range(400)]
+        chunks = fo.cut(targets, 100)
+        self.assertTrue(all(len(" ".join(c)) <= 2800 for c in chunks))
+        self.assertEqual(sum(chunks, []), targets)          # nothing lost or repeated
+        self.assertTrue(all(len(c) <= 100 for c in chunks))
+        self.assertGreater(len(chunks), 4)                    # the size cap, not the count, decided here
+        self.assertEqual(fo.cut(["//a:a"], 100), [["//a:a"]])
+
+    def test_a_request_farmd_calls_bad_fails_the_chunk_loudly_instead_of_waiting_for_ever(self):
+        c = cfg(("a1", "amd64"),)
+        cl = Fake({"a1": 5})
+        cl.last_error = "farmctl: 400 bad_request: args must be a list of strings"
+        cl.submit = lambda w, key, wall, script: "error"
+        chunks, _ = self.go(c, cl, rounds=10)
+        self.assertTrue(all(ch.state == "failed" for ch in chunks))
+        self.assertIn("rejected", chunks[0].failed[0])
+
+    def test_a_worker_takes_only_as_many_chunks_at_once_as_its_memory_holds(self):
+        w1 = {"name": "small", "abi": "amd64", "farmd": "x", "mem_gib": 8}     # 8 GiB: one Bazel server
+        w2 = {"name": "big", "abi": "amd64", "farmd": "x", "mem_gib": 31}      # 31 GiB: five
+        self.assertEqual(fo.slots(w1), 1)
+        self.assertEqual(fo.slots(w2), 5)
+        self.assertEqual(fo.slots({"name": "x", "mem_gib": 2}), 1)
+        self.assertEqual(fo.slots({"name": "x", "fanout_slots": 3}), 3)
+        self.assertEqual(fo.slots({"name": "unknown"}), 2)
+        c = {"workers": [w1], "cache_url": "http://c"}
+        cl = Fake({"small": 9})
+        peak = {"n": 0}
+        orig_submit = cl.submit
+
+        def submit(w, key, wall, script):
+            tid = orig_submit(w, key, wall, script)
+            peak["n"] = max(peak["n"], sum(1 for t in cl.tasks if t not in cl.done))
+            return tid
+        cl.submit = submit
+        cl.done = set()
+        orig_state = cl.state
+
+        def state(w, tid):
+            cl.done.add(tid)   # a task finishes the poll after it was placed
+            return orig_state(w, tid)
+        cl.state = state
+        chunks, _ = self.go(c, cl, targets=["//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"], chunk=1)
+        self.assertTrue(all(ch.state == "built" for ch in chunks))
+        self.assertEqual(peak["n"], 1)   # never two at once on an 8 GiB worker, however much room it reports
+
     def test_the_build_command_carries_the_workers_cpu_memory_and_cache_settings(self):
         w = {"name": "a1", "abi": "aarch64", "cache_url": "http://10.0.2.2:9200"}
         sc = fo.build_script({"cache_url": "http://c"}, FakeFarm, w, "c" * 12, "fo", 3, "aarch64", ["//x:y"])
         self.assertIn("--config=freebsd-aarch64", sc)
         self.assertIn("--remote_cache=http://10.0.2.2:9200", sc)
-        self.assertIn("--local_resources=memory=HOST_RAM*.7", sc)
-        self.assertIn("--jobs=4", sc)
+        self.assertIn("--local_resources=memory=HOST_RAM*0.350", sc)   # two servers share 70% of the RAM
+        self.assertIn("shutdown", sc)   # a finished chunk must not leave its Bazel server (a few GiB of JVM) resident
+        self.assertIn("exit $rc", sc)   # and the task keeps bazel's exit status
+        self.assertIn("--jobs=2", sc)   # the profile's 4 jobs shared by the two servers a worker of unknown memory runs
+        self.assertIn("--skip_incompatible_explicit_targets", sc)   # without it --keep_going exits 1 with "not all targets were analyzed"
 
 
 if __name__ == "__main__":
