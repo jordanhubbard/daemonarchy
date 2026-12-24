@@ -232,5 +232,13 @@ class Tests(unittest.TestCase):
         self.assertIn("--skip_incompatible_explicit_targets", sc)   # without it --keep_going exits 1 with "not all targets were analyzed"
 
 
+class InfraText(unittest.TestCase):
+    def test_a_registry_or_dns_failure_is_retried_not_reported_as_a_build_failure(self):
+        for t in ("Failed to fetch registry file https://bcr.bazel.build/x: Unknown host: bcr.bazel.build",
+                  "Error accessing registry https://bcr.bazel.build/", "Temporary failure in name resolution"):
+            self.assertTrue(fo.INFRA.search(t), t)
+        self.assertFalse(fo.INFRA.search("ERROR: //pkgs/foo:bar failed: compile error"))
+
+
 if __name__ == "__main__":
     unittest.main()
