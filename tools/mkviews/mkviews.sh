@@ -25,10 +25,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$src$ports" ] || { echo "mkviews: give --src DIR and/or --ports DIR" >&2; exit 2; }
-# FreeBSD names the interpreter by version (lua54, lua53); take LUA from the environment, else the first one found.
+# FreeBSD names the interpreter by version (lua54, lua53) and the base system has flua, which an install medium carries; take LUA from the environment, else the first one found.
 lua=${LUA:-}
 if [ -z "$lua" ]; then
-  for c in lua lua5.4 lua54 lua5.3 lua53; do command -v "$c" >/dev/null 2>&1 && { lua=$c; break; }; done
+  for c in lua lua5.4 lua54 lua5.3 lua53 flua /usr/libexec/flua; do command -v "$c" >/dev/null 2>&1 && { lua=$c; break; }; done
 fi
 [ -n "$lua" ] || { echo "mkviews: a Lua interpreter is required (lua, lua5.4, lua54, ...; or set LUA)" >&2; exit 1; }
 root=$(cd "$root" && pwd)

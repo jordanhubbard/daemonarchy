@@ -45,61 +45,63 @@ WARNING: the monorepo is cloned from https://example.org/daemonarchy.git: git co
          zfs create -u -o mountpoint=/var/log -o canmount=on -o exec=off -o setuid=off zroot/var/log
     17. Create zroot/var/tmp
          zfs create -u -o mountpoint=/var/tmp -o canmount=on -o setuid=off zroot/var/tmp
-    18. Create zroot/monorepo
-         zfs create -u -o mountpoint=/usr/src -o canmount=on -o setuid=off zroot/monorepo
-    19. Make zroot/ROOT/default the boot environment
+    18. Create zroot/opt
+         zfs create -u -o mountpoint=/opt -o canmount=off zroot/opt
+    19. Create zroot/opt/daemonarchy
+         zfs create -u -o mountpoint=/opt/daemonarchy -o canmount=on -o setuid=off zroot/opt/daemonarchy
+    20. Make zroot/ROOT/default the boot environment
          zpool set bootfs=zroot/ROOT/default zroot
-    20. Mount the boot environment
+    21. Mount the boot environment
          zfs mount zroot/ROOT/default
-    21. Mount zroot/nix
+    22. Mount zroot/nix
          zfs mount zroot/nix
-    22. Mount zroot/home
+    23. Mount zroot/home
          zfs mount zroot/home
-    23. Mount zroot/tmp
+    24. Mount zroot/tmp
          zfs mount zroot/tmp
-    24. Mount zroot/var/log
+    25. Mount zroot/var/log
          zfs mount zroot/var/log
-    25. Mount zroot/var/tmp
+    26. Mount zroot/var/tmp
          zfs mount zroot/var/tmp
-    26. Mount zroot/monorepo
-         zfs mount zroot/monorepo
-    27. Make the ESP mount point
+    27. Mount zroot/opt/daemonarchy
+         zfs mount zroot/opt/daemonarchy
+    28. Make the ESP mount point
          mkdir -p /mnt/boot/efi
-    28. Mount the EFI system partition
+    29. Mount the EFI system partition
          mount -t msdosfs /dev/nda0p1 /mnt/boot/efi
 [fetch]
-    29. Fetch the manifests of base 1.7.0 and verify its signatures
+    30. Fetch the manifests of base 1.7.0 and verify its signatures
          fetch-set allow_unsigned_dev=False, set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
 [install]
-    30. Download and unpack 120 packages into /nix/store
+    31. Download and unpack 120 packages into /nix/store
          unpack-set paths=120, set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    31. Lay the packages out in the file system
+    32. Lay the packages out in the file system
          layout-files set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    32. Create the system profile and generation 1
+    33. Create the system profile and generation 1
          create-generation generation=1, profile=base, set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    33. Clone the monorepo into /usr/src (NOT signature-checked: it is only as trusted as https://example.org/daemonarchy.git)
-         git clone --depth 1 -- https://example.org/daemonarchy.git /mnt/usr/src
-    34. Generate the old /usr/ports and /usr/src path links from the taxonomy map (conflicts are skipped and reported)
-         compat-links map=build/fetch/taxonomy-map.tsv, target=/mnt
+    34. Clone the monorepo into /opt/daemonarchy (NOT signature-checked: it is only as trusted as https://example.org/daemonarchy.git)
+         git clone --depth 1 -- https://example.org/daemonarchy.git /mnt/opt/daemonarchy
+    35. Build /usr/src and /usr/ports as views of /opt/daemonarchy (symlinks and shim Makefiles; nothing is copied)
+         sh /mnt/opt/daemonarchy/tools/mkviews/mkviews.sh --root /mnt/opt/daemonarchy --as /opt/daemonarchy --src /mnt/usr/src --ports /mnt/usr/ports
 [loader]
-    35. Write the boot entry for generation 1 (format provisional until BOOT-001 P0)
+    36. Write the boot entry for generation 1 (format provisional until BOOT-001 P0)
          write-boot-entry default=base-1.conf, default_file=EFI/daemonarchy/default, entry_path=EFI/daemonarchy/entries/base-1.conf, esp=/mnt/boot/efi, kernel_required=True, target=/mnt
-    36. Install the 1.6 loader on the ESP (INTERIM until the BOOT-001 loader exists)
+    37. Install the 1.6 loader on the ESP (INTERIM until the BOOT-001 loader exists)
          install-interim-loader bootfs=zroot/ROOT/default, dest=/mnt/boot/efi/EFI/BOOT/BOOTX64.EFI, source=medium:/boot/loader.efi
 [config]
-    37. Configure the system
+    38. Configure the system
          write-config esp=daemonarchy-efi, hostname=box, interface=, locale=en_US.UTF-8, network=dhcp, pool=zroot, swap=daemonarchy-swap, target=/mnt, timezone=Europe/Berlin
-    38. Record the crash-report choices (CRASH-001; nothing is filed)
+    39. Record the crash-report choices (CRASH-001; nothing is filed)
          write-crash-settings install_failures=False, platform_success=False, target=/mnt
 [user]
-    39. Create the accounts
+    40. Create the accounts
          create-accounts root_password=True, target=/mnt
 [finish]
-    40. Verify the installed system
+    41. Verify the installed system
          verify-install set=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, target=/mnt
-    41. Unmount the EFI system partition
+    42. Unmount the EFI system partition
          umount /mnt/boot/efi
-    42. Export the pool
+    43. Export the pool
          zpool export zroot
 
 ! marks a step that erases or changes something that exists now.

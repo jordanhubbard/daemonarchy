@@ -128,7 +128,7 @@ A job whose workspace directory exists only on some workers needs `--exclude` fo
   node's `kinds_dir`; the files are merged with the config's own `kinds` (a name may appear once). A kind may run as root, so the
   directory and every file must be owned by the user farmd runs as and not writable by group or others, or the configuration is
   refused. Shipped in `system/farmd-cpp/etc/kinds.d/`: `bazel` (the make shim's build job), `dinst-install` (the installer engine,
-  root, 60 s grace, verbs `install|migrate-source|compat-links`) and `dinst-pkg` (the pkg shim's helper, root, 30 s grace, verbs
+  root, 60 s grace, verbs `install|migrate-source`) and `dinst-pkg` (the pkg shim's helper, root, 30 s grace, verbs
   `install|upgrade|remove|rollback|gc|refresh`, submittable by `wheel` on the unix socket). Their argument patterns allow only
   the listed flags and values that do not start with a dash, so a submitter cannot inject an option.
 - **Client library.** `attach_task` (with `AttachOptions` and `AttachResult`) is in `client.hpp`: replay and follow the persisted

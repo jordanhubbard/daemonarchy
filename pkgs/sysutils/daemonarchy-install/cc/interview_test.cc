@@ -140,21 +140,22 @@ int main() {
     CHECK(c.disk == "nda0" && c.accounts.size() == 1 && c.root_password_hash == HASH);
     CHECK(!has(j.pretty(), "rootpw") && !has(j.pretty(), "alicepw"));      // never a plain password in the answers
 
-    // chosen profile (the menu is not shown), static network, git source, no extra account
+    // chosen profile (the menu is not shown), static network, "Install daemonarchy sources" answered yes (one dialog, nothing asked after it), no extra account
     Profile chosen = profile("base-amd64", "amd64");
-    Plain u("1\nnda0\nh\n\nUTC\nn\neth0\n192.0.2.10/24\n192.0.2.1\n1.1.1.1 9.9.9.9\ny\n2\nhttps://git.example/r\nn\nn\n", {"p", "p"});
+    Plain u("1\nnda0\nh\n\nUTC\nn\neth0\n192.0.2.10/24\n192.0.2.1\n1.1.1.1 9.9.9.9\ny\nn\nn\n", {"p", "p"});
     Json k = interview(u.p, disks, profiles, "amd64", {}, {}, &chosen, fake_hash());
     CHECK(k.at("profile").s == "base-amd64" && !k.find("accounts"));
     CHECK(k.at("network").at("mode").s == "static" && k.at("network").at("dns").a.size() == 2 && k.at("network").at("gateway").s == "192.0.2.1");
-    CHECK(k.at("source").s == "git" && k.at("source_git").s == "https://git.example/r");
+    CHECK(k.at("source").s == "git" && k.at("source_git").s == DEFAULT_SOURCE_GIT);   // no signed set in the profile: the public repository
+    CHECK(has(u.out.str(), "Install daemonarchy sources") && !has(u.out.str(), "Digest of the source set") && !has(u.out.str(), "Repository URL"));
 
-    // a signed source set from the install sources asks for the digest unless the profile names one
-    Plain v("1\n1\nnda0\nh\n\nUTC\ny\ny\n1\nabc123\nn\nn\n", {"p", "p"});
+    // without a profile that names a signed source set the answer is the public repository: there is nothing more to ask
+    Plain v("1\n1\nnda0\nh\n\nUTC\ny\ny\nn\nn\n", {"p", "p"});
     Json s1 = interview(v.p, disks, profiles, "amd64", {}, {}, nullptr, fake_hash());
-    CHECK(s1.at("source").s == "set" && s1.at("source_set").s == "abc123");
+    CHECK(s1.at("source").s == "git" && s1.at("source_git").s == DEFAULT_SOURCE_GIT && !s1.find("source_set"));
     Profile withset = profile("base-amd64", "amd64");
     withset.source_set = "deadbeef";
-    Plain w("1\nnda0\nh\n\nUTC\ny\ny\n1\nn\nn\n", {"p", "p"});
+    Plain w("1\nnda0\nh\n\nUTC\ny\ny\nn\nn\n", {"p", "p"});
     Json s2 = interview(w.p, disks, profiles, "amd64", {}, {}, &withset, fake_hash());
     CHECK(s2.at("source").s == "set" && !s2.find("source_set"));
 

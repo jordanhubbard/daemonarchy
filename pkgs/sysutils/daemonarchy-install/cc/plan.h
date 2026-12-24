@@ -16,7 +16,10 @@ const Profile &select_profile(const std::vector<Profile> &profiles, const std::s
 // ---- layout
 constexpr int64_t ZFS_FLOOR = 8 * GIB;
 constexpr const char *ESP_LABEL = "daemonarchy-efi", *SWAP_LABEL = "daemonarchy-swap", *ZFS_LABEL = "daemonarchy-zfs", *DEFAULT_ALTROOT = "/mnt",
-                    *SOURCE_DATASET = "monorepo", *SOURCE_MOUNT = "/usr/src", *MAP_PATH = "build/fetch/taxonomy-map.tsv";
+                    *SOURCE_PARENT = "opt", *SOURCE_DATASET = "opt/daemonarchy", *SOURCE_MOUNT = "/opt/daemonarchy",
+                    *MAP_PATH = "build/fetch/taxonomy-map.tsv", *USR_SRC = "/usr/src", *USR_PORTS = "/usr/ports";
+// The monorepo lives in its own dataset, mounted at SOURCE_MOUNT. /usr/src and /usr/ports are views of it (symlink trees with generated shim
+// Makefiles, built by tools/mkviews from the installed tree), never the tree itself.
 struct PartitionSpec {
   int index;
   std::string type, label;
