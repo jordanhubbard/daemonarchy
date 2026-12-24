@@ -18,7 +18,6 @@
 #include "frontend.h"
 #include "interview.h"
 #include "plan.h"
-#include "source.h"
 
 namespace dinst {
 namespace {
@@ -336,6 +335,9 @@ Plan migrate_plan(const InstallConfig &config, const Survey &sv, const SetInfo *
   }
   std::string mono = pool + "/" + SOURCE_DATASET;
   {
+    Step &o = add("create-opt", "Create " + pool + "/" + SOURCE_PARENT + " (the /opt mountpoint, like usr; holds nothing itself)", "disk", "pool");
+    o.argv = {"zfs", "create", "-u", "-o", "mountpoint=/opt", "-o", "canmount=off", pool + "/" + SOURCE_PARENT};
+    o.undo = {{"zfs", "destroy", pool + "/" + SOURCE_PARENT}};
     Step &s = add("create-monorepo", "Create " + mono + " (mounted at " + SOURCE_MOUNT + ")", "disk", "pool");
     s.argv = {"zfs", "create", "-u", "-o", std::string("mountpoint=") + SOURCE_MOUNT, "-o", "canmount=on", "-o", "setuid=off", mono};
     s.undo = {{"zfs", "destroy", mono}};     // undo of this run's own, still empty dataset
@@ -447,7 +449,7 @@ int migrate_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
     }
     if (prompter) {
       prompter->say(migrate_plan_text(plan, sv));
-      if (!prompter->yesno("Rename the old trees aside (nothing is destroyed) and put the monorepo at /usr/src", false)) {
+      if (!prompter->yesno("Rename the old trees aside (nothing is destroyed), put the monorepo at /opt/daemonarchy and make /usr/src and /usr/ports views of it", false)) {
         fputs("migration cancelled: not confirmed; nothing was changed\n", err);
         return 3;
       }

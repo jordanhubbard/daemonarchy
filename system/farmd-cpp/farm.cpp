@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-2-Clause
 #include "farm.hpp"
+#include "mesh.hpp"
 #include "update.hpp"
 
 #include <dirent.h>
@@ -198,7 +199,38 @@ std::string Farm::task_dir(const std::string& id) const {
   return tasks_dir_ + "/" + id;
 }
 
+void Farm::account(const TaskPtr& t) {
+  static const double kBuckets[8] = {1, 10, 60, 300, 900, 3600, 14400, 1e300};
+  auto observe = [&](Hist& h, double v) {
+    if (v < 0) v = 0;
+    for (int i = 0; i < 8; ++i) if (v <= kBuckets[i]) { ++h.b[i]; break; }   // stored per bucket, cumulated when printed
+    h.sum += v; ++h.count;
+  };
+  std::lock_guard<std::mutex> g(stat_mu_);
+  if (!accounted_.insert(t->id).second) return;
+  ++finished_total_[t->kind + "|" + t->state];
+  if (t->error.rfind("lost", 0) == 0) ++lost_total_;
+  if (t->started > 0) {
+    observe(run_hist_[t->kind], t->finished - t->started);
+    observe(wait_hist_[t->kind], t->started - t->created);
+  } else {
+    observe(wait_hist_[t->kind], t->finished - t->created);   // left the queue without running: cancelled, lease expired
+  }
+  cpu_user_[t->kind] += t->usage.get("cpu_user").as_double();
+  cpu_sys_[t->kind] += t->usage.get("cpu_sys").as_double();
+  io_read_bytes_[t->kind] += t->usage.get("io_read_blocks").as_int() * 512;
+  io_write_bytes_[t->kind] += t->usage.get("io_write_blocks").as_int() * 512;
+  out_bytes_[t->kind] += t->usage.get("disk_bytes").as_int();
+}
+
+long long Farm::state_size() {
+  std::lock_guard<std::mutex> g(state_mu_);
+  if (mono() - state_at_ > 60) { state_bytes_ = tree_size(tasks_dir_); state_at_ = mono(); }
+  return state_bytes_;
+}
+
 void Farm::save(const TaskPtr& t) {
+  if (t->terminal()) account(t);
   std::lock_guard<std::mutex> g(save_mu_);  // saves come from request, scheduler and waiter threads
   mkdirs(task_dir(t->id));
   write_atomic(task_dir(t->id) + "/task.json", t->to_json(true).dump());
@@ -226,6 +258,7 @@ void Farm::recover() {
     if (!Task::from_json(j, t.get()) || t->id != n) continue;
     seq_ = std::max(seq_, t->seq);
     tasks_[t->id] = t;
+    if (t->terminal()) { std::lock_guard<std::mutex> sg(stat_mu_); accounted_.insert(t->id); }
     if (t->state == "running") reconcile(t);
     else if (t->state == "queued") sched_.add_queued(t);
   }
@@ -233,12 +266,13 @@ void Farm::recover() {
 
 // A task recorded as running: re-adopt it if the very same process is alive, else settle it from its exit file.
 void Farm::reconcile(const TaskPtr& t) {
-  if (t->pid > 0 && !t->proc_start.empty() && proc_start(t->pid) == t->proc_start) {
+  if (t->pid > 0 && !t->proc_start.empty() && proc_start_matches(t->pid, t->proc_start)) {
     auto rt = std::make_shared<Runtime>();
     rt->pid = t->pid; rt->adopted = true;
     rt_[t->id] = rt;
     sched_.add_running(t);
     spawn_waiter(t, rt);
+    { std::lock_guard<std::mutex> sg(stat_mu_); ++adopted_total_; }
     log_event("task.adopted", Json(Json::Obj{{"task", t->id}, {"pid", t->pid}}));
     return;
   }
@@ -569,6 +603,7 @@ void Farm::expire_leases() {
   for (auto& kv : tasks_) {
     auto& t = kv.second;
     if ((t->state == "queued" || t->state == "running") && t->lease_expires > 0 && n > t->lease_expires) {
+      { std::lock_guard<std::mutex> sg(stat_mu_); ++lease_expired_total_; }
       log_event("task.lease_expired", Json(Json::Obj{{"task", t->id}}));
       if (t->state == "queued") {
         sched_.remove_queued(t->id);
@@ -644,8 +679,10 @@ Json Farm::capabilities(const Client& c) {
   for (const char* f : {"tasks", "priority", "backlog", "cancel", "artifacts", "logs", "idempotency-key", "leases", "drain", "metrics", "openapi",
                         "readiness", "adopt-on-restart"})
     feat.push(f);
+  if (mesh_) feat.push("mesh");
   if (updater_ && updater_->enabled()) {
     feat.push("update-push");
+    feat.push("update-apply-now");
     if (!cfg_.update.url.empty()) feat.push("update-pull");
     if (!cfg_.update.allowed_signers.empty() || !cfg_.update.pinned_digests.empty()) feat.push("update-verify");
   }
@@ -718,6 +755,23 @@ Json Farm::status() {
     o["counters"] = ct;
   }
   o["counts"] = counts;
+  o["storage"] = storage();
+  return o;
+}
+
+Json Farm::storage() {
+  HostTotals tot = res_.totals();
+  Json o = Json::object();
+  o["disk_total"] = tot.disk_total; o["disk_free"] = tot.disk_free; o["disk_used"] = tot.disk_total - tot.disk_free;
+  o["state_bytes"] = state_size();
+  long long r = 0, w = 0, out = 0;
+  {
+    std::lock_guard<std::mutex> g(stat_mu_);
+    for (const auto& kv : io_read_bytes_) r += kv.second;
+    for (const auto& kv : io_write_bytes_) w += kv.second;
+    for (const auto& kv : out_bytes_) out += kv.second;
+  }
+  o["task_io_read_bytes"] = r; o["task_io_write_bytes"] = w; o["task_output_bytes"] = out;
   return o;
 }
 
@@ -755,6 +809,61 @@ std::string Farm::metrics() {
     << cfg_.sched.max_backlog << "\n# TYPE farmd_draining gauge\nfarmd_draining " << (sched_.draining() ? 1 : 0)
     << "\n# TYPE farmd_submitted_total counter\nfarmd_submitted_total " << submitted_ << "\n# TYPE farmd_rejected_total counter\nfarmd_rejected_total "
     << rejected_ << "\n# TYPE farmd_uptime_seconds gauge\nfarmd_uptime_seconds " << static_cast<long long>(clock_() - started_at_) << "\n";
+  // per kind: what is running or waiting now, and how old; then what finished in this process, how long it took and how long it waited
+  {
+    std::map<std::string, std::pair<int, int>> now;            // kind -> running, queued
+    double oldest_q = 0, oldest_r = 0, t = clock_();
+    {
+      std::lock_guard<std::recursive_mutex> g(mu_);
+      for (const auto& kv : tasks_) {
+        const auto& k = kv.second;
+        if (k->state == "running") { ++now[k->kind].first; oldest_r = std::max(oldest_r, t - (k->started > 0 ? k->started : k->created)); }
+        else if (k->state == "queued") { ++now[k->kind].second; oldest_q = std::max(oldest_q, t - k->created); }
+      }
+    }
+    m << "# TYPE farmd_tasks_by_kind gauge\n";
+    for (const auto& kv : now) {
+      m << "farmd_tasks_by_kind{kind=\"" << kv.first << "\",state=\"running\"} " << kv.second.first << "\n";
+      m << "farmd_tasks_by_kind{kind=\"" << kv.first << "\",state=\"queued\"} " << kv.second.second << "\n";
+    }
+    m << "# TYPE farmd_oldest_task_age_seconds gauge\nfarmd_oldest_task_age_seconds{state=\"running\"} " << static_cast<long long>(oldest_r)
+      << "\nfarmd_oldest_task_age_seconds{state=\"queued\"} " << static_cast<long long>(oldest_q) << "\n";
+    std::lock_guard<std::mutex> sg(stat_mu_);
+    static const char* le[8] = {"1", "10", "60", "300", "900", "3600", "14400", "+Inf"};
+    m << "# HELP farmd_tasks_finished_total Tasks that finished in this process, by kind and final state.\n# TYPE farmd_tasks_finished_total counter\n";
+    for (const auto& kv : finished_total_) {
+      size_t bar = kv.first.find('|');
+      m << "farmd_tasks_finished_total{kind=\"" << kv.first.substr(0, bar) << "\",state=\"" << kv.first.substr(bar + 1) << "\"} " << kv.second << "\n";
+    }
+    auto hist = [&](const char* name, const char* help, const std::map<std::string, Hist>& h) {
+      m << "# HELP " << name << " " << help << "\n# TYPE " << name << " histogram\n";
+      for (const auto& kv : h) {
+        long long cum = 0;
+        for (int i = 0; i < 8; ++i) { cum += kv.second.b[i]; m << name << "_bucket{kind=\"" << kv.first << "\",le=\"" << le[i] << "\"} " << cum << "\n"; }
+        m << name << "_sum{kind=\"" << kv.first << "\"} " << kv.second.sum << "\n" << name << "_count{kind=\"" << kv.first << "\"} " << kv.second.count << "\n";
+      }
+    };
+    hist("farmd_task_run_seconds", "Wall time a task ran.", run_hist_);
+    hist("farmd_task_wait_seconds", "Time a task waited in the queue (created to started, or to its end if it never started).", wait_hist_);
+    {
+      HostTotals tot = res_.totals();
+      m << "# HELP farmd_disk_bytes The filesystem holding the work root.\n# TYPE farmd_disk_bytes gauge\nfarmd_disk_bytes{kind=\"total\"} " << tot.disk_total
+        << "\nfarmd_disk_bytes{kind=\"free\"} " << tot.disk_free << "\nfarmd_disk_bytes{kind=\"used\"} " << (tot.disk_total - tot.disk_free)
+        << "\n# HELP farmd_state_bytes Size of the task store (logs, inputs, outputs of retained tasks).\n# TYPE farmd_state_bytes gauge\nfarmd_state_bytes " << state_size() << "\n";
+      m << "# HELP farmd_task_io_bytes_total Block I/O of finished tasks and their children (512-byte blocks), by kind and direction.\n# TYPE farmd_task_io_bytes_total counter\n";
+      for (const auto& kv : io_read_bytes_) m << "farmd_task_io_bytes_total{kind=\"" << kv.first << "\",dir=\"read\"} " << kv.second << "\n";
+      for (const auto& kv : io_write_bytes_) m << "farmd_task_io_bytes_total{kind=\"" << kv.first << "\",dir=\"write\"} " << kv.second << "\n";
+      m << "# HELP farmd_task_output_bytes_total Bytes finished tasks left in their task directories.\n# TYPE farmd_task_output_bytes_total counter\n";
+      for (const auto& kv : out_bytes_) m << "farmd_task_output_bytes_total{kind=\"" << kv.first << "\"} " << kv.second << "\n";
+    }
+    m << "# TYPE farmd_task_cpu_seconds_total counter\n";
+    for (const auto& kv : cpu_user_) m << "farmd_task_cpu_seconds_total{kind=\"" << kv.first << "\",mode=\"user\"} " << kv.second << "\n";
+    for (const auto& kv : cpu_sys_) m << "farmd_task_cpu_seconds_total{kind=\"" << kv.first << "\",mode=\"system\"} " << kv.second << "\n";
+    m << "# TYPE farmd_lease_expired_total counter\nfarmd_lease_expired_total " << lease_expired_total_
+      << "\n# TYPE farmd_tasks_adopted_total counter\nfarmd_tasks_adopted_total " << adopted_total_
+      << "\n# TYPE farmd_tasks_lost_total counter\nfarmd_tasks_lost_total " << lost_total_ << "\n";
+  }
+  if (mesh_) m << mesh_->metrics();
   return m.str();
 }
 
@@ -943,6 +1052,7 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
     Json u = Json::object();
     u["cpu_user"] = ru.ru_utime.tv_sec + ru.ru_utime.tv_usec / 1e6; u["cpu_sys"] = ru.ru_stime.tv_sec + ru.ru_stime.tv_usec / 1e6;
     u["maxrss_kb"] = static_cast<long long>(ru.ru_maxrss); u["wall_seconds"] = mono() - t0; u["disk_bytes"] = task_disk(d);
+    u["io_read_blocks"] = static_cast<long long>(ru.ru_inblock); u["io_write_blocks"] = static_cast<long long>(ru.ru_oublock);
     t->usage = u;
   }
   if (rt->stopping) {

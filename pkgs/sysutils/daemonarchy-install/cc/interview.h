@@ -11,6 +11,8 @@
 namespace dinst {
 
 extern const char *const PRIVACY;
+// The repository "Install daemonarchy sources" clones when the chosen profile has no signed source set.
+constexpr const char *DEFAULT_SOURCE_GIT = "https://github.com/jordanhubbard/daemonarchy.git";
 
 // Run argv with ``input`` on its stdin (when not null) and return its exit status; its stdout goes to ``out``. stderr (and stdin
 // when there is no input) stay on the terminal, which is where bsddialog draws.

@@ -159,7 +159,7 @@ int main() {
         last = at;
       }
     }
-    CHECK(pos("mount-old-ports") < pos("create-monorepo") && pos("mount-monorepo") < pos("fetch-source") && pos("compat-links") < pos("verify-migration") && ids[0] == "report");
+    CHECK(pos("mount-old-ports") < pos("create-monorepo") && pos("mount-monorepo") < pos("fetch-source") && pos("source-views") < pos("verify-migration") && ids[0] == "report");
     for (auto &s : p.steps) CHECK(!has_arg(s, "destroy") && !has_arg(s, "-f") && (s.argv.empty() || s.argv[0] != "rm"));
     CHECK(by["snapshot-src"]->argv == (std::vector<std::string>{"zfs", "snapshot", "-r", "zroot/usr/src@pre-mono"}));
     CHECK(by["rename-src"]->argv == (std::vector<std::string>{"zfs", "rename", "-u", "zroot/usr/src", "zroot/usr-src.pre-mono"}));
@@ -168,7 +168,10 @@ int main() {
     CHECK(by["mountpoint-src"]->argv.back() == "zroot/usr-src.pre-mono" && by["mountpoint-src"]->argv[by["mountpoint-src"]->argv.size() - 2] == "mountpoint=/usr/old/src");
     CHECK(by["rename-src"]->undo == (std::vector<std::vector<std::string>>{{"zfs", "rename", "-u", "zroot/usr-src.pre-mono", "zroot/usr/src"}}));
     CHECK(by["mountpoint-src"]->undo == (std::vector<std::vector<std::string>>{{"zfs", "set", "mountpoint=/usr/src", "zroot/usr-src.pre-mono"}}));
-    CHECK((by["create-monorepo"]->argv == (std::vector<std::string>{"zfs", "create", "-u", "-o", "mountpoint=/usr/src", "-o", "canmount=on", "-o", "setuid=off", "zroot/monorepo"})));
+    CHECK((by["create-monorepo"]->argv == (std::vector<std::string>{"zfs", "create", "-u", "-o", "mountpoint=/opt/daemonarchy", "-o", "canmount=on", "-o", "setuid=off", "zroot/opt/daemonarchy"})));
+    CHECK((by["create-opt"]->argv == (std::vector<std::string>{"zfs", "create", "-u", "-o", "mountpoint=/opt", "-o", "canmount=off", "zroot/opt"})) && pos("create-opt") < pos("create-monorepo"));
+    CHECK(by["source-views"]->argv.size() > 8 && by["source-views"]->argv[1].find("/opt/daemonarchy/tools/mkviews/mkviews.sh") != std::string::npos);   // the views come from the monorepo's own tool
+    CHECK((by["source-views"]->argv[4] == "--as" && by["source-views"]->argv[5] == "/opt/daemonarchy"));   // links point at the installed path, not the target root
     CHECK(p.summary.at("destroys").i == 0 && p.summary.at("kept").at("src").s == "zroot/usr-src.pre-mono" && p.summary.at("kept").at("ports").s == "zroot/usr-ports.pre-mono");
     bool w1 = false, w2 = false;
     for (auto &w : p.warnings) {
@@ -186,7 +189,7 @@ int main() {
     for (auto &s : q.steps) CHECK(!(s.argv.size() > 1 && s.argv[0] == "zfs" && s.argv[1] == "rename"));
     CHECK(q.summary.at("kept").at("src").s == "/usr/old/src");
     // refusals
-    CHECK(throws([&] { plan(std::string(ZFS_LIST) + "zroot/monorepo\t/usr/src\n", mig_config()); }, "looks migrated"));
+    CHECK(throws([&] { plan(std::string(ZFS_LIST) + "zroot/opt/daemonarchy\t/opt/daemonarchy\n", mig_config()); }, "looks migrated"));
     CHECK(throws([&] { plan(std::string(ZFS_LIST) + "zroot/usr-src.pre-mono\t/usr/old/src\n", mig_config()); }, "never overwritten"));
     CHECK(throws([&] { plan(ZFS_LIST, mig_config(), "unverified"); }, "signature was not verified"));
     CHECK(throws([&] { plan(ZFS_LIST, mig_config(), "unsigned-dev"); }, "signature was not verified"));
@@ -199,7 +202,7 @@ int main() {
     // git content
     Plan g = plan(ZFS_LIST, mig_config("git", false, "https://example.invalid/m.git"));
     bool clone = false, warned = false;
-    for (auto &s : g.steps) clone = clone || (s.id == "clone-source" && s.argv.back() == root + "/usr/src");
+    for (auto &s : g.steps) clone = clone || (s.id == "clone-source" && s.argv.back() == root + "/opt/daemonarchy");
     for (auto &w : g.warnings) warned = warned || has(w, "NOT signature-checked");
     CHECK(clone && warned);
     // nothing to migrate still creates the monorepo
@@ -221,8 +224,11 @@ int main() {
         if (fail_clone) throw StepError("clone failed");
         spit(argv.back() + "/README", "the monorepo\n");
         spit(argv.back() + "/build/fetch/taxonomy-map.tsv", "current\tnew\tcategory\tkind\torigin\nx\tpkgs/a/x\ta\tport\tcat/x\n");
-      } else if (argv.size() > 1 && argv[0] == "zfs" && argv[1] == "mount") fs::create_directories(root + "/usr/src");
-      else if (argv.size() > 1 && argv[0] == "zfs" && (argv[1] == "unmount" || argv[1] == "destroy")) fs::remove_all(root + "/usr/src");
+      } else if (argv[0] == "sh" && argv.size() > 1 && argv[1].find("mkviews.sh") != std::string::npos) {
+        // the views step: what mkviews leaves behind is a marker in each view (the tool itself is tested with the tool)
+        for (size_t i = 0; i + 1 < argv.size(); i++) if (argv[i] == "--src" || argv[i] == "--ports") spit(argv[i + 1] + "/.daemonarchy-view", "");
+      } else if (argv.size() > 1 && argv[0] == "zfs" && argv[1] == "mount") fs::create_directories(root + "/opt/daemonarchy");
+      else if (argv.size() > 1 && argv[0] == "zfs" && (argv[1] == "unmount" || argv[1] == "destroy")) fs::remove_all(root + "/opt/daemonarchy");
     };
   };
   {
@@ -242,7 +248,8 @@ int main() {
     ctx.log = [](const std::string &) {};
     Runner(ctx).run(plan, false);
     CHECK(slurp(root + "/usr/old/src/Makefile") == "all:\n" && slurp(root + "/usr/old/ports/www/chromium/Makefile") == "m\n");     // kept intact
-    CHECK(slurp(root + "/usr/src/README") == "the monorepo\n" && !fs::exists(root + "/usr/src/Makefile"));
+    CHECK(slurp(root + "/opt/daemonarchy/README") == "the monorepo\n" && !fs::exists(root + "/usr/src/Makefile"));
+    CHECK(fs::exists(root + "/usr/src/.daemonarchy-view") && fs::exists(root + "/usr/ports/.daemonarchy-view"));   // both are views now, not the tree
     CHECK(has(slurp(root + "/var/db/daemonarchy/migration/source-report.txt"), "Old source trees") && has(slurp(root + "/var/db/daemonarchy/migration/source-report.json"), "\"kind\": \"src\""));
     for (auto &cmd : calls) CHECK(cmd[0] != "rm" && !has_arg_vec(cmd));
     std::string events = read_all(ev);

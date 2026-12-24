@@ -9,7 +9,7 @@
 
 int main(int argc, char **argv) {
   if (argc < 2) {
-    fputs("usage: daemonarchy-install plan --config F --disks F --catalog F --set-info F --arch A --ram-mib N [--json]\n       daemonarchy-install install --config F [--dry-run] [--resume|--rollback] ...\n       daemonarchy-install compat-links [--root R] [--dry-run]\n       daemonarchy-install job VERB --job KEY [--endpoint URL] [--rollback] [-- ARGS...]   (run as a farmd job)\n       daemonarchy-install attach --job KEY [--endpoint URL]\n", stderr);
+    fputs("usage: daemonarchy-install plan --config F --disks F --catalog F --set-info F --arch A --ram-mib N [--json]\n       daemonarchy-install install --config F [--dry-run] [--resume|--rollback] ...\n       daemonarchy-install job VERB --job KEY [--endpoint URL] [--rollback] [-- ARGS...]   (run as a farmd job)\n       daemonarchy-install attach --job KEY [--endpoint URL]\n", stderr);
     return 64;
   }
   std::string verb = argv[1];
@@ -20,7 +20,6 @@ int main(int argc, char **argv) {
   if (verb == "migrate-source") return dinst::migrate_main(rest, stdout, stderr);
   if (verb == "job") return dinst::job_main(rest, stdout, stderr);
   if (verb == "attach") return dinst::attach_main(rest, stdout, stderr);
-  if (verb == "compat-links") return dinst::compat_links_main(rest, stdout, stderr);
   fprintf(stderr, "daemonarchy-install: unknown verb %s\n", verb.c_str());
   return 64;
 }

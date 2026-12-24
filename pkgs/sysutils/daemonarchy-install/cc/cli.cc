@@ -19,7 +19,6 @@
 #include "job.h"
 #include "inventory.h"
 #include "plan.h"
-#include "source.h"
 
 namespace dinst {
 namespace {
@@ -313,42 +312,5 @@ static int install_impl(const std::vector<std::string> &args, FILE *out, FILE *e
 int install_main(const std::vector<std::string> &args, FILE *out, FILE *err) { return install_impl(args, out, err, false); }
 int interactive_main(const std::vector<std::string> &args, FILE *out, FILE *err) { return install_impl(args, out, err, true); }
 
-int compat_links_main(const std::vector<std::string> &args, FILE *out, FILE *err) {
-  std::string root = "/";
-  bool dry = false;
-  Args p{args};
-  try {
-    while (!p.done()) {
-      std::string f = p.next();
-      if (f == "--root") root = p.value(f);
-      else if (f == "--dry-run") dry = true;
-      else { fprintf(err, "compat-links: unknown argument %s\n", f.c_str()); return 64; }
-    }
-  } catch (const std::exception &e) {
-    fprintf(err, "compat-links: %s\n", e.what());
-    return 64;
-  }
-  try {
-    std::string path = root + (root.back() == '/' ? "" : "/") + "usr/src/" + MAP_PATH;
-    std::ifstream f(path, std::ios::binary);
-    if (!f) throw std::runtime_error("cannot read " + path);
-    std::stringstream ss;
-    ss << f.rdbuf();
-    LinkReport rep = regenerate(root, parse_map(ss.str()), dry);
-    std::string skipped;
-    for (auto &kv : rep.skipped) skipped += (skipped.empty() ? "" : ", ") + kv.first + " " + std::to_string(kv.second);
-    fprintf(out, "%s %zu links; %zu conflicts (not made); skipped rows: %s; git exclude %s\n", dry ? "would make" : "made", rep.made.size(), rep.conflicts.size(),
-            skipped.empty() ? "none" : skipped.c_str(), rep.exclude && !dry ? "updated" : (rep.exclude ? "would be updated" : "not needed (no .git)"));
-    for (auto &c : rep.conflicts) fprintf(out, "  conflict (%s): %s\n", c.second.c_str(), c.first.c_str());
-    if (dry) {
-      for (size_t i = 0; i < rep.made.size() && i < 50; i++) fprintf(out, "  link %s\n", rep.made[i].c_str());
-      if (rep.made.size() > 50) fprintf(out, "  ... and %zu more\n", rep.made.size() - 50);
-    }
-    return 0;
-  } catch (const std::exception &e) {
-    fprintf(err, "compat-links refused: %s\n", e.what());
-    return 2;
-  }
-}
 
 }  // namespace dinst

@@ -34,7 +34,7 @@ class JobBackend {
 
 struct JobSpec {
   std::string kind = "dinst-install";
-  std::string verb;                      // install, migrate-source, compat-links
+  std::string verb;                      // install, migrate-source
   std::string job;                       // [A-Za-z0-9._-]{1,64}
   std::vector<std::string> args;         // after the verb
   bool rollback = false;                 // undo the job's journal instead of continuing it

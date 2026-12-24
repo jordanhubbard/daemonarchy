@@ -17,7 +17,10 @@ bool disk_info(const std::string& path, long long* total, long long* avail);
 long long tree_size(const std::string& path);                 // bytes below path; symlinks are never followed
 long long group_rss(int pgid);                                // bytes resident in a process group (0 if none)
 bool proc_alive(int pid);                                     // exists and is not a zombie
-std::string proc_start(int pid);                              // identifies a process across pid reuse; empty if absent
+std::string proc_start(int pid);
+// True when `recorded` (from proc_start, in this or the older format) names the process now at pid. The older FreeBSD format was the wall-clock
+// start time, which a clock step (ntp after a host sleep, a VM resumed) moves; the current one is the start relative to boot, which it does not.
+bool proc_start_matches(int pid, const std::string& recorded);                              // identifies a process across pid reuse; empty if absent
 
 class Resources {
  public:

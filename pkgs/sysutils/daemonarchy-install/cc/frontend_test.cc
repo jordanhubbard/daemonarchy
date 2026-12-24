@@ -1,4 +1,4 @@
-// frontend_test: disk inventory parsing, the unattended `install` verb through real (scratch) sources, the compatibility-link view, and that the
+// frontend_test: disk inventory parsing, the unattended `install` verb through real (scratch) sources, and that the
 // events the runner emits are understood by the install screen's own model (system/installer-ui/progress_model.h).
 #include <sys/stat.h>
 #include <unistd.h>
@@ -16,7 +16,6 @@
 #include "job.h"
 #include "interview.h"
 #include "inventory.h"
-#include "source.h"
 #include "system/installer-ui/progress_model.h"
 
 namespace fs = std::filesystem;
@@ -245,28 +244,6 @@ int main() {
     CHECK(last_meter && last_meter->label == "Unpacking" && last_meter->current == last_meter->total);   // the counter reached its total
     CHECK(progress_line);
     fclose(ev);
-  }
-
-  // ---- the compatibility links, from a taxonomy map
-  {
-    std::string root = tmp + "/compat";
-    spit(root + "/usr/src/" + MAP_PATH, "current\tnew\tcategory\tkind\torigin\nx\tpkgs/a/x\ta\tport\tcat/x\nb\tpkgs/b\tb\tsrc\tsrc:bin/b\nz\t\tz\tport\tcat/z\nq\tpkgs/q\tq\tport-pending\tcat/q\n");
-    spit(root + "/usr/src/pkgs/a/x/file", "x");
-    FILE *o = tmpfile(), *e = tmpfile();
-    CHECK(compat_links_main({"--root", root, "--dry-run"}, o, e) == 0);
-    std::string text = read_all(o);
-    CHECK(has(text, "would make 2 links") && has(text, "link /usr/ports/cat/x") && has(text, "link /usr/src/bin/b"));
-    CHECK(!fs::exists(root + "/usr/ports/cat/x"));
-    CHECK(compat_links_main({"--root", root}, o, e) == 0);
-    CHECK(fs::is_symlink(root + "/usr/ports/cat/x") && fs::read_symlink(root + "/usr/ports/cat/x") == "/usr/src/pkgs/a/x");
-    CHECK(fs::is_symlink(root + "/usr/src/bin/b"));
-    CHECK(has(slurp(root + "/var/db/daemonarchy/compat-links.json"), "daemonarchy-compat-links/1"));
-    // regenerating with a changed map removes only what was made before
-    spit(root + "/usr/src/" + MAP_PATH, "current\tnew\tcategory\tkind\torigin\nx\tpkgs/a/x\ta\tport\tcat/x\n");
-    CHECK(compat_links_main({"--root", root}, o, e) == 0);
-    CHECK(fs::is_symlink(root + "/usr/ports/cat/x") && !fs::exists(root + "/usr/src/bin/b") && !fs::is_symlink(root + "/usr/src/bin/b"));
-    fclose(o);
-    fclose(e);
   }
 
   std::error_code ec;
