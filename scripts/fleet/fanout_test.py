@@ -46,7 +46,8 @@ class Fake:
     def state(self, w, tid):
         if w["name"] in self.away:
             return None, ""
-        return "succeeded", ""
+        text = self.log(w, tid)   # a task whose bazel failed or died is a failed task (its exit status is bazel's)
+        return ("failed", "exit status 1") if ("ERROR" in text or "Server terminated" in text) else ("succeeded", "")
 
     def log(self, w, tid):
         name, script, key = self.tasks[tid]
