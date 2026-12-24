@@ -218,6 +218,32 @@ bool Fleet::load(const std::string& path, std::string* err) {
   return true;
 }
 
+// bazel-remote's /status (disk tier) and, when it has /metrics, its S3-tier counters. Never fails the snapshot.
+static Json query_cache(const std::string& url, int timeout_s) {
+  Json o = Json::object();
+  o["url"] = url;
+  FarmClient c(url, "", timeout_s);
+  Reply st = c.call("GET", "/status");
+  if (!st.ok()) { o["reachable"] = false; return o; }
+  o["reachable"] = true;
+  o["curr_size"] = st.body.get("CurrSize"); o["max_size"] = st.body.get("MaxSize"); o["num_files"] = st.body.get("NumFiles");
+  o["uncompressed_size"] = st.body.get("UncompressedSize");
+  Reply mt = c.call("GET", "/metrics");
+  if (mt.ok()) {
+    auto val = [&](const char* name) -> long long {
+      size_t p = mt.raw.find(std::string("\n") + name + " ");
+      return p == std::string::npos ? -1 : atoll(mt.raw.c_str() + p + strlen(name) + 2);
+    };
+    long long h = val("bazel_remote_s3_cache_hits"), m = val("bazel_remote_s3_cache_misses");
+    if (h >= 0 || m >= 0) {
+      Json s3 = Json::object();
+      s3["hits"] = std::max(0LL, h); s3["misses"] = std::max(0LL, m);
+      o["s3"] = s3;
+    }
+  }
+  return o;
+}
+
 Json Fleet::snapshot(int timeout_s) const {
   std::vector<Json> res(workers_.size());
   std::vector<std::thread> th;
@@ -227,6 +253,9 @@ Json Fleet::snapshot(int timeout_s) const {
   for (auto& r : res) arr.push(r);
   Json o = Json::object();
   o["workers"] = arr;
+  Json cs = Json::array();
+  for (const auto& u : caches) cs.push(query_cache(u, timeout_s));
+  o["caches"] = cs;
   o["controls"] = controls;
   o["time"] = static_cast<long long>(time(nullptr));
   return o;

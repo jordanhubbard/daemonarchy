@@ -29,6 +29,7 @@ const char kNodeBody[] = R"HTML(</style></head><body>
 <small id="age"></small><span style="flex:1"></span><span id="tokbox" hidden><input id="tok" type="password" placeholder="token" size="18"></span></header>
 <main>
 <table id="load"><tr><th>cpu</th><th>memory</th><th>disk</th><th>jobs</th><th>backlog</th><th>back-pressure</th></tr><tr id="loadrow"></tr></table>
+<div id="stor" class="dim"></div>
 <h3>Running</h3><table id="running"></table>
 <h3>Queued</h3><table id="queued"></table>
 <h3>Capabilities</h3><pre id="caps" class="dim"></pre>
@@ -46,6 +47,8 @@ async function api(path,opt){
   if(!r.ok&&r.status!==429)throw new Error(path+" "+r.status);
   return r.headers.get("content-type").indexOf("json")>=0?r.json():r.text();
 }
+function sz(n){n=+n||0;const u=["B","KiB","MiB","GiB","TiB"];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?1:0):n)+" "+u[i]}
+function stor(s){const g=s.storage;if(!g)return"";const f=g.disk_total?g.disk_free/g.disk_total:1;return'<span class="'+(f<.1?"bad":f<.2?"warn":"")+'">'+sz(g.disk_free)+" free</span> of "+sz(g.disk_total)+' <span class="dim">(tasks: store '+sz(g.state_bytes)+", output "+sz(g.task_output_bytes)+", io r "+sz(g.task_io_read_bytes)+" / w "+sz(g.task_io_write_bytes)+")</span>"}
 function bar(v){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";return '<span class="bar"><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i></span>'+Math.round(v*100)+"%"}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function age(t){if(!t)return"";const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+"s":s<5400?Math.round(s/60)+"m":(s/3600).toFixed(1)+"h"}
@@ -66,6 +69,7 @@ async function refresh(){
     $("state").textContent=draining?"draining":acc==="run"?"accepting":acc;$("state").className="pill "+(draining?"warn":acc==="run"?"ok":"warn");
     const u=st.utilization||{};
     $("loadrow").innerHTML="<td>"+bar(u.cpu)+"</td><td>"+bar(u.mem)+"</td><td>"+bar(u.disk)+"</td><td>"+st.running+" / "+st.max_running+"</td><td>"+st.backlog.length+" / "+st.backlog.max+"</td><td>"+(st.backlog.length>=st.backlog.max?'<span class="bad">full (429)</span>':u.max>=st.thresholds.reject?'<span class="bad">overloaded (503)</span>':draining?'<span class="warn">draining (503)</span>':'<span class="ok">accepting</span>')+"</td>";
+    $("stor").innerHTML="storage: "+stor(st);
     $("running").innerHTML=rows(run.tasks||[],true);$("queued").innerHTML=rows(que.tasks||[],false);
     $("caps").textContent="kinds: "+(caps.kinds||[]).map(k=>k.name).join(", ")+"\nmax per task: "+JSON.stringify(caps.limits)+"\nfeatures: "+(caps.features||[]).join(", ");
     $("age").textContent="updated "+new Date().toLocaleTimeString();
@@ -78,6 +82,7 @@ refresh();setInterval(refresh,3000);
 const char kFleetBody[] = R"HTML(</style></head><body>
 <header><h1>farm fleet</h1><small id="sum"></small><small id="age"></small><span style="flex:1"></span><small class="dim">read-only view; <span id="url"></span></small><span id="tokbox" hidden><input id="tok" type="password" placeholder="controls token" size="16"></span></header>
 <main>
+<div id="cache" class="dim"></div>
 <table id="workers"></table>
 <h3>Running and queued jobs</h3><table id="jobs"></table>
 </main>
@@ -85,6 +90,8 @@ const char kFleetBody[] = R"HTML(</style></head><body>
 "use strict";
 const $=id=>document.getElementById(id);
 let controls=false;
+function sz(n){n=+n||0;const u=["B","KiB","MiB","GiB","TiB"];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?1:0):n)+" "+u[i]}
+function stor(s){const g=s.storage;if(!g)return"";const f=g.disk_total?g.disk_free/g.disk_total:1;return'<span class="'+(f<.1?"bad":f<.2?"warn":"")+'">'+sz(g.disk_free)+" free</span> of "+sz(g.disk_total)+' <span class="dim">(tasks: store '+sz(g.state_bytes)+", output "+sz(g.task_output_bytes)+", io r "+sz(g.task_io_read_bytes)+" / w "+sz(g.task_io_write_bytes)+")</span>"}
 function bar(v){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";return '<span class="bar"><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i></span>'+Math.round(v*100)+"%"}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function age(t){if(!t)return"";const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+"s":s<5400?Math.round(s/60)+"m":(s/3600).toFixed(1)+"h"}
@@ -94,14 +101,15 @@ async function act(worker,op,id){const h={};if(token)h.Authorization="Bearer "+t
 async function refresh(){
   try{
     const f=await (await fetch("/api/fleet")).json();controls=!!f.controls;
-    let up=0,run=0,que=0,slots=0,h="<tr><th>worker</th><th>version</th><th>os</th><th>cpu</th><th>memory</th><th>disk</th><th>jobs</th><th>backlog</th><th>mesh</th><th>state</th>"+(controls?"<th></th>":"")+"</tr>",j="<tr><th>worker</th><th>id</th><th>state</th><th>command</th><th>client</th><th>age</th>"+(controls?"<th></th>":"")+"</tr>";
+    let up=0,run=0,que=0,slots=0,h="<tr><th>worker</th><th>version</th><th>os</th><th>cpu</th><th>memory</th><th>disk</th><th>storage</th><th>jobs</th><th>backlog</th><th>mesh</th><th>state</th>"+(controls?"<th></th>":"")+"</tr>",j="<tr><th>worker</th><th>id</th><th>state</th><th>command</th><th>client</th><th>age</th>"+(controls?"<th></th>":"")+"</tr>";
     for(const w of f.workers){
-      if(!w.reachable){h+="<tr><td><b>"+esc(w.name)+"</b></td><td colspan='"+(controls?9:8)+"'><span class='bad'>unreachable</span> <span class='dim'>"+esc(w.note?w.note+" - ":"")+esc(w.error||"")+"</span></td></tr>";continue}
+      if(!w.reachable){h+="<tr><td><b>"+esc(w.name)+"</b></td><td colspan='"+(controls?10:9)+"'><span class='bad'>unreachable</span> <span class='dim'>"+esc(w.note?w.note+" - ":"")+esc(w.error||"")+"</span></td></tr>";continue}
       up++;const s=w.status,u=s.utilization;run+=s.running;que+=s.backlog.length;slots+=s.max_running;
-      h+="<tr><td><a href='/worker/"+encodeURIComponent(w.name)+"'><b>"+esc(w.name)+"</b></a></td><td>"+esc(w.version||"")+"</td><td class='dim'>"+esc(w.os||"")+" "+esc(w.arch||"")+"</td><td>"+bar(u.cpu)+"</td><td>"+bar(u.mem)+"</td><td>"+bar(u.disk)+"</td><td>"+s.running+" / "+s.max_running+"</td><td>"+s.backlog.length+" / "+s.backlog.max+"</td><td class='dim'>"+(w.mesh?w.mesh.alive+" up"+(w.mesh.suspect?", <span class='warn'>"+w.mesh.suspect+" suspect</span>":"")+(w.mesh.dead?", <span class='bad'>"+w.mesh.dead+" dead</span>":"")+", owns "+w.mesh.owned:"")+"</td><td>"+bp(w)+"</td>"+(controls?'<td><button data-w="'+esc(w.name)+'" data-op="'+(s.draining?"undrain":"drain")+'">'+(s.draining?"undrain":"drain")+"</button></td>":"")+"</tr>";
+      h+="<tr><td><a href='/worker/"+encodeURIComponent(w.name)+"'><b>"+esc(w.name)+"</b></a></td><td>"+esc(w.version||"")+"</td><td class='dim'>"+esc(w.os||"")+" "+esc(w.arch||"")+"</td><td>"+bar(u.cpu)+"</td><td>"+bar(u.mem)+"</td><td>"+bar(u.disk)+"</td><td>"+stor(s)+"</td><td>"+s.running+" / "+s.max_running+"</td><td>"+s.backlog.length+" / "+s.backlog.max+"</td><td class='dim'>"+(w.mesh?w.mesh.alive+" up"+(w.mesh.suspect?", <span class='warn'>"+w.mesh.suspect+" suspect</span>":"")+(w.mesh.dead?", <span class='bad'>"+w.mesh.dead+" dead</span>":"")+", owns "+w.mesh.owned:"")+"</td><td>"+bp(w)+"</td>"+(controls?'<td><button data-w="'+esc(w.name)+'" data-op="'+(s.draining?"undrain":"drain")+'">'+(s.draining?"undrain":"drain")+"</button></td>":"")+"</tr>";
       for(const t of (w.tasks||[]))j+="<tr><td>"+esc(w.name)+"</td><td><code>"+esc(t.id)+"</code></td><td>"+esc(t.state)+"</td><td>"+esc(t.kind+" "+(t.args||[]).join(" "))+"</td><td>"+esc(t.client)+"</td><td>"+age(t.state==="running"?t.started:t.created)+"</td>"+(controls?'<td><button data-w="'+esc(w.name)+'" data-op="cancel" data-id="'+esc(t.id)+'">cancel</button></td>':"")+"</tr>";
     }
     $("workers").innerHTML=h;$("jobs").innerHTML=j;
+    $("cache").innerHTML=(f.caches||[]).map(c=>c.reachable?"cache "+esc(c.url)+": <b>"+sz(c.curr_size)+"</b> on disk of "+sz(c.max_size)+" max, "+c.num_files+" files, "+sz(c.uncompressed_size)+" uncompressed"+(c.s3?", s3 tier: "+c.s3.hits+" hits / "+c.s3.misses+" misses":""):"cache "+esc(c.url)+': <span class="bad">unreachable</span>').join("<br>");
     $("sum").textContent=up+"/"+f.workers.length+" workers up, "+run+" of "+slots+" job slots busy, "+que+" queued";
     $("age").textContent="updated "+new Date().toLocaleTimeString();
     if(controls)$("tokbox").hidden=false;
@@ -118,6 +126,7 @@ const char kWorkerBody[] = R"HTML(</style></head><body>
 <main>
 <div id="down" class="bad" hidden></div>
 <table id="load"><tr><th>cpu</th><th>memory</th><th>disk</th><th>jobs (running / max simultaneous)</th><th>backlog</th><th>back-pressure</th></tr><tr id="loadrow"></tr></table>
+<div id="stor" class="dim"></div>
 <h3>Running</h3><table id="running"></table>
 <h3>Queued</h3><table id="queued"></table>
 <h3>Recent</h3><table id="recent"></table>
@@ -127,6 +136,8 @@ const char kWorkerBody[] = R"HTML(</style></head><body>
 "use strict";
 const $=id=>document.getElementById(id);
 const name=decodeURIComponent(location.pathname.replace(/^\/worker\//,""));$("name").textContent=name;document.title=name+" - farm fleet";
+function sz(n){n=+n||0;const u=["B","KiB","MiB","GiB","TiB"];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?1:0):n)+" "+u[i]}
+function stor(s){const g=s.storage;if(!g)return"";const f=g.disk_total?g.disk_free/g.disk_total:1;return'<span class="'+(f<.1?"bad":f<.2?"warn":"")+'">'+sz(g.disk_free)+" free</span> of "+sz(g.disk_total)+' <span class="dim">(tasks: store '+sz(g.state_bytes)+", output "+sz(g.task_output_bytes)+", io r "+sz(g.task_io_read_bytes)+" / w "+sz(g.task_io_write_bytes)+")</span>"}
 function bar(v){v=Math.max(0,Math.min(1,v||0));const c=v>.9?"h":v>.75?"w":"";return '<span class="bar"><i class="'+c+'" style="width:'+Math.round(v*100)+'%"></i></span>'+Math.round(v*100)+"%"}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function age(t){if(!t)return"";const s=Math.max(0,Date.now()/1000-t);return s<90?Math.round(s)+"s":s<5400?Math.round(s/60)+"m":s<172800?(s/3600).toFixed(1)+"h":Math.round(s/86400)+"d"}
@@ -150,6 +161,7 @@ async function refresh(){
     $("state").textContent=s.draining?"draining":"accepting";$("state").className="pill "+(s.draining?"warn":"ok");
     const bp=s.draining?"draining":s.backlog.length>=s.backlog.max?"full (429)":u.max>=s.thresholds.reject?"overloaded (503)":"accepting";
     $("loadrow").innerHTML="<td>"+bar(u.cpu)+"</td><td>"+bar(u.mem)+"</td><td>"+bar(u.disk)+"</td><td>"+s.running+" / "+s.max_running+"</td><td>"+s.backlog.length+" / "+s.backlog.max+"</td><td>"+bp+"</td>";
+    $("stor").innerHTML="storage: "+stor(s);
     const run=(w.tasks||[]).filter(t=>t.state==="running"),que=(w.tasks||[]).filter(t=>t.state==="queued");
     $("running").innerHTML=rows(run,"running");$("queued").innerHTML=rows(que,"waiting");
     const rec=(w.recent||[]).sort((a,b)=>(b.finished||0)-(a.finished||0)).slice(0,30);$("recent").innerHTML=rows(rec,"finished");

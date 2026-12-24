@@ -37,6 +37,7 @@ class Fleet {
   bool controls = false;
   std::string controls_token;   // when set, actions need `Authorization: Bearer <token>`
   std::string title = "farm fleet";
+  std::vector<std::string> caches;   // shared Bazel cache URLs (bazel-remote); shown with their disk and S3-tier use on the fleet page
 
  private:
   std::vector<WorkerEntry> workers_;

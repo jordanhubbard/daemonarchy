@@ -330,7 +330,7 @@ void Mesh::writer_loop() {
     std::map<std::string, std::pair<long long, std::string>> failed;
     for (const auto& kv : batch) {
       std::string err;
-      if (o_.sink->put(kv.first, kv.second.first, kv.second.second, &err)) { ++ckpt_ok_; ckpt_last_ok_ = wall(); continue; }
+      if (o_.sink->put(kv.first, kv.second.first, kv.second.second, &err)) { ++ckpt_ok_; ckpt_bytes_ += static_cast<long long>(kv.second.second.size()); ckpt_last_ok_ = wall(); continue; }
       ++ckpt_fail_;
       {
         fprintf(stderr, "farmd mesh: checkpoint of %s failed: %s\n", kv.first.c_str(), err.c_str());
@@ -793,6 +793,7 @@ std::string Mesh::metrics() {
   if (o_.sink)
     m << "# TYPE farmd_mesh_checkpoint_pending gauge\nfarmd_mesh_checkpoint_pending " << pending
       << "\n# TYPE farmd_mesh_checkpoint_writes_total counter\nfarmd_mesh_checkpoint_writes_total " << ckpt_ok_.load()
+      << "\n# HELP farmd_mesh_checkpoint_bytes_total Bytes of job records written to the checkpoint sink.\n# TYPE farmd_mesh_checkpoint_bytes_total counter\nfarmd_mesh_checkpoint_bytes_total " << ckpt_bytes_.load()
       << "\n# TYPE farmd_mesh_checkpoint_failures_total counter\nfarmd_mesh_checkpoint_failures_total " << ckpt_fail_.load()
       << "\n# TYPE farmd_mesh_checkpoint_last_success_age_seconds gauge\nfarmd_mesh_checkpoint_last_success_age_seconds "
       << (last > 0 ? static_cast<long long>(wall() - last) : -1) << "\n";

@@ -284,6 +284,24 @@ TEST(metrics_text) {
     CHECK(m.find(n) != std::string::npos);
 }
 
+TEST(storage_is_reported_in_status_and_metrics) {
+  TmpDir td; UtilVar u;
+  Farm f(make_cfg(td.path + "/s"), u.fn());
+  std::string ok = submit_id(f, R"({"kind":"echo"})");
+  CHECK(wait_for([&] { return terminal(f, ok); }));
+  Json st = f.status().get("storage");
+  CHECK(st.get("disk_total").as_int() > 0);
+  CHECK(st.get("disk_free").as_int() > 0);
+  CHECK(st.get("disk_used").as_int() == st.get("disk_total").as_int() - st.get("disk_free").as_int());
+  CHECK(st.get("state_bytes").as_int() > 0);   // the finished task's task.json and log are in the store
+  CHECK(st.get("task_io_write_bytes").as_int() >= 0 && st.get("task_output_bytes").as_int() >= 0);
+  std::string m = f.metrics();
+  for (const char* n : {"farmd_disk_bytes{kind=\"total\"} ", "farmd_disk_bytes{kind=\"free\"} ", "farmd_disk_bytes{kind=\"used\"} ", "farmd_state_bytes ",
+                        "# TYPE farmd_task_io_bytes_total counter", "farmd_task_io_bytes_total{kind=\"echo\",dir=\"write\"} ",
+                        "farmd_task_output_bytes_total{kind=\"echo\"} "})
+    CHECK_MSG(m.find(n) != std::string::npos, n);
+}
+
 TEST(metrics_account_for_finished_tasks_by_kind_with_duration_and_wait) {
   TmpDir td; UtilVar u;
   Farm f(make_cfg(td.path + "/s"), u.fn());

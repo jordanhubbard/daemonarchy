@@ -109,7 +109,7 @@ class Mesh {
   std::set<std::string> resume_;                  // jobs this node owned before a restart; resumed after the first rounds
   // counters for metrics()
   std::atomic<long long> gossip_rounds_{0}, gossip_failures_{0}, repl_acks_{0}, repl_failures_{0}, takeovers_{0}, claims_refused_{0},
-      ckpt_ok_{0}, ckpt_fail_{0};
+      ckpt_ok_{0}, ckpt_fail_{0}, ckpt_bytes_{0};
   std::atomic<double> ckpt_last_ok_{0};
   std::atomic<bool> stopping_{false};
   std::atomic<bool> paused_{false};

@@ -218,6 +218,15 @@ void Farm::account(const TaskPtr& t) {
   }
   cpu_user_[t->kind] += t->usage.get("cpu_user").as_double();
   cpu_sys_[t->kind] += t->usage.get("cpu_sys").as_double();
+  io_read_bytes_[t->kind] += t->usage.get("io_read_blocks").as_int() * 512;
+  io_write_bytes_[t->kind] += t->usage.get("io_write_blocks").as_int() * 512;
+  out_bytes_[t->kind] += t->usage.get("disk_bytes").as_int();
+}
+
+long long Farm::state_size() {
+  std::lock_guard<std::mutex> g(state_mu_);
+  if (mono() - state_at_ > 60) { state_bytes_ = tree_size(tasks_dir_); state_at_ = mono(); }
+  return state_bytes_;
 }
 
 void Farm::save(const TaskPtr& t) {
@@ -746,6 +755,23 @@ Json Farm::status() {
     o["counters"] = ct;
   }
   o["counts"] = counts;
+  o["storage"] = storage();
+  return o;
+}
+
+Json Farm::storage() {
+  HostTotals tot = res_.totals();
+  Json o = Json::object();
+  o["disk_total"] = tot.disk_total; o["disk_free"] = tot.disk_free; o["disk_used"] = tot.disk_total - tot.disk_free;
+  o["state_bytes"] = state_size();
+  long long r = 0, w = 0, out = 0;
+  {
+    std::lock_guard<std::mutex> g(stat_mu_);
+    for (const auto& kv : io_read_bytes_) r += kv.second;
+    for (const auto& kv : io_write_bytes_) w += kv.second;
+    for (const auto& kv : out_bytes_) out += kv.second;
+  }
+  o["task_io_read_bytes"] = r; o["task_io_write_bytes"] = w; o["task_output_bytes"] = out;
   return o;
 }
 
@@ -819,6 +845,17 @@ std::string Farm::metrics() {
     };
     hist("farmd_task_run_seconds", "Wall time a task ran.", run_hist_);
     hist("farmd_task_wait_seconds", "Time a task waited in the queue (created to started, or to its end if it never started).", wait_hist_);
+    {
+      HostTotals tot = res_.totals();
+      m << "# HELP farmd_disk_bytes The filesystem holding the work root.\n# TYPE farmd_disk_bytes gauge\nfarmd_disk_bytes{kind=\"total\"} " << tot.disk_total
+        << "\nfarmd_disk_bytes{kind=\"free\"} " << tot.disk_free << "\nfarmd_disk_bytes{kind=\"used\"} " << (tot.disk_total - tot.disk_free)
+        << "\n# HELP farmd_state_bytes Size of the task store (logs, inputs, outputs of retained tasks).\n# TYPE farmd_state_bytes gauge\nfarmd_state_bytes " << state_size() << "\n";
+      m << "# HELP farmd_task_io_bytes_total Block I/O of finished tasks and their children (512-byte blocks), by kind and direction.\n# TYPE farmd_task_io_bytes_total counter\n";
+      for (const auto& kv : io_read_bytes_) m << "farmd_task_io_bytes_total{kind=\"" << kv.first << "\",dir=\"read\"} " << kv.second << "\n";
+      for (const auto& kv : io_write_bytes_) m << "farmd_task_io_bytes_total{kind=\"" << kv.first << "\",dir=\"write\"} " << kv.second << "\n";
+      m << "# HELP farmd_task_output_bytes_total Bytes finished tasks left in their task directories.\n# TYPE farmd_task_output_bytes_total counter\n";
+      for (const auto& kv : out_bytes_) m << "farmd_task_output_bytes_total{kind=\"" << kv.first << "\"} " << kv.second << "\n";
+    }
     m << "# TYPE farmd_task_cpu_seconds_total counter\n";
     for (const auto& kv : cpu_user_) m << "farmd_task_cpu_seconds_total{kind=\"" << kv.first << "\",mode=\"user\"} " << kv.second << "\n";
     for (const auto& kv : cpu_sys_) m << "farmd_task_cpu_seconds_total{kind=\"" << kv.first << "\",mode=\"system\"} " << kv.second << "\n";
@@ -1015,6 +1052,7 @@ void Farm::waiter_inner(const TaskPtr& t, const std::shared_ptr<Runtime>& rt) {
     Json u = Json::object();
     u["cpu_user"] = ru.ru_utime.tv_sec + ru.ru_utime.tv_usec / 1e6; u["cpu_sys"] = ru.ru_stime.tv_sec + ru.ru_stime.tv_usec / 1e6;
     u["maxrss_kb"] = static_cast<long long>(ru.ru_maxrss); u["wall_seconds"] = mono() - t0; u["disk_bytes"] = task_disk(d);
+    u["io_read_blocks"] = static_cast<long long>(ru.ru_inblock); u["io_write_blocks"] = static_cast<long long>(ru.ru_oublock);
     t->usage = u;
   }
   if (rt->stopping) {

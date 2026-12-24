@@ -73,6 +73,7 @@ class Farm {
   Client unix_client(long uid) const;
   bool may_run(const Client& c, const std::string& kind) const;
   Json status();
+  Json storage();
   Json drain(bool on);
   bool ready(Json* body);
   std::string metrics();
@@ -146,6 +147,10 @@ class Farm {
   std::map<std::string, Hist> run_hist_, wait_hist_;           // by kind
   std::map<std::string, long long> finished_total_;            // "kind|state"
   std::map<std::string, double> cpu_user_, cpu_sys_;           // by kind
+  std::map<std::string, long long> io_read_bytes_, io_write_bytes_, out_bytes_;   // by kind: block I/O of finished tasks (512-byte blocks), bytes a task left in its dir
+  long long state_bytes_ = 0; double state_at_ = -1e9;          // size of the task store, re-measured at most every 60 s
+  std::mutex state_mu_;
+  long long state_size();
   std::set<std::string> accounted_;
   long long lease_expired_total_ = 0, adopted_total_ = 0, lost_total_ = 0;
   void account(const TaskPtr& t);
