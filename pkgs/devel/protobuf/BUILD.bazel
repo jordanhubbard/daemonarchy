@@ -34,6 +34,12 @@ mkdir "$W/b"
 cmake -S . -B "$W/b" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -Dprotobuf_ABSL_PROVIDER=package -Dprotobuf_JSONCPP_PROVIDER=package -Dprotobuf_ABSOLUTE_TEST_PLUGIN_PATH=ON -Dprotobuf_ALLOW_CCACHE=ON -Dprotobuf_BUILD_LIBPROTOC=ON -Dprotobuf_BUILD_LIBUPB=ON -Dprotobuf_BUILD_PROTOBUF_BINARIES=ON -Dprotobuf_BUILD_PROTOC_BINARIES=ON -Dprotobuf_BUILD_SHARED_LIBS=ON -Dprotobuf_INSTALL=ON -Dprotobuf_USE_EXTERNAL_GTEST=ON -Dprotobuf_VERBOSE=ON -Dprotobuf_WITH_ZLIB=ON -Dutf8_range_ENABLE_INSTALL=ON -Dprotobuf_BUILD_CONFORMANCE=OFF -Dprotobuf_BUILD_EXAMPLES=OFF -Dprotobuf_BUILD_EXAMPLES_MULTITEST=OFF -Dprotobuf_BUILD_TESTS=OFF -Dprotobuf_DISABLE_RTTI=OFF -Dprotobuf_INSTALL_EXAMPLES=OFF -Dprotobuf_INSTALL_TESTS=OFF -Dprotobuf_MODULE_COMPATIBLE=OFF -Dprotobuf_MSVC_STATIC_RUNTIME=OFF -Dprotobuf_REMOVE_INSTALLED_HEADERS=OFF -Dprotobuf_USE_UNITY_BUILD=OFF >cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
 cmake --build "$W/b" -j"${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }
 DESTDIR="$OUT" cmake --install "$W/b" >install.log 2>&1 || { tail -40 install.log; exit 1; }
+if command -v patchelf >/dev/null 2>&1; then
+  find "$OUT" -type f \\( -perm -u+x -o -name "*.so*" \\) | while read -r f; do
+    rp="$(patchelf --print-rpath "$f" 2>/dev/null || true)"
+    case "$rp" in *bazel-out/*) new="$(printf "%s" "$rp" | tr ":" "\\n" | grep -v "bazel-out/" | paste -sd: - || true)"; chmod u+w "$f"; if [ -n "$new" ]; then patchelf --set-rpath "$new" "$f"; else patchelf --remove-rpath "$f"; fi ;; esac
+  done
+fi
 find "$OUT" -type d -empty -delete 2>/dev/null || true
 if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi
 if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi
