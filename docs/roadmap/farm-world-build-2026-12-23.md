@@ -312,3 +312,27 @@ scrapes of the four workers and the cache over run 10 (`~/.local/share/farm-o13y
 
 Not in these runs: `cxw`, `cxw2` and `lyf` (their host paths were down or flapping all day), and a pass on the arm64 workers beyond `yowza`. The `farm.py` failover and the rolling restarts are in the sections above.
 
+## Runs 11 and 12: a world build with rolling restarts and a failover during it (2026-12-24)
+
+Commit `a7b50c61f0cc` (a `main` commit), `topup`, `--farmd-only`, the Bazel cache with its S3 tier on, the o13y scraper recording the five workers and the cache every 15 to 20 seconds
+(`~/.local/share/farm-o13y/world11-*`, `world12-*`). Workers: `msibsd`, `macdaemon`, `freebsd` (amd64), `yowza`, `lyf` (aarch64). `cxw` and `cxw2` are not in these runs: their host
+(`CXWWHGGJX0`, load average 40 to 57) dropped off the network again and I cannot restart it from here. The `lyf` VM had wedged (its kernel killed Java under memory pressure and the Mac's disk
+is 100% full); it was restarted on its host with the same QEMU command line and rejoined.
+
+**Run 11** (restarts during the build): all five shares exit 0, 460 s of wall time.
+
+**Run 12** (restarts and a failover during the build): all five shares exit 0, 719 s. One minute in, the ssh path to `freebsd` (the long share) was cut; the driver logged
+`lost: amd64-freebsd unreachable for 60 s; its share goes to amd64-macdaemon now`, and `macdaemon` ran that share as a second farmd task (607 s, exit 0, 85% remote hits), reported as
+`reassigned: {amd64-freebsd: amd64-macdaemon}`. Meanwhile every other farmd was restarted one at a time with a config edit (`farmd-tune.py`):
+
+| worker | running before | running after | restart (s) | adopted | lost |
+|---|---|---|---|---|---|
+| `macdaemon` | 1 | 1 | 4 | 1 | 0 |
+| `yowza` | 1 | 1 | 4 | 1 | 0 |
+| `lyf` | 1 | 1 | 3 | 1 | 0 |
+| `msibsd` | 0 | 0 | 10 | 0 | 0 |
+
+Every task that was running when its farmd restarted was adopted by the new process, none was lost. In run 11 `macdaemon` and `freebsd` were restarted with a task each under the same rule.
+
+Note on the test: a first cut of `lyf` in run 11 found nothing to fail over (its share had already finished); the victim has to hold a long share, which here is `freebsd`'s.
+
