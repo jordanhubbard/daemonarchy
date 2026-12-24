@@ -1,5 +1,5 @@
 # /etc/cron.d/fleet-reboot  (replaces the bare "0 3 * * 3,6 root /sbin/reboot")
-# Twice-weekly maintenance reboot that waits for agents and farmd jobs. Tries every 15 minutes from 03:00; scripts/fleet/safe-reboot.py
+# Twice-weekly maintenance reboot that waits for agents and farmd jobs. Tries every 15 minutes from 03:00; `farmctl safe-reboot`
 # defers while an agent session or a worker job is active and reboots anyway after MAX_DEFER_MINUTES (default 360, so by 09:00).
-# The script is installed to /usr/local/sbin/fleet-safe-reboot; settings live in /etc/fleet-safe-reboot.conf.
-*/15 3-8 * * 3,6 root /usr/local/sbin/fleet-safe-reboot
+# farmctl is the C++ client (system/farmd-cpp); settings live in /etc/fleet-safe-reboot.conf (see safe_reboot.hpp).
+*/15 3-8 * * 3,6 root /usr/local/bin/farmctl safe-reboot

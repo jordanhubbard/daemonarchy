@@ -5,7 +5,7 @@
 # REQUIRE: NETWORKING
 # KEYWORD: shutdown
 #
-# rc.conf (set by scripts/fleet/farmd-rc-install.py):
+# rc.conf (set by farmctl fleet rc-install):
 #   farmd_enable="YES"   farmd_user="jkh"   farmd_dir="/home/jkh/farmd"   farmd_config="/home/jkh/farmd/etc/farmd.json"
 # farmd_dir holds bin/farmd and bin/farmd-run; the config and state are the user's, so a task survives a restart of the
 # service (farmd re-adopts running tasks by pid and start time).
