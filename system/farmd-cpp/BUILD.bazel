@@ -373,6 +373,12 @@ cc_test(
 cc_test(
     name = "farm_env_test",
     srcs = ["farm_env_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
 cc_test(
     name = "fleet_ops_test",
     srcs = ["fleet_ops_test.cpp", "testing.hpp", "testutil.hpp"],
