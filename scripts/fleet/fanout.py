@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-INFRA = re.compile(r"Server terminated abruptly|No such file or directory|Connection refused|Connection timed out|Disc quota|out of swap|unreachable|Broken pipe")
+INFRA = re.compile(r"Server terminated abruptly|No such file or directory|Connection refused|Connection timed out|Disc quota|out of swap|unreachable|Broken pipe|Unknown host|Error accessing registry|Temporary failure in name resolution|Could not resolve host|still trying to connect to local Bazel server")
 
 
 def load_farm():
