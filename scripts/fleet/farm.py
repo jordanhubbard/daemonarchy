@@ -63,10 +63,51 @@ def resolve_commit(ref):
                           capture_output=True, text=True, check=True).stdout.strip()
 
 
+def local_commit(ref):
+    r = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "-q", ref + "^{commit}"], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def changed_files(a, b):
+    r = subprocess.run(["git", "-C", str(ROOT), "diff", "--name-only", "--no-renames", a, b], capture_output=True, text=True)
+    return len(r.stdout.split("\n")) if r.returncode == 0 else 1 << 30
+
+
+def pick_base(have, commit, limit=6):
+    """The tree already on the worker that differs least from `commit` (by changed files): [(dir name, full commit)] -> full commit or "".
+    Trees are named by the first 12 characters of their commit, newest first."""
+    best, best_n = "", 1 << 30
+    for name in have[:limit]:
+        full = local_commit(name)
+        if not full or full == commit:
+            continue
+        n = changed_files(full, commit)
+        if n < best_n:
+            best, best_n = full, n
+    return best
+
+
 def sync_one(cfg, worker, commit):
+    """Put the tree of `commit` on the worker.  The first time it is a full git archive over ssh; after that a copy of the closest tree the
+    worker already has plus the diff between the two commits (a few files, not the whole multi-gigabyte tree).  Falls back to the full
+    archive if the diff cannot be applied."""
     tree, _ = dirs(cfg, worker, commit)
     if rsh(worker, 'test -f %s/.synced' % tree, check=False).returncode == 0:
         return "present"
+    base_dir = tree.rsplit("/", 1)[0]
+    listing = rsh(worker, 'cd %s 2>/dev/null && for d in $(ls -1t); do [ -f $d/.synced ] && echo $d; done' % base_dir, check=False).stdout.split()
+    base = pick_base(listing, commit) if cfg.get("incremental_sync", True) else ""
+    if base:
+        diff = subprocess.run(["git", "-C", str(ROOT), "diff", "--binary", "--full-index", "--no-renames", base, commit], capture_output=True)
+        script = ("set -e; rm -rf {t}.partial; cp -R {b}/. {t}.partial 2>/dev/null || { mkdir -p {t}.partial && cp -R {b}/ {t}.partial/; }; rm -f {t}.partial/.synced; "
+                  "cd {t}.partial && git apply --whitespace=nowarn --binary - && cd .. && rm -rf {t} && mv {t}.partial {t} && touch {t}/.synced").format(
+                      t=tree, b="%s/%s" % (base_dir, base[:12]))
+        cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote(script)]
+        r = subprocess.run(cmd, input=diff.stdout, capture_output=True)
+        if r.returncode == 0:
+            return "incremental from %s (%d bytes of diff)" % (base[:12], len(diff.stdout))
+        print("%s: incremental sync from %s failed (%s); sending the whole tree" % (worker["name"], base[:12], r.stderr.decode(errors="replace").strip()[-200:]), file=sys.stderr)
+        rsh(worker, "rm -rf %s.partial" % tree, check=False)
     rsh(worker, "mkdir -p %s" % tree)
     arc = subprocess.Popen(["git", "-C", str(ROOT), "archive", commit], stdout=subprocess.PIPE)
     cmd = list(worker["ssh"]) + ["sh -c " + shlex.quote("tar -x -C %s && touch %s/.synced" % (tree, tree))]

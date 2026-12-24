@@ -113,6 +113,19 @@ class FarmTests(unittest.TestCase):
             _, script = farm.run_script(cfg, w, "c" * 40, "r", ["//x:t"], "topup")
             self.assertIn(want, script)
 
+    def test_incremental_sync_picks_the_closest_tree_the_worker_has(self):
+        known = {"aaaaaaaaaaaa": "a" * 40, "bbbbbbbbbbbb": "b" * 40, "cccccccccccc": "c" * 40}
+        sizes = {("a" * 40, "n" * 40): 900, ("b" * 40, "n" * 40): 3, ("c" * 40, "n" * 40): 50}
+        orig = farm.local_commit, farm.changed_files
+        farm.local_commit = lambda ref: known.get(ref, "")
+        farm.changed_files = lambda a, b: sizes[(a, b)]
+        try:
+            self.assertEqual(farm.pick_base(["aaaaaaaaaaaa", "bbbbbbbbbbbb", "cccccccccccc", "dddddddddddd"], "n" * 40), "b" * 40)
+            self.assertEqual(farm.pick_base(["dddddddddddd"], "n" * 40), "")   # a tree this checkout does not know cannot be diffed
+            self.assertEqual(farm.pick_base([], "n" * 40), "")
+        finally:
+            farm.local_commit, farm.changed_files = orig
+
     def test_dirs_expand_home(self):
         tree, out = farm.dirs({}, {"name": "a"}, "0123456789abcdef")
         self.assertEqual((tree, out), ("$HOME/bz/farm/0123456789ab", "$HOME/bz/farm-out"))
