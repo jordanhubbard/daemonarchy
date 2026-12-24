@@ -135,6 +135,42 @@ bool disk_io(long long* read_bytes, long long* write_bytes) {
 #endif
 }
 
+// Cumulative seconds each disk has had I/O in flight: FreeBSD devstat busy_time, Linux /proc/diskstats io_ticks (ms).  The caller turns two samples into
+// a busy fraction per disk; the busiest disk is the pressure.  False when the host offers neither.
+bool disk_busy(std::vector<double>* busy_seconds) {
+  busy_seconds->clear();
+#ifdef __FreeBSD__
+  size_t n = 0;
+  if (sysctlbyname("kern.devstat.all", nullptr, &n, nullptr, 0) != 0 || n < sizeof(long)) return false;
+  std::string buf(n + 4096, '\0');
+  n = buf.size();
+  if (sysctlbyname("kern.devstat.all", &buf[0], &n, nullptr, 0) != 0 || n < sizeof(long)) return false;
+  const size_t cnt = (n - sizeof(long)) / sizeof(struct devstat);
+  const struct devstat* d = reinterpret_cast<const struct devstat*>(buf.data() + sizeof(long));
+  for (size_t i = 0; i < cnt; ++i) {
+    if ((d[i].device_type & DEVSTAT_TYPE_MASK) != DEVSTAT_TYPE_DIRECT) continue;
+    busy_seconds->push_back(static_cast<double>(d[i].busy_time.sec) + static_cast<double>(d[i].busy_time.frac) / 18446744073709551616.0);
+  }
+  return true;
+#elif defined(__linux__)
+  std::ifstream f("/proc/diskstats");
+  if (!f) return false;
+  static const std::regex whole("^(sd[a-z]+|vd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$");
+  std::string line;
+  while (std::getline(f, line)) {
+    std::istringstream ss(line);
+    long maj, mnr; std::string name; long long v[11] = {0};
+    if (!(ss >> maj >> mnr >> name)) continue;
+    for (int i = 0; i < 11; ++i) ss >> v[i];
+    if (!std::regex_match(name, whole)) continue;
+    busy_seconds->push_back(static_cast<double>(v[9]) / 1000.0);   // io_ticks: ms the disk had I/O in flight
+  }
+  return true;
+#else
+  return false;
+#endif
+}
+
 bool disk_info(const std::string& path, long long* total, long long* avail) {
   struct statvfs s;
   if (statvfs(path.c_str(), &s) != 0) return false;
@@ -299,8 +335,22 @@ Util Resources::sample() {
   u.cpu = std::clamp(cpu_, 0.0, 1.0);
   if (mem_info(&mt, &ma) && mt) u.mem = std::clamp(1.0 - static_cast<double>(ma) / static_cast<double>(mt), 0.0, 1.0);
   if (disk_info(root_, &dt, &df) && dt) u.disk = std::clamp(1.0 - static_cast<double>(df) / static_cast<double>(dt), 0.0, 1.0);
+  {  // disk I/O pressure: the fraction of the last window the busiest disk had I/O in flight
+    std::vector<double> busy;
+    if (disk_busy(&busy)) {
+      if (prev_busy_s_.size() == busy.size() && now - prev_io_t_ >= 1.0) {
+        double worst = 0;
+        for (size_t i = 0; i < busy.size(); ++i) worst = std::max(worst, (busy[i] - prev_busy_s_[i]) / (now - prev_io_t_));
+        io_ = std::clamp(worst, 0.0, 1.0);
+        prev_busy_s_ = busy; prev_io_t_ = now;
+      } else if (prev_busy_s_.size() != busy.size()) {
+        prev_busy_s_ = busy; prev_io_t_ = now;
+      }
+    }
+    u.io = io_;
+  }
   u.max = 0;
-  for (const auto& m : metrics_) u.max = std::max(u.max, m == "cpu" ? u.cpu : m == "mem" ? u.mem : u.disk);
+  for (const auto& m : metrics_) u.max = std::max(u.max, m == "cpu" ? u.cpu : m == "mem" ? u.mem : m == "io" ? u.io : u.disk);
   last_ = u;
   return u;
 }

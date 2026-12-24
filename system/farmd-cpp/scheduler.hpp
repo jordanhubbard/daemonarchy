@@ -14,6 +14,7 @@ namespace farmd {
 struct SchedConfig {
   double run = 0.80, reject = 0.95;
   int max_backlog = 64, max_running = 4, retry_after = 30;
+  double backlog_ratio = 0;   // refuse work once queued tasks reach this many per running task; 0: the number of CPUs the node measures
   double start_settle = 0;
 };
 
@@ -41,6 +42,8 @@ class Scheduler {
   void add_running(const TaskPtr& t);
   void add_queued(const TaskPtr& t);  // restart recovery: no admission checks
   std::string accepting();  // run | backlog | reject
+  double ratio_limit() const;   // queued tasks per running task this node accepts before refusing more
+  bool ratio_full() const;
   void set_draining(bool d);
   bool draining();
   std::vector<TaskPtr> queue();

@@ -14,7 +14,8 @@ struct HostTotals { int cpus = 1; long long mem_total = 0, disk_total = 0, disk_
 bool cpu_times(unsigned long long* busy, unsigned long long* total);
 bool mem_info(long long* total, long long* avail);
 bool disk_info(const std::string& path, long long* total, long long* avail);
-bool disk_io(long long* read_bytes, long long* write_bytes);   // bytes the host disks have read and written since boot
+bool disk_io(long long* read_bytes, long long* write_bytes);
+bool disk_busy(std::vector<double>* busy_seconds);               // per disk, cumulative seconds spent with I/O in flight (same order every call)   // bytes the host disks have read and written since boot
 long long tree_size(const std::string& path);                 // bytes below path; symlinks are never followed
 long long group_rss(int pgid);                                // bytes resident in a process group (0 if none)
 bool proc_alive(int pid);                                     // exists and is not a zombie
@@ -25,7 +26,7 @@ bool proc_start_matches(int pid, const std::string& recorded);                  
 
 class Resources {
  public:
-  Resources(std::string work_root, std::vector<std::string> metrics = {"cpu", "mem", "disk"});
+  Resources(std::string work_root, std::vector<std::string> metrics = {"cpu", "mem", "disk", "io"});
   Util sample();       // call about once per tick
   Util utilization();  // last sample
   HostTotals totals();
@@ -36,6 +37,8 @@ class Resources {
   std::mutex mu_;
   unsigned long long prev_busy_ = 0, prev_total_ = 0;
   double prev_t_ = 0, cpu_ = 0;
+  std::vector<double> prev_busy_s_;
+  double prev_io_t_ = 0, io_ = 0;
   Util last_;
 };
 

@@ -24,6 +24,16 @@ bool Scheduler::would_run(double u) const {
   return queue_.empty() && u < cfg_.run && static_cast<int>(running_.size()) < cfg_.max_running;
 }
 
+// The node's own sense of capacity: queued tasks per running task it will take before it says no.  A node that measures more CPUs takes a deeper queue.
+double Scheduler::ratio_limit() const {
+  if (cfg_.backlog_ratio > 0) return cfg_.backlog_ratio;
+  return totals_ ? std::max(1, totals_().cpus) : 4;
+}
+
+bool Scheduler::ratio_full() const {
+  return static_cast<double>(queue_.size()) >= ratio_limit() * static_cast<double>(std::max<size_t>(1, running_.size()));
+}
+
 std::optional<Rejection> Scheduler::admit(const TaskPtr& t) {
   std::lock_guard<std::recursive_mutex> g(mu_);
   Util u = util_();
@@ -33,6 +43,9 @@ std::optional<Rejection> Scheduler::admit(const TaskPtr& t) {
   if (u.max >= cfg_.reject) { r.code = "overloaded"; r.status = 503; r.reason = "utilization >= reject threshold"; return r; }
   if (static_cast<int>(queue_.size()) >= cfg_.max_backlog && !would_run(u.max)) {
     r.code = "backlog_full"; r.status = 429; r.reason = "backlog is full"; return r;
+  }
+  if (ratio_full() && !would_run(u.max)) {
+    r.code = "backlog_full"; r.status = 429; r.reason = "queued tasks reached this node's capacity per running task"; return r;
   }
   queue_.push_back(t);
   sort();
@@ -93,6 +106,7 @@ std::string Scheduler::accepting() {
   double u = util_().max;
   if (draining_ || u >= cfg_.reject) return "reject";
   if (static_cast<int>(queue_.size()) >= cfg_.max_backlog && !would_run(u)) return "reject";
+  if (ratio_full() && !would_run(u)) return "reject";
   if (u < cfg_.run && static_cast<int>(running_.size()) < cfg_.max_running && queue_.empty()) return "run";
   return "backlog";
 }
