@@ -1,0 +1,176 @@
+/*
+ * Daemonarchy 1.7 Linux Binary Driver Loader KBI (kbi_loader, MONO-001).
+ *
+ * Loads, verifies, relocates, W^X-protects, and executes pre-compiled Linux
+ * 6.12 LTS relocatable ELF64 kernel modules (.ko) across EM_AARCH64 and
+ * EM_X86_64, bridging AArch64 x18 / SP_EL0 / TPIDR_EL1 ABI differences and
+ * resolving symbols against explicit KBI trampolines plus inter-module
+ * __ksymtab / __ksymtab_gpl exports.
+ */
+#ifndef DAEMONARCHY_LINUXDRV_LOADER_H
+#define DAEMONARCHY_LINUXDRV_LOADER_H
+
+#ifdef _KERNEL
+#include <sys/types.h>
+#else
+#include <stddef.h>
+#include <stdint.h>
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define DAEMONARCHY_LINUXDRV_LOADER_KBI_VERSION 1
+
+/* ELF64 machine constants supported by the loader. */
+#define LINUXDRV_EM_X86_64  62
+#define LINUXDRV_EM_AARCH64 183
+
+/* Loader flags (aligned with Linux MODULE_INIT_* plus Daemonarchy flags). */
+#define LINUXDRV_INIT_IGNORE_MODVERSIONS (1U << 0)
+#define LINUXDRV_INIT_IGNORE_VERMAGIC    (1U << 1)
+#define LINUXDRV_INIT_COMPRESSED_FILE    (1U << 2)
+#define LINUXDRV_LOAD_DRY_RUN            (1U << 16)
+
+/* Negative Linux-style error codes returned by loader APIs. */
+#define LINUXDRV_OK          0
+#define LINUXDRV_ERR_PERM   (-1)
+#define LINUXDRV_ERR_NOENT  (-2)
+#define LINUXDRV_ERR_IO     (-5)
+#define LINUXDRV_ERR_NOEXEC (-8)
+#define LINUXDRV_ERR_NOMEM  (-12)
+#define LINUXDRV_ERR_BUSY   (-16)
+#define LINUXDRV_ERR_EXIST  (-17)
+#define LINUXDRV_ERR_NODEV  (-19)
+#define LINUXDRV_ERR_INVAL  (-22)
+#define LINUXDRV_ERR_RANGE  (-34)
+#define LINUXDRV_ERR_NOSYS  (-38)
+
+#define LINUXDRV_MAX_ALIASES        32
+#define LINUXDRV_MAX_SECTIONS       96
+#define LINUXDRV_MAX_EXPORTS       256
+#define LINUXDRV_SHA256_HEX_LEN     65
+
+enum linuxdrv_module_state {
+    LINUXDRV_MOD_UNLOADED = 0,
+    LINUXDRV_MOD_RELOCATED = 1,
+    LINUXDRV_MOD_LIVE = 2,
+    LINUXDRV_MOD_UNLOADING = 3,
+};
+
+struct linuxdrv_symbol {
+    const char *name;
+    uintptr_t addr;
+    uint32_t crc;
+    uint8_t is_func;
+    uint8_t is_gpl;
+    uint16_t data_size;
+};
+
+struct linuxdrv_modinfo {
+    char name[64];
+    char version[64];
+    char license[64];
+    char vermagic[128];
+    char depends[256];
+    char srcversion[64];
+    char description[160];
+    char aliases[LINUXDRV_MAX_ALIASES][128];
+    uint32_t alias_count;
+    uint32_t page_shift;      /* 12 (4K), 14 (16K), or 16 (64K) */
+    uint8_t is_smp;
+    uint8_t is_preempt;
+    uint8_t has_modversions;
+    uint8_t is_gpl_compatible;
+};
+
+struct linuxdrv_loader_ctx;
+
+struct linuxdrv_loaded_module {
+    struct linuxdrv_loader_ctx *ctx;
+    struct linuxdrv_modinfo modinfo;
+    uint16_t e_machine;
+    uint16_t state;
+    uint32_t refcount;
+
+    char sha256_hex[LINUXDRV_SHA256_HEX_LEN];
+
+    /* Contiguous W^X arena layout: [RX text+plt] [RO rodata] [RW data+bss+shims] */
+    uint8_t *arena_base;
+    size_t arena_size;
+    uint8_t *exec_base;
+    size_t exec_size;
+    uint8_t *ro_base;
+    size_t ro_size;
+    uint8_t *rw_base;
+    size_t rw_size;
+
+    void *this_module;
+    size_t this_module_size;
+    int (*init_fn)(void);
+    void (*exit_fn)(void);
+    void *aarch64_task_shim;
+
+    uint32_t reloc_count;
+    uint32_t plt_count;
+    uint32_t data_mirror_count;
+    uint32_t sysreg_patch_count;
+    uint32_t unresolved_count;
+    char first_unresolved[96];
+
+    struct linuxdrv_symbol exports[LINUXDRV_MAX_EXPORTS];
+    uint32_t export_count;
+
+    struct linuxdrv_loaded_module *next;
+};
+
+struct linuxdrv_loader_ctx *linuxdrv_loader_ctx_create(uint32_t target_page_shift);
+void linuxdrv_loader_ctx_destroy(struct linuxdrv_loader_ctx *ctx);
+
+void linuxdrv_loader_set_allow_unsigned(struct linuxdrv_loader_ctx *ctx, int allow);
+int linuxdrv_loader_get_allow_unsigned(const struct linuxdrv_loader_ctx *ctx);
+int linuxdrv_loader_allow_sha256(struct linuxdrv_loader_ctx *ctx, const char *sha256_hex);
+int linuxdrv_loader_is_sha256_allowed(const struct linuxdrv_loader_ctx *ctx,
+                                      const char *sha256_hex);
+
+int linuxdrv_loader_register_symbols(struct linuxdrv_loader_ctx *ctx,
+                                     const struct linuxdrv_symbol *syms,
+                                     size_t count);
+const struct linuxdrv_symbol *linuxdrv_loader_lookup_symbol(
+    const struct linuxdrv_loader_ctx *ctx, const char *name);
+uintptr_t linuxdrv_module_find_symbol(const struct linuxdrv_loaded_module *mod,
+                                      const char *name);
+
+int linuxdrv_elf_load_buffer(struct linuxdrv_loader_ctx *ctx,
+                             const void *elf_bytes,
+                             size_t elf_len,
+                             const char *uargs,
+                             uint32_t flags,
+                             struct linuxdrv_loaded_module **out_mod);
+
+int linuxdrv_module_init_run(struct linuxdrv_loaded_module *mod);
+void linuxdrv_module_exit_run(struct linuxdrv_loaded_module *mod);
+int linuxdrv_module_unload(struct linuxdrv_loaded_module *mod);
+struct linuxdrv_loaded_module *linuxdrv_loader_find_module(
+    const struct linuxdrv_loader_ctx *ctx, const char *name);
+uint32_t linuxdrv_loader_module_count(const struct linuxdrv_loader_ctx *ctx);
+
+/*
+ * Architecture-safe inbound call gates into relocated Linux .ko functions.
+ * On AArch64, Linux .ko code treats x18 as a caller-saved scratch register,
+ * whereas FreeBSD arm64 (-ffixed-x18) and Darwin arm64 reserve x18.
+ */
+uintptr_t linuxdrv_call0(const void *fn);
+uintptr_t linuxdrv_call1(const void *fn, uintptr_t a0);
+uintptr_t linuxdrv_call2(const void *fn, uintptr_t a0, uintptr_t a1);
+uintptr_t linuxdrv_call3(const void *fn, uintptr_t a0, uintptr_t a1, uintptr_t a2);
+
+uint16_t linuxdrv_host_elf_machine(void);
+void linuxdrv_sha256_hex(const void *data, size_t len, char out_hex[LINUXDRV_SHA256_HEX_LEN]);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* DAEMONARCHY_LINUXDRV_LOADER_H */

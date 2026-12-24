@@ -2,6 +2,17 @@ load("//build/rules:kbi.bzl", "kernel_kbi")
 
 package(default_visibility = ["//visibility:public"])
 
+exports_files([
+    "include/linuxdrv_kbi.h",
+    "include/linuxdrv_core.h",
+    "include/linuxdrv_pci.h",
+    "include/linuxdrv_platform_of.h",
+    "include/linuxdrv_drm.h",
+    "include/linuxdrv_net80211.h",
+    "include/linuxdrv_loader.h",
+    "include/linuxdrv_videocore.h",
+])
+
 # Aggregate Linux driver KBI contract (pins every facet header and master manifest).
 kernel_kbi(
     name = "kbi",
@@ -12,6 +23,8 @@ kernel_kbi(
         "include/linuxdrv_platform_of.h",
         "include/linuxdrv_drm.h",
         "include/linuxdrv_net80211.h",
+        "include/linuxdrv_loader.h",
+        "include/linuxdrv_videocore.h",
     ],
     kind = "linuxdrv",
     symbols = "kbi.symbols",
@@ -63,4 +76,17 @@ kernel_kbi(
     ],
     kind = "linuxdrv",
     symbols = "kbi_net80211.symbols",
+)
+
+kernel_kbi(
+    name = "kbi_loader",
+    headers = [
+        "include/linuxdrv_core.h",
+        "include/linuxdrv_platform_of.h",
+        "include/linuxdrv_drm.h",
+        "include/linuxdrv_loader.h",
+        "include/linuxdrv_videocore.h",
+    ],
+    kind = "linuxdrv",
+    symbols = "kbi_loader.symbols",
 )

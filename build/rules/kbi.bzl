@@ -106,6 +106,7 @@ def _kmod_pkg_impl(ctx):
             kbi_provides = [],
             modes = [],
             aliases = ctx.attr.aliases,
+            license_perms = ctx.attr.license_perms,
         ),
     ]
 
@@ -121,6 +122,7 @@ _KMOD_ATTRS = {
     "compiled_deps": attr.string_list(),
     "sbom_deps": attr.label_list(providers = [SbomInfo]),
     "aliases": attr.string_list(),
+    "license_perms": attr.string_list(),
 }
 
 kmod_pkg = rule(

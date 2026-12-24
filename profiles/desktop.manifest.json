@@ -230,6 +230,24 @@
           "ref": "port:x11/linux-nvidia-libs"
         }
       ]
+    },
+    {
+      "id": "rpi-videocore",
+      "title": "Raspberry Pi VideoCore graphics",
+      "description": "Linux 6.12 VideoCore KMS and V3D 3D binary drivers (vc4.ko, v3d.ko) loaded via linuxdrv on Pi 4 and Pi 5.",
+      "default": true,
+      "when": "hardware:rpi-videocore",
+      "arch": [
+        "aarch64"
+      ],
+      "roots": [
+        {
+          "ref": "bazel://pkgs/linux-compat/linuxdrv_loader:linuxdrv_loader_nix"
+        },
+        {
+          "ref": "bazel://pkgs/drivers-gpu/rpi-videocore-linux:rpi_videocore_linux_nix"
+        }
+      ]
     }
   ]
 }

@@ -1,3 +1,15 @@
 # Versioned exported symbol contract for //kernel/linuxdrv:kbi (Daemonarchy 1.7)
 linuxdrv_register_module
 linuxdrv_unregister_module
+linuxdrv_loader_ctx_create
+linuxdrv_loader_ctx_destroy
+linuxdrv_loader_set_allow_unsigned
+linuxdrv_loader_allow_sha256
+linuxdrv_loader_register_symbols
+linuxdrv_loader_lookup_symbol
+linuxdrv_elf_load_buffer
+linuxdrv_module_init_run
+linuxdrv_module_exit_run
+linuxdrv_module_unload
+linuxdrv_videocore_register_kbi
+linuxdrv_videocore_allow_rpi612_digests

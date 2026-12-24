@@ -27,6 +27,35 @@ The board-specific details are in [Raspberry Pi 4 boot firmware](#raspberry-pi-4
 [Raspberry Pi 5 image](#raspberry-pi-5-image). The generic image also installs in QEMU under UEFI. The NVIDIA RTX
 Spark has not been tried with 1.6.1 ([application note](application-note-rtx-spark.md)).
 
+## Planned for 1.7: VideoCore binary driver path (Raspberry Pi 4 and Raspberry Pi 5)
+
+To replace the slow CPU `llvmpipe` path on Raspberry Pi 4 (BCM2711, VideoCore VI / V3D 4.2) and Raspberry Pi 5
+(BCM2712, VideoCore VII / V3D 7.1), the planned Daemonarchy 1.7 release makes the two upstream Raspberry Pi Linux
+VideoCore kernel modules (`v3d.ko` and `vc4.ko`) the first drivers loaded and executed by the in-kernel Linux binary
+`.ko` loader ([specification](roadmap/linux-driver-loader-spec.md)):
+
+- **Pinned binary drivers (`//pkgs/drivers-gpu/rpi-videocore-linux`):** Extracts unmodified `v3d.ko`, `vc4.ko`,
+  `drm_shmem_helper.ko`, and `drm_dma_helper.ko` from the SHA-256-pinned `linux-image-6.12.96+rpt-rpi-v8` (`arm64`,
+  4 KiB pages) package (`SOURCE.json` + `build/fetch/source_refs.json`) and packages them via `kmod_linux_pkg` +
+  `nix_pkg` (`rpi_videocore_linux_nix`). The `-rpt-rpi-v8` build supports **both** BCM2711 (Pi 4) and BCM2712 (Pi 5)
+  with 4 KiB pages matching FreeBSD `arm64`; the loader rejects `-rpt-rpi-2712` (`16k_pages`) `.ko` modules at load
+  time (`LINUXDRV_ERR_NOEXEC`).
+- **Kernel loader & syscall boundary (`//pkgs/kernel/linuxdrv/loader`, `//pkgs/linux-compat/linuxdrv_loader`,
+  `//pkgs/kernel/linuxabi`):** Implements W^X ELF64 `ET_REL` relocation, AArch64 `x18` (`pcpu`) and `sp_el0` /
+  `tpidr_el1` system-register isolation, fail-closed SHA-256 digest verification, `__ksymtab_gpl` inter-module symbol
+  chaining, and `linux_init_module` / `linux_finit_module` / `linux_delete_module` (`PRIV_KLD_LOAD`).
+- **Userspace Mesa & profile wiring (`//pkgs/graphics/mesa`, `profiles/desktop.manifest.json`):** Enables Gallium
+  `vc4,v3d` (with automatic `kmsro` split render/scanout) on `aarch64` so Hyprland (`CHyprGLRenderer`) and Aquamarine
+  render hardware GLES3 on `/dev/dri/renderD128` (`v3d`) and scan out on `/dev/dri/card0` (`vc4`), and adds the
+  `rpi-videocore` hardware component (`when: hardware:rpi-videocore`) to the desktop manifest.
+- **Verification status:** `bazel test //pkgs/kernel/linuxdrv/...` (`linuxdrv_elf_loader_test` and
+  `rpi_videocore_binary_test`) verifies fail-closed SHA-256 & `16k_pages` gates, full relocation of all four upstream
+  `.ko` modules (2,394 relocations in `v3d.ko`, 8,256 in `vc4.ko`, 0 unresolved symbols), and live AArch64 execution of
+  `v3d.ko` (`init_module`, BCM2711 V3D 4.2 & BCM2712 V3D 7.1 + SMS `probe`, `DRM_IOCTL_V3D_GET_PARAM`, `remove`,
+  `cleanup_module`) and `vc4.ko` (`vc4_drm_register` / `vc4_drm_unregister` across all 9 component sub-drivers +
+  `vc4-drm` master). **Not yet verified:** physical bare-metal boot, UEFI/DTB device handoff, and HDMI desktop output on
+  Raspberry Pi 4 and Raspberry Pi 5 hardware.
+
 ## Status in 1.5.0: a community-validation image (history)
 
 <!-- release-sync: history -->
