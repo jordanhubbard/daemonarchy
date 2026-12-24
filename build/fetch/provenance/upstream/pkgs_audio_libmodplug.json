@@ -6,6 +6,6 @@
  "package": "//pkgs/audio/libmodplug",
  "tarball_sha256": "d489a13cc863180b0f8209ad7b69d4413df454858d6f4ce94a03669213dc56cd",
  "imported_patches": [],
- "result_digest": "60fc5953021cadcdf824bc147578f427b3398a863d6749a5b929fbcacb50dbe8",
+ "result_digest": "9963c1e9918d6207876779b63946d8cdf06c8f56727c7c81204aa671fa1c168d",
  "dropped_build_files": []
 }

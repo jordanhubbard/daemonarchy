@@ -12,5 +12,9 @@
  "dropped_build_files": [
   "cpp/test/gtest/gtest-10-06-21/googletest/test/BUILD.bazel"
  ],
- "result_digest": "fd678042ec8227f18d91bed8f106032da31866fd8bc55b3acc7122cd125568f5"
+ "result_digest": "cfc20fe23ed9ac2aabd6472a06d3194137a1d0725b34d8e695b32a21dba6d9f2",
+ "dropped_files": [
+  ".gitignore",
+  "js/.gitignore"
+ ]
 }

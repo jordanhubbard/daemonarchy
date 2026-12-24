@@ -13,5 +13,8 @@
   "patches/patch-hiredis.h"
  ],
  "dropped_build_files": [],
- "result_digest": "d3ecef4fed708c45fd88709147081cc1d324c7910058895a05c58ed3673641fb"
+ "result_digest": "cc467507fda4bde12d473492e52a1daa76086a91cb0d61f05193bbd5babea962",
+ "dropped_files": [
+  ".gitignore"
+ ]
 }

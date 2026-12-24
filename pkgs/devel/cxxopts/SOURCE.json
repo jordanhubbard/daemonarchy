@@ -13,5 +13,10 @@
   "BUILD.bazel",
   "WORKSPACE"
  ],
- "result_digest": "c7262055265f802d957a7c6c9a168a061a960747cd5c19c88cb0d06e2b510cc6"
+ "result_digest": "d5fb22ff8e83423fc3f9dc8cc7490fc0ba766d8fb4652fd21a4d0a5e54b83f5c",
+ "dropped_files": [
+  ".gitignore",
+  "src/.gitignore",
+  "test/.gitignore"
+ ]
 }

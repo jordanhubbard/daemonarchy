@@ -8,6 +8,6 @@
  "imported_patches": [
   "patches/patch-CMakeLists.txt"
  ],
- "result_digest": "6e7cb8d425f92c41b9b0b4ee2150cdb54cae737bce7d2a3b199c36179800fafc",
+ "result_digest": "a6f9b47351cdce7710ef3e56fae6b6a1d09090d46e5c512e4d60f8ded6254ff3",
  "dropped_build_files": []
 }

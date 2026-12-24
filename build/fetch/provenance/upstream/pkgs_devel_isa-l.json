@@ -8,6 +8,6 @@
  "imported_patches": [
   "patches/patch-aarch64"
  ],
- "result_digest": "c97a9396f24560d8117e7db9a044bbb926188c24bd312ae19800cdb2bbbf19f2",
+ "result_digest": "1f8ddb5425611820569132a08769fbb2c6a47eba5b9084e10449076fa226e721",
  "dropped_build_files": []
 }

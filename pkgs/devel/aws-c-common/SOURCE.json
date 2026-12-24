@@ -13,8 +13,12 @@
   "patches/patch-source_posix_clock.c"
  ],
  "dropped_build_files": [],
- "result_digest": "dd90e32ca507d063b0b789a07d8889c4394b882de2faf1650ec832d55ab926ca",
+ "result_digest": "2f4a65db494f6118b6b6d85c42aaff99d432d87aa10d27b6c28ae7a1aac6403b",
  "dropped_files": [
-  "tests/resources/\u00c5 \u00c9xample.txt"
+  ".gitignore",
+  "AWSCRTAndroidTestRunner/.gitignore",
+  "AWSCRTAndroidTestRunner/app/.gitignore",
+  "tests/resources/\u00c5 \u00c9xample.txt",
+  "verification/cbmc/.gitignore"
  ]
 }

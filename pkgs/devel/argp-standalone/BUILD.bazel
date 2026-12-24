@@ -24,6 +24,7 @@ command -v "$GM" >/dev/null 2>&1 || GM=/usr/local/bin/gmake
 meson setup "$W/b" . --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nodownload --default-library=both >meson.log 2>&1 || { tail -40 meson.log; exit 1; }
 ninja -C "$W/b" -j "${JOBS:-4}" >build.log 2>&1 || { tail -40 build.log; exit 1; }
 DESTDIR="$OUT" meson install -C "$W/b" --no-rebuild >install.log 2>&1 || { tail -40 install.log; exit 1; }
+find "$OUT" -type d -empty -delete 2>/dev/null || true
 if [ -d "$OUT/usr/lib/pkgconfig" ]; then mkdir -p "$OUT/usr/libdata"; mv "$OUT/usr/lib/pkgconfig" "$OUT/usr/libdata/pkgconfig"; fi
 if [ -d "$OUT/usr/local" ]; then echo "installed under /usr/local; the recipe must use /usr" >&2; exit 1; fi
 """,

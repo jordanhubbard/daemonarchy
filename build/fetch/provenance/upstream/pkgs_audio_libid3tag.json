@@ -6,6 +6,6 @@
  "package": "//pkgs/audio/libid3tag",
  "tarball_sha256": "2e9058af51e5f3881c13c55a9790abb9870812cc0f5917b6f3e825c6ae9b9f39",
  "imported_patches": [],
- "result_digest": "5665bb1973b0b1cfbe19798eba7b3c73b40e481a558efddfdeb495f782c10fc8",
+ "result_digest": "050c73fe6dad1db2661f5091f7093ea36e6f2bde0e4e7ee2e1982551e432a770",
  "dropped_build_files": []
 }

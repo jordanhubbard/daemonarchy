@@ -12,5 +12,13 @@
   "patches/patch-Makefile"
  ],
  "dropped_build_files": [],
- "result_digest": "f923f956ca82bc8d767c96b373f2dec7f8aed2b161451feda45aa24439876c5b"
+ "result_digest": "418f094e4552aefa53825b5a1bb0eeb36fa22e0bad97413b3749fe365e366ae3",
+ "dropped_files": [
+  "bindings/java/.gitignore",
+  "bindings/java/capstone/.gitignore",
+  "bindings/powershell/Capstone/Lib/Capstone/.gitignore",
+  "bindings/python/.gitignore",
+  "suite/synctools/.gitignore",
+  "windowsce/.gitignore"
+ ]
 }

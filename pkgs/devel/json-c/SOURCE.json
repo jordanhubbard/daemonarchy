@@ -12,5 +12,8 @@
   "patches/patch-CMakeLists.txt"
  ],
  "dropped_build_files": [],
- "result_digest": "327da8935884b7ac64560a8d30ee872e503c47ee4cee027312c4a8550a594e14"
+ "result_digest": "ed6dbaa9fb098edfd0333dd80a7c76c51c4093b8deb80ae81b4eff2077260ef6",
+ "dropped_files": [
+  ".gitignore"
+ ]
 }

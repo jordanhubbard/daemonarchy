@@ -22,5 +22,8 @@
   "bazel/test/MODULE.bazel",
   "bazel/test/WORKSPACE.bazel"
  ],
- "result_digest": "4fb9b1fea4ac36ab7e92152bef8bcfcc73ededa8977c82d63d779a5e1694ce79"
+ "result_digest": "6009507e135def09b6201a315bd3adfc4c51ef60d89d9170f3a5ca3fdab612a2",
+ "dropped_files": [
+  ".gitignore"
+ ]
 }

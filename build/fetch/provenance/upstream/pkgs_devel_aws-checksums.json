@@ -6,6 +6,6 @@
  "package": "//pkgs/devel/aws-checksums",
  "tarball_sha256": "b24d4896e8406ddff8080037936c86d539929369918265694bedcb887cbe602b",
  "imported_patches": [],
- "result_digest": "cc853d885c22ba04671c46b5440d73d18da706cefb12fc62f2567e3e5965e9e8",
+ "result_digest": "ffb79fd31df782a3a907fbcce3cd0a731188e4364f45e7545686b1eee1c227f6",
  "dropped_build_files": []
 }

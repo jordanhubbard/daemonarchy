@@ -10,7 +10,10 @@
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "e8e332701771634d3d601b59991faada3dcd2adf9674cbb090529d1b36bf4811",
+ "result_digest": "15e915cae2b481931f8101c529bc43326857e0d5cccc60a8cf4152cdceb247f2",
+ "dropped_files": [
+  ".gitignore"
+ ],
  "dropped_symlinks": [
   [
    "tests/raw-entropy/recording_userspace/jitterentropy",

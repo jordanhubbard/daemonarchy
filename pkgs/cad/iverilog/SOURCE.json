@@ -10,5 +10,12 @@
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "53d863b5767dcfb142eb3fec2067765469feed64225e29307709a7372a864970"
+ "result_digest": "5d720e4cb4582d57333e7e885947b0ec11aa63b5353df62ca651dfc3e74c68c6",
+ "dropped_files": [
+  ".gitattributes",
+  ".gitignore",
+  "Documentation/.gitignore",
+  "ivtest/.gitattributes",
+  "ivtest/.gitignore"
+ ]
 }

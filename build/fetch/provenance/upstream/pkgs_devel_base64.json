@@ -6,6 +6,6 @@
  "package": "//pkgs/devel/base64",
  "tarball_sha256": "723a0f9f4cf44cf79e97bcc315ec8f85e52eb104c8882942c3f2fba95acc080d",
  "imported_patches": [],
- "result_digest": "29e49622ecc8ce6e3288797b868b00a80097324327f689d8b197b859ced13eef",
+ "result_digest": "ebbf16bf1ddfc2cd4b647389f5d2199e5167558d8625d88c61f9c3a7b78eba3f",
  "dropped_build_files": []
 }

@@ -10,5 +10,8 @@
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "f494d4c049950865a59d287b002af9f2a98cf9997711def7a12489d36d1a9936"
+ "result_digest": "a47f1f08857a539872ffdecbf481dda32f71e2741c11a3405b69d5c38fc8bcd3",
+ "dropped_files": [
+  ".gitignore"
+ ]
 }

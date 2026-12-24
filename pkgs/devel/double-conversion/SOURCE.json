@@ -14,5 +14,9 @@
   "MODULE.bazel",
   "WORKSPACE"
  ],
- "result_digest": "a94ec4ba9311b53e07d5fbb08b515aadc080648057a9fcfa553a100135c1e6f6"
+ "result_digest": "586953dae856a6f698e1853a17997e499df80be7514bb2bdbb0969d820ced788",
+ "dropped_files": [
+  ".gitignore",
+  "double-conversion/.gitignore"
+ ]
 }

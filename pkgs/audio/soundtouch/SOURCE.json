@@ -12,7 +12,10 @@
   "patches/patch-CMakeLists.txt"
  ],
  "dropped_build_files": [],
- "result_digest": "70f82439f4f8e716265b528a4f0e342750ff1d4292b7aa0dcdf61d11674733f7",
+ "result_digest": "2605b9e6f34e72621984c54b7f0234e62e7d2e4a511d8c5d9ae4049ab755fd23",
+ "dropped_files": [
+  ".gitignore"
+ ],
  "dropped_symlinks": [
   [
    "source/SoundTouchDLL/LazarusTest/libSoundTouchDll.so",

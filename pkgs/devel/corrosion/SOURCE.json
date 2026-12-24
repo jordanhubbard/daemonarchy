@@ -10,5 +10,10 @@
  "patch_strip": 0,
  "patches": [],
  "dropped_build_files": [],
- "result_digest": "cba34ae700016b7348bb3927a638463675bb2a2379c594ffbe73b28fe7ff409f"
+ "result_digest": "b94ef1edd5d4252e01a21628127b02e40b500cbaf319f5c872334868f3ce217d",
+ "dropped_files": [
+  ".gitignore",
+  "doc/.gitignore",
+  "test/gensource/gensource/.gitignore"
+ ]
 }

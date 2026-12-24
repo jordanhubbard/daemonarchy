@@ -6,7 +6,7 @@
  "package": "//pkgs/archivers/lazperf",
  "tarball_sha256": "ddc1219cac345aee53a33b52dde6b28892e85708b848ab6831dc0c9aa795534d",
  "imported_patches": [],
- "result_digest": "fd678042ec8227f18d91bed8f106032da31866fd8bc55b3acc7122cd125568f5",
+ "result_digest": "cfc20fe23ed9ac2aabd6472a06d3194137a1d0725b34d8e695b32a21dba6d9f2",
  "dropped_build_files": [
   "cpp/test/gtest/gtest-10-06-21/googletest/test/BUILD.bazel"
  ]
