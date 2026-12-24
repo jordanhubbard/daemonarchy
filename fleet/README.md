@@ -6,7 +6,7 @@ copies a template to an untracked `*.local.*` file and fills it in. Never commit
 | File | Purpose |
 |---|---|
 | `config.json` | Worker profile (`daemonarchy-fleet-config@1`): the packages and system links a FreeBSD build worker needs. Read by the `fleet-workers` skill and checked by `tests/fleet-config.py`. |
-| `farm.example.json` | Template for `fleet/farm.local.json`, read by `farmctl farm`, `farmctl fanout` and `farmd-monitor.py`: `cache_url`, `workdir`, `out_root` and per-worker `abi`, `cpus`, `jobs`, optional `farmd` endpoint and `ssh` invocation. |
+| `farm.example.json` | Template for `fleet/farm.local.json`, read by `farmctl farm`, `farmctl fanout` and `farmctl fleet monitor`: `cache_url`, `workdir`, `out_root` and per-worker `abi`, `cpus`, `jobs`, optional `farmd` endpoint and `ssh` invocation. |
 | `farm.costs.json` | Relative cost by Bazel label prefix (for example the LLVM libraries); `farmctl farm` reads it by default (`--costs`) to balance the partition. This one is tracked: it names no hosts. |
 | `farmd-fleet.example.lua` | Template for `fleet/farmd-fleet.local.lua`, the farmd fleet registry used by `farmctl fleet ...`. |
 

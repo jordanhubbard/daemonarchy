@@ -14,6 +14,7 @@ cc_library(
     srcs = [
         "api.cpp",
         "auth.cpp",
+        "cache_tools.cpp",
         "client.cpp",
         "config.cpp",
         "config_file.cpp",
@@ -26,6 +27,7 @@ cc_library(
         "checkpoint.cpp",
         "fleet.cpp",
         "fleet_job.cpp",
+        "fleet_ops.cpp",
         "http.cpp",
         "json.cpp",
         "mdns.cpp",
@@ -33,6 +35,7 @@ cc_library(
         "resources.cpp",
         "runner.cpp",
         "s3.cpp",
+        "safe_reboot.cpp",
         "scheduler.cpp",
         "sha256.cpp",
         "task.cpp",
@@ -42,6 +45,7 @@ cc_library(
     hdrs = [
         "api.hpp",
         "auth.hpp",
+        "cache_tools.hpp",
         "client.hpp",
         "config.hpp",
         "config_file.hpp",
@@ -53,6 +57,7 @@ cc_library(
         "srcsync_adapter.hpp",
         "fleet.hpp",
         "fleet_job.hpp",
+        "fleet_ops.hpp",
         "http.hpp",
         "json.hpp",
         "mdns.hpp",
@@ -61,6 +66,7 @@ cc_library(
         "s3.hpp",
         "resources.hpp",
         "runner.hpp",
+        "safe_reboot.hpp",
         "scheduler.hpp",
         "sha256.hpp",
         "task.hpp",
@@ -367,6 +373,29 @@ cc_test(
 cc_test(
     name = "farm_env_test",
     srcs = ["farm_env_test.cpp", "testing.hpp", "testutil.hpp"],
+cc_test(
+    name = "fleet_ops_test",
+    srcs = ["fleet_ops_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    data = glob(["etc/**"]),
+    size = "medium",
+    # Runs a fake ssh through sh and tar, which the sandbox times out on.
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "safe_reboot_test",
+    srcs = ["safe_reboot_test.cpp", "testing.hpp", "testutil.hpp"],
+    copts = COPTS,
+    size = "medium",
+    tags = ["no-sandbox"],
+    deps = [":farmd_core"],
+)
+
+cc_test(
+    name = "cache_tools_test",
+    srcs = ["cache_tools_test.cpp", "testing.hpp", "testutil.hpp"],
     copts = COPTS,
     size = "medium",
     tags = ["no-sandbox"],

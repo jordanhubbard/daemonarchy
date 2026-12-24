@@ -457,7 +457,6 @@ TEST_INPUTS = {
     "fleet_config_py": [
         "//:.claude/skills/fleet-workers/SKILL.md",
         "//:fleet/config.json",
-        "//:scripts/fleet/bazel-cache-server.py",
     ],
     "nix_stage_modes_py": [
         "//build/nix:stage.py",
