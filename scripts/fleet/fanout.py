@@ -80,10 +80,21 @@ class Cluster:
         return subprocess.run([self.fc, "--endpoint", w["farmd"], "task", "logs", tid], capture_output=True, text=True).stdout
 
 
+def slots(w, gib_per_server=6):
+    """How many Bazel servers one worker may run at once: each is a JVM plus its compile actions, a few GiB, and the kernel kills the largest process when
+    the host runs out of swap.  `fanout_slots` in the worker config overrides; without a known memory size the worker takes two."""
+    if w.get("fanout_slots"):
+        return int(w["fanout_slots"])
+    if w.get("mem_gib"):
+        return max(1, int(w["mem_gib"] / gib_per_server))
+    return 2
+
+
 def build_script(cfg, farm, w, c12, label, idx, abi, targets):
     prof = farm.profile()
     cache = w.get("cache_url", cfg.get("cache_url", ""))
-    flags = ["--config=%s-%s" % (prof["bazel"]["config"], abi), "--keep_going", "--jobs=%d" % farm.bazel_jobs(w, prof), "--local_resources=memory=HOST_RAM*.7"]
+    flags = ["--config=%s-%s" % (prof["bazel"]["config"], abi), "--keep_going", "--skip_incompatible_explicit_targets", "--curses=no", "--color=no", "--noshow_progress",
+             "--jobs=%d" % max(1, farm.bazel_jobs(w, prof) // slots(w)), "--local_resources=memory=HOST_RAM*%.3f" % (0.7 / slots(w))]
     if cache:
         flags += ["--remote_cache=" + cache, "--remote_upload_local_results"]
     return ("cd $HOME/bz/farm/%s && export PATH=$HOME/bz/bin:$PATH && exec bazel --output_user_root=$HOME/bz/farm-out/%s%d build %s %s"
@@ -140,6 +151,8 @@ def run(cfg, farm, commit, targets, abis, chunk, retries, label, cluster, poll=1
             cands = []
             for w in by_abi.get(c.abi, []):
                 r = cluster.room(w)
+                if r is not None:
+                    r = min(r, slots(w) - sum(1 for x in running if x.worker is w))   # this driver's own chunks on the worker: its memory is shared among them
                 if r is None:
                     away[w["name"]] = clock()
                 elif r > 0 and not (c.worker is w and c.attempt > 0 and len(by_abi[c.abi]) > 1):
@@ -176,7 +189,7 @@ def main(argv=None):
     ap.add_argument("--commit", required=True)
     ap.add_argument("--targets", required=True)
     ap.add_argument("--abis", default="amd64,aarch64")
-    ap.add_argument("--chunk", type=int, default=4)
+    ap.add_argument("--chunk", type=int, default=100)
     ap.add_argument("--retries", type=int, default=2)
     ap.add_argument("--label", default="fo")
     ap.add_argument("--poll", type=int, default=15)

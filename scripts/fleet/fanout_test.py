@@ -137,13 +137,43 @@ class Tests(unittest.TestCase):
         self.assertGreater(s["amd64"]["unfinished"], 0)
         self.assertEqual(s["amd64"]["built"], 0)
 
+    def test_a_worker_takes_only_as_many_chunks_at_once_as_its_memory_holds(self):
+        w1 = {"name": "small", "abi": "amd64", "farmd": "x", "mem_gib": 8}     # 8 GiB: one Bazel server
+        w2 = {"name": "big", "abi": "amd64", "farmd": "x", "mem_gib": 31}      # 31 GiB: five
+        self.assertEqual(fo.slots(w1), 1)
+        self.assertEqual(fo.slots(w2), 5)
+        self.assertEqual(fo.slots({"name": "x", "mem_gib": 2}), 1)
+        self.assertEqual(fo.slots({"name": "x", "fanout_slots": 3}), 3)
+        self.assertEqual(fo.slots({"name": "unknown"}), 2)
+        c = {"workers": [w1], "cache_url": "http://c"}
+        cl = Fake({"small": 9})
+        peak = {"n": 0}
+        orig_submit = cl.submit
+
+        def submit(w, key, wall, script):
+            tid = orig_submit(w, key, wall, script)
+            peak["n"] = max(peak["n"], sum(1 for t in cl.tasks if t not in cl.done))
+            return tid
+        cl.submit = submit
+        cl.done = set()
+        orig_state = cl.state
+
+        def state(w, tid):
+            cl.done.add(tid)   # a task finishes the poll after it was placed
+            return orig_state(w, tid)
+        cl.state = state
+        chunks, _ = self.go(c, cl, targets=["//a:a", "//b:b", "//c:c", "//d:d", "//e:e", "//f:f"], chunk=1)
+        self.assertTrue(all(ch.state == "built" for ch in chunks))
+        self.assertEqual(peak["n"], 1)   # never two at once on an 8 GiB worker, however much room it reports
+
     def test_the_build_command_carries_the_workers_cpu_memory_and_cache_settings(self):
         w = {"name": "a1", "abi": "aarch64", "cache_url": "http://10.0.2.2:9200"}
         sc = fo.build_script({"cache_url": "http://c"}, FakeFarm, w, "c" * 12, "fo", 3, "aarch64", ["//x:y"])
         self.assertIn("--config=freebsd-aarch64", sc)
         self.assertIn("--remote_cache=http://10.0.2.2:9200", sc)
-        self.assertIn("--local_resources=memory=HOST_RAM*.7", sc)
-        self.assertIn("--jobs=4", sc)
+        self.assertIn("--local_resources=memory=HOST_RAM*0.350", sc)   # two servers share 70% of the RAM
+        self.assertIn("--jobs=2", sc)   # the profile's 4 jobs shared by the two servers a worker of unknown memory runs
+        self.assertIn("--skip_incompatible_explicit_targets", sc)   # without it --keep_going exits 1 with "not all targets were analyzed"
 
 
 if __name__ == "__main__":
