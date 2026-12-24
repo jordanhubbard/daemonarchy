@@ -1,10 +1,9 @@
 # Vendored upstream sources carry their own Bazel build files (they load rules_go, rules_license, or lack loads); they are not part of this module.
 
 # Converted ports (port_build) whose dependency ports are not in the tree, or are native components (a port_build dep needs PortInfo).
-# They are Python, Ruby and Perl module ports, which do not ship, and spandsp, mailutils, pdal, ipython, ripgrep, gnugrep,
+# They are Python, Ruby and Perl module ports, which do not ship, and mailutils, pdal, ipython, ripgrep, gnugrep,
 # libvncserver, m4ri, unbound until the dependencies land (graphics/tiff, databases/gdbm, graphics/geos, graphics/libgeotiff).
 # build/closure/check_labels.py --closure prints this list; remove a line when its dependencies arrive.
-pkgs/comms/spandsp
 pkgs/devel/ipython
 pkgs/dns/unbound
 pkgs/mail/mailutils
