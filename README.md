@@ -15,6 +15,7 @@ Each release is built from a FreeBSD 16.0-CURRENT snapshot. CURRENT moves daily,
 | Install it and use it | This page, then the [getting-started guide](docs/getting-started.md), which walks through the first hour on the desktop |
 | Know what is the same as FreeBSD and what is different | [Is it still FreeBSD?](#is-it-still-freebsd) below |
 | Change it, build an image, build one port, build FreeBSD "the Daemonarchy way", or cut a release | [HACKING.md](HACKING.md) |
+| Develop 1.7 on `main` (Bazel, the farm, caches, adding a package) | [Developing Daemonarchy 1.7](HACKING.md#developing-daemonarchy-17) |
 | Know what the project is aiming at | [PROJECT.md](PROJECT.md), the [active work queue](docs/roadmap/active-work.md) and the [architecture](docs/architecture/design-traceability.md) |
 | Know what changed in each release | [CHANGELOG.md](CHANGELOG.md) |
 
