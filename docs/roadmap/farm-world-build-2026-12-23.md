@@ -2,7 +2,7 @@
 
 - **Status:** active
 - **Owning queue item:** [REL170-001](active-work.md#rel170-001-plan-17-bazel-nix-and-docker-and-a-departure-from-freebsd), goals BUILD-002 and CACHE-001
-- **Completion / archival evidence:** run 1 (`topup`, all seven workers, commit `c5e912580882`): the per-worker bazel logs and the scraped metrics, kept on the operator's host under `~/.local/share/farm-o13y/`; run 2 (`fill`) is recorded below when it ends. The runs are on a merge of the open pull requests, not on `main`.
+- **Completion / archival evidence:** run 1 (`topup`, all seven workers, commit `c5e912580882`): the per-worker bazel logs and the scraped metrics, kept on the operator's host under `~/.local/share/farm-o13y/`; run 2 (`fill`), run 3, run 5 and the clean run 6 are recorded below. The runs are on a merge of the open pull requests, not on `main`.
 - **Method:** `farm.py run --farmd-only` submits each worker's share as a farmd task, with the shared Bazel cache on; `scripts/fleet/o13y-scrape.py` records every worker's `/v1/metrics` and the cache's `/status` every 30 seconds; farmd is updated one worker at a time while the builds run.
 - **Related:** [farm mesh](farm-mesh.md), [build farm](build-farm.md), [remote execution](remote-execution.md), [farm service](farm-service.md)
 
@@ -160,3 +160,38 @@ The cache works as intended: `msibsd` rebuilt its 36,991 actions in 124 s agains
 ones Bazel does not cache (tests, and actions marked local). The one failure, `//tests:remote_worker_sh` on `cxw2`, is that test, not the tree: it
 passes on `msibsd`, `cxw` and `yowza`, timed out on `lyf` and `cxw2` in earlier runs, and on `cxw2` fails 81 of its 130 checks (49 pass) even with a
 larger timeout (783 s). Its tools are the same as on `yowza`; the cause is not found. The test is marked `large` (it ran 783 s there).
+
+## Run 6: the clean run, all seven workers, shared cache read and written (`c1d572df2f`)
+
+Every fix above is in this commit (the kernel module source forest, the test inputs, the `remote_worker_sh` size and its `setsid` fallback, the farmd
+work). `farm.py run --mode topup --farmd-only` on all seven workers, each share a farmd task, the shared Bazel cache on, farmd 1.7.10 (1.7.9 on
+`macdaemon`) with the mesh on `msibsd`, `freebsd` and `macdaemon`. **All seven exited 0 (`all_passed: true`); wall time 1,185 s; 2,592 targets per
+ABI; 218,260 actions of which 201,349 (92.3%) were remote cache hits.**
+
+| Worker | Targets | Seconds | Actions | Remote cache hits | Local actions | Exit |
+|---|---|---|---|---|---|---|
+| amd64 `msibsd` | 1,297 | 40 | 34,299 | 89.8% | 3,507 | 0 |
+| amd64 `macdaemon` | 853 | 129 | 32,617 | 92.8% | 2,367 | 0 |
+| amd64 `freebsd` | 442 | 1,162 | 30,741 | 88.4% | 3,579 | 0 |
+| arm64 `cxw` | 653 | 132 | 28,806 | 93.9% | 1,774 | 0 |
+| arm64 `cxw2` | 542 | 137 | 29,171 | 94.8% | 1,532 | 0 |
+| arm64 `lyf` | 854 | 82 | 32,259 | 92.1% | 2,559 | 0 |
+| arm64 `yowza` | 543 | 143 | 30,367 | 94.6% | 1,633 | 0 |
+
+The wall time is `freebsd`'s: the 8-CPU worker still executes about 3,600 actions itself (tests and uncacheable actions), where `msibsd` with 24 CPUs
+does its 3,507 in 40 s.
+
+### What the farm's own observability showed
+
+Read from each worker's `/v1/metrics` after the run (farmd 1.7.10): `farmd_tasks_finished_total{kind,state}`, `farmd_task_run_seconds` (for example
+`msibsd`: 3 tasks, 2,243 s of run time; `cxw`: 3 tasks, 4,318 s), `farmd_task_cpu_seconds_total`, `farmd_tasks_adopted_total 1` on each worker that
+was restarted under load and `farmd_tasks_lost_total 0`; the one share cancelled by hand (the stuck run 4 share on `freebsd`) is there as
+`state="cancelled"`. `scripts/fleet/o13y-scrape.py` recorded each worker and the cache every 30 seconds for the whole day (610 scrapes per worker)
+in `~/.local/share/farm-o13y/`, and the fleet page (`http://10.11.100.116:8099/`) showed the workers, their load and the mesh column.
+
+### What is still open
+
+- Run 4's `fill` report was never written: its last share (`freebsd`) was ended by hand after 3 hours. Its other five shares exited 0, except `lyf`'s
+  (the `setsid` test).
+- The changes are on open pull requests (#1125 to #1132), merged into the integration branch the builds used; none is on `main`.
+- The object store behind the shared cache is bazel-remote's local disk; an S3-backed or farmd-own store is designed ([resource provisioning](resource-provisioning.md)) and not built.
